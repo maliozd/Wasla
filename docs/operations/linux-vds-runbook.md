@@ -195,7 +195,11 @@ The release history is the [baseline ticket](#baseline-for-the-installs-before-w
 
 #### Baseline for the installs before WAS-236
 
-The installs made before this section existed have no release tickets. Record them once, in a baseline ticket, before the floor is installed:
+The installs made before this section existed have no release tickets. They are recorded once, in a baseline ticket, before the floor is installed.
+
+**The baseline was recorded on 2026-11-28** in a [WAS-236 comment](https://linear.app/wasla-food/issue/WAS-236#comment-492e4308), read only, with its raw evidence attached to WAS-236. It finds no gap against the conditions in step 3 and concludes that the floor had not been installed in production as of 2026-11-28T16:22:09Z.
+
+The baseline was recorded with these steps:
 
 1. **Collect the existing evidence, read only**, and keep each source's output in the ticket:
    - every directory in `/opt/wasla/releases/` and `/opt/wasla/retired-releases/`, with its `RELEASE` file (`commit=`, `published_utc=`);
@@ -298,7 +302,7 @@ The existing restore and migration check apply. The `Product` column does not ex
    systemctl show -p DropInPaths wasla-web.service wasla-api.service wasla-worker.service wasla-backup.service wasla-backup.timer
    ```
 
-   Hold the POS integration host the same way once it exists. Do not use `systemctl mask`: it refuses a unit whose file `wasla-install-host` installed in `/etc/systemd/system`, and `mask --runtime` does not survive a reboot. The hold has been verified in an Ubuntu 22.04 container with systemd 249, not yet across a reboot of a real server ([Known gaps](#known-gaps)).
+   Hold the POS integration host the same way once it exists. Do not use `systemctl mask`: it refuses a unit whose file `wasla-install-host` installed in `/etc/systemd/system`, and `mask --runtime` does not survive a reboot. The hold has been verified with systemd 249 in an Ubuntu 22.04 container and across a reboot of an Ubuntu 22.04.5 test VM, not on the production server ([Known gaps](#known-gaps)).
 2. **Stop the services**, the Worker first: `wasla-worker` (and the POS integration host, once it exists), then `wasla-api`, then `wasla-web`. `systemctl is-active` reports `inactive` for each.
 3. **Stop the backups** ([Stopping the backups](#stopping-the-backups)).
 4. **Record the current state** while the databases are still readable. This is evidence of what the restore replaces; it never decides the case or the expected assignments.
@@ -375,15 +379,17 @@ Until then every unit and the backup timer stay held. Then remove each hold file
 ## Known gaps
 
 - Off-site backups and a restore drill (WAS-79).
-- **The restore hold has not been verified across a real reboot (WAS-236).** The drill of 2026-11-28 ran in an Ubuntu 22.04 container with systemd 249, SQL Server 2022 Express and the units installed by `wasla-install-host`:
-  - a held service and the held backup timer refused `systemctl start` (`Assertion failed`);
-  - `systemctl mask` refused the installed unit file;
-  - removing the hold files let them start;
-  - they stayed stopped across a restart of the container.
-
-  A container restart starts systemd again, not the kernel. Before the hold's first production use, check on a non-production server that a held service and the held backup timer stay stopped after a reboot.
+- **The restore hold has been verified on test systems only (WAS-236).**
+  - The drill of 2026-11-28 ran in an Ubuntu 22.04 container with systemd 249, SQL Server 2022 Express and the units installed by `wasla-install-host`:
+    - a held service and the held backup timer refused `systemctl start` (`Assertion failed`);
+    - `systemctl mask` refused the installed unit file;
+    - removing the hold files let them start;
+    - they stayed stopped across a restart of the container, which starts systemd again, not the kernel.
+  - The reboot test of 2026-11-29 ([evidence on WAS-236](https://linear.app/wasla-food/issue/WAS-236#comment-e69f2852)) ran on an Ubuntu 22.04.5 Hyper-V VM with systemd 249 (249.11-0ubuntu3.23). The units from `deploy/linux/systemd` were installed unchanged, and test programs stood in for Wasla, .NET and SQL Server:
+    - after `systemctl reboot` the `boot_id` changed; Web, Api, the Worker, `wasla-backup.service` and the backup timer stayed `inactive`, and `systemctl start` was still refused;
+    - released in the order of [Start after a held restore](#start-after-a-held-restore), each of them started.
+  - Neither test checked the VDS's systemd version or its installed unit files. Only a clean reboot was tested, not a hard reset or a power loss.
 - **The assignment register does not exist yet (WAS-165, WAS-240).** The first assignment other than Orders waits for it. Until it exists, a restore that falls in case 3 keeps Web, Api, the Worker and the backup timer held ([Restore](#restore)).
-- **The release history baseline has not been recorded yet (WAS-236).** Until it is recorded without a gap ([Baseline for the installs before WAS-236](#baseline-for-the-installs-before-was-236)), every restore falls in case 3. While production is before the floor, case 3 stops before anything is restored ([Held restore](#held-restore-cases-2-and-3) step 5) and refuses every backup (check 2), so no restore can complete. Record the baseline before a restore is needed.
 - `Email:Provider` is `Log`: no email is sent (welcome, password reset, contact form notifications) until SMTP credentials are configured. Contact form messages are still stored in CentralDb and listed in Central Admin (`/admin/contact-messages`), marked as not notified.
 - Payment and billing are not implemented, so public signup stays closed; tenants are added with the CLI.
 - One certificate names each tenant host (no wildcard yet).
