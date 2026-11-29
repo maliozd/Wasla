@@ -118,6 +118,7 @@ else
                             Status = o.Status,
                             Platform = o.Platform,
                             CanManageOrders = canManageOrders,
+                            AutoApproveUnconfirmed = o.AutoApproveUnconfirmed,
                             ButtonSizeClass = "btn-lg"
                         })
                         @* Detail markup is fetched on demand, so cards stay light. *@

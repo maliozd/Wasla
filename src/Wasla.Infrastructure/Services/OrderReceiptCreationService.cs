@@ -45,6 +45,7 @@ public sealed class OrderReceiptCreationService : IOrderReceiptCreationService
                 "Tenant is in setup mode, skipping automatic receipt. TenantId={TenantId}, OrderId={OrderId}",
                 tenantId,
                 orderId);
+            await SettlePendingReceiptAsync(db, orderId, ct).ConfigureAwait(false);
             return;
         }
 
@@ -54,6 +55,7 @@ public sealed class OrderReceiptCreationService : IOrderReceiptCreationService
                 "Receipt creation timing is not OnAccepted, skipping PrintJob. TenantId={TenantId}, OrderId={OrderId}",
                 tenantId,
                 orderId);
+            await SettlePendingReceiptAsync(db, orderId, ct).ConfigureAwait(false);
             return;
         }
 
@@ -68,15 +70,18 @@ public sealed class OrderReceiptCreationService : IOrderReceiptCreationService
                 .FirstOrDefaultAsync(ct)
                 .ConfigureAwait(false);
 
-            await _receiptPrintJobs.TryCreateReceiptJobAsync(
+            // The first automatic receipt only: an order that already has a receipt in any status gets none (WAS-178).
+            // Its pending receipt is settled in the same transaction.
+            await _receiptPrintJobs.TryCreateAutomaticFirstReceiptJobAsync(
                 tenantId,
                 orderId,
                 copyCount,
                 tenantDisplayName,
                 ct).ConfigureAwait(false);
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
         {
+            // The pending receipt stays: the Worker's recovery tries again (WAS-178).
             _logger.LogWarning(
                 ex,
                 "Receipt PrintJob creation failed. TenantId={TenantId}, OrderId={OrderId}",
@@ -84,4 +89,13 @@ public sealed class OrderReceiptCreationService : IOrderReceiptCreationService
                 orderId);
         }
     }
+
+    /// <summary>
+    /// Settles the order's pending first receipt without printing: the settings decided there is none. Re-running it
+    /// changes nothing, so a stop before or after it loses no work.
+    /// </summary>
+    private static Task<int> SettlePendingReceiptAsync(TenantDbContext db, Guid orderId, CancellationToken ct) =>
+        db.Orders
+            .Where(o => o.Id == orderId && o.FirstReceiptDue)
+            .ExecuteUpdateAsync(s => s.SetProperty(o => o.FirstReceiptDue, false), ct);
 }

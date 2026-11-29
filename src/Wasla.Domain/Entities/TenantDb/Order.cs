@@ -150,6 +150,25 @@ public class Order : BaseEntity
     /// </summary>
     public long ChangeVersion { get; set; }
 
+    // --- New-order automation that must survive a stopped process (WAS-178) ---
+
+    /// <summary>
+    /// The automatic approval still pending for this order, or null when none is. Written with the order when it is
+    /// stored, only for a Live tenant with Auto Approve on and a New order, so an order that arrived during Setup is
+    /// never approved automatically later. Cleared by every write that moves the order out of New.
+    /// </summary>
+    public OrderAutoApproveState? AutoApproveState { get; set; }
+
+    /// <summary>When the provider accept call of the automatic approval started; set with <see cref="OrderAutoApproveState.Calling"/>.</summary>
+    public DateTime? AutoApproveCallStartedAt { get; set; }
+
+    /// <summary>
+    /// The first automatic receipt is owed once the order is accepted. Set in the write that stores or accepts the order,
+    /// when the tenant is Live with automatic receipts on. Cleared in the transaction that creates the first receipt or
+    /// finds that the order already has one, or when the order ends without being accepted.
+    /// </summary>
+    public bool FirstReceiptDue { get; set; }
+
     // --- Relations ---
 
     public List<OrderItem> Items { get; set; } = new();

@@ -1888,6 +1888,12 @@
   <data name="Orders.StoreNotConfirmed" xml:space="preserve">
     <value>Platforma gönderilmedi: Bu siparişin şu an bağlı olan mağazaya ait olduğu doğrulanamadı. Siparişi platformun kendi panelinden yönetin.</value>
   </data>
+  <data name="Orders.AutoApproveUnconfirmedTitle" xml:space="preserve">
+    <value>Kabul doğrulanamadı</value>
+  </data>
+  <data name="Orders.AutoApproveUnconfirmed" xml:space="preserve">
+    <value>Otomatik kabulün sonucu belli değil. Wasla bu sipariş için platforma yeni istek göndermez. Siparişin durumunu platformun kendi panelinden kontrol edin; Wasla platformdaki durumu bir sonraki senkronda alır.</value>
+  </data>
   <data name="Orders.LiveScreen.LoadFailed" xml:space="preserve"><value>Siparişler yüklenemedi</value></data>
   <data name="Orders.LiveScreen.LoadFailedDescription" xml:space="preserve"><value>Ekran otomatik olarak yeniden denemeye devam ediyor. İnternet bağlantısını kontrol edin veya şimdi yeniden deneyin.</value></data>
   <data name="Orders.LiveScreen.ReloadPage" xml:space="preserve"><value>Sayfayı yenile</value></data>

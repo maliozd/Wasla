@@ -6,7 +6,18 @@
     var sizeClass = string.IsNullOrWhiteSpace(Model.ButtonSizeClass) ? "btn-sm" : Model.ButtonSizeClass;
 }
 
-@if (Model.CanManageOrders && Model.Status == OrderStatus.New)
+@if (Model.Status == OrderStatus.New && Model.AutoApproveUnconfirmed)
+{
+    @* WAS-178: the automatic accept's result is unknown. Wasla sends no accept or reject for the order (the server
+       refuses both); the operator checks it on the provider's panel. Same markup as orders-live-store.js. *@
+    <div class="wasla-orders-actions" role="group" aria-label="@L["Orders.Actions"]" data-auto-approve-unconfirmed="true">
+        <div class="wasla-orders-actions-note" role="status">
+            <strong class="wasla-orders-actions-note__title">@L["Orders.AutoApproveUnconfirmedTitle"]</strong>
+            <span class="wasla-orders-actions-note__text">@L["Orders.AutoApproveUnconfirmed"]</span>
+        </div>
+    </div>
+}
+else if (Model.CanManageOrders && Model.Status == OrderStatus.New)
 {
     <div class="wasla-orders-actions" role="group" aria-label="@L["Orders.Actions"]">
         <button type="button"

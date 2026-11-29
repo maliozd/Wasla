@@ -16,6 +16,15 @@ public interface IOrderActionService
     Task<OrderActionResult> TryApproveAsync(Guid tenantId, Guid orderId, CancellationToken ct);
 
     /// <summary>
+    /// The automatic approval of an order whose automatic approval is pending (WAS-178), with the same checks as
+    /// <see cref="TryApproveAsync"/>. The provider call is recorded as started before it is made, so a process that stops
+    /// during the call never leads to a second call: the order's result is then unknown, and so is the result of any
+    /// failure that may have reached the provider. An unknown result is never retried; only a provider status observed
+    /// by synchronization settles it.
+    /// </summary>
+    Task<OrderActionResult> TryAutoApproveAsync(Guid tenantId, Guid orderId, CancellationToken ct);
+
+    /// <summary>
     /// New → Cancelled on the provider, then locally. <paramref name="reasonId"/> is the operator's choice from
     /// <see cref="Wasla.Application.Orders.OrderRejectReasons.For"/> for the stored order's platform, or null for a
     /// platform without reasons. A missing or unsupported reason is refused before the provider is called.

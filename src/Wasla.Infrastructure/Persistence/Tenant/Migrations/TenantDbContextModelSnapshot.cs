@@ -215,6 +215,12 @@ namespace Wasla.Infrastructure.Persistence.Tenant.Migrations
                     b.Property<DateTime?>("AcceptedAt")
                         .HasColumnType("datetime2");
 
+                    b.Property<DateTime?>("AutoApproveCallStartedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<byte?>("AutoApproveState")
+                        .HasColumnType("tinyint");
+
                     b.Property<int?>("CancellationOrigin")
                         .HasColumnType("int");
 
@@ -271,6 +277,9 @@ namespace Wasla.Infrastructure.Persistence.Tenant.Migrations
                         .IsRequired()
                         .HasMaxLength(128)
                         .HasColumnType("nvarchar(128)");
+
+                    b.Property<bool>("FirstReceiptDue")
+                        .HasColumnType("bit");
 
                     b.Property<string>("IdempotencyKey")
                         .IsRequired()
@@ -329,6 +338,14 @@ namespace Wasla.Infrastructure.Persistence.Tenant.Migrations
                         .HasColumnType("datetime2");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("AutoApproveState")
+                        .HasDatabaseName("IX_Orders_AutoApproveState")
+                        .HasFilter("[AutoApproveState] IS NOT NULL");
+
+                    b.HasIndex("FirstReceiptDue")
+                        .HasDatabaseName("IX_Orders_FirstReceiptDue")
+                        .HasFilter("[FirstReceiptDue] = 1");
 
                     b.HasIndex("IdempotencyKey")
                         .IsUnique()

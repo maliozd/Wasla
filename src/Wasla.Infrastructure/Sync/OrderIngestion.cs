@@ -9,6 +9,7 @@ using Wasla.Application.Abstractions.Orders.Services;
 using Wasla.Application.Abstractions.Platform;
 using Wasla.Integrations.Platform;
 using Wasla.Application.Abstractions.Realtime;
+using Wasla.Application.Abstractions.Setup;
 using Wasla.Application.Orders;
 using Wasla.Integrations.Platform.Dtos;
 using Wasla.Domain.Entities.TenantDb;
@@ -16,6 +17,7 @@ using Wasla.Domain.Enums;
 using Wasla.Infrastructure.Persistence.Tenant;
 using Wasla.Infrastructure.Platform;
 using Wasla.Infrastructure.Realtime;
+using Wasla.Infrastructure.Services;
 
 namespace Wasla.Infrastructure.Sync;
 
@@ -112,6 +114,7 @@ internal sealed class OrderIngestion
                 milestonesObservedLive: milestonesObservedLive);
 
             order.ChangeVersion = OrderChangeVersions.Initial;
+            await SetNewOrderAutomationAsync(db, order, ct).ConfigureAwait(false);
             if (await TryInsertNewOrderAsync(db, order, ct).ConfigureAwait(false))
             {
                 // The new order is committed: open Live Screens read their snapshot again.
@@ -126,6 +129,8 @@ internal sealed class OrderIngestion
                     order.InternalStatus,
                     order.ReceivedAt);
 
+                // A stop requested now (the Worker is shutting down) ends the pass; what the order still owes stays
+                // stored with it, and the recovery after the restart runs it (WAS-178).
                 try
                 {
                     await _autoApprove.ProcessNewlyInsertedOrderAsync(
@@ -134,7 +139,7 @@ internal sealed class OrderIngestion
                         order.InternalStatus,
                         ct).ConfigureAwait(false);
                 }
-                catch (Exception ex)
+                catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
                 {
                     _logger.LogWarning(
                         ex,
@@ -224,6 +229,7 @@ internal sealed class OrderIngestion
             nowUtc,
             milestonesObservedLive);
         ApplyProviderCancellation(existing, oldStatus, mergedStatus, external.ExternalStatus, external.ProviderCancellationReasonCode);
+        await ApplyTransitionAutomationAsync(db, existing, oldStatus, mergedStatus, ct).ConfigureAwait(false);
 
         await db.OrderItemOptions
             .Where(o => db.OrderItems
@@ -369,6 +375,7 @@ internal sealed class OrderIngestion
         existing.UpdatedAt = nowUtc;
         ApplyStatusTransitionTimestamps(existing, oldStatus, mergedStatus, nowUtc, milestonesObservedLive);
         ApplyProviderCancellation(existing, oldStatus, mergedStatus, observation.PlatformStatus, observation.CancellationReasonCode);
+        await ApplyTransitionAutomationAsync(db, existing, oldStatus, mergedStatus, ct).ConfigureAwait(false);
 
         await db.SaveChangesAsync(ct).ConfigureAwait(false);
         var changeVersion = await OrderChangeVersions.NextAsync(db, existing.Id, ct).ConfigureAwait(false);
@@ -520,13 +527,178 @@ internal sealed class OrderIngestion
             await _receiptCreation.TryCreateOnOrderAcceptedAsync(tenantId, orderId, ct)
                 .ConfigureAwait(false);
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
         {
             _logger.LogWarning(
                 ex,
                 "Receipt creation after provider-accepted order failed but sync continued. TenantId={TenantId}, OrderId={OrderId}",
                 tenantId,
                 orderId);
+        }
+    }
+
+    /// <summary>Most orders one recovery pass handles for each kind of pending work; the rest wait for the next pass.</summary>
+    internal const int RecoveryBatchSize = 50;
+
+    /// <summary>
+    /// WAS-178: decides what a new order still owes, from the settings at its arrival, and stores it on the order before
+    /// the insert, so it commits with the order or not at all. An automatic approval is owed only by a New order of a
+    /// Live tenant with Auto Approve on; the first automatic receipt only when the tenant is Live with automatic receipts
+    /// on and the order is accepted already or will be by that approval. An order that arrives during Setup owes
+    /// nothing, so going live later never replays it.
+    /// </summary>
+    private static async Task SetNewOrderAutomationAsync(TenantDbContext db, Order order, CancellationToken ct)
+    {
+        var automation = await TenantOperationalModes.ReadAutomationStatusAsync(db, ct).ConfigureAwait(false);
+        var approvalDue = automation.AutoApprove == AutomationState.Active && order.InternalStatus == OrderStatus.New;
+
+        order.AutoApproveState = approvalDue ? OrderAutoApproveState.Due : null;
+        order.FirstReceiptDue = automation.AutoReceipt == AutomationState.Active
+            && (approvalDue || ShouldCreateReceiptForAcceptedProviderStatus(null, order.InternalStatus));
+    }
+
+    /// <summary>
+    /// WAS-178, inside the transaction that writes a merged status. Leaving New ends any pending automatic approval: a
+    /// provider status that shows the order accepted or ended settles an unconfirmed one without another call. An
+    /// acceptance owes the first automatic receipt when the tenant is Live with automatic receipts on, written with the
+    /// status so a stop after the commit does not lose it.
+    /// </summary>
+    private async Task ApplyTransitionAutomationAsync(
+        TenantDbContext db,
+        Order order,
+        OrderStatus oldStatus,
+        OrderStatus mergedStatus,
+        CancellationToken ct)
+    {
+        if (oldStatus == OrderStatus.New && mergedStatus != OrderStatus.New && order.AutoApproveState is { } pending)
+        {
+            if (pending == OrderAutoApproveState.Unconfirmed)
+            {
+                _logger.LogInformation(
+                    "Unconfirmed automatic approval settled by the provider's status; no further accept was sent. OrderId={OrderId}, Platform={Platform}, Status={Status}",
+                    order.Id,
+                    order.Platform,
+                    mergedStatus);
+            }
+
+            order.AutoApproveState = null;
+            order.AutoApproveCallStartedAt = null;
+        }
+
+        if (ShouldCreateReceiptForAcceptedProviderStatus(oldStatus, mergedStatus)
+            && (await TenantOperationalModes.ReadAutomationStatusAsync(db, ct).ConfigureAwait(false)).AutoReceipt == AutomationState.Active)
+        {
+            order.FirstReceiptDue = true;
+        }
+    }
+
+    /// <summary>
+    /// WAS-178: runs the new-order automation that a stopped process left stored on its orders, through the same services
+    /// the normal flow calls right after the insert or the acceptance, with the same rules. Called after the tenant's
+    /// connection passes, so a provider status fetched in this pass has already settled what it could. Unconfirmed
+    /// approvals are not read: only a provider status settles them. A failure is logged and left for the next pass;
+    /// a stop requested by the host ends the recovery.
+    /// </summary>
+    internal async Task RecoverPendingAutomationAsync(Guid tenantId, TenantDbContext db, CancellationToken ct)
+    {
+        try
+        {
+            var approvals = await db.Orders
+                .AsNoTracking()
+                .Where(o => o.AutoApproveState == OrderAutoApproveState.Due || o.AutoApproveState == OrderAutoApproveState.Calling)
+                .OrderBy(o => o.ReceivedAt)
+                .ThenBy(o => o.Id)
+                .Select(o => new { o.Id, o.InternalStatus })
+                .Take(RecoveryBatchSize)
+                .ToListAsync(ct)
+                .ConfigureAwait(false);
+
+            foreach (var order in approvals)
+            {
+                await RecoverOrderAsync(tenantId, order.Id, async () =>
+                {
+                    if (order.InternalStatus == OrderStatus.New)
+                        await _autoApprove.ProcessNewlyInsertedOrderAsync(tenantId, order.Id, OrderStatus.New, ct).ConfigureAwait(false);
+                    else
+                        await EndApprovalOfOrderPastNewAsync(db, order.Id, ct).ConfigureAwait(false);
+                }, ct).ConfigureAwait(false);
+            }
+
+            // A New order's receipt waits for its acceptance, so only accepted or ended orders are read.
+            var receipts = await db.Orders
+                .AsNoTracking()
+                .Where(o => o.FirstReceiptDue && o.InternalStatus != OrderStatus.New)
+                .OrderBy(o => o.ReceivedAt)
+                .ThenBy(o => o.Id)
+                .Select(o => new { o.Id, o.InternalStatus })
+                .Take(RecoveryBatchSize)
+                .ToListAsync(ct)
+                .ConfigureAwait(false);
+
+            foreach (var order in receipts)
+            {
+                await RecoverOrderAsync(tenantId, order.Id, async () =>
+                {
+                    // The receipt the acceptance owed, as the acceptance would have created it. An order that ended or
+                    // moved past preparation meanwhile gets no late receipt.
+                    if (order.InternalStatus == OrderStatus.Preparing)
+                        await _receiptCreation.TryCreateOnOrderAcceptedAsync(tenantId, order.Id, ct).ConfigureAwait(false);
+                    else
+                        await SettleReceiptOfOrderPastPreparationAsync(db, tenantId, order.Id, order.InternalStatus, ct).ConfigureAwait(false);
+                }, ct).ConfigureAwait(false);
+            }
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
+        {
+            _logger.LogWarning(
+                ex,
+                "Order automation recovery failed; the next pass tries again. TenantId={TenantId}",
+                tenantId);
+        }
+    }
+
+    private async Task RecoverOrderAsync(Guid tenantId, Guid orderId, Func<Task> recover, CancellationToken ct)
+    {
+        try
+        {
+            await recover().ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
+        {
+            _logger.LogWarning(
+                ex,
+                "Order automation recovery failed for an order; the next pass tries again. TenantId={TenantId}, OrderId={OrderId}",
+                tenantId,
+                orderId);
+        }
+    }
+
+    /// <summary>An order that left New always had its approval state cleared by that write; this repairs one that did not.</summary>
+    private static Task<int> EndApprovalOfOrderPastNewAsync(TenantDbContext db, Guid orderId, CancellationToken ct) =>
+        db.Orders
+            .Where(o => o.Id == orderId && o.InternalStatus != OrderStatus.New && o.AutoApproveState != null)
+            .ExecuteUpdateAsync(s => s
+                .SetProperty(o => o.AutoApproveState, (OrderAutoApproveState?)null)
+                .SetProperty(o => o.AutoApproveCallStartedAt, (DateTime?)null), ct);
+
+    private async Task SettleReceiptOfOrderPastPreparationAsync(
+        TenantDbContext db,
+        Guid tenantId,
+        Guid orderId,
+        OrderStatus status,
+        CancellationToken ct)
+    {
+        var settled = await db.Orders
+            .Where(o => o.Id == orderId && o.FirstReceiptDue && o.InternalStatus != OrderStatus.New && o.InternalStatus != OrderStatus.Preparing)
+            .ExecuteUpdateAsync(s => s.SetProperty(o => o.FirstReceiptDue, false), ct)
+            .ConfigureAwait(false);
+        if (settled > 0)
+        {
+            _logger.LogInformation(
+                "Pending automatic receipt dropped: the order is no longer in preparation. TenantId={TenantId}, OrderId={OrderId}, Status={Status}",
+                tenantId,
+                orderId,
+                status);
         }
     }
 

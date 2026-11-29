@@ -6,6 +6,12 @@ using Wasla.Infrastructure.Persistence.Tenant;
 
 namespace Wasla.Infrastructure.Services;
 
+/// <summary>
+/// Runs an order's pending automatic approval (WAS-178). Whether it is pending was decided when the order was stored and
+/// written with it (<c>Order.AutoApproveState</c>), so the same call serves the new order right after its insert and
+/// the Worker's recovery after a stopped process. The settings are read again before the provider call: a tenant that
+/// is no longer Live, or Auto Approve turned off, ends a pending approval without a call.
+/// </summary>
 public sealed class OrderAutoApproveService : IOrderAutoApproveService
 {
     private static readonly Guid TenantOperationalSettingsSingletonId =
@@ -44,25 +50,37 @@ public sealed class OrderAutoApproveService : IOrderAutoApproveService
             .FirstOrDefaultAsync(x => x.Id == TenantOperationalSettingsSingletonId, ct)
             .ConfigureAwait(false);
 
-        // A tenant still in Setup keeps every order but accepts nothing automatically. The decision is taken now,
-        // when the order arrives; going live later never replays it for orders that arrived during Setup.
+        // A tenant still in Setup keeps every order but accepts nothing automatically. Its orders were stored with no
+        // pending approval, so going live later never replays one.
         if (settings?.OperationalMode == TenantOperationalMode.Setup)
         {
             _logger.LogDebug(
                 "Tenant is in setup mode, skipping auto-approve. TenantId={TenantId}, OrderId={OrderId}",
                 tenantId,
                 orderId);
+            await EndPendingApprovalAsync(db, orderId, ct).ConfigureAwait(false);
             return;
         }
 
-        var autoApproveEnabled = settings?.AutoApproveNewOrders ?? false;
+        var pending = await db.Orders
+            .AsNoTracking()
+            .Where(o => o.Id == orderId)
+            .Select(o => o.AutoApproveState)
+            .FirstOrDefaultAsync(ct)
+            .ConfigureAwait(false);
 
-        if (!autoApproveEnabled)
+        // Unconfirmed waits for the provider's own status; Calling is resolved by the approval below, whatever the
+        // settings say now, because its call may already have reached the provider.
+        if (pending is null or OrderAutoApproveState.Unconfirmed)
+            return;
+
+        if (pending == OrderAutoApproveState.Due && !(settings?.AutoApproveNewOrders ?? false))
         {
             _logger.LogDebug(
                 "AutoApprove disabled, skipping. TenantId={TenantId}, OrderId={OrderId}",
                 tenantId,
                 orderId);
+            await EndPendingApprovalAsync(db, orderId, ct).ConfigureAwait(false);
             return;
         }
 
@@ -71,7 +89,7 @@ public sealed class OrderAutoApproveService : IOrderAutoApproveService
             tenantId,
             orderId);
 
-        var approveResult = await _orderActions.TryApproveAsync(tenantId, orderId, ct).ConfigureAwait(false);
+        var approveResult = await _orderActions.TryAutoApproveAsync(tenantId, orderId, ct).ConfigureAwait(false);
         if (!approveResult.Succeeded)
         {
             _logger.LogWarning(
@@ -92,4 +110,12 @@ public sealed class OrderAutoApproveService : IOrderAutoApproveService
 
     private static bool IsEligibleForAutoApprove(OrderStatus status) =>
         status == OrderStatus.New;
+
+    /// <summary>Ends a Due approval without a provider call; a Calling or Unconfirmed one is left as it is.</summary>
+    private static Task<int> EndPendingApprovalAsync(TenantDbContext db, Guid orderId, CancellationToken ct) =>
+        db.Orders
+            .Where(o => o.Id == orderId && o.AutoApproveState == OrderAutoApproveState.Due)
+            .ExecuteUpdateAsync(s => s
+                .SetProperty(o => o.AutoApproveState, (OrderAutoApproveState?)null)
+                .SetProperty(o => o.AutoApproveCallStartedAt, (DateTime?)null), ct);
 }

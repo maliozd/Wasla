@@ -1368,6 +1368,12 @@
   <data name="Orders.StoreNotConfirmed" xml:space="preserve">
     <value>Не отправлено на платформу: не удалось подтвердить, что этот заказ относится к магазину, который подключён сейчас. Обработайте его в панели самой платформы.</value>
   </data>
+  <data name="Orders.AutoApproveUnconfirmedTitle" xml:space="preserve">
+    <value>Принятие не подтверждено</value>
+  </data>
+  <data name="Orders.AutoApproveUnconfirmed" xml:space="preserve">
+    <value>Результат автоматического принятия неизвестен. Wasla больше не отправляет платформе запросы по этому заказу. Проверьте статус заказа в панели самой платформы; Wasla получит его при следующей синхронизации.</value>
+  </data>
   <data name="Orders.MarkReady" xml:space="preserve">
     <value>Отметить готовность</value>
   </data>

@@ -88,5 +88,14 @@ public class OrderConfiguration : IEntityTypeConfiguration<Order>
         builder.HasIndex(o => o.OrderedAt)
             .IsDescending()
             .HasDatabaseName("IX_Orders_OrderedAt");
+
+        // WAS-178: the Worker's recovery reads only the few orders with pending automation, never the whole table.
+        builder.HasIndex(o => o.AutoApproveState)
+            .HasFilter("[AutoApproveState] IS NOT NULL")
+            .HasDatabaseName("IX_Orders_AutoApproveState");
+
+        builder.HasIndex(o => o.FirstReceiptDue)
+            .HasFilter("[FirstReceiptDue] = 1")
+            .HasDatabaseName("IX_Orders_FirstReceiptDue");
     }
 }

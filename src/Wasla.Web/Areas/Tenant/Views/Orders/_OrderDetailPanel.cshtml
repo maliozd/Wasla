@@ -188,6 +188,7 @@
             OrderCode = Model.ExternalOrderCode,
             OrderTotal = OrderUiHelper.FormatMoney(Model.TotalAmount),
             CanManageOrders = canManageOrders,
+            AutoApproveUnconfirmed = Model.AutoApproveUnconfirmed,
             ButtonSizeClass = "btn-sm"
         })
         @await Html.PartialAsync("_OrderPrintAction", new OrderPrintActionModel

@@ -113,6 +113,12 @@ public sealed class OrderActionService : IOrderActionService
         if (order.InternalStatus != OrderStatus.New)
             return new OrderActionResult(false, "Orders.InvalidStatusForAction");
 
+        // WAS-178: an automatic accept whose result is unknown may have reached the provider. Wasla sends nothing more for
+        // the order, neither an accept nor a reject; the operator checks it on the provider's panel, and a provider
+        // status observed by sync settles it.
+        if (order.AutoApproveState is OrderAutoApproveState.Unconfirmed or OrderAutoApproveState.Calling)
+            return await RefuseUnconfirmedAutoApproveAsync(tenantId, db, order, target);
+
         // The reason must be one the stored order's platform offers. A refused reason changes nothing and calls no
         // provider.
         if (target == OrderStatus.Cancelled && OrderRejectReasons.Refusal(order.Platform, rejectReasonId) is { } refusal)
@@ -125,24 +131,11 @@ public sealed class OrderActionService : IOrderActionService
             return new OrderActionResult(false, refusal);
         }
 
-        // The tenant's one connection for the platform (IX_PlatformConnections_Platform). It is used only while it still
-        // has the store the order was imported under (WAS-241).
-        var connection = await db.PlatformConnections
-            .AsNoTracking()
-            .Where(c => c.IsActive && c.Platform == order.Platform)
-            .OrderBy(c => c.CreatedAt)
-            .FirstOrDefaultAsync(ct);
-        if (connection is null)
-            return new OrderActionResult(false, "Orders.ActionFailed");
+        var (providerRefusal, connection, client) = await ResolveProviderAsync(db, order, target, ct);
+        if (providerRefusal is not null)
+            return providerRefusal;
 
-        var client = _clients.FirstOrDefault(c => c.Platform.ToFoodPlatform() == order.Platform);
-        if (client is null)
-            return new OrderActionResult(false, "Orders.ActionFailed");
-
-        if (RefuseUnconfirmedStore(order, connection, target) is { } storeRefusal)
-            return storeRefusal;
-
-        var providerConnection = connection.ToProviderContext(_secretManager);
+        var providerConnection = connection!.ToProviderContext(_secretManager);
 
         // From here the action owns the transition. The provider call and the local write that records it no longer
         // follow the request: an aborted request must not leave a provider change without its local status. The
@@ -151,12 +144,12 @@ public sealed class OrderActionService : IOrderActionService
         {
             if (target == OrderStatus.Preparing)
             {
-                await client.AcceptOrderAsync(providerConnection, order.ExternalOrderId, preparationMinutes: 0, CancellationToken.None);
+                await client!.AcceptOrderAsync(providerConnection, order.ExternalOrderId, preparationMinutes: 0, CancellationToken.None);
             }
             else
             {
                 var providerOrder = new ProviderOrderReference(order.ExternalOrderId, order.RawPayloadJson);
-                await client.RejectOrderAsync(providerConnection, providerOrder, rejectReasonId, CancellationToken.None);
+                await client!.RejectOrderAsync(providerConnection, providerOrder, rejectReasonId, CancellationToken.None);
             }
         }
         catch (Exception ex)
@@ -181,6 +174,180 @@ public sealed class OrderActionService : IOrderActionService
         await PublishChangedAsync(tenantId, orderId, version);
         return new OrderActionResult(true, target == OrderStatus.Preparing ? "Orders.ApproveSuccess" : "Orders.RejectSuccess");
     }
+
+    public async Task<OrderActionResult> TryAutoApproveAsync(Guid tenantId, Guid orderId, CancellationToken ct)
+    {
+        if (await RefusesTenantAsync(tenantId, orderId, ct))
+            return new OrderActionResult(false, "Orders.ActionFailed");
+
+        await using var db = await _dbFactory.CreateAsync(tenantId, ct);
+
+        // The same claim as an operator's action (WAS-104). Held from before the read until the result is written, so an
+        // approval whose provider call is still running keeps every other action, this one included, away from the order.
+        await using var claim = await OrderActionLock.TryAcquireAsync(db, orderId, ct);
+        if (claim is null)
+            return Contested(orderId, OrderStatus.Preparing);
+
+        var order = await db.Orders
+            .AsNoTracking()
+            .FirstOrDefaultAsync(o => o.Id == orderId, ct);
+        if (order is null)
+            return new OrderActionResult(false, "Orders.ActionFailed");
+
+        if (order.AutoApproveState == OrderAutoApproveState.Calling)
+        {
+            // The claim was free, so the process that started this call has stopped before recording its result.
+            await MarkAutoApproveUnconfirmedAsync(tenantId, db, order, ct);
+            return new OrderActionResult(false, OrderAutoApprovePolicy.UnconfirmedKey);
+        }
+
+        if (order.AutoApproveState != OrderAutoApproveState.Due)
+            return new OrderActionResult(false, "Orders.InvalidStatusForAction");
+
+        if (order.InternalStatus != OrderStatus.New)
+        {
+            await SettleAutoApproveAsync(db, orderId, OrderAutoApproveState.Due, ct);
+            return new OrderActionResult(false, "Orders.InvalidStatusForAction");
+        }
+
+        // Refused before any provider call (no connection or client, the store not confirmed, WAS-241): nothing was sent
+        // and nothing will be. The order stays New for the operator, as before.
+        var (refusal, connection, client) = await ResolveProviderAsync(db, order, OrderStatus.Preparing, ct);
+        if (refusal is not null)
+        {
+            await SettleAutoApproveAsync(db, orderId, OrderAutoApproveState.Due, ct);
+            return refusal;
+        }
+
+        var providerConnection = connection!.ToProviderContext(_secretManager);
+
+        // Recorded before the call and committed on its own. A stop from here on leaves Calling, never Due, so nothing
+        // calls the provider again for this order. A stop before it leaves Due, which is safe to run again.
+        var startedAtUtc = DateTime.UtcNow;
+        var marked = await db.Orders
+            .Where(o => o.Id == orderId && o.InternalStatus == OrderStatus.New && o.AutoApproveState == OrderAutoApproveState.Due)
+            .ExecuteUpdateAsync(s => s
+                .SetProperty(o => o.AutoApproveState, OrderAutoApproveState.Calling)
+                .SetProperty(o => o.AutoApproveCallStartedAt, startedAtUtc), ct);
+        if (marked <= 0)
+            return new OrderActionResult(false, "Orders.InvalidStatusForAction");
+
+        // From here the approval owns the call and the write that records its result, as an operator's action does.
+        try
+        {
+            await client!.AcceptOrderAsync(providerConnection, order.ExternalOrderId, preparationMinutes: 0, CancellationToken.None);
+        }
+        catch (Exception ex) when (OrderAutoApprovePolicy.CertainlyNotSent(ex))
+        {
+            _logger.LogWarning(
+                ex,
+                "Automatic approval failed before a request was sent; the order stays New. OrderId={OrderId} Platform={Platform}",
+                orderId,
+                order.Platform);
+            await SettleAutoApproveAsync(db, orderId, OrderAutoApproveState.Calling, CancellationToken.None);
+            return new OrderActionResult(false, "Orders.ApproveFailed");
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(
+                ex,
+                "Automatic approval result is unknown; Wasla sends no further accept or reject for the order. OrderId={OrderId} Platform={Platform} CallStartedAtUtc={CallStartedAtUtc}",
+                orderId,
+                order.Platform,
+                startedAtUtc);
+            await MarkAutoApproveUnconfirmedAsync(tenantId, db, order, CancellationToken.None);
+            return new OrderActionResult(false, OrderAutoApprovePolicy.UnconfirmedKey);
+        }
+
+        if (await CommitTransitionAsync(db, orderId, OrderStatus.New, OrderStatus.Preparing, CancellationToken.None) is not { } version)
+            return StatusChangedAfterProviderCall(orderId, order.Platform, OrderStatus.New, OrderStatus.Preparing);
+
+        await PublishChangedAsync(tenantId, orderId, version);
+        return new OrderActionResult(true, "Orders.ApproveSuccess");
+    }
+
+    /// <summary>
+    /// The tenant's one connection for the order's platform (IX_PlatformConnections_Platform) and its client, or the
+    /// refusal. The connection is used only while it still has the store the order was imported under (WAS-241).
+    /// </summary>
+    private async Task<(OrderActionResult? Refusal, PlatformConnection? Connection, IFoodPlatformClient? Client)> ResolveProviderAsync(
+        TenantDbContext db,
+        Order order,
+        OrderStatus target,
+        CancellationToken ct)
+    {
+        var connection = await db.PlatformConnections
+            .AsNoTracking()
+            .Where(c => c.IsActive && c.Platform == order.Platform)
+            .OrderBy(c => c.CreatedAt)
+            .FirstOrDefaultAsync(ct);
+        if (connection is null)
+            return (new OrderActionResult(false, "Orders.ActionFailed"), null, null);
+
+        var client = _clients.FirstOrDefault(c => c.Platform.ToFoodPlatform() == order.Platform);
+        if (client is null)
+            return (new OrderActionResult(false, "Orders.ActionFailed"), null, null);
+
+        if (RefuseUnconfirmedStore(order, connection, target) is { } storeRefusal)
+            return (storeRefusal, null, null);
+
+        return (null, connection, client);
+    }
+
+    /// <summary>
+    /// An operator's accept or reject of an order whose automatic accept has an unknown result: refused before any
+    /// provider call. A Calling order reached here holds no claim of its own process, so that process stopped during the
+    /// call; the order is marked Unconfirmed first, so screens show it.
+    /// </summary>
+    private async Task<OrderActionResult> RefuseUnconfirmedAutoApproveAsync(Guid tenantId, TenantDbContext db, Order order, OrderStatus target)
+    {
+        if (order.AutoApproveState == OrderAutoApproveState.Calling)
+            await MarkAutoApproveUnconfirmedAsync(tenantId, db, order, CancellationToken.None);
+
+        _logger.LogInformation(
+            "Order action refused: the automatic approval's result is unknown, so the provider was not called. OrderId={OrderId} Platform={Platform} Target={Target}",
+            order.Id,
+            order.Platform,
+            target);
+        return new OrderActionResult(false, OrderAutoApprovePolicy.UnconfirmedKey);
+    }
+
+    /// <summary>
+    /// Calling → Unconfirmed with the order's <c>ChangeVersion</c> raised in the same transaction, then the live
+    /// notification, so open screens show the operator notice. Only while the order is still New.
+    /// </summary>
+    private async Task MarkAutoApproveUnconfirmedAsync(Guid tenantId, TenantDbContext db, Order order, CancellationToken ct)
+    {
+        var nowUtc = DateTime.UtcNow;
+        await using var tx = await db.Database.BeginTransactionAsync(ct);
+        var rows = await db.Orders
+            .Where(o => o.Id == order.Id && o.InternalStatus == OrderStatus.New && o.AutoApproveState == OrderAutoApproveState.Calling)
+            .ExecuteUpdateAsync(s => s
+                .SetProperty(o => o.AutoApproveState, OrderAutoApproveState.Unconfirmed)
+                .SetProperty(o => o.UpdatedAt, o => o.UpdatedAt > nowUtc ? o.UpdatedAt : nowUtc), ct);
+        if (rows <= 0)
+        {
+            await tx.RollbackAsync(ct);
+            return;
+        }
+
+        var version = await OrderChangeVersions.NextAsync(db, order.Id, ct);
+        await tx.CommitAsync(ct);
+
+        _logger.LogWarning(
+            "Automatic approval marked unconfirmed: the operator checks the order on the provider's panel, and the next provider status settles it. OrderId={OrderId} Platform={Platform}",
+            order.Id,
+            order.Platform);
+        await PublishChangedAsync(tenantId, order.Id, version);
+    }
+
+    /// <summary>Ends a pending automatic approval that made no provider call, while it is still in <paramref name="expected"/>.</summary>
+    private static Task<int> SettleAutoApproveAsync(TenantDbContext db, Guid orderId, OrderAutoApproveState expected, CancellationToken ct) =>
+        db.Orders
+            .Where(o => o.Id == orderId && o.AutoApproveState == expected)
+            .ExecuteUpdateAsync(s => s
+                .SetProperty(o => o.AutoApproveState, (OrderAutoApproveState?)null)
+                .SetProperty(o => o.AutoApproveCallStartedAt, (DateTime?)null), ct);
 
     /// <summary>
     /// The provider accepted this rejection, but sync stored the provider's own report of it first (WAS-200). Only a
@@ -362,11 +529,14 @@ public sealed class OrderActionService : IOrderActionService
         int? reasonCode = cancellation?.ReasonCode;
         await using var tx = await db.Database.BeginTransactionAsync(ct);
         var claimed = db.Orders.Where(o => o.Id == orderId && o.InternalStatus == requiredCurrent);
+        // Leaving New ends any pending automatic approval in the same statement (WAS-178): the state exists only on a New order.
         var rows = nextStatus switch
         {
             OrderStatus.Preparing => await claimed.ExecuteUpdateAsync(s => s
                 .SetProperty(o => o.InternalStatus, nextStatus)
                 .SetProperty(o => o.AcceptedAt, o => o.AcceptedAt ?? nowUtc)
+                .SetProperty(o => o.AutoApproveState, (OrderAutoApproveState?)null)
+                .SetProperty(o => o.AutoApproveCallStartedAt, (DateTime?)null)
                 .SetProperty(o => o.UpdatedAt, nowUtc), ct),
             OrderStatus.Cancelled => await claimed.ExecuteUpdateAsync(s => s
                 .SetProperty(o => o.InternalStatus, nextStatus)
@@ -374,13 +544,19 @@ public sealed class OrderActionService : IOrderActionService
                 .SetProperty(o => o.CancellationOrigin, origin)
                 .SetProperty(o => o.CancellationReasonPlatform, reasonPlatform)
                 .SetProperty(o => o.CancellationReasonCode, reasonCode)
+                .SetProperty(o => o.AutoApproveState, (OrderAutoApproveState?)null)
+                .SetProperty(o => o.AutoApproveCallStartedAt, (DateTime?)null)
                 .SetProperty(o => o.UpdatedAt, nowUtc), ct),
             OrderStatus.Delivered => await claimed.ExecuteUpdateAsync(s => s
                 .SetProperty(o => o.InternalStatus, nextStatus)
                 .SetProperty(o => o.DeliveredAt, o => o.DeliveredAt ?? nowUtc)
+                .SetProperty(o => o.AutoApproveState, (OrderAutoApproveState?)null)
+                .SetProperty(o => o.AutoApproveCallStartedAt, (DateTime?)null)
                 .SetProperty(o => o.UpdatedAt, nowUtc), ct),
             _ => await claimed.ExecuteUpdateAsync(s => s
                 .SetProperty(o => o.InternalStatus, nextStatus)
+                .SetProperty(o => o.AutoApproveState, (OrderAutoApproveState?)null)
+                .SetProperty(o => o.AutoApproveCallStartedAt, (DateTime?)null)
                 .SetProperty(o => o.UpdatedAt, nowUtc), ct)
         };
         if (rows <= 0)
