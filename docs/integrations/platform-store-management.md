@@ -240,7 +240,7 @@ These values are fixed in code for M1, not configuration. Change them through th
 ## Stage acceptance and release
 
 - **Stage acceptance** (A3 WAS-275, B3 WAS-276) runs in a non-production local Wasla environment against the Trendyol GO Stage API, with the stage seller only (E1, WAS-262). It does not depend on a production deploy.
-- **Order sync is off** for that connection in the local environment, because the existing deployment may already use the same stage seller.
+- **Order Sync is off** for the local test tenant, because the existing deployment may already poll the same stage seller. Order Sync is a tenant setting ([Tenant Order Sync gate](../orders/synchronization.md#tenant-order-sync-gate)), so the test tenant holds only this connection.
 - **Every Stage write needs owner approval.** A write test first records the starting branch status, product status and any working hours it touches. At the end it restores them and reads them again to confirm.
 - **Release steps** stay in WAS-260, and each needs owner approval: R0 releases `86f3028d` independently of M1; R1 deploys M1 with the gate off; R2 opens the gate for chosen pilot tenants.
 - **Mock tests do not prove the provider contract.** The mock clients keep branch and product state per connection, so a read after a write returns the written value (WAS-266).
