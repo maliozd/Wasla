@@ -359,6 +359,76 @@ public sealed class OrderAutomationRecoveryTests : IDisposable
         Assert.Equal([orderId], await ReceiptOrderIdsAsync());
     }
 
+    /// <summary>
+    /// The Worker stopped before the automatic approval; the operator's Approve then times out. The operator has decided
+    /// the order, so the pending approval ended before that call, and the Worker's recovery sends no second accept. A
+    /// second order still pending in the same pass is approved by the recovery, so the recovery did run.
+    /// </summary>
+    [Fact]
+    public async Task AnOperatorsApprovalThatTimesOut_EndsThePendingApproval_AndTheRecoverySendsNoSecondAccept()
+    {
+        await SeedTenantAsync(TenantOperationalMode.Live, autoApprove: true, autoPrint: true);
+        _provider.Orders = [ProviderOrder("operator-timeout", "Created"), ProviderOrder("still-pending", "Created")];
+        await StoppedAfterInsertCommit().SyncTenantAsync(_tenant, Ct);
+        var orderId = (await OrderAsync("operator-timeout")).Id;
+
+        _provider.AcceptFailure = () => new TaskCanceledException("The request timed out.");
+        _provider.AcceptOnly = "operator-timeout";
+        var approve = await Actions().TryApproveAsync(_tenant, orderId, Ct);
+
+        Assert.Equal(new OrderActionResult(false, "Orders.ApproveFailed"), approve);
+        var afterOperator = await OrderAsync("operator-timeout");
+        Assert.Null(afterOperator.AutoApproveState);
+        Assert.Null(afterOperator.AutoApproveCallStartedAt);
+        Assert.True(afterOperator.FirstReceiptDue);
+
+        _provider.AcceptFailure = null;
+        await Recovery().SyncTenantAsync(_tenant, Ct);
+        await Recovery().SyncTenantAsync(_tenant, Ct);
+
+        Assert.Single(_provider.Accepted, id => id == "operator-timeout");
+        Assert.Single(_provider.Accepted, id => id == "still-pending");
+        Assert.Empty(_provider.Rejected);
+        var order = await OrderAsync("operator-timeout");
+        Assert.Equal(OrderStatus.New, order.InternalStatus);
+        Assert.Null(order.AutoApproveState);
+        Assert.Equal(OrderStatus.Preparing, (await OrderAsync("still-pending")).InternalStatus);
+        Assert.Equal([(await OrderAsync("still-pending")).Id], await ReceiptOrderIdsAsync());
+    }
+
+    /// <summary>
+    /// The Worker stopped before the automatic approval; the operator's Reject then fails with HTTP 500. The pending
+    /// approval ended before that call, so the Worker's recovery never accepts the order the operator chose to reject.
+    /// </summary>
+    [Fact]
+    public async Task AnOperatorsRejectionThatFailsWithHttp500_EndsThePendingApproval_AndTheRecoverySendsNoAccept()
+    {
+        await SeedTenantAsync(TenantOperationalMode.Live, autoApprove: true, autoPrint: true);
+        _provider.Orders = [ProviderOrder("operator-reject", "Created"), ProviderOrder("still-pending", "Created")];
+        await StoppedAfterInsertCommit().SyncTenantAsync(_tenant, Ct);
+        var orderId = (await OrderAsync("operator-reject")).Id;
+
+        _provider.RejectFailure = () => new ProviderRequestException("TrendyolGo", "RejectOrder", 500);
+        var reject = await Actions().TryRejectAsync(_tenant, orderId, 621, Ct);
+
+        Assert.Equal(new OrderActionResult(false, "Orders.RejectFailed"), reject);
+        var afterOperator = await OrderAsync("operator-reject");
+        Assert.Null(afterOperator.AutoApproveState);
+        Assert.True(afterOperator.FirstReceiptDue);
+
+        _provider.RejectFailure = null;
+        await Recovery().SyncTenantAsync(_tenant, Ct);
+        await Recovery().SyncTenantAsync(_tenant, Ct);
+
+        Assert.DoesNotContain("operator-reject", _provider.Accepted);
+        Assert.Equal(["operator-reject"], _provider.Rejected);
+        Assert.Single(_provider.Accepted, id => id == "still-pending");
+        var order = await OrderAsync("operator-reject");
+        Assert.Equal(OrderStatus.New, order.InternalStatus);
+        Assert.Null(order.AutoApproveState);
+        Assert.DoesNotContain(orderId, await ReceiptOrderIdsAsync());
+    }
+
     /// <summary>The first automatic receipt is created only when the order has no receipt at all, whatever its status.</summary>
     [Theory]
     [InlineData(PrintJobStatus.Pending)]
@@ -609,6 +679,9 @@ public sealed class OrderAutomationRecoveryTests : IDisposable
 
         public string? AcceptOnly { get; set; }
 
+        /// <summary>When set, every reject call fails with this exception after it is recorded.</summary>
+        public Func<Exception>? RejectFailure { get; set; }
+
         public List<string> Accepted { get; } = [];
 
         public List<string> Rejected { get; } = [];
@@ -638,6 +711,8 @@ public sealed class OrderAutomationRecoveryTests : IDisposable
         {
             lock (Rejected)
                 Rejected.Add(order.ExternalOrderId);
+            if (RejectFailure is { } failure)
+                throw failure();
             return Task.CompletedTask;
         }
     }

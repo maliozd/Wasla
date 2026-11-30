@@ -137,6 +137,12 @@ public sealed class OrderActionService : IOrderActionService
 
         var providerConnection = connection!.ToProviderContext(_secretManager);
 
+        // WAS-178: the operator decides this order now, so a pending automatic approval ends before the provider call,
+        // under the same claim, whatever the call's outcome. A failed accept or reject is then never followed by an
+        // automatic accept. A failed write throws here, before any provider call. The pending first receipt stays.
+        if (order.AutoApproveState == OrderAutoApproveState.Due)
+            await SettleAutoApproveAsync(db, orderId, OrderAutoApproveState.Due, ct);
+
         // From here the action owns the transition. The provider call and the local write that records it no longer
         // follow the request: an aborted request must not leave a provider change without its local status. The
         // provider HTTP clients bound the call with their own timeouts.
