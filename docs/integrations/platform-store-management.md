@@ -43,7 +43,7 @@ Trendyol GO calls (documentation, 2026-11-29):
 
 | Use | Call | Notes |
 |---|---|---|
-| Branch read | `GET /integrator/store/meal/suppliers/{supplierId}/stores?page&size` | `size` at most 50. Returns `workingStatus` and `workingHours` for each store. No single-store GET is documented, so Wasla filters the list by the connection's `StoreId` |
+| Branch read | `GET /integrator/store/meal/suppliers/{supplierId}/stores?page&size` | Paged, `size` at most 50. Returns `workingStatus` and `workingHours` for each store. No single-store GET is documented, so Wasla looks the branch up by the connection's `StoreId` ([Branch lookup](#branch-lookup)) |
 | Branch write | `PUT /integrator/store/meal/suppliers/{supplierId}/stores/{storeId}/status` | Status `OPEN` or `CLOSED`. No duration, "until" or reason field |
 | Menu read | `GET /integrator/product/meal/suppliers/{supplierId}/stores/{storeId}/products` | No paging documented. Carries `status` on products, sections and ingredients |
 | Product write | `PUT /integrator/product/meal/suppliers/{supplierId}/stores/{storeId}/products/{productId}/status` | `ACTIVE` or `PASSIVE`. A concurrent change on the same branch returns 409 on the Turkish page and 400 on the English page |
@@ -52,6 +52,17 @@ Trendyol GO calls (documentation, 2026-11-29):
 - **No catalog copy.** The menu is read live. A product gets a stored state row only once Wasla changes it.
 - **Same routing as orders.** Branch and menu requests use the Trendyol GO named client, its headers and `ITrendyolGoApiRouter`, asked before every request ([food-platforms.md](food-platforms.md#what-provider-code-depends-on)). The webhook pilot's connection therefore talks to the Stage API for branch and menu calls too. A call that bypassed the router would send that connection to the deployment's API.
 - **Layers.** Web calls an Application interface that Infrastructure implements (C4, WAS-269). Web never calls a provider client or EF. The provider contracts live in `Wasla.Integrations` (C2, WAS-266).
+
+### Branch lookup
+
+The store list is paged, so finding the connection's branch can take more than one request.
+
+- **Order.** Wasla reads the list with `size=50` from the first page onwards and stops at the page that contains the connection's `StoreId`, or at the last page.
+- **Paging format is not verified yet (E1).** The first page index and the paging fields are open. Package polling on the same API family uses a 0-based `page` (`TrendyolGoFoodPlatformClient.cs:122`); the branch client follows what E1 records.
+- **Cap.** A lookup reads at most 20 pages (1,000 stores), the cap package polling uses.
+- **Not found.** A lookup that ends without the `StoreId`, because the list ended or the cap was reached, is a failed read with outcome `StoreNotFound`. It never counts as the branch being open or closed, and it is logged as a warning.
+- **Limiter.** Every page request takes a permit from the store family limiter.
+- **Counting.** However many pages it reads, a lookup is one verification attempt ([Unknown resolution window](#unknown-resolution-window)) or one observation ([Branch observation](#branch-observation)).
 
 ## Roles and rollout gate
 
@@ -118,7 +129,16 @@ Trendyol GO calls (documentation, 2026-11-29):
 | `Unknown` | `Verified` | A read inside the window shows the target |
 | `Unknown` | `Cancelled` | The connection's `StoreId` or `SupplierId` changed, or the connection was removed. Nothing is read from or sent to the old store |
 
-A command still `Pending` or `Sending` 2 minutes after it was created belongs to a request that stopped, because a request holds the lock for at most about 45 seconds ([Connection lock](#connection-lock)). The Worker then moves `Pending` to `Cancelled` and `Sending` to `Unknown`, and the window starts at that moment.
+**Taking over a stopped request.** A command still `Pending` or `Sending` more than 2 minutes after it was created may belong to a request that stopped. The age is only a trigger, not proof: a request can run longer than usual, for example on a paged [branch lookup](#branch-lookup). The Worker takes such a command over only this way:
+
+1. **Try the lock without waiting.** It tries to take the same [connection lock](#connection-lock) that requests use, with `LockTimeout = 0`. It never waits for the lock.
+2. **Lock not taken: no change.** A request may still be working on that connection. The Worker does not touch the command and looks at it again in a later round.
+3. **Lock taken: check again under the lock.** The Worker reads the command again and checks both its status and its age.
+   - If it is still `Pending` or `Sending` and still more than 2 minutes old, the Worker makes the transition. `Pending` becomes `Cancelled`. `Sending` becomes `Unknown`, and its window starts at that moment.
+   - Otherwise it changes nothing.
+4. **Release.** The Worker releases the lock at once. It makes no provider call while holding it.
+
+A free lock proves the request has ended: a request records its result before it releases the lock, and the lock is session-owned, so a stopped process cannot leave it held.
 
 No transition sends a second write. Automatic resending is not part of M1; it needs new provider evidence and a new owner decision.
 
@@ -142,7 +162,7 @@ The sequence for one branch or product request (C4, WAS-269):
    - Confirm the store snapshot and set `Sending`.
    - Send exactly **one** write with `CancellationToken.None`, so an aborted request does not stop it.
    - The client's `Platform:TrendyolGo:RequestTimeout` bounds the call. It is 15 seconds in every committed appsettings file.
-7. **Read back** where the table says so, record the result, then release the lock.
+7. **Read back** where the table says so. This read is verification attempt 1 of the [window](#unknown-resolution-window). Record the result, then release the lock.
 
 | Write result | Read-back | Command |
 |---|---|---|
@@ -162,32 +182,36 @@ The sequence for one branch or product request (C4, WAS-269):
 
 ## Unknown resolution window
 
-| Read | When | By |
-|---|---|---|
-| 0 | Right after the write result, inside the request | The request (step 7) |
-| 1 | 15 seconds after the command became `Unknown` | `PlatformCommandWorker` |
-| 2 | 45 seconds after | `PlatformCommandWorker` |
-| 3 | 2 minutes after | `PlatformCommandWorker` |
-| 4 | 5 minutes after | `PlatformCommandWorker` |
+A command gets **five verification attempts**, no more.
 
-- **At most five reads** per command: one in the request and four by the Worker. A Worker read runs no earlier than its time and normally within a few seconds of it.
-- **A failed read** (timeout, 5xx, 429) uses its slot. It is not repeated.
+| Attempt | When | By |
+|---|---|---|
+| 1 | Right after the write result, inside the request | The request (step 7) |
+| 2 | 15 seconds after the command became `Unknown` | `PlatformCommandWorker` |
+| 3 | 45 seconds after | `PlatformCommandWorker` |
+| 4 | 2 minutes after | `PlatformCommandWorker` |
+| 5 | 5 minutes after | `PlatformCommandWorker` |
+
+- **What an attempt is.** One read of the target's state at the provider. For a product it is one menu request. For a branch it is one [branch lookup](#branch-lookup), which may read several store-list pages. Either way it counts as one attempt.
+- **Not an attempt.** The check read of step 4 happens before the write and is not one of the five.
+- **Timing.** A Worker attempt runs no earlier than its time and normally within a few seconds of it.
+- **A failed attempt** counts as one of the five and is not repeated. Failures include a timeout, a 5xx, a 429 and a `StoreNotFound` lookup.
 - **The window ends:**
-  - after read 4, whatever it returned;
+  - after attempt 5, whatever it returned;
   - early, when the command becomes `Verified`, `Superseded` or `Cancelled`;
-  - early, when a read returns 401, 403 or a plain-text 404. No later read can succeed then.
+  - early, when an attempt returns 401, 403 or a plain-text 404. No later attempt can succeed then.
 - **After the window** the command stays `Unknown` and reading stops. The screen keeps "Sonuç belirsiz" with the last observed state and its time, and asks the operator to check the platform's seller panel or to press again. A later observation updates the observed state but never turns this command into `Verified`.
 - **What `Verified` means.** The provider showed the target status within the window. It does not prove that this command caused it: another change could have produced the same state. The command keeps the time of the read that verified it.
 
 Why these values:
 
-1. **First Worker read at 15 seconds.** This equals the client's request timeout. A write that Wasla abandoned at its timeout may still complete at the provider, so it gets one more timeout's worth of time before the next read. An earlier read would mostly see the old state again.
-2. **Growing gaps (15 s, 30 s, 75 s, 3 min).** The provider's delay between a write and a read that shows it is not documented (E4). Early reads catch a short delay; later reads catch a slower one; the cost stays fixed.
+1. **Attempt 2 at 15 seconds.** This equals the client's request timeout. A write that Wasla abandoned at its timeout may still complete at the provider, so it gets one more timeout's worth of time before the next attempt. An earlier attempt would mostly see the old state again.
+2. **Growing gaps (15 s, 30 s, 75 s, 3 min).** The provider's delay between a write and a read that shows it is not documented (E4). Early attempts catch a short delay; later attempts catch a slower one; the cost stays fixed.
 3. **Five minutes in total.**
    - An operator who closes a branch under load needs a definite answer within minutes. After five minutes the useful action is to check the panel or press again, not to keep waiting.
    - The longer the window, the more likely a matching read comes from someone else's change in the seller panel rather than from this command.
    - Five minutes is also the [branch observation](#branch-observation) interval, so regular observation continues where the window ends.
-4. **Cost.** A command makes at most five GETs. A branch read is one store-list page and a menu read is one products request, each in its own limiter family. Expected use is a few commands an hour per branch.
+4. **Cost.** A command makes at most five verification attempts. A product attempt is one menu request. A branch attempt is usually one store-list page, and more only for a supplier with more than 50 stores. Each uses its own limiter family. Expected use is a few commands an hour per branch.
 
 These values are fixed in code for M1, not configuration. Change them through this record when Stage tests (E1, A3, B3) or Trendyol GO's answers (E4) show a different delay.
 
@@ -195,10 +219,10 @@ These values are fixed in code for M1, not configuration. Change them through th
 
 - **One lock per platform connection**, shared by branch and product commands. It is a SQL Server application lock in the tenant database: `sp_getapplock`, session-owned, `LockTimeout = 0`, resource `Wasla.PlatformCommand.{connectionId}`. This is the `OrderActionLock` pattern (`src/Wasla.Infrastructure/Services/OrderActionLock.cs`). Application locks are per database, so per tenant.
 - **Why shared.** Trendyol GO answers 409 to concurrent changes on one branch, so a branch change and a product change on the same connection would race at the provider.
-- **Held** from before the version and store checks until the result after read 0 is written: at most three provider requests (the check read of step 4, the write and read 0), so about 45 seconds in the worst case. No transaction or row lock stays open during provider calls.
+- **Held** from before the version and store checks until the result of verification attempt 1 is written. That covers at most three provider operations: the check read of step 4, the write and attempt 1. Each request is bounded by the 15-second timeout, so the hold is about 45 seconds when each branch lookup fits on one page, and longer for a supplier with more than 50 stores. No transaction or row lock stays open during provider calls.
 - **A held lock refuses the request at once** with "another operation is running on this branch", localized. Nothing is queued and nothing is recorded. The operator decides whether to try again.
 - **Separate from order actions.** Order actions use their own per-order lock (`Wasla.OrderAction.{orderId}`). Branch and menu commands never block order actions, and order actions never block them.
-- **Worker reads take no lock.** They never write. A read that overlaps a write can only fail to verify yet.
+- **Worker reads take no lock.** They never write. A read that overlaps a write can only fail to verify yet. The Worker takes the lock only for the takeover check in [Transitions](#transitions), and then does database work only.
 - **SQLite** (single-process unit tests) makes the lock a no-op, so SQLite tests prove nothing about it. The concurrency test runs on SQL Server LocalDB (WAS-269).
 
 ## Changes made outside Wasla
@@ -210,8 +234,8 @@ These values are fixed in code for M1, not configuration. Change them through th
 
 ## Branch observation
 
-- `PlatformCommandWorker` (C5, WAS-272), a hosted service of its own, reads the branch status of each gated connection every **5 minutes**: one store-list request per connection, filtered by the connection's `StoreId`. The same service runs the window reads.
-- **Why 5 minutes.** A branch's open or closed state matters at the scale of minutes. One request per gated connection every 5 minutes is negligible against a 40-per-10-seconds family limit. The interval matches the end of the Unknown window.
+- `PlatformCommandWorker` (C5, WAS-272), a hosted service of its own, reads the branch status of each gated connection every **5 minutes**: one [branch lookup](#branch-lookup) per connection, usually one store-list page. The same service runs the window's verification attempts.
+- **Why 5 minutes.** A branch's open or closed state matters at the scale of minutes. One lookup per gated connection every 5 minutes is negligible against a 40-per-10-seconds family limit. The interval matches the end of the Unknown window.
 - **Skipped:** tenants outside the gate, tenants not assigned to Orders and inactive connections. `OrderSyncEnabled` does not apply, because branch status is a separate concept.
 - **The Worker only reads.** No Worker path sends a write.
 
