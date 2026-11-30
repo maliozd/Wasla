@@ -114,17 +114,101 @@ public sealed class BrowserProcessTreeTests
     }
 
     [Fact]
-    public void Dispose_ReleasesEveryTrackedHandle()
+    public void Dispose_ReleasesEveryTrackedHandle_AndTheJob()
     {
         var table = new ScriptedTable([new ProcessEntry(100, 4, "msedge.exe"), new ProcessEntry(101, 100, "msedge.exe")]);
         var child = table.Processes[101] = new FakeTracked(101, RootCreated + 1);
-        var tree = table.Tree();
+        var job = new FakeJob(child);
+        var tree = table.Tree(job);
         tree.Refresh();
 
         tree.Dispose();
 
         Assert.True(child.Disposed);
         Assert.True(table.Root.Disposed);
+        Assert.Equal(1, job.Disposals);
+    }
+
+    [Fact]
+    public void Refresh_TracksAJobMemberWhoseParentExitedUnseen_AndNoOrphanOutsideTheJob()
+    {
+        // Child 101 created 102 and exited before any snapshot listed it (WAS-105), so only the job ties 102 to the
+        // browser. Process 301 lost its parent too, but is not in the job, and is not even opened.
+        var table = new ScriptedTable(
+        [
+            new ProcessEntry(100, 4, "msedge.exe"),
+            new ProcessEntry(102, 101, "msedge.exe"),
+            new ProcessEntry(103, 102, "msedge.exe"),
+            new ProcessEntry(301, 300, "msedge.exe")
+        ]);
+        var grandchild = table.Processes[102] = new FakeTracked(102, RootCreated + 2);
+        // Not listed by the job yet, but the child of a process the job tied to the browser.
+        table.Processes[103] = new FakeTracked(103, RootCreated + 3);
+        table.Processes[301] = new FakeTracked(301, RootCreated + 4);
+
+        var tracked = table.Tree(new FakeJob(grandchild)).Refresh();
+
+        Assert.Equal([100, 102, 103], tracked.Select(p => p.Id));
+        Assert.DoesNotContain(301, table.Opened);
+    }
+
+    [Fact]
+    public async Task AJobMemberIdReusedBeforeItWasOpened_IsNotTracked_AndNeverTerminated()
+    {
+        // The job lists member 601, which exits; before it is opened, id 601 passes to a process outside the job whose
+        // parent the tree does not track. Opened, the handle pins that process, and the job does not hold it.
+        var table = new ScriptedTable([new ProcessEntry(100, 4, "msedge.exe"), new ProcessEntry(601, 900, "msedge.exe")]);
+        var reused = table.Processes[601] = new FakeTracked(601, RootCreated + 50);
+        var job = new FakeJob { Listed = { 601 } };
+        var tree = table.Tree(job);
+
+        await new HeadlessBrowserCleanup(tree, BrowserProfile.Create(), () => TimeSpan.Zero, _ => Task.CompletedTask).RunAsync();
+
+        Assert.Contains(601, table.Opened);
+        Assert.True(reused.Disposed);
+        Assert.Equal(0, reused.Terminations);
+        Assert.True(table.Root.HasExited);
+        Assert.Equal(1, job.Disposals);
+    }
+
+    [Fact]
+    public void Refresh_TracksAJobMemberWithoutACreationTime_ButNoChildOutsideTheJobWithoutOne()
+    {
+        // Neither creation time could be read. Membership needs none; a child outside the job (created before the started
+        // process was placed in it) cannot be told from an older process that inherited the parent id without one.
+        var table = new ScriptedTable(
+        [
+            new ProcessEntry(100, 4, "msedge.exe"),
+            new ProcessEntry(101, 100, "msedge.exe"),
+            new ProcessEntry(102, 100, "msedge.exe")
+        ]);
+        var member = table.Processes[101] = new FakeTracked(101, createdAt: null);
+        var outside = table.Processes[102] = new FakeTracked(102, createdAt: null);
+
+        var tracked = table.Tree(new FakeJob(member)).Refresh();
+
+        Assert.Equal([100, 101], tracked.Select(p => p.Id));
+        Assert.True(outside.Disposed);
+        Assert.Equal(0, outside.Terminations);
+    }
+
+    [Fact]
+    public void Refresh_FollowsParentIds_ForProcessesOutsideTheJob()
+    {
+        // 101 was created before the started process was placed in the job, or broke away from it; it and its child are
+        // still the browser's through their tracked parents.
+        var table = new ScriptedTable(
+        [
+            new ProcessEntry(100, 4, "msedge.exe"),
+            new ProcessEntry(101, 100, "msedge.exe"),
+            new ProcessEntry(102, 101, "msedge.exe")
+        ]);
+        table.Processes[101] = new FakeTracked(101, RootCreated);
+        table.Processes[102] = new FakeTracked(102, RootCreated + 1);
+
+        var tracked = table.Tree(new FakeJob()).Refresh();
+
+        Assert.Equal([100, 101, 102], tracked.Select(p => p.Id));
     }
 
     [Theory]
@@ -199,7 +283,7 @@ public sealed class BrowserProcessTreeTests
             _last = snapshots[^1];
         }
 
-        public BrowserProcessTree Tree() => new(Root, () => Root.Exited = true, Snapshot, Open);
+        public BrowserProcessTree Tree(FakeJob? job = null) => new(Root, () => Root.Exited = true, Snapshot, Open, job);
 
         public IReadOnlyList<ProcessEntry> Snapshot() => _snapshots.TryDequeue(out var next) ? next : _last;
 
@@ -210,7 +294,26 @@ public sealed class BrowserProcessTreeTests
         }
     }
 
-    private sealed class FakeTracked(int id, long createdAt) : BrowserProcessTree.TrackedProcess
+    /// <summary>
+    /// A job that lists the ids in <see cref="Listed"/> and holds the processes in <see cref="Members"/>. A listed id whose
+    /// process is not a member names a process the id passed to after the member exited.
+    /// </summary>
+    private sealed class FakeJob(params FakeTracked[] members) : IProcessJob
+    {
+        public HashSet<FakeTracked> Members { get; } = [.. members];
+
+        public HashSet<int> Listed { get; } = [.. members.Select(m => m.Id)];
+
+        public int Disposals { get; private set; }
+
+        public IReadOnlySet<int> ProcessIds() => Listed;
+
+        public bool Contains(BrowserProcessTree.TrackedProcess process) => process is FakeTracked fake && Members.Contains(fake);
+
+        public void Dispose() => Disposals++;
+    }
+
+    private sealed class FakeTracked(int id, long? createdAt) : BrowserProcessTree.TrackedProcess
     {
         public override int Id => id;
 

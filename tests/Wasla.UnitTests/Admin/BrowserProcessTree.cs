@@ -42,27 +42,55 @@ internal interface IBrowserProcessTree : IDisposable
 internal readonly record struct ProcessEntry(int Id, int ParentId, string Name);
 
 /// <summary>
+/// The job object a browser start is placed in. Windows puts a process that a member creates in the job as well, so a
+/// member stays known however the processes between it and the started one end. Membership belongs to the process
+/// object, not to its id.
+/// </summary>
+internal interface IProcessJob : IDisposable
+{
+    /// <summary>The ids of the job's processes now. An id may pass to an unrelated process as soon as its process exits.</summary>
+    IReadOnlySet<int> ProcessIds();
+
+    /// <summary>Whether the opened process is in the job. Its handle pins it, so its id cannot have passed to another process.</summary>
+    bool Contains(BrowserProcessTree.TrackedProcess process);
+}
+
+/// <summary>
 /// Tracks the processes a browser start created, from the started process down. A descendant is a process whose parent
-/// is tracked and which was created no earlier than that parent. An open handle is held to every tracked process, so its
-/// id cannot pass to an unrelated process while it is tracked. A candidate is confirmed only after its handle is open: a
-/// process id from a snapshot may already have been reused when it is opened, so a second snapshot, taken while the
-/// handle pins the opened process, must still show the tracked parent. On other platforms only the started process is
-/// tracked and <see cref="KillTree"/> reaches the rest.
+/// is tracked and which was created no earlier than that parent, or a member of the job the started process was placed
+/// in. An open handle is held to every tracked process, so its id cannot pass to an unrelated process while it is
+/// tracked. A candidate is confirmed only after its handle is open: a process id from a snapshot or from the job may
+/// already have been reused when it is opened, so the opened process itself must be in the job, or a second snapshot,
+/// taken while the handle pins it, must still show the tracked parent.
+/// <para>
+/// The job is what finds a descendant whose parent exited before any snapshot listed that parent (WAS-105): its parent
+/// id then names no tracked process, but Windows has put it in the job. The parent ids still decide for a process
+/// outside the job: one the started process created before it was placed in the job (Process.Start returns a process
+/// that already runs, so <see cref="Track"/> places it at once, which makes this unlikely but cannot rule it out), and
+/// one created to break away from the job, which the job allows so the browser runs as it would outside it. Such a
+/// process whose parent exits unseen is still missed. The job sets no other limit, and closing it ends no process.
+/// </para>
+/// On other platforms only the started process is tracked and <see cref="KillTree"/> reaches the rest.
 /// </summary>
 internal sealed class BrowserProcessTree : IBrowserProcessTree
 {
+    private static readonly IReadOnlySet<int> NoIds = new HashSet<int>();
+
     private readonly Action _killTree;
     private readonly Func<IReadOnlyList<ProcessEntry>> _snapshot;
     private readonly Func<int, string, TrackedProcess?> _open;
+    private readonly IProcessJob? _job;
     private readonly List<TrackedProcess> _tracked = [];
 
-    /// <summary>Tests substitute the snapshot and the way a process is opened.</summary>
+    /// <summary>Tests substitute the snapshot, the way a process is opened and the job.</summary>
     internal BrowserProcessTree(
-        TrackedProcess started, Action killTree, Func<IReadOnlyList<ProcessEntry>> snapshot, Func<int, string, TrackedProcess?> open)
+        TrackedProcess started, Action killTree, Func<IReadOnlyList<ProcessEntry>> snapshot, Func<int, string, TrackedProcess?> open,
+        IProcessJob? job = null)
     {
         _killTree = killTree;
         _snapshot = snapshot;
         _open = open;
+        _job = job;
         _tracked.Add(started);
     }
 
@@ -73,8 +101,10 @@ internal sealed class BrowserProcessTree : IBrowserProcessTree
         if (!OperatingSystem.IsWindows())
             return new(new StartedProcess(started, name), () => started.Kill(entireProcessTree: true), () => [], (_, _) => null);
 
+        // First, so the process has had as little time as possible to create a process outside the job.
+        var job = ProcessJob.TryPlace(started);
         BrowserProcessTree? tree = null;
-        tree = new(new StartedProcess(started, name), () => tree!.TerminateTracked(), Native.Snapshot, DescendantProcess.TryOpen);
+        tree = new(new StartedProcess(started, name), () => tree!.TerminateTracked(), Native.Snapshot, DescendantProcess.TryOpen, job);
         return tree;
     }
 
@@ -84,7 +114,9 @@ internal sealed class BrowserProcessTree : IBrowserProcessTree
         var rejected = new HashSet<int>();
         while (true)
         {
-            var candidates = new List<(TrackedProcess Child, int ParentId, long ParentCreated)>();
+            // Read after the snapshot: a member the snapshot does not list yet is found by a later pass or refresh.
+            var members = _job?.ProcessIds() ?? NoIds;
+            var candidates = new List<Candidate>();
             var added = false;
             try
             {
@@ -92,10 +124,12 @@ internal sealed class BrowserProcessTree : IBrowserProcessTree
                 {
                     if (rejected.Contains(id) || _tracked.Any(p => p.Id == id))
                         continue;
-                    if (_tracked.FirstOrDefault(p => p.Id == parentId)?.CreatedAt is not { } parentCreated)
+                    var parentCreated = _tracked.FirstOrDefault(p => p.Id == parentId)?.CreatedAt;
+                    var listed = members.Contains(id);
+                    if (parentCreated is null && !listed)
                         continue;
                     if (_open(id, name) is { } child)
-                        candidates.Add((child, parentId, parentCreated));
+                        candidates.Add(new Candidate(child, parentId, parentCreated, listed));
                 }
 
                 if (candidates.Count == 0)
@@ -105,19 +139,15 @@ internal sealed class BrowserProcessTree : IBrowserProcessTree
                 // children of the processes added below, for the next pass.
                 snapshot = _snapshot();
                 var parents = snapshot.GroupBy(e => e.Id).ToDictionary(g => g.Key, g => g.First().ParentId);
-                foreach (var (child, parentId, parentCreated) in candidates)
+                foreach (var candidate in candidates)
                 {
-                    // Not ours: the id passed to another process before it was opened, or a process older than its supposed
-                    // parent got that parent id from an earlier, unrelated process. Edge creates its first children within
-                    // the same clock tick as itself, so an equal creation time is its own.
-                    if (!parents.TryGetValue(child.Id, out var actualParent) || actualParent != parentId
-                        || child.CreatedAt is not { } created || created < parentCreated)
+                    if (!IsOurs(candidate, parents))
                     {
-                        rejected.Add(child.Id);
+                        rejected.Add(candidate.Child.Id);
                         continue;
                     }
 
-                    _tracked.Add(child);
+                    _tracked.Add(candidate.Child);
                     added = true;
                 }
             }
@@ -125,10 +155,10 @@ internal sealed class BrowserProcessTree : IBrowserProcessTree
             {
                 // Only a handle the tree now tracks stays open: a rejected candidate's, and every candidate's when the
                 // verification snapshot throws, is released here.
-                foreach (var (child, _, _) in candidates)
+                foreach (var candidate in candidates)
                 {
-                    if (!_tracked.Contains(child))
-                        child.Dispose();
+                    if (!_tracked.Contains(candidate.Child))
+                        candidate.Child.Dispose();
                 }
             }
 
@@ -136,6 +166,26 @@ internal sealed class BrowserProcessTree : IBrowserProcessTree
                 return [.. _tracked];
         }
     }
+
+    /// <summary>
+    /// A member of the job is ours whatever became of its parents, and needs no creation time: only the started process
+    /// and the processes members created after it was placed in the job are members. Otherwise the process is ours only as
+    /// the child of a tracked process. It is not when its id passed to another process before it was opened, or when it is
+    /// older than its supposed parent, which means it got that parent id from an earlier, unrelated process; without a
+    /// creation time that cannot be ruled out. Edge creates its first children within the same clock tick as itself, so an
+    /// equal creation time is its own.
+    /// </summary>
+    private bool IsOurs(Candidate candidate, Dictionary<int, int> parents)
+    {
+        if (candidate.Listed && _job!.Contains(candidate.Child))
+            return true;
+        return candidate.ParentCreated is { } parentCreated
+            && parents.TryGetValue(candidate.Child.Id, out var actualParent) && actualParent == candidate.ParentId
+            && candidate.Child.CreatedAt is { } created && created >= parentCreated;
+    }
+
+    /// <summary>An opened process that may be the browser's: listed by the job, or a child of a tracked process.</summary>
+    private readonly record struct Candidate(TrackedProcess Child, int ParentId, long? ParentCreated, bool Listed);
 
     public void KillTree() => _killTree();
 
@@ -170,6 +220,7 @@ internal sealed class BrowserProcessTree : IBrowserProcessTree
         foreach (var process in _tracked)
             process.Dispose();
         _tracked.Clear();
+        _job?.Dispose();
     }
 
     /// <summary>
@@ -276,6 +327,8 @@ internal sealed class BrowserProcessTree : IBrowserProcessTree
 
         public override void Dispose() => _handle.Dispose();
 
+        public bool IsIn(SafeFileHandle job) => Native.IsInJob(_handle, job);
+
         /// <summary>Null when the process has already gone or cannot be opened, in which case it cannot be verified as ours.</summary>
         public static DescendantProcess? TryOpen(int id, string name)
         {
@@ -292,6 +345,44 @@ internal sealed class BrowserProcessTree : IBrowserProcessTree
             handle.Dispose();
             return null;
         }
+    }
+
+    /// <summary>
+    /// A job of the started process's own. It allows breaking away and sets no other limit, so the browser runs as it would
+    /// outside it, and closing it ends no process.
+    /// </summary>
+    private sealed class ProcessJob : IProcessJob
+    {
+        private readonly SafeFileHandle _handle;
+
+        private ProcessJob(SafeFileHandle handle) => _handle = handle;
+
+        /// <summary>
+        /// Null when Windows refuses, for example because the process has already exited; the tree then follows parent
+        /// ids alone, as tracking must not fail.
+        /// </summary>
+        public static ProcessJob? TryPlace(Process process)
+        {
+            var handle = Native.CreateJobObject(IntPtr.Zero, null);
+            try
+            {
+                if (!handle.IsInvalid && Native.AllowBreakaway(handle) && Native.AssignProcessToJobObject(handle, process.SafeHandle))
+                    return new ProcessJob(handle);
+            }
+            catch (InvalidOperationException)
+            {
+                // The process object no longer has a handle.
+            }
+
+            handle.Dispose();
+            return null;
+        }
+
+        public IReadOnlySet<int> ProcessIds() => Native.JobProcessIds(_handle);
+
+        public bool Contains(TrackedProcess process) => process is DescendantProcess descendant && descendant.IsIn(_handle);
+
+        public void Dispose() => _handle.Dispose();
     }
 
     internal sealed class ProcessWatch(int id, string name, SafeProcessHandle handle) : IDisposable
@@ -319,6 +410,10 @@ internal sealed class BrowserProcessTree : IBrowserProcessTree
         private const uint SnapProcess = 0x00000002;
         private const uint WaitObject0 = 0;
         private const int StillActive = 259;
+        private const int JobObjectBasicProcessIdList = 3;
+        private const int JobObjectExtendedLimitInformationClass = 9;
+        private const uint JobLimitBreakawayOk = 0x00000800;
+        private const int MoreData = 234;
 
         public static IReadOnlyList<ProcessEntry> Snapshot()
         {
@@ -350,6 +445,88 @@ internal sealed class BrowserProcessTree : IBrowserProcessTree
             if (GetExitCodeProcess(handle, out var exitCode) && exitCode != StillActive)
                 return;
             throw new Win32Exception(error, $"Process {id} could not be terminated.");
+        }
+
+        /// <summary>Lets a member create a process outside the job when it asks to, as it could outside it.</summary>
+        public static bool AllowBreakaway(SafeFileHandle job)
+        {
+            var limits = new JobObjectExtendedLimitInformation();
+            limits.BasicLimitInformation.LimitFlags = JobLimitBreakawayOk;
+            return SetInformationJobObject(job, JobObjectExtendedLimitInformationClass, ref limits, Marshal.SizeOf<JobObjectExtendedLimitInformation>());
+        }
+
+        /// <summary>False also when membership cannot be read; the process is then not taken for a member.</summary>
+        public static bool IsInJob(SafeProcessHandle process, SafeFileHandle job) =>
+            IsProcessInJob(process, job, out var member) && member;
+
+        public static IReadOnlySet<int> JobProcessIds(SafeFileHandle job)
+        {
+            // Two 32-bit counts (processes in the job, ids returned), then one pointer-sized id per process.
+            var capacity = 16;
+            while (true)
+            {
+                var size = 8 + capacity * IntPtr.Size;
+                var list = Marshal.AllocHGlobal(size);
+                try
+                {
+                    var listed = QueryInformationJobObject(job, JobObjectBasicProcessIdList, list, size, IntPtr.Zero);
+                    var error = listed ? 0 : Marshal.GetLastWin32Error();
+                    if (!listed && error != MoreData)
+                        throw new Win32Exception(error, "The processes of the browser's job could not be listed.");
+                    var inJob = Marshal.ReadInt32(list, 0);
+                    var returned = Marshal.ReadInt32(list, 4);
+                    if (listed && returned >= inJob)
+                    {
+                        var ids = new HashSet<int>(returned);
+                        for (var i = 0; i < returned; i++)
+                            ids.Add((int)Marshal.ReadIntPtr(list, 8 + i * IntPtr.Size));
+                        return ids;
+                    }
+
+                    // The job gained processes since the size was chosen.
+                    capacity = Math.Max(capacity * 2, inJob + 16);
+                }
+                finally
+                {
+                    Marshal.FreeHGlobal(list);
+                }
+            }
+        }
+
+        [StructLayout(LayoutKind.Sequential)]
+        private struct JobObjectBasicLimitInformation
+        {
+            public long PerProcessUserTimeLimit;
+            public long PerJobUserTimeLimit;
+            public uint LimitFlags;
+            public UIntPtr MinimumWorkingSetSize;
+            public UIntPtr MaximumWorkingSetSize;
+            public uint ActiveProcessLimit;
+            public UIntPtr Affinity;
+            public uint PriorityClass;
+            public uint SchedulingClass;
+        }
+
+        [StructLayout(LayoutKind.Sequential)]
+        private struct IoCounters
+        {
+            public ulong ReadOperationCount;
+            public ulong WriteOperationCount;
+            public ulong OtherOperationCount;
+            public ulong ReadTransferCount;
+            public ulong WriteTransferCount;
+            public ulong OtherTransferCount;
+        }
+
+        [StructLayout(LayoutKind.Sequential)]
+        private struct JobObjectExtendedLimitInformation
+        {
+            public JobObjectBasicLimitInformation BasicLimitInformation;
+            public IoCounters IoInfo;
+            public UIntPtr ProcessMemoryLimit;
+            public UIntPtr JobMemoryLimit;
+            public UIntPtr PeakProcessMemoryUsed;
+            public UIntPtr PeakJobMemoryUsed;
         }
 
         [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
@@ -391,5 +568,21 @@ internal sealed class BrowserProcessTree : IBrowserProcessTree
 
         [DllImport("kernel32.dll", SetLastError = true)]
         private static extern uint WaitForSingleObject(SafeProcessHandle handle, uint milliseconds);
+
+        [DllImport("kernel32.dll", EntryPoint = "CreateJobObjectW", SetLastError = true, CharSet = CharSet.Unicode)]
+        public static extern SafeFileHandle CreateJobObject(IntPtr attributes, string? name);
+
+        [DllImport("kernel32.dll", SetLastError = true)]
+        public static extern bool AssignProcessToJobObject(SafeFileHandle job, SafeProcessHandle process);
+
+        [DllImport("kernel32.dll", SetLastError = true)]
+        private static extern bool SetInformationJobObject(
+            SafeFileHandle job, int informationClass, ref JobObjectExtendedLimitInformation information, int length);
+
+        [DllImport("kernel32.dll", SetLastError = true)]
+        private static extern bool QueryInformationJobObject(SafeFileHandle job, int informationClass, IntPtr information, int length, IntPtr returnLength);
+
+        [DllImport("kernel32.dll", SetLastError = true)]
+        private static extern bool IsProcessInJob(SafeProcessHandle process, SafeFileHandle job, out bool result);
     }
 }
