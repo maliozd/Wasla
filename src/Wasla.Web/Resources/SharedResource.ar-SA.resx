@@ -2083,7 +2083,7 @@
     <value>أدخل عنوان بريد إلكتروني صالحاً.</value>
   </data>
   <data name="PlatformConnections.SupplierIdHelp" xml:space="preserve">
-    <value>رقم الحساب الجاري (Cari numarası) في لوحة Trendyol GO. يُستخدم لقراءة قائمة الفروع.</value>
+    <value>رقم الحساب الجاري في لوحة Trendyol GO. يُستخدم لقراءة قائمة الفروع.</value>
   </data>
   <data name="PlatformConnections.ExecutorEmailHelp" xml:space="preserve">
     <value>مطلوب لطلبات Trendyol GO الحقيقية كرأس x-executor-user.</value>
