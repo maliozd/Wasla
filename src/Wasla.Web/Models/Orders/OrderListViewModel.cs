@@ -62,6 +62,9 @@ public sealed class OrderListViewModel
 
         /// <summary>Line items for operational Live Screen cards (Orders table ignores this).</summary>
         public List<LineItem> LineItems { get; set; } = new();
+
+        /// <summary>The automatic accept's result is unknown (WAS-178): the operator notice replaces Approve and Reject.</summary>
+        public bool AutoApproveUnconfirmed { get; set; }
     }
 
     public sealed class LineItem

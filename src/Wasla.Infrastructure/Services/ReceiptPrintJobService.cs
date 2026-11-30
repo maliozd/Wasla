@@ -31,6 +31,19 @@ public interface IReceiptPrintJobService
         int copyCount,
         string? tenantDisplayName,
         CancellationToken ct);
+
+    /// <summary>
+    /// The automatic receipt when an order is accepted (WAS-178): created only while the order has no receipt job at all,
+    /// in any status, decided inside the transaction that inserts it. The same transaction clears the order's
+    /// <c>FirstReceiptDue</c>, whether it creates the receipt or finds one, so the pending receipt and the created one can
+    /// never both exist and a repeated or concurrent attempt creates nothing.
+    /// </summary>
+    Task<bool> TryCreateAutomaticFirstReceiptJobAsync(
+        Guid tenantId,
+        Guid orderId,
+        int copyCount,
+        string? tenantDisplayName,
+        CancellationToken ct);
 }
 
 public sealed class ReceiptPrintJobService : IReceiptPrintJobService
@@ -58,7 +71,7 @@ public sealed class ReceiptPrintJobService : IReceiptPrintJobService
         int copyCount,
         string? tenantDisplayName,
         CancellationToken ct) =>
-        CreateAsync(tenantId, orderId, copyCount, tenantDisplayName, firstReceiptOnly: false, ct);
+        CreateAsync(tenantId, orderId, copyCount, tenantDisplayName, ReceiptRule.UnlessActive, ct);
 
     public Task<bool> TryCreateFirstReceiptJobAsync(
         Guid tenantId,
@@ -66,14 +79,35 @@ public sealed class ReceiptPrintJobService : IReceiptPrintJobService
         int copyCount,
         string? tenantDisplayName,
         CancellationToken ct) =>
-        CreateAsync(tenantId, orderId, copyCount, tenantDisplayName, firstReceiptOnly: true, ct);
+        CreateAsync(tenantId, orderId, copyCount, tenantDisplayName, ReceiptRule.FirstPrint, ct);
+
+    public Task<bool> TryCreateAutomaticFirstReceiptJobAsync(
+        Guid tenantId,
+        Guid orderId,
+        int copyCount,
+        string? tenantDisplayName,
+        CancellationToken ct) =>
+        CreateAsync(tenantId, orderId, copyCount, tenantDisplayName, ReceiptRule.AutomaticFirst, ct);
+
+    /// <summary>When a receipt may be created, each decided inside the serializable transaction that inserts it.</summary>
+    private enum ReceiptRule
+    {
+        /// <summary>Unless a receipt is active (Pending, Printing): a print the operator confirmed as another copy.</summary>
+        UnlessActive,
+
+        /// <summary>Unless a receipt is active or finished (Printed, Failed): the operator's first print (WAS-119).</summary>
+        FirstPrint,
+
+        /// <summary>Unless the order has any receipt, in any status; clears <c>FirstReceiptDue</c> (WAS-178).</summary>
+        AutomaticFirst
+    }
 
     private async Task<bool> CreateAsync(
         Guid tenantId,
         Guid orderId,
         int copyCount,
         string? tenantDisplayName,
-        bool firstReceiptOnly,
+        ReceiptRule rule,
         CancellationToken ct)
     {
         // Read template settings on a separate connection before taking the serializable lock.
@@ -86,6 +120,24 @@ public sealed class ReceiptPrintJobService : IReceiptPrintJobService
 
         await using var tx = await SerializableTransaction.BeginAsync(db.Database, ct)
             .ConfigureAwait(false);
+
+        // The automatic first receipt: any receipt of the order, whatever its status, means the first one exists. A job
+        // an operator cancelled is not brought back automatically. The pending receipt is settled in this transaction.
+        if (rule == ReceiptRule.AutomaticFirst
+            && await db.PrintJobs
+                .AsNoTracking()
+                .AnyAsync(p => p.OrderId == orderId && p.Type == PrintJobType.Receipt, ct)
+                .ConfigureAwait(false))
+        {
+            await ClearFirstReceiptDueAsync(db, orderId, ct).ConfigureAwait(false);
+            await tx.CommitAsync(ct).ConfigureAwait(false);
+
+            _logger.LogInformation(
+                "Automatic receipt PrintJob skipped because the order already has a receipt. TenantId={TenantId}, OrderId={OrderId}",
+                tenantId,
+                orderId);
+            return false;
+        }
 
         var hasActiveJob = await db.PrintJobs
             .AsNoTracking()
@@ -109,7 +161,7 @@ public sealed class ReceiptPrintJobService : IReceiptPrintJobService
 
         // Another physical copy needs the operator's confirmation. Decided under the same lock as the insert: a receipt
         // that finished after the caller's own read is seen here, and one written from now on waits for this transaction.
-        if (firstReceiptOnly
+        if (rule == ReceiptRule.FirstPrint
             && await db.PrintJobs
                 .AsNoTracking()
                 .AnyAsync(
@@ -168,6 +220,9 @@ public sealed class ReceiptPrintJobService : IReceiptPrintJobService
         try
         {
             await db.SaveChangesAsync(ct).ConfigureAwait(false);
+            // The created receipt settles the pending one in the same transaction: both commit or neither does.
+            if (rule == ReceiptRule.AutomaticFirst)
+                await ClearFirstReceiptDueAsync(db, orderId, ct).ConfigureAwait(false);
             await tx.CommitAsync(ct).ConfigureAwait(false);
         }
         catch (DbUpdateException ex)
@@ -198,4 +253,9 @@ public sealed class ReceiptPrintJobService : IReceiptPrintJobService
 
         return true;
     }
+
+    private static Task<int> ClearFirstReceiptDueAsync(TenantDbContext db, Guid orderId, CancellationToken ct) =>
+        db.Orders
+            .Where(o => o.Id == orderId && o.FirstReceiptDue)
+            .ExecuteUpdateAsync(s => s.SetProperty(o => o.FirstReceiptDue, false), ct);
 }

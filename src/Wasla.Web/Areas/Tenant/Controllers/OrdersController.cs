@@ -567,6 +567,7 @@ public sealed class OrdersController : BaseController
             ExternalOrderId = order.ExternalOrderId,
             ExternalOrderCode = order.ExternalOrderCode,
             Status = order.Status,
+            AutoApproveUnconfirmed = order.AutoApproveUnconfirmed,
             CustomerName = order.CustomerName,
             CustomerPhone = order.CustomerPhone,
             CustomerAddress = order.CustomerAddress,
@@ -744,6 +745,7 @@ public sealed class OrdersController : BaseController
             "Orders.ApproveFailed" => "ordersApproveFailed",
             "Orders.RejectFailed" => "ordersRejectFailed",
             "Orders.StoreNotConfirmed" => "ordersStoreNotConfirmed",
+            "Orders.AutoApproveUnconfirmed" => "ordersAutoApproveUnconfirmed",
             OrderRejectReasons.ReasonRequiredKey => "ordersRejectReasonRequired",
             OrderRejectReasons.ReasonNotSupportedKey => "ordersRejectReasonNotSupported",
             "Orders.ApproveSuccess" => "ordersApproveSuccess",
@@ -791,7 +793,8 @@ public sealed class OrdersController : BaseController
                         Quantity = i.Quantity,
                         Notes = i.Notes
                     })
-                    .ToList()
+                    .ToList(),
+                AutoApproveUnconfirmed = o.AutoApproveUnconfirmed
             };
         }).ToList();
 

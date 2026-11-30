@@ -1368,6 +1368,12 @@
   <data name="Orders.StoreNotConfirmed" xml:space="preserve">
     <value>Platforma gönderilmedi: Bu siparişin şu an bağlı olan mağazaya ait olduğu doğrulanamadı. Siparişi platformun kendi panelinden yönetin.</value>
   </data>
+  <data name="Orders.AutoApproveUnconfirmedTitle" xml:space="preserve">
+    <value>Kabul doğrulanamadı</value>
+  </data>
+  <data name="Orders.AutoApproveUnconfirmed" xml:space="preserve">
+    <value>Otomatik kabulün sonucu belli değil. Wasla bu sipariş için platforma yeni istek göndermez. Siparişin durumunu platformun kendi panelinden kontrol edin; Wasla platformdaki durumu bir sonraki senkronda alır.</value>
+  </data>
   <data name="Orders.MarkReady" xml:space="preserve">
     <value>Hazır</value>
   </data>

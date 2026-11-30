@@ -1368,6 +1368,12 @@
   <data name="Orders.StoreNotConfirmed" xml:space="preserve">
     <value>Not sent to the platform: this order could not be confirmed as belonging to the store that is connected now. Manage it in the platform's own panel.</value>
   </data>
+  <data name="Orders.AutoApproveUnconfirmedTitle" xml:space="preserve">
+    <value>Acceptance not confirmed</value>
+  </data>
+  <data name="Orders.AutoApproveUnconfirmed" xml:space="preserve">
+    <value>The result of the automatic acceptance is unknown. Wasla sends no further request to the platform for this order. Check the order on the platform's own panel; Wasla picks up its status at the next sync.</value>
+  </data>
   <data name="Orders.MarkReady" xml:space="preserve">
     <value>Mark ready</value>
   </data>

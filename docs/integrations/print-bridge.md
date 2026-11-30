@@ -157,7 +157,7 @@ Client clamps `MaxJobsPerPoll` to 1–10 when building the pending-jobs request.
 
 Basic statuses: **Pending → Printing → Printed / Failed** (Cancelled only per existing business rules).
 
-Do not create a second active receipt job while one is Pending or Printing for the same print semantics. First prints and reprints use the shared job pipeline.
+Do not create a second active receipt job while one is Pending or Printing for the same print semantics. First prints and reprints use the shared job pipeline. The automatic receipt on acceptance is the order's first receipt: it is created only while the order has no receipt job in any status (WAS-178, [../orders/synchronization.md](../orders/synchronization.md#new-order-automation-after-a-stop-was-178)).
 
 Server contract (`PrintBridgeJobService`): a poll offers only Pending jobs, and each report is a conditional transition (`mark-printing` Pending → Printing, `mark-printed` and `mark-failed` Printing → Printed or Failed). A report for a job in another state is answered `skipped` and changes nothing, so the first final report wins and repeating `mark-printed` is safe. There is no claim lease or requeue: a job left in Printing is never offered again and blocks a manual print of that order until it is resolved.
 

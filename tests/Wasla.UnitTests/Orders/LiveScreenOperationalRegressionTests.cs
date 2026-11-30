@@ -246,6 +246,10 @@ public sealed class LiveScreenOperationalRegressionTests : IDisposable
         await using (var seed = await _tenantDb.CreateAsync(_tenantId, Ct))
         {
             await seed.TenantOperationalSettings.ExecuteUpdateAsync(s => s.SetProperty(x => x.AutoApproveNewOrders, true), Ct);
+            // What ingestion stores with a new order of a Live tenant with both automations on (WAS-178).
+            await seed.Orders.Where(o => o.Id == orderId).ExecuteUpdateAsync(s => s
+                .SetProperty(o => o.AutoApproveState, OrderAutoApproveState.Due)
+                .SetProperty(o => o.FirstReceiptDue, true), Ct);
         }
         var autoApprove = new OrderAutoApproveService(_tenantDb, actions, CreateReceipts(), NullLogger<OrderAutoApproveService>.Instance);
 
@@ -638,6 +642,14 @@ public sealed class LiveScreenOperationalRegressionTests : IDisposable
         }
 
         public Task<bool> TryCreateFirstReceiptJobAsync(
+            Guid tenantId,
+            Guid orderId,
+            int copyCount,
+            string? tenantDisplayName,
+            CancellationToken ct) =>
+            TryCreateReceiptJobAsync(tenantId, orderId, copyCount, tenantDisplayName, ct);
+
+        public Task<bool> TryCreateAutomaticFirstReceiptJobAsync(
             Guid tenantId,
             Guid orderId,
             int copyCount,

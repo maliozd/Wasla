@@ -24,6 +24,12 @@ public sealed class OrderDetailResult
     public required OrderStatus Status { get; init; }
     public required string PlatformStatus { get; init; }
 
+    /// <summary>
+    /// The automatic accept's result is unknown (WAS-178): Wasla sends no accept or reject for the order, and the
+    /// operator checks it on the provider's panel.
+    /// </summary>
+    public bool AutoApproveUnconfirmed { get; init; }
+
     /// <summary>The provider's creation time; null when it sent none (WAS-125).</summary>
     public required DateTime? CreatedAtPlatformUtc { get; init; }
 

@@ -304,3 +304,27 @@ body {
   flex: 1 1 auto;
   cursor: pointer;
 }
+
+/* WAS-178: a New order whose automatic acceptance has an unknown result shows this note instead of Approve and
+   Reject (Live Screen cards, the order detail and the Orders table). The light warning tokens live in
+   wasla-foundation.css, which the Live Screen layout does not load, hence the fallbacks. */
+.wasla-orders-actions-note {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 0.125rem;
+  max-width: 28rem;
+  padding: 0.5rem 0.75rem;
+  border-inline-start: 3px solid var(--wasla-warning, #b7791f);
+  border-radius: var(--wasla-radius, 0.5rem);
+  background: var(--wasla-warning-soft, rgba(183, 121, 31, 0.16));
+  color: var(--wasla-text, inherit);
+  font-size: 0.8125rem;
+  line-height: 1.35;
+  text-align: start;
+  white-space: normal;
+}
+
+.wasla-orders-actions-note__title {
+  font-weight: 650;
+}

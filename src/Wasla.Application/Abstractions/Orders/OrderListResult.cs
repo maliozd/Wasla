@@ -28,5 +28,6 @@ public sealed class OrderListResult
         DateTime ReceivedAtUtc,
         int ItemCount,
         string? FirstProductName,
-        IReadOnlyList<LineItem> LineItems);
+        IReadOnlyList<LineItem> LineItems,
+        bool AutoApproveUnconfirmed = false);
 }

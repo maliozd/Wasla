@@ -539,6 +539,18 @@ public sealed class OrderSyncFailureIsolationTests : IDisposable
             return new OrderActionResult(true, "Orders.ApproveSuccess");
         }
 
+        /// <summary>The automatic approval (WAS-178): recorded like an approval, and ends the order's pending approval as the real one does.</summary>
+        public async Task<OrderActionResult> TryAutoApproveAsync(Guid tenantId, Guid orderId, CancellationToken ct)
+        {
+            Approved.Add(orderId);
+            await using var db = await tenants.CreateAsync(tenantId, ct);
+            await db.Orders.Where(o => o.Id == orderId)
+                .ExecuteUpdateAsync(set => set
+                    .SetProperty(o => o.InternalStatus, OrderStatus.Preparing)
+                    .SetProperty(o => o.AutoApproveState, (OrderAutoApproveState?)null), ct);
+            return new OrderActionResult(true, "Orders.ApproveSuccess");
+        }
+
         public Task<bool> TryUpdateStatusAsync(Guid tenantId, Guid orderId, OrderStatus newStatus, CancellationToken ct) => throw new NotSupportedException();
         public Task<OrderActionResult> TryRejectAsync(Guid tenantId, Guid orderId, int? reasonId, CancellationToken ct) => throw new NotSupportedException();
         public Task<OrderActionResult> MarkReadyForPickupAsync(Guid tenantId, Guid orderId, CancellationToken ct) => throw new NotSupportedException();
