@@ -1,6 +1,9 @@
 using System.Globalization;
 using System.Resources;
 using System.Text.Json;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Localization;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -24,14 +27,17 @@ namespace Wasla.UnitTests.Web;
 /// <remarks>
 /// While a form post waits for its answer, the DevTools protocol holds script and input for the page until the new
 /// document commits. So the first submission is real input from the test, and the page itself makes the second one
-/// (the same button, or the form's implicit submission for Enter), records what it saw in <c>sessionStorage</c>, and
-/// then reads the Users page, which tells the server it is done. The test reads the record once the new page has loaded.
+/// (the same button, or the form's implicit submission for Enter) after the server signals that the first create is
+/// held. It records what it saw in <c>sessionStorage</c> and signals the server when the second attempt is complete.
+/// The test reads the record once the new page has loaded.
 /// </remarks>
 [Trait("Category", "Browser")]
 public sealed class TenantUserCreateBrowserTests : IAsyncLifetime
 {
     private const string NewUserPassword = "Fake-new-user-1";
     private const string RecordKey = "wasla-test-create-submits";
+    private const string FirstCreateHeldPath = "/__test/user-create/first-held";
+    private const string SecondAttemptDonePath = "/__test/user-create/second-done";
     private static readonly ResourceManager Resources = new("Wasla.Web.Resources.SharedResource", typeof(Wasla.Web.SharedResource).Assembly);
     private static readonly TimeSpan Wait = TimeSpan.FromSeconds(30);
 
@@ -62,6 +68,7 @@ public sealed class TenantUserCreateBrowserTests : IAsyncLifetime
     {
         _host = await TenantPostLoginRedirectTests.StartHostAsync(services =>
         {
+            services.AddSingleton<IStartupFilter>(new CreateGateRequests(_gate));
             services.AddScoped<TenantUserRoleService>();
             services.Replace(ServiceDescriptor.Scoped<ITenantUserRoleService>(provider =>
                 new HeldCreates(provider.GetRequiredService<TenantUserRoleService>(), _gate)));
@@ -112,8 +119,8 @@ public sealed class TenantUserCreateBrowserTests : IAsyncLifetime
         await browser.EvaluateAsync<bool>("(() => { window.__waslaPreviousPage = true; return true; })()", ct);
         await SubmitAsync(browser, await StateAsync(browser, ct), input, ct);
         await _gate.FirstArrived.Task.WaitAsync(Wait, ct);
-        await _gate.PageDone.Task.WaitAsync(Wait, ct);
-        _gate.Release.SetResult();
+        await _gate.SecondAttemptDone.Task.WaitAsync(Wait, ct);
+        _gate.Release.TrySetResult();
         await browser.WaitForNavigationAsync("__waslaPreviousPage", ct);
 
         Assert.Equal(1, _gate.Calls);
@@ -187,9 +194,8 @@ public sealed class TenantUserCreateBrowserTests : IAsyncLifetime
             """, ct);
 
     /// <summary>
-    /// Records every submission of the form after the page's own handler has seen it (this listener is added later, on
-    /// the same document). After the first, the page waits until the post is on its way, submits again as the test did
-    /// (the button, or the form's implicit submission for Enter), and then reads the Users page so the server knows.
+    /// Records submissions after the page's own handler sees them. The second attempt waits for the first create to
+    /// reach the server, since a browser timer can fire before a slow form POST reaches the create service.
     /// </summary>
     private static Task RecordSubmissionsAsync(HeadlessChromium browser, string input, CancellationToken ct) =>
         browser.EvaluateAsync<bool>($$"""
@@ -216,10 +222,11 @@ public sealed class TenantUserCreateBrowserTests : IAsyncLifetime
                 });
                 sessionStorage.setItem({{JsonSerializer.Serialize(RecordKey)}}, JSON.stringify(records));
                 if (records.length !== 1) return;
-                setTimeout(() => {
+                fetch('{{FirstCreateHeldPath}}', { cache: 'no-store', keepalive: true }).then(response => {
+                  if (!response.ok) throw new Error('The create hold signal failed.');
                   if ({{JsonSerializer.Serialize(input)}} === 'click') button.click(); else form.requestSubmit();
-                  fetch('/settings/users', { credentials: 'same-origin' });
-                }, 300);
+                  return fetch('{{SecondAttemptDonePath}}', { cache: 'no-store', keepalive: true });
+                });
               });
               return true;
             })()
@@ -269,8 +276,7 @@ public sealed class TenantUserCreateBrowserTests : IAsyncLifetime
         Resources.GetString(key, CultureInfo.GetCultureInfo(culture)) ?? throw new InvalidOperationException($"No {culture} text for {key}.");
 
     /// <summary>
-    /// Counts the creates that reach the server and holds each one until the test releases them. A Users page read after
-    /// the first create arrived is the page saying it has made its second submission.
+    /// Counts the creates that reach the server and holds each one until the browser makes its second attempt.
     /// </summary>
     private sealed class CreateGate
     {
@@ -280,7 +286,7 @@ public sealed class TenantUserCreateBrowserTests : IAsyncLifetime
 
         public TaskCompletionSource FirstArrived { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
-        public TaskCompletionSource PageDone { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public TaskCompletionSource SecondAttemptDone { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
         public TaskCompletionSource Release { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
@@ -289,12 +295,32 @@ public sealed class TenantUserCreateBrowserTests : IAsyncLifetime
             Interlocked.Increment(ref _calls);
             FirstArrived.TrySetResult();
         }
+    }
 
-        public void UsersRead()
+    private sealed class CreateGateRequests(CreateGate gate) : IStartupFilter
+    {
+        public Action<IApplicationBuilder> Configure(Action<IApplicationBuilder> next) => app =>
         {
-            if (FirstArrived.Task.IsCompleted)
-                PageDone.TrySetResult();
-        }
+            app.Use(async (context, callNext) =>
+            {
+                if (context.Request.Path == FirstCreateHeldPath)
+                {
+                    await gate.FirstArrived.Task.WaitAsync(context.RequestAborted);
+                    context.Response.StatusCode = StatusCodes.Status204NoContent;
+                    return;
+                }
+
+                if (context.Request.Path == SecondAttemptDonePath)
+                {
+                    gate.SecondAttemptDone.TrySetResult();
+                    context.Response.StatusCode = StatusCodes.Status204NoContent;
+                    return;
+                }
+
+                await callNext(context);
+            });
+            next(app);
+        };
     }
 
     /// <summary>The real user service, with its creates counted and held by <see cref="CreateGate"/>.</summary>
@@ -308,11 +334,8 @@ public sealed class TenantUserCreateBrowserTests : IAsyncLifetime
             return await inner.CreateUserAsync(tenantId, actor, command, ct);
         }
 
-        public Task<IReadOnlyList<TenantUserSummaryDto>> ListUsersAsync(Guid tenantId, CancellationToken ct)
-        {
-            gate.UsersRead();
-            return inner.ListUsersAsync(tenantId, ct);
-        }
+        public Task<IReadOnlyList<TenantUserSummaryDto>> ListUsersAsync(Guid tenantId, CancellationToken ct) =>
+            inner.ListUsersAsync(tenantId, ct);
 
         public Task<TenantUserSummaryDto?> GetUserAsync(Guid tenantId, Guid userId, CancellationToken ct) =>
             inner.GetUserAsync(tenantId, userId, ct);

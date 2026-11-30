@@ -427,7 +427,25 @@ public sealed class TenantDarkModeBrowserTests : IAsyncLifetime
 
         foreach (var path in new[] { "/dashboard", "/orders", "/settings/users", "/platform-connections" })
         {
-            await LoadAsync(browser, path, ct);
+            await LoadWithBootstrapAsync(browser, path, ct, _host);
+            // Bootstrap's token and the theme attribute can be ready while the tenant foundation is absent.
+            // Check the foundation's own token independently of the three colors asserted below.
+            if (!await browser.WaitForAsync(
+                "document.body.matches('body.wasla-tenant-shell') && getComputedStyle(document.body).getPropertyValue('--wasla-canvas').trim() !== ''",
+                TimeSpan.FromSeconds(15), ct))
+            {
+                var details = await browser.EvaluateAsync<string>("""
+                    (() => {
+                      const link = document.querySelector('link[href*="/css/wasla-foundation.css"]');
+                      const resource = link && performance.getEntriesByName(link.href).at(-1);
+                      const style = getComputedStyle(document.body);
+                      return `foundation response=${resource?.responseStatus ?? 'unknown'}, sheet=${!!link?.sheet}, ` +
+                        `canvas=${style.getPropertyValue('--wasla-canvas').trim() || 'absent'}, body=${style.backgroundColor}, ` +
+                        `classes=${document.body.className}`;
+                    })()
+                    """, ct);
+                Assert.Fail($"{path}: tenant foundation stylesheet did not apply. {details}");
+            }
             var state = await SurfacesAsync(browser, ct);
             Assert.Equal("light", state.GetProperty("theme").GetString());
             Assert.Equal("rgb(247, 244, 238)", state.GetProperty("body").GetString());
@@ -561,8 +579,13 @@ public sealed class TenantDarkModeBrowserTests : IAsyncLifetime
 
     private async Task LoadAsync(HeadlessChromium browser, string path, CancellationToken ct, TenantVisualWebHost? host = null)
     {
+        await LoadWithBootstrapAsync(browser, path, ct, host ?? _host);
+        await Task.Delay(400, ct);
+    }
+
+    private static async Task LoadWithBootstrapAsync(HeadlessChromium browser, string path, CancellationToken ct, TenantVisualWebHost host)
+    {
         // The layout loads Bootstrap from its CDN; one retry absorbs a slow CDN response.
-        host ??= _host;
         try
         {
             try
@@ -582,7 +605,6 @@ public sealed class TenantDarkModeBrowserTests : IAsyncLifetime
 
         if (!await browser.WaitForAsync("getComputedStyle(document.documentElement).getPropertyValue('--bs-blue').trim() !== ''", TimeSpan.FromSeconds(15), ct))
             Assert.Skip("Bootstrap did not load (its CDN is unreachable), so the tenant layout cannot be exercised.");
-        await Task.Delay(400, ct);
     }
 
     // Real keyboard input: focus the first visible match, then press Enter.
