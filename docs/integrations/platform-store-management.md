@@ -178,7 +178,7 @@ The sequence for one branch or product request (C4, WAS-269):
 
 - Failures are written as `IntegrationError` rows with dotted keys only, never provider text or bodies.
 - Do not copy the order-action handling that reports every provider exception as a plain failure (`OrderActionService.cs:161-165`). After a timeout the provider may have applied the change.
-- **Step order.** WAS-269 lists recording before the lock. This record takes the lock first, so a refused request leaves no desired version and no command behind.
+- **Step order.** The lock comes before the record, so a refused request leaves no desired version and no command behind.
 
 ## Unknown resolution window
 
