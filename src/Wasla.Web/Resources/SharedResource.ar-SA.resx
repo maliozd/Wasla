@@ -2002,7 +2002,7 @@
     <value>Trendyol GO</value>
   </data>
   <data name="PlatformConnections.TrendyolStoreIdHelp" xml:space="preserve">
-    <value>بالنسبة لـ Trendyol GO يتم استخدام Store Id كمعرّف المورّد (supplier id).</value>
+    <value>معرّف المطعم (Restoran ID) في لوحة Trendyol GO. لعمليات قائمة الطعام املأ الحقلين كليهما. إذا تُرك Supplier Id فارغاً، يستخدم Wasla هذه القيمة أيضاً كمعرّف المورّد.</value>
   </data>
   <data name="PlatformConnections.Actions" xml:space="preserve">
     <value>إجراءات</value>
@@ -2083,7 +2083,7 @@
     <value>أدخل عنوان بريد إلكتروني صالحاً.</value>
   </data>
   <data name="PlatformConnections.SupplierIdHelp" xml:space="preserve">
-    <value>معرّف المورّد لنقاط نهاية حزم Trendyol GO. يُستخدم Store Id عند تركه فارغاً.</value>
+    <value>رقم الحساب الجاري (Cari numarası) في لوحة Trendyol GO. يُستخدم لقراءة قائمة الفروع.</value>
   </data>
   <data name="PlatformConnections.ExecutorEmailHelp" xml:space="preserve">
     <value>مطلوب لطلبات Trendyol GO الحقيقية كرأس x-executor-user.</value>
