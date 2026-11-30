@@ -29,7 +29,9 @@ namespace Wasla.UnitTests.Web;
 /// document commits. So the first submission is real input from the test, and the page itself makes the second one
 /// (the same button, or the form's implicit submission for Enter) after the server signals that the first create is
 /// held. It records what it saw in <c>sessionStorage</c> and signals the server when the second attempt is complete.
-/// The test reads the record once the new page has loaded.
+/// The test reads the record once the new page has loaded. A signal that fails (an HTTP error, or a client error such
+/// as a failed fetch) is reported to the server too, since the test cannot read the page while the post is held; a
+/// timed-out wait names the awaited signal and what the server saw.
 /// </remarks>
 [Trait("Category", "Browser")]
 public sealed class TenantUserCreateBrowserTests : IAsyncLifetime
@@ -38,6 +40,7 @@ public sealed class TenantUserCreateBrowserTests : IAsyncLifetime
     private const string RecordKey = "wasla-test-create-submits";
     private const string FirstCreateHeldPath = "/__test/user-create/first-held";
     private const string SecondAttemptDonePath = "/__test/user-create/second-done";
+    private const string SignalFailedPath = "/__test/user-create/signal-failed";
     private static readonly ResourceManager Resources = new("Wasla.Web.Resources.SharedResource", typeof(Wasla.Web.SharedResource).Assembly);
     private static readonly TimeSpan Wait = TimeSpan.FromSeconds(30);
 
@@ -118,8 +121,8 @@ public sealed class TenantUserCreateBrowserTests : IAsyncLifetime
         await RecordSubmissionsAsync(browser, input, ct);
         await browser.EvaluateAsync<bool>("(() => { window.__waslaPreviousPage = true; return true; })()", ct);
         await SubmitAsync(browser, await StateAsync(browser, ct), input, ct);
-        await _gate.FirstArrived.Task.WaitAsync(Wait, ct);
-        await _gate.SecondAttemptDone.Task.WaitAsync(Wait, ct);
+        await WaitForSignalAsync(_gate.FirstArrived.Task, "the first create to reach the user service", ct);
+        await WaitForSignalAsync(_gate.SecondAttemptDone.Task, $"the page's {SecondAttemptDonePath} signal after its second attempt", ct);
         _gate.Release.TrySetResult();
         await browser.WaitForNavigationAsync("__waslaPreviousPage", ct);
 
@@ -222,11 +225,19 @@ public sealed class TenantUserCreateBrowserTests : IAsyncLifetime
                 });
                 sessionStorage.setItem({{JsonSerializer.Serialize(RecordKey)}}, JSON.stringify(records));
                 if (records.length !== 1) return;
-                fetch('{{FirstCreateHeldPath}}', { cache: 'no-store', keepalive: true }).then(response => {
-                  if (!response.ok) throw new Error('The create hold signal failed.');
-                  if ({{JsonSerializer.Serialize(input)}} === 'click') button.click(); else form.requestSubmit();
-                  return fetch('{{SecondAttemptDonePath}}', { cache: 'no-store', keepalive: true });
-                });
+                const signal = (name, path) => fetch(path, { cache: 'no-store', keepalive: true }).then(
+                  response => { if (!response.ok) throw { signal: name, status: response.status }; },
+                  error => { throw { signal: name, error: String(error) }; });
+                signal('{{FirstCreateHeldPath}}', '{{FirstCreateHeldPath}}')
+                  .then(() => {
+                    if ({{JsonSerializer.Serialize(input)}} === 'click') button.click(); else form.requestSubmit();
+                    return signal('{{SecondAttemptDonePath}}', '{{SecondAttemptDonePath}}');
+                  })
+                  .catch(failure => {
+                    const report = failure && failure.signal ? failure : { signal: 'the second attempt', error: String(failure) };
+                    const query = new URLSearchParams({ signal: report.signal, status: String(report.status ?? ''), error: report.error ?? '' });
+                    fetch('{{SignalFailedPath}}?' + query, { cache: 'no-store', keepalive: true }).catch(() => { });
+                  });
               });
               return true;
             })()
@@ -272,17 +283,42 @@ public sealed class TenantUserCreateBrowserTests : IAsyncLifetime
     private static Task<JsonElement> StateAsync(HeadlessChromium browser, CancellationToken ct) =>
         browser.EvaluateAsync<JsonElement>(State, ct);
 
+    /// <summary>
+    /// Waits for one step of the double submission. A timeout names the awaited signal and adds what the server saw: the
+    /// creates that reached the user service, the page's signal requests and any failure the page reported (the HTTP
+    /// status, or the client error).
+    /// </summary>
+    private async Task WaitForSignalAsync(Task signal, string awaited, CancellationToken ct)
+    {
+        try
+        {
+            await signal.WaitAsync(Wait, ct);
+        }
+        catch (TimeoutException ex)
+        {
+            throw new TimeoutException($"Timed out after {Wait.TotalSeconds:0} s waiting for {awaited}. {_gate.Describe()}", ex);
+        }
+    }
+
     private static string Text(string key, string culture) =>
         Resources.GetString(key, CultureInfo.GetCultureInfo(culture)) ?? throw new InvalidOperationException($"No {culture} text for {key}.");
 
     /// <summary>
-    /// Counts the creates that reach the server and holds each one until the browser makes its second attempt.
+    /// Counts the creates that reach the server and holds each one until the test releases them, which it does once the
+    /// page has signalled its second attempt. Records the page's signal requests for a timed-out wait.
     /// </summary>
     private sealed class CreateGate
     {
+        private readonly System.Collections.Concurrent.ConcurrentQueue<string> _signals = new();
         private int _calls;
 
         public int Calls => Volatile.Read(ref _calls);
+
+        public void Note(string signal) => _signals.Enqueue(signal);
+
+        public string Describe() =>
+            $"Creates in the user service: {Calls}. Signals the server saw: " +
+            (_signals.IsEmpty ? "none." : string.Join("; ", _signals) + ".");
 
         public TaskCompletionSource FirstArrived { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
@@ -305,14 +341,36 @@ public sealed class TenantUserCreateBrowserTests : IAsyncLifetime
             {
                 if (context.Request.Path == FirstCreateHeldPath)
                 {
-                    await gate.FirstArrived.Task.WaitAsync(context.RequestAborted);
+                    gate.Note($"{FirstCreateHeldPath} requested");
+                    try
+                    {
+                        await gate.FirstArrived.Task.WaitAsync(context.RequestAborted);
+                    }
+                    catch (OperationCanceledException) when (context.RequestAborted.IsCancellationRequested)
+                    {
+                        gate.Note($"{FirstCreateHeldPath} abandoned by the page before the create arrived");
+                        return;
+                    }
+
                     context.Response.StatusCode = StatusCodes.Status204NoContent;
+                    gate.Note($"{FirstCreateHeldPath} answered 204");
                     return;
                 }
 
                 if (context.Request.Path == SecondAttemptDonePath)
                 {
+                    gate.Note($"{SecondAttemptDonePath} requested");
                     gate.SecondAttemptDone.TrySetResult();
+                    context.Response.StatusCode = StatusCodes.Status204NoContent;
+                    return;
+                }
+
+                if (context.Request.Path == SignalFailedPath)
+                {
+                    var query = context.Request.Query;
+                    var status = query["status"].ToString();
+                    gate.Note($"the page reported that {query["signal"]} failed: " +
+                        (status.Length > 0 ? $"HTTP {status}" : $"client error {query["error"]}"));
                     context.Response.StatusCode = StatusCodes.Status204NoContent;
                     return;
                 }

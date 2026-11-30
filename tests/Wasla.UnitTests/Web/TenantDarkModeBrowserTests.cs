@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Wasla.UnitTests.Admin;
+using Xunit.Sdk;
 
 namespace Wasla.UnitTests.Web;
 
@@ -21,6 +22,7 @@ namespace Wasla.UnitTests.Web;
 public sealed class TenantDarkModeBrowserTests : IAsyncLifetime
 {
     private const string TenantKey = "Wasla.tenant.theme";
+    private const string FoundationPath = "/css/wasla-foundation.css";
 
     // Shared helpers for the page checks: colour parsing, alpha compositing against what is painted behind an element,
     // relative luminance and the WCAG contrast ratio. Also used by PlatformConnectionCredentialBrowserTests.
@@ -427,31 +429,59 @@ public sealed class TenantDarkModeBrowserTests : IAsyncLifetime
 
         foreach (var path in new[] { "/dashboard", "/orders", "/settings/users", "/platform-connections" })
         {
-            await LoadWithBootstrapAsync(browser, path, ct, _host);
-            // Bootstrap's token and the theme attribute can be ready while the tenant foundation is absent.
-            // Check the foundation's own token independently of the three colors asserted below.
-            if (!await browser.WaitForAsync(
-                "document.body.matches('body.wasla-tenant-shell') && getComputedStyle(document.body).getPropertyValue('--wasla-canvas').trim() !== ''",
-                TimeSpan.FromSeconds(15), ct))
-            {
-                var details = await browser.EvaluateAsync<string>("""
-                    (() => {
-                      const link = document.querySelector('link[href*="/css/wasla-foundation.css"]');
-                      const resource = link && performance.getEntriesByName(link.href).at(-1);
-                      const style = getComputedStyle(document.body);
-                      return `foundation response=${resource?.responseStatus ?? 'unknown'}, sheet=${!!link?.sheet}, ` +
-                        `canvas=${style.getPropertyValue('--wasla-canvas').trim() || 'absent'}, body=${style.backgroundColor}, ` +
-                        `classes=${document.body.className}`;
-                    })()
-                    """, ct);
-                Assert.Fail($"{path}: tenant foundation stylesheet did not apply. {details}");
-            }
+            await LoadAsync(browser, path, ct);
             var state = await SurfacesAsync(browser, ct);
-            Assert.Equal("light", state.GetProperty("theme").GetString());
-            Assert.Equal("rgb(247, 244, 238)", state.GetProperty("body").GetString());
-            Assert.Equal("rgb(255, 254, 250)", state.GetProperty("card").GetString());
-            Assert.Equal("rgb(40, 35, 31)", state.GetProperty("text").GetString());
+            try
+            {
+                Assert.Equal("light", state.GetProperty("theme").GetString());
+                Assert.Equal("rgb(247, 244, 238)", state.GetProperty("body").GetString());
+                Assert.Equal("rgb(255, 254, 250)", state.GetProperty("card").GetString());
+                Assert.Equal("rgb(40, 35, 31)", state.GetProperty("text").GetString());
+            }
+            catch (XunitException failure)
+            {
+                // The assertion's own message comes first and stays the inner exception; the page and its foundation
+                // stylesheet are described after it (a CI run is diagnosed from the failure message alone).
+                throw new XunitException($"{failure.Message}{Environment.NewLine}{await FoundationDiagnosticsAsync(browser, path, ct)}", failure);
+            }
         }
+    }
+
+    // Read only after a surface assertion failed: the page's path and how its foundation stylesheet arrived (the HTTP
+    // status and encoded body size from Resource Timing, and the rules the browser parsed from it).
+    private const string FoundationState = $$"""
+        (() => {
+          const link = document.querySelector('link[rel~="stylesheet"][href*="{{FoundationPath}}"]');
+          if (!link) return `page ${location.pathname}: no {{FoundationPath}} link`;
+          const entry = performance.getEntriesByName(link.href).at(-1);
+          let rules;
+          try { rules = link.sheet ? String(link.sheet.cssRules.length) : 'none (no stylesheet)'; } catch (e) { rules = 'unreadable (' + e.name + ')'; }
+          const response = entry
+            ? `HTTP ${entry.responseStatus || 'unknown'}, encodedBodySize ${entry.encodedBodySize}`
+            : 'no Resource Timing entry';
+          return `page ${location.pathname}: {{FoundationPath}} ${response}, CSS rules ${rules}`;
+        })()
+        """;
+
+    /// <summary>
+    /// What a failed light-mode surface assertion is added to: the requested path, <see cref="FoundationState"/> and the
+    /// server errors of the page or its foundation stylesheet. Never throws, so a failure here cannot replace the
+    /// assertion's own.
+    /// </summary>
+    private async Task<string> FoundationDiagnosticsAsync(HeadlessChromium browser, string path, CancellationToken ct)
+    {
+        string page;
+        try
+        {
+            page = await browser.EvaluateAsync<string>(FoundationState, ct);
+        }
+        catch (Exception ex)
+        {
+            page = $"page state unavailable ({ex.GetType().Name}: {ex.Message})";
+        }
+
+        var serverErrors = _host.ServerErrorsFor(path, FoundationPath) ?? "none";
+        return $"Requested {path}; {page}; server errors for {path} or {FoundationPath}: {serverErrors}.";
     }
 
     [Fact]
@@ -579,13 +609,8 @@ public sealed class TenantDarkModeBrowserTests : IAsyncLifetime
 
     private async Task LoadAsync(HeadlessChromium browser, string path, CancellationToken ct, TenantVisualWebHost? host = null)
     {
-        await LoadWithBootstrapAsync(browser, path, ct, host ?? _host);
-        await Task.Delay(400, ct);
-    }
-
-    private static async Task LoadWithBootstrapAsync(HeadlessChromium browser, string path, CancellationToken ct, TenantVisualWebHost host)
-    {
         // The layout loads Bootstrap from its CDN; one retry absorbs a slow CDN response.
+        host ??= _host;
         try
         {
             try
@@ -605,6 +630,7 @@ public sealed class TenantDarkModeBrowserTests : IAsyncLifetime
 
         if (!await browser.WaitForAsync("getComputedStyle(document.documentElement).getPropertyValue('--bs-blue').trim() !== ''", TimeSpan.FromSeconds(15), ct))
             Assert.Skip("Bootstrap did not load (its CDN is unreachable), so the tenant layout cannot be exercised.");
+        await Task.Delay(400, ct);
     }
 
     // Real keyboard input: focus the first visible match, then press Enter.

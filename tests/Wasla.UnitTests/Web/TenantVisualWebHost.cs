@@ -289,9 +289,15 @@ internal sealed class TenantVisualWebHost : IAsyncDisposable
     /// </summary>
     public string? ServerErrors => _serverErrors.Describe();
 
+    /// <summary>
+    /// The same as <see cref="ServerErrors"/>, limited to the requests for one of <paramref name="paths"/> (a page and
+    /// the files it loads), or null when there were none.
+    /// </summary>
+    public string? ServerErrorsFor(params PathString[] paths) => _serverErrors.Describe(paths);
+
     private sealed class ServerErrorLog
     {
-        private readonly System.Collections.Concurrent.ConcurrentStack<string> _errors = new();
+        private readonly System.Collections.Concurrent.ConcurrentStack<(PathString Path, string Line)> _errors = new();
 
         public void Add(PathString path, Exception exception)
         {
@@ -300,10 +306,17 @@ internal sealed class TenantVisualWebHost : IAsyncDisposable
                 .Select(f => f.GetMethod())
                 .FirstOrDefault(m => m?.DeclaringType?.FullName?.StartsWith("Wasla.", StringComparison.Ordinal) == true);
             var where = frame is null ? "" : $" @ {frame.DeclaringType!.FullName}.{frame.Name}";
-            _errors.Push($"{path}: {root.GetType().Name}: {root.Message}{where}");
+            _errors.Push((path, $"{path}: {root.GetType().Name}: {root.Message}{where}"));
         }
 
-        public string? Describe() => _errors.IsEmpty ? null : $"{_errors.Count} server error(s), newest: {string.Join(" | ", _errors.Take(3))}";
+        public string? Describe() => Describe(_errors.ToArray());
+
+        public string? Describe(PathString[] paths) =>
+            Describe(_errors.Where(e => paths.Any(p => p.Equals(e.Path, StringComparison.OrdinalIgnoreCase))).ToArray());
+
+        private static string? Describe((PathString Path, string Line)[] newestFirst) => newestFirst.Length == 0
+            ? null
+            : $"{newestFirst.Length} server error(s), newest: {string.Join(" | ", newestFirst.Take(3).Select(e => e.Line))}";
     }
 
     /// <summary>
