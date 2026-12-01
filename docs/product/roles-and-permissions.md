@@ -112,8 +112,8 @@ Central admin uses scheme `WaslaCentralAdmin` and is outside this tenant role ma
 - **Central Admin** is unchanged and stays read-only.
 - **Tests.**
   - `PlatformManagementEndpointContractTests` reads every endpoint Web maps. A platform management endpoint must be in the tenant area, admit exactly this policy, carry the gate and validate antiforgery on writes. Every real one must also be in the HTTP matrix.
-  - `PlatformManagementWebAccessTests` runs that matrix through the real tenant pipeline: every role, another tenant's session, the gate off, the gate on for other tenants only, and a tenant that has left Orders.
-  - No branch or menu endpoint exists yet, so the matrix runs on a test-only probe endpoint. A2 and B2 add theirs to it.
+  - `PlatformManagementWebAccessTests` runs that matrix through the real tenant pipeline: every role, another tenant's session, the gate off, the gate on for other tenants only, and a tenant that has left Orders or has been deactivated. Every case runs on each listed entry point.
+  - No branch or menu endpoint exists yet, so the matrix runs on a test-only probe endpoint. A2 and B2 list theirs in `PlatformManagementWebAccessTests.RealEntries`, which runs every case on them.
 
 ## Landing page after sign-in
 

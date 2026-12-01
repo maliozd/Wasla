@@ -65,9 +65,10 @@ public sealed class PlatformManagementEndpointContractTests : IAsyncLifetime
     }
 
     /// <summary>
-    /// The HTTP matrix (<see cref="PlatformManagementWebAccessTests"/>) runs on the entry probe today. Each real endpoint
-    /// that A2 and B2 add must be listed in <see cref="PlatformManagementWebAccessTests.RealEntryPoints"/> and run through
-    /// that matrix: every role, the gate off, the gate on for another tenant, and a tenant that has left Orders.
+    /// The HTTP matrix (<see cref="PlatformManagementWebAccessTests"/>) runs every case on the entry probe and on each
+    /// entry point listed in <see cref="PlatformManagementWebAccessTests.RealEntries"/>: every role, antiforgery, the gate
+    /// off, the gate on for another tenant, and a tenant that has left Orders or has been deactivated. Each real endpoint
+    /// that A2 and B2 add must be listed there, and listing it is what runs it.
     /// </summary>
     [Fact]
     public void EveryRealEntryPoint_IsInTheHttpMatrix()
@@ -78,6 +79,17 @@ public sealed class PlatformManagementEndpointContractTests : IAsyncLifetime
             .ToHashSet(StringComparer.Ordinal);
 
         Assert.Empty(real.Except(PlatformManagementWebAccessTests.RealEntryPoints).Order(StringComparer.Ordinal));
+        // A listed route that the host does not map would run nothing real.
+        Assert.Empty(PlatformManagementWebAccessTests.RealEntryPoints.Except(real).Order(StringComparer.Ordinal));
+    }
+
+    /// <summary>The matrix names its probe endpoints exactly as this test reads them from the host, so a listed route is the mapped one.</summary>
+    [Fact]
+    public void TheMatrix_NamesTheProbeEndpoints_AsTheHostMapsThem()
+    {
+        Assert.Equal(
+            Endpoints().Where(e => e.Controller == typeof(PlatformManagementProbes.Entry)).Select(e => e.Route).Order(StringComparer.Ordinal),
+            PlatformManagementWebAccessTests.ProbeEntries.Select(e => e.Route).Order(StringComparer.Ordinal));
     }
 
     /// <summary>Central Admin keeps its own scheme and never uses the tenant policy or the gate.</summary>
