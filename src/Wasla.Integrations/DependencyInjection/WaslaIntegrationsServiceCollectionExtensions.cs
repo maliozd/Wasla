@@ -21,8 +21,8 @@ public static class WaslaIntegrationsServiceCollectionExtensions
     /// Trendyol GO rate limiter is registered, so no provider host is called.</item>
     /// <item>Real: the Yemeksepeti and Trendyol GO clients, each with its own named <see cref="HttpClient"/>
     /// (<see cref="ProviderHttpClientRegistration"/>), one Trendyol GO package rate limiter for the process, and the
-    /// Trendyol GO store and menu request path with its own limiter per endpoint family. Getir stays a mock. No branch or
-    /// menu client is registered yet.</item>
+    /// Trendyol GO store and menu request path with its own limiter per endpoint family. Getir stays a mock. The Trendyol GO
+    /// menu client (<see cref="IPlatformMenuClient"/>, WAS-271) sends through that path.</item>
     /// </list>
     /// The options bind <c>Platform:TrendyolGo</c> and <c>Platform:Yemeksepeti</c>. <see cref="TimeProvider.System"/> and
     /// the Trendyol GO API router (<see cref="TrendyolGoDeploymentApiRouter"/>) are added only when the host has not
@@ -81,10 +81,10 @@ public static class WaslaIntegrationsServiceCollectionExtensions
             }).AddTypedClient<IFoodPlatformClient, TrendyolGoFoodPlatformClient>();
 
             // Store and menu requests (WAS-266) go through the same named client and API router, with their own limiter
-            // per endpoint family inside this singleton, apart from the package limiter above. The Trendyol GO store and
-            // menu clients that use it come with WAS-270 and WAS-271; until then Real mode registers no
-            // IPlatformStoreClient or IPlatformMenuClient, so no platform offers the capability.
+            // per endpoint family inside this singleton, apart from the package limiter above. The Trendyol GO menu client
+            // (WAS-271) sends through it; the store client comes with WAS-270.
             services.AddSingleton<TrendyolGoStoreMenuTransport>();
+            services.AddSingleton<IPlatformMenuClient, TrendyolGoMenuClient>();
         }
 
         return services;
