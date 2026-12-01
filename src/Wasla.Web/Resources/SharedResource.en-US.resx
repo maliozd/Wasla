@@ -2002,7 +2002,7 @@
     <value>Trendyol GO</value>
   </data>
   <data name="PlatformConnections.TrendyolStoreIdHelp" xml:space="preserve">
-    <value>For Trendyol GO, Store Id is used as the supplier id.</value>
+    <value>The Restoran ID (restaurant ID) in the Trendyol GO panel. Fill in both fields for menu operations. If Supplier Id is left empty, Wasla also uses this value as the supplier id.</value>
   </data>
   <data name="PlatformConnections.Actions" xml:space="preserve">
     <value>Actions</value>
@@ -2083,7 +2083,7 @@
     <value>Enter a valid email address.</value>
   </data>
   <data name="PlatformConnections.SupplierIdHelp" xml:space="preserve">
-    <value>Supplier id for Trendyol GO package endpoints. Store Id is used when left empty.</value>
+    <value>The Cari numarası (account number) in the Trendyol GO panel. It is used to read the branch list.</value>
   </data>
   <data name="PlatformConnections.ExecutorEmailHelp" xml:space="preserve">
     <value>Required for Trendyol GO real API requests as the x-executor-user header.</value>
