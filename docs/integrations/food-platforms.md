@@ -228,8 +228,8 @@ The DTOs (`PlatformBranch`, `PlatformWeeklyHours`, `PlatformMenu` and its entrie
 |---|---|---|
 | 2xx | `Succeeded` | For a write, not proof: only a read-back is |
 | 401, 403 | `AuthFailed` | |
-| 404 not declared as JSON (plain text, or no content type) | `NotSupported` | Trendyol GO stores moved by the Uber Eats migration. The body is never read as JSON |
-| 404 declared as JSON | `Rejected` | |
+| 404 declared as plain text (`text/plain`) | `NotSupported` | Trendyol GO stores moved by the Uber Eats migration. The body is never read as JSON |
+| Any other 404 (JSON, HTML, no content type) | `Rejected` | The body is not read |
 | 409 | `Conflict` | |
 | 429 | `Throttled` | Not repeated |
 | 400 and any other 4xx | `Rejected` | |

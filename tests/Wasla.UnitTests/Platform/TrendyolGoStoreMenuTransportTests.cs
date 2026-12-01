@@ -39,8 +39,9 @@ public sealed class TrendyolGoStoreMenuTransportTests
     [InlineData(401, null, PlatformCallOutcome.AuthFailed)]
     [InlineData(403, "application/json", PlatformCallOutcome.AuthFailed)]
     [InlineData(404, "text/plain", PlatformCallOutcome.NotSupported)]
-    [InlineData(404, "text/html", PlatformCallOutcome.NotSupported)]
-    [InlineData(404, null, PlatformCallOutcome.NotSupported)]
+    [InlineData(404, "TEXT/PLAIN", PlatformCallOutcome.NotSupported)]
+    [InlineData(404, "text/html", PlatformCallOutcome.Rejected)]
+    [InlineData(404, null, PlatformCallOutcome.Rejected)]
     [InlineData(404, "application/json", PlatformCallOutcome.Rejected)]
     [InlineData(404, "application/problem+json", PlatformCallOutcome.Rejected)]
     [InlineData(409, "application/json", PlatformCallOutcome.Conflict)]
@@ -340,6 +341,32 @@ public sealed class TrendyolGoStoreMenuTransportTests
         Assert.Equal(PlatformCallFailure.Status, result.Failure);
         Assert.Equal(404, result.StatusCode);
         Assert.Null(result.Value);
+    }
+
+    /// <summary>Only a plain-text 404 is NotSupported (the decision record); an HTML page or a bare 404 is a refusal.</summary>
+    [Theory]
+    [InlineData("text/html")]
+    [InlineData(null)]
+    public async Task A404NotDeclaredAsPlainText_IsRejected_AndIsNeverParsed(string? mediaType)
+    {
+        var handler = new AsyncHandler((_, _) => Task.FromResult(new HttpResponseMessage(HttpStatusCode.NotFound)
+        {
+            Content = mediaType is null
+                ? new ByteArrayContent(Encoding.UTF8.GetBytes("""{"name":"not read"}"""))
+                : new StringContent("<html>not found</html>", Encoding.UTF8, mediaType)
+        }));
+        var transport = Create(handler, new LimiterClock());
+
+        var read = await transport.ReadAsync<Probe>(Connection(), "ReadStores", StoreListPath, Ct);
+        var write = await transport.WriteAsync(Connection(), "SetBranchStatus", HttpMethod.Put, StoreStatusPath, ClosedBody, Ct);
+
+        Assert.Equal(PlatformCallOutcome.Rejected, read.Outcome);
+        Assert.Equal(PlatformCallFailure.Status, read.Failure);
+        Assert.Equal(404, read.StatusCode);
+        Assert.Null(read.Value);
+        Assert.Equal(PlatformCallOutcome.Rejected, write.Outcome);
+        Assert.Equal(404, write.StatusCode);
+        Assert.Equal(2, handler.Requests);
     }
 
     [Fact]

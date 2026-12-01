@@ -121,6 +121,8 @@ public sealed class ProviderHttpLoggingTests
         await using var origin = await LoopbackProviderOrigin.StartAsync();
         origin.CookieValue = ProviderCookie;
         origin.ResponseHeaders["x-provider-session"] = ProviderResponseHeader;
+        // Failures answer in plain text, as Trendyol GO's 404 for a moved store does; a success sets JSON over it.
+        origin.ResponseHeaders["Content-Type"] = "text/plain; charset=utf-8";
         origin.Fail = request => request.Path switch
         {
             var p when p.Contains("/suppliers/supplier-failing/", StringComparison.Ordinal) =>

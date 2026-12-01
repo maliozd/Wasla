@@ -24,8 +24,8 @@ public enum PlatformCallOutcome
     AuthFailed,
 
     /// <summary>
-    /// The platform does not offer the call for this store: a 404 that is not JSON (Trendyol GO stores moved by the
-    /// Uber Eats migration answer in plain text). Its body is never parsed.
+    /// The platform does not offer the call for this store: a 404 declared as plain text (Trendyol GO stores moved by
+    /// the Uber Eats migration answer in plain text). Every other 404 is <see cref="Rejected"/>. Its body is never parsed.
     /// </summary>
     NotSupported,
 

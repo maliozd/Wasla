@@ -165,9 +165,10 @@ internal sealed class TrendyolGoStoreMenuTransport
     /// <list type="bullet">
     /// <item>2xx: <see cref="PlatformCallOutcome.Succeeded"/>.</item>
     /// <item>401, 403: <see cref="PlatformCallOutcome.AuthFailed"/>.</item>
-    /// <item>404 not declared as JSON (plain text, as Trendyol GO answers for stores moved by the Uber Eats migration, or
-    /// no content type): <see cref="PlatformCallOutcome.NotSupported"/>. A 404 declared as JSON is an ordinary refusal,
-    /// <see cref="PlatformCallOutcome.Rejected"/>. The body is not read either way.</item>
+    /// <item>404 declared as plain text (<c>text/plain</c>, as Trendyol GO answers for stores moved by the Uber Eats
+    /// migration): <see cref="PlatformCallOutcome.NotSupported"/>. Every other 404 (JSON, HTML, no content type) is an
+    /// ordinary refusal, <see cref="PlatformCallOutcome.Rejected"/>, as the decision record says. The body is not read
+    /// either way.</item>
     /// <item>409: <see cref="PlatformCallOutcome.Conflict"/>. 429: <see cref="PlatformCallOutcome.Throttled"/>.</item>
     /// <item>400 and every other 4xx: <see cref="PlatformCallOutcome.Rejected"/>.</item>
     /// <item>5xx and every other status (1xx, 3xx: redirects are never followed): <see cref="PlatformCallOutcome.Unknown"/>.</item>
@@ -182,7 +183,7 @@ internal sealed class TrendyolGoStoreMenuTransport
         var outcome = status switch
         {
             401 or 403 => PlatformCallOutcome.AuthFailed,
-            404 => IsJson(contentType) ? PlatformCallOutcome.Rejected : PlatformCallOutcome.NotSupported,
+            404 => IsPlainText(contentType) ? PlatformCallOutcome.NotSupported : PlatformCallOutcome.Rejected,
             409 => PlatformCallOutcome.Conflict,
             429 => PlatformCallOutcome.Throttled,
             >= 400 and <= 499 => PlatformCallOutcome.Rejected,
@@ -343,10 +344,8 @@ internal sealed class TrendyolGoStoreMenuTransport
         }
     }
 
-    private static bool IsJson(MediaTypeHeaderValue? contentType) =>
-        contentType?.MediaType is { } mediaType
-        && (string.Equals(mediaType, "application/json", StringComparison.OrdinalIgnoreCase)
-            || mediaType.EndsWith("+json", StringComparison.OrdinalIgnoreCase));
+    private static bool IsPlainText(MediaTypeHeaderValue? contentType) =>
+        string.Equals(contentType?.MediaType, "text/plain", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>A classified result and, for a success only, the response whose body a read may still read.</summary>
     private sealed class Exchange(PlatformCallResult result, HttpResponseMessage? response) : IDisposable
