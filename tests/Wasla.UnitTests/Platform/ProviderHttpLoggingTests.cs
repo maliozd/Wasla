@@ -12,6 +12,7 @@ using Wasla.Domain.Enums;
 using Wasla.Infrastructure.DependencyInjection;
 using Wasla.Infrastructure.Diagnostics;
 using Wasla.Integrations.Diagnostics;
+using Wasla.Integrations.Platform.StoreMenu;
 using Wasla.Integrations.Platform.TrendyolGo;
 using Wasla.Integrations.Platform.Yemeksepeti;
 
@@ -107,6 +108,89 @@ public sealed class ProviderHttpLoggingTests
         Assert.Contains(entries, e => e.Level == LogLevel.Warning
                                       && e.Message.Contains("Provider=TrendyolGo", StringComparison.Ordinal)
                                       && e.Message.Contains("StatusCode=500", StringComparison.Ordinal));
+    }
+
+    /// <summary>
+    /// WAS-266: the Trendyol GO store and menu request path, from the production Real-mode registration, logs no
+    /// credential, executor, cookie, provider header value or body at Trace, on success, on every classified failure
+    /// (5xx, plain-text 404, 429) and on a read whose body cannot be read.
+    /// </summary>
+    [Fact]
+    public async Task StoreAndMenuLogs_AtTrace_ContainNoCredentialCookieOrBody()
+    {
+        await using var origin = await LoopbackProviderOrigin.StartAsync();
+        origin.CookieValue = ProviderCookie;
+        origin.ResponseHeaders["x-provider-session"] = ProviderResponseHeader;
+        origin.Fail = request => request.Path switch
+        {
+            var p when p.Contains("/suppliers/supplier-failing/", StringComparison.Ordinal) =>
+                (500, $$"""{"error":"{{ProviderErrorBody}}","apiSecret":"{{TrendyolApiSecret}}"}"""),
+            var p when p.Contains("/suppliers/supplier-moved/", StringComparison.Ordinal) =>
+                (404, $"store moved {ProviderErrorBody}"),
+            var p when p.Contains("/suppliers/supplier-throttled/", StringComparison.Ordinal) =>
+                (429, ProviderErrorBody),
+            var p when p.Contains("/suppliers/supplier-garbled/", StringComparison.Ordinal) =>
+                (200, $"<html>{ProviderErrorBody}</html>"),
+            _ => null
+        };
+        var logs = new CapturingLoggerProvider();
+        await using var services = ProductionServicesLoggingAtTrace(origin.BaseAddress, logs);
+        var transport = services.GetRequiredService<TrendyolGoStoreMenuTransport>();
+
+        static string Stores(string supplier) => $"/integrator/store/meal/suppliers/{supplier}/stores?page=0&size=50";
+        static string StoreStatus(string supplier) => $"/integrator/store/meal/suppliers/{supplier}/stores/store-1/status";
+        static string Menu(string supplier) => $"/integrator/product/meal/suppliers/{supplier}/stores/store-1/products";
+        static string ProductStatus(string supplier) => $"/integrator/product/meal/suppliers/{supplier}/stores/store-1/products/p-1/status";
+        var closed = new { status = "CLOSED" };
+        var passive = new { status = "PASSIVE" };
+
+        Assert.True((await transport.ReadAsync<Dictionary<string, object>>(Trendyol("supplier-ok").AsProviderContext(), "ReadStores", Stores("supplier-ok"), CancellationToken.None)).IsSuccess);
+        Assert.True((await transport.WriteAsync(Trendyol("supplier-ok").AsProviderContext(), "SetBranchStatus", HttpMethod.Put, StoreStatus("supplier-ok"), closed, CancellationToken.None)).IsSuccess);
+        Assert.True((await transport.ReadAsync<Dictionary<string, object>>(Trendyol("supplier-ok").AsProviderContext(), "ReadMenu", Menu("supplier-ok"), CancellationToken.None)).IsSuccess);
+        Assert.True((await transport.WriteAsync(Trendyol("supplier-ok").AsProviderContext(), "SetProductSaleStatus", HttpMethod.Put, ProductStatus("supplier-ok"), passive, CancellationToken.None)).IsSuccess);
+        Assert.Equal(PlatformCallOutcome.Unknown, (await transport.WriteAsync(Trendyol("supplier-failing").AsProviderContext(), "SetBranchStatus", HttpMethod.Put, StoreStatus("supplier-failing"), closed, CancellationToken.None)).Outcome);
+        Assert.Equal(PlatformCallOutcome.NotSupported, (await transport.ReadAsync<Dictionary<string, object>>(Trendyol("supplier-moved").AsProviderContext(), "ReadStores", Stores("supplier-moved"), CancellationToken.None)).Outcome);
+        Assert.Equal(PlatformCallFailure.UnreadableResponse, (await transport.ReadAsync<Dictionary<string, object>>(Trendyol("supplier-garbled").AsProviderContext(), "ReadMenu", Menu("supplier-garbled"), CancellationToken.None)).Failure);
+        // Last: the 429 defers the product family for the fallback delay.
+        Assert.Equal(PlatformCallOutcome.Throttled, (await transport.WriteAsync(Trendyol("supplier-throttled").AsProviderContext(), "SetProductSaleStatus", HttpMethod.Put, ProductStatus("supplier-throttled"), passive, CancellationToken.None)).Outcome);
+
+        Assert.Equal(8, origin.Requests.Count);
+        Assert.All(origin.Requests, r => Assert.Equal(ExecutorUser, r.Header("x-executor-user")));
+        var entries = logs.Entries;
+        var category = $"System.Net.Http.HttpClient.{TrendyolGoFoodPlatformClient.TrendyolGoHttpClientName}.ClientHandler";
+        Assert.Contains(entries, e => e.Category == category && e.Level == LogLevel.Trace && e.Message.Contains("Authorization: *", StringComparison.Ordinal));
+        Assert.Contains(entries, e => e.Category == category && e.Level == LogLevel.Trace && e.Message.Contains("x-executor-user: *", StringComparison.Ordinal));
+        Assert.Contains(entries, e => e.Category == category && e.Level == LogLevel.Trace && e.Message.Contains("Set-Cookie: *", StringComparison.Ordinal));
+
+        var canaries = new[]
+        {
+            TrendyolApiKey,
+            TrendyolApiSecret,
+            Convert.ToBase64String(Encoding.UTF8.GetBytes($"{TrendyolApiKey}:{TrendyolApiSecret}")),
+            ExecutorUser,
+            ProviderCookie,
+            ProviderResponseHeader,
+            ProviderErrorBody
+        };
+        var leaks = entries
+            .SelectMany(e => canaries.Where(c => e.AllText.Contains(c, StringComparison.Ordinal)).Select(c => $"{c} in {e.Level} {e.Category}: {e.AllText}"))
+            .ToArray();
+        Assert.True(leaks.Length == 0, "Logs contain canary values:" + Environment.NewLine + string.Join(Environment.NewLine, leaks));
+
+        // Safe operational detail stays visible: provider, operation, status and outcome of each failure.
+        var transportCategory = typeof(TrendyolGoStoreMenuTransport).FullName;
+        Assert.Contains(entries, e => e.Category == transportCategory && e.Level == LogLevel.Warning
+                                      && e.Message.Contains("StatusCode=500", StringComparison.Ordinal)
+                                      && e.Message.Contains("Outcome=Unknown", StringComparison.Ordinal));
+        Assert.Contains(entries, e => e.Category == transportCategory && e.Level == LogLevel.Warning
+                                      && e.Message.Contains("StatusCode=404", StringComparison.Ordinal)
+                                      && e.Message.Contains("Outcome=NotSupported", StringComparison.Ordinal));
+        Assert.Contains(entries, e => e.Category == transportCategory && e.Level == LogLevel.Warning
+                                      && e.Message.Contains("StatusCode=429", StringComparison.Ordinal)
+                                      && e.Message.Contains("Family=Product", StringComparison.Ordinal));
+        Assert.Contains(entries, e => e.Category == transportCategory && e.Level == LogLevel.Warning
+                                      && e.Message.Contains("Operation=ReadMenu", StringComparison.Ordinal)
+                                      && e.Message.Contains("could not be read", StringComparison.Ordinal));
     }
 
     private static ServiceProvider ProductionServicesLoggingAtTrace(Uri baseAddress, CapturingLoggerProvider logs)

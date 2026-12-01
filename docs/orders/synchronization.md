@@ -199,13 +199,14 @@ Source: `TrendyolRequestRateLimiter`, registered as a **singleton** in Real mode
 - **What counts:** every HTTP attempt to the packages endpoint takes one permit before it is sent. That includes every page of a window, every 429 retry and every page of a Polly whole-window retry. Order actions (accept, invoice, reject) and Yemeksepeti are not limited by it.
 - **Waiting:** `Task.Delay` on the injected `TimeProvider`, cancelled by the Worker's stopping token. No thread is blocked and no database transaction is open while waiting.
 - **Scope:** one process. Several Worker instances would each have their own 40, which could exceed a global quota. They need a distributed limiter (see [Known gaps](#known-gaps)).
+- **Store and menu calls** (WAS-266) never use this instance. They have their own instances of the same class, one for `/store/meal` and one for `/product/meal`, each at 40 per 10 seconds, so a 429 on them never pauses package polling, and a 429 here never pauses them ([food-platforms.md](../integrations/food-platforms.md#branch-and-menu-capability-was-266)).
 
 ### HTTP 429
 
 When a page request answers 429 Too Many Requests, the Trendyol GO client:
 
 1. Reads `Retry-After` as seconds or as an HTTP date, whichever .NET parsed. The wait is that value, at least 0 and at most **60 seconds** (`MaxThrottleDelay`). Without a usable header it waits **10 seconds** (`DefaultThrottleDelay`).
-2. Pauses **every** Trendyol GO request in the process until then (`TrendyolRequestRateLimiter.Defer`), because the quota may be shared.
+2. Pauses **every** Trendyol GO package request in the process until then (`TrendyolRequestRateLimiter.Defer`), because the quota may be shared.
 3. Takes a new permit and retries the **same page** of the same window.
 4. Gives up after **2 retries** (3 attempts per page, `MaxThrottledRetries`). The window then fails with HTTP 429: the checkpoint does not move and nothing of the window is recorded as successful. Polly does not retry a 429 again.
 

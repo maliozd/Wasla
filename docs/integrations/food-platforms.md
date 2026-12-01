@@ -34,7 +34,7 @@ Web, Worker, and API should use the **same** ProviderMode in a given environment
 
 ## Provider library (`Wasla.Integrations`)
 
-Since WAS-233 the provider code is its own class library, `src/Wasla.Integrations`. It holds the provider contract (`IFoodPlatformClient`, `ProviderConnectionContext`, `IProviderCredentialSource`, `ProviderCredentials`, `ProviderOrderReference`, `ProviderRejectReasons`), the external order DTOs and `OrderFetchWindow`, the Trendyol GO and Yemeksepeti clients with their models and options, the Trendyol GO rate limiter, the mock clients, `ProviderModeResolver`, the provider HTTP registration and `ProviderRequestException`.
+Since WAS-233 the provider code is its own class library, `src/Wasla.Integrations`. It holds the provider contract (`IFoodPlatformClient`, `ProviderConnectionContext`, `IProviderCredentialSource`, `ProviderCredentials`, `ProviderOrderReference`, `ProviderRejectReasons`), the external order DTOs and `OrderFetchWindow`, the Trendyol GO and Yemeksepeti clients with their models and options, the Trendyol GO rate limiter, the mock clients, `ProviderModeResolver`, the provider HTTP registration and `ProviderRequestException`. Since WAS-266 it also holds the branch and menu capability contracts with their DTOs and result classes, their mock clients and the Trendyol GO store and menu request path ([Branch and menu capability](#branch-and-menu-capability-was-266)).
 
 - **References.** It references no Orders and no POS project. `IntegrationsReferenceDirectionTests` (`Wasla.UnitTests`) reads every project file under `src/`. `IntegrationsIndependenceTests` (`Wasla.Integrations.ConsumerTests`) checks the compiled library and a consumer's build output and loaded assemblies.
 - **Composition.** Orders composes it through `AddWaslaIntegrations`, called by `AddWaslaInfrastructure`. Only Infrastructure references it. Domain, Application and Print Bridge do not, so the Print Bridge payload carries no provider code.
@@ -54,6 +54,8 @@ Source: `AddWaslaIntegrations` in `src/Wasla.Integrations/DependencyInjection/Wa
 | GetirYemek | `MockGetirYemekFoodPlatformClient` |
 | TrendyolYemek | `MockTrendyolYemekFoodPlatformClient` |
 
+Branch and menu (WAS-266), Trendyol GO only: `MockTrendyolYemekStoreClient` (`IPlatformStoreClient`) and `MockTrendyolYemekMenuClient` (`IPlatformMenuClient`).
+
 No `HttpClient` is registered against tgoapis.com or Yemeksepeti partner hosts in Mock mode.
 
 ### Real mode
@@ -63,6 +65,8 @@ No `HttpClient` is registered against tgoapis.com or Yemeksepeti partner hosts i
 | TrendyolYemek | `TrendyolGoFoodPlatformClient` | Real HTTP (Basic auth + Trendyol GO meal packages API) |
 | Yemeksepeti | `YemeksepetiFoodPlatformClient` | Real HTTP (OAuth2 client_credentials + Partner Picking orders API) |
 | GetirYemek | `MockGetirYemekFoodPlatformClient` | Still mock; real client not implemented |
+
+Branch and menu: no `IPlatformStoreClient` or `IPlatformMenuClient` is registered yet, so no platform offers the capability in Real mode. The Trendyol GO clients come with WAS-270 and WAS-271. Their shared request path, `TrendyolGoStoreMenuTransport`, is already registered as a singleton.
 
 ### Provider HTTP clients
 
@@ -81,7 +85,7 @@ Until WAS-97 the Trendyol GO typed client was named after its interface, `IFoodP
 - Handler pool. The factory pools handlers per client name.
 - Factory log categories: `System.Net.Http.HttpClient.<name>.LogicalHandler` and `.ClientHandler`. The Trendyol GO categories were `System.Net.Http.HttpClient.IFoodPlatformClient.*` before WAS-97. The clients' own logs keep their class categories.
 - Credentials and headers, set on each request by its client (see below).
-- Rate limit and retries. `TrendyolRequestRateLimiter` (a singleton) and the 429 retry belong to the Trendyol GO client only. The Worker's fetch retry runs per connection, above the clients.
+- Rate limit and retries. `TrendyolRequestRateLimiter` (a singleton) and the 429 retry belong to the Trendyol GO client only. The Worker's fetch retry runs per connection, above the clients. Trendyol GO store and menu requests have limiter instances of their own and no retry ([Branch and menu capability](#branch-and-menu-capability-was-266)).
 
 `AddProviderHttpClient` enforces this at registration and startup:
 
@@ -206,6 +210,44 @@ Yemeksepeti’s real client documents that lifecycle fulfillment endpoints are *
 - **Refusal before any request.** A stored payload that is missing, unreadable or belongs to another package; a package without lines; a line that is null or has a missing, null or empty item list; a null item; or an item without an id (missing, null or blank) fails the reject with no request. The ids that remain are never sent on their own: that would cancel part of the order while Wasla records the whole order as cancelled.
 - **History.** The request first carried an empty `itemIdList` and `reasonId` 0; the stage API answered HTTP 400 to it twice on 2026-11-03, and production rejects had the same body.
 - **Verification.** `TrendyolGoRejectRequestTests` fetch a documented-shape page with the real client, store its payload on an order and check the exact body for each supported reason; they check that missing and unsupported reasons and every malformed package send nothing, and that a provider refusal fails. `LiveScreenOperationalRegressionTests` and `OrderRejectReasonWebTests` cover the reason check in `OrderActionService` and through the real Web pipeline (tenant boundary, antiforgery, roles, other platforms); `OrderRejectReasonBrowserTests` cover the dialog in a real browser. None of these prove the provider accepts the body; the check on the stage API (tgo-test tenant) is still open.
+
+## Branch and menu capability (WAS-266)
+
+The provider side of branch and menu management. The decision record, [platform-store-management.md](platform-store-management.md), owns the rules that use it: commands, read-back, the Unknown window and the connection lock. Source: `src/Wasla.Integrations/Platform/StoreMenu/` and `src/Wasla.Integrations/Platform/TrendyolGo/TrendyolGoStoreMenuTransport.cs`.
+
+**Contracts.** Two optional capabilities, separate from `IFoodPlatformClient`, which is unchanged. A platform supports one when a client for it is registered. Both take a `ProviderConnectionContext` and work only on the connection's own store.
+
+- `IPlatformStoreClient`: `ReadBranchAsync` (status and weekly working hours) and `SetBranchStatusAsync` (`Open` or `Closed`).
+- `IPlatformMenuClient`: `ReadMenuAsync` (sections, products, ingredients and modifier groups with their status) and `SetProductSaleStatusAsync` (`Active` or `Passive`, by the product id a menu read returned).
+
+The DTOs (`PlatformBranch`, `PlatformWeeklyHours`, `PlatformMenu` and its entries) are product-neutral and name no platform field. Entries refer to each other by id. Sections, ingredients and modifiers are read only. A status the client does not recognize reads as `Unknown`, never as open, closed, active or passive.
+
+**Results.** Every call returns a `PlatformCallResult` (a read adds its value) with an outcome, a failure detail and the HTTP status. It carries no provider text or body. A client throws only before anything is sent.
+
+| Answer | Outcome | Note |
+|---|---|---|
+| 2xx | `Succeeded` | For a write, not proof: only a read-back is |
+| 401, 403 | `AuthFailed` | |
+| 404 not declared as JSON (plain text, or no content type) | `NotSupported` | Trendyol GO stores moved by the Uber Eats migration. The body is never read as JSON |
+| 404 declared as JSON | `Rejected` | |
+| 409 | `Conflict` | |
+| 429 | `Throttled` | Not repeated |
+| 400 and any other 4xx | `Rejected` | |
+| 5xx, any other status, timeout, dropped connection | `Unknown` | After a write the provider may have applied the change |
+| 2xx read whose body cannot be read | `Unknown` (`UnreadableResponse`) | |
+| Branch lookup without the connection's store | `Unknown` (`StoreNotFound`) | Never open or closed |
+
+A write is sent once. Its cancellation token stops only the wait before sending; the request itself is sent without it, so a caller that stops cannot cut it off half-way, and `Platform:TrendyolGo:RequestTimeout` bounds it.
+
+**Trendyol GO request path.** `TrendyolGoStoreMenuTransport`, a Real-mode singleton, is what the Trendyol GO store and menu clients (WAS-270, WAS-271) will send through:
+
+- It uses the Trendyol GO named client, `ITrendyolGoApiRouter` and the same headers and credential rule as the order calls (`TrendyolGoRequests`, shared with `TrendyolGoFoodPlatformClient`). A path outside `/integrator/store/meal/` and `/integrator/product/meal/` is refused before anything is sent.
+- It owns one `TrendyolRequestRateLimiter` per endpoint family (`/store/meal`, `/product/meal`), apart from the package limiter. Each allows 40 requests per rolling 10 seconds until WAS-239 is answered. A 429 defers only its own family, for `Retry-After` bounded to at most 60 seconds, or 10 seconds without one. Package polling is never paused by it.
+- Its warnings carry the provider, operation, connection id, family, status, outcome and duration. They never carry a body, a header value or an exception message.
+
+**Mock clients.** `MockTrendyolYemekStoreClient` and `MockTrendyolYemekMenuClient` keep branch and product state in memory per connection and store. A read after a write returns the written value. A branch starts open. The menu is the mock order generator's demo menu: the offal soups start passive, every other entry active. They send nothing and resolve no credentials. Their state lives in one process only, so Web and Worker each keep their own, and a restart resets it.
+
+**Tests.** `TrendyolGoStoreMenuTransportTests` (classification, write timeouts and dropped connections, plain-text 404, one attempt, family limiters, the production Real-mode registration), `MockStoreMenuClientTests`, `ProviderHttpLoggingTests.StoreAndMenuLogs_AtTrace_ContainNoCredentialCookieOrBody` and the consumer tests. They use fake handlers and loopback servers only and prove nothing about the provider contract.
 
 ## Platform connections
 
