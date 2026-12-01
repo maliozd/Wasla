@@ -66,7 +66,7 @@ No `HttpClient` is registered against tgoapis.com or Yemeksepeti partner hosts i
 | Yemeksepeti | `YemeksepetiFoodPlatformClient` | Real HTTP (OAuth2 client_credentials + Partner Picking orders API) |
 | GetirYemek | `MockGetirYemekFoodPlatformClient` | Still mock; real client not implemented |
 
-Branch and menu: no `IPlatformStoreClient` or `IPlatformMenuClient` is registered yet, so no platform offers the capability in Real mode. The Trendyol GO clients come with WAS-270 and WAS-271. Their shared request path, `TrendyolGoStoreMenuTransport`, is already registered as a singleton.
+Branch and menu: Trendyol GO offers the branch capability through `TrendyolGoStoreClient` (`IPlatformStoreClient`, WAS-270) and the menu capability through `TrendyolGoMenuClient` (`IPlatformMenuClient`, WAS-271), each a singleton. Both send through `TrendyolGoStoreMenuTransport`, a singleton.
 
 ### Provider HTTP clients
 
@@ -191,7 +191,7 @@ Provider code is the `Wasla.Integrations` library ([Provider library](#provider-
   - a pilot connection that no longer matches its seller, store or active state is refused;
   - every other connection keeps the deployment's API.
 
-  `TrendyolGoPilotApiRoutingTests` test the rule on the client. `TrendyolGoPilotApiRoutingCompositionTests` test it through `AddWaslaInfrastructure` in Real mode, counting credential reads and requests.
+  `TrendyolGoPilotApiRoutingTests` test the rule on the client. `TrendyolGoPilotApiRoutingCompositionTests` test it through `AddWaslaInfrastructure` in Real mode, for the order calls and the branch calls (WAS-270), counting credential reads and requests.
 - **Statuses.** The Trendyol GO package statuses Wasla recognizes, their spellings and the comparison rule are in one place, `TrendyolGoPackageStatus` (`src/Wasla.Integrations/Platform/TrendyolGo/`): a status is trimmed and compared case-sensitively, `Returned` matches in any casing, and a missing or blank status is neither recognized nor unknown. The client maps no status. It builds its `packageStatuses` filter from the documented statuses there and warns about a status the list does not recognize (`TrendyolGoUnknownStatusWarningTests`). `DefaultOrderStatusMapper` recognizes statuses through the same list and keeps the order status each one means; a status added to the list fails `DefaultOrderStatusMapperTests` until the mapper maps it.
 - **Identifiers.** Seller, supplier and store ids are compared by one helper, `ProviderIdentifier` (`src/Wasla.Infrastructure/Platform/`). Ingestion's connection check and the webhook pilot both use it.
 - **Mock clients.** They implement `IMockFoodPlatformClient`, which tenant operational health uses to report a platform's client as Mock.
@@ -252,11 +252,20 @@ WAS-271 added optional fields to the menu entries, after the existing ones, each
 
 A write is sent once. Its cancellation token stops only the wait before sending; the request itself is sent without it, so a caller that stops cannot cut it off half-way, and `Platform:TrendyolGo:RequestTimeout` bounds it.
 
-**Trendyol GO request path.** `TrendyolGoStoreMenuTransport` is a Real-mode singleton. The Trendyol GO menu client (WAS-271) sends through it, and so will the store client (WAS-270):
+**Trendyol GO request path.** `TrendyolGoStoreMenuTransport` is a Real-mode singleton. The Trendyol GO branch client (WAS-270) and menu client (WAS-271) send through it:
 
 - It uses the Trendyol GO named client, `ITrendyolGoApiRouter` and the same headers and credential rule as the order calls (`TrendyolGoRequests`, shared with `TrendyolGoFoodPlatformClient`). A path outside `/integrator/store/meal/` and `/integrator/product/meal/` is refused before anything is sent, before a permit is taken and before credentials are read. So is a path with a segment that URI resolution or the server could turn into another path: a `.` or `..` segment, also percent-encoded (`%2e`), a backslash, or an encoded slash or backslash (`%2f`, `%5c`). The query is not checked.
 - It owns one `TrendyolRequestRateLimiter` per endpoint family (`/store/meal`, `/product/meal`), apart from the package limiter. Each allows 40 requests per rolling 10 seconds until WAS-239 is answered. A 429 defers only its own family, for `Retry-After` bounded to at most 60 seconds, or 10 seconds without one. Package polling is never paused by it.
 - Its warnings carry the provider, operation, connection id, family, status, outcome and duration. They never carry a body, a header value or an exception message.
+
+**Trendyol GO branch client (WAS-270).** `TrendyolGoStoreClient` (`src/Wasla.Integrations/Platform/TrendyolGo/`) sends through the request path above, so its calls use only the `/store/meal` limiter. Documentation read 2026-11-29 ("Restoranların Bilgilerinin Alınması", "Restoranın Çalışma Durumunu Güncellemesi"); the list shape was confirmed on Stage by E1 (WAS-262).
+
+- **Ids.** Every store call needs the connection's own `SupplierId` and `StoreId`. The order calls' fallback, which uses the store id when the supplier id is empty, is not used: the status call names both ids, so a connection without a supplier id throws before anything is sent. Ids are escaped into the path; an id the request path refuses (above) sends nothing.
+- **Read.** `GET /integrator/store/meal/suppliers/{supplierId}/stores?page={n}&size=50`. The answer is `restaurants[]` with `totalPages` and `totalElements`. A lookup reads from `page=0`, the page E1 read, and stops at the page that holds the connection's store, at the last page (`totalPages`; without it, at a page shorter than 50), at an empty page, or after 20 pages ([Branch lookup](platform-store-management.md#branch-lookup)). The store is the restaurant whose `id` (a JSON number, or a string) equals the connection's `StoreId`. The supplier's other restaurants are never reported or written. A lookup without it is `StoreNotFound`, logged as a warning with the pages read and why it ended. A page that fails ends the lookup with that page's result; nothing is repeated. A lookup is one read however many pages it takes.
+- **Status.** `workingStatus` `OPEN` or `CLOSED` (trimmed, case-sensitive) is open or closed. Any other value, or none, is `Unknown` and logged as a warning that names the value only when it is a short enum-like token.
+- **Working hours,** for display only: `workingHours[]` with `dayOfWeek` (`MONDAY` to `SUNDAY`), `openingTime` and `closingTime` (`HH:mm:ss` or `HH:mm`). Empty or missing is "none reported", as on Stage. One entry in another shape makes the whole schedule unknown (null) with a warning, because a partial week would show a missing day as closed. Nothing writes working hours.
+- **Write.** `PUT /integrator/store/meal/suppliers/{supplierId}/stores/{storeId}/status` with `{"status":"OPEN"}` or `{"status":"CLOSED"}`, sent once.
+- **Found before the first write.** The client remembers, per process, which connection, supplier and store a lookup found (only that, never provider data). A write for one it has not found first runs a lookup. If that lookup does not succeed, no write is sent and the lookup's result is returned, so `StoreNotFound` or a failed list read on a write result means nothing was written. A lookup that no longer finds the store forgets it. In the normal flow the branch screen's read has already found it, and the write sends only the `PUT`.
 
 **Trendyol GO menu client (WAS-271).** `TrendyolGoMenuClient` implements `IPlatformMenuClient`. Real mode registers it as a singleton, and Mock mode keeps the mock. Calls, from the Trendyol GO documentation ("Menülerin Alınması" and "Ürünleri Satışa Açma/Kapama İşlemleri", read 2026-12-01):
 
@@ -292,8 +301,9 @@ A write is sent once. Its cancellation token stops only the wait before sending;
 
 **Tests.** All of these use fake handlers and loopback servers only, and prove nothing about the provider contract:
 - `TrendyolGoStoreMenuTransportTests`: classification, the path guard, write timeouts and dropped connections, plain-text 404, one attempt, family limiters, and the production Real-mode registration.
+- `TrendyolGoStoreClientTests` (WAS-270): the documented request and body, the paged lookup, the supplier's other restaurants, unknown statuses, working hours, plain-text 404, the store family limiter, the lookup before the first write, and a configured stage base URL.
 - `TrendyolGoMenuClientTests` (WAS-271): the documented request over loopback, the documented answer, statuses, ids, ordering, null prices, classification, the product-family limiter, and the refusals before sending.
-- `TrendyolGoPilotApiRoutingCompositionTests`: the menu calls follow the webhook pilot's routing, and a configured stage base URL is used as is.
+- `TrendyolGoPilotApiRoutingCompositionTests`: the branch and menu calls follow the webhook pilot's routing, and a configured stage base URL is used as is for menu calls.
 - `MockStoreMenuClientTests`.
 - `ProviderHttpLoggingTests.StoreAndMenuLogs_AtTrace_ContainNoCredentialCookieOrBody`.
 - The consumer tests.
