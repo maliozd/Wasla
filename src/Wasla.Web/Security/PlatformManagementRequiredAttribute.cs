@@ -7,9 +7,10 @@ namespace Wasla.Web.Security;
 
 /// <summary>
 /// The server-side rollout gate check of every platform branch and menu management entry point (WAS-268): the request's
-/// tenant must be inside <c>Wasla:PlatformManagement</c> and assigned to Wasla Orders
-/// (<see cref="IPlatformManagementGate.CheckTenantAsync"/>). Otherwise it answers 404 without a body, as for a page that
-/// does not exist, so a tenant outside the gate and one that is not on Orders get the same answer and nothing runs.
+/// tenant must be inside <c>Wasla:PlatformManagement</c>, active and assigned to Wasla Orders
+/// (<see cref="IPlatformManagementGate.CheckTenantAsync"/>), read again even while tenant resolution still has the tenant
+/// in its cache. Otherwise it answers 404 without a body, as for a page that does not exist, so a tenant outside the
+/// gate, an inactive one and one that is not on Orders get the same answer and nothing runs.
 /// </summary>
 /// <remarks>
 /// <para>

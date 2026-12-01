@@ -21,8 +21,9 @@ public interface IPlatformManagementGate
 
     /// <summary>
     /// Whether the tenant may use platform branch and menu management now. The gate first: a tenant outside it is
-    /// refused without any read. Then its assignment to Wasla Orders, read again from CentralDb (AGENTS.md 5.5), so a
-    /// tenant that is missing, on POS or between the products is refused like an inactive tenant.
+    /// refused without any read. Then whether the tenant is active and assigned to Wasla Orders, read again from
+    /// CentralDb (AGENTS.md 5.5), so a tenant that is missing, inactive, on POS or between the products is refused, also
+    /// inside the tenant-resolution cache window and in a Worker round, which does not resolve the tenant.
     /// </summary>
     Task<PlatformManagementTenantAccess> CheckTenantAsync(Guid tenantId, CancellationToken ct);
 }
@@ -33,7 +34,7 @@ public enum PlatformManagementTenantAccess
     /// <summary>The gate is off, or the tenant is not on its allowlist. The default value, so an unset answer refuses.</summary>
     OutsideGate = 0,
 
-    /// <summary>Inside the gate, but not served by Wasla Orders (missing, on POS or between the products).</summary>
+    /// <summary>Inside the gate, but not a tenant Wasla Orders works for now: missing, inactive, on POS or between the products.</summary>
     NotOrdersTenant = 1,
 
     /// <summary>Inside the gate and assigned to Wasla Orders.</summary>

@@ -13,4 +13,12 @@ public sealed class TenantProductReader(CentralDbContext central) : ITenantProdu
             .AsNoTracking()
             .AnyAsync(t => t.Id == tenantId && t.Product == TenantProduct.Orders, ct)
             .ConfigureAwait(false);
+
+    public async Task<bool> IsActiveOrdersTenantAsync(Guid tenantId, CancellationToken ct) =>
+        await central.Tenants
+            .AsNoTracking()
+            .Where(t => t.Id == tenantId)
+            .ActiveOrdersTenants()
+            .AnyAsync(ct)
+            .ConfigureAwait(false);
 }

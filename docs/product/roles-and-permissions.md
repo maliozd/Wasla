@@ -96,7 +96,7 @@ Central admin uses scheme `WaslaCentralAdmin` and is outside this tenant role ma
   - A tenant is inside the gate only when `Enabled` is true and its tenant id is listed. A missing section means off.
   - An entry that is not a tenant id (empty, not a GUID, or the empty GUID) stops startup, whether the gate is enabled or not.
   - Web, Api and Worker bind and validate the section through `AddWaslaInfrastructure` and read it once at startup. Web and Worker must get the same values; a change takes effect when they restart.
-- **Server-side check.** `IPlatformManagementGate.CheckTenantAsync` checks the gate first and then the tenant's Orders assignment, read again from CentralDb (`ITenantProductReader`). A tenant outside the gate costs no read. A tenant that is missing, on POS or between the products is refused like an inactive tenant.
+- **Server-side check.** `IPlatformManagementGate.CheckTenantAsync` checks the gate first. Then it reads CentralDb again and requires the tenant to be active and assigned to Orders (`ITenantProductReader.IsActiveOrdersTenantAsync`, the rule of the Worker's tenant list). A tenant outside the gate costs no read. A tenant that is missing, inactive, on POS or between the products is refused, also while tenant resolution still holds it in its cache.
 - **Web entry points** carry three attributes:
   - `[Authorize(Policy = CanManagePlatformStoreAndMenu)]` in the tenant area;
   - `[PlatformManagementRequired]`, the gate check;
@@ -105,9 +105,9 @@ Central admin uses scheme `WaslaCentralAdmin` and is outside this tenant role ma
   1. No session, or another tenant's session: sign-in.
   2. A role outside the policy: the access-denied page.
   3. A write without a valid antiforgery token: 400.
-  4. Outside the gate, or not on Orders: 404 without a body. The action, its service and the provider are not reached.
+  4. Outside the gate, inactive, or not on Orders: 404 without a body. The action, its service and the provider are not reached.
 - **Not covered here.** The gate does not check the platform connection or the platform's capability. The Application service (C4, WAS-269) checks that the connection is this tenant's and active, and answers another tenant's connection or product as "not found".
-- **Worker.** A Worker round visits only `IPlatformManagementGate.OpenTenantIds`, which is empty while the gate is off, and checks each tenant with `CheckTenantAsync` (C5, WAS-272).
+- **Worker.** A Worker round visits only `IPlatformManagementGate.OpenTenantIds`, which is empty while the gate is off, and checks each tenant with `CheckTenantAsync` before any provider call, so a deactivated tenant or one that has left Orders is skipped (C5, WAS-272).
 - **Web only in M1.** No Api endpoint exists. A later one uses the same Application service and policy.
 - **Central Admin** is unchanged and stays read-only.
 - **Tests.**

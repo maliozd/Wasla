@@ -75,7 +75,7 @@ The store list is paged, so finding the connection's branch can take more than o
   - Web and Worker use the same values in one environment, as they do for `Platforms:ProviderMode`.
 - **Server-side checks.** Every entry point and every Worker round checks:
   - the gate;
-  - that the tenant is assigned to Orders (`ITenantProductReader`, AGENTS.md 5.5);
+  - that the tenant is active and assigned to Orders (`ITenantProductReader`, AGENTS.md 5.5);
   - that the connection belongs to the tenant and is active;
   - that the platform supports the capability.
 

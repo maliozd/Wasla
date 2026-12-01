@@ -1,3 +1,5 @@
+using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -5,10 +7,14 @@ using Microsoft.Extensions.Options;
 using Wasla.Application.Abstractions.PlatformManagement;
 using Wasla.Application.Abstractions.Security;
 using Wasla.Application.Abstractions.Tenant;
+using Wasla.Domain.Enums;
 using Wasla.Infrastructure.DependencyInjection;
 using Wasla.Infrastructure.Options;
+using Wasla.Infrastructure.Persistence.Central;
 using Wasla.Infrastructure.PlatformManagement;
+using Wasla.Infrastructure.Tenant;
 using Wasla.UnitTests.Platform;
+using CentralTenant = Wasla.Domain.Entities.Central.Tenant;
 
 namespace Wasla.UnitTests.PlatformManagement;
 
@@ -16,8 +22,8 @@ namespace Wasla.UnitTests.PlatformManagement;
 /// WAS-268: the rollout gate of platform branch and menu management, configuration section
 /// <c>Wasla:PlatformManagement</c>. A tenant is inside it only when <c>Enabled</c> is true and its id is on
 /// <c>TenantIds</c>; a missing section means off; an entry that is not a tenant id stops startup. Inside the gate, the
-/// tenant must still be assigned to Wasla Orders (AGENTS.md 5.5), and a tenant outside it is refused before anything is
-/// read.
+/// tenant must still be active and assigned to Wasla Orders (AGENTS.md 5.5), and a tenant outside it is refused before
+/// anything is read.
 /// </summary>
 public sealed class PlatformManagementGateTests
 {
@@ -130,6 +136,49 @@ public sealed class PlatformManagementGateTests
         Assert.Equal([Alpha], served.Tenants.Distinct());
     }
 
+    /// <summary>
+    /// The gate over the real reader and a CentralDb: a listed tenant is allowed only while it is active and on Orders, the
+    /// rule of the Worker's tenant list. An inactive tenant is refused even though tenant resolution may still hold it in
+    /// its cache (Web) or never resolves it (Worker).
+    /// </summary>
+    [Theory]
+    [InlineData(true, TenantProduct.Orders, PlatformManagementTenantAccess.Allowed)]
+    [InlineData(false, TenantProduct.Orders, PlatformManagementTenantAccess.NotOrdersTenant)]
+    [InlineData(true, TenantProduct.Pos, PlatformManagementTenantAccess.NotOrdersTenant)]
+    [InlineData(true, TenantProduct.MovingToPos, PlatformManagementTenantAccess.NotOrdersTenant)]
+    [InlineData(false, TenantProduct.Pos, PlatformManagementTenantAccess.NotOrdersTenant)]
+    public async Task InsideTheGate_OnlyAnActiveOrdersTenant_IsAllowed(bool active, TenantProduct product, PlatformManagementTenantAccess expected)
+    {
+        using var connection = new SqliteConnection("Data Source=:memory:");
+        connection.Open();
+        var central = new DbContextOptionsBuilder<CentralDbContext>().UseSqlite(connection).Options;
+        await using (var db = new CentralDbContext(central))
+        {
+            db.Database.EnsureCreated();
+            db.Tenants.Add(new CentralTenant
+            {
+                Id = Alpha,
+                Name = "Restaurant alpha",
+                Slug = "alpha",
+                PrimaryDomain = "alpha.app.wasla.local",
+                DatabaseName = "Wasla_test_alpha",
+                EncryptedConnectionString = "unused",
+                IsActive = active,
+                Product = product
+            });
+            await db.SaveChangesAsync(Ct);
+        }
+
+        await using var reader = new CentralDbContext(central);
+        var gate = new PlatformManagementGate(
+            Options.Create(new PlatformManagementOptions { Enabled = true, TenantIds = [Alpha.ToString(), Beta.ToString()] }),
+            new TenantProductReader(reader));
+
+        Assert.Equal(expected, await gate.CheckTenantAsync(Alpha, Ct));
+        // Listed but missing from the registry.
+        Assert.Equal(PlatformManagementTenantAccess.NotOrdersTenant, await gate.CheckTenantAsync(Beta, Ct));
+    }
+
     [Fact]
     public void AnUnsetAnswer_Refuses()
     {
@@ -201,13 +250,17 @@ public sealed class PlatformManagementGateTests
             .AddInMemoryCollection(values.Select(v => new KeyValuePair<string, string?>(v.Key, v.Value)))
             .Build();
 
+    /// <summary>Answers the gate's check; the product-only check fails the test, because it ignores whether the tenant is active.</summary>
     private sealed class CountingProducts(bool served) : ITenantProductReader
     {
         public int Reads => Tenants.Count;
 
         public List<Guid> Tenants { get; } = [];
 
-        public Task<bool> IsOrdersTenantAsync(Guid tenantId, CancellationToken ct)
+        public Task<bool> IsOrdersTenantAsync(Guid tenantId, CancellationToken ct) =>
+            throw new InvalidOperationException("The gate must check that the tenant is active as well as on Orders.");
+
+        public Task<bool> IsActiveOrdersTenantAsync(Guid tenantId, CancellationToken ct)
         {
             Tenants.Add(tenantId);
             return Task.FromResult(served);

@@ -6,8 +6,9 @@ using Wasla.Infrastructure.Options;
 namespace Wasla.Infrastructure.PlatformManagement;
 
 /// <summary>
-/// <see cref="IPlatformManagementGate"/> over <see cref="PlatformManagementOptions"/> and the tenant's Orders assignment
-/// (<see cref="ITenantProductReader"/>, which reads CentralDb on every call and caches nothing).
+/// <see cref="IPlatformManagementGate"/> over <see cref="PlatformManagementOptions"/> and the tenant's registry entry
+/// (<see cref="ITenantProductReader.IsActiveOrdersTenantAsync"/>: active and assigned to Orders, read from CentralDb on
+/// every call, nothing cached).
 /// </summary>
 public sealed class PlatformManagementGate(IOptions<PlatformManagementOptions> options, ITenantProductReader products)
     : IPlatformManagementGate
@@ -21,7 +22,7 @@ public sealed class PlatformManagementGate(IOptions<PlatformManagementOptions> o
         if (tenantId == Guid.Empty || !OpenTenantIds.Contains(tenantId))
             return PlatformManagementTenantAccess.OutsideGate;
 
-        return await products.IsOrdersTenantAsync(tenantId, ct).ConfigureAwait(false)
+        return await products.IsActiveOrdersTenantAsync(tenantId, ct).ConfigureAwait(false)
             ? PlatformManagementTenantAccess.Allowed
             : PlatformManagementTenantAccess.NotOrdersTenant;
     }
