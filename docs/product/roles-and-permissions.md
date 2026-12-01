@@ -87,7 +87,7 @@ Central admin uses scheme `WaslaCentralAdmin` and is outside this tenant role ma
 
 ## Platform branch and menu management (WAS-268)
 
-**Source:** `WaslaTenantPolicies.CanManagePlatformStoreAndMenu`, `PlatformManagementOptions` (`src/Wasla.Infrastructure/Options/PlatformManagementOptions.cs`), `IPlatformManagementGate` and `PlatformManagementRequiredAttribute` (`src/Wasla.Web/Security/`). The rules come from the decision record, [platform-store-management.md](../integrations/platform-store-management.md#roles-and-rollout-gate).
+**Source:** `WaslaTenantPolicies.CanManagePlatformStoreAndMenu`, `PlatformManagementOptions` (`src/Wasla.Infrastructure/Options/PlatformManagementOptions.cs`), `IPlatformManagementGate` (`src/Wasla.Application/Abstractions/PlatformManagement/`) and `PlatformManagementRequiredAttribute` (`src/Wasla.Web/Security/`). The rules come from the decision record, [platform-store-management.md](../integrations/platform-store-management.md#roles-and-rollout-gate).
 
 - **Policy.** `CanManagePlatformStoreAndMenu` admits Owner and Manager (owner decision 2026-11-29). Kitchen, Cashier and Viewer are refused.
   - It is not `ManagePlatformConnections`. That policy stays Owner-only, means connection and credential management, and no controller uses it.
