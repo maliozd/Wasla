@@ -20,7 +20,7 @@ It does not own:
 - Order polling, its request limiter and its circuit breaker: [../orders/synchronization.md](../orders/synchronization.md).
 - The role matrix: [../product/roles-and-permissions.md](../product/roles-and-permissions.md). C6 (WAS-268) updates it.
 
-**Status.** Nothing in this record is implemented yet. Code references describe `dev` at `395762f7` (2026-11-30) and name existing behaviour that M1 reuses or must stay away from. Provider facts come from the Trendyol GO documentation as read on 2026-11-29 (sources in WAS-260). None of them is verified on the Stage API yet; see [Open evidence](#open-evidence).
+**Status.** Only the policy and the rollout gate ([Roles and rollout gate](#roles-and-rollout-gate)) are implemented, by C6 (WAS-268); [roles-and-permissions.md](../product/roles-and-permissions.md#platform-branch-and-menu-management-was-268) describes them as built. Nothing else in this record is implemented yet. Code references describe `dev` at `395762f7` (2026-11-30) and name existing behaviour that M1 reuses or must stay away from. Provider facts come from the Trendyol GO documentation as read on 2026-11-29 (sources in WAS-260). None of them is verified on the Stage API yet; see [Open evidence](#open-evidence).
 
 **Owner decisions of 2026-11-29** applied here:
 
