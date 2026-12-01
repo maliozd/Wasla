@@ -20,11 +20,12 @@ It does not own:
 - Order polling, its request limiter and its circuit breaker: [../orders/synchronization.md](../orders/synchronization.md).
 - The role matrix: [../product/roles-and-permissions.md](../product/roles-and-permissions.md). C6 (WAS-268) updates it.
 
-**Status.** Only two parts of this record are implemented:
+**Status.** Only these parts of this record are implemented:
 - the C2 provider contracts (WAS-266): `IPlatformStoreClient`, `IPlatformMenuClient`, their result classes, the Trendyol GO mock clients and the store and menu request path, described in [food-platforms.md](food-platforms.md#branch-and-menu-capability-was-266);
-- the policy and the rollout gate ([Roles and rollout gate](#roles-and-rollout-gate)), by C6 (WAS-268); [roles-and-permissions.md](../product/roles-and-permissions.md#platform-branch-and-menu-management-was-268) describes them as built.
+- the policy and the rollout gate ([Roles and rollout gate](#roles-and-rollout-gate)), by C6 (WAS-268); [roles-and-permissions.md](../product/roles-and-permissions.md#platform-branch-and-menu-management-was-268) describes them as built;
+- the command path of C4 (WAS-269): `IPlatformCommandService` (Application) and `PlatformCommandService` (Infrastructure) follow [Rule for every write](#rule-for-every-write) under the [connection lock](#connection-lock), and `IPlatformCommandTakeover` is the takeover of [Transitions](#transitions) for the Worker to call. Implementation choices this record leaves open are listed in [C4 implementation notes](#c4-implementation-notes-was-269).
 
-The rest of this record is not implemented yet. Code references describe `dev` at `395762f7` (2026-11-30) and name existing behaviour that M1 reuses or must stay away from. Provider facts come from the Trendyol GO documentation as read on 2026-11-29 (sources in WAS-260). None of them is verified on the Stage API yet; see [Open evidence](#open-evidence).
+The rest of this record is not implemented yet: no Web screen (A2, B2), no `PlatformCommandWorker` (C5) and no real Trendyol GO store or menu client (A1, B1). Code references describe `dev` at `395762f7` (2026-11-30) and name existing behaviour that M1 reuses or must stay away from. Provider facts come from the Trendyol GO documentation as read on 2026-11-29 (sources in WAS-260). None of them is verified on the Stage API yet; see [Open evidence](#open-evidence).
 
 **Owner decisions of 2026-11-29** applied here:
 
@@ -228,6 +229,24 @@ These values are fixed in code for M1, not configuration. Change them through th
 - **Separate from order actions.** Order actions use their own per-order lock (`Wasla.OrderAction.{orderId}`). Branch and menu commands never block order actions, and order actions never block them.
 - **Worker reads take no lock.** They never write. A read that overlaps a write can only fail to verify yet. The Worker takes the lock only for the takeover check in [Transitions](#transitions), and then does database work only.
 - **SQLite** (single-process unit tests) makes the lock a no-op, so SQLite tests prove nothing about it. The concurrency test runs on SQL Server LocalDB (WAS-269).
+- **Code.** `PlatformCommandLock` (`src/Wasla.Infrastructure/PlatformManagement/`) names the resource. It and `OrderActionLock` share one implementation, `TenantApplicationLock`.
+
+### C4 implementation notes (WAS-269)
+
+Choices C4 made where the sections above leave room. Code: `src/Wasla.Infrastructure/PlatformManagement/PlatformCommandService.cs` and `PlatformCommandTakeover.cs`.
+
+- **Idempotency key.** The caller's key for one press is stored as a SHA-256 hash together with the user, the connection, the target and the requested status. The same press finds its command; the same key used for another target records a new one. A request refused as busy first looks for its own key, so a double submit gets the first press's command, never "busy".
+- **Already there?** Only a target row of the current store that is `InSync` and whose observed state is the target gets the check read. Any other reconciliation goes straight to the write.
+- **Superseding.** A new command supersedes the target's `Pending` commands and its `Unknown` commands whose window is still open (`NextReadAt` set). An `Unknown` command whose window ended is final and keeps its status.
+- **Earlier store.** A target row written under an earlier store loses its observed state when a new command for the target is recorded.
+- **Before sending** the command is also `Cancelled` when the connection was deactivated (outcome `PlatformCommand.ConnectionInactive`).
+- **A write that throws.** An exception the client raises before sending (argument, invalid operation, not supported) makes the command `Cancelled` with outcome `PlatformCommand.NotSent`. Any other exception is read back like a timeout.
+- **409 read-back** that returns no status, an unrecognized status or no such product leaves the command `Unknown`, not `Failed (Conflict)`.
+- **After the write** a changed store or a removed connection makes the command `Cancelled` without the read-back.
+- **Window timing** (`PlatformCommandWindow`). Attempts are due 0 s, 15 s, 45 s, 2 min and 5 min after `UnknownAt`. The request's read-back is attempt 1, so its next read is due at 15 s. A command the takeover makes `Unknown` has made no attempt, so its first read is due at once.
+- **Reconciliation** follows the command only while it is the target's latest request: `Verified` gives `InSync`, `Unknown` gives `Unknown`, `Failed` and `Cancelled` give `Failed`.
+- **IntegrationError** rows are written for `Failed`, `Unknown` and `NotSent`. `ErrorType` is the outcome key; `ErrorMessage` is a dotted detail key built from the library's classification, such as `PlatformCommand.Write.Unknown.Timeout`.
+- **Product ids** are not checked against a stored catalog, because there is none ([M1 scope](#m1-scope)). A product id is sent only under the tenant's own connection, so another tenant's product id gets the answer of an unknown product, `Failed (Rejected)`.
 
 ## Changes made outside Wasla
 
