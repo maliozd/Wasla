@@ -8,6 +8,7 @@ using Wasla.Infrastructure.DependencyInjection;
 using Wasla.Infrastructure.Platform.TrendyolGo.Webhooks;
 using Wasla.Integrations.Platform;
 using Wasla.Integrations.Platform.Dtos;
+using Wasla.Integrations.Platform.StoreMenu;
 using Wasla.Integrations.Platform.TrendyolGo;
 
 namespace Wasla.UnitTests.Platform;
@@ -98,6 +99,52 @@ public sealed class TrendyolGoPilotApiRoutingCompositionTests
         Assert.Empty(_requests);
     }
 
+    /// <summary>WAS-270: the branch read and write follow the same rule as the order calls.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task PilotConnection_BranchCallsGoToTheStageApi_WhetherOrNotThePilotIsEnabled(bool enabled)
+    {
+        await using var provider = Compose(enabled);
+        var store = provider.GetRequiredService<IPlatformStoreClient>();
+        var other = Connection(Guid.NewGuid(), "200412", "9423", active: true, new CountingCredentials());
+
+        Assert.True((await store.ReadBranchAsync(PilotConnection(new CountingCredentials()), Ct)).IsSuccess);
+        Assert.True((await store.SetBranchStatusAsync(PilotConnection(new CountingCredentials()), PlatformBranchStatus.Closed, Ct)).IsSuccess);
+        Assert.True((await store.ReadBranchAsync(other, Ct)).IsSuccess);
+        Assert.True((await store.SetBranchStatusAsync(other, PlatformBranchStatus.Closed, Ct)).IsSuccess);
+
+        Assert.Equal(
+            [
+                $"{Stage}/integrator/store/meal/suppliers/{PilotSeller}/stores",
+                $"{Stage}/integrator/store/meal/suppliers/{PilotSeller}/stores/{PilotStore}/status",
+                $"{Production}/integrator/store/meal/suppliers/200412/stores",
+                $"{Production}/integrator/store/meal/suppliers/200412/stores/9423/status"
+            ],
+            _requests.Select(r => r.Host + r.AbsolutePath));
+    }
+
+    [Theory]
+    [InlineData("other seller", "107386", PilotStore, true)]
+    [InlineData("other store", PilotSeller, "1332", true)]
+    [InlineData("no seller or store", null, "", true)]
+    [InlineData("inactive", PilotSeller, PilotStore, false)]
+    public async Task PilotConnectionThatNoLongerMatches_BranchCallsAreRefused_BeforeCredentialsAreRead_AndSendNoRequest(
+        string reason, string? supplier, string store, bool active)
+    {
+        _ = reason;
+        await using var provider = Compose(enabled: false);
+        var client = provider.GetRequiredService<IPlatformStoreClient>();
+        var credentials = new CountingCredentials();
+        var connection = Connection(PilotId, supplier, store, active, credentials);
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => client.ReadBranchAsync(connection, Ct));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => client.SetBranchStatusAsync(connection, PlatformBranchStatus.Open, Ct));
+
+        Assert.Equal(0, credentials.Calls);
+        Assert.Empty(_requests);
+    }
+
     private ServiceProvider Compose(bool enabled)
     {
         var configuration = new ConfigurationBuilder()
@@ -167,9 +214,12 @@ public sealed class TrendyolGoPilotApiRoutingCompositionTests
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
             requests.Enqueue(request.RequestUri!);
+            var body = request.RequestUri!.AbsolutePath.EndsWith("/stores", StringComparison.Ordinal)
+                ? $$"""{"restaurants":[{"id":{{PilotStore}},"workingStatus":"OPEN"},{"id":9423,"workingStatus":"OPEN"}],"totalPages":1,"totalElements":2}"""
+                : """{"page":0,"size":50,"totalPages":0,"totalCount":0,"content":[]}""";
             return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
             {
-                Content = new StringContent("""{"page":0,"size":50,"totalPages":0,"totalCount":0,"content":[]}""", Encoding.UTF8, "application/json")
+                Content = new StringContent(body, Encoding.UTF8, "application/json")
             });
         }
     }

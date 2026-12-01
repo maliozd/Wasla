@@ -94,14 +94,38 @@ public sealed class IntegrationsConsumerTests
         Assert.Equal(0, credentials.Calls);
     }
 
+    /// <summary>
+    /// WAS-270: Real mode registers the Trendyol GO branch client, one for the process, which reads the consumer's branch
+    /// through the Trendyol GO HTTP client with the consumer's credentials. No menu client is registered yet.
+    /// </summary>
     [Fact]
-    public async Task RealMode_RegistersNoBranchOrMenuClient_UntilATrendyolGoClientExists()
+    public async Task RealMode_RegistersTheTrendyolGoBranchClient_WhichReadsThroughItsOwnHttpClient()
     {
-        await using var provider = Compose("Real");
+        var requests = new List<HttpRequestMessage>();
+        await using var provider = Compose("Real", services =>
+            services.AddHttpClient(TrendyolGoFoodPlatformClient.TrendyolGoHttpClientName)
+                .AddHttpMessageHandler(() => new StubHandler(requests, StoreList)));
 
-        Assert.Empty(provider.GetServices<IPlatformStoreClient>());
+        var store = Assert.Single(provider.GetServices<IPlatformStoreClient>());
+        Assert.IsNotType<MockTrendyolYemekStoreClient>(store);
+        Assert.Equal(ProviderPlatform.TrendyolYemek, store.Platform);
+        Assert.Same(store, provider.GetRequiredService<IPlatformStoreClient>());
         Assert.Empty(provider.GetServices<IPlatformMenuClient>());
+
+        var credentials = new CountingCredentialSource();
+        var branch = await store.ReadBranchAsync(Connection(ProviderPlatform.TrendyolYemek, credentials), Ct);
+
+        Assert.True(branch.IsSuccess);
+        Assert.Equal("store-1", branch.Value.StoreId);
+        Assert.Equal(PlatformBranchStatus.Closed, branch.Value.Status);
+        var request = Assert.Single(requests);
+        Assert.Equal("https://trendyol.consumer.test/integrator/store/meal/suppliers/supplier-1/stores?page=0&size=50", request.RequestUri!.AbsoluteUri);
+        Assert.Equal(1, credentials.Calls);
     }
+
+    private const string StoreList = """
+        {"restaurants":[{"id":"store-2","workingStatus":"OPEN"},{"id":"store-1","workingStatus":"CLOSED"}],"totalPages":1,"totalElements":2}
+        """;
 
     [Fact]
     public async Task RealMode_TrendyolGo_FetchesThroughItsOwnHttpClient_WithTheConsumersCredentials()
