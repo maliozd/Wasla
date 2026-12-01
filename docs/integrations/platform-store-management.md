@@ -20,8 +20,9 @@ It does not own:
 - Order polling, its request limiter and its circuit breaker: [../orders/synchronization.md](../orders/synchronization.md).
 - The role matrix: [../product/roles-and-permissions.md](../product/roles-and-permissions.md). C6 (WAS-268) updates it.
 
-**Status.** Only two parts of this record are implemented:
+**Status.** Only these parts of this record are implemented:
 - the C2 provider contracts (WAS-266): `IPlatformStoreClient`, `IPlatformMenuClient`, their result classes, the Trendyol GO mock clients and the store and menu request path, described in [food-platforms.md](food-platforms.md#branch-and-menu-capability-was-266);
+- the Trendyol GO branch client (A1, WAS-270): the [branch lookup](#branch-lookup), the status write and working hours read for display, described in the same section;
 - the policy and the rollout gate ([Roles and rollout gate](#roles-and-rollout-gate)), by C6 (WAS-268); [roles-and-permissions.md](../product/roles-and-permissions.md#platform-branch-and-menu-management-was-268) describes them as built.
 
 The rest of this record is not implemented yet. Code references describe `dev` at `395762f7` (2026-11-30) and name existing behaviour that M1 reuses or must stay away from. Provider facts come from the Trendyol GO documentation as read on 2026-11-29 (sources in WAS-260). None of them is verified on the Stage API yet; see [Open evidence](#open-evidence).
@@ -62,7 +63,7 @@ Trendyol GO calls (documentation, 2026-11-29):
 The store list is paged, so finding the connection's branch can take more than one request.
 
 - **Order.** Wasla reads the list with `size=50` from the first page onwards and stops at the page that contains the connection's `StoreId`, or at the last page.
-- **Paging format is not verified yet (E1).** The first page index and the paging fields are open. Package polling on the same API family uses a 0-based `page` (`TrendyolGoFoodPlatformClient.cs:122`); the branch client follows what E1 records.
+- **Paging format (E1).** E1 (WAS-262) read `page=0&size=50` on Stage: the answer has `restaurants`, `totalPages` and `totalElements`, and no `page`, `size` or `last` field. The branch client (WAS-270) therefore starts at `page=0` and stops at `totalPages`. The Stage supplier has one store on one page, so that `page=0` is the first page is consistent but not proven, and paging beyond one page is unverified (A3).
 - **Cap.** A lookup reads at most 20 pages (1,000 stores), the cap package polling uses.
 - **Not found.** A lookup that ends without the `StoreId`, because the list ended or the cap was reached, is a failed read with outcome `StoreNotFound`. It never counts as the branch being open or closed, and it is logged as a warning.
 - **Limiter.** Every page request takes a permit from the store family limiter.

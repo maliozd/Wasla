@@ -20,9 +20,9 @@ public static class WaslaIntegrationsServiceCollectionExtensions
     /// (<see cref="IPlatformStoreClient"/>, <see cref="IPlatformMenuClient"/>). No real client, provider HTTP client or
     /// Trendyol GO rate limiter is registered, so no provider host is called.</item>
     /// <item>Real: the Yemeksepeti and Trendyol GO clients, each with its own named <see cref="HttpClient"/>
-    /// (<see cref="ProviderHttpClientRegistration"/>), one Trendyol GO package rate limiter for the process, and the
-    /// Trendyol GO store and menu request path with its own limiter per endpoint family. Getir stays a mock. No branch or
-    /// menu client is registered yet.</item>
+    /// (<see cref="ProviderHttpClientRegistration"/>), one Trendyol GO package rate limiter for the process, the
+    /// Trendyol GO store and menu request path with its own limiter per endpoint family, and the Trendyol GO branch client
+    /// (<see cref="IPlatformStoreClient"/>, WAS-270). Getir stays a mock.</item>
     /// </list>
     /// The options bind <c>Platform:TrendyolGo</c> and <c>Platform:Yemeksepeti</c>. <see cref="TimeProvider.System"/> and
     /// the Trendyol GO API router (<see cref="TrendyolGoDeploymentApiRouter"/>) are added only when the host has not
@@ -81,10 +81,10 @@ public static class WaslaIntegrationsServiceCollectionExtensions
             }).AddTypedClient<IFoodPlatformClient, TrendyolGoFoodPlatformClient>();
 
             // Store and menu requests (WAS-266) go through the same named client and API router, with their own limiter
-            // per endpoint family inside this singleton, apart from the package limiter above. The Trendyol GO store and
-            // menu clients that use it come with WAS-270 and WAS-271; until then Real mode registers no
-            // IPlatformStoreClient or IPlatformMenuClient, so no platform offers the capability.
+            // per endpoint family inside this singleton, apart from the package limiter above. A platform offers branch
+            // or menu management in Real mode only when its client is registered here.
             services.AddSingleton<TrendyolGoStoreMenuTransport>();
+            services.AddSingleton<IPlatformStoreClient, TrendyolGoStoreClient>();
         }
 
         return services;
