@@ -6,6 +6,7 @@ using Wasla.Integrations.DependencyInjection;
 using Wasla.Integrations.Platform;
 using Wasla.Integrations.Platform.Dtos;
 using Wasla.Integrations.Platform.Mock;
+using Wasla.Integrations.Platform.StoreMenu;
 using Wasla.Integrations.Platform.TrendyolGo;
 using Wasla.Integrations.Platform.Yemeksepeti;
 
@@ -59,6 +60,47 @@ public sealed class IntegrationsConsumerTests
         Assert.True(credentials.Calls >= 1);
 
         await trendyol.AcceptOrderAsync(connection, "consumer-order-1", 15, Ct);
+    }
+
+    /// <summary>
+    /// WAS-266: in Mock mode the consumer gets the Trendyol GO mock branch and menu clients, which keep their state per
+    /// connection and make no HTTP call: no HTTP client factory exists to make one.
+    /// </summary>
+    [Fact]
+    public async Task MockMode_ServesBranchAndMenuMocks_AndAReadAfterAWriteReturnsTheWrittenValue()
+    {
+        await using var provider = Compose("Mock");
+
+        Assert.Null(provider.GetService<IHttpClientFactory>());
+        var store = Assert.Single(provider.GetServices<IPlatformStoreClient>());
+        var menu = Assert.Single(provider.GetServices<IPlatformMenuClient>());
+        Assert.Equal(ProviderPlatform.TrendyolYemek, store.Platform);
+        Assert.Equal(ProviderPlatform.TrendyolYemek, menu.Platform);
+        Assert.Same(store, provider.GetRequiredService<IPlatformStoreClient>());
+
+        var credentials = new CountingCredentialSource();
+        var connection = Connection(ProviderPlatform.TrendyolYemek, credentials);
+
+        Assert.True((await store.SetBranchStatusAsync(connection, PlatformBranchStatus.Closed, Ct)).IsSuccess);
+        var branch = await store.ReadBranchAsync(connection, Ct);
+        Assert.True(branch.IsSuccess);
+        Assert.Equal(PlatformBranchStatus.Closed, branch.Value.Status);
+
+        var product = (await menu.ReadMenuAsync(connection, Ct)).Value!.Products.First(p => p.Status == PlatformSaleStatus.Active);
+        Assert.True((await menu.SetProductSaleStatusAsync(connection, product.Id, PlatformSaleStatus.Passive, Ct)).IsSuccess);
+        var read = await menu.ReadMenuAsync(connection, Ct);
+        Assert.Equal(PlatformSaleStatus.Passive, read.Value!.Products.Single(p => p.Id == product.Id).Status);
+
+        Assert.Equal(0, credentials.Calls);
+    }
+
+    [Fact]
+    public async Task RealMode_RegistersNoBranchOrMenuClient_UntilATrendyolGoClientExists()
+    {
+        await using var provider = Compose("Real");
+
+        Assert.Empty(provider.GetServices<IPlatformStoreClient>());
+        Assert.Empty(provider.GetServices<IPlatformMenuClient>());
     }
 
     [Fact]
