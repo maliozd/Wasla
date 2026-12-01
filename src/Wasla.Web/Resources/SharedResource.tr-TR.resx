@@ -2002,7 +2002,7 @@
     <value>Trendyol GO</value>
   </data>
   <data name="PlatformConnections.TrendyolStoreIdHelp" xml:space="preserve">
-    <value>Trendyol GO için Store Id, supplier id olarak kullanılır.</value>
+    <value>Trendyol GO panelindeki Restoran ID’dir. Menü işlemleri için iki alanı da doldurun. Supplier Id boş bırakılırsa Wasla bu değeri satıcı kimliği olarak da kullanır.</value>
   </data>
   <data name="PlatformConnections.Actions" xml:space="preserve">
     <value>İşlemler</value>
@@ -2083,7 +2083,7 @@
     <value>Geçerli bir e-posta adresi girin.</value>
   </data>
   <data name="PlatformConnections.SupplierIdHelp" xml:space="preserve">
-    <value>Trendyol GO paket uç noktaları için supplier id. Boş bırakılırsa Store Id kullanılır.</value>
+    <value>Trendyol GO panelindeki Cari numarasıdır. Şube listesini okumak için kullanılır.</value>
   </data>
   <data name="PlatformConnections.ExecutorEmailHelp" xml:space="preserve">
     <value>Trendyol GO gerçek API isteklerinde x-executor-user başlığı için gereklidir.</value>
