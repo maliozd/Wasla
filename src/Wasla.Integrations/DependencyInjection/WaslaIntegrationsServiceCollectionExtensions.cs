@@ -21,8 +21,9 @@ public static class WaslaIntegrationsServiceCollectionExtensions
     /// Trendyol GO rate limiter is registered, so no provider host is called.</item>
     /// <item>Real: the Yemeksepeti and Trendyol GO clients, each with its own named <see cref="HttpClient"/>
     /// (<see cref="ProviderHttpClientRegistration"/>), one Trendyol GO package rate limiter for the process, the
-    /// Trendyol GO store and menu request path with its own limiter per endpoint family, and the Trendyol GO branch client
-    /// (<see cref="IPlatformStoreClient"/>, WAS-270). Getir stays a mock.</item>
+    /// Trendyol GO store and menu request path with its own limiter per endpoint family, and the Trendyol GO branch and
+    /// menu clients (<see cref="IPlatformStoreClient"/>, WAS-270; <see cref="IPlatformMenuClient"/>, WAS-271), which send
+    /// through that path. Getir stays a mock.</item>
     /// </list>
     /// The options bind <c>Platform:TrendyolGo</c> and <c>Platform:Yemeksepeti</c>. <see cref="TimeProvider.System"/> and
     /// the Trendyol GO API router (<see cref="TrendyolGoDeploymentApiRouter"/>) are added only when the host has not
@@ -82,9 +83,11 @@ public static class WaslaIntegrationsServiceCollectionExtensions
 
             // Store and menu requests (WAS-266) go through the same named client and API router, with their own limiter
             // per endpoint family inside this singleton, apart from the package limiter above. A platform offers branch
-            // or menu management in Real mode only when its client is registered here.
+            // or menu management in Real mode only when its client is registered here: the Trendyol GO branch client
+            // (WAS-270) and menu client (WAS-271).
             services.AddSingleton<TrendyolGoStoreMenuTransport>();
             services.AddSingleton<IPlatformStoreClient, TrendyolGoStoreClient>();
+            services.AddSingleton<IPlatformMenuClient, TrendyolGoMenuClient>();
         }
 
         return services;

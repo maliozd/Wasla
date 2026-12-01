@@ -96,7 +96,7 @@ public sealed class IntegrationsConsumerTests
 
     /// <summary>
     /// WAS-270: Real mode registers the Trendyol GO branch client, one for the process, which reads the consumer's branch
-    /// through the Trendyol GO HTTP client with the consumer's credentials. No menu client is registered yet.
+    /// through the Trendyol GO HTTP client with the consumer's credentials.
     /// </summary>
     [Fact]
     public async Task RealMode_RegistersTheTrendyolGoBranchClient_WhichReadsThroughItsOwnHttpClient()
@@ -110,7 +110,6 @@ public sealed class IntegrationsConsumerTests
         Assert.IsNotType<MockTrendyolYemekStoreClient>(store);
         Assert.Equal(ProviderPlatform.TrendyolYemek, store.Platform);
         Assert.Same(store, provider.GetRequiredService<IPlatformStoreClient>());
-        Assert.Empty(provider.GetServices<IPlatformMenuClient>());
 
         var credentials = new CountingCredentialSource();
         var branch = await store.ReadBranchAsync(Connection(ProviderPlatform.TrendyolYemek, credentials), Ct);
@@ -125,6 +124,38 @@ public sealed class IntegrationsConsumerTests
 
     private const string StoreList = """
         {"restaurants":[{"id":"store-2","workingStatus":"OPEN"},{"id":"store-1","workingStatus":"CLOSED"}],"totalPages":1,"totalElements":2}
+        """;
+
+    /// <summary>
+    /// WAS-271: Real mode registers the Trendyol GO menu client, which reads through the Trendyol GO named client with the
+    /// consumer's credentials. The answer comes from a stub handler.
+    /// </summary>
+    [Fact]
+    public async Task RealMode_TrendyolGo_ReadsTheMenuThroughItsOwnHttpClient()
+    {
+        var requests = new List<HttpRequestMessage>();
+        await using var provider = Compose("Real", services =>
+            services.AddHttpClient(TrendyolGoFoodPlatformClient.TrendyolGoHttpClientName)
+                .AddHttpMessageHandler(() => new StubHandler(requests, Menu)));
+
+        var menu = Assert.Single(provider.GetServices<IPlatformMenuClient>());
+        Assert.Equal(ProviderPlatform.TrendyolYemek, menu.Platform);
+        Assert.IsNotType<MockTrendyolYemekMenuClient>(menu);
+
+        var credentials = new CountingCredentialSource();
+        var result = await menu.ReadMenuAsync(Connection(ProviderPlatform.TrendyolYemek, credentials), Ct);
+
+        Assert.True(result.IsSuccess);
+        var product = Assert.Single(result.Value.Products);
+        Assert.Equal(("1", "Adana Kebap", PlatformSaleStatus.Passive, 25m), (product.Id, product.Name, product.Status, product.Price));
+        var request = Assert.Single(requests);
+        Assert.Equal(HttpMethod.Get, request.Method);
+        Assert.Equal("https://trendyol.consumer.test/integrator/product/meal/suppliers/supplier-1/stores/store-1/products", request.RequestUri!.AbsoluteUri);
+        Assert.Equal(1, credentials.Calls);
+    }
+
+    private const string Menu = """
+        {"sections":[{"id":10,"name":"Kebaplar","position":1,"status":"ACTIVE","products":[{"id":1,"position":1}]}],"products":[{"id":1,"name":"Adana Kebap","sellingPrice":25,"status":"PASSIVE"}],"ingredients":[],"modifierGroups":[]}
         """;
 
     [Fact]
