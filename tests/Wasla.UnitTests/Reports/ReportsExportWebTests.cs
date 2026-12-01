@@ -2,6 +2,7 @@ using System.Net;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Wasla.Application.Abstractions.Reports;
+using Wasla.Application.Orders;
 using Wasla.Application.Reports;
 using Wasla.Domain.Enums;
 using Wasla.UnitTests.Auth;
@@ -173,7 +174,7 @@ public sealed class ReportsExportWebTests(ReportsExportWebTests.Hosts hosts) : I
 
     [Theory]
     [InlineData("preset=custom&startDate=2026-01-01&endDate=2026-10-08&format=csv", "92")]
-    [InlineData("preset=custom&startDate=2026-10-01&endDate=2026-12-01&format=pdf", "")]
+    [MemberData(nameof(ARangeEndingInTheFuture), DisableDiscoveryEnumeration = true)]
     [InlineData("preset=custom&startDate=2026-10-08&endDate=2026-10-01&format=xlsx", "")]
     [InlineData("preset=yesterday&preset=today&format=csv", "")]
     [InlineData("platform=Glovo&format=csv", "")]
@@ -191,6 +192,21 @@ public sealed class ReportsExportWebTests(ReportsExportWebTests.Hosts hosts) : I
         Assert.False(string.IsNullOrWhiteSpace(text));
         Assert.Contains(mentions, text, StringComparison.Ordinal);
         Assert.Empty(hosts.Reports.Inner.Calls);
+    }
+
+    /// <summary>
+    /// A ten-day custom range whose end is after today. It is in order and far below
+    /// <see cref="OrderReportFilters.MaxRangeDays"/>, so only the future rule can refuse it, and the row expects that
+    /// rule's text. The test host reads the real clock, so the dates are built from today in the report zone when the case
+    /// runs, never at discovery. The end is two days ahead so it is still in the future if local midnight passes before
+    /// the request.
+    /// </summary>
+    public static TheoryData<string, string> ARangeEndingInTheFuture()
+    {
+        var today = OrderReportFilters.LocalToday(DateTime.UtcNow, Zone);
+        var start = OrdersReceivedAtQueryRange.FormatWebDate(today.AddDays(-7));
+        var end = OrdersReceivedAtQueryRange.FormatWebDate(today.AddDays(2));
+        return new() { { $"preset=custom&startDate={start}&endDate={end}&format=pdf", "A day after today cannot be selected." } };
     }
 
     [Theory]
