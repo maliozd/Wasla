@@ -175,8 +175,12 @@ public sealed class PilotApplicationRetentionSqlServerTests : IClassFixture<SqlS
     }
 
     /// <summary>
-    /// The batch read's cached plans, among many contact messages and pilot applications, read the retention index alone:
-    /// no key lookup into the clustered index, the shape that deadlocked against a concurrent delete.
+    /// The plans the batch read runs with, among many contact messages and pilot applications, read the retention index
+    /// alone: no key lookup into the clustered index, the shape that deadlocked against a concurrent delete. Each read the
+    /// cleanup sends, with the SQL and parameters EF Core generated for it, hands back the plan it actually ran with
+    /// (<see cref="ActualPlans"/>), so the check does not depend on the server's shared plan cache still holding the plans
+    /// when the test looks: SQL Server drops a database's cached plans when it auto-closes the database (LocalDB creates
+    /// every test database with AUTO_CLOSE on) and evicts cached plans under memory pressure.
     /// </summary>
     [Fact]
     public async Task TheBatchRead_ReadsTheRetentionIndexAlone_WithNoKeyLookup()
@@ -191,25 +195,34 @@ public sealed class PilotApplicationRetentionSqlServerTests : IClassFixture<SqlS
             await PilotRetentionTestData.AddPilotsAsync(db, Enumerable.Range(0, 300).Select(i => Now.AddDays(-i)), Ct);
         }
 
-        await using (var db = _db.Open("Run"))
+        var plans = new ActualPlans(PilotApplicationRetentionCleanup.ExpiredBatchTag);
+        await using (var db = _db.Open("Run", plans))
         {
-            // Small batches, so both shapes of the read are compiled: the first batch and the ones after it.
+            // Small batches, so both shapes of the read run: the first batch and the ones after it.
             var result = await Cleanup(db).RunAsync(new PilotRetentionRunRequest(true, 20), Ct);
             Assert.Equal(300 - 90, result.Expired.Count);
         }
 
-        await using var inspector = _db.Open("Inspector");
-        var plans = await CachedPlansAsync(inspector, PilotApplicationRetentionCleanup.ExpiredBatchTag);
-        Assert.True(plans.Count >= 2, $"Expected the first and the following batch reads, found {plans.Count} cached plans.");
-        Assert.All(plans, plan =>
+        // The first batch read is one statement; every following read, which continues after the previous batch, is another.
+        Assert.True(plans.Reads.Count >= 2, $"Expected the first and the following batch reads, captured {plans.Reads.Count}.");
+        var first = plans.Reads[0];
+        var following = plans.Reads.Skip(1).ToList();
+        Assert.Single(following.Select(r => r.CommandText).Distinct());
+        Assert.NotEqual(first.CommandText, following[0].CommandText);
+
+        ReadsTheRetentionIndexAlone(first.Plan);
+        Assert.All(following, read => ReadsTheRetentionIndexAlone(read.Plan));
+
+        static void ReadsTheRetentionIndexAlone(System.Xml.Linq.XDocument? plan)
         {
+            Assert.NotNull(plan);
             var indexes = plan.Descendants(Showplan + "Object")
                 .Where(o => (string?)o.Attribute("Table") == "[ContactMessages]")
                 .Select(o => (string?)o.Attribute("Index"))
                 .Distinct();
             Assert.Equal(new[] { "[IX_ContactMessages_Topic_PilotLastActivityAtUtc]" }, indexes);
             Assert.DoesNotContain(plan.Descendants(Showplan + "IndexScan"), scan => (string?)scan.Attribute("Lookup") == "1");
-        });
+        }
     }
 
     [Fact]
@@ -409,22 +422,56 @@ public sealed class PilotApplicationRetentionSqlServerTests : IClassFixture<SqlS
 
     private static readonly System.Xml.Linq.XNamespace Showplan = "http://schemas.microsoft.com/sqlserver/2004/07/showplan";
 
-    /// <summary>The cached plans of the statements carrying this query tag, compiled in this test database.</summary>
-    private static async Task<IReadOnlyList<System.Xml.Linq.XDocument>> CachedPlansAsync(CentralDbContext db, string tag)
+    /// <summary>
+    /// Records the actual plan of every query carrying <paramref name="tag"/>, in the order they run. Just before such a
+    /// query runs it turns on <c>SET STATISTICS XML</c> for the query's session; SQL Server then returns the plan the query
+    /// ran with as a result set after its rows, read here when the caller closes the reader. The query text and its own
+    /// result are unchanged, and nothing is read from the server's shared plan cache. The setting ends with the session's
+    /// use: a pooled session is reset when it is handed out again, so it never reaches the pool's next user.
+    /// </summary>
+    private sealed class ActualPlans(string tag) : DbCommandInterceptor
     {
-        var pattern = "%-- " + tag + "%";
-        var plans = await db.Database
-            .SqlQuery<string>($"""
-                SELECT CAST(p.query_plan AS nvarchar(max)) AS [Value]
-                FROM sys.dm_exec_query_stats s
-                CROSS APPLY sys.dm_exec_sql_text(s.sql_handle) t
-                CROSS APPLY sys.dm_exec_query_plan(s.plan_handle) p
-                CROSS APPLY (SELECT CAST(a.value AS int) AS dbid FROM sys.dm_exec_plan_attributes(s.plan_handle) a WHERE a.attribute = 'dbid') d
-                WHERE d.dbid = DB_ID() AND t.text LIKE {pattern} AND t.text NOT LIKE '%dm_exec_query_stats%'
-                """)
-            .ToListAsync(Ct);
-        Assert.NotEmpty(plans);
-        return plans.Distinct().Select(System.Xml.Linq.XDocument.Parse).ToList();
+        private const string ShowplanColumn = "Microsoft SQL Server 2005 XML Showplan";
+
+        public List<(string CommandText, System.Xml.Linq.XDocument? Plan)> Reads { get; } = [];
+
+        public override async ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(
+            DbCommand command, CommandEventData eventData, InterceptionResult<DbDataReader> result, CancellationToken cancellationToken = default)
+        {
+            if (IsTagged(command))
+            {
+                await using var statisticsXml = command.Connection!.CreateCommand();
+                statisticsXml.Transaction = command.Transaction;
+                statisticsXml.CommandText = "SET STATISTICS XML ON;";
+                await statisticsXml.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+            }
+
+            return result;
+        }
+
+        public override async ValueTask<InterceptionResult> DataReaderClosingAsync(
+            DbCommand command, DataReaderClosingEventData eventData, InterceptionResult result)
+        {
+            if (IsTagged(command))
+            {
+                System.Xml.Linq.XDocument? plan = null;
+                var reader = eventData.DataReader;
+                while (await reader.NextResultAsync().ConfigureAwait(false))
+                {
+                    while (await reader.ReadAsync().ConfigureAwait(false))
+                    {
+                        if (reader.FieldCount == 1 && reader.GetName(0) == ShowplanColumn)
+                            plan = System.Xml.Linq.XDocument.Parse(reader.GetString(0));
+                    }
+                }
+
+                Reads.Add((command.CommandText, plan));
+            }
+
+            return result;
+        }
+
+        private bool IsTagged(DbCommand command) => command.CommandText.Contains("-- " + tag, StringComparison.Ordinal);
     }
 
     /// <summary>The session id of the context's own connection, which stays open for the test.</summary>
