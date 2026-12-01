@@ -71,6 +71,26 @@ public sealed class PlatformManagementGateTests
         Assert.Empty(Bind(("Wasla:PlatformManagement:Enabled", "true")).OpenTenantIds());
     }
 
+    /// <summary>
+    /// Each entry needs an index (<c>Wasla__PlatformManagement__TenantIds__0</c>). A value set on the list key itself is
+    /// not an entry: it opens no tenant and does not stop startup, so the gate stays closed without an error. Gaps in the
+    /// numbering, left when an entry is removed, are fine. <c>docs/operations/deployment.md</c> says both.
+    /// </summary>
+    [Fact]
+    public void AValueWithoutAnIndex_OpensNoTenant_AndGapsInTheNumberingAreFine()
+    {
+        Assert.Empty(Bind(
+            ("Wasla:PlatformManagement:Enabled", "true"),
+            ("Wasla:PlatformManagement:TenantIds", Alpha.ToString())).OpenTenantIds());
+
+        Assert.Equal(
+            new HashSet<Guid> { Alpha, Beta },
+            Bind(
+                ("Wasla:PlatformManagement:Enabled", "true"),
+                ("Wasla:PlatformManagement:TenantIds:0", Alpha.ToString()),
+                ("Wasla:PlatformManagement:TenantIds:2", Beta.ToString())).OpenTenantIds());
+    }
+
     [Theory]
     [InlineData("true", "not-a-tenant")]
     [InlineData("false", "not-a-tenant")]
