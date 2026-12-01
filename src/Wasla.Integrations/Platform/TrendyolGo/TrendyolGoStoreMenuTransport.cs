@@ -191,16 +191,49 @@ internal sealed class TrendyolGoStoreMenuTransport
         return PlatformCallResult.Failed(outcome, PlatformCallFailure.Status, status);
     }
 
-    /// <summary>The family of <paramref name="path"/>; throws for a path outside the store and product families.</summary>
+    /// <summary>
+    /// The family of <paramref name="path"/>; throws for a path outside the store and product families. A path whose
+    /// segments could move it out of its family once the request URI is resolved is refused as well, so the prefix the
+    /// family comes from is the prefix that is sent:
+    /// <list type="bullet">
+    /// <item>a <c>.</c> or <c>..</c> segment, also percent-encoded (<c>%2e</c>), which URI resolution removes;</item>
+    /// <item>a backslash, which URI resolution turns into a slash;</item>
+    /// <item>an encoded slash or backslash (<c>%2f</c>, <c>%5c</c>), which a server may decode into a separator.</item>
+    /// </list>
+    /// Only the part before <c>?</c> or <c>#</c> is checked: a query or a fragment is never resolved as a path.
+    /// </summary>
     internal static TrendyolGoEndpointFamily FamilyOf(string path)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
+        TrendyolGoEndpointFamily family;
         if (path.StartsWith(StorePathPrefix, StringComparison.Ordinal))
-            return TrendyolGoEndpointFamily.Store;
-        if (path.StartsWith(ProductPathPrefix, StringComparison.Ordinal))
-            return TrendyolGoEndpointFamily.Product;
+            family = TrendyolGoEndpointFamily.Store;
+        else if (path.StartsWith(ProductPathPrefix, StringComparison.Ordinal))
+            family = TrendyolGoEndpointFamily.Product;
+        else
+            throw new ArgumentException("The path is not a Trendyol GO store or product path.", nameof(path));
 
-        throw new ArgumentException("The path is not a Trendyol GO store or product path.", nameof(path));
+        if (!StaysInItsFamily(path))
+            throw new ArgumentException("The path has a segment that would leave its Trendyol GO endpoint family.", nameof(path));
+
+        return family;
+    }
+
+    private static bool StaysInItsFamily(string path)
+    {
+        var end = path.IndexOfAny(['?', '#']);
+        var pathPart = end < 0 ? path : path[..end];
+        if (pathPart.Contains('\\'))
+            return false;
+
+        foreach (var segment in pathPart.Split('/'))
+        {
+            var decoded = Uri.UnescapeDataString(segment);
+            if (decoded is "." or ".." || decoded.Contains('/') || decoded.Contains('\\'))
+                return false;
+        }
+
+        return true;
     }
 
     private TrendyolRequestRateLimiter LimiterFor(TrendyolGoEndpointFamily family) =>

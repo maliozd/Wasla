@@ -241,13 +241,13 @@ A write is sent once. Its cancellation token stops only the wait before sending;
 
 **Trendyol GO request path.** `TrendyolGoStoreMenuTransport`, a Real-mode singleton, is what the Trendyol GO store and menu clients (WAS-270, WAS-271) will send through:
 
-- It uses the Trendyol GO named client, `ITrendyolGoApiRouter` and the same headers and credential rule as the order calls (`TrendyolGoRequests`, shared with `TrendyolGoFoodPlatformClient`). A path outside `/integrator/store/meal/` and `/integrator/product/meal/` is refused before anything is sent.
+- It uses the Trendyol GO named client, `ITrendyolGoApiRouter` and the same headers and credential rule as the order calls (`TrendyolGoRequests`, shared with `TrendyolGoFoodPlatformClient`). A path outside `/integrator/store/meal/` and `/integrator/product/meal/` is refused before anything is sent, before a permit is taken and before credentials are read. So is a path with a segment that URI resolution or the server could turn into another path: a `.` or `..` segment, also percent-encoded (`%2e`), a backslash, or an encoded slash or backslash (`%2f`, `%5c`). The query is not checked.
 - It owns one `TrendyolRequestRateLimiter` per endpoint family (`/store/meal`, `/product/meal`), apart from the package limiter. Each allows 40 requests per rolling 10 seconds until WAS-239 is answered. A 429 defers only its own family, for `Retry-After` bounded to at most 60 seconds, or 10 seconds without one. Package polling is never paused by it.
 - Its warnings carry the provider, operation, connection id, family, status, outcome and duration. They never carry a body, a header value or an exception message.
 
 **Mock clients.** `MockTrendyolYemekStoreClient` and `MockTrendyolYemekMenuClient` keep branch and product state in memory per connection and store. A read after a write returns the written value. A branch starts open. The menu is the mock order generator's demo menu: the offal soups start passive, every other entry active. They send nothing and resolve no credentials. Their state lives in one process only, so Web and Worker each keep their own, and a restart resets it.
 
-**Tests.** `TrendyolGoStoreMenuTransportTests` (classification, write timeouts and dropped connections, plain-text 404, one attempt, family limiters, the production Real-mode registration), `MockStoreMenuClientTests`, `ProviderHttpLoggingTests.StoreAndMenuLogs_AtTrace_ContainNoCredentialCookieOrBody` and the consumer tests. They use fake handlers and loopback servers only and prove nothing about the provider contract.
+**Tests.** `TrendyolGoStoreMenuTransportTests` (classification, the path guard, write timeouts and dropped connections, plain-text 404, one attempt, family limiters, the production Real-mode registration), `MockStoreMenuClientTests`, `ProviderHttpLoggingTests.StoreAndMenuLogs_AtTrace_ContainNoCredentialCookieOrBody` and the consumer tests. They use fake handlers and loopback servers only and prove nothing about the provider contract.
 
 ## Platform connections
 

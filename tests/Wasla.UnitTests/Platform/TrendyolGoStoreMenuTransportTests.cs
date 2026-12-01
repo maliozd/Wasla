@@ -67,8 +67,61 @@ public sealed class TrendyolGoStoreMenuTransportTests
     [InlineData(StoreStatusPath, "Store")]
     [InlineData(MenuPath, "Product")]
     [InlineData(ProductStatusPath, "Product")]
+    [InlineData("/integrator/product/meal/suppliers/supplier-1/stores/store-1/products/p%201/status", "Product")]
+    [InlineData("/integrator/store/meal/suppliers/supplier-1/stores?page=0&size=50&note=../..", "Store")]
     public void FamilyOf_TakesTheFamilyFromThePath(string path, string family) =>
         Assert.Equal(family, TrendyolGoStoreMenuTransport.FamilyOf(path).ToString());
+
+    /// <summary>
+    /// A path that starts in a family but has a segment URI resolution would remove or turn into a separator. Without the
+    /// guard, the dot-segment and backslash forms resolve to the order endpoint through both a routed API and the client's
+    /// base address, with the connection's credentials and a store-family permit.
+    /// </summary>
+    [Theory]
+    [InlineData("/integrator/store/meal/../../order/meal/suppliers/supplier-1/packages/unsupplied")]
+    [InlineData("/integrator/store/meal/suppliers/supplier-1/./stores")]
+    [InlineData("/integrator/store/meal/%2e%2e/%2e%2e/order/meal/suppliers/supplier-1/packages/unsupplied")]
+    [InlineData("/integrator/store/meal/%2E%2E/%2E%2E/order/meal/suppliers/supplier-1/packages/unsupplied")]
+    [InlineData("/integrator/store/meal/.%2e/%2E./order/meal/suppliers/supplier-1/packages/unsupplied")]
+    [InlineData("/integrator/store/meal/..\\..\\order/meal/suppliers/supplier-1/packages/unsupplied")]
+    [InlineData("/integrator/store/meal/..%5c..%5corder/meal/suppliers/supplier-1/packages/unsupplied")]
+    [InlineData("/integrator/store/meal/..%2f..%2forder/meal/suppliers/supplier-1/packages/unsupplied")]
+    [InlineData("/integrator/product/meal/../../order/meal/suppliers/supplier-1/packages?page=0")]
+    [InlineData("/integrator/product/meal/suppliers/supplier-1/stores/store-1/products/..")]
+    public async Task APathWithASegmentThatLeavesItsFamily_IsRefused_SendsNothing_AndTakesNoPermit(string path)
+    {
+        ITrendyolGoApiRouter[] routers =
+        [
+            new TrendyolGoDeploymentApiRouter(),
+            new FixedRouter(new Uri("https://routed-api.example.invalid/base/"))
+        ];
+
+        foreach (var router in routers)
+        {
+            var clock = new LimiterClock();
+            var sent = new List<Uri>();
+            var handler = new AsyncHandler((request, _) =>
+            {
+                sent.Add(request.RequestUri!);
+                return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK));
+            });
+            var credentials = new CountingCredentials();
+            var transport = Create(handler, clock, router: router, storeLimit: 1, productLimit: 1);
+
+            await Assert.ThrowsAsync<ArgumentException>(() => transport.WriteAsync(Connection(credentials), "Probe", HttpMethod.Put, path, ClosedBody, Ct));
+            await Assert.ThrowsAsync<ArgumentException>(() => transport.ReadAsync<Probe>(Connection(credentials), "Probe", path, Ct));
+
+            Assert.Equal(0, handler.Requests);
+            Assert.Equal(0, credentials.Calls);
+
+            // Each family has one permit and both are still there: a refused path took none.
+            await transport.WriteAsync(Connection(), "SetBranchStatus", HttpMethod.Put, StoreStatusPath, ClosedBody, Ct);
+            await transport.WriteAsync(Connection(), "SetProductSaleStatus", HttpMethod.Put, ProductStatusPath, ClosedBody, Ct);
+            Assert.Empty(clock.Waits);
+            Assert.Equal(2, handler.Requests);
+            Assert.All(sent, uri => Assert.DoesNotContain("/order/", uri.AbsoluteUri, StringComparison.Ordinal));
+        }
+    }
 
     [Theory]
     [InlineData("/integrator/order/meal/suppliers/supplier-1/packages?page=0")]
