@@ -25,7 +25,7 @@ It does not own:
 - the C3 tables (WAS-267): `PlatformTargetStates` and `PlatformCommands` in TenantDb, with their entities `PlatformTargetState` and `PlatformCommand` ([Desired and observed state](#desired-and-observed-state), [Commands](#commands)), added by the TenantDb migration `AddPlatformTargetStatesAndCommands`. No code reads or writes them yet. On 2026-12-01 the migration is not yet applied to any shared environment;
 - the policy and the rollout gate ([Roles and rollout gate](#roles-and-rollout-gate)), by C6 (WAS-268); [roles-and-permissions.md](../product/roles-and-permissions.md#platform-branch-and-menu-management-was-268) describes them as built.
 
-The rest of this record is not implemented yet. Code references describe `dev` at `395762f7` (2026-11-30) and name existing behaviour that M1 reuses or must stay away from. Provider facts come from the Trendyol GO documentation as read on 2026-11-29 (sources in WAS-260). None of them is verified on the Stage API yet; see [Open evidence](#open-evidence).
+The rest of this record is not implemented yet. Code references describe `dev` at `395762f7` (2026-11-30) and name existing behaviour that M1 reuses or must stay away from. Provider facts come from the Trendyol GO documentation as read on 2026-11-29 (sources in WAS-260). On 2026-11-30, E1 (WAS-262) verified the branch read and the menu read on the Stage API with one read-only request each. The branch status and product status writes are not verified yet; Stage acceptance A3 (WAS-275) and B3 (WAS-276) covers them. See [Open evidence](#open-evidence).
 
 **Owner decisions of 2026-11-29** applied here:
 
