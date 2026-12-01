@@ -32,6 +32,8 @@ public class TenantDbContext : DbContext
     public DbSet<IntegrationError> IntegrationErrors => Set<IntegrationError>();
     public DbSet<PrintJob> PrintJobs => Set<PrintJob>();
     public DbSet<ProviderWebhookEvent> ProviderWebhookEvents => Set<ProviderWebhookEvent>();
+    public DbSet<PlatformTargetState> PlatformTargetStates => Set<PlatformTargetState>();
+    public DbSet<PlatformCommand> PlatformCommands => Set<PlatformCommand>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -54,6 +56,8 @@ public class TenantDbContext : DbContext
         modelBuilder.ApplyConfiguration(new IntegrationErrorConfiguration());
         modelBuilder.ApplyConfiguration(new PrintJobConfiguration());
         modelBuilder.ApplyConfiguration(new ProviderWebhookEventConfiguration());
+        modelBuilder.ApplyConfiguration(new PlatformTargetStateConfiguration());
+        modelBuilder.ApplyConfiguration(new PlatformCommandConfiguration());
     }
 
     /// <summary>

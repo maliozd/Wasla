@@ -491,6 +491,110 @@ namespace Wasla.Infrastructure.Persistence.Tenant.Migrations
                     b.ToTable("PasswordResetTokens", (string)null);
                 });
 
+            modelBuilder.Entity("Wasla.Domain.Entities.TenantDb.PlatformCommand", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("ConnectionId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("DesiredVersion")
+                        .HasColumnType("int");
+
+                    b.Property<string>("IdempotencyKey")
+                        .IsRequired()
+                        .HasMaxLength(88)
+                        .HasColumnType("nvarchar(88)");
+
+                    b.Property<string>("LastError")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<DateTime?>("LockedUntil")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("NextReadAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Outcome")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<int?>("ProviderStatusCode")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ProviderTargetId")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<DateTime?>("ReadBackAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("ReadBackStatus")
+                        .HasColumnType("int");
+
+                    b.Property<Guid>("RequestedByUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<string>("StoreIdSnapshot")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<string>("SupplierIdSnapshot")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<int>("TargetKind")
+                        .HasColumnType("int");
+
+                    b.Property<int>("TargetStatus")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("UnknownAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("VerificationAttempts")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("IdempotencyKey")
+                        .IsUnique()
+                        .HasDatabaseName("IX_PlatformCommands_IdempotencyKey");
+
+                    b.HasIndex("Status", "NextReadAt")
+                        .HasDatabaseName("IX_PlatformCommands_Status_NextReadAt");
+
+                    b.HasIndex("ConnectionId", "TargetKind", "ProviderTargetId")
+                        .HasDatabaseName("IX_PlatformCommands_ConnectionId_TargetKind_ProviderTargetId");
+
+                    b.ToTable("PlatformCommands", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_PlatformCommands_DesiredVersion", "DesiredVersion > 0");
+
+                            t.HasCheckConstraint("CK_PlatformCommands_ReadBack", "(ReadBackStatus IS NULL AND ReadBackAt IS NULL) OR (ReadBackStatus IS NOT NULL AND ReadBackAt IS NOT NULL)");
+
+                            t.HasCheckConstraint("CK_PlatformCommands_Status", "Status IN (1, 2, 3, 4, 5, 6, 7)");
+
+                            t.HasCheckConstraint("CK_PlatformCommands_Target", "(TargetKind = 1 AND TargetStatus IN (1, 2) AND (ReadBackStatus IS NULL OR ReadBackStatus IN (1, 2, 5))) OR (TargetKind = 2 AND TargetStatus IN (3, 4) AND (ReadBackStatus IS NULL OR ReadBackStatus IN (3, 4, 5)))");
+
+                            t.HasCheckConstraint("CK_PlatformCommands_VerificationAttempts", "VerificationAttempts >= 0");
+                        });
+                });
+
             modelBuilder.Entity("Wasla.Domain.Entities.TenantDb.PlatformConnection", b =>
                 {
                     b.Property<Guid>("Id")
@@ -566,6 +670,73 @@ namespace Wasla.Infrastructure.Persistence.Tenant.Migrations
                         .HasDatabaseName("IX_PlatformConnections_Platform");
 
                     b.ToTable("PlatformConnections", (string)null);
+                });
+
+            modelBuilder.Entity("Wasla.Domain.Entities.TenantDb.PlatformTargetState", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("ConnectionId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("DesiredAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("DesiredByUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int?>("DesiredStatus")
+                        .HasColumnType("int");
+
+                    b.Property<int>("DesiredVersion")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("ObservedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("ObservedStatus")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ProviderTargetId")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<int>("Reconciliation")
+                        .HasColumnType("int");
+
+                    b.Property<string>("StoreIdSnapshot")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<int>("TargetKind")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ConnectionId", "TargetKind", "ProviderTargetId")
+                        .IsUnique()
+                        .HasDatabaseName("IX_PlatformTargetStates_ConnectionId_TargetKind_ProviderTargetId");
+
+                    b.ToTable("PlatformTargetStates", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_PlatformTargetStates_Desired", "(DesiredVersion = 0 AND DesiredStatus IS NULL AND DesiredByUserId IS NULL AND DesiredAt IS NULL) OR (DesiredVersion > 0 AND DesiredStatus IS NOT NULL AND DesiredByUserId IS NOT NULL AND DesiredAt IS NOT NULL)");
+
+                            t.HasCheckConstraint("CK_PlatformTargetStates_Observed", "(ObservedStatus IS NULL AND ObservedAt IS NULL) OR (ObservedStatus IS NOT NULL AND ObservedAt IS NOT NULL)");
+
+                            t.HasCheckConstraint("CK_PlatformTargetStates_Reconciliation", "Reconciliation IN (1, 2, 3, 4, 5)");
+
+                            t.HasCheckConstraint("CK_PlatformTargetStates_Target", "(TargetKind = 1 AND (DesiredStatus IS NULL OR DesiredStatus IN (1, 2)) AND (ObservedStatus IS NULL OR ObservedStatus IN (1, 2, 5))) OR (TargetKind = 2 AND DesiredStatus IS NOT NULL AND DesiredStatus IN (3, 4) AND (ObservedStatus IS NULL OR ObservedStatus IN (3, 4, 5)))");
+                        });
                 });
 
             modelBuilder.Entity("Wasla.Domain.Entities.TenantDb.PrintJob", b =>
