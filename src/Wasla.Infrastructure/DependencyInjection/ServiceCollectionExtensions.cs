@@ -93,6 +93,10 @@ public static class ServiceCollectionExtensions
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IValidateOptions<PlatformManagementOptions>, PlatformManagementOptionsValidator>());
         services.AddScoped<IPlatformManagementGate, PlatformManagementGate>();
 
+        // Branch and menu commands (WAS-269): Web sends them; the Worker takes over commands of stopped requests.
+        services.AddScoped<IPlatformCommandService, PlatformCommandService>();
+        services.AddScoped<IPlatformCommandTakeover, PlatformCommandTakeover>();
+
         services.AddScoped<IAuthValidationService, AuthValidationService>();
         services.AddScoped<ITenantLoginRecorder, TenantLoginRecorder>();
         services.AddScoped<ITenantSessionValidator, TenantSessionValidator>();
