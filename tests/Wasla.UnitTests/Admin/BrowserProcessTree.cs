@@ -48,7 +48,10 @@ internal readonly record struct ProcessEntry(int Id, int ParentId, string Name);
 /// </summary>
 internal interface IProcessJob : IDisposable
 {
-    /// <summary>The ids of the job's processes now. An id may pass to an unrelated process as soon as its process exits.</summary>
+    /// <summary>
+    /// The ids of the job's processes now. An id may pass to an unrelated process as soon as its process exits. Throws
+    /// <see cref="Win32Exception"/> when Windows refuses to list them.
+    /// </summary>
     IReadOnlySet<int> ProcessIds();
 
     /// <summary>Whether the opened process is in the job. Its handle pins it, so its id cannot have passed to another process.</summary>
@@ -68,7 +71,8 @@ internal interface IProcessJob : IDisposable
 /// outside the job: one the started process created before it was placed in the job (Process.Start returns a process
 /// that already runs, so <see cref="Track"/> places it at once, which makes this unlikely but cannot rule it out), and
 /// one created to break away from the job, which the job allows so the browser runs as it would outside it. Such a
-/// process whose parent exits unseen is still missed. The job sets no other limit, and closing it ends no process.
+/// process whose parent exits unseen is still missed. The job sets no other limit, and closing it ends no process. When
+/// Windows refuses to list the job's members, the parent ids decide alone until a later pass can list them again.
 /// </para>
 /// On other platforms only the started process is tracked and <see cref="KillTree"/> reaches the rest.
 /// </summary>
@@ -115,7 +119,7 @@ internal sealed class BrowserProcessTree : IBrowserProcessTree
         while (true)
         {
             // Read after the snapshot: a member the snapshot does not list yet is found by a later pass or refresh.
-            var members = _job?.ProcessIds() ?? NoIds;
+            var members = JobMembers();
             var candidates = new List<Candidate>();
             var added = false;
             try
@@ -164,6 +168,24 @@ internal sealed class BrowserProcessTree : IBrowserProcessTree
 
             if (!added)
                 return [.. _tracked];
+        }
+    }
+
+    /// <summary>
+    /// The job's member ids, or none when Windows refuses to list them: the parent ids then decide alone for this pass,
+    /// as they do without a job, and the next pass asks the job again.
+    /// </summary>
+    private IReadOnlySet<int> JobMembers()
+    {
+        if (_job is null)
+            return NoIds;
+        try
+        {
+            return _job.ProcessIds();
+        }
+        catch (Win32Exception)
+        {
+            return NoIds;
         }
     }
 

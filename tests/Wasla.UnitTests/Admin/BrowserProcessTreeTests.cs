@@ -211,6 +211,41 @@ public sealed class BrowserProcessTreeTests
         Assert.Equal([100, 101, 102], tracked.Select(p => p.Id));
     }
 
+    [Fact]
+    public void Refresh_FollowsParentIds_WhenTheJobCannotListItsMembers()
+    {
+        // Windows refuses to list the job's members. The tree goes on with the parent ids, as it does without a job: the
+        // browser's child and grandchild are tracked. A process another process created is not even opened, and one older
+        // than the started process, which inherited the started process's id as its parent id, is rejected.
+        var table = new ScriptedTable(
+        [
+            new ProcessEntry(100, 4, "msedge.exe"),
+            new ProcessEntry(101, 100, "msedge.exe"),
+            new ProcessEntry(102, 101, "msedge.exe"),
+            new ProcessEntry(103, 100, "msedge.exe"),
+            new ProcessEntry(301, 300, "msedge.exe")
+        ]);
+        var child = table.Processes[101] = new FakeTracked(101, RootCreated + 1);
+        var grandchild = table.Processes[102] = new FakeTracked(102, RootCreated + 2);
+        var older = table.Processes[103] = new FakeTracked(103, RootCreated - 1);
+        var unrelated = table.Processes[301] = new FakeTracked(301, RootCreated + 3);
+        var job = new FakeJob(child, grandchild) { ListingFailure = new System.ComponentModel.Win32Exception(5) };
+        BrowserProcessTree? tree = null;
+        tree = new BrowserProcessTree(table.Root, () => tree!.TerminateTracked(), table.Snapshot, table.Open, job);
+
+        var tracked = tree.Refresh();
+        tree.KillTree();
+
+        Assert.Equal([100, 101, 102], tracked.Select(p => p.Id));
+        Assert.True(job.Listings > 0, "The job was never asked for its members.");
+        Assert.DoesNotContain(301, table.Opened);
+        Assert.True(older.Disposed);
+        Assert.Equal(1, child.Terminations);
+        Assert.Equal(1, grandchild.Terminations);
+        Assert.Equal(0, older.Terminations);
+        Assert.Equal(0, unrelated.Terminations);
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
@@ -304,9 +339,18 @@ public sealed class BrowserProcessTreeTests
 
         public HashSet<int> Listed { get; } = [.. members.Select(m => m.Id)];
 
+        /// <summary>When set, listing the members throws it, as when Windows refuses to list the job.</summary>
+        public Exception? ListingFailure { get; init; }
+
+        public int Listings { get; private set; }
+
         public int Disposals { get; private set; }
 
-        public IReadOnlySet<int> ProcessIds() => Listed;
+        public IReadOnlySet<int> ProcessIds()
+        {
+            Listings++;
+            return ListingFailure is { } failure ? throw failure : Listed;
+        }
 
         public bool Contains(BrowserProcessTree.TrackedProcess process) => process is FakeTracked fake && Members.Contains(fake);
 
