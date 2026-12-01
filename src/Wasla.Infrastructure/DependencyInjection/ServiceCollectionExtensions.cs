@@ -15,6 +15,7 @@ using Wasla.Application.Abstractions.Orders;
 using Wasla.Application.Abstractions.Platform;
 using Wasla.Integrations.Platform;
 using Wasla.Application.Abstractions.PlatformConnections;
+using Wasla.Application.Abstractions.PlatformManagement;
 using Wasla.Application.Abstractions.Printing;
 using Wasla.Application.Abstractions.Realtime;
 using Wasla.Application.Abstractions.Reports;
@@ -34,6 +35,7 @@ using Wasla.Infrastructure.Persistence.Central;
 using Wasla.Infrastructure.Persistence.Tenant;
 using Wasla.Infrastructure.Platform.Mapping;
 using Wasla.Infrastructure.Platform.TrendyolGo.Webhooks;
+using Wasla.Infrastructure.PlatformManagement;
 using Wasla.Infrastructure.Realtime;
 using Wasla.Infrastructure.Security;
 using Wasla.Infrastructure.Services;
@@ -81,6 +83,15 @@ public static class ServiceCollectionExtensions
 
         services.AddScoped<ITenantResolver, TenantResolver>();
         services.AddScoped<ITenantProductReader, TenantProductReader>();
+
+        // The rollout gate of platform branch and menu management (WAS-268): every host binds and validates the same
+        // section, so Web and Worker agree on which tenants are inside it. An allowlist entry that is not a tenant id
+        // stops startup.
+        services.AddOptions<PlatformManagementOptions>()
+            .Bind(configuration.GetSection(PlatformManagementOptions.SectionName))
+            .ValidateOnStart();
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IValidateOptions<PlatformManagementOptions>, PlatformManagementOptionsValidator>());
+        services.AddScoped<IPlatformManagementGate, PlatformManagementGate>();
 
         services.AddScoped<IAuthValidationService, AuthValidationService>();
         services.AddScoped<ITenantLoginRecorder, TenantLoginRecorder>();

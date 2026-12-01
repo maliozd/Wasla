@@ -20,7 +20,11 @@ It does not own:
 - Order polling, its request limiter and its circuit breaker: [../orders/synchronization.md](../orders/synchronization.md).
 - The role matrix: [../product/roles-and-permissions.md](../product/roles-and-permissions.md). C6 (WAS-268) updates it.
 
-**Status.** Only the C2 provider contracts (WAS-266) are implemented: `IPlatformStoreClient`, `IPlatformMenuClient`, their result classes, the Trendyol GO mock clients and the store and menu request path, described in [food-platforms.md](food-platforms.md#branch-and-menu-capability-was-266). The rest of this record is not implemented yet. Code references describe `dev` at `395762f7` (2026-11-30) and name existing behaviour that M1 reuses or must stay away from. Provider facts come from the Trendyol GO documentation as read on 2026-11-29 (sources in WAS-260). None of them is verified on the Stage API yet; see [Open evidence](#open-evidence).
+**Status.** Only two parts of this record are implemented:
+- the C2 provider contracts (WAS-266): `IPlatformStoreClient`, `IPlatformMenuClient`, their result classes, the Trendyol GO mock clients and the store and menu request path, described in [food-platforms.md](food-platforms.md#branch-and-menu-capability-was-266);
+- the policy and the rollout gate ([Roles and rollout gate](#roles-and-rollout-gate)), by C6 (WAS-268); [roles-and-permissions.md](../product/roles-and-permissions.md#platform-branch-and-menu-management-was-268) describes them as built.
+
+The rest of this record is not implemented yet. Code references describe `dev` at `395762f7` (2026-11-30) and name existing behaviour that M1 reuses or must stay away from. Provider facts come from the Trendyol GO documentation as read on 2026-11-29 (sources in WAS-260). None of them is verified on the Stage API yet; see [Open evidence](#open-evidence).
 
 **Owner decisions of 2026-11-29** applied here:
 
@@ -75,7 +79,7 @@ The store list is paged, so finding the connection's branch can take more than o
   - Web and Worker use the same values in one environment, as they do for `Platforms:ProviderMode`.
 - **Server-side checks.** Every entry point and every Worker round checks:
   - the gate;
-  - that the tenant is assigned to Orders (`ITenantProductReader`, AGENTS.md 5.5);
+  - that the tenant is active and assigned to Orders (`ITenantProductReader`, AGENTS.md 5.5);
   - that the connection belongs to the tenant and is active;
   - that the platform supports the capability.
 
