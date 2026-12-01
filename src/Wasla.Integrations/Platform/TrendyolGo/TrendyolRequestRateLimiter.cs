@@ -1,17 +1,24 @@
 namespace Wasla.Integrations.Platform.TrendyolGo;
 
 /// <summary>
-/// Process-wide limit on Trendyol GO package-polling HTTP requests: at most <see cref="DefaultPermitLimit"/> requests
-/// start in any rolling <see cref="DefaultWindow"/>. Registered as a singleton, so every tenant connection served by
-/// this process shares one budget. Each HTTP attempt (every page and every retry) takes one permit.
+/// Process-wide limit on one family of Trendyol GO HTTP requests: at most <see cref="DefaultPermitLimit"/> requests
+/// start in any rolling <see cref="DefaultWindow"/>. Each instance is one budget, shared by every tenant connection
+/// served by this process. Each HTTP attempt (every page and every retry) takes one permit.
+/// <list type="bullet">
+/// <item>Package polling: the instance registered as a singleton, which every <see cref="TrendyolGoFoodPlatformClient"/> shares.</item>
+/// <item>Store and menu calls (WAS-266): one instance each for <c>/store/meal</c> and <c>/product/meal</c>, owned by the
+/// <see cref="TrendyolGoStoreMenuTransport"/> singleton and never the package instance.</item>
+/// </list>
 /// </summary>
 /// <remarks>
 /// Trendyol GO documents at most 50 requests to the same endpoint in 10 seconds, without saying whether that is per
-/// supplier, per integrator or per source IP. Until that is confirmed in writing, the whole process stays at 40.
-/// The budget is per process: several Worker instances would each get their own and need a distributed limiter.
-/// Algorithm: a rolling log of grant times. A request is granted at once while fewer than the limit were granted in
-/// the last window; otherwise it waits until the oldest grant leaves the window. Waiters are served one at a time in
-/// arrival order. <see cref="Defer"/> pauses every request after a 429 until the provider's retry time.
+/// supplier, per integrator or per source IP (WAS-239). Until that is confirmed in writing, every family stays at 40.
+/// If the limit turns out to be per integrator, the families share it at the provider even though their budgets here
+/// are separate. The budget is per process: several Worker instances would each get their own and need a distributed
+/// limiter. Algorithm: a rolling log of grant times. A request is granted at once while fewer than the limit were
+/// granted in the last window; otherwise it waits until the oldest grant leaves the window. Waiters are served one at
+/// a time in arrival order. <see cref="Defer"/> pauses every request of this instance after a 429 until the provider's
+/// retry time.
 /// </remarks>
 public sealed class TrendyolRequestRateLimiter
 {
@@ -87,8 +94,9 @@ public sealed class TrendyolRequestRateLimiter
     }
 
     /// <summary>
-    /// After a 429, holds every later request in this process until <paramref name="delay"/> has passed. The quota's
-    /// scope is unknown, so one connection's throttling pauses all Trendyol GO polling.
+    /// After a 429, holds every later request of this instance in this process until <paramref name="delay"/> has
+    /// passed. The quota's scope is unknown, so one connection's throttling pauses the whole family: for the package
+    /// instance, all Trendyol GO polling. Other instances are not paused.
     /// </summary>
     public void Defer(TimeSpan delay)
     {
