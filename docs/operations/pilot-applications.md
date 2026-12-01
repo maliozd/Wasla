@@ -276,7 +276,7 @@ On the server: `sudo wasla-cli -- pilot-applications-retention [--dry-run]`. It 
   NotificationAttemptedAtUtc, CreatedAtUtc)`). Without those columns the read sought the index and looked each row up in
   the clustered index, holding the index key while it waited for a row another run was deleting; the delete locks the
   row first and then the index key, so two overlapping runs deadlocked (error 1205, the shape of WAS-203 and WAS-205)
-  in about one round in nine on LocalDB. A SQL Server test checks the cached plan for a key lookup.
+  in about one round in nine on LocalDB. A SQL Server test checks the plan each batch read runs with for a key lookup.
 - **A lost deadlock is retried a few times.** If SQL Server still picks a batch read as a deadlock victim (1205), the
   read runs again after a short pause, at most three attempts in all, each retry logged at warning level. After the
   third, or on any other error, the run stops (below). Deletes are not retried within a run; the next run takes them.
@@ -405,7 +405,7 @@ destruction records without content and their three-year removal, query and in-m
 contact, deletion on request and its failure); `Contact/PilotApplicationRetentionSqlServerTests` on SQL Server (two runs
 at once deleting and recording each row once, 50 rounds of two overlapping runs and 40 rounds of two runs overlapping
 recorded contacts and status changes with no deadlock (no 1205 escaped or retried) and every row deleted once or kept,
-the batch read's cached plans reading the retention index alone with no key lookup, a held delete making a second run, a recorded contact and a deletion on
+the plans the batch read runs with reading the retention index alone with no key lookup, a held delete making a second run, a recorded contact and a deletion on
 request wait, a contact recorded between the run's read and its delete keeping the row, an uncommitted status change
 making the run wait and keep it, rule parity) and `PilotApplicationRetentionMigrationSqlServerTests` (earlier rows set
 to `New` and their received time, rollback of an untouched database, the rollback guard 50222 refusing with a
