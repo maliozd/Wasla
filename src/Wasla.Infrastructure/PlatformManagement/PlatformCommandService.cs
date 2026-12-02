@@ -24,8 +24,7 @@ public sealed class PlatformCommandService : IPlatformCommandService
 {
     private readonly IPlatformManagementGate _gate;
     private readonly ITenantDbContextFactory _dbFactory;
-    private readonly IEnumerable<IPlatformStoreClient> _storeClients;
-    private readonly IEnumerable<IPlatformMenuClient> _menuClients;
+    private readonly PlatformTargetReader _reader;
     private readonly ISecretManager _secretManager;
     private readonly TimeProvider _time;
     private readonly ILogger<PlatformCommandService> _logger;
@@ -41,8 +40,7 @@ public sealed class PlatformCommandService : IPlatformCommandService
     {
         _gate = gate;
         _dbFactory = dbFactory;
-        _storeClients = storeClients;
-        _menuClients = menuClients;
+        _reader = new PlatformTargetReader(storeClients, menuClients);
         _secretManager = secretManager;
         _time = time;
         _logger = logger;
@@ -191,12 +189,15 @@ public sealed class PlatformCommandService : IPlatformCommandService
         _ => null
     };
 
-    /// <summary>The platform's write and read for the target, or null when no client offers the capability.</summary>
+    /// <summary>
+    /// The platform's write and read for the target, or null when no client offers the capability. The read is the
+    /// shared <see cref="PlatformTargetReader"/> read the Worker's verification attempts also use (WAS-272).
+    /// </summary>
     private CommandTarget? ResolveTarget(CommandInput input, ProviderPlatform platform)
     {
         if (input.Kind == PlatformTargetKind.Store)
         {
-            var store = _storeClients.FirstOrDefault(c => c.Platform == platform);
+            var store = _reader.StoreClient(platform);
             if (store is null)
                 return null;
 
@@ -206,14 +207,10 @@ public sealed class PlatformCommandService : IPlatformCommandService
                 PlatformTargetKind.Store,
                 input.TargetStatus,
                 (connection, ct) => store.SetBranchStatusAsync(connection, branchStatus, ct),
-                async (connection, ct) =>
-                {
-                    var read = await store.ReadBranchAsync(connection, ct).ConfigureAwait(false);
-                    return new TargetRead(read.Call, read.IsSuccess ? ToTargetStatus(read.Value.Status) : null);
-                });
+                (connection, ct) => PlatformTargetReader.ReadBranchAsync(store, connection, ct));
         }
 
-        var menu = _menuClients.FirstOrDefault(c => c.Platform == platform);
+        var menu = _reader.MenuClient(platform);
         if (menu is null)
             return null;
 
@@ -224,31 +221,8 @@ public sealed class PlatformCommandService : IPlatformCommandService
             PlatformTargetKind.Product,
             input.TargetStatus,
             (connection, ct) => menu.SetProductSaleStatusAsync(connection, productId, saleStatus, ct),
-            async (connection, ct) =>
-            {
-                var read = await menu.ReadMenuAsync(connection, ct).ConfigureAwait(false);
-                if (!read.IsSuccess)
-                    return new TargetRead(read.Call, null);
-
-                // A product missing from the menu is a read that does not show it: never active or passive.
-                var product = read.Value.Products.FirstOrDefault(p => ProviderIdentifier.Same(p.Id, productId));
-                return new TargetRead(read.Call, product is null ? null : ToTargetStatus(product.Status));
-            });
+            (connection, ct) => PlatformTargetReader.ReadProductAsync(menu, connection, productId, ct));
     }
-
-    private static PlatformTargetStatus ToTargetStatus(PlatformBranchStatus status) => status switch
-    {
-        PlatformBranchStatus.Open => PlatformTargetStatus.Open,
-        PlatformBranchStatus.Closed => PlatformTargetStatus.Closed,
-        _ => PlatformTargetStatus.Unrecognized
-    };
-
-    private static PlatformTargetStatus ToTargetStatus(PlatformSaleStatus status) => status switch
-    {
-        PlatformSaleStatus.Active => PlatformTargetStatus.Active,
-        PlatformSaleStatus.Passive => PlatformTargetStatus.Passive,
-        _ => PlatformTargetStatus.Unrecognized
-    };
 
     /// <summary>
     /// The stored key of one press: the caller's key bound to the user, the connection, the target and its status, so a
@@ -305,7 +279,7 @@ public sealed class PlatformCommandService : IPlatformCommandService
             || !ProviderIdentifier.Same(state.StoreIdSnapshot, connection.StoreId))
             return default;
 
-        TargetRead read;
+        PlatformTargetRead read;
         try
         {
             read = await target.Read(connection.ToProviderContext(_secretManager), ct).ConfigureAwait(false);
@@ -562,7 +536,7 @@ public sealed class PlatformCommandService : IPlatformCommandService
             return await CompleteAsync(db, command, target.Platform, Completion.Cancelled(outcome, write), ct).ConfigureAwait(false);
         }
 
-        TargetRead? read = null;
+        PlatformTargetRead? read = null;
         string readDetail;
         try
         {
@@ -608,7 +582,7 @@ public sealed class PlatformCommandService : IPlatformCommandService
                 .SetProperty(c => c.UpdatedAt, nowUtc), ct)
             .ConfigureAwait(false);
         if (rows > 0 && status == PlatformCommandStatus.Cancelled)
-            await MarkTargetAsync(db, command, PlatformTargetReconciliation.Failed, null, nowUtc, ct).ConfigureAwait(false);
+            await PlatformCommandTargets.MarkLatestAsync(db, command, PlatformTargetReconciliation.Failed, null, default, nowUtc, ct).ConfigureAwait(false);
         await tx.CommitAsync(ct).ConfigureAwait(false);
     }
 
@@ -658,14 +632,10 @@ public sealed class PlatformCommandService : IPlatformCommandService
             return await ReloadResultAsync(db, command.Id, ct).ConfigureAwait(false);
         }
 
-        var reconciliation = completion.Status switch
-        {
-            PlatformCommandStatus.Verified => PlatformTargetReconciliation.InSync,
-            PlatformCommandStatus.Unknown => PlatformTargetReconciliation.Unknown,
-            _ => PlatformTargetReconciliation.Failed
-        };
-        var observed = readBackStatus is { } seen ? new Observation(seen, completion.ReadAt) : (Observation?)null;
-        await MarkTargetAsync(db, command, reconciliation, observed, nowUtc, ct).ConfigureAwait(false);
+        var reconciliation = PlatformCommandTargets.ReconciliationFor(completion.Status);
+        await PlatformCommandTargets
+            .MarkLatestAsync(db, command, reconciliation, readBackStatus, completion.ReadAt, nowUtc, ct)
+            .ConfigureAwait(false);
 
         if (completion.Status is PlatformCommandStatus.Failed or PlatformCommandStatus.Unknown
             || completion.Outcome == PlatformCommandOutcomes.NotSent)
@@ -713,35 +683,6 @@ public sealed class PlatformCommandService : IPlatformCommandService
         return await ReloadResultAsync(db, command.Id, ct).ConfigureAwait(false);
     }
 
-    /// <summary>The target's reconciliation (and a fresh observation), only while this command is its latest request.</summary>
-    private static Task<int> MarkTargetAsync(
-        TenantDbContext db,
-        PlatformCommand command,
-        PlatformTargetReconciliation reconciliation,
-        Observation? observed,
-        DateTime nowUtc,
-        CancellationToken ct)
-    {
-        var rows = db.PlatformTargetStates.Where(s =>
-            s.ConnectionId == command.ConnectionId
-            && s.TargetKind == command.TargetKind
-            && s.ProviderTargetId == command.ProviderTargetId
-            && s.DesiredVersion == command.DesiredVersion);
-
-        if (observed is { } seen)
-        {
-            return rows.ExecuteUpdateAsync(s => s
-                .SetProperty(x => x.Reconciliation, reconciliation)
-                .SetProperty(x => x.ObservedStatus, seen.Status)
-                .SetProperty(x => x.ObservedAt, seen.At)
-                .SetProperty(x => x.UpdatedAt, nowUtc), ct);
-        }
-
-        return rows.ExecuteUpdateAsync(s => s
-            .SetProperty(x => x.Reconciliation, reconciliation)
-            .SetProperty(x => x.UpdatedAt, nowUtc), ct);
-    }
-
     private async Task<PlatformCommandResult> ReloadResultAsync(TenantDbContext db, Guid commandId, CancellationToken ct)
     {
         var command = await db.PlatformCommands.AsNoTracking().FirstAsync(c => c.Id == commandId, ct).ConfigureAwait(false);
@@ -780,9 +721,7 @@ public sealed class PlatformCommandService : IPlatformCommandService
             isRepeat);
     }
 
-    /// <summary>A dotted key for a call that did not succeed, from the library's classification only.</summary>
-    private static string DetailKey(string stage, PlatformCallResult result) =>
-        $"PlatformCommand.{stage}.{result.Outcome}.{result.Failure}";
+    private static string DetailKey(string stage, PlatformCallResult result) => PlatformCommandTargets.DetailKey(stage, result);
 
     private DateTime Now() => _time.GetUtcNow().UtcDateTime;
 
@@ -802,10 +741,7 @@ public sealed class PlatformCommandService : IPlatformCommandService
         PlatformTargetKind Kind,
         PlatformTargetStatus Status,
         Func<ProviderConnectionContext, CancellationToken, Task<PlatformCallResult>> Write,
-        Func<ProviderConnectionContext, CancellationToken, Task<TargetRead>> Read);
-
-    /// <summary>One read of the target: its status, or null when the read failed or did not show the target.</summary>
-    private readonly record struct TargetRead(PlatformCallResult Call, PlatformTargetStatus? Status);
+        Func<ProviderConnectionContext, CancellationToken, Task<PlatformTargetRead>> Read);
 
     private readonly record struct Observation(PlatformTargetStatus Status, DateTime At);
 
