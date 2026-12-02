@@ -2025,7 +2025,7 @@ body.wasla-tenant.wasla-app.wasla-tenant-shell .wasla-connections {
   margin: 0;
   font-size: 1.05rem;
   font-weight: 700;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 .wasla-branch-card__title:focus {
