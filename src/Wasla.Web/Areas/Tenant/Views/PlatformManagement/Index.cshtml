@@ -1,0 +1,102 @@
+@model Wasla.Web.Models.PlatformManagement.PlatformManagementIndexViewModel
+@using System.Text.Json
+@using Wasla.Web.PlatformManagement
+@using Wasla.Web.Models.PlatformManagement
+@{
+    ViewData["Title"] = L["PlatformManagement.Title"];
+
+    // Every sentence the script shows comes from here (SharedResource); the script embeds none.
+    var options = new
+    {
+        messages = new
+        {
+            refreshFailed = L["PlatformManagement.Branch.RefreshFailed"].Value,
+            unavailable = L["PlatformManagement.Unavailable"].Value,
+            noAnswer = L[PlatformCommandText.NoAnswer].Value,
+            invalid = L[PlatformCommandText.Invalid].Value,
+            sending = L[PlatformCommandText.Sending].Value,
+            loading = L["PlatformManagement.Branch.Loading"].Value,
+            closeTitle = L["PlatformManagement.Branch.CloseConfirmTitle"].Value,
+            closeBody = L["PlatformManagement.Branch.CloseConfirmBody"].Value,
+            closeConfirm = L["PlatformManagement.Branch.CloseAction"].Value,
+            confirmStale = L["PlatformManagement.Branch.ConfirmStale"].Value
+        }
+    };
+}
+
+<div class="wasla-platform-management" data-platform-branches>
+    @await Html.PartialAsync("_WaslaPageHeader", new WaslaPageHeaderModel
+    {
+        Title = L["PlatformManagement.Title"].Value,
+        Description = L["PlatformManagement.Description"].Value
+    })
+
+    @if (Model.Connections.Count == 0)
+    {
+        <section class="wasla-surface" aria-labelledby="platform-management-empty">
+            <div class="wasla-empty">
+                <p class="wasla-empty__title" id="platform-management-empty">@L["PlatformManagement.NoConnections"]</p>
+            </div>
+        </section>
+    }
+    else
+    {
+        <div class="wasla-branch-cards">
+            @foreach (var connection in Model.Connections)
+            {
+                var titleId = $"branch-{connection.ConnectionId:N}-title";
+                var platformName = L[PlatformBranchCardPresenter.PlatformNameKey(connection.Platform)].Value;
+                @* The card's frame stays for the page's life; only its body is read again, so its listeners (on the page
+                   root) and an open confirmation are not disturbed by a refresh. *@
+                <section class="wasla-surface wasla-branch-card"
+                         aria-labelledby="@titleId"
+                         data-branch-card
+                         data-connection-id="@connection.ConnectionId"
+                         data-read-url="@connection.BranchReadUrl"
+                         data-platform-name="@platformName">
+                    <header class="wasla-branch-card__header">
+                        <span class="wasla-branch-card__logo" aria-hidden="true">
+                            @await Html.PartialAsync("_PlatformBadge", ((object?)connection.Platform, (string?)null))
+                        </span>
+                        <h2 id="@titleId" class="wasla-branch-card__title" tabindex="-1" data-branch-title>@platformName</h2>
+                        @if (connection.BranchReadUrl is not null)
+                        {
+                            <button type="button"
+                                    class="wasla-btn wasla-btn--quiet wasla-branch-card__refresh"
+                                    data-branch-action="refresh"
+                                    aria-label="@L["PlatformManagement.Branch.RefreshLabel", platformName]">
+                                <i class="bi bi-arrow-clockwise" aria-hidden="true"></i>
+                                <span>@L["PlatformManagement.Branch.Refresh"]</span>
+                            </button>
+                        }
+                    </header>
+                    <div class="wasla-branch-card__body" data-branch-body>
+                        @if (connection.BranchReadUrl is not null)
+                        {
+                            <p class="wasla-branch-card__loading" data-branch-loading>
+                                <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+                                <span>@L["PlatformManagement.Branch.Loading"]</span>
+                            </p>
+                        }
+                        else if (!connection.IsActive)
+                        {
+                            @await Html.PartialAsync("~/Areas/Tenant/Views/PlatformManagement/_BranchNotice.cshtml", new PlatformBranchNoticeViewModel(PlatformBranchText.ConnectionInactive, NotSupported: false))
+                        }
+                        else
+                        {
+                            @await Html.PartialAsync("~/Areas/Tenant/Views/PlatformManagement/_BranchNotice.cshtml", new PlatformBranchNoticeViewModel(PlatformBranchText.NotOffered, NotSupported: true))
+                        }
+                    </div>
+                    @* WAS-274: the menu screen's link goes here, shown when connection.SupportsMenu && connection.IsActive. *@
+                </section>
+            }
+        </div>
+    }
+</div>
+
+@section Scripts {
+    <script>
+        window.waslaPlatformBranchOptions = @Html.Raw(JsonSerializer.Serialize(options));
+    </script>
+    <script src="~/js/platform-management/platform-branch.js" asp-append-version="true"></script>
+}

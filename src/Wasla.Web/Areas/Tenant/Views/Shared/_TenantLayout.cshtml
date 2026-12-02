@@ -213,6 +213,19 @@
                     </li>
                     }
 
+                    @if (navPermissions.CanManagePlatformStoreAndMenu)
+                    {
+                    <li class="nav-item">
+
+                        <a class="nav-link @Active("/platform-management")" asp-area="Tenant" asp-controller="PlatformManagement" asp-action="Index">
+
+                            <i class="bi bi-shop me-2" aria-hidden="true"></i><span class="nav-text">@L["Layout.PlatformManagement"]</span>
+
+                        </a>
+
+                    </li>
+                    }
+
                     @if (navPermissions.CanManageTenantSettings)
                     {
                     <li class="nav-item">

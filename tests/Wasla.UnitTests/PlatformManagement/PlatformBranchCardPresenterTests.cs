@@ -1,0 +1,266 @@
+using Wasla.Application.Abstractions.PlatformManagement;
+using Wasla.Domain.Enums;
+using Wasla.Web.Models.PlatformManagement;
+using Wasla.Web.PlatformManagement;
+
+namespace Wasla.UnitTests.PlatformManagement;
+
+/// <summary>
+/// WAS-273: what the branch card shows, from the query's view and a command's answer (<see cref="PlatformBranchCardPresenter"/>),
+/// and the weekly working hours with a shift past midnight shown as one (<see cref="PlatformBranchHours"/>).
+/// </summary>
+public sealed class PlatformBranchCardPresenterTests
+{
+    private static readonly DateTime ReadAt = new(2026, 12, 2, 9, 30, 0, DateTimeKind.Utc);
+    private static readonly Guid Connection = Guid.Parse("27300000-0000-4000-8000-0000000000c1");
+
+    // ---- The main line ---------------------------------------------------------------------------------------------------
+
+    [Fact]
+    public void AFreshRead_IsTheMainLine_WithItsTime()
+    {
+        var status = Status(View(Read(PlatformTargetStatus.Closed), stored: Observed(PlatformTargetStatus.Open, ReadAt.AddHours(-2))));
+
+        Assert.Equal(PlatformBranchShownState.Closed, status.State);
+        Assert.Equal(ReadAt, status.ObservedAt!.Utc);
+        Assert.False(status.ObservationIsEarlier);
+        Assert.Null(status.ReadProblemKey);
+        Assert.Equal((true, false), (status.CanOpen, status.CanClose));
+    }
+
+    [Fact]
+    public void AFailedRead_ShowsWhy_AndTheLastStoredRead_MarkedAsEarlier()
+    {
+        var earlier = Observed(PlatformTargetStatus.Open, ReadAt.AddMinutes(-40));
+        var status = Status(View(Failed(PlatformBranchReadOutcome.StoreNotFound), stored: earlier));
+
+        Assert.Equal(PlatformBranchShownState.Open, status.State);
+        Assert.Equal(earlier.ObservedAt, status.ObservedAt!.Utc);
+        Assert.True(status.ObservationIsEarlier);
+        Assert.Equal(PlatformBranchText.ReadFailedStoreNotFound, status.ReadProblemKey);
+    }
+
+    [Fact]
+    public void NothingEverRead_IsUnknown_WithoutATime_AndOffersBothButtons()
+    {
+        var status = Status(View(Failed(PlatformBranchReadOutcome.Unavailable)));
+
+        Assert.Equal(PlatformBranchShownState.Unknown, status.State);
+        Assert.Null(status.ObservedAt);
+        Assert.False(status.ObservationIsEarlier);
+        Assert.Equal((true, true), (status.CanOpen, status.CanClose));
+    }
+
+    [Fact]
+    public void AnUnrecognizedStatus_IsUnknown_NeverOpenOrClosed()
+    {
+        var status = Status(View(Read(PlatformTargetStatus.Unrecognized)));
+
+        Assert.Equal(PlatformBranchShownState.Unknown, status.State);
+        Assert.Equal(ReadAt, status.ObservedAt!.Utc);
+        Assert.Equal((true, true), (status.CanOpen, status.CanClose));
+    }
+
+    [Theory]
+    [InlineData(PlatformBranchReadOutcome.Unavailable, PlatformBranchText.ReadFailedUnavailable)]
+    [InlineData(PlatformBranchReadOutcome.StoreNotFound, PlatformBranchText.ReadFailedStoreNotFound)]
+    [InlineData(PlatformBranchReadOutcome.AuthFailed, PlatformBranchText.ReadFailedAuthFailed)]
+    [InlineData(PlatformBranchReadOutcome.NotSupported, PlatformBranchText.ReadFailedNotSupported)]
+    [InlineData(PlatformBranchReadOutcome.Throttled, PlatformBranchText.ReadFailedThrottled)]
+    [InlineData(PlatformBranchReadOutcome.Rejected, PlatformBranchText.ReadFailedRejected)]
+    [InlineData(PlatformBranchReadOutcome.NotConfigured, PlatformBranchText.ReadFailedNotConfigured)]
+    public void EveryFailedRead_HasItsOwnReason(PlatformBranchReadOutcome outcome, string key) =>
+        Assert.Equal(key, PlatformBranchCardPresenter.ReadProblemKey(outcome));
+
+    // ---- The request and the command -------------------------------------------------------------------------------------
+
+    [Fact]
+    public void TheLastRequest_IsShownOnlyWhenItDiffersFromWhatThePlatformShowed()
+    {
+        var asked = new PlatformTargetRequestView(PlatformTargetReconciliation.InSync, PlatformTargetStatus.Closed, ReadAt.AddMinutes(-5), null);
+
+        Assert.Null(Status(View(Read(PlatformTargetStatus.Closed), request: asked)).DesiredStatus);
+
+        var differs = Status(View(Read(PlatformTargetStatus.Open), request: asked));
+        Assert.Equal(PlatformTargetStatus.Closed, differs.DesiredStatus);
+        Assert.Equal(ReadAt.AddMinutes(-5), differs.DesiredAt!.Utc);
+    }
+
+    [Fact]
+    public void AnUncertainCommand_ShowsTheObservedState_ItsBadge_AndWhy_AndOffersThePressAgain()
+    {
+        var uncertain = Command(PlatformCommandStatus.Unknown, PlatformCommandOutcomes.Unconfirmed);
+        var request = new PlatformTargetRequestView(PlatformTargetReconciliation.Unknown, PlatformTargetStatus.Closed, ReadAt.AddMinutes(-1), uncertain);
+
+        var status = Status(View(Read(PlatformTargetStatus.Open), request: request));
+
+        Assert.Equal(PlatformBranchShownState.Open, status.State);
+        Assert.Equal(ReadAt, status.ObservedAt!.Utc);
+        Assert.Equal([PlatformCommandBadgeKind.ResultUncertain], status.Badges.Select(b => b.Kind));
+        Assert.Equal(PlatformCommandText.ResultUncertain, status.CommandDetail!.ResourceKey);
+        Assert.Equal(uncertain.CreatedAt, status.CommandRequestedAt!.Utc);
+        Assert.True(status.CanClose);
+        Assert.Equal(PlatformTargetStatus.Closed, status.DesiredStatus);
+    }
+
+    [Fact]
+    public void TheOwnAnswer_IsTheFeedback_AndTheSameCommandIsNotRepeatedAsDetail()
+    {
+        var uncertain = Command(PlatformCommandStatus.Unknown, PlatformCommandOutcomes.Unconfirmed);
+        var view = View(read: null, stored: Observed(PlatformTargetStatus.Open, ReadAt),
+            request: new PlatformTargetRequestView(PlatformTargetReconciliation.Unknown, PlatformTargetStatus.Closed, ReadAt, uncertain));
+        var answer = new PlatformCommandResult(
+            PlatformCommandAnswer.CommandRecorded,
+            new PlatformCommandSummary(uncertain.Id, Connection, PlatformTargetKind.Store, "STORE-1", PlatformTargetStatus.Closed,
+                PlatformCommandStatus.Unknown, PlatformCommandOutcomes.Unconfirmed, PlatformTargetStatus.Open, ReadAt, ReadAt),
+            new PlatformTargetObservation(PlatformTargetStatus.Open, ReadAt));
+
+        var status = PlatformBranchCardPresenter.Status(view, "/status", "key", answer);
+
+        Assert.Equal(PlatformCommandText.ResultUncertain, status.Feedback!.ResourceKey);
+        Assert.Null(status.CommandDetail);
+        Assert.Equal(PlatformBranchShownState.Open, status.State);
+        Assert.False(status.ObservationIsEarlier);
+    }
+
+    [Fact]
+    public void AnAlreadyThereAnswer_UsesItsFreshReadWhenItIsNewer()
+    {
+        var view = View(read: null, stored: Observed(PlatformTargetStatus.Open, ReadAt.AddHours(-1)));
+        var answer = new PlatformCommandResult(PlatformCommandAnswer.AlreadyInTarget, Observed: Observed(PlatformTargetStatus.Closed, ReadAt));
+
+        var status = PlatformBranchCardPresenter.Status(view, "/status", "key", answer);
+
+        Assert.Equal(PlatformBranchShownState.Closed, status.State);
+        Assert.Equal(ReadAt, status.ObservedAt!.Utc);
+        Assert.Equal(PlatformCommandText.AlreadyClosed, status.Feedback!.ResourceKey);
+    }
+
+    [Fact]
+    public void AVerifiedOrSupersededLatestCommand_HasNoDetailOrBadge()
+    {
+        foreach (var settled in new[] { PlatformCommandStatus.Verified, PlatformCommandStatus.Superseded })
+        {
+            var request = new PlatformTargetRequestView(PlatformTargetReconciliation.InSync, PlatformTargetStatus.Closed, ReadAt, Command(settled, null));
+            var status = Status(View(Read(PlatformTargetStatus.Closed), request: request));
+            Assert.Null(status.CommandDetail);
+            Assert.Empty(status.Badges);
+        }
+    }
+
+    [Fact]
+    public void TheBody_ShowsHoursOnlyFromASuccessfulRead()
+    {
+        var hours = new List<PlatformWorkingPeriodView> { new(DayOfWeek.Monday, new TimeOnly(10, 0), new TimeOnly(22, 0)) };
+
+        var read = PlatformBranchCardPresenter.Body(View(Read(PlatformTargetStatus.Open, hours, "Moda")), "/status", "key");
+        Assert.True(read.HoursRead);
+        Assert.Equal("Moda", read.BranchName);
+        Assert.Equal(7, read.Hours!.Count);
+
+        var none = PlatformBranchCardPresenter.Body(View(Read(PlatformTargetStatus.Open, [])), "/status", "key");
+        Assert.True(none.HoursRead);
+        Assert.Null(none.Hours);
+
+        var failed = PlatformBranchCardPresenter.Body(View(Failed(PlatformBranchReadOutcome.Unavailable)), "/status", "key");
+        Assert.False(failed.HoursRead);
+        Assert.Null(failed.Hours);
+        Assert.Null(failed.BranchName);
+    }
+
+    // ---- Working hours ----------------------------------------------------------------------------------------------------
+
+    [Fact]
+    public void AShiftSplitAtMidnight_IsOneShift_EndingTheNextDay()
+    {
+        var week = PlatformBranchHours.ForWeek(
+        [
+            new(DayOfWeek.Monday, new TimeOnly(18, 0), new TimeOnly(0, 0)),
+            new(DayOfWeek.Tuesday, new TimeOnly(0, 0), new TimeOnly(2, 0)),
+            new(DayOfWeek.Friday, new TimeOnly(18, 0), new TimeOnly(23, 59, 59)),
+            new(DayOfWeek.Saturday, new TimeOnly(0, 0), new TimeOnly(1, 30)),
+            new(DayOfWeek.Saturday, new TimeOnly(11, 0), new TimeOnly(23, 0))
+        ]);
+
+        Assert.Equal(PlatformBranchHours.WeekOrder, week.Select(d => d.Day));
+        Assert.Equal([new PlatformBranchShift(new TimeOnly(18, 0), new TimeOnly(2, 0), true)], Day(week, DayOfWeek.Monday));
+        Assert.Empty(Day(week, DayOfWeek.Tuesday));
+        Assert.Equal([new PlatformBranchShift(new TimeOnly(18, 0), new TimeOnly(1, 30), true)], Day(week, DayOfWeek.Friday));
+        Assert.Equal([new PlatformBranchShift(new TimeOnly(11, 0), new TimeOnly(23, 0), false)], Day(week, DayOfWeek.Saturday));
+    }
+
+    [Fact]
+    public void SundayIntoMonday_IsJoinedToo()
+    {
+        var week = PlatformBranchHours.ForWeek(
+        [
+            new(DayOfWeek.Monday, new TimeOnly(0, 0), new TimeOnly(1, 0)),
+            new(DayOfWeek.Monday, new TimeOnly(12, 0), new TimeOnly(22, 0)),
+            new(DayOfWeek.Sunday, new TimeOnly(20, 0), new TimeOnly(23, 59))
+        ]);
+
+        Assert.Equal([new PlatformBranchShift(new TimeOnly(12, 0), new TimeOnly(22, 0), false)], Day(week, DayOfWeek.Monday));
+        Assert.Equal([new PlatformBranchShift(new TimeOnly(20, 0), new TimeOnly(1, 0), true)], Day(week, DayOfWeek.Sunday));
+    }
+
+    [Fact]
+    public void WholeDays_AreNeverJoined()
+    {
+        var week = PlatformBranchHours.ForWeek(
+        [
+            new(DayOfWeek.Sunday, new TimeOnly(18, 0), new TimeOnly(23, 59)),
+            new(DayOfWeek.Monday, new TimeOnly(0, 0), new TimeOnly(0, 0)),
+            new(DayOfWeek.Tuesday, new TimeOnly(0, 0), new TimeOnly(23, 59)),
+            new(DayOfWeek.Wednesday, new TimeOnly(0, 0), new TimeOnly(23, 59))
+        ]);
+
+        Assert.Equal([new PlatformBranchShift(new TimeOnly(18, 0), new TimeOnly(23, 59), false)], Day(week, DayOfWeek.Sunday));
+        Assert.Equal([new PlatformBranchShift(new TimeOnly(0, 0), new TimeOnly(0, 0), true)], Day(week, DayOfWeek.Monday));
+        Assert.Equal([new PlatformBranchShift(new TimeOnly(0, 0), new TimeOnly(23, 59), false)], Day(week, DayOfWeek.Tuesday));
+        Assert.Equal([new PlatformBranchShift(new TimeOnly(0, 0), new TimeOnly(23, 59), false)], Day(week, DayOfWeek.Wednesday));
+    }
+
+    [Fact]
+    public void AnOvernightPeriodReportedWhole_EndsTheNextDay_AndDuplicatesAndClosedDaysAreKeptApart()
+    {
+        var week = PlatformBranchHours.ForWeek(
+        [
+            new(DayOfWeek.Thursday, new TimeOnly(19, 0), new TimeOnly(3, 0)),
+            new(DayOfWeek.Thursday, new TimeOnly(19, 0), new TimeOnly(3, 0)),
+            new(DayOfWeek.Thursday, new TimeOnly(9, 0), new TimeOnly(14, 0))
+        ]);
+
+        Assert.Equal(
+            [new PlatformBranchShift(new TimeOnly(9, 0), new TimeOnly(14, 0), false), new PlatformBranchShift(new TimeOnly(19, 0), new TimeOnly(3, 0), true)],
+            Day(week, DayOfWeek.Thursday));
+        Assert.All(week.Where(d => d.Day != DayOfWeek.Thursday), d => Assert.Empty(d.Shifts));
+        Assert.Equal("09:05", PlatformBranchHours.Format(new TimeOnly(9, 5)));
+    }
+
+    // ---- Helpers ----------------------------------------------------------------------------------------------------------
+
+    private static IReadOnlyList<PlatformBranchShift> Day(IReadOnlyList<PlatformBranchHoursDay> week, DayOfWeek day) =>
+        week.Single(d => d.Day == day).Shifts;
+
+    private static PlatformBranchStatusViewModel Status(PlatformBranchView view) =>
+        PlatformBranchCardPresenter.Status(view, "/status", "key", answer: null);
+
+    private static PlatformBranchView View(
+        PlatformBranchProviderRead? read,
+        PlatformTargetObservation? stored = null,
+        PlatformTargetRequestView? request = null) =>
+        new(Connection, FoodPlatform.TrendyolYemek, read, stored, request ?? PlatformTargetRequestView.None);
+
+    private static PlatformBranchProviderRead Read(
+        PlatformTargetStatus status,
+        IReadOnlyList<PlatformWorkingPeriodView>? hours = null,
+        string? name = null) =>
+        new(PlatformBranchReadOutcome.Succeeded, Observed(status, ReadAt), name, hours);
+
+    private static PlatformBranchProviderRead Failed(PlatformBranchReadOutcome outcome) => new(outcome, null, null, null);
+
+    private static PlatformTargetObservation Observed(PlatformTargetStatus status, DateTime at) => new(status, at);
+
+    private static PlatformLatestCommandView Command(PlatformCommandStatus status, string? outcome) =>
+        new(Guid.NewGuid(), PlatformTargetStatus.Closed, status, outcome, ReadAt.AddMinutes(-1), null);
+}

@@ -1,0 +1,72 @@
+@model Wasla.Web.Models.PlatformManagement.PlatformBranchCardBodyViewModel
+@using System.Globalization
+@using Wasla.Web.PlatformManagement
+@* The branch card's body after a provider read (WAS-273): the status region and the weekly working hours, read only. *@
+@{
+    var hoursId = $"branch-{Model.Status.ConnectionId:N}-hours";
+    var days = CultureInfo.CurrentUICulture.DateTimeFormat;
+}
+<div class="wasla-branch-card__content" data-branch-part="body">
+    @if (Model.BranchName is not null)
+    {
+        <p class="wasla-branch-card__name">
+            <span class="wasla-branch-card__label">@L["PlatformManagement.Branch.Name"]</span>
+            <span dir="auto" data-branch-name>@Model.BranchName</span>
+        </p>
+    }
+
+    @await Html.PartialAsync("~/Areas/Tenant/Views/PlatformManagement/_BranchStatus.cshtml", Model.Status)
+
+    <section class="wasla-branch-hours" aria-labelledby="@hoursId">
+        <h3 class="wasla-branch-hours__title" id="@hoursId">@L["PlatformManagement.Branch.Hours"]</h3>
+        <p class="wasla-branch-hours__note">@L["PlatformManagement.Branch.HoursReadOnly"]</p>
+        @if (!Model.HoursRead)
+        {
+            <p class="wasla-branch-hours__empty" data-branch-hours="not-read">@L["PlatformManagement.Branch.HoursNotRead"]</p>
+        }
+        else if (Model.Hours is null)
+        {
+            <p class="wasla-branch-hours__empty" data-branch-hours="none">@L["PlatformManagement.Branch.HoursUnavailable"]</p>
+        }
+        else
+        {
+            <table class="wasla-branch-hours__table" data-branch-hours="week">
+                <thead class="visually-hidden">
+                    <tr>
+                        <th scope="col">@L["PlatformManagement.Branch.HoursDay"]</th>
+                        <th scope="col">@L["PlatformManagement.Branch.HoursShifts"]</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var day in Model.Hours)
+                    {
+                        <tr data-branch-day="@day.Day">
+                            <th scope="row">@days.GetDayName(day.Day)</th>
+                            <td>
+                                @if (day.Shifts.Count == 0)
+                                {
+                                    <span class="wasla-branch-hours__closed">@L["PlatformManagement.Branch.HoursClosedDay"]</span>
+                                }
+                                else
+                                {
+                                    <ul class="wasla-branch-hours__shifts">
+                                        @foreach (var shift in day.Shifts)
+                                        {
+                                            <li data-branch-shift>
+                                                <span dir="ltr" class="wasla-branch-hours__range">@PlatformBranchHours.Format(shift.Opens)–@PlatformBranchHours.Format(shift.Closes)</span>
+                                                @if (shift.EndsNextDay)
+                                                {
+                                                    <span class="wasla-branch-hours__next" data-branch-next-day>(@L["PlatformManagement.Branch.HoursNextDay"])</span>
+                                                }
+                                            </li>
+                                        }
+                                    </ul>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+    </section>
+</div>
