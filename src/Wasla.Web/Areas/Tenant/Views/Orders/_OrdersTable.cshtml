@@ -104,6 +104,7 @@
                             OrderCode = o.ExternalOrderCode,
                             OrderTotal = OrderUiHelper.FormatMoney(o.TotalAmount),
                             CanManageOrders = canManageOrders,
+                            AutoApproveUnconfirmed = o.AutoApproveUnconfirmed,
                             ButtonSizeClass = "btn-sm"
                         })
                     </td>

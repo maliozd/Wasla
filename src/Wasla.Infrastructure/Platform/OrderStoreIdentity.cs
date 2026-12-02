@@ -25,9 +25,20 @@ internal static class OrderStoreIdentity
         if (order.StoreId is null)
             return OrderStoreMatch.NotRecorded;
 
-        return ProviderIdentifier.Same(order.StoreId, connection.StoreId) && SameSupplier(order.SupplierId, connection.SupplierId)
+        return SameStore(order.StoreId, order.SupplierId, connection)
             ? OrderStoreMatch.Same
             : OrderStoreMatch.Different;
+    }
+
+    /// <summary>
+    /// Whether a recorded store and supplier still name the connection's: the rule above, also used for the store
+    /// snapshot of a platform branch or menu command (WAS-269).
+    /// </summary>
+    internal static bool SameStore(string storeId, string? supplierId, PlatformConnection connection)
+    {
+        ArgumentNullException.ThrowIfNull(storeId);
+        ArgumentNullException.ThrowIfNull(connection);
+        return ProviderIdentifier.Same(storeId, connection.StoreId) && SameSupplier(supplierId, connection.SupplierId);
     }
 
     private static bool SameSupplier(string? recorded, string? current)

@@ -5,8 +5,9 @@ namespace Wasla.Application.Abstractions.Orders;
 public interface IOrderAutoApproveService
 {
     /// <summary>
-    /// Applies tenant auto-approve and optional receipt print job for a newly inserted order.
-    /// No-op when settings are disabled or the order is not eligible.
+    /// Runs the automatic approval the order was stored with (WAS-178), then the automatic receipt after a successful
+    /// approval. The same call serves a new order right after its insert and the Worker's recovery after a stop. No-op
+    /// when no approval is pending, the order is not New, or the settings no longer allow it (which ends a pending one).
     /// </summary>
     Task ProcessNewlyInsertedOrderAsync(
         Guid tenantId,

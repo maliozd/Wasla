@@ -1368,6 +1368,12 @@
   <data name="Orders.StoreNotConfirmed" xml:space="preserve">
     <value>Not sent to the platform: this order could not be confirmed as belonging to the store that is connected now. Manage it in the platform's own panel.</value>
   </data>
+  <data name="Orders.AutoApproveUnconfirmedTitle" xml:space="preserve">
+    <value>Acceptance not confirmed</value>
+  </data>
+  <data name="Orders.AutoApproveUnconfirmed" xml:space="preserve">
+    <value>The result of the automatic acceptance is unknown. Wasla sends no further request to the platform for this order. Check the order on the platform's own panel; Wasla picks up its status at the next sync.</value>
+  </data>
   <data name="Orders.MarkReady" xml:space="preserve">
     <value>Mark ready</value>
   </data>
@@ -1996,7 +2002,7 @@
     <value>Trendyol GO</value>
   </data>
   <data name="PlatformConnections.TrendyolStoreIdHelp" xml:space="preserve">
-    <value>For Trendyol GO, Store Id is used as the supplier id.</value>
+    <value>The Restoran ID (restaurant ID) in the Trendyol GO panel. Fill in both fields for menu operations. If Supplier Id is left empty, Wasla also uses this value as the supplier id.</value>
   </data>
   <data name="PlatformConnections.Actions" xml:space="preserve">
     <value>Actions</value>
@@ -2077,7 +2083,7 @@
     <value>Enter a valid email address.</value>
   </data>
   <data name="PlatformConnections.SupplierIdHelp" xml:space="preserve">
-    <value>Supplier id for Trendyol GO package endpoints. Store Id is used when left empty.</value>
+    <value>The Cari numarası (account number) in the Trendyol GO panel. It is used to read the branch list.</value>
   </data>
   <data name="PlatformConnections.ExecutorEmailHelp" xml:space="preserve">
     <value>Required for Trendyol GO real API requests as the x-executor-user header.</value>

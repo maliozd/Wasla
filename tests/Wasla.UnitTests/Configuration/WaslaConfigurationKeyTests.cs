@@ -172,7 +172,7 @@ public sealed partial class WaslaConfigurationKeyTests
         new ServiceCollection().AddWaslaInfrastructure(configuration);
 
         Assert.Equal(
-            new[] { "Email", "Platform:TrendyolGo", "Platform:Yemeksepeti", "Platforms:ProviderMode", "TrendyolGoMealWebhookPilot", "Wasla:TenantOnboarding" },
+            new[] { "Email", "Platform:TrendyolGo", "Platform:Yemeksepeti", "Platforms:ProviderMode", "TrendyolGoMealWebhookPilot", "Wasla:PlatformManagement", "Wasla:TenantOnboarding" },
             configuration.Paths);
     }
 
@@ -347,6 +347,9 @@ public sealed partial class WaslaConfigurationKeyTests
             .Select(p => $"{SignupOptions.SectionName}:{nameof(SignupOptions.Draft)}:{p.Name}"));
         approved.UnionWith(typeof(PhoneVerificationOptions).GetProperties()
             .Select(p => $"{SignupOptions.SectionName}:{nameof(SignupOptions.PhoneVerification)}:{p.Name}"));
+        // The rollout gate of platform branch and menu management (WAS-268): Enabled and the TenantIds allowlist.
+        approved.UnionWith(typeof(PlatformManagementOptions).GetProperties()
+            .Select(p => $"{PlatformManagementOptions.SectionName}:{p.Name}"));
 
         return approved.Contains(key) || approved.Any(a => a.StartsWith(key + ":", StringComparison.Ordinal));
     }

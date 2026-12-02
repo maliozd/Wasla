@@ -1368,6 +1368,12 @@
   <data name="Orders.StoreNotConfirmed" xml:space="preserve">
     <value>Не отправлено на платформу: не удалось подтвердить, что этот заказ относится к магазину, который подключён сейчас. Обработайте его в панели самой платформы.</value>
   </data>
+  <data name="Orders.AutoApproveUnconfirmedTitle" xml:space="preserve">
+    <value>Принятие не подтверждено</value>
+  </data>
+  <data name="Orders.AutoApproveUnconfirmed" xml:space="preserve">
+    <value>Результат автоматического принятия неизвестен. Wasla больше не отправляет платформе запросы по этому заказу. Проверьте статус заказа в панели самой платформы; Wasla получит его при следующей синхронизации.</value>
+  </data>
   <data name="Orders.MarkReady" xml:space="preserve">
     <value>Отметить готовность</value>
   </data>
@@ -1996,7 +2002,7 @@
     <value>Trendyol GO</value>
   </data>
   <data name="PlatformConnections.TrendyolStoreIdHelp" xml:space="preserve">
-    <value>Для Trendyol GO в качестве идентификатора поставщика используется Store Id.</value>
+    <value>Restoran ID (идентификатор ресторана) в панели Trendyol GO. Для операций с меню заполните оба поля. Если поле «Идентификатор поставщика» оставить пустым, Wasla также использует это значение как идентификатор поставщика.</value>
   </data>
   <data name="PlatformConnections.Actions" xml:space="preserve">
     <value>Действия</value>
@@ -2077,7 +2083,7 @@
     <value>Введите действительный адрес электронной почты.</value>
   </data>
   <data name="PlatformConnections.SupplierIdHelp" xml:space="preserve">
-    <value>Идентификатор поставщика для конечных точек пакета Trendyol GO. Идентификатор магазина используется, если он оставлен пустым.</value>
+    <value>Cari numarası (номер контрагента) в панели Trendyol GO. Используется для чтения списка филиалов.</value>
   </data>
   <data name="PlatformConnections.ExecutorEmailHelp" xml:space="preserve">
     <value>Требуется для реальных запросов Trendyol GO API в качестве заголовка x-executor-user.</value>

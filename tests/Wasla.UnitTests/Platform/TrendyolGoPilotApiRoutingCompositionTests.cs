@@ -8,6 +8,7 @@ using Wasla.Infrastructure.DependencyInjection;
 using Wasla.Infrastructure.Platform.TrendyolGo.Webhooks;
 using Wasla.Integrations.Platform;
 using Wasla.Integrations.Platform.Dtos;
+using Wasla.Integrations.Platform.StoreMenu;
 using Wasla.Integrations.Platform.TrendyolGo;
 
 namespace Wasla.UnitTests.Platform;
@@ -98,14 +99,140 @@ public sealed class TrendyolGoPilotApiRoutingCompositionTests
         Assert.Empty(_requests);
     }
 
-    private ServiceProvider Compose(bool enabled)
+    // ---- Menu calls (WAS-271) go through the same router ----
+
+    private static readonly string[] MenuOperations = ["read-menu", "set-product-status"];
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task PilotConnection_MenuCallsGoToTheStageApi_WhetherOrNotThePilotIsEnabled(bool enabled)
+    {
+        await using var provider = Compose(enabled);
+        var menu = Menu(provider);
+
+        foreach (var operation in MenuOperations)
+            await RunMenuAsync(menu, operation, PilotConnection(new CountingCredentials()));
+        foreach (var operation in MenuOperations)
+            await RunMenuAsync(menu, operation, Connection(Guid.NewGuid(), "200412", "9423", active: true, new CountingCredentials()));
+
+        Assert.Equal([Stage, Stage, Production, Production], _requests.Select(r => r.Host));
+        Assert.All(_requests, r => Assert.StartsWith("/integrator/product/meal/suppliers/", r.AbsolutePath, StringComparison.Ordinal));
+    }
+
+    public static TheoryData<string, string?, string, bool, string> PilotIdThatNoLongerMatchesForMenuCalls()
+    {
+        var data = new TheoryData<string, string?, string, bool, string>();
+        foreach (var operation in MenuOperations)
+        {
+            data.Add("other seller", "107386", PilotStore, true, operation);
+            data.Add("other store", PilotSeller, "1332", true, operation);
+            data.Add("no seller or store", null, "", true, operation);
+            data.Add("inactive", PilotSeller, PilotStore, false, operation);
+        }
+
+        return data;
+    }
+
+    [Theory]
+    [MemberData(nameof(PilotIdThatNoLongerMatchesForMenuCalls))]
+    public async Task PilotConnectionThatNoLongerMatches_MenuCallIsRefused_BeforeCredentialsAreRead_AndSendsNoRequest(
+        string reason, string? supplier, string store, bool active, string operation)
+    {
+        _ = reason;
+        await using var provider = Compose(enabled: false);
+        var credentials = new CountingCredentials();
+
+        await Assert.ThrowsAsync<InvalidOperationException>(
+            () => RunMenuAsync(Menu(provider), operation, Connection(PilotId, supplier, store, active, credentials)));
+
+        Assert.Equal(0, credentials.Calls);
+        Assert.Empty(_requests);
+    }
+
+    /// <summary>WAS-270: the branch read and write follow the same rule as the order calls.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task PilotConnection_BranchCallsGoToTheStageApi_WhetherOrNotThePilotIsEnabled(bool enabled)
+    {
+        await using var provider = Compose(enabled);
+        var store = provider.GetRequiredService<IPlatformStoreClient>();
+        var other = Connection(Guid.NewGuid(), "200412", "9423", active: true, new CountingCredentials());
+
+        Assert.True((await store.ReadBranchAsync(PilotConnection(new CountingCredentials()), Ct)).IsSuccess);
+        Assert.True((await store.SetBranchStatusAsync(PilotConnection(new CountingCredentials()), PlatformBranchStatus.Closed, Ct)).IsSuccess);
+        Assert.True((await store.ReadBranchAsync(other, Ct)).IsSuccess);
+        Assert.True((await store.SetBranchStatusAsync(other, PlatformBranchStatus.Closed, Ct)).IsSuccess);
+
+        Assert.Equal(
+            [
+                $"{Stage}/integrator/store/meal/suppliers/{PilotSeller}/stores",
+                $"{Stage}/integrator/store/meal/suppliers/{PilotSeller}/stores/{PilotStore}/status",
+                $"{Production}/integrator/store/meal/suppliers/200412/stores",
+                $"{Production}/integrator/store/meal/suppliers/200412/stores/9423/status"
+            ],
+            _requests.Select(r => r.Host + r.AbsolutePath));
+    }
+
+    [Theory]
+    [InlineData("other seller", "107386", PilotStore, true)]
+    [InlineData("other store", PilotSeller, "1332", true)]
+    [InlineData("no seller or store", null, "", true)]
+    [InlineData("inactive", PilotSeller, PilotStore, false)]
+    public async Task PilotConnectionThatNoLongerMatches_BranchCallsAreRefused_BeforeCredentialsAreRead_AndSendNoRequest(
+        string reason, string? supplier, string store, bool active)
+    {
+        _ = reason;
+        await using var provider = Compose(enabled: false);
+        var client = provider.GetRequiredService<IPlatformStoreClient>();
+        var credentials = new CountingCredentials();
+        var connection = Connection(PilotId, supplier, store, active, credentials);
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => client.ReadBranchAsync(connection, Ct));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => client.SetBranchStatusAsync(connection, PlatformBranchStatus.Open, Ct));
+
+        Assert.Equal(0, credentials.Calls);
+        Assert.Empty(_requests);
+    }
+
+    /// <summary>A stage base URL configured for the deployment (the E1 environment) is used exactly as configured.</summary>
+    [Fact]
+    public async Task AConfiguredStageBaseUrl_IsUsedAsIs_ForMenuCalls()
+    {
+        await using var provider = Compose(enabled: false, baseUrl: "https://" + Stage);
+        var connection = Connection(Guid.NewGuid(), "200412", "9423", active: true, new CountingCredentials());
+
+        foreach (var operation in MenuOperations)
+            await RunMenuAsync(Menu(provider), operation, connection);
+
+        Assert.Equal(
+            [
+                "https://" + Stage + "/integrator/product/meal/suppliers/200412/stores/9423/products",
+                "https://" + Stage + "/integrator/product/meal/suppliers/200412/stores/9423/products/1/status"
+            ],
+            _requests.Select(r => r.AbsoluteUri));
+    }
+
+    private static TrendyolGoMenuClient Menu(ServiceProvider provider) =>
+        Assert.IsType<TrendyolGoMenuClient>(Assert.Single(provider.GetServices<IPlatformMenuClient>()));
+
+    private static Task RunMenuAsync(TrendyolGoMenuClient client, string operation, ProviderConnectionContext connection) =>
+        operation switch
+        {
+            "read-menu" => client.ReadMenuAsync(connection, Ct),
+            "set-product-status" => client.SetProductSaleStatusAsync(connection, "1", PlatformSaleStatus.Passive, Ct),
+            _ => throw new ArgumentOutOfRangeException(nameof(operation))
+        };
+
+    private ServiceProvider Compose(bool enabled, string baseUrl = "https://" + Production)
     {
         var configuration = new ConfigurationBuilder()
             .AddInMemoryCollection(new Dictionary<string, string?>
             {
                 ["Platforms:ProviderMode"] = "Real",
                 ["ConnectionStrings:CentralDb"] = "Server=unused;Database=unused",
-                ["Platform:TrendyolGo:BaseUrl"] = "https://" + Production,
+                ["Platform:TrendyolGo:BaseUrl"] = baseUrl,
                 ["TrendyolGoMealWebhookPilot:Enabled"] = enabled ? "true" : "false",
                 ["TrendyolGoMealWebhookPilot:TenantId"] = Guid.NewGuid().ToString(),
                 ["TrendyolGoMealWebhookPilot:PlatformConnectionId"] = PilotId.ToString(),
@@ -167,9 +294,12 @@ public sealed class TrendyolGoPilotApiRoutingCompositionTests
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
             requests.Enqueue(request.RequestUri!);
+            var body = request.RequestUri!.AbsolutePath.EndsWith("/stores", StringComparison.Ordinal)
+                ? $$"""{"restaurants":[{"id":{{PilotStore}},"workingStatus":"OPEN"},{"id":9423,"workingStatus":"OPEN"}],"totalPages":1,"totalElements":2}"""
+                : """{"page":0,"size":50,"totalPages":0,"totalCount":0,"content":[]}""";
             return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
             {
-                Content = new StringContent("""{"page":0,"size":50,"totalPages":0,"totalCount":0,"content":[]}""", Encoding.UTF8, "application/json")
+                Content = new StringContent(body, Encoding.UTF8, "application/json")
             });
         }
     }

@@ -229,8 +229,19 @@ public sealed class OrderSyncService : IOrderSyncService
             mockGenerationScope?.Dispose();
         }
 
+        // WAS-178: after the provider statuses of this pass are stored, run what a stopped process left on its orders.
+        if (!stopped)
+            await _ingestion.RecoverPendingAutomationAsync(tenantId, db, ct).ConfigureAwait(false);
+
         swTenant.Stop();
         return Summarize(tenantId, connectionResults, swTenant.ElapsedMilliseconds, "sync") with { WasNotOrdersTenant = stopped };
+    }
+
+    /// <summary>The recovery of one tenant's pending new-order automation on its own context (WAS-178); for tests.</summary>
+    internal async Task RecoverPendingAutomationAsync(Guid tenantId, CancellationToken ct)
+    {
+        await using var db = await _tenantDbFactory.CreateAsync(tenantId, ct).ConfigureAwait(false);
+        await _ingestion.RecoverPendingAutomationAsync(tenantId, db, ct).ConfigureAwait(false);
     }
 
     /// <summary>

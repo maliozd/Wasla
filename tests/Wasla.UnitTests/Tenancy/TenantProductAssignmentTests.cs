@@ -109,6 +109,28 @@ public sealed class TenantProductAssignmentTests : IDisposable
     public async Task AMissingTenant_IsNotServed()
     {
         Assert.False(await new TenantProductReader(Central()).IsOrdersTenantAsync(Guid.NewGuid(), Ct));
+        Assert.False(await new TenantProductReader(Central()).IsActiveOrdersTenantAsync(Guid.NewGuid(), Ct));
+    }
+
+    /// <summary>The active check uses the Worker's rule (<see cref="OrdersTenantQueries.ActiveOrdersTenants"/>); the product check ignores activity.</summary>
+    [Theory]
+    [InlineData(TenantProduct.Orders, true, true, true)]
+    [InlineData(TenantProduct.Orders, false, true, false)]
+    [InlineData(TenantProduct.Pos, true, false, false)]
+    [InlineData(TenantProduct.MovingToOrders, true, false, false)]
+    [InlineData(TenantProduct.Pos, false, false, false)]
+    public async Task OnlyAnActiveOrdersTenant_IsAnActiveOrdersTenant(TenantProduct product, bool active, bool onOrders, bool activeOnOrders)
+    {
+        var tenant = await AddTenantAsync(product);
+        await using (var central = Central())
+        {
+            central.Tenants.Single(t => t.Id == tenant.Id).IsActive = active;
+            await central.SaveChangesAsync(Ct);
+        }
+
+        var reader = new TenantProductReader(Central());
+        Assert.Equal(onOrders, await reader.IsOrdersTenantAsync(tenant.Id, Ct));
+        Assert.Equal(activeOnOrders, await reader.IsActiveOrdersTenantAsync(tenant.Id, Ct));
     }
 
     // ---- Worker: the sync service --------------------------------------------------------------------------------
@@ -522,6 +544,8 @@ public sealed class TenantProductAssignmentTests : IDisposable
     private sealed class FixedProducts(bool served) : ITenantProductReader
     {
         public Task<bool> IsOrdersTenantAsync(Guid tenantId, CancellationToken ct) => Task.FromResult(served);
+
+        public Task<bool> IsActiveOrdersTenantAsync(Guid tenantId, CancellationToken ct) => Task.FromResult(served);
     }
 
     /// <summary>Fails the test if a tenant database is opened.</summary>

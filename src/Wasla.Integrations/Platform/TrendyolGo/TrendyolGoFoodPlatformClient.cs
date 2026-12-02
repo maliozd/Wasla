@@ -1,6 +1,5 @@
 ﻿using System.Diagnostics;
 using System.Net;
-using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
@@ -92,19 +91,12 @@ public sealed class TrendyolGoFoodPlatformClient : IFoodPlatformClient
 
     public TimeSpan? MaxFetchWindow => FetchWindowLength;
 
-    private static string? ResolveSupplierId(ProviderConnectionContext connection)
-    {
-        if (!string.IsNullOrWhiteSpace(connection.SupplierId)) return connection.SupplierId.Trim();
-        if (!string.IsNullOrWhiteSpace(connection.StoreId)) return connection.StoreId.Trim();
-        return null;
-    }
-
     public async Task<IReadOnlyCollection<ExternalOrderDto>> FetchOrdersAsync(
         ProviderConnectionContext connection,
         OrderFetchWindow window,
         CancellationToken ct)
     {
-        var supplierId = ResolveSupplierId(connection);
+        var supplierId = TrendyolGoRequests.ResolveSupplierId(connection);
         if (string.IsNullOrWhiteSpace(supplierId))
             throw new InvalidOperationException("SupplierId could not be resolved (SupplierId and StoreId are empty)");
 
@@ -209,7 +201,7 @@ public sealed class TrendyolGoFoodPlatformClient : IFoodPlatformClient
 
             if (resp.StatusCode == HttpStatusCode.TooManyRequests && attempt < MaxThrottledRetries)
             {
-                var (delay, source) = ThrottleDelay(resp.Headers.RetryAfter);
+                var (delay, source) = TrendyolGoRequests.ThrottleDelay(resp.Headers.RetryAfter, _time);
                 _logger.LogWarning(
                     "Provider throttled the request; retrying the same page. Provider={Provider} Operation={Operation} StatusCode={StatusCode} Page={Page} Attempt={Attempt} RetryDelayMs={RetryDelayMs} RetryDelaySource={RetryDelaySource}",
                     "TrendyolGo",
@@ -230,24 +222,6 @@ public sealed class TrendyolGoFoodPlatformClient : IFoodPlatformClient
             return await JsonSerializer.DeserializeAsync<TrendyolGoPackagesResponse>(stream, JsonOptions, ct)
                 ?? new TrendyolGoPackagesResponse();
         }
-    }
-
-    /// <summary>
-    /// <c>Retry-After</c> as seconds or as an HTTP date, kept between zero and <see cref="MaxThrottleDelay"/>;
-    /// <see cref="DefaultThrottleDelay"/> when the header is missing or cannot be parsed.
-    /// </summary>
-    private (TimeSpan Delay, string Source) ThrottleDelay(RetryConditionHeaderValue? retryAfter)
-    {
-        TimeSpan? requested = retryAfter?.Delta;
-        if (requested is null && retryAfter?.Date is { } date)
-            requested = date - _time.GetUtcNow();
-
-        if (requested is not { } value)
-            return (DefaultThrottleDelay, "fallback");
-
-        if (value < TimeSpan.Zero)
-            value = TimeSpan.Zero;
-        return (value > MaxThrottleDelay ? MaxThrottleDelay : value, "retry-after");
     }
 
     private void AddPackages(
@@ -420,40 +394,11 @@ public sealed class TrendyolGoFoodPlatformClient : IFoodPlatformClient
             new("TrendyolGo RejectOrder: the stored package has no complete item id list.");
     }
 
-    private async Task<HttpRequestMessage> BuildRequestAsync(HttpMethod method, string path, ProviderConnectionContext connection, string supplierId, CancellationToken ct)
-    {
-        // Every request is built here, so a connection the host routes elsewhere never reaches the deployment's API and
-        // no other connection reaches its API. Routing is decided before the credentials are read.
-        var requestUri = _apiRouter.ApiFor(connection) is { } api
-            ? new Uri(api, path.TrimStart('/'))
-            : new Uri(path, UriKind.Relative);
+    private Task<HttpRequestMessage> BuildRequestAsync(HttpMethod method, string path, ProviderConnectionContext connection, string supplierId, CancellationToken ct) =>
+        TrendyolGoRequests.BuildAsync(method, path, connection, supplierId, _apiRouter, _options.Value.AgentName, ct);
 
-        // Resolved for this request only, like every request of a fetch or an action.
-        var credentials = await connection.Credentials.GetCredentialsAsync(ct);
-        var basicCredentials = Convert.ToBase64String(Encoding.UTF8.GetBytes($"{credentials.ApiKey}:{credentials.ApiSecret}"));
-
-        var req = new HttpRequestMessage(method, requestUri);
-        req.Headers.Authorization = new AuthenticationHeaderValue("Basic", basicCredentials);
-        req.Headers.Add("x-agentname", _options.Value.AgentName);
-
-        req.Headers.Add("x-executor-user", connection.ExecutorEmail
-            ?? throw new InvalidOperationException("ExecutorEmail not set on PlatformConnection"));
-
-        req.Headers.UserAgent.Clear();
-        req.Headers.TryAddWithoutValidation("User-Agent", $"{supplierId} - {_options.Value.AgentName}");
-
-        return req;
-    }
-
-    private string EnsureSupplierAndExecutor(ProviderConnectionContext connection)
-    {
-        var supplierId = ResolveSupplierId(connection);
-        if (string.IsNullOrWhiteSpace(supplierId))
-            throw new InvalidOperationException("SupplierId could not be resolved (SupplierId and StoreId are empty)");
-        if (string.IsNullOrWhiteSpace(connection.ExecutorEmail))
-            throw new InvalidOperationException("ExecutorEmail not set on PlatformConnection");
-        return supplierId;
-    }
+    private static string EnsureSupplierAndExecutor(ProviderConnectionContext connection) =>
+        TrendyolGoRequests.EnsureSupplierAndExecutor(connection);
 
     private ExternalOrderDto MapToExternalOrderDto(TrendyolGoPackage package)
     {

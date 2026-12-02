@@ -52,6 +52,7 @@ The local CLI command `create-user` assigns the same five roles by name and appl
 | `CanViewLiveScreen` | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `CanViewReports` | ✓ | ✓ | | | ✓ |
 | `ManagePlatformConnections` (named policy) | ✓ | | | | |
+| `CanManagePlatformStoreAndMenu` (WAS-268) | ✓ | ✓ | | | |
 | `AuthenticatedTenantUser` (any assignable role; used by the API's `/api/auth/me`) | ✓ | ✓ | ✓ | ✓ | ✓ |
 
 Obsolete `Staff` is not listed in any of these policies.
@@ -76,12 +77,43 @@ These are the primary Web surfaces that apply the policies (not an exhaustive ac
 | Print Bridge device security (tokens, etc.) | `CanManageDeviceSecurity` | Security-sensitive Print Bridge actions |
 | Dashboard / reports and their CSV, PDF and Excel export (`GET /reports/export`, WAS-184) | `CanViewReports` | `DashboardController`, `ReportsController` |
 | Guided setup and order training (card, section panels, commands, practice order) | `TenantOwner` | `GuidedSetupController` and `GuidedDemoController` class-level; nav `CanUseGuidedSetup`. See [onboarding.md](onboarding.md) |
+| Platform branch status and product sale status: the branch and menu screens and every branch or product write | `CanManagePlatformStoreAndMenu`, plus the rollout gate | None yet: the screens come with A2 (WAS-273) and B2 (WAS-274). See [Platform branch and menu management](#platform-branch-and-menu-management-was-268) |
 
 `PrintBridgeController` is authenticated under the tenant scheme; individual actions apply device vs security vs manual-print policies as above.
 
 `BranchesController` is a settings page inside the current tenant. It is not a multi-location model. Extra restaurant locations are separate tenants. See [tenancy.md](../architecture/tenancy.md).
 
 Central admin uses scheme `WaslaCentralAdmin` and is outside this tenant role matrix.
+
+## Platform branch and menu management (WAS-268)
+
+**Source:** `WaslaTenantPolicies.CanManagePlatformStoreAndMenu`, `PlatformManagementOptions` (`src/Wasla.Infrastructure/Options/PlatformManagementOptions.cs`), `IPlatformManagementGate` (`src/Wasla.Application/Abstractions/PlatformManagement/`) and `PlatformManagementRequiredAttribute` (`src/Wasla.Web/Security/`). The rules come from the decision record, [platform-store-management.md](../integrations/platform-store-management.md#roles-and-rollout-gate).
+
+- **Policy.** `CanManagePlatformStoreAndMenu` admits Owner and Manager (owner decision 2026-11-29). Kitchen, Cashier and Viewer are refused.
+  - It is not `ManagePlatformConnections`. That policy stays Owner-only, means connection and credential management, and no controller uses it.
+  - Platform connections and their credentials keep `CanManageTenantSettings`.
+- **Rollout gate.** Configuration section `Wasla:PlatformManagement`: `Enabled` (default `false`) and `TenantIds`, the allowlist.
+  - A tenant is inside the gate only when `Enabled` is true and its tenant id is listed. A missing section means off.
+  - An entry that is not a tenant id (empty, not a GUID, or the empty GUID) stops startup, whether the gate is enabled or not.
+  - Web, Api and Worker bind and validate the section through `AddWaslaInfrastructure` and read it once at startup. Web and Worker must get the same values; a change takes effect when they restart.
+- **Server-side check.** `IPlatformManagementGate.CheckTenantAsync` checks the gate first. Then it reads CentralDb again and requires the tenant to be active and assigned to Orders (`ITenantProductReader.IsActiveOrdersTenantAsync`, the rule of the Worker's tenant list). A tenant outside the gate costs no read. A tenant that is missing, inactive, on POS or between the products is refused, also while tenant resolution still holds it in its cache.
+- **Web entry points** carry three attributes:
+  - `[Authorize(Policy = CanManagePlatformStoreAndMenu)]` in the tenant area;
+  - `[PlatformManagementRequired]`, the gate check;
+  - on every write, `[ValidateAntiForgeryToken]`.
+- **Order of the answers.**
+  1. No session, or another tenant's session: sign-in.
+  2. A role outside the policy: the access-denied page.
+  3. A write without a valid antiforgery token: 400.
+  4. Outside the gate, inactive, or not on Orders: 404 without a body. The action, its service and the provider are not reached.
+- **Not covered here.** The gate does not check the platform connection or the platform's capability. The Application service (C4, WAS-269) checks that the connection is this tenant's and active, and answers another tenant's connection or product as "not found".
+- **Worker.** A Worker round visits only `IPlatformManagementGate.OpenTenantIds`, which is empty while the gate is off, and checks each tenant with `CheckTenantAsync` before any provider call, so a deactivated tenant or one that has left Orders is skipped (C5, WAS-272).
+- **Web only in M1.** No Api endpoint exists. A later one uses the same Application service and policy.
+- **Central Admin** is unchanged and stays read-only.
+- **Tests.**
+  - `PlatformManagementEndpointContractTests` reads every endpoint Web maps. A platform management endpoint must be in the tenant area, admit exactly this policy, carry the gate and validate antiforgery on writes. Every real one must also be in the HTTP matrix.
+  - `PlatformManagementWebAccessTests` runs that matrix through the real tenant pipeline: every role, another tenant's session, the gate off, the gate on for other tenants only, and a tenant that has left Orders or has been deactivated. Every case runs on each listed entry point.
+  - No branch or menu endpoint exists yet, so the matrix runs on a test-only probe endpoint. A2 and B2 list theirs in `PlatformManagementWebAccessTests.RealEntries`, which runs every case on them.
 
 ## Landing page after sign-in
 
@@ -142,7 +174,7 @@ Wasla.Api uses the same policies as Web, registered from the same table, after t
   - an endpoint admits other roles than its Web policy.
 - Limitation: the test names each endpoint's Web policy by hand (for example `CanManageTenantSettings` for branches); it does not read the paired Web controller's `[Authorize]`. If a Web screen moved to another policy, the API endpoint and this test would keep the old one until both are updated together.
 
-The API has no endpoints for notification settings, product tours, operational mode, order lifecycle actions, receipt printers, users or account settings; those exist only on Web.
+The API has no endpoints for notification settings, product tours, operational mode, order lifecycle actions, receipt printers, users, account settings or platform branch and menu management; those exist only on Web.
 
 ## Related docs
 

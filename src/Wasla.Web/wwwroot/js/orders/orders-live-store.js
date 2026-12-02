@@ -67,6 +67,7 @@
       order.receivedAtUtc || "",
       order.placedAtUtc || "",
       order.deliveredAtUtc || "",
+      order.autoApproveUnconfirmed === true ? "unconfirmed" : "",
       itemPart
     ].join("\u001d");
   }
@@ -251,6 +252,7 @@
       if (order.customerNote != null && typeof order.customerNote !== "string") return { ok: false, reason: "orderNote" };
       if (typeof order.totalAmount !== "number" || !isFinite(order.totalAmount)) return { ok: false, reason: "amount" };
       if (order.changeVersion != null && !isWholeNumber(order.changeVersion)) return { ok: false, reason: "changeVersion" };
+      if (order.autoApproveUnconfirmed != null && typeof order.autoApproveUnconfirmed !== "boolean") return { ok: false, reason: "autoApproveUnconfirmed" };
       if (!Array.isArray(order.items)) return { ok: false, reason: "items" };
       for (let n = 0; n < order.items.length; n++) {
         const item = order.items[n];
@@ -839,8 +841,37 @@ function attachBrowser(O, global, api) {
     return [];
   }
 
+  // WAS-178: the automatic accept's result is unknown. Wasla sends no accept or reject for the order (the server
+  // refuses both), so the card tells the operator to check the order on the provider's panel instead.
+  function isAutoApproveUnconfirmed(order) {
+    return order.status === "New" && order.autoApproveUnconfirmed === true && !order.isDemo;
+  }
+
+  function fillAutoApproveNotice(container) {
+    const note = document.createElement("div");
+    note.className = "wasla-orders-actions-note";
+    note.setAttribute("role", "status");
+    const title = document.createElement("strong");
+    title.className = "wasla-orders-actions-note__title";
+    title.textContent = message("ordersAutoApproveUnconfirmedTitle");
+    const text = document.createElement("span");
+    text.className = "wasla-orders-actions-note__text";
+    text.textContent = message("ordersAutoApproveUnconfirmed");
+    note.appendChild(title);
+    note.appendChild(text);
+    container.appendChild(note);
+  }
+
   function fillActions(container, order) {
     while (container.firstChild) container.removeChild(container.firstChild);
+    const unconfirmed = isAutoApproveUnconfirmed(order);
+    container.setAttribute("data-auto-approve-unconfirmed", unconfirmed ? "true" : "false");
+    if (unconfirmed) {
+      container.hidden = false;
+      container.removeAttribute("data-tour");
+      fillAutoApproveNotice(container);
+      return;
+    }
     const buttons = actionButtons(order.status, !!order.isDemo);
     if (!buttons.length) {
       container.hidden = true;
@@ -1568,8 +1599,10 @@ function attachBrowser(O, global, api) {
     setText(card.querySelector("[data-elapsed]"), formatElapsed(serverTimeUtc, orderTimeUtc(order)));
     markReceivedDay(card.querySelector("[data-received-row]"), orderTimeUtc(order), serverTimeUtc);
     setText(card.querySelector("[data-order-time-label]"), orderTimeLabel(order));
-    if (statusChanged) {
-      const actions = card.querySelector("[data-order-actions]");
+    const actions = card.querySelector("[data-order-actions]");
+    const noticeChanged = !!actions
+      && (actions.getAttribute("data-auto-approve-unconfirmed") === "true") !== isAutoApproveUnconfirmed(order);
+    if (statusChanged || noticeChanged) {
       if (actions) fillActions(actions, order);
     } else {
       // The confirmation dialog reads the order's total from its buttons.
