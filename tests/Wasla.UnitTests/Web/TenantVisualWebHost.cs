@@ -86,12 +86,10 @@ internal sealed class TenantVisualWebHost : IAsyncDisposable
     /// <paramref name="seed"/> adds fake rows to the tenant database after the standard seed (it receives the seed time),
     /// for example a large set of active orders.
     /// <paramref name="configureServices"/> runs after the application's registrations, to replace a service such as a
-    /// provider client with a fake.
+    /// provider client with a scripted fake.
     /// </summary>
     public static Task<TenantVisualWebHost> StartAsync(
-        bool tenantInSetup = false,
-        IReadOnlyDictionary<string, string?>? configuration = null,
-        Action<TenantDbContext, DateTime>? seed = null,
+        bool tenantInSetup = false, IReadOnlyDictionary<string, string?>? configuration = null, Action<TenantDbContext, DateTime>? seed = null,
         Action<IServiceCollection>? configureServices = null) =>
         StartAsync(TenantOperationsRulesTests.RepoFile("src", "Wasla.Web", "wwwroot"), "http://127.0.0.1:0", tenantInSetup, configuration, seed, configureServices);
 
@@ -538,7 +536,7 @@ internal sealed class TenantVisualWebHost : IAsyncDisposable
     }
 
     private const string YemeksepetiStoreId = "YS-1001";
-    private const string TrendyolStoreId = "TY-2002";
+    internal const string TrendyolStoreId = "TY-2002";
     private const string TrendyolSupplierId = "5501";
 
     /// <summary>

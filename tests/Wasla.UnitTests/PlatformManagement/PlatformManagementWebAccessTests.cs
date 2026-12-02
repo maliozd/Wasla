@@ -15,8 +15,7 @@ namespace Wasla.UnitTests.PlatformManagement;
 /// are answered before the action, and its own tests show what its service and the provider receive.
 /// </param>
 /// <param name="Form">
-/// The fields a POST sends besides the antiforgery token, so an admitted write is a valid request and its answer cannot be
-/// mistaken for a refused token (400). Null for none.
+/// The fields a write posts besides the antiforgery token, so an admitted request reaches its action with a valid form.
 /// </param>
 public sealed record PlatformManagementEntryPoint(
     string Route,
@@ -45,30 +44,30 @@ public sealed record PlatformManagementEntryPoint(
 /// <item>A tenant that has left Orders or has been deactivated gets the same 404 within the tenant-resolution cache
 /// window, before anything runs; after it, tenant resolution refuses it as it refuses an inactive tenant.</item>
 /// </list>
-/// The entry probe records where a screen calls its service and so the provider. The menu screen (B2, WAS-274) runs
-/// here as a real entry point; the branch screen (A2, WAS-273) joins when it lands.
+/// The entry probe records where a screen would call its service and so the provider. The real entry points (the entry
+/// page and the branch card, A2 WAS-273) run against one Trendyol GO connection, <see cref="ConnectionId"/>, seeded in
+/// both tenants, with the Mock provider mode's clients.
 /// </summary>
 public sealed class PlatformManagementWebAccessTests
 {
-    /// <summary>
-    /// The connection every host of this matrix seeds in both tenants (<see cref="SeedConnection"/>): an active Trendyol GO
-    /// connection with fake values, so a real entry point that takes a connection id answers an admitted role with its own
-    /// page instead of "not found". The same id in both tenant databases is a different connection in each.
-    /// </summary>
-    public static readonly Guid ConnectionId = Guid.Parse("27400000-0000-4000-8000-0000000c0c0c");
+    /// <summary>The Trendyol GO connection seeded with this id in alpha and in beta, so a real entry point's path is fixed.</summary>
+    public static readonly Guid ConnectionId = Guid.Parse("27300000-0000-4000-8000-000000000273");
 
     /// <summary>
-    /// Real Web entry points of platform branch and menu management. A2 (WAS-273) and B2 (WAS-274) add theirs here, and
-    /// every case of this matrix then runs on them. <c>EveryRealEntryPoint_IsInTheHttpMatrix</c> fails while a mapped
-    /// endpoint that carries the policy or the gate is missing.
+    /// Real Web entry points of platform branch and menu management. Every case of this matrix runs on each of them.
+    /// <c>EveryRealEntryPoint_IsInTheHttpMatrix</c> fails while a mapped endpoint that carries the policy or the gate is
+    /// missing. B2 (WAS-274) adds the menu screen's here.
     /// </summary>
     public static IReadOnlyList<PlatformManagementEntryPoint> RealEntries { get; } =
     [
         // B2 (WAS-274): the menu screen reads the mock menu of the seeded connection. An admitted press reaches the command
         // service and the mock provider, which rejects the unknown product: an answer (200), never a refusal.
-        new("GET platform-management/connections/{connectionId:guid}/menu", $"/platform-management/connections/{ConnectionId:D}/menu", HttpStatusCode.OK),
-        new("POST platform-management/connections/{connectionId:guid}/menu/product-status", $"/platform-management/connections/{ConnectionId:D}/menu/product-status", HttpStatusCode.OK,
-            Form: [new("productId", "matrix-product"), new("status", "passive"), new("idempotencyKey", "0123456789abcdef0123456789abcdef")])
+        new("GET platform-management/connections/{connectionId:guid}/menu", $"/platform-management/connections/{ConnectionId}/menu", HttpStatusCode.OK),
+        new(
+            "POST platform-management/connections/{connectionId:guid}/menu/product-status",
+            $"/platform-management/connections/{ConnectionId}/menu/product-status",
+            HttpStatusCode.OK,
+            Form: [new("productId", "matrix-product"), new("status", "passive"), new("idempotencyKey", "matrix-press")])
     ];
 
     /// <summary>The routes of <see cref="RealEntries"/>.</summary>
@@ -314,33 +313,30 @@ public sealed class PlatformManagementWebAccessTests
             configuration: configuration,
             configureServices: services => services.AddPlatformManagementProbes(),
             storage: storage);
-        SeedConnection(web);
+        foreach (var tenantId in new[] { web.AlphaId, web.BetaId })
+            SeedConnection(web, tenantId);
         return web;
     }
 
-    /// <summary>Seeds <see cref="ConnectionId"/> in both tenants once per storage (several hosts can share one).</summary>
-    private static void SeedConnection(TenantSessionWebHost web)
-    {
-        foreach (var tenantId in new[] { web.AlphaId, web.BetaId })
+    /// <summary>One active Trendyol GO connection with <see cref="ConnectionId"/>, once per tenant database (hosts share storage).</summary>
+    private static void SeedConnection(TenantSessionWebHost web, Guid tenantId) =>
+        web.Tenants.Seed(tenantId, db =>
         {
-            web.Tenants.Seed(tenantId, db =>
+            if (db.PlatformConnections.Any(c => c.Id == ConnectionId))
+                return;
+            db.PlatformConnections.Add(new PlatformConnection
             {
-                if (db.PlatformConnections.Any(c => c.Id == ConnectionId))
-                    return;
-                db.PlatformConnections.Add(new PlatformConnection
-                {
-                    Id = ConnectionId,
-                    Platform = FoodPlatform.TrendyolYemek,
-                    StoreId = "MATRIX-STORE",
-                    SupplierId = "MATRIX-SUPPLIER",
-                    ExecutorEmail = "executor@matrix.test",
-                    EncryptedApiKey = "fake-api-key",
-                    EncryptedApiSecret = "fake-api-secret",
-                    IsActive = true
-                });
+                Id = ConnectionId,
+                Platform = FoodPlatform.TrendyolYemek,
+                StoreId = "MATRIX-STORE",
+                SupplierId = "MATRIX-SUPPLIER",
+                ExecutorEmail = "executor@matrix.test",
+                // Fake markers: the Mock clients read no credential.
+                EncryptedApiKey = "fake-api-key",
+                EncryptedApiSecret = "fake-api-secret",
+                IsActive = true
             });
-        }
-    }
+        });
 
     private static async Task<TenantSessionClient> SignInAsync(TenantSessionWebHost web, Guid tenantId, UserRole role)
     {
