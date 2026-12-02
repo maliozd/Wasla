@@ -125,11 +125,24 @@ Renewal runs from the certbot timer and reloads Nginx. Unknown tenant names unde
 ## Update
 
 1. On a workstation, from the exact commit merged into `master`: `pwsh deploy/linux/publish-release.ps1 -Commit <sha>` (a detached worktree, so local changes never reach the archive). On Windows it also runs in Windows PowerShell 5.1 (`powershell -File deploy/linux/publish-release.ps1 -Commit <sha>`), from any shell including Git Bash: the archive is always written with the Windows `tar.exe` (`%SystemRoot%\System32`), never with a GNU `tar` that comes first on `PATH`. Copy `artifacts/release/wasla-<sha>.tar.gz` to the server and compare its SHA-256.
-2. `sudo wasla-backup PRE-<short-sha>`.
+2. `sudo wasla-backup PRE-<short-sha>`. It must exit 0 and print `backed up and verified <n> database(s)`. At the floor's first install, the floor and status records are written next, after this backup and before step 3 ([The floor release](#the-floor-release)).
 3. `sudo wasla-install-release <archive> <sha>`. It extracts the release beside the others, stops the services and runs the gate with the new release's CLI. Only after the gate has passed does it create `/opt/wasla/releases/<sha>`, switch `current` and start the services, waiting for `/health/ready`.
    - **A failed gate** leaves the services stopped, `current` unchanged and no release directory ([deployment.md](deployment.md#release-order-migrate-every-database-first)).
      - Migrations that already ran stay applied, in CentralDb and in every tenant the gate reached.
      - Fix the failed database, then run the same command again, with the same archive and commit. The gate applies only what is still pending, and the command then continues as above (WAS-278).
+   - **A stop after the gate has passed**, such as a killed session, can leave `/opt/wasla/releases/<sha>` in place while `current` still names the previous release and the services are stopped. The same command then refuses with `already exists`. Never remove the directory to run it again. Finish the switch with the services still stopped:
+     1. Check the new release without migrating: `sudo wasla-cli --release /opt/wasla/releases/<sha> -- migration-status --require-current` exits 0. Otherwise stop, and record the output in the release ticket.
+     2. Switch as the script does. `<previous commit>` is the release that `current` names before the switch:
+
+        ```bash
+        sudo sh -c 'printf "%s\n" <previous commit> > /opt/wasla/previous-release'
+        sudo ln -sfn releases/<sha> /opt/wasla/current.new
+        sudo mv -T /opt/wasla/current.new /opt/wasla/current
+        ```
+
+     3. `readlink -e /opt/wasla/current` names `/opt/wasla/releases/<sha>`, and the services are still stopped. Continue as the install would have: start them with `sudo systemctl start wasla-web wasla-api wasla-worker` and wait for `/health/ready`, or, as `--no-start` does, leave them stopped for the steps that come before the start.
+
+     `sudo wasla-rollback <sha>` switches the same way but starts the services at once. Record the stop and the switch in the release ticket. These steps were run in a container drill on 2026-12-02, once after a stop before the script writes `previous-release` and once after a stop before it renames `current.new` to `current`. Both times the services stayed stopped. They have not been run on the production server.
    - **Whether the previous release can start again** is decided by its own check: `sudo wasla-cli -- migration-status --require-current`, with the CLI of the release `current` names.
      - The check exits 0 only while none of the new release's migrations is applied. Then start it: `sudo systemctl start wasla-web wasla-api wasla-worker`.
      - When the check reports migrations unknown to that build, the previous release cannot start. Finish forward as above, or restore the pre-release backups ([Restore](#restore)).
@@ -176,11 +189,18 @@ A tenant assigned to anything but Orders ([Product assignment](../architecture/t
 ### The floor release
 
 - The floor is the first production release whose commit contains WAS-235, the `dev` merge `530e2ccde3d0f77739489991aff263da02b0657b`. That merge adds the CentralDb migration `20261125185955_AddTenantProduct`. A commit is the floor or later when `git merge-base --is-ancestor 530e2ccde3d0f77739489991aff263da02b0657b <commit>` succeeds.
-- When the floor is installed for the first time, and only then:
+- When the floor is installed for the first time, and only then, between [Update](#update) step 2 and step 3:
   - check that it is the first time: the [release history](#release-history) names no earlier install of the floor or of a later release, the release ticket names no floor, and neither `/opt/wasla/product-floor` nor `/opt/wasla/product-assignment-status` exists. If any of them says otherwise, write neither record and note the conflict in the ticket;
-  - record its commit in the release ticket and on the server: `sudo sh -c 'set -C; echo <commit> > /opt/wasla/product-floor'` (`set -C` refuses to overwrite an existing file);
-  - start the status record with `none` ([Assignment records](#assignment-records));
-  - check that `/opt/wasla/releases/<commit>/RELEASE` names the commit, and that `__EFMigrationsHistory` in `WaslaProd_Central` holds `20261125185955_AddTenantProduct`.
+  - once `PRE-<short-sha>` has been backed up and verified (Update step 2), record its commit in the release ticket and on the server: `sudo sh -c 'set -C; echo <commit> > /opt/wasla/product-floor'` (`set -C` refuses to overwrite an existing file). When the backup failed, write neither record and do not install;
+  - right after it, start the status record with `none` ([Assignment records](#assignment-records));
+  - then install (Update step 3). Once the install has completed, check that `/opt/wasla/releases/<commit>/RELEASE` names the commit, and that `__EFMigrationsHistory` in `WaslaProd_Central` holds `20261125185955_AddTenantProduct`.
+- **That run of `wasla-install-release` is the floor's first install, also when it stops part-way.** Record the stop in the release ticket as an entry of its own, before anything else runs: the commit, the UTC time, where it stopped, which of the release's migrations each database holds, whether `/opt/wasla/releases/<commit>` exists and what `current` names. That entry never says the floor was installed. Running the same command again, or finishing the switch ([Update](#update) step 3), continues the same first install and writes neither record again. The install entry ([Update](#update) step 5) follows once the install has completed.
+- **A return to `PRE-<short-sha>` after that stop** is [case 2](#case-2-no-assignment-other-than-orders-was-ever-made) only when all of these hold:
+  - `PRE-<short-sha>` was backed up and verified before the records were written, and its output is in the release ticket;
+  - `/opt/wasla/product-floor` names the stopped commit, and the status record says `none since <that commit> <time>`, the same line on the server and in the release ticket;
+  - the [release history](#release-history) is trusted and names the stopped run as the floor's first install.
+
+  The restore then restores the `PRE-<short-sha>` files ([Held restore](#held-restore-cases-2-and-3)), and the release older than the floor serves again only as [case 2](#case-2-no-assignment-other-than-orders-was-ever-made) step 2 allows. Otherwise the restore is case 3, which stops before anything is restored while `current` names a release older than the floor: the way out is forward. The return to `PRE-<short-sha>` after a first install that stopped with migrations partly applied was run in a container drill on 2026-12-02, not on the production server.
 - A later install, a reinstall of the floor or a rollback to it writes neither record again. A rebuilt server gets the floor commit back from the ticket, and the status record only as [Assignment records](#assignment-records) allows.
 - The floor runs with every tenant still on Orders before the first assignment other than Orders.
 
@@ -262,7 +282,7 @@ Before anything else, decide which case applies, from the release history, the f
 | Case | When | Procedure |
 |---|---|---|
 | 1. Before the floor | The trusted [release history](#release-history) confirms that the floor was never installed in production, and nothing contradicts it (below) | [Case 1](#case-1-before-the-floor) |
-| 2. Floor installed, no assignment other than Orders ever made | The trusted release history names the floor's first install, `/opt/wasla/product-floor` names the same commit, and the status record says `none` both on the server and in the release ticket | [Held restore](#held-restore-cases-2-and-3), then [Case 2](#case-2-no-assignment-other-than-orders-was-ever-made) |
+| 2. Floor installed, no assignment other than Orders ever made | The trusted release history names the floor's first install, `/opt/wasla/product-floor` names the same commit, and the status record says `none` both on the server and in the release ticket. After a first install of the floor that stopped part-way, only as [The floor release](#the-floor-release) allows | [Held restore](#held-restore-cases-2-and-3), then [Case 2](#case-2-no-assignment-other-than-orders-was-ever-made) |
 | 3. An assignment was made, or the case is unclear | Every other state: the status record says `assigned`; the release history is untrusted; or the floor record or the status record is missing, cannot be read, or disagrees with another record or with the server | [Held restore](#held-restore-cases-2-and-3), then [Case 3](#case-3-an-assignment-was-made-or-the-case-is-unclear) |
 
 The release history confirms case 1 only when all of these hold:
