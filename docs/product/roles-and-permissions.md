@@ -113,7 +113,7 @@ Central admin uses scheme `WaslaCentralAdmin` and is outside this tenant role ma
 - **Tests.**
   - `PlatformManagementEndpointContractTests` reads every endpoint Web maps. A platform management endpoint must be in the tenant area, admit exactly this policy, carry the gate and validate antiforgery on writes. Every real one must also be in the HTTP matrix.
   - `PlatformManagementWebAccessTests` runs that matrix through the real tenant pipeline: every role, another tenant's session, the gate off, the gate on for other tenants only, and a tenant that has left Orders or has been deactivated. Every case runs on each listed entry point.
-  - No branch or menu endpoint exists yet, so the matrix runs on a test-only probe endpoint. A2 and B2 list theirs in `PlatformManagementWebAccessTests.RealEntries`, which runs every case on them.
+  - The matrix runs on a test-only probe endpoint and on every entry point listed in `PlatformManagementWebAccessTests.RealEntries`. The menu screen's two endpoints (B2, WAS-274) are listed; each host of the matrix seeds one Trendyol GO connection with a fixed id in both tenants, so an admitted role reaches the real page or press. The branch endpoints (A2, WAS-273) join when they land.
 
 ## Landing page after sign-in
 

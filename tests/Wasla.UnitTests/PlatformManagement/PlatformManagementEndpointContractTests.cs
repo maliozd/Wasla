@@ -20,9 +20,9 @@ namespace Wasla.UnitTests.PlatformManagement;
 /// never used without that policy;</item>
 /// <item>a write (any method other than GET or HEAD) validates the antiforgery token and never ignores it.</item>
 /// </list>
-/// The branch and menu screens (A2 WAS-273, B2 WAS-274) do not exist yet, so no real endpoint carries the policy today.
-/// The probes show that the check finds each mistake; when those screens are added, their endpoints fall under it, and
-/// <see cref="EveryRealEntryPoint_IsInTheHttpMatrix"/> makes them join the HTTP role and gate matrix.
+/// The probes show that the check finds each mistake. The real endpoints (the menu screen of B2, WAS-274, and later the
+/// branch screen of A2, WAS-273) fall under it, and <see cref="EveryRealEntryPoint_IsInTheHttpMatrix"/> makes them join
+/// the HTTP role and gate matrix.
 /// </summary>
 public sealed class PlatformManagementEndpointContractTests : IAsyncLifetime
 {

@@ -6646,3 +6646,237 @@ body.wasla-orders-live-display .wasla-live-groups .btn.wasla-live-screen-card__d
     animation: none;
   }
 }
+
+/* ---- Platform menu screen (WAS-274) ---- */
+
+/* The shared command badges (_PlatformCommandBadges, WAS-273) sit inline in a product row. */
+.wasla-menu .wasla-command-badges {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.wasla-menu__notice {
+  margin-bottom: var(--wasla-space-4);
+}
+
+.wasla-menu__toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--wasla-space-3) var(--wasla-space-5);
+  margin-bottom: var(--wasla-space-4);
+  padding: var(--wasla-space-4);
+}
+
+.wasla-menu__search {
+  flex: 1 1 18rem;
+  max-width: 28rem;
+}
+
+.wasla-menu__search .form-label {
+  margin-bottom: 0.3rem;
+  color: var(--wasla-text-secondary);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.wasla-menu__facts {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  color: var(--wasla-text-secondary);
+  font-size: 0.85rem;
+}
+
+.wasla-menu__facts p {
+  margin: 0;
+}
+
+.wasla-menu__count {
+  color: var(--wasla-text);
+  font-weight: 600;
+}
+
+.wasla-menu__section {
+  margin-bottom: var(--wasla-space-4);
+  padding: var(--wasla-space-3) var(--wasla-space-4);
+}
+
+.wasla-menu__section-title {
+  margin: 0 0 var(--wasla-space-2);
+  color: var(--wasla-text);
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+/* The rows of a section share its columns (subgrid), so prices, statuses and actions line up. */
+.wasla-menu__products {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto auto;
+  column-gap: var(--wasla-space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.wasla-menu__product {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: center;
+  row-gap: var(--wasla-space-2);
+  padding: var(--wasla-space-3) 0;
+  border-top: 1px solid var(--wasla-border);
+}
+
+.wasla-menu__product:first-child {
+  border-top: 0;
+}
+
+.wasla-menu__product-main {
+  min-width: 0;
+}
+
+.wasla-menu__product-name {
+  margin: 0;
+  color: var(--wasla-text);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.wasla-menu__product-description {
+  margin: 0.1rem 0 0;
+  color: var(--wasla-text-secondary);
+  font-size: 0.82rem;
+  overflow-wrap: anywhere;
+}
+
+.wasla-menu__warning {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  margin: 0.3rem 0 0;
+  color: #7c5410;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+[data-bs-theme="dark"] .wasla-menu__warning {
+  color: var(--wasla-warning);
+}
+
+.wasla-menu__price {
+  margin: 0;
+  text-align: end;
+  color: var(--wasla-text-secondary);
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.wasla-menu__state {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.5rem;
+  max-width: 18rem;
+}
+
+.wasla-menu__status--active {
+  color: var(--wasla-success);
+}
+
+.wasla-menu__status--active .wasla-status__dot {
+  background: var(--wasla-success);
+}
+
+.wasla-menu__status--passive {
+  color: var(--wasla-text-muted);
+}
+
+.wasla-menu__status--unknown {
+  color: #7c5410;
+}
+
+.wasla-menu__status--unknown .wasla-status__dot {
+  background: var(--wasla-warning);
+}
+
+[data-bs-theme="dark"] .wasla-menu__status--unknown {
+  color: var(--wasla-warning);
+}
+
+.wasla-menu__read,
+.wasla-menu__request {
+  color: var(--wasla-text-secondary);
+  font-size: 0.78rem;
+}
+
+.wasla-menu__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--wasla-space-2);
+}
+
+.wasla-menu__actions .wasla-btn {
+  white-space: nowrap;
+}
+
+.wasla-menu .wasla-menu__take-off:hover,
+.wasla-menu .wasla-menu__take-off:focus-visible {
+  border-color: var(--wasla-danger);
+  color: var(--wasla-danger);
+}
+
+.wasla-menu__message {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding: 0.35rem 0.6rem;
+  border-radius: var(--wasla-radius-sm);
+  font-size: 0.82rem;
+}
+
+.wasla-menu__message--success {
+  background: var(--wasla-success-soft);
+  color: var(--wasla-success);
+}
+
+.wasla-menu__message--info {
+  background: var(--wasla-info-soft);
+  color: var(--wasla-info);
+}
+
+.wasla-menu__message--warning {
+  background: var(--wasla-warning-soft);
+  color: #7c5410;
+}
+
+[data-bs-theme="dark"] .wasla-menu__message--warning {
+  color: var(--wasla-warning);
+}
+
+.wasla-menu__message--danger {
+  background: var(--wasla-danger-soft);
+  color: var(--wasla-danger);
+}
+
+@media (max-width: 767.98px) {
+  .wasla-menu__products {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .wasla-menu__state {
+    grid-column: 1 / -1;
+    max-width: none;
+  }
+
+  .wasla-menu__actions {
+    grid-column: 1 / -1;
+    justify-content: flex-start;
+  }
+}

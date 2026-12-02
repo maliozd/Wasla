@@ -4192,6 +4192,41 @@
   <data name="Pricing.PricePerMonth" xml:space="preserve"><value>{0} / شهر</value></data>
   <data name="Pricing.PricePerYear" xml:space="preserve"><value>{0} / سنة</value></data>
   <data name="Pricing.YearlySaving" xml:space="preserve"><value>الدفع السنوي أقل بمقدار {0} من 12 دفعة شهرية.</value></data>
+  <data name="PlatformMenu.Title" xml:space="preserve"><value>القائمة</value></data>
+  <data name="PlatformMenu.Description" xml:space="preserve"><value>تُعرض حالة البيع لكل منتج كما تُبلغ عنها المنصة. تُرسل التغييرات إلى المنصة منتجًا واحدًا في كل مرة.</value></data>
+  <data name="PlatformMenu.Refresh" xml:space="preserve"><value>تحديث</value></data>
+  <data name="PlatformMenu.ReadAt" xml:space="preserve"><value>قُرئت من المنصة: {0}</value></data>
+  <data name="PlatformMenu.ReadAtCached" xml:space="preserve"><value>قُرئت من المنصة: {0} (قراءة حديثة تُعرض مرة أخرى)</value></data>
+  <data name="PlatformMenu.ReadAtShort" xml:space="preserve"><value>قُرئت: {0}</value></data>
+  <data name="PlatformMenu.Search" xml:space="preserve"><value>البحث عن المنتجات</value></data>
+  <data name="PlatformMenu.SearchPlaceholder" xml:space="preserve"><value>اسم المنتج</value></data>
+  <data name="PlatformMenu.SearchCount" xml:space="preserve"><value>يُعرض {0} من أصل {1} منتج</value></data>
+  <data name="PlatformMenu.NoMatches" xml:space="preserve"><value>لا يوجد منتج يطابق بحثك.</value></data>
+  <data name="PlatformMenu.Empty" xml:space="preserve"><value>لم تُبلغ المنصة عن أي منتجات.</value></data>
+  <data name="PlatformMenu.OtherProducts" xml:space="preserve"><value>منتجات أخرى</value></data>
+  <data name="PlatformMenu.SectionUnnamed" xml:space="preserve"><value>قسم بلا اسم</value></data>
+  <data name="PlatformMenu.ProductUnnamed" xml:space="preserve"><value>منتج بلا اسم</value></data>
+  <data name="PlatformMenu.Status.Active" xml:space="preserve"><value>متاح للبيع</value></data>
+  <data name="PlatformMenu.Status.Passive" xml:space="preserve"><value>غير متاح للبيع</value></data>
+  <data name="PlatformMenu.Status.Unknown" xml:space="preserve"><value>الحالة غير معروفة</value></data>
+  <data name="PlatformMenu.PutOnSale" xml:space="preserve"><value>إتاحة للبيع</value></data>
+  <data name="PlatformMenu.TakeOffSale" xml:space="preserve"><value>إيقاف البيع</value></data>
+  <data name="PlatformMenu.PutOnSaleLabel" xml:space="preserve"><value>إتاحة للبيع: {0}</value></data>
+  <data name="PlatformMenu.TakeOffSaleLabel" xml:space="preserve"><value>إيقاف البيع: {0}</value></data>
+  <data name="PlatformMenu.ConfirmTakeOffTitle" xml:space="preserve"><value>إيقاف بيع هذا المنتج؟</value></data>
+  <data name="PlatformMenu.ConfirmTakeOffBody" xml:space="preserve"><value>لن يتمكن العملاء من طلبه على {0} حتى تتم إتاحته للبيع مرة أخرى.</value></data>
+  <data name="PlatformMenu.FreeOptionWarning" xml:space="preserve"><value>هذا المنتج هو آخر خيار نشط بسعر 0 ليرة تركية في اختيار إلزامي: {0}. قد ترفض المنصة التغيير.</value></data>
+  <data name="PlatformMenu.FreeOptionWarningShort" xml:space="preserve"><value>آخر خيار مجاني في اختيار إلزامي</value></data>
+  <data name="PlatformMenu.RequiredChoiceUnnamed" xml:space="preserve"><value>اختيار بلا اسم</value></data>
+  <data name="PlatformMenu.Request.Active" xml:space="preserve"><value>المطلوب: إتاحة للبيع ({0})</value></data>
+  <data name="PlatformMenu.Request.Passive" xml:space="preserve"><value>المطلوب: إيقاف البيع ({0})</value></data>
+  <data name="PlatformMenu.ReadFailed.Unknown" xml:space="preserve"><value>تعذرت قراءة القائمة من المنصة. حاول مرة أخرى بعد قليل.</value></data>
+  <data name="PlatformMenu.ReadFailed.NotSupported" xml:space="preserve"><value>لا توفر المنصة إدارة القائمة لهذا المتجر.</value></data>
+  <data name="PlatformMenu.ReadFailed.Rejected" xml:space="preserve"><value>رفضت المنصة طلب القائمة.</value></data>
+  <data name="PlatformMenu.ProductAnnouncement" xml:space="preserve"><value>{0}: {1}</value></data>
+  <data name="PlatformMenu.NotFound" xml:space="preserve"><value>لم يتم العثور على اتصال المنصة هذا. افتح القائمة مرة أخرى من صفحة إدارة المنصات.</value></data>
+  <data name="PlatformMenu.ReadFailed.Throttled" xml:space="preserve"><value>تتلقى المنصة طلبات كثيرة جدًا، لذا تعذرت قراءة القائمة. حاول مرة أخرى بعد قليل.</value></data>
+  <data name="PlatformMenu.ReadFailed.AuthFailed" xml:space="preserve"><value>لم تقبل المنصة بيانات اعتماد الاتصال، لذا تعذرت قراءة القائمة. تحقق من اتصال المنصة.</value></data>
   <data name="PlatformConnections.Remove" xml:space="preserve">
     <value>إزالة</value>
   </data>
@@ -5009,4 +5044,34 @@
   <data name="Admin.Pilot.Save" xml:space="preserve"><value>حفظ</value></data>
   <data name="Admin.Pilot.Cancel" xml:space="preserve"><value>إلغاء</value></data>
   <data name="PilotPrivacy.RetentionText" xml:space="preserve"><value>تنتهي مدة حفظ طلبك بعد {0} يومًا من آخر تواصل فعلي بيننا أو آخر تغيير في حالته، ثم يُحذف الطلب في أول عملية تنظيف مجدولة بعد ذلك. إذا شارك مطعمك في البرنامج التجريبي، تُعالج البيانات اللازمة بعد ذلك ضمن مسار العملاء المنفصل وقواعد الحفظ الخاصة به.</value></data>
+  <data name="PlatformManagement.Command.Busy" xml:space="preserve"><value>هناك عملية أخرى قيد التنفيذ على هذا الفرع. حاول مرة أخرى بعد قليل.</value></data>
+  <data name="PlatformManagement.Command.ConnectionInactive" xml:space="preserve"><value>اتصال المنصة هذا غير نشط؛ لم يُرسل أي تغيير.</value></data>
+  <data name="PlatformManagement.Command.CapabilityNotSupported" xml:space="preserve"><value>لا يتيح Wasla هذه العملية لهذه المنصة بعد.</value></data>
+  <data name="PlatformManagement.Command.Invalid" xml:space="preserve"><value>الطلب غير صالح. أعد تحميل الصفحة وحاول مرة أخرى.</value></data>
+  <data name="PlatformManagement.Command.NoAnswer" xml:space="preserve"><value>لم يصل رد على الطلب. حدّث الحالة لمعرفة النتيجة.</value></data>
+  <data name="PlatformManagement.Command.Sending" xml:space="preserve"><value>جارٍ الإرسال…</value></data>
+  <data name="PlatformManagement.Command.Verifying" xml:space="preserve"><value>يجري إرسال الطلب والتحقق منه لدى المنصة.</value></data>
+  <data name="PlatformManagement.Command.ResultUncertain" xml:space="preserve"><value>النتيجة غير مؤكدة: لم تؤكد المنصة التغيير. الحالة المعروضة هي آخر حالة قُرئت من المنصة. تحقّق من لوحة البائع في المنصة، أو اضغط مرة أخرى لإرسال طلب جديد.</value></data>
+  <data name="PlatformManagement.Command.VerifiedOpen" xml:space="preserve"><value>تُظهر المنصة أن الفرع مفتوح.</value></data>
+  <data name="PlatformManagement.Command.VerifiedClosed" xml:space="preserve"><value>تُظهر المنصة أن الفرع مغلق.</value></data>
+  <data name="PlatformManagement.Command.VerifiedActive" xml:space="preserve"><value>تُظهر المنصة أن المنتج معروض للبيع.</value></data>
+  <data name="PlatformManagement.Command.VerifiedPassive" xml:space="preserve"><value>تُظهر المنصة أن المنتج غير معروض للبيع.</value></data>
+  <data name="PlatformManagement.Command.AlreadyOpen" xml:space="preserve"><value>الفرع مفتوح بالفعل؛ أظهرت المنصة ذلك للتو.</value></data>
+  <data name="PlatformManagement.Command.AlreadyClosed" xml:space="preserve"><value>الفرع مغلق بالفعل؛ أظهرت المنصة ذلك للتو.</value></data>
+  <data name="PlatformManagement.Command.AlreadyActive" xml:space="preserve"><value>المنتج معروض للبيع بالفعل؛ أظهرت المنصة ذلك للتو.</value></data>
+  <data name="PlatformManagement.Command.AlreadyPassive" xml:space="preserve"><value>المنتج غير معروض للبيع بالفعل؛ أظهرت المنصة ذلك للتو.</value></data>
+  <data name="PlatformManagement.Command.Outcome.Throttled" xml:space="preserve"><value>تتلقى المنصة طلبات كثيرة جدًا الآن؛ لم يُطبَّق التغيير. حاول مرة أخرى بعد قليل.</value></data>
+  <data name="PlatformManagement.Command.Outcome.Conflict" xml:space="preserve"><value>كان يجري تغيير آخر على المنصة في الوقت نفسه؛ لم يُطبَّق هذا التغيير.</value></data>
+  <data name="PlatformManagement.Command.Outcome.NotSupported" xml:space="preserve"><value>لا تتيح المنصة هذه العملية لهذا الفرع؛ لم يُطبَّق التغيير.</value></data>
+  <data name="PlatformManagement.Command.Outcome.Rejected" xml:space="preserve"><value>رفضت المنصة الطلب؛ لم يُطبَّق التغيير.</value></data>
+  <data name="PlatformManagement.Command.Outcome.AuthFailed" xml:space="preserve"><value>لم تقبل المنصة بيانات اعتماد الاتصال؛ لم يُطبَّق التغيير. تحقّق من اتصال المنصة.</value></data>
+  <data name="PlatformManagement.Command.Outcome.StoreChanged" xml:space="preserve"><value>تغيّر متجر الاتصال؛ لم يُرسل شيء إلى المتجر السابق.</value></data>
+  <data name="PlatformManagement.Command.Outcome.Superseded" xml:space="preserve"><value>حلّ طلب أحدث محل هذا الطلب.</value></data>
+  <data name="PlatformManagement.Command.Outcome.NotSent" xml:space="preserve"><value>لم يُرسل الطلب؛ لم يتغير شيء على المنصة.</value></data>
+  <data name="PlatformManagement.Command.BadgesLabel" xml:space="preserve"><value>حالة الطلب</value></data>
+  <data name="PlatformManagement.Command.Badge.Verifying" xml:space="preserve"><value>جارٍ التحقق</value></data>
+  <data name="PlatformManagement.Command.Badge.ResultUncertain" xml:space="preserve"><value>النتيجة غير مؤكدة</value></data>
+  <data name="PlatformManagement.Command.Badge.Drifted" xml:space="preserve"><value>تغيّر خارج Wasla</value></data>
+  <data name="PlatformManagement.Command.Badge.Failed" xml:space="preserve"><value>فشل</value></data>
+  <data name="PlatformManagement.Command.Badge.NotSupported" xml:space="preserve"><value>غير مدعوم</value></data>
 </root>

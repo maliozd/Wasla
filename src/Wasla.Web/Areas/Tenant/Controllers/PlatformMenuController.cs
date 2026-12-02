@@ -1,0 +1,271 @@
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Localization;
+using Wasla.Application.Abstractions.PlatformManagement;
+using Wasla.Application.Abstractions.Tenant;
+using Wasla.Domain.Enums;
+using Wasla.Web.Controllers;
+using Wasla.Web.Models.PlatformManagement;
+using Wasla.Web.Models.Reports;
+using Wasla.Web.PlatformManagement;
+using Wasla.Web.Routing;
+using Wasla.Web.Security;
+using Wasla.Web.Ui;
+
+namespace Wasla.Web.Areas.Tenant.Controllers;
+
+/// <summary>
+/// The menu screen of a platform connection (WAS-274): the live menu grouped by section, each product's sale status as
+/// the provider reports it, and one product's sale status change at a time through <see cref="IPlatformCommandService"/>.
+/// Owner and Manager only, inside the rollout gate (WAS-268); every write also validates the antiforgery token. The
+/// connection is the route's, looked up in the tenant's own database; another tenant's id is answered as not found.
+/// Answers and badges use the shared pieces of WAS-273 (<see cref="PlatformCommandFeedback"/>,
+/// <see cref="PlatformCommandBadges"/>), so a command reads the same as on the branch card.
+/// </summary>
+[Area(AreaNames.Tenant)]
+[Authorize(AuthenticationSchemes = AuthSchemes.Tenant, Policy = TenantPolicies.CanManagePlatformStoreAndMenu)]
+[PlatformManagementRequired]
+[Route("platform-management/connections/{connectionId:guid}/menu")]
+public sealed class PlatformMenuController : BaseController
+{
+    private const string MenuPrefix = "PlatformMenu.";
+
+    private readonly ICurrentTenantService _currentTenant;
+    private readonly IPlatformMenuQuery _menu;
+    private readonly IPlatformCommandService _commands;
+    private readonly IStringLocalizer<Wasla.Web.SharedResource> _l;
+
+    public PlatformMenuController(
+        ICurrentTenantService currentTenant,
+        IPlatformMenuQuery menu,
+        IPlatformCommandService commands,
+        IStringLocalizer<Wasla.Web.SharedResource> localizer)
+    {
+        _currentTenant = currentTenant;
+        _menu = menu;
+        _commands = commands;
+        _l = localizer;
+    }
+
+    [HttpGet("")]
+    public async Task<IActionResult> Index(Guid connectionId, bool refresh, CancellationToken ct)
+    {
+        var tenant = _currentTenant.CurrentTenant;
+        if (tenant is null)
+            return NotFound();
+
+        var result = await _menu.ReadMenuAsync(new PlatformMenuReadRequest(tenant.Id, connectionId, refresh), ct);
+        if (result.Answer is PlatformMenuReadAnswer.NotAvailable or PlatformMenuReadAnswer.ConnectionNotFound)
+            return NotFound();
+
+        var notice = result.Answer switch
+        {
+            PlatformMenuReadAnswer.ConnectionInactive => Text(PlatformCommandText.ConnectionInactive),
+            PlatformMenuReadAnswer.CapabilityNotSupported => Text(PlatformCommandText.CapabilityNotSupported),
+            PlatformMenuReadAnswer.ReadFailed => Text(result.Failure switch
+            {
+                PlatformMenuReadFailure.Throttled => MenuPrefix + "ReadFailed.Throttled",
+                PlatformMenuReadFailure.AuthFailed => MenuPrefix + "ReadFailed.AuthFailed",
+                PlatformMenuReadFailure.NotSupported => MenuPrefix + "ReadFailed.NotSupported",
+                PlatformMenuReadFailure.Rejected => MenuPrefix + "ReadFailed.Rejected",
+                _ => MenuPrefix + "ReadFailed.Unknown"
+            }),
+            _ => null
+        };
+
+        var basePath = $"/platform-management/connections/{connectionId:D}/menu";
+        var menu = result.Menu;
+        var model = new PlatformMenuViewModel
+        {
+            ConnectionId = connectionId,
+            PlatformName = result.Platform is { } platform ? Text(ReportFormat.PlatformKey(platform)) : string.Empty,
+            ProductStatusUrl = basePath + "/product-status",
+            RefreshUrl = basePath + "?refresh=true",
+            Notice = notice,
+            HasMenu = menu is not null,
+            ReadAtIso = menu is null ? null : UtcTimestampPresentation.ToIso(menu.ReadAt),
+            ReadAtText = menu is null
+                ? null
+                : _l[menu.FromCache ? MenuPrefix + "ReadAtCached" : MenuPrefix + "ReadAt", UtcTimestampPresentation.ToDisplay(menu.ReadAt)].Value,
+            ProductCount = menu?.ProductCount ?? 0,
+            Sections = menu is null ? [] : Sections(menu)
+        };
+
+        return View("Index", model);
+    }
+
+    /// <summary>
+    /// One press: the product id and status from the form, the connection from the route, the tenant and user from the
+    /// session. Answers JSON for the page's script; status codes as <see cref="PlatformCommandFeedback.StatusCodeFor"/>.
+    /// </summary>
+    [HttpPost("product-status")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> SetProductStatus(Guid connectionId, [FromForm] PlatformProductStatusForm form, CancellationToken ct)
+    {
+        var tenant = _currentTenant.CurrentTenant;
+        if (tenant is null)
+            return NotFound();
+
+        PlatformTargetStatus? target = form.Status switch
+        {
+            "active" => PlatformTargetStatus.Active,
+            "passive" => PlatformTargetStatus.Passive,
+            _ => null
+        };
+        if (target is null)
+            return Invalid();
+
+        // The command service checks the product id and the key itself (InvalidRequest) before anything is recorded.
+        var result = await _commands.SetProductSaleStatusAsync(
+            new PlatformProductCommandRequest(tenant.Id, connectionId, CurrentUserId, form.ProductId ?? string.Empty, target.Value, form.IdempotencyKey ?? string.Empty),
+            ct);
+
+        var status = PlatformCommandFeedback.StatusCodeFor(result.Answer);
+        if (status == StatusCodes.Status404NotFound)
+            return NotFound();
+        if (status == StatusCodes.Status400BadRequest)
+            return Invalid();
+
+        return StatusCode(status, BuildResponse(result));
+    }
+
+    private IActionResult Invalid() => BadRequest(new PlatformProductStatusResponse
+    {
+        Tone = Tone(PlatformCommandTone.Danger),
+        Message = Text(PlatformCommandText.Invalid),
+        NextKey = PlatformCommandIdempotencyKey.New()
+    });
+
+    private PlatformProductStatusResponse BuildResponse(PlatformCommandResult result)
+    {
+        var message = PlatformCommandFeedback.ForAnswer(result)
+                      ?? new PlatformCommandMessage(PlatformCommandTone.Warning, PlatformCommandText.ResultUncertain);
+        var command = result.Command;
+
+        // Only a provider read gives the status: this command's read-back, else the target's last observation, which the
+        // script applies only when it is newer than the read the row shows.
+        (PlatformTargetStatus Status, DateTime At)? read = command is { ReadBackStatus: { } readBack, ReadBackAt: { } readBackAt }
+            ? (readBack, readBackAt)
+            : result.Observed is { } observed
+                ? (observed.Status, observed.ObservedAt)
+                : null;
+
+        // The badges as the target's stored request will show them on the next open. A refusal (busy, inactive) and a
+        // superseded repeat leave them as they are.
+        IReadOnlyList<PlatformCommandBadge>? badges = result.Answer switch
+        {
+            PlatformCommandAnswer.AlreadyInTarget => [],
+            PlatformCommandAnswer.CommandRecorded when command is { Status: not PlatformCommandStatus.Superseded } => PlatformCommandBadges.For(
+                new PlatformTargetRequestView(
+                    Reconciliation: null,
+                    command.TargetStatus,
+                    command.CreatedAt,
+                    new PlatformLatestCommandView(command.Id, command.TargetStatus, command.Status, command.Outcome, command.CreatedAt, command.ReadBackAt))),
+            _ => null
+        };
+
+        return new PlatformProductStatusResponse
+        {
+            Tone = Tone(message.Tone),
+            Message = Text(message.ResourceKey),
+            Status = read is { } s ? StatusToken(s.Status) : null,
+            StatusLabel = read is { } l ? StatusLabel(l.Status) : null,
+            StatusReadAt = read is { } i ? UtcTimestampPresentation.ToIso(i.At) : null,
+            StatusReadAtText = read is { } t ? _l[MenuPrefix + "ReadAtShort", UtcTimestampPresentation.ToDisplay(t.At)].Value : null,
+            Badges = badges?.Select(b => new PlatformProductStatusResponse.Badge(b.Kind.ToString(), Text(b.ResourceKey), b.CssClass)).ToList(),
+            Request = badges is { Count: > 0 } && command is not null ? RequestText(command.TargetStatus, command.CreatedAt) : null,
+            // A press that got an answer is finished: the next press is a new request.
+            NextKey = PlatformCommandIdempotencyKey.New()
+        };
+    }
+
+    private IReadOnlyList<PlatformMenuViewModel.MenuSection> Sections(PlatformMenuOverview menu)
+    {
+        var sections = new List<PlatformMenuViewModel.MenuSection>();
+        var productIndex = 0;
+        PlatformMenuViewModel.MenuSection Section(int index, string title, IReadOnlyList<PlatformMenuProductOverview> products) => new()
+        {
+            DomId = $"menu-section-{index}",
+            Title = title,
+            Products = products.Select(p => Product(p, productIndex++)).ToList()
+        };
+
+        for (var i = 0; i < menu.Sections.Count; i++)
+        {
+            var section = menu.Sections[i];
+            sections.Add(Section(i, string.IsNullOrWhiteSpace(section.Name) ? Text(MenuPrefix + "SectionUnnamed") : section.Name, section.Products));
+        }
+
+        if (menu.UnsectionedProducts.Count > 0)
+            sections.Add(Section(menu.Sections.Count, Text(MenuPrefix + "OtherProducts"), menu.UnsectionedProducts));
+
+        return sections;
+    }
+
+    private PlatformMenuViewModel.MenuProduct Product(PlatformMenuProductOverview product, int index)
+    {
+        var badges = PlatformCommandBadges.For(product.Request);
+        string? warning = null;
+        if (product.RequiredFreeOptionGroups.Count > 0)
+        {
+            var groups = string.Join(", ", product.RequiredFreeOptionGroups.Select(g =>
+                string.IsNullOrWhiteSpace(g) ? Text(MenuPrefix + "RequiredChoiceUnnamed") : g));
+            warning = _l[MenuPrefix + "FreeOptionWarning", groups].Value;
+        }
+
+        return new PlatformMenuViewModel.MenuProduct
+        {
+            DomId = $"menu-product-{index}",
+            ProductId = product.Id,
+            Name = string.IsNullOrWhiteSpace(product.Name) ? Text(MenuPrefix + "ProductUnnamed") : product.Name,
+            Description = product.Description,
+            Price = product.Price is { } price ? OrderUiHelper.FormatMoney(price) : null,
+            StatusToken = StatusToken(product.Status),
+            StatusLabel = StatusLabel(product.Status),
+            // An unrecognized status offers both: the operator decides, and the provider's answer counts.
+            OffersPutOnSale = product.Status != PlatformTargetStatus.Active,
+            OffersTakeOffSale = product.Status != PlatformTargetStatus.Passive,
+            FreeOptionWarning = warning,
+            Badges = badges,
+            RequestText = badges.Count > 0 && product.Request is { DesiredStatus: { } desired } request
+                ? RequestText(desired, request.DesiredAt)
+                : null,
+            IdempotencyKey = PlatformCommandIdempotencyKey.New()
+        };
+    }
+
+    private string? RequestText(PlatformTargetStatus desired, DateTime? at)
+    {
+        var key = desired switch
+        {
+            PlatformTargetStatus.Active => MenuPrefix + "Request.Active",
+            PlatformTargetStatus.Passive => MenuPrefix + "Request.Passive",
+            _ => null
+        };
+        return key is null || at is not { } time ? null : _l[key, UtcTimestampPresentation.ToDisplay(time)].Value;
+    }
+
+    private static string StatusToken(PlatformTargetStatus status) => status switch
+    {
+        PlatformTargetStatus.Active => "active",
+        PlatformTargetStatus.Passive => "passive",
+        _ => "unknown"
+    };
+
+    private string StatusLabel(PlatformTargetStatus status) => Text(status switch
+    {
+        PlatformTargetStatus.Active => MenuPrefix + "Status.Active",
+        PlatformTargetStatus.Passive => MenuPrefix + "Status.Passive",
+        _ => MenuPrefix + "Status.Unknown"
+    });
+
+    private static string Tone(PlatformCommandTone tone) => tone switch
+    {
+        PlatformCommandTone.Success => "success",
+        PlatformCommandTone.Warning => "warning",
+        PlatformCommandTone.Danger => "danger",
+        _ => "info"
+    };
+
+    private string Text(string key) => _l[key].Value;
+}

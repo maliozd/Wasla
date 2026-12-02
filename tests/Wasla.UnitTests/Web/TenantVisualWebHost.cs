@@ -85,16 +85,21 @@ internal sealed class TenantVisualWebHost : IAsyncDisposable
     /// <paramref name="configuration"/> adds or overrides settings, for example <c>Realtime:Internal</c>.
     /// <paramref name="seed"/> adds fake rows to the tenant database after the standard seed (it receives the seed time),
     /// for example a large set of active orders.
+    /// <paramref name="configureServices"/> runs after the application's registrations, to replace a service such as a
+    /// provider client with a fake.
     /// </summary>
     public static Task<TenantVisualWebHost> StartAsync(
-        bool tenantInSetup = false, IReadOnlyDictionary<string, string?>? configuration = null, Action<TenantDbContext, DateTime>? seed = null) =>
-        StartAsync(TenantOperationsRulesTests.RepoFile("src", "Wasla.Web", "wwwroot"), "http://127.0.0.1:0", tenantInSetup, configuration, seed);
+        bool tenantInSetup = false,
+        IReadOnlyDictionary<string, string?>? configuration = null,
+        Action<TenantDbContext, DateTime>? seed = null,
+        Action<IServiceCollection>? configureServices = null) =>
+        StartAsync(TenantOperationsRulesTests.RepoFile("src", "Wasla.Web", "wwwroot"), "http://127.0.0.1:0", tenantInSetup, configuration, seed, configureServices);
 
     public static Task<TenantVisualWebHost> StartAsync(string webRootPath, string url) => StartAsync(webRootPath, url, tenantInSetup: false);
 
     public static async Task<TenantVisualWebHost> StartAsync(
         string webRootPath, string url, bool tenantInSetup, IReadOnlyDictionary<string, string?>? configuration = null,
-        Action<TenantDbContext, DateTime>? seed = null)
+        Action<TenantDbContext, DateTime>? seed = null, Action<IServiceCollection>? configureServices = null)
     {
         var central = new CentralTestDatabase();
         var tenants = new RecordingTenantDbFactory();
@@ -184,6 +189,7 @@ internal sealed class TenantVisualWebHost : IAsyncDisposable
             AddTenantRolePolicy(options, TenantPolicies.CanManualPrint, UserRole.Owner, UserRole.Manager, UserRole.Cashier);
             AddTenantRolePolicy(options, TenantPolicies.CanViewLiveScreen, UserRole.Owner, UserRole.Manager, UserRole.Kitchen, UserRole.Cashier, UserRole.Viewer);
             AddTenantRolePolicy(options, TenantPolicies.CanViewReports, UserRole.Owner, UserRole.Manager, UserRole.Viewer);
+            AddTenantRolePolicy(options, TenantPolicies.CanManagePlatformStoreAndMenu, UserRole.Owner, UserRole.Manager);
         });
         services.AddControllersWithViews()
             .AddViewLocalization(LanguageViewLocationExpanderFormat.Suffix)
@@ -203,6 +209,7 @@ internal sealed class TenantVisualWebHost : IAsyncDisposable
         services.AddSingleton<ISecretManager, PassthroughSecrets>();
         // The live tenant hub and its notifier, as in Web Program.cs.
         services.AddWaslaRealtime(builder.Configuration);
+        configureServices?.Invoke(services);
 
         var app = builder.Build();
         var serverErrors = new ServerErrorLog();

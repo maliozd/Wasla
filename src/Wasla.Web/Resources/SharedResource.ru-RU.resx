@@ -4618,6 +4618,41 @@
   <data name="Pricing.PricePerMonth" xml:space="preserve"><value>{0} / месяц</value></data>
   <data name="Pricing.PricePerYear" xml:space="preserve"><value>{0} / год</value></data>
   <data name="Pricing.YearlySaving" xml:space="preserve"><value>Годовая оплата на {0} меньше 12 ежемесячных платежей.</value></data>
+  <data name="PlatformMenu.Title" xml:space="preserve"><value>Меню</value></data>
+  <data name="PlatformMenu.Description" xml:space="preserve"><value>Статус продажи каждого товара показан так, как его сообщает платформа. Изменения отправляются на платформу по одному товару.</value></data>
+  <data name="PlatformMenu.Refresh" xml:space="preserve"><value>Обновить</value></data>
+  <data name="PlatformMenu.ReadAt" xml:space="preserve"><value>Прочитано с платформы: {0}</value></data>
+  <data name="PlatformMenu.ReadAtCached" xml:space="preserve"><value>Прочитано с платформы: {0} (недавнее чтение показано повторно)</value></data>
+  <data name="PlatformMenu.ReadAtShort" xml:space="preserve"><value>прочитано: {0}</value></data>
+  <data name="PlatformMenu.Search" xml:space="preserve"><value>Поиск товаров</value></data>
+  <data name="PlatformMenu.SearchPlaceholder" xml:space="preserve"><value>Название товара</value></data>
+  <data name="PlatformMenu.SearchCount" xml:space="preserve"><value>Показано товаров: {0} из {1}</value></data>
+  <data name="PlatformMenu.NoMatches" xml:space="preserve"><value>Нет товаров, соответствующих поиску.</value></data>
+  <data name="PlatformMenu.Empty" xml:space="preserve"><value>Платформа не сообщила ни одного товара.</value></data>
+  <data name="PlatformMenu.OtherProducts" xml:space="preserve"><value>Другие товары</value></data>
+  <data name="PlatformMenu.SectionUnnamed" xml:space="preserve"><value>Раздел без названия</value></data>
+  <data name="PlatformMenu.ProductUnnamed" xml:space="preserve"><value>Товар без названия</value></data>
+  <data name="PlatformMenu.Status.Active" xml:space="preserve"><value>В продаже</value></data>
+  <data name="PlatformMenu.Status.Passive" xml:space="preserve"><value>Снят с продажи</value></data>
+  <data name="PlatformMenu.Status.Unknown" xml:space="preserve"><value>Статус неизвестен</value></data>
+  <data name="PlatformMenu.PutOnSale" xml:space="preserve"><value>Вернуть в продажу</value></data>
+  <data name="PlatformMenu.TakeOffSale" xml:space="preserve"><value>Снять с продажи</value></data>
+  <data name="PlatformMenu.PutOnSaleLabel" xml:space="preserve"><value>Вернуть в продажу: {0}</value></data>
+  <data name="PlatformMenu.TakeOffSaleLabel" xml:space="preserve"><value>Снять с продажи: {0}</value></data>
+  <data name="PlatformMenu.ConfirmTakeOffTitle" xml:space="preserve"><value>Снять товар с продажи?</value></data>
+  <data name="PlatformMenu.ConfirmTakeOffBody" xml:space="preserve"><value>Клиенты не смогут заказать его на {0}, пока он снова не появится в продаже.</value></data>
+  <data name="PlatformMenu.FreeOptionWarning" xml:space="preserve"><value>Этот товар — последний активный вариант за 0 TL в обязательном выборе: {0}. Платформа может отклонить изменение.</value></data>
+  <data name="PlatformMenu.FreeOptionWarningShort" xml:space="preserve"><value>Последний бесплатный вариант обязательного выбора</value></data>
+  <data name="PlatformMenu.RequiredChoiceUnnamed" xml:space="preserve"><value>выбор без названия</value></data>
+  <data name="PlatformMenu.Request.Active" xml:space="preserve"><value>Запрошено: вернуть в продажу ({0})</value></data>
+  <data name="PlatformMenu.Request.Passive" xml:space="preserve"><value>Запрошено: снять с продажи ({0})</value></data>
+  <data name="PlatformMenu.ReadFailed.Unknown" xml:space="preserve"><value>Не удалось прочитать меню с платформы. Повторите попытку чуть позже.</value></data>
+  <data name="PlatformMenu.ReadFailed.NotSupported" xml:space="preserve"><value>Платформа не поддерживает управление меню для этого магазина.</value></data>
+  <data name="PlatformMenu.ReadFailed.Rejected" xml:space="preserve"><value>Платформа отклонила запрос меню.</value></data>
+  <data name="PlatformMenu.ProductAnnouncement" xml:space="preserve"><value>{0}: {1}</value></data>
+  <data name="PlatformMenu.NotFound" xml:space="preserve"><value>Это подключение к платформе не найдено. Откройте меню снова со страницы управления платформами.</value></data>
+  <data name="PlatformMenu.ReadFailed.Throttled" xml:space="preserve"><value>Платформа получает слишком много запросов, поэтому меню не удалось прочитать. Повторите попытку чуть позже.</value></data>
+  <data name="PlatformMenu.ReadFailed.AuthFailed" xml:space="preserve"><value>Платформа не приняла учётные данные подключения, поэтому меню не удалось прочитать. Проверьте подключение к платформе.</value></data>
   <data name="PlatformConnections.Remove" xml:space="preserve">
     <value>Удалить</value>
   </data>
@@ -5435,4 +5470,34 @@
   <data name="Admin.Pilot.Save" xml:space="preserve"><value>Сохранить</value></data>
   <data name="Admin.Pilot.Cancel" xml:space="preserve"><value>Отмена</value></data>
   <data name="PilotPrivacy.RetentionText" xml:space="preserve"><value>Срок хранения вашей заявки истекает через {0} дней после нашего последнего содержательного контакта с вами или последнего изменения её статуса; затем заявка удаляется при ближайшей плановой очистке. Если ваш ресторан участвует в пилоте, нужные с этого момента данные обрабатываются в отдельном клиентском процессе по его собственным правилам хранения.</value></data>
+  <data name="PlatformManagement.Command.Busy" xml:space="preserve"><value>С этим филиалом уже выполняется другая операция. Повторите попытку чуть позже.</value></data>
+  <data name="PlatformManagement.Command.ConnectionInactive" xml:space="preserve"><value>Это подключение к платформе неактивно; изменение не отправлено.</value></data>
+  <data name="PlatformManagement.Command.CapabilityNotSupported" xml:space="preserve"><value>Wasla пока не поддерживает эту операцию для этой платформы.</value></data>
+  <data name="PlatformManagement.Command.Invalid" xml:space="preserve"><value>Недопустимый запрос. Обновите страницу и повторите попытку.</value></data>
+  <data name="PlatformManagement.Command.NoAnswer" xml:space="preserve"><value>Ответ на запрос не получен. Обновите статус, чтобы увидеть результат.</value></data>
+  <data name="PlatformManagement.Command.Sending" xml:space="preserve"><value>Отправка…</value></data>
+  <data name="PlatformManagement.Command.Verifying" xml:space="preserve"><value>Запрос отправляется и проверяется на платформе.</value></data>
+  <data name="PlatformManagement.Command.ResultUncertain" xml:space="preserve"><value>Результат не подтверждён: платформа не подтвердила изменение. Показан последний статус, прочитанный с платформы. Проверьте панель продавца на платформе или нажмите ещё раз, чтобы отправить новый запрос.</value></data>
+  <data name="PlatformManagement.Command.VerifiedOpen" xml:space="preserve"><value>Платформа показывает, что филиал открыт.</value></data>
+  <data name="PlatformManagement.Command.VerifiedClosed" xml:space="preserve"><value>Платформа показывает, что филиал закрыт.</value></data>
+  <data name="PlatformManagement.Command.VerifiedActive" xml:space="preserve"><value>Платформа показывает, что товар в продаже.</value></data>
+  <data name="PlatformManagement.Command.VerifiedPassive" xml:space="preserve"><value>Платформа показывает, что товар снят с продажи.</value></data>
+  <data name="PlatformManagement.Command.AlreadyOpen" xml:space="preserve"><value>Филиал уже открыт — платформа только что это показала.</value></data>
+  <data name="PlatformManagement.Command.AlreadyClosed" xml:space="preserve"><value>Филиал уже закрыт — платформа только что это показала.</value></data>
+  <data name="PlatformManagement.Command.AlreadyActive" xml:space="preserve"><value>Товар уже в продаже — платформа только что это показала.</value></data>
+  <data name="PlatformManagement.Command.AlreadyPassive" xml:space="preserve"><value>Товар уже снят с продажи — платформа только что это показала.</value></data>
+  <data name="PlatformManagement.Command.Outcome.Throttled" xml:space="preserve"><value>Платформа сейчас получает слишком много запросов; изменение не применено. Повторите попытку чуть позже.</value></data>
+  <data name="PlatformManagement.Command.Outcome.Conflict" xml:space="preserve"><value>Одновременно на платформе вносилось другое изменение; это изменение не применено.</value></data>
+  <data name="PlatformManagement.Command.Outcome.NotSupported" xml:space="preserve"><value>Платформа не поддерживает эту операцию для этого филиала; изменение не применено.</value></data>
+  <data name="PlatformManagement.Command.Outcome.Rejected" xml:space="preserve"><value>Платформа отклонила запрос; изменение не применено.</value></data>
+  <data name="PlatformManagement.Command.Outcome.AuthFailed" xml:space="preserve"><value>Платформа не приняла учётные данные подключения; изменение не применено. Проверьте подключение к платформе.</value></data>
+  <data name="PlatformManagement.Command.Outcome.StoreChanged" xml:space="preserve"><value>Магазин подключения изменился; в прежний магазин ничего не отправлено.</value></data>
+  <data name="PlatformManagement.Command.Outcome.Superseded" xml:space="preserve"><value>Этот запрос заменён более новым.</value></data>
+  <data name="PlatformManagement.Command.Outcome.NotSent" xml:space="preserve"><value>Запрос не отправлен; на платформе ничего не изменилось.</value></data>
+  <data name="PlatformManagement.Command.BadgesLabel" xml:space="preserve"><value>Статус запроса</value></data>
+  <data name="PlatformManagement.Command.Badge.Verifying" xml:space="preserve"><value>Проверяется</value></data>
+  <data name="PlatformManagement.Command.Badge.ResultUncertain" xml:space="preserve"><value>Результат не подтверждён</value></data>
+  <data name="PlatformManagement.Command.Badge.Drifted" xml:space="preserve"><value>Изменено вне Wasla</value></data>
+  <data name="PlatformManagement.Command.Badge.Failed" xml:space="preserve"><value>Не выполнено</value></data>
+  <data name="PlatformManagement.Command.Badge.NotSupported" xml:space="preserve"><value>Не поддерживается</value></data>
 </root>

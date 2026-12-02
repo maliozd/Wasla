@@ -1,0 +1,146 @@
+@model Wasla.Web.Models.PlatformManagement.PlatformMenuViewModel
+@using Microsoft.Extensions.Localization
+@using System.Text.Json
+@using Wasla.Web.Models.Ui
+@using Wasla.Web.PlatformManagement
+@inject IStringLocalizer<Wasla.Web.SharedResource> L
+@{
+    ViewData["Title"] = L["PlatformMenu.Title"];
+
+    var options = new
+    {
+        statusUrl = Model.ProductStatusUrl,
+        keyField = PlatformCommandIdempotencyKey.FieldName,
+        messages = new
+        {
+            confirmTitle = L["PlatformMenu.ConfirmTakeOffTitle"].Value,
+            confirmBody = L["PlatformMenu.ConfirmTakeOffBody", Model.PlatformName].Value,
+            takeOffSale = L["PlatformMenu.TakeOffSale"].Value,
+            sending = L[PlatformCommandText.Sending].Value,
+            noAnswer = L[PlatformCommandText.NoAnswer].Value,
+            notFound = L["PlatformMenu.NotFound"].Value,
+            badgesLabel = L[PlatformCommandText.BadgesLabel].Value,
+            searchCount = L["PlatformMenu.SearchCount", "{0}", "{1}"].Value,
+            productAnnouncement = L["PlatformMenu.ProductAnnouncement", "{0}", "{1}"].Value
+        }
+    };
+    var optionsJson = JsonSerializer.Serialize(options);
+}
+
+<div class="wasla-menu" data-platform-menu>
+    @await Html.PartialAsync("_WaslaPageHeader", new WaslaPageHeaderModel
+    {
+        Eyebrow = Model.PlatformName,
+        Title = L["PlatformMenu.Title"].Value,
+        Description = L["PlatformMenu.Description"].Value,
+        ActionUrl = Model.RefreshUrl,
+        ActionText = L["PlatformMenu.Refresh"].Value,
+        ActionIconClass = "bi bi-arrow-clockwise"
+    })
+
+    <form id="platformMenuAntiForgery" class="d-none" method="post" action="@Model.ProductStatusUrl">
+        @Html.AntiForgeryToken()
+    </form>
+
+    @if (Model.Notice is not null)
+    {
+        <div class="alert alert-warning wasla-menu__notice" role="status">@Model.Notice</div>
+    }
+
+    @if (Model.HasMenu)
+    {
+        <div class="wasla-menu__toolbar wasla-surface">
+            <div class="wasla-menu__search">
+                <label class="form-label" for="platformMenuSearch">@L["PlatformMenu.Search"]</label>
+                <input type="search" id="platformMenuSearch" class="form-control" autocomplete="off" spellcheck="false"
+                       placeholder="@L["PlatformMenu.SearchPlaceholder"]"
+                       aria-describedby="platformMenuCount"
+                       data-menu-search />
+            </div>
+            <div class="wasla-menu__facts">
+                <p class="wasla-menu__count" id="platformMenuCount" data-menu-count
+                   data-total="@Model.ProductCount">@L["PlatformMenu.SearchCount", Model.ProductCount, Model.ProductCount]</p>
+                <p class="wasla-menu__read-at"><time datetime="@Model.ReadAtIso">@Model.ReadAtText</time></p>
+            </div>
+        </div>
+
+        @* Command results and search counts are announced here; it never takes focus. *@
+        <div class="visually-hidden" role="status" aria-live="polite" data-menu-announcer></div>
+
+        @if (Model.ProductCount == 0)
+        {
+            <div class="wasla-surface wasla-empty">
+                <p class="wasla-empty__title">@L["PlatformMenu.Empty"]</p>
+            </div>
+        }
+
+        <p class="wasla-surface wasla-empty wasla-empty__title" data-menu-no-matches hidden>@L["PlatformMenu.NoMatches"]</p>
+
+        @foreach (var menuSection in Model.Sections)
+        {
+            <section class="wasla-menu__section wasla-surface" aria-labelledby="@menuSection.DomId-title" data-menu-section>
+                <h2 class="wasla-menu__section-title" id="@menuSection.DomId-title" dir="auto">@menuSection.Title</h2>
+                <ul class="wasla-menu__products">
+                    @foreach (var p in menuSection.Products)
+                    {
+                        <li class="wasla-menu__product" id="@p.DomId"
+                            data-menu-product
+                            data-product-id="@p.ProductId"
+                            data-product-name="@p.Name"
+                            data-status="@p.StatusToken"
+                            data-read-at="@Model.ReadAtIso"
+                            data-key="@p.IdempotencyKey"
+                            data-free-option-warning="@p.FreeOptionWarning">
+                            <div class="wasla-menu__product-main">
+                                <p class="wasla-menu__product-name" id="@p.DomId-name" dir="auto">@p.Name</p>
+                                @if (p.Description is not null)
+                                {
+                                    <p class="wasla-menu__product-description" dir="auto">@p.Description</p>
+                                }
+                                @if (p.FreeOptionWarning is not null)
+                                {
+                                    <p class="wasla-menu__warning">
+                                        <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
+                                        <span>@L["PlatformMenu.FreeOptionWarningShort"]</span>
+                                    </p>
+                                }
+                            </div>
+                            <p class="wasla-menu__price">@p.Price</p>
+                            <div class="wasla-menu__state">
+                                <span class="wasla-status wasla-menu__status wasla-menu__status--@p.StatusToken" data-product-status>
+                                    <span class="wasla-status__dot" aria-hidden="true"></span>
+                                    <span data-product-status-label>@p.StatusLabel</span>
+                                </span>
+                                <span class="wasla-menu__read" data-product-read hidden></span>
+                                <span class="wasla-menu__badges" data-command-badges-slot>@await Html.PartialAsync("_PlatformCommandBadges", p.Badges)</span>
+                                <span class="wasla-menu__request" data-command-request hidden="@(p.RequestText is null)">@p.RequestText</span>
+                            </div>
+                            <div class="wasla-menu__actions">
+                                <button type="button" class="wasla-btn wasla-btn--quiet" data-product-action="active"
+                                        aria-label="@L["PlatformMenu.PutOnSaleLabel", p.Name]"
+                                        hidden="@(!p.OffersPutOnSale)">
+                                    <i class="bi bi-eye" aria-hidden="true"></i>
+                                    <span>@L["PlatformMenu.PutOnSale"]</span>
+                                </button>
+                                <button type="button" class="wasla-btn wasla-btn--quiet wasla-menu__take-off" data-product-action="passive"
+                                        aria-label="@L["PlatformMenu.TakeOffSaleLabel", p.Name]"
+                                        hidden="@(!p.OffersTakeOffSale)">
+                                    <i class="bi bi-eye-slash" aria-hidden="true"></i>
+                                    <span>@L["PlatformMenu.TakeOffSale"]</span>
+                                </button>
+                            </div>
+                            <p class="wasla-menu__message" data-product-message hidden></p>
+                        </li>
+                    }
+                </ul>
+            </section>
+        }
+    }
+</div>
+
+@section Scripts {
+    <script>
+        window.waslaPlatformMenuOptions = @Html.Raw(optionsJson);
+    </script>
+    <script src="~/js/platform-management/platform-menu.js" asp-append-version="true"></script>
+}

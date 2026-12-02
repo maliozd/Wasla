@@ -4192,6 +4192,41 @@
   <data name="Pricing.PricePerMonth" xml:space="preserve"><value>{0} / ay</value></data>
   <data name="Pricing.PricePerYear" xml:space="preserve"><value>{0} / yıl</value></data>
   <data name="Pricing.YearlySaving" xml:space="preserve"><value>Yıllık ödeme, 12 aylık ödemeden {0} daha az.</value></data>
+  <data name="PlatformMenu.Title" xml:space="preserve"><value>Menü</value></data>
+  <data name="PlatformMenu.Description" xml:space="preserve"><value>Her ürünün satış durumu, platformun bildirdiği şekilde gösterilir. Değişiklikler platforma ürün ürün gönderilir.</value></data>
+  <data name="PlatformMenu.Refresh" xml:space="preserve"><value>Yenile</value></data>
+  <data name="PlatformMenu.ReadAt" xml:space="preserve"><value>Platformdan okundu: {0}</value></data>
+  <data name="PlatformMenu.ReadAtCached" xml:space="preserve"><value>Platformdan okundu: {0} (yakın zamanda yapılan okuma yeniden gösteriliyor)</value></data>
+  <data name="PlatformMenu.ReadAtShort" xml:space="preserve"><value>okundu: {0}</value></data>
+  <data name="PlatformMenu.Search" xml:space="preserve"><value>Ürün ara</value></data>
+  <data name="PlatformMenu.SearchPlaceholder" xml:space="preserve"><value>Ürün adı</value></data>
+  <data name="PlatformMenu.SearchCount" xml:space="preserve"><value>{1} üründen {0} tanesi gösteriliyor</value></data>
+  <data name="PlatformMenu.NoMatches" xml:space="preserve"><value>Aramanızla eşleşen ürün yok.</value></data>
+  <data name="PlatformMenu.Empty" xml:space="preserve"><value>Platform hiç ürün bildirmedi.</value></data>
+  <data name="PlatformMenu.OtherProducts" xml:space="preserve"><value>Diğer ürünler</value></data>
+  <data name="PlatformMenu.SectionUnnamed" xml:space="preserve"><value>Adsız bölüm</value></data>
+  <data name="PlatformMenu.ProductUnnamed" xml:space="preserve"><value>Adsız ürün</value></data>
+  <data name="PlatformMenu.Status.Active" xml:space="preserve"><value>Satışta</value></data>
+  <data name="PlatformMenu.Status.Passive" xml:space="preserve"><value>Satışta değil</value></data>
+  <data name="PlatformMenu.Status.Unknown" xml:space="preserve"><value>Durum bilinmiyor</value></data>
+  <data name="PlatformMenu.PutOnSale" xml:space="preserve"><value>Satışa aç</value></data>
+  <data name="PlatformMenu.TakeOffSale" xml:space="preserve"><value>Satıştan kaldır</value></data>
+  <data name="PlatformMenu.PutOnSaleLabel" xml:space="preserve"><value>Satışa aç: {0}</value></data>
+  <data name="PlatformMenu.TakeOffSaleLabel" xml:space="preserve"><value>Satıştan kaldır: {0}</value></data>
+  <data name="PlatformMenu.ConfirmTakeOffTitle" xml:space="preserve"><value>Ürün satıştan kaldırılsın mı?</value></data>
+  <data name="PlatformMenu.ConfirmTakeOffBody" xml:space="preserve"><value>Ürün yeniden satışa açılana kadar müşteriler onu {0} üzerinden sipariş edemez.</value></data>
+  <data name="PlatformMenu.FreeOptionWarning" xml:space="preserve"><value>Bu ürün zorunlu bir seçimin son aktif 0 TL seçeneği: {0}. Platform değişikliği reddedebilir.</value></data>
+  <data name="PlatformMenu.FreeOptionWarningShort" xml:space="preserve"><value>Zorunlu seçimin son ücretsiz seçeneği</value></data>
+  <data name="PlatformMenu.RequiredChoiceUnnamed" xml:space="preserve"><value>adsız seçim</value></data>
+  <data name="PlatformMenu.Request.Active" xml:space="preserve"><value>İstenen: satışa açma ({0})</value></data>
+  <data name="PlatformMenu.Request.Passive" xml:space="preserve"><value>İstenen: satıştan kaldırma ({0})</value></data>
+  <data name="PlatformMenu.ReadFailed.Unknown" xml:space="preserve"><value>Menü platformdan okunamadı. Biraz sonra tekrar deneyin.</value></data>
+  <data name="PlatformMenu.ReadFailed.NotSupported" xml:space="preserve"><value>Platform bu mağaza için menü yönetimi sunmuyor.</value></data>
+  <data name="PlatformMenu.ReadFailed.Rejected" xml:space="preserve"><value>Platform menü isteğini reddetti.</value></data>
+  <data name="PlatformMenu.ProductAnnouncement" xml:space="preserve"><value>{0}: {1}</value></data>
+  <data name="PlatformMenu.NotFound" xml:space="preserve"><value>Bu platform bağlantısı bulunamadı. Menüyü Platform yönetimi sayfasından yeniden açın.</value></data>
+  <data name="PlatformMenu.ReadFailed.Throttled" xml:space="preserve"><value>Platform çok fazla istek aldığı için menü okunamadı. Biraz sonra yeniden deneyin.</value></data>
+  <data name="PlatformMenu.ReadFailed.AuthFailed" xml:space="preserve"><value>Platform bağlantının kimlik bilgilerini kabul etmediği için menü okunamadı. Platform bağlantısını kontrol edin.</value></data>
   <data name="PlatformConnections.Remove" xml:space="preserve">
     <value>Kaldır</value>
   </data>
@@ -5009,4 +5044,34 @@
   <data name="Admin.Pilot.Save" xml:space="preserve"><value>Kaydet</value></data>
   <data name="Admin.Pilot.Cancel" xml:space="preserve"><value>Vazgeç</value></data>
   <data name="PilotPrivacy.RetentionText" xml:space="preserve"><value>Başvurunuzun saklama süresi, sizinle son anlamlı iletişimimizden veya başvuru durumundaki son değişiklikten {0} gün sonra dolar; başvurunuz bu tarihten sonraki ilk planlı temizlikte silinir. Restoranınız pilota katılırsa, bundan sonra gereken veriler ayrı müşteri süreci ve onun saklama kuralları kapsamında işlenir.</value></data>
+  <data name="PlatformManagement.Command.Busy" xml:space="preserve"><value>Bu şubede başka bir işlem sürüyor. Biraz sonra yeniden deneyin.</value></data>
+  <data name="PlatformManagement.Command.ConnectionInactive" xml:space="preserve"><value>Bu platform bağlantısı pasif; hiçbir değişiklik gönderilmedi.</value></data>
+  <data name="PlatformManagement.Command.CapabilityNotSupported" xml:space="preserve"><value>Wasla bu işlemi bu platform için henüz sunmuyor.</value></data>
+  <data name="PlatformManagement.Command.Invalid" xml:space="preserve"><value>İstek geçersiz. Sayfayı yenileyip yeniden deneyin.</value></data>
+  <data name="PlatformManagement.Command.NoAnswer" xml:space="preserve"><value>İsteğin cevabı alınamadı. Sonucu görmek için durumu yenileyin.</value></data>
+  <data name="PlatformManagement.Command.Sending" xml:space="preserve"><value>Gönderiliyor…</value></data>
+  <data name="PlatformManagement.Command.Verifying" xml:space="preserve"><value>İstek gönderiliyor ve platformdan doğrulanıyor.</value></data>
+  <data name="PlatformManagement.Command.ResultUncertain" xml:space="preserve"><value>Sonuç belirsiz: platform değişikliği doğrulamadı. Gösterilen durum, platformdan son okunan durumdur. Platformun satıcı panelini kontrol edin ya da yeni bir istek göndermek için yeniden basın.</value></data>
+  <data name="PlatformManagement.Command.VerifiedOpen" xml:space="preserve"><value>Platform şubeyi açık gösteriyor.</value></data>
+  <data name="PlatformManagement.Command.VerifiedClosed" xml:space="preserve"><value>Platform şubeyi kapalı gösteriyor.</value></data>
+  <data name="PlatformManagement.Command.VerifiedActive" xml:space="preserve"><value>Platform ürünü satışta gösteriyor.</value></data>
+  <data name="PlatformManagement.Command.VerifiedPassive" xml:space="preserve"><value>Platform ürünü satışa kapalı gösteriyor.</value></data>
+  <data name="PlatformManagement.Command.AlreadyOpen" xml:space="preserve"><value>Şube zaten açık; platform bunu az önce gösterdi.</value></data>
+  <data name="PlatformManagement.Command.AlreadyClosed" xml:space="preserve"><value>Şube zaten kapalı; platform bunu az önce gösterdi.</value></data>
+  <data name="PlatformManagement.Command.AlreadyActive" xml:space="preserve"><value>Ürün zaten satışta; platform bunu az önce gösterdi.</value></data>
+  <data name="PlatformManagement.Command.AlreadyPassive" xml:space="preserve"><value>Ürün zaten satışa kapalı; platform bunu az önce gösterdi.</value></data>
+  <data name="PlatformManagement.Command.Outcome.Throttled" xml:space="preserve"><value>Platform şu anda çok fazla istek alıyor; değişiklik uygulanmadı. Biraz sonra yeniden deneyin.</value></data>
+  <data name="PlatformManagement.Command.Outcome.Conflict" xml:space="preserve"><value>Platformda aynı anda başka bir değişiklik yapılıyordu; bu değişiklik uygulanmadı.</value></data>
+  <data name="PlatformManagement.Command.Outcome.NotSupported" xml:space="preserve"><value>Platform bu işlemi bu şube için sunmuyor; değişiklik uygulanmadı.</value></data>
+  <data name="PlatformManagement.Command.Outcome.Rejected" xml:space="preserve"><value>Platform isteği reddetti; değişiklik uygulanmadı.</value></data>
+  <data name="PlatformManagement.Command.Outcome.AuthFailed" xml:space="preserve"><value>Platform, bağlantının kimlik bilgilerini kabul etmedi; değişiklik uygulanmadı. Platform bağlantısını kontrol edin.</value></data>
+  <data name="PlatformManagement.Command.Outcome.StoreChanged" xml:space="preserve"><value>Bağlantının mağazası değişti; önceki mağazaya hiçbir şey gönderilmedi.</value></data>
+  <data name="PlatformManagement.Command.Outcome.Superseded" xml:space="preserve"><value>Daha yeni bir istek bunun yerini aldı.</value></data>
+  <data name="PlatformManagement.Command.Outcome.NotSent" xml:space="preserve"><value>İstek gönderilmedi; platformda hiçbir şey değişmedi.</value></data>
+  <data name="PlatformManagement.Command.BadgesLabel" xml:space="preserve"><value>İstek durumu</value></data>
+  <data name="PlatformManagement.Command.Badge.Verifying" xml:space="preserve"><value>Doğrulanıyor</value></data>
+  <data name="PlatformManagement.Command.Badge.ResultUncertain" xml:space="preserve"><value>Sonuç belirsiz</value></data>
+  <data name="PlatformManagement.Command.Badge.Drifted" xml:space="preserve"><value>Wasla dışında değişti</value></data>
+  <data name="PlatformManagement.Command.Badge.Failed" xml:space="preserve"><value>Başarısız</value></data>
+  <data name="PlatformManagement.Command.Badge.NotSupported" xml:space="preserve"><value>Desteklenmiyor</value></data>
 </root>

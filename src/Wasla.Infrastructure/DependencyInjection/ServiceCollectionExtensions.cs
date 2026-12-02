@@ -93,9 +93,14 @@ public static class ServiceCollectionExtensions
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IValidateOptions<PlatformManagementOptions>, PlatformManagementOptionsValidator>());
         services.AddScoped<IPlatformManagementGate, PlatformManagementGate>();
 
-        // Branch and menu commands (WAS-269): Web sends them; the Worker takes over commands of stopped requests.
-        services.AddScoped<IPlatformCommandService, PlatformCommandService>();
+        // Branch and menu commands (WAS-269): Web sends them; the Worker takes over commands of stopped requests. Every
+        // command clears the connection's cached menu read (WAS-274).
+        services.AddSingleton<PlatformMenuReadCache>();
+        services.AddScoped<PlatformCommandService>();
+        services.AddScoped<IPlatformCommandService, MenuCacheClearingPlatformCommandService>();
         services.AddScoped<IPlatformCommandTakeover, PlatformCommandTakeover>();
+        // The menu screen's live read (WAS-274).
+        services.AddScoped<IPlatformMenuQuery, PlatformMenuQuery>();
 
         services.AddScoped<IAuthValidationService, AuthValidationService>();
         services.AddScoped<ITenantLoginRecorder, TenantLoginRecorder>();
