@@ -29,6 +29,19 @@ public sealed class PlatformBranchCardPresenterTests
     }
 
     [Fact]
+    public void AStoredObservationNewerThanTheRead_IsTheMainLine()
+    {
+        // A command finished while the card was reading: its read-back is the newest thing the platform showed.
+        var newer = Observed(PlatformTargetStatus.Closed, ReadAt.AddSeconds(2));
+        var status = Status(View(Read(PlatformTargetStatus.Open), stored: newer));
+
+        Assert.Equal(PlatformBranchShownState.Closed, status.State);
+        Assert.Equal(newer.ObservedAt, status.ObservedAt!.Utc);
+        Assert.False(status.ObservationIsEarlier);
+        Assert.Equal((true, false), (status.CanOpen, status.CanClose));
+    }
+
+    [Fact]
     public void AFailedRead_ShowsWhy_AndTheLastStoredRead_MarkedAsEarlier()
     {
         var earlier = Observed(PlatformTargetStatus.Open, ReadAt.AddMinutes(-40));

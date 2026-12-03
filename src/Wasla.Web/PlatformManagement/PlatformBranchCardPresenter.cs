@@ -10,8 +10,8 @@ namespace Wasla.Web.PlatformManagement;
 /// <summary>
 /// Builds the branch card's view models from what <see cref="IPlatformBranchQuery"/> read and what
 /// <see cref="IPlatformCommandService"/> answered (WAS-273). The main line is always a state the provider showed, with
-/// the time it was read: the fresh read when it succeeded, otherwise the last stored read. The user's request is shown
-/// only as a request, next to its command status.
+/// the time it was read: the newest of the fresh read and the stored one, which is newer only when a command finished
+/// while the card was reading. The user's request is shown only as a request, next to its command status.
 /// </summary>
 public static class PlatformBranchCardPresenter
 {
@@ -43,7 +43,7 @@ public static class PlatformBranchCardPresenter
         var earlier = false;
         if (branch.ProviderRead is { Outcome: PlatformBranchReadOutcome.Succeeded, Observed: { } fresh })
         {
-            shown = fresh;
+            shown = Newest(fresh, branch.LastObservation);
         }
         else
         {

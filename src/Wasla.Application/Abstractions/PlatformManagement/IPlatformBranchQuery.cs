@@ -4,9 +4,10 @@ namespace Wasla.Application.Abstractions.PlatformManagement;
 
 /// <summary>
 /// Reads what the branch card shows (WAS-273): the tenant's platform connections, the provider's current branch state and
-/// what Wasla has stored about the requests for it. It never writes and never records an observation; writes go through
-/// <see cref="IPlatformCommandService"/> only (decision record <c>docs/integrations/platform-store-management.md</c>,
-/// "Screens and live updates").
+/// what Wasla has stored about the requests for it (decision record <c>docs/integrations/platform-store-management.md</c>,
+/// "Screens and live updates"). It sends no write to the provider: those go through
+/// <see cref="IPlatformCommandService"/> only. What <see cref="ReadAsync"/> sees is recorded by
+/// <see cref="IPlatformTargetObservationRecorder"/>.
 /// </summary>
 /// <remarks>
 /// Every call checks the rollout gate and the tenant's Orders assignment first (<see cref="IPlatformManagementGate"/>),
@@ -20,8 +21,9 @@ public interface IPlatformBranchQuery
     Task<PlatformManagedConnectionList> ListConnectionsAsync(Guid tenantId, CancellationToken ct);
 
     /// <summary>
-    /// Reads the connection's branch from the provider now (one branch lookup) and the stored request state of its current
-    /// store. Cancelling <paramref name="ct"/> stops the read.
+    /// Reads the connection's branch from the provider now (one branch lookup), records the observation, and returns it
+    /// with the stored request state of the current store, drift included. A recording that fails does not fail the read.
+    /// Cancelling <paramref name="ct"/> stops the read.
     /// </summary>
     Task<PlatformBranchReadResult> ReadAsync(Guid tenantId, Guid connectionId, CancellationToken ct);
 
@@ -73,7 +75,7 @@ public sealed record PlatformBranchReadResult(PlatformBranchReadAnswer Answer, P
 /// <summary>
 /// The branch as the card shows it. <see cref="ProviderRead"/> is the provider read of this call (null for
 /// <see cref="IPlatformBranchQuery.ReadStoredAsync"/>); <see cref="LastObservation"/> is the last observation Wasla stored
-/// for the current store, which can be older. <see cref="Request"/> is the user's last request and the latest command,
+/// for the current store, which can be older, or newer when a command finished during the read. <see cref="Request"/> is the user's last request and the latest command,
 /// never the provider's state.
 /// </summary>
 public sealed record PlatformBranchView(
@@ -86,7 +88,7 @@ public sealed record PlatformBranchView(
 /// <summary>
 /// One read of the branch from the provider. When <see cref="Outcome"/> is <see cref="PlatformBranchReadOutcome.Succeeded"/>,
 /// <see cref="Observed"/> holds the reported status (<see cref="PlatformTargetStatus.Unrecognized"/> for a value Wasla does
-/// not recognize) and the time of the read; otherwise it is null.
+/// not recognize) and the time the read started; otherwise it is null.
 /// </summary>
 /// <param name="BranchName">The name the platform shows for the branch, or null.</param>
 /// <param name="WorkingHours">The weekly working hours as the platform reports them, read only; null when it reports none.</param>

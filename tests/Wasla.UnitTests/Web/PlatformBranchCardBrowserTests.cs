@@ -238,6 +238,42 @@ public sealed class PlatformBranchCardBrowserTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task ACommandSentDuringARefresh_LeavesNothingBusy_AndALaterRefreshShowsDrift()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        _store.Branches[TenantVisualWebHost.TrendyolStoreId] = PlatformBranchStatus.Closed;
+        await using var browser = await BrowserAsync("tr-TR", 1440, 900, ct);
+        await LoadAsync(browser, ct);
+        var readUrl = await browser.EvaluateAsync<string>("document.querySelector('[data-branch-card] [data-branch-status]').closest('[data-branch-card]').getAttribute('data-read-url')", ct);
+
+        // A refresh is on its way when the operator presses Open; both requests are held at the server.
+        var read = _host.HoldNextRequest("GET", readUrl);
+        var write = _host.HoldNextRequest("POST", readUrl + "/status");
+        await ClickAsync(browser, "refresh", ct);
+        await read.Reached.WaitAsync(TimeSpan.FromSeconds(10), ct);
+        await ClickAsync(browser, "open", ct);
+        await write.Reached.WaitAsync(TimeSpan.FromSeconds(10), ct);
+        Assert.Equal("true", await browser.EvaluateAsync<string>("document.querySelector('[data-branch-status]').getAttribute('aria-busy')", ct));
+
+        write.Release();
+        await WaitObservedAsync(browser, "Open", ct);
+        read.Release();
+        Assert.True(await browser.WaitForAsync("!document.querySelector('[data-branch-card][aria-busy]') && !document.querySelector('.wasla-branch-card__refresh.is-busy')", TimeSpan.FromSeconds(5), ct),
+            "The overtaken refresh left the card busy.");
+
+        // The platform closes the branch on its own: the next refresh says it changed outside Wasla.
+        _store.Branches[TenantVisualWebHost.TrendyolStoreId] = PlatformBranchStatus.Closed;
+        await ClickAsync(browser, "refresh", ct);
+        Assert.True(await browser.WaitForAsync("!!document.querySelector('[data-command-badge=\"Drifted\"]')", TimeSpan.FromSeconds(15), ct),
+            (_host.ServerErrors ?? "") + " Drift was not shown.");
+        var card = await CardAsync(browser, ct);
+        Assert.Equal("Closed", card.GetProperty("observed").GetString());
+        Assert.Equal("Open", card.GetProperty("desired").GetString());
+        Assert.Equal(Resource("tr-TR", "PlatformManagement.Command.Badge.Drifted"), card.GetProperty("badges")[0].GetString());
+        Assert.Equal(1, _store.Writes);
+    }
+
+    [Fact]
     public async Task Arabic_RightToLeft_AtPhoneWidth_ReadsAndClosesWithLocalizedText()
     {
         var ct = TestContext.Current.CancellationToken;

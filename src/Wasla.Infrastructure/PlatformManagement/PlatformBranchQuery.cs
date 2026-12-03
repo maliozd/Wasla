@@ -13,16 +13,17 @@ namespace Wasla.Infrastructure.PlatformManagement;
 
 /// <summary>
 /// <see cref="IPlatformBranchQuery"/>: the branch card's reads (WAS-273). It reads the provider through the tenant's own
-/// connection and the store client registered for its platform, and reads <c>PlatformTargetStates</c> and
-/// <c>PlatformCommands</c> for the current store. It writes nothing: no command, no observation, no drift, no
+/// connection and the store client registered for its platform, hands what it saw to
+/// <see cref="IPlatformTargetObservationRecorder"/> (WAS-272), and reads <c>PlatformTargetStates</c> and
+/// <c>PlatformCommands</c> for the current store. It writes nothing itself: no command, no
 /// <see cref="IntegrationError"/>, and order sync state is never touched.
 /// </summary>
 public sealed class PlatformBranchQuery : IPlatformBranchQuery
 {
     private readonly IPlatformManagementGate _gate;
     private readonly ITenantDbContextFactory _dbFactory;
-    private readonly IEnumerable<IPlatformStoreClient> _storeClients;
-    private readonly IEnumerable<IPlatformMenuClient> _menuClients;
+    private readonly PlatformTargetReader _reader;
+    private readonly IPlatformTargetObservationRecorder _recorder;
     private readonly ISecretManager _secretManager;
     private readonly TimeProvider _time;
     private readonly ILogger<PlatformBranchQuery> _logger;
@@ -32,14 +33,15 @@ public sealed class PlatformBranchQuery : IPlatformBranchQuery
         ITenantDbContextFactory dbFactory,
         IEnumerable<IPlatformStoreClient> storeClients,
         IEnumerable<IPlatformMenuClient> menuClients,
+        IPlatformTargetObservationRecorder recorder,
         ISecretManager secretManager,
         TimeProvider time,
         ILogger<PlatformBranchQuery> logger)
     {
         _gate = gate;
         _dbFactory = dbFactory;
-        _storeClients = storeClients;
-        _menuClients = menuClients;
+        _reader = new PlatformTargetReader(storeClients, menuClients);
+        _recorder = recorder;
         _secretManager = secretManager;
         _time = time;
         _logger = logger;
@@ -66,8 +68,8 @@ public sealed class PlatformBranchQuery : IPlatformBranchQuery
                     c.Id,
                     c.Platform,
                     c.IsActive,
-                    StoreClientFor(c.Platform) is not null,
-                    _menuClients.Any(m => m.Platform == c.Platform.ToProviderPlatform())))
+                    _reader.StoreClient(c.Platform.ToProviderPlatform()) is not null,
+                    _reader.MenuClient(c.Platform.ToProviderPlatform()) is not null))
                 .ToList());
     }
 
@@ -92,13 +94,16 @@ public sealed class PlatformBranchQuery : IPlatformBranchQuery
         if (!connection.IsActive)
             return new PlatformBranchReadResult(PlatformBranchReadAnswer.ConnectionInactive);
 
-        var client = StoreClientFor(connection.Platform);
+        var client = _reader.StoreClient(connection.Platform.ToProviderPlatform());
         if (client is null)
             return new PlatformBranchReadResult(PlatformBranchReadAnswer.CapabilityNotSupported);
 
         var providerRead = readProvider ? await ReadProviderAsync(client, connection, ct).ConfigureAwait(false) : null;
+        if (providerRead?.Observed is { } observed)
+            await RecordAsync(tenantId, connection, observed, ct).ConfigureAwait(false);
 
-        // Read after the provider call, so a command that finished meanwhile is shown with its result.
+        // Read after the provider call and the recording, so the card shows drift that this read found and the result of a
+        // command that finished meanwhile.
         var (observation, request) = await ReadStoredStateAsync(db, connection, ct).ConfigureAwait(false);
         return new PlatformBranchReadResult(
             PlatformBranchReadAnswer.Read,
@@ -115,14 +120,42 @@ public sealed class PlatformBranchQuery : IPlatformBranchQuery
         return false;
     }
 
-    private IPlatformStoreClient? StoreClientFor(FoodPlatform platform)
+    /// <summary>
+    /// Hands the read to the one recorder of observations and drift. The card does not depend on it: a recording that
+    /// fails is logged, and the card still shows what the platform showed.
+    /// </summary>
+    private async Task RecordAsync(Guid tenantId, PlatformConnection connection, PlatformTargetObservation observed, CancellationToken ct)
     {
-        var provider = platform.ToProviderPlatform();
-        return _storeClients.FirstOrDefault(c => c.Platform == provider);
+        try
+        {
+            await _recorder.RecordAsync(
+                    tenantId,
+                    new PlatformTargetObservationReport(
+                        connection.Id,
+                        PlatformTargetKind.Store,
+                        connection.StoreId,
+                        connection.StoreId,
+                        connection.SupplierId,
+                        observed.Status,
+                        observed.ObservedAt),
+                    ct)
+                .ConfigureAwait(false);
+        }
+        catch (Exception ex) when (!ct.IsCancellationRequested)
+        {
+            _logger.LogWarning(
+                ex,
+                "Platform branch observation not recorded; the card shows the read without it. ConnectionId={ConnectionId} Platform={Platform}",
+                connection.Id,
+                connection.Platform);
+        }
     }
 
     private async Task<PlatformBranchProviderRead> ReadProviderAsync(IPlatformStoreClient client, PlatformConnection connection, CancellationToken ct)
     {
+        // The time the read starts, not the time it ends: the platform's answer is at least this recent. A command verified
+        // while a slow read was under way is then newer than the read, which cannot undo it or look like drift.
+        var readAt = _time.GetUtcNow().UtcDateTime;
         PlatformCallResult<PlatformBranch> read;
         try
         {
@@ -159,20 +192,13 @@ public sealed class PlatformBranchQuery : IPlatformBranchQuery
         }
 
         var branch = read.Value;
-        var status = branch.Status switch
-        {
-            PlatformBranchStatus.Open => PlatformTargetStatus.Open,
-            PlatformBranchStatus.Closed => PlatformTargetStatus.Closed,
-            // Never mapped to open or closed (the client logs the unrecognized value).
-            _ => PlatformTargetStatus.Unrecognized
-        };
         var hours = branch.WorkingHours?.Periods
             .Select(p => new PlatformWorkingPeriodView(p.Day, p.Opens, p.Closes))
             .ToList();
 
         return new PlatformBranchProviderRead(
             PlatformBranchReadOutcome.Succeeded,
-            new PlatformTargetObservation(status, _time.GetUtcNow().UtcDateTime),
+            new PlatformTargetObservation(PlatformTargetReader.ToTargetStatus(branch.Status), readAt),
             string.IsNullOrWhiteSpace(branch.Name) ? null : branch.Name.Trim(),
             hours);
     }

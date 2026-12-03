@@ -124,6 +124,42 @@ public sealed partial class PlatformBranchCardWebTests
     }
 
     [Fact]
+    public async Task AChangeMadeOutsideWasla_ShowsTheDriftBadge_OnTheReadThatFoundIt()
+    {
+        var store = new ScriptedStoreClient();
+        await using var web = await StartAsync(store);
+        using var owner = await SignInAsync(web, UserRole.Owner);
+        var card = await AssertOkAsync(web, await owner.GetAsync(CardPath(ConnectionId)));
+        Assert.Contains("data-branch-feedback=\"Success\"", await AssertOkAsync(web, await PostStatusAsync(owner, card, "Closed")), StringComparison.Ordinal);
+
+        // Reopened in the seller panel.
+        store.Branches["STORE-1"] = PlatformBranchStatus.Open;
+        var drifted = await AssertOkAsync(web, await owner.GetAsync(CardPath(ConnectionId)));
+
+        Assert.Contains("data-command-badge=\"Drifted\"", drifted, StringComparison.Ordinal);
+        Assert.Contains("data-branch-observed=\"Open\"", drifted, StringComparison.Ordinal);
+        Assert.Contains("data-branch-desired=\"Closed\"", drifted, StringComparison.Ordinal);
+        Assert.Equal(1, store.Writes);
+    }
+
+    [Fact]
+    public async Task ARecorderThatFails_LeavesTheCardWorking()
+    {
+        var store = new ScriptedStoreClient();
+        await using var web = await StartAsync(store, services =>
+        {
+            services.RemoveAll<IPlatformTargetObservationRecorder>();
+            services.AddScoped<IPlatformTargetObservationRecorder, FailingRecorder>();
+        });
+        using var owner = await SignInAsync(web, UserRole.Owner);
+
+        var card = await AssertOkAsync(web, await owner.GetAsync(CardPath(ConnectionId)));
+
+        Assert.Contains("data-branch-observed=\"Open\"", card, StringComparison.Ordinal);
+        Assert.Contains("data-branch-feedback=\"Success\"", await AssertOkAsync(web, await PostStatusAsync(owner, card, "Closed")), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task TheSameFormPostedTwice_IsOneCommand()
     {
         var store = new ScriptedStoreClient();
@@ -182,6 +218,8 @@ public sealed partial class PlatformBranchCardWebTests
         Assert.Equal(0, store.Writes);
         AssertNoCommand(web);
         AssertNoCommand(web, web.BetaId);
+        using var beta = Open(web, web.BetaId);
+        Assert.Empty(beta.PlatformTargetStates);
     }
 
     [Theory]
@@ -349,7 +387,12 @@ public sealed partial class PlatformBranchCardWebTests
     {
         using var db = Open(host, tenantId ?? host.AlphaId);
         Assert.Empty(db.PlatformCommands);
-        Assert.Empty(db.PlatformTargetStates);
+    }
+
+    private sealed class FailingRecorder : IPlatformTargetObservationRecorder
+    {
+        public Task<PlatformTargetObservationResult> RecordAsync(Guid tenantId, PlatformTargetObservationReport report, CancellationToken ct) =>
+            throw new InvalidOperationException("the tenant database is busy");
     }
 
     private sealed class AnsweringCommands(PlatformCommandResult answer) : IPlatformCommandService

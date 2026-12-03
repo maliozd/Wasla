@@ -129,7 +129,8 @@
   }
 
   function setSending(region, button, sending) {
-    region.toggleAttribute("aria-busy", sending);
+    if (sending) region.setAttribute("aria-busy", "true");
+    else region.removeAttribute("aria-busy");
     region.querySelectorAll("[data-branch-action]").forEach(function (control) {
       if (sending) control.setAttribute("aria-disabled", "true");
       else control.removeAttribute("aria-disabled");
@@ -159,8 +160,9 @@
     const fields = new URLSearchParams(new FormData(form));
     fields.set("targetStatus", button.getAttribute("data-target-status") || "");
     state.writing = true;
-    // A read that is still out was started before this command; its answer is no longer shown.
+    // A read that is still out was started before this command; its answer is no longer shown, so it ends here.
     state.seq++;
+    setRefreshing(card, false);
     setSending(region, button, true);
     announce(messages.sending);
 

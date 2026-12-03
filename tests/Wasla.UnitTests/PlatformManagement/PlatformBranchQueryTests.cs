@@ -14,7 +14,8 @@ namespace Wasla.UnitTests.PlatformManagement;
 /// WAS-273: <see cref="PlatformBranchQuery"/>, the branch card's reads, on in-memory SQLite tenant databases with
 /// scripted provider clients that count every request that would reach the provider. It checks the gate, the tenant's
 /// own connection and the capability before any provider call, maps the provider's answer without inventing a state,
-/// shows only the current store's stored state, and writes nothing.
+/// shows only the current store's stored state, and records a successful read through the one observation recorder
+/// (WAS-272), which the card does not depend on.
 /// </summary>
 public sealed class PlatformBranchQueryTests : IDisposable
 {
@@ -102,7 +103,7 @@ public sealed class PlatformBranchQueryTests : IDisposable
     // ---- The provider read ---------------------------------------------------------------------------------------------
 
     [Fact]
-    public async Task ARead_ShowsTheProvidersStateAndTime_HoursAndName_AndWritesNothing()
+    public async Task ARead_ShowsTheProvidersStateAndTime_HoursAndName_AndRecordsOnlyTheObservation()
     {
         _store.Branches["STORE-1"] = PlatformBranchStatus.Closed;
         PlatformWorkingPeriod[] periods =
@@ -126,13 +127,105 @@ public sealed class PlatformBranchQueryTests : IDisposable
         Assert.Equal(
             periods.Select(p => new PlatformWorkingPeriodView(p.Day, p.Opens, p.Closes)),
             branch.ProviderRead.WorkingHours!);
-        Assert.Null(branch.LastObservation);
-        Assert.Equal(PlatformTargetRequestView.None, branch.Request);
+        Assert.Equal(branch.ProviderRead.Observed, branch.LastObservation);
+        Assert.Equal(new PlatformTargetRequestView(PlatformTargetReconciliation.InSync, null, null, null), branch.Request);
 
         // One read of the tenant's own store, which a closed page may stop.
         var call = Assert.Single(_store.Calls);
         Assert.Equal(("branch-read", _connectionId, "STORE-1", true), (call.Kind, call.ConnectionId, call.StoreId, call.TokenCanBeCancelled));
+
+        // The observation, with no desired state; nothing else.
+        var state = Assert.Single(AssertOnlyObservationsWritten());
+        Assert.Equal((PlatformTargetStatus.Closed, _clock.UtcNow, "STORE-1"), (state.ObservedStatus, state.ObservedAt, state.StoreIdSnapshot));
+        Assert.Equal((null, 0), (state.DesiredStatus, state.DesiredVersion));
+    }
+
+    // ---- Recording what the screen read --------------------------------------------------------------------------------
+
+    [Fact]
+    public async Task AChangeMadeOutsideWasla_IsDrift_InTheSameAnswer_AndIsNeverReApplied()
+    {
+        var closed = await Commands().SetBranchStatusAsync(new(Tenant, _connectionId, User, PlatformTargetStatus.Closed, "press-1"), Ct);
+        Assert.Equal(PlatformCommandStatus.Verified, closed.Command!.Status);
+        _clock.Advance(TimeSpan.FromMinutes(20));
+        // Reopened in the seller panel.
+        _store.Branches["STORE-1"] = PlatformBranchStatus.Open;
+
+        var branch = (await Query().ReadAsync(Tenant, _connectionId, Ct)).Branch!;
+
+        Assert.Equal(new PlatformTargetObservation(PlatformTargetStatus.Open, _clock.UtcNow), branch.ProviderRead!.Observed);
+        Assert.Equal(PlatformTargetReconciliation.Drifted, branch.Request.Reconciliation);
+        Assert.Equal(PlatformTargetStatus.Closed, branch.Request.DesiredStatus);
+        Assert.Equal(PlatformCommandStatus.Verified, branch.Request.LatestCommand!.Status);
+        Assert.Equal(1, _store.Writes);
+
+        // The stored state, as a later command answer reads it, says the same.
+        Assert.Equal(branch.Request, (await Query().ReadStoredAsync(Tenant, _connectionId, Ct)).Branch!.Request);
+    }
+
+    [Fact]
+    public async Task ACommandVerifiedDuringASlowRead_IsNotUndoneByIt_AndDoesNotLookLikeDrift()
+    {
+        // The platform answered the card's read with "open" before the command closed the branch; the answer arrives after.
+        var slow = true;
+        _store.OnRead = async connection =>
+        {
+            if (!slow)
+                return PlatformCallResult<PlatformBranch>.Success(_store.Current(connection));
+            slow = false;
+            var before = _store.Current(connection);
+            _clock.Advance(TimeSpan.FromSeconds(2));
+            var closed = await Commands().SetBranchStatusAsync(new(Tenant, _connectionId, User, PlatformTargetStatus.Closed, "press-1"), Ct);
+            Assert.Equal(PlatformCommandStatus.Verified, closed.Command!.Status);
+            _clock.Advance(TimeSpan.FromSeconds(3));
+            return PlatformCallResult<PlatformBranch>.Success(before);
+        };
+
+        var branch = (await Query().ReadAsync(Tenant, _connectionId, Ct)).Branch!;
+
+        Assert.Equal(new PlatformTargetObservation(PlatformTargetStatus.Open, Start), branch.ProviderRead!.Observed);
+        Assert.Equal(new PlatformTargetObservation(PlatformTargetStatus.Closed, Start.AddSeconds(2)), branch.LastObservation);
+        Assert.Equal(PlatformTargetReconciliation.InSync, branch.Request.Reconciliation);
+    }
+
+    [Fact]
+    public async Task ARecordingThatFails_DoesNotBreakTheRead()
+    {
+        var failing = new StubRecorder(() => throw new InvalidOperationException("the tenant database is busy"));
+
+        var branch = (await Query(recorder: failing).ReadAsync(Tenant, _connectionId, Ct)).Branch!;
+
+        Assert.Equal(new PlatformTargetObservation(PlatformTargetStatus.Open, _clock.UtcNow), branch.ProviderRead!.Observed);
+        Assert.Null(branch.LastObservation);
+        Assert.Equal(PlatformTargetRequestView.None, branch.Request);
+        Assert.Equal(
+            new PlatformTargetObservationReport(_connectionId, PlatformTargetKind.Store, "STORE-1", "STORE-1", "SUPPLIER-1", PlatformTargetStatus.Open, _clock.UtcNow),
+            Assert.Single(failing.Reports));
         AssertNothingWritten();
+    }
+
+    [Fact]
+    public async Task AnObservationThatIsNotRecorded_DoesNotBreakTheRead()
+    {
+        var refusing = new StubRecorder(() => PlatformTargetObservationResult.NotRecorded);
+
+        var branch = (await Query(recorder: refusing).ReadAsync(Tenant, _connectionId, Ct)).Branch!;
+
+        Assert.Equal(PlatformTargetStatus.Open, branch.ProviderRead!.Observed!.Status);
+        Assert.Single(refusing.Reports);
+    }
+
+    [Fact]
+    public async Task OnlyASuccessfulProviderRead_IsRecorded()
+    {
+        var recorder = new StubRecorder(() => PlatformTargetObservationResult.Recorded);
+
+        _store.OnRead = _ => Task.FromResult(PlatformCallResult<PlatformBranch>.Failed(TimedOut));
+        await Query(recorder: recorder).ReadAsync(Tenant, _connectionId, Ct);
+        await Query(recorder: recorder).ReadStoredAsync(Tenant, _connectionId, Ct);
+        await Query(recorder: recorder).ListConnectionsAsync(Tenant, Ct);
+
+        Assert.Empty(recorder.Reports);
     }
 
     [Fact]
@@ -348,12 +441,13 @@ public sealed class PlatformBranchQueryTests : IDisposable
         Assert.Empty(_menu.Calls);
     }
 
-    private PlatformBranchQuery Query(IPlatformManagementGate? gate = null) =>
+    private PlatformBranchQuery Query(IPlatformManagementGate? gate = null, IPlatformTargetObservationRecorder? recorder = null) =>
         new(
             gate ?? Gate(true, [Tenant, OtherTenant], [Tenant, OtherTenant]),
             _databases,
             [_store],
             [_menu],
+            recorder ?? new PlatformTargetObservationRecorder(_databases, _clock, NullLogger<PlatformTargetObservationRecorder>.Instance),
             new PassthroughSecrets(),
             _clock,
             NullLogger<PlatformBranchQuery>.Instance);
@@ -361,13 +455,29 @@ public sealed class PlatformBranchQueryTests : IDisposable
     private PlatformCommandService Commands() =>
         NewService(_databases, Gate(true, [Tenant], [Tenant]), _clock, [_store], [_menu]);
 
-    private void AssertNothingWritten()
+    private void AssertNothingWritten() => Assert.Empty(AssertOnlyObservationsWritten());
+
+    /// <summary>The target rows; no command, no integration error, and the connection's order sync state untouched.</summary>
+    private List<PlatformTargetState> AssertOnlyObservationsWritten()
     {
         using var db = _databases.Open(Tenant);
-        Assert.Empty(db.PlatformTargetStates);
         Assert.Empty(db.PlatformCommands);
         Assert.Empty(db.IntegrationErrors);
         var connection = db.PlatformConnections.Single(c => c.Id == _connectionId);
         Assert.Equal((3, Start.AddMinutes(-30)), (connection.ConsecutiveFailures, connection.CircuitOpenUntil));
+        return [.. db.PlatformTargetStates];
+    }
+
+    /// <summary>Keeps every report and answers as the test says.</summary>
+    private sealed class StubRecorder(Func<PlatformTargetObservationResult> answer) : IPlatformTargetObservationRecorder
+    {
+        public List<PlatformTargetObservationReport> Reports { get; } = [];
+
+        public Task<PlatformTargetObservationResult> RecordAsync(Guid tenantId, PlatformTargetObservationReport report, CancellationToken ct)
+        {
+            Assert.Equal(Tenant, tenantId);
+            Reports.Add(report);
+            return Task.FromResult(answer());
+        }
     }
 }
