@@ -13,7 +13,7 @@ Browser
   → Wasla.Web          tenant UI, signup, central admin, Print Bridge HTTP, live hub (/hubs/tenant-events)
   → Wasla.Api          JSON + Print Bridge HTTP (separate host in local dev)
 
-Wasla.Worker           order sync only (no HTTP server); posts live notifications to Web over loopback
+Wasla.Worker           order sync and platform branch/menu command reads (no HTTP server); posts live notifications to Web over loopback
 Wasla.Cli              migrations, provisioning, destructive tenant ops
 Wasla.PrintBridge      Windows process; polls Web or API and prints locally
   → Wasla.PrintBridge.Core   UI-independent engine (polling, claim, print, settings)
@@ -27,7 +27,7 @@ Providers              Trendyol GO, Yemeksepeti, Getir (see integrations)
 |---------|------|-----------|
 | `Wasla.Web` | MVC/Razor tenant and public UI | [authentication.md](authentication.md), [../frontend/architecture.md](../frontend/architecture.md) |
 | `Wasla.Api` | JSON and Print Bridge device API | [authentication.md](authentication.md), [../integrations/print-bridge.md](../integrations/print-bridge.md) |
-| `Wasla.Worker` | Background order sync | [../orders/synchronization.md](../orders/synchronization.md) |
+| `Wasla.Worker` | Background order sync; platform branch and menu command reads (WAS-272) | [../orders/synchronization.md](../orders/synchronization.md), [../integrations/platform-store-management.md](../integrations/platform-store-management.md) |
 | `Wasla.Cli` | Operations and EF startup project | [../operations/cli.md](../operations/cli.md) |
 | `Wasla.PrintBridge` | Local Windows printing | [../integrations/print-bridge.md](../integrations/print-bridge.md) |
 
