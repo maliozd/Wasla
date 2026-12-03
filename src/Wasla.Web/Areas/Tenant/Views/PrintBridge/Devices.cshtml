@@ -20,9 +20,6 @@
         ordersActive = L["Orders.Active"].Value,
         ordersPassive = L["Orders.Passive"].Value,
         deviceUpdateFailed = L["PrintBridge.DeviceUpdateFailed"].Value,
-        deviceLimitReached = L["PrintBridge.DeviceLimitReached", Model.AllowedActiveDeviceCount].Value,
-        deviceLimitExceededWarning = L["PrintBridge.DeviceLimitExceededWarning"].Value,
-        deactivateExtraDevices = L["PrintBridge.DeactivateExtraDevices"].Value,
         noDevicesTitle = L["PrintBridge.NoDevicesTitle"].Value,
         noDevicesDescription = L["PrintBridge.NoDevicesDescription"].Value,
         setupNewDevice = L["PrintBridge.SetupNewDeviceAction"].Value,
@@ -53,11 +50,13 @@
         reprint = L["PrintBridge.Reprint"].Value,
         reprintCreated = L["PrintBridge.ReprintCreated"].Value,
         reprintFailed = L["PrintBridge.ReprintFailed"].Value,
+        reprintUnverified = L["Orders.Print.Unverified"].Value,
         reprintAlreadyPending = L["PrintBridge.ReprintAlreadyPending"].Value,
         reprintOrderNotFound = L["PrintBridge.ReprintOrderNotFound"].Value,
         reprintJobNotFound = L["PrintBridge.ReprintJobNotFound"].Value,
         reprintNotAllowed = L["PrintBridge.ReprintNotAllowed"].Value,
-        confirmReprint = L["PrintBridge.ConfirmReprint"].Value,
+        confirmReprintTitle = L["Orders.Print.ConfirmReprint"].Value,
+        confirmReprintMessage = L["Orders.Print.ConfirmReprintMessage"].Value,
         updatesPaused = L["PrintBridge.UpdatesPaused"].Value,
         printJobStatusPending = L["PrintBridge.PrintJobStatusPending"].Value,
         printJobStatusPrinting = L["PrintBridge.PrintJobStatusPrinting"].Value,
@@ -78,10 +77,10 @@
 }
 
 <div class="wasla-print-bridge-page">
-<div class="wasla-customer-page-header d-flex flex-wrap align-items-start justify-content-between gap-3 mb-3">
-    <div class="wasla-customer-page-header__main">
-        <h1 class="wasla-customer-page-header__title h4 mb-1">@L["PrintBridge.DevicesPageTitle"]</h1>
-        <p class="wasla-customer-page-header__subtitle text-muted small mb-0">@L["PrintBridge.DevicesPageSubtitle"]</p>
+<div class="wasla-tenant-page-header d-flex flex-wrap align-items-start justify-content-between gap-3 mb-3">
+    <div class="wasla-tenant-page-header__main">
+        <h1 class="wasla-tenant-page-header__title h4 mb-1">@L["PrintBridge.DevicesPageTitle"]</h1>
+        <p class="wasla-tenant-page-header__subtitle text-muted small mb-0">@L["PrintBridge.DevicesPageSubtitle"]</p>
     </div>
     <div class="d-flex flex-wrap align-items-center gap-2">
         <a class="btn btn-outline-secondary btn-sm" href="@Model.ReceiptPrinterSettingsUrl">
@@ -109,19 +108,6 @@
     @Html.AntiForgeryToken()
 </form>
 
-<div class="alert alert-info small py-2 mb-3" role="note">
-    @L["PrintBridge.DeviceLimitNote", Model.AllowedActiveDeviceCount]
-</div>
-
-<div id="printBridgeLimitExceededAlert" class="alert alert-warning small py-2 mb-3 d-none" role="alert">
-    <div class="fw-semibold">@L["PrintBridge.DeviceLimitExceededWarning"]</div>
-    <div class="mt-1">@L["PrintBridge.DeactivateExtraDevices"]</div>
-</div>
-
-<div id="printBridgeLimitReachedAlert" class="alert alert-secondary small py-2 mb-3 d-none" role="alert">
-    @L["PrintBridge.DeviceLimitReached", Model.AllowedActiveDeviceCount]
-</div>
-
 <div class="row row-cols-1 row-cols-sm-2 row-cols-xl-4 g-3 mb-4">
     <div class="col">
         <div class="wasla-print-bridge-stat">
@@ -131,8 +117,8 @@
     </div>
     <div class="col">
         <div class="wasla-print-bridge-stat">
-            <div class="wasla-print-bridge-stat__label">@L["PrintBridge.IncludedDevices"]</div>
-            <div class="wasla-print-bridge-stat__value" id="printBridgeSummaryIncluded">@Model.AllowedActiveDeviceCount</div>
+            <div class="wasla-print-bridge-stat__label">@L["PrintBridge.OnlineDevices"]</div>
+            <div class="wasla-print-bridge-stat__value" id="printBridgeSummaryOnline">@Model.ConnectedDeviceCount</div>
         </div>
     </div>
     <div class="col">

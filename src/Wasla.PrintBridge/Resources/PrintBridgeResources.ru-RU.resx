@@ -62,6 +62,9 @@
   <data name="Connection.RequestFailed" xml:space="preserve">
     <value>Запрос моста печати не выполнен (HTTP {0}).</value>
   </data>
+  <data name="Connection.RedirectNotFollowed" xml:space="preserve">
+    <value>Сервер перенаправил запрос на другой адрес, а Print Bridge не следует перенаправлениям. Введите адрес веб-панели Wasla точно так, как он указан на странице настройки Wasla Web Print Bridge.</value>
+  </data>
   <data name="Connection.ServerUnavailable" xml:space="preserve">
     <value>Сервер Wasla недоступен. Повторите попытку позже.</value>
   </data>
@@ -133,7 +136,7 @@
     <value>В ожидании</value>
   </data>
   <data name="JobStatus.Printed" xml:space="preserve">
-    <value>Печатный</value>
+    <value>Отправлено на принтер</value>
   </data>
   <data name="JobStatus.Printing" xml:space="preserve">
     <value>Печать</value>
@@ -148,7 +151,7 @@
     <value>○ Ожидается</value>
   </data>
   <data name="JobStatusBadge.Printed" xml:space="preserve">
-    <value>✓ Печатный</value>
+    <value>✓ Отправлено на принтер</value>
   </data>
   <data name="JobStatusBadge.Printing" xml:space="preserve">
     <value>⏳ Печать</value>
@@ -382,7 +385,7 @@
     <value>Не найдено</value>
   </data>
   <data name="PrinterStatus.Ready" xml:space="preserve">
-    <value>Готовый</value>
+    <value>Проблем не обнаружено</value>
   </data>
   <data name="Reprint.AlreadyPending" xml:space="preserve">
     <value>Для этого заказа уже существует активное задание печати.</value>
@@ -415,7 +418,7 @@
     <value>● {0}</value>
   </data>
   <data name="Tray.Exit" xml:space="preserve">
-    <value>Выход</value>
+    <value>Закрыть приложение (печать продолжится)</value>
   </data>
   <data name="Tray.PrintHistory" xml:space="preserve">
     <value>Распечатать историю</value>
@@ -494,6 +497,21 @@
   <data name="Auto.InstallationAlreadyRegistered" xml:space="preserve"><value>Print Bridge на этом компьютере уже зарегистрирован как активное устройство. Используйте в Wasla Web вариант "Повторно подключить существующее устройство" вместо настройки нового устройства или сначала удалите старую запись устройства.</value></data>
   <data name="Auto.Failed" xml:space="preserve"><value>Не удалось завершить автоматическую настройку.</value></data>
   <data name="Auto.PrintingInProgress" xml:space="preserve"><value>Задание печати чека ещё выполняется. Подключение не изменено; чек завершается через сохранённое подключение. Откройте ссылку настройки ещё раз, когда печать закончится.</value></data>
+  <data name="Auto.Transfer.Title" xml:space="preserve"><value>Подключиться к другому ресторану?</value></data>
+  <data name="Auto.Transfer.Message" xml:space="preserve"><value>Это приложение сейчас подключено к ресторану {0}. Если продолжить, этот компьютер перестанет печатать заказы {0} и подключится к ресторану {1}.</value></data>
+  <data name="Auto.Transfer.Confirm" xml:space="preserve"><value>Подключиться к новому ресторану</value></data>
+  <data name="Auto.Transfer.CurrentRestaurant" xml:space="preserve"><value>Текущий ресторан</value></data>
+  <data name="Auto.Transfer.CurrentServer" xml:space="preserve"><value>Текущий сервер</value></data>
+  <data name="Auto.Transfer.NewRestaurant" xml:space="preserve"><value>Новый ресторан</value></data>
+  <data name="Auto.Transfer.NewServer" xml:space="preserve"><value>Новый сервер</value></data>
+  <data name="Auto.Transfer.UnknownRestaurant" xml:space="preserve"><value>Ресторан без названия</value></data>
+  <data name="Auto.Cancelled" xml:space="preserve"><value>Подключение не изменено. Print Bridge по-прежнему подключён к текущему ресторану.</value></data>
+  <data name="Auto.CurrentConnectionUnverified" xml:space="preserve"><value>Print Bridge не смог подтвердить текущее подключение на сервере Wasla, поэтому ссылка настройки не применена. Ничего не изменено. Проверьте подключение к интернету и откройте ссылку настройки ещё раз. Чтобы вместо этого подключиться к другому серверу, сначала сбросьте подключение в настройках.</value></data>
+  <data name="Auto.InstallationConflict" xml:space="preserve"><value>Ссылку настройки нового ресторана нельзя использовать для этого компьютера: выбранное в Wasla устройство принадлежит другому компьютеру, или этот компьютер зарегистрирован ещё и как другое устройство. Ничего не изменено. Создайте новую ссылку настройки для нового устройства или удалите лишнюю запись устройства в Wasla.</value></data>
+  <data name="Auto.InstallationRegisteredToAnotherRestaurant" xml:space="preserve"><value>Print Bridge на этом компьютере всё ещё зарегистрирован в другом ресторане, и подключение к нему не удалось подтвердить. Ничего не изменено. Восстановите это подключение и откройте ссылку настройки ещё раз или попросите тот ресторан удалить это устройство на своей странице устройств Print Bridge.</value></data>
+  <data name="Auto.ChangePending" xml:space="preserve"><value>Перенос Print Bridge в новый ресторан пока не подтверждён. Print Bridge завершит изменение автоматически, как только сервер Wasla станет доступен. До этого он никогда не печатает заказы ресторана, к которому больше не относится.</value></data>
+  <data name="Auto.DestinationDeviceDisabled" xml:space="preserve"><value>Устройство, выбранное новым рестораном в Wasla, отключено (неактивно), поэтому Print Bridge не был перенесён туда. Ничего не изменено. Включите устройство в Wasla или создайте ссылку настройки для нового устройства.</value></data>
+  <data name="Auto.PreviousChangeCompleted" xml:space="preserve"><value>Смена ресторана, которую вы подтвердили ранее, завершена первой; теперь Print Bridge подключён к тому ресторану. Только что открытая ссылка настройки не применена; откройте её ещё раз, если она всё ещё нужна.</value></data>
   <data name="Shell.Connection.Connecting" xml:space="preserve">
     <value>Подключение</value>
   </data>
@@ -504,7 +522,7 @@
     <value>Подключение к серверу Wasla…</value>
   </data>
   <data name="Shell.Detail.Stopped" xml:space="preserve">
-    <value>Прослушивание остановлено. Новые задания печати не принимаются.</value>
+    <value>Печать остановлена. Новые задания не принимаются; печать остаётся остановленной и после перезагрузки, пока вы не нажмёте «Начинать».</value>
   </data>
   <data name="Shell.Detail.NotConfigured" xml:space="preserve">
     <value>Это устройство ещё не подключено к Wasla. Выберите «Подключить к Wasla», чтобы настроить его.</value>
@@ -657,7 +675,7 @@
     <value>Прослушивание запущено.</value>
   </data>
   <data name="Shell.Op.Stopped" xml:space="preserve">
-    <value>Прослушивание остановлено.</value>
+    <value>Печать остановлена и останется остановленной, пока вы не нажмёте «Начинать».</value>
   </data>
   <data name="Shell.Op.Busy" xml:space="preserve">
     <value>Эта операция уже выполняется.</value>
@@ -792,9 +810,240 @@
     <value>Требуется WebView2 Runtime</value>
   </data>
   <data name="RuntimeNotice.Message" xml:space="preserve">
-    <value>Для окна Print Bridge нужен Microsoft Edge WebView2 Runtime, но на этом компьютере он не установлен или не может быть использован. Печать чеков продолжается в фоновом режиме. Установите или восстановите Microsoft Edge WebView2 Runtime, затем перезапустите Print Bridge.</value>
+    <value>Для окна Print Bridge нужен Microsoft Edge WebView2 Runtime, но на этом компьютере он не установлен или не может быть использован. Печать чеков продолжается в фоновом режиме. Запустите программу установки Wasla Print Bridge (скачайте её на странице Print Bridge в Wasla): она установит этот компонент. Затем снова откройте Print Bridge.</value>
   </data>
   <data name="RuntimeNotice.Close" xml:space="preserve">
     <value>Закрыть</value>
+  </data>
+  <data name="RuntimeNotice.MessageRepair" xml:space="preserve">
+    <value>Для окна Print Bridge нужен Microsoft Edge WebView2 Runtime, но на этом компьютере он не установлен или не может быть использован. Печать чеков продолжается в фоновом режиме. Нажмите «Восстановить», чтобы снова запустить программу установки Wasla Print Bridge: она установит этот компонент. Нужны права администратора и подключение к интернету. Затем снова откройте Print Bridge.</value>
+  </data>
+  <data name="RuntimeNotice.Repair" xml:space="preserve">
+    <value>Восстановить</value>
+  </data>
+  <data name="RuntimeNotice.RepairFailed" xml:space="preserve">
+    <value>Не удалось запустить программу установки. В параметрах Windows откройте «Приложения» &gt; «Установленные приложения», выберите «Изменить» для Wasla Print Bridge, затем «Восстановить», или снова запустите программу установки Wasla Print Bridge. Печать чеков продолжается в фоновом режиме.</value>
+  </data>
+  <data name="RuntimeIssue.ServiceUnavailable.Title" xml:space="preserve">
+    <value>Служба Print Bridge не запущена</value>
+  </data>
+  <data name="RuntimeIssue.ServiceUnavailable.Detail" xml:space="preserve">
+    <value>Чеки не печатаются: служба Wasla Print Bridge недоступна. Перезагрузите компьютер; если проблема сохранится, переустановите Print Bridge.</value>
+  </data>
+  <data name="RuntimeIssue.ServiceIncompatible.Title" xml:space="preserve">
+    <value>Версии не совпадают</value>
+  </data>
+  <data name="RuntimeIssue.ServiceIncompatible.Detail" xml:space="preserve">
+    <value>Версии приложения и службы Print Bridge не совпадают. Переустановите Print Bridge.</value>
+  </data>
+  <data name="RuntimeIssue.EngineHeldElsewhere.Title" xml:space="preserve">
+    <value>Работает другой Print Bridge</value>
+  </data>
+  <data name="RuntimeIssue.EngineHeldElsewhere.Detail" xml:space="preserve">
+    <value>На этом компьютере работает другой Print Bridge со своим модулем печати (например, старая версия). Закройте его — после этого служба начнёт печатать.</value>
+  </data>
+  <data name="RuntimeIssue.DataFolderNotSecured.Title" xml:space="preserve">
+    <value>Папка данных не защищена</value>
+  </data>
+  <data name="RuntimeIssue.DataFolderNotSecured.Detail" xml:space="preserve">
+    <value>Служба Print Bridge не начала печать, потому что права доступа к её папке данных небезопасны. Переустановите Print Bridge или обратитесь к администратору компьютера.</value>
+  </data>
+  <data name="ConnectionSummary.ServiceUnavailable" xml:space="preserve">
+    <value>Служба недоступна</value>
+  </data>
+  <data name="Shell.Setup.CheckExpired" xml:space="preserve">
+    <value>Срок проверки подключения истёк, ничего не сохранено. Попробуйте подключиться ещё раз.</value>
+  </data>
+  <data name="JobStatus.Uncertain" xml:space="preserve">
+    <value>Требует проверки</value>
+  </data>
+  <data name="JobStatusBadge.Uncertain" xml:space="preserve">
+    <value>Требует проверки</value>
+  </data>
+  <data name="Shell.History.Uncertain" xml:space="preserve">
+    <value>Неизвестно, напечатан ли этот чек: Print Bridge остановился во время его отправки, или Windows не завершила задание обычным образом. Проверьте принтер и выберите, что произошло. Если чек не напечатан, Wasla сможет напечатать его снова.</value>
+  </data>
+  <data name="Shell.History.UncertainInWasla" xml:space="preserve">
+    <value>Неизвестно, напечатан ли этот чек, а подключение с тех пор изменилось. Проверьте чек этого заказа в панели Wasla.</value>
+  </data>
+  <data name="Shell.History.Printed" xml:space="preserve">
+    <value>Напечатан</value>
+  </data>
+  <data name="Shell.History.NotPrinted" xml:space="preserve">
+    <value>Не напечатан</value>
+  </data>
+  <data name="Shell.History.ConfirmPrinted" xml:space="preserve">
+    <value>Чек вышел на бумаге? Wasla получит отметку «напечатан».</value>
+  </data>
+  <data name="Shell.History.ConfirmNotPrinted" xml:space="preserve">
+    <value>Чек не напечатан? Wasla получит отметку «не напечатан», и вы сможете напечатать его снова из Wasla.</value>
+  </data>
+  <data name="Shell.Activity.NeedsCheck" xml:space="preserve">
+    <value>Чеки для проверки</value>
+  </data>
+  <data name="Shell.Op.ResolvedPrinted" xml:space="preserve">
+    <value>Отмечен как напечатанный.</value>
+  </data>
+  <data name="Shell.Op.ResolvedNotPrinted" xml:space="preserve">
+    <value>Отмечен как ненапечатанный. Его можно напечатать снова из Wasla.</value>
+  </data>
+  <data name="History.Uncertain.NotResolvable" xml:space="preserve">
+    <value>Этот чек нельзя отметить здесь: подключение изменилось. Проверьте его в панели Wasla.</value>
+  </data>
+  <data name="Shell.Printer.ServiceScope" xml:space="preserve">
+    <value>Показаны только принтеры, установленные для всех пользователей этого компьютера. Принтер, добавленный только в вашу учётную запись Windows, администратор должен установить для всех пользователей.</value>
+  </data>
+  <data name="Shell.Printer.UserOnly" xml:space="preserve">
+    <value>Этот принтер установлен только для вашей учётной записи Windows, поэтому служба Print Bridge не может его использовать. Администратор должен установить его для всех пользователей.</value>
+  </data>
+  <data name="Shell.Update.Title" xml:space="preserve">
+    <value>Обновления</value>
+  </data>
+  <data name="Shell.Update.Help" xml:space="preserve">
+    <value>Новая версия устанавливается только по вашей команде. Во время установки печать приостанавливается, а Windows запрашивает права администратора.</value>
+  </data>
+  <data name="Shell.Update.Installed" xml:space="preserve">
+    <value>Установленная версия</value>
+  </data>
+  <data name="Shell.Update.Progress" xml:space="preserve">
+    <value>Ход загрузки</value>
+  </data>
+  <data name="Shell.Update.Check" xml:space="preserve">
+    <value>Проверить обновления</value>
+  </data>
+  <data name="Shell.Update.Start" xml:space="preserve">
+    <value>Обновить</value>
+  </data>
+  <data name="Shell.Update.Retry" xml:space="preserve">
+    <value>Повторить</value>
+  </data>
+  <data name="Shell.Update.Cancel" xml:space="preserve">
+    <value>Отменить обновление</value>
+  </data>
+  <data name="Shell.Update.Status.Unavailable" xml:space="preserve">
+    <value>Обновления можно проверить, когда служба Print Bridge доступна.</value>
+  </data>
+  <data name="Shell.Update.Status.Unsupported" xml:space="preserve">
+    <value>Обновления выходят в подписанных выпусках Print Bridge. Эта копия — сборка для разработки, поэтому она не может обновить себя.</value>
+  </data>
+  <data name="Shell.Update.Status.Checking" xml:space="preserve">
+    <value>Проверка обновлений…</value>
+  </data>
+  <data name="Shell.Update.Status.UpToDate" xml:space="preserve">
+    <value>Установлена последняя версия Print Bridge.</value>
+  </data>
+  <data name="Shell.Update.Status.Available" xml:space="preserve">
+    <value>Доступна версия {0}.</value>
+  </data>
+  <data name="Shell.Update.Status.Downloading" xml:space="preserve">
+    <value>Загрузка версии {0}. Печать тем временем продолжается.</value>
+  </data>
+  <data name="Shell.Update.Status.Verifying" xml:space="preserve">
+    <value>Проверка загруженного файла. Печать тем временем продолжается.</value>
+  </data>
+  <data name="Shell.Update.Status.WaitingForPrinting" xml:space="preserve">
+    <value>Ожидание окончания текущей печати. Затем печать приостановится до завершения установки.</value>
+  </data>
+  <data name="Shell.Update.Status.Ready" xml:space="preserve">
+    <value>Версия {0} готова к установке. Печать приостановлена, пока не запустится установщик или обновление не будет отменено.</value>
+  </data>
+  <data name="Shell.Update.Status.Opening" xml:space="preserve">
+    <value>Открывается установщик. Печать приостановлена до завершения установки.</value>
+  </data>
+  <data name="Shell.Update.Status.SetupOpen" xml:space="preserve">
+    <value>Установщик открыт: следуйте его шагам, Windows запросит права администратора. Чтобы отменить, закройте окно установщика.</value>
+  </data>
+  <data name="Shell.Update.Status.Installing" xml:space="preserve">
+    <value>Устанавливается версия {0}; отменить уже нельзя. Печать возобновится сама после установки.</value>
+  </data>
+  <data name="Shell.Update.Status.Succeeded" xml:space="preserve">
+    <value>Обновлено до версии {0}.</value>
+  </data>
+  <data name="Shell.Update.Status.NotApplied" xml:space="preserve">
+    <value>Обновление не установлено. Версия {0} по-прежнему установлена, печать продолжается.</value>
+  </data>
+  <data name="Shell.Update.Status.Cancelled" xml:space="preserve">
+    <value>Обновление отменено. Ничего не установлено, печать продолжается.</value>
+  </data>
+  <data name="Shell.Update.Failure.Download" xml:space="preserve">
+    <value>Не удалось загрузить обновление. Проверьте подключение к интернету и повторите попытку.</value>
+  </data>
+  <data name="Shell.Update.Failure.Verification" xml:space="preserve">
+    <value>Загруженный файл не прошёл проверку и удалён. Ничего не установлено.</value>
+  </data>
+  <data name="Shell.Update.Failure.PrintingInProgress" xml:space="preserve">
+    <value>Ещё печатался чек, поэтому обновление не началось. Повторите попытку чуть позже.</value>
+  </data>
+  <data name="Shell.Update.Failure.Interrupted" xml:space="preserve">
+    <value>Обновление прервано, так как Print Bridge перезапустился. Ничего не установлено; повторите попытку.</value>
+  </data>
+  <data name="Shell.Update.Failure.Expired" xml:space="preserve">
+    <value>Установщик не был запущен вовремя. Обновление отменено, печать продолжается.</value>
+  </data>
+  <data name="Shell.Update.Failure.Storage" xml:space="preserve">
+    <value>Не удалось сохранить обновление на этом компьютере. Ничего не установлено; повторите попытку.</value>
+  </data>
+  <data name="Shell.Update.Failure.UnexpectedVersion" xml:space="preserve">
+    <value>После обновления работает неожиданная версия. Обратитесь в поддержку Wasla.</value>
+  </data>
+  <data name="Shell.Update.Failure.Setup" xml:space="preserve">
+    <value>Не удалось открыть установщик. Ничего не установлено, печать продолжается.</value>
+  </data>
+  <data name="Shell.Update.Started" xml:space="preserve">
+    <value>Обновление до версии {0} началось.</value>
+  </data>
+  <data name="Shell.Update.CheckFirst" xml:space="preserve">
+    <value>Сначала проверьте обновления.</value>
+  </data>
+  <data name="Shell.Update.NothingToCancel" xml:space="preserve">
+    <value>Нет обновления для отмены.</value>
+  </data>
+  <data name="Shell.Update.ConfirmTitle" xml:space="preserve">
+    <value>Обновить Print Bridge?</value>
+  </data>
+  <data name="Shell.Update.ConfirmMessage" xml:space="preserve">
+    <value>Во время установки новой версии печать приостанавливается. Откроется установщик, Windows запросит права администратора, и Print Bridge закроется. После установки печать возобновится сама.</value>
+  </data>
+  <data name="Shell.Update.Confirm" xml:space="preserve">
+    <value>Начать обновление</value>
+  </data>
+  <data name="Shell.Update.NewVersion" xml:space="preserve">
+    <value>Новая версия</value>
+  </data>
+  <data name="Update.Error.NotSigned" xml:space="preserve">
+    <value>Обновления выходят в подписанных выпусках Print Bridge. Эта копия не может обновить себя.</value>
+  </data>
+  <data name="Update.Error.NotReady" xml:space="preserve">
+    <value>Print Bridge ещё не готов. Повторите попытку чуть позже.</value>
+  </data>
+  <data name="Update.Error.InvalidRelease" xml:space="preserve">
+    <value>Не удалось прочитать описание выпуска с сервера Wasla. Повторите попытку позже.</value>
+  </data>
+  <data name="Update.Error.NotNewer" xml:space="preserve">
+    <value>Эта версия не новее установленной.</value>
+  </data>
+  <data name="Update.Error.Storage" xml:space="preserve">
+    <value>Не удалось сохранить обновление на этом компьютере. Повторите попытку; если проблема сохранится, обратитесь в поддержку Wasla.</value>
+  </data>
+  <data name="Update.Error.InProgress" xml:space="preserve">
+    <value>Это нельзя сделать, пока Print Bridge обновляется. Повторите попытку после завершения или отмены обновления.</value>
+  </data>
+  <data name="PrinterStatus.Offline" xml:space="preserve">
+    <value>Не в сети</value>
+  </data>
+  <data name="PrinterStatus.Paused" xml:space="preserve">
+    <value>Приостановлен в Windows</value>
+  </data>
+  <data name="PrinterStatus.Error" xml:space="preserve">
+    <value>Сообщает о проблеме</value>
+  </data>
+  <data name="History.Uncertain.StillQueued" xml:space="preserve">
+    <value>Этот чек всё ещё в очереди печати Windows и может напечататься. Дождитесь, пока он покинет очередь (или удалите его оттуда), затем проверьте снова.</value>
+  </data>
+  <data name="History.Uncertain.QueueNotChecked" xml:space="preserve">
+    <value>Не удалось проверить очередь печати Windows. Повторите попытку.</value>
+  </data>
+  <data name="Shell.History.InWindowsQueue" xml:space="preserve">
+    <value>Ожидает в очереди печати Windows; может напечататься, когда принтер будет готов.</value>
   </data>
 </root>

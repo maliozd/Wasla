@@ -307,7 +307,7 @@ public sealed class OrdersController : BaseController
         if (Guid.TryParse(userIdValue, out var userId))
             vm.GuidedTraining = await guidedSetup.GetLiveScreenAsync(tenant.Id, userId, User, ct);
 
-        ViewData["CustomerName"] = tenant.Name;
+        ViewData["TenantName"] = tenant.Name;
         var logo = await ReadRestaurantLogoAsync(restaurantLogos, tenant.Id, ct);
         ViewData["RestaurantLogoUrl"] = Url.RestaurantLogo(logo?.Version);
         if (logo is not null)
@@ -431,7 +431,7 @@ public sealed class OrdersController : BaseController
     /// Live Screen opts into line-item projection; management list/history keep the lighter shape.
     /// </summary>
     private async Task<OrderListViewModel> BuildOrderListViewModelAsync(
-        Guid customerId,
+        Guid tenantId,
         FoodPlatform? platform,
         OrderStatus? status,
         string? startDate,
@@ -467,7 +467,7 @@ public sealed class OrdersController : BaseController
         // A supplied date that cannot be used never widens the query: nothing is listed until the filter is corrected.
         var result = dates.IsValid
             ? await _orders.GetListAsync(
-                customerId,
+                tenantId,
                 platform,
                 status,
                 startUtc,
@@ -567,6 +567,7 @@ public sealed class OrdersController : BaseController
             ExternalOrderId = order.ExternalOrderId,
             ExternalOrderCode = order.ExternalOrderCode,
             Status = order.Status,
+            AutoApproveUnconfirmed = order.AutoApproveUnconfirmed,
             CustomerName = order.CustomerName,
             CustomerPhone = order.CustomerPhone,
             CustomerAddress = order.CustomerAddress,
@@ -631,12 +632,15 @@ public sealed class OrdersController : BaseController
     [HttpPost("{id:guid}/print")]
     [ValidateAntiForgeryToken]
     [Authorize(Policy = TenantPolicies.CanManualPrint)]
-    public async Task<IActionResult> Print(Guid id, CancellationToken ct)
+    public async Task<IActionResult> Print(Guid id, [FromForm] bool reprintConfirmed, CancellationToken ct)
     {
         var tenant = _currentTenant.CurrentTenant;
         if (tenant is null) return NotFound();
 
-        var result = await _manualPrint.QueueReceiptPrintAsync(tenant.Id, id, tenant.Name, ct);
+        // Only a reprint the operator confirmed in the dialog may create another copy.
+        var result = reprintConfirmed
+            ? await _manualPrint.QueueConfirmedReprintAsync(tenant.Id, id, tenant.Name, ct)
+            : await _manualPrint.QueueReceiptPrintAsync(tenant.Id, id, tenant.Name, ct);
 
         var body = new
         {
@@ -648,6 +652,7 @@ public sealed class OrdersController : BaseController
         {
             ManualOrderPrintOutcome.OrderNotFound => NotFound(body),
             ManualOrderPrintOutcome.AlreadyQueued => Conflict(body),
+            ManualOrderPrintOutcome.ReprintConfirmationRequired => StatusCode(StatusCodes.Status412PreconditionFailed, body),
             _ when !result.Success => BadRequest(body),
             _ => Ok(body)
         };
@@ -672,27 +677,19 @@ public sealed class OrdersController : BaseController
     [HttpPost("{id:guid}/reject")]
     [ValidateAntiForgeryToken]
     [Authorize(Policy = TenantPolicies.CanManageOrders)]
-    public async Task<IActionResult> Reject(Guid id, CancellationToken ct)
+    public async Task<IActionResult> Reject(Guid id, [FromForm] int? reasonId, CancellationToken ct)
     {
         var tenant = _currentTenant.CurrentTenant;
         if (tenant is null) return NotFound();
 
-        var result = await _actions.TryRejectAsync(tenant.Id, id, ct);
+        // A reason that is not a number is not one the platform offers; the service checks the rest against the stored
+        // order's platform.
+        if (!ModelState.IsValid)
+            return BadRequest(new { message = MapOrderActionClientMessageKey(OrderRejectReasons.ReasonNotSupportedKey, isApprove: false) });
+
+        var result = await _actions.TryRejectAsync(tenant.Id, id, reasonId, ct);
         if (!result.Succeeded) return BadRequest(new { message = MapOrderActionClientMessageKey(result.MessageKey, isApprove: false) });
         return Ok(new { message = MapOrderActionClientMessageKey(result.MessageKey, isApprove: false) });
-    }
-
-    [HttpPost("{id:guid}/start-preparing")]
-    [ValidateAntiForgeryToken]
-    [Authorize(Policy = TenantPolicies.CanManageOrders)]
-    public async Task<IActionResult> StartPreparing(Guid id, CancellationToken ct)
-    {
-        var tenant = _currentTenant.CurrentTenant;
-        if (tenant is null) return NotFound();
-
-        var result = await _actions.MarkPreparingAsync(tenant.Id, id, ct);
-        if (!result.Succeeded) return BadRequest(new { message = MapOrderActionClientMessageKey(result.MessageKey, isApprove: null) });
-        return Ok(new { message = MapOrderActionClientMessageKey(result.MessageKey, isApprove: null) });
     }
 
     [HttpPost("{id:guid}/mark-ready")]
@@ -747,9 +744,12 @@ public sealed class OrdersController : BaseController
             "Orders.OrderActionFailed" => "ordersOrderActionFailed",
             "Orders.ApproveFailed" => "ordersApproveFailed",
             "Orders.RejectFailed" => "ordersRejectFailed",
+            "Orders.StoreNotConfirmed" => "ordersStoreNotConfirmed",
+            "Orders.AutoApproveUnconfirmed" => "ordersAutoApproveUnconfirmed",
+            OrderRejectReasons.ReasonRequiredKey => "ordersRejectReasonRequired",
+            OrderRejectReasons.ReasonNotSupportedKey => "ordersRejectReasonNotSupported",
             "Orders.ApproveSuccess" => "ordersApproveSuccess",
             "Orders.RejectSuccess" => "ordersRejectSuccess",
-            "Orders.StartPreparingSuccess" => "ordersStartPreparingSuccess",
             "Orders.MarkReadySuccess" => "ordersMarkReadySuccess",
             "Orders.HandToCourierSuccess" => "ordersHandToCourierSuccess",
             "Orders.MarkDeliveredSuccess" => "ordersMarkDeliveredSuccess",
@@ -793,7 +793,8 @@ public sealed class OrdersController : BaseController
                         Quantity = i.Quantity,
                         Notes = i.Notes
                     })
-                    .ToList()
+                    .ToList(),
+                AutoApproveUnconfirmed = o.AutoApproveUnconfirmed
             };
         }).ToList();
 

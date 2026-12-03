@@ -4,7 +4,7 @@ using Wasla.Application.Abstractions.Signup;
 using Wasla.Application.Demos;
 using Wasla.Application.Orders;
 using Wasla.Application.Tours;
-using Wasla.Domain.Entities.Customer;
+using Wasla.Domain.Entities.TenantDb;
 using Wasla.Domain.Enums;
 using Wasla.Infrastructure.Persistence.Tenant;
 using Wasla.Infrastructure.Persistence.Tenant.Configurations;
@@ -49,14 +49,23 @@ public sealed class GuidedDemoScenarioTests
 public sealed class GuidedDemoTransitionTests
 {
     [Fact]
-    public void HappyPath_MovesThroughPreparation()
+    public void HappyPath_ApprovingStartsPreparation()
     {
-        Assert.True(GuidedDemoTransitions.TryMove(OrderStatus.New, "approve", out var accepted, out _));
-        Assert.Equal(OrderStatus.Accepted, accepted);
-        Assert.True(GuidedDemoTransitions.TryMove(accepted, "start-preparing", out var preparing, out _));
+        Assert.True(GuidedDemoTransitions.TryMove(OrderStatus.New, "approve", out var preparing, out var approved));
         Assert.Equal(OrderStatus.Preparing, preparing);
+        Assert.Equal("Orders.ApproveSuccess", approved);
         Assert.True(GuidedDemoTransitions.TryMove(preparing, "mark-ready", out var ready, out _));
         Assert.Equal(OrderStatus.ReadyForPickup, ready);
+    }
+
+    [Theory]
+    [InlineData(OrderStatus.New)]
+    [InlineData(OrderStatus.Preparing)]
+    public void StartPreparing_IsNoLongerAnAction(OrderStatus current)
+    {
+        Assert.False(GuidedDemoTransitions.TryMove(current, "start-preparing", out var next, out var key));
+        Assert.Equal(current, next);
+        Assert.Equal("Orders.InvalidStatusForAction", key);
     }
 
     [Theory]
@@ -70,9 +79,9 @@ public sealed class GuidedDemoTransitionTests
     }
 
     [Fact]
-    public void BrowserActions_AreOnlyApproveStartPreparingAndMarkReady()
+    public void BrowserActions_AreOnlyApproveAndMarkReady()
     {
-        Assert.Equal(new[] { "approve", "start-preparing", "mark-ready" }, GuidedDemoTransitions.UserActions);
+        Assert.Equal(new[] { "approve", "mark-ready" }, GuidedDemoTransitions.UserActions);
     }
 
     /// <summary>
@@ -158,7 +167,7 @@ public sealed class GuidedDemoServiceTests : IDisposable
         var again = await service.ApplyActionAsync(_tenantA, _userA, created.Id, "approve", CancellationToken.None);
 
         Assert.False(again.Succeeded);
-        Assert.Equal(OrderStatus.Accepted, (await service.GetActiveAsync(_tenantA, _userA, CancellationToken.None))!.Status);
+        Assert.Equal(OrderStatus.Preparing, (await service.GetActiveAsync(_tenantA, _userA, CancellationToken.None))!.Status);
     }
 
     [Fact]
@@ -231,8 +240,9 @@ public sealed class GuidedDemoServiceTests : IDisposable
         var service = CreateService(null);
         var ready = await service.StartAsync(_tenantA, _userA, CancellationToken.None);
         await MarkReadyAsync(service, ready.Id);
-        var accepted = await service.StartAsync(_tenantA, _userB, CancellationToken.None);
-        Assert.True((await service.ApplyActionAsync(_tenantA, _userB, accepted.Id, "approve", CancellationToken.None)).Succeeded);
+        // Approved, so in preparation: the restaurant still has to mark it ready, and the courier never moves it.
+        var preparing = await service.StartAsync(_tenantA, _userB, CancellationToken.None);
+        Assert.True((await service.ApplyActionAsync(_tenantA, _userB, preparing.Id, "approve", CancellationToken.None)).Succeeded);
         var simulator = CreateSimulator();
 
         Assert.Equal(0, await simulator.AdvanceDueAsync(_tenantA, CancellationToken.None));
@@ -245,7 +255,7 @@ public sealed class GuidedDemoServiceTests : IDisposable
         _clock.Now = _clock.Now.Add(GuidedDemoTiming.StageDuration);
         Assert.Equal(1, await simulator.AdvanceDueAsync(_tenantA, CancellationToken.None));
         Assert.Equal(OrderStatus.Delivered, await ReadStatusAsync(ready.Id));
-        Assert.Equal(OrderStatus.Accepted, await ReadStatusAsync(accepted.Id));
+        Assert.Equal(OrderStatus.Preparing, await ReadStatusAsync(preparing.Id));
     }
 
     [Fact]
@@ -392,7 +402,7 @@ public sealed class GuidedDemoServiceTests : IDisposable
         Assert.Equal(new GuidedDemoAutomaticStep(GuidedDemoTiming.PickUp, entered.AddSeconds(20)), GuidedDemoTiming.StepFor(OrderStatus.ReadyForPickup, entered));
         Assert.Equal(new GuidedDemoAutomaticStep(GuidedDemoTiming.Deliver, entered.AddSeconds(20)), GuidedDemoTiming.StepFor(OrderStatus.OnTheWay, entered));
         Assert.Equal(new GuidedDemoAutomaticStep(GuidedDemoTiming.Leave, entered.AddSeconds(20)), GuidedDemoTiming.StepFor(OrderStatus.Delivered, entered));
-        foreach (var manual in new[] { OrderStatus.New, OrderStatus.Accepted, OrderStatus.Preparing, OrderStatus.Cancelled })
+        foreach (var manual in new[] { OrderStatus.New, OrderStatus.Preparing, OrderStatus.Cancelled })
             Assert.Null(GuidedDemoTiming.StepFor(manual, entered));
         // Real delivered orders keep their own, longer Live Screen window.
         Assert.Equal(TimeSpan.FromMinutes(2), LiveScreenVisibility.RecentDeliveredWindow);
@@ -501,7 +511,7 @@ public sealed class GuidedDemoServiceTests : IDisposable
     /// <summary>The restaurant's last demo action is Mark ready; the courier steps follow on their own.</summary>
     private async Task MarkReadyAsync(GuidedDemoService service, Guid demoId, Guid? tenantId = null)
     {
-        foreach (var action in new[] { "approve", "start-preparing", "mark-ready" })
+        foreach (var action in new[] { "approve", "mark-ready" })
             Assert.True((await service.ApplyActionAsync(tenantId ?? _tenantA, _userA, demoId, action, CancellationToken.None)).Succeeded);
     }
 
@@ -670,13 +680,13 @@ public sealed class GuidedDemoServiceTests : IDisposable
     {
         private readonly Dictionary<Guid, SqliteConnection> _connections = new();
 
-        public Task<TenantDbContext> CreateAsync(Guid customerId, CancellationToken ct)
+        public Task<TenantDbContext> CreateAsync(Guid tenantId, CancellationToken ct)
         {
-            if (!_connections.TryGetValue(customerId, out var connection))
+            if (!_connections.TryGetValue(tenantId, out var connection))
             {
                 connection = new SqliteConnection("Data Source=:memory:");
                 connection.Open();
-                _connections.Add(customerId, connection);
+                _connections.Add(tenantId, connection);
                 using var setup = new DemoTenantDbContext(Options(connection));
                 setup.Database.EnsureCreated();
             }

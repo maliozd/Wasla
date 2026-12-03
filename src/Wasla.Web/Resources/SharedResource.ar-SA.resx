@@ -255,7 +255,7 @@
   <data name="Layout.CentralAdmin" xml:space="preserve">
     <value>لوحة إدارة Wasla</value>
   </data>
-  <data name="Layout.Customers" xml:space="preserve">
+  <data name="Layout.Restaurants" xml:space="preserve">
     <value>المطاعم</value>
   </data>
   <data name="Layout.PublicSite" xml:space="preserve">
@@ -282,8 +282,8 @@
   <data name="Brand.LogoAlt" xml:space="preserve">
     <value>Wasla</value>
   </data>
-  <data name="Landing.CustomerLogin" xml:space="preserve">
-    <value>دخول العميل</value>
+  <data name="Landing.RestaurantLogin" xml:space="preserve">
+    <value>دخول المطعم</value>
   </data>
   <data name="Landing.AdminLogin" xml:space="preserve">
     <value>دخول المشرف</value>
@@ -316,7 +316,7 @@
     <value>يرجى التحقق من البيانات.</value>
   </data>
   <data name="Auth.TenantContextMissing" xml:space="preserve">
-    <value>سياق المطعم غير متوفر. افتح رابط تسجيل الدخول على نطاق العميل الذي أعطي لك.</value>
+    <value>سياق المطعم غير متوفر. افتح رابط تسجيل الدخول على نطاق المطعم الذي أعطي لك.</value>
   </data>
   <data name="Auth.Logout" xml:space="preserve">
     <value>تسجيل الخروج</value>
@@ -327,8 +327,8 @@
   <data name="Dashboard.TodayOrders" xml:space="preserve">
     <value>طلبات اليوم</value>
   </data>
-  <data name="Dashboard.TodayRevenue" xml:space="preserve">
-    <value>إيرادات اليوم</value>
+  <data name="Dashboard.TodayOrderValue" xml:space="preserve">
+    <value>قيمة طلبات اليوم</value>
   </data>
   <data name="Dashboard.ActiveConnections" xml:space="preserve">
     <value>الاتصالات النشطة</value>
@@ -369,8 +369,8 @@
   <data name="Dashboard.OrdersReceivedToday" xml:space="preserve">
     <value>الطلبات المستلمة اليوم</value>
   </data>
-  <data name="Dashboard.TotalOrderAmountToday" xml:space="preserve">
-    <value>إجمالي مبلغ الطلبات اليوم</value>
+  <data name="Dashboard.TodayOrderValueHint" xml:space="preserve">
+    <value>جميع طلبات اليوم، بما فيها الملغاة</value>
   </data>
   <data name="Dashboard.CurrentlyActiveOrders" xml:space="preserve">
     <value>الطلبات النشطة حاليًا</value>
@@ -637,7 +637,7 @@
     <value>يوجد إيصال لهذا الطلب في قائمة الطباعة أو قيد الطباعة بالفعل.</value>
   </data>
   <data name="Orders.Print.ConfirmReprint" xml:space="preserve">
-    <value>هل تريد إرسال هذا الإيصال إلى الطابعة مرة أخرى؟</value>
+    <value>إعادة طباعة الإيصال؟</value>
   </data>
   <data name="Orders.Print.OrderNotFound" xml:space="preserve">
     <value>لم يتم العثور على الطلب.</value>
@@ -695,9 +695,6 @@
   </data>
   <data name="Orders.LiveDisplay.PopupBlocked" xml:space="preserve">
     <value>تم حظر النافذة المنبثقة. يتم فتح العرض المباشر في هذا التبويب.</value>
-  </data>
-  <data name="Orders.ItemsMore" xml:space="preserve">
-    <value>+{0} عناصر</value>
   </data>
   <data name="Orders.ViewMode.Label" xml:space="preserve">
     <value>عرض الطلبات</value>
@@ -865,34 +862,28 @@
     <value>تعذر تحميل إعدادات الإشعارات.</value>
   </data>
   <data name="Orders.TableReturnedFullPage" xml:space="preserve">
-    <value>عادت قائمة الطلبات كصفحة كاملة بدلاً من جزئية. تحقق من جلستك أو المسار.</value>
+    <value>تعذر تحديث قائمة الطلبات. أعد تحميل الصفحة وسجّل الدخول مجددًا إذا طُلب منك ذلك.</value>
   </data>
   <data name="Orders.NotificationSettingsUnexpectedFormat" xml:space="preserve">
-    <value>عادت إعدادات الإشعارات بتنسيق غير متوقع. راجع وحدة التحكم.</value>
+    <value>تعذرت قراءة بعض إعدادات الإشعارات. تُستخدم القيم الافتراضية.</value>
   </data>
   <data name="Orders.NotificationSettingsLoadException" xml:space="preserve">
-    <value>حدث خطأ أثناء تحميل إعدادات الإشعارات. راجع وحدة التحكم.</value>
-  </data>
-  <data name="Orders.TableMissingDataOrderId" xml:space="preserve">
-    <value>تم تحديث جدول الطلبات لكن لم تُعثر على معرّفات الصفوف (data-order-id).</value>
-  </data>
-  <data name="Orders.TableHostMissing" xml:space="preserve">
-    <value>تعذر تحديث جدول الطلبات: هدف الجدول غير موجود في الصفحة.</value>
+    <value>تعذر تحميل إعدادات الإشعارات. أعد تحميل الصفحة للمحاولة مرة أخرى.</value>
   </data>
   <data name="Orders.TableRefreshException" xml:space="preserve">
-    <value>حدث خطأ أثناء تحديث قائمة الطلبات. راجع وحدة التحكم.</value>
+    <value>تعذر تحديث قائمة الطلبات. أعد تحميل الصفحة لعرض أحدث الطلبات.</value>
   </data>
   <data name="Orders.NotificationSettingsModalOpenFailed" xml:space="preserve">
-    <value>تعذر فتح إعدادات الإشعارات. راجع وحدة التحكم.</value>
+    <value>تعذر فتح إعدادات الإشعارات. حاول مرة أخرى.</value>
   </data>
   <data name="Orders.NotificationSettingsSaveFailed" xml:space="preserve">
     <value>حدث خطأ أثناء الحفظ.</value>
   </data>
   <data name="Orders.NotificationSettingsSaveException" xml:space="preserve">
-    <value>حدث خطأ أثناء حفظ إعدادات الإشعارات. راجع وحدة التحكم.</value>
+    <value>تعذر حفظ إعدادات الإشعارات. حاول مرة أخرى.</value>
   </data>
   <data name="Orders.PageInitFailed" xml:space="preserve">
-    <value>حدث خطأ أثناء بدء صفحة الطلبات. راجع وحدة التحكم.</value>
+    <value>تعذر بدء صفحة الطلبات. أعد تحميل الصفحة.</value>
   </data>
   <data name="Orders.GenericError" xml:space="preserve">
     <value>حدث خطأ غير متوقع. يرجى المحاولة مرة أخرى.</value>
@@ -1125,9 +1116,6 @@
   <data name="OrderStatus.New" xml:space="preserve">
     <value>جديد</value>
   </data>
-  <data name="OrderStatus.Accepted" xml:space="preserve">
-    <value>تم القبول</value>
-  </data>
   <data name="OrderStatus.Preparing" xml:space="preserve">
     <value>قيد التحضير</value>
   </data>
@@ -1212,16 +1200,16 @@
   <data name="Admin.DashboardTitle" xml:space="preserve">
     <value>الإدارة المركزية</value>
   </data>
-  <data name="Admin.Customers" xml:space="preserve">
+  <data name="Admin.Restaurants" xml:space="preserve">
     <value>المطاعم</value>
   </data>
-  <data name="Admin.TotalCustomers" xml:space="preserve">
+  <data name="Admin.TotalRestaurants" xml:space="preserve">
     <value>إجمالي المطاعم</value>
   </data>
-  <data name="Admin.ActiveCustomers" xml:space="preserve">
+  <data name="Admin.ActiveRestaurants" xml:space="preserve">
     <value>المطاعم النشطة</value>
   </data>
-  <data name="Admin.InactiveCustomers" xml:space="preserve">
+  <data name="Admin.InactiveRestaurants" xml:space="preserve">
     <value>المطاعم غير النشطة</value>
   </data>
   <data name="Admin.RecentRestaurants" xml:space="preserve">
@@ -1236,7 +1224,7 @@
   <data name="Admin.TechnicalInfo" xml:space="preserve">
     <value>معلومات النظام</value>
   </data>
-  <data name="Admin.CustomerDetails" xml:space="preserve">
+  <data name="Admin.RestaurantDetails" xml:space="preserve">
     <value>تفاصيل المطعم</value>
   </data>
   <data name="Admin.Name" xml:space="preserve">
@@ -1290,13 +1278,13 @@
   <data name="Admin.CentralAdmin" xml:space="preserve">
     <value>لوحة إدارة Wasla</value>
   </data>
-  <data name="Admin.CustomerNotFound" xml:space="preserve">
+  <data name="Admin.RestaurantNotFound" xml:space="preserve">
     <value>المطعم غير موجود.</value>
   </data>
-  <data name="Admin.NoCustomers" xml:space="preserve">
+  <data name="Admin.NoRestaurants" xml:space="preserve">
     <value>لا توجد بيانات بعد</value>
   </data>
-  <data name="Admin.NoCustomersHint" xml:space="preserve">
+  <data name="Admin.NoRestaurantsHint" xml:space="preserve">
     <value>لا توجد مطاعم مسجّلة.</value>
   </data>
   <data name="Admin.StatusActive" xml:space="preserve">
@@ -1324,7 +1312,7 @@
     <value>هل تريد قبول هذا الطلب؟</value>
   </data>
   <data name="Orders.ApproveConfirmMessage" xml:space="preserve">
-    <value>سيتم وضع علامة على الطلب بأنه “مقبول”.</value>
+    <value>سيُقبل الطلب على المنصة ويبدأ تحضيره.</value>
   </data>
   <data name="Orders.RejectConfirmTitle" xml:space="preserve">
     <value>هل تريد رفض هذا الطلب؟</value>
@@ -1333,7 +1321,7 @@
     <value>سيتم وضع علامة على الطلب بأنه “ملغى”.</value>
   </data>
   <data name="Orders.ApproveSuccess" xml:space="preserve">
-    <value>تم قبول الطلب.</value>
+    <value>تم قبول الطلب وبدأ تحضيره.</value>
   </data>
   <data name="Orders.RejectSuccess" xml:space="preserve">
     <value>تم رفض الطلب.</value>
@@ -1344,6 +1332,30 @@
   <data name="Orders.RejectFailed" xml:space="preserve">
     <value>تعذر رفض الطلب.</value>
   </data>
+  <data name="Orders.RejectReason.Legend" xml:space="preserve">
+    <value>سبب الرفض</value>
+  </data>
+  <data name="Orders.RejectReason.SentToPlatform" xml:space="preserve">
+    <value>يُرسَل السبب الذي تختاره إلى المنصة مع الرفض.</value>
+  </data>
+  <data name="Orders.RejectReason.TrendyolYemek.621" xml:space="preserve">
+    <value>مشكلة في التوريد</value>
+  </data>
+  <data name="Orders.RejectReason.TrendyolYemek.622" xml:space="preserve">
+    <value>المتجر مغلق</value>
+  </data>
+  <data name="Orders.RejectReason.TrendyolYemek.623" xml:space="preserve">
+    <value>لا يستطيع المتجر تحضير الطلب</value>
+  </data>
+  <data name="Orders.RejectReason.TrendyolYemek.627" xml:space="preserve">
+    <value>التباس في الطلب</value>
+  </data>
+  <data name="Orders.RejectReasonRequired" xml:space="preserve">
+    <value>اختر سببًا لرفض الطلب.</value>
+  </data>
+  <data name="Orders.RejectReasonNotSupported" xml:space="preserve">
+    <value>لا يمكن استخدام هذا السبب لهذا الطلب. اختر أحد الأسباب المدرجة.</value>
+  </data>
   <data name="Orders.InvalidStatusForAction" xml:space="preserve">
     <value>لم يعد هذا الطلب قابلاً للإجراء.</value>
   </data>
@@ -1353,8 +1365,14 @@
   <data name="Orders.OrderActionFailed" xml:space="preserve">
     <value>تعذر إكمال هذه الخطوة مع المنصة. أعد المحاولة أو تحقق من الاتصال.</value>
   </data>
-  <data name="Orders.StartPreparing" xml:space="preserve">
-    <value>بدء التحضير</value>
+  <data name="Orders.StoreNotConfirmed" xml:space="preserve">
+    <value>لم يُرسل إلى المنصة: تعذر التأكد من أن هذا الطلب يخص المتجر المتصل حاليًا. أدِر هذا الطلب من لوحة المنصة نفسها.</value>
+  </data>
+  <data name="Orders.AutoApproveUnconfirmedTitle" xml:space="preserve">
+    <value>لم يتم تأكيد القبول</value>
+  </data>
+  <data name="Orders.AutoApproveUnconfirmed" xml:space="preserve">
+    <value>نتيجة القبول التلقائي غير معروفة. لن ترسل Wasla أي طلب آخر إلى المنصة بخصوص هذا الطلب. تحقق من حالة الطلب في لوحة المنصة نفسها؛ ستحصل Wasla على حالته في المزامنة التالية.</value>
   </data>
   <data name="Orders.MarkReady" xml:space="preserve">
     <value>جاهز</value>
@@ -1365,17 +1383,11 @@
   <data name="Orders.MarkDelivered" xml:space="preserve">
     <value>تم التسليم</value>
   </data>
-  <data name="Orders.StartPreparingConfirmTitle" xml:space="preserve">
-    <value>هل تريد بدء تحضير هذا الطلب؟</value>
-  </data>
-  <data name="Orders.StartPreparingConfirmMessage" xml:space="preserve">
-    <value>سيتم وضع الطلب قيد التحضير في المطبخ.</value>
-  </data>
   <data name="Orders.MarkReadyConfirmTitle" xml:space="preserve">
     <value>هل تريد وضع الطلب كجاهز؟</value>
   </data>
   <data name="Orders.MarkReadyConfirmMessage" xml:space="preserve">
-    <value>سيتم وضع الطلب كجاهز للاستلام أو التعبئة.</value>
+    <value>سيُعلَّم الطلب كجاهز على المنصة.</value>
   </data>
   <data name="Orders.HandToCourierConfirmTitle" xml:space="preserve">
     <value>هل تريد تسليم الطلب للساعي؟</value>
@@ -1388,9 +1400,6 @@
   </data>
   <data name="Orders.MarkDeliveredConfirmMessage" xml:space="preserve">
     <value>سيتم وضع الطلب كمكتمل.</value>
-  </data>
-  <data name="Orders.StartPreparingSuccess" xml:space="preserve">
-    <value>تم وضع الطلب قيد التحضير.</value>
   </data>
   <data name="Orders.MarkReadySuccess" xml:space="preserve">
     <value>تم وضع الطلب كجاهز.</value>
@@ -1843,7 +1852,7 @@
     <value>الإشعارات</value>
   </data>
   <data name="Settings.Notifications.Description" xml:space="preserve">
-    <value>تكوين كيفية تنبيه لوحة الويب للعميل بشأن الطلبات الجديدة.</value>
+    <value>تكوين كيفية تنبيه لوحة الويب للمطعم بشأن الطلبات الجديدة.</value>
   </data>
   <data name="Settings.Notifications.ManageNotificationSettings" xml:space="preserve">
     <value>إدارة إعدادات الإشعارات</value>
@@ -1993,7 +2002,7 @@
     <value>Trendyol GO</value>
   </data>
   <data name="PlatformConnections.TrendyolStoreIdHelp" xml:space="preserve">
-    <value>بالنسبة لـ Trendyol GO يتم استخدام Store Id كمعرّف المورّد (supplier id).</value>
+    <value>معرّف المطعم (Restoran ID) في لوحة Trendyol GO. لعمليات قائمة الطعام املأ الحقلين كليهما. إذا تُرك Supplier Id فارغاً، يستخدم Wasla هذه القيمة أيضاً كمعرّف المورّد.</value>
   </data>
   <data name="PlatformConnections.Actions" xml:space="preserve">
     <value>إجراءات</value>
@@ -2065,7 +2074,7 @@
     <value>الحد الأقصى لطول ApiSecret هو 500.</value>
   </data>
   <data name="Validation.SupplierIdMaxLength" xml:space="preserve">
-    <value>الحد الأقصى لطول Supplier Id هو 100.</value>
+    <value>الحد الأقصى لطول Supplier Id هو 64 حرفًا.</value>
   </data>
   <data name="Validation.ExecutorEmailMaxLength" xml:space="preserve">
     <value>الحد الأقصى لطول Executor Email هو 200.</value>
@@ -2074,7 +2083,7 @@
     <value>أدخل عنوان بريد إلكتروني صالحاً.</value>
   </data>
   <data name="PlatformConnections.SupplierIdHelp" xml:space="preserve">
-    <value>معرّف المورّد لنقاط نهاية حزم Trendyol GO. يُستخدم Store Id عند تركه فارغاً.</value>
+    <value>رقم الحساب الجاري في لوحة Trendyol GO. يُستخدم لقراءة قائمة الفروع.</value>
   </data>
   <data name="PlatformConnections.ExecutorEmailHelp" xml:space="preserve">
     <value>مطلوب لطلبات Trendyol GO الحقيقية كرأس x-executor-user.</value>
@@ -2131,7 +2140,7 @@
     <value>تعذر إنشاء رمز Print Bridge.</value>
   </data>
   <data name="PrintBridge.ApiHint" xml:space="preserve">
-    <value>يستدعي Print Bridge نقاط Wasla API باستخدام رأس X-PrintBridge-Token. لا يُرسل معرّف العميل في الطلبات.</value>
+    <value>يستدعي Print Bridge نقاط Wasla API باستخدام رأس X-PrintBridge-Token. لا يُرسل معرّف المطعم في الطلبات.</value>
   </data>
   <data name="PrintBridge.Description" xml:space="preserve">
     <value>أدر تطبيق Print Bridge المحلي على حاسوب المطعم للطباعة التلقائية عبر USB.</value>
@@ -2190,17 +2199,11 @@
   <data name="PrintBridge.TokenCopyFailed" xml:space="preserve">
     <value>تعذر نسخ الرمز</value>
   </data>
-  <data name="PrintBridge.TokenRegenerateWarning" xml:space="preserve">
-    <value>سيتوقف الرمز القديم عن العمل. حدّث إعدادات Print Bridge بالرمز الجديد.</value>
-  </data>
   <data name="PrintBridge.OldTokenInvalidAfterRegenerate" xml:space="preserve">
     <value>الرمز القديم لم يعد صالحاً. احفظ الرمز الجديد في إعدادات Print Bridge.</value>
   </data>
   <data name="PrintBridge.TokenNotAvailableRegenerate" xml:space="preserve">
     <value>الرمز غير مرئي. أعد توليد الرمز لرؤية رمز جديد.</value>
-  </data>
-  <data name="PrintBridge.ConfirmRegenerateToken" xml:space="preserve">
-    <value>إعادة توليد الرمز لـ {0}؟</value>
   </data>
   <data name="PrintBridge.Token" xml:space="preserve">
     <value>الرمز</value>
@@ -2256,32 +2259,17 @@
   <data name="PrintBridge.CopyFailed" xml:space="preserve">
     <value>فشل النسخ</value>
   </data>
-  <data name="PrintBridge.RegenerateConfirm" xml:space="preserve">
-    <value>إعادة توليد الرمز لـ {0}؟ سيتوقف الرمز القديم عن العمل.</value>
-  </data>
   <data name="PrintBridge.TokenRegenerateFailed" xml:space="preserve">
     <value>تعذرت إعادة توليد الرمز.</value>
   </data>
   <data name="PrintBridge.DeviceUpdateFailed" xml:space="preserve">
     <value>تعذر تحديث الجهاز.</value>
   </data>
-  <data name="PrintBridge.DeviceLimitReached" xml:space="preserve">
-    <value>تتضمن خطتك الحالية {0} أجهزة Print Bridge نشطة. ستتوفر الاتصالات الإضافية لاحقاً كإضافة مدفوعة.</value>
-  </data>
-  <data name="PrintBridge.DeviceLimitExceededWarning" xml:space="preserve">
-    <value>عدد الأجهزة النشطة يتجاوز الحد الحالي. يرجى إلغاء تفعيل الأجهزة الزائدة.</value>
-  </data>
-  <data name="PrintBridge.AllowedDeviceCount" xml:space="preserve">
-    <value>تسمح خطتك الحالية بـ {0} جهاز Print Bridge نشط.</value>
-  </data>
   <data name="PrintBridge.NoDevicesYet" xml:space="preserve">
     <value>لا توجد أجهزة Print Bridge بعد.</value>
   </data>
   <data name="PrintBridge.CreateFirstDevice" xml:space="preserve">
     <value>أنشئ جهازاً من الجانب الأيمن للبدء.</value>
-  </data>
-  <data name="PrintBridge.DeactivateExtraDevices" xml:space="preserve">
-    <value>ألغِ تفعيل الأجهزة الزائدة لإعادة العدد ضمن الحد.</value>
   </data>
   <data name="PrintBridge.StatusOverview" xml:space="preserve">
     <value>ملخص الحالة</value>
@@ -2303,9 +2291,6 @@
   </data>
   <data name="PrintBridge.ConnectedDeviceCount" xml:space="preserve">
     <value>الأجهزة المتصلة: {0}</value>
-  </data>
-  <data name="PrintBridge.AllowedDeviceCountLabel" xml:space="preserve">
-    <value>المسموح: {0}</value>
   </data>
   <data name="PrintBridge.Inactive" xml:space="preserve">
     <value>غير نشط</value>
@@ -2365,13 +2350,13 @@
     <value>حزمة Print Bridge</value>
   </data>
   <data name="PrintBridge.PackageCardTitle" xml:space="preserve">
-    <value>حزمة Wasla Print Bridge</value>
+    <value>برنامج إعداد Wasla Print Bridge</value>
   </data>
   <data name="PrintBridge.PackageComingSoon" xml:space="preserve">
-    <value>ستتوفر حزمة تطبيق Windows هنا قريبًا.</value>
+    <value>سيتوفر برنامج إعداد Print Bridge هنا قريبًا.</value>
   </data>
   <data name="PrintBridge.PackagePlaceholderFileName" xml:space="preserve">
-    <value>Wasla.PrintBridge-win-x64.zip</value>
+    <value>Wasla.PrintBridge-Setup-x64.exe</value>
   </data>
   <data name="PrintBridge.PackageStatusLabel" xml:space="preserve">
     <value>الحالة:</value>
@@ -2386,10 +2371,10 @@
     <value>قريبًا</value>
   </data>
   <data name="PrintBridge.DownloadCardText" xml:space="preserve">
-    <value>نزّل حزمة تطبيق Windows لجهاز Windows المتصل بطابعة الإيصالات.</value>
+    <value>نزّل برنامج إعداد Print Bridge لحاسوب Windows المتصل بطابعة الإيصالات.</value>
   </data>
   <data name="PrintBridge.PackageNotPreparedDevHint" xml:space="preserve">
-    <value>في بيئات التطوير، يمكنك تشغيل تطبيق Print Bridge مباشرة.</value>
+    <value>في بيئات التطوير، أنشئ برنامج الإعداد باستخدام scripts/release/package-print-bridge.ps1 -CopyToWebDownload، أو شغّل خدمة Print Bridge وتطبيقه من الشيفرة المصدرية.</value>
   </data>
   <data name="PrintBridge.DeviceTokenLabel" xml:space="preserve">
     <value>رمز الجهاز</value>
@@ -2634,21 +2619,6 @@
   <data name="PrintBridge.ExampleConfigHelp" xml:space="preserve">
     <value>استبدل AgentToken بالرمز الذي تنشئه من صفحة الأجهزة.</value>
   </data>
-  <data name="PrintBridge.IncludedDevicesTitle" xml:space="preserve">
-    <value>حد الأجهزة المشمولة</value>
-  </data>
-  <data name="PrintBridge.IncludedDevicesDescription" xml:space="preserve">
-    <value>تتضمن خطتك عدد أجهزة Print Bridge النشطة الموضح أدناه.</value>
-  </data>
-  <data name="PrintBridge.IncludedDeviceCount" xml:space="preserve">
-    <value>مشمول: {0} أجهزة نشطة</value>
-  </data>
-  <data name="PrintBridge.ExtraDevicesPaidLater" xml:space="preserve">
-    <value>قد تتطلب اتصالات طابعات أو أجهزة إضافية إضافة مدفوعة لاحقاً.</value>
-  </data>
-  <data name="PrintBridge.IncludedDevicesNearLimit" xml:space="preserve">
-    <value>{0} من {1} أجهزة نشطة قيد الاستخدام. أنت تقترب من الحد.</value>
-  </data>
   <data name="PrintBridge.ReceiptAutomationSettings" xml:space="preserve">
     <value>إعدادات أتمتة الإيصال</value>
   </data>
@@ -2704,7 +2674,7 @@
     <value>جارٍ الطباعة</value>
   </data>
   <data name="PrintBridge.PrintJobStatusPrinted" xml:space="preserve">
-    <value>تمت الطباعة</value>
+    <value>أُرسل إلى الطابعة</value>
   </data>
   <data name="PrintBridge.PrintJobStatusFailed" xml:space="preserve">
     <value>فشل</value>
@@ -2713,7 +2683,7 @@
     <value>ملغى</value>
   </data>
   <data name="PrintBridge.PrintedAt" xml:space="preserve">
-    <value>وقت الطباعة</value>
+    <value>وقت الإرسال</value>
   </data>
   <data name="PrintBridge.LastAttemptAt" xml:space="preserve">
     <value>آخر محاولة</value>
@@ -2730,9 +2700,6 @@
   <data name="PrintBridge.PrintDevice" xml:space="preserve">
     <value>Print Bridge</value>
   </data>
-  <data name="PrintBridge.ConfirmReprint" xml:space="preserve">
-    <value>إعادة طباعة الإيصال للطلب {0}؟</value>
-  </data>
   <data name="PrintBridge.UpdatesPaused" xml:space="preserve">
     <value>تحديثات هذا الجدول متوقفة مؤقتًا أثناء تحديد نص فيه أو استخدام أحد عناصر التحكم فيه.</value>
   </data>
@@ -2745,9 +2712,6 @@
   <data name="PrintBridge.ActiveDevices" xml:space="preserve">
     <value>الأجهزة النشطة</value>
   </data>
-  <data name="PrintBridge.IncludedDevices" xml:space="preserve">
-    <value>الأجهزة المشمولة</value>
-  </data>
   <data name="PrintBridge.LastConnectedDevice" xml:space="preserve">
     <value>آخر جهاز متصل</value>
   </data>
@@ -2756,9 +2720,6 @@
   </data>
   <data name="PrintBridge.PrintJobsToday" xml:space="preserve">
     <value>مهام الطباعة اليوم</value>
-  </data>
-  <data name="PrintBridge.DeviceLimitNote" xml:space="preserve">
-    <value>يُشمل حتى {0} أجهزة Print Bridge نشطة. قد تتطلب الأجهزة الإضافية إضافة مدفوعة لاحقًا.</value>
   </data>
   <data name="PrintBridge.NoDevicesTitle" xml:space="preserve">
     <value>لا توجد أجهزة Print Bridge بعد.</value>
@@ -2794,7 +2755,7 @@
     <value>رمز الجهاز</value>
   </data>
   <data name="PrintBridge.ServerUrlUnavailable" xml:space="preserve">
-    <value>تعذر تحديد عنوان الخادم. افتح هذه الصفحة من نطاق العميل أو تواصل مع المسؤول.</value>
+    <value>تعذر تحديد عنوان الخادم. افتح هذه الصفحة من نطاق المطعم أو تواصل مع المسؤول.</value>
   </data>
   <data name="PrintBridge.TokenPendingHint" xml:space="preserve">
     <value>أضف جهازاً أعلاه أو أعد إنشاء رمز جهاز موجود لعرض رمز الجهاز هنا.</value>
@@ -2859,49 +2820,35 @@
   <data name="Pricing.BillingNote" xml:space="preserve"><value>الأسعار إرشادية. الفوترة الفعلية غير مفعّلة بعد.</value></data>
   <data name="Pricing.Plan.Starter.Name" xml:space="preserve"><value>Starter</value></data>
   <data name="Pricing.Plan.Starter.Description" xml:space="preserve"><value>للمطاعم الصغيرة والإعداد لأول مرة</value></data>
-  <data name="Pricing.Plan.Starter.DeviceLimit" xml:space="preserve"><value>جهاز Print Bridge نشط واحد</value></data>
   <data name="Pricing.Plan.Starter.Feature1" xml:space="preserve"><value>لوحة طلبات أساسية</value></data>
   <data name="Pricing.Plan.Starter.Feature2" xml:space="preserve"><value>ربط المنصات المدعومة</value></data>
   <data name="Pricing.Plan.Starter.Feature3" xml:space="preserve"><value>إعدادات إيصال أساسية</value></data>
-  <data name="Pricing.Plan.Starter.Feature4" xml:space="preserve"><value>جهاز Print Bridge نشط واحد</value></data>
-  <data name="Pricing.Plan.Starter.Feature5" xml:space="preserve"><value>سجل الطلبات</value></data>
+  <data name="Pricing.Plan.Starter.Feature4" xml:space="preserve"><value>سجل الطلبات</value></data>
   <data name="Pricing.Plan.Pro.Name" xml:space="preserve"><value>Pro</value></data>
   <data name="Pricing.Plan.Pro.Description" xml:space="preserve"><value>للمطاعم النشطة</value></data>
-  <data name="Pricing.Plan.Pro.DeviceLimit" xml:space="preserve"><value>3 أجهزة Print Bridge نشطة</value></data>
   <data name="Pricing.Plan.Pro.Feature1" xml:space="preserve"><value>كل ما في Starter</value></data>
   <data name="Pricing.Plan.Pro.Feature2" xml:space="preserve"><value>مزامنة تلقائية للطلبات</value></data>
   <data name="Pricing.Plan.Pro.Feature3" xml:space="preserve"><value>دعم الموافقة التلقائية حيثما متاح</value></data>
   <data name="Pricing.Plan.Pro.Feature4" xml:space="preserve"><value>شاشة مطبخ مباشرة</value></data>
-  <data name="Pricing.Plan.Pro.Feature5" xml:space="preserve"><value>3 أجهزة Print Bridge نشطة</value></data>
-  <data name="Pricing.Plan.Pro.Feature6" xml:space="preserve"><value>سجل الطلبات والتقارير</value></data>
+  <data name="Pricing.Plan.Pro.Feature5" xml:space="preserve"><value>سجل الطلبات والتقارير</value></data>
   <data name="Pricing.Plan.ProPlus.Name" xml:space="preserve"><value>Pro+</value></data>
   <data name="Pricing.Plan.ProPlus.Description" xml:space="preserve"><value>للمطاعم المزدحمة أو العمليات الأكبر</value></data>
-  <data name="Pricing.Plan.ProPlus.DeviceLimit" xml:space="preserve"><value>10 أجهزة Print Bridge نشطة</value></data>
   <data name="Pricing.Plan.ProPlus.Feature1" xml:space="preserve"><value>كل ما في Pro</value></data>
-  <data name="Pricing.Plan.ProPlus.Feature2" xml:space="preserve"><value>10 أجهزة Print Bridge نشطة</value></data>
-  <data name="Pricing.Plan.ProPlus.Feature3" xml:space="preserve"><value>استخدام أجهزة أكثر مرونة</value></data>
-  <data name="Pricing.Plan.ProPlus.Feature4" xml:space="preserve"><value>مناسب لمحطات متعددة</value></data>
-  <data name="Pricing.Plan.ProPlus.Feature5" xml:space="preserve"><value>دعم إعداد ذو أولوية</value></data>
+  <data name="Pricing.Plan.ProPlus.Feature2" xml:space="preserve"><value>مناسب لمحطات متعددة</value></data>
+  <data name="Pricing.Plan.ProPlus.Feature3" xml:space="preserve"><value>دعم إعداد ذو أولوية</value></data>
   <data name="Pricing.Plan.Enterprise.Name" xml:space="preserve"><value>Enterprise</value></data>
   <data name="Pricing.Plan.Enterprise.Description" xml:space="preserve"><value>للسلاسل والشركات ذات المتطلبات المخصصة</value></data>
-  <data name="Pricing.Plan.Enterprise.Price" xml:space="preserve"><value>يبدأ من 2,500 ليرة تركية / شهر</value></data>
-  <data name="Pricing.Plan.Enterprise.DeviceLimit" xml:space="preserve"><value>أجهزة Print Bridge غير محدودة / حسب اتفاق مخصص</value></data>
   <data name="Pricing.Plan.Enterprise.Feature1" xml:space="preserve"><value>كل ما في Pro+</value></data>
-  <data name="Pricing.Plan.Enterprise.Feature2" xml:space="preserve"><value>أجهزة Print Bridge غير محدودة / مخصصة</value></data>
-  <data name="Pricing.Plan.Enterprise.Feature3" xml:space="preserve"><value>دعم فروع متعددة</value></data>
-  <data name="Pricing.Plan.Enterprise.Feature4" xml:space="preserve"><value>تكاملات مخصصة</value></data>
-  <data name="Pricing.Plan.Enterprise.Feature5" xml:space="preserve"><value>إعداد ودعم مخصص</value></data>
-  <data name="Pricing.Plan.Enterprise.Feature6" xml:space="preserve"><value>اتفاق وحدود مخصصة</value></data>
+  <data name="Pricing.Plan.Enterprise.Feature2" xml:space="preserve"><value>دعم فروع متعددة</value></data>
+  <data name="Pricing.Plan.Enterprise.Feature3" xml:space="preserve"><value>تكاملات مخصصة</value></data>
+  <data name="Pricing.Plan.Enterprise.Feature4" xml:space="preserve"><value>إعداد ودعم مخصص</value></data>
+  <data name="Pricing.Plan.Enterprise.Feature5" xml:space="preserve"><value>اتفاق وحدود مخصصة</value></data>
   <data name="Signup.Title" xml:space="preserve"><value>إنشاء حساب Wasla</value></data>
   <data name="Signup.Subtitle" xml:space="preserve"><value>اربط مطعمك بمنصات الطلبات عبر الإنترنت وأدر كل شيء من مكان واحد.</value></data>
-  <data name="Signup.StepPlan" xml:space="preserve"><value>اختيار الخطة</value></data>
-  <data name="Signup.SelectedPlanTitle" xml:space="preserve"><value>اختيارك</value></data>
+  <data name="Signup.StepPlan" xml:space="preserve"><value>الخطة</value></data>
   <data name="Signup.SelectedPlanPackageLabel" xml:space="preserve"><value>باقة {0}</value></data>
-  <data name="Signup.SelectedPlanIncludes" xml:space="preserve"><value>مع هذه الباقة:</value></data>
-  <data name="Signup.PlanPrice.Enterprise.Yearly" xml:space="preserve"><value>عرض مخصص</value></data>
-  <data name="Signup.StepBusiness" xml:space="preserve"><value>بيانات العمل</value></data>
+  <data name="Signup.StepBusiness" xml:space="preserve"><value>المطعم</value></data>
   <data name="Signup.StepOwner" xml:space="preserve"><value>حساب المالك</value></data>
-  <data name="Signup.StepCreate" xml:space="preserve"><value>إنشاء الحساب</value></data>
   <data name="Signup.Plan" xml:space="preserve"><value>الخطة</value></data>
   <data name="Signup.BillingPeriod" xml:space="preserve"><value>فترة الفوترة</value></data>
   <data name="Signup.BillingMonthly" xml:space="preserve"><value>شهري</value></data>
@@ -2915,11 +2862,11 @@
   <data name="Signup.DistrictLabel" xml:space="preserve"><value>المنطقة</value></data>
   <data name="Signup.SelectCity" xml:space="preserve"><value>اختر المدينة</value></data>
   <data name="Signup.SelectDistrict" xml:space="preserve"><value>اختر المنطقة</value></data>
-  <data name="Signup.StepContact" xml:space="preserve"><value>معلومات الاتصال</value></data>
+  <data name="Signup.StepContact" xml:space="preserve"><value>التواصل</value></data>
   <data name="Signup.BusinessPhoneType" xml:space="preserve"><value>نوع الهاتف</value></data>
   <data name="Signup.PhoneTypeMobile" xml:space="preserve"><value>جوال</value></data>
   <data name="Signup.PhoneTypeLandline" xml:space="preserve"><value>هاتف أرضي</value></data>
-  <data name="Signup.MobilePhoneHint" xml:space="preserve"><value>مثال: +90 531 324 12 45</value></data>
+  <data name="Signup.MobilePhoneHint" xml:space="preserve"><value>مثال: &#x2066;+90 531 324 12 45&#x2069;</value></data>
   <data name="Signup.BusinessPhone" xml:space="preserve"><value>هاتف العمل</value></data>
   <data name="Signup.BusinessEmail" xml:space="preserve"><value>بريد العمل الإلكتروني</value></data>
   <data name="Signup.BusinessEmailPlaceholder" xml:space="preserve"><value>info@yourrestaurant.com</value></data>
@@ -2942,7 +2889,7 @@
   <data name="Signup.NeighborhoodManualHint" xml:space="preserve"><value>إذا لم يكن في القائمة، يمكنك كتابة اسم الحي يدويًا.</value></data>
   <data name="Signup.StreetManualHint" xml:space="preserve"><value>إذا لم يكن في القائمة، يمكنك كتابة اسم الشارع يدويًا.</value></data>
   <data name="Signup.PostalCode" xml:space="preserve"><value>الرمز البريدي</value></data>
-  <data name="Signup.StepAddress" xml:space="preserve"><value>تفاصيل العنوان</value></data>
+  <data name="Signup.StepAddress" xml:space="preserve"><value>العنوان</value></data>
   <data name="Signup.Slug" xml:space="preserve"><value>النطاق الفرعي</value></data>
   <data name="Signup.SlugHelp" xml:space="preserve"><value>عنوان تسجيل الدخول:</value></data>
   <data name="Signup.OwnerFullName" xml:space="preserve"><value>الاسم الكامل</value></data>
@@ -2954,33 +2901,19 @@
   <data name="Signup.ContinueToPayment" xml:space="preserve"><value>إكمال التسجيل والمتابعة إلى الدفع</value></data>
   <data name="Signup.SubmitRegistration" xml:space="preserve"><value>إرسال التسجيل</value></data>
   <data name="Signup.CreateAccount" xml:space="preserve"><value>إنشاء الحساب</value></data>
-  <data name="Signup.PendingTitle" xml:space="preserve"><value>حسابك جاهز تقريباً</value></data>
+  <data name="Signup.PendingTitle" xml:space="preserve"><value>تم استلام تسجيلك</value></data>
   <data name="Signup.PendingSubtitle" xml:space="preserve"><value>استلمنا بياناتك. أكمل خطوة الدفع للمتابعة.</value></data>
-  <data name="Signup.PendingSubtitleAwaitingPayment" xml:space="preserve"><value>استلمنا بياناتك. تسجيلك بانتظار الدفع.</value></data>
-  <data name="Signup.PendingCheckoutNote" xml:space="preserve"><value>بعد إتمام الدفع، سيتم تجهيز لوحة مطعمك.</value></data>
+  <data name="Signup.PendingSubtitleAwaitingPayment" xml:space="preserve"><value>حُفظت معلوماتك. يلزم إكمال خطوة الدفع قبل إعداد لوحة مطعمك.</value></data>
   <data name="Signup.PendingBackHome" xml:space="preserve"><value>العودة إلى الصفحة الرئيسية</value></data>
   <data name="Signup.ContinueToCheckout" xml:space="preserve"><value>متابعة الدفع</value></data>
   <data name="Signup.ViewRegistrationSummary" xml:space="preserve"><value>عرض ملخص التسجيل</value></data>
-  <data name="Signup.PendingLabelRestaurant" xml:space="preserve"><value>مطعمك</value></data>
-  <data name="Signup.PendingLabelOrderHubAddress" xml:space="preserve"><value>عنوان Wasla الخاص بك</value></data>
   <data name="Signup.OpenTenantAddressTitle" xml:space="preserve"><value>فتح {0}</value></data>
-  <data name="Signup.PendingLabelPackage" xml:space="preserve"><value>باقتك</value></data>
-  <data name="Signup.PendingLabelPaymentPeriod" xml:space="preserve"><value>فترة الدفع</value></data>
-  <data name="Signup.PendingNextStepsTitle" xml:space="preserve"><value>بعد إتمام الدفع:</value></data>
-  <data name="Signup.PendingNextStep1" xml:space="preserve"><value>يتم إنشاء لوحة مطعمك</value></data>
-  <data name="Signup.PendingNextStep2" xml:space="preserve"><value>يتم تفعيل حساب المدير</value></data>
-  <data name="Signup.PendingNextStep3" xml:space="preserve"><value>يمكنك البدء بربط المنصات</value></data>
   <data name="Signup.PendingTestNote" xml:space="preserve"><value>في بيئة الاختبار، سيتم محاكاة خطوة الدفع.</value></data>
   <data name="Signup.PanelReadyTitle" xml:space="preserve"><value>لوحتك جاهزة</value></data>
   <data name="Signup.PanelReadyBody" xml:space="preserve"><value>تم إنشاء لوحة مطعمك بنجاح. يمكنك الآن تسجيل الدخول من عنوان Wasla الخاص بك.</value></data>
   <data name="Signup.GoToPanel" xml:space="preserve"><value>الذهاب إلى اللوحة</value></data>
   <data name="Signup.PaymentReceivedPreparingTitle" xml:space="preserve"><value>تم استلام الدفع</value></data>
   <data name="Signup.PaymentReceivedPreparingMessage" xml:space="preserve"><value>تم استلام دفعتك. لوحة مطعمك قيد التجهيز.</value></data>
-  <data name="Signup.PaymentReceivedPreparingSubtitle" xml:space="preserve"><value>لوحة مطعمك قيد التجهيز.</value></data>
-  <data name="Signup.PaymentReceivedPreparingBody" xml:space="preserve"><value>عند اكتمال الإعداد، ستتمكن من تسجيل الدخول من عنوان Wasla الخاص بك.</value></data>
-  <data name="Signup.PendingRegistrationDetails" xml:space="preserve"><value>تفاصيل التسجيل</value></data>
-  <data name="Signup.PendingLabelPaymentStatus" xml:space="preserve"><value>حالة الدفع</value></data>
-  <data name="Signup.PendingLabelProvisioningStatus" xml:space="preserve"><value>حالة الإعداد</value></data>
   <data name="Signup.PendingLabelBusinessPhone" xml:space="preserve"><value>هاتف النشاط</value></data>
   <data name="Signup.PendingLabelBusinessEmail" xml:space="preserve"><value>بريد النشاط</value></data>
   <data name="Signup.PendingLabelOwnerName" xml:space="preserve"><value>صاحب الحساب</value></data>
@@ -2992,15 +2925,11 @@
   <data name="Signup.PaymentStatusFailed" xml:space="preserve"><value>فشل الدفع</value></data>
   <data name="Signup.PaymentStatusCancelled" xml:space="preserve"><value>ملغى</value></data>
   <data name="Signup.PaymentStatusExpired" xml:space="preserve"><value>منتهي الصلاحية</value></data>
-  <data name="Signup.ProvisioningStatusPending" xml:space="preserve"><value>بانتظار الإعداد</value></data>
-  <data name="Signup.ProvisioningStatusInProgress" xml:space="preserve"><value>الإعداد قيد التنفيذ</value></data>
-  <data name="Signup.ProvisioningStatusComplete" xml:space="preserve"><value>اكتمل الإعداد</value></data>
   <data name="Checkout.ReviewTitle" xml:space="preserve"><value>ملخص الدفع</value></data>
   <data name="Checkout.RegistrationSummaryTitle" xml:space="preserve"><value>ملخص التسجيل</value></data>
   <data name="Checkout.ReviewSubtitle" xml:space="preserve"><value>راجع الباقة المختارة وبيانات المطعم. في بيئة الاختبار هذه، سيتم محاكاة نتيجة الدفع.</value></data>
-  <data name="Checkout.ReviewSubtitleAwaitingPayment" xml:space="preserve"><value>راجع الباقة المختارة وبيانات مطعمك. لا يتم تحصيل الدفع في هذه الصفحة؛ ويبقى تسجيلك معلقًا حتى يتم استلام الدفع.</value></data>
+  <data name="Checkout.ReviewSubtitleAwaitingPayment" xml:space="preserve"><value>راجع معلومات مطعمك وحسابك. الباقة التي اخترتها وسعرها الحالي جزء من ملخص التسجيل.</value></data>
   <data name="Checkout.SimulationNotice" xml:space="preserve"><value>تكامل الدفع الحقيقي غير مفعّل بعد. تتم محاكاة نتيجة الدفع في هذه الشاشة.</value></data>
-  <data name="Checkout.SectionPackageInfo" xml:space="preserve"><value>معلومات الباقة</value></data>
   <data name="Checkout.SectionRestaurantInfo" xml:space="preserve"><value>معلومات المطعم</value></data>
   <data name="Checkout.SectionAccountOwner" xml:space="preserve"><value>صاحب الحساب</value></data>
   <data name="Checkout.SectionRegistration" xml:space="preserve"><value>ملخص التسجيل</value></data>
@@ -3016,21 +2945,19 @@
   <data name="Checkout.SuccessTitle" xml:space="preserve"><value>تمت محاكاة الدفع بنجاح</value></data>
   <data name="Checkout.SuccessMessage" xml:space="preserve"><value>تمت محاكاة الدفع بنجاح.</value></data>
   <data name="Checkout.SuccessNextPhase" xml:space="preserve"><value>سيتم تجهيز لوحة مطعمك في الخطوة التالية.</value></data>
-  <data name="Checkout.PanelReadyTitle" xml:space="preserve"><value>لوحتك جاهزة</value></data>
   <data name="Checkout.PanelReadyMessage" xml:space="preserve"><value>اكتمل الدفع وتم إنشاء لوحة مطعمك.</value></data>
   <data name="Checkout.GoToPanel" xml:space="preserve"><value>الذهاب إلى لوحة المطعم</value></data>
-  <data name="Checkout.PaymentReceivedPreparingTitle" xml:space="preserve"><value>تم استلام الدفع</value></data>
   <data name="Checkout.PaymentReceivedPreparingMessage" xml:space="preserve"><value>تم استلام دفعتك. لوحة مطعمك قيد التجهيز.</value></data>
   <data name="Checkout.FailedTitle" xml:space="preserve"><value>تمت محاكاة فشل الدفع</value></data>
   <data name="Checkout.FailedMessage" xml:space="preserve"><value>تمت محاكاة فشل الدفع.</value></data>
   <data name="Checkout.FailedNoWorkspace" xml:space="preserve"><value>لم يتم إنشاء لوحة مطعمك. يمكنك إعادة محاولة خطوة الدفع إذا رغبت.</value></data>
   <data name="Checkout.PaymentNotCompletedTitle" xml:space="preserve"><value>لم يكتمل الدفع</value></data>
   <data name="Checkout.PaymentNotCompletedMessage" xml:space="preserve"><value>لم يكتمل الدفع لهذا التسجيل، لذلك لم يتم إنشاء لوحة مطعمك.</value></data>
-  <data name="Checkout.CancelledTitle" xml:space="preserve"><value>تم إلغاء التسجيل</value></data>
-  <data name="Checkout.CancelledMessage" xml:space="preserve"><value>تم إلغاء التسجيل. يمكنك التسجيل مرة أخرى إذا رغبت.</value></data>
+  <data name="Checkout.CancelledTitle" xml:space="preserve"><value>تم إلغاء تسجيلك</value></data>
+  <data name="Checkout.CancelledMessage" xml:space="preserve"><value>إذا أردت المتابعة يمكنك بدء تسجيل جديد.</value></data>
   <data name="Checkout.TryAgain" xml:space="preserve"><value>العودة إلى خطوة الدفع</value></data>
   <data name="Checkout.ReturnToRegistrationSummary" xml:space="preserve"><value>العودة إلى ملخص التسجيل</value></data>
-  <data name="Checkout.RegisterAgain" xml:space="preserve"><value>التسجيل مرة أخرى</value></data>
+  <data name="Checkout.RegisterAgain" xml:space="preserve"><value>إنشاء تسجيل جديد</value></data>
   <data name="Checkout.StatusAlreadyPaid" xml:space="preserve"><value>تمت محاكاة الدفع بنجاح مسبقاً لهذا التسجيل.</value></data>
   <data name="Checkout.StatusPaymentReceived" xml:space="preserve"><value>تم استلام الدفع لهذا التسجيل.</value></data>
   <data name="Checkout.StatusCancelled" xml:space="preserve"><value>تم إلغاء هذا التسجيل.</value></data>
@@ -3099,12 +3026,13 @@
   <data name="PrintBridge.Auto.SavedUnverified" xml:space="preserve"><value>تم حفظ الإعدادات، لكن تعذّر التحقق من الاتصال بعد.</value></data>
   <data name="PrintBridge.Auto.Failed" xml:space="preserve"><value>تعذّر إكمال الإعداد. حاول مجددًا أو استخدم الإعداد اليدوي.</value></data>
   <data name="PrintBridge.Auto.InstallationAlreadyRegistered" xml:space="preserve"><value>Print Bridge على هذا الكمبيوتر مسجل بالفعل كجهاز نشط. استخدم خيار "إعادة توصيل جهاز موجود" بدل إعداد جهاز جديد، أو أزل سجل الجهاز القديم أولًا.</value></data>
+  <data name="PrintBridge.Auto.InstallationRegisteredToAnotherTenant" xml:space="preserve"><value>لا يزال Print Bridge على هذا الكمبيوتر متصلًا بمطعم آخر. لنقله إلى هنا، افتح رابط الإعداد هذا على ذلك الكمبيوتر بينما لا يزال Print Bridge متصلًا، ثم أكّد التغيير في Print Bridge. إذا لم يعد اتصاله بالمطعم الآخر يعمل، فيجب على ذلك المطعم أولًا إزالة الجهاز من صفحة أجهزة Print Bridge لديه.</value></data>
   <data name="PrintBridge.Auto.Expired" xml:space="preserve"><value>انتهت صلاحية رابط الإعداد. أنشئ رابطًا جديدًا.</value></data>
   <data name="PrintBridge.Auto.SessionError" xml:space="preserve"><value>تعذّر بدء الإعداد. حاول مرة أخرى.</value></data>
   <data name="PrintBridge.Auto.TryAgain" xml:space="preserve"><value>حاول الفتح مرة أخرى</value></data>
   <data name="PrintBridge.Auto.Download" xml:space="preserve"><value>تنزيل Wasla Print Bridge</value></data>
   <data name="PrintBridge.Auto.UseManual" xml:space="preserve"><value>الاتصال يدويًا</value></data>
-  <data name="PrintBridge.Auto.NotOpening" xml:space="preserve"><value>لم يُفتح؟ تأكد من تثبيت Wasla Print Bridge وتشغيله مرة واحدة على الأقل.</value></data>
+  <data name="PrintBridge.Auto.NotOpening" xml:space="preserve"><value>لم يُفتح؟ تأكد من أن Wasla Print Bridge مثبّت على هذا الحاسوب.</value></data>
   <data name="PrintBridge.Auto.InstalledHint" xml:space="preserve"><value>ألم يُفتح تلقائيًا؟</value></data>
   <data name="PrintBridge.Auto.OpenManualSetup" xml:space="preserve"><value>اتصل يدويًا برابط لوحة الويب ورمز الجهاز</value></data>
   <data name="PrintBridge.Auto.ManualSectionTitle" xml:space="preserve"><value>الاتصال يدويًا</value></data>
@@ -3115,19 +3043,19 @@
   <data name="PrintBridge.Auto.ReplaceTokenConfirmationRequired" xml:space="preserve"><value>يلزم التأكيد قبل استبدال رمز الجهاز النشط الحالي.</value></data>
   <data name="PrintBridge.Auto.TokenRotationNotice" xml:space="preserve"><value>ينشئ الإعداد التلقائي رمزًا جديدًا للجهاز {0}؛ سيتوقف الرمز القديم عن العمل.</value></data>
   <data name="PrintBridge.Auto.ManualTokenFailed" xml:space="preserve"><value>تعذّر إكمال إجراء الرمز.</value></data>
-  <data name="PrintBridge.FirstInstall.Download.Title" xml:space="preserve"><value>نزّل حزمة تطبيق Windows</value></data>
-  <data name="PrintBridge.FirstInstall.Download.Requirement" xml:space="preserve"><value>Print Bridge تطبيق لنظامي Windows 10 و11. ستستخرج ملف ZIP الذي تم تنزيله وتشغّل Wasla.PrintBridge.exe على الحاسوب المتصل بطابعة الإيصالات.</value></data>
+  <data name="PrintBridge.FirstInstall.Download.Title" xml:space="preserve"><value>نزّل برنامج إعداد Print Bridge</value></data>
+  <data name="PrintBridge.FirstInstall.Download.Requirement" xml:space="preserve"><value>Print Bridge تطبيق لنظامي Windows 10 و11 بإصدار 64 بت. ستشغّل برنامج الإعداد على الحاسوب المتصل بطابعة الإيصالات، ويتطلب التثبيت إذن المسؤول.</value></data>
   <data name="PrintBridge.FirstInstall.Download.File" xml:space="preserve"><value>الملف: {0}</value></data>
   <data name="PrintBridge.FirstInstall.NotWindows" xml:space="preserve"><value>يبدو أن هذا ليس حاسوبًا بنظام Windows. افتح هذه الصفحة على حاسوب Windows المتصل بطابعة الإيصالات وأكمل الإعداد هناك. لن يُنزَّل أي شيء ما لم تختر ذلك.</value></data>
-  <data name="PrintBridge.FirstInstall.DownloadStarted" xml:space="preserve"><value>بدأ التنزيل. عندما يحفظ المتصفح ملف ZIP، اتبع الخطوة 2.</value></data>
+  <data name="PrintBridge.FirstInstall.DownloadStarted" xml:space="preserve"><value>بدأ التنزيل. عندما يحفظ المتصفح ملف الإعداد، اتبع الخطوة 2.</value></data>
   <data name="PrintBridge.FirstInstall.AlreadyInstalled" xml:space="preserve"><value>Print Bridge مثبّت بالفعل</value></data>
   <data name="PrintBridge.FirstInstall.Download.Button" xml:space="preserve"><value>تنزيل Print Bridge</value></data>
-  <data name="PrintBridge.FirstInstall.Download.Missing" xml:space="preserve"><value>لم تُنشر حزمة Print Bridge هنا بعد، لذا لا يمكن تنزيلها من هذه الصفحة. إذا كان Print Bridge مثبّتًا بالفعل يمكنك المتابعة أدناه، أو إكمال هذه الخطوة لاحقًا.</value></data>
-  <data name="PrintBridge.FirstInstall.Prepare.Title" xml:space="preserve"><value>جهّز Print Bridge</value></data>
-  <data name="PrintBridge.FirstInstall.Prepare.Extract" xml:space="preserve"><value>استخرج ملف ZIP الذي تم تنزيله إلى مجلد، مثل C:\Wasla\PrintBridge.</value></data>
-  <data name="PrintBridge.FirstInstall.Prepare.Run" xml:space="preserve"><value>شغّل Wasla.PrintBridge.exe مرة واحدة واتركه مفتوحًا. بعد ذلك يمكن لهذه الصفحة فتح Print Bridge لك.</value></data>
-  <data name="PrintBridge.FirstInstall.Prepare.Runtime" xml:space="preserve"><value>تحتاج هذه الحزمة إلى .NET 8 Desktop Runtime. إذا طلبه Windows فاسمح بتثبيته أو نزّله من موقع Microsoft، ثم شغّل Print Bridge مرة أخرى.</value></data>
-  <data name="PrintBridge.FirstInstall.Prepare.Done" xml:space="preserve"><value>نزّلت Print Bridge وفتحته</value></data>
+  <data name="PrintBridge.FirstInstall.Download.Missing" xml:space="preserve"><value>لم يُنشر برنامج إعداد Print Bridge هنا بعد، لذا لا يمكن تنزيله من هذه الصفحة. إذا كان Print Bridge مثبّتًا بالفعل يمكنك المتابعة أدناه، أو إكمال هذه الخطوة لاحقًا.</value></data>
+  <data name="PrintBridge.FirstInstall.Prepare.Title" xml:space="preserve"><value>ثبّت Print Bridge</value></data>
+  <data name="PrintBridge.FirstInstall.Prepare.RunSetup" xml:space="preserve"><value>افتح الملف الذي تم تنزيله، {0}، واتبع خطوات الإعداد. يطلب Windows إذن المسؤول لأن برنامج الإعداد يثبّت Print Bridge وخدمة الطباعة الخاصة به لكل من يستخدم هذا الحاسوب.</value></data>
+  <data name="PrintBridge.FirstInstall.Prepare.Run" xml:space="preserve"><value>عند انتهاء الإعداد، اختر «Launch» في الشاشة الأخيرة أو افتح Wasla Print Bridge من قائمة ابدأ. بعد ذلك يبدأ تلقائيًا كلما سجّل أحد الدخول إلى Windows.</value></data>
+  <data name="PrintBridge.FirstInstall.Prepare.Runtime" xml:space="preserve"><value>إذا لم يكن Microsoft Edge WebView2 Runtime مثبّتًا على هذا الحاسوب بعد، فسيثبّته برنامج الإعداد أيضًا، ويتطلب ذلك اتصالًا بالإنترنت.</value></data>
+  <data name="PrintBridge.FirstInstall.Prepare.Done" xml:space="preserve"><value>ثبّتُّ Print Bridge وفتحته</value></data>
   <data name="PrintBridge.FirstInstall.Connect.Automatic.Title" xml:space="preserve"><value>الاتصال التلقائي</value></data>
   <data name="PrintBridge.FirstInstall.Connect.Automatic.Body" xml:space="preserve"><value>يفتح Print Bridge على هذا الحاسوب ويربطه بـ Wasla كجهاز جديد. قد يسألك المتصفح عمّا إذا كنت تريد فتح التطبيق.</value></data>
   <data name="PrintBridge.FirstInstall.Connect.Automatic.Button" xml:space="preserve"><value>افتح Print Bridge واتصل</value></data>
@@ -3167,7 +3095,7 @@
   <data name="PrintBridge.Auto.ReconnectDevicePlaceholder" xml:space="preserve"><value>اختر جهازًا</value></data>
   <data name="PrintBridge.Auto.ReconnectMachineLabel" xml:space="preserve"><value>الجهاز:</value></data>
   <data name="PrintBridge.Auto.ReconnectConnectionNotice" xml:space="preserve"><value>ينشئ هذا اتصالًا جديدًا للجهاز المحدد. لن يعمل الاتصال القديم بعد الآن.</value></data>
-  <data name="PrintBridge.Auto.ReconnectConfirm" xml:space="preserve"><value>هل تريد إنشاء اتصال جديد للجهاز المحدد؟ لن يعمل الاتصال القديم بعد الآن.</value></data>
+  <data name="PrintBridge.Auto.ReconnectConfirm" xml:space="preserve"><value>عند إكمال الاتصال في Print Bridge يتوقف الاتصال القديم لهذا الجهاز. إذا لم يكتمل يستمر الاتصال القديم في العمل.</value></data>
   <data name="PrintBridge.Auto.ReconnectTokenWarning" xml:space="preserve"><value>إعادة التوصيل تنشئ رمزًا جديدًا للجهاز المحدد وتلغي الرمز السابق لذلك الجهاز.</value></data>
   <data name="PrintBridge.Auto.SelectReconnectDevice" xml:space="preserve"><value>اختر الجهاز لإعادة التوصيل قبل المتابعة.</value></data>
   <data name="PrintBridge.Auto.DeviceSelectionRequired" xml:space="preserve"><value>اختيار الجهاز مطلوب لإعادة توصيل جهاز موجود.</value></data>
@@ -3198,7 +3126,6 @@
   <data name="PrintBridge.DeviceRemoveDangerTitle" xml:space="preserve"><value>هل تريد إزالة هذا الجهاز؟</value></data>
   <data name="PrintBridge.DeviceRemoveConfirmMessage" xml:space="preserve"><value>سيتم إبطال رمز الجهاز “{0}” وسيتوقف اتصال Print Bridge. لن يتم حذف سجل الطباعة.</value></data>
   <data name="PrintBridge.DeviceRemoveConfirm" xml:space="preserve"><value>إزالة الجهاز</value></data>
-  <data name="PrintBridge.DeviceRemoveCancel" xml:space="preserve"><value>إلغاء</value></data>
   <data name="PrintBridge.DeviceDisableRemoveExplanation" xml:space="preserve"><value>التعطيل مؤقت ويمكن التراجع عنه. الإزالة تُحيل الجهاز للتقاعد، وتبطل رمزه، وتخفيه من مسارات الإعداد والإدارة، مع الحفاظ على السجل.</value></data>
   <data name="PrintBridge.DeviceRemoveSucceeded" xml:space="preserve"><value>تمت إزالة الجهاز. تم الحفاظ على سجل الطباعة.</value></data>
   <data name="PrintBridge.DeviceAlreadyRemoved" xml:space="preserve"><value>تمت إزالة هذا الجهاز مسبقًا.</value></data>
@@ -3276,6 +3203,8 @@
   <data name="Auth.AccessDenied.Title" xml:space="preserve"><value>تم رفض الوصول</value></data>
   <data name="Auth.AccessDenied.Description" xml:space="preserve"><value>أنت مسجل الدخول، لكن ليس لديك إذن لهذه الصفحة أو العملية.</value></data>
   <data name="Auth.AccessDenied.GoToStartPage" xml:space="preserve"><value>الانتقال إلى صفحة البداية</value></data>
+  <data name="Auth.Logout.Failed" xml:space="preserve"><value>تعذر إكمال تسجيل الخروج. قد تظل جلستك مفتوحة. يرجى المحاولة مرة أخرى.</value></data>
+  <data name="Auth.Logout.TryAgain" xml:space="preserve"><value>إعادة المحاولة</value></data>
   <data name="Navigation.UserSettings" xml:space="preserve"><value>المستخدمون</value></data>
   <data name="TenantUsers.Title" xml:space="preserve"><value>الفريق والصلاحيات</value></data>
   <data name="TenantUsers.Subtitle" xml:space="preserve"><value>أدر أدوار فريق المطعم وحالة الوصول.</value></data>
@@ -3474,9 +3403,7 @@
   <data name="Demo.StartTitle" xml:space="preserve"><value>لنجرب وصلة</value></data>
   <data name="Demo.StartBody" xml:space="preserve"><value>جرّب سير الطلب دون التأثير على طلباتك الحقيقية.</value></data>
   <data name="Demo.ApproveTitle" xml:space="preserve"><value>اقبلوا الطلب</value></data>
-  <data name="Demo.ApproveBody" xml:space="preserve"><value>اقبلوا الطلب من هنا.</value></data>
-  <data name="Demo.PrepareTitle" xml:space="preserve"><value>ابدأوا التحضير</value></data>
-  <data name="Demo.PrepareBody" xml:space="preserve"><value>انقلوا الطلب المقبول إلى التحضير.</value></data>
+  <data name="Demo.ApproveBody" xml:space="preserve"><value>اقبلوا الطلب من هنا. يبدأ تحضير الطلب بمجرد قبوله.</value></data>
   <data name="Demo.ReadyTitle" xml:space="preserve"><value>علّموه جاهزًا</value></data>
   <data name="Demo.ReadyBody" xml:space="preserve"><value>عندما يجهز الطلب، علّموه من هنا.</value></data>
   <data name="Demo.SuccessTitle" xml:space="preserve"><value>أدرتم أول طلب</value></data>
@@ -3565,7 +3492,7 @@
   <data name="GuidedSetup.Platform.SetUpLater" xml:space="preserve"><value>سأعدّه لاحقًا</value></data>
   <data name="GuidedSetup.PrintBridge.Title" xml:space="preserve"><value>اربط طابعة الإيصالات</value></data>
   <data name="GuidedSetup.PrintBridge.Body" xml:space="preserve"><value>Wasla Print Bridge تطبيق Windows يُثبَّت على الحاسوب المتصل بالطابعة. يطبع إيصالات الطلبات التي ينشئها Wasla على الطابعة التي تختارها.</value></data>
-  <data name="GuidedSetup.PrintBridge.Install" xml:space="preserve"><value>نزّل حزمة تطبيق Windows أدناه واستخرجها وشغّل Print Bridge مرة واحدة؛ ثم اتصل عبر "{0}" أو يدويًا.</value></data>
+  <data name="GuidedSetup.PrintBridge.Install" xml:space="preserve"><value>نزّل برنامج إعداد Print Bridge أدناه وشغّله ثم افتح Print Bridge؛ ثم اتصل عبر "{0}" أو يدويًا.</value></data>
   <data name="GuidedSetup.PrintBridge.Secure" xml:space="preserve"><value>عند فتح Print Bridge من هذه الصفحة يتصل بهذا الحساب تلقائيًا وبأمان. إذا لم يُفتح فاتصل يدويًا: أنشئ رمز جهاز هنا والصقه مع رابط لوحة Wasla Web في إعدادات Print Bridge.</value></data>
   <data name="GuidedSetup.PrintBridge.Printer" xml:space="preserve"><value>بعد ذلك اختر طابعتك من إعدادات Print Bridge واستخدم "طباعة إيصال تجريبي" لطباعة إيصال تجريبي.</value></data>
   <data name="GuidedSetup.PrintBridge.Later" xml:space="preserve"><value>إذا لم تكن الطابعة أو الحاسوب جاهزين بعد، يمكنك إكمال هذه الخطوة لاحقًا.</value></data>
@@ -3603,9 +3530,9 @@
   <data name="Help.PlatformManage.Check" xml:space="preserve"><value>لاختبار الاتصال، راجع عمود "{0}": يتحدّث هذا الوقت مع مزامنة الطلبات الجديدة. إذا ظهر عدد أخطاء أو تحذير إيقاف مؤقت فتحقّق من بيانات API.</value></data>
   <data name="Help.PrintBridge.Title" xml:space="preserve"><value>تثبيت Print Bridge وربطه</value></data>
   <data name="Help.PrintBridge.Intro" xml:space="preserve"><value>Wasla Print Bridge هو تطبيق Windows الذي يرسل الإيصالات إلى الطابعة. ثبّته على الحاسوب المتصل بالطابعة.</value></data>
-  <data name="Help.PrintBridge.Step1" xml:space="preserve"><value>على حاسوب Windows المتصل بطابعة الإيصالات، افتح صفحة إعداد Print Bridge ونزّل حزمة تطبيق Windows بصيغة ZIP.</value></data>
-  <data name="Help.PrintBridge.Step2" xml:space="preserve"><value>استخرج ملف ZIP إلى مجلد.</value></data>
-  <data name="Help.PrintBridge.Step3" xml:space="preserve"><value>شغّل Wasla.PrintBridge.exe مرة واحدة. إذا طلب Windows تثبيت .NET 8 Desktop Runtime فثبّته.</value></data>
+  <data name="Help.PrintBridge.Step1" xml:space="preserve"><value>على حاسوب Windows المتصل بطابعة الإيصالات، افتح صفحة إعداد Print Bridge ونزّل برنامج إعداد Print Bridge.</value></data>
+  <data name="Help.PrintBridge.Step2" xml:space="preserve"><value>شغّل ملف الإعداد. يطلب Windows إذن المسؤول، ويثبّت برنامج الإعداد Print Bridge وخدمة الطباعة الخاصة به، وMicrosoft Edge WebView2 Runtime إذا لم يكن موجودًا.</value></data>
+  <data name="Help.PrintBridge.Step3" xml:space="preserve"><value>عند انتهاء الإعداد، افتح Wasla Print Bridge (زر «Launch» في الشاشة الأخيرة للإعداد أو قائمة ابدأ). يبدأ تلقائيًا كلما سجّل أحد الدخول إلى Windows.</value></data>
   <data name="Help.PrintBridge.Step4" xml:space="preserve"><value>في صفحة الإعداد اختر طريقة الاتصال: "{0}" يفتح التطبيق ويربطه تلقائيًا (موصى به)، أو اتصل يدويًا بلصق رمز جهاز ورابط لوحة Wasla Web في الإعدادات في Print Bridge. لا تشارك رمز الجهاز مع أحد.</value></data>
   <data name="Help.PrintBridge.Step5" xml:space="preserve"><value>في Print Bridge افتح تبويب الطابعة، واختر طابعة الإيصالات، ثم انقر على "حفظ الطابعة" وبعدها "طباعة إيصال تجريبي".</value></data>
   <data name="Help.PrintBridge.Step6" xml:space="preserve"><value>بعد أن يتحقق Wasla من الاتصال، تعرّف على جهازك: تعرض صفحته الاتصال، ومنها تُعيد توليد رمزه أو تزيله. راجع "{0}" أدناه.</value></data>
@@ -3636,9 +3563,9 @@
   <data name="Help.LiveScreen.Title" xml:space="preserve"><value>نظرة عامة على الشاشة المباشرة</value></data>
   <data name="Help.LiveScreen.Body" xml:space="preserve"><value>الشاشة المباشرة مخصّصة لمتابعة الطلبات الواردة في المطبخ وعند الكاشير لحظة بلحظة. اعرض الطلبات بطريقة {0} أو {1} أو {2}، واحصل على تنبيهات صوتية وتنبيهات المتصفح للطلبات الجديدة.</value></data>
   <data name="Help.Approve.Title" xml:space="preserve"><value>قبول الطلب</value></data>
-  <data name="Help.Approve.Body" xml:space="preserve"><value>عند وصول طلب جديد راجعه واضغط "{0}"؛ يُرسَل القبول إلى المنصة. إذا لم تتمكن من تلبية الطلب فاستخدم "{1}".</value></data>
-  <data name="Help.Prepare.Title" xml:space="preserve"><value>بدء التحضير</value></data>
-  <data name="Help.Prepare.Body" xml:space="preserve"><value>في الطلب المقبول اضغط "{0}" لإظهار بدء التحضير لفريقك.</value></data>
+  <data name="Help.Approve.Body" xml:space="preserve"><value>عند وصول طلب جديد راجعه واضغط "{0}"؛ يُرسَل القبول إلى المنصة ويبدأ تحضير الطلب. إذا لم تتمكن من تلبية الطلب فاستخدم "{1}".</value></data>
+  <data name="Help.Prepare.Title" xml:space="preserve"><value>التحضير</value></data>
+  <data name="Help.Prepare.Body" xml:space="preserve"><value>يظهر الطلب المقبول بحالة "{0}" أثناء تحضير فريقك له. لا توجد خطوة منفصلة لبدء التحضير؛ عندما يجهز الطلب اضغط "{1}".</value></data>
   <data name="Help.Ready.Title" xml:space="preserve"><value>وضع علامة جاهز على الطلب</value></data>
   <data name="Help.Ready.Body" xml:space="preserve"><value>عندما يصبح الطلب جاهزًا اضغط "{0}". هذا آخر إجراء يقوم به المطعم على الطلب، ويتم إبلاغ المنصة.</value></data>
   <data name="Help.CourierPickup.Title" xml:space="preserve"><value>استلام المندوب للطلب</value></data>
@@ -3667,11 +3594,9 @@
   <data name="GuidedSetup.Training.Step.Intro.Title" xml:space="preserve"><value>التدريب على الطلبات في الشاشة المباشرة</value></data>
   <data name="GuidedSetup.Training.Step.Intro.Body" xml:space="preserve"><value>تظهر الطلبات الجديدة هنا على شكل بطاقات، وتنتقل إلى المرحلة التالية كلما تقدّمت في العمل عليها. ابدأ طلبًا تجريبيًا لتجربة سير العمل. يحمل الطلب التجريبي علامة «{6}» ولا يراه أحد غيرك: لا يُرسل إلى Trendyol GO أو Yemeksepeti، ولا يُطبع، ولا يُحتسب ضمن طلباتك أو تقاريرك.</value></data>
   <data name="GuidedSetup.Training.Step.New.Title" xml:space="preserve"><value>وصل طلب تجريبي</value></data>
-  <data name="GuidedSetup.Training.Step.New.Body" xml:space="preserve"><value>الطلب التجريبي الذي يحمل علامة «{6}» ينتظر بوصفه طلبًا جديدًا. اقبله بالضغط على زر «{1}» في بطاقته.</value></data>
-  <data name="GuidedSetup.Training.Step.Accepted.Title" xml:space="preserve"><value>ابدأ التحضير</value></data>
-  <data name="GuidedSetup.Training.Step.Accepted.Body" xml:space="preserve"><value>تم قبول الطلب. اضغط «{2}» عندما يبدأ المطبخ العمل عليه.</value></data>
+  <data name="GuidedSetup.Training.Step.New.Body" xml:space="preserve"><value>الطلب التجريبي الذي يحمل علامة «{6}» ينتظر بوصفه طلبًا جديدًا. اقبله بالضغط على زر «{1}» في بطاقته، فينتقل مباشرةً إلى حالة «{2}».</value></data>
   <data name="GuidedSetup.Training.Step.Preparing.Title" xml:space="preserve"><value>ضع علامة جاهز على الطلب</value></data>
-  <data name="GuidedSetup.Training.Step.Preparing.Body" xml:space="preserve"><value>عندما يُغلَّف الطلب، اضغط «{3}». هذه آخر خطوة يقوم بها المطعم.</value></data>
+  <data name="GuidedSetup.Training.Step.Preparing.Body" xml:space="preserve"><value>تم قبول الطلب وهو الآن في حالة «{2}». عندما يُغلَّف الطلب، اضغط «{3}». هذه آخر خطوة يقوم بها المطعم.</value></data>
   <data name="GuidedSetup.Training.Step.Ready.Title" xml:space="preserve"><value>المندوب يستلم الطلب</value></data>
   <data name="GuidedSetup.Training.Step.Ready.Body" xml:space="preserve"><value>لا تحتاج إلى الضغط على أي زر آخر. يستلم مندوب المنصة الطلب، وتتغير حالته تلقائيًا إلى «{4}».</value></data>
   <data name="GuidedSetup.Training.Step.OnTheWay.Title" xml:space="preserve"><value>الطلب في الطريق</value></data>
@@ -3776,6 +3701,11 @@
   <data name="Admin.Ops.Migrations.ReadOnlyNote" xml:space="preserve"><value>هذه الصفحة للقراءة فقط؛ تُطبَّق عمليات الترحيل عبر CLI ضمن إجراءات الإصدار.</value></data>
   <data name="Admin.Ops.Mode.Title" xml:space="preserve"><value>وضع التشغيل</value></data>
   <data name="Admin.Ops.Mode.Live" xml:space="preserve"><value>مباشر</value></data>
+  <data name="Admin.Ops.Product" xml:space="preserve"><value>المنتج</value></data>
+  <data name="Admin.Ops.Product.Orders" xml:space="preserve"><value>Wasla Orders</value></data>
+  <data name="Admin.Ops.Product.Pos" xml:space="preserve"><value>Wasla POS</value></data>
+  <data name="Admin.Ops.Product.MovingToPos" xml:space="preserve"><value>قيد الانتقال إلى POS</value></data>
+  <data name="Admin.Ops.Product.MovingToOrders" xml:space="preserve"><value>قيد العودة إلى Orders</value></data>
   <data name="Admin.Ops.Mode.Setup" xml:space="preserve"><value>الإعداد</value></data>
   <data name="Admin.Ops.Automation.OrderSync" xml:space="preserve"><value>مزامنة الطلبات</value></data>
   <data name="Admin.Ops.Automation.AutoApprove" xml:space="preserve"><value>القبول التلقائي</value></data>
@@ -4353,4 +4283,730 @@
   <data name="Admin.ContactMessages.Previous" xml:space="preserve"><value>السابق</value></data>
   <data name="Admin.ContactMessages.Next" xml:space="preserve"><value>التالي</value></data>
   <data name="Admin.ContactMessages.PageOf" xml:space="preserve"><value>الصفحة {0} من {1}</value></data>
+  <data name="Orders.LiveScreen.LoadFailed" xml:space="preserve"><value>تعذر تحميل الطلبات</value></data>
+  <data name="Orders.LiveScreen.LoadFailedDescription" xml:space="preserve"><value>تواصل الشاشة المحاولة تلقائيًا. تحقق من الاتصال بالإنترنت، أو أعد المحاولة الآن.</value></data>
+  <data name="Orders.LiveScreen.ReloadPage" xml:space="preserve"><value>إعادة تحميل الصفحة</value></data>
+  <data name="Orders.NotificationSettingsLoadTimedOut" xml:space="preserve"><value>لم تُحمَّل إعدادات الإشعارات في الوقت المحدد، لذا فإن صوت الطلب الجديد وإشعارات المتصفح متوقفة حاليًا. أعد تحميل الصفحة للمحاولة مرة أخرى.</value></data>
+  <data name="Signup.StepReview" xml:space="preserve"><value>الملخص</value></data>
+  <data name="Signup.Flow.StepCounter" xml:space="preserve"><value>الخطوة {0} من {1}</value></data>
+  <data name="Signup.Flow.BackTo" xml:space="preserve"><value>رجوع: {0}</value></data>
+  <data name="Signup.Flow.PlanTitle" xml:space="preserve"><value>بأي خطة تريد أن تبدأ؟</value></data>
+  <data name="Signup.Flow.PlanLead" xml:space="preserve"><value>اختر خطتك وفترة الفوترة. يمكنك تغيير اختيارك إلى أن تُكمل التسجيل.</value></data>
+  <data name="Signup.Flow.PlanPriceMeta" xml:space="preserve"><value>{0} · {1}</value></data>
+  <data name="Signup.Flow.EnterpriseQuestion" xml:space="preserve"><value>هل تحتاج إلى عدة فروع أو إلى تكامل مخصص؟</value></data>
+  <data name="Signup.Flow.EnterpriseLink" xml:space="preserve"><value>اطلب عرض سعر لخطة Enterprise</value></data>
+  <data name="Signup.Flow.ToRestaurant" xml:space="preserve"><value>المتابعة إلى بيانات النشاط التجاري</value></data>
+  <data name="Signup.Flow.RestaurantTitle" xml:space="preserve"><value>مطعمك</value></data>
+  <data name="Signup.Flow.RestaurantLead" xml:space="preserve"><value>لننشئ عنوان لوحة التحكم الخاصة بك ونعرف كيف نتواصل مع نشاطك التجاري. ستُعِدّ الربط مع المنصات من لوحة التحكم بعد الدفع.</value></data>
+  <data name="Signup.Flow.SectionBusiness" xml:space="preserve"><value>النشاط التجاري</value></data>
+  <data name="Signup.Flow.SubtypesFor" xml:space="preserve"><value>الأنواع الفرعية لـ {0}</value></data>
+  <data name="Signup.Flow.SectionPanelAddress" xml:space="preserve"><value>عنوان لوحة التحكم</value></data>
+  <data name="Signup.Flow.PanelAddressHint" xml:space="preserve"><value>ستسجّل الدخول إلى لوحة تحكم مطعمك من هذا العنوان.</value></data>
+  <data name="Signup.Flow.SlugRules" xml:space="preserve"><value>يمكنك استخدام الأحرف الصغيرة (a-z) والأرقام والشرطة (-) والشرطة السفلية (_).</value></data>
+  <data name="Signup.Flow.AddressHint" xml:space="preserve"><value>يمكن حاليًا تسجيل الأنشطة التجارية الموجودة في تركيا فقط.</value></data>
+  <data name="Signup.Flow.AddressMore" xml:space="preserve"><value>أضف ملاحظة على العنوان ورابط الخريطة</value></data>
+  <data name="Signup.Flow.ToOwner" xml:space="preserve"><value>المتابعة إلى حساب المالك</value></data>
+  <data name="Signup.Flow.OwnerLead" xml:space="preserve"><value>ستكون أول من يسجّل الدخول إلى لوحة تحكم مطعمك. سنتحقق من رقم جوالك برسالة نصية في الخطوة التالية، ويمكنك إضافة موظفيك من لوحة التحكم بعد الإعداد.</value></data>
+  <data name="Signup.Flow.SectionPerson" xml:space="preserve"><value>بياناتك</value></data>
+  <data name="Signup.Flow.OwnerEmailHelp" xml:space="preserve"><value>ستسجّل الدخول إلى لوحة التحكم بهذا البريد الإلكتروني، وإليه نرسل الإشعار عندما تصبح اللوحة جاهزة.</value></data>
+  <data name="Signup.Flow.OwnerMobile" xml:space="preserve"><value>رقم الجوال</value></data>
+  <data name="Signup.Flow.PasswordRuleLength" xml:space="preserve"><value>8 أحرف على الأقل</value></data>
+  <data name="Signup.Flow.PasswordRuleMatch" xml:space="preserve"><value>تطابق كلمتي المرور</value></data>
+  <data name="Signup.Flow.RuleMet" xml:space="preserve"><value>مستوفى</value></data>
+  <data name="Signup.Flow.RuleUnmet" xml:space="preserve"><value>غير مستوفى</value></data>
+  <data name="Signup.Flow.ToReview" xml:space="preserve"><value>المتابعة إلى الملخص</value></data>
+  <data name="Signup.Flow.ReviewTitle" xml:space="preserve"><value>راجع بياناتك</value></data>
+  <data name="Signup.Flow.ReviewLead" xml:space="preserve"><value>استخدم «تعديل» لتغيير أي قسم؛ تبقى البيانات التي أدخلتها محفوظة.</value></data>
+  <data name="Signup.Flow.ErrorSummaryTitle" xml:space="preserve"><value>صحّح هذه الحقول للمتابعة</value></data>
+  <data name="Signup.Receipt.Title" xml:space="preserve"><value>تسجيلك</value></data>
+  <data name="Signup.Receipt.Now" xml:space="preserve"><value>الآن</value></data>
+  <data name="Signup.Receipt.StateDone" xml:space="preserve"><value>مكتملة</value></data>
+  <data name="Signup.Receipt.StateCurrent" xml:space="preserve"><value>الخطوة الحالية</value></data>
+  <data name="Signup.Receipt.StateUpcoming" xml:space="preserve"><value>لم تبدأ بعد</value></data>
+  <data name="Signup.Receipt.HintPlan" xml:space="preserve"><value>الخطة وفترة الفوترة</value></data>
+  <data name="Signup.Receipt.HintRestaurant" xml:space="preserve"><value>النشاط التجاري وعنوان لوحة التحكم والعنوان</value></data>
+  <data name="Signup.Receipt.HintOwner" xml:space="preserve"><value>الاسم والبريد الإلكتروني وكلمة المرور</value></data>
+  <data name="Signup.Receipt.HintReview" xml:space="preserve"><value>راجع البيانات وأكمل التسجيل</value></data>
+  <data name="Signup.Receipt.DueToday" xml:space="preserve"><value>المستحق اليوم</value></data>
+  <data name="Signup.Receipt.PlanLine" xml:space="preserve"><value>{0} · {1}</value></data>
+  <data name="Signup.Receipt.PriceLine" xml:space="preserve"><value>{0}، {1}</value></data>
+  <data name="Signup.Receipt.StripDetail" xml:space="preserve"><value>{0}، {1}، {2}</value></data>
+  <data name="Signup.Receipt.PeriodMonthly" xml:space="preserve"><value>شهري</value></data>
+  <data name="Signup.Receipt.PeriodYearly" xml:space="preserve"><value>سنوي</value></data>
+  <data name="Signup.Receipt.PeriodNoteMonthly" xml:space="preserve"><value>خطة {0}، لفترة شهر واحد. تتجدد تلقائيًا كل شهر.</value></data>
+  <data name="Signup.Receipt.PeriodNoteYearly" xml:space="preserve"><value>خطة {0}، لفترة 12 شهرًا. تتجدد تلقائيًا كل 12 شهرًا.</value></data>
+  <data name="Signup.Receipt.ChoosePlan" xml:space="preserve"><value>اختر خطة</value></data>
+  <data name="Signup.Strip.Continue" xml:space="preserve"><value>متابعة</value></data>
+  <data name="Signup.Strip.OpenSummary" xml:space="preserve"><value>اعرض تفاصيل تسجيلك</value></data>
+  <data name="Signup.Pay.Title" xml:space="preserve"><value>ملخص الاشتراك</value></data>
+  <data name="Signup.Pay.PlanRow" xml:space="preserve"><value>خطة {0}، {1}</value></data>
+  <data name="Signup.Pay.Vat" xml:space="preserve"><value>ضريبة القيمة المضافة</value></data>
+  <data name="Signup.Pay.VatIncluded" xml:space="preserve"><value>مشمولة في المبلغ</value></data>
+  <data name="Signup.Pay.VatExcluded" xml:space="preserve"><value>غير مشمولة في المبلغ</value></data>
+  <data name="Signup.Pay.Period" xml:space="preserve"><value>الفترة</value></data>
+  <data name="Signup.Pay.PeriodMonthly" xml:space="preserve"><value>شهر واحد</value></data>
+  <data name="Signup.Pay.PeriodYearly" xml:space="preserve"><value>12 شهرًا</value></data>
+  <data name="Signup.Pay.AutoRenew" xml:space="preserve"><value>التجديد التلقائي</value></data>
+  <data name="Signup.Pay.RenewMonthly" xml:space="preserve"><value>كل شهر</value></data>
+  <data name="Signup.Pay.RenewYearly" xml:space="preserve"><value>كل 12 شهرًا</value></data>
+  <data name="Signup.Review.Amount" xml:space="preserve"><value>المبلغ</value></data>
+  <data name="Signup.Review.NotProvidedOptional" xml:space="preserve"><value>لم تتم الإضافة (اختياري)</value></data>
+  <data name="Signup.Review.PasswordSet" xml:space="preserve"><value>تم تعيينها</value></data>
+  <data name="Signup.Review.BusinessTypeLine" xml:space="preserve"><value>{0}: {1}</value></data>
+  <data name="Signup.Review.AddressBuilding" xml:space="preserve"><value>رقم {0}</value></data>
+  <data name="Signup.Review.AddressFloor" xml:space="preserve"><value>الطابق {0}</value></data>
+  <data name="Signup.Review.AddressDoor" xml:space="preserve"><value>شقة {0}</value></data>
+  <data name="Signup.Phone.CodeLabel" xml:space="preserve"><value>رمز التحقق</value></data>
+  <data name="Signup.Phone.CodePlaceholder" xml:space="preserve"><value>أدخل الرمز</value></data>
+  <data name="Validation.PlanRequired" xml:space="preserve"><value>اختر خطة للمتابعة.</value></data>
+  <data name="Signup.Draft.Missing" xml:space="preserve"><value>انتهت صلاحية جلسة التسجيل. حُذفت البيانات التي أدخلتها حفاظًا على أمانك؛ يرجى البدء من جديد.</value></data>
+  <data name="Signup.Draft.Submitted" xml:space="preserve"><value>تم إرسال هذا التسجيل بالفعل.</value></data>
+  <data name="Signup.Draft.ValidationFailed" xml:space="preserve"><value>يرجى تصحيح الحقول المحددة.</value></data>
+  <data name="Signup.Draft.Incomplete" xml:space="preserve"><value>أكمل جميع الخطوات قبل المتابعة.</value></data>
+  <data name="Signup.Draft.InvalidRequest" xml:space="preserve"><value>تعذّرت معالجة الطلب. أعد تحميل الصفحة وحاول مرة أخرى.</value></data>
+  <data name="Signup.Phone.OwnerIncomplete" xml:space="preserve"><value>احفظ بيانات صاحب الحساب قبل طلب رمز التحقق.</value></data>
+  <data name="Signup.Phone.AlreadyVerified" xml:space="preserve"><value>تم التحقق من رقم الهاتف هذا بالفعل.</value></data>
+  <data name="Signup.Phone.NotVerified" xml:space="preserve"><value>تحقّق من رقم جوالك للمتابعة.</value></data>
+  <data name="Signup.Phone.CodeIncorrect" xml:space="preserve"><value>الرمز غير صحيح. يرجى المحاولة مرة أخرى.</value></data>
+  <data name="Signup.Phone.CodeExpired" xml:space="preserve"><value>انتهت صلاحية الرمز. اطلب رمزًا جديدًا.</value></data>
+  <data name="Signup.Phone.CodeFormatInvalid" xml:space="preserve"><value>أدخل الرمز المكوّن من 6 أرقام.</value></data>
+  <data name="Signup.Phone.NoActiveCode" xml:space="preserve"><value>لا يوجد رمز صالح. اطلب رمزًا جديدًا.</value></data>
+  <data name="Signup.Phone.ResendNotAvailable" xml:space="preserve"><value>يرجى الانتظار قليلًا قبل طلب رمز جديد.</value></data>
+  <data name="Signup.Phone.Locked" xml:space="preserve"><value>محاولات خاطئة كثيرة جدًا. انتظر قليلًا ثم اطلب رمزًا جديدًا.</value></data>
+  <data name="Signup.Phone.SendLimitReached" xml:space="preserve"><value>تم إرسال عدد كبير جدًا من الرموز. يرجى المحاولة لاحقًا.</value></data>
+  <data name="Signup.Phone.DeliveryFailed" xml:space="preserve"><value>تعذّر إرسال الرمز. تحقّق من رقمك وحاول مرة أخرى.</value></data>
+  <data name="Signup.Phone.Unavailable" xml:space="preserve"><value>التحقق من الهاتف غير متاح حاليًا. يرجى التواصل مع الدعم.</value></data>
+  <data name="Signup.Phone.CapacityReached" xml:space="preserve"><value>التحقق من الهاتف غير متاح مؤقتًا. يرجى المحاولة بعد بضع دقائق.</value></data>
+  <data name="Validation.MobilePhoneRequired" xml:space="preserve"><value>رقم الجوال مطلوب.</value></data>
+  <data name="Validation.MobilePhoneInvalid" xml:space="preserve"><value>أدخل رقم جوال تركيًا صالحًا، مثل &#x2066;532 123 45 67&#x2069;.</value></data>
+  <data name="Validation.BusinessPhoneTooLong" xml:space="preserve">
+    <value>رقم الهاتف طويل جدًا. أدخل 10 أرقام على الأكثر بعد &#x2066;+90&#x2069;، دون رقم داخلي.</value>
+  </data>
+  <data name="Signup.StepPhone" xml:space="preserve"><value>التحقق من الهاتف</value></data>
+  <data name="Signup.Receipt.HintPhone" xml:space="preserve"><value>التحقق عبر رسالة نصية</value></data>
+  <data name="Signup.Receipt.PhoneVerified" xml:space="preserve"><value>تم التحقق</value></data>
+  <data name="Signup.Receipt.PlanPrice" xml:space="preserve"><value>سعر الخطة</value></data>
+  <data name="Signup.Receipt.PeriodLineMonthly" xml:space="preserve"><value>خطة {0}، فترة فوترة شهرية.</value></data>
+  <data name="Signup.Receipt.PeriodLineYearly" xml:space="preserve"><value>خطة {0}، فترة فوترة سنوية.</value></data>
+  <data name="Signup.Flow.ToPhone" xml:space="preserve"><value>إرسال رمز التحقق</value></data>
+  <data name="Signup.Flow.OwnerPhoneHelp" xml:space="preserve"><value>سنرسل رمز التحقق إلى هذا الرقم برسالة نصية، ويمكن أن يختلف عن هاتف النشاط التجاري.</value></data>
+  <data name="Signup.Flow.PasswordKept" xml:space="preserve"><value>كلمة المرور محفوظة. اترك الحقلين فارغين للإبقاء عليها.</value></data>
+  <data name="Signup.Flow.SlugChecking" xml:space="preserve"><value>جارٍ التحقق…</value></data>
+  <data name="Signup.Flow.SlugAvailable" xml:space="preserve"><value>{0} متاح الآن، وسنتحقق منه مرة أخرى عند إرسال التسجيل.</value></data>
+  <data name="Signup.Flow.SlugCheckFailed" xml:space="preserve"><value>تعذّر التحقق من العنوان الآن، وسنتحقق منه مرة أخرى عند إرسال التسجيل.</value></data>
+  <data name="Signup.Flow.AddressTakenTitle" xml:space="preserve"><value>عنوان لوحة التحكم لم يعد متاحًا</value></data>
+  <data name="Signup.Flow.AddressTakenBody" xml:space="preserve"><value>تم حجز {0} لتسجيل آخر بينما كنت تراجع بياناتك. اختر عنوانًا جديدًا؛ تبقى بياناتك الأخرى والتحقق من هاتفك محفوظة.</value></data>
+  <data name="Signup.Flow.NetworkError" xml:space="preserve"><value>تعذّر الاتصال. تحقّق من اتصالك بالإنترنت وحاول مرة أخرى.</value></data>
+  <data name="Signup.Flow.ServerError" xml:space="preserve"><value>حدث خطأ. يرجى المحاولة مرة أخرى بعد قليل.</value></data>
+  <data name="Signup.Flow.Reload" xml:space="preserve"><value>أعد تحميل الصفحة</value></data>
+  <data name="Signup.Flow.StartAgain" xml:space="preserve"><value>ابدأ من جديد</value></data>
+  <data name="Signup.Flow.OpenRegistration" xml:space="preserve"><value>اعرض حالة تسجيلك</value></data>
+  <data name="Signup.Flow.NoScript" xml:space="preserve"><value>تحتاج خطوات التسجيل إلى JavaScript. فعّل JavaScript في متصفحك ثم أعد تحميل الصفحة.</value></data>
+  <data name="Signup.Flow.PhoneUnavailableTitle" xml:space="preserve"><value>لا يمكن إكمال التسجيل الآن</value></data>
+  <data name="Signup.Phone.Title" xml:space="preserve"><value>تأكيد رقم الهاتف</value></data>
+  <data name="Signup.Phone.TitleVerified" xml:space="preserve"><value>تم التحقق من هاتفك</value></data>
+  <data name="Signup.Phone.LeadSent" xml:space="preserve"><value>أرسلنا رمز التحقق إلى جوالك برسالة نصية. لا يمكنك المتابعة إلى الملخص قبل التحقق من الرمز.</value></data>
+  <data name="Signup.Phone.LeadNotSent" xml:space="preserve"><value>سنرسل رمز التحقق إلى جوالك برسالة نصية.</value></data>
+  <data name="Signup.Phone.LeadVerified" xml:space="preserve"><value>تم التحقق من جوالك. يمكنك الآن مراجعة بياناتك.</value></data>
+  <data name="Signup.Phone.NumberLabel" xml:space="preserve"><value>الرقم الذي سيُرسل إليه الرمز</value></data>
+  <data name="Signup.Phone.NumberLabelSent" xml:space="preserve"><value>الرقم الذي أُرسل إليه الرمز</value></data>
+  <data name="Signup.Phone.VerifiedNumberLabel" xml:space="preserve"><value>الرقم الذي تم التحقق منه</value></data>
+  <data name="Signup.Phone.ChangeNumber" xml:space="preserve"><value>تغيير رقم الهاتف</value></data>
+  <data name="Signup.Phone.ChangeLead" xml:space="preserve"><value>أدخل رقم الجوال الذي تريد استلام الرمز عليه.</value></data>
+  <data name="Signup.Phone.ChangeHelp" xml:space="preserve"><value>سنرسل رمزًا إلى الرقم الجديد، ولن يعود التحقق من الرقم السابق ساريًا.</value></data>
+  <data name="Signup.Phone.SendToNumber" xml:space="preserve"><value>أرسل الرمز إلى هذا الرقم</value></data>
+  <data name="Signup.Phone.Send" xml:space="preserve"><value>إرسال الرمز</value></data>
+  <data name="Signup.Phone.Resend" xml:space="preserve"><value>أرسل رمزًا جديدًا</value></data>
+  <data name="Signup.Phone.Verify" xml:space="preserve"><value>تحقّق وانتقل إلى الملخص</value></data>
+  <data name="Signup.Phone.Sending" xml:space="preserve"><value>جارٍ إرسال الرمز…</value></data>
+  <data name="Signup.Phone.Sent" xml:space="preserve"><value>تم إرسال الرمز الساعة {0}.</value></data>
+  <data name="Signup.Phone.ResendIn" xml:space="preserve"><value>يمكنك طلب رمز جديد بعد {0}.</value></data>
+  <data name="Signup.Phone.DeliveryFailedTitle" xml:space="preserve"><value>تعذّر إرسال الرسالة النصية</value></data>
+  <data name="Signup.Phone.SupportLine" xml:space="preserve"><value>إذا استمرت المشكلة، راسلنا على {0}.</value></data>
+  <data name="Signup.Phone.ShareWarning" xml:space="preserve"><value>لا تشارك الرمز الوارد في الرسالة مع أي شخص. لا تطلب Wasla هذا الرمز عبر الهاتف أو البريد الإلكتروني.</value></data>
+  <data name="Signup.Phone.FakeOutboxLink" xml:space="preserve"><value>بيئة التطوير: عرض رموز الاختبار المرسلة</value></data>
+  <data name="Signup.Review.ReverifyNote" xml:space="preserve"><value>إذا غيّرت رقم الجوال، فعليك التحقق من الرقم الجديد برسالة نصية مرة أخرى.</value></data>
+  <data name="Signup.Pay.SupportLine" xml:space="preserve"><value>للاستفسارات حول اشتراكك أو لإلغائه، راسلنا على {0}.</value></data>
+  <data name="Layout.Reports" xml:space="preserve"><value>التقارير</value></data>
+  <data name="Reports.Title" xml:space="preserve"><value>التقارير</value></data>
+  <data name="Reports.Subtitle" xml:space="preserve"><value>ملخص طلباتك للفترة المحددة</value></data>
+  <data name="Reports.FiltersLabel" xml:space="preserve"><value>عوامل تصفية التقرير</value></data>
+  <data name="Reports.PeriodLabel" xml:space="preserve"><value>الفترة</value></data>
+  <data name="Reports.Preset.Today" xml:space="preserve"><value>اليوم</value></data>
+  <data name="Reports.Preset.Yesterday" xml:space="preserve"><value>أمس</value></data>
+  <data name="Reports.Preset.Last7Days" xml:space="preserve"><value>آخر 7 أيام</value></data>
+  <data name="Reports.Preset.Last30Days" xml:space="preserve"><value>آخر 30 يومًا</value></data>
+  <data name="Reports.Preset.Custom" xml:space="preserve"><value>نطاق مخصص</value></data>
+  <data name="Reports.AllPlatforms" xml:space="preserve"><value>جميع المنصات</value></data>
+  <data name="Reports.PlatformLabel" xml:space="preserve"><value>المنصة</value></data>
+  <data name="Reports.CompareLabel" xml:space="preserve"><value>المقارنة بالفترة السابقة</value></data>
+  <data name="Reports.ResetFilters" xml:space="preserve"><value>إعادة ضبط عوامل التصفية</value></data>
+  <data name="Reports.Filter" xml:space="preserve"><value>تصفية</value></data>
+  <data name="Reports.Apply" xml:space="preserve"><value>تطبيق</value></data>
+  <data name="Reports.Cancel" xml:space="preserve"><value>إلغاء</value></data>
+  <data name="Reports.Close" xml:space="preserve"><value>إغلاق</value></data>
+  <data name="Reports.StartDate" xml:space="preserve"><value>البداية</value></data>
+  <data name="Reports.EndDate" xml:space="preserve"><value>النهاية</value></data>
+  <data name="Reports.SectionsLabel" xml:space="preserve"><value>أقسام التقرير</value></data>
+  <data name="Reports.Section.Overview" xml:space="preserve"><value>نظرة عامة</value></data>
+  <data name="Reports.Section.Platforms" xml:space="preserve"><value>المنصات</value></data>
+  <data name="Reports.Section.Cancellations" xml:space="preserve"><value>الإلغاءات</value></data>
+  <data name="Reports.DayCount" xml:space="preserve"><value>{0} يوم</value></data>
+  <data name="Reports.PartialPeriod" xml:space="preserve"><value>يشمل اليوم، ولم ينتهِ اليوم بعد</value></data>
+  <data name="Reports.CompletePeriod" xml:space="preserve"><value>فترة مكتملة</value></data>
+  <data name="Reports.AsOf" xml:space="preserve"><value>حتى {0}</value></data>
+  <data name="Reports.TotalOrders" xml:space="preserve"><value>إجمالي الطلبات</value></data>
+  <data name="Reports.Outcome.Delivered" xml:space="preserve"><value>تم التسليم</value></data>
+  <data name="Reports.Outcome.InProgress" xml:space="preserve"><value>قيد التنفيذ</value></data>
+  <data name="Reports.Outcome.Cancelled" xml:space="preserve"><value>ملغى أو مرفوض</value></data>
+  <data name="Reports.Outcome.Failed" xml:space="preserve"><value>فاشل</value></data>
+  <data name="Reports.Outcome.Other" xml:space="preserve"><value>أخرى</value></data>
+  <data name="Reports.CompletedValue" xml:space="preserve"><value>قيمة الطلبات المكتملة</value></data>
+  <data name="Reports.DeliveredOrdersCount" xml:space="preserve"><value>{0} طلبات تم تسليمها</value></data>
+  <data name="Reports.NoDeliveredOrders" xml:space="preserve"><value>لم يتم تسليم أي طلب في هذه الفترة</value></data>
+  <data name="Reports.AverageCompletedValue" xml:space="preserve"><value>متوسط الطلب المكتمل</value></data>
+  <data name="Reports.AverageNoDelivered" xml:space="preserve"><value>لا يُحسب لعدم وجود طلبات مسلَّمة</value></data>
+  <data name="Reports.AllOrderValue" xml:space="preserve"><value>قيمة جميع الطلبات</value></data>
+  <data name="Reports.AllOrderValueHint" xml:space="preserve"><value>يشمل الطلبات الملغاة والفاشلة وغير المكتملة</value></data>
+  <data name="Reports.ValueDisclaimer" xml:space="preserve"><value>المبالغ هي قيم الطلبات التي تبلغ عنها المنصات، وليست ربحًا أو مدفوعات أو صافي دخل.</value></data>
+  <data name="Reports.DailyTrend" xml:space="preserve"><value>الاتجاه اليومي</value></data>
+  <data name="Reports.DailyTrendHint" xml:space="preserve"><value>حسب يوم تقديم الطلبات، وبحالتها الحالية</value></data>
+  <data name="Reports.ViewLabel" xml:space="preserve"><value>طريقة العرض</value></data>
+  <data name="Reports.ViewChart" xml:space="preserve"><value>مخطط</value></data>
+  <data name="Reports.ViewTable" xml:space="preserve"><value>جدول</value></data>
+  <data name="Reports.OtherStatuses" xml:space="preserve"><value>حالات أخرى</value></data>
+  <data name="Reports.TodayNotFinished" xml:space="preserve"><value>اليوم، لم ينتهِ بعد</value></data>
+  <data name="Reports.OrdersPerDay" xml:space="preserve"><value>الطلبات في اليوم</value></data>
+  <data name="Reports.CompletedValuePerDay" xml:space="preserve"><value>قيمة الطلبات المكتملة في اليوم</value></data>
+  <data name="Reports.CancellationsPerDay" xml:space="preserve"><value>الطلبات الملغاة أو المرفوضة في اليوم</value></data>
+  <data name="Reports.SingleDayNotice" xml:space="preserve"><value>تم تحديد يوم واحد. يظهر الاتجاه اليومي للفترات التي تضم يومين أو أكثر.</value></data>
+  <data name="Reports.NoOrderDayNote" xml:space="preserve"><value>{0}: لا توجد طلبات</value></data>
+  <data name="Reports.NoOrderDaysNote" xml:space="preserve"><value>لا توجد طلبات في {0} من الأيام</value></data>
+  <data name="Reports.Day" xml:space="preserve"><value>اليوم</value></data>
+  <data name="Reports.OrderCount" xml:space="preserve"><value>عدد الطلبات</value></data>
+  <data name="Reports.PlatformShare" xml:space="preserve"><value>حصة المنصات</value></data>
+  <data name="Reports.PlatformShareHint" xml:space="preserve"><value>حسب عدد الطلبات</value></data>
+  <data name="Reports.PlatformReportLink" xml:space="preserve"><value>تقرير المنصات</value></data>
+  <data name="Reports.Highlights" xml:space="preserve"><value>أبرز ما في الفترة</value></data>
+  <data name="Reports.BusiestDay" xml:space="preserve"><value>اليوم الأكثر طلبات</value></data>
+  <data name="Reports.OrdersCountValue" xml:space="preserve"><value>{0} طلبات</value></data>
+  <data name="Reports.TopValueDay" xml:space="preserve"><value>أعلى قيمة مكتملة</value></data>
+  <data name="Reports.ZeroOrderDays" xml:space="preserve"><value>أيام بدون طلبات</value></data>
+  <data name="Reports.PlatformComparison" xml:space="preserve"><value>مقارنة المنصات</value></data>
+  <data name="Reports.PlatformComparisonHint" xml:space="preserve"><value>بالفترة نفسها وتعريفات الحالة نفسها</value></data>
+  <data name="Reports.OrderShare" xml:space="preserve"><value>حصة الطلبات</value></data>
+  <data name="Reports.ValueShare" xml:space="preserve"><value>حصة القيمة المكتملة</value></data>
+  <data name="Reports.PlatformTableCaption" xml:space="preserve"><value>الأرقام حسب المنصة</value></data>
+  <data name="Reports.Platform" xml:space="preserve"><value>المنصة</value></data>
+  <data name="Reports.CancellationRate" xml:space="preserve"><value>معدل الإلغاء أو الرفض</value></data>
+  <data name="Reports.Total" xml:space="preserve"><value>الإجمالي</value></data>
+  <data name="Reports.PlatformDailyTitle" xml:space="preserve"><value>الطلبات اليومية حسب المنصة</value></data>
+  <data name="Reports.ShowingOnePlatform" xml:space="preserve"><value>يتم عرض {0} فقط.</value></data>
+  <data name="Reports.ShowAllPlatforms" xml:space="preserve"><value>عرض جميع المنصات</value></data>
+  <data name="Reports.CancellationRateSentence" xml:space="preserve"><value>{0} من جميع الطلبات ({1} / {2})</value></data>
+  <data name="Reports.CancellationsCombinedNote" xml:space="preserve"><value>تُحتسب الطلبات الملغاة والمرفوضة معًا.</value></data>
+  <data name="Reports.CancellationRateDefinition" xml:space="preserve"><value>يُحسب المعدل بالقسمة على جميع طلبات الفترة، بما فيها الطلبات قيد التنفيذ.</value></data>
+  <data name="Reports.RateByPlatform" xml:space="preserve"><value>المعدل حسب المنصة</value></data>
+  <data name="Reports.DailyCancellations" xml:space="preserve"><value>الإلغاءات والرفض يوميًا</value></data>
+  <data name="Reports.DailyCancellationsHint" xml:space="preserve"><value>حسب يوم تقديم الطلبات</value></data>
+  <data name="Reports.NoCancellationsTitle" xml:space="preserve"><value>لا توجد طلبات ملغاة أو مرفوضة في هذه الفترة</value></data>
+  <data name="Reports.NoCancellationsText" xml:space="preserve"><value>لا يوجد ما يمكن تصنيفه لهذا الاختيار.</value></data>
+  <data name="Reports.MissingDataNote" xml:space="preserve"><value>قد لا تتضمن السجلات الأقدم، والطلبات التي أبلغت عنها المنصة دون هذه التفاصيل، تصنيفًا أو سببًا. وغياب المعلومة لا يعني أن ذلك لم يحدث.</value></data>
+  <data name="Reports.Ending.Title" xml:space="preserve"><value>كيف انتهت هذه الطلبات</value></data>
+  <data name="Reports.Ending.Hint" xml:space="preserve"><value>يُحتسب كل طلب ملغى أو مرفوض في مجموعة واحدة فقط.</value></data>
+  <data name="Reports.Ending.KnownRejected" xml:space="preserve"><value>رفض معروف</value></data>
+  <data name="Reports.Ending.KnownRejectedHint" xml:space="preserve"><value>رُفض الطلب عبر Wasla.</value></data>
+  <data name="Reports.Ending.KnownCancelled" xml:space="preserve"><value>إلغاء معروف</value></data>
+  <data name="Reports.Ending.KnownCancelledHint" xml:space="preserve"><value>أُلغي عبر Wasla، أو أبلغت المنصة أن الإلغاء لم يكن من المطعم.</value></data>
+  <data name="Reports.Ending.Unknown" xml:space="preserve"><value>غير معروف إن كان رفضًا أم إلغاءً</value></data>
+  <data name="Reports.Ending.UnknownHint" xml:space="preserve"><value>لا يستطيع Wasla تحديد أيٍّ منهما حدث لهذه الطلبات.</value></data>
+  <data name="Reports.Ending.RestaurantOrigin" xml:space="preserve"><value>أنهاه المطعم على المنصة</value></data>
+  <data name="Reports.Ending.NoOrigin" xml:space="preserve"><value>لم يُسجَّل المصدر</value></data>
+  <data name="Reports.Ending.OriginNote" xml:space="preserve"><value>معرفة مصدر الإنهاء لا تعني دائمًا معرفة الإجراء: فالطلب الذي أنهاه المطعم على المنصة قد يكون رُفض أو أُلغي.</value></data>
+  <data name="Reports.Ending.ShareNote" xml:space="preserve"><value>النسب من جميع الطلبات الملغاة أو المرفوضة في هذا الاختيار.</value></data>
+  <data name="Reports.Ending.ByPlatform" xml:space="preserve"><value>حسب المنصة</value></data>
+  <data name="Reports.Reasons.Title" xml:space="preserve"><value>توزيع الأسباب</value></data>
+  <data name="Reports.Reasons.Coverage" xml:space="preserve"><value>الطلبات الملغاة أو المرفوضة التي سُجّل سببها: {0} / {1} ({2})</value></data>
+  <data name="Reports.Reasons.Missing" xml:space="preserve"><value>لم يُسجَّل سبب</value></data>
+  <data name="Reports.Reasons.Code" xml:space="preserve"><value>الرمز {0}</value></data>
+  <data name="Reports.Reasons.NoneRecorded" xml:space="preserve"><value>لم تُسجَّل أسباب للطلبات في هذا الاختيار.</value></data>
+  <data name="Reports.Reasons.NoList" xml:space="preserve"><value>لا يسجل Wasla رموز الأسباب لهذه المنصة بعد.</value></data>
+  <data name="Reports.Reasons.Denominator" xml:space="preserve"><value>النسب من الطلبات الملغاة أو المرفوضة لكل منصة، بما فيها الطلبات بلا سبب.</value></data>
+  <data name="Reports.Reasons.CauseNote" xml:space="preserve"><value>يصف السبب لماذا انتهى الطلب، ولا يحدد من ألغاه.</value></data>
+  <data name="Reports.CancellationReason.Unlabelled" xml:space="preserve"><value>رمز السبب {0}</value></data>
+  <data name="Reports.CancellationReason.TrendyolYemek.69" xml:space="preserve"><value>احتيال رصده النظام</value></data>
+  <data name="Reports.CancellationReason.TrendyolYemek.601" xml:space="preserve"><value>العنوان خاطئ</value></data>
+  <data name="Reports.CancellationReason.TrendyolYemek.602" xml:space="preserve"><value>غير موجود في العنوان</value></data>
+  <data name="Reports.CancellationReason.TrendyolYemek.603" xml:space="preserve"><value>احتيال</value></data>
+  <data name="Reports.CancellationReason.TrendyolYemek.604" xml:space="preserve"><value>طلب العميل الإلغاء</value></data>
+  <data name="Reports.CancellationReason.TrendyolYemek.605" xml:space="preserve"><value>تأخر الطلب ولم يعد العميل يريده</value></data>
+  <data name="Reports.CancellationReason.TrendyolYemek.606" xml:space="preserve"><value>طلب العميل الإلغاء / وافق البائع</value></data>
+  <data name="Reports.CancellationReason.TrendyolYemek.607" xml:space="preserve"><value>عدم تطابق العنوان مع الموقع</value></data>
+  <data name="Reports.CancellationReason.TrendyolYemek.608" xml:space="preserve"><value>الدفع عند الاستلام، الرصيد غير كافٍ</value></data>
+  <data name="Reports.CancellationReason.TrendyolYemek.609" xml:space="preserve"><value>إضافة منتج خاطئ أو ناقص</value></data>
+  <data name="Reports.CancellationReason.TrendyolYemek.610" xml:space="preserve"><value>نسيان إضافة ملاحظة</value></data>
+  <data name="Reports.CancellationReason.TrendyolYemek.611" xml:space="preserve"><value>طول وقت التسليم المتوقع</value></data>
+  <data name="Reports.CancellationReason.TrendyolYemek.624" xml:space="preserve"><value>ضغط مرتفع / لا يوجد مندوب توصيل</value></data>
+  <data name="Reports.CancellationReason.TrendyolYemek.625" xml:space="preserve"><value>لم يُقبل</value></data>
+  <data name="Reports.CancellationReason.TrendyolYemek.626" xml:space="preserve"><value>خارج منطقة التوصيل</value></data>
+  <data name="Reports.CancellationReason.TrendyolYemek.641" xml:space="preserve"><value>حادث</value></data>
+  <data name="Reports.CancellationReason.TrendyolYemek.642" xml:space="preserve"><value>بسبب الضغط المرتفع / لا يوجد مندوب توصيل</value></data>
+  <data name="Reports.CancellationReason.TrendyolYemek.643" xml:space="preserve"><value>الطريق مغلق / لا يوجد طريق بديل</value></data>
+  <data name="Reports.CancellationReason.TrendyolYemek.644" xml:space="preserve"><value>بسبب المندوب</value></data>
+  <data name="Reports.CancellationReason.TrendyolYemek.645" xml:space="preserve"><value>بسبب المندوب</value></data>
+  <data name="Reports.CancellationReason.TrendyolYemek.647" xml:space="preserve"><value>تضررت المنتجات</value></data>
+  <data name="Reports.CancellationReason.TrendyolYemek.648" xml:space="preserve"><value>بسبب المندوب - مشكلة هوية عند مدخل الموقع</value></data>
+  <data name="Reports.CancellationReason.TrendyolYemek.661" xml:space="preserve"><value>نظام الإدارة متوقف</value></data>
+  <data name="Reports.CancellationReason.TrendyolYemek.662" xml:space="preserve"><value>تطبيق المندوب متوقف</value></data>
+  <data name="Reports.CancellationReason.TrendyolYemek.663" xml:space="preserve"><value>لوحة البائع متوقفة</value></data>
+  <data name="Reports.CancellationReason.TrendyolYemek.681" xml:space="preserve"><value>رقم هاتف احتيالي</value></data>
+  <data name="Reports.CancellationReason.TrendyolYemek.682" xml:space="preserve"><value>عنوان توصيل احتيالي</value></data>
+  <data name="Reports.ComparisonTitle" xml:space="preserve"><value>فترتان مكتملتان متساويتان في الطول</value></data>
+  <data name="Reports.ComparisonHint" xml:space="preserve"><value>حسب يوم تقديم الطلبات، وبحالتها الحالية</value></data>
+  <data name="Reports.ThisPeriod" xml:space="preserve"><value>هذه الفترة</value></data>
+  <data name="Reports.PreviousPeriod" xml:space="preserve"><value>الفترة السابقة</value></data>
+  <data name="Reports.CompletedPeriodDays" xml:space="preserve"><value>{0} يوم، مكتملة</value></data>
+  <data name="Reports.Metric" xml:space="preserve"><value>المقياس</value></data>
+  <data name="Reports.Difference" xml:space="preserve"><value>الفرق</value></data>
+  <data name="Reports.Change" xml:space="preserve"><value>التغيّر</value></data>
+  <data name="Reports.NotComparable" xml:space="preserve"><value>غير قابل للمقارنة</value></data>
+  <data name="Reports.ComparisonChartHint" xml:space="preserve"><value>الفترتان محاذيتان حسب رقم اليوم</value></data>
+  <data name="Reports.DayIndex" xml:space="preserve"><value>اليوم {0}</value></data>
+  <data name="Reports.ComparisonNeedsComplete" xml:space="preserve"><value>لا يمكن مقارنة هذه الفترة لأن اليوم لم ينتهِ بعد. تتم المقارنة بين فترات مكتملة ومتساوية الطول فقط.</value></data>
+  <data name="Reports.PickCompleteDays" xml:space="preserve"><value>استخدام آخر {0} من الأيام المكتملة</value></data>
+  <data name="Reports.ComparisonUnavailable" xml:space="preserve"><value>لا يمكن إجراء المقارنة لأن الفترة السابقة خارج التواريخ المتاحة.</value></data>
+  <data name="Reports.NoOrdersTitle" xml:space="preserve"><value>لا توجد طلبات في هذه الفترة</value></data>
+  <data name="Reports.NoOrdersHint" xml:space="preserve"><value>لا توجد طلبات مخزنة للفترة والمنصة المحددتين. جرّب فترة أخرى أو جميع المنصات.</value></data>
+  <data name="Reports.InvalidTitle" xml:space="preserve"><value>تعذر إنشاء تقرير بهذا التحديد</value></data>
+  <data name="Reports.FailureTitle" xml:space="preserve"><value>تعذر تحميل التقرير</value></data>
+  <data name="Reports.FailureHint" xml:space="preserve"><value>تعذر الوصول إلى الخادم. تم الاحتفاظ بالفترة والمنصة المحددتين. هذا لا يعني عدم وجود طلبات لديك.</value></data>
+  <data name="Reports.Retry" xml:space="preserve"><value>إعادة المحاولة</value></data>
+  <data name="Reports.Loading" xml:space="preserve"><value>جارٍ تحميل التقرير</value></data>
+  <data name="Reports.UpdatedSummary" xml:space="preserve"><value>تم تحديث التقرير: {0}، {1} طلبات</value></data>
+  <data name="Reports.Export.Button" xml:space="preserve"><value>تصدير</value></data>
+  <data name="Reports.Export.MenuLabel" xml:space="preserve"><value>صيغة التصدير</value></data>
+  <data name="Reports.Export.Scope" xml:space="preserve"><value>الفترة والمنصة المحددتان: الملخص والمنصات والصفوف اليومية.</value></data>
+  <data name="Reports.Export.Csv" xml:space="preserve"><value>CSV</value></data>
+  <data name="Reports.Export.CsvHint" xml:space="preserve"><value>ملف بيانات لجداول البيانات والأدوات الأخرى</value></data>
+  <data name="Reports.Export.Pdf" xml:space="preserve"><value>PDF</value></data>
+  <data name="Reports.Export.PdfHint" xml:space="preserve"><value>تقرير قابل للطباعة مع رسوم بيانية وجداول</value></data>
+  <data name="Reports.Export.Xlsx" xml:space="preserve"><value>Excel (.xlsx)</value></data>
+  <data name="Reports.Export.XlsxHint" xml:space="preserve"><value>مصنف يضم أوراق الملخص والمنصات والأيام</value></data>
+  <data name="Reports.Export.Preparing" xml:space="preserve"><value>جارٍ تجهيز ملف {0}…</value></data>
+  <data name="Reports.Export.Ready" xml:space="preserve"><value>تم إنشاء ملف {0}.</value></data>
+  <data name="Reports.Export.Failed" xml:space="preserve"><value>تعذّر إنشاء الملف. التقرير في هذه الصفحة لم يتغير؛ حاول مرة أخرى.</value></data>
+  <data name="Reports.Export.AlreadyRunning" xml:space="preserve"><value>يجري تجهيز عملية تصدير لك بالفعل. انتظر حتى تنتهي ثم حاول مرة أخرى.</value></data>
+  <data name="Reports.Export.Busy" xml:space="preserve"><value>يجري تجهيز عدد كبير من عمليات التصدير الآن. حاول مرة أخرى بعد قليل.</value></data>
+  <data name="Reports.Export.UnknownFormat" xml:space="preserve"><value>اختر CSV أو PDF أو Excel (.xlsx).</value></data>
+  <data name="Reports.Export.Unavailable" xml:space="preserve"><value>يتوفر التصدير بعد تحميل التقرير.</value></data>
+  <data name="Reports.Export.DocumentTitle" xml:space="preserve"><value>تقرير الطلبات</value></data>
+  <data name="Reports.Export.Restaurant" xml:space="preserve"><value>المطعم</value></data>
+  <data name="Reports.Export.Selection" xml:space="preserve"><value>الفترة المختارة</value></data>
+  <data name="Reports.Export.FirstDay" xml:space="preserve"><value>اليوم الأول</value></data>
+  <data name="Reports.Export.LastDay" xml:space="preserve"><value>اليوم الأخير</value></data>
+  <data name="Reports.Export.DayCount" xml:space="preserve"><value>عدد الأيام</value></data>
+  <data name="Reports.Export.PeriodStatus" xml:space="preserve"><value>حالة الفترة</value></data>
+  <data name="Reports.Export.Currency" xml:space="preserve"><value>العملة</value></data>
+  <data name="Reports.Export.TimeZone" xml:space="preserve"><value>المنطقة الزمنية</value></data>
+  <data name="Reports.Export.GeneratedAt" xml:space="preserve"><value>تاريخ الإنشاء</value></data>
+  <data name="Reports.Export.SummarySheet" xml:space="preserve"><value>الملخص</value></data>
+  <data name="Reports.Export.DailySheet" xml:space="preserve"><value>يومي</value></data>
+  <data name="Reports.Export.Value" xml:space="preserve"><value>القيمة</value></data>
+  <data name="Reports.Export.Definition" xml:space="preserve"><value>التعريف</value></data>
+  <data name="Reports.Export.Notes" xml:space="preserve"><value>ملاحظات</value></data>
+  <data name="Reports.Export.WithCurrency" xml:space="preserve"><value>{0} ({1})</value></data>
+  <data name="Reports.Export.PageNumber" xml:space="preserve"><value>الصفحة {0} من {1}</value></data>
+  <data name="Reports.Export.Definition.OrderCount" xml:space="preserve"><value>كل الطلبات المخزنة التي قُدمت في الفترة، أيًا كانت حالتها. يُحتسب كل طلب مرة واحدة.</value></data>
+  <data name="Reports.Export.Definition.Delivered" xml:space="preserve"><value>الطلبات التي حالتها «تم التسليم».</value></data>
+  <data name="Reports.Export.Definition.InProgress" xml:space="preserve"><value>الطلبات الجديدة أو قيد التحضير أو الجاهزة للاستلام أو في الطريق.</value></data>
+  <data name="Reports.Export.Definition.Cancelled" xml:space="preserve"><value>الطلبات الملغاة. تُخزَّن حالات الرفض كإلغاء، لذا فهي مشمولة.</value></data>
+  <data name="Reports.Export.Definition.Failed" xml:space="preserve"><value>الطلبات التي حالتها «فاشل».</value></data>
+  <data name="Reports.Export.Definition.Other" xml:space="preserve"><value>الطلبات في حالة لم يعد Wasla يستخدمها.</value></data>
+  <data name="Reports.Export.Definition.CancellationRate" xml:space="preserve"><value>الطلبات الملغاة أو المرفوضة مقسومة على جميع طلبات الفترة، بما فيها الطلبات قيد التنفيذ.</value></data>
+  <data name="Reports.Export.Definition.CompletedValue" xml:space="preserve"><value>مجموع قيم الطلبات التي أبلغت عنها المنصات للطلبات المسلّمة.</value></data>
+  <data name="Reports.Export.Definition.AverageCompletedValue" xml:space="preserve"><value>قيمة الطلبات المكتملة مقسومة على عدد الطلبات المسلّمة، مقرّبة إلى منزلتين عشريتين.</value></data>
+  <data name="Reports.Export.Definition.AllOrderValue" xml:space="preserve"><value>مجموع قيم جميع الطلبات التي أبلغت عنها المنصات، بما فيها الملغاة والفاشلة وغير المكتملة.</value></data>
+  <data name="Reports.Export.Note.Partial" xml:space="preserve"><value>تشمل الفترة اليوم، ولم ينتهِ بعد: أرقام اليوم وإجماليات الفترة ليست نهائية.</value></data>
+  <data name="Reports.Export.Note.Values" xml:space="preserve"><value>المبالغ هي قيم الطلبات التي أبلغت عنها المنصات بعملة {0}. وهي ليست مدفوعات مستلمة أو إيرادات مسوّاة أو ربحًا أو مستحقات: لا يخزّن Wasla العمولات أو الرسوم أو المبالغ المستردة أو التسويات.</value></data>
+  <data name="Reports.Export.Note.TimeBasis" xml:space="preserve"><value>الأيام هي أيام محلية بتوقيت {0}. يُحتسب كل طلب في اليوم الذي قُدِّم فيه.</value></data>
+  <data name="Reports.Export.Note.CurrentStatus" xml:space="preserve"><value>يُحتسب كل طلب بالحالة التي كان عليها عند إنشاء هذا الملف؛ وأي تغيير لاحق في الحالة يغيّر الأيام السابقة أيضًا.</value></data>
+  <data name="Reports.Export.Note.NotDefined" xml:space="preserve"><value>القيمة التي لا يمكن حسابها (متوسط دون طلبات مسلّمة، أو معدل دون طلبات) تُترك بلا قيمة، ولا تُعرض أبدًا على أنها 0.</value></data>
+  <data name="Reports.Export.Note.Practice" xml:space="preserve"><value>الطلبات التجريبية في الإعداد الموجّه ليست طلبات ولا تُشمل.</value></data>
+  <data name="Reports.FilterError.UnknownPreset" xml:space="preserve"><value>لم يتم التعرف على الفترة المحددة.</value></data>
+  <data name="Reports.FilterError.StartDateInvalid" xml:space="preserve"><value>أدخل تاريخ بداية صالحًا.</value></data>
+  <data name="Reports.FilterError.EndDateInvalid" xml:space="preserve"><value>أدخل تاريخ نهاية صالحًا.</value></data>
+  <data name="Reports.FilterError.DatesRequireCustomPreset" xml:space="preserve"><value>لا يمكن استخدام التواريخ إلا مع نطاق مخصص.</value></data>
+  <data name="Reports.FilterError.CustomRangeIncomplete" xml:space="preserve"><value>أدخل تاريخي البداية والنهاية معًا.</value></data>
+  <data name="Reports.FilterError.RangeInverted" xml:space="preserve"><value>لا يمكن أن يكون تاريخ النهاية قبل تاريخ البداية.</value></data>
+  <data name="Reports.FilterError.RangeTooLong" xml:space="preserve"><value>يمكنك تحديد {0} يومًا كحد أقصى.</value></data>
+  <data name="Reports.FilterError.RangeInFuture" xml:space="preserve"><value>لا يمكن تحديد يوم بعد اليوم.</value></data>
+  <data name="Reports.FilterError.PlatformInvalid" xml:space="preserve"><value>لم يتم التعرف على المنصة المحددة.</value></data>
+  <data name="Reports.FilterError.DuplicateParameter" xml:space="preserve"><value>يحتوي الرابط على عامل التصفية نفسه أكثر من مرة.</value></data>
+  <data name="Confirm.Cancel" xml:space="preserve"><value>تراجع</value></data>
+  <data name="Confirm.Unavailable" xml:space="preserve"><value>تعذر فتح نافذة التأكيد. أعد تحميل الصفحة وحاول مرة أخرى.</value></data>
+  <data name="Confirm.ResultUnknownTitle" xml:space="preserve"><value>تعذر تأكيد النتيجة</value></data>
+  <data name="Orders.ApproveConfirmAction" xml:space="preserve"><value>قبول الطلب</value></data>
+  <data name="Orders.MarkReadyConfirmAction" xml:space="preserve"><value>وضع كجاهز</value></data>
+  <data name="Orders.RejectConfirmAction" xml:space="preserve"><value>رفض الطلب</value></data>
+  <data name="Orders.RejectPlainConfirmMessage" xml:space="preserve"><value>سيُلغى الطلب على المنصة ويُعلَّم “ملغى” في Wasla. لا يمكن التراجع عن هذا الإجراء.</value></data>
+  <data name="Orders.ConfirmHint" xml:space="preserve"><value>يمكنك إيقاف هذا التأكيد من إعدادات الشاشة المباشرة.</value></data>
+  <data name="Orders.Approving" xml:space="preserve"><value>جارٍ القبول…</value></data>
+  <data name="Orders.MarkingReady" xml:space="preserve"><value>جارٍ وضعه كجاهز…</value></data>
+  <data name="Orders.Rejecting" xml:space="preserve"><value>جارٍ الرفض…</value></data>
+  <data name="Orders.ActionChecking" xml:space="preserve"><value>تعذر تأكيد النتيجة. يجري التحقق من الطلب…</value></data>
+  <data name="Orders.ActionStillWaiting" xml:space="preserve"><value>تعذر تأكيد النتيجة. لا يزال الطلب بانتظار الإجراء؛ تحقق من لوحة المنصة قبل المحاولة مرة أخرى.</value></data>
+  <data name="Orders.ActionUnverified" xml:space="preserve"><value>تعذر تأكيد النتيجة. تحقق من حالة الطلب.</value></data>
+  <data name="Orders.Print.Unverified" xml:space="preserve"><value>تعذّر التأكد من طلب الطباعة. تحقق من حالة الإيصال قبل المحاولة مرة أخرى.</value></data>
+  <data name="Orders.Print.ReprintConfirmationRequired" xml:space="preserve"><value>تغيّرت حالة إيصال هذا الطلب، ولم يُنشأ إيصال جديد. استخدم «إعادة الطباعة» لطلب نسخة أخرى.</value></data>
+  <data name="Orders.ConfirmStale" xml:space="preserve"><value>تم تحديث هذا الطلب بإجراء آخر وهو الآن {0}. لم يعد هذا الإجراء متاحًا.</value></data>
+  <data name="Orders.ConfirmGone" xml:space="preserve"><value>لم يعد هذا الطلب معروضًا. لم يعد هذا الإجراء متاحًا.</value></data>
+  <data name="Orders.ActionPreference.Heading" xml:space="preserve"><value>إجراءات الطلب</value></data>
+  <data name="Orders.ActionPreference.Label" xml:space="preserve"><value>اسأل قبل القبول وقبل وضع الطلب كجاهز</value></data>
+  <data name="Orders.ActionPreference.Help" xml:space="preserve"><value>عند الإيقاف يُرسل هذان الإجراءان فورًا. الرفض وإعادة الطباعة يطلبان تأكيدًا دائمًا.</value></data>
+  <data name="Orders.ActionPreference.Saving" xml:space="preserve"><value>جارٍ الحفظ…</value></data>
+  <data name="Orders.ActionPreference.Saved" xml:space="preserve"><value>تم الحفظ</value></data>
+  <data name="Orders.ActionPreference.SaveFailed" xml:space="preserve"><value>تعذر الحفظ. لم يتغير الإعداد.</value></data>
+  <data name="Orders.ActionPreference.Retry" xml:space="preserve"><value>حاول مرة أخرى</value></data>
+  <data name="Orders.Print.ConfirmReprintMessage" xml:space="preserve"><value>سيتم إنشاء طلب طباعة جديد لهذا الطلب وإرساله إلى قائمة Print Bridge.</value></data>
+  <data name="PrintBridge.TokenRegenerateConfirmTitle" xml:space="preserve"><value>هل تريد إعادة توليد الرمز؟</value></data>
+  <data name="PrintBridge.TokenRegenerateConfirmMessage" xml:space="preserve"><value>يصبح الرمز القديم غير صالح فورًا. لن يطبع هذا الجهاز حتى يتم تحديث Print Bridge بالرمز الجديد.</value></data>
+  <data name="PrintBridge.TokenRegenerateConfirmAction" xml:space="preserve"><value>إعادة توليد الرمز</value></data>
+  <data name="PrintBridge.TokenRegenerating" xml:space="preserve"><value>جارٍ إعادة توليد الرمز…</value></data>
+  <data name="PrintBridge.TokenUncertainMessage" xml:space="preserve"><value>ربما تغيّر الرمز وتعذر عرض الرمز الجديد. تحقق من اتصال الجهاز وأعد توليد الرمز إذا لزم الأمر.</value></data>
+  <data name="PrintBridge.DeviceRemoving" xml:space="preserve"><value>جارٍ إزالة الجهاز…</value></data>
+  <data name="PrintBridge.DeviceRemoveUncertainMessage" xml:space="preserve"><value>تعذّر التأكد من إزالة الجهاز. أعد تحميل الصفحة قبل المحاولة مرة أخرى.</value></data>
+  <data name="PrintBridge.DeviceRemoveFailedTitle" xml:space="preserve"><value>تعذر إزالة الجهاز</value></data>
+  <data name="PrintBridge.Auto.ReconnectConfirmTitle" xml:space="preserve"><value>هل تريد إنشاء اتصال جديد؟</value></data>
+  <data name="PrintBridge.Auto.ReconnectConfirmAction" xml:space="preserve"><value>بدء الاتصال</value></data>
+  <data name="Signup.Address.NeighborhoodLabel" xml:space="preserve">
+    <value>الحي / القرية</value>
+  </data>
+  <data name="Signup.Address.StreetLabel" xml:space="preserve">
+    <value>الشارع أو سطر العنوان</value>
+  </data>
+  <data name="Signup.Address.NeighborhoodPlaceholder" xml:space="preserve">
+    <value>اسم الحي أو القرية</value>
+  </data>
+  <data name="Signup.Address.StreetPlaceholder" xml:space="preserve">
+    <value>الشارع، أو العنوان داخل القرية</value>
+  </data>
+  <data name="Signup.Address.Search" xml:space="preserve">
+    <value>اكتب للبحث</value>
+  </data>
+  <data name="Signup.Address.Loading" xml:space="preserve">
+    <value>جارٍ التحميل…</value>
+  </data>
+  <data name="Signup.Address.NoMatches" xml:space="preserve">
+    <value>لا توجد نتائج مطابقة.</value>
+  </data>
+  <data name="Signup.Address.Empty" xml:space="preserve">
+    <value>لا توجد خيارات.</value>
+  </data>
+  <data name="Signup.Address.NoSuggestions" xml:space="preserve">
+    <value>لا توجد اقتراحات؛ يمكنك كتابة الاسم.</value>
+  </data>
+  <data name="Signup.Address.UseTyped" xml:space="preserve">
+    <value>استخدم «{0}» كما كتبته</value>
+  </data>
+  <data name="Signup.Address.Results" xml:space="preserve">
+    <value>{0} نتيجة</value>
+  </data>
+  <data name="Signup.Address.Retry" xml:space="preserve">
+    <value>إعادة المحاولة</value>
+  </data>
+  <data name="Signup.Address.DistrictsFailed" xml:space="preserve">
+    <value>تعذّر تحميل المناطق.</value>
+  </data>
+  <data name="Signup.Address.DistrictsFailedShort" xml:space="preserve">
+    <value>لم يتم تحميل المناطق</value>
+  </data>
+  <data name="Signup.Address.NeighborhoodsFailed" xml:space="preserve">
+    <value>تعذّر تحميل اقتراحات الأحياء؛ يمكنك كتابة الاسم مع ذلك.</value>
+  </data>
+  <data name="Signup.Address.StreetsFailed" xml:space="preserve">
+    <value>تعذّر تحميل اقتراحات الشوارع؛ يمكنك كتابة العنوان مع ذلك.</value>
+  </data>
+  <data name="Validation.NeighborhoodRequired" xml:space="preserve">
+    <value>أدخل اسم الحي أو القرية.</value>
+  </data>
+  <data name="Signup.LandlinePhoneHint" xml:space="preserve">
+    <value>مثال: {0}</value>
+  </data>
+  <data name="Signup.LandlineAreaCodeHint" xml:space="preserve">
+    <value>رمز منطقة {0}: {1}</value>
+  </data>
+  <data name="Signup.Password.Show" xml:space="preserve">
+    <value>إظهار</value>
+  </data>
+  <data name="Signup.Password.Hide" xml:space="preserve">
+    <value>إخفاء</value>
+  </data>
+  <data name="Signup.Phone.VerifiedMoving" xml:space="preserve">
+    <value>تم التحقق من الهاتف، جارٍ المتابعة…</value>
+  </data>
+  <data name="RegistrationStatus.PanelReady" xml:space="preserve">
+    <value>اللوحة جاهزة</value>
+  </data>
+  <data name="RegistrationStatus.StepRegistered" xml:space="preserve">
+    <value>تم استلام التسجيل</value>
+  </data>
+  <data name="RegistrationStatus.StepRegisteredBody" xml:space="preserve">
+    <value>معلومات المطعم والحساب محفوظة.</value>
+  </data>
+  <data name="RegistrationStatus.StepAwaitingPaymentBody" xml:space="preserve">
+    <value>لم يتم تأكيد استلام الدفع بعد.</value>
+  </data>
+  <data name="RegistrationStatus.StepPanelSetup" xml:space="preserve">
+    <value>إعداد اللوحة</value>
+  </data>
+  <data name="RegistrationStatus.StepPanelSetupBody" xml:space="preserve">
+    <value>يبدأ بعد إكمال خطوة الدفع.</value>
+  </data>
+  <data name="RegistrationStatus.StepPaymentReceivedBody" xml:space="preserve">
+    <value>اكتملت عملية الدفع.</value>
+  </data>
+  <data name="RegistrationStatus.StepPanelWaiting" xml:space="preserve">
+    <value>بانتظار إعداد اللوحة</value>
+  </data>
+  <data name="RegistrationStatus.StepPanelWaitingBody" xml:space="preserve">
+    <value>لوحة مطعمك ليست جاهزة بعد.</value>
+  </data>
+  <data name="RegistrationStatus.StepPanelReadyBody" xml:space="preserve">
+    <value>يظهر زر تسجيل الدخول عند اكتمال الإعداد.</value>
+  </data>
+  <data name="RegistrationStatus.StepPaymentNotCompletedBody" xml:space="preserve">
+    <value>لم يتم إنشاء لوحة المطعم.</value>
+  </data>
+  <data name="RegistrationStatus.StateNotCompleted" xml:space="preserve">
+    <value>لم تكتمل</value>
+  </data>
+  <data name="RegistrationStatus.PublicTitle" xml:space="preserve">
+    <value>حالة التسجيل</value>
+  </data>
+  <data name="RegistrationStatus.PublicLead" xml:space="preserve">
+    <value>يمكنك هنا معرفة حالة التسجيل واللوحة لعنوان Wasla هذا.</value>
+  </data>
+  <data name="RegistrationStatus.PublicCardTitle" xml:space="preserve">
+    <value>الحالة</value>
+  </data>
+  <data name="RegistrationStatus.PaymentReceivedLead" xml:space="preserve">
+    <value>لوحة مطعمك بانتظار الإعداد.</value>
+  </data>
+  <data name="RegistrationStatus.LoginAddress" xml:space="preserve">
+    <value>عنوان الدخول</value>
+  </data>
+  <data name="RegistrationStatus.NextInPanelTitle" xml:space="preserve">
+    <value>الخطوات التالية في اللوحة</value>
+  </data>
+  <data name="RegistrationStatus.NextPlatforms" xml:space="preserve">
+    <value>ربط المنصات</value>
+  </data>
+  <data name="RegistrationStatus.NextPlatformsBody" xml:space="preserve">
+    <value>اربط منصات الطلب التي تستخدمها.</value>
+  </data>
+  <data name="RegistrationStatus.NextPrinter" xml:space="preserve">
+    <value>طابعة الإيصالات</value>
+  </data>
+  <data name="RegistrationStatus.NextPrinterBody" xml:space="preserve">
+    <value>ثبّت Wasla Print Bridge واختر الطابعة.</value>
+  </data>
+  <data name="RegistrationStatus.NextStepTitle" xml:space="preserve">
+    <value>الخطوة التالية</value>
+  </data>
+  <data name="RegistrationStatus.NextStepBody" xml:space="preserve">
+    <value>افتح صفحة تسجيلك لمراجعة معلوماتك وحالة الدفع.</value>
+  </data>
+  <data name="RegistrationStatus.CheckLaterTitle" xml:space="preserve">
+    <value>يمكنك التحقق من الحالة لاحقاً</value>
+  </data>
+  <data name="RegistrationStatus.CheckLaterBody" xml:space="preserve">
+    <value>عند اكتمال الإعداد يظهر زر «الذهاب إلى اللوحة» في هذه الصفحة.</value>
+  </data>
+  <data name="RegistrationStatus.ContactDetails" xml:space="preserve">
+    <value>معلومات الاتصال</value>
+  </data>
+  <data name="RegistrationStatus.CardRestaurant" xml:space="preserve">
+    <value>المطعم</value>
+  </data>
+  <data name="RegistrationStatus.BusinessLabel" xml:space="preserve">
+    <value>الاسم</value>
+  </data>
+  <data name="RegistrationStatus.AddressHelpPending" xml:space="preserve">
+    <value>عندما تصبح لوحتك جاهزة يمكنك تسجيل الدخول من هذا العنوان.</value>
+  </data>
+  <data name="RegistrationStatus.AddressHelpReady" xml:space="preserve">
+    <value>عنوان تسجيل الدخول إلى لوحة مطعمك.</value>
+  </data>
+  <data name="RegistrationStatus.ExpiredTitle" xml:space="preserve">
+    <value>انتهت صلاحية التسجيل</value>
+  </data>
+  <data name="RegistrationStatus.PanelAddressLabel" xml:space="preserve">
+    <value>عنوان اللوحة</value>
+  </data>
+  <data name="RegistrationStatus.AwaitingPaymentNoticeTitle" xml:space="preserve">
+    <value>خطوة الدفع معلّقة</value>
+  </data>
+  <data name="RegistrationStatus.AwaitingPaymentNoticeBody" xml:space="preserve">
+    <value>الدفع الإلكتروني غير متاح بعد. معلومات تسجيلك محفوظة.</value>
+  </data>
+  <data name="RegistrationStatus.SimulatorTitle" xml:space="preserve">
+    <value>بيئة الاختبار فقط</value>
+  </data>
+  <data name="RegistrationStatus.PriceLater" xml:space="preserve">
+    <value>سيظهر السعر الحالي هنا عند تحديده.</value>
+  </data>
+  <data name="RegistrationStatus.DetailsKeptTitle" xml:space="preserve">
+    <value>معلوماتك محفوظة</value>
+  </data>
+  <data name="RegistrationStatus.DetailsKeptBody" xml:space="preserve">
+    <value>قبل المتابعة، تحقق من الحالة الحالية في صفحة تسجيلك.</value>
+  </data>
+  <data name="RegistrationStatus.FailedCardHelp" xml:space="preserve">
+    <value>يمكنك التحقق من الحالة في صفحة تسجيلك.</value>
+  </data>
+  <data name="RegistrationStatus.TooManyTitle" xml:space="preserve">
+    <value>محاولات كثيرة جداً</value>
+  </data>
+  <data name="RegistrationStatus.RefreshStatus" xml:space="preserve">
+    <value>تحديث الحالة</value>
+  </data>
+  <data name="PrintBridge.OnlineDevices" xml:space="preserve"><value>الأجهزة المتصلة الآن</value></data>
+  <data name="Admin.Ops.PrintBridge.Pagination" xml:space="preserve"><value>صفحات أجهزة Print Bridge</value></data>
+  <data name="Admin.Ops.PrintBridge.Showing" xml:space="preserve"><value>عرض {0}–{1} من {2} جهازًا</value></data>
+  <data name="Marketing.ComingSoonPage.BecomePilot" xml:space="preserve"><value>انضم كمطعم تجريبي</value></data>
+  <data name="Marketing.ComingSoonPage.ContactUs" xml:space="preserve"><value>تواصل معنا</value></data>
+  <data name="Pilot.MetaTitle" xml:space="preserve"><value>انضم كمطعم تجريبي · Wasla</value></data>
+  <data name="Pilot.MetaTitleWithErrors" xml:space="preserve"><value>خطأ: طلب الانضمام كمطعم تجريبي · Wasla</value></data>
+  <data name="Pilot.MetaTitleSent" xml:space="preserve"><value>تم استلام طلبك · Wasla</value></data>
+  <data name="Pilot.MetaDescription" xml:space="preserve"><value>قدّم طلبك لتكون من أوائل المطاعم التي تستخدم Wasla.</value></data>
+  <data name="Pilot.Eyebrow" xml:space="preserve"><value>البرنامج التجريبي</value></data>
+  <data name="Pilot.Title" xml:space="preserve"><value>انضم كمطعم تجريبي.</value></data>
+  <data name="Pilot.Lead" xml:space="preserve"><value>قدّم طلبك لتكون من أوائل المطاعم التي تستخدم Wasla. يراجع فريقنا طلبك ويتواصل معك لترتيب محادثة.</value></data>
+  <data name="Pilot.StepsHeading" xml:space="preserve"><value>كيف تسير الأمور؟</value></data>
+  <data name="Pilot.NextStepsHeading" xml:space="preserve"><value>الخطوات التالية</value></data>
+  <data name="Pilot.Step1.Title" xml:space="preserve"><value>أرسل طلبك</value></data>
+  <data name="Pilot.Step1.Text" xml:space="preserve"><value>أخبرنا عن مطعمك وكيف نتواصل معك.</value></data>
+  <data name="Pilot.Step1.DoneTitle" xml:space="preserve"><value>تم استلام طلبك</value></data>
+  <data name="Pilot.Step1.DoneText" xml:space="preserve"><value>سيراجع فريقنا طلبك.</value></data>
+  <data name="Pilot.Step2.Title" xml:space="preserve"><value>نتحدث معك</value></data>
+  <data name="Pilot.Step2.Text" xml:space="preserve"><value>يتواصل فريقنا معك عبر الهاتف أو البريد الإلكتروني لنتحدث عن طريقة عملك.</value></data>
+  <data name="Pilot.Step3.Title" xml:space="preserve"><value>نخطط للتجربة معًا</value></data>
+  <data name="Pilot.Step3.Text" xml:space="preserve"><value>نتفق معًا على المشاركة في التجربة بعد المحادثة.</value></data>
+  <data name="Pilot.Home" xml:space="preserve"><value>الصفحة الرئيسية</value></data>
+  <data name="Pilot.Form.Title" xml:space="preserve"><value>نموذج الطلب</value></data>
+  <data name="Pilot.Form.RequiredHint" xml:space="preserve"><value>جميع الحقول مطلوبة ما عدا الملاحظة.</value></data>
+  <data name="Pilot.Form.RestaurantLegend" xml:space="preserve"><value>المطعم</value></data>
+  <data name="Pilot.Form.ContactLegend" xml:space="preserve"><value>التواصل</value></data>
+  <data name="Pilot.Form.RestaurantName" xml:space="preserve"><value>اسم المطعم</value></data>
+  <data name="Pilot.Form.RestaurantNamePlaceholder" xml:space="preserve"><value>مثال: مطعم الشام</value></data>
+  <data name="Pilot.Form.City" xml:space="preserve"><value>المدينة</value></data>
+  <data name="Pilot.Form.CityPlaceholder" xml:space="preserve"><value>اختر المدينة</value></data>
+  <data name="Pilot.Form.ContactName" xml:space="preserve"><value>الشخص المسؤول</value></data>
+  <data name="Pilot.Form.ContactNamePlaceholder" xml:space="preserve"><value>اسمك واسم عائلتك</value></data>
+  <data name="Pilot.Form.Phone" xml:space="preserve"><value>الهاتف</value></data>
+  <data name="Pilot.Form.PhoneHint" xml:space="preserve"><value>رقم يمكننا التواصل معك عليه لترتيب المحادثة.</value></data>
+  <data name="Pilot.Form.Email" xml:space="preserve"><value>البريد الإلكتروني</value></data>
+  <data name="Pilot.Form.EmailPlaceholder" xml:space="preserve"><value>name@yourrestaurant.com</value></data>
+  <data name="Pilot.Form.Note" xml:space="preserve"><value>ملاحظة (اختياري)</value></data>
+  <data name="Pilot.Form.NotePlaceholder" xml:space="preserve"><value>مثلًا منصات الطلب التي تستخدمها أو الأوقات المناسبة للاتصال بك.</value></data>
+  <data name="Pilot.Form.PrivacyTitle" xml:space="preserve"><value>بياناتك الشخصية</value></data>
+  <data name="Pilot.Form.PrivacyText" xml:space="preserve"><value>نعالج المعلومات الواردة في هذا النموذج لتقييم طلبك للبرنامج التجريبي والتواصل معك.</value></data>
+  <data name="Pilot.Form.PrivacyLink" xml:space="preserve"><value>إشعار الخصوصية لطلبات البرنامج التجريبي</value></data>
+  <data name="Pilot.Form.Submit" xml:space="preserve"><value>أرسل الطلب</value></data>
+  <data name="Pilot.Form.Resubmit" xml:space="preserve"><value>أعد الإرسال</value></data>
+  <data name="Pilot.Form.Sending" xml:space="preserve"><value>جارٍ الإرسال…</value></data>
+  <data name="Pilot.Errors.Title" xml:space="preserve"><value>لم يُرسَل طلبك. صحّح الحقول التالية:</value></data>
+  <data name="Pilot.Failed.Title" xml:space="preserve"><value>تعذّر حفظ طلبك.</value></data>
+  <data name="Pilot.Failed.Body" xml:space="preserve"><value>معلوماتك لا تزال في النموذج. أعد الإرسال بعد قليل، وإذا استمرت المشكلة فراسلنا على {0}.</value></data>
+  <data name="Pilot.TooManyAttempts" xml:space="preserve"><value>تم إرسال عدد كبير من الطلبات خلال وقت قصير. يُرجى المحاولة لاحقًا أو مراسلتنا على {0}.</value></data>
+  <data name="Pilot.Sent.Title" xml:space="preserve"><value>وصلنا طلبك.</value></data>
+  <data name="Pilot.Sent.Body" xml:space="preserve"><value>شكرًا لك. سيراجع فريقنا طلبك ويتواصل معك عبر الهاتف أو البريد الإلكتروني لترتيب محادثة.</value></data>
+  <data name="Pilot.Sent.InfoHeading" xml:space="preserve"><value>ما يجب أن تعرفه</value></data>
+  <data name="Pilot.Sent.NoAccount" xml:space="preserve"><value>لا يُنشئ هذا الطلب حسابًا أو لوحة تحكم، ولا يتم تحصيل أي مبلغ.</value></data>
+  <data name="Pilot.Sent.ChangeDetails" xml:space="preserve"><value>لتغيير معلوماتك أو إضافة تفاصيل، راسلنا على {0}؛ لا داعي لإرسال النموذج مرة أخرى.</value></data>
+  <data name="Pilot.Sent.Home" xml:space="preserve"><value>العودة إلى الصفحة الرئيسية</value></data>
+  <data name="Validation.PilotCityRequired" xml:space="preserve"><value>اختر المدينة.</value></data>
+  <data name="Validation.PilotContactNameRequired" xml:space="preserve"><value>اكتب اسم الشخص المسؤول واسم عائلته.</value></data>
+  <data name="Validation.PilotPhoneRequired" xml:space="preserve"><value>اكتب رقم هاتف يمكننا التواصل معك عليه.</value></data>
+  <data name="Validation.PilotNoteTooLong" xml:space="preserve"><value>يمكن أن تتكون الملاحظة من 2000 حرف كحد أقصى.</value></data>
+  <data name="PilotPrivacy.MetaTitle" xml:space="preserve"><value>إشعار الخصوصية لطلبات البرنامج التجريبي · Wasla</value></data>
+  <data name="PilotPrivacy.MetaDescription" xml:space="preserve"><value>كيف تُعالَج البيانات الشخصية التي تشاركها في نموذج طلب البرنامج التجريبي.</value></data>
+  <data name="PilotPrivacy.Title" xml:space="preserve"><value>إشعار الخصوصية لطلبات البرنامج التجريبي</value></data>
+  <data name="PilotPrivacy.Subtitle" xml:space="preserve"><value>يوضح كيفية معالجة البيانات الشخصية التي تشاركها في نموذج طلب البرنامج التجريبي.</value></data>
+  <data name="PilotPrivacy.Intro" xml:space="preserve"><value>يُقدَّم هذا الإشعار وفقًا للمادة 10 من قانون حماية البيانات الشخصية التركي رقم 6698 (“KVKK”)، ويتعلق بالبيانات الشخصية التي تشاركها عبر نموذج طلب البرنامج التجريبي. إرسال النموذج ليس قبولًا لعقد ولا موافقة على التسويق.</value></data>
+  <data name="PilotPrivacy.ControllerHeading" xml:space="preserve"><value>1. المسؤول عن البيانات</value></data>
+  <data name="PilotPrivacy.ControllerName" xml:space="preserve"><value>الاسم القانوني</value></data>
+  <data name="PilotPrivacy.ControllerAddress" xml:space="preserve"><value>العنوان</value></data>
+  <data name="PilotPrivacy.ControllerContact" xml:space="preserve"><value>التواصل</value></data>
+  <data name="PilotPrivacy.DataHeading" xml:space="preserve"><value>2. ما البيانات الشخصية التي نعالجها؟</value></data>
+  <data name="PilotPrivacy.DataText" xml:space="preserve"><value>اسم المطعم والمدينة، واسم الشخص المسؤول ورقم هاتفه وبريده الإلكتروني، وملاحظتك الاختيارية، كما تدخلها في نموذج طلب البرنامج التجريبي. ويُسجَّل أيضًا تاريخ الطلب ولغة النموذج.</value></data>
+  <data name="PilotPrivacy.PurposesHeading" xml:space="preserve"><value>3. لأي أغراض نعالجها؟</value></data>
+  <data name="PilotPrivacy.Purpose1" xml:space="preserve"><value>تقييم طلبك للبرنامج التجريبي.</value></data>
+  <data name="PilotPrivacy.Purpose2" xml:space="preserve"><value>التواصل معك عبر الهاتف أو البريد الإلكتروني لترتيب محادثة.</value></data>
+  <data name="PilotPrivacy.Purpose3" xml:space="preserve"><value>التخطيط للإعداد إذا اتُّفق معًا على المشاركة في التجربة.</value></data>
+  <data name="PilotPrivacy.NoMarketing" xml:space="preserve"><value>لا تُستخدم هذه البيانات لإرسال رسائل تسويقية.</value></data>
+  <data name="PilotPrivacy.LegalBasisHeading" xml:space="preserve"><value>4. طريقة الجمع والأساس القانوني</value></data>
+  <data name="PilotPrivacy.CollectionText" xml:space="preserve"><value>تُجمع بياناتك إلكترونيًا عبر نموذج الويب هذا. الأساس القانوني:</value></data>
+  <data name="PilotPrivacy.TransfersHeading" xml:space="preserve"><value>5. لمن تُنقل؟</value></data>
+  <data name="PilotPrivacy.TransfersText" xml:space="preserve"><value>يطّلع على طلبك أعضاء فريق Wasla المخوّلون. مزودو الخدمة وعمليات النقل:</value></data>
+  <data name="PilotPrivacy.RetentionHeading" xml:space="preserve"><value>6. ما مدة الاحتفاظ بها؟</value></data>
+  <data name="PilotPrivacy.ApplyText" xml:space="preserve"><value>يمكنك إرسال طلباتك المتعلقة بحقوقك بموجب المادة 11 من KVKK عبر:</value></data>
+  <data name="PilotPrivacy.NotConfigured" xml:space="preserve"><value>[غير مُعدّ]</value></data>
+  <data name="PilotPrivacy.DraftTitle" xml:space="preserve"><value>مسودة إشعار الخصوصية</value></data>
+  <data name="PilotPrivacy.DraftBody" xml:space="preserve"><value>لم تُعدّ بعد بيانات المسؤول عن البيانات والتفاصيل القانونية. تظهر هذه المسودة في بيئة التطوير المحلية (Development) فقط، وفي كل البيئات الأخرى يبقى النموذج وهذه الصفحة مغلقين.</value></data>
+  <data name="PilotPrivacy.BackToForm" xml:space="preserve"><value>العودة إلى نموذج الطلب</value></data>
+  <data name="Contact.Topic.PilotApplication" xml:space="preserve"><value>طلب البرنامج التجريبي</value></data>
+  <data name="Admin.ContactMessages.FilterLabel" xml:space="preserve"><value>نوع الرسالة</value></data>
+  <data name="Admin.ContactMessages.FilterAll" xml:space="preserve"><value>الكل</value></data>
+  <data name="Admin.ContactMessages.FilterPilot" xml:space="preserve"><value>طلبات البرنامج التجريبي</value></data>
+  <data name="Admin.ContactMessages.FilterContact" xml:space="preserve"><value>رسائل التواصل</value></data>
+  <data name="Admin.ContactMessages.FilterAttention" xml:space="preserve"><value>إشعارات تحتاج إلى متابعة</value></data>
+  <data name="Admin.ContactMessages.City" xml:space="preserve"><value>المدينة</value></data>
+  <data name="Admin.ContactMessages.Note" xml:space="preserve"><value>الملاحظة</value></data>
+  <data name="Admin.ContactMessages.NoNote" xml:space="preserve"><value>لم تُكتب ملاحظة.</value></data>
+  <data name="Admin.ContactMessages.Resend" xml:space="preserve"><value>إعادة إرسال الإشعار</value></data>
+  <data name="Admin.ContactMessages.ResendSent" xml:space="preserve"><value>تم تسليم رسالة الإشعار إلى خادم SMTP.</value></data>
+  <data name="Admin.ContactMessages.ResendFailed" xml:space="preserve"><value>تعذّر إرسال رسالة الإشعار مرة أخرى. الرسالة لا تزال محفوظة؛ تحقق من إعدادات SMTP وحاول مجددًا.</value></data>
+  <data name="Admin.ContactMessages.ResendNotConfigured" xml:space="preserve"><value>لم يُرسل أي إشعار لأن إرسال البريد الإلكتروني غير مُعدّ (Email:Provider ليس Smtp).</value></data>
+  <data name="Admin.ContactMessages.ResendAlreadySent" xml:space="preserve"><value>سبق إرسال إشعار هذه الرسالة؛ لم يُرسل مرة أخرى.</value></data>
+  <data name="Admin.ContactMessages.ResendInProgress" xml:space="preserve"><value>بدأت عملية إرسال لهذه الرسالة للتو؛ تحقق من حالتها بعد قليل.</value></data>
+  <data name="Admin.Pilot.StatusTitle" xml:space="preserve"><value>حالة الطلب</value></data>
+  <data name="Admin.Pilot.Status" xml:space="preserve"><value>الحالة</value></data>
+  <data name="Admin.Pilot.Status.New" xml:space="preserve"><value>جديد، لم يُرد عليه بعد</value></data>
+  <data name="Admin.Pilot.Status.Contacted" xml:space="preserve"><value>قيد التواصل</value></data>
+  <data name="Admin.Pilot.Status.Accepted" xml:space="preserve"><value>مقبول في البرنامج التجريبي</value></data>
+  <data name="Admin.Pilot.Status.Declined" xml:space="preserve"><value>مرفوض</value></data>
+  <data name="Admin.Pilot.LastActivity" xml:space="preserve"><value>آخر نشاط</value></data>
+  <data name="Admin.Pilot.DeleteOnOrAfter" xml:space="preserve"><value>يُحذف في هذا الوقت أو بعده</value></data>
+  <data name="Admin.Pilot.RetentionHelp" xml:space="preserve"><value>تنتهي مدة الحفظ بعد {0} يومًا من آخر نشاط (استلام الطلب أو تغيير حالته أو تسجيل تواصل)، ثم تحذف أول عملية تنظيف مجدولة بعد ذلك البيانات الشخصية.</value></data>
+  <data name="Admin.Pilot.SetStatus" xml:space="preserve"><value>حفظ الحالة</value></data>
+  <data name="Admin.Pilot.RecordContact" xml:space="preserve"><value>تسجيل تواصل</value></data>
+  <data name="Admin.Pilot.RecordContactHelp" xml:space="preserve"><value>استخدمه بعد مكالمة أو رسالة بريد إلكتروني مع المطعم: تبدأ مدة {0} يومًا من جديد من الآن.</value></data>
+  <data name="Admin.Pilot.StatusSaved" xml:space="preserve"><value>حُفظت الحالة. تبدأ مدة الحفظ من جديد من الآن.</value></data>
+  <data name="Admin.Pilot.StatusUnchanged" xml:space="preserve"><value>الطلب في هذه الحالة بالفعل.</value></data>
+  <data name="Admin.Pilot.ContactRecorded" xml:space="preserve"><value>سُجّل التواصل. تبدأ مدة الحفظ من جديد من الآن.</value></data>
+  <data name="Admin.Pilot.DataRequestTitle" xml:space="preserve"><value>طلب صاحب البيانات</value></data>
+  <data name="Admin.Pilot.DataRequestHelp" xml:space="preserve"><value>قبل تنزيل هذه البيانات أو تصحيحها أو حذفها، تحقّق بنفسك من هوية مقدّم الطلب (مثلًا بمعاودة الاتصال بالرقم المحفوظ). لا يُرسل أي إجراء هنا البيانات إلى أي جهة.</value></data>
+  <data name="Admin.Pilot.Export" xml:space="preserve"><value>تنزيل البيانات (JSON)</value></data>
+  <data name="Admin.Pilot.Correct" xml:space="preserve"><value>تصحيح البيانات</value></data>
+  <data name="Admin.Pilot.Delete" xml:space="preserve"><value>حذف الطلب</value></data>
+  <data name="Admin.Pilot.IdentityVerified" xml:space="preserve"><value>تحقّقت من هوية مقدّم الطلب</value></data>
+  <data name="Admin.Pilot.IdentityRequired" xml:space="preserve"><value>أكّد أنك تحقّقت من هوية مقدّم الطلب قبل الحذف.</value></data>
+  <data name="Admin.Pilot.Deleted" xml:space="preserve"><value>حُذف طلب البرنامج التجريبي وسُجّل الحذف.</value></data>
+  <data name="Admin.Pilot.DeleteInProgress" xml:space="preserve"><value>يجري إرسال إشعار الفريق لهذا الطلب. حاول مرة أخرى بعد بضع دقائق.</value></data>
+  <data name="Admin.Pilot.CorrectTitle" xml:space="preserve"><value>تصحيح بيانات الطلب</value></data>
+  <data name="Admin.Pilot.CorrectHelp" xml:space="preserve"><value>لا يعيد التصحيح بدء مدة الحفظ.</value></data>
+  <data name="Admin.Pilot.Corrected" xml:space="preserve"><value>صُحّحت بيانات الطلب.</value></data>
+  <data name="Admin.Pilot.Invalid" xml:space="preserve"><value>تعذّر حفظ القيم. تحقّق من الحقول.</value></data>
+  <data name="Admin.Pilot.FindTitle" xml:space="preserve"><value>البحث عن طلب شخص في البرنامج التجريبي</value></data>
+  <data name="Admin.Pilot.FindHelp" xml:space="preserve"><value>أدخل البريد الإلكتروني أو رقم الهاتف الذي قدّمه الشخص كما هو تمامًا. لا تُعرض إلا المطابقات التامة.</value></data>
+  <data name="Admin.Pilot.FindEmail" xml:space="preserve"><value>البريد الإلكتروني</value></data>
+  <data name="Admin.Pilot.FindPhone" xml:space="preserve"><value>رقم الهاتف</value></data>
+  <data name="Admin.Pilot.FindSubmit" xml:space="preserve"><value>بحث</value></data>
+  <data name="Admin.Pilot.FindNone" xml:space="preserve"><value>لا يوجد طلب مطابق.</value></data>
+  <data name="Admin.Pilot.FindNeedsValue" xml:space="preserve"><value>أدخل بريدًا إلكترونيًا أو رقم هاتف.</value></data>
+  <data name="Admin.Pilot.FindLink" xml:space="preserve"><value>البحث عن طلب شخص</value></data>
+  <data name="Admin.Pilot.Save" xml:space="preserve"><value>حفظ</value></data>
+  <data name="Admin.Pilot.Cancel" xml:space="preserve"><value>إلغاء</value></data>
+  <data name="PilotPrivacy.RetentionText" xml:space="preserve"><value>تنتهي مدة حفظ طلبك بعد {0} يومًا من آخر تواصل فعلي بيننا أو آخر تغيير في حالته، ثم يُحذف الطلب في أول عملية تنظيف مجدولة بعد ذلك. إذا شارك مطعمك في البرنامج التجريبي، تُعالج البيانات اللازمة بعد ذلك ضمن مسار العملاء المنفصل وقواعد الحفظ الخاصة به.</value></data>
 </root>

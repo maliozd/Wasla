@@ -1,5 +1,4 @@
 ﻿using System.Globalization;
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Wasla.PrintBridge.Configuration;
 using Wasla.PrintBridge.Localization;
@@ -9,11 +8,16 @@ using Wasla.PrintBridge.UI;
 
 namespace Wasla.PrintBridge;
 
+/// <summary>
+/// <c>Wasla.PrintBridge.exe</c>: the tray and WebView2 app of one Windows user in one session (WAS-61). It is a client of
+/// the Print Bridge service, which runs the only engine; it never polls, prints or reads the service's data folder.
+/// </summary>
 internal static class Program
 {
     [STAThread]
     private static void Main(string[] args)
     {
+        // The saved language lives in the service's settings; until the service answers, the default (Turkish) is used.
         var startupCulture = InitializeStartupCulture();
 
         if (!OperatingSystem.IsWindows())
@@ -28,20 +32,25 @@ internal static class Program
 
         // A wasla-printbridge://setup?... URI may be passed by the OS when the browser launches us.
         var setupUri = ExtractSetupUri(args);
+        var startedAtSignIn = PrintBridgeSignInStart.IsRequestedBy(args);
 
         ApplicationConfiguration.Initialize();
         System.Windows.Forms.Application.EnableVisualStyles();
         System.Windows.Forms.Application.SetCompatibleTextRenderingDefault(false);
 
-        using var singleInstance = SingleInstanceGuard.TryAcquire();
+        using var singleInstance = SingleInstanceGuard.TryAcquire(out _);
         if (singleInstance is null)
         {
-            // Already running: forward the setup URI to the primary instance instead of starting a second tray app.
+            // This user's app in this session is running: forward the setup link to it, and only to a pipe this user
+            // owns (WAS-92). A refused, missing or broken pipe ends here.
             if (!string.IsNullOrWhiteSpace(setupUri) &&
-                SetupInstanceChannel.TrySend(setupUri!, TimeSpan.FromSeconds(3)))
+                SetupInstanceChannel.TrySend(setupUri!, TimeSpan.FromSeconds(3)) == SetupForwardResult.Delivered)
             {
                 return;
             }
+
+            if (startedAtSignIn)
+                return;
 
             MessageBox.Show(
                 PrintBridgeLocalizer.GetStringForCulture("Message.AlreadyRunning", startupCulture, Environment.NewLine),
@@ -51,12 +60,13 @@ internal static class Program
             return;
         }
 
-        var services = PrintBridgeAppServices.Build();
+        var services = PrintBridgeUiServices.Build(startupCulture);
 
-        // Register/repair the per-user protocol handler on each launch (no admin rights required).
+        // The installed app uses the setup's machine-wide protocol handler and removes a per-user copy an earlier Print
+        // Bridge wrote; a development or support copy registers or repairs its per-user handler (WAS-62).
         // An isolated Debug instance (WASLA_PRINTBRIDGE_DATA_ROOT) must not take over the real install's
         // protocol handler or setup pipe.
-        var startupLogger = services.GetRequiredService<ILoggerFactory>().CreateLogger("Wasla.PrintBridge.Startup");
+        var startupLogger = services.Loggers.CreateLogger("Wasla.PrintBridge.Startup");
         var isolated = PrintBridgePaths.IsIsolatedDevelopmentRoot;
         if (isolated)
             startupLogger.LogWarning("Isolated development data root in use; protocol handler and setup IPC are disabled.");
@@ -66,8 +76,7 @@ internal static class Program
         var context = new TrayApplicationContext(services);
 
         // Receive setup URIs forwarded from future second instances.
-        using var channel = new SetupInstanceChannel(
-            services.GetRequiredService<ILoggerFactory>().CreateLogger("Wasla.PrintBridge.SetupIpc"));
+        using var channel = new SetupInstanceChannel(services.Loggers.CreateLogger("Wasla.PrintBridge.SetupIpc"));
         channel.UriReceived += uri => context.HandleSetupUri(uri);
         if (!isolated)
             channel.StartListening();
@@ -95,11 +104,7 @@ internal static class Program
 
     private static string InitializeStartupCulture()
     {
-        PrintBridgePaths.EnsureProgramDataDirectories();
-        var store = new PrintBridgeSettingsStore();
-        store.SeedProgramDataConfigIfMissing();
-        var document = store.Load();
-        var cultureName = SupportedCultures.ResolveStartupCulture(document.Ui.Language);
+        var cultureName = SupportedCultures.ResolveStartupCulture(null);
         var culture = CultureInfo.GetCultureInfo(cultureName);
         Thread.CurrentThread.CurrentUICulture = culture;
         Thread.CurrentThread.CurrentCulture = culture;

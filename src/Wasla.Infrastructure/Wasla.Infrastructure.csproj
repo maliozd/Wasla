@@ -30,6 +30,7 @@
   <ItemGroup>
     <ProjectReference Include="..\Wasla.Application\Wasla.Application.csproj" />
     <ProjectReference Include="..\Wasla.Domain\Wasla.Domain.csproj" />
+    <ProjectReference Include="..\Wasla.Integrations\Wasla.Integrations.csproj" />
   </ItemGroup>
 
   <ItemGroup>
@@ -38,13 +39,14 @@
 
   <ItemGroup>
     <EmbeddedResource Include="ReferenceData/turkey-reference-data.json" />
-    <EmbeddedResource Include="Platform/Mock/Scenarios/*.json">
-      <WithCulture>false</WithCulture>
-    </EmbeddedResource>
+    <EmbeddedResource Include="ReferenceData/turkey-address-catalog-source.json" />
     <EmbeddedResource Include="Email/Templates/*.html">
       <WithCulture>false</WithCulture>
     </EmbeddedResource>
     <EmbeddedResource Include="Email/Templates/*.txt">
+      <WithCulture>false</WithCulture>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Sms/Templates/*.txt">
       <WithCulture>false</WithCulture>
     </EmbeddedResource>
   </ItemGroup>

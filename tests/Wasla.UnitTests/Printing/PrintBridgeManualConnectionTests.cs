@@ -135,18 +135,6 @@ public sealed partial class PrintBridgeManualConnectionTests
         Assert.Equal(TenantPolicies.CanManageDeviceSecurity, regenerate.GetCustomAttribute<AuthorizeAttribute>()!.Policy);
     }
 
-    [Fact]
-    public async Task ManualDevice_AtTheActiveDeviceLimit_ExplainsTheLimit_AndReturnsNoToken()
-    {
-        var controller = Controller(new RecordingDevices { AtLimit = true });
-
-        var result = Assert.IsType<BadRequestObjectResult>(await controller.CreateManualDevice(CancellationToken.None));
-
-        var json = JsonSerializer.Serialize(result.Value);
-        Assert.Contains("PrintBridge.DeviceLimitReached", json, StringComparison.Ordinal);
-        Assert.DoesNotContain("token", json, StringComparison.OrdinalIgnoreCase);
-    }
-
     [Theory]
     [InlineData(" https://panel.wasla.local ", "https://public.wasla.local/", "https://panel.wasla.local/")]
     [InlineData(null, "https://public.wasla.local", "https://public.wasla.local/")]
@@ -236,7 +224,7 @@ public sealed partial class PrintBridgeManualConnectionTests
     // Setup page ---------------------------------------------------------------------------------
 
     [Fact]
-    public void SetupPage_OffersNoCustomerFacingSetupCode()
+    public void SetupPage_OffersNoUserFacingSetupCode()
     {
         var view = Read("src", "Wasla.Web", "Areas", "Tenant", "Views", "PrintBridge", "Setup.cshtml");
         var script = Read("src", "Wasla.Web", "wwwroot", "js", "print-bridge", "print-bridge-setup.js");
@@ -314,7 +302,9 @@ public sealed partial class PrintBridgeManualConnectionTests
         Assert.DoesNotContain("data-guided-setup-state", script, StringComparison.Ordinal);
         Assert.DoesNotContain("/guided-setup/", script, StringComparison.Ordinal);
         // Replacing an existing device's token is always confirmed for the device the user picked.
-        Assert.Matches(new Regex(@"if \(!window\.confirm\(formatMessage\(messages\.regenerateConfirm, .*?\)\)\) return;\s*url = String\(cfg\.regenerateTokenUrlTemplate"), script);
+        Assert.Contains("window.WaslaConfirm.run({", script, StringComparison.Ordinal);
+        Assert.Contains("title: messages.tokenRegenerateTitle", script, StringComparison.Ordinal);
+        Assert.DoesNotContain("window.confirm", script, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -356,7 +346,7 @@ public sealed partial class PrintBridgeManualConnectionTests
         foreach (var culture in Cultures)
         {
             var resources = Load(culture);
-            foreach (var key in manualKeys.Concat(["PrintBridge.RegenerateConfirm", "PrintBridge.OldTokenInvalidAfterRegenerate", "PrintBridge.Auto.ManualTokenFailed"]))
+            foreach (var key in manualKeys.Concat(["PrintBridge.TokenRegenerateConfirmTitle", "PrintBridge.TokenRegenerateConfirmMessage", "PrintBridge.TokenRegenerateConfirmAction", "PrintBridge.OldTokenInvalidAfterRegenerate", "PrintBridge.Auto.ManualTokenFailed"]))
             {
                 Assert.False(string.IsNullOrWhiteSpace(resources.GetValueOrDefault(key)), $"{key} is missing in '{culture}'.");
                 Assert.Equal(Placeholders(english[key]), Placeholders(resources[key]));
@@ -488,31 +478,27 @@ public sealed partial class PrintBridgeManualConnectionTests
 
     private sealed class RecordingDevices : IPrintBridgeDeviceManagementService
     {
-        public bool AtLimit { get; init; }
         public Guid CreatedId { get; } = Guid.NewGuid();
         public List<(Guid TenantId, string Name)> Created { get; } = new();
         public List<(Guid TenantId, Guid DeviceId)> Regenerated { get; } = new();
 
-        public Task<GeneratePrintBridgeTokenResult> CreateDeviceAsync(Guid customerId, string deviceName, CancellationToken ct)
+        public Task<GeneratePrintBridgeTokenResult> CreateDeviceAsync(Guid tenantId, string deviceName, CancellationToken ct)
         {
-            if (AtLimit)
-                throw new PrintBridgeDeviceLimitReachedException();
-            Created.Add((customerId, deviceName));
+            Created.Add((tenantId, deviceName));
             return Task.FromResult(new GeneratePrintBridgeTokenResult(CreatedId, RawToken, "Print Bridge"));
         }
 
-        public Task<GeneratePrintBridgeTokenResult> RegenerateTokenAsync(Guid customerId, Guid deviceId, CancellationToken ct)
+        public Task<GeneratePrintBridgeTokenResult> RegenerateTokenAsync(Guid tenantId, Guid deviceId, CancellationToken ct)
         {
-            Regenerated.Add((customerId, deviceId));
+            Regenerated.Add((tenantId, deviceId));
             return Task.FromResult(new GeneratePrintBridgeTokenResult(deviceId, RawToken, "Print Bridge"));
         }
 
-        public Task<IReadOnlyList<PrintBridgeDeviceSummaryDto>> ListDevicesAsync(Guid customerId, CancellationToken ct) => Task.FromResult<IReadOnlyList<PrintBridgeDeviceSummaryDto>>([]);
-        public Task<PrintBridgeDeviceDetailsDto?> GetDeviceDetailsAsync(Guid customerId, Guid deviceId, CancellationToken ct) => throw new NotSupportedException();
-        public Task<PrintBridgeDeviceQuotaDto> GetDeviceQuotaAsync(Guid customerId, CancellationToken ct) => throw new NotSupportedException();
-        public Task<bool> SetDeviceActiveAsync(Guid customerId, Guid deviceId, bool isActive, CancellationToken ct) => throw new NotSupportedException();
-        public Task<RemovePrintBridgeDeviceResult> RemoveDeviceAsync(Guid customerId, Guid deviceId, CancellationToken ct) => throw new NotSupportedException();
-        public Task<RenamePrintBridgeDeviceResult> UpdateDeviceNameAsync(Guid customerId, Guid deviceId, string deviceName, CancellationToken ct) => throw new NotSupportedException();
+        public Task<IReadOnlyList<PrintBridgeDeviceSummaryDto>> ListDevicesAsync(Guid tenantId, CancellationToken ct) => Task.FromResult<IReadOnlyList<PrintBridgeDeviceSummaryDto>>([]);
+        public Task<PrintBridgeDeviceDetailsDto?> GetDeviceDetailsAsync(Guid tenantId, Guid deviceId, CancellationToken ct) => throw new NotSupportedException();
+        public Task<bool> SetDeviceActiveAsync(Guid tenantId, Guid deviceId, bool isActive, CancellationToken ct) => throw new NotSupportedException();
+        public Task<RemovePrintBridgeDeviceResult> RemoveDeviceAsync(Guid tenantId, Guid deviceId, CancellationToken ct) => throw new NotSupportedException();
+        public Task<RenamePrintBridgeDeviceResult> UpdateDeviceNameAsync(Guid tenantId, Guid deviceId, string deviceName, CancellationToken ct) => throw new NotSupportedException();
     }
 
     /// <summary>The manual connection never touches setup sessions.</summary>
@@ -522,6 +508,8 @@ public sealed partial class PrintBridgeManualConnectionTests
         public Task<PrintBridgeSetupExchangeResult?> ExchangeAsync(string rawCode, PrintBridgeSetupClientInfo clientInfo, CancellationToken ct) => throw new NotSupportedException();
         public Task<bool> CompleteAsync(Guid sessionId, string completionCredential, bool connectionVerified, CancellationToken ct) => throw new NotSupportedException();
         public Task<PrintBridgeSetupStatusDto?> GetStatusAsync(Guid tenantId, Guid sessionId, CancellationToken ct) => throw new NotSupportedException();
+        public Task<PrintBridgeTransferPreview> PreviewTransferAsync(PrintBridgeTransferRequest request, CancellationToken ct) => throw new NotSupportedException();
+        public Task<PrintBridgeTransferResult> TransferAsync(PrintBridgeTransferRequest request, CancellationToken ct) => throw new NotSupportedException();
     }
 
     /// <summary>Answers every policy check the same way and records what was asked, for whom.</summary>

@@ -14,12 +14,13 @@ using Wasla.Web.GuidedSetup;
 using Wasla.Web.Localization;
 using Wasla.Web.Middleware;
 using Wasla.Web.Realtime;
+using Wasla.Web.Reports.Export;
 using Wasla.Web.Routing;
 using Wasla.Web.Security;
 using Wasla.Infrastructure.Diagnostics;
 using Wasla.Web.Tenant;
 
-// Web needs encryption master key to decrypt CustomerDb connection strings
+// Web needs encryption master key to decrypt tenant database connection strings
 AesSecretManager.ValidateMasterKeyOrThrow();
 
 var builder = WebApplication.CreateBuilder(args);
@@ -79,6 +80,10 @@ builder.Services.AddScoped<ITenantNavigationAuthorizationService, TenantNavigati
 // Post-login destination: a safe ReturnUrl the user may open, otherwise the role's landing page (WAS-113).
 builder.Services.AddWaslaTenantLandingPages();
 builder.Services.AddScoped<IGuidedSetupCoordinator, GuidedSetupCoordinator>();
+// Print Bridge updates (WAS-63): the release offered to devices is the downloadable setup and its metadata.
+builder.Services.AddSingleton<Wasla.Web.PrintBridge.PrintBridgeReleaseCatalog>();
+// Report exports (WAS-184): one export at a time per user, a few at once per process.
+builder.Services.AddWaslaReportExports();
 
 // Tenant role policies, shared with Wasla.Api (WaslaTenantPolicies.AllowedRoles).
 builder.Services.AddAuthorization(options => options.AddWaslaTenantRolePolicies());
@@ -125,6 +130,13 @@ builder.Services.AddWaslaTenantHostMissCache(builder.Configuration);
 
 // The marketing host shows only the coming-soon page until Wasla:MarketingSite:FullSiteEnabled publishes the full site.
 builder.Services.Configure<MarketingSiteOptions>(builder.Configuration.GetSection(MarketingSiteOptions.SectionName));
+// The pilot restaurant application at /pilot (WAS-217): off unless Wasla:PilotApplication:Enabled; outside Development
+// it stays closed until every privacy notice fact under Wasla:PilotApplication:PrivacyNotice is configured, and in every
+// environment until the CentralDb city catalog holds the 81 provinces. The readiness check logs why it is closed and
+// any notification that started but never finished.
+builder.Services.Configure<PilotApplicationOptions>(builder.Configuration.GetSection(PilotApplicationOptions.SectionName));
+builder.Services.AddSingleton<PilotApplicationGate>();
+builder.Services.AddHostedService<PilotApplicationReadinessCheck>();
 
 // Temporary Development tools: off unless Development and explicitly enabled (appsettings.Development.json).
 var developmentToolsSection = builder.Configuration.GetSection(DevelopmentToolsOptions.SectionName);
@@ -145,6 +157,9 @@ builder.Services.AddScoped<ICurrentTenantService, CurrentTenantService>();
 builder.Services.AddWaslaInfrastructure(builder.Configuration);
 // The public contact form: messages are stored in CentralDb and emailed to Wasla:Contact:RecipientEmail.
 builder.Services.AddWaslaContactMessages(builder.Configuration);
+// Registration drafts and mandatory owner phone verification (WAS-192): Wasla:Signup, and the SMS sender of
+// Wasla:Sms:Mode (missing or Disabled fails closed; Fake only in Development).
+builder.Services.AddWaslaRegistrationDrafts(builder.Configuration, builder.Environment);
 // Marketing and application host domains: outside Development they must be set to public host names (WAS-66).
 builder.Services.AddWaslaHostDomains(builder.Configuration, builder.Environment);
 builder.Services.AddWaslaHealthChecks();
@@ -159,6 +174,21 @@ app.Logger.LogInformation(
     app.Environment.EnvironmentName,
     authCookieSecurePolicy);
 app.Services.LogInternalListenerState(builder.Configuration);
+var pilotGate = app.Services.GetRequiredService<PilotApplicationGate>();
+if (pilotGate.ClosedForMissingNotice)
+{
+    app.Logger.LogWarning(
+        "The pilot application form stays closed: Wasla:PilotApplication:Enabled is true, but the privacy notice lacks {MissingNoticeFields} (Environment={Environment}; a draft notice is shown only in Development).",
+        string.Join(", ", pilotGate.MissingNoticeFields),
+        app.Environment.EnvironmentName);
+}
+else if (pilotGate.Enabled && pilotGate.NoticeIsDraft)
+{
+    app.Logger.LogWarning(
+        "The pilot application form is open with a draft privacy notice (Environment={Environment}); every other environment keeps it closed until {MissingNoticeFields} are set.",
+        app.Environment.EnvironmentName,
+        string.Join(", ", pilotGate.MissingNoticeFields));
+}
 
 // First, so that everything after it (rate-limit partitions, HTTPS redirection, logs) sees the forwarded client.
 app.UseWaslaTrustedProxies();
@@ -189,6 +219,10 @@ app.UseRateLimiter();
 
 app.UseMiddleware<TenantResolutionMiddleware>();
 app.UseMiddleware<PrintBridgeAuthMiddleware>();
+
+// Before authentication: a tenant logout that fails on the tenant database, in the session check or in the revocation,
+// gets the logout failure page instead of the error page.
+app.UseMiddleware<TenantLogoutFailureMiddleware>();
 
 app.UseAuthentication();
 app.UseAuthorization();

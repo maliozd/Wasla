@@ -141,7 +141,9 @@ public sealed class BusinessSubtypeFlowTests : IDisposable
             Options.Create(new TenantOnboardingOptions()),
             NullLogger<PendingRegistrationService>.Instance);
 
-        return await service.SubmitAsync(Request(codes), TestContext.Current.CancellationToken);
+        return await service.CreateAsync(
+            new VerifiedRegistration(Request(codes), "fake-hash", "+905321234567", DateTime.UtcNow),
+            TestContext.Current.CancellationToken);
     }
 
     private static PendingRegistrationRequest Request(IReadOnlyList<string> codes) =>
@@ -205,7 +207,7 @@ public sealed class BusinessSubtypeFlowTests : IDisposable
     private sealed class SelfServicePlanCatalog : IWaslaPlanCatalog
     {
         private static readonly WaslaPlanDefinition Starter = new(
-            "starter", "plan", "plan", null, [], false, false, false, 1, "cta", "devices");
+            "starter", "plan", "plan", null, [], false, false, "cta");
 
         public IReadOnlyList<WaslaPlanDefinition> GetPublicPlans() => [Starter];
         public string? NormalizePlanCode(string? planCode) => planCode;

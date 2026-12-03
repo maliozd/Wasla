@@ -1,11 +1,11 @@
 ﻿using Microsoft.EntityFrameworkCore;
-using Wasla.Domain.Entities.Customer;
+using Wasla.Domain.Entities.TenantDb;
 using Wasla.Infrastructure.Persistence.Tenant.Configurations;
 
 namespace Wasla.Infrastructure.Persistence.Tenant;
 
 /// <summary>
-/// Per-customer database context. One physical database per restaurant.
+/// Per-tenant database context. One physical database per restaurant.
 /// The connection string is resolved per-request/per-sync from CentralDb
 /// and passed in via ITenantDbContextFactory.
 /// </summary>
@@ -16,8 +16,10 @@ public class TenantDbContext : DbContext
     public DbSet<Branch> Branches => Set<Branch>();
     public DbSet<AppUser> AppUsers => Set<AppUser>();
     public DbSet<PasswordResetToken> PasswordResetTokens => Set<PasswordResetToken>();
+    public DbSet<TenantSession> TenantSessions => Set<TenantSession>();
     public DbSet<UserNotificationSettings> UserNotificationSettings => Set<UserNotificationSettings>();
     public DbSet<UserProductTourCompletion> UserProductTourCompletions => Set<UserProductTourCompletion>();
+    public DbSet<UserOrderActionPreference> UserOrderActionPreferences => Set<UserOrderActionPreference>();
     public DbSet<GuidedDemoSession> GuidedDemoSessions => Set<GuidedDemoSession>();
     public DbSet<UserGuidedSetupState> UserGuidedSetupStates => Set<UserGuidedSetupState>();
     public DbSet<TenantOperationalSettings> TenantOperationalSettings => Set<TenantOperationalSettings>();
@@ -36,8 +38,10 @@ public class TenantDbContext : DbContext
         modelBuilder.ApplyConfiguration(new BranchConfiguration());
         modelBuilder.ApplyConfiguration(new AppUserConfiguration());
         modelBuilder.ApplyConfiguration(new PasswordResetTokenConfiguration());
+        modelBuilder.ApplyConfiguration(new TenantSessionConfiguration());
         modelBuilder.ApplyConfiguration(new UserNotificationSettingsConfiguration());
         modelBuilder.ApplyConfiguration(new UserProductTourCompletionConfiguration());
+        modelBuilder.ApplyConfiguration(new UserOrderActionPreferenceConfiguration());
         modelBuilder.ApplyConfiguration(new GuidedDemoSessionConfiguration());
         modelBuilder.ApplyConfiguration(new UserGuidedSetupStateConfiguration());
         modelBuilder.ApplyConfiguration(new TenantOperationalSettingsConfiguration());

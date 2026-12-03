@@ -44,6 +44,12 @@ public sealed class ShellSnapshotFactory
         "Button.OpenLogsFolder",
         "Button.ResetConnection",
         "Reprint.Button",
+        "Shell.Activity.NeedsCheck",
+        "Shell.Printer.ServiceScope",
+        "Shell.History.Printed",
+        "Shell.History.NotPrinted",
+        "Shell.History.ConfirmPrinted",
+        "Shell.History.ConfirmNotPrinted",
         "Shell.Action.Connect",
         "Shell.Action.ChangeConnection",
         "Shell.Action.Reconnect",
@@ -98,7 +104,15 @@ public sealed class ShellSnapshotFactory
         "Shell.Diagnostics.Engine",
         "Shell.Diagnostics.LastError",
         "Shell.Diagnostics.None",
-        "Shell.Toast.Dismiss"
+        "Shell.Toast.Dismiss",
+        "Shell.Update.Title",
+        "Shell.Update.Help",
+        "Shell.Update.Installed",
+        "Shell.Update.Progress",
+        "Shell.Update.Check",
+        "Shell.Update.Start",
+        "Shell.Update.Retry",
+        "Shell.Update.Cancel"
     ];
 
     /// <summary>Resource keys this projection may emit as labels or details, in addition to <see cref="StringKeys"/>.</summary>
@@ -121,23 +135,29 @@ public sealed class ShellSnapshotFactory
         "Shell.Settings.TestModeOff",
         "Shell.Settings.Range",
         "Shell.Diagnostics.Unavailable",
-        "Shell.Device.Unknown"
+        "Shell.Device.Unknown",
+        .. ShellUpdates.ResourceKeys
     ];
 
     private readonly PrintBridgeLocalizer _localizer;
     private readonly PrintBridgeCultureService _cultureService;
-    private readonly PrintBridgeSettingsHolder? _settings;
+    private readonly IPrintBridgeSettingsView? _settings;
     private readonly IPrinterCatalog? _printers;
     private readonly Func<ShellBusyState> _busy;
     private readonly string? _webView2Version;
+    private readonly Func<string?, bool> _installedForThisUserOnly;
+    private readonly Func<ShellUpdateView> _update;
 
+    /// <param name="update">The update section (WAS-63); without it the section says updates are unavailable.</param>
     public ShellSnapshotFactory(
         PrintBridgeLocalizer localizer,
         PrintBridgeCultureService cultureService,
-        PrintBridgeSettingsHolder? settings = null,
+        IPrintBridgeSettingsView? settings = null,
         IPrinterCatalog? printers = null,
         Func<ShellBusyState>? busy = null,
-        string? webView2Version = null)
+        string? webView2Version = null,
+        Func<string?, bool>? installedForThisUser = null,
+        Func<ShellUpdateView>? update = null)
     {
         _localizer = localizer;
         _cultureService = cultureService;
@@ -145,6 +165,8 @@ public sealed class ShellSnapshotFactory
         _printers = printers;
         _busy = busy ?? (() => ShellBusyState.Idle);
         _webView2Version = webView2Version;
+        _installedForThisUserOnly = installedForThisUser ?? (_ => false);
+        _update = update ?? (() => ShellUpdates.Unavailable(localizer, ShellUpdateBusyView.Idle));
     }
 
     public ShellSnapshot Create(PrintBridgeRuntimeStatus status)
@@ -155,7 +177,10 @@ public sealed class ShellSnapshotFactory
             status.IsRunning ? "running" : "stopped",
             _localizer[status.IsRunning ? "Status.Running" : "Status.Stopped"]);
         var printerName = string.IsNullOrWhiteSpace(status.PrinterName) ? null : status.PrinterName.Trim();
-        var printerLabel = _localizer.GetPrinterHealthStatus(status.PrinterHealthStatus);
+        // WAS-61: the service cannot see a printer installed only in this user's profile; say so, with the fix.
+        var printerLabel = status.PrinterHealthStatus == PrinterHealthStatus.NotFound && _installedForThisUserOnly(status.PrinterName)
+            ? _localizer["Shell.Printer.UserOnly"]
+            : _localizer.GetPrinterHealthStatus(status.PrinterHealthStatus);
         var lastContact = FormatUtc(status.LastSuccessfulContactUtc);
 
         return new ShellSnapshot(
@@ -176,7 +201,8 @@ public sealed class ShellSnapshotFactory
                 lastContact,
                 FormatUtc(status.LastPrintTimeUtc),
                 status.JobsTodayCount,
-                status.FailedTodayCount),
+                status.FailedTodayCount,
+                status.UncertainJobsCount),
             LastJob: CreateLastJob(status.RecentJobs),
             Actions: CreateActions(status, connection.State),
             Busy: _busy(),
@@ -191,6 +217,7 @@ public sealed class ShellSnapshotFactory
                 TestModeLabel: _localizer[status.DryRun ? "Shell.Settings.TestModeOn" : "Shell.Settings.TestModeOff"]),
             DryRun: status.DryRun,
             Operational: CreateOperational(status),
+            Update: _update(),
             Languages: SupportedCultures.All
                 .Select(c => new ShellLanguageOption(c, SupportedCultures.GetNativeName(c)))
                 .ToArray(),
@@ -224,9 +251,12 @@ public sealed class ShellSnapshotFactory
     /// </summary>
     internal ShellActionsView CreateActions(PrintBridgeRuntimeStatus status, string connectionState)
     {
-        var token = _settings?.Connection.AgentToken;
-        var hasToken = !string.IsNullOrWhiteSpace(token);
-        var requiresReconnect = PrintBridgePollingGate.RequiresReconnectBeforeStart(token, status.LastIssue)
+        // While the app cannot use the engine (WAS-61: the service is not reachable, or cannot print), nothing is offered.
+        if (status.LastIssue is { IsServiceIssue: true })
+            return new ShellActionsView(false, false, false, false, false, false, false);
+
+        var hasToken = _settings?.HasSavedToken ?? false;
+        var requiresReconnect = PrintBridgePollingGate.RequiresReconnectBeforeStart(hasToken, status.LastIssue)
                                 || status.LastIssue?.Code == PrintBridgeRuntimeIssueCode.DuplicateInstallation
                                 || connectionState == ShellConnectionStates.NotConfigured;
         var configured = connectionState != ShellConnectionStates.NotConfigured;
@@ -317,6 +347,8 @@ public sealed class ShellSnapshotFactory
         PrinterHealthStatus.Ready => "ready",
         PrinterHealthStatus.NotFound => "notFound",
         PrinterHealthStatus.DryRun => "dryRun",
+        // WAS-216: Windows reports the printer offline, paused or failing; the label says which.
+        PrinterHealthStatus.Offline or PrinterHealthStatus.Paused or PrinterHealthStatus.Error => "unavailable",
         _ => "notConfigured"
     };
 

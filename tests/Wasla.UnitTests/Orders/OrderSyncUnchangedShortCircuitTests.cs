@@ -7,16 +7,19 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Wasla.Application.Abstractions.Orders;
 using Wasla.Application.Abstractions.Orders.Services;
 using Wasla.Application.Abstractions.Platform;
+using Wasla.Integrations.Platform;
 using Wasla.Application.Abstractions.Printing;
 using Wasla.Application.Orders;
-using Wasla.Application.Platform.Dtos;
-using Wasla.Domain.Entities.Customer;
+using Wasla.Integrations.Platform.Dtos;
+using Wasla.Domain.Entities.TenantDb;
 using Wasla.Domain.Enums;
 using Wasla.Infrastructure.Persistence.Tenant;
 using Wasla.Infrastructure.Platform.Mapping;
 using Wasla.Infrastructure.Realtime;
 using Wasla.Infrastructure.Services;
 using Wasla.Infrastructure.Sync;
+using Wasla.UnitTests.Platform;
+using Wasla.Infrastructure.Platform;
 
 namespace Wasla.UnitTests.Orders;
 
@@ -53,7 +56,7 @@ public sealed class OrderSyncUnchangedShortCircuitTests : IDisposable
         Assert.Equal(2, afterInsert.OptionIds.Length);
 
         _writes.Clear();
-        OrderSyncCustomerResult? last = null;
+        OrderSyncTenantResult? last = null;
         for (var i = 1; i < RepeatCount; i++)
         {
             var noisy = baseline with
@@ -130,7 +133,7 @@ public sealed class OrderSyncUnchangedShortCircuitTests : IDisposable
         var after = await ReadAsync(created.ExternalOrderId);
         Assert.Equal(before.Id, after.Id);
         Assert.Equal(before.CreatedAt, after.CreatedAt);
-        Assert.Equal(OrderStatus.Accepted, after.InternalStatus);
+        Assert.Equal(OrderStatus.Preparing, after.InternalStatus);
         Assert.Equal("Picking", after.PlatformStatus);
         Assert.NotNull(after.AcceptedAt);
         Assert.NotEqual(before.ItemIds, after.ItemIds);
@@ -367,16 +370,16 @@ public sealed class OrderSyncUnchangedShortCircuitTests : IDisposable
         await AssertUpdatedAsync(sync, order with { DeliveryFee = 18m, ServiceFee = 6m }, stored => Assert.Equal(6m, stored.ServiceFee));
         await AssertUpdatedAsync(
             sync,
-            order with { DeliveryFee = 18m, ServiceFee = 6m, PaymentMethod = PaymentMethod.Cash },
+            order with { DeliveryFee = 18m, ServiceFee = 6m, PaymentMethod = ProviderPaymentMethod.Cash },
             stored => Assert.Equal(PaymentMethod.Cash, stored.PaymentMethod));
         await AssertUpdatedAsync(
             sync,
-            order with { DeliveryFee = 18m, ServiceFee = 6m, PaymentMethod = PaymentMethod.Cash, PaymentStatus = PaymentStatus.Pending },
+            order with { DeliveryFee = 18m, ServiceFee = 6m, PaymentMethod = ProviderPaymentMethod.Cash, PaymentStatus = ProviderPaymentStatus.Pending },
             stored => Assert.Equal(PaymentStatus.Pending, stored.PaymentStatus));
         var later = OrderedAt.AddMinutes(5);
         await AssertUpdatedAsync(
             sync,
-            order with { DeliveryFee = 18m, ServiceFee = 6m, PaymentMethod = PaymentMethod.Cash, PaymentStatus = PaymentStatus.Pending, OrderedAtUtc = later },
+            order with { DeliveryFee = 18m, ServiceFee = 6m, PaymentMethod = ProviderPaymentMethod.Cash, PaymentStatus = ProviderPaymentStatus.Pending, OrderedAtUtc = later },
             stored => Assert.Equal(later, stored.CreatedAtPlatform));
         await AssertUpdatedAsync(
             sync,
@@ -384,8 +387,8 @@ public sealed class OrderSyncUnchangedShortCircuitTests : IDisposable
             {
                 DeliveryFee = 18m,
                 ServiceFee = 6m,
-                PaymentMethod = PaymentMethod.Cash,
-                PaymentStatus = PaymentStatus.Pending,
+                PaymentMethod = ProviderPaymentMethod.Cash,
+                PaymentStatus = ProviderPaymentStatus.Pending,
                 OrderedAtUtc = later,
                 CustomerName = "Mehmet Demir"
             },
@@ -396,8 +399,8 @@ public sealed class OrderSyncUnchangedShortCircuitTests : IDisposable
             {
                 DeliveryFee = 18m,
                 ServiceFee = 6m,
-                PaymentMethod = PaymentMethod.Cash,
-                PaymentStatus = PaymentStatus.Pending,
+                PaymentMethod = ProviderPaymentMethod.Cash,
+                PaymentStatus = ProviderPaymentStatus.Pending,
                 OrderedAtUtc = later,
                 CustomerName = "Mehmet Demir",
                 CustomerPhone = "5550000000"
@@ -409,8 +412,8 @@ public sealed class OrderSyncUnchangedShortCircuitTests : IDisposable
             {
                 DeliveryFee = 18m,
                 ServiceFee = 6m,
-                PaymentMethod = PaymentMethod.Cash,
-                PaymentStatus = PaymentStatus.Pending,
+                PaymentMethod = ProviderPaymentMethod.Cash,
+                PaymentStatus = ProviderPaymentStatus.Pending,
                 OrderedAtUtc = later,
                 CustomerName = "Mehmet Demir",
                 CustomerPhone = "5550000000",
@@ -423,8 +426,8 @@ public sealed class OrderSyncUnchangedShortCircuitTests : IDisposable
             {
                 DeliveryFee = 18m,
                 ServiceFee = 6m,
-                PaymentMethod = PaymentMethod.Cash,
-                PaymentStatus = PaymentStatus.Pending,
+                PaymentMethod = ProviderPaymentMethod.Cash,
+                PaymentStatus = ProviderPaymentStatus.Pending,
                 OrderedAtUtc = later,
                 CustomerName = "Mehmet Demir",
                 CustomerPhone = "5550000000",
@@ -569,7 +572,7 @@ public sealed class OrderSyncUnchangedShortCircuitTests : IDisposable
         await SyncAsync(sync, order);
         var ready = await ReadAsync(order.ExternalOrderId);
         Assert.Equal(OrderStatus.ReadyForPickup, ready.InternalStatus);
-        var actions = new OrderActionService(_db, [_client], NullTenantChangeNotifier.Instance, NullLogger<OrderActionService>.Instance);
+        var actions = new OrderActionService(_db, [_client], new PassthroughSecrets(), NullTenantChangeNotifier.Instance, NullLogger<OrderActionService>.Instance);
 
         // Pickup: refused before any provider call or status change; provider sync applies it.
         var manualPickup = await actions.MarkOnTheWayAsync(_tenantId, ready.Id, CancellationToken);
@@ -625,6 +628,7 @@ public sealed class OrderSyncUnchangedShortCircuitTests : IDisposable
         return new OrderSyncService(
             _db,
             [_client],
+            new PassthroughSecrets(),
             new DefaultOrderStatusMapper(NullLogger<DefaultOrderStatusMapper>.Instance),
             new NoAutoApprove(),
             new NoReceipts(),
@@ -632,10 +636,10 @@ public sealed class OrderSyncUnchangedShortCircuitTests : IDisposable
             NullLogger<OrderSyncService>.Instance);
     }
 
-    private async Task<OrderSyncCustomerResult> SyncAsync(OrderSyncService sync, params ExternalOrderDto[] orders)
+    private async Task<OrderSyncTenantResult> SyncAsync(OrderSyncService sync, params ExternalOrderDto[] orders)
     {
         _client.Set(orders);
-        return await sync.SyncCustomerWithResultAsync(_tenantId, CancellationToken);
+        return await sync.SyncTenantWithResultAsync(_tenantId, CancellationToken);
     }
 
     private async Task MoveCheckpointAsync(TimeSpan fromNow)
@@ -737,7 +741,7 @@ public sealed class OrderSyncUnchangedShortCircuitTests : IDisposable
         ];
 
         return new ExternalOrderDto(
-            FoodPlatform.TrendyolYemek,
+            ProviderPlatform.TrendyolYemek,
             externalOrderId,
             "TY-" + externalOrderId,
             orderedAtUtc ?? OrderedAt,
@@ -748,8 +752,8 @@ public sealed class OrderSyncUnchangedShortCircuitTests : IDisposable
             deliveryFee,
             serviceFee,
             total,
-            paymentMethod,
-            paymentStatus,
+            paymentMethod.ToProviderPaymentMethod(),
+            paymentStatus.ToProviderPaymentStatus(),
             externalStatus,
             rawPayloadJson,
             items,
@@ -810,23 +814,23 @@ public sealed class OrderSyncUnchangedShortCircuitTests : IDisposable
     {
         private IReadOnlyCollection<ExternalOrderDto> _orders = [];
 
-        public FoodPlatform Platform => FoodPlatform.TrendyolYemek;
+        public ProviderPlatform Platform => ProviderPlatform.TrendyolYemek;
         public TimeSpan? MaxFetchWindow => null;
 
         public void Set(params ExternalOrderDto[] orders) => _orders = orders;
 
-        public Task<IReadOnlyCollection<ExternalOrderDto>> FetchOrdersAsync(PlatformConnection connection, OrderFetchWindow window, CancellationToken ct) =>
+        public Task<IReadOnlyCollection<ExternalOrderDto>> FetchOrdersAsync(ProviderConnectionContext connection, OrderFetchWindow window, CancellationToken ct) =>
             Task.FromResult(_orders);
 
-        public Task AcceptOrderAsync(PlatformConnection connection, string externalOrderId, int preparationMinutes, CancellationToken ct) =>
+        public Task AcceptOrderAsync(ProviderConnectionContext connection, string externalOrderId, int preparationMinutes, CancellationToken ct) =>
             Task.CompletedTask;
 
-        public Task MarkInvoicedAsync(PlatformConnection connection, string externalOrderId, CancellationToken ct) =>
+        public Task MarkInvoicedAsync(ProviderConnectionContext connection, string externalOrderId, CancellationToken ct) =>
             Task.CompletedTask;
 
         public int MarkShippedCalls { get; private set; }
 
-        public Task MarkShippedAsync(PlatformConnection connection, string externalOrderId, CancellationToken ct)
+        public Task MarkShippedAsync(ProviderConnectionContext connection, string externalOrderId, CancellationToken ct)
         {
             MarkShippedCalls++;
             return Task.CompletedTask;
@@ -834,25 +838,25 @@ public sealed class OrderSyncUnchangedShortCircuitTests : IDisposable
 
         public int MarkDeliveredCalls { get; private set; }
 
-        public Task MarkDeliveredAsync(PlatformConnection connection, string externalOrderId, CancellationToken ct)
+        public Task MarkDeliveredAsync(ProviderConnectionContext connection, string externalOrderId, CancellationToken ct)
         {
             MarkDeliveredCalls++;
             return Task.CompletedTask;
         }
 
-        public Task RejectOrderAsync(PlatformConnection connection, string externalOrderId, IReadOnlyList<string> itemIdList, int reasonId, CancellationToken ct) =>
+        public Task RejectOrderAsync(ProviderConnectionContext connection, ProviderOrderReference order, int? reasonId, CancellationToken ct) =>
             Task.CompletedTask;
     }
 
     private sealed class NoAutoApprove : IOrderAutoApproveService
     {
-        public Task ProcessNewlyInsertedOrderAsync(Guid customerId, Guid orderId, OrderStatus insertedStatus, CancellationToken ct) =>
+        public Task ProcessNewlyInsertedOrderAsync(Guid tenantId, Guid orderId, OrderStatus insertedStatus, CancellationToken ct) =>
             Task.CompletedTask;
     }
 
     private sealed class NoReceipts : IOrderReceiptCreationService
     {
-        public Task TryCreateOnOrderAcceptedAsync(Guid customerId, Guid orderId, CancellationToken ct) =>
+        public Task TryCreateOnOrderAcceptedAsync(Guid tenantId, Guid orderId, CancellationToken ct) =>
             Task.CompletedTask;
     }
 
@@ -919,13 +923,13 @@ public sealed class OrderSyncUnchangedShortCircuitTests : IDisposable
 
         public SqliteTenantFactory(WriteCommandCollector writes) => _writes = writes;
 
-        public Task<TenantDbContext> CreateAsync(Guid customerId, CancellationToken ct)
+        public Task<TenantDbContext> CreateAsync(Guid tenantId, CancellationToken ct)
         {
-            if (!_connections.TryGetValue(customerId, out var connection))
+            if (!_connections.TryGetValue(tenantId, out var connection))
             {
                 connection = new SqliteConnection("DataSource=:memory:");
                 connection.Open();
-                _connections[customerId] = connection;
+                _connections[tenantId] = connection;
                 using var setup = new TestTenantDbContext(Options(connection));
                 setup.Database.EnsureCreated();
             }

@@ -17,7 +17,7 @@ using Wasla.Application.Abstractions.Security;
 using Wasla.Application.Abstractions.Tenant;
 using Wasla.Application.GuidedSetup;
 using Wasla.Domain.Entities.Central;
-using Wasla.Domain.Entities.Customer;
+using Wasla.Domain.Entities.TenantDb;
 using Wasla.Domain.Enums;
 using Wasla.Infrastructure.DependencyInjection;
 using Wasla.Infrastructure.Persistence.Central;
@@ -28,6 +28,7 @@ using Wasla.UnitTests.Platform;
 using Wasla.Web;
 using Wasla.Web.GuidedSetup;
 using Wasla.Web.Localization;
+using Wasla.Web.Reports.Export;
 using Wasla.Web.Realtime;
 using Wasla.Infrastructure.Security;
 using Wasla.Web.Security;
@@ -168,6 +169,8 @@ internal sealed class TenantVisualWebHost : IAsyncDisposable
         services.AddScoped<ITenantNavigationAuthorizationService, TenantNavigationAuthorizationService>();
         services.AddWaslaTenantLandingPages();
         services.AddScoped<IGuidedSetupCoordinator, GuidedSetupCoordinator>();
+        // The report export endpoint's gate, as in Web Program.cs (WAS-184).
+        services.AddWaslaReportExports();
         services.AddAuthorization(options =>
         {
             AddTenantRolePolicy(options, TenantPolicies.TenantOwner, UserRole.Owner);
@@ -286,9 +289,15 @@ internal sealed class TenantVisualWebHost : IAsyncDisposable
     /// </summary>
     public string? ServerErrors => _serverErrors.Describe();
 
+    /// <summary>
+    /// The same as <see cref="ServerErrors"/>, limited to the requests for one of <paramref name="paths"/> (a page and
+    /// the files it loads), or null when there were none.
+    /// </summary>
+    public string? ServerErrorsFor(params PathString[] paths) => _serverErrors.Describe(paths);
+
     private sealed class ServerErrorLog
     {
-        private readonly System.Collections.Concurrent.ConcurrentStack<string> _errors = new();
+        private readonly System.Collections.Concurrent.ConcurrentStack<(PathString Path, string Line)> _errors = new();
 
         public void Add(PathString path, Exception exception)
         {
@@ -297,10 +306,17 @@ internal sealed class TenantVisualWebHost : IAsyncDisposable
                 .Select(f => f.GetMethod())
                 .FirstOrDefault(m => m?.DeclaringType?.FullName?.StartsWith("Wasla.", StringComparison.Ordinal) == true);
             var where = frame is null ? "" : $" @ {frame.DeclaringType!.FullName}.{frame.Name}";
-            _errors.Push($"{path}: {root.GetType().Name}: {root.Message}{where}");
+            _errors.Push((path, $"{path}: {root.GetType().Name}: {root.Message}{where}"));
         }
 
-        public string? Describe() => _errors.IsEmpty ? null : $"{_errors.Count} server error(s), newest: {string.Join(" | ", _errors.Take(3))}";
+        public string? Describe() => Describe(_errors.ToArray());
+
+        public string? Describe(PathString[] paths) =>
+            Describe(_errors.Where(e => paths.Any(p => p.Equals(e.Path, StringComparison.OrdinalIgnoreCase))).ToArray());
+
+        private static string? Describe((PathString Path, string Line)[] newestFirst) => newestFirst.Length == 0
+            ? null
+            : $"{newestFirst.Length} server error(s), newest: {string.Join(" | ", newestFirst.Take(3).Select(e => e.Line))}";
     }
 
     /// <summary>
@@ -486,12 +502,12 @@ internal sealed class TenantVisualWebHost : IAsyncDisposable
 
         db.PlatformConnections.Add(new PlatformConnection
         {
-            Platform = FoodPlatform.Yemeksepeti, StoreId = "YS-1001", EncryptedApiKey = SecretMarkers.ApiKey,
+            Platform = FoodPlatform.Yemeksepeti, StoreId = YemeksepetiStoreId, EncryptedApiKey = SecretMarkers.ApiKey,
             EncryptedApiSecret = SecretMarkers.ApiSecret, IsActive = true, LastSyncAttempt = now.AddSeconds(-30), LastSuccessfulSync = now.AddSeconds(-30)
         });
         db.PlatformConnections.Add(new PlatformConnection
         {
-            Platform = FoodPlatform.TrendyolYemek, StoreId = "TY-2002", SupplierId = "5501", EncryptedApiKey = SecretMarkers.ApiKey,
+            Platform = FoodPlatform.TrendyolYemek, StoreId = TrendyolStoreId, SupplierId = TrendyolSupplierId, EncryptedApiKey = SecretMarkers.ApiKey,
             EncryptedApiSecret = SecretMarkers.ApiSecret, IsActive = true, LastSyncAttempt = now.AddMinutes(-1), LastSuccessfulSync = now.AddHours(-3),
             ConsecutiveFailures = 4, CircuitOpenUntil = now.AddMinutes(10)
         });
@@ -499,7 +515,7 @@ internal sealed class TenantVisualWebHost : IAsyncDisposable
         var orders = new[]
         {
             Order(DetailOrderId, FoodPlatform.Yemeksepeti, "YS-48211", OrderStatus.New, "Zeynep Kaya", 412.50m, now.AddMinutes(-2), "Please ring the bell twice."),
-            Order(Guid.NewGuid(), FoodPlatform.TrendyolYemek, "TY-77310", OrderStatus.Accepted, "Can Demir", 238.00m, now.AddMinutes(-6), null),
+            Order(Guid.NewGuid(), FoodPlatform.TrendyolYemek, "TY-77310", OrderStatus.Preparing, "Can Demir", 238.00m, now.AddMinutes(-6), null),
             Order(Guid.NewGuid(), FoodPlatform.GetirYemek, "GY-10944", OrderStatus.Preparing, "Elif Şahin", 189.90m, now.AddMinutes(-11), null),
             Order(Guid.NewGuid(), FoodPlatform.Yemeksepeti, "YS-48190", OrderStatus.ReadyForPickup, "Burak Yılmaz", 655.00m, now.AddMinutes(-18), "No cutlery."),
             Order(Guid.NewGuid(), FoodPlatform.TrendyolYemek, "TY-77288", OrderStatus.OnTheWay, "Selin Arslan", 302.40m, now.AddMinutes(-31), null),
@@ -514,6 +530,24 @@ internal sealed class TenantVisualWebHost : IAsyncDisposable
         db.PrintJobs.Add(new PrintJob { OrderId = orders[3].Id, Type = PrintJobType.Receipt, Status = PrintJobStatus.Pending, PayloadJson = "{}" });
     }
 
+    private const string YemeksepetiStoreId = "YS-1001";
+    private const string TrendyolStoreId = "TY-2002";
+    private const string TrendyolSupplierId = "5501";
+
+    /// <summary>
+    /// The store of the connection this host seeds for <paramref name="platform"/> (none for Getir). An order seeded
+    /// for the platform records it, as an order imported under that connection would (WAS-241).
+    /// </summary>
+    public static string? StoreIdOf(FoodPlatform platform) => platform switch
+    {
+        FoodPlatform.Yemeksepeti => YemeksepetiStoreId,
+        FoodPlatform.TrendyolYemek => TrendyolStoreId,
+        _ => null
+    };
+
+    /// <summary>The supplier of the connection this host seeds for <paramref name="platform"/>, recorded with <see cref="StoreIdOf"/>.</summary>
+    public static string? SupplierIdOf(FoodPlatform platform) => platform == FoodPlatform.TrendyolYemek ? TrendyolSupplierId : null;
+
     private static Order Order(Guid id, FoodPlatform platform, string code, OrderStatus status, string customer, decimal total,
         DateTime receivedAt, string? note, DateTime? deliveredAt = null) => new()
     {
@@ -522,6 +556,8 @@ internal sealed class TenantVisualWebHost : IAsyncDisposable
         ExternalOrderId = code,
         ExternalOrderCode = code,
         IdempotencyKey = $"{platform}:{code}",
+        StoreId = StoreIdOf(platform),
+        SupplierId = SupplierIdOf(platform),
         InternalStatus = status,
         PlatformStatus = status.ToString(),
         CustomerName = customer,

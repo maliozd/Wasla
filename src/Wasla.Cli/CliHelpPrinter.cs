@@ -45,7 +45,13 @@ internal static class CliHelpPrinter
 
     private static readonly string[] AccountCommands =
     [
+        "create-user",
         "reset-password"
+    ];
+
+    private static readonly string[] DataProtectionCommands =
+    [
+        "pilot-applications-retention"
     ];
 
     private static readonly HashSet<string> AllCommands = new(
@@ -53,6 +59,7 @@ internal static class CliHelpPrinter
             .Concat(MigrationCommands)
             .Concat(CentralAdminCommands)
             .Concat(AccountCommands)
+            .Concat(DataProtectionCommands)
             .Concat(UtilityCommands),
         StringComparer.OrdinalIgnoreCase);
 
@@ -78,7 +85,7 @@ internal static class CliHelpPrinter
         Console.WriteLine("Migration commands:");
         Console.WriteLine("  migrate-central           Apply pending CentralDb migrations.");
         Console.WriteLine("  seed-turkey-reference-data Seed all 81 Turkish cities and districts into CentralDb.");
-        Console.WriteLine("  seed-address-reference-data Import address reference data (country, city, district; neighborhoods/streets when files are available).");
+        Console.WriteLine("  seed-address-reference-data Import address reference data (country, city, district; with --source the neighbourhood and street catalog).");
         Console.WriteLine("  migrate-tenant            Apply pending TenantDb migrations for one tenant.");
         Console.WriteLine("  migrate-all-tenants       Apply pending TenantDb migrations for all active tenants.");
         Console.WriteLine("  migration-status          Show CentralDb and TenantDb migration status; --require-current gates a release.");
@@ -91,7 +98,12 @@ internal static class CliHelpPrinter
         Console.WriteLine();
 
         Console.WriteLine("Account commands:");
+        Console.WriteLine("  create-user               Add a user with a role to an existing active tenant.");
         Console.WriteLine("  reset-password            Reset an existing central or tenant user password.");
+        Console.WriteLine();
+
+        Console.WriteLine("Data protection commands:");
+        Console.WriteLine("  pilot-applications-retention Delete pilot applications 90 days after their last activity; --dry-run lists them only.");
         Console.WriteLine();
 
         Console.WriteLine("Utility commands:");
@@ -305,6 +317,29 @@ internal static class CliHelpPrinter
                 Console.WriteLine("  dotnet run --project src\\Wasla.Cli -- reset-central-admin-password --email admin@Wasla.com --password \"NewPassword123!\"");
                 return;
 
+            case "create-user":
+                Console.WriteLine("create-user");
+                Console.WriteLine();
+                Console.WriteLine("Adds a user to an existing, active tenant's database. A local administrative command for");
+                Console.WriteLine("server operators: it needs ENCRYPTION_MASTER_KEY and access to CentralDb and the tenant");
+                Console.WriteLine("database. Tenant Owners add users on the Web panel's Users page (/settings/users) instead.");
+                Console.WriteLine();
+                Console.WriteLine("--role is one of: Owner, Manager, Kitchen, Cashier, Viewer (by name).");
+                Console.WriteLine("--email must be a valid email address that no user of this tenant has yet.");
+                Console.WriteLine("--password must have at least 8 characters. Only its BCrypt hash is stored; it is never printed.");
+                Console.WriteLine("Nothing is created when a check fails.");
+                Console.WriteLine();
+                Console.WriteLine("--password is visible in shell history and in the process list while the command runs.");
+                Console.WriteLine("To keep the real password out of both, create the user with a temporary password and set");
+                Console.WriteLine("the real one with reset-password --scope tenant, which prompts for it.");
+                Console.WriteLine();
+                Console.WriteLine("Usage:");
+                Console.WriteLine("  create-user --tenant-slug <slug> --email <email> --password <password> --role <role> [--name <full name>]");
+                Console.WriteLine();
+                Console.WriteLine("Example:");
+                Console.WriteLine("  dotnet run --project src\\Wasla.Cli -- create-user --tenant-slug demo --email kitchen@example.com --password \"Fake-password-1\" --role Kitchen --name \"Demo Kitchen\"");
+                return;
+
             case "reset-password":
                 Console.WriteLine("reset-password");
                 Console.WriteLine();
@@ -336,6 +371,18 @@ internal static class CliHelpPrinter
                 Console.WriteLine("  meal-webhook-integrator --action show|enable|disable|test-order --name <name> --token-file <path>");
                 return;
 
+            case "pilot-applications-retention":
+                Console.WriteLine("pilot-applications-retention");
+                Console.WriteLine();
+                Console.WriteLine("Deletes pilot applications whose last activity (received, status change or recorded contact) is 90 days or more ago,");
+                Console.WriteLine("each in its own transaction with a destruction record (ids and codes only), skipping one whose team notification is");
+                Console.WriteLine("being sent. Then removes destruction records older than three years. Contact form messages are never touched.");
+                Console.WriteLine("Prints ids, statuses and UTC dates only. Exit code 1 when a deletion failed; the next run tries again.");
+                Console.WriteLine();
+                Console.WriteLine("Usage:");
+                Console.WriteLine("  pilot-applications-retention [--dry-run] [--batch-size <1-1000>]");
+                return;
+
             case "meal-webhook-inbox":
                 Console.WriteLine("meal-webhook-inbox");
                 Console.WriteLine();
@@ -352,6 +399,23 @@ internal static class CliHelpPrinter
                 Console.WriteLine("Lists central admin users (safe output only).");
                 Console.WriteLine("Usage:");
                 Console.WriteLine("  list-central-admins");
+                return;
+
+            case "seed-address-reference-data":
+                Console.WriteLine("seed-address-reference-data");
+                Console.WriteLine();
+                Console.WriteLine("Usage:");
+                Console.WriteLine("  seed-address-reference-data [--source <data/jsonl folder>] [--dry-run] [--report <file.json>]");
+                Console.WriteLine();
+                Console.WriteLine("Without --source: seeds the country, Türkiye's cities and districts, and imports no neighbourhood or street.");
+                Console.WriteLine("With --source: also imports the pinned neighbourhood and street catalog. Every source file is first");
+                Console.WriteLine("checked against the embedded manifest (size and SHA-256); any difference stops the command.");
+                Console.WriteLine("--dry-run validates and plans against CentralDb and writes nothing, not even cities and districts.");
+                Console.WriteLine("Existing rows keep their ids and names; nothing is deleted or deactivated. A stopped import is");
+                Console.WriteLine("resumed by running it again. See docs/operations/address-reference-data.md.");
+                Console.WriteLine();
+                Console.WriteLine("Example:");
+                Console.WriteLine("  dotnet run --project src\\Wasla.Cli -- seed-address-reference-data --source /srv/turkey-geo-api/data/jsonl --dry-run --report dry-run.json");
                 return;
 
             default:

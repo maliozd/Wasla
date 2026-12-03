@@ -2,18 +2,20 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 using Wasla.Application.Abstractions.Orders;
 using Wasla.Application.Abstractions.Platform;
+using Wasla.Integrations.Platform;
 using Wasla.Application.Abstractions.PlatformConnections;
 using Wasla.Application.Abstractions.Printing;
 using Wasla.Application.Abstractions.Security;
-using Wasla.Application.Platform.Dtos;
+using Wasla.Integrations.Platform.Dtos;
 using Wasla.Application.PlatformConnections;
-using Wasla.Domain.Entities.Customer;
+using Wasla.Domain.Entities.TenantDb;
 using Wasla.Domain.Enums;
 using Wasla.Infrastructure.Platform.Mapping;
 using Wasla.Infrastructure.Realtime;
 using Wasla.Infrastructure.Services;
 using Wasla.Infrastructure.Sync;
 using Wasla.UnitTests.Setup;
+using Wasla.Infrastructure.Platform;
 
 namespace Wasla.UnitTests.Platform;
 
@@ -44,7 +46,7 @@ public sealed class PlatformConnectionRemovalTests : IDisposable
         await _tenants.SeedSettingsAsync(_tenant, TenantOperationalMode.Live);
         var id = await AddConnectionAsync(_tenant, FoodPlatform.TrendyolYemek, "TY-STORE-1");
         _trendyol.Orders = [Order("ty-1")];
-        Assert.Equal(1, (await Sync().SyncCustomerWithResultAsync(_tenant, Ct)).InsertedCount);
+        Assert.Equal(1, (await Sync().SyncTenantWithResultAsync(_tenant, Ct)).InsertedCount);
         await using (var db = await _tenants.CreateAsync(_tenant, Ct))
         {
             db.IntegrationErrors.Add(new IntegrationError
@@ -83,8 +85,8 @@ public sealed class PlatformConnectionRemovalTests : IDisposable
         await AddConnectionAsync(_tenant, FoodPlatform.Yemeksepeti, "YS-STORE-1");
 
         Assert.True(await Connections().RemoveAsync(_tenant, trendyol, Ct));
-        var current = await Sync().SyncCustomerWithResultAsync(_tenant, Ct);
-        var backfill = await Sync().BackfillCustomerAsync(_tenant, Ct);
+        var current = await Sync().SyncTenantWithResultAsync(_tenant, Ct);
+        var backfill = await Sync().BackfillTenantAsync(_tenant, Ct);
 
         Assert.Equal(0, _trendyol.Fetches);
         Assert.Equal(1, _yemeksepeti.Fetches);
@@ -142,7 +144,7 @@ public sealed class PlatformConnectionRemovalTests : IDisposable
         // The operator removes the Trendyol connection while the Worker is fetching its orders.
         _trendyol.DuringFetch = () => Connections().RemoveAsync(_tenant, trendyol, CancellationToken.None);
 
-        var result = await Sync().SyncCustomerWithResultAsync(_tenant, Ct);
+        var result = await Sync().SyncTenantWithResultAsync(_tenant, Ct);
 
         Assert.Equal((2, 0, 2), (result.ConnectionCount, result.FailedConnections, result.InsertedCount));
         await using var db = await _tenants.CreateAsync(_tenant, Ct);
@@ -154,7 +156,7 @@ public sealed class PlatformConnectionRemovalTests : IDisposable
 
         // The next pass does not load the removed connection.
         _trendyol.Fetches = 0;
-        Assert.Equal(0, (await Sync().SyncCustomerWithResultAsync(_tenant, Ct)).FailedConnections);
+        Assert.Equal(0, (await Sync().SyncTenantWithResultAsync(_tenant, Ct)).FailedConnections);
         Assert.Equal(0, _trendyol.Fetches);
     }
 
@@ -168,7 +170,7 @@ public sealed class PlatformConnectionRemovalTests : IDisposable
         _yemeksepeti.Orders = [Order("ys-1", FoodPlatform.Yemeksepeti, "CREATED")];
         _yemeksepeti.DuringFetch = () => Connections().RemoveAsync(_tenant, trendyol, CancellationToken.None);
 
-        var result = await Sync().SyncCustomerWithResultAsync(_tenant, Ct);
+        var result = await Sync().SyncTenantWithResultAsync(_tenant, Ct);
 
         Assert.Equal(1, _yemeksepeti.Fetches);
         Assert.Equal(0, _trendyol.Fetches);
@@ -187,6 +189,7 @@ public sealed class PlatformConnectionRemovalTests : IDisposable
         new(
             _tenants,
             new IFoodPlatformClient[] { _trendyol, _yemeksepeti },
+            new PassthroughSecrets(),
             new DefaultOrderStatusMapper(NullLogger<DefaultOrderStatusMapper>.Instance),
             new NoAutoApprove(),
             new NoReceipts(),
@@ -221,7 +224,7 @@ public sealed class PlatformConnectionRemovalTests : IDisposable
 
     private static ExternalOrderDto Order(string externalOrderId, FoodPlatform platform = FoodPlatform.TrendyolYemek, string status = "Created") =>
         new(
-            Platform: platform,
+            Platform: platform.ToProviderPlatform(),
             ExternalOrderId: externalOrderId,
             ExternalOrderCode: "N-" + externalOrderId,
             OrderedAtUtc: DateTime.UtcNow.AddMinutes(-3),
@@ -232,8 +235,8 @@ public sealed class PlatformConnectionRemovalTests : IDisposable
             DeliveryFee: 0m,
             ServiceFee: 0m,
             Total: 150m,
-            PaymentMethod: PaymentMethod.CreditCard,
-            PaymentStatus: PaymentStatus.Paid,
+            PaymentMethod: ProviderPaymentMethod.CreditCard,
+            PaymentStatus: ProviderPaymentStatus.Paid,
             ExternalStatus: status,
             RawPayloadJson: "{}",
             Items:
@@ -251,11 +254,11 @@ public sealed class PlatformConnectionRemovalTests : IDisposable
 
         public int Fetches { get; set; }
 
-        public FoodPlatform Platform => platform;
+        public ProviderPlatform Platform => platform.ToProviderPlatform();
 
         public TimeSpan? MaxFetchWindow => null;
 
-        public async Task<IReadOnlyCollection<ExternalOrderDto>> FetchOrdersAsync(PlatformConnection connection, OrderFetchWindow window, CancellationToken ct)
+        public async Task<IReadOnlyCollection<ExternalOrderDto>> FetchOrdersAsync(ProviderConnectionContext connection, OrderFetchWindow window, CancellationToken ct)
         {
             Fetches++;
             var during = DuringFetch;
@@ -265,27 +268,27 @@ public sealed class PlatformConnectionRemovalTests : IDisposable
             return Orders;
         }
 
-        public Task AcceptOrderAsync(PlatformConnection connection, string externalOrderId, int preparationMinutes, CancellationToken ct) => Task.CompletedTask;
+        public Task AcceptOrderAsync(ProviderConnectionContext connection, string externalOrderId, int preparationMinutes, CancellationToken ct) => Task.CompletedTask;
 
-        public Task MarkInvoicedAsync(PlatformConnection connection, string externalOrderId, CancellationToken ct) => Task.CompletedTask;
+        public Task MarkInvoicedAsync(ProviderConnectionContext connection, string externalOrderId, CancellationToken ct) => Task.CompletedTask;
 
-        public Task MarkShippedAsync(PlatformConnection connection, string externalOrderId, CancellationToken ct) => Task.CompletedTask;
+        public Task MarkShippedAsync(ProviderConnectionContext connection, string externalOrderId, CancellationToken ct) => Task.CompletedTask;
 
-        public Task MarkDeliveredAsync(PlatformConnection connection, string externalOrderId, CancellationToken ct) => Task.CompletedTask;
+        public Task MarkDeliveredAsync(ProviderConnectionContext connection, string externalOrderId, CancellationToken ct) => Task.CompletedTask;
 
-        public Task RejectOrderAsync(PlatformConnection connection, string externalOrderId, IReadOnlyList<string> itemIdList, int reasonId, CancellationToken ct) =>
+        public Task RejectOrderAsync(ProviderConnectionContext connection, ProviderOrderReference order, int? reasonId, CancellationToken ct) =>
             Task.CompletedTask;
     }
 
     private sealed class NoAutoApprove : IOrderAutoApproveService
     {
-        public Task ProcessNewlyInsertedOrderAsync(Guid customerId, Guid orderId, OrderStatus insertedStatus, CancellationToken ct) =>
+        public Task ProcessNewlyInsertedOrderAsync(Guid tenantId, Guid orderId, OrderStatus insertedStatus, CancellationToken ct) =>
             Task.CompletedTask;
     }
 
     private sealed class NoReceipts : IOrderReceiptCreationService
     {
-        public Task TryCreateOnOrderAcceptedAsync(Guid customerId, Guid orderId, CancellationToken ct) => Task.CompletedTask;
+        public Task TryCreateOnOrderAcceptedAsync(Guid tenantId, Guid orderId, CancellationToken ct) => Task.CompletedTask;
     }
 
     private sealed class PassthroughSecrets : ISecretManager

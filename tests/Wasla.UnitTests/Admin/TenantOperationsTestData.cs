@@ -3,7 +3,7 @@ using System.Data.Common;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Wasla.Domain.Entities.Central;
-using Wasla.Domain.Entities.Customer;
+using Wasla.Domain.Entities.TenantDb;
 using Wasla.Domain.Enums;
 using Wasla.Infrastructure.Persistence.Central;
 using Wasla.Infrastructure.Persistence.Tenant;
@@ -102,6 +102,41 @@ internal sealed class SqlCommandCounter : DbCommandInterceptor
     }
 }
 
+/// <summary>
+/// Records each query a context runs: its text and query tag, its parameters and the bytes of their values (a list of ids
+/// sent to the database would grow them), and how many reads EF made on its result (each row, plus the read that finds the
+/// end).
+/// </summary>
+internal sealed class SqlStatementRecorder : DbCommandInterceptor
+{
+    private readonly ConcurrentQueue<RecordedStatement> _statements = new();
+
+    public IReadOnlyList<RecordedStatement> Statements => _statements.ToArray();
+
+    public override InterceptionResult DataReaderDisposing(DbCommand command, DataReaderDisposingEventData eventData, InterceptionResult result)
+    {
+        var parameterBytes = command.Parameters.Cast<DbParameter>()
+            .Sum(p => System.Text.Encoding.UTF8.GetByteCount(
+                Convert.ToString(p.Value, System.Globalization.CultureInfo.InvariantCulture) ?? string.Empty));
+        _statements.Enqueue(new RecordedStatement(
+            command.CommandText,
+            TagOf(command.CommandText),
+            command.Parameters.Count,
+            parameterBytes,
+            eventData.ReadCount));
+        return result;
+    }
+
+    private static string? TagOf(string sql) =>
+        sql.StartsWith("-- ", StringComparison.Ordinal) ? sql[3..sql.IndexOf('\n', StringComparison.Ordinal)].Trim() : null;
+}
+
+internal sealed record RecordedStatement(string Sql, string? Tag, int ParameterCount, int ParameterBytes, int Reads)
+{
+    public bool ReadsDevices =>
+        Sql.Contains("\"PrintBridgeDevices\"", StringComparison.Ordinal) || Sql.Contains("[PrintBridgeDevices]", StringComparison.Ordinal);
+}
+
 /// <summary>A file-backed SQLite CentralDb for one test.</summary>
 internal sealed class CentralTestDatabase : IDisposable
 {
@@ -126,6 +161,9 @@ internal sealed class CentralTestDatabase : IDisposable
             builder.AddInterceptors(Counter);
         return new CentralDbContext(builder.Options);
     }
+
+    public CentralDbContext CreateContextWith(params IInterceptor[] interceptors) =>
+        new(new DbContextOptionsBuilder<CentralDbContext>().UseSqlite(ConnectionString).AddInterceptors(interceptors).Options);
 
     public Tenant AddTenant(
         string slug,
@@ -171,6 +209,27 @@ internal sealed class CentralTestDatabase : IDisposable
 
         db.SaveChanges();
         return tenant;
+    }
+
+    /// <summary>Adds <paramref name="count"/> active devices in one save, named "Bulk 0000" onwards.</summary>
+    public void AddDevices(Guid tenantId, int count, DateTime? lastSeenAt)
+    {
+        using var db = CreateContext();
+        for (var i = 0; i < count; i++)
+        {
+            db.PrintBridgeDevices.Add(new PrintBridgeDevice
+            {
+                TenantId = tenantId,
+                Name = $"Bulk {i:0000}",
+                TokenHash = SecretMarkers.TokenHash + Guid.NewGuid().ToString("N"),
+                IsActive = true,
+                LastSeenAt = lastSeenAt,
+                AppVersion = "1.4.2",
+                InstallationId = Guid.NewGuid()
+            });
+        }
+
+        db.SaveChanges();
     }
 
     public void AddDevice(Guid tenantId, string name, bool isActive, DateTime? lastSeenAt, DateTime? removedAt = null)
@@ -253,9 +312,27 @@ internal sealed class SqliteSchemaTenantDbContext(DbContextOptions<TenantDbConte
 /// </summary>
 internal sealed class RecordingTenantDbFactory : ITenantDbContextFactory, IDisposable
 {
-    private readonly string _directory = Directory.CreateTempSubdirectory("wasla-tenants-").FullName;
+    private readonly string _directory;
+    private readonly bool _ownsDirectory;
     private readonly ConcurrentQueue<Guid> _opened = new();
     private readonly ConcurrentDictionary<Guid, Func<CancellationToken, Task<TenantDbContext>>> _overrides = new();
+
+    /// <summary>Over a new temporary folder, deleted when this factory is disposed.</summary>
+    public RecordingTenantDbFactory()
+        : this(Directory.CreateTempSubdirectory("wasla-tenants-").FullName, ownsDirectory: true)
+    {
+    }
+
+    /// <summary>
+    /// Over the database files in <paramref name="directory"/>, with its own record of opened tenants and its own
+    /// overrides. With <paramref name="ownsDirectory"/> false the files outlive this factory (see
+    /// <c>TenantSessionStorage</c>).
+    /// </summary>
+    public RecordingTenantDbFactory(string directory, bool ownsDirectory)
+    {
+        _directory = directory;
+        _ownsDirectory = ownsDirectory;
+    }
 
     public IReadOnlyList<Guid> Opened => _opened.ToArray();
 
@@ -266,13 +343,13 @@ internal sealed class RecordingTenantDbFactory : ITenantDbContextFactory, IDispo
 
     public void Override(Guid tenantId, Func<CancellationToken, Task<TenantDbContext>> create) => _overrides[tenantId] = create;
 
-    public Task<TenantDbContext> CreateAsync(Guid customerId, CancellationToken ct)
+    public Task<TenantDbContext> CreateAsync(Guid tenantId, CancellationToken ct)
     {
-        _opened.Enqueue(customerId);
-        if (_overrides.TryGetValue(customerId, out var create))
+        _opened.Enqueue(tenantId);
+        if (_overrides.TryGetValue(tenantId, out var create))
             return create(ct);
 
-        return Task.FromResult(new TenantDbContext(Options(ConnectionStringFor(customerId))));
+        return Task.FromResult(new TenantDbContext(Options(ConnectionStringFor(tenantId))));
     }
 
     /// <summary>Creates the tenant schema and records the given migrations as applied (all of this build's by default).</summary>
@@ -309,6 +386,8 @@ internal sealed class RecordingTenantDbFactory : ITenantDbContextFactory, IDispo
     // Pooling=False: closing a connection closes the file, so there is no pool to clear (see OwnedSqlitePools).
     public void Dispose()
     {
+        if (!_ownsDirectory)
+            return;
         try { Directory.Delete(_directory, recursive: true); } catch (IOException) { } catch (UnauthorizedAccessException) { }
     }
 }

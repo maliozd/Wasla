@@ -48,6 +48,7 @@ public sealed class PrintBridgeLocalizer
         LocalPrintJobStatus.Printed => GetString("JobStatus.Printed"),
         LocalPrintJobStatus.Failed => GetString("JobStatus.Failed"),
         LocalPrintJobStatus.Skipped => GetString("JobStatus.Skipped"),
+        LocalPrintJobStatus.Uncertain => GetString("JobStatus.Uncertain"),
         _ => status.ToString()
     };
 
@@ -58,6 +59,7 @@ public sealed class PrintBridgeLocalizer
         LocalPrintJobStatus.Received => GetString("JobStatusBadge.Pending"),
         LocalPrintJobStatus.Failed => GetString("JobStatusBadge.Failed"),
         LocalPrintJobStatus.Skipped => GetString("JobStatusBadge.Skipped"),
+        LocalPrintJobStatus.Uncertain => GetString("JobStatusBadge.Uncertain"),
         _ => GetJobStatus(status)
     };
 
@@ -151,6 +153,9 @@ public sealed class PrintBridgeLocalizer
         PrinterHealthStatus.NotConfigured => GetString("PrinterStatus.NotConfigured"),
         PrinterHealthStatus.NotFound => GetString("PrinterStatus.NotFound"),
         PrinterHealthStatus.DryRun => GetString("PrinterStatus.DryRun"),
+        PrinterHealthStatus.Offline => GetString("PrinterStatus.Offline"),
+        PrinterHealthStatus.Paused => GetString("PrinterStatus.Paused"),
+        PrinterHealthStatus.Error => GetString("PrinterStatus.Error"),
         _ => GetString("PrinterStatus.NotConfigured")
     };
 

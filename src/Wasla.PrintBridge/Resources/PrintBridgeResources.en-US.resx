@@ -66,6 +66,9 @@
   <data name="Connection.RequestFailed" xml:space="preserve">
     <value>Print Bridge request failed (HTTP {0}).</value>
   </data>
+  <data name="Connection.RedirectNotFollowed" xml:space="preserve">
+    <value>The server redirected the request to another address, and Print Bridge does not follow redirects. Enter the Wasla Web Panel URL exactly as shown on the Wasla Web Print Bridge setup page.</value>
+  </data>
   <data name="Connection.ServerUnavailable" xml:space="preserve">
     <value>Wasla server is unavailable. Try again later.</value>
   </data>
@@ -139,7 +142,7 @@
     <value>Pending</value>
   </data>
   <data name="JobStatus.Printed" xml:space="preserve">
-    <value>Printed</value>
+    <value>Sent to printer</value>
   </data>
   <data name="JobStatus.Printing" xml:space="preserve">
     <value>Printing</value>
@@ -154,7 +157,7 @@
     <value>○ Pending</value>
   </data>
   <data name="JobStatusBadge.Printed" xml:space="preserve">
-    <value>✓ Printed</value>
+    <value>✓ Sent to printer</value>
   </data>
   <data name="JobStatusBadge.Printing" xml:space="preserve">
     <value>⏳ Printing</value>
@@ -394,7 +397,7 @@
     <value>Not found</value>
   </data>
   <data name="PrinterStatus.Ready" xml:space="preserve">
-    <value>Ready</value>
+    <value>No problem reported</value>
   </data>
   <data name="Reprint.AlreadyPending" xml:space="preserve">
     <value>An active print job already exists for this order.</value>
@@ -427,7 +430,7 @@
     <value>● {0}</value>
   </data>
   <data name="Tray.Exit" xml:space="preserve">
-    <value>Exit</value>
+    <value>Close app (printing continues)</value>
   </data>
   <data name="Tray.PrintHistory" xml:space="preserve">
     <value>Print History</value>
@@ -508,6 +511,21 @@
   <data name="Auto.InstallationAlreadyRegistered" xml:space="preserve"><value>Print Bridge on this computer is already registered as an active device. Use "Reconnect existing device" in Wasla Web instead of setting up a new device, or remove the old device record first.</value></data>
   <data name="Auto.Failed" xml:space="preserve"><value>Automatic setup could not be completed.</value></data>
   <data name="Auto.PrintingInProgress" xml:space="preserve"><value>A receipt print job is still being completed. The connection was not changed; the receipt finishes on the saved connection. Open the setup link again when printing has finished.</value></data>
+  <data name="Auto.Transfer.Title" xml:space="preserve"><value>Connect to another restaurant?</value></data>
+  <data name="Auto.Transfer.Message" xml:space="preserve"><value>This application is currently connected to {0}. If you continue, this computer will stop printing {0}'s orders and connect to {1}.</value></data>
+  <data name="Auto.Transfer.Confirm" xml:space="preserve"><value>Connect to the new restaurant</value></data>
+  <data name="Auto.Transfer.CurrentRestaurant" xml:space="preserve"><value>Current restaurant</value></data>
+  <data name="Auto.Transfer.CurrentServer" xml:space="preserve"><value>Current server</value></data>
+  <data name="Auto.Transfer.NewRestaurant" xml:space="preserve"><value>New restaurant</value></data>
+  <data name="Auto.Transfer.NewServer" xml:space="preserve"><value>New server</value></data>
+  <data name="Auto.Transfer.UnknownRestaurant" xml:space="preserve"><value>Unnamed restaurant</value></data>
+  <data name="Auto.Cancelled" xml:space="preserve"><value>The connection was not changed. Print Bridge is still connected to the current restaurant.</value></data>
+  <data name="Auto.CurrentConnectionUnverified" xml:space="preserve"><value>Print Bridge could not confirm its current connection with its Wasla server, so the setup link was not applied. Nothing was changed. Check the internet connection and open the setup link again. To connect to a different server instead, reset the connection in Settings first.</value></data>
+  <data name="Auto.InstallationConflict" xml:space="preserve"><value>The new restaurant's setup link cannot be used for this computer: the device chosen in Wasla belongs to another computer, or this computer is also registered as another device. Nothing was changed. Create a new setup link for a new device, or remove the extra device record in Wasla.</value></data>
+  <data name="Auto.InstallationRegisteredToAnotherRestaurant" xml:space="preserve"><value>Print Bridge on this computer is still registered to another restaurant, and its connection to that restaurant could not be confirmed. Nothing was changed. Restore that connection and open the setup link again, or ask that restaurant to remove this device on its Print Bridge devices page.</value></data>
+  <data name="Auto.ChangePending" xml:space="preserve"><value>Moving Print Bridge to the new restaurant could not be confirmed yet. Print Bridge finishes the change automatically as soon as the Wasla server can be reached. Meanwhile it never prints orders for a restaurant it no longer belongs to.</value></data>
+  <data name="Auto.DestinationDeviceDisabled" xml:space="preserve"><value>The device the new restaurant chose in Wasla is turned off (passive), so Print Bridge was not moved there. Nothing was changed. Turn the device on in Wasla, or create a setup link for a new device.</value></data>
+  <data name="Auto.PreviousChangeCompleted" xml:space="preserve"><value>The restaurant change you approved earlier was finished first; Print Bridge is now connected to that restaurant. The setup link you just opened was not applied; open it again if you still need it.</value></data>
   <data name="Shell.Connection.Connecting" xml:space="preserve">
     <value>Connecting</value>
   </data>
@@ -518,7 +536,7 @@
     <value>Contacting the Wasla server…</value>
   </data>
   <data name="Shell.Detail.Stopped" xml:space="preserve">
-    <value>Listening is stopped. New print jobs are not being received.</value>
+    <value>Printing is stopped. New print jobs are not received, and it stays stopped, also after a restart, until you select Start.</value>
   </data>
   <data name="Shell.Detail.NotConfigured" xml:space="preserve">
     <value>This device is not connected to Wasla yet. Select Connect to Wasla to set it up.</value>
@@ -671,7 +689,7 @@
     <value>Listening started.</value>
   </data>
   <data name="Shell.Op.Stopped" xml:space="preserve">
-    <value>Listening stopped.</value>
+    <value>Printing stopped. It stays stopped until you select Start.</value>
   </data>
   <data name="Shell.Op.Busy" xml:space="preserve">
     <value>This operation is already running.</value>
@@ -806,9 +824,240 @@
     <value>WebView2 Runtime required</value>
   </data>
   <data name="RuntimeNotice.Message" xml:space="preserve">
-    <value>The Print Bridge window needs the Microsoft Edge WebView2 Runtime, which is missing or cannot be used on this computer. Receipt printing continues in the background. Install or repair the Microsoft Edge WebView2 Runtime, then restart Print Bridge.</value>
+    <value>The Print Bridge window needs the Microsoft Edge WebView2 Runtime, which is missing or cannot be used on this computer. Receipt printing continues in the background. Run Wasla Print Bridge setup (download it from the Print Bridge page in Wasla): it installs the runtime. Then open Print Bridge again.</value>
   </data>
   <data name="RuntimeNotice.Close" xml:space="preserve">
     <value>Close</value>
+  </data>
+  <data name="RuntimeNotice.MessageRepair" xml:space="preserve">
+    <value>The Print Bridge window needs the Microsoft Edge WebView2 Runtime, which is missing or cannot be used on this computer. Receipt printing continues in the background. Choose Repair to run Wasla Print Bridge setup again: it installs the runtime. It needs administrator permission and an internet connection. Then open Print Bridge again.</value>
+  </data>
+  <data name="RuntimeNotice.Repair" xml:space="preserve">
+    <value>Repair</value>
+  </data>
+  <data name="RuntimeNotice.RepairFailed" xml:space="preserve">
+    <value>Setup could not be started. In Windows Settings &gt; Apps &gt; Installed apps, choose Modify for Wasla Print Bridge, then Repair, or run Wasla Print Bridge setup again. Receipt printing continues in the background.</value>
+  </data>
+  <data name="RuntimeIssue.ServiceUnavailable.Title" xml:space="preserve">
+    <value>Print Bridge service is not running</value>
+  </data>
+  <data name="RuntimeIssue.ServiceUnavailable.Detail" xml:space="preserve">
+    <value>Receipts cannot be printed because the Wasla Print Bridge service cannot be reached. Restart the computer; if this continues, reinstall Print Bridge.</value>
+  </data>
+  <data name="RuntimeIssue.ServiceIncompatible.Title" xml:space="preserve">
+    <value>Versions do not match</value>
+  </data>
+  <data name="RuntimeIssue.ServiceIncompatible.Detail" xml:space="preserve">
+    <value>The Print Bridge app and the Print Bridge service are different versions. Reinstall Print Bridge.</value>
+  </data>
+  <data name="RuntimeIssue.EngineHeldElsewhere.Title" xml:space="preserve">
+    <value>Another Print Bridge is running</value>
+  </data>
+  <data name="RuntimeIssue.EngineHeldElsewhere.Detail" xml:space="preserve">
+    <value>Another Print Bridge with its own printing engine (for example an older version) is running on this computer. Exit it; the service then starts printing.</value>
+  </data>
+  <data name="RuntimeIssue.DataFolderNotSecured.Title" xml:space="preserve">
+    <value>Data folder is not protected</value>
+  </data>
+  <data name="RuntimeIssue.DataFolderNotSecured.Detail" xml:space="preserve">
+    <value>The Print Bridge service did not start printing because the permissions of its data folder are not safe. Reinstall Print Bridge or contact your computer administrator.</value>
+  </data>
+  <data name="ConnectionSummary.ServiceUnavailable" xml:space="preserve">
+    <value>Service unavailable</value>
+  </data>
+  <data name="Shell.Setup.CheckExpired" xml:space="preserve">
+    <value>The connection check expired; nothing was saved. Try connecting again.</value>
+  </data>
+  <data name="JobStatus.Uncertain" xml:space="preserve">
+    <value>Needs checking</value>
+  </data>
+  <data name="JobStatusBadge.Uncertain" xml:space="preserve">
+    <value>Needs checking</value>
+  </data>
+  <data name="Shell.History.Uncertain" xml:space="preserve">
+    <value>It is not known whether this receipt printed: Print Bridge stopped while sending it, or Windows did not finish it normally. Check the printer and choose what happened. If it did not print, Wasla can print it again.</value>
+  </data>
+  <data name="Shell.History.UncertainInWasla" xml:space="preserve">
+    <value>It is not known whether this receipt printed, and the connection has changed since. Check this order's receipt in the Wasla panel.</value>
+  </data>
+  <data name="Shell.History.Printed" xml:space="preserve">
+    <value>It printed</value>
+  </data>
+  <data name="Shell.History.NotPrinted" xml:space="preserve">
+    <value>It did not print</value>
+  </data>
+  <data name="Shell.History.ConfirmPrinted" xml:space="preserve">
+    <value>Did the receipt come out on paper? It is reported to Wasla as printed.</value>
+  </data>
+  <data name="Shell.History.ConfirmNotPrinted" xml:space="preserve">
+    <value>The receipt did not print? It is reported to Wasla as not printed, so you can print it again from Wasla.</value>
+  </data>
+  <data name="Shell.Activity.NeedsCheck" xml:space="preserve">
+    <value>Receipts to check</value>
+  </data>
+  <data name="Shell.Op.ResolvedPrinted" xml:space="preserve">
+    <value>Reported as printed.</value>
+  </data>
+  <data name="Shell.Op.ResolvedNotPrinted" xml:space="preserve">
+    <value>Reported as not printed. You can print it again from Wasla.</value>
+  </data>
+  <data name="History.Uncertain.NotResolvable" xml:space="preserve">
+    <value>This receipt cannot be resolved here because the connection has changed. Check it in the Wasla panel.</value>
+  </data>
+  <data name="Shell.Printer.ServiceScope" xml:space="preserve">
+    <value>Only printers installed for all users of this computer are listed. A printer added only to your own Windows account must be installed for all users by an administrator.</value>
+  </data>
+  <data name="Shell.Printer.UserOnly" xml:space="preserve">
+    <value>This printer is installed only for your Windows account, so the Print Bridge service cannot use it. An administrator must install it for all users.</value>
+  </data>
+  <data name="Shell.Update.Title" xml:space="preserve">
+    <value>Updates</value>
+  </data>
+  <data name="Shell.Update.Help" xml:space="preserve">
+    <value>A new version is installed only when you start it. Printing pauses while it installs, and Windows asks for administrator permission.</value>
+  </data>
+  <data name="Shell.Update.Installed" xml:space="preserve">
+    <value>Installed version</value>
+  </data>
+  <data name="Shell.Update.Progress" xml:space="preserve">
+    <value>Download progress</value>
+  </data>
+  <data name="Shell.Update.Check" xml:space="preserve">
+    <value>Check for updates</value>
+  </data>
+  <data name="Shell.Update.Start" xml:space="preserve">
+    <value>Update</value>
+  </data>
+  <data name="Shell.Update.Retry" xml:space="preserve">
+    <value>Try again</value>
+  </data>
+  <data name="Shell.Update.Cancel" xml:space="preserve">
+    <value>Cancel update</value>
+  </data>
+  <data name="Shell.Update.Status.Unavailable" xml:space="preserve">
+    <value>Updates can be checked once the Print Bridge service can be reached.</value>
+  </data>
+  <data name="Shell.Update.Status.Unsupported" xml:space="preserve">
+    <value>Updates come with signed Print Bridge releases. This copy is a development build, so it cannot update itself.</value>
+  </data>
+  <data name="Shell.Update.Status.Checking" xml:space="preserve">
+    <value>Checking for updates…</value>
+  </data>
+  <data name="Shell.Update.Status.UpToDate" xml:space="preserve">
+    <value>Print Bridge is up to date.</value>
+  </data>
+  <data name="Shell.Update.Status.Available" xml:space="preserve">
+    <value>Version {0} is available.</value>
+  </data>
+  <data name="Shell.Update.Status.Downloading" xml:space="preserve">
+    <value>Downloading version {0}. Printing continues meanwhile.</value>
+  </data>
+  <data name="Shell.Update.Status.Verifying" xml:space="preserve">
+    <value>Checking the download. Printing continues meanwhile.</value>
+  </data>
+  <data name="Shell.Update.Status.WaitingForPrinting" xml:space="preserve">
+    <value>Waiting for printing to finish. Then printing pauses until the setup is done.</value>
+  </data>
+  <data name="Shell.Update.Status.Ready" xml:space="preserve">
+    <value>Version {0} is ready to install. Printing is paused until the setup runs or the update is cancelled.</value>
+  </data>
+  <data name="Shell.Update.Status.Opening" xml:space="preserve">
+    <value>Opening the setup. Printing is paused until the setup is done.</value>
+  </data>
+  <data name="Shell.Update.Status.SetupOpen" xml:space="preserve">
+    <value>The setup is open: follow its steps; Windows asks for administrator permission. To cancel, close the setup window.</value>
+  </data>
+  <data name="Shell.Update.Status.Installing" xml:space="preserve">
+    <value>Installing version {0}; it can no longer be cancelled. Printing resumes on its own when the setup is done.</value>
+  </data>
+  <data name="Shell.Update.Status.Succeeded" xml:space="preserve">
+    <value>Updated to version {0}.</value>
+  </data>
+  <data name="Shell.Update.Status.NotApplied" xml:space="preserve">
+    <value>The update was not installed. Version {0} is still installed and printing continues.</value>
+  </data>
+  <data name="Shell.Update.Status.Cancelled" xml:space="preserve">
+    <value>The update was cancelled. Nothing was installed and printing continues.</value>
+  </data>
+  <data name="Shell.Update.Failure.Download" xml:space="preserve">
+    <value>The update could not be downloaded. Check the internet connection and try again.</value>
+  </data>
+  <data name="Shell.Update.Failure.Verification" xml:space="preserve">
+    <value>The download could not be verified and was deleted. Nothing was installed.</value>
+  </data>
+  <data name="Shell.Update.Failure.PrintingInProgress" xml:space="preserve">
+    <value>A receipt was still printing, so the update did not start. Try again shortly.</value>
+  </data>
+  <data name="Shell.Update.Failure.Interrupted" xml:space="preserve">
+    <value>The update was interrupted because Print Bridge restarted. Nothing was installed; try again.</value>
+  </data>
+  <data name="Shell.Update.Failure.Expired" xml:space="preserve">
+    <value>The setup was not run in time. The update was cancelled and printing continues.</value>
+  </data>
+  <data name="Shell.Update.Failure.Storage" xml:space="preserve">
+    <value>The update could not be saved on this computer. Nothing was installed; try again.</value>
+  </data>
+  <data name="Shell.Update.Failure.UnexpectedVersion" xml:space="preserve">
+    <value>An unexpected version is running after the update. Contact Wasla support.</value>
+  </data>
+  <data name="Shell.Update.Failure.Setup" xml:space="preserve">
+    <value>The setup could not be opened. Nothing was installed and printing continues.</value>
+  </data>
+  <data name="Shell.Update.Started" xml:space="preserve">
+    <value>The update to version {0} has started.</value>
+  </data>
+  <data name="Shell.Update.CheckFirst" xml:space="preserve">
+    <value>Check for updates first.</value>
+  </data>
+  <data name="Shell.Update.NothingToCancel" xml:space="preserve">
+    <value>There is no update to cancel.</value>
+  </data>
+  <data name="Shell.Update.ConfirmTitle" xml:space="preserve">
+    <value>Update Print Bridge?</value>
+  </data>
+  <data name="Shell.Update.ConfirmMessage" xml:space="preserve">
+    <value>Printing pauses while the new version installs. The setup opens, Windows asks for administrator permission, and Print Bridge closes. Printing resumes on its own when the setup is done.</value>
+  </data>
+  <data name="Shell.Update.Confirm" xml:space="preserve">
+    <value>Start the update</value>
+  </data>
+  <data name="Shell.Update.NewVersion" xml:space="preserve">
+    <value>New version</value>
+  </data>
+  <data name="Update.Error.NotSigned" xml:space="preserve">
+    <value>Updates come with signed Print Bridge releases. This copy cannot update itself.</value>
+  </data>
+  <data name="Update.Error.NotReady" xml:space="preserve">
+    <value>Print Bridge is not ready yet. Try again shortly.</value>
+  </data>
+  <data name="Update.Error.InvalidRelease" xml:space="preserve">
+    <value>The release the Wasla server describes could not be read. Try again later.</value>
+  </data>
+  <data name="Update.Error.NotNewer" xml:space="preserve">
+    <value>This version is not newer than the installed one.</value>
+  </data>
+  <data name="Update.Error.Storage" xml:space="preserve">
+    <value>The update could not be saved on this computer. Try again; if this continues, contact Wasla support.</value>
+  </data>
+  <data name="Update.Error.InProgress" xml:space="preserve">
+    <value>This cannot be done while Print Bridge is updating. Try again when the update has finished or been cancelled.</value>
+  </data>
+  <data name="PrinterStatus.Offline" xml:space="preserve">
+    <value>Offline</value>
+  </data>
+  <data name="PrinterStatus.Paused" xml:space="preserve">
+    <value>Paused in Windows</value>
+  </data>
+  <data name="PrinterStatus.Error" xml:space="preserve">
+    <value>Reports a problem</value>
+  </data>
+  <data name="History.Uncertain.StillQueued" xml:space="preserve">
+    <value>This receipt is still in the Windows print queue and may still print. Wait until it leaves the queue (or remove it there), then check again.</value>
+  </data>
+  <data name="History.Uncertain.QueueNotChecked" xml:space="preserve">
+    <value>The Windows print queue could not be checked. Try again.</value>
+  </data>
+  <data name="Shell.History.InWindowsQueue" xml:space="preserve">
+    <value>Waiting in the Windows print queue; it can still print when the printer is ready.</value>
   </data>
 </root>

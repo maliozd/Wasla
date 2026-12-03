@@ -4,11 +4,13 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 using Wasla.Application.Abstractions.Orders;
 using Wasla.Application.Abstractions.Platform;
+using Wasla.Integrations.Platform;
 using Wasla.Application.Abstractions.Realtime;
-using Wasla.Application.Platform.Dtos;
-using Wasla.Domain.Entities.Customer;
+using Wasla.Integrations.Platform.Dtos;
+using Wasla.Domain.Entities.TenantDb;
 using Wasla.Domain.Enums;
 using Wasla.Infrastructure.Services;
+using Wasla.UnitTests.Platform;
 
 namespace Wasla.UnitTests.Orders;
 
@@ -51,7 +53,7 @@ public sealed class OrderActionConcurrencySqlServerTests : IClassFixture<SqlServ
             AssertSingleWinner(results, "Orders.ApproveSuccess");
             Assert.Equal(["accept"], _provider.CallsFor(orderId));
             var after = await ReadAsync(orderId);
-            Assert.Equal(OrderStatus.Accepted, after.InternalStatus);
+            Assert.Equal(OrderStatus.Preparing, after.InternalStatus);
             Assert.NotNull(after.AcceptedAt);
             Assert.Null(after.CancelledAt);
             Assert.Equal(before.ChangeVersion + 1, after.ChangeVersion);
@@ -71,7 +73,7 @@ public sealed class OrderActionConcurrencySqlServerTests : IClassFixture<SqlServ
 
             var results = await RaceAsync(6, i => i % 2 == 0
                 ? Instance($"approve-{i}").TryApproveAsync(_tenantId, orderId, Ct)
-                : Instance($"reject-{i}").TryRejectAsync(_tenantId, orderId, Ct));
+                : Instance($"reject-{i}").TryRejectAsync(_tenantId, orderId, 623, Ct));
 
             var winner = Assert.Single(results, r => r.Succeeded);
             Assert.All(results.Where(r => !r.Succeeded), r => Assert.Equal(InvalidStatus, r.MessageKey));
@@ -79,7 +81,7 @@ public sealed class OrderActionConcurrencySqlServerTests : IClassFixture<SqlServ
             if (winner.MessageKey == "Orders.ApproveSuccess")
             {
                 Assert.Equal(["accept"], _provider.CallsFor(orderId));
-                Assert.Equal(OrderStatus.Accepted, after.InternalStatus);
+                Assert.Equal(OrderStatus.Preparing, after.InternalStatus);
                 Assert.NotNull(after.AcceptedAt);
                 Assert.Null(after.CancelledAt);
             }
@@ -112,8 +114,8 @@ public sealed class OrderActionConcurrencySqlServerTests : IClassFixture<SqlServ
         var losers = Task.WhenAll(
             Instance("same-1").TryApproveAsync(_tenantId, orderId, Ct),
             Instance("same-2").TryApproveAsync(_tenantId, orderId, Ct),
-            Instance("conflict-1").TryRejectAsync(_tenantId, orderId, Ct),
-            Instance("conflict-2").TryRejectAsync(_tenantId, orderId, Ct));
+            Instance("conflict-1").TryRejectAsync(_tenantId, orderId, 623, Ct),
+            Instance("conflict-2").TryRejectAsync(_tenantId, orderId, 623, Ct));
         var finished = await Task.WhenAny(losers, Task.Delay(LoserDeadline, Ct));
         _provider.ReleaseHeldCall();
 
@@ -122,7 +124,7 @@ public sealed class OrderActionConcurrencySqlServerTests : IClassFixture<SqlServ
         Assert.Equal(new OrderActionResult(true, "Orders.ApproveSuccess"), await winner);
         Assert.Equal(["accept"], _provider.CallsFor(orderId));
         var after = await ReadAsync(orderId);
-        Assert.Equal(OrderStatus.Accepted, after.InternalStatus);
+        Assert.Equal(OrderStatus.Preparing, after.InternalStatus);
         Assert.Null(after.CancelledAt);
         Assert.Equal(before.ChangeVersion + 1, after.ChangeVersion);
         Assert.Equal([after.ChangeVersion], _notifier.VersionsFor(orderId));
@@ -156,7 +158,7 @@ public sealed class OrderActionConcurrencySqlServerTests : IClassFixture<SqlServ
                 }
 
                 var result = operatorRejects
-                    ? await Instance($"operator-{i}").TryRejectAsync(_tenantId, orderId, Ct)
+                    ? await Instance($"operator-{i}").TryRejectAsync(_tenantId, orderId, 623, Ct)
                     : await Instance($"operator-{i}").TryApproveAsync(_tenantId, orderId, Ct);
                 operatorResults.Add(result);
                 return result;
@@ -172,13 +174,13 @@ public sealed class OrderActionConcurrencySqlServerTests : IClassFixture<SqlServ
             {
                 // The Worker won: it approved and created the receipt; no operator reached the provider.
                 Assert.Equal(["accept"], calls);
-                Assert.Equal(OrderStatus.Accepted, after.InternalStatus);
+                Assert.Equal(OrderStatus.Preparing, after.InternalStatus);
                 Assert.Equal([orderId], receipts.Created);
             }
             else
             {
                 Assert.Empty(receipts.Created);
-                Assert.Equal(operatorRejects ? OrderStatus.Cancelled : OrderStatus.Accepted, after.InternalStatus);
+                Assert.Equal(operatorRejects ? OrderStatus.Cancelled : OrderStatus.Preparing, after.InternalStatus);
             }
 
             Assert.False(after.AcceptedAt is not null && after.CancelledAt is not null, "Both AcceptedAt and CancelledAt are set.");
@@ -187,26 +189,22 @@ public sealed class OrderActionConcurrencySqlServerTests : IClassFixture<SqlServ
         }
     }
 
-    [Theory]
-    [InlineData(OrderStatus.Accepted, OrderStatus.Preparing, null)]
-    [InlineData(OrderStatus.Preparing, OrderStatus.ReadyForPickup, "invoiced")]
-    public async Task SimultaneousLifecycleActions_HaveOneWinner(OrderStatus from, OrderStatus to, string? providerAction)
+    [Fact]
+    public async Task SimultaneousMarkReady_HasOneWinner()
     {
         for (var round = 0; round < 4; round++)
         {
-            var orderId = await SeedOrderAsync(from);
+            var orderId = await SeedOrderAsync(OrderStatus.Preparing);
             var before = await ReadAsync(orderId);
             _provider.Reset(delay: TimeSpan.FromMilliseconds(150));
             _notifier.Reset();
 
-            var results = await RaceAsync(6, i => to == OrderStatus.Preparing
-                ? Instance($"lifecycle-{i}").MarkPreparingAsync(_tenantId, orderId, Ct)
-                : Instance($"lifecycle-{i}").MarkReadyForPickupAsync(_tenantId, orderId, Ct));
+            var results = await RaceAsync(6, i => Instance($"lifecycle-{i}").MarkReadyForPickupAsync(_tenantId, orderId, Ct));
 
-            AssertSingleWinner(results, to == OrderStatus.Preparing ? "Orders.StartPreparingSuccess" : "Orders.MarkReadySuccess");
-            Assert.Equal(providerAction is null ? [] : [providerAction], _provider.CallsFor(orderId));
+            AssertSingleWinner(results, "Orders.MarkReadySuccess");
+            Assert.Equal(["invoiced"], _provider.CallsFor(orderId));
             var after = await ReadAsync(orderId);
-            Assert.Equal(to, after.InternalStatus);
+            Assert.Equal(OrderStatus.ReadyForPickup, after.InternalStatus);
             Assert.Equal(before.ChangeVersion + 1, after.ChangeVersion);
             Assert.Equal([after.ChangeVersion], _notifier.VersionsFor(orderId));
         }
@@ -225,7 +223,7 @@ public sealed class OrderActionConcurrencySqlServerTests : IClassFixture<SqlServ
         await _provider.FirstCallEntered.WaitAsync(LoserDeadline, Ct);
         var during = Task.WhenAll(
             Instance("during-1").TryApproveAsync(_tenantId, orderId, Ct),
-            Instance("during-2").TryRejectAsync(_tenantId, orderId, Ct));
+            Instance("during-2").TryRejectAsync(_tenantId, orderId, 623, Ct));
         var finished = await Task.WhenAny(during, Task.Delay(LoserDeadline, Ct));
         _provider.ReleaseHeldCall();
 
@@ -246,7 +244,7 @@ public sealed class OrderActionConcurrencySqlServerTests : IClassFixture<SqlServ
         var callsAfterFailure = 1;
         Assert.Equal(callsAfterFailure + 1, _provider.CallsFor(orderId).Count);
         var after = await ReadAsync(orderId);
-        Assert.Equal(OrderStatus.Accepted, after.InternalStatus);
+        Assert.Equal(OrderStatus.Preparing, after.InternalStatus);
         Assert.Equal(before.ChangeVersion + 1, after.ChangeVersion);
         Assert.Equal([after.ChangeVersion], _notifier.VersionsFor(orderId));
 
@@ -318,7 +316,7 @@ public sealed class OrderActionConcurrencySqlServerTests : IClassFixture<SqlServ
     }
 
     private OrderActionService Instance(string name) =>
-        new(_database.Instance(name), [_provider], _notifier, NullLogger<OrderActionService>.Instance);
+        new(_database.Instance(name), [_provider], new PassthroughSecrets(), _notifier, NullLogger<OrderActionService>.Instance);
 
     /// <summary>Starts every caller at the same moment from its own thread and waits for all of them.</summary>
     private static async Task<OrderActionResult[]> RaceAsync(int callers, Func<int, Task<OrderActionResult>> call)
@@ -404,6 +402,8 @@ public sealed class OrderActionConcurrencySqlServerTests : IClassFixture<SqlServ
             ExternalOrderId = externalId,
             ExternalOrderCode = $"TY-{externalId[..13]}",
             IdempotencyKey = $"TrendyolYemek:{externalId}",
+            // Imported under the connection EnsureTenantRowsAsync adds (WAS-241).
+            StoreId = "store-concurrency",
             InternalStatus = status,
             PlatformStatus = "Created",
             CustomerName = "Concurrency Customer",
@@ -448,7 +448,7 @@ public sealed class OrderActionConcurrencySqlServerTests : IClassFixture<SqlServ
         private TaskCompletionSource _release = new(TaskCreationOptions.RunContinuationsAsynchronously);
         private bool _hold;
 
-        public FoodPlatform Platform => FoodPlatform.TrendyolYemek;
+        public ProviderPlatform Platform => ProviderPlatform.TrendyolYemek;
         public TimeSpan? MaxFetchWindow => null;
         public Task FirstCallEntered => _entered.Task;
 
@@ -468,14 +468,14 @@ public sealed class OrderActionConcurrencySqlServerTests : IClassFixture<SqlServ
         public IReadOnlyList<string> CallsFor(Guid orderId) =>
             _calls.Where(c => c.ExternalOrderId == $"RACE-{orderId:N}").Select(c => c.Action).ToList();
 
-        public Task<IReadOnlyCollection<ExternalOrderDto>> FetchOrdersAsync(PlatformConnection connection, OrderFetchWindow window, CancellationToken ct) =>
+        public Task<IReadOnlyCollection<ExternalOrderDto>> FetchOrdersAsync(ProviderConnectionContext connection, OrderFetchWindow window, CancellationToken ct) =>
             Task.FromResult<IReadOnlyCollection<ExternalOrderDto>>([]);
 
-        public Task AcceptOrderAsync(PlatformConnection connection, string externalOrderId, int preparationMinutes, CancellationToken ct) => Act(externalOrderId, "accept");
-        public Task MarkInvoicedAsync(PlatformConnection connection, string externalOrderId, CancellationToken ct) => Act(externalOrderId, "invoiced");
-        public Task MarkShippedAsync(PlatformConnection connection, string externalOrderId, CancellationToken ct) => Act(externalOrderId, "shipped");
-        public Task MarkDeliveredAsync(PlatformConnection connection, string externalOrderId, CancellationToken ct) => Act(externalOrderId, "delivered");
-        public Task RejectOrderAsync(PlatformConnection connection, string externalOrderId, IReadOnlyList<string> itemIdList, int reasonId, CancellationToken ct) => Act(externalOrderId, "reject");
+        public Task AcceptOrderAsync(ProviderConnectionContext connection, string externalOrderId, int preparationMinutes, CancellationToken ct) => Act(externalOrderId, "accept");
+        public Task MarkInvoicedAsync(ProviderConnectionContext connection, string externalOrderId, CancellationToken ct) => Act(externalOrderId, "invoiced");
+        public Task MarkShippedAsync(ProviderConnectionContext connection, string externalOrderId, CancellationToken ct) => Act(externalOrderId, "shipped");
+        public Task MarkDeliveredAsync(ProviderConnectionContext connection, string externalOrderId, CancellationToken ct) => Act(externalOrderId, "delivered");
+        public Task RejectOrderAsync(ProviderConnectionContext connection, ProviderOrderReference order, int? reasonId, CancellationToken ct) => Act(order.ExternalOrderId, "reject");
 
         private async Task Act(string externalOrderId, string action)
         {
@@ -511,7 +511,7 @@ public sealed class OrderActionConcurrencySqlServerTests : IClassFixture<SqlServ
         private readonly ConcurrentQueue<Guid> _created = new();
         public IReadOnlyList<Guid> Created => _created.ToList();
 
-        public Task TryCreateOnOrderAcceptedAsync(Guid customerId, Guid orderId, CancellationToken ct)
+        public Task TryCreateOnOrderAcceptedAsync(Guid tenantId, Guid orderId, CancellationToken ct)
         {
             _created.Enqueue(orderId);
             return Task.CompletedTask;

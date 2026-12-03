@@ -5,15 +5,17 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Wasla.Application.Abstractions.Orders;
 using Wasla.Application.Abstractions.Orders.Services;
 using Wasla.Application.Abstractions.Platform;
+using Wasla.Integrations.Platform;
 using Wasla.Application.Abstractions.Printing;
 using Wasla.Application.Abstractions.Realtime;
-using Wasla.Application.Platform.Dtos;
-using Wasla.Domain.Entities.Customer;
+using Wasla.Integrations.Platform.Dtos;
+using Wasla.Domain.Entities.TenantDb;
 using Wasla.Domain.Enums;
 using Wasla.Infrastructure.Persistence.Tenant;
 using Wasla.Infrastructure.Platform.Mapping;
 using Wasla.Infrastructure.Realtime;
 using Wasla.Infrastructure.Sync;
+using Wasla.UnitTests.Platform;
 
 namespace Wasla.UnitTests.Orders;
 
@@ -47,7 +49,7 @@ public sealed class OrderIngestionTests : IDisposable
         await SeedTenantAsync(_tenantId, storeId: "900002", supplierId: "900001");
         _client.Set(Package("pkg-other-store", "Created") with { ProviderSupplierId = "900001", ProviderStoreId = "900099" });
 
-        var result = await Sync().SyncCustomerWithResultAsync(_tenantId, Ct);
+        var result = await Sync().SyncTenantWithResultAsync(_tenantId, Ct);
 
         Assert.Equal(0, result.FailedConnections);
         Assert.Equal(0, result.InsertedCount);
@@ -67,7 +69,7 @@ public sealed class OrderIngestionTests : IDisposable
         await SeedTenantAsync(_tenantId, storeId: "900002", supplierId: "900001");
         _client.Set(Package("pkg-other-supplier", "Created") with { ProviderSupplierId = "900077", ProviderStoreId = "900002" });
 
-        var result = await Sync().SyncCustomerWithResultAsync(_tenantId, Ct);
+        var result = await Sync().SyncTenantWithResultAsync(_tenantId, Ct);
 
         Assert.Equal(0, result.FailedConnections);
         Assert.Equal(1, result.SkippedCount);
@@ -84,7 +86,7 @@ public sealed class OrderIngestionTests : IDisposable
             Package("pkg-store-only", "Created") with { ProviderStoreId = "900002" },
             Package("pkg-no-identifiers", "Created"));
 
-        var result = await Sync().SyncCustomerWithResultAsync(_tenantId, Ct);
+        var result = await Sync().SyncTenantWithResultAsync(_tenantId, Ct);
 
         Assert.Equal(3, result.InsertedCount);
         Assert.Equal(0, result.SkippedCount);
@@ -99,7 +101,7 @@ public sealed class OrderIngestionTests : IDisposable
             Package("pkg-any-supplier", "Created") with { ProviderSupplierId = "900001", ProviderStoreId = "900002" },
             Package("pkg-wrong-store", "Created") with { ProviderSupplierId = "900001", ProviderStoreId = "900003" });
 
-        var result = await Sync().SyncCustomerWithResultAsync(_tenantId, Ct);
+        var result = await Sync().SyncTenantWithResultAsync(_tenantId, Ct);
 
         Assert.Equal(1, result.InsertedCount);
         Assert.Equal(1, result.SkippedCount);
@@ -115,8 +117,8 @@ public sealed class OrderIngestionTests : IDisposable
         // A provider response that wrongly lists tenant A's package for tenant B's store as well.
         _client.Set(Package("pkg-of-store-a", "Created") with { ProviderSupplierId = "supplier-1", ProviderStoreId = "store-a" });
 
-        var forA = await Sync().SyncCustomerWithResultAsync(_tenantId, Ct);
-        var forB = await Sync().SyncCustomerWithResultAsync(_otherTenantId, Ct);
+        var forA = await Sync().SyncTenantWithResultAsync(_tenantId, Ct);
+        var forB = await Sync().SyncTenantWithResultAsync(_otherTenantId, Ct);
 
         Assert.Equal(1, forA.InsertedCount);
         Assert.Equal(0, forB.InsertedCount);
@@ -134,11 +136,11 @@ public sealed class OrderIngestionTests : IDisposable
         await SeedTenantAsync(_tenantId, storeId: "900002", supplierId: "900001");
         var stored = Package("pkg-moves", "Created") with { ProviderStoreId = "900002" };
         _client.Set(stored);
-        await Sync().SyncCustomerWithResultAsync(_tenantId, Ct);
+        await Sync().SyncTenantWithResultAsync(_tenantId, Ct);
         var before = await SingleOrderAsync("pkg-moves");
 
         _client.Set(stored with { ExternalStatus = "Picking", CustomerName = "Someone Else", ProviderStoreId = "900099" });
-        var result = await Sync().SyncCustomerWithResultAsync(_tenantId, Ct);
+        var result = await Sync().SyncTenantWithResultAsync(_tenantId, Ct);
 
         Assert.Equal(1, result.SkippedCount);
         var after = await SingleOrderAsync("pkg-moves");
@@ -158,7 +160,7 @@ public sealed class OrderIngestionTests : IDisposable
         Assert.Null(OrderIngestion.ContradictsConnection(connection, package with { ProviderStoreId = "  ", ProviderSupplierId = "" }));
         Assert.Equal("store", OrderIngestion.ContradictsConnection(connection, package with { ProviderStoreId = "900003" }));
         Assert.Equal("supplier", OrderIngestion.ContradictsConnection(connection, package with { ProviderSupplierId = "900009" }));
-        Assert.Equal("platform", OrderIngestion.ContradictsConnection(connection, package with { Platform = FoodPlatform.Yemeksepeti }));
+        Assert.Equal("platform", OrderIngestion.ContradictsConnection(connection, package with { Platform = ProviderPlatform.Yemeksepeti }));
 
         // All-digit identifiers compare as numbers: a JSON number 123 is the store typed in as "00123", and back.
         var zeroPadded = new PlatformConnection { Platform = FoodPlatform.TrendyolYemek, StoreId = "00123", SupplierId = "0900001" };
@@ -177,9 +179,9 @@ public sealed class OrderIngestionTests : IDisposable
         await SeedTenantAsync(_tenantId, storeId: "900002", supplierId: "900001");
         _client.Set(Package("pkg-replay", "Picking"));
 
-        var results = new List<OrderSyncCustomerResult>();
+        var results = new List<OrderSyncTenantResult>();
         for (var i = 0; i < 3; i++)
-            results.Add(await Sync().SyncCustomerWithResultAsync(_tenantId, Ct));
+            results.Add(await Sync().SyncTenantWithResultAsync(_tenantId, Ct));
 
         Assert.Equal([1, 0, 0], results.Select(r => r.InsertedCount));
         Assert.Equal([0, 1, 1], results.Select(r => r.UnchangedCount));
@@ -193,12 +195,12 @@ public sealed class OrderIngestionTests : IDisposable
     // ---- Status merge through the full observation path ----
 
     [Theory]
-    // A provider status that moves the order on is applied.
-    [InlineData(OrderStatus.New, "Picking", OrderStatus.Accepted)]
+    // A provider status that moves the order on is applied. Picking is the acceptance and starts preparation (WAS-185).
+    [InlineData(OrderStatus.New, "Picking", OrderStatus.Preparing)]
     [InlineData(OrderStatus.ReadyForPickup, "Shipped", OrderStatus.OnTheWay)]
     [InlineData(OrderStatus.OnTheWay, "Delivered", OrderStatus.Delivered)]
     // A stale provider status never moves the order back.
-    [InlineData(OrderStatus.Accepted, "Created", OrderStatus.Accepted)]
+    [InlineData(OrderStatus.Preparing, "Created", OrderStatus.Preparing)]
     [InlineData(OrderStatus.Preparing, "Picking", OrderStatus.Preparing)]
     [InlineData(OrderStatus.OnTheWay, "Invoiced", OrderStatus.OnTheWay)]
     // A provider cancellation overrides progress that is not terminal.
@@ -216,13 +218,13 @@ public sealed class OrderIngestionTests : IDisposable
         var orderId = await StoreOrderWithStatusAsync("pkg-merge", stored);
 
         _client.Set(Package("pkg-merge", providerStatus));
-        var result = await Sync().SyncCustomerWithResultAsync(_tenantId, Ct);
+        var result = await Sync().SyncTenantWithResultAsync(_tenantId, Ct);
 
         Assert.Equal(0, result.FailedConnections);
         var order = await SingleOrderAsync("pkg-merge");
         Assert.Equal(expected, order.InternalStatus);
-        // The provider-accepted receipt belongs only to the move into Accepted.
-        Assert.Equal(expected == OrderStatus.Accepted && stored != OrderStatus.Accepted ? [orderId] : [], _receipts.Created);
+        // The provider-accepted receipt belongs only to the acceptance: a New order reaching preparation.
+        Assert.Equal(stored == OrderStatus.New && expected == OrderStatus.Preparing ? [orderId] : [], _receipts.Created);
     }
 
     // ---- Status-only observations ----
@@ -270,7 +272,7 @@ public sealed class OrderIngestionTests : IDisposable
     }
 
     [Theory]
-    [InlineData(OrderStatus.OnTheWay, OrderStatus.Accepted)]
+    [InlineData(OrderStatus.OnTheWay, OrderStatus.Preparing)]
     [InlineData(OrderStatus.Delivered, OrderStatus.Cancelled)]
     [InlineData(OrderStatus.Cancelled, OrderStatus.Delivered)]
     [InlineData(OrderStatus.Cancelled, OrderStatus.Cancelled)]
@@ -292,14 +294,18 @@ public sealed class OrderIngestionTests : IDisposable
     }
 
     [Fact]
-    public async Task StatusOnlyObservationIntoAccepted_CreatesOneReceipt_ARepeatNone()
+    public async Task StatusOnlyObservationOfTheAcceptance_StartsPreparation_CreatesOneReceipt_ARepeatNone()
     {
         await SeedTenantAsync(_tenantId, storeId: "900002", supplierId: "900001");
         var orderId = await StoreOrderWithStatusAsync("pkg-thin-accepted", OrderStatus.New);
 
-        Assert.True((await ApplyStatusAsync("pkg-thin-accepted", OrderStatus.Accepted, "Picking")).Updated);
-        Assert.True((await ApplyStatusAsync("pkg-thin-accepted", OrderStatus.Accepted, "Picking")).Unchanged);
+        Assert.True((await ApplyStatusAsync("pkg-thin-accepted", OrderStatus.Preparing, "Picking")).Updated);
+        Assert.True((await ApplyStatusAsync("pkg-thin-accepted", OrderStatus.Preparing, "Picking")).Unchanged);
 
+        var order = await SingleOrderAsync("pkg-thin-accepted");
+        Assert.Equal(OrderStatus.Preparing, order.InternalStatus);
+        Assert.Equal("Picking", order.PlatformStatus);
+        Assert.NotNull(order.AcceptedAt);
         Assert.Equal([orderId], _receipts.Created);
         Assert.Empty(_autoApprove.Processed);
     }
@@ -339,7 +345,7 @@ public sealed class OrderIngestionTests : IDisposable
     private async Task<Guid> StoreOrderWithStatusAsync(string externalOrderId, OrderStatus status)
     {
         _client.Set(Package(externalOrderId, "Created"));
-        await Sync().SyncCustomerWithResultAsync(_tenantId, Ct);
+        await Sync().SyncTenantWithResultAsync(_tenantId, Ct);
         await using var db = await _tenants.CreateAsync(_tenantId, Ct);
         var order = await db.Orders.SingleAsync(o => o.ExternalOrderId == externalOrderId, Ct);
         order.InternalStatus = status;
@@ -395,6 +401,7 @@ public sealed class OrderIngestionTests : IDisposable
         new(
             _tenants,
             [_client],
+            new PassthroughSecrets(),
             new DefaultOrderStatusMapper(NullLogger<DefaultOrderStatusMapper>.Instance),
             _autoApprove,
             _receipts,
@@ -411,7 +418,7 @@ public sealed class OrderIngestionTests : IDisposable
 
     private static ExternalOrderDto Package(string externalOrderId, string providerStatus) =>
         new(
-            FoodPlatform.TrendyolYemek,
+            ProviderPlatform.TrendyolYemek,
             externalOrderId,
             "TY-" + externalOrderId,
             new DateTime(2026, 10, 26, 9, 0, 0, DateTimeKind.Utc),
@@ -422,8 +429,8 @@ public sealed class OrderIngestionTests : IDisposable
             0m,
             0m,
             100m,
-            PaymentMethod.CreditCard,
-            PaymentStatus.Paid,
+            ProviderPaymentMethod.CreditCard,
+            ProviderPaymentStatus.Paid,
             providerStatus,
             "{}",
             [new ExternalOrderItemDto(externalOrderId + "-line-1", "Lahmacun", 1, 100m, 100m, "No onions", [new ExternalOrderItemOptionDto("Spicy", 0m)])]);
@@ -432,19 +439,19 @@ public sealed class OrderIngestionTests : IDisposable
     {
         private IReadOnlyCollection<ExternalOrderDto> _orders = [];
 
-        public FoodPlatform Platform => FoodPlatform.TrendyolYemek;
+        public ProviderPlatform Platform => ProviderPlatform.TrendyolYemek;
         public TimeSpan? MaxFetchWindow => null;
 
         public void Set(params ExternalOrderDto[] orders) => _orders = orders;
 
-        public Task<IReadOnlyCollection<ExternalOrderDto>> FetchOrdersAsync(PlatformConnection connection, OrderFetchWindow window, CancellationToken ct) =>
+        public Task<IReadOnlyCollection<ExternalOrderDto>> FetchOrdersAsync(ProviderConnectionContext connection, OrderFetchWindow window, CancellationToken ct) =>
             Task.FromResult(_orders);
 
-        public Task AcceptOrderAsync(PlatformConnection connection, string externalOrderId, int preparationMinutes, CancellationToken ct) => Task.CompletedTask;
-        public Task MarkInvoicedAsync(PlatformConnection connection, string externalOrderId, CancellationToken ct) => Task.CompletedTask;
-        public Task MarkShippedAsync(PlatformConnection connection, string externalOrderId, CancellationToken ct) => Task.CompletedTask;
-        public Task MarkDeliveredAsync(PlatformConnection connection, string externalOrderId, CancellationToken ct) => Task.CompletedTask;
-        public Task RejectOrderAsync(PlatformConnection connection, string externalOrderId, IReadOnlyList<string> itemIdList, int reasonId, CancellationToken ct) => Task.CompletedTask;
+        public Task AcceptOrderAsync(ProviderConnectionContext connection, string externalOrderId, int preparationMinutes, CancellationToken ct) => Task.CompletedTask;
+        public Task MarkInvoicedAsync(ProviderConnectionContext connection, string externalOrderId, CancellationToken ct) => Task.CompletedTask;
+        public Task MarkShippedAsync(ProviderConnectionContext connection, string externalOrderId, CancellationToken ct) => Task.CompletedTask;
+        public Task MarkDeliveredAsync(ProviderConnectionContext connection, string externalOrderId, CancellationToken ct) => Task.CompletedTask;
+        public Task RejectOrderAsync(ProviderConnectionContext connection, ProviderOrderReference order, int? reasonId, CancellationToken ct) => Task.CompletedTask;
     }
 
     private sealed class RecordingNotifier : ITenantChangeNotifier
@@ -472,7 +479,7 @@ public sealed class OrderIngestionTests : IDisposable
 
         public void Reset() => _created.Clear();
 
-        public Task TryCreateOnOrderAcceptedAsync(Guid customerId, Guid orderId, CancellationToken ct)
+        public Task TryCreateOnOrderAcceptedAsync(Guid tenantId, Guid orderId, CancellationToken ct)
         {
             _created.Enqueue(orderId);
             return Task.CompletedTask;
@@ -486,7 +493,7 @@ public sealed class OrderIngestionTests : IDisposable
 
         public void Reset() => _processed.Clear();
 
-        public Task ProcessNewlyInsertedOrderAsync(Guid customerId, Guid orderId, OrderStatus insertedStatus, CancellationToken ct)
+        public Task ProcessNewlyInsertedOrderAsync(Guid tenantId, Guid orderId, OrderStatus insertedStatus, CancellationToken ct)
         {
             _processed.Enqueue(orderId);
             return Task.CompletedTask;
@@ -498,13 +505,13 @@ public sealed class OrderIngestionTests : IDisposable
     {
         private readonly Dictionary<Guid, SqliteConnection> _connections = new();
 
-        public Task<TenantDbContext> CreateAsync(Guid customerId, CancellationToken ct)
+        public Task<TenantDbContext> CreateAsync(Guid tenantId, CancellationToken ct)
         {
-            if (!_connections.TryGetValue(customerId, out var connection))
+            if (!_connections.TryGetValue(tenantId, out var connection))
             {
                 connection = new SqliteConnection("DataSource=:memory:");
                 connection.Open();
-                _connections[customerId] = connection;
+                _connections[tenantId] = connection;
                 using var setup = new TestTenantDbContext(Options(connection));
                 setup.Database.EnsureCreated();
             }

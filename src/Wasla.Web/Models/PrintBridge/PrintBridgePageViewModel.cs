@@ -10,10 +10,10 @@ public sealed class PrintBridgePageViewModel
     public IReadOnlyList<PrintBridgeDeviceRowViewModel> Devices { get; set; } =
         Array.Empty<PrintBridgeDeviceRowViewModel>();
 
-    public int AllowedActiveDeviceCount { get; set; } = 3;
     public int ActiveDeviceCount { get; set; }
-    public bool CanCreateActiveDevice { get; set; } = true;
-    public bool ActiveCountExceedsLimit { get; set; }
+
+    /// <summary>Active devices that are online now (the connection status calculator's "Connected").</summary>
+    public int ConnectedDeviceCount { get; set; }
 
     public int PrintJobsTodayCount { get; set; }
 
@@ -25,7 +25,7 @@ public sealed class PrintBridgePageViewModel
 
     public string PackageDownloadUrl { get; set; } = "/print-bridge/download/package";
 
-    /// <summary>Customer web base URL for Print Bridge desktop Server URL field (trailing slash).</summary>
+    /// <summary>Tenant web base URL for Print Bridge desktop Server URL field (trailing slash).</summary>
     public string? ServerUrl { get; set; }
 
     public IReadOnlyList<PrintJobHistoryRowViewModel> PrintJobs { get; set; } =

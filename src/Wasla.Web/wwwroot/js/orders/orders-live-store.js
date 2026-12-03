@@ -20,7 +20,6 @@
 
   const ACTIVE_STATUSES = {
     New: true,
-    Accepted: true,
     Preparing: true,
     ReadyForPickup: true,
     OnTheWay: true
@@ -68,6 +67,7 @@
       order.receivedAtUtc || "",
       order.placedAtUtc || "",
       order.deliveredAtUtc || "",
+      order.autoApproveUnconfirmed === true ? "unconfirmed" : "",
       itemPart
     ].join("\u001d");
   }
@@ -188,7 +188,6 @@
 
   const SUPPORTED_STATUSES = {
     New: true,
-    Accepted: true,
     Preparing: true,
     ReadyForPickup: true,
     OnTheWay: true,
@@ -253,6 +252,7 @@
       if (order.customerNote != null && typeof order.customerNote !== "string") return { ok: false, reason: "orderNote" };
       if (typeof order.totalAmount !== "number" || !isFinite(order.totalAmount)) return { ok: false, reason: "amount" };
       if (order.changeVersion != null && !isWholeNumber(order.changeVersion)) return { ok: false, reason: "changeVersion" };
+      if (order.autoApproveUnconfirmed != null && typeof order.autoApproveUnconfirmed !== "boolean") return { ok: false, reason: "autoApproveUnconfirmed" };
       if (!Array.isArray(order.items)) return { ok: false, reason: "items" };
       for (let n = 0; n < order.items.length; n++) {
         const item = order.items[n];
@@ -745,6 +745,13 @@ function attachBrowser(O, global, api) {
   function onStatus(kind) {
     // The header's sync status must not keep saying "Live" while the screen cannot refresh.
     document.dispatchEvent(new CustomEvent("wasla:live-poll-status", { detail: { kind: kind } }));
+    // Before the first accepted snapshot there is no earlier screen to keep, so "Loading…" gives way to a recovery
+    // state in the orders region instead of the header's "showing the last update" (WAS-129).
+    const host = document.getElementById(hostId);
+    if (kind !== "ok" && host && !(coordinator && coordinator.lastSnapshot())) {
+      showLoadError(host, kind === "session" ? "session" : "error");
+      return;
+    }
     const el = connectionEl();
     if (!el) return;
     if (kind === "ok") {
@@ -803,7 +810,6 @@ function attachBrowser(O, global, api) {
 
   function statusClass(status) {
     if (status === "New") return "wasla-dash-status wasla-dash-status--new";
-    if (status === "Accepted") return "wasla-dash-status wasla-dash-status--accepted";
     if (status === "Preparing") return "wasla-dash-status wasla-dash-status--progress";
     if (status === "ReadyForPickup") return "wasla-dash-status wasla-dash-status--ready";
     if (status === "OnTheWay") return "wasla-dash-status wasla-dash-status--on-the-way";
@@ -828,15 +834,44 @@ function attachBrowser(O, global, api) {
         { action: "reject", className: "btn btn-outline-danger btn-lg", label: message("ordersReject") }
       ];
     }
-    if (status === "Accepted") return [{ action: "start-preparing", className: "btn btn-primary btn-lg", label: message("ordersStartPreparing") }];
+    // Approve starts preparation (WAS-185), so a preparing order is marked ready directly.
     if (status === "Preparing") return [{ action: "mark-ready", className: "btn btn-primary btn-lg", label: message("ordersMarkReady") }];
     // Mark ready is the restaurant's last action: the platform courier reports OnTheWay and
     // Delivered through provider sync, so ReadyForPickup and OnTheWay have no action.
     return [];
   }
 
+  // WAS-178: the automatic accept's result is unknown. Wasla sends no accept or reject for the order (the server
+  // refuses both), so the card tells the operator to check the order on the provider's panel instead.
+  function isAutoApproveUnconfirmed(order) {
+    return order.status === "New" && order.autoApproveUnconfirmed === true && !order.isDemo;
+  }
+
+  function fillAutoApproveNotice(container) {
+    const note = document.createElement("div");
+    note.className = "wasla-orders-actions-note";
+    note.setAttribute("role", "status");
+    const title = document.createElement("strong");
+    title.className = "wasla-orders-actions-note__title";
+    title.textContent = message("ordersAutoApproveUnconfirmedTitle");
+    const text = document.createElement("span");
+    text.className = "wasla-orders-actions-note__text";
+    text.textContent = message("ordersAutoApproveUnconfirmed");
+    note.appendChild(title);
+    note.appendChild(text);
+    container.appendChild(note);
+  }
+
   function fillActions(container, order) {
     while (container.firstChild) container.removeChild(container.firstChild);
+    const unconfirmed = isAutoApproveUnconfirmed(order);
+    container.setAttribute("data-auto-approve-unconfirmed", unconfirmed ? "true" : "false");
+    if (unconfirmed) {
+      container.hidden = false;
+      container.removeAttribute("data-tour");
+      fillAutoApproveNotice(container);
+      return;
+    }
     const buttons = actionButtons(order.status, !!order.isDemo);
     if (!buttons.length) {
       container.hidden = true;
@@ -855,7 +890,11 @@ function attachBrowser(O, global, api) {
       button.className = spec.className;
       button.setAttribute("data-order-action", spec.action);
       button.setAttribute("data-order-id", String(order.id));
+      button.setAttribute("data-order-code", String(order.displayNumber || ""));
+      button.setAttribute("data-order-total", formatMoney(order.totalAmount));
       if (order.isDemo) button.setAttribute("data-wasla-demo", "true");
+      // Reject opens the reason dialog of the order's platform when it has one (orders-actions.js).
+      if (spec.action === "reject") button.setAttribute("data-order-platform", String(order.platform || ""));
       button.textContent = spec.label;
       container.appendChild(button);
     });
@@ -1012,6 +1051,8 @@ function attachBrowser(O, global, api) {
     fresh.className = "badge text-bg-primary d-none wasla-orders-new-badge";
     fresh.setAttribute("data-new-badge", "");
     fresh.textContent = message("statusNewBadge");
+    // A New order's status badge already says "New"; the arrival badge would repeat it (WAS-129).
+    fresh.hidden = order.status === "New";
     statusSlot.appendChild(status);
     statusSlot.appendChild(fresh);
     headline.appendChild(platformHost);
@@ -1534,8 +1575,11 @@ function attachBrowser(O, global, api) {
     if (link) link.textContent = order.displayNumber || "";
     const boardCode = card.getAttribute("data-live-layout") === "board" ? card.querySelector(".wasla-live-screen-card__code > *") : null;
     if (boardCode) boardCode.title = order.displayNumber || "";
-    if (card.getAttribute("data-live-layout") === "list") syncListCustomer(card, order);
-    else if (card.getAttribute("data-live-layout") === "board") {
+    if (card.getAttribute("data-live-layout") === "list") {
+      syncListCustomer(card, order);
+      const fresh = card.querySelector("[data-new-badge]");
+      if (fresh) fresh.hidden = order.status === "New";
+    } else if (card.getAttribute("data-live-layout") === "board") {
       const customer = card.querySelector(".orders-card-customer");
       if (customer) customer.remove();
       syncBoardOrderNote(card, order);
@@ -1555,9 +1599,16 @@ function attachBrowser(O, global, api) {
     setText(card.querySelector("[data-elapsed]"), formatElapsed(serverTimeUtc, orderTimeUtc(order)));
     markReceivedDay(card.querySelector("[data-received-row]"), orderTimeUtc(order), serverTimeUtc);
     setText(card.querySelector("[data-order-time-label]"), orderTimeLabel(order));
-    if (statusChanged) {
-      const actions = card.querySelector("[data-order-actions]");
+    const actions = card.querySelector("[data-order-actions]");
+    const noticeChanged = !!actions
+      && (actions.getAttribute("data-auto-approve-unconfirmed") === "true") !== isAutoApproveUnconfirmed(order);
+    if (statusChanged || noticeChanged) {
       if (actions) fillActions(actions, order);
+    } else {
+      // The confirmation dialog reads the order's total from its buttons.
+      card.querySelectorAll("[data-order-total]").forEach(function (button) {
+        button.setAttribute("data-order-total", formatMoney(order.totalAmount));
+      });
     }
     card.setAttribute("data-live-signature", signature);
     cardTimes.set(card, timeKey(order, serverTimeUtc));
@@ -1573,7 +1624,7 @@ function attachBrowser(O, global, api) {
   ];
 
   function columnKey(status) {
-    if (status === "New" || status === "Accepted") return "new";
+    if (status === "New") return "new";
     if (status === "Preparing") return "preparing";
     if (status === "ReadyForPickup") return "ready";
     if (status === "OnTheWay") return "on-the-way";
@@ -1592,7 +1643,7 @@ function attachBrowser(O, global, api) {
   }
 
   // Newest order time first within a visual group (WAS-125), then the immutable id.
-  // Actual status must not separate New from Accepted or reshuffle a group.
+  // Actual status must not reshuffle a group (Completed holds more than one).
   function comparePresentation(a, b) {
     const group = groupRank(a.status) - groupRank(b.status);
     if (group) return group;
@@ -1684,9 +1735,11 @@ function attachBrowser(O, global, api) {
 
   /** Counts the order in its group and says whether it is rendered. */
   function pageOrder(pager, key, order, pinned) {
+    // The practice order is always rendered and, as in the column count, never counted (order training).
+    if (order.isDemo) return true;
     pager.totals[key] = (pager.totals[key] || 0) + 1;
     const shown = pager.shown[key] || 0;
-    if (shown >= groupLimit(key) && !order.isDemo && !pinned.has(String(order.id))) return false;
+    if (shown >= groupLimit(key) && !pinned.has(String(order.id))) return false;
     pager.shown[key] = shown + 1;
     return true;
   }
@@ -1796,10 +1849,8 @@ function attachBrowser(O, global, api) {
     for (let i = 0; i < count; i++) {
       parts.push(String(list[i].quantity) + "× " + (list[i].productName || ""));
     }
-    if (list.length > max) {
-      const extra = message("itemsMore");
-      parts.push(extra.indexOf("{0}") >= 0 ? extra.replace("{0}", String(list.length - max)) : extra);
-    }
+    // The same "+N more" as the Board and List previews: no noun to inflect, the count in the page culture's digits.
+    if (list.length > max) parts.push(fillTemplate(message("boardItemsHidden"), [formatCount(list.length - max)]));
     return parts.join(", ");
   }
 
@@ -1865,10 +1916,81 @@ function attachBrowser(O, global, api) {
     const kind = api.isIsolatedSnapshot(renderedSnapshot) ? "practice" : "none";
     const existing = hostEmpty(host);
     if (existing && existing.getAttribute("data-live-empty") === kind) return existing;
-    if (existing) existing.remove();
+    if (existing) removeKeepingFocus(existing, host);
     const empty = createBrandedEmpty(kind);
     host.appendChild(empty);
     return empty;
+  }
+
+  /** Removes a host-level state; focus inside it (Try again) moves to the orders region instead of the page. */
+  function removeKeepingFocus(node, host) {
+    const hadFocus = typeof node.contains === "function" && node.contains(document.activeElement);
+    node.remove();
+    if (hadFocus && typeof host.focus === "function") host.focus({ preventScroll: true });
+  }
+
+  /**
+   * The first snapshot could not be read (WAS-129). The coordinator keeps retrying with its backoff and Try again reads
+   * at once; a signed-out page cannot recover by reading, so it offers a link that reloads it (and so leads to sign-in).
+   * One state at a time, written only when its kind changes, so a repeated failure is not announced again. The next
+   * accepted snapshot replaces it like any host-level empty state.
+   */
+  function showLoadError(host, kind) {
+    const existing = hostEmpty(host);
+    if (existing && existing.getAttribute("data-live-load-error") === kind) {
+      const busy = existing.querySelector("[data-live-retry]");
+      if (busy) busy.removeAttribute("aria-busy");
+      return existing;
+    }
+    const loading = host.querySelector("[data-live-loading]");
+    if (loading) loading.remove();
+    const state = document.createElement("div");
+    state.className = "wasla-live-empty wasla-live-load-error";
+    state.setAttribute("data-live-empty", "load-error");
+    state.setAttribute("data-live-load-error", kind);
+    state.setAttribute("role", "alert");
+    const mark = document.createElement("div");
+    mark.className = "wasla-live-empty__mark";
+    mark.setAttribute("aria-hidden", "true");
+    const title = document.createElement("h2");
+    title.className = "wasla-live-empty__title";
+    title.textContent = message("liveScreenLoadFailed");
+    const description = document.createElement("p");
+    description.className = "wasla-live-empty__text";
+    description.textContent = message(kind === "session" ? "liveScreenSessionExpired" : "liveScreenLoadFailedDescription");
+    let action;
+    if (kind === "session") {
+      action = document.createElement("a");
+      action.setAttribute("data-live-reload", "");
+      const location = global.location;
+      action.href = location ? String(location.pathname || "") + String(location.search || "") : "";
+      action.textContent = message("liveScreenReloadPage");
+    } else {
+      action = document.createElement("button");
+      action.type = "button";
+      action.setAttribute("data-live-retry", "");
+      action.textContent = message("detailRetry");
+    }
+    action.className = "btn btn-outline-secondary wasla-live-empty__action";
+    state.appendChild(mark);
+    state.appendChild(title);
+    state.appendChild(description);
+    state.appendChild(action);
+    const hadFocus = !!existing && typeof existing.contains === "function" && existing.contains(document.activeElement);
+    if (existing) existing.remove();
+    host.appendChild(state);
+    if (hadFocus) action.focus();
+    return state;
+  }
+
+  /** Try again on the first-load error: reads at once (coalesced with a read already under way). */
+  function retryFirstLoad(button) {
+    if (button.getAttribute("aria-busy") === "true") return;
+    button.setAttribute("aria-busy", "true");
+    const done = function () {
+      if (button.isConnected !== false) button.removeAttribute("aria-busy");
+    };
+    Promise.resolve(ensureCoordinator().requestRefresh()).then(done, done);
   }
 
   function createFocusShell() {
@@ -2329,7 +2451,7 @@ function attachBrowser(O, global, api) {
     const hadOrders = focusHadOrders;
     focusHadOrders = true;
     const hostLevelEmpty = hostEmpty(host);
-    if (hostLevelEmpty) hostLevelEmpty.remove();
+    if (hostLevelEmpty) removeKeepingFocus(hostLevelEmpty, host);
     const legacyEmpty = host.querySelector(".wasla-orders-empty");
     if (legacyEmpty) legacyEmpty.remove();
     let root = host.querySelector(".wasla-live-focus");
@@ -2620,7 +2742,7 @@ function attachBrowser(O, global, api) {
     const loading = host.querySelector("[data-live-loading]");
     if (loading) loading.remove();
     const hostLevelEmpty = hostEmpty(host);
-    if (hostLevelEmpty) hostLevelEmpty.remove();
+    if (hostLevelEmpty) removeKeepingFocus(hostLevelEmpty, host);
     const legacyEmpty = host.querySelector(".wasla-orders-empty");
     if (legacyEmpty) legacyEmpty.remove();
     let grid = host.querySelector(layout === "board" ? ".wasla-live-board" : ".wasla-live-groups");
@@ -2858,9 +2980,14 @@ function attachBrowser(O, global, api) {
   if (typeof document.addEventListener === "function") {
     document.addEventListener("submit", onTrainingFormSubmit);
     document.addEventListener("wasla:order-action-completed", onOrderAction);
-    // Delegated once: the "Show more" controls are rebuilt with their column.
+    // Delegated once: the "Show more" controls are rebuilt with their column, and Try again with the first-load error.
     document.addEventListener("click", function (ev) {
       const target = ev && ev.target;
+      const retry = target && target.closest ? target.closest("[data-live-retry]") : null;
+      if (retry && retry.closest("#" + hostId)) {
+        retryFirstLoad(retry);
+        return;
+      }
       const button = target && target.closest ? target.closest("[data-live-show-more]") : null;
       if (!button || !button.closest("#" + hostId)) return;
       showMoreInGroup(button.getAttribute("data-live-show-more"));

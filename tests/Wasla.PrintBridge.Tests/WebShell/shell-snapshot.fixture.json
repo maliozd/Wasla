@@ -1,5 +1,5 @@
 {
-  "version": 3,
+  "version": 4,
   "type": "snapshot.updated",
   "sequence": 1,
   "payload": {
@@ -30,7 +30,8 @@
       "lastContact": "04.10.2026 20:20",
       "lastPrint": "04.10.2026 20:23",
       "jobsToday": 0,
-      "failedToday": 0
+      "failedToday": 0,
+    "needsCheck": 0
     },
     "lastJob": {
       "status": "printed",
@@ -91,6 +92,27 @@
         "rangeLabel": "1–300 sn"
       }
     },
+    "update": {
+      "installedVersion": "1.0.0",
+      "supported": true,
+      "stage": "idle",
+      "label": "",
+      "availableVersion": null,
+      "targetVersion": null,
+      "downloadPercent": null,
+      "progress": null,
+      "failure": null,
+      "actions": {
+        "check": true,
+        "start": false,
+        "cancel": false
+      },
+      "busy": {
+        "check": false,
+        "start": false,
+        "cancel": false
+      }
+    },
     "languages": [
       {
         "culture": "tr-TR",
@@ -140,6 +162,12 @@
       "Button.OpenLogsFolder": "Log klasörünü aç",
       "Button.ResetConnection": "Bağlantıyı sıfırla",
       "Reprint.Button": "Yeniden yazdır",
+      "Shell.Activity.NeedsCheck": "Kontrol gereken fişler",
+      "Shell.Printer.ServiceScope": "Yalnızca bu bilgisayarın tüm kullanıcıları için kurulu yazıcılar listelenir. Yalnızca kendi Windows hesabınıza eklenen bir yazıcıyı bir yöneticinin tüm kullanıcılar için kurması gerekir.",
+      "Shell.History.Printed": "Basıldı",
+      "Shell.History.NotPrinted": "Basılmadı",
+      "Shell.History.ConfirmPrinted": "Fiş kâğıda basıldı mı? Wasla'ya basıldı olarak bildirilecek.",
+      "Shell.History.ConfirmNotPrinted": "Fiş basılmadı mı? Wasla'ya basılmadı olarak bildirilecek; fişi Wasla'dan yeniden yazdırabilirsiniz.",
       "Shell.Action.Connect": "Wasla'ya bağlan",
       "Shell.Action.ChangeConnection": "Bağlantıyı değiştir",
       "Shell.Action.Reconnect": "Yeniden bağlan",
@@ -194,7 +222,15 @@
       "Shell.Diagnostics.Engine": "Dinleme durumu",
       "Shell.Diagnostics.LastError": "Son hata",
       "Shell.Diagnostics.None": "Yok",
-      "Shell.Toast.Dismiss": "Kapat"
+      "Shell.Toast.Dismiss": "Kapat",
+      "Shell.Update.Title": "Güncellemeler",
+      "Shell.Update.Help": "Yeni sürüm yalnızca siz başlatınca kurulur. Kurulurken yazdırma duraklatılır ve Windows yönetici izni ister.",
+      "Shell.Update.Installed": "Kurulu sürüm",
+      "Shell.Update.Progress": "İndirme ilerlemesi",
+      "Shell.Update.Check": "Güncellemeleri denetle",
+      "Shell.Update.Start": "Güncelle",
+      "Shell.Update.Retry": "Tekrar dene",
+      "Shell.Update.Cancel": "Güncellemeyi iptal et"
     }
   }
 }

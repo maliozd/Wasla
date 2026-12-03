@@ -11,7 +11,7 @@
     Layout = "_OrdersDisplayLayout";
     ViewData["Title"] = L["Orders.LiveDisplay.Title"];
     var today = Model.TurkeyLocalToday;
-    var customerName = ViewData["CustomerName"] as string;
+    var tenantName = ViewData["TenantName"] as string;
     var restaurantLogoUrl = ViewData["RestaurantLogoUrl"] as string;
     var restaurantLogoBackgroundClass = ViewData["RestaurantLogoBackgroundClass"] as string;
     var navPermissions = await TenantNavigation.GetPermissionsAsync(User);
@@ -43,9 +43,9 @@
                 }
                 <div class="wasla-live-display-identity__copy">
                     <div class="wasla-live-display-identity__heading">
-                        @if (!string.IsNullOrWhiteSpace(customerName))
+                        @if (!string.IsNullOrWhiteSpace(tenantName))
                         {
-                            <h1 class="wasla-live-display-header__title wasla-fs-header__title mb-0">@customerName</h1>
+                            <h1 class="wasla-live-display-header__title wasla-fs-header__title mb-0">@tenantName</h1>
                         }
                         @* Platform synchronization as the server reports it on each snapshot (orders-platform-sync-status.js);
                            never "Live" until the backend says so. The words carry the state; the dot and icon are decorative. *@
@@ -179,6 +179,28 @@
                                 <span>@L["Notification.SoundActive"]</span>
                             </div>
                         </div>
+                        @if (navPermissions.CanManageOrders)
+                        {
+                            @* One employee's own choice (WAS-119), stored per user and tenant. Viewers cannot act on orders, so they do not get it. *@
+                            <div class="wasla-live-settings-menu__group" role="group" aria-labelledby="ordersLiveSettingsOrderActionsHeading" data-order-action-preference>
+                                <p class="wasla-live-settings-menu__heading" id="ordersLiveSettingsOrderActionsHeading">@L["Orders.ActionPreference.Heading"]</p>
+                                <div class="form-check form-switch wasla-live-settings-menu__switch">
+                                    <label class="form-check-label wasla-live-settings-menu__label" for="ordersActionPreferenceSwitch">@L["Orders.ActionPreference.Label"]</label>
+                                    <input class="form-check-input" type="checkbox" role="switch" id="ordersActionPreferenceSwitch" checked
+                                           aria-describedby="ordersActionPreferenceHelp"
+                                           data-order-action-preference-input />
+                                </div>
+                                <p class="wasla-live-settings-menu__hint" id="ordersActionPreferenceHelp">@L["Orders.ActionPreference.Help"]</p>
+                                <p class="wasla-live-settings-menu__hint" role="status" hidden
+                                   data-order-action-preference-status
+                                   data-label-saving="@L["Orders.ActionPreference.Saving"]"
+                                   data-label-saved="@L["Orders.ActionPreference.Saved"]"></p>
+                                <p class="wasla-live-settings-menu__hint wasla-live-settings-menu__hint--error" role="alert" hidden data-order-action-preference-error>
+                                    <span>@L["Orders.ActionPreference.SaveFailed"]</span>
+                                    <button type="button" class="btn btn-link btn-sm p-0 align-baseline" data-order-action-preference-retry>@L["Orders.ActionPreference.Retry"]</button>
+                                </p>
+                            </div>
+                        }
                     </div>
                     @* The way back to the app: Kitchen and Cashier land here after sign-in and the screen has no other navigation.
                        It lives in this menu so the header stays clear in fullscreen; orders-live-display-page.js binds it by id. *@
@@ -198,7 +220,8 @@
 
     @* Today's figures on one line, each as icon, count and label; read-only, not a control. The board's columns carry
        the per-status counts. orders-live-store.js writes the counts in the page culture's number format and marks a 0
-       with is-zero (quiet colours); active and cancelled start at 0 until the first snapshot. *@
+       with is-zero (quiet colours); active and cancelled show … until the first snapshot, so a screen whose first read failed
+       never claims 0 active orders (WAS-129). *@
     <div class="wasla-live-display-summary">
         <div class="wasla-live-summary">
             <div class="wasla-live-summary__metric@(Model.TotalCount == 0 ? " is-zero" : null)">
@@ -208,14 +231,14 @@
             </div>
             <div class="wasla-live-summary__metric is-zero">
                 <span class="wasla-live-summary__icon wasla-live-summary__icon--active" aria-hidden="true"></span>
-                <span class="wasla-live-summary__value" id="ordersLiveDisplayActiveCount">0</span>
+                <span class="wasla-live-summary__value" id="ordersLiveDisplayActiveCount">…</span>
                 @* During order training the board holds only the practice order: this count is the real orders waiting
                    outside it, and its label says so (the store keeps it in step with each snapshot). *@
                 <span class="wasla-live-summary__label" id="ordersLiveDisplayActiveLabel">@(Model.GuidedTraining is null ? L["Orders.ActiveOrders"] : L["Orders.LiveScreen.WaitingRealOrders"])</span>
             </div>
             <div class="wasla-live-summary__metric wasla-live-summary__metric--cancelled is-zero">
                 <span class="wasla-live-summary__icon wasla-live-summary__icon--cancelled" aria-hidden="true"></span>
-                <span class="wasla-live-summary__value" id="ordersLiveDisplayCancelledCount">0</span>
+                <span class="wasla-live-summary__value" id="ordersLiveDisplayCancelledCount">…</span>
                 <span class="wasla-live-summary__label">@L["Orders.CancelledOrders"]</span>
             </div>
         </div>
@@ -269,6 +292,8 @@
 
 @await Html.PartialAsync("_NotificationSettingsModalShell")
 
+@await Html.PartialAsync("_OrderRejectDialog")
+
 <form id="ordersLiveDisplayCsrfForm" class="d-none">
     @Html.AntiForgeryToken()
 </form>
@@ -280,6 +305,7 @@
             tableUrl: "/orders/table",
             liveDataUrl: "/orders/live-data",
             canManageOrders: @(navPermissions.CanManageOrders ? "true" : "false"),
+            orderActionPreferenceUrl: @Html.Raw(navPermissions.CanManageOrders ? "\"/order-action-preference\"" : "null"),
             displayCulture: "@System.Globalization.CultureInfo.CurrentUICulture.Name",
             timeZoneId: "@timeZoneId",
             notificationSettingsUrl: "/notification-settings",
@@ -315,6 +341,7 @@
                 ["notificationSettingsLoadFailed"] = L["Orders.NotificationSettingsLoadFailed"].Value,
                 ["notificationSettingsUnexpectedFormat"] = L["Orders.NotificationSettingsUnexpectedFormat"].Value,
                 ["notificationSettingsLoadException"] = L["Orders.NotificationSettingsLoadException"].Value,
+                ["notificationSettingsLoadTimedOut"] = L["Orders.NotificationSettingsLoadTimedOut"].Value,
                 ["notificationSettingsModalOpenFailed"] = L["Orders.NotificationSettingsModalOpenFailed"].Value,
                 ["notificationSettingsSaveFailed"] = L["Orders.NotificationSettingsSaveFailed"].Value,
                 ["notificationSettingsSaveException"] = L["Orders.NotificationSettingsSaveException"].Value,
@@ -354,10 +381,9 @@
                 ["orderPrintAlreadyQueued"] = L["Orders.Print.AlreadyQueued"].Value,
                 ["orderPrintConfirmReprint"] = L["Orders.Print.ConfirmReprint"].Value,
                 ["orderPrintFailed"] = L["Orders.Print.Failed"].Value,
+                ["orderPrintUnverified"] = L["Orders.Print.Unverified"].Value,
                 ["tableRefreshFailed"] = L["Orders.TableRefreshFailed"].Value,
                 ["tableReturnedFullPage"] = L["Orders.TableReturnedFullPage"].Value,
-                ["tableMissingDataOrderId"] = L["Orders.TableMissingDataOrderId"].Value,
-                ["tableHostMissing"] = L["Orders.TableHostMissing"].Value,
                 ["tableRefreshException"] = L["Orders.TableRefreshException"].Value,
                 ["ordersApproveConfirmTitle"] = L["Orders.ApproveConfirmTitle"].Value,
                 ["ordersApproveConfirmMessage"] = L["Orders.ApproveConfirmMessage"].Value,
@@ -367,14 +393,29 @@
                 ["ordersApproveFailed"] = L["Orders.ApproveFailed"].Value,
                 ["ordersRejectSuccess"] = L["Orders.RejectSuccess"].Value,
                 ["ordersRejectFailed"] = L["Orders.RejectFailed"].Value,
+                ["ordersRejectReasonRequired"] = L["Orders.RejectReasonRequired"].Value,
+                ["ordersRejectReasonNotSupported"] = L["Orders.RejectReasonNotSupported"].Value,
                 ["ordersInvalidStatusForAction"] = L["Orders.InvalidStatusForAction"].Value,
                 ["ordersActionFailed"] = L["Orders.ActionFailed"].Value,
                 ["ordersOrderActionFailed"] = L["Orders.OrderActionFailed"].Value,
-                ["ordersStartPreparingConfirmTitle"] = L["Orders.StartPreparingConfirmTitle"].Value,
-                ["ordersStartPreparingConfirmMessage"] = L["Orders.StartPreparingConfirmMessage"].Value,
+                ["ordersStoreNotConfirmed"] = L["Orders.StoreNotConfirmed"].Value,
+                ["ordersAutoApproveUnconfirmed"] = L["Orders.AutoApproveUnconfirmed"].Value,
+                ["ordersAutoApproveUnconfirmedTitle"] = L["Orders.AutoApproveUnconfirmedTitle"].Value,
                 ["ordersMarkReadyConfirmTitle"] = L["Orders.MarkReadyConfirmTitle"].Value,
                 ["ordersMarkReadyConfirmMessage"] = L["Orders.MarkReadyConfirmMessage"].Value,
-                ["ordersStartPreparingSuccess"] = L["Orders.StartPreparingSuccess"].Value,
+                ["ordersApproveConfirmAction"] = L["Orders.ApproveConfirmAction"].Value,
+                ["ordersMarkReadyConfirmAction"] = L["Orders.MarkReadyConfirmAction"].Value,
+                ["ordersRejectConfirmAction"] = L["Orders.RejectConfirmAction"].Value,
+                ["ordersRejectPlainConfirmMessage"] = L["Orders.RejectPlainConfirmMessage"].Value,
+                ["ordersConfirmHint"] = L["Orders.ConfirmHint"].Value,
+                ["ordersApproving"] = L["Orders.Approving"].Value,
+                ["ordersMarkingReady"] = L["Orders.MarkingReady"].Value,
+                ["ordersRejecting"] = L["Orders.Rejecting"].Value,
+                ["ordersActionChecking"] = L["Orders.ActionChecking"].Value,
+                ["ordersActionStillWaiting"] = L["Orders.ActionStillWaiting"].Value,
+                ["ordersActionUnverified"] = L["Orders.ActionUnverified"].Value,
+                ["ordersConfirmStale"] = L["Orders.ConfirmStale"].Value,
+                ["ordersConfirmGone"] = L["Orders.ConfirmGone"].Value,
                 ["ordersMarkReadySuccess"] = L["Orders.MarkReadySuccess"].Value,
                 ["noLiveOrders"] = L["Orders.NoLiveOrders"].Value,
                 ["demoBadge"] = L["Demo.Badge"].Value,
@@ -386,7 +427,6 @@
                 ["columnElapsed"] = L["Orders.LiveScreen.ColumnElapsed"].Value,
                 ["columnProducts"] = L["Orders.Products"].Value,
                 ["noLiveOrdersDescription"] = L["Orders.NoLiveOrdersDescription"].Value,
-                ["itemsMore"] = L["Orders.ItemsMore"].Value,
                 ["boardItemsMore"] = L["Orders.LiveScreen.BoardItemsMore"].Value,
                 ["boardItemsHidden"] = L["Orders.LiveScreen.BoardItemsHidden"].Value,
                 ["ordersFullscreenCustomer"] = L["Orders.Customer"].Value,
@@ -400,12 +440,14 @@
                 ["elapsedHoursMinutes"] = L["Orders.LiveScreen.ElapsedHoursMinutes"].Value,
                 ["liveScreenStale"] = L["Orders.LiveScreen.ConnectionStale"].Value,
                 ["liveScreenSessionExpired"] = L["Orders.LiveScreen.SessionExpired"].Value,
+                ["liveScreenLoadFailed"] = L["Orders.LiveScreen.LoadFailed"].Value,
+                ["liveScreenLoadFailedDescription"] = L["Orders.LiveScreen.LoadFailedDescription"].Value,
+                ["liveScreenReloadPage"] = L["Orders.LiveScreen.ReloadPage"].Value,
                 ["liveScreenCountUnavailable"] = L["Orders.LiveScreen.CountUnavailable"].Value,
                 ["liveScreenActiveOrders"] = L["Orders.ActiveOrders"].Value,
                 ["liveScreenWaitingRealOrders"] = L["Orders.LiveScreen.WaitingRealOrders"].Value,
                 ["ordersApprove"] = L["Orders.Approve"].Value,
                 ["ordersReject"] = L["Orders.Reject"].Value,
-                ["ordersStartPreparing"] = L["Orders.StartPreparing"].Value,
                 ["ordersMarkReady"] = L["Orders.MarkReady"].Value,
                 ["ordersActions"] = L["Orders.Actions"].Value,
                 ["viewDetails"] = L["Orders.History.ViewDetails"].Value,
@@ -420,7 +462,6 @@
                 ["focusQueue"] = L["Orders.LiveScreen.Queue"].Value,
                 ["statusNewBadge"] = L["Orders.StatusNewBadge"].Value,
                 ["statusNew"] = L["OrderStatus.New"].Value,
-                ["statusAccepted"] = L["OrderStatus.Accepted"].Value,
                 ["statusPreparing"] = L["OrderStatus.Preparing"].Value,
                 ["statusReadyForPickup"] = L["OrderStatus.ReadyForPickup"].Value,
                 ["statusOnTheWay"] = L["OrderStatus.OnTheWay"].Value,
@@ -444,6 +485,7 @@
     <script src="~/js/orders/orders-platform-sync-status.js" asp-append-version="true"></script>
     <script src="~/js/orders/orders-demo-countdown.js" asp-append-version="true"></script>
     <script src="~/js/orders/orders-table.js" asp-append-version="true"></script>
+    <script src="~/js/orders/orders-action-preference.js" asp-append-version="true"></script>
     <script src="~/js/orders/orders-actions.js" asp-append-version="true"></script>
     <script src="~/js/orders/orders-print.js" asp-append-version="true"></script>
     <partial name="_LiveConnectionScripts" />

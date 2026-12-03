@@ -39,7 +39,7 @@ public sealed class GuidedDemoSchedulerTests : IDisposable
         var preparing = await simulator.AdvanceDueAndPlanAsync(_tenant, Ct);
         Assert.Equal(_time.UtcNow + GuidedDemoTiming.UserStepCheckInterval, preparing.NextCheckAtUtc);
 
-        foreach (var action in new[] { "approve", "start-preparing", "mark-ready" })
+        foreach (var action in new[] { "approve", "mark-ready" })
             Assert.True((await demos.ApplyActionAsync(_tenant, _owner, demo.Id, action, Ct)).Succeeded);
         var readyAt = _time.UtcNow;
         _time.Advance(TimeSpan.FromSeconds(3));
@@ -253,11 +253,11 @@ public sealed class GuidedDemoSchedulerTests : IDisposable
         Assert.Contains("private const int CycleIntervalSeconds = OrderSyncSchedule.WorkerCycleSeconds;", worker, StringComparison.Ordinal);
         Assert.Equal(15, Wasla.Application.Orders.OrderSyncSchedule.WorkerCycleSeconds);
         Assert.Contains("private const int CatastrophicFailureBackoffSeconds = 30;", worker, StringComparison.Ordinal);
-        Assert.Contains("private const int MaxParallelCustomers = 5;", worker, StringComparison.Ordinal);
+        Assert.Contains("private const int MaxParallelTenants = 5;", worker, StringComparison.Ordinal);
         Assert.Contains("var remaining = TimeSpan.FromSeconds(CycleIntervalSeconds) - swCycle.Elapsed;", worker, StringComparison.Ordinal);
-        Assert.Contains("var r = await syncer.SyncCustomerWithResultAsync(customer.Id, ct);", worker, StringComparison.Ordinal);
+        Assert.Contains("var r = await syncer.SyncTenantWithResultAsync(tenant.Id, ct);", worker, StringComparison.Ordinal);
         // The cycle only hands the tenant's next demo deadline to the scheduler.
-        Assert.Contains("_demoSchedule.Plan(customer.Id, result.NextCheckAtUtc);", worker, StringComparison.Ordinal);
+        Assert.Contains("_demoSchedule.Plan(tenant.Id, result.NextCheckAtUtc);", worker, StringComparison.Ordinal);
 
         var program = Source("src", "Wasla.Worker", "Program.cs");
         Assert.Contains("builder.Services.AddHostedService<OrderSyncWorker>();", program, StringComparison.Ordinal);
@@ -267,7 +267,7 @@ public sealed class GuidedDemoSchedulerTests : IDisposable
         foreach (var file in new[] { "GuidedDemoScheduler.cs", "GuidedDemoSchedule.cs" })
         {
             var source = Source("src", "Wasla.Infrastructure", "Services", file);
-            foreach (var forbidden in new[] { "IOrderSyncService", "SyncCustomer", "CycleInterval", "ProviderMode", "IPlatform", "Webhook", "PrintJob", "db.Orders", "Notification", "TenantDbContext" })
+            foreach (var forbidden in new[] { "IOrderSyncService", "SyncTenant", "CycleInterval", "ProviderMode", "IPlatform", "Webhook", "PrintJob", "db.Orders", "Notification", "TenantDbContext" })
                 Assert.DoesNotContain(forbidden, source, StringComparison.Ordinal);
         }
 
@@ -284,7 +284,7 @@ public sealed class GuidedDemoSchedulerTests : IDisposable
         await _tenants.SeedUserAsync(_tenant, _owner);
         var demos = Demos();
         var demo = await demos.StartAsync(_tenant, _owner, Ct);
-        foreach (var action in new[] { "approve", "start-preparing", "mark-ready" })
+        foreach (var action in new[] { "approve", "mark-ready" })
             Assert.True((await demos.ApplyActionAsync(_tenant, _owner, demo.Id, action, Ct)).Succeeded);
         return _time.UtcNow;
     }

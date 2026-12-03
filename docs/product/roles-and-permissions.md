@@ -21,11 +21,13 @@ UI may hide buttons; **hiding UI is not authorization**. Controllers and service
 
 Assignable roles for create/update (`TenantUserRoleService` / `TenantUsersController`): Owner, Manager, Kitchen, Cashier, Viewer only.
 
+The local CLI command `create-user` assigns the same five roles by name and applies the same password policy. It is a server operator's tool without an acting user, so the acting-Owner rules below do not apply to it; see [../operations/cli.md](../operations/cli.md#tenant-users).
+
 ## How enforcement works
 
 1. Policies and the roles each admits are defined once, for Web and API, in `WaslaTenantPolicies` (`src/Wasla.Application/Security/WaslaTenantPolicies.cs`). Web's `TenantPolicies` (`src/Wasla.Web/Security/TenantPolicies.cs`) only aliases those names
 2. Web `Program.cs` and the API's `AddWaslaApiTenantAuthentication` both register every policy from that table with `AddWaslaTenantRolePolicies` (`src/Wasla.Infrastructure/Security/TenantRoleRequirement.cs`) as a `TenantRoleRequirement`
-3. Before any policy runs, the tenant session is revalidated against the user's row in the tenant database, by Web and API alike: it must belong to this tenant, and the user must exist, be active, and still have the cookie's role and security stamp. Otherwise the request is anonymous. See [authentication.md](../architecture/authentication.md#tenant-session-revalidation)
+3. Before any policy runs, the tenant session is revalidated against the user's row in the tenant database, by Web and API alike: it must belong to this tenant, the user must exist, be active, and still have the cookie's role and security stamp, and the cookie's stored login session must exist for that user and not have been logged out. Otherwise the request is anonymous. See [authentication.md](../architecture/authentication.md#tenant-session-revalidation)
 4. `TenantRoleAuthorizationHandler` succeeds only when:
    - `ICurrentTenantService.CurrentTenant` is present
    - Claim `TenantId` occurs once, parses and equals that tenant’s id
@@ -62,6 +64,7 @@ These are the primary Web surfaces that apply the policies (not an exhaustive ac
 |------------|--------|------------------------------|
 | View orders / history | `CanViewOrders` | `OrdersController` class-level |
 | Mutate order lifecycle | `CanManageOrders` | Order action endpoints on `OrdersController` |
+| Confirm before Approve and Mark ready (own choice) | `CanManageOrders` | `OrderActionPreferenceController` |
 | Live Screen view / poll, including the read-only effective automation states and the restaurant logo image | `CanViewLiveScreen` | `/orders/live-display`, `/orders/live-screen`, `/orders/live-data`, `GET /restaurant-logo` |
 | Manual print / reprint | `CanManualPrint` | Orders print actions; some Print Bridge job actions |
 | Live receipt print status | `CanManualPrint` | `GET /orders/{id}/print-state`; the hub's `print-status` group ([../architecture/realtime.md](../architecture/realtime.md#the-hub)) |
@@ -71,7 +74,7 @@ These are the primary Web surfaces that apply the policies (not an exhaustive ac
 | Team / users | `CanManageTenantUsers` | `TenantUsersController` |
 | Print Bridge devices | `CanManagePrintBridgeDevices` | Device management actions on `PrintBridgeController` |
 | Print Bridge device security (tokens, etc.) | `CanManageDeviceSecurity` | Security-sensitive Print Bridge actions |
-| Dashboard / reports | `CanViewReports` | `DashboardController` |
+| Dashboard / reports and their CSV, PDF and Excel export (`GET /reports/export`, WAS-184) | `CanViewReports` | `DashboardController`, `ReportsController` |
 | Guided setup and order training (card, section panels, commands, practice order) | `TenantOwner` | `GuidedSetupController` and `GuidedDemoController` class-level; nav `CanUseGuidedSetup`. See [onboarding.md](onboarding.md) |
 
 `PrintBridgeController` is authenticated under the tenant scheme; individual actions apply device vs security vs manual-print policies as above.
@@ -110,7 +113,9 @@ Every create, edit, activate, deactivate, role change and removal is made on beh
 
 A change to a user's role, active state or password replaces that user's security stamp, which ends their existing sessions on their next request.
 
-Concurrency: on SQL Server, the serializable transaction's read locks keep two Owners who change each other at the same time from both succeeding. One waits for the other and then fails step 1, or is chosen as the deadlock victim and fails without writing (the generic error page). The automated tests run on SQLite, which serializes the two transactions; they show the re-check, not SQL Server locking.
+Concurrency: on SQL Server, the serializable transaction's read locks keep two Owners who change each other at the same time from both succeeding. One waits for the other and then fails step 1, or is chosen as the deadlock victim and fails without writing (the generic error page; a create is tried again, below). The automated tests run on SQLite, which serializes the two transactions; they show the re-check, not SQL Server locking.
+
+Creating a user (WAS-116): the password is hashed before the transaction begins, so no lock waits for BCrypt. The transaction then takes the tenant database's application lock `Wasla.TenantUsers.Create` (exclusive, owned by the transaction, waited for up to 10 seconds; not granted, the request fails) before step 1, while it holds no other lock. Creates in one tenant therefore run one at a time across Web instances: of simultaneous creates with one email (compared as SQL Server compares it, case-insensitively), the first stores the user and the others find it and get `DuplicateEmail` (`TenantUsers.EmailAlreadyExists` at the Email field). Before the lock they all passed the email check under shared key-range locks and deadlocked at their inserts, and the losers got the generic error page. A create chosen as the deadlock victim of another user-management change was rolled back by SQL Server and is tried again from the start, with a new context and transaction, at most three attempts in all; each retry is logged at Warning with only the tenant id, the SQL Server error number and the attempt number. The tenant contexts use EF's default execution strategy, which retries nothing, so this is the only retry. A duplicate key on `IX_AppUsers_Email` at the insert is answered with `DuplicateEmail`; any other database error fails the request. `TenantUserCreateSqlServerTests` covers these on SQL Server.
 
 ## API endpoints
 
@@ -120,7 +125,7 @@ Wasla.Api uses the same policies as Web, registered from the same table, after t
 |----------|--------|:-----:|:-------:|:-------:|:-------:|:------:|----------------|
 | `GET /api/auth/me` | `AuthenticatedTenantUser` | ✓ | ✓ | ✓ | ✓ | ✓ | (own identity) |
 | `GET /api/orders`, `GET /api/orders/{id}` | `CanViewOrders` | ✓ | ✓ | ✓ | ✓ | ✓ | `OrdersController` |
-| `GET /api/dashboard/summary`, `GET /api/dashboard/today` | `CanViewReports` | ✓ | ✓ | | | ✓ | `DashboardController` |
+| `GET /api/dashboard/summary`, `GET /api/dashboard/today`, `GET /api/dashboard/report` | `CanViewReports` | ✓ | ✓ | | | ✓ | `DashboardController` |
 | `GET /api/branches`, `POST /api/branches` | `CanManageTenantSettings` | ✓ | | | | | `BranchesController` |
 | `GET /api/platform-connections`, `POST /api/platform-connections`, `PATCH /api/platform-connections/{id}/active` | `CanManageTenantSettings` | ✓ | | | | | `PlatformConnectionsController` |
 | `POST /api/auth/validate` | Anonymous: credential check for API clients, issues no session; rate limited per tenant and client network ([authentication.md](../architecture/authentication.md#credential-rate-limiting)) | | | | | | |

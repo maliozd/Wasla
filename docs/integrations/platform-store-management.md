@@ -1,0 +1,310 @@
+# Platform branch and menu management: decision record (WAS-261)
+
+## Purpose and scope
+
+This record fixes how Wasla Orders lets a restaurant manage its branch and menu on a food platform. It is the decision record for M1 (WAS-260), which covers Trendyol GO only. WAS-262 to WAS-277 implement and verify it.
+
+It owns:
+
+- The M1 scope of the branch lane and the menu lane.
+- The roles and the rollout gate.
+- Desired versus observed state.
+- The command lifecycle and the rule for every write.
+- The Unknown resolution window and the branch observation interval.
+- The connection lock.
+- The rules that keep this work apart from order intake.
+
+It does not own:
+
+- Provider configuration, HTTP clients and API routing: [food-platforms.md](food-platforms.md).
+- Order polling, its request limiter and its circuit breaker: [../orders/synchronization.md](../orders/synchronization.md).
+- The role matrix: [../product/roles-and-permissions.md](../product/roles-and-permissions.md). C6 (WAS-268) updates it.
+
+**Status.** Nothing in this record is implemented yet. Code references describe `dev` at `395762f7` (2026-11-30) and name existing behaviour that M1 reuses or must stay away from. Provider facts come from the Trendyol GO documentation as read on 2026-11-29 (sources in WAS-260). None of them is verified on the Stage API yet; see [Open evidence](#open-evidence).
+
+**Owner decisions of 2026-11-29** applied here:
+
+- Trendyol GO is the first provider. The branch and menu lanes run in parallel.
+- Owner and Manager may use the feature.
+- After a timeout the provider state is read back. An unconfirmed result stays `Unknown`. M1 never resends a write automatically.
+- Stage acceptance does not depend on a production deploy.
+- Research on a timed pause and on writing working hours does not block M1.
+
+## M1 scope
+
+Two lanes share one core: the command model, the lock, the limiter rules and the Worker.
+
+| Lane | Reads | Writes |
+|---|---|---|
+| Branch | Branch status, and the weekly working hours shown read-only | Open or close the branch manually |
+| Menu | The current menu: sections, products, ingredients and modifier groups with their status | Set one product's sale status to `ACTIVE` or `PASSIVE` |
+
+Trendyol GO calls (documentation, 2026-11-29):
+
+| Use | Call | Notes |
+|---|---|---|
+| Branch read | `GET /integrator/store/meal/suppliers/{supplierId}/stores?page&size` | Paged, `size` at most 50. Returns `workingStatus` and `workingHours` for each store. No single-store GET is documented, so Wasla looks the branch up by the connection's `StoreId` ([Branch lookup](#branch-lookup)) |
+| Branch write | `PUT /integrator/store/meal/suppliers/{supplierId}/stores/{storeId}/status` | Status `OPEN` or `CLOSED`. No duration, "until" or reason field |
+| Menu read | `GET /integrator/product/meal/suppliers/{supplierId}/stores/{storeId}/products` | No paging documented. Carries `status` on products, sections and ingredients |
+| Product write | `PUT /integrator/product/meal/suppliers/{supplierId}/stores/{storeId}/products/{productId}/status` | `ACTIVE` or `PASSIVE`. A concurrent change on the same branch returns 409 on the Turkish page and 400 on the English page |
+
+- **Product ids** come from the menu read (`products[].id`). M1 needs no order data, so `OrderItem`, `IFoodPlatformClient`, the order DTOs and the stored order payload stay unchanged. WAS-260 records why WAS-237 is not needed.
+- **No catalog copy.** The menu is read live. A product gets a stored state row only once Wasla changes it.
+- **Same routing as orders.** Branch and menu requests use the Trendyol GO named client, its headers and `ITrendyolGoApiRouter`, asked before every request ([food-platforms.md](food-platforms.md#what-provider-code-depends-on)). The webhook pilot's connection therefore talks to the Stage API for branch and menu calls too. A call that bypassed the router would send that connection to the deployment's API.
+- **Layers.** Web calls an Application interface that Infrastructure implements (C4, WAS-269). Web never calls a provider client or EF. The provider contracts live in `Wasla.Integrations` (C2, WAS-266).
+
+### Branch lookup
+
+The store list is paged, so finding the connection's branch can take more than one request.
+
+- **Order.** Wasla reads the list with `size=50` from the first page onwards and stops at the page that contains the connection's `StoreId`, or at the last page.
+- **Paging format is not verified yet (E1).** The first page index and the paging fields are open. Package polling on the same API family uses a 0-based `page` (`TrendyolGoFoodPlatformClient.cs:122`); the branch client follows what E1 records.
+- **Cap.** A lookup reads at most 20 pages (1,000 stores), the cap package polling uses.
+- **Not found.** A lookup that ends without the `StoreId`, because the list ended or the cap was reached, is a failed read with outcome `StoreNotFound`. It never counts as the branch being open or closed, and it is logged as a warning.
+- **Limiter.** Every page request takes a permit from the store family limiter.
+- **Counting.** However many pages it reads, a lookup is one verification attempt ([Unknown resolution window](#unknown-resolution-window)) or one observation ([Branch observation](#branch-observation)).
+
+## Roles and rollout gate
+
+- **Policy.** A new policy, `CanManagePlatformStoreAndMenu`, in `WaslaTenantPolicies` admits Owner and Manager. It covers the branch and menu screens and every branch or product write. Kitchen, Cashier and Viewer are refused.
+  - `ManagePlatformConnections` is not reused. It is Owner-only, means connection and credential management, and no controller uses it.
+  - Connection and credential management keeps `CanManageTenantSettings`.
+- **Rollout gate.** Configuration section `Wasla:PlatformManagement` with `Enabled` (default `false`) and `TenantIds`, the allowlist.
+  - A tenant is inside the gate only when `Enabled` is true and its tenant id is in `TenantIds`.
+  - A missing section means off. A tenant id that does not parse fails at startup.
+  - Web and Worker use the same values in one environment, as they do for `Platforms:ProviderMode`.
+- **Server-side checks.** Every entry point and every Worker round checks:
+  - the gate;
+  - that the tenant is assigned to Orders (`ITenantProductReader`, AGENTS.md 5.5);
+  - that the connection belongs to the tenant and is active;
+  - that the platform supports the capability.
+
+  Hidden buttons do not replace these checks.
+- **Web only.** M1 has no Api endpoint. A later Api endpoint uses the same Application service and policy.
+- **Tenant boundary.** A connection or product of another tenant gets the same answer as "not found". Wasla never takes a supplier or store id from a request; it uses the tenant's own connection. A product id from a request is sent only under that connection.
+
+## Desired and observed state
+
+`PlatformTargetState` (C3, WAS-267) holds one row per connection and target. A target is the branch or one product that Wasla has changed.
+
+| Part | Fields | Meaning |
+|---|---|---|
+| Desired | `DesiredStatus`, `DesiredVersion`, `DesiredByUserId`, `DesiredAt` | What a user last asked for. **Never shown as the provider's state** |
+| Observed | `ObservedStatus`, `ObservedAt` | Only a value read from the provider |
+| Reconciliation | `InSync`, `Pending`, `Unknown`, `Failed`, `Drifted` | How desired and observed compare |
+
+- The screen leads with the observed state and the time it was read. The desired state appears only as the user's request, next to its command status.
+- A result that was not read back from the provider is never shown as success.
+- An observed value Wasla does not recognize, such as a `workingStatus` other than open or closed, is shown as unknown and logged. It is never mapped to open or closed.
+
+## Commands
+
+`PlatformCommand` (C3, WAS-267) records one requested change and is its audit trail: who asked, when, for what, what the provider answered and what was read back. It keeps `StoreId` and `SupplierId` snapshots and a unique `IdempotencyKey`. It has no fields for resending.
+
+### Statuses
+
+| Status | Meaning |
+|---|---|
+| `Pending` | Recorded under the connection lock. Nothing sent yet |
+| `Sending` | Committed right before the single write request. From here the write may have reached the provider |
+| `Verified` | A provider read showed the target status |
+| `Unknown` | The write may have been applied, but no read confirmed it. Shown as "Sonuç belirsiz" (result uncertain) with the last observed state |
+| `Failed` | The provider did not apply the change. The outcome says why: `Throttled`, `Conflict`, `NotSupported`, `Rejected` or `AuthFailed` |
+| `Superseded` | A newer command for the same target replaced it. Its reading stops |
+| `Cancelled` | Ended without a provider result: never sent, or its store changed |
+
+`Verified`, `Failed`, `Superseded` and `Cancelled` are final. `Unknown` becomes final when its [window](#unknown-resolution-window) ends. Outcomes are stored as dotted keys, never as provider text.
+
+### Transitions
+
+| From | To | When |
+|---|---|---|
+| — | `Pending` | The request passed every check under the lock. `DesiredVersion` is incremented in the same transaction |
+| `Pending` | `Sending` | Right before the write, once the version and the store snapshot are confirmed |
+| `Pending` | `Cancelled` | The store snapshot no longer matches the connection, or the request stopped before sending. Nothing was sent |
+| `Sending` | `Verified` | After a 2xx, a timeout, a dropped connection, a 5xx or a 409, the read-back shows the target |
+| `Sending` | `Unknown` | After a 2xx, a timeout, a dropped connection or a 5xx, the read-back does not show the target or cannot be read. After a 409, the read-back cannot be read. Also a request that stopped while `Sending`: its write may have left |
+| `Sending` | `Failed` | 429 (`Throttled`); 401 or 403 (`AuthFailed`); plain-text 404 (`NotSupported`); 400 or any other 4xx (`Rejected`); 409 with a different state read back (`Conflict`) |
+| `Pending`, `Unknown` | `Superseded` | The operator sends a new command for the same target |
+| `Unknown` | `Verified` | A read inside the window shows the target |
+| `Unknown` | `Cancelled` | The connection's `StoreId` or `SupplierId` changed, or the connection was removed. Nothing is read from or sent to the old store |
+
+**Taking over a stopped request.** A command still `Pending` or `Sending` more than 2 minutes after it was created may belong to a request that stopped. The age is only a trigger, not proof: a request can run longer than usual, for example on a paged [branch lookup](#branch-lookup). The Worker takes such a command over only this way:
+
+1. **Try the lock without waiting.** It tries to take the same [connection lock](#connection-lock) that requests use, with `LockTimeout = 0`. It never waits for the lock.
+2. **Lock not taken: no change.** A request may still be working on that connection. The Worker does not touch the command and looks at it again in a later round.
+3. **Lock taken: check again under the lock.** The Worker reads the command again and checks both its status and its age.
+   - If it is still `Pending` or `Sending` and still more than 2 minutes old, the Worker makes the transition. `Pending` becomes `Cancelled`. `Sending` becomes `Unknown`, and its window starts at that moment.
+   - Otherwise it changes nothing.
+4. **Release.** The Worker releases the lock at once. It makes no provider call while holding it.
+
+A free lock proves the request has ended: a request records its result before it releases the lock, and the lock is session-owned, so a stopped process cannot leave it held.
+
+No transition sends a second write. Automatic resending is not part of M1; it needs new provider evidence and a new owner decision.
+
+## Rule for every write
+
+The sequence for one branch or product request (C4, WAS-269):
+
+1. **Checks** before anything is written: policy and antiforgery, the gate, the Orders assignment, the connection (this tenant's, active) and the platform capability.
+2. **Idempotency.** If a command with the request's `IdempotencyKey` exists, return it and stop.
+3. **Lock.** Take the [connection lock](#connection-lock). If another request holds it, refuse at once. Nothing is recorded or queued.
+4. **Already there?** If the stored observed state already equals the target, read the provider once.
+   - If the read shows the target, update the observed state, answer "already open", "already closed", "already active" or "already passive", and create no command.
+   - Otherwise, or if the read fails, continue.
+
+   A stored observation alone never skips a write, because it can be minutes old.
+5. **Record** in one short transaction:
+   - increment `DesiredVersion`;
+   - insert the `Pending` command;
+   - supersede older `Pending` or `Unknown` commands for the same target.
+6. **Send.**
+   - Confirm the store snapshot and set `Sending`.
+   - Send exactly **one** write with `CancellationToken.None`, so an aborted request does not stop it.
+   - The client's `Platform:TrendyolGo:RequestTimeout` bounds the call. It is 15 seconds in every committed appsettings file.
+7. **Read back** where the table says so. This read is verification attempt 1 of the [window](#unknown-resolution-window). Record the result, then release the lock.
+
+| Write result | Read-back | Command |
+|---|---|---|
+| 2xx, timeout, dropped connection, 5xx | Shows the target | `Verified` |
+| 2xx, timeout, dropped connection, 5xx | Does not show the target, or fails | `Unknown`; the window starts |
+| 409 | Shows the target | `Verified` |
+| 409 | Shows another state | `Failed (Conflict)` |
+| 409 | Fails | `Unknown`; the window starts |
+| 429 | None | `Failed (Throttled)` |
+| 401, 403 | None | `Failed (AuthFailed)` |
+| Plain-text 404 (branches moved by the Uber Eats migration) | None | `Failed (NotSupported)`. The body is never parsed as JSON |
+| 400 or any other 4xx | None | `Failed (Rejected)` |
+
+- Failures are written as `IntegrationError` rows with dotted keys only, never provider text or bodies.
+- Do not copy the order-action handling that reports every provider exception as a plain failure (`OrderActionService.cs:161-165`). After a timeout the provider may have applied the change.
+- **Step order.** The lock comes before the record, so a refused request leaves no desired version and no command behind.
+
+## Unknown resolution window
+
+A command gets **five verification attempts**, no more.
+
+| Attempt | When | By |
+|---|---|---|
+| 1 | Right after the write result, inside the request | The request (step 7) |
+| 2 | 15 seconds after the command became `Unknown` | `PlatformCommandWorker` |
+| 3 | 45 seconds after | `PlatformCommandWorker` |
+| 4 | 2 minutes after | `PlatformCommandWorker` |
+| 5 | 5 minutes after | `PlatformCommandWorker` |
+
+- **What an attempt is.** One read of the target's state at the provider. For a product it is one menu request. For a branch it is one [branch lookup](#branch-lookup), which may read several store-list pages. Either way it counts as one attempt.
+- **Not an attempt.** The check read of step 4 happens before the write and is not one of the five.
+- **Timing.** A Worker attempt runs no earlier than its time and normally within a few seconds of it.
+- **A failed attempt** counts as one of the five and is not repeated. Failures include a timeout, a 5xx, a 429 and a `StoreNotFound` lookup.
+- **The window ends:**
+  - after attempt 5, whatever it returned;
+  - early, when the command becomes `Verified`, `Superseded` or `Cancelled`;
+  - early, when an attempt returns 401, 403 or a plain-text 404. No later attempt can succeed then.
+- **After the window** the command stays `Unknown` and reading stops. The screen keeps "Sonuç belirsiz" with the last observed state and its time, and asks the operator to check the platform's seller panel or to press again. A later observation updates the observed state but never turns this command into `Verified`.
+- **What `Verified` means.** The provider showed the target status within the window. It does not prove that this command caused it: another change could have produced the same state. The command keeps the time of the read that verified it.
+
+Why these values:
+
+1. **Attempt 2 at 15 seconds.** This equals the client's request timeout. A write that Wasla abandoned at its timeout may still complete at the provider, so it gets one more timeout's worth of time before the next attempt. An earlier attempt would mostly see the old state again.
+2. **Growing gaps (15 s, 30 s, 75 s, 3 min).** The provider's delay between a write and a read that shows it is not documented (E4). Early attempts catch a short delay; later attempts catch a slower one; the cost stays fixed.
+3. **Five minutes in total.**
+   - An operator who closes a branch under load needs a definite answer within minutes. After five minutes the useful action is to check the panel or press again, not to keep waiting.
+   - The longer the window, the more likely a matching read comes from someone else's change in the seller panel rather than from this command.
+   - Five minutes is also the [branch observation](#branch-observation) interval, so regular observation continues where the window ends.
+4. **Cost.** A command makes at most five verification attempts. A product attempt is one menu request. A branch attempt is usually one store-list page, and more only for a supplier with more than 50 stores. Each uses its own limiter family. Expected use is a few commands an hour per branch.
+
+These values are fixed in code for M1, not configuration. Change them through this record when Stage tests (E1, A3, B3) or Trendyol GO's answers (E4) show a different delay.
+
+## Connection lock
+
+- **One lock per platform connection**, shared by branch and product commands. It is a SQL Server application lock in the tenant database: `sp_getapplock`, session-owned, `LockTimeout = 0`, resource `Wasla.PlatformCommand.{connectionId}`. This is the `OrderActionLock` pattern (`src/Wasla.Infrastructure/Services/OrderActionLock.cs`). Application locks are per database, so per tenant.
+- **Why shared.** Trendyol GO answers 409 to concurrent changes on one branch, so a branch change and a product change on the same connection would race at the provider.
+- **Held** from before the version and store checks until the result of verification attempt 1 is written. That covers at most three provider operations: the check read of step 4, the write and attempt 1. Each request is bounded by the 15-second timeout, so the hold is about 45 seconds when each branch lookup fits on one page, and longer for a supplier with more than 50 stores. No transaction or row lock stays open during provider calls.
+- **A held lock refuses the request at once** with "another operation is running on this branch", localized. Nothing is queued and nothing is recorded. The operator decides whether to try again.
+- **Separate from order actions.** Order actions use their own per-order lock (`Wasla.OrderAction.{orderId}`). Branch and menu commands never block order actions, and order actions never block them.
+- **Worker reads take no lock.** They never write. A read that overlaps a write can only fail to verify yet. The Worker takes the lock only for the takeover check in [Transitions](#transitions), and then does database work only.
+- **SQLite** (single-process unit tests) makes the lock a no-op, so SQLite tests prove nothing about it. The concurrency test runs on SQL Server LocalDB (WAS-269).
+
+## Changes made outside Wasla
+
+- **Drift** is a provider state that differs from the last desired state while no command for that target is open. It comes from a change in the seller panel, or from the platform itself, for example a reopening at the start of working hours (not confirmed; E4).
+- **Recorded and shown.** Wasla updates `ObservedStatus` and `ObservedAt`, sets `Reconciliation` to `Drifted`, and logs the connection id, target kind, target id and both statuses at Information level. The screen shows the drift.
+- **Wasla never re-applies its earlier request.** Re-imposing it could reopen a branch someone closed on purpose. The operator sends a new command if they want one.
+- **Products** are not read on a schedule in M1. Product drift is seen when the menu is read (screen open, refresh, a read-back) and is recorded for products that have a state row.
+
+## Branch observation
+
+- `PlatformCommandWorker` (C5, WAS-272), a hosted service of its own, reads the branch status of each gated connection every **5 minutes**: one [branch lookup](#branch-lookup) per connection, usually one store-list page. The same service runs the window's verification attempts.
+- **Why 5 minutes.** A branch's open or closed state matters at the scale of minutes. One lookup per gated connection every 5 minutes is negligible against a 40-per-10-seconds family limit. The interval matches the end of the Unknown window.
+- **Skipped:** tenants outside the gate, tenants not assigned to Orders and inactive connections. `OrderSyncEnabled` does not apply, because branch status is a separate concept.
+- **The Worker only reads.** No Worker path sends a write.
+
+## Screens and live updates
+
+- **No new SignalR notification and no timer-based polling** in M1 (AGENTS.md section 11, [../architecture/realtime.md](../architecture/realtime.md)). The branch and menu screens read the provider when they open and when the operator refreshes. A command's result returns to the request that sent it.
+- **Localized text.** User-facing text goes through `SharedResource` in tr-TR, en-US, ar-SA and ru-RU, including "Sonuç belirsiz" and the busy message. No enum name, exception or provider text is shown.
+
+## Protection of order intake
+
+| Rule | Why |
+|---|---|
+| Store and menu calls use their own limiter instances, one per endpoint family (`/store/meal`, `/product/meal`). Each is the existing `TrendyolRequestRateLimiter` at 40 requests per 10 seconds until WAS-239 is answered. A 429 on them defers only their own family | The package limiter is process-wide, and a 429 on it defers all package polling ([request limiter](../orders/synchronization.md#trendyol-go-request-limiter)) |
+| Store and menu failures never change `ConsecutiveFailures`, `CircuitOpenUntil` or `SyncLog`. They are written as `IntegrationError` rows with dotted keys | Five sync failures open a connection's circuit for 5 minutes ([circuit breaker](../orders/synchronization.md#fetch-resilience-and-circuit-breaker)) |
+| A separate hosted service, `PlatformCommandWorker`. `OrderSyncWorker`, `OrderSyncCycleRunner` and their constants stay unchanged | Branch and menu work must not take the sync cycle's time or tenant slots |
+| Branch status is not `OrderSyncEnabled`, `IsActive` or Auto Approve, and never changes them (AGENTS.md 5.3). Closing a branch leaves order sync running | Orders can still arrive or change while a branch is closed and must be processed |
+
+**Open risk.** If Trendyol GO applies its limit per integrator rather than per endpoint (WAS-239), store and menu calls share a provider-side limit with package polling even though Wasla's limiters are separate. M1's request volume is small, but it has not been measured.
+
+## Store identity
+
+- Each command and each target row keeps the `StoreId` of the request time; the command also keeps the `SupplierId`. This follows what orders do since WAS-241 ([../orders/lifecycle.md](../orders/lifecycle.md#the-store-an-order-was-imported-under-was-241)).
+- Before sending and before each window read, the snapshot must match the connection. If the store changed or the connection was removed, the command becomes `Cancelled`. Nothing is sent to or read from the old store.
+- Target rows of an earlier store are never shown as the current store's state.
+
+## Stage acceptance and release
+
+- **Stage acceptance** (A3 WAS-275, B3 WAS-276) runs in a non-production local Wasla environment against the Trendyol GO Stage API, with the stage seller only (E1, WAS-262). It does not depend on a production deploy.
+- **Order Sync is off** for the local test tenant, because the existing deployment may already poll the same stage seller. Order Sync is a tenant setting ([Tenant Order Sync gate](../orders/synchronization.md#tenant-order-sync-gate)), so the test tenant holds only this connection.
+- **Every Stage write needs owner approval.** A write test first records the starting branch status, product status and any working hours it touches. At the end it restores them and reads them again to confirm.
+- **Release steps** stay in WAS-260, and each needs owner approval: R0 releases `86f3028d` independently of M1; R1 deploys M1 with the gate off; R2 opens the gate for chosen pilot tenants.
+- **Mock tests do not prove the provider contract.** The mock clients keep branch and product state per connection, so a read after a write returns the written value (WAS-266).
+
+## Not in M1
+
+- A timed pause (E2, WAS-263). The status call has no duration field.
+- Writing working hours (E3, WAS-264).
+- Price updates and cross-platform product mapping (M2).
+- Writing the status of categories, ingredients or modifiers. They are read only.
+- Delivery settings. The documented delivery-time call is for sellers with their own couriers, which Wasla does not support.
+- Other platforms. Yemeksepeti waits for WAS-70.
+- Central Admin write access. Central Admin stays read-only ([../operations/tenant-operations-center.md](../operations/tenant-operations-center.md)).
+- Api endpoints, new SignalR notifications and timer-based screen polling.
+- Automatic resending.
+
+## Open evidence
+
+These questions block nothing in M1 except where the table says so. Until each is answered, M1 behaves as the last column says.
+
+| Question | Where | M1 behaviour until then |
+|---|---|---|
+| Read access from the local environment: is the `StoreId` in the store list; which `workingStatus` values, `workingHours` format and paging appear; how large is the menu, how long does it take, which status fields does it carry, is it paged? | E1, WAS-262 | Blocks A3 and B3 only |
+| Does a `CLOSED` branch stay closed, or does the platform reopen it at the next working-hours start? | E4 WAS-265, A3 | Shown as drift, never re-imposed |
+| What happens to `OPEN` outside working hours? | E4, A3 | The read-back decides |
+| Which `workingStatus` values exist besides open and closed? | E1, E4 | Unrecognized values are shown as unknown and logged |
+| How soon does a read show a write? | E4, A3, B3 | The Unknown window |
+| Does a change in the seller panel appear in the read? | A3, B3 | Drift detection depends on it. Until shown, no drift is not proof of no change |
+| What does a 200 response body contain? | E4 | Ignored; only the read-back counts |
+| Concurrent product change: 409 (Turkish page) or 400 (English page)? | E4, B3 | 409 reads back; 400 is `Failed (Rejected)` |
+| Do paths with different `{storeId}` count as one endpoint, and is the limit per integrator? | WAS-239, E4 | Separate Wasla families at 40 per 10 seconds |
+| Does the Uber Eats migration affect the store-level status call? (The supplier-level working-status call returns a plain-text 404 for migrated stores.) | E4 | A plain-text 404 is `Failed (NotSupported)` |
+| A timed pause | E2, WAS-263 | Not offered |
+| Writing working hours | E3, WAS-264 | Not offered |
+
+## Related docs
+
+- [food-platforms.md](food-platforms.md)
+- [trendyol-go-meal-webhook-stage-pilot.md](trendyol-go-meal-webhook-stage-pilot.md)
+- [../orders/synchronization.md](../orders/synchronization.md)
+- [../product/roles-and-permissions.md](../product/roles-and-permissions.md)
+- [../architecture/realtime.md](../architecture/realtime.md)
+- [../operations/testing.md](../operations/testing.md)

@@ -4,9 +4,10 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Wasla.Application.Abstractions.Orders;
 using Wasla.Application.Abstractions.Orders.Services;
 using Wasla.Application.Abstractions.Platform;
+using Wasla.Integrations.Platform;
 using Wasla.Application.Abstractions.Printing;
-using Wasla.Application.Platform.Dtos;
-using Wasla.Domain.Entities.Customer;
+using Wasla.Integrations.Platform.Dtos;
+using Wasla.Domain.Entities.TenantDb;
 using Wasla.Domain.Enums;
 using Wasla.Infrastructure.Realtime;
 using Wasla.Infrastructure.Persistence.Tenant;
@@ -14,6 +15,8 @@ using Wasla.Infrastructure.Platform.Mapping;
 using Wasla.Infrastructure.Printing;
 using Wasla.Infrastructure.Services;
 using Wasla.Infrastructure.Sync;
+using Wasla.UnitTests.Platform;
+using Wasla.Infrastructure.Platform;
 
 namespace Wasla.UnitTests.Orders;
 
@@ -30,13 +33,13 @@ public sealed class OrderSyncPrintJobCreationTests : IDisposable
         var client = new FakeFoodPlatformClient(FoodPlatform.TrendyolYemek, AcceptedOrder("provider-accepted-1"));
         var sync = CreateSyncService(client);
 
-        await sync.SyncCustomerAsync(_tenantId, TestContext.Current.CancellationToken);
+        await sync.SyncTenantAsync(_tenantId, TestContext.Current.CancellationToken);
 
         await using var db = await _dbFactory.CreateAsync(_tenantId, TestContext.Current.CancellationToken);
         var job = await db.PrintJobs.Include(j => j.Order).SingleAsync(TestContext.Current.CancellationToken);
         Assert.Equal(PrintJobStatus.Pending, job.Status);
         Assert.Equal(PrintJobType.Receipt, job.Type);
-        Assert.Equal(OrderStatus.Accepted, job.Order!.InternalStatus);
+        Assert.Equal(OrderStatus.Preparing, job.Order!.InternalStatus);
     }
 
     [Fact]
@@ -48,7 +51,7 @@ public sealed class OrderSyncPrintJobCreationTests : IDisposable
         var client = new FakeFoodPlatformClient(FoodPlatform.TrendyolYemek, noted, blank);
         var sync = CreateSyncService(client);
 
-        await sync.SyncCustomerAsync(_tenantId, TestContext.Current.CancellationToken);
+        await sync.SyncTenantAsync(_tenantId, TestContext.Current.CancellationToken);
 
         await using var db = await _dbFactory.CreateAsync(_tenantId, TestContext.Current.CancellationToken);
         var orders = await db.Orders.Include(o => o.Items).ToListAsync(TestContext.Current.CancellationToken);
@@ -67,7 +70,7 @@ public sealed class OrderSyncPrintJobCreationTests : IDisposable
         var client = new FakeFoodPlatformClient(FoodPlatform.TrendyolYemek, NewOrder("provider-new-1"));
         var sync = CreateSyncService(client);
 
-        await sync.SyncCustomerAsync(_tenantId, TestContext.Current.CancellationToken);
+        await sync.SyncTenantAsync(_tenantId, TestContext.Current.CancellationToken);
 
         await using var db = await _dbFactory.CreateAsync(_tenantId, TestContext.Current.CancellationToken);
         Assert.Empty(await db.PrintJobs.ToListAsync(TestContext.Current.CancellationToken));
@@ -80,8 +83,8 @@ public sealed class OrderSyncPrintJobCreationTests : IDisposable
         var client = new FakeFoodPlatformClient(FoodPlatform.TrendyolYemek, AcceptedOrder("provider-repeat-1"));
         var sync = CreateSyncService(client);
 
-        await sync.SyncCustomerAsync(_tenantId, TestContext.Current.CancellationToken);
-        await sync.SyncCustomerAsync(_tenantId, TestContext.Current.CancellationToken);
+        await sync.SyncTenantAsync(_tenantId, TestContext.Current.CancellationToken);
+        await sync.SyncTenantAsync(_tenantId, TestContext.Current.CancellationToken);
 
         await using var db = await _dbFactory.CreateAsync(_tenantId, TestContext.Current.CancellationToken);
         Assert.Equal(1, await db.PrintJobs.CountAsync(TestContext.Current.CancellationToken));
@@ -94,7 +97,7 @@ public sealed class OrderSyncPrintJobCreationTests : IDisposable
         var client = new FakeFoodPlatformClient(FoodPlatform.TrendyolYemek, AcceptedOrder("provider-manual-1"));
         var sync = CreateSyncService(client);
 
-        await sync.SyncCustomerAsync(_tenantId, TestContext.Current.CancellationToken);
+        await sync.SyncTenantAsync(_tenantId, TestContext.Current.CancellationToken);
 
         await using var db = await _dbFactory.CreateAsync(_tenantId, TestContext.Current.CancellationToken);
         Assert.Empty(await db.PrintJobs.ToListAsync(TestContext.Current.CancellationToken));
@@ -108,7 +111,7 @@ public sealed class OrderSyncPrintJobCreationTests : IDisposable
         var client = new FakeFoodPlatformClient(FoodPlatform.TrendyolYemek, AcceptedOrder("provider-tenant-1"));
         var sync = CreateSyncService(client);
 
-        await sync.SyncCustomerAsync(_tenantId, TestContext.Current.CancellationToken);
+        await sync.SyncTenantAsync(_tenantId, TestContext.Current.CancellationToken);
 
         await using var tenantDb = await _dbFactory.CreateAsync(_tenantId, TestContext.Current.CancellationToken);
         await using var otherDb = await _dbFactory.CreateAsync(_otherTenantId, TestContext.Current.CancellationToken);
@@ -122,15 +125,15 @@ public sealed class OrderSyncPrintJobCreationTests : IDisposable
         await SeedTenantAsync(_tenantId, autoPrintOnAccepted: true);
         var client = new FakeFoodPlatformClient(FoodPlatform.TrendyolYemek, NewOrder("provider-update-1"));
         var sync = CreateSyncService(client);
-        await sync.SyncCustomerAsync(_tenantId, TestContext.Current.CancellationToken);
+        await sync.SyncTenantAsync(_tenantId, TestContext.Current.CancellationToken);
 
         client.ReplaceOrders(AcceptedOrder("provider-update-1"));
-        await sync.SyncCustomerAsync(_tenantId, TestContext.Current.CancellationToken);
+        await sync.SyncTenantAsync(_tenantId, TestContext.Current.CancellationToken);
 
         await using var db = await _dbFactory.CreateAsync(_tenantId, TestContext.Current.CancellationToken);
         var job = await db.PrintJobs.Include(j => j.Order).SingleAsync(TestContext.Current.CancellationToken);
         Assert.Equal(PrintJobStatus.Pending, job.Status);
-        Assert.Equal(OrderStatus.Accepted, job.Order!.InternalStatus);
+        Assert.Equal(OrderStatus.Preparing, job.Order!.InternalStatus);
     }
 
     [Fact]
@@ -139,7 +142,7 @@ public sealed class OrderSyncPrintJobCreationTests : IDisposable
         await SeedTenantAsync(_tenantId, autoPrintOnAccepted: true);
         var client = new FakeFoodPlatformClient(FoodPlatform.TrendyolYemek, AcceptedOrder("provider-poll-1"));
         var sync = CreateSyncService(client);
-        await sync.SyncCustomerAsync(_tenantId, TestContext.Current.CancellationToken);
+        await sync.SyncTenantAsync(_tenantId, TestContext.Current.CancellationToken);
         var polling = new PrintBridgeJobService(_dbFactory, NullTenantChangeNotifier.Instance, NullLogger<PrintBridgeJobService>.Instance);
 
         var jobs = await polling.GetPendingJobsAsync(_tenantId, max: 10, TestContext.Current.CancellationToken);
@@ -155,7 +158,7 @@ public sealed class OrderSyncPrintJobCreationTests : IDisposable
         await SeedTenantAsync(_tenantId, autoPrintOnAccepted: true);
         var client = new FakeFoodPlatformClient(FoodPlatform.TrendyolYemek, AcceptedOrder("provider-claim-1"));
         var sync = CreateSyncService(client);
-        await sync.SyncCustomerAsync(_tenantId, TestContext.Current.CancellationToken);
+        await sync.SyncTenantAsync(_tenantId, TestContext.Current.CancellationToken);
         await using var beforeDb = await _dbFactory.CreateAsync(_tenantId, TestContext.Current.CancellationToken);
         var pendingJobId = await beforeDb.PrintJobs
             .Select(j => j.Id)
@@ -191,6 +194,7 @@ public sealed class OrderSyncPrintJobCreationTests : IDisposable
         return new OrderSyncService(
             _dbFactory,
             new IFoodPlatformClient[] { client },
+            new PassthroughSecrets(),
             new DefaultOrderStatusMapper(NullLogger<DefaultOrderStatusMapper>.Instance),
             NoAutoApproveService.Instance,
             receiptCreation,
@@ -255,7 +259,7 @@ public sealed class OrderSyncPrintJobCreationTests : IDisposable
             Options: Array.Empty<ExternalOrderItemOptionDto>());
 
         return new ExternalOrderDto(
-            Platform: FoodPlatform.TrendyolYemek,
+            Platform: ProviderPlatform.TrendyolYemek,
             ExternalOrderId: externalOrderId,
             ExternalOrderCode: $"TY-{externalOrderId}",
             OrderedAtUtc: DateTime.UtcNow.AddMinutes(-2),
@@ -266,8 +270,8 @@ public sealed class OrderSyncPrintJobCreationTests : IDisposable
             DeliveryFee: 0m,
             ServiceFee: 0m,
             Total: 100m,
-            PaymentMethod: PaymentMethod.CreditCard,
-            PaymentStatus: PaymentStatus.Paid,
+            PaymentMethod: ProviderPaymentMethod.CreditCard,
+            PaymentStatus: ProviderPaymentStatus.Paid,
             ExternalStatus: externalStatus,
             RawPayloadJson: $"{{\"externalOrderId\":\"{externalOrderId}\",\"externalStatus\":\"{externalStatus}\"}}",
             Items: new[] { item });
@@ -281,34 +285,34 @@ public sealed class OrderSyncPrintJobCreationTests : IDisposable
 
         public FakeFoodPlatformClient(FoodPlatform platform, params ExternalOrderDto[] orders)
         {
-            Platform = platform;
+            Platform = platform.ToProviderPlatform();
             _orders = orders;
         }
 
-        public FoodPlatform Platform { get; }
+        public ProviderPlatform Platform { get; }
         public TimeSpan? MaxFetchWindow => null;
 
         public Task<IReadOnlyCollection<ExternalOrderDto>> FetchOrdersAsync(
-            PlatformConnection connection,
+            ProviderConnectionContext connection,
             OrderFetchWindow window,
             CancellationToken ct) =>
             Task.FromResult(_orders);
 
         public void ReplaceOrders(params ExternalOrderDto[] orders) => _orders = orders;
 
-        public Task AcceptOrderAsync(PlatformConnection connection, string externalOrderId, int preparationMinutes, CancellationToken ct) =>
+        public Task AcceptOrderAsync(ProviderConnectionContext connection, string externalOrderId, int preparationMinutes, CancellationToken ct) =>
             Task.CompletedTask;
 
-        public Task MarkInvoicedAsync(PlatformConnection connection, string externalOrderId, CancellationToken ct) =>
+        public Task MarkInvoicedAsync(ProviderConnectionContext connection, string externalOrderId, CancellationToken ct) =>
             Task.CompletedTask;
 
-        public Task MarkShippedAsync(PlatformConnection connection, string externalOrderId, CancellationToken ct) =>
+        public Task MarkShippedAsync(ProviderConnectionContext connection, string externalOrderId, CancellationToken ct) =>
             Task.CompletedTask;
 
-        public Task MarkDeliveredAsync(PlatformConnection connection, string externalOrderId, CancellationToken ct) =>
+        public Task MarkDeliveredAsync(ProviderConnectionContext connection, string externalOrderId, CancellationToken ct) =>
             Task.CompletedTask;
 
-        public Task RejectOrderAsync(PlatformConnection connection, string externalOrderId, IReadOnlyList<string> itemIdList, int reasonId, CancellationToken ct) =>
+        public Task RejectOrderAsync(ProviderConnectionContext connection, ProviderOrderReference order, int? reasonId, CancellationToken ct) =>
             Task.CompletedTask;
     }
 
@@ -316,7 +320,7 @@ public sealed class OrderSyncPrintJobCreationTests : IDisposable
     {
         public static readonly NoAutoApproveService Instance = new();
 
-        public Task ProcessNewlyInsertedOrderAsync(Guid customerId, Guid orderId, OrderStatus insertedStatus, CancellationToken ct) =>
+        public Task ProcessNewlyInsertedOrderAsync(Guid tenantId, Guid orderId, OrderStatus insertedStatus, CancellationToken ct) =>
             Task.CompletedTask;
     }
 
@@ -335,9 +339,9 @@ public sealed class OrderSyncPrintJobCreationTests : IDisposable
             _receiptJobs = receiptJobs;
         }
 
-        public async Task TryCreateOnOrderAcceptedAsync(Guid customerId, Guid orderId, CancellationToken ct)
+        public async Task TryCreateOnOrderAcceptedAsync(Guid tenantId, Guid orderId, CancellationToken ct)
         {
-            await using var db = await _dbFactory.CreateAsync(customerId, ct);
+            await using var db = await _dbFactory.CreateAsync(tenantId, ct);
             var settings = await db.TenantOperationalSettings
                 .AsNoTracking()
                 .FirstOrDefaultAsync(x => x.Id == SettingsId, ct);
@@ -346,7 +350,7 @@ public sealed class OrderSyncPrintJobCreationTests : IDisposable
                 return;
 
             await _receiptJobs.TryCreateReceiptJobAsync(
-                customerId,
+                tenantId,
                 orderId,
                 settings.ReceiptPrintCopyCount,
                 tenantDisplayName: "Test Tenant",
@@ -359,15 +363,15 @@ public sealed class OrderSyncPrintJobCreationTests : IDisposable
         public static readonly DefaultReceiptTemplateSettingsService Instance = new();
 
         public Task<ReceiptTemplateSettings> GetAsync(
-            Guid customerId,
-            string? customerDisplayName,
+            Guid tenantId,
+            string? tenantDisplayName,
             string? defaultReceiptLanguage,
             CancellationToken ct) =>
-            Task.FromResult(ReceiptTemplateSettings.CreateDefaults(customerDisplayName, defaultReceiptLanguage));
+            Task.FromResult(ReceiptTemplateSettings.CreateDefaults(tenantDisplayName, defaultReceiptLanguage));
 
         public Task<ReceiptTemplateSettings> UpdateAsync(
-            Guid customerId,
-            string? customerDisplayName,
+            Guid tenantId,
+            string? tenantDisplayName,
             UpdateReceiptTemplateSettingsCommand command,
             CancellationToken ct) =>
             throw new NotSupportedException();
@@ -377,13 +381,13 @@ public sealed class OrderSyncPrintJobCreationTests : IDisposable
     {
         private readonly Dictionary<Guid, SqliteConnection> _connections = new();
 
-        public Task<TenantDbContext> CreateAsync(Guid customerId, CancellationToken ct)
+        public Task<TenantDbContext> CreateAsync(Guid tenantId, CancellationToken ct)
         {
-            if (!_connections.TryGetValue(customerId, out var connection))
+            if (!_connections.TryGetValue(tenantId, out var connection))
             {
                 connection = new SqliteConnection("DataSource=:memory:");
                 connection.Open();
-                _connections[customerId] = connection;
+                _connections[tenantId] = connection;
                 using var setup = new TestTenantDbContext(CreateOptions(connection));
                 setup.Database.EnsureCreated();
             }

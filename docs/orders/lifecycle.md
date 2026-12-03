@@ -21,7 +21,7 @@ Document how Wasla stores and advances restaurant orders from platform sync and 
 | Value | Enum |
 | --- | --- |
 | 0 | `New` |
-| 1 | `Accepted` |
+| 1 | Retired (was `Accepted`, see below); never reused |
 | 2 | `Preparing` |
 | 3 | `ReadyForPickup` |
 | 4 | `OnTheWay` |
@@ -29,14 +29,23 @@ Document how Wasla stores and advances restaurant orders from platform sync and 
 | 6 | `Cancelled` |
 | 7 | `Failed` |
 
-Raw platform strings remain on `Order.PlatformStatus`. Mapping into these values is `DefaultOrderStatusMapper` (`src/Wasla.Infrastructure/Platform/Mapping/DefaultOrderStatusMapper.cs`), per platform (Yemeksepeti, Getir, Trendyol GO, plus mock/legacy labels). Unknown Trendyol strings default to `New` with a warning log.
+Raw platform strings remain on `Order.PlatformStatus`. Mapping into these values is `DefaultOrderStatusMapper` (`src/Wasla.Infrastructure/Platform/Mapping/DefaultOrderStatusMapper.cs`), per platform (Yemeksepeti, Getir, Trendyol GO, plus mock/legacy labels). Unknown Trendyol strings default to `New` with a warning log. Which Trendyol GO strings are known, and how they are compared, is the provider's list `TrendyolGoPackageStatus`; the mapper decides the status each one means.
+
+### Acceptance starts preparation (WAS-185)
+
+Accepting an order means starting to prepare it. The restaurant's workflow is New → Approve → `Preparing` → Mark ready → `ReadyForPickup` → `OnTheWay` → `Delivered`, with no waiting step between approval and preparation and no Start preparing action.
+
+- **Every acceptance moves a New order to `Preparing`:** manual approval, auto-approval (both `OrderActionService.TryApproveAsync`) and a provider-side acceptance seen by synchronization. Acceptance statuses map to `Preparing`: Trendyol GO `Picking` (the seller accepted the package with the `picked` call; Trendyol GO has no separate preparation status), the Turkish mock label `Onaylandı`, the legacy lowercase Yemeksepeti mock strings `confirmed` / `accepted`, and the Getir mock tokens `VERIFY` / `VERIFIED` / `CONFIRMED` / `ACCEPTED`. `VERIFY` is what the Getir mock client echoes for its own accept call; Getir has no real client, so no real Getir status is mapped. Yemeksepeti `RECEIVED` stays `New`: it is the order arriving, not an acceptance. Raw provider strings stay on `Order.PlatformStatus` unchanged.
+- **There is no `Accepted` status.** `OrderStatus` and the API's `OrderStatusDto` no longer have it. Its value 1 is retired and never reused, and every other value keeps its number, so stored rows and API values keep their meaning. The Web and API status filters match the requested status exactly: Preparing returns only `Preparing` orders, and the API refuses `status=1` or `status=Accepted` with HTTP 400 like any unknown value. No migration ran. Orders and practice orders (`GuidedDemoSession`) stored as `Accepted` before WAS-185 were test data, deleted separately before the rollout. A row still holding 1 is in no active status: no screen lists it as active and no action applies to it.
+- **Acceptance stays a business event.** Removing the status does not remove acceptance: the provider accept call (`IFoodPlatformClient.AcceptOrderAsync`), `Order.AcceptedAt`, the receipt setting (`AutoPrintReceiptOnAutoApprove`) and the receipt-on-acceptance pipeline (`IOrderReceiptCreationService.TryCreateOnOrderAcceptedAsync`) are unchanged. Since WAS-178 that pipeline creates the order's first receipt only ([synchronization.md](synchronization.md#new-order-automation-after-a-stop-was-178)).
+- **Milestone and receipt:** `AcceptedAt` is set when a New (or newly inserted) order reaches preparation, and never moved afterwards: Mark ready and the later steps keep it. The automatic kitchen receipt is created once per acceptance: after a successful manual approval (`OrdersController.Approve`), after a successful auto-approval (`OrderAutoApproveService`), or by synchronization when a New or inserted order's merged status reaches preparation. An operator approval and a sync observing the same acceptance never both win, because the conditional write lets only one move the order out of `New`. The automatic receipt is the order's first receipt: it is created only while the order has no receipt job in any status, and a receipt the acceptance owed but a stopped Worker did not create is created by the Worker's recovery (WAS-178).
 
 ### Order entity notes
 
-`src/Wasla.Domain/Entities/Customer/Order.cs`:
+`src/Wasla.Domain/Entities/TenantDb/Order.cs`:
 
 - `CustomerNote` — order-level instruction from the end customer (delivery/prep request). Normalized and capped at 2000 characters on sync.
-- Item instructions use `OrderItem.Notes` (`src/Wasla.Domain/Entities/Customer/OrderItem.cs`), not `CustomerNote`.
+- Item instructions use `OrderItem.Notes` (`src/Wasla.Domain/Entities/TenantDb/OrderItem.cs`), not `CustomerNote`.
 
 End-customer fields (`CustomerName`, `CustomerPhone`, `CustomerAddress`) refer to the restaurant’s buyer, not the SaaS tenant.
 
@@ -52,7 +61,7 @@ Every time is stored as a UTC instant and converted only for display.
 | `UpdatedAt` | When Wasla last wrote a change (sync or operator); unchanged polls do not write it | Every real change | Order details: "Last updated in Wasla" |
 | `OrderedAt` (stored computed column, indexed) | The operational order time: `COALESCE(CreatedAtPlatform, ReceivedAt)` | The database | "Order time" (`Orders.OrderTime`) on Orders, Dashboard, Live Screen and details |
 
-- **Primary time.** Orders (column, default sort `orderedAt` newest first, date filter), Dashboard (today's figures and latest orders), Live Screen (card time, elapsed time, order within a group, today's counts) and the API Dashboard all use `OrderedAt`. Sorting by `receivedAt` is still accepted and sorts by `ReceivedAt`.
+- **Primary time.** Orders (column, default sort `orderedAt` newest first, date filter), Dashboard (today's figures and latest orders), Live Screen (card time, elapsed time, order within a group, today's counts), the API Dashboard and the order report ([reporting.md](./reporting.md)) all use `OrderedAt`. Sorting by `receivedAt` is still accepted and sorts by `ReceivedAt`.
 - **Recovery imports.** An order Wasla received at least 10 minutes after it was placed (`OrderUiHelper.ReceivedSeparatelyAfter`) shows its import time on a second line under the order time on Orders and in the Live Screen detail panel. A recovery poll that imports yesterday's orders at 02:19 therefore lists them at yesterday's time and does not count them as today's.
 - **Fallback.** Without a provider creation time (a provider that sends none, an implausible value, a practice order) the import time stands in under its own label, "Received in Wasla", with a hint that the platform sent no order time. It is never shown or stored as the provider's time.
 - **Plausible provider times** (`OrderIngestion.PlausibleProviderTime`): not before 2000-01-01 and at most 5 minutes after Wasla's clock (`ProviderClockTolerance`). Others are dropped with a warning that names the platform and the external order id only. Clients never substitute the server's clock: Trendyol GO maps a missing or non-positive epoch to null, Yemeksepeti accepts only epoch milliseconds or a date with an explicit offset, and mock updates send no creation time.
@@ -69,10 +78,85 @@ Every time is stored as a UTC instant and converted only for display.
 
 - **Operator actions** (`OrderActionService`) set them to the time of the action.
 - **Synchronization** sets them to the time Wasla saw the change, and only when the fetched window proves the change is recent (`OrderSyncService.MilestoneObservationLimit`, 15 minutes). That holds for a current-pass window that starts at the checkpoint and is at most 15 minutes long, which is normal polling: five minutes before the checkpoint to now. A change found in such a window happened inside it, because the earlier windows that moved the checkpoint did not see it.
-- **Not dated (left null):** the first sync of a connection (it looks back an hour), the hot window fetched ahead of a history gap, every backfill window, and a current window longer than 15 minutes after a short outage. This covers an order first imported already Accepted, Delivered or Cancelled during recovery, and an order Wasla already had that changed status during an outage. No provider field dates the change: Trendyol GO `packageModificationDate` is the latest modification of any kind, not the delivery or cancellation time.
+- **Not dated (left null):** the first sync of a connection (it looks back an hour), the hot window fetched ahead of a history gap, every backfill window, and a current window longer than 15 minutes after a short outage. This covers an order first imported already accepted (`Preparing`), Delivered or Cancelled during recovery, and an order Wasla already had that changed status during an outage. No provider field dates the change: Trendyol GO `packageModificationDate` is the latest modification of any kind, not the delivery or cancellation time.
 - **Effects of null:** a Delivered order without `DeliveredAt` is not shown as "recently delivered" on the Live Screen (`OrderReadService.GetLiveScreenSnapshotAsync` omits it); order details show no accepted time; the API returns null.
 - **Rows stored before this rule** keep the times they have. Orders a recovery poll imported already Delivered, Accepted or Cancelled carry the import time there (for example the three Pilavcı Rahim orders imported on 17 October 2026 at 02:19/02:21). They cannot be told apart from live-observed times, so no data is changed.
 - Yemeksepeti and the mock clients ignore the planned window. For them the same rule uses the window computed from the checkpoint, which is accurate in normal polling.
+
+### How an order ended (WAS-200)
+
+These are stored separately and must not be read as one:
+
+| Concept | Field | Meaning |
+| --- | --- | --- |
+| **Outcome** | `InternalStatus = Cancelled` | The order ended without delivery. The existing status: rejections are stored as `Cancelled`, and no status was added |
+| **Who initiated it** | `CancellationOrigin` (nullable) | As far as Wasla knows. Null is **unknown** |
+| **Why** | `CancellationReasonPlatform` + `CancellationReasonCode` (nullable, both or neither) | The platform's own numeric reason code and the platform whose list it belongs to. With origin `OperatorRejected` it is the reason the operator chose; with any other origin it is the reason the provider reported. Null is **no reason known** |
+| What Wasla merely observed | `PlatformStatus` | The provider's raw status text. It is overwritten by the latest report and says nothing durable about who ended the order |
+
+`OrderCancellationOrigin` (`src/Wasla.Domain/Enums/OrderCancellationOrigin.cs`):
+
+| Value | Written when | What it does and does not claim |
+| --- | --- | --- |
+| null | Anything else | Unknown. Every order that ended before the migration, and every provider status whose meaning is not verified: Yemeksepeti, Getir, Trendyol GO `Returned`, the mock labels |
+| `OperatorRejected` (1) | `OrderActionService` rejected a New order and the provider accepted | An operator acted through Wasla. Carries the validated reason where the platform has a list |
+| `OperatorCancelled` (2) | Nothing yet | Wasla has no operator action that cancels an accepted order. The value is reserved for one |
+| `RestaurantOnPlatform` (3) | Sync saw Trendyol GO `UnSupplied` on an order not already Cancelled | Trendyol GO documents the status as cancelled by the restaurant, so the restaurant origin is known. Who did it, and whether it was a rejection or a cancellation, are **not**: it may be the provider's panel, or a Wasla rejection whose local save was lost. A report must not count it as a known cancellation |
+| `ProviderOrCustomer` (4) | Sync saw Trendyol GO `Cancelled` on an order not already Cancelled | Trendyol GO documents the status as not originating from the restaurant. That can be the order customer, the courier or the provider. It **never** claims the customer |
+
+Rules (source: `OrderActionService`, `OrderCancellationOrigins`, `ProviderCancellationReasons`, `OrderIngestion.ApplyProviderCancellation`):
+
+- **Written with the status.** An operator rejection stores its origin and reason in the same conditional `UPDATE` that sets `Cancelled`, after the provider accepted and with no transaction open during the provider call. A sync-observed origin is part of sync's update of the status, under its row lock. A database check (`CK_Orders_CancellationMetadata`) refuses an origin on an order that is not Cancelled, and a reason without an origin or for another platform than the order's.
+- **A refused action leaves nothing.** A missing or unsupported reason, a provider refusal or a failed provider call stores neither status nor metadata. Only reasons `OrderRejectReasons` accepted for the stored order's platform are stored.
+- **Only the write that makes the order Cancelled records anything.** Later reports never change it: a provider echo, a repeated or stale poll, or a different later status keep what is stored, and `PlatformStatus` still follows the provider. An order that ended unknown stays unknown even if a later poll reports `UnSupplied`, because that poll cannot show the order was not ended earlier by something else.
+- **Provider reasons are stored only with a known origin.** The write that records a Trendyol GO `Cancelled` or `UnSupplied` also stores `cancelInfo.reasonCode`, with its platform, when the code is on the documented Meal list. A missing, null or malformed value, or a code the list does not have, stores no reason and leaves the origin and the status as they are. A code the list does not have is logged, as a number, so a change in the provider's list can be noticed. `reason` and any other provider text are never read into these fields.
+- **A cause is not a person.** A reason code can name a cause, such as the customer asking, a courier problem, an accident or a technical failure. It does not say who pressed cancel, and it does not change the origin.
+- **Provider reasons are not operator reasons.** `ProviderCancellationReasons` lists what Wasla may record from Trendyol GO. `OrderRejectReasons` lists what an operator may send, and it stays 621, 622, 623 and 627. No provider code becomes selectable.
+- **Echo during the action.** If sync stores the provider's `UnSupplied` while the operator's reject call is still in flight, the action loses the status write as before and still answers `Orders.InvalidStatusForAction`; it then replaces that origin and any reason the provider reported with the operator's rejection and reason, because the provider accepted this action's own seller cancellation. It replaces nothing else: an unknown origin, or `ProviderOrCustomer`, stands, because replacing them would be a guess.
+
+#### Trendyol GO Meal provider reasons: what is documented and what is not
+
+Checked on 2026-11-09 in the official Meal documentation at developers.tgoapps.com. Every fixture in the tests has this documented shape with synthetic values.
+
+| Source | What it establishes |
+| --- | --- |
+| Meal "Paket Modelleri" | `Cancelled` is a cancellation not originating from the restaurant; `UnSupplied` is one by the restaurant. "Restaurant Kaynaklı İptal Nedenleri" lists 621, 622, 623, 624, 626, 627. "Diğer İptal Nedenleri" lists the reasons the platform may return |
+| Meal webhook "Event Types and Event Payloads" | `cancelled` and `unsupplied` carry `cancelInfo` with a numeric `reasonCode` and a text `reason` (samples: 601 and 621) |
+| Meal "Sipariş Paketlerini Çekme" | The package has a `cancelInfo` field, shown as `null` in both samples. The populated object is not shown there, so reading it the same way as the webhook payload is an inference |
+| **Not Meal:** announcement "Sipariş Paketlerini Dönme Servisindeki Yeni Alanlar" (14.07.2023) | It is under the Hızlı Market tab and links the Grocery packages service. Its `reasonType` and sample code 664 are Grocery contract, so Wasla reads no `reasonType` and 664 is not on the Meal list |
+
+No real Meal cancellation has been inspected for `cancelInfo`. Everything above is documented support, not live verification: a real package may leave it null, and then the order keeps its origin with no reason.
+
+| Path | What it receives | What is recorded when it makes the order Cancelled |
+| --- | --- | --- |
+| Polling (`TrendyolGoFoodPlatformClient`) | The package, with `cancelInfo` | Origin from `packageStatus`; reason from `cancelInfo.reasonCode` |
+| Webhook `cancelled` / `unsupplied` for a stored order (stage pilot) | `status` and `cancelInfo` | Origin from `status`; reason from `cancelInfo.reasonCode`. Without one, still a supported status-only observation |
+| Webhook for an order not stored, or with an unexpected `status` | Reconciled from the packages call | As for polling; the event's own `cancelInfo` is not used |
+| Yemeksepeti, Getir, mock clients | No verified reason | Nothing beyond what their status proves |
+
+The list's meanings, grouped by Wasla for reading (the provider publishes no such categories, and no category is stored):
+
+| Reading | Codes |
+| --- | --- |
+| Restaurant reasons | 621 supply problem, 622 store closed, 623 store cannot prepare, 624 high demand or no courier and 626 outside the area (own-courier sellers only), 627 order confusion |
+| Customer | 604 customer asked to cancel, 605 late and no longer wanted, 606 customer asked and the seller agreed |
+| Address and order details | 601, 602, 607 address; 608 cash on delivery balance; 609, 610 items and notes; 611 long delivery estimate |
+| Fraud | 69, 603, 681, 682 |
+| Not accepted | 625 |
+| Courier, road and goods | 641 accident, 642 high demand or no courier, 643 road closed, 644, 645, 648 courier, 647 goods damaged |
+| Technical | 661 admin down, 662 courier app down, 663 seller panel down |
+
+What this cannot promise, because the remote action and the local write are not one transaction:
+
+- Provider accepted, local write failed: the order stays New, and the operator's reason is lost. A later poll records `RestaurantOnPlatform`, with a documented code if the provider reports one.
+- A provider call that timed out but took effect: Wasla reports the reject as failed and stores nothing; the later poll records the same.
+- Both are recorded honestly as what the provider reported, never as an operator rejection.
+
+A reason is recorded only with the status write. If the first observation of a cancellation has no usable code, a later report does not add one.
+
+How reports group these fields, their denominators and what the page shows are in [reporting.md](./reporting.md#how-cancelled-orders-ended-was-200). There, `OperatorRejected` is a known rejection, `OperatorCancelled` and `ProviderOrCustomer` are known cancellations, and a null origin and `RestaurantOnPlatform` are unknown: the latter has a known origin but no known outcome.
+
+**Rollout boundary.** Reliable data starts for each tenant when the tenant migration `AddOrderCancellationOrigin` is applied and a release containing this code runs against it. No backfill runs: every order that ended before that moment keeps null, and a report must show those as unknown. The implementation date is not that moment; the production date is recorded when the release is deployed. Reverting the migration drops the three columns and what they hold.
 
 ### Idempotency and parent row
 
@@ -82,13 +166,12 @@ Every time is stored as a UTC instant and converted only for display.
 
 ### Operator transitions (`OrderActionService`)
 
-HTTP surface: `Wasla.Web` `OrdersController` under `/orders/{id}/…` (approve, reject, start-preparing, mark-ready, hand-to-courier, mark-delivered). Implementation: `src/Wasla.Infrastructure/Services/OrderActionService.cs`.
+HTTP surface: `Wasla.Web` `OrdersController` under `/orders/{id}/…` (approve, reject, mark-ready, hand-to-courier, mark-delivered). Implementation: `src/Wasla.Infrastructure/Services/OrderActionService.cs`. The former `start-preparing` route and `MarkPreparingAsync` were removed with WAS-185.
 
 | Current status required | Action | Next status | Provider call |
 | --- | --- | --- | --- |
-| `New` | Approve | `Accepted` | `AcceptOrderAsync` |
-| `New` | Reject | `Cancelled` | `RejectOrderAsync` |
-| `Accepted` | Start preparing | `Preparing` | **None** (local kitchen step; shared client has no prepare hook yet) |
+| `New` | Approve | `Preparing` (sets `AcceptedAt`) | `AcceptOrderAsync` |
+| `New` | Reject | `Cancelled` (sets `CancelledAt`, and [how the order ended](#how-an-order-ended-was-200)) | `RejectOrderAsync` |
 | `Preparing` | Mark ready | `ReadyForPickup` | `MarkInvoicedAsync` (shared name; means ready for all platforms) |
 | `ReadyForPickup` | — (no restaurant action) | `OnTheWay` via provider sync | — |
 | `OnTheWay` | — (no restaurant action) | `Delivered` via provider sync | — |
@@ -99,10 +182,37 @@ Rules observed in source:
 
 - Wrong current status → fail (`Orders.InvalidStatusForAction`).
 - Provider failure → local status is **not** advanced.
-- Connection selection: first active `PlatformConnection` for the order’s platform (order does not store connection id yet).
+- An automatic accept whose result is unknown (WAS-178): Approve and Reject are refused with `Orders.AutoApproveUnconfirmed` (HTTP 400, client key `ordersAutoApproveUnconfirmed`) before any provider call, also for an order whose automatic call was started by a process that has since stopped. The screens show a note instead of the two buttons; only a provider status observed by sync settles the order ([synchronization.md](synchronization.md#new-order-automation-after-a-stop-was-178)).
+- An automatic approval still pending (WAS-178, `Due`): an Approve or Reject that has passed its checks ends it under the order's claim before the provider call, whatever the call's outcome, so a failed accept or reject is never followed by an automatic accept. If that write fails, the provider is not called.
+- Reject cancels the whole order on the provider, with the operator's reason where the platform has reasons (`OrderRejectReasons`, `src/Wasla.Application/Orders/OrderRejectReasons.cs`). Only Trendyol GO has a list (621, 622, 623, 627); every other platform takes no reason and keeps its reject unchanged.
+  - **Choosing.** Every Reject button (Orders table, Live Screen board and List, Live Screen detail modal) carries the order's platform and goes through `orders-actions.js`. For a platform with reasons it opens the one reject dialog of the page (`_OrderRejectDialog.cshtml`): only that platform's reasons, none preselected, then Reject. Confirming without a reason shows a localized message and posts nothing; Cancel and Escape post nothing. A Reject inside the Live Screen detail modal closes that modal first, because Bootstrap does not stack modals; focus then returns to the order's details button. Bootstrap ignores `hide()` while a modal is still fading in or out, so the flow follows each modal's own events: a detail modal still opening finishes opening and is then closed, and only then does the reject dialog open. Reject, Cancel or Escape on the reject dialog settles the outcome once: clicked while it is still opening, it closes as soon as it has opened, and later clicks while it fades change nothing, so one confirmation posts once. Platforms without reasons use the shared confirmation dialog (see [Confirmations](#confirmations-was-119)) and post no body.
+  - **Checking.** `POST /orders/{id}/reject` takes `reasonId` as a form field (antiforgery and `CanManageOrders` as before). `OrderActionService` reads the order from the signed-in tenant's database, checks the status, then checks the reason against the stored order's platform, before choosing a connection or calling the provider. A missing reason fails with `Orders.RejectReasonRequired`, a reason the platform does not offer (or any reason for a platform without reasons, or a value that is not a number) with `Orders.RejectReasonNotSupported`; nothing changes and no provider is called.
+  - **Provider.** `RejectOrderAsync(connection, order, reasonId)` gets the stored order and the checked reason. Trendyol GO sends the package's item ids and the reason ([Trendyol GO reject](../integrations/food-platforms.md#trendyol-go-reject)) and refuses, before any request, a stored package without a complete item id list. A refused or failed provider request fails with `Orders.RejectFailed` and the order stays `New`. Concurrent and repeated rejects follow the order action claim and the conditional status write below: one provider call, later requests get `Orders.InvalidStatusForAction`.
+- Connection selection: the tenant's active `PlatformConnection` for the order's platform, used only while it still has the store the order was imported under; otherwise the action fails with `Orders.StoreNotConfirmed` before any provider call ([The store an order was imported under](#the-store-an-order-was-imported-under-was-241)).
 - Legacy `TryUpdateStatusAsync` only allows changes while status is still `New` and does **not** call the provider (older path; approve/reject/lifecycle methods are the operational API).
 
 There is no free-form transition graph in code beyond the rows above.
+
+### Confirmations (WAS-119)
+
+The browser's native `confirm()` is gone from tenant pages. `WaslaConfirm` (`wwwroot/js/wasla-confirm.js`, `Shared/_WaslaConfirmDialog.cshtml`, on both tenant layouts) is one accessible Bootstrap dialog. Opening or dismissing it (Cancel, Escape, the close button, the backdrop) sends nothing.
+
+| Action | Asks |
+| --- | --- |
+| Approve, Mark ready | Only when the employee's preference is on (the default) |
+| Reject | Always. A platform with reasons uses the reason dialog above; its final Reject is the confirmation |
+| Reprint | Always, because it requests another physical copy. A first print does not ask and can never create another copy: when a receipt finished after the button was drawn, the server creates nothing (`412`) and the button shows Reprint. The server decides this in the same serializable transaction that would insert the job, so a receipt finished by another request while the first one is on its way is seen too |
+| Token regeneration, device removal, reconnect | Always, on the Print Bridge pages |
+| Device disable and enable | No (reversible) |
+| Practice orders | No, and the preference does not apply |
+
+The preference is one row per employee in the tenant's own database (`UserOrderActionPreferences`), read and saved through `GET`/`POST /order-action-preference` for roles with `CanManageOrders`. No row means confirmations are on. It lives in the Live Screen settings menu, and pages read it on load and when the tab becomes visible again. It changes no lifecycle rule, permission or automation.
+
+A routine action's dialog closes when confirmed and the button that started it shows progress; security actions keep the dialog open until the server answers, and it cannot be dismissed meanwhile, because closing a screen cannot cancel a request already sent. Inside the Live Screen detail modal the modal closes first, since Bootstrap does not stack modals; focus returns to the action's button, or to the order's details button when that is gone.
+
+On the Live Screen a refresh never changes what an open dialog is about: when the action stops being possible, the dialog says so and only Close remains. A dialog open or a request out for an order blocks every other entry point for that order.
+
+The answer to an order action is reported as it is. A refusal (`Orders.InvalidStatusForAction`) or a provider failure says so. No answer, a timeout or a server error is not proof of either outcome: nothing is sent again, the current state is read, and the page reports what it found: done only when the order has that action's result status, still waiting, another status, or unconfirmed when the order cannot be read or is not in what was read. Print requests, Print Bridge token regeneration and device removal follow the same rule: a lost answer is never shown as a failure.
 
 ### Concurrent actions (WAS-104)
 
@@ -116,7 +226,7 @@ Failure handling:
 
 - **Provider failure:** nothing is written or published and the claim is released; a retry is a new attempt.
 - **Process stops while holding the claim:** the lock ends with the database session, so the order is not left claimed. A release that fails discards the pooled connection, which ends the session.
-- **Provider succeeded, local write failed** (for example the tenant database is unreachable right after the call): the order keeps its old status, and a later retry calls the provider again. No current provider call carries an idempotency key (Trendyol GO lifecycle calls are plain `PUT`s; the Yemeksepeti lifecycle calls are not implemented and fail). Closing this gap needs a durable claim record on the order (a schema change), which is not part of WAS-104.
+- **Provider succeeded, local write failed** (for example the tenant database is unreachable right after the call): the order keeps its old status, and a later retry calls the provider again. No current provider call carries an idempotency key (Trendyol GO lifecycle calls are plain `PUT`s; the Yemeksepeti lifecycle calls are not implemented and fail). For the automatic approval, WAS-178 records the call on the order before making it (`AutoApproveState` `Calling`), so it is never made again and the order is shown as unconfirmed instead ([synchronization.md](synchronization.md#new-order-automation-after-a-stop-was-178)). Operator actions still record nothing before their call.
 - **Worker sync upsert** is not claimed. The conditional write keeps an action from overwriting sync, and sync merges into the status committed when its update transaction locks the order row, so it never overwrites an action committed meanwhile (WAS-123, see [Child replace on real updates](#child-replace-on-real-updates)).
 
 The claim needs SQL Server. SQLite-backed unit tests run without it (the conditional write still applies); any other provider is refused. Tests: `tests/Wasla.UnitTests/Orders/OrderActionConcurrencySqlServerTests.cs` ([../operations/testing.md](../operations/testing.md#sql-server-concurrency-tests)).
@@ -128,7 +238,7 @@ On existing orders, mapped external status is merged via `MergeInternalStatusFor
 1. If existing is `Delivered`, keep existing.
 2. If existing is `Cancelled` or `Failed`, keep existing.
 3. If incoming is `Cancelled` or `Failed`, take incoming (unless already locked by 1–2).
-4. Otherwise compare operational progress ranks (`New` → `Accepted` → `Preparing` → `ReadyForPickup` → `OnTheWay` → `Delivered`). Incoming with a **lower** rank is ignored so stale provider/mocks do not undo operator progress.
+4. Otherwise compare operational progress ranks (`New` 0 → `Preparing` 2 → `ReadyForPickup` 3 → `OnTheWay` 4 → `Delivered` 5; rank 1 belonged to the retired `Accepted`). Incoming with a **lower** rank is ignored so stale provider/mocks do not undo operator progress.
 
 ### Child replace on real updates
 
@@ -152,13 +262,24 @@ Compared fields include merged internal status, platform status, order code, cus
 
 ### Platform connections
 
-Sync iterates each tenant's platform connections. Each tenant may have at most one PlatformConnection per platform, so an order action cannot choose among several connections for the same platform. The action loads the active connection for `order.Platform`. If that connection is missing or inactive, the action fails (`Orders.ActionFailed`) and does not call the provider. `StoreId` identifies the location in the provider and is not part of connection uniqueness. Several restaurant locations are separate tenants. See [../architecture/tenancy.md](../architecture/tenancy.md).
+Sync iterates each tenant's platform connections. Each tenant may have at most one PlatformConnection per platform, so an order action cannot choose among several connections for the same platform. The action loads the active connection for `order.Platform`. If that connection is missing or inactive, the action fails (`Orders.ActionFailed`) and does not call the provider. If it no longer has the store the order was imported under, the action fails with `Orders.StoreNotConfirmed` (next section). `StoreId` identifies the location in the provider and is not part of connection uniqueness. Several restaurant locations are separate tenants. See [../architecture/tenancy.md](../architecture/tenancy.md).
+
+### The store an order was imported under (WAS-241)
+
+An order action reaches the provider only with the store the order belongs to. Before WAS-241 an action used whatever store and credentials the platform's connection had at that moment, so after a store change an open order of the previous store was sent with the new store's identity (for Trendyol GO the new supplier id with the old package id).
+
+- **Recorded once.** When ingestion first stores an order (`OrderIngestion.IngestPackageAsync`: polling and the webhook pilot's targeted reconciliation), it copies the `StoreId` and `SupplierId` of the connection the order was fetched for, as that operation loaded it, into `Order.StoreId` and `Order.SupplierId`. Nothing writes them afterwards: sync updates, status observations, actions and connection edits leave them as they are.
+- **Checked before every provider call.** Approve, Reject and Mark ready (and Hand to courier and Mark delivered, which `OrderDeliveryPolicy` refuses earlier for every current platform) compare the order's store and supplier with the platform's active connection (`OrderStoreIdentity`): the store must be the same and the supplier must be the same or missing on both sides. Values compare like the ingestion ownership check (`ProviderIdentifier.Same`: trimmed, and two all-digit values as numbers, so `00123` is `123`). A supplier added to or removed from the connection is a change. When they differ, the action fails with `Orders.StoreNotConfirmed` (HTTP 400, client key `ordersStoreNotConfirmed`, a localized message that sends the operator to the platform's own panel): no provider call, and no status, timestamp, `ChangeVersion` or notification. The check comes after the status, reject reason and connection checks, which keep their own messages, and runs inside the order action claim, so simultaneous callers still have one checker and the others are refused as contested ([Concurrent actions](#concurrent-actions-was-104)).
+- **Not part of it.** The credentials and the executor e-mail say how Wasla calls the provider, not which store an order belongs to: replacing them keeps that store's open orders actionable, and no order holds anything derived from a secret. The connection id is not part of it either: a store removed and connected again is the same store.
+- **What a store change does.** Editing the connection's `StoreId` or `SupplierId`, or removing it and connecting another store, leaves earlier orders with their own store: Wasla sends no action for them, and the operator finishes them in the platform's panel. The connection then fetches the new store's orders, so those earlier open orders usually stop receiving status updates in Wasla as well.
+- **Orders stored before WAS-241** have no store (`StoreId` null), and every provider action on them is refused the same way, because their store cannot be confirmed (owner decision, 2026-11-25). Nothing is backfilled or inferred from the stored payload, and sync never records a store on them later; it still updates their status like any order's. Finished orders take no action anyway, so only orders that are open when the release is deployed are affected: Approve and Reject on `New`, Mark ready on `Preparing`. The CLI's `seed-print-job` test order has no store either.
+
+**Rollout and rollback.** The tenant migration `AddOrderStoreIdentity` only adds the nullable columns `Orders.StoreId` (`nvarchar(128)`) and `Orders.SupplierId` (`nvarchar(64)`), the lengths of the same `PlatformConnections` columns; it writes no data. Before the release, count each tenant's open orders read-only (`SELECT COUNT(*) FROM Orders WHERE InternalStatus IN (0, 2)`, that is `New` and `Preparing`): from the release on, those are finished in the platform's panel. An older release does not start against the migrated schema ([migration gate](../operations/linux-vds-runbook.md#rollback)), so rolling back means restoring the pre-release backups or reverting the migration first. Reverting it drops both columns and every recorded store; applying it again leaves every order without a store, so actions on all orders open at that moment are refused.
 
 ---
 
 ## Future
 
-- Shared prepare provider hook for `Preparing` (commented as deferred in `OrderActionService`).
 - Every successful lifecycle action and every ingested order change is announced to open Live Screens as an invalidation after its save ([../architecture/realtime.md](../architecture/realtime.md#where-order-changes-are-published-was-24)); the snapshot stays canonical.
 
 ---
@@ -168,8 +289,10 @@ Sync iterates each tenant's platform connections. Each tenant may have at most o
 | Concern | Location |
 | --- | --- |
 | Status enum | `src/Wasla.Domain/Enums/OrderStatus.cs` |
-| Order / notes | `src/Wasla.Domain/Entities/Customer/Order.cs`, `OrderItem.cs` |
+| How an order ended | `src/Wasla.Domain/Enums/OrderCancellationOrigin.cs`, `src/Wasla.Application/Orders/OrderCancellationOrigins.cs`, `src/Wasla.Application/Orders/ProviderCancellationReasons.cs` |
+| Order / notes | `src/Wasla.Domain/Entities/TenantDb/Order.cs`, `OrderItem.cs` |
 | Operator actions | `src/Wasla.Infrastructure/Services/OrderActionService.cs` |
+| The store an order was imported under | `src/Wasla.Infrastructure/Platform/OrderStoreIdentity.cs`, recorded in `src/Wasla.Infrastructure/Sync/OrderIngestion.cs` |
 | HTTP actions | `src/Wasla.Web/Areas/Tenant/Controllers/OrdersController.cs` |
 | Status mapping | `src/Wasla.Infrastructure/Platform/Mapping/DefaultOrderStatusMapper.cs` |
 | Sync upsert / merge / short circuit | `src/Wasla.Infrastructure/Sync/OrderIngestion.cs` (polling caller: `OrderSyncService.cs`) |

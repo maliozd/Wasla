@@ -452,7 +452,7 @@ public sealed class ShellConnectionSetupTests : IDisposable
         CancellationTokenSource? lifetime = null,
         RecordingLogs? logs = null,
         bool dryRun = true,
-        IReceiptPrinter? receiptPrinter = null)
+        ITestReceiptPrinter? receiptPrinter = null)
     {
         var store = new PrintBridgeSettingsStore();
         var document = store.Load();
@@ -481,17 +481,28 @@ public sealed class ShellConnectionSetupTests : IDisposable
             new PrintBridgeSetupHttpClientFactory(),
             loggers.CreateLogger<WaslaPrintBridgeClient>(),
             "1.0.0.0");
+        var history = new LocalPrintJobHistoryStore(loggers.CreateLogger<LocalPrintJobHistoryStore>());
         var runtime = new PrintBridgeRuntime(
             client,
             new ReceiptFormatter(),
-            receiptPrinter ?? new NoPrinter(),
+            new RecordingPrinterSpooler(receiptPrinter ?? new NoPrinter()),
             holder,
             store,
             new PrintBridgeDeviceMetadataSync(store, holder, loggers.CreateLogger<PrintBridgeDeviceMetadataSync>()),
-            new LocalPrintJobHistoryStore(loggers.CreateLogger<LocalPrintJobHistoryStore>()),
+            history,
             new AppVersionInfo(typeof(ShellConnectionSetupTests).Assembly),
             loggers.CreateLogger<PrintBridgeRuntime>());
-        var setup = new ShellConnectionSetup(runtime, holder, _localizer, loggers.CreateLogger("Shell"), lifetime?.Token ?? CancellationToken.None, timeout);
+        // WAS-61: the dialog talks to the engine the service runs; here that engine runs in this process.
+        var trust = Wasla.PrintBridge.Setup.PrintBridgeServerTrustPolicy.ForTests("localhost");
+        var engine = new Wasla.PrintBridge.Hosting.PrintBridgeEngineHost(
+            runtime,
+            holder,
+            store,
+            new Wasla.PrintBridge.Setup.PrintBridgeAutoSetupCoordinator(client, store, holder, runtime, trust, loggers.CreateLogger<Wasla.PrintBridge.Setup.PrintBridgeAutoSetupCoordinator>()),
+            trust,
+            history,
+            loggers.CreateLogger<Wasla.PrintBridge.Hosting.PrintBridgeEngineHost>());
+        var setup = new ShellConnectionSetup(engine, holder, _localizer, loggers.CreateLogger("Shell"), lifetime?.Token ?? CancellationToken.None, timeout);
         return new Harness(runtime, setup, store, holder, http, document.PrintBridge.InstallationId);
     }
 
@@ -537,14 +548,14 @@ public sealed class ShellConnectionSetupTests : IDisposable
         }
     }
 
-    private sealed class NoPrinter : IReceiptPrinter
+    private sealed class NoPrinter : ITestReceiptPrinter
     {
         public Task PrintAsync(string printerName, string text, int copyCount, CancellationToken ct) =>
             throw new InvalidOperationException("These tests never print.");
     }
 
     /// <summary>Counts each print the engine sends instead of printing, and can hold one until opened.</summary>
-    private sealed class GatedPrinter : IReceiptPrinter
+    private sealed class GatedPrinter : ITestReceiptPrinter
     {
         private int _calls;
 

@@ -17,7 +17,10 @@ namespace Wasla.Infrastructure.Services;
 public sealed class CentralAdminTenantOperationsService : ICentralAdminTenantOperationsService
 {
     private const int RecentTenantCount = 5;
-    private const int MaxDevicesPerTenant = 50;
+
+    /// <summary>The query tags of the tenant detail's two device statements, to find them in the server's query statistics.</summary>
+    internal const string DeviceCountsTag = "Central Admin tenant detail: Print Bridge device counts";
+    internal const string DevicePageTag = "Central Admin tenant detail: Print Bridge device page";
 
     private readonly CentralDbContext _db;
     private readonly TimeProvider _time;
@@ -144,6 +147,7 @@ public sealed class CentralAdminTenantOperationsService : ICentralAdminTenantOpe
                 row.Tenant.Slug,
                 row.Tenant.PrimaryDomain,
                 row.Tenant.IsActive,
+                row.Tenant.Product,
                 row.PlanCode,
                 row.MembershipStatus,
                 MigrationSucceeded = row.Tenant.LastMigrationResult == TenantMigrationRecords.SuccessValue,
@@ -161,15 +165,20 @@ public sealed class CentralAdminTenantOperationsService : ICentralAdminTenantOpe
         {
             var ids = pageRows.Select(row => row.Id).ToList();
             var onlineSince = now - PrintBridgeConnectionStatusCalculator.ConnectedThreshold;
-            var grouped = await _db.PrintBridgeDevices
-                .AsNoTracking()
-                .Where(d => ids.Contains(d.TenantId) && d.RemovedAtUtc == null && d.IsActive)
-                .GroupBy(d => d.TenantId)
-                .Select(g => new { TenantId = g.Key, Active = g.Count(), Online = g.Count(d => d.LastSeenAt >= onlineSince) })
-                .ToListAsync(ct)
-                .ConfigureAwait(false);
-            foreach (var group in grouped)
-                deviceCounts[group.TenantId] = (group.Active, group.Online);
+            // The ids from an index, then the rows by key (WAS-205): see PrintBridgeDeviceRowReads.
+            var deviceIds = await PrintBridgeDeviceRowReads.ManageableIdsAsync(_db, ids, ct).ConfigureAwait(false);
+            var deviceRows = deviceIds.Count == 0
+                ? []
+                : await PrintBridgeDeviceRowReads.ByIds(_db, deviceIds)
+                    .AsNoTracking()
+                    .Select(d => new { d.TenantId, d.RemovedAtUtc, d.IsActive, d.LastSeenAt })
+                    .ToListAsync(ct)
+                    .ConfigureAwait(false);
+            var pageTenants = ids.ToHashSet();
+            foreach (var group in deviceRows
+                         .Where(d => pageTenants.Contains(d.TenantId) && d.RemovedAtUtc is null && d.IsActive)
+                         .GroupBy(d => d.TenantId))
+                deviceCounts[group.Key] = (group.Count(), group.Count(d => d.LastSeenAt >= onlineSince));
         }
 
         var items = pageRows
@@ -182,6 +191,7 @@ public sealed class CentralAdminTenantOperationsService : ICentralAdminTenantOpe
                     row.Slug,
                     row.PrimaryDomain,
                     row.IsActive,
+                    row.Product,
                     row.PlanCode,
                     row.MembershipStatus,
                     ToMigrationRecord(row.MigrationRecorded, row.MigrationSucceeded, row.MigrationFailed),
@@ -198,7 +208,7 @@ public sealed class CentralAdminTenantOperationsService : ICentralAdminTenantOpe
         return new TenantListPage(applied, items, totalCount, registryIsEmpty);
     }
 
-    public async Task<TenantOperationsDetail?> GetTenantDetailAsync(Guid tenantId, CancellationToken ct)
+    public async Task<TenantOperationsDetail?> GetTenantDetailAsync(Guid tenantId, int devicePage, CancellationToken ct)
     {
         var now = _time.GetUtcNow().UtcDateTime;
 
@@ -213,6 +223,7 @@ public sealed class CentralAdminTenantOperationsService : ICentralAdminTenantOpe
                 t.PrimaryDomain,
                 t.DatabaseName,
                 t.IsActive,
+                t.Product,
                 t.CreatedAt,
                 t.UpdatedAt,
                 t.LastMigrationAt,
@@ -257,15 +268,7 @@ public sealed class CentralAdminTenantOperationsService : ICentralAdminTenantOpe
             .FirstOrDefaultAsync(ct)
             .ConfigureAwait(false);
 
-        var devices = await _db.PrintBridgeDevices
-            .AsNoTracking()
-            .Where(d => d.TenantId == tenant.Id && d.RemovedAtUtc == null)
-            .OrderByDescending(d => d.IsActive)
-            .ThenBy(d => d.Name)
-            .ThenBy(d => d.Id)
-            .Take(MaxDevicesPerTenant)
-            .Select(d => new { d.Name, d.IsActive, d.LastSeenAt, d.AppVersion })
-            .ToListAsync(ct)
+        var (devicePageResult, deviceCounts) = await ReadPrintBridgeDevicesAsync(tenant.Id, devicePage, now, ct)
             .ConfigureAwait(false);
 
         return new TenantOperationsDetail(
@@ -275,6 +278,7 @@ public sealed class CentralAdminTenantOperationsService : ICentralAdminTenantOpe
             tenant.PrimaryDomain,
             tenant.DatabaseName,
             tenant.IsActive,
+            tenant.Product,
             tenant.CreatedAt,
             tenant.UpdatedAt,
             tenant.DatabaseConfigured,
@@ -282,15 +286,65 @@ public sealed class CentralAdminTenantOperationsService : ICentralAdminTenantOpe
             tenant.LastMigrationAt,
             membership,
             registration,
-            devices
-                .Select(d => new TenantPrintBridgeDeviceSummary(
-                    d.Name,
-                    d.IsActive,
-                    d.LastSeenAt,
-                    d.AppVersion,
-                    PrintBridgeConnectionStatusCalculator.Calculate(d.IsActive, d.LastSeenAt, now)))
-                .ToList(),
+            devicePageResult,
+            deviceCounts,
             now);
+    }
+
+    /// <summary>
+    /// One page of the tenant's devices and the counts over all of them, in two statements that return at most one page of
+    /// rows and one aggregate row: no list of device ids is read or sent, whatever the number of devices. Both read the
+    /// clustered index alone (<see cref="PrintBridgeDeviceRowReads.ByTenant"/>), so no statement holds a secondary index key
+    /// while it waits for a row (WAS-203, WAS-205) and the tenant and removal are checked on the row itself. The counts are
+    /// read first and bound the page; a device removed between the two statements leaves the page one row shorter.
+    /// </summary>
+    private async Task<(TenantPrintBridgeDevicePage Page, TenantPrintBridgeDeviceCounts Counts)> ReadPrintBridgeDevicesAsync(
+        Guid tenantId,
+        int requestedPage,
+        DateTime now,
+        CancellationToken ct)
+    {
+        // Online is the calculator's Connected: active and seen within the threshold, as of the same moment as the page.
+        var onlineSince = now - PrintBridgeConnectionStatusCalculator.ConnectedThreshold;
+        var counts = await PrintBridgeDeviceRowReads.ByTenant(_db, tenantId)
+            .TagWith(DeviceCountsTag)
+            .AsNoTracking()
+            .Where(d => d.TenantId == tenantId && d.RemovedAtUtc == null)
+            .GroupBy(_ => 1)
+            .Select(g => new TenantPrintBridgeDeviceCounts(
+                g.Count(),
+                g.Count(d => d.IsActive),
+                g.Count(d => d.IsActive && d.LastSeenAt != null && d.LastSeenAt >= onlineSince),
+                g.Count(d => d.IsActive && d.LastSeenAt == null)))
+            .FirstOrDefaultAsync(ct)
+            .ConfigureAwait(false);
+        if (counts is null || counts.Total == 0)
+            return (TenantPrintBridgeDevicePage.Empty, TenantPrintBridgeDeviceCounts.None);
+
+        var page = TenantPrintBridgeDevicePage.Clamp(requestedPage, counts.Total);
+        var pageRows = await PrintBridgeDeviceRowReads.ByTenant(_db, tenantId)
+            .TagWith(DevicePageTag)
+            .AsNoTracking()
+            .Where(d => d.TenantId == tenantId && d.RemovedAtUtc == null)
+            .OrderByDescending(d => d.IsActive)
+            .ThenBy(d => d.Name)
+            .ThenBy(d => d.Id)
+            .Skip((page - 1) * TenantPrintBridgeDevicePage.PageSize)
+            .Take(TenantPrintBridgeDevicePage.PageSize)
+            .Select(d => new { d.Name, d.IsActive, d.LastSeenAt, d.AppVersion })
+            .ToListAsync(ct)
+            .ConfigureAwait(false);
+
+        var items = pageRows
+            .Select(d => new TenantPrintBridgeDeviceSummary(
+                d.Name,
+                d.IsActive,
+                d.LastSeenAt,
+                d.AppVersion,
+                PrintBridgeConnectionStatusCalculator.Calculate(d.IsActive, d.LastSeenAt, now)))
+            .ToList();
+
+        return (new TenantPrintBridgeDevicePage(items, page, counts.Total), counts);
     }
 
     private static IQueryable<TenantRow> ApplyFilters(IQueryable<TenantRow> rows, TenantListQuery query)

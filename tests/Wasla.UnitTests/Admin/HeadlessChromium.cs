@@ -147,6 +147,7 @@ internal sealed class HeadlessChromium : IAsyncDisposable
             // Track the processes the browser started with while their parents still run; cleanup looks again.
             processes.Refresh();
             started = new HeadlessChromium(processes, profile, socket);
+            StartObserver.Value?.Invoke(started);
         }
         catch (Exception startupFailure)
         {
@@ -156,6 +157,25 @@ internal sealed class HeadlessChromium : IAsyncDisposable
         }
 
         return await started.SetUpAsync(browser => browser.EmulateMediaAsync(ct));
+    }
+
+    private static readonly AsyncLocal<Action<HeadlessChromium>?> StartObserver = new();
+
+    /// <summary>
+    /// Calls <paramref name="observer"/> with every browser started from the calling flow (and the flows it awaits) until
+    /// the returned scope is disposed, as soon as the browser runs and before its starter returns it. A test uses it to
+    /// reach a browser that a helper never handed over, for example one a failed setup left behind.
+    /// </summary>
+    internal static IDisposable ObserveStarts(Action<HeadlessChromium> observer)
+    {
+        var previous = StartObserver.Value;
+        StartObserver.Value = observer;
+        return new StartObservation(previous);
+    }
+
+    private sealed class StartObservation(Action<HeadlessChromium>? previous) : IDisposable
+    {
+        public void Dispose() => StartObserver.Value = previous;
     }
 
     private static string? DescribeExit(Process process)
@@ -208,8 +228,8 @@ internal sealed class HeadlessChromium : IAsyncDisposable
     }
 
     /// <summary>
-    /// Presses and releases one key as real keyboard input (Escape, Tab, Enter, a space, the left and right arrows, Home
-    /// or End), with optional Shift.
+    /// Presses and releases one key as real keyboard input (Escape, Tab, Enter, a space, the arrows, Home, End, Backspace
+    /// or Delete), with optional Shift.
     /// </summary>
     public async Task PressKeyAsync(string key, bool shift, CancellationToken ct)
     {
@@ -219,8 +239,12 @@ internal sealed class HeadlessChromium : IAsyncDisposable
             "Tab" => ("Tab", 9, null),
             "ArrowLeft" => ("ArrowLeft", 37, null),
             "ArrowRight" => ("ArrowRight", 39, null),
+            "ArrowUp" => ("ArrowUp", 38, null),
+            "ArrowDown" => ("ArrowDown", 40, null),
             "Home" => ("Home", 36, null),
             "End" => ("End", 35, null),
+            "Backspace" => ("Backspace", 8, null),
+            "Delete" => ("Delete", 46, null),
             "Enter" => ("Enter", 13, "\r"),
             " " => ("Space", 32, " "),
             _ => throw new ArgumentOutOfRangeException(nameof(key), key, "Unsupported key.")
@@ -233,6 +257,20 @@ internal sealed class HeadlessChromium : IAsyncDisposable
         await SendAsync("Input.dispatchKeyEvent", down, ct);
         await SendAsync("Input.dispatchKeyEvent", new { type = "keyUp", key, code, windowsVirtualKeyCode = keyCode, nativeVirtualKeyCode = keyCode, modifiers }, ct);
     }
+
+    /// <summary>Ctrl+A as real keyboard input: selects the text of the focused field.</summary>
+    public async Task PressSelectAllAsync(CancellationToken ct)
+    {
+        const int Ctrl = 2;
+        await SendAsync("Input.dispatchKeyEvent", new { type = "rawKeyDown", key = "a", code = "KeyA", windowsVirtualKeyCode = 65, nativeVirtualKeyCode = 65, modifiers = Ctrl, commands = new[] { "selectAll" } }, ct);
+        await SendAsync("Input.dispatchKeyEvent", new { type = "keyUp", key = "a", code = "KeyA", windowsVirtualKeyCode = 65, nativeVirtualKeyCode = 65, modifiers = Ctrl }, ct);
+    }
+
+    /// <summary>
+    /// Types text into the focused field as the keyboard would (trusted input events), replacing any selected text. A
+    /// paste goes through the same path in Chromium, so this also stands for pasting into a field.
+    /// </summary>
+    public Task InsertTextAsync(string text, CancellationToken ct) => SendAsync("Input.insertText", new { text }, ct);
 
     /// <summary>A real left mouse click at a viewport point: whatever element is on top there receives it.</summary>
     public async Task ClickAtAsync(double x, double y, CancellationToken ct)

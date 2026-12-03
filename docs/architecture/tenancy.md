@@ -34,7 +34,7 @@ flowchart LR
 
 Future agents must **not**:
 
-- Recreate `CustomerDbContext`, `CurrentCustomer`, or similar renamed-away types for new work
+- Reintroduce retired product, context or type names for new work (see the [clean-break policy](../product/terminology.md#clean-break-policy))
 - Provision, create, migrate, or drop tenant databases from request middleware or tenant resolution
 - Treat CentralDb as a shared operational store for orders
 - Document shared-schema multi-tenancy as the Wasla model
@@ -57,7 +57,7 @@ Main `DbSet` entities:
 | `PendingRegistration` | Signup / payment / provisioning pipeline |
 | `BillingPlanPrice` / `BillingSubscription` / `BillingPayment` | Wasla plan prices, subscription identity and state, verified paid periods (WAS-147; see [billing.md](billing.md)) |
 | `PrintBridgeDevice` / `PrintBridgeSetupSession` | Print Bridge device registry (central) |
-| `ContactMessage` | Messages from the public contact form (`/contact`) and whether the Wasla team was e-mailed; read by Central Admin at `/admin/contact-messages`. Not tenant data: the sender is a prospective customer, not a tenant user |
+| `ContactMessage` | Messages from the public contact form (`/contact`) and pilot restaurant applications from `/pilot` (`Topic = PilotApplication`, with a city plate code; [pilot-applications.md](../operations/pilot-applications.md)), and whether the Wasla team was e-mailed; read by Central Admin at `/admin/contact-messages`. Not tenant data: the sender is a prospective restaurant, not a tenant user |
 | Address/catalog helpers | `BusinessType`, `Country`, `City`, `District`, `Neighborhood`, `Street`, and related pending-registration join |
 
 ### Tenant registry entity
@@ -72,9 +72,39 @@ Current implementation stores, among other fields:
 - `EncryptionKeyVersion`
 - `SchemaVersion`, migration metadata
 - `IsActive`
+- `Product`: the product the tenant is assigned to ([Product assignment](#product-assignment-was-235))
 - Billing / provisioning / subscription status enums (written at provisioning, not the billing source of truth; see [billing.md](billing.md#what-is-reused-and-what-is-not))
 
-Resolution looks up by `PrimaryDomain` (case-normalized) and requires `IsActive`.
+Resolution looks up by `PrimaryDomain` (case-normalized) and requires `IsActive` and `Product` Orders.
+
+### Product assignment (WAS-235)
+
+A restaurant uses Wasla Orders or Wasla POS, never both at once. `Tenants.Product` (`TenantProduct`) is the one record of which, for each tenant:
+
+| Value | Stored | Meaning |
+| --- | --- | --- |
+| `Orders` | 1 | The tenant uses Wasla Orders. The database default |
+| `MovingToPos` | 2 | Moving to POS: Orders has stopped starting work for the tenant, POS has not started |
+| `Pos` | 3 | The tenant uses Wasla POS |
+| `MovingToOrders` | 4 | Moving back to Orders: POS has stopped, Orders has not started |
+
+- **Orders serves only `Orders`.** A tenant in any other state is refused like an inactive tenant:
+  - **Tenant resolution:** Web shows tenant-not-found and Api answers 404.
+  - **Print Bridge sign-in:** refused with the inactive-tenant failure code.
+  - **Services:**
+    - order actions answer `Orders.ActionFailed`;
+    - platform connection create, edit, reactivate and remove answer not found;
+    - nothing is written and no provider is called.
+  - **Worker:** loads only active `Orders` tenants (`OrdersTenantQueries.ActiveOrdersTenants`). It reads the assignment again before every tenant pass and every connection pass.
+  - **Webhook processor:** reads the assignment before every event it claims.
+  - **CLI:** the migration gate (`migration-status`), `migrate-all-tenants` and `reset-all-tenant-dbs` skip the tenant and name it in their output.
+- **When a change takes effect.** Each check reads CentralDb again (`ITenantProductReader`), so a change takes effect at the next such boundary.
+  - Tenant resolution still uses its 5-minute cache, like `IsActive`.
+  - Work that has already started is not stopped. Stopping it (quiescence or fencing) is the cutover's job, WAS-240.
+- **Defaults.** Every existing tenant, every tenant provisioned today and every insert from a build that predates the column is `Orders`: the column's database default is 1 and the entity default is `Orders`.
+- **Changing the assignment is the cutover (WAS-240).** No code path changes it yet. Central Admin shows it read-only on the tenant list and detail pages.
+- **Orders database of a POS tenant (decision D3).** Whether a tenant that is not on Orders has an Orders database is decided with POS activation (WAS-158, WAS-165). Orders never opens one either way.
+- **Rollback.** A rollback past the `AddTenantProduct` migration drops the column, and every tenant becomes Orders again. Roll back past it only while every tenant is on Orders. From the first other assignment on, the floor release, the rollback targets, the backups that may be restored and the reconciliation after a restore are in [linux-vds-runbook.md](../operations/linux-vds-runbook.md#product-floor-and-restore-reconciliation-was-236).
 
 ## Database-per-tenant
 
@@ -84,7 +114,7 @@ Each active tenant has a dedicated SQL Server database holding operational data 
 
 `TenantDbContext` is created through `ITenantDbContextFactory` / `TenantDbContextFactory`, not via a single shared connection for all tenants.
 
-Domain types for tenant-DB entities still live under the legacy namespace `Wasla.Domain.Entities.Customer` (for example `Order`, `PlatformConnection`). That namespace is historical; it does **not** mean CentralDb `Customer` still exists. The central SaaS entity is `Tenant`.
+Domain types for tenant-DB entities live in the namespace `Wasla.Domain.Entities.TenantDb` (for example `Order`, `PlatformConnection`, `TenantSession`). The central SaaS entity is `Tenant` in `Wasla.Domain.Entities.Central`.
 
 ## Host / domain resolution
 
@@ -126,6 +156,7 @@ Classification is `WaslaHostClassifier` (`src/Wasla.Application/Onboarding/Wasla
 | `/auth/*` | → `/tenant-address-required` | → `/tenant-address-required` | Tenant resolved, then served | → tenant-not-found |
 | `/signup*`, `/checkout*` | Served | → same path on the marketing host | → same path on the marketing host | → tenant-not-found |
 | `/signup/pending/{id}` | Served | → same path on the marketing host | Served (the status page a pending tenant host redirects to) | → tenant-not-found |
+| `/pilot*` (pilot application, WAS-217) | Served | 404 | 404, without a tenant lookup | → tenant-not-found |
 | `/tenant-address-required` | Served | Served | Tenant resolved, then served | → tenant-not-found |
 | `/admin/*` (Central Admin) | Served | Served | Served | → tenant-not-found |
 | `/api/print-bridge/*` | Served | Served | Served | 404 |
@@ -144,7 +175,7 @@ DNS, wildcard DNS, the reverse proxy, the `www.wasla.tr` redirect and TLS certif
 **Source:** `src/Wasla.Infrastructure/Tenant/TenantResolver.cs`
 
 - Input: request host
-- Lookup: `CentralDb.Tenants` where `PrimaryDomain` matches (lowercased) and `IsActive`
+- Lookup: `CentralDb.Tenants` where `PrimaryDomain` matches (lowercased), `IsActive` and `Product` is Orders (WAS-235)
 - Result: `ResolvedTenantDto` (Id, Name, Slug, PrimaryDomain)
 - In-resolver cache TTL: **5 minutes** (`tenant:{host}`)
 
@@ -214,6 +245,12 @@ Current implementation:
 - Web and API call `AesSecretManager.ValidateMasterKeyOrThrow()` at startup
 - Do not log plaintext connection strings, decrypted secrets, or the master key
 
+### Serializable transactions and pooled sessions (WAS-206)
+
+SQL Server keeps a session's isolation level after the transaction that set it. The connection pool's reset (`sp_reset_connection`) clears temporary tables and `SET` options such as `LOCK_TIMEOUT`, but not the isolation level. Measured on LocalDB 2025 (17.0.4025) with Microsoft.Data.SqlClient 5.1.5 (Web, Worker, Api) and 5.2.1 (CLI, tests): after a serializable transaction ended by commit, rollback, disposal, an exception or a cancelled command, the pooled session went back at `Serializable`. The next request's ordinary EF reads and single-statement `SaveChanges` on it then ran serializable and held key-range locks, until that session's next explicit transaction (`BeginTransactionAsync()` without a level runs read committed).
+
+Every serializable transaction therefore begins with `SerializableTransaction.BeginAsync` (`src/Wasla.Infrastructure/Persistence/SerializableTransaction.cs`). It sets the session back to read committed inside the transaction, right before it commits or rolls back, also when it is disposed without a commit. What the transaction read before that keeps serializable protection until it ends. The users are the receipt and reprint jobs, tenant user changes, and Print Bridge setups and moves. `SerializableTransactionSqlServerTests` covers it on SQL Server, and `SerializableTransactionContractTests` keeps other code from asking for `IsolationLevel.Serializable`.
+
 ## Provisioning, deletion, and reset boundaries
 
 ### Allowed provisioning paths
@@ -267,12 +304,12 @@ Payment success and provisioning remain separate states (see product signup docs
 
 A registration ID is not secret: the pending-tenant redirect and `/tenant-not-found?host=` reveal it. So the ID alone grants nothing.
 
-- A successful signup submission is the only place that issues ownership proof: a Data Protection payload bound to that one registration ID, with the registration's expiry, in the HttpOnly, SameSite=Strict, host-only cookie `.Wasla.SignupRegistration` (Secure outside Development). It is never put in a URL. Proofs survive restarts and work across instances only when they share the key ring (`DataProtection:KeyPath`, application name `Wasla`).
+- A successful registration draft submit (`POST /signup/draft/submit`, WAS-192, [signup-registration.md](signup-registration.md#submit-boundary)) is the only place that issues ownership proof: a Data Protection payload bound to that one registration ID, with the registration's expiry, in the HttpOnly, SameSite=Strict, host-only cookie `.Wasla.SignupRegistration` (Secure outside Development). It is never put in a URL. Proofs survive restarts and work across instances only when they share the key ring (`DataProtection:KeyPath`, application name `Wasla`).
 - `/signup/pending/{id}` shows the status and tenant address to anyone, and the applicant's details and checkout link only to the proven browser. `/checkout/review` and `/checkout/success` redirect anyone else to that status page. `/checkout/failed` and `/checkout/cancelled` are generic. The pending, review, and success pages are sent with `Cache-Control: no-store`.
 - `POST /checkout/cancel/{id}` requires the proof; without it the request gets 404 and nothing changes.
 - The payment simulator (`POST /checkout/simulate-success|simulate-failed/{id}`, its buttons, and the "payment will be simulated" note) exists only in Development, and only for the proven browser. Elsewhere the endpoints return 404. There is no real payment integration yet; the provider-neutral billing model it will use is in [billing.md](billing.md), and the simulator writes none of it.
 - Signup and checkout copy follows the same check (`CheckoutPaymentSimulator`, the host environment, never a request value; WAS-39). In Development the signup form, pending page, payment summary and failed page explain the simulator. Elsewhere they say that payment is not taken on these pages, that the registration awaits payment, and that the panel is prepared after payment is received; no page names a payment provider. There the signup form's submit button reads "Submit registration", `/checkout/review` is titled "Registration summary", and the buttons that lead to it (pending, failed and rate-limited pages) read "View registration summary" / "Return to registration summary". Status text such as "Payment pending" stays; nothing offers to start, continue or return to an online payment.
-- Public signup can be closed with `Wasla:TenantOnboarding:PublicSignupEnabled` (default `true`; WAS-76, `PublicSignupRequiredAttribute`). When it is `false`, `GET /signup` shows a page saying that online registration is not open yet, with the Instagram contact link and no form; `POST /signup` passes the antiforgery check as before and then, ahead of model binding and the rate limit, returns that page with 404 and creates and hashes nothing; the form's address lookups (`/signup/districts`, `/neighborhoods`, `/streets`) return 404. `/signup/pending/{id}` and the checkout pages keep working for existing registrations. Production sets it to `false` until a payment provider can complete a signup.
+- Public signup can be closed with `Wasla:TenantOnboarding:PublicSignupEnabled` (default `true`; WAS-76, `PublicSignupRequiredAttribute`). When it is `false`, `GET /signup` shows a page saying that online registration is not open yet, with the Instagram contact link and no form; the registration draft API (`/signup/draft*`, `/signup/address-availability`) and the address lookups (`/signup/districts`, `/neighborhoods`, `/streets`) return 404 without a body. A draft write still passes the antiforgery check first, and the 404 comes ahead of model binding and the rate limits, so nothing is created or hashed. There is no form `POST /signup` (it answers 405). `/signup/pending/{id}` and the checkout pages keep working for existing registrations. Production sets it to `false` until a payment provider can complete a signup.
 - Every POST validates the antiforgery token. Status changes are compare-and-set on the status that request read, so a concurrent payment, failure, or cancellation is never overwritten (`PendingRegistrationService`).
 
 ### Signup abuse limits
@@ -281,16 +318,17 @@ Added in WAS-90. Every anonymous request that creates or changes a pending regis
 
 | Bound | Default | Where | Over the bound |
 |-------|---------|-------|----------------|
-| `POST /signup` per client network | 10 per hour (`AuthenticationRateLimiting:SignupSubmission`) | Web rate-limit filter, after antiforgery and before the action | `429` with `Retry-After`: the signup form again (option lists, entered values, never the password) with `Signup.TooManyAttempts` in the validation summary |
+| `POST /signup/draft/submit` per client network | 10 per hour (`AuthenticationRateLimiting:SignupSubmission`) | Web rate-limit filter, after antiforgery and before the action | `429` with `Retry-After` and the JSON error `Signup.TooManyAttempts`; the draft is kept and can be submitted later |
+| Registration draft writes and creation, code sends and checks, address checks (WAS-192) | See [signup-registration.md](signup-registration.md#limits) | The same filter, and CentralDb counts for the draft, number and global SMS limits | `429` (or `503` for the global SMS volume) with `Retry-After` and a JSON error code |
 | Checkout POSTs that change a registration (`/checkout/cancel`, the Development simulator) per client network | 20 per 10 minutes (`AuthenticationRateLimiting:SignupCheckout`) | Same filter | `429` with `Retry-After`: a short page with `Checkout.TooManyAttempts` and a link back to the payment step; the registration is not read or changed |
-| Active registrations (Draft, AwaitingPayment, PaymentSucceeded, not expired) per owner email | 3 (`Wasla:TenantOnboarding:MaxActivePendingRegistrationsPerOwnerEmail`) | `PendingRegistrationService.SubmitAsync`, before any other lookup, the password hash or the insert; email compared trimmed and case-insensitively | `429` with the same form and message as the network limit, so the response does not say which bound applied |
+| Active registrations (Draft, AwaitingPayment, PaymentSucceeded, not expired) per owner email | 3 (`Wasla:TenantOnboarding:MaxActivePendingRegistrationsPerOwnerEmail`) | The draft submit (`PendingRegistrationService.CreateAsync`), before any other lookup or the insert; email compared trimmed and case-insensitively | `429` with the same JSON error as the network limit, so the response does not say which bound applied |
 | Database-name assignment | 2 queries, at most 6 | `PendingRegistrationService`: a random server-assigned name (see [Tenant database identity](#tenant-database-identity-was-93)), one query per table per attempt, up to 3 attempts | `DuplicateDatabaseName` only if all 3 random names are taken |
 
 A paid (`PaymentSucceeded`) registration keeps its slug, domain and database name, counts toward the per-email cap, and still shows the "panel being prepared" status page after its original expiry, until it is provisioned or otherwise resolved (WAS-93). Unpaid registrations still stop reserving at expiry.
 
-A rejected attempt creates no registration and does no hashing. The network limits are the shared credential rate limiter ([authentication.md](authentication.md#credential-rate-limiting)), with the same partitions, logging and process-local counters. The per-email cap is read from CentralDb, so it holds across processes and restarts. It is a count followed by an insert, not a lock: signups for one email submitted at the same moment can each pass the count, so the cap can be exceeded by the number of simultaneous requests, which the network limit in turn bounds. The database-name search used to probe numbered names one at a time, about two queries per taken name and up to roughly 20,000 for a popular name.
+A rejected submit creates no registration; the password was hashed once, when the owner section of the draft was saved. The network limits are the shared credential rate limiter ([authentication.md](authentication.md#credential-rate-limiting)), with the same partitions, logging and process-local counters. The per-email cap is read from CentralDb, so it holds across processes and restarts. It is a count followed by an insert, not a lock: signups for one email submitted at the same moment can each pass the count, so the cap can be exceeded by the number of simultaneous requests, which the network limit in turn bounds. The database-name search used to probe numbered names one at a time, about two queries per taken name and up to roughly 20,000 for a popular name.
 
-**Sources:** `src/Wasla.Web/Security/SignupRegistrationOwnership.cs`, `src/Wasla.Web/Controllers/SignupController.cs`, `src/Wasla.Web/Controllers/CheckoutController.cs`, `src/Wasla.Infrastructure/Services/PendingRegistrationService.cs`, tests in `tests/Wasla.UnitTests/Signup/`.
+**Sources:** `src/Wasla.Web/Security/SignupRegistrationOwnership.cs`, `src/Wasla.Web/Controllers/SignupController.cs`, `src/Wasla.Web/Controllers/SignupDraftController.cs`, `src/Wasla.Web/Controllers/CheckoutController.cs`, `src/Wasla.Infrastructure/Services/PendingRegistrationService.cs`, `src/Wasla.Infrastructure/Services/RegistrationDraftService.cs`, tests in `tests/Wasla.UnitTests/Signup/`.
 
 ## Platform connections (tenant DB)
 
@@ -300,7 +338,7 @@ Each tenant may have at most one `PlatformConnection` per platform. A second Tre
 
 **Sources:**
 
-- Entity: `src/Wasla.Domain/Entities/Customer/PlatformConnection.cs`
+- Entity: `src/Wasla.Domain/Entities/TenantDb/PlatformConnection.cs`
 - Service duplicate check: `src/Wasla.Infrastructure/Services/PlatformConnectionService.cs`
 - EF config / snapshot: `src/Wasla.Infrastructure/Persistence/Tenant/Configurations/TenantDbConfigurations.cs`, `TenantDbContextModelSnapshot.cs`
 
@@ -309,6 +347,8 @@ Each tenant may have at most one `PlatformConnection` per platform. A second Tre
 Today, one tenant corresponds to one independently operated restaurant location. A business with multiple locations uses separate tenants. A future organization/branch layer may group those tenants for centralized management while preserving tenant database and operational isolation.
 
 That grouping is not implemented. No organization or business-account entity exists. Cross-location dashboards, billing, location switching, and reporting are not current functionality.
+
+Commercially, the planned multi-branch offering belongs to the Enterprise package ([billing.md](billing.md#plans-and-packaging), decision of 2026-11-17). It still needs technical discovery; this section records a direction, not a design.
 
 Do not model those locations by adding a second `PlatformConnection` for the same platform, and do not add `BranchId` onto orders, platform connections, print jobs, settings, or Live Screen.
 
@@ -329,4 +369,3 @@ The tenant database has a `Branch` row with name, address, and an active flag, e
 
 - [authentication.md](authentication.md)
 - [terminology.md](../product/terminology.md)
-- Stale historical notes in `docs/tenant-vs-customer.md` (do not copy its outdated `Customer.cs` / `CustomerDb` paths; central entity is `Tenant`, operational context is `TenantDbContext`)

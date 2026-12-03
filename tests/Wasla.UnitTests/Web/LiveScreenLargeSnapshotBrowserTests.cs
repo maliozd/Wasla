@@ -22,12 +22,16 @@ namespace Wasla.UnitTests.Web;
 public sealed class LiveScreenLargeSnapshotBrowserTests : IClassFixture<LiveScreenLargeSnapshotBrowserTests.LargeHost>
 {
     private const int PageSize = 100;
-    private const int NewColumn = LargeActiveOrderSeed.NewOrders + LargeActiveOrderSeed.AcceptedOrders + 2;
+    // The seeded New orders and the host's own New order; the seeded Preparing orders and the host's two.
+    private const int NewColumn = LargeActiveOrderSeed.NewOrders + 1;
+    private const int PreparingColumn = LargeActiveOrderSeed.PreparingOrders + 2;
 
-    // Counts and optionally slows down or fails the page's snapshot requests; everything else passes through.
+    // Counts and optionally slows down or fails the page's snapshot requests; everything else passes through. inFlight
+    // ends when a response arrives; the read itself ends once its snapshot is rendered ("wasla:live-rendered").
     private const string SnapshotProbe = """
         (() => {
-          const t = window.__liveData = { requests: 0, inFlight: 0, maxInFlight: 0, delayMs: 0, fail: false };
+          const t = window.__liveData = { requests: 0, inFlight: 0, maxInFlight: 0, delayMs: 0, fail: false, rendered: 0 };
+          document.addEventListener('wasla:live-rendered', () => { t.rendered++; });
           const original = window.fetch;
           window.fetch = function (input) {
             const url = String((input && input.url) || input);
@@ -98,6 +102,7 @@ public sealed class LiveScreenLargeSnapshotBrowserTests : IClassFixture<LiveScre
                 active: document.getElementById('ordersLiveDisplayActiveCount').textContent,
                 newCount: column.querySelector('[data-board-count]').textContent,
                 newRendered: column.querySelectorAll('[data-board-list] > .wasla-live-screen-card').length,
+                preparingCount: host.querySelector('[data-board-column="preparing"] [data-board-count]').textContent,
                 completed: host.querySelectorAll('[data-board-column="completed"] [data-order-id]').length,
                 cards: ids.length, unique: new Set(ids).size,
                 status: more ? more.querySelector('[data-live-more-status]').textContent : null,
@@ -122,8 +127,11 @@ public sealed class LiveScreenLargeSnapshotBrowserTests : IClassFixture<LiveScre
         // No recently delivered order: it would leave the screen by itself during the class (see LargeActiveOrderSeed).
         Assert.Equal(0, page.GetProperty("completed").GetInt32());
         Assert.Equal(page.GetProperty("cards").GetInt32(), page.GetProperty("unique").GetInt32());
-        Assert.InRange(page.GetProperty("cards").GetInt32(), PageSize, PageSize + 10);
-        Assert.Equal(1, page.GetProperty("otherMore").GetInt32());
+        // The seeded Preparing orders and the host's two page that column too: one page each, plus the host's other
+        // active orders.
+        Assert.Equal(PreparingColumn.ToString(CultureInfo.InvariantCulture), page.GetProperty("preparingCount").GetString());
+        Assert.InRange(page.GetProperty("cards").GetInt32(), 2 * PageSize, 2 * PageSize + 10);
+        Assert.Equal(2, page.GetProperty("otherMore").GetInt32());
         Assert.Equal("BUTTON", page.GetProperty("buttonTag").GetString());
         Assert.True(page.GetProperty("describedBy").GetBoolean(), "the Show more button is described by the 'showing x of y' line");
         var formatted = await browser.EvaluateAsync<JsonElement>(
@@ -218,7 +226,23 @@ public sealed class LiveScreenLargeSnapshotBrowserTests : IClassFixture<LiveScre
         await using var browser = await OpenAsync("en-US", 1280, 900, "light", ct);
         var orderId = await browser.EvaluateAsync<string>(
             "document.querySelector('#ordersLiveScreenHost [data-board-column=\"new\"] .wasla-live-screen-card').getAttribute('data-order-id')", ct);
-        await browser.EvaluateAsync<bool>("(() => { window.__liveData.requests = 0; window.__liveData.maxInFlight = 0; window.__liveData.delayMs = 1500; return true; })()", ct);
+        // Count from a page with no read under way. Right after the page became usable the live connection's first read
+        // (WAS-24) is usually still running. A read already under way is not counted, yet the whole burst can fold into
+        // it: on a slow runner it outlasted every round, so only its follow-up was counted (1 read, in CI run
+        // 42359052707). Wait until every started read has been rendered, then reset in the same task, so that no read
+        // can start in between.
+        Assert.True(await browser.EvaluateAsync<bool>("""
+            (async () => {
+              const t = window.__liveData;
+              const deadline = performance.now() + 20000;
+              while (t.inFlight !== 0 || t.rendered < t.requests) {
+                if (performance.now() > deadline) return false;
+                await new Promise(r => setTimeout(r, 25));
+              }
+              t.requests = 0; t.rendered = 0; t.maxInFlight = 0; t.delayMs = 1500;
+              return true;
+            })()
+            """, ct), "a snapshot read was still under way 20 s after the Live Screen became usable");
 
         // Bursts arrive while a slow snapshot is being read; the order changes on the server in the middle of them.
         var burst = browser.EvaluateAsync<bool>("""

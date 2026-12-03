@@ -28,7 +28,7 @@ public sealed class OrderReadService : IOrderReadService
     }
 
     public async Task<OrderListResult> GetListAsync(
-        Guid customerId,
+        Guid tenantId,
         FoodPlatform? platform,
         OrderStatus? status,
         DateTime? startDateUtc,
@@ -44,7 +44,7 @@ public sealed class OrderReadService : IOrderReadService
         page = Math.Max(1, page);
         pageSize = Math.Clamp(pageSize, 1, 200);
 
-        await using var db = await _dbFactory.CreateAsync(customerId, ct);
+        await using var db = await _dbFactory.CreateAsync(tenantId, ct);
         var q = db.Orders.AsNoTracking().AsQueryable();
 
         if (platform.HasValue) q = q.Where(o => o.Platform == platform.Value);
@@ -116,7 +116,8 @@ public sealed class OrderReadService : IOrderReadService
                     o.Items
                         .OrderBy(i => i.Sequence).ThenBy(i => i.CreatedAt).ThenBy(i => i.Id)
                         .Select(i => new OrderListResult.LineItem(i.ProductName, i.Quantity, i.Notes))
-                        .ToList()))
+                        .ToList(),
+                    o.AutoApproveState == OrderAutoApproveState.Unconfirmed))
                 .ToListAsync(ct);
         }
         else
@@ -136,7 +137,8 @@ public sealed class OrderReadService : IOrderReadService
                     o.ReceivedAt,
                     o.Items.Count,
                     o.Items.OrderBy(i => i.Sequence).ThenBy(i => i.CreatedAt).ThenBy(i => i.Id).Select(i => i.ProductName).FirstOrDefault(),
-                    Array.Empty<OrderListResult.LineItem>()))
+                    Array.Empty<OrderListResult.LineItem>(),
+                    o.AutoApproveState == OrderAutoApproveState.Unconfirmed))
                 .ToListAsync(ct);
         }
 
@@ -149,9 +151,9 @@ public sealed class OrderReadService : IOrderReadService
         };
     }
 
-    public async Task<OrderDetailResult?> GetByIdAsync(Guid customerId, Guid id, CancellationToken ct)
+    public async Task<OrderDetailResult?> GetByIdAsync(Guid tenantId, Guid id, CancellationToken ct)
     {
-        await using var db = await _dbFactory.CreateAsync(customerId, ct);
+        await using var db = await _dbFactory.CreateAsync(tenantId, ct);
         var order = await db.Orders.AsNoTracking()
             .IncludeItemsInSequence()
             .FirstOrDefaultAsync(o => o.Id == id, ct);
@@ -175,6 +177,7 @@ public sealed class OrderReadService : IOrderReadService
             PaymentStatus = order.PaymentStatus,
             Status = order.InternalStatus,
             PlatformStatus = order.PlatformStatus,
+            AutoApproveUnconfirmed = order.AutoApproveState == OrderAutoApproveState.Unconfirmed,
             CreatedAtPlatformUtc = order.CreatedAtPlatform,
             PlatformModifiedAtUtc = order.PlatformModifiedAt,
             OrderedAtUtc = order.OrderedAt,
@@ -195,12 +198,12 @@ public sealed class OrderReadService : IOrderReadService
         };
     }
 
-    public async Task<LiveScreenSnapshotResult> GetLiveScreenSnapshotAsync(Guid customerId, CancellationToken ct)
+    public async Task<LiveScreenSnapshotResult> GetLiveScreenSnapshotAsync(Guid tenantId, CancellationToken ct)
     {
         var serverTimeUtc = _timeProvider.GetUtcNow().UtcDateTime;
         var windowStartUtc = serverTimeUtc - RecentDeliveredWindow;
 
-        await using var db = await _dbFactory.CreateAsync(customerId, ct);
+        await using var db = await _dbFactory.CreateAsync(tenantId, ct);
 
         // One projection. Delivered rows with a null DeliveredAt are omitted: the current
         // transition writers set that timestamp when they enter Delivered, and this read
@@ -229,6 +232,7 @@ public sealed class OrderReadService : IOrderReadService
                 o.CustomerNote,
                 o.TotalAmount,
                 o.ChangeVersion,
+                AutoApproveUnconfirmed = o.AutoApproveState == OrderAutoApproveState.Unconfirmed,
                 // OrderItemOrdering's order: provider position, stored time, Id.
                 Items = o.Items
                     .OrderBy(i => i.Sequence).ThenBy(i => i.CreatedAt).ThenBy(i => i.Id)
@@ -251,7 +255,8 @@ public sealed class OrderReadService : IOrderReadService
             o.Items)
         {
             ChangeVersion = o.ChangeVersion,
-            PlacedAtUtc = o.CreatedAtPlatform is null ? null : SpecifyUtc(o.CreatedAtPlatform.Value)
+            PlacedAtUtc = o.CreatedAtPlatform is null ? null : SpecifyUtc(o.CreatedAtPlatform.Value),
+            AutoApproveUnconfirmed = o.AutoApproveUnconfirmed
         }).ToList();
 
         var utcServer = SpecifyUtc(serverTimeUtc);

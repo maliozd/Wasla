@@ -38,7 +38,6 @@ else
             .OrderBy(x => x.Status switch
             {
                 OrderStatus.New => 0,
-                OrderStatus.Accepted => 1,
                 OrderStatus.Preparing => 2,
                 OrderStatus.ReadyForPickup => 3,
                 OrderStatus.OnTheWay => 4,
@@ -117,7 +116,9 @@ else
                         {
                             OrderId = o.Id,
                             Status = o.Status,
+                            Platform = o.Platform,
                             CanManageOrders = canManageOrders,
+                            AutoApproveUnconfirmed = o.AutoApproveUnconfirmed,
                             ButtonSizeClass = "btn-lg"
                         })
                         @* Detail markup is fetched on demand, so cards stay light. *@

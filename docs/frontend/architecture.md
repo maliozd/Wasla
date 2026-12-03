@@ -17,10 +17,19 @@ Describe the **current** frontend stack so contributors extend the existing ASP.
 ### Stack
 
 - ASP.NET Core MVC / Razor views and partials
-- Bootstrap 5.3 (CDN) + Bootstrap Icons
+- Bootstrap 5.3.3 + Bootstrap Icons 1.11.3: from jsDelivr, except on the public marketing pages, which serve pinned copies from `wwwroot/lib/` (see [Bootstrap files: CDN and pinned copies](#bootstrap-files-cdn-and-pinned-copies))
 - Vanilla JavaScript IIFEs under `src/Wasla.Web/wwwroot/js/`
 - Shared toast helper `wasla-toast.js`
 - No frontend bundler requirement for orders JS (asp-append-version script tags)
+
+### Bootstrap files: CDN and pinned copies
+
+- **CDN.** The tenant app, the Live Screen, Central Admin, the tenant and Admin sign-in pages, signup and the other public pages of `_PublicLayout`, the registration status and checkout pages, `TenantNotFound`, `TenantAddressRequired` and `Error/Index` load Bootstrap 5.3.3 (CSS, and JS where used), Bootstrap Icons 1.11.3 and, where used, AdminLTE and the validation scripts from `cdn.jsdelivr.net` at pinned versions. When jsDelivr is slow or unreachable, these pages wait for it and then open without Bootstrap's styles and icons.
+- **Pinned copies (WAS-248).** The marketing pages, the views that set `PublicPageMetadata` (homepage, coming-soon page, `/pos`, `/contact`, `/privacy-notice`, `/pilot`, `/pilot/privacy-notice`), load Bootstrap's stylesheet and Bootstrap Icons from the site: `wwwroot/lib/bootstrap-5.3.3/dist/css/bootstrap.min.css` and `wwwroot/lib/bootstrap-icons-1.11.3/font/` (its stylesheet, and the `fonts/` folder beside it with `bootstrap-icons.woff2` and `.woff`). `_PublicLayout` chooses by the metadata, so these pages contact no other origin. They load no Bootstrap JavaScript.
+- **The files.** Unchanged files from the npm releases, at the paths they have in the package. Each folder's `LICENSE.txt` names the package, the source tarball and its integrity, followed by the package's MIT licence. `MarketingVendorFilesTests` checks each file's SHA-384: the stylesheets match the files jsDelivr serves, and Bootstrap's matches the SRI hash of the CDN link. `.gitattributes` marks both folders `-text`, so a Windows checkout keeps their bytes. `wwwroot/lib/bootstrap/` (Bootstrap 5.1.0 from the project template) is not linked by any page.
+- **Versions and caching.** The version is part of the folder name: an upgrade adds a new folder and changes the two links, and the old folder is removed. The links carry `asp-append-version`. The icon stylesheet requests its fonts by relative URL, with the release's own query string; the folder name keeps those URLs unique per release. Kestrel sends `ETag` and `Last-Modified` for static files, no `Cache-Control`, and does not compress. The repository's Nginx site configuration (`deploy/linux/nginx/`) adds no compression or cache rule for them. A returning visitor's browser therefore keeps them only as long as its own heuristics allow and then revalidates them with the server, where jsDelivr sends `max-age=31536000, immutable`. Compression and long-lived cache headers for these versioned files belong to the Nginx compression work (WAS-247).
+- **Compression is required.** The two stylesheets are about 319 KB uncompressed; jsDelivr sends them brotli-compressed at about 33 KB. Served uncompressed, the marketing pages paint later than with the CDN on a slow mobile connection: in the local WAS-248 measurement (headless Edge, 150 ms latency, 1.6 Mbps, 4× CPU, median of 5) first contentful paint moved from 2.2 s to 3.9 s on the coming-soon page and from 3.0 s to 4.9 s on the homepage. With gzip it stayed within the measurement's noise on mobile and improved slightly on desktop. Production therefore needs compression of `text/css` in front of Web (WAS-247) before or together with the deployment that switches the marketing pages to the pinned copies.
+- **Icon font loading.** The font face is the release's own (`font-display: block`, so an icon stays blank rather than showing a wrong glyph while the font loads). The font is not preloaded: the icons are decorative, and a preload would take bandwidth from the stylesheets, text fonts and hero photo on slow connections.
 
 ### Page composition
 
@@ -49,7 +58,8 @@ Other pages may use other option bags; Orders/Live Screen are the densest exampl
 | `orders-core.js` | Namespace, options, messaging |
 | `orders-page.js` | Orders Index filters only (no live poll/sound) |
 | `orders-table.js` | Table/card partial refresh helpers; optional `initPolling` (not started by Live coordinator) |
-| `orders-actions.js` | Lifecycle POST + confirm + antiforgery |
+| `orders-actions.js` | Lifecycle POST, confirmation and antiforgery |
+| `orders-action-preference.js` | The employee's confirmation preference: read on load and when the tab becomes visible, saved from the Live Screen menu |
 | `orders-print.js` | Shared print / reprint action UI |
 | `orders-audio.js` | Sound unlock, playback, browser notifications |
 | `orders-notification-settings.js` | Modal load/save for notification preferences |
@@ -72,7 +82,7 @@ Pass strings from Razor into a config object (`messages: { … }`). JS never emb
 
 ### Modals and events
 
-- Bootstrap modals for detail and notification settings.
+- Bootstrap modals for detail and notification settings. Confirmations use the one dialog of `wasla-confirm.js` (`WaslaConfirm.ask` closes on confirm, `WaslaConfirm.run` stays open while its action runs); do not call the browser's `confirm()` on tenant pages.
 - Document-level **event delegation** for actions and Live view controls (DOM nodes are replaced on poll).
 - Custom event `wasla:order-action-completed` coordinates detail refresh without duplicating lifecycle rules.
 
@@ -98,17 +108,19 @@ Pass strings from Razor into a config object (`messages: { … }`). JS never emb
 | Concern | Storage |
 | --- | --- |
 | Notification sound enabled, sound name, volume, browser notification flag, highlight prefs | Server (notification settings endpoints) |
+| Confirm before Approve and Mark ready | Server (`/order-action-preference`, per employee and tenant) |
 | Live view mode | `localStorage` (`Wasla.liveScreen.viewMode`) |
 | Tenant app light/dark choice | `localStorage` (`Wasla.tenant.theme`); see [Theme](#theme) |
 | Central Admin light/dark choice | `localStorage` (`Wasla.theme`); see [Theme](#theme) |
 | Sound unlock flag write | `localStorage` (`Wasla.soundUnlocked`) — written; not restored on load today |
 | Orders debug badge | `localStorage` (`Wasla.ordersDebug`) |
+| Report page filter, to restore it when the page is reopened without a query string | `sessionStorage` (`Wasla.reports.query`); the URL holds the filter itself |
 
 ### Theme
 
 `wwwroot/js/theme-preference.js` is the only code that resolves, applies and stores the light/dark theme. Each layout loads it synchronously in `<head>`, before the stylesheets, and names its app on `<html data-wasla-theme-scope>`: `tenant` for `_TenantLayout` and `_OrdersDisplayLayout` (Live Screen), `admin` for `_AdminLayout`. It sets `data-bs-theme` on `<html>`, and on `<body>` as soon as the parser inserts it, so the first frame is painted in the resolved theme. `theme-mode.js` only drives the toggle buttons (`.wasla-theme-toggle`).
 
-**Scope: browser, per app.** The choice is stored in the browser, not on the user or the tenant. That matches the architecture: there is no per-user preference store in CentralDb or TenantDb, the theme must be known before the first frame (a server or user setting would need a request or a database read on every page), operational devices such as a kitchen Live Screen are often shared by several users, and each tenant host is its own origin, so one tenant's choice never reaches another tenant's pages. Central Admin is served under `/admin` on the marketing, application and tenant hosts (not on unknown host names, WAS-66), so it can share an origin with the tenant app; the two apps use separate keys and never read or write each other's.
+**Scope: browser, per app.** The choice is stored in the browser, not on the user or the tenant. That matches the architecture: the theme has no per-user row in CentralDb or TenantDb, the theme must be known before the first frame (a server or user setting would need a request or a database read on every page), operational devices such as a kitchen Live Screen are often shared by several users, and each tenant host is its own origin, so one tenant's choice never reaches another tenant's pages. Central Admin is served under `/admin` on the marketing, application and tenant hosts (not on unknown host names, WAS-66), so it can share an origin with the tenant app; the two apps use separate keys and never read or write each other's.
 
 **Tenant app precedence:**
 
@@ -120,7 +132,7 @@ Open pages of the app follow a choice made in another tab (the `storage` event),
 
 **Central Admin** keeps its existing precedence under its existing key: its stored choice, otherwise light. It does not follow the system theme. Like the tenant app, it now follows a choice made in another Admin tab and no longer writes the key when a page loads, only when the toggle is used.
 
-Not themed: every page that does not use one of the three layouts above has no theme script and no dark styles, so it stays light. That includes the tenant sign-in, forgot-password and reset-password pages, the Central Admin sign-in page, the error page, the public landing, tenant-not-found and tenant-address-required pages, and the signup and status layouts. How the tenant app and the Live Screen are painted in dark mode, and what stays light on purpose, is in [design-system.md](design-system.md#dark-mode-in-the-tenant-app).
+Not themed: every page that does not use one of the three layouts above has no theme script and no dark styles, so it stays light. That includes the tenant sign-in, forgot-password and reset-password pages, the tenant logout page and its failure page (WAS-186), the Central Admin sign-in page, the error page, the public landing, tenant-not-found and tenant-address-required pages, and the signup and status layouts. How the tenant app and the Live Screen are painted in dark mode, and what stays light on purpose, is in [design-system.md](design-system.md#dark-mode-in-the-tenant-app).
 
 ---
 
@@ -140,4 +152,7 @@ Not themed: every page that does not use one of the three layouts above has no t
 | Orders JS | `wwwroot/js/orders/*.js` |
 | RTL | `wwwroot/css/rtl.css` |
 | Public marketing header, footer and menus | `Views/Shared/_PublicLayout.cshtml`, `wwwroot/js/wasla-marketing.js`; see [design-system.md](design-system.md#public-marketing-site) |
+| Pinned Bootstrap and Bootstrap Icons copies (marketing pages) | `wwwroot/lib/bootstrap-5.3.3/`, `wwwroot/lib/bootstrap-icons-1.11.3/`; see [Bootstrap files: CDN and pinned copies](#bootstrap-files-cdn-and-pinned-copies) |
+| Signup page (steps over the registration draft API) | `Views/Signup/Index.cshtml`, `Views/Shared/_Signup*.cshtml`, `wwwroot/js/signup/*.js` (`signup-flow.js` drives the steps, `signup-api.js` calls the API, `signup-draft.js` reads the draft, `signup-phone-step.js` the phone step); see [design-system.md](design-system.md#signup-page) and [../architecture/signup-registration.md](../architecture/signup-registration.md) |
+| Report page | `Areas/Tenant/Views/Reports/*`, `wwwroot/js/reports/reports-page.js`, `wwwroot/css/wasla-reports.css`; see [design-system.md](design-system.md#report-page) |
 | Localization | `Wasla.Web/Resources/SharedResource*.resx` |

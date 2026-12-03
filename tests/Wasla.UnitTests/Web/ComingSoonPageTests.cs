@@ -107,6 +107,16 @@ public sealed partial class ComingSoonPageTests : IAsyncLifetime
     }
 
     [Theory]
+    [MemberData(nameof(Cultures))]
+    public async Task Homepage_TakesBootstrapAndItsIconsFromTheSite(string culture)
+    {
+        var page = await GetAsync("/", culture);
+
+        Assert.Equal(HttpStatusCode.OK, page.Status);
+        MarketingVendorFilesTests.AssertStylesAndScriptsComeFromTheSite(page.Body, "/");
+    }
+
+    [Theory]
     [InlineData(PublicSiteUrls.PosPath)]
     [InlineData(PublicSiteUrls.ContactPath)]
     [InlineData(PublicSiteUrls.PrivacyNoticePath)]
@@ -123,8 +133,8 @@ public sealed partial class ComingSoonPageTests : IAsyncLifetime
     public async Task ContactSubmission_IsRefusedAfterTheAntiforgeryCheck_AndStoresNothing()
     {
         using var browser = _host.NewBrowser();
-        // An antiforgery token is not bound to a form; the signup page issues one.
-        var token = await browser.GetAntiforgeryTokenAsync("/signup");
+        // An antiforgery token is not bound to a form; the host's antiforgery service issues one.
+        var token = _host.IssueAntiforgeryToken(browser);
 
         var page = await browser.PostFormAsync(PublicSiteUrls.ContactPath, new List<KeyValuePair<string, string>>
         {

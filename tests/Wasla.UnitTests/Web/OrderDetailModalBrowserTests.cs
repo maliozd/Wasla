@@ -1,5 +1,6 @@
 using System.Text.Json;
-using Wasla.Domain.Entities.Customer;
+using Microsoft.Extensions.DependencyInjection;
+using Wasla.Domain.Entities.TenantDb;
 using Wasla.Domain.Enums;
 using Wasla.Infrastructure.Persistence.Tenant;
 using Wasla.UnitTests.Admin;
@@ -124,7 +125,7 @@ public sealed class OrderDetailModalBrowserTests : IAsyncLifetime
     {
         var ct = TestContext.Current.CancellationToken;
         await using var browser = await BrowserAsync("ru-RU", width, height, "light", ct);
-        foreach (var id in new[] { OrderDetailModalSeed.AcceptedOrderId, OrderDetailModalSeed.StandardOrderId })
+        foreach (var id in new[] { OrderDetailModalSeed.ApprovedOrderId, OrderDetailModalSeed.StandardOrderId })
         {
             await OpenAsync(browser, id, ct);
             var clipped = await browser.EvaluateAsync<string[]>("""
@@ -208,13 +209,18 @@ public sealed class OrderDetailModalBrowserTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Approve_InTheModal_SubmitsOnceAndShowsTheNextAction()
+    public async Task Approve_InTheModal_WithConfirmationOff_SubmitsOnceAndShowsTheNextAction()
     {
         var ct = TestContext.Current.CancellationToken;
+        // With confirmation on, the dialog replaces this modal (OrderActionConfirmBrowserTests); off, the action runs here.
+        await using (var db = await _host.Services.GetRequiredService<ITenantDbContextFactory>().CreateAsync(TenantVisualWebHost.TenantId, ct))
+        {
+            db.UserOrderActionPreferences.Add(new UserOrderActionPreference { UserId = TenantVisualWebHost.OwnerId, ConfirmRoutineActions = false });
+            await db.SaveChangesAsync(ct);
+        }
+
         await using var browser = await BrowserAsync("tr-TR", 1440, 900, "light", ct);
-        // The real confirmation stays in place; the test answers it and counts the lifecycle requests.
         await browser.AddScriptBeforePageScriptsAsync("""
-            window.confirm = () => true;
             window.__orderActionPosts = 0;
             const realFetch = window.fetch.bind(window);
             window.fetch = (url, options) => {
@@ -223,6 +229,8 @@ public sealed class OrderDetailModalBrowserTests : IAsyncLifetime
             };
             """, ct);
         await OpenAsync(browser, OrderDetailModalSeed.SecondNewOrderId, ct);
+        Assert.True(await browser.WaitForAsync("window.WaslaOrders.actionPreference.confirmsRoutineActions() === false", TimeSpan.FromSeconds(10), ct),
+            "The page did not read the stored preference.");
 
         Assert.True(await browser.EvaluateAsync<bool>("""
             (() => {
@@ -232,8 +240,8 @@ public sealed class OrderDetailModalBrowserTests : IAsyncLifetime
             })()
             """, ct));
         Assert.True(await browser.WaitForAsync(
-            "!!document.querySelector('#ordersLiveDetailModal [data-order-action=\"start-preparing\"]')", TimeSpan.FromSeconds(15), ct),
-            (_host.ServerErrors ?? "") + " The modal did not show Start preparing after Approve.");
+            "!!document.querySelector('#ordersLiveDetailModal [data-order-action=\"mark-ready\"]')", TimeSpan.FromSeconds(15), ct),
+            (_host.ServerErrors ?? "") + " The modal did not show Mark ready after Approve (approving starts preparation).");
         Assert.Equal(1, await browser.EvaluateAsync<int>("window.__orderActionPosts", ct));
         Assert.True(await browser.EvaluateAsync<bool>(
             "document.querySelector('#ordersLiveDetailModal .wasla-live-detail__open').getAttribute('href') === '/orders/details/" + OrderDetailModalSeed.SecondNewOrderId + "'", ct));
@@ -327,7 +335,7 @@ internal static class OrderDetailModalSeed
 {
     public static readonly Guid StandardOrderId = Guid.Parse("82000000-0000-4000-8000-0000000000d1");
     public static readonly Guid LongOrderId = Guid.Parse("82000000-0000-4000-8000-0000000000d2");
-    public static readonly Guid AcceptedOrderId = Guid.Parse("82000000-0000-4000-8000-0000000000d3");
+    public static readonly Guid ApprovedOrderId = Guid.Parse("82000000-0000-4000-8000-0000000000d3");
     public static readonly Guid NoProviderTimeOrderId = Guid.Parse("82000000-0000-4000-8000-0000000000d4");
     public static readonly Guid SecondNewOrderId = Guid.Parse("82000000-0000-4000-8000-0000000000d5");
 
@@ -358,7 +366,7 @@ internal static class OrderDetailModalSeed
                 Item("Şalgam (Acılı)", 1, 55m, null),
                 Item("Su (0,5 L)", 1, 20m, null),
                 Item("Kola (Kutu)", 1, 60m, null)),
-            Order(AcceptedOrderId, FoodPlatform.Yemeksepeti, "YS-30418", OrderStatus.Accepted, now.AddMinutes(-3), providerTime: true,
+            Order(ApprovedOrderId, FoodPlatform.Yemeksepeti, "YS-30418", OrderStatus.Preparing, now.AddMinutes(-3), providerTime: true,
                 "Mert Kaya", "+90 500 000 00 02", "Moda Mah. Örnek Sok. No: 3, Kadıköy / İstanbul", null,
                 PaymentMethod.Cash, deliveryFee: 15m, serviceFee: 5m, total: 955m,
                 Item("Izgara Köfte Porsiyon", 1, 320m, null, ("Ekstra pilav", 40m)),
@@ -385,6 +393,8 @@ internal static class OrderDetailModalSeed
         ExternalOrderId = code,
         ExternalOrderCode = code,
         IdempotencyKey = $"{platform}:{code}",
+        StoreId = TenantVisualWebHost.StoreIdOf(platform),
+        SupplierId = TenantVisualWebHost.SupplierIdOf(platform),
         InternalStatus = status,
         PlatformStatus = status.ToString(),
         CustomerName = customer,

@@ -5,6 +5,7 @@ using Wasla.PrintBridge.Configuration;
 using Wasla.PrintBridge.Localization;
 using Wasla.PrintBridge.Models;
 using Wasla.PrintBridge.Services;
+using Wasla.PrintBridge.Updates;
 using Wasla.PrintBridge.WebShell;
 using static Wasla.PrintBridge.Tests.WebShell.WebShellTestSupport;
 
@@ -113,19 +114,19 @@ public sealed class ShellWebViewRuntimeTests : IDisposable
 
             // An unknown field, a non-string message, an unknown type and an oversized message change nothing.
             await EvalAsync(core, """
-                chrome.webview.postMessage('{"version":3,"type":"language.change","payload":{"culture":"en-US","tab":"settings"}}');
-                chrome.webview.postMessage('{"version":3,"type":"host.exec","payload":{"method":"Exit"}}');
-                chrome.webview.postMessage({ version: 3, type: 'language.change', payload: { culture: 'en-US' } });
+                chrome.webview.postMessage('{"version":4,"type":"language.change","payload":{"culture":"en-US","tab":"settings"}}');
+                chrome.webview.postMessage('{"version":4,"type":"host.exec","payload":{"method":"Exit"}}');
+                chrome.webview.postMessage({ version: 4, type: 'language.change', payload: { culture: 'en-US' } });
                 chrome.webview.postMessage('x'.repeat(5000));
                 'sent'
                 """);
             await EvalAsync(core, "new Promise(r => setTimeout(() => r('waited'), 500))");
             Assert.Equal(SupportedCultures.Turkish, culture.CurrentCulture.Name);
 
-            await EvalAsync(core, """chrome.webview.postMessage('{"version":3,"type":"language.change","payload":{"culture":"en-US"}}'); 'sent'""");
+            await EvalAsync(core, """chrome.webview.postMessage('{"version":4,"type":"language.change","payload":{"culture":"en-US"}}'); 'sent'""");
             await WaitUntilAsync(() => Task.FromResult(culture.CurrentCulture.Name == "en-US"));
 
-            await EvalAsync(core, """chrome.webview.postMessage('{"version":3,"type":"ui.ready","payload":{}}'); 'sent'""");
+            await EvalAsync(core, """chrome.webview.postMessage('{"version":4,"type":"ui.ready","payload":{}}'); 'sent'""");
             await WaitUntilAsync(() => Task.FromResult(form.BridgeForTests.SentSnapshotCount > sentBefore));
             Assert.Equal("0", await EvalAsync(core, "String(localStorage.length + sessionStorage.length + document.cookie.length)"));
         });
@@ -236,13 +237,21 @@ public sealed class ShellWebViewRuntimeTests : IDisposable
             Assert.Equal("light dark", await EvalAsync(core, "document.querySelector('meta[name=\"color-scheme\"]').content"));
         });
 
-    [Fact]
-    public Task MinimumWindow_And200PercentZoom_NeedNoHorizontalScrolling() =>
-        RunShellAsync(async (form, core, _) =>
+    [Theory]
+    [InlineData("tr-TR", "ltr")]
+    [InlineData("en-US", "ltr")]
+    [InlineData("ar-SA", "rtl")]
+    [InlineData("ru-RU", "ltr")]
+    public Task MinimumWindow_And200PercentZoom_NeedNoHorizontalScrolling(string culture, string direction) =>
+        RunShellAsync(async (form, core, source) =>
         {
+            var localizer = new PrintBridgeLocalizer(CurrentCultureService!);
+            await EvalAsync(core, $"(() => {{ const s = document.getElementById('language'); s.value = '{culture}'; s.dispatchEvent(new Event('change')); return 'changed'; }})()");
+            await WaitUntilAsync(async () => await EvalAsync(core, "document.documentElement.lang + ' ' + document.documentElement.dir") == $"{culture} {direction}");
+
             form.Size = form.MinimumSize;
             await WaitUntilAsync(async () => int.Parse(await EvalAsync(core, "String(document.documentElement.clientWidth)") ?? "0") < 440);
-            await AssertNoHorizontalOverflowOnEveryTabAsync(core);
+            await AssertNoHorizontalOverflowOnEveryTabAsync(core, culture);
 
             // 200 % zoom of the default window, and the 320 CSS px reflow width.
             foreach (var width in new[] { 380, 320 })
@@ -251,11 +260,162 @@ public sealed class ShellWebViewRuntimeTests : IDisposable
                     "Emulation.setDeviceMetricsOverride",
                     JsonSerializer.Serialize(new { width, height = 290, deviceScaleFactor = 2, mobile = false }));
                 await WaitUntilAsync(async () => await EvalAsync(core, "String(document.documentElement.clientWidth)") == width.ToString());
-                await AssertNoHorizontalOverflowOnEveryTabAsync(core);
+                await AssertNoHorizontalOverflowOnEveryTabAsync(core, $"{culture} {width}px");
             }
 
+            // The status pill is the header text whose width changes, so every connection state is checked at 320 CSS px.
+            // Its label is shown in full; only a blocking-issue title longer than the pill's cap ends in an ellipsis.
+            foreach (var (titleKey, status, fullLabel) in HeaderStatuses)
+            {
+                var label = localizer[titleKey];
+                source.Set(status);
+                await WaitUntilAsync(async () => await EvalAsync(core, "document.getElementById('status-pill-label').textContent") == label);
+                var offenders = await HorizontalOverflowOffendersAsync(core, fullLabel);
+                Assert.True(offenders == "[]", $"{culture} 320px, {titleKey} \"{label}\": {offenders}");
+            }
+
+            await AssertUpdatesFitInEveryStateAsync(core, localizer, $"{culture} 320px");
             await core.CallDevToolsProtocolMethodAsync("Emulation.clearDeviceMetricsOverride", "{}");
         });
+
+    /// <summary>
+    /// WAS-63: Settings → Updates in every state the host shows, as it shows them: before a check, on an unsigned
+    /// installation, up to date, available, each step of an attempt (downloading with its progress bar, verifying, waiting
+    /// for printing, ready, installing), each result (installed, not installed, cancelled and every failure text), and this
+    /// app's own attempt (opening the setup, the setup open, the setup closed, a setup that could not be opened). In each,
+    /// nothing scrolls the page sideways, leaves the window, the content or the card, is cut, or overlaps.
+    /// </summary>
+    private static async Task AssertUpdatesFitInEveryStateAsync(CoreWebView2 core, PrintBridgeLocalizer localizer, string context)
+    {
+        var updates = CurrentUpdates!;
+        var launcher = CurrentLauncher!;
+        var verifier = CurrentVerifier!;
+        var newer = FakeUpdates.Newer;
+        await EvalAsync(core, "document.getElementById('tab-settings').click(); 'shown'");
+
+        async Task FitsAsync(string what, string stage, string label)
+        {
+            await WaitUntilAsync(async () => await EvalAsync(core, "document.getElementById('update-card').dataset.stage + '|' + document.getElementById('update-status').textContent") == $"{stage}|{label}");
+            var page = await HorizontalOverflowOffendersAsync(core, fullLabel: true);
+            var card = await EvalAsync(core, UpdateCardOffendersScript);
+            Assert.True(page == "[]" && card == "[]", $"{context}, Updates {what} \"{label}\": page {page}, card {card}");
+        }
+
+        async Task CheckAsync(string? available)
+        {
+            updates.Available = available;
+            await EvalAsync(core, "document.getElementById('update-check').click(); 'checked'");
+        }
+
+        // The user confirms the update in the native dialog; the service prepares it and reports the verified setup ready.
+        async Task ConfirmAsync()
+        {
+            updates.NextAttempt = Guid.NewGuid();
+            var before = Prepared();
+            await EvalAsync(core, "document.getElementById('update-start').click(); 'asked'");
+            var dialog = await WaitForOpenFormAsync<ShellConfirmDialog>();
+            dialog.Confirm.PerformClick();
+            await WaitUntilAsync(() => Task.FromResult(Prepared() == before + 1));
+            updates.Current = FakeUpdates.Attempt(updates.NextAttempt, PrintBridgeUpdateStage.Ready);
+        }
+
+        int Prepared()
+        {
+            lock (updates.Prepared)
+                return updates.Prepared.Count;
+        }
+
+        await FitsAsync("before a check", ShellUpdateStages.Idle, string.Empty);
+        updates.Current = FakeUpdates.Idle(supported: false);
+        await FitsAsync("on an unsigned installation", ShellUpdateStages.Unsupported, localizer["Shell.Update.Status.Unsupported"]);
+        updates.Current = FakeUpdates.Idle();
+        await FitsAsync("before a check", ShellUpdateStages.Idle, string.Empty);
+        await CheckAsync(null);
+        await FitsAsync("up to date", ShellUpdateStages.UpToDate, localizer["Shell.Update.Status.UpToDate"]);
+        await CheckAsync(newer);
+        await FitsAsync("available", ShellUpdateStages.Available, localizer.GetString("Shell.Update.Status.Available", newer));
+
+        // An attempt as the service reports it (one this window did not start).
+        foreach (var (what, update, stage, label) in new (string, Wasla.PrintBridge.Ipc.IpcUpdate, string, string)[]
+                 {
+                     ("downloading", FakeUpdates.Attempt(Guid.NewGuid(), PrintBridgeUpdateStage.Downloading, percent: 40), ShellUpdateStages.Downloading, localizer.GetString("Shell.Update.Status.Downloading", newer)),
+                     ("verifying", FakeUpdates.Attempt(Guid.NewGuid(), PrintBridgeUpdateStage.Verifying), ShellUpdateStages.Verifying, localizer["Shell.Update.Status.Verifying"]),
+                     ("waiting for printing", FakeUpdates.Attempt(Guid.NewGuid(), PrintBridgeUpdateStage.WaitingForPrinting), ShellUpdateStages.WaitingForPrinting, localizer["Shell.Update.Status.WaitingForPrinting"]),
+                     ("ready", FakeUpdates.Attempt(Guid.NewGuid(), PrintBridgeUpdateStage.Ready), ShellUpdateStages.Ready, localizer.GetString("Shell.Update.Status.Ready", newer)),
+                     ("installing", FakeUpdates.Attempt(Guid.NewGuid(), PrintBridgeUpdateStage.Ready, stagedPath: null), ShellUpdateStages.Installing, localizer.GetString("Shell.Update.Status.Installing", newer)),
+                     ("installed", FakeUpdates.Attempt(Guid.NewGuid(), PrintBridgeUpdateStage.Succeeded), ShellUpdateStages.Succeeded, localizer.GetString("Shell.Update.Status.Succeeded", newer)),
+                     ("not installed", FakeUpdates.Attempt(Guid.NewGuid(), PrintBridgeUpdateStage.NotApplied), ShellUpdateStages.NotApplied, localizer.GetString("Shell.Update.Status.NotApplied", FakeUpdates.Installed)),
+                     ("cancelled", FakeUpdates.Attempt(Guid.NewGuid(), PrintBridgeUpdateStage.Cancelled), ShellUpdateStages.Cancelled, localizer["Shell.Update.Status.Cancelled"])
+                 })
+        {
+            updates.Current = update;
+            await FitsAsync(what, stage, label);
+            Assert.Equal(stage == ShellUpdateStages.Downloading ? "false" : "true", await EvalAsync(core, "String(document.getElementById('update-progress-row').hidden)"));
+        }
+
+        foreach (var failure in Enum.GetValues<PrintBridgeUpdateFailure>())
+        {
+            updates.Current = FakeUpdates.Attempt(Guid.NewGuid(), PrintBridgeUpdateStage.Failed, failure);
+            await FitsAsync($"failed ({failure})", ShellUpdateStages.Failed, localizer[ShellUpdates.FailureKey(ShellUpdates.FailureGroup(failure))]);
+        }
+
+        // This window's own attempt: the app checks the setup (held), opens it, and the setup closes without installing;
+        // then a setup that cannot be opened. The fake service records each cancel, as the service does.
+        updates.OnCancel = id => updates.Current = FakeUpdates.Attempt(id, PrintBridgeUpdateStage.Cancelled);
+        using (var held = new ManualResetEventSlim(false))
+        {
+            verifier.Gate = held;
+            updates.Current = FakeUpdates.Idle();
+            await FitsAsync("available again", ShellUpdateStages.Available, localizer.GetString("Shell.Update.Status.Available", newer));
+            await ConfirmAsync();
+            await FitsAsync("opening its setup", ShellUpdateStages.Opening, localizer["Shell.Update.Status.Opening"]);
+            held.Set();
+            await FitsAsync("with its setup open", ShellUpdateStages.SetupOpen, localizer["Shell.Update.Status.SetupOpen"]);
+            launcher.Exit();
+            await FitsAsync("after its setup closed", ShellUpdateStages.NotApplied, localizer.GetString("Shell.Update.Status.NotApplied", FakeUpdates.Installed));
+            verifier.Gate = null;
+        }
+
+        launcher.Failure = new System.ComponentModel.Win32Exception(2);
+        updates.Current = FakeUpdates.Idle();
+        await FitsAsync("available again", ShellUpdateStages.Available, localizer.GetString("Shell.Update.Status.Available", newer));
+        await ConfirmAsync();
+        await FitsAsync("when its setup could not be opened", ShellUpdateStages.Failed, localizer["Shell.Update.Failure.Setup"]);
+    }
+
+    /// <summary>
+    /// The Updates card at the current width: the content area does not scroll sideways, the card stays inside it, every
+    /// visible element stays inside the card and shows all of its content (no word or button label wider than its box),
+    /// and the card's parts, its buttons and the progress bar and its percentage do not overlap.
+    /// </summary>
+    private const string UpdateCardOffendersScript = """
+        (() => {
+          const card = document.getElementById('update-card');
+          const main = document.querySelector('.pb-main');
+          const box = el => el.getBoundingClientRect();
+          const name = el => el.id || el.className || el.tagName;
+          const visible = el => !el.closest('[hidden]') && box(el).width > 0 && box(el).height > 0;
+          const out = [];
+          if (!visible(card)) return JSON.stringify(['card not shown']);
+          if (main.scrollWidth > main.clientWidth) out.push('content scrolls sideways');
+          const area = box(main), c = box(card);
+          if (c.left < area.left - 1 || c.right > area.right + 1) out.push('card outside the content');
+          for (const el of card.querySelectorAll('*')) {
+            if (!visible(el)) continue;
+            const r = box(el);
+            if (r.left < c.left - 1 || r.right > c.right + 1) out.push('outside the card: ' + name(el));
+            if (el.clientWidth > 0 && el.scrollWidth > el.clientWidth + 1) out.push('cut: ' + name(el));
+          }
+          const overlaps = list => list.forEach((a, i) => list.slice(i + 1).forEach(b => {
+            const p = box(a), q = box(b);
+            if (p.left < q.right - 0.5 && q.left < p.right - 0.5 && p.top < q.bottom - 0.5 && q.top < p.bottom - 0.5) out.push('overlap ' + name(a) + ' / ' + name(b));
+          }));
+          overlaps([...card.children].filter(visible));
+          overlaps([...document.querySelectorAll('#update-actions > button')].filter(visible));
+          overlaps([...document.querySelectorAll('#update-progress-row > *')].filter(visible));
+          return JSON.stringify(out.slice(0, 8));
+        })()
+        """;
 
     [Fact]
     public Task ConnectionSetup_OpensTheNativeDialog_AndThePageNeverSeesTheSecrets() =>
@@ -399,6 +559,101 @@ public sealed class ShellWebViewRuntimeTests : IDisposable
             Assert.Single(System.Windows.Forms.Application.OpenForms.OfType<PrintBridgeShellForm>());
         });
 
+    /// <summary>
+    /// WAS-63 in the real page, in Arabic: the section mirrors, a check offers the newer version, the start asks in a
+    /// mirrored native dialog the page cannot answer (declining changes nothing), the download shows an accessible progress
+    /// bar without horizontal scrolling at 320 CSS px, and a failure is announced as an alert without its technical code.
+    /// </summary>
+    [Fact]
+    public Task Updates_InArabic_CheckConfirmProgressAndFailure_ComeFromTheHost() =>
+        RunShellAsync(async (form, core, _) =>
+        {
+            var localizer = new PrintBridgeLocalizer(CurrentCultureService!);
+            var updates = CurrentUpdates!;
+            await EvalAsync(core, "const s = document.getElementById('language'); s.value = 'ar-SA'; s.dispatchEvent(new Event('change')); 'changed'");
+            await WaitUntilAsync(async () => await EvalAsync(core, "document.documentElement.dir") == "rtl");
+            await EvalAsync(core, "document.getElementById('tab-settings').click(); 'opened'");
+
+            Assert.Equal(FakeUpdates.Installed, await EvalAsync(core, "document.getElementById('update-installed').textContent"));
+            Assert.Equal(localizer["Shell.Update.Title"], await EvalAsync(core, "document.getElementById('update-title').textContent"));
+            Assert.Equal("""[true,false,true,true]""", await EvalAsync(core, UpdateVisibilityScript));
+            Assert.Equal("rtl", await EvalAsync(core, "getComputedStyle(document.getElementById('update-card')).direction"));
+
+            await EvalAsync(core, "document.getElementById('update-check').click(); 'checked'");
+            await WaitUntilAsync(async () => await EvalAsync(core, "document.getElementById('update-status').textContent")
+                                             == localizer.GetString("Shell.Update.Status.Available", FakeUpdates.Newer));
+            Assert.Matches(@"\p{IsArabic}", await EvalAsync(core, "document.getElementById('update-status').textContent"));
+            Assert.Equal("""[false,false,false,true]""", await EvalAsync(core, UpdateVisibilityScript));
+            Assert.Equal(localizer["Shell.Update.Start"], await EvalAsync(core, "document.getElementById('update-start').textContent"));
+
+            // The page cannot confirm: the host asks in a native, mirrored dialog owned by the app window.
+            await EvalAsync(core, "document.getElementById('update-start').focus(); document.getElementById('update-start').click(); 'asked'");
+            var declined = await WaitForOpenFormAsync<ShellConfirmDialog>();
+            Assert.Same(form, declined.Owner);
+            Assert.Equal(localizer["Shell.Update.ConfirmTitle"], declined.Text);
+            Assert.Equal(RightToLeft.Yes, declined.RightToLeft);
+            Assert.True(declined.RightToLeftLayout);
+            Assert.Equal([FakeUpdates.Installed, FakeUpdates.Newer], declined.DetailValues.Select(v => v.Text));
+            Assert.All(declined.DetailValues, v => Assert.Equal(RightToLeft.No, v.RightToLeft));
+            Assert.Same(declined.Cancel, declined.CancelButton);
+            declined.Cancel.PerformClick();
+            await WaitUntilAsync(async () => await EvalAsync(core, "String(document.getElementById('update-start').getAttribute('aria-busy'))") == "null");
+            Assert.Empty(updates.Prepared);
+
+            await EvalAsync(core, "document.getElementById('update-start').click(); 'asked again'");
+            var confirmed = await WaitForOpenFormAsync<ShellConfirmDialog>();
+            confirmed.Confirm.PerformClick();
+            await WaitUntilAsync(() => Task.FromResult(updates.Prepared.Count == 1));
+            Assert.Equal([FakeUpdates.Newer], updates.Prepared);
+
+            updates.Current = FakeUpdates.Attempt(updates.NextAttempt, PrintBridgeUpdateStage.Downloading, percent: 40);
+            await WaitUntilAsync(async () => await EvalAsync(core, "String(document.getElementById('update-progress-row').hidden)") == "false");
+            Assert.Equal("40", await EvalAsync(core, "String(document.getElementById('update-progress').value)"));
+            Assert.Equal(localizer["Shell.Update.Progress"], await EvalAsync(core, "document.getElementById('update-progress').getAttribute('aria-label')"));
+            Assert.Contains("40", await EvalAsync(core, "document.getElementById('update-progress').getAttribute('aria-valuetext')"));
+            Assert.Equal("""[false,true,true,false]""", await EvalAsync(core, UpdateVisibilityScript));
+            // The focused start button went away; focus stays in the section, on the cancel button.
+            Assert.Equal("update-cancel", await EvalAsync(core, "document.activeElement.id"));
+
+            await core.CallDevToolsProtocolMethodAsync(
+                "Emulation.setDeviceMetricsOverride",
+                JsonSerializer.Serialize(new { width = 320, height = 420, deviceScaleFactor = 1, mobile = false }));
+            await WaitUntilAsync(async () => await EvalAsync(core, "String(document.documentElement.clientWidth)") == "320");
+            // The section wraps inside the content area; nothing in it runs past the card or the card past the content.
+            var offenders = await EvalAsync(core, """
+                (() => {
+                  const main = document.querySelector('.pb-main');
+                  const area = main.getBoundingClientRect();
+                  const card = document.getElementById('update-card').getBoundingClientRect();
+                  const out = [];
+                  if (main.scrollWidth > main.clientWidth) out.push('content scrolls');
+                  if (card.left < area.left - 1 || card.right > area.right + 1) out.push('update-card');
+                  for (const el of document.querySelectorAll('#update-card *')) {
+                    if (el.closest('[hidden]')) continue;
+                    const r = el.getBoundingClientRect();
+                    if (r.width === 0 || r.height === 0) continue;
+                    if (r.left < card.left - 1 || r.right > card.right + 1) out.push(el.id || el.className || el.tagName);
+                  }
+                  return JSON.stringify(out);
+                })()
+                """);
+            Assert.True(offenders == "[]", offenders);
+            await core.CallDevToolsProtocolMethodAsync("Emulation.clearDeviceMetricsOverride", "{}");
+
+            updates.Current = FakeUpdates.Attempt(updates.NextAttempt, PrintBridgeUpdateStage.Failed, PrintBridgeUpdateFailure.HashMismatch);
+            await WaitUntilAsync(async () => await EvalAsync(core, "document.getElementById('alert').textContent") == localizer["Shell.Update.Failure.Verification"]);
+            Assert.Equal("danger", await EvalAsync(core, "document.getElementById('update-status').getAttribute('data-tone')"));
+            Assert.Equal(localizer["Shell.Update.Retry"], await EvalAsync(core, "document.getElementById('update-start').textContent"));
+            var html = await EvalAsync(core, "document.documentElement.outerHTML");
+            foreach (var code in new[] { "HashMismatch", "hashMismatch", FakeUpdates.SetupSha256, "update-state", "Setup-x64" })
+                Assert.DoesNotContain(code, html, StringComparison.Ordinal);
+            Assert.Empty(CurrentLauncher!.Started());
+        });
+
+    /// <summary>Whether the status text and the check, start and cancel buttons are hidden, in that order.</summary>
+    private const string UpdateVisibilityScript =
+        "JSON.stringify(['update-status', 'update-check', 'update-start', 'update-cancel'].map(id => document.getElementById(id).hidden))";
+
     private const string NewTypedToken = "typed-in-the-dialog-not-a-real-credential";
 
     private static async Task<T> WaitForOpenFormAsync<T>()
@@ -421,40 +676,116 @@ public sealed class ShellWebViewRuntimeTests : IDisposable
         $"document.getElementById('panel-{selected}').hidden, document.getElementById('panel-{previous}').hidden, " +
         $"document.getElementById('tab-{previous}').tabIndex])";
 
-    private static async Task AssertNoHorizontalOverflowOnEveryTabAsync(CoreWebView2 core)
+    /// <summary>Header labels in every connection state: the title's resource key, the status, and whether it must show in full.</summary>
+    private static (string TitleKey, PrintBridgeRuntimeStatus Status, bool FullLabel)[] HeaderStatuses =>
+    [
+        ("Shell.Connection.Connecting", Status(BridgeServerConnectionStatus.Disconnected), true),
+        ("Status.Offline", Status(BridgeServerConnectionStatus.Error, new PrintBridgeRuntimeIssue(PrintBridgeRuntimeIssueCode.ServerUnreachable)), true),
+        ("ConnectionStatus.NotConfigured", Status(BridgeServerConnectionStatus.NotConfigured, isRunning: false), true),
+        ("ConnectionStatus.Stopped", Status(BridgeServerConnectionStatus.Stopped, isRunning: false), true),
+        ("ConnectionStatus.Error", Status(BridgeServerConnectionStatus.Error), true),
+        // One of the longest titles. The pill caps it at 14rem with an ellipsis (English and Russian); the overview shows it in full.
+        ("RuntimeIssue.ServiceUnavailable.Title", Status(BridgeServerConnectionStatus.Error, new PrintBridgeRuntimeIssue(PrintBridgeRuntimeIssueCode.ServiceUnavailable)), false),
+        ("Status.Online", Status(), true)
+    ];
+
+    private static async Task AssertNoHorizontalOverflowOnEveryTabAsync(CoreWebView2 core, string context)
     {
         foreach (var tab in new[] { "overview", "printer", "history", "settings" })
         {
             await EvalAsync(core, $"document.getElementById('tab-{tab}').click(); 'shown'");
-            // Content may wrap but never overflow the viewport. The tab strip and the history table scroll
-            // inside their own containers, which reflow rules allow for two-dimensional data.
-            var offenders = await EvalAsync(core, """
-                (() => {
-                  const width = document.documentElement.clientWidth;
-                  const out = [];
-                  if (document.documentElement.scrollWidth > width) out.push('document');
-                  for (const el of document.querySelectorAll('#app *')) {
-                    if (el.closest('[hidden], .pb-visually-hidden, .pb-table-wrap, .pb-tabs')) continue;
-                    const r = el.getBoundingClientRect();
-                    if (r.width === 0 || r.height === 0) continue;
-                    if (r.right > width + 1 || r.left < -1) out.push(el.id || el.className || el.tagName);
-                  }
-                  return JSON.stringify(out.slice(0, 8));
-                })()
-                """);
-            Assert.True(offenders == "[]", $"{tab}: {offenders}");
+            var offenders = await HorizontalOverflowOffendersAsync(core, fullLabel: true);
+            Assert.True(offenders == "[]", $"{context}, {tab}: {offenders}");
         }
     }
 
-    /// <summary>A real key press through the browser input pipeline, not a synthetic DOM event.</summary>
+    /// <summary>
+    /// Content may wrap but never overflow the viewport. The tab strip and the history table scroll inside their
+    /// own containers, which reflow rules allow for two-dimensional data. In the header (logo, connection status,
+    /// language) nothing overlaps, the logo stays inside its box, the language list keeps its natural width and the
+    /// status label is not cut unless <paramref name="fullLabel"/> is false.
+    /// </summary>
+    private static Task<string?> HorizontalOverflowOffendersAsync(CoreWebView2 core, bool fullLabel) =>
+        EvalAsync(core, $$"""
+            (() => {
+              const fullLabel = {{(fullLabel ? "true" : "false")}};
+              const width = document.documentElement.clientWidth;
+              const name = el => el.id || el.className || el.tagName;
+              const box = el => el.getBoundingClientRect();
+              const out = [];
+              if (document.documentElement.scrollWidth > width) out.push('document');
+              for (const el of document.querySelectorAll('#app *')) {
+                if (el.closest('[hidden], .pb-visually-hidden, .pb-table-wrap, .pb-tabs')) continue;
+                const r = box(el);
+                if (r.width === 0 || r.height === 0) continue;
+                if (r.right > width + 1 || r.left < -1) out.push(name(el));
+              }
+
+              const header = document.querySelector('.pb-header');
+              const parts = [...header.children];
+              const overlaps = (a, b) => a.left < b.right - 0.5 && b.left < a.right - 0.5 && a.top < b.bottom - 0.5 && b.top < a.bottom - 0.5;
+              parts.forEach((a, i) => parts.slice(i + 1).forEach(b => { if (overlaps(box(a), box(b))) out.push('overlap ' + name(a) + ' / ' + name(b)); }));
+              const logo = box(document.querySelector('.pb-brand-logo'));
+              const brand = box(document.querySelector('.pb-brand'));
+              if (logo.left < brand.left - 0.5 || logo.right > brand.right + 0.5) out.push('logo outside its box');
+              const label = document.getElementById('status-pill-label');
+              if (fullLabel && label.scrollWidth > label.clientWidth) out.push('status label cut: ' + label.textContent);
+              const language = document.getElementById('language');
+              const natural = language.cloneNode(true);
+              natural.removeAttribute('id');
+              natural.style.position = 'absolute';
+              natural.style.visibility = 'hidden';
+              header.append(natural);
+              const naturalWidth = box(natural).width;
+              natural.remove();
+              if (box(language).width < naturalWidth - 0.5) out.push('language list squeezed');
+              return JSON.stringify(out.slice(0, 8));
+            })()
+            """);
+
+    /// <summary>
+    /// A real key press through the browser input pipeline, not a synthetic DOM event. It waits until the page can
+    /// take input first: Chromium drops input that arrives before a newly loaded page has been painted, and the press
+    /// still reports success, so the key would be lost without any error.
+    /// </summary>
     private static async Task PressAsync(CoreWebView2 core, string key)
     {
+        await WaitUntilThePageTakesInputAsync(core);
         foreach (var type in new[] { "keyDown", "keyUp" })
         {
             await core.CallDevToolsProtocolMethodAsync(
                 "Input.dispatchKeyEvent",
                 JsonSerializer.Serialize(new { type, key, code = key, windowsVirtualKeyCode = VirtualKey(key) }));
         }
+    }
+
+    /// <summary>
+    /// The page shows nothing until it has rendered the host's first snapshot (<c>aria-busy="true"</c> hides the app).
+    /// Its first contentful paint therefore means that state is on screen and the page has been painted. A sent
+    /// snapshot is not enough: the page may not have rendered or painted it yet. The page reports both itself.
+    /// </summary>
+    private static async Task WaitUntilThePageTakesInputAsync(CoreWebView2 core)
+    {
+        var state = await EvalAsync(core, """
+            new Promise(resolve => {
+              const app = document.getElementById('app');
+              let painted = false;
+              const rendered = new MutationObserver(() => check());
+              const paints = new PerformanceObserver(list => {
+                painted = painted || list.getEntries().some(entry => entry.name === 'first-contentful-paint');
+                check();
+              });
+              function check() {
+                if (!painted || app.getAttribute('aria-busy') !== 'false') return;
+                rendered.disconnect();
+                paints.disconnect();
+                resolve('takes input');
+              }
+              rendered.observe(app, { attributes: true, attributeFilter: ['aria-busy'] });
+              paints.observe({ type: 'paint', buffered: true });
+            })
+            """).WaitAsync(Timeout);
+        Assert.Equal("takes input", state);
     }
 
     private static int VirtualKey(string key) => key switch
@@ -477,6 +808,16 @@ public sealed class ShellWebViewRuntimeTests : IDisposable
     /// <summary>The in-memory settings of the window under test; operational settings are saved under the test root.</summary>
     [ThreadStatic]
     private static PrintBridgeSettingsHolder? CurrentSettings;
+
+    /// <summary>The update state of the window under test (WAS-63), and the setup it would start.</summary>
+    [ThreadStatic]
+    private static FakeUpdates? CurrentUpdates;
+
+    [ThreadStatic]
+    private static FakeSetupLauncher? CurrentLauncher;
+
+    [ThreadStatic]
+    private static FakeSetupVerifier? CurrentVerifier;
 
     private Task RunShellAsync(Func<PrintBridgeShellForm, CoreWebView2, FakeStatusSource, Task> body, string savedToken = SentinelToken)
     {
@@ -502,18 +843,27 @@ public sealed class ShellWebViewRuntimeTests : IDisposable
                     CurrentSettings = settings;
                     var store = new PrintBridgeSettingsStore();
                     var localizer = new PrintBridgeLocalizer(culture);
+                    var updates = new FakeUpdates(source);
+                    CurrentUpdates = updates;
+                    var launcher = new FakeSetupLauncher();
+                    CurrentLauncher = launcher;
+                    var verifier = new FakeSetupVerifier();
+                    CurrentVerifier = verifier;
                     using var form = new PrintBridgeShellForm(
                         source,
                         settings,
                         new FakePrinterCatalog(),
                         new FakePrinterSettings(),
-                        new ShellOperationalSettings(store, settings),
+                        new EngineOperationalSettings(Wasla.PrintBridge.Tests.Service.TestEngineHost.Create(store, settings)),
                         new ShellConnectionSetup(source, settings, localizer, NullLogger.Instance, CancellationToken.None),
                         localizer,
                         culture,
                         new FakeLanguageSwitcher(culture),
                         "154.0.4258.53",
-                        NullLogger.Instance)
+                        NullLogger.Instance,
+                        updates,
+                        launcher,
+                        verifier)
                     {
                         StartPosition = FormStartPosition.Manual,
                         Location = new Point(-32000, -32000),

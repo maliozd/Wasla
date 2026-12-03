@@ -67,7 +67,7 @@ must not drop the notice of committed work) and catches every exception.
 | Change | Service | Called from |
 |--------|---------|-------------|
 | New receipt job (Pending) | `ReceiptPrintJobService.TryCreateReceiptJobAsync`, after its serializable transaction commits | Web manual print and Approve (in process); Worker auto-approve during sync (internal channel) |
-| Reprint job (Pending) | `PrintJobHistoryService.CreateReprintAsync`, after its serializable transaction commits | Web manual print of a printed or failed receipt, the print history reprint, and the Bridge's reprint request (Web or Api) |
+| Reprint job (Pending) | `PrintJobHistoryService.CreateReprintAsync`, after its serializable transaction commits | Web reprint of a printed or failed receipt, confirmed by the operator, the print history reprint, and the Bridge's reprint request (Web or Api) |
 | Pending → Printing, Printing → Printed / Failed | `PrintBridgeJobService.TryMarkPrinting/Printed/FailedAsync`, when the conditional update changed a row | `PrintBridgeApiController` on Web (in process) or `PrintBridgeController` on Api (internal channel) |
 
 `Cancelled` is not written by any code today, so it is never announced. The CLI's development `seed-print-job` sets a
@@ -83,8 +83,8 @@ A device pointed at Wasla.Api by hand has its reports announced over the interna
 | Change | Service | Called from |
 |--------|---------|-------------|
 | New order stored by ingestion | `OrderIngestion.IngestPackageAsync`, after the insert's `SaveChanges`; a caller whose insert lost to a concurrent one announces nothing for the insert | Worker sync (internal channel) |
-| Order updated by ingestion (status, items, amounts, customer fields) | `OrderIngestion.IngestPackageAsync` (and the status-only `ApplyStatusObservationAsync`, no production caller yet), after its transaction commits; an order whose provider data did not change writes and announces nothing | Worker sync (internal channel) |
-| Approve, Reject, Start preparing, Mark ready, Hand to courier, Mark delivered | `OrderActionService`, after `SaveChanges` changed the row; a wrong status, a refused user command, a missing connection or a failed provider call announces nothing | Web operator actions on Orders and the Live Screen (in process); Worker automatic approval (`OrderAutoApproveService` → `TryApproveAsync`, internal channel) |
+| Order updated by ingestion (status, items, amounts, customer fields) | `OrderIngestion.IngestPackageAsync` (and the status-only `ApplyStatusObservationAsync`, whose only caller is the Trendyol GO Meal webhook stage pilot, off by default and limited to one configured connection), after its transaction commits; an order whose provider data did not change writes and announces nothing | Worker sync (internal channel) |
+| Approve, Reject, Mark ready, Hand to courier, Mark delivered | `OrderActionService`, after `SaveChanges` changed the row; a wrong status, a refused user command, a missing connection or a failed provider call announces nothing | Web operator actions on Orders and the Live Screen (in process); Worker automatic approval (`OrderAutoApproveService` → `TryApproveAsync`, internal channel) |
 
 `OrderChanged` is an invalidation, not a state: the Live Screen reads its whole snapshot, so ordering, role filters,
 training isolation and the Delivered window stay on the server. Wasla.Api writes no orders. Practice orders
@@ -375,7 +375,8 @@ endpoint.
   configuration, so a port or secret that differs from Web's is not caught at startup; it shows as sender warnings
   and refused requests (failure table above).
 - **Concurrency evidence.** Version and single-announcement behavior are tested with SQLite, which serializes writers.
-  SQL Server locking of the serializable creation path is the existing behavior and was not re-tested.
+  On SQL Server, locking of the serializable creation path is tested for a manual first print only
+  (`Orders/ManualOrderPrintRaceSqlServerTests.cs`).
 - The Print Bridge devices page, the print history page, the Orders management page and practice orders do not use
   the channel.
 
@@ -402,6 +403,27 @@ endpoint.
   all distinct, never outside a transaction, carried by the snapshot) and `LiveScreenRealtimeBrowserTests.cs` (headless Chromium in English and Arabic: push without polling, one
   announcement per new order through a burst, lifecycle action, disconnected fallback, reconnect, back/forward-cache
   restore with one connection, order training, a Kitchen screen).
+- WAS-204: `live-screen-burst-reads.test.js` (the invalidation driving the real coordinator on a manual clock:
+  notifications before a read, during a slow one and around its answer read together, one request at a time, a change
+  stored after the read under way was handled read by the follow-up; the store's opening read under way when two
+  changes arrive within a second of the connect read, the second coalesced into the read the first scheduled and that
+  read run as the opening read's follow-up, showing both; a snapshot endpoint that does not answer for 150 seconds makes
+  six reads through the coordinator's timeout and backoff, with or without notifications). The burst check in
+  `LiveScreenRealtimeBrowserTests.cs` therefore counts only the reads the invalidation asked for, from its `stats()`
+  counters at each read's start; the store's opening read (the first read after the page asked for it), polls and
+  retries are not. It counts once all five notifications have arrived, the store's opening read has been asked for,
+  every read the page started has been answered and handled (or has failed) and no read is waiting to be asked for, not
+  after a quiet period. The store asks for its opening read only once the notification settings have loaded, so it can
+  come after the live connection's own read. Without it in that condition,
+  `ReadsSettle_OnlyAfterASlowReadAndTheFollowUpQueuedDuringItAreHandled` held the opening read instead of the first
+  notification's in full CI, and both notifications were read as its follow-up. That test now holds the settings request until the connection's read is over, so every run has that order,
+  checks that reads do not count as settled meanwhile, takes its counts in one evaluation once both opening reads are
+  over, and checks that the held request is the read the first notification asked for. It then holds that read with a
+  follow-up queued during it, and the follow-up, each for longer than a quiet period, and checks on the page's own clock
+  that the reads never count as settled meanwhile. Its waits for the page are on the page's clock: the test process,
+  with the test web host in it, can be paused on a loaded CI runner, and a wait timed there reports a page that has
+  already done what it waits for as not having done so. Its failure messages list every read (start, end, cause, HTTP
+  status or abort), the notifications' arrival times and versions, the test's steps, and the invalidation's counters.
 - WAS-25: `RealtimeLoadTests.cs` (lightweight .NET SignalR clients over WebSockets against the real Web pipeline:
   many tabs across tenants and roles under concurrent bursts through the hub and the internal channel, each tab
   receiving exactly its own tenant's streams; reconnect storms; revocation and demotion during a storm; a client that

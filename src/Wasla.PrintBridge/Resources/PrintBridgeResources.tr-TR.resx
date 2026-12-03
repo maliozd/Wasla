@@ -62,6 +62,9 @@
   <data name="Connection.RequestFailed" xml:space="preserve">
     <value>Print Bridge isteği başarısız oldu (HTTP {0}).</value>
   </data>
+  <data name="Connection.RedirectNotFollowed" xml:space="preserve">
+    <value>Sunucu isteği başka bir adrese yönlendirdi ve Print Bridge yönlendirmeleri izlemez. Wasla Web Panel linkini, Wasla Web panelindeki Print Bridge kurulum sayfasında gösterildiği gibi girin.</value>
+  </data>
   <data name="Connection.ServerUnavailable" xml:space="preserve">
     <value>Wasla sunucusu kullanılamıyor. Daha sonra tekrar deneyin.</value>
   </data>
@@ -133,7 +136,7 @@
     <value>Bekliyor</value>
   </data>
   <data name="JobStatus.Printed" xml:space="preserve">
-    <value>Yazdırıldı</value>
+    <value>Yazıcıya gönderildi</value>
   </data>
   <data name="JobStatus.Printing" xml:space="preserve">
     <value>Yazdırılıyor</value>
@@ -148,7 +151,7 @@
     <value>○ Bekliyor</value>
   </data>
   <data name="JobStatusBadge.Printed" xml:space="preserve">
-    <value>✓ Yazdırıldı</value>
+    <value>✓ Yazıcıya gönderildi</value>
   </data>
   <data name="JobStatusBadge.Printing" xml:space="preserve">
     <value>⏳ Yazdırılıyor</value>
@@ -382,7 +385,7 @@
     <value>Bulunamadı</value>
   </data>
   <data name="PrinterStatus.Ready" xml:space="preserve">
-    <value>Hazır</value>
+    <value>Sorun bildirilmedi</value>
   </data>
   <data name="Reprint.AlreadyPending" xml:space="preserve">
     <value>Bu sipariş için zaten bekleyen bir yazdırma işi var.</value>
@@ -415,7 +418,7 @@
     <value>● {0}</value>
   </data>
   <data name="Tray.Exit" xml:space="preserve">
-    <value>Çıkış</value>
+    <value>Uygulamayı kapat (yazdırma sürer)</value>
   </data>
   <data name="Tray.PrintHistory" xml:space="preserve">
     <value>Yazdırma geçmişi</value>
@@ -494,6 +497,21 @@
   <data name="Auto.InstallationAlreadyRegistered" xml:space="preserve"><value>Bu bilgisayardaki Print Bridge zaten aktif bir cihaz olarak kayıtlı. Yeni cihaz kurmak yerine Wasla Web'de "Mevcut cihazı yeniden bağla" seçeneğini kullanın veya önce eski cihaz kaydını kaldırın.</value></data>
   <data name="Auto.Failed" xml:space="preserve"><value>Otomatik kurulum tamamlanamadı.</value></data>
   <data name="Auto.PrintingInProgress" xml:space="preserve"><value>Bir fiş yazdırma işi hâlâ tamamlanıyor. Bağlantı değiştirilmedi; fiş kayıtlı bağlantıyla tamamlanıyor. Yazdırma bitince kurulum bağlantısını yeniden açın.</value></data>
+  <data name="Auto.Transfer.Title" xml:space="preserve"><value>Başka bir restorana bağlanılsın mı?</value></data>
+  <data name="Auto.Transfer.Message" xml:space="preserve"><value>Bu uygulama şu anda {0} restoranına bağlı. Devam ederseniz bu bilgisayar {0} siparişlerini yazdırmayı bırakacak ve {1} restoranına bağlanacak.</value></data>
+  <data name="Auto.Transfer.Confirm" xml:space="preserve"><value>Yeni restorana bağlan</value></data>
+  <data name="Auto.Transfer.CurrentRestaurant" xml:space="preserve"><value>Mevcut restoran</value></data>
+  <data name="Auto.Transfer.CurrentServer" xml:space="preserve"><value>Mevcut sunucu</value></data>
+  <data name="Auto.Transfer.NewRestaurant" xml:space="preserve"><value>Yeni restoran</value></data>
+  <data name="Auto.Transfer.NewServer" xml:space="preserve"><value>Yeni sunucu</value></data>
+  <data name="Auto.Transfer.UnknownRestaurant" xml:space="preserve"><value>Adsız restoran</value></data>
+  <data name="Auto.Cancelled" xml:space="preserve"><value>Bağlantı değiştirilmedi. Print Bridge hâlâ mevcut restorana bağlı.</value></data>
+  <data name="Auto.CurrentConnectionUnverified" xml:space="preserve"><value>Print Bridge mevcut bağlantısını Wasla sunucusuyla doğrulayamadığı için kurulum bağlantısı uygulanmadı. Hiçbir şey değiştirilmedi. İnternet bağlantısını kontrol edip kurulum bağlantısını yeniden açın. Bunun yerine farklı bir sunucuya bağlanmak için önce Ayarlar'dan bağlantıyı sıfırlayın.</value></data>
+  <data name="Auto.InstallationConflict" xml:space="preserve"><value>Yeni restoranın kurulum bağlantısı bu bilgisayar için kullanılamıyor: Wasla'da seçilen cihaz başka bir bilgisayara ait ya da bu bilgisayar başka bir cihaz olarak da kayıtlı. Hiçbir şey değiştirilmedi. Yeni cihaz için yeni bir kurulum bağlantısı oluşturun veya Wasla'daki fazla cihaz kaydını kaldırın.</value></data>
+  <data name="Auto.InstallationRegisteredToAnotherRestaurant" xml:space="preserve"><value>Bu bilgisayardaki Print Bridge hâlâ başka bir restorana kayıtlı ve o restoranla bağlantısı doğrulanamadı. Hiçbir şey değiştirilmedi. O bağlantıyı geri getirip kurulum bağlantısını yeniden açın veya o restorandan bu cihazı Print Bridge cihazları sayfasından kaldırmasını isteyin.</value></data>
+  <data name="Auto.ChangePending" xml:space="preserve"><value>Yeni restorana geçiş henüz doğrulanamadı. Print Bridge, Wasla sunucusuna ulaşılır ulaşılmaz değişikliği kendiliğinden tamamlar. Bu arada artık ait olmadığı bir restoranın siparişlerini hiçbir zaman yazdırmaz.</value></data>
+  <data name="Auto.DestinationDeviceDisabled" xml:space="preserve"><value>Yeni restoranın Wasla'da seçtiği cihaz kapalı (pasif), bu yüzden Print Bridge oraya taşınmadı. Hiçbir şey değiştirilmedi. Cihazı Wasla'da etkinleştirin veya yeni bir cihaz için kurulum bağlantısı oluşturun.</value></data>
+  <data name="Auto.PreviousChangeCompleted" xml:space="preserve"><value>Daha önce onayladığınız restoran değişikliği önce tamamlandı; Print Bridge artık o restorana bağlı. Az önce açtığınız kurulum bağlantısı uygulanmadı; gerekiyorsa yeniden açın.</value></data>
   <data name="Shell.Connection.Connecting" xml:space="preserve">
     <value>Bağlanıyor</value>
   </data>
@@ -504,7 +522,7 @@
     <value>Wasla sunucusuyla bağlantı kuruluyor…</value>
   </data>
   <data name="Shell.Detail.Stopped" xml:space="preserve">
-    <value>Dinleme durduruldu. Yeni yazdırma işleri alınmıyor.</value>
+    <value>Yazdırma durduruldu. Yeni yazdırma işleri alınmıyor; bilgisayar yeniden başlasa da Başlat'ı seçene kadar durdurulmuş kalır.</value>
   </data>
   <data name="Shell.Detail.NotConfigured" xml:space="preserve">
     <value>Bu cihaz henüz Wasla'ya bağlı değil. Kurmak için Wasla'ya bağlan'ı seçin.</value>
@@ -657,7 +675,7 @@
     <value>Dinleme başlatıldı.</value>
   </data>
   <data name="Shell.Op.Stopped" xml:space="preserve">
-    <value>Dinleme durduruldu.</value>
+    <value>Yazdırma durduruldu. Başlat'ı seçene kadar durdurulmuş kalır.</value>
   </data>
   <data name="Shell.Op.Busy" xml:space="preserve">
     <value>Bu işlem zaten sürüyor.</value>
@@ -792,9 +810,240 @@
     <value>WebView2 Runtime gerekli</value>
   </data>
   <data name="RuntimeNotice.Message" xml:space="preserve">
-    <value>Print Bridge penceresi Microsoft Edge WebView2 Runtime gerektirir; bu bilgisayarda yüklü değil ya da kullanılamıyor. Fiş yazdırma arka planda devam ediyor. Microsoft Edge WebView2 Runtime'ı yükleyin veya onarın, ardından Print Bridge'i yeniden başlatın.</value>
+    <value>Print Bridge penceresi Microsoft Edge WebView2 Runtime gerektirir; bu bilgisayarda yüklü değil ya da kullanılamıyor. Fiş yazdırma arka planda devam ediyor. Wasla Print Bridge kurulumunu çalıştırın (Wasla'daki Print Bridge sayfasından indirebilirsiniz); kurulum bu bileşeni yükler. Ardından Print Bridge'i yeniden açın.</value>
   </data>
   <data name="RuntimeNotice.Close" xml:space="preserve">
     <value>Kapat</value>
+  </data>
+  <data name="RuntimeNotice.MessageRepair" xml:space="preserve">
+    <value>Print Bridge penceresi Microsoft Edge WebView2 Runtime gerektirir; bu bilgisayarda yüklü değil ya da kullanılamıyor. Fiş yazdırma arka planda devam ediyor. Wasla Print Bridge kurulumunu yeniden çalıştırmak için Onar'ı seçin; kurulum bu bileşeni yükler. Yönetici izni ve internet bağlantısı gerekir. Ardından Print Bridge'i yeniden açın.</value>
+  </data>
+  <data name="RuntimeNotice.Repair" xml:space="preserve">
+    <value>Onar</value>
+  </data>
+  <data name="RuntimeNotice.RepairFailed" xml:space="preserve">
+    <value>Kurulum başlatılamadı. Windows Ayarlar &gt; Uygulamalar &gt; Yüklü uygulamalar bölümünde Wasla Print Bridge için Değiştir'i, ardından Onar'ı seçin veya Wasla Print Bridge kurulumunu yeniden çalıştırın. Fiş yazdırma arka planda devam ediyor.</value>
+  </data>
+  <data name="RuntimeIssue.ServiceUnavailable.Title" xml:space="preserve">
+    <value>Print Bridge hizmeti çalışmıyor</value>
+  </data>
+  <data name="RuntimeIssue.ServiceUnavailable.Detail" xml:space="preserve">
+    <value>Fişler yazdırılamıyor, çünkü Wasla Print Bridge hizmetine ulaşılamıyor. Bilgisayarı yeniden başlatın; sorun sürerse Print Bridge'i yeniden kurun.</value>
+  </data>
+  <data name="RuntimeIssue.ServiceIncompatible.Title" xml:space="preserve">
+    <value>Sürümler uyumsuz</value>
+  </data>
+  <data name="RuntimeIssue.ServiceIncompatible.Detail" xml:space="preserve">
+    <value>Print Bridge uygulamasının ve Print Bridge hizmetinin sürümleri uyumsuz. Print Bridge'i yeniden kurun.</value>
+  </data>
+  <data name="RuntimeIssue.EngineHeldElsewhere.Title" xml:space="preserve">
+    <value>Başka bir Print Bridge çalışıyor</value>
+  </data>
+  <data name="RuntimeIssue.EngineHeldElsewhere.Detail" xml:space="preserve">
+    <value>Bu bilgisayarda kendi yazdırma motoruyla çalışan başka bir Print Bridge (örneğin eski bir sürüm) var. Ondan çıkın; hizmet o zaman yazdırmaya başlar.</value>
+  </data>
+  <data name="RuntimeIssue.DataFolderNotSecured.Title" xml:space="preserve">
+    <value>Veri klasörü korunmuyor</value>
+  </data>
+  <data name="RuntimeIssue.DataFolderNotSecured.Detail" xml:space="preserve">
+    <value>Print Bridge hizmeti, veri klasörünün izinleri güvenli olmadığı için yazdırmayı başlatmadı. Print Bridge'i yeniden kurun veya bilgisayar yöneticinize başvurun.</value>
+  </data>
+  <data name="ConnectionSummary.ServiceUnavailable" xml:space="preserve">
+    <value>Hizmet kullanılamıyor</value>
+  </data>
+  <data name="Shell.Setup.CheckExpired" xml:space="preserve">
+    <value>Bağlantı denetiminin süresi doldu; hiçbir şey kaydedilmedi. Yeniden bağlanmayı deneyin.</value>
+  </data>
+  <data name="JobStatus.Uncertain" xml:space="preserve">
+    <value>Kontrol gerekiyor</value>
+  </data>
+  <data name="JobStatusBadge.Uncertain" xml:space="preserve">
+    <value>Kontrol gerekiyor</value>
+  </data>
+  <data name="Shell.History.Uncertain" xml:space="preserve">
+    <value>Bu fişin basılıp basılmadığı bilinmiyor: Print Bridge fişi yazıcıya gönderirken durdu ya da Windows işi normal şekilde bitirmedi. Yazıcıyı kontrol edin ve ne olduğunu seçin. Basılmadıysa Wasla fişi yeniden yazdırabilir.</value>
+  </data>
+  <data name="Shell.History.UncertainInWasla" xml:space="preserve">
+    <value>Bu fişin basılıp basılmadığı bilinmiyor ve bağlantı o zamandan beri değişti. Bu siparişin fişini Wasla panelinde kontrol edin.</value>
+  </data>
+  <data name="Shell.History.Printed" xml:space="preserve">
+    <value>Basıldı</value>
+  </data>
+  <data name="Shell.History.NotPrinted" xml:space="preserve">
+    <value>Basılmadı</value>
+  </data>
+  <data name="Shell.History.ConfirmPrinted" xml:space="preserve">
+    <value>Fiş kâğıda basıldı mı? Wasla'ya basıldı olarak bildirilecek.</value>
+  </data>
+  <data name="Shell.History.ConfirmNotPrinted" xml:space="preserve">
+    <value>Fiş basılmadı mı? Wasla'ya basılmadı olarak bildirilecek; fişi Wasla'dan yeniden yazdırabilirsiniz.</value>
+  </data>
+  <data name="Shell.Activity.NeedsCheck" xml:space="preserve">
+    <value>Kontrol gereken fişler</value>
+  </data>
+  <data name="Shell.Op.ResolvedPrinted" xml:space="preserve">
+    <value>Fiş basıldı olarak bildirildi.</value>
+  </data>
+  <data name="Shell.Op.ResolvedNotPrinted" xml:space="preserve">
+    <value>Fiş basılmadı olarak bildirildi; Wasla'dan yeniden yazdırabilirsiniz.</value>
+  </data>
+  <data name="History.Uncertain.NotResolvable" xml:space="preserve">
+    <value>Bu fiş burada çözülemiyor, çünkü bağlantı değişti. Wasla panelinde kontrol edin.</value>
+  </data>
+  <data name="Shell.Printer.ServiceScope" xml:space="preserve">
+    <value>Yalnızca bu bilgisayarın tüm kullanıcıları için kurulu yazıcılar listelenir. Yalnızca kendi Windows hesabınıza eklenen bir yazıcıyı bir yöneticinin tüm kullanıcılar için kurması gerekir.</value>
+  </data>
+  <data name="Shell.Printer.UserOnly" xml:space="preserve">
+    <value>Bu yazıcı yalnızca Windows hesabınıza kurulu, bu yüzden Print Bridge hizmeti onu kullanamıyor. Bir yöneticinin yazıcıyı tüm kullanıcılar için kurması gerekir.</value>
+  </data>
+  <data name="Shell.Update.Title" xml:space="preserve">
+    <value>Güncellemeler</value>
+  </data>
+  <data name="Shell.Update.Help" xml:space="preserve">
+    <value>Yeni sürüm yalnızca siz başlatınca kurulur. Kurulurken yazdırma duraklatılır ve Windows yönetici izni ister.</value>
+  </data>
+  <data name="Shell.Update.Installed" xml:space="preserve">
+    <value>Kurulu sürüm</value>
+  </data>
+  <data name="Shell.Update.Progress" xml:space="preserve">
+    <value>İndirme ilerlemesi</value>
+  </data>
+  <data name="Shell.Update.Check" xml:space="preserve">
+    <value>Güncellemeleri denetle</value>
+  </data>
+  <data name="Shell.Update.Start" xml:space="preserve">
+    <value>Güncelle</value>
+  </data>
+  <data name="Shell.Update.Retry" xml:space="preserve">
+    <value>Tekrar dene</value>
+  </data>
+  <data name="Shell.Update.Cancel" xml:space="preserve">
+    <value>Güncellemeyi iptal et</value>
+  </data>
+  <data name="Shell.Update.Status.Unavailable" xml:space="preserve">
+    <value>Güncellemeler, Print Bridge hizmetine ulaşılınca denetlenebilir.</value>
+  </data>
+  <data name="Shell.Update.Status.Unsupported" xml:space="preserve">
+    <value>Güncellemeler imzalı Print Bridge sürümleriyle gelir. Bu kopya bir geliştirme derlemesi olduğu için kendini güncelleyemez.</value>
+  </data>
+  <data name="Shell.Update.Status.Checking" xml:space="preserve">
+    <value>Güncellemeler denetleniyor…</value>
+  </data>
+  <data name="Shell.Update.Status.UpToDate" xml:space="preserve">
+    <value>Print Bridge güncel.</value>
+  </data>
+  <data name="Shell.Update.Status.Available" xml:space="preserve">
+    <value>{0} sürümü kullanılabilir.</value>
+  </data>
+  <data name="Shell.Update.Status.Downloading" xml:space="preserve">
+    <value>{0} sürümü indiriliyor. Bu sırada yazdırma sürüyor.</value>
+  </data>
+  <data name="Shell.Update.Status.Verifying" xml:space="preserve">
+    <value>İndirilen dosya denetleniyor. Bu sırada yazdırma sürüyor.</value>
+  </data>
+  <data name="Shell.Update.Status.WaitingForPrinting" xml:space="preserve">
+    <value>Süren yazdırmanın bitmesi bekleniyor. Ardından yazdırma, kurulum bitene kadar duraklatılır.</value>
+  </data>
+  <data name="Shell.Update.Status.Ready" xml:space="preserve">
+    <value>{0} sürümü kurulmaya hazır. Yazdırma, kurulum çalışana veya güncelleme iptal edilene kadar duraklatıldı.</value>
+  </data>
+  <data name="Shell.Update.Status.Opening" xml:space="preserve">
+    <value>Kurulum açılıyor. Yazdırma, kurulum bitene kadar duraklatıldı.</value>
+  </data>
+  <data name="Shell.Update.Status.SetupOpen" xml:space="preserve">
+    <value>Kurulum açık: adımlarını izleyin, Windows yönetici izni ister. Vazgeçmek için kurulum penceresini kapatın.</value>
+  </data>
+  <data name="Shell.Update.Status.Installing" xml:space="preserve">
+    <value>{0} sürümü kuruluyor; artık iptal edilemez. Kurulum bitince yazdırma kendiliğinden sürer.</value>
+  </data>
+  <data name="Shell.Update.Status.Succeeded" xml:space="preserve">
+    <value>{0} sürümüne güncellendi.</value>
+  </data>
+  <data name="Shell.Update.Status.NotApplied" xml:space="preserve">
+    <value>Güncelleme kurulmadı. {0} sürümü kurulu kalmaya devam ediyor ve yazdırma sürüyor.</value>
+  </data>
+  <data name="Shell.Update.Status.Cancelled" xml:space="preserve">
+    <value>Güncelleme iptal edildi. Hiçbir şey kurulmadı ve yazdırma sürüyor.</value>
+  </data>
+  <data name="Shell.Update.Failure.Download" xml:space="preserve">
+    <value>Güncelleme indirilemedi. İnternet bağlantısını kontrol edip tekrar deneyin.</value>
+  </data>
+  <data name="Shell.Update.Failure.Verification" xml:space="preserve">
+    <value>İndirilen dosya doğrulanamadı ve silindi. Hiçbir şey kurulmadı.</value>
+  </data>
+  <data name="Shell.Update.Failure.PrintingInProgress" xml:space="preserve">
+    <value>Bir fiş hâlâ yazdırılıyordu, bu yüzden güncelleme başlamadı. Biraz sonra tekrar deneyin.</value>
+  </data>
+  <data name="Shell.Update.Failure.Interrupted" xml:space="preserve">
+    <value>Güncelleme yarıda kaldı, çünkü Print Bridge yeniden başladı. Hiçbir şey kurulmadı; tekrar deneyin.</value>
+  </data>
+  <data name="Shell.Update.Failure.Expired" xml:space="preserve">
+    <value>Kurulum zamanında çalıştırılmadı. Güncelleme iptal edildi ve yazdırma sürüyor.</value>
+  </data>
+  <data name="Shell.Update.Failure.Storage" xml:space="preserve">
+    <value>Güncelleme bu bilgisayara kaydedilemedi. Hiçbir şey kurulmadı; tekrar deneyin.</value>
+  </data>
+  <data name="Shell.Update.Failure.UnexpectedVersion" xml:space="preserve">
+    <value>Güncellemeden sonra beklenmeyen bir sürüm çalışıyor. Wasla destek ekibine başvurun.</value>
+  </data>
+  <data name="Shell.Update.Failure.Setup" xml:space="preserve">
+    <value>Kurulum açılamadı. Hiçbir şey kurulmadı ve yazdırma sürüyor.</value>
+  </data>
+  <data name="Shell.Update.Started" xml:space="preserve">
+    <value>{0} sürümüne güncelleme başladı.</value>
+  </data>
+  <data name="Shell.Update.CheckFirst" xml:space="preserve">
+    <value>Önce güncellemeleri denetleyin.</value>
+  </data>
+  <data name="Shell.Update.NothingToCancel" xml:space="preserve">
+    <value>İptal edilecek bir güncelleme yok.</value>
+  </data>
+  <data name="Shell.Update.ConfirmTitle" xml:space="preserve">
+    <value>Print Bridge güncellensin mi?</value>
+  </data>
+  <data name="Shell.Update.ConfirmMessage" xml:space="preserve">
+    <value>Yeni sürüm kurulurken yazdırma duraklatılır. Kurulum açılır, Windows yönetici izni ister ve Print Bridge kapanır. Kurulum bitince yazdırma kendiliğinden sürer.</value>
+  </data>
+  <data name="Shell.Update.Confirm" xml:space="preserve">
+    <value>Güncellemeyi başlat</value>
+  </data>
+  <data name="Shell.Update.NewVersion" xml:space="preserve">
+    <value>Yeni sürüm</value>
+  </data>
+  <data name="Update.Error.NotSigned" xml:space="preserve">
+    <value>Güncellemeler imzalı Print Bridge sürümleriyle gelir. Bu kopya kendini güncelleyemez.</value>
+  </data>
+  <data name="Update.Error.NotReady" xml:space="preserve">
+    <value>Print Bridge henüz hazır değil. Biraz sonra tekrar deneyin.</value>
+  </data>
+  <data name="Update.Error.InvalidRelease" xml:space="preserve">
+    <value>Wasla sunucusunun bildirdiği sürüm okunamadı. Daha sonra tekrar deneyin.</value>
+  </data>
+  <data name="Update.Error.NotNewer" xml:space="preserve">
+    <value>Bu sürüm kurulu sürümden yeni değil.</value>
+  </data>
+  <data name="Update.Error.Storage" xml:space="preserve">
+    <value>Güncelleme bu bilgisayara kaydedilemedi. Tekrar deneyin; sorun sürerse Wasla destek ekibine başvurun.</value>
+  </data>
+  <data name="Update.Error.InProgress" xml:space="preserve">
+    <value>Print Bridge bir güncelleme yaparken bu yapılamaz. Güncelleme bitince veya iptal edilince tekrar deneyin.</value>
+  </data>
+  <data name="PrinterStatus.Offline" xml:space="preserve">
+    <value>Çevrimdışı</value>
+  </data>
+  <data name="PrinterStatus.Paused" xml:space="preserve">
+    <value>Windows'ta duraklatıldı</value>
+  </data>
+  <data name="PrinterStatus.Error" xml:space="preserve">
+    <value>Sorun bildiriyor</value>
+  </data>
+  <data name="History.Uncertain.StillQueued" xml:space="preserve">
+    <value>Bu fiş hâlâ Windows yazdırma kuyruğunda ve yazdırılabilir. Kuyruktan çıkmasını bekleyin (veya oradan kaldırın), sonra yeniden kontrol edin.</value>
+  </data>
+  <data name="History.Uncertain.QueueNotChecked" xml:space="preserve">
+    <value>Windows yazdırma kuyruğu kontrol edilemedi. Yeniden deneyin.</value>
+  </data>
+  <data name="Shell.History.InWindowsQueue" xml:space="preserve">
+    <value>Windows yazdırma kuyruğunda bekliyor; yazıcı hazır olduğunda yazdırılabilir.</value>
   </data>
 </root>

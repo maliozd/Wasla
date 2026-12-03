@@ -255,7 +255,7 @@
   <data name="Layout.CentralAdmin" xml:space="preserve">
     <value>Wasla Admin Panel</value>
   </data>
-  <data name="Layout.Customers" xml:space="preserve">
+  <data name="Layout.Restaurants" xml:space="preserve">
     <value>Restaurants</value>
   </data>
   <data name="Layout.PublicSite" xml:space="preserve">
@@ -282,8 +282,8 @@
   <data name="Brand.LogoAlt" xml:space="preserve">
     <value>Wasla</value>
   </data>
-  <data name="Landing.CustomerLogin" xml:space="preserve">
-    <value>Customer Login</value>
+  <data name="Landing.RestaurantLogin" xml:space="preserve">
+    <value>Restaurant Login</value>
   </data>
   <data name="Landing.AdminLogin" xml:space="preserve">
     <value>Admin Login</value>
@@ -316,7 +316,7 @@
     <value>Please check your details.</value>
   </data>
   <data name="Auth.TenantContextMissing" xml:space="preserve">
-    <value>Restaurant context is missing. Open your login link on the customer domain you were given.</value>
+    <value>Restaurant context is missing. Open your login link on the restaurant domain you were given.</value>
   </data>
   <data name="Auth.Logout" xml:space="preserve">
     <value>Log out</value>
@@ -327,8 +327,8 @@
   <data name="Dashboard.TodayOrders" xml:space="preserve">
     <value>Today's Orders</value>
   </data>
-  <data name="Dashboard.TodayRevenue" xml:space="preserve">
-    <value>Today's Revenue</value>
+  <data name="Dashboard.TodayOrderValue" xml:space="preserve">
+    <value>Today's Order Value</value>
   </data>
   <data name="Dashboard.ActiveConnections" xml:space="preserve">
     <value>Active Connections</value>
@@ -369,8 +369,8 @@
   <data name="Dashboard.OrdersReceivedToday" xml:space="preserve">
     <value>Orders received today</value>
   </data>
-  <data name="Dashboard.TotalOrderAmountToday" xml:space="preserve">
-    <value>Total order amount today</value>
+  <data name="Dashboard.TodayOrderValueHint" xml:space="preserve">
+    <value>All of today's orders, cancellations included</value>
   </data>
   <data name="Dashboard.CurrentlyActiveOrders" xml:space="preserve">
     <value>Currently active orders</value>
@@ -637,7 +637,7 @@
     <value>A receipt for this order is already queued or printing.</value>
   </data>
   <data name="Orders.Print.ConfirmReprint" xml:space="preserve">
-    <value>Send this receipt to the printer again?</value>
+    <value>Reprint this receipt?</value>
   </data>
   <data name="Orders.Print.OrderNotFound" xml:space="preserve">
     <value>Order not found.</value>
@@ -695,9 +695,6 @@
   </data>
   <data name="Orders.LiveDisplay.PopupBlocked" xml:space="preserve">
     <value>Popup was blocked. Opening live display in this tab.</value>
-  </data>
-  <data name="Orders.ItemsMore" xml:space="preserve">
-    <value>+{0} items</value>
   </data>
   <data name="Orders.ViewMode.Label" xml:space="preserve">
     <value>Order display view</value>
@@ -865,34 +862,28 @@
     <value>Notification settings could not be loaded.</value>
   </data>
   <data name="Orders.TableReturnedFullPage" xml:space="preserve">
-    <value>The order list returned a full page instead of a partial. Check your session or route.</value>
+    <value>The order list could not be refreshed. Reload the page and sign in again if asked.</value>
   </data>
   <data name="Orders.NotificationSettingsUnexpectedFormat" xml:space="preserve">
-    <value>Notification settings returned an unexpected format. Check the console.</value>
+    <value>Some notification settings could not be read. Default values are used.</value>
   </data>
   <data name="Orders.NotificationSettingsLoadException" xml:space="preserve">
-    <value>An error occurred while loading notification settings. Check the console.</value>
-  </data>
-  <data name="Orders.TableMissingDataOrderId" xml:space="preserve">
-    <value>The order table was updated but row ids were not found (data-order-id).</value>
-  </data>
-  <data name="Orders.TableHostMissing" xml:space="preserve">
-    <value>The order table could not be updated: table target is missing on the page.</value>
+    <value>Notification settings could not be loaded. Reload the page to try again.</value>
   </data>
   <data name="Orders.TableRefreshException" xml:space="preserve">
-    <value>An error occurred while refreshing the order list. Check the console.</value>
+    <value>The order list could not be refreshed. Reload the page to see the latest orders.</value>
   </data>
   <data name="Orders.NotificationSettingsModalOpenFailed" xml:space="preserve">
-    <value>Could not open notification settings. Check the console.</value>
+    <value>Notification settings could not be opened. Try again.</value>
   </data>
   <data name="Orders.NotificationSettingsSaveFailed" xml:space="preserve">
     <value>An error occurred while saving.</value>
   </data>
   <data name="Orders.NotificationSettingsSaveException" xml:space="preserve">
-    <value>An error occurred while saving notification settings. Check the console.</value>
+    <value>Notification settings could not be saved. Try again.</value>
   </data>
   <data name="Orders.PageInitFailed" xml:space="preserve">
-    <value>An error occurred while starting the orders page. Check the console.</value>
+    <value>The orders page could not be started. Reload the page.</value>
   </data>
   <data name="Orders.GenericError" xml:space="preserve">
     <value>An unexpected error occurred. Please try again.</value>
@@ -1125,9 +1116,6 @@
   <data name="OrderStatus.New" xml:space="preserve">
     <value>New</value>
   </data>
-  <data name="OrderStatus.Accepted" xml:space="preserve">
-    <value>Accepted</value>
-  </data>
   <data name="OrderStatus.Preparing" xml:space="preserve">
     <value>Preparing</value>
   </data>
@@ -1212,16 +1200,16 @@
   <data name="Admin.DashboardTitle" xml:space="preserve">
     <value>Central Management</value>
   </data>
-  <data name="Admin.Customers" xml:space="preserve">
+  <data name="Admin.Restaurants" xml:space="preserve">
     <value>Restaurants</value>
   </data>
-  <data name="Admin.TotalCustomers" xml:space="preserve">
+  <data name="Admin.TotalRestaurants" xml:space="preserve">
     <value>Total restaurants</value>
   </data>
-  <data name="Admin.ActiveCustomers" xml:space="preserve">
+  <data name="Admin.ActiveRestaurants" xml:space="preserve">
     <value>Active restaurants</value>
   </data>
-  <data name="Admin.InactiveCustomers" xml:space="preserve">
+  <data name="Admin.InactiveRestaurants" xml:space="preserve">
     <value>Inactive restaurants</value>
   </data>
   <data name="Admin.RecentRestaurants" xml:space="preserve">
@@ -1236,7 +1224,7 @@
   <data name="Admin.TechnicalInfo" xml:space="preserve">
     <value>System information</value>
   </data>
-  <data name="Admin.CustomerDetails" xml:space="preserve">
+  <data name="Admin.RestaurantDetails" xml:space="preserve">
     <value>Restaurant details</value>
   </data>
   <data name="Admin.Name" xml:space="preserve">
@@ -1290,13 +1278,13 @@
   <data name="Admin.CentralAdmin" xml:space="preserve">
     <value>Wasla Admin Panel</value>
   </data>
-  <data name="Admin.CustomerNotFound" xml:space="preserve">
+  <data name="Admin.RestaurantNotFound" xml:space="preserve">
     <value>Restaurant not found.</value>
   </data>
-  <data name="Admin.NoCustomers" xml:space="preserve">
+  <data name="Admin.NoRestaurants" xml:space="preserve">
     <value>No data yet</value>
   </data>
-  <data name="Admin.NoCustomersHint" xml:space="preserve">
+  <data name="Admin.NoRestaurantsHint" xml:space="preserve">
     <value>No restaurants have been registered yet.</value>
   </data>
   <data name="Admin.StatusActive" xml:space="preserve">
@@ -1324,7 +1312,7 @@
     <value>Approve this order?</value>
   </data>
   <data name="Orders.ApproveConfirmMessage" xml:space="preserve">
-    <value>This will mark the order as accepted.</value>
+    <value>The order is accepted on the platform and moves into preparation.</value>
   </data>
   <data name="Orders.RejectConfirmTitle" xml:space="preserve">
     <value>Reject this order?</value>
@@ -1333,7 +1321,7 @@
     <value>This will mark the order as cancelled.</value>
   </data>
   <data name="Orders.ApproveSuccess" xml:space="preserve">
-    <value>Order approved.</value>
+    <value>Order approved. It is now being prepared.</value>
   </data>
   <data name="Orders.RejectSuccess" xml:space="preserve">
     <value>Order rejected.</value>
@@ -1344,6 +1332,30 @@
   <data name="Orders.RejectFailed" xml:space="preserve">
     <value>Order could not be rejected.</value>
   </data>
+  <data name="Orders.RejectReason.Legend" xml:space="preserve">
+    <value>Reason for rejecting</value>
+  </data>
+  <data name="Orders.RejectReason.SentToPlatform" xml:space="preserve">
+    <value>The reason you choose is sent to the platform with the rejection.</value>
+  </data>
+  <data name="Orders.RejectReason.TrendyolYemek.621" xml:space="preserve">
+    <value>Supply problem</value>
+  </data>
+  <data name="Orders.RejectReason.TrendyolYemek.622" xml:space="preserve">
+    <value>Store closed</value>
+  </data>
+  <data name="Orders.RejectReason.TrendyolYemek.623" xml:space="preserve">
+    <value>Store cannot prepare the order</value>
+  </data>
+  <data name="Orders.RejectReason.TrendyolYemek.627" xml:space="preserve">
+    <value>Order confusion</value>
+  </data>
+  <data name="Orders.RejectReasonRequired" xml:space="preserve">
+    <value>Choose a reason to reject the order.</value>
+  </data>
+  <data name="Orders.RejectReasonNotSupported" xml:space="preserve">
+    <value>This reason cannot be used for this order. Choose one of the listed reasons.</value>
+  </data>
   <data name="Orders.InvalidStatusForAction" xml:space="preserve">
     <value>This order is no longer actionable.</value>
   </data>
@@ -1353,8 +1365,14 @@
   <data name="Orders.OrderActionFailed" xml:space="preserve">
     <value>We could not complete this step with the platform. Try again or check your connection.</value>
   </data>
-  <data name="Orders.StartPreparing" xml:space="preserve">
-    <value>Start preparing</value>
+  <data name="Orders.StoreNotConfirmed" xml:space="preserve">
+    <value>Not sent to the platform: this order could not be confirmed as belonging to the store that is connected now. Manage it in the platform's own panel.</value>
+  </data>
+  <data name="Orders.AutoApproveUnconfirmedTitle" xml:space="preserve">
+    <value>Acceptance not confirmed</value>
+  </data>
+  <data name="Orders.AutoApproveUnconfirmed" xml:space="preserve">
+    <value>The result of the automatic acceptance is unknown. Wasla sends no further request to the platform for this order. Check the order on the platform's own panel; Wasla picks up its status at the next sync.</value>
   </data>
   <data name="Orders.MarkReady" xml:space="preserve">
     <value>Mark ready</value>
@@ -1365,17 +1383,11 @@
   <data name="Orders.MarkDelivered" xml:space="preserve">
     <value>Mark delivered</value>
   </data>
-  <data name="Orders.StartPreparingConfirmTitle" xml:space="preserve">
-    <value>Start preparing this order?</value>
-  </data>
-  <data name="Orders.StartPreparingConfirmMessage" xml:space="preserve">
-    <value>This marks the order as being prepared in your kitchen.</value>
-  </data>
   <data name="Orders.MarkReadyConfirmTitle" xml:space="preserve">
     <value>Mark this order as ready?</value>
   </data>
   <data name="Orders.MarkReadyConfirmMessage" xml:space="preserve">
-    <value>This marks the order as ready for pickup or packaging.</value>
+    <value>The order is marked as ready on the platform.</value>
   </data>
   <data name="Orders.HandToCourierConfirmTitle" xml:space="preserve">
     <value>Hand this order to the courier?</value>
@@ -1388,9 +1400,6 @@
   </data>
   <data name="Orders.MarkDeliveredConfirmMessage" xml:space="preserve">
     <value>This marks the order as completed.</value>
-  </data>
-  <data name="Orders.StartPreparingSuccess" xml:space="preserve">
-    <value>Order is now being prepared.</value>
   </data>
   <data name="Orders.MarkReadySuccess" xml:space="preserve">
     <value>Order marked as ready.</value>
@@ -1843,7 +1852,7 @@
     <value>Notifications</value>
   </data>
   <data name="Settings.Notifications.Description" xml:space="preserve">
-    <value>Configure how the customer web panel alerts the user about new orders.</value>
+    <value>Configure how the restaurant web panel alerts the user about new orders.</value>
   </data>
   <data name="Settings.Notifications.ManageNotificationSettings" xml:space="preserve">
     <value>Manage Notification Settings</value>
@@ -1993,7 +2002,7 @@
     <value>Trendyol GO</value>
   </data>
   <data name="PlatformConnections.TrendyolStoreIdHelp" xml:space="preserve">
-    <value>For Trendyol GO, Store Id is used as the supplier id.</value>
+    <value>The Restoran ID (restaurant ID) in the Trendyol GO panel. Fill in both fields for menu operations. If Supplier Id is left empty, Wasla also uses this value as the supplier id.</value>
   </data>
   <data name="PlatformConnections.Actions" xml:space="preserve">
     <value>Actions</value>
@@ -2065,7 +2074,7 @@
     <value>ApiSecret max length is 500.</value>
   </data>
   <data name="Validation.SupplierIdMaxLength" xml:space="preserve">
-    <value>Supplier Id max length is 100.</value>
+    <value>Supplier Id can be at most 64 characters.</value>
   </data>
   <data name="Validation.ExecutorEmailMaxLength" xml:space="preserve">
     <value>Executor Email max length is 200.</value>
@@ -2074,7 +2083,7 @@
     <value>Enter a valid email address.</value>
   </data>
   <data name="PlatformConnections.SupplierIdHelp" xml:space="preserve">
-    <value>Supplier id for Trendyol GO package endpoints. Store Id is used when left empty.</value>
+    <value>The Cari numarası (account number) in the Trendyol GO panel. It is used to read the branch list.</value>
   </data>
   <data name="PlatformConnections.ExecutorEmailHelp" xml:space="preserve">
     <value>Required for Trendyol GO real API requests as the x-executor-user header.</value>
@@ -2131,7 +2140,7 @@
     <value>Could not generate Print Bridge token.</value>
   </data>
   <data name="PrintBridge.ApiHint" xml:space="preserve">
-    <value>Print Bridge calls Wasla API endpoints with the X-PrintBridge-Token header. Customer id is not sent in requests.</value>
+    <value>Print Bridge calls Wasla API endpoints with the X-PrintBridge-Token header. Restaurant id is not sent in requests.</value>
   </data>
   <data name="PrintBridge.Description" xml:space="preserve">
     <value>Manage the local Print Bridge app on your restaurant PC for automatic USB receipt printing.</value>
@@ -2190,17 +2199,11 @@
   <data name="PrintBridge.TokenCopyFailed" xml:space="preserve">
     <value>Could not copy token</value>
   </data>
-  <data name="PrintBridge.TokenRegenerateWarning" xml:space="preserve">
-    <value>The old token will stop working. Update your Print Bridge configuration with the new token.</value>
-  </data>
   <data name="PrintBridge.OldTokenInvalidAfterRegenerate" xml:space="preserve">
     <value>The old token is no longer valid. Save the new token in your Print Bridge configuration.</value>
   </data>
   <data name="PrintBridge.TokenNotAvailableRegenerate" xml:space="preserve">
     <value>Token is not visible. Regenerate the token to see a new one.</value>
-  </data>
-  <data name="PrintBridge.ConfirmRegenerateToken" xml:space="preserve">
-    <value>Regenerate token for {0}?</value>
   </data>
   <data name="PrintBridge.Token" xml:space="preserve">
     <value>Token</value>
@@ -2256,32 +2259,17 @@
   <data name="PrintBridge.CopyFailed" xml:space="preserve">
     <value>Copy failed</value>
   </data>
-  <data name="PrintBridge.RegenerateConfirm" xml:space="preserve">
-    <value>Regenerate token for {0}? The old token will stop working.</value>
-  </data>
   <data name="PrintBridge.TokenRegenerateFailed" xml:space="preserve">
     <value>Could not regenerate token.</value>
   </data>
   <data name="PrintBridge.DeviceUpdateFailed" xml:space="preserve">
     <value>Could not update device.</value>
   </data>
-  <data name="PrintBridge.DeviceLimitReached" xml:space="preserve">
-    <value>Your current plan includes {0} active Print Bridge devices. Additional connections will be available later as a paid add-on.</value>
-  </data>
-  <data name="PrintBridge.DeviceLimitExceededWarning" xml:space="preserve">
-    <value>Active device count exceeds the current limit. Please deactivate extra devices.</value>
-  </data>
-  <data name="PrintBridge.AllowedDeviceCount" xml:space="preserve">
-    <value>Your current plan allows {0} active Print Bridge device.</value>
-  </data>
   <data name="PrintBridge.NoDevicesYet" xml:space="preserve">
     <value>No Print Bridge devices yet.</value>
   </data>
   <data name="PrintBridge.CreateFirstDevice" xml:space="preserve">
     <value>Create a device on the right to get started.</value>
-  </data>
-  <data name="PrintBridge.DeactivateExtraDevices" xml:space="preserve">
-    <value>Deactivate extra devices to bring the count back within the limit.</value>
   </data>
   <data name="PrintBridge.StatusOverview" xml:space="preserve">
     <value>Status overview</value>
@@ -2303,9 +2291,6 @@
   </data>
   <data name="PrintBridge.ConnectedDeviceCount" xml:space="preserve">
     <value>Connected devices: {0}</value>
-  </data>
-  <data name="PrintBridge.AllowedDeviceCountLabel" xml:space="preserve">
-    <value>Allowed: {0}</value>
   </data>
   <data name="PrintBridge.Inactive" xml:space="preserve">
     <value>Inactive</value>
@@ -2365,13 +2350,13 @@
     <value>Print Bridge package</value>
   </data>
   <data name="PrintBridge.PackageCardTitle" xml:space="preserve">
-    <value>Wasla Print Bridge package</value>
+    <value>Wasla Print Bridge setup</value>
   </data>
   <data name="PrintBridge.PackageComingSoon" xml:space="preserve">
-    <value>The Windows application package will be available here soon.</value>
+    <value>Print Bridge setup will be available here soon.</value>
   </data>
   <data name="PrintBridge.PackagePlaceholderFileName" xml:space="preserve">
-    <value>Wasla.PrintBridge-win-x64.zip</value>
+    <value>Wasla.PrintBridge-Setup-x64.exe</value>
   </data>
   <data name="PrintBridge.PackageStatusLabel" xml:space="preserve">
     <value>Status:</value>
@@ -2386,10 +2371,10 @@
     <value>Coming soon</value>
   </data>
   <data name="PrintBridge.DownloadCardText" xml:space="preserve">
-    <value>Download the Windows application package for the Windows PC connected to your receipt printer.</value>
+    <value>Download Print Bridge setup for the Windows computer connected to your receipt printer.</value>
   </data>
   <data name="PrintBridge.PackageNotPreparedDevHint" xml:space="preserve">
-    <value>In development environments, you can run the Print Bridge app directly.</value>
+    <value>In development, build the setup with scripts/release/package-print-bridge.ps1 -CopyToWebDownload, or run the Print Bridge service and app from source.</value>
   </data>
   <data name="PrintBridge.DeviceTokenLabel" xml:space="preserve">
     <value>Device token</value>
@@ -2634,21 +2619,6 @@
   <data name="PrintBridge.ExampleConfigHelp" xml:space="preserve">
     <value>Replace AgentToken with the token you create on the Devices page.</value>
   </data>
-  <data name="PrintBridge.IncludedDevicesTitle" xml:space="preserve">
-    <value>Included device limit</value>
-  </data>
-  <data name="PrintBridge.IncludedDevicesDescription" xml:space="preserve">
-    <value>Your plan includes the active Print Bridge device count shown below.</value>
-  </data>
-  <data name="PrintBridge.IncludedDeviceCount" xml:space="preserve">
-    <value>Included: {0} active devices</value>
-  </data>
-  <data name="PrintBridge.ExtraDevicesPaidLater" xml:space="preserve">
-    <value>Additional printer or device connections may require a paid add-on later.</value>
-  </data>
-  <data name="PrintBridge.IncludedDevicesNearLimit" xml:space="preserve">
-    <value>{0} of {1} active devices in use. You are approaching the limit.</value>
-  </data>
   <data name="PrintBridge.ReceiptAutomationSettings" xml:space="preserve">
     <value>Receipt automation settings</value>
   </data>
@@ -2704,7 +2674,7 @@
     <value>Printing</value>
   </data>
   <data name="PrintBridge.PrintJobStatusPrinted" xml:space="preserve">
-    <value>Printed</value>
+    <value>Sent to printer</value>
   </data>
   <data name="PrintBridge.PrintJobStatusFailed" xml:space="preserve">
     <value>Failed</value>
@@ -2713,7 +2683,7 @@
     <value>Cancelled</value>
   </data>
   <data name="PrintBridge.PrintedAt" xml:space="preserve">
-    <value>Printed at</value>
+    <value>Sent at</value>
   </data>
   <data name="PrintBridge.LastAttemptAt" xml:space="preserve">
     <value>Last attempt</value>
@@ -2730,9 +2700,6 @@
   <data name="PrintBridge.PrintDevice" xml:space="preserve">
     <value>Print Bridge</value>
   </data>
-  <data name="PrintBridge.ConfirmReprint" xml:space="preserve">
-    <value>Reprint receipt for {0}?</value>
-  </data>
   <data name="PrintBridge.UpdatesPaused" xml:space="preserve">
     <value>Updates to this table are paused while you select text or use a control in it.</value>
   </data>
@@ -2745,9 +2712,6 @@
   <data name="PrintBridge.ActiveDevices" xml:space="preserve">
     <value>Active Devices</value>
   </data>
-  <data name="PrintBridge.IncludedDevices" xml:space="preserve">
-    <value>Included Devices</value>
-  </data>
   <data name="PrintBridge.LastConnectedDevice" xml:space="preserve">
     <value>Last Connected Device</value>
   </data>
@@ -2756,9 +2720,6 @@
   </data>
   <data name="PrintBridge.PrintJobsToday" xml:space="preserve">
     <value>Print Jobs Today</value>
-  </data>
-  <data name="PrintBridge.DeviceLimitNote" xml:space="preserve">
-    <value>Up to {0} active Print Bridge devices are included. Additional devices may require a paid add-on later.</value>
   </data>
   <data name="PrintBridge.NoDevicesTitle" xml:space="preserve">
     <value>No Print Bridge devices yet.</value>
@@ -2794,7 +2755,7 @@
     <value>Device Token</value>
   </data>
   <data name="PrintBridge.ServerUrlUnavailable" xml:space="preserve">
-    <value>Server URL could not be determined. Open this page from your customer domain or contact your administrator.</value>
+    <value>Server URL could not be determined. Open this page from your restaurant domain or contact your administrator.</value>
   </data>
   <data name="PrintBridge.TokenPendingHint" xml:space="preserve">
     <value>Add a device above or regenerate an existing device token to view the device token here.</value>
@@ -2859,49 +2820,35 @@
   <data name="Pricing.BillingNote" xml:space="preserve"><value>Prices are indicative. Real billing is not active yet.</value></data>
   <data name="Pricing.Plan.Starter.Name" xml:space="preserve"><value>Starter</value></data>
   <data name="Pricing.Plan.Starter.Description" xml:space="preserve"><value>For small restaurants and first-time setup</value></data>
-  <data name="Pricing.Plan.Starter.DeviceLimit" xml:space="preserve"><value>1 active Print Bridge device</value></data>
   <data name="Pricing.Plan.Starter.Feature1" xml:space="preserve"><value>Basic order dashboard</value></data>
   <data name="Pricing.Plan.Starter.Feature2" xml:space="preserve"><value>Supported platform connections</value></data>
   <data name="Pricing.Plan.Starter.Feature3" xml:space="preserve"><value>Basic receipt settings</value></data>
-  <data name="Pricing.Plan.Starter.Feature4" xml:space="preserve"><value>1 active Print Bridge device</value></data>
-  <data name="Pricing.Plan.Starter.Feature5" xml:space="preserve"><value>Order history</value></data>
+  <data name="Pricing.Plan.Starter.Feature4" xml:space="preserve"><value>Order history</value></data>
   <data name="Pricing.Plan.Pro.Name" xml:space="preserve"><value>Pro</value></data>
   <data name="Pricing.Plan.Pro.Description" xml:space="preserve"><value>For active restaurants</value></data>
-  <data name="Pricing.Plan.Pro.DeviceLimit" xml:space="preserve"><value>3 active Print Bridge devices</value></data>
   <data name="Pricing.Plan.Pro.Feature1" xml:space="preserve"><value>Everything in Starter</value></data>
   <data name="Pricing.Plan.Pro.Feature2" xml:space="preserve"><value>Automatic order synchronization</value></data>
   <data name="Pricing.Plan.Pro.Feature3" xml:space="preserve"><value>Auto approve support where available</value></data>
   <data name="Pricing.Plan.Pro.Feature4" xml:space="preserve"><value>Live kitchen display</value></data>
-  <data name="Pricing.Plan.Pro.Feature5" xml:space="preserve"><value>3 active Print Bridge devices</value></data>
-  <data name="Pricing.Plan.Pro.Feature6" xml:space="preserve"><value>Order history and reports</value></data>
+  <data name="Pricing.Plan.Pro.Feature5" xml:space="preserve"><value>Order history and reports</value></data>
   <data name="Pricing.Plan.ProPlus.Name" xml:space="preserve"><value>Pro+</value></data>
   <data name="Pricing.Plan.ProPlus.Description" xml:space="preserve"><value>For busy restaurants or larger operations</value></data>
-  <data name="Pricing.Plan.ProPlus.DeviceLimit" xml:space="preserve"><value>10 active Print Bridge devices</value></data>
   <data name="Pricing.Plan.ProPlus.Feature1" xml:space="preserve"><value>Everything in Pro</value></data>
-  <data name="Pricing.Plan.ProPlus.Feature2" xml:space="preserve"><value>10 active Print Bridge devices</value></data>
-  <data name="Pricing.Plan.ProPlus.Feature3" xml:space="preserve"><value>More flexible device usage</value></data>
-  <data name="Pricing.Plan.ProPlus.Feature4" xml:space="preserve"><value>Better fit for multiple stations</value></data>
-  <data name="Pricing.Plan.ProPlus.Feature5" xml:space="preserve"><value>Priority setup support</value></data>
+  <data name="Pricing.Plan.ProPlus.Feature2" xml:space="preserve"><value>Better fit for multiple stations</value></data>
+  <data name="Pricing.Plan.ProPlus.Feature3" xml:space="preserve"><value>Priority setup support</value></data>
   <data name="Pricing.Plan.Enterprise.Name" xml:space="preserve"><value>Enterprise</value></data>
   <data name="Pricing.Plan.Enterprise.Description" xml:space="preserve"><value>For chains and businesses with custom requirements</value></data>
-  <data name="Pricing.Plan.Enterprise.Price" xml:space="preserve"><value>Starting from 2,500 TL / month</value></data>
-  <data name="Pricing.Plan.Enterprise.DeviceLimit" xml:space="preserve"><value>Unlimited / custom Print Bridge devices</value></data>
   <data name="Pricing.Plan.Enterprise.Feature1" xml:space="preserve"><value>Everything in Pro+</value></data>
-  <data name="Pricing.Plan.Enterprise.Feature2" xml:space="preserve"><value>Unlimited / custom Print Bridge devices</value></data>
-  <data name="Pricing.Plan.Enterprise.Feature3" xml:space="preserve"><value>Multi-branch support</value></data>
-  <data name="Pricing.Plan.Enterprise.Feature4" xml:space="preserve"><value>Custom integrations</value></data>
-  <data name="Pricing.Plan.Enterprise.Feature5" xml:space="preserve"><value>Custom setup and support</value></data>
-  <data name="Pricing.Plan.Enterprise.Feature6" xml:space="preserve"><value>Custom agreement and limits</value></data>
+  <data name="Pricing.Plan.Enterprise.Feature2" xml:space="preserve"><value>Multi-branch support</value></data>
+  <data name="Pricing.Plan.Enterprise.Feature3" xml:space="preserve"><value>Custom integrations</value></data>
+  <data name="Pricing.Plan.Enterprise.Feature4" xml:space="preserve"><value>Custom setup and support</value></data>
+  <data name="Pricing.Plan.Enterprise.Feature5" xml:space="preserve"><value>Custom agreement and limits</value></data>
   <data name="Signup.Title" xml:space="preserve"><value>Create your Wasla account</value></data>
   <data name="Signup.Subtitle" xml:space="preserve"><value>Connect your restaurant to online order platforms and manage everything in one place.</value></data>
-  <data name="Signup.StepPlan" xml:space="preserve"><value>Choose plan</value></data>
-  <data name="Signup.SelectedPlanTitle" xml:space="preserve"><value>Your selection</value></data>
+  <data name="Signup.StepPlan" xml:space="preserve"><value>Plan</value></data>
   <data name="Signup.SelectedPlanPackageLabel" xml:space="preserve"><value>{0} package</value></data>
-  <data name="Signup.SelectedPlanIncludes" xml:space="preserve"><value>With this package:</value></data>
-  <data name="Signup.PlanPrice.Enterprise.Yearly" xml:space="preserve"><value>Custom offer</value></data>
-  <data name="Signup.StepBusiness" xml:space="preserve"><value>Business details</value></data>
+  <data name="Signup.StepBusiness" xml:space="preserve"><value>Restaurant</value></data>
   <data name="Signup.StepOwner" xml:space="preserve"><value>Owner account</value></data>
-  <data name="Signup.StepCreate" xml:space="preserve"><value>Create account</value></data>
   <data name="Signup.Plan" xml:space="preserve"><value>Plan</value></data>
   <data name="Signup.BillingPeriod" xml:space="preserve"><value>Billing period</value></data>
   <data name="Signup.BillingMonthly" xml:space="preserve"><value>Monthly</value></data>
@@ -2915,7 +2862,7 @@
   <data name="Signup.DistrictLabel" xml:space="preserve"><value>District</value></data>
   <data name="Signup.SelectCity" xml:space="preserve"><value>Select city</value></data>
   <data name="Signup.SelectDistrict" xml:space="preserve"><value>Select district</value></data>
-  <data name="Signup.StepContact" xml:space="preserve"><value>Contact information</value></data>
+  <data name="Signup.StepContact" xml:space="preserve"><value>Contact</value></data>
   <data name="Signup.BusinessPhoneType" xml:space="preserve"><value>Phone type</value></data>
   <data name="Signup.PhoneTypeMobile" xml:space="preserve"><value>Mobile</value></data>
   <data name="Signup.PhoneTypeLandline" xml:space="preserve"><value>Landline</value></data>
@@ -2942,7 +2889,7 @@
   <data name="Signup.NeighborhoodManualHint" xml:space="preserve"><value>If not listed, you can type the neighborhood name manually.</value></data>
   <data name="Signup.StreetManualHint" xml:space="preserve"><value>If not listed, you can type the street name manually.</value></data>
   <data name="Signup.PostalCode" xml:space="preserve"><value>Postal code</value></data>
-  <data name="Signup.StepAddress" xml:space="preserve"><value>Address details</value></data>
+  <data name="Signup.StepAddress" xml:space="preserve"><value>Address</value></data>
   <data name="Signup.Slug" xml:space="preserve"><value>Subdomain</value></data>
   <data name="Signup.SlugHelp" xml:space="preserve"><value>Your sign-in address:</value></data>
   <data name="Signup.OwnerFullName" xml:space="preserve"><value>Full name</value></data>
@@ -2954,33 +2901,19 @@
   <data name="Signup.ContinueToPayment" xml:space="preserve"><value>Complete registration and continue to payment</value></data>
   <data name="Signup.SubmitRegistration" xml:space="preserve"><value>Submit registration</value></data>
   <data name="Signup.CreateAccount" xml:space="preserve"><value>Create account</value></data>
-  <data name="Signup.PendingTitle" xml:space="preserve"><value>Your account is almost ready</value></data>
+  <data name="Signup.PendingTitle" xml:space="preserve"><value>Your registration was received</value></data>
   <data name="Signup.PendingSubtitle" xml:space="preserve"><value>We received your details. Complete the payment step to continue.</value></data>
-  <data name="Signup.PendingSubtitleAwaitingPayment" xml:space="preserve"><value>We received your details. Your registration is awaiting payment.</value></data>
-  <data name="Signup.PendingCheckoutNote" xml:space="preserve"><value>After payment is complete, your restaurant panel will be prepared.</value></data>
+  <data name="Signup.PendingSubtitleAwaitingPayment" xml:space="preserve"><value>Your details are saved. The payment step must be completed before your restaurant panel can be prepared.</value></data>
   <data name="Signup.PendingBackHome" xml:space="preserve"><value>Back to homepage</value></data>
   <data name="Signup.ContinueToCheckout" xml:space="preserve"><value>Continue to payment</value></data>
   <data name="Signup.ViewRegistrationSummary" xml:space="preserve"><value>View registration summary</value></data>
-  <data name="Signup.PendingLabelRestaurant" xml:space="preserve"><value>Your restaurant</value></data>
-  <data name="Signup.PendingLabelOrderHubAddress" xml:space="preserve"><value>Your Wasla address</value></data>
   <data name="Signup.OpenTenantAddressTitle" xml:space="preserve"><value>Open {0}</value></data>
-  <data name="Signup.PendingLabelPackage" xml:space="preserve"><value>Your package</value></data>
-  <data name="Signup.PendingLabelPaymentPeriod" xml:space="preserve"><value>Payment period</value></data>
-  <data name="Signup.PendingNextStepsTitle" xml:space="preserve"><value>After payment is complete:</value></data>
-  <data name="Signup.PendingNextStep1" xml:space="preserve"><value>Your restaurant panel is created</value></data>
-  <data name="Signup.PendingNextStep2" xml:space="preserve"><value>Your admin account is activated</value></data>
-  <data name="Signup.PendingNextStep3" xml:space="preserve"><value>You can start connecting your platforms</value></data>
   <data name="Signup.PendingTestNote" xml:space="preserve"><value>In the test environment, the payment step will be simulated.</value></data>
   <data name="Signup.PanelReadyTitle" xml:space="preserve"><value>Your panel is ready</value></data>
   <data name="Signup.PanelReadyBody" xml:space="preserve"><value>Your restaurant panel has been created. You can now sign in from your dedicated Wasla address.</value></data>
   <data name="Signup.GoToPanel" xml:space="preserve"><value>Go to panel</value></data>
   <data name="Signup.PaymentReceivedPreparingTitle" xml:space="preserve"><value>Payment received</value></data>
   <data name="Signup.PaymentReceivedPreparingMessage" xml:space="preserve"><value>Your payment was received. Your restaurant panel is being prepared.</value></data>
-  <data name="Signup.PaymentReceivedPreparingSubtitle" xml:space="preserve"><value>Your restaurant panel is being prepared.</value></data>
-  <data name="Signup.PaymentReceivedPreparingBody" xml:space="preserve"><value>Once setup is complete, you will be able to sign in from your Wasla address.</value></data>
-  <data name="Signup.PendingRegistrationDetails" xml:space="preserve"><value>Registration details</value></data>
-  <data name="Signup.PendingLabelPaymentStatus" xml:space="preserve"><value>Payment status</value></data>
-  <data name="Signup.PendingLabelProvisioningStatus" xml:space="preserve"><value>Setup status</value></data>
   <data name="Signup.PendingLabelBusinessPhone" xml:space="preserve"><value>Business phone</value></data>
   <data name="Signup.PendingLabelBusinessEmail" xml:space="preserve"><value>Business email</value></data>
   <data name="Signup.PendingLabelOwnerName" xml:space="preserve"><value>Account owner</value></data>
@@ -2992,15 +2925,11 @@
   <data name="Signup.PaymentStatusFailed" xml:space="preserve"><value>Payment failed</value></data>
   <data name="Signup.PaymentStatusCancelled" xml:space="preserve"><value>Cancelled</value></data>
   <data name="Signup.PaymentStatusExpired" xml:space="preserve"><value>Expired</value></data>
-  <data name="Signup.ProvisioningStatusPending" xml:space="preserve"><value>Setup pending</value></data>
-  <data name="Signup.ProvisioningStatusInProgress" xml:space="preserve"><value>Setup in progress</value></data>
-  <data name="Signup.ProvisioningStatusComplete" xml:space="preserve"><value>Setup complete</value></data>
   <data name="Checkout.ReviewTitle" xml:space="preserve"><value>Payment summary</value></data>
   <data name="Checkout.RegistrationSummaryTitle" xml:space="preserve"><value>Registration summary</value></data>
   <data name="Checkout.ReviewSubtitle" xml:space="preserve"><value>Review your selected package and restaurant details. In this test environment, the payment outcome will be simulated.</value></data>
-  <data name="Checkout.ReviewSubtitleAwaitingPayment" xml:space="preserve"><value>Review your selected package and restaurant details. Payment is not taken on this page; your registration stays pending until payment is received.</value></data>
+  <data name="Checkout.ReviewSubtitleAwaitingPayment" xml:space="preserve"><value>Check your business and account details. Your chosen plan and its current price are part of the registration summary.</value></data>
   <data name="Checkout.SimulationNotice" xml:space="preserve"><value>Real payment integration is not active yet. Payment outcome is simulated on this screen.</value></data>
-  <data name="Checkout.SectionPackageInfo" xml:space="preserve"><value>Package details</value></data>
   <data name="Checkout.SectionRestaurantInfo" xml:space="preserve"><value>Restaurant details</value></data>
   <data name="Checkout.SectionAccountOwner" xml:space="preserve"><value>Account owner</value></data>
   <data name="Checkout.SectionRegistration" xml:space="preserve"><value>Registration summary</value></data>
@@ -3016,21 +2945,19 @@
   <data name="Checkout.SuccessTitle" xml:space="preserve"><value>Payment simulated as successful</value></data>
   <data name="Checkout.SuccessMessage" xml:space="preserve"><value>Payment was simulated as successful.</value></data>
   <data name="Checkout.SuccessNextPhase" xml:space="preserve"><value>Your restaurant panel will be prepared in the next step.</value></data>
-  <data name="Checkout.PanelReadyTitle" xml:space="preserve"><value>Your panel is ready</value></data>
   <data name="Checkout.PanelReadyMessage" xml:space="preserve"><value>Your payment is complete and your restaurant panel has been created.</value></data>
   <data name="Checkout.GoToPanel" xml:space="preserve"><value>Go to restaurant panel</value></data>
-  <data name="Checkout.PaymentReceivedPreparingTitle" xml:space="preserve"><value>Payment received</value></data>
   <data name="Checkout.PaymentReceivedPreparingMessage" xml:space="preserve"><value>Your payment was received. Your restaurant panel is being prepared.</value></data>
   <data name="Checkout.FailedTitle" xml:space="preserve"><value>Payment simulated as failed</value></data>
   <data name="Checkout.FailedMessage" xml:space="preserve"><value>Payment was simulated as failed.</value></data>
   <data name="Checkout.FailedNoWorkspace" xml:space="preserve"><value>Your restaurant panel was not created. You can try the payment step again if you wish.</value></data>
   <data name="Checkout.PaymentNotCompletedTitle" xml:space="preserve"><value>Payment not completed</value></data>
   <data name="Checkout.PaymentNotCompletedMessage" xml:space="preserve"><value>Payment for this registration was not completed, so your restaurant panel was not created.</value></data>
-  <data name="Checkout.CancelledTitle" xml:space="preserve"><value>Registration cancelled</value></data>
-  <data name="Checkout.CancelledMessage" xml:space="preserve"><value>Registration was cancelled. You can register again if you wish.</value></data>
+  <data name="Checkout.CancelledTitle" xml:space="preserve"><value>Your registration was cancelled</value></data>
+  <data name="Checkout.CancelledMessage" xml:space="preserve"><value>If you want to continue, you can start a new registration.</value></data>
   <data name="Checkout.TryAgain" xml:space="preserve"><value>Return to payment step</value></data>
   <data name="Checkout.ReturnToRegistrationSummary" xml:space="preserve"><value>Return to registration summary</value></data>
-  <data name="Checkout.RegisterAgain" xml:space="preserve"><value>Register again</value></data>
+  <data name="Checkout.RegisterAgain" xml:space="preserve"><value>Start a new registration</value></data>
   <data name="Checkout.StatusAlreadyPaid" xml:space="preserve"><value>Payment has already been simulated as successful for this registration.</value></data>
   <data name="Checkout.StatusPaymentReceived" xml:space="preserve"><value>Payment for this registration has been received.</value></data>
   <data name="Checkout.StatusCancelled" xml:space="preserve"><value>This registration has been cancelled.</value></data>
@@ -3099,12 +3026,13 @@
   <data name="PrintBridge.Auto.SavedUnverified" xml:space="preserve"><value>Settings saved, but the connection could not be verified yet.</value></data>
   <data name="PrintBridge.Auto.Failed" xml:space="preserve"><value>Setup could not be completed. Please try again or use manual setup.</value></data>
   <data name="PrintBridge.Auto.InstallationAlreadyRegistered" xml:space="preserve"><value>Print Bridge on this computer is already registered as an active device. Use "Reconnect existing device" instead of setting up a new device, or remove the old device record first.</value></data>
+  <data name="PrintBridge.Auto.InstallationRegisteredToAnotherTenant" xml:space="preserve"><value>Print Bridge on this computer is still connected to another restaurant. To move it here, open this setup link on that computer while Print Bridge is still connected, and confirm the change in Print Bridge. If its connection to the other restaurant no longer works, that restaurant must first remove the device on its Print Bridge devices page.</value></data>
   <data name="PrintBridge.Auto.Expired" xml:space="preserve"><value>This setup link expired. Generate a new one.</value></data>
   <data name="PrintBridge.Auto.SessionError" xml:space="preserve"><value>Could not start setup. Please try again.</value></data>
   <data name="PrintBridge.Auto.TryAgain" xml:space="preserve"><value>Try opening again</value></data>
   <data name="PrintBridge.Auto.Download" xml:space="preserve"><value>Download Wasla Print Bridge</value></data>
   <data name="PrintBridge.Auto.UseManual" xml:space="preserve"><value>Connect manually</value></data>
-  <data name="PrintBridge.Auto.NotOpening" xml:space="preserve"><value>Didn't open? Make sure Wasla Print Bridge is installed and has been run once.</value></data>
+  <data name="PrintBridge.Auto.NotOpening" xml:space="preserve"><value>Didn't open? Make sure Wasla Print Bridge is installed on this computer.</value></data>
   <data name="PrintBridge.Auto.InstalledHint" xml:space="preserve"><value>Didn't open automatically?</value></data>
   <data name="PrintBridge.Auto.OpenManualSetup" xml:space="preserve"><value>Connect manually with the Web Panel URL and a device token</value></data>
   <data name="PrintBridge.Auto.ManualSectionTitle" xml:space="preserve"><value>Connect manually</value></data>
@@ -3115,19 +3043,19 @@
   <data name="PrintBridge.Auto.ReplaceTokenConfirmationRequired" xml:space="preserve"><value>Confirmation is required before replacing the current active device token.</value></data>
   <data name="PrintBridge.Auto.TokenRotationNotice" xml:space="preserve"><value>Automatic setup creates a new token for {0}; the old token will stop working.</value></data>
   <data name="PrintBridge.Auto.ManualTokenFailed" xml:space="preserve"><value>The token action could not be completed.</value></data>
-  <data name="PrintBridge.FirstInstall.Download.Title" xml:space="preserve"><value>Download the Windows application package</value></data>
-  <data name="PrintBridge.FirstInstall.Download.Requirement" xml:space="preserve"><value>Print Bridge is a Windows 10 and 11 application. You'll extract the downloaded ZIP file and run Wasla.PrintBridge.exe on the computer your receipt printer is connected to.</value></data>
+  <data name="PrintBridge.FirstInstall.Download.Title" xml:space="preserve"><value>Download Print Bridge setup</value></data>
+  <data name="PrintBridge.FirstInstall.Download.Requirement" xml:space="preserve"><value>Print Bridge is an application for 64-bit Windows 10 and 11. You'll run its setup on the computer your receipt printer is connected to; installing it needs administrator permission.</value></data>
   <data name="PrintBridge.FirstInstall.Download.File" xml:space="preserve"><value>File: {0}</value></data>
   <data name="PrintBridge.FirstInstall.NotWindows" xml:space="preserve"><value>This doesn't look like a Windows computer. Open this page on the Windows computer your receipt printer is connected to and finish the setup there. Nothing is downloaded unless you choose to.</value></data>
-  <data name="PrintBridge.FirstInstall.DownloadStarted" xml:space="preserve"><value>Download started. When your browser has saved the ZIP file, follow step 2.</value></data>
+  <data name="PrintBridge.FirstInstall.DownloadStarted" xml:space="preserve"><value>Download started. When your browser has saved the setup file, follow step 2.</value></data>
   <data name="PrintBridge.FirstInstall.AlreadyInstalled" xml:space="preserve"><value>Print Bridge is already installed</value></data>
   <data name="PrintBridge.FirstInstall.Download.Button" xml:space="preserve"><value>Download Print Bridge</value></data>
-  <data name="PrintBridge.FirstInstall.Download.Missing" xml:space="preserve"><value>The Print Bridge package hasn't been published here yet, so it can't be downloaded from this page. If Print Bridge is already installed, you can continue below, or set this up later.</value></data>
-  <data name="PrintBridge.FirstInstall.Prepare.Title" xml:space="preserve"><value>Prepare Print Bridge</value></data>
-  <data name="PrintBridge.FirstInstall.Prepare.Extract" xml:space="preserve"><value>Extract the downloaded ZIP file to a folder, for example C:\Wasla\PrintBridge.</value></data>
-  <data name="PrintBridge.FirstInstall.Prepare.Run" xml:space="preserve"><value>Run Wasla.PrintBridge.exe once and leave it open. After that, this page can open Print Bridge for you.</value></data>
-  <data name="PrintBridge.FirstInstall.Prepare.Runtime" xml:space="preserve"><value>This package needs the .NET 8 Desktop Runtime. If Windows asks for it, allow the installation or get it from Microsoft's website, then run Print Bridge again.</value></data>
-  <data name="PrintBridge.FirstInstall.Prepare.Done" xml:space="preserve"><value>I downloaded and opened Print Bridge</value></data>
+  <data name="PrintBridge.FirstInstall.Download.Missing" xml:space="preserve"><value>Print Bridge setup hasn't been published here yet, so it can't be downloaded from this page. If Print Bridge is already installed, you can continue below, or set this up later.</value></data>
+  <data name="PrintBridge.FirstInstall.Prepare.Title" xml:space="preserve"><value>Install Print Bridge</value></data>
+  <data name="PrintBridge.FirstInstall.Prepare.RunSetup" xml:space="preserve"><value>Open the downloaded file, {0}, and follow the setup. Windows asks for administrator permission, because setup installs Print Bridge and its printing service for everyone who uses this computer.</value></data>
+  <data name="PrintBridge.FirstInstall.Prepare.Run" xml:space="preserve"><value>When setup has finished, choose "Launch" on its last page, or open Wasla Print Bridge from the Start menu. After that it starts by itself whenever someone signs in to Windows.</value></data>
+  <data name="PrintBridge.FirstInstall.Prepare.Runtime" xml:space="preserve"><value>If this computer doesn't have the Microsoft Edge WebView2 Runtime yet, setup installs it too; that needs an internet connection.</value></data>
+  <data name="PrintBridge.FirstInstall.Prepare.Done" xml:space="preserve"><value>I installed and opened Print Bridge</value></data>
   <data name="PrintBridge.FirstInstall.Connect.Automatic.Title" xml:space="preserve"><value>Automatic connection</value></data>
   <data name="PrintBridge.FirstInstall.Connect.Automatic.Body" xml:space="preserve"><value>Opens Print Bridge on this computer and connects it to Wasla as a new device. Your browser may ask whether to open the app.</value></data>
   <data name="PrintBridge.FirstInstall.Connect.Automatic.Button" xml:space="preserve"><value>Open Print Bridge and connect</value></data>
@@ -3167,7 +3095,7 @@
   <data name="PrintBridge.Auto.ReconnectDevicePlaceholder" xml:space="preserve"><value>Select a device</value></data>
   <data name="PrintBridge.Auto.ReconnectMachineLabel" xml:space="preserve"><value>Machine:</value></data>
   <data name="PrintBridge.Auto.ReconnectConnectionNotice" xml:space="preserve"><value>This creates a new connection for the selected device. The old connection will no longer work.</value></data>
-  <data name="PrintBridge.Auto.ReconnectConfirm" xml:space="preserve"><value>Create a new connection for the selected device? The old connection will no longer work.</value></data>
+  <data name="PrintBridge.Auto.ReconnectConfirm" xml:space="preserve"><value>When the connection is completed in Print Bridge, this device's old connection stops working. If it is not completed, the old connection keeps working.</value></data>
   <data name="PrintBridge.Auto.ReconnectTokenWarning" xml:space="preserve"><value>Reconnect creates a new token for the selected device and invalidates that device's previous token.</value></data>
   <data name="PrintBridge.Auto.SelectReconnectDevice" xml:space="preserve"><value>Select the device to reconnect before continuing.</value></data>
   <data name="PrintBridge.Auto.DeviceSelectionRequired" xml:space="preserve"><value>Selecting a device is required to reconnect an existing device.</value></data>
@@ -3198,7 +3126,6 @@
   <data name="PrintBridge.DeviceRemoveDangerTitle" xml:space="preserve"><value>Remove this device?</value></data>
   <data name="PrintBridge.DeviceRemoveConfirmMessage" xml:space="preserve"><value>The token for “{0}” will be revoked and its Print Bridge connection will stop. Print history will not be deleted.</value></data>
   <data name="PrintBridge.DeviceRemoveConfirm" xml:space="preserve"><value>Remove device</value></data>
-  <data name="PrintBridge.DeviceRemoveCancel" xml:space="preserve"><value>Cancel</value></data>
   <data name="PrintBridge.DeviceDisableRemoveExplanation" xml:space="preserve"><value>Disable is temporary and reversible. Remove retires the device, revokes its token, hides it from setup/management flows, and preserves history.</value></data>
   <data name="PrintBridge.DeviceRemoveSucceeded" xml:space="preserve"><value>Device removed. Print history is preserved.</value></data>
   <data name="PrintBridge.DeviceAlreadyRemoved" xml:space="preserve"><value>This device has already been removed.</value></data>
@@ -3276,6 +3203,8 @@
   <data name="Auth.AccessDenied.Title" xml:space="preserve"><value>Access denied</value></data>
   <data name="Auth.AccessDenied.Description" xml:space="preserve"><value>You are signed in, but you do not have permission for this page or action.</value></data>
   <data name="Auth.AccessDenied.GoToStartPage" xml:space="preserve"><value>Go to my start page</value></data>
+  <data name="Auth.Logout.Failed" xml:space="preserve"><value>Logout could not be completed. Your session may still be open. Please try again.</value></data>
+  <data name="Auth.Logout.TryAgain" xml:space="preserve"><value>Try again</value></data>
   <data name="Navigation.UserSettings" xml:space="preserve"><value>Users</value></data>
   <data name="TenantUsers.Title" xml:space="preserve"><value>Team &amp; Permissions</value></data>
   <data name="TenantUsers.Subtitle" xml:space="preserve"><value>Manage restaurant team roles and access status.</value></data>
@@ -3474,9 +3403,7 @@
   <data name="Demo.StartTitle" xml:space="preserve"><value>Let's try Wasla</value></data>
   <data name="Demo.StartBody" xml:space="preserve"><value>Practice the order flow without affecting your real orders.</value></data>
   <data name="Demo.ApproveTitle" xml:space="preserve"><value>Accept the order</value></data>
-  <data name="Demo.ApproveBody" xml:space="preserve"><value>Accept the order from here.</value></data>
-  <data name="Demo.PrepareTitle" xml:space="preserve"><value>Start preparation</value></data>
-  <data name="Demo.PrepareBody" xml:space="preserve"><value>Move the accepted order into preparation.</value></data>
+  <data name="Demo.ApproveBody" xml:space="preserve"><value>Accept the order from here. Accepting it starts preparation.</value></data>
   <data name="Demo.ReadyTitle" xml:space="preserve"><value>Mark it ready</value></data>
   <data name="Demo.ReadyBody" xml:space="preserve"><value>When the order is ready, mark it here.</value></data>
   <data name="Demo.SuccessTitle" xml:space="preserve"><value>You managed your first order</value></data>
@@ -3565,7 +3492,7 @@
   <data name="GuidedSetup.Platform.SetUpLater" xml:space="preserve"><value>Set up later</value></data>
   <data name="GuidedSetup.PrintBridge.Title" xml:space="preserve"><value>Connect your receipt printer</value></data>
   <data name="GuidedSetup.PrintBridge.Body" xml:space="preserve"><value>Wasla Print Bridge is a Windows app for the computer your printer is connected to. It prints the order receipts Wasla creates on the printer you choose.</value></data>
-  <data name="GuidedSetup.PrintBridge.Install" xml:space="preserve"><value>Download the Windows application package below, extract it and run Print Bridge once; then connect with "{0}" or manually.</value></data>
+  <data name="GuidedSetup.PrintBridge.Install" xml:space="preserve"><value>Download Print Bridge setup below, run it and open Print Bridge; then connect with "{0}" or manually.</value></data>
   <data name="GuidedSetup.PrintBridge.Secure" xml:space="preserve"><value>Opening Print Bridge from this page connects it to this account automatically and securely. If it doesn't open, connect manually: create a device token here and paste it, with the Wasla Web Panel URL, into Print Bridge's Settings.</value></data>
   <data name="GuidedSetup.PrintBridge.Printer" xml:space="preserve"><value>Then choose your printer in the Print Bridge settings and use "Print test receipt" to print a test receipt.</value></data>
   <data name="GuidedSetup.PrintBridge.Later" xml:space="preserve"><value>If your printer or computer isn't ready yet, you can finish this step later.</value></data>
@@ -3603,9 +3530,9 @@
   <data name="Help.PlatformManage.Check" xml:space="preserve"><value>To test a connection, check the "{0}" column: it updates as new orders sync. If you see an error count or a temporary pause warning, check your API details.</value></data>
   <data name="Help.PrintBridge.Title" xml:space="preserve"><value>Installing and connecting Print Bridge</value></data>
   <data name="Help.PrintBridge.Intro" xml:space="preserve"><value>Wasla Print Bridge is the Windows app that sends receipts to your printer. Install it on the computer the printer is connected to.</value></data>
-  <data name="Help.PrintBridge.Step1" xml:space="preserve"><value>On the Windows computer your receipt printer is connected to, open the Print Bridge setup page and download the Windows application package (ZIP).</value></data>
-  <data name="Help.PrintBridge.Step2" xml:space="preserve"><value>Extract the ZIP file to a folder.</value></data>
-  <data name="Help.PrintBridge.Step3" xml:space="preserve"><value>Run Wasla.PrintBridge.exe once. If Windows asks for the .NET 8 Desktop Runtime, install it.</value></data>
+  <data name="Help.PrintBridge.Step1" xml:space="preserve"><value>On the Windows computer your receipt printer is connected to, open the Print Bridge setup page and download Print Bridge setup.</value></data>
+  <data name="Help.PrintBridge.Step2" xml:space="preserve"><value>Run the setup file. Windows asks for administrator permission; setup installs Print Bridge and its printing service, and the Microsoft Edge WebView2 Runtime if it is missing.</value></data>
+  <data name="Help.PrintBridge.Step3" xml:space="preserve"><value>When setup has finished, open Wasla Print Bridge ("Launch" on setup's last page, or the Start menu). It starts by itself whenever someone signs in to Windows.</value></data>
   <data name="Help.PrintBridge.Step4" xml:space="preserve"><value>On the setup page, choose how to connect: "{0}" opens the app and connects it automatically (recommended), or connect manually by pasting a device token and the Wasla Web Panel URL into Print Bridge's Settings. Never share the device token.</value></data>
   <data name="Help.PrintBridge.Step5" xml:space="preserve"><value>In Print Bridge, open the Printer tab, choose your receipt printer, click "Save printer", then "Print test receipt".</value></data>
   <data name="Help.PrintBridge.Step6" xml:space="preserve"><value>Once Wasla verifies the connection, get to know your device: its page shows the connection, and it's where you regenerate its token or remove it. See "{0}" below.</value></data>
@@ -3636,9 +3563,9 @@
   <data name="Help.LiveScreen.Title" xml:space="preserve"><value>Live Screen overview</value></data>
   <data name="Help.LiveScreen.Body" xml:space="preserve"><value>The Live Screen is for following incoming orders in the kitchen and at the counter in real time. View orders as {0}, {1} or {2}, and get sound and browser notifications for new orders.</value></data>
   <data name="Help.Approve.Title" xml:space="preserve"><value>Approving an order</value></data>
-  <data name="Help.Approve.Body" xml:space="preserve"><value>When a new order arrives, check it and select "{0}"; the approval is sent to the platform. If you can't fulfil the order, use "{1}".</value></data>
-  <data name="Help.Prepare.Title" xml:space="preserve"><value>Starting preparation</value></data>
-  <data name="Help.Prepare.Body" xml:space="preserve"><value>On an approved order, select "{0}" to show your team that preparation has started.</value></data>
+  <data name="Help.Approve.Body" xml:space="preserve"><value>When a new order arrives, check it and select "{0}"; the approval is sent to the platform and the order moves into preparation. If you can't fulfil the order, use "{1}".</value></data>
+  <data name="Help.Prepare.Title" xml:space="preserve"><value>Preparation</value></data>
+  <data name="Help.Prepare.Body" xml:space="preserve"><value>An approved order is shown as "{0}" while your team prepares it. There is no separate step to start preparation; when the order is ready, select "{1}".</value></data>
   <data name="Help.Ready.Title" xml:space="preserve"><value>Marking an order ready</value></data>
   <data name="Help.Ready.Body" xml:space="preserve"><value>When the order is ready, select "{0}". This is the restaurant's last action on the order; the platform is notified.</value></data>
   <data name="Help.CourierPickup.Title" xml:space="preserve"><value>Courier pickup</value></data>
@@ -3667,11 +3594,9 @@
   <data name="GuidedSetup.Training.Step.Intro.Title" xml:space="preserve"><value>Order training on the Live Screen</value></data>
   <data name="GuidedSetup.Training.Step.Intro.Body" xml:space="preserve"><value>New orders appear here as cards and move forward as you work on them. Start a practice order to try the flow. It is marked {6} and only you can see it: it is not sent to Trendyol GO or Yemeksepeti, not printed, and not counted in your orders or reports.</value></data>
   <data name="GuidedSetup.Training.Step.New.Title" xml:space="preserve"><value>A practice order has arrived</value></data>
-  <data name="GuidedSetup.Training.Step.New.Body" xml:space="preserve"><value>The practice order marked {6} is waiting as a new order. Accept it with the {1} button on its card.</value></data>
-  <data name="GuidedSetup.Training.Step.Accepted.Title" xml:space="preserve"><value>Start preparing</value></data>
-  <data name="GuidedSetup.Training.Step.Accepted.Body" xml:space="preserve"><value>The order is accepted. Press {2} when the kitchen starts on it.</value></data>
+  <data name="GuidedSetup.Training.Step.New.Body" xml:space="preserve"><value>The practice order marked {6} is waiting as a new order. Accept it with the {1} button on its card; it moves straight to {2}.</value></data>
   <data name="GuidedSetup.Training.Step.Preparing.Title" xml:space="preserve"><value>Mark the order ready</value></data>
-  <data name="GuidedSetup.Training.Step.Preparing.Body" xml:space="preserve"><value>When the order is packed, press {3}. This is the restaurant's last step.</value></data>
+  <data name="GuidedSetup.Training.Step.Preparing.Body" xml:space="preserve"><value>The order is accepted and in {2}. When it is packed, press {3}. This is the restaurant's last step.</value></data>
   <data name="GuidedSetup.Training.Step.Ready.Title" xml:space="preserve"><value>The courier collects the order</value></data>
   <data name="GuidedSetup.Training.Step.Ready.Body" xml:space="preserve"><value>You don't need to press anything else. The platform's courier collects the order, and its status changes to {4} automatically.</value></data>
   <data name="GuidedSetup.Training.Step.OnTheWay.Title" xml:space="preserve"><value>The order is on the way</value></data>
@@ -3776,6 +3701,11 @@
   <data name="Admin.Ops.Migrations.ReadOnlyNote" xml:space="preserve"><value>This page only reads; migrations are applied with the CLI as part of the release procedure.</value></data>
   <data name="Admin.Ops.Mode.Title" xml:space="preserve"><value>Operational mode</value></data>
   <data name="Admin.Ops.Mode.Live" xml:space="preserve"><value>Live</value></data>
+  <data name="Admin.Ops.Product" xml:space="preserve"><value>Product</value></data>
+  <data name="Admin.Ops.Product.Orders" xml:space="preserve"><value>Wasla Orders</value></data>
+  <data name="Admin.Ops.Product.Pos" xml:space="preserve"><value>Wasla POS</value></data>
+  <data name="Admin.Ops.Product.MovingToPos" xml:space="preserve"><value>Moving to POS</value></data>
+  <data name="Admin.Ops.Product.MovingToOrders" xml:space="preserve"><value>Moving back to Orders</value></data>
   <data name="Admin.Ops.Mode.Setup" xml:space="preserve"><value>Setup</value></data>
   <data name="Admin.Ops.Automation.OrderSync" xml:space="preserve"><value>Order sync</value></data>
   <data name="Admin.Ops.Automation.AutoApprove" xml:space="preserve"><value>Auto-approve</value></data>
@@ -4353,4 +4283,730 @@
   <data name="Admin.ContactMessages.Previous" xml:space="preserve"><value>Previous</value></data>
   <data name="Admin.ContactMessages.Next" xml:space="preserve"><value>Next</value></data>
   <data name="Admin.ContactMessages.PageOf" xml:space="preserve"><value>Page {0} of {1}</value></data>
+  <data name="Orders.LiveScreen.LoadFailed" xml:space="preserve"><value>Orders could not be loaded</value></data>
+  <data name="Orders.LiveScreen.LoadFailedDescription" xml:space="preserve"><value>The screen keeps trying automatically. Check the internet connection, or try again now.</value></data>
+  <data name="Orders.LiveScreen.ReloadPage" xml:space="preserve"><value>Reload page</value></data>
+  <data name="Orders.NotificationSettingsLoadTimedOut" xml:space="preserve"><value>Notification settings did not load in time, so the new-order sound and browser notifications are off for now. Reload the page to try again.</value></data>
+  <data name="Signup.StepReview" xml:space="preserve"><value>Summary</value></data>
+  <data name="Signup.Flow.StepCounter" xml:space="preserve"><value>Step {0} of {1}</value></data>
+  <data name="Signup.Flow.BackTo" xml:space="preserve"><value>Back: {0}</value></data>
+  <data name="Signup.Flow.PlanTitle" xml:space="preserve"><value>Which plan would you like to start with?</value></data>
+  <data name="Signup.Flow.PlanLead" xml:space="preserve"><value>Choose your plan and billing period. You can change your choice until you complete the registration.</value></data>
+  <data name="Signup.Flow.PlanPriceMeta" xml:space="preserve"><value>{0} · {1}</value></data>
+  <data name="Signup.Flow.EnterpriseQuestion" xml:space="preserve"><value>Need several locations or a custom integration?</value></data>
+  <data name="Signup.Flow.EnterpriseLink" xml:space="preserve"><value>Request an Enterprise quote</value></data>
+  <data name="Signup.Flow.ToRestaurant" xml:space="preserve"><value>Continue to business details</value></data>
+  <data name="Signup.Flow.RestaurantTitle" xml:space="preserve"><value>Your restaurant</value></data>
+  <data name="Signup.Flow.RestaurantLead" xml:space="preserve"><value>Let's create your panel address and note how to reach your business. You set up platform connections in the panel after payment.</value></data>
+  <data name="Signup.Flow.SectionBusiness" xml:space="preserve"><value>Business</value></data>
+  <data name="Signup.Flow.SubtypesFor" xml:space="preserve"><value>Subtypes for {0}</value></data>
+  <data name="Signup.Flow.SectionPanelAddress" xml:space="preserve"><value>Panel address</value></data>
+  <data name="Signup.Flow.PanelAddressHint" xml:space="preserve"><value>You will sign in to your restaurant panel at this address.</value></data>
+  <data name="Signup.Flow.SlugRules" xml:space="preserve"><value>Use lowercase letters (a-z), digits, hyphens (-) and underscores (_).</value></data>
+  <data name="Signup.Flow.AddressHint" xml:space="preserve"><value>For now, only businesses in Türkiye can register.</value></data>
+  <data name="Signup.Flow.AddressMore" xml:space="preserve"><value>Add an address note and a map link</value></data>
+  <data name="Signup.Flow.ToOwner" xml:space="preserve"><value>Continue to the owner account</value></data>
+  <data name="Signup.Flow.OwnerLead" xml:space="preserve"><value>You will be the first person to sign in to your restaurant panel. We verify your mobile phone by SMS in the next step; you can add your staff in the panel after setup.</value></data>
+  <data name="Signup.Flow.SectionPerson" xml:space="preserve"><value>Your details</value></data>
+  <data name="Signup.Flow.OwnerEmailHelp" xml:space="preserve"><value>You will sign in to the panel with this email address. When the panel is ready, we also send the notice here.</value></data>
+  <data name="Signup.Flow.OwnerMobile" xml:space="preserve"><value>Mobile phone</value></data>
+  <data name="Signup.Flow.PasswordRuleLength" xml:space="preserve"><value>At least 8 characters</value></data>
+  <data name="Signup.Flow.PasswordRuleMatch" xml:space="preserve"><value>Both passwords match</value></data>
+  <data name="Signup.Flow.RuleMet" xml:space="preserve"><value>met</value></data>
+  <data name="Signup.Flow.RuleUnmet" xml:space="preserve"><value>not met</value></data>
+  <data name="Signup.Flow.ToReview" xml:space="preserve"><value>Continue to the summary</value></data>
+  <data name="Signup.Flow.ReviewTitle" xml:space="preserve"><value>Check your details</value></data>
+  <data name="Signup.Flow.ReviewLead" xml:space="preserve"><value>Use Edit to change a section; what you entered is kept.</value></data>
+  <data name="Signup.Flow.ErrorSummaryTitle" xml:space="preserve"><value>Fix these fields to continue</value></data>
+  <data name="Signup.Receipt.Title" xml:space="preserve"><value>Your registration</value></data>
+  <data name="Signup.Receipt.Now" xml:space="preserve"><value>Now</value></data>
+  <data name="Signup.Receipt.StateDone" xml:space="preserve"><value>completed</value></data>
+  <data name="Signup.Receipt.StateCurrent" xml:space="preserve"><value>current step</value></data>
+  <data name="Signup.Receipt.StateUpcoming" xml:space="preserve"><value>not started</value></data>
+  <data name="Signup.Receipt.HintPlan" xml:space="preserve"><value>Plan and billing period</value></data>
+  <data name="Signup.Receipt.HintRestaurant" xml:space="preserve"><value>Business, panel address and address</value></data>
+  <data name="Signup.Receipt.HintOwner" xml:space="preserve"><value>Name, email and password</value></data>
+  <data name="Signup.Receipt.HintReview" xml:space="preserve"><value>Check the details and complete the registration</value></data>
+  <data name="Signup.Receipt.DueToday" xml:space="preserve"><value>Due today</value></data>
+  <data name="Signup.Receipt.PlanLine" xml:space="preserve"><value>{0} · {1}</value></data>
+  <data name="Signup.Receipt.PriceLine" xml:space="preserve"><value>{0}, {1}</value></data>
+  <data name="Signup.Receipt.StripDetail" xml:space="preserve"><value>{0}, {1}, {2}</value></data>
+  <data name="Signup.Receipt.PeriodMonthly" xml:space="preserve"><value>monthly</value></data>
+  <data name="Signup.Receipt.PeriodYearly" xml:space="preserve"><value>yearly</value></data>
+  <data name="Signup.Receipt.PeriodNoteMonthly" xml:space="preserve"><value>{0} plan, 1-month period. Renews automatically every month.</value></data>
+  <data name="Signup.Receipt.PeriodNoteYearly" xml:space="preserve"><value>{0} plan, 12-month period. Renews automatically every 12 months.</value></data>
+  <data name="Signup.Receipt.ChoosePlan" xml:space="preserve"><value>Choose a plan</value></data>
+  <data name="Signup.Strip.Continue" xml:space="preserve"><value>Continue</value></data>
+  <data name="Signup.Strip.OpenSummary" xml:space="preserve"><value>Show your registration details</value></data>
+  <data name="Signup.Pay.Title" xml:space="preserve"><value>Subscription summary</value></data>
+  <data name="Signup.Pay.PlanRow" xml:space="preserve"><value>{0} plan, {1}</value></data>
+  <data name="Signup.Pay.Vat" xml:space="preserve"><value>VAT</value></data>
+  <data name="Signup.Pay.VatIncluded" xml:space="preserve"><value>Included</value></data>
+  <data name="Signup.Pay.VatExcluded" xml:space="preserve"><value>Not included</value></data>
+  <data name="Signup.Pay.Period" xml:space="preserve"><value>Period</value></data>
+  <data name="Signup.Pay.PeriodMonthly" xml:space="preserve"><value>1 month</value></data>
+  <data name="Signup.Pay.PeriodYearly" xml:space="preserve"><value>12 months</value></data>
+  <data name="Signup.Pay.AutoRenew" xml:space="preserve"><value>Automatic renewal</value></data>
+  <data name="Signup.Pay.RenewMonthly" xml:space="preserve"><value>Every month</value></data>
+  <data name="Signup.Pay.RenewYearly" xml:space="preserve"><value>Every 12 months</value></data>
+  <data name="Signup.Review.Amount" xml:space="preserve"><value>Amount</value></data>
+  <data name="Signup.Review.NotProvidedOptional" xml:space="preserve"><value>Not added (optional)</value></data>
+  <data name="Signup.Review.PasswordSet" xml:space="preserve"><value>Set</value></data>
+  <data name="Signup.Review.BusinessTypeLine" xml:space="preserve"><value>{0}: {1}</value></data>
+  <data name="Signup.Review.AddressBuilding" xml:space="preserve"><value>No. {0}</value></data>
+  <data name="Signup.Review.AddressFloor" xml:space="preserve"><value>Floor {0}</value></data>
+  <data name="Signup.Review.AddressDoor" xml:space="preserve"><value>Apt. {0}</value></data>
+  <data name="Signup.Phone.CodeLabel" xml:space="preserve"><value>Verification code</value></data>
+  <data name="Signup.Phone.CodePlaceholder" xml:space="preserve"><value>Enter the code</value></data>
+  <data name="Validation.PlanRequired" xml:space="preserve"><value>Choose a plan to continue.</value></data>
+  <data name="Signup.Draft.Missing" xml:space="preserve"><value>Your registration session has expired. For your security, the details you entered were removed; please start again.</value></data>
+  <data name="Signup.Draft.Submitted" xml:space="preserve"><value>This registration has already been submitted.</value></data>
+  <data name="Signup.Draft.ValidationFailed" xml:space="preserve"><value>Please correct the highlighted fields.</value></data>
+  <data name="Signup.Draft.Incomplete" xml:space="preserve"><value>Complete every step before you continue.</value></data>
+  <data name="Signup.Draft.InvalidRequest" xml:space="preserve"><value>The request could not be processed. Reload the page and try again.</value></data>
+  <data name="Signup.Phone.OwnerIncomplete" xml:space="preserve"><value>Save the account owner details before requesting a verification code.</value></data>
+  <data name="Signup.Phone.AlreadyVerified" xml:space="preserve"><value>This phone number is already verified.</value></data>
+  <data name="Signup.Phone.NotVerified" xml:space="preserve"><value>Verify your mobile phone number to continue.</value></data>
+  <data name="Signup.Phone.CodeIncorrect" xml:space="preserve"><value>The code is incorrect. Please try again.</value></data>
+  <data name="Signup.Phone.CodeExpired" xml:space="preserve"><value>The code has expired. Request a new code.</value></data>
+  <data name="Signup.Phone.CodeFormatInvalid" xml:space="preserve"><value>Enter the 6-digit code.</value></data>
+  <data name="Signup.Phone.NoActiveCode" xml:space="preserve"><value>There is no active code. Request a new code.</value></data>
+  <data name="Signup.Phone.ResendNotAvailable" xml:space="preserve"><value>Please wait before requesting a new code.</value></data>
+  <data name="Signup.Phone.Locked" xml:space="preserve"><value>Too many incorrect attempts. Wait a while, then request a new code.</value></data>
+  <data name="Signup.Phone.SendLimitReached" xml:space="preserve"><value>Too many codes have been sent. Please try again later.</value></data>
+  <data name="Signup.Phone.DeliveryFailed" xml:space="preserve"><value>The code could not be sent. Check your number and try again.</value></data>
+  <data name="Signup.Phone.Unavailable" xml:space="preserve"><value>Phone verification is not available right now. Please contact support.</value></data>
+  <data name="Signup.Phone.CapacityReached" xml:space="preserve"><value>Phone verification is temporarily unavailable. Please try again in a few minutes.</value></data>
+  <data name="Validation.MobilePhoneRequired" xml:space="preserve"><value>Mobile phone number is required.</value></data>
+  <data name="Validation.MobilePhoneInvalid" xml:space="preserve"><value>Enter a valid Turkish mobile number, for example 532 123 45 67.</value></data>
+  <data name="Validation.BusinessPhoneTooLong" xml:space="preserve">
+    <value>The phone number is too long. Enter at most 10 digits after +90, without an extension.</value>
+  </data>
+  <data name="Signup.StepPhone" xml:space="preserve"><value>Phone verification</value></data>
+  <data name="Signup.Receipt.HintPhone" xml:space="preserve"><value>Verification by SMS</value></data>
+  <data name="Signup.Receipt.PhoneVerified" xml:space="preserve"><value>Verified</value></data>
+  <data name="Signup.Receipt.PlanPrice" xml:space="preserve"><value>Plan price</value></data>
+  <data name="Signup.Receipt.PeriodLineMonthly" xml:space="preserve"><value>{0} plan, monthly billing period.</value></data>
+  <data name="Signup.Receipt.PeriodLineYearly" xml:space="preserve"><value>{0} plan, yearly billing period.</value></data>
+  <data name="Signup.Flow.ToPhone" xml:space="preserve"><value>Send verification code</value></data>
+  <data name="Signup.Flow.OwnerPhoneHelp" xml:space="preserve"><value>We will send a verification code to this number by SMS. It can differ from the business phone.</value></data>
+  <data name="Signup.Flow.PasswordKept" xml:space="preserve"><value>Your password is saved. Leave these fields empty to keep it.</value></data>
+  <data name="Signup.Flow.SlugChecking" xml:space="preserve"><value>Checking…</value></data>
+  <data name="Signup.Flow.SlugAvailable" xml:space="preserve"><value>{0} is available right now. It is checked again when you submit the registration.</value></data>
+  <data name="Signup.Flow.SlugCheckFailed" xml:space="preserve"><value>The address could not be checked right now. It is checked again when you submit the registration.</value></data>
+  <data name="Signup.Flow.AddressTakenTitle" xml:space="preserve"><value>The panel address is no longer available</value></data>
+  <data name="Signup.Flow.AddressTakenBody" xml:space="preserve"><value>{0} was taken by another registration while you were checking your details. Choose a new address; your other details and your phone verification are kept.</value></data>
+  <data name="Signup.Flow.NetworkError" xml:space="preserve"><value>We could not connect. Check your internet connection and try again.</value></data>
+  <data name="Signup.Flow.ServerError" xml:space="preserve"><value>Something went wrong. Please try again in a moment.</value></data>
+  <data name="Signup.Flow.Reload" xml:space="preserve"><value>Reload the page</value></data>
+  <data name="Signup.Flow.StartAgain" xml:space="preserve"><value>Start again</value></data>
+  <data name="Signup.Flow.OpenRegistration" xml:space="preserve"><value>See the status of your registration</value></data>
+  <data name="Signup.Flow.NoScript" xml:space="preserve"><value>The registration steps need JavaScript. Turn on JavaScript in your browser and reload the page.</value></data>
+  <data name="Signup.Flow.PhoneUnavailableTitle" xml:space="preserve"><value>Registration cannot be completed right now</value></data>
+  <data name="Signup.Phone.Title" xml:space="preserve"><value>Verify your phone</value></data>
+  <data name="Signup.Phone.TitleVerified" xml:space="preserve"><value>Your phone is verified</value></data>
+  <data name="Signup.Phone.LeadSent" xml:space="preserve"><value>We sent a verification code to your mobile phone by SMS. You can continue to the summary once the code is verified.</value></data>
+  <data name="Signup.Phone.LeadNotSent" xml:space="preserve"><value>We will send a verification code to your mobile phone by SMS.</value></data>
+  <data name="Signup.Phone.LeadVerified" xml:space="preserve"><value>Your mobile phone is verified. You can now check your details.</value></data>
+  <data name="Signup.Phone.NumberLabel" xml:space="preserve"><value>The code goes to</value></data>
+  <data name="Signup.Phone.NumberLabelSent" xml:space="preserve"><value>The code was sent to</value></data>
+  <data name="Signup.Phone.VerifiedNumberLabel" xml:space="preserve"><value>Verified number</value></data>
+  <data name="Signup.Phone.ChangeNumber" xml:space="preserve"><value>Change phone number</value></data>
+  <data name="Signup.Phone.ChangeLead" xml:space="preserve"><value>Enter the mobile number that should receive the code.</value></data>
+  <data name="Signup.Phone.ChangeHelp" xml:space="preserve"><value>We will send a code to the new number. The previous number's verification no longer counts.</value></data>
+  <data name="Signup.Phone.SendToNumber" xml:space="preserve"><value>Send the code to this number</value></data>
+  <data name="Signup.Phone.Send" xml:space="preserve"><value>Send code</value></data>
+  <data name="Signup.Phone.Resend" xml:space="preserve"><value>Send a new code</value></data>
+  <data name="Signup.Phone.Verify" xml:space="preserve"><value>Verify and continue to the summary</value></data>
+  <data name="Signup.Phone.Sending" xml:space="preserve"><value>Sending the code…</value></data>
+  <data name="Signup.Phone.Sent" xml:space="preserve"><value>Code sent at {0}.</value></data>
+  <data name="Signup.Phone.ResendIn" xml:space="preserve"><value>You can request a new code in {0}.</value></data>
+  <data name="Signup.Phone.DeliveryFailedTitle" xml:space="preserve"><value>The SMS could not be sent</value></data>
+  <data name="Signup.Phone.SupportLine" xml:space="preserve"><value>If the problem continues, write to {0}.</value></data>
+  <data name="Signup.Phone.ShareWarning" xml:space="preserve"><value>Do not share the code from the SMS with anyone. Wasla never asks for it by phone or email.</value></data>
+  <data name="Signup.Phone.FakeOutboxLink" xml:space="preserve"><value>Development: view the test codes sent</value></data>
+  <data name="Signup.Review.ReverifyNote" xml:space="preserve"><value>If you change the mobile phone, you need to verify the new number by SMS again.</value></data>
+  <data name="Signup.Pay.SupportLine" xml:space="preserve"><value>For questions about your subscription or to cancel it, write to {0}.</value></data>
+  <data name="Layout.Reports" xml:space="preserve"><value>Reports</value></data>
+  <data name="Reports.Title" xml:space="preserve"><value>Reports</value></data>
+  <data name="Reports.Subtitle" xml:space="preserve"><value>A summary of your orders for the selected period</value></data>
+  <data name="Reports.FiltersLabel" xml:space="preserve"><value>Report filters</value></data>
+  <data name="Reports.PeriodLabel" xml:space="preserve"><value>Period</value></data>
+  <data name="Reports.Preset.Today" xml:space="preserve"><value>Today</value></data>
+  <data name="Reports.Preset.Yesterday" xml:space="preserve"><value>Yesterday</value></data>
+  <data name="Reports.Preset.Last7Days" xml:space="preserve"><value>Last 7 days</value></data>
+  <data name="Reports.Preset.Last30Days" xml:space="preserve"><value>Last 30 days</value></data>
+  <data name="Reports.Preset.Custom" xml:space="preserve"><value>Custom range</value></data>
+  <data name="Reports.AllPlatforms" xml:space="preserve"><value>All platforms</value></data>
+  <data name="Reports.PlatformLabel" xml:space="preserve"><value>Platform</value></data>
+  <data name="Reports.CompareLabel" xml:space="preserve"><value>Compare with the previous period</value></data>
+  <data name="Reports.ResetFilters" xml:space="preserve"><value>Reset filters</value></data>
+  <data name="Reports.Filter" xml:space="preserve"><value>Filter</value></data>
+  <data name="Reports.Apply" xml:space="preserve"><value>Apply</value></data>
+  <data name="Reports.Cancel" xml:space="preserve"><value>Cancel</value></data>
+  <data name="Reports.Close" xml:space="preserve"><value>Close</value></data>
+  <data name="Reports.StartDate" xml:space="preserve"><value>Start</value></data>
+  <data name="Reports.EndDate" xml:space="preserve"><value>End</value></data>
+  <data name="Reports.SectionsLabel" xml:space="preserve"><value>Report sections</value></data>
+  <data name="Reports.Section.Overview" xml:space="preserve"><value>Overview</value></data>
+  <data name="Reports.Section.Platforms" xml:space="preserve"><value>Platforms</value></data>
+  <data name="Reports.Section.Cancellations" xml:space="preserve"><value>Cancellations</value></data>
+  <data name="Reports.DayCount" xml:space="preserve"><value>{0} days</value></data>
+  <data name="Reports.PartialPeriod" xml:space="preserve"><value>Includes today, the day is not over</value></data>
+  <data name="Reports.CompletePeriod" xml:space="preserve"><value>Complete period</value></data>
+  <data name="Reports.AsOf" xml:space="preserve"><value>As of {0}</value></data>
+  <data name="Reports.TotalOrders" xml:space="preserve"><value>Total orders</value></data>
+  <data name="Reports.Outcome.Delivered" xml:space="preserve"><value>Delivered</value></data>
+  <data name="Reports.Outcome.InProgress" xml:space="preserve"><value>In progress</value></data>
+  <data name="Reports.Outcome.Cancelled" xml:space="preserve"><value>Cancelled or rejected</value></data>
+  <data name="Reports.Outcome.Failed" xml:space="preserve"><value>Failed</value></data>
+  <data name="Reports.Outcome.Other" xml:space="preserve"><value>Other</value></data>
+  <data name="Reports.CompletedValue" xml:space="preserve"><value>Completed order value</value></data>
+  <data name="Reports.DeliveredOrdersCount" xml:space="preserve"><value>{0} delivered orders</value></data>
+  <data name="Reports.NoDeliveredOrders" xml:space="preserve"><value>No orders were delivered in this period</value></data>
+  <data name="Reports.AverageCompletedValue" xml:space="preserve"><value>Average completed order</value></data>
+  <data name="Reports.AverageNoDelivered" xml:space="preserve"><value>Not calculated, no orders were delivered</value></data>
+  <data name="Reports.AllOrderValue" xml:space="preserve"><value>All order value</value></data>
+  <data name="Reports.AllOrderValueHint" xml:space="preserve"><value>Includes cancelled, failed and unfinished orders</value></data>
+  <data name="Reports.ValueDisclaimer" xml:space="preserve"><value>Amounts are the order values the platforms report. They are not profit, payouts or net income.</value></data>
+  <data name="Reports.DailyTrend" xml:space="preserve"><value>Daily trend</value></data>
+  <data name="Reports.DailyTrendHint" xml:space="preserve"><value>By the day orders were placed, with their current status</value></data>
+  <data name="Reports.ViewLabel" xml:space="preserve"><value>View</value></data>
+  <data name="Reports.ViewChart" xml:space="preserve"><value>Chart</value></data>
+  <data name="Reports.ViewTable" xml:space="preserve"><value>Table</value></data>
+  <data name="Reports.OtherStatuses" xml:space="preserve"><value>Other statuses</value></data>
+  <data name="Reports.TodayNotFinished" xml:space="preserve"><value>Today, the day is not over</value></data>
+  <data name="Reports.OrdersPerDay" xml:space="preserve"><value>Orders per day</value></data>
+  <data name="Reports.CompletedValuePerDay" xml:space="preserve"><value>Completed order value per day</value></data>
+  <data name="Reports.CancellationsPerDay" xml:space="preserve"><value>Cancelled or rejected orders per day</value></data>
+  <data name="Reports.SingleDayNotice" xml:space="preserve"><value>One day is selected. The daily trend appears for periods of two days or more.</value></data>
+  <data name="Reports.NoOrderDayNote" xml:space="preserve"><value>{0}: no orders</value></data>
+  <data name="Reports.NoOrderDaysNote" xml:space="preserve"><value>No orders on {0} days</value></data>
+  <data name="Reports.Day" xml:space="preserve"><value>Day</value></data>
+  <data name="Reports.OrderCount" xml:space="preserve"><value>Orders</value></data>
+  <data name="Reports.PlatformShare" xml:space="preserve"><value>Platform share</value></data>
+  <data name="Reports.PlatformShareHint" xml:space="preserve"><value>By number of orders</value></data>
+  <data name="Reports.PlatformReportLink" xml:space="preserve"><value>Platform report</value></data>
+  <data name="Reports.Highlights" xml:space="preserve"><value>Period highlights</value></data>
+  <data name="Reports.BusiestDay" xml:space="preserve"><value>Busiest day</value></data>
+  <data name="Reports.OrdersCountValue" xml:space="preserve"><value>{0} orders</value></data>
+  <data name="Reports.TopValueDay" xml:space="preserve"><value>Highest completed value</value></data>
+  <data name="Reports.ZeroOrderDays" xml:space="preserve"><value>Days without orders</value></data>
+  <data name="Reports.PlatformComparison" xml:space="preserve"><value>Platform comparison</value></data>
+  <data name="Reports.PlatformComparisonHint" xml:space="preserve"><value>Same period and same status definitions</value></data>
+  <data name="Reports.OrderShare" xml:space="preserve"><value>Order share</value></data>
+  <data name="Reports.ValueShare" xml:space="preserve"><value>Completed value share</value></data>
+  <data name="Reports.PlatformTableCaption" xml:space="preserve"><value>Figures by platform</value></data>
+  <data name="Reports.Platform" xml:space="preserve"><value>Platform</value></data>
+  <data name="Reports.CancellationRate" xml:space="preserve"><value>Cancellation or rejection rate</value></data>
+  <data name="Reports.Total" xml:space="preserve"><value>Total</value></data>
+  <data name="Reports.PlatformDailyTitle" xml:space="preserve"><value>Daily orders by platform</value></data>
+  <data name="Reports.ShowingOnePlatform" xml:space="preserve"><value>Showing {0} only.</value></data>
+  <data name="Reports.ShowAllPlatforms" xml:space="preserve"><value>Show all platforms</value></data>
+  <data name="Reports.CancellationRateSentence" xml:space="preserve"><value>{0} of all orders ({1} / {2})</value></data>
+  <data name="Reports.CancellationsCombinedNote" xml:space="preserve"><value>Cancelled and rejected orders are counted together.</value></data>
+  <data name="Reports.CancellationRateDefinition" xml:space="preserve"><value>The rate is divided by all orders in the period, orders in progress included.</value></data>
+  <data name="Reports.RateByPlatform" xml:space="preserve"><value>Rate by platform</value></data>
+  <data name="Reports.DailyCancellations" xml:space="preserve"><value>Daily cancellations and rejections</value></data>
+  <data name="Reports.DailyCancellationsHint" xml:space="preserve"><value>By the day orders were placed</value></data>
+  <data name="Reports.NoCancellationsTitle" xml:space="preserve"><value>No cancelled or rejected orders in this period</value></data>
+  <data name="Reports.NoCancellationsText" xml:space="preserve"><value>There is nothing to classify for this selection.</value></data>
+  <data name="Reports.MissingDataNote" xml:space="preserve"><value>Older records, and orders a platform reported without these details, may have no classification or reason. Missing information does not mean it did not happen.</value></data>
+  <data name="Reports.Ending.Title" xml:space="preserve"><value>How these orders ended</value></data>
+  <data name="Reports.Ending.Hint" xml:space="preserve"><value>Every cancelled or rejected order is counted in exactly one group.</value></data>
+  <data name="Reports.Ending.KnownRejected" xml:space="preserve"><value>Known rejections</value></data>
+  <data name="Reports.Ending.KnownRejectedHint" xml:space="preserve"><value>Rejected through Wasla.</value></data>
+  <data name="Reports.Ending.KnownCancelled" xml:space="preserve"><value>Known cancellations</value></data>
+  <data name="Reports.Ending.KnownCancelledHint" xml:space="preserve"><value>Cancelled through Wasla, or reported by the platform as not coming from the restaurant.</value></data>
+  <data name="Reports.Ending.Unknown" xml:space="preserve"><value>Rejection or cancellation not known</value></data>
+  <data name="Reports.Ending.UnknownHint" xml:space="preserve"><value>Wasla cannot tell which of the two these orders were.</value></data>
+  <data name="Reports.Ending.RestaurantOrigin" xml:space="preserve"><value>Restaurant ended it on the platform</value></data>
+  <data name="Reports.Ending.NoOrigin" xml:space="preserve"><value>No origin recorded</value></data>
+  <data name="Reports.Ending.OriginNote" xml:space="preserve"><value>A known origin is not always a known action: an order the restaurant ended on the platform may have been rejected or cancelled.</value></data>
+  <data name="Reports.Ending.ShareNote" xml:space="preserve"><value>Percentages are of all cancelled or rejected orders in this selection.</value></data>
+  <data name="Reports.Ending.ByPlatform" xml:space="preserve"><value>By platform</value></data>
+  <data name="Reports.Reasons.Title" xml:space="preserve"><value>Reasons</value></data>
+  <data name="Reports.Reasons.Coverage" xml:space="preserve"><value>Cancelled or rejected with a reason: {0} / {1} ({2})</value></data>
+  <data name="Reports.Reasons.Missing" xml:space="preserve"><value>No reason recorded</value></data>
+  <data name="Reports.Reasons.Code" xml:space="preserve"><value>Code {0}</value></data>
+  <data name="Reports.Reasons.NoneRecorded" xml:space="preserve"><value>No reasons have been recorded for the orders in this selection.</value></data>
+  <data name="Reports.Reasons.NoList" xml:space="preserve"><value>Wasla records no reason codes for this platform yet.</value></data>
+  <data name="Reports.Reasons.Denominator" xml:space="preserve"><value>Percentages are of each platform's cancelled or rejected orders, including those with no reason.</value></data>
+  <data name="Reports.Reasons.CauseNote" xml:space="preserve"><value>A reason describes why an order ended. It does not say who cancelled it.</value></data>
+  <data name="Reports.CancellationReason.Unlabelled" xml:space="preserve"><value>Reason code {0}</value></data>
+  <data name="Reports.CancellationReason.TrendyolYemek.69" xml:space="preserve"><value>System fraud</value></data>
+  <data name="Reports.CancellationReason.TrendyolYemek.601" xml:space="preserve"><value>Wrong address</value></data>
+  <data name="Reports.CancellationReason.TrendyolYemek.602" xml:space="preserve"><value>Not at the address</value></data>
+  <data name="Reports.CancellationReason.TrendyolYemek.603" xml:space="preserve"><value>Fraud</value></data>
+  <data name="Reports.CancellationReason.TrendyolYemek.604" xml:space="preserve"><value>Customer asked to cancel</value></data>
+  <data name="Reports.CancellationReason.TrendyolYemek.605" xml:space="preserve"><value>Order late, customer no longer wants it</value></data>
+  <data name="Reports.CancellationReason.TrendyolYemek.606" xml:space="preserve"><value>Customer asked to cancel / seller agreed</value></data>
+  <data name="Reports.CancellationReason.TrendyolYemek.607" xml:space="preserve"><value>Address and location do not match</value></data>
+  <data name="Reports.CancellationReason.TrendyolYemek.608" xml:space="preserve"><value>Cash on delivery, insufficient balance</value></data>
+  <data name="Reports.CancellationReason.TrendyolYemek.609" xml:space="preserve"><value>Wrong or missing item added</value></data>
+  <data name="Reports.CancellationReason.TrendyolYemek.610" xml:space="preserve"><value>Forgot to add a note</value></data>
+  <data name="Reports.CancellationReason.TrendyolYemek.611" xml:space="preserve"><value>Long delivery estimate</value></data>
+  <data name="Reports.CancellationReason.TrendyolYemek.624" xml:space="preserve"><value>High demand / no courier</value></data>
+  <data name="Reports.CancellationReason.TrendyolYemek.625" xml:space="preserve"><value>Not accepted</value></data>
+  <data name="Reports.CancellationReason.TrendyolYemek.626" xml:space="preserve"><value>Outside the delivery area</value></data>
+  <data name="Reports.CancellationReason.TrendyolYemek.641" xml:space="preserve"><value>Accident</value></data>
+  <data name="Reports.CancellationReason.TrendyolYemek.642" xml:space="preserve"><value>Due to high demand / no courier</value></data>
+  <data name="Reports.CancellationReason.TrendyolYemek.643" xml:space="preserve"><value>Road closed / no alternative route</value></data>
+  <data name="Reports.CancellationReason.TrendyolYemek.644" xml:space="preserve"><value>Courier-related</value></data>
+  <data name="Reports.CancellationReason.TrendyolYemek.645" xml:space="preserve"><value>Courier-related</value></data>
+  <data name="Reports.CancellationReason.TrendyolYemek.647" xml:space="preserve"><value>Items were damaged</value></data>
+  <data name="Reports.CancellationReason.TrendyolYemek.648" xml:space="preserve"><value>Courier-related: ID problem at the site entrance</value></data>
+  <data name="Reports.CancellationReason.TrendyolYemek.661" xml:space="preserve"><value>Admin system down</value></data>
+  <data name="Reports.CancellationReason.TrendyolYemek.662" xml:space="preserve"><value>Courier app down</value></data>
+  <data name="Reports.CancellationReason.TrendyolYemek.663" xml:space="preserve"><value>Seller panel down</value></data>
+  <data name="Reports.CancellationReason.TrendyolYemek.681" xml:space="preserve"><value>Fraudulent phone number</value></data>
+  <data name="Reports.CancellationReason.TrendyolYemek.682" xml:space="preserve"><value>Fraudulent delivery address</value></data>
+  <data name="Reports.ComparisonTitle" xml:space="preserve"><value>Two complete periods of equal length</value></data>
+  <data name="Reports.ComparisonHint" xml:space="preserve"><value>By the day orders were placed, with their current status</value></data>
+  <data name="Reports.ThisPeriod" xml:space="preserve"><value>This period</value></data>
+  <data name="Reports.PreviousPeriod" xml:space="preserve"><value>Previous period</value></data>
+  <data name="Reports.CompletedPeriodDays" xml:space="preserve"><value>{0} days, complete</value></data>
+  <data name="Reports.Metric" xml:space="preserve"><value>Measure</value></data>
+  <data name="Reports.Difference" xml:space="preserve"><value>Difference</value></data>
+  <data name="Reports.Change" xml:space="preserve"><value>Change</value></data>
+  <data name="Reports.NotComparable" xml:space="preserve"><value>Not comparable</value></data>
+  <data name="Reports.ComparisonChartHint" xml:space="preserve"><value>Both periods are aligned by day number</value></data>
+  <data name="Reports.DayIndex" xml:space="preserve"><value>Day {0}</value></data>
+  <data name="Reports.ComparisonNeedsComplete" xml:space="preserve"><value>This period cannot be compared because today is not over. Comparisons use complete periods of equal length only.</value></data>
+  <data name="Reports.PickCompleteDays" xml:space="preserve"><value>Use the last {0} complete days</value></data>
+  <data name="Reports.ComparisonUnavailable" xml:space="preserve"><value>The previous period is outside the available dates, so no comparison can be made.</value></data>
+  <data name="Reports.NoOrdersTitle" xml:space="preserve"><value>No orders in this period</value></data>
+  <data name="Reports.NoOrdersHint" xml:space="preserve"><value>No orders are stored for the selected period and platform. Try another period or all platforms.</value></data>
+  <data name="Reports.InvalidTitle" xml:space="preserve"><value>This selection cannot produce a report</value></data>
+  <data name="Reports.FailureTitle" xml:space="preserve"><value>The report could not be loaded</value></data>
+  <data name="Reports.FailureHint" xml:space="preserve"><value>The server could not be reached. Your period and platform are kept. This does not mean you have no orders.</value></data>
+  <data name="Reports.Retry" xml:space="preserve"><value>Try again</value></data>
+  <data name="Reports.Loading" xml:space="preserve"><value>Loading the report</value></data>
+  <data name="Reports.UpdatedSummary" xml:space="preserve"><value>Report updated: {0}, {1} orders</value></data>
+  <data name="Reports.Export.Button" xml:space="preserve"><value>Export</value></data>
+  <data name="Reports.Export.MenuLabel" xml:space="preserve"><value>Export format</value></data>
+  <data name="Reports.Export.Scope" xml:space="preserve"><value>Selected period and platform: summary, platforms and daily rows.</value></data>
+  <data name="Reports.Export.Csv" xml:space="preserve"><value>CSV</value></data>
+  <data name="Reports.Export.CsvHint" xml:space="preserve"><value>Data file for spreadsheets and other tools</value></data>
+  <data name="Reports.Export.Pdf" xml:space="preserve"><value>PDF</value></data>
+  <data name="Reports.Export.PdfHint" xml:space="preserve"><value>Printable report with charts and tables</value></data>
+  <data name="Reports.Export.Xlsx" xml:space="preserve"><value>Excel (.xlsx)</value></data>
+  <data name="Reports.Export.XlsxHint" xml:space="preserve"><value>Workbook with summary, platform and daily sheets</value></data>
+  <data name="Reports.Export.Preparing" xml:space="preserve"><value>Preparing the {0} file…</value></data>
+  <data name="Reports.Export.Ready" xml:space="preserve"><value>The {0} file was created.</value></data>
+  <data name="Reports.Export.Failed" xml:space="preserve"><value>The file could not be created. The report on this page is unchanged; try again.</value></data>
+  <data name="Reports.Export.AlreadyRunning" xml:space="preserve"><value>An export of yours is already being prepared. Wait for it to finish, then try again.</value></data>
+  <data name="Reports.Export.Busy" xml:space="preserve"><value>Too many exports are being prepared right now. Try again in a moment.</value></data>
+  <data name="Reports.Export.UnknownFormat" xml:space="preserve"><value>Choose CSV, PDF or Excel (.xlsx).</value></data>
+  <data name="Reports.Export.Unavailable" xml:space="preserve"><value>Export is available once the report has loaded.</value></data>
+  <data name="Reports.Export.DocumentTitle" xml:space="preserve"><value>Orders report</value></data>
+  <data name="Reports.Export.Restaurant" xml:space="preserve"><value>Restaurant</value></data>
+  <data name="Reports.Export.Selection" xml:space="preserve"><value>Period selected</value></data>
+  <data name="Reports.Export.FirstDay" xml:space="preserve"><value>First day</value></data>
+  <data name="Reports.Export.LastDay" xml:space="preserve"><value>Last day</value></data>
+  <data name="Reports.Export.DayCount" xml:space="preserve"><value>Days</value></data>
+  <data name="Reports.Export.PeriodStatus" xml:space="preserve"><value>Period status</value></data>
+  <data name="Reports.Export.Currency" xml:space="preserve"><value>Currency</value></data>
+  <data name="Reports.Export.TimeZone" xml:space="preserve"><value>Time zone</value></data>
+  <data name="Reports.Export.GeneratedAt" xml:space="preserve"><value>Created</value></data>
+  <data name="Reports.Export.SummarySheet" xml:space="preserve"><value>Summary</value></data>
+  <data name="Reports.Export.DailySheet" xml:space="preserve"><value>Daily</value></data>
+  <data name="Reports.Export.Value" xml:space="preserve"><value>Value</value></data>
+  <data name="Reports.Export.Definition" xml:space="preserve"><value>Definition</value></data>
+  <data name="Reports.Export.Notes" xml:space="preserve"><value>Notes</value></data>
+  <data name="Reports.Export.WithCurrency" xml:space="preserve"><value>{0} ({1})</value></data>
+  <data name="Reports.Export.PageNumber" xml:space="preserve"><value>Page {0} of {1}</value></data>
+  <data name="Reports.Export.Definition.OrderCount" xml:space="preserve"><value>Every stored order placed in the period, whatever its status. Each order counts once.</value></data>
+  <data name="Reports.Export.Definition.Delivered" xml:space="preserve"><value>Orders with the status Delivered.</value></data>
+  <data name="Reports.Export.Definition.InProgress" xml:space="preserve"><value>Orders that are new, being prepared, ready for pickup or on the way.</value></data>
+  <data name="Reports.Export.Definition.Cancelled" xml:space="preserve"><value>Cancelled orders. Rejections are stored as cancellations, so they are included.</value></data>
+  <data name="Reports.Export.Definition.Failed" xml:space="preserve"><value>Orders with the status Failed.</value></data>
+  <data name="Reports.Export.Definition.Other" xml:space="preserve"><value>Orders in a status Wasla no longer uses.</value></data>
+  <data name="Reports.Export.Definition.CancellationRate" xml:space="preserve"><value>Cancelled or rejected orders divided by all orders of the period, orders in progress included.</value></data>
+  <data name="Reports.Export.Definition.CompletedValue" xml:space="preserve"><value>Sum of the order totals the platforms reported for delivered orders.</value></data>
+  <data name="Reports.Export.Definition.AverageCompletedValue" xml:space="preserve"><value>Completed order value divided by delivered orders, rounded to two decimals.</value></data>
+  <data name="Reports.Export.Definition.AllOrderValue" xml:space="preserve"><value>Sum of the order totals the platforms reported for all orders, cancelled, failed and unfinished ones included.</value></data>
+  <data name="Reports.Export.Note.Partial" xml:space="preserve"><value>The period includes today, which is not over: today's figures and the period totals are not final.</value></data>
+  <data name="Reports.Export.Note.Values" xml:space="preserve"><value>Amounts are the order totals the platforms reported, in {0}. They are not payments received, settled revenue, profit or payouts: Wasla stores no commissions, fees, refunds or settlements.</value></data>
+  <data name="Reports.Export.Note.TimeBasis" xml:space="preserve"><value>Days are local days in {0}. Each order counts on the day it was placed.</value></data>
+  <data name="Reports.Export.Note.CurrentStatus" xml:space="preserve"><value>Each order counts with the status it had when this file was created; a later status change also changes past days.</value></data>
+  <data name="Reports.Export.Note.NotDefined" xml:space="preserve"><value>A figure that cannot be calculated (an average without delivered orders, a rate without orders) has no value. It is never shown as 0.</value></data>
+  <data name="Reports.Export.Note.Practice" xml:space="preserve"><value>Practice orders from guided setup are not orders and are not included.</value></data>
+  <data name="Reports.FilterError.UnknownPreset" xml:space="preserve"><value>The selected period is not recognised.</value></data>
+  <data name="Reports.FilterError.StartDateInvalid" xml:space="preserve"><value>Enter a valid start date.</value></data>
+  <data name="Reports.FilterError.EndDateInvalid" xml:space="preserve"><value>Enter a valid end date.</value></data>
+  <data name="Reports.FilterError.DatesRequireCustomPreset" xml:space="preserve"><value>Dates can be used with a custom range only.</value></data>
+  <data name="Reports.FilterError.CustomRangeIncomplete" xml:space="preserve"><value>Enter both a start and an end date.</value></data>
+  <data name="Reports.FilterError.RangeInverted" xml:space="preserve"><value>The end date cannot be before the start date.</value></data>
+  <data name="Reports.FilterError.RangeTooLong" xml:space="preserve"><value>You can select at most {0} days.</value></data>
+  <data name="Reports.FilterError.RangeInFuture" xml:space="preserve"><value>A day after today cannot be selected.</value></data>
+  <data name="Reports.FilterError.PlatformInvalid" xml:space="preserve"><value>The selected platform is not recognised.</value></data>
+  <data name="Reports.FilterError.DuplicateParameter" xml:space="preserve"><value>The link contains the same filter more than once.</value></data>
+  <data name="Confirm.Cancel" xml:space="preserve"><value>Cancel</value></data>
+  <data name="Confirm.Unavailable" xml:space="preserve"><value>The confirmation could not be opened. Reload the page and try again.</value></data>
+  <data name="Confirm.ResultUnknownTitle" xml:space="preserve"><value>The result could not be confirmed</value></data>
+  <data name="Orders.ApproveConfirmAction" xml:space="preserve"><value>Approve order</value></data>
+  <data name="Orders.MarkReadyConfirmAction" xml:space="preserve"><value>Mark ready</value></data>
+  <data name="Orders.RejectConfirmAction" xml:space="preserve"><value>Reject order</value></data>
+  <data name="Orders.RejectPlainConfirmMessage" xml:space="preserve"><value>The order is cancelled on the platform and marked Cancelled in Wasla. This cannot be undone.</value></data>
+  <data name="Orders.ConfirmHint" xml:space="preserve"><value>You can turn this confirmation off in the Live Screen settings.</value></data>
+  <data name="Orders.Approving" xml:space="preserve"><value>Approving…</value></data>
+  <data name="Orders.MarkingReady" xml:space="preserve"><value>Marking ready…</value></data>
+  <data name="Orders.Rejecting" xml:space="preserve"><value>Rejecting…</value></data>
+  <data name="Orders.ActionChecking" xml:space="preserve"><value>The result could not be confirmed. Checking the order…</value></data>
+  <data name="Orders.ActionStillWaiting" xml:space="preserve"><value>The result could not be confirmed. The order is still waiting; check the platform panel before trying again.</value></data>
+  <data name="Orders.ActionUnverified" xml:space="preserve"><value>The result could not be confirmed. Check the order's status.</value></data>
+  <data name="Orders.Print.Unverified" xml:space="preserve"><value>We could not confirm the print request. Check the receipt status before trying again.</value></data>
+  <data name="Orders.Print.ReprintConfirmationRequired" xml:space="preserve"><value>This order's receipt status has changed, so no new receipt was created. Use Reprint to request another copy.</value></data>
+  <data name="Orders.ConfirmStale" xml:space="preserve"><value>This order was updated by another action and is now {0}. This action can no longer be done.</value></data>
+  <data name="Orders.ConfirmGone" xml:space="preserve"><value>This order is no longer on the screen. This action can no longer be done.</value></data>
+  <data name="Orders.ActionPreference.Heading" xml:space="preserve"><value>Order actions</value></data>
+  <data name="Orders.ActionPreference.Label" xml:space="preserve"><value>Ask before Approve and Mark ready</value></data>
+  <data name="Orders.ActionPreference.Help" xml:space="preserve"><value>When off, these two actions are sent right away. Reject and reprint always ask.</value></data>
+  <data name="Orders.ActionPreference.Saving" xml:space="preserve"><value>Saving…</value></data>
+  <data name="Orders.ActionPreference.Saved" xml:space="preserve"><value>Saved</value></data>
+  <data name="Orders.ActionPreference.SaveFailed" xml:space="preserve"><value>Could not be saved. The setting did not change.</value></data>
+  <data name="Orders.ActionPreference.Retry" xml:space="preserve"><value>Try again</value></data>
+  <data name="Orders.Print.ConfirmReprintMessage" xml:space="preserve"><value>A new print request is created for this order and sent to the Print Bridge queue.</value></data>
+  <data name="PrintBridge.TokenRegenerateConfirmTitle" xml:space="preserve"><value>Regenerate this device's token?</value></data>
+  <data name="PrintBridge.TokenRegenerateConfirmMessage" xml:space="preserve"><value>The old token stops working immediately. This device cannot print until Print Bridge is updated with the new token.</value></data>
+  <data name="PrintBridge.TokenRegenerateConfirmAction" xml:space="preserve"><value>Regenerate token</value></data>
+  <data name="PrintBridge.TokenRegenerating" xml:space="preserve"><value>Regenerating token…</value></data>
+  <data name="PrintBridge.TokenUncertainMessage" xml:space="preserve"><value>The token may have changed and the new token could not be shown. Check the device's connection and regenerate the token again if needed.</value></data>
+  <data name="PrintBridge.DeviceRemoving" xml:space="preserve"><value>Removing device…</value></data>
+  <data name="PrintBridge.DeviceRemoveUncertainMessage" xml:space="preserve"><value>We could not confirm whether the device was removed. Reload the page before trying again.</value></data>
+  <data name="PrintBridge.DeviceRemoveFailedTitle" xml:space="preserve"><value>The device could not be removed</value></data>
+  <data name="PrintBridge.Auto.ReconnectConfirmTitle" xml:space="preserve"><value>Create a new connection?</value></data>
+  <data name="PrintBridge.Auto.ReconnectConfirmAction" xml:space="preserve"><value>Start connection</value></data>
+  <data name="Signup.Address.NeighborhoodLabel" xml:space="preserve">
+    <value>Neighbourhood / village</value>
+  </data>
+  <data name="Signup.Address.StreetLabel" xml:space="preserve">
+    <value>Street or address line</value>
+  </data>
+  <data name="Signup.Address.NeighborhoodPlaceholder" xml:space="preserve">
+    <value>Neighbourhood or village name</value>
+  </data>
+  <data name="Signup.Address.StreetPlaceholder" xml:space="preserve">
+    <value>Street, or the address within a village</value>
+  </data>
+  <data name="Signup.Address.Search" xml:space="preserve">
+    <value>Type to search</value>
+  </data>
+  <data name="Signup.Address.Loading" xml:space="preserve">
+    <value>Loading…</value>
+  </data>
+  <data name="Signup.Address.NoMatches" xml:space="preserve">
+    <value>No matches.</value>
+  </data>
+  <data name="Signup.Address.Empty" xml:space="preserve">
+    <value>No options.</value>
+  </data>
+  <data name="Signup.Address.NoSuggestions" xml:space="preserve">
+    <value>No suggestions; you can type the name.</value>
+  </data>
+  <data name="Signup.Address.UseTyped" xml:space="preserve">
+    <value>Use “{0}” as typed</value>
+  </data>
+  <data name="Signup.Address.Results" xml:space="preserve">
+    <value>{0} results</value>
+  </data>
+  <data name="Signup.Address.Retry" xml:space="preserve">
+    <value>Try again</value>
+  </data>
+  <data name="Signup.Address.DistrictsFailed" xml:space="preserve">
+    <value>The districts could not be loaded.</value>
+  </data>
+  <data name="Signup.Address.DistrictsFailedShort" xml:space="preserve">
+    <value>Districts not loaded</value>
+  </data>
+  <data name="Signup.Address.NeighborhoodsFailed" xml:space="preserve">
+    <value>Neighbourhood suggestions could not be loaded; you can still type the name.</value>
+  </data>
+  <data name="Signup.Address.StreetsFailed" xml:space="preserve">
+    <value>Street suggestions could not be loaded; you can still type the address.</value>
+  </data>
+  <data name="Validation.NeighborhoodRequired" xml:space="preserve">
+    <value>Enter the neighbourhood or village.</value>
+  </data>
+  <data name="Signup.LandlinePhoneHint" xml:space="preserve">
+    <value>Example: {0}</value>
+  </data>
+  <data name="Signup.LandlineAreaCodeHint" xml:space="preserve">
+    <value>{0} area code: {1}</value>
+  </data>
+  <data name="Signup.Password.Show" xml:space="preserve">
+    <value>Show</value>
+  </data>
+  <data name="Signup.Password.Hide" xml:space="preserve">
+    <value>Hide</value>
+  </data>
+  <data name="Signup.Phone.VerifiedMoving" xml:space="preserve">
+    <value>Phone verified, continuing…</value>
+  </data>
+  <data name="RegistrationStatus.PanelReady" xml:space="preserve">
+    <value>Panel ready</value>
+  </data>
+  <data name="RegistrationStatus.StepRegistered" xml:space="preserve">
+    <value>Registration received</value>
+  </data>
+  <data name="RegistrationStatus.StepRegisteredBody" xml:space="preserve">
+    <value>Your business and account details are saved.</value>
+  </data>
+  <data name="RegistrationStatus.StepAwaitingPaymentBody" xml:space="preserve">
+    <value>Payment has not been confirmed yet.</value>
+  </data>
+  <data name="RegistrationStatus.StepPanelSetup" xml:space="preserve">
+    <value>Panel setup</value>
+  </data>
+  <data name="RegistrationStatus.StepPanelSetupBody" xml:space="preserve">
+    <value>After the payment step is complete.</value>
+  </data>
+  <data name="RegistrationStatus.StepPaymentReceivedBody" xml:space="preserve">
+    <value>The payment is complete.</value>
+  </data>
+  <data name="RegistrationStatus.StepPanelWaiting" xml:space="preserve">
+    <value>Waiting for panel setup</value>
+  </data>
+  <data name="RegistrationStatus.StepPanelWaitingBody" xml:space="preserve">
+    <value>Your restaurant panel is not ready yet.</value>
+  </data>
+  <data name="RegistrationStatus.StepPanelReadyBody" xml:space="preserve">
+    <value>The sign-in button appears once setup is complete.</value>
+  </data>
+  <data name="RegistrationStatus.StepPaymentNotCompletedBody" xml:space="preserve">
+    <value>No restaurant panel was created.</value>
+  </data>
+  <data name="RegistrationStatus.StateNotCompleted" xml:space="preserve">
+    <value>not completed</value>
+  </data>
+  <data name="RegistrationStatus.PublicTitle" xml:space="preserve">
+    <value>Registration status</value>
+  </data>
+  <data name="RegistrationStatus.PublicLead" xml:space="preserve">
+    <value>See the registration and panel status for this Wasla address here.</value>
+  </data>
+  <data name="RegistrationStatus.PublicCardTitle" xml:space="preserve">
+    <value>Status</value>
+  </data>
+  <data name="RegistrationStatus.PaymentReceivedLead" xml:space="preserve">
+    <value>Your restaurant panel is waiting to be set up.</value>
+  </data>
+  <data name="RegistrationStatus.LoginAddress" xml:space="preserve">
+    <value>Your sign-in address</value>
+  </data>
+  <data name="RegistrationStatus.NextInPanelTitle" xml:space="preserve">
+    <value>Next steps in your panel</value>
+  </data>
+  <data name="RegistrationStatus.NextPlatforms" xml:space="preserve">
+    <value>Platform connections</value>
+  </data>
+  <data name="RegistrationStatus.NextPlatformsBody" xml:space="preserve">
+    <value>Connect the ordering platforms you use.</value>
+  </data>
+  <data name="RegistrationStatus.NextPrinter" xml:space="preserve">
+    <value>Receipt printer</value>
+  </data>
+  <data name="RegistrationStatus.NextPrinterBody" xml:space="preserve">
+    <value>Install Wasla Print Bridge and choose your printer.</value>
+  </data>
+  <data name="RegistrationStatus.NextStepTitle" xml:space="preserve">
+    <value>Next step</value>
+  </data>
+  <data name="RegistrationStatus.NextStepBody" xml:space="preserve">
+    <value>Open the registration summary to see your details and payment status.</value>
+  </data>
+  <data name="RegistrationStatus.CheckLaterTitle" xml:space="preserve">
+    <value>You can check the status later</value>
+  </data>
+  <data name="RegistrationStatus.CheckLaterBody" xml:space="preserve">
+    <value>When setup is complete, the “Go to panel” button appears on this page.</value>
+  </data>
+  <data name="RegistrationStatus.ContactDetails" xml:space="preserve">
+    <value>Contact details</value>
+  </data>
+  <data name="RegistrationStatus.CardRestaurant" xml:space="preserve">
+    <value>Restaurant</value>
+  </data>
+  <data name="RegistrationStatus.BusinessLabel" xml:space="preserve">
+    <value>Business</value>
+  </data>
+  <data name="RegistrationStatus.AddressHelpPending" xml:space="preserve">
+    <value>Once your panel is ready, you can sign in at this address.</value>
+  </data>
+  <data name="RegistrationStatus.AddressHelpReady" xml:space="preserve">
+    <value>Your restaurant panel's sign-in address.</value>
+  </data>
+  <data name="RegistrationStatus.ExpiredTitle" xml:space="preserve">
+    <value>Registration expired</value>
+  </data>
+  <data name="RegistrationStatus.PanelAddressLabel" xml:space="preserve">
+    <value>Panel address</value>
+  </data>
+  <data name="RegistrationStatus.AwaitingPaymentNoticeTitle" xml:space="preserve">
+    <value>Payment step pending</value>
+  </data>
+  <data name="RegistrationStatus.AwaitingPaymentNoticeBody" xml:space="preserve">
+    <value>Online payment is not available yet. Your registration details are kept.</value>
+  </data>
+  <data name="RegistrationStatus.SimulatorTitle" xml:space="preserve">
+    <value>Test environment only</value>
+  </data>
+  <data name="RegistrationStatus.PriceLater" xml:space="preserve">
+    <value>The current price will appear here once it is set.</value>
+  </data>
+  <data name="RegistrationStatus.DetailsKeptTitle" xml:space="preserve">
+    <value>Your details are saved</value>
+  </data>
+  <data name="RegistrationStatus.DetailsKeptBody" xml:space="preserve">
+    <value>Before continuing, check the current status in your registration summary.</value>
+  </data>
+  <data name="RegistrationStatus.FailedCardHelp" xml:space="preserve">
+    <value>You can check the status in your registration summary.</value>
+  </data>
+  <data name="RegistrationStatus.TooManyTitle" xml:space="preserve">
+    <value>Too many attempts</value>
+  </data>
+  <data name="RegistrationStatus.RefreshStatus" xml:space="preserve">
+    <value>Refresh status</value>
+  </data>
+  <data name="PrintBridge.OnlineDevices" xml:space="preserve"><value>Online Devices</value></data>
+  <data name="Admin.Ops.PrintBridge.Pagination" xml:space="preserve"><value>Print Bridge device pages</value></data>
+  <data name="Admin.Ops.PrintBridge.Showing" xml:space="preserve"><value>Showing {0}–{1} of {2} devices</value></data>
+  <data name="Marketing.ComingSoonPage.BecomePilot" xml:space="preserve"><value>Become a pilot restaurant</value></data>
+  <data name="Marketing.ComingSoonPage.ContactUs" xml:space="preserve"><value>Contact us</value></data>
+  <data name="Pilot.MetaTitle" xml:space="preserve"><value>Become a pilot restaurant · Wasla</value></data>
+  <data name="Pilot.MetaTitleWithErrors" xml:space="preserve"><value>Error: Pilot restaurant application · Wasla</value></data>
+  <data name="Pilot.MetaTitleSent" xml:space="preserve"><value>Application received · Wasla</value></data>
+  <data name="Pilot.MetaDescription" xml:space="preserve"><value>Apply to be one of the first restaurants to use Wasla.</value></data>
+  <data name="Pilot.Eyebrow" xml:space="preserve"><value>Pilot application</value></data>
+  <data name="Pilot.Title" xml:space="preserve"><value>Become a pilot restaurant.</value></data>
+  <data name="Pilot.Lead" xml:space="preserve"><value>Apply to be one of the first restaurants to use Wasla. Our team reviews your application and contacts you to arrange a call.</value></data>
+  <data name="Pilot.StepsHeading" xml:space="preserve"><value>How it works</value></data>
+  <data name="Pilot.NextStepsHeading" xml:space="preserve"><value>Next steps</value></data>
+  <data name="Pilot.Step1.Title" xml:space="preserve"><value>Send your application</value></data>
+  <data name="Pilot.Step1.Text" xml:space="preserve"><value>Tell us about your restaurant and how to reach you.</value></data>
+  <data name="Pilot.Step1.DoneTitle" xml:space="preserve"><value>Application received</value></data>
+  <data name="Pilot.Step1.DoneText" xml:space="preserve"><value>Our team will review your application.</value></data>
+  <data name="Pilot.Step2.Title" xml:space="preserve"><value>We talk with you</value></data>
+  <data name="Pilot.Step2.Text" xml:space="preserve"><value>Our team reaches out by phone or email to talk about how your restaurant works.</value></data>
+  <data name="Pilot.Step3.Title" xml:space="preserve"><value>We plan the pilot together</value></data>
+  <data name="Pilot.Step3.Text" xml:space="preserve"><value>Taking part in the pilot is agreed together after the call.</value></data>
+  <data name="Pilot.Home" xml:space="preserve"><value>Home</value></data>
+  <data name="Pilot.Form.Title" xml:space="preserve"><value>Application form</value></data>
+  <data name="Pilot.Form.RequiredHint" xml:space="preserve"><value>All fields except the note are required.</value></data>
+  <data name="Pilot.Form.RestaurantLegend" xml:space="preserve"><value>Restaurant</value></data>
+  <data name="Pilot.Form.ContactLegend" xml:space="preserve"><value>Contact</value></data>
+  <data name="Pilot.Form.RestaurantName" xml:space="preserve"><value>Restaurant name</value></data>
+  <data name="Pilot.Form.RestaurantNamePlaceholder" xml:space="preserve"><value>e.g. Lezzet Ocakbaşı</value></data>
+  <data name="Pilot.Form.City" xml:space="preserve"><value>City</value></data>
+  <data name="Pilot.Form.CityPlaceholder" xml:space="preserve"><value>Choose a city</value></data>
+  <data name="Pilot.Form.ContactName" xml:space="preserve"><value>Contact person</value></data>
+  <data name="Pilot.Form.ContactNamePlaceholder" xml:space="preserve"><value>Your full name</value></data>
+  <data name="Pilot.Form.Phone" xml:space="preserve"><value>Phone</value></data>
+  <data name="Pilot.Form.PhoneHint" xml:space="preserve"><value>The number we can call you on to arrange the call.</value></data>
+  <data name="Pilot.Form.Email" xml:space="preserve"><value>Email</value></data>
+  <data name="Pilot.Form.EmailPlaceholder" xml:space="preserve"><value>name@yourrestaurant.com</value></data>
+  <data name="Pilot.Form.Note" xml:space="preserve"><value>Note (optional)</value></data>
+  <data name="Pilot.Form.NotePlaceholder" xml:space="preserve"><value>For example, the ordering platforms you use or good times to call you.</value></data>
+  <data name="Pilot.Form.PrivacyTitle" xml:space="preserve"><value>Your personal data</value></data>
+  <data name="Pilot.Form.PrivacyText" xml:space="preserve"><value>We process the information in this form to review your pilot application and to contact you.</value></data>
+  <data name="Pilot.Form.PrivacyLink" xml:space="preserve"><value>Pilot application privacy notice</value></data>
+  <data name="Pilot.Form.Submit" xml:space="preserve"><value>Send application</value></data>
+  <data name="Pilot.Form.Resubmit" xml:space="preserve"><value>Send again</value></data>
+  <data name="Pilot.Form.Sending" xml:space="preserve"><value>Sending…</value></data>
+  <data name="Pilot.Errors.Title" xml:space="preserve"><value>Your application was not sent. Please correct these fields:</value></data>
+  <data name="Pilot.Failed.Title" xml:space="preserve"><value>Your application could not be saved.</value></data>
+  <data name="Pilot.Failed.Body" xml:space="preserve"><value>Your details are still in the form. Please send it again in a little while; if the problem continues, email {0}.</value></data>
+  <data name="Pilot.TooManyAttempts" xml:space="preserve"><value>Too many applications were sent in a short time. Please try again later or email {0}.</value></data>
+  <data name="Pilot.Sent.Title" xml:space="preserve"><value>We have received your application.</value></data>
+  <data name="Pilot.Sent.Body" xml:space="preserve"><value>Thank you. Our team will review your application and contact you by phone or email to arrange a call.</value></data>
+  <data name="Pilot.Sent.InfoHeading" xml:space="preserve"><value>Good to know</value></data>
+  <data name="Pilot.Sent.NoAccount" xml:space="preserve"><value>This application does not open an account or a panel, and no payment is taken.</value></data>
+  <data name="Pilot.Sent.ChangeDetails" xml:space="preserve"><value>To change or add details, email {0}. There is no need to send the form again.</value></data>
+  <data name="Pilot.Sent.Home" xml:space="preserve"><value>Back to the homepage</value></data>
+  <data name="Validation.PilotCityRequired" xml:space="preserve"><value>Choose a city.</value></data>
+  <data name="Validation.PilotContactNameRequired" xml:space="preserve"><value>Enter the contact person’s full name.</value></data>
+  <data name="Validation.PilotPhoneRequired" xml:space="preserve"><value>Enter a phone number we can reach you on.</value></data>
+  <data name="Validation.PilotNoteTooLong" xml:space="preserve"><value>The note can be at most 2000 characters.</value></data>
+  <data name="PilotPrivacy.MetaTitle" xml:space="preserve"><value>Pilot application privacy notice · Wasla</value></data>
+  <data name="PilotPrivacy.MetaDescription" xml:space="preserve"><value>How the personal data you share in the pilot application form is processed.</value></data>
+  <data name="PilotPrivacy.Title" xml:space="preserve"><value>Pilot application privacy notice</value></data>
+  <data name="PilotPrivacy.Subtitle" xml:space="preserve"><value>Explains how the personal data you share in the pilot application form is processed.</value></data>
+  <data name="PilotPrivacy.Intro" xml:space="preserve"><value>This notice is given under article 10 of the Turkish Personal Data Protection Law No. 6698 (“KVKK”) and covers the personal data you share through the pilot application form. Sending the form is neither acceptance of a contract nor consent to marketing.</value></data>
+  <data name="PilotPrivacy.ControllerHeading" xml:space="preserve"><value>1. Data controller</value></data>
+  <data name="PilotPrivacy.ControllerName" xml:space="preserve"><value>Legal name</value></data>
+  <data name="PilotPrivacy.ControllerAddress" xml:space="preserve"><value>Address</value></data>
+  <data name="PilotPrivacy.ControllerContact" xml:space="preserve"><value>Contact</value></data>
+  <data name="PilotPrivacy.DataHeading" xml:space="preserve"><value>2. Which personal data we process</value></data>
+  <data name="PilotPrivacy.DataText" xml:space="preserve"><value>The restaurant name and city, the contact person’s full name, phone number and email address, and your optional note, as you enter them in the pilot application form. The date of the application and the language of the form are also recorded.</value></data>
+  <data name="PilotPrivacy.PurposesHeading" xml:space="preserve"><value>3. Why we process it</value></data>
+  <data name="PilotPrivacy.Purpose1" xml:space="preserve"><value>To review your pilot application.</value></data>
+  <data name="PilotPrivacy.Purpose2" xml:space="preserve"><value>To contact you by phone or email to arrange a call.</value></data>
+  <data name="PilotPrivacy.Purpose3" xml:space="preserve"><value>To plan the setup if taking part in the pilot is agreed together.</value></data>
+  <data name="PilotPrivacy.NoMarketing" xml:space="preserve"><value>This data is not used to send marketing messages.</value></data>
+  <data name="PilotPrivacy.LegalBasisHeading" xml:space="preserve"><value>4. How it is collected and the legal basis</value></data>
+  <data name="PilotPrivacy.CollectionText" xml:space="preserve"><value>Your data is collected electronically through this web form. Legal basis:</value></data>
+  <data name="PilotPrivacy.TransfersHeading" xml:space="preserve"><value>5. Who receives it</value></data>
+  <data name="PilotPrivacy.TransfersText" xml:space="preserve"><value>Authorised members of the Wasla team see your application. Service providers and transfers:</value></data>
+  <data name="PilotPrivacy.RetentionHeading" xml:space="preserve"><value>6. How long it is kept</value></data>
+  <data name="PilotPrivacy.ApplyText" xml:space="preserve"><value>You can send requests about your rights under article 11 of the KVKK through:</value></data>
+  <data name="PilotPrivacy.NotConfigured" xml:space="preserve"><value>[Not configured]</value></data>
+  <data name="PilotPrivacy.DraftTitle" xml:space="preserve"><value>Draft privacy notice</value></data>
+  <data name="PilotPrivacy.DraftBody" xml:space="preserve"><value>The data controller and legal details are not configured yet. This draft is shown only in local development (Development); every other environment keeps the form and this page closed.</value></data>
+  <data name="PilotPrivacy.BackToForm" xml:space="preserve"><value>Back to the application form</value></data>
+  <data name="Contact.Topic.PilotApplication" xml:space="preserve"><value>Pilot application</value></data>
+  <data name="Admin.ContactMessages.FilterLabel" xml:space="preserve"><value>Message type</value></data>
+  <data name="Admin.ContactMessages.FilterAll" xml:space="preserve"><value>All</value></data>
+  <data name="Admin.ContactMessages.FilterPilot" xml:space="preserve"><value>Pilot applications</value></data>
+  <data name="Admin.ContactMessages.FilterContact" xml:space="preserve"><value>Contact messages</value></data>
+  <data name="Admin.ContactMessages.FilterAttention" xml:space="preserve"><value>Notification needs attention</value></data>
+  <data name="Admin.ContactMessages.City" xml:space="preserve"><value>City</value></data>
+  <data name="Admin.ContactMessages.Note" xml:space="preserve"><value>Note</value></data>
+  <data name="Admin.ContactMessages.NoNote" xml:space="preserve"><value>No note was written.</value></data>
+  <data name="Admin.ContactMessages.Resend" xml:space="preserve"><value>Send notification again</value></data>
+  <data name="Admin.ContactMessages.ResendSent" xml:space="preserve"><value>The notification email was handed to the SMTP server.</value></data>
+  <data name="Admin.ContactMessages.ResendFailed" xml:space="preserve"><value>The notification email failed again. The message is still stored; check the SMTP settings and try again.</value></data>
+  <data name="Admin.ContactMessages.ResendNotConfigured" xml:space="preserve"><value>No notification was sent because email delivery is not configured (Email:Provider is not Smtp).</value></data>
+  <data name="Admin.ContactMessages.ResendAlreadySent" xml:space="preserve"><value>This message’s notification was already sent; it was not sent again.</value></data>
+  <data name="Admin.ContactMessages.ResendInProgress" xml:space="preserve"><value>A send for this message started moments ago; check its status again shortly.</value></data>
+  <data name="Admin.Pilot.StatusTitle" xml:space="preserve"><value>Application status</value></data>
+  <data name="Admin.Pilot.Status" xml:space="preserve"><value>Status</value></data>
+  <data name="Admin.Pilot.Status.New" xml:space="preserve"><value>New, not answered yet</value></data>
+  <data name="Admin.Pilot.Status.Contacted" xml:space="preserve"><value>In contact</value></data>
+  <data name="Admin.Pilot.Status.Accepted" xml:space="preserve"><value>Accepted into the pilot</value></data>
+  <data name="Admin.Pilot.Status.Declined" xml:space="preserve"><value>Declined</value></data>
+  <data name="Admin.Pilot.LastActivity" xml:space="preserve"><value>Last activity</value></data>
+  <data name="Admin.Pilot.DeleteOnOrAfter" xml:space="preserve"><value>Deleted on or after</value></data>
+  <data name="Admin.Pilot.RetentionHelp" xml:space="preserve"><value>The retention period ends {0} days after the last activity (receipt, a status change or a recorded contact); the next scheduled retention cleanup after that deletes the personal data.</value></data>
+  <data name="Admin.Pilot.SetStatus" xml:space="preserve"><value>Save status</value></data>
+  <data name="Admin.Pilot.RecordContact" xml:space="preserve"><value>Record a contact</value></data>
+  <data name="Admin.Pilot.RecordContactHelp" xml:space="preserve"><value>Use it after a call or an email with the restaurant: the {0}-day period starts again from now.</value></data>
+  <data name="Admin.Pilot.StatusSaved" xml:space="preserve"><value>Status saved. The retention period starts again from now.</value></data>
+  <data name="Admin.Pilot.StatusUnchanged" xml:space="preserve"><value>The application already has this status.</value></data>
+  <data name="Admin.Pilot.ContactRecorded" xml:space="preserve"><value>Contact recorded. The retention period starts again from now.</value></data>
+  <data name="Admin.Pilot.DataRequestTitle" xml:space="preserve"><value>Data subject request</value></data>
+  <data name="Admin.Pilot.DataRequestHelp" xml:space="preserve"><value>Before you download, correct or delete this data, verify the requester’s identity yourself (for example by calling back the stored phone number). Nothing here sends the data anywhere.</value></data>
+  <data name="Admin.Pilot.Export" xml:space="preserve"><value>Download data (JSON)</value></data>
+  <data name="Admin.Pilot.Correct" xml:space="preserve"><value>Correct data</value></data>
+  <data name="Admin.Pilot.Delete" xml:space="preserve"><value>Delete application</value></data>
+  <data name="Admin.Pilot.IdentityVerified" xml:space="preserve"><value>I verified the requester’s identity</value></data>
+  <data name="Admin.Pilot.IdentityRequired" xml:space="preserve"><value>Confirm that you verified the requester’s identity before deleting.</value></data>
+  <data name="Admin.Pilot.Deleted" xml:space="preserve"><value>The pilot application was deleted and the deletion recorded.</value></data>
+  <data name="Admin.Pilot.DeleteInProgress" xml:space="preserve"><value>A team notification is being sent for this application. Try again in a few minutes.</value></data>
+  <data name="Admin.Pilot.CorrectTitle" xml:space="preserve"><value>Correct application data</value></data>
+  <data name="Admin.Pilot.CorrectHelp" xml:space="preserve"><value>A correction does not restart the retention period.</value></data>
+  <data name="Admin.Pilot.Corrected" xml:space="preserve"><value>The application data was corrected.</value></data>
+  <data name="Admin.Pilot.Invalid" xml:space="preserve"><value>The values could not be saved. Check the fields.</value></data>
+  <data name="Admin.Pilot.FindTitle" xml:space="preserve"><value>Find a person’s pilot application</value></data>
+  <data name="Admin.Pilot.FindHelp" xml:space="preserve"><value>Enter the exact email address or phone number the person gave. Only exact matches are listed.</value></data>
+  <data name="Admin.Pilot.FindEmail" xml:space="preserve"><value>Email address</value></data>
+  <data name="Admin.Pilot.FindPhone" xml:space="preserve"><value>Phone number</value></data>
+  <data name="Admin.Pilot.FindSubmit" xml:space="preserve"><value>Search</value></data>
+  <data name="Admin.Pilot.FindNone" xml:space="preserve"><value>No pilot application matches.</value></data>
+  <data name="Admin.Pilot.FindNeedsValue" xml:space="preserve"><value>Enter an email address or a phone number.</value></data>
+  <data name="Admin.Pilot.FindLink" xml:space="preserve"><value>Find a person’s application</value></data>
+  <data name="Admin.Pilot.Save" xml:space="preserve"><value>Save</value></data>
+  <data name="Admin.Pilot.Cancel" xml:space="preserve"><value>Cancel</value></data>
+  <data name="PilotPrivacy.RetentionText" xml:space="preserve"><value>The retention period of your application ends {0} days after our last meaningful contact with you or the last change of its status; the application is then deleted by the next scheduled cleanup. If your restaurant takes part in the pilot, the data needed from then on is handled under the separate customer process and its own retention rules.</value></data>
 </root>

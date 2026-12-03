@@ -31,6 +31,9 @@ public sealed class ContactMessageEmailFactory
     {
         ArgumentNullException.ThrowIfNull(message);
 
+        if (message.Topic == ContactTopic.PilotApplication)
+            return BuildPilotApplicationNotification(message);
+
         var topic = TopicLabel(message.Topic);
         var tokens = new Dictionary<string, string>(StringComparer.Ordinal)
         {
@@ -56,12 +59,42 @@ public sealed class ContactMessageEmailFactory
         };
     }
 
+    /// <summary>
+    /// The pilot application notification (WAS-217), sent to <see cref="ContactOptions.PilotRecipientEmail"/> when it is
+    /// set and to the contact recipient otherwise. It carries the record id and the time received only, never what the
+    /// applicant typed (WAS-222): a copy in a mailbox or at the SMTP provider would escape the 90-day retention and a
+    /// data subject's deletion, which reach only the stored record. The team opens the record in Central Admin.
+    /// </summary>
+    private EmailMessage BuildPilotApplicationNotification(ContactMessage message)
+    {
+        var tokens = new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["CreatedAtUtc"] = message.CreatedAtUtc.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) + " UTC",
+            ["MessageId"] = message.Id.ToString(),
+            ["FromName"] = _emailOptions.FromName.Trim()
+        };
+
+        var recipient = string.IsNullOrWhiteSpace(_contactOptions.PilotRecipientEmail)
+            ? _contactOptions.RecipientEmail
+            : _contactOptions.PilotRecipientEmail;
+
+        return new EmailMessage
+        {
+            ToEmail = recipient.Trim(),
+            Subject = "Wasla: yeni pilot restoran başvurusu",
+            HtmlBody = _renderer.Render("PilotApplicationReceived.tr.html", tokens, htmlEncodeValues: true),
+            TextBody = _renderer.Render("PilotApplicationReceived.tr.txt", tokens, htmlEncodeValues: false),
+            IsSensitive = true
+        };
+    }
+
     public static string TopicLabel(ContactTopic topic) => topic switch
     {
         ContactTopic.WaslaOrders => "Wasla Orders",
         ContactTopic.WaslaPos => "Wasla POS",
         ContactTopic.PrintBridgeSetup => "Print Bridge kurulumu",
         ContactTopic.Pricing => "Fiyatlandırma",
+        ContactTopic.PilotApplication => "Pilot başvurusu",
         _ => "Diğer"
     };
 

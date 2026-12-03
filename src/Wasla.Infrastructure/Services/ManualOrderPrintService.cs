@@ -34,20 +34,20 @@ public sealed class ManualOrderPrintService : IManualOrderPrintService
     }
 
     public async Task<OrderReceiptPrintState> GetReceiptPrintStateAsync(
-        Guid customerId,
+        Guid tenantId,
         Guid orderId,
         CancellationToken ct)
     {
-        await using var db = await _dbFactory.CreateAsync(customerId, ct).ConfigureAwait(false);
+        await using var db = await _dbFactory.CreateAsync(tenantId, ct).ConfigureAwait(false);
         return BuildState(await LoadReceiptJobsAsync(db, orderId, ct).ConfigureAwait(false));
     }
 
     public async Task<OrderReceiptPrintState?> FindReceiptPrintStateAsync(
-        Guid customerId,
+        Guid tenantId,
         Guid orderId,
         CancellationToken ct)
     {
-        await using var db = await _dbFactory.CreateAsync(customerId, ct).ConfigureAwait(false);
+        await using var db = await _dbFactory.CreateAsync(tenantId, ct).ConfigureAwait(false);
 
         // Tenant isolation: the order is looked up inside this tenant's database only.
         var orderExists = await db.Orders
@@ -60,16 +60,31 @@ public sealed class ManualOrderPrintService : IManualOrderPrintService
             : null;
     }
 
-    public async Task<ManualOrderPrintResult> QueueReceiptPrintAsync(
-        Guid customerId,
+    public Task<ManualOrderPrintResult> QueueReceiptPrintAsync(
+        Guid tenantId,
         Guid orderId,
         string? tenantDisplayName,
+        CancellationToken ct) =>
+        QueueAsync(tenantId, orderId, tenantDisplayName, reprintConfirmed: false, ct);
+
+    public Task<ManualOrderPrintResult> QueueConfirmedReprintAsync(
+        Guid tenantId,
+        Guid orderId,
+        string? tenantDisplayName,
+        CancellationToken ct) =>
+        QueueAsync(tenantId, orderId, tenantDisplayName, reprintConfirmed: true, ct);
+
+    private async Task<ManualOrderPrintResult> QueueAsync(
+        Guid tenantId,
+        Guid orderId,
+        string? tenantDisplayName,
+        bool reprintConfirmed,
         CancellationToken ct)
     {
         int copyCount;
         ReceiptJobRow? reprintSource;
 
-        await using (var db = await _dbFactory.CreateAsync(customerId, ct).ConfigureAwait(false))
+        await using (var db = await _dbFactory.CreateAsync(tenantId, ct).ConfigureAwait(false))
         {
             // Tenant isolation: the order is looked up inside this tenant's database only.
             var orderExists = await db.Orders
@@ -93,6 +108,11 @@ public sealed class ManualOrderPrintService : IManualOrderPrintService
 
             reprintSource = jobs.FirstOrDefault(j => j.Status is PrintJobStatus.Printed or PrintJobStatus.Failed);
 
+            // The screen still offered a first print, but a receipt has finished since. Another physical copy needs the
+            // operator's confirmation, so nothing is created and the screen reads the current state.
+            if (reprintSource is not null && !reprintConfirmed)
+                return ReprintConfirmationRequired();
+
             var settings = await db.TenantOperationalSettings
                 .AsNoTracking()
                 .FirstOrDefaultAsync(x => x.Id == TenantOperationalSettingsSingletonId, ct)
@@ -106,7 +126,7 @@ public sealed class ManualOrderPrintService : IManualOrderPrintService
         if (reprintSource is not null)
         {
             var reprint = await _printJobHistory
-                .CreateReprintAsync(customerId, reprintSource.Id, tenantDisplayName, ct)
+                .CreateReprintAsync(tenantId, reprintSource.Id, tenantDisplayName, ct)
                 .ConfigureAwait(false);
 
             if (reprint.Success)
@@ -126,8 +146,8 @@ public sealed class ManualOrderPrintService : IManualOrderPrintService
             }
 
             _logger.LogWarning(
-                "Manual receipt reprint failed. CustomerId={CustomerId}, OrderId={OrderId}, SourceJobId={SourceJobId}, MessageKey={MessageKey}",
-                customerId,
+                "Manual receipt reprint failed. TenantId={TenantId}, OrderId={OrderId}, SourceJobId={SourceJobId}, MessageKey={MessageKey}",
+                tenantId,
                 orderId,
                 reprintSource.Id,
                 reprint.MessageKey);
@@ -139,23 +159,28 @@ public sealed class ManualOrderPrintService : IManualOrderPrintService
                 null);
         }
 
-        var created = await _receiptJobs
-            .TryCreateReceiptJobAsync(customerId, orderId, copyCount, tenantDisplayName, ct)
+        // Only a print the operator confirmed may follow a receipt that finished since the read above.
+        var created = await (reprintConfirmed
+                ? _receiptJobs.TryCreateReceiptJobAsync(tenantId, orderId, copyCount, tenantDisplayName, ct)
+                : _receiptJobs.TryCreateFirstReceiptJobAsync(tenantId, orderId, copyCount, tenantDisplayName, ct))
             .ConfigureAwait(false);
 
         if (!created)
         {
-            // TryCreateReceiptJobAsync only declines when an active job already exists (including the
-            // serializable-transaction duplicate race), so re-read to report the real state.
-            await using var db = await _dbFactory.CreateAsync(customerId, ct).ConfigureAwait(false);
+            // Creation declines when an active job already exists (including the serializable-transaction duplicate
+            // race) or, for a first print, when a receipt has finished, so re-read to report the real state.
+            await using var db = await _dbFactory.CreateAsync(tenantId, ct).ConfigureAwait(false);
             var jobs = await LoadReceiptJobsAsync(db, orderId, ct).ConfigureAwait(false);
 
             if (jobs.Any(IsActive))
                 return AlreadyQueued();
 
+            if (!reprintConfirmed && jobs.Any(j => j.Status is PrintJobStatus.Printed or PrintJobStatus.Failed))
+                return ReprintConfirmationRequired();
+
             _logger.LogWarning(
-                "Manual receipt print could not be queued. CustomerId={CustomerId}, OrderId={OrderId}",
-                customerId,
+                "Manual receipt print could not be queued. TenantId={TenantId}, OrderId={OrderId}",
+                tenantId,
                 orderId);
 
             return new ManualOrderPrintResult(
@@ -166,8 +191,8 @@ public sealed class ManualOrderPrintService : IManualOrderPrintService
         }
 
         _logger.LogInformation(
-            "Manual receipt print queued. CustomerId={CustomerId}, OrderId={OrderId}",
-            customerId,
+            "Manual receipt print queued. TenantId={TenantId}, OrderId={OrderId}",
+            tenantId,
             orderId);
 
         return new ManualOrderPrintResult(
@@ -179,6 +204,9 @@ public sealed class ManualOrderPrintService : IManualOrderPrintService
 
     private static ManualOrderPrintResult AlreadyQueued() =>
         new(false, ManualOrderPrintOutcome.AlreadyQueued, ManualOrderPrintMessageKeys.AlreadyQueued, null);
+
+    private static ManualOrderPrintResult ReprintConfirmationRequired() =>
+        new(false, ManualOrderPrintOutcome.ReprintConfirmationRequired, ManualOrderPrintMessageKeys.ReprintConfirmationRequired, null);
 
     private static bool IsActive(ReceiptJobRow job) =>
         job.Status is PrintJobStatus.Pending or PrintJobStatus.Printing;

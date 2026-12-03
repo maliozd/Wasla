@@ -1,5 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
+	<!-- One version for the app, the service and the installer (WAS-62). -->
+	<Import Project="..\Wasla.PrintBridge.Version.props" />
+
 	<PropertyGroup>
 		<OutputType>WinExe</OutputType>
 		<TargetFramework>net8.0-windows</TargetFramework>
@@ -9,15 +12,12 @@
 		<SupportedOSPlatformVersion>7.0</SupportedOSPlatformVersion>
 		<RootNamespace>Wasla.PrintBridge</RootNamespace>
 		<AssemblyName>Wasla.PrintBridge</AssemblyName>
-		<Version>1.0.0</Version>
 		<Product>Wasla Print Bridge</Product>
 		<Description>Local Windows Print Bridge tray app for Wasla receipt printing.</Description>
 		<ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
 	</PropertyGroup>
 
 	<ItemGroup>
-		<PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="8.0.1" />
-		<PackageReference Include="Microsoft.Extensions.Http" Version="8.0.1" />
 		<PackageReference Include="Microsoft.Extensions.Logging" Version="8.0.1" />
 		<PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4258.31" />
 		<PackageReference Include="Serilog.Extensions.Logging" Version="8.0.0" />

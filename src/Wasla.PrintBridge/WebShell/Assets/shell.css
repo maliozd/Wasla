@@ -128,8 +128,11 @@ dd {
 
 /* Shell grid */
 
+/* The one column never grows past the window. An implicit (auto) column takes the widest band's minimum width, so a
+   header that does not fit would widen the header, tabs, content and action bar together and scroll the page. */
 .pb-app {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto auto minmax(0, 1fr) auto;
   block-size: 100vh;
 }
@@ -140,10 +143,14 @@ dd {
 
 /* Header */
 
+/* When the connection status and the language list do not fit beside the logo (a long status label in a narrow
+   window), they move to a second row at the end instead of widening the page or being cut. */
 .pb-header {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--wasla-space-3);
+  justify-content: flex-end;
+  gap: var(--wasla-space-2) var(--wasla-space-3);
   padding: var(--wasla-space-2) var(--pb-gutter);
   background: var(--pb-chrome);
 }
@@ -766,6 +773,50 @@ dd {
   user-select: text;
 }
 
+/* Updates (WAS-63): one status line in the stage's colour (the text always says the same), a download bar and the actions. */
+
+.pb-update-status {
+  color: var(--pb-tone, var(--wasla-text));
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.pb-update-status:focus {
+  outline: none;
+}
+
+.pb-card-title[tabindex="-1"]:focus {
+  outline: none;
+}
+
+.pb-progress-row {
+  display: flex;
+  align-items: center;
+  gap: var(--wasla-space-2);
+}
+
+.pb-progress {
+  flex: 1 1 8rem;
+  min-inline-size: 0;
+  block-size: 0.5rem;
+  border: 0;
+  border-radius: 999px;
+  background: var(--wasla-surface-muted);
+  overflow: hidden;
+  appearance: none;
+}
+
+.pb-progress::-webkit-progress-bar {
+  border-radius: 999px;
+  background: var(--wasla-surface-muted);
+}
+
+.pb-progress::-webkit-progress-value {
+  border-radius: 999px;
+  background: var(--wasla-accent);
+  transition: inline-size var(--wasla-transition);
+}
+
 /* History */
 
 .pb-table-wrap {
@@ -903,6 +954,11 @@ tr[data-status="skipped"] .pb-row-detail {
     --pb-gutter: var(--wasla-space-3);
   }
 
+  /* Keeps the logo, the online status and the language list on one row at 320 CSS px in every language. */
+  .pb-header {
+    column-gap: var(--wasla-space-2);
+  }
+
   .pb-col-optional {
     display: none;
   }
@@ -946,6 +1002,20 @@ tr[data-status="skipped"] .pb-row-detail {
   }
 
   .pb-switch:checked::before {
+    background: Highlight;
+  }
+
+  .pb-progress {
+    forced-color-adjust: none;
+    border: 1px solid CanvasText;
+    background: Canvas;
+  }
+
+  .pb-progress::-webkit-progress-bar {
+    background: Canvas;
+  }
+
+  .pb-progress::-webkit-progress-value {
     background: Highlight;
   }
 }

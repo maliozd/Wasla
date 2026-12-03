@@ -68,7 +68,6 @@
 
   /* Live Screen status colors. Group dots and status badges share these. */
   --wasla-status-new: #e0a800;
-  --wasla-status-accepted: #b45309;
   --wasla-status-preparing: #0d6efd;
   --wasla-status-ready: #198754;
   --wasla-status-on-the-way: #6f42c1;
@@ -684,7 +683,6 @@ body.wasla-tenant.wasla-app .wasla-sidebar-user-label {
 
 /* Collapsed sidebar. Link and control text stays their accessible name: wasla-foundation.css hides it visually. */
 body.wasla-tenant.wasla-app.sidebar-collapsed .wasla-sidebar-tenant-name,
-body.wasla-tenant.wasla-app.sidebar-collapsed .customer-text,
 body.wasla-tenant.wasla-app.sidebar-collapsed .wasla-sidebar-footer .footer-label,
 body.wasla-tenant.wasla-app.sidebar-collapsed .wasla-sidebar-user-label {
   display: none;
@@ -2215,6 +2213,13 @@ body.wasla-orders-live-display.wasla-orders-view-kitchen .wasla-live-display-car
   overflow-wrap: anywhere;
 }
 
+/* Try again / Reload page on the Live Screen's first-load error (WAS-129). */
+.wasla-live-empty__action {
+  margin-top: 1rem;
+  max-width: 100%;
+  white-space: normal;
+}
+
 /* --- Orders: dedicated live display page --- */
 body.wasla-orders-live-display {
   margin: 0;
@@ -3039,6 +3044,42 @@ body.wasla-orders-live-display:fullscreen .wasla-orders-live-display-root {
   text-align: end;
 }
 
+.wasla-live-screen-page .wasla-live-settings-menu__switch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem;
+  min-height: 2rem;
+  margin: 0;
+  padding-block: .2rem;
+  padding-inline: .75rem;
+}
+
+/* The switch follows the label at the far end, so it mirrors with the row. */
+.wasla-live-screen-page .wasla-live-settings-menu__switch .form-check-input {
+  flex: 0 0 auto;
+  float: none;
+  margin: 0;
+}
+
+.wasla-live-screen-page .wasla-live-settings-menu__switch .form-check-input:checked {
+  background-color: var(--color-accent);
+  border-color: var(--color-accent);
+}
+
+.wasla-live-screen-page .wasla-live-settings-menu__switch .form-check-input:focus {
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 .2rem color-mix(in srgb, var(--color-accent) 25%, transparent);
+}
+
+.wasla-live-screen-page [data-order-action-preference].is-saving .form-check-input {
+  opacity: .55;
+}
+
+.wasla-live-screen-page .wasla-live-settings-menu__hint.wasla-live-settings-menu__hint--error {
+  color: var(--bs-danger-text-emphasis);
+}
+
 .wasla-live-screen-page .wasla-live-settings-menu__hint {
   margin: 0;
   padding-block: .1rem .3rem;
@@ -3154,8 +3195,8 @@ body.wasla-orders-live-display.wasla-orders-view-table .wasla-orders-table-host 
   }
 }
 
-/* --- Tenant: shared customer page patterns --- */
-.wasla-customer-page-header__title,
+/* --- Tenant: shared tenant page patterns --- */
+.wasla-tenant-page-header__title,
 .wasla-dash-header__title,
 .wasla-order-details__title {
   font-weight: 600;
@@ -3437,12 +3478,6 @@ body.wasla-orders-live-display.wasla-orders-view-table .wasla-orders-table-host 
   border: 1px solid color-mix(in srgb, var(--wasla-status-new) 45%, transparent);
 }
 
-.wasla-dash-status--accepted {
-  background: color-mix(in srgb, var(--wasla-status-accepted) 14%, var(--wasla-surface));
-  color: #7c3e0a;
-  border: 1px solid color-mix(in srgb, var(--wasla-status-accepted) 40%, transparent);
-}
-
 .wasla-dash-status--progress {
   background: color-mix(in srgb, var(--wasla-status-preparing) 14%, var(--wasla-surface));
   color: #084298;
@@ -3556,12 +3591,6 @@ body.wasla-orders-live-display.wasla-orders-view-table .wasla-orders-table-host 
   background: var(--color-warning-soft);
   color: var(--color-warning);
   border-color: var(--color-warning-border);
-}
-
-[data-bs-theme="dark"] .wasla-dash-status--accepted {
-  background: rgba(180, 83, 9, 0.22);
-  color: #fdba74;
-  border-color: rgba(180, 83, 9, 0.45);
 }
 
 [data-bs-theme="dark"] .wasla-dash-status--progress {
@@ -4170,7 +4199,7 @@ body.wasla-tenant.wasla-app.sidebar-collapsed .wasla-sidebar-nav-sub {
 }
 
 /* =============================================================================
-   Dark theme — customer panel component system (token-driven)
+   Dark theme — tenant panel component system (token-driven)
    ============================================================================= */
 
 [data-bs-theme="dark"] body.wasla-tenant.wasla-app {
@@ -6579,5 +6608,41 @@ body.wasla-orders-live-display .wasla-live-groups .btn.wasla-live-screen-card__d
 @media (max-width: 575.98px) {
   .wasla-demo-countdown {
     font-size: 0.75rem;
+  }
+}
+
+/* Confirmation dialogs (WAS-119): what the dialog is about. Every other surface comes from Bootstrap's modal. */
+.wasla-confirm-identity {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem;
+  margin-bottom: .75rem;
+  padding: .625rem .75rem;
+  border-radius: .5rem;
+  background: var(--wasla-surface-muted, var(--bs-tertiary-bg));
+}
+
+.wasla-confirm-identity__lead {
+  display: inline-flex;
+  align-items: center;
+  gap: .625rem;
+  min-width: 0;
+}
+
+.wasla-confirm-identity__primary {
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.wasla-confirm-identity__detail {
+  flex: 0 0 auto;
+  color: var(--bs-secondary-color);
+  font-weight: 500;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner-border.wasla-action-spinner {
+    animation: none;
   }
 }

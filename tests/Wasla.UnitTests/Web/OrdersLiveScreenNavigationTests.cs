@@ -148,7 +148,7 @@ public sealed class OrdersLiveScreenNavigationTests
         // "Live" is never rendered statically (WAS-12): it is the backend's sync state, shown from the snapshot.
         Assert.DoesNotContain("@L[\"Orders.LiveDisplay.LiveStatus\"]", liveView, StringComparison.Ordinal);
         Assert.Contains("[\"syncStatusLive\"] = L[\"Orders.LiveDisplay.LiveStatus\"].Value", liveView, StringComparison.Ordinal);
-        Assert.Contains("<h1 class=\"wasla-live-display-header__title wasla-fs-header__title mb-0\">@customerName</h1>", liveView, StringComparison.Ordinal);
+        Assert.Contains("<h1 class=\"wasla-live-display-header__title wasla-fs-header__title mb-0\">@tenantName</h1>", liveView, StringComparison.Ordinal);
         Assert.DoesNotContain("@L[\"Orders.LiveDisplay.Title\"]</h1>", liveView, StringComparison.Ordinal);
         Assert.Contains("F11", liveView, StringComparison.Ordinal);
         Assert.Contains("ordersLiveDisplayClose", liveView, StringComparison.Ordinal);
@@ -184,7 +184,8 @@ public sealed class OrdersLiveScreenNavigationTests
         var table = ReadRepositoryFile("src", "Wasla.Web", "Areas", "Tenant", "Views", "Orders", "_OrdersTable.cshtml");
 
         Assert.Contains("[Authorize(AuthenticationSchemes = AuthSchemes.Tenant, Policy = TenantPolicies.CanViewOrders)]", controller, StringComparison.Ordinal);
-        Assert.Equal(6, CountOccurrences(controller, "[Authorize(Policy = TenantPolicies.CanManageOrders)]"));
+        // Approve, reject, mark ready, hand to courier, mark delivered: approving starts preparation (WAS-185).
+        Assert.Equal(5, CountOccurrences(controller, "[Authorize(Policy = TenantPolicies.CanManageOrders)]"));
         Assert.Contains("TenantPolicies.CanManageOrders", table, StringComparison.Ordinal);
     }
 

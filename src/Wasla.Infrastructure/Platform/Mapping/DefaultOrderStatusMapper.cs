@@ -1,5 +1,7 @@
 ﻿using Wasla.Application.Abstractions.Platform;
+using Wasla.Integrations.Platform;
 using Wasla.Domain.Enums;
+using Wasla.Integrations.Platform.TrendyolGo;
 using Microsoft.Extensions.Logging;
 
 namespace Wasla.Infrastructure.Platform.Mapping;
@@ -28,8 +30,9 @@ public sealed class DefaultOrderStatusMapper : IOrderStatusMapper
         };
     }
 
-    // EN: Normalize partner-style strings (RECEIVED, …) plus legacy lowercase mocks into OrderHub's shared lifecycle; RECEIVED vs internal Accepted is reconciled at sync merge.
-    // TR: Partner stringlerini (RECEIVED, …) ve eski küçük harf mock'larını ortak lifecycle'a map ederiz; RECEIVED ile iç Accepted uyumu sync merge'da toparlanır.
+    // EN: Normalize partner-style strings (RECEIVED, …) plus legacy lowercase mocks into Wasla's shared lifecycle; RECEIVED vs internal Preparing is reconciled at sync merge.
+    // TR: Partner stringlerini (RECEIVED, …) ve eski küçük harf mock'larını ortak lifecycle'a map ederiz; RECEIVED ile iç Preparing uyumu sync merge'da toparlanır.
+    // Accepting an order starts its preparation (WAS-185), so acceptance strings map to Preparing.
     private static OrderStatus MapYemeksepeti(string status)
     {
         var s = (status ?? string.Empty).Trim();
@@ -48,7 +51,7 @@ public sealed class DefaultOrderStatusMapper : IOrderStatusMapper
         return sLower switch
         {
             "new" => OrderStatus.New,
-            "confirmed" or "accepted" => OrderStatus.Accepted,
+            "confirmed" or "accepted" => OrderStatus.Preparing,
             "preparing" => OrderStatus.Preparing,
             "ready" or "ready_for_pickup" => OrderStatus.ReadyForPickup,
             "on_the_way" or "courier" => OrderStatus.OnTheWay,
@@ -59,16 +62,17 @@ public sealed class DefaultOrderStatusMapper : IOrderStatusMapper
         };
     }
 
-    // EN: Maps ExternalStatus tokens into OrderHub lifecycle; VERIFY/PREPARE/HANDOVER-style strings here are mock/dev echoes—not guaranteed production codes.
-    // TR: ExternalStatus token'larını OrderHub lifecycle'a map eder; VERIFY/PREPARE/HANDOVER burada mock/dev echo'dur—kesin production kodu garantisi yoktur.
+    // EN: Maps ExternalStatus tokens into Wasla lifecycle; VERIFY/PREPARE/HANDOVER-style strings here are mock/dev echoes—not guaranteed production codes.
+    // TR: ExternalStatus token'larını Wasla lifecycle'a map eder; VERIFY/PREPARE/HANDOVER burada mock/dev echo'dur—kesin production kodu garantisi yoktur.
     private static OrderStatus MapGetir(string status)
     {
         var u = (status ?? string.Empty).Trim().ToUpperInvariant();
         return u switch
         {
             "CREATED" => OrderStatus.New,
-            "VERIFY" or "VERIFIED" => OrderStatus.Accepted,
-            "CONFIRMED" or "ACCEPTED" => OrderStatus.Accepted,
+            // VERIFY is what this client's accept call echoes (the restaurant verified the order), so it is the acceptance.
+            "VERIFY" or "VERIFIED" => OrderStatus.Preparing,
+            "CONFIRMED" or "ACCEPTED" => OrderStatus.Preparing,
             "PREPARE" or "PREPARING" => OrderStatus.Preparing,
             "READY" or "READY_FOR_PICKUP" => OrderStatus.ReadyForPickup,
             "ON_THE_WAY" or "DISPATCHED" or "HANDOVER" => OrderStatus.OnTheWay,
@@ -79,57 +83,47 @@ public sealed class DefaultOrderStatusMapper : IOrderStatusMapper
         };
     }
 
-    // EN: Trendyol GO package statuses (and a few Turkish mock labels) fold into the same shared OrderHub statuses as the real integration.
-    // TR: Trendyol GO paket statüleri (ve birkaç Türkçe mock etiketi) gerçek entegrasyonla aynı ortak OrderHub statülerine indirgenir.
-    private static OrderStatus MapTrendyol(string status)
+    // Which order status each recognized Trendyol GO package status means. The recognized statuses, their spellings and
+    // the comparison rule (trimmed, case-sensitive, Returned in any casing) are the provider's: TrendyolGoPackageStatus.
+    // Picking is the seller's acceptance (the `picked` call) and starts preparation; there is no separate prepare status.
+    private static OrderStatus MapTrendyol(string recognizedStatus) => recognizedStatus switch
     {
-        var t = (status ?? string.Empty).Trim();
-        if (t.Length == 0) return OrderStatus.New;
+        TrendyolGoPackageStatus.Created => OrderStatus.New,
+        TrendyolGoPackageStatus.Picking => OrderStatus.Preparing,
+        TrendyolGoPackageStatus.Invoiced => OrderStatus.ReadyForPickup,
+        TrendyolGoPackageStatus.Shipped => OrderStatus.OnTheWay,
+        TrendyolGoPackageStatus.Delivered => OrderStatus.Delivered,
+        TrendyolGoPackageStatus.Cancelled => OrderStatus.Cancelled,
+        TrendyolGoPackageStatus.UnSupplied => OrderStatus.Cancelled,
+        TrendyolGoPackageStatus.Returned => OrderStatus.Cancelled,
 
-        if (t.Equals("Returned", StringComparison.OrdinalIgnoreCase))
-            return OrderStatus.Cancelled;
+        // Labels earlier mock data used
+        TrendyolGoPackageStatus.New => OrderStatus.New,
+        TrendyolGoPackageStatus.TurkishNew => OrderStatus.New,
+        TrendyolGoPackageStatus.TurkishApproved => OrderStatus.Preparing,
+        TrendyolGoPackageStatus.TurkishPreparing => OrderStatus.Preparing,
+        TrendyolGoPackageStatus.TurkishReady => OrderStatus.ReadyForPickup,
+        TrendyolGoPackageStatus.TurkishOnTheWay => OrderStatus.OnTheWay,
+        TrendyolGoPackageStatus.TurkishDelivery => OrderStatus.Delivered,
+        TrendyolGoPackageStatus.TurkishDelivered => OrderStatus.Delivered,
+        TrendyolGoPackageStatus.TurkishCancel => OrderStatus.Cancelled,
+        TrendyolGoPackageStatus.TurkishCancelled => OrderStatus.Cancelled,
+        TrendyolGoPackageStatus.TurkishFailed => OrderStatus.Failed,
 
-        return t switch
-        {
-            // Trendyol GO
-            "Created" => OrderStatus.New,
-            "Picking" => OrderStatus.Accepted,
-            "Invoiced" => OrderStatus.ReadyForPickup,
-            "Shipped" => OrderStatus.OnTheWay,
-            "Delivered" => OrderStatus.Delivered,
-            "Cancelled" => OrderStatus.Cancelled,
-            "UnSupplied" => OrderStatus.Cancelled,
-
-            // Turkish mock labels / UI-ish strings
-            "Yeni" or "yeni" => OrderStatus.New,
-            "Onaylandı" or "Onaylandi" or "onaylandı" or "onaylandi" => OrderStatus.Accepted,
-            "Hazırlanıyor" or "Hazirlaniyor" or "hazırlanıyor" or "hazirlaniyor" => OrderStatus.Preparing,
-            "Hazır" or "Hazir" or "hazır" or "hazir" => OrderStatus.ReadyForPickup,
-            "Yolda" or "yolda" => OrderStatus.OnTheWay,
-            "Teslim" or "Teslim edildi" or "teslim" or "teslim edildi" => OrderStatus.Delivered,
-            "İptal" or "Iptal" or "İptal edildi" or "Iptal edildi" or "iptal" or "iptal edildi" => OrderStatus.Cancelled,
-            "Başarısız" or "Basarisiz" or "başarısız" or "basarisiz" => OrderStatus.Failed,
-
-            _ => OrderStatus.New
-        };
-    }
+        // A status the provider recognizes but this mapper does not map yet; DefaultOrderStatusMapperTests
+        // fails until it is added above.
+        _ => OrderStatus.New
+    };
 
     private OrderStatus MapTrendyolWithWarning(string status)
     {
-        var mapped = MapTrendyol(status);
-        if (mapped == OrderStatus.New)
-        {
-            // EN: Warn when Trendyol sends an unknown status string so we do not silently assume New without a trace.
-            // TR: Trendyol bilinmeyen statü string'i gönderdiğinde uyarı; sessizce New varsaymayalım.
-            var s = (status ?? string.Empty).Trim();
-            var isKnownNew =
-                s is "Created" or "Yeni" or "yeni" or "new" or "New";
+        if (TrendyolGoPackageStatus.Recognize(status) is { } recognized)
+            return MapTrendyol(recognized);
 
-            if (!isKnownNew)
-            {
-                _logger.LogWarning("Unknown Trendyol status '{ExternalStatus}', defaulting to New", s);
-            }
-        }
-        return mapped;
+        // EN: Warn when Trendyol sends an unknown status string so we do not silently assume New without a trace.
+        // TR: Trendyol bilinmeyen statü string'i gönderdiğinde uyarı; sessizce New varsaymayalım.
+        // A blank status never gets here: MapToInternalStatus returns New for it first.
+        _logger.LogWarning("Unknown Trendyol status '{ExternalStatus}', defaulting to New", TrendyolGoPackageStatus.Normalize(status));
+        return OrderStatus.New;
     }
 }

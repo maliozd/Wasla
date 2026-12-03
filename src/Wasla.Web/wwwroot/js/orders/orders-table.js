@@ -342,6 +342,7 @@
     return u;
   }
 
+  /** Resolves to false when the Orders list could not be read and shown. */
   async function refreshOrdersTable() {
     if (isLiveDisplayPage()) {
       if (O.liveStore && typeof O.liveStore.requestRefresh === "function") {
@@ -363,12 +364,11 @@
         O.debugLog("orders poll", { url: u.toString(), status: resp.status, defaultLive: live });
       }
 
+      // Operators get a localized message; the status and other technical details stay in the debug log (WAS-129).
       if (!resp.ok) {
-        O.showOrdersWarning("orders-table-failed", O.getMessage("tableRefreshFailed") + " (HTTP " + resp.status + ")");
-        if (O.isDebugEnabled()) {
-          O.debugWarn("table refresh failed", resp.status);
-        }
-        return;
+        O.showOrdersWarning("orders-table-failed", O.getMessage("tableRefreshFailed"));
+        O.debugWarn("table refresh failed", resp.status);
+        return false;
       }
 
       const html = await resp.text();
@@ -378,7 +378,7 @@
         if (O.isDebugEnabled()) {
           O.debugWarn("table returned full document");
         }
-        return;
+        return false;
       }
 
       const parsed = extractOrderIdsFromHtml(html);
@@ -399,17 +399,16 @@
       const hasRows = tmp.querySelectorAll("tr").length > 0;
       const hasCards = tmp.querySelectorAll("[data-order-id]").length > 0;
       const hasDataOrderIds = hasCards;
+      // A markup contract problem, not something an operator can act on: the table is still updated.
       if (hasRows && !hasDataOrderIds && !isLiveDisplayPage()) {
-        if (O.isDebugEnabled()) {
-          O.debugWarn("rows without data-order-id");
-        }
-        O.showOrdersWarning("orders-table-missing-data", O.getMessage("tableMissingDataOrderId"));
+        O.debugWarn("rows without data-order-id");
       }
 
       const container = getRefreshContainer();
       if (!container) {
-        O.showOrdersWarning("orders-table-target-missing", O.getMessage("tableHostMissing"));
-        return;
+        O.showOrdersWarning("orders-table-target-missing", O.getMessage("tableRefreshException"));
+        O.debugWarn("table refresh target missing");
+        return false;
       }
 
       container.innerHTML = html;
@@ -424,11 +423,13 @@
           liveDisplay: false
         });
       }
+      return true;
     } catch (error) {
       O.showOrdersWarning("orders-table-exception", O.getMessage("tableRefreshException"));
       if (O.isDebugEnabled()) {
         O.debugWarn("refreshOrdersTable", error);
       }
+      return false;
     }
   }
 

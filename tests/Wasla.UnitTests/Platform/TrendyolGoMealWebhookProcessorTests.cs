@@ -1,17 +1,22 @@
 using System.Collections.Concurrent;
+using System.Data.Common;
 using System.Text;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Wasla.Application.Abstractions.Orders;
 using Wasla.Application.Abstractions.Platform;
+using Wasla.Integrations.Platform;
 using Wasla.Application.Abstractions.Printing;
 using Wasla.Application.Abstractions.Realtime;
-using Wasla.Application.Platform.Dtos;
-using Wasla.Domain.Entities.Customer;
+using Wasla.Application.Abstractions.Tenant;
+using Wasla.Integrations.Platform.Dtos;
+using Wasla.Domain.Entities.TenantDb;
 using Wasla.Domain.Enums;
+using Wasla.Infrastructure.Persistence.Tenant;
 using Wasla.Infrastructure.Platform.Mapping;
-using Wasla.Infrastructure.Platform.TrendyolGo;
+using Wasla.Integrations.Platform.TrendyolGo;
 using Wasla.Infrastructure.Platform.TrendyolGo.Webhooks;
 using Wasla.Infrastructure.Realtime;
 using Wasla.Infrastructure.Sync;
@@ -109,7 +114,7 @@ public sealed class TrendyolGoMealWebhookProcessorTests : IDisposable
     public async Task WebhookAfterPollingStoredTheOrder_FindsIt_AndRepeatsNoEffect()
     {
         _client.Set(Package("pkg-polled", "Picking"));
-        var polled = await Sync().SyncCustomerWithResultAsync(_tenantId, Ct);
+        var polled = await Sync().SyncTenantWithResultAsync(_tenantId, Ct);
         Assert.Equal(1, polled.InsertedCount);
         var order = await SingleOrderAsync("pkg-polled");
 
@@ -128,7 +133,7 @@ public sealed class TrendyolGoMealWebhookProcessorTests : IDisposable
     public async Task CancelledEventForAStoredOrder_AppliesOnlyTheStatus_WithoutAFetch()
     {
         _client.Set(Package("pkg-cancel", "Created"));
-        await Sync().SyncCustomerWithResultAsync(_tenantId, Ct);
+        await Sync().SyncTenantWithResultAsync(_tenantId, Ct);
         var before = await SingleOrderAsync("pkg-cancel");
         _client.Windows.Clear();
         _client.FailWith(new InvalidOperationException("No fetch is expected."));
@@ -159,7 +164,7 @@ public sealed class TrendyolGoMealWebhookProcessorTests : IDisposable
     public async Task CancellationWithoutItsDocumentedStatus_IsReconciled_NotApplied(string eventType, string? status)
     {
         _client.Set(Package("pkg-odd", "Created"));
-        await Sync().SyncCustomerWithResultAsync(_tenantId, Ct);
+        await Sync().SyncTenantWithResultAsync(_tenantId, Ct);
         _client.Windows.Clear();
 
         await AcceptAsync(eventType, Cancellation("pkg-odd", eventType, status));
@@ -170,13 +175,104 @@ public sealed class TrendyolGoMealWebhookProcessorTests : IDisposable
         Assert.Equal(OrderStatus.New, (await SingleOrderAsync("pkg-odd")).InternalStatus);
     }
 
+    // WAS-200. Payloads have the documented shape of "Event Types and Event Payloads"; values are synthetic.
+
+    [Theory]
+    [InlineData("cancelled", "Cancelled", 601, OrderCancellationOrigin.ProviderOrCustomer)]
+    [InlineData("unsupplied", "UnSupplied", 621, OrderCancellationOrigin.RestaurantOnPlatform)]
+    public async Task CancellationEventForAStoredOrder_StoresTheCodeItCarries_AndNoFreeText(
+        string eventType, string status, int code, OrderCancellationOrigin origin)
+    {
+        await StoreNewOrderAsync("pkg-event-reason");
+
+        await AcceptAsync(eventType, Cancellation("pkg-event-reason", eventType, status));
+        await Processor().ProcessDueAsync(10, Ct);
+
+        Assert.Equal("StatusApplied", Assert.Single(await EventsAsync()).Outcome);
+        var after = await SingleOrderAsync("pkg-event-reason");
+        Assert.Equal(OrderStatus.Cancelled, after.InternalStatus);
+        Assert.Equal(origin, after.CancellationOrigin);
+        Assert.Equal(FoodPlatform.TrendyolYemek, after.CancellationReasonPlatform);
+        Assert.Equal(code, after.CancellationReasonCode);
+        Assert.DoesNotContain("Synthetic reason", after.RawPayloadJson, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData(""" "cancelInfo": null, """)]
+    [InlineData(""" "cancelInfo": { "reason": "Synthetic reason" }, """)]
+    [InlineData(""" "cancelInfo": { "reasonCode": "604" }, """)]
+    [InlineData(""" "cancelInfo": { "reasonCode": 664 }, """)]
+    [InlineData(""" "cancelInfo": "Synthetic reason", """)]
+    public async Task CancellationEvent_WithoutAUsableCode_StillAppliesTheStatusAndOrigin(string cancelInfoMember)
+    {
+        await StoreNewOrderAsync("pkg-event-no-reason");
+
+        await AcceptAsync("cancelled", CancellationWith("pkg-event-no-reason", "Cancelled", cancelInfoMember));
+        await Processor().ProcessDueAsync(10, Ct);
+
+        Assert.Equal("StatusApplied", Assert.Single(await EventsAsync()).Outcome);
+        var after = await SingleOrderAsync("pkg-event-no-reason");
+        Assert.Equal(OrderStatus.Cancelled, after.InternalStatus);
+        Assert.Equal(OrderCancellationOrigin.ProviderOrCustomer, after.CancellationOrigin);
+        Assert.Null(after.CancellationReasonPlatform);
+        Assert.Null(after.CancellationReasonCode);
+    }
+
+    [Fact]
+    public async Task CancellationEvent_AfterPollingRecordedTheCancellation_ChangesNothing()
+    {
+        _client.Set(Package("pkg-polled-reason", "Cancelled") with { ProviderCancellationReasonCode = 604 });
+        await Sync().SyncTenantWithResultAsync(_tenantId, Ct);
+        var polled = await SingleOrderAsync("pkg-polled-reason");
+        Assert.Equal(604, polled.CancellationReasonCode);
+
+        await AcceptAsync("cancelled", CancellationWith("pkg-polled-reason", "Cancelled", """ "cancelInfo": { "reasonCode": 644 }, """));
+        await Processor().ProcessDueAsync(10, Ct);
+
+        Assert.Equal("StatusUnchanged", Assert.Single(await EventsAsync()).Outcome);
+        var after = await SingleOrderAsync("pkg-polled-reason");
+        Assert.Equal(604, after.CancellationReasonCode);
+        Assert.Equal(polled.ChangeVersion, after.ChangeVersion);
+    }
+
+    [Fact]
+    public async Task CancellationEventForAnOrderNotStored_IsReconciled_AndUsesThePackagesCode()
+    {
+        _client.Set(Package("pkg-unknown-reason", "Cancelled") with { ProviderCancellationReasonCode = 605 });
+
+        await AcceptAsync("cancelled", Cancellation("pkg-unknown-reason", "cancelled", "Cancelled"));
+        await Processor().ProcessDueAsync(10, Ct);
+
+        Assert.Equal("Reconciled", Assert.Single(await EventsAsync()).Outcome);
+        var after = await SingleOrderAsync("pkg-unknown-reason");
+        Assert.Equal(OrderCancellationOrigin.ProviderOrCustomer, after.CancellationOrigin);
+        Assert.Equal(605, after.CancellationReasonCode);
+    }
+
+    [Fact]
+    public async Task CancellationEventForAnOrderThatEndedUnknown_DoesNotBackfillIt()
+    {
+        await StoreNewOrderAsync("pkg-history-event");
+        _tenants.Execute(_tenantId, $"UPDATE Orders SET InternalStatus = {(int)OrderStatus.Cancelled} WHERE ExternalOrderId = 'pkg-history-event';");
+
+        await AcceptAsync("cancelled", Cancellation("pkg-history-event", "cancelled", "Cancelled"));
+        await Processor().ProcessDueAsync(10, Ct);
+
+        Assert.Equal("StatusUnchanged", Assert.Single(await EventsAsync()).Outcome);
+        var after = await SingleOrderAsync("pkg-history-event");
+        Assert.Null(after.CancellationOrigin);
+        Assert.Null(after.CancellationReasonPlatform);
+        Assert.Null(after.CancellationReasonCode);
+    }
+
     [Theory]
     [InlineData("Shipped", OrderStatus.OnTheWay)]
-    [InlineData("Picking", OrderStatus.Accepted)]
+    [InlineData("Picking", OrderStatus.Preparing)]
     public async Task ShippedEvent_TakesTheStatusFromTheReconciledPackage_NotFromItsName(string providerStatus, OrderStatus expected)
     {
         _client.Set(Package("pkg-ship", "Created"));
-        await Sync().SyncCustomerWithResultAsync(_tenantId, Ct);
+        await Sync().SyncTenantWithResultAsync(_tenantId, Ct);
         _client.Set(Package("pkg-ship", providerStatus));
 
         await AcceptAsync("shipped", Thin("pkg-ship"));
@@ -394,7 +490,7 @@ public sealed class TrendyolGoMealWebhookProcessorTests : IDisposable
         Assert.Equal(ProviderWebhookEventStatus.Processed, view.Status);
         Assert.Equal("Reconciled", view.Outcome);
         Assert.Equal("946511491", view.OrderCode);
-        Assert.Equal(OrderStatus.Accepted, view.OrderStatus);
+        Assert.Equal(OrderStatus.Preparing, view.OrderStatus);
         Assert.DoesNotContain("Gündoğdu", view.ToString(), StringComparison.Ordinal);
     }
 
@@ -476,10 +572,8 @@ public sealed class TrendyolGoMealWebhookProcessorTests : IDisposable
             {
                 BaseAddress = new Uri("https://api.tgoapis.com/")
             },
-            new PassthroughSecrets(),
-            new DefaultOrderStatusMapper(NullLogger<DefaultOrderStatusMapper>.Instance),
             Options.Create(new TrendyolGoOptions { AgentName = "Wasla", BaseUrl = "https://api.tgoapis.com" }),
-            Options.Create(_options),
+            new TrendyolGoMealWebhookPilotApiRouter(Options.Create(_options)),
             NullLogger<TrendyolGoFoodPlatformClient>.Instance,
             new LimiterClock().Limiter(),
             _clock);
@@ -496,25 +590,60 @@ public sealed class TrendyolGoMealWebhookProcessorTests : IDisposable
 
         // Polling reads both connections: each on its own API, and never the other's.
         requests.Clear();
-        await Sync().SyncCustomerWithResultAsync(_tenantId, Ct);
-        await Sync().SyncCustomerWithResultAsync(restaurantTenant, Ct);
+        await Sync().SyncTenantWithResultAsync(_tenantId, Ct);
+        await Sync().SyncTenantWithResultAsync(restaurantTenant, Ct);
         var bySupplier = requests.GroupBy(r => r.AbsolutePath.Split('/')[5]).ToDictionary(g => g.Key, g => g.Select(r => r.Host).Distinct().ToList());
         Assert.Equal(["stageapi.tgoapis.com"], bySupplier[Seller]);
         Assert.Equal(["api.tgoapis.com"], bySupplier["200412"]);
         Assert.Equal(2, bySupplier.Count);
     }
 
+    /// <summary>
+    /// WAS-235: the pilot tenant is on Wasla Orders when the processor starts, and leaves it after the due events are
+    /// listed but before the first claim. The processor checks the assignment again before that claim: nothing is
+    /// claimed, reconciled or stored, and the event stays pending.
+    /// </summary>
+    [Fact]
+    public async Task AnAssignmentChangeAfterTheEventsAreListed_IsSeenBeforeTheFirstClaim_AndTheEventStaysPending()
+    {
+        _client.Set(Package("pkg-1", "Created"));
+        await AcceptAsync("created", Created("pkg-1"));
+        var products = new MovableProduct();
+        var listing = new AfterTheEventsAreListed(() => products.Product = TenantProduct.MovingToPos);
+        _tenants.Override(_tenantId, _ => Task.FromResult(new TenantDbContext(
+            new DbContextOptionsBuilder<TenantDbContext>().UseSqlite(_tenants.ConnectionStringFor(_tenantId)).AddInterceptors(listing).Options)));
+        var openedBefore = _tenants.Opened.Count;
+
+        var processed = await Processor(products).ProcessDueAsync(10, Ct);
+        var openedByTheProcessor = _tenants.Opened.Count - openedBefore;
+
+        Assert.Equal(0, processed);
+        Assert.True(listing.Listed);
+        // Orders before the list was read; no longer Orders at the check before the first claim.
+        Assert.Equal([TenantProduct.Orders, TenantProduct.MovingToPos], products.Answered);
+        // The tenant database was opened only to list the events: no claim was attempted.
+        Assert.Equal(1, openedByTheProcessor);
+        var stored = Assert.Single(await EventsAsync());
+        Assert.Equal(ProviderWebhookEventStatus.Pending, stored.Status);
+        Assert.Equal(0, stored.Attempts);
+        Assert.Null(stored.LockedUntil);
+        Assert.Null(stored.Outcome);
+        Assert.Empty(_client.Windows);
+        await using var db = await _tenants.CreateAsync(_tenantId, Ct);
+        Assert.False(await db.Orders.AnyAsync(Ct));
+    }
+
     private async Task AcceptAsync(string eventType, string body) =>
         await new TrendyolGoMealWebhookInbox(Options.Create(_options), _tenants, NullLogger<TrendyolGoMealWebhookInbox>.Instance, _clock)
             .AcceptAsync(eventType, Encoding.UTF8.GetBytes(body), Ct);
 
-    private TrendyolGoMealWebhookProcessor Processor() =>
-        new(Options.Create(_options), _tenants, Sync(), new DefaultOrderStatusMapper(NullLogger<DefaultOrderStatusMapper>.Instance),
+    private TrendyolGoMealWebhookProcessor Processor(ITenantProductReader? products = null) =>
+        new(Options.Create(_options), _tenants, Sync(products), new DefaultOrderStatusMapper(NullLogger<DefaultOrderStatusMapper>.Instance),
             NullLogger<TrendyolGoMealWebhookProcessor>.Instance, _clock);
 
-    private OrderSyncService Sync() =>
-        new(_tenants, [_providerClient ?? _client], new DefaultOrderStatusMapper(NullLogger<DefaultOrderStatusMapper>.Instance), _autoApprove, _receipts, _notifier,
-            NullLogger<OrderSyncService>.Instance, time: _clock);
+    private OrderSyncService Sync(ITenantProductReader? products = null) =>
+        new(_tenants, [_providerClient ?? _client], new PassthroughSecrets(), new DefaultOrderStatusMapper(NullLogger<DefaultOrderStatusMapper>.Instance), _autoApprove, _receipts, _notifier,
+            NullLogger<OrderSyncService>.Instance, time: _clock, products: products);
 
     private async Task<List<ProviderWebhookEvent>> EventsAsync()
     {
@@ -549,9 +678,23 @@ public sealed class TrendyolGoMealWebhookProcessorTests : IDisposable
           "cancelInfo": { "reasonCode": {{(eventType == "unsupplied" ? 621 : 601)}}, "reason": "Synthetic reason" } }
         """;
 
+    private string CancellationWith(string packageId, string status, string cancelInfoMember) =>
+        $$"""
+        { "id": "{{packageId}}", "orderNumber": "946511491", "orderCode": "047", "status": "{{status}}",
+          {{cancelInfoMember}}
+          "timestamp": {{_clock.GetUtcNow().ToUnixTimeMilliseconds()}} }
+        """;
+
+    private async Task StoreNewOrderAsync(string packageId)
+    {
+        _client.Set(Package(packageId, "Created"));
+        await Sync().SyncTenantWithResultAsync(_tenantId, Ct);
+        _client.Windows.Clear();
+    }
+
     private static ExternalOrderDto Package(string packageId, string providerStatus) =>
         new(
-            FoodPlatform.TrendyolYemek,
+            ProviderPlatform.TrendyolYemek,
             packageId,
             "946511491",
             DateTime.UtcNow.AddMinutes(-2),
@@ -562,8 +705,8 @@ public sealed class TrendyolGoMealWebhookProcessorTests : IDisposable
             0m,
             0m,
             173.93m,
-            PaymentMethod.OnlinePayment,
-            PaymentStatus.Paid,
+            ProviderPaymentMethod.OnlinePayment,
+            ProviderPaymentStatus.Paid,
             providerStatus,
             "{}",
             [new ExternalOrderItemDto(packageId + "-line-1", "Synthetic drink", 1, 173.93m, 173.93m, null, [])])
@@ -587,7 +730,7 @@ public sealed class TrendyolGoMealWebhookProcessorTests : IDisposable
         private IReadOnlyCollection<ExternalOrderDto> _orders = [];
         private Exception? _failure;
 
-        public FoodPlatform Platform => FoodPlatform.TrendyolYemek;
+        public ProviderPlatform Platform => ProviderPlatform.TrendyolYemek;
         public TimeSpan? MaxFetchWindow => TimeSpan.FromHours(1);
         public List<OrderFetchWindow> Windows { get; } = [];
 
@@ -595,17 +738,48 @@ public sealed class TrendyolGoMealWebhookProcessorTests : IDisposable
         public void FailWith(Exception failure) => _failure = failure;
         public void Succeed() => _failure = null;
 
-        public Task<IReadOnlyCollection<ExternalOrderDto>> FetchOrdersAsync(PlatformConnection connection, OrderFetchWindow window, CancellationToken ct)
+        public Task<IReadOnlyCollection<ExternalOrderDto>> FetchOrdersAsync(ProviderConnectionContext connection, OrderFetchWindow window, CancellationToken ct)
         {
             Windows.Add(window);
             return _failure is null ? Task.FromResult(_orders) : Task.FromException<IReadOnlyCollection<ExternalOrderDto>>(_failure);
         }
 
-        public Task AcceptOrderAsync(PlatformConnection connection, string externalOrderId, int preparationMinutes, CancellationToken ct) => Task.CompletedTask;
-        public Task MarkInvoicedAsync(PlatformConnection connection, string externalOrderId, CancellationToken ct) => Task.CompletedTask;
-        public Task MarkShippedAsync(PlatformConnection connection, string externalOrderId, CancellationToken ct) => Task.CompletedTask;
-        public Task MarkDeliveredAsync(PlatformConnection connection, string externalOrderId, CancellationToken ct) => Task.CompletedTask;
-        public Task RejectOrderAsync(PlatformConnection connection, string externalOrderId, IReadOnlyList<string> itemIdList, int reasonId, CancellationToken ct) => Task.CompletedTask;
+        public Task AcceptOrderAsync(ProviderConnectionContext connection, string externalOrderId, int preparationMinutes, CancellationToken ct) => Task.CompletedTask;
+        public Task MarkInvoicedAsync(ProviderConnectionContext connection, string externalOrderId, CancellationToken ct) => Task.CompletedTask;
+        public Task MarkShippedAsync(ProviderConnectionContext connection, string externalOrderId, CancellationToken ct) => Task.CompletedTask;
+        public Task MarkDeliveredAsync(ProviderConnectionContext connection, string externalOrderId, CancellationToken ct) => Task.CompletedTask;
+        public Task RejectOrderAsync(ProviderConnectionContext connection, ProviderOrderReference order, int? reasonId, CancellationToken ct) => Task.CompletedTask;
+    }
+
+    /// <summary>The pilot tenant's product assignment as the processor reads it, with the product seen at each check.</summary>
+    private sealed class MovableProduct : ITenantProductReader
+    {
+        public TenantProduct Product { get; set; } = TenantProduct.Orders;
+
+        public List<TenantProduct> Answered { get; } = [];
+
+        public Task<bool> IsOrdersTenantAsync(Guid tenantId, CancellationToken ct)
+        {
+            Answered.Add(Product);
+            return Task.FromResult(Product == TenantProduct.Orders);
+        }
+    }
+
+    /// <summary>Runs an action once, when the first read of the webhook events has been read to its end.</summary>
+    private sealed class AfterTheEventsAreListed(Action onListed) : DbCommandInterceptor
+    {
+        public bool Listed { get; private set; }
+
+        public override InterceptionResult DataReaderDisposing(DbCommand command, DataReaderDisposingEventData eventData, InterceptionResult result)
+        {
+            if (!Listed && command.CommandText.Contains("\"ProviderWebhookEvents\"", StringComparison.Ordinal))
+            {
+                Listed = true;
+                onListed();
+            }
+
+            return base.DataReaderDisposing(command, eventData, result);
+        }
     }
 
     private sealed class RecordingNotifier : ITenantChangeNotifier
@@ -629,7 +803,7 @@ public sealed class TrendyolGoMealWebhookProcessorTests : IDisposable
         private readonly ConcurrentQueue<Guid> _created = new();
         public IReadOnlyList<Guid> Created => _created.ToList();
 
-        public Task TryCreateOnOrderAcceptedAsync(Guid customerId, Guid orderId, CancellationToken ct)
+        public Task TryCreateOnOrderAcceptedAsync(Guid tenantId, Guid orderId, CancellationToken ct)
         {
             _created.Enqueue(orderId);
             return Task.CompletedTask;
@@ -641,7 +815,7 @@ public sealed class TrendyolGoMealWebhookProcessorTests : IDisposable
         private readonly ConcurrentQueue<Guid> _processed = new();
         public IReadOnlyList<Guid> Processed => _processed.ToList();
 
-        public Task ProcessNewlyInsertedOrderAsync(Guid customerId, Guid orderId, OrderStatus insertedStatus, CancellationToken ct)
+        public Task ProcessNewlyInsertedOrderAsync(Guid tenantId, Guid orderId, OrderStatus insertedStatus, CancellationToken ct)
         {
             _processed.Enqueue(orderId);
             return Task.CompletedTask;

@@ -22,14 +22,14 @@ OrderSyncWorker (Wasla.Worker)
   → load active tenants from CentralDb
   → OrderSyncCycleRunner
       Phase 1, every tenant (max 5 at a time):
-      → IOrderSyncService.SyncCustomerWithResultAsync
+      → IOrderSyncService.SyncTenantWithResultAsync
           → skip if tenant Order Sync disabled
           → for each due PlatformConnection: the current window, ending now
               → IFoodPlatformClient.FetchOrdersAsync (every page; each Trendyol GO request waits for the shared limiter)
               → upsert by Platform + ExternalOrderId (idempotency key)
               → move the checkpoint to now, unless the window was a hot window ahead of a history gap
       Phase 2, tenants whose history is behind, round-robin, ≤ 12 rounds, ≤ 30 s:
-      → IOrderSyncService.BackfillCustomerAsync: the oldest missing window per behind connection
+      → IOrderSyncService.BackfillTenantAsync: the oldest missing window per behind connection
           → fetch every page, upsert, move the checkpoint to the window end
 ```
 
@@ -42,13 +42,13 @@ Primary sources:
 - `src/Wasla.Infrastructure/Sync/OrderIngestion.cs` (what happens to one observed order; see [Shared ingestion](#shared-ingestion-was-18))
 - `src/Wasla.Infrastructure/Sync/OrderFetchWindowPlanner.cs`
 - `src/Wasla.Infrastructure/Sync/OrderSyncCycleRunner.cs`
-- `src/Wasla.Infrastructure/Platform/TrendyolGo/TrendyolGoFoodPlatformClient.cs`
-- `src/Wasla.Infrastructure/Platform/TrendyolGo/TrendyolRequestRateLimiter.cs`
-- `src/Wasla.Infrastructure/Platform/Yemeksepeti/YemeksepetiFoodPlatformClient.cs`
+- `src/Wasla.Integrations/Platform/TrendyolGo/TrendyolGoFoodPlatformClient.cs`
+- `src/Wasla.Integrations/Platform/TrendyolGo/TrendyolRequestRateLimiter.cs`
+- `src/Wasla.Integrations/Platform/Yemeksepeti/YemeksepetiFoodPlatformClient.cs`
 
 ## Webhooks and polling
 
-The WAS-17 decision for Trendyol GO is webhook first, with polling as the safety net that reconciles what webhooks miss. Webhooks are **not implemented**: polling is the only ingestion path today, for every platform. Yemeksepeti stays polling-only until its restaurant contract is confirmed.
+The WAS-17 decision for Trendyol GO is webhook first, with polling as the safety net that reconciles what webhooks miss. That webhook path is **not delivered**: there is no general or production webhook ingestion for any platform, and polling is the ingestion path for every connection. The only receiver is the stage pilot described below, off by default and limited to one configured connection. Yemeksepeti stays polling-only until its restaurant contract is confirmed.
 
 The evidence and the open provider questions are in [../integrations/provider-webhooks.md](../integrations/provider-webhooks.md). It explains why the Trendyol GO webhook (3 retries, no events for `Picking` or `Invoiced`, no documented ordering) does not allow polling to be removed.
 
@@ -62,7 +62,7 @@ For Trendyol GO this is described in [Checkpoint and outage recovery](#checkpoin
 
 The Trendyol GO Meal webhook stage pilot ([../integrations/trendyol-go-meal-webhook-stage-pilot.md](../integrations/trendyol-go-meal-webhook-stage-pilot.md)) adds a **targeted reconciliation** (`OrderSyncService.ReconcileConnectionAsync`): one connection's window from just before an event to now, at most one fetch window, ingested through the shared path. It never moves the checkpoint, the last attempt or the failure counters, and it does not replace the polling pass.
 
-Polling already writes through the path a future webhook adapter would use ([Shared ingestion](#shared-ingestion-was-18)). No endpoint receives provider events, and routing a previously unseen event to a tenant stays blocked on WAS-175.
+Polling already writes through the path a future webhook adapter would use ([Shared ingestion](#shared-ingestion-was-18)). Only the pilot's endpoint receives provider events, and routing a previously unseen event to a tenant stays blocked on WAS-175.
 
 ## Worker cycle
 
@@ -70,17 +70,17 @@ Polling already writes through the path a future webhook adapter would use ([Sha
 |----------|-------|--------|
 | Cycle interval | 15 seconds | `OrderSyncSchedule.WorkerCycleSeconds` (Application), used by `OrderSyncWorker.CycleIntervalSeconds` and by the Live Screen's stale threshold ([live-screen.md](live-screen.md#platform-connection-status-header)) |
 | Catastrophic cycle backoff | 30 seconds | `OrderSyncWorker.CatastrophicFailureBackoffSeconds` |
-| Max parallel tenants | 5 | `OrderSyncWorker.MaxParallelCustomers` |
+| Max parallel tenants | 5 | `OrderSyncWorker.MaxParallelTenants` |
 | History recovery per cycle | at most 12 rounds of one window per behind connection | `OrderFetchWindowPlanner.MaxRecoveryWindowsPerCycle` |
 | History recovery time budget | 30 seconds (no new round or turn starts after it) | `OrderSyncCycleRunner.BackfillBudget` |
 
 Behavior:
 
 - The Worker process stays running. Web does not start or stop Worker OS processes.
-- Each cycle loads **active** tenants from CentralDb (`IsActive`).
+- Each cycle loads **active** tenants assigned to Wasla Orders from CentralDb (`IsActive` and `Product` Orders, `OrdersTenantQueries.ActiveOrdersTenants`, WAS-235). `OrderSyncService` reads the assignment again before each tenant pass and each connection pass. A tenant that has left Orders is skipped there with `WasNotOrdersTenant = true`, without a provider call or a tenant database opened. A pass that has already started its connection still finishes it; stopping in-flight work is the cutover's job (WAS-240).
 - `OrderSyncCycleRunner` runs the cycle in two phases. Phase 1 is every tenant's current pass, up to five tenants at a time, so every eligible tenant gets its current-window check before any history recovery starts. Phase 2 is history recovery ([Current window first, then history](#current-window-first-then-history)) for tenants whose current pass reported a history gap: round-robin, one window per behind connection per turn, at most 12 rounds and only within the 30-second budget, starting from a different tenant each cycle. A tenant whose turn fails stops for this cycle. One tenant’s exception does not stop the others.
 - The next cycle starts after both phases, as before (15 seconds after the previous start, or at once if the cycle took longer).
-- Development uses `WorkerConsole` for cycle/customer summaries. Non-Development logs cycle start at Debug and cycle completion at Debug (Warning if any connection failed).
+- Development uses `WorkerConsole` for cycle/tenant summaries. Non-Development logs cycle start at Debug and cycle completion at Debug (Warning if any connection failed).
 - Per-tenant sync starts a `Activity("Wasla.OrderSync")` and scopes `TraceId` / `TenantId` into logs.
 - After each tenant's sync, the cycle also reads that tenant's open guided-demo practice orders (`IGuidedDemoDeliverySimulator.AdvanceDueAndPlanAsync`: one small read, plus an update only when a stage is due) and hands the next practice deadline to `GuidedDemoScheduler`. That second hosted service in the Worker moves a practice order at its deadline between cycles. It touches only `GuidedDemoSessions` and changes none of the constants above: provider calls, webhooks and real orders keep this cycle's cadence. See [../product/onboarding.md](../product/onboarding.md#practice-order-countdown).
 
@@ -99,7 +99,7 @@ The difference is in the shared side-effect services, so every ingestion path (s
 - `OrderAutoApproveService` accepts nothing automatically while the tenant is in Setup.
 - `OrderReceiptCreationService` creates no automatic receipt PrintJob while the tenant is in Setup. This covers the provider-accepted path and the automatic receipt after an operator approves an order. Manual printing (`ManualOrderPrintService`) is a separate path and is unaffected.
 
-Each decision is taken when its trigger happens (an order is inserted, or becomes Accepted), using the mode at that moment. Going live replays nothing: orders that arrived or were accepted during Setup are never auto-approved or auto-printed afterwards. Only triggers after activation follow the Auto Approve and receipt settings.
+Each decision is taken when its trigger happens (an order is inserted, or is accepted: a New order reaches preparation), using the mode at that moment, and is stored with the order in the same write ([New-order automation after a stop](#new-order-automation-after-a-stop-was-178)). Going live replays nothing: orders that arrived or were accepted during Setup owe no automatic approval or receipt, so they are never auto-approved or auto-printed afterwards. Only triggers after activation follow the Auto Approve and receipt settings.
 
 ## Platform connection eligibility
 
@@ -317,9 +317,9 @@ Two kinds of observation:
 | Observation | Entry point | Unknown order | Stored order |
 | --- | --- | --- | --- |
 | Full package (polling today; a vetted `created` adapter later) | `IngestPackageAsync` | Inserted | Every field, items and options compared, then updated through the locked re-read and the status merge |
-| Status only (no production caller yet) | `ApplyStatusObservationAsync` | **Not created**; polling imports the full order | Only the status moves, through the same lock, merge, milestones, change version, notification and receipt rule. Items, customer, money and time fields are never touched; the provider status text is stored only when the merge moves the order on |
+| Status only (the stage pilot is its only caller) | `ApplyStatusObservationAsync` | **Not created**; polling imports the full order | Only the status moves, through the same lock, merge, milestones, change version, notification and receipt rule. Items, customer, money and time fields are never touched; the provider status text is stored only when the merge moves the order on |
 
-The status-only path takes a Wasla `OrderStatus` that a provider adapter derives from a verified provider contract. It does not interpret webhook event names, and no Trendyol GO event is mapped yet.
+The status-only path takes a Wasla `OrderStatus` that a provider adapter derives from a verified provider contract. It does not interpret webhook event names. The stage pilot applies only a `cancelled` or `unsupplied` event's own documented `status` (`Cancelled`, `UnSupplied`), for an order Wasla has stored; no other Trendyol GO event is mapped.
 
 ### Ownership of fetched orders
 
@@ -346,9 +346,10 @@ Idempotency key: SHA-256 of `Platform:ExternalOrderId` (Base64), stored as `Orde
 Rules:
 
 - Preserve parent `Order` row, `Id`, and `CreatedAt`.
-- New orders are inserted; then auto-approve / receipt hooks may run for eligible new rows (never while the tenant is in Setup; see [Operational mode: Setup](#operational-mode-setup)).
+- New orders are inserted with what they still owe (a pending automatic approval, a pending first receipt); then the auto-approve and receipt services run for them (never while the tenant is in Setup; see [Operational mode: Setup](#operational-mode-setup) and [New-order automation after a stop](#new-order-automation-after-a-stop-was-178)).
 - Real updates replace child `OrderItems` / `OrderItemOptions` via `ExecuteDeleteAsync` then reinsert, update scalars, set `UpdatedAt`, and rewrite `RawPayloadJson`.
 - Milestones (`AcceptedAt`, `DeliveredAt`, `CancelledAt`) get the sync time only from a live window (a current-pass window from the checkpoint, at most `MilestoneObservationLimit` long); recovery leaves them null ([lifecycle.md](lifecycle.md#milestone-times)).
+- How an order ended (WAS-200, see [lifecycle.md](lifecycle.md#how-an-order-ended-was-200)): only the write that makes an order `Cancelled` records an origin, and only from a provider status with a documented meaning (Trendyol GO `UnSupplied`, `Cancelled`). Otherwise it stays unknown. That write also stores a documented Trendyol GO Meal `cancelInfo.reasonCode`, from the package or from the webhook payload. A missing or unusable code stores no reason and changes nothing else. An order already `Cancelled` keeps what it has.
 - Order times (WAS-125, see [lifecycle.md](lifecycle.md#order-times-was-125)): `ReceivedAt` is set on insert only. The provider's creation and modification times are stored only when plausible; a payload without them keeps the stored values, and a changed modification time alone is an update.
 - Insert and update write each item's and option's zero-based position in the provider's list as `Sequence` (WAS-44). The mappers keep the provider's order: Trendyol GO `lines`, Yemeksepeti `basket`; neither payload has an explicit position field. Screens and receipts order by it (see [../frontend/design-system.md](../frontend/design-system.md#tables-and-sorting)). The short circuit below compares items, and each item's options, in order. A payload that only reorders the same lines, or one line's options, is therefore an update: the new positions are stored, the order's `ChangeVersion` moves on once and one live notification is sent, like any other visible change. Item ids and payload noise alone are still unchanged. Rows stored before `Sequence` existed are compared in their fallback order (stored time, then Id). On the first poll after the migration, an order the provider still returns is rewritten once if that fallback differs from the provider's order.
 - Provider internal status is **merged** with local progress so stale provider statuses cannot undo operator progress (see `MergeInternalStatusForSync`). The merge starts from the status read inside the update transaction after the order row is locked, so a status an operator action or another Worker committed after sync's first read is kept (WAS-123, see [lifecycle.md](./lifecycle.md#child-replace-on-real-updates)).
@@ -356,7 +357,7 @@ Rules:
 
 ### Concurrent first observations
 
-Two callers can both read that a package has no order and both insert it: two Worker passes today, a webhook processor next to polling later.
+Two callers can both read that a package has no order and both insert it: two Worker passes, or the stage pilot's webhook processor next to a polling pass.
 
 - The insert is `SaveChanges` in its own transaction, never one the caller opened. SQL Server holds the second insert on the first one's key lock until that transaction ends and reports the duplicate key only if the first one committed, so a refused insert means the winner's order is committed and readable.
 - Only a duplicate key on the order identity indexes (`IX_Orders_IdempotencyKey`, `IX_Orders_Platform_ExternalOrderId`; SQL Server 2601/2627) counts. EF Core has rolled its own transaction back; the refused graph is detached, and the context is checked to have no open transaction.
@@ -366,7 +367,30 @@ Two callers can both read that a package has no order and both insert it: two Wo
 
 Before WAS-18 the loser's insert failed that connection's pass and counted towards its circuit (five failures pause polling for five minutes).
 
-A process that stops after the insert commits and before the side effects run does not replay them; a later observation finds the stored order. That gap is tracked separately (WAS-178).
+A process that stops after the insert commits and before the side effects run leaves them stored on the order; the next pass runs them ([New-order automation after a stop](#new-order-automation-after-a-stop-was-178)).
+
+### New-order automation after a stop (WAS-178)
+
+What a new order still owes is written with it in the insert's own transaction, so a Worker that stops after the commit (a crash, a deploy, `systemctl stop`) loses none of it. Three `Orders` columns hold it:
+
+| Column | Meaning | Written | Cleared |
+| --- | --- | --- | --- |
+| `AutoApproveState` (`tinyint`, null) | `Due` (1), `Calling` (2) or `Unconfirmed` (3); null when no automatic approval is pending | `Due` with the insert, for a Live tenant with Auto Approve on and a New order; `Calling` right before the provider call; `Unconfirmed` when the call's result is unknown | By every write that moves the order out of New (sync merge, `CommitTransitionAsync`); a `Due` one also when the settings no longer allow it, a check refuses the call before it is made, or the operator's Approve or Reject is about to call the provider |
+| `AutoApproveCallStartedAt` (`datetime2`, null) | When the provider accept call started | With `Calling` | With the state |
+| `FirstReceiptDue` (`bit`, default 0) | The first automatic receipt is owed once the order is accepted | With the insert (Live tenant, automatic receipts on, and the order accepted already or `Due`), or in the sync transaction that accepts the order | In the transaction that creates the first receipt or finds one; when the settings no longer allow it; when the order ends or moves past preparation first |
+
+- **Decided at arrival.** The settings are read right before the insert. An order that arrives during Setup owes nothing, so going live never replays it. Before acting, the services read the settings again and end a pending item the settings no longer allow; they never decide anew to act.
+- **One path for the normal flow and the recovery.** Right after the insert or the acceptance, ingestion calls `OrderAutoApproveService` and `OrderReceiptCreationService` as before. After each tenant sync pass that ran its connections (Order Sync on, the tenant on Orders, a connection due), `OrderIngestion.RecoverPendingAutomationAsync` reads up to 50 orders with a `Due` or `Calling` approval and up to 50 accepted or ended orders with a pending receipt, through two filtered indexes, and calls the same services. It runs after the connection passes, so a provider status fetched in the pass has already settled what it can.
+- **The provider accept is never repeated.** `OrderActionService.TryAutoApproveAsync` takes the order's claim ([lifecycle.md](lifecycle.md#concurrent-actions-was-104)), checks that the order is still New and `Due`, the connection, the client and the order's store ([WAS-241](lifecycle.md#the-store-an-order-was-imported-under-was-241)), and commits `Calling` on its own before the call. A stop before that commit leaves `Due`, which is safe to run again; a stop after it leaves `Calling`, which is never called again. A recovery that finds `Calling` while the claim is held leaves it alone: the call is still running. With the claim free, the process that started the call has ended, and the order becomes `Unconfirmed` without a call.
+- **The call's result.** Success commits New → Preparing and clears the state in one statement. A failure raised before any request was sent (`NotSupportedException`, `ArgumentException`, `InvalidOperationException`, for example the unsupported Yemeksepeti accept or missing configuration) ends the approval; the order stays New, as before. Everything else is unknown and makes the order `Unconfirmed`: a timeout, a network failure and every HTTP response, because no provider contract in this repository states that a refused accept was not applied. Once the call has started, neither the request nor a host stop cancels it or its write.
+- **Unconfirmed.** Wasla sends nothing more for the order. The recovery does not read it, and the operator's Approve and Reject are refused with `Orders.AutoApproveUnconfirmed` before any provider call. Marking it raises `ChangeVersion` and publishes `OrderChanged`, so the Live Screen card, the order detail and the Orders table show a note to check the order on the platform's panel instead of Approve and Reject. Only a provider status observed by sync settles it: an acceptance (Trendyol GO `Picking`) moves the order to Preparing and owes the first automatic receipt under the usual receipt settings; a cancellation ends it. Neither sends another accept. A provider status that still shows the order as new proves nothing (a request that timed out may still be applied), so it changes nothing.
+- **The operator decides first.** An operator's Approve or Reject on an order whose approval is still `Due` (for example while the Worker is stopped) ends that approval once the action has passed its checks, under the order's claim and before its provider call, whatever the call's outcome. A failed accept or reject (a timeout, an HTTP error) is therefore never followed by an automatic accept. If that write fails, the provider is not called. `FirstReceiptDue` stays as it is: the receipt follows a later acceptance. The operator's own new attempt is unchanged.
+- **The first automatic receipt.** Every automatic receipt on acceptance goes through `ReceiptPrintJobService.TryCreateAutomaticFirstReceiptJobAsync`: after the operator's Approve, after an automatic approval, on a provider acceptance seen by sync, and in the recovery. It creates the receipt only while the order has no receipt job in any status (Pending, Printing, Printed, Failed or Cancelled), decided in the serializable transaction that inserts it, and the same transaction clears `FirstReceiptDue`. The recovery creates it only while the order is in preparation; an order that has moved on gets no late receipt. Manual printing and reprinting are unchanged.
+- **A host stop** during the effects right after the insert ends the pass instead of being logged as a failed auto-approve; what the order owes stays on it for the recovery.
+
+**Rollout and rollback.** The tenant migration `AddOrderAutomationState` adds the three columns and the filtered indexes `IX_Orders_AutoApproveState` and `IX_Orders_FirstReceiptDue`. It writes no pending work for existing orders, so nothing stored before it is approved or printed afterwards. A release older than the migration refuses to start once it is applied (the migration gate). Migrating it down drops the columns with every pending approval and receipt, and an `Unconfirmed` order shows Approve and Reject again: check those orders on the provider's panel first.
+
+**Tests.** `OrderAutomationRecoveryTests` (SQLite: a stop after the insert commit and a host stop, Setup, WAS-241, settings turned off, unknown and refused results, an operator's Approve that times out and Reject that fails with HTTP 500 followed by the recovery, settlement by the provider's status, the receipt rules, the read models), `OrderAutomationRecoverySqlServerTests` ([../operations/testing.md](../operations/testing.md#sql-server-concurrency-tests)) and `OrderAutoApproveUnconfirmedBrowserTests` (the note on the Live Screen, in the detail and the Orders table, in Arabic, and a card changing as the order changes).
 
 ### Unchanged-order short circuit
 
@@ -396,7 +420,7 @@ The checkpoint overlap, the hot window and the history windows that cover the sa
 
 - The upsert finds the existing row by `IdempotencyKey`. No second `Order` row is inserted, also when two callers insert at the same moment ([Concurrent first observations](#concurrent-first-observations)).
 - A repeated result with no change takes the unchanged short circuit: nothing is written.
-- The auto-approve hook runs only when a row is inserted. The provider-accepted receipt is created only when the merged status changes to `Accepted`. A repeated result triggers neither, so recovery overlap alone prints no extra receipt.
+- An automatic approval is pending only on an order whose insert stored it. The provider-accepted receipt is owed only when a New or inserted order's merged status reaches preparation (`Preparing`; acceptance starts preparation, WAS-185), and is created only while the order has no receipt at all. A repeated result triggers neither, so recovery overlap alone prints no extra receipt.
 - The status merge keeps a terminal (`Delivered`, `Cancelled`, `Failed`) or further-progressed status when older provider data arrives. This is the same `MergeInternalStatusForSync` rule used for every sync; the client has no status rules of its own.
 
 `PlatformStatus` is the raw provider string and is still overwritten by the provider's latest value on a real update, even when the merge keeps the internal status.
@@ -411,13 +435,14 @@ Safe diagnostics for polling and recovery. These fields may be logged: tenant an
 
 | Level | Message | Fields |
 |-------|---------|--------|
-| Information | `Order history is behind; fetching the current window first` (each current pass while a gap remains) | `CustomerId`, `ConnectionId`, `Platform`, `CheckpointUtc`, `CurrentWindowStartUtc`, `CurrentWindowEndUtc` |
-| Information | `Order history recovered` (a backfill turn closed the gap) | `CustomerId`, `ConnectionId`, `Platform`, `CheckpointUtc` |
+| Information | `Order history is behind; fetching the current window first` (each current pass while a gap remains) | `TenantId`, `ConnectionId`, `Platform`, `CheckpointUtc`, `CurrentWindowStartUtc`, `CurrentWindowEndUtc` |
+| Information | `Order history recovered` (a backfill turn closed the gap) | `TenantId`, `ConnectionId`, `Platform`, `CheckpointUtc` |
 | Warning | `Provider throttled the request; retrying the same page` (client, HTTP 429) | `StatusCode`, `Page`, `Attempt`, `RetryDelayMs`, `RetryDelaySource` |
 | Error | `Platform connection sync failed` | Adds `Pass` (`Current` or `Backfill`), `WindowStartUtc`, `WindowEndUtc` (the failing window; empty when the failure was outside a window) and `CheckpointUtc` (the next run starts five minutes before it) |
 | Warning | `Provider pagination failed` (client) | `Reason`, `PagesFetched`, `OrdersFetched`, `ReportedTotalPages` |
-| Warning | `Provider order refused: its {Field} does not match the connection it was fetched for` | `Field` (`platform`, `store` or `supplier`), `CustomerId`, `ConnectionId`, `Platform`, connection and provider `StoreId` / `SupplierId`, `ExternalOrderId` |
-| Information | `Order was stored by a concurrent sync; this observation is applied to it` | `CustomerId`, `OrderId`, `ExternalOrderId`, `Platform` |
+| Warning | `Unknown Trendyol status '{ExternalStatus}', defaulting to New`, written twice for each such package: by the Trendyol GO client (category `TrendyolGoFoodPlatformClient`) and by ingestion (`DefaultOrderStatusMapper`). Both decide "unknown" from the same list, `TrendyolGoPackageStatus`. Before WAS-232 the client's warning was also written under `DefaultOrderStatusMapper`. The Worker and Api log line (`WaslaLogOutput`) does not show the category, so the console, journal and file output is unchanged; no `Wasla.*` minimum level override exists. | `ExternalStatus` (trimmed) |
+| Warning | `Provider order refused: its {Field} does not match the connection it was fetched for` | `Field` (`platform`, `store` or `supplier`), `TenantId`, `ConnectionId`, `Platform`, connection and provider `StoreId` / `SupplierId`, `ExternalOrderId` |
+| Information | `Order was stored by a concurrent sync; this observation is applied to it` | `TenantId`, `OrderId`, `ExternalOrderId`, `Platform` |
 | Debug | `Provider returned {OrderCount} orders` and `Provider fetch completed` | Window boundaries, pages, counts, elapsed time |
 
 See also [../operations/observability.md](../operations/observability.md#order-sync-recovery-diagnostics).
@@ -426,8 +451,10 @@ See also [../operations/observability.md](../operations/observability.md#order-s
 
 - Yemeksepeti partner endpoint path still carries a TODO to confirm against official Partner API docs.
 - Getir has no real fetch client yet.
-- Webhooks are not implemented for any platform; polling is the only ingestion path (see [Webhooks and polling](#webhooks-and-polling)).
-- New-order side effects (auto-approve, the provider-accepted receipt) are not replayed if the process stops between the insert's commit and those effects (WAS-178).
+- No general or production webhook ingestion exists for any platform; polling is the ingestion path for every connection. The only receiver is the stage pilot, off by default and limited to one configured connection (see [Webhooks and polling](#webhooks-and-polling)).
+- An automatic accept whose result is unknown waits for a provider status (WAS-178). No provider client reads one order's status, so an order the provider no longer returns in the current window stays `Unconfirmed` in Wasla until the operator handles it on the provider's panel and a later status reaches Wasla; Wasla offers no way to settle it by hand.
+- Pending new-order automation of a tenant whose Order Sync is off waits until sync is on again: the recovery runs in the tenant's sync pass.
+- The operator's Approve and Reject do not record their provider call before making it: a process that stops between that call and its local write still leaves the order New without a trace (WAS-104).
 - Yemeksepeti polling is not checkpointed and still uses a fixed one-hour lookback.
 - Trendyol GO's maximum date range, retention, bound inclusivity, sort order and the scope of its 50-requests-per-10-seconds limit are undocumented and not yet verified against the Stage API. The scope needs written confirmation from Trendyol GO.
 - The request limiter and the cycle scheduling are per Worker process. Running several Worker instances needs a distributed request limiter and tenant leases; neither exists. For 300+ tenants, webhooks (not polling) must carry real-time orders.

@@ -9,7 +9,7 @@ using Microsoft.Extensions.Options;
 using Wasla.Application.Abstractions.GuidedSetup;
 using Wasla.Application.Abstractions.Tenant;
 using Wasla.Application.GuidedSetup;
-using Wasla.Domain.Entities.Customer;
+using Wasla.Domain.Entities.TenantDb;
 using Wasla.Domain.Enums;
 using Wasla.Infrastructure.Services;
 using Wasla.UnitTests.Setup;
@@ -221,7 +221,7 @@ public sealed class GuidedSetupOwnerOnlyTests : IDisposable
         }
         await coordinator.StartPracticeAsync(_tenant, _user, principal, Ct);
         await coordinator.CompleteTrainingAsync(_tenant, _user, principal, Ct);
-        await coordinator.RecordPracticeProgressAsync(_tenant, _user, principal, OrderStatus.Accepted, Ct);
+        await coordinator.RecordPracticeProgressAsync(_tenant, _user, principal, OrderStatus.Preparing, Ct);
     }
 
     private async Task NewTenantAsync()

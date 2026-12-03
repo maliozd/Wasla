@@ -1,6 +1,7 @@
 ﻿using System.CommandLine;
 using System.CommandLine.Invocation;
 using Microsoft.Extensions.Hosting;
+using Wasla.Application.Abstractions.Contact;
 using Wasla.Infrastructure.Services;
 
 namespace Wasla.Cli;
@@ -136,11 +137,23 @@ internal static class CliCommandTree
         // --- seed-address-reference-data ---
         var seedAddressReferenceData = new Command(
             "seed-address-reference-data",
-            "Import address reference data into CentralDb (idempotent; neighborhoods/streets when data files are available).");
+            "Import address reference data into CentralDb (idempotent): the country, cities and districts, and with --source the pinned neighbourhood and street catalog.");
 
+        var optAddressSource = new Option<string?>("--source", "The data/jsonl folder of the pinned turkey-geo-api commit; its files are checked against the embedded manifest");
+        var optAddressDryRun = new Option<bool>("--dry-run", "Validate the catalog and plan the changes without writing anything (needs --source)");
+        var optAddressReport = new Option<string?>("--report", "Write the full catalog report as JSON to this file (needs --source)");
+        seedAddressReferenceData.AddOption(optAddressSource);
+        seedAddressReferenceData.AddOption(optAddressDryRun);
+        seedAddressReferenceData.AddOption(optAddressReport);
         seedAddressReferenceData.SetHandler(async (InvocationContext context) =>
         {
-            context.ExitCode = await CliCommands.SeedAddressReferenceDataAsync(host, context.GetCancellationToken());
+            var p = context.ParseResult;
+            context.ExitCode = await CliCommands.SeedAddressReferenceDataAsync(
+                host,
+                p.GetValueForOption(optAddressSource),
+                p.GetValueForOption(optAddressDryRun),
+                p.GetValueForOption(optAddressReport),
+                context.GetCancellationToken());
         });
 
         // --- migrate-tenant ---
@@ -290,7 +303,7 @@ internal static class CliCommandTree
 
         var optTenantSlug = new Option<string>("--tenant-slug", "Tenant slug in CentralDb") { IsRequired = true };
         var optEmail = new Option<string>("--email", "User email") { IsRequired = true };
-        var optPassword = new Option<string>("--password", "Plaintext password (visible in history)") { IsRequired = true };
+        var optPassword = new Option<string>("--password", "Plaintext password, at least 8 characters (visible in shell history)") { IsRequired = true };
         var optRole = new Option<string>("--role", "Owner, Manager, Kitchen, Cashier, or Viewer") { IsRequired = true };
         var optFullName = new Option<string?>("--name", "User full name");
 
@@ -479,6 +492,24 @@ internal static class CliCommandTree
                 context.GetCancellationToken());
         });
 
+        // --- pilot-applications-retention (WAS-222) ---
+        var pilotRetention = new Command(
+            "pilot-applications-retention",
+            "Delete pilot applications 90 days after their last activity, each with a destruction record; --dry-run lists them only.");
+        var optPrDryRun = new Option<bool>("--dry-run", "List the expired applications (ids, status, dates) and change nothing");
+        var optPrBatchSize = new Option<int>("--batch-size", () => PilotRetentionRun.DefaultBatchSize, $"Rows read per round, 1 to {PilotRetentionRun.MaxBatchSize}");
+        pilotRetention.AddOption(optPrDryRun);
+        pilotRetention.AddOption(optPrBatchSize);
+        pilotRetention.SetHandler(async (InvocationContext context) =>
+        {
+            var p = context.ParseResult;
+            context.ExitCode = await CliPilotRetentionCommands.RunAsync(
+                host,
+                p.GetValueForOption(optPrDryRun),
+                p.GetValueForOption(optPrBatchSize),
+                context.GetCancellationToken());
+        });
+
         return new RootCommand("Wasla CLI — operational tool for tenant onboarding, migrations, and secrets.")
         {
             addTenant,
@@ -505,7 +536,8 @@ internal static class CliCommandTree
             seedPrintJob,
             listPrintJobs,
             mealWebhookIntegrator,
-            mealWebhookInbox
+            mealWebhookInbox,
+            pilotRetention
         };
     }
 }

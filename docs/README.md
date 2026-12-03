@@ -4,7 +4,7 @@ Canonical developer and agent documentation is **English**. Turkish, English, Ar
 
 Source code wins when a document is wrong. Do not “fix” code to match a stale doc. Retired product and tenant names are not tolerated debt: they are removed under the [clean-break policy](product/terminology.md#clean-break-policy), with no aliases or compatibility layer. Do not add new uses of them.
 
-Older files in this folder (`LOCAL_DEVELOPMENT_*.md`, `deployment-config.md`, `tenant-vs-customer.md`, `wasla-design-language-v1.md`, `orders-printjob-status-signalr.md`, scratch `.txt` files) are **not** canonical. They stay until a later cleanup. Prefer the root `README.md` and the map below.
+Older files in this folder (`wasla-design-language-v1.md`, `orders-printjob-status-signalr.md`, scratch `.txt` files) are **not** canonical. They stay until a later cleanup. Prefer the root `README.md` and the map below.
 
 [product/onboarding.md](product/onboarding.md) covers guided setup and the tenant's operational mode only. Signup and provisioning entry points are summarized in [operations/cli.md](operations/cli.md) and [architecture/tenancy.md](architecture/tenancy.md).
 
@@ -17,28 +17,36 @@ Older files in this folder (`LOCAL_DEVELOPMENT_*.md`, `deployment-config.md`, `t
 | [architecture/authentication.md](architecture/authentication.md) | Cookie schemes and Web/API session limits |
 | [architecture/realtime.md](architecture/realtime.md) | Live tenant notifications (SignalR hub, internal channel, browser fallback) |
 | [architecture/realtime-scale-out.md](architecture/realtime-scale-out.md) | Decision: one Web instance for live notifications; multi-instance topology and its triggers |
-| [architecture/billing.md](architecture/billing.md) | Provider-neutral billing boundary, CentralDb plan prices, subscription and payment records, states, invariants, iyzico mapping intent, open price decision |
+| [architecture/signup-registration.md](architecture/signup-registration.md) | Registration drafts, the draft cookie and lifetimes, mandatory owner phone (SMS) verification, SMS sender modes, the signup draft JSON API, the submit boundary to `PendingRegistration` (WAS-192) |
+| [architecture/billing.md](architecture/billing.md) | Provider-neutral billing boundary, CentralDb plan prices, subscription and payment records, states, invariants, iyzico mapping intent, plans and packaging (no printer or device count limit, Enterprise), open price decision |
 | [orders/lifecycle.md](orders/lifecycle.md) | Statuses, operator actions, sync merge |
 | [orders/synchronization.md](orders/synchronization.md) | Worker, pagination, upsert |
 | [orders/live-screen.md](orders/live-screen.md) | Operational UI versus Orders |
+| [orders/reporting.md](orders/reporting.md) | Report metrics, the shared period and platform filter, time zone and range policy, Dashboard and report routes |
 | [integrations/food-platforms.md](integrations/food-platforms.md) | Trendyol GO, Yemeksepeti, Getir, Mock/Real |
 | [integrations/provider-webhooks.md](integrations/provider-webhooks.md) | Decision: provider webhook evidence, polling as reconciliation, provider questions (WAS-17) |
 | [integrations/trendyol-go-meal-webhook-stage-pilot.md](integrations/trendyol-go-meal-webhook-stage-pilot.md) | Trendyol GO Meal webhook pilot against the provider's stage API, on the existing deployment: one configured seller, receiver, inbox, processing, test procedure |
+| [integrations/platform-store-management.md](integrations/platform-store-management.md) | Decision (WAS-261, not implemented yet): Trendyol GO branch and menu management M1, roles and rollout gate, desired versus observed state, command lifecycle, one write per command with read-back, the Unknown window, the connection lock, drift, separation from order intake |
 | [integrations/print-bridge.md](integrations/print-bridge.md) | Desktop printing client |
+| [integrations/print-bridge-service.md](integrations/print-bridge-service.md) | Print Bridge Windows Service (WAS-61): process split, service identity, data folder permissions, IPC contract, lifecycle, print journal and crash recovery, installer handoff (WAS-62) |
+| [integrations/print-bridge-installer.md](integrations/print-bridge-installer.md) | Print Bridge installer (WAS-62): setup EXE and MSI (WiX v7), what they install, startup ownership, repair/upgrade/downgrade/uninstall order, data preservation, WebView2 Runtime and the notice's Repair, building and signing, the Web download |
+| [integrations/print-bridge-updates.md](integrations/print-bridge-updates.md) | Print Bridge updates (WAS-63): user-confirmed updates, trust model (hash, Authenticode, same publisher), release description, printing pause, health check, rollback and the downgrade rule, durable state and reconciliation, IPC protocol, external signing inputs |
 | [frontend/architecture.md](frontend/architecture.md) | Razor, Bootstrap, vanilla JS |
 | [frontend/design-system.md](frontend/design-system.md) | Tokens; `wasla-foundation.css` is the foundation |
 | [operations/local-development.md](operations/local-development.md) | Local runbook |
 | [operations/cli.md](operations/cli.md) | CLI commands and destructive guards |
+| [operations/address-reference-data.md](operations/address-reference-data.md) | Cities, districts and the pinned neighbourhood and street catalog: source, licence question, import rules, coverage, target import plan |
 | [operations/migrations.md](operations/migrations.md) | Central vs tenant EF |
 | [operations/deployment.md](operations/deployment.md) | Hosts, keys, config |
-| [operations/linux-vds-runbook.md](operations/linux-vds-runbook.md) | Single Ubuntu server: systemd units, Nginx, paths, SQL identities, first deployment, update, rollback, backups (`deploy/linux/`) |
+| [operations/linux-vds-runbook.md](operations/linux-vds-runbook.md) | Single Ubuntu server: systemd units, Nginx, paths, SQL identities, first deployment, update, rollback, backups (`deploy/linux/`); the product floor release, rollback targets, restore hold and assignment reconciliation (WAS-236) |
 | [operations/observability.md](operations/observability.md) | Logs, trace id, health |
 | [operations/tenant-operations-center.md](operations/tenant-operations-center.md) | Central Admin tenant overview, list and per-tenant health |
+| [operations/pilot-applications.md](operations/pilot-applications.md) | Pilot restaurant applications from the coming-soon page (WAS-217): `/pilot`, storage, team notification and its resend, the privacy notice configuration and production prerequisites; WAS-222 retention (90 days after the last activity), the `pilot-applications-retention` command, destruction records and data subject requests |
 | [operations/testing.md](operations/testing.md) | What to run, and what not to claim |
 | [product/product-boundaries.md](product/product-boundaries.md) | Wasla Orders, Wasla POS, and shared-infrastructure boundaries |
 | [product/pos-mvp.md](product/pos-mvp.md) | Wasla POS MVP (planned, not implemented): local-first installed product, workflows, payments through the fiscal cash register (ÖKC), POS roles, scope, payment boundary, UX and non-functional requirements |
 | [product/pos-first-slice.md](product/pos-first-slice.md) | Wasla POS first vertical slice (selling offline, then syncing), acceptance criteria and backlog |
-| [architecture/pos-application-boundary.md](architecture/pos-application-boundary.md) | Decision: Wasla POS as a local-first installed product (POS Edge, local SQLite, POS Terminal, cloud sync) in this repository; data authority, sync, restore and cloud recovery, printing, the fiscal cash register (ÖKC) boundary, devices and certificate lifecycle, licensing |
+| [architecture/pos-application-boundary.md](architecture/pos-application-boundary.md) | Decision: Wasla POS as a local-first installed product (POS Edge with a local API and SQLite, the WinUI 3 POS Terminal, the Android waiter app, cloud sync) in this repository; data authority, sync, restore and cloud recovery, printing, the fiscal cash register (ÖKC) boundary, devices and certificate lifecycle, licensing |
 | [product/terminology.md](product/terminology.md) | Product names, Tenant vs order customer, clean-break policy and the historical migration exception |
 | [product/roles-and-permissions.md](product/roles-and-permissions.md) | Server-side role matrix |
 | [product/onboarding.md](product/onboarding.md) | Per-user guided setup, tenant operational mode (Setup / Live), going live, Dashboard setup readiness |
@@ -55,10 +63,12 @@ Older files in this folder (`LOCAL_DEVELOPMENT_*.md`, `deployment-config.md`, `t
 | Live Screen | [orders/live-screen.md](orders/live-screen.md), [orders/lifecycle.md](orders/lifecycle.md), [frontend/architecture.md](frontend/architecture.md), [frontend/design-system.md](frontend/design-system.md) |
 | Guided setup or order training | [product/onboarding.md](product/onboarding.md), [orders/live-screen.md](orders/live-screen.md) |
 | Orders management UI | [orders/lifecycle.md](orders/lifecycle.md), [frontend/architecture.md](frontend/architecture.md) |
+| Dashboard, reports or report export | [orders/reporting.md](orders/reporting.md), [orders/lifecycle.md](orders/lifecycle.md), [product/roles-and-permissions.md](product/roles-and-permissions.md) |
 | Provider or sync | [architecture/tenancy.md](architecture/tenancy.md), [orders/synchronization.md](orders/synchronization.md), [integrations/food-platforms.md](integrations/food-platforms.md), [integrations/provider-webhooks.md](integrations/provider-webhooks.md) |
-| Print Bridge | [architecture/tenancy.md](architecture/tenancy.md), [integrations/print-bridge.md](integrations/print-bridge.md) |
+| Platform branch or menu management | [integrations/platform-store-management.md](integrations/platform-store-management.md), [integrations/food-platforms.md](integrations/food-platforms.md), [orders/synchronization.md](orders/synchronization.md), [product/roles-and-permissions.md](product/roles-and-permissions.md) |
+| Print Bridge | [architecture/tenancy.md](architecture/tenancy.md), [integrations/print-bridge.md](integrations/print-bridge.md), [integrations/print-bridge-service.md](integrations/print-bridge-service.md), [integrations/print-bridge-installer.md](integrations/print-bridge-installer.md), [integrations/print-bridge-updates.md](integrations/print-bridge-updates.md) |
 | Live updates, SignalR | [architecture/realtime.md](architecture/realtime.md), [architecture/realtime-scale-out.md](architecture/realtime-scale-out.md), [architecture/authentication.md](architecture/authentication.md#long-lived-live-connections), [operations/observability.md](operations/observability.md#live-notification-metrics) |
-| Signup or provisioning | [architecture/tenancy.md](architecture/tenancy.md), [operations/cli.md](operations/cli.md) |
+| Signup or provisioning | [architecture/tenancy.md](architecture/tenancy.md), [architecture/signup-registration.md](architecture/signup-registration.md), [operations/cli.md](operations/cli.md) |
 | Billing, subscriptions, payment provider | [architecture/billing.md](architecture/billing.md), [architecture/tenancy.md](architecture/tenancy.md), [operations/migrations.md](operations/migrations.md) |
 | CLI | [operations/cli.md](operations/cli.md), [architecture/tenancy.md](architecture/tenancy.md) |
 | Migrations | [architecture/tenancy.md](architecture/tenancy.md), [operations/migrations.md](operations/migrations.md) |

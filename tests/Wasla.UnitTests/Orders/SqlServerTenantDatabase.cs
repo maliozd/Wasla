@@ -2,6 +2,7 @@ using System.Text.RegularExpressions;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Wasla.Infrastructure.Persistence.Tenant;
+using Wasla.UnitTests.Setup;
 
 namespace Wasla.UnitTests.Orders;
 
@@ -17,6 +18,9 @@ public sealed class SqlServerTenantDatabase : IAsyncLifetime
     private const string DefaultServer = @"(localdb)\MSSQLLocalDB";
     private const string NamePrefix = "Wasla_ConcurrencyTest_";
     private static readonly Regex SafeServer = new(@"^[A-Za-z0-9_.\\()\-,]+$", RegexOptions.CultureInvariant);
+
+    // The pools of this database only; DisposeAsync clears them, never every pool in the process (WAS-229).
+    private readonly OwnedSqlServerPools _pools = new();
 
     public string Server { get; } = ResolveServer();
     public string DatabaseName { get; } = NamePrefix + Guid.NewGuid().ToString("N")[..12];
@@ -34,7 +38,7 @@ public sealed class SqlServerTenantDatabase : IAsyncLifetime
     /// A connection string for one simulated application instance. Each distinct <paramref name="instance"/> gets its
     /// own connection pool (Application Name is part of the pool key), as separate Wasla processes would.
     /// </summary>
-    public string ConnectionString(string instance) => new SqlConnectionStringBuilder
+    public string ConnectionString(string instance) => _pools.Own(new SqlConnectionStringBuilder
     {
         DataSource = Server,
         InitialCatalog = DatabaseName,
@@ -43,7 +47,7 @@ public sealed class SqlServerTenantDatabase : IAsyncLifetime
         ApplicationName = "Wasla.ConcurrencyTests." + instance,
         MaxPoolSize = 32,
         ConnectTimeout = 60
-    }.ConnectionString;
+    }.ConnectionString);
 
     private string MasterConnectionString() => new SqlConnectionStringBuilder
     {
@@ -62,10 +66,12 @@ public sealed class SqlServerTenantDatabase : IAsyncLifetime
         new(new DbContextOptionsBuilder<TenantDbContext>().UseSqlServer(ConnectionString(instance)).Options);
 
     /// <summary>
-    /// Command timeout for creating and migrating the throwaway database. Several SQL Server test classes set up their
-    /// databases at the same time on one LocalDB, and on a busy CI runner that outlasted the 30-second default.
+    /// Command timeout for creating and migrating a throwaway database, in every SQL Server test fixture (tenant and
+    /// CentralDb). On a busy CI runner LocalDB has taken longer than the 30-second default for <c>CREATE DATABASE</c>:
+    /// with several classes setting up at once (run 40398423581, WAS-18) and in run 42705726306 with no other SQL Server
+    /// test class running. The tests' own commands keep their timeouts.
     /// </summary>
-    private static readonly TimeSpan SetupCommandTimeout = TimeSpan.FromMinutes(3);
+    internal static readonly TimeSpan SetupCommandTimeout = TimeSpan.FromMinutes(3);
 
     public async ValueTask InitializeAsync()
     {
@@ -85,7 +91,7 @@ public sealed class SqlServerTenantDatabase : IAsyncLifetime
 
     public async ValueTask DisposeAsync()
     {
-        SqlConnection.ClearAllPools();
+        _pools.Clear();
         if (!DatabaseName.StartsWith(NamePrefix, StringComparison.Ordinal))
             return;
 
@@ -101,7 +107,7 @@ public sealed class SqlServerTenantDatabase : IAsyncLifetime
 
     private sealed class InstanceFactory(string connectionString) : ITenantDbContextFactory
     {
-        public Task<TenantDbContext> CreateAsync(Guid customerId, CancellationToken ct) =>
+        public Task<TenantDbContext> CreateAsync(Guid tenantId, CancellationToken ct) =>
             Task.FromResult(new TenantDbContext(
                 new DbContextOptionsBuilder<TenantDbContext>().UseSqlServer(connectionString).Options));
     }

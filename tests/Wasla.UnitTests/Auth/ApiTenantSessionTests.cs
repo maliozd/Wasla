@@ -8,7 +8,7 @@ using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Wasla.Cli;
 using Wasla.Domain.Entities.Central;
-using Wasla.Domain.Entities.Customer;
+using Wasla.Domain.Entities.TenantDb;
 using Wasla.Application.Security;
 using Wasla.Domain.Enums;
 using Wasla.Infrastructure.Persistence.Tenant;
@@ -77,6 +77,61 @@ public sealed class ApiTenantSessionTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         using var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
         Assert.Equal(_owner.Id, body.RootElement.GetProperty("id").GetGuid());
+    }
+
+    [Fact]
+    public async Task WebLogout_EndsThatSessionOnApi_AndAnotherSessionOfTheUserKeepsWorking()
+    {
+        using var web = await WebLoginAsync(_owner);
+        using var other = await WebLoginAsync(_owner);
+        // A copy of the Web session's cookies, presented to the Api with the tenant's host.
+        using var api = ToApi(web);
+        Assert.Equal(HttpStatusCode.OK, (await api.GetAsync("/api/auth/me")).StatusCode);
+
+        var token = await web.AntiforgeryTokenAsync("/settings/users/create");
+        var logout = await web.PostFormAsync("/auth/logout", [new("__RequestVerificationToken", token)]);
+        Assert.Equal(HttpStatusCode.Redirect, logout.StatusCode);
+
+        var replay = await api.GetAsync("/api/auth/me");
+        Assert.Equal(HttpStatusCode.Unauthorized, replay.StatusCode);
+        Assert.Null(replay.Headers.Location);
+        Assert.True(api.AuthCookie is null, "The Api must sign the logged-out cookie out.");
+        using var otherApi = ToApi(other);
+        Assert.Equal(HttpStatusCode.OK, (await otherApi.GetAsync("/api/auth/me")).StatusCode);
+    }
+
+    // --- Order status filter ------------------------------------------------------------------------
+
+    /// <summary>
+    /// The Api status filter returns only orders in the requested status, and the retired Accepted value (1) is not
+    /// a status any more (WAS-185): it is refused like any unknown value.
+    /// </summary>
+    [Fact]
+    public async Task OrdersStatusFilter_MatchesExactly_AndRefusesTheRetiredAcceptedValue()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var now = DateTime.UtcNow;
+        var preparing = TenantSeed.Order(now.AddMinutes(-5), OrderStatus.Preparing, "API-PREPARING");
+        _web.Tenants.Seed(_web.AlphaId, db => db.Orders.AddRange(
+            preparing,
+            TenantSeed.Order(now.AddMinutes(-4), OrderStatus.New, "API-NEW"),
+            TenantSeed.Order(now.AddMinutes(-3), OrderStatus.ReadyForPickup, "API-READY")));
+        using var web = await WebLoginAsync(_owner);
+        using var api = ToApi(web);
+
+        foreach (var requested in new[] { "Preparing", "2" })
+        {
+            var response = await api.GetAsync($"/api/orders?status={requested}");
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            using var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync(ct));
+            var items = body.RootElement.GetProperty("items").EnumerateArray().ToArray();
+            Assert.Equal([preparing.Id], items.Select(item => item.GetProperty("id").GetGuid()));
+            Assert.Equal(2, items[0].GetProperty("internalStatus").GetInt32());
+            Assert.Equal(1, body.RootElement.GetProperty("totalCount").GetInt32());
+        }
+
+        foreach (var retired in new[] { "Accepted", "1" })
+            Assert.Equal(HttpStatusCode.BadRequest, (await api.GetAsync($"/api/orders?status={retired}")).StatusCode);
     }
 
     // --- Stale sessions -----------------------------------------------------------------------------
@@ -195,7 +250,9 @@ public sealed class ApiTenantSessionTests : IAsyncLifetime
         // Issued five days ago: sliding renewal is due after half of the seven-day lifetime.
         using var valid = _api.Client(TenantSessionWebHost.AlphaHost);
         valid.Cookies[TenantAuthCookieNames.Active] = _api.ProtectTenantCookie(
-            SessionClaims(_owner, UserRole.Owner), DateTimeOffset.UtcNow.AddDays(-5), DateTimeOffset.UtcNow.AddDays(2));
+            SessionClaims(_owner, UserRole.Owner, _web.SeedSession(_web.AlphaId, _owner.Id)),
+            DateTimeOffset.UtcNow.AddDays(-5),
+            DateTimeOffset.UtcNow.AddDays(2));
         var original = valid.AuthCookie;
 
         Assert.Equal(HttpStatusCode.OK, (await valid.GetAsync("/api/auth/me")).StatusCode);
@@ -238,14 +295,15 @@ public sealed class ApiTenantSessionTests : IAsyncLifetime
     [
         "no-user-id", "malformed-user-id", "empty-user-id", "no-stamp", "empty-stamp", "malformed-stamp",
         "no-tenant-id", "malformed-tenant-id", "empty-tenant-id", "no-role", "unknown-role", "undefined-role-number",
-        "user-id-claims-disagree"
+        "user-id-claims-disagree", "no-session-id", "empty-session-id", "malformed-session-id"
     ];
 
     [Theory]
     [MemberData(nameof(MalformedSessions))]
     public async Task CookieWithMissingOrMalformedClaims_IsRejectedByApiWithoutOpeningADatabase(string defect)
     {
-        var claims = SessionClaims(_owner, UserRole.Owner);
+        // A stored, unrevoked session: each case differs from a working cookie by its one defect only.
+        var claims = SessionClaims(_owner, UserRole.Owner, _web.SeedSession(_web.AlphaId, _owner.Id));
         void Replace(string type, string? value)
         {
             claims.RemoveAll(c => c.Type == type);
@@ -269,6 +327,10 @@ public sealed class ApiTenantSessionTests : IAsyncLifetime
             case "unknown-role": Replace(ClaimTypes.Role, "Administrator"); Replace("Role", "Administrator"); break;
             case "undefined-role-number": Replace(ClaimTypes.Role, "99"); Replace("Role", "99"); break;
             case "user-id-claims-disagree": Replace("UserId", _otherOwner.Id.ToString()); break;
+            // A cookie issued before login sessions were stored (WAS-114).
+            case "no-session-id": Replace(Wasla.Application.Security.WaslaAuthContracts.TenantSessionIdClaim, null); break;
+            case "empty-session-id": Replace(Wasla.Application.Security.WaslaAuthContracts.TenantSessionIdClaim, Guid.Empty.ToString()); break;
+            case "malformed-session-id": Replace(Wasla.Application.Security.WaslaAuthContracts.TenantSessionIdClaim, "session"); break;
         }
 
         using var client = _api.Client(TenantSessionWebHost.AlphaHost);
@@ -295,7 +357,7 @@ public sealed class ApiTenantSessionTests : IAsyncLifetime
     {
         using var client = _api.Client(TenantSessionWebHost.AlphaHost);
         client.Cookies[TenantAuthCookieNames.Active] = _api.ProtectTenantCookie(
-            AmbiguousSessionClaims.Apply(SessionClaims(_owner, UserRole.Owner), defect, _web.BetaId),
+            AmbiguousSessionClaims.Apply(SessionClaims(_owner, UserRole.Owner, _web.SeedSession(_web.AlphaId, _owner.Id)), defect, _web.BetaId),
             DateTimeOffset.UtcNow,
             DateTimeOffset.UtcNow.AddDays(7));
         var openedBefore = _web.Tenants.Opened.Count;
@@ -313,7 +375,9 @@ public sealed class ApiTenantSessionTests : IAsyncLifetime
         // The malformed cases above differ from this working session in one claim each.
         using var client = _api.Client(TenantSessionWebHost.AlphaHost);
         client.Cookies[TenantAuthCookieNames.Active] = _api.ProtectTenantCookie(
-            SessionClaims(_owner, UserRole.Owner), DateTimeOffset.UtcNow, DateTimeOffset.UtcNow.AddDays(7));
+            SessionClaims(_owner, UserRole.Owner, _web.SeedSession(_web.AlphaId, _owner.Id)),
+            DateTimeOffset.UtcNow,
+            DateTimeOffset.UtcNow.AddDays(7));
 
         Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/api/auth/me")).StatusCode);
     }
@@ -523,6 +587,9 @@ public sealed class ApiTenantSessionTests : IAsyncLifetime
         await Expect("GET /api/orders/{id}", api.GetAsync($"/api/orders/{order.Id}"), HttpStatusCode.OK, isAllowed: true);
         await ExpectAdmitted("GET /api/dashboard/summary", api.GetAsync("/api/dashboard/summary"), reports);
         await ExpectAdmitted("GET /api/dashboard/today", api.GetAsync("/api/dashboard/today"), reports);
+        await ExpectAdmitted("GET /api/dashboard/report", api.GetAsync("/api/dashboard/report?preset=last7days"), reports);
+        // The filter is checked before any database is read, so an invalid one answers 400 to every role that may see reports.
+        await Expect("GET /api/dashboard/report (invalid filter)", api.GetAsync("/api/dashboard/report?preset=last90days"), HttpStatusCode.BadRequest, reports);
         await Expect("GET /api/branches", api.GetAsync("/api/branches"), HttpStatusCode.OK, isOwner);
         await Expect("GET /api/platform-connections", api.GetAsync("/api/platform-connections"), HttpStatusCode.OK, isOwner);
 
@@ -558,6 +625,35 @@ public sealed class ApiTenantSessionTests : IAsyncLifetime
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         Assert.Equal(before, CountBranches());
+    }
+
+    [Fact]
+    public async Task PlatformConnectionCreate_AppliesTheSameSupplierIdLimitAsWeb()
+    {
+        using var web = await WebLoginAsync(_owner);
+        using var api = ToApi(web);
+        var before = CountConnections();
+
+        // The column holds 64 characters (CreatePlatformConnectionCommandValidator, as on Web).
+        var tooLong = await PostJsonAsync(api, "/api/platform-connections", new
+        {
+            platform = (int)FoodPlatform.GetirYemek, storeId = "STORE-2", apiKey = "fake-key", apiSecret = "fake-secret",
+            supplierId = new string('5', 65)
+        });
+
+        Assert.Equal(HttpStatusCode.BadRequest, tooLong.StatusCode);
+        Assert.Contains("Validation.SupplierIdMaxLength", await tooLong.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+        Assert.Equal(before, CountConnections());
+
+        var longest = await PostJsonAsync(api, "/api/platform-connections", new
+        {
+            platform = (int)FoodPlatform.GetirYemek, storeId = "STORE-2", apiKey = "fake-key", apiSecret = "fake-secret",
+            supplierId = new string('5', 64)
+        });
+
+        Assert.Equal(HttpStatusCode.Created, longest.StatusCode);
+        using var db = AlphaDb();
+        Assert.Equal(new string('5', 64), db.PlatformConnections.AsNoTracking().Single(c => c.Platform == FoodPlatform.GetirYemek).SupplierId);
     }
 
     // --- Cross-site requests ------------------------------------------------------------------------
@@ -656,9 +752,10 @@ public sealed class ApiTenantSessionTests : IAsyncLifetime
     private static Task<HttpResponseMessage> PostJsonAsync(TenantSessionClient client, string path, object body) =>
         client.SendAsync(HttpMethod.Post, path, JsonContent.Create(body));
 
-    private List<Claim> SessionClaims(AppUser user, UserRole role) =>
+    /// <summary>A login's claims for this user, naming login session <paramref name="sessionId"/>.</summary>
+    private List<Claim> SessionClaims(AppUser user, UserRole role, Guid sessionId) =>
     [
-        .. TenantSessionClaims.Create(_web.AlphaId, user.Id, role, user.SecurityStamp),
+        .. TenantSessionClaims.Create(_web.AlphaId, user.Id, role, user.SecurityStamp, sessionId),
         new(ClaimTypes.Email, user.Email),
         new(ClaimTypes.Name, user.FullName)
     ];

@@ -11,31 +11,40 @@ public sealed class PrintBridgeDeviceManagementService : IPrintBridgeDeviceManag
 {
     private readonly CentralDbContext _centralDb;
     private readonly IPrintBridgeActivePrintJobChecker _activePrintJobChecker;
+    private readonly IPrintBridgeSetupTenantLock _tenantLock;
     private readonly ILogger<PrintBridgeDeviceManagementService> _logger;
 
     public PrintBridgeDeviceManagementService(
         CentralDbContext centralDb,
         ILogger<PrintBridgeDeviceManagementService> logger,
-        IPrintBridgeActivePrintJobChecker activePrintJobChecker)
+        IPrintBridgeActivePrintJobChecker activePrintJobChecker,
+        IPrintBridgeSetupTenantLock tenantLock)
     {
         _centralDb = centralDb;
         _logger = logger;
         _activePrintJobChecker = activePrintJobChecker;
+        _tenantLock = tenantLock;
     }
 
     public async Task<IReadOnlyList<PrintBridgeDeviceSummaryDto>> ListDevicesAsync(
-        Guid customerId,
+        Guid tenantId,
         CancellationToken ct)
     {
         var now = DateTime.UtcNow;
 
-        var rows = await _centralDb.PrintBridgeDevices
+        // The ids from an index, then the rows by key (WAS-205): see PrintBridgeDeviceRowReads.
+        var ids = await PrintBridgeDeviceRowReads.ManageableIdsAsync(_centralDb, tenantId, ct).ConfigureAwait(false);
+        if (ids.Count == 0)
+            return [];
+
+        var rows = await PrintBridgeDeviceRowReads.ByIds(_centralDb, ids)
             .AsNoTracking()
-            .WhereManageable(customerId)
             .OrderByDescending(d => d.LastSeenAt ?? d.CreatedAt)
             .Select(d => new
             {
                 d.Id,
+                d.TenantId,
+                d.RemovedAtUtc,
                 d.Name,
                 d.IsActive,
                 d.LastSeenAt,
@@ -46,7 +55,7 @@ public sealed class PrintBridgeDeviceManagementService : IPrintBridgeDeviceManag
             .ToListAsync(ct)
             .ConfigureAwait(false);
 
-        return rows.Select(d => new PrintBridgeDeviceSummaryDto(
+        return rows.Where(d => d.TenantId == tenantId && d.RemovedAtUtc is null).Select(d => new PrintBridgeDeviceSummaryDto(
             d.Id,
             d.Name,
             d.IsActive,
@@ -59,19 +68,8 @@ public sealed class PrintBridgeDeviceManagementService : IPrintBridgeDeviceManag
             .ToList();
     }
 
-    public async Task<PrintBridgeDeviceQuotaDto> GetDeviceQuotaAsync(Guid customerId, CancellationToken ct)
-    {
-        var activeCount = await _centralDb.PrintBridgeDevices
-            .AsNoTracking()
-            .WhereManageable(customerId)
-            .CountAsync(d => d.IsActive, ct)
-            .ConfigureAwait(false);
-
-        return BuildQuota(activeCount);
-    }
-
     public async Task<PrintBridgeDeviceDetailsDto?> GetDeviceDetailsAsync(
-        Guid customerId,
+        Guid tenantId,
         Guid deviceId,
         CancellationToken ct)
     {
@@ -79,7 +77,7 @@ public sealed class PrintBridgeDeviceManagementService : IPrintBridgeDeviceManag
 
         var device = await _centralDb.PrintBridgeDevices
             .AsNoTracking()
-            .WhereManageable(customerId)
+            .WhereManageable(tenantId)
             .Where(d => d.Id == deviceId)
             .Select(d => new
             {
@@ -114,18 +112,18 @@ public sealed class PrintBridgeDeviceManagementService : IPrintBridgeDeviceManag
     }
 
     public Task<GeneratePrintBridgeTokenResult> CreateDeviceAsync(
-        Guid customerId,
+        Guid tenantId,
         string deviceName,
         CancellationToken ct) =>
-        CreateDeviceInternalAsync(customerId, deviceName, ct);
+        CreateDeviceInternalAsync(tenantId, deviceName, ct);
 
     public async Task<GeneratePrintBridgeTokenResult> RegenerateTokenAsync(
-        Guid customerId,
+        Guid tenantId,
         Guid deviceId,
         CancellationToken ct)
     {
         var device = await _centralDb.PrintBridgeDevices
-            .WhereManageable(customerId)
+            .WhereManageable(tenantId)
             .FirstOrDefaultAsync(d => d.Id == deviceId, ct)
             .ConfigureAwait(false);
 
@@ -141,56 +139,53 @@ public sealed class PrintBridgeDeviceManagementService : IPrintBridgeDeviceManag
         _logger.LogInformation(
             "Print Bridge device token regenerated. DeviceId={DeviceId}, TenantId={TenantId}",
             device.Id,
-            customerId);
+            tenantId);
 
         return new GeneratePrintBridgeTokenResult(device.Id, rawToken, device.Name);
     }
 
     public async Task<bool> SetDeviceActiveAsync(
-        Guid customerId,
+        Guid tenantId,
         Guid deviceId,
         bool isActive,
         CancellationToken ct)
     {
+        await using var tx = await _centralDb.Database.BeginTransactionAsync(ct).ConfigureAwait(false);
+
+        // Turning a device on writes under the tenant's setup lock, like the setup exchange and the move (WAS-190), so it
+        // is serialized with the development tenant reset, which removes the tenant's devices under the same lock. No
+        // device count is checked.
+        if (isActive)
+            await AcquireSetupLockAsync(tenantId, ct).ConfigureAwait(false);
+
         var device = await _centralDb.PrintBridgeDevices
-            .WhereManageable(customerId)
+            .WhereManageable(tenantId)
             .FirstOrDefaultAsync(d => d.Id == deviceId, ct)
             .ConfigureAwait(false);
 
         if (device is null) return false;
 
-        if (isActive && !device.IsActive)
-        {
-            var activeOthers = await _centralDb.PrintBridgeDevices
-                .AsNoTracking()
-                .WhereManageable(customerId)
-                .CountAsync(d => d.IsActive && d.Id != deviceId, ct)
-                .ConfigureAwait(false);
-
-            if (activeOthers >= PrintBridgeDeviceLimits.AllowedActiveDeviceCount)
-                throw new PrintBridgeDeviceLimitReachedException();
-        }
-
         device.IsActive = isActive;
         device.UpdatedAt = DateTime.UtcNow;
         await _centralDb.SaveChangesAsync(ct).ConfigureAwait(false);
+        await tx.CommitAsync(ct).ConfigureAwait(false);
 
         _logger.LogInformation(
             "Print Bridge device active state changed. DeviceId={DeviceId}, TenantId={TenantId}, IsActive={IsActive}",
             deviceId,
-            customerId,
+            tenantId,
             isActive);
 
         return true;
     }
 
     public async Task<RemovePrintBridgeDeviceResult> RemoveDeviceAsync(
-        Guid customerId,
+        Guid tenantId,
         Guid deviceId,
         CancellationToken ct)
     {
         var device = await _centralDb.PrintBridgeDevices
-            .FirstOrDefaultAsync(d => d.Id == deviceId && d.TenantId == customerId, ct)
+            .FirstOrDefaultAsync(d => d.Id == deviceId && d.TenantId == tenantId, ct)
             .ConfigureAwait(false);
 
         if (device is null)
@@ -204,7 +199,7 @@ public sealed class PrintBridgeDeviceManagementService : IPrintBridgeDeviceManag
                 "PrintBridge.DeviceAlreadyRemoved");
 
         if (await _activePrintJobChecker
-                .HasActivePrintingJobAsync(customerId, device.InstallationId, device.Name, ct)
+                .HasActivePrintingJobAsync(tenantId, device.InstallationId, device.Name, ct)
                 .ConfigureAwait(false))
         {
             return new RemovePrintBridgeDeviceResult(RemovePrintBridgeDeviceOutcome.ActivePrintJobInProgress, "PrintBridge.DeviceRemoveBlockedByActivePrintJob");
@@ -221,13 +216,13 @@ public sealed class PrintBridgeDeviceManagementService : IPrintBridgeDeviceManag
         _logger.LogInformation(
             "Print Bridge device removed. DeviceId={DeviceId}, TenantId={TenantId}",
             deviceId,
-            customerId);
+            tenantId);
 
         return new RemovePrintBridgeDeviceResult(RemovePrintBridgeDeviceOutcome.Removed, "PrintBridge.DeviceRemoveSucceeded");
     }
 
     public async Task<RenamePrintBridgeDeviceResult> UpdateDeviceNameAsync(
-        Guid customerId,
+        Guid tenantId,
         Guid deviceId,
         string deviceName,
         CancellationToken ct)
@@ -240,7 +235,7 @@ public sealed class PrintBridgeDeviceManagementService : IPrintBridgeDeviceManag
             return new RenamePrintBridgeDeviceResult(false, "PrintBridge.RenameNameTooLong");
 
         var device = await _centralDb.PrintBridgeDevices
-            .WhereManageable(customerId)
+            .WhereManageable(tenantId)
             .FirstOrDefaultAsync(d => d.Id == deviceId, ct)
             .ConfigureAwait(false);
 
@@ -258,28 +253,23 @@ public sealed class PrintBridgeDeviceManagementService : IPrintBridgeDeviceManag
     }
 
     private async Task<GeneratePrintBridgeTokenResult> CreateDeviceInternalAsync(
-        Guid customerId,
+        Guid tenantId,
         string deviceName,
         CancellationToken ct)
     {
         var name = NormalizeName(deviceName);
 
-        var customerExists = await _centralDb.Tenants
+        var tenantExists = await _centralDb.Tenants
             .AsNoTracking()
-            .AnyAsync(c => c.Id == customerId && c.IsActive, ct)
+            .AnyAsync(c => c.Id == tenantId && c.IsActive, ct)
             .ConfigureAwait(false);
 
-        if (!customerExists)
+        if (!tenantExists)
             throw new InvalidOperationException("Tenant not found or inactive.");
 
-        var activeCount = await _centralDb.PrintBridgeDevices
-            .AsNoTracking()
-            .WhereManageable(customerId)
-            .CountAsync(d => d.IsActive, ct)
-            .ConfigureAwait(false);
-
-        if (activeCount >= PrintBridgeDeviceLimits.AllowedActiveDeviceCount)
-            throw new PrintBridgeDeviceLimitReachedException();
+        // Adds under the tenant's setup lock, like the setup exchange and the move (WAS-190). No device count is checked.
+        await using var tx = await _centralDb.Database.BeginTransactionAsync(ct).ConfigureAwait(false);
+        await AcquireSetupLockAsync(tenantId, ct).ConfigureAwait(false);
 
         var rawToken = PrintBridgeTokenHasher.GenerateRawToken();
         var tokenHash = PrintBridgeTokenHasher.HashToken(rawToken);
@@ -287,7 +277,7 @@ public sealed class PrintBridgeDeviceManagementService : IPrintBridgeDeviceManag
 
         var device = new PrintBridgeDevice
         {
-            TenantId = customerId,
+            TenantId = tenantId,
             Name = name,
             TokenHash = tokenHash,
             IsActive = true,
@@ -297,22 +287,34 @@ public sealed class PrintBridgeDeviceManagementService : IPrintBridgeDeviceManag
 
         _centralDb.PrintBridgeDevices.Add(device);
         await _centralDb.SaveChangesAsync(ct).ConfigureAwait(false);
+        await tx.CommitAsync(ct).ConfigureAwait(false);
 
         _logger.LogInformation(
             "Print Bridge device created. DeviceId={DeviceId}, TenantId={TenantId}, DeviceName={DeviceName}",
             device.Id,
-            customerId,
+            tenantId,
             name);
 
         return new GeneratePrintBridgeTokenResult(device.Id, rawToken, name);
     }
 
-    private static PrintBridgeDeviceQuotaDto BuildQuota(int activeCount) =>
-        new(
-            PrintBridgeDeviceLimits.AllowedActiveDeviceCount,
-            activeCount,
-            activeCount < PrintBridgeDeviceLimits.AllowedActiveDeviceCount,
-            activeCount > PrintBridgeDeviceLimits.AllowedActiveDeviceCount);
+    /// <summary>
+    /// The tenant's setup lock, held until the caller's transaction ends. The Web panel's create and reactivate take it
+    /// before writing, as the setup exchange and the move do (WAS-190). A lock not granted in time fails the request;
+    /// nothing is written.
+    /// </summary>
+    private async Task AcquireSetupLockAsync(Guid tenantId, CancellationToken ct)
+    {
+        var lockResult = await _tenantLock.AcquireNewDeviceExchangeLockAsync(tenantId, ct).ConfigureAwait(false);
+        if (lockResult < 0)
+        {
+            _logger.LogWarning(
+                "Print Bridge device setup lock was not granted. TenantId={TenantId}, LockResult={LockResult}",
+                tenantId,
+                lockResult);
+            throw new InvalidOperationException("The Print Bridge device setup lock was not granted.");
+        }
+    }
 
     private static string NormalizeName(string deviceName)
     {
