@@ -60,6 +60,13 @@ public sealed class PlatformManagementWebAccessTests
     /// </summary>
     public static IReadOnlyList<PlatformManagementEntryPoint> RealEntries { get; } =
     [
+        new("GET platform-management", "/platform-management", HttpStatusCode.OK),
+        new("GET platform-management/connections/{connectionId:guid}/branch", $"/platform-management/connections/{ConnectionId}/branch", HttpStatusCode.OK),
+        new(
+            "POST platform-management/connections/{connectionId:guid}/branch/status",
+            $"/platform-management/connections/{ConnectionId}/branch/status",
+            HttpStatusCode.OK,
+            Form: [new("targetStatus", "Closed"), new("idempotencyKey", "matrix-press")]),
         // B2 (WAS-274): the menu screen reads the mock menu of the seeded connection. An admitted press reaches the command
         // service and the mock provider, which rejects the unknown product: an answer (200), never a refusal.
         new("GET platform-management/connections/{connectionId:guid}/menu", $"/platform-management/connections/{ConnectionId}/menu", HttpStatusCode.OK),

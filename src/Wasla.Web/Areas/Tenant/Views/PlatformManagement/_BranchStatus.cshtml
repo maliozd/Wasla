@@ -1,0 +1,91 @@
+@model Wasla.Web.Models.PlatformManagement.PlatformBranchStatusViewModel
+@using Wasla.Domain.Enums
+@using Wasla.Web.PlatformManagement
+@* The branch card's status region (WAS-273). The main line is always a state the platform showed, with the time it was
+   read; the last request appears only as a request. A command answer replaces this region alone. *@
+@{
+    var stateText = L[Model.StateKey].Value;
+    var announce = Model.Feedback is { } answer
+        ? L[answer.ResourceKey].Value
+        : L["PlatformManagement.Branch.StatusSummary", stateText].Value;
+}
+<div class="wasla-branch-status"
+     data-branch-status
+     data-branch-part="status"
+     data-branch-state="@Model.State"
+     data-branch-announce="@announce">
+    @if (Model.Feedback is { } feedback)
+    {
+        <div class="alert @feedback.AlertClass wasla-branch-status__alert" data-branch-feedback="@feedback.Tone">@L[feedback.ResourceKey]</div>
+    }
+    @if (Model.ReadProblemKey is { } problem)
+    {
+        <div class="alert alert-warning wasla-branch-status__alert" data-branch-read-problem>@L[problem]</div>
+    }
+
+    <p class="wasla-branch-status__main" data-branch-main>
+        <span class="wasla-branch-status__label">@L["PlatformManagement.Branch.StatusLabel"]</span>
+        <span class="wasla-branch-state wasla-branch-state--@Model.State.ToString().ToLowerInvariant()" data-branch-observed="@Model.State">@stateText</span>
+        @if (Model.ObservedAt is { } observedAt)
+        {
+            <span class="wasla-branch-status__time" data-branch-observed-at>
+                <span>@(Model.ObservationIsEarlier ? L["PlatformManagement.Branch.LastRead"] : L["PlatformManagement.Branch.ReadAt"])</span>
+                @await Html.PartialAsync("_ReceivedAtTime", observedAt)
+            </span>
+        }
+        else
+        {
+            <span class="wasla-branch-status__time" data-branch-never-read>@L["PlatformManagement.Branch.NeverRead"]</span>
+        }
+    </p>
+
+    @if (Model.DesiredStatus is { } desired)
+    {
+        <p class="wasla-branch-status__request" data-branch-desired="@desired">
+            <span class="wasla-branch-status__label">@L["PlatformManagement.Branch.LastRequest"]</span>
+            <span>@(desired == PlatformTargetStatus.Open ? L["PlatformManagement.Branch.RequestOpen"] : L["PlatformManagement.Branch.RequestClose"])</span>
+            @if (Model.DesiredAt is { } desiredAt)
+            {
+                <span class="wasla-branch-status__time">@await Html.PartialAsync("_ReceivedAtTime", desiredAt)</span>
+            }
+        </p>
+    }
+
+    @await Html.PartialAsync("_PlatformCommandBadges", Model.Badges)
+
+    @if (Model.CommandDetail is { } detail)
+    {
+        <div class="alert @detail.AlertClass wasla-branch-status__alert" data-branch-command-detail="@detail.Tone">
+            @L[detail.ResourceKey]
+            @if (Model.CommandRequestedAt is { } requestedAt)
+            {
+                <span class="wasla-branch-status__time">
+                    <span>@L["PlatformManagement.Branch.RequestedAt"]</span>
+                    @await Html.PartialAsync("_ReceivedAtTime", requestedAt)
+                </span>
+            }
+        </div>
+    }
+
+    @* The key is new for every render: the same form posted twice (a double click, a retry after a lost answer) is one
+       command; pressing again after an answer is a new one. The buttons are not submit buttons: the script asks for
+       Close's confirmation first and posts the form once. *@
+    <form class="wasla-branch-status__actions" method="post" action="@Model.CommandUrl" data-branch-command-form>
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="@PlatformCommandIdempotencyKey.FieldName" value="@Model.IdempotencyKey" />
+        @if (Model.CanOpen)
+        {
+            <button type="button" class="wasla-btn wasla-btn--primary" data-branch-action="open" data-target-status="Open">
+                <i class="bi bi-door-open" aria-hidden="true"></i>
+                <span>@L["PlatformManagement.Branch.OpenAction"]</span>
+            </button>
+        }
+        @if (Model.CanClose)
+        {
+            <button type="button" class="wasla-btn wasla-btn--quiet wasla-branch-status__close" data-branch-action="close" data-target-status="Closed">
+                <i class="bi bi-door-closed" aria-hidden="true"></i>
+                <span>@L["PlatformManagement.Branch.CloseAction"]</span>
+            </button>
+        }
+    </form>
+</div>

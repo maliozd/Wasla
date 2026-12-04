@@ -12,10 +12,9 @@ using Wasla.Web.Security;
 namespace Wasla.UnitTests.PlatformManagement;
 
 /// <summary>
-/// Test-only controllers served by <c>TenantSessionWebHost</c> next to the real Wasla.Web controllers. The branch and
-/// menu screens (A2 WAS-273, B2 WAS-274) do not exist yet, so <see cref="Entry"/> stands in for one: it is declared the
-/// way their entry points must be, and each action records where they would call the Application service and so the
-/// provider. The other probes are deliberately wrong, so the endpoint contract test can show that it finds each mistake.
+/// Test-only controllers served by <c>TenantSessionWebHost</c> next to the real Wasla.Web controllers.
+/// <see cref="Entry"/> is declared the way every entry point must be, and each action records where a screen would call
+/// the Application service and so the provider, so the HTTP matrix can show that a refusal runs nothing. The other probes are deliberately wrong, so the endpoint contract test can show that it finds each mistake.
 /// They are nested types, which MVC's default discovery skips; only <see cref="AddPlatformManagementProbes"/> adds them.
 /// </summary>
 public static class PlatformManagementProbes

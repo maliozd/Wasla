@@ -1,0 +1,284 @@
+// The branch card of platform management (WAS-273).
+//   Each card reads its branch over HTTP when the page opens, when the page comes back from the back/forward cache and
+//   when the operator presses Refresh. No SignalR and no timer.
+//   Open posts the card's form at once; Close asks first in the shared confirmation dialog (wasla-confirm.js). The form
+//   carries the idempotency key the server rendered, so a repeated post of the same form is one command.
+//   The server answers HTML: a read replaces the card's body, a command its status region. The listeners live on the
+//   page root and are added once, so replacing a card's content never adds another.
+//   Every sentence comes from window.waslaPlatformBranchOptions.messages (SharedResource); none is written here.
+(function (global) {
+  "use strict";
+
+  const root = document.querySelector("[data-platform-branches]");
+  if (!root || root.hasAttribute("data-branch-bound")) return;
+  root.setAttribute("data-branch-bound", "");
+
+  const messages = (global.waslaPlatformBranchOptions && global.waslaPlatformBranchOptions.messages) || {};
+
+  // Per card: the number of the newest request (an older answer is dropped), whether a command is out, whether the
+  // Close confirmation is open, and who wants to hear that the card's content changed.
+  const states = new Map();
+
+  function stateOf(card) {
+    const id = card.getAttribute("data-connection-id") || "";
+    let state = states.get(id);
+    if (!state) {
+      state = { seq: 0, writing: false, confirming: false, watchers: new Set() };
+      states.set(id, state);
+    }
+    return state;
+  }
+
+  // A polite announcement that never moves focus. Cleared first, so the same sentence twice is announced twice.
+  function announce(text) {
+    const region = document.querySelector("[data-wasla-confirm-announcer]");
+    if (!region || !text) return;
+    region.textContent = "";
+    global.requestAnimationFrame(function () { region.textContent = text; });
+  }
+
+  function parse(html) {
+    const template = document.createElement("template");
+    template.innerHTML = (html || "").trim();
+    const part = template.content.firstElementChild;
+    return part && part.hasAttribute("data-branch-part") ? part : null;
+  }
+
+  function announcementOf(part) {
+    const source = part.hasAttribute("data-branch-announce") ? part : part.querySelector("[data-branch-announce]");
+    return source ? source.getAttribute("data-branch-announce") : "";
+  }
+
+  function focusedAction(card) {
+    const active = document.activeElement;
+    if (!active || !card.contains(active)) return null;
+    const action = active.closest("[data-branch-action]");
+    return action ? action.getAttribute("data-branch-action") : "title";
+  }
+
+  // Focus goes back to the same control in the new content, or to the card's heading when that control is gone.
+  function restoreFocus(card, action) {
+    if (!action) return;
+    const target = (action !== "title" && card.querySelector("[data-branch-action=\"" + action + "\"]"))
+      || card.querySelector("[data-branch-title]");
+    if (target && document.activeElement !== target) target.focus({ preventScroll: true });
+  }
+
+  function contentChanged(card) {
+    stateOf(card).watchers.forEach(function (watcher) { watcher(); });
+  }
+
+  function showProblem(container, text) {
+    if (!container) return;
+    const loading = container.querySelector("[data-branch-loading]");
+    if (loading) loading.remove();
+    let alert = container.querySelector(":scope > [data-branch-problem]");
+    if (!alert) {
+      alert = document.createElement("div");
+      alert.className = "alert alert-warning wasla-branch-status__alert";
+      alert.setAttribute("data-branch-problem", "");
+      container.prepend(alert);
+    }
+    alert.textContent = text || "";
+  }
+
+  function setRefreshing(card, busy) {
+    const refresh = card.querySelector("[data-branch-action=\"refresh\"]");
+    if (busy) card.setAttribute("aria-busy", "true");
+    else card.removeAttribute("aria-busy");
+    if (refresh) refresh.classList.toggle("is-busy", busy);
+  }
+
+  async function read(card, announceResult) {
+    const url = card.getAttribute("data-read-url");
+    const state = stateOf(card);
+    // A command's answer will show the recorded result; a read meanwhile would only race it.
+    if (!url || state.writing) return;
+    const seq = ++state.seq;
+    setRefreshing(card, true);
+
+    let html = null;
+    let failure = messages.refreshFailed;
+    try {
+      const response = await global.fetch(url, {
+        credentials: "same-origin",
+        cache: "no-store",
+        headers: { "Accept": "text/html", "X-Requested-With": "XMLHttpRequest" }
+      });
+      if (response.redirected || response.status === 404) failure = messages.unavailable;
+      else if (response.ok) html = await response.text();
+    } catch (_) {
+      // The network failed; the card keeps what it showed and says so.
+    }
+
+    if (seq !== state.seq) return;
+    setRefreshing(card, false);
+    const body = card.querySelector("[data-branch-body]");
+    const part = parse(html);
+    if (!part || !body) {
+      showProblem(body, failure);
+      announce(failure);
+      return;
+    }
+
+    const focused = focusedAction(card);
+    body.replaceChildren(part);
+    restoreFocus(card, focused);
+    contentChanged(card);
+    if (announceResult) announce(announcementOf(part));
+  }
+
+  function setSending(region, button, sending) {
+    if (sending) region.setAttribute("aria-busy", "true");
+    else region.removeAttribute("aria-busy");
+    region.querySelectorAll("[data-branch-action]").forEach(function (control) {
+      if (sending) control.setAttribute("aria-disabled", "true");
+      else control.removeAttribute("aria-disabled");
+    });
+    if (sending) {
+      // The pressed button keeps focus (it is not disabled) and says what is happening.
+      button.setAttribute("data-label-html", button.innerHTML);
+      button.textContent = "";
+      const spinner = document.createElement("span");
+      spinner.className = "spinner-border spinner-border-sm wasla-action-spinner";
+      spinner.setAttribute("aria-hidden", "true");
+      const label = document.createElement("span");
+      label.textContent = messages.sending || "";
+      button.append(spinner, label);
+    } else if (button.hasAttribute("data-label-html")) {
+      button.innerHTML = button.getAttribute("data-label-html");
+      button.removeAttribute("data-label-html");
+    }
+  }
+
+  async function send(card, button) {
+    const state = stateOf(card);
+    const region = card.querySelector("[data-branch-status]");
+    const form = region && region.querySelector("[data-branch-command-form]");
+    if (state.writing || !form || !region.contains(button)) return;
+
+    const fields = new URLSearchParams(new FormData(form));
+    fields.set("targetStatus", button.getAttribute("data-target-status") || "");
+    state.writing = true;
+    // A read that is still out was started before this command; its answer is no longer shown, so it ends here.
+    state.seq++;
+    setRefreshing(card, false);
+    setSending(region, button, true);
+    announce(messages.sending);
+
+    let html = null;
+    let failure = messages.noAnswer;
+    try {
+      const response = await global.fetch(form.getAttribute("action"), {
+        method: "POST",
+        credentials: "same-origin",
+        cache: "no-store",
+        headers: {
+          "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8",
+          "Accept": "text/html",
+          "X-Requested-With": "XMLHttpRequest"
+        },
+        body: fields.toString()
+      });
+      if (response.redirected || response.status === 404) failure = messages.unavailable;
+      else if (response.status === 400) failure = messages.invalid;
+      else if (response.ok) html = await response.text();
+    } catch (_) {
+      // No answer: the command may have been recorded. The form keeps its key, so pressing again repeats this same
+      // press and returns its command instead of sending a second write.
+    }
+
+    state.writing = false;
+    const part = parse(html);
+    if (!part) {
+      setSending(region, button, false);
+      showProblem(region, failure);
+      announce(failure);
+      return;
+    }
+
+    const focused = focusedAction(card) || (document.activeElement === document.body ? button.getAttribute("data-branch-action") : null);
+    if (part.hasAttribute("data-branch-status")) {
+      region.replaceWith(part);
+    } else {
+      const body = card.querySelector("[data-branch-body]");
+      if (body) body.replaceChildren(part);
+    }
+    restoreFocus(card, focused);
+    contentChanged(card);
+    announce(announcementOf(part));
+  }
+
+  function branchName(card) {
+    const name = card.querySelector("[data-branch-name]");
+    return (name && name.textContent.trim()) || card.getAttribute("data-platform-name") || "";
+  }
+
+  async function confirmClose(card) {
+    const state = stateOf(card);
+    const confirm = global.WaslaConfirm;
+    if (state.writing || state.confirming || !confirm || typeof confirm.ask !== "function") return;
+
+    state.confirming = true;
+    let confirmed = false;
+    try {
+      confirmed = await confirm.ask({
+        title: messages.closeTitle,
+        body: messages.closeBody,
+        confirmLabel: messages.closeConfirm,
+        confirmClass: "btn-danger",
+        identity: { platform: card.querySelector(".platform-badge"), primary: branchName(card) },
+        trigger: card.querySelector("[data-branch-action=\"close\"]"),
+        focusFallback: function () {
+          return card.querySelector("[data-branch-action=\"close\"]") || card.querySelector("[data-branch-title]");
+        },
+        // A read that lands while the dialog is open replaces the card behind it. If Close is no longer offered, the
+        // dialog says so instead of sending.
+        watch: function (handle) {
+          const watcher = function () {
+            if (!card.querySelector("[data-branch-action=\"close\"]")) handle.invalidate(messages.confirmStale);
+          };
+          state.watchers.add(watcher);
+          return function () { state.watchers.delete(watcher); };
+        }
+      });
+    } finally {
+      state.confirming = false;
+    }
+
+    // The card may have been read again meanwhile: send with its current form (and key), never an old one.
+    const current = card.querySelector("[data-branch-action=\"close\"]");
+    if (confirmed && current) send(card, current);
+  }
+
+  root.addEventListener("click", function (event) {
+    const button = event.target && event.target.closest ? event.target.closest("[data-branch-action]") : null;
+    if (!button || !root.contains(button)) return;
+    const card = button.closest("[data-branch-card]");
+    if (!card) return;
+    event.preventDefault();
+    if (button.getAttribute("aria-disabled") === "true") return;
+
+    switch (button.getAttribute("data-branch-action")) {
+      case "refresh":
+        read(card, true);
+        break;
+      case "open":
+        send(card, button);
+        break;
+      case "close":
+        confirmClose(card);
+        break;
+    }
+  });
+
+  function readAll() {
+    root.querySelectorAll("[data-branch-card][data-read-url]").forEach(function (card) { read(card, false); });
+  }
+
+  readAll();
+  // A page restored from the back/forward cache shows an old state: read it again, once.
+  global.addEventListener("pageshow", function (event) {
+    if (event.persisted) readAll();
+  });
+})(window);
