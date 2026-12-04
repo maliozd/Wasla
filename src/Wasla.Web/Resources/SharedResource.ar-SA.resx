@@ -5009,4 +5009,78 @@
   <data name="Admin.Pilot.Save" xml:space="preserve"><value>حفظ</value></data>
   <data name="Admin.Pilot.Cancel" xml:space="preserve"><value>إلغاء</value></data>
   <data name="PilotPrivacy.RetentionText" xml:space="preserve"><value>تنتهي مدة حفظ طلبك بعد {0} يومًا من آخر تواصل فعلي بيننا أو آخر تغيير في حالته، ثم يُحذف الطلب في أول عملية تنظيف مجدولة بعد ذلك. إذا شارك مطعمك في البرنامج التجريبي، تُعالج البيانات اللازمة بعد ذلك ضمن مسار العملاء المنفصل وقواعد الحفظ الخاصة به.</value></data>
+  <data name="PlatformManagement.Command.Busy" xml:space="preserve"><value>هناك عملية أخرى قيد التنفيذ على هذا الفرع. حاول مرة أخرى بعد قليل.</value></data>
+  <data name="PlatformManagement.Command.ConnectionInactive" xml:space="preserve"><value>اتصال المنصة هذا غير نشط؛ لم يُرسل أي تغيير.</value></data>
+  <data name="PlatformManagement.Command.CapabilityNotSupported" xml:space="preserve"><value>لا يتيح Wasla هذه العملية لهذه المنصة بعد.</value></data>
+  <data name="PlatformManagement.Command.Invalid" xml:space="preserve"><value>الطلب غير صالح. أعد تحميل الصفحة وحاول مرة أخرى.</value></data>
+  <data name="PlatformManagement.Command.NoAnswer" xml:space="preserve"><value>لم يصل رد على الطلب. حدّث الحالة لمعرفة النتيجة.</value></data>
+  <data name="PlatformManagement.Command.Sending" xml:space="preserve"><value>جارٍ الإرسال…</value></data>
+  <data name="PlatformManagement.Command.Verifying" xml:space="preserve"><value>يجري إرسال الطلب والتحقق منه لدى المنصة.</value></data>
+  <data name="PlatformManagement.Command.ResultUncertain" xml:space="preserve"><value>النتيجة غير مؤكدة: لم تؤكد المنصة التغيير. الحالة المعروضة هي آخر حالة قُرئت من المنصة. تحقّق من لوحة البائع في المنصة، أو اضغط مرة أخرى لإرسال طلب جديد.</value></data>
+  <data name="PlatformManagement.Command.VerifiedOpen" xml:space="preserve"><value>تُظهر المنصة أن الفرع مفتوح.</value></data>
+  <data name="PlatformManagement.Command.VerifiedClosed" xml:space="preserve"><value>تُظهر المنصة أن الفرع مغلق.</value></data>
+  <data name="PlatformManagement.Command.VerifiedActive" xml:space="preserve"><value>تُظهر المنصة أن المنتج معروض للبيع.</value></data>
+  <data name="PlatformManagement.Command.VerifiedPassive" xml:space="preserve"><value>تُظهر المنصة أن المنتج غير معروض للبيع.</value></data>
+  <data name="PlatformManagement.Command.AlreadyOpen" xml:space="preserve"><value>الفرع مفتوح بالفعل؛ أظهرت المنصة ذلك للتو.</value></data>
+  <data name="PlatformManagement.Command.AlreadyClosed" xml:space="preserve"><value>الفرع مغلق بالفعل؛ أظهرت المنصة ذلك للتو.</value></data>
+  <data name="PlatformManagement.Command.AlreadyActive" xml:space="preserve"><value>المنتج معروض للبيع بالفعل؛ أظهرت المنصة ذلك للتو.</value></data>
+  <data name="PlatformManagement.Command.AlreadyPassive" xml:space="preserve"><value>المنتج غير معروض للبيع بالفعل؛ أظهرت المنصة ذلك للتو.</value></data>
+  <data name="PlatformManagement.Command.Outcome.Throttled" xml:space="preserve"><value>تتلقى المنصة طلبات كثيرة جدًا الآن؛ لم يُطبَّق التغيير. حاول مرة أخرى بعد قليل.</value></data>
+  <data name="PlatformManagement.Command.Outcome.Conflict" xml:space="preserve"><value>كان يجري تغيير آخر على المنصة في الوقت نفسه؛ لم يُطبَّق هذا التغيير.</value></data>
+  <data name="PlatformManagement.Command.Outcome.NotSupported" xml:space="preserve"><value>لا تتيح المنصة هذه العملية لهذا الفرع؛ لم يُطبَّق التغيير.</value></data>
+  <data name="PlatformManagement.Command.Outcome.Rejected" xml:space="preserve"><value>رفضت المنصة الطلب؛ لم يُطبَّق التغيير.</value></data>
+  <data name="PlatformManagement.Command.Outcome.AuthFailed" xml:space="preserve"><value>لم تقبل المنصة بيانات اعتماد الاتصال؛ لم يُطبَّق التغيير. تحقّق من اتصال المنصة.</value></data>
+  <data name="PlatformManagement.Command.Outcome.StoreChanged" xml:space="preserve"><value>تغيّر متجر الاتصال؛ لم يُرسل شيء إلى المتجر السابق.</value></data>
+  <data name="PlatformManagement.Command.Outcome.Superseded" xml:space="preserve"><value>حلّ طلب أحدث محل هذا الطلب.</value></data>
+  <data name="PlatformManagement.Command.Outcome.NotSent" xml:space="preserve"><value>لم يُرسل الطلب؛ لم يتغير شيء على المنصة.</value></data>
+  <data name="PlatformManagement.Command.BadgesLabel" xml:space="preserve"><value>حالة الطلب</value></data>
+  <data name="PlatformManagement.Command.Badge.Verifying" xml:space="preserve"><value>جارٍ التحقق</value></data>
+  <data name="PlatformManagement.Command.Badge.ResultUncertain" xml:space="preserve"><value>النتيجة غير مؤكدة</value></data>
+  <data name="PlatformManagement.Command.Badge.Drifted" xml:space="preserve"><value>تغيّر خارج Wasla</value></data>
+  <data name="PlatformManagement.Command.Badge.Failed" xml:space="preserve"><value>فشل</value></data>
+  <data name="PlatformManagement.Command.Badge.NotSupported" xml:space="preserve"><value>غير مدعوم</value></data>
+  <data name="Layout.PlatformManagement" xml:space="preserve"><value>الفرع والقائمة</value></data>
+  <data name="PlatformManagement.Title" xml:space="preserve"><value>إدارة الفرع والقائمة</value></data>
+  <data name="PlatformManagement.Description" xml:space="preserve"><value>افتح فرعك على المنصة أو أغلقه واطّلع على حالته. يتحقق Wasla من كل تغيير بقراءة المنصة مرة أخرى؛ ولا يُعرض أي تغيير لم يُؤكَّد على أنه تم.</value></data>
+  <data name="PlatformManagement.NoConnections" xml:space="preserve"><value>لا يوجد اتصال بمنصة بعد. يمكن لمالك المطعم إضافته من صفحة اتصالات المنصات.</value></data>
+  <data name="PlatformManagement.Unavailable" xml:space="preserve"><value>لا يمكن الوصول إلى إدارة الفرع الآن. أعد تحميل الصفحة.</value></data>
+  <data name="PlatformManagement.Branch.ConnectionInactive" xml:space="preserve"><value>اتصال المنصة هذا غير نشط. تتطلب إدارة الفرع اتصالًا نشطًا.</value></data>
+  <data name="PlatformManagement.Branch.NotOffered" xml:space="preserve"><value>لا يتيح Wasla إدارة الفرع لهذه المنصة بعد.</value></data>
+  <data name="PlatformManagement.Branch.Loading" xml:space="preserve"><value>جارٍ قراءة حالة الفرع من المنصة…</value></data>
+  <data name="PlatformManagement.Branch.Refresh" xml:space="preserve"><value>تحديث الحالة</value></data>
+  <data name="PlatformManagement.Branch.RefreshLabel" xml:space="preserve"><value>تحديث حالة فرع {0}</value></data>
+  <data name="PlatformManagement.Branch.RefreshFailed" xml:space="preserve"><value>تعذّر تحديث حالة الفرع. حاول مرة أخرى.</value></data>
+  <data name="PlatformManagement.Branch.Name" xml:space="preserve"><value>الفرع</value></data>
+  <data name="PlatformManagement.Branch.StatusLabel" xml:space="preserve"><value>حالة الفرع</value></data>
+  <data name="PlatformManagement.Branch.StatusSummary" xml:space="preserve"><value>حالة الفرع: {0}</value></data>
+  <data name="PlatformManagement.Branch.Open" xml:space="preserve"><value>مفتوح</value></data>
+  <data name="PlatformManagement.Branch.Closed" xml:space="preserve"><value>مغلق</value></data>
+  <data name="PlatformManagement.Branch.Unknown" xml:space="preserve"><value>غير معروفة</value></data>
+  <data name="PlatformManagement.Branch.ReadAt" xml:space="preserve"><value>وقت القراءة</value></data>
+  <data name="PlatformManagement.Branch.LastRead" xml:space="preserve"><value>آخر قراءة من المنصة</value></data>
+  <data name="PlatformManagement.Branch.NeverRead" xml:space="preserve"><value>لم تُقرأ أي حالة من المنصة بعد.</value></data>
+  <data name="PlatformManagement.Branch.ReadFailed.Unavailable" xml:space="preserve"><value>تعذّرت قراءة الحالة الحالية للفرع: لم تُجب المنصة في الوقت المناسب أو تعذّرت قراءة ردها. حدّث بعد قليل.</value></data>
+  <data name="PlatformManagement.Branch.ReadFailed.StoreNotFound" xml:space="preserve"><value>تعذّرت قراءة الحالة الحالية للفرع: لم يُعثر على متجر الاتصال في قائمة فروع المنصة. تحقّق من اتصال المنصة.</value></data>
+  <data name="PlatformManagement.Branch.ReadFailed.AuthFailed" xml:space="preserve"><value>تعذّرت قراءة الحالة الحالية للفرع: لم تقبل المنصة بيانات اعتماد الاتصال. تحقّق من اتصال المنصة.</value></data>
+  <data name="PlatformManagement.Branch.ReadFailed.NotSupported" xml:space="preserve"><value>تعذّرت قراءة الحالة الحالية للفرع: لا تتيح المنصة قراءة حالة هذا الفرع.</value></data>
+  <data name="PlatformManagement.Branch.ReadFailed.Throttled" xml:space="preserve"><value>تعذّرت قراءة الحالة الحالية للفرع: تتلقى المنصة طلبات كثيرة جدًا الآن. حدّث بعد قليل.</value></data>
+  <data name="PlatformManagement.Branch.ReadFailed.Rejected" xml:space="preserve"><value>تعذّرت قراءة الحالة الحالية للفرع: رفضت المنصة طلب القراءة.</value></data>
+  <data name="PlatformManagement.Branch.ReadFailed.NotConfigured" xml:space="preserve"><value>تعذّرت قراءة الحالة الحالية للفرع: ينقص اتصال المنصة إعداد تحتاجه عمليات الفرع، مثل معرّف المورّد. يمكن لمالك المطعم إكماله من صفحة اتصالات المنصات.</value></data>
+  <data name="PlatformManagement.Branch.LastRequest" xml:space="preserve"><value>آخر طلب</value></data>
+  <data name="PlatformManagement.Branch.RequestOpen" xml:space="preserve"><value>طُلب فتحه</value></data>
+  <data name="PlatformManagement.Branch.RequestClose" xml:space="preserve"><value>طُلب إغلاقه</value></data>
+  <data name="PlatformManagement.Branch.RequestedAt" xml:space="preserve"><value>وقت الطلب</value></data>
+  <data name="PlatformManagement.Branch.OpenAction" xml:space="preserve"><value>افتح الفرع</value></data>
+  <data name="PlatformManagement.Branch.CloseAction" xml:space="preserve"><value>أغلق الفرع</value></data>
+  <data name="PlatformManagement.Branch.CloseConfirmTitle" xml:space="preserve"><value>هل تريد إغلاق الفرع على المنصة؟</value></data>
+  <data name="PlatformManagement.Branch.CloseConfirmBody" xml:space="preserve"><value>أثناء إغلاق الفرع لا تُرسل هذه المنصة طلبات جديدة. تستمر الطلبات المستلمة ومزامنة الطلبات في العمل.</value></data>
+  <data name="PlatformManagement.Branch.ConfirmStale" xml:space="preserve"><value>تغيّرت بطاقة الفرع أثناء فتح هذه النافذة. أغلقها وتحقّق من الحالة الحالية.</value></data>
+  <data name="PlatformManagement.Branch.Hours" xml:space="preserve"><value>ساعات العمل الأسبوعية</value></data>
+  <data name="PlatformManagement.Branch.HoursReadOnly" xml:space="preserve"><value>تُقرأ من المنصة؛ لا يمكن تغييرها هنا.</value></data>
+  <data name="PlatformManagement.Branch.HoursDay" xml:space="preserve"><value>اليوم</value></data>
+  <data name="PlatformManagement.Branch.HoursShifts" xml:space="preserve"><value>الساعات</value></data>
+  <data name="PlatformManagement.Branch.HoursClosedDay" xml:space="preserve"><value>مغلق طوال اليوم</value></data>
+  <data name="PlatformManagement.Branch.HoursNextDay" xml:space="preserve"><value>اليوم التالي</value></data>
+  <data name="PlatformManagement.Branch.HoursUnavailable" xml:space="preserve"><value>لم تُبلغ المنصة عن ساعات العمل.</value></data>
+  <data name="PlatformManagement.Branch.HoursNotRead" xml:space="preserve"><value>تُعرض ساعات العمل بعد قراءة حالة الفرع من المنصة.</value></data>
 </root>

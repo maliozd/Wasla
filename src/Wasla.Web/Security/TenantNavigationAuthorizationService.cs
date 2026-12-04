@@ -1,5 +1,7 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
+using Wasla.Application.Abstractions.PlatformManagement;
+using Wasla.Application.Abstractions.Tenant;
 
 namespace Wasla.Web.Security;
 
@@ -20,7 +22,10 @@ public sealed record TenantNavigationPermissions(
     bool CanManageDeviceSecurity,
     bool CanManageOrderSettings,
     // Guided setup and order training are Owner-only (TenantOwner policy); every guided-setup endpoint enforces the same policy.
-    bool CanUseGuidedSetup = false)
+    bool CanUseGuidedSetup = false,
+    // Branch and menu management (WAS-273): the CanManagePlatformStoreAndMenu policy and a tenant on the rollout gate's
+    // allowlist. Showing the link is not the check: every entry point checks the policy, the gate and the Orders assignment.
+    bool CanManagePlatformStoreAndMenu = false)
 {
     public bool CanViewAnyPrintBridgeLink => CanManagePrintBridgeDevices || CanManageDeviceSecurity;
 
@@ -33,10 +38,21 @@ public sealed record TenantNavigationPermissions(
 public sealed class TenantNavigationAuthorizationService : ITenantNavigationAuthorizationService
 {
     private readonly IAuthorizationService _authorization;
+    private readonly IPlatformManagementGate? _platformManagementGate;
+    private readonly ICurrentTenantService? _currentTenant;
 
-    public TenantNavigationAuthorizationService(IAuthorizationService authorization)
+    /// <param name="platformManagementGate">
+    /// The rollout gate of branch and menu management; without it (or <paramref name="currentTenant"/>) the link is hidden.
+    /// Only its configured allowlist is read here, so drawing the navigation reads no database.
+    /// </param>
+    public TenantNavigationAuthorizationService(
+        IAuthorizationService authorization,
+        IPlatformManagementGate? platformManagementGate = null,
+        ICurrentTenantService? currentTenant = null)
     {
         _authorization = authorization;
+        _platformManagementGate = platformManagementGate;
+        _currentTenant = currentTenant;
     }
 
     public async Task<TenantNavigationPermissions> GetPermissionsAsync(ClaimsPrincipal user)
@@ -52,6 +68,10 @@ public sealed class TenantNavigationAuthorizationService : ITenantNavigationAuth
         var canManageDeviceSecurity = await IsAuthorizedAsync(user, TenantPolicies.CanManageDeviceSecurity).ConfigureAwait(false);
         var canManageOrderSettings = await IsAuthorizedAsync(user, TenantPolicies.TenantManagerOrOwner).ConfigureAwait(false);
         var canUseGuidedSetup = await IsAuthorizedAsync(user, TenantPolicies.TenantOwner).ConfigureAwait(false);
+        var tenantId = _currentTenant?.CurrentTenant?.Id;
+        var canManagePlatformStoreAndMenu = tenantId is { } id
+            && _platformManagementGate?.OpenTenantIds.Contains(id) == true
+            && await IsAuthorizedAsync(user, TenantPolicies.CanManagePlatformStoreAndMenu).ConfigureAwait(false);
 
         return new TenantNavigationPermissions(
             canViewReports,
@@ -64,7 +84,8 @@ public sealed class TenantNavigationAuthorizationService : ITenantNavigationAuth
             canManagePrintBridgeDevices,
             canManageDeviceSecurity,
             canManageOrderSettings,
-            canUseGuidedSetup);
+            canUseGuidedSetup,
+            canManagePlatformStoreAndMenu);
     }
 
     private async Task<bool> IsAuthorizedAsync(ClaimsPrincipal user, string policy) =>

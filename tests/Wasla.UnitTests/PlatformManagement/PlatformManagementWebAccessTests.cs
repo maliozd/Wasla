@@ -1,5 +1,6 @@
 using System.Net;
 using Microsoft.Extensions.DependencyInjection;
+using Wasla.Domain.Entities.TenantDb;
 using Wasla.Domain.Enums;
 using Wasla.UnitTests.Auth;
 
@@ -13,7 +14,15 @@ namespace Wasla.UnitTests.PlatformManagement;
 /// What the entry probe records when its action runs. Null for a real entry point: the matrix shows that its refusals
 /// are answered before the action, and its own tests show what its service and the provider receive.
 /// </param>
-public sealed record PlatformManagementEntryPoint(string Route, string Path, HttpStatusCode Admitted, string? Records = null)
+/// <param name="Form">
+/// The fields a write posts besides the antiforgery token, so an admitted request reaches its action with a valid form.
+/// </param>
+public sealed record PlatformManagementEntryPoint(
+    string Route,
+    string Path,
+    HttpStatusCode Admitted,
+    string? Records = null,
+    IReadOnlyList<KeyValuePair<string, string>>? Form = null)
 {
     public string Method => Route[..Route.IndexOf(' ', StringComparison.Ordinal)];
 
@@ -35,17 +44,30 @@ public sealed record PlatformManagementEntryPoint(string Route, string Path, Htt
 /// <item>A tenant that has left Orders or has been deactivated gets the same 404 within the tenant-resolution cache
 /// window, before anything runs; after it, tenant resolution refuses it as it refuses an inactive tenant.</item>
 /// </list>
-/// The branch and menu screens (A2 WAS-273, B2 WAS-274) do not exist yet, so only the probe runs today; it records where
-/// a screen would call its service and so the provider.
+/// The entry probe records where a screen would call its service and so the provider. The real entry points (the entry
+/// page and the branch card, A2 WAS-273) run against one Trendyol GO connection, <see cref="ConnectionId"/>, seeded in
+/// both tenants, with the Mock provider mode's clients.
 /// </summary>
 public sealed class PlatformManagementWebAccessTests
 {
+    /// <summary>The Trendyol GO connection seeded with this id in alpha and in beta, so a real entry point's path is fixed.</summary>
+    public static readonly Guid ConnectionId = Guid.Parse("27300000-0000-4000-8000-000000000273");
+
     /// <summary>
-    /// Real Web entry points of platform branch and menu management. None exists yet: A2 and B2 add theirs here, and every
-    /// case of this matrix then runs on them. <c>EveryRealEntryPoint_IsInTheHttpMatrix</c> fails while a mapped endpoint
-    /// that carries the policy or the gate is missing.
+    /// Real Web entry points of platform branch and menu management. Every case of this matrix runs on each of them.
+    /// <c>EveryRealEntryPoint_IsInTheHttpMatrix</c> fails while a mapped endpoint that carries the policy or the gate is
+    /// missing. B2 (WAS-274) adds the menu screen's here.
     /// </summary>
-    public static IReadOnlyList<PlatformManagementEntryPoint> RealEntries { get; } = [];
+    public static IReadOnlyList<PlatformManagementEntryPoint> RealEntries { get; } =
+    [
+        new("GET platform-management", "/platform-management", HttpStatusCode.OK),
+        new("GET platform-management/connections/{connectionId:guid}/branch", $"/platform-management/connections/{ConnectionId}/branch", HttpStatusCode.OK),
+        new(
+            "POST platform-management/connections/{connectionId:guid}/branch/status",
+            $"/platform-management/connections/{ConnectionId}/branch/status",
+            HttpStatusCode.OK,
+            Form: [new("targetStatus", "Closed"), new("idempotencyKey", "matrix-press")])
+    ];
 
     /// <summary>The routes of <see cref="RealEntries"/>.</summary>
     public static IReadOnlySet<string> RealEntryPoints { get; } = RealEntries.Select(e => e.Route).ToHashSet(StringComparer.Ordinal);
@@ -265,7 +287,7 @@ public sealed class PlatformManagementWebAccessTests
 
     private static Task<HttpResponseMessage> SendAsync(TenantSessionClient client, PlatformManagementEntryPoint entry, string? token)
     {
-        KeyValuePair<string, string>[] form = token is null ? [] : [new("__RequestVerificationToken", token)];
+        KeyValuePair<string, string>[] form = token is null ? [.. entry.Form ?? []] : [new("__RequestVerificationToken", token), .. entry.Form ?? []];
         return entry.Method switch
         {
             "GET" => client.GetAsync(entry.Path),
@@ -285,12 +307,35 @@ public sealed class PlatformManagementWebAccessTests
         for (var i = 0; i < tenantIds.Length; i++)
             configuration[$"Wasla:PlatformManagement:TenantIds:{i}"] = tenantIds[i].ToString();
 
-        return await TenantSessionWebHost.StartAsync(
+        var web = await TenantSessionWebHost.StartAsync(
             sharedDataProtectionKeys: storage.Keys,
             configuration: configuration,
             configureServices: services => services.AddPlatformManagementProbes(),
             storage: storage);
+        foreach (var tenantId in new[] { web.AlphaId, web.BetaId })
+            SeedConnection(web, tenantId);
+        return web;
     }
+
+    /// <summary>One active Trendyol GO connection with <see cref="ConnectionId"/>, once per tenant database (hosts share storage).</summary>
+    private static void SeedConnection(TenantSessionWebHost web, Guid tenantId) =>
+        web.Tenants.Seed(tenantId, db =>
+        {
+            if (db.PlatformConnections.Any(c => c.Id == ConnectionId))
+                return;
+            db.PlatformConnections.Add(new PlatformConnection
+            {
+                Id = ConnectionId,
+                Platform = FoodPlatform.TrendyolYemek,
+                StoreId = "MATRIX-STORE",
+                SupplierId = "MATRIX-SUPPLIER",
+                ExecutorEmail = "executor@matrix.test",
+                // Fake markers: the Mock clients read no credential.
+                EncryptedApiKey = "fake-api-key",
+                EncryptedApiSecret = "fake-api-secret",
+                IsActive = true
+            });
+        });
 
     private static async Task<TenantSessionClient> SignInAsync(TenantSessionWebHost web, Guid tenantId, UserRole role)
     {
