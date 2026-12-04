@@ -114,6 +114,8 @@ internal sealed class PlatformCommandVerifier
     {
         var attemptsBefore = command.VerificationAttempts;
         var attempt = attemptsBefore + 1;
+        // The time the read ended, unlike an observation's start: a slow read that overlapped this one may carry the state
+        // from before the write, and must not count as newer than the confirmation.
         var readAt = Now();
         var readStatus = read?.Status;
 
