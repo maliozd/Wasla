@@ -479,5 +479,8 @@ public sealed class PlatformBranchQueryTests : IDisposable
             Reports.Add(report);
             return Task.FromResult(answer());
         }
+
+        public Task RecordProductsAsync(Guid tenantId, PlatformProductObservationsReport report, CancellationToken ct) =>
+            throw new InvalidOperationException("The branch card records one target.");
     }
 }

@@ -1,0 +1,127 @@
+using Wasla.Web.PlatformManagement;
+
+namespace Wasla.Web.Models.PlatformManagement;
+
+/// <summary>
+/// The menu screen of one platform connection (WAS-274). Every sale status in it was read from the provider; a command
+/// badge and a request text describe what a user asked for, never the provider's state.
+/// </summary>
+public sealed class PlatformMenuViewModel
+{
+    public Guid ConnectionId { get; init; }
+
+    public string PlatformName { get; init; } = string.Empty;
+
+    /// <summary>Where a product's sale status is posted.</summary>
+    public string ProductStatusUrl { get; init; } = string.Empty;
+
+    /// <summary>Opens the menu with a fresh provider read.</summary>
+    public string RefreshUrl { get; init; } = string.Empty;
+
+    /// <summary>Why no menu is shown (inactive connection, unsupported platform, failed read); null when it is.</summary>
+    public string? Notice { get; init; }
+
+    public bool HasMenu { get; init; }
+
+    public string? ReadAtIso { get; init; }
+
+    /// <summary>"Read from the platform: …", with the note when it was served again from the short cache.</summary>
+    public string? ReadAtText { get; init; }
+
+    public int ProductCount { get; init; }
+
+    public IReadOnlyList<MenuSection> Sections { get; init; } = [];
+
+    public sealed class MenuSection
+    {
+        public string DomId { get; init; } = string.Empty;
+
+        public string Title { get; init; } = string.Empty;
+
+        public IReadOnlyList<MenuProduct> Products { get; init; } = [];
+    }
+
+    public sealed class MenuProduct
+    {
+        public string DomId { get; init; } = string.Empty;
+
+        /// <summary>The provider's product id, posted back unchanged.</summary>
+        public string ProductId { get; init; } = string.Empty;
+
+        public string Name { get; init; } = string.Empty;
+
+        public string? Description { get; init; }
+
+        /// <summary>The selling price, formatted; null when the platform reports none (never 0 in its place).</summary>
+        public string? Price { get; init; }
+
+        /// <summary><c>active</c>, <c>passive</c> or <c>unknown</c>: the provider read's status.</summary>
+        public string StatusToken { get; init; } = "unknown";
+
+        public string StatusLabel { get; init; } = string.Empty;
+
+        /// <summary>When the shown status was read from the provider.</summary>
+        public string ReadAtIso { get; init; } = string.Empty;
+
+        /// <summary>"read: …", when a later read than the menu's gave the status; null when it is the menu read's.</summary>
+        public string? ReadAtText { get; init; }
+
+        public bool OffersPutOnSale { get; init; }
+
+        public bool OffersTakeOffSale { get; init; }
+
+        /// <summary>The warning shown before taking the product off sale; null when no required choice depends on it.</summary>
+        public string? FreeOptionWarning { get; init; }
+
+        /// <summary>The command badges of the product's stored request (<see cref="PlatformCommandBadges"/>).</summary>
+        public IReadOnlyList<PlatformCommandBadge> Badges { get; init; } = [];
+
+        /// <summary>"Requested: …" beside an open command's badge.</summary>
+        public string? RequestText { get; init; }
+
+        /// <summary>The key of the next press of this row's button (<see cref="PlatformCommandIdempotencyKey"/>).</summary>
+        public string IdempotencyKey { get; init; } = string.Empty;
+    }
+}
+
+/// <summary>The posted fields of a product sale status press. The connection comes from the route; the tenant never from the request.</summary>
+public sealed class PlatformProductStatusForm
+{
+    public string? ProductId { get; set; }
+
+    /// <summary><c>active</c> or <c>passive</c>.</summary>
+    public string? Status { get; set; }
+
+    /// <summary>The press's key, posted as <see cref="PlatformCommandIdempotencyKey.FieldName"/>.</summary>
+    public string? IdempotencyKey { get; set; }
+}
+
+/// <summary>
+/// The JSON answer to a press. <see cref="Status"/> is set only from a provider read (a read-back or the check read), with
+/// its time; the screen applies it only when that read is newer than the one it shows.
+/// </summary>
+public sealed class PlatformProductStatusResponse
+{
+    public string Tone { get; init; } = "info";
+
+    public string Message { get; init; } = string.Empty;
+
+    public string? Status { get; init; }
+
+    public string? StatusLabel { get; init; }
+
+    public string? StatusReadAt { get; init; }
+
+    public string? StatusReadAtText { get; init; }
+
+    /// <summary>The badges the product shows now; empty clears them, null leaves them as they are.</summary>
+    public IReadOnlyList<Badge>? Badges { get; init; }
+
+    public string? Request { get; init; }
+
+    /// <summary>The key of the next press; null when the press got no answer the screen can rely on.</summary>
+    public string? NextKey { get; init; }
+
+    /// <summary>One badge as the shared partial renders it: its kind, its localized text and its colour class.</summary>
+    public sealed record Badge(string Kind, string Label, string CssClass);
+}

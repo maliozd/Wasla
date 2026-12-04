@@ -53,7 +53,10 @@
     const active = document.activeElement;
     if (!active || !card.contains(active)) return null;
     const action = active.closest("[data-branch-action]");
-    return action ? action.getAttribute("data-branch-action") : "title";
+    if (action) return action.getAttribute("data-branch-action");
+    // Only the body is replaced: focus elsewhere in the card, such as on the menu link, stays where it is.
+    const body = card.querySelector("[data-branch-body]");
+    return body && body.contains(active) ? "title" : null;
   }
 
   // Focus goes back to the same control in the new content, or to the card's heading when that control is gone.

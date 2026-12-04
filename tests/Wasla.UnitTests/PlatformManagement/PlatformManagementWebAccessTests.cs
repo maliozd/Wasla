@@ -66,7 +66,15 @@ public sealed class PlatformManagementWebAccessTests
             "POST platform-management/connections/{connectionId:guid}/branch/status",
             $"/platform-management/connections/{ConnectionId}/branch/status",
             HttpStatusCode.OK,
-            Form: [new("targetStatus", "Closed"), new("idempotencyKey", "matrix-press")])
+            Form: [new("targetStatus", "Closed"), new("idempotencyKey", "matrix-press")]),
+        // B2 (WAS-274): the menu screen reads the mock menu of the seeded connection. An admitted press reaches the command
+        // service and the mock provider, which rejects the unknown product: an answer (200), never a refusal.
+        new("GET platform-management/connections/{connectionId:guid}/menu", $"/platform-management/connections/{ConnectionId}/menu", HttpStatusCode.OK),
+        new(
+            "POST platform-management/connections/{connectionId:guid}/menu/product-status",
+            $"/platform-management/connections/{ConnectionId}/menu/product-status",
+            HttpStatusCode.OK,
+            Form: [new("productId", "matrix-product"), new("status", "passive"), new("idempotencyKey", "matrix-press")])
     ];
 
     /// <summary>The routes of <see cref="RealEntries"/>.</summary>

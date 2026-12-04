@@ -2054,6 +2054,10 @@ body.wasla-tenant.wasla-app.wasla-tenant-shell .wasla-connections {
   }
 }
 
+.wasla-branch-card__menu {
+  margin-block-start: var(--wasla-space-4);
+}
+
 .wasla-branch-card__loading,
 .wasla-branch-card__name {
   display: flex;

@@ -49,6 +49,7 @@ public sealed class PlatformManagementController : BaseController
                     IsActive = c.IsActive,
                     SupportsBranch = c.SupportsBranch,
                     SupportsMenu = c.SupportsMenu,
+                    MenuUrl = c.IsActive && c.SupportsMenu ? PlatformMenuController.MenuPath(c.ConnectionId) : null,
                     BranchReadUrl = c.IsActive && c.SupportsBranch ? PlatformBranchController.CardPath(c.ConnectionId) : null
                 })
                 .ToList()
