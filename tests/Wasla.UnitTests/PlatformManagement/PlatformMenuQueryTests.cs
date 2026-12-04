@@ -19,9 +19,9 @@ namespace Wasla.UnitTests.PlatformManagement;
 /// <see cref="IPlatformMenuClient"/>. It checks the gate and the tenant boundary before any provider call, that every
 /// shown sale status is a provider read, that a fresh read is recorded through the real
 /// <see cref="PlatformTargetObservationRecorder"/> with the time it started, the short cache (scoped to tenant and
-/// connection, cleared by every command on the connection, never across a store change), the stored requests loaded in one
-/// query for the current store only, the grouping by section, and the warning for the last active 0 TL option of a required
-/// choice. No provider is called.
+/// connection, cleared by every command on the connection, never across a store change), the stored requests loaded with a
+/// fixed number of queries for the current store only, the grouping by section, and the warning for the last active 0 TL
+/// option of a required choice. Reads that overlap are in <see cref="PlatformMenuOverlapScenarios"/>. No provider is called.
 /// </summary>
 public sealed class PlatformMenuQueryTests : IDisposable
 {
@@ -295,21 +295,20 @@ public sealed class PlatformMenuQueryTests : IDisposable
     }
 
     /// <summary>
-    /// The recorder gets each product with a state row that the read changes, under the row's own id and the store of the
-    /// read. A repeated status, a cached menu and a failed read give it nothing.
+    /// The recorder gets every product of a fresh read, under the store and with the start time of that read. A cached menu
+    /// and a failed read give it nothing.
     /// </summary>
     [Fact]
-    public async Task OnlyAFreshReadsNews_IsHandedToTheRecorder()
+    public async Task OnlyAFreshRead_IsHandedToTheRecorder()
     {
-        SeedState("101", PlatformTargetReconciliation.InSync, desired: PlatformTargetStatus.Passive, observed: PlatformTargetStatus.Passive);
-        SeedState("102", PlatformTargetReconciliation.InSync, desired: PlatformTargetStatus.Passive, observed: PlatformTargetStatus.Passive);
-        var recorder = new StubRecorder(() => PlatformTargetObservationResult.Recorded);
+        var recorder = new StubRecorder();
         var query = Query(recorder: recorder);
 
         await query.ReadMenuAsync(new PlatformMenuReadRequest(Tenant, _connectionId), Ct);
 
-        var report = new PlatformTargetObservationReport(_connectionId, PlatformTargetKind.Product, "101", "STORE-1", "SUPPLIER-1", PlatformTargetStatus.Active, Start);
-        Assert.Equal(report, Assert.Single(recorder.Reports));
+        var report = Assert.Single(recorder.Reports);
+        Assert.Equal((_connectionId, "STORE-1", "SUPPLIER-1", Start), (report.ConnectionId, report.StoreId, report.SupplierId, report.ObservedAt));
+        Assert.Equal([new("101", PlatformTargetStatus.Active), new("102", PlatformTargetStatus.Passive)], report.Products);
 
         Assert.True((await query.ReadMenuAsync(new PlatformMenuReadRequest(Tenant, _connectionId), Ct)).Menu!.FromCache);
         _menu.OnRead = _ => Failed(TimedOut);
@@ -317,13 +316,13 @@ public sealed class PlatformMenuQueryTests : IDisposable
         Assert.Single(recorder.Reports);
     }
 
-    /// <summary>The screen does not depend on the recording: it shows the read, and a failure is not repeated per product.</summary>
+    /// <summary>The screen does not depend on the recording: it shows the read, and the failure is logged.</summary>
     [Fact]
     public async Task ARecordingThatFails_DoesNotBreakTheScreen_AndIsLogged()
     {
         SeedState("101", PlatformTargetReconciliation.InSync, desired: PlatformTargetStatus.Passive, observed: PlatformTargetStatus.Passive);
         SeedState("102", PlatformTargetReconciliation.InSync, desired: PlatformTargetStatus.Active, observed: PlatformTargetStatus.Active);
-        var failing = new StubRecorder(() => throw new InvalidOperationException("the tenant database is busy"));
+        var failing = new StubRecorder(new InvalidOperationException("the tenant database is busy"));
         var logger = new FakeLogger();
 
         var menu = (await Query(recorder: failing, logger: logger).ReadMenuAsync(new PlatformMenuReadRequest(Tenant, _connectionId), Ct)).Menu!;
@@ -527,6 +526,23 @@ public sealed class PlatformMenuQueryTests : IDisposable
         Assert.Equal(2, _menu.Reads);
     }
 
+    /// <summary>A read that started before a stored one is never served, even when the stored one has ended meanwhile.</summary>
+    [Fact]
+    public void AnOlderRead_IsNotStored_AfterANewerOne_EvenWhenThatOneEnded()
+    {
+        var menu = new PlatformMenu([], [], [], []);
+        var olderStart = _clock.UtcNow;
+        _clock.Advance(TimeSpan.FromSeconds(1));
+        Assert.True(_cache.TryStore(Tenant, _connectionId, 0, new CachedMenuRead(menu, _clock.UtcNow, _clock.UtcNow, "STORE-1", "SUPPLIER-1")));
+        var connection = Connection();
+        connection.Id = _connectionId;
+        _clock.Advance(PlatformMenuReadCache.Lifetime);
+        Assert.Null(_cache.TryGet(Tenant, connection));
+
+        Assert.False(_cache.TryStore(Tenant, _connectionId, 0, new CachedMenuRead(menu, olderStart, _clock.UtcNow, "STORE-1", "SUPPLIER-1")));
+        Assert.Null(_cache.TryGet(Tenant, connection));
+    }
+
     [Fact]
     public void TheCache_KeepsAtMostItsLimit_DroppingTheOldest()
     {
@@ -546,14 +562,17 @@ public sealed class PlatformMenuQueryTests : IDisposable
         Assert.Null(cache.TryGet(Tenant, connection));
     }
 
-    // ---- Acceptance 5: one query for the stored requests; grouping -------------------------------------------------
+    // ---- Acceptance 5: a fixed number of queries for the stored requests; grouping -----------------------------------
 
     /// <summary>
-    /// A long menu (600 products, 300 with a state row and a command each) whose statuses did not change costs one query for
-    /// its stored requests and none for the recording, never one per product. Only rows of the current store are given.
+    /// A long menu (600 products, 300 with a state row and a command each) whose statuses did not change costs as many
+    /// queries as a menu with one row per state: the recorder reads the rows once and dates them with one update per state,
+    /// and the screen reads the rows and their latest commands. Only rows of the current store are given.
     /// </summary>
-    [Fact]
-    public async Task ALongMenu_CostsOneQuery_ForTheCurrentStoreOnly()
+    [Theory]
+    [InlineData(5)]
+    [InlineData(300)]
+    public async Task AMenuThatDidNotChange_CostsAFixedNumberOfQueries_ForTheCurrentStoreOnly(int rows)
     {
         var sections = new List<PlatformMenuSection>();
         var products = new List<PlatformMenuProduct>();
@@ -571,7 +590,7 @@ public sealed class PlatformMenuQueryTests : IDisposable
         };
         _databases.Seed(Tenant, db =>
         {
-            for (var i = 0; i < 300; i++)
+            for (var i = 0; i < rows; i++)
             {
                 var id = (1000 + i * 2).ToString(System.Globalization.CultureInfo.InvariantCulture);
                 var state = State(id, reconciliations[i % 5], i % 50 == 49 ? "STORE-OLD" : "STORE-1");
@@ -586,13 +605,13 @@ public sealed class PlatformMenuQueryTests : IDisposable
 
         var menu = (await Query().ReadMenuAsync(new PlatformMenuReadRequest(Tenant, _connectionId), Ct)).Menu!;
 
-        Assert.Equal(1, counter.Queries);
+        Assert.Equal(1 + reconciliations.Length + 2, counter.Queries);
         Assert.Equal(1, _menu.Reads);
         Assert.Equal(600, menu.ProductCount);
         Assert.Equal(30, menu.Sections.Count);
         Assert.Empty(menu.UnsectionedProducts);
         var shown = menu.Sections.SelectMany(s => s.Products).Where(p => p.Request is not null).ToList();
-        for (var i = 0; i < 300; i++)
+        for (var i = 0; i < rows; i++)
         {
             var id = (1000 + i * 2).ToString(System.Globalization.CultureInfo.InvariantCulture);
             var product = menu.Sections.SelectMany(s => s.Products).Single(p => p.Id == id);
@@ -605,6 +624,10 @@ public sealed class PlatformMenuQueryTests : IDisposable
             }
         }
         Assert.Equal(shown.Count, shown.DistinctBy(p => p.Id).Count());
+
+        // Every row of the store has the time of this read.
+        using var db = _databases.Open(Tenant);
+        Assert.Equal(shown.Count, db.PlatformTargetStates.Count(s => s.ObservedAt == Start));
     }
 
     /// <summary>
@@ -768,15 +791,18 @@ public sealed class PlatformMenuQueryTests : IDisposable
         UpdatedAt = Start.AddMinutes(-3)
     };
 
-    private sealed class StubRecorder(Func<PlatformTargetObservationResult> answer) : IPlatformTargetObservationRecorder
+    private sealed class StubRecorder(Exception? failure = null) : IPlatformTargetObservationRecorder
     {
-        public List<PlatformTargetObservationReport> Reports { get; } = [];
+        public List<PlatformProductObservationsReport> Reports { get; } = [];
 
-        public Task<PlatformTargetObservationResult> RecordAsync(Guid tenantId, PlatformTargetObservationReport report, CancellationToken ct)
+        public Task<PlatformTargetObservationResult> RecordAsync(Guid tenantId, PlatformTargetObservationReport report, CancellationToken ct) =>
+            throw new InvalidOperationException("The menu read records its products together.");
+
+        public Task RecordProductsAsync(Guid tenantId, PlatformProductObservationsReport report, CancellationToken ct)
         {
             Assert.Equal(Tenant, tenantId);
             Reports.Add(report);
-            return Task.FromResult(answer());
+            return failure is null ? Task.CompletedTask : Task.FromException(failure);
         }
     }
 
@@ -795,7 +821,7 @@ public sealed class PlatformMenuQueryTests : IDisposable
         }
     }
 
-    /// <summary>Counts the queries that read <c>PlatformTargetStates</c> or <c>PlatformCommands</c>.</summary>
+    /// <summary>Counts the statements that read or write <c>PlatformTargetStates</c> or <c>PlatformCommands</c>.</summary>
     private sealed class StateQueryCounter : DbCommandInterceptor
     {
         private int _queries;
@@ -805,10 +831,22 @@ public sealed class PlatformMenuQueryTests : IDisposable
         public override ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(
             DbCommand command, CommandEventData eventData, InterceptionResult<DbDataReader> result, CancellationToken cancellationToken = default)
         {
+            Count(command);
+            return base.ReaderExecutingAsync(command, eventData, result, cancellationToken);
+        }
+
+        public override ValueTask<InterceptionResult<int>> NonQueryExecutingAsync(
+            DbCommand command, CommandEventData eventData, InterceptionResult<int> result, CancellationToken cancellationToken = default)
+        {
+            Count(command);
+            return base.NonQueryExecutingAsync(command, eventData, result, cancellationToken);
+        }
+
+        private void Count(DbCommand command)
+        {
             if (command.CommandText.Contains("\"PlatformTargetStates\"", StringComparison.Ordinal)
                 || command.CommandText.Contains("\"PlatformCommands\"", StringComparison.Ordinal))
                 Interlocked.Increment(ref _queries);
-            return base.ReaderExecutingAsync(command, eventData, result, cancellationToken);
         }
     }
 }

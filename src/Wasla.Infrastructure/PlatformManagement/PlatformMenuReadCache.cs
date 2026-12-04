@@ -19,6 +19,8 @@ namespace Wasla.Infrastructure.PlatformManagement;
 /// <item><b>Invalidation.</b> <see cref="Invalidate"/> runs after every branch or product command on the connection
 /// (<see cref="MenuCacheClearingPlatformCommandService"/>). A read that started before it is not stored afterwards: each
 /// invalidation advances the key's generation, and a read is stored only under the generation it started with.</item>
+/// <item><b>Overlapping reads.</b> A read is not stored once a read of the same connection that started later was, even
+/// after that newer entry ended.</item>
 /// <item><b>One process.</b> Each Web process has its own cache, and a command in one process does not clear another's.
 /// Wasla runs one Web instance for live notifications (docs/architecture/realtime-scale-out.md); with more, an entry
 /// can outlive a command by at most <see cref="Lifetime"/>.</item>
@@ -35,9 +37,9 @@ public sealed class PlatformMenuReadCache
     private readonly object _gate = new();
     private readonly Dictionary<CacheKey, CachedMenuRead> _entries = new();
 
-    // Generations are never removed: dropping one would restart it at 0 and could let a read that started before an
-    // invalidation match again. One long per connection read in this process.
-    private readonly Dictionary<CacheKey, long> _generations = new();
+    // Never removed: dropping one would restart its generation at 0 and could let a read that started before an
+    // invalidation match again. One small value per connection read in this process.
+    private readonly Dictionary<CacheKey, KeyHistory> _history = new();
     private readonly TimeProvider _time;
 
     public PlatformMenuReadCache(TimeProvider time) => _time = time;
@@ -78,12 +80,12 @@ public sealed class PlatformMenuReadCache
     internal long Generation(Guid tenantId, Guid connectionId)
     {
         lock (_gate)
-            return _generations.GetValueOrDefault(new CacheKey(tenantId, connectionId));
+            return _history.GetValueOrDefault(new CacheKey(tenantId, connectionId)).Generation;
     }
 
     /// <summary>
-    /// Stores <paramref name="read"/> unless the key was invalidated since <paramref name="generation"/> was taken.
-    /// Returns whether it was stored.
+    /// Stores <paramref name="read"/> unless the key was invalidated since <paramref name="generation"/> was taken, or a
+    /// read that started later was stored. Returns whether it was stored.
     /// </summary>
     internal bool TryStore(Guid tenantId, Guid connectionId, long generation, CachedMenuRead read)
     {
@@ -91,9 +93,11 @@ public sealed class PlatformMenuReadCache
         var key = new CacheKey(tenantId, connectionId);
         lock (_gate)
         {
-            if (_generations.GetValueOrDefault(key) != generation)
+            var history = _history.GetValueOrDefault(key);
+            if (history.Generation != generation || history.NewestReadAt > read.ReadAt)
                 return false;
 
+            _history[key] = history with { NewestReadAt = read.ReadAt };
             _entries[key] = read;
             Trim();
             return true;
@@ -106,7 +110,8 @@ public sealed class PlatformMenuReadCache
         var key = new CacheKey(tenantId, connectionId);
         lock (_gate)
         {
-            _generations[key] = _generations.GetValueOrDefault(key) + 1;
+            var history = _history.GetValueOrDefault(key);
+            _history[key] = history with { Generation = history.Generation + 1 };
             _entries.Remove(key);
         }
     }
@@ -124,6 +129,8 @@ public sealed class PlatformMenuReadCache
     }
 
     private readonly record struct CacheKey(Guid TenantId, Guid ConnectionId);
+
+    private readonly record struct KeyHistory(long Generation, DateTime NewestReadAt);
 }
 
 /// <summary>One provider read of a menu, with the store it was read under and when (UTC).</summary>

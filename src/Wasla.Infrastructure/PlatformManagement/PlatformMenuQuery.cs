@@ -14,7 +14,7 @@ namespace Wasla.Infrastructure.PlatformManagement;
 /// <see cref="IPlatformMenuQuery"/>: the connection's menu as the provider reports it, through the tenant's own connection
 /// and its platform's <see cref="IPlatformMenuClient"/>, served again from <see cref="PlatformMenuReadCache"/> for a short
 /// time. A fresh read is handed to <see cref="IPlatformTargetObservationRecorder"/> (WAS-272), and the products' stored
-/// requests come from <c>PlatformTargetStates</c> and <c>PlatformCommands</c> in one query. It writes nothing itself: no
+/// requests come from <c>PlatformTargetStates</c> and <c>PlatformCommands</c> in two queries. It writes nothing itself: no
 /// observation, no drift and no command.
 /// </summary>
 public sealed class PlatformMenuQuery : IPlatformMenuQuery
@@ -100,11 +100,12 @@ public sealed class PlatformMenuQuery : IPlatformMenuQuery
             _cache.TryStore(request.TenantId, connection.Id, generation, read);
         }
 
-        // Loaded after the provider read, and again after a recording, so the screen shows drift that this read found and
-        // the result of a command that finished meanwhile.
+        if (!fromCache)
+            await RecordAsync(request.TenantId, connection, read, ct).ConfigureAwait(false);
+
+        // Loaded after the recording, so the screen shows drift that this read found, and what a newer read or a command
+        // stored meanwhile.
         var stored = await LoadStoredProductsAsync(db, connection, ct).ConfigureAwait(false);
-        if (!fromCache && await RecordAsync(request.TenantId, connection, read, stored, ct).ConfigureAwait(false))
-            stored = await LoadStoredProductsAsync(db, connection, ct).ConfigureAwait(false);
 
         return new PlatformMenuReadResult(
             PlatformMenuReadAnswer.Read,
@@ -113,54 +114,32 @@ public sealed class PlatformMenuQuery : IPlatformMenuQuery
     }
 
     /// <summary>
-    /// Hands a fresh read to the one recorder of observations and drift, for the products that have a state row and of
-    /// which the read shows something the row does not hold yet. The recorder takes one product at a time, with queries of
-    /// its own, so a product whose status only repeats is left out: a long menu that did not change costs none. The screen
-    /// does not depend on the recording: a failure is logged and ends it, and the next read finds the same news again.
-    /// Returns whether a product was recorded.
+    /// Hands a fresh read to the one recorder of observations and drift, which keeps the products that have a state row. The
+    /// screen does not depend on the recording: a failure is logged, and the next read records again.
     /// </summary>
-    private async Task<bool> RecordAsync(
-        Guid tenantId,
-        PlatformConnection connection,
-        CachedMenuRead read,
-        IReadOnlyDictionary<string, StoredMenuProduct> stored,
-        CancellationToken ct)
+    private async Task RecordAsync(Guid tenantId, PlatformConnection connection, CachedMenuRead read, CancellationToken ct)
     {
-        var recorded = 0;
         try
         {
-            foreach (var product in read.Menu.Products)
-            {
-                var observed = PlatformTargetReader.ToTargetStatus(product.Status);
-                if (!stored.TryGetValue(ProviderIdentifier.Canonical(product.Id), out var row) || !row.IsNews(observed, read.ReadAt))
-                    continue;
-
-                await _recorder.RecordAsync(
-                        tenantId,
-                        new PlatformTargetObservationReport(
-                            connection.Id,
-                            PlatformTargetKind.Product,
-                            row.ProviderTargetId,
-                            read.StoreId,
-                            read.SupplierId,
-                            observed,
-                            read.ReadAt),
-                        ct)
-                    .ConfigureAwait(false);
-                recorded++;
-            }
+            await _recorder.RecordProductsAsync(
+                    tenantId,
+                    new PlatformProductObservationsReport(
+                        connection.Id,
+                        read.StoreId,
+                        read.SupplierId,
+                        read.ReadAt,
+                        read.Menu.Products.Select(p => new PlatformProductObservation(p.Id, PlatformTargetReader.ToTargetStatus(p.Status))).ToList()),
+                    ct)
+                .ConfigureAwait(false);
         }
         catch (Exception ex) when (!ct.IsCancellationRequested)
         {
             _logger.LogWarning(
                 ex,
-                "Platform menu observations not recorded; the screen shows the read without them. ConnectionId={ConnectionId} Platform={Platform} RecordedBefore={Recorded}",
+                "Platform menu observations not recorded; the screen shows the read without them. ConnectionId={ConnectionId} Platform={Platform}",
                 connection.Id,
-                connection.Platform,
-                recorded);
+                connection.Platform);
         }
-
-        return recorded > 0;
     }
 
     private async Task<(PlatformMenu? Menu, PlatformMenuReadFailure Failure)> ReadProviderAsync(
@@ -207,62 +186,63 @@ public sealed class PlatformMenuQuery : IPlatformMenuQuery
 
     /// <summary>
     /// What Wasla stored about the connection's products: the last observation and request of every state row written under
-    /// the current store, each with its latest command. One query for the whole connection, never one per product: a row's
-    /// latest command is the one that holds the row's desired version. A command of an earlier store or supplier is never
-    /// shown as the current store's (WAS-241). Keyed by the canonical provider id.
+    /// the current store, each with its latest command. Two queries for the whole connection, never one per product. They
+    /// are not joined: a command being recorded writes the same two tables, and a joined read can deadlock with it. A command
+    /// of an earlier store or supplier is never shown as the current store's (WAS-241). Keyed by the canonical provider id.
     /// </summary>
     private static async Task<IReadOnlyDictionary<string, StoredMenuProduct>> LoadStoredProductsAsync(
         TenantDbContext db,
         PlatformConnection connection,
         CancellationToken ct)
     {
-        var rows = await (
-                from state in db.PlatformTargetStates.AsNoTracking()
-                where state.ConnectionId == connection.Id && state.TargetKind == PlatformTargetKind.Product
-                join command in db.PlatformCommands.AsNoTracking()
-                    on new { state.ConnectionId, state.TargetKind, state.ProviderTargetId, state.DesiredVersion }
-                    equals new { command.ConnectionId, command.TargetKind, command.ProviderTargetId, command.DesiredVersion }
-                    into commands
-                from command in commands.DefaultIfEmpty()
-                select new
-                {
-                    state.ProviderTargetId,
-                    state.StoreIdSnapshot,
-                    state.Reconciliation,
-                    state.DesiredStatus,
-                    state.DesiredAt,
-                    state.ObservedStatus,
-                    state.ObservedAt,
-                    Latest = command == null
-                        ? null
-                        : new
-                        {
-                            command.Id,
-                            command.StoreIdSnapshot,
-                            command.SupplierIdSnapshot,
-                            command.TargetStatus,
-                            command.Status,
-                            command.Outcome,
-                            command.CreatedAt,
-                            command.ReadBackAt
-                        }
-                })
+        var rows = await db.PlatformTargetStates
+            .AsNoTracking()
+            .Where(s => s.ConnectionId == connection.Id && s.TargetKind == PlatformTargetKind.Product)
+            .Select(s => new { s.ProviderTargetId, s.StoreIdSnapshot, s.Reconciliation, s.DesiredStatus, s.DesiredAt, s.ObservedStatus, s.ObservedAt })
             .ToListAsync(ct)
             .ConfigureAwait(false);
+        rows.RemoveAll(row => !ProviderIdentifier.Same(row.StoreIdSnapshot, connection.StoreId));
+        if (rows.Count == 0)
+            return new Dictionary<string, StoredMenuProduct>();
+
+        // A target's latest command has its highest version.
+        var commands = await db.PlatformCommands
+            .AsNoTracking()
+            .Where(c => c.ConnectionId == connection.Id
+                        && c.TargetKind == PlatformTargetKind.Product
+                        && !db.PlatformCommands.Any(later => later.ConnectionId == c.ConnectionId
+                                                             && later.TargetKind == c.TargetKind
+                                                             && later.ProviderTargetId == c.ProviderTargetId
+                                                             && later.DesiredVersion > c.DesiredVersion))
+            .Select(c => new
+            {
+                c.Id,
+                c.ProviderTargetId,
+                c.StoreIdSnapshot,
+                c.SupplierIdSnapshot,
+                c.TargetStatus,
+                c.Status,
+                c.Outcome,
+                c.CreatedAt,
+                c.ReadBackAt
+            })
+            .ToListAsync(ct)
+            .ConfigureAwait(false);
+        var latest = new Dictionary<string, PlatformLatestCommandView>(StringComparer.Ordinal);
+        foreach (var command in commands)
+        {
+            if (OrderStoreIdentity.SameStore(command.StoreIdSnapshot, command.SupplierIdSnapshot, connection))
+                latest[ProviderIdentifier.Canonical(command.ProviderTargetId)] =
+                    new PlatformLatestCommandView(command.Id, command.TargetStatus, command.Status, command.Outcome, command.CreatedAt, command.ReadBackAt);
+        }
 
         var stored = new Dictionary<string, StoredMenuProduct>(StringComparer.Ordinal);
         foreach (var row in rows)
         {
-            if (!ProviderIdentifier.Same(row.StoreIdSnapshot, connection.StoreId))
-                continue;
-
-            var latest = row.Latest is { } command && OrderStoreIdentity.SameStore(command.StoreIdSnapshot, command.SupplierIdSnapshot, connection)
-                ? new PlatformLatestCommandView(command.Id, command.TargetStatus, command.Status, command.Outcome, command.CreatedAt, command.ReadBackAt)
-                : null;
-            stored[ProviderIdentifier.Canonical(row.ProviderTargetId)] = new StoredMenuProduct(
-                row.ProviderTargetId,
+            var key = ProviderIdentifier.Canonical(row.ProviderTargetId);
+            stored[key] = new StoredMenuProduct(
                 row is { ObservedStatus: { } status, ObservedAt: { } at } ? new PlatformTargetObservation(status, at) : null,
-                new PlatformTargetRequestView(row.Reconciliation, row.DesiredStatus, row.DesiredAt, latest));
+                new PlatformTargetRequestView(row.Reconciliation, row.DesiredStatus, row.DesiredAt, latest.GetValueOrDefault(key)));
         }
 
         return stored;
@@ -270,25 +250,7 @@ public sealed class PlatformMenuQuery : IPlatformMenuQuery
 }
 
 /// <summary>A product's state row of the current store: what the platform last showed and what a user last asked for.</summary>
-internal sealed record StoredMenuProduct(string ProviderTargetId, PlatformTargetObservation? Observed, PlatformTargetRequestView Request)
-{
-    /// <summary>
-    /// Whether a read that showed <paramref name="status"/> at <paramref name="readAt"/> changes the row: another status, or
-    /// the same one with another reconciliation by the recorder's own rule. An older read than the stored one is never news.
-    /// </summary>
-    internal bool IsNews(PlatformTargetStatus status, DateTime readAt)
-    {
-        if (Observed is null)
-            return true;
-        if (Observed.ObservedAt >= readAt)
-            return false;
-        if (Observed.Status != status || Request.Reconciliation is not { } reconciliation)
-            return true;
-
-        var row = new PlatformTargetState { DesiredStatus = Request.DesiredStatus, Reconciliation = reconciliation };
-        return PlatformTargetObservationRecorder.Reconcile(row, status, commandOpen: false) != reconciliation;
-    }
-}
+internal sealed record StoredMenuProduct(PlatformTargetObservation? Observed, PlatformTargetRequestView Request);
 
 /// <summary>Turns one provider read into the screen's overview. Pure, so the grouping and the warning rule are testable alone.</summary>
 internal static class PlatformMenuOverviewBuilder
@@ -308,8 +270,8 @@ internal static class PlatformMenuOverviewBuilder
             if (key.Length == 0 || products.ContainsKey(key))
                 continue;
 
-            // The newest provider read gives the status. The stored one is newer only when a command was read back after this
-            // menu read started.
+            // The newest provider read gives the status. The stored one is newer only when a command was read back, or a
+            // newer menu read was recorded, after this menu read started.
             var row = stored.GetValueOrDefault(key);
             var newer = row?.Observed is { } observed && observed.ObservedAt > readAt ? observed : null;
             products[key] = new PlatformMenuProductOverview(

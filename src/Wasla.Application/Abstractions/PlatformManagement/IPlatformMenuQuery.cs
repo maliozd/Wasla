@@ -17,13 +17,16 @@ namespace Wasla.Application.Abstractions.PlatformManagement;
 /// <para>
 /// A product's sale status comes only from a provider read, never from what a user asked for: the menu read
 /// (<see cref="PlatformMenuOverview.ReadAt"/>), or a later read of a command's own. What Wasla stored about a product's
-/// requests (<see cref="PlatformMenuProductOverview.Request"/>) is read for the whole menu in one query, never one per
+/// requests (<see cref="PlatformMenuProductOverview.Request"/>) is read for the whole menu together, never with a query per
 /// product.
 /// </para>
 /// <para>
 /// A fresh menu read is handed to <see cref="IPlatformTargetObservationRecorder"/>, the one place observations and drift
-/// are recorded, for the products that have a state row and whose read differs from it. A cached menu and a failed read
-/// record nothing.
+/// are recorded, which keeps it for the products that have a state row. A cached menu and a failed read record nothing.
+/// </para>
+/// <para>
+/// When two reads of a connection overlap, the one that started later counts, whichever ends first: the other neither
+/// replaces it in the stored state nor in the cache.
 /// </para>
 /// </remarks>
 public interface IPlatformMenuQuery
@@ -139,8 +142,8 @@ public sealed record PlatformMenuProductOverview(
     PlatformTargetRequestView? Request)
 {
     /// <summary>
-    /// When <see cref="Status"/> was read, if a later provider read than the menu's gave it: a command read back while the
-    /// menu was being read. Null when it is the menu read's.
+    /// When <see cref="Status"/> was read, if a later provider read than the menu's gave it: a command read back, or another
+    /// menu read made, while the menu was being read. Null when it is the menu read's.
     /// </summary>
     public DateTime? StatusReadAt { get; init; }
 }

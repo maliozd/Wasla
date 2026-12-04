@@ -14,7 +14,8 @@ namespace Wasla.Infrastructure.PlatformManagement;
 /// <see cref="PlatformTargetState"/> row and records drift. It takes no lock: every write is one conditional update that
 /// holds only while the row is still as it was read (its desired version, its reconciliation and an older or no
 /// observation), and a lost race reads the row again. A new command raises the desired version, so an observation
-/// never overwrites the reconciliation of a command recorded after it was read.
+/// never overwrites the reconciliation of a command recorded after it was read. Product statuses that a menu read only
+/// repeats are dated together and leave the reconciliation alone (<see cref="RefreshAsync"/>).
 /// </summary>
 public sealed class PlatformTargetObservationRecorder : IPlatformTargetObservationRecorder
 {
@@ -43,21 +44,135 @@ public sealed class PlatformTargetObservationRecorder : IPlatformTargetObservati
         Validate(report);
 
         await using var db = await _dbFactory.CreateAsync(tenantId, ct).ConfigureAwait(false);
+        var connection = await FindConnectionAsync(db, report.ConnectionId, report.StoreId, report.SupplierId, report.TargetKind, ct).ConfigureAwait(false);
+        return connection is null
+            ? PlatformTargetObservationResult.NotRecorded
+            : await RecordTargetAsync(db, connection, report, ct).ConfigureAwait(false);
+    }
 
-        // Only the store the read was made under: nothing is recorded for an earlier store (WAS-241).
-        var connection = await db.PlatformConnections
-            .AsNoTracking()
-            .FirstOrDefaultAsync(c => c.Id == report.ConnectionId, ct)
-            .ConfigureAwait(false);
-        if (connection is null || !OrderStoreIdentity.SameStore(report.StoreId, report.SupplierId, connection))
+    public async Task RecordProductsAsync(Guid tenantId, PlatformProductObservationsReport report, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(report);
+        ArgumentException.ThrowIfNullOrWhiteSpace(report.StoreId, nameof(report));
+
+        var observed = new Dictionary<string, PlatformTargetStatus>(StringComparer.Ordinal);
+        foreach (var product in report.Products)
         {
-            _logger.LogDebug(
-                "Platform observation not recorded: the connection is gone or no longer has the store it was read under. ConnectionId={ConnectionId} TargetKind={TargetKind}",
-                report.ConnectionId,
-                report.TargetKind);
-            return PlatformTargetObservationResult.NotRecorded;
+            if (product.ObservedStatus is not (PlatformTargetStatus.Active or PlatformTargetStatus.Passive or PlatformTargetStatus.Unrecognized))
+                throw new ArgumentException("The observed status does not belong to a product.", nameof(report));
+            observed.TryAdd(ProviderIdentifier.Canonical(product.ProviderTargetId), product.ObservedStatus);
         }
 
+        await using var db = await _dbFactory.CreateAsync(tenantId, ct).ConfigureAwait(false);
+        var connection = await FindConnectionAsync(db, report.ConnectionId, report.StoreId, report.SupplierId, PlatformTargetKind.Product, ct).ConfigureAwait(false);
+        if (connection is null)
+            return;
+
+        for (var attempt = 1; attempt <= MaxAttempts; attempt++)
+        {
+            db.ChangeTracker.Clear();
+            var rows = await db.PlatformTargetStates
+                .AsNoTracking()
+                .Where(s => s.ConnectionId == connection.Id
+                            && s.TargetKind == PlatformTargetKind.Product
+                            && (s.ObservedAt == null || s.ObservedAt < report.ObservedAt))
+                .ToListAsync(ct)
+                .ConfigureAwait(false);
+            rows.RemoveAll(s => !ProviderIdentifier.Same(s.StoreIdSnapshot, report.StoreId)
+                                || !observed.ContainsKey(ProviderIdentifier.Canonical(s.ProviderTargetId)));
+
+            // A row that stays as it is without an open command stays so with one too, so commands are read only for the rows
+            // that change.
+            var repeats = rows.ToLookup(s =>
+            {
+                var status = observed[ProviderIdentifier.Canonical(s.ProviderTargetId)];
+                return s.ObservedStatus == status && Reconcile(s, status, commandOpen: false) == s.Reconciliation;
+            });
+
+            var settled = await RefreshAsync(db, repeats[true], report.ObservedAt, ct).ConfigureAwait(false) == repeats[true].Count();
+            foreach (var row in repeats[false])
+            {
+                var result = await RecordTargetAsync(
+                        db,
+                        connection,
+                        new PlatformTargetObservationReport(
+                            connection.Id,
+                            PlatformTargetKind.Product,
+                            row.ProviderTargetId,
+                            report.StoreId,
+                            report.SupplierId,
+                            observed[ProviderIdentifier.Canonical(row.ProviderTargetId)],
+                            report.ObservedAt),
+                        ct)
+                    .ConfigureAwait(false);
+                settled &= result != PlatformTargetObservationResult.NotRecorded;
+            }
+
+            // Otherwise another read or a command wrote a row after it was read here: decide again on what it holds now.
+            if (settled)
+                return;
+        }
+
+        _logger.LogDebug("Platform product observations not all recorded: rows kept changing while they were recorded. ConnectionId={ConnectionId}", connection.Id);
+    }
+
+    /// <summary>
+    /// Gives rows whose status and reconciliation the read only repeats the time of that read: one update per distinct
+    /// state, never one per row. A row is written only while it still holds what <see cref="Reconcile"/> decided on, and
+    /// its reconciliation is left alone, so a command recorded meanwhile keeps its own.
+    /// </summary>
+    private async Task<int> RefreshAsync(TenantDbContext db, IEnumerable<PlatformTargetState> rows, DateTime observedAt, CancellationToken ct)
+    {
+        var nowUtc = _time.GetUtcNow().UtcDateTime;
+        var refreshed = 0;
+        foreach (var group in rows.GroupBy(s => new { s.ObservedStatus, s.DesiredStatus, s.Reconciliation }))
+        {
+            var ids = group.Select(s => s.Id).Order().ToList();
+            var same = group.Key;
+            refreshed += await db.PlatformTargetStates
+                .Where(s => ids.Contains(s.Id)
+                            && s.ObservedStatus == same.ObservedStatus
+                            && s.DesiredStatus == same.DesiredStatus
+                            && s.Reconciliation == same.Reconciliation
+                            && s.ObservedAt < observedAt)
+                .ExecuteUpdateAsync(s => s
+                    .SetProperty(x => x.ObservedAt, observedAt)
+                    .SetProperty(x => x.UpdatedAt, nowUtc), ct)
+                .ConfigureAwait(false);
+        }
+
+        return refreshed;
+    }
+
+    /// <summary>The connection while it has the store the read was made under: nothing is recorded for an earlier store (WAS-241).</summary>
+    private async Task<PlatformConnection?> FindConnectionAsync(
+        TenantDbContext db,
+        Guid connectionId,
+        string storeId,
+        string? supplierId,
+        PlatformTargetKind targetKind,
+        CancellationToken ct)
+    {
+        var connection = await db.PlatformConnections
+            .AsNoTracking()
+            .FirstOrDefaultAsync(c => c.Id == connectionId, ct)
+            .ConfigureAwait(false);
+        if (connection is not null && OrderStoreIdentity.SameStore(storeId, supplierId, connection))
+            return connection;
+
+        _logger.LogDebug(
+            "Platform observation not recorded: the connection is gone or no longer has the store it was read under. ConnectionId={ConnectionId} TargetKind={TargetKind}",
+            connectionId,
+            targetKind);
+        return null;
+    }
+
+    private async Task<PlatformTargetObservationResult> RecordTargetAsync(
+        TenantDbContext db,
+        PlatformConnection connection,
+        PlatformTargetObservationReport report,
+        CancellationToken ct)
+    {
         // The branch row is keyed by the connection's own store id, as the request records it.
         var targetId = report.TargetKind == PlatformTargetKind.Store ? connection.StoreId : report.ProviderTargetId;
 
@@ -133,7 +248,7 @@ public sealed class PlatformTargetObservationRecorder : IPlatformTargetObservati
     /// equal observation is in sync, and a different one is drift only for a target whose latest request was
     /// confirmed (<c>InSync</c>) or that had drifted already.
     /// </summary>
-    internal static PlatformTargetReconciliation Reconcile(PlatformTargetState state, PlatformTargetStatus observed, bool commandOpen)
+    private static PlatformTargetReconciliation Reconcile(PlatformTargetState state, PlatformTargetStatus observed, bool commandOpen)
     {
         if (commandOpen)
             return state.Reconciliation;
