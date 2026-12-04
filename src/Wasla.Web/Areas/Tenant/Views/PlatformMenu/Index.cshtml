@@ -79,7 +79,7 @@
         @foreach (var menuSection in Model.Sections)
         {
             <section class="wasla-menu__section wasla-surface" aria-labelledby="@menuSection.DomId-title" data-menu-section>
-                <h2 class="wasla-menu__section-title" id="@menuSection.DomId-title" dir="auto">@menuSection.Title</h2>
+                <h2 class="wasla-menu__section-title" id="@menuSection.DomId-title"><bdi>@menuSection.Title</bdi></h2>
                 <ul class="wasla-menu__products">
                     @foreach (var p in menuSection.Products)
                     {
@@ -88,14 +88,14 @@
                             data-product-id="@p.ProductId"
                             data-product-name="@p.Name"
                             data-status="@p.StatusToken"
-                            data-read-at="@Model.ReadAtIso"
+                            data-read-at="@p.ReadAtIso"
                             data-key="@p.IdempotencyKey"
                             data-free-option-warning="@p.FreeOptionWarning">
                             <div class="wasla-menu__product-main">
-                                <p class="wasla-menu__product-name" id="@p.DomId-name" dir="auto">@p.Name</p>
+                                <p class="wasla-menu__product-name" id="@p.DomId-name"><bdi>@p.Name</bdi></p>
                                 @if (p.Description is not null)
                                 {
-                                    <p class="wasla-menu__product-description" dir="auto">@p.Description</p>
+                                    <p class="wasla-menu__product-description"><bdi>@p.Description</bdi></p>
                                 }
                                 @if (p.FreeOptionWarning is not null)
                                 {
@@ -111,7 +111,7 @@
                                     <span class="wasla-status__dot" aria-hidden="true"></span>
                                     <span data-product-status-label>@p.StatusLabel</span>
                                 </span>
-                                <span class="wasla-menu__read" data-product-read hidden></span>
+                                <span class="wasla-menu__read" data-product-read hidden="@(p.ReadAtText is null)">@p.ReadAtText</span>
                                 <span class="wasla-menu__badges" data-command-badges-slot>@await Html.PartialAsync("_PlatformCommandBadges", p.Badges)</span>
                                 <span class="wasla-menu__request" data-command-request hidden="@(p.RequestText is null)">@p.RequestText</span>
                             </div>

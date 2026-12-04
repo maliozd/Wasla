@@ -17,7 +17,7 @@ namespace Wasla.UnitTests.Web;
 /// place of Trendyol GO. Operated by keyboard: search narrows the sections and announces the count; Take off sale asks
 /// first (Escape sends nothing) and names the required choice it may break; the confirmed change shows the platform's
 /// read-back and is announced; Put on sale sends at once; a write without a confirming read shows "Result uncertain",
-/// also after a reload. Checked in Turkish, English, Arabic (right to left) and Russian, light and dark, desktop and
+/// also when the menu is opened again from the entry page's link. Checked in Turkish, English, Arabic (right to left) and Russian, light and dark, desktop and
 /// phone widths. Skips only when no Chromium browser is installed or Bootstrap cannot be loaded from its CDN. No
 /// provider is called.
 /// </summary>
@@ -82,6 +82,12 @@ public sealed class PlatformMenuBrowserTests
               return {
                 dir: document.documentElement.getAttribute('dir') || 'ltr',
                 overflow: document.documentElement.scrollWidth > width,
+                // The platform's text starts where the page's lines start, whatever its own language.
+                startGap: Math.max(...[...document.querySelectorAll('[data-menu-section] bdi')].map(text => {
+                  const box = text.parentElement.getBoundingClientRect();
+                  const t = text.getBoundingClientRect();
+                  return document.documentElement.dir === 'rtl' ? box.right - t.right : t.left - box.left;
+                })),
                 sections: [...document.querySelectorAll('[data-menu-section] h2')].map(h => h.textContent.trim()),
                 count: document.querySelector('[data-menu-count]').textContent.trim(),
                 statuses: [...document.querySelectorAll('[data-menu-product]')].map(r => r.getAttribute('data-product-id') + ':' + r.querySelector('[data-product-status-label]').textContent.trim()),
@@ -99,6 +105,7 @@ public sealed class PlatformMenuBrowserTests
 
         Assert.Equal(direction, page.GetProperty("dir").GetString());
         Assert.False(page.GetProperty("overflow").GetBoolean(), $"{label}: the page scrolls sideways.");
+        Assert.True(page.GetProperty("startGap").GetDouble() < 1, $"{label}: a name starts {page.GetProperty("startGap").GetDouble():0} px from its line's start.");
         Assert.Equal(["Soğuk İçecekler", "Çorbalar"], page.GetProperty("sections").EnumerateArray().Select(s => s.GetString()));
         Assert.Equal(Format(culture, "PlatformMenu.SearchCount", 4, 4), page.GetProperty("count").GetString());
         Assert.Equal(
@@ -236,9 +243,26 @@ public sealed class PlatformMenuBrowserTests
                 $"(() => {{ {TenantDarkModeBrowserTests.Library} const m = document.querySelector('[data-product-id=\"p-soup\"] [data-product-message]'); return ratio(parse(getComputedStyle(m).color), behind(m)) >= 4.5; }})()", ct),
             $"{label}: the uncertain message has too little contrast.");
 
-        // ---- A reload shows the same: the provider's status beside the stored request's badge -----------------------
-        await browser.NavigateAsync(new Uri(host.BaseAddress, path), ct);
-        Assert.True(await browser.WaitForAsync("document.readyState === 'complete' && !!window.waslaPlatformMenuOptions", Wait, ct), $"{label}: the menu did not reload.");
+        // ---- Opened again from the entry page's link: the provider's status beside the stored request's badge --------
+        await browser.NavigateAsync(new Uri(host.BaseAddress, "/platform-management"), ct);
+        var menuLink = $"a[data-menu-link][href={Js(path)}]";
+        Assert.True(await browser.WaitForAsync($"document.readyState === 'complete' && !!document.querySelector({Js(menuLink)}) && !!document.querySelector('[data-branch-status]')", Wait, ct),
+            $"{label}: the entry page has no link to the menu, or its branch card did not load. {host.ServerErrors}");
+        var link = Assert.Single(await browser.AccessibleNodesAsync(menuLink, ct));
+        Assert.Equal(Format(culture, "PlatformMenu.OpenLinkLabel", Resource(culture, "Orders.PlatformTrendyolYemek")), link.Name);
+        Assert.StartsWith(Resource(culture, "PlatformMenu.OpenLink"), link.Name, StringComparison.Ordinal);
+        await FocusAsync(browser, menuLink, ct);
+        // A branch card that is read again while the link has focus leaves the focus there.
+        await browser.EvaluateAsync<bool>(
+            "(window.__card = document.querySelector('[data-branch-status]'), document.querySelector('[data-branch-action=\"refresh\"]').click(), true)", ct);
+        Assert.True(await browser.WaitForAsync("!window.__card.isConnected && !!document.querySelector('[data-branch-status]')", Wait, ct),
+            $"{label}: the branch card was not read again. {host.ServerErrors}");
+        Assert.True(await browser.EvaluateAsync<bool>($"document.activeElement === document.querySelector({Js(menuLink)})", ct),
+            $"{label}: the branch card's read took the focus from the menu link.");
+        await browser.PressKeyAsync("Enter", shift: false, ct);
+        Assert.True(await browser.WaitForAsync(
+                $"location.pathname === {Js(path)} && document.readyState === 'complete' && !!window.waslaPlatformMenuOptions", Wait, ct),
+            $"{label}: the link did not open the menu. {host.ServerErrors}");
         var reloaded = await browser.EvaluateAsync<JsonElement>("""
             (() => ({
               soupStatus: document.querySelector('[data-product-id="p-soup"]').dataset.status,

@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Localization;
@@ -47,6 +48,9 @@ public sealed class PlatformMenuController : BaseController
         _l = localizer;
     }
 
+    /// <summary>The menu screen's address. The entry page (WAS-273) links to it.</summary>
+    public static string MenuPath(Guid connectionId) => $"/platform-management/connections/{connectionId:D}/menu";
+
     [HttpGet("")]
     public async Task<IActionResult> Index(Guid connectionId, bool refresh, CancellationToken ct)
     {
@@ -73,7 +77,7 @@ public sealed class PlatformMenuController : BaseController
             _ => null
         };
 
-        var basePath = $"/platform-management/connections/{connectionId:D}/menu";
+        var basePath = MenuPath(connectionId);
         var menu = result.Menu;
         var model = new PlatformMenuViewModel
         {
@@ -86,7 +90,7 @@ public sealed class PlatformMenuController : BaseController
             ReadAtIso = menu is null ? null : UtcTimestampPresentation.ToIso(menu.ReadAt),
             ReadAtText = menu is null
                 ? null
-                : _l[menu.FromCache ? MenuPrefix + "ReadAtCached" : MenuPrefix + "ReadAt", UtcTimestampPresentation.ToDisplay(menu.ReadAt)].Value,
+                : _l[menu.FromCache ? MenuPrefix + "ReadAtCached" : MenuPrefix + "ReadAt", TimeText(menu.ReadAt)].Value,
             ProductCount = menu?.ProductCount ?? 0,
             Sections = menu is null ? [] : Sections(menu)
         };
@@ -171,7 +175,7 @@ public sealed class PlatformMenuController : BaseController
             Status = read is { } s ? StatusToken(s.Status) : null,
             StatusLabel = read is { } l ? StatusLabel(l.Status) : null,
             StatusReadAt = read is { } i ? UtcTimestampPresentation.ToIso(i.At) : null,
-            StatusReadAtText = read is { } t ? _l[MenuPrefix + "ReadAtShort", UtcTimestampPresentation.ToDisplay(t.At)].Value : null,
+            StatusReadAtText = read is { } t ? _l[MenuPrefix + "ReadAtShort", TimeText(t.At)].Value : null,
             Badges = badges?.Select(b => new PlatformProductStatusResponse.Badge(b.Kind.ToString(), Text(b.ResourceKey), b.CssClass)).ToList(),
             Request = badges is { Count: > 0 } && command is not null ? RequestText(command.TargetStatus, command.CreatedAt) : null,
             // A press that got an answer is finished: the next press is a new request.
@@ -187,7 +191,7 @@ public sealed class PlatformMenuController : BaseController
         {
             DomId = $"menu-section-{index}",
             Title = title,
-            Products = products.Select(p => Product(p, productIndex++)).ToList()
+            Products = products.Select(p => Product(p, productIndex++, menu.ReadAt)).ToList()
         };
 
         for (var i = 0; i < menu.Sections.Count; i++)
@@ -202,7 +206,7 @@ public sealed class PlatformMenuController : BaseController
         return sections;
     }
 
-    private PlatformMenuViewModel.MenuProduct Product(PlatformMenuProductOverview product, int index)
+    private PlatformMenuViewModel.MenuProduct Product(PlatformMenuProductOverview product, int index, DateTime menuReadAt)
     {
         var badges = PlatformCommandBadges.For(product.Request);
         string? warning = null;
@@ -222,6 +226,8 @@ public sealed class PlatformMenuController : BaseController
             Price = product.Price is { } price ? OrderUiHelper.FormatMoney(price) : null,
             StatusToken = StatusToken(product.Status),
             StatusLabel = StatusLabel(product.Status),
+            ReadAtIso = UtcTimestampPresentation.ToIso(product.StatusReadAt ?? menuReadAt),
+            ReadAtText = product.StatusReadAt is { } later ? _l[MenuPrefix + "ReadAtShort", TimeText(later)].Value : null,
             // An unrecognized status offers both: the operator decides, and the provider's answer counts.
             OffersPutOnSale = product.Status != PlatformTargetStatus.Active,
             OffersTakeOffSale = product.Status != PlatformTargetStatus.Passive,
@@ -242,7 +248,14 @@ public sealed class PlatformMenuController : BaseController
             PlatformTargetStatus.Passive => MenuPrefix + "Request.Passive",
             _ => null
         };
-        return key is null || at is not { } time ? null : _l[key, UtcTimestampPresentation.ToDisplay(time)].Value;
+        return key is null || at is not { } time ? null : _l[key, TimeText(time)].Value;
+    }
+
+    /// <summary>A stored UTC time as the branch card shows it: Turkey local time, with the date only when it is not today.</summary>
+    private static string TimeText(DateTime utc)
+    {
+        var time = PlatformBranchCardPresenter.Time(utc);
+        return time.Local.ToString(DateOnly.FromDateTime(time.Local) == time.Today ? "t" : "g", CultureInfo.CurrentCulture);
     }
 
     private static string StatusToken(PlatformTargetStatus status) => status switch

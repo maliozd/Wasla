@@ -22,8 +22,11 @@ public sealed class PlatformManagementConnectionViewModel
     /// <summary>Wasla offers branch management for the platform.</summary>
     public required bool SupportsBranch { get; init; }
 
-    /// <summary>Wasla offers menu management for the platform (the menu screen, WAS-274, links from here).</summary>
+    /// <summary>Wasla offers menu management for the platform.</summary>
     public required bool SupportsMenu { get; init; }
+
+    /// <summary>The menu screen of the connection (WAS-274); null when it opens no menu (inactive, or not offered).</summary>
+    public string? MenuUrl { get; init; }
 
     /// <summary>Where the card reads the branch; null when it does not read (inactive, or not offered).</summary>
     public string? BranchReadUrl { get; init; }

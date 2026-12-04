@@ -60,6 +60,12 @@ public sealed class PlatformMenuViewModel
 
         public string StatusLabel { get; init; } = string.Empty;
 
+        /// <summary>When the shown status was read from the provider.</summary>
+        public string ReadAtIso { get; init; } = string.Empty;
+
+        /// <summary>"read: …", when a later read than the menu's gave the status; null when it is the menu read's.</summary>
+        public string? ReadAtText { get; init; }
+
         public bool OffersPutOnSale { get; init; }
 
         public bool OffersTakeOffSale { get; init; }

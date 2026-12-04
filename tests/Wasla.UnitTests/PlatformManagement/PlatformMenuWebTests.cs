@@ -38,8 +38,8 @@ public sealed class PlatformMenuWebTests
         var html = await (await owner.GetAsync(fixture.MenuPath)).Content.ReadAsStringAsync(Ct);
 
         Assert.Equal(1, fixture.Menu.Reads);
-        Assert.Contains(">Soups</h2>", html);
-        Assert.Contains(">Drinks</h2>", html);
+        Assert.Contains("<bdi>Soups</bdi></h2>", html);
+        Assert.Contains("<bdi>Drinks</bdi></h2>", html);
         Assert.Equal("active", Row(html, "101").Status);
         Assert.Equal("passive", Row(html, "102").Status);
         Assert.Equal("unknown", Row(html, "103").Status);
@@ -60,6 +60,47 @@ public sealed class PlatformMenuWebTests
         Assert.Equal(1, fixture.Menu.Reads);
         await owner.GetAsync(fixture.MenuPath + "?refresh=true");
         Assert.Equal(2, fixture.Menu.Reads);
+    }
+
+    /// <summary>
+    /// The entry page (WAS-273) links to the menu of an active connection whose platform offers it, and the link opens the
+    /// menu. The page has the menu route's own policy and gate, which the WAS-268 matrix runs on both.
+    /// </summary>
+    [Fact]
+    public async Task TheEntryPage_LinksToTheMenu_OnlyWhereItOpens()
+    {
+        await using var fixture = await Fixture.StartAsync();
+        var withoutMenu = fixture.AddConnection(FoodPlatform.Yemeksepeti, "YS-1");
+        using var manager = await fixture.SignInAsync(UserRole.Manager);
+
+        var entry = await (await manager.GetAsync("/platform-management")).Content.ReadAsStringAsync(Ct);
+
+        Assert.Contains($"data-connection-id=\"{withoutMenu:D}\"", entry);
+        var link = Assert.Single(MenuLinks(entry));
+        Assert.Equal(fixture.MenuPath, link);
+        Assert.Equal(0, fixture.Menu.Reads);
+        var menu = await manager.GetAsync(link);
+        Assert.Equal(HttpStatusCode.OK, menu.StatusCode);
+        Assert.Equal("active", Row(await menu.Content.ReadAsStringAsync(Ct), "101").Status);
+
+        fixture.Deactivate(fixture.ConnectionId);
+        Assert.Empty(MenuLinks(await (await manager.GetAsync("/platform-management")).Content.ReadAsStringAsync(Ct)));
+    }
+
+    /// <summary>A status read back after the menu read started is the one shown, with its own time.</summary>
+    [Fact]
+    public async Task ANewerReadBack_IsShownInsteadOfTheMenuReads_WithItsTime()
+    {
+        await using var fixture = await Fixture.StartAsync();
+        var readBack = DateTime.UtcNow.AddMinutes(5);
+        fixture.SeedState("101", PlatformTargetReconciliation.InSync, PlatformTargetStatus.Passive, "STORE-1", PlatformCommandStatus.Verified, readBack);
+        using var owner = await fixture.SignInAsync(UserRole.Owner);
+
+        var html = await (await owner.GetAsync(fixture.MenuPath)).Content.ReadAsStringAsync(Ct);
+
+        Assert.Equal(("passive", "none"), Row(html, "101"));
+        Assert.Contains($"data-read-at=\"{readBack.ToString("O", System.Globalization.CultureInfo.InvariantCulture)}\"", html);
+        Assert.Single(Regex.Matches(html, "data-product-read>read "));
     }
 
     [Fact]
@@ -234,6 +275,9 @@ public sealed class PlatformMenuWebTests
         return document.RootElement.Clone();
     }
 
+    private static IReadOnlyList<string> MenuLinks(string html) =>
+        Regex.Matches(html, "<a[^>]*data-menu-link[^>]*>").Select(m => Regex.Match(m.Value, "href=\"([^\"]+)\"").Groups[1].Value).ToList();
+
     /// <summary>The first rendered row of a product: its provider status and its command badge.</summary>
     private static (string Status, string Badge) Row(string html, string productId)
     {
@@ -320,7 +364,8 @@ public sealed class PlatformMenuWebTests
             ]);
 
         public void SeedState(
-            string productId, PlatformTargetReconciliation reconciliation, PlatformTargetStatus desired, string store, PlatformCommandStatus command)
+            string productId, PlatformTargetReconciliation reconciliation, PlatformTargetStatus desired, string store, PlatformCommandStatus command,
+            DateTime? observedAt = null)
         {
             var at = DateTime.UtcNow.AddMinutes(-2);
             var user = Guid.Parse("27400000-0000-4000-8000-00000000d0d0");
@@ -336,6 +381,8 @@ public sealed class PlatformMenuWebTests
                     DesiredVersion = 1,
                     DesiredByUserId = user,
                     DesiredAt = at,
+                    ObservedStatus = observedAt is null ? null : desired,
+                    ObservedAt = observedAt,
                     Reconciliation = reconciliation,
                     CreatedAt = at,
                     UpdatedAt = at
@@ -357,6 +404,16 @@ public sealed class PlatformMenuWebTests
                 });
             });
         }
+
+        public Guid AddConnection(FoodPlatform platform, string storeId)
+        {
+            var connection = Connection(platform, storeId: storeId);
+            _web.Tenants.Seed(_web.AlphaId, db => db.PlatformConnections.Add(connection));
+            return connection.Id;
+        }
+
+        public void Deactivate(Guid connectionId) =>
+            _web.Tenants.Seed(_web.AlphaId, db => db.PlatformConnections.Single(c => c.Id == connectionId).IsActive = false);
 
         public int Commands(Guid tenantId)
         {

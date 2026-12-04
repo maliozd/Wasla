@@ -15,12 +15,15 @@ namespace Wasla.Application.Abstractions.PlatformManagement;
 /// The caller has already applied the <c>CanManagePlatformStoreAndMenu</c> policy.
 /// </para>
 /// <para>
-/// A product's sale status comes only from a provider read (<see cref="PlatformMenuOverview.ReadAt"/>), never from what
-/// a user asked for. What Wasla stored about a product's requests (<see cref="PlatformMenuProductOverview.Request"/>) is
-/// read from <c>PlatformTargetStates</c> and <c>PlatformCommands</c> with one query each per read, never one per product.
+/// A product's sale status comes only from a provider read, never from what a user asked for: the menu read
+/// (<see cref="PlatformMenuOverview.ReadAt"/>), or a later read of a command's own. What Wasla stored about a product's
+/// requests (<see cref="PlatformMenuProductOverview.Request"/>) is read for the whole menu in one query, never one per
+/// product.
 /// </para>
 /// <para>
-/// It records nothing: no observation and no drift (C5, WAS-272, owns that recorder).
+/// A fresh menu read is handed to <see cref="IPlatformTargetObservationRecorder"/>, the one place observations and drift
+/// are recorded, for the products that have a state row and whose read differs from it. A cached menu and a failed read
+/// record nothing.
 /// </para>
 /// </remarks>
 public interface IPlatformMenuQuery
@@ -87,7 +90,7 @@ public sealed record PlatformMenuReadResult(
 /// <summary>
 /// A connection's menu as one provider read reported it, grouped by section in the platform's order.
 /// </summary>
-/// <param name="ReadAt">When the provider was read (UTC). A cached menu keeps the time of its read.</param>
+/// <param name="ReadAt">When the provider read started (UTC). A cached menu keeps the time of its read.</param>
 /// <param name="FromCache">True when the read came from the short cache rather than a request made now.</param>
 /// <param name="Sections">The sections that list at least one product, in the platform's order.</param>
 /// <param name="UnsectionedProducts">Products that no section lists, in the platform's order.</param>
@@ -114,7 +117,7 @@ public sealed record PlatformMenuSectionOverview(string Id, string Name, IReadOn
 /// <param name="Description">The description the platform shows; null when it reports none.</param>
 /// <param name="Price">The selling price the platform reports; null when it reports none, never 0 in its place.</param>
 /// <param name="Status">
-/// The sale status the provider read reported: <see cref="PlatformTargetStatus.Active"/>,
+/// The sale status the newest provider read reported: <see cref="PlatformTargetStatus.Active"/>,
 /// <see cref="PlatformTargetStatus.Passive"/>, or <see cref="PlatformTargetStatus.Unrecognized"/> for anything else.
 /// </param>
 /// <param name="RequiredFreeOptionGroups">
@@ -124,8 +127,7 @@ public sealed record PlatformMenuSectionOverview(string Id, string Name, IReadOn
 /// </param>
 /// <param name="Request">
 /// What Wasla stored about the product's requests under the connection's current store (its target row and latest
-/// command), or null when its row shows nothing to badge: no row, or a row in sync. Shown beside the provider's status,
-/// never in its place.
+/// command), or null when Wasla never changed the product there. Shown beside the provider's status, never in its place.
 /// </param>
 public sealed record PlatformMenuProductOverview(
     string Id,
@@ -134,4 +136,11 @@ public sealed record PlatformMenuProductOverview(
     decimal? Price,
     PlatformTargetStatus Status,
     IReadOnlyList<string> RequiredFreeOptionGroups,
-    PlatformTargetRequestView? Request);
+    PlatformTargetRequestView? Request)
+{
+    /// <summary>
+    /// When <see cref="Status"/> was read, if a later provider read than the menu's gave it: a command read back while the
+    /// menu was being read. Null when it is the menu read's.
+    /// </summary>
+    public DateTime? StatusReadAt { get; init; }
+}

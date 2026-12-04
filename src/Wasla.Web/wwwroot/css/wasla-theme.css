@@ -6652,11 +6652,6 @@ body.wasla-orders-live-display .wasla-live-groups .btn.wasla-live-screen-card__d
 /* The shared command badges (_PlatformCommandBadges, WAS-273) sit inline in a product row. */
 .wasla-menu .wasla-command-badges {
   display: inline-flex;
-  flex-wrap: wrap;
-  gap: 0.25rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
 }
 
 .wasla-menu__notice {
