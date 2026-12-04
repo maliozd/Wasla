@@ -49,7 +49,10 @@ public interface IPlatformTargetObservationRecorder
 /// <param name="ObservedStatus">
 /// What the read showed: Open, Closed or Unrecognized for a branch; Active, Passive or Unrecognized for a product.
 /// </param>
-/// <param name="ObservedAt">When the read was made, in UTC.</param>
+/// <param name="ObservedAt">
+/// When the read started, in UTC, not when its answer arrived: a command verified while the read was under way is then
+/// newer than the read.
+/// </param>
 public sealed record PlatformTargetObservationReport(
     Guid ConnectionId,
     PlatformTargetKind TargetKind,
