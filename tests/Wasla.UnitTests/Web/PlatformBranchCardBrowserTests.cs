@@ -1,0 +1,467 @@
+using System.Text.Json;
+using System.Xml.Linq;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Wasla.Domain.Enums;
+using Wasla.Infrastructure.Persistence.Tenant;
+using Wasla.Integrations.Platform.StoreMenu;
+using Wasla.UnitTests.Admin;
+using Wasla.UnitTests.PlatformManagement;
+using Xunit;
+
+namespace Wasla.UnitTests.Web;
+
+/// <summary>
+/// WAS-273: the branch card in a real headless browser against <see cref="TenantVisualWebHost"/> (real controllers,
+/// views, scripts and Application services over SQLite) with the rollout gate open for the test tenant and a scripted
+/// Trendyol GO branch client in place of the provider. It covers Open, Close with its confirmation, "result uncertain",
+/// a refresh that neither adds listeners nor breaks an open confirmation, keyboard use and status announcements, and
+/// Arabic right to left at phone width. Same browser and CDN prerequisites as the other headless-browser tests.
+/// </summary>
+[Trait("Category", "Browser")]
+public sealed class PlatformBranchCardBrowserTests : IAsyncLifetime
+{
+    private const string Page = "/platform-management";
+
+    // Records what the page sends: every command post with its form, and every card read.
+    private const string Recorder = """
+        window.__posts = [];
+        window.__reads = 0;
+        const realFetch = window.fetch.bind(window);
+        window.fetch = (url, options) => {
+          const text = String((url && url.url) || url);
+          if (options && options.method === 'POST') window.__posts.push({ url: text, body: String(options.body || '') });
+          else if (text.endsWith('/branch')) window.__reads++;
+          return realFetch(url, options);
+        };
+        """;
+
+    private static readonly PlatformWeeklyHours Week = new(
+    [
+        new(DayOfWeek.Monday, new TimeOnly(10, 0), new TimeOnly(22, 0)),
+        new(DayOfWeek.Tuesday, new TimeOnly(10, 0), new TimeOnly(22, 0)),
+        new(DayOfWeek.Wednesday, new TimeOnly(10, 0), new TimeOnly(22, 0)),
+        new(DayOfWeek.Thursday, new TimeOnly(10, 0), new TimeOnly(22, 0)),
+        new(DayOfWeek.Friday, new TimeOnly(10, 0), new TimeOnly(23, 59)),
+        new(DayOfWeek.Saturday, new TimeOnly(0, 0), new TimeOnly(1, 0)),
+        new(DayOfWeek.Saturday, new TimeOnly(10, 0), new TimeOnly(23, 0))
+    ]);
+
+    private readonly ScriptedStoreClient _store = new();
+    private TenantVisualWebHost _host = null!;
+
+    public PlatformBranchCardBrowserTests() =>
+        // The platform shows the branch's current state (open until a write applies), its name and its week.
+        _store.OnRead = connection => Task.FromResult(PlatformCallResult<PlatformBranch>.Success(new PlatformBranch(
+            connection.StoreId,
+            "Kadıköy",
+            _store.Branches.GetValueOrDefault(connection.StoreId, PlatformBranchStatus.Open),
+            Week)));
+
+    public async ValueTask InitializeAsync() =>
+        _host = await TenantVisualWebHost.StartAsync(
+            configuration: new Dictionary<string, string?>
+            {
+                ["Wasla:PlatformManagement:Enabled"] = "true",
+                ["Wasla:PlatformManagement:TenantIds:0"] = TenantVisualWebHost.TenantId.ToString()
+            },
+            configureServices: services =>
+            {
+                services.RemoveAll<IPlatformStoreClient>();
+                services.AddSingleton<IPlatformStoreClient>(_store);
+            });
+
+    public async ValueTask DisposeAsync() => await _host.DisposeAsync();
+
+    [Fact]
+    public async Task Close_AsksFirst_EscapeSendsNothing_AndOpenAndClose_ShowOnlyWhatWasReadBack()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var browser = await BrowserAsync("tr-TR", 1440, 900, ct);
+        await LoadAsync(browser, ct);
+
+        var card = await CardAsync(browser, ct);
+        Assert.Equal("Open", card.GetProperty("observed").GetString());
+        Assert.True(card.GetProperty("hasTime").GetBoolean(), $"The read time is missing: {card}");
+        Assert.Equal(["close"], Actions(card));
+        Assert.Equal(7, card.GetProperty("days").GetInt32());
+        Assert.True(await browser.EvaluateAsync<bool>("!!document.querySelector('a.nav-link.active[href=\"/platform-management\"]')", ct),
+            "The sidebar does not lead to the page.");
+
+        // Keyboard: Enter on Close opens the confirmation; Escape closes it, sends nothing and gives focus back.
+        await FocusAsync(browser, "[data-branch-action=\"close\"]", ct);
+        await browser.PressKeyAsync("Enter", shift: false, ct);
+        var dialog = await DialogAsync(browser, ct);
+        Assert.Equal(Resource("tr-TR", "PlatformManagement.Branch.CloseConfirmTitle"), dialog.GetProperty("title").GetString());
+        Assert.Equal(Resource("tr-TR", "PlatformManagement.Branch.CloseConfirmBody"), dialog.GetProperty("body").GetString());
+        Assert.Equal(Resource("tr-TR", "PlatformManagement.Branch.CloseAction"), dialog.GetProperty("confirm").GetString());
+        Assert.Equal("cancel", dialog.GetProperty("focused").GetString());
+        await browser.PressKeyAsync("Escape", shift: false, ct);
+        await WaitClosedAsync(browser, ct);
+        Assert.True(await browser.WaitForAsync("document.activeElement && document.activeElement.getAttribute('data-branch-action') === 'close'", TimeSpan.FromSeconds(5), ct),
+            "Focus did not return to Close.");
+        Assert.Equal(0, await PostsAsync(browser, ct));
+        Assert.Equal(0, _store.Writes);
+
+        // Confirmed: one post; the card shows what the read-back showed, and says so.
+        await ClickAsync(browser, "close", ct);
+        await DialogAsync(browser, ct);
+        await AcceptAsync(browser, ct);
+        await WaitObservedAsync(browser, "Closed", ct);
+        card = await CardAsync(browser, ct);
+        Assert.Equal("Success", card.GetProperty("feedback").GetString());
+        Assert.Equal(Resource("tr-TR", "PlatformManagement.Command.VerifiedClosed"), card.GetProperty("feedbackText").GetString());
+        Assert.Equal(["open"], Actions(card));
+        Assert.Equal(1, await PostsAsync(browser, ct));
+        Assert.Equal(1, _store.Writes);
+        Assert.True(await browser.WaitForAsync("document.activeElement && document.activeElement.hasAttribute('data-branch-title')", TimeSpan.FromSeconds(5), ct),
+            "Focus was lost when Close went away.");
+        await WaitAnnouncedAsync(browser, Resource("tr-TR", "PlatformManagement.Command.VerifiedClosed"), ct);
+
+        // Open asks nothing and sends at once, with a new key.
+        await ClickAsync(browser, "open", ct);
+        await WaitObservedAsync(browser, "Open", ct);
+        Assert.Equal(Resource("tr-TR", "PlatformManagement.Command.VerifiedOpen"), (await CardAsync(browser, ct)).GetProperty("feedbackText").GetString());
+        var posts = await PostedKeysAsync(browser, ct);
+        Assert.Equal(2, posts.Count);
+        Assert.NotEqual(posts[0], posts[1]);
+        Assert.Equal(2, _store.Writes);
+        Assert.Equal([PlatformCommandStatus.Verified, PlatformCommandStatus.Verified], await CommandStatusesAsync(ct));
+        Assert.Null(_host.ServerErrorsFor(Page));
+    }
+
+    [Fact]
+    public async Task ResultUncertain_ShowsTheObservedStateAndItsTime_AndPressingAgainSendsANewCommand()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        // The platform accepts every write, but its reads keep showing the branch open.
+        _store.OnWrite = (_, _) => Task.FromResult(PlatformCommandTestKit.Ok);
+        await using var browser = await BrowserAsync("tr-TR", 1440, 900, ct);
+        await LoadAsync(browser, ct);
+
+        await ClickAsync(browser, "close", ct);
+        await DialogAsync(browser, ct);
+        await AcceptAsync(browser, ct);
+        Assert.True(await browser.WaitForAsync("!!document.querySelector('[data-command-badge=\"ResultUncertain\"]')", TimeSpan.FromSeconds(15), ct),
+            (_host.ServerErrors ?? "") + " Result uncertain was not shown.");
+
+        var card = await CardAsync(browser, ct);
+        Assert.Equal("Open", card.GetProperty("observed").GetString());
+        Assert.True(card.GetProperty("hasTime").GetBoolean(), $"Result uncertain without the time of the read: {card}");
+        Assert.Equal("Warning", card.GetProperty("feedback").GetString());
+        Assert.Equal(Resource("tr-TR", "PlatformManagement.Command.ResultUncertain"), card.GetProperty("feedbackText").GetString());
+        Assert.Equal(Resource("tr-TR", "PlatformManagement.Command.Badge.ResultUncertain"), card.GetProperty("badges")[0].GetString());
+        Assert.Equal("Closed", card.GetProperty("desired").GetString());
+        Assert.DoesNotContain("Success", card.GetProperty("feedback").GetString(), StringComparison.Ordinal);
+        Assert.Equal(["close"], Actions(card));
+
+        // Press again: a new command, with the new key the answer carried.
+        await ClickAsync(browser, "close", ct);
+        await DialogAsync(browser, ct);
+        await AcceptAsync(browser, ct);
+        Assert.True(await browser.WaitForAsync("window.__posts.length === 2 && !document.querySelector('[data-branch-status][aria-busy]')", TimeSpan.FromSeconds(15), ct),
+            (_host.ServerErrors ?? "") + " The second press did not finish.");
+        var keys = await PostedKeysAsync(browser, ct);
+        Assert.NotEqual(keys[0], keys[1]);
+        Assert.Equal(2, _store.Writes);
+        Assert.Equal([PlatformCommandStatus.Superseded, PlatformCommandStatus.Unknown], await CommandStatusesAsync(ct));
+        Assert.True(await browser.EvaluateAsync<bool>("!!document.querySelector('[data-command-badge=\"ResultUncertain\"]')", ct));
+
+        // Refresh reads the platform's current state again, next to the uncertain request.
+        await ClickAsync(browser, "refresh", ct);
+        Assert.True(await browser.WaitForAsync("window.__reads === 2 && !document.querySelector('[data-branch-card][aria-busy]')", TimeSpan.FromSeconds(15), ct));
+        card = await CardAsync(browser, ct);
+        Assert.Equal("Open", card.GetProperty("observed").GetString());
+        Assert.Equal("Warning", card.GetProperty("detail").GetString());
+        Assert.Null(_host.ServerErrorsFor(Page));
+    }
+
+    [Fact]
+    public async Task Refresh_AddsNoListener_AndARefreshBehindAnOpenConfirmation_DoesNotBreakIt()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var browser = await BrowserAsync("tr-TR", 1440, 900, ct);
+        await LoadAsync(browser, ct);
+
+        // Several refreshes, each read once per click: no listener was added by replacing the card.
+        for (var i = 2; i <= 4; i++)
+        {
+            await ClickAsync(browser, "refresh", ct);
+            Assert.True(await browser.WaitForAsync($"window.__reads === {i} && !document.querySelector('[data-branch-card][aria-busy]')", TimeSpan.FromSeconds(15), ct),
+                $"Refresh {i - 1} did not read exactly once.");
+        }
+        Assert.Equal(4, _store.Reads);
+        await WaitAnnouncedAsync(browser, string.Format(Resource("tr-TR", "PlatformManagement.Branch.StatusSummary"), Resource("tr-TR", "PlatformManagement.Branch.Open")), ct);
+
+        // A read held at the server while the operator opens the Close confirmation; the platform closes the branch
+        // meanwhile (as from its seller panel). The read lands behind the dialog.
+        var readUrl = await browser.EvaluateAsync<string>("document.querySelector('[data-branch-card][data-read-url]:not([data-read-url=\"\"])').getAttribute('data-read-url')", ct);
+        var hold = _host.HoldNextRequest("GET", readUrl);
+        await ClickAsync(browser, "refresh", ct);
+        await hold.Reached.WaitAsync(TimeSpan.FromSeconds(10), ct);
+        await ClickAsync(browser, "close", ct);
+        await DialogAsync(browser, ct);
+        _store.Branches[TenantVisualWebHost.TrendyolStoreId] = PlatformBranchStatus.Closed;
+        hold.Release();
+
+        Assert.True(await browser.WaitForAsync("document.querySelector('[data-branch-observed]').getAttribute('data-branch-observed') === 'Closed'", TimeSpan.FromSeconds(15), ct),
+            "The held read did not update the card behind the dialog.");
+        Assert.True(await browser.WaitForAsync("!document.querySelector('[data-wasla-confirm-notice]').hidden", TimeSpan.FromSeconds(5), ct),
+            "The dialog did not say that Close is no longer offered.");
+        var dialog = await browser.EvaluateAsync<JsonElement>("""
+            (() => ({
+              open: !!document.querySelector('#waslaConfirmDialog.show'),
+              acceptHidden: document.querySelector('[data-wasla-confirm-accept]').hidden,
+              notice: document.querySelector('[data-wasla-confirm-notice]').textContent,
+              modals: document.querySelectorAll('.modal.show').length,
+              backdrops: document.querySelectorAll('.modal-backdrop').length
+            }))()
+            """, ct);
+        Assert.True(dialog.GetProperty("open").GetBoolean());
+        Assert.True(dialog.GetProperty("acceptHidden").GetBoolean());
+        Assert.Equal(Resource("tr-TR", "PlatformManagement.Branch.ConfirmStale"), dialog.GetProperty("notice").GetString());
+        Assert.Equal((1, 1), (dialog.GetProperty("modals").GetInt32(), dialog.GetProperty("backdrops").GetInt32()));
+
+        await browser.EvaluateAsync<bool>("(() => { document.querySelector('[data-wasla-confirm-cancel]').click(); return true; })()", ct);
+        await WaitClosedAsync(browser, ct);
+        Assert.True(await browser.WaitForAsync("document.activeElement && document.activeElement.hasAttribute('data-branch-title')", TimeSpan.FromSeconds(5), ct),
+            "Focus did not land in the card after its Close button went away.");
+        Assert.Equal(0, await PostsAsync(browser, ct));
+
+        // One click, one post: still exactly one listener after all the replacements.
+        await ClickAsync(browser, "open", ct);
+        await WaitObservedAsync(browser, "Open", ct);
+        Assert.Equal(1, await PostsAsync(browser, ct));
+        Assert.Equal(1, _store.Writes);
+        Assert.Equal(1, await browser.EvaluateAsync<int>("document.querySelectorAll('[data-platform-branches][data-branch-bound]').length", ct));
+    }
+
+    [Fact]
+    public async Task ACommandSentDuringARefresh_LeavesNothingBusy_AndALaterRefreshShowsDrift()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        _store.Branches[TenantVisualWebHost.TrendyolStoreId] = PlatformBranchStatus.Closed;
+        await using var browser = await BrowserAsync("tr-TR", 1440, 900, ct);
+        await LoadAsync(browser, ct);
+        var readUrl = await browser.EvaluateAsync<string>("document.querySelector('[data-branch-card] [data-branch-status]').closest('[data-branch-card]').getAttribute('data-read-url')", ct);
+
+        // A refresh is on its way when the operator presses Open; both requests are held at the server.
+        var read = _host.HoldNextRequest("GET", readUrl);
+        var write = _host.HoldNextRequest("POST", readUrl + "/status");
+        await ClickAsync(browser, "refresh", ct);
+        await read.Reached.WaitAsync(TimeSpan.FromSeconds(10), ct);
+        await ClickAsync(browser, "open", ct);
+        await write.Reached.WaitAsync(TimeSpan.FromSeconds(10), ct);
+        Assert.Equal("true", await browser.EvaluateAsync<string>("document.querySelector('[data-branch-status]').getAttribute('aria-busy')", ct));
+
+        write.Release();
+        await WaitObservedAsync(browser, "Open", ct);
+        read.Release();
+        Assert.True(await browser.WaitForAsync("!document.querySelector('[data-branch-card][aria-busy]') && !document.querySelector('.wasla-branch-card__refresh.is-busy')", TimeSpan.FromSeconds(5), ct),
+            "The overtaken refresh left the card busy.");
+
+        // The platform closes the branch on its own: the next refresh says it changed outside Wasla.
+        _store.Branches[TenantVisualWebHost.TrendyolStoreId] = PlatformBranchStatus.Closed;
+        await ClickAsync(browser, "refresh", ct);
+        Assert.True(await browser.WaitForAsync("!!document.querySelector('[data-command-badge=\"Drifted\"]')", TimeSpan.FromSeconds(15), ct),
+            (_host.ServerErrors ?? "") + " Drift was not shown.");
+        var card = await CardAsync(browser, ct);
+        Assert.Equal("Closed", card.GetProperty("observed").GetString());
+        Assert.Equal("Open", card.GetProperty("desired").GetString());
+        Assert.Equal(Resource("tr-TR", "PlatformManagement.Command.Badge.Drifted"), card.GetProperty("badges")[0].GetString());
+        Assert.Equal(1, _store.Writes);
+    }
+
+    [Fact]
+    public async Task Arabic_RightToLeft_AtPhoneWidth_ReadsAndClosesWithLocalizedText()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        _store.OnRead = connection => Task.FromResult(PlatformCallResult<PlatformBranch>.Success(new PlatformBranch(
+            connection.StoreId,
+            "فرع كاديكوي",
+            _store.Branches.GetValueOrDefault(connection.StoreId, PlatformBranchStatus.Open),
+            new PlatformWeeklyHours(
+            [
+                new(DayOfWeek.Friday, new TimeOnly(18, 0), new TimeOnly(0, 0)),
+                new(DayOfWeek.Saturday, new TimeOnly(0, 0), new TimeOnly(2, 0))
+            ]))));
+        await using var browser = await BrowserAsync("ar-SA", 390, 844, ct);
+        await LoadAsync(browser, ct);
+
+        var layout = await browser.EvaluateAsync<JsonElement>("""
+            (() => {
+              const card = document.querySelector('[data-branch-card][data-read-url]:not([data-read-url=\"\"])');
+              const range = card.querySelector('.wasla-branch-hours__range');
+              const refresh = card.querySelector('[data-branch-action="refresh"]');
+              const rect = card.getBoundingClientRect();
+              return {
+                dir: document.documentElement.getAttribute('dir'),
+                overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+                cardInside: rect.left >= -1 && rect.right <= window.innerWidth + 1,
+                rangeDir: range ? range.getAttribute('dir') : null,
+                range: range ? range.textContent.trim() : null,
+                state: card.querySelector('[data-branch-observed]').textContent.trim(),
+                refreshName: refresh.getAttribute('aria-label'),
+                title: card.querySelector('[data-branch-title]').textContent.trim()
+              };
+            })()
+            """, ct);
+        Assert.Equal("rtl", layout.GetProperty("dir").GetString());
+        Assert.True(layout.GetProperty("overflow").GetInt32() <= 0, $"Sideways overflow at 390 px: {layout}");
+        Assert.True(layout.GetProperty("cardInside").GetBoolean(), $"The card leaves the screen: {layout}");
+        Assert.Equal("ltr", layout.GetProperty("rangeDir").GetString());
+        Assert.Equal("18:00–02:00", layout.GetProperty("range").GetString());
+        Assert.Equal(Resource("ar-SA", "PlatformManagement.Branch.Open"), layout.GetProperty("state").GetString());
+        Assert.Equal(
+            string.Format(Resource("ar-SA", "PlatformManagement.Branch.RefreshLabel"), layout.GetProperty("title").GetString()),
+            layout.GetProperty("refreshName").GetString());
+
+        await FocusAsync(browser, "[data-branch-action=\"close\"]", ct);
+        await browser.PressKeyAsync("Enter", shift: false, ct);
+        var dialog = await DialogAsync(browser, ct);
+        Assert.Equal(Resource("ar-SA", "PlatformManagement.Branch.CloseConfirmTitle"), dialog.GetProperty("title").GetString());
+        Assert.Equal("فرع كاديكوي", dialog.GetProperty("identity").GetString());
+        await AcceptAsync(browser, ct);
+        await WaitObservedAsync(browser, "Closed", ct);
+        Assert.Equal(Resource("ar-SA", "PlatformManagement.Command.VerifiedClosed"), (await CardAsync(browser, ct)).GetProperty("feedbackText").GetString());
+        await WaitAnnouncedAsync(browser, Resource("ar-SA", "PlatformManagement.Command.VerifiedClosed"), ct);
+        Assert.True(await browser.EvaluateAsync<int>("document.documentElement.scrollWidth - document.documentElement.clientWidth", ct) <= 0,
+            "Sideways overflow after the answer.");
+    }
+
+    // ---- Helpers -------------------------------------------------------------------------------------------------------
+
+    private async Task<HeadlessChromium> BrowserAsync(string culture, int width, int height, CancellationToken ct)
+    {
+        var browser = await _host.BrowserAsync(culture, width, height, mobile: width < 992, ct);
+        if (browser is null)
+            Assert.Skip($"No Chromium browser found; set {HeadlessChromium.BrowserVariable} to run the branch card checks.");
+        return await browser.SetUpAsync(started => started.AddScriptBeforePageScriptsAsync(Recorder, ct));
+    }
+
+    private async Task LoadAsync(HeadlessChromium browser, CancellationToken ct)
+    {
+        await browser.NavigateAsync(new Uri(_host.BaseAddress, Page), ct);
+        if (!await browser.WaitForAsync("!!window.bootstrap && getComputedStyle(document.documentElement).getPropertyValue('--bs-blue').trim() !== ''", TimeSpan.FromSeconds(15), ct))
+            Assert.Skip("Bootstrap did not load (its CDN is unreachable), so the tenant layout cannot be exercised.");
+        Assert.True(await browser.WaitForAsync("!!document.querySelector('[data-branch-card] [data-branch-status]')", TimeSpan.FromSeconds(15), ct),
+            (_host.ServerErrors ?? "") + " The branch card did not load.");
+        Assert.Equal(1, await browser.EvaluateAsync<int>("window.__reads", ct));
+    }
+
+    private static async Task<JsonElement> CardAsync(HeadlessChromium browser, CancellationToken ct) =>
+        await browser.EvaluateAsync<JsonElement>("""
+            (() => {
+              const card = document.querySelector('[data-branch-card][data-read-url]:not([data-read-url=\"\"])');
+              const feedback = card.querySelector('[data-branch-feedback]');
+              const detail = card.querySelector('[data-branch-command-detail]');
+              const desired = card.querySelector('[data-branch-desired]');
+              return {
+                observed: card.querySelector('[data-branch-observed]').getAttribute('data-branch-observed'),
+                hasTime: !!card.querySelector('[data-branch-observed-at] time[datetime]'),
+                feedback: feedback ? feedback.getAttribute('data-branch-feedback') : '',
+                feedbackText: feedback ? feedback.textContent.trim() : '',
+                detail: detail ? detail.getAttribute('data-branch-command-detail') : '',
+                desired: desired ? desired.getAttribute('data-branch-desired') : '',
+                badges: Array.from(card.querySelectorAll('[data-command-badge]')).map(b => b.textContent.trim()),
+                actions: Array.from(card.querySelectorAll('[data-branch-command-form] [data-branch-action]')).map(b => b.getAttribute('data-branch-action')),
+                days: card.querySelectorAll('[data-branch-day]').length
+              };
+            })()
+            """, ct);
+
+    private static string[] Actions(JsonElement card) =>
+        card.GetProperty("actions").EnumerateArray().Select(a => a.GetString()!).ToArray();
+
+    private static async Task ClickAsync(HeadlessChromium browser, string action, CancellationToken ct) =>
+        Assert.True(await browser.EvaluateAsync<bool>(
+            $"(() => {{ const b = document.querySelector('[data-branch-card] [data-branch-action=\"{action}\"]'); if (!b) return false; b.click(); return true; }})()", ct),
+            $"No {action} button on the card.");
+
+    private static async Task FocusAsync(HeadlessChromium browser, string selector, CancellationToken ct) =>
+        Assert.True(await browser.EvaluateAsync<bool>(
+            $"(() => {{ const b = document.querySelector('[data-branch-card] {selector.Replace("'", "\\'")}'); if (!b) return false; b.focus(); return document.activeElement === b; }})()", ct),
+            $"{selector} cannot take focus.");
+
+    private async Task WaitObservedAsync(HeadlessChromium browser, string state, CancellationToken ct) =>
+        Assert.True(await browser.WaitForAsync(
+            $"document.querySelector('[data-branch-observed]').getAttribute('data-branch-observed') === '{state}' && !document.querySelector('[data-branch-status][aria-busy]')",
+            TimeSpan.FromSeconds(15), ct),
+            (_host.ServerErrors ?? "") + $" The card did not show {state}.");
+
+    private static async Task WaitAnnouncedAsync(HeadlessChromium browser, string text, CancellationToken ct) =>
+        Assert.True(await browser.WaitForAsync(
+            $"document.querySelector('[data-wasla-confirm-announcer]').textContent === {JsonSerializer.Serialize(text)}", TimeSpan.FromSeconds(5), ct),
+            $"Not announced: {text}");
+
+    private static async Task<JsonElement> DialogAsync(HeadlessChromium browser, CancellationToken ct)
+    {
+        Assert.True(await browser.WaitForAsync(
+            "!!document.querySelector('#waslaConfirmDialog.show') && document.querySelector('#waslaConfirmDialog').contains(document.activeElement) && document.activeElement !== document.querySelector('#waslaConfirmDialog')",
+            TimeSpan.FromSeconds(5), ct), "The confirmation dialog did not open with focus on a control.");
+        return await browser.EvaluateAsync<JsonElement>("""
+            (() => {
+              const accept = document.querySelector('[data-wasla-confirm-accept]');
+              const cancel = document.querySelector('[data-wasla-confirm-cancel]');
+              const identity = document.querySelector('.wasla-confirm-identity__primary');
+              return {
+                title: document.querySelector('[data-wasla-confirm-title]').textContent,
+                body: document.querySelector('[data-wasla-confirm-body]').textContent,
+                confirm: accept.textContent,
+                identity: identity ? identity.textContent : null,
+                focused: document.activeElement === accept ? 'confirm' : document.activeElement === cancel ? 'cancel' : 'other'
+              };
+            })()
+            """, ct);
+    }
+
+    /// <summary>Clicks Confirm until the dialog takes it (it ignores activation for a moment after opening).</summary>
+    private static async Task AcceptAsync(HeadlessChromium browser, CancellationToken ct)
+    {
+        var deadline = DateTime.UtcNow.AddSeconds(5);
+        while (DateTime.UtcNow < deadline)
+        {
+            var closing = await browser.EvaluateAsync<bool>("""
+                (() => {
+                  const dialog = document.querySelector('#waslaConfirmDialog');
+                  if (!dialog.classList.contains('show')) return true;
+                  document.querySelector('[data-wasla-confirm-accept]').click();
+                  return false;
+                })()
+                """, ct);
+            if (closing)
+                break;
+            await browser.WaitForAsync("!document.querySelector('#waslaConfirmDialog.show')", TimeSpan.FromMilliseconds(150), ct);
+        }
+
+        await WaitClosedAsync(browser, ct);
+    }
+
+    private static async Task WaitClosedAsync(HeadlessChromium browser, CancellationToken ct) =>
+        Assert.True(await browser.WaitForAsync(
+            "!document.querySelector('#waslaConfirmDialog.show') && !document.querySelector('.modal-backdrop')", TimeSpan.FromSeconds(5), ct),
+            "The confirmation dialog did not close.");
+
+    private static Task<int> PostsAsync(HeadlessChromium browser, CancellationToken ct) =>
+        browser.EvaluateAsync<int>("window.__posts.length", ct);
+
+    /// <summary>The idempotency key of every command post, in order.</summary>
+    private static async Task<List<string>> PostedKeysAsync(HeadlessChromium browser, CancellationToken ct) =>
+        (await browser.EvaluateAsync<JsonElement>(
+            "window.__posts.map(p => new URLSearchParams(p.body).get('idempotencyKey'))", ct))
+        .EnumerateArray().Select(k => k.GetString()!).ToList();
+
+    private async Task<List<PlatformCommandStatus>> CommandStatusesAsync(CancellationToken ct)
+    {
+        await using var db = await _host.Services.GetRequiredService<ITenantDbContextFactory>().CreateAsync(TenantVisualWebHost.TenantId, ct);
+        return await db.PlatformCommands
+            .OrderBy(c => c.CreatedAt).ThenBy(c => c.DesiredVersion)
+            .Select(c => c.Status)
+            .ToListAsync(ct);
+    }
+
+    private static string Resource(string culture, string key) =>
+        XDocument.Load(TenantOperationsRulesTests.RepoFile("src", "Wasla.Web", "Resources", $"SharedResource.{culture}.resx"))
+            .Root!.Elements("data").Single(e => e.Attribute("name")!.Value == key).Element("value")!.Value;
+}

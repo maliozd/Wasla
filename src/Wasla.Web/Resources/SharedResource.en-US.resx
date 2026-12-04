@@ -5009,4 +5009,78 @@
   <data name="Admin.Pilot.Save" xml:space="preserve"><value>Save</value></data>
   <data name="Admin.Pilot.Cancel" xml:space="preserve"><value>Cancel</value></data>
   <data name="PilotPrivacy.RetentionText" xml:space="preserve"><value>The retention period of your application ends {0} days after our last meaningful contact with you or the last change of its status; the application is then deleted by the next scheduled cleanup. If your restaurant takes part in the pilot, the data needed from then on is handled under the separate customer process and its own retention rules.</value></data>
+  <data name="PlatformManagement.Command.Busy" xml:space="preserve"><value>Another operation is running on this branch. Try again shortly.</value></data>
+  <data name="PlatformManagement.Command.ConnectionInactive" xml:space="preserve"><value>This platform connection is inactive; no change was sent.</value></data>
+  <data name="PlatformManagement.Command.CapabilityNotSupported" xml:space="preserve"><value>Wasla does not offer this operation for this platform yet.</value></data>
+  <data name="PlatformManagement.Command.Invalid" xml:space="preserve"><value>The request was not valid. Reload the page and try again.</value></data>
+  <data name="PlatformManagement.Command.NoAnswer" xml:space="preserve"><value>No answer arrived for the request. Refresh the status to see the result.</value></data>
+  <data name="PlatformManagement.Command.Sending" xml:space="preserve"><value>Sending…</value></data>
+  <data name="PlatformManagement.Command.Verifying" xml:space="preserve"><value>The request is being sent and checked with the platform.</value></data>
+  <data name="PlatformManagement.Command.ResultUncertain" xml:space="preserve"><value>Result uncertain: the platform did not confirm the change. The status shown is the last one read from the platform. Check the platform's seller panel, or press again to send a new request.</value></data>
+  <data name="PlatformManagement.Command.VerifiedOpen" xml:space="preserve"><value>The platform shows the branch open.</value></data>
+  <data name="PlatformManagement.Command.VerifiedClosed" xml:space="preserve"><value>The platform shows the branch closed.</value></data>
+  <data name="PlatformManagement.Command.VerifiedActive" xml:space="preserve"><value>The platform shows the product on sale.</value></data>
+  <data name="PlatformManagement.Command.VerifiedPassive" xml:space="preserve"><value>The platform shows the product off sale.</value></data>
+  <data name="PlatformManagement.Command.AlreadyOpen" xml:space="preserve"><value>The branch is already open; the platform just showed it.</value></data>
+  <data name="PlatformManagement.Command.AlreadyClosed" xml:space="preserve"><value>The branch is already closed; the platform just showed it.</value></data>
+  <data name="PlatformManagement.Command.AlreadyActive" xml:space="preserve"><value>The product is already on sale; the platform just showed it.</value></data>
+  <data name="PlatformManagement.Command.AlreadyPassive" xml:space="preserve"><value>The product is already off sale; the platform just showed it.</value></data>
+  <data name="PlatformManagement.Command.Outcome.Throttled" xml:space="preserve"><value>The platform is receiving too many requests; the change was not applied. Try again shortly.</value></data>
+  <data name="PlatformManagement.Command.Outcome.Conflict" xml:space="preserve"><value>Another change was being made on the platform at the same time; this change was not applied.</value></data>
+  <data name="PlatformManagement.Command.Outcome.NotSupported" xml:space="preserve"><value>The platform does not offer this operation for this branch; the change was not applied.</value></data>
+  <data name="PlatformManagement.Command.Outcome.Rejected" xml:space="preserve"><value>The platform refused the request; the change was not applied.</value></data>
+  <data name="PlatformManagement.Command.Outcome.AuthFailed" xml:space="preserve"><value>The platform did not accept the connection's credentials; the change was not applied. Check the platform connection.</value></data>
+  <data name="PlatformManagement.Command.Outcome.StoreChanged" xml:space="preserve"><value>The connection's store changed; nothing was sent to the earlier store.</value></data>
+  <data name="PlatformManagement.Command.Outcome.Superseded" xml:space="preserve"><value>A newer request replaced this one.</value></data>
+  <data name="PlatformManagement.Command.Outcome.NotSent" xml:space="preserve"><value>The request was not sent; nothing changed on the platform.</value></data>
+  <data name="PlatformManagement.Command.BadgesLabel" xml:space="preserve"><value>Request status</value></data>
+  <data name="PlatformManagement.Command.Badge.Verifying" xml:space="preserve"><value>Verifying</value></data>
+  <data name="PlatformManagement.Command.Badge.ResultUncertain" xml:space="preserve"><value>Result uncertain</value></data>
+  <data name="PlatformManagement.Command.Badge.Drifted" xml:space="preserve"><value>Changed outside Wasla</value></data>
+  <data name="PlatformManagement.Command.Badge.Failed" xml:space="preserve"><value>Failed</value></data>
+  <data name="PlatformManagement.Command.Badge.NotSupported" xml:space="preserve"><value>Not supported</value></data>
+  <data name="Layout.PlatformManagement" xml:space="preserve"><value>Branch and menu</value></data>
+  <data name="PlatformManagement.Title" xml:space="preserve"><value>Branch and menu management</value></data>
+  <data name="PlatformManagement.Description" xml:space="preserve"><value>Open or close your branch on the platform and see its status. Wasla checks every change by reading the platform back; a change it could not confirm is never shown as done.</value></data>
+  <data name="PlatformManagement.NoConnections" xml:space="preserve"><value>There is no platform connection yet. The restaurant owner can add one on the Platform Connections page.</value></data>
+  <data name="PlatformManagement.Unavailable" xml:space="preserve"><value>Branch management cannot be reached right now. Reload the page.</value></data>
+  <data name="PlatformManagement.Branch.ConnectionInactive" xml:space="preserve"><value>This platform connection is inactive. Branch management needs an active connection.</value></data>
+  <data name="PlatformManagement.Branch.NotOffered" xml:space="preserve"><value>Wasla does not offer branch management for this platform yet.</value></data>
+  <data name="PlatformManagement.Branch.Loading" xml:space="preserve"><value>Reading the branch status from the platform…</value></data>
+  <data name="PlatformManagement.Branch.Refresh" xml:space="preserve"><value>Refresh status</value></data>
+  <data name="PlatformManagement.Branch.RefreshLabel" xml:space="preserve"><value>Refresh the {0} branch status</value></data>
+  <data name="PlatformManagement.Branch.RefreshFailed" xml:space="preserve"><value>The branch status could not be refreshed. Try again.</value></data>
+  <data name="PlatformManagement.Branch.Name" xml:space="preserve"><value>Branch</value></data>
+  <data name="PlatformManagement.Branch.StatusLabel" xml:space="preserve"><value>Branch status</value></data>
+  <data name="PlatformManagement.Branch.StatusSummary" xml:space="preserve"><value>Branch status: {0}</value></data>
+  <data name="PlatformManagement.Branch.Open" xml:space="preserve"><value>Open</value></data>
+  <data name="PlatformManagement.Branch.Closed" xml:space="preserve"><value>Closed</value></data>
+  <data name="PlatformManagement.Branch.Unknown" xml:space="preserve"><value>Unknown</value></data>
+  <data name="PlatformManagement.Branch.ReadAt" xml:space="preserve"><value>Read at</value></data>
+  <data name="PlatformManagement.Branch.LastRead" xml:space="preserve"><value>Last read from the platform at</value></data>
+  <data name="PlatformManagement.Branch.NeverRead" xml:space="preserve"><value>No status has been read from the platform yet.</value></data>
+  <data name="PlatformManagement.Branch.ReadFailed.Unavailable" xml:space="preserve"><value>The branch's current status could not be read: the platform did not answer in time or its answer could not be read. Refresh in a moment.</value></data>
+  <data name="PlatformManagement.Branch.ReadFailed.StoreNotFound" xml:space="preserve"><value>The branch's current status could not be read: the connection's store was not found in the platform's branch list. Check the platform connection.</value></data>
+  <data name="PlatformManagement.Branch.ReadFailed.AuthFailed" xml:space="preserve"><value>The branch's current status could not be read: the platform did not accept the connection's credentials. Check the platform connection.</value></data>
+  <data name="PlatformManagement.Branch.ReadFailed.NotSupported" xml:space="preserve"><value>The branch's current status could not be read: the platform does not offer the status of this branch.</value></data>
+  <data name="PlatformManagement.Branch.ReadFailed.Throttled" xml:space="preserve"><value>The branch's current status could not be read: the platform is receiving too many requests. Refresh in a moment.</value></data>
+  <data name="PlatformManagement.Branch.ReadFailed.Rejected" xml:space="preserve"><value>The branch's current status could not be read: the platform refused the read.</value></data>
+  <data name="PlatformManagement.Branch.ReadFailed.NotConfigured" xml:space="preserve"><value>The branch's current status could not be read: the platform connection lacks a setting the branch calls need, such as the supplier id. The restaurant owner can complete it on the Platform Connections page.</value></data>
+  <data name="PlatformManagement.Branch.LastRequest" xml:space="preserve"><value>Last request</value></data>
+  <data name="PlatformManagement.Branch.RequestOpen" xml:space="preserve"><value>Asked to open</value></data>
+  <data name="PlatformManagement.Branch.RequestClose" xml:space="preserve"><value>Asked to close</value></data>
+  <data name="PlatformManagement.Branch.RequestedAt" xml:space="preserve"><value>Requested at</value></data>
+  <data name="PlatformManagement.Branch.OpenAction" xml:space="preserve"><value>Open the branch</value></data>
+  <data name="PlatformManagement.Branch.CloseAction" xml:space="preserve"><value>Close the branch</value></data>
+  <data name="PlatformManagement.Branch.CloseConfirmTitle" xml:space="preserve"><value>Close the branch on the platform?</value></data>
+  <data name="PlatformManagement.Branch.CloseConfirmBody" xml:space="preserve"><value>While the branch is closed, this platform sends no new orders. Orders already received and order sync keep working.</value></data>
+  <data name="PlatformManagement.Branch.ConfirmStale" xml:space="preserve"><value>The branch card changed while this dialog was open. Close it and check the current status.</value></data>
+  <data name="PlatformManagement.Branch.Hours" xml:space="preserve"><value>Weekly working hours</value></data>
+  <data name="PlatformManagement.Branch.HoursReadOnly" xml:space="preserve"><value>Read from the platform; they cannot be changed here.</value></data>
+  <data name="PlatformManagement.Branch.HoursDay" xml:space="preserve"><value>Day</value></data>
+  <data name="PlatformManagement.Branch.HoursShifts" xml:space="preserve"><value>Hours</value></data>
+  <data name="PlatformManagement.Branch.HoursClosedDay" xml:space="preserve"><value>Closed all day</value></data>
+  <data name="PlatformManagement.Branch.HoursNextDay" xml:space="preserve"><value>next day</value></data>
+  <data name="PlatformManagement.Branch.HoursUnavailable" xml:space="preserve"><value>The platform reported no working hours.</value></data>
+  <data name="PlatformManagement.Branch.HoursNotRead" xml:space="preserve"><value>Working hours are shown once the branch status has been read from the platform.</value></data>
 </root>

@@ -2641,4 +2641,78 @@
   <data name="Admin.Pilot.Save" xml:space="preserve"><value>Kaydet</value></data>
   <data name="Admin.Pilot.Cancel" xml:space="preserve"><value>Vazgeç</value></data>
   <data name="PilotPrivacy.RetentionText" xml:space="preserve"><value>Başvurunuzun saklama süresi, sizinle son anlamlı iletişimimizden veya başvuru durumundaki son değişiklikten {0} gün sonra dolar; başvurunuz bu tarihten sonraki ilk planlı temizlikte silinir. Restoranınız pilota katılırsa, bundan sonra gereken veriler ayrı müşteri süreci ve onun saklama kuralları kapsamında işlenir.</value></data>
+  <data name="PlatformManagement.Command.Busy" xml:space="preserve"><value>Bu şubede başka bir işlem sürüyor. Biraz sonra yeniden deneyin.</value></data>
+  <data name="PlatformManagement.Command.ConnectionInactive" xml:space="preserve"><value>Bu platform bağlantısı pasif; hiçbir değişiklik gönderilmedi.</value></data>
+  <data name="PlatformManagement.Command.CapabilityNotSupported" xml:space="preserve"><value>Wasla bu işlemi bu platform için henüz sunmuyor.</value></data>
+  <data name="PlatformManagement.Command.Invalid" xml:space="preserve"><value>İstek geçersiz. Sayfayı yenileyip yeniden deneyin.</value></data>
+  <data name="PlatformManagement.Command.NoAnswer" xml:space="preserve"><value>İsteğin cevabı alınamadı. Sonucu görmek için durumu yenileyin.</value></data>
+  <data name="PlatformManagement.Command.Sending" xml:space="preserve"><value>Gönderiliyor…</value></data>
+  <data name="PlatformManagement.Command.Verifying" xml:space="preserve"><value>İstek gönderiliyor ve platformdan doğrulanıyor.</value></data>
+  <data name="PlatformManagement.Command.ResultUncertain" xml:space="preserve"><value>Sonuç belirsiz: platform değişikliği doğrulamadı. Gösterilen durum, platformdan son okunan durumdur. Platformun satıcı panelini kontrol edin ya da yeni bir istek göndermek için yeniden basın.</value></data>
+  <data name="PlatformManagement.Command.VerifiedOpen" xml:space="preserve"><value>Platform şubeyi açık gösteriyor.</value></data>
+  <data name="PlatformManagement.Command.VerifiedClosed" xml:space="preserve"><value>Platform şubeyi kapalı gösteriyor.</value></data>
+  <data name="PlatformManagement.Command.VerifiedActive" xml:space="preserve"><value>Platform ürünü satışta gösteriyor.</value></data>
+  <data name="PlatformManagement.Command.VerifiedPassive" xml:space="preserve"><value>Platform ürünü satışa kapalı gösteriyor.</value></data>
+  <data name="PlatformManagement.Command.AlreadyOpen" xml:space="preserve"><value>Şube zaten açık; platform bunu az önce gösterdi.</value></data>
+  <data name="PlatformManagement.Command.AlreadyClosed" xml:space="preserve"><value>Şube zaten kapalı; platform bunu az önce gösterdi.</value></data>
+  <data name="PlatformManagement.Command.AlreadyActive" xml:space="preserve"><value>Ürün zaten satışta; platform bunu az önce gösterdi.</value></data>
+  <data name="PlatformManagement.Command.AlreadyPassive" xml:space="preserve"><value>Ürün zaten satışa kapalı; platform bunu az önce gösterdi.</value></data>
+  <data name="PlatformManagement.Command.Outcome.Throttled" xml:space="preserve"><value>Platform şu anda çok fazla istek alıyor; değişiklik uygulanmadı. Biraz sonra yeniden deneyin.</value></data>
+  <data name="PlatformManagement.Command.Outcome.Conflict" xml:space="preserve"><value>Platformda aynı anda başka bir değişiklik yapılıyordu; bu değişiklik uygulanmadı.</value></data>
+  <data name="PlatformManagement.Command.Outcome.NotSupported" xml:space="preserve"><value>Platform bu işlemi bu şube için sunmuyor; değişiklik uygulanmadı.</value></data>
+  <data name="PlatformManagement.Command.Outcome.Rejected" xml:space="preserve"><value>Platform isteği reddetti; değişiklik uygulanmadı.</value></data>
+  <data name="PlatformManagement.Command.Outcome.AuthFailed" xml:space="preserve"><value>Platform, bağlantının kimlik bilgilerini kabul etmedi; değişiklik uygulanmadı. Platform bağlantısını kontrol edin.</value></data>
+  <data name="PlatformManagement.Command.Outcome.StoreChanged" xml:space="preserve"><value>Bağlantının mağazası değişti; önceki mağazaya hiçbir şey gönderilmedi.</value></data>
+  <data name="PlatformManagement.Command.Outcome.Superseded" xml:space="preserve"><value>Daha yeni bir istek bunun yerini aldı.</value></data>
+  <data name="PlatformManagement.Command.Outcome.NotSent" xml:space="preserve"><value>İstek gönderilmedi; platformda hiçbir şey değişmedi.</value></data>
+  <data name="PlatformManagement.Command.BadgesLabel" xml:space="preserve"><value>İstek durumu</value></data>
+  <data name="PlatformManagement.Command.Badge.Verifying" xml:space="preserve"><value>Doğrulanıyor</value></data>
+  <data name="PlatformManagement.Command.Badge.ResultUncertain" xml:space="preserve"><value>Sonuç belirsiz</value></data>
+  <data name="PlatformManagement.Command.Badge.Drifted" xml:space="preserve"><value>Wasla dışında değişti</value></data>
+  <data name="PlatformManagement.Command.Badge.Failed" xml:space="preserve"><value>Başarısız</value></data>
+  <data name="PlatformManagement.Command.Badge.NotSupported" xml:space="preserve"><value>Desteklenmiyor</value></data>
+  <data name="Layout.PlatformManagement" xml:space="preserve"><value>Şube ve menü</value></data>
+  <data name="PlatformManagement.Title" xml:space="preserve"><value>Şube ve menü yönetimi</value></data>
+  <data name="PlatformManagement.Description" xml:space="preserve"><value>Platformdaki şubenizi açıp kapatın ve durumunu görün. Wasla her değişikliği platformdan geri okuyarak doğrular; doğrulanmayan bir değişiklik yapılmış gibi gösterilmez.</value></data>
+  <data name="PlatformManagement.NoConnections" xml:space="preserve"><value>Henüz bir platform bağlantısı yok. Restoran sahibi platform bağlantısını Platform Bağlantıları sayfasından ekleyebilir.</value></data>
+  <data name="PlatformManagement.Unavailable" xml:space="preserve"><value>Şube yönetimine şu anda ulaşılamıyor. Sayfayı yeniden yükleyin.</value></data>
+  <data name="PlatformManagement.Branch.ConnectionInactive" xml:space="preserve"><value>Bu platform bağlantısı pasif. Şube yönetimi için bağlantının aktif olması gerekir.</value></data>
+  <data name="PlatformManagement.Branch.NotOffered" xml:space="preserve"><value>Wasla bu platformda şube yönetimini henüz sunmuyor.</value></data>
+  <data name="PlatformManagement.Branch.Loading" xml:space="preserve"><value>Şube durumu platformdan okunuyor…</value></data>
+  <data name="PlatformManagement.Branch.Refresh" xml:space="preserve"><value>Durumu yenile</value></data>
+  <data name="PlatformManagement.Branch.RefreshLabel" xml:space="preserve"><value>{0} şube durumunu yenile</value></data>
+  <data name="PlatformManagement.Branch.RefreshFailed" xml:space="preserve"><value>Şube durumu yenilenemedi. Yeniden deneyin.</value></data>
+  <data name="PlatformManagement.Branch.Name" xml:space="preserve"><value>Şube</value></data>
+  <data name="PlatformManagement.Branch.StatusLabel" xml:space="preserve"><value>Şube durumu</value></data>
+  <data name="PlatformManagement.Branch.StatusSummary" xml:space="preserve"><value>Şube durumu: {0}</value></data>
+  <data name="PlatformManagement.Branch.Open" xml:space="preserve"><value>Açık</value></data>
+  <data name="PlatformManagement.Branch.Closed" xml:space="preserve"><value>Kapalı</value></data>
+  <data name="PlatformManagement.Branch.Unknown" xml:space="preserve"><value>Bilinmiyor</value></data>
+  <data name="PlatformManagement.Branch.ReadAt" xml:space="preserve"><value>Okunma zamanı</value></data>
+  <data name="PlatformManagement.Branch.LastRead" xml:space="preserve"><value>Platformdan son okunma zamanı</value></data>
+  <data name="PlatformManagement.Branch.NeverRead" xml:space="preserve"><value>Platformdan henüz bir durum okunmadı.</value></data>
+  <data name="PlatformManagement.Branch.ReadFailed.Unavailable" xml:space="preserve"><value>Şubenin güncel durumu okunamadı: platform zamanında cevap vermedi ya da cevabı okunamadı. Biraz sonra yenileyin.</value></data>
+  <data name="PlatformManagement.Branch.ReadFailed.StoreNotFound" xml:space="preserve"><value>Şubenin güncel durumu okunamadı: bağlantıdaki mağaza, platformun şube listesinde bulunamadı. Platform bağlantısını kontrol edin.</value></data>
+  <data name="PlatformManagement.Branch.ReadFailed.AuthFailed" xml:space="preserve"><value>Şubenin güncel durumu okunamadı: platform, bağlantının kimlik bilgilerini kabul etmedi. Platform bağlantısını kontrol edin.</value></data>
+  <data name="PlatformManagement.Branch.ReadFailed.NotSupported" xml:space="preserve"><value>Şubenin güncel durumu okunamadı: platform bu şube için durum okumayı sunmuyor.</value></data>
+  <data name="PlatformManagement.Branch.ReadFailed.Throttled" xml:space="preserve"><value>Şubenin güncel durumu okunamadı: platform şu anda çok fazla istek alıyor. Biraz sonra yenileyin.</value></data>
+  <data name="PlatformManagement.Branch.ReadFailed.Rejected" xml:space="preserve"><value>Şubenin güncel durumu okunamadı: platform okuma isteğini reddetti.</value></data>
+  <data name="PlatformManagement.Branch.ReadFailed.NotConfigured" xml:space="preserve"><value>Şubenin güncel durumu okunamadı: platform bağlantısında şube işlemleri için gereken bir ayar eksik (ör. tedarikçi kimliği). Restoran sahibi bunu Platform Bağlantıları sayfasından tamamlayabilir.</value></data>
+  <data name="PlatformManagement.Branch.LastRequest" xml:space="preserve"><value>Son istek</value></data>
+  <data name="PlatformManagement.Branch.RequestOpen" xml:space="preserve"><value>Açılması istendi</value></data>
+  <data name="PlatformManagement.Branch.RequestClose" xml:space="preserve"><value>Kapatılması istendi</value></data>
+  <data name="PlatformManagement.Branch.RequestedAt" xml:space="preserve"><value>İstek zamanı</value></data>
+  <data name="PlatformManagement.Branch.OpenAction" xml:space="preserve"><value>Şubeyi aç</value></data>
+  <data name="PlatformManagement.Branch.CloseAction" xml:space="preserve"><value>Şubeyi kapat</value></data>
+  <data name="PlatformManagement.Branch.CloseConfirmTitle" xml:space="preserve"><value>Şube platformda kapatılsın mı?</value></data>
+  <data name="PlatformManagement.Branch.CloseConfirmBody" xml:space="preserve"><value>Şube kapalıyken bu platformdan yeni sipariş gelmez. Gelmiş siparişler ve sipariş senkronizasyonu çalışmaya devam eder.</value></data>
+  <data name="PlatformManagement.Branch.ConfirmStale" xml:space="preserve"><value>Şube kartı bu pencere açıkken değişti. Pencereyi kapatıp güncel durumu kontrol edin.</value></data>
+  <data name="PlatformManagement.Branch.Hours" xml:space="preserve"><value>Haftalık çalışma saatleri</value></data>
+  <data name="PlatformManagement.Branch.HoursReadOnly" xml:space="preserve"><value>Platformdan okunur; burada değiştirilemez.</value></data>
+  <data name="PlatformManagement.Branch.HoursDay" xml:space="preserve"><value>Gün</value></data>
+  <data name="PlatformManagement.Branch.HoursShifts" xml:space="preserve"><value>Saatler</value></data>
+  <data name="PlatformManagement.Branch.HoursClosedDay" xml:space="preserve"><value>Kapalı</value></data>
+  <data name="PlatformManagement.Branch.HoursNextDay" xml:space="preserve"><value>ertesi gün</value></data>
+  <data name="PlatformManagement.Branch.HoursUnavailable" xml:space="preserve"><value>Platform çalışma saatlerini bildirmedi.</value></data>
+  <data name="PlatformManagement.Branch.HoursNotRead" xml:space="preserve"><value>Çalışma saatleri, şube durumu platformdan okunduğunda gösterilir.</value></data>
 </root>

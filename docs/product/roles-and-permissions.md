@@ -77,7 +77,7 @@ These are the primary Web surfaces that apply the policies (not an exhaustive ac
 | Print Bridge device security (tokens, etc.) | `CanManageDeviceSecurity` | Security-sensitive Print Bridge actions |
 | Dashboard / reports and their CSV, PDF and Excel export (`GET /reports/export`, WAS-184) | `CanViewReports` | `DashboardController`, `ReportsController` |
 | Guided setup and order training (card, section panels, commands, practice order) | `TenantOwner` | `GuidedSetupController` and `GuidedDemoController` class-level; nav `CanUseGuidedSetup`. See [onboarding.md](onboarding.md) |
-| Platform branch status and product sale status: the branch and menu screens and every branch or product write | `CanManagePlatformStoreAndMenu`, plus the rollout gate | None yet: the screens come with A2 (WAS-273) and B2 (WAS-274). See [Platform branch and menu management](#platform-branch-and-menu-management-was-268) |
+| Platform branch status and product sale status: the branch and menu screens and every branch or product write | `CanManagePlatformStoreAndMenu`, plus the rollout gate | `PlatformManagementController` (the entry page) and `PlatformBranchController` (the branch card, A2 WAS-273); nav `CanManagePlatformStoreAndMenu`. The menu screen comes with B2 (WAS-274). See [Platform branch and menu management](#platform-branch-and-menu-management-was-268) |
 
 `PrintBridgeController` is authenticated under the tenant scheme; individual actions apply device vs security vs manual-print policies as above.
 
@@ -113,7 +113,8 @@ Central admin uses scheme `WaslaCentralAdmin` and is outside this tenant role ma
 - **Tests.**
   - `PlatformManagementEndpointContractTests` reads every endpoint Web maps. A platform management endpoint must be in the tenant area, admit exactly this policy, carry the gate and validate antiforgery on writes. Every real one must also be in the HTTP matrix.
   - `PlatformManagementWebAccessTests` runs that matrix through the real tenant pipeline: every role, another tenant's session, the gate off, the gate on for other tenants only, and a tenant that has left Orders or has been deactivated. Every case runs on each listed entry point.
-  - No branch or menu endpoint exists yet, so the matrix runs on a test-only probe endpoint. A2 and B2 list theirs in `PlatformManagementWebAccessTests.RealEntries`, which runs every case on them.
+  - The matrix runs on a test-only probe endpoint and on every entry point listed in `PlatformManagementWebAccessTests.RealEntries`: the entry page, the branch card read and the branch status write of A2 (WAS-273), against one seeded Trendyol GO connection. B2 lists the menu screen's there.
+- **Navigation.** The sidebar link to the entry page (`TenantNavigationPermissions.CanManagePlatformStoreAndMenu`) needs the policy and the tenant on the gate's allowlist. It reads only the configuration; hiding it is not the check.
 
 ## Landing page after sign-in
 

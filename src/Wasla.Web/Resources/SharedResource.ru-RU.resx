@@ -5435,4 +5435,78 @@
   <data name="Admin.Pilot.Save" xml:space="preserve"><value>Сохранить</value></data>
   <data name="Admin.Pilot.Cancel" xml:space="preserve"><value>Отмена</value></data>
   <data name="PilotPrivacy.RetentionText" xml:space="preserve"><value>Срок хранения вашей заявки истекает через {0} дней после нашего последнего содержательного контакта с вами или последнего изменения её статуса; затем заявка удаляется при ближайшей плановой очистке. Если ваш ресторан участвует в пилоте, нужные с этого момента данные обрабатываются в отдельном клиентском процессе по его собственным правилам хранения.</value></data>
+  <data name="PlatformManagement.Command.Busy" xml:space="preserve"><value>С этим филиалом уже выполняется другая операция. Повторите попытку чуть позже.</value></data>
+  <data name="PlatformManagement.Command.ConnectionInactive" xml:space="preserve"><value>Это подключение к платформе неактивно; изменение не отправлено.</value></data>
+  <data name="PlatformManagement.Command.CapabilityNotSupported" xml:space="preserve"><value>Wasla пока не поддерживает эту операцию для этой платформы.</value></data>
+  <data name="PlatformManagement.Command.Invalid" xml:space="preserve"><value>Недопустимый запрос. Обновите страницу и повторите попытку.</value></data>
+  <data name="PlatformManagement.Command.NoAnswer" xml:space="preserve"><value>Ответ на запрос не получен. Обновите статус, чтобы увидеть результат.</value></data>
+  <data name="PlatformManagement.Command.Sending" xml:space="preserve"><value>Отправка…</value></data>
+  <data name="PlatformManagement.Command.Verifying" xml:space="preserve"><value>Запрос отправляется и проверяется на платформе.</value></data>
+  <data name="PlatformManagement.Command.ResultUncertain" xml:space="preserve"><value>Результат не подтверждён: платформа не подтвердила изменение. Показан последний статус, прочитанный с платформы. Проверьте панель продавца на платформе или нажмите ещё раз, чтобы отправить новый запрос.</value></data>
+  <data name="PlatformManagement.Command.VerifiedOpen" xml:space="preserve"><value>Платформа показывает, что филиал открыт.</value></data>
+  <data name="PlatformManagement.Command.VerifiedClosed" xml:space="preserve"><value>Платформа показывает, что филиал закрыт.</value></data>
+  <data name="PlatformManagement.Command.VerifiedActive" xml:space="preserve"><value>Платформа показывает, что товар в продаже.</value></data>
+  <data name="PlatformManagement.Command.VerifiedPassive" xml:space="preserve"><value>Платформа показывает, что товар снят с продажи.</value></data>
+  <data name="PlatformManagement.Command.AlreadyOpen" xml:space="preserve"><value>Филиал уже открыт — платформа только что это показала.</value></data>
+  <data name="PlatformManagement.Command.AlreadyClosed" xml:space="preserve"><value>Филиал уже закрыт — платформа только что это показала.</value></data>
+  <data name="PlatformManagement.Command.AlreadyActive" xml:space="preserve"><value>Товар уже в продаже — платформа только что это показала.</value></data>
+  <data name="PlatformManagement.Command.AlreadyPassive" xml:space="preserve"><value>Товар уже снят с продажи — платформа только что это показала.</value></data>
+  <data name="PlatformManagement.Command.Outcome.Throttled" xml:space="preserve"><value>Платформа сейчас получает слишком много запросов; изменение не применено. Повторите попытку чуть позже.</value></data>
+  <data name="PlatformManagement.Command.Outcome.Conflict" xml:space="preserve"><value>Одновременно на платформе вносилось другое изменение; это изменение не применено.</value></data>
+  <data name="PlatformManagement.Command.Outcome.NotSupported" xml:space="preserve"><value>Платформа не поддерживает эту операцию для этого филиала; изменение не применено.</value></data>
+  <data name="PlatformManagement.Command.Outcome.Rejected" xml:space="preserve"><value>Платформа отклонила запрос; изменение не применено.</value></data>
+  <data name="PlatformManagement.Command.Outcome.AuthFailed" xml:space="preserve"><value>Платформа не приняла учётные данные подключения; изменение не применено. Проверьте подключение к платформе.</value></data>
+  <data name="PlatformManagement.Command.Outcome.StoreChanged" xml:space="preserve"><value>Магазин подключения изменился; в прежний магазин ничего не отправлено.</value></data>
+  <data name="PlatformManagement.Command.Outcome.Superseded" xml:space="preserve"><value>Этот запрос заменён более новым.</value></data>
+  <data name="PlatformManagement.Command.Outcome.NotSent" xml:space="preserve"><value>Запрос не отправлен; на платформе ничего не изменилось.</value></data>
+  <data name="PlatformManagement.Command.BadgesLabel" xml:space="preserve"><value>Статус запроса</value></data>
+  <data name="PlatformManagement.Command.Badge.Verifying" xml:space="preserve"><value>Проверяется</value></data>
+  <data name="PlatformManagement.Command.Badge.ResultUncertain" xml:space="preserve"><value>Результат не подтверждён</value></data>
+  <data name="PlatformManagement.Command.Badge.Drifted" xml:space="preserve"><value>Изменено вне Wasla</value></data>
+  <data name="PlatformManagement.Command.Badge.Failed" xml:space="preserve"><value>Не выполнено</value></data>
+  <data name="PlatformManagement.Command.Badge.NotSupported" xml:space="preserve"><value>Не поддерживается</value></data>
+  <data name="Layout.PlatformManagement" xml:space="preserve"><value>Филиал и меню</value></data>
+  <data name="PlatformManagement.Title" xml:space="preserve"><value>Управление филиалом и меню</value></data>
+  <data name="PlatformManagement.Description" xml:space="preserve"><value>Открывайте и закрывайте филиал на платформе и следите за его статусом. Wasla проверяет каждое изменение, повторно читая данные платформы; неподтверждённое изменение никогда не показывается как выполненное.</value></data>
+  <data name="PlatformManagement.NoConnections" xml:space="preserve"><value>Подключений к платформам пока нет. Владелец ресторана может добавить подключение на странице «Подключения к платформам».</value></data>
+  <data name="PlatformManagement.Unavailable" xml:space="preserve"><value>Управление филиалом сейчас недоступно. Перезагрузите страницу.</value></data>
+  <data name="PlatformManagement.Branch.ConnectionInactive" xml:space="preserve"><value>Это подключение к платформе неактивно. Для управления филиалом нужно активное подключение.</value></data>
+  <data name="PlatformManagement.Branch.NotOffered" xml:space="preserve"><value>Wasla пока не поддерживает управление филиалом для этой платформы.</value></data>
+  <data name="PlatformManagement.Branch.Loading" xml:space="preserve"><value>Статус филиала читается с платформы…</value></data>
+  <data name="PlatformManagement.Branch.Refresh" xml:space="preserve"><value>Обновить статус</value></data>
+  <data name="PlatformManagement.Branch.RefreshLabel" xml:space="preserve"><value>Обновить статус филиала {0}</value></data>
+  <data name="PlatformManagement.Branch.RefreshFailed" xml:space="preserve"><value>Не удалось обновить статус филиала. Повторите попытку.</value></data>
+  <data name="PlatformManagement.Branch.Name" xml:space="preserve"><value>Филиал</value></data>
+  <data name="PlatformManagement.Branch.StatusLabel" xml:space="preserve"><value>Статус филиала</value></data>
+  <data name="PlatformManagement.Branch.StatusSummary" xml:space="preserve"><value>Статус филиала: {0}</value></data>
+  <data name="PlatformManagement.Branch.Open" xml:space="preserve"><value>Открыт</value></data>
+  <data name="PlatformManagement.Branch.Closed" xml:space="preserve"><value>Закрыт</value></data>
+  <data name="PlatformManagement.Branch.Unknown" xml:space="preserve"><value>Неизвестен</value></data>
+  <data name="PlatformManagement.Branch.ReadAt" xml:space="preserve"><value>Прочитано</value></data>
+  <data name="PlatformManagement.Branch.LastRead" xml:space="preserve"><value>Последнее чтение с платформы</value></data>
+  <data name="PlatformManagement.Branch.NeverRead" xml:space="preserve"><value>Статус с платформы ещё не прочитан.</value></data>
+  <data name="PlatformManagement.Branch.ReadFailed.Unavailable" xml:space="preserve"><value>Не удалось прочитать текущий статус филиала: платформа не ответила вовремя или её ответ не удалось прочитать. Обновите чуть позже.</value></data>
+  <data name="PlatformManagement.Branch.ReadFailed.StoreNotFound" xml:space="preserve"><value>Не удалось прочитать текущий статус филиала: магазин подключения не найден в списке филиалов платформы. Проверьте подключение к платформе.</value></data>
+  <data name="PlatformManagement.Branch.ReadFailed.AuthFailed" xml:space="preserve"><value>Не удалось прочитать текущий статус филиала: платформа не приняла учётные данные подключения. Проверьте подключение к платформе.</value></data>
+  <data name="PlatformManagement.Branch.ReadFailed.NotSupported" xml:space="preserve"><value>Не удалось прочитать текущий статус филиала: платформа не предоставляет статус этого филиала.</value></data>
+  <data name="PlatformManagement.Branch.ReadFailed.Throttled" xml:space="preserve"><value>Не удалось прочитать текущий статус филиала: платформа сейчас получает слишком много запросов. Обновите чуть позже.</value></data>
+  <data name="PlatformManagement.Branch.ReadFailed.Rejected" xml:space="preserve"><value>Не удалось прочитать текущий статус филиала: платформа отклонила запрос на чтение.</value></data>
+  <data name="PlatformManagement.Branch.ReadFailed.NotConfigured" xml:space="preserve"><value>Не удалось прочитать текущий статус филиала: в подключении к платформе не хватает настройки, нужной для операций с филиалом, например идентификатора поставщика. Владелец ресторана может дополнить её на странице «Подключения к платформам».</value></data>
+  <data name="PlatformManagement.Branch.LastRequest" xml:space="preserve"><value>Последний запрос</value></data>
+  <data name="PlatformManagement.Branch.RequestOpen" xml:space="preserve"><value>Запрошено открытие</value></data>
+  <data name="PlatformManagement.Branch.RequestClose" xml:space="preserve"><value>Запрошено закрытие</value></data>
+  <data name="PlatformManagement.Branch.RequestedAt" xml:space="preserve"><value>Время запроса</value></data>
+  <data name="PlatformManagement.Branch.OpenAction" xml:space="preserve"><value>Открыть филиал</value></data>
+  <data name="PlatformManagement.Branch.CloseAction" xml:space="preserve"><value>Закрыть филиал</value></data>
+  <data name="PlatformManagement.Branch.CloseConfirmTitle" xml:space="preserve"><value>Закрыть филиал на платформе?</value></data>
+  <data name="PlatformManagement.Branch.CloseConfirmBody" xml:space="preserve"><value>Пока филиал закрыт, с этой платформы не будут поступать новые заказы. Уже полученные заказы и синхронизация заказов продолжают работать.</value></data>
+  <data name="PlatformManagement.Branch.ConfirmStale" xml:space="preserve"><value>Карточка филиала изменилась, пока это окно было открыто. Закройте его и проверьте текущий статус.</value></data>
+  <data name="PlatformManagement.Branch.Hours" xml:space="preserve"><value>Часы работы на неделе</value></data>
+  <data name="PlatformManagement.Branch.HoursReadOnly" xml:space="preserve"><value>Читаются с платформы; изменить их здесь нельзя.</value></data>
+  <data name="PlatformManagement.Branch.HoursDay" xml:space="preserve"><value>День</value></data>
+  <data name="PlatformManagement.Branch.HoursShifts" xml:space="preserve"><value>Часы</value></data>
+  <data name="PlatformManagement.Branch.HoursClosedDay" xml:space="preserve"><value>Выходной</value></data>
+  <data name="PlatformManagement.Branch.HoursNextDay" xml:space="preserve"><value>на следующий день</value></data>
+  <data name="PlatformManagement.Branch.HoursUnavailable" xml:space="preserve"><value>Платформа не сообщила часы работы.</value></data>
+  <data name="PlatformManagement.Branch.HoursNotRead" xml:space="preserve"><value>Часы работы показываются после того, как статус филиала прочитан с платформы.</value></data>
 </root>

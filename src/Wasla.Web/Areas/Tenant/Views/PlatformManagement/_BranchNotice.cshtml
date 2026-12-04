@@ -1,0 +1,10 @@
+@model Wasla.Web.Models.PlatformManagement.PlatformBranchNoticeViewModel
+@using Wasla.Web.PlatformManagement
+@* The card body when the branch is not read: an inactive connection, or a platform Wasla offers no branch management for. *@
+<div class="wasla-branch-card__notice" data-branch-part="body" data-branch-announce="@L[Model.ResourceKey]">
+    @if (Model.NotSupported)
+    {
+        @await Html.PartialAsync("_PlatformCommandBadges", new[] { PlatformCommandBadges.Badge(PlatformCommandBadgeKind.NotSupported) })
+    }
+    <p class="mb-0">@L[Model.ResourceKey]</p>
+</div>

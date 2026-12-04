@@ -1998,3 +1998,213 @@ body.wasla-tenant.wasla-app.wasla-tenant-shell .wasla-connections {
     background: var(--wasla-accent-soft);
   }
 }
+
+/* Platform management: the branch card (WAS-273). Logical properties only, so Arabic mirrors without rtl.css rules. */
+.wasla-branch-cards {
+  display: grid;
+  gap: var(--wasla-space-4);
+  max-width: 52rem;
+}
+
+.wasla-branch-card {
+  padding: var(--wasla-space-4) var(--wasla-space-5);
+  min-width: 0;
+}
+
+.wasla-branch-card__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--wasla-space-2) var(--wasla-space-3);
+  margin-block-end: var(--wasla-space-3);
+}
+
+.wasla-branch-card__title {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 700;
+  overflow-wrap: break-word;
+}
+
+.wasla-branch-card__title:focus {
+  outline: none;
+}
+
+.wasla-branch-card__title:focus-visible {
+  outline: 2px solid var(--wasla-accent);
+  outline-offset: 2px;
+  border-radius: var(--wasla-radius-sm);
+}
+
+.wasla-branch-card__refresh.is-busy i {
+  animation: wasla-branch-spin 0.9s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wasla-branch-card__refresh.is-busy i {
+    animation: none;
+  }
+}
+
+@keyframes wasla-branch-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.wasla-branch-card__loading,
+.wasla-branch-card__name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--wasla-space-2);
+  margin: 0 0 var(--wasla-space-3);
+  color: var(--wasla-text-secondary);
+}
+
+.wasla-branch-card__label,
+.wasla-branch-status__label {
+  color: var(--wasla-text-secondary);
+  font-size: 0.8125rem;
+  font-weight: 650;
+}
+
+.wasla-branch-status {
+  display: grid;
+  gap: var(--wasla-space-2);
+  min-width: 0;
+}
+
+.wasla-branch-status__alert {
+  margin: 0;
+  padding: var(--wasla-space-2) var(--wasla-space-3);
+  font-size: 0.875rem;
+  overflow-wrap: break-word;
+}
+
+.wasla-branch-status__main,
+.wasla-branch-status__request {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--wasla-space-1) var(--wasla-space-2);
+  margin: 0;
+  min-width: 0;
+}
+
+.wasla-branch-state {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.15rem 0.6rem;
+  border-radius: 999px;
+  font-weight: 700;
+  background: var(--wasla-surface-muted);
+  color: var(--wasla-text);
+}
+
+.wasla-branch-state--open {
+  background: var(--wasla-success-soft);
+  color: var(--wasla-success);
+}
+
+.wasla-branch-state--closed {
+  background: var(--wasla-danger-soft);
+  color: var(--wasla-danger);
+}
+
+.wasla-branch-state--unknown {
+  background: var(--wasla-warning-soft);
+  color: var(--wasla-text);
+}
+
+.wasla-branch-status__time {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--wasla-space-1);
+  color: var(--wasla-text-secondary);
+  font-size: 0.8125rem;
+}
+
+.wasla-command-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--wasla-space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.wasla-branch-status__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--wasla-space-2);
+  margin: var(--wasla-space-1) 0 0;
+}
+
+.wasla-branch-status__close {
+  color: var(--wasla-danger);
+  border-color: var(--wasla-danger);
+}
+
+.wasla-branch-status__actions [aria-disabled="true"] {
+  cursor: progress;
+  opacity: 0.75;
+}
+
+.wasla-branch-hours {
+  margin-block-start: var(--wasla-space-4);
+  padding-block-start: var(--wasla-space-3);
+  border-block-start: 1px solid var(--wasla-border);
+}
+
+.wasla-branch-hours__title {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+.wasla-branch-hours__note,
+.wasla-branch-hours__empty {
+  margin: var(--wasla-space-1) 0 var(--wasla-space-2);
+  color: var(--wasla-text-secondary);
+  font-size: 0.8125rem;
+}
+
+.wasla-branch-hours__table {
+  width: 100%;
+  max-width: 28rem;
+  border-collapse: collapse;
+}
+
+.wasla-branch-hours__table th,
+.wasla-branch-hours__table td {
+  padding: 0.3rem 0;
+  vertical-align: top;
+  text-align: start;
+  border-block-end: 1px solid var(--wasla-border);
+}
+
+.wasla-branch-hours__table th {
+  padding-inline-end: var(--wasla-space-4);
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.wasla-branch-hours__shifts {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.wasla-branch-hours__range {
+  font-variant-numeric: tabular-nums;
+  unicode-bidi: isolate;
+}
+
+.wasla-branch-hours__next,
+.wasla-branch-hours__closed {
+  color: var(--wasla-text-secondary);
+  font-size: 0.8125rem;
+}

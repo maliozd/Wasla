@@ -96,6 +96,8 @@ public static class ServiceCollectionExtensions
         // Branch and menu commands (WAS-269): Web sends them; the Worker takes over commands of stopped requests.
         services.AddScoped<IPlatformCommandService, PlatformCommandService>();
         services.AddScoped<IPlatformCommandTakeover, PlatformCommandTakeover>();
+        // The branch card's reads (WAS-273): the provider's branch state and the stored request state, never a write.
+        services.AddScoped<IPlatformBranchQuery, PlatformBranchQuery>();
 
         // Observations of a branch or product and drift (WAS-272): the Worker's branch observation records through it,
         // and the branch and menu screens may record their reads through it too.
