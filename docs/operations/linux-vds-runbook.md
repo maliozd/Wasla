@@ -126,9 +126,27 @@ Renewal runs from the certbot timer and reloads Nginx. Unknown tenant names unde
 
 1. On a workstation, from the exact commit merged into `master`: `pwsh deploy/linux/publish-release.ps1 -Commit <sha>` (a detached worktree, so local changes never reach the archive). On Windows it also runs in Windows PowerShell 5.1 (`powershell -File deploy/linux/publish-release.ps1 -Commit <sha>`), from any shell including Git Bash: the archive is always written with the Windows `tar.exe` (`%SystemRoot%\System32`), never with a GNU `tar` that comes first on `PATH`. Copy `artifacts/release/wasla-<sha>.tar.gz` to the server and compare its SHA-256.
 2. `sudo wasla-backup PRE-<short-sha>`.
-3. `sudo wasla-install-release <archive> <sha>`. It installs the release beside the others, stops the services, runs the gate with the new CLI, and only then switches `current` and starts the services, waiting for `/health/ready`. A failed gate leaves the services stopped and `current` unchanged ([deployment.md](deployment.md#release-order-migrate-every-database-first)); fix the failed database and run it again.
+3. `sudo wasla-install-release <archive> <sha>`. It extracts the release beside the others, stops the services and runs the gate with the new release's CLI. Only after the gate has passed does it create `/opt/wasla/releases/<sha>`, switch `current` and start the services, waiting for `/health/ready`.
+   - **A failed gate** leaves the services stopped, `current` unchanged and no release directory ([deployment.md](deployment.md#release-order-migrate-every-database-first)).
+     - Migrations that already ran stay applied, in CentralDb and in every tenant the gate reached.
+     - Fix the failed database, then run the same command again, with the same archive and commit. The gate applies only what is still pending, and the command then continues as above (WAS-278).
+   - **Whether the previous release can start again** is decided by its own check: `sudo wasla-cli -- migration-status --require-current`, with the CLI of the release `current` names.
+     - The check exits 0 only while none of the new release's migrations is applied. Then start it: `sudo systemctl start wasla-web wasla-api wasla-worker`.
+     - When the check reports migrations unknown to that build, the previous release cannot start. Finish forward as above, or restore the pre-release backups ([Restore](#restore)).
+   - **The script that runs is the one in `/opt/wasla/bin`**, installed by the host setup, not the one in the archive. When a release changes `deploy/linux/bin/wasla-install-release`, install that one file from the archive before this step (see [Installing one operator script from an archive](#installing-one-operator-script-from-an-archive)).
 4. Verify, then read the logs for a few minutes.
 5. Record the commit and the UTC time of the install in the release ticket ([Release history](#release-history)).
+
+### Installing one operator script from an archive
+
+Install just that one file. `wasla-install-host` would install it too, but it also reinstalls every other operator script, the unit files and the Nginx site files, and would replace any change made to them on the server.
+
+```bash
+dir=$(mktemp -d)
+tar -xzf <archive> -C "$dir" ./deploy/linux/bin/wasla-install-release
+sudo install -o root -g root -m 0755 "$dir/deploy/linux/bin/wasla-install-release" /opt/wasla/bin/wasla-install-release
+rm -rf -- "$dir"
+```
 
 ## Rollback
 
