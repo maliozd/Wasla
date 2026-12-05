@@ -222,7 +222,142 @@ public sealed class PlatformTargetObservationRecorderTests : IDisposable
         Assert.Equal((PlatformTargetStatus.Closed, PlatformTargetStatus.Open, PlatformTargetReconciliation.Drifted), (state.DesiredStatus, state.ObservedStatus, state.Reconciliation));
     }
 
+    // ---- The products of one menu read together (WAS-274) --------------------------------------------------------------
+
+    /// <summary>
+    /// Every state a product row, its command and a read can be in, recorded twice: one product at a time, and all together.
+    /// Both leave the same status, time and reconciliation.
+    /// </summary>
+    [Fact]
+    public async Task ProductsRecordedTogether_EndAsProductsRecordedOneByOne()
+    {
+        var rows = new List<(PlatformTargetState State, PlatformCommand? Command, PlatformTargetStatus Read)>();
+        foreach (var desired in new[] { PlatformTargetStatus.Active, PlatformTargetStatus.Passive })
+        foreach (var observed in new PlatformTargetStatus?[] { null, PlatformTargetStatus.Active, PlatformTargetStatus.Passive, PlatformTargetStatus.Unrecognized })
+        foreach (var reconciliation in Enum.GetValues<PlatformTargetReconciliation>())
+        foreach (var commandStatus in new PlatformCommandStatus?[] { null, PlatformCommandStatus.Pending, PlatformCommandStatus.Unknown, PlatformCommandStatus.Failed })
+        foreach (var read in new[] { PlatformTargetStatus.Active, PlatformTargetStatus.Passive, PlatformTargetStatus.Unrecognized })
+        {
+            var id = $"{rows.Count}";
+            var state = WorkerSeed.State(_connectionId, PlatformTargetKind.Product, id, desired, reconciliation, Start.AddHours(-1), observed: observed);
+            var command = commandStatus is { } status ? WorkerSeed.Command(_connectionId, PlatformTargetKind.Product, id, desired, status, Start.AddMinutes(-1)) : null;
+            if (command?.Status == PlatformCommandStatus.Unknown)
+                command.NextReadAt = Start.AddSeconds(15);
+            rows.Add((state, command, read));
+        }
+        _databases.Seed(Tenant, db =>
+        {
+            db.PlatformTargetStates.AddRange(rows.Select(r => r.State));
+            db.PlatformCommands.AddRange(rows.Select(r => r.Command).OfType<PlatformCommand>());
+        });
+        (string, PlatformTargetStatus?, DateTime?, PlatformTargetReconciliation)[] Result() =>
+            [.. States().OrderBy(s => s.ProviderTargetId, StringComparer.Ordinal).Select(s => (s.ProviderTargetId, s.ObservedStatus, s.ObservedAt, s.Reconciliation))];
+
+        foreach (var row in rows)
+            await RecordProductAsync(row.State.ProviderTargetId, row.Read, Start);
+        var oneByOne = Result();
+        _databases.Seed(Tenant, db =>
+        {
+            db.PlatformTargetStates.ExecuteDelete();
+            db.PlatformTargetStates.AddRange(rows.Select(r => r.State));
+        });
+        await RecordProductsAsync(Start, [.. rows.Select(r => (r.State.ProviderTargetId, r.Read))]);
+
+        Assert.Equal(480, oneByOne.Length);
+        Assert.Equal(oneByOne, Result());
+    }
+
+    /// <summary>A repeated status gets the time of its read, so an older read that arrives later is not recorded.</summary>
+    [Fact]
+    public async Task ARepeatedProductStatus_IsDated_SoAnOlderReadCannotUndoIt()
+    {
+        SeedState(PlatformTargetKind.Product, "101", PlatformTargetStatus.Active, PlatformTargetReconciliation.InSync, observed: PlatformTargetStatus.Active);
+
+        await RecordProductsAsync(Start.AddSeconds(1), ("101", PlatformTargetStatus.Active));
+        await RecordProductsAsync(Start, ("101", PlatformTargetStatus.Passive));
+
+        var state = Assert.Single(States());
+        Assert.Equal((PlatformTargetStatus.Active, Start.AddSeconds(1), PlatformTargetReconciliation.InSync), (state.ObservedStatus, state.ObservedAt, state.Reconciliation));
+        Assert.Empty(_logs.Containing("Platform target drifted"));
+    }
+
+    /// <summary>
+    /// A command recorded after the rows were read keeps its reconciliation, also when the read only repeats the status: the
+    /// row is decided on again and gets the observation alone.
+    /// </summary>
+    [Fact]
+    public async Task ACommandRecordedWhileProductsAreRecorded_KeepsItsReconciliation()
+    {
+        SeedState(PlatformTargetKind.Product, "101", PlatformTargetStatus.Active, PlatformTargetReconciliation.InSync, observed: PlatformTargetStatus.Active);
+        _databases.Intercept(Tenant, new BeforeFirst("UPDATE \"PlatformTargetStates\"", () => _databases.Seed(Tenant, db =>
+        {
+            var state = db.PlatformTargetStates.Single();
+            state.DesiredVersion = 2;
+            state.DesiredStatus = PlatformTargetStatus.Passive;
+            state.Reconciliation = PlatformTargetReconciliation.Pending;
+            var command = WorkerSeed.Command(_connectionId, PlatformTargetKind.Product, "101", PlatformTargetStatus.Passive, PlatformCommandStatus.Pending, Start);
+            command.DesiredVersion = 2;
+            db.PlatformCommands.Add(command);
+        })));
+
+        await RecordProductsAsync(Start, ("101", PlatformTargetStatus.Active));
+
+        var state = Assert.Single(States());
+        Assert.Equal((2, PlatformTargetReconciliation.Pending), (state.DesiredVersion, state.Reconciliation));
+        Assert.Equal((PlatformTargetStatus.Active, Start), (state.ObservedStatus, state.ObservedAt));
+        Assert.Empty(_logs.Containing("Platform target drifted"));
+    }
+
+    /// <summary>Products without a row, rows of an earlier store and rows the read did not show stay as they are.</summary>
+    [Fact]
+    public async Task ProductsRecordedTogether_TouchOnlyRowsOfTheReadAndItsStore()
+    {
+        SeedState(PlatformTargetKind.Product, "101", PlatformTargetStatus.Active, PlatformTargetReconciliation.InSync, observed: PlatformTargetStatus.Active);
+        SeedState(PlatformTargetKind.Product, "102", PlatformTargetStatus.Active, PlatformTargetReconciliation.InSync, storeId: "STORE-0", observed: PlatformTargetStatus.Active);
+        SeedState(PlatformTargetKind.Product, "103", PlatformTargetStatus.Active, PlatformTargetReconciliation.InSync, observed: PlatformTargetStatus.Active);
+
+        // The platform may repeat a product; the menu shows its first entry.
+        await RecordProductsAsync(Start, ("101", PlatformTargetStatus.Passive), ("101", PlatformTargetStatus.Active), ("102", PlatformTargetStatus.Passive), ("104", PlatformTargetStatus.Passive));
+
+        Assert.Equal(
+            [("101", PlatformTargetStatus.Passive, Start), ("102", PlatformTargetStatus.Active, Start.AddHours(-1)), ("103", PlatformTargetStatus.Active, Start.AddHours(-1))],
+            States().OrderBy(s => s.ProviderTargetId, StringComparer.Ordinal).Select(s => (s.ProviderTargetId, s.ObservedStatus!.Value, s.ObservedAt!.Value)));
+    }
+
+    [Theory]
+    [InlineData("store")]
+    [InlineData("supplier")]
+    [InlineData("removed")]
+    public async Task ProductsOfAnEarlierStoreOrARemovedConnection_AreNotRecorded(string change)
+    {
+        SeedState(PlatformTargetKind.Product, "101", PlatformTargetStatus.Active, PlatformTargetReconciliation.InSync, observed: PlatformTargetStatus.Active);
+        _databases.Seed(Tenant, db =>
+        {
+            var connection = db.PlatformConnections.Single();
+            if (change == "store")
+                connection.StoreId = "STORE-2";
+            else if (change == "supplier")
+                connection.SupplierId = "SUPPLIER-2";
+            else
+                db.PlatformConnections.Remove(connection);
+        });
+
+        await RecordProductsAsync(Start, ("101", PlatformTargetStatus.Passive));
+
+        Assert.Equal((PlatformTargetStatus.Active, Start.AddHours(-1)), (Assert.Single(States()).ObservedStatus, Assert.Single(States()).ObservedAt));
+    }
+
+    [Fact]
+    public async Task ABranchStatusAmongProducts_IsRefused() =>
+        await Assert.ThrowsAsync<ArgumentException>(() => RecordProductsAsync(Start, ("101", PlatformTargetStatus.Open)));
+
     // ---- Helpers ------------------------------------------------------------------------------------------------------
+
+    private Task RecordProductsAsync(DateTime at, params (string Id, PlatformTargetStatus Status)[] products) =>
+        Recorder().RecordProductsAsync(
+            Tenant,
+            new PlatformProductObservationsReport(_connectionId, "STORE-1", "SUPPLIER-1", at, [.. products.Select(p => new PlatformProductObservation(p.Id, p.Status))]),
+            Ct);
 
     private PlatformTargetObservationRecorder Recorder() =>
         new(_databases, _clock, _loggerFactory.CreateLogger<PlatformTargetObservationRecorder>());

@@ -36,6 +36,14 @@ namespace Wasla.Application.Abstractions.PlatformManagement;
 public interface IPlatformTargetObservationRecorder
 {
     Task<PlatformTargetObservationResult> RecordAsync(Guid tenantId, PlatformTargetObservationReport report, CancellationToken ct);
+
+    /// <summary>
+    /// Records what one menu read showed, for every product that has a row, by the rules above. A product whose status only
+    /// repeats gets the time of this read too, so an older read that is recorded later cannot undo it. All of those together
+    /// cost a small fixed number of queries, however long the menu is; a product whose status or reconciliation changes
+    /// costs queries of its own.
+    /// </summary>
+    Task RecordProductsAsync(Guid tenantId, PlatformProductObservationsReport report, CancellationToken ct);
 }
 
 /// <summary>
@@ -61,6 +69,22 @@ public sealed record PlatformTargetObservationReport(
     string? SupplierId,
     PlatformTargetStatus ObservedStatus,
     DateTime ObservedAt);
+
+/// <summary>The products one menu read showed, under the connection's store as it was when the read was made.</summary>
+/// <param name="ConnectionId">The tenant's platform connection the read was made with.</param>
+/// <param name="StoreId">The connection's store id the read was made under.</param>
+/// <param name="SupplierId">The connection's supplier id the read was made under, if it has one.</param>
+/// <param name="ObservedAt">When the read started, in UTC, as in <see cref="PlatformTargetObservationReport"/>.</param>
+/// <param name="Products">The read's products. When an id repeats, its first entry counts.</param>
+public sealed record PlatformProductObservationsReport(
+    Guid ConnectionId,
+    string StoreId,
+    string? SupplierId,
+    DateTime ObservedAt,
+    IReadOnlyList<PlatformProductObservation> Products);
+
+/// <summary>One product of a menu read: Active, Passive or Unrecognized.</summary>
+public sealed record PlatformProductObservation(string ProviderTargetId, PlatformTargetStatus ObservedStatus);
 
 /// <summary>What <see cref="IPlatformTargetObservationRecorder.RecordAsync"/> did.</summary>
 public enum PlatformTargetObservationResult

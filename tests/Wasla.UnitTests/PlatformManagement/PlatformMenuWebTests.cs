@@ -1,0 +1,439 @@
+using System.Net;
+using System.Text.Json;
+using System.Text.RegularExpressions;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Wasla.Domain.Entities.TenantDb;
+using Wasla.Infrastructure.Persistence.Tenant;
+using Wasla.Domain.Enums;
+using Wasla.Integrations.Platform.StoreMenu;
+using Wasla.UnitTests.Auth;
+using static Wasla.UnitTests.PlatformManagement.PlatformCommandTestKit;
+
+namespace Wasla.UnitTests.PlatformManagement;
+
+/// <summary>
+/// WAS-274 over HTTP, through the real tenant pipeline (<see cref="TenantSessionWebHost"/>: tenant resolution, the tenant
+/// cookie, the policies, antiforgery, the gate filter, the real controller, view, command service and menu query over
+/// SQLite), with a scripted <see cref="IPlatformMenuClient"/> in place of the provider. The roles, the gate and
+/// antiforgery of these endpoints run in the WAS-268 matrix (<see cref="PlatformManagementWebAccessTests"/>); these tests
+/// show what the page shows and what a press sends. No provider is called.
+/// </summary>
+public sealed class PlatformMenuWebTests
+{
+    private const string AccessDenied = "/auth/access-denied";
+
+    private static CancellationToken Ct => TestContext.Current.CancellationToken;
+
+    [Fact]
+    public async Task ThePage_ShowsEachProductsProviderStatus_BySection_WithItsOpenCommand()
+    {
+        await using var fixture = await Fixture.StartAsync();
+        fixture.SeedState("102", PlatformTargetReconciliation.Unknown, PlatformTargetStatus.Active, "STORE-1", PlatformCommandStatus.Unknown);
+        // A row and command of an earlier store are never shown as this store's.
+        fixture.SeedState("103", PlatformTargetReconciliation.Failed, PlatformTargetStatus.Active, "STORE-OLD", PlatformCommandStatus.Failed);
+        using var owner = await fixture.SignInAsync(UserRole.Owner);
+
+        var html = await (await owner.GetAsync(fixture.MenuPath)).Content.ReadAsStringAsync(Ct);
+
+        Assert.Equal(1, fixture.Menu.Reads);
+        Assert.Contains("<bdi>Soups</bdi></h2>", html);
+        Assert.Contains("<bdi>Drinks</bdi></h2>", html);
+        Assert.Equal("active", Row(html, "101").Status);
+        Assert.Equal("passive", Row(html, "102").Status);
+        Assert.Equal("unknown", Row(html, "103").Status);
+        Assert.Equal("ResultUncertain", Row(html, "102").Badge);
+        Assert.Equal("none", Row(html, "101").Badge);
+        Assert.Equal("none", Row(html, "103").Badge);
+        Assert.Contains("Requested: put on sale (", html);
+        // The 0 TL warning, on the product whose removal would leave a required choice without a free option.
+        Assert.Contains("This product is the last active 0 TL option of a required choice: Sauce.", html);
+        Assert.Contains("Read from the platform: ", html);
+        // No provider id of the store or the supplier is on the page.
+        Assert.DoesNotContain("STORE-1", html);
+        Assert.DoesNotContain("SUPPLIER-1", html);
+
+        // A second open is served from the cache; Refresh reads the provider.
+        var again = await (await owner.GetAsync(fixture.MenuPath)).Content.ReadAsStringAsync(Ct);
+        Assert.Contains("(a recent read, shown again)", again);
+        Assert.Equal(1, fixture.Menu.Reads);
+        await owner.GetAsync(fixture.MenuPath + "?refresh=true");
+        Assert.Equal(2, fixture.Menu.Reads);
+    }
+
+    /// <summary>
+    /// The entry page (WAS-273) links to the menu of an active connection whose platform offers it, and the link opens the
+    /// menu. The page has the menu route's own policy and gate, which the WAS-268 matrix runs on both.
+    /// </summary>
+    [Fact]
+    public async Task TheEntryPage_LinksToTheMenu_OnlyWhereItOpens()
+    {
+        await using var fixture = await Fixture.StartAsync();
+        var withoutMenu = fixture.AddConnection(FoodPlatform.Yemeksepeti, "YS-1");
+        using var manager = await fixture.SignInAsync(UserRole.Manager);
+
+        var entry = await (await manager.GetAsync("/platform-management")).Content.ReadAsStringAsync(Ct);
+
+        Assert.Contains($"data-connection-id=\"{withoutMenu:D}\"", entry);
+        var link = Assert.Single(MenuLinks(entry));
+        Assert.Equal(fixture.MenuPath, link);
+        Assert.Equal(0, fixture.Menu.Reads);
+        var menu = await manager.GetAsync(link);
+        Assert.Equal(HttpStatusCode.OK, menu.StatusCode);
+        Assert.Equal("active", Row(await menu.Content.ReadAsStringAsync(Ct), "101").Status);
+
+        fixture.Deactivate(fixture.ConnectionId);
+        Assert.Empty(MenuLinks(await (await manager.GetAsync("/platform-management")).Content.ReadAsStringAsync(Ct)));
+    }
+
+    /// <summary>A status read back after the menu read started is the one shown, with its own time.</summary>
+    [Fact]
+    public async Task ANewerReadBack_IsShownInsteadOfTheMenuReads_WithItsTime()
+    {
+        await using var fixture = await Fixture.StartAsync();
+        var readBack = DateTime.UtcNow.AddMinutes(5);
+        fixture.SeedState("101", PlatformTargetReconciliation.InSync, PlatformTargetStatus.Passive, "STORE-1", PlatformCommandStatus.Verified, readBack);
+        using var owner = await fixture.SignInAsync(UserRole.Owner);
+
+        var html = await (await owner.GetAsync(fixture.MenuPath)).Content.ReadAsStringAsync(Ct);
+
+        Assert.Equal(("passive", "none"), Row(html, "101"));
+        Assert.Contains($"data-read-at=\"{readBack.ToString("O", System.Globalization.CultureInfo.InvariantCulture)}\"", html);
+        Assert.Single(Regex.Matches(html, "data-product-read>read "));
+    }
+
+    [Fact]
+    public async Task ThePage_ForAnotherTenantsConnection_IsNotFound_AndReadsNothing()
+    {
+        await using var fixture = await Fixture.StartAsync();
+        using var owner = await fixture.SignInAsync(UserRole.Owner);
+
+        var foreign = await owner.GetAsync($"/platform-management/connections/{fixture.BetaConnectionId:D}/menu");
+        var unknown = await owner.GetAsync($"/platform-management/connections/{Guid.NewGuid():D}/menu");
+
+        Assert.Equal(HttpStatusCode.NotFound, foreign.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, unknown.StatusCode);
+        Assert.Equal(await unknown.Content.ReadAsStringAsync(Ct), await foreign.Content.ReadAsStringAsync(Ct));
+        Assert.Equal(0, fixture.Menu.Reads);
+    }
+
+    /// <summary>A product id is sent only under the tenant's own connection: another tenant's connection id is not found.</summary>
+    [Fact]
+    public async Task APress_ForAnotherTenantsConnection_IsNotFound_AndSendsNothing()
+    {
+        await using var fixture = await Fixture.StartAsync();
+        using var owner = await fixture.SignInAsync(UserRole.Owner);
+        var token = await owner.AntiforgeryTokenAsync(AccessDenied);
+
+        var response = await owner.PostFormAsync($"/platform-management/connections/{fixture.BetaConnectionId:D}/menu/product-status",
+            Form(token, "101", "passive", Key()));
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        Assert.Equal(string.Empty, await response.Content.ReadAsStringAsync(Ct));
+        Assert.Empty(fixture.Menu.Calls);
+        Assert.Equal(0, fixture.Commands(fixture.AlphaId) + fixture.Commands(fixture.BetaId));
+    }
+
+    public static TheoryData<string, string, string> InvalidPresses => new()
+    {
+        { "101", "open", "valid-key" },
+        { "101", "", "valid-key" },
+        { "", "passive", "valid-key" },
+        { "101", "passive", "" },
+        { "101", "passive", "control\u0001key" },
+        { "10/1", "passive", "valid-key" },
+        { "..", "passive", "valid-key" }
+    };
+
+    [Theory]
+    [MemberData(nameof(InvalidPresses))]
+    public async Task AnInvalidPress_Is400_AndSendsNothing(string productId, string status, string key)
+    {
+        await using var fixture = await Fixture.StartAsync();
+        using var manager = await fixture.SignInAsync(UserRole.Manager);
+        var token = await manager.AntiforgeryTokenAsync(AccessDenied);
+
+        var response = await manager.PostFormAsync(fixture.StatusPath, Form(token, productId, status, key == "valid-key" ? Key() : key));
+        var answer = await Json(response);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal("danger", answer.GetProperty("tone").GetString());
+        Assert.Equal("The request was not valid. Reload the page and try again.", answer.GetProperty("message").GetString());
+        Assert.Empty(fixture.Menu.Calls);
+        Assert.Equal(0, fixture.Commands(fixture.AlphaId));
+    }
+
+    /// <summary>
+    /// Take off sale, then put on sale: each answer carries the read-back's status and time, clears the badge and gives
+    /// the next press's key. The command clears the cached menu, so the next open reads the provider again.
+    /// </summary>
+    [Fact]
+    public async Task TakeOffSale_ThenPutOnSale_AnswerTheReadBack_AndTheNextOpenReadsTheProvider()
+    {
+        await using var fixture = await Fixture.StartAsync();
+        using var owner = await fixture.SignInAsync(UserRole.Owner);
+        await owner.GetAsync(fixture.MenuPath);
+        await owner.GetAsync(fixture.MenuPath);
+        Assert.Equal(1, fixture.Menu.Reads);
+        var token = await owner.AntiforgeryTokenAsync(AccessDenied);
+
+        var takeOff = await owner.PostFormAsync(fixture.StatusPath, Form(token, "101", "passive", Key()));
+        var off = await Json(takeOff);
+
+        Assert.Equal(HttpStatusCode.OK, takeOff.StatusCode);
+        Assert.Equal("success", off.GetProperty("tone").GetString());
+        Assert.Equal("The platform shows the product off sale.", off.GetProperty("message").GetString());
+        Assert.Equal("passive", off.GetProperty("status").GetString());
+        Assert.Equal("Off sale", off.GetProperty("statusLabel").GetString());
+        Assert.EndsWith("Z", off.GetProperty("statusReadAt").GetString());
+        Assert.Equal(0, off.GetProperty("badges").GetArrayLength());
+        Assert.Matches("^[0-9a-f]{32}$", off.GetProperty("nextKey").GetString()!);
+        Assert.Equal(1, fixture.Menu.Writes);
+
+        var readsBefore = fixture.Menu.Reads;
+        var page = await (await owner.GetAsync(fixture.MenuPath)).Content.ReadAsStringAsync(Ct);
+        Assert.Equal(readsBefore + 1, fixture.Menu.Reads);
+        Assert.Equal("passive", Row(page, "101").Status);
+
+        var putOn = await Json(await owner.PostFormAsync(fixture.StatusPath, Form(token, "101", "active", Key())));
+        Assert.Equal("The platform shows the product on sale.", putOn.GetProperty("message").GetString());
+        Assert.Equal("active", putOn.GetProperty("status").GetString());
+        Assert.Equal(2, fixture.Menu.Writes);
+        Assert.Equal(["101:Passive", "101:Active"], fixture.Menu.Calls.Where(c => c.Kind == "product-write").Select(c => $"{c.Target}:{c.Status}"));
+        // Every write went to the connection's own store.
+        Assert.All(fixture.Menu.Calls, c => Assert.Equal("STORE-1", c.StoreId));
+    }
+
+    /// <summary>
+    /// A write that times out and a read-back that still shows the old status: "Result uncertain" with the last read and
+    /// the advice to check the seller panel, and the next open shows the badge beside the provider's status.
+    /// </summary>
+    [Fact]
+    public async Task AnUncertainResult_IsAnsweredWithTheLastRead_AndShownOnTheNextOpen()
+    {
+        await using var fixture = await Fixture.StartAsync();
+        fixture.Menu.OnWrite = (_, _, _) => Task.FromResult(TimedOut);
+        using var owner = await fixture.SignInAsync(UserRole.Owner);
+        var token = await owner.AntiforgeryTokenAsync(AccessDenied);
+
+        var response = await owner.PostFormAsync(fixture.StatusPath, Form(token, "101", "passive", Key()));
+        var answer = await Json(response);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("warning", answer.GetProperty("tone").GetString());
+        Assert.StartsWith("Result uncertain: the platform did not confirm the change.", answer.GetProperty("message").GetString());
+        Assert.Contains("Check the platform's seller panel, or press again", answer.GetProperty("message").GetString());
+        // The status is the read-back's, never the request's.
+        Assert.Equal("active", answer.GetProperty("status").GetString());
+        var badge = Assert.Single(answer.GetProperty("badges").EnumerateArray());
+        Assert.Equal("ResultUncertain", badge.GetProperty("kind").GetString());
+        Assert.Equal("Result uncertain", badge.GetProperty("label").GetString());
+        Assert.Equal("text-bg-warning", badge.GetProperty("cssClass").GetString());
+        Assert.StartsWith("Requested: take off sale (", answer.GetProperty("request").GetString());
+        Assert.Equal(1, fixture.Menu.Writes);
+
+        var page = await (await owner.GetAsync(fixture.MenuPath)).Content.ReadAsStringAsync(Ct);
+        Assert.Equal("active", Row(page, "101").Status);
+        Assert.Equal("ResultUncertain", Row(page, "101").Badge);
+        Assert.Equal(1, fixture.Menu.Writes);
+    }
+
+    /// <summary>A press repeated with its key (no answer arrived) returns the first press's command and sends nothing more.</summary>
+    [Fact]
+    public async Task ARepeatedPress_ReturnsTheFirstCommand_AndSendsOnce()
+    {
+        await using var fixture = await Fixture.StartAsync();
+        using var owner = await fixture.SignInAsync(UserRole.Owner);
+        var token = await owner.AntiforgeryTokenAsync(AccessDenied);
+        var key = Key();
+
+        var first = await Json(await owner.PostFormAsync(fixture.StatusPath, Form(token, "101", "passive", key)));
+        var repeat = await Json(await owner.PostFormAsync(fixture.StatusPath, Form(token, "101", "passive", key)));
+
+        Assert.Equal(first.GetProperty("message").GetString(), repeat.GetProperty("message").GetString());
+        Assert.Equal(1, fixture.Menu.Writes);
+        Assert.Equal(1, fixture.Commands(fixture.AlphaId));
+    }
+
+    // ---- Helpers ---------------------------------------------------------------------------------------------------
+
+    private static string Key() => Guid.NewGuid().ToString("N");
+
+    private static KeyValuePair<string, string>[] Form(string token, string productId, string status, string key) =>
+    [
+        new("__RequestVerificationToken", token),
+        new("productId", productId),
+        new("status", status),
+        new("idempotencyKey", key)
+    ];
+
+    private static async Task<JsonElement> Json(HttpResponseMessage response)
+    {
+        Assert.Equal("application/json", response.Content.Headers.ContentType?.MediaType);
+        using var document = JsonDocument.Parse(await response.Content.ReadAsStringAsync(Ct));
+        return document.RootElement.Clone();
+    }
+
+    private static IReadOnlyList<string> MenuLinks(string html) =>
+        Regex.Matches(html, "<a[^>]*data-menu-link[^>]*>").Select(m => Regex.Match(m.Value, "href=\"([^\"]+)\"").Groups[1].Value).ToList();
+
+    /// <summary>The first rendered row of a product: its provider status and its command badge.</summary>
+    private static (string Status, string Badge) Row(string html, string productId)
+    {
+        var row = Regex.Match(html, $"<li[^>]*data-product-id=\"{Regex.Escape(productId)}\"[^>]*>(.*?)</li>", RegexOptions.Singleline);
+        Assert.True(row.Success, $"No row for product {productId}.");
+        var status = Regex.Match(row.Value, "data-status=\"([a-z]+)\"").Groups[1].Value;
+        var badge = Regex.Match(row.Value, "data-command-badge=\"([A-Za-z]+)\"");
+        return (status, badge.Success ? badge.Groups[1].Value : "none");
+    }
+
+    private sealed class Fixture : IAsyncDisposable
+    {
+        private readonly TenantSessionStorage _storage;
+        private readonly TenantSessionWebHost _web;
+
+        private Fixture(TenantSessionStorage storage, TenantSessionWebHost web, ScriptedMenuClient menu, Guid connectionId, Guid betaConnectionId)
+        {
+            _storage = storage;
+            _web = web;
+            Menu = menu;
+            ConnectionId = connectionId;
+            BetaConnectionId = betaConnectionId;
+        }
+
+        public ScriptedMenuClient Menu { get; }
+
+        public Guid ConnectionId { get; }
+
+        public Guid BetaConnectionId { get; }
+
+        public Guid AlphaId => _web.AlphaId;
+
+        public Guid BetaId => _web.BetaId;
+
+        public string MenuPath => $"/platform-management/connections/{ConnectionId:D}/menu";
+
+        public string StatusPath => MenuPath + "/product-status";
+
+        public static async Task<Fixture> StartAsync()
+        {
+            var storage = new TenantSessionStorage();
+            var menu = new ScriptedMenuClient();
+            menu.OnRead = connection => Task.FromResult(PlatformCallResult<PlatformMenu>.Success(WithSections(menu.Current(connection))));
+            menu.AddProduct("STORE-1", "101", PlatformSaleStatus.Active);
+            menu.AddProduct("STORE-1", "102", PlatformSaleStatus.Passive);
+            menu.AddProduct("STORE-1", "103", PlatformSaleStatus.Unknown);
+            menu.AddProduct("STORE-B", "101", PlatformSaleStatus.Active);
+
+            var web = await TenantSessionWebHost.StartAsync(
+                sharedDataProtectionKeys: storage.Keys,
+                configuration: new Dictionary<string, string?>
+                {
+                    ["Wasla:PlatformManagement:Enabled"] = "true",
+                    ["Wasla:PlatformManagement:TenantIds:0"] = storage.AlphaId.ToString(),
+                    ["Wasla:PlatformManagement:TenantIds:1"] = storage.BetaId.ToString(),
+                    ["AuthenticationRateLimiting:TenantLogin:PermitLimit"] = "10000"
+                },
+                configureServices: services =>
+                {
+                    services.RemoveAll<IPlatformMenuClient>();
+                    services.AddSingleton<IPlatformMenuClient>(menu);
+                },
+                storage: storage);
+
+            var alpha = Connection(storeId: "STORE-1");
+            var beta = Connection(storeId: "STORE-B");
+            web.Tenants.Seed(web.AlphaId, db => db.PlatformConnections.Add(alpha));
+            web.Tenants.Seed(web.BetaId, db => db.PlatformConnections.Add(beta));
+            return new Fixture(storage, web, menu, alpha.Id, beta.Id);
+        }
+
+        /// <summary>Two sections, product 101 is the only free option of a required sauce choice.</summary>
+        private static PlatformMenu WithSections(PlatformMenu products) => new(
+            [
+                new PlatformMenuSection("S1", "Soups", PlatformSaleStatus.Active, ["101", "103"], 1),
+                new PlatformMenuSection("S2", "Drinks", PlatformSaleStatus.Active, ["102"], 2)
+            ],
+            products.Products,
+            [],
+            [
+                new PlatformMenuModifierGroup("G1", "Sauce", PlatformSaleStatus.Unknown,
+                    [new PlatformMenuModifierOption("101", "101", PlatformSaleStatus.Active, 0m), new PlatformMenuModifierOption("102", "102", PlatformSaleStatus.Passive, 0m)],
+                    Min: 1, Max: 1)
+            ]);
+
+        public void SeedState(
+            string productId, PlatformTargetReconciliation reconciliation, PlatformTargetStatus desired, string store, PlatformCommandStatus command,
+            DateTime? observedAt = null)
+        {
+            var at = DateTime.UtcNow.AddMinutes(-2);
+            var user = Guid.Parse("27400000-0000-4000-8000-00000000d0d0");
+            _web.Tenants.Seed(_web.AlphaId, db =>
+            {
+                db.PlatformTargetStates.Add(new PlatformTargetState
+                {
+                    ConnectionId = ConnectionId,
+                    TargetKind = PlatformTargetKind.Product,
+                    ProviderTargetId = productId,
+                    StoreIdSnapshot = store,
+                    DesiredStatus = desired,
+                    DesiredVersion = 1,
+                    DesiredByUserId = user,
+                    DesiredAt = at,
+                    ObservedStatus = observedAt is null ? null : desired,
+                    ObservedAt = observedAt,
+                    Reconciliation = reconciliation,
+                    CreatedAt = at,
+                    UpdatedAt = at
+                });
+                db.PlatformCommands.Add(new PlatformCommand
+                {
+                    ConnectionId = ConnectionId,
+                    TargetKind = PlatformTargetKind.Product,
+                    ProviderTargetId = productId,
+                    TargetStatus = desired,
+                    DesiredVersion = 1,
+                    IdempotencyKey = Guid.NewGuid().ToString("N"),
+                    StoreIdSnapshot = store,
+                    SupplierIdSnapshot = "SUPPLIER-1",
+                    Status = command,
+                    RequestedByUserId = user,
+                    CreatedAt = at,
+                    UpdatedAt = at
+                });
+            });
+        }
+
+        public Guid AddConnection(FoodPlatform platform, string storeId)
+        {
+            var connection = Connection(platform, storeId: storeId);
+            _web.Tenants.Seed(_web.AlphaId, db => db.PlatformConnections.Add(connection));
+            return connection.Id;
+        }
+
+        public void Deactivate(Guid connectionId) =>
+            _web.Tenants.Seed(_web.AlphaId, db => db.PlatformConnections.Single(c => c.Id == connectionId).IsActive = false);
+
+        public int Commands(Guid tenantId)
+        {
+            using var db = new TenantDbContext(new DbContextOptionsBuilder<TenantDbContext>().UseSqlite(_web.Tenants.ConnectionStringFor(tenantId)).Options);
+            return db.PlatformCommands.Count();
+        }
+
+        public async Task<TenantSessionClient> SignInAsync(UserRole role)
+        {
+            var email = $"{role.ToString().ToLowerInvariant()}-{Guid.NewGuid():N}@example.test";
+            _web.SeedUser(_web.AlphaId, email, role);
+            var client = _web.Client(TenantSessionWebHost.AlphaHost);
+            await client.LoginAsync(email);
+            return client;
+        }
+
+        public async ValueTask DisposeAsync()
+        {
+            await _web.DisposeAsync();
+            _storage.Dispose();
+        }
+    }
+}

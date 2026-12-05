@@ -15,7 +15,8 @@ internal static class ProviderIdentifier
     public static bool Same(string first, string second) =>
         string.Equals(Canonical(first), Canonical(second), StringComparison.Ordinal);
 
-    private static string Canonical(string value)
+    /// <summary>The form <see cref="Same"/> compares, for keying a lookup by provider id.</summary>
+    public static string Canonical(string value)
     {
         var trimmed = value.Trim();
         if (trimmed.Length == 0 || !trimmed.All(char.IsAsciiDigit))
