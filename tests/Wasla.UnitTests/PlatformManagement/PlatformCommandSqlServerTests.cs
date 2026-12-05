@@ -1,5 +1,6 @@
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging.Abstractions;
 using Wasla.Application.Abstractions.PlatformManagement;
 using Wasla.Domain.Entities.TenantDb;
 using Wasla.Domain.Enums;
@@ -8,6 +9,7 @@ using Wasla.Infrastructure.Services;
 using Wasla.Integrations.Platform;
 using Wasla.Integrations.Platform.StoreMenu;
 using Wasla.UnitTests.Orders;
+using Wasla.UnitTests.Platform;
 using static Wasla.UnitTests.PlatformManagement.PlatformCommandTestKit;
 
 namespace Wasla.UnitTests.PlatformManagement;
@@ -314,6 +316,43 @@ public sealed class PlatformCommandSqlServerTests : IClassFixture<SqlServerTenan
     }
 
     // ---- Helpers ------------------------------------------------------------------------------------------------------
+
+    // ---- The menu screen's read (WAS-274) --------------------------------------------------------------------------
+
+    /// <summary>
+    /// The joined query of the stored requests and the recording through the real recorder, as SQL Server runs them: the
+    /// row's latest command of two, and a change made outside Wasla shown on the read that found it.
+    /// </summary>
+    [Fact]
+    public async Task TheMenuRead_ShowsTheLatestCommand_AndRecordsAChangeMadeOutsideWasla()
+    {
+        foreach (var target in new[] { PlatformTargetStatus.Passive, PlatformTargetStatus.Active })
+        {
+            var sent = await Service("web-1").SetProductSaleStatusAsync(new(Tenant, _connectionId, User, "P-1", target, $"press-{target}"), Ct);
+            Assert.Equal(PlatformCommandStatus.Verified, sent.Command!.Status);
+            _clock.Advance(TimeSpan.FromSeconds(1));
+        }
+        _menu.AddProduct("STORE-1", "P-1", PlatformSaleStatus.Passive);
+        var web = _database.Instance("web-2");
+        var query = new PlatformMenuQuery(
+            Gate(enabled: true, [Tenant], [Tenant]),
+            web,
+            [_menu],
+            new PlatformTargetObservationRecorder(web, _clock, NullLogger<PlatformTargetObservationRecorder>.Instance),
+            new PassthroughSecrets(),
+            new PlatformMenuReadCache(_clock),
+            _clock,
+            NullLogger<PlatformMenuQuery>.Instance);
+
+        var menu = (await query.ReadMenuAsync(new PlatformMenuReadRequest(Tenant, _connectionId), Ct)).Menu!;
+
+        var product = Assert.Single(menu.UnsectionedProducts);
+        Assert.Equal(PlatformTargetStatus.Passive, product.Status);
+        Assert.Equal(PlatformTargetReconciliation.Drifted, product.Request!.Reconciliation);
+        Assert.Equal(PlatformTargetStatus.Active, product.Request.LatestCommand!.TargetStatus);
+        using var db = _database.Open("Check");
+        Assert.Equal(_clock.UtcNow, Assert.Single(db.PlatformTargetStates).ObservedAt);
+    }
 
     private PlatformCommandService Service(string instance) => NewService(
         _database.Instance(instance),

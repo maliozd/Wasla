@@ -87,7 +87,16 @@
                             @await Html.PartialAsync("~/Areas/Tenant/Views/PlatformManagement/_BranchNotice.cshtml", new PlatformBranchNoticeViewModel(PlatformBranchText.NotOffered, NotSupported: true))
                         }
                     </div>
-                    @* WAS-274: the menu screen's link goes here, shown when connection.SupportsMenu && connection.IsActive. *@
+                    @if (connection.MenuUrl is not null)
+                    {
+                        <a class="wasla-btn wasla-btn--quiet wasla-branch-card__menu"
+                           href="@connection.MenuUrl"
+                           aria-label="@L["PlatformMenu.OpenLinkLabel", platformName]"
+                           data-menu-link>
+                            <i class="bi bi-list-ul" aria-hidden="true"></i>
+                            <span>@L["PlatformMenu.OpenLink"]</span>
+                        </a>
+                    }
                 </section>
             }
         </div>

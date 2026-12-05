@@ -393,6 +393,9 @@ public sealed partial class PlatformBranchCardWebTests
     {
         public Task<PlatformTargetObservationResult> RecordAsync(Guid tenantId, PlatformTargetObservationReport report, CancellationToken ct) =>
             throw new InvalidOperationException("the tenant database is busy");
+
+        public Task RecordProductsAsync(Guid tenantId, PlatformProductObservationsReport report, CancellationToken ct) =>
+            throw new InvalidOperationException("The branch card records one target.");
     }
 
     private sealed class AnsweringCommands(PlatformCommandResult answer) : IPlatformCommandService

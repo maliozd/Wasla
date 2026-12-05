@@ -614,6 +614,105 @@ public sealed class PlatformCommandWorkerTests : IAsyncDisposable
     }
 
     [Fact]
+    public async Task ACommandVerifiedDuringASlowBranchObservation_IsNotUndoneByIt_AndDoesNotLookLikeDrift()
+    {
+        // One platform for the Worker and the operator's request. Each read answers what the branch showed when it was
+        // asked; the Worker's first one is held open until the test releases it.
+        _store.OnWrite = null;
+        var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var reads = 0;
+        _store.OnRead = async connection =>
+        {
+            var answer = _store.Current(connection);
+            if (Interlocked.Increment(ref reads) == 1)
+            {
+                entered.TrySetResult();
+                await release.Task;
+            }
+
+            return PlatformCallResult<PlatformBranch>.Success(answer);
+        };
+
+        // The Worker asks while the branch is open.
+        var round = Process.RunRoundAsync(Ct);
+        await entered.Task.WaitAsync(Deadline, Ct);
+
+        // Meanwhile an operator closes the branch, and the platform confirms it.
+        _clock.Advance(TimeSpan.FromSeconds(2));
+        var verifiedAt = _clock.UtcNow;
+        var closed = await NewService(_databases, Gate(enabled: true, [Tenant], [Tenant]), _clock, [_store], [_menu])
+            .SetBranchStatusAsync(new(Tenant, _connectionId, WorkerSeed.User, PlatformTargetStatus.Closed, "press-1"), Ct);
+        Assert.Equal(PlatformCommandStatus.Verified, closed.Command!.Status);
+
+        // The old answer, "open", arrives last.
+        _clock.Advance(TimeSpan.FromSeconds(3));
+        release.SetResult();
+        await round.WaitAsync(Deadline, Ct);
+
+        var state = State(PlatformTargetKind.Store, "STORE-1")!;
+        Assert.Equal(
+            (PlatformTargetStatus.Closed, verifiedAt, PlatformTargetReconciliation.InSync),
+            (state.ObservedStatus, state.ObservedAt, state.Reconciliation));
+        Assert.Empty(Process.Logs.Containing("Platform target drifted"));
+
+        // A change made outside Wasla after the command is still drift.
+        _store.Branches["STORE-1"] = PlatformBranchStatus.Open;
+        await RoundAtAsync(TimeSpan.FromMinutes(5));
+
+        state = State(PlatformTargetKind.Store, "STORE-1")!;
+        Assert.Equal((PlatformTargetStatus.Open, Start.AddMinutes(5)), (state.ObservedStatus, state.ObservedAt));
+        Assert.Equal(PlatformTargetReconciliation.Drifted, state.Reconciliation);
+        Assert.Single(Process.Logs.Containing("Platform target drifted"));
+        Assert.Equal(1, _store.Writes);
+    }
+
+    [Fact]
+    public async Task AnOldReadThatStartedDuringTheVerifyingRead_DoesNotLookLikeDrift()
+    {
+        // The Unknown case: the write takes effect late. The Worker's verifying read is under way when it does.
+        await RoundAtAsync(TimeSpan.Zero);
+        PlatformCommand command = null!;
+        _databases.Seed(Tenant, db =>
+        {
+            db.PlatformTargetStates.RemoveRange(db.PlatformTargetStates);
+            db.SaveChanges();
+            command = WorkerSeed.Unknown(db, _connectionId, Start, PlatformTargetKind.Store, "STORE-1", PlatformTargetStatus.Closed);
+        });
+        var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        _store.OnRead = async connection =>
+        {
+            entered.TrySetResult();
+            await release.Task;
+            return PlatformCallResult<PlatformBranch>.Success(_store.Current(connection));
+        };
+        _clock.UtcNow = Start.AddSeconds(15);
+        var round = Process.RunRoundAsync(Ct);
+        await entered.Task.WaitAsync(Deadline, Ct);
+
+        // A screen asks meanwhile and is still told "open"; then the write takes effect and the verifying read ends.
+        var screenReadAt = Start.AddSeconds(17);
+        _store.Branches["STORE-1"] = PlatformBranchStatus.Closed;
+        _clock.UtcNow = Start.AddSeconds(20);
+        release.SetResult();
+        await round.WaitAsync(Deadline, Ct);
+        Assert.Equal(PlatformCommandStatus.Verified, Read(command.Id).Status);
+
+        // The screen's old answer is recorded last.
+        await using var scope = Process.Services.CreateAsyncScope();
+        var recorded = await scope.ServiceProvider.GetRequiredService<IPlatformTargetObservationRecorder>().RecordAsync(
+            Tenant,
+            new(_connectionId, PlatformTargetKind.Store, "STORE-1", "STORE-1", "SUPPLIER-1", PlatformTargetStatus.Open, screenReadAt),
+            Ct);
+
+        Assert.Equal(PlatformTargetObservationResult.NotRecorded, recorded);
+        var state = State(PlatformTargetKind.Store, "STORE-1")!;
+        Assert.Equal((PlatformTargetStatus.Closed, PlatformTargetReconciliation.InSync), (state.ObservedStatus, state.Reconciliation));
+        Assert.Empty(Process.Logs.Containing("Platform target drifted"));
+    }
+
+    [Fact]
     public async Task BranchObservation_RunsWhileTheTenantsOrderSyncIsOff()
     {
         _databases.Seed(Tenant, db => db.TenantOperationalSettings.Add(new TenantOperationalSettings

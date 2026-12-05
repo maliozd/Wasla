@@ -216,6 +216,9 @@ internal sealed class PlatformCommandRound
         IPlatformStoreClient store,
         CancellationToken ct)
     {
+        // The time the read starts, as the branch screen's read does: a command verified while a slow read was under way is
+        // then newer than the read, which cannot undo it or look like drift.
+        var readAt = Now();
         var read = await PlatformTargetReader
             .ReadBranchAsync(store, connection.ToProviderContext(_secretManager), ct)
             .ConfigureAwait(false);
@@ -241,7 +244,7 @@ internal sealed class PlatformCommandRound
                     connection.StoreId,
                     connection.SupplierId,
                     status,
-                    Now()),
+                    readAt),
                 ct)
             .ConfigureAwait(false);
         return result != PlatformTargetObservationResult.NotRecorded;
