@@ -163,8 +163,8 @@ The approved Wasla logo is the orange (`#E87342`) lowercase "wasla" wordmark. It
 
 | File | Role |
 | --- | --- |
-| `docs/brand/wasla-logo-source.svg` | The approved master, unchanged: a 612 × 792 page with a white background. Not served. |
-| `src/Wasla.Web/wwwroot/images/brand/wasla-logo.svg` | The canonical production asset, derived from the master by two changes only: the `viewBox` is cropped to the wordmark (`213.9 255.4 184.3 68.1`, aspect ratio about 2.71) and the two white background rectangles are removed so it sits on any surface. The glyph paths, transforms and colour are byte-identical. |
+| `docs/brand/wasla-logo-source.svg` | The approved master: a 612 × 792 page with a white background. Not served. Its glyphs were corrected on 2026-12-06 (smoothed outlines, lower counters in the a, rebalanced letter spacing) and match the Figma `Logo/Wasla` component. |
+| `src/Wasla.Web/wwwroot/images/brand/wasla-logo.svg` | The canonical production asset, derived from the master by two changes only: the `viewBox` is cropped to the wordmark (`213.9 255.4 180.14 68.1`, aspect ratio about 2.65) and the two white background rectangles are removed so it sits on any surface. The glyph paths, transforms and colour are byte-identical. |
 
 Rules:
 
