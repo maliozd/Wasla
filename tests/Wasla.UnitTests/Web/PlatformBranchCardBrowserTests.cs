@@ -41,6 +41,16 @@ public sealed class PlatformBranchCardBrowserTests : IAsyncLifetime
         };
         """;
 
+    // Makes the page stop following a command 1.5 s after it started (the page's own limit is ten minutes), so a test can
+    // let the following run out while the tab is hidden.
+    private const string ShortFollowing = """
+        Object.defineProperty(window, 'waslaPlatformBranchOptions', {
+          configurable: true,
+          get() { return window.__branchOptions; },
+          set(value) { if (value) value.followMaxMs = 1500; window.__branchOptions = value; }
+        });
+        """;
+
     private static readonly PlatformWeeklyHours Week = new(
     [
         new(DayOfWeek.Monday, new TimeOnly(10, 0), new TimeOnly(22, 0)),
@@ -245,6 +255,50 @@ public sealed class PlatformBranchCardBrowserTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task BackInTheTab_AfterTheFollowingRanOutWhileHidden_TheCardReadsWaslaAgain_AndShowsTheResult()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        _store.OnWrite = (_, _) => Task.FromResult(PlatformCommandTestKit.Ok);
+        await using var browser = await BrowserAsync("tr-TR", 1440, 900, ct, ShortFollowing);
+        await LoadAsync(browser, ct);
+        await ClickAsync(browser, "close", ct);
+        await DialogAsync(browser, ct);
+        await AcceptAsync(browser, ct);
+        Assert.True(await browser.WaitForAsync("!!document.querySelector('[data-command-badge=\"AwaitingVerification\"]')", TimeSpan.FromSeconds(15), ct),
+            (_host.ServerErrors ?? "") + " Awaiting verification was not shown.");
+
+        // The tab is hidden: nothing is checked, and the following runs out (1.5 s here) at its first due check.
+        await SetTabHiddenAsync(browser, hidden: true, ct);
+        var checks = await browser.EvaluateAsync<int>("window.__checks", ct);
+
+        // Meanwhile the Worker's verification read shows the branch closed.
+        _store.Branches[TenantVisualWebHost.TrendyolStoreId] = PlatformBranchStatus.Closed;
+        await VerifyAsTheWorkerAsync(PlatformTargetStatus.Closed, ct);
+        Assert.False(await browser.WaitForAsync($"window.__checks > {checks}", TimeSpan.FromSeconds(7), ct), "A hidden tab checked the command.");
+        var card = await CardAsync(browser, ct);
+        Assert.Equal("Open", card.GetProperty("observed").GetString());
+        Assert.Equal(["close"], Disabled(card));
+        var providerReads = _store.Reads;
+
+        // Back in the tab: the card reads Wasla at once and shows the result, without a reload or a provider read.
+        await SetTabHiddenAsync(browser, hidden: false, ct);
+        await WaitObservedAsync(browser, "Closed", ct);
+
+        card = await CardAsync(browser, ct);
+        Assert.Equal("Success", card.GetProperty("feedback").GetString());
+        Assert.Equal(Resource("tr-TR", "PlatformManagement.Command.VerifiedClosed"), card.GetProperty("feedbackText").GetString());
+        Assert.Empty(card.GetProperty("badges").EnumerateArray());
+        Assert.Equal(["open"], Actions(card));
+        Assert.Empty(Disabled(card));
+        Assert.False(card.GetProperty("following").GetBoolean());
+        await WaitAnnouncedAsync(browser, Resource("tr-TR", "PlatformManagement.Command.VerifiedClosed"), ct);
+        Assert.Equal(checks + 1, await browser.EvaluateAsync<int>("window.__checks", ct));
+        Assert.Equal(1, await browser.EvaluateAsync<int>("window.__reads", ct));
+        Assert.Equal(providerReads, _store.Reads);
+        Assert.Null(_host.ServerErrorsFor(Page));
+    }
+
+    [Fact]
     public async Task Refresh_AddsNoListener_AndARefreshBehindAnOpenConfirmation_DoesNotBreakIt()
     {
         var ct = TestContext.Current.CancellationToken;
@@ -399,13 +453,28 @@ public sealed class PlatformBranchCardBrowserTests : IAsyncLifetime
 
     // ---- Helpers -------------------------------------------------------------------------------------------------------
 
-    private async Task<HeadlessChromium> BrowserAsync(string culture, int width, int height, CancellationToken ct)
+    private async Task<HeadlessChromium> BrowserAsync(string culture, int width, int height, CancellationToken ct, string? extraScript = null)
     {
         var browser = await _host.BrowserAsync(culture, width, height, mobile: width < 992, ct);
         if (browser is null)
             Assert.Skip($"No Chromium browser found; set {HeadlessChromium.BrowserVariable} to run the branch card checks.");
-        return await browser.SetUpAsync(started => started.AddScriptBeforePageScriptsAsync(Recorder, ct));
+        return await browser.SetUpAsync(started => started.AddScriptBeforePageScriptsAsync(Recorder + (extraScript ?? string.Empty), ct));
     }
+
+    /// <summary>Hides or shows the tab as the page sees it (document.hidden and a visibilitychange event).</summary>
+    private static async Task SetTabHiddenAsync(HeadlessChromium browser, bool hidden, CancellationToken ct) =>
+        Assert.Equal(hidden, await browser.EvaluateAsync<bool>($$"""
+            (() => {
+              window.__tabHidden = {{(hidden ? "true" : "false")}};
+              if (!window.__tabPatched) {
+                window.__tabPatched = true;
+                Object.defineProperty(document, 'hidden', { configurable: true, get: () => window.__tabHidden === true });
+                Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => window.__tabHidden === true ? 'hidden' : 'visible' });
+              }
+              document.dispatchEvent(new Event('visibilitychange'));
+              return document.hidden;
+            })()
+            """, ct));
 
     private async Task LoadAsync(HeadlessChromium browser, CancellationToken ct)
     {

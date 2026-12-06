@@ -314,6 +314,7 @@ On Stage every write took effect 1 to 8 seconds after the request, while the req
   - Every answer says whether to ask again: the region's `data-branch-follow-url` or the JSON's `inProgress`. A page stops after ten minutes whatever the answers say (`PlatformCommandFollow.MaxMinutes`).
 - **When the result is final** the screen updates itself without a reload. `Verified` shows the new status, which is the Worker's read, with the confirmation message. A failed or cancelled command shows its reason, and a command whose time ran out shows "Sonuç belirsiz". The result is announced once, and the checks stop.
 - **Reload.** A page opened or reloaded while a command is under way renders it as under way, with the message, the badge and the disabled actions, and follows it again.
+- **Back in the tab.** A hidden tab checks nothing, and its following may run out meanwhile. When the tab becomes visible again, every branch card and product row that still shows a command under way asks Wasla at once, its time limit starts again, and the screen shows the result if there is one.
 
 ### A2 implementation notes (WAS-273)
 

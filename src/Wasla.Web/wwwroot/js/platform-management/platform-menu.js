@@ -5,7 +5,9 @@
 // only when that read is newer than the one the row shows. A badge says what became of a request, never the status.
 // While a product's command is under way (WAS-280: the answer's inProgress, or data-in-progress on a row the server
 // rendered) the product's actions stay disabled and the screen asks statusUrl again every followIntervalMs. That check
-// reads Wasla's database only, never the platform, and its answer says whether to keep asking.
+// reads Wasla's database only, never the platform, and its answer says whether to keep asking. When the tab becomes
+// visible again, every product still shown under way is checked at once, also after its following stopped at followMaxMs
+// while the tab was hidden.
 // All text comes from window.waslaPlatformMenuOptions.messages or the answer; nothing here is a UI sentence.
 (function (global) {
   "use strict";
@@ -424,5 +426,20 @@
       followed.add(productId);
       startFollowing(productId);
     }
+  });
+
+  // Back in the tab: every product still shown under way is checked at once, and its time limit starts again. A hidden
+  // tab checks nothing, and its following may have stopped meanwhile (WAS-280).
+  document.addEventListener("visibilitychange", function () {
+    if (document.hidden) return;
+    const due = new Set();
+    rows.forEach(function (row) {
+      if (inProgress(row)) due.add(row.getAttribute("data-product-id"));
+    });
+    due.forEach(function (productId) {
+      stopFollowing(productId);
+      followOf(productId).since = Date.now();
+      check(productId);
+    });
   });
 })(window);

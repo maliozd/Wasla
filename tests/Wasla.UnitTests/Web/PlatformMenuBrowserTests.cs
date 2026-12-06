@@ -46,6 +46,16 @@ public sealed class PlatformMenuBrowserTests
         };
         """;
 
+    // Makes the page stop following a command 1.5 s after it started (the page's own limit is ten minutes), so a test can
+    // let the following run out while the tab is hidden.
+    private const string ShortFollowing = """
+        Object.defineProperty(window, 'waslaPlatformMenuOptions', {
+          configurable: true,
+          get() { return window.__menuOptions; },
+          set(value) { if (value) value.followMaxMs = 1500; window.__menuOptions = value; }
+        });
+        """;
+
     private static readonly IReadOnlyDictionary<string, string> Names = new Dictionary<string, string>
     {
         ["p-ayran"] = "Ayran",
@@ -381,6 +391,61 @@ public sealed class PlatformMenuBrowserTests
         Assert.Null(host.ServerErrors);
     }
 
+    [Fact]
+    public async Task BackInTheTab_AfterTheFollowingRanOutWhileHidden_TheRowReadsWaslaAgain_AndShowsTheResult()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var menu = Menu();
+        menu.OnWrite = (_, _, _) => Task.FromResult(PlatformCommandTestKit.TimedOut);
+        await using var host = await TenantVisualWebHost.StartAsync(
+            configuration: new Dictionary<string, string?>
+            {
+                ["Wasla:PlatformManagement:Enabled"] = "true",
+                ["Wasla:PlatformManagement:TenantIds:0"] = TenantVisualWebHost.TenantId.ToString()
+            },
+            configureServices: services =>
+            {
+                services.RemoveAll<IPlatformMenuClient>();
+                services.AddSingleton<IPlatformMenuClient>(menu);
+            });
+        var path = $"/platform-management/connections/{await ConnectionIdAsync(host, ct):D}/menu";
+        await using var browser = await OpenAsync(host, path, "tr-TR", 1280, "light", ct, ShortFollowing);
+        const string soupOff = "[data-product-id=\"p-soup\"] [data-product-action=\"passive\"]";
+        await FocusAsync(browser, soupOff, ct);
+        await browser.PressKeyAsync("Enter", shift: false, ct);
+        await ConfirmByKeyboardAsync(browser, shownBefore: 0, "tr-TR", ct);
+        Assert.True(await browser.WaitForAsync("!!document.querySelector('[data-product-id=\"p-soup\"] [data-command-badge=\"AwaitingVerification\"]')", Wait, ct),
+            $"Awaiting verification was not shown. {host.ServerErrors}");
+
+        // The tab is hidden: nothing is checked, and the following runs out (1.5 s here) at its first due check.
+        await SetTabHiddenAsync(browser, hidden: true, ct);
+        var checks = await browser.EvaluateAsync<int>("window.__checks", ct);
+
+        // Meanwhile no Worker reads the command, so its next read becomes overdue.
+        await OverdueAsWithoutAWorkerAsync(host, "p-soup", ct);
+        Assert.False(await browser.WaitForAsync($"window.__checks > {checks}", TimeSpan.FromSeconds(7), ct), "A hidden tab checked the command.");
+        Assert.Equal(1, await browser.EvaluateAsync<int>("document.querySelectorAll('[data-product-id=\"p-soup\"] [data-command-badge=\"AwaitingVerification\"]').length", ct));
+        Assert.All(await SoupActionsAsync(browser, ct), a => Assert.True(a.Disabled, "An action of the product under way is not disabled while hidden."));
+        var reads = menu.Reads;
+
+        // Back in the tab: the row reads Wasla at once and shows the result, without a reload or a provider read.
+        await SetTabHiddenAsync(browser, hidden: false, ct);
+        var uncertain = Resource("tr-TR", "PlatformManagement.Command.ResultUncertain");
+        Assert.True(await browser.WaitForAsync(
+                $"document.querySelector('[data-product-id=\"p-soup\"] [data-product-message]').textContent === {Js(uncertain)}"
+                + " && !!document.querySelector('[data-product-id=\"p-soup\"] [data-command-badge=\"ResultUncertain\"]')",
+                Wait, ct),
+            $"The row did not read Wasla again when the tab came back. {host.ServerErrors}");
+        Assert.True(await browser.WaitForAsync(
+                $"document.querySelector('[data-menu-announcer]').textContent === {Js(Format("tr-TR", "PlatformMenu.ProductAnnouncement", "Mercimek Çorbası", uncertain))}", Wait, ct),
+            "The uncertain result was not announced.");
+        Assert.All(await SoupActionsAsync(browser, ct), a => Assert.False(a.Disabled, "An action stayed disabled after the result."));
+        Assert.Equal(checks + 1, await browser.EvaluateAsync<int>("window.__checks", ct));
+        Assert.Equal(reads, menu.Reads);
+        Assert.Equal(["p-soup:Passive"], Writes(menu));
+        Assert.Null(host.ServerErrors);
+    }
+
     // ---- Helpers ---------------------------------------------------------------------------------------------------
 
     /// <summary>
@@ -491,7 +556,8 @@ public sealed class PlatformMenuBrowserTests
         Assert.True(await browser.WaitForAsync($"window.__hidden === {shownBefore + 1}", Wait, ct), $"{label}: the confirmation did not close.");
     }
 
-    private static async Task<HeadlessChromium> OpenAsync(TenantVisualWebHost host, string path, string culture, int width, string theme, CancellationToken ct)
+    private static async Task<HeadlessChromium> OpenAsync(
+        TenantVisualWebHost host, string path, string culture, int width, string theme, CancellationToken ct, string? extraScript = null)
     {
         var browser = await host.BrowserAsync(culture, width, 860, mobile: width < 992, ct);
         if (browser is null)
@@ -502,7 +568,7 @@ public sealed class PlatformMenuBrowserTests
             await started.SetSystemColorSchemeAsync(theme, ct);
             await started.NavigateAsync(new Uri(host.BaseAddress, "/css/site.css"), ct);
             await started.EvaluateAsync<bool>($"(() => {{ localStorage.clear(); localStorage.setItem('{TenantThemeKey}', '{theme}'); return true; }})()", ct);
-            await started.AddScriptBeforePageScriptsAsync(Instrumentation, ct);
+            await started.AddScriptBeforePageScriptsAsync(Instrumentation + (extraScript ?? string.Empty), ct);
             try
             {
                 await started.NavigateAsync(new Uri(host.BaseAddress, path), ct);
@@ -518,6 +584,21 @@ public sealed class PlatformMenuBrowserTests
                 $"The menu did not finish loading. {host.ServerErrors}");
         });
     }
+
+    /// <summary>Hides or shows the tab as the page sees it (document.hidden and a visibilitychange event).</summary>
+    private static async Task SetTabHiddenAsync(HeadlessChromium browser, bool hidden, CancellationToken ct) =>
+        Assert.Equal(hidden, await browser.EvaluateAsync<bool>($$"""
+            (() => {
+              window.__tabHidden = {{(hidden ? "true" : "false")}};
+              if (!window.__tabPatched) {
+                window.__tabPatched = true;
+                Object.defineProperty(document, 'hidden', { configurable: true, get: () => window.__tabHidden === true });
+                Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => window.__tabHidden === true ? 'hidden' : 'visible' });
+              }
+              document.dispatchEvent(new Event('visibilitychange'));
+              return document.hidden;
+            })()
+            """, ct));
 
     private static string Js(string value) => JsonSerializer.Serialize(value);
 
