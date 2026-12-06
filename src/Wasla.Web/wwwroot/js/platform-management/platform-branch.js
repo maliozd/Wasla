@@ -5,8 +5,8 @@
 //   asks that address again every followIntervalMs, and it answers the region from Wasla's database only, never from the
 //   platform. The region the server answers says whether to keep asking; a page opened or reloaded meanwhile follows the
 //   command again the same way. The branch's actions stay disabled (aria-disabled) while it is under way. When the tab
-//   becomes visible again, a card still showing a command under way asks at once, also after its following stopped at
-//   followMaxMs while the tab was hidden.
+//   becomes visible again, or the browser is back online, a card still showing a command under way asks at once, also
+//   after its following stopped at followMaxMs while the tab was hidden or the network was down.
 //   Open posts the card's form at once; Close asks first in the shared confirmation dialog (wasla-confirm.js). The form
 //   carries the idempotency key the server rendered, so a repeated post of the same form is one command.
 //   The server answers HTML: a read replaces the card's body, a command its status region. The listeners live on the
@@ -386,9 +386,10 @@
     root.querySelectorAll("[data-branch-card][data-read-url]").forEach(function (card) { read(card, false); });
   }
 
-  // Back in the tab: every card that still shows a command under way asks Wasla at once, and its time limit starts again.
-  // A hidden tab checks nothing, and its following may have stopped meanwhile (WAS-280).
-  function recheckVisible() {
+  // Back in the tab, or back online: every card that still shows a command under way asks Wasla at once, and its time
+  // limit starts again. A hidden tab checks nothing and an offline one fails, so its following may have stopped
+  // meanwhile (WAS-280).
+  function recheckUnderWay() {
     if (document.hidden) return;
     root.querySelectorAll("[data-branch-card]").forEach(function (card) {
       const url = followUrlOf(card);
@@ -407,5 +408,6 @@
   global.addEventListener("pageshow", function (event) {
     if (event.persisted) readAll();
   });
-  document.addEventListener("visibilitychange", recheckVisible);
+  document.addEventListener("visibilitychange", recheckUnderWay);
+  global.addEventListener("online", recheckUnderWay);
 })(window);

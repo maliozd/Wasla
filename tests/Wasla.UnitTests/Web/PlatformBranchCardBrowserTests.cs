@@ -31,12 +31,16 @@ public sealed class PlatformBranchCardBrowserTests : IAsyncLifetime
         window.__posts = [];
         window.__reads = 0;
         window.__checks = 0;
+        window.__checksDone = 0;
         const realFetch = window.fetch.bind(window);
         window.fetch = (url, options) => {
           const text = String((url && url.url) || url);
           if (options && options.method === 'POST') window.__posts.push({ url: text, body: String(options.body || '') });
           else if (text.endsWith('/branch')) window.__reads++;
-          else if (text.indexOf('/branch/status?command=') !== -1) window.__checks++;
+          else if (text.indexOf('/branch/status?command=') !== -1) {
+            window.__checks++;
+            return realFetch(url, options).finally(() => { window.__checksDone++; });
+          }
           return realFetch(url, options);
         };
         """;
@@ -267,8 +271,10 @@ public sealed class PlatformBranchCardBrowserTests : IAsyncLifetime
         Assert.True(await browser.WaitForAsync("!!document.querySelector('[data-command-badge=\"AwaitingVerification\"]')", TimeSpan.FromSeconds(15), ct),
             (_host.ServerErrors ?? "") + " Awaiting verification was not shown.");
 
-        // The tab is hidden: nothing is checked, and the following runs out (1.5 s here) at its first due check.
+        // The tab is hidden: nothing is checked, and the following runs out (1.5 s here) at its first due check. A check
+        // that started before the tab was hidden finishes first, so it reads the command before the Worker's result.
         await SetTabHiddenAsync(browser, hidden: true, ct);
+        await WaitChecksSettledAsync(browser, ct);
         var checks = await browser.EvaluateAsync<int>("window.__checks", ct);
 
         // Meanwhile the Worker's verification read shows the branch closed.
@@ -297,6 +303,188 @@ public sealed class PlatformBranchCardBrowserTests : IAsyncLifetime
         Assert.Equal(providerReads, _store.Reads);
         Assert.Null(_host.ServerErrorsFor(Page));
     }
+
+    // ---- WAS-280 night checks: network outage, tab return, Arabic phone and keyboard ---------------------------------
+
+    [Fact]
+    public async Task NetworkOutage_WhileAwaitingVerification_TheCardShowsTheResultByItselfOnceTheNetworkIsBack()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        _store.OnWrite = (_, _) => Task.FromResult(PlatformCommandTestKit.Ok);
+        await using var browser = await BrowserAsync("tr-TR", 1440, 900, ct);
+        await LoadAsync(browser, ct);
+        await PressCloseAndAwaitAsync(browser, ct);
+
+        // The connection drops: the next check fails, and the Worker verifies the command meanwhile.
+        await browser.SetOfflineAsync(true, ct);
+        await WaitChecksSettledAsync(browser, ct);
+        var checks = await browser.EvaluateAsync<int>("window.__checks", ct);
+        Assert.True(await browser.WaitForAsync($"window.__checks > {checks} && window.__checksDone === window.__checks", TimeSpan.FromSeconds(15), ct),
+            "No check was tried while offline.");
+        _store.Branches[TenantVisualWebHost.TrendyolStoreId] = PlatformBranchStatus.Closed;
+        await VerifyAsTheWorkerAsync(PlatformTargetStatus.Closed, ct);
+        var offline = await CardAsync(browser, ct);
+        Assert.Equal("Open", offline.GetProperty("observed").GetString());
+        Assert.Equal(["close"], Disabled(offline));
+        Assert.True(offline.GetProperty("following").GetBoolean());
+
+        // Back online: the card shows the result without a reload, its actions open and the checks stop.
+        await browser.SetOfflineAsync(false, ct);
+        await WaitObservedAsync(browser, "Closed", ct);
+        var card = await CardAsync(browser, ct);
+        Assert.Equal("Success", card.GetProperty("feedback").GetString());
+        Assert.Equal(Resource("tr-TR", "PlatformManagement.Command.VerifiedClosed"), card.GetProperty("feedbackText").GetString());
+        Assert.Empty(Disabled(card));
+        Assert.False(card.GetProperty("following").GetBoolean());
+        var after = await browser.EvaluateAsync<int>("window.__checks", ct);
+        Assert.False(await browser.WaitForAsync($"window.__checks > {after}", TimeSpan.FromSeconds(7), ct), "The card kept checking after the result.");
+        Assert.Equal(1, await browser.EvaluateAsync<int>("window.__reads", ct));
+        Assert.Null(_host.ServerErrorsFor(Page));
+    }
+
+    [Fact]
+    public async Task NetworkOutage_LongerThanTheFollowing_TheCardReadsWaslaAgainWhenTheNetworkIsBack()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        _store.OnWrite = (_, _) => Task.FromResult(PlatformCommandTestKit.Ok);
+        await using var browser = await BrowserAsync("tr-TR", 1440, 900, ct, ShortFollowing);
+        await LoadAsync(browser, ct);
+        await PressCloseAndAwaitAsync(browser, ct);
+
+        // Offline past the following's limit (1.5 s here, ten minutes on a real page): the following ends at its next due
+        // check, which fails. Then the Worker verifies the command.
+        await browser.SetOfflineAsync(true, ct);
+        await WaitFollowingStoppedAsync(browser, ct);
+        _store.Branches[TenantVisualWebHost.TrendyolStoreId] = PlatformBranchStatus.Closed;
+        await VerifyAsTheWorkerAsync(PlatformTargetStatus.Closed, ct);
+
+        // Back online, tab visible all along: the card should read Wasla again and show the result without a reload.
+        await browser.SetOfflineAsync(false, ct);
+        Assert.True(await browser.WaitForAsync(
+                "document.querySelector('[data-branch-observed]').getAttribute('data-branch-observed') === 'Closed'", TimeSpan.FromSeconds(15), ct),
+            (_host.ServerErrors ?? "") + " After the network came back the card still showed the command under way (no reload).");
+        var card = await CardAsync(browser, ct);
+        Assert.Equal("Success", card.GetProperty("feedback").GetString());
+        Assert.Equal(Resource("tr-TR", "PlatformManagement.Command.VerifiedClosed"), card.GetProperty("feedbackText").GetString());
+        Assert.Empty(Disabled(card));
+        Assert.False(card.GetProperty("following").GetBoolean());
+        var after = await browser.EvaluateAsync<int>("window.__checks", ct);
+        Assert.False(await browser.WaitForAsync($"window.__checks > {after}", TimeSpan.FromSeconds(7), ct), "The card kept checking after the result.");
+        Assert.Equal(1, await browser.EvaluateAsync<int>("window.__reads", ct));
+        Assert.Null(_host.ServerErrorsFor(Page));
+    }
+
+    [Fact]
+    public async Task TabReturn_TheResultIsAnnouncedOnce_AndTheChecksStop()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        _store.OnWrite = (_, _) => Task.FromResult(PlatformCommandTestKit.Ok);
+        await using var browser = await BrowserAsync("tr-TR", 1440, 900, ct);
+        await LoadAsync(browser, ct);
+        await PressCloseAndAwaitAsync(browser, ct);
+        await RecordAnnouncementsAsync(browser, "[data-wasla-confirm-announcer]", ct);
+
+        // Hidden while the Worker verifies: a hidden tab asks nothing (a check started before it was hidden finishes first).
+        await SetTabHiddenAsync(browser, hidden: true, ct);
+        await WaitChecksSettledAsync(browser, ct);
+        var checks = await browser.EvaluateAsync<int>("window.__checks", ct);
+        _store.Branches[TenantVisualWebHost.TrendyolStoreId] = PlatformBranchStatus.Closed;
+        await VerifyAsTheWorkerAsync(PlatformTargetStatus.Closed, ct);
+        Assert.False(await browser.WaitForAsync($"window.__checks > {checks}", TimeSpan.FromSeconds(7), ct), "A hidden tab checked the command.");
+
+        // Back in the tab within the following's limit: one check, the result, one announcement, then no more checks.
+        await SetTabHiddenAsync(browser, hidden: false, ct);
+        await WaitObservedAsync(browser, "Closed", ct);
+        var verified = Resource("tr-TR", "PlatformManagement.Command.VerifiedClosed");
+        await WaitAnnouncedAsync(browser, verified, ct);
+        Assert.False(await browser.WaitForAsync($"window.__checks > {checks + 1}", TimeSpan.FromSeconds(7), ct), "The card kept checking after the result.");
+        Assert.Equal(checks + 1, await browser.EvaluateAsync<int>("window.__checks", ct));
+        Assert.Equal(1, await browser.EvaluateAsync<int>($"window.__said.filter(t => t === {JsonSerializer.Serialize(verified)}).length", ct));
+        Assert.Null(_host.ServerErrorsFor(Page));
+    }
+
+    [Fact]
+    public async Task Arabic_AtPhoneWidth_TheAwaitingMessageFits_AndTheDisabledActionSendsNothingByKeyboard()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        _store.OnWrite = (_, _) => Task.FromResult(PlatformCommandTestKit.Ok);
+        await using var browser = await BrowserAsync("ar-SA", 390, 844, ct);
+        await LoadAsync(browser, ct);
+        await PressCloseAndAwaitAsync(browser, ct);
+
+        var layout = await browser.EvaluateAsync<JsonElement>("""
+            (() => {
+              const width = document.documentElement.clientWidth;
+              const message = document.querySelector('[data-branch-feedback]');
+              const box = message.getBoundingClientRect();
+              const close = document.querySelector('[data-branch-action="close"]');
+              const c = close.getBoundingClientRect();
+              return {
+                dir: document.documentElement.getAttribute('dir'),
+                overflow: document.documentElement.scrollWidth > width,
+                messageInside: box.left >= 0 && box.right <= width,
+                message: message.textContent.trim(),
+                closeInside: c.left >= 0 && c.right <= width,
+                closeDisabled: close.getAttribute('aria-disabled') === 'true'
+              };
+            })()
+            """, ct);
+        Assert.Equal("rtl", layout.GetProperty("dir").GetString());
+        Assert.False(layout.GetProperty("overflow").GetBoolean(), "The page scrolls sideways while awaiting verification.");
+        Assert.True(layout.GetProperty("messageInside").GetBoolean(), "The awaiting message runs off the screen.");
+        Assert.Equal(Resource("ar-SA", "PlatformManagement.Command.AwaitingVerification"), layout.GetProperty("message").GetString());
+        Assert.True(layout.GetProperty("closeInside").GetBoolean());
+        Assert.True(layout.GetProperty("closeDisabled").GetBoolean());
+
+        // Enter and Space on the disabled action: no confirmation, no command.
+        await FocusAsync(browser, "[data-branch-action=\"close\"]", ct);
+        await browser.PressKeyAsync("Enter", shift: false, ct);
+        Assert.False(await browser.WaitForAsync("!!document.querySelector('#waslaConfirmDialog.show')", TimeSpan.FromSeconds(1), ct), "Enter on a disabled Close asked to confirm.");
+        await browser.PressKeyAsync(" ", shift: false, ct);
+        Assert.False(await browser.WaitForAsync("!!document.querySelector('#waslaConfirmDialog.show')", TimeSpan.FromSeconds(1), ct), "Space on a disabled Close asked to confirm.");
+        Assert.Equal(1, await PostsAsync(browser, ct));
+        Assert.Equal(1, _store.Writes);
+        Assert.Null(_host.ServerErrorsFor(Page));
+    }
+
+    /// <summary>Waits until the page has stopped following: no new check for seven seconds after the last one finished.</summary>
+    private static async Task WaitFollowingStoppedAsync(HeadlessChromium browser, CancellationToken ct)
+    {
+        for (var i = 0; i < 6; i++)
+        {
+            await WaitChecksSettledAsync(browser, ct);
+            var checks = await browser.EvaluateAsync<int>("window.__checks", ct);
+            if (!await browser.WaitForAsync($"window.__checks > {checks}", TimeSpan.FromSeconds(7), ct))
+                return;
+        }
+
+        Assert.Fail("The page kept checking past its limit.");
+    }
+
+    /// <summary>Waits until no check the page started is still on its way.</summary>
+    private static async Task WaitChecksSettledAsync(HeadlessChromium browser, CancellationToken ct) =>
+        Assert.True(await browser.WaitForAsync("window.__checksDone === window.__checks", TimeSpan.FromSeconds(15), ct), "A check never finished.");
+
+    private async Task PressCloseAndAwaitAsync(HeadlessChromium browser, CancellationToken ct)
+    {
+        await ClickAsync(browser, "close", ct);
+        await DialogAsync(browser, ct);
+        await AcceptAsync(browser, ct);
+        Assert.True(await browser.WaitForAsync("!!document.querySelector('[data-command-badge=\"AwaitingVerification\"]')", TimeSpan.FromSeconds(15), ct),
+            (_host.ServerErrors ?? "") + " Awaiting verification was not shown.");
+    }
+
+    /// <summary>Records every non-empty text the live region announces from now on, in window.__said.</summary>
+    private static async Task RecordAnnouncementsAsync(HeadlessChromium browser, string selector, CancellationToken ct) =>
+        Assert.True(await browser.EvaluateAsync<bool>($$"""
+            (() => {
+              window.__said = [];
+              const region = document.querySelector({{JsonSerializer.Serialize(selector)}});
+              new MutationObserver(() => { const text = region.textContent; if (text) window.__said.push(text); })
+                .observe(region, { childList: true, characterData: true, subtree: true });
+              return true;
+            })()
+            """, ct));
 
     [Fact]
     public async Task Refresh_AddsNoListener_AndARefreshBehindAnOpenConfirmation_DoesNotBreakIt()

@@ -36,12 +36,16 @@ public sealed class PlatformMenuBrowserTests
         window.__shown = 0;
         window.__hidden = 0;
         window.__checks = 0;
+        window.__checksDone = 0;
         document.addEventListener('shown.bs.modal', function () { window.__shown++; });
         document.addEventListener('hidden.bs.modal', function () { window.__hidden++; });
         const realFetch = window.fetch.bind(window);
         window.fetch = (url, options) => {
           const text = String((url && url.url) || url);
-          if ((!options || !options.method || options.method === 'GET') && text.indexOf('/menu/product-status?') !== -1) window.__checks++;
+          if ((!options || !options.method || options.method === 'GET') && text.indexOf('/menu/product-status?') !== -1) {
+            window.__checks++;
+            return realFetch(url, options).finally(() => { window.__checksDone++; });
+          }
           return realFetch(url, options);
         };
         """;
@@ -417,8 +421,10 @@ public sealed class PlatformMenuBrowserTests
         Assert.True(await browser.WaitForAsync("!!document.querySelector('[data-product-id=\"p-soup\"] [data-command-badge=\"AwaitingVerification\"]')", Wait, ct),
             $"Awaiting verification was not shown. {host.ServerErrors}");
 
-        // The tab is hidden: nothing is checked, and the following runs out (1.5 s here) at its first due check.
+        // The tab is hidden: nothing is checked, and the following runs out (1.5 s here) at its first due check. A check
+        // that started before the tab was hidden finishes first, so it reads the command before it became overdue.
         await SetTabHiddenAsync(browser, hidden: true, ct);
+        await WaitChecksSettledAsync(browser, ct);
         var checks = await browser.EvaluateAsync<int>("window.__checks", ct);
 
         // Meanwhile no Worker reads the command, so its next read becomes overdue.
@@ -445,6 +451,236 @@ public sealed class PlatformMenuBrowserTests
         Assert.Equal(["p-soup:Passive"], Writes(menu));
         Assert.Null(host.ServerErrors);
     }
+
+    // ---- WAS-280 night checks: network outage, tab return, Arabic phone and keyboard ---------------------------------
+
+    [Fact]
+    public async Task NetworkOutage_WhileAwaitingVerification_TheRowShowsTheResultByItselfOnceTheNetworkIsBack()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var (host, menu, browser) = await StartAwaitingSoupAsync("tr-TR", 1280, extraScript: null, ct);
+        await using var _h = host;
+        await using var _b = browser;
+
+        await browser.SetOfflineAsync(true, ct);
+        await WaitChecksSettledAsync(browser, ct);
+        var checks = await browser.EvaluateAsync<int>("window.__checks", ct);
+        Assert.True(await browser.WaitForAsync($"window.__checks > {checks} && window.__checksDone === window.__checks", Wait, ct),
+            "No check was tried while offline.");
+        menu.AddProduct(Store, "p-soup", PlatformSaleStatus.Passive);
+        await VerifyAsTheWorkerAsync(host, "p-soup", PlatformTargetStatus.Passive, ct);
+        Assert.All(await SoupActionsAsync(browser, ct), a => Assert.True(a.Disabled, "An action opened while offline."));
+
+        await browser.SetOfflineAsync(false, ct);
+        var verified = Resource("tr-TR", "PlatformManagement.Command.VerifiedPassive");
+        Assert.True(await browser.WaitForAsync(
+                $"document.querySelector('[data-product-id=\"p-soup\"]').dataset.status === 'passive' && document.querySelector('[data-product-id=\"p-soup\"] [data-product-message]').textContent === {Js(verified)}",
+                Wait, ct),
+            $"The row did not show the result once the network was back. {host.ServerErrors}");
+        Assert.All(await SoupActionsAsync(browser, ct), a => Assert.False(a.Disabled, "An action stayed disabled after the result."));
+        var after = await browser.EvaluateAsync<int>("window.__checks", ct);
+        Assert.False(await browser.WaitForAsync($"window.__checks > {after}", TimeSpan.FromSeconds(7), ct), "The page kept checking after the result.");
+        Assert.Null(host.ServerErrors);
+    }
+
+    [Fact]
+    public async Task NetworkOutage_LongerThanTheFollowing_TheRowReadsWaslaAgainWhenTheNetworkIsBack()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var (host, menu, browser) = await StartAwaitingSoupAsync("tr-TR", 1280, ShortFollowing, ct);
+        await using var _h = host;
+        await using var _b = browser;
+
+        // Offline past the following's limit (1.5 s here, ten minutes on a real page): the following ends at its next due
+        // check, which fails. Then the Worker verifies the command.
+        var reads = menu.Reads;
+        await browser.SetOfflineAsync(true, ct);
+        await WaitFollowingStoppedAsync(browser, ct);
+        menu.AddProduct(Store, "p-soup", PlatformSaleStatus.Passive);
+        await VerifyAsTheWorkerAsync(host, "p-soup", PlatformTargetStatus.Passive, ct);
+        Assert.All(await SoupActionsAsync(browser, ct), a => Assert.True(a.Disabled, "An action opened while offline."));
+
+        // Back online, tab visible all along: the row should read Wasla again and show the result without a reload.
+        await browser.SetOfflineAsync(false, ct);
+        var verified = Resource("tr-TR", "PlatformManagement.Command.VerifiedPassive");
+        Assert.True(await browser.WaitForAsync(
+                $"document.querySelector('[data-product-id=\"p-soup\"]').dataset.status === 'passive' && document.querySelector('[data-product-id=\"p-soup\"] [data-product-message]').textContent === {Js(verified)}",
+                Wait, ct),
+            $"After the network came back the row still showed the command under way (no reload). {host.ServerErrors}");
+        Assert.All(await SoupActionsAsync(browser, ct), a => Assert.False(a.Disabled, "An action stayed disabled after the result."));
+        var after = await browser.EvaluateAsync<int>("window.__checks", ct);
+        Assert.False(await browser.WaitForAsync($"window.__checks > {after}", TimeSpan.FromSeconds(7), ct), "The page kept checking after the result.");
+        Assert.Equal(reads, menu.Reads);
+        Assert.Null(host.ServerErrors);
+    }
+
+    [Fact]
+    public async Task TabReturn_TheRowsResultIsAnnouncedOnce_AndTheChecksStop()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var (host, menu, browser) = await StartAwaitingSoupAsync("tr-TR", 1280, extraScript: null, ct);
+        await using var _h = host;
+        await using var _b = browser;
+        await RecordMenuAnnouncementsAsync(browser, ct);
+
+        await SetTabHiddenAsync(browser, hidden: true, ct);
+        await WaitChecksSettledAsync(browser, ct);
+        var checks = await browser.EvaluateAsync<int>("window.__checks", ct);
+        menu.AddProduct(Store, "p-soup", PlatformSaleStatus.Passive);
+        await VerifyAsTheWorkerAsync(host, "p-soup", PlatformTargetStatus.Passive, ct);
+        Assert.False(await browser.WaitForAsync($"window.__checks > {checks}", TimeSpan.FromSeconds(7), ct), "A hidden tab checked the command.");
+
+        await SetTabHiddenAsync(browser, hidden: false, ct);
+        var verified = Resource("tr-TR", "PlatformManagement.Command.VerifiedPassive");
+        var announcement = Format("tr-TR", "PlatformMenu.ProductAnnouncement", "Mercimek Çorbası", verified);
+        Assert.True(await browser.WaitForAsync($"document.querySelector('[data-menu-announcer]').textContent === {Js(announcement)}", Wait, ct),
+            $"The result was not announced. {host.ServerErrors}");
+        Assert.False(await browser.WaitForAsync($"window.__checks > {checks + 1}", TimeSpan.FromSeconds(7), ct), "The page kept checking after the result.");
+        Assert.Equal(checks + 1, await browser.EvaluateAsync<int>("window.__checks", ct));
+        Assert.Equal(1, await browser.EvaluateAsync<int>($"window.__said.filter(t => t === {Js(announcement)}).length", ct));
+        Assert.Null(host.ServerErrors);
+    }
+
+    [Fact]
+    public async Task Arabic_AtPhoneWidth_APendingProductSendsNothingByKeyboard_AndOtherProductsStayUsable()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var menu = Menu();
+        menu.OnWrite = (_, _, _) => Task.FromResult(PlatformCommandTestKit.TimedOut);
+        await using var host = await StartHostAsync(menu, ct);
+        var path = $"/platform-management/connections/{await ConnectionIdAsync(host, ct):D}/menu";
+        await using var browser = await OpenAsync(host, path, "ar-SA", 390, "dark", ct);
+
+        // Put on sale sends at once: Cola's write times out and its read-back still shows it off sale.
+        const string colaOn = "[data-product-id=\"p-cola\"] [data-product-action=\"active\"]";
+        await FocusAsync(browser, colaOn, ct);
+        await browser.PressKeyAsync("Enter", shift: false, ct);
+        var awaiting = Resource("ar-SA", "PlatformManagement.Command.AwaitingVerification");
+        Assert.True(await browser.WaitForAsync(
+                $"document.querySelector('[data-product-id=\"p-cola\"] [data-product-message]').textContent === {Js(awaiting)}", Wait, ct),
+            $"Awaiting verification was not shown. {host.ServerErrors}");
+        var layout = await browser.EvaluateAsync<JsonElement>("""
+            (() => {
+              const width = document.documentElement.clientWidth;
+              const message = document.querySelector('[data-product-id="p-cola"] [data-product-message]').getBoundingClientRect();
+              return {
+                dir: document.documentElement.getAttribute('dir'),
+                overflow: document.documentElement.scrollWidth > width,
+                messageInside: message.left >= 0 && message.right <= width && message.width > 0
+              };
+            })()
+            """, ct);
+        Assert.Equal("rtl", layout.GetProperty("dir").GetString());
+        Assert.False(layout.GetProperty("overflow").GetBoolean(), "The page scrolls sideways while awaiting verification.");
+        Assert.True(layout.GetProperty("messageInside").GetBoolean(), "The awaiting message runs off the screen.");
+
+        // Enter and Space on Cola's disabled Put on sale send nothing.
+        await FocusAsync(browser, colaOn, ct);
+        await browser.PressKeyAsync("Enter", shift: false, ct);
+        await browser.PressKeyAsync(" ", shift: false, ct);
+        await Task.Delay(1500, ct);
+        Assert.Equal(["p-cola:Active"], Writes(menu));
+
+        // Another product works by keyboard meanwhile; once its press is done, Cola's actions are still disabled.
+        menu.OnWrite = null;
+        const string icliOff = "[data-product-id=\"p-icli\"] [data-product-action=\"passive\"]";
+        await FocusAsync(browser, icliOff, ct);
+        await browser.PressKeyAsync("Enter", shift: false, ct);
+        await ConfirmByKeyboardAsync(browser, shownBefore: 0, "ar-SA", ct);
+        var verifiedOff = Resource("ar-SA", "PlatformManagement.Command.VerifiedPassive");
+        Assert.True(await browser.WaitForAsync(
+                $"document.querySelector('[data-product-id=\"p-icli\"]').dataset.status === 'passive' && document.querySelector('[data-product-id=\"p-icli\"] [data-product-message]').textContent === {Js(verifiedOff)}",
+                Wait, ct),
+            $"Another product could not be changed while Cola was awaiting verification. {host.ServerErrors}");
+        Assert.Equal(["p-cola:Active", "p-icli:Passive"], Writes(menu));
+        Assert.Equal("true", await browser.EvaluateAsync<string>($"document.querySelector({Js(colaOn)}).getAttribute('aria-disabled')", ct));
+        Assert.Equal("true", await browser.EvaluateAsync<string>("document.querySelector('[data-product-id=\"p-cola\"]').dataset.inProgress", ct));
+        Assert.Null(host.ServerErrors);
+    }
+
+    /// <summary>Waits until the page has stopped following: no new check for seven seconds after the last one finished.</summary>
+    private static async Task WaitFollowingStoppedAsync(HeadlessChromium browser, CancellationToken ct)
+    {
+        for (var i = 0; i < 6; i++)
+        {
+            await WaitChecksSettledAsync(browser, ct);
+            var checks = await browser.EvaluateAsync<int>("window.__checks", ct);
+            if (!await browser.WaitForAsync($"window.__checks > {checks}", TimeSpan.FromSeconds(7), ct))
+                return;
+        }
+
+        Assert.Fail("The page kept checking past its limit.");
+    }
+
+    /// <summary>Waits until no check the page started is still on its way.</summary>
+    private static async Task WaitChecksSettledAsync(HeadlessChromium browser, CancellationToken ct) =>
+        Assert.True(await browser.WaitForAsync("window.__checksDone === window.__checks", Wait, ct), "A check never finished.");
+
+    /// <summary>
+    /// The menu with Mercimek Çorbası's take-off-sale awaiting verification (its write timed out). The caller owns the
+    /// host and the browser only once this returns, so a failed step disposes both before the failure propagates; a
+    /// browser left running would keep the test run from ending.
+    /// </summary>
+    private static async Task<(TenantVisualWebHost Host, ScriptedMenuClient Menu, HeadlessChromium Browser)> StartAwaitingSoupAsync(
+        string culture, int width, string? extraScript, CancellationToken ct)
+    {
+        var menu = Menu();
+        menu.OnWrite = (_, _, _) => Task.FromResult(PlatformCommandTestKit.TimedOut);
+        var host = await StartHostAsync(menu, ct);
+        try
+        {
+            var path = $"/platform-management/connections/{await ConnectionIdAsync(host, ct):D}/menu";
+            var browser = await OpenAsync(host, path, culture, width, "light", ct, extraScript);
+            await browser.SetUpAsync(async started =>
+            {
+                const string soupOff = "[data-product-id=\"p-soup\"] [data-product-action=\"passive\"]";
+                await FocusAsync(started, soupOff, ct);
+                await started.PressKeyAsync("Enter", shift: false, ct);
+                await ConfirmByKeyboardAsync(started, shownBefore: 0, culture, ct);
+                Assert.True(await started.WaitForAsync("!!document.querySelector('[data-product-id=\"p-soup\"] [data-command-badge=\"AwaitingVerification\"]')", Wait, ct),
+                    $"Awaiting verification was not shown. {host.ServerErrors}");
+            });
+            return (host, menu, browser);
+        }
+        catch (Exception failure)
+        {
+            try
+            {
+                await host.DisposeAsync();
+            }
+            catch (Exception cleanUp)
+            {
+                throw new AggregateException(failure, cleanUp);
+            }
+
+            throw;
+        }
+    }
+
+    private static Task<TenantVisualWebHost> StartHostAsync(ScriptedMenuClient menu, CancellationToken ct) =>
+        TenantVisualWebHost.StartAsync(
+            configuration: new Dictionary<string, string?>
+            {
+                ["Wasla:PlatformManagement:Enabled"] = "true",
+                ["Wasla:PlatformManagement:TenantIds:0"] = TenantVisualWebHost.TenantId.ToString()
+            },
+            configureServices: services =>
+            {
+                services.RemoveAll<IPlatformMenuClient>();
+                services.AddSingleton<IPlatformMenuClient>(menu);
+            });
+
+    /// <summary>Records every non-empty text the menu's live region announces from now on, in window.__said.</summary>
+    private static async Task RecordMenuAnnouncementsAsync(HeadlessChromium browser, CancellationToken ct) =>
+        Assert.True(await browser.EvaluateAsync<bool>("""
+            (() => {
+              window.__said = [];
+              const region = document.querySelector('[data-menu-announcer]');
+              new MutationObserver(() => { const text = region.textContent; if (text) window.__said.push(text); })
+                .observe(region, { childList: true, characterData: true, subtree: true });
+              return true;
+            })()
+            """, ct));
 
     // ---- Helpers ---------------------------------------------------------------------------------------------------
 

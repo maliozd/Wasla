@@ -6,8 +6,8 @@
 // While a product's command is under way (WAS-280: the answer's inProgress, or data-in-progress on a row the server
 // rendered) the product's actions stay disabled and the screen asks statusUrl again every followIntervalMs. That check
 // reads Wasla's database only, never the platform, and its answer says whether to keep asking. When the tab becomes
-// visible again, every product still shown under way is checked at once, also after its following stopped at followMaxMs
-// while the tab was hidden.
+// visible again, or the browser is back online, every product still shown under way is checked at once, also after its
+// following stopped at followMaxMs while the tab was hidden or the network was down.
 // All text comes from window.waslaPlatformMenuOptions.messages or the answer; nothing here is a UI sentence.
 (function (global) {
   "use strict";
@@ -428,9 +428,9 @@
     }
   });
 
-  // Back in the tab: every product still shown under way is checked at once, and its time limit starts again. A hidden
-  // tab checks nothing, and its following may have stopped meanwhile (WAS-280).
-  document.addEventListener("visibilitychange", function () {
+  // Back in the tab, or back online: every product still shown under way is checked at once, and its time limit starts
+  // again. A hidden tab checks nothing and an offline one fails, so its following may have stopped meanwhile (WAS-280).
+  function recheckUnderWay() {
     if (document.hidden) return;
     const due = new Set();
     rows.forEach(function (row) {
@@ -441,5 +441,8 @@
       followOf(productId).since = Date.now();
       check(productId);
     });
-  });
+  }
+
+  document.addEventListener("visibilitychange", recheckUnderWay);
+  global.addEventListener("online", recheckUnderWay);
 })(window);
