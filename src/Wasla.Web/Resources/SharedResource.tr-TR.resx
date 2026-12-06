@@ -4217,7 +4217,7 @@
   <data name="PlatformMenu.TakeOffSaleLabel" xml:space="preserve"><value>Satıştan kaldır: {0}</value></data>
   <data name="PlatformMenu.ConfirmTakeOffTitle" xml:space="preserve"><value>Ürün satıştan kaldırılsın mı?</value></data>
   <data name="PlatformMenu.ConfirmTakeOffBody" xml:space="preserve"><value>Ürün yeniden satışa açılana kadar müşteriler onu {0} üzerinden sipariş edemez.</value></data>
-  <data name="PlatformMenu.FreeOptionWarning" xml:space="preserve"><value>Bu ürün zorunlu bir seçimin son aktif 0 TL seçeneği: {0}. Platform değişikliği reddedebilir.</value></data>
+  <data name="PlatformMenu.FreeOptionWarning" xml:space="preserve"><value>Bu ürün zorunlu bir seçimin son aktif 0 TL seçeneği: {0}. Platform bu seçimi sunan ürünleri de satıştan kaldırabilir.</value></data>
   <data name="PlatformMenu.FreeOptionWarningShort" xml:space="preserve"><value>Zorunlu seçimin son ücretsiz seçeneği</value></data>
   <data name="PlatformMenu.RequiredChoiceUnnamed" xml:space="preserve"><value>adsız seçim</value></data>
   <data name="PlatformMenu.Request.Active" xml:space="preserve"><value>İstenen: satışa açma ({0})</value></data>

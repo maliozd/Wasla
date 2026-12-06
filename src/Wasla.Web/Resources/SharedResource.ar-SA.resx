@@ -4217,7 +4217,7 @@
   <data name="PlatformMenu.TakeOffSaleLabel" xml:space="preserve"><value>إيقاف البيع: {0}</value></data>
   <data name="PlatformMenu.ConfirmTakeOffTitle" xml:space="preserve"><value>إيقاف بيع هذا المنتج؟</value></data>
   <data name="PlatformMenu.ConfirmTakeOffBody" xml:space="preserve"><value>لن يتمكن العملاء من طلبه على {0} حتى تتم إتاحته للبيع مرة أخرى.</value></data>
-  <data name="PlatformMenu.FreeOptionWarning" xml:space="preserve"><value>هذا المنتج هو آخر خيار نشط بسعر 0 ليرة تركية في اختيار إلزامي: {0}. قد ترفض المنصة التغيير.</value></data>
+  <data name="PlatformMenu.FreeOptionWarning" xml:space="preserve"><value>هذا المنتج هو آخر خيار نشط بسعر 0 ليرة تركية في اختيار إلزامي: {0}. قد توقف المنصة أيضًا بيع المنتجات التي تقدّم هذا الاختيار.</value></data>
   <data name="PlatformMenu.FreeOptionWarningShort" xml:space="preserve"><value>آخر خيار مجاني في اختيار إلزامي</value></data>
   <data name="PlatformMenu.RequiredChoiceUnnamed" xml:space="preserve"><value>اختيار بلا اسم</value></data>
   <data name="PlatformMenu.Request.Active" xml:space="preserve"><value>المطلوب: إتاحة للبيع ({0})</value></data>

@@ -233,6 +233,8 @@ WAS-271 added optional fields to the menu entries, after the existing ones, each
 
 - **Null means not reported.** A null field means the platform did not report it, never 0. Only a reported price of exactly 0 is a free option.
 - **The 0 TL rule.** Trendyol GO requires a modifier group with `min: 1` to keep at least one active option priced 0 TL. These fields let the menu screen (WAS-274) warn before a product write would break that rule.
+  - **On Stage (B3, WAS-276, 2026-12-06):** taking the last active 0 TL option of such a group off sale was accepted (200). Within seconds the platform also took off sale the product that offers the group. Putting the option back on sale put that product back on sale too, without a write for it.
+  - This is not verified in production.
 - **Read only.** These fields serve display and that warning only. Wasla writes no price, modifier or ingredient; price management is M2.
 
 **Results.** Every call returns a `PlatformCallResult` (a read adds its value) with an outcome, a failure detail and the HTTP status. It carries no provider text or body. A client throws only before anything is sent.
