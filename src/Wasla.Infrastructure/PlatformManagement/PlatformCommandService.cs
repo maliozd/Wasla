@@ -165,15 +165,8 @@ public sealed class PlatformCommandService : IPlatformCommandService
         };
     }
 
-    /// <summary>
-    /// A product id goes into a provider path, so one that could change the path is refused before anything is recorded:
-    /// whitespace or control characters, a path or query separator, an escape, or a dot segment.
-    /// </summary>
-    private static bool IsProviderId(string? id) =>
-        !string.IsNullOrEmpty(id)
-        && id.Length <= PlatformCommandRequestLimits.ProductIdMaxLength
-        && id is not ("." or "..")
-        && !id.Any(c => char.IsWhiteSpace(c) || char.IsControl(c) || c is '/' or '\\' or '%' or '?' or '#');
+    /// <summary>A product id goes into a provider path: <see cref="PlatformCommandRequestLimits.IsProductId"/>.</summary>
+    private static bool IsProviderId(string? id) => PlatformCommandRequestLimits.IsProductId(id);
 
     private static Task<PlatformConnection?> LoadConnectionAsync(TenantDbContext db, Guid connectionId, CancellationToken ct) =>
         db.PlatformConnections.AsNoTracking().FirstOrDefaultAsync(c => c.Id == connectionId, ct);
@@ -716,7 +709,8 @@ public sealed class PlatformCommandService : IPlatformCommandService
                 command.Outcome,
                 command.ReadBackStatus,
                 command.ReadBackAt,
-                command.CreatedAt),
+                command.CreatedAt,
+                command.NextReadAt),
             observed,
             isRepeat);
     }

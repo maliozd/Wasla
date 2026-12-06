@@ -32,12 +32,35 @@ namespace Wasla.Application.Abstractions.PlatformManagement;
 public interface IPlatformMenuQuery
 {
     Task<PlatformMenuReadResult> ReadMenuAsync(PlatformMenuReadRequest request, CancellationToken ct);
+
+    /// <summary>
+    /// What Wasla stored about one product of the connection's current store, without a provider call and without the
+    /// cache (WAS-280): its last observation and its request state with the latest command. The menu screen follows a
+    /// command under way with it. The checks of <see cref="ReadMenuAsync"/> come first, in the same order; a product Wasla
+    /// never changed is answered as read, with nothing stored.
+    /// </summary>
+    Task<PlatformStoredProductResult> ReadStoredProductAsync(PlatformStoredProductRequest request, CancellationToken ct);
 }
 
 /// <summary>A request to read the menu of <paramref name="ConnectionId"/>.</summary>
 /// <param name="TenantId">The tenant resolved on the server, never one from the request.</param>
 /// <param name="Refresh">True when the operator asked for a fresh read: the cache is not used, and the read replaces it.</param>
 public sealed record PlatformMenuReadRequest(Guid TenantId, Guid ConnectionId, bool Refresh = false);
+
+/// <summary>A request to read what Wasla stored about <paramref name="ProductId"/> of <paramref name="ConnectionId"/>.</summary>
+/// <param name="TenantId">The tenant resolved on the server, never one from the request.</param>
+/// <param name="ProductId">The provider's product id, exactly as a sale status command takes it.</param>
+public sealed record PlatformStoredProductRequest(Guid TenantId, Guid ConnectionId, string ProductId);
+
+/// <summary>
+/// The answer to <see cref="IPlatformMenuQuery.ReadStoredProductAsync"/>. <see cref="Request"/> is set exactly when the
+/// answer is <see cref="PlatformMenuReadAnswer.Read"/>; <see cref="Observed"/> then holds the product's last provider read
+/// under the current store, or null when there is none.
+/// </summary>
+public sealed record PlatformStoredProductResult(
+    PlatformMenuReadAnswer Answer,
+    PlatformTargetObservation? Observed = null,
+    PlatformTargetRequestView? Request = null);
 
 /// <summary>What became of a menu read.</summary>
 public enum PlatformMenuReadAnswer

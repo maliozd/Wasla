@@ -1,3 +1,5 @@
+using Wasla.Domain.Enums;
+
 namespace Wasla.Application.Abstractions.PlatformManagement;
 
 /// <summary>
@@ -72,4 +74,32 @@ public static class PlatformCommandWindow
         ArgumentOutOfRangeException.ThrowIfNegative(attemptsMade);
         return attemptsMade < MaxVerificationAttempts ? unknownAt + AttemptOffsets[attemptsMade] : null;
     }
+
+    /// <summary>
+    /// How long a due verification read, or a request still being sent, may be overdue before the screens stop waiting
+    /// for it (WAS-280). It covers the Worker's round interval and one read; past it no Worker is reading the command.
+    /// </summary>
+    public static TimeSpan ScreenWaitGrace { get; } = TimeSpan.FromMinutes(1);
+
+    /// <summary>
+    /// Whether an Unknown command still awaits verification at <paramref name="nowUtc"/> ("Doğrulama bekleniyor", WAS-280):
+    /// a read is scheduled (<paramref name="nextReadAt"/>) and not overdue by more than <see cref="ScreenWaitGrace"/>.
+    /// Otherwise an Unknown command reads "result uncertain". Only what the screens show depends on it; the command does
+    /// not change.
+    /// </summary>
+    public static bool AwaitsVerification(PlatformCommandStatus status, DateTime? nextReadAt, DateTime nowUtc) =>
+        status == PlatformCommandStatus.Unknown
+        && nextReadAt is { } next
+        && nowUtc <= next + ScreenWaitGrace;
+
+    /// <summary>
+    /// Whether a command is still under way at <paramref name="nowUtc"/>, as the screens follow it (WAS-280): its request
+    /// is still being sent (Pending or Sending, until the Worker may take it over plus <see cref="ScreenWaitGrace"/>), or
+    /// it <see cref="AwaitsVerification"/>. While it is, the screens keep the target's actions disabled and check the
+    /// stored state again.
+    /// </summary>
+    public static bool IsInProgress(PlatformCommandStatus status, DateTime createdAt, DateTime? nextReadAt, DateTime nowUtc) =>
+        status is PlatformCommandStatus.Pending or PlatformCommandStatus.Sending
+            ? nowUtc <= createdAt + StoppedRequestAge + ScreenWaitGrace
+            : AwaitsVerification(status, nextReadAt, nowUtc);
 }

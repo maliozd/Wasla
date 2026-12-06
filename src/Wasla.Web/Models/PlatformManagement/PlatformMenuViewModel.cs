@@ -81,6 +81,18 @@ public sealed class PlatformMenuViewModel
 
         /// <summary>The key of the next press of this row's button (<see cref="PlatformCommandIdempotencyKey"/>).</summary>
         public string IdempotencyKey { get; init; } = string.Empty;
+
+        /// <summary>
+        /// True while the product's latest command is under way (WAS-280): its actions stay disabled and the screen asks
+        /// again, from Wasla's database only.
+        /// </summary>
+        public bool InProgress { get; init; }
+
+        /// <summary>The localized message of the command under way, shown in the row while it is; null otherwise.</summary>
+        public string? ProgressMessage { get; init; }
+
+        /// <summary>The tone of <see cref="ProgressMessage"/> (info, warning…).</summary>
+        public string? ProgressTone { get; init; }
     }
 }
 
@@ -119,8 +131,14 @@ public sealed class PlatformProductStatusResponse
 
     public string? Request { get; init; }
 
-    /// <summary>The key of the next press; null when the press got no answer the screen can rely on.</summary>
+    /// <summary>The key of the next press; null when the press got no answer the screen can rely on, and on a check.</summary>
     public string? NextKey { get; init; }
+
+    /// <summary>
+    /// True while the product's latest command is under way (WAS-280): the screen keeps the product's actions disabled and
+    /// asks again, from Wasla's database only. False once the result is final or no longer awaited.
+    /// </summary>
+    public bool InProgress { get; init; }
 
     /// <summary>One badge as the shared partial renders it: its kind, its localized text and its colour class.</summary>
     public sealed record Badge(string Kind, string Label, string CssClass);

@@ -21,7 +21,8 @@ namespace Wasla.Web.Areas.Tenant.Controllers;
 /// Owner and Manager only, inside the rollout gate (WAS-268); every write also validates the antiforgery token. The
 /// connection is the route's, looked up in the tenant's own database; another tenant's id is answered as not found.
 /// Answers and badges use the shared pieces of WAS-273 (<see cref="PlatformCommandFeedback"/>,
-/// <see cref="PlatformCommandBadges"/>), so a command reads the same as on the branch card.
+/// <see cref="PlatformCommandBadges"/>), so a command reads the same as on the branch card. While a product's command is
+/// under way, the screen asks <see cref="FollowProductStatus"/> again, which reads Wasla's database only (WAS-280).
 /// </summary>
 [Area(AreaNames.Tenant)]
 [Authorize(AuthenticationSchemes = AuthSchemes.Tenant, Policy = TenantPolicies.CanManagePlatformStoreAndMenu)]
@@ -35,17 +36,20 @@ public sealed class PlatformMenuController : BaseController
     private readonly IPlatformMenuQuery _menu;
     private readonly IPlatformCommandService _commands;
     private readonly IStringLocalizer<Wasla.Web.SharedResource> _l;
+    private readonly TimeProvider _time;
 
     public PlatformMenuController(
         ICurrentTenantService currentTenant,
         IPlatformMenuQuery menu,
         IPlatformCommandService commands,
-        IStringLocalizer<Wasla.Web.SharedResource> localizer)
+        IStringLocalizer<Wasla.Web.SharedResource> localizer,
+        TimeProvider time)
     {
         _currentTenant = currentTenant;
         _menu = menu;
         _commands = commands;
         _l = localizer;
+        _time = time;
     }
 
     /// <summary>The menu screen's address. The entry page (WAS-273) links to it.</summary>
@@ -79,6 +83,7 @@ public sealed class PlatformMenuController : BaseController
 
         var basePath = MenuPath(connectionId);
         var menu = result.Menu;
+        var now = Now();
         var model = new PlatformMenuViewModel
         {
             ConnectionId = connectionId,
@@ -92,7 +97,7 @@ public sealed class PlatformMenuController : BaseController
                 ? null
                 : _l[menu.FromCache ? MenuPrefix + "ReadAtCached" : MenuPrefix + "ReadAt", TimeText(menu.ReadAt)].Value,
             ProductCount = menu?.ProductCount ?? 0,
-            Sections = menu is null ? [] : Sections(menu)
+            Sections = menu is null ? [] : Sections(menu, now)
         };
 
         return View("Index", model);
@@ -133,6 +138,33 @@ public sealed class PlatformMenuController : BaseController
         return StatusCode(status, BuildResponse(result));
     }
 
+    /// <summary>
+    /// The screen's check while a product's command is under way (WAS-280): the product's stored state, answered as a press
+    /// is. It sends nothing to the platform and reads nothing from it, nor from the menu cache; the Worker's verification
+    /// reads keep the stored state current. The product's latest command counts; <c>inProgress</c> in the answer says
+    /// whether to ask again.
+    /// </summary>
+    [HttpGet("product-status")]
+    public async Task<IActionResult> FollowProductStatus(Guid connectionId, string? productId, CancellationToken ct)
+    {
+        var tenant = _currentTenant.CurrentTenant;
+        if (tenant is null)
+            return NotFound();
+        if (!PlatformCommandRequestLimits.IsProductId(productId))
+            return Invalid();
+
+        var stored = await _menu.ReadStoredProductAsync(new PlatformStoredProductRequest(tenant.Id, connectionId, productId!), ct);
+        Response.Headers.CacheControl = "no-store";
+        return stored.Answer switch
+        {
+            PlatformMenuReadAnswer.Read => Ok(BuildFollowResponse(stored)),
+            // The connection was deactivated or lost its menu management meanwhile: the screen stops asking and says so.
+            PlatformMenuReadAnswer.ConnectionInactive => Ok(Stopped(PlatformCommandText.ConnectionInactive)),
+            PlatformMenuReadAnswer.CapabilityNotSupported => Ok(Stopped(PlatformCommandText.CapabilityNotSupported)),
+            _ => NotFound()
+        };
+    }
+
     private IActionResult Invalid() => BadRequest(new PlatformProductStatusResponse
     {
         Tone = Tone(PlatformCommandTone.Danger),
@@ -142,7 +174,8 @@ public sealed class PlatformMenuController : BaseController
 
     private PlatformProductStatusResponse BuildResponse(PlatformCommandResult result)
     {
-        var message = PlatformCommandFeedback.ForAnswer(result)
+        var now = Now();
+        var message = PlatformCommandFeedback.ForAnswer(result, now)
                       ?? new PlatformCommandMessage(PlatformCommandTone.Warning, PlatformCommandText.ResultUncertain);
         var command = result.Command;
 
@@ -164,9 +197,16 @@ public sealed class PlatformMenuController : BaseController
                     Reconciliation: null,
                     command.TargetStatus,
                     command.CreatedAt,
-                    new PlatformLatestCommandView(command.Id, command.TargetStatus, command.Status, command.Outcome, command.CreatedAt, command.ReadBackAt))),
+                    new PlatformLatestCommandView(
+                        command.Id, command.TargetStatus, command.Status, command.Outcome, command.CreatedAt, command.ReadBackAt, command.NextReadAt)),
+                now),
             _ => null
         };
+
+        // A command still under way is followed: the screen keeps the product's actions disabled and asks again (WAS-280).
+        var inProgress = result.Answer == PlatformCommandAnswer.CommandRecorded
+                         && command is not null
+                         && PlatformCommandWindow.IsInProgress(command.Status, command.CreatedAt, command.NextReadAt, now);
 
         return new PlatformProductStatusResponse
         {
@@ -179,11 +219,51 @@ public sealed class PlatformMenuController : BaseController
             Badges = badges?.Select(b => new PlatformProductStatusResponse.Badge(b.Kind.ToString(), Text(b.ResourceKey), b.CssClass)).ToList(),
             Request = badges is { Count: > 0 } && command is not null ? RequestText(command.TargetStatus, command.CreatedAt) : null,
             // A press that got an answer is finished: the next press is a new request.
-            NextKey = PlatformCommandIdempotencyKey.New()
+            NextKey = PlatformCommandIdempotencyKey.New(),
+            InProgress = inProgress
         };
     }
 
-    private IReadOnlyList<PlatformMenuViewModel.MenuSection> Sections(PlatformMenuOverview menu)
+    /// <summary>
+    /// The answer to a check (WAS-280), from the product's stored state: its latest command's message, the last provider
+    /// read Wasla stored (the script applies it only when it is newer than the row's), and the badges.
+    /// </summary>
+    private PlatformProductStatusResponse BuildFollowResponse(PlatformStoredProductResult stored)
+    {
+        var now = Now();
+        var request = stored.Request ?? PlatformTargetRequestView.None;
+        var latest = request.LatestCommand;
+        var message = latest is null
+            ? null
+            : PlatformCommandFeedback.ForCommand(latest.Status, latest.Outcome, latest.TargetStatus, latest.AwaitsVerification(now));
+        var badges = PlatformCommandBadges.For(request, now);
+        var inProgress = latest is not null && latest.IsInProgress(now);
+        var observed = stored.Observed;
+
+        return new PlatformProductStatusResponse
+        {
+            Tone = Tone(message?.Tone ?? PlatformCommandTone.Info),
+            Message = message is null ? string.Empty : Text(message.ResourceKey),
+            Status = observed is null ? null : StatusToken(observed.Status),
+            StatusLabel = observed is null ? null : StatusLabel(observed.Status),
+            StatusReadAt = observed is null ? null : UtcTimestampPresentation.ToIso(observed.ObservedAt),
+            StatusReadAtText = observed is null ? null : _l[MenuPrefix + "ReadAtShort", TimeText(observed.ObservedAt)].Value,
+            Badges = badges.Select(b => new PlatformProductStatusResponse.Badge(b.Kind.ToString(), Text(b.ResourceKey), b.CssClass)).ToList(),
+            Request = badges.Count > 0 && request.DesiredStatus is { } desired ? RequestText(desired, request.DesiredAt) : null,
+            // A check is not a press: the row keeps its key.
+            NextKey = null,
+            InProgress = inProgress
+        };
+    }
+
+    private PlatformProductStatusResponse Stopped(string key) => new()
+    {
+        Tone = Tone(PlatformCommandTone.Danger),
+        Message = Text(key),
+        InProgress = false
+    };
+
+    private IReadOnlyList<PlatformMenuViewModel.MenuSection> Sections(PlatformMenuOverview menu, DateTime now)
     {
         var sections = new List<PlatformMenuViewModel.MenuSection>();
         var productIndex = 0;
@@ -191,7 +271,7 @@ public sealed class PlatformMenuController : BaseController
         {
             DomId = $"menu-section-{index}",
             Title = title,
-            Products = products.Select(p => Product(p, productIndex++, menu.ReadAt)).ToList()
+            Products = products.Select(p => Product(p, productIndex++, menu.ReadAt, now)).ToList()
         };
 
         for (var i = 0; i < menu.Sections.Count; i++)
@@ -206,9 +286,15 @@ public sealed class PlatformMenuController : BaseController
         return sections;
     }
 
-    private PlatformMenuViewModel.MenuProduct Product(PlatformMenuProductOverview product, int index, DateTime menuReadAt)
+    private PlatformMenuViewModel.MenuProduct Product(PlatformMenuProductOverview product, int index, DateTime menuReadAt, DateTime now)
     {
-        var badges = PlatformCommandBadges.For(product.Request);
+        var badges = PlatformCommandBadges.For(product.Request, now);
+        // A command still under way when the page opens is followed again (WAS-280), with its message shown.
+        var latest = product.Request?.LatestCommand;
+        var inProgress = latest is not null && latest.IsInProgress(now);
+        var progress = inProgress
+            ? PlatformCommandFeedback.ForCommand(latest!.Status, latest.Outcome, latest.TargetStatus, latest.AwaitsVerification(now))
+            : null;
         string? warning = null;
         if (product.RequiredFreeOptionGroups.Count > 0)
         {
@@ -236,7 +322,10 @@ public sealed class PlatformMenuController : BaseController
             RequestText = badges.Count > 0 && product.Request is { DesiredStatus: { } desired } request
                 ? RequestText(desired, request.DesiredAt)
                 : null,
-            IdempotencyKey = PlatformCommandIdempotencyKey.New()
+            IdempotencyKey = PlatformCommandIdempotencyKey.New(),
+            InProgress = inProgress,
+            ProgressMessage = progress is null ? null : Text(progress.ResourceKey),
+            ProgressTone = progress is null ? null : Tone(progress.Tone)
         };
     }
 
@@ -281,4 +370,6 @@ public sealed class PlatformMenuController : BaseController
     };
 
     private string Text(string key) => _l[key].Value;
+
+    private DateTime Now() => _time.GetUtcNow().UtcDateTime;
 }

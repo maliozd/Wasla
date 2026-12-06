@@ -1,6 +1,10 @@
 // The branch card of platform management (WAS-273).
 //   Each card reads its branch over HTTP when the page opens, when the page comes back from the back/forward cache and
-//   when the operator presses Refresh. No SignalR and no timer.
+//   when the operator presses Refresh. No SignalR.
+//   While the branch's latest command is under way (WAS-280) the status region carries data-branch-follow-url: the card
+//   asks that address again every followIntervalMs, and it answers the region from Wasla's database only, never from the
+//   platform. The region the server answers says whether to keep asking; a page opened or reloaded meanwhile follows the
+//   command again the same way. The branch's actions stay disabled (aria-disabled) while it is under way.
 //   Open posts the card's form at once; Close asks first in the shared confirmation dialog (wasla-confirm.js). The form
 //   carries the idempotency key the server rendered, so a repeated post of the same form is one command.
 //   The server answers HTML: a read replaces the card's body, a command its status region. The listeners live on the
@@ -13,17 +17,20 @@
   if (!root || root.hasAttribute("data-branch-bound")) return;
   root.setAttribute("data-branch-bound", "");
 
-  const messages = (global.waslaPlatformBranchOptions && global.waslaPlatformBranchOptions.messages) || {};
+  const options = global.waslaPlatformBranchOptions || {};
+  const messages = options.messages || {};
+  const followIntervalMs = Number(options.followIntervalMs) > 0 ? Number(options.followIntervalMs) : 5000;
+  const followMaxMs = Number(options.followMaxMs) > 0 ? Number(options.followMaxMs) : 600000;
 
   // Per card: the number of the newest request (an older answer is dropped), whether a command is out, whether the
-  // Close confirmation is open, and who wants to hear that the card's content changed.
+  // Close confirmation is open, who wants to hear that the card's content changed, and the command it follows (WAS-280).
   const states = new Map();
 
   function stateOf(card) {
     const id = card.getAttribute("data-connection-id") || "";
     let state = states.get(id);
     if (!state) {
-      state = { seq: 0, writing: false, confirming: false, watchers: new Set() };
+      state = { seq: 0, writing: false, confirming: false, watchers: new Set(), followUrl: null, followSince: 0, followTimer: null };
       states.set(id, state);
     }
     return state;
@@ -121,6 +128,8 @@
     if (!part || !body) {
       showProblem(body, failure);
       announce(failure);
+      // The card still shows its last region: a command it was following is followed on.
+      follow(card);
       return;
     }
 
@@ -129,6 +138,101 @@
     restoreFocus(card, focused);
     contentChanged(card);
     if (announceResult) announce(announcementOf(part));
+    follow(card);
+  }
+
+  // --- Following a command under way (WAS-280) ---
+
+  function followUrlOf(card) {
+    const region = card.querySelector("[data-branch-status]");
+    return (region && region.getAttribute("data-branch-follow-url")) || null;
+  }
+
+  function stopFollowing(state) {
+    if (state.followTimer) global.clearTimeout(state.followTimer);
+    state.followTimer = null;
+    state.followUrl = null;
+    state.followSince = 0;
+  }
+
+  // Called whenever the card's content changed: asks again later while the region says a command is under way.
+  function follow(card) {
+    const state = stateOf(card);
+    const url = followUrlOf(card);
+    if (!url) {
+      stopFollowing(state);
+      return;
+    }
+    if (url !== state.followUrl) {
+      // Another command: its own time limit starts now.
+      state.followUrl = url;
+      state.followSince = Date.now();
+    }
+    if (Date.now() - state.followSince > followMaxMs) {
+      stopFollowing(state);
+      return;
+    }
+    if (state.followTimer) global.clearTimeout(state.followTimer);
+    state.followTimer = global.setTimeout(function () { check(card); }, followIntervalMs);
+  }
+
+  // One check: the status region again, from Wasla's database only. Waits while the page is hidden, a command is being
+  // sent or the Close confirmation is open; a read or a command started meanwhile wins over its answer.
+  async function check(card) {
+    const state = stateOf(card);
+    state.followTimer = null;
+    const url = state.followUrl;
+    if (!url || url !== followUrlOf(card)) {
+      follow(card);
+      return;
+    }
+    if (document.hidden || state.writing || state.confirming) {
+      follow(card);
+      return;
+    }
+
+    const seq = ++state.seq;
+    let html = null;
+    let gone = false;
+    try {
+      const response = await global.fetch(url, {
+        credentials: "same-origin",
+        cache: "no-store",
+        headers: { "Accept": "text/html", "X-Requested-With": "XMLHttpRequest" }
+      });
+      if (response.redirected || response.status === 404) gone = true;
+      else if (response.ok) html = await response.text();
+    } catch (_) {
+      // The network failed: the card keeps what it shows and asks again later.
+    }
+
+    if (seq !== state.seq) return;
+    const region = card.querySelector("[data-branch-status]");
+    if (gone) {
+      stopFollowing(state);
+      showProblem(region, messages.unavailable);
+      announce(messages.unavailable);
+      return;
+    }
+
+    const part = parse(html);
+    if (!part || !region) {
+      follow(card);
+      return;
+    }
+
+    const focused = focusedAction(card);
+    if (part.hasAttribute("data-branch-status")) {
+      region.replaceWith(part);
+    } else {
+      const body = card.querySelector("[data-branch-body]");
+      if (body) body.replaceChildren(part);
+    }
+    restoreFocus(card, focused);
+    contentChanged(card);
+    // Only the end is announced: the result, or that the connection can no longer be managed.
+    if (!followUrlOf(card)) announce(announcementOf(part));
+    follow(card);
   }
 
   function setSending(region, button, sending) {
@@ -210,6 +314,7 @@
     restoreFocus(card, focused);
     contentChanged(card);
     announce(announcementOf(part));
+    follow(card);
   }
 
   function branchName(card) {

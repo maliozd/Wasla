@@ -29,10 +29,19 @@ public sealed record PlatformTargetRequestView(
 /// </summary>
 /// <param name="CreatedAt">When the command was requested (UTC).</param>
 /// <param name="ReadBackAt">When the provider was last read for it with a status (UTC), or null.</param>
+/// <param name="NextReadAt">When its next verification read is due (UTC), or null when none remains (WAS-280).</param>
 public sealed record PlatformLatestCommandView(
     Guid Id,
     PlatformTargetStatus TargetStatus,
     PlatformCommandStatus Status,
     string? Outcome,
     DateTime CreatedAt,
-    DateTime? ReadBackAt);
+    DateTime? ReadBackAt,
+    DateTime? NextReadAt = null)
+{
+    /// <summary>See <see cref="PlatformCommandWindow.AwaitsVerification"/>.</summary>
+    public bool AwaitsVerification(DateTime nowUtc) => PlatformCommandWindow.AwaitsVerification(Status, NextReadAt, nowUtc);
+
+    /// <summary>See <see cref="PlatformCommandWindow.IsInProgress"/>.</summary>
+    public bool IsInProgress(DateTime nowUtc) => PlatformCommandWindow.IsInProgress(Status, CreatedAt, NextReadAt, nowUtc);
+}

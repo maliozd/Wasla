@@ -51,7 +51,8 @@ public static class PlatformCommandFeedback
     };
 
     /// <summary>The message for a command request's answer, or null for an answer the screen does not show (404, 400).</summary>
-    public static PlatformCommandMessage? ForAnswer(PlatformCommandResult result)
+    /// <param name="nowUtc">The time of the answer: an Unknown command awaits verification only until then (WAS-280).</param>
+    public static PlatformCommandMessage? ForAnswer(PlatformCommandResult result, DateTime nowUtc)
     {
         ArgumentNullException.ThrowIfNull(result);
         return result.Answer switch
@@ -62,19 +63,29 @@ public static class PlatformCommandFeedback
             PlatformCommandAnswer.AlreadyInTarget when result.Observed is { } observed && AlreadyKey(observed.Status) is { } already =>
                 new(PlatformCommandTone.Success, already),
             PlatformCommandAnswer.CommandRecorded when result.Command is { } command =>
-                ForCommand(command.Status, command.Outcome, command.TargetStatus),
+                ForCommand(
+                    command.Status,
+                    command.Outcome,
+                    command.TargetStatus,
+                    PlatformCommandWindow.AwaitsVerification(command.Status, command.NextReadAt, nowUtc)),
             _ => null
         };
     }
 
     /// <summary>
     /// The message for a recorded command in <paramref name="status"/>: success only for
-    /// <see cref="PlatformCommandStatus.Verified"/>, "result uncertain" for <see cref="PlatformCommandStatus.Unknown"/>,
-    /// and the reason for a command that was not applied.
+    /// <see cref="PlatformCommandStatus.Verified"/>; for <see cref="PlatformCommandStatus.Unknown"/>, "awaiting verification"
+    /// while <paramref name="awaitsVerification"/> (WAS-280) and "result uncertain" after; and the reason for a command that
+    /// was not applied.
     /// </summary>
-    public static PlatformCommandMessage ForCommand(PlatformCommandStatus status, string? outcome, PlatformTargetStatus targetStatus) => status switch
+    public static PlatformCommandMessage ForCommand(
+        PlatformCommandStatus status,
+        string? outcome,
+        PlatformTargetStatus targetStatus,
+        bool awaitsVerification = false) => status switch
     {
         PlatformCommandStatus.Verified when VerifiedKey(targetStatus) is { } verified => new(PlatformCommandTone.Success, verified),
+        PlatformCommandStatus.Unknown when awaitsVerification => new(PlatformCommandTone.Info, PlatformCommandText.AwaitingVerification),
         PlatformCommandStatus.Unknown => new(PlatformCommandTone.Warning, PlatformCommandText.ResultUncertain),
         PlatformCommandStatus.Pending or PlatformCommandStatus.Sending => new(PlatformCommandTone.Info, PlatformCommandText.Verifying),
         PlatformCommandStatus.Superseded => new(PlatformCommandTone.Info, PlatformCommandText.OutcomeSuperseded),
@@ -130,6 +141,7 @@ public static class PlatformCommandText
     public const string Sending = "PlatformManagement.Command.Sending";
 
     public const string Verifying = "PlatformManagement.Command.Verifying";
+    public const string AwaitingVerification = "PlatformManagement.Command.AwaitingVerification";
     public const string ResultUncertain = "PlatformManagement.Command.ResultUncertain";
 
     public const string VerifiedOpen = "PlatformManagement.Command.VerifiedOpen";
@@ -157,16 +169,17 @@ public static class PlatformCommandText
     public const string BadgeDrifted = "PlatformManagement.Command.Badge.Drifted";
     public const string BadgeFailed = "PlatformManagement.Command.Badge.Failed";
     public const string BadgeNotSupported = "PlatformManagement.Command.Badge.NotSupported";
+    public const string BadgeAwaitingVerification = "PlatformManagement.Command.Badge.AwaitingVerification";
 
     /// <summary>Every shared key, for the culture parity check.</summary>
     public static IReadOnlyList<string> All { get; } =
     [
         Busy, ConnectionInactive, CapabilityNotSupported, Invalid, NoAnswer, Sending,
-        Verifying, ResultUncertain,
+        Verifying, AwaitingVerification, ResultUncertain,
         VerifiedOpen, VerifiedClosed, VerifiedActive, VerifiedPassive,
         AlreadyOpen, AlreadyClosed, AlreadyActive, AlreadyPassive,
         OutcomeThrottled, OutcomeConflict, OutcomeNotSupported, OutcomeRejected, OutcomeAuthFailed, OutcomeStoreChanged,
         OutcomeSuperseded, OutcomeNotSent,
-        BadgesLabel, BadgeVerifying, BadgeResultUncertain, BadgeDrifted, BadgeFailed, BadgeNotSupported
+        BadgesLabel, BadgeVerifying, BadgeResultUncertain, BadgeDrifted, BadgeFailed, BadgeNotSupported, BadgeAwaitingVerification
     ];
 }

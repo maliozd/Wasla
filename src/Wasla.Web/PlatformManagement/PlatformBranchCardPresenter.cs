@@ -15,14 +15,15 @@ namespace Wasla.Web.PlatformManagement;
 /// </summary>
 public static class PlatformBranchCardPresenter
 {
-    public static PlatformBranchCardBodyViewModel Body(PlatformBranchView branch, string commandUrl, string idempotencyKey)
+    /// <param name="nowUtc">The time the card shows the state at (WAS-280: whether a command is still under way).</param>
+    public static PlatformBranchCardBodyViewModel Body(PlatformBranchView branch, string commandUrl, string idempotencyKey, DateTime nowUtc)
     {
         ArgumentNullException.ThrowIfNull(branch);
         var read = branch.ProviderRead;
         var succeeded = read is { Outcome: PlatformBranchReadOutcome.Succeeded };
         return new PlatformBranchCardBodyViewModel
         {
-            Status = Status(branch, commandUrl, idempotencyKey, answer: null),
+            Status = Status(branch, commandUrl, idempotencyKey, answer: null, nowUtc),
             BranchName = succeeded ? read!.BranchName : null,
             HoursRead = succeeded,
             Hours = succeeded && read!.WorkingHours is { Count: > 0 } hours ? PlatformBranchHours.ForWeek(hours) : null
@@ -30,11 +31,19 @@ public static class PlatformBranchCardPresenter
     }
 
     /// <param name="answer">The operator's own command answer in this response, or null on a read.</param>
+    /// <param name="nowUtc">The time the card shows the state at (WAS-280: whether a command is still under way).</param>
+    /// <param name="followedCommandId">
+    /// The command the card was following when it asked again (WAS-280). While it is the branch's latest command, its
+    /// message is shown as the answer, as for the operator's own press: "awaiting verification" while it is under way, then
+    /// its result.
+    /// </param>
     public static PlatformBranchStatusViewModel Status(
         PlatformBranchView branch,
         string commandUrl,
         string idempotencyKey,
-        PlatformCommandResult? answer)
+        PlatformCommandResult? answer,
+        DateTime nowUtc,
+        Guid? followedCommandId = null)
     {
         ArgumentNullException.ThrowIfNull(branch);
 
@@ -67,9 +76,21 @@ public static class PlatformBranchCardPresenter
 
         var latest = request.LatestCommand;
         var ownCommand = answer?.Command?.Id;
-        var detail = latest is { Status: not (PlatformCommandStatus.Verified or PlatformCommandStatus.Superseded) } && latest.Id != ownCommand
-            ? PlatformCommandFeedback.ForCommand(latest.Status, latest.Outcome, latest.TargetStatus)
+        var followed = followedCommandId is { } followId && latest is not null && latest.Id == followId ? latest : null;
+        var detail = latest is { Status: not (PlatformCommandStatus.Verified or PlatformCommandStatus.Superseded) }
+                     && latest.Id != ownCommand
+                     && followed is null
+            ? PlatformCommandFeedback.ForCommand(latest.Status, latest.Outcome, latest.TargetStatus, latest.AwaitsVerification(nowUtc))
             : null;
+
+        // While the latest command is under way the card keeps the branch's actions disabled and asks Wasla again; the
+        // address reads the database only, never the platform (WAS-280).
+        var inProgress = latest is not null && latest.IsInProgress(nowUtc);
+        var feedback = answer is not null
+            ? PlatformCommandFeedback.ForAnswer(answer, nowUtc)
+            : followed is not null
+                ? PlatformCommandFeedback.ForCommand(followed.Status, followed.Outcome, followed.TargetStatus, followed.AwaitsVerification(nowUtc))
+                : null;
 
         return new PlatformBranchStatusViewModel
         {
@@ -82,10 +103,12 @@ public static class PlatformBranchCardPresenter
             ReadProblemKey = readProblem,
             DesiredStatus = desired,
             DesiredAt = desired is null || request.DesiredAt is not { } desiredAt ? null : Time(desiredAt),
-            Badges = PlatformCommandBadges.For(request),
+            Badges = PlatformCommandBadges.For(request, nowUtc),
             CommandDetail = detail,
             CommandRequestedAt = detail is null ? null : Time(latest!.CreatedAt),
-            Feedback = answer is null ? null : PlatformCommandFeedback.ForAnswer(answer),
+            Feedback = feedback,
+            FollowUrl = inProgress ? $"{commandUrl}?command={latest!.Id:D}" : null,
+            ActionsDisabled = inProgress,
             // Both while the state is unknown; otherwise the change away from the shown state. Pressing again after
             // "result uncertain" is the same button, with a new key.
             CanOpen = state != PlatformBranchShownState.Open,

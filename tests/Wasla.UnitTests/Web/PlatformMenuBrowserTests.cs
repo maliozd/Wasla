@@ -1,9 +1,12 @@
 using System.Globalization;
 using System.Text.Json;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Wasla.Application.Abstractions.PlatformConnections;
+using Wasla.Application.Abstractions.PlatformManagement;
 using Wasla.Domain.Enums;
+using Wasla.Infrastructure.Persistence.Tenant;
 using Wasla.Integrations.Platform;
 using Wasla.Integrations.Platform.StoreMenu;
 using Wasla.UnitTests.Admin;
@@ -28,11 +31,19 @@ public sealed class PlatformMenuBrowserTests
     private const string Store = "TY-2002";
     private static readonly TimeSpan Wait = TimeSpan.FromSeconds(15);
 
+    // Dialogs shown and hidden, and every check of a command under way (WAS-280, Wasla's database only).
     private const string Instrumentation = """
         window.__shown = 0;
         window.__hidden = 0;
+        window.__checks = 0;
         document.addEventListener('shown.bs.modal', function () { window.__shown++; });
         document.addEventListener('hidden.bs.modal', function () { window.__hidden++; });
+        const realFetch = window.fetch.bind(window);
+        window.fetch = (url, options) => {
+          const text = String((url && url.url) || url);
+          if ((!options || !options.method || options.method === 'GET') && text.indexOf('/menu/product-status?') !== -1) window.__checks++;
+          return realFetch(url, options);
+        };
         """;
 
     private static readonly IReadOnlyDictionary<string, string> Names = new Dictionary<string, string>
@@ -53,7 +64,7 @@ public sealed class PlatformMenuBrowserTests
 
     [Theory]
     [MemberData(nameof(Layouts))]
-    public async Task TakeOffSale_PutOnSale_AndResultUncertain_ByKeyboard_WithLabelsAndAnnouncements(
+    public async Task TakeOffSale_PutOnSale_AwaitingVerification_AndResultUncertain_ByKeyboard_WithLabelsAndAnnouncements(
         string culture, string direction, string theme, int width)
     {
         var ct = TestContext.Current.CancellationToken;
@@ -218,12 +229,44 @@ public sealed class PlatformMenuBrowserTests
             $"{label}: focus did not move back to Take off sale.");
         Assert.Equal(["p-ayran:Passive", "p-ayran:Active"], Writes(menu));
 
-        // ---- Result uncertain: the write times out and the read-back still shows the product on sale -----------------
+        // ---- Awaiting verification: the write times out and the read-back still shows the product on sale ----------------
         menu.OnWrite = (_, _, _) => Task.FromResult(PlatformCommandTestKit.TimedOut);
         const string soupOff = "[data-product-id=\"p-soup\"] [data-product-action=\"passive\"]";
         await FocusAsync(browser, soupOff, ct);
         await browser.PressKeyAsync("Enter", shift: false, ct);
         await ConfirmByKeyboardAsync(browser, shownBefore: 2, label, ct);
+        var awaiting = Resource(culture, "PlatformManagement.Command.AwaitingVerification");
+        var awaitingBadge = Resource(culture, "PlatformManagement.Command.Badge.AwaitingVerification");
+        Assert.True(await browser.WaitForAsync(
+                $"document.querySelector('[data-product-id=\"p-soup\"] [data-product-message]').textContent === {Js(awaiting)}"
+                + $" && document.querySelector('[data-product-id=\"p-soup\"] [data-command-badge=\"AwaitingVerification\"]')?.textContent === {Js(awaitingBadge)}",
+                Wait, ct),
+            $"{label}: awaiting verification was not shown. {host.ServerErrors}");
+        // The status is still the one the platform last showed, never the request.
+        Assert.Equal("active", await browser.EvaluateAsync<string>("document.querySelector('[data-product-id=\"p-soup\"]').dataset.status", ct));
+        Assert.StartsWith(Resource(culture, "PlatformMenu.Request.Passive").Split('{')[0],
+            await browser.EvaluateAsync<string>("document.querySelector('[data-product-id=\"p-soup\"] [data-command-request]').textContent", ct));
+        Assert.True(await browser.WaitForAsync(
+                $"document.querySelector('[data-menu-announcer]').textContent === {Js(Format(culture, "PlatformMenu.ProductAnnouncement", "Mercimek Çorbası", awaiting))}", Wait, ct),
+            $"{label}: awaiting verification was not announced.");
+        // Both of the product's actions wait, described by the row's message; another product's do not.
+        var soupActions = await SoupActionsAsync(browser, ct);
+        Assert.All(soupActions, a =>
+        {
+            Assert.True(a.Disabled, $"{label}: an action of the product under way is not disabled.");
+            Assert.Equal(awaiting, a.DescribedBy);
+        });
+        Assert.False(await browser.EvaluateAsync<bool>("document.querySelector('[data-product-id=\"p-icli\"] [data-product-action=\"passive\"]').getAttribute('aria-disabled') === 'true'", ct),
+            $"{label}: another product's action is disabled.");
+        // The disabled action does nothing: no confirmation, no second write.
+        await FocusAsync(browser, soupOff, ct);
+        await browser.PressKeyAsync("Enter", shift: false, ct);
+        Assert.False(await browser.WaitForAsync("window.__shown === 4", TimeSpan.FromSeconds(1), ct), $"{label}: a disabled action asked to confirm.");
+        Assert.Equal(["p-ayran:Passive", "p-ayran:Active", "p-soup:Passive"], Writes(menu));
+
+        // ---- Result uncertain: no Worker read it, so once its next read is overdue the row says so by itself ----------
+        var reads = menu.Reads;
+        await OverdueAsWithoutAWorkerAsync(host, "p-soup", ct);
         var uncertain = Resource(culture, "PlatformManagement.Command.ResultUncertain");
         var badge = Resource(culture, "PlatformManagement.Command.Badge.ResultUncertain");
         Assert.True(await browser.WaitForAsync(
@@ -231,13 +274,12 @@ public sealed class PlatformMenuBrowserTests
                 + $" && document.querySelector('[data-product-id=\"p-soup\"] [data-command-badge=\"ResultUncertain\"]')?.textContent === {Js(badge)}",
                 Wait, ct),
             $"{label}: the uncertain result was not shown. {host.ServerErrors}");
-        // The status is still the one the platform last showed, never the request.
         Assert.Equal("active", await browser.EvaluateAsync<string>("document.querySelector('[data-product-id=\"p-soup\"]').dataset.status", ct));
-        Assert.StartsWith(Resource(culture, "PlatformMenu.Request.Passive").Split('{')[0],
-            await browser.EvaluateAsync<string>("document.querySelector('[data-product-id=\"p-soup\"] [data-command-request]').textContent", ct));
         Assert.True(await browser.WaitForAsync(
                 $"document.querySelector('[data-menu-announcer]').textContent === {Js(Format(culture, "PlatformMenu.ProductAnnouncement", "Mercimek Çorbası", uncertain))}", Wait, ct),
             $"{label}: the uncertain result was not announced.");
+        Assert.All(await SoupActionsAsync(browser, ct), a => Assert.False(a.Disabled, $"{label}: an action stayed disabled after the result."));
+        Assert.Equal(reads, menu.Reads);
         Assert.Equal(["p-ayran:Passive", "p-ayran:Active", "p-soup:Passive"], Writes(menu));
         Assert.True(await browser.EvaluateAsync<bool>(
                 $"(() => {{ {TenantDarkModeBrowserTests.Library} const m = document.querySelector('[data-product-id=\"p-soup\"] [data-product-message]'); return ratio(parse(getComputedStyle(m).color), behind(m)) >= 4.5; }})()", ct),
@@ -274,6 +316,68 @@ public sealed class PlatformMenuBrowserTests
         Assert.Equal("ResultUncertain", reloaded.GetProperty("soupBadge").GetString());
         Assert.Equal(1, reloaded.GetProperty("badges").GetInt32());
         Assert.Equal(3, menu.Writes);
+        Assert.Null(host.ServerErrors);
+    }
+
+    [Fact]
+    public async Task AProductAwaitingVerification_IsFollowedAgainAfterAReload_AndUpdatedInPlaceWhenTheWorkerVerifies()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var menu = Menu();
+        menu.OnWrite = (_, _, _) => Task.FromResult(PlatformCommandTestKit.TimedOut);
+        await using var host = await TenantVisualWebHost.StartAsync(
+            configuration: new Dictionary<string, string?>
+            {
+                ["Wasla:PlatformManagement:Enabled"] = "true",
+                ["Wasla:PlatformManagement:TenantIds:0"] = TenantVisualWebHost.TenantId.ToString()
+            },
+            configureServices: services =>
+            {
+                services.RemoveAll<IPlatformMenuClient>();
+                services.AddSingleton<IPlatformMenuClient>(menu);
+            });
+        var path = $"/platform-management/connections/{await ConnectionIdAsync(host, ct):D}/menu";
+        await using var browser = await OpenAsync(host, path, "tr-TR", 1280, "light", ct);
+        const string soupOff = "[data-product-id=\"p-soup\"] [data-product-action=\"passive\"]";
+        await FocusAsync(browser, soupOff, ct);
+        await browser.PressKeyAsync("Enter", shift: false, ct);
+        await ConfirmByKeyboardAsync(browser, shownBefore: 0, "tr-TR", ct);
+        Assert.True(await browser.WaitForAsync("!!document.querySelector('[data-product-id=\"p-soup\"] [data-command-badge=\"AwaitingVerification\"]')", Wait, ct),
+            $"Awaiting verification was not shown. {host.ServerErrors}");
+
+        // A reload follows the command under way again: the row says so and both actions wait.
+        await browser.NavigateAsync(new Uri(host.BaseAddress, path), ct);
+        Assert.True(await browser.WaitForAsync("document.readyState === 'complete' && !!window.waslaPlatformMenuOptions", Wait, ct),
+            $"The menu did not load again. {host.ServerErrors}");
+        var awaiting = Resource("tr-TR", "PlatformManagement.Command.AwaitingVerification");
+        Assert.Equal("true", await browser.EvaluateAsync<string>("document.querySelector('[data-product-id=\"p-soup\"]').dataset.inProgress", ct));
+        Assert.Equal(awaiting, await browser.EvaluateAsync<string>("document.querySelector('[data-product-id=\"p-soup\"] [data-product-message]').textContent", ct));
+        Assert.All(await SoupActionsAsync(browser, ct), a => Assert.True(a.Disabled, "An action of the product under way is not disabled after the reload."));
+        Assert.True(await browser.WaitForAsync("window.__checks >= 1", Wait, ct), $"The reloaded page did not check the command. {host.ServerErrors}");
+        var reads = menu.Reads;
+
+        // The Worker's verification read shows the product off sale; the page is not reloaded.
+        menu.AddProduct(Store, "p-soup", PlatformSaleStatus.Passive);
+        await VerifyAsTheWorkerAsync(host, "p-soup", PlatformTargetStatus.Passive, ct);
+        var verified = Resource("tr-TR", "PlatformManagement.Command.VerifiedPassive");
+        Assert.True(await browser.WaitForAsync(
+                $"document.querySelector('[data-product-id=\"p-soup\"]').dataset.status === 'passive' && document.querySelector('[data-product-id=\"p-soup\"] [data-product-message]').textContent === {Js(verified)}",
+                Wait, ct),
+            $"The row did not update itself to the verified change. {host.ServerErrors}");
+        Assert.Equal(Resource("tr-TR", "PlatformMenu.Status.Passive"),
+            await browser.EvaluateAsync<string>("document.querySelector('[data-product-id=\"p-soup\"] [data-product-status-label]').textContent", ct));
+        Assert.Equal(0, await browser.EvaluateAsync<int>("document.querySelectorAll('[data-product-id=\"p-soup\"] [data-command-badge]').length", ct));
+        Assert.True(await browser.WaitForAsync(
+                $"document.querySelector('[data-menu-announcer]').textContent === {Js(Format("tr-TR", "PlatformMenu.ProductAnnouncement", "Mercimek Çorbası", verified))}", Wait, ct),
+            "The verified change was not announced.");
+        Assert.All(await SoupActionsAsync(browser, ct), a => Assert.False(a.Disabled, "An action stayed disabled after the result."));
+        Assert.Equal("false", await browser.EvaluateAsync<string>("String(document.querySelector('[data-product-id=\"p-soup\"] [data-product-action=\"active\"]').hidden)", ct));
+        Assert.Equal(reads, menu.Reads);
+        Assert.Equal(["p-soup:Passive"], Writes(menu));
+
+        // Once the result is final the page stops checking.
+        var checks = await browser.EvaluateAsync<int>("window.__checks", ct);
+        Assert.False(await browser.WaitForAsync($"window.__checks > {checks}", TimeSpan.FromSeconds(7), ct), "The page kept checking after the result.");
         Assert.Null(host.ServerErrors);
     }
 
@@ -315,6 +419,50 @@ public sealed class PlatformMenuBrowserTests
 
     private static IReadOnlyList<string> Writes(ScriptedMenuClient menu) =>
         menu.Calls.Where(c => c.Kind == "product-write").Select(c => $"{c.Target}:{c.Status}").ToList();
+
+    private sealed record ActionState(bool Disabled, string DescribedBy);
+
+    /// <summary>Both actions of the soup row: whether each waits, and the text that describes why.</summary>
+    private static async Task<List<ActionState>> SoupActionsAsync(HeadlessChromium browser, CancellationToken ct) =>
+        (await browser.EvaluateAsync<JsonElement>("""
+            [...document.querySelectorAll('[data-product-id="p-soup"] [data-product-action]')].map(b => ({
+              disabled: b.getAttribute('aria-disabled') === 'true',
+              describedBy: ((b.getAttribute('aria-describedby') && document.getElementById(b.getAttribute('aria-describedby'))) || { textContent: '' }).textContent
+            }))
+            """, ct))
+        .EnumerateArray()
+        .Select(a => new ActionState(a.GetProperty("disabled").GetBoolean(), a.GetProperty("describedBy").GetString() ?? ""))
+        .ToList();
+
+    /// <summary>What the Worker's verification read stores when it shows the product (PlatformCommandVerifier).</summary>
+    private static async Task VerifyAsTheWorkerAsync(TenantVisualWebHost host, string productId, PlatformTargetStatus shown, CancellationToken ct)
+    {
+        await using var db = await host.Services.GetRequiredService<ITenantDbContextFactory>().CreateAsync(TenantVisualWebHost.TenantId, ct);
+        var now = DateTime.UtcNow;
+        var command = await db.PlatformCommands.Where(c => c.ProviderTargetId == productId).OrderByDescending(c => c.DesiredVersion).FirstAsync(ct);
+        command.Status = PlatformCommandStatus.Verified;
+        command.Outcome = PlatformCommandOutcomes.Verified;
+        command.ReadBackStatus = shown;
+        command.ReadBackAt = now;
+        command.VerificationAttempts++;
+        command.NextReadAt = null;
+        command.UpdatedAt = now;
+        var target = await db.PlatformTargetStates.SingleAsync(t => t.TargetKind == PlatformTargetKind.Product && t.ProviderTargetId == productId, ct);
+        target.ObservedStatus = shown;
+        target.ObservedAt = now;
+        target.Reconciliation = PlatformTargetReconciliation.InSync;
+        target.UpdatedAt = now;
+        await db.SaveChangesAsync(ct);
+    }
+
+    /// <summary>The product's newest command, as if no Worker read it: its next read is more than the screens' grace overdue.</summary>
+    private static async Task OverdueAsWithoutAWorkerAsync(TenantVisualWebHost host, string productId, CancellationToken ct)
+    {
+        await using var db = await host.Services.GetRequiredService<ITenantDbContextFactory>().CreateAsync(TenantVisualWebHost.TenantId, ct);
+        var command = await db.PlatformCommands.Where(c => c.ProviderTargetId == productId).OrderByDescending(c => c.DesiredVersion).FirstAsync(ct);
+        command.NextReadAt = DateTime.UtcNow - PlatformCommandWindow.ScreenWaitGrace - TimeSpan.FromSeconds(1);
+        await db.SaveChangesAsync(ct);
+    }
 
     private static async Task<Guid> ConnectionIdAsync(TenantVisualWebHost host, CancellationToken ct)
     {

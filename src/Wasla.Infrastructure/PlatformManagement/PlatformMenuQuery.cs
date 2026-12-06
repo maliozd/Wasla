@@ -105,12 +105,44 @@ public sealed class PlatformMenuQuery : IPlatformMenuQuery
 
         // Loaded after the recording, so the screen shows drift that this read found, and what a newer read or a command
         // stored meanwhile.
-        var stored = await LoadStoredProductsAsync(db, connection, ct).ConfigureAwait(false);
+        var stored = await LoadStoredProductsAsync(db, connection, productId: null, ct).ConfigureAwait(false);
 
         return new PlatformMenuReadResult(
             PlatformMenuReadAnswer.Read,
             connection.Platform,
             PlatformMenuOverviewBuilder.Build(read.Menu, read.ReadAt, fromCache, stored));
+    }
+
+    public async Task<PlatformStoredProductResult> ReadStoredProductAsync(PlatformStoredProductRequest request, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        // The checks of a menu read, in the same order. The screen asks every few seconds while a command is under way, so
+        // a refusal is not logged here: the request that started the command was.
+        var access = await _gate.CheckTenantAsync(request.TenantId, ct).ConfigureAwait(false);
+        if (access != PlatformManagementTenantAccess.Allowed)
+            return new PlatformStoredProductResult(PlatformMenuReadAnswer.NotAvailable);
+        if (request.ConnectionId == Guid.Empty)
+            return new PlatformStoredProductResult(PlatformMenuReadAnswer.ConnectionNotFound);
+
+        await using var db = await _dbFactory.CreateAsync(request.TenantId, ct).ConfigureAwait(false);
+        var connection = await db.PlatformConnections.AsNoTracking()
+            .FirstOrDefaultAsync(c => c.Id == request.ConnectionId, ct)
+            .ConfigureAwait(false);
+        if (connection is null)
+            return new PlatformStoredProductResult(PlatformMenuReadAnswer.ConnectionNotFound);
+        if (!connection.IsActive)
+            return new PlatformStoredProductResult(PlatformMenuReadAnswer.ConnectionInactive);
+        if (!_menuClients.Any(c => c.Platform == connection.Platform.ToProviderPlatform()))
+            return new PlatformStoredProductResult(PlatformMenuReadAnswer.CapabilityNotSupported);
+
+        // The database only: no provider call and no cache, so a check never reaches the platform (WAS-280).
+        var stored = await LoadStoredProductsAsync(db, connection, request.ProductId, ct).ConfigureAwait(false);
+        var product = stored.GetValueOrDefault(ProviderIdentifier.Canonical(request.ProductId));
+        return new PlatformStoredProductResult(
+            PlatformMenuReadAnswer.Read,
+            product?.Observed,
+            product?.Request ?? PlatformTargetRequestView.None);
     }
 
     /// <summary>
@@ -189,15 +221,18 @@ public sealed class PlatformMenuQuery : IPlatformMenuQuery
     /// the current store, each with its latest command. Two queries for the whole connection, never one per product. They
     /// are not joined: a command being recorded writes the same two tables, and a joined read can deadlock with it. A command
     /// of an earlier store or supplier is never shown as the current store's (WAS-241). Keyed by the canonical provider id.
+    /// With <paramref name="productId"/>, only that product, matched exactly as its commands store it (WAS-280).
     /// </summary>
     private static async Task<IReadOnlyDictionary<string, StoredMenuProduct>> LoadStoredProductsAsync(
         TenantDbContext db,
         PlatformConnection connection,
+        string? productId,
         CancellationToken ct)
     {
         var rows = await db.PlatformTargetStates
             .AsNoTracking()
             .Where(s => s.ConnectionId == connection.Id && s.TargetKind == PlatformTargetKind.Product)
+            .Where(s => productId == null || s.ProviderTargetId == productId)
             .Select(s => new { s.ProviderTargetId, s.StoreIdSnapshot, s.Reconciliation, s.DesiredStatus, s.DesiredAt, s.ObservedStatus, s.ObservedAt })
             .ToListAsync(ct)
             .ConfigureAwait(false);
@@ -210,6 +245,7 @@ public sealed class PlatformMenuQuery : IPlatformMenuQuery
             .AsNoTracking()
             .Where(c => c.ConnectionId == connection.Id
                         && c.TargetKind == PlatformTargetKind.Product
+                        && (productId == null || c.ProviderTargetId == productId)
                         && !db.PlatformCommands.Any(later => later.ConnectionId == c.ConnectionId
                                                              && later.TargetKind == c.TargetKind
                                                              && later.ProviderTargetId == c.ProviderTargetId
@@ -224,7 +260,8 @@ public sealed class PlatformMenuQuery : IPlatformMenuQuery
                 c.Status,
                 c.Outcome,
                 c.CreatedAt,
-                c.ReadBackAt
+                c.ReadBackAt,
+                c.NextReadAt
             })
             .ToListAsync(ct)
             .ConfigureAwait(false);
@@ -233,7 +270,7 @@ public sealed class PlatformMenuQuery : IPlatformMenuQuery
         {
             if (OrderStoreIdentity.SameStore(command.StoreIdSnapshot, command.SupplierIdSnapshot, connection))
                 latest[ProviderIdentifier.Canonical(command.ProviderTargetId)] =
-                    new PlatformLatestCommandView(command.Id, command.TargetStatus, command.Status, command.Outcome, command.CreatedAt, command.ReadBackAt);
+                    new PlatformLatestCommandView(command.Id, command.TargetStatus, command.Status, command.Outcome, command.CreatedAt, command.ReadBackAt, command.NextReadAt);
         }
 
         var stored = new Dictionary<string, StoredMenuProduct>(StringComparer.Ordinal);

@@ -3,6 +3,7 @@ using System.Xml.Linq;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Wasla.Application.Abstractions.PlatformManagement;
 using Wasla.Domain.Enums;
 using Wasla.Infrastructure.Persistence.Tenant;
 using Wasla.Integrations.Platform.StoreMenu;
@@ -24,15 +25,18 @@ public sealed class PlatformBranchCardBrowserTests : IAsyncLifetime
 {
     private const string Page = "/platform-management";
 
-    // Records what the page sends: every command post with its form, and every card read.
+    // Records what the page sends: every command post with its form, every card read (a provider read) and every check of
+    // a command under way (WAS-280, Wasla's database only).
     private const string Recorder = """
         window.__posts = [];
         window.__reads = 0;
+        window.__checks = 0;
         const realFetch = window.fetch.bind(window);
         window.fetch = (url, options) => {
           const text = String((url && url.url) || url);
           if (options && options.method === 'POST') window.__posts.push({ url: text, body: String(options.body || '') });
           else if (text.endsWith('/branch')) window.__reads++;
+          else if (text.indexOf('/branch/status?command=') !== -1) window.__checks++;
           return realFetch(url, options);
         };
         """;
@@ -132,10 +136,10 @@ public sealed class PlatformBranchCardBrowserTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task ResultUncertain_ShowsTheObservedStateAndItsTime_AndPressingAgainSendsANewCommand()
+    public async Task AWriteNotYetShown_AwaitsVerification_WithTheActionsDisabled_AndTheCardUpdatesItselfWhenTheWorkerVerifies()
     {
         var ct = TestContext.Current.CancellationToken;
-        // The platform accepts every write, but its reads keep showing the branch open.
+        // The platform accepts the write, but its read still shows the branch open when the request reads it back.
         _store.OnWrite = (_, _) => Task.FromResult(PlatformCommandTestKit.Ok);
         await using var browser = await BrowserAsync("tr-TR", 1440, 900, ct);
         await LoadAsync(browser, ct);
@@ -143,37 +147,100 @@ public sealed class PlatformBranchCardBrowserTests : IAsyncLifetime
         await ClickAsync(browser, "close", ct);
         await DialogAsync(browser, ct);
         await AcceptAsync(browser, ct);
-        Assert.True(await browser.WaitForAsync("!!document.querySelector('[data-command-badge=\"ResultUncertain\"]')", TimeSpan.FromSeconds(15), ct),
-            (_host.ServerErrors ?? "") + " Result uncertain was not shown.");
+        Assert.True(await browser.WaitForAsync("!!document.querySelector('[data-command-badge=\"AwaitingVerification\"]')", TimeSpan.FromSeconds(15), ct),
+            (_host.ServerErrors ?? "") + " Awaiting verification was not shown.");
 
         var card = await CardAsync(browser, ct);
+        Assert.Equal("Open", card.GetProperty("observed").GetString());
+        Assert.Equal("Info", card.GetProperty("feedback").GetString());
+        Assert.Equal(Resource("tr-TR", "PlatformManagement.Command.AwaitingVerification"), card.GetProperty("feedbackText").GetString());
+        Assert.Equal(Resource("tr-TR", "PlatformManagement.Command.Badge.AwaitingVerification"), card.GetProperty("badges")[0].GetString());
+        Assert.Equal("Closed", card.GetProperty("desired").GetString());
+        Assert.Equal(["close"], Actions(card));
+        Assert.Equal(["close"], Disabled(card));
+        Assert.Equal(Resource("tr-TR", "PlatformManagement.Command.AwaitingVerification"), card.GetProperty("describedBy").GetString());
+        Assert.True(card.GetProperty("following").GetBoolean());
+        await WaitAnnouncedAsync(browser, Resource("tr-TR", "PlatformManagement.Command.AwaitingVerification"), ct);
+
+        // The disabled action does nothing: no confirmation, no second command.
+        await ClickAsync(browser, "close", ct);
+        Assert.False(await browser.WaitForAsync("!!document.querySelector('#waslaConfirmDialog.show')", TimeSpan.FromSeconds(1), ct),
+            "A disabled Close still asked for confirmation.");
+        Assert.Equal(1, await PostsAsync(browser, ct));
+
+        // The card checks Wasla on its own meanwhile, without reading the platform.
+        Assert.True(await browser.WaitForAsync("window.__checks >= 1", TimeSpan.FromSeconds(15), ct),
+            (_host.ServerErrors ?? "") + " The card did not check the command again.");
+        var providerReads = _store.Reads;
+
+        // The Worker's verification read shows the branch closed; the page is not reloaded.
+        _store.Branches[TenantVisualWebHost.TrendyolStoreId] = PlatformBranchStatus.Closed;
+        await VerifyAsTheWorkerAsync(PlatformTargetStatus.Closed, ct);
+        await WaitObservedAsync(browser, "Closed", ct);
+
+        card = await CardAsync(browser, ct);
+        Assert.Equal("Success", card.GetProperty("feedback").GetString());
+        Assert.Equal(Resource("tr-TR", "PlatformManagement.Command.VerifiedClosed"), card.GetProperty("feedbackText").GetString());
+        Assert.Empty(card.GetProperty("badges").EnumerateArray());
+        Assert.Equal(["open"], Actions(card));
+        Assert.Empty(Disabled(card));
+        Assert.False(card.GetProperty("following").GetBoolean());
+        await WaitAnnouncedAsync(browser, Resource("tr-TR", "PlatformManagement.Command.VerifiedClosed"), ct);
+        Assert.Equal(1, await browser.EvaluateAsync<int>("window.__reads", ct));
+        Assert.Equal(providerReads, _store.Reads);
+        Assert.Equal(1, _store.Writes);
+
+        // Once the result is final the card stops checking.
+        var checks = await browser.EvaluateAsync<int>("window.__checks", ct);
+        Assert.False(await browser.WaitForAsync($"window.__checks > {checks}", TimeSpan.FromSeconds(7), ct), "The card kept checking after the result.");
+        Assert.Null(_host.ServerErrorsFor(Page));
+    }
+
+    [Fact]
+    public async Task AfterAReload_TheCardFollowsTheCommandAgain_AndShowsResultUncertainOnceItRunsOut_ThenPressingAgainSendsANewCommand()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        // The platform accepts every write, but its reads keep showing the branch open, and no Worker reads the command.
+        _store.OnWrite = (_, _) => Task.FromResult(PlatformCommandTestKit.Ok);
+        await using var browser = await BrowserAsync("tr-TR", 1440, 900, ct);
+        await LoadAsync(browser, ct);
+        await ClickAsync(browser, "close", ct);
+        await DialogAsync(browser, ct);
+        await AcceptAsync(browser, ct);
+        Assert.True(await browser.WaitForAsync("!!document.querySelector('[data-command-badge=\"AwaitingVerification\"]')", TimeSpan.FromSeconds(15), ct),
+            (_host.ServerErrors ?? "") + " Awaiting verification was not shown.");
+
+        // A reload follows the command under way again.
+        await LoadAsync(browser, ct);
+        var card = await CardAsync(browser, ct);
+        Assert.Equal("Info", card.GetProperty("detail").GetString());
+        Assert.Equal(["close"], Disabled(card));
+        Assert.True(card.GetProperty("following").GetBoolean());
+
+        // No Worker read it: its next read is now more than a minute overdue.
+        await OverdueAsWithoutAWorkerAsync(ct);
+        Assert.True(await browser.WaitForAsync("!!document.querySelector('[data-command-badge=\"ResultUncertain\"]')", TimeSpan.FromSeconds(15), ct),
+            (_host.ServerErrors ?? "") + " Result uncertain was not shown when the verification ran out.");
+
+        card = await CardAsync(browser, ct);
         Assert.Equal("Open", card.GetProperty("observed").GetString());
         Assert.True(card.GetProperty("hasTime").GetBoolean(), $"Result uncertain without the time of the read: {card}");
         Assert.Equal("Warning", card.GetProperty("feedback").GetString());
         Assert.Equal(Resource("tr-TR", "PlatformManagement.Command.ResultUncertain"), card.GetProperty("feedbackText").GetString());
         Assert.Equal(Resource("tr-TR", "PlatformManagement.Command.Badge.ResultUncertain"), card.GetProperty("badges")[0].GetString());
-        Assert.Equal("Closed", card.GetProperty("desired").GetString());
-        Assert.DoesNotContain("Success", card.GetProperty("feedback").GetString(), StringComparison.Ordinal);
         Assert.Equal(["close"], Actions(card));
+        Assert.Empty(Disabled(card));
+        Assert.False(card.GetProperty("following").GetBoolean());
+        await WaitAnnouncedAsync(browser, Resource("tr-TR", "PlatformManagement.Command.ResultUncertain"), ct);
 
         // Press again: a new command, with the new key the answer carried.
         await ClickAsync(browser, "close", ct);
         await DialogAsync(browser, ct);
         await AcceptAsync(browser, ct);
-        Assert.True(await browser.WaitForAsync("window.__posts.length === 2 && !document.querySelector('[data-branch-status][aria-busy]')", TimeSpan.FromSeconds(15), ct),
+        Assert.True(await browser.WaitForAsync("window.__posts.length === 1 && !document.querySelector('[data-branch-status][aria-busy]') && !!document.querySelector('[data-command-badge=\"AwaitingVerification\"]')", TimeSpan.FromSeconds(15), ct),
             (_host.ServerErrors ?? "") + " The second press did not finish.");
-        var keys = await PostedKeysAsync(browser, ct);
-        Assert.NotEqual(keys[0], keys[1]);
         Assert.Equal(2, _store.Writes);
         Assert.Equal([PlatformCommandStatus.Superseded, PlatformCommandStatus.Unknown], await CommandStatusesAsync(ct));
-        Assert.True(await browser.EvaluateAsync<bool>("!!document.querySelector('[data-command-badge=\"ResultUncertain\"]')", ct));
-
-        // Refresh reads the platform's current state again, next to the uncertain request.
-        await ClickAsync(browser, "refresh", ct);
-        Assert.True(await browser.WaitForAsync("window.__reads === 2 && !document.querySelector('[data-branch-card][aria-busy]')", TimeSpan.FromSeconds(15), ct));
-        card = await CardAsync(browser, ct);
-        Assert.Equal("Open", card.GetProperty("observed").GetString());
-        Assert.Equal("Warning", card.GetProperty("detail").GetString());
         Assert.Null(_host.ServerErrorsFor(Page));
     }
 
@@ -366,6 +433,13 @@ public sealed class PlatformBranchCardBrowserTests : IAsyncLifetime
                 desired: desired ? desired.getAttribute('data-branch-desired') : '',
                 badges: Array.from(card.querySelectorAll('[data-command-badge]')).map(b => b.textContent.trim()),
                 actions: Array.from(card.querySelectorAll('[data-branch-command-form] [data-branch-action]')).map(b => b.getAttribute('data-branch-action')),
+                disabled: Array.from(card.querySelectorAll('[data-branch-command-form] [data-branch-action][aria-disabled="true"]')).map(b => b.getAttribute('data-branch-action')),
+                describedBy: (() => {
+                  const button = card.querySelector('[data-branch-command-form] [data-branch-action][aria-describedby]');
+                  const target = button && document.getElementById(button.getAttribute('aria-describedby'));
+                  return target ? target.textContent.trim() : '';
+                })(),
+                following: (card.querySelector('[data-branch-status]').getAttribute('data-branch-follow-url') || '') !== '',
                 days: card.querySelectorAll('[data-branch-day]').length
               };
             })()
@@ -373,6 +447,9 @@ public sealed class PlatformBranchCardBrowserTests : IAsyncLifetime
 
     private static string[] Actions(JsonElement card) =>
         card.GetProperty("actions").EnumerateArray().Select(a => a.GetString()!).ToArray();
+
+    private static string[] Disabled(JsonElement card) =>
+        card.GetProperty("disabled").EnumerateArray().Select(a => a.GetString()!).ToArray();
 
     private static async Task ClickAsync(HeadlessChromium browser, string action, CancellationToken ct) =>
         Assert.True(await browser.EvaluateAsync<bool>(
@@ -459,6 +536,37 @@ public sealed class PlatformBranchCardBrowserTests : IAsyncLifetime
             .OrderBy(c => c.CreatedAt).ThenBy(c => c.DesiredVersion)
             .Select(c => c.Status)
             .ToListAsync(ct);
+    }
+
+    /// <summary>What the Worker's verification read stores when it shows the target (PlatformCommandVerifier), for the newest command.</summary>
+    private async Task VerifyAsTheWorkerAsync(PlatformTargetStatus shown, CancellationToken ct)
+    {
+        await using var db = await _host.Services.GetRequiredService<ITenantDbContextFactory>().CreateAsync(TenantVisualWebHost.TenantId, ct);
+        var now = DateTime.UtcNow;
+        var command = await db.PlatformCommands.OrderByDescending(c => c.CreatedAt).ThenByDescending(c => c.DesiredVersion).FirstAsync(ct);
+        command.Status = PlatformCommandStatus.Verified;
+        command.Outcome = PlatformCommandOutcomes.Verified;
+        command.ReadBackStatus = shown;
+        command.ReadBackAt = now;
+        command.VerificationAttempts++;
+        command.NextReadAt = null;
+        command.UpdatedAt = now;
+        var target = await db.PlatformTargetStates.SingleAsync(
+            t => t.ConnectionId == command.ConnectionId && t.TargetKind == command.TargetKind && t.ProviderTargetId == command.ProviderTargetId, ct);
+        target.ObservedStatus = shown;
+        target.ObservedAt = now;
+        target.Reconciliation = PlatformTargetReconciliation.InSync;
+        target.UpdatedAt = now;
+        await db.SaveChangesAsync(ct);
+    }
+
+    /// <summary>The newest command, as if no Worker read it: its next verification read is more than the screens' grace overdue.</summary>
+    private async Task OverdueAsWithoutAWorkerAsync(CancellationToken ct)
+    {
+        await using var db = await _host.Services.GetRequiredService<ITenantDbContextFactory>().CreateAsync(TenantVisualWebHost.TenantId, ct);
+        var command = await db.PlatformCommands.OrderByDescending(c => c.CreatedAt).ThenByDescending(c => c.DesiredVersion).FirstAsync(ct);
+        command.NextReadAt = DateTime.UtcNow - PlatformCommandWindow.ScreenWaitGrace - TimeSpan.FromSeconds(1);
+        await db.SaveChangesAsync(ct);
     }
 
     private static string Resource(string culture, string key) =>

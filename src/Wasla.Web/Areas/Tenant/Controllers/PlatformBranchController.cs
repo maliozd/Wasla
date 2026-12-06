@@ -15,8 +15,9 @@ namespace Wasla.Web.Areas.Tenant.Controllers;
 /// The branch card of one platform connection (WAS-273). <see cref="Card"/> reads the branch from the provider and
 /// answers the card's body; <see cref="SetStatus"/> opens or closes the branch through
 /// <see cref="IPlatformCommandService"/> only and answers the card's status region with the recorded result, without
-/// reading the provider again. Both answer partial HTML that the page's script puts into the card; no SignalR and no
-/// timer (decision record <c>docs/integrations/platform-store-management.md</c>, "Screens and live updates").
+/// reading the provider again. While a command is under way, <see cref="FollowStatus"/> answers the status region again
+/// from the database only (WAS-280). All answer partial HTML that the page's script puts into the card; no SignalR
+/// (decision record <c>docs/integrations/platform-store-management.md</c>, "Screens and live updates").
 /// </summary>
 /// <remarks>
 /// Outside the gate, for an unknown connection and for another tenant's connection, both answer 404 without a body. The
@@ -35,18 +36,24 @@ public sealed class PlatformBranchController : BaseController
     private readonly ICurrentTenantService _currentTenant;
     private readonly IPlatformBranchQuery _branches;
     private readonly IPlatformCommandService _commands;
+    private readonly TimeProvider _time;
 
-    public PlatformBranchController(ICurrentTenantService currentTenant, IPlatformBranchQuery branches, IPlatformCommandService commands)
+    public PlatformBranchController(
+        ICurrentTenantService currentTenant,
+        IPlatformBranchQuery branches,
+        IPlatformCommandService commands,
+        TimeProvider time)
     {
         _currentTenant = currentTenant;
         _branches = branches;
         _commands = commands;
+        _time = time;
     }
 
     /// <summary>The card's read address.</summary>
     public static string CardPath(Guid connectionId) => $"/platform-management/connections/{connectionId:D}/branch";
 
-    /// <summary>The Open and Close form's address.</summary>
+    /// <summary>The Open and Close form's address; a GET of it is the follow-up check (WAS-280).</summary>
     public static string StatusPath(Guid connectionId) => $"{CardPath(connectionId)}/status";
 
     [HttpGet("")]
@@ -60,7 +67,7 @@ public sealed class PlatformBranchController : BaseController
         return result switch
         {
             { Answer: PlatformBranchReadAnswer.Read, Branch: { } branch } =>
-                PartialView(BodyView, PlatformBranchCardPresenter.Body(branch, StatusPath(connectionId), PlatformCommandIdempotencyKey.New())),
+                PartialView(BodyView, PlatformBranchCardPresenter.Body(branch, StatusPath(connectionId), PlatformCommandIdempotencyKey.New(), Now())),
             { Answer: PlatformBranchReadAnswer.ConnectionInactive } =>
                 PartialView(NoticeView, new PlatformBranchNoticeViewModel(PlatformBranchText.ConnectionInactive, NotSupported: false)),
             { Answer: PlatformBranchReadAnswer.CapabilityNotSupported } =>
@@ -106,7 +113,39 @@ public sealed class PlatformBranchController : BaseController
         return stored switch
         {
             { Answer: PlatformBranchReadAnswer.Read, Branch: { } branch } =>
-                PartialView(StatusView, PlatformBranchCardPresenter.Status(branch, StatusPath(connectionId), PlatformCommandIdempotencyKey.New(), answer)),
+                PartialView(StatusView, PlatformBranchCardPresenter.Status(branch, StatusPath(connectionId), PlatformCommandIdempotencyKey.New(), answer, Now())),
+            { Answer: PlatformBranchReadAnswer.ConnectionInactive } =>
+                PartialView(NoticeView, new PlatformBranchNoticeViewModel(PlatformBranchText.ConnectionInactive, NotSupported: false)),
+            { Answer: PlatformBranchReadAnswer.CapabilityNotSupported } =>
+                PartialView(NoticeView, new PlatformBranchNoticeViewModel(PlatformBranchText.NotOffered, NotSupported: true)),
+            _ => NotFound()
+        };
+    }
+
+    /// <summary>
+    /// The card's check while a command is under way (WAS-280): the status region again, from what Wasla stored only. It
+    /// sends nothing to the platform and reads nothing from it; the Worker's verification reads keep the stored state
+    /// current. <paramref name="command"/> is the command the card follows: while it is the branch's latest, its message is
+    /// shown as the answer. The region says whether to ask again (<c>data-branch-follow-url</c>).
+    /// </summary>
+    [HttpGet("status")]
+    public async Task<IActionResult> FollowStatus(Guid connectionId, Guid? command, CancellationToken ct)
+    {
+        var tenant = _currentTenant.CurrentTenant;
+        if (tenant is null) return NotFound();
+
+        var stored = await _branches.ReadStoredAsync(tenant.Id, connectionId, ct);
+        NoStore();
+        return stored switch
+        {
+            { Answer: PlatformBranchReadAnswer.Read, Branch: { } branch } =>
+                PartialView(StatusView, PlatformBranchCardPresenter.Status(
+                    branch,
+                    StatusPath(connectionId),
+                    PlatformCommandIdempotencyKey.New(),
+                    answer: null,
+                    Now(),
+                    followedCommandId: command)),
             { Answer: PlatformBranchReadAnswer.ConnectionInactive } =>
                 PartialView(NoticeView, new PlatformBranchNoticeViewModel(PlatformBranchText.ConnectionInactive, NotSupported: false)),
             { Answer: PlatformBranchReadAnswer.CapabilityNotSupported } =>
@@ -117,4 +156,6 @@ public sealed class PlatformBranchController : BaseController
 
     /// <summary>A card shows a state at one moment; neither the browser nor a proxy may answer a later read with it.</summary>
     private void NoStore() => Response.Headers.CacheControl = "no-store";
+
+    private DateTime Now() => _time.GetUtcNow().UtcDateTime;
 }
