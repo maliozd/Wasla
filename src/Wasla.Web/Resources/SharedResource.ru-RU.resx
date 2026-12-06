@@ -4643,7 +4643,7 @@
   <data name="PlatformMenu.TakeOffSaleLabel" xml:space="preserve"><value>Снять с продажи: {0}</value></data>
   <data name="PlatformMenu.ConfirmTakeOffTitle" xml:space="preserve"><value>Снять товар с продажи?</value></data>
   <data name="PlatformMenu.ConfirmTakeOffBody" xml:space="preserve"><value>Клиенты не смогут заказать его на {0}, пока он снова не появится в продаже.</value></data>
-  <data name="PlatformMenu.FreeOptionWarning" xml:space="preserve"><value>Этот товар — последний активный вариант за 0 TL в обязательном выборе: {0}. Платформа может отклонить изменение.</value></data>
+  <data name="PlatformMenu.FreeOptionWarning" xml:space="preserve"><value>Этот товар — последний активный вариант за 0 TL в обязательном выборе: {0}. Платформа может также снять с продажи товары, в которых есть этот выбор.</value></data>
   <data name="PlatformMenu.FreeOptionWarningShort" xml:space="preserve"><value>Последний бесплатный вариант обязательного выбора</value></data>
   <data name="PlatformMenu.RequiredChoiceUnnamed" xml:space="preserve"><value>выбор без названия</value></data>
   <data name="PlatformMenu.Request.Active" xml:space="preserve"><value>Запрошено: вернуть в продажу ({0})</value></data>

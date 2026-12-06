@@ -4217,7 +4217,7 @@
   <data name="PlatformMenu.TakeOffSaleLabel" xml:space="preserve"><value>Take off sale: {0}</value></data>
   <data name="PlatformMenu.ConfirmTakeOffTitle" xml:space="preserve"><value>Take this product off sale?</value></data>
   <data name="PlatformMenu.ConfirmTakeOffBody" xml:space="preserve"><value>Customers cannot order it on {0} until it is put on sale again.</value></data>
-  <data name="PlatformMenu.FreeOptionWarning" xml:space="preserve"><value>This product is the last active 0 TL option of a required choice: {0}. The platform may refuse the change.</value></data>
+  <data name="PlatformMenu.FreeOptionWarning" xml:space="preserve"><value>This product is the last active 0 TL option of a required choice: {0}. The platform may also take the products that offer this choice off sale.</value></data>
   <data name="PlatformMenu.FreeOptionWarningShort" xml:space="preserve"><value>Last free option of a required choice</value></data>
   <data name="PlatformMenu.RequiredChoiceUnnamed" xml:space="preserve"><value>unnamed choice</value></data>
   <data name="PlatformMenu.Request.Active" xml:space="preserve"><value>Requested: put on sale ({0})</value></data>
