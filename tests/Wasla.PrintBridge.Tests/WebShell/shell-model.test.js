@@ -26,7 +26,7 @@ function snapshot(overrides) {
 
 function operationMessage(payload, sequence) {
   return {
-    version: 4,
+    version: 5,
     type: 'operation.result',
     sequence: sequence || 2,
     payload: Object.assign({ requestId: REQUEST_ID, operation: 'printer.testPrint', outcome: 'succeeded', message: 'Test çıktısı gönderildi.' }, payload)
@@ -35,7 +35,7 @@ function operationMessage(payload, sequence) {
 
 function historyMessage(history, sequence) {
   return {
-    version: 4,
+    version: 5,
     type: 'history.result',
     sequence: sequence || 3,
     payload: {
@@ -103,8 +103,10 @@ test('rejects other versions, types and envelopes', () => {
     message((m) => { m.version = 2; }),
     // Version 3 had no update section and no update commands (WAS-63 raised it to 4).
     message((m) => { m.version = 3; }),
-    message((m) => { m.version = 5; }),
-    message((m) => { m.version = '4'; }),
+    // Version 4 had no automatic-cut choice in printer.save or the snapshot (raised to 5).
+    message((m) => { m.version = 4; }),
+    message((m) => { m.version = 6; }),
+    message((m) => { m.version = '5'; }),
     message((m) => { m.type = 'snapshot.request'; }),
     message((m) => { m.type = 'eval'; }),
     message((m) => { m.sequence = '2'; }),
@@ -129,6 +131,8 @@ test('rejects snapshots the page cannot render truthfully', () => {
     (p) => { p.printer.name = 42; },
     (p) => { p.printer.installed = 'POS-58'; },
     (p) => { p.printer.installed = [1]; },
+    (p) => { delete p.printer.autoCut; },
+    (p) => { p.printer.autoCut = 'false'; },
     (p) => { p.activity.jobsToday = -1; },
     (p) => { p.activity.failedToday = '0'; },
     (p) => { p.lastJob.status = 'queued'; },
@@ -185,20 +189,23 @@ test('accepts every connection state the host can send and an empty last job', (
 });
 
 test('creates only allowlisted, versioned commands with their allowed fields', () => {
-  assert.deepEqual(JSON.parse(model.createCommand('ui.ready')), { version: 4, type: 'ui.ready', payload: {} });
-  assert.deepEqual(JSON.parse(model.createCommand('snapshot.request', { tab: 'settings' })), { version: 4, type: 'snapshot.request', payload: {} });
+  assert.deepEqual(JSON.parse(model.createCommand('ui.ready')), { version: 5, type: 'ui.ready', payload: {} });
+  assert.deepEqual(JSON.parse(model.createCommand('snapshot.request', { tab: 'settings' })), { version: 5, type: 'snapshot.request', payload: {} });
   assert.deepEqual(
     JSON.parse(model.createCommand('language.change', { culture: 'ar-SA', extra: 'ignored' })),
-    { version: 4, type: 'language.change', payload: { culture: 'ar-SA' } });
+    { version: 5, type: 'language.change', payload: { culture: 'ar-SA' } });
   assert.deepEqual(
-    JSON.parse(model.createCommand('printer.save', { requestId: REQUEST_ID, name: 'POS-58', path: 'C:\\x' })),
-    { version: 4, type: 'printer.save', payload: { requestId: REQUEST_ID, name: 'POS-58' } });
+    JSON.parse(model.createCommand('printer.save', { requestId: REQUEST_ID, name: 'POS-58', autoCut: true, path: 'C:\\x' })),
+    { version: 5, type: 'printer.save', payload: { requestId: REQUEST_ID, name: 'POS-58', autoCut: true } });
+  assert.deepEqual(
+    JSON.parse(model.createCommand('printer.save', { requestId: REQUEST_ID, name: 'POS-58', autoCut: false })),
+    { version: 5, type: 'printer.save', payload: { requestId: REQUEST_ID, name: 'POS-58', autoCut: false } });
   assert.deepEqual(
     JSON.parse(model.createCommand('history.query', { requestId: REQUEST_ID, range: 'last7Days', page: 2, search: '' })),
-    { version: 4, type: 'history.query', payload: { requestId: REQUEST_ID, range: 'last7Days', page: 2 } });
+    { version: 5, type: 'history.query', payload: { requestId: REQUEST_ID, range: 'last7Days', page: 2 } });
   assert.deepEqual(
     JSON.parse(model.createCommand('history.reprint', { requestId: REQUEST_ID, itemRef: 'h0123456789abcdef', jobId: 'x' })),
-    { version: 4, type: 'history.reprint', payload: { requestId: REQUEST_ID, itemRef: 'h0123456789abcdef' } });
+    { version: 5, type: 'history.reprint', payload: { requestId: REQUEST_ID, itemRef: 'h0123456789abcdef' } });
   assert.deepEqual(model.COMMANDS, [
     'ui.ready', 'snapshot.request', 'language.change',
     'engine.start', 'engine.stop', 'connection.test', 'connection.openSetup', 'connection.reset',
@@ -208,17 +215,17 @@ test('creates only allowlisted, versioned commands with their allowed fields', (
   // WAS-61: the user's check of a receipt whose paper outcome is unknown; printed must be a boolean, false included.
   assert.deepEqual(
     JSON.parse(model.createCommand('history.resolve', { requestId: REQUEST_ID, itemRef: 'h0123456789abcdef', printed: false, jobId: 'x' })),
-    { version: 4, type: 'history.resolve', payload: { requestId: REQUEST_ID, itemRef: 'h0123456789abcdef', printed: false } });
+    { version: 5, type: 'history.resolve', payload: { requestId: REQUEST_ID, itemRef: 'h0123456789abcdef', printed: false } });
   assert.throws(() => model.createCommand('history.resolve', { requestId: REQUEST_ID, itemRef: 'h0123456789abcdef', printed: 'yes' }), /invalid printed/);
   assert.throws(() => model.createCommand('history.resolve', { requestId: REQUEST_ID, itemRef: 'h0123456789abcdef' }), /requires printed/);
   assert.deepEqual(
     JSON.parse(model.createCommand('connection.openSetup', { requestId: REQUEST_ID, serverUrl: 'https://x.test' })),
-    { version: 4, type: 'connection.openSetup', payload: { requestId: REQUEST_ID } });
+    { version: 5, type: 'connection.openSetup', payload: { requestId: REQUEST_ID } });
   assert.deepEqual(
     JSON.parse(model.createCommand('settings.save', {
       requestId: REQUEST_ID, testMode: false, idlePollSeconds: 5, busyPollSeconds: 1, errorPollSeconds: 15, maxJobsPerPoll: 10
     })),
-    { version: 4, type: 'settings.save', payload: { requestId: REQUEST_ID, testMode: false, idlePollSeconds: 5, busyPollSeconds: 1, errorPollSeconds: 15 } });
+    { version: 5, type: 'settings.save', payload: { requestId: REQUEST_ID, testMode: false, idlePollSeconds: 5, busyPollSeconds: 1, errorPollSeconds: 15 } });
 });
 
 test('settings.save carries only typed whole numbers and a boolean', () => {
@@ -239,7 +246,7 @@ test('settings.save carries only typed whole numbers and a boolean', () => {
 });
 
 test('accepts tab requests from the host only for known tabs', () => {
-  const navigate = (tab, sequence) => ({ version: 4, type: 'ui.navigate', sequence: sequence || 4, payload: { tab } });
+  const navigate = (tab, sequence) => ({ version: 5, type: 'ui.navigate', sequence: sequence || 4, payload: { tab } });
 
   assert.deepEqual(model.readHostMessage(navigate('history'), 1), { kind: 'navigate', sequence: 4, payload: { tab: 'history' } });
   for (const tab of ['overview', 'printer', 'settings']) {
@@ -284,9 +291,13 @@ test('refuses commands or fields outside the contract', () => {
   assert.throws(() => model.createCommand('engine.start', { requestId: 'x' }), /invalid requestId/);
   assert.throws(() => model.createCommand('logs.openFolder', { requestId: REQUEST_ID + '/..' }), /invalid requestId/);
   assert.throws(() => model.createCommand('printer.save', { requestId: REQUEST_ID }), /requires name/);
-  assert.throws(() => model.createCommand('printer.save', { requestId: REQUEST_ID, name: ' POS-58' }), /invalid name/);
-  assert.throws(() => model.createCommand('printer.save', { requestId: REQUEST_ID, name: 'a\nb' }), /invalid name/);
-  assert.throws(() => model.createCommand('printer.save', { requestId: REQUEST_ID, name: 'P'.repeat(257) }), /invalid name/);
+  assert.throws(() => model.createCommand('printer.save', { requestId: REQUEST_ID, name: ' POS-58', autoCut: false }), /invalid name/);
+  assert.throws(() => model.createCommand('printer.save', { requestId: REQUEST_ID, name: 'a\nb', autoCut: false }), /invalid name/);
+  assert.throws(() => model.createCommand('printer.save', { requestId: REQUEST_ID, name: 'P'.repeat(257), autoCut: false }), /invalid name/);
+  // The automatic-cut choice is always named, and only as a boolean.
+  assert.throws(() => model.createCommand('printer.save', { requestId: REQUEST_ID, name: 'POS-58' }), /requires autoCut/);
+  assert.throws(() => model.createCommand('printer.save', { requestId: REQUEST_ID, name: 'POS-58', autoCut: 'true' }), /invalid autoCut/);
+  assert.throws(() => model.createCommand('printer.save', { requestId: REQUEST_ID, name: 'POS-58', autoCut: 1 }), /invalid autoCut/);
   assert.throws(() => model.createCommand('history.query', { requestId: REQUEST_ID, range: 'all', page: 0 }), /invalid range/);
   assert.throws(() => model.createCommand('history.query', { requestId: REQUEST_ID, range: 'today', page: -1 }), /invalid page/);
   assert.throws(() => model.createCommand('history.query', { requestId: REQUEST_ID, range: 'today', page: 1001 }), /invalid page/);
@@ -295,7 +306,7 @@ test('refuses commands or fields outside the contract', () => {
 });
 
 test('commands stay well under the host size limit', () => {
-  assert.ok(model.createCommand('printer.save', { requestId: 'r'.repeat(64), name: 'P'.repeat(256) }).length < 1024);
+  assert.ok(model.createCommand('printer.save', { requestId: 'r'.repeat(64), name: 'P'.repeat(256), autoCut: true }).length < 1024);
   assert.ok(model.createCommand('history.query', { requestId: 'r'.repeat(64), range: 'last30Days', page: 1000, search: 'x'.repeat(64) }).length < 1024);
 });
 
@@ -442,7 +453,7 @@ test('update commands carry only a request id: the page never names a version, a
   for (const type of ['update.check', 'update.start', 'update.cancel']) {
     assert.deepEqual(
       JSON.parse(model.createCommand(type, { requestId: REQUEST_ID, version: '9.9.9', path: 'C:\\setup.exe', attemptId: 'x', arguments: '/quiet' })),
-      { version: 4, type, payload: { requestId: REQUEST_ID } });
+      { version: 5, type, payload: { requestId: REQUEST_ID } });
     assert.throws(() => model.createCommand(type), /requires requestId/);
     assert.throws(() => model.createCommand(type, { requestId: 'x' }), /invalid requestId/);
   }

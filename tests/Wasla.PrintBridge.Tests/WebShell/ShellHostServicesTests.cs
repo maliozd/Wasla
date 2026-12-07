@@ -30,7 +30,7 @@ public sealed class ShellHostServicesTests : IDisposable
         var (store, holder) = Configured();
         var before = holder.Bridge;
 
-        var errorKey = await Engine(store, holder).SavePrinterAsync(" Microsoft Print to PDF ", TestContext.Current.CancellationToken);
+        var errorKey = await Engine(store, holder).SavePrinterAsync(" Microsoft Print to PDF ", autoCut: false, TestContext.Current.CancellationToken);
 
         Assert.Null(errorKey);
         var saved = store.Load();
@@ -62,7 +62,7 @@ public sealed class ShellHostServicesTests : IDisposable
         var (store, holder) = Configured();
         var fileBefore = File.ReadAllText(PrintBridgePaths.ProgramDataConfigPath);
 
-        var errorKey = await Engine(store, holder).SavePrinterAsync(name, TestContext.Current.CancellationToken);
+        var errorKey = await Engine(store, holder).SavePrinterAsync(name, autoCut: false, TestContext.Current.CancellationToken);
 
         // Only a printer the engine itself lists can be saved.
         Assert.Equal("Shell.Printer.NotInstalled", errorKey);
@@ -75,7 +75,7 @@ public sealed class ShellHostServicesTests : IDisposable
     {
         var (store, holder) = Configured(idlePoll: 0);
 
-        var errorKey = await Engine(store, holder).SavePrinterAsync("Microsoft Print to PDF", TestContext.Current.CancellationToken);
+        var errorKey = await Engine(store, holder).SavePrinterAsync("Microsoft Print to PDF", autoCut: false, TestContext.Current.CancellationToken);
 
         Assert.Equal("Validation.InvalidPollingIntervals", errorKey);
         Assert.Equal("POS-58", store.Load().PrintBridge.PrinterName);
@@ -98,7 +98,7 @@ public sealed class ShellHostServicesTests : IDisposable
         var holder = new PrintBridgeSettingsHolder();
         holder.Replace(document.Wasla, document.PrintBridge, document.Ui);
 
-        Assert.Null(await Engine(store, holder).SavePrinterAsync("Microsoft Print to PDF", TestContext.Current.CancellationToken));
+        Assert.Null(await Engine(store, holder).SavePrinterAsync("Microsoft Print to PDF", autoCut: false, TestContext.Current.CancellationToken));
 
         var root = JsonNode.Parse(File.ReadAllText(PrintBridgePaths.ProgramDataConfigPath))!.AsObject();
         Assert.Equal(["Wasla", "PrintBridge", "Ui"], root.Select(p => p.Key));
@@ -240,6 +240,81 @@ public sealed class ShellHostServicesTests : IDisposable
     }
 
     /// <summary>The service's engine over these settings; it lists exactly two printers.</summary>
+    [Fact]
+    public async Task AutoCut_IsOffByDefault_AndIsSavedForTheSavedPrinterOnly()
+    {
+        var (store, holder) = Configured();
+        Assert.Equal(string.Empty, holder.Bridge.AutoCutPrinterName);
+        Assert.False(Wasla.PrintBridge.Ipc.PrintBridgeIpcMapping.ToWire(holder).AutoCut);
+
+        Assert.Null(await Engine(store, holder).SavePrinterAsync("POS-58", autoCut: true, TestContext.Current.CancellationToken));
+
+        var saved = store.Load();
+        Assert.Equal("POS-58", saved.PrintBridge.PrinterName);
+        Assert.Equal("POS-58", saved.PrintBridge.AutoCutPrinterName);
+        Assert.True(holder.Bridge.CutsAfterEachCopy("POS-58"));
+        Assert.False(holder.Bridge.CutsAfterEachCopy("Microsoft Print to PDF"));
+        // What the service tells the app about the saved printer.
+        Assert.True(Wasla.PrintBridge.Ipc.PrintBridgeIpcMapping.ToWire(holder).AutoCut);
+    }
+
+    [Fact]
+    public async Task ChangingThePrinter_DoesNotCarryTheOldPrintersAutoCutOver()
+    {
+        var (store, holder) = Configured();
+        var engine = Engine(store, holder);
+        Assert.Null(await engine.SavePrinterAsync("POS-58", autoCut: true, TestContext.Current.CancellationToken));
+
+        Assert.Null(await engine.SavePrinterAsync("Microsoft Print to PDF", autoCut: false, TestContext.Current.CancellationToken));
+
+        var saved = store.Load();
+        Assert.Equal("Microsoft Print to PDF", saved.PrintBridge.PrinterName);
+        Assert.Equal(string.Empty, saved.PrintBridge.AutoCutPrinterName);
+        Assert.False(holder.Bridge.CutsAfterEachCopy("Microsoft Print to PDF"));
+        Assert.False(Wasla.PrintBridge.Ipc.PrintBridgeIpcMapping.ToWire(holder).AutoCut);
+    }
+
+    [Fact]
+    public async Task TurningAutoCutOff_KeepsThePrinter_AndStopsCutting()
+    {
+        var (store, holder) = Configured();
+        var engine = Engine(store, holder);
+        Assert.Null(await engine.SavePrinterAsync("POS-58", autoCut: true, TestContext.Current.CancellationToken));
+
+        Assert.Null(await engine.SavePrinterAsync("POS-58", autoCut: false, TestContext.Current.CancellationToken));
+
+        var saved = store.Load();
+        Assert.Equal("POS-58", saved.PrintBridge.PrinterName);
+        Assert.Equal(string.Empty, saved.PrintBridge.AutoCutPrinterName);
+        Assert.False(holder.Bridge.CutsAfterEachCopy("POS-58"));
+    }
+
+    [Fact]
+    public async Task APrinterWindowsDoesNotList_SavesNeitherThePrinterNorItsAutoCut()
+    {
+        var (store, holder) = Configured();
+
+        var errorKey = await Engine(store, holder).SavePrinterAsync("Receipt Printer (absent)", autoCut: true, TestContext.Current.CancellationToken);
+
+        Assert.Equal("Shell.Printer.NotInstalled", errorKey);
+        Assert.Equal(string.Empty, store.Load().PrintBridge.AutoCutPrinterName);
+        Assert.Equal("POS-58", holder.Bridge.PrinterName);
+    }
+
+    [Fact]
+    public void AnAutoCutLeftForAnotherQueue_ReadsAsOffForTheSavedPrinter()
+    {
+        // For example after a hand edit of the settings file: the choice names a queue that is not the saved printer.
+        var (store, _) = Configured();
+        var document = store.Load();
+        document.PrintBridge.AutoCutPrinterName = "Microsoft Print to PDF";
+        var holder = new PrintBridgeSettingsHolder();
+        holder.Replace(document.Wasla, document.PrintBridge, document.Ui);
+
+        Assert.False(holder.Bridge.CutsAfterEachCopy(holder.Bridge.PrinterName));
+        Assert.False(Wasla.PrintBridge.Ipc.PrintBridgeIpcMapping.ToWire(holder).AutoCut);
+    }
+
     private static PrintBridgeEngineHost Engine(PrintBridgeSettingsStore store, PrintBridgeSettingsHolder holder) =>
         Wasla.PrintBridge.Tests.Service.TestEngineHost.Create(store, holder);
 

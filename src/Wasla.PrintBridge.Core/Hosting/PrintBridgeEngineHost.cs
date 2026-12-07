@@ -247,7 +247,7 @@ public sealed class PrintBridgeEngineHost : IPrintBridgeEngine, IAsyncDisposable
             .ToArray();
     }
 
-    public async Task<string?> SavePrinterAsync(string printerName, CancellationToken ct)
+    public async Task<string?> SavePrinterAsync(string printerName, bool autoCut, CancellationToken ct)
     {
         var name = printerName?.Trim() ?? string.Empty;
         var installed = await ListPrintersAsync(ct).ConfigureAwait(false);
@@ -257,9 +257,11 @@ public sealed class PrintBridgeEngineHost : IPrintBridgeEngine, IAsyncDisposable
         string? errorKey = null;
         var saved = UpdateBridge(bridge =>
         {
-            // A new options object: a job already being printed keeps the printer it captured when it was claimed.
+            // A new options object: a job already being printed keeps the printer (and cut choice) it captured when claimed.
             bridge.PrinterMode = "WindowsPrinter";
             bridge.PrinterName = name;
+            // The cut choice is saved for this queue only; whatever another queue had is not carried over.
+            bridge.AutoCutPrinterName = autoCut ? name : string.Empty;
             return PrintBridgeSettingsValidator.TryValidatePrinterSettings(bridge, out errorKey);
         });
         return saved ? null : errorKey ?? "Shell.Op.Failed";

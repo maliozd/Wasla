@@ -114,19 +114,19 @@ public sealed class ShellWebViewRuntimeTests : IDisposable
 
             // An unknown field, a non-string message, an unknown type and an oversized message change nothing.
             await EvalAsync(core, """
-                chrome.webview.postMessage('{"version":4,"type":"language.change","payload":{"culture":"en-US","tab":"settings"}}');
-                chrome.webview.postMessage('{"version":4,"type":"host.exec","payload":{"method":"Exit"}}');
-                chrome.webview.postMessage({ version: 4, type: 'language.change', payload: { culture: 'en-US' } });
+                chrome.webview.postMessage('{"version":5,"type":"language.change","payload":{"culture":"en-US","tab":"settings"}}');
+                chrome.webview.postMessage('{"version":5,"type":"host.exec","payload":{"method":"Exit"}}');
+                chrome.webview.postMessage({ version: 5, type: 'language.change', payload: { culture: 'en-US' } });
                 chrome.webview.postMessage('x'.repeat(5000));
                 'sent'
                 """);
             await EvalAsync(core, "new Promise(r => setTimeout(() => r('waited'), 500))");
             Assert.Equal(SupportedCultures.Turkish, culture.CurrentCulture.Name);
 
-            await EvalAsync(core, """chrome.webview.postMessage('{"version":4,"type":"language.change","payload":{"culture":"en-US"}}'); 'sent'""");
+            await EvalAsync(core, """chrome.webview.postMessage('{"version":5,"type":"language.change","payload":{"culture":"en-US"}}'); 'sent'""");
             await WaitUntilAsync(() => Task.FromResult(culture.CurrentCulture.Name == "en-US"));
 
-            await EvalAsync(core, """chrome.webview.postMessage('{"version":4,"type":"ui.ready","payload":{}}'); 'sent'""");
+            await EvalAsync(core, """chrome.webview.postMessage('{"version":5,"type":"ui.ready","payload":{}}'); 'sent'""");
             await WaitUntilAsync(() => Task.FromResult(form.BridgeForTests.SentSnapshotCount > sentBefore));
             Assert.Equal("0", await EvalAsync(core, "String(localStorage.length + sessionStorage.length + document.cookie.length)"));
         });
@@ -177,6 +177,63 @@ public sealed class ShellWebViewRuntimeTests : IDisposable
             await WaitUntilAsync(async () => await EvalAsync(core, "String(document.getElementById('action-test-print').getAttribute('aria-busy'))") == "null");
             Assert.Equal(1, source.TestPrintCalls);
         });
+
+    /// <summary>
+    /// Automatic cutting in the real page belongs to one printer queue. The switch shows the saved printer's own choice, and
+    /// another printer starts off. A choice is saved together with the printer it was made for. An unsaved choice is
+    /// dropped, not shown or saved for another printer, when the saved printer changes under it (another window saved
+    /// a different one).
+    /// </summary>
+    [Fact]
+    public Task AutoCut_BelongsToThePrinterItWasChosenFor() =>
+        RunShellAsync(async (_, core, source) =>
+        {
+            var saves = CurrentPrinterSettings!;
+            var settings = CurrentSettings!;
+            await EvalAsync(core, "document.getElementById('tab-printer').click(); document.getElementById('printers-refresh').click(); 'opened'");
+            await WaitUntilAsync(async () => await EvalAsync(core, "String(document.getElementById('printer-select').options.length)") == "3");
+            Assert.Equal("""["POS-58",false,"false"]""", await EvalAsync(core, AutoCutStateScript));
+
+            // Turned on, then another printer is selected: the other queue starts off, and coming back drops the choice.
+            await EvalAsync(core, "document.getElementById('printer-auto-cut').click(); 'on'");
+            Assert.Equal("""["POS-58",true,"true"]""", await EvalAsync(core, AutoCutStateScript));
+            await EvalAsync(core, SelectPrinterScript("Microsoft Print to PDF"));
+            Assert.Equal("""["Microsoft Print to PDF",false,"true"]""", await EvalAsync(core, AutoCutStateScript));
+            await EvalAsync(core, SelectPrinterScript("POS-58"));
+            Assert.Equal("""["POS-58",false,"false"]""", await EvalAsync(core, AutoCutStateScript));
+
+            // Saved together with its printer; the engine's saved state then shows on.
+            await EvalAsync(core, "document.getElementById('printer-auto-cut').click(); document.getElementById('printer-save').click(); 'saved'");
+            await WaitUntilAsync(() => Task.FromResult(saves.Saved.Count == 1));
+            Assert.Equal(["POS-58"], saves.Saved);
+            Assert.Equal([true], saves.SavedAutoCuts);
+            var (connection, bridge, ui) = settings.Snapshot();
+            var cutOnPos = bridge.Clone();
+            cutOnPos.AutoCutPrinterName = "POS-58";
+            settings.Replace(connection, cutOnPos, ui);
+            source.Raise();
+            await WaitUntilAsync(async () => await EvalAsync(core, AutoCutStateScript) == """["POS-58",true,"false"]""");
+
+            // An unsaved "off" for POS-58, then another window saves the PDF printer with cutting on: the page shows the
+            // PDF printer's own choice, with nothing to save, rather than the draft made for POS-58.
+            await EvalAsync(core, "document.getElementById('printer-auto-cut').click(); 'off'");
+            Assert.Equal("""["POS-58",false,"true"]""", await EvalAsync(core, AutoCutStateScript));
+            var cutOnPdf = bridge.Clone();
+            cutOnPdf.PrinterName = "Microsoft Print to PDF";
+            cutOnPdf.AutoCutPrinterName = "Microsoft Print to PDF";
+            settings.Replace(connection, cutOnPdf, ui);
+            source.Set(WebShellTestSupport.Status(printerName: "Microsoft Print to PDF"));
+            await WaitUntilAsync(async () => await EvalAsync(core, "document.getElementById('printer-select').value") == "Microsoft Print to PDF");
+            Assert.Equal("""["Microsoft Print to PDF",true,"false"]""", await EvalAsync(core, AutoCutStateScript));
+            Assert.Single(saves.Saved);
+        });
+
+    /// <summary>The selected printer, whether the automatic-cut switch is on, and whether Save is enabled.</summary>
+    private const string AutoCutStateScript =
+        "JSON.stringify([document.getElementById('printer-select').value, document.getElementById('printer-auto-cut').checked, document.getElementById('printer-save').getAttribute('data-enabled')])";
+
+    private static string SelectPrinterScript(string name) =>
+        $"(() => {{ const s = document.getElementById('printer-select'); s.value = {JsonSerializer.Serialize(name)}; s.dispatchEvent(new Event('change')); return 'selected'; }})()";
 
     [Fact]
     public Task EngineToggle_StopsAndStartsThroughTheHost() =>
@@ -813,6 +870,10 @@ public sealed class ShellWebViewRuntimeTests : IDisposable
     [ThreadStatic]
     private static FakeUpdates? CurrentUpdates;
 
+    /// <summary>The printer saves the page asked for, with their automatic-cut choice.</summary>
+    [ThreadStatic]
+    private static FakePrinterSettings? CurrentPrinterSettings;
+
     [ThreadStatic]
     private static FakeSetupLauncher? CurrentLauncher;
 
@@ -849,11 +910,13 @@ public sealed class ShellWebViewRuntimeTests : IDisposable
                     CurrentLauncher = launcher;
                     var verifier = new FakeSetupVerifier();
                     CurrentVerifier = verifier;
+                    var printerSettings = new FakePrinterSettings();
+                    CurrentPrinterSettings = printerSettings;
                     using var form = new PrintBridgeShellForm(
                         source,
                         settings,
                         new FakePrinterCatalog(),
-                        new FakePrinterSettings(),
+                        printerSettings,
                         new EngineOperationalSettings(Wasla.PrintBridge.Tests.Service.TestEngineHost.Create(store, settings)),
                         new ShellConnectionSetup(source, settings, localizer, NullLogger.Instance, CancellationToken.None),
                         localizer,

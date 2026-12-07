@@ -590,6 +590,12 @@
   <data name="Shell.Printer.TestHelp" xml:space="preserve">
     <value>Тестовый чек отправляется на сохранённый принтер. То, что Windows принял задание, не гарантирует печать на бумаге.</value>
   </data>
+  <data name="Shell.Printer.AutoCut" xml:space="preserve">
+    <value>Автоматическая обрезка</value>
+  </data>
+  <data name="Shell.Printer.AutoCutHelp" xml:space="preserve">
+    <value>Обрезает бумагу в конце каждого чека; тестовый чек тоже использует эту настройку. Нужен совместимый с ESC/POS принтер с автоматическим резаком. Настройка действует только для выбранного принтера; для другого принтера она сначала выключена.</value>
+  </data>
   <data name="Shell.Printer.NotInstalled" xml:space="preserve">
     <value>Выбранный принтер не установлен на этом компьютере.</value>
   </data>

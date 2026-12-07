@@ -18,8 +18,11 @@ public interface IPrinterCatalog
 /// <summary>Saves the selected printer through the engine, which validates it (WAS-61: in the service).</summary>
 public interface IShellPrinterSettings
 {
-    /// <summary>Null when saved, otherwise the resource key of the reason.</summary>
-    Task<string?> SavePrinterAsync(string printerName, CancellationToken ct);
+    /// <summary>
+    /// Saves the printer and its automatic-cut choice, which belongs to that printer only. Null when saved, otherwise the
+    /// resource key of the reason.
+    /// </summary>
+    Task<string?> SavePrinterAsync(string printerName, bool autoCut, CancellationToken ct);
 }
 
 /// <summary>The operational settings the app may change: test mode and the idle, busy and error poll intervals.</summary>
@@ -96,7 +99,8 @@ public sealed class EnginePrinterCatalog : IPrinterCatalog
 /// <summary>Saves the printer through the engine (WAS-61: the service writes the settings file).</summary>
 public sealed class EnginePrinterSettings(IPrintBridgeEngine engine) : IShellPrinterSettings
 {
-    public Task<string?> SavePrinterAsync(string printerName, CancellationToken ct) => engine.SavePrinterAsync(printerName, ct);
+    public Task<string?> SavePrinterAsync(string printerName, bool autoCut, CancellationToken ct) =>
+        engine.SavePrinterAsync(printerName, autoCut, ct);
 }
 
 /// <summary>

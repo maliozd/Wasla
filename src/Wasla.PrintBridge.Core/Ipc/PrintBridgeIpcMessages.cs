@@ -105,6 +105,7 @@ public sealed record IpcSettings(
     bool HasSavedToken,
     string PrinterMode,
     string PrinterName,
+    bool AutoCut,
     bool DryRun,
     int IdlePollSeconds,
     int BusyPollSeconds,
@@ -124,7 +125,8 @@ public sealed record IpcConnectionCheckPayload(string ServerUrl, string Token, b
 
 public sealed record IpcConnectionApplyPayload(string VerificationId, bool StartListening);
 
-public sealed record IpcPrinterSavePayload(string Name);
+/// <param name="AutoCut">Whether receipts printed on this printer end with the feed-and-cut command.</param>
+public sealed record IpcPrinterSavePayload(string Name, bool AutoCut);
 
 public sealed record IpcSettingsSavePayload(bool TestMode, int IdlePollSeconds, int BusyPollSeconds, int ErrorPollSeconds);
 
@@ -353,6 +355,8 @@ public static class PrintBridgeIpcMapping
             settings.HasSavedToken,
             bridge.PrinterMode ?? string.Empty,
             bridge.PrinterName ?? string.Empty,
+            // Only the saved printer's own choice: a choice left from another queue reads as off.
+            bridge.CutsAfterEachCopy(bridge.PrinterName),
             bridge.DryRun,
             bridge.IdlePollIntervalSeconds,
             bridge.BusyPollIntervalSeconds,

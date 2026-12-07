@@ -59,8 +59,11 @@ public interface IPrintBridgeEngine : IPrintBridgeStatusSource
     /// <summary>The printers the engine can print to (for the service: those installed for the machine).</summary>
     Task<IReadOnlyList<string>> ListPrintersAsync(CancellationToken ct);
 
-    /// <summary>Saves the printer. Returns null when saved, otherwise the resource key of the reason.</summary>
-    Task<string?> SavePrinterAsync(string printerName, CancellationToken ct);
+    /// <summary>
+    /// Saves the printer and whether receipts printed on it are cut automatically (the choice belongs to that printer
+    /// only). Returns null when saved, otherwise the resource key of the reason.
+    /// </summary>
+    Task<string?> SavePrinterAsync(string printerName, bool autoCut, CancellationToken ct);
 
     /// <summary>Saves test mode and the poll intervals. Returns null when saved, otherwise the resource key of the reason.</summary>
     Task<string?> SaveOperationalSettingsAsync(PrintBridgeOperationalSettings settings, CancellationToken ct);

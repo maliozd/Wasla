@@ -590,6 +590,12 @@
   <data name="Shell.Printer.TestHelp" xml:space="preserve">
     <value>Test fişi kayıtlı yazıcıya gönderilir. Windows'un işi kabul etmesi kağıdın basıldığını garanti etmez.</value>
   </data>
+  <data name="Shell.Printer.AutoCut" xml:space="preserve">
+    <value>Otomatik kes</value>
+  </data>
+  <data name="Shell.Printer.AutoCutHelp" xml:space="preserve">
+    <value>Her fişin sonunda kağıdı keser; test fişi de bu ayarı kullanır. Otomatik kesicisi olan, ESC/POS uyumlu bir yazıcı gerekir. Ayar yalnızca seçili yazıcı için geçerlidir; başka bir yazıcı seçilince kapalı başlar.</value>
+  </data>
   <data name="Shell.Printer.NotInstalled" xml:space="preserve">
     <value>Seçilen yazıcı bu bilgisayarda bulunamadı.</value>
   </data>

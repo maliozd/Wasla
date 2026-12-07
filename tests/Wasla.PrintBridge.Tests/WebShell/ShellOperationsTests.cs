@@ -278,11 +278,27 @@ public sealed class ShellOperationsTests : IDisposable
     {
         await _rig.Catalog.RefreshAsync(TestContext.Current.CancellationToken);
 
-        var result = await _rig.Operations.ExecuteAsync(Parse(Tracked("printer.save", "\"name\":\"Microsoft Print to PDF\"")));
+        var result = await _rig.Operations.ExecuteAsync(Parse(Tracked("printer.save", "\"name\":\"Microsoft Print to PDF\",\"autoCut\":false")));
 
         Assert.Equal(ShellOperationOutcome.Succeeded, result.Outcome);
         Assert.Equal(_localizer["Shell.Op.PrinterSaved"], result.Message);
         Assert.Equal(["Microsoft Print to PDF"], _rig.PrinterSettings.Saved);
+        Assert.Equal([false], _rig.PrinterSettings.SavedAutoCuts);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task PrinterSave_PassesTheAutoCutChoice_WithThePrinterItBelongsTo(bool autoCut)
+    {
+        await _rig.Catalog.RefreshAsync(TestContext.Current.CancellationToken);
+
+        var result = await _rig.Operations.ExecuteAsync(
+            Parse(Tracked("printer.save", $"\"name\":\"POS-58\",\"autoCut\":{(autoCut ? "true" : "false")}")));
+
+        Assert.Equal(ShellOperationOutcome.Succeeded, result.Outcome);
+        Assert.Equal(["POS-58"], _rig.PrinterSettings.Saved);
+        Assert.Equal([autoCut], _rig.PrinterSettings.SavedAutoCuts);
     }
 
     [Theory]
@@ -293,7 +309,7 @@ public sealed class ShellOperationsTests : IDisposable
     {
         await _rig.Catalog.RefreshAsync(TestContext.Current.CancellationToken);
 
-        var result = await _rig.Operations.ExecuteAsync(Parse(Tracked("printer.save", $"\"name\":\"{name}\"")));
+        var result = await _rig.Operations.ExecuteAsync(Parse(Tracked("printer.save", $"\"name\":\"{name}\",\"autoCut\":false")));
 
         Assert.Equal(ShellOperationOutcome.Rejected, result.Outcome);
         Assert.Equal(_localizer["Shell.Printer.NotInstalled"], result.Message);
@@ -303,7 +319,7 @@ public sealed class ShellOperationsTests : IDisposable
     [Fact]
     public async Task PrinterSave_DiscoversPrintersFirst_WhenTheListWasNeverLoaded()
     {
-        var result = await _rig.Operations.ExecuteAsync(Parse(Tracked("printer.save", "\"name\":\"POS-58\"")));
+        var result = await _rig.Operations.ExecuteAsync(Parse(Tracked("printer.save", "\"name\":\"POS-58\",\"autoCut\":false")));
 
         Assert.Equal(ShellOperationOutcome.Succeeded, result.Outcome);
         Assert.Equal(1, _rig.Catalog.RefreshCalls);
@@ -316,7 +332,7 @@ public sealed class ShellOperationsTests : IDisposable
         await _rig.Catalog.RefreshAsync(TestContext.Current.CancellationToken);
         _rig.PrinterSettings.FailWithKey = "Validation.InvalidPollingIntervals";
 
-        var result = await _rig.Operations.ExecuteAsync(Parse(Tracked("printer.save", "\"name\":\"POS-58\"")));
+        var result = await _rig.Operations.ExecuteAsync(Parse(Tracked("printer.save", "\"name\":\"POS-58\",\"autoCut\":false")));
 
         Assert.Equal(ShellOperationOutcome.Rejected, result.Outcome);
         Assert.Equal(_localizer["Validation.InvalidPollingIntervals"], result.Message);

@@ -147,7 +147,8 @@ public sealed record ShellDeviceView(string Name);
 
 /// <param name="State"><c>ready</c>, <c>notConfigured</c>, <c>notFound</c> or <c>dryRun</c>.</param>
 /// <param name="Installed">Printers the host last discovered on this computer (names only).</param>
-public sealed record ShellPrinterView(string? Name, string State, string Label, IReadOnlyList<string> Installed);
+/// <param name="AutoCut">Whether automatic cutting is on for the saved printer <paramref name="Name"/>; never for another one.</param>
+public sealed record ShellPrinterView(string? Name, string State, string Label, IReadOnlyList<string> Installed, bool AutoCut);
 
 /// <param name="LastContact">Formatted time of the last successful server contact, or null.</param>
 /// <param name="LastPrint">Formatted time of the last successful print, or null.</param>

@@ -64,6 +64,8 @@ public sealed class ShellSnapshotFactory
         "Shell.Printer.NoneInstalled",
         "Shell.Printer.SavedNotInstalled",
         "Shell.Printer.TestHelp",
+        "Shell.Printer.AutoCut",
+        "Shell.Printer.AutoCutHelp",
         "Settings.PrinterName",
         "Shell.History.Range",
         "PrintHistory.Filter.Today",
@@ -196,7 +198,8 @@ public sealed class ShellSnapshotFactory
                 printerName,
                 ToPrinterState(status.PrinterHealthStatus),
                 printerLabel,
-                _printers?.Installed ?? Array.Empty<string>()),
+                _printers?.Installed ?? Array.Empty<string>(),
+                _settings?.Bridge is { } saved && saved.CutsAfterEachCopy(printerName)),
             Activity: new ShellActivityView(
                 lastContact,
                 FormatUtc(status.LastPrintTimeUtc),

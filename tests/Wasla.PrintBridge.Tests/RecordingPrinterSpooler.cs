@@ -19,6 +19,9 @@ internal sealed class RecordingPrinterSpooler(ITestReceiptPrinter printer) : IPr
 {
     private int _nextJobId = 100;
 
+    /// <summary>Every copy's RAW bytes exactly as handed to Windows, in order, for tests that check the bytes themselves.</summary>
+    public System.Collections.Concurrent.ConcurrentQueue<(string PrinterName, string DocumentName, byte[] Data)> Submissions { get; } = new();
+
     /// <summary>
     /// As before WAS-216 for these tests: a printer installed in Windows (read only) is ready, any other name is not found.
     /// Output never goes to it; it goes to the recording printer.
@@ -36,6 +39,7 @@ internal sealed class RecordingPrinterSpooler(ITestReceiptPrinter printer) : IPr
 
     public SpoolSubmitResult Submit(string printerName, string documentName, byte[] data, Action<int> onJobCreated)
     {
+        Submissions.Enqueue((printerName, documentName, data.ToArray()));
         try
         {
             printer.PrintAsync(printerName, Encoding.UTF8.GetString(data), 1, CancellationToken.None).GetAwaiter().GetResult();

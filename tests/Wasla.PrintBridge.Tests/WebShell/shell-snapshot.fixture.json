@@ -1,5 +1,5 @@
 {
-  "version": 4,
+  "version": 5,
   "type": "snapshot.updated",
   "sequence": 1,
   "payload": {
@@ -24,7 +24,8 @@
       "installed": [
         "Microsoft Print to PDF",
         "POS-58"
-      ]
+      ],
+      "autoCut": false
     },
     "activity": {
       "lastContact": "04.10.2026 20:20",
@@ -182,6 +183,8 @@
       "Shell.Printer.NoneInstalled": "Bu bilgisayarda yüklü yazıcı bulunamadı. Yazıcıyı Windows'a ekleyip Yenile'ye basın.",
       "Shell.Printer.SavedNotInstalled": "Kayıtlı yazıcı bu bilgisayarda bulunamadı. Başka bir yazıcı seçin veya yazıcıyı Windows'a yeniden ekleyin.",
       "Shell.Printer.TestHelp": "Test fişi kayıtlı yazıcıya gönderilir. Windows'un işi kabul etmesi kağıdın basıldığını garanti etmez.",
+      "Shell.Printer.AutoCut": "Otomatik kes",
+      "Shell.Printer.AutoCutHelp": "Her fişin sonunda kağıdı keser; test fişi de bu ayarı kullanır. Otomatik kesicisi olan, ESC/POS uyumlu bir yazıcı gerekir. Ayar yalnızca seçili yazıcı için geçerlidir; başka bir yazıcı seçilince kapalı başlar.",
       "Settings.PrinterName": "Yazıcı adı",
       "Shell.History.Range": "Zaman aralığı",
       "PrintHistory.Filter.Today": "Bugün",

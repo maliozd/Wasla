@@ -39,6 +39,7 @@
   var languageRequestPending = false;
   var pending = {};           // busy group -> request id awaiting the host's answer
   var printerDraft = null;     // the user's unsaved printer choice
+  var autoCutDraft = null;     // the user's unsaved automatic-cut choice, { printer, cut }; null shows the saved one
   var opsDraft = null;         // the user's unsaved operational settings; null shows the saved values
   var history = { range: 'today', page: 0, search: '', requestId: null, result: null, confirming: null };
   var toastTimer = null;
@@ -240,11 +241,30 @@
       printerDraft = null;
     }
     select.value = printerDraft !== null ? printerDraft : (saved || '');
+    renderAutoCut(snapshot, select.value);
     byId('printer-none').hidden = installed.length > 0 || model.flag(snapshot, 'busy', 'printersRefresh');
     byId('printer-missing').hidden = !savedMissing;
     byId('printer-panel-state').setAttribute('data-tone', model.printerTone(snapshot.printer.state));
     setText(byId('printer-panel-state'), snapshot.printer.label);
     byId('printer-dry-run').hidden = !snapshot.dryRun;
+  }
+
+  /**
+   * Automatic cutting belongs to one printer queue: only the saved printer can show a saved choice, so selecting
+   * another printer shows it off (the default) and never carries the old queue's choice over.
+   */
+  function savedAutoCut(snapshot, printerName) {
+    return printerName !== '' && printerName === snapshot.printer.name && snapshot.printer.autoCut === true;
+  }
+
+  // Like every control here it is never disabled (keyboard focus stays); Save stays off until a printer is selected.
+  function renderAutoCut(snapshot, printerName) {
+    // An unsaved choice belongs to the printer it was made for. When the printer shown changes under it (another
+    // window saved a different printer), the choice is dropped rather than shown, or saved, for that printer.
+    if (autoCutDraft !== null && autoCutDraft.printer !== printerName) {
+      autoCutDraft = null;
+    }
+    byId('printer-auto-cut').checked = autoCutDraft !== null ? autoCutDraft.cut : savedAutoCut(snapshot, printerName);
   }
 
   function renderSettings(snapshot) {
@@ -399,7 +419,9 @@
     setText(engineButton, model.text(current, engine.labelKey));
     engineButton.setAttribute('data-enabled', engine.enabled ? 'true' : 'false');
 
-    var saveEnabled = byId('printer-select').value !== '' && byId('printer-select').value !== (current.printer.name || '');
+    var selectedPrinter = byId('printer-select').value;
+    var autoCutChanged = byId('printer-auto-cut').checked !== savedAutoCut(current, selectedPrinter);
+    var saveEnabled = selectedPrinter !== '' && (selectedPrinter !== (current.printer.name || '') || autoCutChanged);
     byId('printer-save').setAttribute('data-enabled', saveEnabled ? 'true' : 'false');
 
     var buttons = document.querySelectorAll('button[data-command], #printer-save, #ops-save, #ops-discard');
@@ -701,6 +723,7 @@
     });
     if (result.operation === 'printer.save' && result.outcome === 'succeeded') {
       printerDraft = null;
+      autoCutDraft = null;
     }
     if ((result.operation === 'history.reprint' || result.operation === 'history.resolve') && activeTab === 'history') {
       queryHistory();
@@ -767,10 +790,19 @@
       if (event.currentTarget.getAttribute('aria-disabled') === 'true') {
         return;
       }
-      sendTracked('printer.save', { name: byId('printer-select').value });
+      sendTracked('printer.save', { name: byId('printer-select').value, autoCut: byId('printer-auto-cut').checked });
     });
     byId('printer-select').addEventListener('change', function (event) {
       printerDraft = event.target.value;
+      // Another queue starts from its own saved choice (off unless it is the saved printer with cutting on).
+      autoCutDraft = null;
+      if (current) {
+        renderAutoCut(current, printerDraft);
+      }
+      renderButtons();
+    });
+    byId('printer-auto-cut').addEventListener('change', function (event) {
+      autoCutDraft = { printer: byId('printer-select').value, cut: event.target.checked };
       renderButtons();
     });
 

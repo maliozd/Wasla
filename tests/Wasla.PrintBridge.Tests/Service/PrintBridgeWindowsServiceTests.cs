@@ -371,7 +371,7 @@ public sealed class PrintBridgeWindowsServiceTests : IAsyncDisposable
         Assert.False(app.IsRunning);
         Assert.Equal(PrinterHealthStatus.NotFound, status.PrinterHealthStatus);
         Assert.DoesNotContain(await app.ListPrintersAsync(Ct), p => string.Equals(p, unseen, StringComparison.OrdinalIgnoreCase));
-        Assert.Equal("Shell.Printer.NotInstalled", await app.SavePrinterAsync(unseen, Ct));
+        Assert.Equal("Shell.Printer.NotInstalled", await app.SavePrinterAsync(unseen, autoCut: false, Ct));
         await Task.Delay(TimeSpan.FromSeconds(3), Ct);
         Assert.Equal("Pending", _server.State(job));
         Assert.Equal(1, CountLogLines(declined));
@@ -401,7 +401,7 @@ public sealed class PrintBridgeWindowsServiceTests : IAsyncDisposable
         Assert.True(installed.ExitCode == 0, "Installing the machine printer: " + installed.Output);
         var servicePrinters = await app.ListPrintersAsync(Ct);
         Assert.Contains(servicePrinters, p => string.Equals(p, printer, StringComparison.OrdinalIgnoreCase));
-        Assert.Null(await app.SavePrinterAsync(printer, Ct));
+        Assert.Null(await app.SavePrinterAsync(printer, autoCut: false, Ct));
         await app.StartAsync(Ct);
         await WaitUntilAsync(
             () => app.IsRunning && app.GetStatus().PrinterHealthStatus == PrinterHealthStatus.Ready,

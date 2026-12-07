@@ -20,7 +20,7 @@ public sealed class ShellMessageParserTests
     [Fact]
     public void AcceptsCommandWithoutPayload()
     {
-        Assert.True(ShellMessageParser.TryParse("""{"version":4,"type":"ui.ready"}""", out var command, out _));
+        Assert.True(ShellMessageParser.TryParse("""{"version":5,"type":"ui.ready"}""", out var command, out _));
         Assert.Equal(ShellCommandType.UiReady, command!.Type);
     }
 
@@ -99,10 +99,31 @@ public sealed class ShellMessageParserTests
     [InlineData("طابعة الإيصالات")]
     public void AcceptsPrinterSaveWithAPrinterName(string jsonName)
     {
-        Assert.True(ShellMessageParser.TryParse(Tracked("printer.save", $"\"name\":\"{jsonName}\""), out var command, out _));
+        Assert.True(ShellMessageParser.TryParse(Tracked("printer.save", $"\"name\":\"{jsonName}\",\"autoCut\":false"), out var command, out _));
 
         Assert.Equal(ShellCommandType.PrinterSave, command!.Type);
         Assert.Equal(jsonName.Replace(@"\\", @"\"), command.PrinterName);
+    }
+
+    [Theory]
+    [InlineData("true", true)]
+    [InlineData("false", false)]
+    public void PrinterSave_CarriesTheAutoCutChoice(string json, bool expected)
+    {
+        Assert.True(ShellMessageParser.TryParse(Tracked("printer.save", $"\"name\":\"POS-58\",\"autoCut\":{json}"), out var command, out _));
+
+        Assert.Equal(expected, command!.AutoCut);
+    }
+
+    [Theory]
+    [InlineData("\"name\":\"POS-58\"")]
+    [InlineData("\"name\":\"POS-58\",\"autoCut\":\"true\"")]
+    [InlineData("\"name\":\"POS-58\",\"autoCut\":1")]
+    [InlineData("\"name\":\"POS-58\",\"autoCut\":null")]
+    public void PrinterSave_WithoutABooleanAutoCut_IsRejected(string payload)
+    {
+        Assert.False(ShellMessageParser.TryParse(Tracked("printer.save", payload), out _, out var rejection));
+        Assert.NotEqual(ShellMessageRejection.None, rejection);
     }
 
     [Fact]
@@ -110,8 +131,8 @@ public sealed class ShellMessageParserTests
     {
         var name = new string('P', ShellMessageContract.MaxPrinterNameLength);
 
-        Assert.True(ShellMessageParser.TryParse(Tracked("printer.save", $"\"name\":\"{name}\""), out _, out _));
-        Assert.False(ShellMessageParser.TryParse(Tracked("printer.save", $"\"name\":\"{name}P\""), out _, out var rejection));
+        Assert.True(ShellMessageParser.TryParse(Tracked("printer.save", $"\"name\":\"{name}\",\"autoCut\":false"), out _, out _));
+        Assert.False(ShellMessageParser.TryParse(Tracked("printer.save", $"\"name\":\"{name}P\",\"autoCut\":false"), out _, out var rejection));
         Assert.Equal(ShellMessageRejection.InvalidPayload, rejection);
     }
 
@@ -157,14 +178,14 @@ public sealed class ShellMessageParserTests
     [InlineData("connection.reset", """{"requestId":"a1b2c3d4-0000-4000-8000-000000000001","token":""}""")]
     [InlineData("logs.openFolder", """{"requestId":"a1b2c3d4-0000-4000-8000-000000000001","path":"C:\\Windows"}""")]
     // Printer names: present, trimmed, bounded, no control characters.
-    [InlineData("printer.save", """{"requestId":"a1b2c3d4-0000-4000-8000-000000000001"}""")]
-    [InlineData("printer.save", """{"requestId":"a1b2c3d4-0000-4000-8000-000000000001","name":""}""")]
-    [InlineData("printer.save", """{"requestId":"a1b2c3d4-0000-4000-8000-000000000001","name":" POS-58"}""")]
-    [InlineData("printer.save", """{"requestId":"a1b2c3d4-0000-4000-8000-000000000001","name":"POS-58 "}""")]
-    [InlineData("printer.save", """{"requestId":"a1b2c3d4-0000-4000-8000-000000000001","name":"POS\n58"}""")]
-    [InlineData("printer.save", """{"requestId":"a1b2c3d4-0000-4000-8000-000000000001","name":"POS\u000058"}""")]
-    [InlineData("printer.save", """{"requestId":"a1b2c3d4-0000-4000-8000-000000000001","name":7}""")]
-    [InlineData("printer.save", """{"requestId":"a1b2c3d4-0000-4000-8000-000000000001","name":"POS-58","mode":"Raw"}""")]
+    [InlineData("printer.save", """{"requestId":"a1b2c3d4-0000-4000-8000-000000000001","autoCut":false}""")]
+    [InlineData("printer.save", """{"requestId":"a1b2c3d4-0000-4000-8000-000000000001","name":"","autoCut":false}""")]
+    [InlineData("printer.save", """{"requestId":"a1b2c3d4-0000-4000-8000-000000000001","name":" POS-58","autoCut":false}""")]
+    [InlineData("printer.save", """{"requestId":"a1b2c3d4-0000-4000-8000-000000000001","name":"POS-58 ","autoCut":false}""")]
+    [InlineData("printer.save", """{"requestId":"a1b2c3d4-0000-4000-8000-000000000001","name":"POS\n58","autoCut":false}""")]
+    [InlineData("printer.save", """{"requestId":"a1b2c3d4-0000-4000-8000-000000000001","name":"POS\u000058","autoCut":false}""")]
+    [InlineData("printer.save", """{"requestId":"a1b2c3d4-0000-4000-8000-000000000001","name":7,"autoCut":false}""")]
+    [InlineData("printer.save", """{"requestId":"a1b2c3d4-0000-4000-8000-000000000001","name":"POS-58","autoCut":false,"mode":"Raw"}""")]
     // History: known ranges, bounded pages and searches, opaque refs only.
     [InlineData("history.query", """{"requestId":"a1b2c3d4-0000-4000-8000-000000000001","page":0}""")]
     [InlineData("history.query", """{"requestId":"a1b2c3d4-0000-4000-8000-000000000001","range":"all","page":0}""")]
@@ -235,25 +256,28 @@ public sealed class ShellMessageParserTests
     }
 
     [Theory]
-    [InlineData("""{"version":4,"type":42}""", ShellMessageRejection.UnknownType)]
-    [InlineData("""{"version":4}""", ShellMessageRejection.UnknownType)]
+    [InlineData("""{"version":5,"type":42}""", ShellMessageRejection.UnknownType)]
+    [InlineData("""{"version":5}""", ShellMessageRejection.UnknownType)]
     [InlineData("""{"type":"ui.ready"}""", ShellMessageRejection.UnsupportedVersion)]
     // Version 2 (WAS-54) is no longer accepted: its connection.openSetup had no request id and no settings.save.
     [InlineData("""{"version":2,"type":"ui.ready"}""", ShellMessageRejection.UnsupportedVersion)]
     [InlineData("""{"version":3,"type":"ui.ready"}""", ShellMessageRejection.UnsupportedVersion)]
     [InlineData("""{"version":3,"type":"update.check","payload":{"requestId":"a1b2c3d4-0000-4000-8000-000000000001"}}""", ShellMessageRejection.UnsupportedVersion)]
-    [InlineData("""{"version":5,"type":"ui.ready"}""", ShellMessageRejection.UnsupportedVersion)]
+    // Version 4 had no automatic-cut choice in printer.save or the snapshot.
+    [InlineData("""{"version":4,"type":"ui.ready"}""", ShellMessageRejection.UnsupportedVersion)]
+    [InlineData("""{"version":4,"type":"printer.save","payload":{"requestId":"a1b2c3d4-0000-4000-8000-000000000001","name":"POS-58"}}""", ShellMessageRejection.UnsupportedVersion)]
+    [InlineData("""{"version":6,"type":"ui.ready"}""", ShellMessageRejection.UnsupportedVersion)]
     [InlineData("""{"version":1,"type":"ui.ready","payload":{}}""", ShellMessageRejection.UnsupportedVersion)]
     [InlineData("""{"version":"1","type":"ui.ready"}""", ShellMessageRejection.UnsupportedVersion)]
     [InlineData("""{"version":1.5,"type":"ui.ready"}""", ShellMessageRejection.UnsupportedVersion)]
-    [InlineData("""{"version":4,"type":"ui.ready","method":"Exit"}""", ShellMessageRejection.UnexpectedProperty)]
-    [InlineData("""{"version":4,"type":"ui.ready","Type":"x"}""", ShellMessageRejection.UnexpectedProperty)]
-    [InlineData("""{"version":4,"type":"ui.ready","type":"snapshot.request"}""", ShellMessageRejection.DuplicateProperty)]
-    [InlineData("""{"version":4,"version":4,"type":"ui.ready"}""", ShellMessageRejection.DuplicateProperty)]
-    [InlineData("""{"version":4,"type":"ui.ready","payload":[]}""", ShellMessageRejection.InvalidPayload)]
-    [InlineData("""{"version":4,"type":"ui.ready","payload":"x"}""", ShellMessageRejection.InvalidPayload)]
-    [InlineData("""{"version":4,"type":"ui.ready","payload":{"force":true}}""", ShellMessageRejection.InvalidPayload)]
-    [InlineData("""{"version":4,"type":"snapshot.request","payload":{"tab":"settings"}}""", ShellMessageRejection.InvalidPayload)]
+    [InlineData("""{"version":5,"type":"ui.ready","method":"Exit"}""", ShellMessageRejection.UnexpectedProperty)]
+    [InlineData("""{"version":5,"type":"ui.ready","Type":"x"}""", ShellMessageRejection.UnexpectedProperty)]
+    [InlineData("""{"version":5,"type":"ui.ready","type":"snapshot.request"}""", ShellMessageRejection.DuplicateProperty)]
+    [InlineData("""{"version":5,"version":5,"type":"ui.ready"}""", ShellMessageRejection.DuplicateProperty)]
+    [InlineData("""{"version":5,"type":"ui.ready","payload":[]}""", ShellMessageRejection.InvalidPayload)]
+    [InlineData("""{"version":5,"type":"ui.ready","payload":"x"}""", ShellMessageRejection.InvalidPayload)]
+    [InlineData("""{"version":5,"type":"ui.ready","payload":{"force":true}}""", ShellMessageRejection.InvalidPayload)]
+    [InlineData("""{"version":5,"type":"snapshot.request","payload":{"tab":"settings"}}""", ShellMessageRejection.InvalidPayload)]
     public void RejectsMalformedEnvelopes(string raw, ShellMessageRejection expected)
     {
         Assert.False(ShellMessageParser.TryParse(raw, out var command, out var rejection));
@@ -282,16 +306,16 @@ public sealed class ShellMessageParserTests
     [Fact]
     public void RejectsLanguageChangeWithoutPayload()
     {
-        Assert.False(ShellMessageParser.TryParse("""{"version":4,"type":"language.change"}""", out _, out var rejection));
+        Assert.False(ShellMessageParser.TryParse("""{"version":5,"type":"language.change"}""", out _, out var rejection));
         Assert.Equal(ShellMessageRejection.InvalidPayload, rejection);
     }
 
     [Theory]
     [InlineData("not json")]
     [InlineData("{")]
-    [InlineData("""{"version":4,"type":"ui.ready",}""")]
+    [InlineData("""{"version":5,"type":"ui.ready",}""")]
     [InlineData("""{"version":1 /* c */,"type":"ui.ready"}""")]
-    [InlineData("""{"version":4,"type":"ui.ready"} trailing""")]
+    [InlineData("""{"version":5,"type":"ui.ready"} trailing""")]
     [InlineData("""{'version':1,'type':'ui.ready'}""")]
     public void RejectsMalformedJson(string raw)
     {
@@ -302,7 +326,7 @@ public sealed class ShellMessageParserTests
     [Fact]
     public void RejectsDeeplyNestedPayloadsAsMalformed()
     {
-        var raw = """{"version":4,"type":"ui.ready","payload":{"a":{"b":{"c":{"d":1}}}}}""";
+        var raw = """{"version":5,"type":"ui.ready","payload":{"a":{"b":{"c":{"d":1}}}}}""";
 
         Assert.False(ShellMessageParser.TryParse(raw, out _, out var rejection));
         Assert.Equal(ShellMessageRejection.MalformedJson, rejection);
