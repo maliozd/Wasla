@@ -49,8 +49,9 @@ internal readonly record struct ProcessEntry(int Id, int ParentId, string Name);
 internal interface IProcessJob : IDisposable
 {
     /// <summary>
-    /// The ids of the job's processes now. An id may pass to an unrelated process as soon as its process exits. Throws
-    /// <see cref="Win32Exception"/> when Windows refuses to list them.
+    /// The ids of the job's processes now. An id may pass to an unrelated process as soon as its process exits, and a
+    /// process that is exiting may be left out. Throws <see cref="Win32Exception"/> when Windows refuses to list them, or
+    /// they do not fit the bounded buffer.
     /// </summary>
     IReadOnlySet<int> ProcessIds();
 
@@ -186,6 +187,53 @@ internal sealed class BrowserProcessTree : IBrowserProcessTree
         catch (Win32Exception)
         {
             return NoIds;
+        }
+    }
+
+    /// <summary>The most ids one listing of the job makes room for. A browser start has tens of processes.</summary>
+    internal const int MaxJobProcessIds = 1024;
+
+    /// <summary>
+    /// Lists a job's process ids through <paramref name="query"/>, which fills a buffer of the given size the way
+    /// QueryInformationJobObject fills JOBOBJECT_BASIC_PROCESS_ID_LIST and returns the Win32 error, 0 when the list fit.
+    /// Tests substitute Windows' answers. Throws <see cref="Win32Exception"/> when Windows refuses, or still needs more
+    /// room than <see cref="MaxJobProcessIds"/>.
+    /// </summary>
+    internal static IReadOnlySet<int> ReadJobProcessIds(Func<IntPtr, int, int> query)
+    {
+        // Two 32-bit counts (processes in the job, ids returned), then one pointer-sized id per process.
+        var capacity = 16;
+        while (true)
+        {
+            var size = 8 + capacity * IntPtr.Size;
+            var list = Marshal.AllocHGlobal(size);
+            try
+            {
+                var error = query(list, size);
+                if (error == 0)
+                {
+                    // The whole list, even with fewer ids than the job's count: Windows still counts a member that is
+                    // exiting after it stops listing it. Asking again cannot list that member: doubling the buffer for it
+                    // on every answer ended in OutOfMemoryException.
+                    var returned = Marshal.ReadInt32(list, 4);
+                    var ids = new HashSet<int>(returned);
+                    for (var i = 0; i < returned; i++)
+                        ids.Add((int)Marshal.ReadIntPtr(list, 8 + i * IntPtr.Size));
+                    return ids;
+                }
+
+                if (error != Native.MoreData)
+                    throw new Win32Exception(error, "The processes of the browser's job could not be listed.");
+                // The job gained processes since the size was chosen; Windows has written their count.
+                if (capacity >= MaxJobProcessIds)
+                    throw new Win32Exception(error, $"The browser's job still had more than {MaxJobProcessIds} processes to list.");
+                var inJob = Marshal.ReadInt32(list, 0);
+                capacity = Math.Min(Math.Max(capacity * 2, inJob + 16), MaxJobProcessIds);
+            }
+            finally
+            {
+                Marshal.FreeHGlobal(list);
+            }
         }
     }
 
@@ -400,7 +448,7 @@ internal sealed class BrowserProcessTree : IBrowserProcessTree
             return null;
         }
 
-        public IReadOnlySet<int> ProcessIds() => Native.JobProcessIds(_handle);
+        public IReadOnlySet<int> ProcessIds() => ReadJobProcessIds((list, size) => Native.QueryJobProcessIds(_handle, list, size));
 
         public bool Contains(TrackedProcess process) => process is DescendantProcess descendant && descendant.IsIn(_handle);
 
@@ -435,7 +483,7 @@ internal sealed class BrowserProcessTree : IBrowserProcessTree
         private const int JobObjectBasicProcessIdList = 3;
         private const int JobObjectExtendedLimitInformationClass = 9;
         private const uint JobLimitBreakawayOk = 0x00000800;
-        private const int MoreData = 234;
+        public const int MoreData = 234;
 
         public static IReadOnlyList<ProcessEntry> Snapshot()
         {
@@ -481,39 +529,9 @@ internal sealed class BrowserProcessTree : IBrowserProcessTree
         public static bool IsInJob(SafeProcessHandle process, SafeFileHandle job) =>
             IsProcessInJob(process, job, out var member) && member;
 
-        public static IReadOnlySet<int> JobProcessIds(SafeFileHandle job)
-        {
-            // Two 32-bit counts (processes in the job, ids returned), then one pointer-sized id per process.
-            var capacity = 16;
-            while (true)
-            {
-                var size = 8 + capacity * IntPtr.Size;
-                var list = Marshal.AllocHGlobal(size);
-                try
-                {
-                    var listed = QueryInformationJobObject(job, JobObjectBasicProcessIdList, list, size, IntPtr.Zero);
-                    var error = listed ? 0 : Marshal.GetLastWin32Error();
-                    if (!listed && error != MoreData)
-                        throw new Win32Exception(error, "The processes of the browser's job could not be listed.");
-                    var inJob = Marshal.ReadInt32(list, 0);
-                    var returned = Marshal.ReadInt32(list, 4);
-                    if (listed && returned >= inJob)
-                    {
-                        var ids = new HashSet<int>(returned);
-                        for (var i = 0; i < returned; i++)
-                            ids.Add((int)Marshal.ReadIntPtr(list, 8 + i * IntPtr.Size));
-                        return ids;
-                    }
-
-                    // The job gained processes since the size was chosen.
-                    capacity = Math.Max(capacity * 2, inJob + 16);
-                }
-                finally
-                {
-                    Marshal.FreeHGlobal(list);
-                }
-            }
-        }
+        /// <summary>Fills <paramref name="list"/> with the job's process id list; the Win32 error, or 0 when the list fit.</summary>
+        public static int QueryJobProcessIds(SafeFileHandle job, IntPtr list, int size) =>
+            QueryInformationJobObject(job, JobObjectBasicProcessIdList, list, size, IntPtr.Zero) ? 0 : Marshal.GetLastWin32Error();
 
         [StructLayout(LayoutKind.Sequential)]
         private struct JobObjectBasicLimitInformation
