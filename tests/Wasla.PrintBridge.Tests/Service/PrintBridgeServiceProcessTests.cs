@@ -146,6 +146,8 @@ public sealed class PrintBridgeServiceProcessTests : IAsyncDisposable
         StartService();
         var app = Connect();
         await app.Connected.WaitAsync(Wait, Ct);
+        // The pipe answers before the engine is up, and until then a command is refused as not active (seen on CI).
+        await WaitUntilAsync(() => app.IsRunning);
         var printers = await app.ListPrintersAsync(Ct);
         if (printers.Count == 0)
             Assert.Skip("The service lists no Windows printer on this computer.");
