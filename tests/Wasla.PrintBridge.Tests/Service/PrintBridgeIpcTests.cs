@@ -66,7 +66,8 @@ public sealed class PrintBridgeIpcTests : IAsyncDisposable
     [InlineData(0)]
     [InlineData(1)] // WAS-61's protocol: an app from before WAS-63 is told that the versions do not match
     [InlineData(2)] // WAS-63's protocol: an app from before the device-limit outcome was removed
-    [InlineData(4)]
+    [InlineData(3)] // an app from before automatic cutting: its printer.save has no autoCut
+    [InlineData(5)]
     [InlineData(99)]
     public async Task AnotherProtocolVersion_IsRefused_WithTheSupportedRange_AndTheConnectionCloses(int protocol)
     {

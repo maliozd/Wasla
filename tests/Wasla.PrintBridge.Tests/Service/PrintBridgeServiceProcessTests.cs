@@ -132,10 +132,37 @@ public sealed class PrintBridgeServiceProcessTests : IAsyncDisposable
         Assert.False(app.IsRunning);
         Assert.Equal(PrinterHealthStatus.NotFound, app.GetStatus().PrinterHealthStatus);
         Assert.DoesNotContain(await app.ListPrintersAsync(Ct), p => string.Equals(p, unseen, StringComparison.OrdinalIgnoreCase));
-        Assert.Equal("Shell.Printer.NotInstalled", await app.SavePrinterAsync(unseen, Ct));
+        Assert.Equal("Shell.Printer.NotInstalled", await app.SavePrinterAsync(unseen, autoCut: false, Ct));
         await Task.Delay(TimeSpan.FromSeconds(3), Ct);
         Assert.Equal("Pending", _server.State(job));
         Assert.Equal(1, CountLogLines(declined));
+    }
+
+    [Fact]
+    public async Task TheAutoCutChoice_TravelsToTheServiceWithItsPrinter_AndBackToTheApp()
+    {
+        // Test mode on and no job queued: the service saves settings here and prints nothing.
+        Configure(document => document.PrintBridge.DryRun = true);
+        StartService();
+        var app = Connect();
+        await app.Connected.WaitAsync(Wait, Ct);
+        // The pipe answers before the engine is up, and until then a command is refused as not active (seen on CI).
+        await WaitUntilAsync(() => app.IsRunning);
+        var printers = await app.ListPrintersAsync(Ct);
+        if (printers.Count == 0)
+            Assert.Skip("The service lists no Windows printer on this computer.");
+        var printer = printers[0];
+
+        Assert.Null(await app.SavePrinterAsync(printer, autoCut: true, Ct));
+
+        await WaitUntilAsync(() => app.Settings.Bridge.CutsAfterEachCopy(printer));
+        Assert.Equal(printer, new PrintBridgeSettingsStore().Load().PrintBridge.AutoCutPrinterName);
+
+        Assert.Null(await app.SavePrinterAsync(printer, autoCut: false, Ct));
+
+        await WaitUntilAsync(() => !app.Settings.Bridge.CutsAfterEachCopy(printer));
+        Assert.Equal(printer, app.Settings.Bridge.PrinterName);
+        Assert.Equal(string.Empty, new PrintBridgeSettingsStore().Load().PrintBridge.AutoCutPrinterName);
     }
 
     [Fact]

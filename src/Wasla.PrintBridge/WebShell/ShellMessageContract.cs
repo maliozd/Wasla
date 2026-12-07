@@ -6,16 +6,16 @@ using Wasla.PrintBridge.Models;
 namespace Wasla.PrintBridge.WebShell;
 
 /// <summary>
-/// Version 4 of the message contract between the WebView2 page and the desktop host (WAS-63 added the update commands
-/// and the snapshot's <c>update</c>; version 3 was WAS-57, version 2 WAS-54). Every message is a JSON object
-/// <c>{ "version": 4, "type": "...", "payload": { ... } }</c>.
+/// Version 5 of the message contract between the WebView2 page and the desktop host (automatic cutting added
+/// <c>printer.save</c>'s <c>autoCut</c> and the snapshot's <c>printer.autoCut</c>; version 4 was WAS-63, version 3 WAS-57,
+/// version 2 WAS-54). Every message is a JSON object <c>{ "version": 5, "type": "...", "payload": { ... } }</c>.
 /// The page may only send the commands in <see cref="CommandTypes"/>; the host only sends
 /// <see cref="SnapshotUpdated"/>, <see cref="OperationResult"/>, <see cref="HistoryResult"/> and
 /// <see cref="UiNavigate"/>.
 /// </summary>
 public static partial class ShellMessageContract
 {
-    public const int Version = 4;
+    public const int Version = 5;
 
     /// <summary>Upper bound for one inbound message, in UTF-16 characters, checked before parsing.</summary>
     public const int MaxInboundMessageLength = 1024;
@@ -67,6 +67,7 @@ public static partial class ShellMessageContract
         RequestId,
         Culture,
         PrinterName,
+        AutoCut,
         HistoryRange,
         HistoryPage,
         HistorySearch,
@@ -97,7 +98,13 @@ public static partial class ShellMessageContract
             [ConnectionOpenSetup] = new(ShellCommandType.ConnectionOpenSetup, [RequestIdField]),
             [ConnectionReset] = new(ShellCommandType.ConnectionReset, [RequestIdField]),
             [PrintersRefresh] = new(ShellCommandType.PrintersRefresh, [RequestIdField]),
-            [PrinterSave] = new(ShellCommandType.PrinterSave, [RequestIdField, new("name", FieldKind.PrinterName, Required: true)]),
+            // The printer and its automatic-cut choice are saved together, so the choice always names the printer it is for.
+            [PrinterSave] = new(ShellCommandType.PrinterSave,
+            [
+                RequestIdField,
+                new("name", FieldKind.PrinterName, Required: true),
+                new("autoCut", FieldKind.AutoCut, Required: true)
+            ]),
             [PrinterTestPrint] = new(ShellCommandType.PrinterTestPrint, [RequestIdField]),
             [HistoryQuery] = new(ShellCommandType.HistoryQuery,
             [
@@ -178,6 +185,7 @@ public sealed record ShellCommand(
     string? RequestId = null,
     string? Culture = null,
     string? PrinterName = null,
+    bool? AutoCut = null,
     PrintHistoryDateFilter? HistoryRange = null,
     int? HistoryPage = null,
     string? HistorySearch = null,
@@ -379,6 +387,12 @@ public static class ShellMessageParser
                 if (!TryString(value, out var itemRef) || !ShellMessageContract.HistoryItemRefPattern().IsMatch(itemRef))
                     return false;
                 command = command with { HistoryItemRef = itemRef };
+                return true;
+
+            case ShellMessageContract.FieldKind.AutoCut:
+                if (value.ValueKind is not (JsonValueKind.True or JsonValueKind.False))
+                    return false;
+                command = command with { AutoCut = value.GetBoolean() };
                 return true;
 
             case ShellMessageContract.FieldKind.Printed:

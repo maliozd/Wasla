@@ -590,6 +590,12 @@
   <data name="Shell.Printer.TestHelp" xml:space="preserve">
     <value>يُرسل إيصال الاختبار إلى الطابعة المحفوظة. قبول Windows للمهمة لا يضمن طباعة الورق.</value>
   </data>
+  <data name="Shell.Printer.AutoCut" xml:space="preserve">
+    <value>قص تلقائي</value>
+  </data>
+  <data name="Shell.Printer.AutoCutHelp" xml:space="preserve">
+    <value>يقص الورق في نهاية كل إيصال، ويستخدم إيصال الاختبار هذا الإعداد أيضًا. يتطلب طابعة متوافقة مع ESC/POS ومزودة بقاطع تلقائي. ينطبق الإعداد على الطابعة المحددة فقط، وتبدأ أي طابعة أخرى والإعداد متوقف.</value>
+  </data>
   <data name="Shell.Printer.NotInstalled" xml:space="preserve">
     <value>الطابعة المحددة غير مثبتة على هذا الكمبيوتر.</value>
   </data>

@@ -492,7 +492,8 @@ public sealed class PrintBridgeRuntime : IDisposable, IPrintBridgeStatusSource, 
 
         var printedAt = DateTime.Now.ToString("G", Wasla.Application.Printing.GregorianCulture.For(TestPrintCulture()));
         var receipt = $"Wasla Print Bridge{Environment.NewLine}Test print{Environment.NewLine}{printedAt}";
-        var data = System.Text.Encoding.UTF8.GetBytes(receipt);
+        // The same automatic-cut choice as receipts on this printer, so the test print shows whether the cut works.
+        var data = ReceiptPrintData.Encode(receipt, bridge.CutsAfterEachCopy(printerName));
         // A test print is not a Wasla job: it is handed to Windows once and not tracked or reported.
         var result = await Task.Run(() => _spooler.Submit(printerName, "Wasla Test Print", data, static _ => { }), ct).ConfigureAwait(false);
         if (result.Outcome != SpoolSubmitOutcome.Spooled)
@@ -1209,16 +1210,19 @@ public sealed class PrintBridgeRuntime : IDisposable, IPrintBridgeStatusSource, 
                 }
                 else
                 {
+                    // Read from the same settings snapshot as the printer: a change saved meanwhile applies to the next job.
+                    var autoCut = bridge.CutsAfterEachCopy(printerName);
                     _logger.LogInformation(
-                        "Print send attempted. JobId={JobId}, PrinterName={PrinterName}, CopyCount={CopyCount}",
+                        "Print send attempted. JobId={JobId}, PrinterName={PrinterName}, CopyCount={CopyCount}, AutoCut={AutoCut}",
                         job.Id,
                         printerName,
-                        job.CopyCount);
+                        job.CopyCount,
+                        autoCut);
                     (submission, failure) = await SubmitCopiesAsync(
                         job.Id,
                         connection,
                         printerName,
-                        System.Text.Encoding.UTF8.GetBytes(receipt),
+                        ReceiptPrintData.Encode(receipt, autoCut),
                         job.CopyCount).ConfigureAwait(false);
                 }
             }

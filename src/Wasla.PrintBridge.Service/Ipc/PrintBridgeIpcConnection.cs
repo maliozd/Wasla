@@ -355,7 +355,7 @@ internal sealed class PrintBridgeIpcConnection
             case PrintBridgeIpcProtocol.PrinterSave:
             {
                 var printer = Payload<IpcPrinterSavePayload>(request);
-                return new IpcErrorKeyResult(await engine.SavePrinterAsync(printer.Name, ct).ConfigureAwait(false));
+                return new IpcErrorKeyResult(await engine.SavePrinterAsync(printer.Name, printer.AutoCut, ct).ConfigureAwait(false));
             }
 
             case PrintBridgeIpcProtocol.SettingsSave:

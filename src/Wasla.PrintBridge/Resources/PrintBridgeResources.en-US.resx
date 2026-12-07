@@ -604,6 +604,12 @@
   <data name="Shell.Printer.TestHelp" xml:space="preserve">
     <value>The test receipt goes to the saved printer. Windows accepting the job does not guarantee that paper was printed.</value>
   </data>
+  <data name="Shell.Printer.AutoCut" xml:space="preserve">
+    <value>Automatic cut</value>
+  </data>
+  <data name="Shell.Printer.AutoCutHelp" xml:space="preserve">
+    <value>Cuts the paper at the end of every receipt; the test receipt uses this setting too. Needs an ESC/POS-compatible printer with an automatic cutter. The setting applies only to the selected printer; another printer starts with it off.</value>
+  </data>
   <data name="Shell.Printer.NotInstalled" xml:space="preserve">
     <value>The selected printer is not installed on this computer.</value>
   </data>

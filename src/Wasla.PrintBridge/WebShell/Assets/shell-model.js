@@ -1,5 +1,5 @@
 /*
- * Wasla Print Bridge desktop app: message contract (version 4) and pure view helpers.
+ * Wasla Print Bridge desktop app: message contract (version 5) and pure view helpers.
  * No DOM access here, so the same file runs in WebView2 and under `node --test`.
  * The page only renders host messages; it never derives or simulates connection, engine or print state,
  * and it never treats a command as successful until the host answers.
@@ -15,7 +15,7 @@
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
 
-  var VERSION = 4;
+  var VERSION = 5;
   var SNAPSHOT_UPDATED = 'snapshot.updated';
   var OPERATION_RESULT = 'operation.result';
   var HISTORY_RESULT = 'history.result';
@@ -32,7 +32,7 @@
     'connection.openSetup': ['requestId'],
     'connection.reset': ['requestId'],
     'printers.refresh': ['requestId'],
-    'printer.save': ['requestId', 'name'],
+    'printer.save': ['requestId', 'name', 'autoCut'],
     'printer.testPrint': ['requestId'],
     'history.query': ['requestId', 'range', 'page', 'search'],
     'history.reprint': ['requestId', 'itemRef'],
@@ -185,6 +185,7 @@
       && PRINTER_STATES.indexOf(value.printer.state) >= 0
       && isString(value.printer.label)
       && isStringList(value.printer.installed)
+      && typeof value.printer.autoCut === 'boolean'
       && isObject(value.activity)
       && isOptionalString(value.activity.lastContact)
       && isOptionalString(value.activity.lastPrint)
@@ -288,6 +289,7 @@
         return isString(value) && ITEM_REF.test(value);
       case 'testMode':
       case 'printed':
+      case 'autoCut':
         return typeof value === 'boolean';
       case 'idlePollSeconds':
       case 'busyPollSeconds':

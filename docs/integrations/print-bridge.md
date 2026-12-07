@@ -43,7 +43,7 @@ Wasla.PrintBridge.exe (WinExe, per user and session): tray, app window and its n
         │ the app reads state through IPrintBridgeStatusSource and changes it only
         │ through ShellOperations → IPrintBridgeEngine (allowlisted, single-flight);
         │ IPrintBridgeEngine is PrintBridgeServiceClient: every call goes over the pipe
-        ▼  \\.\pipe\WaslaPrintBridge.Service (protocol 3, see print-bridge-service.md)
+        ▼  \\.\pipe\WaslaPrintBridge.Service (protocol 4, see print-bridge-service.md)
 Wasla.PrintBridge.Service.exe (Windows Service WaslaPrintBridge, NT SERVICE\WaslaPrintBridge):
                             engine lock, pipe server, PrintBridgeEngineHost
         ▼
@@ -82,7 +82,7 @@ The settings file (`appsettings.json`, see ProgramData) has exactly three top-le
 | Section | Options class | Holds |
 |---------|---------------|-------|
 | `Wasla` | `WaslaOptions` | `ServerUrl` and the device token (`AgentToken`) |
-| `PrintBridge` | `PrintBridgeOptions` | Printer, polling, test mode and device identity |
+| `PrintBridge` | `PrintBridgeOptions` | Printer and its automatic cut (`AutoCutPrinterName`), polling, test mode and device identity |
 | `Ui` | `UiOptions` | Language, start with Windows, minimize to tray |
 
 - The connection is read only from `Wasla`. No other section is read, copied or written.
@@ -214,6 +214,17 @@ The health response (`PrintBridgeHealthResponse`) has the properties `success`, 
 
 Controllers exist on both **Web** (`PrintBridgeApiController`, setup APIs) and **API** (`PrintBridgeController`). Point `ServerUrl` at the host that actually serves those routes in your environment (often the tenant Web URL in local/dev samples).
 
+## Automatic cut
+
+Print Bridge sends receipts as RAW text, so a printer cuts only when the data asks it to; a cut set in the Windows driver does not apply to these jobs. The Printer tab's **Automatic cut** switch adds the cut.
+
+- **Per printer queue, off by default.** The choice is saved together with the printer it is for (`PrintBridge:AutoCutPrinterName`) and applies only while that queue is the saved printer (`PrintBridgeOptions.CutsAfterEachCopy`, names compared without regard to case). Saving a printer always saves that printer's own choice, so selecting another queue starts with the switch off and never carries the old queue's choice over. The page shows the switch on only for the saved printer, and an unsaved choice stays with the printer it was made for: when the printer shown changes (another selection, or another window saving a different printer), the choice is dropped.
+- **What is sent.** With the switch on, each copy's RAW data is the receipt text exactly as before (UTF-8), then a line feed if the text does not already end one, so the last line is printed in full, then ESC/POS `GS V 66 0` (`1D 56 42 00`): feed the paper to the cutting position and cut it partially (`ReceiptPrintData`). Each copy is still its own Windows job, so each copy ends with exactly one cut. With the switch off the data is byte for byte what it was before.
+- **Test print** uses the same choice, so it shows whether the printer cuts.
+- **Printers.** The switch needs an ESC/POS printer with an automatic cutter. A printer without one, or one that does not understand ESC/POS, may ignore the bytes or print them as characters, which is why the switch is off by default.
+- **Unchanged.** The job pipeline, queue tracking, the print journal and uncertain outcomes ("Needs checking") are unchanged; a claimed job keeps the printer and cut choice of the settings it was claimed with. 80 mm layout and character encoding are separate work.
+- **Verification.** Automated tests cover the bytes (off, on, after an open last line), two copies, the test print, a choice left for another queue, saving and changing the printer, the page contract, the switch in the real page (WebView2) and the save across the real pipe to the service process. On a physical printer (WAS-28, 2026-12-07) an HPRT TP80NB on USB, with the switch on, printed two test prints and both copies of a two-copy order in full, each cut once, partially; switching it off and on from the Printer tab, saving and reopening the tab showed the saved choice each time. Other printer models are not verified, and `GS V 66 n` comes from the generic ESC/POS command reference, not from an HPRT manual.
+
 ## Device identity
 
 - Device display name is managed from the Wasla Web panel / token identity.
@@ -292,7 +303,7 @@ The only Print Bridge UI. WAS-53 added the secure shell and a status view, WAS-5
 |------|----------|
 | Header | Wasla logo and "Print Bridge" (the heading is named "Wasla Print Bridge"; below 36rem only the logo shows), compact connection status (text and dot), language picker |
 | Overview | Connection state with a localized explanation and the next step for every problem (connect, reconnect, choose printer, check connection, start, show diagnostics); test-mode notice; printer and its state; listening state and device name; last contact; latest print job; today's jobs, failures and last print time |
-| Printer | Printers the service can use (installed for all users of the computer; WAS-61), refresh, save, printer state (including "installed only for your Windows account"), test print, test-mode notice |
+| Printer | Printers the service can use (installed for all users of the computer; WAS-61), refresh, save, automatic cut for the selected printer (off by default; see [Automatic cut](#automatic-cut)), printer state (including "installed only for your Windows account"), test print, test-mode notice |
 | History | Today / last 7 days / last 30 days, order search, pages of 20 rows (read from the service page by page), status labels, failure category (printer, server or other), reprint of printed rows after an inline confirmation; a receipt whose paper outcome is unknown after an interruption shows "Needs checking" with **It printed** / **It did not print** (WAS-61) |
 | Settings | Wasla connection (state; **Connect**, **Reconnect** or **Change connection** opens the native connection dialog; check; reset with a native confirmation), printing behavior (test mode and the three poll intervals), language, theme note, updates (installed version, **Check for updates**, **Update** after a native confirmation, progress, **Cancel**; see [Updates](#updates-was-63)), diagnostics (app version, WebView2 Runtime version, listening state, last contact, last error category, printer, test mode, open log folder) |
 | Action bar | Start or Stop, Test print, Check connection; always visible below the scrolling content |
@@ -383,9 +394,9 @@ The app window needs the Microsoft Edge WebView2 Runtime (Evergreen), version 12
 - Results are localized resource text. Exception text, server URLs, file paths and raw print errors never reach the page; an unexpected failure shows a generic message.
 - History rows carry opaque per-session handles (`h` plus 16 hex digits). Only the host maps a handle to a job, so the page never sees job or order ids, receipt content or error text.
 
-### Message contract (version 4)
+### Message contract (version 5)
 
-Messages are JSON strings `{ "version": 4, "type": "…", "payload": { … } }`, at most 1024 characters from the page (`ShellMessageContract`, `ShellMessageParser`, `shell-model.js`). WAS-63 raised the version from 3: `update.check`, `update.start` and `update.cancel` were added and the snapshot gained `update`, which a version 3 page would reject. The page and the host ship together in one package, so only version 4 is accepted on either side. WAS-57 had raised it from 2 (`connection.openSetup` became a tracked command, `settings.save` and `ui.navigate` were added, and the snapshot gained the operational settings). WAS-65 removed the page's command that opened the earlier WinForms window without raising the version: no remaining message changed its meaning, and the host rejects the removed type like any unknown type.
+Messages are JSON strings `{ "version": 5, "type": "…", "payload": { … } }`, at most 1024 characters from the page (`ShellMessageContract`, `ShellMessageParser`, `shell-model.js`). [Automatic cut](#automatic-cut) raised the version from 4: `printer.save` gained `autoCut` and the snapshot's printer gained `autoCut`, which a version 4 page or host would reject. WAS-63 had raised it from 3: `update.check`, `update.start` and `update.cancel` were added and the snapshot gained `update`, which a version 3 page would reject. The page and the host ship together in one package, so only version 5 is accepted on either side. WAS-57 had raised it from 2 (`connection.openSetup` became a tracked command, `settings.save` and `ui.navigate` were added, and the snapshot gained the operational settings). WAS-65 removed the page's command that opened the earlier WinForms window without raising the version: no remaining message changed its meaning, and the host rejects the removed type like any unknown type.
 
 | Direction | Type | Payload |
 |-----------|------|---------|
@@ -395,7 +406,7 @@ Messages are JSON strings `{ "version": 4, "type": "…", "payload": { … } }`,
 | page → host | `engine.start`, `engine.stop` | `{ "requestId" }`; start is refused while a reconnect is required |
 | page → host | `connection.openSetup` | `{ "requestId" }`; opens the native connection dialog and is answered when it closes |
 | page → host | `connection.test`, `connection.reset`, `printers.refresh`, `printer.testPrint`, `logs.openFolder` | `{ "requestId" }` |
-| page → host | `printer.save` | `{ "requestId", "name" }`; 1–256 characters, no surrounding spaces or control characters, must be an installed printer |
+| page → host | `printer.save` | `{ "requestId", "name", "autoCut" }`; `name` 1–256 characters, no surrounding spaces or control characters, must be an installed printer; `autoCut` is `true` or `false`, that printer's [automatic cut](#automatic-cut) choice |
 | page → host | `history.query` | `{ "requestId", "range", "page", "search"? }`; `range` is `today`, `last7Days` or `last30Days`, `page` 0–1000, `search` up to 64 characters |
 | page → host | `history.reprint` | `{ "requestId", "itemRef" }`; a handle from `history.result` |
 | page → host | `history.resolve` | `{ "requestId", "itemRef", "printed" }`; a handle of a "needs checking" row and the user's answer (boolean). Added by WAS-61 without raising the version: the page and the host ship together |
@@ -403,7 +414,7 @@ Messages are JSON strings `{ "version": 4, "type": "…", "payload": { … } }`,
 | page → host | `update.check` | `{ "requestId" }`; the host asks the service for a newer release and remembers it for this session (WAS-63) |
 | page → host | `update.start` | `{ "requestId" }`; the host asks in a native confirmation, then asks the service to prepare the version its last check found. Answered when the confirmation closes (declined: `cancelled` with an empty message) or the service accepted the attempt |
 | page → host | `update.cancel` | `{ "requestId" }`; cancels the attempt shown, unless it is installing or the setup this app opened is running |
-| host → page | `snapshot.updated` | Connection, engine, device, printer (with the installed list), activity, latest job, allowed actions, busy flags, diagnostics, test mode, operational settings (saved values and ranges), `update` (below), languages and localized strings |
+| host → page | `snapshot.updated` | Connection, engine, device, printer (with the installed list and `autoCut`, true only for the saved printer's own choice), activity, latest job, allowed actions, busy flags, diagnostics, test mode, operational settings (saved values and ranges), `update` (below), languages and localized strings |
 | host → page | `operation.result` | `{ "requestId", "operation", "outcome", "message" }`; outcome `succeeded`, `failed`, `busy`, `rejected` or `cancelled` (a repeated request id gets no second answer). A setup-link result arrives as `connection.openSetup` with `requestId: null` |
 | host → page | `history.result` | `{ "requestId", "history" }`; one page of rows |
 | host → page | `ui.navigate` | `{ "tab" }`; `overview`, `printer`, `history` or `settings` (tray entries, or the Printer tab after connecting without a printer) |

@@ -18,13 +18,15 @@ public static partial class PrintBridgeIpcProtocol
     /// <c>service.health</c> and the state's <c>update</c>; version 1 clients would reject that state. 3 removed the
     /// device-limit outcome from <c>setup.apply</c> and the background setup event (packaging decision of 2026-11-17): a
     /// version 2 service could still send it and a version 3 app's strict reader would reject the message, so the service
-    /// accepts only 3 and an app of another version is told that the versions do not match.
+    /// accepts only 3 and an app of another version is told that the versions do not match. 4 added automatic cutting:
+    /// <c>printer.save</c> carries <c>autoCut</c> and the state's settings report it; either side of version 3 would reject
+    /// the other's field, so the service accepts only 4.
     /// </summary>
-    public const int Version = 3;
+    public const int Version = 4;
 
     /// <summary>The oldest and newest versions this service accepts (only <see cref="Version"/> for now).</summary>
-    public const int MinSupportedVersion = 3;
-    public const int MaxSupportedVersion = 3;
+    public const int MinSupportedVersion = 4;
+    public const int MaxSupportedVersion = 4;
 
     public const int MaxClientFrameBytes = 16 * 1024;
     public const int MaxServiceFrameBytes = 1024 * 1024;

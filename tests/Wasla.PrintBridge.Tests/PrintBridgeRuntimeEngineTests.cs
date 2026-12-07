@@ -236,7 +236,107 @@ public sealed class PrintBridgeRuntimeEngineTests : IDisposable
         Assert.DoesNotContain(DateTime.Now.ToString("yyyy", arabic), print.Text, StringComparison.Ordinal);
     }
 
-    private Harness CreateHarness(FakeWaslaApi api, bool dryRun)
+    /// <summary>The receipt payload <see cref="FakeWaslaApi.EnqueueJob"/> hands out.</summary>
+    private const string QaReceiptPayload = """{"platform":"Getir","externalOrderCode":"QA-1001"}""";
+
+    private static readonly byte[] FeedAndPartialCut = [0x1D, 0x56, 0x42, 0x00];
+
+    [Fact]
+    public async Task AutoCutOff_SendsEveryCopyByteForByteAsBefore()
+    {
+        var api = new FakeWaslaApi();
+        api.EnqueueJob(Guid.NewGuid(), copyCount: 2);
+        using var harness = CreateHarness(api, dryRun: false);
+
+        await PrintTheQueuedJobAsync(harness, api);
+
+        var before = System.Text.Encoding.UTF8.GetBytes(new ReceiptFormatter().Format(QaReceiptPayload));
+        Assert.Equal(2, harness.Spooler.Submissions.Count);
+        Assert.All(harness.Spooler.Submissions, copy => Assert.Equal(before, copy.Data));
+    }
+
+    [Fact]
+    public async Task AutoCutOnForTheSelectedPrinter_EndsEachOfTwoCopiesWithOneFeedAndPartialCut()
+    {
+        var jobId = Guid.NewGuid();
+        var api = new FakeWaslaApi();
+        api.EnqueueJob(jobId, copyCount: 2);
+        // Windows compares printer names without regard to case.
+        using var harness = CreateHarness(api, dryRun: false, bridge => bridge.AutoCutPrinterName = bridge.PrinterName.ToUpperInvariant());
+
+        await PrintTheQueuedJobAsync(harness, api);
+
+        var text = System.Text.Encoding.UTF8.GetBytes(new ReceiptFormatter().Format(QaReceiptPayload));
+        var copies = harness.Spooler.Submissions.ToArray();
+        // Still one Windows job per copy, each tracked by its own document name.
+        Assert.Equal(2, copies.Length);
+        Assert.NotEqual(copies[0].DocumentName, copies[1].DocumentName);
+        Assert.All(copies, copy =>
+        {
+            Assert.Equal(harness.PrinterName, copy.PrinterName);
+            Assert.Equal(text, copy.Data.Take(text.Length));
+            Assert.Equal(FeedAndPartialCut, copy.Data[^FeedAndPartialCut.Length..]);
+            Assert.Equal(1, ReceiptPrintDataTests.CountCuts(copy.Data));
+            Assert.Equal(ReceiptPrintData.Encode(new ReceiptFormatter().Format(QaReceiptPayload), autoCut: true), copy.Data);
+        });
+        Assert.Equal(
+            new[] { $"api/print-bridge/jobs/{jobId:D}/mark-printing", $"api/print-bridge/jobs/{jobId:D}/mark-printed" },
+            api.JobActionPaths(jobId));
+    }
+
+    [Fact]
+    public async Task AutoCutChosenForAnotherPrinter_IsNotUsedForTheSelectedOne()
+    {
+        var api = new FakeWaslaApi();
+        api.EnqueueJob(Guid.NewGuid(), copyCount: 1);
+        using var harness = CreateHarness(api, dryRun: false, bridge => bridge.AutoCutPrinterName = "Previous Receipt Printer");
+
+        await PrintTheQueuedJobAsync(harness, api);
+
+        var copy = Assert.Single(harness.Spooler.Submissions);
+        Assert.Equal(System.Text.Encoding.UTF8.GetBytes(new ReceiptFormatter().Format(QaReceiptPayload)), copy.Data);
+    }
+
+    [Fact]
+    public async Task TestPrint_WithAutoCutOff_IsThePlainTestTextAsBefore()
+    {
+        using var harness = CreateHarness(new FakeWaslaApi(), dryRun: false);
+
+        await harness.Runtime.TestPrinterAsync(TestContext.Current.CancellationToken);
+
+        var copy = Assert.Single(harness.Spooler.Submissions);
+        var text = System.Text.Encoding.UTF8.GetString(copy.Data);
+        Assert.Matches(@"^Wasla Print Bridge\r\nTest print\r\n[^\r\n]+$", text);
+        Assert.Equal(System.Text.Encoding.UTF8.GetBytes(text), copy.Data);
+        Assert.Equal(0, ReceiptPrintDataTests.CountCuts(copy.Data));
+    }
+
+    [Fact]
+    public async Task TestPrint_WithAutoCutOn_EndsItsLastLineThenFeedsAndCutsOnce()
+    {
+        using var harness = CreateHarness(new FakeWaslaApi(), dryRun: false, bridge => bridge.AutoCutPrinterName = bridge.PrinterName);
+
+        await harness.Runtime.TestPrinterAsync(TestContext.Current.CancellationToken);
+
+        var copy = Assert.Single(harness.Spooler.Submissions);
+        var tail = new byte[] { 0x0A }.Concat(FeedAndPartialCut).ToArray();
+        Assert.Equal(tail, copy.Data[^tail.Length..]);
+        Assert.Equal(1, ReceiptPrintDataTests.CountCuts(copy.Data));
+        Assert.Matches(
+            @"^Wasla Print Bridge\r\nTest print\r\n[^\r\n]+$",
+            System.Text.Encoding.UTF8.GetString(copy.Data, 0, copy.Data.Length - tail.Length));
+    }
+
+    private static async Task PrintTheQueuedJobAsync(Harness harness, FakeWaslaApi api)
+    {
+        harness.Runtime.Start();
+        // As in PendingJob_IsClaimedThenPrintedWithItsCopyCountThenMarkedPrinted: the next poll proves the job is handled.
+        await api.JobFinished.Task.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+        await api.PolledAfterJobFinished.Task.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+        await harness.Runtime.StopAsync();
+    }
+
+    private Harness CreateHarness(FakeWaslaApi api, bool dryRun, Action<PrintBridgeOptions>? configure = null)
     {
         var printerName = FirstInstalledPrinterOrSkip();
         var store = new PrintBridgeSettingsStore();
@@ -248,6 +348,7 @@ public sealed class PrintBridgeRuntimeEngineTests : IDisposable
         document.PrintBridge.IdlePollIntervalSeconds = 1;
         document.PrintBridge.BusyPollIntervalSeconds = 1;
         document.PrintBridge.ErrorPollIntervalSeconds = 1;
+        configure?.Invoke(document.PrintBridge);
         store.Save(document);
 
         var holder = new PrintBridgeSettingsHolder();
@@ -261,10 +362,11 @@ public sealed class PrintBridgeRuntimeEngineTests : IDisposable
             NullLogger<WaslaPrintBridgeClient>.Instance,
             "1.0.0.0");
         var printer = new RecordingPrinter();
+        var spooler = new RecordingPrinterSpooler(printer);
         var runtime = new PrintBridgeRuntime(
             client,
             new ReceiptFormatter(),
-            new RecordingPrinterSpooler(printer),
+            spooler,
             holder,
             store,
             new PrintBridgeDeviceMetadataSync(store, holder, NullLogger<PrintBridgeDeviceMetadataSync>.Instance),
@@ -272,7 +374,7 @@ public sealed class PrintBridgeRuntimeEngineTests : IDisposable
             new AppVersionInfo(typeof(PrintBridgeRuntimeEngineTests).Assembly),
             NullLogger<PrintBridgeRuntime>.Instance);
 
-        return new Harness(runtime, printer, holder, printerName, http);
+        return new Harness(runtime, printer, spooler, holder, printerName, http);
     }
 
     private static string FirstInstalledPrinterOrSkip()
@@ -301,6 +403,7 @@ public sealed class PrintBridgeRuntimeEngineTests : IDisposable
     private sealed record Harness(
         PrintBridgeRuntime Runtime,
         RecordingPrinter Printer,
+        RecordingPrinterSpooler Spooler,
         PrintBridgeSettingsHolder Holder,
         string PrinterName,
         HttpClient Http) : IDisposable
