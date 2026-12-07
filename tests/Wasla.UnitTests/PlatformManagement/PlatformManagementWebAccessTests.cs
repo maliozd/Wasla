@@ -74,7 +74,17 @@ public sealed class PlatformManagementWebAccessTests
             "POST platform-management/connections/{connectionId:guid}/menu/product-status",
             $"/platform-management/connections/{ConnectionId}/menu/product-status",
             HttpStatusCode.OK,
-            Form: [new("productId", "matrix-product"), new("status", "passive"), new("idempotencyKey", "matrix-press")])
+            Form: [new("productId", "matrix-product"), new("status", "passive"), new("idempotencyKey", "matrix-press")]),
+        // WAS-280: the checks a screen makes while a command is under way. Both read Wasla's database only; with nothing
+        // stored they answer the branch's stored status region and the product's empty state.
+        new(
+            "GET platform-management/connections/{connectionId:guid}/branch/status",
+            $"/platform-management/connections/{ConnectionId}/branch/status?command={Guid.Empty}",
+            HttpStatusCode.OK),
+        new(
+            "GET platform-management/connections/{connectionId:guid}/menu/product-status",
+            $"/platform-management/connections/{ConnectionId}/menu/product-status?productId=matrix-product",
+            HttpStatusCode.OK)
     ];
 
     /// <summary>The routes of <see cref="RealEntries"/>.</summary>

@@ -3,6 +3,11 @@
 // it to the platform through the command service and answers with the command's result.
 // Every sale status shown comes from a provider read: the page's menu read, or the read a command's answer carries, and
 // only when that read is newer than the one the row shows. A badge says what became of a request, never the status.
+// While a product's command is under way (WAS-280: the answer's inProgress, or data-in-progress on a row the server
+// rendered) the product's actions stay disabled and the screen asks statusUrl again every followIntervalMs. That check
+// reads Wasla's database only, never the platform, and its answer says whether to keep asking. When the tab becomes
+// visible again, or the browser is back online, every product still shown under way is checked at once, also after its
+// following stopped at followMaxMs while the tab was hidden or the network was down.
 // All text comes from window.waslaPlatformMenuOptions.messages or the answer; nothing here is a UI sentence.
 (function (global) {
   "use strict";
@@ -20,6 +25,11 @@
   const rows = Array.prototype.slice.call(root.querySelectorAll("[data-menu-product]"));
   const total = count ? Number(count.getAttribute("data-total")) || 0 : 0;
   const locale = document.documentElement.lang || undefined;
+  const followIntervalMs = Number(options.followIntervalMs) > 0 ? Number(options.followIntervalMs) : 5000;
+  const followMaxMs = Number(options.followMaxMs) > 0 ? Number(options.followMaxMs) : 600000;
+
+  // Per product id: the timer of its next check, when following started and the number of its newest request (WAS-280).
+  const follows = new Map();
 
   let inFlight = false;
   let announceTimer = null;
@@ -91,12 +101,31 @@
     return actions(row).filter(function (button) { return !button.hidden; })[0] || null;
   }
 
+  function inProgress(row) {
+    return row.getAttribute("data-in-progress") === "true";
+  }
+
+  // While a press is out every action waits; afterwards only the products whose command is under way stay disabled.
   function setBusy(busy) {
     root.querySelectorAll("[data-product-action]").forEach(function (button) {
-      if (busy) button.setAttribute("aria-disabled", "true");
+      const row = button.closest("[data-menu-product]");
+      if (busy || (row && inProgress(row))) button.setAttribute("aria-disabled", "true");
       else button.removeAttribute("aria-disabled");
     });
     root.setAttribute("aria-busy", busy ? "true" : "false");
+  }
+
+  // A command under way keeps both of the product's actions disabled, described by the row's message (WAS-280).
+  function setProgress(row, under) {
+    const message = row.querySelector("[data-product-message]");
+    if (under) row.setAttribute("data-in-progress", "true");
+    else row.removeAttribute("data-in-progress");
+    actions(row).forEach(function (button) {
+      if (under || inFlight) button.setAttribute("aria-disabled", "true");
+      else button.removeAttribute("aria-disabled");
+      if (under && message && message.id) button.setAttribute("aria-describedby", message.id);
+      else button.removeAttribute("aria-describedby");
+    });
   }
 
   function showMessage(row, text, tone) {
@@ -204,10 +233,102 @@
     return { kind: "answer", data: data };
   }
 
+  // --- Following a command under way (WAS-280) ---
+
+  function followOf(productId) {
+    let follow = follows.get(productId);
+    if (!follow) {
+      follow = { timer: null, since: 0, seq: 0 };
+      follows.set(productId, follow);
+    }
+    return follow;
+  }
+
+  function stopFollowing(productId) {
+    const follow = followOf(productId);
+    if (follow.timer) clearTimeout(follow.timer);
+    follow.timer = null;
+    follow.since = 0;
+  }
+
+  function startFollowing(productId) {
+    const follow = followOf(productId);
+    if (!follow.since) follow.since = Date.now();
+    if (Date.now() - follow.since > followMaxMs) {
+      stopFollowing(productId);
+      return;
+    }
+    if (follow.timer) clearTimeout(follow.timer);
+    follow.timer = setTimeout(function () { check(productId); }, followIntervalMs);
+  }
+
+  // One check: the product's stored state, from Wasla's database only. It waits while the page is hidden or a press is
+  // out; a press of the same product started meanwhile wins over its answer.
+  async function check(productId) {
+    const follow = followOf(productId);
+    follow.timer = null;
+    const targets = rowsOf(productId);
+    if (targets.length === 0 || !targets.some(inProgress)) {
+      stopFollowing(productId);
+      return;
+    }
+    if (document.hidden || inFlight) {
+      startFollowing(productId);
+      return;
+    }
+
+    const seq = ++follow.seq;
+    let response;
+    let data = null;
+    try {
+      response = await fetch(options.statusUrl + "?productId=" + encodeURIComponent(productId), {
+        credentials: "same-origin",
+        cache: "no-store",
+        headers: { "X-Requested-With": "fetch", "Accept": "application/json" }
+      });
+      if (response.ok) data = await response.json();
+    } catch (_) {
+      data = null;
+    }
+    if (seq !== follow.seq) return;
+
+    if (response && (response.status === 404 || response.status === 400)) {
+      // The product or the connection can no longer be checked: stop, and say so.
+      stopFollowing(productId);
+      targets.forEach(function (r) {
+        setProgress(r, false);
+        showMessage(r, messages.notFound, "danger");
+      });
+      return;
+    }
+    if (!data || typeof data.message !== "string") {
+      // No usable answer: the rows keep what they show and the product is checked again later.
+      startFollowing(productId);
+      return;
+    }
+
+    const under = data.inProgress === true;
+    targets.forEach(function (r) {
+      applyStatus(r, data);
+      applyBadges(r, data);
+      showMessage(r, data.message, data.tone);
+      setProgress(r, under);
+    });
+
+    if (under) {
+      startFollowing(productId);
+    } else {
+      stopFollowing(productId);
+      if (data.message) announce(format(messages.productAnnouncement, [targets[0].getAttribute("data-product-name") || "", data.message]));
+    }
+  }
+
   async function send(row, button, status) {
     const productId = row.getAttribute("data-product-id");
     const name = row.getAttribute("data-product-name") || "";
     const targets = rowsOf(productId);
+    // A check of this product still out was asked before this press: its answer is dropped.
+    followOf(productId).seq++;
 
     inFlight = true;
     setBusy(true);
@@ -236,7 +357,15 @@
         // The press is finished; the next one is a new request. Without an answer the key stays, so pressing again
         // returns this press's command instead of sending a second change.
         if (answer.nextKey) r.setAttribute("data-key", answer.nextKey);
+        setProgress(r, answer.inProgress === true);
       });
+      if (answer.inProgress === true) {
+        // A new command: its own time limit starts now.
+        stopFollowing(productId);
+        startFollowing(productId);
+      } else {
+        stopFollowing(productId);
+      }
     } else if (result.kind === "notFound") {
       text = messages.notFound;
       tone = "danger";
@@ -288,4 +417,32 @@
     if (status === "passive") confirmThenSend(row, button);
     else if (status === "active") send(row, button, "active");
   });
+
+  // A command still under way when the page opened (or was reloaded) is followed again.
+  const followed = new Set();
+  rows.forEach(function (row) {
+    const productId = row.getAttribute("data-product-id");
+    if (inProgress(row) && !followed.has(productId)) {
+      followed.add(productId);
+      startFollowing(productId);
+    }
+  });
+
+  // Back in the tab, or back online: every product still shown under way is checked at once, and its time limit starts
+  // again. A hidden tab checks nothing and an offline one fails, so its following may have stopped meanwhile (WAS-280).
+  function recheckUnderWay() {
+    if (document.hidden) return;
+    const due = new Set();
+    rows.forEach(function (row) {
+      if (inProgress(row)) due.add(row.getAttribute("data-product-id"));
+    });
+    due.forEach(function (productId) {
+      stopFollowing(productId);
+      followOf(productId).since = Date.now();
+      check(productId);
+    });
+  }
+
+  document.addEventListener("visibilitychange", recheckUnderWay);
+  global.addEventListener("online", recheckUnderWay);
 })(window);

@@ -100,25 +100,25 @@ public sealed class PlatformCommandFeedbackTests
     {
         var observedClosed = new PlatformTargetObservation(PlatformTargetStatus.Closed, DateTime.UtcNow);
 
-        Assert.Equal(PlatformCommandText.Busy, PlatformCommandFeedback.ForAnswer(new(PlatformCommandAnswer.Busy))!.ResourceKey);
-        Assert.Equal(PlatformCommandText.ConnectionInactive, PlatformCommandFeedback.ForAnswer(new(PlatformCommandAnswer.ConnectionInactive))!.ResourceKey);
-        Assert.Equal(PlatformCommandText.CapabilityNotSupported, PlatformCommandFeedback.ForAnswer(new(PlatformCommandAnswer.CapabilityNotSupported))!.ResourceKey);
+        Assert.Equal(PlatformCommandText.Busy, PlatformCommandFeedback.ForAnswer(new(PlatformCommandAnswer.Busy), DateTime.UtcNow)!.ResourceKey);
+        Assert.Equal(PlatformCommandText.ConnectionInactive, PlatformCommandFeedback.ForAnswer(new(PlatformCommandAnswer.ConnectionInactive), DateTime.UtcNow)!.ResourceKey);
+        Assert.Equal(PlatformCommandText.CapabilityNotSupported, PlatformCommandFeedback.ForAnswer(new(PlatformCommandAnswer.CapabilityNotSupported), DateTime.UtcNow)!.ResourceKey);
 
-        var already = PlatformCommandFeedback.ForAnswer(new(PlatformCommandAnswer.AlreadyInTarget, Observed: observedClosed))!;
+        var already = PlatformCommandFeedback.ForAnswer(new(PlatformCommandAnswer.AlreadyInTarget, Observed: observedClosed), DateTime.UtcNow)!;
         Assert.Equal(PlatformCommandText.AlreadyClosed, already.ResourceKey);
         Assert.Equal(PlatformCommandTone.Success, already.Tone);
 
         // An "already there" answer without the read that showed it is never shown as success.
-        Assert.Null(PlatformCommandFeedback.ForAnswer(new(PlatformCommandAnswer.AlreadyInTarget)));
-        Assert.Null(PlatformCommandFeedback.ForAnswer(new(PlatformCommandAnswer.CommandRecorded)));
-        Assert.Null(PlatformCommandFeedback.ForAnswer(new(PlatformCommandAnswer.NotAvailable)));
-        Assert.Null(PlatformCommandFeedback.ForAnswer(new(PlatformCommandAnswer.ConnectionNotFound)));
-        Assert.Null(PlatformCommandFeedback.ForAnswer(new(PlatformCommandAnswer.InvalidRequest)));
+        Assert.Null(PlatformCommandFeedback.ForAnswer(new(PlatformCommandAnswer.AlreadyInTarget), DateTime.UtcNow));
+        Assert.Null(PlatformCommandFeedback.ForAnswer(new(PlatformCommandAnswer.CommandRecorded), DateTime.UtcNow));
+        Assert.Null(PlatformCommandFeedback.ForAnswer(new(PlatformCommandAnswer.NotAvailable), DateTime.UtcNow));
+        Assert.Null(PlatformCommandFeedback.ForAnswer(new(PlatformCommandAnswer.ConnectionNotFound), DateTime.UtcNow));
+        Assert.Null(PlatformCommandFeedback.ForAnswer(new(PlatformCommandAnswer.InvalidRequest), DateTime.UtcNow));
 
         var unknown = new PlatformCommandSummary(
             Guid.NewGuid(), Guid.NewGuid(), PlatformTargetKind.Store, "store", PlatformTargetStatus.Closed,
             PlatformCommandStatus.Unknown, PlatformCommandOutcomes.Unconfirmed, PlatformTargetStatus.Open, DateTime.UtcNow, DateTime.UtcNow);
-        Assert.Equal(PlatformCommandText.ResultUncertain, PlatformCommandFeedback.ForAnswer(new(PlatformCommandAnswer.CommandRecorded, unknown))!.ResourceKey);
+        Assert.Equal(PlatformCommandText.ResultUncertain, PlatformCommandFeedback.ForAnswer(new(PlatformCommandAnswer.CommandRecorded, unknown), DateTime.UtcNow)!.ResourceKey);
 
         Assert.Equal(StatusCodes.Status404NotFound, PlatformCommandFeedback.StatusCodeFor(PlatformCommandAnswer.NotAvailable));
         Assert.Equal(StatusCodes.Status404NotFound, PlatformCommandFeedback.StatusCodeFor(PlatformCommandAnswer.ConnectionNotFound));
@@ -148,23 +148,82 @@ public sealed class PlatformCommandFeedbackTests
             DateTime.UtcNow,
             new PlatformLatestCommandView(Guid.NewGuid(), PlatformTargetStatus.Closed, status, outcome, DateTime.UtcNow, null));
 
-        Assert.Equal(expected, PlatformCommandBadges.For(request).Select(b => b.Kind));
+        Assert.Equal(expected, PlatformCommandBadges.For(request, DateTime.UtcNow).Select(b => b.Kind));
+    }
+
+    [Fact]
+    public void AnUnknownCommand_AwaitsVerification_OnlyWhileAReadIsDue_AndNotOverdueBeyondTheGrace()
+    {
+        var unknownAt = new DateTime(2026, 12, 6, 19, 5, 2, DateTimeKind.Utc);
+        var next = PlatformCommandWindow.NextReadAt(unknownAt, attemptsMade: 1);
+        var grace = PlatformCommandWindow.ScreenWaitGrace;
+
+        Assert.Equal(TimeSpan.FromMinutes(1), grace);
+        Assert.True(PlatformCommandWindow.AwaitsVerification(PlatformCommandStatus.Unknown, next, unknownAt));
+        Assert.True(PlatformCommandWindow.AwaitsVerification(PlatformCommandStatus.Unknown, next, next!.Value + grace));
+        Assert.False(PlatformCommandWindow.AwaitsVerification(PlatformCommandStatus.Unknown, next, next.Value + grace + TimeSpan.FromTicks(1)));
+        // The window ended (no read remains), or the command is not Unknown.
+        Assert.False(PlatformCommandWindow.AwaitsVerification(PlatformCommandStatus.Unknown, null, unknownAt));
+        Assert.False(PlatformCommandWindow.AwaitsVerification(PlatformCommandStatus.Verified, next, unknownAt));
+        Assert.False(PlatformCommandWindow.AwaitsVerification(PlatformCommandStatus.Failed, next, unknownAt));
+
+        // A request still being sent is under way until the Worker may take it over, plus the grace.
+        var created = unknownAt;
+        var limit = created + PlatformCommandWindow.StoppedRequestAge + grace;
+        Assert.True(PlatformCommandWindow.IsInProgress(PlatformCommandStatus.Pending, created, null, limit));
+        Assert.False(PlatformCommandWindow.IsInProgress(PlatformCommandStatus.Sending, created, null, limit + TimeSpan.FromTicks(1)));
+        Assert.True(PlatformCommandWindow.IsInProgress(PlatformCommandStatus.Unknown, created, next, unknownAt));
+        Assert.False(PlatformCommandWindow.IsInProgress(PlatformCommandStatus.Verified, created, null, unknownAt));
+    }
+
+    [Fact]
+    public void AnUnknownCommand_ReadsAwaitingVerification_ThenResultUncertain()
+    {
+        var now = new DateTime(2026, 12, 6, 19, 5, 3, DateTimeKind.Utc);
+        var awaiting = new PlatformTargetRequestView(
+            PlatformTargetReconciliation.Unknown,
+            PlatformTargetStatus.Closed,
+            now,
+            new PlatformLatestCommandView(Guid.NewGuid(), PlatformTargetStatus.Closed, PlatformCommandStatus.Unknown, PlatformCommandOutcomes.Unconfirmed, now, now, now.AddSeconds(14)));
+
+        var badge = Assert.Single(PlatformCommandBadges.For(awaiting, now));
+        Assert.Equal(PlatformCommandBadgeKind.AwaitingVerification, badge.Kind);
+        Assert.Equal(PlatformCommandText.BadgeAwaitingVerification, badge.ResourceKey);
+        Assert.Equal("text-bg-info", badge.CssClass);
+        Assert.Equal(
+            [PlatformCommandBadgeKind.ResultUncertain],
+            PlatformCommandBadges.For(awaiting, now.AddSeconds(14) + PlatformCommandWindow.ScreenWaitGrace + TimeSpan.FromSeconds(1)).Select(b => b.Kind));
+
+        var pending = PlatformCommandFeedback.ForCommand(PlatformCommandStatus.Unknown, PlatformCommandOutcomes.Unconfirmed, PlatformTargetStatus.Closed, awaitsVerification: true);
+        Assert.Equal(new PlatformCommandMessage(PlatformCommandTone.Info, PlatformCommandText.AwaitingVerification), pending);
+        // Awaiting never applies to a command that is not Unknown.
+        Assert.Equal(
+            PlatformCommandText.VerifiedClosed,
+            PlatformCommandFeedback.ForCommand(PlatformCommandStatus.Verified, PlatformCommandOutcomes.Verified, PlatformTargetStatus.Closed, awaitsVerification: true).ResourceKey);
+
+        var answer = new PlatformCommandResult(
+            PlatformCommandAnswer.CommandRecorded,
+            new PlatformCommandSummary(
+                Guid.NewGuid(), Guid.NewGuid(), PlatformTargetKind.Store, "store", PlatformTargetStatus.Closed, PlatformCommandStatus.Unknown,
+                PlatformCommandOutcomes.Unconfirmed, PlatformTargetStatus.Open, now, now, now.AddSeconds(14)));
+        Assert.Equal(PlatformCommandText.AwaitingVerification, PlatformCommandFeedback.ForAnswer(answer, now)!.ResourceKey);
+        Assert.Equal(PlatformCommandText.ResultUncertain, PlatformCommandFeedback.ForAnswer(answer, now.AddMinutes(2))!.ResourceKey);
     }
 
     [Fact]
     public void Drift_IsShownFromTheStoredReconciliation_NextToTheCommandBadge()
     {
         var drifted = new PlatformTargetRequestView(PlatformTargetReconciliation.Drifted, PlatformTargetStatus.Closed, DateTime.UtcNow, null);
-        Assert.Equal([PlatformCommandBadgeKind.Drifted], PlatformCommandBadges.For(drifted).Select(b => b.Kind));
+        Assert.Equal([PlatformCommandBadgeKind.Drifted], PlatformCommandBadges.For(drifted, DateTime.UtcNow).Select(b => b.Kind));
 
         var failedAndDrifted = drifted with
         {
             LatestCommand = new PlatformLatestCommandView(Guid.NewGuid(), PlatformTargetStatus.Closed, PlatformCommandStatus.Failed, PlatformCommandOutcomes.Rejected, DateTime.UtcNow, null)
         };
-        Assert.Equal([PlatformCommandBadgeKind.Failed, PlatformCommandBadgeKind.Drifted], PlatformCommandBadges.For(failedAndDrifted).Select(b => b.Kind));
+        Assert.Equal([PlatformCommandBadgeKind.Failed, PlatformCommandBadgeKind.Drifted], PlatformCommandBadges.For(failedAndDrifted, DateTime.UtcNow).Select(b => b.Kind));
 
-        Assert.Empty(PlatformCommandBadges.For(PlatformTargetRequestView.None));
-        Assert.Empty(PlatformCommandBadges.For(null));
+        Assert.Empty(PlatformCommandBadges.For(PlatformTargetRequestView.None, DateTime.UtcNow));
+        Assert.Empty(PlatformCommandBadges.For(null, DateTime.UtcNow));
     }
 
     [Fact]

@@ -2,21 +2,28 @@
 @using Wasla.Domain.Enums
 @using Wasla.Web.PlatformManagement
 @* The branch card's status region (WAS-273). The main line is always a state the platform showed, with the time it was
-   read; the last request appears only as a request. A command answer replaces this region alone. *@
+   read; the last request appears only as a request. A command answer replaces this region alone. While the latest
+   command is under way (WAS-280) the region carries the address the card asks again, which reads Wasla's database only,
+   and the branch's actions stay disabled, described by the message that says why. *@
 @{
     var stateText = L[Model.StateKey].Value;
     var announce = Model.Feedback is { } answer
         ? L[answer.ResourceKey].Value
         : L["PlatformManagement.Branch.StatusSummary", stateText].Value;
+    var progressId = Model.ActionsDisabled ? $"branch-progress-{Model.ConnectionId:N}" : null;
+    var feedbackId = Model.Feedback is not null ? progressId : null;
+    var detailId = Model.Feedback is null && Model.CommandDetail is not null ? progressId : null;
+    var describedBy = feedbackId ?? detailId;
 }
 <div class="wasla-branch-status"
      data-branch-status
      data-branch-part="status"
      data-branch-state="@Model.State"
-     data-branch-announce="@announce">
+     data-branch-announce="@announce"
+     data-branch-follow-url="@Model.FollowUrl">
     @if (Model.Feedback is { } feedback)
     {
-        <div class="alert @feedback.AlertClass wasla-branch-status__alert" data-branch-feedback="@feedback.Tone">@L[feedback.ResourceKey]</div>
+        <div class="alert @feedback.AlertClass wasla-branch-status__alert" id="@feedbackId" data-branch-feedback="@feedback.Tone">@L[feedback.ResourceKey]</div>
     }
     @if (Model.ReadProblemKey is { } problem)
     {
@@ -55,7 +62,7 @@
 
     @if (Model.CommandDetail is { } detail)
     {
-        <div class="alert @detail.AlertClass wasla-branch-status__alert" data-branch-command-detail="@detail.Tone">
+        <div class="alert @detail.AlertClass wasla-branch-status__alert" id="@detailId" data-branch-command-detail="@detail.Tone">
             @L[detail.ResourceKey]
             @if (Model.CommandRequestedAt is { } requestedAt)
             {
@@ -75,14 +82,16 @@
         <input type="hidden" name="@PlatformCommandIdempotencyKey.FieldName" value="@Model.IdempotencyKey" />
         @if (Model.CanOpen)
         {
-            <button type="button" class="wasla-btn wasla-btn--primary" data-branch-action="open" data-target-status="Open">
+            <button type="button" class="wasla-btn wasla-btn--primary" data-branch-action="open" data-target-status="Open"
+                    aria-disabled="@(Model.ActionsDisabled ? "true" : null)" aria-describedby="@describedBy">
                 <i class="bi bi-door-open" aria-hidden="true"></i>
                 <span>@L["PlatformManagement.Branch.OpenAction"]</span>
             </button>
         }
         @if (Model.CanClose)
         {
-            <button type="button" class="wasla-btn wasla-btn--quiet wasla-branch-status__close" data-branch-action="close" data-target-status="Closed">
+            <button type="button" class="wasla-btn wasla-btn--quiet wasla-branch-status__close" data-branch-action="close" data-target-status="Closed"
+                    aria-disabled="@(Model.ActionsDisabled ? "true" : null)" aria-describedby="@describedBy">
                 <i class="bi bi-door-closed" aria-hidden="true"></i>
                 <span>@L["PlatformManagement.Branch.CloseAction"]</span>
             </button>

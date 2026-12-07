@@ -11,6 +11,9 @@
     {
         statusUrl = Model.ProductStatusUrl,
         keyField = PlatformCommandIdempotencyKey.FieldName,
+        // A command under way is checked again at this pace, from Wasla's database only (WAS-280).
+        followIntervalMs = PlatformCommandFollow.IntervalSeconds * 1000,
+        followMaxMs = PlatformCommandFollow.MaxMinutes * 60 * 1000,
         messages = new
         {
             confirmTitle = L["PlatformMenu.ConfirmTakeOffTitle"].Value,
@@ -90,7 +93,8 @@
                             data-status="@p.StatusToken"
                             data-read-at="@p.ReadAtIso"
                             data-key="@p.IdempotencyKey"
-                            data-free-option-warning="@p.FreeOptionWarning">
+                            data-free-option-warning="@p.FreeOptionWarning"
+                            data-in-progress="@(p.InProgress ? "true" : null)">
                             <div class="wasla-menu__product-main">
                                 <p class="wasla-menu__product-name" id="@p.DomId-name"><bdi>@p.Name</bdi></p>
                                 @if (p.Description is not null)
@@ -116,20 +120,27 @@
                                 <span class="wasla-menu__request" data-command-request hidden="@(p.RequestText is null)">@p.RequestText</span>
                             </div>
                             <div class="wasla-menu__actions">
+                                @* While the product's command is under way both actions stay disabled, described by the
+                                   row's message (WAS-280). *@
                                 <button type="button" class="wasla-btn wasla-btn--quiet" data-product-action="active"
                                         aria-label="@L["PlatformMenu.PutOnSaleLabel", p.Name]"
+                                        aria-disabled="@(p.InProgress ? "true" : null)"
+                                        aria-describedby="@(p.InProgress ? p.DomId + "-message" : null)"
                                         hidden="@(!p.OffersPutOnSale)">
                                     <i class="bi bi-eye" aria-hidden="true"></i>
                                     <span>@L["PlatformMenu.PutOnSale"]</span>
                                 </button>
                                 <button type="button" class="wasla-btn wasla-btn--quiet wasla-menu__take-off" data-product-action="passive"
                                         aria-label="@L["PlatformMenu.TakeOffSaleLabel", p.Name]"
+                                        aria-disabled="@(p.InProgress ? "true" : null)"
+                                        aria-describedby="@(p.InProgress ? p.DomId + "-message" : null)"
                                         hidden="@(!p.OffersTakeOffSale)">
                                     <i class="bi bi-eye-slash" aria-hidden="true"></i>
                                     <span>@L["PlatformMenu.TakeOffSale"]</span>
                                 </button>
                             </div>
-                            <p class="wasla-menu__message" data-product-message hidden></p>
+                            <p class="wasla-menu__message@(p.ProgressMessage is null ? "" : " wasla-menu__message--" + p.ProgressTone)" id="@p.DomId-message"
+                               data-product-message hidden="@(p.ProgressMessage is null)">@p.ProgressMessage</p>
                         </li>
                     }
                 </ul>

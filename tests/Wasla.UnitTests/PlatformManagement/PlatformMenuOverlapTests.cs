@@ -202,7 +202,7 @@ public abstract class PlatformMenuOverlapScenarios
     {
         var product = menu.UnsectionedProducts.Single(p => p.Id == "101");
         Assert.Equal((status, readAt), (product.Status, product.StatusReadAt));
-        Assert.Equal(drifted, PlatformCommandBadges.For(product.Request).Any(badge => badge.Kind == PlatformCommandBadgeKind.Drifted));
+        Assert.Equal(drifted, PlatformCommandBadges.For(product.Request, DateTime.UtcNow).Any(badge => badge.Kind == PlatformCommandBadgeKind.Drifted));
     }
 
     private sealed record RunningRead(HeldMenuReads.Held Held, Task<PlatformMenuReadResult> Read)

@@ -246,6 +246,7 @@ public sealed class PlatformBranchQuery : IPlatformBranchQuery
                 c.Outcome,
                 c.CreatedAt,
                 c.ReadBackAt,
+                c.NextReadAt,
                 c.StoreIdSnapshot,
                 c.SupplierIdSnapshot
             })
@@ -263,7 +264,7 @@ public sealed class PlatformBranchQuery : IPlatformBranchQuery
             state?.DesiredAt,
             latest is null
                 ? null
-                : new PlatformLatestCommandView(latest.Id, latest.TargetStatus, latest.Status, latest.Outcome, latest.CreatedAt, latest.ReadBackAt));
+                : new PlatformLatestCommandView(latest.Id, latest.TargetStatus, latest.Status, latest.Outcome, latest.CreatedAt, latest.ReadBackAt, latest.NextReadAt));
         return (observation, request);
     }
 }

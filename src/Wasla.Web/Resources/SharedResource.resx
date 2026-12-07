@@ -2685,6 +2685,9 @@
   <data name="PlatformManagement.Command.NoAnswer" xml:space="preserve"><value>İsteğin cevabı alınamadı. Sonucu görmek için durumu yenileyin.</value></data>
   <data name="PlatformManagement.Command.Sending" xml:space="preserve"><value>Gönderiliyor…</value></data>
   <data name="PlatformManagement.Command.Verifying" xml:space="preserve"><value>İstek gönderiliyor ve platformdan doğrulanıyor.</value></data>
+  <data name="PlatformManagement.Command.AwaitingVerification" xml:space="preserve">
+    <value>Doğrulama bekleniyor: istek platforma gönderildi, ancak platform değişikliği henüz göstermiyor. Wasla yeniden kontrol ediyor; sonuç kesinleşince bu ekran kendiliğinden güncellenir.</value>
+  </data>
   <data name="PlatformManagement.Command.ResultUncertain" xml:space="preserve"><value>Sonuç belirsiz: platform değişikliği doğrulamadı. Gösterilen durum, platformdan son okunan durumdur. Platformun satıcı panelini kontrol edin ya da yeni bir istek göndermek için yeniden basın.</value></data>
   <data name="PlatformManagement.Command.VerifiedOpen" xml:space="preserve"><value>Platform şubeyi açık gösteriyor.</value></data>
   <data name="PlatformManagement.Command.VerifiedClosed" xml:space="preserve"><value>Platform şubeyi kapalı gösteriyor.</value></data>
@@ -2704,6 +2707,9 @@
   <data name="PlatformManagement.Command.Outcome.NotSent" xml:space="preserve"><value>İstek gönderilmedi; platformda hiçbir şey değişmedi.</value></data>
   <data name="PlatformManagement.Command.BadgesLabel" xml:space="preserve"><value>İstek durumu</value></data>
   <data name="PlatformManagement.Command.Badge.Verifying" xml:space="preserve"><value>Doğrulanıyor</value></data>
+  <data name="PlatformManagement.Command.Badge.AwaitingVerification" xml:space="preserve">
+    <value>Doğrulama bekleniyor</value>
+  </data>
   <data name="PlatformManagement.Command.Badge.ResultUncertain" xml:space="preserve"><value>Sonuç belirsiz</value></data>
   <data name="PlatformManagement.Command.Badge.Drifted" xml:space="preserve"><value>Wasla dışında değişti</value></data>
   <data name="PlatformManagement.Command.Badge.Failed" xml:space="preserve"><value>Başarısız</value></data>

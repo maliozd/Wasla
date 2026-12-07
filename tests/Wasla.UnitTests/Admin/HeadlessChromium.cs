@@ -196,6 +196,16 @@ internal sealed class HeadlessChromium : IAsyncDisposable
     public Task SetCpuThrottlingAsync(double rate, CancellationToken ct) =>
         SendAsync("Emulation.setCPUThrottlingRate", new { rate }, ct);
 
+    /// <summary>
+    /// Takes the page's network away or gives it back (DevTools network emulation), as a dropped connection does: while
+    /// offline every request fails at once, and the page receives the offline and online events.
+    /// </summary>
+    public async Task SetOfflineAsync(bool offline, CancellationToken ct)
+    {
+        await SendAsync("Network.enable", new { }, ct);
+        await SendAsync("Network.emulateNetworkConditions", new { offline, latency = 0, downloadThroughput = -1, uploadThroughput = -1 }, ct);
+    }
+
     public Task SetViewportAsync(int width, int height, bool mobile, CancellationToken ct) =>
         SendAsync("Emulation.setDeviceMetricsOverride", new { width, height, deviceScaleFactor = 1, mobile }, ct);
 

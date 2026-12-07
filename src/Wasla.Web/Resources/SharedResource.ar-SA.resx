@@ -5053,6 +5053,9 @@
   <data name="PlatformManagement.Command.NoAnswer" xml:space="preserve"><value>لم يصل رد على الطلب. حدّث الحالة لمعرفة النتيجة.</value></data>
   <data name="PlatformManagement.Command.Sending" xml:space="preserve"><value>جارٍ الإرسال…</value></data>
   <data name="PlatformManagement.Command.Verifying" xml:space="preserve"><value>يجري إرسال الطلب والتحقق منه لدى المنصة.</value></data>
+  <data name="PlatformManagement.Command.AwaitingVerification" xml:space="preserve">
+    <value>بانتظار التحقق: أُرسل الطلب، لكن المنصة لا تُظهر التغيير بعد. يتحقق Wasla مرة أخرى، وستُحدَّث هذه الشاشة تلقائيًا عند حسم النتيجة.</value>
+  </data>
   <data name="PlatformManagement.Command.ResultUncertain" xml:space="preserve"><value>النتيجة غير مؤكدة: لم تؤكد المنصة التغيير. الحالة المعروضة هي آخر حالة قُرئت من المنصة. تحقّق من لوحة البائع في المنصة، أو اضغط مرة أخرى لإرسال طلب جديد.</value></data>
   <data name="PlatformManagement.Command.VerifiedOpen" xml:space="preserve"><value>تُظهر المنصة أن الفرع مفتوح.</value></data>
   <data name="PlatformManagement.Command.VerifiedClosed" xml:space="preserve"><value>تُظهر المنصة أن الفرع مغلق.</value></data>
@@ -5072,6 +5075,9 @@
   <data name="PlatformManagement.Command.Outcome.NotSent" xml:space="preserve"><value>لم يُرسل الطلب؛ لم يتغير شيء على المنصة.</value></data>
   <data name="PlatformManagement.Command.BadgesLabel" xml:space="preserve"><value>حالة الطلب</value></data>
   <data name="PlatformManagement.Command.Badge.Verifying" xml:space="preserve"><value>جارٍ التحقق</value></data>
+  <data name="PlatformManagement.Command.Badge.AwaitingVerification" xml:space="preserve">
+    <value>بانتظار التحقق</value>
+  </data>
   <data name="PlatformManagement.Command.Badge.ResultUncertain" xml:space="preserve"><value>النتيجة غير مؤكدة</value></data>
   <data name="PlatformManagement.Command.Badge.Drifted" xml:space="preserve"><value>تغيّر خارج Wasla</value></data>
   <data name="PlatformManagement.Command.Badge.Failed" xml:space="preserve"><value>فشل</value></data>

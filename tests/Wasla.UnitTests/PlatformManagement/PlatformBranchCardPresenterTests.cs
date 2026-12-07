@@ -128,7 +128,7 @@ public sealed class PlatformBranchCardPresenterTests
                 PlatformCommandStatus.Unknown, PlatformCommandOutcomes.Unconfirmed, PlatformTargetStatus.Open, ReadAt, ReadAt),
             new PlatformTargetObservation(PlatformTargetStatus.Open, ReadAt));
 
-        var status = PlatformBranchCardPresenter.Status(view, "/status", "key", answer);
+        var status = PlatformBranchCardPresenter.Status(view, "/status", "key", answer, DateTime.UtcNow);
 
         Assert.Equal(PlatformCommandText.ResultUncertain, status.Feedback!.ResourceKey);
         Assert.Null(status.CommandDetail);
@@ -142,7 +142,7 @@ public sealed class PlatformBranchCardPresenterTests
         var view = View(read: null, stored: Observed(PlatformTargetStatus.Open, ReadAt.AddHours(-1)));
         var answer = new PlatformCommandResult(PlatformCommandAnswer.AlreadyInTarget, Observed: Observed(PlatformTargetStatus.Closed, ReadAt));
 
-        var status = PlatformBranchCardPresenter.Status(view, "/status", "key", answer);
+        var status = PlatformBranchCardPresenter.Status(view, "/status", "key", answer, DateTime.UtcNow);
 
         Assert.Equal(PlatformBranchShownState.Closed, status.State);
         Assert.Equal(ReadAt, status.ObservedAt!.Utc);
@@ -162,20 +162,107 @@ public sealed class PlatformBranchCardPresenterTests
     }
 
     [Fact]
+    public void ACommandAwaitingVerification_DisablesTheActions_AndGivesTheAddressToFollowIt()
+    {
+        var awaiting = Command(PlatformCommandStatus.Unknown, PlatformCommandOutcomes.Unconfirmed) with { NextReadAt = ReadAt.AddSeconds(15) };
+        var request = new PlatformTargetRequestView(PlatformTargetReconciliation.Unknown, PlatformTargetStatus.Closed, ReadAt.AddMinutes(-1), awaiting);
+
+        var status = PlatformBranchCardPresenter.Status(View(Read(PlatformTargetStatus.Open), request: request), "/status", "key", answer: null, ReadAt);
+
+        Assert.Equal([PlatformCommandBadgeKind.AwaitingVerification], status.Badges.Select(b => b.Kind));
+        Assert.Equal(PlatformCommandText.AwaitingVerification, status.CommandDetail!.ResourceKey);
+        Assert.Equal(PlatformCommandTone.Info, status.CommandDetail.Tone);
+        Assert.True(status.ActionsDisabled);
+        Assert.Equal($"/status?command={awaiting.Id:D}", status.FollowUrl);
+        // The state shown is still the platform's, never the request's.
+        Assert.Equal(PlatformBranchShownState.Open, status.State);
+    }
+
+    [Fact]
+    public void OnceTheNextReadIsOverdue_TheCommandIsResultUncertain_AndNothingIsFollowed()
+    {
+        var awaiting = Command(PlatformCommandStatus.Unknown, PlatformCommandOutcomes.Unconfirmed) with { NextReadAt = ReadAt.AddSeconds(15) };
+        var request = new PlatformTargetRequestView(PlatformTargetReconciliation.Unknown, PlatformTargetStatus.Closed, ReadAt.AddMinutes(-1), awaiting);
+        var view = View(Read(PlatformTargetStatus.Open), request: request);
+
+        var lastMoment = PlatformBranchCardPresenter.Status(view, "/status", "key", null, awaiting.NextReadAt!.Value + PlatformCommandWindow.ScreenWaitGrace);
+        var overdue = PlatformBranchCardPresenter.Status(view, "/status", "key", null, awaiting.NextReadAt!.Value + PlatformCommandWindow.ScreenWaitGrace + TimeSpan.FromSeconds(1));
+
+        Assert.True(lastMoment.ActionsDisabled);
+        Assert.Equal([PlatformCommandBadgeKind.ResultUncertain], overdue.Badges.Select(b => b.Kind));
+        Assert.Equal(PlatformCommandText.ResultUncertain, overdue.CommandDetail!.ResourceKey);
+        Assert.False(overdue.ActionsDisabled);
+        Assert.Null(overdue.FollowUrl);
+        Assert.True(overdue.CanClose);
+    }
+
+    [Fact]
+    public void TheFollowedCommand_IsShownAsTheAnswer_WhileUnderWayAndOnceVerified()
+    {
+        var awaiting = Command(PlatformCommandStatus.Unknown, PlatformCommandOutcomes.Unconfirmed) with { NextReadAt = ReadAt.AddSeconds(15) };
+        var request = new PlatformTargetRequestView(PlatformTargetReconciliation.Unknown, PlatformTargetStatus.Closed, ReadAt.AddMinutes(-1), awaiting);
+        var under = PlatformBranchCardPresenter.Status(
+            View(read: null, stored: Observed(PlatformTargetStatus.Open, ReadAt), request: request), "/status", "key", null, ReadAt, awaiting.Id);
+
+        Assert.Equal(PlatformCommandText.AwaitingVerification, under.Feedback!.ResourceKey);
+        Assert.Null(under.CommandDetail);
+        Assert.True(under.ActionsDisabled);
+
+        // The Worker's read showed the branch closed: the command is Verified and the stored observation is newer.
+        var verified = awaiting with { Status = PlatformCommandStatus.Verified, Outcome = PlatformCommandOutcomes.Verified, NextReadAt = null };
+        var done = PlatformBranchCardPresenter.Status(
+            View(read: null, stored: Observed(PlatformTargetStatus.Closed, ReadAt.AddSeconds(16)),
+                request: request with { Reconciliation = PlatformTargetReconciliation.InSync, LatestCommand = verified }),
+            "/status", "key", null, ReadAt.AddSeconds(20), awaiting.Id);
+
+        Assert.Equal(PlatformCommandText.VerifiedClosed, done.Feedback!.ResourceKey);
+        Assert.Equal(PlatformCommandTone.Success, done.Feedback.Tone);
+        Assert.Equal(PlatformBranchShownState.Closed, done.State);
+        Assert.Empty(done.Badges);
+        Assert.False(done.ActionsDisabled);
+        Assert.Null(done.FollowUrl);
+        Assert.True(done.CanOpen);
+
+        // A newer command replaced the followed one: the card shows the latest as it would on a plain read.
+        var replaced = PlatformBranchCardPresenter.Status(
+            View(read: null, stored: Observed(PlatformTargetStatus.Open, ReadAt), request: request), "/status", "key", null, ReadAt, Guid.NewGuid());
+        Assert.Null(replaced.Feedback);
+        Assert.Equal(PlatformCommandText.AwaitingVerification, replaced.CommandDetail!.ResourceKey);
+    }
+
+    [Fact]
+    public void ARequestStillBeingSent_IsFollowedUntilTheWorkerMayTakeItOver()
+    {
+        var sending = Command(PlatformCommandStatus.Sending, null);
+        var request = new PlatformTargetRequestView(PlatformTargetReconciliation.Pending, PlatformTargetStatus.Closed, sending.CreatedAt, sending);
+        var view = View(Read(PlatformTargetStatus.Open), request: request);
+        var limit = sending.CreatedAt + PlatformCommandWindow.StoppedRequestAge + PlatformCommandWindow.ScreenWaitGrace;
+
+        var under = PlatformBranchCardPresenter.Status(view, "/status", "key", null, limit);
+        var after = PlatformBranchCardPresenter.Status(view, "/status", "key", null, limit.AddSeconds(1));
+
+        Assert.Equal([PlatformCommandBadgeKind.Verifying], under.Badges.Select(b => b.Kind));
+        Assert.True(under.ActionsDisabled);
+        Assert.NotNull(under.FollowUrl);
+        Assert.False(after.ActionsDisabled);
+        Assert.Null(after.FollowUrl);
+    }
+
+    [Fact]
     public void TheBody_ShowsHoursOnlyFromASuccessfulRead()
     {
         var hours = new List<PlatformWorkingPeriodView> { new(DayOfWeek.Monday, new TimeOnly(10, 0), new TimeOnly(22, 0)) };
 
-        var read = PlatformBranchCardPresenter.Body(View(Read(PlatformTargetStatus.Open, hours, "Moda")), "/status", "key");
+        var read = PlatformBranchCardPresenter.Body(View(Read(PlatformTargetStatus.Open, hours, "Moda")), "/status", "key", DateTime.UtcNow);
         Assert.True(read.HoursRead);
         Assert.Equal("Moda", read.BranchName);
         Assert.Equal(7, read.Hours!.Count);
 
-        var none = PlatformBranchCardPresenter.Body(View(Read(PlatformTargetStatus.Open, [])), "/status", "key");
+        var none = PlatformBranchCardPresenter.Body(View(Read(PlatformTargetStatus.Open, [])), "/status", "key", DateTime.UtcNow);
         Assert.True(none.HoursRead);
         Assert.Null(none.Hours);
 
-        var failed = PlatformBranchCardPresenter.Body(View(Failed(PlatformBranchReadOutcome.Unavailable)), "/status", "key");
+        var failed = PlatformBranchCardPresenter.Body(View(Failed(PlatformBranchReadOutcome.Unavailable)), "/status", "key", DateTime.UtcNow);
         Assert.False(failed.HoursRead);
         Assert.Null(failed.Hours);
         Assert.Null(failed.BranchName);
@@ -256,7 +343,7 @@ public sealed class PlatformBranchCardPresenterTests
         week.Single(d => d.Day == day).Shifts;
 
     private static PlatformBranchStatusViewModel Status(PlatformBranchView view) =>
-        PlatformBranchCardPresenter.Status(view, "/status", "key", answer: null);
+        PlatformBranchCardPresenter.Status(view, "/status", "key", answer: null, DateTime.UtcNow);
 
     private static PlatformBranchView View(
         PlatformBranchProviderRead? read,

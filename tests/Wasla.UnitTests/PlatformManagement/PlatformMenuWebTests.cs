@@ -4,6 +4,7 @@ using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Wasla.Application.Abstractions.PlatformManagement;
 using Wasla.Domain.Entities.TenantDb;
 using Wasla.Infrastructure.Persistence.Tenant;
 using Wasla.Domain.Enums;
@@ -210,7 +211,7 @@ public sealed class PlatformMenuWebTests
     /// the advice to check the seller panel, and the next open shows the badge beside the provider's status.
     /// </summary>
     [Fact]
-    public async Task AnUncertainResult_IsAnsweredWithTheLastRead_AndShownOnTheNextOpen()
+    public async Task AWriteNotYetShown_AwaitsVerification_WithTheProductActionsDisabled_AndTheCheckFollowsItFromTheDatabase()
     {
         await using var fixture = await Fixture.StartAsync();
         fixture.Menu.OnWrite = (_, _, _) => Task.FromResult(TimedOut);
@@ -221,22 +222,101 @@ public sealed class PlatformMenuWebTests
         var answer = await Json(response);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("info", answer.GetProperty("tone").GetString());
+        Assert.StartsWith("Awaiting verification: the request was sent", answer.GetProperty("message").GetString());
+        // The status is the read-back's, never the request's.
+        Assert.Equal("active", answer.GetProperty("status").GetString());
+        var badge = Assert.Single(answer.GetProperty("badges").EnumerateArray());
+        Assert.Equal("AwaitingVerification", badge.GetProperty("kind").GetString());
+        Assert.Equal("Awaiting verification", badge.GetProperty("label").GetString());
+        Assert.Equal("text-bg-info", badge.GetProperty("cssClass").GetString());
+        Assert.StartsWith("Requested: take off sale (", answer.GetProperty("request").GetString());
+        Assert.True(answer.GetProperty("inProgress").GetBoolean());
+        Assert.Equal(1, fixture.Menu.Writes);
+
+        // A page opened meanwhile follows the command again: the row says so and both actions wait.
+        var page = await (await owner.GetAsync(fixture.MenuPath)).Content.ReadAsStringAsync(Ct);
+        Assert.Equal("AwaitingVerification", Row(page, "101").Badge);
+        var row = RowHtml(page, "101");
+        Assert.Contains("data-in-progress=\"true\"", row, StringComparison.Ordinal);
+        Assert.Equal(2, Regex.Matches(row, "data-product-action=\"[a-z]+\"[^>]*aria-disabled=\"true\"[^>]*aria-describedby=\"menu-product-\\d+-message\"").Count);
+        Assert.Contains("Awaiting verification: the request was sent", WebUtility.HtmlDecode(row), StringComparison.Ordinal);
+        var reads = fixture.Menu.Reads;
+
+        // The screen's check: the stored state, without a provider call, still awaiting.
+        var checkResponse = await owner.GetAsync(fixture.CheckPath("101"));
+        var check = await Json(checkResponse);
+        Assert.Equal(HttpStatusCode.OK, checkResponse.StatusCode);
+        Assert.True(checkResponse.Headers.CacheControl?.NoStore, "A check may be stored by the browser.");
+        Assert.True(check.GetProperty("inProgress").GetBoolean());
+        Assert.Equal("AwaitingVerification", Assert.Single(check.GetProperty("badges").EnumerateArray()).GetProperty("kind").GetString());
+        Assert.Equal(JsonValueKind.Null, check.GetProperty("nextKey").ValueKind);
+
+        // The Worker's verification read shows the product off sale.
+        fixture.VerifyAsTheWorker("101", PlatformTargetStatus.Passive);
+        var verified = await Json(await owner.GetAsync(fixture.CheckPath("101")));
+
+        Assert.Equal("success", verified.GetProperty("tone").GetString());
+        Assert.Equal("The platform shows the product off sale.", verified.GetProperty("message").GetString());
+        Assert.Equal("passive", verified.GetProperty("status").GetString());
+        Assert.False(string.IsNullOrEmpty(verified.GetProperty("statusReadAt").GetString()));
+        Assert.Empty(verified.GetProperty("badges").EnumerateArray());
+        Assert.False(verified.GetProperty("inProgress").GetBoolean());
+        Assert.Equal(reads, fixture.Menu.Reads);
+        Assert.Equal(1, fixture.Menu.Writes);
+    }
+
+    [Fact]
+    public async Task AnUncertainResult_OnceNoVerificationReadIsDue_IsAnsweredWithTheLastRead_AndShownOnTheNextOpen()
+    {
+        await using var fixture = await Fixture.StartAsync();
+        fixture.Menu.OnWrite = (_, _, _) => Task.FromResult(TimedOut);
+        using var owner = await fixture.SignInAsync(UserRole.Owner);
+        var token = await owner.AntiforgeryTokenAsync(AccessDenied);
+        await owner.PostFormAsync(fixture.StatusPath, Form(token, "101", "passive", Key()));
+
+        // No Worker read the command: its next read is more than a minute overdue.
+        fixture.OverdueAsWithoutAWorker("101");
+        var answer = await Json(await owner.GetAsync(fixture.CheckPath("101")));
+
         Assert.Equal("warning", answer.GetProperty("tone").GetString());
         Assert.StartsWith("Result uncertain: the platform did not confirm the change.", answer.GetProperty("message").GetString());
         Assert.Contains("Check the platform's seller panel, or press again", answer.GetProperty("message").GetString());
-        // The status is the read-back's, never the request's.
         Assert.Equal("active", answer.GetProperty("status").GetString());
         var badge = Assert.Single(answer.GetProperty("badges").EnumerateArray());
         Assert.Equal("ResultUncertain", badge.GetProperty("kind").GetString());
         Assert.Equal("Result uncertain", badge.GetProperty("label").GetString());
         Assert.Equal("text-bg-warning", badge.GetProperty("cssClass").GetString());
         Assert.StartsWith("Requested: take off sale (", answer.GetProperty("request").GetString());
-        Assert.Equal(1, fixture.Menu.Writes);
+        Assert.False(answer.GetProperty("inProgress").GetBoolean());
 
         var page = await (await owner.GetAsync(fixture.MenuPath)).Content.ReadAsStringAsync(Ct);
         Assert.Equal("active", Row(page, "101").Status);
         Assert.Equal("ResultUncertain", Row(page, "101").Badge);
+        Assert.DoesNotContain("data-in-progress=\"true\"", RowHtml(page, "101"), StringComparison.Ordinal);
+        Assert.DoesNotContain("aria-disabled", RowHtml(page, "101"), StringComparison.Ordinal);
         Assert.Equal(1, fixture.Menu.Writes);
+    }
+
+    [Fact]
+    public async Task TheCheck_TakesAValidProductId_AndAnswersOnlyTheTenantsOwnConnection()
+    {
+        await using var fixture = await Fixture.StartAsync();
+        using var owner = await fixture.SignInAsync(UserRole.Owner);
+
+        Assert.Equal(HttpStatusCode.BadRequest, (await owner.GetAsync(fixture.MenuPath + "/product-status")).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await owner.GetAsync(fixture.CheckPath("a/b"))).StatusCode);
+        Assert.Equal(
+            HttpStatusCode.NotFound,
+            (await owner.GetAsync($"/platform-management/connections/{fixture.BetaConnectionId:D}/menu/product-status?productId=101")).StatusCode);
+
+        // A product Wasla never changed: nothing stored, nothing to follow.
+        var none = await Json(await owner.GetAsync(fixture.CheckPath("101")));
+        Assert.False(none.GetProperty("inProgress").GetBoolean());
+        Assert.Equal(string.Empty, none.GetProperty("message").GetString());
+        Assert.Empty(none.GetProperty("badges").EnumerateArray());
+        Assert.Equal(JsonValueKind.Null, none.GetProperty("status").ValueKind);
+        Assert.Empty(fixture.Menu.Calls);
     }
 
     /// <summary>A press repeated with its key (no answer arrived) returns the first press's command and sends nothing more.</summary>
@@ -288,6 +368,14 @@ public sealed class PlatformMenuWebTests
         return (status, badge.Success ? badge.Groups[1].Value : "none");
     }
 
+    /// <summary>The whole first rendered row of a product, from its opening tag to its message (its badges are a list too).</summary>
+    private static string RowHtml(string html, string productId)
+    {
+        var row = Regex.Match(html, $"<li[^>]*data-product-id=\"{Regex.Escape(productId)}\"[^>]*>.*?data-product-message[^>]*>.*?</p>\\s*</li>", RegexOptions.Singleline);
+        Assert.True(row.Success, $"No row for product {productId}.");
+        return row.Value;
+    }
+
     private sealed class Fixture : IAsyncDisposable
     {
         private readonly TenantSessionStorage _storage;
@@ -315,6 +403,9 @@ public sealed class PlatformMenuWebTests
         public string MenuPath => $"/platform-management/connections/{ConnectionId:D}/menu";
 
         public string StatusPath => MenuPath + "/product-status";
+
+        /// <summary>The screen's check of one product while its command is under way (WAS-280).</summary>
+        public string CheckPath(string productId) => $"{StatusPath}?productId={Uri.EscapeDataString(productId)}";
 
         public static async Task<Fixture> StartAsync()
         {
@@ -404,6 +495,34 @@ public sealed class PlatformMenuWebTests
                 });
             });
         }
+
+        /// <summary>What the Worker's verification read stores when it shows the target (PlatformCommandVerifier).</summary>
+        public void VerifyAsTheWorker(string productId, PlatformTargetStatus shown)
+        {
+            var now = DateTime.UtcNow;
+            _web.Tenants.Seed(_web.AlphaId, db =>
+            {
+                var command = db.PlatformCommands.Where(c => c.ProviderTargetId == productId).OrderByDescending(c => c.DesiredVersion).First();
+                command.Status = PlatformCommandStatus.Verified;
+                command.Outcome = PlatformCommandOutcomes.Verified;
+                command.ReadBackStatus = shown;
+                command.ReadBackAt = now;
+                command.VerificationAttempts++;
+                command.NextReadAt = null;
+                command.UpdatedAt = now;
+                var target = db.PlatformTargetStates.Single(t => t.TargetKind == PlatformTargetKind.Product && t.ProviderTargetId == productId);
+                target.ObservedStatus = shown;
+                target.ObservedAt = now;
+                target.Reconciliation = PlatformTargetReconciliation.InSync;
+                target.UpdatedAt = now;
+            });
+        }
+
+        /// <summary>A command no Worker read: its next verification read is more than the screens' grace overdue.</summary>
+        public void OverdueAsWithoutAWorker(string productId) =>
+            _web.Tenants.Seed(_web.AlphaId, db =>
+                db.PlatformCommands.Where(c => c.ProviderTargetId == productId).OrderByDescending(c => c.DesiredVersion).First().NextReadAt =
+                    DateTime.UtcNow - PlatformCommandWindow.ScreenWaitGrace - TimeSpan.FromSeconds(1));
 
         public Guid AddConnection(FoodPlatform platform, string storeId)
         {

@@ -19,7 +19,13 @@ public enum PlatformCommandBadgeKind
     Failed,
 
     /// <summary>The platform does not offer the call for this store (a plain-text 404).</summary>
-    NotSupported
+    NotSupported,
+
+    /// <summary>
+    /// The latest command was sent, no read has confirmed it yet, and a verification read is still due
+    /// ("Doğrulama bekleniyor", WAS-280). Once no read remains it is <see cref="ResultUncertain"/>.
+    /// </summary>
+    AwaitingVerification
 }
 
 /// <summary>One badge: its kind, its <c>SharedResource</c> key and its Bootstrap colour class.</summary>
@@ -31,7 +37,8 @@ public sealed record PlatformCommandBadge(PlatformCommandBadgeKind Kind, string 
 /// </summary>
 public static class PlatformCommandBadges
 {
-    public static IReadOnlyList<PlatformCommandBadge> For(PlatformTargetRequestView? request)
+    /// <param name="nowUtc">The time the screen shows the state at: an Unknown command awaits verification only until then (WAS-280).</param>
+    public static IReadOnlyList<PlatformCommandBadge> For(PlatformTargetRequestView? request, DateTime nowUtc)
     {
         if (request is null)
             return [];
@@ -41,6 +48,9 @@ public static class PlatformCommandBadges
         {
             case { Status: PlatformCommandStatus.Pending or PlatformCommandStatus.Sending }:
                 badges.Add(Badge(PlatformCommandBadgeKind.Verifying));
+                break;
+            case { Status: PlatformCommandStatus.Unknown } unknown when unknown.AwaitsVerification(nowUtc):
+                badges.Add(Badge(PlatformCommandBadgeKind.AwaitingVerification));
                 break;
             case { Status: PlatformCommandStatus.Unknown }:
                 badges.Add(Badge(PlatformCommandBadgeKind.ResultUncertain));
@@ -66,6 +76,7 @@ public static class PlatformCommandBadges
         PlatformCommandBadgeKind.Drifted => new(kind, PlatformCommandText.BadgeDrifted, "text-bg-secondary"),
         PlatformCommandBadgeKind.Failed => new(kind, PlatformCommandText.BadgeFailed, "text-bg-danger"),
         PlatformCommandBadgeKind.NotSupported => new(kind, PlatformCommandText.BadgeNotSupported, "text-bg-dark"),
+        PlatformCommandBadgeKind.AwaitingVerification => new(kind, PlatformCommandText.BadgeAwaitingVerification, "text-bg-info"),
         _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null)
     };
 }

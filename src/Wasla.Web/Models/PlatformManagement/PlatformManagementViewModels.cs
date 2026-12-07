@@ -97,12 +97,24 @@ public sealed class PlatformBranchStatusViewModel
 
     public ReceivedAtTimeModel? CommandRequestedAt { get; init; }
 
-    /// <summary>The answer to the operator's request in this response; null on a read.</summary>
+    /// <summary>
+    /// The answer to the operator's request in this response, or the result of the command the card was following
+    /// (WAS-280); null on a plain read.
+    /// </summary>
     public PlatformCommandMessage? Feedback { get; init; }
 
     public required bool CanOpen { get; init; }
 
     public required bool CanClose { get; init; }
+
+    /// <summary>
+    /// The address the card asks again while the branch's latest command is under way (WAS-280): it reads Wasla's
+    /// database only, never the platform. Null when nothing is under way.
+    /// </summary>
+    public string? FollowUrl { get; init; }
+
+    /// <summary>True while the latest command is under way: the branch's actions stay disabled (WAS-280).</summary>
+    public bool ActionsDisabled { get; init; }
 
     /// <summary>The resource key of <see cref="State"/>.</summary>
     public string StateKey => State switch

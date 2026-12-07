@@ -119,7 +119,7 @@ The store list is paged, so finding the connection's branch can take more than o
 | `Pending` | Recorded under the connection lock. Nothing sent yet |
 | `Sending` | Committed right before the single write request. From here the write may have reached the provider |
 | `Verified` | A provider read showed the target status |
-| `Unknown` | The write may have been applied, but no read confirmed it. Shown as "Sonuç belirsiz" (result uncertain) with the last observed state |
+| `Unknown` | The write may have been applied, but no read confirmed it. While a verification read is still due the screens show "Doğrulama bekleniyor" (awaiting verification, WAS-280); after that "Sonuç belirsiz" (result uncertain), with the last observed state |
 | `Failed` | The provider did not apply the change. The outcome says why: `Throttled`, `Conflict`, `NotSupported`, `Rejected` or `AuthFailed` |
 | `Superseded` | A newer command for the same target replaced it. Its reading stops |
 | `Cancelled` | Ended without a provider result: never sent, or its store changed |
@@ -211,7 +211,8 @@ A command gets **five verification attempts**, no more.
   - after attempt 5, whatever it returned;
   - early, when the command becomes `Verified`, `Superseded` or `Cancelled`;
   - early, when an attempt returns 401, 403 or a plain-text 404. No later attempt can succeed then.
-- **After the window** the command stays `Unknown` and reading stops. The screen keeps "Sonuç belirsiz" with the last observed state and its time, and asks the operator to check the platform's seller panel or to press again. A later observation updates the observed state but never turns this command into `Verified`.
+- **During the window** the screens show "Doğrulama bekleniyor" and keep the target's actions disabled while they follow the command ([Following a command under way](#following-a-command-under-way-was-280)).
+- **After the window** the command stays `Unknown` and reading stops. The screen shows "Sonuç belirsiz" with the last observed state and its time, and asks the operator to check the platform's seller panel or to press again. A later observation updates the observed state but never turns this command into `Verified`.
 - **What `Verified` means.** The provider showed the target status within the window. It does not prove that this command caused it: another change could have produced the same state. The command keeps the time of the read that verified it.
 
 Why these values:
@@ -292,8 +293,28 @@ Choices C5 made where the sections above leave room. Code: `PlatformCommandWorke
 
 ## Screens and live updates
 
-- **No new SignalR notification and no timer-based polling** in M1 (AGENTS.md section 11, [../architecture/realtime.md](../architecture/realtime.md)). The branch and menu screens read the provider when they open and when the operator refreshes. A command's result returns to the request that sent it.
-- **Localized text.** User-facing text goes through `SharedResource` in tr-TR, en-US, ar-SA and ru-RU, including "Sonuç belirsiz" and the busy message. No enum name, exception or provider text is shown.
+- **No new SignalR notification** in M1 (AGENTS.md section 11, [../architecture/realtime.md](../architecture/realtime.md)). The branch and menu screens read the provider when they open and when the operator refreshes. A command's result returns to the request that sent it.
+- **Timer-based checks only while a command is under way** (owner decision, WAS-280). They read Wasla's database, never the provider ([Following a command under way](#following-a-command-under-way-was-280)).
+- **Localized text.** User-facing text goes through `SharedResource` in tr-TR, en-US, ar-SA and ru-RU, including "Doğrulama bekleniyor", "Sonuç belirsiz" and the busy message. No enum name, exception or provider text is shown.
+
+### Following a command under way (WAS-280)
+
+On Stage every write took effect 1 to 8 seconds after the request, while the request's read-back runs at 0.2 to 0.65 seconds. Almost every command therefore became `Unknown` at first, and the Worker's read at 15 seconds verified it (A3, B3 and the WAS-280 run). The owner decided how the screens show that time. Code: `PlatformCommandWindow` (Application), `PlatformCommandBadges`, `PlatformCommandFeedback`, `PlatformCommandFollow`, `PlatformBranchCardPresenter`, `PlatformBranchController`, `PlatformMenuController` and the two scripts (Web), and `IPlatformMenuQuery.ReadStoredProductAsync` (`PlatformMenuQuery`).
+
+- **Awaiting verification.** An `Unknown` command awaits verification while its next verification read (`NextReadAt`) is set and not overdue by more than one minute (`PlatformCommandWindow.ScreenWaitGrace`, which covers the Worker's round and one read).
+  - Its badge is "Doğrulama bekleniyor" and its message says the request was sent, the platform does not show the change yet, and the screen updates itself.
+  - With the Worker running, this lasts until the window ends, about five minutes after `UnknownAt`. Without a Worker it ends about 75 seconds after `UnknownAt`, because the read due at 15 seconds never runs.
+  - After that the command reads "Sonuç belirsiz", as before. Only the screens depend on this; the command does not change.
+- **Under way.** A command is under way while it awaits verification, or while its request is still being sent (`Pending` or `Sending`, until the Worker may take it over plus the same minute). A request still being sent keeps its "Doğrulanıyor" badge.
+- **Disabled actions.** While the target's latest command is under way, every action of that target, the branch or that product, is disabled (`aria-disabled`, described by the message that says why). Other products stay usable. The server does not refuse a new press: a second tab, or a page whose check has not answered yet, can still send one, and it supersedes the first as before.
+- **The checks.** While a command is under way the screen asks Wasla again every five seconds (`PlatformCommandFollow.IntervalSeconds`). It waits while the page is hidden, while a press is out and while a confirmation is open.
+  - Branch: `GET .../branch/status?command={id}` answers the card's status region from the stored state (`IPlatformBranchQuery.ReadStoredAsync`).
+  - Product: `GET .../menu/product-status?productId=...` answers the same JSON as a press, from the product's stored state (`IPlatformMenuQuery.ReadStoredProductAsync`, no cache).
+  - Both have the same policy, gate and connection checks as the screens, answer `no-store`, and send nothing to the platform. The Worker's verification reads keep the stored command and observation current.
+  - Every answer says whether to ask again: the region's `data-branch-follow-url` or the JSON's `inProgress`. A page stops after ten minutes whatever the answers say (`PlatformCommandFollow.MaxMinutes`).
+- **When the result is final** the screen updates itself without a reload. `Verified` shows the new status, which is the Worker's read, with the confirmation message. A failed or cancelled command shows its reason, and a command whose time ran out shows "Sonuç belirsiz". The result is announced once, and the checks stop.
+- **Reload.** A page opened or reloaded while a command is under way renders it as under way, with the message, the badge and the disabled actions, and follows it again.
+- **Back in the tab, or back online.** A hidden tab checks nothing, and an offline one fails its checks, so its following may run out meanwhile. When the tab becomes visible again or the browser is back online, every branch card and product row that still shows a command under way asks Wasla at once, its time limit starts again, and the screen shows the result if there is one. A shorter outage needs nothing: the next check after it succeeds.
 
 ### A2 implementation notes (WAS-273)
 
@@ -304,8 +325,8 @@ Choices the branch card made where the sections above leave room. Code: `src/Was
 - **The screen read is recorded.** Every successful read of the card goes to `IPlatformTargetObservationRecorder` ([C5 implementation notes](#c5-implementation-notes-was-272)), and the stored state is read after it, so drift shows on the read that found it. The card does not depend on the recording: when it fails, a warning is logged and the card still shows what the platform showed. A failed provider read records nothing.
 - **Time of a screen read.** An observation carries the time its read started. A command verified while a slow read was under way is therefore newer than that read, which cannot undo it or look like drift.
 - **Main line.** The status and time of the fresh read, or of the stored observation when a command finished during the read and is newer. When the read fails, the card says why and shows the last stored observation of the current store with its time, marked as earlier; with none, "No status has been read". An unrecognized status reads "Unknown".
-- **Second line and badges.** The last request appears only when it differs from the main line. Badges: Verifying for a `Pending` or `Sending` command, Result uncertain for `Unknown`, Not supported for `Failed (NotSupported)`, Failed for any other `Failed` or a `Cancelled` command, and Drifted from a target row the recorder marked `Drifted`. A command of an earlier store or supplier is not shown.
-- **Buttons.** Open while the main line is not Open, Close while it is not Closed, both while it is unknown. Close asks first in the shared confirmation dialog. A command answer replaces the status region with the recorded result and reads the provider no more.
+- **Second line and badges.** The last request appears only when it differs from the main line. Badges: Verifying for a `Pending` or `Sending` command, Awaiting verification for an `Unknown` command whose next read is due (WAS-280), Result uncertain for any other `Unknown`, Not supported for `Failed (NotSupported)`, Failed for any other `Failed` or a `Cancelled` command, and Drifted from a target row the recorder marked `Drifted`. A command of an earlier store or supplier is not shown.
+- **Buttons.** Open while the main line is not Open, Close while it is not Closed, both while it is unknown. Close asks first in the shared confirmation dialog. A command answer replaces the status region with the recorded result and reads the provider no more. While the latest command is under way the buttons are disabled ([Following a command under way](#following-a-command-under-way-was-280)).
 - **Idempotency key.** Every rendered status region carries a new server-generated key (128 random bits). A repeated post of the same form returns its first command; a new press after an answer, "result uncertain" included, is a new command.
 - **Busy, not found.** A busy connection answers the card with the busy message. Outside the gate, an unknown connection and another tenant's connection answer 404 without a body.
 - **Working hours** are shown read only, Monday first. A period that ends at midnight and the next day's period from 00:00 show as one shift ending the next day, Sunday into Monday included. A whole day is never joined to the next.
@@ -314,7 +335,7 @@ Choices the branch card made where the sections above leave room. Code: `src/Was
 
 Choices B2 made where the sections above leave room. Code: `IPlatformMenuQuery` (Application), `PlatformMenuQuery`, `PlatformMenuReadCache` and `MenuCacheClearingPlatformCommandService` (`src/Wasla.Infrastructure/PlatformManagement/`), `PlatformMenuController` and `wwwroot/js/platform-management/platform-menu.js` (Web).
 
-- **Route.** `GET /platform-management/connections/{connectionId}/menu` shows the screen, and the entry page (A2) links to it from each active connection whose platform offers menu management; `POST .../menu/product-status` sends one press (`productId`, `status` `active` or `passive`, and the server-generated key) and answers JSON. Both carry the policy and the gate, and the POST antiforgery ([Roles and rollout gate](#roles-and-rollout-gate)). An unknown connection, another tenant's connection and a tenant outside the gate get 404 without a body; an invalid press 400; every other answer 200 with its message (the shared mapping of WAS-273).
+- **Route.** `GET /platform-management/connections/{connectionId}/menu` shows the screen, and the entry page (A2) links to it from each active connection whose platform offers menu management; `POST .../menu/product-status` sends one press (`productId`, `status` `active` or `passive`, and the server-generated key) and answers JSON. Both carry the policy and the gate, and the POST antiforgery ([Roles and rollout gate](#roles-and-rollout-gate)). An unknown connection, another tenant's connection and a tenant outside the gate get 404 without a body; an invalid press 400; every other answer 200 with its message (the shared mapping of WAS-273). `GET .../menu/product-status?productId=...` is the screen's check while a product's command is under way (WAS-280): it answers the press's JSON from the stored state, 400 for an invalid product id.
 - **Statuses shown.** A product's status is the newest provider read's: the menu read of the page, the stored observation when a command was read back or another menu read was recorded after that menu read started (the row then shows its time), or the read a press's answer carries. The screen applies a status from an answer only when that read is at least as new as the one the row shows. An unrecognized status is shown as unknown and offers both actions. The desired state appears only as "Requested: …" next to a command badge.
 - **Stored requests.** The badges come from the products' target rows of the connection's current store and their latest commands, read in two queries for the whole menu, never one per product. They are not joined: a command that replaces an open one writes the same two tables in one transaction, and a joined read could deadlock with it. As on the branch card, the latest command gives the badge whatever the row's reconciliation, so an uncertain result stays shown after a later read.
 - **Short cache.** A successful menu read is kept in memory for 30 seconds, keyed by tenant and connection, with the store and supplier it was read under; a connection whose store changed gets no entry. Opening the screen within that time shows the cached read, marked as such and with its own time. **Refresh** always reads the provider and replaces the entry, so "read when the operator refreshes" above still holds. Every branch or product command on the connection clears the entry, also one that was refused, and a read that was running when an entry was cleared is not stored. Nor is a read that started before the last stored one. The cache lives in one Web process; with more than one instance an entry can outlive a command by at most its 30 seconds ([../architecture/realtime-scale-out.md](../architecture/realtime-scale-out.md)). A failed read is never cached. No catalog is stored.
@@ -362,7 +383,7 @@ Choices B2 made where the sections above leave room. Code: `IPlatformMenuQuery` 
 - Delivery settings. The documented delivery-time call is for sellers with their own couriers, which Wasla does not support.
 - Other platforms. Yemeksepeti waits for WAS-70.
 - Central Admin write access. Central Admin stays read-only ([../operations/tenant-operations-center.md](../operations/tenant-operations-center.md)).
-- Api endpoints, new SignalR notifications and timer-based screen polling.
+- Api endpoints and new SignalR notifications. Timer-based screen checks exist only while a command is under way, and they read Wasla's database (WAS-280).
 - Automatic resending.
 
 ## Open evidence

@@ -8,6 +8,9 @@
     // Every sentence the script shows comes from here (SharedResource); the script embeds none.
     var options = new
     {
+        // A command under way is checked again at this pace, from Wasla's database only (WAS-280).
+        followIntervalMs = PlatformCommandFollow.IntervalSeconds * 1000,
+        followMaxMs = PlatformCommandFollow.MaxMinutes * 60 * 1000,
         messages = new
         {
             refreshFailed = L["PlatformManagement.Branch.RefreshFailed"].Value,

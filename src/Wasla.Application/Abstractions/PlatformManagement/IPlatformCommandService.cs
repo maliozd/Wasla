@@ -69,6 +69,17 @@ public static class PlatformCommandRequestLimits
 
     /// <summary>The stored length of a provider target id (<c>PlatformTargetStates.ProviderTargetId</c>).</summary>
     public const int ProductIdMaxLength = 128;
+
+    /// <summary>
+    /// Whether <paramref name="id"/> is acceptable as a product id. It goes into a provider path, so one that could change
+    /// the path is refused before anything is recorded or read: empty or too long, whitespace or control characters, a
+    /// path or query separator, an escape, or a dot segment.
+    /// </summary>
+    public static bool IsProductId(string? id) =>
+        !string.IsNullOrEmpty(id)
+        && id.Length <= ProductIdMaxLength
+        && id is not ("." or "..")
+        && !id.Any(c => char.IsWhiteSpace(c) || char.IsControl(c) || c is '/' or '\\' or '%' or '?' or '#');
 }
 
 /// <summary>What became of a command request.</summary>
@@ -120,6 +131,7 @@ public sealed record PlatformCommandResult(
 }
 
 /// <summary>One recorded command as a request sees it. <see cref="Outcome"/> is a dotted key (<see cref="PlatformCommandOutcomes"/>).</summary>
+/// <param name="NextReadAt">When its next verification read is due (UTC), or null when none remains (WAS-280).</param>
 public sealed record PlatformCommandSummary(
     Guid Id,
     Guid ConnectionId,
@@ -130,7 +142,8 @@ public sealed record PlatformCommandSummary(
     string? Outcome,
     PlatformTargetStatus? ReadBackStatus,
     DateTime? ReadBackAt,
-    DateTime CreatedAt);
+    DateTime CreatedAt,
+    DateTime? NextReadAt = null);
 
 /// <summary>A status read from the provider and when it was read.</summary>
 public sealed record PlatformTargetObservation(PlatformTargetStatus Status, DateTime ObservedAt);

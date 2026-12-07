@@ -5053,6 +5053,9 @@
   <data name="PlatformManagement.Command.NoAnswer" xml:space="preserve"><value>No answer arrived for the request. Refresh the status to see the result.</value></data>
   <data name="PlatformManagement.Command.Sending" xml:space="preserve"><value>Sending…</value></data>
   <data name="PlatformManagement.Command.Verifying" xml:space="preserve"><value>The request is being sent and checked with the platform.</value></data>
+  <data name="PlatformManagement.Command.AwaitingVerification" xml:space="preserve">
+    <value>Awaiting verification: the request was sent, but the platform does not show the change yet. Wasla is checking again; this screen updates itself when the result is final.</value>
+  </data>
   <data name="PlatformManagement.Command.ResultUncertain" xml:space="preserve"><value>Result uncertain: the platform did not confirm the change. The status shown is the last one read from the platform. Check the platform's seller panel, or press again to send a new request.</value></data>
   <data name="PlatformManagement.Command.VerifiedOpen" xml:space="preserve"><value>The platform shows the branch open.</value></data>
   <data name="PlatformManagement.Command.VerifiedClosed" xml:space="preserve"><value>The platform shows the branch closed.</value></data>
@@ -5072,6 +5075,9 @@
   <data name="PlatformManagement.Command.Outcome.NotSent" xml:space="preserve"><value>The request was not sent; nothing changed on the platform.</value></data>
   <data name="PlatformManagement.Command.BadgesLabel" xml:space="preserve"><value>Request status</value></data>
   <data name="PlatformManagement.Command.Badge.Verifying" xml:space="preserve"><value>Verifying</value></data>
+  <data name="PlatformManagement.Command.Badge.AwaitingVerification" xml:space="preserve">
+    <value>Awaiting verification</value>
+  </data>
   <data name="PlatformManagement.Command.Badge.ResultUncertain" xml:space="preserve"><value>Result uncertain</value></data>
   <data name="PlatformManagement.Command.Badge.Drifted" xml:space="preserve"><value>Changed outside Wasla</value></data>
   <data name="PlatformManagement.Command.Badge.Failed" xml:space="preserve"><value>Failed</value></data>

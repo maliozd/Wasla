@@ -90,9 +90,9 @@ public sealed partial class PlatformBranchCardWebTests
     }
 
     [Fact]
-    public async Task ResultUncertain_ShowsTheObservedStateAndItsTime_AndPressingAgainIsANewCommand()
+    public async Task AWriteNotYetShown_AwaitsVerification_WithTheBranchActionsDisabled_AndTheCardFollowsItFromTheDatabase()
     {
-        // The platform accepts the write, but its read still shows the branch open.
+        // The platform accepts the write, but its read still shows the branch open: a verification read is still due.
         var store = new ScriptedStoreClient { OnWrite = (_, _) => Task.FromResult(Ok) };
         await using var web = await StartAsync(store);
         using var owner = await SignInAsync(web, UserRole.Owner);
@@ -100,27 +100,104 @@ public sealed partial class PlatformBranchCardWebTests
 
         var first = await AssertOkAsync(web, await PostStatusAsync(owner, card, "Closed"));
 
-        Assert.Contains("data-branch-feedback=\"Warning\"", first, StringComparison.Ordinal);
-        Assert.Contains("Result uncertain: the platform did not confirm the change.", first, StringComparison.Ordinal);
-        Assert.Contains("data-command-badge=\"ResultUncertain\"", first, StringComparison.Ordinal);
+        Assert.Contains("data-branch-feedback=\"Info\"", first, StringComparison.Ordinal);
+        Assert.Contains("Awaiting verification: the request was sent, but the platform does not show the change yet.", first, StringComparison.Ordinal);
+        Assert.Contains("data-command-badge=\"AwaitingVerification\"", first, StringComparison.Ordinal);
+        Assert.DoesNotContain("data-command-badge=\"ResultUncertain\"", first, StringComparison.Ordinal);
         Assert.Contains("data-branch-observed=\"Open\"", first, StringComparison.Ordinal);
-        Assert.Contains("data-branch-observed-at", first, StringComparison.Ordinal);
         Assert.Contains("data-branch-desired=\"Closed\"", first, StringComparison.Ordinal);
-        Assert.DoesNotContain("data-branch-feedback=\"Success\"", first, StringComparison.Ordinal);
+        AssertActionsDisabled(first);
+        var command = Assert.Single(Commands(web));
+        var follow = WebUtility.HtmlDecode(FollowUrl().Match(first).Groups[1].Value);
+        Assert.Equal($"{CardPath(ConnectionId)}/status?command={command.Id:D}", follow);
+        var providerCalls = store.Calls.Count;
+
+        // The card's check: the stored state again, without a provider call, still awaiting.
+        var checkResponse = await owner.GetAsync(follow);
+        var check = await AssertOkAsync(web, checkResponse);
+        Assert.True(checkResponse.Headers.CacheControl?.NoStore, "A check may be stored by the browser.");
+        Assert.StartsWith("<div class=\"wasla-branch-status\"", check.TrimStart(), StringComparison.Ordinal);
+        Assert.Contains("data-command-badge=\"AwaitingVerification\"", check, StringComparison.Ordinal);
+        Assert.Contains("data-branch-feedback=\"Info\"", check, StringComparison.Ordinal);
+        Assert.Equal(follow, WebUtility.HtmlDecode(FollowUrl().Match(check).Groups[1].Value));
+        AssertActionsDisabled(check);
+
+        // A page opened meanwhile follows the same command again.
+        var reopened = await AssertOkAsync(web, await owner.GetAsync(CardPath(ConnectionId)));
+        Assert.Equal(follow, WebUtility.HtmlDecode(FollowUrl().Match(reopened).Groups[1].Value));
+        Assert.Contains("data-branch-command-detail=\"Info\"", reopened, StringComparison.Ordinal);
+        AssertActionsDisabled(reopened);
+        providerCalls = store.Calls.Count;
+
+        // The Worker's verification read shows the branch closed.
+        VerifyAsTheWorker(web, command.Id, PlatformTargetStatus.Closed);
+        var verified = await AssertOkAsync(web, await owner.GetAsync(follow));
+
+        Assert.Contains("data-branch-feedback=\"Success\"", verified, StringComparison.Ordinal);
+        Assert.Contains("The platform shows the branch closed.", verified, StringComparison.Ordinal);
+        Assert.Contains("data-branch-observed=\"Closed\"", verified, StringComparison.Ordinal);
+        Assert.DoesNotContain("data-command-badge", verified, StringComparison.Ordinal);
+        Assert.DoesNotMatch(FollowUrl(), verified);
+        Assert.DoesNotContain("aria-disabled", verified, StringComparison.Ordinal);
+        Assert.Contains("data-branch-action=\"open\"", verified, StringComparison.Ordinal);
+        Assert.Equal(providerCalls, store.Calls.Count);
+        Assert.Equal(1, store.Writes);
+    }
+
+    [Fact]
+    public async Task ResultUncertain_OnceNoVerificationReadIsDue_ShowsTheObservedState_AndPressingAgainIsANewCommand()
+    {
+        var store = new ScriptedStoreClient { OnWrite = (_, _) => Task.FromResult(Ok) };
+        await using var web = await StartAsync(store);
+        using var owner = await SignInAsync(web, UserRole.Owner);
+        var card = await AssertOkAsync(web, await owner.GetAsync(CardPath(ConnectionId)));
+        var first = await AssertOkAsync(web, await PostStatusAsync(owner, card, "Closed"));
+        var follow = WebUtility.HtmlDecode(FollowUrl().Match(first).Groups[1].Value);
+
+        // No Worker read the command: its next read is more than a minute overdue.
+        OverdueAsWithoutAWorker(web, Assert.Single(Commands(web)).Id);
+        var expired = await AssertOkAsync(web, await owner.GetAsync(follow));
+
+        Assert.Contains("data-branch-feedback=\"Warning\"", expired, StringComparison.Ordinal);
+        Assert.Contains("Result uncertain: the platform did not confirm the change.", expired, StringComparison.Ordinal);
+        Assert.Contains("data-command-badge=\"ResultUncertain\"", expired, StringComparison.Ordinal);
+        Assert.Contains("data-branch-observed=\"Open\"", expired, StringComparison.Ordinal);
+        Assert.DoesNotMatch(FollowUrl(), expired);
+        Assert.DoesNotContain("aria-disabled", expired, StringComparison.Ordinal);
 
         // Press again: the region carries a new key, so this is a new command (the first one is superseded).
-        var again = await AssertOkAsync(web, await PostStatusAsync(owner, first, "Closed"));
-        Assert.Contains("data-command-badge=\"ResultUncertain\"", again, StringComparison.Ordinal);
+        var again = await AssertOkAsync(web, await PostStatusAsync(owner, expired, "Closed"));
+        Assert.Contains("data-command-badge=\"AwaitingVerification\"", again, StringComparison.Ordinal);
         Assert.Equal(2, store.Writes);
         Assert.Equal(
             [PlatformCommandStatus.Superseded, PlatformCommandStatus.Unknown],
             Commands(web).OrderBy(c => c.CreatedAt).ThenBy(c => c.DesiredVersion).Select(c => c.Status));
 
-        // A later read shows the platform's current state next to the uncertain request.
+        // Once that one is overdue too, a later read shows the platform's current state next to the uncertain request.
+        OverdueAsWithoutAWorker(web, Commands(web).Single(c => c.Status == PlatformCommandStatus.Unknown).Id);
         var refreshed = await AssertOkAsync(web, await owner.GetAsync(CardPath(ConnectionId)));
         Assert.Contains("data-branch-observed=\"Open\"", refreshed, StringComparison.Ordinal);
         Assert.Contains("data-command-badge=\"ResultUncertain\"", refreshed, StringComparison.Ordinal);
         Assert.Contains("data-branch-command-detail=\"Warning\"", refreshed, StringComparison.Ordinal);
+        Assert.DoesNotMatch(FollowUrl(), refreshed);
+    }
+
+    [Fact]
+    public async Task TheCheck_AnswersOnlyTheTenantsOwnConnection_AndOutsideTheGateNothing()
+    {
+        var store = new ScriptedStoreClient();
+        await using var web = await StartAsync(store);
+        using var owner = await SignInAsync(web, UserRole.Owner);
+
+        Assert.Equal(HttpStatusCode.NotFound, (await owner.GetAsync($"{CardPath(BetaConnectionId)}/status")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await owner.GetAsync($"{CardPath(Guid.NewGuid())}/status")).StatusCode);
+        var plain = await AssertOkAsync(web, await owner.GetAsync($"{CardPath(ConnectionId)}/status"));
+        Assert.DoesNotMatch(FollowUrl(), plain);
+        Assert.Empty(store.Calls);
+
+        await using var closed = await StartAsync(new ScriptedStoreClient(), gateOpen: false);
+        using var outside = await SignInAsync(closed, UserRole.Owner);
+        Assert.Equal(HttpStatusCode.NotFound, (await outside.GetAsync($"{CardPath(ConnectionId)}/status")).StatusCode);
     }
 
     [Fact]
@@ -377,6 +454,48 @@ public sealed partial class PlatformBranchCardWebTests
     private static TenantDbContext Open(Host host, Guid tenantId) =>
         new(new DbContextOptionsBuilder<TenantDbContext>().UseSqlite(host.Tenants.ConnectionStringFor(tenantId)).Options);
 
+    /// <summary>Both branch actions as the card renders them while a command is under way (WAS-280).</summary>
+    private static void AssertActionsDisabled(string html)
+    {
+        var actions = ActionButtons().Matches(html).Select(m => m.Value).ToList();
+        Assert.NotEmpty(actions);
+        Assert.All(actions, button =>
+        {
+            Assert.Contains("aria-disabled=\"true\"", button, StringComparison.Ordinal);
+            Assert.Contains("aria-describedby=\"branch-progress-", button, StringComparison.Ordinal);
+        });
+    }
+
+    /// <summary>What the Worker's verification read stores when it shows the target (PlatformCommandVerifier).</summary>
+    private static void VerifyAsTheWorker(Host host, Guid commandId, PlatformTargetStatus shown)
+    {
+        using var db = Open(host, host.AlphaId);
+        var now = DateTime.UtcNow;
+        var command = db.PlatformCommands.Single(c => c.Id == commandId);
+        command.Status = PlatformCommandStatus.Verified;
+        command.Outcome = PlatformCommandOutcomes.Verified;
+        command.ReadBackStatus = shown;
+        command.ReadBackAt = now;
+        command.VerificationAttempts++;
+        command.NextReadAt = null;
+        command.UpdatedAt = now;
+        var target = db.PlatformTargetStates.Single(t => t.ConnectionId == command.ConnectionId && t.TargetKind == command.TargetKind);
+        target.ObservedStatus = shown;
+        target.ObservedAt = now;
+        target.Reconciliation = PlatformTargetReconciliation.InSync;
+        target.UpdatedAt = now;
+        db.SaveChanges();
+    }
+
+    /// <summary>A command no Worker read: its next verification read is more than the screens' grace overdue.</summary>
+    private static void OverdueAsWithoutAWorker(Host host, Guid commandId)
+    {
+        using var db = Open(host, host.AlphaId);
+        var command = db.PlatformCommands.Single(c => c.Id == commandId);
+        command.NextReadAt = DateTime.UtcNow - PlatformCommandWindow.ScreenWaitGrace - TimeSpan.FromSeconds(1);
+        db.SaveChanges();
+    }
+
     private static List<PlatformCommand> Commands(Host host)
     {
         using var db = Open(host, host.AlphaId);
@@ -404,6 +523,12 @@ public sealed partial class PlatformBranchCardWebTests
 
         public Task<PlatformCommandResult> SetProductSaleStatusAsync(PlatformProductCommandRequest request, CancellationToken ct) => Task.FromResult(answer);
     }
+
+    [GeneratedRegex("data-branch-follow-url=\"([^\"]+)\"")]
+    private static partial Regex FollowUrl();
+
+    [GeneratedRegex("<button type=\"button\"[^>]*data-branch-action=\"(?:open|close)\"[^>]*>")]
+    private static partial Regex ActionButtons();
 
     [GeneratedRegex("name=\"idempotencyKey\" value=\"([0-9a-f]{32})\"")]
     private static partial Regex KeyField();
