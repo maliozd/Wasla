@@ -31,7 +31,7 @@ It does not own:
 - the Web branch card of A2 (WAS-273): the entry page `/platform-management` with its sidebar link, the branch status card with manual open and close through `IPlatformCommandService`, and the shared Web command pieces the menu screen uses. Choices this record leaves open are listed in [A2 implementation notes](#a2-implementation-notes-was-273). It is tested against fakes and in a headless browser only; A3 (WAS-275) is the Stage proof;
 - the menu screen (B2, WAS-274): the live menu by section with search, each product's sale status as the provider reports it, Put on sale and Take off sale through the C4 command path, the 0 TL warning and the short menu read cache. See [Menu screen (B2, WAS-274)](#menu-screen-b2-was-274). It is tested against fakes only.
 
-Code references describe `dev` at `395762f7` (2026-11-30) and name existing behaviour that M1 reuses or must stay away from. Provider facts come from the Trendyol GO documentation as read on 2026-11-29 (sources in WAS-260). On 2026-11-30, E1 (WAS-262) verified the branch read and the menu read on the Stage API with one read-only request each. The branch status and product status writes are not verified yet; Stage acceptance A3 (WAS-275) and B3 (WAS-276) covers them. See [Open evidence](#open-evidence).
+Code references describe `dev` at `395762f7` (2026-11-30) and name existing behaviour that M1 reuses or must stay away from. Provider facts come from the Trendyol GO documentation as read on 2026-11-29 (sources in WAS-260). On 2026-11-30, E1 (WAS-262) verified the branch read and the menu read on the Stage API with one read-only request each. On 2026-12-06 and 2026-12-07, A3 (WAS-275), B3 (WAS-276) and the WAS-280 runs exercised the branch status and product status writes on the Stage seller ([Stage results](#stage-results-a3-b3-was-280)). No write has been verified in production. See [Open evidence](#open-evidence).
 
 **Owner decisions of 2026-11-29** applied here:
 
@@ -218,14 +218,14 @@ A command gets **five verification attempts**, no more.
 Why these values:
 
 1. **Attempt 2 at 15 seconds.** This equals the client's request timeout. A write that Wasla abandoned at its timeout may still complete at the provider, so it gets one more timeout's worth of time before the next attempt. An earlier attempt would mostly see the old state again.
-2. **Growing gaps (15 s, 30 s, 75 s, 3 min).** The provider's delay between a write and a read that shows it is not documented (E4). Early attempts catch a short delay; later attempts catch a slower one; the cost stays fixed.
+2. **Growing gaps (15 s, 30 s, 75 s, 3 min).** The provider's delay between a write and a read that shows it is not documented (E4). On Stage it was within 10 seconds ([Stage results](#stage-results-a3-b3-was-280)). Early attempts catch a short delay; later attempts catch a slower one; the cost stays fixed.
 3. **Five minutes in total.**
    - An operator who closes a branch under load needs a definite answer within minutes. After five minutes the useful action is to check the panel or press again, not to keep waiting.
    - The longer the window, the more likely a matching read comes from someone else's change in the seller panel rather than from this command.
    - Five minutes is also the [branch observation](#branch-observation) interval, so regular observation continues where the window ends.
 4. **Cost.** A command makes at most five verification attempts. A product attempt is one menu request. A branch attempt is usually one store-list page, and more only for a supplier with more than 50 stores. Each uses its own limiter family. Expected use is a few commands an hour per branch.
 
-These values are fixed in code for M1, not configuration. Change them through this record when Stage tests (E1, A3, B3) or Trendyol GO's answers (E4) show a different delay.
+These values are fixed in code for M1, not configuration. Change them through this record when Stage tests (E1, A3, B3) or Trendyol GO's answers (E4) show a different delay. The Stage runs so far gave no reason to: attempt 2 verified each of the eight commands of the two WAS-280 runs.
 
 ## Connection lock
 
@@ -374,6 +374,55 @@ Choices B2 made where the sections above leave room. Code: `IPlatformMenuQuery` 
 - **Release steps** stay in WAS-260, and each needs owner approval: R0 releases `86f3028d` independently of M1; R1 deploys M1 with the gate off; R2 opens the gate for chosen pilot tenants.
 - **Mock tests do not prove the provider contract.** The mock clients keep branch and product state per connection, so a read after a write returns the written value (WAS-266).
 
+## Stage results (A3, B3, WAS-280)
+
+Every provider statement in this section comes from a Stage run recorded on the Linear issue named in its row. The runs used the E1 environment (WAS-262) against the Trendyol GO Stage seller, with one test branch and one test menu, and the owner approved each write. Each run restored the starting state and read it again.
+
+**These are Stage results, not production verification.** Each step ran once or a few times, on one branch and one menu. The mock and loopback tests listed in [food-platforms.md](food-platforms.md#branch-and-menu-capability-was-266) prove Wasla's own handling, not the provider contract.
+
+| Run | When (TSİ) | Wasla build | Worker | Recorded on |
+|---|---|---|---|---|
+| A3: S-A2 to S-A5 and the restore | 2026-12-06, 16:38–17:03 | `dev` `94e70e25` | Not running | WAS-275 |
+| B3 run 1: S-B2, S-B3 and the restore | 2026-12-06, 17:41–17:43 | `dev` `94e70e25` | Not running | WAS-276 |
+| B3 run 2: S-B4 to S-B8 and the restores | 2026-12-06, 17:49–18:37 | `dev` `94e70e25` | Not running | WAS-276 |
+| WAS-280 run 1: branch open and close, product off and on sale | 2026-12-06, evening (restored at 22:08) | `dev` `efecf5f5` | Running | WAS-280 |
+| WAS-280 run 2: the same four writes | 2026-12-07, 10:01–10:04 | `be60bc3f` (draft of #188) | Running | WAS-280 |
+
+### What Stage showed
+
+| # | Finding | Evidence | Source |
+|---|---|---|---|
+| 1 | **A write that answers 200 takes effect later.** | Branch writes: 1.1–8.1 s after the request (A3) and 1.4–3.0 s (WAS-280 runs, from `lastModifiedDate`). Product writes: within 5.1 s and 2.3 s (B3 run 1), about 2–7 s (B3 run 2), within 3.1 s (WAS-280 run 1) and within 5.0 s and 9.8 s (WAS-280 run 2, bounded by the API polls). The request's read-back ran 0.2–0.65 s after the request and never showed the new status, so every Wasla command that changed a status became `Unknown` first | WAS-275, WAS-276, WAS-280 |
+| 2 | **The Worker's first attempt verified every command of the WAS-280 runs.** | With the Worker running, attempt 2, due 15 s after `UnknownAt`, verified each of the eight commands of the two runs 15.6–20.5 s after Wasla recorded it. None needed attempts 3 to 5 | WAS-280 |
+| 3 | **Resending the status the target already has answers 200.** | Branch `OPEN` while open (S-A4) and product `ACTIVE` while active (S-B4): 200 both times, and Wasla showed `Verified`. The branch's `lastModifiedDate` did not change (S-A4) | WAS-275, WAS-276 |
+| 4 | **A change made in the seller panel appears in the read.** | Branch closed in the panel: `CLOSED` in the read within 1 s (S-A5). Product taken off sale in the panel: `PASSIVE` within 2 s (S-B8). After a Refresh, Wasla showed "Changed outside Wasla" | WAS-275, WAS-276 |
+| 5 | **Two product changes on one branch 1.5 s apart were both accepted.** | 200 and 200, both applied, neither 409 nor 400 (S-B5). Wasla's menu page sends one press at a time, so two requests at the same moment were not tested | WAS-276 |
+| 6 | **The 0 TL rule is not enforced by a refusal.** | Taking the last active 0 TL option of a required group off sale answered 200, and Stage also took the product that offers the group off sale. Putting the option back on sale put that product back on sale too (S-B6). See [the 0 TL rule](food-platforms.md#branch-and-menu-capability-was-266) | WAS-276 |
+| 7 | **An unknown product id answers 404.** | Wasla recorded `Failed (Rejected)` without a read-back (S-B7), so the 404 was not declared as plain text | WAS-276 |
+| 8 | **A modifier option's id is a product id,** as B1 inferred. | The test menu's three options were menu products. Wasla set each option's sale status by its id (S-B5, S-B6), and the confirmation showed the 0 TL warning for the 0 TL option (S-B6). This is one menu | WAS-276 |
+| 9 | **`lastModifiedDate` is Turkey local time written as if it were UTC.** | A panel close at 17:02:36 TSİ came back as 17:02:36Z. Wasla does not read this field | WAS-275 |
+| 10 | **A closed branch stayed closed past the start of its working hours, once.** | Closed since 2026-12-06 22:05:58. It still read `CLOSED` at 10:01:15 on Monday 2026-12-07, and Monday's hours began at 10:00:00. This is one observation, 75 s after the start. It does not answer E4 or E2 TP1 | WAS-280 |
+| 11 | **The branch read showed one working-hours list.** | Every read returned one `workingHours` list. Which courier type it belongs to cannot be established. Whether the answer carries a second hours field was not checked on 2026-12-07. That day `lastModifiedDate` changed at 09:00:32 while the status stayed `CLOSED`; the change came from outside Wasla, and the fields read do not show what changed | WAS-280 |
+| 12 | **Overdue attempts after Worker downtime verify late.** | The Worker started about four hours after A3 and B3. Four product commands still `Unknown` turned `Verified` on its first read, 3.4–4.1 h after they were created. The A3 restore command read `Closed` because the owner had closed the branch in the panel, and it stays `Unknown`. A late read shows that the current state equals the target, not that the command caused it | WAS-280 |
+
+### Differences from the documentation and from this record
+
+- **What a 200 means.** The documented 200 texts are copied templates (E4 question 1). On Stage a 200 meant the write was accepted and applied seconds later (finding 1), so a read-back right after a 200 is too early. WAS-280 added "Doğrulama bekleniyor" and the screens' following for that time ([Following a command under way](#following-a-command-under-way-was-280)).
+- **Concurrent product change.** The Turkish page documents 409 and the English page 400. Stage answered 200 twice for changes 1.5 s apart (finding 5). The classification in [Rule for every write](#rule-for-every-write) is unchanged until E4 answers.
+- **The 0 TL rule.** The documentation describes it as a rule a write must keep. Stage accepted the write and changed another product (finding 6). WAS-276 changed the menu screen's warning to say so (#186).
+- **Resend.** A3 expected 200 or 400 for the same status sent again. Stage answered 200 (finding 3). Whether resending is safe in general stays E4 question 2. M1 never resends automatically.
+
+### Not covered on Stage
+
+- **The 200 response body.** Wasla does not keep it, and only the read-back counts (A3, B3).
+- **`OPEN` outside working hours.** Every branch write was inside the reported hours (A3, WAS-280).
+- **The timeout and uncertain-result path, forced.** C4 and C5 prove it with loopback tests (WAS-275, WAS-276).
+- **Paging beyond the first store-list page.** The Stage supplier has one store ([Branch lookup](#branch-lookup)).
+- **Wasla's 409 and 400 handling against the provider** (finding 5).
+- **The screens' hidden-tab pause and their ten-minute limit.** Browser tests cover them (WAS-280).
+- **Branches moved by the Uber Eats migration.**
+- **Production.**
+
 ## Not in M1
 
 - A timed pause (E2, WAS-263). The status call has no duration field.
@@ -388,22 +437,32 @@ Choices B2 made where the sections above leave room. Code: `IPlatformMenuQuery` 
 
 ## Open evidence
 
-These questions block nothing in M1 except where the table says so. Until each is answered, M1 behaves as the last column says.
+These questions block nothing in M1 except where the table says so. Until each is answered, M1 behaves as the last column says. The Stage column is evidence from one Stage seller ([Stage results](#stage-results-a3-b3-was-280)); it is not a provider answer and not production verification.
 
-| Question | Where | M1 behaviour until then |
+| Question | Where | On Stage so far | M1 behaviour until then |
+|---|---|---|---|
+| Read access from the local environment: is the `StoreId` in the store list; which `workingStatus` values, `workingHours` format and paging appear; how large is the menu, how long does it take, which status fields does it carry, is it paged? | E1, WAS-262 | Read for one branch and one menu (WAS-262). Paging beyond one page is unverified | Blocks A3 and B3 only |
+| Does a `CLOSED` branch stay closed, or does the platform reopen it at the next working-hours start? | E4 WAS-265, A3 | Stayed closed once, 75 s past the start of Monday's hours (finding 10, WAS-280). Not settled | Shown as drift, never re-imposed |
+| What happens to `OPEN` outside working hours? | E4, A3 | Not tested | The read-back decides |
+| Which `workingStatus` values exist besides open and closed? | E1, E4 | Only `OPEN` and `CLOSED` were read (WAS-275, WAS-280) | Unrecognized values are shown as unknown and logged |
+| How soon does a read show a write? | E4, A3, B3 | Within 10 s of a 200 (finding 1) | The Unknown window |
+| Does a change in the seller panel appear in the read? | A3, B3 | Yes, within 1–2 s (finding 4) | Drift detection depends on it. Until shown, no drift is not proof of no change |
+| What does a 200 response body contain? | E4 | Not kept | Ignored; only the read-back counts |
+| Concurrent product change: 409 (Turkish page) or 400 (English page)? | E4, B3 | Two changes 1.5 s apart: 200 and 200 (finding 5) | 409 reads back; 400 is `Failed (Rejected)` |
+| Do paths with different `{storeId}` count as one endpoint, and is the limit per integrator? | WAS-239, E4 | Not measured | Separate Wasla families at 40 per 10 seconds |
+| Does the Uber Eats migration affect the store-level status call? (The supplier-level working-status call returns a plain-text 404 for migrated stores.) | E4 | Not tested | A plain-text 404 is `Failed (NotSupported)` |
+| A timed pause | E2, WAS-263 | Not tested | Not offered |
+| Writing working hours | E3, WAS-264 | Not tested. Wasla has no client for it | Not offered |
+
+### What E2, E3 and E4 would unlock
+
+On 2026-12-07, E2, E3 and E4 are in Backlog: no Stage run or provider answer exists for them yet. None blocks M1 (WAS-260).
+
+| Evidence | What it collects | What it would unlock |
 |---|---|---|
-| Read access from the local environment: is the `StoreId` in the store list; which `workingStatus` values, `workingHours` format and paging appear; how large is the menu, how long does it take, which status fields does it carry, is it paged? | E1, WAS-262 | Blocks A3 and B3 only |
-| Does a `CLOSED` branch stay closed, or does the platform reopen it at the next working-hours start? | E4 WAS-265, A3 | Shown as drift, never re-imposed |
-| What happens to `OPEN` outside working hours? | E4, A3 | The read-back decides |
-| Which `workingStatus` values exist besides open and closed? | E1, E4 | Unrecognized values are shown as unknown and logged |
-| How soon does a read show a write? | E4, A3, B3 | The Unknown window |
-| Does a change in the seller panel appear in the read? | A3, B3 | Drift detection depends on it. Until shown, no drift is not proof of no change |
-| What does a 200 response body contain? | E4 | Ignored; only the read-back counts |
-| Concurrent product change: 409 (Turkish page) or 400 (English page)? | E4, B3 | 409 reads back; 400 is `Failed (Rejected)` |
-| Do paths with different `{storeId}` count as one endpoint, and is the limit per integrator? | WAS-239, E4 | Separate Wasla families at 40 per 10 seconds |
-| Does the Uber Eats migration affect the store-level status call? (The supplier-level working-status call returns a plain-text 404 for migrated stores.) | E4 | A plain-text 404 is `Failed (NotSupported)` |
-| A timed pause | E2, WAS-263 | Not offered |
-| Writing working hours | E3, WAS-264 | Not offered |
+| E2, WAS-263 | Whether a branch closed before its shift stays closed (TP1), how a timed close set in the seller panel reads (TP2), what `OPEN` outside working hours does (TP3), and whether a timed close is planned (TP4, an E4 question). TP1 to TP3 need Stage writes or seller panel actions with owner approval | A **timed pause**. The status call has no duration, so it would be a reopen that Wasla schedules, and the branch stays closed if that reopen does not run |
+| E3, WAS-264 | How the documented working-hours `PUT` treats a whole week, a shift past midnight, several shifts, invalid ranges, the delay until the read shows it, and the status when the new hours exclude the current time (WH1 to WH6, Stage writes the owner makes by hand), and migrated branches (WH7, an E4 question) | **Writing working hours.** M1 shows them read-only |
+| E4, WAS-265 | Written answers from Trendyol GO: what a 200 means, whether resending is safe, the scope of the request limit, 409 or 400, a timed close, Uber Eats migrated branches, store and menu webhook events | **Automatic resend**, which WAS-260 allows in a later milestone only if E4 and Stage evidence show it is safe. E4 also settles the 409/400 classification and, with WAS-239, the limiter scope |
 
 ## Related docs
 
@@ -413,3 +472,4 @@ These questions block nothing in M1 except where the table says so. Until each i
 - [../product/roles-and-permissions.md](../product/roles-and-permissions.md)
 - [../architecture/realtime.md](../architecture/realtime.md)
 - [../operations/testing.md](../operations/testing.md)
+- [../operations/observability.md](../operations/observability.md#platform-branch-and-menu-commands)
