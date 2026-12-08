@@ -116,6 +116,39 @@ Central admin uses scheme `WaslaCentralAdmin` and is outside this tenant role ma
   - The matrix runs on a test-only probe endpoint and on every entry point listed in `PlatformManagementWebAccessTests.RealEntries`: the entry page, the branch card read and the branch status write of A2 (WAS-273), the menu read and the product status write of B2 (WAS-274), and the two checks the screens make while a command is under way (WAS-280), against one seeded Trendyol GO connection.
 - **Navigation.** The sidebar link to the entry page (`TenantNavigationPermissions.CanManagePlatformStoreAndMenu`) needs the policy and the tenant on the gate's allowlist. It reads only the configuration; hiding it is not the check.
 
+## Sidebar navigation
+
+**Source:** `_TenantLayout.cshtml`, `_TenantSettingsNav.cshtml` and `_TenantSidebarFooter.cshtml` (`src/Wasla.Web/Areas/Tenant/Views/Shared/`), with the permissions of `TenantNavigationAuthorizationService`, read once per page.
+
+The tenant sidebar groups its links. Each link is shown only with the policy of the page it opens, and a group with no link the user may open is not rendered, heading included. Hiding a link is not the check: every page enforces its own policy.
+
+| Group | Link | Route | Policy |
+|-------|------|-------|--------|
+| Operations | Dashboard | `/dashboard` | `CanViewReports` |
+| | Orders | `/orders` | `CanViewOrders` |
+| | Live Screen (new tab) | `/orders/live-display` | `CanViewLiveScreen` |
+| | Reports | `/reports` | `CanViewReports` |
+| Platforms | Branch and menu | `/platform-management` | `CanManagePlatformStoreAndMenu` and the rollout gate |
+| Receipt printing | Devices | `/print-bridge/devices` | `CanManagePrintBridgeDevices` |
+| | Device setup | `/print-bridge/setup` | `CanManageDeviceSecurity` |
+| | Receipt and printer settings | `/settings/receipt-printer` | `CanManageTenantSettings` |
+| Setup and settings | Platform connections | `/platform-connections` | `CanManageTenantSettings` |
+| | Branch details | `/branches` | `CanManageTenantSettings` |
+| | Users | `/settings/users` | `CanManageTenantUsers` |
+| | Order settings | `/settings/orders` | `TenantManagerOrOwner` |
+| | Account settings | `/settings/account` | `CanManageTenantSettings` |
+| | Logout | `POST /auth/logout` | a signed-in user |
+| Foot | Help and guides | `/help` | `CanViewOrders` |
+
+- **Setup and settings** is a disclosure button with its links. It is closed unless the current page is one of them, and the choice is not stored. Logout is its last item.
+- A user without any of its links (Kitchen, Cashier, Viewer) gets the Logout button in the foot instead, so every signed-in user has exactly one Logout.
+- What each role sees today:
+  - Owner: every group.
+  - Manager: Operations, Platforms (inside the gate), and Setup and settings with Order settings and Logout.
+  - Kitchen and Cashier: Orders and Live Screen.
+  - Viewer: the four Operations links.
+- `TenantSidebarNavigationWebTests` renders the sidebar for every role, with the gate open and closed, through the real tenant pipeline.
+
 ## Landing page after sign-in
 
 **Source:** `TenantLandingPageResolver.LandingPages` (`src/Wasla.Web/Security/TenantLandingPages.cs`). Added in WAS-113.
