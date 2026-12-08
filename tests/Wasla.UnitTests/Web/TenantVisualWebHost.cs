@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Localization;
 using Microsoft.AspNetCore.Mvc.Razor;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -77,6 +78,13 @@ internal sealed class TenantVisualWebHost : IAsyncDisposable
 
     /// <summary>The host's services, for driving server-side work (for example a print job) during a browser test.</summary>
     public IServiceProvider Services => _app.Services;
+
+    /// <summary>
+    /// Every tenant database context opened from now on, the host's and the test's own, gets <paramref name="interceptor"/>,
+    /// for a test that puts a write between two statements of one request.
+    /// </summary>
+    public void InterceptTenantDatabase(IInterceptor interceptor) =>
+        _tenants.Override(TenantId, _ => Task.FromResult<TenantDbContext>(new SqliteAggregateTenantDbContext(_tenants.ConnectionStringFor(TenantId), interceptor)));
 
     /// <summary>
     /// <paramref name="tenantInSetup"/> seeds a tenant still in Setup with its setup checklist open, and three Owners at
@@ -591,8 +599,10 @@ internal sealed class TenantVisualWebHost : IAsyncDisposable
     /// SQLite cannot sum decimals, which the Dashboard does on SQL Server, so amounts are read as doubles here. Test data
     /// only: the product keeps its decimal columns.
     /// </summary>
-    private sealed class SqliteAggregateTenantDbContext(string connectionString)
-        : TenantDbContext(new DbContextOptionsBuilder<TenantDbContext>().UseSqlite(connectionString).Options)
+    private sealed class SqliteAggregateTenantDbContext(string connectionString, IInterceptor? interceptor = null)
+        : TenantDbContext(interceptor is null
+            ? new DbContextOptionsBuilder<TenantDbContext>().UseSqlite(connectionString).Options
+            : new DbContextOptionsBuilder<TenantDbContext>().UseSqlite(connectionString).AddInterceptors(interceptor).Options)
     {
         protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
         {

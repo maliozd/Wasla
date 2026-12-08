@@ -210,6 +210,65 @@ public sealed class PlatformBranchCardBrowserTests : IAsyncLifetime
         Assert.Null(_host.ServerErrorsFor(Page));
     }
 
+    /// <summary>
+    /// The timing behind the intermittent "The card did not show Closed" (WAS-280): the Worker's verification commits
+    /// between the two reads of one check, forced here by <see cref="WriteBetweenTheCheckReads"/>. That check may show the
+    /// branch closed while the command still awaits verification, but it never ends the following on the open branch: the
+    /// next check shows the result and ends it.
+    /// </summary>
+    [Fact]
+    public async Task TheWorkersVerification_CommittedBetweenTheTwoReadsOfACheck_DoesNotLeaveTheCardOnTheOldState()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        _store.OnWrite = (_, _) => Task.FromResult(PlatformCommandTestKit.Ok);
+        await using var browser = await BrowserAsync("tr-TR", 1440, 900, ct);
+        await LoadAsync(browser, ct);
+        await PressCloseAndAwaitAsync(browser, ct);
+        var statusPath = await browser.EvaluateAsync<string>("document.querySelector('[data-branch-card] [data-branch-status]').closest('[data-branch-card]').getAttribute('data-read-url')", ct) + "/status";
+
+        // The card's next check meets the Worker's verification between its two reads. The check after it waits at the
+        // server, so the card keeps what that check answered until the test lets the next one go on.
+        var between = new WriteBetweenTheCheckReads(async () =>
+        {
+            _store.Branches[TenantVisualWebHost.TrendyolStoreId] = PlatformBranchStatus.Closed;
+            await VerifyAsTheWorkerAsync(PlatformTargetStatus.Closed, CancellationToken.None);
+        });
+        _host.InterceptTenantDatabase(between);
+        between.Arm();
+        await between.Ran.Task.WaitAsync(TimeSpan.FromSeconds(15), ct);
+        var next = _host.HoldNextRequest("GET", statusPath);
+        Assert.True(await browser.WaitForAsync(
+                "document.querySelector('[data-branch-observed]').getAttribute('data-branch-observed') === 'Closed' || !document.querySelector('[data-branch-status]').getAttribute('data-branch-follow-url')",
+                TimeSpan.FromSeconds(15), ct),
+            (_host.ServerErrors ?? "") + " The card did not take the answer of the check that met the verification.");
+
+        // That check shows the closed branch, still awaiting verification, and keeps following.
+        var met = await CardAsync(browser, ct);
+        Assert.True(met.GetProperty("following").GetBoolean(), $"The check that met the verification ended the following: {met}");
+        Assert.Equal("Closed", met.GetProperty("observed").GetString());
+        Assert.Equal("Info", met.GetProperty("feedback").GetString());
+        Assert.Equal(Resource("tr-TR", "PlatformManagement.Command.AwaitingVerification"), met.GetProperty("feedbackText").GetString());
+        Assert.Equal(Resource("tr-TR", "PlatformManagement.Command.Badge.AwaitingVerification"), met.GetProperty("badges")[0].GetString());
+        Assert.Equal(["open"], Actions(met));
+        Assert.Equal(["open"], Disabled(met));
+
+        // The next check reads the result: the card shows it and ends the following.
+        await next.Reached.WaitAsync(TimeSpan.FromSeconds(15), ct);
+        next.Release();
+        await WaitObservedAsync(browser, "Closed", ct);
+        var card = await CardAsync(browser, ct);
+        Assert.Equal("Success", card.GetProperty("feedback").GetString());
+        Assert.Equal(Resource("tr-TR", "PlatformManagement.Command.VerifiedClosed"), card.GetProperty("feedbackText").GetString());
+        Assert.Empty(card.GetProperty("badges").EnumerateArray());
+        Assert.Equal(["open"], Actions(card));
+        Assert.Empty(Disabled(card));
+        await WaitAnnouncedAsync(browser, Resource("tr-TR", "PlatformManagement.Command.VerifiedClosed"), ct);
+        var checks = await browser.EvaluateAsync<int>("window.__checks", ct);
+        Assert.False(await browser.WaitForAsync($"window.__checks > {checks}", TimeSpan.FromSeconds(7), ct), "The card kept checking after the result.");
+        Assert.Equal(1, _store.Writes);
+        Assert.Null(_host.ServerErrorsFor(Page));
+    }
+
     [Fact]
     public async Task AfterAReload_TheCardFollowsTheCommandAgain_AndShowsResultUncertainOnceItRunsOut_ThenPressingAgainSendsANewCommand()
     {
@@ -718,11 +777,15 @@ public sealed class PlatformBranchCardBrowserTests : IAsyncLifetime
             $"(() => {{ const b = document.querySelector('[data-branch-card] {selector.Replace("'", "\\'")}'); if (!b) return false; b.focus(); return document.activeElement === b; }})()", ct),
             $"{selector} cannot take focus.");
 
+    /// <summary>
+    /// Waits until the card shows <paramref name="state"/> as a result: read, and no longer following a command. A check
+    /// can show the new state while the command still awaits verification (WAS-280); the next check gives the result.
+    /// </summary>
     private async Task WaitObservedAsync(HeadlessChromium browser, string state, CancellationToken ct) =>
         Assert.True(await browser.WaitForAsync(
-            $"document.querySelector('[data-branch-observed]').getAttribute('data-branch-observed') === '{state}' && !document.querySelector('[data-branch-status][aria-busy]')",
+            $"document.querySelector('[data-branch-observed]').getAttribute('data-branch-observed') === '{state}' && !document.querySelector('[data-branch-status][aria-busy]') && !document.querySelector('[data-branch-status]').getAttribute('data-branch-follow-url')",
             TimeSpan.FromSeconds(15), ct),
-            (_host.ServerErrors ?? "") + $" The card did not show {state}.");
+            (_host.ServerErrors ?? "") + $" The card did not show {state} with the command finished.");
 
     private static async Task WaitAnnouncedAsync(HeadlessChromium browser, string text, CancellationToken ct) =>
         Assert.True(await browser.WaitForAsync(

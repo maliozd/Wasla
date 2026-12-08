@@ -223,23 +223,18 @@ public sealed class PlatformMenuQuery : IPlatformMenuQuery
     /// of an earlier store or supplier is never shown as the current store's (WAS-241). Keyed by the canonical provider id.
     /// With <paramref name="productId"/>, only that product, matched exactly as its commands store it (WAS-280).
     /// </summary>
+    /// <remarks>
+    /// The latest commands are read first, as the branch card reads its own: whatever ends a command writes it and its
+    /// state row in one transaction, and a commit between the two reads then gives a command still under way with the
+    /// newer row, never a finished command with the row from before it. The screen keeps following such a product, and
+    /// its next check reads both final.
+    /// </remarks>
     private static async Task<IReadOnlyDictionary<string, StoredMenuProduct>> LoadStoredProductsAsync(
         TenantDbContext db,
         PlatformConnection connection,
         string? productId,
         CancellationToken ct)
     {
-        var rows = await db.PlatformTargetStates
-            .AsNoTracking()
-            .Where(s => s.ConnectionId == connection.Id && s.TargetKind == PlatformTargetKind.Product)
-            .Where(s => productId == null || s.ProviderTargetId == productId)
-            .Select(s => new { s.ProviderTargetId, s.StoreIdSnapshot, s.Reconciliation, s.DesiredStatus, s.DesiredAt, s.ObservedStatus, s.ObservedAt })
-            .ToListAsync(ct)
-            .ConfigureAwait(false);
-        rows.RemoveAll(row => !ProviderIdentifier.Same(row.StoreIdSnapshot, connection.StoreId));
-        if (rows.Count == 0)
-            return new Dictionary<string, StoredMenuProduct>();
-
         // A target's latest command has its highest version.
         var commands = await db.PlatformCommands
             .AsNoTracking()
@@ -272,6 +267,15 @@ public sealed class PlatformMenuQuery : IPlatformMenuQuery
                 latest[ProviderIdentifier.Canonical(command.ProviderTargetId)] =
                     new PlatformLatestCommandView(command.Id, command.TargetStatus, command.Status, command.Outcome, command.CreatedAt, command.ReadBackAt, command.NextReadAt);
         }
+
+        var rows = await db.PlatformTargetStates
+            .AsNoTracking()
+            .Where(s => s.ConnectionId == connection.Id && s.TargetKind == PlatformTargetKind.Product)
+            .Where(s => productId == null || s.ProviderTargetId == productId)
+            .Select(s => new { s.ProviderTargetId, s.StoreIdSnapshot, s.Reconciliation, s.DesiredStatus, s.DesiredAt, s.ObservedStatus, s.ObservedAt })
+            .ToListAsync(ct)
+            .ConfigureAwait(false);
+        rows.RemoveAll(row => !ProviderIdentifier.Same(row.StoreIdSnapshot, connection.StoreId));
 
         var stored = new Dictionary<string, StoredMenuProduct>(StringComparer.Ordinal);
         foreach (var row in rows)
