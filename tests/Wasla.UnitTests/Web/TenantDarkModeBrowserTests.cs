@@ -238,13 +238,13 @@ public sealed class TenantDarkModeBrowserTests : IAsyncLifetime
             AssertDark(await AuditAsync(browser, "#app-sidebar-tenant", ct), direction, page + " drawer");
         }
 
-        // The settings menu at the foot of the sidebar.
-        await ClickAsync(browser, "#tenantSettingsMenuToggle", ct);
-        Assert.True(await browser.WaitForAsync("document.getElementById('tenantSettingsMenu').classList.contains('show')", TimeSpan.FromSeconds(5), ct), $"{page}: the settings menu did not open");
+        // "Setup and settings", opened with its real toggle: its links and Logout are painted dark, with readable text.
+        await ClickAsync(browser, "#tenantSetupNavToggle", ct);
+        Assert.True(await browser.WaitForAsync("document.getElementById('tenantSetupNavToggle').getAttribute('aria-expanded') === 'true' && !document.getElementById('tenantSetupNav').hidden", TimeSpan.FromSeconds(5), ct), $"{page}: the setup group did not open");
         await Task.Delay(300, ct);
-        AssertDark(await AuditAsync(browser, "#tenantSettingsMenu", ct), direction, page + " settings menu");
-        await browser.PressKeyAsync("Escape", shift: false, ct);
-        await Task.Delay(300, ct);
+        AssertDark(await AuditAsync(browser, "#tenantSetupNav", ct), direction, page + " setup group");
+        await ClickAsync(browser, "#tenantSetupNavToggle", ct);
+        Assert.True(await browser.WaitForAsync("document.getElementById('tenantSetupNav').hidden", TimeSpan.FromSeconds(5), ct), $"{page}: the setup group did not close");
         if (mobile)
         {
             await browser.PressKeyAsync("Escape", shift: false, ct);

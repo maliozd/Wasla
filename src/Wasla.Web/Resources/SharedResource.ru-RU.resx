@@ -208,7 +208,7 @@
     <value>Соединения платформы</value>
   </data>
   <data name="Layout.Branches" xml:space="preserve">
-    <value>Филиалы</value>
+    <value>Сведения о филиале</value>
   </data>
   <data name="Layout.Logout" xml:space="preserve">
     <value>Выйти</value>
@@ -2332,7 +2332,7 @@
     <value>Устройства</value>
   </data>
   <data name="PrintBridge.NavSetup" xml:space="preserve">
-    <value>Настраивать</value>
+    <value>Настройка устройства</value>
   </data>
   <data name="PrintBridge.DevicesPageTitle" xml:space="preserve">
     <value>Устройства моста печати</value>
@@ -5552,4 +5552,16 @@
   <data name="PlatformManagement.Branch.HoursNextDay" xml:space="preserve"><value>на следующий день</value></data>
   <data name="PlatformManagement.Branch.HoursUnavailable" xml:space="preserve"><value>Платформа не сообщила часы работы.</value></data>
   <data name="PlatformManagement.Branch.HoursNotRead" xml:space="preserve"><value>Часы работы показываются после того, как статус филиала прочитан с платформы.</value></data>
+  <data name="Navigation.Group.Operations" xml:space="preserve">
+    <value>Работа</value>
+  </data>
+  <data name="Navigation.Group.Platforms" xml:space="preserve">
+    <value>Платформы</value>
+  </data>
+  <data name="Navigation.Group.ReceiptPrinting" xml:space="preserve">
+    <value>Печать чеков</value>
+  </data>
+  <data name="Navigation.Group.SetupAndSettings" xml:space="preserve">
+    <value>Подключение и настройки</value>
+  </data>
 </root>

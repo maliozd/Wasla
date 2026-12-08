@@ -26,16 +26,29 @@
 
 
 
-    string Active(string href) => path.Equals(href, StringComparison.OrdinalIgnoreCase) || path.StartsWith(href + "/", StringComparison.OrdinalIgnoreCase) ? "active" : "";
+    // A link is the current page on its own route and on the routes under it. The active link also carries
+    // aria-current="page"; Current() gives null otherwise, so Razor leaves the attribute out.
+    bool IsAt(string href) => path.Equals(href, StringComparison.OrdinalIgnoreCase) || path.StartsWith(href + "/", StringComparison.OrdinalIgnoreCase);
 
-    string ActiveOrders() => path.Equals("/orders", StringComparison.OrdinalIgnoreCase) || path.StartsWith("/orders/details/", StringComparison.OrdinalIgnoreCase) ? "active" : "";
+    string Active(bool current) => current ? "active" : "";
 
-    var printBridgeSection = path.Equals("/print-bridge", StringComparison.OrdinalIgnoreCase)
-        || path.StartsWith("/print-bridge/", StringComparison.OrdinalIgnoreCase);
-    var printBridgeDevicesActive = path.Equals("/print-bridge/devices", StringComparison.OrdinalIgnoreCase)
-        || path.Equals("/print-bridge", StringComparison.OrdinalIgnoreCase);
-    var printBridgeSetupActive = path.Equals("/print-bridge/setup", StringComparison.OrdinalIgnoreCase)
-        || path.StartsWith("/print-bridge/download", StringComparison.OrdinalIgnoreCase);
+    string? Current(bool current) => current ? "page" : null;
+
+    var dashboardActive = IsAt("/dashboard");
+    var ordersActive = path.Equals("/orders", StringComparison.OrdinalIgnoreCase) || path.StartsWith("/orders/details/", StringComparison.OrdinalIgnoreCase);
+    var liveScreenActive = IsAt("/orders/live-display");
+    var reportsActive = IsAt("/reports");
+    // The branch card's "Open menu" leads to /platform-management/connections/{id}/menu, still under this link.
+    var platformManagementActive = IsAt("/platform-management");
+    var printBridgeDevicesActive = IsAt("/print-bridge/devices");
+    var printBridgeSetupActive = IsAt("/print-bridge/setup") || IsAt("/print-bridge/download");
+    var receiptPrinterSettingsActive = IsAt("/settings/receipt-printer");
+
+    // A group heading is shown only with at least one link the user may open (hiding a link is not the check:
+    // every page enforces its own policy).
+    var showOperations = navPermissions.CanViewReports || navPermissions.CanViewOrders || navPermissions.CanViewLiveScreen;
+    var showPlatforms = navPermissions.CanManagePlatformStoreAndMenu;
+    var showReceiptPrinting = navPermissions.CanViewAnyReceiptPrintingLink;
 
 }
 
@@ -113,171 +126,113 @@
 
                 <ul class="nav flex-column wasla-sidebar-nav-main">
 
-                    @if (navPermissions.CanViewReports)
+                    @if (showOperations)
                     {
-                    <li class="nav-item">
+                    <li class="wasla-sidebar-group" data-wasla-nav-group="operations">
+                        <span class="wasla-sidebar-group__label" id="tenantNavGroupOperations">@L["Navigation.Group.Operations"]</span>
+                        <ul class="nav flex-column wasla-sidebar-group__links" aria-labelledby="tenantNavGroupOperations">
 
-                        <a class="nav-link @Active("/dashboard")" asp-area="Tenant" asp-controller="Dashboard" asp-action="Index">
+                            @if (navPermissions.CanViewReports)
+                            {
+                            <li class="nav-item">
+                                <a class="nav-link @Active(dashboardActive)" aria-current="@Current(dashboardActive)" asp-area="Tenant" asp-controller="Dashboard" asp-action="Index">
+                                    <i class="bi bi-speedometer2 me-2" aria-hidden="true"></i><span class="nav-text">@L["Layout.Dashboard"]</span>
+                                </a>
+                            </li>
+                            }
 
-                            <i class="bi bi-speedometer2 me-2" aria-hidden="true"></i><span class="nav-text">@L["Layout.Dashboard"]</span>
+                            @if (navPermissions.CanViewOrders)
+                            {
+                            <li class="nav-item">
+                                <a class="nav-link @Active(ordersActive)" aria-current="@Current(ordersActive)" asp-area="Tenant" asp-controller="Orders" asp-action="Index">
+                                    <i class="bi bi-bag me-2" aria-hidden="true"></i><span class="nav-text">@L["Layout.Orders"]</span>
+                                </a>
+                            </li>
+                            }
 
-                        </a>
+                            @if (navPermissions.CanViewLiveScreen)
+                            {
+                            <li class="nav-item">
+                                @* Live Screen is an operational display: open it in its own tab instead of replacing the panel. *@
+                                <a class="nav-link @Active(liveScreenActive)" aria-current="@Current(liveScreenActive)" asp-area="Tenant" asp-controller="Orders" asp-action="LiveDisplay"
+                                   target="_blank" rel="noopener noreferrer">
+                                    <i class="bi bi-display me-2" aria-hidden="true"></i><span class="nav-text">@L["Layout.LiveScreen"]</span>
+                                </a>
+                            </li>
+                            }
 
+                            @if (navPermissions.CanViewReports)
+                            {
+                            <li class="nav-item">
+                                <a class="nav-link @Active(reportsActive)" aria-current="@Current(reportsActive)" asp-area="Tenant" asp-controller="Reports" asp-action="Index">
+                                    <i class="bi bi-bar-chart-line me-2" aria-hidden="true"></i><span class="nav-text">@L["Layout.Reports"]</span>
+                                </a>
+                            </li>
+                            }
+
+                        </ul>
                     </li>
                     }
 
-                    @if (navPermissions.CanViewOrders)
+                    @if (showPlatforms)
                     {
-                    <li class="nav-item">
-
-                        <a class="nav-link @ActiveOrders()" asp-area="Tenant" asp-controller="Orders" asp-action="Index">
-
-                            <i class="bi bi-bag me-2" aria-hidden="true"></i><span class="nav-text">@L["Layout.Orders"]</span>
-
-                        </a>
-
+                    <li class="wasla-sidebar-group" data-wasla-nav-group="platforms">
+                        <span class="wasla-sidebar-group__label" id="tenantNavGroupPlatforms">@L["Navigation.Group.Platforms"]</span>
+                        <ul class="nav flex-column wasla-sidebar-group__links" aria-labelledby="tenantNavGroupPlatforms">
+                            <li class="nav-item">
+                                <a class="nav-link @Active(platformManagementActive)" aria-current="@Current(platformManagementActive)" asp-area="Tenant" asp-controller="PlatformManagement" asp-action="Index">
+                                    <i class="bi bi-shop me-2" aria-hidden="true"></i><span class="nav-text">@L["Layout.PlatformManagement"]</span>
+                                </a>
+                            </li>
+                        </ul>
                     </li>
                     }
 
-                    @if (navPermissions.CanViewLiveScreen)
+                    @if (showReceiptPrinting)
                     {
-                    <li class="nav-item">
-
-                        @* Live Screen is an operational display: open it in its own tab instead of replacing the panel. *@
-                        <a class="nav-link @Active("/orders/live-display")" asp-area="Tenant" asp-controller="Orders" asp-action="LiveDisplay"
-                           target="_blank" rel="noopener noreferrer">
-
-                            <i class="bi bi-display me-2" aria-hidden="true"></i><span class="nav-text">@L["Layout.LiveScreen"]</span>
-
-                        </a>
-
-                    </li>
-                    }
-
-                    @if (navPermissions.CanViewReports)
-                    {
-                    <li class="nav-item">
-
-                        <a class="nav-link @Active("/reports")" asp-area="Tenant" asp-controller="Reports" asp-action="Index">
-
-                            <i class="bi bi-bar-chart-line me-2" aria-hidden="true"></i><span class="nav-text">@L["Layout.Reports"]</span>
-
-                        </a>
-
-                    </li>
-                    }
-
-                    @if (navPermissions.CanViewAnyPrintBridgeLink)
-                    {
-                    <li class="nav-item wasla-sidebar-nav-group @(printBridgeSection ? "wasla-sidebar-nav-group--open" : "")">
-
-                        <a class="nav-link wasla-sidebar-nav-group__head @(printBridgeSection ? "wasla-sidebar-nav-parent--current" : "")"
-                           href="@(navPermissions.CanManagePrintBridgeDevices ? "/print-bridge/devices" : "/print-bridge/setup")">
-
-                            <i class="bi bi-printer me-2" aria-hidden="true"></i><span class="nav-text">@L["PrintBridge.Title"]</span>
-
-                        </a>
-
-                        <ul class="wasla-sidebar-nav-sub nav flex-column">
+                    <li class="wasla-sidebar-group" data-wasla-nav-group="receipt-printing">
+                        <span class="wasla-sidebar-group__label" id="tenantNavGroupReceiptPrinting">@L["Navigation.Group.ReceiptPrinting"]</span>
+                        <ul class="nav flex-column wasla-sidebar-group__links" aria-labelledby="tenantNavGroupReceiptPrinting">
 
                             @if (navPermissions.CanManagePrintBridgeDevices)
                             {
                             <li class="nav-item">
-
-                                <a class="nav-link wasla-sidebar-nav-sub__link @(printBridgeDevicesActive ? "active" : "")"
-                                   href="/print-bridge/devices">
-
-                                    <span class="nav-text">@L["PrintBridge.NavDevices"]</span>
-
+                                <a class="nav-link @Active(printBridgeDevicesActive)" aria-current="@Current(printBridgeDevicesActive)" href="/print-bridge/devices">
+                                    <i class="bi bi-printer me-2" aria-hidden="true"></i><span class="nav-text">@L["PrintBridge.NavDevices"]</span>
                                 </a>
-
                             </li>
                             }
 
                             @if (navPermissions.CanManageDeviceSecurity)
                             {
                             <li class="nav-item">
-
-                                <a class="nav-link wasla-sidebar-nav-sub__link @(printBridgeSetupActive ? "active" : "")"
-                                   href="/print-bridge/setup">
-
-                                    <span class="nav-text">@L["PrintBridge.NavSetup"]</span>
-
+                                <a class="nav-link @Active(printBridgeSetupActive)" aria-current="@Current(printBridgeSetupActive)" href="/print-bridge/setup">
+                                    <i class="bi bi-download me-2" aria-hidden="true"></i><span class="nav-text">@L["PrintBridge.NavSetup"]</span>
                                 </a>
+                            </li>
+                            }
 
+                            @if (navPermissions.CanManageTenantSettings)
+                            {
+                            <li class="nav-item">
+                                <a class="nav-link @Active(receiptPrinterSettingsActive)" aria-current="@Current(receiptPrinterSettingsActive)" asp-area="Tenant" asp-controller="ReceiptPrinterSettings" asp-action="Index">
+                                    <i class="bi bi-receipt me-2" aria-hidden="true"></i><span class="nav-text">@L["Navigation.ReceiptPrinterSettings"]</span>
+                                </a>
                             </li>
                             }
 
                         </ul>
-
                     </li>
                     }
 
-                    @if (navPermissions.CanManagePlatformStoreAndMenu)
-                    {
-                    <li class="nav-item">
-
-                        <a class="nav-link @Active("/platform-management")" asp-area="Tenant" asp-controller="PlatformManagement" asp-action="Index">
-
-                            <i class="bi bi-shop me-2" aria-hidden="true"></i><span class="nav-text">@L["Layout.PlatformManagement"]</span>
-
-                        </a>
-
-                    </li>
-                    }
-
-                    @if (navPermissions.CanManageTenantSettings)
-                    {
-                    <li class="nav-item">
-
-                        <a class="nav-link @Active("/platform-connections")" asp-area="Tenant" asp-controller="PlatformConnections" asp-action="Index">
-
-                            <i class="bi bi-plug me-2" aria-hidden="true"></i><span class="nav-text">@L["Layout.PlatformConnections"]</span>
-
-                        </a>
-
-                    </li>
-
-                    <li class="nav-item">
-
-                        <a class="nav-link @Active("/branches")" asp-area="Tenant" asp-controller="Branches" asp-action="Index">
-
-                            <i class="bi bi-diagram-3 me-2" aria-hidden="true"></i><span class="nav-text">@L["Layout.Branches"]</span>
-
-                        </a>
-
-                    </li>
-                    }
-
-                    @if (navPermissions.CanManageTenantUsers)
-                    {
-                    <li class="nav-item">
-
-                        <a class="nav-link @Active("/settings/users")" asp-area="Tenant" asp-controller="TenantUsers" asp-action="Index">
-
-                            <i class="bi bi-people me-2" aria-hidden="true"></i><span class="nav-text">@L["Navigation.UserSettings"]</span>
-
-                        </a>
-
-                    </li>
-                    }
-
-                    @if (navPermissions.CanViewOrders)
-                    {
-                    <li class="nav-item">
-                        <a class="nav-link @Active("/help")" asp-area="Tenant" asp-controller="Help" asp-action="Index">
-                            <i class="bi bi-question-circle me-2" aria-hidden="true"></i><span class="nav-text">@L["Help.Title"]</span>
-                        </a>
-                    </li>
-                    }
+                    @await Html.PartialAsync("_TenantSettingsNav", navPermissions)
 
                 </ul>
 
 
 
                 <div class="wasla-sidebar-bottom">
-                    @await Html.PartialAsync("_TenantSidebarFooter")
-                    @await Html.PartialAsync("_TenantSettingsNav")
+                    @await Html.PartialAsync("_TenantSidebarFooter", navPermissions)
                 </div>
 
             </nav>
