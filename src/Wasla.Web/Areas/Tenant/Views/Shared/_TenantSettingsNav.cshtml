@@ -1,99 +1,97 @@
 @using Wasla.Web.Security
-@inject ITenantNavigationAuthorizationService TenantNavigation
+@model TenantNavigationPermissions
 
+@*
+    "Setup and settings": the last group of the tenant sidebar, a disclosure button and its links, with Logout last.
+    It is closed by default and open when the current page is one of its links. sidebar-toggle.js opens and closes it;
+    nothing remembers the choice. Without a settings link the group is not rendered and _TenantSidebarFooter keeps the
+    Logout button.
+*@
 @{
     var path = Context.Request.Path.Value ?? "/";
-    var navPermissions = await TenantNavigation.GetPermissionsAsync(User);
-    var isOrderSettings = path.Equals("/settings/orders", StringComparison.OrdinalIgnoreCase)
-        || path.StartsWith("/settings/orders/", StringComparison.OrdinalIgnoreCase)
-        || path.Equals("/settings/order", StringComparison.OrdinalIgnoreCase)
-        || path.StartsWith("/settings/order/", StringComparison.OrdinalIgnoreCase)
-        || path.Equals("/settings/order-automation", StringComparison.OrdinalIgnoreCase);
-    var isReceiptPrinterSettings = path.Equals("/settings/receipt-printer", StringComparison.OrdinalIgnoreCase)
-        || path.StartsWith("/settings/receipt-printer/", StringComparison.OrdinalIgnoreCase);
-    var isAccountSettings = path.Equals("/settings/account", StringComparison.OrdinalIgnoreCase)
-        || path.StartsWith("/settings/account/", StringComparison.OrdinalIgnoreCase);
-    var hasSettingsLinks = navPermissions.CanViewAnySettingsLink;
-    var settingsActive = hasSettingsLinks && (isOrderSettings || isReceiptPrinterSettings || isAccountSettings);
+
+    bool IsAt(string href) => path.Equals(href, StringComparison.OrdinalIgnoreCase) || path.StartsWith(href + "/", StringComparison.OrdinalIgnoreCase);
+
+    string? Current(bool current) => current ? "page" : null;
+
+    var platformConnectionsActive = Model.CanManageTenantSettings && IsAt("/platform-connections");
+    var branchesActive = Model.CanManageTenantSettings && IsAt("/branches");
+    var usersActive = Model.CanManageTenantUsers && IsAt("/settings/users");
+    var orderSettingsActive = Model.CanManageOrderSettings
+        && (IsAt("/settings/orders") || IsAt("/settings/order") || path.Equals("/settings/order-automation", StringComparison.OrdinalIgnoreCase));
+    var accountSettingsActive = Model.CanManageTenantSettings && IsAt("/settings/account");
+    var open = platformConnectionsActive || branchesActive || usersActive || orderSettingsActive || accountSettingsActive;
 }
 
-@if (hasSettingsLinks)
+@if (Model.CanViewAnySettingsLink)
 {
-<div class="wasla-sidebar-settings">
-    <div class="dropup position-static w-100">
-        <button type="button"
-                class="wasla-sidebar-action-btn dropdown-toggle wasla-sidebar-settings-toggle w-100 @(settingsActive ? "wasla-sidebar-nav-parent--current" : "")"
-                id="tenantSettingsMenuToggle"
-                data-bs-toggle="dropdown"
-                data-bs-auto-close="true"
-                aria-expanded="@(settingsActive ? "true" : "false")"
-                aria-haspopup="true"
-                aria-controls="tenantSettingsMenu">
-            <i class="bi bi-gear wasla-sidebar-action-icon" aria-hidden="true"></i>
-            <span class="wasla-sidebar-action-label nav-text">@L["Navigation.Settings"]</span>
-        </button>
-        <ul class="dropdown-menu wasla-sidebar-dropdown-menu wasla-sidebar-settings-menu w-100 mb-1"
-            id="tenantSettingsMenu"
-            role="menu"
-            aria-labelledby="tenantSettingsMenuToggle">
-            @if (navPermissions.CanManageOrderSettings)
-            {
-            <li role="none">
-                <a class="dropdown-item @(isOrderSettings ? "active" : "")"
-                   role="menuitem"
-                   asp-area="Tenant"
-                   asp-controller="OrderSettings"
-                   asp-action="Index">
-                    @L["Navigation.OrderSettings"]
-                </a>
-            </li>
-            }
-            @if (navPermissions.CanManageTenantSettings)
-            {
-            <li role="none">
-                <a class="dropdown-item @(isReceiptPrinterSettings ? "active" : "")"
-                   role="menuitem"
-                   asp-area="Tenant"
-                   asp-controller="ReceiptPrinterSettings"
-                   asp-action="Index">
-                    @L["Navigation.ReceiptPrinterSettings"]
-                </a>
-            </li>
-            <li role="none">
-                <a class="dropdown-item @(isAccountSettings ? "active" : "")"
-                   role="menuitem"
-                   asp-area="Tenant"
-                   asp-controller="AccountSettings"
-                   asp-action="Index">
-                    @L["Navigation.AccountSettings"]
-                </a>
-            </li>
-            }
-            @if (User?.Identity?.IsAuthenticated == true)
-            {
-                <li role="none"><hr class="dropdown-divider" /></li>
-                <li role="none">
-                    <form method="post" asp-area="Tenant" asp-controller="Auth" asp-action="Logout">
-                        @Html.AntiForgeryToken()
-                        <button class="dropdown-item text-danger" type="submit" role="menuitem">
-                            <i class="bi bi-box-arrow-right me-2" aria-hidden="true"></i>@L["Account.Logout"]
-                        </button>
-                    </form>
-                </li>
-            }
-        </ul>
-    </div>
-</div>
-}
-else if (User?.Identity?.IsAuthenticated == true)
-{
-    <div class="wasla-sidebar-settings">
-        <form method="post" asp-area="Tenant" asp-controller="Auth" asp-action="Logout">
-            @Html.AntiForgeryToken()
-            <button class="wasla-sidebar-action-btn text-danger w-100" type="submit">
-                <i class="bi bi-box-arrow-right wasla-sidebar-action-icon" aria-hidden="true"></i>
-                <span class="wasla-sidebar-action-label nav-text">@L["Account.Logout"]</span>
-            </button>
-        </form>
-    </div>
+<li class="wasla-sidebar-group wasla-sidebar-group--collapsible" data-wasla-nav-group="setup">
+    <button type="button"
+            id="tenantSetupNavToggle"
+            class="wasla-sidebar-group__toggle"
+            data-wasla-nav-group-toggle
+            aria-expanded="@(open ? "true" : "false")"
+            aria-controls="tenantSetupNav">
+        <i class="bi bi-sliders2 wasla-sidebar-group__icon" aria-hidden="true"></i>
+        <span class="wasla-sidebar-group__toggle-text nav-text">@L["Navigation.Group.SetupAndSettings"]</span>
+        <i class="bi bi-chevron-down wasla-sidebar-group__chevron" aria-hidden="true"></i>
+    </button>
+    <ul class="nav flex-column wasla-sidebar-group__links" id="tenantSetupNav" aria-labelledby="tenantSetupNavToggle" hidden="@(open ? null : "hidden")">
+
+        @if (Model.CanManageTenantSettings)
+        {
+        <li class="nav-item">
+            <a class="nav-link @(platformConnectionsActive ? "active" : "")" aria-current="@Current(platformConnectionsActive)" asp-area="Tenant" asp-controller="PlatformConnections" asp-action="Index">
+                <i class="bi bi-plug me-2" aria-hidden="true"></i><span class="nav-text">@L["Layout.PlatformConnections"]</span>
+            </a>
+        </li>
+
+        <li class="nav-item">
+            <a class="nav-link @(branchesActive ? "active" : "")" aria-current="@Current(branchesActive)" asp-area="Tenant" asp-controller="Branches" asp-action="Index">
+                <i class="bi bi-geo-alt me-2" aria-hidden="true"></i><span class="nav-text">@L["Layout.Branches"]</span>
+            </a>
+        </li>
+        }
+
+        @if (Model.CanManageTenantUsers)
+        {
+        <li class="nav-item">
+            <a class="nav-link @(usersActive ? "active" : "")" aria-current="@Current(usersActive)" asp-area="Tenant" asp-controller="TenantUsers" asp-action="Index">
+                <i class="bi bi-people me-2" aria-hidden="true"></i><span class="nav-text">@L["Navigation.UserSettings"]</span>
+            </a>
+        </li>
+        }
+
+        @if (Model.CanManageOrderSettings)
+        {
+        <li class="nav-item">
+            <a class="nav-link @(orderSettingsActive ? "active" : "")" aria-current="@Current(orderSettingsActive)" asp-area="Tenant" asp-controller="OrderSettings" asp-action="Index">
+                <i class="bi bi-gear me-2" aria-hidden="true"></i><span class="nav-text">@L["Navigation.OrderSettings"]</span>
+            </a>
+        </li>
+        }
+
+        @if (Model.CanManageTenantSettings)
+        {
+        <li class="nav-item">
+            <a class="nav-link @(accountSettingsActive ? "active" : "")" aria-current="@Current(accountSettingsActive)" asp-area="Tenant" asp-controller="AccountSettings" asp-action="Index">
+                <i class="bi bi-person-circle me-2" aria-hidden="true"></i><span class="nav-text">@L["Navigation.AccountSettings"]</span>
+            </a>
+        </li>
+        }
+
+        @if (User?.Identity?.IsAuthenticated == true)
+        {
+        <li class="nav-item wasla-sidebar-logout-item">
+            <form method="post" asp-area="Tenant" asp-controller="Auth" asp-action="Logout">
+                @Html.AntiForgeryToken()
+                <button type="submit" class="nav-link wasla-sidebar-logout">
+                    <i class="bi bi-box-arrow-right me-2" aria-hidden="true"></i><span class="nav-text">@L["Account.Logout"]</span>
+                </button>
+            </form>
+        </li>
+        }
+
+    </ul>
+</li>
 }

@@ -62,6 +62,53 @@
     return window.matchMedia(MOBILE_MQ).matches;
   }
 
+  // The main list scrolls on short screens while the foot stays fixed. Scroll only that list (never the page) so that
+  // `el` is in view, keeping `keepTop` (the group's toggle) visible when both do not fit.
+  function revealInNav(el, keepTop) {
+    var nav = el && typeof el.closest === "function" ? el.closest(".wasla-sidebar-nav-main") : null;
+    if (!nav || typeof el.getBoundingClientRect !== "function") {
+      return;
+    }
+    var view = nav.getBoundingClientRect();
+    var box = el.getBoundingClientRect();
+    var top = (keepTop || el).getBoundingClientRect().top;
+    if (box.bottom > view.bottom) {
+      nav.scrollTop += Math.max(0, Math.min(box.bottom - view.bottom, top - view.top));
+    } else if (box.top < view.top) {
+      nav.scrollTop -= view.top - box.top;
+    }
+  }
+
+  // "Setup and settings": a disclosure button (aria-expanded, aria-controls) and the list it shows or hides. The server
+  // renders it open when the current page is one of its links; the choice is not stored.
+  function initNavGroups() {
+    var toggles = document.querySelectorAll("[data-wasla-nav-group-toggle]");
+    for (var i = 0; i < toggles.length; i++) {
+      bindNavGroup(toggles[i]);
+    }
+    var current = document.querySelector(".wasla-sidebar-nav-main [aria-current='page']");
+    if (current) {
+      revealInNav(current);
+    }
+  }
+
+  function bindNavGroup(toggle) {
+    var list = document.getElementById(toggle.getAttribute("aria-controls") || "");
+    if (!list || toggle.getAttribute("data-wasla-nav-group-bound") === "true") {
+      return;
+    }
+    toggle.setAttribute("data-wasla-nav-group-bound", "true");
+    toggle.addEventListener("click", function (e) {
+      e.preventDefault();
+      var open = toggle.getAttribute("aria-expanded") !== "true";
+      toggle.setAttribute("aria-expanded", open ? "true" : "false");
+      list.hidden = !open;
+      if (open) {
+        revealInNav(list, toggle);
+      }
+    });
+  }
+
   document.addEventListener("DOMContentLoaded", function () {
     var btn = document.getElementById("tenantSidebarToggle");
     apply(isCollapsed());
@@ -78,6 +125,8 @@
     }
 
     initMobileNav();
+    // Last: the collapse control and the drawer are bound even if a group cannot be.
+    initNavGroups();
   });
 
   function initMobileNav() {

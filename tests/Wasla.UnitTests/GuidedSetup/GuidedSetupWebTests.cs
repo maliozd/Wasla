@@ -1066,13 +1066,14 @@ public sealed partial class GuidedSetupWebTests
     }
 
     [Fact]
-    public void HelpNavigation_IsInTheSidebar_ForEveryTenantRole()
+    public void HelpNavigation_IsInTheSidebarFoot_ForEveryTenantRole()
     {
-        var layout = Read("src", "Wasla.Web", "Areas", "Tenant", "Views", "Shared", "_TenantLayout.cshtml");
+        var footer = Read("src", "Wasla.Web", "Areas", "Tenant", "Views", "Shared", "_TenantSidebarFooter.cshtml");
         var controller = typeof(HelpController).GetCustomAttribute<AuthorizeAttribute>()!;
 
-        Assert.Matches(new Regex(@"@if \(navPermissions\.CanViewOrders\)\s*\{\s*<li class=""nav-item"">\s*<a class=""nav-link @Active\(""/help""\)"" asp-area=""Tenant"" asp-controller=""Help""", RegexOptions.Singleline), layout);
-        Assert.Contains("@L[\"Help.Title\"]", layout, StringComparison.Ordinal);
+        // Every tenant role has CanViewOrders, so every role sees Help in the sidebar's fixed foot.
+        Assert.Matches(new Regex(@"@if \(Model\.CanViewOrders\)\s*\{\s*<ul class=""nav flex-column wasla-sidebar-nav-footer"">\s*<li class=""nav-item"">\s*<a class=""nav-link @\(helpActive \? ""active"" : """"\)""[^>]*asp-area=""Tenant"" asp-controller=""Help""", RegexOptions.Singleline), footer);
+        Assert.Contains("@L[\"Help.Title\"]", footer, StringComparison.Ordinal);
         Assert.Equal(TenantPolicies.CanViewOrders, controller.Policy);
     }
 
@@ -1154,7 +1155,7 @@ public sealed partial class GuidedSetupWebTests
         Assert.Equal("Rehberli kuruluma devam et", turkish["GuidedSetup.Continue"]);
         Assert.Equal("Rehberli kurulumu sonlandır", turkish["GuidedSetup.End"]);
         Assert.StartsWith("Rehberli kurulumu atlarsanız uygulama içinde tekrar gösterilmez.", turkish["GuidedSetup.FirstUse.SkipConsequence"], StringComparison.Ordinal);
-        Assert.Equal("Yardım ve Rehberler", turkish["Help.Title"]);
+        Assert.Equal("Yardım ve rehberler", turkish["Help.Title"]);
     }
 
     [Fact]

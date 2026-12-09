@@ -1,6 +1,15 @@
 @using System.Security.Claims
 @using System.Globalization
+@using Wasla.Web.Security
+@model TenantNavigationPermissions
+
+@*
+    The sidebar's fixed foot: Help and guides, language, theme and the user row. Logout lives in the "Setup and
+    settings" group (_TenantSettingsNav); a user without any settings link gets the Logout button here instead.
+*@
 @{
+    var path = Context.Request.Path.Value ?? "/";
+    var helpActive = path.Equals("/help", StringComparison.OrdinalIgnoreCase) || path.StartsWith("/help/", StringComparison.OrdinalIgnoreCase);
     var returnUrl = (Context.Request.Path.Value ?? "/") + (Context.Request.QueryString.HasValue ? Context.Request.QueryString.Value : "");
     var culture = CultureInfo.CurrentUICulture?.Name ?? "tr-TR";
     var isRtl = culture.StartsWith("ar", StringComparison.OrdinalIgnoreCase);
@@ -12,6 +21,17 @@
     var userName = User?.Identity?.IsAuthenticated == true
         ? (User.FindFirstValue(ClaimTypes.Name) ?? L["Layout.User"].Value)
         : L["Layout.Guest"].Value;
+}
+
+@if (Model.CanViewOrders)
+{
+<ul class="nav flex-column wasla-sidebar-nav-footer">
+    <li class="nav-item">
+        <a class="nav-link @(helpActive ? "active" : "")" aria-current="@(helpActive ? "page" : null)" asp-area="Tenant" asp-controller="Help" asp-action="Index">
+            <i class="bi bi-question-circle me-2" aria-hidden="true"></i><span class="nav-text">@L["Help.Title"]</span>
+        </a>
+    </li>
+</ul>
 }
 
 <div class="wasla-sidebar-footer-controls">
@@ -56,3 +76,16 @@
         </div>
     }
 </div>
+
+@if (!Model.CanViewAnySettingsLink && User?.Identity?.IsAuthenticated == true)
+{
+    <div class="wasla-sidebar-settings">
+        <form method="post" asp-area="Tenant" asp-controller="Auth" asp-action="Logout">
+            @Html.AntiForgeryToken()
+            <button class="wasla-sidebar-action-btn text-danger w-100" type="submit">
+                <i class="bi bi-box-arrow-right wasla-sidebar-action-icon" aria-hidden="true"></i>
+                <span class="wasla-sidebar-action-label nav-text">@L["Account.Logout"]</span>
+            </button>
+        </form>
+    </div>
+}

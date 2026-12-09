@@ -11,7 +11,8 @@ namespace Wasla.UnitTests.Web;
 /// <see cref="ThemeWebHost"/>. Every sign-in field is named by its visible label, whose <c>for</c> matches the rendered
 /// input id, and a click on the label focuses the field. Every sidebar link and control keeps the same meaningful name
 /// expanded and collapsed (its text is visually hidden, never <c>display: none</c>), without icon glyphs or repeated
-/// text; the settings menu with Logout is named by its toggle; and the collapsed sidebar is fully keyboard operable,
+/// text; the "Setup and settings" group is a disclosure button that names its list, opens from the keyboard and holds
+/// Logout; group headings name their lists; and the collapsed sidebar is fully keyboard operable,
 /// in Turkish, English, Arabic (right to left) and Russian, light and dark, at desktop and 390 px widths. Skips only when
 /// no Chromium browser is installed (see <see cref="HeadlessChromium.BrowserVariable"/>) or Bootstrap cannot be loaded
 /// from its CDN.
@@ -141,15 +142,29 @@ public sealed class TenantAccessibleNamesBrowserTests : IAsyncLifetime
                 Assert.True(label == control.Name, $"{page} expanded: {control.Key} is named \"{control.Name}\", its visible text says \"{label}\"");
         }
 
-        var settings = expanded.Single(c => c.Key == "#tenantSettingsMenuToggle");
-        Assert.Equal(Resource(culture, "Navigation.Settings"), settings.Name);
+        var setup = expanded.Single(c => c.Key == "#tenantSetupNavToggle");
+        Assert.Equal(Resource(culture, "Navigation.Group.SetupAndSettings"), setup.Name);
+        Assert.Equal("button", setup.Role);
+        Assert.Equal("false", await browser.EvaluateAsync<string>("document.getElementById('tenantSetupNavToggle').getAttribute('aria-expanded')", ct));
+
+        // Each group heading names its list (the Platforms group needs the rollout gate, which this host leaves closed).
+        foreach (var (id, key) in new[] { ("tenantNavGroupOperations", "Navigation.Group.Operations"), ("tenantNavGroupReceiptPrinting", "Navigation.Group.ReceiptPrinting") })
+        {
+            var list = (await browser.AccessibleNodesAsync($"ul[aria-labelledby=\"{id}\"]", ct)).Single();
+            Assert.Equal(Resource(culture, key), list.Name);
+        }
 
         // Collapse with the real control; every control that stays reachable keeps exactly the same name.
         await ClickAsync(browser, "#tenantSidebarToggle", ct);
         Assert.True(await browser.WaitForAsync(
             "document.body.classList.contains('sidebar-collapsed') && document.getElementById('app-sidebar-tenant').getBoundingClientRect().width <= 69",
             TimeSpan.FromSeconds(5), ct), $"{page}: the sidebar did not collapse");
+        // The rail lays out after the width changes: wait until every control is drawn again before reading the names.
+        var drawn = await browser.WaitForAsync(
+            $"[...document.querySelectorAll('#app-sidebar-tenant a[href], #app-sidebar-tenant button')].filter(e => {{ const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(e).visibility !== 'hidden'; }}).length === {expanded.Count}",
+            TimeSpan.FromSeconds(5), ct);
         var collapsed = await SidebarControlsAsync(browser, ct);
+        Assert.True(drawn, $"{page}: collapsed shows {collapsed.Count} of {expanded.Count} controls; missing: {string.Join(", ", expanded.Select(c => c.Key).Except(collapsed.Select(c => c.Key)))}");
         foreach (var control in collapsed)
         {
             AssertMeaningfulName(control, page + " collapsed");
@@ -158,13 +173,13 @@ public sealed class TenantAccessibleNamesBrowserTests : IAsyncLifetime
             Assert.True(before!.Name == control.Name, $"{page}: {control.Key} is \"{before.Name}\" expanded but \"{control.Name}\" collapsed");
         }
 
-        Assert.Equal(expanded.Count(c => !c.InSubmenu), collapsed.Count);
+        Assert.Equal(expanded.Count, collapsed.Count);
 
         var layout = await browser.EvaluateAsync<JsonElement>("""
             (() => {
               const sidebar = document.getElementById('app-sidebar-tenant'), box = sidebar.getBoundingClientRect();
-              const texts = [...sidebar.querySelectorAll('.nav-link .nav-text, .wasla-sidebar-action-btn .wasla-sidebar-action-label')]
-                .filter(t => t.closest('a, button').getBoundingClientRect().width > 0);
+              const texts = [...sidebar.querySelectorAll('.nav-link .nav-text, .wasla-sidebar-action-btn .wasla-sidebar-action-label, .wasla-sidebar-group__toggle .nav-text, .wasla-sidebar-group__label')]
+                .filter(t => { const host = t.closest('a, button'); return !host || host.getBoundingClientRect().width > 0; });
               return {
                 hidden: texts.map(t => ({ display: getComputedStyle(t).display, r: t.getBoundingClientRect() }))
                   .filter(x => x.display === 'none' || x.r.width > 1 || x.r.height > 1).length,
@@ -181,20 +196,30 @@ public sealed class TenantAccessibleNamesBrowserTests : IAsyncLifetime
         Assert.True(layout.GetProperty("scrollWidth").GetDouble() <= layout.GetProperty("clientWidth").GetDouble() + 1, $"{page}: the page scrolls sideways");
         Assert.True(layout.GetProperty("sidebarScroll").GetDouble() <= 1, $"{page}: the collapsed sidebar scrolls sideways");
 
-        // The settings menu, keyboard only: Enter opens it, its menu is named by the toggle, Logout is named, Escape closes
-        // it and returns focus to the toggle.
-        await FocusAsync(browser, "#tenantSettingsMenuToggle", ct);
+        // "Setup and settings" in the rail, keyboard only: Enter opens the group, its list is named by the toggle, its links
+        // and Logout are named and drawn as icons in the rail; Enter again closes it and focus stays on the toggle.
+        await FocusAsync(browser, "#tenantSetupNavToggle", ct);
         await browser.PressKeyAsync("Enter", shift: false, ct);
-        Assert.True(await browser.WaitForAsync("document.getElementById('tenantSettingsMenu').classList.contains('show')", TimeSpan.FromSeconds(5), ct),
-            $"{page}: Enter did not open the settings menu");
-        var menu = (await browser.AccessibleNodesAsync("#tenantSettingsMenu", ct)).Single();
-        Assert.Equal(Resource(culture, "Navigation.Settings"), menu.Name);
-        var logout = (await browser.AccessibleNodesAsync("#tenantSettingsMenu button[type=submit]", ct)).Single();
+        Assert.True(await browser.WaitForAsync(
+            "document.getElementById('tenantSetupNavToggle').getAttribute('aria-expanded') === 'true' && !document.getElementById('tenantSetupNav').hidden && document.getElementById('tenantSetupNav').getBoundingClientRect().height > 0",
+            TimeSpan.FromSeconds(5), ct), $"{page}: Enter did not open the setup group");
+        var setupList = (await browser.AccessibleNodesAsync("#tenantSetupNav", ct)).Single();
+        Assert.Equal(Resource(culture, "Navigation.Group.SetupAndSettings"), setupList.Name);
+        var setupLinks = await browser.AccessibleNodesAsync("#tenantSetupNav a[href]", ct);
+        Assert.Equal(
+            new[] { "Layout.PlatformConnections", "Layout.Branches", "Navigation.UserSettings", "Navigation.OrderSettings", "Navigation.AccountSettings" }.Select(k => Resource(culture, k)),
+            setupLinks.Select(l => l.Name));
+        var logout = (await browser.AccessibleNodesAsync("#tenantSetupNav button[type=submit]", ct)).Single();
         Assert.Equal(Resource(culture, "Account.Logout"), logout.Name);
-        await browser.PressKeyAsync("Escape", shift: false, ct);
-        Assert.True(await browser.WaitForAsync("!document.getElementById('tenantSettingsMenu').classList.contains('show')", TimeSpan.FromSeconds(5), ct),
-            $"{page}: Escape did not close the settings menu");
-        Assert.Equal("tenantSettingsMenuToggle", await FocusedIdAsync(browser, ct));
+        Assert.True(await browser.EvaluateAsync<bool>(
+            "[...document.querySelectorAll('#tenantSetupNav a[href], #tenantSetupNav button')].every(e => { const r = e.getBoundingClientRect(), s = document.getElementById('app-sidebar-tenant').getBoundingClientRect(); return r.width > 0 && r.left >= s.left - 1 && r.right <= s.right + 1; })", ct),
+            $"{page}: an item of the open setup group is not drawn inside the rail");
+        Assert.Equal("tenantSetupNavToggle", await FocusedIdAsync(browser, ct));
+        await browser.PressKeyAsync("Enter", shift: false, ct);
+        Assert.True(await browser.WaitForAsync(
+            "document.getElementById('tenantSetupNavToggle').getAttribute('aria-expanded') === 'false' && document.getElementById('tenantSetupNav').hidden",
+            TimeSpan.FromSeconds(5), ct), $"{page}: Enter did not close the setup group");
+        Assert.Equal("tenantSetupNavToggle", await FocusedIdAsync(browser, ct));
 
         // Tab walks the collapsed sidebar from its first control and leaves it: every stop is a named sidebar control.
         await FocusAsync(browser, "#tenantSidebarToggle", ct);
@@ -240,8 +265,8 @@ public sealed class TenantAccessibleNamesBrowserTests : IAsyncLifetime
 
         var visible = await browser.EvaluateAsync<JsonElement>("""
             (() => {
-              const texts = [...document.querySelectorAll('#app-sidebar-tenant .nav-link .nav-text, #app-sidebar-tenant .wasla-sidebar-action-label')]
-                .filter(t => t.closest('a, button').getBoundingClientRect().width > 0);
+              const texts = [...document.querySelectorAll('#app-sidebar-tenant .nav-link .nav-text, #app-sidebar-tenant .wasla-sidebar-action-label, #app-sidebar-tenant .wasla-sidebar-group__toggle .nav-text, #app-sidebar-tenant .wasla-sidebar-group__label')]
+                .filter(t => { const host = t.closest('a, button'); return !host || host.getBoundingClientRect().width > 0; });
               return { count: texts.length, narrow: texts.filter(t => t.getBoundingClientRect().width < 8).length,
                        scrollWidth: document.documentElement.scrollWidth, clientWidth: document.documentElement.clientWidth };
             })()
@@ -250,12 +275,28 @@ public sealed class TenantAccessibleNamesBrowserTests : IAsyncLifetime
         Assert.True(visible.GetProperty("narrow").GetInt32() == 0, $"{page}: a drawer label is hidden: {visible}");
         Assert.True(visible.GetProperty("scrollWidth").GetDouble() <= visible.GetProperty("clientWidth").GetDouble() + 1, $"{page}: the page scrolls sideways");
 
+        // Opening "Setup and settings" in the drawer keeps the drawer open and the focus on the toggle; the opened list
+        // is scrolled into the drawer's view (the foot stays fixed).
+        await FocusAsync(browser, "#tenantSetupNavToggle", ct);
+        await browser.PressKeyAsync("Enter", shift: false, ct);
+        Assert.True(await browser.WaitForAsync(
+            "document.getElementById('tenantSetupNavToggle').getAttribute('aria-expanded') === 'true' && document.body.classList.contains('wasla-nav-open') && document.activeElement.id === 'tenantSetupNavToggle'",
+            TimeSpan.FromSeconds(5), ct), $"{page}: the setup group did not open in the drawer");
+        Assert.True(await browser.EvaluateAsync<bool>("""
+            (() => {
+              const nav = document.querySelector('#app-sidebar-tenant .wasla-sidebar-nav-main').getBoundingClientRect();
+              const last = [...document.querySelectorAll('#tenantSetupNav > li')].pop().getBoundingClientRect();
+              const toggle = document.getElementById('tenantSetupNavToggle').getBoundingClientRect();
+              return toggle.top >= nav.top - 1 && (last.bottom <= nav.bottom + 1 || toggle.top <= nav.top + 1);
+            })()
+            """, ct), $"{page}: the opened setup group is not scrolled into the drawer's view");
+
         await browser.PressKeyAsync("Escape", shift: false, ct);
         Assert.True(await browser.WaitForAsync("!document.body.classList.contains('wasla-nav-open') && document.activeElement.id === 'tenantNavOpen'", TimeSpan.FromSeconds(5), ct),
             $"{page}: Escape did not close the drawer and return focus");
     }
 
-    private sealed record SidebarControl(string Key, string Name, string? Role, string Label, bool HasAriaLabel, bool InSubmenu);
+    private sealed record SidebarControl(string Key, string Name, string? Role, string Label, bool HasAriaLabel);
 
     /// <summary>
     /// The rendered links and buttons of the sidebar with their browser-computed names. Each gets a stable key (its id, or
@@ -271,12 +312,11 @@ public sealed class TenantAccessibleNamesBrowserTests : IAsyncLifetime
               return all.map(e => {
                 // The brand and the Dashboard link share a target, so a link's key also names its first class.
                 const key = e.id ? '#' + e.id
-                  : e.hasAttribute('href') ? 'a[href="' + e.getAttribute('href') + '"].' + e.classList[0] + (e.classList.contains('wasla-sidebar-nav-sub__link') ? '.sub' : '')
+                  : e.hasAttribute('href') ? 'a[href="' + e.getAttribute('href') + '"].' + e.classList[0]
                   : e.tagName.toLowerCase() + '.' + [...e.classList].filter(c => c !== 'show').join('.');
                 e.setAttribute('data-wasla-name-key', key);
                 const text = e.querySelector('.nav-text, .wasla-sidebar-action-label');
-                return { key, label: text ? text.textContent.trim() : '', aria: e.hasAttribute('aria-label') || e.hasAttribute('aria-labelledby'),
-                         sub: !!e.closest('.wasla-sidebar-nav-sub') };
+                return { key, label: text ? text.textContent.trim() : '', aria: e.hasAttribute('aria-label') || e.hasAttribute('aria-labelledby') };
               });
             })()
             """, ct);
@@ -285,7 +325,7 @@ public sealed class TenantAccessibleNamesBrowserTests : IAsyncLifetime
         Assert.Equal(controls.Count, names.Count);
         return controls.Select((c, i) => new SidebarControl(
             c.GetProperty("key").GetString()!, names[i].Name, names[i].Role, c.GetProperty("label").GetString()!,
-            c.GetProperty("aria").GetBoolean(), c.GetProperty("sub").GetBoolean())).ToList();
+            c.GetProperty("aria").GetBoolean())).ToList();
     }
 
     private static void AssertMeaningfulName(SidebarControl control, string page)

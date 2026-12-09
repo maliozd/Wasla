@@ -27,8 +27,10 @@ public sealed record TenantNavigationPermissions(
     // allowlist. Showing the link is not the check: every entry point checks the policy, the gate and the Orders assignment.
     bool CanManagePlatformStoreAndMenu = false)
 {
-    public bool CanViewAnyPrintBridgeLink => CanManagePrintBridgeDevices || CanManageDeviceSecurity;
+    /// <summary>The sidebar's "Receipt printing" group: Print Bridge devices, device setup, receipt and printer settings.</summary>
+    public bool CanViewAnyReceiptPrintingLink => CanManagePrintBridgeDevices || CanManageDeviceSecurity || CanManageTenantSettings;
 
+    /// <summary>The sidebar's "Setup and settings" group: platform connections, branch details, users, order and account settings.</summary>
     public bool CanViewAnySettingsLink =>
         CanManageOrderSettings ||
         CanManageTenantSettings ||

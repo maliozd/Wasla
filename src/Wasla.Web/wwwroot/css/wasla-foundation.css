@@ -223,24 +223,41 @@ body.wasla-tenant.wasla-app.wasla-tenant-shell .wasla-sidebar-tenant-name {
 body.wasla-tenant.wasla-app.wasla-tenant-shell .wasla-sidebar-nav-main {
   padding: 0.55rem 0.7rem 0.35rem;
   gap: 0.15rem;
+  /* Bootstrap's .nav wraps: a list taller than the sidebar would continue in a second, clipped column. It scrolls,
+     and its scrolling does not run on into the page behind it. */
+  flex-wrap: nowrap;
+  overscroll-behavior: contain;
 }
 
-body.wasla-tenant.wasla-app.wasla-tenant-shell .wasla-sidebar-nav-main .nav-link {
+body.wasla-tenant.wasla-app.wasla-tenant-shell .wasla-sidebar-nav-main > li {
+  flex-shrink: 0;
+}
+
+body.wasla-tenant.wasla-app.wasla-tenant-shell .wasla-sidebar-nav-main .nav-link,
+body.wasla-tenant.wasla-app.wasla-tenant-shell .wasla-sidebar-nav-footer .nav-link {
   min-height: 2.55rem;
+  padding-block: 0.3rem;
   border-radius: 0.5rem;
+  /* A long label (Russian, English) wraps to a second line instead of running past the sidebar's edge. The collapsed
+     rail hides the text visually and keeps it on one line. */
+  white-space: normal;
 }
 
-body.wasla-tenant.wasla-app.wasla-tenant-shell .wasla-sidebar-nav-main .nav-link i {
+body.wasla-tenant.wasla-app.wasla-tenant-shell .wasla-sidebar-nav-main .nav-link .nav-text,
+body.wasla-tenant.wasla-app.wasla-tenant-shell .wasla-sidebar-nav-footer .nav-link .nav-text {
+  line-height: 1.3;
+  overflow-wrap: break-word;
+}
+
+body.wasla-tenant.wasla-app.wasla-tenant-shell .wasla-sidebar-nav-main .nav-link i,
+body.wasla-tenant.wasla-app.wasla-tenant-shell .wasla-sidebar-nav-footer .nav-link i {
   color: var(--wasla-text-secondary);
 }
 
-body.wasla-tenant.wasla-app.wasla-tenant-shell .sidebar-menu .nav-link.active:not(.wasla-sidebar-nav-sub__link),
-body.wasla-tenant.wasla-app.wasla-tenant-shell .sidebar-menu .nav-link.active:not(.wasla-sidebar-nav-sub__link):focus,
-body.wasla-tenant.wasla-app.wasla-tenant-shell .sidebar-menu .nav-link.active:not(.wasla-sidebar-nav-sub__link):hover,
-body.wasla-tenant.wasla-app.wasla-tenant-shell .sidebar-menu .nav-link.active:not(.wasla-sidebar-nav-sub__link):focus:hover,
-body.wasla-tenant.wasla-app.wasla-tenant-shell .wasla-sidebar-settings-menu .dropdown-item.active,
-body.wasla-tenant.wasla-app.wasla-tenant-shell .wasla-sidebar-settings-menu .dropdown-item.active:hover,
-body.wasla-tenant.wasla-app.wasla-tenant-shell .wasla-sidebar-settings-menu .dropdown-item.active:focus,
+body.wasla-tenant.wasla-app.wasla-tenant-shell .sidebar-menu .nav-link.active,
+body.wasla-tenant.wasla-app.wasla-tenant-shell .sidebar-menu .nav-link.active:focus,
+body.wasla-tenant.wasla-app.wasla-tenant-shell .sidebar-menu .nav-link.active:hover,
+body.wasla-tenant.wasla-app.wasla-tenant-shell .sidebar-menu .nav-link.active:focus:hover,
 body.wasla-tenant.wasla-app.wasla-tenant-shell .wasla-sidebar-lang-menu .dropdown-item.active,
 body.wasla-tenant.wasla-app.wasla-tenant-shell .wasla-sidebar-lang-menu .dropdown-item.active:hover,
 body.wasla-tenant.wasla-app.wasla-tenant-shell .wasla-sidebar-lang-menu .dropdown-item.active:focus {
@@ -254,15 +271,14 @@ body.wasla-tenant.wasla-app.wasla-tenant-shell .wasla-sidebar-lang-menu .dropdow
   font-weight: 650;
 }
 
-/* Hover on an unselected item: top-level, group and nested links (the expanded parent of the current page too), the
-   settings and user buttons and the settings and language menu items. Only the background changes; selected items keep
-   their own background on hover. This outranks the older orange-tint hover in wasla-theme.css. */
+/* Hover on an unselected item: the links of every group, the "Setup and settings" toggle, the language and Logout
+   buttons and the language menu items. Only the background changes; selected items keep their own background on
+   hover. This outranks the older orange-tint hover in wasla-theme.css. */
 body.wasla-tenant.wasla-app.wasla-tenant-shell .sidebar-menu .nav-link:hover:not(.active),
+body.wasla-tenant.wasla-app.wasla-tenant-shell .wasla-sidebar-group__toggle:hover,
 body.wasla-tenant.wasla-app.wasla-tenant-shell .wasla-sidebar-action-btn:hover,
 body.wasla-tenant.wasla-app.wasla-tenant-shell .wasla-sidebar-action-btn:focus-visible,
 body.wasla-tenant.wasla-app.wasla-tenant-shell .wasla-sidebar-action-btn.show,
-body.wasla-tenant.wasla-app.wasla-tenant-shell .wasla-sidebar-settings-menu .dropdown-item:not(.active):hover,
-body.wasla-tenant.wasla-app.wasla-tenant-shell .wasla-sidebar-settings-menu .dropdown-item:not(.active):focus,
 body.wasla-tenant.wasla-app.wasla-tenant-shell .wasla-sidebar-lang-menu .dropdown-item:not(.active):hover,
 body.wasla-tenant.wasla-app.wasla-tenant-shell .wasla-sidebar-lang-menu .dropdown-item:not(.active):focus {
   background: var(--wasla-sidebar-hover-bg) !important;
@@ -274,80 +290,119 @@ body.wasla-tenant.wasla-app.wasla-tenant-shell .sidebar-menu .nav-link.active .n
   color: var(--wasla-text) !important;
 }
 
-body.wasla-tenant.wasla-app.wasla-tenant-shell .wasla-sidebar-nav-group,
-body.wasla-tenant.wasla-app.wasla-tenant-shell .wasla-sidebar-nav-group--open {
-  background: transparent !important;
-  border-radius: 0;
-  padding: 0;
-  margin: 0;
-  box-shadow: none;
-}
-
-body.wasla-tenant.wasla-app.wasla-tenant-shell .wasla-sidebar-nav-group__head {
-  font-weight: 600;
-}
-
-body.wasla-tenant.wasla-app.wasla-tenant-shell .wasla-sidebar-nav-parent--current,
-body.wasla-tenant.wasla-app.wasla-tenant-shell .wasla-sidebar-nav-parent--current:hover,
-body.wasla-tenant.wasla-app.wasla-tenant-shell .wasla-sidebar-nav-parent--current:focus,
-body.wasla-tenant.wasla-app.wasla-tenant-shell .wasla-sidebar-settings-toggle.wasla-sidebar-nav-parent--current,
-body.wasla-tenant.wasla-app.wasla-tenant-shell .wasla-sidebar-settings-toggle.wasla-sidebar-nav-parent--current:hover,
-body.wasla-tenant.wasla-app.wasla-tenant-shell .wasla-sidebar-settings-toggle.wasla-sidebar-nav-parent--current:focus-visible {
-  background: transparent !important;
-  color: var(--wasla-text) !important;
-  border-inline-start: 0 !important;
-  border-inline-end: 0 !important;
-  box-shadow: none;
-  font-weight: 650;
-}
-
-body.wasla-tenant.wasla-app.wasla-tenant-shell .wasla-sidebar-nav-parent--current i,
-body.wasla-tenant.wasla-app.wasla-tenant-shell .wasla-sidebar-nav-parent--current .nav-text,
-body.wasla-tenant.wasla-app.wasla-tenant-shell .wasla-sidebar-settings-toggle.wasla-sidebar-nav-parent--current i,
-body.wasla-tenant.wasla-app.wasla-tenant-shell .wasla-sidebar-settings-toggle.wasla-sidebar-nav-parent--current .nav-text,
-body.wasla-tenant.wasla-app.wasla-tenant-shell .wasla-sidebar-settings-toggle.wasla-sidebar-nav-parent--current .wasla-sidebar-action-label {
-  color: var(--wasla-text) !important;
-}
-
-body.wasla-tenant.wasla-app.wasla-tenant-shell .wasla-sidebar-nav-sub {
+/*
+  Navigation groups: Operations, Platforms, Receipt printing (a heading and their links) and "Setup and settings", a
+  disclosure button whose links open below it. A group without a link the user may open is not rendered.
+*/
+body.wasla-tenant.wasla-app.wasla-tenant-shell .wasla-sidebar-group {
   list-style: none;
-  margin: 0.1rem 0 0.15rem;
-  margin-inline-start: 1.15rem;
+  margin: 0;
   padding: 0;
-  padding-inline-start: 0.55rem;
-  border: 0;
-  border-inline-start: 1px solid var(--wasla-border);
 }
 
-body.wasla-tenant.wasla-app.wasla-tenant-shell .sidebar-menu .wasla-sidebar-nav-sub__link {
-  min-height: 2.375rem;
-  padding-block: 0.25rem !important;
-  padding-inline: 0.6rem !important;
-  border-radius: 0.45rem;
-  font-size: 0.875rem;
+body.wasla-tenant.wasla-app.wasla-tenant-shell .wasla-sidebar-group + .wasla-sidebar-group {
+  margin-top: 0.35rem;
+}
+
+body.wasla-tenant.wasla-app.wasla-tenant-shell .wasla-sidebar-group__label {
+  display: block;
+  padding: 0.6rem 0.625rem 0.25rem;
+  /* Darker than the muted text: 12 px labels keep WCAG AA contrast on the sidebar. */
+  color: color-mix(in srgb, var(--wasla-text-secondary) 75%, var(--wasla-text));
+  font-size: 0.75rem;
   font-weight: 500;
-  box-shadow: none;
+  line-height: 1.35;
 }
 
-body.wasla-tenant.wasla-app.wasla-tenant-shell .sidebar-menu .wasla-sidebar-nav-sub__link:hover,
-body.wasla-tenant.wasla-app.wasla-tenant-shell .sidebar-menu .wasla-sidebar-nav-sub__link:focus-visible {
-  background: var(--wasla-sidebar-hover-bg);
+body.wasla-tenant.wasla-app.wasla-tenant-shell .wasla-sidebar-group__links {
+  display: flex;
+  flex-direction: column;
+  flex-wrap: nowrap;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+body.wasla-tenant.wasla-app.wasla-tenant-shell .wasla-sidebar-group__links[hidden] {
+  display: none !important;
+}
+
+body.wasla-tenant.wasla-app.wasla-tenant-shell .wasla-sidebar-group__toggle {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  width: 100%;
+  min-height: 2.25rem;
+  margin-top: 0.25rem;
+  padding: 0.35rem 0.625rem;
+  border: 0;
+  border-radius: 0.5rem;
+  background: transparent;
+  color: color-mix(in srgb, var(--wasla-text-secondary) 75%, var(--wasla-text));
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1.35;
+  text-align: start;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+body.wasla-tenant.wasla-app.wasla-tenant-shell .wasla-sidebar-group__toggle:hover,
+body.wasla-tenant.wasla-app.wasla-tenant-shell .wasla-sidebar-group__toggle[aria-expanded="true"] {
   color: var(--wasla-text);
 }
 
-body.wasla-tenant.wasla-app.wasla-tenant-shell .sidebar-menu .wasla-sidebar-nav-sub__link.active,
-body.wasla-tenant.wasla-app.wasla-tenant-shell .sidebar-menu .wasla-sidebar-nav-sub__link.active:hover,
-body.wasla-tenant.wasla-app.wasla-tenant-shell .sidebar-menu .wasla-sidebar-nav-sub__link.active:focus-visible,
-body.wasla-tenant.wasla-app.wasla-tenant-shell.sidebar-collapsed .sidebar-menu .wasla-sidebar-nav-sub__link.active {
-  background: var(--wasla-sidebar-selected-bg) !important;
-  color: var(--wasla-text) !important;
-  font-weight: 650;
-  border: 0 !important;
-  border-inline-start: 3px solid var(--wasla-accent) !important;
-  border-radius: 0.45rem;
-  box-shadow: none !important;
-  padding-inline-start: calc(0.6rem - 3px) !important;
-  padding-inline-end: 0.6rem !important;
+body.wasla-tenant.wasla-app.wasla-tenant-shell .wasla-sidebar-group__toggle-text {
+  min-width: 0;
+}
+
+/* The icon stands for the group only in the collapsed rail, where the label is hidden. */
+body.wasla-tenant.wasla-app.wasla-tenant-shell .wasla-sidebar-group__icon {
+  display: none;
+  font-size: 1.125rem;
+  width: 1.125rem;
+  flex-shrink: 0;
+  text-align: center;
+}
+
+/* Down when open; toward the reading direction's end when closed. */
+body.wasla-tenant.wasla-app.wasla-tenant-shell .wasla-sidebar-group__chevron {
+  margin-inline-start: auto;
+  flex-shrink: 0;
+  font-size: 0.875rem;
+  transition: transform 0.15s ease;
+}
+
+body.wasla-tenant.wasla-app.wasla-tenant-shell .wasla-sidebar-group__toggle[aria-expanded="false"] .wasla-sidebar-group__chevron {
+  transform: rotate(-90deg);
+}
+
+html[dir="rtl"] body.wasla-tenant.wasla-app.wasla-tenant-shell .wasla-sidebar-group__toggle[aria-expanded="false"] .wasla-sidebar-group__chevron {
+  transform: rotate(90deg);
+}
+
+/* Logout, the last item of "Setup and settings": a form button drawn as a link, in the danger text colour. */
+body.wasla-tenant.wasla-app.wasla-tenant-shell .wasla-sidebar-logout-item form {
+  margin: 0;
+}
+
+body.wasla-tenant.wasla-app.wasla-tenant-shell .sidebar-menu .nav-link.wasla-sidebar-logout {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  text-align: start;
+}
+
+body.wasla-tenant.wasla-app.wasla-tenant-shell .sidebar-menu .nav-link.wasla-sidebar-logout,
+body.wasla-tenant.wasla-app.wasla-tenant-shell .sidebar-menu .nav-link.wasla-sidebar-logout i,
+body.wasla-tenant.wasla-app.wasla-tenant-shell .sidebar-menu .nav-link.wasla-sidebar-logout .nav-text {
+  color: var(--wasla-danger) !important;
+}
+
+/* Help and guides, at the top of the fixed foot. */
+body.wasla-tenant.wasla-app.wasla-tenant-shell .wasla-sidebar-nav-footer {
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
 body.wasla-tenant.wasla-app.wasla-tenant-shell .wasla-sidebar-bottom {
@@ -359,14 +414,6 @@ body.wasla-tenant.wasla-app.wasla-tenant-shell .wasla-sidebar-bottom {
 body.wasla-tenant.wasla-app.wasla-tenant-shell .wasla-sidebar-user {
   background: color-mix(in srgb, var(--wasla-surface) 80%, transparent);
   color: var(--wasla-text-secondary) !important;
-}
-
-body.wasla-tenant.wasla-app.wasla-tenant-shell .wasla-sidebar-settings-toggle.active,
-body.wasla-tenant.wasla-app.wasla-tenant-shell .wasla-sidebar-settings-toggle.active:hover,
-body.wasla-tenant.wasla-app.wasla-tenant-shell .wasla-sidebar-settings-toggle.active:focus-visible {
-  background: transparent !important;
-  color: var(--wasla-text) !important;
-  border-inline-start: 0 !important;
 }
 
 /* Collapsed rail: the full logo shrinks to the rail width instead of widening the sidebar. */
@@ -393,8 +440,7 @@ body.wasla-tenant.wasla-app.wasla-tenant-shell.sidebar-collapsed .wasla-sidebar-
 }
 
 body.wasla-tenant.wasla-app.wasla-tenant-shell.sidebar-collapsed .app-sidebar .nav-link.active,
-body.wasla-tenant.wasla-app.wasla-tenant-shell.sidebar-collapsed .app-sidebar .nav-link.active i,
-body.wasla-tenant.wasla-app.wasla-tenant-shell.sidebar-collapsed .wasla-sidebar-settings-toggle.wasla-sidebar-nav-parent--current {
+body.wasla-tenant.wasla-app.wasla-tenant-shell.sidebar-collapsed .app-sidebar .nav-link.active i {
   background: var(--wasla-sidebar-selected-bg) !important;
   color: var(--wasla-text) !important;
   border-inline-start: 0;
@@ -404,10 +450,6 @@ body.wasla-tenant.wasla-app.wasla-tenant-shell.sidebar-collapsed .wasla-sidebar-
 .wasla-tenant-nav-bar,
 .wasla-tenant-nav-close,
 .wasla-tenant-nav-backdrop {
-  display: none;
-}
-
-body.wasla-tenant.wasla-app.wasla-tenant-shell.sidebar-collapsed .wasla-sidebar-nav-sub {
   display: none;
 }
 
@@ -654,10 +696,6 @@ body.wasla-tenant.wasla-app.wasla-tenant-shell .wasla-connections {
     display: block !important;
   }
 
-  body.wasla-tenant.wasla-app.wasla-tenant-shell.sidebar-collapsed .wasla-sidebar-nav-sub {
-    display: block;
-  }
-
   body.wasla-tenant.wasla-app.wasla-tenant-shell.sidebar-collapsed .app-sidebar .nav-link,
   body.wasla-tenant.wasla-app.wasla-tenant-shell.sidebar-collapsed .wasla-sidebar-action-btn,
   body.wasla-tenant.wasla-app.wasla-tenant-shell.sidebar-collapsed .wasla-sidebar-user {
@@ -667,6 +705,10 @@ body.wasla-tenant.wasla-app.wasla-tenant-shell .wasla-connections {
 
   body.wasla-tenant.wasla-app.wasla-tenant-shell.sidebar-collapsed .wasla-sidebar-action-btn::after {
     display: block;
+  }
+
+  body.wasla-tenant.wasla-app.wasla-tenant-shell .wasla-sidebar-group__toggle {
+    min-height: 2.75rem;
   }
 }
 
@@ -710,7 +752,8 @@ body.wasla-tenant.wasla-app.wasla-tenant-shell .wasla-connections {
     hidden (Bootstrap's visually-hidden technique), never display:none, which would leave the control unnamed (WAS-132).
   */
   body.wasla-tenant.wasla-app.wasla-tenant-shell.sidebar-collapsed .app-sidebar .nav-text,
-  body.wasla-tenant.wasla-app.wasla-tenant-shell.sidebar-collapsed .wasla-sidebar-action-label {
+  body.wasla-tenant.wasla-app.wasla-tenant-shell.sidebar-collapsed .wasla-sidebar-action-label,
+  body.wasla-tenant.wasla-app.wasla-tenant-shell.sidebar-collapsed .wasla-sidebar-group__label {
     position: absolute !important;
     width: 1px !important;
     height: 1px !important;
@@ -720,6 +763,28 @@ body.wasla-tenant.wasla-app.wasla-tenant-shell .wasla-connections {
     clip: rect(0, 0, 0, 0) !important;
     white-space: nowrap !important;
     border: 0 !important;
+  }
+
+  body.wasla-tenant.wasla-app.wasla-tenant-shell.sidebar-collapsed .wasla-sidebar-group + .wasla-sidebar-group {
+    margin-top: 0.35rem;
+    padding-top: 0.35rem;
+    border-top: 1px solid var(--wasla-border);
+  }
+
+  body.wasla-tenant.wasla-app.wasla-tenant-shell.sidebar-collapsed .wasla-sidebar-group__toggle {
+    justify-content: center;
+    min-height: 2.55rem;
+    margin-top: 0;
+    padding-inline: 0.5rem;
+    color: var(--wasla-text-secondary);
+  }
+
+  body.wasla-tenant.wasla-app.wasla-tenant-shell.sidebar-collapsed .wasla-sidebar-group__icon {
+    display: inline-block;
+  }
+
+  body.wasla-tenant.wasla-app.wasla-tenant-shell.sidebar-collapsed .wasla-sidebar-group__chevron {
+    display: none;
   }
 
   html[dir="ltr"] body.wasla-tenant.wasla-app.wasla-tenant-shell .app-main,
@@ -1943,6 +2008,8 @@ body.wasla-tenant.wasla-app.wasla-tenant-shell .wasla-connections {
   body.wasla-tenant.wasla-app.wasla-tenant-shell .wasla-sidebar-action-btn,
   body.wasla-tenant.wasla-app.wasla-tenant-shell .wasla-sidebar-icon-btn,
   body.wasla-tenant.wasla-app.wasla-tenant-shell .wasla-sidebar-collapse-btn,
+  body.wasla-tenant.wasla-app.wasla-tenant-shell .wasla-sidebar-group__toggle,
+  body.wasla-tenant.wasla-app.wasla-tenant-shell .wasla-sidebar-group__chevron,
   body.wasla-tenant.wasla-app.wasla-tenant-shell .wasla-tenant-nav-backdrop,
   .wasla-btn {
     transition: none !important;
