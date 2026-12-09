@@ -4618,8 +4618,8 @@
   <data name="Pricing.PricePerMonth" xml:space="preserve"><value>{0} / месяц</value></data>
   <data name="Pricing.PricePerYear" xml:space="preserve"><value>{0} / год</value></data>
   <data name="Pricing.YearlySaving" xml:space="preserve"><value>Годовая оплата на {0} меньше 12 ежемесячных платежей.</value></data>
-  <data name="PlatformMenu.OpenLink" xml:space="preserve"><value>Открыть меню</value></data>
-  <data name="PlatformMenu.OpenLinkLabel" xml:space="preserve"><value>Открыть меню: {0}</value></data>
+  <data name="PlatformMenu.OpenLink" xml:space="preserve"><value>Открыть меню товаров</value></data>
+  <data name="PlatformMenu.OpenLinkLabel" xml:space="preserve"><value>Открыть меню товаров: {0}</value></data>
   <data name="PlatformMenu.Title" xml:space="preserve"><value>Меню</value></data>
   <data name="PlatformMenu.Description" xml:space="preserve"><value>Статус продажи каждого товара показан так, как его сообщает платформа. Изменения отправляются на платформу по одному товару.</value></data>
   <data name="PlatformMenu.Refresh" xml:space="preserve"><value>Обновить</value></data>

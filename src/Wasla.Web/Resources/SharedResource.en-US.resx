@@ -4192,8 +4192,8 @@
   <data name="Pricing.PricePerMonth" xml:space="preserve"><value>{0} / month</value></data>
   <data name="Pricing.PricePerYear" xml:space="preserve"><value>{0} / year</value></data>
   <data name="Pricing.YearlySaving" xml:space="preserve"><value>Yearly billing costs {0} less than 12 monthly payments.</value></data>
-  <data name="PlatformMenu.OpenLink" xml:space="preserve"><value>Open the menu</value></data>
-  <data name="PlatformMenu.OpenLinkLabel" xml:space="preserve"><value>Open the menu: {0}</value></data>
+  <data name="PlatformMenu.OpenLink" xml:space="preserve"><value>Open the product menu</value></data>
+  <data name="PlatformMenu.OpenLinkLabel" xml:space="preserve"><value>Open the product menu: {0}</value></data>
   <data name="PlatformMenu.Title" xml:space="preserve"><value>Menu</value></data>
   <data name="PlatformMenu.Description" xml:space="preserve"><value>Each product's sale status as the platform reports it. Changes are sent to the platform one product at a time.</value></data>
   <data name="PlatformMenu.Refresh" xml:space="preserve"><value>Refresh</value></data>

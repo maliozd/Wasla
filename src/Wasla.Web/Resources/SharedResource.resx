@@ -1840,8 +1840,8 @@
   <data name="Pricing.YearlySaving" xml:space="preserve">
     <value>Yıllık ödeme, 12 aylık ödemeden {0} daha az.</value>
   </data>
-  <data name="PlatformMenu.OpenLink" xml:space="preserve"><value>Menüyü aç</value></data>
-  <data name="PlatformMenu.OpenLinkLabel" xml:space="preserve"><value>Menüyü aç: {0}</value></data>
+  <data name="PlatformMenu.OpenLink" xml:space="preserve"><value>Ürün menüsünü aç</value></data>
+  <data name="PlatformMenu.OpenLinkLabel" xml:space="preserve"><value>Ürün menüsünü aç: {0}</value></data>
   <data name="PlatformMenu.Title" xml:space="preserve"><value>Menü</value></data>
   <data name="PlatformMenu.Description" xml:space="preserve"><value>Her ürünün satış durumu, platformun bildirdiği şekilde gösterilir. Değişiklikler platforma ürün ürün gönderilir.</value></data>
   <data name="PlatformMenu.Refresh" xml:space="preserve"><value>Yenile</value></data>

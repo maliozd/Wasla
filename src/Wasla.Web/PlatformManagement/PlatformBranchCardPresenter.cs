@@ -3,6 +3,7 @@ using Wasla.Application.Orders;
 using Wasla.Application.Time;
 using Wasla.Domain.Enums;
 using Wasla.Web.Models.PlatformManagement;
+using Wasla.Web.Models.Reports;
 using Wasla.Web.Models.Ui;
 
 namespace Wasla.Web.PlatformManagement;
@@ -171,13 +172,11 @@ public static class PlatformBranchCardPresenter
         _ => PlatformBranchText.ReadFailedUnavailable
     };
 
-    /// <summary>The platform's localized name, as the order screens name it.</summary>
-    public static string PlatformNameKey(FoodPlatform platform) => platform switch
-    {
-        FoodPlatform.Yemeksepeti => "Orders.PlatformYemeksepeti",
-        FoodPlatform.GetirYemek => "Orders.PlatformGetirYemek",
-        _ => "Orders.PlatformTrendyolYemek"
-    };
+    /// <summary>
+    /// The resource key of the platform's name on the branch screen: the name the platform menu and the reports use, so
+    /// the Trendyol platform reads Trendyol GO.
+    /// </summary>
+    public static string PlatformNameKey(FoodPlatform platform) => ReportFormat.PlatformKey(platform);
 
     /// <summary>A stored UTC time as the tenant pages show it: Turkey local time, the date only when it is not today.</summary>
     public static ReceivedAtTimeModel Time(DateTime utc)

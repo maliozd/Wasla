@@ -65,7 +65,7 @@
                 <div class="wasla-surface wasla-branch-card">
                     <header class="wasla-branch-card__header">
                         <span class="wasla-branch-card__logo" aria-hidden="true">
-                            @await Html.PartialAsync("_PlatformBadge", ((object?)connection.Platform, (string?)null))
+                            @await Html.PartialAsync("_PlatformBadge", ((object?)connection.Platform, (string?)platformName))
                         </span>
                         <h2 id="@titleId" class="wasla-branch-card__title" tabindex="-1" data-branch-title>@platformName</h2>
                         <button type="button"
@@ -134,7 +134,7 @@
                         var platformName = L[PlatformBranchCardPresenter.PlatformNameKey(connection.Platform)].Value;
                         <li class="wasla-branch-others__item" data-connection-id="@connection.ConnectionId">
                             <span class="wasla-branch-others__logo" aria-hidden="true">
-                                @await Html.PartialAsync("_PlatformBadge", ((object?)connection.Platform, (string?)null))
+                                @await Html.PartialAsync("_PlatformBadge", ((object?)connection.Platform, (string?)platformName))
                             </span>
                             <div class="wasla-branch-others__text">
                                 <span class="visually-hidden">@platformName</span>
