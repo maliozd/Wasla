@@ -1,9 +1,10 @@
 @model Wasla.Web.Models.PlatformManagement.PlatformBranchCardBodyViewModel
 @using System.Globalization
 @using Wasla.Web.PlatformManagement
-@* The branch card's body after a provider read (WAS-273): the status region and the weekly working hours, read only. *@
+@* The branch card's body after a provider read (WAS-273): the branch's name, the status region and the weekly working
+   hours, read only. The page's script moves the hours part into the hours card beside the menu entry; the rest stays
+   in the branch card. *@
 @{
-    var hoursId = $"branch-{Model.Status.ConnectionId:N}-hours";
     var days = CultureInfo.CurrentUICulture.DateTimeFormat;
 }
 <div class="wasla-branch-card__content" data-branch-part="body">
@@ -11,15 +12,13 @@
     {
         <p class="wasla-branch-card__name">
             <span class="wasla-branch-card__label">@L["PlatformManagement.Branch.Name"]</span>
-            <span dir="auto" data-branch-name>@Model.BranchName</span>
+            <span class="wasla-branch-card__branch" dir="auto" data-branch-name>@Model.BranchName</span>
         </p>
     }
 
     @await Html.PartialAsync("~/Areas/Tenant/Views/PlatformManagement/_BranchStatus.cshtml", Model.Status)
 
-    <section class="wasla-branch-hours" aria-labelledby="@hoursId">
-        <h3 class="wasla-branch-hours__title" id="@hoursId">@L["PlatformManagement.Branch.Hours"]</h3>
-        <p class="wasla-branch-hours__note">@L["PlatformManagement.Branch.HoursReadOnly"]</p>
+    <div class="wasla-branch-hours__part" data-branch-hours-part>
         @if (!Model.HoursRead)
         {
             <p class="wasla-branch-hours__empty" data-branch-hours="not-read">@L["PlatformManagement.Branch.HoursNotRead"]</p>
@@ -40,8 +39,15 @@
                 <tbody>
                     @foreach (var day in Model.Hours)
                     {
+                        var today = day.Day == Model.Today;
                         <tr data-branch-day="@day.Day">
-                            <th scope="row">@days.GetDayName(day.Day)</th>
+                            <th scope="row">
+                                <span class="wasla-branch-hours__day" aria-current="@(today ? "date" : null)">@days.GetDayName(day.Day)</span>
+                                @if (today)
+                                {
+                                    <span class="wasla-branch-hours__today">@L["PlatformManagement.Branch.HoursToday"]</span>
+                                }
+                            </th>
                             <td>
                                 @if (day.Shifts.Count == 0)
                                 {
@@ -68,5 +74,5 @@
                 </tbody>
             </table>
         }
-    </section>
+    </div>
 </div>

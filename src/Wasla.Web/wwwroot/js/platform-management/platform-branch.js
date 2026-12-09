@@ -9,8 +9,9 @@
 //   after its following stopped at followMaxMs while the tab was hidden or the network was down.
 //   Open posts the card's form at once; Close asks first in the shared confirmation dialog (wasla-confirm.js). The form
 //   carries the idempotency key the server rendered, so a repeated post of the same form is one command.
-//   The server answers HTML: a read replaces the card's body, a command its status region. The listeners live on the
-//   page root and are added once, so replacing a card's content never adds another.
+//   The server answers HTML: a read replaces the card's body, a command its status region. The working hours that come
+//   with a body move into their own card beside the menu entry. The listeners live on the page root and are added once,
+//   so replacing a card's content never adds another.
 //   Every sentence comes from window.waslaPlatformBranchOptions.messages (SharedResource); none is written here.
 (function (global) {
   "use strict";
@@ -80,6 +81,20 @@
     stateOf(card).watchers.forEach(function (watcher) { watcher(); });
   }
 
+  // The working hours arrive with the branch's body but are shown in their own card beside the menu entry: whenever the
+  // body is replaced, its hours part moves there. A body without one (a notice: the connection can no longer be
+  // managed) empties and hides that card.
+  function replaceBody(card, body, part) {
+    body.replaceChildren(part);
+    const slot = card.querySelector("[data-branch-hours-slot]");
+    if (!slot) return;
+    const hours = part.querySelector("[data-branch-hours-part]");
+    if (hours) slot.replaceChildren(hours);
+    else slot.replaceChildren();
+    const holder = slot.closest("[data-branch-hours-card]");
+    if (holder) holder.hidden = !hours;
+  }
+
   function showProblem(container, text) {
     if (!container) return;
     const loading = container.querySelector("[data-branch-loading]");
@@ -136,7 +151,7 @@
     }
 
     const focused = focusedAction(card);
-    body.replaceChildren(part);
+    replaceBody(card, body, part);
     restoreFocus(card, focused);
     contentChanged(card);
     if (announceResult) announce(announcementOf(part));
@@ -228,7 +243,7 @@
       region.replaceWith(part);
     } else {
       const body = card.querySelector("[data-branch-body]");
-      if (body) body.replaceChildren(part);
+      if (body) replaceBody(card, body, part);
     }
     restoreFocus(card, focused);
     contentChanged(card);
@@ -311,7 +326,7 @@
       region.replaceWith(part);
     } else {
       const body = card.querySelector("[data-branch-body]");
-      if (body) body.replaceChildren(part);
+      if (body) replaceBody(card, body, part);
     }
     restoreFocus(card, focused);
     contentChanged(card);

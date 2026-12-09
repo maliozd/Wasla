@@ -4618,8 +4618,8 @@
   <data name="Pricing.PricePerMonth" xml:space="preserve"><value>{0} / месяц</value></data>
   <data name="Pricing.PricePerYear" xml:space="preserve"><value>{0} / год</value></data>
   <data name="Pricing.YearlySaving" xml:space="preserve"><value>Годовая оплата на {0} меньше 12 ежемесячных платежей.</value></data>
-  <data name="PlatformMenu.OpenLink" xml:space="preserve"><value>Меню и статус продажи</value></data>
-  <data name="PlatformMenu.OpenLinkLabel" xml:space="preserve"><value>Меню и статус продажи: {0}</value></data>
+  <data name="PlatformMenu.OpenLink" xml:space="preserve"><value>Открыть меню</value></data>
+  <data name="PlatformMenu.OpenLinkLabel" xml:space="preserve"><value>Открыть меню: {0}</value></data>
   <data name="PlatformMenu.Title" xml:space="preserve"><value>Меню</value></data>
   <data name="PlatformMenu.Description" xml:space="preserve"><value>Статус продажи каждого товара показан так, как его сообщает платформа. Изменения отправляются на платформу по одному товару.</value></data>
   <data name="PlatformMenu.Refresh" xml:space="preserve"><value>Обновить</value></data>
@@ -5520,7 +5520,7 @@
   <data name="PlatformManagement.Branch.RefreshLabel" xml:space="preserve"><value>Обновить статус филиала {0}</value></data>
   <data name="PlatformManagement.Branch.RefreshFailed" xml:space="preserve"><value>Не удалось обновить статус филиала. Повторите попытку.</value></data>
   <data name="PlatformManagement.Branch.Name" xml:space="preserve"><value>Филиал</value></data>
-  <data name="PlatformManagement.Branch.StatusLabel" xml:space="preserve"><value>Статус филиала</value></data>
+  <data name="PlatformManagement.Branch.StatusLabel" xml:space="preserve"><value>Статус на платформе</value></data>
   <data name="PlatformManagement.Branch.StatusSummary" xml:space="preserve"><value>Статус филиала: {0}</value></data>
   <data name="PlatformManagement.Branch.Open" xml:space="preserve"><value>Открыт</value></data>
   <data name="PlatformManagement.Branch.Closed" xml:space="preserve"><value>Закрыт</value></data>
@@ -5552,6 +5552,29 @@
   <data name="PlatformManagement.Branch.HoursNextDay" xml:space="preserve"><value>на следующий день</value></data>
   <data name="PlatformManagement.Branch.HoursUnavailable" xml:space="preserve"><value>Платформа не сообщила часы работы.</value></data>
   <data name="PlatformManagement.Branch.HoursNotRead" xml:space="preserve"><value>Часы работы показываются после того, как статус филиала прочитан с платформы.</value></data>
+  <data name="PlatformManagement.Branch.NextAction" xml:space="preserve"><value>Следующее действие</value></data>
+  <data name="PlatformManagement.Branch.OpenMeaning" xml:space="preserve"><value>{0} может отправлять этому филиалу новые заказы.</value></data>
+  <data name="PlatformManagement.Branch.ClosedMeaning" xml:space="preserve"><value>{0} не отправляет этому филиалу новые заказы.</value></data>
+  <data name="PlatformManagement.Branch.UnknownMeaning" xml:space="preserve"><value>Wasla не знает статус филиала на {0}.</value></data>
+  <data name="PlatformManagement.Branch.HintOpen" xml:space="preserve"><value>После открытия заказы с этой платформы снова могут поступать. Запрос на открытие отправляется без подтверждения.</value></data>
+  <data name="PlatformManagement.Branch.HintClose" xml:space="preserve"><value>После закрытия новые заказы с этой платформы не поступают. Перед отправкой нужно подтверждение.</value></data>
+  <data name="PlatformManagement.Branch.HintBoth" xml:space="preserve"><value>Доступны оба действия, так как статус неизвестен. Перед закрытием нужно подтверждение.</value></data>
+  <data name="PlatformManagement.Branch.HintUnderWay" xml:space="preserve"><value>Пока идёт проверка, новый запрос для этого филиала отправить нельзя.</value></data>
+  <data name="PlatformManagement.Branch.HintPressAgain" xml:space="preserve"><value>Результат предыдущего запроса не подтверждён; повторное нажатие отправляет новый запрос.</value></data>
+  <data name="PlatformManagement.Branch.Trail.Verification" xml:space="preserve"><value>Проверка платформой</value></data>
+  <data name="PlatformManagement.Branch.Trail.Sending" xml:space="preserve"><value>Запрос отправляется</value></data>
+  <data name="PlatformManagement.Branch.Trail.Awaiting" xml:space="preserve"><value>Ожидание; Wasla проверяет снова</value></data>
+  <data name="PlatformManagement.Branch.Trail.Verified" xml:space="preserve"><value>Подтверждено платформой</value></data>
+  <data name="PlatformManagement.Branch.Trail.Uncertain" xml:space="preserve"><value>Не удалось подтвердить</value></data>
+  <data name="PlatformManagement.Branch.Trail.UncertainNote" xml:space="preserve"><value>Автоматическая проверка завершена</value></data>
+  <data name="PlatformManagement.Branch.Trail.Failed" xml:space="preserve"><value>Платформа не применила</value></data>
+  <data name="PlatformManagement.Branch.Trail.Ended" xml:space="preserve"><value>Завершён без ответа платформы</value></data>
+  <data name="PlatformManagement.Branch.Trail.LastCheck" xml:space="preserve"><value>Последняя проверка</value></data>
+  <data name="PlatformManagement.Branch.HoursChange" xml:space="preserve"><value>Чтобы изменить их, используйте панель продавца {0}.</value></data>
+  <data name="PlatformManagement.Branch.HoursToday" xml:space="preserve"><value>Сегодня</value></data>
+  <data name="PlatformManagement.Menu.Title" xml:space="preserve"><value>Меню и товары</value></data>
+  <data name="PlatformManagement.Menu.Description" xml:space="preserve"><value>Найдите товар и снимите его с продажи или верните в продажу — по одному. Каждое изменение проверяется повторным чтением платформы.</value></data>
+  <data name="PlatformManagement.OtherPlatforms" xml:space="preserve"><value>Другие платформы</value></data>
   <data name="Navigation.Group.Operations" xml:space="preserve">
     <value>Работа</value>
   </data>

@@ -328,7 +328,11 @@ public sealed partial class PlatformBranchCardWebTests
             var page = await AssertOkAsync(web, await user.GetAsync("/platform-management"));
 
             Assert.Contains($"data-read-url=\"{CardPath(ConnectionId)}\"", page, StringComparison.Ordinal);
-            Assert.Equal(2, CardFrames().Matches(page).Count);
+            // The managed connection gets a branch card; the inactive one is listed apart, with its notice.
+            Assert.Single(CardFrames().Matches(page));
+            Assert.Single(OtherConnections().Matches(page));
+            // The connections page admits the Owner only, so only the Owner is offered its link beside the list.
+            Assert.Equal(role == UserRole.Owner, page.Contains("<a class=\"wasla-btn wasla-btn--quiet\" href=\"/platform-connections\">", StringComparison.Ordinal));
             Assert.Contains("This platform connection is inactive.", page, StringComparison.Ordinal);
             Assert.Contains("href=\"/platform-management\"", page, StringComparison.Ordinal);
             // The page itself reads no provider; each card reads its branch over HTTP.
@@ -542,6 +546,9 @@ public sealed partial class PlatformBranchCardWebTests
     [GeneratedRegex("data-branch-next-day")]
     private static partial Regex NextDayMarks();
 
-    [GeneratedRegex("<section class=\"wasla-surface wasla-branch-card\"")]
+    [GeneratedRegex("<section class=\"wasla-branch\"[^>]*data-branch-card")]
     private static partial Regex CardFrames();
+
+    [GeneratedRegex("<li class=\"wasla-branch-others__item\" data-connection-id=")]
+    private static partial Regex OtherConnections();
 }

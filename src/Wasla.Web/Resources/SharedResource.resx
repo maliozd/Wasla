@@ -1840,8 +1840,8 @@
   <data name="Pricing.YearlySaving" xml:space="preserve">
     <value>Yıllık ödeme, 12 aylık ödemeden {0} daha az.</value>
   </data>
-  <data name="PlatformMenu.OpenLink" xml:space="preserve"><value>Menü ve satış durumu</value></data>
-  <data name="PlatformMenu.OpenLinkLabel" xml:space="preserve"><value>Menü ve satış durumu: {0}</value></data>
+  <data name="PlatformMenu.OpenLink" xml:space="preserve"><value>Menüyü aç</value></data>
+  <data name="PlatformMenu.OpenLinkLabel" xml:space="preserve"><value>Menüyü aç: {0}</value></data>
   <data name="PlatformMenu.Title" xml:space="preserve"><value>Menü</value></data>
   <data name="PlatformMenu.Description" xml:space="preserve"><value>Her ürünün satış durumu, platformun bildirdiği şekilde gösterilir. Değişiklikler platforma ürün ürün gönderilir.</value></data>
   <data name="PlatformMenu.Refresh" xml:space="preserve"><value>Yenile</value></data>
@@ -2726,12 +2726,12 @@
   <data name="PlatformManagement.Branch.RefreshLabel" xml:space="preserve"><value>{0} şube durumunu yenile</value></data>
   <data name="PlatformManagement.Branch.RefreshFailed" xml:space="preserve"><value>Şube durumu yenilenemedi. Yeniden deneyin.</value></data>
   <data name="PlatformManagement.Branch.Name" xml:space="preserve"><value>Şube</value></data>
-  <data name="PlatformManagement.Branch.StatusLabel" xml:space="preserve"><value>Şube durumu</value></data>
+  <data name="PlatformManagement.Branch.StatusLabel" xml:space="preserve"><value>Platformdaki durum</value></data>
   <data name="PlatformManagement.Branch.StatusSummary" xml:space="preserve"><value>Şube durumu: {0}</value></data>
   <data name="PlatformManagement.Branch.Open" xml:space="preserve"><value>Açık</value></data>
   <data name="PlatformManagement.Branch.Closed" xml:space="preserve"><value>Kapalı</value></data>
   <data name="PlatformManagement.Branch.Unknown" xml:space="preserve"><value>Bilinmiyor</value></data>
-  <data name="PlatformManagement.Branch.ReadAt" xml:space="preserve"><value>Okunma zamanı</value></data>
+  <data name="PlatformManagement.Branch.ReadAt" xml:space="preserve"><value>Platformdan okundu</value></data>
   <data name="PlatformManagement.Branch.LastRead" xml:space="preserve"><value>Platformdan son okunma zamanı</value></data>
   <data name="PlatformManagement.Branch.NeverRead" xml:space="preserve"><value>Platformdan henüz bir durum okunmadı.</value></data>
   <data name="PlatformManagement.Branch.ReadFailed.Unavailable" xml:space="preserve"><value>Şubenin güncel durumu okunamadı: platform zamanında cevap vermedi ya da cevabı okunamadı. Biraz sonra yenileyin.</value></data>
@@ -2758,6 +2758,29 @@
   <data name="PlatformManagement.Branch.HoursNextDay" xml:space="preserve"><value>ertesi gün</value></data>
   <data name="PlatformManagement.Branch.HoursUnavailable" xml:space="preserve"><value>Platform çalışma saatlerini bildirmedi.</value></data>
   <data name="PlatformManagement.Branch.HoursNotRead" xml:space="preserve"><value>Çalışma saatleri, şube durumu platformdan okunduğunda gösterilir.</value></data>
+  <data name="PlatformManagement.Branch.NextAction" xml:space="preserve"><value>Sonraki işlem</value></data>
+  <data name="PlatformManagement.Branch.OpenMeaning" xml:space="preserve"><value>{0} bu şubeye yeni sipariş gönderebilir.</value></data>
+  <data name="PlatformManagement.Branch.ClosedMeaning" xml:space="preserve"><value>{0} bu şubeye yeni sipariş göndermez.</value></data>
+  <data name="PlatformManagement.Branch.UnknownMeaning" xml:space="preserve"><value>Wasla şubenin {0} üzerindeki durumunu bilmiyor.</value></data>
+  <data name="PlatformManagement.Branch.HintOpen" xml:space="preserve"><value>Açınca bu platformdan yeniden sipariş gelebilir. Açma isteği onay sorulmadan gönderilir.</value></data>
+  <data name="PlatformManagement.Branch.HintClose" xml:space="preserve"><value>Kapatınca bu platformdan yeni sipariş gelmez. Göndermeden önce onay istenir.</value></data>
+  <data name="PlatformManagement.Branch.HintBoth" xml:space="preserve"><value>Durum bilinmediği için iki işlem de sunulur. Kapatmadan önce onay istenir.</value></data>
+  <data name="PlatformManagement.Branch.HintUnderWay" xml:space="preserve"><value>Doğrulama sürerken bu şube için yeni istek gönderilemez.</value></data>
+  <data name="PlatformManagement.Branch.HintPressAgain" xml:space="preserve"><value>Önceki isteğin sonucu doğrulanamadı; yeniden basmak yeni bir istek gönderir.</value></data>
+  <data name="PlatformManagement.Branch.Trail.Verification" xml:space="preserve"><value>Platform doğrulaması</value></data>
+  <data name="PlatformManagement.Branch.Trail.Sending" xml:space="preserve"><value>İstek gönderiliyor</value></data>
+  <data name="PlatformManagement.Branch.Trail.Awaiting" xml:space="preserve"><value>Bekleniyor; Wasla yeniden kontrol ediyor</value></data>
+  <data name="PlatformManagement.Branch.Trail.Verified" xml:space="preserve"><value>Platform doğruladı</value></data>
+  <data name="PlatformManagement.Branch.Trail.Uncertain" xml:space="preserve"><value>Doğrulanamadı</value></data>
+  <data name="PlatformManagement.Branch.Trail.UncertainNote" xml:space="preserve"><value>Otomatik kontrol bitti</value></data>
+  <data name="PlatformManagement.Branch.Trail.Failed" xml:space="preserve"><value>Platform uygulamadı</value></data>
+  <data name="PlatformManagement.Branch.Trail.Ended" xml:space="preserve"><value>Platformdan sonuç alınmadan sona erdi</value></data>
+  <data name="PlatformManagement.Branch.Trail.LastCheck" xml:space="preserve"><value>Son kontrol</value></data>
+  <data name="PlatformManagement.Branch.HoursChange" xml:space="preserve"><value>Değiştirmek için {0} satıcı panelini kullanın.</value></data>
+  <data name="PlatformManagement.Branch.HoursToday" xml:space="preserve"><value>Bugün</value></data>
+  <data name="PlatformManagement.Menu.Title" xml:space="preserve"><value>Menü ve ürünler</value></data>
+  <data name="PlatformManagement.Menu.Description" xml:space="preserve"><value>Ürün arayın; tek tek satıştan kaldırın ya da yeniden satışa açın. Her değişiklik platformdan geri okunarak doğrulanır.</value></data>
+  <data name="PlatformManagement.OtherPlatforms" xml:space="preserve"><value>Diğer platformlar</value></data>
   <data name="Navigation.Group.Operations" xml:space="preserve">
     <value>Operasyon</value>
   </data>
