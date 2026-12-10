@@ -395,6 +395,70 @@ public sealed class PlatformMenuBrowserTests
         Assert.Null(host.ServerErrors);
     }
 
+    /// <summary>
+    /// WAS-280: the Worker's verification commits between the two reads of one check, forced here by
+    /// <see cref="WriteBetweenTheCheckReads"/>. That check may show the product off sale while its command still awaits
+    /// verification, but it never ends the following with the product still on sale: the next check shows the result and
+    /// ends it.
+    /// </summary>
+    [Fact]
+    public async Task TheWorkersVerification_CommittedBetweenTheTwoReadsOfACheck_DoesNotLeaveTheRowOnTheOldStatus()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var (host, menu, browser) = await StartAwaitingSoupAsync("tr-TR", 1280, extraScript: null, ct);
+        await using var _h = host;
+        await using var _b = browser;
+        var statusPath = await browser.EvaluateAsync<string>("window.waslaPlatformMenuOptions.statusUrl", ct);
+        const string Soup = "document.querySelector('[data-product-id=\"p-soup\"]')";
+
+        // The page's next check meets the Worker's verification between its two reads. The check after it waits at the
+        // server, so the row keeps what that check answered until the test lets the next one go on.
+        var between = new WriteBetweenTheCheckReads(async () =>
+        {
+            menu.AddProduct(Store, "p-soup", PlatformSaleStatus.Passive);
+            await VerifyAsTheWorkerAsync(host, "p-soup", PlatformTargetStatus.Passive, CancellationToken.None);
+        });
+        host.InterceptTenantDatabase(between);
+        between.Arm();
+        await between.Ran.Task.WaitAsync(Wait, ct);
+        var next = host.HoldNextRequest("GET", statusPath);
+        Assert.True(await browser.WaitForAsync($"{Soup}.dataset.status === 'passive' || {Soup}.dataset.inProgress !== 'true'", Wait, ct),
+            $"The row did not take the answer of the check that met the verification. {host.ServerErrors}");
+
+        // That check shows the product off sale, still awaiting verification, and keeps following.
+        var met = await browser.EvaluateAsync<JsonElement>($$"""
+            (() => {
+              const row = {{Soup}};
+              return {
+                inProgress: row.dataset.inProgress === 'true',
+                status: row.dataset.status,
+                message: row.querySelector('[data-product-message]').textContent,
+                badges: [...row.querySelectorAll('[data-command-badge]')].map(b => b.getAttribute('data-command-badge'))
+              };
+            })()
+            """, ct);
+        Assert.True(met.GetProperty("inProgress").GetBoolean(), $"The check that met the verification ended the following: {met}");
+        Assert.Equal("passive", met.GetProperty("status").GetString());
+        Assert.Equal(Resource("tr-TR", "PlatformManagement.Command.AwaitingVerification"), met.GetProperty("message").GetString());
+        Assert.Equal(["AwaitingVerification"], met.GetProperty("badges").EnumerateArray().Select(b => b.GetString()!).ToArray());
+        Assert.All(await SoupActionsAsync(browser, ct), a => Assert.True(a.Disabled, "An action opened before the result."));
+
+        // The next check reads the result: the row shows it and the page ends the following.
+        await next.Reached.WaitAsync(Wait, ct);
+        next.Release();
+        var verified = Resource("tr-TR", "PlatformManagement.Command.VerifiedPassive");
+        Assert.True(await browser.WaitForAsync(
+                $"{Soup}.dataset.status === 'passive' && {Soup}.dataset.inProgress !== 'true' && {Soup}.querySelector('[data-product-message]').textContent === {Js(verified)}",
+                Wait, ct),
+            $"The row did not show the verified change with the command finished. {host.ServerErrors}");
+        Assert.Equal(0, await browser.EvaluateAsync<int>($"{Soup}.querySelectorAll('[data-command-badge]').length", ct));
+        Assert.All(await SoupActionsAsync(browser, ct), a => Assert.False(a.Disabled, "An action stayed disabled after the result."));
+        var checks = await browser.EvaluateAsync<int>("window.__checks", ct);
+        Assert.False(await browser.WaitForAsync($"window.__checks > {checks}", TimeSpan.FromSeconds(7), ct), "The page kept checking after the result.");
+        Assert.Equal(["p-soup:Passive"], Writes(menu));
+        Assert.Null(host.ServerErrors);
+    }
+
     [Fact]
     public async Task BackInTheTab_AfterTheFollowingRanOutWhileHidden_TheRowReadsWaslaAgain_AndShowsTheResult()
     {
