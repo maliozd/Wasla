@@ -32,6 +32,15 @@ public sealed class PlatformMenuViewModel
 
     public IReadOnlyList<MenuSection> Sections { get; init; } = [];
 
+    /// <summary>The products the platform shows off sale, for the "Show" choice; a product listed twice counts once.</summary>
+    public int PassiveCount => CountProducts(p => p.StatusToken == "passive");
+
+    /// <summary>The products with a command under way (WAS-280), for the "Show" choice.</summary>
+    public int InProgressCount => CountProducts(p => p.InProgress);
+
+    private int CountProducts(Func<MenuProduct, bool> match) =>
+        Sections.SelectMany(s => s.Products).Where(match).Select(p => p.ProductId).Distinct(StringComparer.Ordinal).Count();
+
     public sealed class MenuSection
     {
         public string DomId { get; init; } = string.Empty;

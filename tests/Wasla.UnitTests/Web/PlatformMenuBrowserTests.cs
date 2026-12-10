@@ -150,7 +150,7 @@ public sealed class PlatformMenuBrowserTests
         // Accessible names from the browser's accessibility tree: the search field by its label, every action by the
         // product it acts on.
         var search = Assert.Single(await browser.AccessibleNodesAsync("#platformMenuSearch", ct));
-        Assert.Equal(Resource(culture, "PlatformMenu.Search"), search.Name);
+        Assert.Equal(Format(culture, "PlatformMenu.Search", Resource(culture, "Orders.PlatformTrendyolGo")), search.Name);
         var actions = (await browser.AccessibleNodesAsync("[data-product-action]:not([hidden])", ct)).Select(n => n.Name).ToList();
         Assert.Equal(
             [
@@ -185,6 +185,30 @@ public sealed class PlatformMenuBrowserTests
         await browser.PressKeyAsync("Backspace", shift: false, ct);
         Assert.True(await browser.WaitForAsync("document.querySelectorAll('[data-menu-product]:not([hidden])').length === 4", Wait, ct),
             $"{label}: clearing the search did not show every product again.");
+
+        // ---- Show: one choice by keyboard narrows the rows to the products off sale, and announces the count -----------
+        Assert.Equal(
+            [Format(culture, "PlatformMenu.Filter.All", 4), Format(culture, "PlatformMenu.Filter.Passive", 1), Format(culture, "PlatformMenu.Filter.InProgress", 0)],
+            await ChoiceLabelsAsync(browser, ct));
+        await FocusAsync(browser, "#platformMenuFilter-all", ct);
+        await browser.PressKeyAsync("ArrowDown", shift: false, ct);
+        Assert.True(await browser.WaitForAsync(
+                "document.querySelector('#platformMenuFilter-passive').checked && [...document.querySelectorAll('[data-menu-product]:not([hidden])')].map(r => r.dataset.productId).join() === 'p-cola'",
+                Wait, ct),
+            $"{label}: Off sale did not narrow the menu to p-cola.");
+        Assert.True(await browser.WaitForAsync($"document.querySelector('[data-menu-announcer]').textContent === {Js(Format(culture, "PlatformMenu.SearchCount", 1, 4))}", Wait, ct),
+            $"{label}: the choice's count was not announced.");
+        await browser.PressKeyAsync("ArrowDown", shift: false, ct);
+        Assert.True(await browser.WaitForAsync(
+                "document.querySelector('#platformMenuFilter-in-progress').checked && !!document.querySelector('[data-menu-table]').hidden && !document.querySelector('[data-menu-no-matches]').hidden",
+                Wait, ct),
+            $"{label}: Request under way did not show that no product matches.");
+        Assert.Equal(Resource(culture, "PlatformMenu.NoFilterMatches"),
+            await browser.EvaluateAsync<string>("document.querySelector('[data-menu-no-matches]').textContent", ct));
+        await FocusAsync(browser, "#platformMenuFilter-all", ct);
+        await browser.EvaluateAsync<bool>("(document.querySelector('#platformMenuFilter-all').click(), true)", ct);
+        Assert.True(await browser.WaitForAsync("document.querySelectorAll('[data-menu-product]:not([hidden])').length === 4 && !document.querySelector('[data-menu-table]').hidden", Wait, ct),
+            $"{label}: All did not show every product again.");
 
         // ---- Take off sale: asks first, Escape sends nothing ---------------------------------------------------------
         const string ayranOff = "[data-product-id=\"p-ayran\"] [data-product-action=\"passive\"]";
@@ -230,6 +254,8 @@ public sealed class PlatformMenuBrowserTests
         Assert.True(await browser.WaitForAsync($"document.activeElement === document.querySelector({Js(ayranOn)})", Wait, ct),
             $"{label}: focus did not move to Put on sale.");
         Assert.Equal(["p-ayran:Passive"], Writes(menu));
+        // The choice's counts follow the row at once; the rows shown change only with the choice or the search.
+        Assert.Equal(Format(culture, "PlatformMenu.Filter.Passive", 2), (await ChoiceLabelsAsync(browser, ct))[1]);
 
         // ---- Put on sale: sends at once ----------------------------------------------------------------------------
         await browser.PressKeyAsync("Enter", shift: false, ct);
@@ -256,6 +282,7 @@ public sealed class PlatformMenuBrowserTests
                 + $" && document.querySelector('[data-product-id=\"p-soup\"] [data-command-badge=\"AwaitingVerification\"]')?.textContent === {Js(awaitingBadge)}",
                 Wait, ct),
             $"{label}: awaiting verification was not shown. {host.ServerErrors}");
+        Assert.Equal(Format(culture, "PlatformMenu.Filter.InProgress", 1), (await ChoiceLabelsAsync(browser, ct))[2]);
         // The status is still the one the platform last showed, never the request.
         Assert.Equal("active", await browser.EvaluateAsync<string>("document.querySelector('[data-product-id=\"p-soup\"]').dataset.status", ct));
         Assert.StartsWith(Resource(culture, "PlatformMenu.Request.Passive").Split('{')[0],
@@ -835,6 +862,11 @@ public sealed class PlatformMenuBrowserTests
         var connections = await scope.ServiceProvider.GetRequiredService<IPlatformConnectionService>().GetListAsync(TenantVisualWebHost.TenantId, ct);
         return connections.Single(c => c.Platform == FoodPlatform.TrendyolYemek).Id;
     }
+
+    // The "Show" choices' visible names, in their order: All, Off sale, Request under way.
+    private static async Task<IReadOnlyList<string>> ChoiceLabelsAsync(HeadlessChromium browser, CancellationToken ct) =>
+        (await browser.EvaluateAsync<JsonElement>("[...document.querySelectorAll('[data-menu-filter-label]')].map(l => l.textContent)", ct))
+            .EnumerateArray().Select(e => e.GetString()!).ToList();
 
     private static async Task FocusAsync(HeadlessChromium browser, string selector, CancellationToken ct)
     {
