@@ -156,7 +156,11 @@ internal sealed class HeadlessChromium : IAsyncDisposable
             throw;
         }
 
-        return await started.SetUpAsync(browser => browser.EmulateMediaAsync(ct));
+        return await started.SetUpAsync(async browser =>
+        {
+            await browser.EmulateMediaAsync(ct);
+            await browser.EmulateFocusAsync(ct);
+        });
     }
 
     private static readonly AsyncLocal<Action<HeadlessChromium>?> StartObserver = new();
@@ -229,6 +233,12 @@ internal sealed class HeadlessChromium : IAsyncDisposable
     // Each call replaces the whole emulated list, so every feature set so far is sent again.
     private Task EmulateMediaAsync(CancellationToken ct) =>
         SendAsync("Emulation.setEmulatedMedia", new { features = _mediaFeatures.Select(f => new { name = f.Key, value = f.Value }).ToArray() }, ct);
+
+    // A headless Chrome page does not have focus (document.hasFocus() is false), so Chrome holds back the focus
+    // event of a script's element.focus(). A page that passes focus on from that event, as the hidden signup district
+    // list does to its search field, then never does. Focus emulation gives the page focus, as a user's window has.
+    private Task EmulateFocusAsync(CancellationToken ct) =>
+        SendAsync("Emulation.setFocusEmulationEnabled", new { enabled = true }, ct);
 
     /// <summary>Runs a script in every new document before any of the page's own scripts.</summary>
     public async Task AddScriptBeforePageScriptsAsync(string source, CancellationToken ct)
