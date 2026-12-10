@@ -689,6 +689,78 @@ public sealed class PlatformMenuBrowserTests
         Assert.Null(host.ServerErrors);
     }
 
+    // The "Show" choice follows the system's motion preference, as the Live Screen's practice countdown does: the chosen
+    // option fades in only under "no-preference". Under "reduce" nothing on the menu screen moves, and the choice still
+    // narrows the rows, its new look in place at once. AdminLTE (from its CDN) already stops every motion on the page
+    // under "reduce" with one global !important rule, so the screen is measured twice: as it is, and with AdminLTE's
+    // stylesheet switched off, which leaves the menu's own rules (and Bootstrap's) to keep it still.
+    [Fact]
+    public async Task TheShowChoice_FadesOnlyWhenMotionIsAllowed_AndUnderReducedMotionChangesAtOnce()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var host = await StartHostAsync(Menu(), ct);
+        var path = $"/platform-management/connections/{await ConnectionIdAsync(host, ct):D}/menu";
+        await using var browser = await OpenAsync(host, path, "tr-TR", 1280, "light", ct);
+        // Motion in milliseconds: the longest transition or animation of an element, or of its ::before or ::after.
+        static string Motion(bool withoutAdminLte) => $$"""
+            (() => {
+              const adminLte = [...document.styleSheets].find(s => (s.href || '').includes('/admin-lte@'));
+              if (!adminLte) return { adminLte: false };
+              const longest = s => Math.max(0, ...[s.transitionDuration, s.animationDuration]
+                .flatMap(d => d.split(',').map(v => Math.round(parseFloat(v) * 1000))));
+              const moves = e => Math.max(longest(getComputedStyle(e)), longest(getComputedStyle(e, '::before')), longest(getComputedStyle(e, '::after')));
+              const options = [...document.querySelectorAll('[data-menu-filter-label]')];
+              adminLte.disabled = {{(withoutAdminLte ? "true" : "false")}};
+              try {
+                return {
+                  adminLte: true,
+                  reduce: matchMedia('(prefers-reduced-motion: reduce)').matches,
+                  options: options.length,
+                  fades: options.every(o => getComputedStyle(o).transitionProperty.includes('background-color')),
+                  optionMin: Math.min(...options.map(moves)),
+                  optionMax: Math.max(...options.map(moves)),
+                  screenMax: Math.max(...[...document.querySelectorAll('.wasla-menu, .wasla-menu *')].map(moves))
+                };
+              } finally {
+                adminLte.disabled = false;
+              }
+            })()
+            """;
+
+        var allowed = await browser.EvaluateAsync<JsonElement>(Motion(withoutAdminLte: false), ct);
+        Assert.True(allowed.GetProperty("adminLte").GetBoolean(), "AdminLTE's stylesheet did not load.");
+        Assert.False(allowed.GetProperty("reduce").GetBoolean(), "The browser does not start with prefers-reduced-motion: no-preference.");
+        Assert.Equal(3, allowed.GetProperty("options").GetInt32());
+        Assert.True(allowed.GetProperty("fades").GetBoolean(), "A Show option does not fade its background when motion is allowed.");
+        Assert.True(allowed.GetProperty("optionMin").GetInt32() > 0, "A Show option does not fade when motion is allowed.");
+
+        await browser.SetReducedMotionAsync("reduce", ct);
+        foreach (var withoutAdminLte in new[] { false, true })
+        {
+            var reduced = await browser.EvaluateAsync<JsonElement>(Motion(withoutAdminLte), ct);
+            var page = withoutAdminLte ? "Without AdminLTE's stylesheet" : "As served";
+            Assert.True(reduced.GetProperty("reduce").GetBoolean(), "The browser does not emulate prefers-reduced-motion: reduce.");
+            Assert.True(reduced.GetProperty("optionMax").GetInt32() == 0, $"{page}, a Show option still moves under reduced motion: {reduced}");
+            Assert.True(reduced.GetProperty("screenMax").GetInt32() == 0, $"{page}, something on the menu screen still moves under reduced motion: {reduced}");
+        }
+
+        // The choice still works by keyboard, and the chosen option looks chosen right away: read straight after the key
+        // press, its colours are already the ones it keeps.
+        await FocusAsync(browser, "#platformMenuFilter-all", ct);
+        const string look = "(s => s.backgroundColor + ' ' + s.color + ' ' + s.borderColor)(getComputedStyle(document.querySelector('[data-menu-filter-label=\"passive\"]')))";
+        var before = await browser.EvaluateAsync<string>(look, ct);
+        await browser.PressKeyAsync("ArrowDown", shift: false, ct);
+        var atOnce = await browser.EvaluateAsync<string>(look, ct);
+        Assert.True(await browser.WaitForAsync(
+                "document.querySelector('#platformMenuFilter-passive').checked && [...document.querySelectorAll('[data-menu-product]:not([hidden])')].map(r => r.dataset.productId).join() === 'p-cola'",
+                Wait, ct),
+            $"Off sale did not narrow the menu to p-cola under reduced motion. {host.ServerErrors}");
+        await Task.Delay(400, ct);
+        Assert.NotEqual(before, atOnce);
+        Assert.Equal(await browser.EvaluateAsync<string>(look, ct), atOnce);
+        Assert.Null(host.ServerErrors);
+    }
+
     /// <summary>Waits until the page has stopped following: no new check for seven seconds after the last one finished.</summary>
     private static async Task WaitFollowingStoppedAsync(HeadlessChromium browser, CancellationToken ct)
     {

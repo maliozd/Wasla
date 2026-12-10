@@ -366,7 +366,17 @@ test("the Live Screen loads it with localized copy; the styles are logical, dark
   assert.equal(/2 ?0 ?sn|20 seconds/.test(live), false, "no number in the page copy");
 
   const css = fs.readFileSync(path.join(root, "src", "Wasla.Web", "wwwroot", "css", "wasla-theme.css"), "utf8");
-  const block = css.slice(css.indexOf("/* Practice-order countdown"));
+  // The countdown's own section, from its heading comment to the next section's heading comment: the sections after it
+  // (the platform menu, for one) have motion rules of their own.
+  const start = css.indexOf("/* Practice-order countdown");
+  assert.ok(start >= 0, "the countdown section");
+  const end = css.indexOf("\n/* ", start + 1);
+  assert.ok(end > start, "a section follows the countdown");
+  const block = css.slice(start, end);
+  // The countdown rules elsewhere (the Board's card layout) set no motion, so every countdown motion is checked below.
+  const elsewhere = css.slice(0, start) + css.slice(end);
+  for (const [, selector, body] of elsewhere.matchAll(/([^{}]*\.wasla-demo-countdown[^{}]*)\{([^{}]*)\}/g))
+    assert.equal(/transition|animation/.test(body), false, selector.trim());
   for (const rule of ["inline-size", "margin-block", "padding-inline", "text-align: end", "--wasla-status-ready", "--wasla-status-on-the-way", "--wasla-status-completed", "[data-bs-theme=\"dark\"] .wasla-demo-countdown", "@media (max-width: 575.98px)"])
     assert.ok(block.includes(rule), rule);
   assert.match(block, /@media \(prefers-reduced-motion: no-preference\) \{\s*\.wasla-demo-countdown__fill \{\s*transition: inline-size 1s linear;/);

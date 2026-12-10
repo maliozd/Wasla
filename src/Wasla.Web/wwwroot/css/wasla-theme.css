@@ -6694,7 +6694,13 @@ body.wasla-orders-live-display .wasla-live-groups .btn.wasla-live-screen-card__d
   font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
-  transition: background-color var(--wasla-transition), color var(--wasla-transition);
+}
+
+/* The chosen option fades in only when the system allows motion; with reduced motion it changes at once. */
+@media (prefers-reduced-motion: no-preference) {
+  .wasla-menu__filter-option {
+    transition: background-color var(--wasla-transition), color var(--wasla-transition);
+  }
 }
 
 .wasla-menu__filter-option:hover {
