@@ -305,7 +305,7 @@ public sealed class HeadlessChromiumStartupTests
         var report = TestOutput();
         Assert.Contains("Headless browser startup failed (InvalidOperationException); its state before cleanup:", report);
         Assert.Contains($"  browser: browser.exe, PID {standIn.Pid}, exited with code {exitCode}", report);
-        Assert.Contains("  DevToolsActivePort: absent", report);
+        Assert.Contains("  DevToolsActivePort: absent (the startup wait's last read, ", report);
         Assert.Contains("  output: 1 stdout and 1 stderr line(s); the last 2, oldest first:", report);
         Assert.Contains("    [stdout] stand-in stdout line", report);
         Assert.Contains("    [stderr] stand-in stderr line", report);
@@ -327,7 +327,52 @@ public sealed class HeadlessChromiumStartupTests
         Assert.Contains("Headless browser startup failed (TimeoutException); its state before cleanup:", report);
         Assert.Contains($"  browser: browser.exe, PID {standIn.Pid}, still running", report);
         Assert.Matches(@"  launched: \d\d:\d\d:\d\d\.\d{3} UTC; the startup failed \d+\.\d s later", report);
-        Assert.Contains("  DevToolsActivePort: absent", report);
+        Assert.Contains("  DevToolsActivePort: absent (the startup wait's last read, ", report);
+    }
+
+    [Fact]
+    public async Task Start_ReportsThePortFileStateTheWaitLastSaw_WithoutReadingTheFileAgain_AndKeepsTheStartupFailure()
+    {
+        // The wait reads through the substitute and always finds the file absent; the real file in the profile is only
+        // partly written. A report that read the file again, after the wait, would name the real file's state.
+        var standIn = new StandInBrowser(exitCode: null, portFileContent: "53017");
+        var waitReads = 0;
+        var readsWhenReported = -1;
+        string? report = null;
+
+        var error = await Assert.ThrowsAsync<TimeoutException>(() => HeadlessChromium.StartAsync(
+            "browser.exe", TimeSpan.FromMilliseconds(500), standIn.Launch, TestContext.Current.CancellationToken,
+            readPortFile: (_, _) => { waitReads++; throw new FileNotFoundException(); },
+            report: written => (report, readsWhenReported) = (written, waitReads)));
+
+        Assert.StartsWith("The browser did not open a DevTools port within 0.5 s; after ", error.Message);
+        Assert.EndsWith(" DevToolsActivePort was absent.", error.Message);
+        Assert.NotNull(report);
+        Assert.StartsWith("Headless browser startup failed (TimeoutException); its state before cleanup:", report);
+        Assert.Contains("  DevToolsActivePort: absent (the startup wait's last read, ", report);
+        Assert.DoesNotContain("malformed", report);
+        // No read after the wait gave up: neither for the report nor before the cleanup, which did its work.
+        Assert.Equal(waitReads, readsWhenReported);
+        Assert.True(waitReads >= 2, $"The wait read the file {waitReads} time(s).");
+        standIn.AssertCleanedUp();
+        Assert.Equal("", TestOutput());
+    }
+
+    [Fact]
+    public async Task Start_WhenTheReportCannotBeWritten_StillFailsWithTheStartupFailure_AndCleansUp()
+    {
+        var standIn = new StandInBrowser(exitCode: null);
+        var attempts = 0;
+
+        var error = await Assert.ThrowsAsync<TimeoutException>(() => HeadlessChromium.StartAsync(
+            "browser.exe", TimeSpan.FromMilliseconds(500), standIn.Launch, TestContext.Current.CancellationToken,
+            report: _ => { attempts++; throw new IOException("The output is closed."); }));
+
+        Assert.StartsWith("The browser did not open a DevTools port within 0.5 s; after ", error.Message);
+        Assert.EndsWith(" DevToolsActivePort was absent.", error.Message);
+        Assert.Null(error.InnerException);
+        Assert.Equal(1, attempts);
+        standIn.AssertCleanedUp();
     }
 
     [Fact]
@@ -388,9 +433,9 @@ public sealed class HeadlessChromiumStartupTests
     /// Replaces the browser with a process that never writes a DevTools port: one that writes a line to stdout and one
     /// to stderr and exits with <c>exitCode</c>, or one that keeps running (<c>exitCode</c> null). Records the profile
     /// the driver created and the process id, and holds its own handle to the process, so cleanup can be checked after
-    /// the driver disposed its copy.
+    /// the driver disposed its copy. With <c>portFileContent</c>, the profile's DevToolsActivePort holds that text.
     /// </summary>
-    private sealed class StandInBrowser(int? exitCode)
+    private sealed class StandInBrowser(int? exitCode, string? portFileContent = null)
     {
         private string? _profile;
         private Process? _watch;
@@ -401,6 +446,8 @@ public sealed class HeadlessChromiumStartupTests
         {
             _profile = browser.ArgumentList.Single(a => a.StartsWith("--user-data-dir=", StringComparison.Ordinal))["--user-data-dir=".Length..];
             Assert.True(Directory.Exists(_profile));
+            if (portFileContent is not null)
+                File.WriteAllText(Path.Combine(_profile, DevToolsActivePort.FileName), portFileContent);
 
             var (file, arguments) = OperatingSystem.IsWindows()
                 ? exitCode is { } code

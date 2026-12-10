@@ -25,7 +25,8 @@ internal sealed record DevToolsActivePort(int Port, string BrowserPath)
     /// Reads the file until it holds a complete endpoint. An absent, locked, empty or partly written file is read again
     /// after <see cref="RetryInterval"/>; any other read failure propagates unchanged. The wait ends when the browser
     /// exits (<paramref name="describeExit"/> returns its exit state) or when <paramref name="elapsed"/>, the time the
-    /// whole startup has taken so far, reaches <paramref name="timeout"/>.
+    /// whole startup has taken so far, reaches <paramref name="timeout"/>. <paramref name="observed"/>, when given,
+    /// receives the state of each read that did not fail, so a caller can report the last one without reading again.
     /// </summary>
     public static async Task<DevToolsActivePort> WaitAsync(
         Func<CancellationToken, Task<string>> read,
@@ -33,12 +34,14 @@ internal sealed record DevToolsActivePort(int Port, string BrowserPath)
         Func<TimeSpan> elapsed,
         Func<TimeSpan, CancellationToken, Task> delay,
         TimeSpan timeout,
-        CancellationToken ct)
+        CancellationToken ct,
+        Action<string>? observed = null)
     {
         while (true)
         {
             ct.ThrowIfCancellationRequested();
             var (endpoint, state) = await ReadStateAsync(read, ct);
+            observed?.Invoke(endpoint is null ? state : $"complete (port {endpoint.Port.ToString(CultureInfo.InvariantCulture)})");
             if (endpoint is not null)
                 return endpoint;
 

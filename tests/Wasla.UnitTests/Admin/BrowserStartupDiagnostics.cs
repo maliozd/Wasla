@@ -7,9 +7,10 @@ namespace Wasla.UnitTests.Admin;
 /// <summary>
 /// What a headless browser whose DevTools startup failed can still tell before the cleanup kills it and deletes its
 /// profile: its last output lines, its process id and exit state, the time since launch and the state of
-/// <c>DevToolsActivePort</c>. The report goes to the current test's output, which the CI log shows under a failed test;
-/// a successful startup writes nothing. The output kept is a short tail, and a failure while collecting is named in
-/// place of the item it concerns, never raised over the startup failure.
+/// <c>DevToolsActivePort</c> as the startup wait last saw it (the report reads no file, so the cleanup waits for no
+/// extra read). The report goes to the current test's output, which the CI log shows under a failed test; a successful
+/// startup writes nothing. The output kept is a short tail, and a failure while collecting is named in place of the
+/// item it concerns, never raised over the startup failure.
 /// </summary>
 internal sealed class BrowserStartupDiagnostics
 {
@@ -18,6 +19,9 @@ internal sealed class BrowserStartupDiagnostics
 
     /// <summary>The longest output line kept; a longer one is cut.</summary>
     internal const int MaxLineLength = 300;
+
+    /// <summary>The port file state before the startup wait's first read.</summary>
+    internal const string NotReadYet = "not read yet";
 
     /// <summary>How long a browser that has exited may take to deliver the rest of its output to the report.</summary>
     internal static readonly TimeSpan OutputDrainTimeout = TimeSpan.FromSeconds(2);
@@ -70,11 +74,11 @@ internal sealed class BrowserStartupDiagnostics
     /// this class's tests). Never throws: the startup failure stays the one the caller propagates.
     /// </summary>
     public async Task ReportAsync(
-        Exception failure, TimeSpan sinceLaunch, string portFile, Action<string>? write = null)
+        Exception failure, TimeSpan sinceLaunch, string portState, TimeSpan portStateAt, Action<string>? write = null)
     {
         try
         {
-            var report = await DescribeAsync(failure, sinceLaunch, portFile);
+            var report = await DescribeAsync(failure, sinceLaunch, portState, portStateAt);
             (write ?? WriteToTestOutput)(report);
         }
         catch (Exception)
@@ -83,19 +87,19 @@ internal sealed class BrowserStartupDiagnostics
         }
     }
 
-    internal async Task<string> DescribeAsync(Exception failure, TimeSpan sinceLaunch, string portFile)
+    /// <param name="portState">The state of the last read of <c>DevToolsActivePort</c> by the startup wait, made
+    /// <paramref name="portStateAt"/> after launch; "not read yet" when the startup failed before its first read.</param>
+    internal async Task<string> DescribeAsync(
+        Exception failure, TimeSpan sinceLaunch, string portState, TimeSpan portStateAt)
     {
         var exit = Safely(() => _browser.HasExited
             ? $"exited with code {_browser.ExitCode.ToString(CultureInfo.InvariantCulture)}"
             : "still running");
         // A browser that has exited may still have output on its way; a running one keeps what has arrived so far.
         var drained = await DrainOutputAsync();
-        var port = await Safely(async () =>
-        {
-            var (endpoint, state) = await DevToolsActivePort.ReadStateAsync(
-                token => DevToolsActivePort.ReadAsync(portFile, token), CancellationToken.None);
-            return endpoint is null ? state : $"complete (port {endpoint.Port.ToString(CultureInfo.InvariantCulture)})";
-        });
+        var port = portState == NotReadYet
+            ? portState
+            : $"{portState} (the startup wait's last read, {Seconds(portStateAt)} after launch)";
 
         var report = new StringBuilder()
             .Append(CultureInfo.InvariantCulture, $"Headless browser startup failed ({failure.GetType().Name}); its state before cleanup:")
@@ -175,12 +179,6 @@ internal sealed class BrowserStartupDiagnostics
     private static string Safely(Func<string> read)
     {
         try { return read(); }
-        catch (Exception ex) { return Unknown(ex); }
-    }
-
-    private static async Task<string> Safely(Func<Task<string>> read)
-    {
-        try { return await read(); }
         catch (Exception ex) { return Unknown(ex); }
     }
 
