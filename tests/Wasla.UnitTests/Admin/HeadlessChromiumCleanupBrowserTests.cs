@@ -6,7 +6,8 @@ namespace Wasla.UnitTests.Admin;
 /// The headless-browser driver's cleanup with the real browser (WAS-73): disposal stops every process the browser
 /// started, not only the browser process, and deletes its profile; a setup failure after start disposes the browser;
 /// and disposing one browser leaves another browser, an Edge started outside the driver and a profile folder it did not
-/// create untouched. Processes are observed through handles opened while the browser still tracks them.
+/// create untouched. Processes are observed through handles opened while the browser still tracks them. A startup
+/// that succeeds writes nothing to the test output (only a failed one reports its state before cleanup).
 /// </summary>
 [Trait("Category", "Browser")]
 public sealed class HeadlessChromiumCleanupBrowserTests
@@ -35,6 +36,18 @@ public sealed class HeadlessChromiumCleanupBrowserTests
 
         AssertExited(watches);
         Assert.False(Directory.Exists(profile), "The browser profile directory was not deleted.");
+    }
+
+    [Fact]
+    public async Task Start_ThatSucceeds_WritesNothingToTheTestOutput()
+    {
+        var executable = BrowserOrSkip();
+        var ct = TestContext.Current.CancellationToken;
+
+        await using (var browser = await HeadlessChromium.StartAsync(executable, ct))
+            Assert.Equal(2, await browser.EvaluateAsync<int>("1 + 1", ct));
+
+        Assert.Equal("", TestContext.Current.TestOutputHelper!.Output);
     }
 
     [Fact]
