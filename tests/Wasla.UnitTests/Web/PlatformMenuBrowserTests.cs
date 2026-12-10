@@ -329,8 +329,11 @@ public sealed class PlatformMenuBrowserTests
         // ---- Opened again from the entry page's link: the provider's status beside the stored request's badge --------
         await browser.NavigateAsync(new Uri(host.BaseAddress, "/platform-management"), ct);
         var menuLink = $"a[data-menu-link][href={Js(path)}]";
-        Assert.True(await browser.WaitForAsync($"document.readyState === 'complete' && !!document.querySelector({Js(menuLink)}) && !!document.querySelector('[data-branch-status]')", Wait, ct),
-            $"{label}: the entry page has no link to the menu, or its branch card did not load. {host.ServerErrors}");
+        var entryLoaded = await browser.WaitForAsync(
+            $"document.readyState === 'complete' && !!document.querySelector({Js(menuLink)}) && !!document.querySelector('[data-branch-status]')", Wait, ct);
+        // Only when the wait fails: what the page showed, so the message says which of the two was missing.
+        var entryState = entryLoaded ? null : await EntryPageStateAsync(browser, menuLink, ct);
+        Assert.True(entryLoaded, $"{label}: the entry page has no link to the menu, or its branch card did not load. {host.ServerErrors} {entryState}");
         var link = Assert.Single(await browser.AccessibleNodesAsync(menuLink, ct));
         Assert.Equal(Format(culture, "PlatformMenu.OpenLinkLabel", Resource(culture, "Orders.PlatformTrendyolGo")), link.Name);
         Assert.StartsWith(Resource(culture, "PlatformMenu.OpenLink"), link.Name, StringComparison.Ordinal);
@@ -926,6 +929,42 @@ public sealed class PlatformMenuBrowserTests
         var command = await db.PlatformCommands.Where(c => c.ProviderTargetId == productId).OrderByDescending(c => c.DesiredVersion).FirstAsync(ct);
         command.NextReadAt = DateTime.UtcNow - PlatformCommandWindow.ScreenWaitGrace - TimeSpan.FromSeconds(1);
         await db.SaveChangesAsync(ct);
+    }
+
+    /// <summary>
+    /// The entry page as it stands when it did not show both the menu link and the branch card in time: whether the link
+    /// is there (and every menu link's address), each branch card's view (its status region, the loading line, its
+    /// warning or its notice, and whether a read is under way), and the card reads the browser finished, with their HTTP
+    /// status and duration. A read still under way has no finished entry. Read once, after the wait; it changes nothing.
+    /// </summary>
+    private static async Task<string> EntryPageStateAsync(HeadlessChromium browser, string menuLink, CancellationToken ct)
+    {
+        try
+        {
+            return "Page: " + await browser.EvaluateAsync<string>($$"""
+                JSON.stringify({
+                  at: location.pathname,
+                  readyState: document.readyState,
+                  msSinceNavigation: Math.round(performance.now()),
+                  menuLink: !!document.querySelector({{Js(menuLink)}}),
+                  menuLinks: [...document.querySelectorAll('a[data-menu-link]')].map(a => a.getAttribute('href')),
+                  cards: [...document.querySelectorAll('[data-branch-card]')].map(card => ({
+                    status: !!card.querySelector('[data-branch-status]'),
+                    loading: !!card.querySelector('[data-branch-loading]'),
+                    warning: card.querySelector('[data-branch-problem]')?.textContent.trim() || null,
+                    notice: card.querySelector('.wasla-branch-card__notice')?.textContent.trim() || null,
+                    reading: card.getAttribute('aria-busy') === 'true'
+                  })),
+                  finishedCardReads: performance.getEntriesByType('resource')
+                    .filter(e => new URL(e.name).pathname.endsWith('/branch'))
+                    .map(e => ({ httpStatus: e.responseStatus ?? null, ms: Math.round(e.duration), startedMs: Math.round(e.startTime) }))
+                })
+                """, ct);
+        }
+        catch (InvalidOperationException ex)
+        {
+            return "Page state unavailable: " + ex.Message;
+        }
     }
 
     private static async Task<Guid> ConnectionIdAsync(TenantVisualWebHost host, CancellationToken ct)
