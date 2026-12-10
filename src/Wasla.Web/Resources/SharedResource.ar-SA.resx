@@ -4194,13 +4194,13 @@
   <data name="Pricing.YearlySaving" xml:space="preserve"><value>الدفع السنوي أقل بمقدار {0} من 12 دفعة شهرية.</value></data>
   <data name="PlatformMenu.OpenLink" xml:space="preserve"><value>افتح قائمة المنتجات</value></data>
   <data name="PlatformMenu.OpenLinkLabel" xml:space="preserve"><value>افتح قائمة المنتجات: {0}</value></data>
-  <data name="PlatformMenu.Title" xml:space="preserve"><value>القائمة</value></data>
+  <data name="PlatformMenu.Title" xml:space="preserve"><value>القائمة والمنتجات</value></data>
   <data name="PlatformMenu.Description" xml:space="preserve"><value>تُعرض حالة البيع لكل منتج كما تُبلغ عنها المنصة. تُرسل التغييرات إلى المنصة منتجًا واحدًا في كل مرة.</value></data>
-  <data name="PlatformMenu.Refresh" xml:space="preserve"><value>تحديث</value></data>
+  <data name="PlatformMenu.Refresh" xml:space="preserve"><value>تحديث القائمة</value></data>
   <data name="PlatformMenu.ReadAt" xml:space="preserve"><value>قُرئت من المنصة: {0}</value></data>
   <data name="PlatformMenu.ReadAtCached" xml:space="preserve"><value>قُرئت من المنصة: {0} (قراءة حديثة تُعرض مرة أخرى)</value></data>
   <data name="PlatformMenu.ReadAtShort" xml:space="preserve"><value>قُرئت: {0}</value></data>
-  <data name="PlatformMenu.Search" xml:space="preserve"><value>البحث عن المنتجات</value></data>
+  <data name="PlatformMenu.Search" xml:space="preserve"><value>البحث في قائمة {0}</value></data>
   <data name="PlatformMenu.SearchPlaceholder" xml:space="preserve"><value>اسم المنتج</value></data>
   <data name="PlatformMenu.SearchCount" xml:space="preserve"><value>يُعرض {0} من أصل {1} منتج</value></data>
   <data name="PlatformMenu.NoMatches" xml:space="preserve"><value>لا يوجد منتج يطابق بحثك.</value></data>
@@ -4229,6 +4229,18 @@
   <data name="PlatformMenu.NotFound" xml:space="preserve"><value>لم يتم العثور على اتصال المنصة هذا. افتح القائمة مرة أخرى من صفحة إدارة المنصات.</value></data>
   <data name="PlatformMenu.ReadFailed.Throttled" xml:space="preserve"><value>تتلقى المنصة طلبات كثيرة جدًا، لذا تعذرت قراءة القائمة. حاول مرة أخرى بعد قليل.</value></data>
   <data name="PlatformMenu.ReadFailed.AuthFailed" xml:space="preserve"><value>لم تقبل المنصة بيانات اعتماد الاتصال، لذا تعذرت قراءة القائمة. تحقق من اتصال المنصة.</value></data>
+  <data name="PlatformMenu.PanelTitle" xml:space="preserve"><value>قائمة {0}</value></data>
+  <data name="PlatformMenu.Filter" xml:space="preserve"><value>عرض</value></data>
+  <data name="PlatformMenu.Filter.All" xml:space="preserve"><value>الكل ({0})</value></data>
+  <data name="PlatformMenu.Filter.Passive" xml:space="preserve"><value>غير متاح للبيع ({0})</value></data>
+  <data name="PlatformMenu.Filter.InProgress" xml:space="preserve"><value>طلب قيد التنفيذ ({0})</value></data>
+  <data name="PlatformMenu.NoFilterMatches" xml:space="preserve"><value>لا توجد منتجات لعرضها لهذا الاختيار.</value></data>
+  <data name="PlatformMenu.Column.Product" xml:space="preserve"><value>المنتج</value></data>
+  <data name="PlatformMenu.Column.Price" xml:space="preserve"><value>السعر</value></data>
+  <data name="PlatformMenu.Column.State" xml:space="preserve"><value>حالة البيع والطلب</value></data>
+  <data name="PlatformMenu.Column.Action" xml:space="preserve"><value>الإجراء</value></data>
+  <data name="PlatformMenu.SectionCount" xml:space="preserve"><value>المنتجات: {0}</value></data>
+  <data name="PlatformMenu.InProgressHint" xml:space="preserve"><value>لا يمكن إرسال طلب جديد لهذا المنتج أثناء التحقق من الطلب السابق.</value></data>
   <data name="PlatformConnections.Remove" xml:space="preserve">
     <value>إزالة</value>
   </data>

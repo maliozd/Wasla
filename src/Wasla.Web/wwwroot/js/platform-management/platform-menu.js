@@ -1,5 +1,7 @@
-// The menu screen of a platform connection (WAS-274). Search and section grouping run here over the rows the server
-// rendered from one menu read: nothing is fetched per row. A product's sale status change is one POST; the server sends
+// The menu screen of a platform connection (WAS-274). Search, the "Show" choice and section grouping run here over the
+// rows the server rendered from one menu read: nothing is fetched per row. The choice's counts follow every row change;
+// the rows shown change only when the user changes the search or the choice, so a row never disappears while its result
+// is being read. A product's sale status change is one POST; the server sends
 // it to the platform through the command service and answers with the command's result.
 // Every sale status shown comes from a provider read: the page's menu read, or the read a command's answer carries, and
 // only when that read is newer than the one the row shows. A badge says what became of a request, never the status.
@@ -21,6 +23,8 @@
   const search = root.querySelector("[data-menu-search]");
   const count = root.querySelector("[data-menu-count]");
   const noMatches = root.querySelector("[data-menu-no-matches]");
+  const table = root.querySelector("[data-menu-table]");
+  const filters = Array.prototype.slice.call(root.querySelectorAll("[data-menu-filter]"));
   const sections = Array.prototype.slice.call(root.querySelectorAll("[data-menu-section]"));
   const rows = Array.prototype.slice.call(root.querySelectorAll("[data-menu-product]"));
   const total = count ? Number(count.getAttribute("data-total")) || 0 : 0;
@@ -64,28 +68,76 @@
 
   const names = rows.map(function (row) { return normalize(row.getAttribute("data-product-name")); });
 
-  function applySearch() {
+  // --- The "Show" choice: every product, those the platform shows off sale, those with a command under way ---
+
+  const choices = {
+    all: function () { return true; },
+    passive: function (row) { return row.getAttribute("data-status") === "passive"; },
+    "in-progress": function (row) { return inProgress(row); }
+  };
+  const choiceLabels = { all: messages.filterAll, passive: messages.filterPassive, "in-progress": messages.filterInProgress };
+
+  function chosen() {
+    const checked = filters.filter(function (input) { return input.checked; })[0];
+    return checked && choices[checked.value] ? checked.value : "all";
+  }
+
+  // A product listed in two sections counts once.
+  function productsWhere(match) {
+    const ids = new Set();
+    rows.forEach(function (row) {
+      if (match(row)) ids.add(row.getAttribute("data-product-id"));
+    });
+    return ids.size;
+  }
+
+  function updateChoiceCounts() {
+    filters.forEach(function (input) {
+      const label = root.querySelector("[data-menu-filter-label='" + input.value + "']");
+      if (label && choices[input.value]) label.textContent = format(choiceLabels[input.value], [productsWhere(choices[input.value])]);
+    });
+  }
+
+  function applyFilters() {
     const query = normalize(search ? search.value : "");
+    const choice = chosen();
     const shown = new Set();
     rows.forEach(function (row, index) {
-      const match = !query || names[index].indexOf(query) !== -1;
+      const match = (!query || names[index].indexOf(query) !== -1) && choices[choice](row);
       row.hidden = !match;
       if (match) shown.add(row.getAttribute("data-product-id"));
     });
     sections.forEach(function (section) {
       section.hidden = !section.querySelector("[data-menu-product]:not([hidden])");
     });
+    if (table) table.hidden = shown.size === 0;
 
     const text = format(messages.searchCount, [shown.size, total]);
     if (count) count.textContent = text;
-    if (noMatches) noMatches.hidden = shown.size > 0 || total === 0;
-
-    // Announced once typing pauses, not on every key.
-    clearTimeout(searchAnnounceTimer);
-    searchAnnounceTimer = setTimeout(function () { announce(text); }, 500);
+    if (noMatches) {
+      noMatches.hidden = shown.size > 0 || total === 0;
+      const reason = !query && choice !== "all" ? messages.noFilterMatches : messages.noMatches;
+      if (reason) noMatches.textContent = reason;
+    }
+    return text;
   }
 
-  if (search) search.addEventListener("input", applySearch);
+  // Announced once typing pauses, not on every key.
+  if (search) {
+    search.addEventListener("input", function () {
+      const text = applyFilters();
+      clearTimeout(searchAnnounceTimer);
+      searchAnnounceTimer = setTimeout(function () { announce(text); }, 500);
+    });
+  }
+
+  filters.forEach(function (input) {
+    input.addEventListener("change", function () {
+      if (!input.checked) return;
+      clearTimeout(searchAnnounceTimer);
+      announce(applyFilters());
+    });
+  });
 
   // --- Rows ---
 
@@ -299,6 +351,7 @@
         setProgress(r, false);
         showMessage(r, messages.notFound, "danger");
       });
+      updateChoiceCounts();
       return;
     }
     if (!data || typeof data.message !== "string") {
@@ -314,6 +367,7 @@
       showMessage(r, data.message, data.tone);
       setProgress(r, under);
     });
+    updateChoiceCounts();
 
     if (under) {
       startFollowing(productId);
@@ -359,6 +413,7 @@
         if (answer.nextKey) r.setAttribute("data-key", answer.nextKey);
         setProgress(r, answer.inProgress === true);
       });
+      updateChoiceCounts();
       if (answer.inProgress === true) {
         // A new command: its own time limit starts now.
         stopFollowing(productId);
@@ -389,11 +444,12 @@
     if (!global.WaslaConfirm) return;
     inFlight = true;
     const warning = row.getAttribute("data-free-option-warning") || "";
+    const price = row.querySelector("[data-product-price]");
     global.WaslaConfirm.ask({
       title: messages.confirmTitle,
       body: messages.confirmBody,
       hint: warning,
-      identity: { primary: row.getAttribute("data-product-name") || "" },
+      identity: { primary: row.getAttribute("data-product-name") || "", detail: price ? price.textContent.trim() : "" },
       confirmLabel: messages.takeOffSale,
       confirmClass: "btn-danger",
       initialFocus: "cancel",

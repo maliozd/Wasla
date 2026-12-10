@@ -6554,90 +6554,243 @@ body.wasla-orders-live-display .wasla-live-groups .btn.wasla-live-screen-card__d
   }
 }
 
-/* ---- Platform menu screen (WAS-274) ---- */
+/* ---- Platform menu screen (WAS-274, laid out after the Figma menu design) ---- */
 
-/* The shared command badges (_PlatformCommandBadges, WAS-273) sit inline in a product row. */
-.wasla-menu .wasla-command-badges {
-  display: inline-flex;
+/* The page's width decides between the table (Product | Price | Sale status and request | Action) and one card per
+   product, so the layout follows the room beside the sidebar, not the window. */
+.wasla-menu {
+  container: wasla-menu / inline-size;
+  --wasla-menu-columns: minmax(0, 1fr) 7.5rem minmax(0, 17rem) 11rem;
+  --wasla-menu-inset: var(--wasla-space-5);
+  --wasla-menu-warning-text: #7c5410;
+}
+
+[data-bs-theme="dark"] .wasla-menu {
+  --wasla-menu-warning-text: var(--wasla-warning);
 }
 
 .wasla-menu__notice {
   margin-bottom: var(--wasla-space-4);
 }
 
+/* Whose menu it is, when it was read, and Refresh, which reads it from the platform again. */
+.wasla-menu__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--wasla-space-2) var(--wasla-space-4);
+  margin-bottom: var(--wasla-space-4);
+}
+
+.wasla-menu__head-text {
+  display: flex;
+  flex: 1 1 14rem;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.15rem 0.65rem;
+  min-width: 0;
+  margin: 0;
+}
+
+.wasla-menu__head-title {
+  color: var(--wasla-text);
+  font-weight: 600;
+}
+
+.wasla-menu__read-at {
+  color: var(--wasla-text-secondary);
+  font-size: 0.85rem;
+}
+
+.wasla-menu .wasla-menu__refresh {
+  min-height: var(--wasla-control-h);
+  padding-inline: 0.95rem;
+  background: var(--wasla-surface);
+  color: var(--wasla-text);
+  font-size: 0.9rem;
+}
+
+.wasla-menu .wasla-menu__refresh:hover,
+.wasla-menu .wasla-menu__refresh:focus-visible {
+  background: var(--wasla-surface-muted);
+}
+
+/* Search, the "Show" choice and how many products are shown. */
 .wasla-menu__toolbar {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
-  justify-content: space-between;
-  gap: var(--wasla-space-3) var(--wasla-space-5);
+  gap: var(--wasla-space-4) var(--wasla-space-5);
   margin-bottom: var(--wasla-space-4);
-  padding: var(--wasla-space-4);
+  padding: var(--wasla-space-4) var(--wasla-menu-inset);
+}
+
+.wasla-menu__toolbar .form-label {
+  margin-bottom: 0.4rem;
+  color: var(--wasla-text);
+  font-size: 0.85rem;
+  font-weight: 600;
 }
 
 .wasla-menu__search {
   flex: 1 1 18rem;
-  max-width: 28rem;
+  max-width: 26rem;
+  min-width: 0;
 }
 
-.wasla-menu__search .form-label {
-  margin-bottom: 0.3rem;
+.wasla-menu__search-field {
+  position: relative;
+}
+
+.wasla-menu__search-field > .bi {
+  position: absolute;
+  inset-inline-start: 0.8rem;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--wasla-text-muted);
+  pointer-events: none;
+}
+
+.wasla-menu__search-field .form-control {
+  padding-inline-start: 2.3rem;
+}
+
+.wasla-menu__filter {
+  flex: 0 1 auto;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.wasla-menu__filter > legend {
+  float: none;
+  width: auto;
+  padding: 0;
+  line-height: inherit;
+}
+
+/* One choice at a time, as a segmented control; the radios keep their keyboard behaviour. */
+.wasla-menu__filter-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem;
+  padding: 0.2rem;
+  border: 1px solid var(--wasla-border);
+  border-radius: var(--wasla-radius-md);
+  background: var(--wasla-surface-muted);
+}
+
+.wasla-menu__filter-option {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.1rem;
+  padding: 0 0.8rem;
+  border: 1px solid transparent;
+  border-radius: var(--wasla-radius-sm);
   color: var(--wasla-text-secondary);
   font-size: 0.85rem;
   font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
 }
 
-.wasla-menu__facts {
-  display: flex;
-  flex-direction: column;
-  gap: 0.15rem;
-  color: var(--wasla-text-secondary);
-  font-size: 0.85rem;
+/* The chosen option fades in only when the system allows motion; with reduced motion it changes at once. */
+@media (prefers-reduced-motion: no-preference) {
+  .wasla-menu__filter-option {
+    transition: background-color var(--wasla-transition), color var(--wasla-transition);
+  }
 }
 
-.wasla-menu__facts p {
-  margin: 0;
+.wasla-menu__filter-option:hover {
+  color: var(--wasla-text);
+}
+
+.btn-check:checked + .wasla-menu__filter-option {
+  border-color: var(--wasla-accent-border);
+  background: var(--wasla-surface);
+  color: var(--wasla-accent-hover);
+}
+
+[data-bs-theme="dark"] .btn-check:checked + .wasla-menu__filter-option {
+  color: var(--wasla-accent);
+}
+
+.btn-check:focus-visible + .wasla-menu__filter-option {
+  box-shadow: 0 0 0 3px var(--wasla-focus);
 }
 
 .wasla-menu__count {
-  color: var(--wasla-text);
+  margin: 0;
+  margin-inline-start: auto;
+  padding-bottom: 0.55rem;
+  color: var(--wasla-text-secondary);
+  font-size: 0.85rem;
+}
+
+/* The products: column names, then each section's name and count above its rows. */
+.wasla-menu__table {
+  overflow: hidden;
+}
+
+.wasla-menu__columns,
+.wasla-menu__product {
+  display: grid;
+  grid-template-columns: var(--wasla-menu-columns);
+  column-gap: var(--wasla-space-4);
+  padding-inline: var(--wasla-menu-inset);
+}
+
+.wasla-menu__columns {
+  padding-block: 0.75rem;
+  color: var(--wasla-text-secondary);
+  font-size: 0.78rem;
   font-weight: 600;
 }
 
+.wasla-menu__columns-end {
+  text-align: end;
+}
+
+/* Each section's line above it sits one pixel up, so the first one shown hides under the card's edge. */
 .wasla-menu__section {
-  margin-bottom: var(--wasla-space-4);
-  padding: var(--wasla-space-3) var(--wasla-space-4);
+  margin-top: -1px;
+}
+
+.wasla-menu__section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.15rem 0.6rem;
+  padding: 0.65rem var(--wasla-menu-inset);
+  border-top: 1px solid var(--wasla-border);
+  background: var(--wasla-surface-muted);
 }
 
 .wasla-menu__section-title {
-  margin: 0 0 var(--wasla-space-2);
+  margin: 0;
   color: var(--wasla-text);
-  font-size: 1rem;
-  font-weight: 700;
+  font-size: 0.95rem;
+  font-weight: 600;
 }
 
-/* The rows of a section share its columns (subgrid), so prices, statuses and actions line up. */
+.wasla-menu__section-count {
+  color: var(--wasla-text-secondary);
+  font-size: 0.8rem;
+}
+
 .wasla-menu__products {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto auto;
-  column-gap: var(--wasla-space-4);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
 .wasla-menu__product {
-  display: grid;
-  grid-column: 1 / -1;
-  grid-template-columns: subgrid;
-  align-items: center;
-  row-gap: var(--wasla-space-2);
-  padding: var(--wasla-space-3) 0;
+  align-items: start;
+  row-gap: var(--wasla-space-3);
+  padding-block: var(--wasla-space-4);
   border-top: 1px solid var(--wasla-border);
-}
-
-.wasla-menu__product:first-child {
-  border-top: 0;
 }
 
 .wasla-menu__product-main {
@@ -6647,49 +6800,85 @@ body.wasla-orders-live-display .wasla-live-groups .btn.wasla-live-screen-card__d
 .wasla-menu__product-name {
   margin: 0;
   color: var(--wasla-text);
+  font-size: 0.975rem;
   font-weight: 600;
+  line-height: 1.4;
   overflow-wrap: anywhere;
 }
 
 .wasla-menu__product-description {
-  margin: 0.1rem 0 0;
+  margin: 0.2rem 0 0;
   color: var(--wasla-text-secondary);
-  font-size: 0.82rem;
+  font-size: 0.85rem;
   overflow-wrap: anywhere;
 }
 
 .wasla-menu__warning {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.3rem;
-  margin: 0.3rem 0 0;
-  color: #7c5410;
-  font-size: 0.8rem;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.35rem;
+  margin: 0.35rem 0 0;
+  color: var(--wasla-menu-warning-text);
+  font-size: 0.82rem;
   font-weight: 600;
 }
 
-[data-bs-theme="dark"] .wasla-menu__warning {
-  color: var(--wasla-warning);
+.wasla-menu__warning .bi {
+  line-height: 1.35;
 }
 
 .wasla-menu__price {
   margin: 0;
+  color: var(--wasla-text);
+  font-size: 0.975rem;
+  font-weight: 600;
+  line-height: 1.4;
   text-align: end;
-  color: var(--wasla-text-secondary);
-  font-size: 0.875rem;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
+/* The platform's status first, its read time beside it, then what became of the last request. */
 .wasla-menu__state {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.35rem 0.5rem;
-  max-width: 18rem;
+  gap: 0.45rem 0.6rem;
+  min-width: 0;
 }
 
-.wasla-menu__status--active {
+.wasla-menu__meta {
+  display: contents;
+}
+
+.wasla-menu__badges,
+.wasla-menu__request {
+  flex-basis: 100%;
+}
+
+.wasla-menu__badges:not(:has(li)) {
+  display: none;
+}
+
+.wasla-menu__read,
+.wasla-menu__request {
+  color: var(--wasla-text-secondary);
+  font-size: 0.8rem;
+}
+
+/* The status pill. The word carries the meaning; the colour and the mark only repeat it. Its colours outrank the
+   shared .wasla-status grey, which wasla-foundation.css sets after this file. */
+.wasla-menu .wasla-menu__status {
+  gap: 0.4rem;
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+.wasla-menu .wasla-menu__status--active {
+  background: var(--wasla-success-soft);
   color: var(--wasla-success);
 }
 
@@ -6697,50 +6886,167 @@ body.wasla-orders-live-display .wasla-live-groups .btn.wasla-live-screen-card__d
   background: var(--wasla-success);
 }
 
-.wasla-menu__status--passive {
-  color: var(--wasla-text-muted);
+.wasla-menu .wasla-menu__status--passive {
+  background: var(--wasla-danger-soft);
+  color: var(--wasla-danger);
 }
 
-.wasla-menu__status--unknown {
-  color: #7c5410;
+.wasla-menu .wasla-menu__status--unknown {
+  background: var(--wasla-warning-soft);
+  color: var(--wasla-menu-warning-text);
 }
 
+.wasla-menu__status--passive .wasla-status__dot,
 .wasla-menu__status--unknown .wasla-status__dot {
-  background: var(--wasla-warning);
+  width: auto;
+  height: auto;
+  border-radius: 0;
+  background: none;
+  font-size: 0.85rem;
+  line-height: 1;
 }
 
-[data-bs-theme="dark"] .wasla-menu__status--unknown {
-  color: var(--wasla-warning);
+.wasla-menu__status--passive .wasla-status__dot::before,
+.wasla-menu__status--unknown .wasla-status__dot::before {
+  font-family: "bootstrap-icons";
 }
 
-.wasla-menu__read,
-.wasla-menu__request {
-  color: var(--wasla-text-secondary);
+.wasla-menu__status--passive .wasla-status__dot::before {
+  content: "\F2E6";
+}
+
+.wasla-menu__status--unknown .wasla-status__dot::before {
+  content: "\F505";
+}
+
+/* The shared command badges (_PlatformCommandBadges, WAS-273) as soft tags with a mark. The Bootstrap colour classes
+   they carry set their colours with !important, so these do too, at no less specificity. */
+.wasla-menu .wasla-menu__badges {
+  --wasla-menu-badge-bg: var(--wasla-info-soft);
+  --wasla-menu-badge-text: var(--wasla-info);
+  --wasla-menu-badge-mark: "\F431";
+}
+
+.wasla-menu .wasla-menu__badges .wasla-command-badges {
+  gap: 0.35rem;
+}
+
+.wasla-menu .wasla-menu__badges .wasla-command-badges > li > .badge[data-command-badge] {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.25rem 0.55rem;
+  border: 0;
+  border-radius: var(--wasla-radius-sm);
+  background: var(--wasla-menu-badge-bg) !important;
+  color: var(--wasla-menu-badge-text) !important;
   font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1.3;
+  text-align: start;
+  white-space: normal;
 }
 
+.wasla-menu .wasla-menu__badges .badge[data-command-badge]::before {
+  content: var(--wasla-menu-badge-mark);
+  font-family: "bootstrap-icons";
+  font-weight: normal;
+  line-height: 1;
+}
+
+.wasla-menu .wasla-menu__badges .badge[data-command-badge="Verifying"] {
+  --wasla-menu-badge-mark: "\F130";
+}
+
+.wasla-menu .wasla-menu__badges .badge[data-command-badge="AwaitingVerification"] {
+  --wasla-menu-badge-bg: var(--wasla-warning-soft);
+  --wasla-menu-badge-text: var(--wasla-menu-warning-text);
+  --wasla-menu-badge-mark: "\F597";
+}
+
+.wasla-menu .wasla-menu__badges .badge[data-command-badge="ResultUncertain"] {
+  --wasla-menu-badge-bg: var(--wasla-warning-soft);
+  --wasla-menu-badge-text: var(--wasla-menu-warning-text);
+  --wasla-menu-badge-mark: "\F33B";
+}
+
+.wasla-menu .wasla-menu__badges .badge[data-command-badge="Failed"] {
+  --wasla-menu-badge-bg: var(--wasla-danger-soft);
+  --wasla-menu-badge-text: var(--wasla-danger);
+  --wasla-menu-badge-mark: "\F623";
+}
+
+.wasla-menu .wasla-menu__badges .badge[data-command-badge="NotSupported"] {
+  --wasla-menu-badge-bg: var(--wasla-surface-muted);
+  --wasla-menu-badge-text: var(--wasla-text-secondary);
+  --wasla-menu-badge-mark: "\F567";
+}
+
+/* The action the product's status allows (both when it is unknown), and why it waits while a command is under way. */
 .wasla-menu__actions {
   display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
   justify-content: flex-end;
   gap: var(--wasla-space-2);
+  min-width: 0;
 }
 
-.wasla-menu__actions .wasla-btn {
-  white-space: nowrap;
+.wasla-menu .wasla-menu__actions .wasla-btn--quiet {
+  min-height: var(--wasla-control-h);
+  padding-inline: 1rem;
+  background: var(--wasla-surface);
+  color: var(--wasla-text);
+  font-size: 0.9rem;
+  text-align: center;
 }
 
-.wasla-menu .wasla-menu__take-off:hover,
-.wasla-menu .wasla-menu__take-off:focus-visible {
+.wasla-menu .wasla-menu__actions .wasla-btn--quiet:hover,
+.wasla-menu .wasla-menu__actions .wasla-btn--quiet:focus-visible {
+  background: var(--wasla-surface-muted);
+}
+
+.wasla-menu .wasla-menu__actions .wasla-menu__take-off:hover,
+.wasla-menu .wasla-menu__actions .wasla-menu__take-off:focus-visible {
   border-color: var(--wasla-danger);
   color: var(--wasla-danger);
 }
 
-.wasla-menu__message {
-  grid-column: 1 / -1;
+.wasla-menu .wasla-menu__actions .wasla-btn[aria-disabled="true"] {
+  cursor: not-allowed;
+}
+
+.wasla-menu__hint {
+  display: none;
+  flex-basis: 100%;
   margin: 0;
-  padding: 0.35rem 0.6rem;
-  border-radius: var(--wasla-radius-sm);
-  font-size: 0.82rem;
+  color: var(--wasla-text-secondary);
+  font-size: 0.78rem;
+  line-height: 1.4;
+  text-align: end;
+}
+
+.wasla-menu__product[data-in-progress="true"] .wasla-menu__hint {
+  display: block;
+}
+
+/* A command's message, across the row, with its tone's mark. */
+.wasla-menu__message {
+  display: flex;
+  grid-column: 1 / -1;
+  align-items: flex-start;
+  gap: 0.55rem;
+  margin: 0;
+  padding: 0.65rem 0.85rem;
+  border-radius: var(--wasla-radius-md);
+  font-size: 0.875rem;
+  line-height: 1.45;
+}
+
+.wasla-menu__message::before {
+  flex: none;
+  font-family: "bootstrap-icons";
+  line-height: 1.45;
 }
 
 .wasla-menu__message--success {
@@ -6748,18 +7054,26 @@ body.wasla-orders-live-display .wasla-live-groups .btn.wasla-live-screen-card__d
   color: var(--wasla-success);
 }
 
+.wasla-menu__message--success::before {
+  content: "\F26A";
+}
+
 .wasla-menu__message--info {
   background: var(--wasla-info-soft);
   color: var(--wasla-info);
 }
 
-.wasla-menu__message--warning {
-  background: var(--wasla-warning-soft);
-  color: #7c5410;
+.wasla-menu__message--info::before {
+  content: "\F431";
 }
 
-[data-bs-theme="dark"] .wasla-menu__message--warning {
-  color: var(--wasla-warning);
+.wasla-menu__message--warning {
+  background: var(--wasla-warning-soft);
+  color: var(--wasla-menu-warning-text);
+}
+
+.wasla-menu__message--warning::before {
+  content: "\F33B";
 }
 
 .wasla-menu__message--danger {
@@ -6767,18 +7081,120 @@ body.wasla-orders-live-display .wasla-live-groups .btn.wasla-live-screen-card__d
   color: var(--wasla-danger);
 }
 
-@media (max-width: 767.98px) {
-  .wasla-menu__products {
-    grid-template-columns: minmax(0, 1fr) auto;
+.wasla-menu__message--danger::before {
+  content: "\F623";
+}
+
+/* Too narrow for the table: the price goes under the name and the column names go. */
+@container wasla-menu (max-width: 56rem) {
+  .wasla-menu__columns {
+    display: none;
+  }
+
+  .wasla-menu__product {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 15rem) 11rem;
+    row-gap: 0;
+  }
+
+  .wasla-menu__product-main {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .wasla-menu__price {
+    grid-column: 1;
+    grid-row: 2;
+    margin-top: 0.35rem;
+    text-align: start;
   }
 
   .wasla-menu__state {
-    grid-column: 1 / -1;
-    max-width: none;
+    grid-column: 2;
+    grid-row: 1 / span 2;
   }
 
   .wasla-menu__actions {
+    grid-column: 3;
+    grid-row: 1 / span 2;
+  }
+
+  .wasla-menu__message {
+    margin-top: var(--wasla-space-3);
+  }
+}
+
+/* A phone: one card per product, as the Figma phone screen shows. */
+@container wasla-menu (max-width: 40rem) {
+  .wasla-menu__toolbar,
+  .wasla-menu__columns,
+  .wasla-menu__product,
+  .wasla-menu__section-head {
+    --wasla-menu-inset: var(--wasla-space-4);
+  }
+
+  .wasla-menu__search,
+  .wasla-menu__filter {
+    flex-basis: 100%;
+    max-width: none;
+  }
+
+  .wasla-menu__count {
+    margin-inline-start: 0;
+    padding-bottom: 0;
+  }
+
+  .wasla-menu__product {
+    grid-template-columns: minmax(0, 1fr) auto;
+    row-gap: var(--wasla-space-3);
+  }
+
+  .wasla-menu__product-main,
+  .wasla-menu__meta,
+  .wasla-menu__actions,
+  .wasla-menu__message {
     grid-column: 1 / -1;
-    justify-content: flex-start;
+    grid-row: auto;
+  }
+
+  .wasla-menu__price {
+    grid-column: 1;
+    grid-row: auto;
+    align-self: center;
+    margin-top: 0;
+  }
+
+  .wasla-menu__message {
+    margin-top: 0;
+  }
+
+  /* The pill sits beside the price; the read time and the request below them. */
+  .wasla-menu__state {
+    display: contents;
+  }
+
+  .wasla-menu__status {
+    grid-column: 2;
+    align-self: center;
+    justify-self: end;
+  }
+
+  .wasla-menu__meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.45rem 0.6rem;
+  }
+
+  .wasla-menu__meta:not(:has(> [data-product-read]:not([hidden]), li, > [data-command-request]:not([hidden]))) {
+    display: none;
+  }
+
+  .wasla-menu__actions > .wasla-btn {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  .wasla-menu__hint {
+    text-align: start;
   }
 }

@@ -4194,13 +4194,13 @@
   <data name="Pricing.YearlySaving" xml:space="preserve"><value>Yearly billing costs {0} less than 12 monthly payments.</value></data>
   <data name="PlatformMenu.OpenLink" xml:space="preserve"><value>Open the product menu</value></data>
   <data name="PlatformMenu.OpenLinkLabel" xml:space="preserve"><value>Open the product menu: {0}</value></data>
-  <data name="PlatformMenu.Title" xml:space="preserve"><value>Menu</value></data>
+  <data name="PlatformMenu.Title" xml:space="preserve"><value>Menu and products</value></data>
   <data name="PlatformMenu.Description" xml:space="preserve"><value>Each product's sale status as the platform reports it. Changes are sent to the platform one product at a time.</value></data>
-  <data name="PlatformMenu.Refresh" xml:space="preserve"><value>Refresh</value></data>
+  <data name="PlatformMenu.Refresh" xml:space="preserve"><value>Refresh menu</value></data>
   <data name="PlatformMenu.ReadAt" xml:space="preserve"><value>Read from the platform: {0}</value></data>
   <data name="PlatformMenu.ReadAtCached" xml:space="preserve"><value>Read from the platform: {0} (a recent read, shown again)</value></data>
   <data name="PlatformMenu.ReadAtShort" xml:space="preserve"><value>read {0}</value></data>
-  <data name="PlatformMenu.Search" xml:space="preserve"><value>Search products</value></data>
+  <data name="PlatformMenu.Search" xml:space="preserve"><value>Search the {0} menu</value></data>
   <data name="PlatformMenu.SearchPlaceholder" xml:space="preserve"><value>Product name</value></data>
   <data name="PlatformMenu.SearchCount" xml:space="preserve"><value>{0} of {1} products shown</value></data>
   <data name="PlatformMenu.NoMatches" xml:space="preserve"><value>No product matches your search.</value></data>
@@ -4229,6 +4229,18 @@
   <data name="PlatformMenu.NotFound" xml:space="preserve"><value>This platform connection was not found. Open the menu again from Platform management.</value></data>
   <data name="PlatformMenu.ReadFailed.Throttled" xml:space="preserve"><value>The platform is receiving too many requests, so the menu could not be read. Try again shortly.</value></data>
   <data name="PlatformMenu.ReadFailed.AuthFailed" xml:space="preserve"><value>The platform did not accept the connection's credentials, so the menu could not be read. Check the platform connection.</value></data>
+  <data name="PlatformMenu.PanelTitle" xml:space="preserve"><value>{0} menu</value></data>
+  <data name="PlatformMenu.Filter" xml:space="preserve"><value>Show</value></data>
+  <data name="PlatformMenu.Filter.All" xml:space="preserve"><value>All ({0})</value></data>
+  <data name="PlatformMenu.Filter.Passive" xml:space="preserve"><value>Off sale ({0})</value></data>
+  <data name="PlatformMenu.Filter.InProgress" xml:space="preserve"><value>Request under way ({0})</value></data>
+  <data name="PlatformMenu.NoFilterMatches" xml:space="preserve"><value>No products to show for this choice.</value></data>
+  <data name="PlatformMenu.Column.Product" xml:space="preserve"><value>Product</value></data>
+  <data name="PlatformMenu.Column.Price" xml:space="preserve"><value>Price</value></data>
+  <data name="PlatformMenu.Column.State" xml:space="preserve"><value>Sale status and request</value></data>
+  <data name="PlatformMenu.Column.Action" xml:space="preserve"><value>Action</value></data>
+  <data name="PlatformMenu.SectionCount" xml:space="preserve"><value>Products: {0}</value></data>
+  <data name="PlatformMenu.InProgressHint" xml:space="preserve"><value>No new request can be sent for this product while the last one is being verified.</value></data>
   <data name="PlatformConnections.Remove" xml:space="preserve">
     <value>Remove</value>
   </data>

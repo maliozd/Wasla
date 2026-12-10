@@ -150,7 +150,7 @@ public sealed class PlatformMenuBrowserTests
         // Accessible names from the browser's accessibility tree: the search field by its label, every action by the
         // product it acts on.
         var search = Assert.Single(await browser.AccessibleNodesAsync("#platformMenuSearch", ct));
-        Assert.Equal(Resource(culture, "PlatformMenu.Search"), search.Name);
+        Assert.Equal(Format(culture, "PlatformMenu.Search", Resource(culture, "Orders.PlatformTrendyolGo")), search.Name);
         var actions = (await browser.AccessibleNodesAsync("[data-product-action]:not([hidden])", ct)).Select(n => n.Name).ToList();
         Assert.Equal(
             [
@@ -185,6 +185,30 @@ public sealed class PlatformMenuBrowserTests
         await browser.PressKeyAsync("Backspace", shift: false, ct);
         Assert.True(await browser.WaitForAsync("document.querySelectorAll('[data-menu-product]:not([hidden])').length === 4", Wait, ct),
             $"{label}: clearing the search did not show every product again.");
+
+        // ---- Show: one choice by keyboard narrows the rows to the products off sale, and announces the count -----------
+        Assert.Equal(
+            [Format(culture, "PlatformMenu.Filter.All", 4), Format(culture, "PlatformMenu.Filter.Passive", 1), Format(culture, "PlatformMenu.Filter.InProgress", 0)],
+            await ChoiceLabelsAsync(browser, ct));
+        await FocusAsync(browser, "#platformMenuFilter-all", ct);
+        await browser.PressKeyAsync("ArrowDown", shift: false, ct);
+        Assert.True(await browser.WaitForAsync(
+                "document.querySelector('#platformMenuFilter-passive').checked && [...document.querySelectorAll('[data-menu-product]:not([hidden])')].map(r => r.dataset.productId).join() === 'p-cola'",
+                Wait, ct),
+            $"{label}: Off sale did not narrow the menu to p-cola.");
+        Assert.True(await browser.WaitForAsync($"document.querySelector('[data-menu-announcer]').textContent === {Js(Format(culture, "PlatformMenu.SearchCount", 1, 4))}", Wait, ct),
+            $"{label}: the choice's count was not announced.");
+        await browser.PressKeyAsync("ArrowDown", shift: false, ct);
+        Assert.True(await browser.WaitForAsync(
+                "document.querySelector('#platformMenuFilter-in-progress').checked && !!document.querySelector('[data-menu-table]').hidden && !document.querySelector('[data-menu-no-matches]').hidden",
+                Wait, ct),
+            $"{label}: Request under way did not show that no product matches.");
+        Assert.Equal(Resource(culture, "PlatformMenu.NoFilterMatches"),
+            await browser.EvaluateAsync<string>("document.querySelector('[data-menu-no-matches]').textContent", ct));
+        await FocusAsync(browser, "#platformMenuFilter-all", ct);
+        await browser.EvaluateAsync<bool>("(document.querySelector('#platformMenuFilter-all').click(), true)", ct);
+        Assert.True(await browser.WaitForAsync("document.querySelectorAll('[data-menu-product]:not([hidden])').length === 4 && !document.querySelector('[data-menu-table]').hidden", Wait, ct),
+            $"{label}: All did not show every product again.");
 
         // ---- Take off sale: asks first, Escape sends nothing ---------------------------------------------------------
         const string ayranOff = "[data-product-id=\"p-ayran\"] [data-product-action=\"passive\"]";
@@ -230,6 +254,8 @@ public sealed class PlatformMenuBrowserTests
         Assert.True(await browser.WaitForAsync($"document.activeElement === document.querySelector({Js(ayranOn)})", Wait, ct),
             $"{label}: focus did not move to Put on sale.");
         Assert.Equal(["p-ayran:Passive"], Writes(menu));
+        // The choice's counts follow the row at once; the rows shown change only with the choice or the search.
+        Assert.Equal(Format(culture, "PlatformMenu.Filter.Passive", 2), (await ChoiceLabelsAsync(browser, ct))[1]);
 
         // ---- Put on sale: sends at once ----------------------------------------------------------------------------
         await browser.PressKeyAsync("Enter", shift: false, ct);
@@ -256,6 +282,7 @@ public sealed class PlatformMenuBrowserTests
                 + $" && document.querySelector('[data-product-id=\"p-soup\"] [data-command-badge=\"AwaitingVerification\"]')?.textContent === {Js(awaitingBadge)}",
                 Wait, ct),
             $"{label}: awaiting verification was not shown. {host.ServerErrors}");
+        Assert.Equal(Format(culture, "PlatformMenu.Filter.InProgress", 1), (await ChoiceLabelsAsync(browser, ct))[2]);
         // The status is still the one the platform last showed, never the request.
         Assert.Equal("active", await browser.EvaluateAsync<string>("document.querySelector('[data-product-id=\"p-soup\"]').dataset.status", ct));
         Assert.StartsWith(Resource(culture, "PlatformMenu.Request.Passive").Split('{')[0],
@@ -662,6 +689,78 @@ public sealed class PlatformMenuBrowserTests
         Assert.Null(host.ServerErrors);
     }
 
+    // The "Show" choice follows the system's motion preference, as the Live Screen's practice countdown does: the chosen
+    // option fades in only under "no-preference". Under "reduce" nothing on the menu screen moves, and the choice still
+    // narrows the rows, its new look in place at once. AdminLTE (from its CDN) already stops every motion on the page
+    // under "reduce" with one global !important rule, so the screen is measured twice: as it is, and with AdminLTE's
+    // stylesheet switched off, which leaves the menu's own rules (and Bootstrap's) to keep it still.
+    [Fact]
+    public async Task TheShowChoice_FadesOnlyWhenMotionIsAllowed_AndUnderReducedMotionChangesAtOnce()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var host = await StartHostAsync(Menu(), ct);
+        var path = $"/platform-management/connections/{await ConnectionIdAsync(host, ct):D}/menu";
+        await using var browser = await OpenAsync(host, path, "tr-TR", 1280, "light", ct);
+        // Motion in milliseconds: the longest transition or animation of an element, or of its ::before or ::after.
+        static string Motion(bool withoutAdminLte) => $$"""
+            (() => {
+              const adminLte = [...document.styleSheets].find(s => (s.href || '').includes('/admin-lte@'));
+              if (!adminLte) return { adminLte: false };
+              const longest = s => Math.max(0, ...[s.transitionDuration, s.animationDuration]
+                .flatMap(d => d.split(',').map(v => Math.round(parseFloat(v) * 1000))));
+              const moves = e => Math.max(longest(getComputedStyle(e)), longest(getComputedStyle(e, '::before')), longest(getComputedStyle(e, '::after')));
+              const options = [...document.querySelectorAll('[data-menu-filter-label]')];
+              adminLte.disabled = {{(withoutAdminLte ? "true" : "false")}};
+              try {
+                return {
+                  adminLte: true,
+                  reduce: matchMedia('(prefers-reduced-motion: reduce)').matches,
+                  options: options.length,
+                  fades: options.every(o => getComputedStyle(o).transitionProperty.includes('background-color')),
+                  optionMin: Math.min(...options.map(moves)),
+                  optionMax: Math.max(...options.map(moves)),
+                  screenMax: Math.max(...[...document.querySelectorAll('.wasla-menu, .wasla-menu *')].map(moves))
+                };
+              } finally {
+                adminLte.disabled = false;
+              }
+            })()
+            """;
+
+        var allowed = await browser.EvaluateAsync<JsonElement>(Motion(withoutAdminLte: false), ct);
+        Assert.True(allowed.GetProperty("adminLte").GetBoolean(), "AdminLTE's stylesheet did not load.");
+        Assert.False(allowed.GetProperty("reduce").GetBoolean(), "The browser does not start with prefers-reduced-motion: no-preference.");
+        Assert.Equal(3, allowed.GetProperty("options").GetInt32());
+        Assert.True(allowed.GetProperty("fades").GetBoolean(), "A Show option does not fade its background when motion is allowed.");
+        Assert.True(allowed.GetProperty("optionMin").GetInt32() > 0, "A Show option does not fade when motion is allowed.");
+
+        await browser.SetReducedMotionAsync("reduce", ct);
+        foreach (var withoutAdminLte in new[] { false, true })
+        {
+            var reduced = await browser.EvaluateAsync<JsonElement>(Motion(withoutAdminLte), ct);
+            var page = withoutAdminLte ? "Without AdminLTE's stylesheet" : "As served";
+            Assert.True(reduced.GetProperty("reduce").GetBoolean(), "The browser does not emulate prefers-reduced-motion: reduce.");
+            Assert.True(reduced.GetProperty("optionMax").GetInt32() == 0, $"{page}, a Show option still moves under reduced motion: {reduced}");
+            Assert.True(reduced.GetProperty("screenMax").GetInt32() == 0, $"{page}, something on the menu screen still moves under reduced motion: {reduced}");
+        }
+
+        // The choice still works by keyboard, and the chosen option looks chosen right away: read straight after the key
+        // press, its colours are already the ones it keeps.
+        await FocusAsync(browser, "#platformMenuFilter-all", ct);
+        const string look = "(s => s.backgroundColor + ' ' + s.color + ' ' + s.borderColor)(getComputedStyle(document.querySelector('[data-menu-filter-label=\"passive\"]')))";
+        var before = await browser.EvaluateAsync<string>(look, ct);
+        await browser.PressKeyAsync("ArrowDown", shift: false, ct);
+        var atOnce = await browser.EvaluateAsync<string>(look, ct);
+        Assert.True(await browser.WaitForAsync(
+                "document.querySelector('#platformMenuFilter-passive').checked && [...document.querySelectorAll('[data-menu-product]:not([hidden])')].map(r => r.dataset.productId).join() === 'p-cola'",
+                Wait, ct),
+            $"Off sale did not narrow the menu to p-cola under reduced motion. {host.ServerErrors}");
+        await Task.Delay(400, ct);
+        Assert.NotEqual(before, atOnce);
+        Assert.Equal(await browser.EvaluateAsync<string>(look, ct), atOnce);
+        Assert.Null(host.ServerErrors);
+    }
+
     /// <summary>Waits until the page has stopped following: no new check for seven seconds after the last one finished.</summary>
     private static async Task WaitFollowingStoppedAsync(HeadlessChromium browser, CancellationToken ct)
     {
@@ -835,6 +934,11 @@ public sealed class PlatformMenuBrowserTests
         var connections = await scope.ServiceProvider.GetRequiredService<IPlatformConnectionService>().GetListAsync(TenantVisualWebHost.TenantId, ct);
         return connections.Single(c => c.Platform == FoodPlatform.TrendyolYemek).Id;
     }
+
+    // The "Show" choices' visible names, in their order: All, Off sale, Request under way.
+    private static async Task<IReadOnlyList<string>> ChoiceLabelsAsync(HeadlessChromium browser, CancellationToken ct) =>
+        (await browser.EvaluateAsync<JsonElement>("[...document.querySelectorAll('[data-menu-filter-label]')].map(l => l.textContent)", ct))
+            .EnumerateArray().Select(e => e.GetString()!).ToList();
 
     private static async Task FocusAsync(HeadlessChromium browser, string selector, CancellationToken ct)
     {
