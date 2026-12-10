@@ -4,8 +4,9 @@ namespace Wasla.UnitTests.Admin;
 
 /// <summary>
 /// The headless-browser driver's startup without a browser: reading <c>DevToolsActivePort</c> while Edge is still
-/// writing it (WAS-71), browser exit, timeout, cancellation, and cleanup after a failed start. The read, the process
-/// state and the clock are scripted; the cleanup tests start a stand-in process instead of a browser.
+/// writing it (WAS-71), browser exit, timeout, cancellation, and cleanup after a failed start, with the state a failed
+/// start reports to the test output first. The read, the process state and the clock are scripted; the cleanup tests
+/// start a stand-in process instead of a browser.
 /// </summary>
 public sealed class HeadlessChromiumStartupTests
 {
@@ -300,6 +301,14 @@ public sealed class HeadlessChromiumStartupTests
         Assert.EndsWith(" before its DevTools port was usable; DevToolsActivePort was absent.", error.Message);
         Assert.True(startup.Elapsed < TimeSpan.FromSeconds(15), $"Startup took {startup.Elapsed}.");
         standIn.AssertCleanedUp();
+        // The browser's whole output has arrived by the time the report names its exit.
+        var report = TestOutput();
+        Assert.Contains("Headless browser startup failed (InvalidOperationException); its state before cleanup:", report);
+        Assert.Contains($"  browser: browser.exe, PID {standIn.Pid}, exited with code {exitCode}", report);
+        Assert.Contains("  DevToolsActivePort: absent (the startup wait's last read, ", report);
+        Assert.Contains("  output: 1 stdout and 1 stderr line(s); the last 2, oldest first:", report);
+        Assert.Contains("    [stdout] stand-in stdout line", report);
+        Assert.Contains("    [stderr] stand-in stderr line", report);
     }
 
     [Fact]
@@ -312,6 +321,57 @@ public sealed class HeadlessChromiumStartupTests
 
         Assert.StartsWith("The browser did not open a DevTools port within 0.5 s; after ", error.Message);
         Assert.EndsWith(" DevToolsActivePort was absent.", error.Message);
+        standIn.AssertCleanedUp();
+        // Written before the cleanup: the report still saw the process running that the cleanup then stopped.
+        var report = TestOutput();
+        Assert.Contains("Headless browser startup failed (TimeoutException); its state before cleanup:", report);
+        Assert.Contains($"  browser: browser.exe, PID {standIn.Pid}, still running", report);
+        Assert.Matches(@"  launched: \d\d:\d\d:\d\d\.\d{3} UTC; the startup failed \d+\.\d s later", report);
+        Assert.Contains("  DevToolsActivePort: absent (the startup wait's last read, ", report);
+    }
+
+    [Fact]
+    public async Task Start_ReportsThePortFileStateTheWaitLastSaw_WithoutReadingTheFileAgain_AndKeepsTheStartupFailure()
+    {
+        // The wait reads through the substitute and always finds the file absent; the real file in the profile is only
+        // partly written. A report that read the file again, after the wait, would name the real file's state.
+        var standIn = new StandInBrowser(exitCode: null, portFileContent: "53017");
+        var waitReads = 0;
+        var readsWhenReported = -1;
+        string? report = null;
+
+        var error = await Assert.ThrowsAsync<TimeoutException>(() => HeadlessChromium.StartAsync(
+            "browser.exe", TimeSpan.FromMilliseconds(500), standIn.Launch, TestContext.Current.CancellationToken,
+            readPortFile: (_, _) => { waitReads++; throw new FileNotFoundException(); },
+            report: written => (report, readsWhenReported) = (written, waitReads)));
+
+        Assert.StartsWith("The browser did not open a DevTools port within 0.5 s; after ", error.Message);
+        Assert.EndsWith(" DevToolsActivePort was absent.", error.Message);
+        Assert.NotNull(report);
+        Assert.StartsWith("Headless browser startup failed (TimeoutException); its state before cleanup:", report);
+        Assert.Contains("  DevToolsActivePort: absent (the startup wait's last read, ", report);
+        Assert.DoesNotContain("malformed", report);
+        // No read after the wait gave up: neither for the report nor before the cleanup, which did its work.
+        Assert.Equal(waitReads, readsWhenReported);
+        Assert.True(waitReads >= 2, $"The wait read the file {waitReads} time(s).");
+        standIn.AssertCleanedUp();
+        Assert.Equal("", TestOutput());
+    }
+
+    [Fact]
+    public async Task Start_WhenTheReportCannotBeWritten_StillFailsWithTheStartupFailure_AndCleansUp()
+    {
+        var standIn = new StandInBrowser(exitCode: null);
+        var attempts = 0;
+
+        var error = await Assert.ThrowsAsync<TimeoutException>(() => HeadlessChromium.StartAsync(
+            "browser.exe", TimeSpan.FromMilliseconds(500), standIn.Launch, TestContext.Current.CancellationToken,
+            report: _ => { attempts++; throw new IOException("The output is closed."); }));
+
+        Assert.StartsWith("The browser did not open a DevTools port within 0.5 s; after ", error.Message);
+        Assert.EndsWith(" DevToolsActivePort was absent.", error.Message);
+        Assert.Null(error.InnerException);
+        Assert.Equal(1, attempts);
         standIn.AssertCleanedUp();
     }
 
@@ -326,12 +386,16 @@ public sealed class HeadlessChromiumStartupTests
             "browser.exe", Timeout, standIn.Launch, cancellation.Token));
 
         standIn.AssertCleanedUp();
+        // A startup the caller stops has not failed: nothing to explain.
+        Assert.Equal("", TestOutput());
     }
 
     private static Task<DevToolsActivePort> WaitAsync(ScriptedPortFile file, FakeClock clock, TimeSpan? timeout = null) =>
         DevToolsActivePort.WaitAsync(
             file.ReadAsync, () => null, () => clock.Elapsed, clock.DelayAsync, timeout ?? Timeout,
             TestContext.Current.CancellationToken);
+
+    private static string TestOutput() => TestContext.Current.TestOutputHelper!.Output;
 
     private static IOException Locked(int hresult) =>
         new("The process cannot access the file because it is being used by another process.", hresult);
@@ -366,25 +430,36 @@ public sealed class HeadlessChromiumStartupTests
     }
 
     /// <summary>
-    /// Replaces the browser with a process that never writes a DevTools port: one that exits with
-    /// <c>exitCode</c>, or one that keeps running (<c>exitCode</c> null). Records the profile the driver created
-    /// and holds its own handle to the process, so cleanup can be checked after the driver disposed its copy.
+    /// Replaces the browser with a process that never writes a DevTools port: one that writes a line to stdout and one
+    /// to stderr and exits with <c>exitCode</c>, or one that keeps running (<c>exitCode</c> null). Records the profile
+    /// the driver created and the process id, and holds its own handle to the process, so cleanup can be checked after
+    /// the driver disposed its copy. With <c>portFileContent</c>, the profile's DevToolsActivePort holds that text.
     /// </summary>
-    private sealed class StandInBrowser(int? exitCode)
+    private sealed class StandInBrowser(int? exitCode, string? portFileContent = null)
     {
         private string? _profile;
         private Process? _watch;
+
+        public int Pid { get; private set; }
 
         public Process? Launch(ProcessStartInfo browser)
         {
             _profile = browser.ArgumentList.Single(a => a.StartsWith("--user-data-dir=", StringComparison.Ordinal))["--user-data-dir=".Length..];
             Assert.True(Directory.Exists(_profile));
+            if (portFileContent is not null)
+                File.WriteAllText(Path.Combine(_profile, DevToolsActivePort.FileName), portFileContent);
 
             var (file, arguments) = OperatingSystem.IsWindows()
                 ? exitCode is { } code
-                    ? (Path.Combine(Environment.SystemDirectory, "cmd.exe"), new[] { "/d", "/c", $"exit {code}" })
+                    ? (Path.Combine(Environment.SystemDirectory, "cmd.exe"),
+                        new[] { "/d", "/c", $"echo stand-in stdout line& echo stand-in stderr line>&2& exit {code}" })
                     : (Path.Combine(Environment.SystemDirectory, "PING.EXE"), new[] { "-n", "120", "127.0.0.1" })
-                : ("/bin/sh", new[] { "-c", exitCode is { } exit ? $"exit {exit}" : "sleep 120" });
+                : ("/bin/sh", new[]
+                {
+                    "-c", exitCode is { } exit
+                        ? $"echo stand-in stdout line; echo stand-in stderr line >&2; exit {exit}"
+                        : "sleep 120"
+                });
             var start = new ProcessStartInfo(file)
             {
                 UseShellExecute = false,
@@ -396,6 +471,7 @@ public sealed class HeadlessChromiumStartupTests
                 start.ArgumentList.Add(argument);
 
             var process = Process.Start(start)!;
+            Pid = process.Id;
             if (exitCode is null)
             {
                 // A second handle, opened now, keeps reporting this process after the driver disposed its own.

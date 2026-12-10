@@ -25,7 +25,8 @@ internal sealed record DevToolsActivePort(int Port, string BrowserPath)
     /// Reads the file until it holds a complete endpoint. An absent, locked, empty or partly written file is read again
     /// after <see cref="RetryInterval"/>; any other read failure propagates unchanged. The wait ends when the browser
     /// exits (<paramref name="describeExit"/> returns its exit state) or when <paramref name="elapsed"/>, the time the
-    /// whole startup has taken so far, reaches <paramref name="timeout"/>.
+    /// whole startup has taken so far, reaches <paramref name="timeout"/>. <paramref name="observed"/>, when given,
+    /// receives the state of each read that did not fail, so a caller can report the last one without reading again.
     /// </summary>
     public static async Task<DevToolsActivePort> WaitAsync(
         Func<CancellationToken, Task<string>> read,
@@ -33,26 +34,16 @@ internal sealed record DevToolsActivePort(int Port, string BrowserPath)
         Func<TimeSpan> elapsed,
         Func<TimeSpan, CancellationToken, Task> delay,
         TimeSpan timeout,
-        CancellationToken ct)
+        CancellationToken ct,
+        Action<string>? observed = null)
     {
         while (true)
         {
             ct.ThrowIfCancellationRequested();
-            string state;
-            try
-            {
-                if (TryParse(await read(ct), out var endpoint, out var problem))
-                    return endpoint;
-                state = problem;
-            }
-            catch (FileNotFoundException)
-            {
-                state = "absent";
-            }
-            catch (IOException ex) when (ex.HResult is SharingViolation or LockViolation)
-            {
-                state = "locked by another process";
-            }
+            var (endpoint, state) = await ReadStateAsync(read, ct);
+            observed?.Invoke(endpoint is null ? state : $"complete (port {endpoint.Port.ToString(CultureInfo.InvariantCulture)})");
+            if (endpoint is not null)
+                return endpoint;
 
             if (describeExit() is { } exit)
                 throw new InvalidOperationException(
@@ -62,6 +53,27 @@ internal sealed record DevToolsActivePort(int Port, string BrowserPath)
                 throw new TimeoutException(
                     $"The browser did not open a DevTools port within {Seconds(timeout)}; after {Seconds(elapsed())} {FileName} was {state}.");
             await delay(remaining < RetryInterval ? remaining : RetryInterval, ct);
+        }
+    }
+
+    /// <summary>
+    /// Reads the file once: its endpoint when it is complete, otherwise its state (absent, locked by another process,
+    /// empty or malformed). Any other read failure propagates unchanged.
+    /// </summary>
+    public static async Task<(DevToolsActivePort? Endpoint, string State)> ReadStateAsync(
+        Func<CancellationToken, Task<string>> read, CancellationToken ct)
+    {
+        try
+        {
+            return TryParse(await read(ct), out var endpoint, out var problem) ? (endpoint, "complete") : (null, problem);
+        }
+        catch (FileNotFoundException)
+        {
+            return (null, "absent");
+        }
+        catch (IOException ex) when (ex.HResult is SharingViolation or LockViolation)
+        {
+            return (null, "locked by another process");
         }
     }
 

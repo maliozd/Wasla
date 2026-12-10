@@ -85,14 +85,23 @@ internal sealed class HeadlessChromium : IAsyncDisposable
 
     /// <summary>
     /// Starts the browser through <paramref name="launch"/> (tests substitute another process). When startup fails or
-    /// is cancelled, the process tree is killed and the profile deleted before the exception propagates.
+    /// is cancelled, the process tree is killed and the profile deleted before the exception propagates. A failure
+    /// other than the caller's cancellation first writes <see cref="BrowserStartupDiagnostics"/> to the test output
+    /// (to <paramref name="report"/> in the driver's tests), with the port file state the wait last saw: the report reads
+    /// nothing again. Tests also substitute the port file read (<paramref name="readPortFile"/>).
     /// </summary>
     internal static async Task<HeadlessChromium> StartAsync(
         string executable, TimeSpan timeout, Func<ProcessStartInfo, Process?> launch, CancellationToken ct,
-        IReadOnlyList<string>? arguments = null)
+        IReadOnlyList<string>? arguments = null,
+        Func<string, CancellationToken, Task<string>>? readPortFile = null,
+        Action<string>? report = null)
     {
         var profile = BrowserProfile.Create();
         BrowserProcessTree? processes = null;
+        BrowserStartupDiagnostics? diagnostics = null;
+        var startup = new Stopwatch();
+        var portState = BrowserStartupDiagnostics.NotReadYet;
+        var portStateAt = TimeSpan.Zero;
         ClientWebSocket? socket = null;
         HeadlessChromium started;
         try
@@ -116,14 +125,18 @@ internal sealed class HeadlessChromium : IAsyncDisposable
 
             var browser = launch(start) ?? throw new InvalidOperationException("The browser did not start.");
             processes = BrowserProcessTree.Track(browser, Path.GetFileName(executable));
+            diagnostics = BrowserStartupDiagnostics.Attach(browser, Path.GetFileName(executable));
             browser.BeginErrorReadLine();
             browser.BeginOutputReadLine();
 
             // Edge may still hold the file open while writing it, so a non-empty file is not yet a readable one.
-            var startup = Stopwatch.StartNew();
+            startup.Start();
+            var portFile = Path.Combine(profile.Path, DevToolsActivePort.FileName);
+            var readPort = readPortFile ?? DevToolsActivePort.ReadAsync;
             var endpoint = await DevToolsActivePort.WaitAsync(
-                token => DevToolsActivePort.ReadAsync(Path.Combine(profile.Path, DevToolsActivePort.FileName), token),
-                () => DescribeExit(browser), () => startup.Elapsed, Task.Delay, timeout, ct);
+                token => readPort(portFile, token),
+                () => DescribeExit(browser), () => startup.Elapsed, Task.Delay, timeout, ct,
+                state => (portState, portStateAt) = (state, startup.Elapsed));
 
             using var http = new HttpClient { BaseAddress = new Uri($"http://127.0.0.1:{endpoint.Port}") };
             string? pageSocket = null;
@@ -152,6 +165,9 @@ internal sealed class HeadlessChromium : IAsyncDisposable
         catch (Exception startupFailure)
         {
             socket?.Dispose();
+            // Before the cleanup kills the browser and deletes its profile, which hold what explains the failure.
+            if (diagnostics is not null && !(startupFailure is OperationCanceledException && ct.IsCancellationRequested))
+                await diagnostics.ReportAsync(startupFailure, startup.Elapsed, portState, portStateAt, report);
             await CleanUpAfterAsync(startupFailure, new HeadlessBrowserCleanup(processes, profile).RunAsync);
             throw;
         }
