@@ -4,7 +4,9 @@ namespace Wasla.Web.Models.PlatformManagement;
 
 /// <summary>
 /// The menu screen of one platform connection (WAS-274). Every sale status in it was read from the provider; a command
-/// badge and a request text describe what a user asked for, never the provider's state.
+/// badge and a request text describe what a user asked for, never the provider's state. The sidebar's entry
+/// (<c>/platform-management/menu</c>) shows the same screen, or <see cref="NoMenuConnection"/> when the tenant has no
+/// active connection whose platform offers menu management.
 /// </summary>
 public sealed class PlatformMenuViewModel
 {
@@ -12,10 +14,28 @@ public sealed class PlatformMenuViewModel
 
     public string PlatformName { get; init; } = string.Empty;
 
+    /// <summary>
+    /// True on the entry when the tenant has no active connection whose platform offers menu management: the page shows
+    /// only an empty state, and no menu was read.
+    /// </summary>
+    public bool NoMenuConnection { get; init; }
+
+    /// <summary>The empty state links to the Platform Connections page only for whom that page admits (Owner).</summary>
+    public bool CanManagePlatformConnections { get; init; }
+
+    /// <summary>
+    /// The tenant's active connections whose platform offers menu management, when there are several: each opens its own
+    /// menu. Empty with one, so a single menu shows no choice.
+    /// </summary>
+    public IReadOnlyList<PlatformChoice> Platforms { get; init; } = [];
+
+    /// <summary>One connection of <see cref="Platforms"/>; <see cref="IsCurrent"/> marks the menu shown.</summary>
+    public sealed record PlatformChoice(string Name, string Url, bool IsCurrent);
+
     /// <summary>Where a product's sale status is posted.</summary>
     public string ProductStatusUrl { get; init; } = string.Empty;
 
-    /// <summary>Opens the menu with a fresh provider read.</summary>
+    /// <summary>Opens the menu with a fresh provider read, on the page's own address (the entry or the connection's).</summary>
     public string RefreshUrl { get; init; } = string.Empty;
 
     /// <summary>Why no menu is shown (inactive connection, unsupported platform, failed read); null when it is.</summary>

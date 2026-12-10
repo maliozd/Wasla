@@ -48,31 +48,65 @@
         Description = L["PlatformMenu.Description"].Value
     })
 
-    @* Whose menu this is and when it was read; Refresh reads it from the platform again. *@
-    <div class="wasla-menu__head">
-        <p class="wasla-menu__head-text">
-            @if (!string.IsNullOrEmpty(Model.PlatformName))
-            {
-                <span class="wasla-menu__head-title">@L["PlatformMenu.PanelTitle", Model.PlatformName]</span>
-            }
-            @if (Model.ReadAtText is not null)
-            {
-                <span class="wasla-menu__read-at"><time datetime="@Model.ReadAtIso">@Model.ReadAtText</time></span>
-            }
-        </p>
-        <a class="wasla-btn wasla-btn--quiet wasla-menu__refresh" href="@Model.RefreshUrl">
-            <i class="bi bi-arrow-clockwise" aria-hidden="true"></i>
-            <span>@L["PlatformMenu.Refresh"]</span>
-        </a>
-    </div>
-
-    <form id="platformMenuAntiForgery" class="d-none" method="post" action="@Model.ProductStatusUrl">
-        @Html.AntiForgeryToken()
-    </form>
-
-    @if (Model.Notice is not null)
+    @if (Model.NoMenuConnection)
     {
-        <div class="alert alert-warning wasla-menu__notice" role="status">@Model.Notice</div>
+        @* The sidebar's entry, when the tenant has no active connection whose platform offers menu management. *@
+        <section class="wasla-surface wasla-menu__no-connection" aria-labelledby="platformMenuNoConnection" data-menu-no-connection>
+            <div class="wasla-empty">
+                <i class="bi bi-journal-text wasla-menu__no-connection-icon" aria-hidden="true"></i>
+                <h2 class="wasla-empty__title" id="platformMenuNoConnection">@L["PlatformMenu.NoConnection.Title"]</h2>
+                <p class="wasla-empty__copy">@L["PlatformMenu.NoConnection.Body"]</p>
+                @if (Model.CanManagePlatformConnections)
+                {
+                    <a class="wasla-btn wasla-btn--quiet wasla-menu__no-connection-link" asp-area="Tenant" asp-controller="PlatformConnections" asp-action="Index">
+                        <span>@L["Layout.PlatformConnections"]</span>
+                        <i class="bi bi-chevron-right wasla-branch-flip" aria-hidden="true"></i>
+                    </a>
+                }
+            </div>
+        </section>
+    }
+    else
+    {
+        @* With several connections whose platform offers menu management, each one's menu is a link to its own address;
+           the current one is marked. A single menu shows no choice. *@
+        @if (Model.Platforms.Count > 0)
+        {
+            <nav class="wasla-menu__platforms" aria-label="@L["PlatformMenu.PlatformChoice"]" data-menu-platforms>
+                @foreach (var choice in Model.Platforms)
+                {
+                    <a class="wasla-menu__platform@(choice.IsCurrent ? " is-current" : "")" href="@choice.Url"
+                       aria-current="@(choice.IsCurrent ? "page" : null)"><bdi>@choice.Name</bdi></a>
+                }
+            </nav>
+        }
+
+        @* Whose menu this is and when it was read; Refresh reads it from the platform again. *@
+        <div class="wasla-menu__head">
+            <p class="wasla-menu__head-text">
+                @if (!string.IsNullOrEmpty(Model.PlatformName))
+                {
+                    <span class="wasla-menu__head-title">@L["PlatformMenu.PanelTitle", Model.PlatformName]</span>
+                }
+                @if (Model.ReadAtText is not null)
+                {
+                    <span class="wasla-menu__read-at"><time datetime="@Model.ReadAtIso">@Model.ReadAtText</time></span>
+                }
+            </p>
+            <a class="wasla-btn wasla-btn--quiet wasla-menu__refresh" href="@Model.RefreshUrl">
+                <i class="bi bi-arrow-clockwise" aria-hidden="true"></i>
+                <span>@L["PlatformMenu.Refresh"]</span>
+            </a>
+        </div>
+
+        <form id="platformMenuAntiForgery" class="d-none" method="post" action="@Model.ProductStatusUrl">
+            @Html.AntiForgeryToken()
+        </form>
+
+        @if (Model.Notice is not null)
+        {
+            <div class="alert alert-warning wasla-menu__notice" role="status">@Model.Notice</div>
+        }
     }
 
     @if (Model.HasMenu)
@@ -206,8 +240,11 @@
 </div>
 
 @section Scripts {
-    <script>
-        window.waslaPlatformMenuOptions = @Html.Raw(optionsJson);
-    </script>
-    <script src="~/js/platform-management/platform-menu.js" asp-append-version="true"></script>
+    @if (!Model.NoMenuConnection)
+    {
+        <script>
+            window.waslaPlatformMenuOptions = @Html.Raw(optionsJson);
+        </script>
+        <script src="~/js/platform-management/platform-menu.js" asp-append-version="true"></script>
+    }
 }

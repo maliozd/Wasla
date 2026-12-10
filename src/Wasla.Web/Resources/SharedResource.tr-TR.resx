@@ -4205,6 +4205,9 @@
   <data name="PlatformMenu.SearchCount" xml:space="preserve"><value>{1} üründen {0} tanesi gösteriliyor</value></data>
   <data name="PlatformMenu.NoMatches" xml:space="preserve"><value>Aramanızla eşleşen ürün yok.</value></data>
   <data name="PlatformMenu.Empty" xml:space="preserve"><value>Platform hiç ürün bildirmedi.</value></data>
+  <data name="PlatformMenu.PlatformChoice" xml:space="preserve"><value>Menüsü gösterilen platform</value></data>
+  <data name="PlatformMenu.NoConnection.Title" xml:space="preserve"><value>Menüsü açılabilecek bir platform bağlantısı yok</value></data>
+  <data name="PlatformMenu.NoConnection.Body" xml:space="preserve"><value>Menü ve ürünler, menü yönetimi sunan bir platformun etkin bağlantısı için gösterilir. Restoran sahibi bağlantıları Platform Bağlantıları sayfasından yönetir.</value></data>
   <data name="PlatformMenu.OtherProducts" xml:space="preserve"><value>Diğer ürünler</value></data>
   <data name="PlatformMenu.SectionUnnamed" xml:space="preserve"><value>Adsız bölüm</value></data>
   <data name="PlatformMenu.ProductUnnamed" xml:space="preserve"><value>Adsız ürün</value></data>
@@ -5094,7 +5097,7 @@
   <data name="PlatformManagement.Command.Badge.Drifted" xml:space="preserve"><value>Wasla dışında değişti</value></data>
   <data name="PlatformManagement.Command.Badge.Failed" xml:space="preserve"><value>Başarısız</value></data>
   <data name="PlatformManagement.Command.Badge.NotSupported" xml:space="preserve"><value>Desteklenmiyor</value></data>
-  <data name="Layout.PlatformManagement" xml:space="preserve"><value>Şube ve menü</value></data>
+  <data name="Layout.PlatformManagement" xml:space="preserve"><value>Şubeler</value></data>
   <data name="PlatformManagement.Title" xml:space="preserve"><value>Şube ve menü yönetimi</value></data>
   <data name="PlatformManagement.Description" xml:space="preserve"><value>Platformdaki şubenizi açıp kapatın ve durumunu görün. Wasla her değişikliği platformdan geri okuyarak doğrular; doğrulanmayan bir değişiklik yapılmış gibi gösterilmez.</value></data>
   <data name="PlatformManagement.NoConnections" xml:space="preserve"><value>Henüz bir platform bağlantısı yok. Restoran sahibi platform bağlantısını Platform Bağlantıları sayfasından ekleyebilir.</value></data>

@@ -184,7 +184,7 @@ Rules:
 - Groups: Operations, Platforms, Receipt printing and "Setup and settings", each a small heading (12 px, secondary text mixed a quarter toward the main text so it keeps AA contrast on the sidebar) above its links; "Setup and settings" is a disclosure whose chevron points down when open and toward the reading direction's end when closed. Help and guides, the language and theme controls and the user row sit in the fixed foot. Roles and routes: [../product/roles-and-permissions.md](../product/roles-and-permissions.md#sidebar-navigation).
 - The main list scrolls (it does not wrap: Bootstrap's `.nav` wrapping is turned off there), and a long label wraps to a second line instead of being cut. Logout uses the danger text colour.
 - Collapsed rail: group headings are visually hidden and a rule separates the groups; the "Setup and settings" toggle shows a sliders icon and opens its links as icons in the rail. The phone drawer keeps the expanded look.
-- Figma reference: "Orders — Şube ve Menü · Claude Konsepti", section 03 (sidebar and roles). Where the concept shows "Branches" and "Menu and products" as two links, a user menu in the user row, or no Logout in the setup group, the product decisions above apply.
+- Figma reference: "Orders — Şube ve Menü · Claude Konsepti", section 03 (sidebar and roles). The Platforms group has its two links, "Branches" and "Menu and products", as there. Where the concept shows a user menu in the user row, or no Logout in the setup group, the product decisions above apply.
 
 ## Typography
 

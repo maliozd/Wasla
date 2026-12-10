@@ -38,8 +38,10 @@
     var ordersActive = path.Equals("/orders", StringComparison.OrdinalIgnoreCase) || path.StartsWith("/orders/details/", StringComparison.OrdinalIgnoreCase);
     var liveScreenActive = IsAt("/orders/live-display");
     var reportsActive = IsAt("/reports");
-    // The branch card's "Open menu" leads to /platform-management/connections/{id}/menu, still under this link.
-    var platformManagementActive = IsAt("/platform-management");
+    // "Menu and products" is current on its entry and on a connection's menu, which the branch card's "Open the product
+    // menu" opens; "Branches" on the rest of platform management.
+    var platformMenuActive = Wasla.Web.Areas.Tenant.Controllers.PlatformMenuController.IsMenuPage(path);
+    var platformBranchesActive = IsAt("/platform-management") && !platformMenuActive;
     var printBridgeDevicesActive = IsAt("/print-bridge/devices");
     var printBridgeSetupActive = IsAt("/print-bridge/setup") || IsAt("/print-bridge/download");
     var receiptPrinterSettingsActive = IsAt("/settings/receipt-printer");
@@ -180,8 +182,13 @@
                         <span class="wasla-sidebar-group__label" id="tenantNavGroupPlatforms">@L["Navigation.Group.Platforms"]</span>
                         <ul class="nav flex-column wasla-sidebar-group__links" aria-labelledby="tenantNavGroupPlatforms">
                             <li class="nav-item">
-                                <a class="nav-link @Active(platformManagementActive)" aria-current="@Current(platformManagementActive)" asp-area="Tenant" asp-controller="PlatformManagement" asp-action="Index">
+                                <a class="nav-link @Active(platformBranchesActive)" aria-current="@Current(platformBranchesActive)" asp-area="Tenant" asp-controller="PlatformManagement" asp-action="Index">
                                     <i class="bi bi-shop me-2" aria-hidden="true"></i><span class="nav-text">@L["Layout.PlatformManagement"]</span>
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link @Active(platformMenuActive)" aria-current="@Current(platformMenuActive)" asp-area="Tenant" asp-controller="PlatformMenu" asp-action="Entry">
+                                    <i class="bi bi-journal-text me-2" aria-hidden="true"></i><span class="nav-text">@L["PlatformMenu.Title"]</span>
                                 </a>
                             </li>
                         </ul>

@@ -543,7 +543,7 @@ internal sealed class TenantVisualWebHost : IAsyncDisposable
         db.PrintJobs.Add(new PrintJob { OrderId = orders[3].Id, Type = PrintJobType.Receipt, Status = PrintJobStatus.Pending, PayloadJson = "{}" });
     }
 
-    private const string YemeksepetiStoreId = "YS-1001";
+    internal const string YemeksepetiStoreId = "YS-1001";
     internal const string TrendyolStoreId = "TY-2002";
     private const string TrendyolSupplierId = "5501";
 

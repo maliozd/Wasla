@@ -4631,6 +4631,9 @@
   <data name="PlatformMenu.SearchCount" xml:space="preserve"><value>Показано товаров: {0} из {1}</value></data>
   <data name="PlatformMenu.NoMatches" xml:space="preserve"><value>Нет товаров, соответствующих поиску.</value></data>
   <data name="PlatformMenu.Empty" xml:space="preserve"><value>Платформа не сообщила ни одного товара.</value></data>
+  <data name="PlatformMenu.PlatformChoice" xml:space="preserve"><value>Платформа, меню которой показано</value></data>
+  <data name="PlatformMenu.NoConnection.Title" xml:space="preserve"><value>Нет подключения к платформе, меню которого можно открыть</value></data>
+  <data name="PlatformMenu.NoConnection.Body" xml:space="preserve"><value>Меню и товары показываются для активного подключения к платформе, которая поддерживает управление меню. Владелец ресторана управляет подключениями на странице «Подключения к платформам».</value></data>
   <data name="PlatformMenu.OtherProducts" xml:space="preserve"><value>Другие товары</value></data>
   <data name="PlatformMenu.SectionUnnamed" xml:space="preserve"><value>Раздел без названия</value></data>
   <data name="PlatformMenu.ProductUnnamed" xml:space="preserve"><value>Товар без названия</value></data>
@@ -5520,7 +5523,7 @@
   <data name="PlatformManagement.Command.Badge.Drifted" xml:space="preserve"><value>Изменено вне Wasla</value></data>
   <data name="PlatformManagement.Command.Badge.Failed" xml:space="preserve"><value>Не выполнено</value></data>
   <data name="PlatformManagement.Command.Badge.NotSupported" xml:space="preserve"><value>Не поддерживается</value></data>
-  <data name="Layout.PlatformManagement" xml:space="preserve"><value>Филиал и меню</value></data>
+  <data name="Layout.PlatformManagement" xml:space="preserve"><value>Филиалы</value></data>
   <data name="PlatformManagement.Title" xml:space="preserve"><value>Управление филиалом и меню</value></data>
   <data name="PlatformManagement.Description" xml:space="preserve"><value>Открывайте и закрывайте филиал на платформе и следите за его статусом. Wasla проверяет каждое изменение, повторно читая данные платформы; неподтверждённое изменение никогда не показывается как выполненное.</value></data>
   <data name="PlatformManagement.NoConnections" xml:space="preserve"><value>Подключений к платформам пока нет. Владелец ресторана может добавить подключение на странице «Подключения к платформам».</value></data>
