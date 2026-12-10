@@ -44,65 +44,125 @@
     }
     else
     {
-        <div class="wasla-branch-cards">
-            @foreach (var connection in Model.Connections)
-            {
-                var titleId = $"branch-{connection.ConnectionId:N}-title";
-                var platformName = L[PlatformBranchCardPresenter.PlatformNameKey(connection.Platform)].Value;
-                @* The card's frame stays for the page's life; only its body is read again, so its listeners (on the page
-                   root) and an open confirmation are not disturbed by a refresh. *@
-                <section class="wasla-surface wasla-branch-card"
-                         aria-labelledby="@titleId"
-                         data-branch-card
-                         data-connection-id="@connection.ConnectionId"
-                         data-read-url="@connection.BranchReadUrl"
-                         data-platform-name="@platformName">
+        var managed = Model.ManagedBranches.ToList();
+        var others = Model.OtherConnections.ToList();
+
+        @foreach (var connection in managed)
+        {
+            var titleId = $"branch-{connection.ConnectionId:N}-title";
+            var menuTitleId = $"branch-{connection.ConnectionId:N}-menu";
+            var hoursTitleId = $"branch-{connection.ConnectionId:N}-hours";
+            var platformName = L[PlatformBranchCardPresenter.PlatformNameKey(connection.Platform)].Value;
+            @* The branch's frame stays for the page's life; only its body is read again, so its listeners (on the page
+               root) and an open confirmation are not disturbed by a refresh. The body arrives with the working hours,
+               which the script moves into the hours card beside the menu entry. *@
+            <section class="wasla-branch"
+                     aria-labelledby="@titleId"
+                     data-branch-card
+                     data-connection-id="@connection.ConnectionId"
+                     data-read-url="@connection.BranchReadUrl"
+                     data-platform-name="@platformName">
+                <div class="wasla-surface wasla-branch-card">
                     <header class="wasla-branch-card__header">
                         <span class="wasla-branch-card__logo" aria-hidden="true">
-                            @await Html.PartialAsync("_PlatformBadge", ((object?)connection.Platform, (string?)null))
+                            @await Html.PartialAsync("_PlatformBadge", ((object?)connection.Platform, (string?)platformName))
                         </span>
                         <h2 id="@titleId" class="wasla-branch-card__title" tabindex="-1" data-branch-title>@platformName</h2>
-                        @if (connection.BranchReadUrl is not null)
-                        {
-                            <button type="button"
-                                    class="wasla-btn wasla-btn--quiet wasla-branch-card__refresh"
-                                    data-branch-action="refresh"
-                                    aria-label="@L["PlatformManagement.Branch.RefreshLabel", platformName]">
-                                <i class="bi bi-arrow-clockwise" aria-hidden="true"></i>
-                                <span>@L["PlatformManagement.Branch.Refresh"]</span>
-                            </button>
-                        }
+                        <button type="button"
+                                class="wasla-btn wasla-btn--quiet wasla-branch-card__refresh"
+                                data-branch-action="refresh"
+                                aria-label="@L["PlatformManagement.Branch.RefreshLabel", platformName]">
+                            <i class="bi bi-arrow-clockwise" aria-hidden="true"></i>
+                            <span>@L["PlatformManagement.Branch.Refresh"]</span>
+                        </button>
                     </header>
                     <div class="wasla-branch-card__body" data-branch-body>
-                        @if (connection.BranchReadUrl is not null)
-                        {
-                            <p class="wasla-branch-card__loading" data-branch-loading>
-                                <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
-                                <span>@L["PlatformManagement.Branch.Loading"]</span>
-                            </p>
-                        }
-                        else if (!connection.IsActive)
-                        {
-                            @await Html.PartialAsync("~/Areas/Tenant/Views/PlatformManagement/_BranchNotice.cshtml", new PlatformBranchNoticeViewModel(PlatformBranchText.ConnectionInactive, NotSupported: false))
-                        }
-                        else
-                        {
-                            @await Html.PartialAsync("~/Areas/Tenant/Views/PlatformManagement/_BranchNotice.cshtml", new PlatformBranchNoticeViewModel(PlatformBranchText.NotOffered, NotSupported: true))
-                        }
+                        <p class="wasla-branch-card__loading" data-branch-loading>
+                            <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+                            <span>@L["PlatformManagement.Branch.Loading"]</span>
+                        </p>
                     </div>
+                </div>
+
+                <div class="wasla-branch__more">
                     @if (connection.MenuUrl is not null)
                     {
-                        <a class="wasla-btn wasla-btn--quiet wasla-branch-card__menu"
-                           href="@connection.MenuUrl"
-                           aria-label="@L["PlatformMenu.OpenLinkLabel", platformName]"
-                           data-menu-link>
-                            <i class="bi bi-list-ul" aria-hidden="true"></i>
-                            <span>@L["PlatformMenu.OpenLink"]</span>
+                        <section class="wasla-surface wasla-branch-panel wasla-branch-menu" aria-labelledby="@menuTitleId">
+                            <div class="wasla-branch-menu__text">
+                                <h3 class="wasla-branch-panel__title" id="@menuTitleId">@L["PlatformManagement.Menu.Title"]</h3>
+                                <p class="wasla-branch-panel__note">@L["PlatformManagement.Menu.Description"]</p>
+                            </div>
+                            <a class="wasla-btn wasla-btn--quiet wasla-branch-card__menu"
+                               href="@connection.MenuUrl"
+                               aria-label="@L["PlatformMenu.OpenLinkLabel", platformName]"
+                               data-menu-link>
+                                <span>@L["PlatformMenu.OpenLink"]</span>
+                                <i class="bi bi-arrow-right wasla-branch-flip" aria-hidden="true"></i>
+                            </a>
+                        </section>
+                    }
+                    <section class="wasla-surface wasla-branch-panel wasla-branch-hours" aria-labelledby="@hoursTitleId" data-branch-hours-card>
+                        <h3 class="wasla-branch-panel__title" id="@hoursTitleId">@L["PlatformManagement.Branch.Hours"]</h3>
+                        <p class="wasla-branch-panel__note wasla-branch-hours__note">
+                            <i class="bi bi-info-circle" aria-hidden="true"></i>
+                            <span>@L["PlatformManagement.Branch.HoursReadOnly"] @L["PlatformManagement.Branch.HoursChange", platformName]</span>
+                        </p>
+                        <div class="wasla-branch-hours__slot" data-branch-hours-slot>
+                            <p class="wasla-branch-hours__empty" data-branch-hours="not-read">@L["PlatformManagement.Branch.HoursNotRead"]</p>
+                        </div>
+                    </section>
+                </div>
+            </section>
+        }
+
+        @if (others.Count > 0)
+        {
+            <section class="wasla-surface wasla-branch-others" aria-labelledby="platform-management-others">
+                <div class="wasla-branch-others__head">
+                    <h2 class="wasla-branch-others__title" id="platform-management-others">@(managed.Count > 0 ? L["PlatformManagement.OtherPlatforms"] : L["Navigation.Group.Platforms"])</h2>
+                    @if (Model.CanManagePlatformConnections)
+                    {
+                        <a class="wasla-btn wasla-btn--quiet" asp-area="Tenant" asp-controller="PlatformConnections" asp-action="Index">
+                            <span>@L["Layout.PlatformConnections"]</span>
+                            <i class="bi bi-chevron-right wasla-branch-flip" aria-hidden="true"></i>
                         </a>
                     }
-                </section>
-            }
-        </div>
+                </div>
+                <ul class="wasla-branch-others__list">
+                    @foreach (var connection in others)
+                    {
+                        var platformName = L[PlatformBranchCardPresenter.PlatformNameKey(connection.Platform)].Value;
+                        <li class="wasla-branch-others__item" data-connection-id="@connection.ConnectionId">
+                            <span class="wasla-branch-others__logo" aria-hidden="true">
+                                @await Html.PartialAsync("_PlatformBadge", ((object?)connection.Platform, (string?)platformName))
+                            </span>
+                            <div class="wasla-branch-others__text">
+                                <span class="visually-hidden">@platformName</span>
+                                @if (!connection.IsActive)
+                                {
+                                    <p class="mb-0">@L[PlatformBranchText.ConnectionInactive]</p>
+                                }
+                                else
+                                {
+                                    @await Html.PartialAsync("_PlatformCommandBadges", new[] { PlatformCommandBadges.Badge(PlatformCommandBadgeKind.NotSupported) })
+                                    <p class="mb-0">@L[PlatformBranchText.NotOffered]</p>
+                                }
+                            </div>
+                            @if (connection.MenuUrl is not null)
+                            {
+                                <a class="wasla-btn wasla-btn--quiet wasla-branch-card__menu"
+                                   href="@connection.MenuUrl"
+                                   aria-label="@L["PlatformMenu.OpenLinkLabel", platformName]"
+                                   data-menu-link>
+                                    <span>@L["PlatformMenu.OpenLink"]</span>
+                                    <i class="bi bi-arrow-right wasla-branch-flip" aria-hidden="true"></i>
+                                </a>
+                            }
+                        </li>
+                    }
+                </ul>
+            </section>
+        }
     }
 </div>
 

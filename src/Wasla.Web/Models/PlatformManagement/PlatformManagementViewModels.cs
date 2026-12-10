@@ -8,6 +8,15 @@ namespace Wasla.Web.Models.PlatformManagement;
 public sealed class PlatformManagementIndexViewModel
 {
     public required IReadOnlyList<PlatformManagementConnectionViewModel> Connections { get; init; }
+
+    /// <summary>The user may open the platform connections page, so the page links to it.</summary>
+    public bool CanManagePlatformConnections { get; init; }
+
+    /// <summary>The connections whose branch Wasla reads and manages: each gets a branch card.</summary>
+    public IEnumerable<PlatformManagementConnectionViewModel> ManagedBranches => Connections.Where(c => c.BranchReadUrl is not null);
+
+    /// <summary>The connections without a branch card: inactive, or a platform Wasla offers no branch management for.</summary>
+    public IEnumerable<PlatformManagementConnectionViewModel> OtherConnections => Connections.Where(c => c.BranchReadUrl is null);
 }
 
 /// <summary>One platform connection on the entry page.</summary>
@@ -48,6 +57,9 @@ public sealed class PlatformBranchCardBodyViewModel
 
     /// <summary>The week, Monday first; null when the platform reported no hours or the read failed.</summary>
     public IReadOnlyList<PlatformBranchHoursDay>? Hours { get; init; }
+
+    /// <summary>Today in Turkey local time, the day the hours mark as today.</summary>
+    public required DayOfWeek Today { get; init; }
 }
 
 /// <summary>What the main line shows as the branch's status.</summary>
@@ -66,6 +78,9 @@ public enum PlatformBranchShownState
 public sealed class PlatformBranchStatusViewModel
 {
     public required Guid ConnectionId { get; init; }
+
+    /// <summary>The connection's platform, named in the sentence that says what the shown status means.</summary>
+    public required FoodPlatform Platform { get; init; }
 
     /// <summary>The form action of the Open and Close buttons.</summary>
     public required string CommandUrl { get; init; }
@@ -116,6 +131,15 @@ public sealed class PlatformBranchStatusViewModel
     /// <summary>True while the latest command is under way: the branch's actions stay disabled (WAS-280).</summary>
     public bool ActionsDisabled { get; init; }
 
+    /// <summary>
+    /// The latest request as a trail: what was asked and when, then what the platform's verification showed. Null when
+    /// the region shows no request (none, or one that was verified and needs no mention).
+    /// </summary>
+    public PlatformBranchRequestTrail? Trail { get; init; }
+
+    /// <summary>The sentences under the actions, as resource keys: what pressing does, or why nothing can be pressed.</summary>
+    public required IReadOnlyList<string> ActionHintKeys { get; init; }
+
     /// <summary>The resource key of <see cref="State"/>.</summary>
     public string StateKey => State switch
     {
@@ -123,4 +147,68 @@ public sealed class PlatformBranchStatusViewModel
         PlatformBranchShownState.Closed => PlatformBranchText.Closed,
         _ => PlatformBranchText.Unknown
     };
+
+    /// <summary>The resource key of the sentence that says what <see cref="State"/> means; it takes the platform's name.</summary>
+    public string MeaningKey => State switch
+    {
+        PlatformBranchShownState.Open => PlatformBranchText.OpenMeaning,
+        PlatformBranchShownState.Closed => PlatformBranchText.ClosedMeaning,
+        _ => PlatformBranchText.UnknownMeaning
+    };
+}
+
+/// <summary>
+/// The branch's latest request as the status region's trail shows it, from the latest command only: the status asked
+/// for and when, then where the platform's verification stands and when Wasla last read the platform for it. It is the
+/// user's request, never the provider's state.
+/// </summary>
+public sealed record PlatformBranchRequestTrail(
+    PlatformTargetStatus Target,
+    ReceivedAtTimeModel RequestedAt,
+    PlatformBranchVerificationStep Verification,
+    ReceivedAtTimeModel? LastCheckAt)
+{
+    /// <summary>The resource key of the request step ("asked to open", "asked to close").</summary>
+    public string RequestKey => Target == PlatformTargetStatus.Open ? PlatformBranchText.RequestOpen : PlatformBranchText.RequestClose;
+
+    /// <summary>The resource key of the verification step's name.</summary>
+    public string VerificationKey => Verification switch
+    {
+        PlatformBranchVerificationStep.Verified => PlatformBranchText.TrailVerified,
+        PlatformBranchVerificationStep.Uncertain => PlatformBranchText.TrailUncertain,
+        PlatformBranchVerificationStep.Failed => PlatformBranchText.TrailFailed,
+        PlatformBranchVerificationStep.Ended => PlatformBranchText.TrailEnded,
+        _ => PlatformBranchText.TrailVerification
+    };
+
+    /// <summary>The resource key of the verification step's note, or null when it has none.</summary>
+    public string? VerificationNoteKey => Verification switch
+    {
+        PlatformBranchVerificationStep.Sending => PlatformBranchText.TrailSending,
+        PlatformBranchVerificationStep.Awaiting => PlatformBranchText.TrailAwaiting,
+        PlatformBranchVerificationStep.Uncertain => PlatformBranchText.TrailUncertainNote,
+        _ => null
+    };
+}
+
+/// <summary>Where the platform's verification of the latest request stands, from the command's status.</summary>
+public enum PlatformBranchVerificationStep
+{
+    /// <summary>Pending or Sending: the request is still being sent and read back.</summary>
+    Sending = 0,
+
+    /// <summary>Unknown while a verification read is still due (WAS-280).</summary>
+    Awaiting,
+
+    /// <summary>A read showed the requested status.</summary>
+    Verified,
+
+    /// <summary>Unknown after the window: no read confirmed it.</summary>
+    Uncertain,
+
+    /// <summary>The platform did not apply it.</summary>
+    Failed,
+
+    /// <summary>Cancelled or superseded: it ended without a result from the platform.</summary>
+    Ended
 }

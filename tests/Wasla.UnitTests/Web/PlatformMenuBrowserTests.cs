@@ -305,7 +305,7 @@ public sealed class PlatformMenuBrowserTests
         Assert.True(await browser.WaitForAsync($"document.readyState === 'complete' && !!document.querySelector({Js(menuLink)}) && !!document.querySelector('[data-branch-status]')", Wait, ct),
             $"{label}: the entry page has no link to the menu, or its branch card did not load. {host.ServerErrors}");
         var link = Assert.Single(await browser.AccessibleNodesAsync(menuLink, ct));
-        Assert.Equal(Format(culture, "PlatformMenu.OpenLinkLabel", Resource(culture, "Orders.PlatformTrendyolYemek")), link.Name);
+        Assert.Equal(Format(culture, "PlatformMenu.OpenLinkLabel", Resource(culture, "Orders.PlatformTrendyolGo")), link.Name);
         Assert.StartsWith(Resource(culture, "PlatformMenu.OpenLink"), link.Name, StringComparison.Ordinal);
         await FocusAsync(browser, menuLink, ct);
         // A branch card that is read again while the link has focus leaves the focus there.

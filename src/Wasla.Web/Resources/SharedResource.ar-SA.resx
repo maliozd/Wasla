@@ -4192,8 +4192,8 @@
   <data name="Pricing.PricePerMonth" xml:space="preserve"><value>{0} / شهر</value></data>
   <data name="Pricing.PricePerYear" xml:space="preserve"><value>{0} / سنة</value></data>
   <data name="Pricing.YearlySaving" xml:space="preserve"><value>الدفع السنوي أقل بمقدار {0} من 12 دفعة شهرية.</value></data>
-  <data name="PlatformMenu.OpenLink" xml:space="preserve"><value>القائمة وحالة البيع</value></data>
-  <data name="PlatformMenu.OpenLinkLabel" xml:space="preserve"><value>القائمة وحالة البيع: {0}</value></data>
+  <data name="PlatformMenu.OpenLink" xml:space="preserve"><value>افتح قائمة المنتجات</value></data>
+  <data name="PlatformMenu.OpenLinkLabel" xml:space="preserve"><value>افتح قائمة المنتجات: {0}</value></data>
   <data name="PlatformMenu.Title" xml:space="preserve"><value>القائمة</value></data>
   <data name="PlatformMenu.Description" xml:space="preserve"><value>تُعرض حالة البيع لكل منتج كما تُبلغ عنها المنصة. تُرسل التغييرات إلى المنصة منتجًا واحدًا في كل مرة.</value></data>
   <data name="PlatformMenu.Refresh" xml:space="preserve"><value>تحديث</value></data>
@@ -5094,12 +5094,12 @@
   <data name="PlatformManagement.Branch.RefreshLabel" xml:space="preserve"><value>تحديث حالة فرع {0}</value></data>
   <data name="PlatformManagement.Branch.RefreshFailed" xml:space="preserve"><value>تعذّر تحديث حالة الفرع. حاول مرة أخرى.</value></data>
   <data name="PlatformManagement.Branch.Name" xml:space="preserve"><value>الفرع</value></data>
-  <data name="PlatformManagement.Branch.StatusLabel" xml:space="preserve"><value>حالة الفرع</value></data>
+  <data name="PlatformManagement.Branch.StatusLabel" xml:space="preserve"><value>الحالة على المنصة</value></data>
   <data name="PlatformManagement.Branch.StatusSummary" xml:space="preserve"><value>حالة الفرع: {0}</value></data>
   <data name="PlatformManagement.Branch.Open" xml:space="preserve"><value>مفتوح</value></data>
   <data name="PlatformManagement.Branch.Closed" xml:space="preserve"><value>مغلق</value></data>
   <data name="PlatformManagement.Branch.Unknown" xml:space="preserve"><value>غير معروفة</value></data>
-  <data name="PlatformManagement.Branch.ReadAt" xml:space="preserve"><value>وقت القراءة</value></data>
+  <data name="PlatformManagement.Branch.ReadAt" xml:space="preserve"><value>قُرئت من المنصة</value></data>
   <data name="PlatformManagement.Branch.LastRead" xml:space="preserve"><value>آخر قراءة من المنصة</value></data>
   <data name="PlatformManagement.Branch.NeverRead" xml:space="preserve"><value>لم تُقرأ أي حالة من المنصة بعد.</value></data>
   <data name="PlatformManagement.Branch.ReadFailed.Unavailable" xml:space="preserve"><value>تعذّرت قراءة الحالة الحالية للفرع: لم تُجب المنصة في الوقت المناسب أو تعذّرت قراءة ردها. حدّث بعد قليل.</value></data>
@@ -5126,6 +5126,29 @@
   <data name="PlatformManagement.Branch.HoursNextDay" xml:space="preserve"><value>اليوم التالي</value></data>
   <data name="PlatformManagement.Branch.HoursUnavailable" xml:space="preserve"><value>لم تُبلغ المنصة عن ساعات العمل.</value></data>
   <data name="PlatformManagement.Branch.HoursNotRead" xml:space="preserve"><value>تُعرض ساعات العمل بعد قراءة حالة الفرع من المنصة.</value></data>
+  <data name="PlatformManagement.Branch.NextAction" xml:space="preserve"><value>الإجراء التالي</value></data>
+  <data name="PlatformManagement.Branch.OpenMeaning" xml:space="preserve"><value>يمكن لـ {0} إرسال طلبات جديدة إلى هذا الفرع.</value></data>
+  <data name="PlatformManagement.Branch.ClosedMeaning" xml:space="preserve"><value>لا ترسل {0} طلبات جديدة إلى هذا الفرع.</value></data>
+  <data name="PlatformManagement.Branch.UnknownMeaning" xml:space="preserve"><value>لا تعرف Wasla حالة الفرع على {0}.</value></data>
+  <data name="PlatformManagement.Branch.HintOpen" xml:space="preserve"><value>بعد الفتح يمكن أن تصل الطلبات من هذه المنصة مجددًا. يُرسل طلب الفتح دون طلب تأكيد.</value></data>
+  <data name="PlatformManagement.Branch.HintClose" xml:space="preserve"><value>بعد الإغلاق لا تصل طلبات جديدة من هذه المنصة. يُطلب التأكيد قبل الإرسال.</value></data>
+  <data name="PlatformManagement.Branch.HintBoth" xml:space="preserve"><value>يُعرض الإجراءان لأن الحالة غير معروفة. يُطلب التأكيد قبل الإغلاق.</value></data>
+  <data name="PlatformManagement.Branch.HintUnderWay" xml:space="preserve"><value>لا يمكن إرسال طلب جديد لهذا الفرع أثناء التحقق.</value></data>
+  <data name="PlatformManagement.Branch.HintPressAgain" xml:space="preserve"><value>تعذّر التحقق من نتيجة الطلب السابق؛ الضغط مجددًا يرسل طلبًا جديدًا.</value></data>
+  <data name="PlatformManagement.Branch.Trail.Verification" xml:space="preserve"><value>تحقق المنصة</value></data>
+  <data name="PlatformManagement.Branch.Trail.Sending" xml:space="preserve"><value>جارٍ إرسال الطلب</value></data>
+  <data name="PlatformManagement.Branch.Trail.Awaiting" xml:space="preserve"><value>قيد الانتظار؛ تتحقق Wasla مجددًا</value></data>
+  <data name="PlatformManagement.Branch.Trail.Verified" xml:space="preserve"><value>تحققت المنصة</value></data>
+  <data name="PlatformManagement.Branch.Trail.Uncertain" xml:space="preserve"><value>تعذّر التحقق</value></data>
+  <data name="PlatformManagement.Branch.Trail.UncertainNote" xml:space="preserve"><value>انتهى الفحص التلقائي</value></data>
+  <data name="PlatformManagement.Branch.Trail.Failed" xml:space="preserve"><value>لم تطبّقه المنصة</value></data>
+  <data name="PlatformManagement.Branch.Trail.Ended" xml:space="preserve"><value>انتهى دون نتيجة من المنصة</value></data>
+  <data name="PlatformManagement.Branch.Trail.LastCheck" xml:space="preserve"><value>آخر فحص</value></data>
+  <data name="PlatformManagement.Branch.HoursChange" xml:space="preserve"><value>لتغييرها، استخدم لوحة البائع في {0}.</value></data>
+  <data name="PlatformManagement.Branch.HoursToday" xml:space="preserve"><value>اليوم</value></data>
+  <data name="PlatformManagement.Menu.Title" xml:space="preserve"><value>القائمة والمنتجات</value></data>
+  <data name="PlatformManagement.Menu.Description" xml:space="preserve"><value>ابحث عن منتج، ثم أوقف بيعه أو أعد إتاحته للبيع، واحدًا تلو الآخر. يُتحقق من كل تغيير بقراءة المنصة مرة أخرى.</value></data>
+  <data name="PlatformManagement.OtherPlatforms" xml:space="preserve"><value>منصات أخرى</value></data>
   <data name="Navigation.Group.Operations" xml:space="preserve">
     <value>العمليات</value>
   </data>
