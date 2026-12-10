@@ -8,6 +8,7 @@ using Wasla.Application.Abstractions.PlatformManagement;
 using Wasla.Domain.Entities.TenantDb;
 using Wasla.Infrastructure.Persistence.Tenant;
 using Wasla.Domain.Enums;
+using Wasla.Integrations.Platform;
 using Wasla.Integrations.Platform.StoreMenu;
 using Wasla.UnitTests.Auth;
 using static Wasla.UnitTests.PlatformManagement.PlatformCommandTestKit;
@@ -24,6 +25,9 @@ namespace Wasla.UnitTests.PlatformManagement;
 public sealed class PlatformMenuWebTests
 {
     private const string AccessDenied = "/auth/access-denied";
+
+    /// <summary>The sidebar's "Menu and products".</summary>
+    private const string EntryPath = "/platform-management/menu";
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
@@ -86,6 +90,151 @@ public sealed class PlatformMenuWebTests
 
         fixture.Deactivate(fixture.ConnectionId);
         Assert.Empty(MenuLinks(await (await manager.GetAsync("/platform-management")).Content.ReadAsStringAsync(Ct)));
+    }
+
+    /// <summary>
+    /// The sidebar's entry with the tenant's one active connection whose platform offers menu management: that menu, as the
+    /// connection's own address shows it, with no choice of platform. Refresh stays on the entry; a press goes to the
+    /// connection's own address.
+    /// </summary>
+    [Fact]
+    public async Task TheEntry_WithOneMenuConnection_ShowsItsMenu_WithoutAChoice()
+    {
+        await using var fixture = await Fixture.StartAsync();
+        // A platform without menu management is not offered.
+        fixture.AddConnection(FoodPlatform.Yemeksepeti, "YS-1");
+        using var manager = await fixture.SignInAsync(UserRole.Manager);
+
+        var response = await manager.GetAsync(EntryPath);
+        var html = await response.Content.ReadAsStringAsync(Ct);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal(("active", "none"), Row(html, "101"));
+        Assert.Equal("passive", Row(html, "102").Status);
+        Assert.Contains("This product is the last active 0 TL option of a required choice: Sauce.", html);
+        Assert.Empty(Choices(html));
+        Assert.DoesNotContain("data-menu-no-connection", html);
+        Assert.Contains($"href=\"{EntryPath}?refresh=true\"", html);
+        Assert.Contains($"action=\"{fixture.StatusPath}\"", html);
+        Assert.Contains($"\"statusUrl\":\"{fixture.StatusPath}\"", html);
+        Assert.Contains("/js/platform-management/platform-menu.js", html);
+        Assert.Equal(1, fixture.Menu.Reads);
+
+        // Refresh reads the platform again, past the cache.
+        Assert.Equal(HttpStatusCode.OK, (await manager.GetAsync(EntryPath + "?refresh=true")).StatusCode);
+        Assert.Equal(2, fixture.Menu.Reads);
+        Assert.All(fixture.Menu.Calls, call => Assert.Equal(fixture.ConnectionId, call.ConnectionId));
+    }
+
+    /// <summary>
+    /// The entry takes no connection from the request: an id in the query is ignored, and another tenant's connection is
+    /// neither read nor offered. At its own address it stays not found.
+    /// </summary>
+    [Fact]
+    public async Task TheEntry_TakesNoConnectionFromTheRequest_AndNeverReadsAnotherTenantsMenu()
+    {
+        await using var fixture = await Fixture.StartAsync();
+        using var owner = await fixture.SignInAsync(UserRole.Owner);
+
+        foreach (var query in new[] { $"?connectionId={fixture.BetaConnectionId:D}", $"?connection={fixture.BetaConnectionId:D}" })
+        {
+            var response = await owner.GetAsync(EntryPath + query);
+            var html = await response.Content.ReadAsStringAsync(Ct);
+
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            Assert.Contains($"action=\"{fixture.StatusPath}\"", html);
+            // (The language menu's return address repeats the query; no link or form leads to the connection.)
+            Assert.DoesNotContain($"/platform-management/connections/{fixture.BetaConnectionId:D}", html);
+        }
+
+        Assert.All(fixture.Menu.Calls, call => Assert.Equal(("menu-read", fixture.ConnectionId, "STORE-1"), (call.Kind, call.ConnectionId, call.StoreId)));
+        Assert.Equal(HttpStatusCode.NotFound, (await owner.GetAsync($"/platform-management/connections/{fixture.BetaConnectionId:D}/menu")).StatusCode);
+        Assert.DoesNotContain(fixture.Menu.Calls, call => call.ConnectionId == fixture.BetaConnectionId);
+    }
+
+    public static TheoryData<string> WithoutAMenuConnection => new() { "no connection", "inactive", "no menu management" };
+
+    /// <summary>
+    /// Without an active connection whose platform offers menu management, the entry shows a localized empty state and reads
+    /// no menu. Only the Owner, whom the Platform Connections page admits, gets its link.
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(WithoutAMenuConnection))]
+    public async Task TheEntry_WithoutAMenuConnection_ShowsTheEmptyState_AndReadsNoMenu(string tenantHas)
+    {
+        await using var fixture = await Fixture.StartAsync();
+        if (tenantHas == "no connection")
+        {
+            fixture.Remove(fixture.ConnectionId);
+        }
+        else
+        {
+            fixture.Deactivate(fixture.ConnectionId);
+            if (tenantHas == "no menu management")
+                fixture.AddConnection(FoodPlatform.Yemeksepeti, "YS-1");
+        }
+
+        using var owner = await fixture.SignInAsync(UserRole.Owner);
+        using var manager = await fixture.SignInAsync(UserRole.Manager);
+
+        foreach (var (client, connectionsLink) in new[] { (owner, true), (manager, false) })
+        {
+            var response = await client.GetAsync(EntryPath);
+            var html = await response.Content.ReadAsStringAsync(Ct);
+            var empty = Regex.Match(html, "<section[^>]*data-menu-no-connection[^>]*>.*?</section>", RegexOptions.Singleline);
+
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            Assert.True(empty.Success, $"{tenantHas}: no empty state.");
+            Assert.Contains("There is no platform connection whose menu can be opened", empty.Value);
+            Assert.Contains("The restaurant owner manages connections on the Platform Connections page.", empty.Value);
+            Assert.Equal(connectionsLink, empty.Value.Contains("href=\"/platform-connections\"", StringComparison.Ordinal));
+            Assert.DoesNotContain("data-menu-product", html);
+            Assert.DoesNotContain("platformMenuAntiForgery", html);
+            Assert.DoesNotContain("platform-menu.js", html);
+            Assert.Empty(Choices(html));
+        }
+
+        Assert.Empty(fixture.Menu.Calls);
+    }
+
+    /// <summary>
+    /// With several connections whose platform offers menu management, the entry shows the first one's menu, in the
+    /// platforms' order, and offers each one's menu at its own address, which marks its own platform as the current one.
+    /// A connection that stops offering its menu leaves the choice.
+    /// </summary>
+    [Fact]
+    public async Task TheEntry_WithSeveralMenuConnections_OffersEachMenu_AndShowsTheFirst()
+    {
+        var other = new ScriptedMenuClient(ProviderPlatform.Yemeksepeti);
+        other.AddProduct("YS-1", "201", PlatformSaleStatus.Active);
+        await using var fixture = await Fixture.StartAsync(other);
+        var yemeksepeti = fixture.AddConnection(FoodPlatform.Yemeksepeti, "YS-1");
+        var yemeksepetiPath = $"/platform-management/connections/{yemeksepeti:D}/menu";
+        using var owner = await fixture.SignInAsync(UserRole.Owner);
+
+        var entry = await (await owner.GetAsync(EntryPath)).Content.ReadAsStringAsync(Ct);
+
+        // Yemeksepeti comes before Trendyol GO in the platforms' order.
+        Assert.Equal([(yemeksepetiPath, "Yemeksepeti", true), (fixture.MenuPath, "Trendyol GO", false)], Choices(entry));
+        Assert.Equal("active", Row(entry, "201").Status);
+        Assert.DoesNotContain("data-product-id=\"101\"", entry);
+        Assert.Contains($"action=\"{yemeksepetiPath}/product-status\"", entry);
+        Assert.Equal((1, 0), (other.Reads, fixture.Menu.Reads));
+
+        // Each platform's link opens its own menu, marked as the current one.
+        var trendyol = await (await owner.GetAsync(fixture.MenuPath)).Content.ReadAsStringAsync(Ct);
+        Assert.Equal([(yemeksepetiPath, "Yemeksepeti", false), (fixture.MenuPath, "Trendyol GO", true)], Choices(trendyol));
+        Assert.Equal("active", Row(trendyol, "101").Status);
+        Assert.DoesNotContain("data-product-id=\"201\"", trendyol);
+        Assert.Equal((1, 1), (other.Reads, fixture.Menu.Reads));
+        Assert.All(other.Calls, call => Assert.Equal(yemeksepeti, call.ConnectionId));
+        Assert.All(fixture.Menu.Calls, call => Assert.Equal(fixture.ConnectionId, call.ConnectionId));
+
+        // Deactivated, Yemeksepeti leaves the choice; with one menu left there is none.
+        fixture.Deactivate(yemeksepeti);
+        var single = await (await owner.GetAsync(EntryPath)).Content.ReadAsStringAsync(Ct);
+        Assert.Empty(Choices(single));
+        Assert.Equal("active", Row(single, "101").Status);
     }
 
     /// <summary>A status read back after the menu read started is the one shown, with its own time.</summary>
@@ -355,6 +504,23 @@ public sealed class PlatformMenuWebTests
         return document.RootElement.Clone();
     }
 
+    /// <summary>The choice of platform: each link's address, its platform's name and whether it is marked current.</summary>
+    private static IReadOnlyList<(string Url, string Name, bool Current)> Choices(string html)
+    {
+        var nav = Regex.Match(html, "<nav[^>]*data-menu-platforms[^>]*>(.*?)</nav>", RegexOptions.Singleline);
+        if (!nav.Success)
+            return [];
+
+        return Regex.Matches(nav.Groups[1].Value, "<a([^>]*)><bdi>([^<]*)</bdi></a>")
+            .Select(m =>
+            {
+                var current = m.Groups[1].Value.Contains("aria-current=\"page\"", StringComparison.Ordinal);
+                Assert.Equal(current, m.Groups[1].Value.Contains("is-current", StringComparison.Ordinal));
+                return (Regex.Match(m.Groups[1].Value, "href=\"([^\"]+)\"").Groups[1].Value, m.Groups[2].Value, current);
+            })
+            .ToList();
+    }
+
     private static IReadOnlyList<string> MenuLinks(string html) =>
         Regex.Matches(html, "<a[^>]*data-menu-link[^>]*>").Select(m => Regex.Match(m.Value, "href=\"([^\"]+)\"").Groups[1].Value).ToList();
 
@@ -407,7 +573,8 @@ public sealed class PlatformMenuWebTests
         /// <summary>The screen's check of one product while its command is under way (WAS-280).</summary>
         public string CheckPath(string productId) => $"{StatusPath}?productId={Uri.EscapeDataString(productId)}";
 
-        public static async Task<Fixture> StartAsync()
+        /// <param name="other">A second platform's menu client, for a tenant with several menus.</param>
+        public static async Task<Fixture> StartAsync(ScriptedMenuClient? other = null)
         {
             var storage = new TenantSessionStorage();
             var menu = new ScriptedMenuClient();
@@ -430,6 +597,8 @@ public sealed class PlatformMenuWebTests
                 {
                     services.RemoveAll<IPlatformMenuClient>();
                     services.AddSingleton<IPlatformMenuClient>(menu);
+                    if (other is not null)
+                        services.AddSingleton<IPlatformMenuClient>(other);
                 },
                 storage: storage);
 
@@ -533,6 +702,9 @@ public sealed class PlatformMenuWebTests
 
         public void Deactivate(Guid connectionId) =>
             _web.Tenants.Seed(_web.AlphaId, db => db.PlatformConnections.Single(c => c.Id == connectionId).IsActive = false);
+
+        public void Remove(Guid connectionId) =>
+            _web.Tenants.Seed(_web.AlphaId, db => db.PlatformConnections.Remove(db.PlatformConnections.Single(c => c.Id == connectionId)));
 
         public int Commands(Guid tenantId)
         {

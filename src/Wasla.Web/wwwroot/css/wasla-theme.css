@@ -4539,12 +4539,12 @@ body.wasla-orders-live-display.wasla-orders-view-table .wasla-orders-table-host 
   color: #c4b5fd;
 }
 
-/* Links (Wasla buttons rendered as links keep their own colors) */
-[data-bs-theme="dark"] body.wasla-tenant.wasla-app a:not(.btn):not(.wasla-btn):not(.nav-link):not(.dropdown-item) {
+/* Links (Wasla buttons rendered as links, and the menu screen's platform links, keep their own colors) */
+[data-bs-theme="dark"] body.wasla-tenant.wasla-app a:not(.btn):not(.wasla-btn):not(.nav-link):not(.dropdown-item):not(.wasla-menu__platform) {
   color: color-mix(in srgb, var(--color-accent) 88%, #fff);
 }
 
-[data-bs-theme="dark"] body.wasla-tenant.wasla-app a:not(.btn):not(.wasla-btn):not(.nav-link):not(.dropdown-item):hover {
+[data-bs-theme="dark"] body.wasla-tenant.wasla-app a:not(.btn):not(.wasla-btn):not(.nav-link):not(.dropdown-item):not(.wasla-menu__platform):hover {
   color: var(--color-accent-hover);
 }
 
@@ -6571,6 +6571,63 @@ body.wasla-orders-live-display .wasla-live-groups .btn.wasla-live-screen-card__d
 
 .wasla-menu__notice {
   margin-bottom: var(--wasla-space-4);
+}
+
+/* The choice of platform when several connections offer menu management: one link per platform's menu. The current one
+   is bold with the accent line under it, so colour is not the only cue; a narrow page scrolls the row sideways. */
+.wasla-menu__platforms {
+  display: flex;
+  gap: var(--wasla-space-1);
+  overflow-x: auto;
+  margin-bottom: var(--wasla-space-5);
+  border-block-end: 1px solid var(--wasla-border);
+  scrollbar-width: none;
+}
+
+.wasla-menu__platform {
+  flex: 0 0 auto;
+  padding: 0.7rem 1rem;
+  border-block-end: 2px solid transparent;
+  color: var(--wasla-text-secondary);
+  font-size: 0.9rem;
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.wasla-menu__platform:hover {
+  color: var(--wasla-text);
+}
+
+.wasla-menu__platform.is-current {
+  border-block-end-color: var(--wasla-accent);
+  color: var(--wasla-text);
+  font-weight: 700;
+}
+
+/* Inset: the row's sideways scroll would clip a ring drawn outside the link. */
+.wasla-menu__platform:focus-visible {
+  border-radius: var(--wasla-radius-sm);
+  outline: none;
+  box-shadow: inset 0 0 0 2px var(--wasla-focus);
+}
+
+/* The sidebar's entry when no connection's menu can be opened. */
+.wasla-menu__no-connection-icon {
+  display: inline-block;
+  margin-bottom: var(--wasla-space-3);
+  color: var(--wasla-text-secondary);
+  font-size: 1.6rem;
+  line-height: 1;
+}
+
+.wasla-menu__no-connection .wasla-empty__copy {
+  max-width: 36rem;
+  margin-inline: auto;
+}
+
+.wasla-menu .wasla-menu__no-connection-link {
+  margin-top: var(--wasla-space-4);
 }
 
 /* Whose menu it is, when it was read, and Refresh, which reads it from the platform again. */

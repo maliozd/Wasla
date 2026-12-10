@@ -128,7 +128,8 @@ The tenant sidebar groups its links. Each link is shown only with the policy of 
 | | Orders | `/orders` | `CanViewOrders` |
 | | Live Screen (new tab) | `/orders/live-display` | `CanViewLiveScreen` |
 | | Reports | `/reports` | `CanViewReports` |
-| Platforms | Branch and menu | `/platform-management` | `CanManagePlatformStoreAndMenu` and the rollout gate |
+| Platforms | Branches | `/platform-management` | `CanManagePlatformStoreAndMenu` and the rollout gate |
+| | Menu and products | `/platform-management/menu` | `CanManagePlatformStoreAndMenu` and the rollout gate |
 | Receipt printing | Devices | `/print-bridge/devices` | `CanManagePrintBridgeDevices` |
 | | Device setup | `/print-bridge/setup` | `CanManageDeviceSecurity` |
 | | Receipt and printer settings | `/settings/receipt-printer` | `CanManageTenantSettings` |
@@ -140,6 +141,7 @@ The tenant sidebar groups its links. Each link is shown only with the policy of 
 | | Logout | `POST /auth/logout` | a signed-in user |
 | Foot | Help and guides | `/help` | `CanViewOrders` |
 
+- **Menu and products** is the current link on its entry and on a connection's menu (`/platform-management/connections/{id}/menu`, which the branch card's "Open the product menu" opens); **Branches** on the rest of `/platform-management`.
 - **Setup and settings** is a disclosure button with its links. It is closed unless the current page is one of them, and the choice is not stored. Logout is its last item.
 - A user without any of its links (Kitchen, Cashier, Viewer) gets the Logout button in the foot instead, so every signed-in user has exactly one Logout.
 - What each role sees today:

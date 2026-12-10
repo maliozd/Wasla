@@ -22,6 +22,7 @@ public sealed partial class TenantSidebarNavigationWebTests
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
     private static readonly string[] Operations = ["/dashboard", "/orders", "/orders/live-display", "/reports"];
+    private static readonly string[] Platforms = ["/platform-management", "/platform-management/menu"];
     private static readonly string[] ReceiptPrinting = ["/print-bridge/devices", "/print-bridge/setup", "/settings/receipt-printer"];
     private static readonly string[] Setup = ["/platform-connections", "/branches", "/settings/users", "/settings/orders", "/settings/account"];
 
@@ -47,7 +48,7 @@ public sealed partial class TenantSidebarNavigationWebTests
         var reportsRole = role is UserRole.Owner or UserRole.Manager or UserRole.Viewer;
         expected["operations"] = reportsRole ? Operations : ["/orders", "/orders/live-display"];
         if (gateOpen && role is UserRole.Owner or UserRole.Manager)
-            expected["platforms"] = ["/platform-management"];
+            expected["platforms"] = Platforms;
         if (role == UserRole.Owner)
         {
             expected["receipt-printing"] = ReceiptPrinting;
@@ -118,8 +119,11 @@ public sealed partial class TenantSidebarNavigationWebTests
         { "/orders", "/orders" },
         { "/reports", "/reports" },
         { "/platform-management", "/platform-management" },
-        // The branch card's "Open menu" leads here; the menu stays under "Branch and menu".
-        { $"/platform-management/connections/{ConnectionId}/menu", "/platform-management" },
+        // "Menu and products": its entry, and a connection's menu, which the branch card's "Open the product menu" opens.
+        { "/platform-management/menu", "/platform-management/menu" },
+        { "/platform-management/menu?refresh=true", "/platform-management/menu" },
+        { $"/platform-management/connections/{ConnectionId}/menu", "/platform-management/menu" },
+        { $"/platform-management/connections/{ConnectionId}/menu?refresh=true", "/platform-management/menu" },
         { "/print-bridge/devices", "/print-bridge/devices" },
         { "/print-bridge/setup", "/print-bridge/setup" },
         { "/settings/receipt-printer", "/settings/receipt-printer" }

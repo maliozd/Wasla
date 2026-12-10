@@ -4205,6 +4205,9 @@
   <data name="PlatformMenu.SearchCount" xml:space="preserve"><value>يُعرض {0} من أصل {1} منتج</value></data>
   <data name="PlatformMenu.NoMatches" xml:space="preserve"><value>لا يوجد منتج يطابق بحثك.</value></data>
   <data name="PlatformMenu.Empty" xml:space="preserve"><value>لم تُبلغ المنصة عن أي منتجات.</value></data>
+  <data name="PlatformMenu.PlatformChoice" xml:space="preserve"><value>المنصة التي تُعرض قائمتها</value></data>
+  <data name="PlatformMenu.NoConnection.Title" xml:space="preserve"><value>لا يوجد اتصال بمنصة يمكن فتح قائمتها</value></data>
+  <data name="PlatformMenu.NoConnection.Body" xml:space="preserve"><value>تُعرض القائمة والمنتجات لاتصال نشط بمنصة تتيح إدارة القائمة. يدير مالك المطعم الاتصالات من صفحة اتصالات المنصات.</value></data>
   <data name="PlatformMenu.OtherProducts" xml:space="preserve"><value>منتجات أخرى</value></data>
   <data name="PlatformMenu.SectionUnnamed" xml:space="preserve"><value>قسم بلا اسم</value></data>
   <data name="PlatformMenu.ProductUnnamed" xml:space="preserve"><value>منتج بلا اسم</value></data>
@@ -5094,7 +5097,7 @@
   <data name="PlatformManagement.Command.Badge.Drifted" xml:space="preserve"><value>تغيّر خارج Wasla</value></data>
   <data name="PlatformManagement.Command.Badge.Failed" xml:space="preserve"><value>فشل</value></data>
   <data name="PlatformManagement.Command.Badge.NotSupported" xml:space="preserve"><value>غير مدعوم</value></data>
-  <data name="Layout.PlatformManagement" xml:space="preserve"><value>الفرع والقائمة</value></data>
+  <data name="Layout.PlatformManagement" xml:space="preserve"><value>الفروع</value></data>
   <data name="PlatformManagement.Title" xml:space="preserve"><value>إدارة الفرع والقائمة</value></data>
   <data name="PlatformManagement.Description" xml:space="preserve"><value>افتح فرعك على المنصة أو أغلقه واطّلع على حالته. يتحقق Wasla من كل تغيير بقراءة المنصة مرة أخرى؛ ولا يُعرض أي تغيير لم يُؤكَّد على أنه تم.</value></data>
   <data name="PlatformManagement.NoConnections" xml:space="preserve"><value>لا يوجد اتصال بمنصة بعد. يمكن لمالك المطعم إضافته من صفحة اتصالات المنصات.</value></data>
