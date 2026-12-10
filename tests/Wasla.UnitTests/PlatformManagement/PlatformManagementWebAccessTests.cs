@@ -84,7 +84,10 @@ public sealed class PlatformManagementWebAccessTests
         new(
             "GET platform-management/connections/{connectionId:guid}/menu/product-status",
             $"/platform-management/connections/{ConnectionId}/menu/product-status?productId=matrix-product",
-            HttpStatusCode.OK)
+            HttpStatusCode.OK),
+        // The sidebar's "Menu and products": it takes no connection from the request and shows the seeded connection's
+        // mock menu.
+        new("GET platform-management/menu", "/platform-management/menu", HttpStatusCode.OK)
     ];
 
     /// <summary>The routes of <see cref="RealEntries"/>.</summary>

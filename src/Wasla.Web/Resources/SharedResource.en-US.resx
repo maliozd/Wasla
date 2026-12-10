@@ -4205,6 +4205,9 @@
   <data name="PlatformMenu.SearchCount" xml:space="preserve"><value>{0} of {1} products shown</value></data>
   <data name="PlatformMenu.NoMatches" xml:space="preserve"><value>No product matches your search.</value></data>
   <data name="PlatformMenu.Empty" xml:space="preserve"><value>The platform reported no products.</value></data>
+  <data name="PlatformMenu.PlatformChoice" xml:space="preserve"><value>Platform whose menu is shown</value></data>
+  <data name="PlatformMenu.NoConnection.Title" xml:space="preserve"><value>There is no platform connection whose menu can be opened</value></data>
+  <data name="PlatformMenu.NoConnection.Body" xml:space="preserve"><value>Menu and products are shown for an active connection to a platform that offers menu management. The restaurant owner manages connections on the Platform Connections page.</value></data>
   <data name="PlatformMenu.OtherProducts" xml:space="preserve"><value>Other products</value></data>
   <data name="PlatformMenu.SectionUnnamed" xml:space="preserve"><value>Unnamed section</value></data>
   <data name="PlatformMenu.ProductUnnamed" xml:space="preserve"><value>Unnamed product</value></data>
@@ -5094,7 +5097,7 @@
   <data name="PlatformManagement.Command.Badge.Drifted" xml:space="preserve"><value>Changed outside Wasla</value></data>
   <data name="PlatformManagement.Command.Badge.Failed" xml:space="preserve"><value>Failed</value></data>
   <data name="PlatformManagement.Command.Badge.NotSupported" xml:space="preserve"><value>Not supported</value></data>
-  <data name="Layout.PlatformManagement" xml:space="preserve"><value>Branch and menu</value></data>
+  <data name="Layout.PlatformManagement" xml:space="preserve"><value>Branches</value></data>
   <data name="PlatformManagement.Title" xml:space="preserve"><value>Branch and menu management</value></data>
   <data name="PlatformManagement.Description" xml:space="preserve"><value>Open or close your branch on the platform and see its status. Wasla checks every change by reading the platform back; a change it could not confirm is never shown as done.</value></data>
   <data name="PlatformManagement.NoConnections" xml:space="preserve"><value>There is no platform connection yet. The restaurant owner can add one on the Platform Connections page.</value></data>

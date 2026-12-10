@@ -24,6 +24,13 @@ namespace Wasla.Web.Areas.Tenant.Controllers;
 /// <see cref="PlatformCommandBadges"/>), so a command reads the same as on the branch card. While a product's command is
 /// under way, the screen asks <see cref="FollowProductStatus"/> again, which reads Wasla's database only (WAS-280).
 /// </summary>
+/// <remarks>
+/// The sidebar's "Menu and products" opens <see cref="Entry"/>, which takes no connection from the request: it shows the
+/// menu of the tenant's active connection whose platform offers menu management, or an empty state when there is none.
+/// With several such connections the screen offers each one's menu, at its own connection address; the connection a
+/// menu read uses is always checked as the tenant's and as offering menu management before any provider call
+/// (<see cref="IPlatformMenuQuery"/>).
+/// </remarks>
 [Area(AreaNames.Tenant)]
 [Authorize(AuthenticationSchemes = AuthSchemes.Tenant, Policy = TenantPolicies.CanManagePlatformStoreAndMenu)]
 [PlatformManagementRequired]
@@ -32,28 +39,85 @@ public sealed class PlatformMenuController : BaseController
 {
     private const string MenuPrefix = "PlatformMenu.";
 
+    /// <summary>The menu entry's address: the sidebar's "Menu and products".</summary>
+    public const string EntryPath = "/platform-management/menu";
+
+    private const string ConnectionsPrefix = "/platform-management/connections/";
+
     private readonly ICurrentTenantService _currentTenant;
     private readonly IPlatformMenuQuery _menu;
+    private readonly IPlatformBranchQuery _connections;
     private readonly IPlatformCommandService _commands;
+    private readonly IAuthorizationService _authorization;
     private readonly IStringLocalizer<Wasla.Web.SharedResource> _l;
     private readonly TimeProvider _time;
 
     public PlatformMenuController(
         ICurrentTenantService currentTenant,
         IPlatformMenuQuery menu,
+        IPlatformBranchQuery connections,
         IPlatformCommandService commands,
+        IAuthorizationService authorization,
         IStringLocalizer<Wasla.Web.SharedResource> localizer,
         TimeProvider time)
     {
         _currentTenant = currentTenant;
         _menu = menu;
+        _connections = connections;
         _commands = commands;
+        _authorization = authorization;
         _l = localizer;
         _time = time;
     }
 
-    /// <summary>The menu screen's address. The entry page (WAS-273) links to it.</summary>
-    public static string MenuPath(Guid connectionId) => $"/platform-management/connections/{connectionId:D}/menu";
+    /// <summary>The menu screen of one connection. The branch card (WAS-273) and the screen's platform choice link to it.</summary>
+    public static string MenuPath(Guid connectionId) => $"{ConnectionsPrefix}{connectionId:D}/menu";
+
+    /// <summary>
+    /// True for the menu entry and for a connection's menu screen, with whatever follows them: the sidebar marks
+    /// "Menu and products" current there, and "Branches" on the rest of platform management.
+    /// </summary>
+    public static bool IsMenuPage(string path)
+    {
+        if (path.Equals(EntryPath, StringComparison.OrdinalIgnoreCase) || path.StartsWith(EntryPath + "/", StringComparison.OrdinalIgnoreCase))
+            return true;
+        if (!path.StartsWith(ConnectionsPrefix, StringComparison.OrdinalIgnoreCase))
+            return false;
+
+        // {connectionId}/menu, then nothing or a sub-path.
+        var rest = path[ConnectionsPrefix.Length..].Split('/');
+        return rest.Length >= 2 && Guid.TryParse(rest[0], out _) && rest[1].Equals("menu", StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>
+    /// The sidebar's entry. The connection is chosen here from the tenant's own connections, never from the request: the
+    /// active ones whose platform offers menu management, in the platforms' order. None gives the empty state and reads
+    /// nothing from a platform; one gives its menu; several give the first one's menu and a choice of the others.
+    /// </summary>
+    [HttpGet("~" + EntryPath)]
+    public async Task<IActionResult> Entry(bool refresh, CancellationToken ct)
+    {
+        var tenant = _currentTenant.CurrentTenant;
+        if (tenant is null)
+            return NotFound();
+
+        var list = await _connections.ListConnectionsAsync(tenant.Id, ct);
+        if (!list.Available)
+            return NotFound();
+
+        var menus = MenuConnections(list);
+        if (menus.Count == 0)
+        {
+            return View("Index", new PlatformMenuViewModel
+            {
+                NoMenuConnection = true,
+                // The link to the connections page is offered only to whom that page admits (Owner), as on the branch page.
+                CanManagePlatformConnections = (await _authorization.AuthorizeAsync(User, TenantPolicies.CanManageTenantSettings)).Succeeded
+            });
+        }
+
+        return await MenuAsync(tenant.Id, menus[0].ConnectionId, refresh, EntryPath, menus, ct);
+    }
 
     [HttpGet("")]
     public async Task<IActionResult> Index(Guid connectionId, bool refresh, CancellationToken ct)
@@ -62,9 +126,26 @@ public sealed class PlatformMenuController : BaseController
         if (tenant is null)
             return NotFound();
 
-        var result = await _menu.ReadMenuAsync(new PlatformMenuReadRequest(tenant.Id, connectionId, refresh), ct);
+        return await MenuAsync(tenant.Id, connectionId, refresh, MenuPath(connectionId), menus: null, ct);
+    }
+
+    /// <summary>The tenant's active connections whose platform offers menu management, in the list's (the platforms') order.</summary>
+    private static IReadOnlyList<PlatformManagedConnection> MenuConnections(PlatformManagedConnectionList list) =>
+        list.Available ? list.Connections.Where(c => c.IsActive && c.SupportsMenu).ToList() : [];
+
+    /// <param name="pagePath">The page's own address, which Refresh opens again.</param>
+    /// <param name="menus">The connections for the platform choice when the caller has read them; null reads them here.</param>
+    private async Task<IActionResult> MenuAsync(
+        Guid tenantId, Guid connectionId, bool refresh, string pagePath, IReadOnlyList<PlatformManagedConnection>? menus, CancellationToken ct)
+    {
+        // The menu read checks the gate, the connection (this tenant's, active) and the platform's menu capability before
+        // any provider call.
+        var result = await _menu.ReadMenuAsync(new PlatformMenuReadRequest(tenantId, connectionId, refresh), ct);
         if (result.Answer is PlatformMenuReadAnswer.NotAvailable or PlatformMenuReadAnswer.ConnectionNotFound)
             return NotFound();
+
+        // The choice of platform, from the tenant's own database only, for a page that is shown.
+        menus ??= MenuConnections(await _connections.ListConnectionsAsync(tenantId, ct));
 
         var notice = result.Answer switch
         {
@@ -81,15 +162,20 @@ public sealed class PlatformMenuController : BaseController
             _ => null
         };
 
-        var basePath = MenuPath(connectionId);
         var menu = result.Menu;
         var now = Now();
         var model = new PlatformMenuViewModel
         {
             ConnectionId = connectionId,
             PlatformName = result.Platform is { } platform ? Text(ReportFormat.PlatformKey(platform)) : string.Empty,
-            ProductStatusUrl = basePath + "/product-status",
-            RefreshUrl = basePath + "?refresh=true",
+            Platforms = menus.Count > 1
+                ? menus.Select(c => new PlatformMenuViewModel.PlatformChoice(
+                        Text(ReportFormat.PlatformKey(c.Platform)), MenuPath(c.ConnectionId), c.ConnectionId == connectionId))
+                    .ToList()
+                : [],
+            // A press always goes to the connection's own address, whichever page shows its menu.
+            ProductStatusUrl = MenuPath(connectionId) + "/product-status",
+            RefreshUrl = pagePath + "?refresh=true",
             Notice = notice,
             HasMenu = menu is not null,
             ReadAtIso = menu is null ? null : UtcTimestampPresentation.ToIso(menu.ReadAt),

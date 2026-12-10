@@ -20,9 +20,10 @@ namespace Wasla.UnitTests.Web;
 /// place of Trendyol GO. Operated by keyboard: search narrows the sections and announces the count; Take off sale asks
 /// first (Escape sends nothing) and names the required choice it may break; the confirmed change shows the platform's
 /// read-back and is announced; Put on sale sends at once; a write without a confirming read shows "Result uncertain",
-/// also when the menu is opened again from the entry page's link. Checked in Turkish, English, Arabic (right to left) and Russian, light and dark, desktop and
-/// phone widths. Skips only when no Chromium browser is installed or Bootstrap cannot be loaded from its CDN. No
-/// provider is called.
+/// also when the menu is opened again from the entry page's link. The sidebar's "Menu and products" opens the same
+/// screen, with a link to each menu when several connections offer one and an empty state when none does. Checked in
+/// Turkish, English, Arabic (right to left) and Russian, light and dark, desktop and phone widths. Skips only when no
+/// Chromium browser is installed or Bootstrap cannot be loaded from its CDN. No provider is called.
 /// </summary>
 [Trait("Category", "Browser")]
 public sealed class PlatformMenuBrowserTests
@@ -765,6 +766,210 @@ public sealed class PlatformMenuBrowserTests
     }
 
     /// <summary>Waits until the page has stopped following: no new check for seven seconds after the last one finished.</summary>
+    // The sidebar's "Menu and products" opens the menu without the branch screen; the branch card's "Open the product
+    // menu" still opens the connection's own menu. On both "Menu and products" is the Platforms group's current link,
+    // and "Branches" on the branch screen. A product changes from the entry as from the connection's own address.
+    [Fact]
+    public async Task TheSidebarEntry_AndTheBranchCardsLink_OpenTheMenu_WithMenuAndProductsCurrent()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        const string culture = "tr-TR";
+        var menu = Menu();
+        await using var host = await StartHostAsync(menu, ct);
+        var connectionPath = $"/platform-management/connections/{await ConnectionIdAsync(host, ct):D}/menu";
+        await using var browser = await OpenAsync(host, "/platform-management", culture, 1280, "light", ct, ready: BranchScreenReady);
+        var branches = Resource(culture, "Layout.PlatformManagement");
+        var menuLink = Resource(culture, "PlatformMenu.Title");
+
+        await AssertSidebarPlatformsAsync(browser, [branches, menuLink], branches, ct);
+
+        // The sidebar's link, by keyboard.
+        await FollowByKeyboardAsync(browser, "[data-wasla-nav-group=\"platforms\"] a[href=\"/platform-management/menu\"]", ct);
+        Assert.True(await browser.WaitForAsync(MenuReady, Wait, ct), $"The entry did not show the menu. {host.ServerErrors}");
+        Assert.Equal("/platform-management/menu", await browser.EvaluateAsync<string>("location.pathname", ct));
+        await AssertSidebarPlatformsAsync(browser, [branches, menuLink], menuLink, ct);
+        Assert.Equal(4, await browser.EvaluateAsync<int>("document.querySelectorAll('[data-menu-product]').length", ct));
+        Assert.False(await browser.EvaluateAsync<bool>("!!document.querySelector('[data-menu-platforms]')", ct), "One menu offered a choice of platform.");
+
+        // Put on sale sends at once and shows the platform's read-back, as on the connection's own address.
+        await FocusAsync(browser, "[data-product-id=\"p-cola\"] [data-product-action=\"active\"]", ct);
+        await browser.PressKeyAsync("Enter", shift: false, ct);
+        Assert.True(await browser.WaitForAsync(
+                "document.querySelector('[data-product-id=\"p-cola\"]').dataset.status === 'active' && !document.querySelector('[data-product-id=\"p-cola\"]').dataset.inProgress",
+                Wait, ct),
+            $"Put on sale from the entry did not show the platform's read-back. {host.ServerErrors}");
+        Assert.Equal(["p-cola:Active"], Writes(menu));
+
+        // Back on the branch screen, the card's link opens the connection's own menu, with the menu link still current.
+        await browser.NavigateAsync(new Uri(host.BaseAddress, "/platform-management"), ct);
+        Assert.True(await browser.WaitForAsync(BranchScreenReady, Wait, ct), $"The branch screen did not load. {host.ServerErrors}");
+        await AssertSidebarPlatformsAsync(browser, [branches, menuLink], branches, ct);
+        await FollowByKeyboardAsync(browser, $"[data-menu-link][href=\"{connectionPath}\"]", ct);
+        Assert.True(await browser.WaitForAsync(MenuReady, Wait, ct), $"The card's link did not show the menu. {host.ServerErrors}");
+        Assert.Equal(connectionPath, await browser.EvaluateAsync<string>("location.pathname", ct));
+        await AssertSidebarPlatformsAsync(browser, [branches, menuLink], menuLink, ct);
+        Assert.Equal("active", await browser.EvaluateAsync<string>("document.querySelector('[data-product-id=\"p-cola\"]').dataset.status", ct));
+        Assert.Null(host.ServerErrors);
+    }
+
+    // With two connections whose platform offers menu management, the entry shows the first one's menu (Yemeksepeti,
+    // in the platforms' order) and a link to each one's menu; the other's link opens it, marked current. Without such a
+    // connection the entry shows its empty state. Read in Turkish, English, Arabic (right to left) and Russian, light and
+    // dark, desktop and phone widths.
+    [Theory]
+    [MemberData(nameof(Layouts))]
+    public async Task ThePlatformChoice_AndTheEmptyState_InEveryLanguage_AtDesktopAndPhoneWidths(string culture, string direction, string theme, int width)
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var label = $"{culture} {theme} {width}px";
+        var other = new ScriptedMenuClient(ProviderPlatform.Yemeksepeti);
+        other.AddProduct(TenantVisualWebHost.YemeksepetiStoreId, "y-lahmacun", PlatformSaleStatus.Active);
+        await using var host = await StartHostAsync(Menu(), ct, other);
+        var trendyolPath = $"/platform-management/connections/{await ConnectionIdAsync(host, ct):D}/menu";
+        await using var browser = await OpenAsync(host, "/platform-management/menu", culture, width, theme, ct);
+        var yemeksepeti = Resource(culture, "Orders.PlatformYemeksepeti");
+        var trendyol = Resource(culture, "Orders.PlatformTrendyolGo");
+
+        var entry = await PlatformChoiceAsync(browser, ct);
+        Assert.Equal(direction, entry.GetProperty("dir").GetString());
+        Assert.False(entry.GetProperty("overflow").GetBoolean(), $"{label}: the page scrolls sideways.");
+        Assert.Equal(Resource(culture, "PlatformMenu.Title"), entry.GetProperty("h1").GetString());
+        Assert.Equal(Resource(culture, "PlatformMenu.PlatformChoice"), entry.GetProperty("label").GetString());
+        Assert.Equal([yemeksepeti, trendyol], entry.GetProperty("names").EnumerateArray().Select(e => e.GetString()));
+        Assert.Equal(["page", null], entry.GetProperty("current").EnumerateArray().Select(e => e.GetString()));
+        Assert.Equal([true, false], entry.GetProperty("lined").EnumerateArray().Select(e => e.GetBoolean()));
+        Assert.Equal([true, true], entry.GetProperty("looks").EnumerateArray().Select(e => e.GetBoolean()));
+        Assert.True(entry.GetProperty("firstAtStart").GetBoolean(), $"{label}: the first platform is not at the line's start.");
+        Assert.True(entry.GetProperty("onScreen").GetBoolean(), $"{label}: a platform's link is off screen.");
+        Assert.True(entry.GetProperty("contrast").GetDouble() >= 4.5, $"{label}: platform link contrast {entry.GetProperty("contrast").GetDouble():0.00}.");
+        Assert.Equal(["y-lahmacun"], entry.GetProperty("rows").EnumerateArray().Select(e => e.GetString()));
+        Assert.Equal(
+            [Resource(culture, "Layout.PlatformManagement"), Resource(culture, "PlatformMenu.Title")],
+            entry.GetProperty("sidebar").EnumerateArray().Select(e => e.GetString()));
+        var names = (await browser.AccessibleNodesAsync("[data-menu-platforms] a", ct)).Select(n => n.Name).ToList();
+        Assert.Equal([yemeksepeti, trendyol], names);
+
+        // The other platform's link, by keyboard.
+        await FollowByKeyboardAsync(browser, $"[data-menu-platforms] a[href=\"{trendyolPath}\"]", ct);
+        Assert.True(await browser.WaitForAsync(MenuReady, Wait, ct), $"{label}: Trendyol GO's menu did not open. {host.ServerErrors}");
+        var chosen = await PlatformChoiceAsync(browser, ct);
+        Assert.Equal(trendyolPath, await browser.EvaluateAsync<string>("location.pathname", ct));
+        Assert.Equal([null, "page"], chosen.GetProperty("current").EnumerateArray().Select(e => e.GetString()));
+        Assert.Equal([false, true], chosen.GetProperty("lined").EnumerateArray().Select(e => e.GetBoolean()));
+        Assert.Equal([true, true], chosen.GetProperty("looks").EnumerateArray().Select(e => e.GetBoolean()));
+        Assert.Equal(["p-ayran", "p-cola", "p-soup", "p-icli"], chosen.GetProperty("rows").EnumerateArray().Select(e => e.GetString()));
+        Assert.False(chosen.GetProperty("overflow").GetBoolean(), $"{label}: Trendyol GO's menu scrolls sideways.");
+
+        // No connection whose menu can be opened: the empty state, and no menu script.
+        await DeactivateConnectionsAsync(host, ct);
+        await browser.NavigateAsync(new Uri(host.BaseAddress, "/platform-management/menu"), ct);
+        Assert.True(await browser.WaitForAsync("document.readyState === 'complete' && !!document.querySelector('[data-menu-no-connection]')", Wait, ct),
+            $"{label}: no empty state. {host.ServerErrors}");
+        var empty = await browser.EvaluateAsync<JsonElement>($$"""
+            (() => {
+              {{TenantDarkModeBrowserTests.Library}}
+              const state = document.querySelector('[data-menu-no-connection]');
+              const width = document.documentElement.clientWidth;
+              const link = state.querySelector('a');
+              const r = link.getBoundingClientRect();
+              return {
+                overflow: document.documentElement.scrollWidth > width,
+                title: state.querySelector('h2').textContent.trim(),
+                copy: state.querySelector('.wasla-empty__copy').textContent.trim(),
+                link: link.textContent.trim(),
+                linkHref: link.getAttribute('href'),
+                linkOnScreen: r.left >= 0 && r.right <= width && r.width > 0,
+                contrast: Math.min(ratio(parse(getComputedStyle(state.querySelector('h2')).color), behind(state.querySelector('h2'))),
+                                   ratio(parse(getComputedStyle(state.querySelector('.wasla-empty__copy')).color), behind(state.querySelector('.wasla-empty__copy')))),
+                script: !!window.waslaPlatformMenuOptions,
+                current: [...document.querySelectorAll('[data-wasla-nav-group="platforms"] a[aria-current="page"]')].map(a => a.textContent.trim())
+              };
+            })()
+            """, ct);
+        Assert.False(empty.GetProperty("overflow").GetBoolean(), $"{label}: the empty state scrolls sideways.");
+        Assert.Equal(Resource(culture, "PlatformMenu.NoConnection.Title"), empty.GetProperty("title").GetString());
+        Assert.Equal(Resource(culture, "PlatformMenu.NoConnection.Body"), empty.GetProperty("copy").GetString());
+        Assert.Equal(Resource(culture, "Layout.PlatformConnections"), empty.GetProperty("link").GetString());
+        Assert.Equal("/platform-connections", empty.GetProperty("linkHref").GetString());
+        Assert.True(empty.GetProperty("linkOnScreen").GetBoolean(), $"{label}: the Platform Connections link is off screen.");
+        Assert.True(empty.GetProperty("contrast").GetDouble() >= 4.5, $"{label}: empty state contrast {empty.GetProperty("contrast").GetDouble():0.00}.");
+        Assert.False(empty.GetProperty("script").GetBoolean(), $"{label}: the empty state loaded the menu's script.");
+        Assert.Equal([Resource(culture, "PlatformMenu.Title")], empty.GetProperty("current").EnumerateArray().Select(e => e.GetString()));
+        Assert.Null(host.ServerErrors);
+    }
+
+    private const string MenuReady = "document.readyState === 'complete' && !!window.bootstrap && !!window.waslaPlatformMenuOptions";
+
+    private const string BranchScreenReady = "document.readyState === 'complete' && !!window.bootstrap && !!window.waslaPlatformBranchOptions";
+
+    /// <summary>The Platforms group's link names in order, and the one link marked as the current page.</summary>
+    private static async Task AssertSidebarPlatformsAsync(HeadlessChromium browser, string[] links, string current, CancellationToken ct)
+    {
+        var group = await browser.EvaluateAsync<JsonElement>("""
+            (() => {
+              const links = [...document.querySelectorAll('[data-wasla-nav-group="platforms"] a.nav-link')];
+              return {
+                links: links.map(a => a.textContent.trim()),
+                current: links.filter(a => a.getAttribute('aria-current') === 'page' && a.classList.contains('active')).map(a => a.textContent.trim())
+              };
+            })()
+            """, ct);
+        Assert.Equal(links, group.GetProperty("links").EnumerateArray().Select(e => e.GetString()!));
+        Assert.Equal([current], group.GetProperty("current").EnumerateArray().Select(e => e.GetString()!));
+    }
+
+    /// <summary>The choice of platform as the page shows it, with the menu's rows and the sidebar's Platforms links.</summary>
+    private static Task<JsonElement> PlatformChoiceAsync(HeadlessChromium browser, CancellationToken ct) =>
+        browser.EvaluateAsync<JsonElement>($$"""
+            (() => {
+              {{TenantDarkModeBrowserTests.Library}}
+              const width = document.documentElement.clientWidth;
+              const rtl = document.documentElement.dir === 'rtl';
+              const nav = document.querySelector('[data-menu-platforms]');
+              const links = [...nav.querySelectorAll('a')];
+              const boxes = links.map(a => a.getBoundingClientRect());
+              return {
+                dir: document.documentElement.getAttribute('dir') || 'ltr',
+                overflow: document.documentElement.scrollWidth > width,
+                h1: document.querySelector('h1').textContent.trim(),
+                label: nav.getAttribute('aria-label'),
+                names: links.map(a => a.textContent.trim()),
+                current: links.map(a => a.getAttribute('aria-current')),
+                // The accent line under the current platform only (its own border, never colour alone).
+                lined: links.map(a => parse(getComputedStyle(a).borderBottomColor)[3] > 0),
+                // The current one in the page's text colour and bold, the others in its quieter text colour, as the
+                // panel's title and read time are: not the theme's link colour.
+                looks: links.map(a => {
+                  const look = getComputedStyle(a);
+                  const like = getComputedStyle(document.querySelector(a.getAttribute('aria-current') ? '.wasla-menu__head-title' : '.wasla-menu__read-at')).color;
+                  return look.color === like && (Number(look.fontWeight) >= 700) === !!a.getAttribute('aria-current');
+                }),
+                firstAtStart: rtl ? boxes[0].right > boxes[1].right : boxes[0].left < boxes[1].left,
+                onScreen: boxes.every(r => r.left >= 0 && r.right <= width),
+                contrast: Math.min(...links.map(a => ratio(parse(getComputedStyle(a).color), behind(a)))),
+                rows: [...document.querySelectorAll('[data-menu-product]')].map(r => r.dataset.productId),
+                sidebar: [...document.querySelectorAll('[data-wasla-nav-group="platforms"] a.nav-link')].map(a => a.textContent.trim())
+              };
+            })()
+            """, ct);
+
+    /// <summary>Focuses a link and presses Enter, then waits for the new page.</summary>
+    private static async Task FollowByKeyboardAsync(HeadlessChromium browser, string selector, CancellationToken ct)
+    {
+        await browser.EvaluateAsync<bool>("(window.__leaving = true, true)", ct);
+        await FocusAsync(browser, selector, ct);
+        await browser.PressKeyAsync("Enter", shift: false, ct);
+        await browser.WaitForNavigationAsync("__leaving", ct);
+    }
+
+    private static async Task DeactivateConnectionsAsync(TenantVisualWebHost host, CancellationToken ct)
+    {
+        await using var db = await host.Services.GetRequiredService<ITenantDbContextFactory>().CreateAsync(TenantVisualWebHost.TenantId, ct);
+        foreach (var connection in await db.PlatformConnections.ToListAsync(ct))
+            connection.IsActive = false;
+        await db.SaveChangesAsync(ct);
+    }
+
     private static async Task WaitFollowingStoppedAsync(HeadlessChromium browser, CancellationToken ct)
     {
         for (var i = 0; i < 6; i++)
@@ -823,7 +1028,8 @@ public sealed class PlatformMenuBrowserTests
         }
     }
 
-    private static Task<TenantVisualWebHost> StartHostAsync(ScriptedMenuClient menu, CancellationToken ct) =>
+    /// <param name="other">A second platform's menu client, for a tenant with several menus.</param>
+    private static Task<TenantVisualWebHost> StartHostAsync(ScriptedMenuClient menu, CancellationToken ct, ScriptedMenuClient? other = null) =>
         TenantVisualWebHost.StartAsync(
             configuration: new Dictionary<string, string?>
             {
@@ -834,6 +1040,8 @@ public sealed class PlatformMenuBrowserTests
             {
                 services.RemoveAll<IPlatformMenuClient>();
                 services.AddSingleton<IPlatformMenuClient>(menu);
+                if (other is not null)
+                    services.AddSingleton<IPlatformMenuClient>(other);
             });
 
     /// <summary>Records every non-empty text the menu's live region announces from now on, in window.__said.</summary>
@@ -1000,7 +1208,8 @@ public sealed class PlatformMenuBrowserTests
     }
 
     private static async Task<HeadlessChromium> OpenAsync(
-        TenantVisualWebHost host, string path, string culture, int width, string theme, CancellationToken ct, string? extraScript = null)
+        TenantVisualWebHost host, string path, string culture, int width, string theme, CancellationToken ct, string? extraScript = null,
+        string ready = MenuReady)
     {
         var browser = await host.BrowserAsync(culture, width, 860, mobile: width < 992, ct);
         if (browser is null)
@@ -1023,8 +1232,7 @@ public sealed class PlatformMenuBrowserTests
 
             if (!await started.WaitForAsync("getComputedStyle(document.documentElement).getPropertyValue('--bs-blue').trim() !== ''", Wait, ct))
                 Assert.Skip("Bootstrap did not load (its CDN is unreachable), so the tenant layout cannot be exercised.");
-            Assert.True(await started.WaitForAsync("document.readyState === 'complete' && !!window.bootstrap && !!window.waslaPlatformMenuOptions", Wait, ct),
-                $"The menu did not finish loading. {host.ServerErrors}");
+            Assert.True(await started.WaitForAsync(ready, Wait, ct), $"The page did not finish loading. {host.ServerErrors}");
         });
     }
 
