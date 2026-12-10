@@ -208,7 +208,7 @@
     <value>Platform Connections</value>
   </data>
   <data name="Layout.Branches" xml:space="preserve">
-    <value>Branches</value>
+    <value>Branch details</value>
   </data>
   <data name="Layout.Logout" xml:space="preserve">
     <value>Log out</value>
@@ -2332,7 +2332,7 @@
     <value>Devices</value>
   </data>
   <data name="PrintBridge.NavSetup" xml:space="preserve">
-    <value>Setup</value>
+    <value>Device setup</value>
   </data>
   <data name="PrintBridge.DevicesPageTitle" xml:space="preserve">
     <value>Print Bridge Devices</value>
@@ -5126,4 +5126,16 @@
   <data name="PlatformManagement.Branch.HoursNextDay" xml:space="preserve"><value>next day</value></data>
   <data name="PlatformManagement.Branch.HoursUnavailable" xml:space="preserve"><value>The platform reported no working hours.</value></data>
   <data name="PlatformManagement.Branch.HoursNotRead" xml:space="preserve"><value>Working hours are shown once the branch status has been read from the platform.</value></data>
+  <data name="Navigation.Group.Operations" xml:space="preserve">
+    <value>Operations</value>
+  </data>
+  <data name="Navigation.Group.Platforms" xml:space="preserve">
+    <value>Platforms</value>
+  </data>
+  <data name="Navigation.Group.ReceiptPrinting" xml:space="preserve">
+    <value>Receipt printing</value>
+  </data>
+  <data name="Navigation.Group.SetupAndSettings" xml:space="preserve">
+    <value>Setup and settings</value>
+  </data>
 </root>

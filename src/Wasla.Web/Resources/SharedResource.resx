@@ -1258,7 +1258,7 @@
   <data name="GuidedSetup.Closed" xml:space="preserve"><value>Rehberli kurulum kapatıldı. Kullanım anlatımlarına Yardım ve Rehberler bölümünden ulaşabilirsiniz.</value></data>
   <data name="GuidedSetup.ActionFailed" xml:space="preserve"><value>Rehberli kurulum işlemi tamamlanamadı. Lütfen yeniden deneyin.</value></data>
   <data name="GuidedSetup.Unavailable" xml:space="preserve"><value>Rehberli kurulum hesabınızın yetkileri için kullanılamıyor.</value></data>
-  <data name="Help.Title" xml:space="preserve"><value>Yardım ve Rehberler</value></data>
+  <data name="Help.Title" xml:space="preserve"><value>Yardım ve rehberler</value></data>
   <data name="Help.Subtitle" xml:space="preserve"><value>Wasla'yı kurmak ve günlük siparişleri yönetmek için adım adım anlatımlar.</value></data>
   <data name="Help.Contents" xml:space="preserve"><value>Bu sayfada</value></data>
   <data name="Help.Group.Platforms" xml:space="preserve"><value>Platform bağlantıları</value></data>
@@ -2758,4 +2758,16 @@
   <data name="PlatformManagement.Branch.HoursNextDay" xml:space="preserve"><value>ertesi gün</value></data>
   <data name="PlatformManagement.Branch.HoursUnavailable" xml:space="preserve"><value>Platform çalışma saatlerini bildirmedi.</value></data>
   <data name="PlatformManagement.Branch.HoursNotRead" xml:space="preserve"><value>Çalışma saatleri, şube durumu platformdan okunduğunda gösterilir.</value></data>
+  <data name="Navigation.Group.Operations" xml:space="preserve">
+    <value>Operasyon</value>
+  </data>
+  <data name="Navigation.Group.Platforms" xml:space="preserve">
+    <value>Platformlar</value>
+  </data>
+  <data name="Navigation.Group.ReceiptPrinting" xml:space="preserve">
+    <value>Fiş yazdırma</value>
+  </data>
+  <data name="Navigation.Group.SetupAndSettings" xml:space="preserve">
+    <value>Kurulum ve ayarlar</value>
+  </data>
 </root>

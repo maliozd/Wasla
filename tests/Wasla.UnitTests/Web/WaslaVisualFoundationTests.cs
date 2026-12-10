@@ -41,6 +41,7 @@ public sealed class WaslaVisualFoundationTests
     {
         var layout = Read("src", "Wasla.Web", "Areas", "Tenant", "Views", "Shared", "_TenantLayout.cshtml");
         var settings = Read("src", "Wasla.Web", "Areas", "Tenant", "Views", "Shared", "_TenantSettingsNav.cshtml");
+        var footer = Read("src", "Wasla.Web", "Areas", "Tenant", "Views", "Shared", "_TenantSidebarFooter.cshtml");
 
         Assert.Contains("navPermissions.CanViewReports", layout, StringComparison.Ordinal);
         Assert.Contains("navPermissions.CanViewOrders", layout, StringComparison.Ordinal);
@@ -48,13 +49,20 @@ public sealed class WaslaVisualFoundationTests
         Assert.Contains("asp-action=\"LiveDisplay\"", layout, StringComparison.Ordinal);
         Assert.Contains("target=\"_blank\"", layout, StringComparison.Ordinal);
         Assert.Contains("rel=\"noopener noreferrer\"", layout, StringComparison.Ordinal);
-        Assert.Contains("navPermissions.CanManageTenantUsers", layout, StringComparison.Ordinal);
-        Assert.Contains("Navigation.UserSettings", layout, StringComparison.Ordinal);
-        Assert.Contains("bi bi-people", layout, StringComparison.Ordinal);
-        Assert.DoesNotContain("navPermissions.CanManageTenantUsers", settings, StringComparison.Ordinal);
-        Assert.DoesNotContain("Navigation.UserSettings", settings, StringComparison.Ordinal);
-        Assert.Contains("data-bs-toggle=\"dropdown\"", settings, StringComparison.Ordinal);
+        // The layout reads the permissions once and hands them to the two sidebar partials.
+        Assert.Equal(1, CountOccurrences(layout, "TenantNavigation.GetPermissionsAsync"));
+        Assert.Contains("Html.PartialAsync(\"_TenantSettingsNav\", navPermissions)", layout, StringComparison.Ordinal);
+        Assert.Contains("Html.PartialAsync(\"_TenantSidebarFooter\", navPermissions)", layout, StringComparison.Ordinal);
+        // Users moved into "Setup and settings"; the settings dropdown is gone.
+        Assert.Contains("Model.CanManageTenantUsers", settings, StringComparison.Ordinal);
+        Assert.Contains("Navigation.UserSettings", settings, StringComparison.Ordinal);
+        Assert.Contains("bi bi-people", settings, StringComparison.Ordinal);
+        Assert.DoesNotContain("Navigation.UserSettings", layout, StringComparison.Ordinal);
+        Assert.DoesNotContain("data-bs-toggle=\"dropdown\"", settings, StringComparison.Ordinal);
         Assert.Contains("asp-action=\"Logout\"", settings, StringComparison.Ordinal);
+        // Without a settings link, Logout stays in the foot.
+        Assert.Contains("!Model.CanViewAnySettingsLink", footer, StringComparison.Ordinal);
+        Assert.Contains("asp-action=\"Logout\"", footer, StringComparison.Ordinal);
         Assert.Contains("wasla-tenant-shell", layout, StringComparison.Ordinal);
     }
 
@@ -355,24 +363,43 @@ public sealed class WaslaVisualFoundationTests
     }
 
     [Fact]
-    public void TenantSidebar_ParentIsEmphasizedWithoutSelectedChildTreatment()
+    public void TenantSidebar_GroupsHaveHeadings_AndTheSetupGroupIsADisclosure()
     {
         var layout = Read("src", "Wasla.Web", "Areas", "Tenant", "Views", "Shared", "_TenantLayout.cshtml");
         var settings = Read("src", "Wasla.Web", "Areas", "Tenant", "Views", "Shared", "_TenantSettingsNav.cshtml");
         var foundation = Read("src", "Wasla.Web", "wwwroot", "css", "wasla-foundation.css");
+        var theme = Read("src", "Wasla.Web", "wwwroot", "css", "wasla-theme.css");
+        var js = Read("src", "Wasla.Web", "wwwroot", "js", "sidebar-toggle.js");
 
-        Assert.Contains("printBridgeSection ? \"wasla-sidebar-nav-parent--current\"", layout, StringComparison.Ordinal);
-        Assert.DoesNotContain("printBridgeSection ? \"active\"", layout, StringComparison.Ordinal);
-        Assert.Contains("printBridgeDevicesActive ? \"active\"", layout, StringComparison.Ordinal);
-        Assert.Contains("printBridgeSetupActive ? \"active\"", layout, StringComparison.Ordinal);
-        Assert.Contains("settingsActive ? \"wasla-sidebar-nav-parent--current\"", settings, StringComparison.Ordinal);
-        Assert.DoesNotContain("settingsActive ? \"active\"", settings, StringComparison.Ordinal);
-        Assert.DoesNotContain("isUserSettings", settings, StringComparison.Ordinal);
-        Assert.Contains("Active(\"/settings/users\")", layout, StringComparison.Ordinal);
-        Assert.Contains("background: transparent !important", foundation, StringComparison.Ordinal);
-        Assert.Contains("min-height: 2.375rem", foundation, StringComparison.Ordinal);
-        Assert.Contains("border-inline-start: 1px solid var(--wasla-border)", foundation, StringComparison.Ordinal);
-        Assert.Contains("wasla-sidebar-nav-parent--current", foundation, StringComparison.Ordinal);
+        // Operations, Platforms and Receipt printing: a heading that names its list.
+        foreach (var (group, id) in new[] { ("Operations", "tenantNavGroupOperations"), ("Platforms", "tenantNavGroupPlatforms"), ("ReceiptPrinting", "tenantNavGroupReceiptPrinting") })
+        {
+            Assert.Contains($"id=\"{id}\">@L[\"Navigation.Group.{group}\"]</span>", layout, StringComparison.Ordinal);
+            Assert.Contains($"aria-labelledby=\"{id}\"", layout, StringComparison.Ordinal);
+        }
+
+        // Setup and settings: a button with aria-expanded and aria-controls, closed unless one of its pages is open.
+        Assert.Contains("aria-expanded=\"@(open ? \"true\" : \"false\")\"", settings, StringComparison.Ordinal);
+        Assert.Contains("aria-controls=\"tenantSetupNav\"", settings, StringComparison.Ordinal);
+        Assert.Contains("hidden=\"@(open ? null : \"hidden\")\"", settings, StringComparison.Ordinal);
+        Assert.Contains("Navigation.Group.SetupAndSettings", settings, StringComparison.Ordinal);
+        Assert.Contains("data-wasla-nav-group-toggle", js, StringComparison.Ordinal);
+        Assert.Contains("list.hidden = !open", js, StringComparison.Ordinal);
+
+        // The current link carries aria-current="page" next to the selected look.
+        Assert.Contains("string? Current(bool current) => current ? \"page\" : null;", layout, StringComparison.Ordinal);
+        Assert.Contains("string? Current(bool current) => current ? \"page\" : null;", settings, StringComparison.Ordinal);
+
+        // No nested Print Bridge links or settings dropdown remain, in the markup or the styles.
+        foreach (var gone in new[] { "wasla-sidebar-nav-sub", "wasla-sidebar-nav-parent--current", "wasla-sidebar-nav-group", "wasla-sidebar-settings-menu", "wasla-sidebar-settings-toggle", "printBridgeSection" })
+        {
+            Assert.DoesNotContain(gone, layout, StringComparison.Ordinal);
+            Assert.DoesNotContain(gone, settings, StringComparison.Ordinal);
+            Assert.DoesNotContain(gone, foundation, StringComparison.Ordinal);
+            Assert.DoesNotContain(gone, theme, StringComparison.Ordinal);
+        }
+
+        Assert.Contains(".wasla-sidebar-group__label", foundation, StringComparison.Ordinal);
         Assert.Contains("border-inline-start: 3px solid var(--wasla-accent)", foundation, StringComparison.Ordinal);
         Assert.Contains("--wasla-accent-soft: #FBE9DF", foundation, StringComparison.Ordinal);
         Assert.Contains("target=\"_blank\"", layout, StringComparison.Ordinal);
@@ -396,7 +423,7 @@ public sealed class WaslaVisualFoundationTests
 
         // Every sidebar selected and hover background uses the two tokens; none uses the peach tint any more.
         var sidebarRules = System.Text.RegularExpressions.Regex.Matches(
-                foundation, @"(?<sel>[^{}]*(?:sidebar-menu|wasla-sidebar-settings-menu|wasla-sidebar-lang-menu|wasla-sidebar-action-btn)[^{}]*)\{(?<body>[^{}]*)\}")
+                foundation, @"(?<sel>[^{}]*(?:sidebar-menu|wasla-sidebar-group__toggle|wasla-sidebar-lang-menu|wasla-sidebar-action-btn)[^{}]*)\{(?<body>[^{}]*)\}")
             .Where(m => m.Groups["body"].Value.Contains("background", StringComparison.Ordinal)
                         && (m.Groups["sel"].Value.Contains(".active", StringComparison.Ordinal) || m.Groups["sel"].Value.Contains(":hover", StringComparison.Ordinal)))
             .ToList();
@@ -404,11 +431,9 @@ public sealed class WaslaVisualFoundationTests
         Assert.All(sidebarRules, m => Assert.DoesNotContain("accent-soft", m.Groups["body"].Value, StringComparison.Ordinal));
         Assert.All(sidebarRules, m => Assert.DoesNotContain("var(--wasla-accent) 10%", m.Groups["body"].Value, StringComparison.Ordinal));
         Assert.Contains(sidebarRules, m => m.Groups["body"].Value.Contains("var(--wasla-sidebar-selected-bg)", StringComparison.Ordinal)
-                                          && m.Groups["sel"].Value.Contains("wasla-sidebar-nav-sub__link.active", StringComparison.Ordinal));
-        Assert.Contains(sidebarRules, m => m.Groups["body"].Value.Contains("var(--wasla-sidebar-selected-bg)", StringComparison.Ordinal)
-                                          && m.Groups["sel"].Value.Contains(".nav-link.active:not(.wasla-sidebar-nav-sub__link)", StringComparison.Ordinal));
+                                          && m.Groups["sel"].Value.Contains(".sidebar-menu .nav-link.active,", StringComparison.Ordinal));
         Assert.Contains(sidebarRules, m => m.Groups["body"].Value.Contains("var(--wasla-sidebar-hover-bg)", StringComparison.Ordinal)
-                                          && m.Groups["sel"].Value.Contains("wasla-sidebar-nav-sub__link:hover", StringComparison.Ordinal));
+                                          && m.Groups["sel"].Value.Contains("wasla-sidebar-group__toggle:hover", StringComparison.Ordinal));
         Assert.Contains(sidebarRules, m => m.Groups["body"].Value.Contains("var(--wasla-sidebar-hover-bg)", StringComparison.Ordinal)
                                           && m.Groups["sel"].Value.Contains(":hover:not(.active)", StringComparison.Ordinal));
     }
@@ -422,12 +447,11 @@ public sealed class WaslaVisualFoundationTests
         var users = Read("src", "Wasla.Web", "Areas", "Tenant", "Views", "TenantUsers", "Index.cshtml");
         var foundation = Read("src", "Wasla.Web", "wwwroot", "css", "wasla-foundation.css");
 
-        Assert.Contains("Navigation.UserSettings", layout, StringComparison.Ordinal);
-        Assert.Equal(1, CountOccurrences(layout, "Navigation.UserSettings"));
-        Assert.DoesNotContain("Navigation.UserSettings", settings, StringComparison.Ordinal);
+        Assert.Equal(1, CountOccurrences(settings, "Navigation.UserSettings"));
+        Assert.DoesNotContain("Navigation.UserSettings", layout, StringComparison.Ordinal);
         Assert.True(
-            layout.IndexOf("Layout.Branches", StringComparison.Ordinal)
-            < layout.IndexOf("Navigation.UserSettings", StringComparison.Ordinal));
+            settings.IndexOf("Layout.Branches", StringComparison.Ordinal)
+            < settings.IndexOf("Navigation.UserSettings", StringComparison.Ordinal));
         Assert.Contains("Title = L[\"TenantUsers.Title\"].Value", users, StringComparison.Ordinal);
         Assert.Contains("Description = L[\"TenantUsers.Subtitle\"].Value", users, StringComparison.Ordinal);
         Assert.Contains("<h1 class=\"wasla-page-header__title\">", index, StringComparison.Ordinal);

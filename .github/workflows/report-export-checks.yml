@@ -232,13 +232,13 @@ jobs:
       - name: Locate the headless browser
         shell: pwsh
         run: |
-          $edge = @(
-            (Join-Path ${env:ProgramFiles(x86)} 'Microsoft\Edge\Application\msedge.exe'),
-            (Join-Path $env:ProgramFiles 'Microsoft\Edge\Application\msedge.exe')
+          $chrome = @(
+            (Join-Path $env:ProgramFiles 'Google\Chrome\Application\chrome.exe'),
+            (Join-Path ${env:ProgramFiles(x86)} 'Google\Chrome\Application\chrome.exe')
           ) | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
-          if (-not $edge) { Write-Host '::error::Microsoft Edge is not installed on the runner.'; exit 1 }
-          Write-Host "Headless browser: $edge ($((Get-Item -LiteralPath $edge).VersionInfo.ProductVersion))"
-          "WASLA_TEST_BROWSER=$edge" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          if (-not $chrome) { Write-Host '::error::Google Chrome is not installed on the runner.'; exit 1 }
+          Write-Host "Headless browser: Google Chrome $((Get-Item -LiteralPath $chrome).VersionInfo.ProductVersion) ($chrome)"
+          "WASLA_TEST_BROWSER=$chrome" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
 
       - name: Build the unit test project
         run: dotnet build tests/Wasla.UnitTests/Wasla.UnitTests.csproj --configuration Release

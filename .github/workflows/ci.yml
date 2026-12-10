@@ -126,20 +126,21 @@ jobs:
           dotnet-version: 8.0.x
 
       # The Admin and theme browser tests skip themselves when no browser is found. The browser is chosen here
-      # explicitly; a skip of any kind fails the "Require every test to run and pass" step below.
+      # explicitly, Google Chrome rather than Edge (see docs/operations/testing.md); a skip of any kind fails the
+      # "Require every test to run and pass" step below.
       - name: Provide headless browser
         shell: pwsh
         run: |
-          $edge = @(
-            (Join-Path ${env:ProgramFiles(x86)} 'Microsoft\Edge\Application\msedge.exe'),
-            (Join-Path $env:ProgramFiles 'Microsoft\Edge\Application\msedge.exe')
+          $chrome = @(
+            (Join-Path $env:ProgramFiles 'Google\Chrome\Application\chrome.exe'),
+            (Join-Path ${env:ProgramFiles(x86)} 'Google\Chrome\Application\chrome.exe')
           ) | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
-          if (-not $edge) {
-            Write-Host '::error::Microsoft Edge is not installed on the runner; the headless-browser tests cannot run.'
+          if (-not $chrome) {
+            Write-Host '::error::Google Chrome is not installed on the runner; the headless-browser tests cannot run.'
             exit 1
           }
-          Write-Host "Headless browser: $edge ($((Get-Item -LiteralPath $edge).VersionInfo.ProductVersion))"
-          "WASLA_TEST_BROWSER=$edge" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          Write-Host "Headless browser: Google Chrome $((Get-Item -LiteralPath $chrome).VersionInfo.ProductVersion) ($chrome)"
+          "WASLA_TEST_BROWSER=$chrome" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
 
       # Only speeds up the download; restore always runs and resolves every package itself.
       - name: Cache NuGet packages
@@ -235,10 +236,10 @@ jobs:
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         shell: pwsh
         run: |
-          $left = @(Get-Process -Name msedge, msedgewebview2, testhost -ErrorAction SilentlyContinue)
-          if ($left.Count -eq 0) { Write-Host 'No Edge, WebView2 or test host process is left running.'; exit 0 }
+          $left = @(Get-Process -Name chrome, msedge, msedgewebview2, testhost -ErrorAction SilentlyContinue)
+          if ($left.Count -eq 0) { Write-Host 'No Chrome, Edge, WebView2 or test host process is left running.'; exit 0 }
           $left | Group-Object ProcessName | ForEach-Object { Write-Host "$($_.Name): $($_.Count) left running" }
-          Write-Host "::warning title=Leftover processes::$($left.Count) Edge, WebView2 or test host process(es) outlived the tests."
+          Write-Host "::warning title=Leftover processes::$($left.Count) Chrome, Edge, WebView2 or test host process(es) outlived the tests."
 
       - name: Upload .NET test results
         if: ${{ !cancelled() }}

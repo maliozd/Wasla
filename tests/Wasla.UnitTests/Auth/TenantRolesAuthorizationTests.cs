@@ -751,14 +751,19 @@ public sealed class TenantRolesAuthorizationTests : IDisposable
             "Shared",
             "_TenantSettingsNav.cshtml"));
 
+        // The layout reads the policy-aware permissions once; the "Setup and settings" partial gets them as its model.
         Assert.Contains("TenantNavigation.GetPermissionsAsync(User)", layoutSource, StringComparison.Ordinal);
+        Assert.DoesNotContain("GetPermissionsAsync", settingsSource, StringComparison.Ordinal);
+        Assert.Contains("@model TenantNavigationPermissions", settingsSource, StringComparison.Ordinal);
         Assert.Contains("navPermissions.CanViewReports", layoutSource, StringComparison.Ordinal);
         Assert.Contains("navPermissions.CanManagePrintBridgeDevices", layoutSource, StringComparison.Ordinal);
         Assert.Contains("navPermissions.CanManageDeviceSecurity", layoutSource, StringComparison.Ordinal);
         Assert.Contains("navPermissions.CanManageTenantSettings", layoutSource, StringComparison.Ordinal);
-        Assert.Contains("navPermissions.CanManageOrderSettings", settingsSource, StringComparison.Ordinal);
-        Assert.Contains("navPermissions.CanManageTenantUsers", layoutSource, StringComparison.Ordinal);
-        Assert.DoesNotContain("navPermissions.CanManageTenantUsers", settingsSource, StringComparison.Ordinal);
+        Assert.Contains("navPermissions.CanManagePlatformStoreAndMenu", layoutSource, StringComparison.Ordinal);
+        Assert.Contains("Model.CanManageOrderSettings", settingsSource, StringComparison.Ordinal);
+        Assert.Contains("Model.CanManageTenantSettings", settingsSource, StringComparison.Ordinal);
+        Assert.Contains("Model.CanManageTenantUsers", settingsSource, StringComparison.Ordinal);
+        Assert.DoesNotContain("CanManageTenantUsers", layoutSource, StringComparison.Ordinal);
     }
 
     [Fact]

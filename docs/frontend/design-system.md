@@ -56,8 +56,8 @@ Character labels from design language: warm, reliable, fast, operational, restau
 | `--wasla-canvas` | `#F7F4EE` | `#0f1115` | Application canvas |
 | `--wasla-surface` | `#FFFEFA` | `#171a21` | Main surface |
 | `--wasla-surface-muted` | `#F4F0E9` | `#141820` | Nested / quiet surface |
-| `--wasla-sidebar-hover-bg` | `--wasla-surface-muted` (`#F4F0E9`, the signup secondary-action hover) | orange at 10 % (unchanged) | Sidebar hover: links, group and nested links, settings and user buttons, settings and language menu items |
-| `--wasla-sidebar-selected-bg` | `#EAE5DE` (one small step darker) | `--wasla-accent-soft` (unchanged) | Sidebar selected route, top-level and nested (with the 3 px orange accent), collapsed rail and active menu items |
+| `--wasla-sidebar-hover-bg` | `--wasla-surface-muted` (`#F4F0E9`, the signup secondary-action hover) | orange at 10 % (unchanged) | Sidebar hover: links of every group, the "Setup and settings" toggle, the language and Logout buttons and the language menu items |
+| `--wasla-sidebar-selected-bg` | `#EAE5DE` (one small step darker) | `--wasla-accent-soft` (unchanged) | Sidebar selected route (with the 3 px orange accent), collapsed rail and the active language item |
 | `--wasla-border` / `--wasla-border-strong` | `#E3DDD3` / `#D3CABD` | white at 8 % / 14 % | Borders |
 | `--wasla-text` / `--wasla-text-secondary` / `--wasla-text-muted` | `#28231F` / `#746D66` / `#746D66` | `#f3f4f6` / `#aeb4c0` / `#8b939f` | Ink / secondary / muted |
 | Status family vars | success / warning / danger / info soft pairs | light status text on 14 % tints | Semantic, not decorative |
@@ -178,6 +178,13 @@ Rules:
 - Email templates show "Wasla" as text: SVG images are not reliably displayed by mail clients.
 
 ---
+
+### Tenant sidebar
+
+- Groups: Operations, Platforms, Receipt printing and "Setup and settings", each a small heading (12 px, secondary text mixed a quarter toward the main text so it keeps AA contrast on the sidebar) above its links; "Setup and settings" is a disclosure whose chevron points down when open and toward the reading direction's end when closed. Help and guides, the language and theme controls and the user row sit in the fixed foot. Roles and routes: [../product/roles-and-permissions.md](../product/roles-and-permissions.md#sidebar-navigation).
+- The main list scrolls (it does not wrap: Bootstrap's `.nav` wrapping is turned off there), and a long label wraps to a second line instead of being cut. Logout uses the danger text colour.
+- Collapsed rail: group headings are visually hidden and a rule separates the groups; the "Setup and settings" toggle shows a sliders icon and opens its links as icons in the rail. The phone drawer keeps the expanded look.
+- Figma reference: "Orders — Şube ve Menü · Claude Konsepti", section 03 (sidebar and roles). Where the concept shows "Branches" and "Menu and products" as two links, a user menu in the user row, or no Logout in the setup group, the product decisions above apply.
 
 ## Typography
 

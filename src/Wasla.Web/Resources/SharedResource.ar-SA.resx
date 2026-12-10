@@ -208,7 +208,7 @@
     <value>اتصالات المنصات</value>
   </data>
   <data name="Layout.Branches" xml:space="preserve">
-    <value>الفروع</value>
+    <value>بيانات الفرع</value>
   </data>
   <data name="Layout.Logout" xml:space="preserve">
     <value>تسجيل الخروج</value>
@@ -2332,7 +2332,7 @@
     <value>الأجهزة</value>
   </data>
   <data name="PrintBridge.NavSetup" xml:space="preserve">
-    <value>الإعداد</value>
+    <value>إعداد الجهاز</value>
   </data>
   <data name="PrintBridge.DevicesPageTitle" xml:space="preserve">
     <value>أجهزة Print Bridge</value>
@@ -5126,4 +5126,16 @@
   <data name="PlatformManagement.Branch.HoursNextDay" xml:space="preserve"><value>اليوم التالي</value></data>
   <data name="PlatformManagement.Branch.HoursUnavailable" xml:space="preserve"><value>لم تُبلغ المنصة عن ساعات العمل.</value></data>
   <data name="PlatformManagement.Branch.HoursNotRead" xml:space="preserve"><value>تُعرض ساعات العمل بعد قراءة حالة الفرع من المنصة.</value></data>
+  <data name="Navigation.Group.Operations" xml:space="preserve">
+    <value>العمليات</value>
+  </data>
+  <data name="Navigation.Group.Platforms" xml:space="preserve">
+    <value>المنصات</value>
+  </data>
+  <data name="Navigation.Group.ReceiptPrinting" xml:space="preserve">
+    <value>طباعة الإيصالات</value>
+  </data>
+  <data name="Navigation.Group.SetupAndSettings" xml:space="preserve">
+    <value>التهيئة والإعدادات</value>
+  </data>
 </root>
