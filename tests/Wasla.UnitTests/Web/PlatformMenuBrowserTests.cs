@@ -812,6 +812,41 @@ public sealed class PlatformMenuBrowserTests
         Assert.Null(host.ServerErrors);
     }
 
+    // The branch screen carries the name of its sidebar link, "Branches", as its heading and in the tab's title, in
+    // Turkish, English, Arabic (right to left) and Russian, at desktop and phone widths, with the heading whole on screen.
+    [Theory]
+    [MemberData(nameof(Layouts))]
+    public async Task TheBranchScreen_IsTitledLikeItsSidebarLink_InEveryLanguage_AtDesktopAndPhoneWidths(string culture, string direction, string theme, int width)
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var label = $"{culture} {theme} {width}px";
+        await using var host = await StartHostAsync(Menu(), ct);
+        await using var browser = await OpenAsync(host, "/platform-management", culture, width, theme, ct, ready: BranchScreenReady);
+        var branches = Resource(culture, "Layout.PlatformManagement");
+
+        var screen = await browser.EvaluateAsync<JsonElement>("""
+            (() => {
+              const width = document.documentElement.clientWidth;
+              const h1s = [...document.querySelectorAll('h1')];
+              const r = h1s[0].getBoundingClientRect();
+              return {
+                dir: document.documentElement.getAttribute('dir') || 'ltr',
+                overflow: document.documentElement.scrollWidth > width,
+                h1s: h1s.map(h => h.textContent.trim()),
+                title: document.title,
+                onScreen: r.left >= 0 && r.right <= width && r.width > 0 && h1s[0].scrollWidth <= h1s[0].clientWidth
+              };
+            })()
+            """, ct);
+        Assert.Equal(direction, screen.GetProperty("dir").GetString());
+        Assert.Equal([branches], screen.GetProperty("h1s").EnumerateArray().Select(e => e.GetString()));
+        Assert.Equal($"{branches} - Wasla", screen.GetProperty("title").GetString());
+        Assert.True(screen.GetProperty("onScreen").GetBoolean(), $"{label}: the heading is cut or off screen.");
+        Assert.False(screen.GetProperty("overflow").GetBoolean(), $"{label}: the branch screen scrolls sideways.");
+        await AssertSidebarPlatformsAsync(browser, [branches, Resource(culture, "PlatformMenu.Title")], branches, ct);
+        Assert.Null(host.ServerErrors);
+    }
+
     // With two connections whose platform offers menu management, the entry shows the first one's menu (Yemeksepeti,
     // in the platforms' order) and a link to each one's menu; the other's link opens it, marked current. Without such a
     // connection the entry shows its empty state. Read in Turkish, English, Arabic (right to left) and Russian, light and
