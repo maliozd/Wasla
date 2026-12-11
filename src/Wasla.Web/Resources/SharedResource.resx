@@ -2729,8 +2729,8 @@
   <data name="PlatformManagement.Command.Badge.Drifted" xml:space="preserve"><value>Wasla dışında değişti</value></data>
   <data name="PlatformManagement.Command.Badge.Failed" xml:space="preserve"><value>Başarısız</value></data>
   <data name="PlatformManagement.Command.Badge.NotSupported" xml:space="preserve"><value>Desteklenmiyor</value></data>
-  <data name="Layout.PlatformManagement" xml:space="preserve"><value>Şubeler</value></data>
-  <data name="PlatformManagement.Title" xml:space="preserve"><value>Şubeler</value></data>
+  <data name="Layout.PlatformManagement" xml:space="preserve"><value>Mağaza durumu</value></data>
+  <data name="PlatformManagement.Title" xml:space="preserve"><value>Mağaza durumu</value></data>
   <data name="PlatformManagement.Description" xml:space="preserve"><value>Platformdaki şubenizi açıp kapatın ve durumunu görün. Wasla her değişikliği platformdan geri okuyarak doğrular; doğrulanmayan bir değişiklik yapılmış gibi gösterilmez.</value></data>
   <data name="PlatformManagement.NoConnections" xml:space="preserve"><value>Henüz bir platform bağlantısı yok. Restoran sahibi platform bağlantısını Platform Bağlantıları sayfasından ekleyebilir.</value></data>
   <data name="PlatformManagement.Unavailable" xml:space="preserve"><value>Şube yönetimine şu anda ulaşılamıyor. Sayfayı yeniden yükleyin.</value></data>
@@ -2798,9 +2798,6 @@
   <data name="PlatformManagement.OtherPlatforms" xml:space="preserve"><value>Diğer platformlar</value></data>
   <data name="Navigation.Group.Operations" xml:space="preserve">
     <value>Operasyon</value>
-  </data>
-  <data name="Navigation.Group.Platforms" xml:space="preserve">
-    <value>Platformlar</value>
   </data>
   <data name="Navigation.Group.ReceiptPrinting" xml:space="preserve">
     <value>Fiş yazdırma</value>

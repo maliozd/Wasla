@@ -767,8 +767,8 @@ public sealed class PlatformMenuBrowserTests
 
     /// <summary>Waits until the page has stopped following: no new check for seven seconds after the last one finished.</summary>
     // The sidebar's "Menu and products" opens the menu without the branch screen; the branch card's "Open the product
-    // menu" still opens the connection's own menu. On both "Menu and products" is the Platforms group's current link,
-    // and "Branches" on the branch screen. A product changes from the entry as from the connection's own address.
+    // menu" still opens the connection's own menu. On both "Menu and products" is the sidebar's current link, and
+    // "Store status" on the store status screen. A product changes from the entry as from the connection's own address.
     [Fact]
     public async Task TheSidebarEntry_AndTheBranchCardsLink_OpenTheMenu_WithMenuAndProductsCurrent()
     {
@@ -812,7 +812,7 @@ public sealed class PlatformMenuBrowserTests
         Assert.Null(host.ServerErrors);
     }
 
-    // The branch screen carries the name of its sidebar link, "Branches", as its heading and in the tab's title, in
+    // The store status screen carries the name of its sidebar link, "Store status", as its heading and in the tab's title, in
     // Turkish, English, Arabic (right to left) and Russian, at desktop and phone widths, with the heading whole on screen.
     [Theory]
     [MemberData(nameof(Layouts))]
@@ -846,6 +846,138 @@ public sealed class PlatformMenuBrowserTests
         await AssertSidebarPlatformsAsync(browser, [branches, Resource(culture, "PlatformMenu.Title")], branches, ct);
         Assert.Null(host.ServerErrors);
     }
+
+    public static TheoryData<string, string, string, int> SidebarLayouts() => new()
+    {
+        { "tr-TR", "ltr", "light", 1280 },
+        { "ar-SA", "rtl", "dark", 1280 },
+        { "en-US", "ltr", "dark", 390 },
+        { "ar-SA", "rtl", "light", 390 },
+        { "ru-RU", "ltr", "light", 390 }
+    };
+
+    // The owner's sidebar, in order: Operations with its heading; Store status and Menu and products as two links of their
+    // own, without a heading, a rule below them; Receipt printing (Devices, Printing setup, Receipt and printer settings);
+    // "Setup and settings", closed, Platform connections first and Logout last. Tab walks Reports, Store status, Menu and
+    // products, Devices. At desktop width the sidebar collapses to the rail with the same links as named icons and one
+    // rule between groups; at phone width the drawer opens by keyboard on the reading direction's start side.
+    [Theory]
+    [MemberData(nameof(SidebarLayouts))]
+    public async Task TheSidebar_PutsStoreStatusAndMenuUnderOperations_ExpandedCollapsedAndInTheDrawer_ByKeyboard(string culture, string direction, string theme, int width)
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var label = $"{culture} {theme} {width}px";
+        var phone = width < 992;
+        await using var host = await StartHostAsync(Menu(), ct);
+        await using var browser = await OpenAsync(host, "/platform-management", culture, width, theme, ct, ready: BranchScreenReady);
+        string R(string key) => Resource(culture, key);
+
+        if (phone)
+        {
+            await FocusAsync(browser, "#tenantNavOpen", ct);
+            await browser.PressKeyAsync("Enter", shift: false, ct);
+            Assert.True(await browser.WaitForAsync(
+                    "document.body.classList.contains('wasla-nav-open') && document.getElementById('tenantNavOpen').getAttribute('aria-expanded') === 'true' && (r => r.width > 0 && r.left >= -1 && r.right <= document.documentElement.clientWidth + 1)(document.getElementById('app-sidebar-tenant').getBoundingClientRect())",
+                    Wait, ct),
+                $"{label}: Enter did not open the drawer fully on screen.");
+        }
+
+        var sidebar = await SidebarAsync(browser, ct);
+        Assert.Equal(direction, sidebar.GetProperty("dir").GetString());
+        Assert.Equal(["operations", "platforms", "receipt-printing", "setup"], sidebar.GetProperty("groups").EnumerateArray().Select(g => g.GetProperty("key").GetString()));
+        var groups = sidebar.GetProperty("groups").EnumerateArray().ToDictionary(g => g.GetProperty("key").GetString()!);
+        Assert.Equal(R("Navigation.Group.Operations"), groups["operations"].GetProperty("heading").GetString());
+        Assert.Equal(
+            [R("Layout.Dashboard"), R("Layout.Orders"), R("Layout.LiveScreen"), R("Layout.Reports")],
+            groups["operations"].GetProperty("links").EnumerateArray().Select(e => e.GetString()));
+        Assert.Equal(JsonValueKind.Null, groups["platforms"].GetProperty("heading").ValueKind);
+        Assert.Equal([R("Layout.PlatformManagement"), R("PlatformMenu.Title")], groups["platforms"].GetProperty("links").EnumerateArray().Select(e => e.GetString()));
+        Assert.Equal([R("Layout.PlatformManagement")], sidebar.GetProperty("current").EnumerateArray().Select(e => e.GetString()));
+        Assert.True(groups["platforms"].GetProperty("ruleBelow").GetBoolean(), $"{label}: no rule below Store status and Menu and products.");
+        Assert.Equal(R("Navigation.Group.ReceiptPrinting"), groups["receipt-printing"].GetProperty("heading").GetString());
+        Assert.Equal(
+            [R("PrintBridge.NavDevices"), R("PrintBridge.NavSetup"), R("Navigation.ReceiptPrinterSettings")],
+            groups["receipt-printing"].GetProperty("links").EnumerateArray().Select(e => e.GetString()));
+        Assert.Equal(R("Navigation.Group.SetupAndSettings"), groups["setup"].GetProperty("heading").GetString());
+        Assert.Equal(
+            [R("Layout.PlatformConnections"), R("Layout.Branches"), R("Navigation.UserSettings"), R("Navigation.OrderSettings"), R("Navigation.AccountSettings"), R("Account.Logout")],
+            groups["setup"].GetProperty("links").EnumerateArray().Select(e => e.GetString()));
+        Assert.Equal("false", sidebar.GetProperty("setupExpanded").GetString());
+        Assert.True(sidebar.GetProperty("iconsAtStart").GetBoolean(), $"{label}: an icon is not at the reading direction's start of its text.");
+        Assert.True(sidebar.GetProperty("inside").GetBoolean(), $"{label}: a link is outside the sidebar or the screen.");
+        if (phone)
+            Assert.True(sidebar.GetProperty("atStartSide").GetBoolean(), $"{label}: the drawer is not on the reading direction's start side.");
+
+        // Tab from Reports: Store status, Menu and products, then Devices.
+        await FocusAsync(browser, "#app-sidebar-tenant a[href=\"/reports\"]", ct);
+        foreach (var expected in new[] { "/platform-management", "/platform-management/menu", "/print-bridge/devices" })
+        {
+            await browser.PressKeyAsync("Tab", shift: false, ct);
+            Assert.Equal(expected, await browser.EvaluateAsync<string>("document.activeElement.getAttribute('href') || ''", ct));
+        }
+
+        if (phone)
+        {
+            Assert.Null(host.ServerErrors);
+            return;
+        }
+
+        // Collapse with the real control, by keyboard: the same links, named and drawn as icons, and one rule between groups.
+        await FocusAsync(browser, "#tenantSidebarToggle", ct);
+        await browser.PressKeyAsync("Enter", shift: false, ct);
+        Assert.True(await browser.WaitForAsync(
+                "document.body.classList.contains('sidebar-collapsed') && document.getElementById('app-sidebar-tenant').getBoundingClientRect().width <= 69",
+                Wait, ct),
+            $"{label}: the sidebar did not collapse.");
+        Assert.True(await browser.WaitForAsync(
+                "[...document.querySelectorAll('[data-wasla-nav-group=\"platforms\"] a')].every(a => a.getBoundingClientRect().width > 0)", Wait, ct),
+            $"{label}: the rail does not draw Store status and Menu and products.");
+        var rail = await SidebarAsync(browser, ct);
+        Assert.True(rail.GetProperty("inside").GetBoolean(), $"{label}: a link is outside the rail.");
+        var railGroups = rail.GetProperty("groups").EnumerateArray().ToDictionary(g => g.GetProperty("key").GetString()!);
+        Assert.False(railGroups["platforms"].GetProperty("ruleBelow").GetBoolean(), $"{label}: the rail draws two rules below Store status and Menu and products.");
+        Assert.True(railGroups["receipt-printing"].GetProperty("ruleAbove").GetBoolean(), $"{label}: the rail draws no rule above Receipt printing.");
+        Assert.True(railGroups["platforms"].GetProperty("ruleAbove").GetBoolean(), $"{label}: the rail draws no rule above Store status.");
+        var names = (await browser.AccessibleNodesAsync("[data-wasla-nav-group=\"platforms\"] a", ct)).Select(n => n.Name).ToList();
+        Assert.Equal([R("Layout.PlatformManagement"), R("PlatformMenu.Title")], names);
+        Assert.Null(host.ServerErrors);
+    }
+
+    /// <summary>The sidebar's groups in order with their heading, link names and rules, and where icons and links sit.</summary>
+    private static Task<JsonElement> SidebarAsync(HeadlessChromium browser, CancellationToken ct) =>
+        browser.EvaluateAsync<JsonElement>("""
+            (() => {
+              const sidebar = document.getElementById('app-sidebar-tenant');
+              const box = sidebar.getBoundingClientRect();
+              const rtl = document.documentElement.dir === 'rtl';
+              const width = document.documentElement.clientWidth;
+              const line = (e, side) => parseFloat(getComputedStyle(e)['border' + side + 'Width']) > 0 && getComputedStyle(e)['border' + side + 'Style'] !== 'none';
+              const items = [...sidebar.querySelectorAll('.wasla-sidebar-nav-main > li')];
+              const shown = [...sidebar.querySelectorAll('.wasla-sidebar-nav-main a.nav-link')].filter(a => a.getBoundingClientRect().width > 0);
+              return {
+                dir: document.documentElement.getAttribute('dir') || 'ltr',
+                groups: items.map(li => {
+                  const label = li.querySelector(':scope > .wasla-sidebar-group__label');
+                  const toggle = li.querySelector(':scope > .wasla-sidebar-group__toggle .nav-text');
+                  return {
+                    key: li.dataset.waslaNavGroup,
+                    heading: label ? label.textContent.trim() : (toggle ? toggle.textContent.trim() : null),
+                    links: [...li.querySelectorAll('.nav-link')].map(l => l.textContent.trim()),
+                    ruleAbove: line(li, 'Top'),
+                    ruleBelow: line(li, 'Bottom')
+                  };
+                }),
+                current: [...sidebar.querySelectorAll('.nav-link[aria-current="page"]')].map(a => a.textContent.trim()),
+                setupExpanded: document.getElementById('tenantSetupNavToggle').getAttribute('aria-expanded'),
+                iconsAtStart: shown.every(a => {
+                  const i = a.querySelector('i').getBoundingClientRect(), t = a.querySelector('.nav-text').getBoundingClientRect();
+                  return t.width <= 1 || (rtl ? i.left >= t.right - 1 : i.right <= t.left + 1);
+                }),
+                inside: shown.every(a => { const r = a.getBoundingClientRect(); return r.left >= box.left - 1 && r.right <= box.right + 1 && r.left >= 0 && r.right <= width; }),
+                atStartSide: rtl ? box.right >= width - 1 : box.left <= 1
+              };
+            })()
+            """, ct);
 
     // With two connections whose platform offers menu management, the entry shows the first one's menu (Yemeksepeti,
     // in the platforms' order) and a link to each one's menu; the other's link opens it, marked current. Without such a

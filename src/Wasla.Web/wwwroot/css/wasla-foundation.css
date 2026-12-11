@@ -291,8 +291,9 @@ body.wasla-tenant.wasla-app.wasla-tenant-shell .sidebar-menu .nav-link.active .n
 }
 
 /*
-  Navigation groups: Operations, Platforms, Receipt printing (a heading and their links) and "Setup and settings", a
-  disclosure button whose links open below it. A group without a link the user may open is not rendered.
+  Navigation groups: Operations and Receipt printing (a heading and their links), Store status and Menu and products
+  (two links without a heading, a rule below them) and "Setup and settings", a disclosure button whose links open
+  below it. A group without a link the user may open is not rendered.
 */
 body.wasla-tenant.wasla-app.wasla-tenant-shell .wasla-sidebar-group {
   list-style: none;
@@ -302,6 +303,12 @@ body.wasla-tenant.wasla-app.wasla-tenant-shell .wasla-sidebar-group {
 
 body.wasla-tenant.wasla-app.wasla-tenant-shell .wasla-sidebar-group + .wasla-sidebar-group {
   margin-top: 0.35rem;
+}
+
+/* Without a heading, a rule separates these links from the next group's heading. */
+body.wasla-tenant.wasla-app.wasla-tenant-shell .wasla-sidebar-group--plain {
+  padding-bottom: 0.35rem;
+  border-bottom: 1px solid var(--wasla-border);
 }
 
 body.wasla-tenant.wasla-app.wasla-tenant-shell .wasla-sidebar-group__label {
@@ -769,6 +776,12 @@ body.wasla-tenant.wasla-app.wasla-tenant-shell .wasla-connections {
     margin-top: 0.35rem;
     padding-top: 0.35rem;
     border-top: 1px solid var(--wasla-border);
+  }
+
+  /* The rail already draws a rule between groups. */
+  body.wasla-tenant.wasla-app.wasla-tenant-shell.sidebar-collapsed .wasla-sidebar-group--plain {
+    padding-bottom: 0;
+    border-bottom: 0;
   }
 
   body.wasla-tenant.wasla-app.wasla-tenant-shell.sidebar-collapsed .wasla-sidebar-group__toggle {

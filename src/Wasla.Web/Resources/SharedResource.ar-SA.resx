@@ -2332,7 +2332,7 @@
     <value>الأجهزة</value>
   </data>
   <data name="PrintBridge.NavSetup" xml:space="preserve">
-    <value>إعداد الجهاز</value>
+    <value>إعداد الطباعة</value>
   </data>
   <data name="PrintBridge.DevicesPageTitle" xml:space="preserve">
     <value>أجهزة Print Bridge</value>
@@ -5097,8 +5097,8 @@
   <data name="PlatformManagement.Command.Badge.Drifted" xml:space="preserve"><value>تغيّر خارج Wasla</value></data>
   <data name="PlatformManagement.Command.Badge.Failed" xml:space="preserve"><value>فشل</value></data>
   <data name="PlatformManagement.Command.Badge.NotSupported" xml:space="preserve"><value>غير مدعوم</value></data>
-  <data name="Layout.PlatformManagement" xml:space="preserve"><value>الفروع</value></data>
-  <data name="PlatformManagement.Title" xml:space="preserve"><value>الفروع</value></data>
+  <data name="Layout.PlatformManagement" xml:space="preserve"><value>حالة المتجر</value></data>
+  <data name="PlatformManagement.Title" xml:space="preserve"><value>حالة المتجر</value></data>
   <data name="PlatformManagement.Description" xml:space="preserve"><value>افتح فرعك على المنصة أو أغلقه واطّلع على حالته. يتحقق Wasla من كل تغيير بقراءة المنصة مرة أخرى؛ ولا يُعرض أي تغيير لم يُؤكَّد على أنه تم.</value></data>
   <data name="PlatformManagement.NoConnections" xml:space="preserve"><value>لا يوجد اتصال بمنصة بعد. يمكن لمالك المطعم إضافته من صفحة اتصالات المنصات.</value></data>
   <data name="PlatformManagement.Unavailable" xml:space="preserve"><value>لا يمكن الوصول إلى إدارة الفرع الآن. أعد تحميل الصفحة.</value></data>
@@ -5166,9 +5166,6 @@
   <data name="PlatformManagement.OtherPlatforms" xml:space="preserve"><value>منصات أخرى</value></data>
   <data name="Navigation.Group.Operations" xml:space="preserve">
     <value>العمليات</value>
-  </data>
-  <data name="Navigation.Group.Platforms" xml:space="preserve">
-    <value>المنصات</value>
   </data>
   <data name="Navigation.Group.ReceiptPrinting" xml:space="preserve">
     <value>طباعة الإيصالات</value>

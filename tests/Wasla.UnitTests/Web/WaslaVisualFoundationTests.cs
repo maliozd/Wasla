@@ -371,12 +371,17 @@ public sealed class WaslaVisualFoundationTests
         var theme = Read("src", "Wasla.Web", "wwwroot", "css", "wasla-theme.css");
         var js = Read("src", "Wasla.Web", "wwwroot", "js", "sidebar-toggle.js");
 
-        // Operations, Platforms and Receipt printing: a heading that names its list.
-        foreach (var (group, id) in new[] { ("Operations", "tenantNavGroupOperations"), ("Platforms", "tenantNavGroupPlatforms"), ("ReceiptPrinting", "tenantNavGroupReceiptPrinting") })
+        // Operations and Receipt printing: a heading that names its list.
+        foreach (var (group, id) in new[] { ("Operations", "tenantNavGroupOperations"), ("ReceiptPrinting", "tenantNavGroupReceiptPrinting") })
         {
             Assert.Contains($"id=\"{id}\">@L[\"Navigation.Group.{group}\"]</span>", layout, StringComparison.Ordinal);
             Assert.Contains($"aria-labelledby=\"{id}\"", layout, StringComparison.Ordinal);
         }
+
+        // Store status and Menu and products: two links without a heading, with a rule below them that the rail leaves out.
+        Assert.Contains("<li class=\"wasla-sidebar-group wasla-sidebar-group--plain\" data-wasla-nav-group=\"platforms\">", layout, StringComparison.Ordinal);
+        Assert.Contains(".wasla-sidebar-group--plain {", foundation, StringComparison.Ordinal);
+        Assert.Contains(".sidebar-collapsed .wasla-sidebar-group--plain {", foundation, StringComparison.Ordinal);
 
         // Setup and settings: a button with aria-expanded and aria-controls, closed unless one of its pages is open.
         Assert.Contains("aria-expanded=\"@(open ? \"true\" : \"false\")\"", settings, StringComparison.Ordinal);

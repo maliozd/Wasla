@@ -120,7 +120,7 @@ Central admin uses scheme `WaslaCentralAdmin` and is outside this tenant role ma
 
 **Source:** `_TenantLayout.cshtml`, `_TenantSettingsNav.cshtml` and `_TenantSidebarFooter.cshtml` (`src/Wasla.Web/Areas/Tenant/Views/Shared/`), with the permissions of `TenantNavigationAuthorizationService`, read once per page.
 
-The tenant sidebar groups its links. Each link is shown only with the policy of the page it opens, and a group with no link the user may open is not rendered, heading included. Hiding a link is not the check: every page enforces its own policy.
+The tenant sidebar groups its links. Store status and Menu and products follow Operations as two links of their own, without a group heading. Each link is shown only with the policy of the page it opens, and a group with no link the user may open is not rendered, heading included. Hiding a link is not the check: every page enforces its own policy.
 
 | Group | Link | Route | Policy |
 |-------|------|-------|--------|
@@ -128,10 +128,10 @@ The tenant sidebar groups its links. Each link is shown only with the policy of 
 | | Orders | `/orders` | `CanViewOrders` |
 | | Live Screen (new tab) | `/orders/live-display` | `CanViewLiveScreen` |
 | | Reports | `/reports` | `CanViewReports` |
-| Platforms | Branches | `/platform-management` | `CanManagePlatformStoreAndMenu` and the rollout gate |
+| (no heading) | Store status | `/platform-management` | `CanManagePlatformStoreAndMenu` and the rollout gate |
 | | Menu and products | `/platform-management/menu` | `CanManagePlatformStoreAndMenu` and the rollout gate |
 | Receipt printing | Devices | `/print-bridge/devices` | `CanManagePrintBridgeDevices` |
-| | Device setup | `/print-bridge/setup` | `CanManageDeviceSecurity` |
+| | Printing setup | `/print-bridge/setup` | `CanManageDeviceSecurity` |
 | | Receipt and printer settings | `/settings/receipt-printer` | `CanManageTenantSettings` |
 | Setup and settings | Platform connections | `/platform-connections` | `CanManageTenantSettings` |
 | | Branch details | `/branches` | `CanManageTenantSettings` |
@@ -141,12 +141,12 @@ The tenant sidebar groups its links. Each link is shown only with the policy of 
 | | Logout | `POST /auth/logout` | a signed-in user |
 | Foot | Help and guides | `/help` | `CanViewOrders` |
 
-- **Menu and products** is the current link on its entry and on a connection's menu (`/platform-management/connections/{id}/menu`, which the branch card's "Open the product menu" opens); **Branches** on the rest of `/platform-management`.
+- **Menu and products** is the current link on its entry and on a connection's menu (`/platform-management/connections/{id}/menu`, which the branch card's "Open the product menu" opens); **Store status** on the rest of `/platform-management`. **Platform connections** is current on its list and on a connection's pages (`/platform-connections/...`), and stays open to the Owner while the rollout gate is closed.
 - **Setup and settings** is a disclosure button with its links. It is closed unless the current page is one of them, and the choice is not stored. Logout is its last item.
 - A user without any of its links (Kitchen, Cashier, Viewer) gets the Logout button in the foot instead, so every signed-in user has exactly one Logout.
 - What each role sees today:
   - Owner: every group.
-  - Manager: Operations, Platforms (inside the gate), and Setup and settings with Order settings and Logout.
+  - Manager: Operations, Store status and Menu and products (inside the gate), and Setup and settings with Order settings and Logout.
   - Kitchen and Cashier: Orders and Live Screen.
   - Viewer: the four Operations links.
 - `TenantSidebarNavigationWebTests` renders the sidebar for every role, with the gate open and closed, through the real tenant pipeline.
