@@ -101,3 +101,15 @@ internal static class RateLimitTestConfig
         return int.Parse(value, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture);
     }
 }
+
+/// <summary>
+/// An account backoff that allows every check, for tests that construct a login controller directly and are not about
+/// the backoff (<c>AccountAuthenticationBackoffTests</c> covers it).
+/// </summary>
+internal sealed class PermissiveAccountBackoff : IAccountAuthenticationBackoff
+{
+    public Task<AccountBackoffDecision> TryBeginAsync(AuthenticationAccount account, string clientNetwork, CancellationToken ct) =>
+        Task.FromResult(AccountBackoffDecision.Allow("test"));
+
+    public Task RecordSuccessAsync(AuthenticationAccount account, string clientNetwork, CancellationToken ct) => Task.CompletedTask;
+}

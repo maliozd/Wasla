@@ -118,6 +118,7 @@ public sealed class CentralAdminAuthCookieTests
 
         var controller = new AdminAuthController(
             new SuccessfulCentralAdminAuthService(),
+            new Wasla.UnitTests.Auth.PermissiveAccountBackoff(),
             new FakeStringLocalizer())
         {
             ControllerContext = new ControllerContext { HttpContext = httpContext }

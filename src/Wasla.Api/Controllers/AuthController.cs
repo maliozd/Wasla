@@ -1,7 +1,7 @@
 ﻿using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.RateLimiting;
+using Wasla.Api.Security;
 using Wasla.Application.Abstractions.Auth;
 using Wasla.Application.Abstractions.Tenant;
 using Wasla.Application.Security;
@@ -17,25 +17,46 @@ public sealed class AuthController : ControllerBase
 {
     private readonly ICurrentTenantService _currentTenant;
     private readonly IAuthValidationService _authValidation;
+    private readonly IAccountAuthenticationBackoff _backoff;
 
-    public AuthController(ICurrentTenantService currentTenant, IAuthValidationService authValidation)
+    public AuthController(
+        ICurrentTenantService currentTenant,
+        IAuthValidationService authValidation,
+        IAccountAuthenticationBackoff backoff)
     {
         _currentTenant = currentTenant;
         _authValidation = authValidation;
+        _backoff = backoff;
     }
 
     // API login endpoint remains for API clients; cookie issuance for browser UI is handled by Wasla.Web.
-    // Rate limited per tenant and client network before this action runs (ApiAuthenticationRateLimiting).
+    // Rate limited per tenant and client network before this action runs (ApiAuthenticationRateLimiting), and per
+    // account here: the same account as the Web tenant login (WAS-99).
     [HttpPost("validate")]
     [AllowAnonymous]
-    [EnableRateLimiting(AuthenticationRateLimitPolicies.ApiCredentialValidation)]
+    [ApiCredentialAttemptLimit(AuthenticationRateLimitPolicies.ApiCredentialValidation)]
     public async Task<IActionResult> Validate([FromBody] LoginRequest request, CancellationToken ct)
     {
         var tenant = _currentTenant.CurrentTenant;
         if (tenant is null) return NotFound("Tenant not found");
 
+        var account = AuthenticationAccount.Tenant(tenant.Id, request.Email);
+        var clientNetwork = AuthenticationRateLimiting.ClientNetwork(HttpContext);
+        var backoff = await _backoff.TryBeginAsync(account, clientNetwork, ct);
+        if (!backoff.Allowed)
+        {
+            await ApiAuthenticationRateLimiting.WriteAccountCoolingDownAsync(
+                HttpContext, AuthenticationRateLimitPolicies.ApiCredentialValidation, backoff, ct);
+            return new EmptyResult();
+        }
+
         var session = await _authValidation.ValidateAsync(tenant.Id, request.Email, request.Password, ct);
-        return session is null ? Unauthorized() : Ok();
+        if (session is null)
+            return Unauthorized();
+
+        await _backoff.RecordSuccessAsync(account, clientNetwork, ct);
+        CredentialAttempts.Complete(HttpContext, CredentialAttemptResult.Succeeded);
+        return Ok();
     }
 
     // Any current tenant user: the session has been revalidated, and the role must be an assignable one.

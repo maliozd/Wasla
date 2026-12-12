@@ -59,7 +59,8 @@ builder.Services.Configure<RequestDiagnosticsOptions>(options =>
 
 builder.Services.AddWaslaApiTenantAuthentication(CookieSecurePolicy.Always);
 
-// POST /api/auth/validate attempts per tenant and client network (AuthenticationRateLimiting section).
+// POST /api/auth/validate attempts and failures per tenant and client network (AuthenticationRateLimiting section) and
+// the account cooldown (AuthenticationBackoff section).
 builder.Services.AddWaslaApiAuthenticationRateLimiting(builder.Configuration);
 
 // X-Forwarded-For / X-Forwarded-Proto only from the proxies listed under TrustedProxies.

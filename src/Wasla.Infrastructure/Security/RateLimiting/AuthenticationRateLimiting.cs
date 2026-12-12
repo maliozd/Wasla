@@ -9,6 +9,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using Wasla.Application.Abstractions.Auth;
 using Wasla.Application.Abstractions.Tenant;
 
 namespace Wasla.Infrastructure.Security.RateLimiting;
@@ -30,6 +31,7 @@ public static class AuthenticationRateLimiting
 
     private const string NoTenant = "no-tenant";
     private const string RejectionLogCachePrefix = "wasla:auth-rate-limit-rejected:";
+    private const string CooldownLogCachePrefix = "wasla:auth-account-cooldown:";
 
     // Per-process key: log lines from one process can be correlated by client, but the tag cannot be reversed into an
     // address, and tags differ between processes and restarts.
@@ -46,6 +48,30 @@ public static class AuthenticationRateLimiting
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IValidateOptions<AuthenticationRateLimitOptions>, AuthenticationRateLimitOptionsValidator>());
         return services;
     }
+
+    /// <summary>
+    /// What the password-check endpoints of Web and Api share (WAS-99): the options above, the per-network
+    /// <see cref="CredentialAttemptLimiter"/> and the account backoff (<see cref="IAccountAuthenticationBackoff"/>, bound
+    /// from <c>AuthenticationBackoff</c> and validated when the host starts). Both keep their records in process memory.
+    /// </summary>
+    public static IServiceCollection AddWaslaCredentialAttemptProtection(
+        this IServiceCollection services,
+        IConfiguration configuration)
+    {
+        services.AddWaslaAuthenticationRateLimitOptions(configuration);
+        services.TryAddSingleton(TimeProvider.System);
+        services.TryAddSingleton<CredentialAttemptLimiter>();
+
+        services.AddOptions<AccountAuthenticationBackoffOptions>()
+            .Bind(configuration.GetSection(AccountAuthenticationBackoffOptions.SectionName))
+            .ValidateOnStart();
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IValidateOptions<AccountAuthenticationBackoffOptions>, AccountAuthenticationBackoffOptionsValidator>());
+        services.TryAddSingleton<IAccountAuthenticationBackoff, ProcessLocalAccountAuthenticationBackoff>();
+        return services;
+    }
+
+    /// <summary>The client network partition of the request (<see cref="ClientNetworkPartition"/>), for the account backoff.</summary>
+    public static string ClientNetwork(HttpContext context) => ClientNetworkPartition.For(context.Connection.RemoteIpAddress);
 
     /// <summary>The partition a request counts against for <paramref name="policy"/>. Never sent to the client.</summary>
     public static string PartitionKey(string policy, HttpContext context)
@@ -126,6 +152,42 @@ public static class AuthenticationRateLimiting
         logger.LogWarning(
             "Authentication rate limit reached; rejecting requests until the window resets. Policy={Policy} TenantId={TenantId} ClientTag={ClientTag} RetryAfterSeconds={RetryAfterSeconds}",
             policy, tenantId, clientTag, retryAfterSeconds);
+    }
+
+    /// <summary>
+    /// Logs a password check refused because its account is cooling down: a warning for the first refusal of the account
+    /// in that cooldown, Debug for the rest. Logs the policy, the resolved tenant id, the opaque client and account tags
+    /// and the retry delay; never the email, the address, the record key, the password, cookies or headers.
+    /// </summary>
+    public static void LogAccountCooldown(HttpContext context, string policy, AccountBackoffDecision decision)
+    {
+        var services = context.RequestServices;
+        var logger = services.GetRequiredService<ILoggerFactory>().CreateLogger(LoggerCategory);
+        var cache = services.GetRequiredService<IMemoryCache>();
+        var tenantId = AuthenticationRateLimitPolicies.IsTenantScoped(policy)
+            ? services.GetRequiredService<ICurrentTenantService>().CurrentTenant?.Id
+            : null;
+        var clientTag = ClientTag(ClientNetwork(context));
+        var retryAfterSeconds = RetryAfterHeaderValue(decision.RetryAfter);
+
+        var cacheKey = CooldownLogCachePrefix + policy + "|" + decision.AccountTag;
+        if (cache.TryGetValue(cacheKey, out RejectionCount? count) && count is not null)
+        {
+            var total = count.Increment();
+            logger.LogDebug(
+                "Authentication account cooldown rejected another attempt. Policy={Policy} TenantId={TenantId} ClientTag={ClientTag} AccountTag={AccountTag} RetryAfterSeconds={RetryAfterSeconds} RejectedInCooldown={RejectedInCooldown}",
+                policy, tenantId, clientTag, decision.AccountTag, retryAfterSeconds, total);
+            return;
+        }
+
+        cache.Set(cacheKey, new RejectionCount(), new MemoryCacheEntryOptions
+        {
+            AbsoluteExpirationRelativeToNow = decision.RetryAfter > TimeSpan.Zero ? decision.RetryAfter : TimeSpan.FromSeconds(1),
+            Size = 1
+        });
+        logger.LogWarning(
+            "Authentication account cooldown reached; rejecting password checks for the account until it ends. Policy={Policy} TenantId={TenantId} ClientTag={ClientTag} AccountTag={AccountTag} RetryAfterSeconds={RetryAfterSeconds}",
+            policy, tenantId, clientTag, decision.AccountTag, retryAfterSeconds);
     }
 
     internal static string ClientTag(string clientPartition)

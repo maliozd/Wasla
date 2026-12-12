@@ -331,6 +331,7 @@ public sealed class AuthControllerPasswordResetTests
         var controller = new AuthController(
             new FakeCurrentTenantService(tenant ?? Tenant(Guid.NewGuid(), "tenant.app.wasla.local")),
             authValidation ?? new FakeAuthValidationService(),
+            new Wasla.UnitTests.Auth.PermissiveAccountBackoff(),
             new NoopLoginRecorder(),
             sessions ?? new InMemoryTenantSessionRegistry(),
             new FakeSignupCompletionTokenService(),
