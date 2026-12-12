@@ -19,7 +19,9 @@
             invalid = L[PlatformCommandText.Invalid].Value,
             sending = L[PlatformCommandText.Sending].Value,
             loading = L["PlatformManagement.Branch.Loading"].Value,
-            closeTitle = L["PlatformManagement.Branch.CloseConfirmTitle"].Value,
+            // The title names the platform and, when the platform reported it, the branch: {0} the platform, {1} the branch.
+            closeTitle = L["PlatformManagement.Branch.CloseConfirmTitle", "{0}", "{1}"].Value,
+            closeTitlePlatform = L["PlatformManagement.Branch.CloseConfirmTitlePlatform", "{0}"].Value,
             closeBody = L["PlatformManagement.Branch.CloseConfirmBody"].Value,
             closeConfirm = L["PlatformManagement.Branch.CloseAction"].Value,
             confirmStale = L["PlatformManagement.Branch.ConfirmStale"].Value
@@ -55,13 +57,44 @@
             var platformName = L[PlatformBranchCardPresenter.PlatformNameKey(connection.Platform)].Value;
             @* The branch's frame stays for the page's life; only its body is read again, so its listeners (on the page
                root) and an open confirmation are not disturbed by a refresh. The body arrives with the working hours,
-               which the script moves into the hours card beside the menu entry. *@
+               which the script moves into the hours card below the platforms list. On a wide page the list leads (Figma
+               Ö1-D1) and the branch's card stands beside it as its panel; a phone shows the card, the hours and the menu
+               entry. The list's row only repeats what the card shows (the script copies it after every change of the
+               card); the branch's one action stays in the card. *@
             <section class="wasla-branch"
                      aria-labelledby="@titleId"
                      data-branch-card
                      data-connection-id="@connection.ConnectionId"
                      data-read-url="@connection.BranchReadUrl"
                      data-platform-name="@platformName">
+                <div class="wasla-surface wasla-branch-list" data-branch-list>
+                    <table class="wasla-branch-list__table">
+                        <caption class="visually-hidden">@L["PlatformManagement.List.Caption"]</caption>
+                        <thead>
+                            <tr>
+                                <th scope="col">@L["PlatformManagement.List.Platform"]</th>
+                                <th scope="col">@L["PlatformManagement.Branch.StatusLabel"]</th>
+                                <th scope="col" class="wasla-branch-list__today-head">@L["PlatformManagement.Branch.HoursToday"]</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr class="wasla-branch-list__row is-current" aria-current="true">
+                                <th scope="row" class="wasla-branch-list__platform">
+                                    <span class="wasla-branch-list__name">@platformName</span>
+                                    <span class="wasla-branch-list__branch" dir="auto" data-branch-row-name></span>
+                                </th>
+                                <td class="wasla-branch-list__state">
+                                    <span class="wasla-branch-list__status" data-branch-row-state>@L["PlatformManagement.Branch.Loading"]</span>
+                                    <span class="wasla-branch-list__badges" data-branch-row-badges></span>
+                                    <span class="wasla-branch-list__time" data-branch-row-time></span>
+                                </td>
+                                <td class="wasla-branch-list__today" data-branch-row-today data-empty="@L["PlatformManagement.List.TodayUnknown"]">@L["PlatformManagement.List.TodayUnknown"]</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                    <p class="wasla-branch-list__note">@L["PlatformManagement.List.Note"]</p>
+                </div>
+
                 <div class="wasla-surface wasla-branch-card">
                     <header class="wasla-branch-card__header">
                         <span class="wasla-branch-card__logo" aria-hidden="true">
@@ -85,6 +118,16 @@
                 </div>
 
                 <div class="wasla-branch__more">
+                    <section class="wasla-surface wasla-branch-panel wasla-branch-hours" aria-labelledby="@hoursTitleId" data-branch-hours-card>
+                        <h3 class="wasla-branch-panel__title" id="@hoursTitleId">@L["PlatformManagement.Branch.Hours"]</h3>
+                        <p class="wasla-branch-panel__note wasla-branch-hours__note">
+                            <i class="bi bi-info-circle" aria-hidden="true"></i>
+                            <span>@L["PlatformManagement.Branch.HoursReadOnly"] @L["PlatformManagement.Branch.HoursChange", platformName]</span>
+                        </p>
+                        <div class="wasla-branch-hours__slot" data-branch-hours-slot>
+                            <p class="wasla-branch-hours__empty" data-branch-hours="not-read">@L["PlatformManagement.Branch.HoursNotRead"]</p>
+                        </div>
+                    </section>
                     @if (connection.MenuUrl is not null)
                     {
                         <section class="wasla-surface wasla-branch-panel wasla-branch-menu" aria-labelledby="@menuTitleId">
@@ -101,16 +144,6 @@
                             </a>
                         </section>
                     }
-                    <section class="wasla-surface wasla-branch-panel wasla-branch-hours" aria-labelledby="@hoursTitleId" data-branch-hours-card>
-                        <h3 class="wasla-branch-panel__title" id="@hoursTitleId">@L["PlatformManagement.Branch.Hours"]</h3>
-                        <p class="wasla-branch-panel__note wasla-branch-hours__note">
-                            <i class="bi bi-info-circle" aria-hidden="true"></i>
-                            <span>@L["PlatformManagement.Branch.HoursReadOnly"] @L["PlatformManagement.Branch.HoursChange", platformName]</span>
-                        </p>
-                        <div class="wasla-branch-hours__slot" data-branch-hours-slot>
-                            <p class="wasla-branch-hours__empty" data-branch-hours="not-read">@L["PlatformManagement.Branch.HoursNotRead"]</p>
-                        </div>
-                    </section>
                 </div>
             </section>
         }

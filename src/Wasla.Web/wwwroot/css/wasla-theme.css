@@ -7255,3 +7255,212 @@ body.wasla-orders-live-display .wasla-live-groups .btn.wasla-live-screen-card__d
     text-align: start;
   }
 }
+
+/* Figma Öneri 1, first slice (Ö1-D1): the requests being followed, chips for the "Show" choice and a denser list. */
+.wasla-menu__requests {
+  margin-bottom: var(--wasla-space-4);
+  overflow: hidden;
+  background: color-mix(in srgb, var(--wasla-warning-soft) 55%, var(--wasla-surface));
+}
+
+.wasla-menu__requests-summary {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem 0.6rem;
+  min-height: 2.9rem;
+  padding: 0.55rem var(--wasla-menu-inset);
+  color: var(--wasla-text);
+  cursor: pointer;
+  list-style: none;
+}
+
+.wasla-menu__requests-summary::-webkit-details-marker {
+  display: none;
+}
+
+.wasla-menu__requests-summary:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 2px var(--wasla-focus);
+}
+
+.wasla-menu__requests-icon {
+  color: var(--wasla-menu-warning-text);
+}
+
+.wasla-menu__requests-title {
+  font-size: 0.9rem;
+  font-weight: 650;
+}
+
+.wasla-menu__requests-count {
+  color: var(--wasla-text-secondary);
+  font-size: 0.85rem;
+}
+
+.wasla-menu__requests-chevron {
+  margin-inline-start: auto;
+  color: var(--wasla-text-secondary);
+}
+
+.wasla-menu__requests[open] .wasla-menu__requests-chevron {
+  transform: rotate(180deg);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .wasla-menu__requests-chevron {
+    transition: transform var(--wasla-transition);
+  }
+}
+
+.wasla-menu__requests-body {
+  padding: 0 var(--wasla-menu-inset) var(--wasla-space-4);
+}
+
+.wasla-menu__requests-note {
+  margin: 0 0 var(--wasla-space-3);
+  color: var(--wasla-text-secondary);
+  font-size: 0.8rem;
+}
+
+.wasla-menu__requests-platform {
+  margin: 0 0 var(--wasla-space-2);
+  color: var(--wasla-text-secondary);
+  font-size: 0.78rem;
+  font-weight: 650;
+}
+
+.wasla-menu__requests-list {
+  display: grid;
+  gap: var(--wasla-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.wasla-menu .wasla-menu__request-link {
+  display: grid;
+  gap: 0.15rem;
+  padding: 0.6rem 0.8rem;
+  border: 1px solid var(--wasla-border);
+  border-radius: var(--wasla-radius-md);
+  background: var(--wasla-surface);
+  color: var(--wasla-text);
+  text-decoration: none;
+}
+
+.wasla-menu .wasla-menu__request-link:hover {
+  background: var(--wasla-surface-muted);
+}
+
+.wasla-menu__request-link:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--wasla-focus);
+}
+
+.wasla-menu .wasla-menu__request-name {
+  color: var(--wasla-text);
+  font-size: 0.9rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.wasla-menu__request-state {
+  color: var(--wasla-menu-warning-text);
+  font-size: 0.8rem;
+  overflow-wrap: anywhere;
+}
+
+/* A row reached from a request's link takes the focus; its ring is the row's own outline. */
+.wasla-menu__product:focus-visible {
+  outline: 2px solid var(--wasla-focus);
+  outline-offset: -2px;
+}
+
+/* The "Show" choice as chips: one choice at a time, still radios for the keyboard. */
+.wasla-menu .wasla-menu__filter-options {
+  gap: 0.4rem;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.wasla-menu .wasla-menu__filter-option {
+  min-height: 2.25rem;
+  padding: 0 0.85rem;
+  border-color: var(--wasla-border);
+  border-radius: 999px;
+  background: var(--wasla-surface);
+}
+
+.wasla-menu .btn-check:checked + .wasla-menu__filter-option {
+  border-color: var(--wasla-accent-border);
+  background: var(--wasla-accent-soft);
+}
+
+/* A denser list than before (Figma Ö1): more products on a screen, the same order of things in each row. */
+.wasla-menu .wasla-menu__product {
+  padding-block: 0.8rem;
+}
+
+.wasla-menu .wasla-menu__product-name {
+  font-size: 0.95rem;
+}
+
+/* Read again after an uncertain result: a quiet link beside the row's action, never mistaken for a new request. */
+.wasla-menu .wasla-menu__actions .wasla-menu__reread {
+  min-height: 2.25rem;
+  padding-inline: 0.5rem;
+  border-color: transparent;
+  background: none;
+  color: var(--wasla-text);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.wasla-menu .wasla-menu__actions .wasla-menu__reread:hover,
+.wasla-menu .wasla-menu__actions .wasla-menu__reread:focus-visible {
+  background: var(--wasla-surface-muted);
+}
+
+/* A phone: the requests stay one line until opened, the choice scrolls sideways in one row, and the toolbar's labels are
+   read but not shown, so the first products reach the first screen. */
+@container wasla-menu (max-width: 40rem) {
+  .wasla-menu__requests-summary,
+  .wasla-menu__requests-body {
+    --wasla-menu-inset: var(--wasla-space-4);
+  }
+
+  .wasla-menu__toolbar {
+    gap: var(--wasla-space-3);
+    padding-block: var(--wasla-space-3);
+  }
+
+  .wasla-menu__toolbar .form-label,
+  .wasla-menu__filter > legend {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  .wasla-menu .wasla-menu__filter-options {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding: 3px;
+    margin: -3px;
+    scrollbar-width: none;
+  }
+
+  .wasla-menu .wasla-menu__filter-option {
+    flex: none;
+  }
+
+  .wasla-menu .wasla-menu__actions > .wasla-menu__reread {
+    flex: 1 1 100%;
+  }
+}

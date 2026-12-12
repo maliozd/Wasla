@@ -29,6 +29,9 @@
             filterAll = L["PlatformMenu.Filter.All", "{0}"].Value,
             filterPassive = L["PlatformMenu.Filter.Passive", "{0}"].Value,
             filterInProgress = L["PlatformMenu.Filter.InProgress", "{0}"].Value,
+            filterUncertain = L["PlatformMenu.Filter.Uncertain", "{0}"].Value,
+            filterDrifted = L["PlatformMenu.Filter.Drifted", "{0}"].Value,
+            requestsCount = L["PlatformMenu.Requests.Count", "{0}"].Value,
             productAnnouncement = L["PlatformMenu.ProductAnnouncement", "{0}", "{1}"].Value
         }
     };
@@ -37,8 +40,15 @@
     {
         (Value: "all", Key: "PlatformMenu.Filter.All", Count: Model.ProductCount),
         (Value: "passive", Key: "PlatformMenu.Filter.Passive", Count: Model.PassiveCount),
-        (Value: "in-progress", Key: "PlatformMenu.Filter.InProgress", Count: Model.InProgressCount)
+        (Value: "in-progress", Key: "PlatformMenu.Filter.InProgress", Count: Model.InProgressCount),
+        (Value: "uncertain", Key: "PlatformMenu.Filter.Uncertain", Count: Model.UncertainCount),
+        (Value: "drifted", Key: "PlatformMenu.Filter.Drifted", Count: Model.DriftedCount)
     };
+    var followed = Model.FollowedRequests;
+
+    // A followed request's line: its badges, then what was asked and when ("Requested: take off sale (14:12)").
+    string RequestState(Wasla.Web.Models.PlatformManagement.PlatformMenuViewModel.MenuProduct p) =>
+        string.Join(" · ", p.Badges.Select(b => L[b.ResourceKey].Value).Append(p.RequestText).Where(t => !string.IsNullOrEmpty(t)));
 }
 
 <div class="wasla-menu" data-platform-menu>
@@ -111,6 +121,42 @@
 
     @if (Model.HasMenu)
     {
+        @* Figma Ö1: the requests being followed, closed at first so the first products stay on a phone's first screen. Its
+           count is the real number of requests still followed; the platform's name and each request show when it opens.
+           A request that ends while the page is open stays listed with its result, so what the operator followed does
+           not vanish; the count follows. *@
+        <details class="wasla-menu__requests wasla-surface" data-menu-requests hidden="@(followed.Count == 0)">
+            <summary class="wasla-menu__requests-summary">
+                <i class="bi bi-stopwatch wasla-menu__requests-icon" aria-hidden="true"></i>
+                <span class="wasla-menu__requests-title">@L["PlatformMenu.Requests.Title"]</span>
+                <span class="wasla-menu__requests-count" data-menu-requests-count>@L["PlatformMenu.Requests.Count", followed.Count]</span>
+                <i class="bi bi-chevron-down wasla-menu__requests-chevron" aria-hidden="true"></i>
+            </summary>
+            <div class="wasla-menu__requests-body">
+                <p class="wasla-menu__requests-note">@L["PlatformMenu.Requests.Note"]</p>
+                <p class="wasla-menu__requests-platform"><bdi>@Model.PlatformName</bdi></p>
+                <ul class="wasla-menu__requests-list" data-menu-requests-list>
+                    @foreach (var p in followed)
+                    {
+                        <li data-request-product="@p.ProductId">
+                            <a class="wasla-menu__request-link" href="#@p.DomId" data-request-link>
+                                <span class="wasla-menu__request-name"><bdi>@p.Name</bdi></span>
+                                <span class="wasla-menu__request-state" data-request-state>@RequestState(p)</span>
+                            </a>
+                        </li>
+                    }
+                </ul>
+            </div>
+        </details>
+        <template data-menu-request-template>
+            <li data-request-product="">
+                <a class="wasla-menu__request-link" href="#" data-request-link>
+                    <span class="wasla-menu__request-name"><bdi data-request-name></bdi></span>
+                    <span class="wasla-menu__request-state" data-request-state></span>
+                </a>
+            </li>
+        </template>
+
         <div class="wasla-menu__toolbar wasla-surface">
             <div class="wasla-menu__search">
                 <label class="form-label" for="platformMenuSearch">@L["PlatformMenu.Search", Model.PlatformName]</label>
@@ -181,6 +227,7 @@
                                     data-read-at="@p.ReadAtIso"
                                     data-key="@p.IdempotencyKey"
                                     data-free-option-warning="@p.FreeOptionWarning"
+                                    data-badges="@p.BadgeKinds"
                                     data-in-progress="@(p.InProgress ? "true" : null)">
                                     <div class="wasla-menu__product-main">
                                         <p class="wasla-menu__product-name" id="@p.DomId-name"><bdi>@p.Name</bdi></p>
@@ -226,6 +273,15 @@
                                             <span>@L["PlatformMenu.TakeOffSale"]</span>
                                         </button>
                                         <p class="wasla-menu__hint" aria-hidden="true">@L["PlatformMenu.InProgressHint"]</p>
+                                        @* After an uncertain result: read the menu from the platform again. A link, so it can
+                                           only read (GET); a new request is the row's own button, with its own rules. *@
+                                        <a class="wasla-btn wasla-menu__reread" href="@Model.RefreshUrl"
+                                           aria-label="@L["PlatformMenu.RereadLabel", p.Name]"
+                                           data-product-reread
+                                           hidden="@(!p.HasBadge(PlatformCommandBadgeKind.ResultUncertain))">
+                                            <i class="bi bi-arrow-clockwise" aria-hidden="true"></i>
+                                            <span>@L["PlatformMenu.Reread"]</span>
+                                        </a>
                                     </div>
                                     <p class="wasla-menu__message@(p.ProgressMessage is null ? "" : " wasla-menu__message--" + p.ProgressTone)" id="@p.DomId-message"
                                        data-product-message hidden="@(p.ProgressMessage is null)">@p.ProgressMessage</p>

@@ -189,8 +189,14 @@ public sealed class PlatformMenuBrowserTests
 
         // ---- Show: one choice by keyboard narrows the rows to the products off sale, and announces the count -----------
         Assert.Equal(
-            [Format(culture, "PlatformMenu.Filter.All", 4), Format(culture, "PlatformMenu.Filter.Passive", 1), Format(culture, "PlatformMenu.Filter.InProgress", 0)],
+            [
+                Format(culture, "PlatformMenu.Filter.All", 4), Format(culture, "PlatformMenu.Filter.Passive", 1), Format(culture, "PlatformMenu.Filter.InProgress", 0),
+                Format(culture, "PlatformMenu.Filter.Uncertain", 0), Format(culture, "PlatformMenu.Filter.Drifted", 0)
+            ],
             await ChoiceLabelsAsync(browser, ct));
+        // Nothing is followed yet: the requests' list is not shown (Figma Ö1-D1).
+        Assert.True(await browser.EvaluateAsync<bool>("document.querySelector('[data-menu-requests]').hidden", ct),
+            $"{label}: the requests' list shows with nothing followed.");
         await FocusAsync(browser, "#platformMenuFilter-all", ct);
         await browser.PressKeyAsync("ArrowDown", shift: false, ct);
         Assert.True(await browser.WaitForAsync(
@@ -284,6 +290,25 @@ public sealed class PlatformMenuBrowserTests
                 Wait, ct),
             $"{label}: awaiting verification was not shown. {host.ServerErrors}");
         Assert.Equal(Format(culture, "PlatformMenu.Filter.InProgress", 1), (await ChoiceLabelsAsync(browser, ct))[2]);
+        // The request joins the requests' list, which stays closed and counts it.
+        var followed = await RequestsAsync(browser, ct);
+        Assert.False(followed.GetProperty("hidden").GetBoolean(), $"{label}: the requests' list did not show the request.");
+        Assert.False(followed.GetProperty("open").GetBoolean(), $"{label}: the requests' list opened by itself.");
+        Assert.Equal(Format(culture, "PlatformMenu.Requests.Count", 1), followed.GetProperty("count").GetString());
+        Assert.Equal(["p-soup"], followed.GetProperty("products").EnumerateArray().Select(p => p.GetString()));
+        Assert.StartsWith(awaitingBadge, followed.GetProperty("states")[0].GetString());
+        // By keyboard: Enter opens the list, Tab reaches the request, Enter takes focus to the product's row, in view.
+        await FocusAsync(browser, ".wasla-menu__requests-summary", ct);
+        await browser.PressKeyAsync("Enter", shift: false, ct);
+        Assert.True(await browser.WaitForAsync("document.querySelector('[data-menu-requests]').open", Wait, ct), $"{label}: Enter did not open the requests' list.");
+        await browser.PressKeyAsync("Tab", shift: false, ct);
+        Assert.True(await browser.EvaluateAsync<bool>("document.activeElement.hasAttribute('data-request-link')", ct), $"{label}: Tab did not reach the request.");
+        await browser.PressKeyAsync("Enter", shift: false, ct);
+        Assert.True(await browser.WaitForAsync(
+                "(e => e.getAttribute('data-product-id') === 'p-soup' && e.getBoundingClientRect().top >= 0 && e.getBoundingClientRect().top < innerHeight)(document.activeElement)",
+                Wait, ct),
+            $"{label}: the request's link did not take focus to its row in view.");
+        Assert.Equal(["p-ayran:Passive", "p-ayran:Active", "p-soup:Passive"], Writes(menu));
         // The status is still the one the platform last showed, never the request.
         Assert.Equal("active", await browser.EvaluateAsync<string>("document.querySelector('[data-product-id=\"p-soup\"]').dataset.status", ct));
         Assert.StartsWith(Resource(culture, "PlatformMenu.Request.Passive").Split('{')[0],
@@ -323,9 +348,36 @@ public sealed class PlatformMenuBrowserTests
         Assert.All(await SoupActionsAsync(browser, ct), a => Assert.False(a.Disabled, $"{label}: an action stayed disabled after the result."));
         Assert.Equal(reads, menu.Reads);
         Assert.Equal(["p-ayran:Passive", "p-ayran:Active", "p-soup:Passive"], Writes(menu));
+        // Separate from awaiting verification: its own choice, its own line in the requests' list, which still counts it,
+        // and Read again beside the row's action.
+        Assert.Equal(
+            [Format(culture, "PlatformMenu.Filter.InProgress", 0), Format(culture, "PlatformMenu.Filter.Uncertain", 1)],
+            (await ChoiceLabelsAsync(browser, ct)).Skip(2).Take(2));
+        followed = await RequestsAsync(browser, ct);
+        Assert.Equal(Format(culture, "PlatformMenu.Requests.Count", 1), followed.GetProperty("count").GetString());
+        Assert.StartsWith(badge, followed.GetProperty("states")[0].GetString());
+        const string soupReread = "[data-product-id=\"p-soup\"] [data-product-reread]";
+        Assert.False(await browser.EvaluateAsync<bool>($"document.querySelector({Js(soupReread)}).hidden", ct),
+            $"{label}: Read again is not offered after the uncertain result.");
+        var reread = Assert.Single(await browser.AccessibleNodesAsync(soupReread, ct));
+        Assert.Equal(Format(culture, "PlatformMenu.RereadLabel", "Mercimek Çorbası"), reread.Name);
+        Assert.True(await browser.EvaluateAsync<bool>(
+                "[...document.querySelectorAll('[data-product-reread]')].filter(a => !a.hidden).length === 1", ct),
+            $"{label}: Read again is offered on a row without an uncertain result.");
         Assert.True(await browser.EvaluateAsync<bool>(
                 $"(() => {{ {TenantDarkModeBrowserTests.Library} const m = document.querySelector('[data-product-id=\"p-soup\"] [data-product-message]'); return ratio(parse(getComputedStyle(m).color), behind(m)) >= 4.5; }})()", ct),
             $"{label}: the uncertain message has too little contrast.");
+
+        // ---- Read again, by keyboard: one menu read from the platform, no write; the result stays uncertain -----------
+        await FocusAsync(browser, soupReread, ct);
+        await browser.PressKeyAsync("Enter", shift: false, ct);
+        Assert.True(await browser.WaitForAsync(
+                $"location.search === '?refresh=true' && document.readyState === 'complete' && !!document.querySelector('[data-product-id=\"p-soup\"] [data-command-badge=\"ResultUncertain\"]')",
+                Wait, ct),
+            $"{label}: Read again did not read the menu again. {host.ServerErrors}");
+        Assert.Equal(reads + 1, menu.Reads);
+        Assert.Equal(["p-ayran:Passive", "p-ayran:Active", "p-soup:Passive"], Writes(menu));
+        Assert.Equal(Format(culture, "PlatformMenu.Requests.Count", 1), (await RequestsAsync(browser, ct)).GetProperty("count").GetString());
 
         // ---- Opened again from the entry page's link: the provider's status beside the stored request's badge --------
         await browser.NavigateAsync(new Uri(host.BaseAddress, "/platform-management"), ct);
@@ -734,7 +786,7 @@ public sealed class PlatformMenuBrowserTests
         var allowed = await browser.EvaluateAsync<JsonElement>(Motion(withoutAdminLte: false), ct);
         Assert.True(allowed.GetProperty("adminLte").GetBoolean(), "AdminLTE's stylesheet did not load.");
         Assert.False(allowed.GetProperty("reduce").GetBoolean(), "The browser does not start with prefers-reduced-motion: no-preference.");
-        Assert.Equal(3, allowed.GetProperty("options").GetInt32());
+        Assert.Equal(5, allowed.GetProperty("options").GetInt32());
         Assert.True(allowed.GetProperty("fades").GetBoolean(), "A Show option does not fade its background when motion is allowed.");
         Assert.True(allowed.GetProperty("optionMin").GetInt32() > 0, "A Show option does not fade when motion is allowed.");
 
@@ -1350,6 +1402,22 @@ public sealed class PlatformMenuBrowserTests
     }
 
     // The "Show" choices' visible names, in their order: All, Off sale, Request under way.
+    // The requests being followed (Figma Ö1-D1): whether the list shows, whether it is open, its count and its items.
+    private static async Task<JsonElement> RequestsAsync(HeadlessChromium browser, CancellationToken ct) =>
+        await browser.EvaluateAsync<JsonElement>("""
+            (() => {
+              const list = document.querySelector('[data-menu-requests]');
+              const items = [...list.querySelectorAll('[data-menu-requests-list] [data-request-product]')];
+              return {
+                hidden: list.hidden,
+                open: list.open,
+                count: list.querySelector('[data-menu-requests-count]').textContent.trim(),
+                products: items.map(i => i.getAttribute('data-request-product')),
+                states: items.map(i => i.querySelector('[data-request-state]').textContent.trim())
+              };
+            })()
+            """, ct);
+
     private static async Task<IReadOnlyList<string>> ChoiceLabelsAsync(HeadlessChromium browser, CancellationToken ct) =>
         (await browser.EvaluateAsync<JsonElement>("[...document.querySelectorAll('[data-menu-filter-label]')].map(l => l.textContent)", ct))
             .EnumerateArray().Select(e => e.GetString()!).ToList();

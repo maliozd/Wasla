@@ -1884,7 +1884,7 @@
   <data name="PlatformMenu.Filter" xml:space="preserve"><value>Göster</value></data>
   <data name="PlatformMenu.Filter.All" xml:space="preserve"><value>Tümü ({0})</value></data>
   <data name="PlatformMenu.Filter.Passive" xml:space="preserve"><value>Satışta değil ({0})</value></data>
-  <data name="PlatformMenu.Filter.InProgress" xml:space="preserve"><value>İstek sürüyor ({0})</value></data>
+  <data name="PlatformMenu.Filter.InProgress" xml:space="preserve"><value>Doğrulama bekleniyor ({0})</value></data>
   <data name="PlatformMenu.NoFilterMatches" xml:space="preserve"><value>Bu seçimde gösterilecek ürün yok.</value></data>
   <data name="PlatformMenu.Column.Product" xml:space="preserve"><value>Ürün</value></data>
   <data name="PlatformMenu.Column.Price" xml:space="preserve"><value>Fiyat</value></data>
@@ -2762,8 +2762,8 @@
   <data name="PlatformManagement.Branch.RequestedAt" xml:space="preserve"><value>İstek zamanı</value></data>
   <data name="PlatformManagement.Branch.OpenAction" xml:space="preserve"><value>Şubeyi aç</value></data>
   <data name="PlatformManagement.Branch.CloseAction" xml:space="preserve"><value>Şubeyi kapat</value></data>
-  <data name="PlatformManagement.Branch.CloseConfirmTitle" xml:space="preserve"><value>Şube platformda kapatılsın mı?</value></data>
-  <data name="PlatformManagement.Branch.CloseConfirmBody" xml:space="preserve"><value>Şube kapalıyken bu platformdan yeni sipariş gelmez. Gelmiş siparişler ve sipariş senkronizasyonu çalışmaya devam eder.</value></data>
+  <data name="PlatformManagement.Branch.CloseConfirmTitle" xml:space="preserve"><value>{0} üzerinde {1} siparişe kapatılsın mı?</value></data>
+  <data name="PlatformManagement.Branch.CloseConfirmBody" xml:space="preserve"><value>Şube kapalıyken bu platformdan yeni sipariş gelmez. Diğer platformların durumu değişmez. Gelmiş siparişler ve sipariş senkronizasyonu çalışmaya devam eder.</value></data>
   <data name="PlatformManagement.Branch.ConfirmStale" xml:space="preserve"><value>Şube kartı bu pencere açıkken değişti. Pencereyi kapatıp güncel durumu kontrol edin.</value></data>
   <data name="PlatformManagement.Branch.Hours" xml:space="preserve"><value>Haftalık çalışma saatleri</value></data>
   <data name="PlatformManagement.Branch.HoursReadOnly" xml:space="preserve"><value>Platformdan okunur; burada değiştirilemez.</value></data>
@@ -2805,4 +2805,16 @@
   <data name="Navigation.Group.SetupAndSettings" xml:space="preserve">
     <value>Kurulum ve ayarlar</value>
   </data>
+  <data name="PlatformManagement.Branch.CloseConfirmTitlePlatform" xml:space="preserve"><value>{0} üzerinde şube siparişe kapatılsın mı?</value></data>
+  <data name="PlatformManagement.List.Caption" xml:space="preserve"><value>Platformlar</value></data>
+  <data name="PlatformManagement.List.Platform" xml:space="preserve"><value>Platform</value></data>
+  <data name="PlatformManagement.List.TodayUnknown" xml:space="preserve"><value>Okunmadı</value></data>
+  <data name="PlatformManagement.List.Note" xml:space="preserve"><value>Şubeyi kapatmadan önce onay istenir; şubeyi açma doğrudan gönderilir. Her sonuç platformdan yeniden okunarak doğrulanır.</value></data>
+  <data name="PlatformMenu.Filter.Uncertain" xml:space="preserve"><value>Sonuç belirsiz ({0})</value></data>
+  <data name="PlatformMenu.Filter.Drifted" xml:space="preserve"><value>Wasla dışında değişti ({0})</value></data>
+  <data name="PlatformMenu.Requests.Title" xml:space="preserve"><value>Takipteki istekler</value></data>
+  <data name="PlatformMenu.Requests.Count" xml:space="preserve"><value>{0} istek</value></data>
+  <data name="PlatformMenu.Requests.Note" xml:space="preserve"><value>Doğrulaması süren ya da sonucu belirsiz kalan istekler. Bir ürüne gitmek için adına basın.</value></data>
+  <data name="PlatformMenu.Reread" xml:space="preserve"><value>Yeniden oku</value></data>
+  <data name="PlatformMenu.RereadLabel" xml:space="preserve"><value>Yeniden oku: {0} (menü platformdan okunur, istek gönderilmez)</value></data>
 </root>

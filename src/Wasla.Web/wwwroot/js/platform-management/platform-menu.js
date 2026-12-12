@@ -10,6 +10,10 @@
 // reads Wasla's database only, never the platform, and its answer says whether to keep asking. When the tab becomes
 // visible again, or the browser is back online, every product still shown under way is checked at once, also after its
 // following stopped at followMaxMs while the tab was hidden or the network was down.
+// The requests being followed (Figma Ö1) are listed above the menu, closed at first: a product whose request is being
+// sent, awaits verification or ended uncertain. Its count follows the rows; an item stays listed with its result once its
+// request ends, and a request started on the page joins the list. Read again, offered after an uncertain result, is a
+// link to the page's fresh read: it sends nothing.
 // All text comes from window.waslaPlatformMenuOptions.messages or the answer; nothing here is a UI sentence.
 (function (global) {
   "use strict";
@@ -73,9 +77,34 @@
   const choices = {
     all: function () { return true; },
     passive: function (row) { return row.getAttribute("data-status") === "passive"; },
-    "in-progress": function (row) { return inProgress(row); }
+    "in-progress": function (row) { return inProgress(row); },
+    uncertain: function (row) { return hasBadge(row, "ResultUncertain"); },
+    drifted: function (row) { return hasBadge(row, "Drifted"); }
   };
-  const choiceLabels = { all: messages.filterAll, passive: messages.filterPassive, "in-progress": messages.filterInProgress };
+  const choiceLabels = {
+    all: messages.filterAll,
+    passive: messages.filterPassive,
+    "in-progress": messages.filterInProgress,
+    uncertain: messages.filterUncertain,
+    drifted: messages.filterDrifted
+  };
+
+  // The kinds of the row's command badges (data-badges), as the server rendered them or the last answer gave them.
+  function badgesOf(row) {
+    return String(row.getAttribute("data-badges") || "").split(" ").filter(Boolean);
+  }
+
+  function hasBadge(row, kind) {
+    return badgesOf(row).indexOf(kind) !== -1;
+  }
+
+  // A request is followed while its command is being sent, awaits verification or ended uncertain
+  // (PlatformCommandBadges.IsFollowed on the server).
+  const followedKinds = ["Verifying", "AwaitingVerification", "ResultUncertain"];
+
+  function isFollowed(row) {
+    return badgesOf(row).some(function (kind) { return followedKinds.indexOf(kind) !== -1; });
+  }
 
   function chosen() {
     const checked = filters.filter(function (input) { return input.checked; })[0];
@@ -96,6 +125,7 @@
       const label = root.querySelector("[data-menu-filter-label='" + input.value + "']");
       if (label && choices[input.value]) label.textContent = format(choiceLabels[input.value], [productsWhere(choices[input.value])]);
     });
+    updateRequestCount();
   }
 
   function applyFilters() {
@@ -220,9 +250,81 @@
     });
   }
 
+  // --- The requests being followed (Figma Ö1): the count is the products whose request is still followed; a request that
+  // ends stays listed with its result, so what the operator followed never vanishes by itself ---
+
+  const requests = root.querySelector("[data-menu-requests]");
+  const requestList = root.querySelector("[data-menu-requests-list]");
+  const requestCount = root.querySelector("[data-menu-requests-count]");
+  const requestTemplate = root.querySelector("[data-menu-request-template]");
+
+  function requestItem(productId) {
+    if (!requestList) return null;
+    return Array.prototype.slice.call(requestList.querySelectorAll("[data-request-product]")).filter(function (item) {
+      return item.getAttribute("data-request-product") === productId;
+    })[0] || null;
+  }
+
+  function updateRequest(row, answer) {
+    if (!requestList) return;
+    const productId = row.getAttribute("data-product-id");
+    let item = requestItem(productId);
+    if (!item) {
+      if (!isFollowed(row) || !requestTemplate) return;
+      item = requestTemplate.content.firstElementChild.cloneNode(true);
+      item.setAttribute("data-request-product", productId);
+      const link = item.querySelector("[data-request-link]");
+      if (link) link.setAttribute("href", "#" + row.id);
+      const name = item.querySelector("[data-request-name]");
+      if (name) name.textContent = row.getAttribute("data-product-name") || "";
+      requestList.appendChild(item);
+    }
+    const state = item.querySelector("[data-request-state]");
+    if (state) {
+      const parts = (Array.isArray(answer.badges) ? answer.badges : []).map(function (badge) { return badge.label || ""; });
+      if (answer.request) parts.push(answer.request);
+      // Once nothing is followed any more, the line says the result instead.
+      state.textContent = parts.filter(Boolean).join(" · ") || answer.message || "";
+    }
+  }
+
+  function updateRequestCount() {
+    if (!requests) return;
+    if (requestCount) requestCount.textContent = format(messages.requestsCount, [productsWhere(isFollowed)]);
+    requests.hidden = !requestList || requestList.children.length === 0;
+  }
+
+  // A request's product link: the row is shown again if the search or the choice hides it, then focused.
+  if (requestList) {
+    requestList.addEventListener("click", function (ev) {
+      const link = ev.target.closest ? ev.target.closest("[data-request-link]") : null;
+      if (!link) return;
+      const item = link.closest("[data-request-product]");
+      const target = item ? rowsOf(item.getAttribute("data-request-product"))[0] : null;
+      if (!target) return;
+      ev.preventDefault();
+      if (target.hidden) {
+        if (search) search.value = "";
+        const all = filters.filter(function (input) { return input.value === "all"; })[0];
+        if (all) all.checked = true;
+        applyFilters();
+      }
+      if (!target.hasAttribute("tabindex")) target.setAttribute("tabindex", "-1");
+      // A jump, as a page anchor does: the page's smooth scrolling can stop short or not run at all (a headless or
+      // throttled tab), and the focused row must be in view.
+      target.focus({ preventScroll: true });
+      target.scrollIntoView({ block: "center", behavior: "instant" });
+    });
+  }
+
   // Rebuilds the row's badges as the shared _PlatformCommandBadges partial renders them. Text only, never HTML.
   function applyBadges(row, answer) {
     if (!Array.isArray(answer.badges)) return;
+    row.setAttribute("data-badges", answer.badges.map(function (badge) { return badge.kind || ""; }).join(" "));
+    // Read again is offered after an uncertain result only; it is a link to the page's fresh read.
+    const reread = row.querySelector("[data-product-reread]");
+    if (reread) reread.hidden = !hasBadge(row, "ResultUncertain");
+    updateRequest(row, answer);
     const slot = row.querySelector("[data-command-badges-slot]");
     if (slot) {
       while (slot.firstChild) slot.removeChild(slot.firstChild);

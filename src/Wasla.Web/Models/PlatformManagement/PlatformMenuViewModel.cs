@@ -58,6 +58,23 @@ public sealed class PlatformMenuViewModel
     /// <summary>The products with a command under way (WAS-280), for the "Show" choice.</summary>
     public int InProgressCount => CountProducts(p => p.InProgress);
 
+    /// <summary>The products whose latest command's result stayed uncertain ("Sonuç belirsiz"), for the "Show" choice.</summary>
+    public int UncertainCount => CountProducts(p => p.HasBadge(PlatformCommandBadgeKind.ResultUncertain));
+
+    /// <summary>The products the platform showed in a state other than the last request, for the "Show" choice.</summary>
+    public int DriftedCount => CountProducts(p => p.HasBadge(PlatformCommandBadgeKind.Drifted));
+
+    /// <summary>
+    /// The requests being followed (Figma Ö1, "Takipteki istekler"): one per product whose latest command is still being
+    /// sent, awaits verification or ended with an uncertain result, in the menu's order. A product listed twice counts once.
+    /// Every entry comes from the stored commands, never from sample values.
+    /// </summary>
+    public IReadOnlyList<MenuProduct> FollowedRequests => Sections
+        .SelectMany(s => s.Products)
+        .Where(p => p.IsFollowed)
+        .DistinctBy(p => p.ProductId, StringComparer.Ordinal)
+        .ToList();
+
     private int CountProducts(Func<MenuProduct, bool> match) =>
         Sections.SelectMany(s => s.Products).Where(match).Select(p => p.ProductId).Distinct(StringComparer.Ordinal).Count();
 
@@ -104,6 +121,17 @@ public sealed class PlatformMenuViewModel
 
         /// <summary>The command badges of the product's stored request (<see cref="PlatformCommandBadges"/>).</summary>
         public IReadOnlyList<PlatformCommandBadge> Badges { get; init; } = [];
+
+        /// <summary>The kinds of <see cref="Badges"/>, space separated, for the "Show" choice of the page's script.</summary>
+        public string BadgeKinds => string.Join(' ', Badges.Select(b => b.Kind.ToString()));
+
+        public bool HasBadge(PlatformCommandBadgeKind kind) => Badges.Any(b => b.Kind == kind);
+
+        /// <summary>
+        /// True while the request is followed: its command is being sent, awaits verification or ended uncertain. A verified,
+        /// failed or cancelled command is no longer followed.
+        /// </summary>
+        public bool IsFollowed => Badges.Any(b => PlatformCommandBadges.IsFollowed(b.Kind));
 
         /// <summary>"Requested: …" beside an open command's badge.</summary>
         public string? RequestText { get; init; }

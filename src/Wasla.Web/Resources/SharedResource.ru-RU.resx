@@ -4662,7 +4662,7 @@
   <data name="PlatformMenu.Filter" xml:space="preserve"><value>Показать</value></data>
   <data name="PlatformMenu.Filter.All" xml:space="preserve"><value>Все ({0})</value></data>
   <data name="PlatformMenu.Filter.Passive" xml:space="preserve"><value>Сняты с продажи ({0})</value></data>
-  <data name="PlatformMenu.Filter.InProgress" xml:space="preserve"><value>Запрос выполняется ({0})</value></data>
+  <data name="PlatformMenu.Filter.InProgress" xml:space="preserve"><value>Ожидает подтверждения ({0})</value></data>
   <data name="PlatformMenu.NoFilterMatches" xml:space="preserve"><value>Для этого выбора нет товаров.</value></data>
   <data name="PlatformMenu.Column.Product" xml:space="preserve"><value>Товар</value></data>
   <data name="PlatformMenu.Column.Price" xml:space="preserve"><value>Цена</value></data>
@@ -5556,8 +5556,8 @@
   <data name="PlatformManagement.Branch.RequestedAt" xml:space="preserve"><value>Время запроса</value></data>
   <data name="PlatformManagement.Branch.OpenAction" xml:space="preserve"><value>Открыть филиал</value></data>
   <data name="PlatformManagement.Branch.CloseAction" xml:space="preserve"><value>Закрыть филиал</value></data>
-  <data name="PlatformManagement.Branch.CloseConfirmTitle" xml:space="preserve"><value>Закрыть филиал на платформе?</value></data>
-  <data name="PlatformManagement.Branch.CloseConfirmBody" xml:space="preserve"><value>Пока филиал закрыт, с этой платформы не будут поступать новые заказы. Уже полученные заказы и синхронизация заказов продолжают работать.</value></data>
+  <data name="PlatformManagement.Branch.CloseConfirmTitle" xml:space="preserve"><value>Закрыть {1} для заказов на {0}?</value></data>
+  <data name="PlatformManagement.Branch.CloseConfirmBody" xml:space="preserve"><value>Пока филиал закрыт, с этой платформы не будут поступать новые заказы. Статус на других платформах не меняется. Уже полученные заказы и синхронизация заказов продолжают работать.</value></data>
   <data name="PlatformManagement.Branch.ConfirmStale" xml:space="preserve"><value>Карточка филиала изменилась, пока это окно было открыто. Закройте его и проверьте текущий статус.</value></data>
   <data name="PlatformManagement.Branch.Hours" xml:space="preserve"><value>Часы работы на неделе</value></data>
   <data name="PlatformManagement.Branch.HoursReadOnly" xml:space="preserve"><value>Читаются с платформы; изменить их здесь нельзя.</value></data>
@@ -5599,4 +5599,16 @@
   <data name="Navigation.Group.SetupAndSettings" xml:space="preserve">
     <value>Подключение и настройки</value>
   </data>
+  <data name="PlatformManagement.Branch.CloseConfirmTitlePlatform" xml:space="preserve"><value>Закрыть филиал для заказов на {0}?</value></data>
+  <data name="PlatformManagement.List.Caption" xml:space="preserve"><value>Платформы</value></data>
+  <data name="PlatformManagement.List.Platform" xml:space="preserve"><value>Платформа</value></data>
+  <data name="PlatformManagement.List.TodayUnknown" xml:space="preserve"><value>Не прочитано</value></data>
+  <data name="PlatformManagement.List.Note" xml:space="preserve"><value>Перед закрытием филиала запрашивается подтверждение; открытие отправляется сразу. Каждый результат проверяется повторным чтением с платформы.</value></data>
+  <data name="PlatformMenu.Filter.Uncertain" xml:space="preserve"><value>Результат не подтверждён ({0})</value></data>
+  <data name="PlatformMenu.Filter.Drifted" xml:space="preserve"><value>Изменено вне Wasla ({0})</value></data>
+  <data name="PlatformMenu.Requests.Title" xml:space="preserve"><value>Отслеживаемые запросы</value></data>
+  <data name="PlatformMenu.Requests.Count" xml:space="preserve"><value>Запросов: {0}</value></data>
+  <data name="PlatformMenu.Requests.Note" xml:space="preserve"><value>Запросы, которые ещё проверяются или результат которых не подтверждён. Нажмите название товара, чтобы перейти к нему.</value></data>
+  <data name="PlatformMenu.Reread" xml:space="preserve"><value>Прочитать снова</value></data>
+  <data name="PlatformMenu.RereadLabel" xml:space="preserve"><value>Прочитать снова: {0} (меню читается с платформы, запрос не отправляется)</value></data>
 </root>
