@@ -261,6 +261,8 @@ Wasla__TenantWebBaseUrl                      # optional, Print Bridge ServerUrl 
 Wasla__Contact__RecipientEmail               # Web, required: where contact form messages are e-mailed (committed: mehmetaliozdemir@wasla.tr); sent only when the Email section's Provider is Smtp
 TrustedProxies__KnownProxies__0              # Web and API behind a reverse proxy
 AuthenticationRateLimiting__TenantLogin__PermitLimit   # optional; see authentication.md
+AuthenticationRateLimiting__TenantLogin__FailureLimit  # optional; see authentication.md
+AuthenticationBackoff__FreeFailures                    # optional, Web and API: the account cooldown; see authentication.md#account-backoff
 Wasla__TenantOnboarding__MaxActivePendingRegistrationsPerOwnerEmail   # optional, default 3; see tenancy.md
 Wasla__TenantOnboarding__PublicSignupEnabled # Web reads it: false in production until billing exists (default true); the Linux VDS preflight requires false for every process; see tenancy.md
 Wasla__MarketingSite__FullSiteEnabled        # optional, Web, default false: only the coming-soon page is published; see design-system.md
