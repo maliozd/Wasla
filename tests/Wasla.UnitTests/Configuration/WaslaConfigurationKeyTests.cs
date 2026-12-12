@@ -350,6 +350,10 @@ public sealed partial class WaslaConfigurationKeyTests
         // The rollout gate of platform branch and menu management (WAS-268): Enabled and the TenantIds allowlist.
         approved.UnionWith(typeof(PlatformManagementOptions).GetProperties()
             .Select(p => $"{PlatformManagementOptions.SectionName}:{p.Name}"));
+        // The failure limit of the password checks and the account backoff (WAS-99).
+        approved.Add("AuthenticationRateLimiting:TenantLogin:FailureLimit");
+        approved.UnionWith(typeof(Wasla.Infrastructure.Security.RateLimiting.AccountAuthenticationBackoffOptions).GetProperties()
+            .Select(p => $"{Wasla.Infrastructure.Security.RateLimiting.AccountAuthenticationBackoffOptions.SectionName}:{p.Name}"));
 
         return approved.Contains(key) || approved.Any(a => a.StartsWith(key + ":", StringComparison.Ordinal));
     }
