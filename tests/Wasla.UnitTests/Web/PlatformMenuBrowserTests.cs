@@ -368,7 +368,14 @@ public sealed class PlatformMenuBrowserTests
                 $"(() => {{ {TenantDarkModeBrowserTests.Library} const m = document.querySelector('[data-product-id=\"p-soup\"] [data-product-message]'); return ratio(parse(getComputedStyle(m).color), behind(m)) >= 4.5; }})()", ct),
             $"{label}: the uncertain message has too little contrast.");
 
-        // ---- Read again, by keyboard: one menu read from the platform, no write; the result stays uncertain -----------
+        // ---- Read again, by keyboard: one menu read from the platform, no write; the result stays uncertain, and the
+        // page's context comes back: the search, the choice, the product looked at and the focus on Read again --------
+        await browser.EvaluateAsync<bool>("(document.querySelector('#platformMenuSearch').focus(), true)", ct);
+        await browser.InsertTextAsync("mercimek", ct);
+        await browser.EvaluateAsync<bool>("(document.querySelector('#platformMenuFilter-uncertain').click(), true)", ct);
+        Assert.True(await browser.WaitForAsync(
+                "[...document.querySelectorAll('[data-menu-product]:not([hidden])')].map(r => r.dataset.productId).join() === 'p-soup'", Wait, ct),
+            $"{label}: the search and the choice did not narrow the menu to p-soup.");
         await FocusAsync(browser, soupReread, ct);
         await browser.PressKeyAsync("Enter", shift: false, ct);
         Assert.True(await browser.WaitForAsync(
@@ -378,6 +385,22 @@ public sealed class PlatformMenuBrowserTests
         Assert.Equal(reads + 1, menu.Reads);
         Assert.Equal(["p-ayran:Passive", "p-ayran:Active", "p-soup:Passive"], Writes(menu));
         Assert.Equal(Format(culture, "PlatformMenu.Requests.Count", 1), (await RequestsAsync(browser, ct)).GetProperty("count").GetString());
+        var context = await browser.EvaluateAsync<JsonElement>("""
+            (() => ({
+              search: document.querySelector('#platformMenuSearch').value,
+              choice: document.querySelector('[data-menu-filter]:checked').value,
+              shown: [...document.querySelectorAll('[data-menu-product]:not([hidden])')].map(r => r.dataset.productId).join(),
+              selected: document.querySelector('[data-menu-product][aria-current="true"]')?.dataset.productId || '',
+              details: document.querySelector('[data-detail-name]').textContent,
+              focus: (e => e.hasAttribute('data-product-reread') ? e.closest('[data-menu-product]').dataset.productId : e.outerHTML.slice(0, 80))(document.activeElement)
+            }))()
+            """, ct);
+        Assert.Equal("mercimek", context.GetProperty("search").GetString());
+        Assert.Equal("uncertain", context.GetProperty("choice").GetString());
+        Assert.Equal("p-soup", context.GetProperty("shown").GetString());
+        Assert.Equal("p-soup", context.GetProperty("selected").GetString());
+        Assert.Equal("Mercimek Çorbası", context.GetProperty("details").GetString());
+        Assert.Equal("p-soup", context.GetProperty("focus").GetString());
 
         // ---- Opened again from the entry page's link: the provider's status beside the stored request's badge --------
         await browser.NavigateAsync(new Uri(host.BaseAddress, "/platform-management"), ct);
@@ -453,6 +476,16 @@ public sealed class PlatformMenuBrowserTests
         Assert.True(await browser.WaitForAsync("window.__checks >= 1", Wait, ct), $"The reloaded page did not check the command. {host.ServerErrors}");
         var reads = menu.Reads;
 
+        // The operator looks at it: Awaiting verification chosen, its details opened. The requests being followed count it.
+        await browser.EvaluateAsync<bool>("(document.querySelector('#platformMenuFilter-in-progress').click(), true)", ct);
+        await browser.EvaluateAsync<bool>("(document.querySelector('[data-product-id=\"p-soup\"] [data-product-open]').click(), true)", ct);
+        Assert.True(await browser.WaitForAsync(
+                "[...document.querySelectorAll('[data-menu-product]:not([hidden])')].map(r => r.dataset.productId).join() === 'p-soup'"
+                + " && document.querySelector('[data-detail-name]').textContent === 'Mercimek Çorbası'",
+                Wait, ct),
+            "Awaiting verification did not narrow the menu to p-soup, or its details did not open.");
+        Assert.Equal(Format("tr-TR", "PlatformMenu.Requests.Count", 1), (await RequestsAsync(browser, ct)).GetProperty("count").GetString());
+
         // The Worker's verification read shows the product off sale; the page is not reloaded.
         menu.AddProduct(Store, "p-soup", PlatformSaleStatus.Passive);
         await VerifyAsTheWorkerAsync(host, "p-soup", PlatformTargetStatus.Passive, ct);
@@ -471,6 +504,31 @@ public sealed class PlatformMenuBrowserTests
         Assert.Equal("false", await browser.EvaluateAsync<string>("String(document.querySelector('[data-product-id=\"p-soup\"] [data-product-action=\"active\"]').hidden)", ct));
         Assert.Equal(reads, menu.Reads);
         Assert.Equal(["p-soup:Passive"], Writes(menu));
+
+        // Verified: the count drops to none, the request stays listed with its result, and the row the operator looks at
+        // stays in view with its details, though Awaiting verification no longer matches it.
+        var afterVerify = await RequestsAsync(browser, ct);
+        Assert.Equal(Format("tr-TR", "PlatformMenu.Requests.Count", 0), afterVerify.GetProperty("count").GetString());
+        Assert.Equal(["p-soup"], afterVerify.GetProperty("products").EnumerateArray().Select(p => p.GetString()));
+        Assert.Equal(verified, afterVerify.GetProperty("states")[0].GetString());
+        Assert.Equal(Format("tr-TR", "PlatformMenu.Filter.InProgress", 0), (await ChoiceLabelsAsync(browser, ct))[2]);
+        var kept = await browser.EvaluateAsync<JsonElement>("""
+            (() => ({
+              shown: [...document.querySelectorAll('[data-menu-product]:not([hidden])')].map(r => r.dataset.productId).join(),
+              details: document.querySelector('[data-detail-name]').textContent,
+              detailStatus: document.querySelector('[data-detail-status-label]').textContent,
+              detailMessage: document.querySelector('[data-detail-message]').textContent
+            }))()
+            """, ct);
+        Assert.Equal("p-soup", kept.GetProperty("shown").GetString());
+        Assert.Equal("Mercimek Çorbası", kept.GetProperty("details").GetString());
+        Assert.Equal(Resource("tr-TR", "PlatformMenu.Status.Passive"), kept.GetProperty("detailStatus").GetString());
+        Assert.Equal(verified, kept.GetProperty("detailMessage").GetString());
+        // Only a change of the choice applies it again: then the product no longer matches.
+        await browser.EvaluateAsync<bool>("(document.querySelector('#platformMenuFilter-all').click(), document.querySelector('#platformMenuFilter-in-progress').click(), true)", ct);
+        Assert.True(await browser.WaitForAsync(
+                "document.querySelectorAll('[data-menu-product]:not([hidden])').length === 0 && !document.querySelector('[data-menu-no-matches]').hidden", Wait, ct),
+            "Changing the choice did not apply it again.");
 
         // Once the result is final the page stops checking.
         var checks = await browser.EvaluateAsync<int>("window.__checks", ct);
@@ -742,6 +800,122 @@ public sealed class PlatformMenuBrowserTests
         Assert.Equal(["p-cola:Active", "p-icli:Passive"], Writes(menu));
         Assert.Equal("true", await browser.EvaluateAsync<string>($"document.querySelector({Js(colaOn)}).getAttribute('aria-disabled')", ct));
         Assert.Equal("true", await browser.EvaluateAsync<string>("document.querySelector('[data-product-id=\"p-cola\"]').dataset.inProgress", ct));
+        Assert.Null(host.ServerErrors);
+    }
+
+    /// <summary>
+    /// Figma Ö1-D1: a product's details, beside the list on a wide screen and as a sheet from the bottom on a phone. Opened
+    /// from the product's name by keyboard, they say what the row says and offer the row's action with its rules: Take off
+    /// sale asks first and Cancel sends nothing; Put on sale sends at once. From the sheet, Take off sale asks from the row.
+    /// </summary>
+    [Theory]
+    [InlineData("tr-TR", "light", 1280)]
+    [InlineData("ar-SA", "dark", 390)]
+    public async Task TheProductDetails_BesideTheListOrAsASheet_SayWhatTheRowSays_AndKeepItsRules(string culture, string theme, int width)
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var label = $"{culture} {theme} {width}px";
+        var sheet = width < 1200;
+        var menu = Menu();
+        await using var host = await StartHostAsync(menu, ct);
+        var path = $"/platform-management/connections/{await ConnectionIdAsync(host, ct):D}/menu";
+        await using var browser = await OpenAsync(host, path, culture, width, theme, ct);
+
+        const string colaName = "[data-product-id=\"p-cola\"] [data-product-open]";
+        var open = Assert.Single(await browser.AccessibleNodesAsync(colaName, ct));
+        Assert.Equal(Format(culture, "PlatformMenu.Detail.OpenLabel", "Cola"), open.Name);
+        await FocusAsync(browser, colaName, ct);
+        await browser.PressKeyAsync("Enter", shift: false, ct);
+        Assert.True(await browser.WaitForAsync(
+                "document.activeElement && document.activeElement.hasAttribute('data-detail-name-heading')"
+                + " && getComputedStyle(document.querySelector('[data-menu-detail]')).visibility === 'visible'",
+                Wait, ct),
+            $"{label}: the details did not open with the focus on the product's name. {host.ServerErrors}");
+
+        var shown = await browser.EvaluateAsync<JsonElement>("""
+            (() => {
+              const width = document.documentElement.clientWidth;
+              const detail = document.querySelector('[data-menu-detail]').getBoundingClientRect();
+              const list = document.querySelector('[data-menu-table]').getBoundingClientRect();
+              const row = document.querySelector('[data-product-id="p-cola"]');
+              return {
+                overflow: document.documentElement.scrollWidth > width,
+                inside: detail.left >= 0 && detail.right <= width + 1,
+                beside: detail.top < list.bottom && (document.documentElement.dir === 'rtl' ? detail.right <= list.left + 1 : detail.left >= list.right - 1),
+                name: document.querySelector('[data-detail-name]').textContent,
+                section: document.querySelector('[data-detail-section]').textContent,
+                status: document.querySelector('[data-detail-status-label]').textContent,
+                rowStatus: row.querySelector('[data-product-status-label]').textContent,
+                current: row.getAttribute('aria-current'),
+                actions: [...document.querySelectorAll('[data-detail-action]:not([hidden])')].map(b => b.dataset.detailAction),
+                commandBadges: document.querySelectorAll('[data-menu-detail] [data-command-badge]').length
+              };
+            })()
+            """, ct);
+        Assert.False(shown.GetProperty("overflow").GetBoolean(), $"{label}: the page scrolls sideways with the details open.");
+        Assert.True(shown.GetProperty("inside").GetBoolean(), $"{label}: the details run off the screen.");
+        Assert.Equal(!sheet, shown.GetProperty("beside").GetBoolean());
+        Assert.Equal("Cola", shown.GetProperty("name").GetString());
+        Assert.Equal("Soğuk İçecekler", shown.GetProperty("section").GetString());
+        Assert.Equal(shown.GetProperty("rowStatus").GetString(), shown.GetProperty("status").GetString());
+        Assert.Equal("true", shown.GetProperty("current").GetString());
+        Assert.Equal(["active"], shown.GetProperty("actions").EnumerateArray().Select(a => a.GetString()));
+        Assert.Equal(0, shown.GetProperty("commandBadges").GetInt32());
+
+        if (sheet)
+        {
+            // Escape closes the sheet and gives the focus back to the name that opened it; nothing was sent.
+            await browser.PressKeyAsync("Escape", shift: false, ct);
+            Assert.True(await browser.WaitForAsync(
+                    $"getComputedStyle(document.querySelector('[data-menu-detail]')).visibility === 'hidden' && document.activeElement === document.querySelector({Js(colaName)})",
+                    Wait, ct),
+                $"{label}: Escape did not close the sheet and give the focus back.");
+
+            // Take off sale from the sheet: the sheet closes and the row asks; Cancel sends nothing.
+            const string ayranName = "[data-product-id=\"p-ayran\"] [data-product-open]";
+            await FocusAsync(browser, ayranName, ct);
+            await browser.PressKeyAsync("Enter", shift: false, ct);
+            Assert.True(await browser.WaitForAsync("getComputedStyle(document.querySelector('[data-menu-detail]')).visibility === 'visible'", Wait, ct),
+                $"{label}: the sheet did not open for Ayran.");
+            await FocusAsync(browser, "[data-detail-action=\"passive\"]", ct);
+            await browser.PressKeyAsync("Enter", shift: false, ct);
+            Assert.True(await browser.WaitForAsync("window.__shown === 1", Wait, ct), $"{label}: Take off sale from the sheet did not ask first.");
+            Assert.Equal("hidden", await browser.EvaluateAsync<string>("getComputedStyle(document.querySelector('[data-menu-detail]')).visibility", ct));
+            Assert.Equal(Format(culture, "PlatformMenu.FreeOptionWarning", "Sos"),
+                await browser.EvaluateAsync<string>("document.querySelector('[data-wasla-confirm-hint]').textContent", ct));
+            await browser.PressKeyAsync("Escape", shift: false, ct);
+            Assert.True(await browser.WaitForAsync(
+                    "window.__hidden === 1 && document.activeElement === document.querySelector('[data-product-id=\"p-ayran\"] [data-product-action=\"passive\"]')", Wait, ct),
+                $"{label}: Cancel did not give the focus to the row's Take off sale.");
+            Assert.Equal(0, menu.Writes);
+            Assert.Null(host.ServerErrors);
+            return;
+        }
+
+        // Beside the list: Put on sale from the details sends at once; the row and the details show the read-back, and
+        // the focus stays in the details, on Take off sale.
+        await FocusAsync(browser, "[data-detail-action=\"active\"]", ct);
+        await browser.PressKeyAsync("Enter", shift: false, ct);
+        var verifiedOn = Resource(culture, "PlatformManagement.Command.VerifiedActive");
+        Assert.True(await browser.WaitForAsync(
+                $"document.querySelector('[data-product-id=\"p-cola\"]').dataset.status === 'active' && document.querySelector('[data-detail-message]').textContent === {Js(verifiedOn)}",
+                Wait, ct),
+            $"{label}: Put on sale from the details did not show the confirmed change. {host.ServerErrors}");
+        Assert.Equal(Resource(culture, "PlatformMenu.Status.Active"), await browser.EvaluateAsync<string>("document.querySelector('[data-detail-status-label]').textContent", ct));
+        Assert.True(await browser.WaitForAsync("document.activeElement === document.querySelector('[data-detail-action=\"passive\"]')", Wait, ct),
+            $"{label}: the focus left the details after Put on sale.");
+        Assert.Equal(0, await browser.EvaluateAsync<int>("window.__shown", ct));
+        Assert.Equal(["p-cola:Active"], Writes(menu));
+
+        // Take off sale from the details asks first, names the product, and Cancel sends nothing.
+        await browser.PressKeyAsync("Enter", shift: false, ct);
+        Assert.True(await browser.WaitForAsync("window.__shown === 1", Wait, ct), $"{label}: Take off sale from the details did not ask first.");
+        Assert.Contains("Cola", await browser.EvaluateAsync<string>("document.querySelector('[data-wasla-confirm-identity]').textContent", ct));
+        await browser.PressKeyAsync("Escape", shift: false, ct);
+        Assert.True(await browser.WaitForAsync(
+                "window.__hidden === 1 && document.activeElement === document.querySelector('[data-detail-action=\"passive\"]')", Wait, ct),
+            $"{label}: Cancel did not give the focus back to the details' Take off sale.");
+        Assert.Equal(["p-cola:Active"], Writes(menu));
         Assert.Null(host.ServerErrors);
     }
 

@@ -6988,7 +6988,8 @@ body.wasla-orders-live-display .wasla-live-groups .btn.wasla-live-screen-card__d
   gap: 0.35rem;
 }
 
-.wasla-menu .wasla-menu__badges .wasla-command-badges > li > .badge[data-command-badge] {
+.wasla-menu .wasla-menu__badges .wasla-command-badges > li > .badge[data-command-badge],
+.wasla-menu .wasla-menu__badges .wasla-command-badges > li > .badge[data-detail-badge] {
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
@@ -7004,36 +7005,42 @@ body.wasla-orders-live-display .wasla-live-groups .btn.wasla-live-screen-card__d
   white-space: normal;
 }
 
-.wasla-menu .wasla-menu__badges .badge[data-command-badge]::before {
+.wasla-menu .wasla-menu__badges .badge[data-command-badge]::before,
+.wasla-menu .wasla-menu__badges .badge[data-detail-badge]::before {
   content: var(--wasla-menu-badge-mark);
   font-family: "bootstrap-icons";
   font-weight: normal;
   line-height: 1;
 }
 
-.wasla-menu .wasla-menu__badges .badge[data-command-badge="Verifying"] {
+.wasla-menu .wasla-menu__badges .badge[data-command-badge="Verifying"],
+.wasla-menu .wasla-menu__badges .badge[data-detail-badge="Verifying"] {
   --wasla-menu-badge-mark: "\F130";
 }
 
-.wasla-menu .wasla-menu__badges .badge[data-command-badge="AwaitingVerification"] {
+.wasla-menu .wasla-menu__badges .badge[data-command-badge="AwaitingVerification"],
+.wasla-menu .wasla-menu__badges .badge[data-detail-badge="AwaitingVerification"] {
   --wasla-menu-badge-bg: var(--wasla-warning-soft);
   --wasla-menu-badge-text: var(--wasla-menu-warning-text);
   --wasla-menu-badge-mark: "\F597";
 }
 
-.wasla-menu .wasla-menu__badges .badge[data-command-badge="ResultUncertain"] {
+.wasla-menu .wasla-menu__badges .badge[data-command-badge="ResultUncertain"],
+.wasla-menu .wasla-menu__badges .badge[data-detail-badge="ResultUncertain"] {
   --wasla-menu-badge-bg: var(--wasla-warning-soft);
   --wasla-menu-badge-text: var(--wasla-menu-warning-text);
   --wasla-menu-badge-mark: "\F33B";
 }
 
-.wasla-menu .wasla-menu__badges .badge[data-command-badge="Failed"] {
+.wasla-menu .wasla-menu__badges .badge[data-command-badge="Failed"],
+.wasla-menu .wasla-menu__badges .badge[data-detail-badge="Failed"] {
   --wasla-menu-badge-bg: var(--wasla-danger-soft);
   --wasla-menu-badge-text: var(--wasla-danger);
   --wasla-menu-badge-mark: "\F623";
 }
 
-.wasla-menu .wasla-menu__badges .badge[data-command-badge="NotSupported"] {
+.wasla-menu .wasla-menu__badges .badge[data-command-badge="NotSupported"],
+.wasla-menu .wasla-menu__badges .badge[data-detail-badge="NotSupported"] {
   --wasla-menu-badge-bg: var(--wasla-surface-muted);
   --wasla-menu-badge-text: var(--wasla-text-secondary);
   --wasla-menu-badge-mark: "\F567";
@@ -7462,5 +7469,242 @@ body.wasla-orders-live-display .wasla-live-groups .btn.wasla-live-screen-card__d
 
   .wasla-menu .wasla-menu__actions > .wasla-menu__reread {
     flex: 1 1 100%;
+  }
+}
+
+/* Figma Ö1-D1: the chosen product's details. From xl up they stand beside the list; below it they are a sheet from the
+   bottom (Bootstrap's offcanvas-xl). The list is a container of its own, so its rows measure the list, not the page. */
+.wasla-menu__list {
+  container: wasla-menu / inline-size;
+  min-width: 0;
+}
+
+@media (min-width: 1200px) {
+  .wasla-menu__layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(20rem, 24rem);
+    gap: var(--wasla-space-4);
+    align-items: start;
+  }
+
+  .wasla-menu .wasla-menu__detail {
+    position: sticky;
+    top: var(--wasla-space-4);
+  }
+}
+
+.wasla-menu .wasla-menu__detail-body {
+  flex-direction: column;
+}
+
+/* The card the details sit on: the surface itself on a wide page, inside the sheet below it. */
+.wasla-menu .wasla-menu__detail-empty,
+.wasla-menu .wasla-menu__detail-content {
+  width: 100%;
+  padding: var(--wasla-space-5);
+  border: 1px solid var(--wasla-border);
+  border-radius: var(--wasla-radius-lg);
+  background: var(--wasla-surface);
+}
+
+.wasla-menu .wasla-menu__detail-empty {
+  margin: 0;
+  color: var(--wasla-text-secondary);
+  font-size: 0.875rem;
+}
+
+.wasla-menu__detail-content[hidden],
+.wasla-menu__detail-empty[hidden] {
+  display: none !important;
+}
+
+.wasla-menu__detail-section {
+  margin: 0 0 0.2rem;
+  color: var(--wasla-text-secondary);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.wasla-menu__detail-name {
+  margin: 0;
+  color: var(--wasla-text);
+  font-size: 1.2rem;
+  font-weight: 700;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.wasla-menu__detail-name:focus {
+  outline: none;
+}
+
+.wasla-menu__detail-name:focus-visible {
+  outline: 2px solid var(--wasla-focus);
+  outline-offset: 2px;
+  border-radius: var(--wasla-radius-sm);
+}
+
+.wasla-menu__detail-description {
+  margin: 0.3rem 0 0;
+  color: var(--wasla-text-secondary);
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+
+.wasla-menu__detail-price {
+  margin: 0.5rem 0 0;
+  color: var(--wasla-text);
+  font-size: 1.1rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* What the platform showed, apart, on a quieter surface. */
+.wasla-menu__detail-read {
+  display: grid;
+  gap: 0.5rem;
+  margin-top: var(--wasla-space-4);
+  padding: var(--wasla-space-3) var(--wasla-space-4);
+  border-radius: var(--wasla-radius-md);
+  background: var(--wasla-surface-muted);
+}
+
+.wasla-menu__detail-label {
+  margin: 0;
+  color: var(--wasla-text-secondary);
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.wasla-menu__detail-state {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.6rem;
+}
+
+.wasla-menu .wasla-menu__detail-badges:not(:has(li)) {
+  display: none;
+}
+
+.wasla-menu__detail-read .wasla-menu__request {
+  margin: 0;
+}
+
+.wasla-menu__detail-content > .wasla-menu__warning,
+.wasla-menu__detail-content > .wasla-menu__message {
+  margin-top: var(--wasla-space-3);
+}
+
+.wasla-menu__detail-actions {
+  display: grid;
+  gap: var(--wasla-space-2);
+  margin-top: var(--wasla-space-4);
+}
+
+.wasla-menu .wasla-menu__detail-actions .wasla-btn {
+  width: 100%;
+  min-height: 2.75rem;
+  justify-content: center;
+}
+
+.wasla-menu .wasla-menu__detail-actions .wasla-btn--quiet {
+  background: var(--wasla-surface);
+  color: var(--wasla-text);
+}
+
+.wasla-menu .wasla-menu__detail-actions .wasla-menu__take-off:hover,
+.wasla-menu .wasla-menu__detail-actions .wasla-menu__take-off:focus-visible {
+  border-color: var(--wasla-danger);
+  color: var(--wasla-danger);
+}
+
+.wasla-menu .wasla-menu__detail-actions .wasla-btn[aria-disabled="true"] {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.wasla-menu .wasla-menu__detail-actions .wasla-menu__reread {
+  border-color: transparent;
+  background: none;
+  color: var(--wasla-text);
+  font-weight: 600;
+}
+
+.wasla-menu__detail-hint {
+  margin: var(--wasla-space-2) 0 0;
+  color: var(--wasla-text-secondary);
+  font-size: 0.8rem;
+  line-height: 1.45;
+}
+
+/* The product's name opens its details: a button that reads as the name. */
+.wasla-menu .wasla-menu__product-open {
+  display: inline;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.wasla-menu .wasla-menu__product-open:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
+.wasla-menu .wasla-menu__product-open:focus-visible {
+  outline: 2px solid var(--wasla-focus);
+  outline-offset: 2px;
+  border-radius: var(--wasla-radius-sm);
+}
+
+/* The product shown in the details: a tint and an accent edge; aria-current says it to assistive technology. */
+.wasla-menu .wasla-menu__product.is-selected {
+  background: color-mix(in srgb, var(--wasla-accent) 7%, transparent);
+  box-shadow: inset 3px 0 0 var(--wasla-accent);
+}
+
+[dir="rtl"] .wasla-menu .wasla-menu__product.is-selected {
+  box-shadow: inset -3px 0 0 var(--wasla-accent);
+}
+
+/* Below xl: the sheet. */
+@media (max-width: 1199.98px) {
+  .wasla-menu .wasla-menu__detail.offcanvas-xl {
+    --bs-offcanvas-height: auto;
+    max-height: 88vh;
+    border-top-left-radius: var(--wasla-radius-lg);
+    border-top-right-radius: var(--wasla-radius-lg);
+    background: var(--wasla-bg, var(--wasla-surface-muted));
+  }
+
+  .wasla-menu .wasla-menu__detail-head {
+    padding: var(--wasla-space-3) var(--wasla-space-4);
+  }
+
+  .wasla-menu__detail-heading {
+    margin: 0;
+    color: var(--wasla-text-secondary);
+    font-size: 0.85rem;
+    font-weight: 600;
+  }
+
+  .wasla-menu .wasla-menu__detail-body {
+    padding: 0 var(--wasla-space-4) var(--wasla-space-4);
+    overflow-y: auto;
+  }
+
+  .wasla-menu .wasla-menu__detail-empty,
+  .wasla-menu .wasla-menu__detail-content {
+    padding: var(--wasla-space-4);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wasla-menu .wasla-menu__detail.offcanvas-xl {
+    transition: none !important;
   }
 }

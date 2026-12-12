@@ -13,7 +13,10 @@
 // The requests being followed (Figma Ö1) are listed above the menu, closed at first: a product whose request is being
 // sent, awaits verification or ended uncertain. Its count follows the rows; an item stays listed with its result once its
 // request ends, and a request started on the page joins the list. Read again, offered after an uncertain result, is a
-// link to the page's fresh read: it sends nothing.
+// link to the page's fresh read: it sends nothing. It and Refresh carry the page's context (search, choice, product
+// looked at) in the read's address, and the page puts it back once read, then cleans the address.
+// A product's name opens its details (Figma Ö1-D1): beside the list from xl up, a sheet from the bottom below it. They are
+// copied from the row whenever it changes and offer the row's actions with the same rules.
 // All text comes from window.waslaPlatformMenuOptions.messages or the answer; nothing here is a UI sentence.
 (function (global) {
   "use strict";
@@ -128,12 +131,15 @@
     updateRequestCount();
   }
 
-  function applyFilters() {
+  // keepId: a product shown whatever the search and the choice say, once: the one the operator was looking at when the page
+  // was read again (Read again keeps the page's context).
+  function applyFilters(keepId) {
     const query = normalize(search ? search.value : "");
     const choice = chosen();
     const shown = new Set();
     rows.forEach(function (row, index) {
-      const match = (!query || names[index].indexOf(query) !== -1) && choices[choice](row);
+      const match = (keepId && row.getAttribute("data-product-id") === keepId)
+        || ((!query || names[index].indexOf(query) !== -1) && choices[choice](row));
       row.hidden = !match;
       if (match) shown.add(row.getAttribute("data-product-id"));
     });
@@ -195,6 +201,7 @@
       else button.removeAttribute("aria-disabled");
     });
     root.setAttribute("aria-busy", busy ? "true" : "false");
+    detailChanged(null);
   }
 
   // A command under way keeps both of the product's actions disabled, described by the row's message (WAS-280).
@@ -208,6 +215,7 @@
       if (under && message && message.id) button.setAttribute("aria-describedby", message.id);
       else button.removeAttribute("aria-describedby");
     });
+    detailChanged(row);
   }
 
   function showMessage(row, text, tone) {
@@ -216,6 +224,7 @@
     el.textContent = text || "";
     el.hidden = !text;
     el.className = "wasla-menu__message wasla-menu__message--" + (tone || "info");
+    detailChanged(row);
   }
 
   function readTime(value) {
@@ -248,6 +257,7 @@
       const target = button.getAttribute("data-product-action");
       button.hidden = answer.status === target;
     });
+    detailChanged(row);
   }
 
   // --- The requests being followed (Figma Ö1): the count is the products whose request is still followed; a request that
@@ -309,6 +319,7 @@
         if (all) all.checked = true;
         applyFilters();
       }
+      select(target);
       if (!target.hasAttribute("tabindex")) target.setAttribute("tabindex", "-1");
       // A jump, as a page anchor does: the page's smooth scrolling can stop short or not run at all (a headless or
       // throttled tab), and the focused row must be in view.
@@ -350,7 +361,228 @@
       request.textContent = answer.request || "";
       request.hidden = !answer.request;
     }
+    detailChanged(row);
   }
+
+  // --- The chosen product's details (Figma Ö1-D1): beside the list from xl up, a sheet from the bottom below it (one
+  // element, Bootstrap's offcanvas-xl). It is filled from the chosen row, as text and copies, whenever that row changes,
+  // so it never says more than the row; its actions are the row's, with the same rules. ---
+
+  const detail = root.querySelector("[data-menu-detail]");
+  const wide = global.matchMedia ? global.matchMedia("(min-width: 1200px)") : null;
+  const headRead = root.querySelector(".wasla-menu__read-at");
+  let selected = null;
+  let sheetTrigger = null;
+
+  function isWide() {
+    return !wide || wide.matches;
+  }
+
+  function sheet() {
+    if (!detail || !global.bootstrap || !global.bootstrap.Offcanvas) return null;
+    return global.bootstrap.Offcanvas.getOrCreateInstance(detail);
+  }
+
+  function part(selector) {
+    return detail ? detail.querySelector(selector) : null;
+  }
+
+  function textOf(el) {
+    return el ? el.textContent.replace(/\s+/g, " ").trim() : "";
+  }
+
+  function setText(selector, value, hideWhenEmpty) {
+    const el = part(selector);
+    if (!el) return;
+    el.textContent = value || "";
+    if (hideWhenEmpty) {
+      const holder = el.closest("p") || el;
+      holder.hidden = !value;
+    }
+  }
+
+  function detailActions() {
+    return detail ? Array.prototype.slice.call(detail.querySelectorAll("[data-detail-action]")) : [];
+  }
+
+  function firstVisibleDetailAction() {
+    return detailActions().filter(function (button) { return !button.hidden; })[0] || null;
+  }
+
+  function detailChanged(row) {
+    if (!selected) return;
+    if (row && row.getAttribute("data-product-id") !== selected.getAttribute("data-product-id")) return;
+    renderDetail();
+  }
+
+  function renderDetail() {
+    if (!detail) return;
+    const content = part("[data-detail-content]");
+    const empty = part("[data-detail-empty]");
+    rows.forEach(function (r) {
+      const chosenRow = !!selected && r === selected;
+      r.classList.toggle("is-selected", chosenRow);
+      if (chosenRow) r.setAttribute("aria-current", "true");
+      else r.removeAttribute("aria-current");
+    });
+    if (!selected) {
+      if (content) content.hidden = true;
+      if (empty) empty.hidden = false;
+      return;
+    }
+    if (content) content.hidden = false;
+    if (empty) empty.hidden = true;
+
+    const row = selected;
+    const section = row.closest("[data-menu-section]");
+    setText("[data-detail-section]", textOf(section && section.querySelector(".wasla-menu__section-title")), true);
+    setText("[data-detail-name]", row.getAttribute("data-product-name") || "");
+    setText("[data-detail-description]", textOf(row.querySelector(".wasla-menu__product-description")), true);
+    setText("[data-detail-price]", textOf(row.querySelector("[data-product-price]")), true);
+
+    const status = row.querySelector("[data-product-status]");
+    const shownStatus = part("[data-detail-status]");
+    if (status && shownStatus) {
+      shownStatus.className = status.className;
+      setText("[data-detail-status-label]", textOf(status.querySelector("[data-product-status-label]")));
+    }
+    // The time of the read the status comes from: the row's own when a later read gave it, else the menu's.
+    const read = row.querySelector("[data-product-read]");
+    setText("[data-detail-read]", read && !read.hidden ? textOf(read) : textOf(headRead));
+
+    const badges = part("[data-detail-badges]");
+    if (badges) {
+      badges.replaceChildren();
+      const list = row.querySelector("[data-command-badges-slot] .wasla-command-badges");
+      if (list) {
+        const copy = document.createElement("ul");
+        copy.className = "wasla-command-badges";
+        copy.setAttribute("aria-label", list.getAttribute("aria-label") || "");
+        list.querySelectorAll("[data-command-badge]").forEach(function (badge) {
+          const item = document.createElement("li");
+          const span = document.createElement("span");
+          span.className = badge.className;
+          // The kind sets the mark and the colour; the row keeps data-command-badge for itself.
+          span.setAttribute("data-detail-badge", badge.getAttribute("data-command-badge") || "");
+          span.textContent = textOf(badge);
+          item.appendChild(span);
+          copy.appendChild(item);
+        });
+        badges.appendChild(copy);
+      }
+    }
+    const request = row.querySelector("[data-command-request]");
+    setText("[data-detail-request]", request && !request.hidden ? textOf(request) : "", true);
+
+    const warning = row.getAttribute("data-free-option-warning") || "";
+    const warningHolder = part("[data-detail-warning]");
+    setText("[data-detail-warning-text]", warning);
+    if (warningHolder) warningHolder.hidden = !warning;
+
+    const message = row.querySelector("[data-product-message]");
+    const shownMessage = part("[data-detail-message]");
+    if (shownMessage) {
+      shownMessage.textContent = message && !message.hidden ? message.textContent : "";
+      shownMessage.hidden = !message || message.hidden;
+      shownMessage.className = message ? message.className : "wasla-menu__message";
+    }
+
+    const under = inProgress(row);
+    detailActions().forEach(function (button) {
+      const own = row.querySelector("[data-product-action=\"" + button.getAttribute("data-detail-action") + "\"]");
+      button.hidden = !own || own.hidden;
+      if (under || inFlight) button.setAttribute("aria-disabled", "true");
+      else button.removeAttribute("aria-disabled");
+      if (under && shownMessage && !shownMessage.hidden) button.setAttribute("aria-describedby", shownMessage.id);
+      else button.removeAttribute("aria-describedby");
+    });
+    const reread = part("[data-detail-reread]");
+    if (reread) reread.hidden = !hasBadge(row, "ResultUncertain");
+    detail.querySelectorAll("[data-detail-hint]").forEach(function (hint) {
+      const kind = hint.getAttribute("data-detail-hint");
+      const offered = detailActions().some(function (b) { return !b.hidden && b.getAttribute("data-detail-action") === kind; });
+      hint.hidden = kind === "progress" ? !under : under || !offered;
+    });
+  }
+
+  // Choose a product. From xl up the panel beside the list shows it and, when asked, takes the focus; below xl the sheet
+  // opens, and gives the focus back to the name that opened it when it closes.
+  function select(row, how) {
+    selected = row;
+    renderDetail();
+    if (!how) return;
+    if (isWide()) {
+      if (how.focus) {
+        const heading = part("[data-detail-name-heading]");
+        if (heading) heading.focus({ preventScroll: true });
+      }
+    } else if (how.open) {
+      const offcanvas = sheet();
+      if (offcanvas) {
+        sheetTrigger = how.trigger || null;
+        offcanvas.show();
+      }
+    }
+  }
+
+  if (detail) {
+    detail.addEventListener("shown.bs.offcanvas", function () {
+      const heading = part("[data-detail-name-heading]");
+      if (heading) heading.focus({ preventScroll: true });
+    });
+    detail.addEventListener("hidden.bs.offcanvas", function () {
+      if (sheetTrigger && sheetTrigger.isConnected) sheetTrigger.focus({ preventScroll: true });
+      sheetTrigger = null;
+    });
+
+    // The details' actions are the chosen row's. From the sheet, Take off sale first closes the sheet and asks from the
+    // row: the confirmation is a dialog of its own and cannot open inside another.
+    detail.addEventListener("click", function (ev) {
+      const button = ev.target.closest ? ev.target.closest("[data-detail-action]") : null;
+      if (!button || !selected || inFlight || button.getAttribute("aria-disabled") === "true") return;
+      const row = selected;
+      const status = button.getAttribute("data-detail-action");
+      if (status === "active") {
+        send(row, button, "active");
+        return;
+      }
+      if (isWide()) {
+        confirmThenSend(row, button);
+        return;
+      }
+      const offcanvas = sheet();
+      const own = row.querySelector("[data-product-action=\"passive\"]");
+      if (!offcanvas || !own) return;
+      sheetTrigger = null;
+      detail.addEventListener("hidden.bs.offcanvas", function () { confirmThenSend(row, own); }, { once: true });
+      offcanvas.hide();
+    });
+  }
+
+  root.addEventListener("click", function (ev) {
+    const open = ev.target.closest ? ev.target.closest("[data-product-open]") : null;
+    if (!open || !root.contains(open)) return;
+    const row = open.closest("[data-menu-product]");
+    if (row) select(row, { focus: true, open: true, trigger: open });
+  });
+
+  // --- Read again and Refresh keep the page's context: the search, the choice and the product being looked at go with
+  // the read's address, and the page puts them back once the menu has been read. They are page state, not data. ---
+
+  root.addEventListener("click", function (ev) {
+    const link = ev.target.closest ? ev.target.closest("[data-menu-reread]") : null;
+    if (!link || !root.contains(link)) return;
+    const row = link.closest("[data-menu-product]");
+    const product = row ? row.getAttribute("data-product-id") : selected ? selected.getAttribute("data-product-id") : null;
+    const url = new URL(link.getAttribute("href"), global.location.href);
+    const query = search ? search.value.trim() : "";
+    ["q", "show", "product", "at"].forEach(function (key) { url.searchParams.delete(key); });
+    if (query) url.searchParams.set("q", query);
+    if (chosen() !== "all") url.searchParams.set("show", chosen());
+    if (product) url.searchParams.set("product", product);
+    url.searchParams.set("at", row || (detail && detail.contains(link)) ? "product" : "page");
+    link.setAttribute("href", url.pathname + url.search);
+  });
 
   function antiforgeryToken() {
     const input = document.querySelector("#platformMenuAntiForgery input[name='__RequestVerificationToken']");
@@ -534,9 +766,9 @@
     targets.forEach(function (r) { showMessage(r, text, tone); });
     announce(format(messages.productAnnouncement, [name, text]));
 
-    // The pressed button may now be hidden (the status changed): keep focus in the row.
+    // The pressed button may now be hidden (the status changed): keep focus where it was, in the row or in the details.
     if (button.hidden || !button.isConnected) {
-      const next = firstVisibleAction(row);
+      const next = detail && detail.contains(button) ? firstVisibleDetailAction() : firstVisibleAction(row);
       if (next) next.focus({ preventScroll: true });
     }
   }
@@ -556,7 +788,7 @@
       confirmClass: "btn-danger",
       initialFocus: "cancel",
       trigger: button,
-      focusFallback: function () { return firstVisibleAction(row); }
+      focusFallback: function () { return detail && detail.contains(button) ? firstVisibleDetailAction() : firstVisibleAction(row); }
     }).then(function (confirmed) {
       inFlight = false;
       if (confirmed) send(row, button, "passive");
@@ -575,6 +807,43 @@
     if (status === "passive") confirmThenSend(row, button);
     else if (status === "active") send(row, button, "active");
   });
+
+  // The page's context after Read again or Refresh: the search, the choice and the product put back, the product shown
+  // whatever they say until the operator changes them, and the focus where the operator pressed. The address is then
+  // cleaned, so a later reload starts as usual.
+  (function restoreContext() {
+    const params = new URLSearchParams(global.location.search);
+    const query = params.get("q");
+    const show = params.get("show");
+    const product = params.get("product");
+    const at = params.get("at");
+    const kept = product ? rowsOf(product)[0] || null : null;
+    if (query !== null || show !== null || product !== null) {
+      if (search && query) search.value = query;
+      if (show && choices[show]) filters.forEach(function (input) { input.checked = input.value === show; });
+      applyFilters(kept ? product : null);
+      ["q", "show", "product", "at"].forEach(function (key) { params.delete(key); });
+      const rest = params.toString();
+      global.history.replaceState(global.history.state, "", global.location.pathname + (rest ? "?" + rest : "") + global.location.hash);
+    }
+
+    // The product looked at, else the first one followed, else the first one: the panel beside the list is never empty.
+    const first = kept || rows.filter(isFollowed)[0] || rows[0] || null;
+    if (first) select(first);
+    if (!kept) return;
+    const target = at === "page"
+      ? root.querySelector(".wasla-menu__refresh")
+      : (kept.querySelector("[data-product-reread]:not([hidden])") || kept.querySelector("[data-product-open]"));
+    if (target) {
+      target.focus({ preventScroll: true });
+      if (at !== "page") kept.scrollIntoView({ block: "center", behavior: "instant" });
+    }
+  })();
+
+  if (wide) {
+    // Back to a wide screen with the sheet open: the panel shows the same product beside the list.
+    wide.addEventListener("change", function () { renderDetail(); });
+  }
 
   // A command still under way when the page opened (or was reloaded) is followed again.
   const followed = new Set();

@@ -478,8 +478,11 @@ public sealed class PlatformMenuWebTests
         Assert.Contains("Result uncertain: the platform did not confirm the change.", WebUtility.HtmlDecode(uncertain), StringComparison.Ordinal);
         Assert.Matches("data-product-read[^>]*>read ", uncertain);
         Assert.Matches($"<a class=\"wasla-btn wasla-menu__reread\" href=\"{Regex.Escape(fixture.MenuPath)}\\?refresh=true\"", uncertain);
-        Assert.DoesNotMatch("data-product-reread\\s+hidden", uncertain);
-        Assert.Matches("data-product-reread\\s+hidden", RowHtml(html, "101"));
+        Assert.DoesNotMatch("data-product-reread[^>]*\\shidden=", uncertain);
+        Assert.Matches("data-product-reread[^>]*\\shidden=\"hidden\"", RowHtml(html, "101"));
+        // The product's name opens its details; the details' panel is on the page, filled by the script from the rows.
+        Assert.Contains("data-product-open", uncertain, StringComparison.Ordinal);
+        Assert.Contains("id=\"platformMenuDetail\"", html, StringComparison.Ordinal);
 
         Assert.Contains("Result uncertain (1)", html, StringComparison.Ordinal);
         Assert.Contains("Changed outside Wasla (0)", html, StringComparison.Ordinal);

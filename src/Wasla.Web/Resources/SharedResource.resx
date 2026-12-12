@@ -2817,4 +2817,11 @@
   <data name="PlatformMenu.Requests.Note" xml:space="preserve"><value>Doğrulaması süren ya da sonucu belirsiz kalan istekler. Bir ürüne gitmek için adına basın.</value></data>
   <data name="PlatformMenu.Reread" xml:space="preserve"><value>Yeniden oku</value></data>
   <data name="PlatformMenu.RereadLabel" xml:space="preserve"><value>Yeniden oku: {0} (menü platformdan okunur, istek gönderilmez)</value></data>
+  <data name="PlatformMenu.Detail.Title" xml:space="preserve"><value>Ürün ayrıntısı</value></data>
+  <data name="PlatformMenu.Detail.Empty" xml:space="preserve"><value>Ayrıntısını görmek için bir ürünün adına basın.</value></data>
+  <data name="PlatformMenu.Detail.OpenLabel" xml:space="preserve"><value>{0}: ayrıntıyı göster</value></data>
+  <data name="PlatformMenu.Detail.Close" xml:space="preserve"><value>Ürün ayrıntısını kapat</value></data>
+  <data name="PlatformMenu.Detail.Read" xml:space="preserve"><value>{0} menüsünden okunan durum</value></data>
+  <data name="PlatformMenu.Detail.HintTakeOff" xml:space="preserve"><value>Satıştan kaldırmadan önce onay istenir. Sonuç, platform yeniden okununca burada görünür.</value></data>
+  <data name="PlatformMenu.Detail.HintPutOn" xml:space="preserve"><value>Satışa açma doğrudan gönderilir. Sonuç, platform yeniden okununca burada görünür.</value></data>
 </root>

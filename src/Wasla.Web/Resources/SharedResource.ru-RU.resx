@@ -5611,4 +5611,11 @@
   <data name="PlatformMenu.Requests.Note" xml:space="preserve"><value>Запросы, которые ещё проверяются или результат которых не подтверждён. Нажмите название товара, чтобы перейти к нему.</value></data>
   <data name="PlatformMenu.Reread" xml:space="preserve"><value>Прочитать снова</value></data>
   <data name="PlatformMenu.RereadLabel" xml:space="preserve"><value>Прочитать снова: {0} (меню читается с платформы, запрос не отправляется)</value></data>
+  <data name="PlatformMenu.Detail.Title" xml:space="preserve"><value>Сведения о товаре</value></data>
+  <data name="PlatformMenu.Detail.Empty" xml:space="preserve"><value>Нажмите название товара, чтобы увидеть сведения о нём.</value></data>
+  <data name="PlatformMenu.Detail.OpenLabel" xml:space="preserve"><value>{0}: показать сведения</value></data>
+  <data name="PlatformMenu.Detail.Close" xml:space="preserve"><value>Закрыть сведения о товаре</value></data>
+  <data name="PlatformMenu.Detail.Read" xml:space="preserve"><value>Статус, прочитанный из меню {0}</value></data>
+  <data name="PlatformMenu.Detail.HintTakeOff" xml:space="preserve"><value>Перед снятием с продажи запрашивается подтверждение. Результат появится здесь после повторного чтения платформы.</value></data>
+  <data name="PlatformMenu.Detail.HintPutOn" xml:space="preserve"><value>Возврат в продажу отправляется сразу. Результат появится здесь после повторного чтения платформы.</value></data>
 </root>

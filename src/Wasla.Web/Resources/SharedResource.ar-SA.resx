@@ -5185,4 +5185,11 @@
   <data name="PlatformMenu.Requests.Note" xml:space="preserve"><value>الطلبات التي ما زال التحقق منها جارياً أو بقيت نتيجتها غير مؤكدة. اضغط اسم المنتج للانتقال إليه.</value></data>
   <data name="PlatformMenu.Reread" xml:space="preserve"><value>إعادة القراءة</value></data>
   <data name="PlatformMenu.RereadLabel" xml:space="preserve"><value>إعادة القراءة: {0} (تُقرأ القائمة من المنصة ولا يُرسل أي طلب)</value></data>
+  <data name="PlatformMenu.Detail.Title" xml:space="preserve"><value>تفاصيل المنتج</value></data>
+  <data name="PlatformMenu.Detail.Empty" xml:space="preserve"><value>اضغط اسم منتج لعرض تفاصيله.</value></data>
+  <data name="PlatformMenu.Detail.OpenLabel" xml:space="preserve"><value>{0}: عرض التفاصيل</value></data>
+  <data name="PlatformMenu.Detail.Close" xml:space="preserve"><value>إغلاق تفاصيل المنتج</value></data>
+  <data name="PlatformMenu.Detail.Read" xml:space="preserve"><value>الحالة المقروءة من قائمة {0}</value></data>
+  <data name="PlatformMenu.Detail.HintTakeOff" xml:space="preserve"><value>يُطلب التأكيد قبل إيقاف البيع. تظهر النتيجة هنا بعد إعادة القراءة من المنصة.</value></data>
+  <data name="PlatformMenu.Detail.HintPutOn" xml:space="preserve"><value>تُرسل إتاحة البيع مباشرة. تظهر النتيجة هنا بعد إعادة القراءة من المنصة.</value></data>
 </root>
