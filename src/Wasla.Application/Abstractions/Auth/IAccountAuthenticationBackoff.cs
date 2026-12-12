@@ -11,20 +11,23 @@ namespace Wasla.Application.Abstractions.Auth;
 /// whether or not such an account exists, so an unknown, inactive or wrong-password account follows exactly the same
 /// cooldowns and nothing about its state can be told from them. A network on which the account signed in successfully
 /// is exempt from the cooldown that failures on other networks cause, so failures elsewhere cannot keep the account's
-/// users out there.
+/// users out there. The records are shared by every Web and Api process and survive restarts (CentralDb).
 /// </remarks>
 public interface IAccountAuthenticationBackoff
 {
     /// <summary>
     /// Whether a password check for <paramref name="account"/> from <paramref name="clientNetwork"/> may run now. When it
-    /// may, it is already counted as a failure.
+    /// may, it is already counted as a failure. When the records cannot be read or written in time, the answer is
+    /// <see cref="AccountBackoffOutcome.Unavailable"/> and the check must not run (fail closed); this method does not
+    /// throw for that.
     /// </summary>
     /// <param name="clientNetwork">The client network partition (IPv4 address or IPv6 /64), never an address from the request body.</param>
     Task<AccountBackoffDecision> TryBeginAsync(AuthenticationAccount account, string clientNetwork, CancellationToken ct);
 
     /// <summary>
     /// The check that <see cref="TryBeginAsync"/> allowed verified the password: it no longer counts as a failure, and
-    /// <paramref name="clientNetwork"/> is known for the account from now on.
+    /// <paramref name="clientNetwork"/> is known for the account from now on. A store failure here is logged and not
+    /// thrown: the sign-in goes on, and the failure stays counted.
     /// </summary>
     Task RecordSuccessAsync(AuthenticationAccount account, string clientNetwork, CancellationToken ct);
 }
@@ -56,13 +59,30 @@ public readonly record struct AuthenticationAccount(AuthenticationAudience Audie
     public override string ToString() => Audience.ToString();
 }
 
+public enum AccountBackoffOutcome
+{
+    /// <summary>The password check may run; it is counted as a failure until <see cref="IAccountAuthenticationBackoff.RecordSuccessAsync"/>.</summary>
+    Allowed = 1,
+
+    /// <summary>The account is cooling down; refuse the check until <see cref="AccountBackoffDecision.RetryAfter"/> has passed.</summary>
+    CoolingDown = 2,
+
+    /// <summary>The records could not be read or written in time; refuse the check without verifying the password.</summary>
+    Unavailable = 3
+}
+
 /// <summary>
 /// The answer of <see cref="IAccountAuthenticationBackoff.TryBeginAsync"/>. <see cref="AccountTag"/> is an opaque
 /// value for correlating log lines about one account; it cannot be turned back into the email.
 /// </summary>
-public readonly record struct AccountBackoffDecision(bool Allowed, TimeSpan RetryAfter, string AccountTag)
+public readonly record struct AccountBackoffDecision(AccountBackoffOutcome Outcome, TimeSpan RetryAfter, string AccountTag)
 {
-    public static AccountBackoffDecision Allow(string accountTag) => new(true, TimeSpan.Zero, accountTag);
+    public bool Allowed => Outcome == AccountBackoffOutcome.Allowed;
 
-    public static AccountBackoffDecision CoolingDown(TimeSpan retryAfter, string accountTag) => new(false, retryAfter, accountTag);
+    public static AccountBackoffDecision Allow(string accountTag) => new(AccountBackoffOutcome.Allowed, TimeSpan.Zero, accountTag);
+
+    public static AccountBackoffDecision CoolingDown(TimeSpan retryAfter, string accountTag) =>
+        new(AccountBackoffOutcome.CoolingDown, retryAfter, accountTag);
+
+    public static AccountBackoffDecision Unavailable(string accountTag) => new(AccountBackoffOutcome.Unavailable, TimeSpan.Zero, accountTag);
 }

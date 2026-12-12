@@ -1,18 +1,23 @@
+using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Wasla.Application.Abstractions.Auth;
+using Wasla.Domain.Entities.Central;
+using Wasla.Infrastructure.Persistence.Central;
 using Wasla.Infrastructure.Security.RateLimiting;
 
 namespace Wasla.UnitTests.Auth;
 
 /// <summary>
-/// The account backoff of WAS-99 on its own (<see cref="ProcessLocalAccountAuthenticationBackoff"/>, the cooldown
-/// arithmetic and the options), with a manual clock. The HTTP behaviour of the login endpoints is covered by
-/// <see cref="AccountLoginBackoffTests"/>. Emails are fake; networks are documentation ranges.
+/// The account backoff of WAS-99 (<see cref="CentralDbAccountAuthenticationBackoff"/>, the cooldown arithmetic, the
+/// options and the cleanup) on a SQLite CentralDb with a manual clock, one call at a time. Concurrency, several
+/// processes and restarts on SQL Server are in <see cref="AccountAuthenticationBackoffSqlServerTests"/>; the login
+/// endpoints over HTTP in <see cref="AccountLoginBackoffTests"/>. Emails are fake; networks are documentation ranges.
 /// </summary>
-public sealed class AccountAuthenticationBackoffTests
+public sealed class AccountAuthenticationBackoffTests : IDisposable
 {
     private const string Restaurant = "198.51.100.10";
     private const string Elsewhere = "203.0.113.20";
@@ -20,6 +25,22 @@ public sealed class AccountAuthenticationBackoffTests
     private static readonly Guid Beta = Guid.Parse("b2b2b2b2-0000-0000-0000-000000000002");
 
     private readonly ManualClock _clock = new(new DateTimeOffset(2026, 12, 12, 8, 0, 0, TimeSpan.Zero));
+    private readonly string _databasePath = Path.Combine(Path.GetTempPath(), $"wasla-backoff-{Guid.NewGuid():N}.db");
+    private readonly DbContextOptions<CentralDbContext> _central;
+
+    public AccountAuthenticationBackoffTests()
+    {
+        _central = new DbContextOptionsBuilder<CentralDbContext>()
+            .UseSqlite(new SqliteConnectionStringBuilder { DataSource = _databasePath, Pooling = false }.ConnectionString)
+            .Options;
+        using var db = new CentralDbContext(_central);
+        db.Database.EnsureCreated();
+    }
+
+    public void Dispose()
+    {
+        try { File.Delete(_databasePath); } catch (IOException) { }
+    }
 
     // --- Cooldown arithmetic ------------------------------------------------------------------------
 
@@ -55,7 +76,7 @@ public sealed class AccountAuthenticationBackoffTests
     [Fact]
     public async Task FailuresBeyondTheFreeOnes_StartACooldown_ThatGrowsAndIsBounded()
     {
-        var backoff = Create();
+        await using var backoff = Create();
         var account = AuthenticationAccount.Tenant(Alpha, "owner@alpha.test");
 
         for (var i = 0; i < 5; i++)
@@ -65,7 +86,7 @@ public sealed class AccountAuthenticationBackoffTests
         for (var i = 0; i < 8; i++)
         {
             var refused = await backoff.TryBeginAsync(account, Restaurant, Ct);
-            Assert.False(refused.Allowed);
+            Assert.Equal(AccountBackoffOutcome.CoolingDown, refused.Outcome);
             observed.Add(refused.RetryAfter);
 
             // Refused attempts do not count: the same answer until the cooldown has passed.
@@ -81,7 +102,7 @@ public sealed class AccountAuthenticationBackoffTests
     [Fact]
     public async Task Failures_AreForgotten_AfterTheFailureMemoryWithoutAFailure()
     {
-        var backoff = Create();
+        await using var backoff = Create();
         var account = AuthenticationAccount.Tenant(Alpha, "owner@alpha.test");
         for (var i = 0; i < 5; i++)
             await backoff.TryBeginAsync(account, Restaurant, Ct);
@@ -98,10 +119,9 @@ public sealed class AccountAuthenticationBackoffTests
     [Fact]
     public async Task ASuccess_UsesNoFailure()
     {
-        var backoff = Create();
+        await using var backoff = Create();
         var account = AuthenticationAccount.Tenant(Alpha, "owner@alpha.test");
 
-        // Twenty successful sign-ins in a row, then the five free failures are all still there.
         for (var i = 0; i < 20; i++)
         {
             Assert.True((await backoff.TryBeginAsync(account, Restaurant, Ct)).Allowed);
@@ -114,9 +134,26 @@ public sealed class AccountAuthenticationBackoffTests
     }
 
     [Fact]
+    public async Task TheCountsAreInCentralDb_SoAnotherProcessOrARestartSeesThem()
+    {
+        var account = AuthenticationAccount.Tenant(Alpha, "owner@alpha.test");
+        await using (var first = Create())
+        {
+            for (var i = 0; i < 5; i++)
+                await first.TryBeginAsync(account, Restaurant, Ct);
+        }
+
+        await using var second = Create();
+        var refused = await second.TryBeginAsync(account, Elsewhere, Ct);
+
+        Assert.Equal(AccountBackoffOutcome.CoolingDown, refused.Outcome);
+        Assert.Equal(TimeSpan.FromSeconds(30), refused.RetryAfter);
+    }
+
+    [Fact]
     public async Task EmailCaseAndSurroundingSpaces_AreTheSameAccount()
     {
-        var backoff = Create();
+        await using var backoff = Create();
         var spellings = new[] { "owner@alpha.test", "OWNER@ALPHA.TEST", "  Owner@Alpha.Test ", "owner@alpha.test\t", "oWnEr@alpha.TEST" };
 
         foreach (var email in spellings)
@@ -128,7 +165,7 @@ public sealed class AccountAuthenticationBackoffTests
     [Fact]
     public async Task EachTenant_AndCentralAdmin_CountTheirOwnAccounts()
     {
-        var backoff = Create();
+        await using var backoff = Create();
         const string email = "owner@shared.test";
         for (var i = 0; i < 5; i++)
             await backoff.TryBeginAsync(AuthenticationAccount.Tenant(Alpha, email), Restaurant, Ct);
@@ -144,7 +181,7 @@ public sealed class AccountAuthenticationBackoffTests
     [Fact]
     public async Task FailuresSpreadOverManyNetworks_CoolTheAccountDownOnEveryNewNetwork()
     {
-        var backoff = Create();
+        await using var backoff = Create();
         var account = AuthenticationAccount.Tenant(Alpha, "owner@alpha.test");
 
         for (var i = 0; i < 5; i++)
@@ -158,23 +195,21 @@ public sealed class AccountAuthenticationBackoffTests
     [Fact]
     public async Task ANetworkKnownForTheAccount_IsNotKeptOut_ByFailuresFromOtherNetworks()
     {
-        var backoff = Create();
+        await using var backoff = Create();
         var account = AuthenticationAccount.Tenant(Alpha, "owner@alpha.test");
         Assert.True((await backoff.TryBeginAsync(account, Restaurant, Ct)).Allowed);
         await backoff.RecordSuccessAsync(account, Restaurant, Ct);
 
-        // An attacker who knows the email keeps the account at its longest cooldown from many networks for a day.
-        for (var hour = 0; hour < 24; hour++)
+        // An attacker who knows the email keeps the account at its longest cooldown from many networks for six hours.
+        for (var round = 0; round < 24; round++)
         {
-            for (var i = 0; i < 20; i++)
+            for (var i = 0; i < 6; i++)
             {
                 var attempt = await backoff.TryBeginAsync(account, $"203.0.113.{i}", Ct);
-                if (attempt.Allowed)
-                    continue;
-                Assert.InRange(attempt.RetryAfter, TimeSpan.FromSeconds(1), TimeSpan.FromMinutes(15));
+                if (!attempt.Allowed)
+                    Assert.InRange(attempt.RetryAfter, TimeSpan.FromSeconds(1), TimeSpan.FromMinutes(15));
             }
 
-            // The restaurant's own network is never refused.
             Assert.True((await backoff.TryBeginAsync(account, Restaurant, Ct)).Allowed);
             await backoff.RecordSuccessAsync(account, Restaurant, Ct);
             _clock.Advance(TimeSpan.FromMinutes(15));
@@ -184,7 +219,7 @@ public sealed class AccountAuthenticationBackoffTests
     [Fact]
     public async Task OnAKnownNetwork_TheAccountStillCoolsDown_AfterItsOwnFailuresThere()
     {
-        var backoff = Create();
+        await using var backoff = Create();
         var account = AuthenticationAccount.Tenant(Alpha, "owner@alpha.test");
         await backoff.TryBeginAsync(account, Restaurant, Ct);
         await backoff.RecordSuccessAsync(account, Restaurant, Ct);
@@ -200,7 +235,7 @@ public sealed class AccountAuthenticationBackoffTests
     [Fact]
     public async Task AKnownNetwork_IsForgotten_AfterItsLifetime()
     {
-        var backoff = Create(options => options.KnownNetworkLifetime = TimeSpan.FromDays(2));
+        await using var backoff = Create(options => options.KnownNetworkLifetime = TimeSpan.FromDays(2));
         var account = AuthenticationAccount.Tenant(Alpha, "owner@alpha.test");
         await backoff.TryBeginAsync(account, Restaurant, Ct);
         await backoff.RecordSuccessAsync(account, Restaurant, Ct);
@@ -215,7 +250,7 @@ public sealed class AccountAuthenticationBackoffTests
     [Fact]
     public async Task OnANewNetwork_TheUserWaitsAtMostTheLongestCooldown_AfterTheLastFailure()
     {
-        var backoff = Create();
+        await using var backoff = Create();
         var account = AuthenticationAccount.Tenant(Alpha, "owner@alpha.test");
         // The attacker tries again from a new network the moment each cooldown ends, until twelve failures are counted.
         var failures = 0;
@@ -236,49 +271,69 @@ public sealed class AccountAuthenticationBackoffTests
         Assert.True((await backoff.TryBeginAsync(account, Restaurant, Ct)).Allowed);
     }
 
-    // --- Concurrency, bounds and keys ---------------------------------------------------------------
+    // --- Bounds, keys and stored data ---------------------------------------------------------------
 
     [Fact]
-    public async Task ConcurrentChecks_NeverGetMoreThanTheFreeFailures()
+    public async Task AFloodOfRandomEmails_StaysWithinTheRecordLimit_AndExpiredRowsMakeRoomAgain()
     {
-        var backoff = Create();
-        var account = AuthenticationAccount.Tenant(Alpha, "owner@alpha.test");
+        await using var backoff = Create(options => options.MaxFailureRecords = 100);
 
-        var decisions = await Task.WhenAll(Enumerable.Range(0, 200).Select(i =>
-            Task.Run(() => backoff.TryBeginAsync(account, $"203.0.113.{i % 50}", Ct))));
+        for (var i = 0; i < 300; i++)
+            Assert.True((await backoff.TryBeginAsync(AuthenticationAccount.Tenant(Alpha, $"{Guid.NewGuid():N}@random.test"), $"203.0.113.{i % 200}", Ct)).Allowed);
+        Assert.Equal(100, await CountAsync<AuthenticationFailureCounter>());
+        Assert.Equal(0, await CountAsync<AuthenticationKnownNetwork>());
 
-        Assert.Equal(5, decisions.Count(decision => decision.Allowed));
-    }
-
-    [Fact]
-    public async Task AFloodOfRandomEmails_StaysWithinTheRecordLimit()
-    {
-        using var backoff = Create(options => options.MaxFailureRecords = 100);
-
-        for (var i = 0; i < 5_000; i++)
-            await backoff.TryBeginAsync(AuthenticationAccount.Tenant(Alpha, $"{Guid.NewGuid():N}@random.test"), $"203.0.113.{i % 200}", Ct);
-
-        Assert.InRange(backoff.FailureRecordCount, 1, 100);
-        Assert.Equal(0, backoff.KnownNetworkCount);
+        // An hour later every row has expired: the next new record deletes up to 100 expired rows to make room.
+        _clock.Advance(TimeSpan.FromHours(1));
+        var latest = AuthenticationAccount.Tenant(Alpha, "latest@random.test");
+        Assert.True((await backoff.TryBeginAsync(latest, Restaurant, Ct)).Allowed);
+        Assert.Equal(2, await CountAsync<AuthenticationFailureCounter>());
+        await using var db = new CentralDbContext(_central);
+        Assert.Equal(2, await db.AuthenticationFailureCounters.CountAsync(c => c.LastFailureUtc == _clock.GetUtcNow().UtcDateTime, Ct));
     }
 
     [Fact]
     public async Task KnownNetworks_StayWithinTheirOwnLimit_AndOnlySuccessesAddThem()
     {
-        using var backoff = Create(options => options.MaxKnownNetworkRecords = 100);
+        await using var backoff = Create(options => options.MaxKnownNetworkRecords = 100);
 
-        for (var i = 0; i < 1_000; i++)
+        for (var i = 0; i < 150; i++)
         {
             var account = AuthenticationAccount.Tenant(Alpha, $"user{i}@alpha.test");
             await backoff.TryBeginAsync(account, Restaurant, Ct);
             await backoff.RecordSuccessAsync(account, Restaurant, Ct);
         }
 
-        Assert.InRange(backoff.KnownNetworkCount, 1, 100);
+        Assert.Equal(100, await CountAsync<AuthenticationKnownNetwork>());
     }
 
     [Fact]
-    public void Keys_AndTags_ContainNeitherTheEmailNorTheNetwork_AndDifferPerProcessKey()
+    public async Task StoredRows_HoldOnlyAKeyHashCountsAndTimes()
+    {
+        await using var backoff = Create();
+        var account = AuthenticationAccount.Tenant(Alpha, "owner@alpha.test");
+        await backoff.TryBeginAsync(account, Restaurant, Ct);
+        await backoff.RecordSuccessAsync(account, Restaurant, Ct);
+        await backoff.TryBeginAsync(account, Restaurant, Ct);
+
+        await using var db = new CentralDbContext(_central);
+        var counters = await db.AuthenticationFailureCounters.AsNoTracking().ToListAsync(Ct);
+        var known = Assert.Single(await db.AuthenticationKnownNetworks.AsNoTracking().ToListAsync(Ct));
+        Assert.Equal(2, counters.Count);
+        Assert.All(counters, counter =>
+        {
+            Assert.Equal(32, counter.KeyHash.Length);
+            Assert.Equal(1, counter.Failures);
+            Assert.Equal(counter.LastFailureUtc + TimeSpan.FromHours(1), counter.ExpiresAtUtc);
+        });
+        Assert.Equal(32, known.KeyHash.Length);
+        Assert.Equal(known.LastSignInUtc + TimeSpan.FromDays(30), known.ExpiresAtUtc);
+        Assert.Equal(new[] { "ExpiresAtUtc", "Failures", "KeyHash", "LastFailureUtc" }, Columns<AuthenticationFailureCounter>(db));
+        Assert.Equal(new[] { "ExpiresAtUtc", "KeyHash", "LastSignInUtc" }, Columns<AuthenticationKnownNetwork>(db));
+    }
+
+    [Fact]
+    public void Keys_AndTags_ContainNeitherTheEmailNorTheNetwork_AndDifferPerKey()
     {
         var keys = new AccountAuthenticationBackoffKeys(new byte[32]);
         var otherKeys = new AccountAuthenticationBackoffKeys(Enumerable.Repeat((byte)7, 32).ToArray());
@@ -288,11 +343,11 @@ public sealed class AccountAuthenticationBackoffTests
         var networkKey = keys.AccountOnNetwork(accountKey, Restaurant);
         var tag = keys.Tag(accountKey);
 
-        Assert.Matches("^[0-9a-f]{64}$", accountKey);
-        Assert.Matches("^[0-9a-f]{64}$", networkKey);
+        Assert.Equal(32, accountKey.Length);
+        Assert.Equal(32, networkKey.Length);
         Assert.Matches("^[0-9a-f]{12}$", tag);
-        Assert.False(accountKey.StartsWith(tag, StringComparison.Ordinal));
-        foreach (var value in new[] { accountKey, networkKey, tag })
+        Assert.False(Convert.ToHexString(accountKey).StartsWith(tag, StringComparison.OrdinalIgnoreCase));
+        foreach (var value in new[] { System.Text.Encoding.UTF8.GetString(accountKey), System.Text.Encoding.UTF8.GetString(networkKey), tag })
         {
             Assert.DoesNotContain("owner", value, StringComparison.OrdinalIgnoreCase);
             Assert.DoesNotContain("198.51", value, StringComparison.Ordinal);
@@ -302,6 +357,66 @@ public sealed class AccountAuthenticationBackoffTests
         Assert.NotEqual(accountKey, keys.Account(AuthenticationAccount.Tenant(Beta, "owner@alpha.test")));
         Assert.NotEqual(accountKey, keys.Account(AuthenticationAccount.CentralAdmin("owner@alpha.test")));
         Assert.Equal("Tenant", account.ToString());
+        Assert.Throws<ArgumentException>(() => new AccountAuthenticationBackoffKey(new byte[16]));
+    }
+
+    // --- Store unavailable --------------------------------------------------------------------------
+
+    [Fact]
+    public async Task WhenCentralDbCannotBeUsed_TheCheckIsUnavailable_AndASuccessIsNotThrown()
+    {
+        // A database without the backoff tables, as before migrate-central: every statement fails.
+        var emptyPath = Path.Combine(Path.GetTempPath(), $"wasla-backoff-empty-{Guid.NewGuid():N}.db");
+        try
+        {
+            var empty = new DbContextOptionsBuilder<CentralDbContext>()
+                .UseSqlite(new SqliteConnectionStringBuilder { DataSource = emptyPath, Pooling = false }.ConnectionString)
+                .Options;
+            var logs = new ListLogger<CentralDbAccountAuthenticationBackoff>();
+            await using var backoff = new CentralDbAccountAuthenticationBackoff(
+                empty, BackoffTestKey.Key, Options.Create(new AccountAuthenticationBackoffOptions()), _clock, logs);
+            var account = AuthenticationAccount.Tenant(Alpha, "owner@alpha.test");
+
+            var decision = await backoff.TryBeginAsync(account, Restaurant, Ct);
+            await backoff.RecordSuccessAsync(account, Restaurant, Ct);
+
+            Assert.Equal(AccountBackoffOutcome.Unavailable, decision.Outcome);
+            Assert.False(decision.Allowed);
+            Assert.Contains(logs.Entries, entry => entry.StartsWith("Error Account authentication backoff is unavailable", StringComparison.Ordinal));
+            Assert.Contains(logs.Entries, entry => entry.StartsWith("Warning Account authentication backoff could not record a successful sign-in", StringComparison.Ordinal));
+            Assert.All(logs.Entries, entry => Assert.DoesNotContain("owner@alpha.test", entry, StringComparison.OrdinalIgnoreCase));
+        }
+        finally
+        {
+            try { File.Delete(emptyPath); } catch (IOException) { }
+        }
+    }
+
+    // --- Cleanup ------------------------------------------------------------------------------------
+
+    [Fact]
+    public async Task Cleanup_DeletesOnlyRowsPastTheirExpiryAndTheGrace_InBatches()
+    {
+        var now = _clock.GetUtcNow().UtcDateTime;
+        await using (var seed = new CentralDbContext(_central))
+        {
+            for (var i = 0; i < 1_200; i++)
+                seed.AuthenticationFailureCounters.Add(Counter(now - TimeSpan.FromMinutes(6)));
+            seed.AuthenticationFailureCounters.Add(Counter(now - TimeSpan.FromMinutes(4)));
+            seed.AuthenticationFailureCounters.Add(Counter(now + TimeSpan.FromMinutes(30)));
+            seed.AuthenticationKnownNetworks.Add(new AuthenticationKnownNetwork { KeyHash = RandomKey(), LastSignInUtc = now, ExpiresAtUtc = now - TimeSpan.FromHours(1) });
+            seed.AuthenticationKnownNetworks.Add(new AuthenticationKnownNetwork { KeyHash = RandomKey(), LastSignInUtc = now, ExpiresAtUtc = now + TimeSpan.FromDays(1) });
+            await seed.SaveChangesAsync(Ct);
+        }
+
+        await using var db = new CentralDbContext(_central);
+        var result = await new AuthenticationBackoffCleanup(db, _clock, NullLogger<AuthenticationBackoffCleanup>.Instance).RunOnceAsync(Ct);
+
+        Assert.Equal(new AuthenticationBackoffCleanup.Result(1_200, 1), result);
+        Assert.Equal(2, await CountAsync<AuthenticationFailureCounter>());
+        Assert.Equal(1, await CountAsync<AuthenticationKnownNetwork>());
+        Assert.Equal(new AuthenticationBackoffCleanup.Result(0, 0),
+            await new AuthenticationBackoffCleanup(db, _clock, NullLogger<AuthenticationBackoffCleanup>.Instance).RunOnceAsync(Ct));
     }
 
     // --- Options ------------------------------------------------------------------------------------
@@ -318,6 +433,7 @@ public sealed class AccountAuthenticationBackoffTests
         Assert.Equal(TimeSpan.FromDays(30), options.KnownNetworkLifetime);
         Assert.Equal(50_000, options.MaxFailureRecords);
         Assert.Equal(50_000, options.MaxKnownNetworkRecords);
+        Assert.Equal(TimeSpan.FromMinutes(15), options.CleanupInterval);
     }
 
     [Theory]
@@ -333,6 +449,8 @@ public sealed class AccountAuthenticationBackoffTests
     [InlineData("KnownNetworkLifetime", "366.00:00:00")]
     [InlineData("MaxFailureRecords", "99")]
     [InlineData("MaxKnownNetworkRecords", "10000001")]
+    [InlineData("CleanupInterval", "00:00:59")]
+    [InlineData("CleanupInterval", "1.00:00:01")]
     public void InvalidOptions_FailValidation(string setting, string value)
     {
         var exception = Assert.Throws<OptionsValidationException>(() => Bind(new Dictionary<string, string?>
@@ -354,16 +472,37 @@ public sealed class AccountAuthenticationBackoffTests
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
-    private ProcessLocalAccountAuthenticationBackoff Create(Action<AccountAuthenticationBackoffOptions>? configure = null)
+    private CentralDbAccountAuthenticationBackoff Create(Action<AccountAuthenticationBackoffOptions>? configure = null)
     {
         var options = new AccountAuthenticationBackoffOptions();
         configure?.Invoke(options);
         Assert.True(new AccountAuthenticationBackoffOptionsValidator().Validate(null, options).Succeeded);
-        return new ProcessLocalAccountAuthenticationBackoff(
+        return new CentralDbAccountAuthenticationBackoff(
+            _central,
+            BackoffTestKey.Key,
             Options.Create(options),
             _clock,
-            NullLogger<ProcessLocalAccountAuthenticationBackoff>.Instance);
+            NullLogger<CentralDbAccountAuthenticationBackoff>.Instance);
     }
+
+    private async Task<int> CountAsync<T>() where T : class
+    {
+        await using var db = new CentralDbContext(_central);
+        return await db.Set<T>().CountAsync(Ct);
+    }
+
+    private static string[] Columns<T>(CentralDbContext db) =>
+        db.Model.FindEntityType(typeof(T))!.GetProperties().Select(p => p.Name).Order(StringComparer.Ordinal).ToArray();
+
+    private static AuthenticationFailureCounter Counter(DateTime expiresAtUtc) => new()
+    {
+        KeyHash = RandomKey(),
+        Failures = 3,
+        LastFailureUtc = expiresAtUtc - TimeSpan.FromHours(1),
+        ExpiresAtUtc = expiresAtUtc
+    };
+
+    private static byte[] RandomKey() => System.Security.Cryptography.RandomNumberGenerator.GetBytes(32);
 
     private static AccountAuthenticationBackoffOptions Bind(Dictionary<string, string?> values)
     {
@@ -381,4 +520,38 @@ internal sealed class ManualClock(DateTimeOffset start) : TimeProvider
     public override DateTimeOffset GetUtcNow() => new(Interlocked.Read(ref _utcTicks), TimeSpan.Zero);
 
     public void Advance(TimeSpan by) => Interlocked.Add(ref _utcTicks, by.Ticks);
+}
+
+/// <summary>Keeps "Level Message" lines, for asserting what a service logs.</summary>
+internal sealed class ListLogger<T> : Microsoft.Extensions.Logging.ILogger<T>
+{
+    private readonly System.Collections.Concurrent.ConcurrentQueue<string> _entries = new();
+
+    public IReadOnlyList<string> Entries => _entries.ToArray();
+
+    public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+
+    public bool IsEnabled(Microsoft.Extensions.Logging.LogLevel logLevel) => true;
+
+    public void Log<TState>(Microsoft.Extensions.Logging.LogLevel logLevel, Microsoft.Extensions.Logging.EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter) =>
+        _entries.Enqueue($"{logLevel} {formatter(state, exception)}");
+}
+
+/// <summary>The backoff record key every Web and Api process derives from the shared master key (WAS-99).</summary>
+public sealed class AccountAuthenticationBackoffKeyDerivationTests
+{
+    [Fact]
+    public void TheKey_IsTheSameForTheSameMasterKey_AndIsNeverTheMasterKeyItself()
+    {
+        var master = Enumerable.Range(0, 32).Select(i => (byte)(i * 7)).ToArray();
+        var otherMaster = Enumerable.Range(0, 32).Select(i => (byte)(i * 7 + 1)).ToArray();
+
+        var key = Wasla.Infrastructure.Security.AesSecretManager.DeriveKey(master, AccountAuthenticationBackoffKey.Purpose);
+
+        Assert.Equal(32, key.Length);
+        Assert.Equal(key, Wasla.Infrastructure.Security.AesSecretManager.DeriveKey((byte[])master.Clone(), AccountAuthenticationBackoffKey.Purpose));
+        Assert.NotEqual(master, key);
+        Assert.NotEqual(key, Wasla.Infrastructure.Security.AesSecretManager.DeriveKey(otherMaster, AccountAuthenticationBackoffKey.Purpose));
+        Assert.NotEqual(key, Wasla.Infrastructure.Security.AesSecretManager.DeriveKey(master, "Wasla.SomethingElse.v1"));
+    }
 }

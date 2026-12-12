@@ -29,6 +29,9 @@ public static class AuthenticationRateLimiting
 {
     public const string LoggerCategory = "Wasla.Security.AuthenticationRateLimiting";
 
+    /// <summary>The <c>Retry-After</c> of a password check refused because the account backoff was unavailable.</summary>
+    public static readonly TimeSpan UnavailableRetryAfter = TimeSpan.FromSeconds(10);
+
     private const string NoTenant = "no-tenant";
     private const string RejectionLogCachePrefix = "wasla:auth-rate-limit-rejected:";
     private const string CooldownLogCachePrefix = "wasla:auth-account-cooldown:";
@@ -51,8 +54,10 @@ public static class AuthenticationRateLimiting
 
     /// <summary>
     /// What the password-check endpoints of Web and Api share (WAS-99): the options above, the per-network
-    /// <see cref="CredentialAttemptLimiter"/> and the account backoff (<see cref="IAccountAuthenticationBackoff"/>, bound
-    /// from <c>AuthenticationBackoff</c> and validated when the host starts). Both keep their records in process memory.
+    /// <see cref="CredentialAttemptLimiter"/> (process memory) and the account backoff
+    /// (<see cref="IAccountAuthenticationBackoff"/>, records in CentralDb, options bound from <c>AuthenticationBackoff</c>
+    /// and validated when the host starts). The records' key is derived from <c>ENCRYPTION_MASTER_KEY</c>
+    /// (<see cref="AccountAuthenticationBackoffKey"/>), which Web and Api require at startup. Needs CentralDb registered.
     /// </summary>
     public static IServiceCollection AddWaslaCredentialAttemptProtection(
         this IServiceCollection services,
@@ -66,7 +71,9 @@ public static class AuthenticationRateLimiting
             .Bind(configuration.GetSection(AccountAuthenticationBackoffOptions.SectionName))
             .ValidateOnStart();
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IValidateOptions<AccountAuthenticationBackoffOptions>, AccountAuthenticationBackoffOptionsValidator>());
-        services.TryAddSingleton<IAccountAuthenticationBackoff, ProcessLocalAccountAuthenticationBackoff>();
+        services.TryAddSingleton(_ => AccountAuthenticationBackoffKey.FromMasterKey());
+        services.TryAddScoped<IAccountAuthenticationBackoff, CentralDbAccountAuthenticationBackoff>();
+        services.TryAddScoped<AuthenticationBackoffCleanup>();
         return services;
     }
 
@@ -108,6 +115,17 @@ public static class AuthenticationRateLimiting
     /// <summary>Whole seconds, rounded up, never below 1.</summary>
     public static string RetryAfterHeaderValue(TimeSpan retryAfter) =>
         Math.Max(1L, (long)Math.Ceiling(retryAfter.TotalSeconds)).ToString(CultureInfo.InvariantCulture);
+
+    /// <summary>
+    /// Status 503, <c>Retry-After</c> and <c>Cache-Control: no-store</c>, for a password check refused because the account
+    /// backoff could not be read or written (fail closed). The body is left to the caller.
+    /// </summary>
+    public static void ApplyUnavailable(HttpResponse response)
+    {
+        response.StatusCode = StatusCodes.Status503ServiceUnavailable;
+        response.Headers.RetryAfter = RetryAfterHeaderValue(UnavailableRetryAfter);
+        response.Headers.CacheControl = "no-store";
+    }
 
     /// <summary>Status 429, <c>Retry-After</c> and <c>Cache-Control: no-store</c>. The body is left to the caller.</summary>
     public static void ApplyRejection(HttpResponse response, TimeSpan retryAfter)

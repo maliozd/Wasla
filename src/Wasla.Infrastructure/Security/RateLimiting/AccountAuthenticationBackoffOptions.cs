@@ -35,6 +35,9 @@ public sealed class AccountAuthenticationBackoffOptions
 
     /// <summary>The most known networks kept at once. Only a successful sign-in adds one.</summary>
     public int MaxKnownNetworkRecords { get; set; } = 50_000;
+
+    /// <summary>How often Web deletes expired records (<see cref="AuthenticationBackoffCleanupService"/>).</summary>
+    public TimeSpan CleanupInterval { get; set; } = TimeSpan.FromMinutes(15);
 }
 
 /// <summary>The cooldown arithmetic, shared by every store so that they all answer alike.</summary>
@@ -75,6 +78,8 @@ public sealed class AccountAuthenticationBackoffOptionsValidator : IValidateOpti
     public static readonly TimeSpan MaxFailureMemory = TimeSpan.FromDays(7);
     public static readonly TimeSpan MinKnownNetworkLifetime = TimeSpan.FromHours(1);
     public static readonly TimeSpan MaxKnownNetworkLifetime = TimeSpan.FromDays(365);
+    public static readonly TimeSpan MinCleanupInterval = TimeSpan.FromMinutes(1);
+    public static readonly TimeSpan MaxCleanupInterval = TimeSpan.FromDays(1);
 
     public ValidateOptionsResult Validate(string? name, AccountAuthenticationBackoffOptions options)
     {
@@ -103,6 +108,9 @@ public sealed class AccountAuthenticationBackoffOptionsValidator : IValidateOpti
 
         if (options.MaxKnownNetworkRecords is < MinRecords or > MaxRecords)
             failures.Add($"{section}:MaxKnownNetworkRecords must be between {MinRecords} and {MaxRecords}.");
+
+        if (options.CleanupInterval < MinCleanupInterval || options.CleanupInterval > MaxCleanupInterval)
+            failures.Add($"{section}:CleanupInterval must be between {MinCleanupInterval:c} and {MaxCleanupInterval:c}.");
 
         return failures.Count == 0 ? ValidateOptionsResult.Success : ValidateOptionsResult.Fail(failures);
     }

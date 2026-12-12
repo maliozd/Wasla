@@ -1,0 +1,551 @@
+using System.Data;
+using System.Diagnostics;
+using System.Net;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Localization;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
+using Wasla.Application.Abstractions.Auth;
+using Wasla.Domain.Entities.Central;
+using Wasla.Domain.Entities.TenantDb;
+using Wasla.Domain.Enums;
+using Wasla.Infrastructure.Persistence.Central;
+using Wasla.Infrastructure.Security.RateLimiting;
+using Wasla.UnitTests.Billing;
+using Wasla.Web;
+using Wasla.Web.Security;
+
+namespace Wasla.UnitTests.Auth;
+
+/// <summary>
+/// The CentralDb account backoff of WAS-99 on a real SQL Server (a throwaway CentralDb from
+/// <see cref="SqlServerCentralDatabase"/>). Over HTTP, two Web hosts and an Api host, each with its own service provider
+/// and connection pool as separate processes would have, share one account budget, and a Web host started again over
+/// the same databases keeps it. At the store, callers on eight pools released at one barrier never get more than the
+/// free failures, and concurrent inserts never exceed the record limits. A CentralDb that cannot be reached refuses the
+/// login with 503 and no password check. The hosts' tenant registry stays on their SQLite CentralDb; only the backoff
+/// records are on SQL Server. Users and passwords are fake; addresses are documentation ranges.
+/// </summary>
+public sealed class AccountAuthenticationBackoffSqlServerTests : IClassFixture<SqlServerCentralDatabase>, IAsyncLifetime
+{
+    private const string WrongPassword = "Wrong-Password-1";
+    private const string CentralHost = "wasla.local";
+    private static readonly Guid Alpha = Guid.Parse("a1a1a1a1-0000-0000-0000-0000000000a1");
+    private static readonly Guid Beta = Guid.Parse("b2b2b2b2-0000-0000-0000-0000000000b2");
+
+    private readonly SqlServerCentralDatabase _db;
+    private readonly CredentialCheckProbe _probe = new();
+    private readonly List<IAsyncDisposable> _hosts = [];
+    private TenantSessionStorage? _storage;
+    private int _nextNetwork;
+
+    public AccountAuthenticationBackoffSqlServerTests(SqlServerCentralDatabase db) => _db = db;
+
+    private static CancellationToken Ct => TestContext.Current.CancellationToken;
+
+    public async ValueTask InitializeAsync()
+    {
+        // Every test starts with empty tables; the database is this class's own.
+        await using var db = _db.Open("Setup");
+        await db.AuthenticationFailureCounters.ExecuteDeleteAsync(Ct);
+        await db.AuthenticationKnownNetworks.ExecuteDeleteAsync(Ct);
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        for (var i = _hosts.Count - 1; i >= 0; i--)
+            await _hosts[i].DisposeAsync();
+        _storage?.Dispose();
+    }
+
+    // --- Several processes and restarts over HTTP ---------------------------------------------------
+
+    [Fact]
+    public async Task TwoWebInstancesAndTheApi_ShareOneAccountBudget()
+    {
+        var (web1, web2, api) = await StartInstancesAsync();
+        var owner = web1.SeedUser(_storage!.AlphaId, "owner@alpha.test", UserRole.Owner);
+        using var first = web1.Client(TenantSessionWebHost.AlphaHost);
+        using var second = web2.Client(TenantSessionWebHost.AlphaHost);
+        using var apiClient = api.Client(TenantSessionWebHost.AlphaHost);
+
+        // Five failures, spread over the three processes and five networks.
+        Assert.Equal(HttpStatusCode.OK, (await AccountLoginBackoffTests.PostLoginAsync(first, "/auth/login", owner.Email, WrongPassword, forwardedFor: NewNetwork())).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await AccountLoginBackoffTests.PostLoginAsync(second, "/auth/login", owner.Email, WrongPassword, forwardedFor: NewNetwork())).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await AccountLoginBackoffTests.ValidateAsync(apiClient, owner.Email, WrongPassword, NewNetwork())).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await AccountLoginBackoffTests.PostLoginAsync(first, "/auth/login", owner.Email, WrongPassword, forwardedFor: NewNetwork())).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await AccountLoginBackoffTests.ValidateAsync(apiClient, owner.Email, WrongPassword, NewNetwork())).StatusCode);
+
+        // Every process now refuses the right password from a network none of them saw.
+        Assert.InRange(RateLimitTestConfig.RetryAfterSeconds(await AccountLoginBackoffTests.PostLoginAsync(first, "/auth/login", owner.Email, TenantSessionWebHost.Password, forwardedFor: NewNetwork())), 540, 600);
+        Assert.InRange(RateLimitTestConfig.RetryAfterSeconds(await AccountLoginBackoffTests.PostLoginAsync(second, "/auth/login", owner.Email, TenantSessionWebHost.Password, forwardedFor: NewNetwork())), 540, 600);
+        Assert.InRange(RateLimitTestConfig.RetryAfterSeconds(await AccountLoginBackoffTests.ValidateAsync(apiClient, owner.Email, TenantSessionWebHost.Password, NewNetwork())), 540, 600);
+        Assert.Equal(5, _probe.TenantChecks);
+
+        // Tenant beta's account with the same email, and the Central Admin account, are untouched.
+        var betaOwner = web1.SeedUser(_storage.BetaId, owner.Email, UserRole.Owner);
+        using var beta = web2.Client(TenantSessionWebHost.BetaHost);
+        Assert.Equal(HttpStatusCode.Redirect, (await AccountLoginBackoffTests.PostLoginAsync(beta, "/auth/login", betaOwner.Email, TenantSessionWebHost.Password, forwardedFor: NewNetwork())).StatusCode);
+        using var admin = web1.Client(CentralHost);
+        Assert.Equal(HttpStatusCode.OK, (await AccountLoginBackoffTests.PostLoginAsync(admin, "/admin/login", owner.Email, WrongPassword, forwardedFor: NewNetwork())).StatusCode);
+    }
+
+    [Fact]
+    public async Task TheBudgetAndTheKnownNetwork_SurviveARestart()
+    {
+        const string restaurant = "198.51.100.10";
+        _storage = new TenantSessionStorage();
+        var web = await StartWebAsync("Web-before-restart");
+        var owner = web.SeedUser(_storage.AlphaId, "owner@alpha.test", UserRole.Owner);
+        using (var terminal = web.Client(TenantSessionWebHost.AlphaHost))
+            Assert.Equal(HttpStatusCode.Redirect, (await AccountLoginBackoffTests.PostLoginAsync(terminal, "/auth/login", owner.Email, TenantSessionWebHost.Password, forwardedFor: restaurant)).StatusCode);
+        using (var attacker = web.Client(TenantSessionWebHost.AlphaHost))
+        {
+            for (var i = 0; i < 5; i++)
+                await AccountLoginBackoffTests.PostLoginAsync(attacker, "/auth/login", owner.Email, WrongPassword, forwardedFor: NewNetwork());
+        }
+
+        await web.DisposeAsync();
+        _hosts.Remove(web);
+        var restarted = await StartWebAsync("Web-after-restart");
+
+        using var phone = restarted.Client(TenantSessionWebHost.AlphaHost);
+        var refused = await AccountLoginBackoffTests.PostLoginAsync(phone, "/auth/login", owner.Email, TenantSessionWebHost.Password, forwardedFor: "192.0.2.50");
+        Assert.InRange(RateLimitTestConfig.RetryAfterSeconds(refused), 1, 600);
+        using var shift = restarted.Client(TenantSessionWebHost.AlphaHost);
+        Assert.Equal(HttpStatusCode.Redirect, (await AccountLoginBackoffTests.PostLoginAsync(shift, "/auth/login", owner.Email, TenantSessionWebHost.Password, forwardedFor: restaurant)).StatusCode);
+        Assert.Equal(7, _probe.TenantChecks);
+    }
+
+    [Fact]
+    public async Task ConcurrentAttemptsOnThreeProcesses_NeverGetMoreThanTheFreeFailures()
+    {
+        const int attempts = 30;
+        var (web1, web2, api) = await StartInstancesAsync();
+        var owner = web1.SeedUser(_storage!.AlphaId, "owner@alpha.test", UserRole.Owner);
+
+        // Every attempt from its own client and network, prepared first, then sent at once.
+        var prepared = new List<Func<Task<HttpResponseMessage>>>();
+        var clients = new List<TenantSessionClient>();
+        try
+        {
+            for (var i = 0; i < attempts; i++)
+            {
+                var network = NewNetwork();
+                switch (i % 3)
+                {
+                    case 0:
+                    case 1:
+                        var host = i % 3 == 0 ? web1 : web2;
+                        var client = host.Client(TenantSessionWebHost.AlphaHost);
+                        clients.Add(client);
+                        var token = await client.AntiforgeryTokenAsync("/auth/login");
+                        prepared.Add(() => client.SendAsync(HttpMethod.Post, "/auth/login", new FormUrlEncodedContent(
+                        [
+                            new("Email", owner.Email),
+                            new("Password", WrongPassword),
+                            new("__RequestVerificationToken", token)
+                        ]), [RateLimitTestConfig.ForwardedFor(network)]));
+                        break;
+                    default:
+                        var apiClient = api.Client(TenantSessionWebHost.AlphaHost);
+                        clients.Add(apiClient);
+                        prepared.Add(() => AccountLoginBackoffTests.ValidateAsync(apiClient, owner.Email, WrongPassword, network));
+                        break;
+                }
+            }
+
+            var start = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            var requests = prepared.Select(send => Task.Run(async () =>
+            {
+                await start.Task;
+                return await send();
+            })).ToList();
+            start.SetResult();
+            var responses = await Task.WhenAll(requests);
+
+            Assert.Equal(5, _probe.TenantChecks);
+            Assert.Equal(5, responses.Count(r => r.StatusCode is HttpStatusCode.OK or HttpStatusCode.Unauthorized));
+            Assert.Equal(attempts - 5, responses.Count(r => r.StatusCode == HttpStatusCode.TooManyRequests));
+            await using var db = _db.Open("Inspector");
+            Assert.Equal(new[] { 1, 5 }, (await db.AuthenticationFailureCounters.AsNoTracking().Select(c => c.Failures).ToListAsync(Ct)).Distinct().Order());
+        }
+        finally
+        {
+            clients.ForEach(client => client.Dispose());
+        }
+    }
+
+    [Fact]
+    public async Task WhenCentralDbCannotBeReached_LoginsAreRefusedWith503_WithoutAPasswordCheck()
+    {
+        _storage = new TenantSessionStorage();
+        var configuration = RateLimitTestConfig.Limits(60)
+            .With("AuthenticationRateLimiting:TenantLogin:FailureLimit", "1")
+            .With("AuthenticationRateLimiting:ApiCredentialValidation:FailureLimit", "1")
+            .With("AuthenticationRateLimiting:CentralAdminLogin:FailureLimit", "1");
+        var unreachable = _db.MissingDatabaseOptions();
+        var web = await TenantSessionWebHost.StartAsync(_storage.Keys, configuration, services => UseBackoff(services, unreachable), storage: _storage);
+        _hosts.Add(web);
+        var api = await TenantSessionApiHost.StartAsync(web, _storage.Keys, configuration, services => UseBackoff(services, unreachable));
+        _hosts.Add(api);
+        var owner = web.SeedUser(_storage.AlphaId, "owner@alpha.test", UserRole.Owner);
+        var unavailable = web.Services.GetRequiredService<IStringLocalizer<SharedResource>>().WithCulture("en-US", "Auth.Login.Unavailable");
+
+        using var client = web.Client(TenantSessionWebHost.AlphaHost);
+        // Twice with a failure limit of 1: the refusal uses none of the network's failures, so it is never a 429.
+        for (var i = 0; i < 2; i++)
+        {
+            var refused = await AccountLoginBackoffTests.PostLoginAsync(client, "/auth/login", owner.Email, TenantSessionWebHost.Password, "/orders/live-display");
+            Assert.Equal(HttpStatusCode.ServiceUnavailable, refused.StatusCode);
+            Assert.Equal("10", Assert.Single(refused.Headers.GetValues("Retry-After")));
+            Assert.True(refused.Headers.CacheControl?.NoStore);
+            Assert.Null(refused.Headers.Location);
+            Assert.DoesNotContain(client.LastSetCookies, cookie => cookie.StartsWith(TenantAuthCookieNames.Active + "=", StringComparison.Ordinal));
+            var html = await AccountLoginBackoffTests.HtmlAsync(refused);
+            Assert.Contains($"role=\"alert\">{unavailable}</div>", html, StringComparison.Ordinal);
+            Assert.Contains($"value=\"{owner.Email}\"", html, StringComparison.Ordinal);
+            Assert.DoesNotContain(TenantSessionWebHost.Password, html, StringComparison.Ordinal);
+        }
+
+        using var admin = web.Client(CentralHost);
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, (await AccountLoginBackoffTests.PostLoginAsync(admin, "/admin/login", "ops@wasla.test", WrongPassword)).StatusCode);
+
+        using var apiClient = api.Client(TenantSessionWebHost.AlphaHost);
+        for (var i = 0; i < 2; i++)
+        {
+            var refused = await AccountLoginBackoffTests.ValidateAsync(apiClient, owner.Email, TenantSessionWebHost.Password);
+            Assert.Equal(HttpStatusCode.ServiceUnavailable, refused.StatusCode);
+            Assert.Equal("10", Assert.Single(refused.Headers.GetValues("Retry-After")));
+            Assert.True(refused.Headers.CacheControl?.NoStore);
+            Assert.Equal("{\"error\":\"authentication_unavailable\"}", await refused.Content.ReadAsStringAsync(Ct));
+        }
+
+        Assert.Equal(0, _probe.TenantChecks);
+        Assert.Equal(0, _probe.AdminChecks);
+        Assert.Contains(web.Logs.Entries, entry => entry.Contains("Account authentication backoff is unavailable; refusing the password check.", StringComparison.Ordinal));
+        Assert.All(web.Logs.Entries, entry => Assert.DoesNotContain(owner.Email, entry, StringComparison.OrdinalIgnoreCase));
+    }
+
+    // --- The store, raced on eight pools ------------------------------------------------------------
+
+    [Fact]
+    public async Task ConcurrentChecksOnEightPools_NeverGetMoreThanTheFreeFailures()
+    {
+        var account = AuthenticationAccount.Tenant(Alpha, "owner@alpha.test");
+
+        var decisions = await RaceAsync(200, i => WithStoreAsync($"Race{i % 8}", null, store => store.TryBeginAsync(account, $"203.0.113.{i % 100}", Ct)));
+
+        Assert.Equal(5, decisions.Count(d => d.Outcome == AccountBackoffOutcome.Allowed));
+        Assert.Equal(195, decisions.Count(d => d.Outcome == AccountBackoffOutcome.CoolingDown));
+    }
+
+    [Fact]
+    public async Task TenantsAndCentralAdmin_KeepSeparateAccounts()
+    {
+        await using var store = Store("Separate");
+        const string email = "owner@shared.test";
+        for (var i = 0; i < 5; i++)
+            Assert.True((await store.TryBeginAsync(AuthenticationAccount.Tenant(Alpha, email), $"203.0.113.{i}", Ct)).Allowed);
+
+        Assert.Equal(AccountBackoffOutcome.CoolingDown, (await store.TryBeginAsync(AuthenticationAccount.Tenant(Alpha, email), "203.0.113.50", Ct)).Outcome);
+        Assert.True((await store.TryBeginAsync(AuthenticationAccount.Tenant(Beta, email), "203.0.113.50", Ct)).Allowed);
+        Assert.True((await store.TryBeginAsync(AuthenticationAccount.CentralAdmin(email), "203.0.113.50", Ct)).Allowed);
+    }
+
+    [Fact]
+    public async Task ConcurrentInserts_NeverExceedTheFailureRecordLimit()
+    {
+        var (decisions, peak) = await WhileSamplingAsync("AuthenticationFailureCounters", () => RaceAsync(320, i =>
+            WithStoreAsync($"Insert{i % 8}", o => o.MaxFailureRecords = 100,
+                store => store.TryBeginAsync(AuthenticationAccount.Tenant(Alpha, $"user{i}@random.test"), $"203.0.113.{i % 200}", Ct))));
+
+        Assert.All(decisions, d => Assert.Equal(AccountBackoffOutcome.Allowed, d.Outcome));
+        Assert.InRange(peak, 0, 100);
+        Assert.Equal(100, await CountAsync("AuthenticationFailureCounters"));
+    }
+
+    [Fact]
+    public async Task ConcurrentSignIns_NeverExceedTheKnownNetworkLimit()
+    {
+        var (decisions, peak) = await WhileSamplingAsync("AuthenticationKnownNetworks", () => RaceAsync(200, i =>
+            WithStoreAsync($"Known{i % 8}", o => o.MaxKnownNetworkRecords = 100, async store =>
+            {
+                var account = AuthenticationAccount.Tenant(Alpha, $"user{i}@alpha.test");
+                var decision = await store.TryBeginAsync(account, "198.51.100.10", Ct);
+                await store.RecordSuccessAsync(account, "198.51.100.10", Ct);
+                return decision;
+            })));
+
+        Assert.All(decisions, d => Assert.Equal(AccountBackoffOutcome.Allowed, d.Outcome));
+        Assert.InRange(peak, 0, 100);
+        Assert.Equal(100, await CountAsync("AuthenticationKnownNetworks"));
+        // Every success took its failure back.
+        await using var db = _db.Open("Inspector");
+        Assert.False(await db.AuthenticationFailureCounters.AnyAsync(c => c.Failures != 0, Ct));
+    }
+
+    [Fact]
+    public async Task ALockHeldTooLong_MakesTheCheckUnavailable_NotAllowed()
+    {
+        await using var store = Store("Waiting");
+        var account = AuthenticationAccount.Tenant(Alpha, "owner@alpha.test");
+        var resource = CentralDbAccountAuthenticationBackoff.AccountLockPrefix
+                       + Convert.ToHexString(new AccountAuthenticationBackoffKeys(BackoffTestKey.Key.Value).Account(account));
+
+        await using (var holder = _db.Open("Holder"))
+        {
+            await using var transaction = await holder.Database.BeginTransactionAsync(Ct);
+            var granted = await holder.Database
+                .SqlQueryRaw<int>("DECLARE @r int; EXEC @r = sys.sp_getapplock @Resource = {0}, @LockMode = N'Exclusive', @LockOwner = N'Transaction', @LockTimeout = 0; SELECT @r AS [Value];", resource)
+                .ToListAsync(Ct);
+            Assert.True(Assert.Single(granted) >= 0);
+
+            var watch = Stopwatch.StartNew();
+            var decision = await store.TryBeginAsync(account, "203.0.113.1", Ct);
+            watch.Stop();
+
+            Assert.Equal(AccountBackoffOutcome.Unavailable, decision.Outcome);
+            Assert.InRange(watch.Elapsed, CentralDbAccountAuthenticationBackoff.LockTimeout - TimeSpan.FromMilliseconds(500), TimeSpan.FromSeconds(60));
+            await transaction.RollbackAsync(Ct);
+        }
+
+        Assert.True((await store.TryBeginAsync(account, "203.0.113.1", Ct)).Allowed);
+        Assert.Equal(2, await CountAsync("AuthenticationFailureCounters"));
+    }
+
+    [Fact]
+    public async Task Cleanup_RunsBesideInserts_WithoutDeadlocks_AndLeavesOnlyLiveRows()
+    {
+        var now = DateTime.UtcNow;
+        await using (var seed = _db.Open("Seed"))
+        {
+            for (var i = 0; i < 1_500; i++)
+            {
+                seed.AuthenticationFailureCounters.Add(new AuthenticationFailureCounter
+                {
+                    KeyHash = System.Security.Cryptography.RandomNumberGenerator.GetBytes(32),
+                    Failures = 2,
+                    LastFailureUtc = now - TimeSpan.FromHours(3),
+                    ExpiresAtUtc = now - TimeSpan.FromHours(2)
+                });
+            }
+
+            await seed.SaveChangesAsync(Ct);
+        }
+
+        var cleanup = Task.Run(async () =>
+        {
+            await using var db = _db.Open("Cleanup");
+            var deleted = 0;
+            for (var round = 0; round < 5; round++)
+                deleted += (await new AuthenticationBackoffCleanup(db, TimeProvider.System, NullLogger<AuthenticationBackoffCleanup>.Instance).RunOnceAsync(Ct)).Failures;
+            return deleted;
+        }, Ct);
+        var decisions = await RaceAsync(160, i => WithStoreAsync($"Beside{i % 8}", o => o.MaxFailureRecords = 10_000,
+            store => store.TryBeginAsync(AuthenticationAccount.Tenant(Alpha, $"beside{i}@random.test"), $"203.0.113.{i % 200}", Ct)));
+        await cleanup;
+
+        // A deadlock would surface as an unavailable check. Under heavy load a check may find the insert lock busy for
+        // longer than InsertLockTimeout and then keep no new record (by design), so the count is a bound, not exact.
+        Assert.All(decisions, d => Assert.Equal(AccountBackoffOutcome.Allowed, d.Outcome));
+        await using var inspector = _db.Open("Inspector");
+        Assert.False(await inspector.AuthenticationFailureCounters.AnyAsync(c => c.ExpiresAtUtc <= now, Ct));
+        Assert.InRange(await inspector.AuthenticationFailureCounters.CountAsync(Ct), 1, 320);
+    }
+
+    // --- Helpers ------------------------------------------------------------------------------------
+
+    private async Task<(TenantSessionWebHost Web1, TenantSessionWebHost Web2, TenantSessionApiHost Api)> StartInstancesAsync()
+    {
+        _storage = new TenantSessionStorage();
+        var web1 = await StartWebAsync("Web1");
+        var web2 = await StartWebAsync("Web2");
+        var api = await TenantSessionApiHost.StartAsync(web1, _storage.Keys, Configuration(), services => UseBackoff(services, _db.Options("Api")));
+        _hosts.Add(api);
+        return (web1, web2, api);
+    }
+
+    private async Task<TenantSessionWebHost> StartWebAsync(string instance)
+    {
+        var web = await TenantSessionWebHost.StartAsync(_storage!.Keys, Configuration(), services => UseBackoff(services, _db.Options(instance)), storage: _storage);
+        _hosts.Add(web);
+        return web;
+    }
+
+    /// <summary>A first cooldown of ten minutes, so the real time a host start takes never ends one during a test.</summary>
+    private static Dictionary<string, string?> Configuration() =>
+        RateLimitTestConfig.Limits(60).TrustingLoopbackProxy().With("AuthenticationBackoff:FirstCooldown", "00:10:00");
+
+    /// <summary>The probe, and the backoff on the given CentralDb, as this host's own process would have them.</summary>
+    private void UseBackoff(IServiceCollection services, DbContextOptions<CentralDbContext> central)
+    {
+        _probe.Register(services);
+        services.RemoveAll<IAccountAuthenticationBackoff>();
+        services.AddScoped<IAccountAuthenticationBackoff>(provider => new CentralDbAccountAuthenticationBackoff(
+            central,
+            provider.GetRequiredService<AccountAuthenticationBackoffKey>(),
+            provider.GetRequiredService<IOptions<AccountAuthenticationBackoffOptions>>(),
+            TimeProvider.System,
+            provider.GetRequiredService<ILogger<CentralDbAccountAuthenticationBackoff>>()));
+    }
+
+    private CentralDbAccountAuthenticationBackoff Store(string instance, Action<AccountAuthenticationBackoffOptions>? configure = null)
+    {
+        var options = new AccountAuthenticationBackoffOptions();
+        configure?.Invoke(options);
+        return new CentralDbAccountAuthenticationBackoff(
+            _db.Options(instance),
+            BackoffTestKey.Key,
+            Options.Create(options),
+            TimeProvider.System,
+            NullLogger<CentralDbAccountAuthenticationBackoff>.Instance);
+    }
+
+    /// <summary>One call on a store of its own, as one request has, on the connection pool of <paramref name="instance"/>.</summary>
+    private async Task<T> WithStoreAsync<T>(string instance, Action<AccountAuthenticationBackoffOptions>? configure, Func<CentralDbAccountAuthenticationBackoff, Task<T>> call)
+    {
+        await using var store = Store(instance, configure);
+        return await call(store);
+    }
+
+    private string NewNetwork() => $"198.51.100.{Interlocked.Increment(ref _nextNetwork) + 100}";
+
+    /// <summary>Runs <paramref name="callers"/> calls released together at one gate.</summary>
+    private static async Task<T[]> RaceAsync<T>(int callers, Func<int, Task<T>> call)
+    {
+        var start = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var tasks = Enumerable.Range(0, callers).Select(i => Task.Run(async () =>
+        {
+            await start.Task;
+            return await call(i);
+        })).ToArray();
+        start.SetResult();
+        return await Task.WhenAll(tasks).WaitAsync(TimeSpan.FromMinutes(2), Ct);
+    }
+
+    /// <summary>Runs <paramref name="work"/> while another session counts <paramref name="table"/>, uncommitted rows included.</summary>
+    private async Task<(T Result, long Peak)> WhileSamplingAsync<T>(string table, Func<Task<T>> work)
+    {
+        using var stop = new CancellationTokenSource();
+        var sampler = Task.Run(async () =>
+        {
+            await using var db = _db.Open("Sampler");
+            long peak = 0;
+            while (!stop.IsCancellationRequested)
+            {
+                var count = await db.Database
+                    .SqlQueryRaw<long>(CountSql(table, uncommitted: true))
+                    .SingleAsync(CancellationToken.None);
+                peak = Math.Max(peak, count);
+            }
+
+            return peak;
+        }, CancellationToken.None);
+
+        var result = await work();
+        await stop.CancelAsync();
+        return (result, await sampler);
+    }
+
+    private async Task<int> CountAsync(string table)
+    {
+        await using var db = _db.Open("Inspector");
+        return (int)await db.Database.SqlQueryRaw<long>(CountSql(table, uncommitted: false)).SingleAsync(Ct);
+    }
+
+    /// <summary>A fixed count statement for one of the two backoff tables.</summary>
+    private static string CountSql(string table, bool uncommitted) => (table, uncommitted) switch
+    {
+        ("AuthenticationFailureCounters", false) => "SELECT COUNT_BIG(*) AS [Value] FROM [AuthenticationFailureCounters]",
+        ("AuthenticationFailureCounters", true) => "SELECT COUNT_BIG(*) AS [Value] FROM [AuthenticationFailureCounters] WITH (READUNCOMMITTED)",
+        ("AuthenticationKnownNetworks", false) => "SELECT COUNT_BIG(*) AS [Value] FROM [AuthenticationKnownNetworks]",
+        ("AuthenticationKnownNetworks", true) => "SELECT COUNT_BIG(*) AS [Value] FROM [AuthenticationKnownNetworks] WITH (READUNCOMMITTED)",
+        _ => throw new ArgumentOutOfRangeException(nameof(table), table, "Not a backoff table.")
+    };
+}
+
+/// <summary>
+/// The <c>AddAuthenticationBackoff</c> CentralDb migration (WAS-99) on SQL Server: its tables, key and index types, and
+/// that it reverts and applies again.
+/// </summary>
+public sealed class AuthenticationBackoffMigrationSqlServerTests : IClassFixture<SqlServerCentralDatabase>
+{
+    private readonly SqlServerCentralDatabase _db;
+
+    public AuthenticationBackoffMigrationSqlServerTests(SqlServerCentralDatabase db) => _db = db;
+
+    private static CancellationToken Ct => TestContext.Current.CancellationToken;
+
+    [Fact]
+    public async Task TheMigration_CreatesBothTables_AndRevertsAndAppliesAgain()
+    {
+        await using var db = _db.Open("Setup");
+        Assert.Empty(await db.Database.GetPendingMigrationsAsync(Ct));
+
+        Assert.Equal(
+            new[] { "KeyHash binary 32 NOT NULL", "Failures int 4 NOT NULL", "LastFailureUtc datetime2 8 NOT NULL", "ExpiresAtUtc datetime2 8 NOT NULL" },
+            await ColumnsAsync(db, "AuthenticationFailureCounters"));
+        Assert.Equal(
+            new[] { "KeyHash binary 32 NOT NULL", "LastSignInUtc datetime2 8 NOT NULL", "ExpiresAtUtc datetime2 8 NOT NULL" },
+            await ColumnsAsync(db, "AuthenticationKnownNetworks"));
+        Assert.Equal(
+            new[] { "IX_AuthenticationFailureCounters_ExpiresAtUtc ExpiresAtUtc nonunique", "PK_AuthenticationFailureCounters KeyHash primary" },
+            await IndexesAsync(db, "AuthenticationFailureCounters"));
+        Assert.Equal(
+            new[] { "IX_AuthenticationKnownNetworks_ExpiresAtUtc ExpiresAtUtc nonunique", "PK_AuthenticationKnownNetworks KeyHash primary" },
+            await IndexesAsync(db, "AuthenticationKnownNetworks"));
+
+        var migrations = db.Database.GetMigrations().ToList();
+        var backoff = migrations.Single(m => m.EndsWith("_AddAuthenticationBackoff", StringComparison.Ordinal));
+        var previous = migrations[migrations.IndexOf(backoff) - 1];
+        var migrator = db.GetService<IMigrator>();
+
+        await migrator.MigrateAsync(previous, Ct);
+        Assert.DoesNotContain(backoff, await db.Database.GetAppliedMigrationsAsync(Ct));
+        Assert.Empty(await ColumnsAsync(db, "AuthenticationFailureCounters"));
+        Assert.Empty(await ColumnsAsync(db, "AuthenticationKnownNetworks"));
+
+        await migrator.MigrateAsync(null, Ct);
+        Assert.Empty(await db.Database.GetPendingMigrationsAsync(Ct));
+        Assert.Equal(4, (await ColumnsAsync(db, "AuthenticationFailureCounters")).Count);
+    }
+
+    private static async Task<List<string>> ColumnsAsync(CentralDbContext db, string table) =>
+        await ReadAsync(db,
+            "SELECT c.name + ' ' + t.name + ' ' + CAST(c.max_length AS nvarchar(10)) + CASE WHEN c.is_nullable = 1 THEN ' NULL' ELSE ' NOT NULL' END " +
+            "FROM sys.columns c JOIN sys.types t ON t.user_type_id = c.user_type_id " +
+            "WHERE c.object_id = OBJECT_ID(@table) ORDER BY c.column_id",
+            table);
+
+    private static async Task<List<string>> IndexesAsync(CentralDbContext db, string table) =>
+        await ReadAsync(db,
+            "SELECT i.name + ' ' + c.name + CASE WHEN i.is_primary_key = 1 THEN ' primary' WHEN i.is_unique = 1 THEN ' unique' ELSE ' nonunique' END " +
+            "FROM sys.indexes i JOIN sys.index_columns ic ON ic.object_id = i.object_id AND ic.index_id = i.index_id " +
+            "JOIN sys.columns c ON c.object_id = ic.object_id AND c.column_id = ic.column_id " +
+            "WHERE i.object_id = OBJECT_ID(@table) ORDER BY i.name, ic.key_ordinal",
+            table);
+
+    private static async Task<List<string>> ReadAsync(CentralDbContext db, string sql, string table)
+    {
+        var connection = db.Database.GetDbConnection();
+        if (connection.State != ConnectionState.Open)
+            await connection.OpenAsync(Ct);
+        await using var command = connection.CreateCommand();
+        command.CommandText = sql;
+        var parameter = command.CreateParameter();
+        parameter.ParameterName = "@table";
+        parameter.Value = table;
+        command.Parameters.Add(parameter);
+        var rows = new List<string>();
+        await using var reader = await command.ExecuteReaderAsync(Ct);
+        while (await reader.ReadAsync(Ct))
+            rows.Add(reader.GetString(0));
+        return rows;
+    }
+}

@@ -217,6 +217,8 @@ internal sealed class TenantVisualWebHost : IAsyncDisposable
         services.AddWaslaRealtime(builder.Configuration);
         // The login limits and the account backoff the tenant AuthController takes, as Web Program.cs registers them.
         services.AddWaslaWebAuthenticationRateLimiting(builder.Configuration);
+        // The account backoff key Web and Api derive from ENCRYPTION_MASTER_KEY, which CI does not have.
+        Wasla.UnitTests.Auth.BackoffTestKey.Use(services);
         configureServices?.Invoke(services);
 
         var app = builder.Build();

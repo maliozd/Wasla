@@ -113,3 +113,16 @@ internal sealed class PermissiveAccountBackoff : IAccountAuthenticationBackoff
 
     public Task RecordSuccessAsync(AuthenticationAccount account, string clientNetwork, CancellationToken ct) => Task.CompletedTask;
 }
+
+/// <summary>
+/// One fixed account backoff key for every test host, as every Web and Api process derives the same key from the
+/// master key in production, so hosts started over one CentralDb count one account under one key.
+/// </summary>
+internal static class BackoffTestKey
+{
+    public static readonly Wasla.Infrastructure.Security.RateLimiting.AccountAuthenticationBackoffKey Key =
+        new(Enumerable.Range(1, 32).Select(i => (byte)i).ToArray());
+
+    public static void Use(IServiceCollection services) =>
+        services.Replace(ServiceDescriptor.Singleton(Key));
+}

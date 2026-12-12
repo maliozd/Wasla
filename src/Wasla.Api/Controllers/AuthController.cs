@@ -43,6 +43,12 @@ public sealed class AuthController : ControllerBase
         var account = AuthenticationAccount.Tenant(tenant.Id, request.Email);
         var clientNetwork = AuthenticationRateLimiting.ClientNetwork(HttpContext);
         var backoff = await _backoff.TryBeginAsync(account, clientNetwork, ct);
+        if (backoff.Outcome == AccountBackoffOutcome.Unavailable)
+        {
+            await ApiAuthenticationRateLimiting.WriteBackoffUnavailableAsync(HttpContext, ct);
+            return new EmptyResult();
+        }
+
         if (!backoff.Allowed)
         {
             await ApiAuthenticationRateLimiting.WriteAccountCoolingDownAsync(

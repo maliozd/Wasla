@@ -3189,6 +3189,7 @@
   <data name="Auth.ForgotPassword.ConfirmationDescription" xml:space="preserve"><value>إذا كان هناك حساب نشط مرتبط بهذا البريد الإلكتروني، فقد تم إرسال رابط إعادة تعيين كلمة المرور إليه. تحقق من صندوق الوارد ومجلد الرسائل غير المرغوب فيها.</value></data>
   <data name="Auth.ForgotPassword.TooManyAttempts" xml:space="preserve"><value>تم إجراء محاولات كثيرة لإعادة تعيين كلمة المرور. يرجى المحاولة لاحقاً.</value></data>
   <data name="Auth.Login.TooManyAttempts" xml:space="preserve"><value>تم إجراء محاولات تسجيل دخول كثيرة. يرجى الانتظار بضع دقائق ثم المحاولة مرة أخرى.</value></data>
+  <data name="Auth.Login.Unavailable" xml:space="preserve"><value>تسجيل الدخول غير متاح حاليًا. يرجى المحاولة مرة أخرى بعد قليل.</value></data>
   <data name="Signup.TooManyAttempts" xml:space="preserve"><value>تم إجراء محاولات تسجيل كثيرة. يرجى المحاولة لاحقاً أو إكمال تسجيل بدأته بالفعل.</value></data>
   <data name="Signup.UnavailableTitle" xml:space="preserve"><value>التسجيل عبر الإنترنت غير متاح بعد</value></data>
   <data name="Signup.UnavailableBody" xml:space="preserve"><value>لا يمكن التسجيل في Wasla من هذه الصفحة حالياً. إذا كنت ترغب في البدء باستخدام Wasla في مطعمك، تواصل معنا وسنساعدك في البدء.</value></data>

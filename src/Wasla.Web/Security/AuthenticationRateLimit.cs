@@ -13,6 +13,9 @@ public static class WebAuthenticationRateLimiting
     /// <summary>Set in ViewData when a login form is shown again because its attempt was rate limited.</summary>
     public const string RateLimitedViewDataKey = "Wasla.AuthenticationRateLimited";
 
+    /// <summary>Set in ViewData when a login form is shown again because the account backoff was unavailable.</summary>
+    public const string UnavailableViewDataKey = "Wasla.AuthenticationUnavailable";
+
     /// <summary>
     /// The tenant and Central Admin login limits (<see cref="CredentialAttemptLimitAttribute"/> and the account backoff)
     /// and the signup, contact and pilot form limits (<see cref="AuthenticationRateLimitAttribute"/>).
@@ -21,6 +24,8 @@ public static class WebAuthenticationRateLimiting
     {
         services.AddWaslaCredentialAttemptProtection(configuration);
         services.TryAddSingleton<WebAuthenticationRateLimiter>();
+        // Web deletes the expired account backoff records; Api only reads and writes them.
+        services.AddHostedService<AuthenticationBackoffCleanupService>();
         return services;
     }
 
@@ -49,6 +54,27 @@ public static class WebAuthenticationRateLimiting
         AuthenticationRateLimiting.LogAccountCooldown(context, policy, decision);
         return RateLimitedView(controller, model);
     }
+
+    /// <summary>
+    /// The answer to a login whose account backoff could not be read or written (fail closed): the login page again with
+    /// status 503, <c>Retry-After</c> and the localized <c>Auth.Login.Unavailable</c> message, the same for every email.
+    /// The password was not checked and no session is issued; the attempt uses none of the network's failures.
+    /// </summary>
+    public static ViewResult AccountBackoffUnavailable(Controller controller, object? model)
+    {
+        CredentialAttempts.Complete(controller.HttpContext, CredentialAttemptResult.NotChecked);
+        AuthenticationRateLimiting.ApplyUnavailable(controller.Response);
+        controller.ViewData[UnavailableViewDataKey] = true;
+        var result = controller.View(model);
+        result.StatusCode = StatusCodes.Status503ServiceUnavailable;
+        return result;
+    }
+
+    /// <summary>The answer to a login the account backoff did not allow: its cooldown page, or the unavailable page.</summary>
+    public static ViewResult AccountNotAllowed(Controller controller, object? model, string policy, AccountBackoffDecision decision) =>
+        decision.Outcome == AccountBackoffOutcome.Unavailable
+            ? AccountBackoffUnavailable(controller, model)
+            : AccountCoolingDown(controller, model, policy, decision);
 }
 
 /// <summary>

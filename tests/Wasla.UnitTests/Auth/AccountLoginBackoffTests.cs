@@ -137,6 +137,55 @@ public sealed class AccountLoginBackoffTests : IAsyncLifetime
         Assert.Equal(40, _probe.TenantChecks);
     }
 
+    // --- Environments that set only the WAS-90 PermitLimit ------------------------------------------
+
+    [Fact]
+    public async Task OnlyPermitLimit10Set_SuccessfulLoginsStillCountAgainstIt_AsBeforeWas99()
+    {
+        // An environment that kept AuthenticationRateLimiting__TenantLogin__PermitLimit=10 from WAS-90 and has no FailureLimit:
+        // PermitLimit still counts every attempt, so the eleventh login in the window is refused even when all succeeded.
+        await StartWebAsync(new Dictionary<string, string?> { ["AuthenticationRateLimiting:TenantLogin:PermitLimit"] = "10" });
+        var staff = Enumerable.Range(1, 11).Select(i => _web.SeedUser(_web.AlphaId, $"staff{i}@alpha.test", UserRole.Manager)).ToList();
+
+        for (var i = 0; i < 10; i++)
+        {
+            using var terminal = _web.Client(TenantSessionWebHost.AlphaHost);
+            await terminal.LoginAsync(staff[i].Email);
+        }
+
+        using var eleventh = _web.Client(TenantSessionWebHost.AlphaHost);
+        Assert.InRange(RateLimitTestConfig.RetryAfterSeconds(await PostLoginAsync(eleventh, "/auth/login", staff[10].Email, TenantSessionWebHost.Password)), 1, 300);
+        Assert.Equal(10, _probe.TenantChecks);
+    }
+
+    [Theory]
+    [InlineData("3", 3)]
+    [InlineData("100", 10)]
+    public async Task OnlyPermitLimitSet_FailuresStopAtTheSmallerOfItAndTheDefaultFailureLimit(string permitLimit, int failuresAllowed)
+    {
+        await StartWebAsync(new Dictionary<string, string?> { ["AuthenticationRateLimiting:TenantLogin:PermitLimit"] = permitLimit });
+        using var client = _web.Client(TenantSessionWebHost.AlphaHost);
+
+        // Each failure for another email, so that no account cools down first.
+        for (var i = 0; i < failuresAllowed; i++)
+            Assert.Equal(HttpStatusCode.OK, (await PostLoginAsync(client, "/auth/login", $"guess{i}@alpha.test", WrongPassword)).StatusCode);
+
+        Assert.Equal(HttpStatusCode.TooManyRequests, (await PostLoginAsync(client, "/auth/login", _alphaOwner.Email, TenantSessionWebHost.Password)).StatusCode);
+        Assert.Equal(failuresAllowed, _probe.TenantChecks);
+    }
+
+    [Fact]
+    public async Task Api_OnlyPermitLimit10Set_SuccessfulChecksStillCountAgainstIt()
+    {
+        await StartApiAsync(new Dictionary<string, string?> { ["AuthenticationRateLimiting:ApiCredentialValidation:PermitLimit"] = "10" });
+        using var client = _api!.Client(TenantSessionWebHost.AlphaHost);
+
+        for (var i = 0; i < 10; i++)
+            Assert.Equal(HttpStatusCode.OK, (await ValidateAsync(client, _alphaOwner.Email, TenantSessionWebHost.Password)).StatusCode);
+
+        Assert.Equal(HttpStatusCode.TooManyRequests, (await ValidateAsync(client, _alphaOwner.Email, TenantSessionWebHost.Password)).StatusCode);
+    }
+
     [Fact]
     public async Task AccountCooldownRejections_UseNoneOfTheNetworksFailures()
     {
@@ -374,16 +423,18 @@ public sealed class AccountLoginBackoffTests : IAsyncLifetime
         services.RemoveAll<CredentialAttemptLimiter>();
         services.AddSingleton(provider => new CredentialAttemptLimiter(provider.GetRequiredService<IOptions<AuthenticationRateLimitOptions>>(), clock));
         services.RemoveAll<IAccountAuthenticationBackoff>();
-        services.AddSingleton<IAccountAuthenticationBackoff>(provider => new ProcessLocalAccountAuthenticationBackoff(
+        services.AddScoped<IAccountAuthenticationBackoff>(provider => new CentralDbAccountAuthenticationBackoff(
+            provider.GetRequiredService<Microsoft.EntityFrameworkCore.DbContextOptions<Wasla.Infrastructure.Persistence.Central.CentralDbContext>>(),
+            provider.GetRequiredService<AccountAuthenticationBackoffKey>(),
             provider.GetRequiredService<IOptions<AccountAuthenticationBackoffOptions>>(),
             clock,
-            provider.GetRequiredService<ILogger<ProcessLocalAccountAuthenticationBackoff>>()));
+            provider.GetRequiredService<ILogger<CentralDbAccountAuthenticationBackoff>>()));
     }
 
     /// <summary>A client network no other request of the test has used.</summary>
     private string NewNetwork() => $"198.51.100.{Interlocked.Increment(ref _nextNetwork) + 100}";
 
-    private static async Task<HttpResponseMessage> PostLoginAsync(
+    internal static async Task<HttpResponseMessage> PostLoginAsync(
         TenantSessionClient client,
         string path,
         string email,
@@ -406,11 +457,11 @@ public sealed class AccountLoginBackoffTests : IAsyncLifetime
         return await client.SendAsync(HttpMethod.Post, path, new FormUrlEncodedContent(form), headers);
     }
 
-    private static Task<HttpResponseMessage> ValidateAsync(TenantSessionClient client, string email, string password, string? forwardedFor = null) =>
+    internal static Task<HttpResponseMessage> ValidateAsync(TenantSessionClient client, string email, string password, string? forwardedFor = null) =>
         client.SendAsync(HttpMethod.Post, ValidatePath, JsonContent.Create(new { email, password }),
             forwardedFor is null ? [] : [RateLimitTestConfig.ForwardedFor(forwardedFor)]);
 
-    private static async Task<string> HtmlAsync(HttpResponseMessage response) =>
+    internal static async Task<string> HtmlAsync(HttpResponseMessage response) =>
         WebUtility.HtmlDecode(await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
 
     private static Task<string> BodyAsync(HttpResponseMessage response) =>

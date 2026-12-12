@@ -56,12 +56,13 @@ public sealed class AuthController : Controller
         if (!ModelState.IsValid) return View(model);
 
         // The account is the submitted email, whether or not such an admin exists (WAS-99). A cooling-down account gets
-        // the page of the per-network limit, before CentralDb is read.
+        // the page of the per-network limit before the admin is read; when the backoff cannot be read, the login is refused
+        // with 503 without checking the password.
         var account = AuthenticationAccount.CentralAdmin(model.Email);
         var clientNetwork = AuthenticationRateLimiting.ClientNetwork(HttpContext);
         var backoff = await _backoff.TryBeginAsync(account, clientNetwork, ct).ConfigureAwait(false);
         if (!backoff.Allowed)
-            return WebAuthenticationRateLimiting.AccountCoolingDown(this, model, AuthenticationRateLimitPolicies.CentralAdminLogin, backoff);
+            return WebAuthenticationRateLimiting.AccountNotAllowed(this, model, AuthenticationRateLimitPolicies.CentralAdminLogin, backoff);
 
         var result = await _centralAuth.ValidateAsync(model.Email, model.Password, ct).ConfigureAwait(false);
         if (!result.Succeeded)

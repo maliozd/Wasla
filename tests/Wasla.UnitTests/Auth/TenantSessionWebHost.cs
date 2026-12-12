@@ -194,6 +194,8 @@ internal sealed class TenantSessionWebHost : IAsyncDisposable
 
         // The login rate limits, trusted proxies and unknown-host cache Web Program.cs registers.
         services.AddWaslaWebAuthenticationRateLimiting(builder.Configuration);
+        // The account backoff key Web and Api derive from ENCRYPTION_MASTER_KEY, which CI does not have.
+        Wasla.UnitTests.Auth.BackoffTestKey.Use(services);
         services.AddWaslaTrustedProxies(builder.Configuration);
         services.AddWaslaTenantHostMissCache(builder.Configuration);
         // Wasla:MarketingSite as Program.cs binds it: without the test's configuration only the coming-soon page is published.

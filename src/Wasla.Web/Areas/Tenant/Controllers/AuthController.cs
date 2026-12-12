@@ -105,12 +105,13 @@ public sealed class AuthController : Controller
         }
 
         // The account is the tenant resolved from the host and the submitted email, whether or not such a user exists
-        // (WAS-99). A cooling-down account gets the page of the per-network limit, before any database read.
+        // (WAS-99). A cooling-down account gets the page of the per-network limit, before any tenant database read; when the
+        // backoff cannot be read (CentralDb), the login is refused with 503 without checking the password.
         var account = AuthenticationAccount.Tenant(tenant.Id, model.Email);
         var clientNetwork = AuthenticationRateLimiting.ClientNetwork(HttpContext);
         var backoff = await _backoff.TryBeginAsync(account, clientNetwork, ct);
         if (!backoff.Allowed)
-            return WebAuthenticationRateLimiting.AccountCoolingDown(this, model, AuthenticationRateLimitPolicies.TenantLogin, backoff);
+            return WebAuthenticationRateLimiting.AccountNotAllowed(this, model, AuthenticationRateLimitPolicies.TenantLogin, backoff);
 
         var session = await _authValidation.ValidateAsync(tenant.Id, model.Email, model.Password, ct);
         if (session is null)
