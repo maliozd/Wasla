@@ -8,7 +8,9 @@
 # Central Admin, the first tenant and the initial backup come before the first start).
 #
 # The archive comes from deploy/linux/publish-release.ps1 and contains web/, api/, worker/, cli/, RELEASE and
-# migrate-before-start.sh. A release directory is never overwritten; a failed gate leaves the services stopped.
+# migrate-before-start.sh. A release directory is never overwritten, and it is created only after the release's gate
+# has passed: a failed gate leaves the services stopped and no release directory, so the same command, with the same
+# archive and commit, can run again once the failed databases are fixed (WAS-278).
 set -euo pipefail
 
 root=${WASLA_ROOT:-/opt/wasla}
@@ -46,10 +48,6 @@ chown -R root:wasla "$incoming"
 find "$incoming" -type d -exec chmod 0750 {} +
 find "$incoming" -type f -exec chmod 0640 {} +
 chmod 0750 "$incoming/migrate-before-start.sh"
-mv -T "$incoming" "$dest"
-trap - EXIT
-chmod 0750 "$dest"
-printf 'Installed %s\n' "$dest"
 
 # -e: empty on a first install (readlink -f would name the missing link itself, recorded as release "current").
 previous=$(readlink -e "$root/current" 2>/dev/null || true)
@@ -57,14 +55,20 @@ previous=$(readlink -e "$root/current" 2>/dev/null || true)
 # Stop the previous version before migrating: some migrations require it (docs/operations/deployment.md).
 systemctl stop "${services[@]}"
 
-# migrate-central, migrate-all-tenants, migration-status --require-current; any failure stops the rollout here.
-if ! "$root/bin/wasla-cli" --operator --release "$dest" --gate; then
-  printf '\nThe migration gate failed. Web, Api and Worker stay stopped; %s still points at %s.\n' \
+# migrate-central, migrate-all-tenants, migration-status --require-current with the CLI of the extracted archive; any
+# failure stops the rollout here. The EXIT trap then removes the extracted archive, so no release directory is left.
+if ! "$root/bin/wasla-cli" --operator --release "$incoming" --gate; then
+  printf '\nThe migration gate failed. Web, Api and Worker stay stopped; %s still points at %s, and no release directory was created.\n' \
     "$root/current" "${previous:-nothing}" >&2
-  printf 'Fix the failed databases and run this command again, or restore from backup (see the runbook).\n' >&2
-  printf 'Do not start the previous version unless this release'"'"'s migrations are known to be compatible with it.\n' >&2
+  printf 'Migrations that already ran stay applied. Fix the failed databases and run this command again with the same archive and commit: the gate applies only what is still pending.\n' >&2
+  printf 'The previous version starts only while its own migration-status --require-current exits 0, that is while none of this release'"'"'s migrations is applied; otherwise finish forward or restore from backup (see the runbook).\n' >&2
   exit 1
 fi
+
+mv -T "$incoming" "$dest" || die "$dest could not be created after the gate; current is unchanged and the services stay stopped." 1
+trap - EXIT
+chmod 0750 "$dest"
+printf 'Installed %s\n' "$dest"
 
 [[ -z "$previous" ]] || printf '%s\n' "$(basename "$previous")" > "$root/previous-release"
 ln -sfn "releases/$sha" "$root/current.new"
