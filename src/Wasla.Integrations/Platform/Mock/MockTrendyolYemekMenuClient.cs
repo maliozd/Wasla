@@ -91,7 +91,9 @@ public sealed class MockTrendyolYemekMenuClient : IPlatformMenuClient
                 x.Product.Name,
                 x.Product.Tags.Has(MockFoodTag.Offal) ? PlatformSaleStatus.Passive : PlatformSaleStatus.Active,
                 x.Product.Course == MockCourse.Salad ? saladIngredientIds : [],
-                groupIds.Contains(GroupId(x.Product.Modifiers)) ? [GroupId(x.Product.Modifiers)] : []))
+                groupIds.Contains(GroupId(x.Product.Modifiers)) ? [GroupId(x.Product.Modifiers)] : [],
+                // The demo menu's price, as the real client passes the platform's selling price.
+                Price: x.Product.Price))
             .ToList();
 
         var sections = Enum.GetValues<MockCourse>()

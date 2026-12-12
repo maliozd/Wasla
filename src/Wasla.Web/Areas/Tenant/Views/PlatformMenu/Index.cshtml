@@ -29,6 +29,10 @@
             filterAll = L["PlatformMenu.Filter.All", "{0}"].Value,
             filterPassive = L["PlatformMenu.Filter.Passive", "{0}"].Value,
             filterInProgress = L["PlatformMenu.Filter.InProgress", "{0}"].Value,
+            filterUncertain = L["PlatformMenu.Filter.Uncertain", "{0}"].Value,
+            filterDrifted = L["PlatformMenu.Filter.Drifted", "{0}"].Value,
+            requestsCount = L["PlatformMenu.Requests.Count", "{0}"].Value,
+            uncertainShort = L["PlatformMenu.UncertainShort"].Value,
             productAnnouncement = L["PlatformMenu.ProductAnnouncement", "{0}", "{1}"].Value
         }
     };
@@ -37,8 +41,15 @@
     {
         (Value: "all", Key: "PlatformMenu.Filter.All", Count: Model.ProductCount),
         (Value: "passive", Key: "PlatformMenu.Filter.Passive", Count: Model.PassiveCount),
-        (Value: "in-progress", Key: "PlatformMenu.Filter.InProgress", Count: Model.InProgressCount)
+        (Value: "in-progress", Key: "PlatformMenu.Filter.InProgress", Count: Model.InProgressCount),
+        (Value: "uncertain", Key: "PlatformMenu.Filter.Uncertain", Count: Model.UncertainCount),
+        (Value: "drifted", Key: "PlatformMenu.Filter.Drifted", Count: Model.DriftedCount)
     };
+    var followed = Model.FollowedRequests;
+
+    // A followed request's line: its badges, then what was asked and when ("Requested: take off sale (14:12)").
+    string RequestState(Wasla.Web.Models.PlatformManagement.PlatformMenuViewModel.MenuProduct p) =>
+        string.Join(" · ", p.Badges.Select(b => L[b.ResourceKey].Value).Append(p.RequestText).Where(t => !string.IsNullOrEmpty(t)));
 }
 
 <div class="wasla-menu" data-platform-menu>
@@ -93,7 +104,7 @@
                     <span class="wasla-menu__read-at"><time datetime="@Model.ReadAtIso">@Model.ReadAtText</time></span>
                 }
             </p>
-            <a class="wasla-btn wasla-btn--quiet wasla-menu__refresh" href="@Model.RefreshUrl">
+            <a class="wasla-btn wasla-btn--quiet wasla-menu__refresh" href="@Model.RefreshUrl" data-menu-reread>
                 <i class="bi bi-arrow-clockwise" aria-hidden="true"></i>
                 <span>@L["PlatformMenu.Refresh"]</span>
             </a>
@@ -111,6 +122,42 @@
 
     @if (Model.HasMenu)
     {
+        @* Figma Ö1: the requests being followed, closed at first so the first products stay on a phone's first screen. Its
+           count is the real number of requests still followed; the platform's name and each request show when it opens.
+           A request that ends while the page is open stays listed with its result, so what the operator followed does
+           not vanish; the count follows. *@
+        <details class="wasla-menu__requests wasla-surface" data-menu-requests hidden="@(followed.Count == 0)">
+            <summary class="wasla-menu__requests-summary">
+                <i class="bi bi-stopwatch wasla-menu__requests-icon" aria-hidden="true"></i>
+                <span class="wasla-menu__requests-title">@L["PlatformMenu.Requests.Title"]</span>
+                <span class="wasla-menu__requests-count" data-menu-requests-count>@L["PlatformMenu.Requests.Count", followed.Count]</span>
+                <i class="bi bi-chevron-down wasla-menu__requests-chevron" aria-hidden="true"></i>
+            </summary>
+            <div class="wasla-menu__requests-body">
+                <p class="wasla-menu__requests-note">@L["PlatformMenu.Requests.Note"]</p>
+                <p class="wasla-menu__requests-platform"><bdi>@Model.PlatformName</bdi></p>
+                <ul class="wasla-menu__requests-list" data-menu-requests-list>
+                    @foreach (var p in followed)
+                    {
+                        <li data-request-product="@p.ProductId">
+                            <a class="wasla-menu__request-link" href="#@p.DomId" data-request-link>
+                                <span class="wasla-menu__request-name"><bdi>@p.Name</bdi></span>
+                                <span class="wasla-menu__request-state" data-request-state>@RequestState(p)</span>
+                            </a>
+                        </li>
+                    }
+                </ul>
+            </div>
+        </details>
+        <template data-menu-request-template>
+            <li data-request-product="">
+                <a class="wasla-menu__request-link" href="#" data-request-link>
+                    <span class="wasla-menu__request-name"><bdi data-request-name></bdi></span>
+                    <span class="wasla-menu__request-state" data-request-state></span>
+                </a>
+            </li>
+        </template>
+
         <div class="wasla-menu__toolbar wasla-surface">
             <div class="wasla-menu__search">
                 <label class="form-label" for="platformMenuSearch">@L["PlatformMenu.Search", Model.PlatformName]</label>
@@ -121,6 +168,18 @@
                            aria-describedby="platformMenuCount"
                            data-menu-search />
                 </div>
+            </div>
+            @* One category or all of them; it works together with the search and the "Show" choice. *@
+            @* The chosen option names itself ("Kategori · Çorbalar"), as Figma's selector does; the label is read, not shown. *@
+            <div class="wasla-menu__category">
+                <label class="visually-hidden" for="platformMenuCategory">@L["PlatformMenu.Category"]</label>
+                <select id="platformMenuCategory" class="form-select" aria-describedby="platformMenuCount" data-menu-category>
+                    <option value="" selected>@L["PlatformMenu.Category.All"]</option>
+                    @foreach (var title in Model.Sections.Select(s => s.Title).Distinct(StringComparer.Ordinal))
+                    {
+                        <option value="@title">@L["PlatformMenu.Category.Option", title]</option>
+                    }
+                </select>
             </div>
             @* Which products to show, by what the platform last showed and by a command under way. The counts follow
                the rows; the rows shown change only when the user changes the choice or the search. *@
@@ -150,6 +209,10 @@
             </div>
         }
 
+        @* Figma Ö1-D1: the list, and the chosen product's details beside it on a wide screen or from the bottom on a narrower
+           one (one element: Bootstrap's responsive offcanvas). *@
+        <div class="wasla-menu__layout">
+        <div class="wasla-menu__list">
         <p class="wasla-surface wasla-empty wasla-empty__title" data-menu-no-matches hidden>@L["PlatformMenu.NoMatches"]</p>
 
         @if (Model.ProductCount > 0)
@@ -165,12 +228,16 @@
                 </div>
                 @foreach (var menuSection in Model.Sections)
                 {
-                    <section class="wasla-menu__section" aria-labelledby="@menuSection.DomId-title" data-menu-section>
+                    @* A category opens and closes by its heading's button (open at first); each on its own. *@
+                    <section class="wasla-menu__section" aria-labelledby="@menuSection.DomId-title" data-menu-section
+                             data-section-title="@menuSection.Title">
                         <div class="wasla-menu__section-head">
-                            <h2 class="wasla-menu__section-title" id="@menuSection.DomId-title"><bdi>@menuSection.Title</bdi></h2>
-                            <span class="wasla-menu__section-count">@L["PlatformMenu.SectionCount", menuSection.Products.Count]</span>
+                            <h2 class="wasla-menu__section-title" id="@menuSection.DomId-title">
+                                <button type="button" class="wasla-menu__section-toggle" aria-expanded="true"
+                                        aria-controls="@menuSection.DomId-products" data-section-toggle><bdi>@menuSection.Title</bdi><span class="wasla-menu__section-count">@L["PlatformMenu.SectionCount", menuSection.Products.Count]</span><i class="bi bi-chevron-down wasla-menu__section-chevron" aria-hidden="true"></i></button>
+                            </h2>
                         </div>
-                        <ul class="wasla-menu__products">
+                        <ul class="wasla-menu__products" id="@menuSection.DomId-products" data-section-products>
                             @foreach (var p in menuSection.Products)
                             {
                                 <li class="wasla-menu__product" id="@p.DomId"
@@ -181,9 +248,14 @@
                                     data-read-at="@p.ReadAtIso"
                                     data-key="@p.IdempotencyKey"
                                     data-free-option-warning="@p.FreeOptionWarning"
+                                    data-badges="@p.BadgeKinds"
                                     data-in-progress="@(p.InProgress ? "true" : null)">
                                     <div class="wasla-menu__product-main">
-                                        <p class="wasla-menu__product-name" id="@p.DomId-name"><bdi>@p.Name</bdi></p>
+                                        <p class="wasla-menu__product-name" id="@p.DomId-name">
+                                            <button type="button" class="wasla-menu__product-open" data-product-open
+                                                    aria-controls="platformMenuDetail"
+                                                    aria-label="@L["PlatformMenu.Detail.OpenLabel", p.Name]"><bdi>@p.Name</bdi></button>
+                                        </p>
                                         @if (p.Description is not null)
                                         {
                                             <p class="wasla-menu__product-description"><bdi>@p.Description</bdi></p>
@@ -196,7 +268,19 @@
                                             </p>
                                         }
                                     </div>
-                                    <p class="wasla-menu__price" data-product-price>@p.Price</p>
+                                    @* The platform's selling price. None reported shows a dash, read as "no price"; a reported
+                                       ₺0,00 is a price and shows as one. *@
+                                    <p class="wasla-menu__price" data-product-price data-price="@(p.Price is null ? "none" : p.PriceIsZero ? "zero" : "set")"
+                                       data-price-text="@p.Price">
+                                        @if (p.Price is null)
+                                        {
+                                            <span aria-hidden="true">—</span><span class="visually-hidden">@L["PlatformMenu.PriceUnknown"]</span>
+                                        }
+                                        else
+                                        {
+                                            @p.Price
+                                        }
+                                    </p>
                                     <div class="wasla-menu__state">
                                         <span class="wasla-status wasla-menu__status wasla-menu__status--@p.StatusToken" data-product-status>
                                             <span class="wasla-status__dot" aria-hidden="true"></span>
@@ -226,9 +310,21 @@
                                             <span>@L["PlatformMenu.TakeOffSale"]</span>
                                         </button>
                                         <p class="wasla-menu__hint" aria-hidden="true">@L["PlatformMenu.InProgressHint"]</p>
+                                        @* After an uncertain result: read the menu from the platform again. A link, so it can
+                                           only read (GET); a new request is the row's own button, with its own rules. *@
+                                        <a class="wasla-btn wasla-menu__reread" href="@Model.RefreshUrl"
+                                           aria-label="@L["PlatformMenu.RereadLabel", p.Name]"
+                                           data-product-reread data-menu-reread
+                                           hidden="@(!p.HasBadge(PlatformCommandBadgeKind.ResultUncertain))">
+                                            <i class="bi bi-arrow-clockwise" aria-hidden="true"></i>
+                                            <span>@L["PlatformMenu.Reread"]</span>
+                                        </a>
                                     </div>
+                                    @* An uncertain result reads short in the row; its full message is in the details (and is
+                                       what is announced). *@
+                                    @{ var shortUncertain = p.ProgressMessage is not null && !p.InProgress && p.HasBadge(PlatformCommandBadgeKind.ResultUncertain); }
                                     <p class="wasla-menu__message@(p.ProgressMessage is null ? "" : " wasla-menu__message--" + p.ProgressTone)" id="@p.DomId-message"
-                                       data-product-message hidden="@(p.ProgressMessage is null)">@p.ProgressMessage</p>
+                                       data-product-message data-full-message="@p.ProgressMessage" hidden="@(p.ProgressMessage is null)">@(shortUncertain ? L["PlatformMenu.UncertainShort"].Value : p.ProgressMessage)</p>
                                 </li>
                             }
                         </ul>
@@ -236,6 +332,65 @@
                 }
             </div>
         }
+        </div>
+
+        @if (Model.ProductCount > 0)
+        {
+            @* The chosen product's details (Figma Ö1-D1): what its row says, larger, with the same action and the same rules.
+               The script fills it from the row, as text, whenever the row changes; it never says more than the row. The
+               comparison with other platforms is a later slice. Below xl it is a sheet from the bottom, opened by a
+               product's name; from xl up it stands beside the list. *@
+            <aside class="offcanvas-xl offcanvas-bottom wasla-menu__detail" id="platformMenuDetail" tabindex="-1"
+                   aria-labelledby="platformMenuDetailHeading" data-menu-detail>
+                <div class="offcanvas-header wasla-menu__detail-head">
+                    <p class="offcanvas-title wasla-menu__detail-heading" id="platformMenuDetailHeading">@L["PlatformMenu.Detail.Title"]</p>
+                    <button type="button" class="btn-close d-xl-none" data-bs-dismiss="offcanvas" data-bs-target="#platformMenuDetail"
+                            aria-label="@L["PlatformMenu.Detail.Close"]"></button>
+                </div>
+                <div class="offcanvas-body wasla-menu__detail-body">
+                    <p class="wasla-menu__detail-empty" data-detail-empty>@L["PlatformMenu.Detail.Empty"]</p>
+                    <div class="wasla-menu__detail-content" data-detail-content hidden>
+                        <p class="wasla-menu__detail-section"><bdi data-detail-section></bdi></p>
+                        <h2 class="wasla-menu__detail-name" tabindex="-1" data-detail-name-heading><bdi data-detail-name></bdi></h2>
+                        <p class="wasla-menu__detail-description"><bdi data-detail-description></bdi></p>
+                        <p class="wasla-menu__detail-price" data-detail-price></p>
+                        <section class="wasla-menu__detail-read" aria-labelledby="platformMenuDetailRead">
+                            <p class="wasla-menu__detail-label" id="platformMenuDetailRead">@L["PlatformMenu.Detail.Read", Model.PlatformName]</p>
+                            <div class="wasla-menu__detail-state">
+                                <span class="wasla-status wasla-menu__status" data-detail-status>
+                                    <span class="wasla-status__dot" aria-hidden="true"></span>
+                                    <span data-detail-status-label></span>
+                                </span>
+                                <span class="wasla-menu__read" data-detail-read></span>
+                            </div>
+                            <span class="wasla-menu__badges wasla-menu__detail-badges" data-detail-badges></span>
+                            <p class="wasla-menu__request" data-detail-request></p>
+                        </section>
+                        <p class="wasla-menu__warning" data-detail-warning hidden>
+                            <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
+                            <span data-detail-warning-text></span>
+                        </p>
+                        <p class="wasla-menu__message" id="platformMenuDetailMessage" data-detail-message hidden></p>
+                        <div class="wasla-menu__detail-actions">
+                            <button type="button" class="wasla-btn wasla-btn--quiet" data-detail-action="active">
+                                <span>@L["PlatformMenu.PutOnSale"]</span>
+                            </button>
+                            <button type="button" class="wasla-btn wasla-btn--quiet wasla-menu__take-off" data-detail-action="passive">
+                                <span>@L["PlatformMenu.TakeOffSale"]</span>
+                            </button>
+                            <a class="wasla-btn wasla-menu__reread" href="@Model.RefreshUrl" data-detail-reread data-menu-reread hidden>
+                                <i class="bi bi-arrow-clockwise" aria-hidden="true"></i>
+                                <span>@L["PlatformMenu.Reread"]</span>
+                            </a>
+                        </div>
+                        <p class="wasla-menu__detail-hint" data-detail-hint="progress" hidden>@L["PlatformMenu.InProgressHint"]</p>
+                        <p class="wasla-menu__detail-hint" data-detail-hint="passive" hidden>@L["PlatformMenu.Detail.HintTakeOff"]</p>
+                        <p class="wasla-menu__detail-hint" data-detail-hint="active" hidden>@L["PlatformMenu.Detail.HintPutOn"]</p>
+                    </div>
+                </div>
+            </aside>
+        }
+        </div>
     }
 </div>
 

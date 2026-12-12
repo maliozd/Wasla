@@ -6988,7 +6988,8 @@ body.wasla-orders-live-display .wasla-live-groups .btn.wasla-live-screen-card__d
   gap: 0.35rem;
 }
 
-.wasla-menu .wasla-menu__badges .wasla-command-badges > li > .badge[data-command-badge] {
+.wasla-menu .wasla-menu__badges .wasla-command-badges > li > .badge[data-command-badge],
+.wasla-menu .wasla-menu__badges .wasla-command-badges > li > .badge[data-detail-badge] {
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
@@ -7004,36 +7005,42 @@ body.wasla-orders-live-display .wasla-live-groups .btn.wasla-live-screen-card__d
   white-space: normal;
 }
 
-.wasla-menu .wasla-menu__badges .badge[data-command-badge]::before {
+.wasla-menu .wasla-menu__badges .badge[data-command-badge]::before,
+.wasla-menu .wasla-menu__badges .badge[data-detail-badge]::before {
   content: var(--wasla-menu-badge-mark);
   font-family: "bootstrap-icons";
   font-weight: normal;
   line-height: 1;
 }
 
-.wasla-menu .wasla-menu__badges .badge[data-command-badge="Verifying"] {
+.wasla-menu .wasla-menu__badges .badge[data-command-badge="Verifying"],
+.wasla-menu .wasla-menu__badges .badge[data-detail-badge="Verifying"] {
   --wasla-menu-badge-mark: "\F130";
 }
 
-.wasla-menu .wasla-menu__badges .badge[data-command-badge="AwaitingVerification"] {
+.wasla-menu .wasla-menu__badges .badge[data-command-badge="AwaitingVerification"],
+.wasla-menu .wasla-menu__badges .badge[data-detail-badge="AwaitingVerification"] {
   --wasla-menu-badge-bg: var(--wasla-warning-soft);
   --wasla-menu-badge-text: var(--wasla-menu-warning-text);
   --wasla-menu-badge-mark: "\F597";
 }
 
-.wasla-menu .wasla-menu__badges .badge[data-command-badge="ResultUncertain"] {
+.wasla-menu .wasla-menu__badges .badge[data-command-badge="ResultUncertain"],
+.wasla-menu .wasla-menu__badges .badge[data-detail-badge="ResultUncertain"] {
   --wasla-menu-badge-bg: var(--wasla-warning-soft);
   --wasla-menu-badge-text: var(--wasla-menu-warning-text);
   --wasla-menu-badge-mark: "\F33B";
 }
 
-.wasla-menu .wasla-menu__badges .badge[data-command-badge="Failed"] {
+.wasla-menu .wasla-menu__badges .badge[data-command-badge="Failed"],
+.wasla-menu .wasla-menu__badges .badge[data-detail-badge="Failed"] {
   --wasla-menu-badge-bg: var(--wasla-danger-soft);
   --wasla-menu-badge-text: var(--wasla-danger);
   --wasla-menu-badge-mark: "\F623";
 }
 
-.wasla-menu .wasla-menu__badges .badge[data-command-badge="NotSupported"] {
+.wasla-menu .wasla-menu__badges .badge[data-command-badge="NotSupported"],
+.wasla-menu .wasla-menu__badges .badge[data-detail-badge="NotSupported"] {
   --wasla-menu-badge-bg: var(--wasla-surface-muted);
   --wasla-menu-badge-text: var(--wasla-text-secondary);
   --wasla-menu-badge-mark: "\F567";
@@ -7143,7 +7150,7 @@ body.wasla-orders-live-display .wasla-live-groups .btn.wasla-live-screen-card__d
 }
 
 /* Too narrow for the table: the price goes under the name and the column names go. */
-@container wasla-menu (max-width: 56rem) {
+@container wasla-menu (max-width: 41rem) {
   .wasla-menu__columns {
     display: none;
   }
@@ -7253,5 +7260,614 @@ body.wasla-orders-live-display .wasla-live-groups .btn.wasla-live-screen-card__d
 
   .wasla-menu__hint {
     text-align: start;
+  }
+}
+
+/* Figma Öneri 1, first slice (Ö1-D1): the requests being followed, chips for the "Show" choice and a denser list. */
+.wasla-menu__requests {
+  margin-bottom: var(--wasla-space-4);
+  overflow: hidden;
+  background: color-mix(in srgb, var(--wasla-warning-soft) 55%, var(--wasla-surface));
+}
+
+.wasla-menu__requests-summary {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem 0.6rem;
+  min-height: 2.9rem;
+  padding: 0.55rem var(--wasla-menu-inset);
+  color: var(--wasla-text);
+  cursor: pointer;
+  list-style: none;
+}
+
+.wasla-menu__requests-summary::-webkit-details-marker {
+  display: none;
+}
+
+.wasla-menu__requests-summary:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 2px var(--wasla-focus);
+}
+
+.wasla-menu__requests-icon {
+  color: var(--wasla-menu-warning-text);
+}
+
+.wasla-menu__requests-title {
+  font-size: 0.9rem;
+  font-weight: 650;
+}
+
+.wasla-menu__requests-count {
+  color: var(--wasla-text-secondary);
+  font-size: 0.85rem;
+}
+
+.wasla-menu__requests-chevron {
+  margin-inline-start: auto;
+  color: var(--wasla-text-secondary);
+}
+
+.wasla-menu__requests[open] .wasla-menu__requests-chevron {
+  transform: rotate(180deg);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .wasla-menu__requests-chevron {
+    transition: transform var(--wasla-transition);
+  }
+}
+
+.wasla-menu__requests-body {
+  padding: 0 var(--wasla-menu-inset) var(--wasla-space-4);
+}
+
+.wasla-menu__requests-note {
+  margin: 0 0 var(--wasla-space-3);
+  color: var(--wasla-text-secondary);
+  font-size: 0.8rem;
+}
+
+.wasla-menu__requests-platform {
+  margin: 0 0 var(--wasla-space-2);
+  color: var(--wasla-text-secondary);
+  font-size: 0.78rem;
+  font-weight: 650;
+}
+
+.wasla-menu__requests-list {
+  display: grid;
+  gap: var(--wasla-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.wasla-menu .wasla-menu__request-link {
+  display: grid;
+  gap: 0.15rem;
+  padding: 0.6rem 0.8rem;
+  border: 1px solid var(--wasla-border);
+  border-radius: var(--wasla-radius-md);
+  background: var(--wasla-surface);
+  color: var(--wasla-text);
+  text-decoration: none;
+}
+
+.wasla-menu .wasla-menu__request-link:hover {
+  background: var(--wasla-surface-muted);
+}
+
+.wasla-menu__request-link:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--wasla-focus);
+}
+
+.wasla-menu .wasla-menu__request-name {
+  color: var(--wasla-text);
+  font-size: 0.9rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.wasla-menu__request-state {
+  color: var(--wasla-menu-warning-text);
+  font-size: 0.8rem;
+  overflow-wrap: anywhere;
+}
+
+/* A row reached from a request's link takes the focus; its ring is the row's own outline. */
+.wasla-menu__product:focus-visible {
+  outline: 2px solid var(--wasla-focus);
+  outline-offset: -2px;
+}
+
+/* The "Show" choice as chips: one choice at a time, still radios for the keyboard. */
+.wasla-menu .wasla-menu__filter-options {
+  gap: 0.4rem;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.wasla-menu .wasla-menu__filter-option {
+  min-height: 2.25rem;
+  padding: 0 0.85rem;
+  border-color: var(--wasla-border);
+  border-radius: 999px;
+  background: var(--wasla-surface);
+}
+
+.wasla-menu .btn-check:checked + .wasla-menu__filter-option {
+  border-color: var(--wasla-accent-border);
+  background: var(--wasla-accent-soft);
+}
+
+/* A denser list than before (Figma Ö1): more products on a screen, the same order of things in each row. */
+.wasla-menu .wasla-menu__product {
+  padding-block: 0.8rem;
+}
+
+.wasla-menu .wasla-menu__product-name {
+  font-size: 0.95rem;
+}
+
+/* Read again after an uncertain result: a quiet link beside the row's action, never mistaken for a new request. */
+.wasla-menu .wasla-menu__actions .wasla-menu__reread {
+  min-height: 2.25rem;
+  padding-inline: 0.5rem;
+  border-color: transparent;
+  background: none;
+  color: var(--wasla-text);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.wasla-menu .wasla-menu__actions .wasla-menu__reread:hover,
+.wasla-menu .wasla-menu__actions .wasla-menu__reread:focus-visible {
+  background: var(--wasla-surface-muted);
+}
+
+/* A phone: the requests stay one line until opened, the choice scrolls sideways in one row, and the toolbar's labels are
+   read but not shown, so the first products reach the first screen. */
+@container wasla-menu (max-width: 40rem) {
+  .wasla-menu__requests-summary,
+  .wasla-menu__requests-body {
+    --wasla-menu-inset: var(--wasla-space-4);
+  }
+
+  .wasla-menu__toolbar {
+    gap: var(--wasla-space-3);
+    padding-block: var(--wasla-space-3);
+  }
+
+  .wasla-menu__toolbar .form-label,
+  .wasla-menu__filter > legend {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  .wasla-menu .wasla-menu__filter-options {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding: 3px;
+    margin: -3px;
+    scrollbar-width: none;
+  }
+
+  .wasla-menu .wasla-menu__filter-option {
+    flex: none;
+  }
+
+  .wasla-menu .wasla-menu__actions > .wasla-menu__reread {
+    flex: 1 1 100%;
+  }
+}
+
+/* Figma Ö1-D1: the chosen product's details. From xl up they stand beside the list; below it they are a sheet from the
+   bottom (Bootstrap's offcanvas-xl). The list is a container of its own, so its rows measure the list, not the page. */
+.wasla-menu__list {
+  container: wasla-menu / inline-size;
+  min-width: 0;
+}
+
+@media (min-width: 1200px) {
+  .wasla-menu__layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 25rem;
+    gap: var(--wasla-space-4);
+    align-items: start;
+  }
+
+  .wasla-menu .wasla-menu__detail {
+    position: sticky;
+    top: var(--wasla-space-4);
+  }
+}
+
+.wasla-menu .wasla-menu__detail-body {
+  flex-direction: column;
+}
+
+/* The card the details sit on: the surface itself on a wide page, inside the sheet below it. */
+.wasla-menu .wasla-menu__detail-empty,
+.wasla-menu .wasla-menu__detail-content {
+  width: 100%;
+  padding: var(--wasla-space-5);
+  border: 1px solid var(--wasla-border);
+  border-radius: var(--wasla-radius-lg);
+  background: var(--wasla-surface);
+}
+
+.wasla-menu .wasla-menu__detail-empty {
+  margin: 0;
+  color: var(--wasla-text-secondary);
+  font-size: 0.875rem;
+}
+
+.wasla-menu__detail-content[hidden],
+.wasla-menu__detail-empty[hidden] {
+  display: none !important;
+}
+
+.wasla-menu__detail-section {
+  margin: 0 0 0.2rem;
+  color: var(--wasla-text-secondary);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.wasla-menu__detail-name {
+  margin: 0;
+  color: var(--wasla-text);
+  font-size: 1.2rem;
+  font-weight: 700;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.wasla-menu__detail-name:focus {
+  outline: none;
+}
+
+.wasla-menu__detail-name:focus-visible {
+  outline: 2px solid var(--wasla-focus);
+  outline-offset: 2px;
+  border-radius: var(--wasla-radius-sm);
+}
+
+.wasla-menu__detail-description {
+  margin: 0.3rem 0 0;
+  color: var(--wasla-text-secondary);
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+
+.wasla-menu__detail-price {
+  margin: 0.5rem 0 0;
+  color: var(--wasla-text);
+  font-size: 1.1rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* What the platform showed, apart, on a quieter surface. */
+.wasla-menu__detail-read {
+  display: grid;
+  gap: 0.5rem;
+  margin-top: var(--wasla-space-4);
+  padding: var(--wasla-space-3) var(--wasla-space-4);
+  border-radius: var(--wasla-radius-md);
+  background: var(--wasla-surface-muted);
+}
+
+.wasla-menu__detail-label {
+  margin: 0;
+  color: var(--wasla-text-secondary);
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.wasla-menu__detail-state {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.6rem;
+}
+
+.wasla-menu .wasla-menu__detail-badges:not(:has(li)) {
+  display: none;
+}
+
+.wasla-menu__detail-read .wasla-menu__request {
+  margin: 0;
+}
+
+.wasla-menu__detail-content > .wasla-menu__warning,
+.wasla-menu__detail-content > .wasla-menu__message {
+  margin-top: var(--wasla-space-3);
+}
+
+.wasla-menu__detail-actions {
+  display: grid;
+  gap: var(--wasla-space-2);
+  margin-top: var(--wasla-space-4);
+}
+
+.wasla-menu .wasla-menu__detail-actions .wasla-btn {
+  width: 100%;
+  min-height: 2.75rem;
+  justify-content: center;
+}
+
+.wasla-menu .wasla-menu__detail-actions .wasla-btn--quiet {
+  background: var(--wasla-surface);
+  color: var(--wasla-text);
+}
+
+.wasla-menu .wasla-menu__detail-actions .wasla-menu__take-off:hover,
+.wasla-menu .wasla-menu__detail-actions .wasla-menu__take-off:focus-visible {
+  border-color: var(--wasla-danger);
+  color: var(--wasla-danger);
+}
+
+.wasla-menu .wasla-menu__detail-actions .wasla-btn[aria-disabled="true"] {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.wasla-menu .wasla-menu__detail-actions .wasla-menu__reread {
+  border-color: transparent;
+  background: none;
+  color: var(--wasla-text);
+  font-weight: 600;
+}
+
+.wasla-menu__detail-hint {
+  margin: var(--wasla-space-2) 0 0;
+  color: var(--wasla-text-secondary);
+  font-size: 0.8rem;
+  line-height: 1.45;
+}
+
+/* The product's name opens its details: a button that reads as the name. */
+.wasla-menu .wasla-menu__product-open {
+  display: inline;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.wasla-menu .wasla-menu__product-open:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
+.wasla-menu .wasla-menu__product-open:focus-visible {
+  outline: 2px solid var(--wasla-focus);
+  outline-offset: 2px;
+  border-radius: var(--wasla-radius-sm);
+}
+
+/* The product shown in the details: a tint and an accent edge; aria-current says it to assistive technology. */
+.wasla-menu .wasla-menu__product.is-selected {
+  background: color-mix(in srgb, var(--wasla-accent) 7%, transparent);
+  box-shadow: inset 3px 0 0 var(--wasla-accent);
+}
+
+[dir="rtl"] .wasla-menu .wasla-menu__product.is-selected {
+  box-shadow: inset -3px 0 0 var(--wasla-accent);
+}
+
+/* Below xl: the sheet. */
+@media (max-width: 1199.98px) {
+  .wasla-menu .wasla-menu__detail.offcanvas-xl {
+    --bs-offcanvas-height: auto;
+    max-height: 88vh;
+    border-top-left-radius: var(--wasla-radius-lg);
+    border-top-right-radius: var(--wasla-radius-lg);
+    background: var(--wasla-bg, var(--wasla-surface-muted));
+  }
+
+  .wasla-menu .wasla-menu__detail-head {
+    padding: var(--wasla-space-3) var(--wasla-space-4);
+  }
+
+  .wasla-menu__detail-heading {
+    margin: 0;
+    color: var(--wasla-text-secondary);
+    font-size: 0.85rem;
+    font-weight: 600;
+  }
+
+  .wasla-menu .wasla-menu__detail-body {
+    padding: 0 var(--wasla-space-4) var(--wasla-space-4);
+    overflow-y: auto;
+  }
+
+  .wasla-menu .wasla-menu__detail-empty,
+  .wasla-menu .wasla-menu__detail-content {
+    padding: var(--wasla-space-4);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wasla-menu .wasla-menu__detail.offcanvas-xl {
+    transition: none !important;
+  }
+}
+
+/* Figma Ö1-D1 proportions: the list's columns as the design draws them (product, price, status, action), close
+   together, so a product's name does not stand far from its status. */
+.wasla-menu__list {
+  --wasla-menu-columns: minmax(9rem, 1.15fr) 5.25rem minmax(11rem, 1fr) 9rem;
+}
+
+.wasla-menu__list .wasla-menu__columns,
+.wasla-menu__list .wasla-menu__product {
+  column-gap: var(--wasla-space-3);
+}
+
+/* A category's heading opens and closes it: a button with its name, its count and a chevron that turns. */
+.wasla-menu .wasla-menu__section-head {
+  padding-block: 0;
+}
+
+.wasla-menu .wasla-menu__section-title {
+  flex: 1 1 100%;
+  min-width: 0;
+  margin: 0;
+}
+
+.wasla-menu .wasla-menu__section-toggle {
+  display: flex;
+  align-items: baseline;
+  gap: 0.15rem 0.6rem;
+  width: 100%;
+  padding: 0.65rem 0;
+  border: 0;
+  background: none;
+  color: var(--wasla-text);
+  font: inherit;
+  font-size: 0.95rem;
+  font-weight: 600;
+  text-align: start;
+  cursor: pointer;
+}
+
+.wasla-menu .wasla-menu__section-toggle > bdi {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.wasla-menu .wasla-menu__section-toggle:focus-visible {
+  outline: 2px solid var(--wasla-focus);
+  outline-offset: -2px;
+  border-radius: var(--wasla-radius-sm);
+}
+
+.wasla-menu .wasla-menu__section-toggle .wasla-menu__section-count {
+  font-weight: 400;
+}
+
+.wasla-menu__section-chevron {
+  align-self: center;
+  margin-inline-start: auto;
+  color: var(--wasla-text-secondary);
+}
+
+.wasla-menu__section-toggle[aria-expanded="false"] .wasla-menu__section-chevron {
+  transform: rotate(-90deg);
+}
+
+[dir="rtl"] .wasla-menu__section-toggle[aria-expanded="false"] .wasla-menu__section-chevron {
+  transform: rotate(90deg);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .wasla-menu__section-chevron {
+    transition: transform var(--wasla-transition);
+  }
+}
+
+/* The category beside the search. */
+.wasla-menu__category {
+  flex: 0 1 12rem;
+  min-width: 0;
+}
+
+.wasla-menu__category .form-select {
+  min-height: var(--wasla-control-h);
+  font-size: 0.9rem;
+}
+
+/* The requests' summary stays one line while closed: its words shorten before they wrap. */
+.wasla-menu .wasla-menu__requests-summary {
+  flex-wrap: nowrap;
+  min-width: 0;
+}
+
+.wasla-menu .wasla-menu__requests-title,
+.wasla-menu .wasla-menu__requests-count {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wasla-menu .wasla-menu__requests-count {
+  flex: 0 1 auto;
+}
+
+/* No price reported reads as a dash; a reported ₺0,00 is a price like any other. */
+.wasla-menu__price[data-price="none"],
+.wasla-menu__detail-price[data-price="none"] {
+  color: var(--wasla-text-secondary);
+  font-weight: 500;
+}
+
+@container wasla-menu (max-width: 40rem) {
+  .wasla-menu__category {
+    flex: 1 1 100%;
+  }
+
+}
+
+/* Figma Ö1-D1: search, category and the "Show" chips on one line where they fit, as the design draws them. Their labels
+   are read by assistive technology (each control keeps its label element), not shown. */
+.wasla-menu .wasla-menu__toolbar {
+  align-items: center;
+  gap: var(--wasla-space-2) var(--wasla-space-3);
+  padding-block: var(--wasla-space-3);
+}
+
+.wasla-menu .wasla-menu__toolbar .form-label,
+.wasla-menu .wasla-menu__filter > legend {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.wasla-menu .wasla-menu__search {
+  flex: 0 1 15rem;
+}
+
+.wasla-menu .wasla-menu__category {
+  flex: 0 1 11.5rem;
+}
+
+.wasla-menu .wasla-menu__filter {
+  flex: 1 1 auto;
+}
+
+.wasla-menu .wasla-menu__count {
+  flex: 1 0 100%;
+  margin-inline-start: 0;
+  padding-bottom: 0;
+}
+
+@container wasla-menu (max-width: 40rem) {
+  .wasla-menu .wasla-menu__search,
+  .wasla-menu .wasla-menu__category,
+  .wasla-menu .wasla-menu__filter {
+    flex-basis: 100%;
   }
 }

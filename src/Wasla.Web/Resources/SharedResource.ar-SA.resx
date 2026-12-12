@@ -4236,7 +4236,7 @@
   <data name="PlatformMenu.Filter" xml:space="preserve"><value>عرض</value></data>
   <data name="PlatformMenu.Filter.All" xml:space="preserve"><value>الكل ({0})</value></data>
   <data name="PlatformMenu.Filter.Passive" xml:space="preserve"><value>غير متاح للبيع ({0})</value></data>
-  <data name="PlatformMenu.Filter.InProgress" xml:space="preserve"><value>طلب قيد التنفيذ ({0})</value></data>
+  <data name="PlatformMenu.Filter.InProgress" xml:space="preserve"><value>بانتظار التحقق ({0})</value></data>
   <data name="PlatformMenu.NoFilterMatches" xml:space="preserve"><value>لا توجد منتجات لعرضها لهذا الاختيار.</value></data>
   <data name="PlatformMenu.Column.Product" xml:space="preserve"><value>المنتج</value></data>
   <data name="PlatformMenu.Column.Price" xml:space="preserve"><value>السعر</value></data>
@@ -5130,8 +5130,8 @@
   <data name="PlatformManagement.Branch.RequestedAt" xml:space="preserve"><value>وقت الطلب</value></data>
   <data name="PlatformManagement.Branch.OpenAction" xml:space="preserve"><value>افتح الفرع</value></data>
   <data name="PlatformManagement.Branch.CloseAction" xml:space="preserve"><value>أغلق الفرع</value></data>
-  <data name="PlatformManagement.Branch.CloseConfirmTitle" xml:space="preserve"><value>هل تريد إغلاق الفرع على المنصة؟</value></data>
-  <data name="PlatformManagement.Branch.CloseConfirmBody" xml:space="preserve"><value>أثناء إغلاق الفرع لا تُرسل هذه المنصة طلبات جديدة. تستمر الطلبات المستلمة ومزامنة الطلبات في العمل.</value></data>
+  <data name="PlatformManagement.Branch.CloseConfirmTitle" xml:space="preserve"><value>هل تريد إغلاق {1} أمام الطلبات على {0}؟</value></data>
+  <data name="PlatformManagement.Branch.CloseConfirmBody" xml:space="preserve"><value>أثناء إغلاق الفرع لا تُرسل هذه المنصة طلبات جديدة. لا تتغير الحالة على المنصات الأخرى. تستمر الطلبات المستلمة ومزامنة الطلبات في العمل.</value></data>
   <data name="PlatformManagement.Branch.ConfirmStale" xml:space="preserve"><value>تغيّرت بطاقة الفرع أثناء فتح هذه النافذة. أغلقها وتحقّق من الحالة الحالية.</value></data>
   <data name="PlatformManagement.Branch.Hours" xml:space="preserve"><value>ساعات العمل الأسبوعية</value></data>
   <data name="PlatformManagement.Branch.HoursReadOnly" xml:space="preserve"><value>تُقرأ من المنصة؛ لا يمكن تغييرها هنا.</value></data>
@@ -5173,4 +5173,28 @@
   <data name="Navigation.Group.SetupAndSettings" xml:space="preserve">
     <value>التهيئة والإعدادات</value>
   </data>
+  <data name="PlatformManagement.Branch.CloseConfirmTitlePlatform" xml:space="preserve"><value>هل تريد إغلاق الفرع أمام الطلبات على {0}؟</value></data>
+  <data name="PlatformManagement.List.Caption" xml:space="preserve"><value>المنصات</value></data>
+  <data name="PlatformManagement.List.Platform" xml:space="preserve"><value>المنصة</value></data>
+  <data name="PlatformManagement.List.TodayUnknown" xml:space="preserve"><value>لم تُقرأ</value></data>
+  <data name="PlatformManagement.List.Note" xml:space="preserve"><value>يُطلب التأكيد قبل إغلاق الفرع؛ ويُرسل فتحه مباشرة. يُتحقق من كل نتيجة بإعادة القراءة من المنصة.</value></data>
+  <data name="PlatformMenu.Filter.Uncertain" xml:space="preserve"><value>النتيجة غير مؤكدة ({0})</value></data>
+  <data name="PlatformMenu.Filter.Drifted" xml:space="preserve"><value>تغيّر خارج Wasla ({0})</value></data>
+  <data name="PlatformMenu.Requests.Title" xml:space="preserve"><value>الطلبات قيد المتابعة</value></data>
+  <data name="PlatformMenu.Requests.Count" xml:space="preserve"><value>الطلبات: {0}</value></data>
+  <data name="PlatformMenu.Requests.Note" xml:space="preserve"><value>الطلبات التي ما زال التحقق منها جارياً أو بقيت نتيجتها غير مؤكدة. اضغط اسم المنتج للانتقال إليه.</value></data>
+  <data name="PlatformMenu.Reread" xml:space="preserve"><value>إعادة القراءة</value></data>
+  <data name="PlatformMenu.RereadLabel" xml:space="preserve"><value>إعادة القراءة: {0} (تُقرأ القائمة من المنصة ولا يُرسل أي طلب)</value></data>
+  <data name="PlatformMenu.Detail.Title" xml:space="preserve"><value>تفاصيل المنتج</value></data>
+  <data name="PlatformMenu.Detail.Empty" xml:space="preserve"><value>اضغط اسم منتج لعرض تفاصيله.</value></data>
+  <data name="PlatformMenu.Detail.OpenLabel" xml:space="preserve"><value>{0}: عرض التفاصيل</value></data>
+  <data name="PlatformMenu.Detail.Close" xml:space="preserve"><value>إغلاق تفاصيل المنتج</value></data>
+  <data name="PlatformMenu.Detail.Read" xml:space="preserve"><value>الحالة المقروءة من قائمة {0}</value></data>
+  <data name="PlatformMenu.Detail.HintTakeOff" xml:space="preserve"><value>يُطلب التأكيد قبل إيقاف البيع. تظهر النتيجة هنا بعد إعادة القراءة من المنصة.</value></data>
+  <data name="PlatformMenu.Detail.HintPutOn" xml:space="preserve"><value>تُرسل إتاحة البيع مباشرة. تظهر النتيجة هنا بعد إعادة القراءة من المنصة.</value></data>
+  <data name="PlatformMenu.Category" xml:space="preserve"><value>الفئة</value></data>
+  <data name="PlatformMenu.Category.All" xml:space="preserve"><value>الفئة · الكل</value></data>
+  <data name="PlatformMenu.Category.Option" xml:space="preserve"><value>الفئة · {0}</value></data>
+  <data name="PlatformMenu.PriceUnknown" xml:space="preserve"><value>لم تُبلغ المنصة عن سعر</value></data>
+  <data name="PlatformMenu.UncertainShort" xml:space="preserve"><value>لم تؤكد المنصة التغيير؛ تُعرض آخر حالة مقروءة.</value></data>
 </root>

@@ -4236,7 +4236,7 @@
   <data name="PlatformMenu.Filter" xml:space="preserve"><value>Show</value></data>
   <data name="PlatformMenu.Filter.All" xml:space="preserve"><value>All ({0})</value></data>
   <data name="PlatformMenu.Filter.Passive" xml:space="preserve"><value>Off sale ({0})</value></data>
-  <data name="PlatformMenu.Filter.InProgress" xml:space="preserve"><value>Request under way ({0})</value></data>
+  <data name="PlatformMenu.Filter.InProgress" xml:space="preserve"><value>Awaiting verification ({0})</value></data>
   <data name="PlatformMenu.NoFilterMatches" xml:space="preserve"><value>No products to show for this choice.</value></data>
   <data name="PlatformMenu.Column.Product" xml:space="preserve"><value>Product</value></data>
   <data name="PlatformMenu.Column.Price" xml:space="preserve"><value>Price</value></data>
@@ -5130,8 +5130,8 @@
   <data name="PlatformManagement.Branch.RequestedAt" xml:space="preserve"><value>Requested at</value></data>
   <data name="PlatformManagement.Branch.OpenAction" xml:space="preserve"><value>Open the branch</value></data>
   <data name="PlatformManagement.Branch.CloseAction" xml:space="preserve"><value>Close the branch</value></data>
-  <data name="PlatformManagement.Branch.CloseConfirmTitle" xml:space="preserve"><value>Close the branch on the platform?</value></data>
-  <data name="PlatformManagement.Branch.CloseConfirmBody" xml:space="preserve"><value>While the branch is closed, this platform sends no new orders. Orders already received and order sync keep working.</value></data>
+  <data name="PlatformManagement.Branch.CloseConfirmTitle" xml:space="preserve"><value>Close {1} to orders on {0}?</value></data>
+  <data name="PlatformManagement.Branch.CloseConfirmBody" xml:space="preserve"><value>While the branch is closed, this platform sends no new orders. The status on other platforms does not change. Orders already received and order sync keep working.</value></data>
   <data name="PlatformManagement.Branch.ConfirmStale" xml:space="preserve"><value>The branch card changed while this dialog was open. Close it and check the current status.</value></data>
   <data name="PlatformManagement.Branch.Hours" xml:space="preserve"><value>Weekly working hours</value></data>
   <data name="PlatformManagement.Branch.HoursReadOnly" xml:space="preserve"><value>Read from the platform; they cannot be changed here.</value></data>
@@ -5173,4 +5173,28 @@
   <data name="Navigation.Group.SetupAndSettings" xml:space="preserve">
     <value>Setup and settings</value>
   </data>
+  <data name="PlatformManagement.Branch.CloseConfirmTitlePlatform" xml:space="preserve"><value>Close the branch to orders on {0}?</value></data>
+  <data name="PlatformManagement.List.Caption" xml:space="preserve"><value>Platforms</value></data>
+  <data name="PlatformManagement.List.Platform" xml:space="preserve"><value>Platform</value></data>
+  <data name="PlatformManagement.List.TodayUnknown" xml:space="preserve"><value>Not read</value></data>
+  <data name="PlatformManagement.List.Note" xml:space="preserve"><value>Closing the branch asks first; opening it is sent at once. Every result is verified by reading the platform again.</value></data>
+  <data name="PlatformMenu.Filter.Uncertain" xml:space="preserve"><value>Result uncertain ({0})</value></data>
+  <data name="PlatformMenu.Filter.Drifted" xml:space="preserve"><value>Changed outside Wasla ({0})</value></data>
+  <data name="PlatformMenu.Requests.Title" xml:space="preserve"><value>Requests being followed</value></data>
+  <data name="PlatformMenu.Requests.Count" xml:space="preserve"><value>Requests: {0}</value></data>
+  <data name="PlatformMenu.Requests.Note" xml:space="preserve"><value>Requests still being verified or whose result is uncertain. Press a product's name to go to it.</value></data>
+  <data name="PlatformMenu.Reread" xml:space="preserve"><value>Read again</value></data>
+  <data name="PlatformMenu.RereadLabel" xml:space="preserve"><value>Read again: {0} (reads the menu from the platform, sends no request)</value></data>
+  <data name="PlatformMenu.Detail.Title" xml:space="preserve"><value>Product details</value></data>
+  <data name="PlatformMenu.Detail.Empty" xml:space="preserve"><value>Press a product's name to see its details.</value></data>
+  <data name="PlatformMenu.Detail.OpenLabel" xml:space="preserve"><value>{0}: show details</value></data>
+  <data name="PlatformMenu.Detail.Close" xml:space="preserve"><value>Close the product details</value></data>
+  <data name="PlatformMenu.Detail.Read" xml:space="preserve"><value>Status read from the {0} menu</value></data>
+  <data name="PlatformMenu.Detail.HintTakeOff" xml:space="preserve"><value>Taking it off sale asks first. The result shows here once the platform is read again.</value></data>
+  <data name="PlatformMenu.Detail.HintPutOn" xml:space="preserve"><value>Putting it on sale is sent at once. The result shows here once the platform is read again.</value></data>
+  <data name="PlatformMenu.Category" xml:space="preserve"><value>Category</value></data>
+  <data name="PlatformMenu.Category.All" xml:space="preserve"><value>Category · All</value></data>
+  <data name="PlatformMenu.Category.Option" xml:space="preserve"><value>Category · {0}</value></data>
+  <data name="PlatformMenu.PriceUnknown" xml:space="preserve"><value>No price reported</value></data>
+  <data name="PlatformMenu.UncertainShort" xml:space="preserve"><value>The platform did not confirm the change; the last status read is shown.</value></data>
 </root>

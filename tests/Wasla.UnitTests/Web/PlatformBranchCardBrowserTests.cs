@@ -107,11 +107,25 @@ public sealed class PlatformBranchCardBrowserTests : IAsyncLifetime
         Assert.True(await browser.EvaluateAsync<bool>("!!document.querySelector('a.nav-link.active[href=\"/platform-management\"]')", ct),
             "The sidebar does not lead to the page.");
 
-        // Keyboard: Enter on Close opens the confirmation; Escape closes it, sends nothing and gives focus back.
+        // Figma Ö1-D1 on a wide page: the platforms list beside the card repeats what the card shows, and holds no action.
+        var platformName = Resource("tr-TR", "Orders.PlatformTrendyolGo");
+        var row = await RowAsync(browser, ct);
+        Assert.True(row.GetProperty("shown").GetBoolean(), $"The platforms list is not shown at 1440 px: {row}");
+        Assert.Equal(Resource("tr-TR", "PlatformManagement.Branch.Open"), row.GetProperty("state").GetString());
+        Assert.Equal("Kadıköy", row.GetProperty("branch").GetString());
+        Assert.Equal(row.GetProperty("cardTime").GetString(), row.GetProperty("time").GetString());
+        Assert.Equal(row.GetProperty("todayCell").GetString(), row.GetProperty("today").GetString());
+        Assert.Equal(0, row.GetProperty("actions").GetInt32());
+        Assert.True(row.GetProperty("besideCard").GetBoolean(), $"The card is not beside the list: {row}");
+        Assert.Equal([Resource("tr-TR", "PlatformManagement.Branch.HoursDay"), platformName], row.GetProperty("hoursHead").EnumerateArray().Select(h => h.GetString()));
+
+        // Keyboard: Enter on Close opens the confirmation, titled with the platform and the branch the platform reported;
+        // Escape closes it, sends nothing and gives focus back.
         await FocusAsync(browser, "[data-branch-action=\"close\"]", ct);
         await browser.PressKeyAsync("Enter", shift: false, ct);
         var dialog = await DialogAsync(browser, ct);
-        Assert.Equal(Resource("tr-TR", "PlatformManagement.Branch.CloseConfirmTitle"), dialog.GetProperty("title").GetString());
+        Assert.Equal(string.Format(Resource("tr-TR", "PlatformManagement.Branch.CloseConfirmTitle"), platformName, "Kadıköy"), dialog.GetProperty("title").GetString());
+        Assert.Contains("Diğer platformların durumu değişmez.", dialog.GetProperty("body").GetString(), StringComparison.Ordinal);
         Assert.Equal(Resource("tr-TR", "PlatformManagement.Branch.CloseConfirmBody"), dialog.GetProperty("body").GetString());
         Assert.Equal(Resource("tr-TR", "PlatformManagement.Branch.CloseAction"), dialog.GetProperty("confirm").GetString());
         Assert.Equal("cancel", dialog.GetProperty("focused").GetString());
@@ -133,6 +147,8 @@ public sealed class PlatformBranchCardBrowserTests : IAsyncLifetime
         Assert.Equal(["open"], Actions(card));
         Assert.Equal(1, await PostsAsync(browser, ct));
         Assert.Equal(1, _store.Writes);
+        // The list's row follows the command's answer, not only a read.
+        Assert.Equal(Resource("tr-TR", "PlatformManagement.Branch.Closed"), (await RowAsync(browser, ct)).GetProperty("state").GetString());
         Assert.True(await browser.WaitForAsync("document.activeElement && document.activeElement.hasAttribute('data-branch-title')", TimeSpan.FromSeconds(5), ct),
             "Focus was lost when Close went away.");
         await WaitAnnouncedAsync(browser, Resource("tr-TR", "PlatformManagement.Command.VerifiedClosed"), ct);
@@ -688,7 +704,9 @@ public sealed class PlatformBranchCardBrowserTests : IAsyncLifetime
         await FocusAsync(browser, "[data-branch-action=\"close\"]", ct);
         await browser.PressKeyAsync("Enter", shift: false, ct);
         var dialog = await DialogAsync(browser, ct);
-        Assert.Equal(Resource("ar-SA", "PlatformManagement.Branch.CloseConfirmTitle"), dialog.GetProperty("title").GetString());
+        Assert.Equal(
+            string.Format(Resource("ar-SA", "PlatformManagement.Branch.CloseConfirmTitle"), Resource("ar-SA", "Orders.PlatformTrendyolGo"), "فرع كاديكوي"),
+            dialog.GetProperty("title").GetString());
         Assert.Equal("فرع كاديكوي", dialog.GetProperty("identity").GetString());
         await AcceptAsync(browser, ct);
         await WaitObservedAsync(browser, "Closed", ct);
@@ -757,6 +775,32 @@ public sealed class PlatformBranchCardBrowserTests : IAsyncLifetime
                 })(),
                 following: (card.querySelector('[data-branch-status]').getAttribute('data-branch-follow-url') || '') !== '',
                 days: card.querySelectorAll('[data-branch-day]').length
+              };
+            })()
+            """, ct);
+
+    // The platforms list's row (Figma Ö1-D1) beside the card, and what the card itself shows, to compare.
+    private static async Task<JsonElement> RowAsync(HeadlessChromium browser, CancellationToken ct) =>
+        await browser.EvaluateAsync<JsonElement>("""
+            (() => {
+              const card = document.querySelector('[data-branch-card][data-read-url]:not([data-read-url=\"\"])');
+              const list = card.querySelector('[data-branch-list]');
+              const panel = card.querySelector('.wasla-branch-card');
+              const text = el => el ? el.textContent.replace(/\s+/g, ' ').trim() : '';
+              const today = card.querySelector('[data-branch-hours-slot] [aria-current="date"]');
+              const l = list.getBoundingClientRect();
+              const p = panel.getBoundingClientRect();
+              return {
+                shown: getComputedStyle(list).display !== 'none' && l.width > 0,
+                besideCard: Math.abs(l.top - p.top) < 2 && (document.documentElement.dir === 'rtl' ? p.right <= l.left + 1 : l.right <= p.left + 1),
+                state: text(list.querySelector('[data-branch-row-state]')),
+                branch: text(list.querySelector('[data-branch-row-name]')),
+                time: text(list.querySelector('[data-branch-row-time]')),
+                cardTime: text(card.querySelector('[data-branch-observed-at]')),
+                today: text(list.querySelector('[data-branch-row-today]')),
+                todayCell: today ? text(today.closest('tr').querySelector('td')) : '',
+                actions: list.querySelectorAll('button, a, [data-branch-action]').length,
+                hoursHead: Array.from(card.querySelectorAll('[data-branch-hours-slot] thead th')).map(text)
               };
             })()
             """, ct);

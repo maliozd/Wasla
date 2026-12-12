@@ -43,8 +43,8 @@ public sealed class PlatformMenuWebTests
         var html = await (await owner.GetAsync(fixture.MenuPath)).Content.ReadAsStringAsync(Ct);
 
         Assert.Equal(1, fixture.Menu.Reads);
-        Assert.Contains("<bdi>Soups</bdi></h2>", html);
-        Assert.Contains("<bdi>Drinks</bdi></h2>", html);
+        Assert.Contains("<bdi>Soups</bdi>", html);
+        Assert.Contains("<bdi>Drinks</bdi>", html);
         Assert.Equal("active", Row(html, "101").Status);
         Assert.Equal("passive", Row(html, "102").Status);
         Assert.Equal("unknown", Row(html, "103").Status);
@@ -446,6 +446,52 @@ public sealed class PlatformMenuWebTests
         Assert.DoesNotContain("aria-disabled", RowHtml(page, "101"), StringComparison.Ordinal);
         Assert.Equal(1, fixture.Menu.Writes);
     }
+
+    /// <summary>
+    /// Figma Ö1-D1: the requests being followed are listed above the menu with their real count, from the stored commands
+    /// only; an uncertain result says so in its row with the time of the read its status comes from, and only it offers Read
+    /// again, a link to the page's fresh read. The "Show" choice counts uncertain results and changes made outside Wasla.
+    /// </summary>
+    [Fact]
+    public async Task TheRequestsBeingFollowed_HaveTheirRealCount_AndOnlyAnUncertainResultOffersReadAgain()
+    {
+        await using var fixture = await Fixture.StartAsync();
+        using var owner = await fixture.SignInAsync(UserRole.Owner);
+
+        // Nothing followed: the list is not shown and counts nothing.
+        var none = await (await owner.GetAsync(fixture.MenuPath)).Content.ReadAsStringAsync(Ct);
+        Assert.Empty(FollowedProducts(none));
+        Assert.Contains("data-menu-requests hidden=\"hidden\"", none, StringComparison.Ordinal);
+
+        fixture.SeedState("102", PlatformTargetReconciliation.Unknown, PlatformTargetStatus.Active, "STORE-1", PlatformCommandStatus.Unknown);
+        // A failed command of an earlier store is neither this store's nor followed.
+        fixture.SeedState("103", PlatformTargetReconciliation.Failed, PlatformTargetStatus.Active, "STORE-OLD", PlatformCommandStatus.Failed);
+        var html = await (await owner.GetAsync(fixture.MenuPath)).Content.ReadAsStringAsync(Ct);
+
+        Assert.Equal(["102"], FollowedProducts(html));
+        Assert.DoesNotContain("data-menu-requests hidden", html, StringComparison.Ordinal);
+        Assert.Contains("data-menu-requests-count>Requests: 1</span>", html, StringComparison.Ordinal);
+        Assert.Contains("Result uncertain · Requested: put on sale (", WebUtility.HtmlDecode(html), StringComparison.Ordinal);
+
+        var uncertain = RowHtml(html, "102");
+        Assert.Contains("data-badges=\"ResultUncertain\"", uncertain, StringComparison.Ordinal);
+        Assert.Contains("Result uncertain: the platform did not confirm the change.", WebUtility.HtmlDecode(uncertain), StringComparison.Ordinal);
+        Assert.Matches("data-product-read[^>]*>read ", uncertain);
+        Assert.Matches($"<a class=\"wasla-btn wasla-menu__reread\" href=\"{Regex.Escape(fixture.MenuPath)}\\?refresh=true\"", uncertain);
+        Assert.DoesNotMatch("data-product-reread[^>]*\\shidden=", uncertain);
+        Assert.Matches("data-product-reread[^>]*\\shidden=\"hidden\"", RowHtml(html, "101"));
+        // The product's name opens its details; the details' panel is on the page, filled by the script from the rows.
+        Assert.Contains("data-product-open", uncertain, StringComparison.Ordinal);
+        Assert.Contains("id=\"platformMenuDetail\"", html, StringComparison.Ordinal);
+
+        Assert.Contains("Result uncertain (1)", html, StringComparison.Ordinal);
+        Assert.Contains("Changed outside Wasla (0)", html, StringComparison.Ordinal);
+        Assert.Contains("Awaiting verification (0)", html, StringComparison.Ordinal);
+        Assert.Equal(0, fixture.Menu.Writes);
+    }
+
+    private static IReadOnlyList<string> FollowedProducts(string html) =>
+        Regex.Matches(html, "data-request-product=\"([^\"]+)\"").Select(m => m.Groups[1].Value).ToList();
 
     [Fact]
     public async Task TheCheck_TakesAValidProductId_AndAnswersOnlyTheTenantsOwnConnection()
