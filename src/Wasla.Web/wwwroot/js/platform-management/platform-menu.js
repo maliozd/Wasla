@@ -616,11 +616,25 @@
     });
   }
 
+  // A product is chosen from anywhere on its row or card: its name, price, status or the space between them. The row's
+  // own controls (Put on sale, Take off sale, Read again) only do their own work, and selecting the row's text to copy it
+  // chooses nothing. By keyboard the name is the one way in: it takes the focus to the details beside the list, and back to
+  // the name when the sheet closes. A mouse or a finger leaves the focus where it was beside the list.
+  const rowControls = "a, button, input, select, textarea, label, summary, [role='button']";
+
   root.addEventListener("click", function (ev) {
-    const open = ev.target.closest ? ev.target.closest("[data-product-open]") : null;
-    if (!open || !root.contains(open)) return;
-    const row = open.closest("[data-menu-product]");
-    if (row) select(row, { focus: true, open: true, trigger: open });
+    const target = ev.target;
+    if (!target || !target.closest) return;
+    const row = target.closest("[data-menu-product]");
+    if (!row || !root.contains(row)) return;
+    const open = target.closest("[data-product-open]");
+    if (!open) {
+      const control = target.closest(rowControls);
+      if (control && row.contains(control)) return;
+      const selection = global.getSelection ? global.getSelection() : null;
+      if (selection && !selection.isCollapsed && row.contains(selection.anchorNode)) return;
+    }
+    select(row, { focus: ev.detail === 0, open: true, trigger: open || row.querySelector("[data-product-open]") });
   });
 
   // --- Read again and Refresh keep the page's context: the search, the choice and the product being looked at go with

@@ -1070,6 +1070,116 @@ public sealed class PlatformMenuBrowserTests
         Assert.Null(host.ServerErrors);
     }
 
+    /// <summary>
+    /// A product is chosen from anywhere on its row or card: the space between its parts, its name, its price or its
+    /// status, by mouse; by keyboard its name still takes Enter and Space. On a wide screen the details beside the list
+    /// follow; on a phone the sheet opens. The row's own actions only do their own work: Put on sale sends, Take off sale
+    /// asks, Read again reads, and none of them chooses the product or opens the details.
+    /// </summary>
+    [Theory]
+    [InlineData("tr-TR", "light", 1440)]
+    [InlineData("ar-SA", "dark", 390)]
+    public async Task AProductIsChosenFromAnywhereOnItsRow_AndItsActionsOnlyDoTheirOwnWork(string culture, string theme, int width)
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var label = $"{culture} {theme} {width}px";
+        var sheet = width < 1200;
+        var menu = Menu();
+        await using var host = await StartHostAsync(menu, ct);
+        var path = $"/platform-management/connections/{await ConnectionIdAsync(host, ct):D}/menu";
+        await using var browser = await OpenAsync(host, path, culture, width, theme, ct,
+            extraScript: "window.__sheets = 0; document.addEventListener('show.bs.offcanvas', function () { window.__sheets++; });");
+
+        static string Row(string id) => $"[data-product-id=\"{id}\"]";
+        const string Chosen = "[document.querySelector('[data-menu-product][aria-current=\"true\"]')?.dataset.productId, document.querySelector('[data-detail-name]').textContent].join('|')";
+        const string SheetShown = "getComputedStyle(document.querySelector('[data-menu-detail]')).visibility === 'visible'";
+
+        async Task ChooseAsync(string id, string part, bool keyboard = false)
+        {
+            var target = part.Length == 0 ? Row(id) : $"{Row(id)} {part}";
+            if (keyboard)
+            {
+                await FocusAsync(browser, target, ct);
+                await browser.PressKeyAsync(" ", shift: false, ct);
+            }
+            else
+            {
+                await ClickOnAsync(browser, target, emptySpace: part.Length == 0, label, ct);
+            }
+
+            Assert.True(await browser.WaitForAsync($"{Chosen} === {Js($"{id}|{Names[id]}")}" + (sheet ? $" && {SheetShown} && document.activeElement && document.activeElement.hasAttribute('data-detail-name-heading')" : string.Empty), Wait, ct),
+                $"{label}: {(part.Length == 0 ? "the row's empty space" : part)} did not choose {id}: {await browser.EvaluateAsync<string>(Chosen, ct)}. {host.ServerErrors}");
+            if (!sheet)
+            {
+                // Beside the list, the keyboard takes the focus to the details; a mouse click leaves it where it was.
+                Assert.Equal(keyboard, await browser.EvaluateAsync<bool>(
+                    "!!document.activeElement && document.activeElement.hasAttribute('data-detail-name-heading')", ct));
+                return;
+            }
+
+            await browser.PressKeyAsync("Escape", shift: false, ct);
+            Assert.True(await browser.WaitForAsync(
+                    $"!({SheetShown}) && document.activeElement === document.querySelector({Js($"{Row(id)} [data-product-open]")})", Wait, ct),
+                $"{label}: the sheet for {id} did not close and give the focus to the product's name.");
+        }
+
+        // ---- Chosen from anywhere on the row: its empty space, its name, its price, its status; Space on the name ------
+        await ChooseAsync("p-soup", string.Empty);
+        await ChooseAsync("p-cola", "[data-product-open]");
+        await ChooseAsync("p-soup", "[data-product-open]", keyboard: true);
+        await ChooseAsync("p-ayran", "[data-product-price]");
+        await ChooseAsync("p-icli", "[data-product-status]");
+        var sheets = await browser.EvaluateAsync<int>("window.__sheets", ct);
+        Assert.Equal(sheet ? 5 : 0, sheets);
+
+        async Task StillChosenAsync(string after)
+        {
+            Assert.Equal($"p-icli|{Names["p-icli"]}", await browser.EvaluateAsync<string>(Chosen, ct));
+            Assert.Equal(sheets, await browser.EvaluateAsync<int>("window.__sheets", ct));
+            Assert.False(sheet && await browser.EvaluateAsync<bool>(SheetShown, ct), $"{label}: {after} opened the details.");
+        }
+
+        // ---- Put on sale sends, and only that ------------------------------------------------------------------------
+        await ClickOnAsync(browser, $"{Row("p-cola")} [data-product-action=\"active\"]", emptySpace: false, label, ct);
+        Assert.True(await browser.WaitForAsync($"document.querySelector({Js(Row("p-cola"))}).dataset.status === 'active'", Wait, ct),
+            $"{label}: Put on sale did not put Cola on sale. {host.ServerErrors}");
+        await StillChosenAsync("Put on sale");
+        Assert.Equal(["p-cola:Active"], Writes(menu));
+
+        // ---- Take off sale asks, and only that; Cancel sends nothing -------------------------------------------------
+        await ClickOnAsync(browser, $"{Row("p-ayran")} [data-product-action=\"passive\"]", emptySpace: false, label, ct);
+        Assert.True(await browser.WaitForAsync("window.__shown === 1", Wait, ct), $"{label}: Take off sale did not ask first.");
+        await StillChosenAsync("Take off sale");
+        await browser.PressKeyAsync("Escape", shift: false, ct);
+        Assert.True(await browser.WaitForAsync("window.__hidden === 1 && !document.body.classList.contains('modal-open')", Wait, ct),
+            $"{label}: Escape did not close the dialog.");
+        await StillChosenAsync("Cancel");
+        Assert.Equal(["p-cola:Active"], Writes(menu));
+
+        // ---- Read again reads, and only that: after an uncertain result, its link carries the page's context -----------
+        menu.OnWrite = (_, _, _) => Task.FromResult(PlatformCommandTestKit.TimedOut);
+        await ClickOnAsync(browser, $"{Row("p-soup")} [data-product-action=\"passive\"]", emptySpace: false, label, ct);
+        await ConfirmByKeyboardAsync(browser, shownBefore: 1, label, ct);
+        Assert.True(await browser.WaitForAsync($"document.querySelector({Js(Row("p-soup"))}).querySelector('[data-command-badge=\"AwaitingVerification\"]') !== null", Wait, ct),
+            $"{label}: the request did not wait for verification. {host.ServerErrors}");
+        await OverdueAsWithoutAWorkerAsync(host, "p-soup", ct);
+        const string soupReread = "[data-product-id=\"p-soup\"] [data-product-reread]";
+        Assert.True(await browser.WaitForAsync($"!document.querySelector({Js(soupReread)}).hidden", Wait, ct),
+            $"{label}: Read again was not offered after the uncertain result. {host.ServerErrors}");
+        await StillChosenAsync("the uncertain result");
+        // The page would read the menu again; this test stays on the page to see what the click did.
+        await browser.EvaluateAsync<bool>($"(document.querySelector({Js(soupReread)}).addEventListener('click', e => e.preventDefault(), {{ once: true }}), true)", ct);
+        await ClickOnAsync(browser, soupReread, emptySpace: false, label, ct);
+        var href = await browser.EvaluateAsync<string>($"document.querySelector({Js(soupReread)}).getAttribute('href')", ct);
+        Assert.Contains("product=p-soup", href);
+        Assert.Contains("at=product", href);
+        await StillChosenAsync("Read again");
+        Assert.Equal(["p-cola:Active", "p-soup:Passive"], Writes(menu));
+        Assert.False(await browser.EvaluateAsync<bool>("document.documentElement.scrollWidth > document.documentElement.clientWidth", ct),
+            $"{label}: the page scrolls sideways.");
+        Assert.Null(host.ServerErrors);
+    }
+
     // The "Show" choice follows the system's motion preference, as the Live Screen's practice countdown does: the chosen
     // option fades in only under "no-preference". Under "reduce" nothing on the menu screen moves, and the choice still
     // narrows the rows, its new look in place at once. AdminLTE (from its CDN) already stops every motion on the page
@@ -1756,6 +1866,32 @@ public sealed class PlatformMenuBrowserTests
     }
 
     /// <summary>The dialog opens on Cancel; Tab moves to the confirm button and Enter presses it.</summary>
+    /// <summary>
+    /// A real mouse click on an element, scrolled into view: at its centre, or, for <paramref name="emptySpace"/>, at the
+    /// first point where nothing inside it is on top, so the element itself receives the click.
+    /// </summary>
+    private static async Task ClickOnAsync(HeadlessChromium browser, string selector, bool emptySpace, string label, CancellationToken ct)
+    {
+        var point = await browser.EvaluateAsync<JsonElement>($$"""
+            (() => {
+              const e = document.querySelector({{Js(selector)}});
+              e.scrollIntoView({ block: 'center', behavior: 'instant' });
+              const r = e.getBoundingClientRect();
+              if (!{{(emptySpace ? "true" : "false")}}) {
+                const x = r.left + r.width / 2, y = r.top + r.height / 2;
+                const hit = document.elementFromPoint(x, y);
+                return { found: !!hit && (hit === e || e.contains(hit)), x, y };
+              }
+              for (let y = r.top + 3; y < r.bottom - 3; y += 3)
+                for (let x = r.left + 3; x < r.right - 3; x += 5)
+                  if (document.elementFromPoint(x, y) === e) return { found: true, x, y };
+              return { found: false, x: 0, y: 0 };
+            })()
+            """, ct);
+        Assert.True(point.GetProperty("found").GetBoolean(), $"{label}: nothing to click on at {selector}.");
+        await browser.ClickAtAsync(point.GetProperty("x").GetDouble(), point.GetProperty("y").GetDouble(), ct);
+    }
+
     private static async Task ConfirmByKeyboardAsync(HeadlessChromium browser, int shownBefore, string label, CancellationToken ct)
     {
         Assert.True(await browser.WaitForAsync($"window.__shown === {shownBefore + 1}", Wait, ct), $"{label}: the confirmation did not open.");

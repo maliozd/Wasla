@@ -7871,3 +7871,83 @@ body.wasla-orders-live-display .wasla-live-groups .btn.wasla-live-screen-card__d
     flex-basis: 100%;
   }
 }
+
+/* A product is chosen from anywhere on its row or card; its own buttons and links only do their own work. */
+.wasla-menu .wasla-menu__product {
+  cursor: pointer;
+}
+
+.wasla-menu .wasla-menu__product:not(.is-selected):hover {
+  background: color-mix(in srgb, var(--wasla-text) 3%, transparent);
+}
+
+.wasla-menu .wasla-menu__product .wasla-btn[aria-disabled="true"] {
+  cursor: not-allowed;
+}
+
+/* Denser rows: the name close to its price, and each row only as tall as what it says. */
+.wasla-menu__list {
+  --wasla-menu-columns: minmax(8rem, 11.5rem) 5.25rem minmax(11rem, 1fr) 9rem;
+}
+
+.wasla-menu .wasla-menu__list .wasla-menu__product {
+  row-gap: var(--wasla-space-2);
+  padding-block: 0.6rem;
+}
+
+/* The first line of the name, the price and the status sits level with the middle of the action button. */
+.wasla-menu .wasla-menu__list .wasla-menu__product-main,
+.wasla-menu .wasla-menu__list .wasla-menu__price {
+  margin-top: 0.5rem;
+}
+
+.wasla-menu .wasla-menu__list .wasla-menu__state {
+  gap: 0.3rem 0.5rem;
+  margin-top: 0.45rem;
+}
+
+.wasla-menu .wasla-menu__list .wasla-menu__message {
+  padding: 0.5rem 0.75rem;
+}
+
+@container wasla-menu (max-width: 41rem) {
+  .wasla-menu .wasla-menu__list .wasla-menu__product-main,
+  .wasla-menu .wasla-menu__list .wasla-menu__state {
+    margin-top: 0;
+  }
+
+  .wasla-menu .wasla-menu__list .wasla-menu__price {
+    margin-top: 0.35rem;
+  }
+}
+
+/* The phone card: tighter, with its buttons still a full finger high and its warnings at their reading size. */
+@container wasla-menu (max-width: 40rem) {
+  .wasla-menu .wasla-menu__list .wasla-menu__product {
+    row-gap: 0.4rem;
+    padding-block: 0.7rem;
+  }
+
+  .wasla-menu .wasla-menu__list .wasla-menu__price {
+    margin-top: 0;
+  }
+
+  .wasla-menu .wasla-menu__list .wasla-menu__actions {
+    margin-top: 0.2rem;
+  }
+
+  .wasla-menu .wasla-menu__list .wasla-menu__actions > .wasla-btn {
+    min-height: max(2.75rem, 44px);
+  }
+
+  /* The action and Read again side by side while both fit; each keeps its own full-height target. */
+  .wasla-menu .wasla-menu__list .wasla-menu__actions > .wasla-btn,
+  .wasla-menu .wasla-menu__list .wasla-menu__actions > .wasla-menu__reread {
+    flex: 1 1 9rem;
+  }
+
+  /* The read time and the badge share a line; the request stays on its own. */
+  .wasla-menu .wasla-menu__list .wasla-menu__badges {
+    flex-basis: auto;
+  }
+}
