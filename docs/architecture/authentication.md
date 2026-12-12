@@ -295,13 +295,24 @@ Below the limit nothing changes: Web redirects after a successful login and show
 
 These are the defaults in code; the committed appsettings do not repeat them. `PermitLimit` and `FailureLimit` must be 1–10000 and `Window` between `00:00:01` and `1.00:00:00`. Web and Api refuse to start with any other value, so a typo cannot silently disable the limit. A change takes effect after a restart.
 
+**Environments that set only `PermitLimit`.** `PermitLimit` keeps its WAS-90 meaning: every attempt, successful or not. An environment that sets it (for example `AuthenticationRateLimiting__TenantLogin__PermitLimit=10`) and no `FailureLimit` gets the default `FailureLimit`, so failures stop at the smaller of the two, and successful logins still count against its `PermitLimit`: with 10, the eleventh login in five minutes from one restaurant network is refused even when every one succeeded, exactly as before WAS-99. To get the shift-change behaviour, remove the override, or raise `PermitLimit` (default 60) and set `FailureLimit` with it. The same holds for `CentralAdminLogin` and `ApiCredentialValidation`. `AccountLoginBackoffTests` covers both cases.
+
 Why these defaults: 10 failures per 5 minutes allows at most 120 password guesses per hour per tenant and network, as WAS-90's 10 attempts did. WAS-99 added the separate attempt limit of 60 for successful logins: enough for a restaurant's staff at a shift change, and still a bound on the password verifications and stored login sessions one network can cause with valid credentials. Central Admin has few accounts and more power, so it gets 20 and 5.
+
+**Limitations.**
+
+- *Process-local network limits.* The per-network counters are in each process's memory. Web and Api count separately, a restart clears them, and with several instances of one process behind a load balancer each instance has its own allowance. Up to that many times the limit can then be used. Today Wasla runs one instance of each on one server. The [account backoff](#account-backoff) is shared by every process and survives restarts.
+- *One network for a restaurant.* All users behind one router share the network's failures: a wrong-password flood from inside the restaurant, or ten mistyped passwords in five minutes, refuses that network's logins until the window ends. Successful logins no longer count against it.
+- *Fixed window.* Up to twice the limit can pass in a short burst around a window boundary.
+- *Reverse proxy.* Behind a proxy that is not listed in `TrustedProxies`, every client has the proxy's address, so all users of a tenant share one allowance. See [deployment.md](../operations/deployment.md#reverse-proxy-and-client-address).
+
+**Monitoring:** see [observability.md](../operations/observability.md#authentication-rate-limit-rejections). **Rollback:** raise `PermitLimit`, `FailureLimit` or `AuthenticationBackoff:FreeFailures`, or shorten `Window`, and restart, or deploy the previous release. A limit cannot be set to 0. The network limits persist nothing; the account backoff's tables are described under [Deployment](#deployment-of-the-account-backoff).
 
 ### Account backoff
 
-**Sources:** `IAccountAuthenticationBackoff` (`src/Wasla.Application/Abstractions/Auth/`), `ProcessLocalAccountAuthenticationBackoff` and `AccountAuthenticationBackoffOptions` (`src/Wasla.Infrastructure/Security/RateLimiting/`), called by the tenant and Central Admin login actions and by `POST /api/auth/validate`. Added in WAS-99.
+**Sources:** `IAccountAuthenticationBackoff` (`src/Wasla.Application/Abstractions/Auth/`); `CentralDbAccountAuthenticationBackoff`, `AccountAuthenticationBackoffOptions` and `AuthenticationBackoffCleanup` (`src/Wasla.Infrastructure/Security/RateLimiting/`); the CentralDb tables of migration `AddAuthenticationBackoff`. Called by the tenant and Central Admin login actions and by `POST /api/auth/validate`. Added in WAS-99.
 
-**The account** is the tenant `TenantResolutionMiddleware` resolved from the host (or Central Admin) and the submitted email, trimmed and upper-cased. It never comes from a tenant id in the body. Web tenant login and the Api credential check use the same account for the same tenant and email. An email that belongs to no user, to an inactive user or to a user who typed the wrong password is counted in exactly the same way, so the cooldown says nothing about the account's state.
+**The account** is the tenant `TenantResolutionMiddleware` resolved from the host (or Central Admin) and the submitted email, trimmed and upper-cased. It never comes from a tenant id in the body. Web tenant login and the Api credential check use the same account for the same tenant and email, on every instance. An email that belongs to no user, to an inactive user or to a user who typed the wrong password is counted in exactly the same way, so the cooldown says nothing about the account's state.
 
 **How it counts.** A password check first asks the backoff. An allowed check is counted as a failure at once, so concurrent checks see each other; a verified password takes it back. Every failure is counted twice: for the account (on every network) and for the account on the client network.
 
@@ -312,11 +323,30 @@ Why these defaults: 10 failures per 5 minutes allows at most 120 password guesse
 | 6, 7, 8, 9 | 1, 2, 4, 8 minutes |
 | 10 and more | 15 minutes (the maximum) |
 
-During a cooldown every check of that account is refused before any database read or password verification, also with the right password, and the refusal does not count. A count is forgotten one hour after the account's last failure. There is no lockout: a cooldown is never longer than 15 minutes after the last failure.
+During a cooldown every check of that account is refused before any tenant database read or password verification, also with the right password, and the refusal does not count. A count is forgotten one hour after the account's last failure. There is no lockout: a cooldown is never longer than 15 minutes after the last failure.
 
 **Known networks.** A client network the account signed in from successfully is known for it for 30 days. On a known network the account-wide count does not apply, only the account's own count on that network. Someone who knows an email can therefore keep the account cooling down on networks it never used, but cannot keep its users out at the restaurant they sign in from. A user on a new network (a phone, a new router) waits at most 15 minutes after the attacker's last failure; that is the trade-off for slowing a password guess spread over many networks down to a few per hour.
 
-**Storage.** Every record is keyed by an HMAC-SHA256 under a random per-process key over the audience, the tenant, the email and (for a network record) the client network; the email and the address are never stored or logged. At most 50,000 failure records and 50,000 known networks are kept, each in a size-limited memory cache. A failure record lives at most one hour after its last use and a known network 30 days after its last sign-in. When a cache is full new records are not kept and the cache compacts its oldest entries, so a flood of random emails cannot grow memory; the network limit above still applies to those attempts, and a warning is logged at most every 5 minutes.
+**Storage.** Two CentralDb tables, shared by every Web and Api process and kept across restarts:
+
+| Table | Columns | A row applies until |
+|-------|---------|---------------------|
+| `AuthenticationFailureCounters` | `KeyHash binary(32)` (primary key), `Failures int`, `LastFailureUtc`, `ExpiresAtUtc` (index) | one hour (`FailureMemory`) after its last failure |
+| `AuthenticationKnownNetworks` | `KeyHash binary(32)` (primary key), `LastSignInUtc`, `ExpiresAtUtc` (index) | 30 days (`KnownNetworkLifetime`) after its last sign-in |
+
+`KeyHash` is HMAC-SHA256 over the audience, the tenant, the normalized email and, for a network record, the client network. Its key is derived from `ENCRYPTION_MASTER_KEY` with HKDF-SHA256 for this purpose only (`AccountAuthenticationBackoffKey`), so every Web and Api process derives the same key, no new secret is needed and the encryption key itself is never used. Replacing the master key only starts every count again. No row holds an email, an address or a tenant id, and none is logged.
+
+**Concurrency.** Each check is one short transaction on its own context, under a transaction-owned SQL Server application lock (`sp_getapplock`) on the account's key, so the checks of one account are serialized across every process and concurrent checks never get more than the free failures. A transaction that adds a record, or rewrites an expired one, first takes its table's insert lock and counts the table under it, so concurrent inserts never exceed `MaxFailureRecords` or `MaxKnownNetworkRecords` (50,000 each). When a table is full, up to 100 expired rows are deleted to make room; if none has expired, the new record is not kept. The same happens when the insert lock stays busy for 2 seconds, as in a flood of new records: refusing those logins would let a flood of random emails lock everyone out. Such an attempt is still limited per network, and a Warning is logged at most every 5 minutes per process.
+
+**Cleanup.** Web deletes expired rows every `CleanupInterval` (15 minutes), 500 per transaction under the table's insert lock, 5 minutes after their expiry so that a process whose clock is slightly behind still sees its live rows. Several Web instances may run it; reads already ignore expired rows.
+
+**When CentralDb cannot be used: fail closed.** If the backoff cannot read or write its records (CentralDb unreachable, the tables missing because `migrate-central` has not run, or the account's lock not granted within 5 seconds), the password is not checked and no session is issued:
+
+- *Web tenant and Central Admin login:* the login page again with HTTP 503, `Retry-After: 10`, `Cache-Control: no-store` and the localized `Auth.Login.Unavailable` message (TR, EN, AR, RU) in a `role="alert"` box. The email and the return URL are kept, the password is never echoed, and the page is the same for every email.
+- *Api `POST /api/auth/validate`:* 503 with `Retry-After: 10`, `Cache-Control: no-store` and `{"error":"authentication_unavailable"}`.
+- The refusal uses none of the network's failures, so a CentralDb outage does not leave networks limited afterwards. It is logged as an Error with the account tag and the reason only.
+
+A failure while recording a successful sign-in is logged as a Warning and the sign-in goes on; that attempt's failure simply stays counted. In practice a full CentralDb outage fails earlier, because tenant resolution reads CentralDb on every request.
 
 **Configuration.** Section `AuthenticationBackoff`, validated when Web and Api start:
 
@@ -328,22 +358,16 @@ During a cooldown every check of that account is refused before any database rea
   "FailureMemory": "01:00:00",
   "KnownNetworkLifetime": "30.00:00:00",
   "MaxFailureRecords": 50000,
-  "MaxKnownNetworkRecords": 50000
+  "MaxKnownNetworkRecords": 50000,
+  "CleanupInterval": "00:15:00"
 }
 ```
 
-`FreeFailures` 1–1000, `FirstCooldown` 1 second–1 hour, `MaxCooldown` from `FirstCooldown` to 1 day, `FailureMemory` longer than `MaxCooldown` and at most 7 days, `KnownNetworkLifetime` 1 hour–365 days, each record limit 100–10,000,000. These values are operational defaults, not a product decision; tune them against real traffic.
+`FreeFailures` 1–1000, `FirstCooldown` 1 second–1 hour, `MaxCooldown` from `FirstCooldown` to 1 day, `FailureMemory` longer than `MaxCooldown` and at most 7 days, `KnownNetworkLifetime` 1 hour–365 days, each record limit 100–10,000,000, `CleanupInterval` 1 minute–1 day. These values are operational defaults, not a product decision; tune them against real traffic. A change takes effect after a restart and applies to existing rows from then on.
 
-**Current limit: process memory.** The records are kept in the memory of each process, like the network limit's counters. Web and Api count the same account separately, several instances of one process each count on their own, and a restart forgets every count and every known network. The shared store (CentralDb) needs a schema change that has not been approved yet; it replaces `ProcessLocalAccountAuthenticationBackoff` behind the same interface without changing what the endpoints answer.
+#### Deployment of the account backoff
 
-**Limitations.**
-
-- *Process-local.* Counters and account records are in each process's memory. Web and Api count separately, a restart clears them, and with several instances of one process behind a load balancer each instance has its own allowance. Up to that many times the limit can then be used. Today Wasla runs one instance of each on one server; nothing here is a distributed limit yet ([Account backoff](#account-backoff)).
-- *One network for a restaurant.* All users behind one router share the network's failures: a wrong-password flood from inside the restaurant, or ten mistyped passwords in five minutes, refuses that network's logins until the window ends. Successful logins no longer count against it.
-- *Fixed window.* Up to twice the limit can pass in a short burst around a window boundary.
-- *Reverse proxy.* Behind a proxy that is not listed in `TrustedProxies`, every client has the proxy's address, so all users of a tenant share one allowance. See [deployment.md](../operations/deployment.md#reverse-proxy-and-client-address).
-
-**Monitoring:** see [observability.md](../operations/observability.md#authentication-rate-limit-rejections). **Rollback:** raise `PermitLimit`, `FailureLimit` or `AuthenticationBackoff:FreeFailures`, or shorten `Window`, and restart, or deploy the previous release. A limit cannot be set to 0. Nothing is persisted, and no schema or data change is involved.
+The `AddAuthenticationBackoff` CentralDb migration adds the two tables and their indexes and changes no data; no tenant database changes. Run `migrate-central` before the new Web and Api start ([deployment.md](../operations/deployment.md#release-order-migrate-every-database-first)): a Web or Api of this release on a CentralDb without the tables refuses every password check with the 503 above. The previous release does not use the tables, so rolling the application back is enough; the tables can stay, since their rows expire, or the migration's `Down` drops them.
 
 ## Remember-me / lifetimes (confirmed in source)
 
