@@ -114,7 +114,7 @@ public sealed class PlatformMenuBrowserTests
                   const t = text.getBoundingClientRect();
                   return document.documentElement.dir === 'rtl' ? box.right - t.right : t.left - box.left;
                 })),
-                sections: [...document.querySelectorAll('[data-menu-section] h2')].map(h => h.textContent.trim()),
+                sections: [...document.querySelectorAll('[data-menu-section] h2 bdi')].map(h => h.textContent.trim()),
                 count: document.querySelector('[data-menu-count]').textContent.trim(),
                 statuses: [...document.querySelectorAll('[data-menu-product]')].map(r => r.getAttribute('data-product-id') + ':' + r.querySelector('[data-product-status-label]').textContent.trim()),
                 warning: document.querySelector('[data-product-id="p-ayran"] .wasla-menu__warning').textContent.trim(),
@@ -336,8 +336,10 @@ public sealed class PlatformMenuBrowserTests
         await OverdueAsWithoutAWorkerAsync(host, "p-soup", ct);
         var uncertain = Resource(culture, "PlatformManagement.Command.ResultUncertain");
         var badge = Resource(culture, "PlatformManagement.Command.Badge.ResultUncertain");
+        // Short in the row, beside its badge; the full message stays with the row for its details, and is announced.
         Assert.True(await browser.WaitForAsync(
-                $"document.querySelector('[data-product-id=\"p-soup\"] [data-product-message]').textContent === {Js(uncertain)}"
+                $"document.querySelector('[data-product-id=\"p-soup\"] [data-product-message]').textContent === {Js(Resource(culture, "PlatformMenu.UncertainShort"))}"
+                + $" && document.querySelector('[data-product-id=\"p-soup\"] [data-product-message]').getAttribute('data-full-message') === {Js(uncertain)}"
                 + $" && document.querySelector('[data-product-id=\"p-soup\"] [data-command-badge=\"ResultUncertain\"]')?.textContent === {Js(badge)}",
                 Wait, ct),
             $"{label}: the uncertain result was not shown. {host.ServerErrors}");
@@ -373,6 +375,15 @@ public sealed class PlatformMenuBrowserTests
         await browser.EvaluateAsync<bool>("(document.querySelector('#platformMenuSearch').focus(), true)", ct);
         await browser.InsertTextAsync("mercimek", ct);
         await browser.EvaluateAsync<bool>("(document.querySelector('#platformMenuFilter-uncertain').click(), true)", ct);
+        await browser.EvaluateAsync<bool>("""
+            (() => {
+              const select = document.querySelector('[data-menu-category]');
+              select.value = 'Çorbalar';
+              select.dispatchEvent(new Event('change', { bubbles: true }));
+              document.querySelector('[data-section-title="Soğuk İçecekler"] [data-section-toggle]').click();
+              return true;
+            })()
+            """, ct);
         Assert.True(await browser.WaitForAsync(
                 "[...document.querySelectorAll('[data-menu-product]:not([hidden])')].map(r => r.dataset.productId).join() === 'p-soup'", Wait, ct),
             $"{label}: the search and the choice did not narrow the menu to p-soup.");
@@ -391,12 +402,16 @@ public sealed class PlatformMenuBrowserTests
               choice: document.querySelector('[data-menu-filter]:checked').value,
               shown: [...document.querySelectorAll('[data-menu-product]:not([hidden])')].map(r => r.dataset.productId).join(),
               selected: document.querySelector('[data-menu-product][aria-current="true"]')?.dataset.productId || '',
+              category: document.querySelector('[data-menu-category]').value,
+              open: [...document.querySelectorAll('[data-section-toggle]')].map(b => b.getAttribute('aria-expanded')).join(),
               details: document.querySelector('[data-detail-name]').textContent,
               focus: (e => e.hasAttribute('data-product-reread') ? e.closest('[data-menu-product]').dataset.productId : e.outerHTML.slice(0, 80))(document.activeElement)
             }))()
             """, ct);
         Assert.Equal("mercimek", context.GetProperty("search").GetString());
         Assert.Equal("uncertain", context.GetProperty("choice").GetString());
+        Assert.Equal("Çorbalar", context.GetProperty("category").GetString());
+        Assert.Equal("false,true", context.GetProperty("open").GetString());
         Assert.Equal("p-soup", context.GetProperty("shown").GetString());
         Assert.Equal("p-soup", context.GetProperty("selected").GetString());
         Assert.Equal("Mercimek Çorbası", context.GetProperty("details").GetString());
@@ -643,7 +658,7 @@ public sealed class PlatformMenuBrowserTests
         await SetTabHiddenAsync(browser, hidden: false, ct);
         var uncertain = Resource("tr-TR", "PlatformManagement.Command.ResultUncertain");
         Assert.True(await browser.WaitForAsync(
-                $"document.querySelector('[data-product-id=\"p-soup\"] [data-product-message]').textContent === {Js(uncertain)}"
+                $"document.querySelector('[data-product-id=\"p-soup\"] [data-product-message]').getAttribute('data-full-message') === {Js(uncertain)}"
                 + " && !!document.querySelector('[data-product-id=\"p-soup\"] [data-command-badge=\"ResultUncertain\"]')",
                 Wait, ct),
             $"The row did not read Wasla again when the tab came back. {host.ServerErrors}");
@@ -916,6 +931,142 @@ public sealed class PlatformMenuBrowserTests
                 "window.__hidden === 1 && document.activeElement === document.querySelector('[data-detail-action=\"passive\"]')", Wait, ct),
             $"{label}: Cancel did not give the focus back to the details' Take off sale.");
         Assert.Equal(["p-cola:Active"], Writes(menu));
+        Assert.Null(host.ServerErrors);
+    }
+
+    /// <summary>
+    /// Figma Ö1-D1: each category opens and closes by its heading, on its own and by keyboard; the category choice works
+    /// together with the search and the "Show" choice. Prices: the platform's price in its column on a wide screen and under
+    /// the name on a phone, and in the details; no price reported reads as a dash; a reported ₺0,00 is a price.
+    /// </summary>
+    [Theory]
+    [InlineData("tr-TR", "light", 1440)]
+    [InlineData("ru-RU", "light", 390)]
+    [InlineData("ar-SA", "dark", 390)]
+    public async Task Categories_OpenAndCloseByKeyboard_FilterWithSearchAndShow_AndPricesShowAsThePlatformReports(string culture, string theme, int width)
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var label = $"{culture} {theme} {width}px";
+        var phone = width < 600;
+        var menu = Menu();
+        await using var host = await StartHostAsync(menu, ct);
+        var path = $"/platform-management/connections/{await ConnectionIdAsync(host, ct):D}/menu";
+        await using var browser = await OpenAsync(host, path, culture, width, theme, ct);
+
+        const string Open = "[...document.querySelectorAll('[data-section-toggle]')].map(b => b.getAttribute('aria-expanded')).join()";
+        const string Shown = "[...document.querySelectorAll('[data-menu-product]:not([hidden])')].map(r => r.dataset.productId).join()";
+        const string Listed = "[...document.querySelectorAll('[data-section-products]')].map(l => l.hidden ? 'closed' : 'open').join()";
+
+        // ---- Categories: open at first; Enter closes one, the other stays open; Space opens it again ----------------
+        Assert.Equal("true,true", await browser.EvaluateAsync<string>(Open, ct));
+        var drinks = Assert.Single(await browser.AccessibleNodesAsync("[data-section-title=\"Soğuk İçecekler\"] [data-section-toggle]", ct));
+        Assert.StartsWith("Soğuk İçecekler", drinks.Name, StringComparison.Ordinal);
+        await FocusAsync(browser, "[data-section-title=\"Soğuk İçecekler\"] [data-section-toggle]", ct);
+        await browser.PressKeyAsync("Enter", shift: false, ct);
+        Assert.True(await browser.WaitForAsync($"{Open} === 'false,true' && {Listed} === 'closed,open'", Wait, ct),
+            $"{label}: Enter did not close only its own category.");
+        await browser.PressKeyAsync(" ", shift: false, ct);
+        Assert.True(await browser.WaitForAsync($"{Open} === 'true,true' && {Listed} === 'open,open'", Wait, ct),
+            $"{label}: Space did not open the category again.");
+
+        // ---- The category choice, the search and the Show choice together -------------------------------------------
+        await browser.EvaluateAsync<bool>("""
+            (() => { const s = document.querySelector('[data-menu-category]'); s.value = 'Çorbalar'; s.dispatchEvent(new Event('change', { bubbles: true })); return true; })()
+            """, ct);
+        Assert.True(await browser.WaitForAsync($"{Shown} === 'p-soup,p-icli'", Wait, ct), $"{label}: the category did not narrow the menu to its products.");
+        Assert.Equal(Format(culture, "PlatformMenu.Category.Option", "Çorbalar"),
+            await browser.EvaluateAsync<string>("document.querySelector('[data-menu-category]').selectedOptions[0].textContent.trim()", ct));
+        await browser.EvaluateAsync<bool>("(document.querySelector('#platformMenuSearch').focus(), true)", ct);
+        await browser.InsertTextAsync("mercimek", ct);
+        Assert.True(await browser.WaitForAsync($"{Shown} === 'p-soup'", Wait, ct), $"{label}: the search did not narrow the category.");
+        await browser.EvaluateAsync<bool>("(document.querySelector('#platformMenuFilter-passive').click(), true)", ct);
+        Assert.True(await browser.WaitForAsync(
+                $"{Shown} === '' && !document.querySelector('[data-menu-no-matches]').hidden", Wait, ct),
+            $"{label}: Off sale did not combine with the category and the search.");
+        await browser.EvaluateAsync<bool>("(document.querySelector('#platformMenuFilter-all').click(), true)", ct);
+        await browser.EvaluateAsync<bool>("""
+            (() => { const s = document.querySelector('[data-menu-category]'); s.value = 'Soğuk İçecekler'; s.dispatchEvent(new Event('change', { bubbles: true })); return true; })()
+            """, ct);
+        Assert.True(await browser.WaitForAsync($"{Shown} === ''", Wait, ct), $"{label}: the search did not apply to the other category.");
+        await FocusAsync(browser, "#platformMenuSearch", ct);
+        await browser.PressSelectAllAsync(ct);
+        await browser.PressKeyAsync("Backspace", shift: false, ct);
+        Assert.True(await browser.WaitForAsync($"{Shown} === 'p-ayran,p-cola'", Wait, ct), $"{label}: clearing the search did not show the category's products.");
+        await browser.EvaluateAsync<bool>("""
+            (() => { const s = document.querySelector('[data-menu-category]'); s.value = ''; s.dispatchEvent(new Event('change', { bubbles: true })); return true; })()
+            """, ct);
+        Assert.True(await browser.WaitForAsync($"{Shown} === 'p-ayran,p-cola,p-soup,p-icli'", Wait, ct), $"{label}: All did not show every product again.");
+
+        // ---- Prices: as the platform reports them, in the column or under the name, and in the details ---------------
+        var prices = await browser.EvaluateAsync<JsonElement>("""
+            (() => {
+              const out = {};
+              for (const row of document.querySelectorAll('[data-menu-product]')) {
+                const price = row.querySelector('[data-product-price]');
+                const name = row.querySelector('[data-product-open]').getBoundingClientRect();
+                const status = row.querySelector('[data-product-status]').getBoundingClientRect();
+                const p = price.getBoundingClientRect();
+                out[row.dataset.productId] = {
+                  kind: price.dataset.price,
+                  shown: [...price.childNodes].filter(n => n.nodeType === 3 || !n.classList.contains('visually-hidden')).map(n => n.textContent).join('').trim(),
+                  read: price.textContent.replace(/\s+/g, ' ').trim(),
+                  visible: p.width > 0 && p.height > 0,
+                  underName: p.top >= name.bottom - 1 && Math.abs((document.documentElement.dir === 'rtl' ? p.right - name.right : p.left - name.left)) < 2,
+                  column: Math.abs(p.top - name.top) < 6 && (document.documentElement.dir === 'rtl' ? p.left > status.right - 1 || p.right < name.left : p.left > name.right && p.right <= status.left + 1)
+                };
+              }
+              return out;
+            })()
+            """, ct);
+        foreach (var id in new[] { "p-ayran", "p-cola", "p-soup", "p-icli" })
+        {
+            var price = prices.GetProperty(id);
+            Assert.True(price.GetProperty("visible").GetBoolean(), $"{label}: {id}'s price is not shown.");
+            Assert.True(phone ? price.GetProperty("underName").GetBoolean() : price.GetProperty("column").GetBoolean(),
+                $"{label}: {id}'s price is not {(phone ? "under its name" : "in the price column")}: {price}");
+        }
+        Assert.Equal("set", prices.GetProperty("p-ayran").GetProperty("kind").GetString());
+        Assert.Equal("zero", prices.GetProperty("p-cola").GetProperty("kind").GetString());
+        Assert.Equal("none", prices.GetProperty("p-icli").GetProperty("kind").GetString());
+        Assert.Equal("—", prices.GetProperty("p-icli").GetProperty("shown").GetString());
+        Assert.Contains(Resource(culture, "PlatformMenu.PriceUnknown"), prices.GetProperty("p-icli").GetProperty("read").GetString());
+        // A reported 0 is a price: its digits, never the dash.
+        Assert.Contains("0", prices.GetProperty("p-cola").GetProperty("shown").GetString());
+        Assert.DoesNotContain("—", prices.GetProperty("p-cola").GetProperty("shown").GetString());
+        if (culture == "tr-TR")
+        {
+            Assert.Equal("₺25,00", prices.GetProperty("p-ayran").GetProperty("shown").GetString());
+            Assert.Equal("₺0,00", prices.GetProperty("p-cola").GetProperty("shown").GetString());
+        }
+
+        foreach (var id in new[] { "p-ayran", "p-cola", "p-icli" })
+        {
+            await browser.EvaluateAsync<bool>($"(document.querySelector('[data-product-id=\"{id}\"] [data-product-open]').click(), true)", ct);
+            Assert.True(await browser.WaitForAsync(
+                    $"document.querySelector('[data-detail-name]').textContent === {Js(Names[id])}"
+                    + $" && document.querySelector('[data-detail-price]').textContent === document.querySelector('[data-product-id=\"{id}\"] [data-product-price]').textContent"
+                    + $" && document.querySelector('[data-detail-price]').dataset.price === {Js(prices.GetProperty(id).GetProperty("kind").GetString()!)}"
+                    + " && document.querySelector('[data-detail-price]').getBoundingClientRect().height > 0",
+                    Wait, ct),
+                $"{label}: {id}'s price is not in its details.");
+            if (phone)
+            {
+                Assert.True(await browser.WaitForAsync(
+                        "getComputedStyle(document.querySelector('[data-menu-detail]')).visibility === 'visible' && document.activeElement && document.activeElement.hasAttribute('data-detail-name-heading')",
+                        Wait, ct),
+                    $"{label}: the sheet did not open for {id}.");
+                await browser.PressKeyAsync("Escape", shift: false, ct);
+                Assert.True(await browser.WaitForAsync("getComputedStyle(document.querySelector('[data-menu-detail]')).visibility === 'hidden'", Wait, ct),
+                    $"{label}: the sheet did not close.");
+            }
+        }
+
+        // The 0 TL warning is the modifier option's, unchanged by the product's price.
+        Assert.Equal(Resource(culture, "PlatformMenu.FreeOptionWarningShort"),
+            await browser.EvaluateAsync<string>("document.querySelector('[data-product-id=\"p-ayran\"] .wasla-menu__warning').textContent.trim()", ct));
+        Assert.False(await browser.EvaluateAsync<bool>("document.documentElement.scrollWidth > document.documentElement.clientWidth", ct),
+            $"{label}: the page scrolls sideways.");
+        Assert.Equal(0, menu.Writes);
         Assert.Null(host.ServerErrors);
     }
 
@@ -1465,13 +1616,14 @@ public sealed class PlatformMenuBrowserTests
         menu.OnRead = connection =>
         {
             var statuses = menu.Current(connection).Products.ToDictionary(p => p.Id, p => p.Status);
-            PlatformMenuProduct Product(string id, decimal price) => new(id, Names[id], statuses[id], [], [], Description: null, Price: price);
+            PlatformMenuProduct Product(string id, decimal? price) => new(id, Names[id], statuses[id], [], [], Description: null, Price: price);
             return Task.FromResult(PlatformCallResult<PlatformMenu>.Success(new PlatformMenu(
                 [
                     new PlatformMenuSection("s-drinks", "Soğuk İçecekler", PlatformSaleStatus.Active, ["p-ayran", "p-cola"], 1),
                     new PlatformMenuSection("s-soups", "Çorbalar", PlatformSaleStatus.Active, ["p-soup", "p-icli"], 2)
                 ],
-                [Product("p-ayran", 25m), Product("p-cola", 40m), Product("p-soup", 120m), Product("p-icli", 90m)],
+                // A price, a reported 0 (a price, not "none") and no price reported.
+                [Product("p-ayran", 25m), Product("p-cola", 0m), Product("p-soup", 120m), Product("p-icli", null)],
                 [],
                 [
                     new PlatformMenuModifierGroup("g-sauce", "Sos", PlatformSaleStatus.Unknown,

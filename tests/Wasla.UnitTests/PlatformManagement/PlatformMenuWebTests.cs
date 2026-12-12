@@ -43,8 +43,8 @@ public sealed class PlatformMenuWebTests
         var html = await (await owner.GetAsync(fixture.MenuPath)).Content.ReadAsStringAsync(Ct);
 
         Assert.Equal(1, fixture.Menu.Reads);
-        Assert.Contains("<bdi>Soups</bdi></h2>", html);
-        Assert.Contains("<bdi>Drinks</bdi></h2>", html);
+        Assert.Contains("<bdi>Soups</bdi>", html);
+        Assert.Contains("<bdi>Drinks</bdi>", html);
         Assert.Equal("active", Row(html, "101").Status);
         Assert.Equal("passive", Row(html, "102").Status);
         Assert.Equal("unknown", Row(html, "103").Status);

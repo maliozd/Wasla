@@ -400,6 +400,7 @@ public sealed class PlatformMenuController : BaseController
             Name = string.IsNullOrWhiteSpace(product.Name) ? Text(MenuPrefix + "ProductUnnamed") : product.Name,
             Description = product.Description,
             Price = product.Price is { } price ? OrderUiHelper.FormatMoney(price) : null,
+            PriceIsZero = product.Price == 0m,
             StatusToken = StatusToken(product.Status),
             StatusLabel = StatusLabel(product.Status),
             ReadAtIso = UtcTimestampPresentation.ToIso(product.StatusReadAt ?? menuReadAt),

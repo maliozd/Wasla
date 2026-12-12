@@ -5192,4 +5192,9 @@
   <data name="PlatformMenu.Detail.Read" xml:space="preserve"><value>{0} menüsünden okunan durum</value></data>
   <data name="PlatformMenu.Detail.HintTakeOff" xml:space="preserve"><value>Satıştan kaldırmadan önce onay istenir. Sonuç, platform yeniden okununca burada görünür.</value></data>
   <data name="PlatformMenu.Detail.HintPutOn" xml:space="preserve"><value>Satışa açma doğrudan gönderilir. Sonuç, platform yeniden okununca burada görünür.</value></data>
+  <data name="PlatformMenu.Category" xml:space="preserve"><value>Kategori</value></data>
+  <data name="PlatformMenu.Category.All" xml:space="preserve"><value>Kategori · Tümü</value></data>
+  <data name="PlatformMenu.Category.Option" xml:space="preserve"><value>Kategori · {0}</value></data>
+  <data name="PlatformMenu.PriceUnknown" xml:space="preserve"><value>Fiyat bilgisi yok</value></data>
+  <data name="PlatformMenu.UncertainShort" xml:space="preserve"><value>Platform değişikliği doğrulamadı; son okunan durum gösteriliyor.</value></data>
 </root>

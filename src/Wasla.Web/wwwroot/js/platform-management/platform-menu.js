@@ -32,6 +32,7 @@
   const noMatches = root.querySelector("[data-menu-no-matches]");
   const table = root.querySelector("[data-menu-table]");
   const filters = Array.prototype.slice.call(root.querySelectorAll("[data-menu-filter]"));
+  const categorySelect = root.querySelector("[data-menu-category]");
   const sections = Array.prototype.slice.call(root.querySelectorAll("[data-menu-section]"));
   const rows = Array.prototype.slice.call(root.querySelectorAll("[data-menu-product]"));
   const total = count ? Number(count.getAttribute("data-total")) || 0 : 0;
@@ -136,10 +137,11 @@
   function applyFilters(keepId) {
     const query = normalize(search ? search.value : "");
     const choice = chosen();
+    const category = categorySelect ? categorySelect.value : "";
     const shown = new Set();
     rows.forEach(function (row, index) {
       const match = (keepId && row.getAttribute("data-product-id") === keepId)
-        || ((!query || names[index].indexOf(query) !== -1) && choices[choice](row));
+        || ((!query || names[index].indexOf(query) !== -1) && choices[choice](row) && (!category || categoryOf(row) === category));
       row.hidden = !match;
       if (match) shown.add(row.getAttribute("data-product-id"));
     });
@@ -152,10 +154,50 @@
     if (count) count.textContent = text;
     if (noMatches) {
       noMatches.hidden = shown.size > 0 || total === 0;
-      const reason = !query && choice !== "all" ? messages.noFilterMatches : messages.noMatches;
+      const reason = !query && (choice !== "all" || category) ? messages.noFilterMatches : messages.noMatches;
       if (reason) noMatches.textContent = reason;
     }
     return text;
+  }
+
+  // --- Categories (Figma Ö1-D1): one category or all, with the search and the "Show" choice; and each category's heading
+  // opens and closes its products, on its own, open at first. ---
+
+  function categoryOf(row) {
+    const section = row.closest("[data-menu-section]");
+    return section ? section.getAttribute("data-section-title") || "" : "";
+  }
+
+  function sectionOpen(section) {
+    const toggle = section.querySelector("[data-section-toggle]");
+    return !toggle || toggle.getAttribute("aria-expanded") !== "false";
+  }
+
+  function setSectionOpen(section, open) {
+    const toggle = section.querySelector("[data-section-toggle]");
+    const products = section.querySelector("[data-section-products]");
+    if (toggle) toggle.setAttribute("aria-expanded", open ? "true" : "false");
+    if (products) products.hidden = !open;
+    section.classList.toggle("is-collapsed", !open);
+  }
+
+  function closedCategories() {
+    return sections.filter(function (section) { return !sectionOpen(section); })
+      .map(function (section) { return section.getAttribute("data-section-title") || ""; });
+  }
+
+  root.addEventListener("click", function (ev) {
+    const toggle = ev.target.closest ? ev.target.closest("[data-section-toggle]") : null;
+    if (!toggle || !root.contains(toggle)) return;
+    const section = toggle.closest("[data-menu-section]");
+    if (section) setSectionOpen(section, !sectionOpen(section));
+  });
+
+  if (categorySelect) {
+    categorySelect.addEventListener("change", function () {
+      clearTimeout(searchAnnounceTimer);
+      announce(applyFilters());
+    });
   }
 
   // Announced once typing pauses, not on every key.
@@ -218,10 +260,14 @@
     detailChanged(row);
   }
 
+  // An uncertain result reads short in the row (its badge says the rest); the full message stays with the row for its
+  // details, and is what is announced.
   function showMessage(row, text, tone) {
     const el = row.querySelector("[data-product-message]");
     if (!el) return;
-    el.textContent = text || "";
+    el.setAttribute("data-full-message", text || "");
+    const short = text && tone === "warning" && hasBadge(row, "ResultUncertain") && messages.uncertainShort;
+    el.textContent = short ? messages.uncertainShort : text || "";
     el.hidden = !text;
     el.className = "wasla-menu__message wasla-menu__message--" + (tone || "info");
     detailChanged(row);
@@ -313,8 +359,11 @@
       const target = item ? rowsOf(item.getAttribute("data-request-product"))[0] : null;
       if (!target) return;
       ev.preventDefault();
+      const targetSection = target.closest("[data-menu-section]");
+      if (targetSection && !sectionOpen(targetSection)) setSectionOpen(targetSection, true);
       if (target.hidden) {
         if (search) search.value = "";
+        if (categorySelect) categorySelect.value = "";
         const all = filters.filter(function (input) { return input.value === "all"; })[0];
         if (all) all.checked = true;
         applyFilters();
@@ -435,10 +484,18 @@
 
     const row = selected;
     const section = row.closest("[data-menu-section]");
-    setText("[data-detail-section]", textOf(section && section.querySelector(".wasla-menu__section-title")), true);
+    setText("[data-detail-section]", section ? section.getAttribute("data-section-title") || "" : "", true);
     setText("[data-detail-name]", row.getAttribute("data-product-name") || "");
     setText("[data-detail-description]", textOf(row.querySelector(".wasla-menu__product-description")), true);
-    setText("[data-detail-price]", textOf(row.querySelector("[data-product-price]")), true);
+    // The price as the row shows it: the platform's price, ₺0,00 included, or the dash read as "no price".
+    const price = row.querySelector("[data-product-price]");
+    const shownPrice = part("[data-detail-price]");
+    if (shownPrice) {
+      shownPrice.replaceChildren();
+      if (price) price.childNodes.forEach(function (node) { shownPrice.appendChild(node.cloneNode(true)); });
+      shownPrice.setAttribute("data-price", price ? price.getAttribute("data-price") || "" : "");
+      shownPrice.hidden = !price;
+    }
 
     const status = row.querySelector("[data-product-status]");
     const shownStatus = part("[data-detail-status]");
@@ -482,7 +539,7 @@
     const message = row.querySelector("[data-product-message]");
     const shownMessage = part("[data-detail-message]");
     if (shownMessage) {
-      shownMessage.textContent = message && !message.hidden ? message.textContent : "";
+      shownMessage.textContent = message && !message.hidden ? message.getAttribute("data-full-message") || message.textContent : "";
       shownMessage.hidden = !message || message.hidden;
       shownMessage.className = message ? message.className : "wasla-menu__message";
     }
@@ -576,8 +633,10 @@
     const product = row ? row.getAttribute("data-product-id") : selected ? selected.getAttribute("data-product-id") : null;
     const url = new URL(link.getAttribute("href"), global.location.href);
     const query = search ? search.value.trim() : "";
-    ["q", "show", "product", "at"].forEach(function (key) { url.searchParams.delete(key); });
+    ["q", "show", "category", "closed", "product", "at"].forEach(function (key) { url.searchParams.delete(key); });
     if (query) url.searchParams.set("q", query);
+    if (categorySelect && categorySelect.value) url.searchParams.set("category", categorySelect.value);
+    closedCategories().forEach(function (title) { url.searchParams.append("closed", title); });
     if (chosen() !== "all") url.searchParams.set("show", chosen());
     if (product) url.searchParams.set("product", product);
     url.searchParams.set("at", row || (detail && detail.contains(link)) ? "product" : "page");
@@ -783,7 +842,7 @@
       title: messages.confirmTitle,
       body: messages.confirmBody,
       hint: warning,
-      identity: { primary: row.getAttribute("data-product-name") || "", detail: price ? price.textContent.trim() : "" },
+      identity: { primary: row.getAttribute("data-product-name") || "", detail: price ? price.getAttribute("data-price-text") || "" : "" },
       confirmLabel: messages.takeOffSale,
       confirmClass: "btn-danger",
       initialFocus: "cancel",
@@ -817,12 +876,26 @@
     const show = params.get("show");
     const product = params.get("product");
     const at = params.get("at");
+    const category = params.get("category");
+    const closed = params.getAll("closed");
     const kept = product ? rowsOf(product)[0] || null : null;
-    if (query !== null || show !== null || product !== null) {
+    if (query !== null || show !== null || product !== null || category !== null || closed.length > 0) {
       if (search && query) search.value = query;
       if (show && choices[show]) filters.forEach(function (input) { input.checked = input.value === show; });
+      // A category the new read no longer has falls back to all of them.
+      if (categorySelect && category && Array.prototype.some.call(categorySelect.options, function (o) { return o.value === category; })) {
+        categorySelect.value = category;
+      }
+      sections.forEach(function (section) {
+        setSectionOpen(section, closed.indexOf(section.getAttribute("data-section-title") || "") === -1);
+      });
+      // The product looked at stays in view: its category opens.
+      if (kept) {
+        const keptSection = kept.closest("[data-menu-section]");
+        if (keptSection) setSectionOpen(keptSection, true);
+      }
       applyFilters(kept ? product : null);
-      ["q", "show", "product", "at"].forEach(function (key) { params.delete(key); });
+      ["q", "show", "category", "closed", "product", "at"].forEach(function (key) { params.delete(key); });
       const rest = params.toString();
       global.history.replaceState(global.history.state, "", global.location.pathname + (rest ? "?" + rest : "") + global.location.hash);
     }

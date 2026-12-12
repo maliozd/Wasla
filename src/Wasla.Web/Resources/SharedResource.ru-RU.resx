@@ -5618,4 +5618,9 @@
   <data name="PlatformMenu.Detail.Read" xml:space="preserve"><value>Статус, прочитанный из меню {0}</value></data>
   <data name="PlatformMenu.Detail.HintTakeOff" xml:space="preserve"><value>Перед снятием с продажи запрашивается подтверждение. Результат появится здесь после повторного чтения платформы.</value></data>
   <data name="PlatformMenu.Detail.HintPutOn" xml:space="preserve"><value>Возврат в продажу отправляется сразу. Результат появится здесь после повторного чтения платформы.</value></data>
+  <data name="PlatformMenu.Category" xml:space="preserve"><value>Категория</value></data>
+  <data name="PlatformMenu.Category.All" xml:space="preserve"><value>Категория · Все</value></data>
+  <data name="PlatformMenu.Category.Option" xml:space="preserve"><value>Категория · {0}</value></data>
+  <data name="PlatformMenu.PriceUnknown" xml:space="preserve"><value>Цена не указана</value></data>
+  <data name="PlatformMenu.UncertainShort" xml:space="preserve"><value>Платформа не подтвердила изменение; показан последний прочитанный статус.</value></data>
 </root>

@@ -5192,4 +5192,9 @@
   <data name="PlatformMenu.Detail.Read" xml:space="preserve"><value>الحالة المقروءة من قائمة {0}</value></data>
   <data name="PlatformMenu.Detail.HintTakeOff" xml:space="preserve"><value>يُطلب التأكيد قبل إيقاف البيع. تظهر النتيجة هنا بعد إعادة القراءة من المنصة.</value></data>
   <data name="PlatformMenu.Detail.HintPutOn" xml:space="preserve"><value>تُرسل إتاحة البيع مباشرة. تظهر النتيجة هنا بعد إعادة القراءة من المنصة.</value></data>
+  <data name="PlatformMenu.Category" xml:space="preserve"><value>الفئة</value></data>
+  <data name="PlatformMenu.Category.All" xml:space="preserve"><value>الفئة · الكل</value></data>
+  <data name="PlatformMenu.Category.Option" xml:space="preserve"><value>الفئة · {0}</value></data>
+  <data name="PlatformMenu.PriceUnknown" xml:space="preserve"><value>لم تُبلغ المنصة عن سعر</value></data>
+  <data name="PlatformMenu.UncertainShort" xml:space="preserve"><value>لم تؤكد المنصة التغيير؛ تُعرض آخر حالة مقروءة.</value></data>
 </root>

@@ -32,6 +32,7 @@
             filterUncertain = L["PlatformMenu.Filter.Uncertain", "{0}"].Value,
             filterDrifted = L["PlatformMenu.Filter.Drifted", "{0}"].Value,
             requestsCount = L["PlatformMenu.Requests.Count", "{0}"].Value,
+            uncertainShort = L["PlatformMenu.UncertainShort"].Value,
             productAnnouncement = L["PlatformMenu.ProductAnnouncement", "{0}", "{1}"].Value
         }
     };
@@ -168,6 +169,18 @@
                            data-menu-search />
                 </div>
             </div>
+            @* One category or all of them; it works together with the search and the "Show" choice. *@
+            @* The chosen option names itself ("Kategori · Çorbalar"), as Figma's selector does; the label is read, not shown. *@
+            <div class="wasla-menu__category">
+                <label class="visually-hidden" for="platformMenuCategory">@L["PlatformMenu.Category"]</label>
+                <select id="platformMenuCategory" class="form-select" aria-describedby="platformMenuCount" data-menu-category>
+                    <option value="" selected>@L["PlatformMenu.Category.All"]</option>
+                    @foreach (var title in Model.Sections.Select(s => s.Title).Distinct(StringComparer.Ordinal))
+                    {
+                        <option value="@title">@L["PlatformMenu.Category.Option", title]</option>
+                    }
+                </select>
+            </div>
             @* Which products to show, by what the platform last showed and by a command under way. The counts follow
                the rows; the rows shown change only when the user changes the choice or the search. *@
             <fieldset class="wasla-menu__filter">
@@ -215,12 +228,16 @@
                 </div>
                 @foreach (var menuSection in Model.Sections)
                 {
-                    <section class="wasla-menu__section" aria-labelledby="@menuSection.DomId-title" data-menu-section>
+                    @* A category opens and closes by its heading's button (open at first); each on its own. *@
+                    <section class="wasla-menu__section" aria-labelledby="@menuSection.DomId-title" data-menu-section
+                             data-section-title="@menuSection.Title">
                         <div class="wasla-menu__section-head">
-                            <h2 class="wasla-menu__section-title" id="@menuSection.DomId-title"><bdi>@menuSection.Title</bdi></h2>
-                            <span class="wasla-menu__section-count">@L["PlatformMenu.SectionCount", menuSection.Products.Count]</span>
+                            <h2 class="wasla-menu__section-title" id="@menuSection.DomId-title">
+                                <button type="button" class="wasla-menu__section-toggle" aria-expanded="true"
+                                        aria-controls="@menuSection.DomId-products" data-section-toggle><bdi>@menuSection.Title</bdi><span class="wasla-menu__section-count">@L["PlatformMenu.SectionCount", menuSection.Products.Count]</span><i class="bi bi-chevron-down wasla-menu__section-chevron" aria-hidden="true"></i></button>
+                            </h2>
                         </div>
-                        <ul class="wasla-menu__products">
+                        <ul class="wasla-menu__products" id="@menuSection.DomId-products" data-section-products>
                             @foreach (var p in menuSection.Products)
                             {
                                 <li class="wasla-menu__product" id="@p.DomId"
@@ -251,7 +268,19 @@
                                             </p>
                                         }
                                     </div>
-                                    <p class="wasla-menu__price" data-product-price>@p.Price</p>
+                                    @* The platform's selling price. None reported shows a dash, read as "no price"; a reported
+                                       ₺0,00 is a price and shows as one. *@
+                                    <p class="wasla-menu__price" data-product-price data-price="@(p.Price is null ? "none" : p.PriceIsZero ? "zero" : "set")"
+                                       data-price-text="@p.Price">
+                                        @if (p.Price is null)
+                                        {
+                                            <span aria-hidden="true">—</span><span class="visually-hidden">@L["PlatformMenu.PriceUnknown"]</span>
+                                        }
+                                        else
+                                        {
+                                            @p.Price
+                                        }
+                                    </p>
                                     <div class="wasla-menu__state">
                                         <span class="wasla-status wasla-menu__status wasla-menu__status--@p.StatusToken" data-product-status>
                                             <span class="wasla-status__dot" aria-hidden="true"></span>
@@ -291,8 +320,11 @@
                                             <span>@L["PlatformMenu.Reread"]</span>
                                         </a>
                                     </div>
+                                    @* An uncertain result reads short in the row; its full message is in the details (and is
+                                       what is announced). *@
+                                    @{ var shortUncertain = p.ProgressMessage is not null && !p.InProgress && p.HasBadge(PlatformCommandBadgeKind.ResultUncertain); }
                                     <p class="wasla-menu__message@(p.ProgressMessage is null ? "" : " wasla-menu__message--" + p.ProgressTone)" id="@p.DomId-message"
-                                       data-product-message hidden="@(p.ProgressMessage is null)">@p.ProgressMessage</p>
+                                       data-product-message data-full-message="@p.ProgressMessage" hidden="@(p.ProgressMessage is null)">@(shortUncertain ? L["PlatformMenu.UncertainShort"].Value : p.ProgressMessage)</p>
                                 </li>
                             }
                         </ul>

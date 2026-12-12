@@ -5192,4 +5192,9 @@
   <data name="PlatformMenu.Detail.Read" xml:space="preserve"><value>Status read from the {0} menu</value></data>
   <data name="PlatformMenu.Detail.HintTakeOff" xml:space="preserve"><value>Taking it off sale asks first. The result shows here once the platform is read again.</value></data>
   <data name="PlatformMenu.Detail.HintPutOn" xml:space="preserve"><value>Putting it on sale is sent at once. The result shows here once the platform is read again.</value></data>
+  <data name="PlatformMenu.Category" xml:space="preserve"><value>Category</value></data>
+  <data name="PlatformMenu.Category.All" xml:space="preserve"><value>Category · All</value></data>
+  <data name="PlatformMenu.Category.Option" xml:space="preserve"><value>Category · {0}</value></data>
+  <data name="PlatformMenu.PriceUnknown" xml:space="preserve"><value>No price reported</value></data>
+  <data name="PlatformMenu.UncertainShort" xml:space="preserve"><value>The platform did not confirm the change; the last status read is shown.</value></data>
 </root>

@@ -101,6 +101,9 @@ public sealed class PlatformMenuViewModel
         /// <summary>The selling price, formatted; null when the platform reports none (never 0 in its place).</summary>
         public string? Price { get; init; }
 
+        /// <summary>True when the platform reports a price of exactly 0: a price, shown as one, never as "no price".</summary>
+        public bool PriceIsZero { get; init; }
+
         /// <summary><c>active</c>, <c>passive</c> or <c>unknown</c>: the provider read's status.</summary>
         public string StatusToken { get; init; } = "unknown";
 
