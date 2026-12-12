@@ -1,14 +1,14 @@
-using Microsoft.AspNetCore.RateLimiting;
-using Microsoft.Extensions.Options;
+using Wasla.Application.Abstractions.Auth;
 using Wasla.Infrastructure.Security.RateLimiting;
 
 namespace Wasla.Api.Security;
 
 /// <summary>
-/// Rate limiting for the Api's anonymous credential check, <c>POST /api/auth/validate</c>, with the ASP.NET Core
-/// rate-limiting middleware. The middleware runs after tenant resolution and before authentication
-/// (<see cref="WaslaApiPipeline"/>), so a rejected request reaches no controller, no credential validation and no tenant
-/// database, not even for a session cookie it carries.
+/// Rate limiting for the Api's anonymous credential check, <c>POST /api/auth/validate</c>: the per-network
+/// <see cref="CredentialAttemptLimiter"/> in <see cref="ApiCredentialAttemptLimitMiddleware"/>, which runs after tenant
+/// resolution and before authentication (<see cref="WaslaApiPipeline"/>), so a rejected request reaches no controller, no
+/// credential validation and no tenant database, not even for a session cookie it carries; and the account backoff
+/// (<see cref="IAccountAuthenticationBackoff"/>) in the action, which needs the submitted email.
 /// </summary>
 public static class ApiAuthenticationRateLimiting
 {
@@ -17,36 +17,69 @@ public static class ApiAuthenticationRateLimiting
 
     public static IServiceCollection AddWaslaApiAuthenticationRateLimiting(this IServiceCollection services, IConfiguration configuration)
     {
-        services.AddWaslaAuthenticationRateLimitOptions(configuration);
-        services.AddRateLimiter(options =>
-        {
-            options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
-            options.AddPolicy(AuthenticationRateLimitPolicies.ApiCredentialValidation, context =>
-                AuthenticationRateLimiting.Partition(
-                    AuthenticationRateLimitPolicies.ApiCredentialValidation,
-                    Rule(context, AuthenticationRateLimitPolicies.ApiCredentialValidation),
-                    context));
-            options.OnRejected = OnRejectedAsync;
-        });
+        services.AddWaslaCredentialAttemptProtection(configuration);
         return services;
     }
 
     /// <summary>
     /// 429 with <c>Retry-After</c>, <c>Cache-Control: no-store</c> and a fixed JSON error, like the Api's other status
-    /// answers: no redirect, no HTML, nothing about the tenant, the account or the partition.
+    /// answers: no redirect, no HTML, nothing about the tenant, the account, the partition or which limit applied.
     /// </summary>
-    private static async ValueTask OnRejectedAsync(OnRejectedContext context, CancellationToken cancellationToken)
+    public static async Task WriteRejectionAsync(HttpContext context, TimeSpan retryAfter, CancellationToken cancellationToken)
     {
-        var http = context.HttpContext;
-        var policy = http.GetEndpoint()?.Metadata.GetMetadata<EnableRateLimitingAttribute>()?.PolicyName
-            ?? AuthenticationRateLimitPolicies.ApiCredentialValidation;
-        var retryAfter = AuthenticationRateLimiting.RetryAfter(context.Lease, Rule(http, policy));
-
-        AuthenticationRateLimiting.ApplyRejection(http.Response, retryAfter);
-        AuthenticationRateLimiting.LogRejection(http, policy, retryAfter);
-        await http.Response.WriteAsJsonAsync(new { error = ErrorCode }, cancellationToken);
+        AuthenticationRateLimiting.ApplyRejection(context.Response, retryAfter);
+        await context.Response.WriteAsJsonAsync(new { error = ErrorCode }, cancellationToken);
     }
 
-    private static AuthenticationRateLimitRule Rule(HttpContext context, string policy) =>
-        context.RequestServices.GetRequiredService<IOptions<AuthenticationRateLimitOptions>>().Value.For(policy);
+    /// <summary>
+    /// The answer to a credential check whose account is cooling down: exactly the per-network limit's answer. The
+    /// attempt is reported as not checked, so it uses none of the network's failures.
+    /// </summary>
+    public static async Task WriteAccountCoolingDownAsync(HttpContext context, string policy, AccountBackoffDecision decision, CancellationToken cancellationToken)
+    {
+        CredentialAttempts.Complete(context, CredentialAttemptResult.NotChecked);
+        AuthenticationRateLimiting.LogAccountCooldown(context, policy, decision);
+        await WriteRejectionAsync(context, decision.RetryAfter, cancellationToken);
+    }
+}
+
+/// <summary>Puts an Api action under <see cref="CredentialAttemptLimiter"/> with a password-check policy.</summary>
+[AttributeUsage(AttributeTargets.Method, AllowMultiple = false)]
+public sealed class ApiCredentialAttemptLimitAttribute : Attribute
+{
+    public ApiCredentialAttemptLimitAttribute(string policy)
+    {
+        if (!AuthenticationRateLimitPolicies.IsCredentialCheck(policy))
+            throw new ArgumentOutOfRangeException(nameof(policy), policy, "Not a password-check policy.");
+        Policy = policy;
+    }
+
+    public string Policy { get; }
+}
+
+/// <summary>
+/// Applies <see cref="ApiCredentialAttemptLimitAttribute"/>: an attempt over the limit is answered 429 here; one that is
+/// let through counts as failed unless the action reports otherwise (<see cref="CredentialAttempts.Complete"/>).
+/// </summary>
+public sealed class ApiCredentialAttemptLimitMiddleware(RequestDelegate next, CredentialAttemptLimiter limiter)
+{
+    public async Task InvokeAsync(HttpContext context)
+    {
+        var policy = context.GetEndpoint()?.Metadata.GetMetadata<ApiCredentialAttemptLimitAttribute>()?.Policy;
+        if (policy is null)
+        {
+            await next(context);
+            return;
+        }
+
+        using var lease = limiter.TryAcquire(policy, context);
+        if (lease.IsAcquired)
+        {
+            await next(context);
+            return;
+        }
+
+        AuthenticationRateLimiting.LogRejection(context, policy, lease.RetryAfter);
+        await ApiAuthenticationRateLimiting.WriteRejectionAsync(context, lease.RetryAfter, context.RequestAborted);
+    }
 }

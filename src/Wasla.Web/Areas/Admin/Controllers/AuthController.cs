@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Localization;
 using Wasla.Application.Abstractions.Admin;
+using Wasla.Application.Abstractions.Auth;
 using Wasla.Application.Security;
 using Wasla.Infrastructure.Security.RateLimiting;
 using Wasla.Web.Areas.Admin.Models;
@@ -17,13 +18,16 @@ namespace Wasla.Web.Areas.Admin.Controllers;
 public sealed class AuthController : Controller
 {
     private readonly ICentralAdminAuthService _centralAuth;
+    private readonly IAccountAuthenticationBackoff _backoff;
     private readonly IStringLocalizer<SharedResource> _localizer;
 
     public AuthController(
         ICentralAdminAuthService centralAuth,
+        IAccountAuthenticationBackoff backoff,
         IStringLocalizer<SharedResource> localizer)
     {
         _centralAuth = centralAuth;
+        _backoff = backoff;
         _localizer = localizer;
     }
 
@@ -45,11 +49,19 @@ public sealed class AuthController : Controller
 
     [AllowAnonymous]
     [ValidateAntiForgeryToken]
-    [AuthenticationRateLimit(AuthenticationRateLimitPolicies.CentralAdminLogin)]
+    [CredentialAttemptLimit(AuthenticationRateLimitPolicies.CentralAdminLogin)]
     [HttpPost("login")]
     public async Task<IActionResult> Login(AdminLoginViewModel model, CancellationToken ct)
     {
         if (!ModelState.IsValid) return View(model);
+
+        // The account is the submitted email, whether or not such an admin exists (WAS-99). A cooling-down account gets
+        // the page of the per-network limit, before CentralDb is read.
+        var account = AuthenticationAccount.CentralAdmin(model.Email);
+        var clientNetwork = AuthenticationRateLimiting.ClientNetwork(HttpContext);
+        var backoff = await _backoff.TryBeginAsync(account, clientNetwork, ct).ConfigureAwait(false);
+        if (!backoff.Allowed)
+            return WebAuthenticationRateLimiting.AccountCoolingDown(this, model, AuthenticationRateLimitPolicies.CentralAdminLogin, backoff);
 
         var result = await _centralAuth.ValidateAsync(model.Email, model.Password, ct).ConfigureAwait(false);
         if (!result.Succeeded)
@@ -58,6 +70,10 @@ public sealed class AuthController : Controller
             ModelState.AddModelError(string.Empty, _localizer[code].Value);
             return View(model);
         }
+
+        // A verified password uses no failure of the account or of the network.
+        await _backoff.RecordSuccessAsync(account, clientNetwork, ct).ConfigureAwait(false);
+        CredentialAttempts.Complete(HttpContext, CredentialAttemptResult.Succeeded);
 
         // Every request of this session is checked against the admin's current row in CentralDb (CentralAdminCookieEvents).
         var claims = CentralAdminSessionClaims.Create(

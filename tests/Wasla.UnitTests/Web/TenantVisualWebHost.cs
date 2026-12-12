@@ -215,6 +215,8 @@ internal sealed class TenantVisualWebHost : IAsyncDisposable
         services.AddSingleton<ISecretManager, PassthroughSecrets>();
         // The live tenant hub and its notifier, as in Web Program.cs.
         services.AddWaslaRealtime(builder.Configuration);
+        // The login limits and the account backoff the tenant AuthController takes, as Web Program.cs registers them.
+        services.AddWaslaWebAuthenticationRateLimiting(builder.Configuration);
         configureServices?.Invoke(services);
 
         var app = builder.Build();

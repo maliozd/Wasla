@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
+using Wasla.Application.Abstractions.Auth;
 using Wasla.Infrastructure.Security.RateLimiting;
 
 namespace Wasla.Web.Security;
@@ -12,16 +13,48 @@ public static class WebAuthenticationRateLimiting
     /// <summary>Set in ViewData when a login form is shown again because its attempt was rate limited.</summary>
     public const string RateLimitedViewDataKey = "Wasla.AuthenticationRateLimited";
 
-    /// <summary>The tenant and Central Admin login limits (<see cref="AuthenticationRateLimitAttribute"/>).</summary>
+    /// <summary>
+    /// The tenant and Central Admin login limits (<see cref="CredentialAttemptLimitAttribute"/> and the account backoff)
+    /// and the signup, contact and pilot form limits (<see cref="AuthenticationRateLimitAttribute"/>).
+    /// </summary>
     public static IServiceCollection AddWaslaWebAuthenticationRateLimiting(this IServiceCollection services, IConfiguration configuration)
     {
-        services.AddWaslaAuthenticationRateLimitOptions(configuration);
+        services.AddWaslaCredentialAttemptProtection(configuration);
         services.TryAddSingleton<WebAuthenticationRateLimiter>();
         return services;
     }
+
+    /// <summary>
+    /// The form of a rate-limited action again, with status 429 and the rate-limited flag the views show their message
+    /// for. The caller has already set <c>Retry-After</c> (<see cref="AuthenticationRateLimiting.ApplyRejection"/>).
+    /// </summary>
+    public static ViewResult RateLimitedView(Controller controller, object? model)
+    {
+        controller.ViewData[RateLimitedViewDataKey] = true;
+        var result = controller.View(model);
+        result.StatusCode = StatusCodes.Status429TooManyRequests;
+        return result;
+    }
+
+    /// <summary>
+    /// The answer to a login whose account is cooling down (<see cref="IAccountAuthenticationBackoff"/>): exactly the
+    /// page and headers of the per-network limit, so neither the limit that applied nor anything about the account can
+    /// be told from it. The attempt is reported as not checked, so it uses none of the network's failures.
+    /// </summary>
+    public static ViewResult AccountCoolingDown(Controller controller, object? model, string policy, AccountBackoffDecision decision)
+    {
+        var context = controller.HttpContext;
+        CredentialAttempts.Complete(context, CredentialAttemptResult.NotChecked);
+        AuthenticationRateLimiting.ApplyRejection(context.Response, decision.RetryAfter);
+        AuthenticationRateLimiting.LogAccountCooldown(context, policy, decision);
+        return RateLimitedView(controller, model);
+    }
 }
 
-/// <summary>One partitioned limiter per Web login policy, for the life of the process.</summary>
+/// <summary>
+/// One partitioned limiter per Web signup, contact and pilot policy, for the life of the process. The login policies use
+/// <see cref="CredentialAttemptLimiter"/> instead.
+/// </summary>
 public sealed class WebAuthenticationRateLimiter : IDisposable
 {
     private readonly AuthenticationRateLimitOptions _options;
@@ -32,8 +65,6 @@ public sealed class WebAuthenticationRateLimiter : IDisposable
         _options = options.Value;
         _limiters = new Dictionary<string, PartitionedRateLimiter<HttpContext>>(StringComparer.Ordinal)
         {
-            [AuthenticationRateLimitPolicies.TenantLogin] = Create(AuthenticationRateLimitPolicies.TenantLogin),
-            [AuthenticationRateLimitPolicies.CentralAdminLogin] = Create(AuthenticationRateLimitPolicies.CentralAdminLogin),
             [AuthenticationRateLimitPolicies.SignupSubmission] = Create(AuthenticationRateLimitPolicies.SignupSubmission),
             [AuthenticationRateLimitPolicies.SignupCheckout] = Create(AuthenticationRateLimitPolicies.SignupCheckout),
             [AuthenticationRateLimitPolicies.ContactSubmission] = Create(AuthenticationRateLimitPolicies.ContactSubmission),
@@ -112,10 +143,53 @@ internal sealed class AuthenticationRateLimitFilter(string policy, WebAuthentica
             return;
         }
 
-        var model = context.ActionArguments.Values.FirstOrDefault(value => value is not CancellationToken);
-        var result = controller.View(model);
-        result.StatusCode = StatusCodes.Status429TooManyRequests;
-        context.Result = result;
+        context.Result = WebAuthenticationRateLimiting.RateLimitedView(controller, BoundModel(context));
+    }
+
+    internal static object? BoundModel(ActionExecutingContext context) =>
+        context.ActionArguments.Values.FirstOrDefault(value => value is not CancellationToken);
+}
+
+/// <summary>
+/// Limits a login POST action per network (<see cref="CredentialAttemptLimiter"/>, WAS-99): a fixed number of attempts and
+/// a smaller number of failed ones per window. It runs after antiforgery validation and model binding and before the
+/// action. An attempt it lets through counts as failed unless the action reports otherwise
+/// (<see cref="CredentialAttempts.Complete"/>); an attempt over a limit gets the action's own view with status 429,
+/// <c>Retry-After</c> and the rate-limited flag, the submitted form kept and the password not echoed, the same for
+/// every email.
+/// </summary>
+[AttributeUsage(AttributeTargets.Method, AllowMultiple = false)]
+public sealed class CredentialAttemptLimitAttribute : TypeFilterAttribute
+{
+    public CredentialAttemptLimitAttribute(string policy)
+        : base(typeof(CredentialAttemptLimitFilter))
+    {
+        if (!AuthenticationRateLimitPolicies.IsCredentialCheck(policy))
+            throw new ArgumentOutOfRangeException(nameof(policy), policy, "Not a password-check policy.");
+        Policy = policy;
+        Arguments = [policy];
+    }
+
+    public string Policy { get; }
+}
+
+internal sealed class CredentialAttemptLimitFilter(string policy, CredentialAttemptLimiter limiter) : IAsyncActionFilter
+{
+    public async Task OnActionExecutionAsync(ActionExecutingContext context, ActionExecutionDelegate next)
+    {
+        if (context.Controller is not Controller controller)
+            throw new InvalidOperationException($"{nameof(CredentialAttemptLimitAttribute)} applies to MVC view controllers only.");
+
+        using var lease = limiter.TryAcquire(policy, context.HttpContext);
+        if (lease.IsAcquired)
+        {
+            await next();
+            return;
+        }
+
+        AuthenticationRateLimiting.ApplyRejection(context.HttpContext.Response, lease.RetryAfter);
+        AuthenticationRateLimiting.LogRejection(context.HttpContext, policy, lease.RetryAfter);
+        context.Result = WebAuthenticationRateLimiting.RateLimitedView(controller, AuthenticationRateLimitFilter.BoundModel(context));
     }
 }
 
