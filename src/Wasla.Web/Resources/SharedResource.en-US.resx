@@ -2332,7 +2332,7 @@
     <value>Devices</value>
   </data>
   <data name="PrintBridge.NavSetup" xml:space="preserve">
-    <value>Device setup</value>
+    <value>Printing setup</value>
   </data>
   <data name="PrintBridge.DevicesPageTitle" xml:space="preserve">
     <value>Print Bridge Devices</value>
@@ -5097,8 +5097,8 @@
   <data name="PlatformManagement.Command.Badge.Drifted" xml:space="preserve"><value>Changed outside Wasla</value></data>
   <data name="PlatformManagement.Command.Badge.Failed" xml:space="preserve"><value>Failed</value></data>
   <data name="PlatformManagement.Command.Badge.NotSupported" xml:space="preserve"><value>Not supported</value></data>
-  <data name="Layout.PlatformManagement" xml:space="preserve"><value>Branches</value></data>
-  <data name="PlatformManagement.Title" xml:space="preserve"><value>Branch and menu management</value></data>
+  <data name="Layout.PlatformManagement" xml:space="preserve"><value>Store status</value></data>
+  <data name="PlatformManagement.Title" xml:space="preserve"><value>Store status</value></data>
   <data name="PlatformManagement.Description" xml:space="preserve"><value>Open or close your branch on the platform and see its status. Wasla checks every change by reading the platform back; a change it could not confirm is never shown as done.</value></data>
   <data name="PlatformManagement.NoConnections" xml:space="preserve"><value>There is no platform connection yet. The restaurant owner can add one on the Platform Connections page.</value></data>
   <data name="PlatformManagement.Unavailable" xml:space="preserve"><value>Branch management cannot be reached right now. Reload the page.</value></data>
@@ -5166,9 +5166,6 @@
   <data name="PlatformManagement.OtherPlatforms" xml:space="preserve"><value>Other platforms</value></data>
   <data name="Navigation.Group.Operations" xml:space="preserve">
     <value>Operations</value>
-  </data>
-  <data name="Navigation.Group.Platforms" xml:space="preserve">
-    <value>Platforms</value>
   </data>
   <data name="Navigation.Group.ReceiptPrinting" xml:space="preserve">
     <value>Receipt printing</value>

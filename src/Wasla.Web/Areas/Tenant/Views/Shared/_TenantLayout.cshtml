@@ -39,7 +39,7 @@
     var liveScreenActive = IsAt("/orders/live-display");
     var reportsActive = IsAt("/reports");
     // "Menu and products" is current on its entry and on a connection's menu, which the branch card's "Open the product
-    // menu" opens; "Branches" on the rest of platform management.
+    // menu" opens; "Store status" on the rest of platform management.
     var platformMenuActive = Wasla.Web.Areas.Tenant.Controllers.PlatformMenuController.IsMenuPage(path);
     var platformBranchesActive = IsAt("/platform-management") && !platformMenuActive;
     var printBridgeDevicesActive = IsAt("/print-bridge/devices");
@@ -178,9 +178,9 @@
 
                     @if (showPlatforms)
                     {
-                    <li class="wasla-sidebar-group" data-wasla-nav-group="platforms">
-                        <span class="wasla-sidebar-group__label" id="tenantNavGroupPlatforms">@L["Navigation.Group.Platforms"]</span>
-                        <ul class="nav flex-column wasla-sidebar-group__links" aria-labelledby="tenantNavGroupPlatforms">
+                    @* Store status and Menu and products: two links of their own under Operations, without a heading. *@
+                    <li class="wasla-sidebar-group wasla-sidebar-group--plain" data-wasla-nav-group="platforms">
+                        <ul class="nav flex-column wasla-sidebar-group__links">
                             <li class="nav-item">
                                 <a class="nav-link @Active(platformBranchesActive)" aria-current="@Current(platformBranchesActive)" asp-area="Tenant" asp-controller="PlatformManagement" asp-action="Index">
                                     <i class="bi bi-shop me-2" aria-hidden="true"></i><span class="nav-text">@L["Layout.PlatformManagement"]</span>

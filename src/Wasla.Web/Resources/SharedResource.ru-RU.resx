@@ -2332,7 +2332,7 @@
     <value>Устройства</value>
   </data>
   <data name="PrintBridge.NavSetup" xml:space="preserve">
-    <value>Настройка устройства</value>
+    <value>Настройка печати</value>
   </data>
   <data name="PrintBridge.DevicesPageTitle" xml:space="preserve">
     <value>Устройства моста печати</value>
@@ -5523,8 +5523,8 @@
   <data name="PlatformManagement.Command.Badge.Drifted" xml:space="preserve"><value>Изменено вне Wasla</value></data>
   <data name="PlatformManagement.Command.Badge.Failed" xml:space="preserve"><value>Не выполнено</value></data>
   <data name="PlatformManagement.Command.Badge.NotSupported" xml:space="preserve"><value>Не поддерживается</value></data>
-  <data name="Layout.PlatformManagement" xml:space="preserve"><value>Филиалы</value></data>
-  <data name="PlatformManagement.Title" xml:space="preserve"><value>Управление филиалом и меню</value></data>
+  <data name="Layout.PlatformManagement" xml:space="preserve"><value>Статус магазина</value></data>
+  <data name="PlatformManagement.Title" xml:space="preserve"><value>Статус магазина</value></data>
   <data name="PlatformManagement.Description" xml:space="preserve"><value>Открывайте и закрывайте филиал на платформе и следите за его статусом. Wasla проверяет каждое изменение, повторно читая данные платформы; неподтверждённое изменение никогда не показывается как выполненное.</value></data>
   <data name="PlatformManagement.NoConnections" xml:space="preserve"><value>Подключений к платформам пока нет. Владелец ресторана может добавить подключение на странице «Подключения к платформам».</value></data>
   <data name="PlatformManagement.Unavailable" xml:space="preserve"><value>Управление филиалом сейчас недоступно. Перезагрузите страницу.</value></data>
@@ -5592,9 +5592,6 @@
   <data name="PlatformManagement.OtherPlatforms" xml:space="preserve"><value>Другие платформы</value></data>
   <data name="Navigation.Group.Operations" xml:space="preserve">
     <value>Работа</value>
-  </data>
-  <data name="Navigation.Group.Platforms" xml:space="preserve">
-    <value>Платформы</value>
   </data>
   <data name="Navigation.Group.ReceiptPrinting" xml:space="preserve">
     <value>Печать чеков</value>

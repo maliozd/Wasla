@@ -90,6 +90,8 @@ public sealed partial class TenantSidebarNavigationWebTests
     {
         { UserRole.Owner, "/platform-connections", "/platform-connections" },
         { UserRole.Owner, "/platform-connections/create", "/platform-connections" },
+        // A connection's details.
+        { UserRole.Owner, $"/platform-connections/{ConnectionId}/edit", "/platform-connections" },
         { UserRole.Owner, "/branches", "/branches" },
         { UserRole.Owner, "/settings/users", "/settings/users" },
         { UserRole.Owner, "/settings/users/create", "/settings/users" },
@@ -111,6 +113,30 @@ public sealed partial class TenantSidebarNavigationWebTests
         Assert.False(sidebar.SetupHidden, $"{page}: the setup list is hidden while one of its pages is open.");
         Assert.Equal(link, Assert.Single(sidebar.CurrentLinks));
         Assert.Contains(link, sidebar.Groups["setup"].Links);
+    }
+
+    // With store and menu management's rollout gate closed, the owner still opens Platform connections and a connection's
+    // details, marked current in "Setup and settings", while Store status and Menu and products are neither shown nor open.
+    [Fact]
+    public async Task PlatformConnections_StayOpenToTheOwner_WhileTheRolloutGateIsClosed()
+    {
+        await using var web = await StartAsync(gateOpen: false);
+        using var owner = await SignInAsync(web, UserRole.Owner);
+
+        foreach (var page in new[] { "/platform-connections", $"/platform-connections/{ConnectionId}/edit" })
+        {
+            var sidebar = Sidebar(await PageAsync(web, owner, page));
+            Assert.Equal("/platform-connections", Assert.Single(sidebar.CurrentLinks));
+            Assert.Equal("/platform-connections", sidebar.Groups["setup"].Links[0]);
+            Assert.Equal("true", sidebar.SetupExpanded);
+            Assert.False(sidebar.Groups.ContainsKey("platforms"), $"{page}: Store status is shown with the rollout gate closed.");
+        }
+
+        foreach (var page in Platforms)
+        {
+            var response = await owner.GetAsync(page);
+            Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        }
     }
 
     // Not /dashboard: its figures use a decimal Sum that this host's SQLite cannot run (Reports uses the same rule).
@@ -157,8 +183,13 @@ public sealed partial class TenantSidebarNavigationWebTests
         Assert.Contains("aria-controls=\"tenantSetupNav\"", toggle.Value, StringComparison.Ordinal);
         Assert.Matches(new Regex("<ul[^>]*id=\"tenantSetupNav\"[^>]*aria-labelledby=\"tenantSetupNavToggle\""), sidebar.Html);
         // Each group heading names its list.
-        foreach (var id in new[] { "tenantNavGroupOperations", "tenantNavGroupPlatforms", "tenantNavGroupReceiptPrinting" })
+        foreach (var id in new[] { "tenantNavGroupOperations", "tenantNavGroupReceiptPrinting" })
             Assert.Matches(new Regex($"id=\"{id}\"[^<]*</span>\\s*<ul[^>]*aria-labelledby=\"{id}\""), sidebar.Html);
+        // Store status and Menu and products are two links of their own under Operations, without a heading.
+        Assert.Equal(["operations", "platforms", "receipt-printing", "setup"], sidebar.Groups.Keys);
+        Assert.DoesNotContain("wasla-sidebar-group__label", sidebar.Groups["platforms"].Html, StringComparison.Ordinal);
+        Assert.DoesNotContain("aria-labelledby", sidebar.Groups["platforms"].Html, StringComparison.Ordinal);
+        Assert.DoesNotContain("tenantNavGroupPlatforms", sidebar.Html, StringComparison.Ordinal);
         // The old settings dropdown and the Print Bridge parent link are gone.
         Assert.DoesNotContain("tenantSettingsMenu", sidebar.Html, StringComparison.Ordinal);
         Assert.DoesNotContain("data-bs-toggle=\"dropdown\" data-bs-auto-close=\"true\" aria-expanded=\"false\" aria-haspopup", sidebar.Html, StringComparison.Ordinal);
