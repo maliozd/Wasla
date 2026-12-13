@@ -138,7 +138,7 @@ internal sealed class PlatformCommandRound
                     continue;
 
                 var result = await _verifier.VerifyAsync(db, commandId, claimedUntil.Value, ct).ConfigureAwait(false);
-                if (result is PlatformVerificationAttempt.Verified or PlatformVerificationAttempt.NotVerified or PlatformVerificationAttempt.WindowEnded)
+                if (result is PlatformVerificationAttempt.Verified or PlatformVerificationAttempt.NotVerified or PlatformVerificationAttempt.WindowEnded or PlatformVerificationAttempt.Rejected)
                     attempts++;
                 if (result == PlatformVerificationAttempt.Verified)
                     verified++;

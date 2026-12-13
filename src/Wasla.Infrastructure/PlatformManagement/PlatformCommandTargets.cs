@@ -57,6 +57,39 @@ internal static class PlatformCommandTargets
             .SetProperty(x => x.UpdatedAt, nowUtc), ct);
     }
 
+    /// <summary>
+    /// <see cref="MarkLatestAsync"/> for a price command (WAS-295): the reconciliation and, when
+    /// <paramref name="observedPrice"/> is set, a fresh observed price, only while the command is the latest request.
+    /// </summary>
+    public static Task<int> MarkLatestPriceAsync(
+        TenantDbContext db,
+        PlatformCommand command,
+        PlatformTargetReconciliation reconciliation,
+        decimal? observedPrice,
+        DateTime observedAt,
+        DateTime nowUtc,
+        CancellationToken ct)
+    {
+        var rows = db.PlatformTargetStates.Where(s =>
+            s.ConnectionId == command.ConnectionId
+            && s.TargetKind == command.TargetKind
+            && s.ProviderTargetId == command.ProviderTargetId
+            && s.DesiredVersion == command.DesiredVersion);
+
+        if (observedPrice is { } seen)
+        {
+            return rows.ExecuteUpdateAsync(s => s
+                .SetProperty(x => x.Reconciliation, reconciliation)
+                .SetProperty(x => x.ObservedPrice, seen)
+                .SetProperty(x => x.ObservedAt, observedAt)
+                .SetProperty(x => x.UpdatedAt, nowUtc), ct);
+        }
+
+        return rows.ExecuteUpdateAsync(s => s
+            .SetProperty(x => x.Reconciliation, reconciliation)
+            .SetProperty(x => x.UpdatedAt, nowUtc), ct);
+    }
+
     /// <summary>A dotted key for a call that did not succeed, from the library's classification only.</summary>
     public static string DetailKey(string stage, PlatformCallResult result) =>
         $"PlatformCommand.{stage}.{result.Outcome}.{result.Failure}";

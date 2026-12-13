@@ -15,12 +15,14 @@ namespace Wasla.UnitTests.Persistence;
 /// WAS-267: the platform branch and menu tables, <c>PlatformTargetStates</c> and <c>PlatformCommands</c>. The model and
 /// the migration's operations are read on the SQL Server provider without opening a database. The checks and unique
 /// indexes run on in-memory SQLite over the real model, which proves the rules, not SQL Server behaviour;
-/// <see cref="PlatformCommandMigrationSqlServerTests"/> covers the migration on SQL Server.
+/// <see cref="PlatformCommandMigrationSqlServerTests"/> covers the migration on SQL Server. WAS-295 added the price
+/// columns (<c>AddPlatformPriceCommands</c>); the SQL Server price tests apply it in <c>PlatformPriceCommandSqlServerTests</c>.
 /// </summary>
 public sealed class PlatformCommandModelTests : IDisposable
 {
     private const string PreviousMigration = "20261129204714_AddOrderAutomationState";
     private const string Migration = "20261201050441_AddPlatformTargetStatesAndCommands";
+    private const string PriceMigration = "20261213095240_AddPlatformPriceCommands";
     private static readonly DateTime At = new(2026, 11, 30, 12, 0, 0, DateTimeKind.Utc);
     private static readonly Guid User = Guid.NewGuid();
 
@@ -69,6 +71,71 @@ public sealed class PlatformCommandModelTests : IDisposable
     }
 
     [Fact]
+    public void ThePriceMigration_OnlyAddsNullableColumns_AndWidensTheChecks_OfTheTwoTables()
+    {
+        using var tenant = SqlServerModel();
+        var migrations = tenant.GetService<IMigrationsAssembly>();
+        var provider = tenant.Database.ProviderName!;
+        var migration = migrations.CreateMigration(migrations.Migrations[PriceMigration], provider);
+
+        var up = migration.UpOperations.Select(operation => operation switch
+        {
+            AddColumnOperation column => $"AddColumn {column.Table}.{column.Name} {column.ColumnType} {(column.IsNullable ? "NULL" : "NOT NULL")}",
+            AlterColumnOperation column => $"AlterColumn {column.Table}.{column.Name} {(column.OldColumn.IsNullable ? "NULL" : "NOT NULL")}->{(column.IsNullable ? "NULL" : "NOT NULL")}",
+            DropCheckConstraintOperation check => $"DropCheck {check.Table}.{check.Name}",
+            AddCheckConstraintOperation check => $"AddCheck {check.Table}.{check.Name}",
+            _ => operation.GetType().Name
+        }).Order(StringComparer.Ordinal).ToList();
+
+        Assert.Equal(
+            Sorted(
+                "AddCheck PlatformCommands.CK_PlatformCommands_ReadBack",
+                "AddCheck PlatformCommands.CK_PlatformCommands_Target",
+                "AddCheck PlatformTargetStates.CK_PlatformTargetStates_Desired",
+                "AddCheck PlatformTargetStates.CK_PlatformTargetStates_Observed",
+                "AddCheck PlatformTargetStates.CK_PlatformTargetStates_Target",
+                "AddColumn PlatformCommands.ProviderRequestId nvarchar(128) NULL",
+                "AddColumn PlatformCommands.ReadBackPrice decimal(18,2) NULL",
+                "AddColumn PlatformCommands.TargetPrice decimal(18,2) NULL",
+                "AddColumn PlatformTargetStates.DesiredPrice decimal(18,2) NULL",
+                "AddColumn PlatformTargetStates.ObservedPrice decimal(18,2) NULL",
+                "AlterColumn PlatformCommands.TargetStatus NOT NULL->NULL",
+                "DropCheck PlatformCommands.CK_PlatformCommands_ReadBack",
+                "DropCheck PlatformCommands.CK_PlatformCommands_Target",
+                "DropCheck PlatformTargetStates.CK_PlatformTargetStates_Desired",
+                "DropCheck PlatformTargetStates.CK_PlatformTargetStates_Observed",
+                "DropCheck PlatformTargetStates.CK_PlatformTargetStates_Target"),
+            up);
+    }
+
+    // A price of 0 or less is refused by the checks on SQL Server (PlatformPriceCommandSqlServerTests). SQLite stores a
+    // decimal as text, which compares above every number, so the same check cannot be shown here.
+    [Fact]
+    public async Task PriceRowsAndCommands_AreStoredAsWritten()
+    {
+        var connection = Guid.NewGuid();
+        await using (var db = Sqlite())
+        {
+            db.PlatformTargetStates.AddRange(RequestedPrice(connection), RequestedProduct(connection, "16990"));
+            db.PlatformCommands.Add(PriceCommand(connection, "key-price", c =>
+            {
+                c.Status = PlatformCommandStatus.Verified;
+                c.ProviderRequestId = "06ef6ec6-ca4f-4db1-81f5-407e6567d651-1797161143";
+                c.ReadBackPrice = 261m;
+                c.ReadBackAt = At.AddSeconds(15);
+                c.VerificationAttempts = 1;
+            }));
+            await db.SaveChangesAsync(Ct);
+        }
+
+        await using var read = Sqlite();
+        var price = await read.PlatformTargetStates.AsNoTracking().SingleAsync(s => s.TargetKind == PlatformTargetKind.ProductPrice, Ct);
+        Assert.Equal((261m, (decimal?)260m, (PlatformTargetStatus?)null), (price.DesiredPrice!.Value, price.ObservedPrice, price.DesiredStatus));
+        var command = await read.PlatformCommands.AsNoTracking().SingleAsync(Ct);
+        Assert.Equal((261m, (decimal?)261m, (PlatformTargetStatus?)null), (command.TargetPrice!.Value, command.ReadBackPrice, command.TargetStatus));
+    }
+
+    [Fact]
     public void PlatformCommands_HaveTheseColumnsIndexesAndChecks_AndNoForeignKey()
     {
         var table = Table("PlatformCommands");
@@ -84,16 +151,19 @@ public sealed class PlatformCommandModelTests : IDisposable
                 "LockedUntil datetime2 NULL",
                 "NextReadAt datetime2 NULL",
                 "Outcome nvarchar(100) NULL",
+                "ProviderRequestId nvarchar(128) NULL",
                 "ProviderStatusCode int NULL",
                 "ProviderTargetId nvarchar(128) NOT NULL",
                 "ReadBackAt datetime2 NULL",
+                "ReadBackPrice decimal(18,2) NULL",
                 "ReadBackStatus int NULL",
                 "RequestedByUserId uniqueidentifier NOT NULL",
                 "Status int NOT NULL",
                 "StoreIdSnapshot nvarchar(128) NOT NULL",
                 "SupplierIdSnapshot nvarchar(64) NULL",
                 "TargetKind int NOT NULL",
-                "TargetStatus int NOT NULL",
+                "TargetPrice decimal(18,2) NULL",
+                "TargetStatus int NULL",
                 "UnknownAt datetime2 NULL",
                 "UpdatedAt datetime2 NOT NULL",
                 "VerificationAttempts int NOT NULL"),
@@ -126,10 +196,12 @@ public sealed class PlatformCommandModelTests : IDisposable
                 "CreatedAt datetime2 NOT NULL",
                 "DesiredAt datetime2 NULL",
                 "DesiredByUserId uniqueidentifier NULL",
+                "DesiredPrice decimal(18,2) NULL",
                 "DesiredStatus int NULL",
                 "DesiredVersion int NOT NULL",
                 "Id uniqueidentifier NOT NULL",
                 "ObservedAt datetime2 NULL",
+                "ObservedPrice decimal(18,2) NULL",
                 "ObservedStatus int NULL",
                 "ProviderTargetId nvarchar(128) NOT NULL",
                 "Reconciliation int NOT NULL",
@@ -232,6 +304,11 @@ public sealed class PlatformCommandModelTests : IDisposable
     [InlineData("ObservedStatusWithoutTime", "CK_PlatformTargetStates_Observed")]
     [InlineData("ObservedTimeWithoutStatus", "CK_PlatformTargetStates_Observed")]
     [InlineData("UndefinedReconciliation", "CK_PlatformTargetStates_Reconciliation")]
+    [InlineData("PriceWithoutPrice", "CK_PlatformTargetStates_Desired")]
+    [InlineData("PriceWithAStatus", "CK_PlatformTargetStates_Target")]
+    [InlineData("ProductWithAPrice", "CK_PlatformTargetStates_Target")]
+    [InlineData("StoreObservedWithAPrice", "CK_PlatformTargetStates_Target")]
+    [InlineData("ObservedPriceWithoutTime", "CK_PlatformTargetStates_Observed")]
     public async Task ATargetStateThatBreaksARule_IsRefused(string rule, string check)
     {
         var connection = Guid.NewGuid();
@@ -248,13 +325,18 @@ public sealed class PlatformCommandModelTests : IDisposable
             "ProductRequestsStoreStatus" => RequestedProduct(connection, "product-1", s => s.DesiredStatus = PlatformTargetStatus.Open),
             "RequestForUnrecognized" => RequestedStore(connection, s => s.DesiredStatus = PlatformTargetStatus.Unrecognized),
             "StoreObservedWithProductStatus" => ObservedStore(connection, s => s.ObservedStatus = PlatformTargetStatus.Active),
-            "UndefinedKind" => ObservedStore(connection, s => s.TargetKind = (PlatformTargetKind)3),
+            "UndefinedKind" => ObservedStore(connection, s => s.TargetKind = (PlatformTargetKind)4),
             "RequestWithoutVersion" => RequestedStore(connection, s => s.DesiredVersion = 0),
             "RequestWithoutUser" => RequestedStore(connection, s => s.DesiredByUserId = null),
             "VersionWithoutRequest" => ObservedStore(connection, s => s.DesiredVersion = 1),
             "ObservedStatusWithoutTime" => ObservedStore(connection, s => s.ObservedAt = null),
             "ObservedTimeWithoutStatus" => ObservedStore(connection, s => s.ObservedStatus = null),
             "UndefinedReconciliation" => ObservedStore(connection, s => s.Reconciliation = 0),
+            "PriceWithoutPrice" => RequestedPrice(connection, s => s.DesiredPrice = null),
+            "PriceWithAStatus" => RequestedPrice(connection, s => s.DesiredStatus = PlatformTargetStatus.Active),
+            "ProductWithAPrice" => RequestedProduct(connection, "product-1", s => s.DesiredPrice = 10m),
+            "StoreObservedWithAPrice" => ObservedStore(connection, s => s.ObservedPrice = 10m),
+            "ObservedPriceWithoutTime" => RequestedPrice(connection, s => s.ObservedAt = null),
             _ => throw new ArgumentOutOfRangeException(nameof(rule), rule, null)
         };
 
@@ -272,6 +354,12 @@ public sealed class PlatformCommandModelTests : IDisposable
     [InlineData("UndefinedStatus", "CK_PlatformCommands_Status")]
     [InlineData("NoDesiredVersion", "CK_PlatformCommands_DesiredVersion")]
     [InlineData("NegativeVerificationAttempts", "CK_PlatformCommands_VerificationAttempts")]
+    [InlineData("StatusCommandWithoutStatus", "CK_PlatformCommands_Target")]
+    [InlineData("StatusCommandWithAPrice", "CK_PlatformCommands_Target")]
+    [InlineData("StatusCommandWithARequestId", "CK_PlatformCommands_Target")]
+    [InlineData("PriceCommandWithAStatus", "CK_PlatformCommands_Target")]
+    [InlineData("PriceCommandWithoutPrice", "CK_PlatformCommands_Target")]
+    [InlineData("ReadBackPriceWithoutTime", "CK_PlatformCommands_ReadBack")]
     public async Task ACommandThatBreaksARule_IsRefused(string rule, string check)
     {
         var connection = Guid.NewGuid();
@@ -285,12 +373,18 @@ public sealed class PlatformCommandModelTests : IDisposable
                 c.ReadBackStatus = PlatformTargetStatus.Passive;
                 c.ReadBackAt = At;
             }),
-            "UndefinedKind" => StoreCommand(connection, "key-1", c => c.TargetKind = (PlatformTargetKind)3),
+            "UndefinedKind" => StoreCommand(connection, "key-1", c => c.TargetKind = (PlatformTargetKind)4),
             "ReadBackStatusWithoutTime" => StoreCommand(connection, "key-1", c => c.ReadBackStatus = PlatformTargetStatus.Closed),
             "ReadBackTimeWithoutStatus" => StoreCommand(connection, "key-1", c => c.ReadBackAt = At),
             "UndefinedStatus" => StoreCommand(connection, "key-1", c => c.Status = 0),
             "NoDesiredVersion" => StoreCommand(connection, "key-1", c => c.DesiredVersion = 0),
             "NegativeVerificationAttempts" => StoreCommand(connection, "key-1", c => c.VerificationAttempts = -1),
+            "StatusCommandWithoutStatus" => ProductCommand(connection, "key-1", c => c.TargetStatus = null),
+            "StatusCommandWithAPrice" => ProductCommand(connection, "key-1", c => c.TargetPrice = 10m),
+            "StatusCommandWithARequestId" => StoreCommand(connection, "key-1", c => c.ProviderRequestId = "batch-1"),
+            "PriceCommandWithAStatus" => PriceCommand(connection, "key-1", c => c.TargetStatus = PlatformTargetStatus.Active),
+            "PriceCommandWithoutPrice" => PriceCommand(connection, "key-1", c => c.TargetPrice = null),
+            "ReadBackPriceWithoutTime" => PriceCommand(connection, "key-1", c => c.ReadBackPrice = 260m),
             _ => throw new ArgumentOutOfRangeException(nameof(rule), rule, null)
         };
 
@@ -413,6 +507,37 @@ public sealed class PlatformCommandModelTests : IDisposable
             command.TargetKind = PlatformTargetKind.Product;
             command.ProviderTargetId = "product-1";
             command.TargetStatus = PlatformTargetStatus.Passive;
+            change?.Invoke(command);
+        });
+
+    /// <summary>A product price a user asked for (WAS-295), with the price the check read showed.</summary>
+    private static PlatformTargetState RequestedPrice(Guid connection, Action<PlatformTargetState>? change = null)
+    {
+        var state = new PlatformTargetState
+        {
+            ConnectionId = connection,
+            TargetKind = PlatformTargetKind.ProductPrice,
+            ProviderTargetId = "16990",
+            StoreIdSnapshot = "store-1",
+            DesiredPrice = 261m,
+            DesiredVersion = 1,
+            DesiredByUserId = User,
+            DesiredAt = At,
+            ObservedPrice = 260m,
+            ObservedAt = At,
+            Reconciliation = PlatformTargetReconciliation.Pending
+        };
+        change?.Invoke(state);
+        return state;
+    }
+
+    private static PlatformCommand PriceCommand(Guid connection, string key, Action<PlatformCommand>? change = null) =>
+        StoreCommand(connection, key, command =>
+        {
+            command.TargetKind = PlatformTargetKind.ProductPrice;
+            command.ProviderTargetId = "16990";
+            command.TargetStatus = null;
+            command.TargetPrice = 261m;
             change?.Invoke(command);
         });
 
