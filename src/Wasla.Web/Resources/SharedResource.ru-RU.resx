@@ -3615,7 +3615,6 @@
   <data name="Auth.ForgotPassword.ConfirmationDescription" xml:space="preserve"><value>Если для этого адреса электронной почты есть активная учетная запись, на него отправлена ссылка для сброса пароля. Проверьте входящие и папку спама.</value></data>
   <data name="Auth.ForgotPassword.TooManyAttempts" xml:space="preserve"><value>Слишком много попыток сброса пароля. Повторите попытку позже.</value></data>
   <data name="Auth.Login.TooManyAttempts" xml:space="preserve"><value>Слишком много попыток входа. Подождите несколько минут и повторите попытку.</value></data>
-  <data name="Auth.Login.Unavailable" xml:space="preserve"><value>Вход сейчас недоступен. Повторите попытку чуть позже.</value></data>
   <data name="Signup.TooManyAttempts" xml:space="preserve"><value>Слишком много попыток регистрации. Повторите попытку позже или завершите уже начатую регистрацию.</value></data>
   <data name="Signup.UnavailableTitle" xml:space="preserve"><value>Онлайн-регистрация пока недоступна</value></data>
   <data name="Signup.UnavailableBody" xml:space="preserve"><value>Сейчас зарегистрироваться в Wasla на этой странице нельзя. Если вы хотите начать использовать Wasla в своём ресторане, свяжитесь с нами, и мы поможем вам начать работу.</value></data>

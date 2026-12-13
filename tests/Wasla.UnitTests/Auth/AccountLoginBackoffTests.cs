@@ -325,6 +325,27 @@ public sealed class AccountLoginBackoffTests : IAsyncLifetime
         Assert.Equal(10, _probe.TenantChecks);
     }
 
+    [Fact]
+    public async Task OnlyPermitLimit10Set_ThirtyStaffAtTheSameMoment_TenGetIn_TheRestAreRefusedUntilTheWindowEnds()
+    {
+        // The same override under concurrency: no attempt waits beyond the window's attempts, so the twenty over
+        // PermitLimit are refused at once with the time until the window ends.
+        await StartWebAsync(new Dictionary<string, string?> { ["AuthenticationRateLimiting:TenantLogin:PermitLimit"] = "10" });
+        var staff = Enumerable.Range(1, 30).Select(i => _web.SeedUser(_web.AlphaId, $"staff{i}@alpha.test", UserRole.Cashier)).ToList();
+
+        var responses = await Task.WhenAll(staff.Select(async user =>
+        {
+            using var terminal = _web.Client(TenantSessionWebHost.AlphaHost);
+            return await PostLoginAsync(terminal, "/auth/login", user.Email, TenantSessionWebHost.Password);
+        }));
+
+        Assert.Equal(10, responses.Count(response => response.StatusCode == HttpStatusCode.Redirect));
+        var refused = responses.Where(response => response.StatusCode == HttpStatusCode.TooManyRequests).ToList();
+        Assert.Equal(20, refused.Count);
+        Assert.All(refused, response => Assert.InRange(RateLimitTestConfig.RetryAfterSeconds(response), 2, 300));
+        Assert.Equal(10, _probe.TenantChecks);
+    }
+
     [Theory]
     [InlineData("3", 3)]
     [InlineData("100", 10)]

@@ -3189,7 +3189,6 @@
   <data name="Auth.ForgotPassword.ConfirmationDescription" xml:space="preserve"><value>If an active account exists for this email address, a password reset link has been sent to it. Check your inbox and spam folder.</value></data>
   <data name="Auth.ForgotPassword.TooManyAttempts" xml:space="preserve"><value>Too many password reset attempts. Please try again later.</value></data>
   <data name="Auth.Login.TooManyAttempts" xml:space="preserve"><value>Too many sign-in attempts. Please wait a few minutes and try again.</value></data>
-  <data name="Auth.Login.Unavailable" xml:space="preserve"><value>Sign-in is not available right now. Please try again in a moment.</value></data>
   <data name="Signup.TooManyAttempts" xml:space="preserve"><value>Too many signup attempts. Please try again later, or complete a signup you have already started.</value></data>
   <data name="Signup.UnavailableTitle" xml:space="preserve"><value>Online signup is not open yet</value></data>
   <data name="Signup.UnavailableBody" xml:space="preserve"><value>You can't sign up for Wasla on this page at the moment. If you'd like to start using Wasla in your restaurant, contact us and we'll help you get started.</value></data>

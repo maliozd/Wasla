@@ -41,10 +41,6 @@
                     {
                         <div class="alert alert-warning" role="alert">@L["Auth.Login.TooManyAttempts"]</div>
                     }
-                    else if (ViewData[Wasla.Web.Security.WebAuthenticationRateLimiting.UnavailableViewDataKey] is true)
-                    {
-                        <div class="alert alert-warning" role="alert">@L["Auth.Login.Unavailable"]</div>
-                    }
                     <div asp-validation-summary="ModelOnly" class="text-danger small"></div>
 
                     <form method="post" action="/admin/login">

@@ -15,9 +15,6 @@ public static class ApiAuthenticationRateLimiting
     /// <summary>The JSON error of a rejected request: <c>{"error":"too_many_requests"}</c>.</summary>
     public const string ErrorCode = "too_many_requests";
 
-    /// <summary>The JSON error of a check refused because the account backoff was unavailable.</summary>
-    public const string UnavailableErrorCode = "authentication_unavailable";
-
     public static IServiceCollection AddWaslaApiAuthenticationRateLimiting(this IServiceCollection services, IConfiguration configuration)
     {
         services.AddWaslaCredentialAttemptProtection(configuration);
@@ -43,18 +40,6 @@ public static class ApiAuthenticationRateLimiting
         CredentialAttempts.Complete(context, CredentialAttemptResult.NotChecked);
         AuthenticationRateLimiting.LogAccountCooldown(context, policy, decision);
         await WriteRejectionAsync(context, decision.RetryAfter, cancellationToken);
-    }
-
-    /// <summary>
-    /// The answer to a check whose account backoff could not be read or written (fail closed): 503 with
-    /// <c>Retry-After</c>, <c>Cache-Control: no-store</c> and <c>{"error":"authentication_unavailable"}</c>. The password
-    /// was not checked; the attempt uses none of the network's failures.
-    /// </summary>
-    public static async Task WriteBackoffUnavailableAsync(HttpContext context, CancellationToken cancellationToken)
-    {
-        CredentialAttempts.Complete(context, CredentialAttemptResult.NotChecked);
-        AuthenticationRateLimiting.ApplyUnavailable(context.Response);
-        await context.Response.WriteAsJsonAsync(new { error = UnavailableErrorCode }, cancellationToken);
     }
 }
 

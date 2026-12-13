@@ -49,10 +49,6 @@
                     {
                         <div class="alert alert-warning" role="alert">@L["Auth.Login.TooManyAttempts"]</div>
                     }
-                    else if (ViewData[Wasla.Web.Security.WebAuthenticationRateLimiting.UnavailableViewDataKey] is true)
-                    {
-                        <div class="alert alert-warning" role="alert">@L["Auth.Login.Unavailable"]</div>
-                    }
                     else if (!ViewData.ModelState.IsValid)
                     {
                         <div class="alert alert-danger">@L["Auth.InvalidCredentials"]</div>

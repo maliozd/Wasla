@@ -44,17 +44,11 @@ public sealed class AuthController : ControllerBase
         var clientNetwork = AuthenticationRateLimiting.ClientNetwork(HttpContext);
         // Disposing the check ends it without a verdict if the request is cancelled or the check throws.
         await using var check = await _backoff.BeginAsync(account, clientNetwork, ct);
-        var backoff = check.Decision;
-        if (backoff.Outcome == AccountBackoffOutcome.Unavailable)
-        {
-            await ApiAuthenticationRateLimiting.WriteBackoffUnavailableAsync(HttpContext, ct);
-            return new EmptyResult();
-        }
-
-        if (!backoff.Allowed)
+        // When the backoff cannot be read in time, the password is checked under the per-network limit only.
+        if (check.Decision.Refused)
         {
             await ApiAuthenticationRateLimiting.WriteAccountCoolingDownAsync(
-                HttpContext, AuthenticationRateLimitPolicies.ApiCredentialValidation, backoff, ct);
+                HttpContext, AuthenticationRateLimitPolicies.ApiCredentialValidation, check.Decision, ct);
             return new EmptyResult();
         }
 

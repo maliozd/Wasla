@@ -181,55 +181,150 @@ public sealed class AccountAuthenticationBackoffSqlServerTests : IClassFixture<S
         }
     }
 
+    // --- When the records cannot be used in time: the network limit and the password check stay -----
+
     [Fact]
-    public async Task WhenCentralDbCannotBeReached_LoginsAreRefusedWith503_WithoutAPasswordCheck()
+    public async Task WhenCentralDbCannotBeReached_LoginsAreCheckedAsUsual_UnderTheNetworkLimit()
     {
         _storage = new TenantSessionStorage();
-        var configuration = RateLimitTestConfig.Limits(60)
-            .With("AuthenticationRateLimiting:TenantLogin:FailureLimit", "1")
-            .With("AuthenticationRateLimiting:ApiCredentialValidation:FailureLimit", "1")
-            .With("AuthenticationRateLimiting:CentralAdminLogin:FailureLimit", "1");
         var unreachable = _db.MissingDatabaseOptions();
-        var web = await TenantSessionWebHost.StartAsync(_storage.Keys, configuration, services => UseBackoff(services, unreachable), storage: _storage);
+        var web = await TenantSessionWebHost.StartAsync(_storage.Keys, FailureLimit3(), services => UseBackoff(services, unreachable), storage: _storage);
         _hosts.Add(web);
-        var api = await TenantSessionApiHost.StartAsync(web, _storage.Keys, configuration, services => UseBackoff(services, unreachable));
+        var api = await TenantSessionApiHost.StartAsync(web, _storage.Keys, FailureLimit3(), services => UseBackoff(services, unreachable));
         _hosts.Add(api);
         var owner = web.SeedUser(_storage.AlphaId, "owner@alpha.test", UserRole.Owner);
-        var unavailable = web.Services.GetRequiredService<IStringLocalizer<SharedResource>>().WithCulture("en-US", "Auth.Login.Unavailable");
 
-        using var client = web.Client(TenantSessionWebHost.AlphaHost);
-        // Twice with a failure limit of 1: the refusal uses none of the network's failures, so it is never a 429.
-        for (var i = 0; i < 2; i++)
-        {
-            var refused = await AccountLoginBackoffTests.PostLoginAsync(client, "/auth/login", owner.Email, TenantSessionWebHost.Password, "/orders/live-display");
-            Assert.Equal(HttpStatusCode.ServiceUnavailable, refused.StatusCode);
-            Assert.Equal("10", Assert.Single(refused.Headers.GetValues("Retry-After")));
-            Assert.True(refused.Headers.CacheControl?.NoStore);
-            Assert.Null(refused.Headers.Location);
-            Assert.DoesNotContain(client.LastSetCookies, cookie => cookie.StartsWith(TenantAuthCookieNames.Active + "=", StringComparison.Ordinal));
-            var html = await AccountLoginBackoffTests.HtmlAsync(refused);
-            Assert.Contains($"role=\"alert\">{unavailable}</div>", html, StringComparison.Ordinal);
-            Assert.Contains($"value=\"{owner.Email}\"", html, StringComparison.Ordinal);
-            Assert.DoesNotContain(TenantSessionWebHost.Password, html, StringComparison.Ordinal);
-        }
+        await AssertCheckedUnderTheNetworkLimitAsync(() => web.Client(TenantSessionWebHost.AlphaHost), owner.Email, web: true);
+        await AssertCheckedUnderTheNetworkLimitAsync(() => api.Client(TenantSessionWebHost.AlphaHost), owner.Email, web: false);
+        using (var admin = web.Client(CentralHost))
+            Assert.Equal(HttpStatusCode.OK, (await AccountLoginBackoffTests.PostLoginAsync(admin, "/admin/login", "ops@wasla.test", WrongPassword)).StatusCode);
 
-        using var admin = web.Client(CentralHost);
-        Assert.Equal(HttpStatusCode.ServiceUnavailable, (await AccountLoginBackoffTests.PostLoginAsync(admin, "/admin/login", "ops@wasla.test", WrongPassword)).StatusCode);
-
-        using var apiClient = api.Client(TenantSessionWebHost.AlphaHost);
-        for (var i = 0; i < 2; i++)
-        {
-            var refused = await AccountLoginBackoffTests.ValidateAsync(apiClient, owner.Email, TenantSessionWebHost.Password);
-            Assert.Equal(HttpStatusCode.ServiceUnavailable, refused.StatusCode);
-            Assert.Equal("10", Assert.Single(refused.Headers.GetValues("Retry-After")));
-            Assert.True(refused.Headers.CacheControl?.NoStore);
-            Assert.Equal("{\"error\":\"authentication_unavailable\"}", await refused.Content.ReadAsStringAsync(Ct));
-        }
-
-        Assert.Equal(0, _probe.TenantChecks);
-        Assert.Equal(0, _probe.AdminChecks);
-        Assert.Contains(web.Logs.Entries, entry => entry.Contains("Account authentication backoff is unavailable; refusing the password check.", StringComparison.Ordinal));
+        Assert.Equal(8, _probe.TenantChecks);
+        Assert.Equal(1, _probe.AdminChecks);
+        Assert.Contains(web.Logs.Entries, entry => entry.Contains("Account authentication backoff is unavailable; the password check runs under the network limit only.", StringComparison.Ordinal));
         Assert.All(web.Logs.Entries, entry => Assert.DoesNotContain(owner.Email, entry, StringComparison.OrdinalIgnoreCase));
+        Assert.All(api.Logs.Entries, entry => Assert.DoesNotContain(owner.Email, entry, StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Fact]
+    public async Task WhenTheAccountLockIsHeld_LoginsAreCheckedUnderTheNetworkLimit_AfterAtMostTheStoreTimeout()
+    {
+        var (web, api) = await StartWebAndApiAsync(FailureLimit3());
+        var owner = web.SeedUser(_storage!.AlphaId, "owner@alpha.test", UserRole.Owner);
+
+        await using (var holder = await HoldAccountLockAsync(AuthenticationAccount.Tenant(_storage.AlphaId, owner.Email)))
+        {
+            await AssertCheckedUnderTheNetworkLimitAsync(() => web.Client(TenantSessionWebHost.AlphaHost), owner.Email, web: true, expectWait: true);
+            await AssertCheckedUnderTheNetworkLimitAsync(() => api.Client(TenantSessionWebHost.AlphaHost), owner.Email, web: false, expectWait: true);
+        }
+
+        Assert.Equal(8, _probe.TenantChecks);
+        Assert.Contains(web.Logs.Entries, entry => entry.Contains("Account authentication backoff is unavailable; the password check runs under the network limit only.", StringComparison.Ordinal)
+                                                   && entry.Contains("Reason=AccountLockNotGranted", StringComparison.Ordinal));
+        // Nothing of those checks was written; once the lock is free the account is counted again.
+        await using var db = _db.Open("Inspector");
+        Assert.False(await db.AuthenticationFailureCounters.AnyAsync(Ct));
+        using var after = web.Client(TenantSessionWebHost.AlphaHost);
+        Assert.Equal(HttpStatusCode.OK, (await AccountLoginBackoffTests.PostLoginAsync(after, "/auth/login", owner.Email, WrongPassword, forwardedFor: NewNetwork())).StatusCode);
+        Assert.Equal(new[] { 1, 1 }, await db.AuthenticationFailureCounters.AsNoTracking().Select(c => c.Failures).ToListAsync(Ct));
+    }
+
+    [Fact]
+    public async Task WhenTheCounterQueryTimesOut_LoginsAreCheckedUnderTheNetworkLimit_AfterAtMostTheStoreTimeout()
+    {
+        var (web, api) = await StartWebAndApiAsync(FailureLimit3());
+        var owner = web.SeedUser(_storage!.AlphaId, "owner@alpha.test", UserRole.Owner);
+
+        // Another transaction holds the whole counter table: the account lock is granted, the counter query waits.
+        await using (var blocker = _db.Open("Blocker"))
+        {
+            await using var transaction = await blocker.Database.BeginTransactionAsync(Ct);
+            await blocker.Database.SqlQueryRaw<int>("SELECT COUNT(*) AS [Value] FROM AuthenticationFailureCounters WITH (TABLOCKX, HOLDLOCK)").ToListAsync(Ct);
+
+            await AssertCheckedUnderTheNetworkLimitAsync(() => web.Client(TenantSessionWebHost.AlphaHost), owner.Email, web: true, expectWait: true);
+            await AssertCheckedUnderTheNetworkLimitAsync(() => api.Client(TenantSessionWebHost.AlphaHost), owner.Email, web: false, expectWait: true);
+            await transaction.RollbackAsync(Ct);
+        }
+
+        Assert.Equal(8, _probe.TenantChecks);
+        var unavailable = web.Logs.Entries.Where(entry => entry.Contains("Account authentication backoff is unavailable; the password check runs under the network limit only.", StringComparison.Ordinal)).ToList();
+        Assert.NotEmpty(unavailable);
+        Assert.All(unavailable, entry => Assert.DoesNotContain("Reason=AccountLockNotGranted", entry, StringComparison.Ordinal));
+    }
+
+    /// <summary>
+    /// One network, a failure limit of 3: the right password signs in, three wrong ones are checked, and the next attempt
+    /// is refused by the network limit before any check, all with the normal answers. With <paramref name="expectWait"/>
+    /// each checked attempt waits for the backoff's step timeout first, and never much longer.
+    /// </summary>
+    private async Task AssertCheckedUnderTheNetworkLimitAsync(Func<TenantSessionClient> newClient, string email, bool web, bool expectWait = false)
+    {
+        var network = NewNetwork();
+        TenantSessionClient? client = null;
+        async Task<HttpResponseMessage> AttemptAsync(string password)
+        {
+            // A new browser or device for every attempt, all on the same network.
+            client?.Dispose();
+            client = newClient();
+            var watch = Stopwatch.StartNew();
+            var response = web
+                ? await AccountLoginBackoffTests.PostLoginAsync(client, "/auth/login", email, password, forwardedFor: network)
+                : await AccountLoginBackoffTests.ValidateAsync(client, email, password, network);
+            watch.Stop();
+            if (expectWait && response.StatusCode != HttpStatusCode.TooManyRequests)
+                Assert.InRange(watch.Elapsed, CentralDbAccountAuthenticationBackoff.LockTimeout - TimeSpan.FromMilliseconds(200), CentralDbAccountAuthenticationBackoff.StoreTimeout + TimeSpan.FromSeconds(5));
+            return response;
+        }
+
+        var signedIn = await AttemptAsync(TenantSessionWebHost.Password);
+        Assert.Equal(web ? HttpStatusCode.Redirect : HttpStatusCode.OK, signedIn.StatusCode);
+        if (web)
+            Assert.Contains(client!.LastSetCookies, cookie => cookie.StartsWith(TenantAuthCookieNames.Active + "=", StringComparison.Ordinal));
+
+        for (var i = 0; i < 3; i++)
+            Assert.Equal(web ? HttpStatusCode.OK : HttpStatusCode.Unauthorized, (await AttemptAsync(WrongPassword)).StatusCode);
+
+        Assert.InRange(RateLimitTestConfig.RetryAfterSeconds(await AttemptAsync(TenantSessionWebHost.Password)), 1, 300);
+        client?.Dispose();
+    }
+
+    /// <summary>Holds the account's backoff lock in another connection, as concurrent checks of the account would.</summary>
+    private async Task<IAsyncDisposable> HoldAccountLockAsync(AuthenticationAccount account)
+    {
+        var resource = CentralDbAccountAuthenticationBackoff.AccountLockPrefix
+                       + Convert.ToHexString(new AccountAuthenticationBackoffKeys(BackoffTestKey.Key.Value).Account(account));
+        var holder = _db.Open("Holder");
+        var transaction = await holder.Database.BeginTransactionAsync(Ct);
+        var granted = await holder.Database
+            .SqlQueryRaw<int>("DECLARE @r int; EXEC @r = sys.sp_getapplock @Resource = {0}, @LockMode = N'Exclusive', @LockOwner = N'Transaction', @LockTimeout = 0; SELECT @r AS [Value];", resource)
+            .ToListAsync(Ct);
+        Assert.True(Assert.Single(granted) >= 0);
+        return new HeldLock(holder, transaction);
+    }
+
+    private sealed class HeldLock(CentralDbContext holder, Microsoft.EntityFrameworkCore.Storage.IDbContextTransaction transaction) : IAsyncDisposable
+    {
+        public async ValueTask DisposeAsync()
+        {
+            await transaction.RollbackAsync();
+            await transaction.DisposeAsync();
+            await holder.DisposeAsync();
+        }
+    }
+
+    private static Dictionary<string, string?> FailureLimit3() => Configuration()
+        .With("AuthenticationRateLimiting:TenantLogin:FailureLimit", "3")
+        .With("AuthenticationRateLimiting:ApiCredentialValidation:FailureLimit", "3")
+        .With("AuthenticationRateLimiting:CentralAdminLogin:FailureLimit", "3");
+
+    private async Task<(TenantSessionWebHost Web, TenantSessionApiHost Api)> StartWebAndApiAsync(Dictionary<string, string?> configuration)
+    {
+        _storage = new TenantSessionStorage();
+        var web = await TenantSessionWebHost.StartAsync(_storage.Keys, configuration, services => UseBackoff(services, _db.Options("Web")), storage: _storage);
+        _hosts.Add(web);
+        var api = await TenantSessionApiHost.StartAsync(web, _storage.Keys, configuration, services => UseBackoff(services, _db.Options("Api")));
+        _hosts.Add(api);
+        return (web, api);
     }
 
     // --- The store, raced on eight pools ------------------------------------------------------------
@@ -289,7 +384,7 @@ public sealed class AccountAuthenticationBackoffSqlServerTests : IClassFixture<S
     }
 
     [Fact]
-    public async Task ALockHeldTooLong_MakesTheCheckUnavailable_NotAllowed()
+    public async Task ALockHeldTooLong_MakesTheCheckUnavailable_WithinTheStoreTimeout()
     {
         await using var store = Store("Waiting");
         var account = AuthenticationAccount.Tenant(Alpha, "owner@alpha.test");
@@ -310,7 +405,8 @@ public sealed class AccountAuthenticationBackoffSqlServerTests : IClassFixture<S
             watch.Stop();
 
             Assert.Equal(AccountBackoffOutcome.Unavailable, decision.Outcome);
-            Assert.InRange(watch.Elapsed, CentralDbAccountAuthenticationBackoff.LockTimeout - TimeSpan.FromMilliseconds(500), TimeSpan.FromSeconds(60));
+            Assert.False(decision.Refused);
+            Assert.InRange(watch.Elapsed, CentralDbAccountAuthenticationBackoff.LockTimeout - TimeSpan.FromMilliseconds(200), CentralDbAccountAuthenticationBackoff.StoreTimeout + TimeSpan.FromSeconds(3));
             await transaction.RollbackAsync(Ct);
         }
 

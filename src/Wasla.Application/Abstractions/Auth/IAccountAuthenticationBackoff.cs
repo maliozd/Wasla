@@ -24,7 +24,8 @@ public interface IAccountAuthenticationBackoff
     /// Asks whether a password check for <paramref name="account"/> from <paramref name="clientNetwork"/> may run now.
     /// The returned check must be disposed when the request ends (<c>await using</c>): a check that may run and was not
     /// recorded then ends without a verdict. When the records cannot be read or written in time, the decision is
-    /// <see cref="AccountBackoffOutcome.Unavailable"/>; this method does not throw for that.
+    /// <see cref="AccountBackoffOutcome.Unavailable"/> and the check runs under the per-network limit only; this method
+    /// does not throw for that.
     /// </summary>
     /// <param name="clientNetwork">The client network partition (IPv4 address or IPv6 /64), never an address from the request body.</param>
     Task<IAccountAuthenticationCheck> BeginAsync(AuthenticationAccount account, string clientNetwork, CancellationToken ct);
@@ -84,7 +85,10 @@ public enum AccountBackoffOutcome
     /// </summary>
     CoolingDown = 2,
 
-    /// <summary>The records could not be read or written in time; refuse the check without verifying the password.</summary>
+    /// <summary>
+    /// The records could not be read or written in time: check the password as usual, under the per-network limit only.
+    /// Nothing of this check is recorded.
+    /// </summary>
     Unavailable = 3
 }
 
@@ -94,7 +98,11 @@ public enum AccountBackoffOutcome
 /// </summary>
 public readonly record struct AccountBackoffDecision(AccountBackoffOutcome Outcome, TimeSpan RetryAfter, string AccountTag)
 {
+    /// <summary>The check may run and its verdict is recorded.</summary>
     public bool Allowed => Outcome == AccountBackoffOutcome.Allowed;
+
+    /// <summary>The check must not run: the account is cooling down. Every other outcome checks the password.</summary>
+    public bool Refused => Outcome == AccountBackoffOutcome.CoolingDown;
 
     public static AccountBackoffDecision Allow(string accountTag) => new(AccountBackoffOutcome.Allowed, TimeSpan.Zero, accountTag);
 
