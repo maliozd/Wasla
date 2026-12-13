@@ -13,10 +13,11 @@ namespace Wasla.Infrastructure.PlatformManagement;
 /// One Worker verification attempt of an <c>Unknown</c> price command (WAS-295). It only reads, and never sends a write:
 /// <list type="number">
 /// <item>The provider's report on the queued write, under the command's <c>ProviderRequestId</c>.</item>
-/// <item>Only when that report says the product's item succeeded: one menu read of the branch, after the report.</item>
+/// <item>Only when that report says the request is <c>COMPLETED</c> and the product's item succeeded: one menu read of
+/// the branch, after the report.</item>
 /// </list>
-/// The command is <c>Verified</c> only when both agree: the item succeeded and the menu shows the asked price. An item the
-/// provider reports failed makes the command <c>Failed</c> (<see cref="PlatformCommandOutcomes.ItemRejected"/>): its write
+/// The command is <c>Verified</c> only when all agree: the request completed, the item succeeded and the menu shows the asked
+/// price. An item of a completed request the provider reports failed makes the command <c>Failed</c> (<see cref="PlatformCommandOutcomes.ItemRejected"/>): its write
 /// was refused, not applied. Anything else counts as one attempt of <see cref="PlatformCommandWindow.MaxPriceVerificationAttempts"/>:
 /// a request still in progress, an item not listed yet, a status the client does not recognize, a failed read, or a menu
 /// that does not show the price yet. A command without a request id cannot be verified: its first attempt reads nothing
@@ -80,6 +81,11 @@ internal sealed partial class PlatformCommandVerifier
                 ? PriceAttempt.EndWindow(detail)
                 : PriceAttempt.NotVerified(detail);
         }
+
+        // A result counts only once the provider reports the whole request COMPLETED; until then an item's status is not
+        // final, and a final command would let the product's next price be written while this request is still queued.
+        if (report.Value.Progress != PlatformPriceRequestProgress.Completed)
+            return PriceAttempt.NotVerified($"PlatformCommand.Verify.Request.{report.Value.Progress}");
 
         switch (report.Value.Item)
         {

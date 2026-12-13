@@ -25,8 +25,8 @@ namespace Wasla.Infrastructure.PlatformManagement;
 /// gets that command, another price <see cref="PlatformCommandAnswer.TargetCommandUnderWay"/>. Two queued price
 /// requests of one product are never in flight at once.</item>
 /// <item>The end of an earlier command's verification window is not the end of its request at the provider. An earlier
-/// command left <c>Unknown</c> (or a stopped <c>Sending</c>) has its report read once, read-only: only an item the
-/// provider applied or refused lets a new price be written; otherwise the answer is
+/// command left <c>Unknown</c> (or a stopped <c>Sending</c>) has its report read once, read-only: only a request the
+/// provider reports <c>COMPLETED</c>, with its item applied or refused, lets a new price be written; otherwise the answer is
 /// <see cref="PlatformCommandAnswer.PreviousRequestUnresolved"/> or, without a readable report,
 /// <see cref="PlatformCommandAnswer.PreviousRequestNeedsReview"/>.</item>
 /// <item>The request does not read back: the provider queues the write. An accepted write becomes <c>Unknown</c> with
@@ -271,10 +271,11 @@ public sealed partial class PlatformCommandService
     /// <item>No request id (the write timed out, failed, or its request stopped before recording one), or a report the
     /// provider no longer has: <see cref="PlatformCommandAnswer.PreviousRequestNeedsReview"/>. Wasla cannot tell whether
     /// it is still queued; the operator checks the seller panel.</item>
-    /// <item>Still in progress, no item yet, a status the client does not recognize, or a report that could not be read
-    /// now: <see cref="PlatformCommandAnswer.PreviousRequestUnresolved"/>.</item>
-    /// <item>The item failed: the earlier command becomes <c>Failed (ItemRejected)</c>, and the new price goes on.</item>
-    /// <item>The item succeeded: the new price goes on; the earlier command is verified if the next menu read shows its
+    /// <item>A request not reported <c>COMPLETED</c>, whatever its item says (an item <c>SUCCESS</c> inside a request still
+    /// <c>IN_PROGRESS</c> included), no item yet, a status the client does not recognize, or a report that could not be
+    /// read now: <see cref="PlatformCommandAnswer.PreviousRequestUnresolved"/>.</item>
+    /// <item>Completed, and the item failed: the earlier command becomes <c>Failed (ItemRejected)</c>, and the new price goes on.</item>
+    /// <item>Completed, and the item succeeded: the new price goes on; the earlier command is verified if the next menu read shows its
     /// price.</item>
     /// </list>
     /// </summary>
@@ -309,6 +310,11 @@ public sealed partial class PlatformCommandService
                 gone ? PlatformCommandAnswer.PreviousRequestNeedsReview : PlatformCommandAnswer.PreviousRequestUnresolved,
                 DetailKey("Previous.Request", report.Call)), null);
         }
+
+        // Only a request the provider reports COMPLETED is finished: an item's status inside a request still in progress
+        // (or in a status the client does not recognize) is not the request's result.
+        if (report.Value.Progress != PlatformPriceRequestProgress.Completed)
+            return (RefusePrevious(previous, PlatformCommandAnswer.PreviousRequestUnresolved, $"PlatformCommand.Previous.{report.Value.Progress}.{report.Value.Item}"), null);
 
         switch (report.Value.Item)
         {

@@ -381,10 +381,10 @@ Everything above holds unless this section says otherwise: the policy and the ga
 **Before anything is recorded,** under the lock, in this order. Each refusal records no new command and sends nothing.
 1. **Under way.** The product's latest price command of the current store that is still under way as the screens follow it ([Following a command under way](#following-a-command-under-way-was-280)) answers instead: the same price gets that command (a repeat), another price `TargetCommandUnderWay`. Two queued price writes of one product are never in flight at once, because the order in which the provider applies two queued requests is not documented. This differs from status commands, where a new press supersedes.
 2. **An earlier request without a result.** The end of Wasla's verification window is not the end of the provider's request: a queued request can still be applied after the window. When the product's latest price command of the current store is `Unknown` and no longer under way (its window ended, or its reads are overdue), or a stopped `Sending`, its report is read once under the stored `batchRequestId`. This read never writes.
-   - Item `SUCCESS`: the new price goes on. When the fresh menu read of step 4 shows the earlier price, the earlier command becomes `Verified`.
-   - Item `FAILED`: the earlier command becomes `Failed (ItemRejected)` and the new price goes on.
-   - In progress, no item yet, an unrecognized status, or a report that could not be read now (timeout, 5xx, 429, 401, 403): `PreviousRequestUnresolved`. A later request reads the report again.
-   - No `batchRequestId` (a timeout, a 5xx, a 409, a 2xx without one, a stopped request), or a report the provider no longer answers for (404 after its four hours, another 4xx, a plain-text 404): `PreviousRequestNeedsReview`. Wasla cannot tell whether that request is still queued; the operator checks the seller panel. How the operator then clears it is not built yet: until then every new price of that product is refused (an open owner decision for the second slice).
+   - Request `COMPLETED`, item `SUCCESS`: the new price goes on. When the fresh menu read of step 4 shows the earlier price, the earlier command becomes `Verified`.
+   - Request `COMPLETED`, item `FAILED`: the earlier command becomes `Failed (ItemRejected)` and the new price goes on.
+   - Any request not reported `COMPLETED`, whatever its item says (`IN_PROGRESS` with an item `SUCCESS` or `FAILED` included), no item yet, an unrecognized status, or a report that could not be read now (timeout, 5xx, 429, 401, 403): `PreviousRequestUnresolved`. A later request reads the report again.
+   - No `batchRequestId` (a timeout, a 5xx, a 409, a 2xx without one, a stopped request), or a report the provider no longer answers for (404 after its four hours, another 4xx, a plain-text 404): `PreviousRequestNeedsReview`. Wasla cannot tell whether that request is still queued; the operator checks the seller panel. Wasla offers no way to clear it ("checked in the panel" is deliberately not built, owner decision of 2026-12-13): every new price of that product stays refused.
 3. **Branch.** The connection needs a `StoreId` and a `SupplierId`, and one [branch lookup](#branch-lookup) must find that store (`BranchNotVerified` otherwise, also when the lookup fails). The Trendyol GO client also refuses, before sending, a store id that is not a whole number.
 4. **Product and price.** One fresh menu read must list the product (`ProductNotFound`, or `TargetReadFailed` when the read fails). When it already shows the asked price, the answer is `AlreadyInTarget` with that read. The price must be above 0 and at most 999,999.99 with at most two decimals (`PlatformPriceLimits`), stored as `decimal(18,2)`.
 
@@ -396,15 +396,15 @@ Everything above holds unless this section says otherwise: the policy and the ga
 | 2xx without a usable request id; timeout, dropped connection, 5xx, 409, an exception | `Unknown` with no read due: without a request id the result can never be verified ("Sonuç belirsiz"). One `IntegrationError` row |
 | 429, 401, 403, plain-text 404, 400 or another 4xx | `Failed`, as for status commands |
 
-**Verified** means both: the provider's report on the request shows the product's item `SUCCESS`, and a menu read made after that report shows `sellingPrice` equal to `TargetPrice`. A 2xx alone, or a menu that shows the price while the report does not show success, is not verification.
+**Verified** means all of: the provider's report shows the request `COMPLETED` and the product's item `SUCCESS`, and a menu read made after that report shows `sellingPrice` equal to `TargetPrice`. A 2xx alone, or a menu that shows the price while the report does not show success, is not verification.
 
 **The Worker's attempts** (`PlatformCommandVerifier`, the same queue, claim and recording rules as [C5](#c5-implementation-notes-was-272)):
 
 | Report | Then | Result |
 |---|---|---|
-| Item `SUCCESS` | One menu read | Price shown: `Verified`. Otherwise one attempt; the read price is kept as `ReadBackPrice` |
-| Item `FAILED` | No menu read | `Failed (ItemRejected)`: the provider refused the item, nothing was applied. A transition `Unknown` → `Failed` that only price commands have |
-| In progress, no item yet, a status the client does not recognize, a failed read | No menu read | One attempt |
+| `COMPLETED`, item `SUCCESS` | One menu read | Price shown: `Verified`. Otherwise one attempt; the read price is kept as `ReadBackPrice` |
+| `COMPLETED`, item `FAILED` | No menu read | `Failed (ItemRejected)`: the provider refused the item, nothing was applied. A transition `Unknown` → `Failed` that only price commands have |
+| Not `COMPLETED` (an item `SUCCESS` or `FAILED` inside `IN_PROGRESS` included), no item yet, a status the client does not recognize, a failed read | No menu read | One attempt. An item's status counts only once the whole request is `COMPLETED`; a final command earlier would let the product's next price go out while this request is still queued |
 | 401, 403 or plain-text 404 | — | The window ends; the command stays `Unknown` |
 | — (no request id, for example after a takeover) | Nothing is read | The window ends at the first attempt |
 

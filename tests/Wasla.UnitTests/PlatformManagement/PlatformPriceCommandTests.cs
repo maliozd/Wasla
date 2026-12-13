@@ -289,6 +289,61 @@ public sealed class PlatformPriceCommandTests : IDisposable
     }
 
     [Fact]
+    public async Task AnItemSucceededInsideARequestStillInProgress_IsNotAResult_AndOnlyOneWriteIsEverSent()
+    {
+        // The menu even shows the new price, and the item reads SUCCESS, but the request is still IN_PROGRESS.
+        _shop.ApplyOnSubmit = true;
+        _shop.OnReport = () => PlatformCallResult<PlatformPriceRequestState>.Success(
+            new PlatformPriceRequestState(PlatformPriceRequestProgress.InProgress, PlatformPriceItemOutcome.Succeeded, 0));
+        var first = await Price(261m, key: "first");
+        await using var worker = Worker();
+
+        // Inside the window: the Worker does not verify it, and another price is refused as under way.
+        _clock.UtcNow = PlatformCommandTestKit.Start.AddSeconds(15);
+        await worker.RunRoundAsync(Ct);
+        Assert.Equal(PlatformCommandStatus.Unknown, Assert.Single(Commands()).Status);
+        Assert.Equal(PlatformCommandAnswer.TargetCommandUnderWay, (await Price(262m, key: "during")).Answer);
+
+        foreach (var offset in new[] { 45, 120, 300 })
+        {
+            _clock.UtcNow = PlatformCommandTestKit.Start.AddSeconds(offset);
+            await worker.RunRoundAsync(Ct);
+        }
+
+        var ended = Assert.Single(Commands());
+        Assert.Equal((PlatformCommandStatus.Unknown, 4, (DateTime?)null), (ended.Status, ended.VerificationAttempts, ended.NextReadAt));
+        Assert.DoesNotContain(_shop.Calls.SkipWhile(c => c.Kind != "price-write"), c => c.Kind == "menu-read");
+
+        // After the window: still IN_PROGRESS + SUCCESS, so no new price is written, minutes or hours later.
+        foreach (var minutes in new[] { 6, 60, 180 })
+        {
+            _clock.UtcNow = PlatformCommandTestKit.Start.AddMinutes(minutes);
+            var again = await Price(262m, key: $"after-{minutes}");
+
+            Assert.Equal(PlatformCommandAnswer.PreviousRequestUnresolved, again.Answer);
+            Assert.Equal(first.Command!.Id, again.Command!.Id);
+        }
+
+        Assert.Equal(1, _shop.Writes);
+        Assert.Equal(PlatformCommandStatus.Unknown, Assert.Single(Commands()).Status);
+    }
+
+    [Fact]
+    public async Task AnItemFailedInsideARequestStillInProgress_IsNotAResult_AndNoNewPriceIsWritten()
+    {
+        await EndWindowInProgressAsync();
+        _shop.OnReport = () => PlatformCallResult<PlatformPriceRequestState>.Success(
+            new PlatformPriceRequestState(PlatformPriceRequestProgress.InProgress, PlatformPriceItemOutcome.Failed, 1));
+        _clock.UtcNow = PlatformCommandTestKit.Start.AddMinutes(8);
+
+        var again = await Price(262m, key: "after");
+
+        Assert.Equal(PlatformCommandAnswer.PreviousRequestUnresolved, again.Answer);
+        Assert.Equal(1, _shop.Writes);
+        Assert.Equal(PlatformCommandStatus.Unknown, Assert.Single(Commands()).Status);
+    }
+
+    [Fact]
     public async Task ARequestTheProviderFinishedAfterTheWindow_LetsANewPriceBeWritten_AndIsVerified()
     {
         var ended = await EndWindowInProgressAsync();
