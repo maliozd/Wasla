@@ -1186,6 +1186,106 @@ public sealed class PlatformMenuBrowserTests
     }
 
     /// <summary>
+    /// The menu screen's colour hierarchy, a trial on this screen only (owner's reference of 2026-12-13). The list is a card
+    /// apart from the canvas and a category's heading sits darker than its rows. What is chosen takes the soft orange: the
+    /// "Show" chip with an orange edge, the product shown in the details with the accent edge at the reading start (the
+    /// details carry an accent line on top), and this screen's sidebar item, while the store status screen's item keeps the
+    /// warm stone of the light theme. Take off sale is not filled orange; text on these surfaces keeps 4.5:1; keyboard focus
+    /// on the chosen row's name is a solid ring at least 3:1 on the soft orange.
+    /// </summary>
+    [Theory]
+    [InlineData("tr-TR", "light", 1440)]
+    [InlineData("ar-SA", "light", 1440)]
+    [InlineData("tr-TR", "dark", 390)]
+    public async Task WhatIsChosen_TakesTheSoftOrange_OnTheMenuScreenOnly_AndCategoriesSitDarkerThanTheirRows(string culture, string theme, int width)
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var label = $"{culture} {theme} {width}px";
+        var menu = Menu();
+        await using var host = await StartHostAsync(menu, ct);
+        var path = $"/platform-management/connections/{await ConnectionIdAsync(host, ct):D}/menu";
+        await using var browser = await OpenAsync(host, "/platform-management", culture, width, theme, ct, ready: BranchScreenReady);
+
+        const string Resolve = "const resolve = v => { const p = document.createElement('i'); p.style.color = 'var(' + v + ')'; document.body.appendChild(p); const c = getComputedStyle(p).color; p.remove(); return c; };";
+        const string Sidebar = "getComputedStyle(document.querySelector('.wasla-sidebar-nav-main .nav-link.active')).backgroundColor";
+
+        // ---- Another screen: its sidebar item keeps the warm stone (light) ------------------------------------------
+        var neighbour = await browser.EvaluateAsync<JsonElement>($$"""
+            (() => { {{Resolve}} return { bg: {{Sidebar}}, stone: resolve('--wasla-sidebar-selected-bg'), soft: resolve('--wasla-accent-soft') }; })()
+            """, ct);
+        Assert.Equal(neighbour.GetProperty("stone").GetString(), neighbour.GetProperty("bg").GetString());
+        if (theme == "light")
+            Assert.NotEqual(neighbour.GetProperty("soft").GetString(), neighbour.GetProperty("bg").GetString());
+
+        // ---- The menu screen, with a product chosen -----------------------------------------------------------------
+        await browser.NavigateAsync(new Uri(host.BaseAddress, path), ct);
+        Assert.True(await browser.WaitForAsync(MenuReady, Wait, ct), $"{label}: the menu did not load. {host.ServerErrors}");
+        await ClickOnAsync(browser, "[data-product-id=\"p-soup\"] [data-product-open]", emptySpace: false, label, ct);
+        Assert.True(await browser.WaitForAsync("document.querySelector('[data-product-id=\"p-soup\"]').getAttribute('aria-current') === 'true'", Wait, ct),
+            $"{label}: the soup was not chosen. {host.ServerErrors}");
+        if (width < 1200)
+        {
+            const string sheetShown = "getComputedStyle(document.querySelector('[data-menu-detail]')).visibility === 'visible'";
+            Assert.True(await browser.WaitForAsync(
+                    $"{sheetShown} && document.activeElement && document.activeElement.hasAttribute('data-detail-name-heading')", Wait, ct),
+                $"{label}: the sheet did not open.");
+            await browser.PressKeyAsync("Escape", shift: false, ct);
+            Assert.True(await browser.WaitForAsync($"!({sheetShown})", Wait, ct), $"{label}: the sheet did not close.");
+        }
+
+        var look = await browser.EvaluateAsync<JsonElement>($$"""
+            (() => {
+              {{TenantDarkModeBrowserTests.Library}}
+              {{Resolve}}
+              const soft = resolve('--wasla-accent-soft'), accent = resolve('--wasla-accent');
+              const contrast = el => ratio(parse(getComputedStyle(el).color), behind(el));
+              const row = document.querySelector('[data-product-id="p-soup"]');
+              const other = document.querySelector('[data-product-id="p-icli"]');
+              const head = row.closest('[data-menu-section]').querySelector('.wasla-menu__section-head');
+              const table = document.querySelector('[data-menu-table]');
+              const chip = document.querySelector('.btn-check:checked + .wasla-menu__filter-option');
+              const takeOff = row.querySelector('[data-product-action="passive"]');
+              const edge = getComputedStyle(row).boxShadow;
+              return {
+                row: getComputedStyle(row).backgroundColor === soft,
+                edge: edge.startsWith(accent) && edge.includes(document.documentElement.dir === 'rtl' ? ' -3px ' : ' 3px ') && edge.endsWith('inset'),
+                headDarker: lum(behind(head)) < lum(behind(other)),
+                cardApart: getComputedStyle(table).backgroundColor !== getComputedStyle(document.body).backgroundColor,
+                chip: getComputedStyle(chip).backgroundColor === soft && getComputedStyle(chip).borderColor === accent,
+                sidebar: {{Sidebar}} === soft,
+                takeOff: !takeOff.hidden && ![accent, soft].includes(getComputedStyle(takeOff).backgroundColor),
+                detailLine: getComputedStyle(document.querySelector('[data-detail-content]')).borderTopColor === accent,
+                contrast: Math.min(...[
+                  ...row.querySelectorAll('[data-product-open], [data-product-price], [data-product-status-label], [data-product-action]:not([hidden]) span'),
+                  chip, head.querySelector('.wasla-menu__section-count'), ...document.querySelectorAll('[data-product-status-label]')].map(contrast))
+              };
+            })()
+            """, ct);
+        foreach (var check in new[] { "row", "edge", "headDarker", "cardApart", "chip", "sidebar", "takeOff", "detailLine" })
+            Assert.True(look.GetProperty(check).GetBoolean(), $"{label}: {check} does not hold: {look}");
+        Assert.True(look.GetProperty("contrast").GetDouble() >= 4.5, $"{label}: text below 4.5:1 on the menu's surfaces: {look}");
+
+        // ---- Keyboard focus on the chosen row's name: from its category's heading, one Tab ------------------------------
+        await browser.EvaluateAsync<bool>("(document.querySelector('[data-product-id=\"p-soup\"]').closest('[data-menu-section]').querySelector('[data-section-toggle]').focus(), true)", ct);
+        await browser.PressKeyAsync("Tab", shift: false, ct);
+        var focus = await browser.EvaluateAsync<JsonElement>($$"""
+            (() => {
+              {{TenantDarkModeBrowserTests.Library}}
+              const e = document.activeElement, s = getComputedStyle(e);
+              const row = e.closest('[data-menu-product]');
+              return {
+                onName: e.hasAttribute('data-product-open') && row?.dataset.productId === 'p-soup' && e.matches(':focus-visible'),
+                ring: s.outlineStyle === 'solid' && parseFloat(s.outlineWidth) >= 2,
+                contrast: ratio(parse(s.outlineColor), behind(row))
+              };
+            })()
+            """, ct);
+        Assert.True(focus.GetProperty("onName").GetBoolean() && focus.GetProperty("ring").GetBoolean(), $"{label}: no focus ring on the chosen row's name: {focus}");
+        Assert.True(focus.GetProperty("contrast").GetDouble() >= 3, $"{label}: the focus ring is below 3:1 on the chosen row: {focus}");
+        Assert.Null(host.ServerErrors);
+    }
+
+    /// <summary>
     /// A menu longer than the window. Beside the list (1440 px) the details stay in view a little below the top edge
     /// while the list scrolls, and choosing a product far down (its name or its empty space by mouse, its name by
     /// keyboard) shows it there without moving the page. On a phone (390 px) the details still open as a sheet from the

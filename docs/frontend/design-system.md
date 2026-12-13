@@ -57,7 +57,7 @@ Character labels from design language: warm, reliable, fast, operational, restau
 | `--wasla-surface` | `#FFFEFA` | `#171a21` | Main surface |
 | `--wasla-surface-muted` | `#F4F0E9` | `#141820` | Nested / quiet surface |
 | `--wasla-sidebar-hover-bg` | `--wasla-surface-muted` (`#F4F0E9`, the signup secondary-action hover) | orange at 10 % (unchanged) | Sidebar hover: links of every group, the "Setup and settings" toggle, the language and Logout buttons and the language menu items |
-| `--wasla-sidebar-selected-bg` | `#EAE5DE` (one small step darker) | `--wasla-accent-soft` (unchanged) | Sidebar selected route (with the 3 px orange accent), collapsed rail and the active language item |
+| `--wasla-sidebar-selected-bg` | `#EAE5DE` (one small step darker) | `--wasla-accent-soft` (unchanged) | Sidebar selected route (with the 3 px orange accent), collapsed rail and the active language item. Exception on trial: the Menu and products screen ([below](#menu-and-products-screen-colour-trial)) |
 | `--wasla-border` / `--wasla-border-strong` | `#E3DDD3` / `#D3CABD` | white at 8 % / 14 % | Borders |
 | `--wasla-text` / `--wasla-text-secondary` / `--wasla-text-muted` | `#28231F` / `#746D66` / `#746D66` | `#f3f4f6` / `#aeb4c0` / `#8b939f` | Ink / secondary / muted |
 | Status family vars | success / warning / danger / info soft pairs | light status text on 14 % tints | Semantic, not decorative |
@@ -154,6 +154,20 @@ The preference (keys, precedence, early application, cross-tab sync, tenant/Admi
 - **Refreshing.** Only the result region is replaced, so filter controls keep focus and stay usable. A newer request aborts the older one and a late answer is dropped.
 
 Tests: `Reports/ReportsPageWebTests`, `Reports/ReportPageQueryTests`, `Web/ReportsPageBrowserTests`, `Web/reports-page.test.js`, and the report sections in `TenantDarkModeBrowserTests`.
+
+---
+
+## Menu and products screen (colour trial)
+
+**Owns:** the colour and surface hierarchy of `/platform-management/menu` and a connection's own menu page, from the owner's colour reference of 2026-12-13. It is a trial on this screen only; the owner decides after seeing it whether other screens follow. Behaviour, roles and the command lifecycle are unchanged.
+
+- **Where.** One block at the end of the menu section of `wasla-theme.css`. Its `--wasla-menu-*` variables are foundation tokens or a mix of two, with a dark value where the light one would not suit; no new palette.
+- **Surfaces.** The canvas stays `--wasla-canvas`. The toolbar, the list and the details card are `--wasla-surface-elevated` (white; dark keeps `--wasla-surface`) with an edge halfway between `--wasla-border` and `--wasla-border-strong`. A category's heading is a step darker than its rows: `--wasla-border` 45 % into `--wasla-surface-muted` (dark: `--wasla-canvas` 60 % into `--wasla-surface-muted`). The details' "read from the platform" block stays on `--wasla-surface-muted`.
+- **What is chosen** takes `--wasla-accent-soft`: the "Show" chip (with a `--wasla-accent` edge), the product shown in the details (with the 3 px `--wasla-accent` edge at the reading start, mirrored right to left), and this screen's sidebar item. The details card carries a 2 px `--wasla-accent` line on top. Only this screen's main sidebar navigation overrides `--wasla-sidebar-selected-bg`; every other screen keeps the warm stone of 2026-11-13, and hover stays warm stone everywhere.
+- **Hover and focus.** A row's and a chip's hover is `--wasla-surface-muted` (dark: text at 4 %). Keyboard focus on a row, a product's name and a category heading is a 2 px `--wasla-accent-hover` ring, at least 3:1 on the soft orange (the shell's brand-orange ring is about 2.6:1 there); a chip's ring is the same colour.
+- **Status and text.** Green on sale, red off sale, amber awaiting verification and uncertain results, blue changed outside Wasla, each with its word and mark. Take off sale stays a bordered white button. On the soft orange, on a category's heading and in the details' read block, secondary text and the green, red and blue words step toward the main text (`color-mix` with `--wasla-text`: 75 %, 80 %, 80 %, 75 %) and the chosen chip's text is `--wasla-accent-hover` 85 % toward it, so every word keeps at least 4.5:1.
+
+Test: `PlatformMenuBrowserTests.WhatIsChosen_TakesTheSoftOrange_OnTheMenuScreenOnly_AndCategoriesSitDarkerThanTheirRows` (Turkish and Arabic light at 1,440 px, Turkish dark at 390 px).
 
 ---
 
