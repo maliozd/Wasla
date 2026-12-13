@@ -322,10 +322,11 @@ public sealed class AccountAuthenticationBackoffTests : IDisposable
             Assert.Equal(failedAt + TimeSpan.FromHours(1), counter.ExpiresAtUtc);
             Assert.Equal(0, counter.Pending);
             Assert.Null(counter.PendingExpiresAtUtc);
+            Assert.Null(counter.RunningChecks);
         });
         Assert.Equal(32, known.KeyHash.Length);
         Assert.Equal(known.LastSignInUtc + TimeSpan.FromDays(30), known.ExpiresAtUtc);
-        Assert.Equal(new[] { "ExpiresAtUtc", "Failures", "KeyHash", "LastFailureUtc", "Pending", "PendingExpiresAtUtc" }, Columns<AuthenticationFailureCounter>(db));
+        Assert.Equal(new[] { "ExpiresAtUtc", "Failures", "KeyHash", "LastFailureUtc", "Pending", "PendingExpiresAtUtc", "RunningChecks" }, Columns<AuthenticationFailureCounter>(db));
         Assert.Equal(new[] { "ExpiresAtUtc", "KeyHash", "LastSignInUtc" }, Columns<AuthenticationKnownNetwork>(db));
     }
 
@@ -503,6 +504,81 @@ public sealed class AccountAuthenticationBackoffTests : IDisposable
                 await store.DisposeAsync();
             }
         }
+    }
+
+    [Theory]
+    [InlineData("failure")]
+    [InlineData("success")]
+    [InlineData("undecided")]
+    public async Task OverlappingChecks_WhenTheFirstExpires_OnlyTheSecondCounts_AndItsEndLeavesNoneRunning(string lateVerdict)
+    {
+        // Three verified failures: two running checks then fill the five free ones, so a third check shows whether
+        // one or two checks are counted as running.
+        var account = AuthenticationAccount.Tenant(Alpha, "owner@alpha.test");
+        await using (var setup = Create())
+        {
+            for (var i = 0; i < 3; i++)
+                Assert.True((await setup.FailAsync(account, Restaurant, Ct)).Allowed);
+        }
+
+        // A starts; B starts one minute later, before A's running count expires. Both run on the same two records (the
+        // account, and the account on the restaurant's network).
+        await using var storeA = Create();
+        var a = await storeA.BeginAsync(account, Restaurant, Ct);
+        Assert.True(a.Decision.Allowed);
+        _clock.Advance(TimeSpan.FromMinutes(1));
+        var bEndsAtUtc = _clock.GetUtcNow().UtcDateTime + CentralDbAccountAuthenticationBackoff.PendingLifetime;
+        await using var storeB = Create();
+        var b = await storeB.BeginAsync(account, Restaurant, Ct);
+        Assert.True(b.Decision.Allowed);
+        var counters = await CountersAsync();
+        Assert.Equal(2, counters.Count);
+        Assert.All(counters, counter => Assert.Equal(2, counter.Pending));
+        await using (var probe = Create())
+            Assert.Equal(AccountBackoffOutcome.CoolingDown, (await probe.AbandonAsync(account, Restaurant, Ct)).Outcome);
+
+        // A's running count expires; B's has a minute left. Only B counts, before anything is written...
+        _clock.Advance(CentralDbAccountAuthenticationBackoff.PendingLifetime - TimeSpan.FromMinutes(1) + TimeSpan.FromSeconds(1));
+        Assert.All(await CountersAsync(), counter =>
+            Assert.Equal(bEndsAtUtc, Assert.Single(RunningCheckList.Live(counter.RunningChecks, _clock.GetUtcNow().UtcDateTime)).EndsAtUtc));
+
+        // ...so a third check may run again, and once it has ended the records hold B alone.
+        await using (var probe = Create())
+            Assert.True((await probe.AbandonAsync(account, Restaurant, Ct)).Allowed);
+        Assert.All(await CountersAsync(), counter =>
+        {
+            Assert.Equal(1, counter.Pending);
+            Assert.Equal(bEndsAtUtc, Assert.Single(RunningCheckList.Read(counter.RunningChecks)).EndsAtUtc);
+        });
+
+        // A's verdict arrives late: B still counts, and a late failure is still a failure.
+        switch (lateVerdict)
+        {
+            case "failure":
+                await a.RecordFailureAsync();
+                break;
+            case "success":
+                await a.RecordSuccessAsync();
+                break;
+        }
+
+        await a.DisposeAsync();
+        Assert.All(await CountersAsync(), counter =>
+        {
+            Assert.Equal(1, counter.Pending);
+            Assert.Equal(bEndsAtUtc, Assert.Single(RunningCheckList.Read(counter.RunningChecks)).EndsAtUtc);
+            Assert.Equal(lateVerdict == "failure" ? 4 : 3, counter.Failures);
+        });
+
+        // B ends within its own time: no check runs any more.
+        await b.RecordSuccessAsync();
+        await b.DisposeAsync();
+        Assert.All(await CountersAsync(), counter =>
+        {
+            Assert.Equal(0, counter.Pending);
+            Assert.Null(counter.RunningChecks);
+            Assert.Null(counter.PendingExpiresAtUtc);
+        });
     }
 
     [Theory]

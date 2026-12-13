@@ -9,12 +9,16 @@ public sealed class AuthenticationFailureCounterConfiguration : IEntityTypeConfi
 {
     public const int KeyHashLength = 32;
 
+    /// <summary>At most 32 running checks of 16 bytes each (their end and a token) per record.</summary>
+    public const int RunningChecksMaxLength = 512;
+
     public void Configure(EntityTypeBuilder<AuthenticationFailureCounter> builder)
     {
         builder.ToTable("AuthenticationFailureCounters");
 
         builder.HasKey(x => x.KeyHash);
         builder.Property(x => x.KeyHash).HasMaxLength(KeyHashLength).IsFixedLength().ValueGeneratedNever();
+        builder.Property(x => x.RunningChecks).HasMaxLength(RunningChecksMaxLength);
 
         builder.HasIndex(x => x.ExpiresAtUtc).HasDatabaseName("IX_AuthenticationFailureCounters_ExpiresAtUtc");
     }

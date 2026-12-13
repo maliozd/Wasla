@@ -737,7 +737,7 @@ public sealed class AuthenticationBackoffMigrationSqlServerTests : IClassFixture
         Assert.Empty(await db.Database.GetPendingMigrationsAsync(Ct));
 
         Assert.Equal(
-            new[] { "KeyHash binary 32 NOT NULL", "Failures int 4 NOT NULL", "LastFailureUtc datetime2 8 NULL", "ExpiresAtUtc datetime2 8 NOT NULL", "Pending int 4 NOT NULL", "PendingExpiresAtUtc datetime2 8 NULL" },
+            new[] { "KeyHash binary 32 NOT NULL", "Failures int 4 NOT NULL", "LastFailureUtc datetime2 8 NULL", "ExpiresAtUtc datetime2 8 NOT NULL", "Pending int 4 NOT NULL", "PendingExpiresAtUtc datetime2 8 NULL", "RunningChecks varbinary 512 NULL" },
             await ColumnsAsync(db, "AuthenticationFailureCounters"));
         Assert.Equal(
             new[] { "KeyHash binary 32 NOT NULL", "LastSignInUtc datetime2 8 NOT NULL", "ExpiresAtUtc datetime2 8 NOT NULL" },
@@ -761,7 +761,7 @@ public sealed class AuthenticationBackoffMigrationSqlServerTests : IClassFixture
 
         await migrator.MigrateAsync(null, Ct);
         Assert.Empty(await db.Database.GetPendingMigrationsAsync(Ct));
-        Assert.Equal(6, (await ColumnsAsync(db, "AuthenticationFailureCounters")).Count);
+        Assert.Equal(7, (await ColumnsAsync(db, "AuthenticationFailureCounters")).Count);
     }
 
     private static async Task<List<string>> ColumnsAsync(CentralDbContext db, string table) =>

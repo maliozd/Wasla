@@ -44,6 +44,10 @@ namespace Wasla.Infrastructure.Persistence.Central.Migrations
                     b.Property<DateTime?>("PendingExpiresAtUtc")
                         .HasColumnType("datetime2");
 
+                    b.Property<byte[]>("RunningChecks")
+                        .HasMaxLength(512)
+                        .HasColumnType("varbinary(512)");
+
                     b.HasKey("KeyHash");
 
                     b.HasIndex("ExpiresAtUtc")

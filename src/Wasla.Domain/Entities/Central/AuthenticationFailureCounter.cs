@@ -24,9 +24,15 @@ public class AuthenticationFailureCounter
     /// </summary>
     public DateTime ExpiresAtUtc { get; set; }
 
-    /// <summary>Checks let through that have not ended yet; each of them may still fail.</summary>
+    /// <summary>How many checks <see cref="RunningChecks"/> held when the row was last written.</summary>
     public int Pending { get; set; }
 
-    /// <summary>When <see cref="Pending"/> stops applying, for checks that never end (their process stopped).</summary>
+    /// <summary>The latest end among <see cref="RunningChecks"/>, so cleanup knows when none of them applies any more.</summary>
     public DateTime? PendingExpiresAtUtc { get; set; }
+
+    /// <summary>
+    /// The checks let through that have not ended yet, each of which may still fail: per check its own end and a random
+    /// token, so a check that expires stops counting on its own and a verdict ends only its own check. Null when none.
+    /// </summary>
+    public byte[]? RunningChecks { get; set; }
 }

@@ -1,3 +1,4 @@
+using System.Buffers.Binary;
 using System.Data.Common;
 using System.Security.Cryptography;
 using System.Text;
@@ -19,14 +20,17 @@ namespace Wasla.Infrastructure.Security.RateLimiting;
 /// </summary>
 /// <remarks>
 /// <para>
-/// A record keeps verified failures and running checks apart. <see cref="BeginAsync"/> adds a running check
-/// (<see cref="AuthenticationFailureCounter.Pending"/>); the check's verdict then either counts one failure and sets
+/// A record keeps verified failures and running checks apart. <see cref="BeginAsync"/> adds a running check with its own
+/// end and a random token (<see cref="AuthenticationFailureCounter.RunningChecks"/>); the check's verdict then removes
+/// that one entry and either counts one failure and sets
 /// <see cref="AuthenticationFailureCounter.LastFailureUtc"/> and <see cref="AuthenticationFailureCounter.ExpiresAtUtc"/>
 /// (a wrong password), or only ends the running check (a verified password, a cancelled request, an error). So only a
 /// verified failure moves the time the failures are forgotten from. A new check runs only if the account would not be
 /// cooling down even when every running check failed; otherwise it is refused for <see cref="PendingRetryAfter"/>. A
-/// running check whose process stopped stops counting after <see cref="PendingLifetime"/>; a verdict that arrives after
-/// that still counts its failure, but ends no running check, since the record may count newer checks only.
+/// running check stops counting at its own end, <see cref="PendingLifetime"/> after it started, whether or not newer
+/// checks still run; a verdict that arrives after that still counts its failure, and removes only its own entry, so it
+/// never ends a newer check. At most <see cref="RunningCheckList.MaxEntries"/> checks of one record run at once; more
+/// are refused as busy.
 /// </para>
 /// <para>
 /// Every step runs in one short transaction of its own context (never the request's), under a transaction-owned
@@ -147,7 +151,7 @@ internal sealed class CentralDbAccountAuthenticationBackoff : IAccountAuthentica
                 return Refused(AccountBackoffDecision.CoolingDown(coolingDownUntil - now, tag));
             }
 
-            if (applicable.Any(record => RunningChecksCouldStartCooldown(record, now)))
+            if (applicable.Any(record => RunningChecksCouldStartCooldown(record, now) || RunningCheckList.Live(record?.RunningChecks, now).Count >= RunningCheckList.MaxEntries))
             {
                 await transaction.CommitAsync(token);
                 return Refused(AccountBackoffDecision.CoolingDown(PendingRetryAfter, tag));
@@ -155,10 +159,11 @@ internal sealed class CentralDbAccountAuthenticationBackoff : IAccountAuthentica
 
             // A missing or expired record is added or rewritten only under the insert lock, taken before any write.
             var holdsInsertLock = await TryTakeFailureInsertLockAsync(accountRecord, networkRecord, now, Timeouts.BeginInsertLock, token);
-            var onAccount = await AddRunningCheckAsync(accountKey, accountRecord, now, holdsInsertLock, token);
-            var onNetwork = await AddRunningCheckAsync(networkKey, networkRecord, now, holdsInsertLock, token);
+            var running = new RunningCheck(RunningCheckList.NewToken(), now + PendingLifetime);
+            var onAccount = await AddRunningCheckAsync(accountKey, accountRecord, running, now, holdsInsertLock, token);
+            var onNetwork = await AddRunningCheckAsync(networkKey, networkRecord, running, now, holdsInsertLock, token);
             await transaction.CommitAsync(token);
-            return new Check(this, AccountBackoffDecision.Allow(tag), accountKey, networkKey, onAccount, onNetwork, now + PendingLifetime);
+            return new Check(this, AccountBackoffDecision.Allow(tag), accountKey, networkKey, onAccount, onNetwork, running.Token);
         }
         catch (Exception ex) when (ct.IsCancellationRequested && ex is not OperationCanceledException)
         {
@@ -197,8 +202,8 @@ internal sealed class CentralDbAccountAuthenticationBackoff : IAccountAuthentica
             var now = Now();
             var (accountRecord, networkRecord) = await ReadAsync(check.AccountKey, check.NetworkKey, token);
             var holdsInsertLock = await TryTakeFailureInsertLockAsync(accountRecord, networkRecord, now, Timeouts.VerdictInsertLock, token);
-            await CountFailureAsync(check.AccountKey, accountRecord, check.RunsOnAccount && check.StillRunsAt(now), now, holdsInsertLock, token);
-            await CountFailureAsync(check.NetworkKey, networkRecord, check.RunsOnNetwork && check.StillRunsAt(now), now, holdsInsertLock, token);
+            await CountFailureAsync(check.AccountKey, accountRecord, check.RunsOnAccount ? check.RunToken : null, now, holdsInsertLock, token);
+            await CountFailureAsync(check.NetworkKey, networkRecord, check.RunsOnNetwork ? check.RunToken : null, now, holdsInsertLock, token);
             await transaction.CommitAsync(token);
         }
         catch (Exception ex) when (IsStoreFailure(ex, CancellationToken.None))
@@ -378,31 +383,45 @@ internal sealed class CentralDbAccountAuthenticationBackoff : IAccountAuthentica
     }
 
     /// <summary>
-    /// Adds one running check to the record of <paramref name="key"/>, leaving its failures and their times as they are. A
-    /// missing or expired record is added or rewritten only under the insert lock, and otherwise not kept for this check.
+    /// Adds <paramref name="running"/> to the record of <paramref name="key"/>, dropping its expired running checks and
+    /// leaving its failures and their times as they are. A missing or expired record is added or rewritten only under the
+    /// insert lock, and otherwise not kept for this check; a record that already holds
+    /// <see cref="RunningCheckList.MaxEntries"/> running checks does not count this one.
     /// </summary>
     /// <returns>Whether the record now counts the check.</returns>
-    private async Task<bool> AddRunningCheckAsync(byte[] key, AuthenticationFailureCounter? record, DateTime now, bool holdsInsertLock, CancellationToken ct)
+    private async Task<bool> AddRunningCheckAsync(
+        byte[] key,
+        AuthenticationFailureCounter? record,
+        RunningCheck running,
+        DateTime now,
+        bool holdsInsertLock,
+        CancellationToken ct)
     {
-        var pendingExpiresAtUtc = now + PendingLifetime;
         var live = IsLive(record, now);
         if (record is not null && (live || holdsInsertLock))
         {
-            var pending = live ? PendingAt(record, now) + 1 : 1;
+            var checks = live ? RunningCheckList.Live(record.RunningChecks, now) : [];
+            if (checks.Count >= RunningCheckList.MaxEntries)
+                return false;
+
+            checks.Add(running);
+            var (data, pending, endsAtUtc) = RunningCheckList.Write(checks);
             var updated = live
                 ? await _central.AuthenticationFailureCounters
                     .Where(c => c.KeyHash == key)
                     .ExecuteUpdateAsync(s => s
+                        .SetProperty(c => c.RunningChecks, data)
                         .SetProperty(c => c.Pending, pending)
-                        .SetProperty(c => c.PendingExpiresAtUtc, pendingExpiresAtUtc), ct)
+                        .SetProperty(c => c.PendingExpiresAtUtc, endsAtUtc), ct)
                 : await _central.AuthenticationFailureCounters
                     .Where(c => c.KeyHash == key)
                     .ExecuteUpdateAsync(s => s
                         .SetProperty(c => c.Failures, 0)
                         .SetProperty(c => c.LastFailureUtc, (DateTime?)null)
                         .SetProperty(c => c.ExpiresAtUtc, now)
-                        .SetProperty(c => c.Pending, 1)
-                        .SetProperty(c => c.PendingExpiresAtUtc, pendingExpiresAtUtc), ct);
+                        .SetProperty(c => c.RunningChecks, data)
+                        .SetProperty(c => c.Pending, pending)
+                        .SetProperty(c => c.PendingExpiresAtUtc, endsAtUtc), ct);
             if (updated == 1)
                 return true;
         }
@@ -419,14 +438,16 @@ internal sealed class CentralDbAccountAuthenticationBackoff : IAccountAuthentica
             return false;
         }
 
+        var (newData, newPending, newEndsAtUtc) = RunningCheckList.Write([running]);
         _central.AuthenticationFailureCounters.Add(new AuthenticationFailureCounter
         {
             KeyHash = key,
             Failures = 0,
             LastFailureUtc = null,
             ExpiresAtUtc = now,
-            Pending = 1,
-            PendingExpiresAtUtc = pendingExpiresAtUtc
+            RunningChecks = newData,
+            Pending = newPending,
+            PendingExpiresAtUtc = newEndsAtUtc
         });
         await _central.SaveChangesAsync(ct);
         _central.ChangeTracker.Clear();
@@ -438,7 +459,7 @@ internal sealed class CentralDbAccountAuthenticationBackoff : IAccountAuthentica
     /// running check the record holds for it. A missing or expired record is added or rewritten only under the insert
     /// lock, and otherwise not kept for this failure.
     /// </summary>
-    private async Task CountFailureAsync(byte[] key, AuthenticationFailureCounter? record, bool runsOnRecord, DateTime now, bool holdsInsertLock, CancellationToken ct)
+    private async Task CountFailureAsync(byte[] key, AuthenticationFailureCounter? record, long? runToken, DateTime now, bool holdsInsertLock, CancellationToken ct)
     {
         var expiresAtUtc = now + _options.FailureMemory;
         var live = IsLive(record, now);
@@ -446,16 +467,18 @@ internal sealed class CentralDbAccountAuthenticationBackoff : IAccountAuthentica
         {
             var previous = FailuresAt(record, now);
             var failures = previous == int.MaxValue ? int.MaxValue : previous + 1;
-            var pending = !live ? 0 : runsOnRecord ? Math.Max(PendingAt(record, now) - 1, 0) : PendingAt(record, now);
-            DateTime? pendingExpiresAtUtc = pending == 0 ? null : record.PendingExpiresAtUtc;
+            var checks = live ? RunningCheckList.Live(record.RunningChecks, now) : [];
+            checks.RemoveAll(c => c.Token == runToken);
+            var (data, pending, endsAtUtc) = RunningCheckList.Write(checks);
             var updated = await _central.AuthenticationFailureCounters
                 .Where(c => c.KeyHash == key)
                 .ExecuteUpdateAsync(s => s
                     .SetProperty(c => c.Failures, failures)
                     .SetProperty(c => c.LastFailureUtc, (DateTime?)now)
                     .SetProperty(c => c.ExpiresAtUtc, expiresAtUtc)
+                    .SetProperty(c => c.RunningChecks, data)
                     .SetProperty(c => c.Pending, pending)
-                    .SetProperty(c => c.PendingExpiresAtUtc, pendingExpiresAtUtc), ct);
+                    .SetProperty(c => c.PendingExpiresAtUtc, endsAtUtc), ct);
             if (updated == 1)
                 return;
         }
@@ -475,6 +498,7 @@ internal sealed class CentralDbAccountAuthenticationBackoff : IAccountAuthentica
             Failures = 1,
             LastFailureUtc = now,
             ExpiresAtUtc = expiresAtUtc,
+            RunningChecks = null,
             Pending = 0,
             PendingExpiresAtUtc = null
         });
@@ -483,22 +507,32 @@ internal sealed class CentralDbAccountAuthenticationBackoff : IAccountAuthentica
     }
 
     /// <summary>
-    /// Ends the check's running count on the records that hold one; failures and their times stay as they are. A check
-    /// whose own running count has expired ends nothing: the record may since count newer checks only.
+    /// Ends the check on the records that count it: removes its own entry, and drops entries that have expired. Failures
+    /// and their times stay as they are. An entry already gone (it expired and was dropped) leaves newer checks alone.
     /// </summary>
     private async Task EndRunningCheckAsync(Check check, DateTime now, CancellationToken ct)
     {
-        if (!check.StillRunsAt(now))
+        if (!check.RunsOnAccount && !check.RunsOnNetwork)
             return;
 
-        foreach (var (key, runs) in new[] { (check.AccountKey, check.RunsOnAccount), (check.NetworkKey, check.RunsOnNetwork) })
+        var (accountRecord, networkRecord) = await ReadAsync(check.AccountKey, check.NetworkKey, ct);
+        foreach (var (key, record, runs) in new[] { (check.AccountKey, accountRecord, check.RunsOnAccount), (check.NetworkKey, networkRecord, check.RunsOnNetwork) })
         {
-            if (!runs)
+            if (!runs || record?.RunningChecks is null)
                 continue;
 
+            var stored = RunningCheckList.Read(record.RunningChecks);
+            var checks = stored.Where(c => c.EndsAtUtc > now && c.Token != check.RunToken).ToList();
+            if (checks.Count == stored.Count)
+                continue;
+
+            var (data, pending, endsAtUtc) = RunningCheckList.Write(checks);
             await _central.AuthenticationFailureCounters
-                .Where(c => c.KeyHash == key && c.Pending > 0)
-                .ExecuteUpdateAsync(s => s.SetProperty(c => c.Pending, c => c.Pending - 1), ct);
+                .Where(c => c.KeyHash == key)
+                .ExecuteUpdateAsync(s => s
+                    .SetProperty(c => c.RunningChecks, data)
+                    .SetProperty(c => c.Pending, pending)
+                    .SetProperty(c => c.PendingExpiresAtUtc, endsAtUtc), ct);
         }
     }
 
@@ -533,8 +567,9 @@ internal sealed class CentralDbAccountAuthenticationBackoff : IAccountAuthentica
     private static int FailuresAt(AuthenticationFailureCounter? record, DateTime now) =>
         record is not null && record.ExpiresAtUtc > now ? Math.Max(record.Failures, 0) : 0;
 
+    /// <summary>The checks of the record still running at <paramref name="now"/>, each counted until its own end.</summary>
     private static int PendingAt(AuthenticationFailureCounter? record, DateTime now) =>
-        record is not null && record.PendingExpiresAtUtc > now ? Math.Max(record.Pending, 0) : 0;
+        RunningCheckList.Live(record?.RunningChecks, now).Count;
 
     private DateTime CooldownEnd(AuthenticationFailureCounter? record, DateTime now)
     {
@@ -571,7 +606,7 @@ internal sealed class CentralDbAccountAuthenticationBackoff : IAccountAuthentica
         return AccountBackoffDecision.Unavailable(tag);
     }
 
-    private Check Refused(AccountBackoffDecision decision) => new(this, decision, [], [], false, false, DateTime.MinValue);
+    private Check Refused(AccountBackoffDecision decision) => new(this, decision, [], [], false, false, 0);
 
     private void LogVerdictNotRecorded(Check check, string verdict, string reason) =>
         _logger.LogWarning(
@@ -608,7 +643,7 @@ internal sealed class CentralDbAccountAuthenticationBackoff : IAccountAuthentica
         byte[] networkKey,
         bool runsOnAccount,
         bool runsOnNetwork,
-        DateTime runsUntilUtc) : IAccountAuthenticationCheck
+        long runToken) : IAccountAuthenticationCheck
     {
         private int _ended;
 
@@ -622,12 +657,8 @@ internal sealed class CentralDbAccountAuthenticationBackoff : IAccountAuthentica
 
         public bool RunsOnNetwork => runsOnNetwork;
 
-        /// <summary>
-        /// Whether the check's own running count still applies at <paramref name="now"/>. After
-        /// <see cref="PendingLifetime"/> it has stopped counting, and a record may count newer checks only, so a verdict
-        /// that arrives that late must not end one of theirs.
-        /// </summary>
-        public bool StillRunsAt(DateTime now) => now < runsUntilUtc;
+        /// <summary>The token of the check's own entry in the records' running checks.</summary>
+        public long RunToken => runToken;
 
         public Task RecordFailureAsync() => TryEnd() ? store.RecordFailureAsync(this) : Task.CompletedTask;
 
@@ -640,6 +671,60 @@ internal sealed class CentralDbAccountAuthenticationBackoff : IAccountAuthentica
         }
 
         private bool TryEnd() => decision.Allowed && Interlocked.Exchange(ref _ended, 1) == 0;
+    }
+}
+
+/// <summary>One running check of a record: a random token and the moment it stops counting.</summary>
+internal readonly record struct RunningCheck(long Token, DateTime EndsAtUtc);
+
+/// <summary>
+/// The encoding of <see cref="AuthenticationFailureCounter.RunningChecks"/>: per check 16 bytes, its end (UTC ticks) and
+/// its token, little-endian; null when no check runs.
+/// </summary>
+internal static class RunningCheckList
+{
+    public const int EntryLength = 16;
+
+    public const int MaxEntries = Persistence.Central.Configurations.AuthenticationFailureCounterConfiguration.RunningChecksMaxLength / EntryLength;
+
+    public static long NewToken() => BinaryPrimitives.ReadInt64LittleEndian(RandomNumberGenerator.GetBytes(8));
+
+    public static List<RunningCheck> Read(byte[]? data)
+    {
+        var checks = new List<RunningCheck>();
+        if (data is null)
+            return checks;
+
+        for (var offset = 0; offset + EntryLength <= data.Length; offset += EntryLength)
+        {
+            var ticks = BinaryPrimitives.ReadInt64LittleEndian(data.AsSpan(offset, 8));
+            var token = BinaryPrimitives.ReadInt64LittleEndian(data.AsSpan(offset + 8, 8));
+            if (ticks >= DateTime.MinValue.Ticks && ticks <= DateTime.MaxValue.Ticks)
+                checks.Add(new RunningCheck(token, new DateTime(ticks, DateTimeKind.Utc)));
+        }
+
+        return checks;
+    }
+
+    /// <summary>The checks still running at <paramref name="now"/>.</summary>
+    public static List<RunningCheck> Live(byte[]? data, DateTime now) => Read(data).Where(c => c.EndsAtUtc > now).ToList();
+
+    /// <summary>The column values for <paramref name="checks"/>: the encoded list, their number, and their latest end.</summary>
+    public static (byte[]? Data, int Count, DateTime? LatestEndUtc) Write(IReadOnlyCollection<RunningCheck> checks)
+    {
+        if (checks.Count == 0)
+            return (null, 0, null);
+
+        var data = new byte[checks.Count * EntryLength];
+        var offset = 0;
+        foreach (var check in checks)
+        {
+            BinaryPrimitives.WriteInt64LittleEndian(data.AsSpan(offset, 8), check.EndsAtUtc.Ticks);
+            BinaryPrimitives.WriteInt64LittleEndian(data.AsSpan(offset + 8, 8), check.Token);
+            offset += EntryLength;
+        }
+
+        return (data, checks.Count, checks.Max(c => c.EndsAtUtc));
     }
 }
 

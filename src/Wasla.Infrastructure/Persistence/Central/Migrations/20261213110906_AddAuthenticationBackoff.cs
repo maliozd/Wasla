@@ -20,7 +20,8 @@ namespace Wasla.Infrastructure.Persistence.Central.Migrations
                     LastFailureUtc = table.Column<DateTime>(type: "datetime2", nullable: true),
                     ExpiresAtUtc = table.Column<DateTime>(type: "datetime2", nullable: false),
                     Pending = table.Column<int>(type: "int", nullable: false),
-                    PendingExpiresAtUtc = table.Column<DateTime>(type: "datetime2", nullable: true)
+                    PendingExpiresAtUtc = table.Column<DateTime>(type: "datetime2", nullable: true),
+                    RunningChecks = table.Column<byte[]>(type: "varbinary(512)", maxLength: 512, nullable: true)
                 },
                 constraints: table =>
                 {
