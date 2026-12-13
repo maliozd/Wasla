@@ -52,7 +52,10 @@ public static class WaslaIntegrationsServiceCollectionExtensions
             // Branch and menu management (WAS-266) covers Trendyol GO only, so only its mocks are registered. Singletons:
             // each keeps its state in memory for the process.
             services.AddSingleton<IPlatformStoreClient, MockTrendyolYemekStoreClient>();
-            services.AddSingleton<IPlatformMenuClient, MockTrendyolYemekMenuClient>();
+            // One instance is the menu client and the price client (WAS-295), so a menu read shows a written price.
+            services.AddSingleton<MockTrendyolYemekMenuClient>();
+            services.AddSingleton<IPlatformMenuClient>(sp => sp.GetRequiredService<MockTrendyolYemekMenuClient>());
+            services.AddSingleton<IPlatformProductPriceClient>(sp => sp.GetRequiredService<MockTrendyolYemekMenuClient>());
         }
         else
         {
@@ -88,6 +91,8 @@ public static class WaslaIntegrationsServiceCollectionExtensions
             services.AddSingleton<TrendyolGoStoreMenuTransport>();
             services.AddSingleton<IPlatformStoreClient, TrendyolGoStoreClient>();
             services.AddSingleton<IPlatformMenuClient, TrendyolGoMenuClient>();
+            // One product's price on the connection's own branch (WAS-295), on the same /product/meal limiter.
+            services.AddSingleton<IPlatformProductPriceClient, TrendyolGoPriceClient>();
         }
 
         return services;

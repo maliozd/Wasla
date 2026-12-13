@@ -172,7 +172,7 @@ screens, the logs and three TenantDb tables. Central Admin shows none of them. S
 |-------|---------------|
 | The branch card and the menu row | The latest command's badge: Verifying (`Pending`, `Sending`), Awaiting verification (`Unknown` with a verification read due), Result uncertain (any other `Unknown`), Not supported, Failed, and Drifted |
 | TenantDb `PlatformCommands` | One row per command. `Status` is stored as a number: 1 `Pending`, 2 `Sending`, 3 `Verified`, 4 `Unknown`, 5 `Failed`, 6 `Superseded`, 7 `Cancelled`. Also `Outcome` (a key such as `PlatformCommand.Unconfirmed`), `LastError` (a dotted detail key), `ProviderStatusCode`, `ReadBackStatus` and `ReadBackAt`, `UnknownAt`, `VerificationAttempts` and `NextReadAt` |
-| TenantDb `PlatformTargetStates` | One row for a branch Wasla has read or changed, and one for each product Wasla has changed. `Reconciliation` is 1 `InSync`, 2 `Pending`, 3 `Unknown`, 4 `Failed` or 5 `Drifted`, with `ObservedStatus` and `ObservedAt` |
+| TenantDb `PlatformTargetStates` | One row for a branch Wasla has read or changed, and one for each product Wasla has changed. `Reconciliation` is 1 `InSync`, 2 `Pending`, 3 `Unknown`, 4 `Failed` or 5 `Drifted`, with `ObservedStatus` and `ObservedAt`. A product whose price Wasla changed (WAS-295) has a row of its own, `TargetKind` 3, with `DesiredPrice` and `ObservedPrice` instead of statuses |
 | TenantDb `IntegrationErrors` | One row per command whose request ended it `Failed` or `Unknown`, or did not send it (below) |
 
 For branch and menu commands these tables hold ids, statuses, keys and times only. Read them read-only, in the tenant's
@@ -181,7 +181,9 @@ own database.
 **`IntegrationError` rows for store and menu calls.**
 
 - **Written once, by the request.** `PlatformCommandService` writes the row in the same transaction as the command's
-  result when the command ends `Failed` or `Unknown`, or its outcome is `PlatformCommand.NotSent`.
+  result when the command ends `Failed` or `Unknown`, or its outcome is `PlatformCommand.NotSent`. A price command
+  (WAS-295) accepted with a request id is `Unknown` too but writes no row: it is the expected path, and the Worker
+  verifies it. Its `ProviderRequestId` in `PlatformCommands` is the provider's `batchRequestId`.
   - `ErrorType` is the outcome key, such as `PlatformCommand.Unconfirmed`, `PlatformCommand.Throttled` or
     `PlatformCommand.Rejected`.
   - `ErrorMessage` is the detail key, such as `PlatformCommand.Write.Unknown.Timeout`, or the outcome key when there is
