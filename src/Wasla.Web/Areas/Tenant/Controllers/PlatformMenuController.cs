@@ -378,9 +378,13 @@ public sealed class PlatformMenuController : BaseController
         // A command still under way when the page opens is followed again (WAS-280), with its message shown.
         var latest = product.Request?.LatestCommand;
         var inProgress = latest is not null && latest.IsInProgress(now);
-        var progress = inProgress
+        // A result that stayed uncertain once its verification reads ended (Figma Ö1) keeps its message in the row, with the
+        // time of the read the row's status comes from: the operator sees what the platform last showed, and when.
+        var uncertain = !inProgress && latest is { Status: PlatformCommandStatus.Unknown };
+        var progress = inProgress || uncertain
             ? PlatformCommandFeedback.ForCommand(latest!.Status, latest.Outcome, latest.TargetStatus, latest.AwaitsVerification(now))
             : null;
+        var readAt = product.StatusReadAt is { } later ? later : uncertain ? menuReadAt : (DateTime?)null;
         string? warning = null;
         if (product.RequiredFreeOptionGroups.Count > 0)
         {
@@ -396,10 +400,11 @@ public sealed class PlatformMenuController : BaseController
             Name = string.IsNullOrWhiteSpace(product.Name) ? Text(MenuPrefix + "ProductUnnamed") : product.Name,
             Description = product.Description,
             Price = product.Price is { } price ? OrderUiHelper.FormatMoney(price) : null,
+            PriceIsZero = product.Price == 0m,
             StatusToken = StatusToken(product.Status),
             StatusLabel = StatusLabel(product.Status),
             ReadAtIso = UtcTimestampPresentation.ToIso(product.StatusReadAt ?? menuReadAt),
-            ReadAtText = product.StatusReadAt is { } later ? _l[MenuPrefix + "ReadAtShort", TimeText(later)].Value : null,
+            ReadAtText = readAt is { } shownRead ? _l[MenuPrefix + "ReadAtShort", TimeText(shownRead)].Value : null,
             // An unrecognized status offers both: the operator decides, and the provider's answer counts.
             OffersPutOnSale = product.Status != PlatformTargetStatus.Active,
             OffersTakeOffSale = product.Status != PlatformTargetStatus.Passive,

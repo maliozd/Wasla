@@ -29,11 +29,12 @@
         }
         else
         {
+            @* One column per platform, as Figma Ö1 lays the week out; this slice has the one platform it reads. *@
             <table class="wasla-branch-hours__table" data-branch-hours="week">
-                <thead class="visually-hidden">
+                <thead>
                     <tr>
                         <th scope="col">@L["PlatformManagement.Branch.HoursDay"]</th>
-                        <th scope="col">@L["PlatformManagement.Branch.HoursShifts"]</th>
+                        <th scope="col" data-branch-hours-platform>@L[PlatformBranchCardPresenter.PlatformNameKey(Model.Status.Platform)]</th>
                     </tr>
                 </thead>
                 <tbody>
