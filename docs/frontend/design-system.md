@@ -200,6 +200,19 @@ Rules:
 - Collapsed rail: group headings are visually hidden and a rule separates the groups (the rule below Store status and Menu and products is that one rule); the "Setup and settings" toggle shows a sliders icon and opens its links as icons in the rail. The phone drawer keeps the expanded look.
 - Figma reference: the component set [`Wasla/Sidebar · Onaylı (2026-12-11)`](https://www.figma.com/design/0oU2DHzIodHJ2tVX1g2UnH/Wasla?node-id=2441-229) on the page "Menü ve ürünler", section "Bileşenler · menü ve mağaza ekranları", the owner's sidebar reference of 2026-12-11, with Store status and with Menu and products selected. Store status and Menu and products follow Operations without a heading, and Receipt printing reads Devices, Printing setup, Receipt and printer settings. Where the component differs from the product decisions above (for example a menu in the user row), those decisions apply.
 
+## Store status screen (colour)
+
+**Owns:** the colour and surface hierarchy of `/platform-management` (Store status), from the Figma file *Wasla*, page "Mağaza durumu", section "Öneri · Görsel ayrım" (desktop `2562:2682`, phone `2562:3180`; one Trendyol GO branch), chosen by the owner on 2026-12-13. Behaviour, roles, the confirmation of Close (Open sends at once) and the menu entry are unchanged; the layout (list and week beside the panel when the content is at least 60rem wide, the panel first on a phone) is the existing one.
+
+- **Where.** One block at the end of the branch section of `wasla-foundation.css`, every rule under `.wasla-platform-management`. Its `--wasla-store-*` variables are foundation tokens or a mix of two; no new palette.
+- **Surfaces.** The canvas stays. The platforms list, the week, the menu entry and the branch's panel are `--wasla-surface-elevated` cards (dark: `--wasla-surface`) with an edge halfway between `--wasla-border` and `--wasla-border-strong`, 24 px apart on a wide page, where the week's table reaches the card's edges. Table headings are a step darker: `--wasla-border` 45 % into `--wasla-surface-muted` (dark: `--wasla-canvas` 60 % into it). The panel has a 2 px `--wasla-accent` line on top.
+- **Selected.** The platform's row, today's row in the week and this screen's sidebar item take `--wasla-accent-soft`; the rows add a 3 px `--wasla-accent` edge at the reading start (mirrored right to left). Today's name and its "Today" word are action orange 85 % toward the main text. Only this screen's main sidebar navigation overrides `--wasla-sidebar-selected-bg`; other screens keep the warm stone of 2026-11-13.
+- **State.** The big state sits in a block with a 4 px edge at the reading start, in the state's family: open `--wasla-success`, closed `--wasla-danger`, unknown or an uncertain result of the latest request `--wasla-warning`, each on its soft tint. The word stays ink, with its mark. A closed day in the week reads in `--wasla-text`, like the hours.
+- **Text.** Secondary text on the soft orange, on the headings and in the last request steps toward the main text (75 %), so every word keeps at least 4.5:1, except the brand's white-on-orange primary button listed under [Dark mode](#dark-mode-in-the-tenant-app).
+- **Not added.** The design's small "SEÇİLİ PLATFORM" eyebrow: the panel's header already names the platform beside its logo. "Refresh status" stays in the panel's header; the list's row holds no action, and a single platform has no "Refresh all".
+
+Test: `PlatformBranchCardBrowserTests.WhatIsSelected_TakesTheSoftOrange_OnTheStoreStatusScreenOnly_AndTheStateSitsInItsOwnColour` (Turkish and Arabic light at 1,440 px, Turkish dark at 390 px; open, closed and result uncertain).
+
 ## Typography
 
 - System / local font stacks. Do not add a font CDN.

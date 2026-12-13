@@ -1189,7 +1189,7 @@ public sealed class PlatformMenuBrowserTests
     /// The menu screen's colour hierarchy, a trial on this screen only (owner's reference of 2026-12-13). The list is a card
     /// apart from the canvas and a category's heading sits darker than its rows. What is chosen takes the soft orange: the
     /// "Show" chip with an orange edge, the product shown in the details with the accent edge at the reading start (the
-    /// details carry an accent line on top), and this screen's sidebar item, while the store status screen's item keeps the
+    /// details carry an accent line on top), and this screen's sidebar item, while the Dashboard's item keeps the
     /// warm stone of the light theme. Take off sale is not filled orange; text on these surfaces keeps 4.5:1; keyboard focus
     /// on the chosen row's name is a solid ring at least 3:1 on the soft orange.
     /// </summary>
@@ -1204,7 +1204,8 @@ public sealed class PlatformMenuBrowserTests
         var menu = Menu();
         await using var host = await StartHostAsync(menu, ct);
         var path = $"/platform-management/connections/{await ConnectionIdAsync(host, ct):D}/menu";
-        await using var browser = await OpenAsync(host, "/platform-management", culture, width, theme, ct, ready: BranchScreenReady);
+        await using var browser = await OpenAsync(host, "/dashboard", culture, width, theme, ct,
+            ready: "document.readyState === 'complete' && !!document.querySelector('.wasla-sidebar-nav-main .nav-link.active')");
 
         const string Resolve = "const resolve = v => { const p = document.createElement('i'); p.style.color = 'var(' + v + ')'; document.body.appendChild(p); const c = getComputedStyle(p).color; p.remove(); return c; };";
         const string Sidebar = "getComputedStyle(document.querySelector('.wasla-sidebar-nav-main .nav-link.active')).backgroundColor";
