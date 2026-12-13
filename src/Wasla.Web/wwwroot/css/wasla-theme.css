@@ -7487,9 +7487,23 @@ body.wasla-orders-live-display .wasla-live-groups .btn.wasla-live-screen-card__d
     align-items: start;
   }
 
+  /* The details stay in view while the list scrolls, a little below the top edge. A panel taller than the window
+     scrolls inside itself, so its foot is never out of reach. */
   .wasla-menu .wasla-menu__detail {
     position: sticky;
     top: var(--wasla-space-4);
+    max-height: calc(100dvh - 2 * var(--wasla-space-4));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  /* site.css hides sideways overflow on both html and body. That makes body a scroll container of its own, one that
+     never scrolls (the page scrolls the window), and sticky follows the nearest scroll container: the details went
+     away with the list. On this page body clips sideways instead (clip makes no scroll container), as the Live
+     Screen does. */
+  body:has(.wasla-menu__layout) {
+    overflow-x: clip;
+    overflow-y: visible;
   }
 }
 

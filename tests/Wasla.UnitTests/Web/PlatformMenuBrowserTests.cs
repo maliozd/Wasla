@@ -974,8 +974,13 @@ public sealed class PlatformMenuBrowserTests
             (() => { const s = document.querySelector('[data-menu-category]'); s.value = 'Çorbalar'; s.dispatchEvent(new Event('change', { bubbles: true })); return true; })()
             """, ct);
         Assert.True(await browser.WaitForAsync($"{Shown} === 'p-soup,p-icli'", Wait, ct), $"{label}: the category did not narrow the menu to its products.");
-        Assert.Equal(Format(culture, "PlatformMenu.Category.Option", "Çorbalar"),
+        // The options and the chosen value are the values only; "Category" is the field's name, from its label.
+        Assert.Equal("Çorbalar",
             await browser.EvaluateAsync<string>("document.querySelector('[data-menu-category]').selectedOptions[0].textContent.trim()", ct));
+        Assert.Equal(Format(culture, "PlatformMenu.Category.All") + "|Soğuk İçecekler|Çorbalar",
+            await browser.EvaluateAsync<string>("[...document.querySelector('[data-menu-category]').options].map(o => o.textContent.trim()).join('|')", ct));
+        var categoryField = Assert.Single(await browser.AccessibleNodesAsync("[data-menu-category]", ct));
+        Assert.Equal(Format(culture, "PlatformMenu.Category"), categoryField.Name);
         await browser.EvaluateAsync<bool>("(document.querySelector('#platformMenuSearch').focus(), true)", ct);
         await browser.InsertTextAsync("mercimek", ct);
         Assert.True(await browser.WaitForAsync($"{Shown} === 'p-soup'", Wait, ct), $"{label}: the search did not narrow the category.");
@@ -1177,6 +1182,97 @@ public sealed class PlatformMenuBrowserTests
         Assert.Equal(["p-cola:Active", "p-soup:Passive"], Writes(menu));
         Assert.False(await browser.EvaluateAsync<bool>("document.documentElement.scrollWidth > document.documentElement.clientWidth", ct),
             $"{label}: the page scrolls sideways.");
+        Assert.Null(host.ServerErrors);
+    }
+
+    /// <summary>
+    /// A menu longer than the window. Beside the list (1440 px) the details stay in view a little below the top edge
+    /// while the list scrolls, and choosing a product far down (its name or its empty space by mouse, its name by
+    /// keyboard) shows it there without moving the page. On a phone (390 px) the details still open as a sheet from the
+    /// bottom, and the page stays where it was under it and after it closes.
+    /// </summary>
+    [Theory]
+    [InlineData("tr-TR", "light", 1440)]
+    [InlineData("ar-SA", "dark", 390)]
+    public async Task TheDetails_StayInViewWhileALongListScrolls_AndChoosingAProductFarDownKeepsThePageWhereItIs(string culture, string theme, int width)
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var label = $"{culture} {theme} {width}px";
+        var sheet = width < 1200;
+        await using var host = await StartHostAsync(LongMenu(), ct);
+        var path = $"/platform-management/connections/{await ConnectionIdAsync(host, ct):D}/menu";
+        await using var browser = await OpenAsync(host, path, culture, width, theme, ct);
+
+        static string Row(string id) => $"[data-product-id=\"{id}\"]";
+        const string ScrollTop = "Math.round(document.scrollingElement.scrollTop)";
+        const string Detail = "document.querySelector('[data-menu-detail]').getBoundingClientRect()";
+        const string Chosen = "[document.querySelector('[data-menu-product][aria-current=\"true\"]')?.dataset.productId, document.querySelector('[data-detail-name]').textContent].join('|')";
+        const string SheetShown = "getComputedStyle(document.querySelector('[data-menu-detail]')).visibility === 'visible'";
+
+        // Down the list, at once (the page scrolls smoothly otherwise), to the last category's products.
+        var top = await browser.EvaluateAsync<int>($$"""
+            (() => {
+              const row = document.querySelector({{Js(Row("p-tatli-10"))}});
+              const s = document.scrollingElement;
+              s.scrollTo({ top: s.scrollTop + row.getBoundingClientRect().top - innerHeight / 2, behavior: 'instant' });
+              return Math.round(s.scrollTop);
+            })()
+            """, ct);
+        Assert.True(top > 600, $"{label}: the long menu did not scroll far ({top} px).");
+
+        async Task AssertDetailsInViewAsync(string when)
+        {
+            var rect = await browser.EvaluateAsync<JsonElement>($"(() => {{ const r = {Detail}; return {{ top: r.top, bottom: r.bottom }}; }})()", ct);
+            var detailTop = rect.GetProperty("top").GetDouble();
+            Assert.True(detailTop is >= 8 and <= 32, $"{label}: {when}, the details stand {detailTop:0} px from the top edge, not just below it.");
+            Assert.True(rect.GetProperty("bottom").GetDouble() <= await browser.EvaluateAsync<double>("innerHeight", ct) + 1,
+                $"{label}: {when}, the details run past the bottom of the window.");
+        }
+
+        async Task ChooseAsync(string id, string part, bool keyboard = false)
+        {
+            var target = part.Length == 0 ? Row(id) : $"{Row(id)} {part}";
+            if (keyboard)
+            {
+                await browser.EvaluateAsync<bool>($"(document.querySelector({Js(target)}).focus({{ preventScroll: true }}), true)", ct);
+                await browser.PressKeyAsync("Enter", shift: false, ct);
+            }
+            else
+            {
+                await ClickOnAsync(browser, target, emptySpace: part.Length == 0, label, ct, scrollIntoView: false);
+            }
+
+            var how = keyboard ? "Enter on its name" : part.Length == 0 ? "its row's empty space" : "its name";
+            Assert.True(await browser.WaitForAsync($"{Chosen} === {Js($"{id}|{LongMenuNames[id]}")}" + (sheet ? $" && {SheetShown}" : string.Empty), Wait, ct),
+                $"{label}: {how} did not show {id}: {await browser.EvaluateAsync<string>(Chosen, ct)}. {host.ServerErrors}");
+            Assert.Equal(top, await browser.EvaluateAsync<int>(ScrollTop, ct));
+        }
+
+        if (!sheet)
+        {
+            await AssertDetailsInViewAsync("scrolled down");
+            await ChooseAsync("p-tatli-10", "[data-product-open]");
+            await AssertDetailsInViewAsync($"{LongMenuNames["p-tatli-10"]} chosen");
+            await ChooseAsync("p-tatli-11", string.Empty);
+            await ChooseAsync("p-tatli-9", "[data-product-open]", keyboard: true);
+            Assert.True(await browser.EvaluateAsync<bool>("!!document.activeElement && document.activeElement.hasAttribute('data-detail-name-heading')", ct),
+                $"{label}: the keyboard did not take the focus to the details.");
+            await AssertDetailsInViewAsync("chosen by keyboard");
+            Assert.Null(host.ServerErrors);
+            return;
+        }
+
+        // The phone: a sheet from the bottom, over the page that stays where it was.
+        await ChooseAsync("p-tatli-10", "[data-product-open]");
+        Assert.True(await browser.WaitForAsync(
+                $"(() => {{ const r = {Detail}; return getComputedStyle(document.querySelector('[data-menu-detail]')).position === 'fixed' && Math.abs(r.bottom - innerHeight) <= 1 && r.top > 0; }})()",
+                Wait, ct),
+            $"{label}: the details did not open as a sheet from the bottom.");
+        await browser.PressKeyAsync("Escape", shift: false, ct);
+        Assert.True(await browser.WaitForAsync(
+                $"!({SheetShown}) && document.activeElement === document.querySelector({Js($"{Row("p-tatli-10")} [data-product-open]")})", Wait, ct),
+            $"{label}: the sheet did not close and give the focus to the product's name.");
+        Assert.Equal(top, await browser.EvaluateAsync<int>(ScrollTop, ct));
         Assert.Null(host.ServerErrors);
     }
 
@@ -1712,6 +1808,31 @@ public sealed class PlatformMenuBrowserTests
 
     // ---- Helpers ---------------------------------------------------------------------------------------------------
 
+    private static readonly IReadOnlyDictionary<string, string> LongMenuNames =
+        new[] { ("corba", "Çorba"), ("ana", "Ana Yemek"), ("tatli", "Tatlı") }
+            .SelectMany(s => Enumerable.Range(1, 12).Select(i => ($"p-{s.Item1}-{i}", $"{s.Item2} {i}")))
+            .ToDictionary(p => p.Item1, p => p.Item2);
+
+    /// <summary>Three categories of twelve products each: a menu longer than the window at every width.</summary>
+    private static ScriptedMenuClient LongMenu()
+    {
+        var menu = new ScriptedMenuClient(ProviderPlatform.TrendyolYemek);
+        foreach (var id in LongMenuNames.Keys)
+            menu.AddProduct(Store, id, PlatformSaleStatus.Active);
+        menu.OnRead = connection =>
+        {
+            var statuses = menu.Current(connection).Products.ToDictionary(p => p.Id, p => p.Status);
+            PlatformMenuSection Section(string key, string title, int order) => new(
+                $"s-{key}", title, PlatformSaleStatus.Active, LongMenuNames.Keys.Where(id => id.StartsWith($"p-{key}-", StringComparison.Ordinal)).ToList(), order);
+            return Task.FromResult(PlatformCallResult<PlatformMenu>.Success(new PlatformMenu(
+                [Section("corba", "Çorbalar", 1), Section("ana", "Ana Yemekler", 2), Section("tatli", "Tatlılar", 3)],
+                LongMenuNames.Select(p => new PlatformMenuProduct(p.Key, p.Value, statuses[p.Key], [], [], Description: null, Price: 100m)).ToList(),
+                [],
+                [])));
+        };
+        return menu;
+    }
+
     /// <summary>
     /// The scripted provider: two sections, and a required sauce choice (min 1) whose only free active option is Ayran.
     /// Statuses follow the writes the fake applies.
@@ -1870,12 +1991,13 @@ public sealed class PlatformMenuBrowserTests
     /// A real mouse click on an element, scrolled into view: at its centre, or, for <paramref name="emptySpace"/>, at the
     /// first point where nothing inside it is on top, so the element itself receives the click.
     /// </summary>
-    private static async Task ClickOnAsync(HeadlessChromium browser, string selector, bool emptySpace, string label, CancellationToken ct)
+    private static async Task ClickOnAsync(HeadlessChromium browser, string selector, bool emptySpace, string label, CancellationToken ct,
+        bool scrollIntoView = true)
     {
         var point = await browser.EvaluateAsync<JsonElement>($$"""
             (() => {
               const e = document.querySelector({{Js(selector)}});
-              e.scrollIntoView({ block: 'center', behavior: 'instant' });
+              if ({{(scrollIntoView ? "true" : "false")}}) e.scrollIntoView({ block: 'center', behavior: 'instant' });
               const r = e.getBoundingClientRect();
               if (!{{(emptySpace ? "true" : "false")}}) {
                 const x = r.left + r.width / 2, y = r.top + r.height / 2;

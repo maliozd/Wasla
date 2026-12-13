@@ -170,14 +170,14 @@
                 </div>
             </div>
             @* One category or all of them; it works together with the search and the "Show" choice. *@
-            @* The chosen option names itself ("Kategori · Çorbalar"), as Figma's selector does; the label is read, not shown. *@
+            @* The options are the values only ("Tümü", "Çorbalar"); "Category" is the field's name, read from its label, not shown. *@
             <div class="wasla-menu__category">
                 <label class="visually-hidden" for="platformMenuCategory">@L["PlatformMenu.Category"]</label>
                 <select id="platformMenuCategory" class="form-select" aria-describedby="platformMenuCount" data-menu-category>
                     <option value="" selected>@L["PlatformMenu.Category.All"]</option>
                     @foreach (var title in Model.Sections.Select(s => s.Title).Distinct(StringComparer.Ordinal))
                     {
-                        <option value="@title">@L["PlatformMenu.Category.Option", title]</option>
+                        <option value="@title">@title</option>
                     }
                 </select>
             </div>
