@@ -25,7 +25,8 @@ namespace Wasla.Infrastructure.Security.RateLimiting;
 /// (a wrong password), or only ends the running check (a verified password, a cancelled request, an error). So only a
 /// verified failure moves the time the failures are forgotten from. A new check runs only if the account would not be
 /// cooling down even when every running check failed; otherwise it is refused for <see cref="PendingRetryAfter"/>. A
-/// running check whose process stopped stops counting after <see cref="PendingLifetime"/>.
+/// running check whose process stopped stops counting after <see cref="PendingLifetime"/>; a verdict that arrives after
+/// that still counts its failure, but ends no running check, since the record may count newer checks only.
 /// </para>
 /// <para>
 /// Every step runs in one short transaction of its own context (never the request's), under a transaction-owned
@@ -125,7 +126,7 @@ internal sealed class CentralDbAccountAuthenticationBackoff : IAccountAuthentica
         {
             _central.ChangeTracker.Clear();
             await using var transaction = await _central.Database.BeginTransactionAsync(token);
-            if (!await CentralTransactionLock.TryAcquireAsync(_central, AccountLock(accountKey), Timeouts.BeginLock, token))
+            if (await WaitForAccountLockAsync(accountKey, Timeouts.BeginLock, step, ct) == AccountLockWait.Busy)
             {
                 // Other checks of this account hold its lock: many run at once. Refused, never run unrecorded.
                 _logger.LogDebug("Account authentication backoff refused a check: other checks of the account hold its lock. AccountTag={AccountTag}", tag);
@@ -157,7 +158,12 @@ internal sealed class CentralDbAccountAuthenticationBackoff : IAccountAuthentica
             var onAccount = await AddRunningCheckAsync(accountKey, accountRecord, now, holdsInsertLock, token);
             var onNetwork = await AddRunningCheckAsync(networkKey, networkRecord, now, holdsInsertLock, token);
             await transaction.CommitAsync(token);
-            return new Check(this, AccountBackoffDecision.Allow(tag), accountKey, networkKey, onAccount, onNetwork);
+            return new Check(this, AccountBackoffDecision.Allow(tag), accountKey, networkKey, onAccount, onNetwork, now + PendingLifetime);
+        }
+        catch (Exception ex) when (ct.IsCancellationRequested && ex is not OperationCanceledException)
+        {
+            // The request was cancelled; whatever the provider threw for it, it is not a store failure.
+            throw new OperationCanceledException("The request was cancelled.", ex, ct);
         }
         catch (Exception ex) when (IsStoreFailure(ex, ct))
         {
@@ -182,7 +188,7 @@ internal sealed class CentralDbAccountAuthenticationBackoff : IAccountAuthentica
         {
             _central.ChangeTracker.Clear();
             await using var transaction = await _central.Database.BeginTransactionAsync(token);
-            if (!await CentralTransactionLock.TryAcquireAsync(_central, AccountLock(check.AccountKey), Timeouts.VerdictLock, token))
+            if (await WaitForAccountLockAsync(check.AccountKey, Timeouts.VerdictLock, step, CancellationToken.None) == AccountLockWait.Busy)
             {
                 LogVerdictNotRecorded(check, "Failure", "AccountLockNotGranted");
                 return;
@@ -191,8 +197,8 @@ internal sealed class CentralDbAccountAuthenticationBackoff : IAccountAuthentica
             var now = Now();
             var (accountRecord, networkRecord) = await ReadAsync(check.AccountKey, check.NetworkKey, token);
             var holdsInsertLock = await TryTakeFailureInsertLockAsync(accountRecord, networkRecord, now, Timeouts.VerdictInsertLock, token);
-            await CountFailureAsync(check.AccountKey, accountRecord, check.RunsOnAccount, now, holdsInsertLock, token);
-            await CountFailureAsync(check.NetworkKey, networkRecord, check.RunsOnNetwork, now, holdsInsertLock, token);
+            await CountFailureAsync(check.AccountKey, accountRecord, check.RunsOnAccount && check.StillRunsAt(now), now, holdsInsertLock, token);
+            await CountFailureAsync(check.NetworkKey, networkRecord, check.RunsOnNetwork && check.StillRunsAt(now), now, holdsInsertLock, token);
             await transaction.CommitAsync(token);
         }
         catch (Exception ex) when (IsStoreFailure(ex, CancellationToken.None))
@@ -214,14 +220,14 @@ internal sealed class CentralDbAccountAuthenticationBackoff : IAccountAuthentica
         {
             _central.ChangeTracker.Clear();
             await using var transaction = await _central.Database.BeginTransactionAsync(token);
-            if (!await CentralTransactionLock.TryAcquireAsync(_central, AccountLock(check.AccountKey), Timeouts.VerdictLock, token))
+            if (await WaitForAccountLockAsync(check.AccountKey, Timeouts.VerdictLock, step, CancellationToken.None) == AccountLockWait.Busy)
             {
                 LogVerdictNotRecorded(check, "Success", "AccountLockNotGranted");
                 return;
             }
 
             var now = Now();
-            await EndRunningCheckAsync(check, token);
+            await EndRunningCheckAsync(check, now, token);
 
             var expiresAtUtc = now + _options.KnownNetworkLifetime;
             var refreshed = await _central.AuthenticationKnownNetworks
@@ -276,13 +282,13 @@ internal sealed class CentralDbAccountAuthenticationBackoff : IAccountAuthentica
         {
             _central.ChangeTracker.Clear();
             await using var transaction = await _central.Database.BeginTransactionAsync(token);
-            if (!await CentralTransactionLock.TryAcquireAsync(_central, AccountLock(check.AccountKey), Timeouts.VerdictLock, token))
+            if (await WaitForAccountLockAsync(check.AccountKey, Timeouts.VerdictLock, step, CancellationToken.None) == AccountLockWait.Busy)
             {
                 LogVerdictNotRecorded(check, "Undecided", "AccountLockNotGranted");
                 return;
             }
 
-            await EndRunningCheckAsync(check, token);
+            await EndRunningCheckAsync(check, Now(), token);
             await transaction.CommitAsync(token);
         }
         catch (Exception ex) when (IsStoreFailure(ex, CancellationToken.None))
@@ -293,6 +299,51 @@ internal sealed class CentralDbAccountAuthenticationBackoff : IAccountAuthentica
         {
             _central.ChangeTracker.Clear();
         }
+    }
+
+    /// <summary>How a step's wait for its account's lock ended, when it ended without an exception.</summary>
+    private enum AccountLockWait
+    {
+        Granted,
+
+        /// <summary>Other checks of the account held the lock past the wait limit, or past the step's time limit.</summary>
+        Busy
+    }
+
+    /// <summary>
+    /// Waits for the account's lock at most <paramref name="waitLimit"/> within <paramref name="step"/>'s time limit, and
+    /// keeps apart the three ways the wait can end without the lock. The lock still held by other checks when either
+    /// limit ends is <see cref="AccountLockWait.Busy"/>. A cancelled <paramref name="request"/> throws
+    /// <see cref="OperationCanceledException"/>. Anything else (a lost connection, an error of the lock call) is a store
+    /// failure and is thrown.
+    /// </summary>
+    private async Task<AccountLockWait> WaitForAccountLockAsync(byte[] accountKey, TimeSpan waitLimit, CancellationTokenSource step, CancellationToken request)
+    {
+        CentralLockOutcome outcome;
+        try
+        {
+            outcome = await CentralTransactionLock.AcquireAsync(_central, AccountLock(accountKey), waitLimit, step.Token);
+        }
+        catch (OperationCanceledException) when (request.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception ex) when (request.IsCancellationRequested)
+        {
+            throw new OperationCanceledException("The request was cancelled.", ex, request);
+        }
+        catch (Exception) when (step.IsCancellationRequested)
+        {
+            // The step's time limit ended while the lock was still held by other checks.
+            return AccountLockWait.Busy;
+        }
+
+        return outcome switch
+        {
+            CentralLockOutcome.Granted => AccountLockWait.Granted,
+            CentralLockOutcome.TimedOut or CentralLockOutcome.NotGranted => AccountLockWait.Busy,
+            _ => throw new InvalidOperationException($"The account lock call failed: {outcome}.")
+        };
     }
 
     private async Task<(AuthenticationFailureCounter? Account, AuthenticationFailureCounter? Network)> ReadAsync(
@@ -431,9 +482,15 @@ internal sealed class CentralDbAccountAuthenticationBackoff : IAccountAuthentica
         _central.ChangeTracker.Clear();
     }
 
-    /// <summary>Ends the check's running count on the records that hold one; failures and their times stay as they are.</summary>
-    private async Task EndRunningCheckAsync(Check check, CancellationToken ct)
+    /// <summary>
+    /// Ends the check's running count on the records that hold one; failures and their times stay as they are. A check
+    /// whose own running count has expired ends nothing: the record may since count newer checks only.
+    /// </summary>
+    private async Task EndRunningCheckAsync(Check check, DateTime now, CancellationToken ct)
     {
+        if (!check.StillRunsAt(now))
+            return;
+
         foreach (var (key, runs) in new[] { (check.AccountKey, check.RunsOnAccount), (check.NetworkKey, check.RunsOnNetwork) })
         {
             if (!runs)
@@ -514,7 +571,7 @@ internal sealed class CentralDbAccountAuthenticationBackoff : IAccountAuthentica
         return AccountBackoffDecision.Unavailable(tag);
     }
 
-    private Check Refused(AccountBackoffDecision decision) => new(this, decision, [], [], false, false);
+    private Check Refused(AccountBackoffDecision decision) => new(this, decision, [], [], false, false, DateTime.MinValue);
 
     private void LogVerdictNotRecorded(Check check, string verdict, string reason) =>
         _logger.LogWarning(
@@ -550,7 +607,8 @@ internal sealed class CentralDbAccountAuthenticationBackoff : IAccountAuthentica
         byte[] accountKey,
         byte[] networkKey,
         bool runsOnAccount,
-        bool runsOnNetwork) : IAccountAuthenticationCheck
+        bool runsOnNetwork,
+        DateTime runsUntilUtc) : IAccountAuthenticationCheck
     {
         private int _ended;
 
@@ -563,6 +621,13 @@ internal sealed class CentralDbAccountAuthenticationBackoff : IAccountAuthentica
         public bool RunsOnAccount => runsOnAccount;
 
         public bool RunsOnNetwork => runsOnNetwork;
+
+        /// <summary>
+        /// Whether the check's own running count still applies at <paramref name="now"/>. After
+        /// <see cref="PendingLifetime"/> it has stopped counting, and a record may count newer checks only, so a verdict
+        /// that arrives that late must not end one of theirs.
+        /// </summary>
+        public bool StillRunsAt(DateTime now) => now < runsUntilUtc;
 
         public Task RecordFailureAsync() => TryEnd() ? store.RecordFailureAsync(this) : Task.CompletedTask;
 

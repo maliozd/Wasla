@@ -505,6 +505,62 @@ public sealed class AccountAuthenticationBackoffTests : IDisposable
         }
     }
 
+    [Theory]
+    [InlineData("failure")]
+    [InlineData("success")]
+    [InlineData("undecided")]
+    public async Task ALateVerdict_OfACheckThatStoppedCounting_LeavesTheNewerCheckRunning(string verdict)
+    {
+        var account = AuthenticationAccount.Tenant(Alpha, "owner@alpha.test");
+        await using (var setup = Create())
+        {
+            for (var i = 0; i < 4; i++)
+                Assert.True((await setup.FailAsync(account, Restaurant, Ct)).Allowed);
+        }
+
+        // Check A starts, and its verdict is late: after its running count has expired, check B starts and counts alone.
+        await using var first = Create();
+        var a = await first.BeginAsync(account, Restaurant, Ct);
+        Assert.True(a.Decision.Allowed);
+        _clock.Advance(CentralDbAccountAuthenticationBackoff.PendingLifetime + TimeSpan.FromSeconds(1));
+        await using var second = Create();
+        await using var b = await second.BeginAsync(account, Restaurant, Ct);
+        Assert.True(b.Decision.Allowed);
+        Assert.All(await CountersAsync(), counter => Assert.Equal(1, counter.Pending));
+
+        _clock.Advance(TimeSpan.FromSeconds(5));
+        var lateAt = _clock.GetUtcNow().UtcDateTime;
+        switch (verdict)
+        {
+            case "failure":
+                await a.RecordFailureAsync();
+                break;
+            case "success":
+                await a.RecordSuccessAsync();
+                break;
+        }
+
+        await a.DisposeAsync();
+
+        // B still counts as running on both records; a late failure is still a failure, from when it was verified.
+        Assert.All(await CountersAsync(), counter =>
+        {
+            Assert.Equal(1, counter.Pending);
+            Assert.Equal(verdict == "failure" ? 5 : 4, counter.Failures);
+            if (verdict == "failure")
+                Assert.Equal(lateAt, counter.LastFailureUtc);
+        });
+
+        // With four failures and B still running, one more check could start a cooldown, so it is refused.
+        if (verdict != "failure")
+        {
+            await using var third = Create();
+            var refused = await third.FailAsync(account, Elsewhere, Ct);
+            Assert.Equal(AccountBackoffOutcome.CoolingDown, refused.Outcome);
+            Assert.Equal(CentralDbAccountAuthenticationBackoff.PendingRetryAfter, refused.RetryAfter);
+        }
+    }
+
     [Fact]
     public async Task ARunningCheckWhoseProcessStopped_StopsCounting_AfterItsLifetime()
     {

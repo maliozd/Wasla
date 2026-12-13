@@ -16,12 +16,20 @@ internal static class CentralTransactionLock
     private const string SqliteProvider = "Microsoft.EntityFrameworkCore.Sqlite";
 
     /// <summary>True when the lock is held (or not needed); false when it was not granted within <paramref name="timeout"/>.</summary>
-    public static async Task<bool> TryAcquireAsync(CentralDbContext central, string resource, TimeSpan timeout, CancellationToken ct)
+    public static async Task<bool> TryAcquireAsync(CentralDbContext central, string resource, TimeSpan timeout, CancellationToken ct) =>
+        await AcquireAsync(central, resource, timeout, ct) == CentralLockOutcome.Granted;
+
+    /// <summary>
+    /// Waits for the lock at most <paramref name="timeout"/> and says how the wait ended, as <c>sp_getapplock</c> reported
+    /// it. A failure of the store itself (a lost connection, a command timeout) and a cancellation of
+    /// <paramref name="ct"/> are thrown, not reported.
+    /// </summary>
+    public static async Task<CentralLockOutcome> AcquireAsync(CentralDbContext central, string resource, TimeSpan timeout, CancellationToken ct)
     {
         if (!central.Database.IsSqlServer())
         {
             if (string.Equals(central.Database.ProviderName, SqliteProvider, StringComparison.Ordinal))
-                return true;
+                return CentralLockOutcome.Granted;
             throw new InvalidOperationException($"The CentralDb lock '{resource}' requires CentralDb on SQL Server.");
         }
 
@@ -50,6 +58,28 @@ internal static class CentralTransactionLock
         command.Parameters.Add(timeoutParameter);
 
         var result = Convert.ToInt32(await command.ExecuteScalarAsync(ct), CultureInfo.InvariantCulture);
-        return result >= 0;
+        return result switch
+        {
+            >= 0 => CentralLockOutcome.Granted,
+            -1 => CentralLockOutcome.TimedOut,
+            -2 or -3 => CentralLockOutcome.NotGranted,
+            _ => CentralLockOutcome.CallError
+        };
     }
+}
+
+/// <summary>How a wait for a <see cref="CentralTransactionLock"/> ended.</summary>
+internal enum CentralLockOutcome
+{
+    /// <summary>The lock is held (<c>sp_getapplock</c> 0 or 1), or not needed (SQLite).</summary>
+    Granted,
+
+    /// <summary>Another transaction held the lock for the whole wait (-1).</summary>
+    TimedOut,
+
+    /// <summary>The lock request was cancelled or chosen as a deadlock victim (-2, -3).</summary>
+    NotGranted,
+
+    /// <summary><c>sp_getapplock</c> rejected the call (-999).</summary>
+    CallError
 }

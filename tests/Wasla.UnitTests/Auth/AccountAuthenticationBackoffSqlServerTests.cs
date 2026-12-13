@@ -430,6 +430,105 @@ public sealed class AccountAuthenticationBackoffSqlServerTests : IClassFixture<S
         Assert.Equal(2, await CountAsync("AuthenticationFailureCounters"));
     }
 
+    // --- How a wait for the account lock ends: busy, the step's time limit, a cancelled request, a store failure ---
+
+    [Fact]
+    public async Task TheStepTimeLimitEndingWhileTheAccountLockIsBusy_RefusesTheCheckAsBusy()
+    {
+        // The step's time limit (1 s) ends long before the lock's own wait limit (30 s), while other checks hold it.
+        var logs = new ListLogger<CentralDbAccountAuthenticationBackoff>();
+        var timeouts = StoreTimeouts.Default with { Begin = TimeSpan.FromSeconds(1), BeginLock = TimeSpan.FromSeconds(30) };
+        await using var store = Store("Deadline", timeouts: timeouts, logger: logs);
+        var account = AuthenticationAccount.Tenant(Alpha, "owner@alpha.test");
+
+        await using (await HoldAccountLockAsync(account))
+        {
+            var watch = Stopwatch.StartNew();
+            await using var check = await store.BeginAsync(account, "203.0.113.1", Ct);
+            watch.Stop();
+
+            Assert.Equal(AccountBackoffOutcome.CoolingDown, check.Decision.Outcome);
+            Assert.Equal(CentralDbAccountAuthenticationBackoff.PendingRetryAfter, check.Decision.RetryAfter);
+            Assert.InRange(watch.Elapsed, TimeSpan.FromMilliseconds(800), TimeSpan.FromSeconds(15));
+        }
+
+        Assert.Equal(0, await CountAsync("AuthenticationFailureCounters"));
+        Assert.DoesNotContain(logs.Entries, entry => entry.StartsWith("Error", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task ARequestCancelledWhileWaitingForTheAccountLock_IsCancelled_NeitherRefusedNorLetThrough()
+    {
+        var logs = new ListLogger<CentralDbAccountAuthenticationBackoff>();
+        var account = AuthenticationAccount.Tenant(Alpha, "owner@alpha.test");
+
+        await using (await HoldAccountLockAsync(account))
+        {
+            await using var store = Store("Cancelled", timeouts: StoreTimeouts.Default with { BeginLock = TimeSpan.FromSeconds(30), Begin = TimeSpan.FromSeconds(40) }, logger: logs);
+            using var leave = CancellationTokenSource.CreateLinkedTokenSource(Ct);
+            leave.CancelAfter(TimeSpan.FromMilliseconds(300));
+
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() => store.BeginAsync(account, "203.0.113.1", leave.Token));
+        }
+
+        Assert.Equal(0, await CountAsync("AuthenticationFailureCounters"));
+        Assert.DoesNotContain(logs.Entries, entry => entry.StartsWith("Error", StringComparison.Ordinal) || entry.StartsWith("Warning", StringComparison.Ordinal));
+        await using var next = Store("AfterCancel");
+        Assert.True((await next.FailAsync(account, "203.0.113.1", Ct)).Allowed);
+    }
+
+    [Fact]
+    public async Task AStoreFailureWhileWaitingForTheAccountLock_LetsTheCheckRunUnderTheNetworkLimit()
+    {
+        // The waiting connection is killed: a failure of the store, not a busy account and not a cancelled request.
+        var logs = new ListLogger<CentralDbAccountAuthenticationBackoff>();
+        var account = AuthenticationAccount.Tenant(Alpha, "owner@alpha.test");
+        await using var store = Store("Killed", timeouts: StoreTimeouts.Default with { BeginLock = TimeSpan.FromSeconds(30), Begin = TimeSpan.FromSeconds(40) }, logger: logs);
+
+        await using (await HoldAccountLockAsync(account))
+        {
+            var begin = store.BeginAsync(account, "203.0.113.1", Ct);
+            await KillSessionWaitingForALockAsync("Wasla.BillingTests.Killed");
+            await using var check = await begin;
+
+            Assert.Equal(AccountBackoffOutcome.Unavailable, check.Decision.Outcome);
+            Assert.False(check.Decision.Refused);
+        }
+
+        Assert.Contains(logs.Entries, entry => entry.StartsWith("Error Account authentication backoff is unavailable", StringComparison.Ordinal));
+        Assert.Equal(0, await CountAsync("AuthenticationFailureCounters"));
+    }
+
+    /// <summary>Waits until a session of <paramref name="programName"/> waits for a lock, then kills it.</summary>
+    private async Task KillSessionWaitingForALockAsync(string programName)
+    {
+        await using var admin = _db.Open("Admin");
+        var connection = admin.Database.GetDbConnection();
+        await connection.OpenAsync(Ct);
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(Ct);
+        timeout.CancelAfter(TimeSpan.FromSeconds(20));
+        while (true)
+        {
+            await using var find = connection.CreateCommand();
+            find.CommandText =
+                "SELECT TOP (1) r.session_id FROM sys.dm_exec_requests r JOIN sys.dm_exec_sessions s ON s.session_id = r.session_id " +
+                "WHERE s.program_name = @program AND r.wait_type LIKE N'LCK[_]M[_]%'";
+            var program = find.CreateParameter();
+            program.ParameterName = "@program";
+            program.Value = programName;
+            find.Parameters.Add(program);
+            if (await find.ExecuteScalarAsync(timeout.Token) is short sessionId)
+            {
+                await using var kill = connection.CreateCommand();
+                kill.CommandText = "KILL " + sessionId.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                await kill.ExecuteNonQueryAsync(timeout.Token);
+                return;
+            }
+
+            await Task.Delay(20, timeout.Token);
+        }
+    }
+
     [Fact]
     public async Task Cleanup_RunsBesideInserts_WithoutDeadlocks_AndLeavesOnlyLiveRows()
     {
@@ -506,7 +605,11 @@ public sealed class AccountAuthenticationBackoffSqlServerTests : IClassFixture<S
             provider.GetRequiredService<ILogger<CentralDbAccountAuthenticationBackoff>>()));
     }
 
-    private CentralDbAccountAuthenticationBackoff Store(string instance, Action<AccountAuthenticationBackoffOptions>? configure = null, StoreTimeouts? timeouts = null)
+    private CentralDbAccountAuthenticationBackoff Store(
+        string instance,
+        Action<AccountAuthenticationBackoffOptions>? configure = null,
+        StoreTimeouts? timeouts = null,
+        ILogger<CentralDbAccountAuthenticationBackoff>? logger = null)
     {
         var options = new AccountAuthenticationBackoffOptions();
         configure?.Invoke(options);
@@ -515,7 +618,7 @@ public sealed class AccountAuthenticationBackoffSqlServerTests : IClassFixture<S
             BackoffTestKey.Key,
             Options.Create(options),
             TimeProvider.System,
-            NullLogger<CentralDbAccountAuthenticationBackoff>.Instance)
+            logger ?? NullLogger<CentralDbAccountAuthenticationBackoff>.Instance)
         {
             Timeouts = timeouts ?? StoreTimeouts.Default
         };
