@@ -231,7 +231,7 @@ public sealed class AccountLoginBackoffTests : IAsyncLifetime
                 ["RememberMe"] = "false",
                 ["__RequestVerificationToken"] = token
             });
-            var request = terminal.SendAsync(HttpMethod.Post, "/auth/login", form, [], leave.Token);
+            var request = terminal.SendUntilLeftAsync(HttpMethod.Post, "/auth/login", form, leave.Token);
             while (_probe.TenantChecks == checksBefore)
                 await Task.Delay(10, TestContext.Current.CancellationToken);
 

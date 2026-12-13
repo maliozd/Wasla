@@ -370,12 +370,23 @@ internal sealed class TenantSessionClient : IDisposable
     public Task<HttpResponseMessage> PostFormAsync(string path, IEnumerable<KeyValuePair<string, string>> form) =>
         SendAsync(HttpMethod.Post, path, new FormUrlEncodedContent(form));
 
-    public async Task<HttpResponseMessage> SendAsync(
+    public Task<HttpResponseMessage> SendAsync(
         HttpMethod method,
         string path,
         HttpContent? content,
-        IEnumerable<KeyValuePair<string, string>>? headers = null,
-        CancellationToken cancellationToken = default)
+        IEnumerable<KeyValuePair<string, string>>? headers = null) =>
+        SendCoreAsync(method, path, content, headers, TestContext.Current.CancellationToken);
+
+    /// <summary>A request the test abandons by cancelling <paramref name="leave"/>, as a browser that goes away.</summary>
+    public Task<HttpResponseMessage> SendUntilLeftAsync(HttpMethod method, string path, HttpContent? content, CancellationToken leave) =>
+        SendCoreAsync(method, path, content, null, leave);
+
+    private async Task<HttpResponseMessage> SendCoreAsync(
+        HttpMethod method,
+        string path,
+        HttpContent? content,
+        IEnumerable<KeyValuePair<string, string>>? headers,
+        CancellationToken cancellationToken)
     {
         using var request = new HttpRequestMessage(method, path) { Content = content };
         request.Headers.Host = Host;
@@ -384,7 +395,7 @@ internal sealed class TenantSessionClient : IDisposable
         if (Cookies.Count > 0)
             request.Headers.Add("Cookie", string.Join("; ", Cookies.Select(c => $"{c.Key}={c.Value}")));
 
-        var response = await _http.SendAsync(request, cancellationToken.CanBeCanceled ? cancellationToken : TestContext.Current.CancellationToken);
+        var response = await _http.SendAsync(request, cancellationToken);
         LastSetCookies = response.Headers.TryGetValues("Set-Cookie", out var values) ? values.ToList() : [];
         foreach (var header in LastSetCookies)
         {
