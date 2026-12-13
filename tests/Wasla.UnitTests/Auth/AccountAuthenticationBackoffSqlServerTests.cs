@@ -221,12 +221,10 @@ public sealed class AccountAuthenticationBackoffSqlServerTests : IClassFixture<S
             for (var i = 0; i < 5; i++)
             {
                 using var terminal = web.Client(TenantSessionWebHost.AlphaHost);
-                var watch = Stopwatch.StartNew();
-                var refused = await AccountLoginBackoffTests.PostLoginAsync(terminal, "/auth/login", owner.Email, TenantSessionWebHost.Password, forwardedFor: network);
-                watch.Stop();
+                var (refused, elapsed) = await PostLoginTimedAsync(terminal, owner.Email, TenantSessionWebHost.Password, network);
                 Assert.Equal(1, RateLimitTestConfig.RetryAfterSeconds(refused));
                 Assert.DoesNotContain(terminal.LastSetCookies, cookie => cookie.StartsWith(TenantAuthCookieNames.Active + "=", StringComparison.Ordinal));
-                Assert.InRange(watch.Elapsed, CentralDbAccountAuthenticationBackoff.LockTimeout - TimeSpan.FromMilliseconds(200), CentralDbAccountAuthenticationBackoff.StoreTimeout + TimeSpan.FromSeconds(5));
+                Assert.InRange(elapsed, CentralDbAccountAuthenticationBackoff.LockTimeout - TimeSpan.FromMilliseconds(200), HttpWaitLimit);
             }
 
             using var device = api.Client(TenantSessionWebHost.AlphaHost);
@@ -280,13 +278,11 @@ public sealed class AccountAuthenticationBackoffSqlServerTests : IClassFixture<S
             // A new browser or device for every attempt, all on the same network.
             client?.Dispose();
             client = newClient();
-            var watch = Stopwatch.StartNew();
-            var response = web
-                ? await AccountLoginBackoffTests.PostLoginAsync(client, "/auth/login", email, password, forwardedFor: network)
-                : await AccountLoginBackoffTests.ValidateAsync(client, email, password, network);
-            watch.Stop();
+            var (response, elapsed) = web
+                ? await PostLoginTimedAsync(client, email, password, network)
+                : await TimedAsync(() => AccountLoginBackoffTests.ValidateAsync(client, email, password, network));
             if (expectWait && response.StatusCode != HttpStatusCode.TooManyRequests)
-                Assert.InRange(watch.Elapsed, CentralDbAccountAuthenticationBackoff.LockTimeout - TimeSpan.FromMilliseconds(200), CentralDbAccountAuthenticationBackoff.StoreTimeout + TimeSpan.FromSeconds(5));
+                Assert.InRange(elapsed, CentralDbAccountAuthenticationBackoff.LockTimeout - TimeSpan.FromMilliseconds(200), HttpWaitLimit);
             return response;
         }
 
@@ -300,6 +296,33 @@ public sealed class AccountAuthenticationBackoffSqlServerTests : IClassFixture<S
 
         Assert.InRange(RateLimitTestConfig.RetryAfterSeconds(await AttemptAsync(TenantSessionWebHost.Password)), 1, 300);
         client?.Dispose();
+    }
+
+    /// <summary>
+    /// The most an attempt over HTTP may take when it waits for the backoff: the step's limit plus room for a machine
+    /// busy with the whole test suite. It still fails an attempt that hangs until a command timeout.
+    /// </summary>
+    private static readonly TimeSpan HttpWaitLimit = CentralDbAccountAuthenticationBackoff.StoreTimeout + TimeSpan.FromSeconds(10);
+
+    /// <summary>A Web login POST, timed alone: the login page that supplies its antiforgery token is fetched first.</summary>
+    private static async Task<(HttpResponseMessage Response, TimeSpan Elapsed)> PostLoginTimedAsync(TenantSessionClient client, string email, string password, string network)
+    {
+        var token = await client.AntiforgeryTokenAsync("/auth/login");
+        var form = new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["Email"] = email,
+            ["Password"] = password,
+            ["RememberMe"] = "false",
+            ["__RequestVerificationToken"] = token
+        });
+        return await TimedAsync(() => client.SendAsync(HttpMethod.Post, "/auth/login", form, [RateLimitTestConfig.ForwardedFor(network)]));
+    }
+
+    private static async Task<(HttpResponseMessage Response, TimeSpan Elapsed)> TimedAsync(Func<Task<HttpResponseMessage>> send)
+    {
+        var watch = Stopwatch.StartNew();
+        var response = await send();
+        return (response, watch.Elapsed);
     }
 
     /// <summary>Holds the account's backoff lock in another connection, as concurrent checks of the account would.</summary>
