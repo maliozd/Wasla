@@ -38,14 +38,27 @@ public static class CredentialAttempts
 /// router at a shift change are not refused because of each other, while wrong passwords are limited as before.
 /// </summary>
 /// <remarks>
-/// An attempt is counted as a possible failure from the moment it is let through until it reports its result, so
-/// concurrent attempts can never use more failures than the limit. Counters are in process memory: each process and
-/// instance counts on its own and a restart clears them. Partitions are dropped once their window has ended.
+/// <para>
+/// Checks still running and failures already confirmed are counted apart. A check runs only while the confirmed failures
+/// plus the running checks stay below the failure limit, so even if every running check fails the limit holds, however
+/// many attempts arrive at once. An attempt that finds no room because of running checks alone is not refused: it waits,
+/// in arrival order, for one of them to end, at most <see cref="InFlightWait"/>. A check that succeeds frees its place
+/// for the next waiting attempt, so the concurrent sign-ins of different people all go through; only an attempt still
+/// waiting after <see cref="InFlightWait"/> is refused, for <see cref="InFlightRetryAfter"/>. No more attempts wait than
+/// the window has attempts left.
+/// </para>
+/// <para>
+/// Counters are in process memory: each process and instance counts on its own and a restart clears them. Partitions are
+/// dropped once their window has ended.
+/// </para>
 /// </remarks>
 public sealed class CredentialAttemptLimiter
 {
-    /// <summary>The retry delay of an attempt refused only because other attempts are still being checked.</summary>
+    /// <summary>The retry delay of an attempt refused only because other attempts were still being checked.</summary>
     public static readonly TimeSpan InFlightRetryAfter = TimeSpan.FromSeconds(1);
+
+    /// <summary>How long an attempt waits for running checks to make room before it is refused.</summary>
+    public static readonly TimeSpan InFlightWait = TimeSpan.FromSeconds(10);
 
     private static readonly TimeSpan SweepInterval = TimeSpan.FromMinutes(1);
 
@@ -63,6 +76,9 @@ public sealed class CredentialAttemptLimiter
 
     public AuthenticationRateLimitRule Rule(string policy) => _options.CredentialRule(policy);
 
+    /// <summary>How long an attempt waits for room; <see cref="InFlightWait"/>, shorter in tests.</summary>
+    internal TimeSpan WaitLimit { get; init; } = InFlightWait;
+
     /// <summary>Partitions currently held; for tests.</summary>
     internal int PartitionCount
     {
@@ -74,48 +90,79 @@ public sealed class CredentialAttemptLimiter
     }
 
     /// <summary>
-    /// Lets the attempt through or refuses it. A lease that is let through is the request's
-    /// <see cref="ICredentialAttemptFeature"/> until it is disposed; it counts as a failure unless the request reports
-    /// otherwise (<see cref="CredentialAttempts.Complete"/>).
+    /// Lets the attempt through, possibly after waiting for running checks, or refuses it. A lease that is let through is
+    /// the request's <see cref="ICredentialAttemptFeature"/> until it is disposed; it counts as a failure unless the
+    /// request reports otherwise (<see cref="CredentialAttempts.Complete"/>).
     /// </summary>
-    public CredentialAttemptLease TryAcquire(string policy, HttpContext context)
+    /// <exception cref="OperationCanceledException"><paramref name="ct"/> was cancelled while the attempt waited.</exception>
+    public async ValueTask<CredentialAttemptLease> AcquireAsync(string policy, HttpContext context, CancellationToken ct)
     {
         var rule = _options.CredentialRule(policy);
         var key = policy + "|" + AuthenticationRateLimiting.PartitionKey(policy, context);
-        CredentialAttemptLease lease;
+        Window window;
+        LinkedListNode<Waiter> waiting;
 
         lock (_gate)
         {
             var now = _time.GetUtcNow().UtcDateTime;
             SweepIfDue(now);
 
-            if (!_windows.TryGetValue(key, out var window) || now >= window.EndsAtUtc)
+            if (!_windows.TryGetValue(key, out window!) || now >= window.EndsAtUtc)
             {
-                // Attempts of an ended window that are still running report to their own, dropped window.
-                window = new Window(now + rule.Window);
+                // Attempts of an ended window that are still running or waiting go on in their own, dropped window.
+                window = new Window(now + rule.Window, rule.PermitLimit, rule.FailureLimit);
                 _windows[key] = window;
             }
 
-            if (window.Attempts >= rule.PermitLimit || window.Failures >= rule.FailureLimit)
+            if (window.Attempts >= window.PermitLimit || window.Failures >= window.FailureLimit)
+                return CredentialAttemptLease.Rejected(window.EndsAtUtc - now);
+
+            if (window.Waiting.Count == 0 && window.HasRoom)
+                return Admitted(context, window);
+
+            // Every waiting attempt may still use one of the window's attempts.
+            if (window.Attempts + window.Waiting.Count >= window.PermitLimit)
+                return CredentialAttemptLease.Rejected(InFlightRefusal(window, now));
+
+            waiting = window.Waiting.AddLast(new Waiter());
+        }
+
+        bool admitted;
+        try
+        {
+            admitted = await waiting.Value.Decided.Task.WaitAsync(WaitLimit, _time, ct).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is TimeoutException or OperationCanceledException)
+        {
+            lock (_gate)
             {
-                lease = CredentialAttemptLease.Rejected(window.EndsAtUtc - now);
+                if (waiting.List is not null)
+                {
+                    // Still waiting: leave the queue. A cancelled request gets no answer; a timed-out one is refused.
+                    window.Waiting.Remove(waiting);
+                    ct.ThrowIfCancellationRequested();
+                    return CredentialAttemptLease.Rejected(InFlightRefusal(window, _time.GetUtcNow().UtcDateTime));
+                }
             }
-            else if (window.Failures + window.InFlight >= rule.FailureLimit)
+
+            // Decided meanwhile.
+            admitted = await waiting.Value.Decided.Task.ConfigureAwait(false);
+            if (admitted && ct.IsCancellationRequested)
             {
-                var untilWindowEnds = window.EndsAtUtc - now;
-                lease = CredentialAttemptLease.Rejected(untilWindowEnds < InFlightRetryAfter ? untilWindowEnds : InFlightRetryAfter);
-            }
-            else
-            {
-                window.Attempts++;
-                window.InFlight++;
-                lease = new CredentialAttemptLease(this, window);
+                Release(window, CredentialAttemptResult.NotChecked);
+                ct.ThrowIfCancellationRequested();
             }
         }
 
-        if (lease.IsAcquired)
+        if (admitted)
+        {
+            var lease = new CredentialAttemptLease(this, window);
             context.Features.Set<ICredentialAttemptFeature>(lease);
-        return lease;
+            return lease;
+        }
+
+        lock (_gate)
+            return CredentialAttemptLease.Rejected(window.EndsAtUtc - _time.GetUtcNow().UtcDateTime);
     }
 
     internal void Release(Window window, CredentialAttemptResult result)
@@ -125,7 +172,50 @@ public sealed class CredentialAttemptLimiter
             window.InFlight--;
             if (result == CredentialAttemptResult.Failed)
                 window.Failures++;
+
+            AdmitWaiting(window);
         }
+    }
+
+    /// <summary>Lets waiting attempts through, in arrival order, while there is room; refuses them all once the window is used up.</summary>
+    private static void AdmitWaiting(Window window)
+    {
+        while (window.Waiting.First is { } next)
+        {
+            if (window.Attempts >= window.PermitLimit || window.Failures >= window.FailureLimit)
+            {
+                while (window.Waiting.First is { } refused)
+                {
+                    window.Waiting.RemoveFirst();
+                    refused.Value.Decided.TrySetResult(false);
+                }
+
+                return;
+            }
+
+            if (!window.HasRoom)
+                return;
+
+            window.Waiting.RemoveFirst();
+            window.Attempts++;
+            window.InFlight++;
+            next.Value.Decided.TrySetResult(true);
+        }
+    }
+
+    private CredentialAttemptLease Admitted(HttpContext context, Window window)
+    {
+        window.Attempts++;
+        window.InFlight++;
+        var lease = new CredentialAttemptLease(this, window);
+        context.Features.Set<ICredentialAttemptFeature>(lease);
+        return lease;
+    }
+
+    private static TimeSpan InFlightRefusal(Window window, DateTime now)
+    {
+        var untilWindowEnds = window.EndsAtUtc - now;
+        return untilWindowEnds < InFlightRetryAfter ? untilWindowEnds : InFlightRetryAfter;
     }
 
     private void SweepIfDue(DateTime now)
@@ -148,15 +238,33 @@ public sealed class CredentialAttemptLimiter
         }
     }
 
-    internal sealed class Window(DateTime endsAtUtc)
+    internal sealed class Window(DateTime endsAtUtc, int permitLimit, int failureLimit)
     {
         public DateTime EndsAtUtc { get; } = endsAtUtc;
 
+        public int PermitLimit { get; } = permitLimit;
+
+        public int FailureLimit { get; } = failureLimit;
+
         public int Attempts { get; set; }
 
+        /// <summary>Confirmed failures.</summary>
         public int Failures { get; set; }
 
+        /// <summary>Checks let through that have not reported yet; each may still fail.</summary>
         public int InFlight { get; set; }
+
+        /// <summary>Attempts waiting for a running check to end, in arrival order.</summary>
+        public LinkedList<Waiter> Waiting { get; } = new();
+
+        /// <summary>Whether one more check fits even if it and every running check fail.</summary>
+        public bool HasRoom => Failures + InFlight < FailureLimit;
+    }
+
+    internal sealed class Waiter
+    {
+        /// <summary>True when the attempt was let through, false when it was refused.</summary>
+        public TaskCompletionSource<bool> Decided { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
     }
 }
 

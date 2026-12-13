@@ -123,6 +123,68 @@ public sealed class AccountLoginBackoffTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task ShiftChange_ThirtyStaffSigningInAtTheSameMoment_AllGetIn_AndWrongPasswordsAreStillLimited()
+    {
+        // The production defaults (10 failures per tenant and network). The checks are held until ten of them run at once,
+        // so the thirty requests really overlap; ten is also the most that may run at once, as each could still fail.
+        await StartWebAsync();
+        var staff = Enumerable.Range(1, 30).Select(i => _web.SeedUser(_web.AlphaId, $"staff{i}@alpha.test", UserRole.Cashier)).ToList();
+        var terminals = staff.Select(_ => _web.Client(TenantSessionWebHost.AlphaHost)).ToList();
+        try
+        {
+            _probe.HoldUntilOverlapping(10);
+            var signIns = await Task.WhenAll(staff.Select((user, i) =>
+                PostLoginAsync(terminals[i], "/auth/login", user.Email, TenantSessionWebHost.Password)));
+
+            Assert.All(signIns, response => Assert.Equal(HttpStatusCode.Redirect, response.StatusCode));
+            Assert.All(terminals, terminal => Assert.NotNull(terminal.AuthCookie));
+            Assert.Equal(30, _probe.TenantChecks);
+            Assert.Equal(10, _probe.MostTenantChecksAtOnce);
+
+            // The failure budget is untouched, and still holds for a concurrent wrong-password burst from the same network.
+            var guesses = await Task.WhenAll(Enumerable.Range(1, 30).Select(async i =>
+            {
+                using var attacker = _web.Client(TenantSessionWebHost.AlphaHost);
+                return await PostLoginAsync(attacker, "/auth/login", $"guess{i}@alpha.test", WrongPassword);
+            }));
+            Assert.Equal(10, guesses.Count(response => response.StatusCode == HttpStatusCode.OK));
+            Assert.Equal(20, guesses.Count(response => response.StatusCode == HttpStatusCode.TooManyRequests));
+            Assert.Equal(40, _probe.TenantChecks);
+        }
+        finally
+        {
+            terminals.ForEach(terminal => terminal.Dispose());
+        }
+    }
+
+    [Fact]
+    public async Task Api_ThirtyStaffCheckingAtTheSameMoment_AllSucceed_AndWrongPasswordsAreStillLimited()
+    {
+        await StartApiAsync(new Dictionary<string, string?>());
+        var staff = Enumerable.Range(1, 30).Select(i => _web.SeedUser(_web.AlphaId, $"staff{i}@alpha.test", UserRole.Cashier)).ToList();
+
+        _probe.HoldUntilOverlapping(10);
+        var checks = await Task.WhenAll(staff.Select(async user =>
+        {
+            using var device = _api!.Client(TenantSessionWebHost.AlphaHost);
+            return await ValidateAsync(device, user.Email, TenantSessionWebHost.Password);
+        }));
+
+        Assert.All(checks, response => Assert.Equal(HttpStatusCode.OK, response.StatusCode));
+        Assert.Equal(30, _probe.TenantChecks);
+        Assert.Equal(10, _probe.MostTenantChecksAtOnce);
+
+        var guesses = await Task.WhenAll(Enumerable.Range(1, 30).Select(async i =>
+        {
+            using var attacker = _api!.Client(TenantSessionWebHost.AlphaHost);
+            return await ValidateAsync(attacker, $"guess{i}@alpha.test", WrongPassword);
+        }));
+        Assert.Equal(10, guesses.Count(response => response.StatusCode == HttpStatusCode.Unauthorized));
+        Assert.Equal(20, guesses.Count(response => response.StatusCode == HttpStatusCode.TooManyRequests));
+        Assert.Equal(40, _probe.TenantChecks);
+    }
+
+    [Fact]
     public async Task Api_SuccessfulChecksBehindOneRouter_UseNoFailures()
     {
         await StartApiAsync(new Dictionary<string, string?>());

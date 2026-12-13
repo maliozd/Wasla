@@ -9,19 +9,38 @@ namespace Wasla.UnitTests.Auth;
 
 /// <summary>
 /// Wraps the real <see cref="AuthValidationService"/> and <see cref="CentralAdminAuthService"/> to count how many
-/// credential checks actually ran (each one is a database read and a password hash verification). With
-/// <see cref="Gate"/> set, every check waits for it, so a test can hold permitted attempts open while others arrive.
+/// credential checks actually ran (each one is a database read and a password hash verification) and how many tenant
+/// checks ran at the same time. With <see cref="Gate"/> set, every check waits for it, so a test can hold permitted
+/// attempts open while others arrive; after <see cref="HoldUntilOverlapping"/>, tenant checks wait until that many run at
+/// once, which proves that concurrent requests really overlapped inside the check.
 /// </summary>
 internal sealed class CredentialCheckProbe
 {
     private int _tenantChecks;
     private int _adminChecks;
+    private int _runningTenantChecks;
+    private int _mostTenantChecksAtOnce;
+    private int _overlapCount;
+    private TaskCompletionSource? _overlapping;
 
     public int TenantChecks => Volatile.Read(ref _tenantChecks);
 
     public int AdminChecks => Volatile.Read(ref _adminChecks);
 
+    /// <summary>The most tenant checks that were running at the same moment.</summary>
+    public int MostTenantChecksAtOnce => Volatile.Read(ref _mostTenantChecksAtOnce);
+
     public TaskCompletionSource? Gate { get; set; }
+
+    /// <summary>
+    /// From now on a tenant check waits until <paramref name="count"/> run at the same time (at most 30 seconds, then it
+    /// throws); once they have, no check waits any more.
+    /// </summary>
+    public void HoldUntilOverlapping(int count)
+    {
+        _overlapCount = count;
+        _overlapping = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+    }
 
     public void Register(IServiceCollection services)
     {
@@ -33,10 +52,28 @@ internal sealed class CredentialCheckProbe
         services.AddScoped<ICentralAdminAuthService>(provider => new CountingAdminChecks(provider.GetRequiredService<CentralAdminAuthService>(), this));
     }
 
-    private Task EnterTenantCheckAsync()
+    private async Task EnterTenantCheckAsync()
     {
         Interlocked.Increment(ref _tenantChecks);
-        return Gate?.Task ?? Task.CompletedTask;
+        var running = Interlocked.Increment(ref _runningTenantChecks);
+        var most = Volatile.Read(ref _mostTenantChecksAtOnce);
+        while (running > most)
+        {
+            var seen = Interlocked.CompareExchange(ref _mostTenantChecksAtOnce, running, most);
+            if (seen == most)
+                break;
+            most = seen;
+        }
+
+        if (Gate is { } gate)
+            await gate.Task;
+
+        if (_overlapping is { } overlapping)
+        {
+            if (running >= _overlapCount)
+                overlapping.TrySetResult();
+            await overlapping.Task.WaitAsync(TimeSpan.FromSeconds(30));
+        }
     }
 
     private Task EnterAdminCheckAsync()
@@ -49,8 +86,15 @@ internal sealed class CredentialCheckProbe
     {
         public async Task<AuthSessionResult?> ValidateAsync(Guid tenantId, string email, string password, CancellationToken ct)
         {
-            await probe.EnterTenantCheckAsync();
-            return await inner.ValidateAsync(tenantId, email, password, ct);
+            try
+            {
+                await probe.EnterTenantCheckAsync();
+                return await inner.ValidateAsync(tenantId, email, password, ct);
+            }
+            finally
+            {
+                Interlocked.Decrement(ref probe._runningTenantChecks);
+            }
         }
 
         public Task<AuthSessionResult?> GetActiveSessionAsync(Guid tenantId, Guid userId, CancellationToken ct) =>

@@ -87,7 +87,7 @@ public sealed class ApiCredentialAttemptLimitMiddleware(RequestDelegate next, Cr
             return;
         }
 
-        using var lease = limiter.TryAcquire(policy, context);
+        using var lease = await limiter.AcquireAsync(policy, context, context.RequestAborted);
         if (lease.IsAcquired)
         {
             await next(context);

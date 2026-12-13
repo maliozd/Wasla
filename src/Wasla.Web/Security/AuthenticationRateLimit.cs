@@ -178,8 +178,9 @@ internal sealed class AuthenticationRateLimitFilter(string policy, WebAuthentica
 
 /// <summary>
 /// Limits a login POST action per network (<see cref="CredentialAttemptLimiter"/>, WAS-99): a fixed number of attempts and
-/// a smaller number of failed ones per window. It runs after antiforgery validation and model binding and before the
-/// action. An attempt it lets through counts as failed unless the action reports otherwise
+/// a smaller number of failed ones per window; an attempt that finds the failures taken up only by checks still running
+/// waits for them. It runs after antiforgery validation and model binding and before the action. An attempt it lets
+/// through counts as failed unless the action reports otherwise
 /// (<see cref="CredentialAttempts.Complete"/>); an attempt over a limit gets the action's own view with status 429,
 /// <c>Retry-After</c> and the rate-limited flag, the submitted form kept and the password not echoed, the same for
 /// every email.
@@ -206,7 +207,7 @@ internal sealed class CredentialAttemptLimitFilter(string policy, CredentialAtte
         if (context.Controller is not Controller controller)
             throw new InvalidOperationException($"{nameof(CredentialAttemptLimitAttribute)} applies to MVC view controllers only.");
 
-        using var lease = limiter.TryAcquire(policy, context.HttpContext);
+        using var lease = await limiter.AcquireAsync(policy, context.HttpContext, context.HttpContext.RequestAborted);
         if (lease.IsAcquired)
         {
             await next();
