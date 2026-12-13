@@ -374,7 +374,8 @@ internal sealed class TenantSessionClient : IDisposable
         HttpMethod method,
         string path,
         HttpContent? content,
-        IEnumerable<KeyValuePair<string, string>>? headers = null)
+        IEnumerable<KeyValuePair<string, string>>? headers = null,
+        CancellationToken cancellationToken = default)
     {
         using var request = new HttpRequestMessage(method, path) { Content = content };
         request.Headers.Host = Host;
@@ -383,7 +384,7 @@ internal sealed class TenantSessionClient : IDisposable
         if (Cookies.Count > 0)
             request.Headers.Add("Cookie", string.Join("; ", Cookies.Select(c => $"{c.Key}={c.Value}")));
 
-        var response = await _http.SendAsync(request, TestContext.Current.CancellationToken);
+        var response = await _http.SendAsync(request, cancellationToken.CanBeCanceled ? cancellationToken : TestContext.Current.CancellationToken);
         LastSetCookies = response.Headers.TryGetValues("Set-Cookie", out var values) ? values.ToList() : [];
         foreach (var header in LastSetCookies)
         {

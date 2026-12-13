@@ -80,20 +80,20 @@ public sealed class AccountAuthenticationBackoffTests : IDisposable
         var account = AuthenticationAccount.Tenant(Alpha, "owner@alpha.test");
 
         for (var i = 0; i < 5; i++)
-            Assert.True((await backoff.TryBeginAsync(account, Restaurant, Ct)).Allowed);
+            Assert.True((await backoff.FailAsync(account, Restaurant, Ct)).Allowed);
 
         var observed = new List<TimeSpan>();
         for (var i = 0; i < 8; i++)
         {
-            var refused = await backoff.TryBeginAsync(account, Restaurant, Ct);
+            var refused = await backoff.FailAsync(account, Restaurant, Ct);
             Assert.Equal(AccountBackoffOutcome.CoolingDown, refused.Outcome);
             observed.Add(refused.RetryAfter);
 
             // Refused attempts do not count: the same answer until the cooldown has passed.
             _clock.Advance(refused.RetryAfter - TimeSpan.FromSeconds(1));
-            Assert.False((await backoff.TryBeginAsync(account, Restaurant, Ct)).Allowed);
+            Assert.False((await backoff.FailAsync(account, Restaurant, Ct)).Allowed);
             _clock.Advance(TimeSpan.FromSeconds(1));
-            Assert.True((await backoff.TryBeginAsync(account, Restaurant, Ct)).Allowed);
+            Assert.True((await backoff.FailAsync(account, Restaurant, Ct)).Allowed);
         }
 
         Assert.Equal(new[] { 30, 60, 120, 240, 480, 900, 900, 900 }.Select(seconds => TimeSpan.FromSeconds(seconds)), observed);
@@ -105,15 +105,15 @@ public sealed class AccountAuthenticationBackoffTests : IDisposable
         await using var backoff = Create();
         var account = AuthenticationAccount.Tenant(Alpha, "owner@alpha.test");
         for (var i = 0; i < 5; i++)
-            await backoff.TryBeginAsync(account, Restaurant, Ct);
-        Assert.False((await backoff.TryBeginAsync(account, Restaurant, Ct)).Allowed);
+            await backoff.FailAsync(account, Restaurant, Ct);
+        Assert.False((await backoff.FailAsync(account, Restaurant, Ct)).Allowed);
 
         _clock.Advance(TimeSpan.FromHours(1));
 
         // Five free failures again.
         for (var i = 0; i < 5; i++)
-            Assert.True((await backoff.TryBeginAsync(account, Restaurant, Ct)).Allowed);
-        Assert.False((await backoff.TryBeginAsync(account, Restaurant, Ct)).Allowed);
+            Assert.True((await backoff.FailAsync(account, Restaurant, Ct)).Allowed);
+        Assert.False((await backoff.FailAsync(account, Restaurant, Ct)).Allowed);
     }
 
     [Fact]
@@ -124,13 +124,12 @@ public sealed class AccountAuthenticationBackoffTests : IDisposable
 
         for (var i = 0; i < 20; i++)
         {
-            Assert.True((await backoff.TryBeginAsync(account, Restaurant, Ct)).Allowed);
-            await backoff.RecordSuccessAsync(account, Restaurant, Ct);
+            Assert.True((await backoff.SucceedAsync(account, Restaurant, Ct)).Allowed);
         }
 
         for (var i = 0; i < 5; i++)
-            Assert.True((await backoff.TryBeginAsync(account, Elsewhere, Ct)).Allowed);
-        Assert.False((await backoff.TryBeginAsync(account, Elsewhere, Ct)).Allowed);
+            Assert.True((await backoff.FailAsync(account, Elsewhere, Ct)).Allowed);
+        Assert.False((await backoff.FailAsync(account, Elsewhere, Ct)).Allowed);
     }
 
     [Fact]
@@ -140,11 +139,11 @@ public sealed class AccountAuthenticationBackoffTests : IDisposable
         await using (var first = Create())
         {
             for (var i = 0; i < 5; i++)
-                await first.TryBeginAsync(account, Restaurant, Ct);
+                await first.FailAsync(account, Restaurant, Ct);
         }
 
         await using var second = Create();
-        var refused = await second.TryBeginAsync(account, Elsewhere, Ct);
+        var refused = await second.FailAsync(account, Elsewhere, Ct);
 
         Assert.Equal(AccountBackoffOutcome.CoolingDown, refused.Outcome);
         Assert.Equal(TimeSpan.FromSeconds(30), refused.RetryAfter);
@@ -157,9 +156,9 @@ public sealed class AccountAuthenticationBackoffTests : IDisposable
         var spellings = new[] { "owner@alpha.test", "OWNER@ALPHA.TEST", "  Owner@Alpha.Test ", "owner@alpha.test\t", "oWnEr@alpha.TEST" };
 
         foreach (var email in spellings)
-            Assert.True((await backoff.TryBeginAsync(AuthenticationAccount.Tenant(Alpha, email), Restaurant, Ct)).Allowed);
+            Assert.True((await backoff.FailAsync(AuthenticationAccount.Tenant(Alpha, email), Restaurant, Ct)).Allowed);
 
-        Assert.False((await backoff.TryBeginAsync(AuthenticationAccount.Tenant(Alpha, "Owner@alpha.test"), Restaurant, Ct)).Allowed);
+        Assert.False((await backoff.FailAsync(AuthenticationAccount.Tenant(Alpha, "Owner@alpha.test"), Restaurant, Ct)).Allowed);
     }
 
     [Fact]
@@ -168,11 +167,11 @@ public sealed class AccountAuthenticationBackoffTests : IDisposable
         await using var backoff = Create();
         const string email = "owner@shared.test";
         for (var i = 0; i < 5; i++)
-            await backoff.TryBeginAsync(AuthenticationAccount.Tenant(Alpha, email), Restaurant, Ct);
-        Assert.False((await backoff.TryBeginAsync(AuthenticationAccount.Tenant(Alpha, email), Restaurant, Ct)).Allowed);
+            await backoff.FailAsync(AuthenticationAccount.Tenant(Alpha, email), Restaurant, Ct);
+        Assert.False((await backoff.FailAsync(AuthenticationAccount.Tenant(Alpha, email), Restaurant, Ct)).Allowed);
 
-        Assert.True((await backoff.TryBeginAsync(AuthenticationAccount.Tenant(Beta, email), Restaurant, Ct)).Allowed);
-        Assert.True((await backoff.TryBeginAsync(AuthenticationAccount.CentralAdmin(email), Restaurant, Ct)).Allowed);
+        Assert.True((await backoff.FailAsync(AuthenticationAccount.Tenant(Beta, email), Restaurant, Ct)).Allowed);
+        Assert.True((await backoff.FailAsync(AuthenticationAccount.CentralAdmin(email), Restaurant, Ct)).Allowed);
         Assert.Throws<ArgumentException>(() => AuthenticationAccount.Tenant(Guid.Empty, email));
     }
 
@@ -185,9 +184,9 @@ public sealed class AccountAuthenticationBackoffTests : IDisposable
         var account = AuthenticationAccount.Tenant(Alpha, "owner@alpha.test");
 
         for (var i = 0; i < 5; i++)
-            Assert.True((await backoff.TryBeginAsync(account, $"198.51.100.{100 + i}", Ct)).Allowed);
+            Assert.True((await backoff.FailAsync(account, $"198.51.100.{100 + i}", Ct)).Allowed);
 
-        var refused = await backoff.TryBeginAsync(account, "198.51.100.200", Ct);
+        var refused = await backoff.FailAsync(account, "198.51.100.200", Ct);
         Assert.False(refused.Allowed);
         Assert.Equal(TimeSpan.FromSeconds(30), refused.RetryAfter);
     }
@@ -197,21 +196,19 @@ public sealed class AccountAuthenticationBackoffTests : IDisposable
     {
         await using var backoff = Create();
         var account = AuthenticationAccount.Tenant(Alpha, "owner@alpha.test");
-        Assert.True((await backoff.TryBeginAsync(account, Restaurant, Ct)).Allowed);
-        await backoff.RecordSuccessAsync(account, Restaurant, Ct);
+        Assert.True((await backoff.SucceedAsync(account, Restaurant, Ct)).Allowed);
 
         // An attacker who knows the email keeps the account at its longest cooldown from many networks for six hours.
         for (var round = 0; round < 24; round++)
         {
             for (var i = 0; i < 6; i++)
             {
-                var attempt = await backoff.TryBeginAsync(account, $"203.0.113.{i}", Ct);
+                var attempt = await backoff.FailAsync(account, $"203.0.113.{i}", Ct);
                 if (!attempt.Allowed)
                     Assert.InRange(attempt.RetryAfter, TimeSpan.FromSeconds(1), TimeSpan.FromMinutes(15));
             }
 
-            Assert.True((await backoff.TryBeginAsync(account, Restaurant, Ct)).Allowed);
-            await backoff.RecordSuccessAsync(account, Restaurant, Ct);
+            Assert.True((await backoff.SucceedAsync(account, Restaurant, Ct)).Allowed);
             _clock.Advance(TimeSpan.FromMinutes(15));
         }
     }
@@ -221,13 +218,12 @@ public sealed class AccountAuthenticationBackoffTests : IDisposable
     {
         await using var backoff = Create();
         var account = AuthenticationAccount.Tenant(Alpha, "owner@alpha.test");
-        await backoff.TryBeginAsync(account, Restaurant, Ct);
-        await backoff.RecordSuccessAsync(account, Restaurant, Ct);
+        await backoff.SucceedAsync(account, Restaurant, Ct);
 
         for (var i = 0; i < 5; i++)
-            Assert.True((await backoff.TryBeginAsync(account, Restaurant, Ct)).Allowed);
+            Assert.True((await backoff.FailAsync(account, Restaurant, Ct)).Allowed);
 
-        var refused = await backoff.TryBeginAsync(account, Restaurant, Ct);
+        var refused = await backoff.FailAsync(account, Restaurant, Ct);
         Assert.False(refused.Allowed);
         Assert.Equal(TimeSpan.FromSeconds(30), refused.RetryAfter);
     }
@@ -237,14 +233,13 @@ public sealed class AccountAuthenticationBackoffTests : IDisposable
     {
         await using var backoff = Create(options => options.KnownNetworkLifetime = TimeSpan.FromDays(2));
         var account = AuthenticationAccount.Tenant(Alpha, "owner@alpha.test");
-        await backoff.TryBeginAsync(account, Restaurant, Ct);
-        await backoff.RecordSuccessAsync(account, Restaurant, Ct);
+        await backoff.SucceedAsync(account, Restaurant, Ct);
         _clock.Advance(TimeSpan.FromDays(2));
 
         for (var i = 0; i < 5; i++)
-            await backoff.TryBeginAsync(account, $"203.0.113.{i}", Ct);
+            await backoff.FailAsync(account, $"203.0.113.{i}", Ct);
 
-        Assert.False((await backoff.TryBeginAsync(account, Restaurant, Ct)).Allowed);
+        Assert.False((await backoff.FailAsync(account, Restaurant, Ct)).Allowed);
     }
 
     [Fact]
@@ -256,19 +251,19 @@ public sealed class AccountAuthenticationBackoffTests : IDisposable
         var failures = 0;
         while (failures < 12)
         {
-            var attempt = await backoff.TryBeginAsync(account, $"203.0.113.{failures}", Ct);
+            var attempt = await backoff.FailAsync(account, $"203.0.113.{failures}", Ct);
             if (attempt.Allowed)
                 failures++;
             else
                 _clock.Advance(attempt.RetryAfter);
         }
 
-        var refused = await backoff.TryBeginAsync(account, Restaurant, Ct);
+        var refused = await backoff.FailAsync(account, Restaurant, Ct);
         Assert.False(refused.Allowed);
         Assert.Equal(TimeSpan.FromMinutes(15), refused.RetryAfter);
 
         _clock.Advance(refused.RetryAfter);
-        Assert.True((await backoff.TryBeginAsync(account, Restaurant, Ct)).Allowed);
+        Assert.True((await backoff.FailAsync(account, Restaurant, Ct)).Allowed);
     }
 
     // --- Bounds, keys and stored data ---------------------------------------------------------------
@@ -279,14 +274,14 @@ public sealed class AccountAuthenticationBackoffTests : IDisposable
         await using var backoff = Create(options => options.MaxFailureRecords = 100);
 
         for (var i = 0; i < 300; i++)
-            Assert.True((await backoff.TryBeginAsync(AuthenticationAccount.Tenant(Alpha, $"{Guid.NewGuid():N}@random.test"), $"203.0.113.{i % 200}", Ct)).Allowed);
+            Assert.True((await backoff.FailAsync(AuthenticationAccount.Tenant(Alpha, $"{Guid.NewGuid():N}@random.test"), $"203.0.113.{i % 200}", Ct)).Allowed);
         Assert.Equal(100, await CountAsync<AuthenticationFailureCounter>());
         Assert.Equal(0, await CountAsync<AuthenticationKnownNetwork>());
 
         // An hour later every row has expired: the next new record deletes up to 100 expired rows to make room.
         _clock.Advance(TimeSpan.FromHours(1));
         var latest = AuthenticationAccount.Tenant(Alpha, "latest@random.test");
-        Assert.True((await backoff.TryBeginAsync(latest, Restaurant, Ct)).Allowed);
+        Assert.True((await backoff.FailAsync(latest, Restaurant, Ct)).Allowed);
         Assert.Equal(2, await CountAsync<AuthenticationFailureCounter>());
         await using var db = new CentralDbContext(_central);
         Assert.Equal(2, await db.AuthenticationFailureCounters.CountAsync(c => c.LastFailureUtc == _clock.GetUtcNow().UtcDateTime, Ct));
@@ -300,8 +295,7 @@ public sealed class AccountAuthenticationBackoffTests : IDisposable
         for (var i = 0; i < 150; i++)
         {
             var account = AuthenticationAccount.Tenant(Alpha, $"user{i}@alpha.test");
-            await backoff.TryBeginAsync(account, Restaurant, Ct);
-            await backoff.RecordSuccessAsync(account, Restaurant, Ct);
+            await backoff.SucceedAsync(account, Restaurant, Ct);
         }
 
         Assert.Equal(100, await CountAsync<AuthenticationKnownNetwork>());
@@ -312,9 +306,9 @@ public sealed class AccountAuthenticationBackoffTests : IDisposable
     {
         await using var backoff = Create();
         var account = AuthenticationAccount.Tenant(Alpha, "owner@alpha.test");
-        await backoff.TryBeginAsync(account, Restaurant, Ct);
-        await backoff.RecordSuccessAsync(account, Restaurant, Ct);
-        await backoff.TryBeginAsync(account, Restaurant, Ct);
+        await backoff.SucceedAsync(account, Restaurant, Ct);
+        await backoff.FailAsync(account, Restaurant, Ct);
+        var failedAt = _clock.GetUtcNow().UtcDateTime;
 
         await using var db = new CentralDbContext(_central);
         var counters = await db.AuthenticationFailureCounters.AsNoTracking().ToListAsync(Ct);
@@ -324,11 +318,14 @@ public sealed class AccountAuthenticationBackoffTests : IDisposable
         {
             Assert.Equal(32, counter.KeyHash.Length);
             Assert.Equal(1, counter.Failures);
-            Assert.Equal(counter.LastFailureUtc + TimeSpan.FromHours(1), counter.ExpiresAtUtc);
+            Assert.Equal(failedAt, counter.LastFailureUtc);
+            Assert.Equal(failedAt + TimeSpan.FromHours(1), counter.ExpiresAtUtc);
+            Assert.Equal(0, counter.Pending);
+            Assert.Null(counter.PendingExpiresAtUtc);
         });
         Assert.Equal(32, known.KeyHash.Length);
         Assert.Equal(known.LastSignInUtc + TimeSpan.FromDays(30), known.ExpiresAtUtc);
-        Assert.Equal(new[] { "ExpiresAtUtc", "Failures", "KeyHash", "LastFailureUtc" }, Columns<AuthenticationFailureCounter>(db));
+        Assert.Equal(new[] { "ExpiresAtUtc", "Failures", "KeyHash", "LastFailureUtc", "Pending", "PendingExpiresAtUtc" }, Columns<AuthenticationFailureCounter>(db));
         Assert.Equal(new[] { "ExpiresAtUtc", "KeyHash", "LastSignInUtc" }, Columns<AuthenticationKnownNetwork>(db));
     }
 
@@ -360,10 +357,178 @@ public sealed class AccountAuthenticationBackoffTests : IDisposable
         Assert.Throws<ArgumentException>(() => new AccountAuthenticationBackoffKey(new byte[16]));
     }
 
+    // --- Verified failures and running checks (review of PR #204) -------------------------------------
+
+    [Fact]
+    public async Task ASuccess_DoesNotMoveWhenEarlierFailuresAreForgotten()
+    {
+        await using var backoff = Create();
+        var account = AuthenticationAccount.Tenant(Alpha, "owner@alpha.test");
+        for (var i = 0; i < 3; i++)
+            Assert.True((await backoff.FailAsync(account, Restaurant, Ct)).Allowed);
+        var failedAt = _clock.GetUtcNow().UtcDateTime;
+        var before = await CountersAsync();
+
+        _clock.Advance(TimeSpan.FromMinutes(50));
+        Assert.True((await backoff.SucceedAsync(account, Restaurant, Ct)).Allowed);
+
+        // The records still say three failures, last at failedAt, forgotten an hour after it.
+        var after = await CountersAsync();
+        Assert.Equal(2, after.Count);
+        Assert.All(after, counter =>
+        {
+            Assert.Equal(3, counter.Failures);
+            Assert.Equal(failedAt, counter.LastFailureUtc);
+            Assert.Equal(failedAt + TimeSpan.FromHours(1), counter.ExpiresAtUtc);
+            Assert.Equal(0, counter.Pending);
+        });
+        Assert.Equal(
+            before.Select(c => (Convert.ToHexString(c.KeyHash), c.ExpiresAtUtc)).Order(),
+            after.Select(c => (Convert.ToHexString(c.KeyHash), c.ExpiresAtUtc)).Order());
+
+        // One hour after the last failure they are forgotten: the account has its five free failures again.
+        _clock.Advance(TimeSpan.FromMinutes(10));
+        for (var i = 0; i < 5; i++)
+            Assert.True((await backoff.FailAsync(account, Elsewhere, Ct)).Allowed);
+        Assert.False((await backoff.FailAsync(account, Elsewhere, Ct)).Allowed);
+    }
+
+    [Fact]
+    public async Task ASuccessAfterACooldown_DoesNotStartAnotherOne()
+    {
+        await using var backoff = Create();
+        var account = AuthenticationAccount.Tenant(Alpha, "owner@alpha.test");
+        for (var i = 0; i < 5; i++)
+            Assert.True((await backoff.FailAsync(account, Restaurant, Ct)).Allowed);
+        Assert.False((await backoff.FailAsync(account, Restaurant, Ct)).Allowed);
+
+        _clock.Advance(TimeSpan.FromSeconds(30));
+        Assert.True((await backoff.SucceedAsync(account, Restaurant, Ct)).Allowed);
+
+        // The next sign-in right after it is not held back by a cooldown counted from the success.
+        _clock.Advance(TimeSpan.FromSeconds(1));
+        Assert.True((await backoff.SucceedAsync(account, Restaurant, Ct)).Allowed);
+    }
+
+    [Fact]
+    public async Task AFailure_IsCountedWhenItIsVerified_FromThatMoment()
+    {
+        await using var backoff = Create();
+        var account = AuthenticationAccount.Tenant(Alpha, "owner@alpha.test");
+        var startedAt = _clock.GetUtcNow().UtcDateTime;
+
+        await using (var check = await backoff.BeginAsync(account, Restaurant, Ct))
+        {
+            var running = await CountersAsync();
+            Assert.Equal(2, running.Count);
+            Assert.All(running, counter =>
+            {
+                Assert.Equal(0, counter.Failures);
+                Assert.Null(counter.LastFailureUtc);
+                Assert.Equal(1, counter.Pending);
+                Assert.Equal(startedAt + CentralDbAccountAuthenticationBackoff.PendingLifetime, counter.PendingExpiresAtUtc);
+            });
+
+            _clock.Advance(TimeSpan.FromSeconds(3));
+            await check.RecordFailureAsync();
+        }
+
+        var verifiedAt = startedAt + TimeSpan.FromSeconds(3);
+        Assert.All(await CountersAsync(), counter =>
+        {
+            Assert.Equal(1, counter.Failures);
+            Assert.Equal(verifiedAt, counter.LastFailureUtc);
+            Assert.Equal(verifiedAt + TimeSpan.FromHours(1), counter.ExpiresAtUtc);
+            Assert.Equal(0, counter.Pending);
+        });
+    }
+
+    [Fact]
+    public async Task ChecksEndedWithoutAVerdict_CountNoFailure_AndStopRunning()
+    {
+        await using var backoff = Create();
+        var account = AuthenticationAccount.Tenant(Alpha, "owner@alpha.test");
+
+        for (var i = 0; i < 20; i++)
+            Assert.True((await backoff.AbandonAsync(account, Restaurant, Ct)).Allowed);
+
+        Assert.All(await CountersAsync(), counter =>
+        {
+            Assert.Equal(0, counter.Failures);
+            Assert.Null(counter.LastFailureUtc);
+            Assert.Equal(0, counter.Pending);
+        });
+        for (var i = 0; i < 5; i++)
+            Assert.True((await backoff.FailAsync(account, Restaurant, Ct)).Allowed);
+        Assert.False((await backoff.FailAsync(account, Restaurant, Ct)).Allowed);
+    }
+
+    [Fact]
+    public async Task RunningChecks_CountAsPossibleFailures_SoTheyCannotPassMoreThanTheFreeFailures()
+    {
+        var account = AuthenticationAccount.Tenant(Alpha, "owner@alpha.test");
+        var running = new List<(CentralDbAccountAuthenticationBackoff Store, IAccountAuthenticationCheck Check)>();
+        try
+        {
+            for (var i = 0; i < 5; i++)
+            {
+                var store = Create();
+                running.Add((store, await store.BeginAsync(account, Restaurant, Ct)));
+            }
+
+            Assert.All(running, entry => Assert.True(entry.Check.Decision.Allowed));
+            await using (var sixth = Create())
+            {
+                var refused = await sixth.FailAsync(account, Restaurant, Ct);
+                Assert.Equal(AccountBackoffOutcome.CoolingDown, refused.Outcome);
+                Assert.Equal(CentralDbAccountAuthenticationBackoff.PendingRetryAfter, refused.RetryAfter);
+            }
+
+            // They all succeed: no failure was counted, and the account may be checked again.
+            foreach (var (store, check) in running)
+            {
+                await check.RecordSuccessAsync();
+                await check.DisposeAsync();
+            }
+
+            await using var next = Create();
+            Assert.True((await next.SucceedAsync(account, Restaurant, Ct)).Allowed);
+            Assert.All(await CountersAsync(), counter => Assert.Equal(0, counter.Failures));
+        }
+        finally
+        {
+            foreach (var (store, check) in running)
+            {
+                await check.DisposeAsync();
+                await store.DisposeAsync();
+            }
+        }
+    }
+
+    [Fact]
+    public async Task ARunningCheckWhoseProcessStopped_StopsCounting_AfterItsLifetime()
+    {
+        var account = AuthenticationAccount.Tenant(Alpha, "owner@alpha.test");
+        // Five checks begin and their process stops: they never end.
+        for (var i = 0; i < 5; i++)
+        {
+            var store = Create();
+            Assert.True((await store.BeginAsync(account, Restaurant, Ct)).Decision.Allowed);
+        }
+
+        await using var backoff = Create();
+        Assert.False((await backoff.FailAsync(account, Restaurant, Ct)).Allowed);
+
+        _clock.Advance(CentralDbAccountAuthenticationBackoff.PendingLifetime);
+        for (var i = 0; i < 5; i++)
+            Assert.True((await backoff.FailAsync(account, Restaurant, Ct)).Allowed);
+        Assert.False((await backoff.FailAsync(account, Restaurant, Ct)).Allowed);
+    }
+
     // --- Store unavailable --------------------------------------------------------------------------
 
     [Fact]
-    public async Task WhenCentralDbCannotBeUsed_TheCheckIsUnavailable_AndASuccessIsNotThrown()
+    public async Task WhenCentralDbCannotBeUsed_TheCheckIsUnavailable_AndItsVerdictIsNotThrown()
     {
         // A database without the backoff tables, as before migrate-central: every statement fails.
         var emptyPath = Path.Combine(Path.GetTempPath(), $"wasla-backoff-empty-{Guid.NewGuid():N}.db");
@@ -377,19 +542,42 @@ public sealed class AccountAuthenticationBackoffTests : IDisposable
                 empty, BackoffTestKey.Key, Options.Create(new AccountAuthenticationBackoffOptions()), _clock, logs);
             var account = AuthenticationAccount.Tenant(Alpha, "owner@alpha.test");
 
-            var decision = await backoff.TryBeginAsync(account, Restaurant, Ct);
-            await backoff.RecordSuccessAsync(account, Restaurant, Ct);
+            await using (var check = await backoff.BeginAsync(account, Restaurant, Ct))
+            {
+                Assert.Equal(AccountBackoffOutcome.Unavailable, check.Decision.Outcome);
+                Assert.False(check.Decision.Allowed);
+                await check.RecordFailureAsync();
+                await check.RecordSuccessAsync();
+            }
 
-            Assert.Equal(AccountBackoffOutcome.Unavailable, decision.Outcome);
-            Assert.False(decision.Allowed);
             Assert.Contains(logs.Entries, entry => entry.StartsWith("Error Account authentication backoff is unavailable", StringComparison.Ordinal));
-            Assert.Contains(logs.Entries, entry => entry.StartsWith("Warning Account authentication backoff could not record a successful sign-in", StringComparison.Ordinal));
             Assert.All(logs.Entries, entry => Assert.DoesNotContain("owner@alpha.test", entry, StringComparison.OrdinalIgnoreCase));
         }
         finally
         {
             try { File.Delete(emptyPath); } catch (IOException) { }
         }
+    }
+
+    [Fact]
+    public async Task AVerdictTheStoreCannotTake_IsLogged_NotThrown()
+    {
+        var logs = new ListLogger<CentralDbAccountAuthenticationBackoff>();
+        await using var backoff = new CentralDbAccountAuthenticationBackoff(
+            _central, BackoffTestKey.Key, Options.Create(new AccountAuthenticationBackoffOptions()), _clock, logs);
+        var account = AuthenticationAccount.Tenant(Alpha, "owner@alpha.test");
+
+        await using var check = await backoff.BeginAsync(account, Restaurant, Ct);
+        Assert.True(check.Decision.Allowed);
+        await using (var db = new CentralDbContext(_central))
+            await db.Database.ExecuteSqlRawAsync("DROP TABLE AuthenticationFailureCounters", Ct);
+
+        await check.RecordFailureAsync();
+
+        Assert.Contains(logs.Entries, entry =>
+            entry.StartsWith("Warning Account authentication backoff could not record a check's verdict", StringComparison.Ordinal)
+            && entry.Contains("Verdict=Failure", StringComparison.Ordinal));
+        Assert.All(logs.Entries, entry => Assert.DoesNotContain("owner@alpha.test", entry, StringComparison.OrdinalIgnoreCase));
     }
 
     // --- Cleanup ------------------------------------------------------------------------------------
@@ -483,6 +671,12 @@ public sealed class AccountAuthenticationBackoffTests : IDisposable
             Options.Create(options),
             _clock,
             NullLogger<CentralDbAccountAuthenticationBackoff>.Instance);
+    }
+
+    private async Task<List<AuthenticationFailureCounter>> CountersAsync()
+    {
+        await using var db = new CentralDbContext(_central);
+        return await db.AuthenticationFailureCounters.AsNoTracking().ToListAsync(Ct);
     }
 
     private async Task<int> CountAsync<T>() where T : class

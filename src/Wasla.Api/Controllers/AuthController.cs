@@ -42,7 +42,9 @@ public sealed class AuthController : ControllerBase
 
         var account = AuthenticationAccount.Tenant(tenant.Id, request.Email);
         var clientNetwork = AuthenticationRateLimiting.ClientNetwork(HttpContext);
-        var backoff = await _backoff.TryBeginAsync(account, clientNetwork, ct);
+        // Disposing the check ends it without a verdict if the request is cancelled or the check throws.
+        await using var check = await _backoff.BeginAsync(account, clientNetwork, ct);
+        var backoff = check.Decision;
         if (backoff.Outcome == AccountBackoffOutcome.Unavailable)
         {
             await ApiAuthenticationRateLimiting.WriteBackoffUnavailableAsync(HttpContext, ct);
@@ -58,9 +60,12 @@ public sealed class AuthController : ControllerBase
 
         var session = await _authValidation.ValidateAsync(tenant.Id, request.Email, request.Password, ct);
         if (session is null)
+        {
+            await check.RecordFailureAsync();
             return Unauthorized();
+        }
 
-        await _backoff.RecordSuccessAsync(account, clientNetwork, ct);
+        await check.RecordSuccessAsync();
         CredentialAttempts.Complete(HttpContext, CredentialAttemptResult.Succeeded);
         return Ok();
     }

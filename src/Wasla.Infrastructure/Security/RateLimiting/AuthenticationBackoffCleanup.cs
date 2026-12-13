@@ -10,7 +10,7 @@ namespace Wasla.Infrastructure.Security.RateLimiting;
 
 /// <summary>
 /// Deletes the account backoff records that have expired (WAS-99): failure counts one failure memory after their last
-/// failure, known networks one lifetime after their last sign-in. Reads already ignore expired rows, so correctness never
+/// failure, once no check of them is still running, and known networks one lifetime after their last sign-in. Reads already ignore expired rows, so correctness never
 /// waits for this; it only returns their space.
 /// </summary>
 /// <remarks>
@@ -44,7 +44,7 @@ public sealed class AuthenticationBackoffCleanup
         var cutoff = _time.GetUtcNow().UtcDateTime - Grace;
         var failures = await DeleteAsync(
             CentralDbAccountAuthenticationBackoff.FailureRecordsLock,
-            db => db.AuthenticationFailureCounters.Where(c => c.ExpiresAtUtc <= cutoff),
+            db => db.AuthenticationFailureCounters.Where(c => c.ExpiresAtUtc <= cutoff && (c.PendingExpiresAtUtc == null || c.PendingExpiresAtUtc <= cutoff)),
             ct);
         var knownNetworks = await DeleteAsync(
             CentralDbAccountAuthenticationBackoff.KnownNetworkRecordsLock,

@@ -17,8 +17,10 @@ namespace Wasla.Infrastructure.Persistence.Central.Migrations
                 {
                     KeyHash = table.Column<byte[]>(type: "binary(32)", fixedLength: true, maxLength: 32, nullable: false),
                     Failures = table.Column<int>(type: "int", nullable: false),
-                    LastFailureUtc = table.Column<DateTime>(type: "datetime2", nullable: false),
-                    ExpiresAtUtc = table.Column<DateTime>(type: "datetime2", nullable: false)
+                    LastFailureUtc = table.Column<DateTime>(type: "datetime2", nullable: true),
+                    ExpiresAtUtc = table.Column<DateTime>(type: "datetime2", nullable: false),
+                    Pending = table.Column<int>(type: "int", nullable: false),
+                    PendingExpiresAtUtc = table.Column<DateTime>(type: "datetime2", nullable: true)
                 },
                 constraints: table =>
                 {

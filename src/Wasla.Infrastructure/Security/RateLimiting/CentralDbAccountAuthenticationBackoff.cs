@@ -19,22 +19,30 @@ namespace Wasla.Infrastructure.Security.RateLimiting;
 /// </summary>
 /// <remarks>
 /// <para>
-/// Every check runs in one short transaction of its own context (never the request's), under a transaction-owned
-/// application lock on the account's key, so the checks of one account are serialized across every process and a
-/// concurrent check sees the failure the previous one counted. A transaction that adds a record, or rewrites a record
-/// that has expired, also takes the table's insert lock before it writes anything, and counts the table under it: the
-/// record limits hold for concurrent inserts, and cleanup (which deletes only expired rows, under the same lock) never
-/// waits for a row such a transaction holds. Locks are always taken in the order account, then insert.
+/// A record keeps verified failures and running checks apart. <see cref="BeginAsync"/> adds a running check
+/// (<see cref="AuthenticationFailureCounter.Pending"/>); the check's verdict then either counts one failure and sets
+/// <see cref="AuthenticationFailureCounter.LastFailureUtc"/> and <see cref="AuthenticationFailureCounter.ExpiresAtUtc"/>
+/// (a wrong password), or only ends the running check (a verified password, a cancelled request, an error). So only a
+/// verified failure moves the time the failures are forgotten from. A new check runs only if the account would not be
+/// cooling down even when every running check failed; otherwise it is refused for <see cref="PendingRetryAfter"/>. A
+/// running check whose process stopped stops counting after <see cref="PendingLifetime"/>.
+/// </para>
+/// <para>
+/// Every step runs in one short transaction of its own context (never the request's), under a transaction-owned
+/// application lock on the account's key, so the steps of one account are serialized across every process. A
+/// transaction that adds a record, or rewrites a record that has expired, also takes the table's insert lock before it
+/// writes anything, and counts the table under it: the record limits hold for concurrent inserts, and cleanup (which
+/// deletes only expired rows, under the same lock) never waits for a row such a transaction holds. Locks are always taken
+/// in the order account, then insert.
 /// </para>
 /// <para>
 /// Fail closed: when the records cannot be read or written (CentralDb unreachable, the tables missing) or the account's
-/// lock is not granted within <see cref="LockTimeout"/>, <see cref="TryBeginAsync"/> answers
+/// lock is not granted within <see cref="LockTimeout"/>, <see cref="BeginAsync"/> answers
 /// <see cref="AccountBackoffOutcome.Unavailable"/> and the caller refuses the attempt without checking the password.
 /// The insert lock is different: a flood of new records (random emails) could keep it busy, and refusing every login
 /// then would let the flood lock everyone out. When it is not granted within <see cref="InsertLockTimeout"/>, a missing
 /// or expired record is simply not kept for that attempt, as when the table is full, and the attempt goes on under the
-/// per-network limit. <see cref="RecordSuccessAsync"/> logs any store failure and returns: the password was right, and
-/// its failure simply stays counted.
+/// per-network limit. Recording a verdict logs any store failure and returns.
 /// </para>
 /// </remarks>
 internal sealed class CentralDbAccountAuthenticationBackoff : IAccountAuthenticationBackoff, IAsyncDisposable, IDisposable
@@ -48,6 +56,12 @@ internal sealed class CentralDbAccountAuthenticationBackoff : IAccountAuthentica
 
     /// <summary>How long a check waits for a table's insert lock before it goes on without adding its record.</summary>
     public static readonly TimeSpan InsertLockTimeout = TimeSpan.FromSeconds(2);
+
+    /// <summary>How long a running check counts if it never ends, because its process stopped.</summary>
+    public static readonly TimeSpan PendingLifetime = TimeSpan.FromMinutes(2);
+
+    /// <summary>The retry delay of a check refused because the account's running checks could start a cooldown.</summary>
+    public static readonly TimeSpan PendingRetryAfter = TimeSpan.FromSeconds(1);
 
     /// <summary>Expired rows one insert may delete when its table is full.</summary>
     private const int ExpiredRowsFreedPerInsert = 100;
@@ -75,7 +89,7 @@ internal sealed class CentralDbAccountAuthenticationBackoff : IAccountAuthentica
         _logger = logger;
     }
 
-    public async Task<AccountBackoffDecision> TryBeginAsync(AuthenticationAccount account, string clientNetwork, CancellationToken ct)
+    public async Task<IAccountAuthenticationCheck> BeginAsync(AuthenticationAccount account, string clientNetwork, CancellationToken ct)
     {
         var accountKey = _keys.Account(account);
         var networkKey = _keys.AccountOnNetwork(accountKey, clientNetwork);
@@ -86,113 +100,38 @@ internal sealed class CentralDbAccountAuthenticationBackoff : IAccountAuthentica
             _central.ChangeTracker.Clear();
             await using var transaction = await _central.Database.BeginTransactionAsync(ct);
             if (!await CentralTransactionLock.TryAcquireAsync(_central, AccountLock(accountKey), LockTimeout, ct))
-                return Unavailable(tag, "AccountLockNotGranted");
+                return Refused(Unavailable(tag, "AccountLockNotGranted"));
 
             var now = Now();
-            var records = await _central.AuthenticationFailureCounters.AsNoTracking()
-                .Where(c => c.KeyHash == accountKey || c.KeyHash == networkKey)
-                .ToListAsync(ct);
-            var accountRecord = records.FirstOrDefault(r => r.KeyHash.AsSpan().SequenceEqual(accountKey));
-            var networkRecord = records.FirstOrDefault(r => r.KeyHash.AsSpan().SequenceEqual(networkKey));
+            var (accountRecord, networkRecord) = await ReadAsync(accountKey, networkKey, ct);
             var known = await _central.AuthenticationKnownNetworks.AsNoTracking()
                 .AnyAsync(n => n.KeyHash == networkKey && n.ExpiresAtUtc > now, ct);
 
-            var coolingDownUntil = CooldownEnd(networkRecord, now);
-            if (!known)
-            {
-                var accountWide = CooldownEnd(accountRecord, now);
-                if (accountWide > coolingDownUntil)
-                    coolingDownUntil = accountWide;
-            }
-
+            // Failures elsewhere do not keep a known network out: there only its own record applies.
+            AuthenticationFailureCounter?[] applicable = known ? [networkRecord] : [networkRecord, accountRecord];
+            var coolingDownUntil = applicable.Max(record => CooldownEnd(record, now));
             if (coolingDownUntil > now)
             {
                 await transaction.CommitAsync(ct);
-                return AccountBackoffDecision.CoolingDown(coolingDownUntil - now, tag);
+                return Refused(AccountBackoffDecision.CoolingDown(coolingDownUntil - now, tag));
+            }
+
+            if (applicable.Any(record => RunningChecksCouldStartCooldown(record, now)))
+            {
+                await transaction.CommitAsync(ct);
+                return Refused(AccountBackoffDecision.CoolingDown(PendingRetryAfter, tag));
             }
 
             // A missing or expired record is added or rewritten only under the insert lock, taken before any write.
-            var holdsInsertLock = false;
-            if (!IsLive(accountRecord, now) || !IsLive(networkRecord, now))
-            {
-                holdsInsertLock = await CentralTransactionLock.TryAcquireAsync(_central, FailureRecordsLock, InsertLockTimeout, ct);
-                if (!holdsInsertLock)
-                    WarnNotKept("Failures", "InsertLockBusy", _options.MaxFailureRecords);
-            }
-
-            await CountFailureAsync(accountKey, accountRecord, now, holdsInsertLock, ct);
-            await CountFailureAsync(networkKey, networkRecord, now, holdsInsertLock, ct);
+            var holdsInsertLock = await TryTakeFailureInsertLockAsync(accountRecord, networkRecord, now, ct);
+            var onAccount = await AddRunningCheckAsync(accountKey, accountRecord, now, holdsInsertLock, ct);
+            var onNetwork = await AddRunningCheckAsync(networkKey, networkRecord, now, holdsInsertLock, ct);
             await transaction.CommitAsync(ct);
-            return AccountBackoffDecision.Allow(tag);
+            return new Check(this, AccountBackoffDecision.Allow(tag), accountKey, networkKey, onAccount, onNetwork);
         }
         catch (Exception ex) when (IsStoreFailure(ex, ct))
         {
-            return Unavailable(tag, ex.GetType().Name);
-        }
-        finally
-        {
-            _central.ChangeTracker.Clear();
-        }
-    }
-
-    public async Task RecordSuccessAsync(AuthenticationAccount account, string clientNetwork, CancellationToken ct)
-    {
-        var accountKey = _keys.Account(account);
-        var networkKey = _keys.AccountOnNetwork(accountKey, clientNetwork);
-
-        try
-        {
-            _central.ChangeTracker.Clear();
-            await using var transaction = await _central.Database.BeginTransactionAsync(ct);
-            if (!await CentralTransactionLock.TryAcquireAsync(_central, AccountLock(accountKey), LockTimeout, ct))
-            {
-                LogSuccessNotRecorded(_keys.Tag(accountKey), "AccountLockNotGranted");
-                return;
-            }
-
-            var now = Now();
-            // Only live records: an expired count no longer applies, and cleanup may be deleting it.
-            await _central.AuthenticationFailureCounters
-                .Where(c => (c.KeyHash == accountKey || c.KeyHash == networkKey) && c.ExpiresAtUtc > now && c.Failures > 0)
-                .ExecuteUpdateAsync(s => s.SetProperty(c => c.Failures, c => c.Failures - 1), ct);
-
-            var expiresAtUtc = now + _options.KnownNetworkLifetime;
-            var refreshed = await _central.AuthenticationKnownNetworks
-                .Where(n => n.KeyHash == networkKey && n.ExpiresAtUtc > now)
-                .ExecuteUpdateAsync(s => s
-                    .SetProperty(n => n.LastSignInUtc, now)
-                    .SetProperty(n => n.ExpiresAtUtc, expiresAtUtc), ct);
-            if (refreshed == 0)
-            {
-                if (!await CentralTransactionLock.TryAcquireAsync(_central, KnownNetworkRecordsLock, InsertLockTimeout, ct))
-                {
-                    await transaction.CommitAsync(ct);
-                    WarnNotKept("KnownNetworks", "InsertLockBusy", _options.MaxKnownNetworkRecords);
-                    return;
-                }
-
-                await _central.AuthenticationKnownNetworks.Where(n => n.KeyHash == networkKey).ExecuteDeleteAsync(ct);
-                if (await MakeRoomAsync(_central.AuthenticationKnownNetworks, _options.MaxKnownNetworkRecords, n => n.ExpiresAtUtc <= now, ct))
-                {
-                    _central.AuthenticationKnownNetworks.Add(new AuthenticationKnownNetwork
-                    {
-                        KeyHash = networkKey,
-                        LastSignInUtc = now,
-                        ExpiresAtUtc = expiresAtUtc
-                    });
-                    await _central.SaveChangesAsync(ct);
-                }
-                else
-                {
-                    WarnNotKept("KnownNetworks", "Full", _options.MaxKnownNetworkRecords);
-                }
-            }
-
-            await transaction.CommitAsync(ct);
-        }
-        catch (Exception ex) when (IsStoreFailure(ex, ct))
-        {
-            LogSuccessNotRecorded(_keys.Tag(accountKey), ex.GetType().Name);
+            return Refused(Unavailable(tag, ex.GetType().Name));
         }
         finally
         {
@@ -204,35 +143,240 @@ internal sealed class CentralDbAccountAuthenticationBackoff : IAccountAuthentica
 
     public void Dispose() => _central.Dispose();
 
-    /// <summary>
-    /// Counts one failure on the record of <paramref name="key"/>. A live record is updated in place; a missing or expired
-    /// one is added or rewritten only under the insert lock, and otherwise not kept for this attempt.
-    /// </summary>
-    private async Task CountFailureAsync(byte[] key, AuthenticationFailureCounter? record, DateTime now, bool holdsInsertLock, CancellationToken ct)
+    /// <summary>A verified failure: one more failure on both records, from now; the check stops running.</summary>
+    private async Task RecordFailureAsync(Check check)
     {
-        var expiresAtUtc = now + _options.FailureMemory;
+        try
+        {
+            _central.ChangeTracker.Clear();
+            await using var transaction = await _central.Database.BeginTransactionAsync(CancellationToken.None);
+            if (!await CentralTransactionLock.TryAcquireAsync(_central, AccountLock(check.AccountKey), LockTimeout, CancellationToken.None))
+            {
+                LogVerdictNotRecorded(check, "Failure", "AccountLockNotGranted");
+                return;
+            }
+
+            var now = Now();
+            var (accountRecord, networkRecord) = await ReadAsync(check.AccountKey, check.NetworkKey, CancellationToken.None);
+            var holdsInsertLock = await TryTakeFailureInsertLockAsync(accountRecord, networkRecord, now, CancellationToken.None);
+            await CountFailureAsync(check.AccountKey, accountRecord, check.RunsOnAccount, now, holdsInsertLock);
+            await CountFailureAsync(check.NetworkKey, networkRecord, check.RunsOnNetwork, now, holdsInsertLock);
+            await transaction.CommitAsync(CancellationToken.None);
+        }
+        catch (Exception ex) when (IsStoreFailure(ex, CancellationToken.None))
+        {
+            LogVerdictNotRecorded(check, "Failure", ex.GetType().Name);
+        }
+        finally
+        {
+            _central.ChangeTracker.Clear();
+        }
+    }
+
+    /// <summary>A verified password: the check stops running, no failure is counted, and the network is known for the account.</summary>
+    private async Task RecordSuccessAsync(Check check)
+    {
+        try
+        {
+            _central.ChangeTracker.Clear();
+            await using var transaction = await _central.Database.BeginTransactionAsync(CancellationToken.None);
+            if (!await CentralTransactionLock.TryAcquireAsync(_central, AccountLock(check.AccountKey), LockTimeout, CancellationToken.None))
+            {
+                LogVerdictNotRecorded(check, "Success", "AccountLockNotGranted");
+                return;
+            }
+
+            var now = Now();
+            await EndRunningCheckAsync(check);
+
+            var expiresAtUtc = now + _options.KnownNetworkLifetime;
+            var refreshed = await _central.AuthenticationKnownNetworks
+                .Where(n => n.KeyHash == check.NetworkKey && n.ExpiresAtUtc > now)
+                .ExecuteUpdateAsync(s => s
+                    .SetProperty(n => n.LastSignInUtc, now)
+                    .SetProperty(n => n.ExpiresAtUtc, expiresAtUtc));
+            if (refreshed == 0)
+            {
+                if (!await CentralTransactionLock.TryAcquireAsync(_central, KnownNetworkRecordsLock, InsertLockTimeout, CancellationToken.None))
+                {
+                    await transaction.CommitAsync(CancellationToken.None);
+                    WarnNotKept("KnownNetworks", "InsertLockBusy", _options.MaxKnownNetworkRecords);
+                    return;
+                }
+
+                await _central.AuthenticationKnownNetworks.Where(n => n.KeyHash == check.NetworkKey).ExecuteDeleteAsync();
+                if (await MakeRoomAsync(_central.AuthenticationKnownNetworks, _options.MaxKnownNetworkRecords, n => n.ExpiresAtUtc <= now, CancellationToken.None))
+                {
+                    _central.AuthenticationKnownNetworks.Add(new AuthenticationKnownNetwork
+                    {
+                        KeyHash = check.NetworkKey,
+                        LastSignInUtc = now,
+                        ExpiresAtUtc = expiresAtUtc
+                    });
+                    await _central.SaveChangesAsync(CancellationToken.None);
+                }
+                else
+                {
+                    WarnNotKept("KnownNetworks", "Full", _options.MaxKnownNetworkRecords);
+                }
+            }
+
+            await transaction.CommitAsync(CancellationToken.None);
+        }
+        catch (Exception ex) when (IsStoreFailure(ex, CancellationToken.None))
+        {
+            LogVerdictNotRecorded(check, "Success", ex.GetType().Name);
+        }
+        finally
+        {
+            _central.ChangeTracker.Clear();
+        }
+    }
+
+    /// <summary>A check that ended without a verdict (the request was cancelled, the check failed with an error): it only stops running.</summary>
+    private async Task EndUndecidedAsync(Check check)
+    {
+        try
+        {
+            _central.ChangeTracker.Clear();
+            await using var transaction = await _central.Database.BeginTransactionAsync(CancellationToken.None);
+            if (!await CentralTransactionLock.TryAcquireAsync(_central, AccountLock(check.AccountKey), LockTimeout, CancellationToken.None))
+            {
+                LogVerdictNotRecorded(check, "Undecided", "AccountLockNotGranted");
+                return;
+            }
+
+            await EndRunningCheckAsync(check);
+            await transaction.CommitAsync(CancellationToken.None);
+        }
+        catch (Exception ex) when (IsStoreFailure(ex, CancellationToken.None))
+        {
+            LogVerdictNotRecorded(check, "Undecided", ex.GetType().Name);
+        }
+        finally
+        {
+            _central.ChangeTracker.Clear();
+        }
+    }
+
+    private async Task<(AuthenticationFailureCounter? Account, AuthenticationFailureCounter? Network)> ReadAsync(
+        byte[] accountKey,
+        byte[] networkKey,
+        CancellationToken ct)
+    {
+        var records = await _central.AuthenticationFailureCounters.AsNoTracking()
+            .Where(c => c.KeyHash == accountKey || c.KeyHash == networkKey)
+            .ToListAsync(ct);
+        return (
+            records.FirstOrDefault(r => r.KeyHash.AsSpan().SequenceEqual(accountKey)),
+            records.FirstOrDefault(r => r.KeyHash.AsSpan().SequenceEqual(networkKey)));
+    }
+
+    /// <summary>Takes the failure records' insert lock when a record is missing or expired; warns when it is busy.</summary>
+    private async Task<bool> TryTakeFailureInsertLockAsync(
+        AuthenticationFailureCounter? accountRecord,
+        AuthenticationFailureCounter? networkRecord,
+        DateTime now,
+        CancellationToken ct)
+    {
+        if (IsLive(accountRecord, now) && IsLive(networkRecord, now))
+            return false;
+
+        if (await CentralTransactionLock.TryAcquireAsync(_central, FailureRecordsLock, InsertLockTimeout, ct))
+            return true;
+
+        WarnNotKept("Failures", "InsertLockBusy", _options.MaxFailureRecords);
+        return false;
+    }
+
+    /// <summary>
+    /// Adds one running check to the record of <paramref name="key"/>, leaving its failures and their times as they are. A
+    /// missing or expired record is added or rewritten only under the insert lock, and otherwise not kept for this check.
+    /// </summary>
+    /// <returns>Whether the record now counts the check.</returns>
+    private async Task<bool> AddRunningCheckAsync(byte[] key, AuthenticationFailureCounter? record, DateTime now, bool holdsInsertLock, CancellationToken ct)
+    {
+        var pendingExpiresAtUtc = now + PendingLifetime;
         var live = IsLive(record, now);
         if (record is not null && (live || holdsInsertLock))
         {
-            var failures = !live ? 1 : record.Failures == int.MaxValue ? int.MaxValue : record.Failures + 1;
-            var updated = await _central.AuthenticationFailureCounters
-                .Where(c => c.KeyHash == key)
-                .ExecuteUpdateAsync(s => s
-                    .SetProperty(c => c.Failures, failures)
-                    .SetProperty(c => c.LastFailureUtc, now)
-                    .SetProperty(c => c.ExpiresAtUtc, expiresAtUtc), ct);
+            var pending = live ? PendingAt(record, now) + 1 : 1;
+            var updated = live
+                ? await _central.AuthenticationFailureCounters
+                    .Where(c => c.KeyHash == key)
+                    .ExecuteUpdateAsync(s => s
+                        .SetProperty(c => c.Pending, pending)
+                        .SetProperty(c => c.PendingExpiresAtUtc, pendingExpiresAtUtc), ct)
+                : await _central.AuthenticationFailureCounters
+                    .Where(c => c.KeyHash == key)
+                    .ExecuteUpdateAsync(s => s
+                        .SetProperty(c => c.Failures, 0)
+                        .SetProperty(c => c.LastFailureUtc, (DateTime?)null)
+                        .SetProperty(c => c.ExpiresAtUtc, now)
+                        .SetProperty(c => c.Pending, 1)
+                        .SetProperty(c => c.PendingExpiresAtUtc, pendingExpiresAtUtc), ct);
             if (updated == 1)
-                return;
+                return true;
         }
 
         // Missing, or deleted since it was read. Without the insert lock it is not added: that lock is never taken after
         // a write, so a transaction never waits for it while holding a row cleanup may need.
         if (!holdsInsertLock)
+            return false;
+
+        if (!await MakeRoomAsync(_central.AuthenticationFailureCounters, _options.MaxFailureRecords, ExpiredFailureRecord(now), ct))
+        {
+            // Not kept: this check is still limited per network, and the warning says the store is full.
+            WarnNotKept("Failures", "Full", _options.MaxFailureRecords);
+            return false;
+        }
+
+        _central.AuthenticationFailureCounters.Add(new AuthenticationFailureCounter
+        {
+            KeyHash = key,
+            Failures = 0,
+            LastFailureUtc = null,
+            ExpiresAtUtc = now,
+            Pending = 1,
+            PendingExpiresAtUtc = pendingExpiresAtUtc
+        });
+        await _central.SaveChangesAsync(ct);
+        _central.ChangeTracker.Clear();
+        return true;
+    }
+
+    /// <summary>
+    /// Counts one verified failure on the record of <paramref name="key"/>, from <paramref name="now"/>, and ends the
+    /// running check the record holds for it. A missing or expired record is added or rewritten only under the insert
+    /// lock, and otherwise not kept for this failure.
+    /// </summary>
+    private async Task CountFailureAsync(byte[] key, AuthenticationFailureCounter? record, bool runsOnRecord, DateTime now, bool holdsInsertLock)
+    {
+        var expiresAtUtc = now + _options.FailureMemory;
+        var live = IsLive(record, now);
+        if (record is not null && (live || holdsInsertLock))
+        {
+            var previous = FailuresAt(record, now);
+            var failures = previous == int.MaxValue ? int.MaxValue : previous + 1;
+            var pending = !live ? 0 : runsOnRecord ? Math.Max(PendingAt(record, now) - 1, 0) : PendingAt(record, now);
+            DateTime? pendingExpiresAtUtc = pending == 0 ? null : record.PendingExpiresAtUtc;
+            var updated = await _central.AuthenticationFailureCounters
+                .Where(c => c.KeyHash == key)
+                .ExecuteUpdateAsync(s => s
+                    .SetProperty(c => c.Failures, failures)
+                    .SetProperty(c => c.LastFailureUtc, (DateTime?)now)
+                    .SetProperty(c => c.ExpiresAtUtc, expiresAtUtc)
+                    .SetProperty(c => c.Pending, pending)
+                    .SetProperty(c => c.PendingExpiresAtUtc, pendingExpiresAtUtc));
+            if (updated == 1)
+                return;
+        }
+
+        if (!holdsInsertLock)
             return;
 
-        if (!await MakeRoomAsync(_central.AuthenticationFailureCounters, _options.MaxFailureRecords, c => c.ExpiresAtUtc <= now, ct))
+        if (!await MakeRoomAsync(_central.AuthenticationFailureCounters, _options.MaxFailureRecords, ExpiredFailureRecord(now), CancellationToken.None))
         {
-            // Not kept: this attempt is still limited per network, and the warning says the store is full.
             WarnNotKept("Failures", "Full", _options.MaxFailureRecords);
             return;
         }
@@ -242,10 +386,26 @@ internal sealed class CentralDbAccountAuthenticationBackoff : IAccountAuthentica
             KeyHash = key,
             Failures = 1,
             LastFailureUtc = now,
-            ExpiresAtUtc = expiresAtUtc
+            ExpiresAtUtc = expiresAtUtc,
+            Pending = 0,
+            PendingExpiresAtUtc = null
         });
-        await _central.SaveChangesAsync(ct);
+        await _central.SaveChangesAsync(CancellationToken.None);
         _central.ChangeTracker.Clear();
+    }
+
+    /// <summary>Ends the check's running count on the records that hold one; failures and their times stay as they are.</summary>
+    private async Task EndRunningCheckAsync(Check check)
+    {
+        foreach (var (key, runs) in new[] { (check.AccountKey, check.RunsOnAccount), (check.NetworkKey, check.RunsOnNetwork) })
+        {
+            if (!runs)
+                continue;
+
+            await _central.AuthenticationFailureCounters
+                .Where(c => c.KeyHash == key && c.Pending > 0)
+                .ExecuteUpdateAsync(s => s.SetProperty(c => c.Pending, c => c.Pending - 1));
+        }
     }
 
     /// <summary>
@@ -267,14 +427,39 @@ internal sealed class CentralDbAccountAuthenticationBackoff : IAccountAuthentica
         return count - freed < maxRecords;
     }
 
+    private static System.Linq.Expressions.Expression<Func<AuthenticationFailureCounter, bool>> ExpiredFailureRecord(DateTime now) =>
+        c => c.ExpiresAtUtc <= now && (c.PendingExpiresAtUtc == null || c.PendingExpiresAtUtc <= now);
+
     private DateTime Now() => _time.GetUtcNow().UtcDateTime;
 
-    private static bool IsLive(AuthenticationFailureCounter? record, DateTime now) => record is not null && record.ExpiresAtUtc > now;
+    /// <summary>Whether the record still counts anything: failures not yet forgotten, or checks still running.</summary>
+    private static bool IsLive(AuthenticationFailureCounter? record, DateTime now) =>
+        record is not null && (record.ExpiresAtUtc > now || record.PendingExpiresAtUtc > now);
 
-    private DateTime CooldownEnd(AuthenticationFailureCounter? record, DateTime now) =>
-        !IsLive(record, now) || record!.Failures == 0
+    private static int FailuresAt(AuthenticationFailureCounter? record, DateTime now) =>
+        record is not null && record.ExpiresAtUtc > now ? Math.Max(record.Failures, 0) : 0;
+
+    private static int PendingAt(AuthenticationFailureCounter? record, DateTime now) =>
+        record is not null && record.PendingExpiresAtUtc > now ? Math.Max(record.Pending, 0) : 0;
+
+    private DateTime CooldownEnd(AuthenticationFailureCounter? record, DateTime now)
+    {
+        var failures = FailuresAt(record, now);
+        return failures == 0 || record!.LastFailureUtc is not { } last
             ? DateTime.MinValue
-            : record.LastFailureUtc + AccountAuthenticationBackoffPolicy.Cooldown(record.Failures, _options);
+            : last + AccountAuthenticationBackoffPolicy.Cooldown(failures, _options);
+    }
+
+    /// <summary>Whether the record would be cooling down if all of its running checks failed.</summary>
+    private bool RunningChecksCouldStartCooldown(AuthenticationFailureCounter? record, DateTime now)
+    {
+        var pending = PendingAt(record, now);
+        if (pending == 0)
+            return false;
+
+        var failures = (int)Math.Min((long)FailuresAt(record, now) + pending, int.MaxValue);
+        return AccountAuthenticationBackoffPolicy.Cooldown(failures, _options) > TimeSpan.Zero;
+    }
 
     private static string AccountLock(byte[] accountKey) => AccountLockPrefix + Convert.ToHexString(accountKey);
 
@@ -292,10 +477,13 @@ internal sealed class CentralDbAccountAuthenticationBackoff : IAccountAuthentica
         return AccountBackoffDecision.Unavailable(tag);
     }
 
-    private void LogSuccessNotRecorded(string tag, string reason) =>
+    private Check Refused(AccountBackoffDecision decision) => new(this, decision, [], [], false, false);
+
+    private void LogVerdictNotRecorded(Check check, string verdict, string reason) =>
         _logger.LogWarning(
-            "Account authentication backoff could not record a successful sign-in; the failure stays counted. AccountTag={AccountTag} Reason={Reason}",
-            tag,
+            "Account authentication backoff could not record a check's verdict; a failure is then limited per network only, and a running check counts until it expires. AccountTag={AccountTag} Verdict={Verdict} Reason={Reason}",
+            check.Decision.AccountTag,
+            verdict,
             reason);
 
     /// <summary>A new record could not be kept: the table is full, or its insert lock busy. At most one warning per process per five minutes.</summary>
@@ -313,6 +501,43 @@ internal sealed class CentralDbAccountAuthenticationBackoff : IAccountAuthentica
             store,
             reason,
             capacity);
+    }
+
+    /// <summary>
+    /// One check. Only a check that was allowed records anything, and only its first verdict counts; disposing it without
+    /// a verdict ends it as undecided.
+    /// </summary>
+    private sealed class Check(
+        CentralDbAccountAuthenticationBackoff store,
+        AccountBackoffDecision decision,
+        byte[] accountKey,
+        byte[] networkKey,
+        bool runsOnAccount,
+        bool runsOnNetwork) : IAccountAuthenticationCheck
+    {
+        private int _ended;
+
+        public AccountBackoffDecision Decision => decision;
+
+        public byte[] AccountKey => accountKey;
+
+        public byte[] NetworkKey => networkKey;
+
+        public bool RunsOnAccount => runsOnAccount;
+
+        public bool RunsOnNetwork => runsOnNetwork;
+
+        public Task RecordFailureAsync() => TryEnd() ? store.RecordFailureAsync(this) : Task.CompletedTask;
+
+        public Task RecordSuccessAsync() => TryEnd() ? store.RecordSuccessAsync(this) : Task.CompletedTask;
+
+        public async ValueTask DisposeAsync()
+        {
+            if (TryEnd() && (runsOnAccount || runsOnNetwork))
+                await store.EndUndecidedAsync(this);
+        }
+
+        private bool TryEnd() => decision.Allowed && Interlocked.Exchange(ref _ended, 1) == 0;
     }
 }
 

@@ -60,20 +60,23 @@ public sealed class AuthController : Controller
         // with 503 without checking the password.
         var account = AuthenticationAccount.CentralAdmin(model.Email);
         var clientNetwork = AuthenticationRateLimiting.ClientNetwork(HttpContext);
-        var backoff = await _backoff.TryBeginAsync(account, clientNetwork, ct).ConfigureAwait(false);
-        if (!backoff.Allowed)
-            return WebAuthenticationRateLimiting.AccountNotAllowed(this, model, AuthenticationRateLimitPolicies.CentralAdminLogin, backoff);
+        // Disposing the check ends it without a verdict if the request is cancelled or the check throws.
+        var check = await _backoff.BeginAsync(account, clientNetwork, ct).ConfigureAwait(false);
+        await using var _ = check.ConfigureAwait(false);
+        if (!check.Decision.Allowed)
+            return WebAuthenticationRateLimiting.AccountNotAllowed(this, model, AuthenticationRateLimitPolicies.CentralAdminLogin, check.Decision);
 
         var result = await _centralAuth.ValidateAsync(model.Email, model.Password, ct).ConfigureAwait(false);
         if (!result.Succeeded)
         {
+            await check.RecordFailureAsync().ConfigureAwait(false);
             var code = result.ErrorCode ?? "Admin.InvalidCredentials";
             ModelState.AddModelError(string.Empty, _localizer[code].Value);
             return View(model);
         }
 
         // A verified password uses no failure of the account or of the network.
-        await _backoff.RecordSuccessAsync(account, clientNetwork, ct).ConfigureAwait(false);
+        await check.RecordSuccessAsync().ConfigureAwait(false);
         CredentialAttempts.Complete(HttpContext, CredentialAttemptResult.Succeeded);
 
         // Every request of this session is checked against the admin's current row in CentralDb (CentralAdminCookieEvents).

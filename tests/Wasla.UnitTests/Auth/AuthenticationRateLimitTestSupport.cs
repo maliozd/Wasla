@@ -22,6 +22,7 @@ internal sealed class CredentialCheckProbe
     private int _mostTenantChecksAtOnce;
     private int _overlapCount;
     private TaskCompletionSource? _overlapping;
+    private int _failNextTenantCheck;
 
     public int TenantChecks => Volatile.Read(ref _tenantChecks);
 
@@ -31,6 +32,9 @@ internal sealed class CredentialCheckProbe
     public int MostTenantChecksAtOnce => Volatile.Read(ref _mostTenantChecksAtOnce);
 
     public TaskCompletionSource? Gate { get; set; }
+
+    /// <summary>The next tenant check throws, as when the tenant database fails.</summary>
+    public void FailNextTenantCheck() => Volatile.Write(ref _failNextTenantCheck, 1);
 
     /// <summary>
     /// From now on a tenant check waits until <paramref name="count"/> run at the same time (at most 30 seconds, then it
@@ -52,7 +56,7 @@ internal sealed class CredentialCheckProbe
         services.AddScoped<ICentralAdminAuthService>(provider => new CountingAdminChecks(provider.GetRequiredService<CentralAdminAuthService>(), this));
     }
 
-    private async Task EnterTenantCheckAsync()
+    private async Task EnterTenantCheckAsync(CancellationToken ct)
     {
         Interlocked.Increment(ref _tenantChecks);
         var running = Interlocked.Increment(ref _runningTenantChecks);
@@ -66,7 +70,10 @@ internal sealed class CredentialCheckProbe
         }
 
         if (Gate is { } gate)
-            await gate.Task;
+            await gate.Task.WaitAsync(ct);
+
+        if (Interlocked.Exchange(ref _failNextTenantCheck, 0) == 1)
+            throw new InvalidOperationException("The tenant database is unavailable (test).");
 
         if (_overlapping is { } overlapping)
         {
@@ -88,7 +95,7 @@ internal sealed class CredentialCheckProbe
         {
             try
             {
-                await probe.EnterTenantCheckAsync();
+                await probe.EnterTenantCheckAsync(ct);
                 return await inner.ValidateAsync(tenantId, email, password, ct);
             }
             finally
@@ -152,10 +159,48 @@ internal static class RateLimitTestConfig
 /// </summary>
 internal sealed class PermissiveAccountBackoff : IAccountAuthenticationBackoff
 {
-    public Task<AccountBackoffDecision> TryBeginAsync(AuthenticationAccount account, string clientNetwork, CancellationToken ct) =>
-        Task.FromResult(AccountBackoffDecision.Allow("test"));
+    public Task<IAccountAuthenticationCheck> BeginAsync(AuthenticationAccount account, string clientNetwork, CancellationToken ct) =>
+        Task.FromResult<IAccountAuthenticationCheck>(new AllowedCheck());
 
-    public Task RecordSuccessAsync(AuthenticationAccount account, string clientNetwork, CancellationToken ct) => Task.CompletedTask;
+    private sealed class AllowedCheck : IAccountAuthenticationCheck
+    {
+        public AccountBackoffDecision Decision { get; } = AccountBackoffDecision.Allow("test");
+
+        public Task RecordFailureAsync() => Task.CompletedTask;
+
+        public Task RecordSuccessAsync() => Task.CompletedTask;
+
+        public ValueTask DisposeAsync() => ValueTask.CompletedTask;
+    }
+}
+
+/// <summary>Whole checks of the account backoff, for tests that drive the store directly.</summary>
+internal static class AccountBackoffTestChecks
+{
+    /// <summary>One check that, if allowed, ends with a wrong password. Returns the decision.</summary>
+    public static async Task<AccountBackoffDecision> FailAsync(this IAccountAuthenticationBackoff backoff, AuthenticationAccount account, string network, CancellationToken ct)
+    {
+        await using var check = await backoff.BeginAsync(account, network, ct);
+        if (check.Decision.Allowed)
+            await check.RecordFailureAsync();
+        return check.Decision;
+    }
+
+    /// <summary>One check that, if allowed, ends with a verified password. Returns the decision.</summary>
+    public static async Task<AccountBackoffDecision> SucceedAsync(this IAccountAuthenticationBackoff backoff, AuthenticationAccount account, string network, CancellationToken ct)
+    {
+        await using var check = await backoff.BeginAsync(account, network, ct);
+        if (check.Decision.Allowed)
+            await check.RecordSuccessAsync();
+        return check.Decision;
+    }
+
+    /// <summary>One check that, if allowed, ends without a verdict, as a cancelled request or a failed tenant database.</summary>
+    public static async Task<AccountBackoffDecision> AbandonAsync(this IAccountAuthenticationBackoff backoff, AuthenticationAccount account, string network, CancellationToken ct)
+    {
+        await using var check = await backoff.BeginAsync(account, network, ct);
+        return check.Decision;
+    }
 }
 
 /// <summary>

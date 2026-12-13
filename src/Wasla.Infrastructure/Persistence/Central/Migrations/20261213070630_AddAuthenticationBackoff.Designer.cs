@@ -12,7 +12,7 @@ using Wasla.Infrastructure.Persistence.Central;
 namespace Wasla.Infrastructure.Persistence.Central.Migrations
 {
     [DbContext(typeof(CentralDbContext))]
-    [Migration("20261212190203_AddAuthenticationBackoff")]
+    [Migration("20261213070630_AddAuthenticationBackoff")]
     partial class AddAuthenticationBackoff
     {
         /// <inheritdoc />
@@ -38,7 +38,13 @@ namespace Wasla.Infrastructure.Persistence.Central.Migrations
                     b.Property<int>("Failures")
                         .HasColumnType("int");
 
-                    b.Property<DateTime>("LastFailureUtc")
+                    b.Property<DateTime?>("LastFailureUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("Pending")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("PendingExpiresAtUtc")
                         .HasColumnType("datetime2");
 
                     b.HasKey("KeyHash");

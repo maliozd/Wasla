@@ -239,7 +239,7 @@ public sealed class AccountAuthenticationBackoffSqlServerTests : IClassFixture<S
     {
         var account = AuthenticationAccount.Tenant(Alpha, "owner@alpha.test");
 
-        var decisions = await RaceAsync(200, i => WithStoreAsync($"Race{i % 8}", null, store => store.TryBeginAsync(account, $"203.0.113.{i % 100}", Ct)));
+        var decisions = await RaceAsync(200, i => WithStoreAsync($"Race{i % 8}", null, store => store.FailAsync(account, $"203.0.113.{i % 100}", Ct)));
 
         Assert.Equal(5, decisions.Count(d => d.Outcome == AccountBackoffOutcome.Allowed));
         Assert.Equal(195, decisions.Count(d => d.Outcome == AccountBackoffOutcome.CoolingDown));
@@ -251,11 +251,11 @@ public sealed class AccountAuthenticationBackoffSqlServerTests : IClassFixture<S
         await using var store = Store("Separate");
         const string email = "owner@shared.test";
         for (var i = 0; i < 5; i++)
-            Assert.True((await store.TryBeginAsync(AuthenticationAccount.Tenant(Alpha, email), $"203.0.113.{i}", Ct)).Allowed);
+            Assert.True((await store.FailAsync(AuthenticationAccount.Tenant(Alpha, email), $"203.0.113.{i}", Ct)).Allowed);
 
-        Assert.Equal(AccountBackoffOutcome.CoolingDown, (await store.TryBeginAsync(AuthenticationAccount.Tenant(Alpha, email), "203.0.113.50", Ct)).Outcome);
-        Assert.True((await store.TryBeginAsync(AuthenticationAccount.Tenant(Beta, email), "203.0.113.50", Ct)).Allowed);
-        Assert.True((await store.TryBeginAsync(AuthenticationAccount.CentralAdmin(email), "203.0.113.50", Ct)).Allowed);
+        Assert.Equal(AccountBackoffOutcome.CoolingDown, (await store.FailAsync(AuthenticationAccount.Tenant(Alpha, email), "203.0.113.50", Ct)).Outcome);
+        Assert.True((await store.FailAsync(AuthenticationAccount.Tenant(Beta, email), "203.0.113.50", Ct)).Allowed);
+        Assert.True((await store.FailAsync(AuthenticationAccount.CentralAdmin(email), "203.0.113.50", Ct)).Allowed);
     }
 
     [Fact]
@@ -263,7 +263,7 @@ public sealed class AccountAuthenticationBackoffSqlServerTests : IClassFixture<S
     {
         var (decisions, peak) = await WhileSamplingAsync("AuthenticationFailureCounters", () => RaceAsync(320, i =>
             WithStoreAsync($"Insert{i % 8}", o => o.MaxFailureRecords = 100,
-                store => store.TryBeginAsync(AuthenticationAccount.Tenant(Alpha, $"user{i}@random.test"), $"203.0.113.{i % 200}", Ct))));
+                store => store.FailAsync(AuthenticationAccount.Tenant(Alpha, $"user{i}@random.test"), $"203.0.113.{i % 200}", Ct))));
 
         Assert.All(decisions, d => Assert.Equal(AccountBackoffOutcome.Allowed, d.Outcome));
         Assert.InRange(peak, 0, 100);
@@ -277,17 +277,15 @@ public sealed class AccountAuthenticationBackoffSqlServerTests : IClassFixture<S
             WithStoreAsync($"Known{i % 8}", o => o.MaxKnownNetworkRecords = 100, async store =>
             {
                 var account = AuthenticationAccount.Tenant(Alpha, $"user{i}@alpha.test");
-                var decision = await store.TryBeginAsync(account, "198.51.100.10", Ct);
-                await store.RecordSuccessAsync(account, "198.51.100.10", Ct);
-                return decision;
+                return await store.SucceedAsync(account, "198.51.100.10", Ct);
             })));
 
         Assert.All(decisions, d => Assert.Equal(AccountBackoffOutcome.Allowed, d.Outcome));
         Assert.InRange(peak, 0, 100);
         Assert.Equal(100, await CountAsync("AuthenticationKnownNetworks"));
-        // Every success took its failure back.
+        // No success counted a failure, and every check ended.
         await using var db = _db.Open("Inspector");
-        Assert.False(await db.AuthenticationFailureCounters.AnyAsync(c => c.Failures != 0, Ct));
+        Assert.False(await db.AuthenticationFailureCounters.AnyAsync(c => c.Failures != 0 || c.Pending != 0, Ct));
     }
 
     [Fact]
@@ -307,7 +305,8 @@ public sealed class AccountAuthenticationBackoffSqlServerTests : IClassFixture<S
             Assert.True(Assert.Single(granted) >= 0);
 
             var watch = Stopwatch.StartNew();
-            var decision = await store.TryBeginAsync(account, "203.0.113.1", Ct);
+            await using var check = await store.BeginAsync(account, "203.0.113.1", Ct);
+            var decision = check.Decision;
             watch.Stop();
 
             Assert.Equal(AccountBackoffOutcome.Unavailable, decision.Outcome);
@@ -315,7 +314,7 @@ public sealed class AccountAuthenticationBackoffSqlServerTests : IClassFixture<S
             await transaction.RollbackAsync(Ct);
         }
 
-        Assert.True((await store.TryBeginAsync(account, "203.0.113.1", Ct)).Allowed);
+        Assert.True((await store.FailAsync(account, "203.0.113.1", Ct)).Allowed);
         Assert.Equal(2, await CountAsync("AuthenticationFailureCounters"));
     }
 
@@ -348,7 +347,7 @@ public sealed class AccountAuthenticationBackoffSqlServerTests : IClassFixture<S
             return deleted;
         }, Ct);
         var decisions = await RaceAsync(160, i => WithStoreAsync($"Beside{i % 8}", o => o.MaxFailureRecords = 10_000,
-            store => store.TryBeginAsync(AuthenticationAccount.Tenant(Alpha, $"beside{i}@random.test"), $"203.0.113.{i % 200}", Ct)));
+            store => store.FailAsync(AuthenticationAccount.Tenant(Alpha, $"beside{i}@random.test"), $"203.0.113.{i % 200}", Ct)));
         await cleanup;
 
         // A deadlock would surface as an unavailable check. Under heavy load a check may find the insert lock busy for
@@ -489,7 +488,7 @@ public sealed class AuthenticationBackoffMigrationSqlServerTests : IClassFixture
         Assert.Empty(await db.Database.GetPendingMigrationsAsync(Ct));
 
         Assert.Equal(
-            new[] { "KeyHash binary 32 NOT NULL", "Failures int 4 NOT NULL", "LastFailureUtc datetime2 8 NOT NULL", "ExpiresAtUtc datetime2 8 NOT NULL" },
+            new[] { "KeyHash binary 32 NOT NULL", "Failures int 4 NOT NULL", "LastFailureUtc datetime2 8 NULL", "ExpiresAtUtc datetime2 8 NOT NULL", "Pending int 4 NOT NULL", "PendingExpiresAtUtc datetime2 8 NULL" },
             await ColumnsAsync(db, "AuthenticationFailureCounters"));
         Assert.Equal(
             new[] { "KeyHash binary 32 NOT NULL", "LastSignInUtc datetime2 8 NOT NULL", "ExpiresAtUtc datetime2 8 NOT NULL" },
@@ -513,7 +512,7 @@ public sealed class AuthenticationBackoffMigrationSqlServerTests : IClassFixture
 
         await migrator.MigrateAsync(null, Ct);
         Assert.Empty(await db.Database.GetPendingMigrationsAsync(Ct));
-        Assert.Equal(4, (await ColumnsAsync(db, "AuthenticationFailureCounters")).Count);
+        Assert.Equal(6, (await ColumnsAsync(db, "AuthenticationFailureCounters")).Count);
     }
 
     private static async Task<List<string>> ColumnsAsync(CentralDbContext db, string table) =>

@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.RegularExpressions;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Localization;
@@ -197,6 +198,110 @@ public sealed class AccountLoginBackoffTests : IAsyncLifetime
             Assert.Equal(HttpStatusCode.Unauthorized, (await ValidateAsync(client, $"guess{i}@alpha.test", WrongPassword)).StatusCode);
         Assert.Equal(HttpStatusCode.TooManyRequests, (await ValidateAsync(client, _alphaOwner.Email, TenantSessionWebHost.Password)).StatusCode);
         Assert.Equal(40, _probe.TenantChecks);
+    }
+
+    // --- Checks that end without a verdict (review of PR #204) --------------------------------------
+
+    [Fact]
+    public async Task ASignInWhoseCheckFails_OrWhoseRequestIsCancelled_EndsItsRunningCheck_WithoutAFailure()
+    {
+        await StartWebAsync();
+
+        // The tenant database fails during the check.
+        _probe.FailNextTenantCheck();
+        using (var terminal = _web.Client(TenantSessionWebHost.AlphaHost))
+        {
+            var failed = await PostLoginAsync(terminal, "/auth/login", _alphaOwner.Email, TenantSessionWebHost.Password);
+            Assert.Equal(HttpStatusCode.InternalServerError, failed.StatusCode);
+        }
+
+        await WaitUntilNoCheckRunsAsync();
+
+        // The browser goes away while the password is being checked.
+        _probe.Gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var checksBefore = _probe.TenantChecks;
+        using (var terminal = _web.Client(TenantSessionWebHost.AlphaHost))
+        using (var leave = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken))
+        {
+            var token = await terminal.AntiforgeryTokenAsync("/auth/login");
+            var form = new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["Email"] = _alphaOwner.Email,
+                ["Password"] = TenantSessionWebHost.Password,
+                ["RememberMe"] = "false",
+                ["__RequestVerificationToken"] = token
+            });
+            var request = terminal.SendAsync(HttpMethod.Post, "/auth/login", form, [], leave.Token);
+            while (_probe.TenantChecks == checksBefore)
+                await Task.Delay(10, TestContext.Current.CancellationToken);
+
+            await leave.CancelAsync();
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() => request);
+        }
+
+        await WaitUntilNoCheckRunsAsync();
+        _probe.Gate = null;
+
+        // Neither check counted a failure or moved a failure time, so the account still has its five free failures.
+        await using (var central = _web.Central.CreateContext())
+        {
+            var counters = await central.AuthenticationFailureCounters.AsNoTracking().ToListAsync(TestContext.Current.CancellationToken);
+            Assert.Equal(2, counters.Count);
+            Assert.All(counters, counter =>
+            {
+                Assert.Equal(0, counter.Failures);
+                Assert.Null(counter.LastFailureUtc);
+                Assert.Equal(0, counter.Pending);
+            });
+        }
+
+        using var client = _web.Client(TenantSessionWebHost.AlphaHost);
+        for (var i = 0; i < 5; i++)
+            Assert.Equal(HttpStatusCode.OK, (await PostLoginAsync(client, "/auth/login", _alphaOwner.Email, WrongPassword)).StatusCode);
+        Assert.Equal(HttpStatusCode.TooManyRequests, (await PostLoginAsync(client, "/auth/login", _alphaOwner.Email, TenantSessionWebHost.Password)).StatusCode);
+    }
+
+    [Fact]
+    public async Task Api_ACheckThatFails_EndsItsRunningCheck_WithoutAFailure()
+    {
+        await StartApiAsync(new Dictionary<string, string?>());
+        using var client = _api!.Client(TenantSessionWebHost.AlphaHost);
+
+        _probe.FailNextTenantCheck();
+        Assert.Equal(HttpStatusCode.InternalServerError, (await ValidateAsync(client, _alphaOwner.Email, TenantSessionWebHost.Password)).StatusCode);
+        await WaitUntilNoCheckRunsAsync();
+
+        await using (var central = _web.Central.CreateContext())
+        {
+            Assert.All(
+                await central.AuthenticationFailureCounters.AsNoTracking().ToListAsync(TestContext.Current.CancellationToken),
+                counter =>
+                {
+                    Assert.Equal(0, counter.Failures);
+                    Assert.Equal(0, counter.Pending);
+                });
+        }
+
+        for (var i = 0; i < 5; i++)
+            Assert.Equal(HttpStatusCode.Unauthorized, (await ValidateAsync(client, _alphaOwner.Email, WrongPassword)).StatusCode);
+        Assert.Equal(HttpStatusCode.TooManyRequests, (await ValidateAsync(client, _alphaOwner.Email, TenantSessionWebHost.Password)).StatusCode);
+    }
+
+    /// <summary>Waits until no account backoff record counts a running check: the server has ended every check.</summary>
+    private async Task WaitUntilNoCheckRunsAsync()
+    {
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+        timeout.CancelAfter(TimeSpan.FromSeconds(30));
+        while (true)
+        {
+            await using (var central = _web.Central.CreateContext())
+            {
+                if (!await central.AuthenticationFailureCounters.AnyAsync(c => c.Pending != 0, timeout.Token))
+                    return;
+            }
+
+            await Task.Delay(20, timeout.Token);
+        }
     }
 
     // --- Environments that set only the WAS-90 PermitLimit ------------------------------------------

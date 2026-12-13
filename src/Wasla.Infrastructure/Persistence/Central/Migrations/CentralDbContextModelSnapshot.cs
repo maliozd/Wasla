@@ -35,7 +35,13 @@ namespace Wasla.Infrastructure.Persistence.Central.Migrations
                     b.Property<int>("Failures")
                         .HasColumnType("int");
 
-                    b.Property<DateTime>("LastFailureUtc")
+                    b.Property<DateTime?>("LastFailureUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("Pending")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("PendingExpiresAtUtc")
                         .HasColumnType("datetime2");
 
                     b.HasKey("KeyHash");
