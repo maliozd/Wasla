@@ -26,6 +26,12 @@ public sealed class AuthenticationBackoffCleanup
     /// <summary>How long past its expiry a row is kept, against clock differences between processes.</summary>
     public static readonly TimeSpan Grace = TimeSpan.FromMinutes(5);
 
+    /// <summary>
+    /// How long a batch waits for its table's insert lock. Cleanup runs in the background, so it may wait longer than a
+    /// login would; a run that still does not get the lock ends early, and the next run goes on.
+    /// </summary>
+    public static readonly TimeSpan InsertLockWait = TimeSpan.FromSeconds(10);
+
     private readonly CentralDbContext _central;
     private readonly TimeProvider _time;
     private readonly ILogger<AuthenticationBackoffCleanup> _logger;
@@ -68,7 +74,7 @@ public sealed class AuthenticationBackoffCleanup
         while (true)
         {
             await using var transaction = await _central.Database.BeginTransactionAsync(ct);
-            if (!await CentralTransactionLock.TryAcquireAsync(_central, insertLock, CentralDbAccountAuthenticationBackoff.LockTimeout, ct))
+            if (!await CentralTransactionLock.TryAcquireAsync(_central, insertLock, InsertLockWait, ct))
                 return total;
 
             var deleted = await expired(_central).Take(BatchSize).ExecuteDeleteAsync(ct);
