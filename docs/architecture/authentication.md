@@ -276,7 +276,7 @@ Partition keys are never sent to the client or logged.
 
 - *Api:* `429 Too Many Requests` with `Retry-After`, `Cache-Control: no-store` and `{"error":"too_many_requests"}` as `application/json`. No redirect, no `Location`, no cookie, no HTML. The API configures no CORS, and the `429` adds none.
 - *Web:* `429` with `Retry-After` and `Cache-Control: no-store`, showing the same login page again with the localized `Auth.Login.TooManyAttempts` message (TR, EN, AR, RU) in a `role="alert"` box, so screen readers announce it. The page keeps the submitted email and the return URL, never echoes the password, and is the same for every email, so it reveals nothing about whether an account exists. The return URL is only followed after a successful sign-in, and only when it is a local page the new session may open ([Where a tenant user goes after signing in](#where-a-tenant-user-goes-after-signing-in)).
-- *`Retry-After`:* whole seconds, rounded up: the time until the partition's window resets (an upper bound), 1 second for an attempt that waited 10 seconds for checks still running or whose account has checks running that could start a cooldown, or the rest of the account's cooldown.
+- *`Retry-After`:* whole seconds, rounded up: the time until the partition's window resets (an upper bound), 1 second for an attempt that waited 10 seconds for checks still running or whose account has checks running that could start a cooldown or is busy, or the rest of the account's cooldown.
 - *Account cooldown:* exactly the same status, headers, page or JSON body as the network limit, so the answer does not say which protection applied.
 
 Below the limit nothing changes: Web redirects after a successful login and shows the same page for invalid credentials; the Api answers `200`, `401` or `404`. The Api's `401`, `403` and `503` for other endpoints, session revalidation, Print Bridge device tokens, the login GET pages, `/` and the health endpoints are not rate limited.
@@ -340,14 +340,18 @@ During a cooldown every check of that account is refused before any tenant datab
 
 **Cleanup.** Web deletes expired rows every `CleanupInterval` (15 minutes), 500 per transaction under the table's insert lock, 5 minutes after their expiry so that a process whose clock is slightly behind still sees its live rows. Several Web instances may run it; reads already ignore expired rows.
 
-**When the records cannot be used in time: the network limit applies.** Each step of a check has 2 seconds for the account's lock and its statements. If the backoff cannot read or write its records within that time (the counter query times out, other checks of the account hold its lock, CentralDb is unreachable, or the tables are missing because `migrate-central` has not run), the check runs without the account cooldown:
+**When the records cannot be used in time: the network limit applies.** A check's start has 2 seconds for its locks and statements. If the backoff cannot read or write its records within that time (the counter query is blocked or times out, CentralDb is unreachable, or the tables are missing because `migrate-central` has not run), the check runs without the account cooldown:
 
 - The password is checked as usual and the [per-network limit](#credential-rate-limiting) applies to the attempt unchanged: it uses an attempt, and a failure unless the password is right.
 - The answer is the normal one (Web redirect or invalid-credentials page, Api `200` or `401`), the same for every email.
 - The check's verdict is not written to the backoff. The step is logged as an Error with the account tag and the reason only.
 - A login waits at most about 2 seconds longer than usual while the records are slow.
 
-The trade-off: while the records cannot be used, a password guess spread over many networks is limited only per network, 10 failures per 5 minutes per tenant and network in each process. The Error log shows when that happens. A failure while recording a verdict is logged as a Warning and the sign-in goes on; a failure is then limited per network only, and a running check that could not be ended counts for at most 2 minutes. In practice a full CentralDb outage fails earlier, because tenant resolution reads CentralDb on every request.
+The trade-off: while the records cannot be used, a password guess spread over many networks is limited only per network, 10 failures per 5 minutes per tenant and network in each process. The Error log shows when that happens.
+
+**A busy account is refused, not let through.** The account's lock is held only by other checks of the same account. When a check's start does not get it within 1.5 seconds, many checks of that account run at once, as in an attack on it, and letting the check run unrecorded would let anyone switch the account's cooldown off by sending enough checks at once. Such a check gets the cooldown's answer with `Retry-After: 1`, no password is checked, and it uses none of the network's failures. A user signs in alone, so in practice only an attacked account sees this, and that account is cooling down anyway.
+
+Recording a verdict has 5 seconds (the account's lock 4, an insert lock 2), so that verdicts are not lost while an account is busy. A failure while recording a verdict is logged as a Warning and the sign-in goes on; a failure is then limited per network only, and a running check that could not be ended counts for at most 2 minutes. In practice a full CentralDb outage fails earlier, because tenant resolution reads CentralDb on every request.
 
 **Configuration.** Section `AuthenticationBackoff`, validated when Web and Api start:
 

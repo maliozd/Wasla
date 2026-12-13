@@ -207,26 +207,40 @@ public sealed class AccountAuthenticationBackoffSqlServerTests : IClassFixture<S
     }
 
     [Fact]
-    public async Task WhenTheAccountLockIsHeld_LoginsAreCheckedUnderTheNetworkLimit_AfterAtMostTheStoreTimeout()
+    public async Task WhenOtherChecksHoldTheAccountLock_TheLoginIsRefusedForOneSecond_WithoutAPasswordCheck()
     {
+        // Only checks of the same account hold its lock, so a lock that stays busy means many checks of that account at
+        // once, as in an attack on it. Such a check never runs unrecorded: it gets the cooldown's answer for 1 second.
         var (web, api) = await StartWebAndApiAsync(FailureLimit3());
         var owner = web.SeedUser(_storage!.AlphaId, "owner@alpha.test", UserRole.Owner);
+        var network = NewNetwork();
 
         await using (var holder = await HoldAccountLockAsync(AuthenticationAccount.Tenant(_storage.AlphaId, owner.Email)))
         {
-            await AssertCheckedUnderTheNetworkLimitAsync(() => web.Client(TenantSessionWebHost.AlphaHost), owner.Email, web: true, expectWait: true);
-            await AssertCheckedUnderTheNetworkLimitAsync(() => api.Client(TenantSessionWebHost.AlphaHost), owner.Email, web: false, expectWait: true);
+            // Five times with a failure limit of 3: a busy refusal uses none of the network's failures.
+            for (var i = 0; i < 5; i++)
+            {
+                using var terminal = web.Client(TenantSessionWebHost.AlphaHost);
+                var watch = Stopwatch.StartNew();
+                var refused = await AccountLoginBackoffTests.PostLoginAsync(terminal, "/auth/login", owner.Email, TenantSessionWebHost.Password, forwardedFor: network);
+                watch.Stop();
+                Assert.Equal(1, RateLimitTestConfig.RetryAfterSeconds(refused));
+                Assert.DoesNotContain(terminal.LastSetCookies, cookie => cookie.StartsWith(TenantAuthCookieNames.Active + "=", StringComparison.Ordinal));
+                Assert.InRange(watch.Elapsed, CentralDbAccountAuthenticationBackoff.LockTimeout - TimeSpan.FromMilliseconds(200), CentralDbAccountAuthenticationBackoff.StoreTimeout + TimeSpan.FromSeconds(5));
+            }
+
+            using var device = api.Client(TenantSessionWebHost.AlphaHost);
+            var apiRefused = await AccountLoginBackoffTests.ValidateAsync(device, owner.Email, TenantSessionWebHost.Password, network);
+            Assert.Equal(1, RateLimitTestConfig.RetryAfterSeconds(apiRefused));
+            Assert.Equal("{\"error\":\"too_many_requests\"}", await apiRefused.Content.ReadAsStringAsync(Ct));
         }
 
-        Assert.Equal(8, _probe.TenantChecks);
-        Assert.Contains(web.Logs.Entries, entry => entry.Contains("Account authentication backoff is unavailable; the password check runs under the network limit only.", StringComparison.Ordinal)
-                                                   && entry.Contains("Reason=AccountLockNotGranted", StringComparison.Ordinal));
-        // Nothing of those checks was written; once the lock is free the account is counted again.
-        await using var db = _db.Open("Inspector");
-        Assert.False(await db.AuthenticationFailureCounters.AnyAsync(Ct));
-        using var after = web.Client(TenantSessionWebHost.AlphaHost);
-        Assert.Equal(HttpStatusCode.OK, (await AccountLoginBackoffTests.PostLoginAsync(after, "/auth/login", owner.Email, WrongPassword, forwardedFor: NewNetwork())).StatusCode);
-        Assert.Equal(new[] { 1, 1 }, await db.AuthenticationFailureCounters.AsNoTracking().Select(c => c.Failures).ToListAsync(Ct));
+        Assert.Equal(0, _probe.TenantChecks);
+        Assert.DoesNotContain(web.Logs.Entries, entry => entry.Contains("Account authentication backoff is unavailable", StringComparison.Ordinal));
+
+        // Once the lock is free the same network signs in: the refusals used none of its failures.
+        await AssertCheckedUnderTheNetworkLimitAsync(() => web.Client(TenantSessionWebHost.AlphaHost), owner.Email, web: true, onNetwork: network);
+        Assert.Equal(4, _probe.TenantChecks);
     }
 
     [Fact]
@@ -257,9 +271,9 @@ public sealed class AccountAuthenticationBackoffSqlServerTests : IClassFixture<S
     /// is refused by the network limit before any check, all with the normal answers. With <paramref name="expectWait"/>
     /// each checked attempt waits for the backoff's step timeout first, and never much longer.
     /// </summary>
-    private async Task AssertCheckedUnderTheNetworkLimitAsync(Func<TenantSessionClient> newClient, string email, bool web, bool expectWait = false)
+    private async Task AssertCheckedUnderTheNetworkLimitAsync(Func<TenantSessionClient> newClient, string email, bool web, bool expectWait = false, string? onNetwork = null)
     {
-        var network = NewNetwork();
+        var network = onNetwork ?? NewNetwork();
         TenantSessionClient? client = null;
         async Task<HttpResponseMessage> AttemptAsync(string password)
         {
@@ -384,7 +398,7 @@ public sealed class AccountAuthenticationBackoffSqlServerTests : IClassFixture<S
     }
 
     [Fact]
-    public async Task ALockHeldTooLong_MakesTheCheckUnavailable_WithinTheStoreTimeout()
+    public async Task AnAccountLockHeldByOtherChecks_RefusesTheCheckForOneSecond_NeverUnrecorded()
     {
         await using var store = Store("Waiting");
         var account = AuthenticationAccount.Tenant(Alpha, "owner@alpha.test");
@@ -404,9 +418,11 @@ public sealed class AccountAuthenticationBackoffSqlServerTests : IClassFixture<S
             var decision = check.Decision;
             watch.Stop();
 
-            Assert.Equal(AccountBackoffOutcome.Unavailable, decision.Outcome);
-            Assert.False(decision.Refused);
+            Assert.Equal(AccountBackoffOutcome.CoolingDown, decision.Outcome);
+            Assert.True(decision.Refused);
+            Assert.Equal(CentralDbAccountAuthenticationBackoff.PendingRetryAfter, decision.RetryAfter);
             Assert.InRange(watch.Elapsed, CentralDbAccountAuthenticationBackoff.LockTimeout - TimeSpan.FromMilliseconds(200), CentralDbAccountAuthenticationBackoff.StoreTimeout + TimeSpan.FromSeconds(3));
+            Assert.Equal(0, await CountAsync("AuthenticationFailureCounters"));
             await transaction.RollbackAsync(Ct);
         }
 
@@ -490,7 +506,7 @@ public sealed class AccountAuthenticationBackoffSqlServerTests : IClassFixture<S
             provider.GetRequiredService<ILogger<CentralDbAccountAuthenticationBackoff>>()));
     }
 
-    private CentralDbAccountAuthenticationBackoff Store(string instance, Action<AccountAuthenticationBackoffOptions>? configure = null)
+    private CentralDbAccountAuthenticationBackoff Store(string instance, Action<AccountAuthenticationBackoffOptions>? configure = null, StoreTimeouts? timeouts = null)
     {
         var options = new AccountAuthenticationBackoffOptions();
         configure?.Invoke(options);
@@ -499,15 +515,26 @@ public sealed class AccountAuthenticationBackoffSqlServerTests : IClassFixture<S
             BackoffTestKey.Key,
             Options.Create(options),
             TimeProvider.System,
-            NullLogger<CentralDbAccountAuthenticationBackoff>.Instance);
+            NullLogger<CentralDbAccountAuthenticationBackoff>.Instance)
+        {
+            Timeouts = timeouts ?? StoreTimeouts.Default
+        };
     }
 
-    /// <summary>One call on a store of its own, as one request has, on the connection pool of <paramref name="instance"/>.</summary>
+    /// <summary>
+    /// One call on a store of its own, as one request has, on the connection pool of <paramref name="instance"/>. The races
+    /// test the locks and the limits, not the time limits (the held-lock and blocked-query tests do), so their stores wait
+    /// as long as a slow CI runner needs instead of refusing a busy account or skipping a busy insert lock.
+    /// </summary>
     private async Task<T> WithStoreAsync<T>(string instance, Action<AccountAuthenticationBackoffOptions>? configure, Func<CentralDbAccountAuthenticationBackoff, Task<T>> call)
     {
-        await using var store = Store(instance, configure);
+        await using var store = Store(instance, configure, RaceTimeouts);
         return await call(store);
     }
+
+    private static readonly StoreTimeouts RaceTimeouts = new(
+        TimeSpan.FromSeconds(60), TimeSpan.FromSeconds(50), TimeSpan.FromSeconds(30),
+        TimeSpan.FromSeconds(60), TimeSpan.FromSeconds(50), TimeSpan.FromSeconds(30));
 
     private string NewNetwork() => $"198.51.100.{Interlocked.Increment(ref _nextNetwork) + 100}";
 

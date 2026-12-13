@@ -80,8 +80,9 @@ public enum AccountBackoffOutcome
     Allowed = 1,
 
     /// <summary>
-    /// Refuse the check until <see cref="AccountBackoffDecision.RetryAfter"/> has passed: the account is cooling down, or
-    /// enough of its checks are still running that one more could start a cooldown.
+    /// Refuse the check until <see cref="AccountBackoffDecision.RetryAfter"/> has passed: the account is cooling down,
+    /// enough of its checks are still running that one more could start a cooldown, or so many run at once that the
+    /// account is busy.
     /// </summary>
     CoolingDown = 2,
 
