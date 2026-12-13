@@ -263,8 +263,130 @@ public sealed class PlatformPriceCommandTests : IDisposable
         Assert.Single(results.Select(r => r.Command!.Id).Distinct());
     }
 
+    // ---- After the verification window: the provider's request may still be queued ---------------------------------------
+
     [Fact]
-    public async Task AfterTheWindowEnded_ANewPriceIsANewCommand()
+    public async Task ARequestStillInProgressAfterTheWindow_BlocksANewPrice_AndOnlyOneWriteIsEverSent()
+    {
+        var ended = await EndWindowInProgressAsync();
+
+        // Well past the 5-minute window, the provider still reports the first request in progress.
+        foreach (var (minutes, price) in new[] { (6, 262m), (30, 263m), (180, 261m) })
+        {
+            _clock.UtcNow = PlatformCommandTestKit.Start.AddMinutes(minutes);
+            var again = await Price(price, key: $"later-{minutes}");
+
+            Assert.Equal(PlatformCommandAnswer.PreviousRequestUnresolved, again.Answer);
+            Assert.Equal(ended.Id, again.Command!.Id);
+        }
+
+        Assert.Equal(1, _shop.Writes);
+        var only = Assert.Single(Commands());
+        Assert.Equal((PlatformCommandStatus.Unknown, (DateTime?)null), (only.Status, only.NextReadAt));
+        // Each refused request read the earlier request's report once, and nothing else after it.
+        Assert.Equal(4 + 3, _shop.Calls.Count(c => c.Kind == "price-report"));
+        Assert.All(_shop.Calls.Where(c => c.Kind == "price-report"), c => Assert.Equal(ended.ProviderRequestId, c.Status));
+    }
+
+    [Fact]
+    public async Task ARequestTheProviderFinishedAfterTheWindow_LetsANewPriceBeWritten_AndIsVerified()
+    {
+        var ended = await EndWindowInProgressAsync();
+        _shop.ReportsInProgress = 0;
+        _clock.UtcNow = PlatformCommandTestKit.Start.AddMinutes(8);
+
+        var again = await Price(262m, key: "after");
+
+        Assert.Equal(PlatformCommandAnswer.CommandRecorded, again.Answer);
+        Assert.Equal(PlatformCommandStatus.Unknown, again.Command!.Status);
+        Assert.Equal(2, _shop.Writes);
+        Assert.Equal("262.00", _shop.Calls.Last(c => c.Kind == "price-write").Status);
+        // The report showed the first item applied and the fresh read after it showed 261.00: the first is verified.
+        var first = Commands().Single(c => c.Id == ended.Id);
+        Assert.Equal((PlatformCommandStatus.Verified, (decimal?)261m), (first.Status, first.ReadBackPrice));
+    }
+
+    [Fact]
+    public async Task ARequestTheProviderRefusedAfterTheWindow_IsRecordedFailed_AndTheNewPriceIsWritten()
+    {
+        var ended = await EndWindowInProgressAsync();
+        _shop.ReportsInProgress = 0;
+        _shop.ItemFails = true;
+        _clock.UtcNow = PlatformCommandTestKit.Start.AddMinutes(8);
+
+        var again = await Price(262m, key: "after");
+
+        Assert.Equal(PlatformCommandAnswer.CommandRecorded, again.Answer);
+        Assert.Equal(2, _shop.Writes);
+        var first = Commands().Single(c => c.Id == ended.Id);
+        Assert.Equal((PlatformCommandStatus.Failed, PlatformCommandOutcomes.ItemRejected), (first.Status, first.Outcome));
+    }
+
+    [Theory]
+    [InlineData("gone", PlatformCommandAnswer.PreviousRequestNeedsReview)]
+    [InlineData("server-error", PlatformCommandAnswer.PreviousRequestUnresolved)]
+    [InlineData("throttled", PlatformCommandAnswer.PreviousRequestUnresolved)]
+    [InlineData("unrecognized", PlatformCommandAnswer.PreviousRequestUnresolved)]
+    public async Task AReportThatCannotTellTheResult_BlocksANewPrice(string report, PlatformCommandAnswer expected)
+    {
+        await EndWindowInProgressAsync();
+        _shop.OnReport = report switch
+        {
+            "gone" => () => PlatformCallResult<PlatformPriceRequestState>.Failed(PlatformCallOutcome.Rejected, PlatformCallFailure.Status, 404),
+            "server-error" => () => PlatformCallResult<PlatformPriceRequestState>.Failed(ServerError),
+            "throttled" => () => PlatformCallResult<PlatformPriceRequestState>.Failed(Throttled),
+            _ => () => PlatformCallResult<PlatformPriceRequestState>.Success(
+                new PlatformPriceRequestState(PlatformPriceRequestProgress.Unknown, PlatformPriceItemOutcome.Unknown, 0))
+        };
+        _clock.UtcNow = PlatformCommandTestKit.Start.AddHours(5);
+
+        var again = await Price(262m, key: "after");
+
+        Assert.Equal(expected, again.Answer);
+        Assert.Equal(1, _shop.Writes);
+        Assert.Single(Commands());
+    }
+
+    [Fact]
+    public async Task AnEarlierWriteWithoutARequestId_NeedsReview_AndNoReportIsReadAndNothingIsSent()
+    {
+        _shop.OnSubmit = () => new PlatformPriceSubmission(TimedOut, null);
+        var first = await Price(261m, key: "first");
+        _shop.OnSubmit = null;
+        _clock.Advance(TimeSpan.FromMinutes(10));
+
+        var again = await Price(262m, key: "second");
+
+        Assert.Equal(PlatformCommandAnswer.PreviousRequestNeedsReview, again.Answer);
+        Assert.Equal(first.Command!.Id, again.Command!.Id);
+        Assert.False(again.Command.HasProviderRequest);
+        Assert.Equal(1, _shop.Writes);
+        Assert.DoesNotContain(_shop.Calls, c => c.Kind == "price-report");
+    }
+
+    [Fact]
+    public async Task AStoppedRequestThatMayHaveSent_NeedsReview()
+    {
+        // A request that stopped while Sending, before its result was recorded, and that no Worker has taken over.
+        await Price(261m, key: "first");
+        UpdateCommand(c =>
+        {
+            c.Status = PlatformCommandStatus.Sending;
+            c.ProviderRequestId = null;
+            c.UnknownAt = null;
+            c.NextReadAt = null;
+            c.Outcome = null;
+        });
+        _clock.Advance(TimeSpan.FromMinutes(10));
+
+        var again = await Price(262m, key: "second");
+
+        Assert.Equal(PlatformCommandAnswer.PreviousRequestNeedsReview, again.Answer);
+        Assert.Equal(1, _shop.Writes);
+    }
+
+    /// <summary>One accepted write whose request the provider keeps reporting in progress until the window ends.</summary>
+    private async Task<PlatformCommand> EndWindowInProgressAsync()
     {
         await Price(261m, key: "first");
         _shop.ReportsInProgress = int.MaxValue;
@@ -277,12 +399,8 @@ public sealed class PlatformPriceCommandTests : IDisposable
 
         var ended = Assert.Single(Commands());
         Assert.Equal((PlatformCommandStatus.Unknown, 4, (DateTime?)null), (ended.Status, ended.VerificationAttempts, ended.NextReadAt));
-
-        var again = await Price(262m, key: "second");
-
-        Assert.Equal(PlatformCommandAnswer.CommandRecorded, again.Answer);
-        Assert.Equal(2, _shop.Writes);
-        Assert.Equal(PlatformCommandStatus.Unknown, Commands().Single(c => c.Id == ended.Id).Status);
+        Assert.Equal(1, _shop.Writes);
+        return ended;
     }
 
     // ---- Verification by the Worker ------------------------------------------------------------------------------------
@@ -689,6 +807,8 @@ internal sealed class QueuedPriceShop : IPlatformMenuClient, IPlatformProductPri
 
     public Func<PlatformCallResult<PlatformMenu>>? OnRead { get; set; }
 
+    public Func<PlatformCallResult<PlatformPriceRequestState>>? OnReport { get; set; }
+
     public IReadOnlyList<ProviderCall> Calls => [.. _calls];
 
     public int Writes => Calls.Count(c => c.Kind == "price-write");
@@ -777,6 +897,9 @@ internal sealed class QueuedPriceShop : IPlatformMenuClient, IPlatformProductPri
     {
         // The request id travels in the Status column of the recorded call, so a test can check which one was read.
         _calls.Enqueue(new ProviderCall("price-report", connection.ConnectionId, connection.StoreId, productId, requestId, ct.CanBeCanceled));
+        if (OnReport is not null)
+            return Task.FromResult(OnReport());
+
         if (!_requests.TryGetValue(requestId, out var request) || request.Store != connection.StoreId)
             return Task.FromResult(PlatformCallResult<PlatformPriceRequestState>.Failed(PlatformCallOutcome.Rejected, PlatformCallFailure.Status, 404));
 

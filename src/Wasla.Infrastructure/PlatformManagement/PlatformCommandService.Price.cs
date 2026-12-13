@@ -24,6 +24,11 @@ namespace Wasla.Infrastructure.PlatformManagement;
 /// <item>An earlier price command of the product that is still under way answers instead of a new one: the same price
 /// gets that command, another price <see cref="PlatformCommandAnswer.TargetCommandUnderWay"/>. Two queued price
 /// requests of one product are never in flight at once.</item>
+/// <item>The end of an earlier command's verification window is not the end of its request at the provider. An earlier
+/// command left <c>Unknown</c> (or a stopped <c>Sending</c>) has its report read once, read-only: only an item the
+/// provider applied or refused lets a new price be written; otherwise the answer is
+/// <see cref="PlatformCommandAnswer.PreviousRequestUnresolved"/> or, without a readable report,
+/// <see cref="PlatformCommandAnswer.PreviousRequestNeedsReview"/>.</item>
 /// <item>The request does not read back: the provider queues the write. An accepted write becomes <c>Unknown</c> with
 /// the provider's request id and its first verification read 15 seconds later; the Worker verifies it
 /// (<see cref="PlatformCommandVerifier"/>). A write without a usable request id can never be verified: it becomes
@@ -96,9 +101,13 @@ public sealed partial class PlatformCommandService
         if (RefuseConnection(connection) is { } changed)
             return new PlatformPriceCommandResult(changed.Answer);
 
-        // An earlier price request of the product that is still under way answers: no second queued write.
-        if (await UnderWayPriceCommandAsync(db, connection!, productId, ct).ConfigureAwait(false) is { } underWay)
+        // The product's latest price request of this store decides whether a new one may be written.
+        var previous = await LatestPriceCommandAsync(db, connection!, productId, ct).ConfigureAwait(false);
+
+        // An earlier price request that is still under way answers: no second queued write.
+        if (previous is not null && PlatformCommandWindow.IsInProgress(previous.Status, previous.CreatedAt, previous.NextReadAt, Now()))
         {
+            var underWay = previous;
             if (underWay.TargetPrice == targetPrice)
             {
                 _logger.LogInformation(
@@ -116,6 +125,18 @@ public sealed partial class PlatformCommandService
         }
 
         var context = connection!.ToProviderContext(_secretManager);
+
+        // An earlier request whose verification window ended without a result may still be queued at the provider: the
+        // end of Wasla's window is not the end of the provider's request. Its report is read once, read-only; only a
+        // request the provider finished lets a new price be written. Nothing is ever resent.
+        PlatformCommand? appliedBefore = null;
+        if (previous is { Status: PlatformCommandStatus.Unknown or PlatformCommandStatus.Sending })
+        {
+            var settled = await SettlePreviousPriceAsync(db, previous, clients.Value.Price, context, ct).ConfigureAwait(false);
+            if (settled.Refusal is { } previousRefusal)
+                return await PriceResultForAsync(db, previous, isRepeat: false, previousRefusal, ct).ConfigureAwait(false);
+            appliedBefore = settled.Applied;
+        }
 
         // 4a. The branch: without a store and supplier, or a lookup that finds the store, nothing is sent. Without the
         //     store as restaurantId Trendyol GO applies a price to every restaurant of the supplier.
@@ -151,6 +172,10 @@ public sealed partial class PlatformCommandService
                 connection!.Id);
             return new PlatformPriceCommandResult(PlatformCommandAnswer.ProductNotFound);
         }
+
+        // The earlier request's item succeeded and this read, made after that report, shows its price: it is verified now.
+        if (appliedBefore is not null && check.Price == appliedBefore.TargetPrice)
+            await VerifyPreviousPriceAsync(db, appliedBefore, check.Price!.Value, checkedAt, ct).ConfigureAwait(false);
 
         if (check.Price == targetPrice)
         {
@@ -221,11 +246,8 @@ public sealed partial class PlatformCommandService
         return await PriceResultForAsync(db, command, isRepeat: true, PlatformCommandAnswer.CommandRecorded, ct).ConfigureAwait(false);
     }
 
-    /// <summary>
-    /// The product's latest price command of the connection's current store while it is under way as the screens follow
-    /// it (<see cref="PlatformCommandWindow.IsInProgress"/>): being sent, or awaiting a verification read that is due.
-    /// </summary>
-    private async Task<PlatformCommand?> UnderWayPriceCommandAsync(TenantDbContext db, PlatformConnection connection, string productId, CancellationToken ct)
+    /// <summary>The product's latest price command of the connection's current store, or null when it has none.</summary>
+    private static async Task<PlatformCommand?> LatestPriceCommandAsync(TenantDbContext db, PlatformConnection connection, string productId, CancellationToken ct)
     {
         var latest = await db.PlatformCommands
             .AsNoTracking()
@@ -237,11 +259,136 @@ public sealed partial class PlatformCommandService
             .FirstOrDefaultAsync(ct)
             .ConfigureAwait(false);
 
-        return latest is not null
-               && OrderStoreIdentity.SameStore(latest.StoreIdSnapshot, latest.SupplierIdSnapshot, connection)
-               && PlatformCommandWindow.IsInProgress(latest.Status, latest.CreatedAt, latest.NextReadAt, Now())
+        return latest is not null && OrderStoreIdentity.SameStore(latest.StoreIdSnapshot, latest.SupplierIdSnapshot, connection)
             ? latest
             : null;
+    }
+
+    /// <summary>
+    /// What became of an earlier price request whose result Wasla never saw, read once from the provider's report under
+    /// its stored request id. Only reads: it never sends a write.
+    /// <list type="bullet">
+    /// <item>No request id (the write timed out, failed, or its request stopped before recording one), or a report the
+    /// provider no longer has: <see cref="PlatformCommandAnswer.PreviousRequestNeedsReview"/>. Wasla cannot tell whether
+    /// it is still queued; the operator checks the seller panel.</item>
+    /// <item>Still in progress, no item yet, a status the client does not recognize, or a report that could not be read
+    /// now: <see cref="PlatformCommandAnswer.PreviousRequestUnresolved"/>.</item>
+    /// <item>The item failed: the earlier command becomes <c>Failed (ItemRejected)</c>, and the new price goes on.</item>
+    /// <item>The item succeeded: the new price goes on; the earlier command is verified if the next menu read shows its
+    /// price.</item>
+    /// </list>
+    /// </summary>
+    private async Task<(PlatformCommandAnswer? Refusal, PlatformCommand? Applied)> SettlePreviousPriceAsync(
+        TenantDbContext db,
+        PlatformCommand previous,
+        IPlatformProductPriceClient priceClient,
+        ProviderConnectionContext context,
+        CancellationToken ct)
+    {
+        if (previous.ProviderRequestId is not { } requestId)
+            return (RefusePrevious(previous, PlatformCommandAnswer.PreviousRequestNeedsReview, "PlatformCommand.Previous.NoRequestId"), null);
+
+        PlatformCallResult<PlatformPriceRequestState> report;
+        try
+        {
+            report = await priceClient.ReadPriceRequestAsync(context, requestId, previous.ProviderTargetId, ct).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
+        {
+            _logger.LogWarning(ex, "Platform price command: the earlier request's report could not be read. CommandId={CommandId}", previous.Id);
+            return (RefusePrevious(previous, PlatformCommandAnswer.PreviousRequestUnresolved, "PlatformCommand.Previous.Exception"), null);
+        }
+
+        if (!report.IsSuccess)
+        {
+            // A refusal of the read itself (a 404 for a report past its four hours, another 4xx, a plain-text 404) means the
+            // provider no longer answers for it; a timeout, 5xx, 429 or 401/403 only means it could not be read now.
+            var gone = report.Outcome is PlatformCallOutcome.Rejected or PlatformCallOutcome.NotSupported;
+            return (RefusePrevious(
+                previous,
+                gone ? PlatformCommandAnswer.PreviousRequestNeedsReview : PlatformCommandAnswer.PreviousRequestUnresolved,
+                DetailKey("Previous.Request", report.Call)), null);
+        }
+
+        switch (report.Value.Item)
+        {
+            case PlatformPriceItemOutcome.Failed:
+                await RejectPreviousPriceAsync(db, previous, ct).ConfigureAwait(false);
+                return (null, null);
+            case PlatformPriceItemOutcome.Succeeded:
+                _logger.LogInformation(
+                    "Platform price command: the earlier request was applied by the provider; the new price goes on. CommandId={CommandId} ConnectionId={ConnectionId}",
+                    previous.Id,
+                    previous.ConnectionId);
+                return (null, previous);
+            default:
+                return (RefusePrevious(previous, PlatformCommandAnswer.PreviousRequestUnresolved, $"PlatformCommand.Previous.{report.Value.Progress}.{report.Value.Item}"), null);
+        }
+    }
+
+    private PlatformCommandAnswer RefusePrevious(PlatformCommand previous, PlatformCommandAnswer answer, string detail)
+    {
+        _logger.LogWarning(
+            "Platform price command refused: the earlier price request of the product has no known result ({Answer}, {Detail}); nothing is sent. CommandId={CommandId} ConnectionId={ConnectionId}",
+            answer,
+            detail,
+            previous.Id,
+            previous.ConnectionId);
+        return answer;
+    }
+
+    /// <summary>The provider reported the earlier request's item failed: Unknown → Failed (ItemRejected), as the Worker would record it.</summary>
+    private async Task RejectPreviousPriceAsync(TenantDbContext db, PlatformCommand previous, CancellationToken ct)
+    {
+        var nowUtc = Now();
+        await using var tx = await db.Database.BeginTransactionAsync(ct).ConfigureAwait(false);
+        var rows = await db.PlatformCommands
+            .Where(c => c.Id == previous.Id && c.Status == PlatformCommandStatus.Unknown)
+            .ExecuteUpdateAsync(s => s
+                .SetProperty(c => c.Status, PlatformCommandStatus.Failed)
+                .SetProperty(c => c.Outcome, PlatformCommandOutcomes.ItemRejected)
+                .SetProperty(c => c.LastError, "PlatformCommand.Previous.Request.ItemFailed")
+                .SetProperty(c => c.NextReadAt, (DateTime?)null)
+                .SetProperty(c => c.LockedUntil, (DateTime?)null)
+                .SetProperty(c => c.UpdatedAt, nowUtc), ct)
+            .ConfigureAwait(false);
+        if (rows > 0)
+        {
+            await PlatformCommandTargets
+                .MarkLatestPriceAsync(db, previous, PlatformTargetReconciliation.Failed, null, default, nowUtc, ct)
+                .ConfigureAwait(false);
+        }
+
+        await tx.CommitAsync(ct).ConfigureAwait(false);
+        _logger.LogInformation(
+            "Platform price command: the earlier request's item was refused by the provider; it is recorded Failed and the new price goes on. CommandId={CommandId} ConnectionId={ConnectionId}",
+            previous.Id,
+            previous.ConnectionId);
+    }
+
+    /// <summary>The earlier request's item succeeded and a later menu read shows its price: Unknown → Verified.</summary>
+    private async Task VerifyPreviousPriceAsync(TenantDbContext db, PlatformCommand previous, decimal price, DateTime readAt, CancellationToken ct)
+    {
+        await using var tx = await db.Database.BeginTransactionAsync(ct).ConfigureAwait(false);
+        var rows = await db.PlatformCommands
+            .Where(c => c.Id == previous.Id && c.Status == PlatformCommandStatus.Unknown)
+            .ExecuteUpdateAsync(s => s
+                .SetProperty(c => c.Status, PlatformCommandStatus.Verified)
+                .SetProperty(c => c.Outcome, PlatformCommandOutcomes.Verified)
+                .SetProperty(c => c.ReadBackPrice, price)
+                .SetProperty(c => c.ReadBackAt, readAt)
+                .SetProperty(c => c.NextReadAt, (DateTime?)null)
+                .SetProperty(c => c.LockedUntil, (DateTime?)null)
+                .SetProperty(c => c.UpdatedAt, readAt), ct)
+            .ConfigureAwait(false);
+        if (rows > 0)
+        {
+            await PlatformCommandTargets
+                .MarkLatestPriceAsync(db, previous, PlatformTargetReconciliation.InSync, price, readAt, readAt, ct)
+                .ConfigureAwait(false);
+        }
+
+        await tx.CommitAsync(ct).ConfigureAwait(false);
     }
 
     /// <summary>

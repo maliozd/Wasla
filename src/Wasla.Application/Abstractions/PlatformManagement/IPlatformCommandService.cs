@@ -131,7 +131,20 @@ public enum PlatformCommandAnswer
     /// Price requests: an earlier price request of the same product still awaits verification and asks for another price.
     /// Nothing was recorded or sent; a request for the same price gets that earlier command instead.
     /// </summary>
-    TargetCommandUnderWay = 11
+    TargetCommandUnderWay = 11,
+
+    /// <summary>
+    /// Price requests: the product's earlier price request ended Wasla's verification window without a result, and its
+    /// report, read once, shows it still in progress or could not be read now. It may still be applied, so nothing was
+    /// recorded or sent; a later request reads the report again.
+    /// </summary>
+    PreviousRequestUnresolved = 12,
+
+    /// <summary>
+    /// Price requests: the product's earlier price request has no result Wasla can read: it has no request id, or the
+    /// provider no longer answers for it. Nothing was recorded or sent; the operator checks the seller panel.
+    /// </summary>
+    PreviousRequestNeedsReview = 13
 }
 
 /// <summary>
