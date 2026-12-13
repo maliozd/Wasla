@@ -125,8 +125,10 @@ public sealed class AccountAuthenticationBackoffSqlServerTests : IClassFixture<S
     [Fact]
     public async Task ConcurrentAttemptsOnThreeProcesses_NeverGetMoreThanTheFreeFailures()
     {
+        // The locks across processes are tested here, not the time limits: with the production limits a machine slow
+        // enough that a check's start takes over 2 seconds lets that check run under the network limit only.
         const int attempts = 30;
-        var (web1, web2, api) = await StartInstancesAsync();
+        var (web1, web2, api) = await StartInstancesAsync(RaceTimeouts);
         var owner = web1.SeedUser(_storage!.AlphaId, "owner@alpha.test", UserRole.Owner);
 
         // Every attempt from its own client and network, prepared first, then sent at once.
@@ -582,11 +584,15 @@ public sealed class AccountAuthenticationBackoffSqlServerTests : IClassFixture<S
         }, Ct);
         var decisions = await RaceAsync(160, i => WithStoreAsync($"Beside{i % 8}", o => o.MaxFailureRecords = 10_000,
             store => store.FailAsync(AuthenticationAccount.Tenant(Alpha, $"beside{i}@random.test"), $"203.0.113.{i % 200}", Ct)));
-        await cleanup;
+        var deletedBeside = await cleanup;
 
-        // A deadlock would surface as an unavailable check. Under heavy load a check may find the insert lock busy for
-        // longer than InsertLockTimeout and then keep no new record (by design), so the count is a bound, not exact.
+        // A deadlock would surface as an unavailable check. Cleanup beside the inserts deleted only expired rows; a round
+        // that found the insert lock busy for its whole wait ended early by design, so one more round, now alone,
+        // finishes the job. Every live row the inserts wrote is still there.
         Assert.All(decisions, d => Assert.Equal(AccountBackoffOutcome.Allowed, d.Outcome));
+        await using (var last = _db.Open("CleanupAfter"))
+            deletedBeside += (await new AuthenticationBackoffCleanup(last, TimeProvider.System, NullLogger<AuthenticationBackoffCleanup>.Instance).RunOnceAsync(Ct)).Failures;
+        Assert.Equal(1_500, deletedBeside);
         await using var inspector = _db.Open("Inspector");
         Assert.False(await inspector.AuthenticationFailureCounters.AnyAsync(c => c.ExpiresAtUtc <= now, Ct));
         Assert.InRange(await inspector.AuthenticationFailureCounters.CountAsync(Ct), 1, 320);
@@ -594,19 +600,19 @@ public sealed class AccountAuthenticationBackoffSqlServerTests : IClassFixture<S
 
     // --- Helpers ------------------------------------------------------------------------------------
 
-    private async Task<(TenantSessionWebHost Web1, TenantSessionWebHost Web2, TenantSessionApiHost Api)> StartInstancesAsync()
+    private async Task<(TenantSessionWebHost Web1, TenantSessionWebHost Web2, TenantSessionApiHost Api)> StartInstancesAsync(StoreTimeouts? timeouts = null)
     {
         _storage = new TenantSessionStorage();
-        var web1 = await StartWebAsync("Web1");
-        var web2 = await StartWebAsync("Web2");
-        var api = await TenantSessionApiHost.StartAsync(web1, _storage.Keys, Configuration(), services => UseBackoff(services, _db.Options("Api")));
+        var web1 = await StartWebAsync("Web1", timeouts);
+        var web2 = await StartWebAsync("Web2", timeouts);
+        var api = await TenantSessionApiHost.StartAsync(web1, _storage.Keys, Configuration(), services => UseBackoff(services, _db.Options("Api"), timeouts));
         _hosts.Add(api);
         return (web1, web2, api);
     }
 
-    private async Task<TenantSessionWebHost> StartWebAsync(string instance)
+    private async Task<TenantSessionWebHost> StartWebAsync(string instance, StoreTimeouts? timeouts = null)
     {
-        var web = await TenantSessionWebHost.StartAsync(_storage!.Keys, Configuration(), services => UseBackoff(services, _db.Options(instance)), storage: _storage);
+        var web = await TenantSessionWebHost.StartAsync(_storage!.Keys, Configuration(), services => UseBackoff(services, _db.Options(instance), timeouts), storage: _storage);
         _hosts.Add(web);
         return web;
     }
@@ -616,7 +622,7 @@ public sealed class AccountAuthenticationBackoffSqlServerTests : IClassFixture<S
         RateLimitTestConfig.Limits(60).TrustingLoopbackProxy().With("AuthenticationBackoff:FirstCooldown", "00:10:00");
 
     /// <summary>The probe, and the backoff on the given CentralDb, as this host's own process would have them.</summary>
-    private void UseBackoff(IServiceCollection services, DbContextOptions<CentralDbContext> central)
+    private void UseBackoff(IServiceCollection services, DbContextOptions<CentralDbContext> central, StoreTimeouts? timeouts = null)
     {
         _probe.Register(services);
         services.RemoveAll<IAccountAuthenticationBackoff>();
@@ -625,7 +631,10 @@ public sealed class AccountAuthenticationBackoffSqlServerTests : IClassFixture<S
             provider.GetRequiredService<AccountAuthenticationBackoffKey>(),
             provider.GetRequiredService<IOptions<AccountAuthenticationBackoffOptions>>(),
             TimeProvider.System,
-            provider.GetRequiredService<ILogger<CentralDbAccountAuthenticationBackoff>>()));
+            provider.GetRequiredService<ILogger<CentralDbAccountAuthenticationBackoff>>())
+        {
+            Timeouts = timeouts ?? StoreTimeouts.Default
+        });
     }
 
     private CentralDbAccountAuthenticationBackoff Store(

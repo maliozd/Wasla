@@ -109,8 +109,6 @@ internal sealed class CentralDbAccountAuthenticationBackoff : IAccountAuthentica
         ILogger<CentralDbAccountAuthenticationBackoff> logger)
     {
         _central = new CentralDbContext(centralOptions);
-        // A backstop: each step is also cancelled after its own time limit.
-        _central.Database.SetCommandTimeout(VerdictTimeout);
         _keys = new AccountAuthenticationBackoffKeys(key.Value);
         _options = options.Value;
         _time = time;
@@ -125,6 +123,8 @@ internal sealed class CentralDbAccountAuthenticationBackoff : IAccountAuthentica
         using var step = CancellationTokenSource.CreateLinkedTokenSource(ct);
         step.CancelAfter(Timeouts.Begin);
         var token = step.Token;
+        // A backstop for each command; the step itself is cancelled at the same limit.
+        _central.Database.SetCommandTimeout(Timeouts.Begin);
 
         try
         {
@@ -189,6 +189,7 @@ internal sealed class CentralDbAccountAuthenticationBackoff : IAccountAuthentica
     {
         using var step = new CancellationTokenSource(Timeouts.Verdict);
         var token = step.Token;
+        _central.Database.SetCommandTimeout(Timeouts.Verdict);
         try
         {
             _central.ChangeTracker.Clear();
@@ -221,6 +222,7 @@ internal sealed class CentralDbAccountAuthenticationBackoff : IAccountAuthentica
     {
         using var step = new CancellationTokenSource(Timeouts.Verdict);
         var token = step.Token;
+        _central.Database.SetCommandTimeout(Timeouts.Verdict);
         try
         {
             _central.ChangeTracker.Clear();
@@ -283,6 +285,7 @@ internal sealed class CentralDbAccountAuthenticationBackoff : IAccountAuthentica
     {
         using var step = new CancellationTokenSource(Timeouts.Verdict);
         var token = step.Token;
+        _central.Database.SetCommandTimeout(Timeouts.Verdict);
         try
         {
             _central.ChangeTracker.Clear();

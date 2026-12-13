@@ -38,6 +38,9 @@ internal static class CentralTransactionLock
 
         await using var command = central.Database.GetDbConnection().CreateCommand();
         command.Transaction = transaction.GetDbTransaction();
+        // The command must outlast the lock wait, or a long wait would end as a command timeout instead of a result.
+        // Waits shorter than the provider's default keep that default.
+        command.CommandTimeout = Math.Max(command.CommandTimeout, (int)Math.Min(Math.Ceiling(timeout.TotalSeconds) + 5, int.MaxValue));
         command.CommandText =
             "DECLARE @result int; " +
             "EXEC @result = sys.sp_getapplock @Resource = @resource, @LockMode = N'Exclusive', " +
