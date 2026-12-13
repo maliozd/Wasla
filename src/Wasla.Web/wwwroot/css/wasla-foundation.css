@@ -2133,8 +2133,10 @@ body.wasla-tenant.wasla-app.wasla-tenant-shell .wasla-connections {
   animation: wasla-branch-spin 0.9s linear infinite;
 }
 
-/* On a narrow branch Refresh keeps its icon only, beside the title; its accessible name stays (aria-label). */
-@container (max-width: 30rem) {
+/* On a very narrow card Refresh keeps its icon only, beside the title; its accessible name stays (aria-label). The card is
+   its own container, so the panel beside the platforms list (about 25rem) and a phone still show the words: the one
+   "Refresh status" of the page. */
+@container (max-width: 20rem) {
   .wasla-branch-card__refresh {
     min-width: 2.75rem;
     min-height: 2.75rem;
@@ -2720,4 +2722,155 @@ body.wasla-tenant.wasla-app.wasla-tenant-shell .wasla-connections {
   .wasla-branch-others {
     padding-inline: var(--wasla-space-4);
   }
+}
+
+/* Figma Öneri 1, first slice (Ö1-D1). On a wide page the platforms list and the week lead, and the branch's card stands
+   beside them as the panel of the selected platform. A phone shows the card first, then the week and the menu entry; the
+   list only repeats the card there, so it is not shown. The card is a container of its own, so the rules inside it
+   measure the panel, not the whole row. */
+.wasla-platform-management {
+  container: wasla-store / inline-size;
+}
+
+.wasla-branch-card {
+  container-type: inline-size;
+}
+
+.wasla-branch-list {
+  display: none;
+  min-width: 0;
+  overflow: hidden;
+}
+
+@container wasla-store (min-width: 60rem) {
+  .wasla-platform-management .wasla-branch {
+    grid-template-columns: minmax(0, 1fr) minmax(20rem, 25rem);
+    grid-template-areas:
+      "list card"
+      "more card";
+    align-items: start;
+  }
+
+  .wasla-platform-management .wasla-branch-list {
+    display: block;
+    grid-area: list;
+  }
+
+  .wasla-platform-management .wasla-branch-card {
+    grid-area: card;
+  }
+
+  .wasla-platform-management .wasla-branch__more {
+    grid-area: more;
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.wasla-branch-list__table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.wasla-branch-list__table thead th {
+  padding: 0.7rem var(--wasla-space-5);
+  border-block-end: 1px solid var(--wasla-border);
+  color: var(--wasla-text-secondary);
+  font-size: 0.78rem;
+  font-weight: 600;
+  text-align: start;
+  white-space: nowrap;
+}
+
+.wasla-branch-list__row > th,
+.wasla-branch-list__row > td {
+  padding: var(--wasla-space-4) var(--wasla-space-5);
+  border-block-end: 1px solid var(--wasla-border);
+  vertical-align: top;
+}
+
+/* The selected platform: a tint and the panel beside it; aria-current says it to assistive technology. */
+.wasla-branch-list__row.is-current > * {
+  background: color-mix(in srgb, var(--wasla-accent) 8%, transparent);
+}
+
+.wasla-branch-list__platform {
+  min-width: 9rem;
+  color: var(--wasla-text);
+  font-weight: 650;
+  text-align: start;
+}
+
+.wasla-branch-list__name,
+.wasla-branch-list__branch,
+.wasla-branch-list__badges,
+.wasla-branch-list__time {
+  display: block;
+}
+
+.wasla-branch-list__branch,
+.wasla-branch-list__time {
+  margin-block-start: 0.2rem;
+  color: var(--wasla-text-secondary);
+  font-size: 0.8rem;
+  font-weight: 400;
+  overflow-wrap: break-word;
+}
+
+.wasla-branch-list__badges:empty {
+  display: none;
+}
+
+.wasla-branch-list__badges {
+  margin-block-start: 0.35rem;
+}
+
+.wasla-branch-list__badges > .badge {
+  margin-inline-end: 0.25rem;
+}
+
+/* The status copied from the card, at the size of a table cell. */
+.wasla-branch-list__status.wasla-branch-state {
+  gap: 0.4rem;
+  font-size: 0.875rem;
+  font-weight: 650;
+  letter-spacing: 0;
+}
+
+.wasla-branch-list__status.wasla-branch-state::before {
+  inline-size: 0.55rem;
+  block-size: 0.55rem;
+}
+
+.wasla-branch-list__today-head,
+.wasla-branch-list__today {
+  text-align: end;
+}
+
+.wasla-branch-list__today {
+  color: var(--wasla-text);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.wasla-branch-list__note {
+  margin: 0;
+  padding: var(--wasla-space-3) var(--wasla-space-5) var(--wasla-space-4);
+  color: var(--wasla-text-secondary);
+  font-size: 0.8125rem;
+  line-height: 1.45;
+}
+
+/* The week as a table with its column names, one column per platform (this slice reads one). */
+.wasla-branch-hours__table thead th {
+  border-block-end: 1px solid var(--wasla-border);
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.wasla-branch-hours__table thead th:last-child {
+  text-align: end;
+}
+
+.wasla-branch-hours__table tbody tr:not(:last-child) > * {
+  border-block-end: 1px solid color-mix(in srgb, var(--wasla-border) 70%, transparent);
 }

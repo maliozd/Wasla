@@ -69,6 +69,13 @@ public static class PlatformCommandBadges
         return badges;
     }
 
+    /// <summary>
+    /// The badges of a request that is still followed (Figma Ö1, "Takipteki istekler"): being sent, awaiting verification or
+    /// an uncertain result. The menu screen's script keeps the same list.
+    /// </summary>
+    public static bool IsFollowed(PlatformCommandBadgeKind kind) =>
+        kind is PlatformCommandBadgeKind.Verifying or PlatformCommandBadgeKind.AwaitingVerification or PlatformCommandBadgeKind.ResultUncertain;
+
     public static PlatformCommandBadge Badge(PlatformCommandBadgeKind kind) => kind switch
     {
         PlatformCommandBadgeKind.Verifying => new(kind, PlatformCommandText.BadgeVerifying, "text-bg-info"),

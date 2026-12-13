@@ -10,8 +10,9 @@
 //   Open posts the card's form at once; Close asks first in the shared confirmation dialog (wasla-confirm.js). The form
 //   carries the idempotency key the server rendered, so a repeated post of the same form is one command.
 //   The server answers HTML: a read replaces the card's body, a command its status region. The working hours that come
-//   with a body move into their own card beside the menu entry. The listeners live on the page root and are added once,
-//   so replacing a card's content never adds another.
+//   with a body move into their own card below the platforms list, and the list's row is copied from the card, as text,
+//   after every change (Figma Ö1-D1). The listeners live on the page root and are added once, so replacing a card's
+//   content never adds another.
 //   Every sentence comes from window.waslaPlatformBranchOptions.messages (SharedResource); none is written here.
 (function (global) {
   "use strict";
@@ -78,7 +79,67 @@
   }
 
   function contentChanged(card) {
+    syncRow(card);
     stateOf(card).watchers.forEach(function (watcher) { watcher(); });
+  }
+
+  function text(el) {
+    return el ? el.textContent.replace(/\s+/g, " ").trim() : "";
+  }
+
+  // The platforms list beside the card (Figma Ö1-D1) repeats what the card shows: the branch's name, the status the
+  // platform showed with its read time, the request's badges and today's working hours. It is copied from the card after
+  // every change, as text, so the list never says more than the card; the branch's action stays in the card alone.
+  function syncRow(card) {
+    const row = card.querySelector("[data-branch-row-state]");
+    if (!row) return;
+    const name = card.querySelector("[data-branch-row-name]");
+    const badges = card.querySelector("[data-branch-row-badges]");
+    const time = card.querySelector("[data-branch-row-time]");
+    const today = card.querySelector("[data-branch-row-today]");
+    const status = card.querySelector("[data-branch-status]");
+
+    if (name) name.textContent = text(card.querySelector("[data-branch-name]"));
+
+    const observed = status ? status.querySelector("[data-branch-observed]") : null;
+    if (observed) {
+      row.className = "wasla-branch-list__status " + observed.className;
+      row.textContent = text(observed);
+    } else {
+      // No status region: the first read failed. The list says nothing the card does not.
+      row.className = "wasla-branch-list__status";
+      row.textContent = "";
+    }
+
+    if (time) {
+      const at = status ? status.querySelector("[data-branch-observed-at], [data-branch-never-read]") : null;
+      time.textContent = text(at);
+    }
+
+    if (badges) {
+      badges.replaceChildren();
+      if (status) {
+        status.querySelectorAll("[data-command-badge]").forEach(function (badge) {
+          const copy = document.createElement("span");
+          copy.className = badge.className;
+          copy.textContent = text(badge);
+          badges.appendChild(copy);
+        });
+      }
+    }
+
+    if (today) {
+      const day = card.querySelector("[data-branch-hours-slot] [aria-current=\"date\"]");
+      const cell = day ? day.closest("tr") && day.closest("tr").querySelector("td") : null;
+      today.textContent = cell ? text(cell) : (today.getAttribute("data-empty") || "");
+    }
+  }
+
+  function format(template, values) {
+    return String(template || "").replace(/\{(\d+)\}/g, function (_, index) {
+      const value = values[Number(index)];
+      return value === undefined || value === null ? "" : String(value);
+    });
   }
 
   // The working hours arrive with the branch's body but are shown in their own card beside the menu entry: whenever the
@@ -144,6 +205,7 @@
     const part = parse(html);
     if (!part || !body) {
       showProblem(body, failure);
+      syncRow(card);
       announce(failure);
       // The card still shows its last region: a command it was following is followed on.
       follow(card);
@@ -339,6 +401,14 @@
     return (name && name.textContent.trim()) || card.getAttribute("data-platform-name") || "";
   }
 
+  // The confirmation's title names the platform and, when the platform reported it, the branch's real name.
+  function closeTitle(card) {
+    const platform = card.getAttribute("data-platform-name") || "";
+    const name = card.querySelector("[data-branch-name]");
+    const branch = name ? name.textContent.trim() : "";
+    return branch ? format(messages.closeTitle, [platform, branch]) : format(messages.closeTitlePlatform, [platform]);
+  }
+
   async function confirmClose(card) {
     const state = stateOf(card);
     const confirm = global.WaslaConfirm;
@@ -348,7 +418,7 @@
     let confirmed = false;
     try {
       confirmed = await confirm.ask({
-        title: messages.closeTitle,
+        title: closeTitle(card),
         body: messages.closeBody,
         confirmLabel: messages.closeConfirm,
         confirmClass: "btn-danger",
