@@ -93,6 +93,16 @@ public sealed class AesSecretManager : ISecretManager
         _ = GetMasterKeyOrThrow();
     }
 
+    /// <summary>
+    /// A 32-byte key for <paramref name="purpose"/>, derived from the master key with HKDF-SHA256, so that a purpose
+    /// never uses the encryption key itself and every process with the same master key derives the same key.
+    /// </summary>
+    internal static byte[] DeriveKey(string purpose) => DeriveKey(GetMasterKeyOrThrow(), purpose);
+
+    /// <summary>The derivation of <see cref="DeriveKey(string)"/> from a given master key.</summary>
+    internal static byte[] DeriveKey(byte[] masterKey, string purpose) =>
+        HKDF.DeriveKey(HashAlgorithmName.SHA256, masterKey, KeySizeBytes, info: System.Text.Encoding.UTF8.GetBytes(purpose));
+
     private static byte[] GetMasterKeyOrThrow()
     {
         var base64 = Environment.GetEnvironmentVariable(MasterKeyEnvVarName);

@@ -97,6 +97,8 @@ internal sealed class TenantSessionApiHost : IAsyncDisposable
         services.Configure<RequestDiagnosticsOptions>(options => options.LogRequestCompletion = false);
         services.AddWaslaApiTenantAuthentication(CookieSecurePolicy.Always);
         services.AddWaslaApiAuthenticationRateLimiting(builder.Configuration);
+        // The account backoff key Web and Api derive from ENCRYPTION_MASTER_KEY, which CI does not have.
+        Wasla.UnitTests.Auth.BackoffTestKey.Use(services);
         services.AddWaslaTrustedProxies(builder.Configuration);
         services.AddWaslaTenantHostMissCache(builder.Configuration);
         services.AddControllers();

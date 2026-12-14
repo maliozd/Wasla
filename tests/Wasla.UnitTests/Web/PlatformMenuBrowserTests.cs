@@ -1186,18 +1186,18 @@ public sealed class PlatformMenuBrowserTests
     }
 
     /// <summary>
-    /// The menu screen's colour hierarchy, a trial on this screen only (owner's reference of 2026-12-13). The list is a card
-    /// apart from the canvas and a category's heading sits darker than its rows. What is chosen takes the soft orange: the
-    /// "Show" chip with an orange edge, the product shown in the details with the accent edge at the reading start (the
-    /// details carry an accent line on top), and this screen's sidebar item, while the Dashboard's item keeps the
-    /// warm stone of the light theme. Take off sale is not filled orange; text on these surfaces keeps 4.5:1; keyboard focus
-    /// on the chosen row's name is a solid ring at least 3:1 on the soft orange.
+    /// The menu screen's colour hierarchy (owner's reference of 2026-12-13). The list is a card apart from the canvas and a
+    /// category's heading sits darker than its rows. The product shown in the details takes the shared selection colour
+    /// (#FFF4E8 in the light theme, 2026-12-14) with the accent edge at the reading start (the details carry an accent line
+    /// on top); the chosen "Show" chip keeps the soft orange with an orange edge. The selected sidebar item takes the same
+    /// selection colour here and on the Dashboard. Take off sale is not filled orange; text on these surfaces keeps 4.5:1;
+    /// keyboard focus on the chosen row's name and on its action is a solid ring at least 3:1 on the selection colour.
     /// </summary>
     [Theory]
     [InlineData("tr-TR", "light", 1440)]
     [InlineData("ar-SA", "light", 1440)]
     [InlineData("tr-TR", "dark", 390)]
-    public async Task WhatIsChosen_TakesTheSoftOrange_OnTheMenuScreenOnly_AndCategoriesSitDarkerThanTheirRows(string culture, string theme, int width)
+    public async Task WhatIsChosen_TakesTheSelectionColour_AndCategoriesSitDarkerThanTheirRows(string culture, string theme, int width)
     {
         var ct = TestContext.Current.CancellationToken;
         var label = $"{culture} {theme} {width}px";
@@ -1210,13 +1210,16 @@ public sealed class PlatformMenuBrowserTests
         const string Resolve = "const resolve = v => { const p = document.createElement('i'); p.style.color = 'var(' + v + ')'; document.body.appendChild(p); const c = getComputedStyle(p).color; p.remove(); return c; };";
         const string Sidebar = "getComputedStyle(document.querySelector('.wasla-sidebar-nav-main .nav-link.active')).backgroundColor";
 
-        // ---- Another screen: its sidebar item keeps the warm stone (light) ------------------------------------------
+        // ---- Another screen: its sidebar item takes the same selection colour ----------------------------------------
         var neighbour = await browser.EvaluateAsync<JsonElement>($$"""
-            (() => { {{Resolve}} return { bg: {{Sidebar}}, stone: resolve('--wasla-sidebar-selected-bg'), soft: resolve('--wasla-accent-soft') }; })()
+            (() => { {{Resolve}} return { bg: {{Sidebar}}, selected: resolve('--wasla-selected-bg'), soft: resolve('--wasla-accent-soft') }; })()
             """, ct);
-        Assert.Equal(neighbour.GetProperty("stone").GetString(), neighbour.GetProperty("bg").GetString());
+        Assert.Equal(neighbour.GetProperty("selected").GetString(), neighbour.GetProperty("bg").GetString());
         if (theme == "light")
+        {
+            Assert.Equal("rgb(255, 244, 232)", neighbour.GetProperty("bg").GetString());
             Assert.NotEqual(neighbour.GetProperty("soft").GetString(), neighbour.GetProperty("bg").GetString());
+        }
 
         // ---- The menu screen, with a product chosen -----------------------------------------------------------------
         await browser.NavigateAsync(new Uri(host.BaseAddress, path), ct);
@@ -1238,7 +1241,7 @@ public sealed class PlatformMenuBrowserTests
             (() => {
               {{TenantDarkModeBrowserTests.Library}}
               {{Resolve}}
-              const soft = resolve('--wasla-accent-soft'), accent = resolve('--wasla-accent');
+              const soft = resolve('--wasla-accent-soft'), selected = resolve('--wasla-selected-bg'), accent = resolve('--wasla-accent');
               const contrast = el => ratio(parse(getComputedStyle(el).color), behind(el));
               const row = document.querySelector('[data-product-id="p-soup"]');
               const other = document.querySelector('[data-product-id="p-icli"]');
@@ -1248,13 +1251,13 @@ public sealed class PlatformMenuBrowserTests
               const takeOff = row.querySelector('[data-product-action="passive"]');
               const edge = getComputedStyle(row).boxShadow;
               return {
-                row: getComputedStyle(row).backgroundColor === soft,
+                row: getComputedStyle(row).backgroundColor === selected,
                 edge: edge.startsWith(accent) && edge.includes(document.documentElement.dir === 'rtl' ? ' -3px ' : ' 3px ') && edge.endsWith('inset'),
                 headDarker: lum(behind(head)) < lum(behind(other)),
                 cardApart: getComputedStyle(table).backgroundColor !== getComputedStyle(document.body).backgroundColor,
                 chip: getComputedStyle(chip).backgroundColor === soft && getComputedStyle(chip).borderColor === accent,
-                sidebar: {{Sidebar}} === soft,
-                takeOff: !takeOff.hidden && ![accent, soft].includes(getComputedStyle(takeOff).backgroundColor),
+                sidebar: {{Sidebar}} === selected,
+                takeOff: !takeOff.hidden && ![accent, soft, selected].includes(getComputedStyle(takeOff).backgroundColor),
                 detailLine: getComputedStyle(document.querySelector('[data-detail-content]')).borderTopColor === accent,
                 contrast: Math.min(...[
                   ...row.querySelectorAll('[data-product-open], [data-product-price], [data-product-status-label], [data-product-action]:not([hidden]) span'),
@@ -1283,6 +1286,22 @@ public sealed class PlatformMenuBrowserTests
             """, ct);
         Assert.True(focus.GetProperty("onName").GetBoolean() && focus.GetProperty("ring").GetBoolean(), $"{label}: no focus ring on the chosen row's name: {focus}");
         Assert.True(focus.GetProperty("contrast").GetDouble() >= 3, $"{label}: the focus ring is below 3:1 on the chosen row: {focus}");
+
+        // ---- And on the chosen row's own action, one Tab further ------------------------------------------------------
+        await browser.PressKeyAsync("Tab", shift: false, ct);
+        var actionFocus = await browser.EvaluateAsync<JsonElement>($$"""
+            (() => {
+              {{TenantDarkModeBrowserTests.Library}}
+              const e = document.activeElement, s = getComputedStyle(e);
+              return {
+                onAction: e.getAttribute('data-product-action') === 'passive' && e.closest('[data-menu-product]')?.dataset.productId === 'p-soup' && e.matches(':focus-visible'),
+                ring: s.outlineStyle === 'solid' && parseFloat(s.outlineWidth) >= 2,
+                contrast: ratio(parse(s.outlineColor), behind(e.closest('[data-menu-product]')))
+              };
+            })()
+            """, ct);
+        Assert.True(actionFocus.GetProperty("onAction").GetBoolean() && actionFocus.GetProperty("ring").GetBoolean(), $"{label}: no focus ring on the chosen row's action: {actionFocus}");
+        Assert.True(actionFocus.GetProperty("contrast").GetDouble() >= 3, $"{label}: the action's focus ring is below 3:1 on the chosen row: {actionFocus}");
         Assert.Null(host.ServerErrors);
     }
 

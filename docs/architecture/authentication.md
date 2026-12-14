@@ -233,15 +233,15 @@ Wasla.Api does not register the Central Admin scheme, so it neither accepts nor 
 
 ## Credential rate limiting
 
-**Sources:** `src/Wasla.Infrastructure/Security/RateLimiting/` (options, validation, partitions, `Retry-After`, rejection log), `src/Wasla.Web/Security/AuthenticationRateLimit.cs` (Web filter), `src/Wasla.Api/Security/ApiAuthenticationRateLimiting.cs` (Api policy), `src/Wasla.Infrastructure/Security/TrustedProxies.cs` (client address). Added in WAS-90.
+**Sources:** `src/Wasla.Infrastructure/Security/RateLimiting/` (options, validation, partitions, `Retry-After`, rejection logs, `CredentialAttemptLimiter`, the account backoff), `src/Wasla.Application/Abstractions/Auth/IAccountAuthenticationBackoff.cs` (account backoff contract), `src/Wasla.Web/Security/AuthenticationRateLimit.cs` (Web filters), `src/Wasla.Api/Security/ApiAuthenticationRateLimiting.cs` (Api middleware), `src/Wasla.Infrastructure/Security/TrustedProxies.cs` (client address). Added in WAS-90; the failure limit and the account backoff in WAS-99.
 
-Every endpoint that accepts a password is limited:
+Every endpoint that accepts a password has two protections: a limit per client network, and a cooldown per account ([Account backoff](#account-backoff)).
 
 | Endpoint | Policy | Partition | Default limit |
 |----------|--------|-----------|---------------|
-| Web `POST /auth/login` | `auth-tenant-login` | Resolved tenant + client network | 10 attempts per 5 minutes |
-| Web `POST /admin/login` | `auth-central-admin-login` | Client network (on any host) | 5 attempts per 5 minutes |
-| Api `POST /api/auth/validate` | `auth-api-credential-validation` | Resolved tenant + client network | 10 attempts per 5 minutes |
+| Web `POST /auth/login` | `auth-tenant-login` | Resolved tenant + client network | 60 attempts per 5 minutes, at most 10 of them failed |
+| Web `POST /admin/login` | `auth-central-admin-login` | Client network (on any host) | 20 attempts per 5 minutes, at most 5 of them failed |
+| Api `POST /api/auth/validate` | `auth-api-credential-validation` | Resolved tenant + client network | 60 attempts per 5 minutes, at most 10 of them failed |
 
 The same mechanism and configuration section also limit anonymous signup, per client network ([tenancy.md](tenancy.md#signup-abuse-limits), [signup-registration.md](signup-registration.md#limits)):
 
@@ -257,7 +257,7 @@ The same mechanism and configuration section also limit anonymous signup, per cl
 
 Over a draft API limit the answer is `429` with `Retry-After` and the JSON error `Signup.TooManyAttempts`; nothing is read or written. The phone verification limits per draft, per number and for the global SMS volume are counted in CentralDb instead ([signup-registration.md](signup-registration.md#limits)). The public contact form uses it too: `contact-submission` (`POST /contact`, 5 per hour per client network, `AuthenticationRateLimiting:ContactSubmission`); over the limit the form is shown again with status 429 and `Contact.TooManyAttempts`, and nothing is stored or sent. The pilot application form (WAS-217) uses two: `pilot-application` counts every `POST /pilot` (30 per hour per client network, `AuthenticationRateLimiting:PilotApplication`), and `pilot-application-store` counts only valid applications about to be stored and emailed (10 per hour, `AuthenticationRateLimiting:PilotApplicationStore`, taken in the action after validation), so correcting validation errors never uses up the store limit; both answer with the form and `Pilot.TooManyAttempts` ([pilot-applications.md](../operations/pilot-applications.md#abuse-protection)). Outside these policies: the forgot-password POST keeps its own earlier policy (`tenant-forgot-password`, 5 per 10 minutes per host and address); the reset-password POST (which needs a one-time emailed token) and Print Bridge device-token requests have no limit from this section.
 
-**How it counts.** Each policy is a fixed window per partition with no queue. Every attempt counts: a success, a wrong password, an unknown email and an invalid form alike. When the window ends the partition starts again from zero; there is no account lockout and nothing is stored.
+**How it counts.** Each policy is a fixed window per partition. For the three password checks, every attempt uses one of the window's attempts, but only a failed one uses one of its failures: a wrong password, an unknown or inactive email, an invalid form or an error. A successful login uses no failure, so the staff of a restaurant signing in behind one router at a shift change do not use up each other's allowance, while wrong passwords from that network are limited as before (WAS-99; in WAS-90 every attempt counted against one limit of 10, and about ten logins in five minutes, successful ones included, locked the whole restaurant network out for five minutes). Checks still running and confirmed failures are counted apart. A check runs only while the confirmed failures plus the checks still running stay below the failure limit, so even if every running check fails, concurrent attempts never get more failures than the limit. An attempt that finds no room only because other checks are still running is not refused: it waits, in arrival order, for one of them to end, and a check that succeeds hands its place to the next attempt. So thirty people of one restaurant signing in at the same moment all get in, at most ten checks at a time. An attempt still waiting after 10 seconds is refused with `Retry-After: 1`; no more attempts wait than the window has attempts left, and the waiting ones are refused as soon as the window's failures or attempts are used up. An attempt the [account backoff](#account-backoff) refused uses no failure, because no password was checked. The signup, contact and pilot policies count every attempt against their one limit and do not wait. When the window ends the partition starts again from zero; nothing is stored.
 
 **Partitions.** Built only from server-side values:
 
@@ -269,14 +269,15 @@ Partition keys are never sent to the client or logged.
 
 **Where it runs.**
 
-- *Api:* the ASP.NET Core rate-limiting middleware, placed after tenant resolution and before Print Bridge device authentication, session revalidation and authorization. A rejected request reaches no controller, its JSON body is not read, and no tenant database is opened, even when it carries a session cookie.
-- *Web:* an MVC action filter (`[AuthenticationRateLimit]`) on the two login POST actions. It runs after antiforgery validation and model binding and before the action, so a rejected attempt performs no database read and no password verification. A POST with a missing or invalid antiforgery token is still answered `400` first and does not use a permit.
+- *Api:* `ApiCredentialAttemptLimitMiddleware` for endpoints marked `[ApiCredentialAttemptLimit]`, placed after tenant resolution and before Print Bridge device authentication, session revalidation and authorization (where the ASP.NET Core rate-limiting middleware was before WAS-99). A rejected request reaches no controller, its JSON body is not read, and no tenant database is opened, even when it carries a session cookie. The action reports a successful check to it.
+- *Web:* an MVC action filter (`[CredentialAttemptLimit]`) on the two login POST actions. It runs after antiforgery validation and model binding and before the action, so a rejected attempt performs no database read and no password verification. A POST with a missing or invalid antiforgery token is still answered `400` first and does not use an attempt. The signup, contact and pilot actions keep `[AuthenticationRateLimit]`.
 
 **Responses over the limit.**
 
 - *Api:* `429 Too Many Requests` with `Retry-After`, `Cache-Control: no-store` and `{"error":"too_many_requests"}` as `application/json`. No redirect, no `Location`, no cookie, no HTML. The API configures no CORS, and the `429` adds none.
 - *Web:* `429` with `Retry-After` and `Cache-Control: no-store`, showing the same login page again with the localized `Auth.Login.TooManyAttempts` message (TR, EN, AR, RU) in a `role="alert"` box, so screen readers announce it. The page keeps the submitted email and the return URL, never echoes the password, and is the same for every email, so it reveals nothing about whether an account exists. The return URL is only followed after a successful sign-in, and only when it is a local page the new session may open ([Where a tenant user goes after signing in](#where-a-tenant-user-goes-after-signing-in)).
-- *`Retry-After`:* whole seconds, rounded up, from the limiter's report of the time until the window resets. For a fixed window, ASP.NET Core reports the full window length, so the value is an upper bound.
+- *`Retry-After`:* whole seconds, rounded up: the time until the partition's window resets (an upper bound), 1 second for an attempt that waited 10 seconds for checks still running or whose account has checks running that could start a cooldown or is busy, or the rest of the account's cooldown.
+- *Account cooldown:* exactly the same status, headers, page or JSON body as the network limit, so the answer does not say which protection applied.
 
 Below the limit nothing changes: Web redirects after a successful login and shows the same page for invalid credentials; the Api answers `200`, `401` or `404`. The Api's `401`, `403` and `503` for other endpoints, session revalidation, Print Bridge device tokens, the login GET pages, `/` and the health endpoints are not rate limited.
 
@@ -286,24 +287,99 @@ Below the limit nothing changes: Web redirects after a successful login and show
 
 ```json
 "AuthenticationRateLimiting": {
-  "TenantLogin": { "PermitLimit": 10, "Window": "00:05:00" },
-  "CentralAdminLogin": { "PermitLimit": 5, "Window": "00:05:00" },
-  "ApiCredentialValidation": { "PermitLimit": 10, "Window": "00:05:00" }
+  "TenantLogin": { "PermitLimit": 60, "FailureLimit": 10, "Window": "00:05:00" },
+  "CentralAdminLogin": { "PermitLimit": 20, "FailureLimit": 5, "Window": "00:05:00" },
+  "ApiCredentialValidation": { "PermitLimit": 60, "FailureLimit": 10, "Window": "00:05:00" }
 }
 ```
 
-These are the defaults in code; the committed appsettings do not repeat them. `PermitLimit` must be 1–10000 and `Window` between `00:00:01` and `1.00:00:00`. Web and Api refuse to start with any other value, so a typo cannot silently disable the limit. A change takes effect after a restart.
+These are the defaults in code; the committed appsettings do not repeat them. `PermitLimit` and `FailureLimit` must be 1–10000 and `Window` between `00:00:01` and `1.00:00:00`. Web and Api refuse to start with any other value, so a typo cannot silently disable the limit. A change takes effect after a restart.
 
-Why these defaults (no threshold was set in WAS-90): 10 attempts per 5 minutes allows at most 120 password guesses per hour per tenant and network. That still leaves room for several staff behind one restaurant router to mistype a password. Central Admin has few accounts and more power, so it gets 5.
+**Environments that set only `PermitLimit`.** `PermitLimit` keeps its WAS-90 meaning: every attempt, successful or not. An environment that sets it (for example `AuthenticationRateLimiting__TenantLogin__PermitLimit=10`) and no `FailureLimit` gets the default `FailureLimit`, so failures stop at the smaller of the two, and successful logins still count against its `PermitLimit`: with 10, the eleventh login in five minutes from one restaurant network is refused even when every one succeeded, exactly as before WAS-99. To get the shift-change behaviour, remove the override, or raise `PermitLimit` (default 60) and set `FailureLimit` with it. The same holds for `CentralAdminLogin` and `ApiCredentialValidation`. `AccountLoginBackoffTests` covers both cases.
+
+Why these defaults: 10 failures per 5 minutes allows at most 120 password guesses per hour per tenant and network, as WAS-90's 10 attempts did. WAS-99 added the separate attempt limit of 60 for successful logins: enough for a restaurant's staff at a shift change, and still a bound on the password verifications and stored login sessions one network can cause with valid credentials. Central Admin has few accounts and more power, so it gets 20 and 5.
 
 **Limitations.**
 
-- *Process-local.* Counters are in each process's memory. Web and Api count separately, a restart clears the counters, and with several instances of one process behind a load balancer each instance has its own allowance. Up to that many times the limit can then be used. Today Wasla runs one instance of each on one server; nothing here is a distributed limit.
-- *Per network, not per account.* An attacker spread over many networks is not stopped by these limits, and there is no per-account backoff or lockout. A persistent per-account defence needs failure counters stored with each tenant user and Central Admin (a schema change and migration of every database) and a decision on the lockout trade-off (an attacker can lock out a known account); neither has been made, so it is not implemented.
+- *Process-local network limits.* The per-network counters are in each process's memory. Web and Api count separately, a restart clears them, and with several instances of one process behind a load balancer each instance has its own allowance. Up to that many times the limit can then be used. Today Wasla runs one instance of each on one server. The [account backoff](#account-backoff) is shared by every process and survives restarts.
+- *One network for a restaurant.* All users behind one router share the network's failures: a wrong-password flood from inside the restaurant, or ten mistyped passwords in five minutes, refuses that network's logins until the window ends. Successful logins no longer count against it.
 - *Fixed window.* Up to twice the limit can pass in a short burst around a window boundary.
 - *Reverse proxy.* Behind a proxy that is not listed in `TrustedProxies`, every client has the proxy's address, so all users of a tenant share one allowance. See [deployment.md](../operations/deployment.md#reverse-proxy-and-client-address).
 
-**Monitoring:** see [observability.md](../operations/observability.md#authentication-rate-limit-rejections). **Rollback:** raise `PermitLimit` or shorten `Window` and restart, or deploy the previous release. A limit cannot be set to 0. Nothing is persisted, and no schema or data change is involved.
+**Monitoring:** see [observability.md](../operations/observability.md#authentication-rate-limit-rejections). **Rollback:** raise `PermitLimit`, `FailureLimit` or `AuthenticationBackoff:FreeFailures`, or shorten `Window`, and restart, or deploy the previous release. A limit cannot be set to 0. The network limits persist nothing; the account backoff's tables are described under [Deployment](#deployment-of-the-account-backoff).
+
+### Account backoff
+
+**Sources:** `IAccountAuthenticationBackoff` (`src/Wasla.Application/Abstractions/Auth/`); `CentralDbAccountAuthenticationBackoff`, `AccountAuthenticationBackoffOptions` and `AuthenticationBackoffCleanup` (`src/Wasla.Infrastructure/Security/RateLimiting/`); the CentralDb tables of migration `AddAuthenticationBackoff`. Called by the tenant and Central Admin login actions and by `POST /api/auth/validate`. Added in WAS-99.
+
+**The account** is the tenant `TenantResolutionMiddleware` resolved from the host (or Central Admin) and the submitted email, trimmed and upper-cased. It never comes from a tenant id in the body. Web tenant login and the Api credential check use the same account for the same tenant and email, on every instance. An email that belongs to no user, to an inactive user or to a user who typed the wrong password is counted in exactly the same way, so the cooldown says nothing about the account's state.
+
+**How it counts.** A password check first asks the backoff, which keeps the check as running until it ends. Only a verified failure counts: a wrong password, or an email that belongs to no user or to an inactive one. Only a failure sets the time the failures are forgotten from. A verified password ends the check without a failure and moves no time, and so does a check that ends without a verdict, because the request was cancelled or the tenant database failed. A new check runs only if the account would not be cooling down even when every check of it still running failed; otherwise it is refused like a cooldown, for 1 second. So concurrent checks never pass more wrong passwords than the cooldown allows. Each running check counts until its own end, 2 minutes after it started, whatever newer checks of the account do; so a check whose process stopped stops counting then. A check's verdict removes only its own entry: a verdict that arrives after that end still counts its failure but cannot end a newer check, and once every check has ended nothing counts as running. At most 32 checks of one record run at once; more are refused like a cooldown, for 1 second. Every failure is counted twice: for the account (on every network) and for the account on the client network.
+
+| Failures of the account | Cooldown after the last one |
+|-------------------------|-----------------------------|
+| 1–4 | none |
+| 5 | 30 seconds |
+| 6, 7, 8, 9 | 1, 2, 4, 8 minutes |
+| 10 and more | 15 minutes (the maximum) |
+
+During a cooldown every check of that account is refused before any tenant database read or password verification, also with the right password, and the refusal does not count. A count is forgotten one hour after the account's last failure; a successful sign-in does not move that time. There is no lockout: a cooldown is never longer than 15 minutes after the last failure.
+
+**Known networks.** A client network the account signed in from successfully is known for it for 30 days. On a known network the account-wide count does not apply, only the account's own count on that network. Someone who knows an email can therefore keep the account cooling down on networks it never used, but cannot keep its users out at the restaurant they sign in from. A user on a new network (a phone, a new router) waits at most 15 minutes after the attacker's last failure; that is the trade-off for slowing a password guess spread over many networks down to a few per hour.
+
+**Storage.** Two CentralDb tables, shared by every Web and Api process and kept across restarts:
+
+| Table | Columns | A row applies until |
+|-------|---------|---------------------|
+| `AuthenticationFailureCounters` | `KeyHash binary(32)` (primary key), `Failures int`, `LastFailureUtc` (null while the row only has running checks), `ExpiresAtUtc` (index), `Pending int`, `PendingExpiresAtUtc` (nullable), `RunningChecks varbinary(512)` (nullable: per running check its end and a random token, 16 bytes each; `Pending` and `PendingExpiresAtUtc` are their number and latest end when the row was last written) | its failures one hour (`FailureMemory`) after the last one, its running checks 2 minutes after the last one started; the row until both have passed |
+| `AuthenticationKnownNetworks` | `KeyHash binary(32)` (primary key), `LastSignInUtc`, `ExpiresAtUtc` (index) | 30 days (`KnownNetworkLifetime`) after its last sign-in |
+
+`KeyHash` is HMAC-SHA256 over the audience, the tenant, the normalized email and, for a network record, the client network. Its key is derived from `ENCRYPTION_MASTER_KEY` with HKDF-SHA256 for this purpose only (`AccountAuthenticationBackoffKey`), so every Web and Api process derives the same key, no new secret is needed and the encryption key itself is never used. Replacing the master key only starts every count again. No row holds an email, an address or a tenant id, and none is logged.
+
+**Concurrency.** Each step of a check (its start, then its verdict) is one short transaction on its own context, under a transaction-owned SQL Server application lock (`sp_getapplock`) on the account's key, so the steps of one account are serialized across every process and concurrent checks never get more than the free failures. A transaction that adds a record, or rewrites an expired one, first takes its table's insert lock and counts the table under it, so concurrent inserts never exceed `MaxFailureRecords` or `MaxKnownNetworkRecords` (50,000 each). When a table is full, up to 100 expired rows are deleted to make room; if none has expired, the new record is not kept. The same happens when the insert lock stays busy for half a second, as in a flood of new records: refusing those logins would let a flood of random emails lock everyone out. Such an attempt is still limited per network, and a Warning is logged at most every 5 minutes per process.
+
+**Cleanup.** Web deletes expired rows every `CleanupInterval` (15 minutes), 500 per transaction under the table's insert lock (waiting for it up to 10 seconds; a run that does not get it ends early and the next one goes on), 5 minutes after their expiry so that a process whose clock is slightly behind still sees its live rows. Several Web instances may run it; reads already ignore expired rows.
+
+**When the records cannot be used in time: the network limit applies.** A check's start has 2 seconds for its locks and statements. If the backoff cannot read or write its records within that time (the counter query is blocked or times out, CentralDb is unreachable, or the tables are missing because `migrate-central` has not run), the check runs without the account cooldown:
+
+- The password is checked as usual and the [per-network limit](#credential-rate-limiting) applies to the attempt unchanged: it uses an attempt, and a failure unless the password is right.
+- The answer is the normal one (Web redirect or invalid-credentials page, Api `200` or `401`), the same for every email.
+- The check's verdict is not written to the backoff. The step is logged as an Error with the account tag and the reason only.
+- A login waits at most about 2 seconds longer than usual while the records are slow.
+
+The trade-off: while the records cannot be used, a password guess spread over many networks is limited only per network, 10 failures per 5 minutes per tenant and network in each process. The Error log shows when that happens.
+
+**A busy account is refused, not let through.** The account's lock is held only by other checks of the same account. When a check's start does not get it within 1.5 seconds, many checks of that account run at once, as in an attack on it, and letting the check run unrecorded would let anyone switch the account's cooldown off by sending enough checks at once. Such a check gets the cooldown's answer with `Retry-After: 1`, no password is checked, and it uses none of the network's failures. A user signs in alone, so in practice only an attacked account sees this, and that account is cooling down anyway. A wait for the lock ends in one of four ways, kept apart:
+
+| The wait ends because | Answer |
+|-----------------------|--------|
+| the lock is granted | the check goes on |
+| other checks still hold the lock after 1.5 seconds, or the check's 2-second limit ends while it waits | busy: the cooldown's answer, `Retry-After: 1` |
+| the request is cancelled (the browser or client went away) | cancelled: no answer, nothing recorded, nothing refused |
+| the store fails (a lost connection, an error of the lock call) | the store cannot be used: the network limit applies, as above |
+
+Recording a verdict has 5 seconds (the account's lock 4, an insert lock 2), so that verdicts are not lost while an account is busy. A failure while recording a verdict is logged as a Warning and the sign-in goes on; a failure is then limited per network only, and a running check that could not be ended counts for at most 2 minutes. In practice a full CentralDb outage fails earlier, because tenant resolution reads CentralDb on every request.
+
+**Configuration.** Section `AuthenticationBackoff`, validated when Web and Api start:
+
+```json
+"AuthenticationBackoff": {
+  "FreeFailures": 5,
+  "FirstCooldown": "00:00:30",
+  "MaxCooldown": "00:15:00",
+  "FailureMemory": "01:00:00",
+  "KnownNetworkLifetime": "30.00:00:00",
+  "MaxFailureRecords": 50000,
+  "MaxKnownNetworkRecords": 50000,
+  "CleanupInterval": "00:15:00"
+}
+```
+
+`FreeFailures` 1–1000, `FirstCooldown` 1 second–1 hour, `MaxCooldown` from `FirstCooldown` to 1 day, `FailureMemory` longer than `MaxCooldown` and at most 7 days, `KnownNetworkLifetime` 1 hour–365 days, each record limit 100–10,000,000, `CleanupInterval` 1 minute–1 day. These values are operational defaults, not a product decision; tune them against real traffic. A change takes effect after a restart and applies to existing rows from then on.
+
+#### Deployment of the account backoff
+
+The `AddAuthenticationBackoff` CentralDb migration adds the two tables and their indexes and changes no data; no tenant database changes. Run `migrate-central` before the new Web and Api start ([deployment.md](../operations/deployment.md#release-order-migrate-every-database-first)): a Web or Api of this release on a CentralDb without the tables checks every password under the network limit only and logs an Error for each login, as described above. The previous release does not use the tables, so rolling the application back is enough; the tables can stay, since their rows expire, or the migration's `Down` drops them.
 
 ## Remember-me / lifetimes (confirmed in source)
 
@@ -340,7 +416,7 @@ Current API behavior:
 - Every request that presents the tenant cookie is revalidated exactly as on Web ([Tenant session revalidation](#tenant-session-revalidation))
 - Authorization uses the shared tenant role policies; every tenant endpoint names one. The default and fallback policies admit only a current Owner, so an endpoint without a named policy, or with a bare `[Authorize]`, is Owner-only. The endpoint matrix is in [roles-and-permissions.md](../product/roles-and-permissions.md#api-endpoints)
 - Status codes, never redirects: no session, or a rejected session → `401`; a current session without the required role → `403` (the session is kept); tenant database unreadable during validation → `503` with `{"error":"tenant_session_unavailable"}`. Responses for 401 and 403 have no body and no `Location`. A request to a route the API does not map is also answered by the Owner-only fallback (401 or 403) rather than 404
-- `POST /api/auth/validate`: credentials check only (`AllowAnonymous`); returns `200`/`401`/`404`, and `429` over its rate limit ([Credential rate limiting](#credential-rate-limiting)); **does not** `SignInAsync` and does not record `LastLoginAt`, because no session is established
+- `POST /api/auth/validate`: credentials check only (`AllowAnonymous`); returns `200`/`401`/`404`, and `429` over its rate limit or during the account's cooldown ([Credential rate limiting](#credential-rate-limiting)); **does not** `SignInAsync` and does not record `LastLoginAt`, because no session is established
 - `GET /api/auth/me`: any current tenant user with an assignable role (`AuthenticatedTenantUser`); returns the current user DTO from the validated claims
 - `/api/print-bridge/*` authenticates with the `X-PrintBridge-Token` device token only (`PrintBridgeAuthMiddleware`); those routes skip tenant resolution, so a tenant cookie on them is neither used nor deleted
 

@@ -720,18 +720,18 @@ public sealed class PlatformBranchCardBrowserTests : IAsyncLifetime
 
     /// <summary>
     /// The store status screen's colour hierarchy (Figma "Mağaza durumu", "Öneri · Görsel ayrım", owner's choice of
-    /// 2026-12-13). On this screen only, the sidebar item, the selected platform's row and today's row take the soft
-    /// orange, the rows with the accent edge at the reading start; the Dashboard's sidebar item keeps the warm stone. Table
-    /// headings sit darker than the cards, the panel carries an accent line on top, a closed day reads in the main text
-    /// colour, and the state sits in a block of its own colour: open success, closed danger, an uncertain result warning.
-    /// Text keeps 4.5:1 (the brand's white-on-orange primary button excepted) and keyboard focus on the branch's action is
-    /// a solid ring at least 3:1 on the card.
+    /// 2026-12-13). The selected platform's row and today's row take the shared selection colour (#FFF4E8 in the light
+    /// theme, 2026-12-14) with the accent edge at the reading start, and so does the selected sidebar item here and on the
+    /// Dashboard. Table headings sit darker than the cards, the panel carries an accent line on top, a closed day reads in
+    /// the main text colour, and the state sits in a block of its own colour (open success, closed danger, an uncertain
+    /// result warning) at one size for every state: 26 px, 24 px below 768 px. Text keeps 4.5:1 (the brand's white-on-orange
+    /// primary button excepted) and keyboard focus on the branch's action is a solid ring at least 3:1 on the card.
     /// </summary>
     [Theory]
     [InlineData("tr-TR", "light", 1440)]
     [InlineData("ar-SA", "light", 1440)]
     [InlineData("tr-TR", "dark", 390)]
-    public async Task WhatIsSelected_TakesTheSoftOrange_OnTheStoreStatusScreenOnly_AndTheStateSitsInItsOwnColour(string culture, string theme, int width)
+    public async Task WhatIsSelected_TakesTheSelectionColour_AndTheStateSitsInItsOwnColour(string culture, string theme, int width)
     {
         var ct = TestContext.Current.CancellationToken;
         var label = $"{culture} {theme} {width}px";
@@ -743,16 +743,19 @@ public sealed class PlatformBranchCardBrowserTests : IAsyncLifetime
         const string Resolve = "const resolve = v => { const p = document.createElement('i'); p.style.color = 'var(' + v + ')'; document.body.appendChild(p); const c = getComputedStyle(p).color; p.remove(); return c; };";
         const string Sidebar = "getComputedStyle(document.querySelector('.wasla-sidebar-nav-main .nav-link.active')).backgroundColor";
 
-        // ---- Another screen: its sidebar item keeps the warm stone (light) ------------------------------------------
+        // ---- Another screen: its sidebar item takes the same selection colour ----------------------------------------
         await browser.NavigateAsync(new Uri(_host.BaseAddress, "/dashboard"), ct);
         Assert.True(await browser.WaitForAsync("document.readyState === 'complete' && !!document.querySelector('.wasla-sidebar-nav-main .nav-link.active')", TimeSpan.FromSeconds(15), ct),
             (_host.ServerErrors ?? "") + " The Dashboard did not load.");
         var neighbour = await browser.EvaluateAsync<JsonElement>($$"""
-            (() => { {{Resolve}} return { bg: {{Sidebar}}, stone: resolve('--wasla-sidebar-selected-bg'), soft: resolve('--wasla-accent-soft') }; })()
+            (() => { {{Resolve}} return { bg: {{Sidebar}}, selected: resolve('--wasla-selected-bg'), soft: resolve('--wasla-accent-soft') }; })()
             """, ct);
-        Assert.Equal(neighbour.GetProperty("stone").GetString(), neighbour.GetProperty("bg").GetString());
+        Assert.Equal(neighbour.GetProperty("selected").GetString(), neighbour.GetProperty("bg").GetString());
         if (theme == "light")
+        {
+            Assert.Equal("rgb(255, 244, 232)", neighbour.GetProperty("bg").GetString());
             Assert.NotEqual(neighbour.GetProperty("soft").GetString(), neighbour.GetProperty("bg").GetString());
+        }
 
         // ---- The store status screen ---------------------------------------------------------------------------------
         await LoadAsync(browser, ct);
@@ -761,7 +764,7 @@ public sealed class PlatformBranchCardBrowserTests : IAsyncLifetime
             (() => {
               {{TenantDarkModeBrowserTests.Library}}
               {{Resolve}}
-              const soft = resolve('--wasla-accent-soft'), accent = resolve('--wasla-accent');
+              const selected = resolve('--wasla-selected-bg'), accent = resolve('--wasla-accent');
               const rtl = document.documentElement.dir === 'rtl';
               const edge = el => { const s = getComputedStyle(el).boxShadow; return s.startsWith(accent) && s.includes(rtl ? ' -3px ' : ' 3px ') && s.endsWith('inset'); };
               const card = document.querySelector('[data-branch-card] .wasla-branch-card');
@@ -784,9 +787,10 @@ public sealed class PlatformBranchCardBrowserTests : IAsyncLifetime
               }
               return {
                 state, tone,
-                sidebar: {{Sidebar}} === soft,
-                row: !shown(row) || (getComputedStyle(row.cells[0]).backgroundColor === soft && edge(row.cells[0])),
-                today: getComputedStyle(today.cells[0]).backgroundColor === soft && edge(today.cells[0]),
+                sidebar: {{Sidebar}} === selected,
+                row: !shown(row) || (getComputedStyle(row.cells[0]).backgroundColor === selected && edge(row.cells[0])),
+                today: getComputedStyle(today.cells[0]).backgroundColor === selected && edge(today.cells[0]),
+                size: parseFloat(getComputedStyle(document.querySelector('[data-branch-observed]')).fontSize),
                 headDarker: lum(behind(head)) < lum(parse(getComputedStyle(card).backgroundColor)),
                 topLine: getComputedStyle(card).borderTopColor === accent && parseFloat(getComputedStyle(card).borderTopWidth) === 2,
                 closedDay: !!closed && getComputedStyle(closed).color === resolve('--wasla-text'),
@@ -803,6 +807,7 @@ public sealed class PlatformBranchCardBrowserTests : IAsyncLifetime
             Assert.Equal(expectedTone, shown.GetProperty("tone").GetString());
             foreach (var check in new[] { "sidebar", "row", "today", "headDarker", "topLine", "closedDay", "block" })
                 Assert.True(shown.GetProperty(check).GetBoolean(), $"{label} ({expectedTone}): {check} does not hold: {shown}");
+            Assert.Equal(width < 768 ? 24 : 26, shown.GetProperty("size").GetDouble(), 1);
             Assert.True(shown.GetProperty("contrast").GetDouble() >= 4.5, $"{label} ({expectedTone}): text below 4.5:1: {shown}");
         }
 

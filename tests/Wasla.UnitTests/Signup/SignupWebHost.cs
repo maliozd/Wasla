@@ -165,6 +165,8 @@ internal sealed class SignupWebHost : IAsyncDisposable
         if (configuration is not null)
             builder.Configuration.AddInMemoryCollection(configuration);
         services.AddWaslaWebAuthenticationRateLimiting(builder.Configuration);
+        // The account backoff key Web and Api derive from ENCRYPTION_MASTER_KEY, which CI does not have.
+        Wasla.UnitTests.Auth.BackoffTestKey.Use(services);
         services.AddWaslaEmail(builder.Configuration);
         services.AddWaslaContactMessages(builder.Configuration);
         services.AddWaslaTenantHostMissCache(builder.Configuration);

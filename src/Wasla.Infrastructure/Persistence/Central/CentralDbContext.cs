@@ -21,6 +21,8 @@ using DataDestructionRecord = Wasla.Domain.Entities.Central.DataDestructionRecor
 using RegistrationDraft = Wasla.Domain.Entities.Central.RegistrationDraft;
 using RegistrationPhoneVerification = Wasla.Domain.Entities.Central.RegistrationPhoneVerification;
 using RegistrationPhoneVerificationSend = Wasla.Domain.Entities.Central.RegistrationPhoneVerificationSend;
+using AuthenticationFailureCounter = Wasla.Domain.Entities.Central.AuthenticationFailureCounter;
+using AuthenticationKnownNetwork = Wasla.Domain.Entities.Central.AuthenticationKnownNetwork;
 using Wasla.Infrastructure.Persistence.Central.Configurations;
 
 namespace Wasla.Infrastructure.Persistence.Central;
@@ -54,6 +56,8 @@ public class CentralDbContext : DbContext
     public DbSet<RegistrationDraft> RegistrationDrafts => Set<RegistrationDraft>();
     public DbSet<RegistrationPhoneVerification> RegistrationPhoneVerifications => Set<RegistrationPhoneVerification>();
     public DbSet<RegistrationPhoneVerificationSend> RegistrationPhoneVerificationSends => Set<RegistrationPhoneVerificationSend>();
+    public DbSet<AuthenticationFailureCounter> AuthenticationFailureCounters => Set<AuthenticationFailureCounter>();
+    public DbSet<AuthenticationKnownNetwork> AuthenticationKnownNetworks => Set<AuthenticationKnownNetwork>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -79,5 +83,7 @@ public class CentralDbContext : DbContext
         modelBuilder.ApplyConfiguration(new RegistrationDraftConfiguration());
         modelBuilder.ApplyConfiguration(new RegistrationPhoneVerificationConfiguration());
         modelBuilder.ApplyConfiguration(new RegistrationPhoneVerificationSendConfiguration());
+        modelBuilder.ApplyConfiguration(new AuthenticationFailureCounterConfiguration());
+        modelBuilder.ApplyConfiguration(new AuthenticationKnownNetworkConfiguration());
     }
 }

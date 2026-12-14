@@ -52,12 +52,13 @@ Character labels from design language: warm, reliable, fast, operational, restau
 | --- | --- | --- | --- |
 | `--wasla-accent` | `#E87342` | `#f26b3a` | Wasla Orange |
 | `--wasla-accent-hover` | `#B94F2A` | `#e35f2e` | Action Orange |
-| `--wasla-accent-soft` | `#FBE9DF` | orange at 14 % | Soft orange surface |
+| `--wasla-accent-soft` | `#FBE9DF` | orange at 14 % | Soft orange surface (chips, the "Today" tag, guided setup) |
+| `--wasla-selected-bg` | `#FFF4E8` (owner's choice, 2026-12-14) | `--wasla-accent-soft` (unchanged) | What is selected: the sidebar's selected item on every screen, the menu's chosen product row, the store status screen's platform and today rows. Its accent edges stay `--wasla-accent` |
 | `--wasla-canvas` | `#F7F4EE` | `#0f1115` | Application canvas |
 | `--wasla-surface` | `#FFFEFA` | `#171a21` | Main surface |
 | `--wasla-surface-muted` | `#F4F0E9` | `#141820` | Nested / quiet surface |
 | `--wasla-sidebar-hover-bg` | `--wasla-surface-muted` (`#F4F0E9`, the signup secondary-action hover) | orange at 10 % (unchanged) | Sidebar hover: links of every group, the "Setup and settings" toggle, the language and Logout buttons and the language menu items |
-| `--wasla-sidebar-selected-bg` | `#EAE5DE` (one small step darker) | `--wasla-accent-soft` (unchanged) | Sidebar selected route (with the 3 px orange accent), collapsed rail and the active language item. Exception on trial: the Menu and products screen ([below](#menu-and-products-screen-colour-trial)) |
+| `--wasla-sidebar-selected-bg` | `--wasla-selected-bg` (`#FFF4E8`) | `--wasla-selected-bg` (the soft orange, unchanged) | Sidebar selected route (with the 3 px orange accent), collapsed rail and the active language item, the same on every screen. Set only in the token blocks, never per screen |
 | `--wasla-border` / `--wasla-border-strong` | `#E3DDD3` / `#D3CABD` | white at 8 % / 14 % | Borders |
 | `--wasla-text` / `--wasla-text-secondary` / `--wasla-text-muted` | `#28231F` / `#746D66` / `#746D66` | `#f3f4f6` / `#aeb4c0` / `#8b939f` | Ink / secondary / muted |
 | Status family vars | success / warning / danger / info soft pairs | light status text on 14 % tints | Semantic, not decorative |
@@ -157,17 +158,17 @@ Tests: `Reports/ReportsPageWebTests`, `Reports/ReportPageQueryTests`, `Web/Repor
 
 ---
 
-## Menu and products screen (colour trial)
+## Menu and products screen (colour)
 
-**Owns:** the colour and surface hierarchy of `/platform-management/menu` and a connection's own menu page, from the owner's colour reference of 2026-12-13. It is a trial on this screen only; the owner decides after seeing it whether other screens follow. Behaviour, roles and the command lifecycle are unchanged.
+**Owns:** the colour and surface hierarchy of `/platform-management/menu` and a connection's own menu page, from the owner's colour reference of 2026-12-13, with the shared selection colour of 2026-12-14. Behaviour, roles and the command lifecycle are unchanged.
 
 - **Where.** One block at the end of the menu section of `wasla-theme.css`. Its `--wasla-menu-*` variables are foundation tokens or a mix of two, with a dark value where the light one would not suit; no new palette.
 - **Surfaces.** The canvas stays `--wasla-canvas`. The toolbar, the list and the details card are `--wasla-surface-elevated` (white; dark keeps `--wasla-surface`) with an edge halfway between `--wasla-border` and `--wasla-border-strong`. A category's heading is a step darker than its rows: `--wasla-border` 45 % into `--wasla-surface-muted` (dark: `--wasla-canvas` 60 % into `--wasla-surface-muted`). The details' "read from the platform" block stays on `--wasla-surface-muted`.
-- **What is chosen** takes `--wasla-accent-soft`: the "Show" chip (with a `--wasla-accent` edge), the product shown in the details (with the 3 px `--wasla-accent` edge at the reading start, mirrored right to left), and this screen's sidebar item. The details card carries a 2 px `--wasla-accent` line on top. Only this screen's main sidebar navigation overrides `--wasla-sidebar-selected-bg`; every other screen keeps the warm stone of 2026-11-13, and hover stays warm stone everywhere.
-- **Hover and focus.** A row's and a chip's hover is `--wasla-surface-muted` (dark: text at 4 %). Keyboard focus on a row, a product's name and a category heading is a 2 px `--wasla-accent-hover` ring, at least 3:1 on the soft orange (the shell's brand-orange ring is about 2.6:1 there); a chip's ring is the same colour.
-- **Status and text.** Green on sale, red off sale, amber awaiting verification and uncertain results, blue changed outside Wasla, each with its word and mark. Take off sale stays a bordered white button. On the soft orange, on a category's heading and in the details' read block, secondary text and the green, red and blue words step toward the main text (`color-mix` with `--wasla-text`: 75 %, 80 %, 80 %, 75 %) and the chosen chip's text is `--wasla-accent-hover` 85 % toward it, so every word keeps at least 4.5:1.
+- **What is chosen.** The product shown in the details takes `--wasla-selected-bg` (`#FFF4E8`) with the 3 px `--wasla-accent` edge at the reading start, mirrored right to left. The chosen "Show" chip keeps `--wasla-accent-soft` with a `--wasla-accent` edge. The details card carries a 2 px `--wasla-accent` line on top. The sidebar's selected item is the shared one ([Tenant sidebar](#tenant-sidebar)).
+- **Hover and focus.** A row's and a chip's hover is `--wasla-surface-muted` (dark: text at 4 %). Keyboard focus on a row, a product's name, a category heading and the chosen row's controls is a 2 px `--wasla-accent-hover` ring, at least 3:1 on the selection colour (the shell's brand-orange ring is about 2.8:1 there); a chip's ring is the same colour.
+- **Status and text.** Green on sale, red off sale, amber awaiting verification and uncertain results, blue changed outside Wasla, each with its word and mark. Take off sale stays a bordered white button. On the selection colour, on a category's heading and in the details' read block, secondary text and the green, red and blue words step toward the main text (`color-mix` with `--wasla-text`: 75 %, 80 %, 80 %, 75 %) and the chosen chip's text is `--wasla-accent-hover` 85 % toward it, so every word keeps at least 4.5:1.
 
-Test: `PlatformMenuBrowserTests.WhatIsChosen_TakesTheSoftOrange_OnTheMenuScreenOnly_AndCategoriesSitDarkerThanTheirRows` (Turkish and Arabic light at 1,440 px, Turkish dark at 390 px).
+Test: `PlatformMenuBrowserTests.WhatIsChosen_TakesTheSelectionColour_AndCategoriesSitDarkerThanTheirRows` (Turkish and Arabic light at 1,440 px, Turkish dark at 390 px).
 
 ---
 
@@ -197,6 +198,7 @@ Rules:
 
 - Groups: Operations, Receipt printing and "Setup and settings", each a small heading (12 px, secondary text mixed a quarter toward the main text so it keeps AA contrast on the sidebar) above its links; "Setup and settings" is a disclosure whose chevron points down when open and toward the reading direction's end when closed. Store status and Menu and products sit between Operations and Receipt printing as two links without a heading, with a rule below them. Help and guides, the language and theme controls and the user row sit in the fixed foot. Roles and routes: [../product/roles-and-permissions.md](../product/roles-and-permissions.md#sidebar-navigation).
 - The main list scrolls (it does not wrap: Bootstrap's `.nav` wrapping is turned off there), and a long label wraps to a second line instead of being cut. Logout uses the danger text colour.
+- Colours: hover is warm stone (`--wasla-sidebar-hover-bg`, `#F4F0E9`, the owner's choice of 2026-11-13) on the `#F1EDE6` sidebar. The selected item, on every screen, takes the shared selection colour (`--wasla-selected-bg`, `#FFF4E8`, the owner's choice of 2026-12-14) with its 3 px `--wasla-accent` edge, text and icons unchanged; its keyboard focus ring is `--wasla-accent-hover` (at least 3:1 there). Dark mode keeps its orange tints. `WaslaVisualFoundationTests.TenantSidebar_HoverIsWarmStone_AndTheSelectedItemTakesTheSharedSelectionColourOnEveryScreen` and the colour tests of the menu and store status screens check it.
 - Collapsed rail: group headings are visually hidden and a rule separates the groups (the rule below Store status and Menu and products is that one rule); the "Setup and settings" toggle shows a sliders icon and opens its links as icons in the rail. The phone drawer keeps the expanded look.
 - Figma reference: the component set [`Wasla/Sidebar · Onaylı (2026-12-11)`](https://www.figma.com/design/0oU2DHzIodHJ2tVX1g2UnH/Wasla?node-id=2441-229) on the page "Menü ve ürünler", section "Bileşenler · menü ve mağaza ekranları", the owner's sidebar reference of 2026-12-11, with Store status and with Menu and products selected. Store status and Menu and products follow Operations without a heading, and Receipt printing reads Devices, Printing setup, Receipt and printer settings. Where the component differs from the product decisions above (for example a menu in the user row), those decisions apply.
 
@@ -206,12 +208,12 @@ Rules:
 
 - **Where.** One block at the end of the branch section of `wasla-foundation.css`, every rule under `.wasla-platform-management`. Its `--wasla-store-*` variables are foundation tokens or a mix of two; no new palette.
 - **Surfaces.** The canvas stays. The platforms list, the week, the menu entry and the branch's panel are `--wasla-surface-elevated` cards (dark: `--wasla-surface`) with an edge halfway between `--wasla-border` and `--wasla-border-strong`, 24 px apart on a wide page, where the week's table reaches the card's edges. Table headings are a step darker: `--wasla-border` 45 % into `--wasla-surface-muted` (dark: `--wasla-canvas` 60 % into it). The panel has a 2 px `--wasla-accent` line on top.
-- **Selected.** The platform's row, today's row in the week and this screen's sidebar item take `--wasla-accent-soft`; the rows add a 3 px `--wasla-accent` edge at the reading start (mirrored right to left). Today's name and its "Today" word are action orange 85 % toward the main text. Only this screen's main sidebar navigation overrides `--wasla-sidebar-selected-bg`; other screens keep the warm stone of 2026-11-13.
-- **State.** The big state sits in a block with a 4 px edge at the reading start, in the state's family: open `--wasla-success`, closed `--wasla-danger`, unknown or an uncertain result of the latest request `--wasla-warning`, each on its soft tint. The word stays ink, with its mark. A closed day in the week reads in `--wasla-text`, like the hours.
-- **Text.** Secondary text on the soft orange, on the headings and in the last request steps toward the main text (75 %), so every word keeps at least 4.5:1, except the brand's white-on-orange primary button listed under [Dark mode](#dark-mode-in-the-tenant-app).
+- **Selected.** The platform's row and today's row in the week take `--wasla-selected-bg` (`#FFF4E8`, 2026-12-14) with a 3 px `--wasla-accent` edge at the reading start (mirrored right to left). Today's name and its "Today" word are action orange 85 % toward the main text. The sidebar's selected item is the shared one ([Tenant sidebar](#tenant-sidebar)).
+- **State.** The big state sits in a block with a 4 px edge at the reading start, in the state's family: open `--wasla-success`, closed `--wasla-danger`, unknown or an uncertain result of the latest request `--wasla-warning`, each on its soft tint. The word stays ink, with its mark, at one size for every state: `1.625rem` (26 px), `calc(24rem / 14)` (24 px on the 14 px root) below 768 px (2026-12-14; it was `1.85rem`). A closed day in the week reads in `--wasla-text`, like the hours.
+- **Text.** Secondary text on the selection colour, on the headings and in the last request steps toward the main text (75 %), so every word keeps at least 4.5:1, except the brand's white-on-orange primary button listed under [Dark mode](#dark-mode-in-the-tenant-app).
 - **Not added.** The design's small "SEÇİLİ PLATFORM" eyebrow: the panel's header already names the platform beside its logo. "Refresh status" stays in the panel's header; the list's row holds no action, and a single platform has no "Refresh all".
 
-Test: `PlatformBranchCardBrowserTests.WhatIsSelected_TakesTheSoftOrange_OnTheStoreStatusScreenOnly_AndTheStateSitsInItsOwnColour` (Turkish and Arabic light at 1,440 px, Turkish dark at 390 px; open, closed and result uncertain).
+Test: `PlatformBranchCardBrowserTests.WhatIsSelected_TakesTheSelectionColour_AndTheStateSitsInItsOwnColour` (Turkish and Arabic light at 1,440 px, Turkish dark at 390 px; open, closed and result uncertain).
 
 ## Typography
 

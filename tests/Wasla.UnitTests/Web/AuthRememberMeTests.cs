@@ -304,6 +304,7 @@ public sealed class AuthRememberMeTests
 
         return new AdminAuthController(
             new SuccessfulCentralAdminAuthService(),
+            new Wasla.UnitTests.Auth.PermissiveAccountBackoff(),
             new FakeStringLocalizer())
         {
             ControllerContext = new ControllerContext { HttpContext = httpContext },
@@ -326,6 +327,7 @@ public sealed class AuthRememberMeTests
         var controller = new TenantAuthController(
             new FakeCurrentTenantService(tenant ?? Tenant(Guid.NewGuid(), "tenant.app.wasla.local")),
             authValidation ?? new FakeAuthValidationService(),
+            new Wasla.UnitTests.Auth.PermissiveAccountBackoff(),
             new NoopLoginRecorder(),
             new InMemoryTenantSessionRegistry(),
             new FakeSignupCompletionTokenService(),
