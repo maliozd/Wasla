@@ -9,17 +9,22 @@ body.wasla-tenant-shell {
   --wasla-accent-soft: #FBE9DF;
   --wasla-accent-border: rgba(232, 115, 66, 0.35);
   --wasla-accent-text: #ffffff;
+  /* What is selected (owner's choice, 2026-12-14): a very light orange for the selected sidebar item on every screen,
+     the product shown in the menu's details and the store status screen's platform and today rows. Lighter than
+     --wasla-accent-soft, which keeps its other uses (chips, the "Today" tag, guided setup); the accent edges beside a
+     selection stay --wasla-accent. */
+  --wasla-selected-bg: #FFF4E8;
 
   --wasla-canvas: #F7F4EE;
   --wasla-surface: #FFFEFA;
   --wasla-surface-elevated: #ffffff;
   --wasla-surface-muted: #F4F0E9;
 
-  /* Sidebar hover and selected (owner's choice, 2026-11-13): warm stone as on signup, never peach. Hover is the signup
-     page's secondary-action hover (#F4F0E9: --wasla-surface-muted here, --wm-surface-muted / --su-secondary-hover
-     there); selected is one small step darker, still clear of the #F1EDE6 sidebar. Text and icon colours stay. */
+  /* Sidebar hover stays warm stone (owner's choice, 2026-11-13): the signup page's secondary-action hover (#F4F0E9:
+     --wasla-surface-muted here, --wm-surface-muted / --su-secondary-hover there). The selected item takes the shared
+     selection colour (2026-12-14). Text and icon colours stay. */
   --wasla-sidebar-hover-bg: var(--wasla-surface-muted);
-  --wasla-sidebar-selected-bg: #EAE5DE;
+  --wasla-sidebar-selected-bg: var(--wasla-selected-bg);
 
   --wasla-border: #E3DDD3;
   --wasla-border-strong: #D3CABD;
@@ -102,6 +107,8 @@ body.wasla-tenant-shell {
   --wasla-accent-soft: rgba(242, 107, 58, 0.14);
   --wasla-accent-border: rgba(242, 107, 58, 0.35);
   --wasla-accent-text: #ffffff;
+  /* Dark selections keep the soft orange they already had. */
+  --wasla-selected-bg: var(--wasla-accent-soft);
   /* Emphasised orange text (guided setup eyebrows); light mode uses its fallback in the component CSS. */
   --wasla-accent-strong: #f26b3a;
 
@@ -134,7 +141,7 @@ body.wasla-tenant-shell {
   --color-sidebar-hover: rgba(242, 107, 58, 0.10);
   /* The dark sidebar keeps its existing hover and selected tints (the signup palette is light only). */
   --wasla-sidebar-hover-bg: var(--color-sidebar-hover);
-  --wasla-sidebar-selected-bg: var(--wasla-accent-soft);
+  --wasla-sidebar-selected-bg: var(--wasla-selected-bg);
 
   color-scheme: dark;
 }
@@ -269,6 +276,12 @@ body.wasla-tenant.wasla-app.wasla-tenant-shell .wasla-sidebar-lang-menu .dropdow
   padding-inline-end: 0.625rem !important;
   box-shadow: none;
   font-weight: 650;
+}
+
+/* Keyboard focus on the selected item: the action orange, at least 3:1 on the selection colour and on the sidebar (the
+   shell's brand-orange ring is about 2.6:1 there). */
+body.wasla-tenant.wasla-app.wasla-tenant-shell .sidebar-menu .nav-link.active:focus-visible {
+  outline-color: var(--wasla-accent-hover);
 }
 
 /* Hover on an unselected item: the links of every group, the "Setup and settings" toggle, the language and Logout
@@ -2248,10 +2261,19 @@ body.wasla-tenant.wasla-app.wasla-tenant-shell .wasla-connections {
   align-items: center;
   gap: 0.6rem;
   color: var(--wasla-text);
-  font-size: 1.85rem;
+  /* One step down from 1.85rem (owner's choice, 2026-12-14): about 26 px on a desktop, 24 px on a phone, for every
+     state. */
+  font-size: 1.625rem;
   font-weight: 700;
   line-height: 1.15;
   letter-spacing: -0.01em;
+}
+
+/* Below 768 px the root is 14 px (site.css): 24 px there. */
+@media (max-width: 767.98px) {
+  .wasla-branch-state {
+    font-size: calc(24rem / 14);
+  }
 }
 
 /* The mark beside the state; the word carries the meaning, the colour only repeats it. */
@@ -2878,17 +2900,17 @@ body.wasla-tenant.wasla-app.wasla-tenant-shell .wasla-connections {
 /* Store status: colour and surface hierarchy (Figma "Mağaza durumu", "Öneri · Görsel ayrım", one Trendyol GO branch;
    the owner's choice of 2026-12-13). This screen only. The canvas stays; the platforms list, the week, the menu entry
    and the branch's panel are brighter cards with a clearer edge; table headings sit a step darker; what is selected
-   (the platform's row, today's row and this screen's sidebar item) takes the soft Wasla orange with an accent edge at
-   the reading start. The panel carries an accent line on top and shows the state in a block of the state's own colour
+   (the platform's row and today's row) takes the shared selection colour (--wasla-selected-bg) with an accent edge at
+   the reading start; the sidebar's selected item takes it on every screen. The panel carries an accent line on top and shows the state in a block of the state's own colour
    (open success, closed danger, unknown or an uncertain result warning), with its word and mark. Every colour is a
-   foundation token or a mix of two; the dark theme keeps its existing surfaces. The menu screen's trial (#206) uses
-   the same recipe under its own names; the two could share tokens once both are accepted. */
+   foundation token or a mix of two; the dark theme keeps its existing surfaces. The menu screen uses the same recipe
+   under its own names. */
 .wasla-platform-management {
   --wasla-store-card-bg: var(--wasla-surface-elevated);
   --wasla-store-card-border: color-mix(in srgb, var(--wasla-border) 50%, var(--wasla-border-strong));
   --wasla-store-head-bg: color-mix(in srgb, var(--wasla-border) 45%, var(--wasla-surface-muted));
-  --wasla-store-selected-bg: var(--wasla-accent-soft);
-  /* Small text on the soft orange and on the darker headings, at least 4.5:1 there. */
+  --wasla-store-selected-bg: var(--wasla-selected-bg);
+  /* Small text on the selection colour and on the darker headings, at least 4.5:1 there. */
   --wasla-store-accent-text: color-mix(in srgb, var(--wasla-accent-hover) 85%, var(--wasla-text));
   --wasla-store-quiet-text: color-mix(in srgb, var(--wasla-text-secondary) 75%, var(--wasla-text));
   --wasla-store-state-bg: var(--wasla-surface-muted);
@@ -2899,12 +2921,6 @@ body.wasla-tenant.wasla-app.wasla-tenant-shell .wasla-connections {
   --wasla-store-card-bg: var(--wasla-surface);
   --wasla-store-head-bg: color-mix(in srgb, var(--wasla-canvas) 60%, var(--wasla-surface-muted));
   --wasla-store-accent-text: var(--wasla-accent);
-}
-
-/* This screen's sidebar item: the soft orange with its accent edge. Only this screen's main navigation; every other
-   screen keeps the warm stone of 2026-11-13, and hover stays warm stone here too. */
-body.wasla-tenant-shell:has(.wasla-platform-management) .wasla-sidebar-nav-main {
-  --wasla-sidebar-selected-bg: var(--wasla-accent-soft);
 }
 
 /* The cards. */
@@ -2935,7 +2951,7 @@ body.wasla-tenant-shell:has(.wasla-platform-management) .wasla-sidebar-nav-main 
   color: var(--wasla-store-quiet-text);
 }
 
-/* The selected platform's row, and today in the week: the soft orange with the accent edge at the reading start. Their
+/* The selected platform's row, and today in the week: the selection colour with the accent edge at the reading start. Their
    secondary words darken a little to stay readable on it. */
 .wasla-platform-management .wasla-branch-list__row.is-current > *,
 .wasla-platform-management .wasla-branch-hours__table tr:has([aria-current="date"]) > * {

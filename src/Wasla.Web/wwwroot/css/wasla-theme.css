@@ -7966,10 +7966,10 @@ body.wasla-orders-live-display .wasla-live-groups .btn.wasla-live-screen-card__d
   }
 }
 
-/* Colour and surface hierarchy (owner's colour reference of 2026-12-13), a trial on this screen only: the owner decides
-   after seeing it whether other screens follow. The canvas stays; the toolbar, the list and the details are brighter
-   cards with a clearer edge; a category's heading is one step darker than its rows; and what is chosen (the "Show" chip,
-   the product shown in the details and this screen's sidebar item) takes the soft Wasla orange. Status colours keep
+/* Colour and surface hierarchy (owner's colour reference of 2026-12-13). The canvas stays; the toolbar, the list and
+   the details are brighter cards with a clearer edge; a category's heading is one step darker than its rows; the
+   product shown in the details takes the shared selection colour (--wasla-selected-bg, 2026-12-14) with an accent edge,
+   and the chosen "Show" chip the soft Wasla orange with an orange edge. Status colours keep
    their meaning (green on sale, red off sale, amber verification and uncertain results), each with its word and mark.
    Every colour is a foundation token or a mix of two; the dark theme keeps its existing surfaces. */
 .wasla-menu {
@@ -7977,7 +7977,7 @@ body.wasla-orders-live-display .wasla-live-groups .btn.wasla-live-screen-card__d
   --wasla-menu-card-border: color-mix(in srgb, var(--wasla-border) 50%, var(--wasla-border-strong));
   --wasla-menu-section-bg: color-mix(in srgb, var(--wasla-border) 45%, var(--wasla-surface-muted));
   --wasla-menu-row-hover-bg: var(--wasla-surface-muted);
-  --wasla-menu-selected-bg: var(--wasla-accent-soft);
+  --wasla-menu-selected-bg: var(--wasla-selected-bg);
   /* Small text on the soft orange and on a category's heading, at least 4.5:1 there (the plain action orange and the
      secondary text are about 4.2:1 on them). */
   --wasla-menu-accent-text: color-mix(in srgb, var(--wasla-accent-hover) 85%, var(--wasla-text));
@@ -7987,7 +7987,7 @@ body.wasla-orders-live-display .wasla-live-groups .btn.wasla-live-screen-card__d
   --wasla-menu-success-text: color-mix(in srgb, var(--wasla-success) 80%, var(--wasla-text));
   --wasla-menu-danger-text: color-mix(in srgb, var(--wasla-danger) 80%, var(--wasla-text));
   --wasla-menu-info-text: color-mix(in srgb, var(--wasla-info) 75%, var(--wasla-text));
-  /* Keyboard focus in the list: the action orange, which still reads on the soft orange of a chosen row. */
+  /* Keyboard focus in the list: the action orange, which still reads on the selection colour of a chosen row. */
   --wasla-menu-focus: var(--wasla-accent-hover);
 }
 
@@ -7996,13 +7996,6 @@ body.wasla-orders-live-display .wasla-live-groups .btn.wasla-live-screen-card__d
   --wasla-menu-section-bg: color-mix(in srgb, var(--wasla-canvas) 60%, var(--wasla-surface-muted));
   --wasla-menu-row-hover-bg: color-mix(in srgb, var(--wasla-text) 4%, transparent);
   --wasla-menu-accent-text: var(--wasla-accent);
-}
-
-/* This screen's sidebar item: the soft orange with its accent edge, as in the reference. Only the main navigation of
-   this screen; every other screen keeps the warm stone of the owner's 2026-11-13 decision, and hover stays warm stone
-   here too. The dark sidebar already uses the soft orange. */
-body.wasla-tenant-shell:has(.wasla-menu) .wasla-sidebar-nav-main {
-  --wasla-sidebar-selected-bg: var(--wasla-accent-soft);
 }
 
 /* The cards. */
@@ -8041,7 +8034,7 @@ body.wasla-tenant-shell:has(.wasla-menu) .wasla-sidebar-nav-main {
   color: var(--wasla-menu-quiet-text);
 }
 
-/* Rows: hover is warm stone; the chosen row is the soft orange with the accent edge at the reading start, so the product
+/* Rows: hover is warm stone; the chosen row takes the selection colour with the accent edge at the reading start, so the product
    in the details is easy to find. Its secondary text darkens a little to stay readable on the orange. */
 .wasla-menu .wasla-menu__product:not(.is-selected):hover {
   background: var(--wasla-menu-row-hover-bg);
@@ -8075,16 +8068,17 @@ body.wasla-tenant-shell:has(.wasla-menu) .wasla-sidebar-nav-main {
 
 .wasla-menu .btn-check:checked + .wasla-menu__filter-option {
   border-color: var(--wasla-accent);
-  background: var(--wasla-menu-selected-bg);
+  background: var(--wasla-accent-soft);
   color: var(--wasla-menu-accent-text);
 }
 
-/* Keyboard focus, distinct from hover and from the chosen state: the shell's brand-orange ring is about 2.6:1 on the soft
-   orange of a chosen row, so the list's rows, names and category headings take the action orange (at least 3:1 on
-   every surface here). */
+/* Keyboard focus, distinct from hover and from the chosen state: the shell's brand-orange ring is about 2.8:1 on the
+   selection colour of a chosen row, so the list's rows, names, category headings and the chosen row's controls take the
+   action orange (at least 3:1 on every surface here). */
 body.wasla-tenant.wasla-app.wasla-tenant-shell .wasla-menu .wasla-menu__product:focus-visible,
 body.wasla-tenant.wasla-app.wasla-tenant-shell .wasla-menu .wasla-menu__product-open:focus-visible,
-body.wasla-tenant.wasla-app.wasla-tenant-shell .wasla-menu .wasla-menu__section-toggle:focus-visible {
+body.wasla-tenant.wasla-app.wasla-tenant-shell .wasla-menu .wasla-menu__section-toggle:focus-visible,
+body.wasla-tenant.wasla-app.wasla-tenant-shell .wasla-menu .wasla-menu__product.is-selected :focus-visible {
   outline-color: var(--wasla-menu-focus);
 }
 

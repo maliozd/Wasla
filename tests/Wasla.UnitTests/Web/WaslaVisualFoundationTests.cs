@@ -412,21 +412,33 @@ public sealed class WaslaVisualFoundationTests
     }
 
     [Fact]
-    public void TenantSidebar_HoverAndSelectedAreWarmStone_NotPeach()
+    public void TenantSidebar_HoverIsWarmStone_AndTheSelectedItemTakesTheSharedSelectionColourOnEveryScreen()
     {
         var foundation = Read("src", "Wasla.Web", "wwwroot", "css", "wasla-foundation.css");
+        var theme = Read("src", "Wasla.Web", "wwwroot", "css", "wasla-theme.css");
         var signup = Read("src", "Wasla.Web", "wwwroot", "css", "wasla-signup.css");
         var marketing = Read("src", "Wasla.Web", "wwwroot", "css", "wasla-marketing.css");
 
         // Hover is the signup secondary-action hover: --su-secondary-hover is --wm-surface-muted, the same #F4F0E9 as the
-        // tenant --wasla-surface-muted. Selected is one small step darker.
+        // tenant --wasla-surface-muted. The sidebar's own ground stays.
         Assert.Contains("--su-secondary-hover: var(--wm-surface-muted, #f4f0e9)", signup, StringComparison.Ordinal);
         Assert.Contains("--wm-surface-muted: #f4f0e9", marketing, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("--wasla-surface-muted: #F4F0E9", foundation, StringComparison.Ordinal);
         Assert.Contains("--wasla-sidebar-hover-bg: var(--wasla-surface-muted)", foundation, StringComparison.Ordinal);
-        Assert.Contains("--wasla-sidebar-selected-bg: #EAE5DE", foundation, StringComparison.Ordinal);
+        Assert.Contains("--color-sidebar-bg: #F1EDE6", foundation, StringComparison.Ordinal);
 
-        // Every sidebar selected and hover background uses the two tokens; none uses the peach tint any more.
+        // Selected is the shared selection colour (owner's choice of 2026-12-14), its own token so the soft orange keeps
+        // its other uses; dark keeps the soft orange it had.
+        Assert.Contains("--wasla-selected-bg: #FFF4E8", foundation, StringComparison.Ordinal);
+        Assert.Contains("--wasla-accent-soft: #FBE9DF", foundation, StringComparison.Ordinal);
+        Assert.Contains("--wasla-sidebar-selected-bg: var(--wasla-selected-bg)", foundation, StringComparison.Ordinal);
+        Assert.Contains("--wasla-selected-bg: var(--wasla-accent-soft)", foundation, StringComparison.Ordinal);
+
+        // One value on every screen: the token is set only in the shell's light and dark token blocks, never per screen.
+        Assert.Equal(2, System.Text.RegularExpressions.Regex.Matches(foundation, @"--wasla-sidebar-selected-bg\s*:").Count);
+        Assert.DoesNotMatch(@"--wasla-sidebar-selected-bg\s*:", theme);
+
+        // Every sidebar selected and hover background uses the two tokens, never a tint of its own.
         var sidebarRules = System.Text.RegularExpressions.Regex.Matches(
                 foundation, @"(?<sel>[^{}]*(?:sidebar-menu|wasla-sidebar-group__toggle|wasla-sidebar-lang-menu|wasla-sidebar-action-btn)[^{}]*)\{(?<body>[^{}]*)\}")
             .Where(m => m.Groups["body"].Value.Contains("background", StringComparison.Ordinal)
@@ -434,6 +446,7 @@ public sealed class WaslaVisualFoundationTests
             .ToList();
         Assert.NotEmpty(sidebarRules);
         Assert.All(sidebarRules, m => Assert.DoesNotContain("accent-soft", m.Groups["body"].Value, StringComparison.Ordinal));
+        Assert.All(sidebarRules, m => Assert.DoesNotContain("selected-bg:", m.Groups["body"].Value, StringComparison.Ordinal));
         Assert.All(sidebarRules, m => Assert.DoesNotContain("var(--wasla-accent) 10%", m.Groups["body"].Value, StringComparison.Ordinal));
         Assert.Contains(sidebarRules, m => m.Groups["body"].Value.Contains("var(--wasla-sidebar-selected-bg)", StringComparison.Ordinal)
                                           && m.Groups["sel"].Value.Contains(".sidebar-menu .nav-link.active,", StringComparison.Ordinal));
