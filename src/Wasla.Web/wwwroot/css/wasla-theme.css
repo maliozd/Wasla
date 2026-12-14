@@ -7734,9 +7734,10 @@ body.wasla-orders-live-display .wasla-live-groups .btn.wasla-live-screen-card__d
   column-gap: var(--wasla-space-3);
 }
 
-/* A category's heading opens and closes it: a button with its name, its count and a chevron that turns. */
+/* A category's heading opens and closes it: a button with its name, its count and a chevron that turns. The button
+   carries the heading's inset, so what the pointer lights up is exactly what a click opens or closes. */
 .wasla-menu .wasla-menu__section-head {
-  padding-block: 0;
+  padding: 0;
 }
 
 .wasla-menu .wasla-menu__section-title {
@@ -7750,7 +7751,7 @@ body.wasla-orders-live-display .wasla-live-groups .btn.wasla-live-screen-card__d
   align-items: baseline;
   gap: 0.15rem 0.6rem;
   width: 100%;
-  padding: 0.65rem 0;
+  padding: 0.65rem var(--wasla-menu-inset);
   border: 0;
   background: none;
   color: var(--wasla-text);
@@ -7769,7 +7770,6 @@ body.wasla-orders-live-display .wasla-live-groups .btn.wasla-live-screen-card__d
 .wasla-menu .wasla-menu__section-toggle:focus-visible {
   outline: 2px solid var(--wasla-focus);
   outline-offset: -2px;
-  border-radius: var(--wasla-radius-sm);
 }
 
 .wasla-menu .wasla-menu__section-toggle .wasla-menu__section-count {
@@ -7976,6 +7976,8 @@ body.wasla-orders-live-display .wasla-live-groups .btn.wasla-live-screen-card__d
   --wasla-menu-card-bg: var(--wasla-surface-elevated);
   --wasla-menu-card-border: color-mix(in srgb, var(--wasla-border) 50%, var(--wasla-border-strong));
   --wasla-menu-section-bg: color-mix(in srgb, var(--wasla-border) 45%, var(--wasla-surface-muted));
+  /* A category's heading under the pointer or the keyboard: one warm step from its stone toward the selection colour. */
+  --wasla-menu-section-hover-bg: color-mix(in srgb, var(--wasla-menu-section-bg) 45%, var(--wasla-selected-bg));
   --wasla-menu-row-hover-bg: var(--wasla-surface-muted);
   --wasla-menu-selected-bg: var(--wasla-selected-bg);
   /* Small text on the soft orange and on a category's heading, at least 4.5:1 there (the plain action orange and the
@@ -7994,6 +7996,7 @@ body.wasla-orders-live-display .wasla-live-groups .btn.wasla-live-screen-card__d
 [data-bs-theme="dark"] .wasla-menu {
   --wasla-menu-card-bg: var(--wasla-surface);
   --wasla-menu-section-bg: color-mix(in srgb, var(--wasla-canvas) 60%, var(--wasla-surface-muted));
+  --wasla-menu-section-hover-bg: color-mix(in srgb, var(--wasla-menu-section-bg) 90%, var(--wasla-accent));
   --wasla-menu-row-hover-bg: color-mix(in srgb, var(--wasla-text) 4%, transparent);
   --wasla-menu-accent-text: var(--wasla-accent);
 }
@@ -8029,9 +8032,40 @@ body.wasla-orders-live-display .wasla-live-groups .btn.wasla-live-screen-card__d
   background: var(--wasla-menu-section-bg);
 }
 
-.wasla-menu .wasla-menu__section-toggle .wasla-menu__section-count,
-.wasla-menu .wasla-menu__section-chevron {
+.wasla-menu .wasla-menu__section-toggle .wasla-menu__section-count {
   color: var(--wasla-menu-quiet-text);
+}
+
+/* Every chevron in the orange text (the owner's preview of 2026-12-14); an open category also carries a thin Wasla
+   orange line at the reading start. */
+.wasla-menu .wasla-menu__section-chevron {
+  color: var(--wasla-menu-accent-text);
+}
+
+.wasla-menu .wasla-menu__section-toggle[aria-expanded="true"] {
+  box-shadow: inset 3px 0 0 var(--wasla-accent);
+}
+
+[dir="rtl"] .wasla-menu .wasla-menu__section-toggle[aria-expanded="true"] {
+  box-shadow: inset -3px 0 0 var(--wasla-accent);
+}
+
+/* Hover, only where there is a pointer that hovers (a touch screen would keep it after a tap), and keyboard focus: the
+   heading's warm step. Its name, count and chevron keep 4.5:1 on it. */
+@media (hover: hover) {
+  .wasla-menu .wasla-menu__section-toggle:hover {
+    background: var(--wasla-menu-section-hover-bg);
+  }
+}
+
+.wasla-menu .wasla-menu__section-toggle:focus-visible {
+  background: var(--wasla-menu-section-hover-bg);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .wasla-menu .wasla-menu__section-toggle {
+    transition: background-color var(--wasla-transition);
+  }
 }
 
 /* Rows: hover is warm stone; the chosen row takes the selection colour with the accent edge at the reading start, so the product
