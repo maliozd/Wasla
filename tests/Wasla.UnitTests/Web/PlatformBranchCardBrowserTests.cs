@@ -718,6 +718,129 @@ public sealed class PlatformBranchCardBrowserTests : IAsyncLifetime
 
     // ---- Helpers -------------------------------------------------------------------------------------------------------
 
+    /// <summary>
+    /// The store status screen's colour hierarchy (Figma "Mağaza durumu", "Öneri · Görsel ayrım", owner's choice of
+    /// 2026-12-13). On this screen only, the sidebar item, the selected platform's row and today's row take the soft
+    /// orange, the rows with the accent edge at the reading start; the Dashboard's sidebar item keeps the warm stone. Table
+    /// headings sit darker than the cards, the panel carries an accent line on top, a closed day reads in the main text
+    /// colour, and the state sits in a block of its own colour: open success, closed danger, an uncertain result warning.
+    /// Text keeps 4.5:1 (the brand's white-on-orange primary button excepted) and keyboard focus on the branch's action is
+    /// a solid ring at least 3:1 on the card.
+    /// </summary>
+    [Theory]
+    [InlineData("tr-TR", "light", 1440)]
+    [InlineData("ar-SA", "light", 1440)]
+    [InlineData("tr-TR", "dark", 390)]
+    public async Task WhatIsSelected_TakesTheSoftOrange_OnTheStoreStatusScreenOnly_AndTheStateSitsInItsOwnColour(string culture, string theme, int width)
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var label = $"{culture} {theme} {width}px";
+        await using var browser = await BrowserAsync(culture, width, 900, ct);
+        await browser.SetSystemColorSchemeAsync(theme, ct);
+        await browser.NavigateAsync(new Uri(_host.BaseAddress, "/dashboard"), ct);
+        await browser.EvaluateAsync<bool>($"(localStorage.setItem('Wasla.tenant.theme', '{theme}'), true)", ct);
+
+        const string Resolve = "const resolve = v => { const p = document.createElement('i'); p.style.color = 'var(' + v + ')'; document.body.appendChild(p); const c = getComputedStyle(p).color; p.remove(); return c; };";
+        const string Sidebar = "getComputedStyle(document.querySelector('.wasla-sidebar-nav-main .nav-link.active')).backgroundColor";
+
+        // ---- Another screen: its sidebar item keeps the warm stone (light) ------------------------------------------
+        await browser.NavigateAsync(new Uri(_host.BaseAddress, "/dashboard"), ct);
+        Assert.True(await browser.WaitForAsync("document.readyState === 'complete' && !!document.querySelector('.wasla-sidebar-nav-main .nav-link.active')", TimeSpan.FromSeconds(15), ct),
+            (_host.ServerErrors ?? "") + " The Dashboard did not load.");
+        var neighbour = await browser.EvaluateAsync<JsonElement>($$"""
+            (() => { {{Resolve}} return { bg: {{Sidebar}}, stone: resolve('--wasla-sidebar-selected-bg'), soft: resolve('--wasla-accent-soft') }; })()
+            """, ct);
+        Assert.Equal(neighbour.GetProperty("stone").GetString(), neighbour.GetProperty("bg").GetString());
+        if (theme == "light")
+            Assert.NotEqual(neighbour.GetProperty("soft").GetString(), neighbour.GetProperty("bg").GetString());
+
+        // ---- The store status screen ---------------------------------------------------------------------------------
+        await LoadAsync(browser, ct);
+        await WaitObservedAsync(browser, "Open", ct);
+        var look = $$"""
+            (() => {
+              {{TenantDarkModeBrowserTests.Library}}
+              {{Resolve}}
+              const soft = resolve('--wasla-accent-soft'), accent = resolve('--wasla-accent');
+              const rtl = document.documentElement.dir === 'rtl';
+              const edge = el => { const s = getComputedStyle(el).boxShadow; return s.startsWith(accent) && s.includes(rtl ? ' -3px ' : ' 3px ') && s.endsWith('inset'); };
+              const card = document.querySelector('[data-branch-card] .wasla-branch-card');
+              const row = document.querySelector('.wasla-branch-list__row.is-current');
+              const today = document.querySelector('.wasla-branch-hours__table tr:has([aria-current="date"])');
+              const head = document.querySelector('.wasla-branch-hours__table thead th');
+              const closed = document.querySelector('.wasla-branch-hours__closed');
+              const main = document.querySelector('[data-branch-main]');
+              const state = document.querySelector('[data-branch-status]').getAttribute('data-branch-state');
+              const uncertain = !!document.querySelector('[data-branch-status] [data-command-badge="ResultUncertain"]');
+              const tone = uncertain || state === 'Unknown' ? 'warning' : state === 'Open' ? 'success' : 'danger';
+              const ms = getComputedStyle(main);
+              let min = 99, worst = '';
+              for (const el of document.querySelectorAll('.wasla-platform-management *')) {
+                if (el.closest('.wasla-btn--primary') || !shown(el)) continue;
+                if (![...el.childNodes].some(n => n.nodeType === 3 && n.textContent.trim())) continue;
+                const b = behind(el); if (!b) continue;
+                const r = ratio(parse(getComputedStyle(el).color), b);
+                if (r < min) { min = r; worst = describe(el) + ' ' + el.textContent.trim().slice(0, 30); }
+              }
+              return {
+                state, tone,
+                sidebar: {{Sidebar}} === soft,
+                row: !shown(row) || (getComputedStyle(row.cells[0]).backgroundColor === soft && edge(row.cells[0])),
+                today: getComputedStyle(today.cells[0]).backgroundColor === soft && edge(today.cells[0]),
+                headDarker: lum(behind(head)) < lum(parse(getComputedStyle(card).backgroundColor)),
+                topLine: getComputedStyle(card).borderTopColor === accent && parseFloat(getComputedStyle(card).borderTopWidth) === 2,
+                closedDay: !!closed && getComputedStyle(closed).color === resolve('--wasla-text'),
+                block: ms.backgroundColor === resolve('--wasla-' + tone + '-soft') && ms.borderInlineStartColor === resolve('--wasla-' + tone)
+                       && parseFloat(ms.borderInlineStartWidth) === 4,
+                contrast: min, worst
+              };
+            })()
+            """;
+
+        async Task CheckAsync(string expectedTone)
+        {
+            var shown = await browser.EvaluateAsync<JsonElement>(look, ct);
+            Assert.Equal(expectedTone, shown.GetProperty("tone").GetString());
+            foreach (var check in new[] { "sidebar", "row", "today", "headDarker", "topLine", "closedDay", "block" })
+                Assert.True(shown.GetProperty(check).GetBoolean(), $"{label} ({expectedTone}): {check} does not hold: {shown}");
+            Assert.True(shown.GetProperty("contrast").GetDouble() >= 4.5, $"{label} ({expectedTone}): text below 4.5:1: {shown}");
+        }
+
+        await CheckAsync("success");
+
+        // Keyboard focus on Close: a solid ring of its own, at least 3:1 on the card.
+        await FocusAsync(browser, "[data-branch-action=\"refresh\"]", ct);
+        await browser.PressKeyAsync("Tab", shift: false, ct);
+        Assert.True(await browser.WaitForAsync("document.activeElement && document.activeElement.getAttribute('data-branch-action') === 'close'", TimeSpan.FromSeconds(5), ct),
+            $"{label}: Tab from Refresh did not reach Close.");
+        var focus = await browser.EvaluateAsync<JsonElement>($$"""
+            (() => {
+              {{TenantDarkModeBrowserTests.Library}}
+              const e = document.activeElement, s = getComputedStyle(e);
+              return { ring: e.matches(':focus-visible') && s.outlineStyle === 'solid' && parseFloat(s.outlineWidth) >= 2, contrast: ratio(parse(s.outlineColor), behind(e.parentElement)) };
+            })()
+            """, ct);
+        Assert.True(focus.GetProperty("ring").GetBoolean() && focus.GetProperty("contrast").GetDouble() >= 3, $"{label}: no clear focus ring on Close: {focus}");
+
+        // Closed: the danger block.
+        await ClickAsync(browser, "close", ct);
+        await DialogAsync(browser, ct);
+        await AcceptAsync(browser, ct);
+        await WaitObservedAsync(browser, "Closed", ct);
+        await CheckAsync("danger");
+
+        // An Open the platform accepts but never shows, and no Worker reads: the result turns uncertain, a warning block.
+        _store.OnWrite = (_, _) => Task.FromResult(PlatformCommandTestKit.Ok);
+        await ClickAsync(browser, "open", ct);
+        Assert.True(await browser.WaitForAsync("!!document.querySelector('[data-command-badge=\"AwaitingVerification\"]')", TimeSpan.FromSeconds(15), ct),
+            (_host.ServerErrors ?? "") + $" {label}: awaiting verification was not shown.");
+        await OverdueAsWithoutAWorkerAsync(ct);
+        Assert.True(await browser.WaitForAsync("!!document.querySelector('[data-command-badge=\"ResultUncertain\"]') && !document.querySelector('[data-branch-status][aria-busy]')", TimeSpan.FromSeconds(15), ct),
+            (_host.ServerErrors ?? "") + $" {label}: result uncertain was not shown.");
+        await CheckAsync("warning");
+        Assert.Null(_host.ServerErrorsFor(Page));
+    }
+
     private async Task<HeadlessChromium> BrowserAsync(string culture, int width, int height, CancellationToken ct, string? extraScript = null)
     {
         var browser = await _host.BrowserAsync(culture, width, height, mobile: width < 992, ct);

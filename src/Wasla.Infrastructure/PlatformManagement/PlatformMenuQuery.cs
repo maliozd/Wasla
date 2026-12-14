@@ -265,7 +265,7 @@ public sealed class PlatformMenuQuery : IPlatformMenuQuery
         {
             if (OrderStoreIdentity.SameStore(command.StoreIdSnapshot, command.SupplierIdSnapshot, connection))
                 latest[ProviderIdentifier.Canonical(command.ProviderTargetId)] =
-                    new PlatformLatestCommandView(command.Id, command.TargetStatus, command.Status, command.Outcome, command.CreatedAt, command.ReadBackAt, command.NextReadAt);
+                    new PlatformLatestCommandView(command.Id, command.TargetStatus!.Value, command.Status, command.Outcome, command.CreatedAt, command.ReadBackAt, command.NextReadAt);
         }
 
         var rows = await db.PlatformTargetStates

@@ -113,7 +113,38 @@ public enum PlatformCommandAnswer
     AlreadyInTarget = 6,
 
     /// <summary>A command exists for the request: <see cref="PlatformCommandResult.Command"/> says how it ended.</summary>
-    CommandRecorded = 7
+    CommandRecorded = 7,
+
+    /// <summary>
+    /// Price requests (WAS-295): the connection's branch could not be confirmed at the provider (no store id, or the
+    /// branch lookup failed or did not find it). Nothing was recorded or sent.
+    /// </summary>
+    BranchNotVerified = 8,
+
+    /// <summary>Price requests: the fresh menu read before the write does not list the product. Nothing was recorded or sent.</summary>
+    ProductNotFound = 9,
+
+    /// <summary>Price requests: the fresh menu read before the write failed. Nothing was recorded or sent.</summary>
+    TargetReadFailed = 10,
+
+    /// <summary>
+    /// Price requests: an earlier price request of the same product still awaits verification and asks for another price.
+    /// Nothing was recorded or sent; a request for the same price gets that earlier command instead.
+    /// </summary>
+    TargetCommandUnderWay = 11,
+
+    /// <summary>
+    /// Price requests: the product's earlier price request ended Wasla's verification window without a result, and its
+    /// report, read once, shows it still in progress or could not be read now. It may still be applied, so nothing was
+    /// recorded or sent; a later request reads the report again.
+    /// </summary>
+    PreviousRequestUnresolved = 12,
+
+    /// <summary>
+    /// Price requests: the product's earlier price request has no result Wasla can read: it has no request id, or the
+    /// provider no longer answers for it. Nothing was recorded or sent; the operator checks the seller panel.
+    /// </summary>
+    PreviousRequestNeedsReview = 13
 }
 
 /// <summary>
@@ -189,6 +220,12 @@ public static class PlatformCommandOutcomes
 
     /// <summary>The client refused the write before sending anything (for example unusable credentials).</summary>
     public const string NotSent = "PlatformCommand.NotSent";
+
+    /// <summary>
+    /// Price commands (WAS-295): the provider reported the product's item of the accepted request as failed. Nothing was
+    /// applied.
+    /// </summary>
+    public const string ItemRejected = "PlatformCommand.ItemRejected";
 
     /// <summary>A Pending command whose request stopped before sending, cancelled by the takeover.</summary>
     public const string RequestStopped = "PlatformCommand.RequestStopped";

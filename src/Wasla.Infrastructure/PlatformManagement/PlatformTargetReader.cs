@@ -13,15 +13,43 @@ namespace Wasla.Infrastructure.PlatformManagement;
 /// all read through it, so a provider status is mapped to <see cref="PlatformTargetStatus"/> the same way everywhere.
 /// It only reads: it has no write.
 /// </summary>
-internal sealed class PlatformTargetReader(IEnumerable<IPlatformStoreClient> storeClients, IEnumerable<IPlatformMenuClient> menuClients)
+internal sealed class PlatformTargetReader(
+    IEnumerable<IPlatformStoreClient> storeClients,
+    IEnumerable<IPlatformMenuClient> menuClients,
+    IEnumerable<IPlatformProductPriceClient>? priceClients = null)
 {
+    /// <summary>
+    /// The platform's price client (WAS-295), or null when the platform does not offer price management. A price is read
+    /// through the platform's menu client.
+    /// </summary>
+    public IPlatformProductPriceClient? PriceClient(ProviderPlatform platform) => priceClients?.FirstOrDefault(c => c.Platform == platform);
+
     /// <summary>The platform's branch client, or null when the platform does not offer branch management.</summary>
     public IPlatformStoreClient? StoreClient(ProviderPlatform platform) => storeClients.FirstOrDefault(c => c.Platform == platform);
 
     /// <summary>The platform's menu client, or null when the platform does not offer menu management.</summary>
     public IPlatformMenuClient? MenuClient(ProviderPlatform platform) => menuClients.FirstOrDefault(c => c.Platform == platform);
 
-    /// <summary>The read of one target, or null when no client of the platform offers it.</summary>
+    /// <summary>
+    /// One menu request, and the product's selling price in it (WAS-295): <see cref="PlatformPriceRead.Listed"/> is false
+    /// when the read failed or does not list the product, and <see cref="PlatformPriceRead.Price"/> is null when the
+    /// product reports no price.
+    /// </summary>
+    public static async Task<PlatformPriceRead> ReadProductPriceAsync(
+        IPlatformMenuClient menu,
+        ProviderConnectionContext connection,
+        string productId,
+        CancellationToken ct)
+    {
+        var read = await menu.ReadMenuAsync(connection, ct).ConfigureAwait(false);
+        if (!read.IsSuccess)
+            return new PlatformPriceRead(read.Call, false, null);
+
+        var product = read.Value.Products.FirstOrDefault(p => ProviderIdentifier.Same(p.Id, productId));
+        return new PlatformPriceRead(read.Call, product is not null, product?.Price);
+    }
+
+    /// <summary>The read of one status target, or null when no client of the platform offers it.</summary>
     public Func<ProviderConnectionContext, CancellationToken, Task<PlatformTargetRead>>? ReadFor(
         ProviderPlatform platform,
         PlatformTargetKind kind,
@@ -79,3 +107,6 @@ internal sealed class PlatformTargetReader(IEnumerable<IPlatformStoreClient> sto
 
 /// <summary>One read of a target: its status, or null when the read failed or did not show the target.</summary>
 internal readonly record struct PlatformTargetRead(PlatformCallResult Call, PlatformTargetStatus? Status);
+
+/// <summary>One menu read of a product's price: whether the read listed the product, and the price it showed (WAS-295).</summary>
+internal readonly record struct PlatformPriceRead(PlatformCallResult Call, bool Listed, decimal? Price);

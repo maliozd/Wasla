@@ -40,7 +40,8 @@ internal sealed class WorkerProcess : IAsyncDisposable
         IPlatformManagementGate gate,
         TimeProvider clock,
         IEnumerable<IPlatformStoreClient> stores,
-        IEnumerable<IPlatformMenuClient> menus)
+        IEnumerable<IPlatformMenuClient> menus,
+        IEnumerable<IPlatformProductPriceClient>? prices = null)
     {
         var logs = new CapturedLogs();
         var services = new ServiceCollection();
@@ -52,6 +53,8 @@ internal sealed class WorkerProcess : IAsyncDisposable
             services.AddSingleton(store);
         foreach (var menu in menus)
             services.AddSingleton(menu);
+        foreach (var price in prices ?? [])
+            services.AddSingleton(price);
         services.AddSingleton<ISecretManager, PassthroughSecrets>();
 
         // What AddWaslaInfrastructure registers for the Worker to use, then the Worker's own registration.

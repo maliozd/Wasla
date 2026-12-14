@@ -271,7 +271,7 @@ public sealed class PlatformBranchQuery : IPlatformBranchQuery
             state?.DesiredAt,
             latest is null
                 ? null
-                : new PlatformLatestCommandView(latest.Id, latest.TargetStatus, latest.Status, latest.Outcome, latest.CreatedAt, latest.ReadBackAt, latest.NextReadAt));
+                : new PlatformLatestCommandView(latest.Id, latest.TargetStatus!.Value, latest.Status, latest.Outcome, latest.CreatedAt, latest.ReadBackAt, latest.NextReadAt));
         return (observation, request);
     }
 }

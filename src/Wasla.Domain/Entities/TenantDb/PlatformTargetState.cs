@@ -34,8 +34,14 @@ public class PlatformTargetState : BaseEntity
 
     // --- Desired: what a user last asked for ---
 
-    /// <summary>The status a user last asked for. Null only on a store row that has been observed but never changed.</summary>
+    /// <summary>
+    /// The status a user last asked for. Null on a store row that has been observed but never changed, and on a price
+    /// row (<see cref="PlatformTargetKind.ProductPrice"/>).
+    /// </summary>
     public PlatformTargetStatus? DesiredStatus { get; set; }
+
+    /// <summary>The selling price a user last asked for, on a price row only (WAS-295).</summary>
+    public decimal? DesiredPrice { get; set; }
 
     /// <summary>
     /// Raised by one with every recorded command for the target, in the command's own transaction; the command keeps
@@ -53,7 +59,10 @@ public class PlatformTargetState : BaseEntity
     /// <summary>The status the provider last showed, or <see cref="PlatformTargetStatus.Unrecognized"/>. Null until read.</summary>
     public PlatformTargetStatus? ObservedStatus { get; set; }
 
-    /// <summary>When <see cref="ObservedStatus"/> was read from the provider.</summary>
+    /// <summary>The selling price the provider last showed, on a price row only (WAS-295). Null until read.</summary>
+    public decimal? ObservedPrice { get; set; }
+
+    /// <summary>When <see cref="ObservedStatus"/> or <see cref="ObservedPrice"/> was read from the provider.</summary>
     public DateTime? ObservedAt { get; set; }
 
     public PlatformTargetReconciliation Reconciliation { get; set; }

@@ -31,7 +31,7 @@ namespace Wasla.Infrastructure.PlatformManagement;
 /// recorded once even when an expired claim let two Workers read it.</item>
 /// </list>
 /// </remarks>
-internal sealed class PlatformCommandVerifier
+internal sealed partial class PlatformCommandVerifier
 {
     private readonly PlatformTargetReader _reader;
     private readonly ISecretManager _secretManager;
@@ -66,6 +66,10 @@ internal sealed class PlatformCommandVerifier
             return await CancelAsync(db, command, claimedUntil, PlatformCommandOutcomes.ConnectionRemoved, ct).ConfigureAwait(false);
         if (!OrderStoreIdentity.SameStore(command.StoreIdSnapshot, command.SupplierIdSnapshot, connection))
             return await CancelAsync(db, command, claimedUntil, PlatformCommandOutcomes.StoreChanged, ct).ConfigureAwait(false);
+
+        // A price command (WAS-295) is verified from the provider's report on its queued write and a menu read.
+        if (command.TargetKind == PlatformTargetKind.ProductPrice)
+            return await VerifyPriceAsync(db, command, connection, claimedUntil, ct).ConfigureAwait(false);
 
         PlatformTargetRead? read = null;
         string detail;
@@ -300,5 +304,8 @@ internal enum PlatformVerificationAttempt
     Cancelled,
 
     /// <summary>The command changed or another Worker took the attempt before this result was recorded: nothing recorded.</summary>
-    Dropped
+    Dropped,
+
+    /// <summary>A price command (WAS-295) whose item the provider reported failed: the command is Failed, nothing was applied.</summary>
+    Rejected
 }

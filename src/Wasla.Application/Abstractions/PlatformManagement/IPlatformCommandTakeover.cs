@@ -60,6 +60,25 @@ public static class PlatformCommandWindow
         TimeSpan.FromMinutes(5)
     ];
 
+    /// <summary>
+    /// A price command (WAS-295) gets this many verification reads, all by the Worker: its request makes none, because
+    /// the provider queues the write and Stage S-P1 took about 11 seconds to show it.
+    /// </summary>
+    public const int MaxPriceVerificationAttempts = 4;
+
+    /// <summary>
+    /// When price read n+1 is due, from <c>UnknownAt</c>: 15 s (the request timeout, and Stage S-P1's queue finished
+    /// within 10.9 s and its menu showed the price at 11.6 s), then the status commands' later times, 45 s, 2 min and
+    /// 5 min, so the window ends as theirs does.
+    /// </summary>
+    private static readonly TimeSpan[] PriceAttemptOffsets =
+    [
+        TimeSpan.FromSeconds(15),
+        TimeSpan.FromSeconds(45),
+        TimeSpan.FromMinutes(2),
+        TimeSpan.FromMinutes(5)
+    ];
+
     /// <summary>How long after its creation a Pending or Sending command may belong to a stopped request.</summary>
     public static TimeSpan StoppedRequestAge { get; } = TimeSpan.FromMinutes(2);
 
@@ -73,6 +92,20 @@ public static class PlatformCommandWindow
     {
         ArgumentOutOfRangeException.ThrowIfNegative(attemptsMade);
         return attemptsMade < MaxVerificationAttempts ? unknownAt + AttemptOffsets[attemptsMade] : null;
+    }
+
+    /// <summary>
+    /// <see cref="NextReadAt(DateTime, int)"/> for a command of <paramref name="kind"/>: a price command
+    /// (<see cref="PlatformTargetKind.ProductPrice"/>) follows <see cref="PriceAttemptOffsets"/> and
+    /// <see cref="MaxPriceVerificationAttempts"/>, every other command the status window.
+    /// </summary>
+    public static DateTime? NextReadAt(PlatformTargetKind kind, DateTime unknownAt, int attemptsMade)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(attemptsMade);
+        if (kind != PlatformTargetKind.ProductPrice)
+            return NextReadAt(unknownAt, attemptsMade);
+
+        return attemptsMade < MaxPriceVerificationAttempts ? unknownAt + PriceAttemptOffsets[attemptsMade] : null;
     }
 
     /// <summary>

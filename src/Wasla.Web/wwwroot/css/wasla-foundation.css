@@ -2874,3 +2874,167 @@ body.wasla-tenant.wasla-app.wasla-tenant-shell .wasla-connections {
 .wasla-branch-hours__table tbody tr:not(:last-child) > * {
   border-block-end: 1px solid color-mix(in srgb, var(--wasla-border) 70%, transparent);
 }
+
+/* Store status: colour and surface hierarchy (Figma "Mağaza durumu", "Öneri · Görsel ayrım", one Trendyol GO branch;
+   the owner's choice of 2026-12-13). This screen only. The canvas stays; the platforms list, the week, the menu entry
+   and the branch's panel are brighter cards with a clearer edge; table headings sit a step darker; what is selected
+   (the platform's row, today's row and this screen's sidebar item) takes the soft Wasla orange with an accent edge at
+   the reading start. The panel carries an accent line on top and shows the state in a block of the state's own colour
+   (open success, closed danger, unknown or an uncertain result warning), with its word and mark. Every colour is a
+   foundation token or a mix of two; the dark theme keeps its existing surfaces. The menu screen's trial (#206) uses
+   the same recipe under its own names; the two could share tokens once both are accepted. */
+.wasla-platform-management {
+  --wasla-store-card-bg: var(--wasla-surface-elevated);
+  --wasla-store-card-border: color-mix(in srgb, var(--wasla-border) 50%, var(--wasla-border-strong));
+  --wasla-store-head-bg: color-mix(in srgb, var(--wasla-border) 45%, var(--wasla-surface-muted));
+  --wasla-store-selected-bg: var(--wasla-accent-soft);
+  /* Small text on the soft orange and on the darker headings, at least 4.5:1 there. */
+  --wasla-store-accent-text: color-mix(in srgb, var(--wasla-accent-hover) 85%, var(--wasla-text));
+  --wasla-store-quiet-text: color-mix(in srgb, var(--wasla-text-secondary) 75%, var(--wasla-text));
+  --wasla-store-state-bg: var(--wasla-surface-muted);
+  --wasla-store-state-edge: var(--wasla-border-strong);
+}
+
+[data-bs-theme="dark"] .wasla-platform-management {
+  --wasla-store-card-bg: var(--wasla-surface);
+  --wasla-store-head-bg: color-mix(in srgb, var(--wasla-canvas) 60%, var(--wasla-surface-muted));
+  --wasla-store-accent-text: var(--wasla-accent);
+}
+
+/* This screen's sidebar item: the soft orange with its accent edge. Only this screen's main navigation; every other
+   screen keeps the warm stone of 2026-11-13, and hover stays warm stone here too. */
+body.wasla-tenant-shell:has(.wasla-platform-management) .wasla-sidebar-nav-main {
+  --wasla-sidebar-selected-bg: var(--wasla-accent-soft);
+}
+
+/* The cards. */
+.wasla-platform-management .wasla-branch-list,
+.wasla-platform-management .wasla-branch-card,
+.wasla-platform-management .wasla-branch-panel,
+.wasla-platform-management .wasla-branch-others {
+  border-color: var(--wasla-store-card-border);
+  background: var(--wasla-store-card-bg);
+}
+
+.wasla-platform-management .wasla-branch-card__refresh,
+.wasla-platform-management .wasla-branch-card__menu,
+.wasla-platform-management .wasla-branch-status__actions .wasla-btn--quiet {
+  background: var(--wasla-store-card-bg);
+}
+
+/* The branch's panel: an accent line on top instead of the plain edge. */
+.wasla-platform-management .wasla-branch-card {
+  border-block-start: 2px solid var(--wasla-accent);
+}
+
+/* Table headings, a step darker than their rows. */
+.wasla-platform-management .wasla-branch-list__table thead th,
+.wasla-platform-management .wasla-branch-hours__table thead th {
+  border-block-end-color: var(--wasla-store-card-border);
+  background: var(--wasla-store-head-bg);
+  color: var(--wasla-store-quiet-text);
+}
+
+/* The selected platform's row, and today in the week: the soft orange with the accent edge at the reading start. Their
+   secondary words darken a little to stay readable on it. */
+.wasla-platform-management .wasla-branch-list__row.is-current > *,
+.wasla-platform-management .wasla-branch-hours__table tr:has([aria-current="date"]) > * {
+  --wasla-text-secondary: var(--wasla-store-quiet-text);
+  background: var(--wasla-store-selected-bg);
+}
+
+.wasla-platform-management .wasla-branch-list__row.is-current > :first-child,
+.wasla-platform-management .wasla-branch-hours__table tr:has([aria-current="date"]) > :first-child {
+  box-shadow: inset 3px 0 0 var(--wasla-accent);
+}
+
+[dir="rtl"] .wasla-platform-management .wasla-branch-list__row.is-current > :first-child,
+[dir="rtl"] .wasla-platform-management .wasla-branch-hours__table tr:has([aria-current="date"]) > :first-child {
+  box-shadow: inset -3px 0 0 var(--wasla-accent);
+}
+
+/* The last request sits on the muted surface, where the secondary words (times, "last check") were 4.49:1. */
+.wasla-platform-management .wasla-branch-request {
+  --wasla-text-secondary: var(--wasla-store-quiet-text);
+}
+
+/* Today's name and its "Today" word in the orange text (the word, not the colour, says it is today). */
+.wasla-platform-management .wasla-branch-hours__day[aria-current="date"],
+.wasla-platform-management .wasla-branch-hours__today {
+  color: var(--wasla-store-accent-text);
+  font-weight: 650;
+}
+
+.wasla-platform-management .wasla-branch-hours__today {
+  padding-inline: 0;
+  background: none;
+}
+
+/* A day the branch does not open reads like any other day's hours, not dimmed. */
+.wasla-platform-management .wasla-branch-hours__closed {
+  color: var(--wasla-text);
+  font-size: inherit;
+  font-weight: inherit;
+}
+
+/* The state in a block of its own colour: a soft tint and a 4 px edge at the reading start. The word stays ink; the mark
+   keeps the state's colour. */
+.wasla-platform-management .wasla-branch-status__main {
+  padding: var(--wasla-space-3) var(--wasla-space-4);
+  border-inline-start: 4px solid var(--wasla-store-state-edge);
+  border-radius: var(--wasla-radius-md);
+  background: var(--wasla-store-state-bg);
+}
+
+.wasla-platform-management .wasla-branch-status[data-branch-state="Open"] {
+  --wasla-store-state-bg: var(--wasla-success-soft);
+  --wasla-store-state-edge: var(--wasla-success);
+}
+
+.wasla-platform-management .wasla-branch-status[data-branch-state="Closed"] {
+  --wasla-store-state-bg: var(--wasla-danger-soft);
+  --wasla-store-state-edge: var(--wasla-danger);
+}
+
+.wasla-platform-management .wasla-branch-status[data-branch-state="Unknown"],
+.wasla-platform-management .wasla-branch-status:has([data-command-badge="ResultUncertain"]) {
+  --wasla-store-state-bg: var(--wasla-warning-soft);
+  --wasla-store-state-edge: var(--wasla-warning);
+}
+
+/* On a wide page the cards stand 24 px apart and the week's table reaches the card's edges, as the design draws it. */
+@container wasla-store (min-width: 60rem) {
+  .wasla-platform-management .wasla-branch,
+  .wasla-platform-management .wasla-branch__more {
+    gap: var(--wasla-space-6);
+  }
+
+  /* A panel taller than the list gives its extra height to the week's row, so the list and the week keep their gap. */
+  .wasla-platform-management .wasla-branch {
+    grid-template-rows: auto 1fr;
+  }
+
+  .wasla-platform-management .wasla-branch-hours {
+    overflow: hidden;
+  }
+
+  .wasla-platform-management .wasla-branch-hours__table {
+    width: calc(100% + 2 * var(--wasla-space-5));
+    margin-inline: calc(-1 * var(--wasla-space-5));
+    margin-block-end: calc(-1 * var(--wasla-space-5));
+  }
+
+  .wasla-platform-management .wasla-branch-hours__table th:first-child,
+  .wasla-platform-management .wasla-branch-hours__table td:first-child {
+    padding-inline-start: var(--wasla-space-5);
+  }
+
+  .wasla-platform-management .wasla-branch-hours__table th:last-child,
+  .wasla-platform-management .wasla-branch-hours__table td:last-child {
+    padding-inline-end: var(--wasla-space-5);
+  }
+
+  .wasla-platform-management .wasla-branch-hours__table tr:has([aria-current="date"]) > * {
+    border-radius: 0;
+  }
+}
