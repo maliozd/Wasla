@@ -5221,5 +5221,5 @@
   <data name="PlatformMenu.Price.ProductNotFound" xml:space="preserve"><value>The product is not on the branch's menu; no price was sent.</value></data>
   <data name="PlatformMenu.Price.ReadFailed" xml:space="preserve"><value>The current price could not be read from the platform; no price was sent. Try again a little later.</value></data>
   <data name="PlatformMenu.Price.Request" xml:space="preserve"><value>Price requested: {0} ({1})</value></data>
-  <data name="PlatformMenu.Price.DialogBranchConnected" xml:space="preserve"><value>the connected branch</value></data>
+  <data name="PlatformMenu.Price.DialogBranchConnected" xml:space="preserve"><value>Connected branch</value></data>
 </root>

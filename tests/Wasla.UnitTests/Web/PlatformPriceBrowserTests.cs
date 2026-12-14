@@ -57,14 +57,19 @@ public sealed class PlatformPriceBrowserTests
         var label = $"{culture} {theme} {width}px";
         var sheet = width < 1200;
         var shop = Shop();
-        await using var host = await StartHostAsync(shop, ct);
+        var store = new ScriptedStoreClient();
+        await using var host = await StartHostAsync(shop, ct, store);
         await using var browser = await OpenAsync(host, culture, width, theme, ct);
         var lastRead = Money(culture, 260m);
 
         await OpenDialogAsync(browser, sheet, label, ct);
         var dialog = await DialogAsync(browser, ct);
         Assert.Equal("Pilav (1,5 porsiyon)", dialog.GetProperty("product").GetString());
-        Assert.Equal(Format(culture, "PlatformMenu.Price.DialogBranchValue", "Trendyol GO", "Mengen Lokantası"), dialog.GetProperty("branch").GetString());
+        Assert.Equal(
+            Format(culture, "PlatformMenu.Price.DialogBranchValue", "Trendyol GO", Resource(culture, "PlatformMenu.Price.DialogBranchConnected")),
+            dialog.GetProperty("branch").GetString());
+        // Opening the menu and the dialog made no branch call.
+        Assert.Equal(0, store.Reads);
         Assert.Equal(lastRead, dialog.GetProperty("current").GetString());
         Assert.Equal(260m.ToString("0.00", CultureInfo.GetCultureInfo(culture)), dialog.GetProperty("value").GetString());
         Assert.True(dialog.GetProperty("focusOnInput").GetBoolean(), $"{label}: the dialog did not open with the focus on the new price.");
@@ -102,6 +107,8 @@ public sealed class PlatformPriceBrowserTests
                 Wait, ct),
             $"{label}: the accepted price did not close the dialog with Awaiting verification. {host.ServerErrors}");
         Assert.Equal(["261.50"], shop.Calls.Where(c => c.Kind == "price-write").Select(c => c.Status));
+        // Sending confirmed the branch once, before the write.
+        Assert.Equal(1, store.Reads);
         var row = await RowAsync(browser, ct);
         Assert.Equal(lastRead, row.GetProperty("price").GetString());
         Assert.Equal(Resource(culture, "PlatformManagement.Command.Badge.AwaitingVerification"), row.GetProperty("badge").GetString());
@@ -236,7 +243,8 @@ public sealed class PlatformPriceBrowserTests
         return shop;
     }
 
-    private static Task<TenantVisualWebHost> StartHostAsync(QueuedPriceShop shop, CancellationToken ct) =>
+    /// <param name="store">A counting branch client in place of the Mock one; null keeps the Mock.</param>
+    private static Task<TenantVisualWebHost> StartHostAsync(QueuedPriceShop shop, CancellationToken ct, ScriptedStoreClient? store = null) =>
         TenantVisualWebHost.StartAsync(
             configuration: new Dictionary<string, string?>
             {
@@ -249,6 +257,11 @@ public sealed class PlatformPriceBrowserTests
                 services.RemoveAll<IPlatformProductPriceClient>();
                 services.AddSingleton<IPlatformMenuClient>(shop);
                 services.AddSingleton<IPlatformProductPriceClient>(shop);
+                if (store is not null)
+                {
+                    services.RemoveAll<IPlatformStoreClient>();
+                    services.AddSingleton<IPlatformStoreClient>(store);
+                }
             });
 
     private static async Task<HeadlessChromium> OpenAsync(TenantVisualWebHost host, string culture, int width, string theme, CancellationToken ct)

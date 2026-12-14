@@ -5647,5 +5647,5 @@
   <data name="PlatformMenu.Price.ProductNotFound" xml:space="preserve"><value>Товара нет в меню филиала; цена не отправлена.</value></data>
   <data name="PlatformMenu.Price.ReadFailed" xml:space="preserve"><value>Не удалось прочитать текущую цену с платформы; цена не отправлена. Повторите немного позже.</value></data>
   <data name="PlatformMenu.Price.Request" xml:space="preserve"><value>Запрошенная цена: {0} ({1})</value></data>
-  <data name="PlatformMenu.Price.DialogBranchConnected" xml:space="preserve"><value>подключённый филиал</value></data>
+  <data name="PlatformMenu.Price.DialogBranchConnected" xml:space="preserve"><value>Подключённый филиал</value></data>
 </root>

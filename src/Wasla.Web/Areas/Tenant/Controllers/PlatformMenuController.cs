@@ -183,8 +183,11 @@ public sealed class PlatformMenuController : BaseController
             RefreshUrl = pagePath + "?refresh=true",
             SupportsPrice = result.SupportsPrice,
             ProductPriceUrl = result.SupportsPrice ? MenuPath(connectionId) + "/product-price" : string.Empty,
+            // The branch a price request changes. Wasla stores no branch name and the menu read carries none, and opening the
+            // menu makes no branch call for one: the dialog names the platform and "the connected branch". The branch
+            // itself is confirmed at the provider when a price is sent (IPlatformProductPriceCommandService).
             BranchText = result.SupportsPrice && result.Platform is { } branchPlatform
-                ? await BranchTextAsync(tenantId, connectionId, branchPlatform, ct)
+                ? _l[PlatformPriceText.DialogBranchValue, Text(ReportFormat.PlatformKey(branchPlatform)), Text(PlatformPriceText.DialogBranchConnected)].Value
                 : string.Empty,
             PriceExample = PlatformPriceInput.Format(ExamplePrice, CultureInfo.CurrentCulture),
             Notice = notice,
@@ -389,21 +392,6 @@ public sealed class PlatformMenuController : BaseController
             NextKey = nextKey,
             InProgress = PlatformPriceFeedback.IsInProgress(command, now)
         };
-    }
-
-    /// <summary>
-    /// The branch a price request changes, as the price dialog names it: the platform and the branch name it reports, read
-    /// once through the branch query (the connection's own store, never an id on the page). Without a name, "the connected
-    /// branch".
-    /// </summary>
-    private async Task<string> BranchTextAsync(Guid tenantId, Guid connectionId, FoodPlatform platform, CancellationToken ct)
-    {
-        var branch = await _connections.ReadAsync(tenantId, connectionId, ct);
-        var name = branch.Branch?.ProviderRead?.BranchName;
-        return _l[
-            PlatformPriceText.DialogBranchValue,
-            Text(ReportFormat.PlatformKey(platform)),
-            string.IsNullOrWhiteSpace(name) ? Text(PlatformPriceText.DialogBranchConnected) : name].Value;
     }
 
     private string PriceRequestText(PlatformPriceCommandSummary command) =>

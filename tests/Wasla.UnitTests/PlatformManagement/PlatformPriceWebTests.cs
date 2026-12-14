@@ -29,16 +29,20 @@ public sealed class PlatformPriceWebTests
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
     [Fact]
-    public async Task TheDetails_OfferEditPrice_AndTheDialogNamesTheBranch_WithoutAnyProviderId()
+    public async Task TheDetails_OfferEditPrice_AndTheDialogNamesTheBranch_WithoutAnyProviderIdOrBranchCall()
     {
         await using var fixture = await Fixture.StartAsync();
         using var owner = await fixture.SignInAsync(UserRole.Owner);
 
         var html = await PageAsync(owner, fixture.MenuPath);
+        await PageAsync(owner, fixture.MenuPath + "?refresh=true");
 
+        // Opening the menu (and its dialog, which the page renders) makes no branch call: Wasla stores no branch name, so the
+        // dialog says the connected branch.
+        Assert.Equal(0, fixture.Store.Reads);
         Assert.Contains("data-detail-price-edit", html);
         Assert.Contains("id=\"platformMenuPriceDialog\"", html);
-        Assert.Contains("<bdi data-price-dialog-branch>Trendyol GO · Mengen Lokantası</bdi>", html);
+        Assert.Contains("<bdi data-price-dialog-branch>Trendyol GO · Connected branch</bdi>", html);
         Assert.Contains($"\"priceUrl\":\"{fixture.PricePath}\"", html);
         // The field takes the price as the page's language writes it.
         Assert.Contains("data-price-input=\"260.00\"", RowHtml(html, Product));
@@ -71,6 +75,8 @@ public sealed class PlatformPriceWebTests
         Assert.True(answer.GetProperty("inProgress").GetBoolean());
         Assert.False(string.IsNullOrEmpty(answer.GetProperty("nextKey").GetString()));
         Assert.Equal(["261.00"], fixture.Shop.Calls.Where(c => c.Kind == "price-write").Select(c => c.Status));
+        // Sending a price still confirms the branch at the provider, once, before the write.
+        Assert.Equal(1, fixture.Store.Reads);
 
         // Opened again: the price is still the platform's last read, with the request awaiting verification beside it.
         var row = RowHtml(await PageAsync(manager, fixture.MenuPath + "?refresh=true"), Product);
@@ -78,6 +84,7 @@ public sealed class PlatformPriceWebTests
         Assert.Contains("data-price-badges=\"AwaitingVerification\"", row);
         Assert.Contains("data-price-in-progress=\"true\"", row);
         Assert.Contains("Price requested: ₺261.00 (", row);
+        Assert.Equal(1, fixture.Store.Reads);
 
         // The screen's check reads Wasla's database only, and gives no price until the platform verified one.
         var check = await Json(await manager.GetAsync(fixture.CheckPath(Product)));
@@ -278,16 +285,20 @@ public sealed class PlatformPriceWebTests
         private readonly TenantSessionStorage _storage;
         private readonly TenantSessionWebHost _web;
 
-        private Fixture(TenantSessionStorage storage, TenantSessionWebHost web, QueuedPriceShop shop, Guid connectionId, Guid betaConnectionId)
+        private Fixture(TenantSessionStorage storage, TenantSessionWebHost web, QueuedPriceShop shop, ScriptedStoreClient store, Guid connectionId, Guid betaConnectionId)
         {
             _storage = storage;
             _web = web;
             Shop = shop;
+            Store = store;
             ConnectionId = connectionId;
             BetaConnectionId = betaConnectionId;
         }
 
         public QueuedPriceShop Shop { get; }
+
+        /// <summary>The branch client: it counts every branch read that would reach the provider.</summary>
+        public ScriptedStoreClient Store { get; }
 
         public Guid ConnectionId { get; }
 
@@ -305,6 +316,7 @@ public sealed class PlatformPriceWebTests
         {
             var storage = new TenantSessionStorage();
             var shop = new QueuedPriceShop();
+            var store = new ScriptedStoreClient();
             shop.Add("STORE-1", Product, 260m);
             shop.Add("STORE-1", "16991", 99.9m);
             shop.Add("STORE-B", Product, 260m);
@@ -322,6 +334,8 @@ public sealed class PlatformPriceWebTests
                 {
                     services.RemoveAll<IPlatformMenuClient>();
                     services.RemoveAll<IPlatformProductPriceClient>();
+                    services.RemoveAll<IPlatformStoreClient>();
+                    services.AddSingleton<IPlatformStoreClient>(store);
                     services.AddSingleton<IPlatformMenuClient>(shop);
                     services.AddSingleton<IPlatformProductPriceClient>(shop);
                 },
@@ -331,7 +345,7 @@ public sealed class PlatformPriceWebTests
             var beta = Connection(storeId: "STORE-B");
             web.Tenants.Seed(web.AlphaId, db => db.PlatformConnections.Add(alpha));
             web.Tenants.Seed(web.BetaId, db => db.PlatformConnections.Add(beta));
-            return new Fixture(storage, web, shop, alpha.Id, beta.Id);
+            return new Fixture(storage, web, shop, store, alpha.Id, beta.Id);
         }
 
         /// <summary>What the Worker records when the report shows the item applied and a menu read shows the price.</summary>
