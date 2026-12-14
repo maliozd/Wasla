@@ -108,11 +108,14 @@ public sealed class PlatformMenuBrowserTests
               return {
                 dir: document.documentElement.getAttribute('dir') || 'ltr',
                 overflow: document.documentElement.scrollWidth > width,
-                // The platform's text starts where the page's lines start, whatever its own language.
+                // The platform's text starts where the page's lines start, whatever its own language: at the start of its
+                // parent's content (a category's button carries the heading's inset as its padding).
                 startGap: Math.max(...[...document.querySelectorAll('[data-menu-section] bdi')].map(text => {
-                  const box = text.parentElement.getBoundingClientRect();
+                  const box = text.parentElement.getBoundingClientRect(), s = getComputedStyle(text.parentElement);
                   const t = text.getBoundingClientRect();
-                  return document.documentElement.dir === 'rtl' ? box.right - t.right : t.left - box.left;
+                  return document.documentElement.dir === 'rtl'
+                    ? box.right - parseFloat(s.borderRightWidth) - parseFloat(s.paddingRight) - t.right
+                    : t.left - box.left - parseFloat(s.borderLeftWidth) - parseFloat(s.paddingLeft);
                 })),
                 sections: [...document.querySelectorAll('[data-menu-section] h2 bdi')].map(h => h.textContent.trim()),
                 count: document.querySelector('[data-menu-count]').textContent.trim(),
@@ -1189,9 +1192,13 @@ public sealed class PlatformMenuBrowserTests
     /// The menu screen's colour hierarchy (owner's reference of 2026-12-13). The list is a card apart from the canvas and a
     /// category's heading sits darker than its rows. The product shown in the details takes the shared selection colour
     /// (#FFF4E8 in the light theme, 2026-12-14) with the accent edge at the reading start (the details carry an accent line
-    /// on top); the chosen "Show" chip keeps the soft orange with an orange edge. The selected sidebar item takes the same
-    /// selection colour here and on the Dashboard. Take off sale is not filled orange; text on these surfaces keeps 4.5:1;
+    /// on top); the chosen "Show" chip keeps the soft orange with an orange edge. The selected sidebar link takes the
+    /// sidebar's own selected stone (#EAE5DE in the light theme, 2026-12-14) here and on the Dashboard, while the language
+    /// menu's chosen language keeps the selection colour. Take off sale is not filled orange; text on these surfaces keeps 4.5:1;
     /// keyboard focus on the chosen row's name and on its action is a solid ring at least 3:1 on the selection colour.
+    /// Every category's chevron is orange and an open category's heading carries the accent edge at the reading start (the
+    /// owner's preview of 2026-12-14), a closed one not; under a real pointer, and under keyboard focus with a 3:1 ring, a heading
+    /// takes a warmer step of its stone over the whole area its button opens and closes, its text at 4.5:1 there.
     /// </summary>
     [Theory]
     [InlineData("tr-TR", "light", 1440)]
@@ -1210,15 +1217,33 @@ public sealed class PlatformMenuBrowserTests
         const string Resolve = "const resolve = v => { const p = document.createElement('i'); p.style.color = 'var(' + v + ')'; document.body.appendChild(p); const c = getComputedStyle(p).color; p.remove(); return c; };";
         const string Sidebar = "getComputedStyle(document.querySelector('.wasla-sidebar-nav-main .nav-link.active')).backgroundColor";
 
-        // ---- Another screen: its sidebar item takes the same selection colour ----------------------------------------
+        // ---- Another screen: the selected sidebar link takes the sidebar's own selected stone (#EAE5DE in the light theme,
+        // the owner's choice of 2026-12-14) with its label at 4.5:1; the language menu's chosen language (marked here for
+        // the measurement) keeps the shared selection colour ---------------------------------------------------------
         var neighbour = await browser.EvaluateAsync<JsonElement>($$"""
-            (() => { {{Resolve}} return { bg: {{Sidebar}}, selected: resolve('--wasla-selected-bg'), soft: resolve('--wasla-accent-soft') }; })()
+            (() => {
+              {{TenantDarkModeBrowserTests.Library}}
+              {{Resolve}}
+              const link = document.querySelector('.wasla-sidebar-nav-main .nav-link.active');
+              const language = document.querySelector('.wasla-sidebar-lang-menu .dropdown-item');
+              language.classList.add('active');
+              const chosenLanguage = getComputedStyle(language).backgroundColor;
+              language.classList.remove('active');
+              return { bg: {{Sidebar}}, sidebarSelected: resolve('--wasla-sidebar-selected-bg'), selected: resolve('--wasla-selected-bg'),
+                       language: chosenLanguage, label: ratio(parse(getComputedStyle(link).color), behind(link)) };
+            })()
             """, ct);
-        Assert.Equal(neighbour.GetProperty("selected").GetString(), neighbour.GetProperty("bg").GetString());
+        Assert.Equal(neighbour.GetProperty("sidebarSelected").GetString(), neighbour.GetProperty("bg").GetString());
+        Assert.Equal(neighbour.GetProperty("selected").GetString(), neighbour.GetProperty("language").GetString());
+        Assert.True(neighbour.GetProperty("label").GetDouble() >= 4.5, $"{label}: the selected sidebar link's label is below 4.5:1: {neighbour}");
         if (theme == "light")
         {
-            Assert.Equal("rgb(255, 244, 232)", neighbour.GetProperty("bg").GetString());
-            Assert.NotEqual(neighbour.GetProperty("soft").GetString(), neighbour.GetProperty("bg").GetString());
+            Assert.Equal("rgb(234, 229, 222)", neighbour.GetProperty("bg").GetString());
+            Assert.Equal("rgb(255, 244, 232)", neighbour.GetProperty("selected").GetString());
+        }
+        else
+        {
+            Assert.Equal(neighbour.GetProperty("selected").GetString(), neighbour.GetProperty("bg").GetString());
         }
 
         // ---- The menu screen, with a product chosen -----------------------------------------------------------------
@@ -1256,7 +1281,7 @@ public sealed class PlatformMenuBrowserTests
                 headDarker: lum(behind(head)) < lum(behind(other)),
                 cardApart: getComputedStyle(table).backgroundColor !== getComputedStyle(document.body).backgroundColor,
                 chip: getComputedStyle(chip).backgroundColor === soft && getComputedStyle(chip).borderColor === accent,
-                sidebar: {{Sidebar}} === selected,
+                sidebar: {{Sidebar}} === resolve('--wasla-sidebar-selected-bg'),
                 takeOff: !takeOff.hidden && ![accent, soft, selected].includes(getComputedStyle(takeOff).backgroundColor),
                 detailLine: getComputedStyle(document.querySelector('[data-detail-content]')).borderTopColor === accent,
                 contrast: Math.min(...[
@@ -1268,6 +1293,87 @@ public sealed class PlatformMenuBrowserTests
         foreach (var check in new[] { "row", "edge", "headDarker", "cardApart", "chip", "sidebar", "takeOff", "detailLine" })
             Assert.True(look.GetProperty(check).GetBoolean(), $"{label}: {check} does not hold: {look}");
         Assert.True(look.GetProperty("contrast").GetDouble() >= 4.5, $"{label}: text below 4.5:1 on the menu's surfaces: {look}");
+
+        // ---- Category headings: every chevron is orange and an open one carries the accent edge, a closed one not. Under a
+        // real pointer a heading takes a warmer step of its stone over exactly the area a click opens or closes, its name,
+        // count and chevron at 4.5:1 there -----------------------------------------------------------------------------
+        const string Soup = "document.querySelector('[data-product-id=\"p-soup\"]').closest('[data-menu-section]').querySelector('[data-section-toggle]')";
+        const string Drinks = "document.querySelector('[data-section-title=\"Soğuk İçecekler\"] [data-section-toggle]')";
+        Assert.True(await browser.EvaluateAsync<bool>($"({Drinks}.click(), {Drinks}.getAttribute('aria-expanded') === 'false')", ct),
+            $"{label}: the drinks category did not close.");
+        var point = await browser.EvaluateAsync<JsonElement>($$"""
+            (() => { const t = {{Drinks}}; t.scrollIntoView({ block: 'center' }); const r = t.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; })()
+            """, ct);
+        string Heads(string state) => $$"""
+            (() => {
+              {{TenantDarkModeBrowserTests.Library}}
+              {{Resolve}}
+              const accent = resolve('--wasla-accent'), rtl = document.documentElement.dir === 'rtl';
+              const inMenu = v => { const p = document.createElement('i'); p.style.color = 'var(' + v + ')'; document.querySelector('.wasla-menu').appendChild(p); const c = getComputedStyle(p).color; p.remove(); return c; };
+              const orange = inMenu('--wasla-menu-accent-text');
+              const read = t => {
+                const head = t.closest('.wasla-menu__section-head'), chevron = t.querySelector('.wasla-menu__section-chevron');
+                const c = el => ratio(parse(getComputedStyle(el).color), behind(el)), bg = behind(t);
+                const edge = getComputedStyle(t).boxShadow;
+                return {
+                  bg: getComputedStyle(t).backgroundColor, warmth: bg[0] - bg[2],
+                  edge: edge.startsWith(accent) && edge.includes(rtl ? ' -3px ' : ' 3px ') && edge.endsWith('inset'),
+                  orange: getComputedStyle(chevron).color === orange,
+                  sameArea: t.offsetWidth === head.clientWidth && t.offsetHeight === head.clientHeight,
+                  contrast: Math.min(c(t.querySelector('bdi')), c(head.querySelector('.wasla-menu__section-count')), c(chevron))
+                };
+              };
+              return { state: '{{state}}', hovers: matchMedia('(hover: hover)').matches, open: read({{Soup}}), closed: read({{Drinks}}) };
+            })()
+            """;
+        const string Settled = "(t => t.getAnimations().length === 0)";
+        await browser.MoveMouseAsync(1, 1, ct);
+        Assert.True(await browser.WaitForAsync($"{Settled}({Soup}) && {Settled}({Drinks}) && !{Soup}.matches(':hover') && !{Drinks}.matches(':hover')", Wait, ct),
+            $"{label}: a heading is still hovered or changing.");
+        var rest = await browser.EvaluateAsync<JsonElement>(Heads("rest"), ct);
+        Assert.True(rest.GetProperty("open").GetProperty("edge").GetBoolean(), $"{label}: the open category has no accent edge: {rest}");
+        Assert.False(rest.GetProperty("closed").GetProperty("edge").GetBoolean(), $"{label}: the closed category shows the open category's edge: {rest}");
+        foreach (var head in new[] { "open", "closed" })
+        {
+            Assert.True(rest.GetProperty(head).GetProperty("orange").GetBoolean(), $"{label}: the {head} heading's chevron is not orange: {rest}");
+            Assert.True(rest.GetProperty(head).GetProperty("sameArea").GetBoolean(), $"{label}: the {head} heading's button does not fill its heading: {rest}");
+            Assert.True(rest.GetProperty(head).GetProperty("contrast").GetDouble() >= 4.5, $"{label}: the {head} heading's text is below 4.5:1: {rest}");
+        }
+
+        await browser.MoveMouseAsync(point.GetProperty("x").GetDouble(), point.GetProperty("y").GetDouble(), ct);
+        Assert.True(await browser.WaitForAsync($"{Drinks}.matches(':hover') && {Settled}({Drinks})", Wait, ct), $"{label}: the pointer is not on the drinks heading.");
+        var hovered = await browser.EvaluateAsync<JsonElement>(Heads("hover"), ct);
+        Assert.True(hovered.GetProperty("hovers").GetBoolean(), $"{label}: the browser has no hovering pointer: {hovered}");
+        var drinksHover = hovered.GetProperty("closed");
+        Assert.NotEqual(rest.GetProperty("closed").GetProperty("bg").GetString(), drinksHover.GetProperty("bg").GetString());
+        Assert.True(drinksHover.GetProperty("warmth").GetDouble() > rest.GetProperty("closed").GetProperty("warmth").GetDouble(),
+            $"{label}: the hovered heading is not warmer than its stone: {rest} {hovered}");
+        Assert.True(drinksHover.GetProperty("contrast").GetDouble() >= 4.5, $"{label}: the hovered heading's text is below 4.5:1: {hovered}");
+        Assert.Equal(rest.GetProperty("open").GetProperty("bg").GetString(), hovered.GetProperty("open").GetProperty("bg").GetString());
+        await browser.MoveMouseAsync(1, 1, ct);
+
+        // ---- Keyboard focus on a category's heading: the same warm step and a solid ring at least 3:1 on it -----------
+        await browser.EvaluateAsync<bool>("(document.querySelector('[data-product-id=\"p-soup\"] [data-product-open]').focus(), true)", ct);
+        await browser.PressKeyAsync("Tab", shift: true, ct);
+        Assert.True(await browser.WaitForAsync($"document.activeElement === {Soup} && {Settled}({Soup})", Wait, ct),
+            $"{label}: Shift+Tab from the first product's name did not reach its category's heading.");
+        var headFocus = await browser.EvaluateAsync<JsonElement>($$"""
+            (() => {
+              {{TenantDarkModeBrowserTests.Library}}
+              const e = document.activeElement, s = getComputedStyle(e);
+              return {
+                onHead: e === {{Soup}} && e.matches(':focus-visible'),
+                warm: s.backgroundColor === {{JsonSerializer.Serialize(drinksHover.GetProperty("bg").GetString())}},
+                ring: s.outlineStyle === 'solid' && parseFloat(s.outlineWidth) >= 2,
+                contrast: ratio(parse(s.outlineColor), behind(e)),
+                text: ratio(parse(s.color), behind(e))
+              };
+            })()
+            """, ct);
+        foreach (var check in new[] { "onHead", "warm", "ring" })
+            Assert.True(headFocus.GetProperty(check).GetBoolean(), $"{label}: keyboard focus on the category's heading: {check} does not hold: {headFocus}");
+        Assert.True(headFocus.GetProperty("contrast").GetDouble() >= 3, $"{label}: the heading's focus ring is below 3:1: {headFocus}");
+        Assert.True(headFocus.GetProperty("text").GetDouble() >= 4.5, $"{label}: the focused heading's name is below 4.5:1: {headFocus}");
 
         // ---- Keyboard focus on the chosen row's name: from its category's heading, one Tab ------------------------------
         await browser.EvaluateAsync<bool>("(document.querySelector('[data-product-id=\"p-soup\"]').closest('[data-menu-section]').querySelector('[data-section-toggle]').focus(), true)", ct);

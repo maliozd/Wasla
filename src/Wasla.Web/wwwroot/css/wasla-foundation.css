@@ -21,10 +21,11 @@ body.wasla-tenant-shell {
   --wasla-surface-muted: #F4F0E9;
 
   /* Sidebar hover stays warm stone (owner's choice, 2026-11-13): the signup page's secondary-action hover (#F4F0E9:
-     --wasla-surface-muted here, --wm-surface-muted / --su-secondary-hover there). The selected item takes the shared
-     selection colour (2026-12-14). Text and icon colours stay. */
+     --wasla-surface-muted here, --wm-surface-muted / --su-secondary-hover there). The selected page link is a step
+     darker stone on every screen (owner's choice of 2026-12-14, the Figma sidebar reference); the selection colour
+     stays with what is selected inside a screen and the language menu's chosen language. Text and icon colours stay. */
   --wasla-sidebar-hover-bg: var(--wasla-surface-muted);
-  --wasla-sidebar-selected-bg: var(--wasla-selected-bg);
+  --wasla-sidebar-selected-bg: #EAE5DE;
 
   --wasla-border: #E3DDD3;
   --wasla-border-strong: #D3CABD;
@@ -278,7 +279,15 @@ body.wasla-tenant.wasla-app.wasla-tenant-shell .wasla-sidebar-lang-menu .dropdow
   font-weight: 650;
 }
 
-/* Keyboard focus on the selected item: the action orange, at least 3:1 on the selection colour and on the sidebar (the
+/* The language menu's chosen language keeps the shared selection colour; only the selected page link takes the sidebar's
+   stone. */
+body.wasla-tenant.wasla-app.wasla-tenant-shell .wasla-sidebar-lang-menu .dropdown-item.active,
+body.wasla-tenant.wasla-app.wasla-tenant-shell .wasla-sidebar-lang-menu .dropdown-item.active:hover,
+body.wasla-tenant.wasla-app.wasla-tenant-shell .wasla-sidebar-lang-menu .dropdown-item.active:focus {
+  background: var(--wasla-selected-bg) !important;
+}
+
+/* Keyboard focus on the selected item: the action orange, at least 3:1 on its stone and on the sidebar (the
    shell's brand-orange ring is about 2.6:1 there). */
 body.wasla-tenant.wasla-app.wasla-tenant-shell .sidebar-menu .nav-link.active:focus-visible {
   outline-color: var(--wasla-accent-hover);
@@ -2256,34 +2265,88 @@ body.wasla-tenant.wasla-app.wasla-tenant-shell .wasla-connections {
   margin: 0;
 }
 
+/* The state's line (the owner's preview of 2026-12-14): its label at the reading start and the state as a compact badge
+   at the end; what the state means and when it was read follow across the whole width. */
+.wasla-branch-status__now {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: var(--wasla-space-3);
+}
+
+.wasla-branch-status__now > .wasla-branch-status__label {
+  margin: 0;
+}
+
+.wasla-branch-status__now > :not(.wasla-branch-status__label, .wasla-branch-status__main) {
+  grid-column: 1 / -1;
+}
+
+/* The state's family: open success, closed danger, unknown or an uncertain result of the latest request warning. */
+.wasla-branch-status {
+  --wasla-branch-tone: var(--wasla-text-secondary);
+  --wasla-branch-tone-soft: var(--wasla-surface-muted);
+}
+
+.wasla-branch-status[data-branch-state="Open"] {
+  --wasla-branch-tone: var(--wasla-success);
+  --wasla-branch-tone-soft: var(--wasla-success-soft);
+}
+
+.wasla-branch-status[data-branch-state="Closed"] {
+  --wasla-branch-tone: var(--wasla-danger);
+  --wasla-branch-tone-soft: var(--wasla-danger-soft);
+}
+
+.wasla-branch-status[data-branch-state="Unknown"],
+.wasla-branch-status:has([data-command-badge="ResultUncertain"]) {
+  --wasla-branch-tone: var(--wasla-warning);
+  --wasla-branch-tone-soft: var(--wasla-warning-soft);
+}
+
+/* The state word with its mark. The panel draws it as a badge, the platforms table at the size of a cell. */
 .wasla-branch-state {
   display: inline-flex;
   align-items: center;
-  gap: 0.6rem;
+  gap: 0.5rem;
   color: var(--wasla-text);
-  /* One step down from 1.85rem (owner's choice, 2026-12-14): about 26 px on a desktop, 24 px on a phone, for every
-     state. */
-  font-size: 1.625rem;
-  font-weight: 700;
-  line-height: 1.15;
-  letter-spacing: -0.01em;
-}
-
-/* Below 768 px the root is 14 px (site.css): 24 px there. */
-@media (max-width: 767.98px) {
-  .wasla-branch-state {
-    font-size: calc(24rem / 14);
-  }
+  font-weight: 650;
+  line-height: 1.3;
 }
 
 /* The mark beside the state; the word carries the meaning, the colour only repeats it. */
 .wasla-branch-state::before {
   content: "";
   flex: none;
-  inline-size: 0.8rem;
-  block-size: 0.8rem;
+  inline-size: 0.5rem;
+  block-size: 0.5rem;
   border-radius: 50%;
   background: var(--wasla-text-secondary);
+}
+
+/* The panel's badge: about 15 px for every state on every screen, its word in the state's ink (a step toward the main
+   text, 4.5:1 on its tint), on the state's soft tint with a faint edge of the same family. */
+.wasla-branch-status__main > .wasla-branch-state {
+  gap: 0.5em;
+  padding: 0.2667em 0.6667em;
+  border: 1px solid color-mix(in srgb, var(--wasla-branch-tone) 24%, transparent);
+  border-radius: 999px;
+  background: var(--wasla-branch-tone-soft);
+  color: color-mix(in srgb, var(--wasla-branch-tone) 65%, var(--wasla-text));
+  font-size: 0.9375rem;
+  white-space: nowrap;
+}
+
+/* Below 768 px the root is 14 px (site.css): still 15 px there. */
+@media (max-width: 767.98px) {
+  .wasla-branch-status__main > .wasla-branch-state {
+    font-size: calc(15rem / 14);
+  }
+}
+
+.wasla-branch-status__main > .wasla-branch-state::before {
+  inline-size: 0.5333em;
+  block-size: 0.5333em;
 }
 
 .wasla-branch-state--open::before {
@@ -2297,6 +2360,29 @@ body.wasla-tenant.wasla-app.wasla-tenant-shell .wasla-connections {
 .wasla-branch-state--unknown::before {
   background: transparent;
   box-shadow: inset 0 0 0 2px var(--wasla-warning);
+}
+
+/* "Open" as the platform showed it, settled: a soft ring leaves the green mark twice when the region appears (the page
+   opens, the card is read again, or a command's result arrives) and the mark then rests. Only the mark moves: the word,
+   the badge and the line keep their size (a box shadow takes no space). It ends on its own in under five seconds, so it
+   reads as a fresh read arriving, not as work still running; while a command is followed (a follow address that is not
+   empty, as the script reads it), its result is uncertain or the last read failed, nothing moves. Under reduced motion
+   the mark stays still. */
+@media (prefers-reduced-motion: no-preference) {
+  .wasla-branch-status[data-branch-state="Open"]:is(:not([data-branch-follow-url]), [data-branch-follow-url=""]):not(:has([data-branch-read-problem], [data-command-badge="ResultUncertain"])) .wasla-branch-status__main > .wasla-branch-state--open::before {
+    animation: wasla-branch-live 2.2s cubic-bezier(0.25, 0.6, 0.35, 1) 0.2s 2 both;
+  }
+}
+
+@keyframes wasla-branch-live {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--wasla-success) 50%, transparent);
+  }
+
+  55%,
+  100% {
+    box-shadow: 0 0 0 0.5em color-mix(in srgb, var(--wasla-success) 0%, transparent);
+  }
 }
 
 .wasla-branch-status__meaning {
@@ -2901,9 +2987,9 @@ body.wasla-tenant.wasla-app.wasla-tenant-shell .wasla-connections {
    the owner's choice of 2026-12-13). This screen only. The canvas stays; the platforms list, the week, the menu entry
    and the branch's panel are brighter cards with a clearer edge; table headings sit a step darker; what is selected
    (the platform's row and today's row) takes the shared selection colour (--wasla-selected-bg) with an accent edge at
-   the reading start; the sidebar's selected item takes it on every screen. The panel carries an accent line on top and shows the state in a block of the state's own colour
-   (open success, closed danger, unknown or an uncertain result warning), with its word and mark. Every colour is a
-   foundation token or a mix of two; the dark theme keeps its existing surfaces. The menu screen uses the same recipe
+   the reading start; the sidebar's selected item takes it on every screen. The panel carries an accent line on top; its
+   state is a compact badge in the state's own colour (open success, closed danger, unknown or an uncertain result
+   warning, set with the region above), with its word and mark. Every colour is a foundation token or a mix of two; the dark theme keeps its existing surfaces. The menu screen uses the same recipe
    under its own names. */
 .wasla-platform-management {
   --wasla-store-card-bg: var(--wasla-surface-elevated);
@@ -2913,8 +2999,6 @@ body.wasla-tenant.wasla-app.wasla-tenant-shell .wasla-connections {
   /* Small text on the selection colour and on the darker headings, at least 4.5:1 there. */
   --wasla-store-accent-text: color-mix(in srgb, var(--wasla-accent-hover) 85%, var(--wasla-text));
   --wasla-store-quiet-text: color-mix(in srgb, var(--wasla-text-secondary) 75%, var(--wasla-text));
-  --wasla-store-state-bg: var(--wasla-surface-muted);
-  --wasla-store-state-edge: var(--wasla-border-strong);
 }
 
 [data-bs-theme="dark"] .wasla-platform-management {
@@ -2991,31 +3075,6 @@ body.wasla-tenant.wasla-app.wasla-tenant-shell .wasla-connections {
   color: var(--wasla-text);
   font-size: inherit;
   font-weight: inherit;
-}
-
-/* The state in a block of its own colour: a soft tint and a 4 px edge at the reading start. The word stays ink; the mark
-   keeps the state's colour. */
-.wasla-platform-management .wasla-branch-status__main {
-  padding: var(--wasla-space-3) var(--wasla-space-4);
-  border-inline-start: 4px solid var(--wasla-store-state-edge);
-  border-radius: var(--wasla-radius-md);
-  background: var(--wasla-store-state-bg);
-}
-
-.wasla-platform-management .wasla-branch-status[data-branch-state="Open"] {
-  --wasla-store-state-bg: var(--wasla-success-soft);
-  --wasla-store-state-edge: var(--wasla-success);
-}
-
-.wasla-platform-management .wasla-branch-status[data-branch-state="Closed"] {
-  --wasla-store-state-bg: var(--wasla-danger-soft);
-  --wasla-store-state-edge: var(--wasla-danger);
-}
-
-.wasla-platform-management .wasla-branch-status[data-branch-state="Unknown"],
-.wasla-platform-management .wasla-branch-status:has([data-command-badge="ResultUncertain"]) {
-  --wasla-store-state-bg: var(--wasla-warning-soft);
-  --wasla-store-state-edge: var(--wasla-warning);
 }
 
 /* On a wide page the cards stand 24 px apart and the week's table reaches the card's edges, as the design draws it. */

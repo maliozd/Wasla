@@ -316,6 +316,10 @@ internal sealed class HeadlessChromium : IAsyncDisposable
         await SendAsync("Input.dispatchMouseEvent", new { type = "mouseReleased", x, y, button = "left", buttons = 0, clickCount = 1 }, ct);
     }
 
+    /// <summary>Moves the mouse to a viewport point without pressing a button: whatever element is on top there is hovered.</summary>
+    public Task MoveMouseAsync(double x, double y, CancellationToken ct) =>
+        SendAsync("Input.dispatchMouseEvent", new { type = "mouseMoved", x, y }, ct);
+
     /// <summary>A PNG of the viewport as the browser draws it now (for pull request screenshots; nothing asserts on it).</summary>
     public async Task<byte[]> CaptureScreenshotAsync(CancellationToken ct)
     {

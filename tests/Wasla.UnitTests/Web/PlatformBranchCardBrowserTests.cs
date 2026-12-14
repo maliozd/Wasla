@@ -721,11 +721,14 @@ public sealed class PlatformBranchCardBrowserTests : IAsyncLifetime
     /// <summary>
     /// The store status screen's colour hierarchy (Figma "Mağaza durumu", "Öneri · Görsel ayrım", owner's choice of
     /// 2026-12-13). The selected platform's row and today's row take the shared selection colour (#FFF4E8 in the light
-    /// theme, 2026-12-14) with the accent edge at the reading start, and so does the selected sidebar item here and on the
-    /// Dashboard. Table headings sit darker than the cards, the panel carries an accent line on top, a closed day reads in
-    /// the main text colour, and the state sits in a block of its own colour (open success, closed danger, an uncertain
-    /// result warning) at one size for every state: 26 px, 24 px below 768 px. Text keeps 4.5:1 (the brand's white-on-orange
-    /// primary button excepted) and keyboard focus on the branch's action is a solid ring at least 3:1 on the card.
+    /// theme, 2026-12-14) with the accent edge at the reading start; the selected sidebar link takes the sidebar's own
+    /// selected stone (#EAE5DE in the light theme) here and on the Dashboard. Table headings sit darker than the cards, the panel carries an accent line on top, a closed day reads in
+    /// the main text colour, and the state is a compact badge at the end of its label's line (the owner's preview of
+    /// 2026-12-14) in its own colour (open success, closed danger, an uncertain result warning), 15 px for every state at
+    /// every width. A settled Open's mark pulses twice and rests within five seconds, and stays still under reduced motion
+    /// (also with AdminLTE's global rule switched off); Closed and an uncertain result do not pulse. Text keeps 4.5:1 (the
+    /// brand's white-on-orange primary button excepted) and keyboard focus on the branch's action is a solid ring at least
+    /// 3:1 on the card.
     /// </summary>
     [Theory]
     [InlineData("tr-TR", "light", 1440)]
@@ -743,18 +746,36 @@ public sealed class PlatformBranchCardBrowserTests : IAsyncLifetime
         const string Resolve = "const resolve = v => { const p = document.createElement('i'); p.style.color = 'var(' + v + ')'; document.body.appendChild(p); const c = getComputedStyle(p).color; p.remove(); return c; };";
         const string Sidebar = "getComputedStyle(document.querySelector('.wasla-sidebar-nav-main .nav-link.active')).backgroundColor";
 
-        // ---- Another screen: its sidebar item takes the same selection colour ----------------------------------------
+        // ---- Another screen: the selected sidebar link takes the sidebar's own selected stone (#EAE5DE in the light theme,
+        // the owner's choice of 2026-12-14) with its label at 4.5:1; the language menu's chosen language (marked here for
+        // the measurement) keeps the shared selection colour ---------------------------------------------------------
         await browser.NavigateAsync(new Uri(_host.BaseAddress, "/dashboard"), ct);
         Assert.True(await browser.WaitForAsync("document.readyState === 'complete' && !!document.querySelector('.wasla-sidebar-nav-main .nav-link.active')", TimeSpan.FromSeconds(15), ct),
             (_host.ServerErrors ?? "") + " The Dashboard did not load.");
         var neighbour = await browser.EvaluateAsync<JsonElement>($$"""
-            (() => { {{Resolve}} return { bg: {{Sidebar}}, selected: resolve('--wasla-selected-bg'), soft: resolve('--wasla-accent-soft') }; })()
+            (() => {
+              {{TenantDarkModeBrowserTests.Library}}
+              {{Resolve}}
+              const link = document.querySelector('.wasla-sidebar-nav-main .nav-link.active');
+              const language = document.querySelector('.wasla-sidebar-lang-menu .dropdown-item');
+              language.classList.add('active');
+              const chosenLanguage = getComputedStyle(language).backgroundColor;
+              language.classList.remove('active');
+              return { bg: {{Sidebar}}, sidebarSelected: resolve('--wasla-sidebar-selected-bg'), selected: resolve('--wasla-selected-bg'),
+                       language: chosenLanguage, label: ratio(parse(getComputedStyle(link).color), behind(link)) };
+            })()
             """, ct);
-        Assert.Equal(neighbour.GetProperty("selected").GetString(), neighbour.GetProperty("bg").GetString());
+        Assert.Equal(neighbour.GetProperty("sidebarSelected").GetString(), neighbour.GetProperty("bg").GetString());
+        Assert.Equal(neighbour.GetProperty("selected").GetString(), neighbour.GetProperty("language").GetString());
+        Assert.True(neighbour.GetProperty("label").GetDouble() >= 4.5, $"{label}: the selected sidebar link's label is below 4.5:1: {neighbour}");
         if (theme == "light")
         {
-            Assert.Equal("rgb(255, 244, 232)", neighbour.GetProperty("bg").GetString());
-            Assert.NotEqual(neighbour.GetProperty("soft").GetString(), neighbour.GetProperty("bg").GetString());
+            Assert.Equal("rgb(234, 229, 222)", neighbour.GetProperty("bg").GetString());
+            Assert.Equal("rgb(255, 244, 232)", neighbour.GetProperty("selected").GetString());
+        }
+        else
+        {
+            Assert.Equal(neighbour.GetProperty("selected").GetString(), neighbour.GetProperty("bg").GetString());
         }
 
         // ---- The store status screen ---------------------------------------------------------------------------------
@@ -772,11 +793,13 @@ public sealed class PlatformBranchCardBrowserTests : IAsyncLifetime
               const today = document.querySelector('.wasla-branch-hours__table tr:has([aria-current="date"])');
               const head = document.querySelector('.wasla-branch-hours__table thead th');
               const closed = document.querySelector('.wasla-branch-hours__closed');
-              const main = document.querySelector('[data-branch-main]');
+              const badge = document.querySelector('[data-branch-observed]'), bs = getComputedStyle(badge), mark = getComputedStyle(badge, '::before');
+              const box = badge.getBoundingClientRect();
+              const labelBox = document.querySelector('.wasla-branch-status__now > .wasla-branch-status__label').getBoundingClientRect();
+              const ms = v => v.split(',').map(d => parseFloat(d) * 1000)[0];
               const state = document.querySelector('[data-branch-status]').getAttribute('data-branch-state');
               const uncertain = !!document.querySelector('[data-branch-status] [data-command-badge="ResultUncertain"]');
               const tone = uncertain || state === 'Unknown' ? 'warning' : state === 'Open' ? 'success' : 'danger';
-              const ms = getComputedStyle(main);
               let min = 99, worst = '';
               for (const el of document.querySelectorAll('.wasla-platform-management *')) {
                 if (el.closest('.wasla-btn--primary') || !shown(el)) continue;
@@ -787,15 +810,18 @@ public sealed class PlatformBranchCardBrowserTests : IAsyncLifetime
               }
               return {
                 state, tone,
-                sidebar: {{Sidebar}} === selected,
+                sidebar: {{Sidebar}} === resolve('--wasla-sidebar-selected-bg'),
                 row: !shown(row) || (getComputedStyle(row.cells[0]).backgroundColor === selected && edge(row.cells[0])),
                 today: getComputedStyle(today.cells[0]).backgroundColor === selected && edge(today.cells[0]),
-                size: parseFloat(getComputedStyle(document.querySelector('[data-branch-observed]')).fontSize),
+                size: parseFloat(bs.fontSize),
                 headDarker: lum(behind(head)) < lum(parse(getComputedStyle(card).backgroundColor)),
                 topLine: getComputedStyle(card).borderTopColor === accent && parseFloat(getComputedStyle(card).borderTopWidth) === 2,
                 closedDay: !!closed && getComputedStyle(closed).color === resolve('--wasla-text'),
-                block: ms.backgroundColor === resolve('--wasla-' + tone + '-soft') && ms.borderInlineStartColor === resolve('--wasla-' + tone)
-                       && parseFloat(ms.borderInlineStartWidth) === 4,
+                badge: bs.backgroundColor === resolve('--wasla-' + tone + '-soft') && parseFloat(bs.borderTopLeftRadius) >= box.height / 2 - 0.5,
+                oneLine: Math.abs((labelBox.top + labelBox.bottom) / 2 - (box.top + box.bottom) / 2) < 4
+                         && (rtl ? labelBox.left > box.right : labelBox.right < box.left),
+                pulse: mark.animationName,
+                pulseMs: mark.animationName === 'none' ? 0 : ms(mark.animationDelay) + ms(mark.animationDuration) * parseFloat(mark.animationIterationCount),
                 contrast: min, worst
               };
             })()
@@ -805,13 +831,37 @@ public sealed class PlatformBranchCardBrowserTests : IAsyncLifetime
         {
             var shown = await browser.EvaluateAsync<JsonElement>(look, ct);
             Assert.Equal(expectedTone, shown.GetProperty("tone").GetString());
-            foreach (var check in new[] { "sidebar", "row", "today", "headDarker", "topLine", "closedDay", "block" })
+            foreach (var check in new[] { "sidebar", "row", "today", "headDarker", "topLine", "closedDay", "badge", "oneLine" })
                 Assert.True(shown.GetProperty(check).GetBoolean(), $"{label} ({expectedTone}): {check} does not hold: {shown}");
-            Assert.Equal(width < 768 ? 24 : 26, shown.GetProperty("size").GetDouble(), 1);
+            Assert.Equal(15, shown.GetProperty("size").GetDouble(), 1);
+            if (expectedTone == "success")
+            {
+                Assert.Equal("wasla-branch-live", shown.GetProperty("pulse").GetString());
+                Assert.InRange(shown.GetProperty("pulseMs").GetDouble(), 1, 5000);
+            }
+            else
+            {
+                Assert.Equal("none", shown.GetProperty("pulse").GetString());
+            }
             Assert.True(shown.GetProperty("contrast").GetDouble() >= 4.5, $"{label} ({expectedTone}): text below 4.5:1: {shown}");
         }
 
         await CheckAsync("success");
+
+        // Reduced motion: the open mark stays still, as served and with AdminLTE's stylesheet (whose global rule would
+        // stop it anyway) switched off.
+        await browser.SetReducedMotionAsync("reduce", ct);
+        var still = await browser.EvaluateAsync<string>("""
+            (() => {
+              const adminLte = [...document.styleSheets].find(s => (s.href || '').includes('/admin-lte@'));
+              const name = () => getComputedStyle(document.querySelector('[data-branch-observed]'), '::before').animationName;
+              const served = name();
+              if (adminLte) adminLte.disabled = true;
+              try { return served + '|' + name() + '|' + !!adminLte; } finally { if (adminLte) adminLte.disabled = false; }
+            })()
+            """, ct);
+        Assert.Equal("none|none|true", still);
+        await browser.SetReducedMotionAsync("no-preference", ct);
 
         // Keyboard focus on Close: a solid ring of its own, at least 3:1 on the card.
         await FocusAsync(browser, "[data-branch-action=\"refresh\"]", ct);
