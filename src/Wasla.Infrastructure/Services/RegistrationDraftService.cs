@@ -295,6 +295,8 @@ public sealed class RegistrationDraftService : IRegistrationDraftService
     private static RegistrationDraftSubmitResult SubmitFailure(PendingRegistrationError error) => error switch
     {
         PendingRegistrationError.TooManyActiveRegistrations => RegistrationDraftSubmitResult.Failed(SignupErrorCodes.TooManyAttempts),
+        // The draft's claim is rolled back with the transaction, so the visitor can submit it again.
+        PendingRegistrationError.OwnerEmailBusy => RegistrationDraftSubmitResult.Failed(SignupErrorCodes.RegistrationFailed),
         PendingRegistrationError.DuplicateSlug or PendingRegistrationError.DuplicateDomain or PendingRegistrationError.InvalidSlug =>
             new RegistrationDraftSubmitResult(
                 null,

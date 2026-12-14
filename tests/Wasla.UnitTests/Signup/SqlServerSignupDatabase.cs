@@ -48,20 +48,32 @@ public sealed class SqlServerSignupDatabase : IAsyncLifetime
             .AddInterceptors(interceptors)
             .Options);
 
-    public RegistrationDraftService Drafts(CentralDbContext db, SignupOptions? options = null) => new(
+    /// <param name="ownerEmailLockTimeout">How long a submit waits for its owner email's lock (WAS-99); the service's default when null.</param>
+    public RegistrationDraftService Drafts(CentralDbContext db, SignupOptions? options = null, TimeSpan? ownerEmailLockTimeout = null) => new(
         db,
         new WaslaPlanCatalog(),
         new SignupReferenceDataService(db),
-        new PendingRegistrationService(
-            db,
-            new WaslaPlanCatalog(),
-            new SignupReferenceDataService(db),
-            Options.Create(new TenantOnboardingOptions()),
-            NullLogger<PendingRegistrationService>.Instance),
+        Registrations(db, ownerEmailLockTimeout: ownerEmailLockTimeout),
         new FakeSmsSender(Outbox, Clock),
         Options.Create(options ?? new SignupOptions()),
         Clock,
         NullLogger<RegistrationDraftService>.Instance);
+
+    /// <summary>The registration service a submit uses, with the default onboarding options unless given.</summary>
+    public PendingRegistrationService Registrations(
+        CentralDbContext db,
+        TenantOnboardingOptions? onboarding = null,
+        TimeSpan? ownerEmailLockTimeout = null)
+    {
+        var options = Options.Create(onboarding ?? new TenantOnboardingOptions());
+        var logger = NullLogger<PendingRegistrationService>.Instance;
+        return ownerEmailLockTimeout is { } timeout
+            ? new PendingRegistrationService(db, new WaslaPlanCatalog(), new SignupReferenceDataService(db), options, logger)
+            {
+                OwnerEmailLockTimeout = timeout
+            }
+            : new PendingRegistrationService(db, new WaslaPlanCatalog(), new SignupReferenceDataService(db), options, logger);
+    }
 
     public RegistrationPhoneVerificationService Phone(CentralDbContext db, SignupOptions? options = null) => new(
         db,
@@ -75,7 +87,7 @@ public sealed class SqlServerSignupDatabase : IAsyncLifetime
     public static string NewMobileE164() => SignupDraftClient.NewMobileE164();
 
     /// <summary>A draft with every section saved for <paramref name="mobileE164"/>; returns its id.</summary>
-    public async Task<Guid> SavedDraftAsync(string mobileE164, string? slug = null)
+    public async Task<Guid> SavedDraftAsync(string mobileE164, string? slug = null, string? ownerEmail = null)
     {
         var ct = TestContext.Current.CancellationToken;
         await using var db = Open("Setup");
@@ -91,13 +103,23 @@ public sealed class SqlServerSignupDatabase : IAsyncLifetime
         var owner = await drafts.SaveOwnerAsync(id, new RegistrationOwnerInput
         {
             FullName = $"Ownerq{token}",
-            Email = $"owner.{token}@sentinel.test",
+            Email = ownerEmail ?? $"owner.{token}@sentinel.test",
             MobilePhone = mobileE164,
             Password = Password,
             ConfirmPassword = Password
         }, ct);
         Assert.True(owner.Succeeded, owner.ErrorCode);
         return id;
+    }
+
+    /// <summary>A draft with every section saved and its owner phone verified, ready to submit; returns its id.</summary>
+    public async Task<Guid> VerifiedDraftAsync(string mobileE164, string? slug = null, string? ownerEmail = null)
+    {
+        var draftId = await SavedDraftAsync(mobileE164, slug, ownerEmail);
+        var code = await SendAsync(draftId, mobileE164);
+        await using var db = Open("Setup");
+        Assert.True((await Phone(db).VerifyCodeAsync(draftId, code, TestContext.Current.CancellationToken)).Succeeded);
+        return draftId;
     }
 
     /// <summary>Sends a code for the draft and returns it from the fake outbox.</summary>

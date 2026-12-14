@@ -43,6 +43,22 @@ public sealed class PendingRegistrationService : IPendingRegistrationService
         _time = time ?? TimeProvider.System;
     }
 
+    /// <summary>
+    /// How long <see cref="CreateAsync"/> waits for the owner email's lock (WAS-99) before it gives up without writing;
+    /// tests shorten it. The lock is held only by another submit's database work for the same email, never across an SMS,
+    /// email or other outside call.
+    /// </summary>
+    internal TimeSpan OwnerEmailLockTimeout { get; init; } = TimeSpan.FromSeconds(5);
+
+    /// <summary>The owner email as a registration stores it.</summary>
+    internal static string StoredOwnerEmail(string ownerEmail) => ownerEmail.Trim();
+
+    /// <summary>
+    /// The owner email as the active-registration count compares it with the stored emails, which SQL Server lower-cases
+    /// and compares under the column's collation.
+    /// </summary>
+    internal static string CountedOwnerEmail(string ownerEmail) => ownerEmail.Trim().ToLowerInvariant();
+
     public async Task<bool> IsSlugAvailableAsync(string slug, CancellationToken ct)
     {
         var normalized = RegistrationNameNormalizer.NormalizeSlug(slug);
@@ -56,9 +72,12 @@ public sealed class PendingRegistrationService : IPendingRegistrationService
     /// <summary>
     /// Creates a payment-pending registration. Internal: the only caller is the registration draft submit (WAS-192),
     /// which passes the values of a stored, re-validated draft, the stored password hash and the verified owner phone,
-    /// so no other path can create a registration without phone verification. Runs inside the caller's transaction when
-    /// there is one. <see cref="PendingRegistrationRequest.Password"/> and <see cref="PendingRegistrationRequest.OwnerPhone"/>
-    /// of <see cref="VerifiedRegistration.Details"/> are ignored.
+    /// so no other path can create a registration without phone verification. Runs inside the caller's transaction, which
+    /// on SQL Server it needs: the owner email's lock (WAS-99) is taken in it before the email's active registrations are
+    /// counted and is held until it ends, so the count, the decision and the insert are one step for every Web process.
+    /// When the lock is not granted within <see cref="OwnerEmailLockTimeout"/> nothing is written.
+    /// <see cref="PendingRegistrationRequest.Password"/> and <see cref="PendingRegistrationRequest.OwnerPhone"/> of
+    /// <see cref="VerifiedRegistration.Details"/> are ignored.
     /// </summary>
     internal async Task<PendingRegistrationResult> CreateAsync(VerifiedRegistration verified, CancellationToken ct)
     {
@@ -75,7 +94,19 @@ public sealed class PendingRegistrationService : IPendingRegistrationService
             return new PendingRegistrationResult(false, null, null, null, null, PendingRegistrationError.InvalidPlan);
         }
 
-        // Before any other lookup and the insert: one email cannot accumulate registrations.
+        // Before any other lookup and the insert: one email cannot accumulate registrations. The lock comes first, so a
+        // simultaneous submit for the same email counts only after this one has inserted or given up.
+        var emailLock = await PendingRegistrationOwnerEmailLock.AcquireAsync(_central, request.OwnerEmail, OwnerEmailLockTimeout, ct);
+        if (emailLock == CentralLockOutcome.CallError)
+            throw new InvalidOperationException("The owner email lock call failed.");
+        if (emailLock != CentralLockOutcome.Granted)
+        {
+            _logger.LogWarning(
+                "Pending registration refused: another submit for the owner email held its lock past the wait. Outcome={Outcome}",
+                emailLock);
+            return new PendingRegistrationResult(false, null, null, null, null, PendingRegistrationError.OwnerEmailBusy);
+        }
+
         if (await HasMaximumActiveRegistrationsAsync(request.OwnerEmail, ct))
         {
             _logger.LogInformation("Pending registration refused: the owner email has the maximum number of active registrations.");
@@ -151,7 +182,7 @@ public sealed class PendingRegistrationService : IPendingRegistrationService
             PostalCode = string.IsNullOrWhiteSpace(request.PostalCode) ? null : request.PostalCode.Trim(),
             LocationUrl = string.IsNullOrWhiteSpace(request.LocationUrl) ? null : request.LocationUrl.Trim(),
             OwnerFullName = request.OwnerFullName.Trim(),
-            OwnerEmail = request.OwnerEmail.Trim(),
+            OwnerEmail = StoredOwnerEmail(request.OwnerEmail),
             OwnerPhone = verified.OwnerPhoneE164,
             OwnerPhoneVerifiedAtUtc = verified.OwnerPhoneVerifiedAtUtc,
             PasswordHash = verified.PasswordHash,
@@ -498,10 +529,11 @@ public sealed class PendingRegistrationService : IPendingRegistrationService
         return row;
     }
 
-    private async Task<bool> HasMaximumActiveRegistrationsAsync(string ownerEmail, CancellationToken ct)
+    /// <summary>Whether the owner email has the maximum number of active registrations; internal for the SQL Server tests.</summary>
+    internal async Task<bool> HasMaximumActiveRegistrationsAsync(string ownerEmail, CancellationToken ct)
     {
         var maximum = Math.Max(1, _options.MaxActivePendingRegistrationsPerOwnerEmail);
-        var normalizedEmail = ownerEmail.Trim().ToLowerInvariant();
+        var normalizedEmail = CountedOwnerEmail(ownerEmail);
         var active = await _central.PendingRegistrations.AsNoTracking()
             .Where(PendingRegistrationReservations.HoldsReservation(DateTime.UtcNow))
             .Where(p => p.OwnerEmail.ToLower() == normalizedEmail)
