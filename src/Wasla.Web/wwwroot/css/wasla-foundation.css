@@ -607,6 +607,44 @@ body.wasla-tenant.wasla-app.wasla-tenant-shell.sidebar-collapsed .app-sidebar .n
   }
 }
 
+/*
+  Forced colours (for example a Windows contrast theme): the browser turns the stone, the orange icon fill and any
+  shadow into its own colours, so the selected page link would look like every other one, and on the collapsed rail
+  nothing would mark it. There the selected link takes the system selection colours instead: a Highlight block with
+  HighlightText label and icon, which outlines the icon on the rail too. The fill layer and the rail's icon background
+  are cleared, so no Canvas square is left inside the block, and the link opts out of further forcing (its colours
+  are system colours already), because the browser's Canvas backplate behind text would otherwise hide the
+  HighlightText label and icon. Keyboard focus on a page link is a CanvasText ring with
+  a gap, a different colour and shape from the selection block. Only the sidebar's page links; the normal light and
+  dark look is not affected.
+*/
+@media (forced-colors: active) {
+  body.wasla-tenant.wasla-app.wasla-tenant-shell .app-sidebar .sidebar-menu a.nav-link.active,
+  body.wasla-tenant.wasla-app.wasla-tenant-shell .app-sidebar .sidebar-menu a.nav-link.active:hover,
+  body.wasla-tenant.wasla-app.wasla-tenant-shell .app-sidebar .sidebar-menu a.nav-link.active:focus,
+  body.wasla-tenant.wasla-app.wasla-tenant-shell .app-sidebar .sidebar-menu a.nav-link.active:focus:hover {
+    background: Highlight !important;
+    color: HighlightText !important;
+    forced-color-adjust: none;
+  }
+
+  body.wasla-tenant.wasla-app.wasla-tenant-shell .app-sidebar .sidebar-menu a.nav-link.active i,
+  body.wasla-tenant.wasla-app.wasla-tenant-shell .app-sidebar .sidebar-menu a.nav-link.active .me-2,
+  body.wasla-tenant.wasla-app.wasla-tenant-shell .app-sidebar .sidebar-menu a.nav-link.active .nav-text {
+    background: transparent !important;
+    color: HighlightText !important;
+  }
+
+  body.wasla-tenant.wasla-app.wasla-tenant-shell .app-sidebar .sidebar-menu a.nav-link.active > .bi::after {
+    display: none;
+  }
+
+  body.wasla-tenant.wasla-app.wasla-tenant-shell .app-sidebar .sidebar-menu a.nav-link:focus-visible {
+    outline: 2px solid CanvasText;
+    outline-offset: 2px;
+  }
+}
+
 .wasla-tenant-nav-bar,
 .wasla-tenant-nav-close,
 .wasla-tenant-nav-backdrop {
