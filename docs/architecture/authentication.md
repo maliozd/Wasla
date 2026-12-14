@@ -481,11 +481,17 @@ Sign-out deletes only that audience's active cookie: tenant logout deletes `.Was
 
 **UI:** tenant `AuthController` forgot/reset actions
 
+**Queue (WAS-99):** `src/Wasla.Infrastructure/Services/TenantPasswordResetRequestQueue.cs` (`TenantPasswordResetRequestQueue`, `TenantPasswordResetEmailService`), registered by `AddWaslaPasswordResetRequests` in Web `Program.cs` only
+
 Current implementation:
 
 - Raw token length 32 bytes; SHA-256 hash stored; expiry **60 minutes**
 - Emails reset link via `IEmailSender`
-- Only an active user of the resolved tenant gets a token and an email. The page is the same confirmation (`Auth.ForgotPassword.ConfirmationDescription`, "if an active account exists for this email address…") for an active, inactive or unknown email, a user of another tenant, and a failed delivery: same status (200), body, headers and cookies (WAS-90). The service still distinguishes these outcomes for its logs. What it cannot hide is time: an eligible request does a token write and the email send before answering, which can take noticeably longer with SMTP
+- **The page does not wait (WAS-99).** A valid forgot-password POST (antiforgery and the `tenant-forgot-password` rate limit as before) puts the request in a bounded in-memory queue and answers with the confirmation at once. The background service `TenantPasswordResetEmailService` takes the requests one at a time, each in its own DI scope, and calls `TenantPasswordResetService.RequestResetAsync`: the account lookup, the eligibility check, the token and the email. The queued request holds the tenant the server resolved (`CurrentTenant`, never a posted value), the email, the culture of the page, and a link factory that took the scheme and port from the request when it was accepted; the link's host is the tenant's primary domain. Token lifetime, single use and the reset form are unchanged
+- Only an active user of the resolved tenant gets a token and an email. The page is the same confirmation (`Auth.ForgotPassword.ConfirmationDescription`, "if you have an account with this email address, we will send a password reset link…") for an active, inactive or unknown email, a user of another tenant, and a failed delivery: same status (200), body, headers and cookies (WAS-90). The service still distinguishes these outcomes for its logs. Since nothing is looked up or sent during the request, its duration no longer depends on the account either
+- **Full queue:** at most 100 requests wait per Web process. A request the full queue refuses, whatever the email, gets the form again with `Auth.ForgotPassword.TryAgain` ("could not be accepted right now, try again in a few minutes"), status `503` and `Retry-After: 60`; nothing is looked up or written
+- **SMTP failure:** as before, the token of a failed delivery is marked used and the failure is logged; the next request is handled normally. Each request has 60 seconds, its SMTP exchange included, so a hanging SMTP server holds the queue for at most that long; one that runs out is rolled back (no token kept) and logged
+- **Stop and restart:** the queue is in memory. When Web stops, the request being sent is cancelled and its token write rolled back, and the requests still waiting are dropped and counted in one Warning; a restart does not send them, and their visitors have to ask again. None of them had a token yet. Requests queued in one Web process are handled only by that process
 - Completing reset replaces the tenant `AppUser` password hash and security stamp, which ends that user's existing sessions
 - The used token and other unused unexpired tokens for that user are marked used
 - The Web action then redirects to the login page. It does not call `SignInAsync`

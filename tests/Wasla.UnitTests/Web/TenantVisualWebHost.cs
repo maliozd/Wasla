@@ -219,6 +219,8 @@ internal sealed class TenantVisualWebHost : IAsyncDisposable
         services.AddWaslaWebAuthenticationRateLimiting(builder.Configuration);
         // The account backoff key Web and Api derive from ENCRYPTION_MASTER_KEY, which CI does not have.
         Wasla.UnitTests.Auth.BackoffTestKey.Use(services);
+        // The forgot-password queue the tenant AuthController takes (WAS-99), as Web Program.cs registers it.
+        services.AddWaslaPasswordResetRequests();
         configureServices?.Invoke(services);
 
         var app = builder.Build();

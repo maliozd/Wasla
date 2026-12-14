@@ -332,6 +332,7 @@ public sealed class AuthRememberMeTests
             new InMemoryTenantSessionRegistry(),
             new FakeSignupCompletionTokenService(),
             new FakeTenantPasswordResetService(),
+            new Wasla.UnitTests.Auth.RecordingPasswordResetRequestQueue(),
             new DashboardLandingPages(),
             new TestWebHostEnvironment("Development"),
             new FakeStringLocalizer())
