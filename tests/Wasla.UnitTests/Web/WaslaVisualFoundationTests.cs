@@ -436,6 +436,11 @@ public sealed class WaslaVisualFoundationTests
         Assert.Contains("--wasla-sidebar-selected-bg: var(--wasla-selected-bg)", foundation, StringComparison.Ordinal);
         Assert.Contains("--wasla-selected-bg: var(--wasla-accent-soft)", foundation, StringComparison.Ordinal);
 
+        // The selected link's icon fills its inner parts with the Wasla orange (#E87342, owner's choice of 2026-12-14),
+        // the theme's accent in each token block.
+        Assert.Contains("--wasla-accent: #E87342", foundation, StringComparison.Ordinal);
+        Assert.Equal(2, System.Text.RegularExpressions.Regex.Matches(foundation, @"--wasla-sidebar-icon-fill:\s*var\(--wasla-accent\)").Count);
+
         // One value on every screen: the token is set only in the shell's light and dark token blocks, never per screen.
         Assert.Equal(2, System.Text.RegularExpressions.Regex.Matches(foundation, @"--wasla-sidebar-selected-bg\s*:").Count);
         Assert.DoesNotMatch(@"--wasla-sidebar-selected-bg\s*:", theme);

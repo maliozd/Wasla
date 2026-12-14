@@ -1669,7 +1669,10 @@ public sealed class PlatformMenuBrowserTests
     // own, without a heading, a rule below them; Receipt printing (Devices, Printing setup, Receipt and printer settings);
     // "Setup and settings", closed, Platform connections first and Logout last. Tab walks Reports, Store status, Menu and
     // products, Devices. At desktop width the sidebar collapses to the rail with the same links as named icons and one
-    // rule between groups; at phone width the drawer opens by keyboard on the reading direction's start side.
+    // rule between groups; at phone width the drawer opens by keyboard on the reading direction's start side. The selected
+    // link (Store status) carries no edge: its icon fills its awning and door with the Wasla orange under the dark
+    // outline, the window and every other link's icon stay unfilled, and its icon and label sit where an unselected
+    // link's do (owner's choice of 2026-12-14), open, on the rail and in the drawer.
     [Theory]
     [MemberData(nameof(SidebarLayouts))]
     public async Task TheSidebar_PutsStoreStatusAndMenuUnderOperations_ExpandedCollapsedAndInTheDrawer_ByKeyboard(string culture, string direction, string theme, int width)
@@ -1716,6 +1719,7 @@ public sealed class PlatformMenuBrowserTests
         Assert.True(sidebar.GetProperty("inside").GetBoolean(), $"{label}: a link is outside the sidebar or the screen.");
         if (phone)
             Assert.True(sidebar.GetProperty("atStartSide").GetBoolean(), $"{label}: the drawer is not on the reading direction's start side.");
+        AssertSelectedIcon(await SelectedIconAsync(browser, ct), label);
 
         // Tab from Reports: Store status, Menu and products, then Devices.
         await FocusAsync(browser, "#app-sidebar-tenant a[href=\"/reports\"]", ct);
@@ -1749,7 +1753,97 @@ public sealed class PlatformMenuBrowserTests
         Assert.True(railGroups["platforms"].GetProperty("ruleAbove").GetBoolean(), $"{label}: the rail draws no rule above Store status.");
         var names = (await browser.AccessibleNodesAsync("[data-wasla-nav-group=\"platforms\"] a", ct)).Select(n => n.Name).ToList();
         Assert.Equal([R("Layout.PlatformManagement"), R("PlatformMenu.Title")], names);
+        await browser.MoveMouseAsync(1, 1, ct);
+        AssertSelectedIcon(await SelectedIconAsync(browser, ct), label + " rail");
         Assert.Null(host.ServerErrors);
+    }
+
+    private static void AssertSelectedIcon(JsonElement icon, string label)
+    {
+        Assert.Equal("0px 0px none", icon.GetProperty("edge").GetString());
+        Assert.Equal(icon.GetProperty("plainPlace").GetString(), icon.GetProperty("place").GetString());
+        Assert.Equal("page", icon.GetProperty("current").GetString());
+        Assert.Equal(icon.GetProperty("fillToken").GetString(), icon.GetProperty("fill").GetString());
+        Assert.True(icon.GetProperty("awning").GetInt32() > 0, $"{label}: the selected Store status icon's awning is not orange: {icon}");
+        Assert.True(icon.GetProperty("door").GetInt32() > 0, $"{label}: the selected Store status icon's door is not orange: {icon}");
+        Assert.Equal(0, icon.GetProperty("window").GetInt32());
+        Assert.Equal(0, icon.GetProperty("outsideTheIcon").GetInt32());
+        Assert.True(icon.GetProperty("outline").GetInt32() > 0, $"{label}: the selected icon lost its outline: {icon}");
+    }
+
+    /// <summary>
+    /// The selected sidebar link (Store status) as the browser draws it: its edge, where its icon and label sit in it next
+    /// to an unselected link, and, from a screenshot, the pixels of the icon fill colour in the store icon's awning, door
+    /// and window, and anywhere else among the sidebar's links. The icon's parts are found from its ink box (the glyph is
+    /// 16 units wide; its ink spans 0 to 16 across and 1 to 16 down).
+    /// </summary>
+    private static async Task<JsonElement> SelectedIconAsync(HeadlessChromium browser, CancellationToken ct)
+    {
+        var png = Convert.ToBase64String(await browser.CaptureScreenshotAsync(ct));
+        return await browser.EvaluateAsync<JsonElement>($$"""
+            (async () => {
+              {{TenantDarkModeBrowserTests.Library}}
+              const image = new Image();
+              image.src = 'data:image/png;base64,{{png}}';
+              await image.decode();
+              const sheet = document.createElement('canvas');
+              sheet.width = image.width; sheet.height = image.height;
+              const g = sheet.getContext('2d', { willReadFrequently: true });
+              g.drawImage(image, 0, 0);
+              const k = image.width / window.innerWidth;
+              const px = (x, y) => g.getImageData(Math.floor(x * k), Math.floor(y * k), 1, 1).data;
+              const link = document.querySelector('#app-sidebar-tenant .nav-link.active');
+              const icon = link.querySelector('i');
+              const plain = [...document.querySelectorAll('#app-sidebar-tenant .wasla-sidebar-nav-main a.nav-link:not(.active)')].find(a => a.getBoundingClientRect().width > 0);
+              const rtl = document.documentElement.dir === 'rtl';
+              const place = a => {
+                const l = a.getBoundingClientRect(), i = a.querySelector('i').getBoundingClientRect(), t = a.querySelector('.nav-text').getBoundingClientRect();
+                const start = r => Math.round(rtl ? l.right - r.right : r.left - l.left);
+                return [start(i), Math.round(i.top - l.top), t.width > 1 ? start(t) : 'hidden'].join(',');
+              };
+              const s = getComputedStyle(link);
+              const fill = getComputedStyle(icon, '::after').backgroundColor;
+              const probe = document.createElement('span'); probe.style.color = 'var(--wasla-sidebar-icon-fill)'; document.body.appendChild(probe);
+              const fillToken = getComputedStyle(probe).color; probe.remove();
+              const f = parse(fill), bg = behind(link), ink = parse(getComputedStyle(icon).color);
+              const near = (p, c, d) => Math.abs(p[0] - c[0]) <= d && Math.abs(p[1] - c[1]) <= d && Math.abs(p[2] - c[2]) <= d;
+              const orange = p => near(p, f, 24);
+              // The icon's ink: everything in its box that is not the link's own background.
+              const box = icon.getBoundingClientRect();
+              let left = Infinity, top = Infinity, right = -Infinity, bottom = -Infinity, outline = 0;
+              for (let y = Math.floor(box.top); y < box.bottom; y++)
+                for (let x = Math.floor(box.left); x < box.right; x++) {
+                  const p = px(x + 0.5, y + 0.5);
+                  if (near(p, bg, 12)) continue;
+                  left = Math.min(left, x); right = Math.max(right, x + 1); top = Math.min(top, y); bottom = Math.max(bottom, y + 1);
+                  if (near(p, ink, 40)) outline++;
+                }
+              let awning = 0, door = 0, pane = 0, outsideTheIcon = 0;
+              for (let y = Math.floor(box.top); y < box.bottom; y++)
+                for (let x = Math.floor(box.left); x < box.right; x++) {
+                  if (!orange(px(x + 0.5, y + 0.5))) continue;
+                  const gx = (x + 0.5 - left) / (right - left) * 16, gy = 1 + (y + 0.5 - top) / (bottom - top) * 15;
+                  if (gy < 7.5) awning++;
+                  else if (gx > 3.5 && gx < 7.5 && gy > 9.5) door++;
+                  else if (gx > 9.5 && gx < 12.5 && gy > 9.5 && gy < 13.5) pane++;
+                }
+              // Orange anywhere else among the sidebar's links (the other icons and labels).
+              for (const a of [...document.querySelectorAll('#app-sidebar-tenant .wasla-sidebar-nav-main a.nav-link')].filter(a => a !== link && a.getBoundingClientRect().width > 0)) {
+                const r = a.getBoundingClientRect();
+                for (let y = Math.floor(r.top) + 1; y < r.bottom - 1; y++)
+                  for (let x = Math.floor(r.left) + 1; x < r.right - 1; x++)
+                    if (y >= 0 && y < window.innerHeight && orange(px(x + 0.5, y + 0.5))) outsideTheIcon++;
+              }
+              for (let y = Math.floor(box.top); y < box.bottom; y++)
+                for (const x of [Math.floor(box.left) - 2, Math.floor(box.left) - 1, Math.ceil(box.right), Math.ceil(box.right) + 1])
+                  if (orange(px(x + 0.5, y + 0.5))) outsideTheIcon++;
+              return {
+                edge: s.borderInlineStartWidth + ' ' + s.borderInlineEndWidth + ' ' + s.boxShadow,
+                place: place(link), plainPlace: place(plain), current: link.getAttribute('aria-current'),
+                fill, fillToken, awning, door, window: pane, outline, outsideTheIcon
+              };
+            })()
+            """, ct);
     }
 
     /// <summary>The sidebar's groups in order with their heading, link names and rules, and where icons and links sit.</summary>
