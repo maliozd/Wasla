@@ -23,6 +23,8 @@ namespace Wasla.Web.Areas.Tenant.Controllers;
 /// Answers and badges use the shared pieces of WAS-273 (<see cref="PlatformCommandFeedback"/>,
 /// <see cref="PlatformCommandBadges"/>), so a command reads the same as on the branch card. While a product's command is
 /// under way, the screen asks <see cref="FollowProductStatus"/> again, which reads Wasla's database only (WAS-280).
+/// One product's price is changed from its details through <see cref="IPlatformProductPriceCommandService"/> (WAS-295), with
+/// the same policy, gate, antiforgery and connection checks, and followed with <see cref="FollowProductPrice"/>.
 /// </summary>
 /// <remarks>
 /// The sidebar's "Menu and products" opens <see cref="Entry"/>, which takes no connection from the request: it shows the
@@ -48,6 +50,7 @@ public sealed class PlatformMenuController : BaseController
     private readonly IPlatformMenuQuery _menu;
     private readonly IPlatformBranchQuery _connections;
     private readonly IPlatformCommandService _commands;
+    private readonly IPlatformProductPriceCommandService _prices;
     private readonly IAuthorizationService _authorization;
     private readonly IStringLocalizer<Wasla.Web.SharedResource> _l;
     private readonly TimeProvider _time;
@@ -57,6 +60,7 @@ public sealed class PlatformMenuController : BaseController
         IPlatformMenuQuery menu,
         IPlatformBranchQuery connections,
         IPlatformCommandService commands,
+        IPlatformProductPriceCommandService prices,
         IAuthorizationService authorization,
         IStringLocalizer<Wasla.Web.SharedResource> localizer,
         TimeProvider time)
@@ -65,6 +69,7 @@ public sealed class PlatformMenuController : BaseController
         _menu = menu;
         _connections = connections;
         _commands = commands;
+        _prices = prices;
         _authorization = authorization;
         _l = localizer;
         _time = time;
@@ -176,6 +181,15 @@ public sealed class PlatformMenuController : BaseController
             // A press always goes to the connection's own address, whichever page shows its menu.
             ProductStatusUrl = MenuPath(connectionId) + "/product-status",
             RefreshUrl = pagePath + "?refresh=true",
+            SupportsPrice = result.SupportsPrice,
+            ProductPriceUrl = result.SupportsPrice ? MenuPath(connectionId) + "/product-price" : string.Empty,
+            // The branch a price request changes. Wasla stores no branch name and the menu read carries none, and opening the
+            // menu makes no branch call for one: the dialog names the platform and "the connected branch". The branch
+            // itself is confirmed at the provider when a price is sent (IPlatformProductPriceCommandService).
+            BranchText = result.SupportsPrice && result.Platform is { } branchPlatform
+                ? _l[PlatformPriceText.DialogBranchValue, Text(ReportFormat.PlatformKey(branchPlatform)), Text(PlatformPriceText.DialogBranchConnected)].Value
+                : string.Empty,
+            PriceExample = PlatformPriceInput.Format(ExamplePrice, CultureInfo.CurrentCulture),
             Notice = notice,
             HasMenu = menu is not null,
             ReadAtIso = menu is null ? null : UtcTimestampPresentation.ToIso(menu.ReadAt),
@@ -250,6 +264,144 @@ public sealed class PlatformMenuController : BaseController
             _ => NotFound()
         };
     }
+
+    /// <summary>
+    /// One press of the price dialog (WAS-295): the product id, the price as typed in the page's language and the press's
+    /// key from the form; the connection from the route; the tenant and user from the session. The price is read and
+    /// checked here (<see cref="PlatformPriceInput"/>, <see cref="PlatformPriceLimits"/>) and again by the command service,
+    /// which also checks the branch, the product and any earlier request of the product before anything is sent.
+    /// </summary>
+    [HttpPost("product-price")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> SetProductPrice(Guid connectionId, [FromForm] PlatformProductPriceForm form, CancellationToken ct)
+    {
+        var tenant = _currentTenant.CurrentTenant;
+        if (tenant is null)
+            return NotFound();
+
+        if (!PlatformPriceInput.TryParse(form.Price, CultureInfo.CurrentCulture, out var price) || !PlatformPriceLimits.IsValidPrice(price))
+        {
+            return BadRequest(new PlatformProductPriceResponse
+            {
+                Tone = Tone(PlatformCommandTone.Danger),
+                Message = InvalidPriceText(),
+                FieldError = InvalidPriceText(),
+                Refused = true
+            });
+        }
+
+        var result = await _prices.SetProductPriceAsync(
+            new PlatformProductPriceCommandRequest(tenant.Id, connectionId, CurrentUserId, form.ProductId ?? string.Empty, price, form.IdempotencyKey ?? string.Empty),
+            ct);
+
+        var status = PlatformPriceFeedback.StatusCodeFor(result.Answer);
+        if (status == StatusCodes.Status404NotFound)
+            return NotFound();
+        if (status == StatusCodes.Status400BadRequest)
+        {
+            return BadRequest(new PlatformProductPriceResponse
+            {
+                Tone = Tone(PlatformCommandTone.Danger),
+                Message = Text(PlatformCommandText.Invalid),
+                Refused = true,
+                NextKey = PlatformCommandIdempotencyKey.New()
+            });
+        }
+
+        return Ok(BuildPriceResponse(result));
+    }
+
+    /// <summary>
+    /// The screen's check while a product's price request is under way (WAS-295): the product's latest price command and
+    /// the last price a provider read showed, from Wasla's database only. It sends nothing to the platform.
+    /// </summary>
+    [HttpGet("product-price")]
+    public async Task<IActionResult> FollowProductPrice(Guid connectionId, string? productId, CancellationToken ct)
+    {
+        var tenant = _currentTenant.CurrentTenant;
+        if (tenant is null)
+            return NotFound();
+        if (!PlatformCommandRequestLimits.IsProductId(productId))
+            return BadRequest();
+
+        var stored = await _menu.ReadStoredPriceAsync(new PlatformStoredProductRequest(tenant.Id, connectionId, productId!), ct);
+        Response.Headers.CacheControl = "no-store";
+        return stored.Answer switch
+        {
+            PlatformMenuReadAnswer.Read => Ok(PriceState(stored.Latest, stored.Latest?.Status == PlatformCommandStatus.Verified ? stored.Observed : null, nextKey: null)),
+            PlatformMenuReadAnswer.ConnectionInactive => Ok(new PlatformProductPriceResponse { Tone = Tone(PlatformCommandTone.Danger), Message = Text(PlatformCommandText.ConnectionInactive) }),
+            PlatformMenuReadAnswer.CapabilityNotSupported => Ok(new PlatformProductPriceResponse { Tone = Tone(PlatformCommandTone.Danger), Message = Text(PlatformCommandText.CapabilityNotSupported) }),
+            _ => NotFound()
+        };
+    }
+
+    private PlatformProductPriceResponse BuildPriceResponse(PlatformPriceCommandResult result)
+    {
+        // A refusal: nothing was recorded or sent for this press. The dialog says why and stays open; a request of the
+        // product that answered (under way, unresolved, needing review) keeps the badges it has.
+        if (PlatformPriceFeedback.Refusal(result.Answer) is { } refusal)
+        {
+            return new PlatformProductPriceResponse
+            {
+                Tone = Tone(refusal.Tone),
+                Message = Text(refusal.ResourceKey),
+                Refused = true,
+                NextKey = PlatformCommandIdempotencyKey.New()
+            };
+        }
+
+        if (result.Answer == PlatformCommandAnswer.AlreadyInTarget)
+        {
+            var observed = result.Observed;
+            return new PlatformProductPriceResponse
+            {
+                Tone = Tone(PlatformCommandTone.Success),
+                Message = Text(PlatformPriceText.Already),
+                // Nothing was sent, but nothing needs to be: the dialog closes and the details say so, with the read.
+                Price = observed is null ? null : OrderUiHelper.FormatMoney(observed.Price),
+                PriceInput = observed is null ? null : PlatformPriceInput.Format(observed.Price, CultureInfo.CurrentCulture),
+                PriceReadAt = observed is null ? null : UtcTimestampPresentation.ToIso(observed.ObservedAt),
+                NextKey = PlatformCommandIdempotencyKey.New()
+            };
+        }
+
+        // A recorded command (this press's, or the same price already under way): its state, and the price only from the
+        // read that verified it. The price on screen stays the last one read until then.
+        var command = result.Command;
+        var verified = command is { Status: PlatformCommandStatus.Verified, ReadBackPrice: { } readPrice, ReadBackAt: { } readAt }
+            ? new PlatformPriceObservation(readPrice, readAt)
+            : null;
+        return PriceState(command, verified, PlatformCommandIdempotencyKey.New());
+    }
+
+    /// <param name="verified">The provider read that verified the command, the only price the screen may apply.</param>
+    private PlatformProductPriceResponse PriceState(PlatformPriceCommandSummary? command, PlatformPriceObservation? verified, string? nextKey)
+    {
+        var now = Now();
+        var badges = PlatformPriceFeedback.Badges(command, now);
+        var message = command is null ? null : PlatformPriceFeedback.ForCommand(command, now);
+        return new PlatformProductPriceResponse
+        {
+            Tone = Tone(message?.Tone ?? PlatformCommandTone.Info),
+            Message = message is null ? string.Empty : Text(message.ResourceKey),
+            Price = verified is null ? null : OrderUiHelper.FormatMoney(verified.Price),
+            PriceInput = verified is null ? null : PlatformPriceInput.Format(verified.Price, CultureInfo.CurrentCulture),
+            PriceReadAt = verified is null ? null : UtcTimestampPresentation.ToIso(verified.ObservedAt),
+            Badges = badges.Select(b => new PlatformProductStatusResponse.Badge(b.Kind.ToString(), Text(b.ResourceKey), b.CssClass)).ToList(),
+            Request = badges.Count > 0 && command is not null ? PriceRequestText(command) : null,
+            NextKey = nextKey,
+            InProgress = PlatformPriceFeedback.IsInProgress(command, now)
+        };
+    }
+
+    private string PriceRequestText(PlatformPriceCommandSummary command) =>
+        _l[PlatformPriceText.Request, OrderUiHelper.FormatMoney(command.TargetPrice), TimeText(command.CreatedAt)].Value;
+
+    private string InvalidPriceText() =>
+        _l[PlatformPriceText.Invalid, OrderUiHelper.FormatMoney(PlatformPriceLimits.MaxPrice), PlatformPriceInput.Format(ExamplePrice, CultureInfo.CurrentCulture)].Value;
+
+    /// <summary>The example price the dialog and its error show, in the page's language.</summary>
+    private const decimal ExamplePrice = 154.90m;
 
     private IActionResult Invalid() => BadRequest(new PlatformProductStatusResponse
     {
@@ -385,6 +537,9 @@ public sealed class PlatformMenuController : BaseController
             ? PlatformCommandFeedback.ForCommand(latest!.Status, latest.Outcome, latest.TargetStatus, latest.AwaitsVerification(now))
             : null;
         var readAt = product.StatusReadAt is { } later ? later : uncertain ? menuReadAt : (DateTime?)null;
+        // The price request's state beside the price (WAS-295); its message only while it has a badge.
+        var priceBadges = PlatformPriceFeedback.Badges(product.PriceRequest, now);
+        var priceMessage = priceBadges.Count > 0 && product.PriceRequest is { } pending ? PlatformPriceFeedback.ForCommand(pending, now) : null;
         string? warning = null;
         if (product.RequiredFreeOptionGroups.Count > 0)
         {
@@ -416,7 +571,14 @@ public sealed class PlatformMenuController : BaseController
             IdempotencyKey = PlatformCommandIdempotencyKey.New(),
             InProgress = inProgress,
             ProgressMessage = progress is null ? null : Text(progress.ResourceKey),
-            ProgressTone = progress is null ? null : Tone(progress.Tone)
+            ProgressTone = progress is null ? null : Tone(progress.Tone),
+            PriceInput = product.Price is { } input ? PlatformPriceInput.Format(input, CultureInfo.CurrentCulture) : null,
+            PriceBadges = priceBadges,
+            PriceRequestText = priceBadges.Count > 0 && product.PriceRequest is { } priceRequest ? PriceRequestText(priceRequest) : null,
+            PriceInProgress = PlatformPriceFeedback.IsInProgress(product.PriceRequest, now),
+            PriceMessage = priceMessage is null ? null : Text(priceMessage.ResourceKey),
+            PriceMessageTone = priceMessage is null ? null : Tone(priceMessage.Tone),
+            PriceKey = PlatformCommandIdempotencyKey.New()
         };
     }
 

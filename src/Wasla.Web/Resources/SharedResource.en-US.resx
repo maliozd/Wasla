@@ -5196,4 +5196,30 @@
   <data name="PlatformMenu.Category.All" xml:space="preserve"><value>All</value></data>
   <data name="PlatformMenu.PriceUnknown" xml:space="preserve"><value>No price reported</value></data>
   <data name="PlatformMenu.UncertainShort" xml:space="preserve"><value>The platform did not confirm the change; the last status read is shown.</value></data>
+  <data name="PlatformMenu.Price.Edit" xml:space="preserve"><value>Edit price</value></data>
+  <data name="PlatformMenu.Price.EditLabel" xml:space="preserve"><value>Edit price: {0}</value></data>
+  <data name="PlatformMenu.Price.DialogTitle" xml:space="preserve"><value>Edit price</value></data>
+  <data name="PlatformMenu.Price.DialogProduct" xml:space="preserve"><value>Product</value></data>
+  <data name="PlatformMenu.Price.DialogBranch" xml:space="preserve"><value>Branch</value></data>
+  <data name="PlatformMenu.Price.DialogBranchValue" xml:space="preserve"><value>{0} · {1}</value></data>
+  <data name="PlatformMenu.Price.DialogCurrent" xml:space="preserve"><value>Last price read from the platform</value></data>
+  <data name="PlatformMenu.Price.DialogCurrentNone" xml:space="preserve"><value>The platform reported no price</value></data>
+  <data name="PlatformMenu.Price.DialogNew" xml:space="preserve"><value>New price (₺)</value></data>
+  <data name="PlatformMenu.Price.DialogHint" xml:space="preserve"><value>Example: {0}. At most two decimals. Only this branch's price changes; the price on screen stays until the platform verifies the new one.</value></data>
+  <data name="PlatformMenu.Price.DialogSave" xml:space="preserve"><value>Send price</value></data>
+  <data name="PlatformMenu.Price.DialogCancel" xml:space="preserve"><value>Cancel</value></data>
+  <data name="PlatformMenu.Price.Invalid" xml:space="preserve"><value>Enter a valid price: above 0, at most {0}, with at most two decimals. Example: {1}.</value></data>
+  <data name="PlatformMenu.Price.Already" xml:space="preserve"><value>The platform already shows this price; no price was sent.</value></data>
+  <data name="PlatformMenu.Price.AwaitingVerification" xml:space="preserve"><value>The price request was passed to the platform. Waiting for the platform to verify it; the price on screen is the last one read from the platform.</value></data>
+  <data name="PlatformMenu.Price.Verified" xml:space="preserve"><value>The platform verified the new price.</value></data>
+  <data name="PlatformMenu.Price.Rejected" xml:space="preserve"><value>The platform did not apply the price request; the price on screen stands.</value></data>
+  <data name="PlatformMenu.Price.Uncertain" xml:space="preserve"><value>The result of the price request could not be verified. Check the product's price in the seller panel.</value></data>
+  <data name="PlatformMenu.Price.UnderWay" xml:space="preserve"><value>Another price request for this product is still being verified. The new price was not sent; try again once it is verified.</value></data>
+  <data name="PlatformMenu.Price.PreviousUnresolved" xml:space="preserve"><value>The previous price request has not finished on the platform yet, or its result cannot be read now. No second price was sent; try again a little later.</value></data>
+  <data name="PlatformMenu.Price.PreviousNeedsReview" xml:space="preserve"><value>The result of the previous price request cannot be obtained from the platform. Wasla does not send a new price for this product; check its price in the seller panel.</value></data>
+  <data name="PlatformMenu.Price.BranchNotVerified" xml:space="preserve"><value>The branch could not be confirmed on the platform; no price was sent.</value></data>
+  <data name="PlatformMenu.Price.ProductNotFound" xml:space="preserve"><value>The product is not on the branch's menu; no price was sent.</value></data>
+  <data name="PlatformMenu.Price.ReadFailed" xml:space="preserve"><value>The current price could not be read from the platform; no price was sent. Try again a little later.</value></data>
+  <data name="PlatformMenu.Price.Request" xml:space="preserve"><value>Price requested: {0} ({1})</value></data>
+  <data name="PlatformMenu.Price.DialogBranchConnected" xml:space="preserve"><value>Connected branch</value></data>
 </root>

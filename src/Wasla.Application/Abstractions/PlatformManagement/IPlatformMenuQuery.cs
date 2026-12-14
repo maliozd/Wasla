@@ -40,7 +40,24 @@ public interface IPlatformMenuQuery
     /// never changed is answered as read, with nothing stored.
     /// </summary>
     Task<PlatformStoredProductResult> ReadStoredProductAsync(PlatformStoredProductRequest request, CancellationToken ct);
+
+    /// <summary>
+    /// What Wasla stored about one product's price on the connection's current store (WAS-295): its latest price command
+    /// and the last price a provider read showed for it, without a provider call and without the cache. The menu screen
+    /// follows a price request under way with it. The checks of <see cref="ReadMenuAsync"/> come first, in the same order.
+    /// </summary>
+    Task<PlatformStoredPriceResult> ReadStoredPriceAsync(PlatformStoredProductRequest request, CancellationToken ct);
 }
+
+/// <summary>
+/// The answer to <see cref="IPlatformMenuQuery.ReadStoredPriceAsync"/>. When the answer is
+/// <see cref="PlatformMenuReadAnswer.Read"/>, <see cref="Latest"/> is the product's latest price command of the current
+/// store (null when it has none) and <see cref="Observed"/> the last price a provider read showed for it (null when none).
+/// </summary>
+public sealed record PlatformStoredPriceResult(
+    PlatformMenuReadAnswer Answer,
+    PlatformPriceObservation? Observed = null,
+    PlatformPriceCommandSummary? Latest = null);
 
 /// <summary>A request to read the menu of <paramref name="ConnectionId"/>.</summary>
 /// <param name="TenantId">The tenant resolved on the server, never one from the request.</param>
@@ -111,7 +128,11 @@ public sealed record PlatformMenuReadResult(
     PlatformMenuReadAnswer Answer,
     FoodPlatform? Platform = null,
     PlatformMenuOverview? Menu = null,
-    PlatformMenuReadFailure Failure = PlatformMenuReadFailure.Unknown);
+    PlatformMenuReadFailure Failure = PlatformMenuReadFailure.Unknown)
+{
+    /// <summary>Whether the connection's platform offers one product's price change (<see cref="IPlatformProductPriceCommandService"/>).</summary>
+    public bool SupportsPrice { get; init; }
+}
 
 /// <summary>
 /// A connection's menu as one provider read reported it, grouped by section in the platform's order.
@@ -169,4 +190,10 @@ public sealed record PlatformMenuProductOverview(
     /// menu read made, while the menu was being read. Null when it is the menu read's.
     /// </summary>
     public DateTime? StatusReadAt { get; init; }
+
+    /// <summary>
+    /// The product's latest price command of the connection's current store (WAS-295), or null when Wasla never asked for
+    /// a price there. Shown beside the platform's price, never in its place.
+    /// </summary>
+    public PlatformPriceCommandSummary? PriceRequest { get; init; }
 }

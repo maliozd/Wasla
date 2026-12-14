@@ -10,6 +10,7 @@
     var options = new
     {
         statusUrl = Model.ProductStatusUrl,
+        priceUrl = Model.ProductPriceUrl,
         keyField = PlatformCommandIdempotencyKey.FieldName,
         // A command under way is checked again at this pace, from Wasla's database only (WAS-280).
         followIntervalMs = PlatformCommandFollow.IntervalSeconds * 1000,
@@ -33,7 +34,9 @@
             filterDrifted = L["PlatformMenu.Filter.Drifted", "{0}"].Value,
             requestsCount = L["PlatformMenu.Requests.Count", "{0}"].Value,
             uncertainShort = L["PlatformMenu.UncertainShort"].Value,
-            productAnnouncement = L["PlatformMenu.ProductAnnouncement", "{0}", "{1}"].Value
+            productAnnouncement = L["PlatformMenu.ProductAnnouncement", "{0}", "{1}"].Value,
+            priceCurrentNone = L[PlatformPriceText.DialogCurrentNone].Value,
+            priceEditLabel = L[PlatformPriceText.EditLabel, "{0}"].Value
         }
     };
     var optionsJson = JsonSerializer.Serialize(options);
@@ -249,7 +252,11 @@
                                     data-key="@p.IdempotencyKey"
                                     data-free-option-warning="@p.FreeOptionWarning"
                                     data-badges="@p.BadgeKinds"
-                                    data-in-progress="@(p.InProgress ? "true" : null)">
+                                    data-in-progress="@(p.InProgress ? "true" : null)"
+                                    data-price-input="@p.PriceInput"
+                                    data-price-key="@(Model.SupportsPrice ? p.PriceKey : null)"
+                                    data-price-badges="@p.PriceBadgeKinds"
+                                    data-price-in-progress="@(p.PriceInProgress ? "true" : null)">
                                     <div class="wasla-menu__product-main">
                                         <p class="wasla-menu__product-name" id="@p.DomId-name">
                                             <button type="button" class="wasla-menu__product-open" data-product-open
@@ -260,6 +267,13 @@
                                         {
                                             <p class="wasla-menu__product-description"><bdi>@p.Description</bdi></p>
                                         }
+                                        @* The latest price request (WAS-295): its badge and what was asked. The price beside it stays
+                                           the platform's last read until the platform verifies the new one. *@
+                                        <p class="wasla-menu__price-request" data-price-request hidden="@(p.PriceBadges.Count == 0)">
+                                            <span class="wasla-menu__badges" data-price-badges-slot>@await Html.PartialAsync("_PlatformCommandBadges", p.PriceBadges)</span>
+                                            <span data-price-request-text>@p.PriceRequestText</span>
+                                        </p>
+                                        <p class="visually-hidden" data-price-message data-tone="@p.PriceMessageTone">@p.PriceMessage</p>
                                         @if (p.FreeOptionWarning is not null)
                                         {
                                             <p class="wasla-menu__warning">
@@ -354,6 +368,8 @@
                         <h2 class="wasla-menu__detail-name" tabindex="-1" data-detail-name-heading><bdi data-detail-name></bdi></h2>
                         <p class="wasla-menu__detail-description"><bdi data-detail-description></bdi></p>
                         <p class="wasla-menu__detail-price" data-detail-price></p>
+                        <p class="wasla-menu__price-request wasla-menu__detail-price-request" data-detail-price-request hidden></p>
+                        <p class="wasla-menu__message" id="platformMenuDetailPriceMessage" data-detail-price-message hidden></p>
                         <section class="wasla-menu__detail-read" aria-labelledby="platformMenuDetailRead">
                             <p class="wasla-menu__detail-label" id="platformMenuDetailRead">@L["PlatformMenu.Detail.Read", Model.PlatformName]</p>
                             <div class="wasla-menu__detail-state">
@@ -378,6 +394,15 @@
                             <button type="button" class="wasla-btn wasla-btn--quiet wasla-menu__take-off" data-detail-action="passive">
                                 <span>@L["PlatformMenu.TakeOffSale"]</span>
                             </button>
+                            @if (Model.SupportsPrice)
+                            {
+                                @* WAS-295: one product's price on this branch, in a dialog of its own. *@
+                                <button type="button" class="wasla-btn wasla-btn--quiet wasla-menu__price-edit" data-detail-price-edit
+                                        aria-haspopup="dialog" aria-controls="platformMenuPriceDialog">
+                                    <i class="bi bi-tag" aria-hidden="true"></i>
+                                    <span>@L[PlatformPriceText.Edit]</span>
+                                </button>
+                            }
                             <a class="wasla-btn wasla-menu__reread" href="@Model.RefreshUrl" data-detail-reread data-menu-reread hidden>
                                 <i class="bi bi-arrow-clockwise" aria-hidden="true"></i>
                                 <span>@L["PlatformMenu.Reread"]</span>
@@ -391,6 +416,54 @@
             </aside>
         }
         </div>
+
+        @if (Model.SupportsPrice && Model.ProductCount > 0)
+        {
+            @* WAS-295: the price dialog. The product, the branch and the price last read from the platform are text copied
+               from the chosen row; the new price is typed in the page's language and read on the server. A refusal keeps the
+               dialog open and says why no price was sent. *@
+            <div class="modal fade wasla-menu__price-dialog" id="platformMenuPriceDialog" tabindex="-1"
+                 aria-labelledby="platformMenuPriceTitle" aria-modal="true" role="dialog" data-price-dialog>
+                <div class="modal-dialog modal-dialog-centered">
+                    <form class="modal-content" method="post" action="@Model.ProductPriceUrl" novalidate data-price-form>
+                        <div class="modal-header">
+                            <h2 class="modal-title fs-5" id="platformMenuPriceTitle">@L[PlatformPriceText.DialogTitle]</h2>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="@L[PlatformPriceText.DialogCancel]"></button>
+                        </div>
+                        <div class="modal-body">
+                            <dl class="wasla-menu__price-facts">
+                                <div>
+                                    <dt>@L[PlatformPriceText.DialogProduct]</dt>
+                                    <dd><bdi data-price-dialog-product></bdi></dd>
+                                </div>
+                                <div>
+                                    <dt>@L[PlatformPriceText.DialogBranch]</dt>
+                                    <dd><bdi data-price-dialog-branch>@Model.BranchText</bdi></dd>
+                                </div>
+                                <div>
+                                    <dt>@L[PlatformPriceText.DialogCurrent]</dt>
+                                    <dd>
+                                        <bdi class="wasla-menu__price-current" data-price-dialog-current></bdi>
+                                        <span class="wasla-menu__read" data-price-dialog-read></span>
+                                    </dd>
+                                </div>
+                            </dl>
+                            <label class="form-label" for="platformMenuPriceInput">@L[PlatformPriceText.DialogNew]</label>
+                            <input type="text" class="form-control wasla-menu__price-input" id="platformMenuPriceInput" name="price"
+                                   inputmode="decimal" autocomplete="off" spellcheck="false" dir="ltr" maxlength="32" required
+                                   aria-describedby="platformMenuPriceHint platformMenuPriceError" data-price-dialog-input />
+                            <p class="invalid-feedback" id="platformMenuPriceError" data-price-dialog-error></p>
+                            <p class="form-text" id="platformMenuPriceHint">@L[PlatformPriceText.DialogHint, Model.PriceExample]</p>
+                            <div class="alert wasla-menu__price-alert" role="alert" data-price-dialog-alert hidden></div>
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="wasla-btn wasla-btn--quiet" data-bs-dismiss="modal">@L[PlatformPriceText.DialogCancel]</button>
+                            <button type="submit" class="wasla-btn wasla-btn--primary" data-price-dialog-save>@L[PlatformPriceText.DialogSave]</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        }
     }
 </div>
 
