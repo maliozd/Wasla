@@ -416,6 +416,7 @@ public sealed class TenantLastLoginTests : IDisposable
             new InMemoryTenantSessionRegistry(),
             tokens,
             new UnusedPasswordReset(),
+            new RecordingPasswordResetRequestQueue(),
             new Wasla.UnitTests.Web.DashboardLandingPages(),
             new DevelopmentEnvironment(),
             new KeyLocalizer())
