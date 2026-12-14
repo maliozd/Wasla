@@ -5622,4 +5622,30 @@
   <data name="PlatformMenu.Category.All" xml:space="preserve"><value>Все</value></data>
   <data name="PlatformMenu.PriceUnknown" xml:space="preserve"><value>Цена не указана</value></data>
   <data name="PlatformMenu.UncertainShort" xml:space="preserve"><value>Платформа не подтвердила изменение; показан последний прочитанный статус.</value></data>
+  <data name="PlatformMenu.Price.Edit" xml:space="preserve"><value>Изменить цену</value></data>
+  <data name="PlatformMenu.Price.EditLabel" xml:space="preserve"><value>Изменить цену: {0}</value></data>
+  <data name="PlatformMenu.Price.DialogTitle" xml:space="preserve"><value>Изменение цены</value></data>
+  <data name="PlatformMenu.Price.DialogProduct" xml:space="preserve"><value>Товар</value></data>
+  <data name="PlatformMenu.Price.DialogBranch" xml:space="preserve"><value>Филиал</value></data>
+  <data name="PlatformMenu.Price.DialogBranchValue" xml:space="preserve"><value>{0} · {1}</value></data>
+  <data name="PlatformMenu.Price.DialogCurrent" xml:space="preserve"><value>Последняя цена, считанная с платформы</value></data>
+  <data name="PlatformMenu.Price.DialogCurrentNone" xml:space="preserve"><value>Платформа не сообщила цену</value></data>
+  <data name="PlatformMenu.Price.DialogNew" xml:space="preserve"><value>Новая цена (₺)</value></data>
+  <data name="PlatformMenu.Price.DialogHint" xml:space="preserve"><value>Пример: {0}. Не более двух знаков после запятой. Меняется цена только этого филиала; цена на экране остаётся прежней, пока платформа не подтвердит новую.</value></data>
+  <data name="PlatformMenu.Price.DialogSave" xml:space="preserve"><value>Отправить цену</value></data>
+  <data name="PlatformMenu.Price.DialogCancel" xml:space="preserve"><value>Отмена</value></data>
+  <data name="PlatformMenu.Price.Invalid" xml:space="preserve"><value>Введите правильную цену: больше 0, не более {0}, не более двух знаков после запятой. Пример: {1}.</value></data>
+  <data name="PlatformMenu.Price.Already" xml:space="preserve"><value>Платформа уже показывает эту цену; цена не отправлена.</value></data>
+  <data name="PlatformMenu.Price.AwaitingVerification" xml:space="preserve"><value>Запрос цены передан платформе. Ожидается подтверждение платформы; на экране — последняя цена, считанная с платформы.</value></data>
+  <data name="PlatformMenu.Price.Verified" xml:space="preserve"><value>Платформа подтвердила новую цену.</value></data>
+  <data name="PlatformMenu.Price.Rejected" xml:space="preserve"><value>Платформа не применила запрос цены; действует цена на экране.</value></data>
+  <data name="PlatformMenu.Price.Uncertain" xml:space="preserve"><value>Не удалось подтвердить результат запроса цены. Проверьте цену товара в панели продавца.</value></data>
+  <data name="PlatformMenu.Price.UnderWay" xml:space="preserve"><value>Другой запрос цены для этого товара ещё проверяется. Новая цена не отправлена; повторите после завершения проверки.</value></data>
+  <data name="PlatformMenu.Price.PreviousUnresolved" xml:space="preserve"><value>Предыдущий запрос цены на платформе ещё не завершён или его результат сейчас нельзя прочитать. Вторая цена не отправлена; повторите немного позже.</value></data>
+  <data name="PlatformMenu.Price.PreviousNeedsReview" xml:space="preserve"><value>Результат предыдущего запроса цены нельзя получить от платформы. Wasla не отправляет новую цену для этого товара; проверьте его цену в панели продавца.</value></data>
+  <data name="PlatformMenu.Price.BranchNotVerified" xml:space="preserve"><value>Не удалось подтвердить филиал на платформе; цена не отправлена.</value></data>
+  <data name="PlatformMenu.Price.ProductNotFound" xml:space="preserve"><value>Товара нет в меню филиала; цена не отправлена.</value></data>
+  <data name="PlatformMenu.Price.ReadFailed" xml:space="preserve"><value>Не удалось прочитать текущую цену с платформы; цена не отправлена. Повторите немного позже.</value></data>
+  <data name="PlatformMenu.Price.Request" xml:space="preserve"><value>Запрошенная цена: {0} ({1})</value></data>
+  <data name="PlatformMenu.Price.DialogBranchConnected" xml:space="preserve"><value>подключённый филиал</value></data>
 </root>

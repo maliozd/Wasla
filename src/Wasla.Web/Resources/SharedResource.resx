@@ -2828,4 +2828,30 @@
   <data name="PlatformMenu.Category.All" xml:space="preserve"><value>Tümü</value></data>
   <data name="PlatformMenu.PriceUnknown" xml:space="preserve"><value>Fiyat bilgisi yok</value></data>
   <data name="PlatformMenu.UncertainShort" xml:space="preserve"><value>Platform değişikliği doğrulamadı; son okunan durum gösteriliyor.</value></data>
+  <data name="PlatformMenu.Price.Edit" xml:space="preserve"><value>Fiyatı düzenle</value></data>
+  <data name="PlatformMenu.Price.EditLabel" xml:space="preserve"><value>Fiyatı düzenle: {0}</value></data>
+  <data name="PlatformMenu.Price.DialogTitle" xml:space="preserve"><value>Fiyatı düzenle</value></data>
+  <data name="PlatformMenu.Price.DialogProduct" xml:space="preserve"><value>Ürün</value></data>
+  <data name="PlatformMenu.Price.DialogBranch" xml:space="preserve"><value>Şube</value></data>
+  <data name="PlatformMenu.Price.DialogBranchValue" xml:space="preserve"><value>{0} · {1}</value></data>
+  <data name="PlatformMenu.Price.DialogCurrent" xml:space="preserve"><value>Platformdan son okunan fiyat</value></data>
+  <data name="PlatformMenu.Price.DialogCurrentNone" xml:space="preserve"><value>Platform fiyat bildirmedi</value></data>
+  <data name="PlatformMenu.Price.DialogNew" xml:space="preserve"><value>Yeni fiyat (₺)</value></data>
+  <data name="PlatformMenu.Price.DialogHint" xml:space="preserve"><value>Örnek: {0}. En çok iki ondalık. Yalnızca bu şubenin fiyatı değişir; ekrandaki fiyat platform doğrulayana kadar değişmez.</value></data>
+  <data name="PlatformMenu.Price.DialogSave" xml:space="preserve"><value>Fiyatı gönder</value></data>
+  <data name="PlatformMenu.Price.DialogCancel" xml:space="preserve"><value>Vazgeç</value></data>
+  <data name="PlatformMenu.Price.Invalid" xml:space="preserve"><value>Geçerli bir fiyat girin: 0'dan büyük, en fazla {0}, en çok iki ondalık. Örnek: {1}.</value></data>
+  <data name="PlatformMenu.Price.Already" xml:space="preserve"><value>Platform bu fiyatı zaten gösteriyor; fiyat gönderilmedi.</value></data>
+  <data name="PlatformMenu.Price.AwaitingVerification" xml:space="preserve"><value>Fiyat isteği platforma iletildi. Platformun doğrulaması bekleniyor; ekrandaki fiyat platformdan son okunan değerdir.</value></data>
+  <data name="PlatformMenu.Price.Verified" xml:space="preserve"><value>Platform yeni fiyatı doğruladı.</value></data>
+  <data name="PlatformMenu.Price.Rejected" xml:space="preserve"><value>Platform fiyat isteğini uygulamadı; ekrandaki fiyat geçerli.</value></data>
+  <data name="PlatformMenu.Price.Uncertain" xml:space="preserve"><value>Fiyat isteğinin sonucu doğrulanamadı. Ürünün fiyatını satıcı panelinden kontrol edin.</value></data>
+  <data name="PlatformMenu.Price.UnderWay" xml:space="preserve"><value>Bu ürünün başka bir fiyat isteği hâlâ doğrulanıyor. Yeni fiyat gönderilmedi; doğrulama bitince tekrar deneyin.</value></data>
+  <data name="PlatformMenu.Price.PreviousUnresolved" xml:space="preserve"><value>Önceki fiyat isteği platformda henüz tamamlanmadı ya da sonucu şu an okunamadı. İkinci bir fiyat gönderilmedi; biraz sonra tekrar deneyin.</value></data>
+  <data name="PlatformMenu.Price.PreviousNeedsReview" xml:space="preserve"><value>Önceki fiyat isteğinin sonucu platformdan alınamıyor. Wasla bu ürüne yeni fiyat göndermez; ürünün fiyatını satıcı panelinden kontrol edin.</value></data>
+  <data name="PlatformMenu.Price.BranchNotVerified" xml:space="preserve"><value>Şube platformda doğrulanamadı; fiyat gönderilmedi.</value></data>
+  <data name="PlatformMenu.Price.ProductNotFound" xml:space="preserve"><value>Ürün şubenin menüsünde bulunamadı; fiyat gönderilmedi.</value></data>
+  <data name="PlatformMenu.Price.ReadFailed" xml:space="preserve"><value>Platformdan güncel fiyat okunamadı; fiyat gönderilmedi. Biraz sonra tekrar deneyin.</value></data>
+  <data name="PlatformMenu.Price.Request" xml:space="preserve"><value>İstenen fiyat: {0} ({1})</value></data>
+  <data name="PlatformMenu.Price.DialogBranchConnected" xml:space="preserve"><value>bağlı şube</value></data>
 </root>

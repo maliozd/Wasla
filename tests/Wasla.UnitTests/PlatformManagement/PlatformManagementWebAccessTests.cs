@@ -85,6 +85,18 @@ public sealed class PlatformManagementWebAccessTests
             "GET platform-management/connections/{connectionId:guid}/menu/product-status",
             $"/platform-management/connections/{ConnectionId}/menu/product-status?productId=matrix-product",
             HttpStatusCode.OK),
+        // WAS-295: one product's price. An admitted press reaches the price command service, which reads the mock branch
+        // and menu and refuses the unknown product before anything is sent: an answer (200), never a write. The check
+        // reads Wasla's database only.
+        new(
+            "POST platform-management/connections/{connectionId:guid}/menu/product-price",
+            $"/platform-management/connections/{ConnectionId}/menu/product-price",
+            HttpStatusCode.OK,
+            Form: [new("productId", "matrix-product"), new("price", "100"), new("idempotencyKey", "matrix-press")]),
+        new(
+            "GET platform-management/connections/{connectionId:guid}/menu/product-price",
+            $"/platform-management/connections/{ConnectionId}/menu/product-price?productId=matrix-product",
+            HttpStatusCode.OK),
         // The sidebar's "Menu and products": it takes no connection from the request and shows the seeded connection's
         // mock menu.
         new("GET platform-management/menu", "/platform-management/menu", HttpStatusCode.OK)

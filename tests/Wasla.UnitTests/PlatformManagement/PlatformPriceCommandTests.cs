@@ -846,6 +846,12 @@ internal sealed class QueuedPriceShop : IPlatformMenuClient, IPlatformProductPri
 
     public ConcurrentDictionary<(string Store, string Product), decimal?> Prices { get; } = new();
 
+    /// <summary>The names the menu shows, by product id; a product without one shows its id.</summary>
+    public ConcurrentDictionary<string, string> Names { get; } = new(StringComparer.Ordinal);
+
+    /// <summary>The menu's sections; none lists every product outside a section.</summary>
+    public List<PlatformMenuSection> Sections { get; } = [];
+
     public int ReportsInProgress { get; set; }
 
     public int MenuLagReads { get; set; }
@@ -906,9 +912,9 @@ internal sealed class QueuedPriceShop : IPlatformMenuClient, IPlatformProductPri
         var products = Prices
             .Where(p => p.Key.Store == connection.StoreId)
             .OrderBy(p => p.Key.Product, StringComparer.Ordinal)
-            .Select(p => new PlatformMenuProduct(p.Key.Product, p.Key.Product, _statuses.GetValueOrDefault(p.Key), [], [], Price: p.Value))
+            .Select(p => new PlatformMenuProduct(p.Key.Product, Names.GetValueOrDefault(p.Key.Product, p.Key.Product), _statuses.GetValueOrDefault(p.Key), [], [], Price: p.Value))
             .ToList();
-        return Task.FromResult(PlatformCallResult<PlatformMenu>.Success(new PlatformMenu([], products, [], [])));
+        return Task.FromResult(PlatformCallResult<PlatformMenu>.Success(new PlatformMenu([.. Sections], products, [], [])));
     }
 
     public Task<PlatformCallResult> SetProductSaleStatusAsync(ProviderConnectionContext connection, string productId, PlatformSaleStatus status, CancellationToken ct)

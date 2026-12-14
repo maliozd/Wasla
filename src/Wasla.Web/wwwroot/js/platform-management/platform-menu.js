@@ -17,6 +17,11 @@
 // looked at) in the read's address, and the page puts it back once read, then cleans the address.
 // A product's name opens its details (Figma Ö1-D1): beside the list from xl up, a sheet from the bottom below it. They are
 // copied from the row whenever it changes and offer the row's actions with the same rules.
+// "Edit price" in the details (WAS-295) opens the price dialog for the chosen product on the connection's own branch. The
+// price is typed in the page's language and read on the server. An accepted request shows "Awaiting verification" beside
+// the price, which stays the platform's last read until the platform verifies the new one; the screen then follows the
+// request from Wasla's database (priceUrl), as it follows a sale status command. A refusal keeps the dialog open and says
+// why no price was sent. Nothing is ever resent by itself.
 // All text comes from window.waslaPlatformMenuOptions.messages or the answer; nothing here is a UI sentence.
 (function (global) {
   "use strict";
@@ -44,6 +49,7 @@
   const follows = new Map();
 
   let inFlight = false;
+  let priceInFlight = false;
   let announceTimer = null;
   let searchAnnounceTimer = null;
 
@@ -81,8 +87,12 @@
   const choices = {
     all: function () { return true; },
     passive: function (row) { return row.getAttribute("data-status") === "passive"; },
-    "in-progress": function (row) { return inProgress(row); },
-    uncertain: function (row) { return hasBadge(row, "ResultUncertain"); },
+    // A price request (WAS-295) counts with the sale status requests: under way, or uncertain.
+    "in-progress": function (row) { return inProgress(row) || row.getAttribute("data-price-in-progress") === "true"; },
+    uncertain: function (row) {
+      return hasBadge(row, "ResultUncertain")
+        || String(row.getAttribute("data-price-badges") || "").split(" ").indexOf("ResultUncertain") !== -1;
+    },
     drifted: function (row) { return hasBadge(row, "Drifted"); }
   };
   const choiceLabels = {
@@ -555,6 +565,33 @@
     });
     const reread = part("[data-detail-reread]");
     if (reread) reread.hidden = !hasBadge(row, "ResultUncertain");
+
+    // The price request (WAS-295): its badges and what was asked, and its full message, copied from the row.
+    const priceRequest = row.querySelector("[data-price-request]");
+    const shownRequest = part("[data-detail-price-request]");
+    if (shownRequest) {
+      shownRequest.replaceChildren();
+      if (priceRequest) priceRequest.childNodes.forEach(function (node) { shownRequest.appendChild(node.cloneNode(true)); });
+      shownRequest.querySelectorAll("[data-command-badge]").forEach(function (badge) {
+        badge.setAttribute("data-detail-badge", badge.getAttribute("data-command-badge") || "");
+        badge.removeAttribute("data-command-badge");
+      });
+      shownRequest.hidden = !priceRequest || priceRequest.hidden;
+    }
+    const priceMessage = row.querySelector("[data-price-message]");
+    const shownPriceMessage = part("[data-detail-price-message]");
+    if (shownPriceMessage) {
+      const text = priceMessage ? priceMessage.textContent.trim() : "";
+      shownPriceMessage.textContent = text;
+      shownPriceMessage.hidden = !text;
+      shownPriceMessage.className = "wasla-menu__message wasla-menu__message--" + ((priceMessage && priceMessage.getAttribute("data-tone")) || "info");
+    }
+    const priceEdit = part("[data-detail-price-edit]");
+    if (priceEdit) {
+      priceEdit.setAttribute("aria-label", format(messages.priceEditLabel, [row.getAttribute("data-product-name") || ""]));
+      if (priceInFlight) priceEdit.setAttribute("aria-disabled", "true");
+      else priceEdit.removeAttribute("aria-disabled");
+    }
     detail.querySelectorAll("[data-detail-hint]").forEach(function (hint) {
       const kind = hint.getAttribute("data-detail-hint");
       const offered = detailActions().some(function (b) { return !b.hidden && b.getAttribute("data-detail-action") === kind; });
@@ -881,6 +918,342 @@
     else if (status === "active") send(row, button, "active");
   });
 
+  // --- One product's price (WAS-295) ---
+
+  const priceDialog = root.querySelector("[data-price-dialog]");
+  const priceForm = priceDialog ? priceDialog.querySelector("[data-price-form]") : null;
+  const priceInput = priceDialog ? priceDialog.querySelector("[data-price-dialog-input]") : null;
+  const priceError = priceDialog ? priceDialog.querySelector("[data-price-dialog-error]") : null;
+  const priceAlert = priceDialog ? priceDialog.querySelector("[data-price-dialog-alert]") : null;
+  const priceSave = priceDialog ? priceDialog.querySelector("[data-price-dialog-save]") : null;
+  // Per product id: the timer of its next price check, when following started and the number of its newest request.
+  const priceFollows = new Map();
+  let priceRow = null;
+  let priceReturnFocus = null;
+
+  function priceModal() {
+    if (!priceDialog || !global.bootstrap || !global.bootstrap.Modal) return null;
+    return global.bootstrap.Modal.getOrCreateInstance(priceDialog);
+  }
+
+  function setPriceFieldError(text) {
+    if (!priceInput || !priceError) return;
+    priceError.textContent = text || "";
+    priceInput.classList.toggle("is-invalid", !!text);
+    if (text) priceInput.setAttribute("aria-invalid", "true");
+    else priceInput.removeAttribute("aria-invalid");
+  }
+
+  function setPriceAlert(text, tone) {
+    if (!priceAlert) return;
+    priceAlert.textContent = text || "";
+    priceAlert.className = "alert wasla-menu__price-alert alert-" + ({ success: "success", warning: "warning", danger: "danger" }[tone] || "info");
+    priceAlert.hidden = !text;
+  }
+
+  function setPriceBusy(busy) {
+    priceInFlight = busy;
+    if (priceSave) {
+      if (busy) priceSave.setAttribute("aria-disabled", "true");
+      else priceSave.removeAttribute("aria-disabled");
+    }
+    if (priceForm) priceForm.setAttribute("aria-busy", busy ? "true" : "false");
+    detailChanged(null);
+  }
+
+  // The dialog says what the row says: the product, the branch and the price last read from the platform, with its time.
+  function openPriceDialog(row, returnFocus) {
+    const modal = priceModal();
+    if (!modal || !priceInput) return;
+    priceRow = row;
+    priceReturnFocus = returnFocus || null;
+    const price = row.querySelector("[data-product-price]");
+    const kind = price ? price.getAttribute("data-price") : "none";
+    const product = priceDialog.querySelector("[data-price-dialog-product]");
+    const current = priceDialog.querySelector("[data-price-dialog-current]");
+    const read = priceDialog.querySelector("[data-price-dialog-read]");
+    if (product) product.textContent = row.getAttribute("data-product-name") || "";
+    if (current) current.textContent = kind === "none" || !price ? messages.priceCurrentNone || "" : price.getAttribute("data-price-text") || textOf(price);
+    if (read) read.textContent = textOf(headRead);
+    priceInput.value = row.getAttribute("data-price-input") || "";
+    setPriceFieldError("");
+    setPriceAlert("", "info");
+    modal.show();
+  }
+
+  if (priceDialog) {
+    priceDialog.addEventListener("shown.bs.modal", function () {
+      if (!priceInput) return;
+      priceInput.focus({ preventScroll: true });
+      priceInput.select();
+    });
+    priceDialog.addEventListener("hidden.bs.modal", function () {
+      const target = priceReturnFocus && priceReturnFocus.isConnected ? priceReturnFocus : null;
+      priceReturnFocus = null;
+      priceRow = null;
+      if (target) target.focus({ preventScroll: true });
+    });
+    if (priceInput) priceInput.addEventListener("input", function () { setPriceFieldError(""); });
+  }
+
+  if (detail) {
+    detail.addEventListener("click", function (ev) {
+      const button = ev.target.closest ? ev.target.closest("[data-detail-price-edit]") : null;
+      if (!button || !selected || button.getAttribute("aria-disabled") === "true") return;
+      const row = selected;
+      if (isWide()) {
+        openPriceDialog(row, button);
+        return;
+      }
+      // From the sheet: the sheet closes first (a dialog cannot open inside another), and the focus goes back to the
+      // product's name when the price dialog closes.
+      const offcanvas = sheet();
+      const name = row.querySelector("[data-product-open]");
+      if (!offcanvas) return;
+      sheetTrigger = null;
+      detail.addEventListener("hidden.bs.offcanvas", function () { openPriceDialog(row, name); }, { once: true });
+      offcanvas.hide();
+    });
+  }
+
+  async function postPrice(fields) {
+    const token = antiforgeryToken();
+    const body = new URLSearchParams();
+    body.set("__RequestVerificationToken", token);
+    Object.keys(fields).forEach(function (key) { body.set(key, fields[key]); });
+    let response;
+    try {
+      response = await fetch(options.priceUrl, {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "RequestVerificationToken": token, "X-Requested-With": "fetch", "Accept": "application/json" },
+        body: body
+      });
+    } catch (_) {
+      return { kind: "noAnswer" };
+    }
+    if (response.status === 404) return { kind: "notFound" };
+    let data = null;
+    try {
+      data = await response.json();
+    } catch (_) {
+      data = null;
+    }
+    // Without an answer the price may have been sent: the press keeps its key, so pressing again gets the same request.
+    if (!data || response.status >= 500 || typeof data.message !== "string") return { kind: "noAnswer" };
+    return { kind: "answer", data: data };
+  }
+
+  // The row's price, from a provider read only: the read that verified a request, or a fresh read that showed it.
+  function applyPrice(row, answer) {
+    if (!answer.price) return;
+    const price = row.querySelector("[data-product-price]");
+    if (!price) return;
+    price.textContent = answer.price;
+    price.setAttribute("data-price-text", answer.price);
+    price.setAttribute("data-price", answer.priceInput && /^0+([.,\u066B]0+)?$/.test(answer.priceInput) ? "zero" : "set");
+    if (answer.priceInput) row.setAttribute("data-price-input", answer.priceInput);
+  }
+
+  // The price request's badges, what was asked and its message, as the server renders them.
+  function applyPriceRequest(row, answer) {
+    if (!Array.isArray(answer.badges)) return;
+    row.setAttribute("data-price-badges", answer.badges.map(function (badge) { return badge.kind || ""; }).join(" "));
+    const line = row.querySelector("[data-price-request]");
+    if (line) {
+      const slot = line.querySelector("[data-price-badges-slot]");
+      if (slot) {
+        slot.replaceChildren();
+        if (answer.badges.length > 0) {
+          const list = document.createElement("ul");
+          list.className = "wasla-command-badges";
+          list.setAttribute("aria-label", messages.badgesLabel || "");
+          answer.badges.forEach(function (badge) {
+            const item = document.createElement("li");
+            const span = document.createElement("span");
+            span.className = "badge " + (badge.cssClass || "");
+            span.setAttribute("data-command-badge", badge.kind || "");
+            span.textContent = badge.label || "";
+            item.appendChild(span);
+            list.appendChild(item);
+          });
+          slot.appendChild(list);
+        }
+      }
+      const text = line.querySelector("[data-price-request-text]");
+      if (text) text.textContent = answer.request || "";
+      line.hidden = answer.badges.length === 0;
+    }
+    const message = row.querySelector("[data-price-message]");
+    if (message) {
+      message.textContent = answer.message || "";
+      message.setAttribute("data-tone", answer.tone || "info");
+    }
+  }
+
+  function setPriceProgress(row, under) {
+    if (under) row.setAttribute("data-price-in-progress", "true");
+    else row.removeAttribute("data-price-in-progress");
+  }
+
+  function priceFollowOf(productId) {
+    let follow = priceFollows.get(productId);
+    if (!follow) {
+      follow = { timer: null, since: 0, seq: 0 };
+      priceFollows.set(productId, follow);
+    }
+    return follow;
+  }
+
+  function stopFollowingPrice(productId) {
+    const follow = priceFollowOf(productId);
+    if (follow.timer) clearTimeout(follow.timer);
+    follow.timer = null;
+    follow.since = 0;
+  }
+
+  function startFollowingPrice(productId) {
+    const follow = priceFollowOf(productId);
+    if (!follow.since) follow.since = Date.now();
+    if (Date.now() - follow.since > followMaxMs) {
+      stopFollowingPrice(productId);
+      return;
+    }
+    if (follow.timer) clearTimeout(follow.timer);
+    follow.timer = setTimeout(function () { checkPrice(productId); }, followIntervalMs);
+  }
+
+  // One check of a price request under way: Wasla's database only, never the platform.
+  async function checkPrice(productId) {
+    const follow = priceFollowOf(productId);
+    follow.timer = null;
+    const targets = rowsOf(productId);
+    if (targets.length === 0 || !targets.some(function (r) { return r.getAttribute("data-price-in-progress") === "true"; })) {
+      stopFollowingPrice(productId);
+      return;
+    }
+    if (document.hidden || priceInFlight) {
+      startFollowingPrice(productId);
+      return;
+    }
+    const seq = ++follow.seq;
+    let response;
+    let data = null;
+    try {
+      response = await fetch(options.priceUrl + "?productId=" + encodeURIComponent(productId), {
+        credentials: "same-origin",
+        cache: "no-store",
+        headers: { "X-Requested-With": "fetch", "Accept": "application/json" }
+      });
+      if (response.ok) data = await response.json();
+    } catch (_) {
+      data = null;
+    }
+    if (seq !== follow.seq) return;
+    if (response && (response.status === 404 || response.status === 400)) {
+      stopFollowingPrice(productId);
+      targets.forEach(function (r) {
+        setPriceProgress(r, false);
+        applyPriceRequest(r, { badges: [], message: messages.notFound, tone: "danger" });
+      });
+      return;
+    }
+    if (!data || typeof data.message !== "string") {
+      startFollowingPrice(productId);
+      return;
+    }
+    const under = data.inProgress === true;
+    targets.forEach(function (r) {
+      applyPrice(r, data);
+      applyPriceRequest(r, data);
+      setPriceProgress(r, under);
+      detailChanged(r);
+    });
+    updateChoiceCounts();
+    if (under) {
+      startFollowingPrice(productId);
+    } else {
+      stopFollowingPrice(productId);
+      if (data.message) announce(format(messages.productAnnouncement, [targets[0].getAttribute("data-product-name") || "", data.message]));
+    }
+  }
+
+  async function sendPrice() {
+    const row = priceRow;
+    if (!row || !priceInput || priceInFlight) return;
+    const productId = row.getAttribute("data-product-id");
+    const name = row.getAttribute("data-product-name") || "";
+    const targets = rowsOf(productId);
+    // A check of this product's price still out was asked before this press: its answer is dropped.
+    priceFollowOf(productId).seq++;
+    setPriceFieldError("");
+    setPriceAlert(messages.sending, "info");
+    setPriceBusy(true);
+
+    let result;
+    try {
+      const fields = { productId: productId, price: priceInput.value };
+      fields[options.keyField || "idempotencyKey"] = row.getAttribute("data-price-key") || "";
+      result = await postPrice(fields);
+    } finally {
+      setPriceBusy(false);
+    }
+
+    if (result.kind === "notFound") {
+      setPriceAlert(messages.notFound, "danger");
+      return;
+    }
+    if (result.kind !== "answer") {
+      setPriceAlert(messages.noAnswer, "warning");
+      return;
+    }
+
+    const answer = result.data;
+    if (answer.nextKey) targets.forEach(function (r) { r.setAttribute("data-price-key", answer.nextKey); });
+    if (answer.fieldError) {
+      setPriceAlert("", "info");
+      setPriceFieldError(answer.fieldError);
+      priceInput.focus({ preventScroll: true });
+      return;
+    }
+    if (answer.refused) {
+      // Nothing was sent: the dialog stays open and says why.
+      setPriceAlert(answer.message, answer.tone);
+      announce(format(messages.productAnnouncement, [name, answer.message]));
+      return;
+    }
+
+    targets.forEach(function (r) {
+      applyPrice(r, answer);
+      applyPriceRequest(r, answer);
+      setPriceProgress(r, answer.inProgress === true);
+      detailChanged(r);
+    });
+    updateChoiceCounts();
+    if (answer.inProgress === true) {
+      stopFollowingPrice(productId);
+      startFollowingPrice(productId);
+    } else {
+      stopFollowingPrice(productId);
+    }
+    const modal = priceModal();
+    if (modal) modal.hide();
+    announce(format(messages.productAnnouncement, [name, answer.message]));
+  }
+
+  if (priceForm) {
+    priceForm.addEventListener("submit", function (ev) {
+      ev.preventDefault();
+      if (priceSave && priceSave.getAttribute("aria-disabled") === "true") return;
+      sendPrice();
+    });
+  }
+
+  // A price request still under way when the page opened (or was reloaded) is followed again.
+  rows.forEach(function (row) {
+    if (row.getAttribute("data-price-in-progress") === "true") startFollowingPrice(row.getAttribute("data-product-id"));
+  });
+
   // The page's context after Read again or Refresh: the search, the choice and the product put back, the product shown
   // whatever they say until the operator changes them, and the focus where the operator pressed. The address is then
   // cleaned, so a later reload starts as usual.
@@ -954,6 +1327,15 @@
       stopFollowing(productId);
       followOf(productId).since = Date.now();
       check(productId);
+    });
+    const duePrices = new Set();
+    rows.forEach(function (row) {
+      if (row.getAttribute("data-price-in-progress") === "true") duePrices.add(row.getAttribute("data-product-id"));
+    });
+    duePrices.forEach(function (productId) {
+      stopFollowingPrice(productId);
+      priceFollowOf(productId).since = Date.now();
+      checkPrice(productId);
     });
   }
 

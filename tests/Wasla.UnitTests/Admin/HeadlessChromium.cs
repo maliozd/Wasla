@@ -316,6 +316,13 @@ internal sealed class HeadlessChromium : IAsyncDisposable
         await SendAsync("Input.dispatchMouseEvent", new { type = "mouseReleased", x, y, button = "left", buttons = 0, clickCount = 1 }, ct);
     }
 
+    /// <summary>A PNG of the viewport as the browser draws it now (for pull request screenshots; nothing asserts on it).</summary>
+    public async Task<byte[]> CaptureScreenshotAsync(CancellationToken ct)
+    {
+        var reply = await SendAsync("Page.captureScreenshot", new { format = "png" }, ct);
+        return Convert.FromBase64String(reply.GetProperty("result").GetProperty("data").GetString() ?? string.Empty);
+    }
+
     /// <summary>A real mouse-wheel scroll at a viewport point.</summary>
     public Task WheelAsync(double x, double y, double deltaY, CancellationToken ct) =>
         SendAsync("Input.dispatchMouseEvent", new { type = "mouseWheel", x, y, deltaX = 0, deltaY }, ct);

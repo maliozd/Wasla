@@ -5196,4 +5196,30 @@
   <data name="PlatformMenu.Category.All" xml:space="preserve"><value>الكل</value></data>
   <data name="PlatformMenu.PriceUnknown" xml:space="preserve"><value>لم تُبلغ المنصة عن سعر</value></data>
   <data name="PlatformMenu.UncertainShort" xml:space="preserve"><value>لم تؤكد المنصة التغيير؛ تُعرض آخر حالة مقروءة.</value></data>
+  <data name="PlatformMenu.Price.Edit" xml:space="preserve"><value>تعديل السعر</value></data>
+  <data name="PlatformMenu.Price.EditLabel" xml:space="preserve"><value>تعديل السعر: {0}</value></data>
+  <data name="PlatformMenu.Price.DialogTitle" xml:space="preserve"><value>تعديل السعر</value></data>
+  <data name="PlatformMenu.Price.DialogProduct" xml:space="preserve"><value>المنتج</value></data>
+  <data name="PlatformMenu.Price.DialogBranch" xml:space="preserve"><value>الفرع</value></data>
+  <data name="PlatformMenu.Price.DialogBranchValue" xml:space="preserve"><value>{0} · {1}</value></data>
+  <data name="PlatformMenu.Price.DialogCurrent" xml:space="preserve"><value>آخر سعر تمت قراءته من المنصة</value></data>
+  <data name="PlatformMenu.Price.DialogCurrentNone" xml:space="preserve"><value>لم تُبلغ المنصة عن سعر</value></data>
+  <data name="PlatformMenu.Price.DialogNew" xml:space="preserve"><value>السعر الجديد (₺)</value></data>
+  <data name="PlatformMenu.Price.DialogHint" xml:space="preserve"><value>مثال: {0}. منزلتان عشريتان على الأكثر. يتغير سعر هذا الفرع فقط، ويبقى السعر المعروض حتى تتحقق المنصة من السعر الجديد.</value></data>
+  <data name="PlatformMenu.Price.DialogSave" xml:space="preserve"><value>إرسال السعر</value></data>
+  <data name="PlatformMenu.Price.DialogCancel" xml:space="preserve"><value>إلغاء</value></data>
+  <data name="PlatformMenu.Price.Invalid" xml:space="preserve"><value>أدخل سعرًا صالحًا: أكبر من 0، وبحد أقصى {0}، وبمنزلتين عشريتين على الأكثر. مثال: {1}.</value></data>
+  <data name="PlatformMenu.Price.Already" xml:space="preserve"><value>المنصة تعرض هذا السعر بالفعل؛ لم يُرسل أي سعر.</value></data>
+  <data name="PlatformMenu.Price.AwaitingVerification" xml:space="preserve"><value>تم تمرير طلب السعر إلى المنصة. بانتظار تحقق المنصة منه؛ السعر المعروض هو آخر سعر تمت قراءته من المنصة.</value></data>
+  <data name="PlatformMenu.Price.Verified" xml:space="preserve"><value>تحققت المنصة من السعر الجديد.</value></data>
+  <data name="PlatformMenu.Price.Rejected" xml:space="preserve"><value>لم تطبق المنصة طلب السعر؛ السعر المعروض ما زال ساريًا.</value></data>
+  <data name="PlatformMenu.Price.Uncertain" xml:space="preserve"><value>تعذر التحقق من نتيجة طلب السعر. تحقق من سعر المنتج في لوحة البائع.</value></data>
+  <data name="PlatformMenu.Price.UnderWay" xml:space="preserve"><value>لا يزال طلب سعر آخر لهذا المنتج قيد التحقق. لم يُرسل السعر الجديد؛ حاول مجددًا بعد انتهاء التحقق.</value></data>
+  <data name="PlatformMenu.Price.PreviousUnresolved" xml:space="preserve"><value>لم يكتمل طلب السعر السابق على المنصة بعد، أو تعذرت قراءة نتيجته الآن. لم يُرسل سعر ثانٍ؛ حاول مجددًا بعد قليل.</value></data>
+  <data name="PlatformMenu.Price.PreviousNeedsReview" xml:space="preserve"><value>لا يمكن الحصول على نتيجة طلب السعر السابق من المنصة. لا ترسل Wasla سعرًا جديدًا لهذا المنتج؛ تحقق من سعره في لوحة البائع.</value></data>
+  <data name="PlatformMenu.Price.BranchNotVerified" xml:space="preserve"><value>تعذر تأكيد الفرع على المنصة؛ لم يُرسل أي سعر.</value></data>
+  <data name="PlatformMenu.Price.ProductNotFound" xml:space="preserve"><value>المنتج غير موجود في قائمة الفرع؛ لم يُرسل أي سعر.</value></data>
+  <data name="PlatformMenu.Price.ReadFailed" xml:space="preserve"><value>تعذرت قراءة السعر الحالي من المنصة؛ لم يُرسل أي سعر. حاول مجددًا بعد قليل.</value></data>
+  <data name="PlatformMenu.Price.Request" xml:space="preserve"><value>السعر المطلوب: {0} ({1})</value></data>
+  <data name="PlatformMenu.Price.DialogBranchConnected" xml:space="preserve"><value>الفرع المرتبط</value></data>
 </root>
