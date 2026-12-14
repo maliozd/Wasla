@@ -170,7 +170,10 @@ public sealed class WebLoginRateLimitTests : IAsyncLifetime
                 .ToList();
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
             timeout.CancelAfter(TimeSpan.FromSeconds(60));
-            while (requests.Count(request => request.IsCompleted) < attempts - permitLimit)
+            // Wait until every attempt is decided: answered, or held inside the credential check. A permitted attempt
+            // still has the account backoff to pass after taking its permit (WAS-99), so every rejection can be answered
+            // before the permitted attempts reach the check.
+            while (requests.Count(request => request.IsCompleted) + _probe.TenantChecks < attempts)
                 await Task.Delay(20, timeout.Token);
 
             Assert.All(requests.Where(request => request.IsCompleted), request => Assert.Equal(HttpStatusCode.TooManyRequests, request.Result.StatusCode));

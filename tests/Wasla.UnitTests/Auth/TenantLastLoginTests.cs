@@ -195,7 +195,10 @@ public sealed class TenantLastLoginTests : IDisposable
         var earlier = LoginTime.AddDays(-2);
         var never = await SeedUserAsync(_tenantA, "never@example.test");
         var seen = await SeedUserAsync(_tenantA, "seen@example.test", lastLoginAt: earlier);
-        var api = new ApiAuthController(new FixedTenant(_tenantA), new AuthValidationService(_tenants));
+        var api = new ApiAuthController(new FixedTenant(_tenantA), new AuthValidationService(_tenants), new PermissiveAccountBackoff())
+        {
+            ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() }
+        };
 
         var first = await api.Validate(new LoginRequest { Email = never.Email, Password = Password }, Ct);
         var second = await api.Validate(new LoginRequest { Email = seen.Email, Password = Password }, Ct);
@@ -408,6 +411,7 @@ public sealed class TenantLastLoginTests : IDisposable
         var controller = new TenantAuthController(
             new FixedTenant(tenantId),
             new AuthValidationService(_tenants),
+            new PermissiveAccountBackoff(),
             recorder,
             new InMemoryTenantSessionRegistry(),
             tokens,

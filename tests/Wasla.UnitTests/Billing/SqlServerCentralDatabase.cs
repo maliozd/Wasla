@@ -43,6 +43,16 @@ public sealed class SqlServerCentralDatabase : IAsyncLifetime
 
     public BillingSubscriptionStore Store(CentralDbContext db) => new(db, Time, NullLogger<BillingSubscriptionStore>.Instance);
 
+    /// <summary>Context options of their own connection pool, for a service that creates its own context.</summary>
+    public DbContextOptions<CentralDbContext> Options(string instance) => new DbContextOptionsBuilder<CentralDbContext>()
+        .UseSqlServer(_pools.Own(ConnectionString(DatabaseName, instance)))
+        .Options;
+
+    /// <summary>Context options for a database that does not exist on the same server: every connection fails at once.</summary>
+    public DbContextOptions<CentralDbContext> MissingDatabaseOptions() => new DbContextOptionsBuilder<CentralDbContext>()
+        .UseSqlServer(ConnectionString(NamePrefix + "missing_" + Guid.NewGuid().ToString("N")[..12], "Missing"))
+        .Options;
+
     public async ValueTask InitializeAsync()
     {
         await using (var master = new SqlConnection(ConnectionString("master", "Setup")))

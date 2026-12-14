@@ -47,6 +47,8 @@ The gate is an entry point for a deployment operator or the future controlled CD
 
 Never start the new Web or Worker against partially migrated tenants. The application does not check this itself; the release entry point must enforce it.
 
+Example: `AddAuthenticationBackoff` (WAS-99) adds two CentralDb tables, `AuthenticationFailureCounters` and `AuthenticationKnownNetworks`, and changes no data. Web and Api of that release read and write them on every password check, so against a CentralDb without them every login and every `POST /api/auth/validate` runs without the account cooldown, under the per-network limit only, and logs an Error until `migrate-central` has run ([authentication.md](../architecture/authentication.md#deployment-of-the-account-backoff)). The previous version does not use the tables and may keep running during the migration.
+
 Example: `AddAppUserLastLoginAt` (WAS-46) adds the nullable `AppUsers.LastLoginAt` column. Tenant login reads only the columns it needs, and a failed last-login write is logged without blocking the login, so a tenant that missed the migration can still sign in. That is a safety margin, not a reason to change the order: the Users page, user management and password reset read full `AppUsers` rows and fail on that tenant until `migrate-all-tenants` has run.
 
 Example without that margin: `AddAppUserSecurityStamp` (WAS-89) adds `AppUsers.SecurityStamp` and gives every existing user a new value. Tenant login and the check every tenant request makes against its session read that column, so on a tenant that missed the migration no one can sign in and every signed-in request fails closed with the error page until `migrate-all-tenants` has run. Sessions issued before the release carry no stamp, so every tenant user signs in again once. See [../architecture/authentication.md](../architecture/authentication.md#tenant-session-revalidation).
@@ -261,6 +263,8 @@ Wasla__TenantWebBaseUrl                      # optional, Print Bridge ServerUrl 
 Wasla__Contact__RecipientEmail               # Web, required: where contact form messages are e-mailed (committed: mehmetaliozdemir@wasla.tr); sent only when the Email section's Provider is Smtp
 TrustedProxies__KnownProxies__0              # Web and API behind a reverse proxy
 AuthenticationRateLimiting__TenantLogin__PermitLimit   # optional; see authentication.md
+AuthenticationRateLimiting__TenantLogin__FailureLimit  # optional; see authentication.md
+AuthenticationBackoff__FreeFailures                    # optional, Web and API: the account cooldown; see authentication.md#account-backoff
 Wasla__TenantOnboarding__MaxActivePendingRegistrationsPerOwnerEmail   # optional, default 3; see tenancy.md
 Wasla__TenantOnboarding__PublicSignupEnabled # Web reads it: false in production until billing exists (default true); the Linux VDS preflight requires false for every process; see tenancy.md
 Wasla__MarketingSite__FullSiteEnabled        # optional, Web, default false: only the coming-soon page is published; see design-system.md
