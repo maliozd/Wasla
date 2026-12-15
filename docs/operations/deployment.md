@@ -287,6 +287,14 @@ Realtime__Internal__Secret                   # secret, at least 32 characters
 Realtime__Internal__Disabled                 # true only for a polling-only environment (no Port); required then outside Development
 Realtime__SessionRevalidationSeconds         # Web, optional, default 60
 TenantDb__ServerInstance                     # CLI and Web: SQL Server for new tenant databases; no default
+Email__Provider                              # Log (default: nothing is sent) or Smtp; see email.md
+Email__SmtpHost / Email__SmtpPort / Email__EnableSsl   # Smtp: smtp.gmail.com, 587 and true (STARTTLS) for Google Workspace
+Email__SmtpUsername                          # Smtp: the shared login, for example destek@wasla.tr
+Email__SmtpPassword                          # secret (secrets.env): the shared login's app password
+Email__FromEmail / Email__FromName           # the single sender, used only while no Email__Senders__* key is set
+Email__Senders__Support__FromEmail / Email__Senders__Support__FromName   # password reset, contact and pilot form notifications
+Email__Senders__Info__FromEmail / Email__Senders__Info__FromName         # the welcome (panel ready) email
+Email__Senders__Info__SmtpUsername / Email__Senders__Info__SmtpPassword  # optional own login (password: secret); unset while info@ is an alias of destek@, see email.md
 ```
 
 ## Known gaps
@@ -297,6 +305,7 @@ TenantDb__ServerInstance                     # CLI and Web: SQL Server for new t
 ## Related docs
 
 - [observability.md](observability.md)
+- [email.md](email.md)
 - [cli.md](cli.md)
 - [migrations.md](migrations.md)
 - [local-development.md](local-development.md)

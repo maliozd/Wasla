@@ -10,6 +10,8 @@ namespace Wasla.Infrastructure.Email;
 /// <summary>
 /// The internal notification to the Wasla team for a contact message, in Turkish. The subject names only the topic;
 /// the sender's details are in the body, HTML-encoded, and the message is sensitive so no log carries its content.
+/// Both notifications go out as the <see cref="EmailSenderProfile.Support"/> sender. Neither sets a Reply-To: the
+/// visitor's address is only in the body, and a reply goes to the From address.
 /// </summary>
 public sealed class ContactMessageEmailFactory
 {
@@ -46,7 +48,7 @@ public sealed class ContactMessageEmailFactory
             ["Culture"] = message.Culture ?? "-",
             ["CreatedAtUtc"] = message.CreatedAtUtc.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) + " UTC",
             ["MessageId"] = message.Id.ToString(),
-            ["FromName"] = _emailOptions.FromName.Trim()
+            ["FromName"] = SupportFromName()
         };
 
         return new EmailMessage
@@ -55,6 +57,7 @@ public sealed class ContactMessageEmailFactory
             Subject = $"Wasla iletişim formu: yeni mesaj ({topic})",
             HtmlBody = _renderer.Render("ContactMessageReceived.tr.html", tokens, htmlEncodeValues: true),
             TextBody = _renderer.Render("ContactMessageReceived.tr.txt", tokens, htmlEncodeValues: false),
+            SenderProfile = EmailSenderProfile.Support,
             IsSensitive = true
         };
     }
@@ -71,7 +74,7 @@ public sealed class ContactMessageEmailFactory
         {
             ["CreatedAtUtc"] = message.CreatedAtUtc.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) + " UTC",
             ["MessageId"] = message.Id.ToString(),
-            ["FromName"] = _emailOptions.FromName.Trim()
+            ["FromName"] = SupportFromName()
         };
 
         var recipient = string.IsNullOrWhiteSpace(_contactOptions.PilotRecipientEmail)
@@ -84,9 +87,12 @@ public sealed class ContactMessageEmailFactory
             Subject = "Wasla: yeni pilot restoran başvurusu",
             HtmlBody = _renderer.Render("PilotApplicationReceived.tr.html", tokens, htmlEncodeValues: true),
             TextBody = _renderer.Render("PilotApplicationReceived.tr.txt", tokens, htmlEncodeValues: false),
+            SenderProfile = EmailSenderProfile.Support,
             IsSensitive = true
         };
     }
+
+    private string SupportFromName() => EmailSenders.Resolve(_emailOptions, EmailSenderProfile.Support).FromName;
 
     public static string TopicLabel(ContactTopic topic) => topic switch
     {

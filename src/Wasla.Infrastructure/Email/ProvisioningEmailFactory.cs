@@ -29,7 +29,7 @@ public sealed class ProvisioningEmailFactory
         var loginUrl = string.IsNullOrWhiteSpace(panelLoginUrl)
             ? $"https://{primaryDomain}/auth/login"
             : panelLoginUrl.Trim();
-        var fromName = _options.FromName.Trim();
+        var fromName = EmailSenders.Resolve(_options, EmailSenderProfile.Info).FromName;
 
         var tokens = new Dictionary<string, string>(StringComparer.Ordinal)
         {
@@ -48,7 +48,8 @@ public sealed class ProvisioningEmailFactory
             ToName = ownerFullName,
             Subject = PanelReadySubject,
             HtmlBody = htmlBody,
-            TextBody = textBody
+            TextBody = textBody,
+            SenderProfile = EmailSenderProfile.Info
         };
     }
 }

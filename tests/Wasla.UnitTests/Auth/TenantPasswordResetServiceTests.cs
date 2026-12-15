@@ -296,6 +296,7 @@ public sealed class TenantPasswordResetServiceTests : IDisposable
             Subject = "Password reset",
             HtmlBody = $"<a href=\"{resetUrl}\">Reset</a>",
             TextBody = $"Reset: {resetUrl}",
+            SenderProfile = EmailSenderProfile.Support,
             IsSensitive = true
         }, TestContext.Current.CancellationToken);
 

@@ -61,7 +61,7 @@ public sealed class SmtpFailureClassifierTests
             SmtpUsername = "sender@example.test"
         };
 
-        Assert.True(EmailOptionsDiagnostics.SenderMatchesAuthenticatedAccount(options));
+        Assert.True(EmailOptionsDiagnostics.SenderMatchesAuthenticatedAccount(options, EmailSenderProfile.Support));
     }
 
     [Fact]

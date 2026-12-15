@@ -115,7 +115,7 @@ public sealed class TenantPasswordResetService : ITenantPasswordResetService
                     tenantId,
                     user.Id,
                     _emailOptions.Provider,
-                    EmailOptionsDiagnostics.SenderMatchesAuthenticatedAccount(_emailOptions));
+                    EmailOptionsDiagnostics.SenderMatchesAuthenticatedAccount(_emailOptions, message.SenderProfile));
                 return TenantPasswordResetRequestResult.EmailSent();
             }
             catch (Exception ex)
@@ -134,7 +134,7 @@ public sealed class TenantPasswordResetService : ITenantPasswordResetService
                     !string.IsNullOrWhiteSpace(_emailOptions.SmtpHost),
                     _emailOptions.SmtpPort,
                     _emailOptions.EnableSsl,
-                    EmailOptionsDiagnostics.SenderMatchesAuthenticatedAccount(_emailOptions));
+                    EmailOptionsDiagnostics.SenderMatchesAuthenticatedAccount(_emailOptions, message.SenderProfile));
                 return TenantPasswordResetRequestResult.EmailDeliveryFailed();
             }
         }

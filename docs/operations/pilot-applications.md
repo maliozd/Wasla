@@ -109,8 +109,9 @@ These are inputs the company must provide or work that must be done; none of the
    - [WAS-227](https://linear.app/wasla-food/issue/WAS-227): replaying data subject deletions durably after a restore, and a restore drill.
    - [WAS-228](https://linear.app/wasla-food/issue/WAS-228): the retention policy for customer and contract data of accepted restaurants.
 4. A team role address for the notifications (`Wasla:Contact:PilotRecipientEmail`, optional; without it they go to
-   `Wasla:Contact:RecipientEmail`), and a sender (`Email:FromEmail`) the SMTP server may send from. Confirm a real
-   delivery once in the target environment.
+   `Wasla:Contact:RecipientEmail`), and a sender the SMTP server may send from: the Support sender profile, or
+   `Email:FromEmail` while no sender profile is set ([email.md](email.md)). Confirm a real delivery once in the target
+   environment.
 5. The CentralDb city catalog imported (`seed-turkey-reference-data` or `seed-address-reference-data`) with all 81
    provinces.
 6. The CentralDb migrations `AddPilotApplications` and `AddPilotApplicationRetention` applied

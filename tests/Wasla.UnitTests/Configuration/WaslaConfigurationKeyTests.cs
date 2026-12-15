@@ -303,6 +303,7 @@ public sealed partial class WaslaConfigurationKeyTests
     [InlineData("operations", "cli.md")]
     [InlineData("operations", "local-development.md")]
     [InlineData("operations", "migrations.md")]
+    [InlineData("operations", "email.md")]
     [InlineData("architecture", "tenancy.md")]
     public void OperationsDocs_NameOnlyApprovedWaslaAndTenantDbKeys(string folder, string file)
     {
@@ -354,6 +355,13 @@ public sealed partial class WaslaConfigurationKeyTests
         approved.Add("AuthenticationRateLimiting:TenantLogin:FailureLimit");
         approved.UnionWith(typeof(Wasla.Infrastructure.Security.RateLimiting.AccountAuthenticationBackoffOptions).GetProperties()
             .Select(p => $"{Wasla.Infrastructure.Security.RateLimiting.AccountAuthenticationBackoffOptions.SectionName}:{p.Name}"));
+        // Email delivery: the single sender, the shared SMTP settings and the sender profiles (operations/email.md).
+        approved.UnionWith(typeof(EmailOptions).GetProperties()
+            .Where(p => p.PropertyType != typeof(EmailSendersOptions))
+            .Select(p => $"{EmailOptions.SectionName}:{p.Name}"));
+        approved.UnionWith(typeof(EmailSendersOptions).GetProperties()
+            .SelectMany(profile => typeof(EmailSenderOptions).GetProperties()
+                .Select(p => $"{EmailOptions.SectionName}:{EmailSendersOptions.SectionName}:{profile.Name}:{p.Name}")));
 
         return approved.Contains(key) || approved.Any(a => a.StartsWith(key + ":", StringComparison.Ordinal));
     }

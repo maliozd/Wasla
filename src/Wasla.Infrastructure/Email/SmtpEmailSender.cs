@@ -9,7 +9,9 @@ using Wasla.Infrastructure.Options;
 namespace Wasla.Infrastructure.Email;
 
 /// <summary>
-/// Sends real email via SMTP using MailKit. SMTP credentials are read from configuration only.
+/// Sends real email via SMTP using MailKit. SMTP credentials are read from configuration only. The message's
+/// <see cref="EmailMessage.SenderProfile"/> picks the From address, the display name and the SMTP login
+/// (<see cref="EmailSenders"/>); the message itself carries no From address.
 /// </summary>
 public sealed class SmtpEmailSender : IEmailSender
 {
@@ -27,7 +29,8 @@ public sealed class SmtpEmailSender : IEmailSender
         ArgumentNullException.ThrowIfNull(message);
         ValidateOptions();
 
-        var mime = BuildMimeMessage(message);
+        var sender = EmailSenders.Resolve(_options, message.SenderProfile);
+        var mime = BuildMimeMessage(message, sender);
 
         using var client = new SmtpClient();
         var secureSocketOptions = _options.EnableSsl
@@ -37,9 +40,9 @@ public sealed class SmtpEmailSender : IEmailSender
         await client.ConnectAsync(_options.SmtpHost.Trim(), _options.SmtpPort, secureSocketOptions, ct)
             .ConfigureAwait(false);
 
-        if (!string.IsNullOrWhiteSpace(_options.SmtpUsername))
+        if (!string.IsNullOrWhiteSpace(sender.SmtpUsername))
         {
-            await client.AuthenticateAsync(_options.SmtpUsername.Trim(), _options.SmtpPassword, ct)
+            await client.AuthenticateAsync(sender.SmtpUsername, sender.SmtpPassword, ct)
                 .ConfigureAwait(false);
         }
 
@@ -47,15 +50,18 @@ public sealed class SmtpEmailSender : IEmailSender
         await client.DisconnectAsync(true, ct).ConfigureAwait(false);
 
         _logger.LogInformation(
-            "Email sent via SMTP. RecipientDomain={RecipientDomain} Subject={Subject}",
+            "Email sent via SMTP. SenderProfile={SenderProfile} OwnSmtpLogin={OwnSmtpLogin} SenderMatchesAuthenticatedAccount={SenderMatchesAuthenticatedAccount} RecipientDomain={RecipientDomain} Subject={Subject}",
+            sender.Profile,
+            sender.UsesOwnLogin,
+            sender.FromMatchesLogin,
             GetDomain(message.ToEmail),
             message.Subject);
     }
 
-    private MimeMessage BuildMimeMessage(EmailMessage message)
+    private static MimeMessage BuildMimeMessage(EmailMessage message, EmailSenderIdentity sender)
     {
         var mime = new MimeMessage();
-        mime.From.Add(new MailboxAddress(_options.FromName.Trim(), _options.FromEmail.Trim()));
+        mime.From.Add(new MailboxAddress(sender.FromName, sender.FromEmail));
 
         if (string.IsNullOrWhiteSpace(message.ToName))
             mime.To.Add(MailboxAddress.Parse(message.ToEmail.Trim()));
@@ -74,25 +80,12 @@ public sealed class SmtpEmailSender : IEmailSender
         return mime;
     }
 
+    /// <summary>The SMTP rules of <see cref="EmailOptionsValidator"/>; the failure names keys only, never a value.</summary>
     private void ValidateOptions()
     {
-        if (string.IsNullOrWhiteSpace(_options.FromEmail))
-            throw new InvalidOperationException("Email:FromEmail is required when Email:Provider is Smtp.");
-
-        if (string.IsNullOrWhiteSpace(_options.FromName))
-            throw new InvalidOperationException("Email:FromName is required when Email:Provider is Smtp.");
-
-        if (string.IsNullOrWhiteSpace(_options.SmtpHost))
-            throw new InvalidOperationException("Email:SmtpHost is required when Email:Provider is Smtp.");
-
-        if (_options.SmtpPort <= 0)
-            throw new InvalidOperationException("Email:SmtpPort must be greater than zero when Email:Provider is Smtp.");
-
-        if (string.IsNullOrWhiteSpace(_options.SmtpUsername))
-            throw new InvalidOperationException("Email:SmtpUsername is required when Email:Provider is Smtp.");
-
-        if (string.IsNullOrWhiteSpace(_options.SmtpPassword))
-            throw new InvalidOperationException("Email:SmtpPassword is required when Email:Provider is Smtp.");
+        var failures = EmailOptionsValidator.SmtpFailures(_options);
+        if (failures.Count > 0)
+            throw new InvalidOperationException(string.Join(" ", failures));
     }
 
     private static string GetDomain(string email)

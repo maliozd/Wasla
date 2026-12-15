@@ -18,7 +18,8 @@ public sealed class LogEmailSender : IEmailSender
         ArgumentNullException.ThrowIfNull(message);
 
         _logger.LogInformation(
-            "Email logged (not sent). RecipientDomain={RecipientDomain} Subject={Subject}",
+            "Email logged (not sent). SenderProfile={SenderProfile} RecipientDomain={RecipientDomain} Subject={Subject}",
+            message.SenderProfile,
             GetDomain(message.ToEmail),
             message.Subject);
 
