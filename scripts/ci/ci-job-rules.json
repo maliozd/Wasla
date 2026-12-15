@@ -36,6 +36,7 @@
         "docs/operations/cli.md",
         "docs/operations/local-development.md",
         "docs/operations/migrations.md",
+        "docs/operations/email.md",
         "docs/architecture/tenancy.md",
         "docs/orders-printjob-status-signalr.md",
         "docs/temporary-receipt-test-output.md"
