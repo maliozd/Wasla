@@ -23,9 +23,11 @@ body.wasla-tenant-shell {
   /* Sidebar hover stays warm stone (owner's choice, 2026-11-13): the signup page's secondary-action hover (#F4F0E9:
      --wasla-surface-muted here, --wm-surface-muted / --su-secondary-hover there). The selected page link is a step
      darker stone on every screen (owner's choice of 2026-12-14, the Figma sidebar reference); the selection colour
-     stays with what is selected inside a screen and the language menu's chosen language. Text and icon colours stay. */
+     stays with what is selected inside a screen and the language menu's chosen language. Its icon fills its inner
+     parts with the Wasla orange under the dark outline (owner's choice of 2026-12-14). */
   --wasla-sidebar-hover-bg: var(--wasla-surface-muted);
   --wasla-sidebar-selected-bg: #EAE5DE;
+  --wasla-sidebar-icon-fill: var(--wasla-accent);
 
   --wasla-border: #E3DDD3;
   --wasla-border-strong: #D3CABD;
@@ -146,6 +148,7 @@ body.wasla-tenant-shell {
   /* The dark sidebar: hover and the selected page link on the night palette's stone, as in light mode. */
   --wasla-sidebar-hover-bg: var(--color-sidebar-hover);
   --wasla-sidebar-selected-bg: var(--wasla-selected-bg);
+  --wasla-sidebar-icon-fill: var(--wasla-accent);
 
   color-scheme: dark;
 }
@@ -265,14 +268,26 @@ body.wasla-tenant.wasla-app.wasla-tenant-shell .wasla-sidebar-nav-footer .nav-li
   color: var(--wasla-text-secondary);
 }
 
+/* The selected page link: stone, a 650 label and the icon's orange fill below; no edge (owner's choice of
+   2026-12-14). Its padding is the unselected link's, so the icon and the label stay where they were; the older edge
+   and padding of wasla-theme.css are overridden here. */
 body.wasla-tenant.wasla-app.wasla-tenant-shell .sidebar-menu .nav-link.active,
 body.wasla-tenant.wasla-app.wasla-tenant-shell .sidebar-menu .nav-link.active:focus,
 body.wasla-tenant.wasla-app.wasla-tenant-shell .sidebar-menu .nav-link.active:hover,
-body.wasla-tenant.wasla-app.wasla-tenant-shell .sidebar-menu .nav-link.active:focus:hover,
+body.wasla-tenant.wasla-app.wasla-tenant-shell .sidebar-menu .nav-link.active:focus:hover {
+  background: var(--wasla-sidebar-selected-bg) !important;
+  color: var(--wasla-text) !important;
+  border-inline: 0 !important;
+  padding-inline: 0.625rem !important;
+  box-shadow: none;
+  font-weight: 650;
+}
+
+/* The language menu's chosen language keeps the shared selection colour and its 3 px edge. */
 body.wasla-tenant.wasla-app.wasla-tenant-shell .wasla-sidebar-lang-menu .dropdown-item.active,
 body.wasla-tenant.wasla-app.wasla-tenant-shell .wasla-sidebar-lang-menu .dropdown-item.active:hover,
 body.wasla-tenant.wasla-app.wasla-tenant-shell .wasla-sidebar-lang-menu .dropdown-item.active:focus {
-  background: var(--wasla-sidebar-selected-bg) !important;
+  background: var(--wasla-selected-bg) !important;
   color: var(--wasla-text) !important;
   border-inline-start: 3px solid var(--wasla-accent) !important;
   border-inline-end: 0 !important;
@@ -280,14 +295,6 @@ body.wasla-tenant.wasla-app.wasla-tenant-shell .wasla-sidebar-lang-menu .dropdow
   padding-inline-end: 0.625rem !important;
   box-shadow: none;
   font-weight: 650;
-}
-
-/* The language menu's chosen language keeps the shared selection colour; only the selected page link takes the sidebar's
-   stone. */
-body.wasla-tenant.wasla-app.wasla-tenant-shell .wasla-sidebar-lang-menu .dropdown-item.active,
-body.wasla-tenant.wasla-app.wasla-tenant-shell .wasla-sidebar-lang-menu .dropdown-item.active:hover,
-body.wasla-tenant.wasla-app.wasla-tenant-shell .wasla-sidebar-lang-menu .dropdown-item.active:focus {
-  background: var(--wasla-selected-bg) !important;
 }
 
 /* Keyboard focus on the selected item: the action orange, at least 3:1 on its stone and on the sidebar (the
@@ -313,6 +320,126 @@ body.wasla-tenant.wasla-app.wasla-tenant-shell .sidebar-menu .nav-link.active i,
 body.wasla-tenant.wasla-app.wasla-tenant-shell .sidebar-menu .nav-link.active .me-2,
 body.wasla-tenant.wasla-app.wasla-tenant-shell .sidebar-menu .nav-link.active .nav-text {
   color: var(--wasla-text) !important;
+}
+
+/*
+  The selected page link's icon: its outline glyph stays as it is (dark), and an orange layer under it fills the icon's
+  inner parts, for example Store status's awning and door. The layer is the same glyph again, transparent, placed over
+  the first one (same font, size and baseline, so it lines up in both directions and on the collapsed rail) and cut to
+  the inner parts' shape, below. Unselected icons do not get the layer. Only the sidebar's page links: the language,
+  theme and user controls and the group headings keep their icons. An icon without a shape below gets no fill.
+*/
+body.wasla-tenant.wasla-app.wasla-tenant-shell .sidebar-menu .nav-link.active > .bi {
+  position: relative;
+  z-index: 0;
+  white-space: nowrap;
+}
+
+body.wasla-tenant.wasla-app.wasla-tenant-shell .sidebar-menu .nav-link.active > .bi::after {
+  content: var(--wasla-sidebar-icon-glyph, none);
+  position: relative;
+  z-index: -1;
+  display: inline-block;
+  margin-inline-start: -1em;
+  font-family: bootstrap-icons !important;
+  font-style: normal;
+  font-weight: 400 !important;
+  line-height: 1;
+  vertical-align: -0.125em;
+  color: transparent;
+  background-color: var(--wasla-sidebar-icon-fill);
+  -webkit-mask: var(--wasla-sidebar-icon-fill-shape) center / 100% 100% no-repeat;
+  mask: var(--wasla-sidebar-icon-fill-shape) center / 100% 100% no-repeat;
+}
+
+/* the dial */
+body.wasla-tenant.wasla-app.wasla-tenant-shell .sidebar-menu .nav-link.active > .bi-speedometer2 {
+  --wasla-sidebar-icon-glyph: "\f580";
+  --wasla-sidebar-icon-fill-shape: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><path d='M8 3a7 7 0 0 0-6.603 9.329c.203.575.923.876 1.68.63C4.397 12.533 6.358 12 8 12s3.604.532 4.923.96c.757.245 1.477-.056 1.68-.631A7 7 0 0 0 8 3z' stroke='black'/></svg>");
+}
+
+/* the bag, below the handle */
+body.wasla-tenant.wasla-app.wasla-tenant-shell .sidebar-menu .nav-link.active > .bi-bag {
+  --wasla-sidebar-icon-glyph: "\f179";
+  --wasla-sidebar-icon-fill-shape: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><path d='M2 5h12v9a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1z' stroke='black'/></svg>");
+}
+
+/* the screen */
+body.wasla-tenant.wasla-app.wasla-tenant-shell .sidebar-menu .nav-link.active > .bi-display {
+  --wasla-sidebar-icon-glyph: "\f302";
+  --wasla-sidebar-icon-fill-shape: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect x='1' y='3' width='14' height='8' rx='1' stroke='black'/></svg>");
+}
+
+/* the three bars */
+body.wasla-tenant.wasla-app.wasla-tenant-shell .sidebar-menu .nav-link.active > .bi-bar-chart-line {
+  --wasla-sidebar-icon-glyph: "\f17c";
+  --wasla-sidebar-icon-fill-shape: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><path d='M12 2h2v12h-2zM7 7h2v7H7zM2 11h2v3H2z' stroke='black'/></svg>");
+}
+
+/* the awning and the door */
+body.wasla-tenant.wasla-app.wasla-tenant-shell .sidebar-menu .nav-link.active > .bi-shop {
+  --wasla-sidebar-icon-glyph: "\f543";
+  --wasla-sidebar-icon-fill-shape: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><path d='M4.75 5.625a1.375 1.375 0 0 0 2.75 0 .5.5 0 0 1 1 0 1.375 1.375 0 0 0 2.75 0 .5.5 0 0 1 1 0 1.375 1.375 0 1 0 2.75 0V5.37a.5.5 0 0 0-.12-.325L12.27 2H3.73L1.12 5.045A.5.5 0 0 0 1 5.37v.255a1.375 1.375 0 0 0 2.75 0 .5.5 0 0 1 1 0zM4 10h3v5H4z' stroke='black' stroke-linejoin='round'/></svg>");
+}
+
+/* the page */
+body.wasla-tenant.wasla-app.wasla-tenant-shell .sidebar-menu .nav-link.active > .bi-journal-text {
+  --wasla-sidebar-icon-glyph: "\f444";
+  --wasla-sidebar-icon-fill-shape: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><path d='M2 .5h11A1.5 1.5 0 0 1 14.5 2v12a1.5 1.5 0 0 1-1.5 1.5H2z'/></svg>");
+}
+
+/* the printed sheet */
+body.wasla-tenant.wasla-app.wasla-tenant-shell .sidebar-menu .nav-link.active > .bi-printer {
+  --wasla-sidebar-icon-glyph: "\f501";
+  --wasla-sidebar-icon-fill-shape: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect x='4' y='9' width='8' height='5' rx='1' stroke='black'/></svg>");
+}
+
+/* the tray */
+body.wasla-tenant.wasla-app.wasla-tenant-shell .sidebar-menu .nav-link.active > .bi-download {
+  --wasla-sidebar-icon-glyph: "\f30a";
+  --wasla-sidebar-icon-fill-shape: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><path d='M.5 10.4h15v2.5a1.5 1.5 0 0 1-1.5 1.5H2a1.5 1.5 0 0 1-1.5-1.5z'/></svg>");
+}
+
+/* the paper */
+body.wasla-tenant.wasla-app.wasla-tenant-shell .sidebar-menu .nav-link.active > .bi-receipt {
+  --wasla-sidebar-icon-glyph: "\f50f";
+  --wasla-sidebar-icon-fill-shape: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><path d='M2.137 1.844 2 2.118v11.764l.137.274.51-.51a.5.5 0 0 1 .707 0l.646.647.646-.646a.5.5 0 0 1 .708 0l.646.646.646-.646a.5.5 0 0 1 .708 0l.646.646.646-.646a.5.5 0 0 1 .708 0l.646.646.646-.646a.5.5 0 0 1 .708 0l.646.646.646-.646a.5.5 0 0 1 .708 0l.509.509.137-.274V2.118l-.137-.274-.51.51a.5.5 0 0 1-.707 0L12 1.707l-.646.647a.5.5 0 0 1-.708 0L10 1.707l-.646.647a.5.5 0 0 1-.708 0L8 1.707l-.646.647a.5.5 0 0 1-.708 0L6 1.707l-.646.647a.5.5 0 0 1-.708 0L4 1.707l-.646.647a.5.5 0 0 1-.708 0z' stroke='black' stroke-linejoin='round'/></svg>");
+}
+
+/* the plug body */
+body.wasla-tenant.wasla-app.wasla-tenant-shell .sidebar-menu .nav-link.active > .bi-plug {
+  --wasla-sidebar-icon-glyph: "\f4f7";
+  --wasla-sidebar-icon-fill-shape: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><path d='M5 4v2.5A2.5 2.5 0 0 0 7.5 9h1A2.5 2.5 0 0 0 11 6.5V4z' stroke='black'/></svg>");
+}
+
+/* the pin */
+body.wasla-tenant.wasla-app.wasla-tenant-shell .sidebar-menu .nav-link.active > .bi-geo-alt {
+  --wasla-sidebar-icon-glyph: "\f3e8";
+  --wasla-sidebar-icon-fill-shape: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><path d='M12.166 8.94c-.524 1.062-1.234 2.12-1.96 3.07A32 32 0 0 1 8 14.58a32 32 0 0 1-2.206-2.57c-.726-.95-1.436-2.008-1.96-3.07C3.304 7.867 3 6.862 3 6a5 5 0 0 1 10 0c0 .862-.305 1.867-.834 2.94z' stroke='black'/></svg>");
+}
+
+/* the person in front */
+body.wasla-tenant.wasla-app.wasla-tenant-shell .sidebar-menu .nav-link.active > .bi-people {
+  --wasla-sidebar-icon-glyph: "\f4d0";
+  --wasla-sidebar-icon-fill-shape: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><circle cx='11' cy='5' r='2.5'/><path d='M7.022 13 7 12.996c.001-.264.167-1.03.76-1.72C8.312 10.629 9.282 10 11 10c1.717 0 2.687.63 3.24 1.276.593.69.758 1.457.76 1.72l-.008.002-.014.002z' stroke='black' stroke-linejoin='round'/></svg>");
+}
+
+/* the gear, around its open centre */
+body.wasla-tenant.wasla-app.wasla-tenant-shell .sidebar-menu .nav-link.active > .bi-gear {
+  --wasla-sidebar-icon-glyph: "\f3e5";
+  --wasla-sidebar-icon-fill-shape: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><path fill-rule='evenodd' d='M7.163 1.626c.246-.835 1.428-.835 1.674 0l.094.319a1.873 1.873 0 0 0 2.693 1.115l.291-.16c.764-.415 1.6.42 1.184 1.185l-.159.292a1.873 1.873 0 0 0 1.116 2.692l.318.094c.835.246.835 1.428 0 1.674l-.319.094a1.873 1.873 0 0 0-1.115 2.693l.16.291c.415.764-.42 1.6-1.185 1.184l-.291-.159a1.873 1.873 0 0 0-2.693 1.116l-.094.318c-.246.835-1.428.835-1.674 0l-.094-.319a1.873 1.873 0 0 0-2.692-1.115l-.292.16c-.764.415-1.6-.42-1.184-1.185l.159-.291A1.873 1.873 0 0 0 1.945 8.93l-.319-.094c-.835-.246-.835-1.428 0-1.674l.319-.094A1.873 1.873 0 0 0 3.06 4.377l-.16-.292c-.415-.764.42-1.6 1.185-1.184l.292.159a1.873 1.873 0 0 0 2.692-1.115zM8 5.254a2.746 2.746 0 1 0 0 5.492 2.746 2.746 0 0 0 0-5.492z' stroke='black' stroke-linejoin='round'/></svg>");
+}
+
+/* the circle behind the person */
+body.wasla-tenant.wasla-app.wasla-tenant-shell .sidebar-menu .nav-link.active > .bi-person-circle {
+  --wasla-sidebar-icon-glyph: "\f4d7";
+  --wasla-sidebar-icon-fill-shape: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><path d='M8 1a7 7 0 0 0-5.468 11.37C3.242 11.226 4.805 10 8 10s4.757 1.225 5.468 2.37A7 7 0 0 0 8 1z' stroke='black'/></svg>");
+}
+
+/* the circle behind the question mark */
+body.wasla-tenant.wasla-app.wasla-tenant-shell .sidebar-menu .nav-link.active > .bi-question-circle {
+  --wasla-sidebar-icon-glyph: "\f505";
+  --wasla-sidebar-icon-fill-shape: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><circle cx='8' cy='8' r='7.5'/></svg>");
 }
 
 /*
@@ -475,8 +602,50 @@ body.wasla-tenant.wasla-app.wasla-tenant-shell.sidebar-collapsed .app-sidebar .n
 body.wasla-tenant.wasla-app.wasla-tenant-shell.sidebar-collapsed .app-sidebar .nav-link.active i {
   background: var(--wasla-sidebar-selected-bg) !important;
   color: var(--wasla-text) !important;
-  border-inline-start: 0;
-  padding-inline: 0.5rem;
+}
+
+@media (min-width: 992px) {
+  body.wasla-tenant.wasla-app.wasla-tenant-shell.sidebar-collapsed .app-sidebar .nav-link.active {
+    padding-inline: 0.5rem !important;
+  }
+}
+
+/*
+  Forced colours (for example a Windows contrast theme): the browser turns the stone, the orange icon fill and any
+  shadow into its own colours, so the selected page link would look like every other one, and on the collapsed rail
+  nothing would mark it. There the selected link takes the system selection colours instead: a Highlight block with
+  HighlightText label and icon, which outlines the icon on the rail too. The fill layer and the rail's icon background
+  are cleared, so no Canvas square is left inside the block, and the link opts out of further forcing (its colours
+  are system colours already), because the browser's Canvas backplate behind text would otherwise hide the
+  HighlightText label and icon. Keyboard focus on a page link is a CanvasText ring with
+  a gap, a different colour and shape from the selection block. Only the sidebar's page links; the normal light and
+  dark look is not affected.
+*/
+@media (forced-colors: active) {
+  body.wasla-tenant.wasla-app.wasla-tenant-shell .app-sidebar .sidebar-menu a.nav-link.active,
+  body.wasla-tenant.wasla-app.wasla-tenant-shell .app-sidebar .sidebar-menu a.nav-link.active:hover,
+  body.wasla-tenant.wasla-app.wasla-tenant-shell .app-sidebar .sidebar-menu a.nav-link.active:focus,
+  body.wasla-tenant.wasla-app.wasla-tenant-shell .app-sidebar .sidebar-menu a.nav-link.active:focus:hover {
+    background: Highlight !important;
+    color: HighlightText !important;
+    forced-color-adjust: none;
+  }
+
+  body.wasla-tenant.wasla-app.wasla-tenant-shell .app-sidebar .sidebar-menu a.nav-link.active i,
+  body.wasla-tenant.wasla-app.wasla-tenant-shell .app-sidebar .sidebar-menu a.nav-link.active .me-2,
+  body.wasla-tenant.wasla-app.wasla-tenant-shell .app-sidebar .sidebar-menu a.nav-link.active .nav-text {
+    background: transparent !important;
+    color: HighlightText !important;
+  }
+
+  body.wasla-tenant.wasla-app.wasla-tenant-shell .app-sidebar .sidebar-menu a.nav-link.active > .bi::after {
+    display: none;
+  }
+
+  body.wasla-tenant.wasla-app.wasla-tenant-shell .app-sidebar .sidebar-menu a.nav-link:focus-visible {
+    outline: 2px solid CanvasText;
+    outline-offset: 2px;
+  }
 }
 
 .wasla-tenant-nav-bar,

@@ -246,6 +246,16 @@ internal sealed class HeadlessChromium : IAsyncDisposable
         return EmulateMediaAsync(ct);
     }
 
+    /// <summary>
+    /// Emulates forced colours ("active" or "none"), as a Windows contrast theme turns them on; the system palette is the
+    /// light or dark one of the emulated color scheme. Every browser starts without it.
+    /// </summary>
+    public Task SetForcedColorsAsync(string value, CancellationToken ct)
+    {
+        _mediaFeatures["forced-colors"] = value;
+        return EmulateMediaAsync(ct);
+    }
+
     // Each call replaces the whole emulated list, so every feature set so far is sent again.
     private Task EmulateMediaAsync(CancellationToken ct) =>
         SendAsync("Emulation.setEmulatedMedia", new { features = _mediaFeatures.Select(f => new { name = f.Key, value = f.Value }).ToArray() }, ct);
