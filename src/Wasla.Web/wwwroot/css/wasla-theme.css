@@ -171,6 +171,104 @@
   --bs-tertiary-bg: var(--color-surface-muted);
 }
 
+/*
+  Night palette: warm graphite (owner's choice of 2026-12-15; Figma "Wasla Orders · Gece Modu Alternatifleri",
+  collection "Gece modu · renk", mode "Sıcak grafit"). The one set of dark colours for the tenant panel and the Live
+  Screen; Central Admin keeps the shared dark palette above. The block above declares the --color-* tokens and their
+  aliases on <html>, where every alias resolves, so the aliases the two screens read are declared again here, on the
+  body. The foundation's dark block maps its --wasla-* names to these tokens; the sidebar's own surface is set there.
+*/
+[data-bs-theme="dark"] body.wasla-orders-live-display,
+[data-bs-theme="dark"] body.wasla-tenant-shell {
+  --color-bg: #1B1916;
+  --color-surface: #23201C;
+  --color-surface-elevated: #2C2824;
+  --color-surface-muted: #1F1C19;
+  --color-selected-bg: #36312B;
+  --color-border: #3A352F;
+  /* Borders that identify a control (inputs, outlined buttons): at least 3:1 on every surface they sit on. */
+  --color-border-strong: #787066;
+
+  /* At least 4.5:1 on every night surface, the selected one included. */
+  --color-text: #E6DFD4;
+  --color-text-secondary: #B1A89C;
+  --color-text-muted: #A69D91;
+  --color-text-disabled: #746C62;
+
+  /* The Wasla orange marks what is selected and keyboard focus (at least 4.2:1 on every surface). Orange text takes
+     the lighter step (at least 5.1:1). A primary action is the deeper action orange, so its white label keeps 4.6:1
+     (5.6:1 hovered). */
+  --color-accent: #E87342;
+  --color-accent-strong: #F0895C;
+  --color-accent-hover: #F0895C;
+  --color-accent-soft: rgba(232, 115, 66, 0.14);
+  --color-accent-border: rgba(232, 115, 66, 0.35);
+  --color-accent-text: #FFFFFF;
+  --wasla-action: #C2532B;
+  --wasla-action-hover: #AE4824;
+  --color-success-action: #2E7A50;
+  --color-success-action-hover: #276A45;
+
+  --color-success: #7FCB9A;
+  --color-success-soft: rgba(127, 203, 154, 0.14);
+  --color-success-border: rgba(127, 203, 154, 0.28);
+  --color-warning: #E8BA4E;
+  --color-warning-soft: rgba(232, 186, 78, 0.14);
+  --color-warning-border: rgba(232, 186, 78, 0.28);
+  --color-danger: #F29595;
+  --color-danger-soft: rgba(242, 149, 149, 0.14);
+  --color-danger-border: rgba(242, 149, 149, 0.28);
+  --color-info: #92B9EE;
+  --color-info-soft: rgba(146, 185, 238, 0.14);
+  --color-info-border: rgba(146, 185, 238, 0.28);
+
+  --color-input-bg: var(--color-surface-muted);
+  --color-input-border: var(--color-border-strong);
+  --color-input-text: var(--color-text);
+  --color-input-placeholder: var(--color-text-muted);
+  --color-input-focus-border: var(--color-accent);
+  --color-input-focus-ring: var(--color-accent);
+
+  --color-table-header-bg: var(--color-surface-muted);
+  --color-table-row-hover: var(--color-surface-elevated);
+  --color-table-border: var(--color-border);
+
+  /* Order status: the Live Screen's stripes, icons and column bands, and the status badges. The status keeps its own
+     colour; New is amber, never the Wasla orange. Badge text uses the lighter step of the same colour. */
+  --wasla-status-new: #E2AE2E;
+  --wasla-status-preparing: #5E9CEB;
+  --wasla-status-ready: #46B37B;
+  --wasla-status-on-the-way: #A58BEA;
+  --wasla-status-completed: #8F877D;
+  --wasla-status-new-text: #F1CB6B;
+  --wasla-status-preparing-text: #9CC2F4;
+  --wasla-status-ready-text: #86D3A8;
+  --wasla-status-on-the-way-text: #C7B6F6;
+  --wasla-status-completed-text: #D4CDC1;
+
+  --wasla-primary: var(--color-accent);
+  --wasla-primary-dark: var(--wasla-action-hover);
+  --wasla-surface: var(--color-surface);
+  --wasla-bg: var(--color-bg);
+  --wasla-text: var(--color-text);
+  --wasla-muted: var(--color-text-muted);
+  --wasla-border: var(--color-border);
+  --wasla-surface-elevated: var(--color-surface-elevated);
+  --wasla-surface-muted: var(--color-surface-muted);
+
+  --bs-primary: var(--color-accent);
+  --bs-primary-rgb: 232, 115, 66;
+  --bs-body-bg: var(--color-bg);
+  --bs-body-color: var(--color-text);
+  --bs-emphasis-color: var(--color-text);
+  --bs-border-color: var(--color-border);
+  --bs-border-color-translucent: var(--color-border);
+  --bs-secondary-color: var(--color-text-muted);
+  --bs-secondary-bg: var(--color-surface-elevated);
+  --bs-tertiary-color: var(--color-text-secondary);
+  --bs-tertiary-bg: var(--color-surface-muted);
+}
+
 /* Single page scroll — body.wasla-app; do not reserve a permanent scrollbar gutter. */
 html {
   min-height: 100%;
@@ -362,11 +460,13 @@ body.wasla-tenant.wasla-app .sidebar-menu .nav-link.active:focus:hover {
   --bs-card-bg: var(--wasla-surface);
 }
 
+/* A primary action fills with the action orange where the night palette defines one (--wasla-action, dark mode of
+   the tenant panel and the Live Screen); everywhere else it keeps --wasla-primary. */
 .wasla-app .btn-primary {
-  --bs-btn-bg: var(--wasla-primary);
-  --bs-btn-border-color: var(--wasla-primary);
-  --bs-btn-hover-bg: var(--wasla-primary-dark);
-  --bs-btn-hover-border-color: var(--wasla-primary-dark);
+  --bs-btn-bg: var(--wasla-action, var(--wasla-primary));
+  --bs-btn-border-color: var(--wasla-action, var(--wasla-primary));
+  --bs-btn-hover-bg: var(--wasla-action-hover, var(--wasla-primary-dark));
+  --bs-btn-hover-border-color: var(--wasla-action-hover, var(--wasla-primary-dark));
 }
 
 .wasla-app .btn-outline-primary {
@@ -1416,10 +1516,10 @@ body.wasla-tenant.wasla-app .btn-wasla-primary:focus-visible {
 }
 
 body.wasla-tenant.wasla-app .btn-wasla-primary {
-  --bs-btn-bg: var(--wasla-primary);
-  --bs-btn-border-color: var(--wasla-primary);
-  --bs-btn-hover-bg: var(--wasla-primary-dark);
-  --bs-btn-hover-border-color: var(--wasla-primary-dark);
+  --bs-btn-bg: var(--wasla-action, var(--wasla-primary));
+  --bs-btn-border-color: var(--wasla-action, var(--wasla-primary));
+  --bs-btn-hover-bg: var(--wasla-action-hover, var(--wasla-primary-dark));
+  --bs-btn-hover-border-color: var(--wasla-action-hover, var(--wasla-primary-dark));
   color: #fff;
 }
 
@@ -1834,8 +1934,8 @@ body.wasla-tenant.wasla-app .table thead th {
 }
 
 .wasla-orders-view-mode .btn.active {
-  background: var(--wasla-primary);
-  border-color: var(--wasla-primary);
+  background: var(--wasla-action, var(--wasla-primary));
+  border-color: var(--wasla-action, var(--wasla-primary));
   color: #fff;
 }
 
@@ -2190,6 +2290,14 @@ body.wasla-orders-live-display:has(#ordersLiveScreenHost.wasla-live-screen-host-
   background: color-mix(in srgb, var(--wasla-border) 32%, var(--wasla-bg, #f4f5f7));
 }
 
+/* In the night palette the border is lighter than the page, so the mix above would lift the backdrop above the cards:
+   the backdrop stays the page colour and the cards stand out from it. */
+[data-bs-theme="dark"] body.wasla-orders-live-display:has(#ordersLiveScreenHost.wasla-live-screen-host--board),
+[data-bs-theme="dark"] body.wasla-orders-live-display:has(#ordersLiveScreenHost.wasla-live-screen-host--list),
+[data-bs-theme="dark"] body.wasla-orders-live-display:has(#ordersLiveScreenHost.wasla-live-screen-host--focus) {
+  background: var(--color-bg);
+}
+
 body.wasla-orders-live-display:has(#ordersLiveScreenHost.wasla-live-screen-host--board) .wasla-live-display-header,
 body.wasla-orders-live-display:has(#ordersLiveScreenHost.wasla-live-screen-host--list) .wasla-live-display-header,
 body.wasla-orders-live-display:has(#ordersLiveScreenHost.wasla-live-screen-host--focus) .wasla-live-display-header {
@@ -2518,17 +2626,17 @@ body.wasla-orders-live-display .wasla-live-display-header {
   border-color: rgba(255, 255, 255, 0.25);
 }
 [data-bs-theme="dark"] .wasla-live-display-status {
-  color: #9ed9b4;
-  background: rgba(31, 138, 76, 0.18);
+  color: var(--color-success);
+  background: var(--color-success-soft);
 }
 [data-bs-theme="dark"] .wasla-live-display-status--pending,
 [data-bs-theme="dark"] .wasla-live-display-status--off {
-  color: #cbd5e1;
-  background: rgba(148, 163, 184, 0.12);
+  color: var(--color-text-secondary);
+  background: var(--color-surface-elevated);
 }
 [data-bs-theme="dark"] .wasla-live-display-status--issue {
-  color: #f3c76b;
-  background: rgba(243, 199, 107, 0.14);
+  color: var(--color-warning);
+  background: var(--color-warning-soft);
 }
 .wasla-orders-sound-enable-btn {
   font-weight: 600;
@@ -3057,12 +3165,12 @@ body.wasla-orders-live-display:fullscreen .wasla-orders-live-display-root {
 
 [data-bs-theme="dark"] .wasla-live-screen-page .wasla-live-settings-menu .wasla-orders-status-chip--active {
   background: transparent;
-  color: #9ed9b4;
+  color: var(--color-success);
 }
 
 [data-bs-theme="dark"] .wasla-live-screen-page .wasla-live-settings-menu .wasla-orders-status-chip--pending {
   background: transparent;
-  color: #f3c76b;
+  color: var(--color-warning);
 }
 
 .wasla-fs-header {
@@ -3202,7 +3310,7 @@ body.wasla-orders-live-display.wasla-orders-view-table .wasla-orders-table-host 
 }
 
 [data-bs-theme="dark"] .wasla-order-history-page .wasla-order-history-table-card .table.wasla-orders-table tbody tr:hover {
-  background-color: color-mix(in srgb, var(--wasla-primary) 12%, var(--wasla-surface)) !important;
+  background-color: var(--color-table-row-hover) !important;
 }
 
 /* --- Tenant: Dashboard --- */
@@ -3543,34 +3651,36 @@ body.wasla-orders-live-display.wasla-orders-view-table .wasla-orders-table-host 
   text-align: end;
 }
 
+/* Order status badges in the night palette: the status colour at 22 % (completed 18 %) behind its lighter text step,
+   the same tints as the Live Screen's column bands. */
 [data-bs-theme="dark"] .wasla-dash-status--new {
-  background: var(--color-warning-soft);
-  color: var(--color-warning);
-  border-color: var(--color-warning-border);
+  background: color-mix(in srgb, var(--wasla-status-new) 22%, var(--wasla-surface));
+  color: var(--wasla-status-new-text);
+  border-color: color-mix(in srgb, var(--wasla-status-new) 45%, transparent);
 }
 
 [data-bs-theme="dark"] .wasla-dash-status--progress {
-  background: var(--color-info-soft);
-  color: var(--color-info);
-  border-color: var(--color-info-border);
+  background: color-mix(in srgb, var(--wasla-status-preparing) 22%, var(--wasla-surface));
+  color: var(--wasla-status-preparing-text);
+  border-color: color-mix(in srgb, var(--wasla-status-preparing) 45%, transparent);
 }
 
 [data-bs-theme="dark"] .wasla-dash-status--ready {
-  background: var(--color-success-soft);
-  color: var(--color-success);
-  border-color: var(--color-success-border);
+  background: color-mix(in srgb, var(--wasla-status-ready) 22%, var(--wasla-surface));
+  color: var(--wasla-status-ready-text);
+  border-color: color-mix(in srgb, var(--wasla-status-ready) 45%, transparent);
 }
 
 [data-bs-theme="dark"] .wasla-dash-status--on-the-way {
-  background: rgba(111, 66, 193, 0.22);
-  color: #d8b4fe;
-  border-color: rgba(111, 66, 193, 0.45);
+  background: color-mix(in srgb, var(--wasla-status-on-the-way) 22%, var(--wasla-surface));
+  color: var(--wasla-status-on-the-way-text);
+  border-color: color-mix(in srgb, var(--wasla-status-on-the-way) 45%, transparent);
 }
 
 [data-bs-theme="dark"] .wasla-dash-status--delivered {
-  background: rgba(148, 163, 184, 0.12);
-  color: #cbd5e1;
-  border-color: rgba(148, 163, 184, 0.22);
+  background: color-mix(in srgb, var(--wasla-status-completed) 18%, var(--wasla-surface));
+  color: var(--wasla-status-completed-text);
+  border-color: color-mix(in srgb, var(--wasla-status-completed) 40%, transparent);
 }
 
 [data-bs-theme="dark"] .wasla-dash-status--cancelled,
@@ -4054,7 +4164,7 @@ body.wasla-orders-live-display.wasla-orders-view-table .wasla-orders-table-host 
   width: 1.65rem;
   height: 1.65rem;
   border-radius: 50%;
-  background: var(--wasla-primary);
+  background: var(--wasla-action, var(--wasla-primary));
   color: #fff;
   font-size: 0.8125rem;
   font-weight: 700;
@@ -4269,19 +4379,37 @@ body.wasla-orders-live-display.wasla-orders-view-table .wasla-orders-table-host 
 /* Buttons */
 [data-bs-theme="dark"] body.wasla-tenant.wasla-app .btn-primary,
 [data-bs-theme="dark"] body.wasla-tenant.wasla-app .btn-wasla-primary {
-  --bs-btn-bg: var(--color-accent);
-  --bs-btn-border-color: var(--color-accent);
-  --bs-btn-hover-bg: var(--color-accent-hover);
-  --bs-btn-hover-border-color: var(--color-accent-hover);
+  --bs-btn-bg: var(--wasla-action);
+  --bs-btn-border-color: var(--wasla-action);
+  --bs-btn-hover-bg: var(--wasla-action-hover);
+  --bs-btn-hover-border-color: var(--wasla-action-hover);
+  --bs-btn-active-bg: var(--wasla-action-hover);
+  --bs-btn-active-border-color: var(--wasla-action-hover);
   --bs-btn-color: var(--color-accent-text);
+  --bs-btn-hover-color: var(--color-accent-text);
+  --bs-btn-active-color: var(--color-accent-text);
 }
 
+/* Approve on the Live Screen and in Orders: the night palette's success green, with a white label (5.2:1). */
+[data-bs-theme="dark"] body.wasla-tenant.wasla-app .btn-success {
+  --bs-btn-bg: var(--color-success-action);
+  --bs-btn-border-color: var(--color-success-action);
+  --bs-btn-hover-bg: var(--color-success-action-hover);
+  --bs-btn-hover-border-color: var(--color-success-action-hover);
+  --bs-btn-active-bg: var(--color-success-action-hover);
+  --bs-btn-active-border-color: var(--color-success-action-hover);
+  --bs-btn-color: #FFFFFF;
+  --bs-btn-hover-color: #FFFFFF;
+  --bs-btn-active-color: #FFFFFF;
+}
+
+/* Outlined primary buttons label in the orange text step (at least 4.8:1, also on the print history's tinted rows). */
 [data-bs-theme="dark"] body.wasla-tenant.wasla-app .btn-outline-primary {
-  --bs-btn-color: var(--color-accent);
+  --bs-btn-color: var(--color-accent-strong);
   --bs-btn-border-color: var(--color-accent-border);
   --bs-btn-hover-bg: var(--color-accent-soft);
   --bs-btn-hover-border-color: var(--color-accent);
-  --bs-btn-hover-color: var(--color-accent);
+  --bs-btn-hover-color: var(--color-accent-strong);
   --bs-btn-active-bg: var(--color-accent-soft);
 }
 
@@ -4307,39 +4435,41 @@ body.wasla-orders-live-display.wasla-orders-view-table .wasla-orders-table-host 
 }
 
 /* Badges — Bootstrap utility variants */
+/* Opaque tints (the status colour at 14 % of the card), so a badge on a tinted row or a highlighted preview keeps its
+   own contrast instead of stacking a second tint (at least 5.6:1). */
 [data-bs-theme="dark"] body.wasla-tenant.wasla-app .badge.text-bg-success {
-  background: var(--color-success-soft) !important;
+  background: color-mix(in srgb, var(--color-success) 14%, var(--color-surface)) !important;
   color: var(--color-success) !important;
   border: 1px solid var(--color-success-border);
 }
 
 [data-bs-theme="dark"] body.wasla-tenant.wasla-app .badge.text-bg-warning {
-  background: var(--color-warning-soft) !important;
+  background: color-mix(in srgb, var(--color-warning) 14%, var(--color-surface)) !important;
   color: var(--color-warning) !important;
   border: 1px solid var(--color-warning-border);
 }
 
 [data-bs-theme="dark"] body.wasla-tenant.wasla-app .badge.text-bg-danger {
-  background: var(--color-danger-soft) !important;
+  background: color-mix(in srgb, var(--color-danger) 14%, var(--color-surface)) !important;
   color: var(--color-danger) !important;
   border: 1px solid var(--color-danger-border);
 }
 
 [data-bs-theme="dark"] body.wasla-tenant.wasla-app .badge.text-bg-info {
-  background: var(--color-info-soft) !important;
+  background: color-mix(in srgb, var(--color-info) 14%, var(--color-surface)) !important;
   color: var(--color-info) !important;
   border: 1px solid var(--color-info-border);
 }
 
 [data-bs-theme="dark"] body.wasla-tenant.wasla-app .badge.text-bg-secondary {
-  background: rgba(148, 163, 184, 0.12) !important;
-  color: #cbd5e1 !important;
-  border: 1px solid rgba(148, 163, 184, 0.22);
+  background: var(--color-surface-elevated) !important;
+  color: var(--color-text-secondary) !important;
+  border: 1px solid var(--color-border);
 }
 
 [data-bs-theme="dark"] body.wasla-tenant.wasla-app .badge.text-bg-primary {
-  background: var(--color-accent-soft) !important;
-  color: var(--color-accent) !important;
+  background: color-mix(in srgb, var(--color-accent) 14%, var(--color-surface)) !important;
+  color: var(--color-accent-strong) !important;
   border: 1px solid var(--color-accent-border);
 }
 
@@ -4350,15 +4480,15 @@ body.wasla-orders-live-display.wasla-orders-view-table .wasla-orders-table-host 
 }
 
 [data-bs-theme="dark"] body.wasla-tenant.wasla-app .wasla-orders-status-chip--muted {
-  background: rgba(148, 163, 184, 0.10);
-  border-color: rgba(148, 163, 184, 0.20);
-  color: #cbd5e1;
+  background: var(--color-surface-elevated);
+  border-color: var(--color-border);
+  color: var(--color-text-secondary);
 }
 
 [data-bs-theme="dark"] body.wasla-tenant.wasla-app .wasla-orders-status-chip--pending {
-  background: rgba(243, 199, 107, 0.10);
-  border-color: rgba(243, 199, 107, 0.30);
-  color: #f3c76b;
+  background: var(--color-warning-soft);
+  border-color: var(--color-warning-border);
+  color: var(--color-warning);
 }
 
 /* Dropdowns & menus */
@@ -4369,20 +4499,28 @@ body.wasla-orders-live-display.wasla-orders-view-table .wasla-orders-table-host 
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35) !important;
 }
 
+/* The sidebar's own menus (language, account) sit on the card surface, so the sidebar's stone hover and the chosen
+   language's stone stand out on them. */
+[data-bs-theme="dark"] body.wasla-tenant.wasla-app .wasla-sidebar-dropdown-menu {
+  background: var(--color-surface) !important;
+}
+
 [data-bs-theme="dark"] body.wasla-tenant.wasla-app .dropdown-item {
   color: var(--color-text);
 }
 
+/* Menu items: hover one stone step above the menu's own surface (the menu is the hover stone); the chosen item keeps
+   the soft orange with the orange text step (5.3:1). */
 [data-bs-theme="dark"] body.wasla-tenant.wasla-app .dropdown-item:hover,
 [data-bs-theme="dark"] body.wasla-tenant.wasla-app .dropdown-item:focus {
-  background: var(--color-accent-soft);
+  background: var(--color-selected-bg);
   color: var(--color-text);
 }
 
 [data-bs-theme="dark"] body.wasla-tenant.wasla-app .dropdown-item.active,
 [data-bs-theme="dark"] body.wasla-tenant.wasla-app .dropdown-item:active {
   background: var(--color-accent-soft) !important;
-  color: var(--color-accent) !important;
+  color: var(--color-accent-strong) !important;
 }
 
 [data-bs-theme="dark"] body.wasla-tenant.wasla-app .dropdown-divider {
@@ -4432,9 +4570,9 @@ body.wasla-orders-live-display.wasla-orders-view-table .wasla-orders-table-host 
 }
 
 [data-bs-theme="dark"] body.wasla-tenant.wasla-app .alert-secondary {
-  background: rgba(148, 163, 184, 0.10);
-  border-color: rgba(148, 163, 184, 0.22);
-  color: #cbd5e1;
+  background: var(--color-surface-elevated);
+  border-color: var(--color-border);
+  color: var(--color-text-secondary);
 }
 
 [data-bs-theme="dark"] body.wasla-tenant.wasla-app .bg-warning-subtle {
@@ -4530,8 +4668,8 @@ body.wasla-orders-live-display.wasla-orders-view-table .wasla-orders-table-host 
 }
 
 [data-bs-theme="dark"] body.wasla-tenant.wasla-app .wasla-dash-kpi--cancelled .wasla-dash-kpi__icon {
-  background: rgba(148, 163, 184, 0.12);
-  color: #cbd5e1;
+  background: var(--color-surface-elevated);
+  color: var(--color-text-secondary);
 }
 
 [data-bs-theme="dark"] body.wasla-tenant.wasla-app .wasla-dash-kpi--average .wasla-dash-kpi__icon {
@@ -4551,23 +4689,18 @@ body.wasla-orders-live-display.wasla-orders-view-table .wasla-orders-table-host 
 /* Live Display */
 [data-bs-theme="dark"] body.wasla-orders-live-display {
   background: var(--color-bg);
-  /* Muted text (counts, notes, hints, received times) at least 4.5:1 on the Live Screen surfaces. The aliases are
-     repeated here because they resolve on <html>; Central Admin keeps the shared value. */
-  --color-text-muted: #8b939f;
-  --wasla-muted: #8b939f;
-  --bs-secondary-color: #8b939f;
-  /* The order-training panel uses foundation token names, which the Live Screen (no foundation) does not define:
-     their dark values, as on the tenant shell. In light mode the panel keeps its light fallbacks. */
-  --wasla-accent: #f26b3a;
-  --wasla-accent-soft: rgba(242, 107, 58, 0.14);
-  --wasla-accent-strong: #f26b3a;
-  --wasla-focus: rgba(242, 107, 58, 0.45);
+  /* The order-training panel uses foundation token names, which the Live Screen (no foundation) does not define: the
+     night palette's values, as on the tenant shell. In light mode the panel keeps its light fallbacks. */
+  --wasla-accent: var(--color-accent);
+  --wasla-accent-soft: var(--color-accent-soft);
+  --wasla-accent-strong: var(--color-accent-strong);
+  --wasla-focus: var(--color-accent);
   --wasla-shadow-sm: none;
-  --wasla-text-secondary: #aeb4c0;
-  --wasla-success: #86efac;
-  --wasla-warning: #fcd34d;
-  --wasla-warning-soft: rgba(245, 158, 11, 0.14);
-  --wasla-info: #93c5fd;
+  --wasla-text-secondary: var(--color-text-secondary);
+  --wasla-success: var(--color-success);
+  --wasla-warning: var(--color-warning);
+  --wasla-warning-soft: var(--color-warning-soft);
+  --wasla-info: var(--color-info);
 }
 
 [data-bs-theme="dark"] .wasla-live-list-row__received {
@@ -5080,7 +5213,7 @@ body.wasla-orders-live-display .wasla-live-board .btn.wasla-live-screen-card__de
 }
 [data-bs-theme="dark"] .wasla-live-display-sound-active {
     background: var(--color-success-soft);
-    color: #9ed9b4;
+    color: var(--color-success);
 }
 .wasla-live-board :focus-visible { outline: 3px solid var(--bs-primary, #0d6efd); outline-offset: 3px; }
 /* Board cards: one block size at every width for every status (New, Preparing, Ready, OnTheWay, Delivered), whatever
@@ -6770,8 +6903,9 @@ body.wasla-orders-live-display .wasla-live-groups .btn.wasla-live-screen-card__d
   color: var(--wasla-accent-hover);
 }
 
+/* Dark mode: the night palette's orange text step (--wasla-accent-hover), at least 5.2:1 on the soft orange chip. */
 [data-bs-theme="dark"] .btn-check:checked + .wasla-menu__filter-option {
-  color: var(--wasla-accent);
+  color: var(--wasla-accent-hover);
 }
 
 .btn-check:focus-visible + .wasla-menu__filter-option {
@@ -7998,7 +8132,8 @@ body.wasla-orders-live-display .wasla-live-groups .btn.wasla-live-screen-card__d
   --wasla-menu-section-bg: color-mix(in srgb, var(--wasla-canvas) 60%, var(--wasla-surface-muted));
   --wasla-menu-section-hover-bg: color-mix(in srgb, var(--wasla-menu-section-bg) 90%, var(--wasla-accent));
   --wasla-menu-row-hover-bg: color-mix(in srgb, var(--wasla-text) 4%, transparent);
-  --wasla-menu-accent-text: var(--wasla-accent);
+  /* The night palette's orange text step: at least 5.2:1 on the soft orange chip and on the category headings. */
+  --wasla-menu-accent-text: var(--wasla-accent-hover);
 }
 
 /* The cards. */

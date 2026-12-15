@@ -97,52 +97,55 @@ body.wasla-tenant-shell {
 }
 
 /* Dark values for the same tokens. The block above re-declares the shared --color-* and --bs-* tokens on the body,
-   which would otherwise override the dark ones wasla-theme.css sets on [data-bs-theme="dark"]; redefining the
-   foundation tokens here lets every token-driven rule resolve to dark. Values are the existing dark palette of
-   wasla-theme.css (also used by the Live Screen), with two exceptions: muted text uses the dark sidebar muted value so
-   that small text keeps at least 4.5:1 on every dark surface, and the hover orange is a darker step (white text on a
-   hovered button 3.5:1 instead of 2.5:1, and still at least 4.6:1 as hover text on dark surfaces). */
+   which would otherwise override the dark ones wasla-theme.css sets on [data-bs-theme="dark"]; mapping the foundation
+   tokens here to the night palette (warm graphite, wasla-theme.css, shared with the Live Screen) lets every
+   token-driven rule resolve to it. Only the sidebar's own surface is set here: a step deeper than the page. */
 [data-bs-theme="dark"] body.wasla-tenant-shell {
-  --wasla-accent: #f26b3a;
-  --wasla-accent-hover: #e35f2e;
-  --color-accent-hover: #e35f2e;
-  --wasla-primary-dark: #e35f2e;
-  --wasla-accent-soft: rgba(242, 107, 58, 0.14);
-  --wasla-accent-border: rgba(242, 107, 58, 0.35);
-  --wasla-accent-text: #ffffff;
-  /* Dark selections keep the soft orange they already had. */
-  --wasla-selected-bg: var(--wasla-accent-soft);
-  /* Emphasised orange text (guided setup eyebrows); light mode uses its fallback in the component CSS. */
-  --wasla-accent-strong: #f26b3a;
+  --wasla-accent: var(--color-accent);
+  /* Orange text that hovers or is emphasised (table links, guided setup eyebrows): the lighter step, at least 5.1:1.
+     Primary buttons hover with the action orange instead (--wasla-action-hover). */
+  --wasla-accent-hover: var(--color-accent-hover);
+  --wasla-accent-soft: var(--color-accent-soft);
+  --wasla-accent-border: var(--color-accent-border);
+  --wasla-accent-text: var(--color-accent-text);
+  /* What is selected inside a screen: the night palette's stone, as in Figma; its accent edges stay --wasla-accent. */
+  --wasla-selected-bg: var(--color-selected-bg);
+  --wasla-accent-strong: var(--color-accent-strong);
 
-  --wasla-canvas: #0f1115;
-  --wasla-surface: #171a21;
-  --wasla-surface-elevated: #1c2028;
-  --wasla-surface-muted: #141820;
+  --wasla-canvas: var(--color-bg);
+  --wasla-surface: var(--color-surface);
+  --wasla-surface-elevated: var(--color-surface-elevated);
+  --wasla-surface-muted: var(--color-surface-muted);
 
-  --wasla-border: rgba(255, 255, 255, 0.08);
-  --wasla-border-strong: rgba(255, 255, 255, 0.14);
+  --wasla-border: var(--color-border);
+  --wasla-border-strong: var(--color-border-strong);
 
-  --wasla-text: #f3f4f6;
-  --wasla-text-secondary: #aeb4c0;
-  --wasla-text-muted: #8b939f;
+  --wasla-text: var(--color-text);
+  --wasla-text-secondary: var(--color-text-secondary);
+  --wasla-text-muted: var(--color-text-muted);
 
-  --wasla-success: #86efac;
-  --wasla-success-soft: rgba(34, 197, 94, 0.14);
-  --wasla-warning: #fcd34d;
-  --wasla-warning-soft: rgba(245, 158, 11, 0.14);
-  --wasla-danger: #fca5a5;
-  --wasla-danger-soft: rgba(239, 68, 68, 0.14);
-  --wasla-info: #93c5fd;
-  --wasla-info-soft: rgba(59, 130, 246, 0.14);
+  --wasla-success: var(--color-success);
+  --wasla-success-soft: var(--color-success-soft);
+  --wasla-warning: var(--color-warning);
+  --wasla-warning-soft: var(--color-warning-soft);
+  --wasla-danger: var(--color-danger);
+  --wasla-danger-soft: var(--color-danger-soft);
+  --wasla-info: var(--color-info);
+  --wasla-info-soft: var(--color-info-soft);
 
-  --wasla-focus: rgba(242, 107, 58, 0.45);
+  --wasla-focus: var(--color-accent);
   --wasla-shadow-sm: none;
   --wasla-shadow-md: 0 8px 24px rgba(0, 0, 0, 0.35);
 
-  --color-sidebar-bg: #111318;
-  --color-sidebar-hover: rgba(242, 107, 58, 0.10);
-  /* The dark sidebar keeps its existing hover and selected tints (the signup palette is light only). */
+  --color-sidebar-bg: #161412;
+  --color-sidebar-surface: var(--color-surface);
+  --color-sidebar-text: var(--color-text);
+  --color-sidebar-muted: var(--color-text-secondary);
+  --color-sidebar-hover: var(--color-surface-elevated);
+  --color-sidebar-active-bg: var(--color-selected-bg);
+  --color-sidebar-active-text: var(--color-text);
+  --color-sidebar-border: var(--color-border);
+  /* The dark sidebar: hover and the selected page link on the night palette's stone, as in light mode. */
   --wasla-sidebar-hover-bg: var(--color-sidebar-hover);
   --wasla-sidebar-selected-bg: var(--wasla-selected-bg);
   --wasla-sidebar-icon-fill: var(--wasla-accent);
@@ -1099,16 +1102,18 @@ body.wasla-tenant.wasla-app.wasla-tenant-shell .wasla-connections {
   font-size: 1rem;
 }
 
+/* In dark mode the fill is the night palette's action orange (--wasla-action), so the white label keeps 4.6:1; light mode
+   keeps the Wasla orange. */
 .wasla-btn--primary {
-  background: var(--wasla-accent);
-  border-color: var(--wasla-accent);
+  background: var(--wasla-action, var(--wasla-accent));
+  border-color: var(--wasla-action, var(--wasla-accent));
   color: var(--wasla-accent-text);
 }
 
 .wasla-btn--primary:hover,
 .wasla-btn--primary:focus-visible {
-  background: var(--wasla-accent-hover);
-  border-color: var(--wasla-accent-hover);
+  background: var(--wasla-action-hover, var(--wasla-accent-hover));
+  border-color: var(--wasla-action-hover, var(--wasla-accent-hover));
   color: var(--wasla-accent-text);
 }
 
@@ -3173,7 +3178,7 @@ body.wasla-tenant.wasla-app.wasla-tenant-shell .wasla-connections {
 [data-bs-theme="dark"] .wasla-platform-management {
   --wasla-store-card-bg: var(--wasla-surface);
   --wasla-store-head-bg: color-mix(in srgb, var(--wasla-canvas) 60%, var(--wasla-surface-muted));
-  --wasla-store-accent-text: var(--wasla-accent);
+  --wasla-store-accent-text: var(--wasla-accent-hover);
 }
 
 /* The cards. */

@@ -875,6 +875,12 @@ html[dir="rtl"] .wasla-live-screen-page .wasla-live-board .wasla-live-screen-car
   border-inline-start: var(--lv-stripe) solid var(--lv-status);
 }
 
+/* Dark mode: the tenant card rule paints every card border with !important; the stripe keeps its status colour. */
+[data-bs-theme="dark"] .wasla-live-screen-page .wasla-live-screen-host .wasla-live-screen-card[data-order-status],
+[data-bs-theme="dark"] .wasla-live-screen-page .wasla-live-screen-host .wasla-live-focus-entry[data-order-status] {
+  border-inline-start-color: var(--lv-status) !important;
+}
+
 /* ---------------------------------------------------------------------------------------------------------------
    Narrower screens
    --------------------------------------------------------------------------------------------------------------- */
@@ -929,7 +935,7 @@ html[dir="rtl"] .wasla-live-screen-page .wasla-live-board .wasla-live-screen-car
   border-color: var(--color-border, rgba(255, 255, 255, .08));
 }
 
-[data-bs-theme="dark"] .wasla-live-screen-page { --lv-metric-cancelled: #f0a3af; }
+[data-bs-theme="dark"] .wasla-live-screen-page { --lv-metric-cancelled: var(--color-danger); }
 
 [data-bs-theme="dark"] .wasla-live-screen-page .wasla-live-board .wasla-live-board-items__more,
 [data-bs-theme="dark"] .wasla-live-screen-page .wasla-live-list-row__more {
@@ -937,20 +943,22 @@ html[dir="rtl"] .wasla-live-screen-page .wasla-live-board .wasla-live-screen-car
   color: var(--color-text, #f3f4f6);
 }
 
+/* The column bands in the night palette: each status at 22 % (completed 18 %) of the card surface, so the five columns
+   tell apart at a distance; their text is the primary text colour (at least 7:1 on every band). */
 [data-bs-theme="dark"] .wasla-live-screen-page .wasla-live-board__heading {
   background: color-mix(in srgb, var(--wasla-status-completed) 18%, var(--color-surface, #171a21));
 }
 [data-bs-theme="dark"] .wasla-live-screen-page .wasla-live-board__column[data-board-column="new"] .wasla-live-board__heading {
-  background: color-mix(in srgb, var(--wasla-status-new) 18%, var(--color-surface, #171a21));
+  background: color-mix(in srgb, var(--wasla-status-new) 22%, var(--color-surface, #171a21));
 }
 [data-bs-theme="dark"] .wasla-live-screen-page .wasla-live-board__column[data-board-column="preparing"] .wasla-live-board__heading {
-  background: color-mix(in srgb, var(--wasla-status-preparing) 18%, var(--color-surface, #171a21));
+  background: color-mix(in srgb, var(--wasla-status-preparing) 22%, var(--color-surface, #171a21));
 }
 [data-bs-theme="dark"] .wasla-live-screen-page .wasla-live-board__column[data-board-column="ready"] .wasla-live-board__heading {
-  background: color-mix(in srgb, var(--wasla-status-ready) 18%, var(--color-surface, #171a21));
+  background: color-mix(in srgb, var(--wasla-status-ready) 22%, var(--color-surface, #171a21));
 }
 [data-bs-theme="dark"] .wasla-live-screen-page .wasla-live-board__column[data-board-column="on-the-way"] .wasla-live-board__heading {
-  background: color-mix(in srgb, var(--wasla-status-on-the-way) 18%, var(--color-surface, #171a21));
+  background: color-mix(in srgb, var(--wasla-status-on-the-way) 22%, var(--color-surface, #171a21));
 }
 
 [data-bs-theme="dark"] .wasla-live-screen-page .wasla-live-board__count,
@@ -1029,7 +1037,7 @@ html[dir="rtl"] .wasla-live-screen-page .wasla-live-board .wasla-live-screen-car
   --od-subtle: rgba(255, 255, 255, .07);
   /* --color-text-muted is below 4.5:1 on the dark surfaces, so secondary text uses the secondary tone here. */
   --od-faint: var(--color-text-secondary, #aeb4c0);
-  --od-accent-ink: #ffa070;
+  --od-accent-ink: var(--color-accent-strong);
   --od-danger: var(--color-danger, #fca5a5);
   --od-link: var(--color-info, #93c5fd);
   --od-note-bg: rgba(232, 184, 122, .12);
