@@ -209,6 +209,8 @@ internal sealed class TenantSessionWebHost : IAsyncDisposable
         // Registration drafts with the fake SMS sender (WAS-192), as the signup page on this host needs them.
         services.AddWaslaRegistrationDrafts(builder.Configuration, builder.Environment);
         Wasla.UnitTests.Signup.SignupWebHost.UseFakeSms(services);
+        // The forgot-password queue and its background sender (WAS-99), as in Web Program.cs.
+        services.AddWaslaPasswordResetRequests();
         configureServices?.Invoke(services);
 
         var app = builder.Build();

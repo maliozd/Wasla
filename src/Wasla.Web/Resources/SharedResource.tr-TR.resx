@@ -3186,8 +3186,9 @@
   <data name="Auth.ForgotPassword.HelpText" xml:space="preserve"><value>Hesabınızla ilişkili e-posta adresini girin.</value></data>
   <data name="Auth.ForgotPassword.SendResetLink" xml:space="preserve"><value>Sıfırlama bağlantısı gönder</value></data>
   <data name="Auth.ForgotPassword.ConfirmationTitle" xml:space="preserve"><value>E-postanızı kontrol edin</value></data>
-  <data name="Auth.ForgotPassword.ConfirmationDescription" xml:space="preserve"><value>Bu e-posta adresiyle kayıtlı aktif bir hesap varsa, şifre sıfırlama bağlantısı gönderildi. Gelen kutunuzu ve spam klasörünü kontrol edin.</value></data>
+  <data name="Auth.ForgotPassword.ConfirmationDescription" xml:space="preserve"><value>Bu e-posta adresiyle bir hesabınız varsa parola sıfırlama bağlantısını göndereceğiz. E-posta birkaç dakika içinde gelmezse adresi ve spam klasörünü kontrol edin.</value></data>
   <data name="Auth.ForgotPassword.TooManyAttempts" xml:space="preserve"><value>Çok fazla şifre sıfırlama denemesi yapıldı. Lütfen biraz sonra tekrar deneyin.</value></data>
+  <data name="Auth.ForgotPassword.TryAgain" xml:space="preserve"><value>Parola sıfırlama isteğiniz şu anda alınamadı. Lütfen birkaç dakika sonra tekrar deneyin.</value></data>
   <data name="Auth.Login.TooManyAttempts" xml:space="preserve"><value>Çok fazla giriş denemesi yapıldı. Lütfen birkaç dakika bekleyip tekrar deneyin.</value></data>
   <data name="Signup.TooManyAttempts" xml:space="preserve"><value>Çok fazla kayıt denemesi yapıldı. Lütfen daha sonra tekrar deneyin veya daha önce başlattığınız kaydı tamamlayın.</value></data>
   <data name="Signup.UnavailableTitle" xml:space="preserve"><value>Online kayıt henüz açık değil</value></data>

@@ -150,6 +150,7 @@ internal sealed class ThemeWebHost : IAsyncDisposable
         services.AddSingleton(Unused<ITenantSessionRegistry>.Create());
         services.AddSingleton(Unused<ISignupCompletionTokenService>.Create());
         services.AddSingleton(Unused<ITenantPasswordResetService>.Create());
+        services.AddSingleton(Unused<ITenantPasswordResetRequestQueue>.Create());
 
         // The Live Screen page is rendered with no orders; its live-data polling and order actions are not served.
         services.AddSingleton(NoOrders.Create());
