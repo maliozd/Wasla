@@ -175,10 +175,10 @@ body {
 }
 
 .btn-primary{
-  --bs-btn-bg: var(--wasla-primary);
-  --bs-btn-border-color: var(--wasla-primary);
-  --bs-btn-hover-bg: var(--wasla-primary-dark);
-  --bs-btn-hover-border-color: var(--wasla-primary-dark);
+  --bs-btn-bg: var(--wasla-action, var(--wasla-primary));
+  --bs-btn-border-color: var(--wasla-action, var(--wasla-primary));
+  --bs-btn-hover-bg: var(--wasla-action-hover, var(--wasla-primary-dark));
+  --bs-btn-hover-border-color: var(--wasla-action-hover, var(--wasla-primary-dark));
 }
 
 .btn-outline-primary{
@@ -252,7 +252,7 @@ body {
 }
 
 [data-bs-theme="dark"] .wasla-print-job-row--printed > td {
-  background-color: rgba(34, 197, 94, 0.10);
+  background-color: var(--color-success-soft);
 }
 
 .wasla-print-job-row--failed > td {
@@ -260,7 +260,7 @@ body {
 }
 
 [data-bs-theme="dark"] .wasla-print-job-row--failed > td {
-  background-color: rgba(239, 68, 68, 0.10);
+  background-color: var(--color-danger-soft);
 }
 
 /* Order reject reasons (_OrderRejectDialog): rows laid out with logical properties instead of Bootstrap's floated

@@ -1,4 +1,4 @@
-using System.Xml.Linq;
+﻿using System.Xml.Linq;
 
 namespace Wasla.UnitTests.Web;
 
@@ -429,12 +429,13 @@ public sealed class WaslaVisualFoundationTests
 
         // The selected page link is the sidebar's own stone (owner's choice of 2026-12-14, the Figma sidebar reference): a
         // step darker than hover. The shared selection colour stays #FFF4E8 for the selected product, platform and today
-        // rows and the language menu's chosen language; dark keeps the soft orange it had for both.
+        // rows and the language menu's chosen language; dark uses the night palette's stone for both (owner's choice of
+        // 2026-12-15, warm graphite).
         Assert.Contains("--wasla-sidebar-selected-bg: #EAE5DE", foundation, StringComparison.Ordinal);
         Assert.Contains("--wasla-selected-bg: #FFF4E8", foundation, StringComparison.Ordinal);
         Assert.Contains("--wasla-accent-soft: #FBE9DF", foundation, StringComparison.Ordinal);
         Assert.Contains("--wasla-sidebar-selected-bg: var(--wasla-selected-bg)", foundation, StringComparison.Ordinal);
-        Assert.Contains("--wasla-selected-bg: var(--wasla-accent-soft)", foundation, StringComparison.Ordinal);
+        Assert.Contains("--wasla-selected-bg: var(--color-selected-bg)", foundation, StringComparison.Ordinal);
 
         // One value on every screen: the token is set only in the shell's light and dark token blocks, never per screen.
         Assert.Equal(2, System.Text.RegularExpressions.Regex.Matches(foundation, @"--wasla-sidebar-selected-bg\s*:").Count);

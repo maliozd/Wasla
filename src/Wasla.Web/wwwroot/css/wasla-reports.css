@@ -42,41 +42,44 @@
   color: var(--wasla-text);
 }
 
+/* Dark mode follows the night palette (warm graphite, wasla-theme.css): action, focus, surfaces and status pairs are its
+   tokens. The chart's neutral greys are warm greys of the same lightness as before; the chart and platform hues are
+   unchanged. */
 [data-bs-theme="dark"] .wasla-reports {
-  --rpt-action: #c84b0f;
-  --rpt-action-hover: #b44209;
-  --rpt-accent-text: #f26b3a;
-  --rpt-focus: #f26b3a;
-  --rpt-control-border: var(--wasla-border);
+  --rpt-action: var(--wasla-action);
+  --rpt-action-hover: var(--wasla-action-hover);
+  --rpt-accent-text: var(--color-accent-strong);
+  --rpt-focus: var(--color-accent);
+  --rpt-control-border: var(--color-border-strong);
   --rpt-selected-border: var(--wasla-border);
-  --rpt-tab-current: #f26b3a;
+  --rpt-tab-current: var(--color-accent);
   --rpt-track-text: var(--wasla-text-secondary);
-  --rpt-bar: #f26b3a;
-  --rpt-context: #4a4e58;
+  --rpt-bar: var(--color-accent);
+  --rpt-context: #565049;
   --rpt-partial: #5a3526;
-  --rpt-partial-border: #f26b3a;
-  --rpt-grid: #23262d;
-  --rpt-compare: #8b939f;
+  --rpt-partial-border: var(--color-accent);
+  --rpt-grid: var(--color-surface-elevated);
+  --rpt-compare: #9A9186;
   --rpt-delivered: #4aa873;
-  --rpt-progress: #737b89;
+  --rpt-progress: #817A70;
   --rpt-cancelled: #e8797f;
   --rpt-failed: #c99a2e;
-  --rpt-other: #9aa3b1;
+  --rpt-other: #ABA195;
   --rpt-ty: #d07f2e;
   --rpt-ys: #d94b76;
   --rpt-gy: #8f7ae6;
-  --rpt-info: #93c5fd;
-  --rpt-info-soft: #1c2a3e;
-  --rpt-warning: #fcd34d;
-  --rpt-warning-soft: #33291c;
-  --rpt-success: #86efac;
-  --rpt-success-soft: #1c3026;
-  --rpt-danger: #fca5a5;
-  --rpt-danger-soft: #381f24;
-  --rpt-skeleton: #23262d;
-  --rpt-tip-bg: #2a2f3a;
-  --rpt-tip-text: #f3f4f6;
-  --rpt-tip-muted: #aeb4c0;
+  --rpt-info: var(--color-info);
+  --rpt-info-soft: var(--color-info-soft);
+  --rpt-warning: var(--color-warning);
+  --rpt-warning-soft: var(--color-warning-soft);
+  --rpt-success: var(--color-success);
+  --rpt-success-soft: var(--color-success-soft);
+  --rpt-danger: var(--color-danger);
+  --rpt-danger-soft: var(--color-danger-soft);
+  --rpt-skeleton: var(--color-surface-elevated);
+  --rpt-tip-bg: var(--color-selected-bg);
+  --rpt-tip-text: var(--color-text);
+  --rpt-tip-muted: var(--color-text-secondary);
 }
 
 body.wasla-tenant.wasla-app.wasla-tenant-shell .wasla-reports :focus-visible {

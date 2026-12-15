@@ -10,9 +10,10 @@ namespace Wasla.UnitTests.Web;
 /// Users, the settings pages, Print Bridge, the Live Screen and guided setup for a tenant still in Setup, at desktop and
 /// phone widths in English LTR and Arabic RTL,
 /// no visible surface is light (apart from the receipt paper preview, the Trendyol GO logo plate and the highlight colour
-/// swatches, which are light on purpose) and visible text keeps WCAG AA contrast against what is painted behind it. Known
-/// exceptions are exempted, not passed: white on the Wasla orange of primary buttons (about 3:1, the brand pairing in both
-/// themes), recently completed Live Screen orders (deliberately dimmed) and disabled controls. Menus, the mobile drawer,
+/// swatches, which are light on purpose) and visible text keeps WCAG AA contrast against what is painted behind it, white
+/// on the primary buttons' action orange included. Known exceptions are exempted, not passed: white on the Wasla orange of
+/// light-mode primary buttons (about 3:1, the brand pairing), recently completed Live Screen orders (deliberately dimmed)
+/// and disabled controls. Menus, the mobile drawer,
 /// a modal, validation errors, keyboard focus and the Live Screen detail and settings are checked open. Light mode keeps
 /// its surfaces, a theme choice restyles open pages, and dark mode still applies when storage is unavailable. Skips only
 /// when no Chromium browser is installed (see <see cref="HeadlessChromium.BrowserVariable"/>) or Bootstrap cannot be
@@ -56,9 +57,11 @@ public sealed class TenantDarkModeBrowserTests : IAsyncLifetime
         // (Theme-aware or Light) and the light-theme Live Screen preview beside the dark one, and the highlight colour
         // choices (they show the colours themselves).
         const allowedLight = '.wasla-receipt-preview-paper, .platform-badge--trendyol, .wasla-restaurant-logo-frame--logo, .wasla-logo-bg--theme-aware, .wasla-logo-bg--light, .wasla-logo-theme-preview__header[data-bs-theme="light"], .wasla-color-swatch, input[type="color"]';
-        // White on the Wasla orange is the brand's primary-button pairing in both themes; recently completed Live Screen
-        // orders are deliberately dimmed in both themes; disabled controls are exempt.
-        const exemptText = '.btn-primary, .wasla-btn--primary, .orders-card--muted, .wasla-orders-card--muted, :disabled, .disabled, [aria-disabled="true"], .modal:not(.show), .visually-hidden';
+        // White on the Wasla orange is the brand's primary-button pairing in light mode (about 3:1); in dark mode primary
+        // buttons fill with the night palette's action orange and are checked like any text. Recently completed Live
+        // Screen orders are deliberately dimmed in both themes; disabled controls are exempt.
+        const exemptText = (document.documentElement.getAttribute('data-bs-theme') === 'dark' ? '' : '.btn-primary, .wasla-btn--primary, ')
+          + '.orders-card--muted, .wasla-orders-card--muted, :disabled, .disabled, [aria-disabled="true"], .modal:not(.show), .visually-hidden';
         const audit = scope => {
           const light = [], low = []; let surfaces = 0, texts = 0;
           for (const root of [...document.querySelectorAll(scope)].filter(shown))
@@ -501,8 +504,9 @@ public sealed class TenantDarkModeBrowserTests : IAsyncLifetime
         await Task.Delay(600, ct); // let the 140-150ms colour transitions of links and buttons finish
         state = await SurfacesAsync(browser, ct);
         Assert.Equal("dark", state.GetProperty("stored").GetString());
-        Assert.Equal("rgb(15, 17, 21)", state.GetProperty("body").GetString());
-        Assert.Equal("rgb(23, 26, 33)", state.GetProperty("card").GetString());
+        // The night palette (warm graphite): page #1B1916, card #23201C.
+        Assert.Equal("rgb(27, 25, 22)", state.GetProperty("body").GetString());
+        Assert.Equal("rgb(35, 32, 28)", state.GetProperty("card").GetString());
         AssertDark(await AuditAsync(browser, "body", ct), "ltr", "/orders after the toggle");
 
         // Another page of the app, and a reload.
