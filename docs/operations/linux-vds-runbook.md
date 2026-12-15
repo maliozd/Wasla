@@ -166,9 +166,15 @@ rm -rf -- "$dir"
 ## Rollback
 
 ```bash
+sudo wasla-rollback <commit>   # to any installed release: the full 40-character commit
 sudo wasla-rollback            # to /opt/wasla/previous-release
-sudo wasla-rollback <commit>   # to any installed release
 ```
+
+**Pass the full commit.** The script accepts only a full 40-character commit in lowercase hexadecimal, as in `/opt/wasla/releases/` and the release ticket. It refuses an abbreviated commit (`no target release: pass a commit SHA or record one in previous-release.`, exit 2), and a commit with no installed release (`release <commit> is not installed.`, exit 2). Copy the commit from the release ticket.
+
+**Name the target after a failed install.** Without an argument the script takes `/opt/wasla/previous-release`, which `wasla-install-release` writes only after its gate has passed. After a failed or stopped install the file still names the release that came before the running one, not the running one. Never run `wasla-rollback` without an argument then.
+
+**A target that is already current is refused.** `release <commit> is already current.` (exit 2): the script stops nothing and switches nothing, and `current`, `previous-release` and the services stay as they were. The refusals of an abbreviated commit and of the current release were run in a container drill on 2026-12-15 (SQL Server 2025 Express), as was the argument-less target after a stopped install. They have not been run on the production server.
 
 It switches `current` back and restarts the services. **It does not roll back database migrations.** Each unit runs the target release's `migration-status --require-current` before it starts, so a release older than the applied schema refuses to start (unknown migrations). Then either keep the target and restore the pre-release backups ([Restore](#restore)), or switch forward again (`sudo wasla-rollback <newer commit>`). Never remove that check to make an old release start. Record the target commit and the UTC time in the release ticket ([Release history](#release-history)).
 
