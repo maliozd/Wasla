@@ -244,7 +244,7 @@
   --wasla-status-preparing-text: #9CC2F4;
   --wasla-status-ready-text: #86D3A8;
   --wasla-status-on-the-way-text: #C7B6F6;
-  --wasla-status-completed-text: #C3BBB0;
+  --wasla-status-completed-text: #D4CDC1;
 
   --wasla-primary: var(--color-accent);
   --wasla-primary-dark: var(--wasla-action-hover);
