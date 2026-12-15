@@ -30,7 +30,7 @@ public sealed class PasswordResetEmailFactory
         {
             ["OwnerFullName"] = ownerFullName.Trim(),
             ["PasswordResetUrl"] = resetUrl.Trim(),
-            ["FromName"] = _options.FromName.Trim()
+            ["FromName"] = EmailSenders.Resolve(_options, EmailSenderProfile.Support).FromName
         };
 
         return new EmailMessage
@@ -40,6 +40,7 @@ public sealed class PasswordResetEmailFactory
             Subject = ResolveSubject(templateCulture),
             HtmlBody = _renderer.Render($"PasswordReset.{templateCulture}.html", tokens, htmlEncodeValues: true),
             TextBody = _renderer.Render($"PasswordReset.{templateCulture}.txt", tokens, htmlEncodeValues: false),
+            SenderProfile = EmailSenderProfile.Support,
             IsSensitive = true
         };
     }

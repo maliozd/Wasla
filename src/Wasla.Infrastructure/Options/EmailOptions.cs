@@ -21,4 +21,10 @@ public sealed class EmailOptions
     public string SmtpPassword { get; set; } = string.Empty;
 
     public bool EnableSsl { get; set; } = true;
+
+    /// <summary>
+    /// The sender of each kind of email. Left empty, every email goes out as <see cref="FromEmail"/> and
+    /// <see cref="FromName"/> with the shared SMTP login.
+    /// </summary>
+    public EmailSendersOptions Senders { get; set; } = new();
 }

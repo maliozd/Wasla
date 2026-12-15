@@ -453,7 +453,7 @@ Until then every unit and the backup timer stay held. Then remove each hold file
     - released in the order of [Start after a held restore](#start-after-a-held-restore), each of them started.
   - Neither test checked the VDS's systemd version or its installed unit files. Only a clean reboot was tested, not a hard reset or a power loss.
 - **The assignment register does not exist yet (WAS-165, WAS-240).** The first assignment other than Orders waits for it. Until it exists, a restore that falls in case 3 keeps Web, Api, the Worker and the backup timer held ([Restore](#restore)).
-- `Email:Provider` is `Log`: no email is sent (welcome, password reset, contact form notifications) until SMTP credentials are configured. Contact form messages are still stored in CentralDb and listed in Central Admin (`/admin/contact-messages`), marked as not notified.
+- `Email:Provider` is `Log`: no email is sent (welcome, password reset, contact form notifications) until SMTP credentials are configured ([email.md](email.md): sender profiles, Google Workspace SMTP and the real delivery check). Contact form messages are still stored in CentralDb and listed in Central Admin (`/admin/contact-messages`), marked as not notified.
 - Payment and billing are not implemented, so public signup stays closed; tenants are added with the CLI.
 - One certificate names each tenant host (no wildcard yet).
 - Worker has no health endpoint; its state is in the journal and its log files.
