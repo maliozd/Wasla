@@ -15,13 +15,22 @@ public static class PublicSiteSearchIndex
 
     /// <summary>
     /// The canonical paths of the published marketing pages that are listed in the sitemap: the homepage always (the
-    /// coming-soon page while the full site is closed), and <c>/pos</c> and <c>/contact</c> only while
-    /// <see cref="MarketingSiteOptions.FullSiteEnabled"/> publishes them. The privacy notices and the pilot application
-    /// are not listed.
+    /// coming-soon page while the full site is closed), and <c>/pos</c>, <c>/contact</c> and the integration and feature
+    /// pages only while <see cref="MarketingSiteOptions.FullSiteEnabled"/> publishes them. The privacy notices and the
+    /// pilot application are not listed.
     /// </summary>
     public static IReadOnlyList<string> SitemapPaths(bool fullSiteEnabled) =>
         fullSiteEnabled
-            ? ["/", PublicSiteUrls.PosPath, PublicSiteUrls.ContactPath]
+            ?
+            [
+                "/",
+                PublicSiteUrls.PosPath,
+                PublicSiteUrls.ContactPath,
+                PublicSiteUrls.TrendyolGoIntegrationPath,
+                PublicSiteUrls.YemeksepetiIntegrationPath,
+                PublicSiteUrls.OrderManagementPath,
+                PublicSiteUrls.ReceiptPrintingPath
+            ]
             : ["/"];
 
     /// <summary>A sitemaps.org <c>urlset</c> with one <c>url/loc</c> per absolute URL, in the given order, as UTF-8 XML.</summary>

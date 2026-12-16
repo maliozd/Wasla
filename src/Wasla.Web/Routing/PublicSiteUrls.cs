@@ -30,6 +30,18 @@ public static class PublicSiteUrls
     /// <summary>The privacy notice (KVKK Aydınlatma Metni) of the pilot application form.</summary>
     public const string PilotPrivacyNoticePath = "/pilot/privacy-notice";
 
+    /// <summary>The Trendyol GO Yemek integration page (<c>IntegrationsController</c>).</summary>
+    public const string TrendyolGoIntegrationPath = "/integrations/trendyol-go";
+
+    /// <summary>The Yemeksepeti integration page (<c>IntegrationsController</c>).</summary>
+    public const string YemeksepetiIntegrationPath = "/integrations/yemeksepeti";
+
+    /// <summary>The order management (Live Screen, Orders, reports) feature page (<c>FeaturesController</c>).</summary>
+    public const string OrderManagementPath = "/features/order-management";
+
+    /// <summary>The receipt printing (Wasla Print Bridge) feature page (<c>FeaturesController</c>).</summary>
+    public const string ReceiptPrintingPath = "/features/receipt-printing";
+
     /// <summary>The crawler rules of the marketing host (<c>SearchEngineController</c>).</summary>
     public const string RobotsPath = "/robots.txt";
 

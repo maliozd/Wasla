@@ -16,9 +16,11 @@ namespace Wasla.Web.Controllers;
 /// The public contact page. A message is stored in CentralDb and emailed to the Wasla team
 /// (<see cref="IContactMessageService"/>); Central Admin lists it. After a stored message the page redirects to itself
 /// and shows the thank-you state, so a reload does not send it again. The page is part of the full marketing site and
-/// answers 404, for GET and POST, until it is published (<see cref="MarketingSiteOptions"/>).
+/// answers 404, for GET and POST, until it is published (<see cref="MarketingSiteOptions"/>), and on every host but the
+/// marketing host (<see cref="MarketingHostRequiredAttribute"/>), so no tenant address repeats it or takes a message.
 /// </summary>
 [AllowAnonymous]
+[MarketingHostRequired]
 [FullMarketingSiteRequired]
 public sealed class ContactController : Controller, IAuthenticationRateLimitResponder
 {

@@ -1,0 +1,103 @@
+@model Wasla.Web.Models.Marketing.MarketingTopicPageModel
+@using Microsoft.Extensions.Localization
+@using Wasla.Web.Models.Marketing
+@using Wasla.Web.Routing
+@inject IStringLocalizer<Wasla.Web.SharedResource> L
+@* An integration or feature page of the full marketing site (MarketingTopicPageModel). One H1 in the hero; each part
+   is a section with its own H2, and steps and questions are H3s under it. The calls to action are the homepage's:
+   signup (which explains itself while public signup is closed) and the contact page. *@
+@{
+    var p = Model.KeyPrefix;
+    var signupUrl = Url.Action("Index", "Signup")!;
+    var actions = new[]
+    {
+        new MarketingLink(L["Marketing.Cta.StartWithOrders"].Value, signupUrl, MarketingLinkStyle.Primary),
+        new MarketingLink(L["Marketing.Cta.ContactUs"].Value, PublicSiteUrls.ContactPath, MarketingLinkStyle.Secondary)
+    };
+}
+
+<section class="wm-hero wm-topic-hero" aria-labelledby="@Model.Id-title">
+    <div class="wm-container">
+        <div class="wm-topic-hero__copy">
+            <p class="wm-eyebrow wm-eyebrow--chip">@Model.Eyebrow</p>
+            <h1 class="wm-h1" id="@Model.Id-title">@L[$"{p}.Title"]</h1>
+            <p class="wm-hero__lead">@L[$"{p}.Lead"]</p>
+            <div class="wm-actions">
+                @foreach (var action in actions)
+                {
+                    <a class="wm-btn @(action.Style == MarketingLinkStyle.Primary ? "wm-btn--primary" : "wm-btn--secondary")" href="@action.Href">@action.Text</a>
+                }
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="wm-section wm-section--surface" aria-labelledby="@Model.Id-steps-title">
+    <div class="wm-container">
+        <h2 class="wm-h2 wm-topic__heading" id="@Model.Id-steps-title">@L["Marketing.Nav.HowItWorks"]</h2>
+        <ol class="wm-topic-steps">
+            @for (var i = 1; i <= Model.StepCount; i++)
+            {
+                <li class="wm-topic-step">
+                    <h3 class="wm-step__title"><span class="wm-step__num">@i.ToString("00")</span>@L[$"{p}.Step{i}Title"]</h3>
+                    <p class="wm-body-m">@L[$"{p}.Step{i}Text"]</p>
+                </li>
+            }
+        </ol>
+    </div>
+</section>
+
+<section class="wm-section wm-section--canvas" aria-labelledby="@Model.Id-features-title">
+    <div class="wm-container wm-topic-split">
+        <div>
+            <h2 class="wm-h2 wm-topic__heading" id="@Model.Id-features-title">@L["Marketing.Topic.FeaturesTitle"]</h2>
+            <ul class="wm-checks">
+                @for (var i = 1; i <= Model.FeatureCount; i++)
+                {
+                    <li>@L[$"{p}.Feature{i}"]</li>
+                }
+            </ul>
+        </div>
+        <div>
+            <h2 class="wm-h2 wm-topic__heading" id="@Model.Id-setup-title">@L["Marketing.Topic.SetupTitle"]</h2>
+            <p class="wm-lead">@L[$"{p}.Setup"]</p>
+        </div>
+    </div>
+</section>
+
+<section class="wm-section wm-section--surface" aria-labelledby="@Model.Id-faq-title">
+    <div class="wm-container">
+        <h2 class="wm-h2 wm-topic__heading" id="@Model.Id-faq-title">@L["Marketing.Topic.FaqTitle"]</h2>
+        <div class="wm-topic-faq">
+            @for (var i = 1; i <= Model.FaqCount; i++)
+            {
+                <div class="wm-topic-faq__item">
+                    <h3 class="wm-h3">@L[$"{p}.Faq{i}Question"]</h3>
+                    <p class="wm-body-m">@L[$"{p}.Faq{i}Answer"]</p>
+                </div>
+            }
+        </div>
+    </div>
+</section>
+
+<nav class="wm-section wm-section--canvas wm-topic-related" aria-labelledby="@Model.Id-related-title">
+    <div class="wm-container">
+        <h2 class="wm-h3" id="@Model.Id-related-title">@L["Marketing.Topic.RelatedTitle"]</h2>
+        <ul class="wm-topic-related__list">
+            @foreach (var link in Model.Related)
+            {
+                <li><a class="wm-btn wm-btn--tertiary" href="@link.Href">@link.Text <i class="bi bi-arrow-right wm-flip-rtl" aria-hidden="true"></i></a></li>
+            }
+        </ul>
+    </div>
+</nav>
+
+@await Html.PartialAsync("_MarketingCtaPanel", new MarketingCtaPanelModel(
+    $"{Model.Id}-final-title",
+    L["Marketing.Topic.FinalTitle"].Value,
+    L["Marketing.Topic.FinalLead"].Value,
+    new[]
+    {
+        actions[0],
+        actions[1] with { Style = MarketingLinkStyle.SecondaryOnDark }
+    }))

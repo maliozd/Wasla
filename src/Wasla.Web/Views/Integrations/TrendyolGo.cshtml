@@ -1,0 +1,26 @@
+@using Microsoft.Extensions.Localization
+@using Wasla.Web.Models.Marketing
+@using Wasla.Web.Routing
+@inject IStringLocalizer<Wasla.Web.SharedResource> L
+@{
+    ViewData[PublicPageMetadata.ViewDataKey] = new PublicPageMetadata(
+        L["Marketing.TrendyolGoPage.MetaTitle"].Value,
+        L["Marketing.TrendyolGoPage.MetaDescription"].Value,
+        PublicSiteUrls.TrendyolGoIntegrationPath,
+        L["Marketing.TrendyolGoPage.Name"].Value);
+}
+@* Trendyol GO Yemek integration page. What it says is limited to the real client and the order lifecycle: polling
+   (30 s by default), approve, reject with the documented restaurant reasons, mark ready, platform couriers only. *@
+@await Html.PartialAsync("_MarketingTopicPage", new MarketingTopicPageModel(
+    "trendyol-go",
+    "Marketing.TrendyolGoPage",
+    L["Marketing.Product.Orders"].Value,
+    StepCount: 4,
+    FeatureCount: 4,
+    FaqCount: 5,
+    new[]
+    {
+        new MarketingLink(L["Marketing.YemeksepetiPage.Name"].Value, PublicSiteUrls.YemeksepetiIntegrationPath, MarketingLinkStyle.Secondary),
+        new MarketingLink(L["Marketing.OrderManagementPage.Name"].Value, PublicSiteUrls.OrderManagementPath, MarketingLinkStyle.Secondary),
+        new MarketingLink(L["Marketing.ReceiptPrintingPage.Name"].Value, PublicSiteUrls.ReceiptPrintingPath, MarketingLinkStyle.Secondary)
+    }))

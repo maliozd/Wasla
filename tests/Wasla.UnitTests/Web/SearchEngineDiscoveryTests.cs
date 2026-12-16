@@ -66,11 +66,21 @@ public sealed partial class SearchEngineDiscoveryTests : IClassFixture<SearchEng
     }
 
     [Fact]
-    public async Task Sitemap_WithTheFullSitePublished_ListsTheHomepagePosAndContact()
+    public async Task Sitemap_WithTheFullSitePublished_ListsTheHomepagePosContactAndTheIntegrationAndFeaturePages()
     {
         var locations = await SitemapLocationsAsync(_hosts.FullSite);
 
-        Assert.Equal(["http://wasla.local/", "http://wasla.local/pos", "http://wasla.local/contact"], locations);
+        Assert.Equal(
+            [
+                "http://wasla.local/",
+                "http://wasla.local/pos",
+                "http://wasla.local/contact",
+                "http://wasla.local/integrations/trendyol-go",
+                "http://wasla.local/integrations/yemeksepeti",
+                "http://wasla.local/features/order-management",
+                "http://wasla.local/features/receipt-printing"
+            ],
+            locations);
     }
 
     [Theory]
@@ -164,7 +174,7 @@ public sealed partial class SearchEngineDiscoveryTests : IClassFixture<SearchEng
     {
         const string hostile = "http://wasla.local/</script><script>alert(1)</script>";
 
-        var json = OrganizationStructuredData.BuildJson(hostile, "http://wasla.local/logo.png");
+        var json = MarketingStructuredData.BuildOrganizationJson(hostile, "http://wasla.local/logo.png");
 
         Assert.DoesNotContain("<", json);
         Assert.DoesNotContain(">", json);

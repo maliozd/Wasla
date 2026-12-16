@@ -5564,4 +5564,376 @@
   <data name="Navigation.Group.SetupAndSettings" xml:space="preserve">
     <value>Подключение и настройки</value>
   </data>
+  <data name="Marketing.Topic.FeaturesTitle" xml:space="preserve">
+    <value>Что можно делать</value>
+  </data>
+  <data name="Marketing.Topic.SetupTitle" xml:space="preserve">
+    <value>Настройка</value>
+  </data>
+  <data name="Marketing.Topic.FaqTitle" xml:space="preserve">
+    <value>Частые вопросы</value>
+  </data>
+  <data name="Marketing.Topic.RelatedTitle" xml:space="preserve">
+    <value>Связанные страницы</value>
+  </data>
+  <data name="Marketing.Topic.FinalTitle" xml:space="preserve">
+    <value>Принимайте заказы в Wasla Orders.</value>
+  </data>
+  <data name="Marketing.Topic.FinalLead" xml:space="preserve">
+    <value>Создайте аккаунт или напишите нам, если остались вопросы.</value>
+  </data>
+  <data name="Marketing.Home.TrendyolGoLink" xml:space="preserve">
+    <value>Как работает интеграция с Trendyol GO</value>
+  </data>
+  <data name="Marketing.Home.ReceiptPrintingLink" xml:space="preserve">
+    <value>Подробнее о печати чеков</value>
+  </data>
+  <data name="Marketing.Home.OrderManagementLink" xml:space="preserve">
+    <value>Подробнее об управлении заказами</value>
+  </data>
+  <data name="Marketing.TrendyolGoPage.MetaTitle" xml:space="preserve">
+    <value>Интеграция с Trendyol GO Yemek: заказы и чеки | Wasla</value>
+  </data>
+  <data name="Marketing.TrendyolGoPage.MetaDescription" xml:space="preserve">
+    <value>Смотрите заказы Trendyol GO Yemek в Wasla Orders, подтверждайте их или отклоняйте с причиной, отмечайте готовность и отправляйте чек на кухонный принтер.</value>
+  </data>
+  <data name="Marketing.TrendyolGoPage.Name" xml:space="preserve">
+    <value>Интеграция с Trendyol GO Yemek</value>
+  </data>
+  <data name="Marketing.TrendyolGoPage.Title" xml:space="preserve">
+    <value>Заказы Trendyol GO Yemek на одном экране.</value>
+  </data>
+  <data name="Marketing.TrendyolGoPage.Lead" xml:space="preserve">
+    <value>Заказы из Trendyol GO Yemek попадают на живой экран Wasla Orders. Подтверждение, отклонение и отметка о готовности делаются на одном экране, а Wasla передаёт эти шаги в Trendyol GO. При желании чек подтверждённого заказа сам выходит из кухонного принтера.</value>
+  </data>
+  <data name="Marketing.TrendyolGoPage.Step1Title" xml:space="preserve">
+    <value>Подключите</value>
+  </data>
+  <data name="Marketing.TrendyolGoPage.Step1Text" xml:space="preserve">
+    <value>Введите номер поставщика и данные API из панели продавца Trendyol GO на странице «Соединения платформы» в Wasla. Они хранятся в зашифрованном виде.</value>
+  </data>
+  <data name="Marketing.TrendyolGoPage.Step2Title" xml:space="preserve">
+    <value>Заказ поступает</value>
+  </data>
+  <data name="Marketing.TrendyolGoPage.Step2Text" xml:space="preserve">
+    <value>По умолчанию Wasla проверяет заказы вашего магазина каждые 30 секунд. Новый заказ появляется на живом экране как «Новый», со звуком и подсветкой.</value>
+  </data>
+  <data name="Marketing.TrendyolGoPage.Step3Title" xml:space="preserve">
+    <value>Подтвердите или отклоните</value>
+  </data>
+  <data name="Marketing.TrendyolGoPage.Step3Text" xml:space="preserve">
+    <value>Подтверждённый заказ переходит в подготовку, и Trendyol GO получает об этом уведомление. При отклонении вы выбираете одну из причин, которые Trendyol GO задаёт для ресторанов: проблема с поставкой, магазин закрыт, заказ невозможно приготовить или путаница с заказом.</value>
+  </data>
+  <data name="Marketing.TrendyolGoPage.Step4Title" xml:space="preserve">
+    <value>Отметьте готовность</value>
+  </data>
+  <data name="Marketing.TrendyolGoPage.Step4Text" xml:space="preserve">
+    <value>Когда заказ готов, вы нажимаете «Отметить готовность». Получение заказа курьером и доставка приходят из Trendyol GO и обновляются на экране сами.</value>
+  </data>
+  <data name="Marketing.TrendyolGoPage.Feature1" xml:space="preserve">
+    <value>Автоматически подтверждать подходящие заказы (включается и выключается в настройках)</value>
+  </data>
+  <data name="Marketing.TrendyolGoPage.Feature2" xml:space="preserve">
+    <value>Печатать чек автоматически при подтверждении или только вручную</value>
+  </data>
+  <data name="Marketing.TrendyolGoPage.Feature3" xml:space="preserve">
+    <value>Если вы подтвердите заказ в панели платформы, Wasla увидит это при следующей проверке и поступит по вашей настройке чека</value>
+  </data>
+  <data name="Marketing.TrendyolGoPage.Feature4" xml:space="preserve">
+    <value>Искать заказы Trendyol GO и строить по ним отчёты вместе с заказами за другие дни</value>
+  </data>
+  <data name="Marketing.TrendyolGoPage.Setup" xml:space="preserve">
+    <value>К одному аккаунту ресторана подключается один магазин Trendyol GO. Данные магазина потом обновляются в том же соединении. Прежние заказы в новый магазин не переносятся.</value>
+  </data>
+  <data name="Marketing.TrendyolGoPage.Faq1Question" xml:space="preserve">
+    <value>Как быстро поступают заказы?</value>
+  </data>
+  <data name="Marketing.TrendyolGoPage.Faq1Answer" xml:space="preserve">
+    <value>По умолчанию Wasla проверяет соединение каждые 30 секунд. Мгновенных уведомлений (webhook) от Trendyol GO мы не получаем.</value>
+  </data>
+  <data name="Marketing.TrendyolGoPage.Faq2Question" xml:space="preserve">
+    <value>Я доставляю своими курьерами. Подойдёт ли это мне?</value>
+  </data>
+  <data name="Marketing.TrendyolGoPage.Faq2Answer" xml:space="preserve">
+    <value>Пока мы поддерживаем только заказы, которые доставляют курьеры Trendyol GO.</value>
+  </data>
+  <data name="Marketing.TrendyolGoPage.Faq3Question" xml:space="preserve">
+    <value>У меня несколько магазинов Trendyol GO.</value>
+  </data>
+  <data name="Marketing.TrendyolGoPage.Faq3Answer" xml:space="preserve">
+    <value>К каждому аккаунту ресторана подключается один магазин. Каждый филиал работает в своём аккаунте Wasla.</value>
+  </data>
+  <data name="Marketing.TrendyolGoPage.Faq4Question" xml:space="preserve">
+    <value>Получает ли Trendyol GO причину отклонения заказа?</value>
+  </data>
+  <data name="Marketing.TrendyolGoPage.Faq4Answer" xml:space="preserve">
+    <value>Да, вместе с выбранной причиной. Отклонение без причины не отправляется.</value>
+  </data>
+  <data name="Marketing.TrendyolGoPage.Faq5Question" xml:space="preserve">
+    <value>Что происходит с заказами, которые поступили, пока Wasla была недоступна?</value>
+  </data>
+  <data name="Marketing.TrendyolGoPage.Faq5Answer" xml:space="preserve">
+    <value>Когда соединение снова работает, Wasla подтягивает заказы за этот промежуток.</value>
+  </data>
+  <data name="Marketing.ReceiptPrintingPage.MetaTitle" xml:space="preserve">
+    <value>Автоматическая печать чеков заказов | Wasla Print Bridge</value>
+  </data>
+  <data name="Marketing.ReceiptPrintingPage.MetaDescription" xml:space="preserve">
+    <value>Чек каждого подтверждённого заказа уходит на кухонный принтер через Wasla Print Bridge на компьютере с Windows. Число копий, язык и содержание выбираете вы.</value>
+  </data>
+  <data name="Marketing.ReceiptPrintingPage.Name" xml:space="preserve">
+    <value>Автоматическая печать чеков</value>
+  </data>
+  <data name="Marketing.ReceiptPrintingPage.Title" xml:space="preserve">
+    <value>Подтверждённый заказ — на кухонном принтере.</value>
+  </data>
+  <data name="Marketing.ReceiptPrintingPage.Lead" xml:space="preserve">
+    <value>Wasla Print Bridge — приложение для компьютера с Windows в вашем ресторане. Оно ставит в очередь чек каждого заказа, подтверждённого в Wasla, и отправляет его на чековый принтер, подключённый к компьютеру. Открывать окно печати в браузере для этого не нужно.</value>
+  </data>
+  <data name="Marketing.ReceiptPrintingPage.Step1Title" xml:space="preserve">
+    <value>Установите</value>
+  </data>
+  <data name="Marketing.ReceiptPrintingPage.Step1Text" xml:space="preserve">
+    <value>Скачайте установщик на странице Print Bridge в панели Wasla и установите его на компьютер с Windows.</value>
+  </data>
+  <data name="Marketing.ReceiptPrintingPage.Step2Title" xml:space="preserve">
+    <value>Подключите</value>
+  </data>
+  <data name="Marketing.ReceiptPrintingPage.Step2Text" xml:space="preserve">
+    <value>Откройте ссылку настройки из панели — Print Bridge подключится к вашему ресторану.</value>
+  </data>
+  <data name="Marketing.ReceiptPrintingPage.Step3Title" xml:space="preserve">
+    <value>Проверьте</value>
+  </data>
+  <data name="Marketing.ReceiptPrintingPage.Step3Text" xml:space="preserve">
+    <value>Выберите принтер и напечатайте пробный чек.</value>
+  </data>
+  <data name="Marketing.ReceiptPrintingPage.Step4Title" xml:space="preserve">
+    <value>Печатайте</value>
+  </data>
+  <data name="Marketing.ReceiptPrintingPage.Step4Text" xml:space="preserve">
+    <value>Когда заказ подтверждён, чек автоматически встаёт в очередь и отправляется на принтер. Его статус видно в панели.</value>
+  </data>
+  <data name="Marketing.ReceiptPrintingPage.Feature1" xml:space="preserve">
+    <value>Выбрать, создаётся ли чек автоматически при подтверждении или только вручную</value>
+  </data>
+  <data name="Marketing.ReceiptPrintingPage.Feature2" xml:space="preserve">
+    <value>Печатать от 1 до 3 копий</value>
+  </data>
+  <data name="Marketing.ReceiptPrintingPage.Feature3" xml:space="preserve">
+    <value>Выбрать язык чека: турецкий, английский, арабский или русский</value>
+  </data>
+  <data name="Marketing.ReceiptPrintingPage.Feature4" xml:space="preserve">
+    <value>Показывать или скрывать строки с именем клиента, телефоном, адресом, примечаниями к блюдам и способом оплаты; добавлять текст вверху и внизу чека</value>
+  </data>
+  <data name="Marketing.ReceiptPrintingPage.Feature5" xml:space="preserve">
+    <value>При необходимости перепечатать чек вручную</value>
+  </data>
+  <data name="Marketing.ReceiptPrintingPage.Feature6" xml:space="preserve">
+    <value>Включить автоматическую обрезку на принтерах ESC/POS с резаком</value>
+  </data>
+  <data name="Marketing.ReceiptPrintingPage.Setup" xml:space="preserve">
+    <value>Print Bridge состоит из двух частей: службы Windows, которая печатает чеки и сама запускается вместе с Windows, и приложения в области уведомлений на панели задач. Закрытие окна приложения или самого приложения печать не останавливает — её останавливает только кнопка остановки в приложении. Чек печатается в макете шириной 32 символа для бумаги 58 мм.</value>
+  </data>
+  <data name="Marketing.ReceiptPrintingPage.Faq1Question" xml:space="preserve">
+    <value>С какими принтерами он работает?</value>
+  </data>
+  <data name="Marketing.ReceiptPrintingPage.Faq1Answer" xml:space="preserve">
+    <value>С термопринтерами чеков, установленными в Windows и принимающими необработанный текст (RAW). Для автоматической обрезки нужен принтер с резаком, понимающий команды ESC/POS.</value>
+  </data>
+  <data name="Marketing.ReceiptPrintingPage.Faq2Question" xml:space="preserve">
+    <value>В панели написано «Отправлено на принтер». Чек напечатан?</value>
+  </data>
+  <data name="Marketing.ReceiptPrintingPage.Faq2Answer" xml:space="preserve">
+    <value>Это значит, что Windows передала чек принтеру. Не каждый принтер сообщает Windows, что закончилась бумага или открыта крышка, поэтому мы не можем гарантировать, что чек вышел на бумаге.</value>
+  </data>
+  <data name="Marketing.ReceiptPrintingPage.Faq3Question" xml:space="preserve">
+    <value>Что происходит с чеками заказов, подтверждённых, пока компьютер выключен?</value>
+  </data>
+  <data name="Marketing.ReceiptPrintingPage.Faq3Answer" xml:space="preserve">
+    <value>Чек ждёт в очереди и печатается, когда Print Bridge снова заработает.</value>
+  </data>
+  <data name="Marketing.ReceiptPrintingPage.Faq4Question" xml:space="preserve">
+    <value>Может ли чек одного заказа напечататься дважды?</value>
+  </data>
+  <data name="Marketing.ReceiptPrintingPage.Faq4Answer" xml:space="preserve">
+    <value>Пока чек заказа печатается, Wasla не создаёт для этого заказа второй. Чек с неясным результатом автоматически не повторяется — приложение показывает его как «Требует проверки».</value>
+  </data>
+  <data name="Marketing.ReceiptPrintingPage.Faq5Question" xml:space="preserve">
+    <value>Работает ли он на Mac или Linux?</value>
+  </data>
+  <data name="Marketing.ReceiptPrintingPage.Faq5Answer" xml:space="preserve">
+    <value>Нет, Print Bridge работает только в Windows.</value>
+  </data>
+  <data name="Marketing.OrderManagementPage.MetaTitle" xml:space="preserve">
+    <value>Программа для управления заказами ресторана | Wasla Orders</value>
+  </data>
+  <data name="Marketing.OrderManagementPage.MetaDescription" xml:space="preserve">
+    <value>Управляйте онлайн-заказами в одном потоке на живом экране: виды «Доска», «Список» и «Фокус», звуковые оповещения, доступ по ролям, история заказов и отчёты.</value>
+  </data>
+  <data name="Marketing.OrderManagementPage.Name" xml:space="preserve">
+    <value>Управление заказами</value>
+  </data>
+  <data name="Marketing.OrderManagementPage.Title" xml:space="preserve">
+    <value>Единый кухонный поток для онлайн-заказов.</value>
+  </data>
+  <data name="Marketing.OrderManagementPage.Lead" xml:space="preserve">
+    <value>Wasla Orders выстраивает онлайн-заказы под ежедневный ритм ресторана. Кухня работает на живом экране, история заказов и поиск — на странице «Заказы», сводки — в «Отчётах». Экраны не мешают друг другу.</value>
+  </data>
+  <data name="Marketing.OrderManagementPage.Step1Title" xml:space="preserve">
+    <value>Подключите</value>
+  </data>
+  <data name="Marketing.OrderManagementPage.Step1Text" xml:space="preserve">
+    <value>Настройте соединение с платформой (Trendyol GO Yemek и Yemeksepeti).</value>
+  </data>
+  <data name="Marketing.OrderManagementPage.Step2Title" xml:space="preserve">
+    <value>Следите</value>
+  </data>
+  <data name="Marketing.OrderManagementPage.Step2Text" xml:space="preserve">
+    <value>Заказы движутся по колонкам живого экрана: «Новый», «Подготовка», «Готовый», «В пути» и «Завершённые».</value>
+  </data>
+  <data name="Marketing.OrderManagementPage.Step3Title" xml:space="preserve">
+    <value>Готовьте</value>
+  </data>
+  <data name="Marketing.OrderManagementPage.Step3Text" xml:space="preserve">
+    <value>Команда подтверждает заказ, готовит его и отмечает готовность.</value>
+  </data>
+  <data name="Marketing.OrderManagementPage.Step4Title" xml:space="preserve">
+    <value>Подведите итоги</value>
+  </data>
+  <data name="Marketing.OrderManagementPage.Step4Text" xml:space="preserve">
+    <value>В конце дня ищите заказы на странице «Заказы» и смотрите сводку в «Отчётах».</value>
+  </data>
+  <data name="Marketing.OrderManagementPage.Feature1" xml:space="preserve">
+    <value>Переключаться между видами «Доска», «Список» и «Фокус»</value>
+  </data>
+  <data name="Marketing.OrderManagementPage.Feature2" xml:space="preserve">
+    <value>Получать звук, подсветку и, по желанию, уведомление браузера о новом заказе</value>
+  </data>
+  <data name="Marketing.OrderManagementPage.Feature3" xml:space="preserve">
+    <value>Видеть вверху экрана, исправно ли соединение с платформой</value>
+  </data>
+  <data name="Marketing.OrderManagementPage.Feature4" xml:space="preserve">
+    <value>Назначать команде роли: владелец, менеджер, кухня, кассир, наблюдатель</value>
+  </data>
+  <data name="Marketing.OrderManagementPage.Feature5" xml:space="preserve">
+    <value>Включать и выключать синхронизацию заказов, автоподтверждение и автоматический чек независимо друг от друга</value>
+  </data>
+  <data name="Marketing.OrderManagementPage.Feature6" xml:space="preserve">
+    <value>Пользоваться интерфейсом на турецком, английском, арабском или русском</value>
+  </data>
+  <data name="Marketing.OrderManagementPage.Setup" xml:space="preserve">
+    <value>Достаточно современного браузера. Живой экран остаётся открытым на компьютере, планшете или экране на кухне.</value>
+  </data>
+  <data name="Marketing.OrderManagementPage.Faq1Question" xml:space="preserve">
+    <value>Какие платформы можно подключить?</value>
+  </data>
+  <data name="Marketing.OrderManagementPage.Faq1Answer" xml:space="preserve">
+    <value>Trendyol GO Yemek и Yemeksepeti.</value>
+  </data>
+  <data name="Marketing.OrderManagementPage.Faq2Question" xml:space="preserve">
+    <value>У меня несколько филиалов.</value>
+  </data>
+  <data name="Marketing.OrderManagementPage.Faq2Answer" xml:space="preserve">
+    <value>Каждый филиал работает в своём аккаунте ресторана в Wasla. Вида, объединяющего филиалы в одной панели, пока нет.</value>
+  </data>
+  <data name="Marketing.OrderManagementPage.Faq3Question" xml:space="preserve">
+    <value>Может ли сотрудник кухни менять настройки?</value>
+  </data>
+  <data name="Marketing.OrderManagementPage.Faq3Answer" xml:space="preserve">
+    <value>Нет. Роль «Кухня» видит и обрабатывает заказы, а настройки ресторана меняет владелец.</value>
+  </data>
+  <data name="Marketing.OrderManagementPage.Faq4Question" xml:space="preserve">
+    <value>Это POS-система?</value>
+  </data>
+  <data name="Marketing.OrderManagementPage.Faq4Answer" xml:space="preserve">
+    <value>Нет. Wasla Orders — для онлайн-заказов. Wasla POS для столов и кассы — отдельный продукт, он ещё в разработке.</value>
+  </data>
+  <data name="Marketing.OrderManagementPage.Faq5Question" xml:space="preserve">
+    <value>Что будет, если пропадёт интернет?</value>
+  </data>
+  <data name="Marketing.OrderManagementPage.Faq5Answer" xml:space="preserve">
+    <value>Заказы получает Wasla, а не устройство в вашем ресторане. Когда связь восстановится, живой экран снова прочитает текущее состояние и покажет заказы, пришедшие за это время.</value>
+  </data>
+  <data name="Marketing.Home.YemeksepetiLink" xml:space="preserve">
+    <value>Как работает интеграция с Yemeksepeti</value>
+  </data>
+  <data name="Marketing.YemeksepetiPage.MetaTitle" xml:space="preserve">
+    <value>Интеграция с Yemeksepeti: управление заказами и чеки | Wasla</value>
+  </data>
+  <data name="Marketing.YemeksepetiPage.MetaDescription" xml:space="preserve">
+    <value>Принимайте заказы Yemeksepeti на живом экране Wasla Orders, подтверждайте и готовьте их вместе с командой и получайте чек подтверждённого заказа на кухонном принтере.</value>
+  </data>
+  <data name="Marketing.YemeksepetiPage.Name" xml:space="preserve">
+    <value>Интеграция с Yemeksepeti</value>
+  </data>
+  <data name="Marketing.YemeksepetiPage.Title" xml:space="preserve">
+    <value>Заказы Yemeksepeti — в ритме вашей кухни.</value>
+  </data>
+  <data name="Marketing.YemeksepetiPage.Lead" xml:space="preserve">
+    <value>Заказы из Yemeksepeti собираются в Wasla Orders на том же живом экране, что и заказы с других ваших платформ. Команда подтверждает и готовит их здесь, а чек подтверждённого заказа выходит из кухонного принтера через Wasla Print Bridge.</value>
+  </data>
+  <data name="Marketing.YemeksepetiPage.Step1Title" xml:space="preserve">
+    <value>Подключите магазин</value>
+  </data>
+  <data name="Marketing.YemeksepetiPage.Step1Text" xml:space="preserve">
+    <value>Введите данные вашего магазина Yemeksepeti на странице «Соединения платформы» в Wasla.</value>
+  </data>
+  <data name="Marketing.YemeksepetiPage.Step2Title" xml:space="preserve">
+    <value>Заказ появляется на экране</value>
+  </data>
+  <data name="Marketing.YemeksepetiPage.Step2Text" xml:space="preserve">
+    <value>Новый заказ Yemeksepeti появляется на живом экране как «Новый».</value>
+  </data>
+  <data name="Marketing.YemeksepetiPage.Step3Title" xml:space="preserve">
+    <value>Подтвердите и готовьте</value>
+  </data>
+  <data name="Marketing.YemeksepetiPage.Step3Text" xml:space="preserve">
+    <value>Команда подтверждает заказ, и он переходит в колонку подготовки.</value>
+  </data>
+  <data name="Marketing.YemeksepetiPage.Step4Title" xml:space="preserve">
+    <value>Чек на кухне</value>
+  </data>
+  <data name="Marketing.YemeksepetiPage.Step4Text" xml:space="preserve">
+    <value>Если настройка чека включена, чек подтверждённого заказа отправляется на принтер через Print Bridge.</value>
+  </data>
+  <data name="Marketing.YemeksepetiPage.Feature1" xml:space="preserve">
+    <value>Видеть заказы Yemeksepeti и Trendyol GO на одном экране; на каждой карточке указано, с какой платформы пришёл заказ</value>
+  </data>
+  <data name="Marketing.YemeksepetiPage.Feature2" xml:space="preserve">
+    <value>Искать заказы Yemeksepeti в общей истории с другими заказами и видеть их в отчётах</value>
+  </data>
+  <data name="Marketing.YemeksepetiPage.Feature3" xml:space="preserve">
+    <value>Выбрать, печатается ли чек автоматически при подтверждении или только вручную; задать число копий и содержание чека</value>
+  </data>
+  <data name="Marketing.YemeksepetiPage.Feature4" xml:space="preserve">
+    <value>С помощью ролей определить, кто в команде обрабатывает заказы, а кто меняет настройки</value>
+  </data>
+  <data name="Marketing.YemeksepetiPage.Setup" xml:space="preserve">
+    <value>К одному аккаунту ресторана подключается один магазин Yemeksepeti. Данные магазина потом обновляются в том же соединении. Если у вас несколько филиалов, каждый работает в своём аккаунте Wasla.</value>
+  </data>
+  <data name="Marketing.YemeksepetiPage.Faq1Question" xml:space="preserve">
+    <value>Можно ли видеть заказы Yemeksepeti и Trendyol GO на одном экране?</value>
+  </data>
+  <data name="Marketing.YemeksepetiPage.Faq1Answer" xml:space="preserve">
+    <value>Да. Заказы обеих платформ идут по одним и тем же колонкам одного живого экрана, а на карточке указано название платформы.</value>
+  </data>
+  <data name="Marketing.YemeksepetiPage.Faq2Question" xml:space="preserve">
+    <value>Как печатается чек заказа Yemeksepeti?</value>
+  </data>
+  <data name="Marketing.YemeksepetiPage.Faq2Answer" xml:space="preserve">
+    <value>Через Wasla Print Bridge, установленный на компьютер с Windows на кухне. Чек печатается сам при подтверждении или вручную, когда вам нужно.</value>
+  </data>
+  <data name="Marketing.YemeksepetiPage.Faq3Question" xml:space="preserve">
+    <value>Где найти прошлые заказы Yemeksepeti?</value>
+  </data>
+  <data name="Marketing.YemeksepetiPage.Faq3Answer" xml:space="preserve">
+    <value>На странице «Заказы»: там можно искать по платформе, статусу и дате.</value>
+  </data>
+  <data name="Marketing.YemeksepetiPage.Faq4Question" xml:space="preserve">
+    <value>У меня несколько магазинов Yemeksepeti.</value>
+  </data>
+  <data name="Marketing.YemeksepetiPage.Faq4Answer" xml:space="preserve">
+    <value>К каждому аккаунту ресторана подключается один магазин; каждый филиал работает в своём аккаунте Wasla.</value>
+  </data>
 </root>

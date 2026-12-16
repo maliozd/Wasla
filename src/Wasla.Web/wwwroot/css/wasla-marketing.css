@@ -3531,6 +3531,108 @@
   .wm-contact__direct { grid-area: direct; }
 }
 
+/* ---------- Integration and feature pages (_MarketingTopicPage; built from the homepage's type, steps and checks) ---------- */
+
+.wm-topic-hero__copy {
+  max-inline-size: 760px;
+}
+
+.wm-topic__heading {
+  margin-block-end: clamp(24px, 1rem + 1.5vw, 40px);
+}
+
+.wm-topic-steps {
+  display: grid;
+  gap: 32px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.wm-topic-step {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-block-start: 20px;
+  border-block-start: 1px solid var(--wm-border);
+}
+
+.wm-topic-step .wm-step__title {
+  font-size: 1.375rem;
+  line-height: 28px;
+}
+
+.wm-topic-split {
+  display: grid;
+  gap: 56px;
+}
+
+.wm-topic-faq {
+  display: grid;
+  gap: 0 48px;
+}
+
+.wm-topic-faq__item {
+  display: grid;
+  gap: 8px;
+  padding-block: 20px;
+  border-block-start: 1px solid var(--wm-border);
+}
+
+.wm-topic-faq__item .wm-body-m {
+  margin: 0;
+  color: var(--wm-text-body);
+}
+
+.wm-topic-related {
+  padding-block: 48px;
+}
+
+/* Links from the homepage's sections to these pages: a row of text buttons under the section's copy. */
+.wm-topic-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  margin: 24px 0 0;
+}
+
+/* The platforms copy already spaces its children with a flex gap. */
+.wm-platforms__copy .wm-topic-links {
+  margin-block-start: 0;
+}
+
+.wm-topic-related__list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media (min-width: 768px) {
+  .wm-topic-steps {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .wm-topic-faq {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1200px) {
+  .wm-topic-steps {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 992px) {
+  .wm-topic-split {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 80px;
+  }
+}
+
 /* ---------- Legal pages (Aydınlatma Metni) ---------- */
 
 .wm-legal {
