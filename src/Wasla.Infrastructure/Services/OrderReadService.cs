@@ -233,10 +233,16 @@ public sealed class OrderReadService : IOrderReadService
                 o.TotalAmount,
                 o.ChangeVersion,
                 AutoApproveUnconfirmed = o.AutoApproveState == OrderAutoApproveState.Unconfirmed,
-                // OrderItemOrdering's order: provider position, stored time, Id.
+                // OrderItemOrdering's order: provider position, stored time, Id; the same for each item's options.
                 Items = o.Items
                     .OrderBy(i => i.Sequence).ThenBy(i => i.CreatedAt).ThenBy(i => i.Id)
-                    .Select(i => new LiveScreenLineItemDto(i.ProductName, i.Quantity, i.Notes))
+                    .Select(i => new LiveScreenLineItemDto(i.ProductName, i.Quantity, i.Notes)
+                    {
+                        Options = i.Options
+                            .OrderBy(op => op.Sequence).ThenBy(op => op.CreatedAt).ThenBy(op => op.Id)
+                            .Select(op => op.Name)
+                            .ToList()
+                    })
                     .ToList()
             })
             .ToListAsync(ct);

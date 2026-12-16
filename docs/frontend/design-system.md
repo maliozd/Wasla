@@ -223,6 +223,17 @@ Rules:
 
 Test: `PlatformBranchCardBrowserTests.WhatIsSelected_TakesTheSelectionColour_AndTheStateSitsInItsOwnColour` (Turkish and Arabic light at 1,440 px, Turkish dark at 390 px; open with its pulse and with reduced motion, closed and result uncertain).
 
+## Live Screen Board (B2 + 3+2)
+
+**Owns:** the look of the Live Screen's Board and its order card, from the Figma file *Wasla*, page "Canlı Ekran · Açık tema alternatifleri": the main Board and the final card (`2687:10436`), the late card examples (`2693:11228`) and the move from On the way to the order's details (`2692:11351`), chosen by the owner on 2026-12-16 (palette B2, layout 3+2). Behaviour is in [../orders/live-screen.md](../orders/live-screen.md#views-board-list-focus).
+
+- **Where.** The Board section of `wasla-live-screen.css`, every colour a `--lv-*` token set on `.wasla-live-screen-page` with a dark value in its dark block; `wasla-theme.css` keeps the grid (three working columns at least 18rem and the summaries) and the shared card base.
+- **New cards.** A New card carries the soft tint of the user's highlight colour, B2 amber by default (`#FFF6E3`, edge `#E3CB92`; dark: `--wasla-status-new` at 14 % of the card surface). The arrival effect uses the colour's strong tone (`#FBE7B8` for the amber) and a ring of it. The tint is a layer under the card's content (`::before`) and the ring the card's outline, because the dark theme forces every card's own background and shadow; the edge keeps its colour there too. The tones (`--lv-new-*`) and the arrival keyframes are in `site.css` and a custom colour's tones come from `orders-new-order-tones.js`, because the notification settings preview shows the same two cards: one arriving with the chosen effect and one waiting for approval. The colour choices show each colour's arrival tone on a light card; the stored default "yellow" is the B2 amber.
+- **Card.** The waiting time sits in a chip (`--lv-chip`); Late is a warning icon and the word under the time on a soft red (`#FCE9E6` / `#A8321F`), never colour alone. A quantity of 2 or more is a dark chip (`#2A2A28` with white text; in dark mode a lighter stone, `#6B6257`, so no light surface appears). The order note is a quiet box with an amber bar (`#F7F6F2`, `#B07A0C`, label `#7A5300`; dark keeps the earlier warm note). Approve is the night success green `#2E7A50` in both themes; Mark ready is graphite (`#2A2A28` with white text; in dark mode the night palette's action orange `--wasla-action`, like every primary button there); Reject keeps its soft red. Every button is at least 44 px tall and Details is 14 px text.
+- **Summaries.** On the way and Completed are bordered boxes with the status band of their column as heading and one line per order; the chevron turns toward the reading direction's end when closed and the line's chevron is mirrored in Arabic.
+
+Test: `LiveScreenBoardBrowserTests` (Turkish and Russian at 1,440 and 1,920 px, Arabic, dark and 390 px, and the settings preview measured against a real arriving order in both themes, default and saved custom colour; screenshots with `WASLA_TEST_SCREENSHOTS`) and the Board card tests of `Orders/live-screen-coordinator.test.js`.
+
 ## Typography
 
 - System / local font stacks. Do not add a font CDN.

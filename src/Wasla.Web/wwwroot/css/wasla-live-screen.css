@@ -3,8 +3,8 @@
  *
  * One look for the three views of the same orders: a single header bar (restaurant, sync state, F11 hint, view
  * switch, settings gear, Wasla logo), an inline summary row, and the same status treatment everywhere: a status
- * stripe on the order's leading edge, the existing status badge and the status-tinted group headers. Board cards keep
- * the canonical height from wasla-theme.css; this file only arranges what is inside them. Selectors start at the page
+ * stripe on the order's leading edge, the existing status badge and the status-tinted group headers. The Board's grid
+ * is in wasla-theme.css; this file draws its cards and summaries (B2 + 3+2). Selectors start at the page
  * root (.wasla-live-screen-page) so they win over the shared theme rules without !important. Logical properties keep
  * Arabic right to left.
  */
@@ -18,6 +18,23 @@
   --lv-radius: .625rem;
   --lv-gutter: 1rem;
   --lv-stripe: 3px;
+  --lv-chip: color-mix(in srgb, var(--wasla-border, #e5e7eb) 45%, var(--lv-surface));
+  /* Board card (B2): the quantity chip, the order note, Late, Approve and Mark ready. */
+  --lv-qty-bg: #2a2a28;
+  --lv-qty-ink: #fff;
+  --lv-note-bg: #f7f6f2;
+  --lv-note-bar: #b07a0c;
+  --lv-note-label: #7a5300;
+  --lv-late-bg: #fce9e6;
+  --lv-late-ink: #a8321f;
+  --lv-approve: #2e7a50;
+  --lv-approve-hover: #276843;
+  --lv-approve-ink: #fff;
+  --lv-ready: #2a2a28;
+  --lv-ready-hover: #3d3d3a;
+  --lv-ready-ink: #fff;
+  /* The New-order tones (--lv-new-pale, -edge, -strong and -ring) and the arrival effect's keyframes are in site.css:
+     the notification settings preview shows them too. */
 }
 
 /* ---------------------------------------------------------------------------------------------------------------
@@ -425,7 +442,10 @@ body.wasla-orders-live-display .wasla-live-screen-page .wasla-live-display-heade
 }
 
 /* ---------------------------------------------------------------------------------------------------------------
-   Board: five 15rem columns (wasla-theme.css) that fit a 1440 px screen; cards in fixed regions.
+   Board (3+2, B2, 2026-12-16): three working columns and the On the way and Completed summaries (the grid is in
+   wasla-theme.css). The card follows the approved Figma card (2687:10436): the waiting time and the code, the products
+   with their options and notes, the order note, then the total, Details and the next action at the bottom. Cards grow
+   with their content; a long order lists up to eight products and "+N".
    --------------------------------------------------------------------------------------------------------------- */
 .wasla-live-screen-page .wasla-live-board { padding: 0 0 .75rem; }
 
@@ -436,56 +456,117 @@ body.wasla-orders-live-display .wasla-live-screen-page .wasla-live-display-heade
   border-radius: var(--lv-radius);
   border-color: var(--lv-line);
   box-shadow: 0 1px 2px rgba(16, 24, 40, .04);
+  /* Cards differ in height now, so a size guessed for off-screen cards (content-visibility) would move the column
+     under the pointer as they scroll in. A column renders at most one page of cards (WAS-5), so each is laid out. */
+  content-visibility: visible;
 }
 
-/* Identity on top, then the note and the product preview, the order's actions, and the total with Details on the
-   bottom edge of every card, whichever status it has. */
+/* A New order keeps a soft tint of the highlight colour (the B2 amber unless the user chose another) until it is
+   approved or rejected, whether it arrived now or was already waiting when the page opened. The tint is a layer under
+   the card's content (the dark theme forces every card's own background), and the leading edge keeps the status
+   stripe. */
+.wasla-live-screen-page .wasla-live-board .wasla-live-screen-card[data-live-layout="board"] {
+  position: relative;
+  isolation: isolate;
+}
+.wasla-live-screen-page .wasla-live-board .wasla-live-screen-card[data-live-layout="board"][data-order-status="New"] {
+  border-block-color: var(--lv-new-edge);
+  border-inline-end-color: var(--lv-new-edge);
+}
+.wasla-live-screen-page .wasla-live-board .wasla-live-screen-card[data-live-layout="board"][data-order-status="New"]::before,
+.wasla-live-screen-page .wasla-live-board .wasla-live-screen-card[data-live-layout="board"].order-row-new::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--lv-new-pale);
+  pointer-events: none;
+}
+
 .wasla-live-screen-page .wasla-live-board .wasla-live-screen-card[data-live-layout="board"] > .orders-card-body {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  grid-template-rows: auto auto minmax(0, 1fr) auto auto;
-  grid-template-areas:
-    "identity identity"
-    "note note"
-    "items items"
-    "actions actions"
-    "total details";
-  gap: 0;
-  padding: .625rem .75rem .625rem;
-}
-
-.wasla-live-screen-page .wasla-live-board .wasla-live-card__identity { grid-area: identity; gap: .3rem; }
-.wasla-live-screen-page .wasla-live-board .wasla-live-board-order-note { grid-area: note; margin-block-start: .5rem; }
-.wasla-live-screen-page .wasla-live-board .wasla-live-board-items { grid-area: items; margin-block-start: .5rem; }
-.wasla-live-screen-page .wasla-live-board .orders-card-actions { display: contents; }
-.wasla-live-screen-page .wasla-live-board .wasla-orders-actions {
-  grid-area: actions;
   display: flex;
-  gap: .375rem;
-  margin-block-start: .5rem;
-}
-.wasla-live-screen-page .wasla-live-board .wasla-orders-actions[hidden] { display: none; }
-.wasla-live-screen-page .wasla-live-board .wasla-live-card__secondary {
-  grid-area: total;
-  align-self: center;
-  justify-content: flex-start;
-  margin-block-start: .5rem;
-}
-.wasla-live-screen-page .wasla-live-board .wasla-live-screen-card__details {
-  grid-area: details;
-  align-self: center;
-  margin-block-start: .5rem;
+  flex-direction: column;
+  gap: .625rem;
+  padding: .75rem .875rem;
 }
 
-/* Platform, status and elapsed time stay on one line, so the code sits at the same height on every card. A status
-   that does not fit ends in an ellipsis (its full text is the tooltip); the elapsed time never moves. */
+/* Head: how long the order has waited, its code, and the platform at the end. */
+.wasla-live-screen-page .wasla-live-board .wasla-live-card__identity { display: block; }
 .wasla-live-screen-page .wasla-live-board .wasla-live-card__head {
+  display: flex;
   flex-wrap: nowrap;
-  gap: .35rem;
+  align-items: center;
+  gap: .625rem;
   min-width: 0;
 }
-.wasla-live-screen-page .wasla-live-board .wasla-live-card__head { block-size: 1.625rem; align-items: center; }
-.wasla-live-screen-page .wasla-live-board .wasla-live-card__head > .orders-card-platform { flex: 0 0 auto; display: inline-flex; }
+.wasla-live-screen-page .wasla-live-board .wasla-live-card__head > .orders-card-platform {
+  display: inline-flex;
+  flex: 0 0 auto;
+  margin-inline-start: auto;
+}
+.wasla-live-screen-page .wasla-live-board .wasla-live-card__head .wasla-orders-new-badge { flex: 0 0 auto; }
+
+.wasla-live-screen-page .wasla-live-board .wasla-live-card__wait {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: .3125rem;
+  min-block-size: 2rem;
+  padding: .25rem .625rem .25rem .5rem;
+  border-radius: .5rem;
+  background: var(--lv-chip);
+  color: var(--wasla-text, #212529);
+}
+.wasla-live-screen-page .wasla-live-board .wasla-live-card__wait-icon { font-size: 1.125rem; line-height: 1; }
+.wasla-live-screen-page .wasla-live-board .wasla-live-card__wait-text {
+  display: inline-flex;
+  flex-direction: column;
+  line-height: 1.25;
+}
+.wasla-live-screen-page .wasla-live-board .wasla-live-card__wait .wasla-live-screen-card__elapsed {
+  margin: 0;
+  color: inherit;
+  font-size: 1.0625rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+/* Late (once a limit exists): a warning icon and "Late" under the time, so it does not depend on colour alone. */
+.wasla-live-screen-page .wasla-live-board .wasla-live-card__late {
+  font-size: .875rem;
+  font-weight: 700;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+.wasla-live-screen-page .wasla-live-board .wasla-live-card__late[hidden] { display: none; }
+.wasla-live-screen-page .wasla-live-board .wasla-live-card__wait[data-late="true"] {
+  padding-block: .1875rem;
+  background: var(--lv-late-bg);
+  color: var(--lv-late-ink);
+}
+
+.wasla-live-screen-page .wasla-live-board .wasla-live-screen-card__code {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -.005em;
+}
+
+/* One line: a very long code ends in an ellipsis (its title and the details show it whole). */
+.wasla-live-screen-page .wasla-live-board .wasla-live-screen-card__code > * {
+  display: block;
+  overflow: hidden;
+  color: inherit;
+  text-decoration: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wasla-live-screen-page .wasla-live-board .wasla-live-screen-card__code a:hover { text-decoration: underline; }
 
 /* Platform wordmarks at the Focus queue's size, so every platform gives the head the same height. */
 .wasla-live-screen-page .wasla-live-board .platform-badge {
@@ -510,120 +591,389 @@ body.wasla-orders-live-display .wasla-live-screen-page .wasla-live-display-heade
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.wasla-live-screen-page .wasla-live-board .wasla-live-card__head .wasla-live-screen-card__elapsed { flex: 0 0 auto; }
 
 /* In a column that holds one status, the card's status badge only repeats the column heading (and the stripe), so it
-   is not drawn there; Completed keeps it, because it tells orders apart. */
+   is not drawn there; the practice order's card in a summary keeps it. */
 .wasla-live-screen-page .wasla-live-board__column[data-board-column="new"] .wasla-live-card__head [data-status-badge],
 .wasla-live-screen-page .wasla-live-board__column[data-board-column="preparing"] .wasla-live-card__head [data-status-badge],
-.wasla-live-screen-page .wasla-live-board__column[data-board-column="ready"] .wasla-live-card__head [data-status-badge],
-.wasla-live-screen-page .wasla-live-board__column[data-board-column="on-the-way"] .wasla-live-card__head [data-status-badge] {
+.wasla-live-screen-page .wasla-live-board__column[data-board-column="ready"] .wasla-live-card__head [data-status-badge] {
   display: none;
 }
 
-.wasla-live-screen-page .wasla-live-board .wasla-live-screen-card__elapsed {
-  font-size: .8125rem;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
+/* Products: the quantity in its own column (a dark chip from 2), the name, and the item's options and note under it. */
+.wasla-live-screen-page .wasla-live-board .wasla-live-board-items { display: flex; flex-direction: column; }
+.wasla-live-screen-page .wasla-live-board .wasla-live-screen-card__items {
+  display: flex;
+  flex-direction: column;
+  gap: .375rem;
+  margin: 0;
 }
-
-.wasla-live-screen-page .wasla-live-board .wasla-live-screen-card__code {
-  min-width: 0;
+.wasla-live-screen-page .wasla-live-board .wasla-live-screen-card__item {
+  display: grid;
+  grid-template-columns: 2.5rem minmax(0, 1fr);
+  column-gap: .625rem;
+  align-items: start;
+  margin: 0;
+  font-size: 1.125rem;
+  line-height: 1.4375rem;
+}
+.wasla-live-screen-page .wasla-live-board .wasla-live-screen-card__qty {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  block-size: 1.625rem;
+  margin: 0;
+  border-radius: .375rem;
+  color: var(--wasla-text, #212529);
   font-size: 1.0625rem;
   font-weight: 700;
-  line-height: 1.25;
-  letter-spacing: -.005em;
+  font-variant-numeric: tabular-nums;
 }
-
-/* One line: a very long code ends in an ellipsis (its title and the details show it whole), so it never takes the
-   room of the products. */
-.wasla-live-screen-page .wasla-live-board .wasla-live-screen-card__code > * {
-  display: block;
-  overflow: hidden;
-  color: inherit;
-  text-decoration: none;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+.wasla-live-screen-page .wasla-live-board .wasla-live-screen-card__qty.is-multiple {
+  background: var(--lv-qty-bg);
+  color: var(--lv-qty-ink);
 }
-
-.wasla-live-screen-page .wasla-live-board .wasla-live-screen-card__code a:hover { text-decoration: underline; }
-
-/* The preview: whole rows only (a row cut by the edge is hidden by orders-live-store.js and counted in "+N"). */
-.wasla-live-screen-page .wasla-live-board .wasla-live-board-items.has-item-overflow .wasla-live-board-items__viewport {
-  -webkit-mask-image: none;
-  mask-image: none;
+.wasla-live-screen-page .wasla-live-board .wasla-live-screen-card__line {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding-block-start: .0625rem;
 }
-
-.wasla-live-screen-page .wasla-live-board .wasla-live-screen-card__item[data-board-clipped] { visibility: hidden; }
-
-.wasla-live-screen-page .wasla-live-board .wasla-live-screen-card__item { font-size: .875rem; line-height: 1.35; }
-
-/* A preview line per product (and one per item note): a long name ends in an ellipsis instead of taking the rows of
-   the products after it. Details show every name and note in full. */
 .wasla-live-screen-page .wasla-live-board .wasla-live-screen-card[data-live-layout="board"] .wasla-live-screen-card__product {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.wasla-live-screen-page .wasla-live-board .wasla-live-screen-card__note {
-  color: var(--lv-ink-soft);
-  font-size: .78125rem;
   display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 1;
-  line-clamp: 1;
   overflow: hidden;
+  font-size: 1.125rem;
+  font-weight: 600;
+  line-height: 1.4375rem;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+.wasla-live-screen-page .wasla-live-board .wasla-live-screen-card__options,
+.wasla-live-screen-page .wasla-live-board .wasla-live-screen-card__note {
+  display: -webkit-box;
+  overflow: hidden;
+  margin: 0;
+  color: var(--lv-ink-soft);
+  font-size: .875rem;
+  font-style: normal;
+  font-weight: 500;
+  line-height: 1.125rem;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
 }
 
 .wasla-live-screen-page .wasla-live-board .wasla-live-board-items__more {
   display: inline-flex;
   align-self: flex-start;
-  margin-block-start: .25rem;
-  padding: .05rem .45rem;
+  margin-block-start: .5rem;
+  padding: .1875rem .625rem;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--wasla-border, #e5e7eb) 55%, var(--lv-surface));
+  background: var(--lv-chip);
   color: var(--wasla-text, #212529);
-  font-size: .75rem;
+  font-size: .8125rem;
   font-weight: 600;
-  visibility: hidden;
+  line-height: 1.125rem;
 }
+.wasla-live-screen-page .wasla-live-board .wasla-live-board-items__more[hidden] { display: none; }
 
-.wasla-live-screen-page .wasla-live-board .wasla-live-board-items.has-item-overflow .wasla-live-board-items__more {
-  display: inline-flex;
-  visibility: visible;
+/* The order note follows the products, in its own box; a long note shows six lines (the details show it whole). */
+.wasla-live-screen-page .wasla-live-board .wasla-live-board-order-note {
+  margin: 0;
+  padding: .4375rem .625rem .5rem .75rem;
+  border: 0;
+  border-inline-start: 3px solid var(--lv-note-bar);
+  border-radius: .375rem;
+  background: var(--lv-note-bg);
 }
-
-.wasla-live-screen-page .wasla-live-board .wasla-live-board-order-note { padding: .25rem .45rem; }
-.wasla-live-screen-page .wasla-live-board .wasla-live-board-order-note__label { font-size: .6875rem; }
-.wasla-live-screen-page .wasla-live-board .wasla-live-board-order-note__text { font-size: .75rem; line-height: 1.35; }
-
-.wasla-live-screen-page .wasla-live-board [data-total] {
-  margin-inline-start: 0;
-  font-size: 1rem;
+.wasla-live-screen-page .wasla-live-board .wasla-live-board-order-note__label {
+  display: flex;
+  align-items: center;
+  gap: .3125rem;
+  margin: 0 0 .125rem;
+  color: var(--lv-note-label);
+  font-size: .75rem;
   font-weight: 700;
+  line-height: 1rem;
+  letter-spacing: 0;
+}
+.wasla-live-screen-page .wasla-live-board .wasla-live-board-order-note__icon { font-size: .875rem; line-height: 1; }
+.wasla-live-screen-page .wasla-live-board .wasla-live-board-order-note__text {
+  color: var(--wasla-text, #212529);
+  font-size: .875rem;
+  font-weight: 500;
+  line-height: 1.25rem;
+  -webkit-line-clamp: 6;
+  line-clamp: 6;
 }
 
-/* Actions: one compact row; two actions share it, one action takes it. */
-.wasla-live-screen-page .wasla-live-board .wasla-orders-actions .btn {
-  flex: 1 1 0;
+/* Bottom: the total, then Details and the next action. Without an order note a 1 px line ends the product list (a
+   note's box already does). The buttons move to the next line together when a long total or translation needs it. */
+.wasla-live-screen-page .wasla-live-board .wasla-live-card__footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+}
+.wasla-live-screen-page .wasla-live-board .wasla-live-board-items + .wasla-live-card__footer {
+  padding-block-start: .625rem;
+  border-block-start: 1px solid var(--lv-line);
+}
+.wasla-live-screen-page .wasla-live-board .wasla-live-screen-card[data-order-status="New"] .wasla-live-board-items + .wasla-live-card__footer {
+  border-block-start-color: var(--lv-new-edge);
+}
+.wasla-live-screen-page .wasla-live-board .wasla-live-card__secondary {
+  display: flex;
+  flex: 1 0 auto;
+  align-items: baseline;
+  justify-content: flex-start;
+  margin: 0;
+  color: var(--lv-ink-soft);
+  font-size: .875rem;
+  font-weight: 500;
+}
+.wasla-live-screen-page .wasla-live-board [data-total] {
+  margin: 0;
+  color: inherit;
+  font-size: .875rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.wasla-live-screen-page .wasla-live-board .wasla-live-card__buttons {
+  display: flex;
+  flex: 0 1 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: .5rem;
   min-width: 0;
-  min-height: 2.25rem;
-  padding: .3rem .6rem;
-  font-size: .8125rem;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  margin-inline-start: auto;
 }
+/* New: the total and Details on one line, Approve (filling the line) and Reject under them. */
+.wasla-live-screen-page .wasla-live-board .wasla-live-screen-card[data-order-status="New"] .wasla-live-card__footer {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: .5rem;
+}
+.wasla-live-screen-page .wasla-live-board .wasla-live-screen-card[data-order-status="New"] .wasla-live-card__buttons { display: contents; }
+.wasla-live-screen-page .wasla-live-board .wasla-live-screen-card[data-order-status="New"] .wasla-live-screen-card__details { grid-column: 2; grid-row: 1; }
+.wasla-live-screen-page .wasla-live-board .wasla-live-screen-card[data-order-status="New"] .wasla-orders-actions { grid-column: 1 / -1; grid-row: 2; }
 
+.wasla-live-screen-page .wasla-live-board .wasla-orders-actions {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: .5rem;
+  margin: 0;
+}
+.wasla-live-screen-page .wasla-live-board .wasla-orders-actions[hidden] { display: none; }
+
+/* Every button keeps a 44 px target; Details is 14 px text. */
+.wasla-live-screen-page .wasla-live-board .wasla-orders-actions .btn,
 .wasla-live-screen-page .wasla-live-board .wasla-live-screen-card__details {
-  min-height: 2rem;
-  padding: .2rem .6rem;
-  font-size: .8125rem;
+  min-height: 2.75rem;
+  padding: .5rem .875rem;
+  border-radius: .5rem;
+  font-size: .9375rem;
+  font-weight: 600;
+  line-height: 1.25;
   white-space: nowrap;
 }
-
+.wasla-live-screen-page .wasla-live-board .wasla-live-screen-card__details {
+  padding-inline: .75rem;
+  font-size: .875rem;
+  font-weight: 500;
+}
 .wasla-live-screen-page .wasla-live-board .wasla-orders-actions .btn:disabled,
-.wasla-live-screen-page .wasla-live-board .wasla-live-screen-card__details:disabled { min-height: 2rem; }
+.wasla-live-screen-page .wasla-live-board .wasla-live-screen-card__details:disabled { min-height: 2.75rem; }
+.wasla-live-screen-page .wasla-live-board .wasla-orders-actions [data-order-action="approve"] { flex: 1 1 auto; min-width: 0; }
+.wasla-live-screen-page .wasla-live-board .wasla-orders-actions [data-order-action="reject"] { flex: 0 0 auto; }
+/* Mark ready is compact and sits at the end of the line, with the same 44 px target. */
+.wasla-live-screen-page .wasla-live-board .wasla-orders-actions [data-order-action="mark-ready"] {
+  flex: 0 0 auto;
+  min-width: 7rem;
+}
+.wasla-live-screen-page .wasla-live-board .wasla-orders-actions .btn-success[data-order-action="approve"] {
+  border-color: var(--lv-approve);
+  background: var(--lv-approve);
+  color: var(--lv-approve-ink);
+}
+.wasla-live-screen-page .wasla-live-board .wasla-orders-actions .btn-success[data-order-action="approve"]:hover {
+  border-color: var(--lv-approve-hover);
+  background: var(--lv-approve-hover);
+}
+.wasla-live-screen-page .wasla-live-board .wasla-orders-actions .btn-primary[data-order-action="mark-ready"] {
+  border-color: var(--lv-ready);
+  background: var(--lv-ready);
+  color: var(--lv-ready-ink);
+}
+.wasla-live-screen-page .wasla-live-board .wasla-orders-actions .btn-primary[data-order-action="mark-ready"]:hover {
+  border-color: var(--lv-ready-hover);
+  background: var(--lv-ready-hover);
+  color: var(--lv-ready-ink);
+}
+
+/* Summaries: On the way and Completed, each a box with its heading (name, live count, open or closed) and one line per
+   order. A line opens the order's details. */
+.wasla-live-screen-page .wasla-live-board__summary {
+  overflow: hidden;
+  border: 1px solid var(--lv-line);
+  border-radius: var(--lv-radius);
+  background: var(--lv-surface);
+}
+.wasla-live-screen-page .wasla-live-board__summary > .wasla-live-board__heading {
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border-radius: 0;
+}
+.wasla-live-screen-page .wasla-live-board__summary > .wasla-live-board__heading::before { content: none; }
+.wasla-live-screen-page .wasla-live-board__toggle {
+  display: flex;
+  align-items: center;
+  gap: .4rem;
+  width: 100%;
+  min-height: 2.75rem;
+  padding: .375rem .75rem;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.wasla-live-screen-page .wasla-live-board__toggle::before {
+  content: "";
+  flex: 0 0 auto;
+  width: 1.25rem;
+  height: 1.25rem;
+  -webkit-mask-position: center;
+  mask-position: center;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-size: contain;
+  mask-size: contain;
+}
+.wasla-live-screen-page [data-board-column="on-the-way"] .wasla-live-board__toggle::before {
+  -webkit-mask-image: url("../images/live-screen/status-on-the-way.svg");
+  mask-image: url("../images/live-screen/status-on-the-way.svg");
+  background: color-mix(in srgb, var(--wasla-status-on-the-way) 72%, var(--wasla-text, #212529));
+}
+.wasla-live-screen-page [data-board-column="completed"] .wasla-live-board__toggle::before {
+  -webkit-mask-image: url("../images/live-screen/status-completed.svg");
+  mask-image: url("../images/live-screen/status-completed.svg");
+  background: color-mix(in srgb, var(--wasla-status-completed) 72%, var(--wasla-text, #212529));
+}
+.wasla-live-screen-page .wasla-live-board__toggle .wasla-live-board__count { margin-inline-start: auto; }
+.wasla-live-screen-page .wasla-live-board__chevron {
+  flex: 0 0 auto;
+  font-size: .875rem;
+  line-height: 1;
+  transition: transform .15s ease;
+}
+.wasla-live-screen-page .wasla-live-board__toggle[aria-expanded="false"] .wasla-live-board__chevron { transform: rotate(-90deg); }
+html[dir="rtl"] .wasla-live-screen-page .wasla-live-board__toggle[aria-expanded="false"] .wasla-live-board__chevron { transform: rotate(90deg); }
+.wasla-live-screen-page .wasla-live-board__toggle:focus-visible {
+  outline: 3px solid var(--bs-primary, #0d6efd);
+  outline-offset: -3px;
+}
+.wasla-live-screen-page .wasla-live-board__summary .wasla-live-board__orders { gap: 0; }
+.wasla-live-screen-page .wasla-live-board__summary .wasla-live-board__empty { padding: .625rem .75rem; }
+.wasla-live-screen-page .wasla-live-board__summary .wasla-live-more { margin: 0; padding: .5rem .75rem; }
+.wasla-live-screen-page .wasla-live-board__summary .wasla-live-screen-card { margin: .5rem; }
+
+.wasla-live-screen-page .wasla-live-summary-row { border-block-start: 1px solid var(--lv-line); }
+.wasla-live-screen-page .wasla-live-summary-row__open {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  width: 100%;
+  min-height: 2.75rem;
+  padding: .5rem .75rem;
+  border: 0;
+  background: transparent;
+  color: var(--wasla-text, #212529);
+  font: inherit;
+  text-align: start;
+}
+.wasla-live-screen-page .wasla-live-summary-row__open:hover {
+  background: color-mix(in srgb, var(--wasla-border, #e5e7eb) 35%, var(--lv-surface));
+}
+.wasla-live-screen-page .wasla-live-summary-row__open:focus-visible {
+  outline: 3px solid var(--bs-primary, #0d6efd);
+  outline-offset: -3px;
+}
+.wasla-live-screen-page .wasla-live-summary-row .orders-card-platform { display: inline-flex; flex: 0 0 auto; }
+.wasla-live-screen-page .wasla-live-summary-row .platform-badge {
+  min-height: 0;
+  gap: .2rem;
+  padding: .05rem .35rem;
+  font-size: .6875rem;
+}
+.wasla-live-screen-page .wasla-live-summary-row .platform-badge__icon {
+  height: 12px;
+  width: auto;
+  max-width: none;
+  object-fit: contain;
+}
+.wasla-live-screen-page .wasla-live-summary-row__code {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  font-size: .875rem;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  unicode-bidi: plaintext;
+}
+.wasla-live-screen-page .wasla-live-summary-row__elapsed {
+  flex: 0 0 auto;
+  margin: 0;
+  color: var(--lv-ink-soft);
+  font-size: .8125rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.wasla-live-screen-page .wasla-live-summary-row__chevron {
+  flex: 0 0 auto;
+  color: var(--lv-ink-soft);
+  font-size: .75rem;
+  line-height: 1;
+}
+html[dir="rtl"] .wasla-live-screen-page .wasla-live-summary-row__chevron { transform: scaleX(-1); }
+
+/* A newly arrived order plays the user's effect in the strong tone of its colour for the highlight's duration, then
+   keeps the soft tint above. The tone is the layer under the content and the ring is the card's outline, because the
+   dark theme forces the card's own background and shadow. Under reduced motion the card shows the strong tone and the
+   ring without moving. */
+.wasla-live-screen-page .wasla-live-screen-host--board .wasla-live-board .wasla-live-screen-card[data-live-layout="board"].order-row-new {
+  box-shadow: none;
+  outline: 2px solid var(--lv-new-ring);
+  outline-offset: 0;
+}
+.wasla-live-screen-page .wasla-live-screen-host--board .wasla-live-board .wasla-live-screen-card[data-live-layout="board"].order-row-new::before {
+  background: var(--lv-new-strong);
+}
+.wasla-live-screen-page .wasla-live-screen-host--board .wasla-live-board .wasla-live-screen-card[data-live-layout="board"].order-row-new.behavior-fade::before {
+  animation: lvNewOrderFade 1.35s ease-in-out infinite;
+}
+.wasla-live-screen-page .wasla-live-screen-host--board .wasla-live-board .wasla-live-screen-card[data-live-layout="board"].order-row-new.behavior-blink::before {
+  animation: lvNewOrderBlink .8s ease-in-out infinite;
+}
+.wasla-live-screen-page .wasla-live-screen-host--board .wasla-live-board .wasla-live-screen-card[data-live-layout="board"].order-row-new.behavior-pulse {
+  animation: lvNewOrderPulse 1.05s cubic-bezier(0.4, 0, 0.2, 1) infinite !important;
+}
+.wasla-live-screen-page .wasla-live-screen-host--board .wasla-live-board .wasla-live-screen-card[data-live-layout="board"].order-row-new.behavior-border-glow {
+  animation: lvNewOrderGlow 1.2s ease-in-out infinite !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .wasla-live-screen-page .wasla-live-screen-host--board .wasla-live-board .wasla-live-screen-card[data-live-layout="board"].order-row-new,
+  .wasla-live-screen-page .wasla-live-screen-host--board .wasla-live-board .wasla-live-screen-card[data-live-layout="board"].order-row-new::before {
+    animation: none !important;
+  }
+}
 
 /* ---------------------------------------------------------------------------------------------------------------
    List: the same card language as the Board, in rows.
@@ -848,6 +1198,7 @@ body.wasla-orders-live-display .wasla-live-screen-page .wasla-live-display-heade
 /* Products, notes and customer details are restaurant and customer text in any language: each keeps its own
    direction, so a Turkish name in the Arabic screen reads left to right and is cut at its end. */
 .wasla-live-screen-page .wasla-live-screen-card__product,
+.wasla-live-screen-page .wasla-live-screen-card__options,
 .wasla-live-screen-page .wasla-live-screen-card__note,
 .wasla-live-screen-page .wasla-live-list-row__note-text,
 .wasla-live-screen-page [data-order-note-text],
@@ -860,6 +1211,7 @@ body.wasla-orders-live-display .wasla-live-screen-page .wasla-live-display-heade
 
 /* ...and still lines up with the page: on the right in Arabic. */
 html[dir="rtl"] .wasla-live-screen-page .wasla-live-screen-card__product,
+html[dir="rtl"] .wasla-live-screen-page .wasla-live-screen-card__options,
 html[dir="rtl"] .wasla-live-screen-page .wasla-live-screen-card__note,
 html[dir="rtl"] .wasla-live-screen-page .wasla-live-list-row__note-text,
 html[dir="rtl"] .wasla-live-screen-page [data-order-note-text],
@@ -879,6 +1231,11 @@ html[dir="rtl"] .wasla-live-screen-page .wasla-live-board .wasla-live-screen-car
 [data-bs-theme="dark"] .wasla-live-screen-page .wasla-live-screen-host .wasla-live-screen-card[data-order-status],
 [data-bs-theme="dark"] .wasla-live-screen-page .wasla-live-screen-host .wasla-live-focus-entry[data-order-status] {
   border-inline-start-color: var(--lv-status) !important;
+}
+/* The same for a New card on the Board: it keeps the edge of its tint, as in the light theme and the settings preview. */
+[data-bs-theme="dark"] .wasla-live-screen-page .wasla-live-board .wasla-live-screen-card[data-live-layout="board"][data-order-status="New"] {
+  border-block-color: var(--lv-new-edge) !important;
+  border-inline-end-color: var(--lv-new-edge) !important;
 }
 
 /* ---------------------------------------------------------------------------------------------------------------
@@ -905,6 +1262,7 @@ html[dir="rtl"] .wasla-live-screen-page .wasla-live-board .wasla-live-screen-car
 
 @media (max-width: 767.98px) {
   .wasla-live-screen-page { --lv-gutter: .75rem; }
+  .wasla-live-screen-page .wasla-live-board__summaries { grid-template-columns: minmax(0, 1fr); }
   /* The sync state goes under the name instead of squeezing it; phones have no F11 key. */
   .wasla-live-screen-page .wasla-live-display-identity__heading { flex-wrap: wrap; }
   .wasla-live-screen-page .wasla-live-display-fullscreen-hint { display: none; }
@@ -935,7 +1293,21 @@ html[dir="rtl"] .wasla-live-screen-page .wasla-live-board .wasla-live-screen-car
   border-color: var(--color-border, rgba(255, 255, 255, .08));
 }
 
-[data-bs-theme="dark"] .wasla-live-screen-page { --lv-metric-cancelled: var(--color-danger); }
+[data-bs-theme="dark"] .wasla-live-screen-page {
+  --lv-metric-cancelled: var(--color-danger);
+  /* A lighter stone than the card, so 2 or more stands out without a light surface in dark mode. */
+  --lv-qty-bg: #6b6257;
+  --lv-qty-ink: #fff;
+  --lv-note-bg: rgba(232, 184, 122, 0.12);
+  --lv-note-bar: rgba(212, 168, 112, 0.72);
+  --lv-note-label: #e6c98a;
+  --lv-late-bg: color-mix(in srgb, var(--color-danger) 16%, var(--lv-surface));
+  --lv-late-ink: var(--color-danger);
+  /* Mark ready is the night palette's primary action, like every primary button in dark mode. */
+  --lv-ready: var(--wasla-action, #c2532b);
+  --lv-ready-hover: var(--wasla-action-hover, #ae4824);
+  --lv-ready-ink: #fff;
+}
 
 [data-bs-theme="dark"] .wasla-live-screen-page .wasla-live-board .wasla-live-board-items__more,
 [data-bs-theme="dark"] .wasla-live-screen-page .wasla-live-list-row__more {

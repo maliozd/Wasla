@@ -96,55 +96,100 @@ body {
 /* Legacy flash (if present on row from old HTML) */
 .order-row-new-flash > td { animation: orderRowPulseBg 1s ease-in-out 8; }
 
-/* Notification Settings: highlight preview */
+/* ---------------------------------------------------------------------------------------------------------------
+   New-order tones (B2, 2026-12-16), shared by the Live Screen Board (wasla-live-screen.css) and the notification
+   settings preview below, so the preview shows what the Board paints. A New card keeps the soft tint (pale) with its
+   edge until it is approved or rejected; a newly arrived order plays the user's effect in the strong tone with the ring.
+   The default is the B2 amber; the stored default "yellow" means it too. A colour of the user's own is mixed by
+   orders-new-order-tones.js, which sets --lv-new-light-* and --lv-new-dark-* on the element (data-new-tone).
+   --------------------------------------------------------------------------------------------------------------- */
+.wasla-live-screen-page,
+.order-highlight-preview-states {
+  --lv-new-pale: #fff6e3;
+  --lv-new-edge: #e3cb92;
+  --lv-new-strong: #fbe7b8;
+  --lv-new-ring: #b07a0c;
+}
+
+/* The amber of Sıcak Grafit: the night palette's New status colour mixed into the card surface. */
+[data-bs-theme="dark"] :is(.wasla-live-screen-page, .order-highlight-preview-states) {
+  --lv-new-pale: color-mix(in srgb, var(--wasla-status-new) 14%, var(--wasla-surface));
+  --lv-new-edge: color-mix(in srgb, var(--wasla-status-new) 42%, var(--wasla-surface));
+  --lv-new-strong: color-mix(in srgb, var(--wasla-status-new) 18%, var(--wasla-surface));
+  --lv-new-ring: var(--wasla-status-new);
+}
+
+[data-new-tone] {
+  --lv-new-pale: var(--lv-new-light-pale);
+  --lv-new-edge: var(--lv-new-light-edge);
+  --lv-new-strong: var(--lv-new-light-strong);
+  --lv-new-ring: var(--lv-new-light-ring);
+}
+
+[data-bs-theme="dark"] [data-new-tone] {
+  --lv-new-pale: var(--lv-new-dark-pale);
+  --lv-new-edge: var(--lv-new-dark-edge);
+  --lv-new-strong: var(--lv-new-dark-strong);
+  --lv-new-ring: var(--lv-new-dark-ring);
+}
+
+/* The arrival effects: fade and blink move the tone, pulse and glow the ring. */
+@keyframes lvNewOrderFade {
+  0%, 100% { background-color: var(--lv-new-pale); }
+  50% { background-color: var(--lv-new-strong); }
+}
+@keyframes lvNewOrderBlink {
+  0%, 45% { background-color: var(--lv-new-strong); }
+  55%, 100% { background-color: var(--lv-new-pale); }
+}
+@keyframes lvNewOrderPulse {
+  0%, 100% { outline-color: var(--lv-new-ring); outline-offset: 0; }
+  60% { outline-color: color-mix(in srgb, var(--lv-new-ring) 0%, transparent); outline-offset: 6px; }
+}
+@keyframes lvNewOrderGlow {
+  0%, 100% { outline-color: var(--lv-new-ring); outline-offset: 0; }
+  50% { outline-color: color-mix(in srgb, var(--lv-new-ring) 45%, transparent); outline-offset: 3px; }
+}
+
+/* Notification settings: the highlight preview. Two New cards of the Board: as one arrives (the chosen effect in the
+   strong tone, with the ring) and while it waits for approval (the soft tint and its edge). The leading edge keeps the
+   New status stripe, and the secondary text the Board's softer ink, as on the card. */
+.order-highlight-preview-states {
+  display: grid;
+  gap: .5rem;
+  /* Room for the ring and the pulse inside the modal's scrolling body. */
+  padding: .5rem;
+}
+
 .order-highlight-preview {
-  border-radius: 0.65rem;
-  border: 1px solid color-mix(in srgb, var(--wasla-border, var(--color-border, #e5e7eb)) 55%, transparent);
-  background: color-mix(in srgb, var(--wasla-surface, var(--color-surface, #fff)) 92%, transparent);
-  padding: 0.6rem 0.75rem;
+  border-radius: .625rem;
+  border: 1px solid var(--lv-new-edge);
+  border-inline-start: 3px solid var(--wasla-status-new, #e0a800);
+  background-color: var(--lv-new-pale);
+  color: var(--wasla-text, #212529);
+  padding: .6rem .75rem;
 }
 
-[data-bs-theme="dark"] .order-highlight-preview {
-  background: var(--color-surface-muted, rgba(255, 255, 255, 0.04));
-  border-color: var(--color-border, rgba(255, 255, 255, 0.08));
-  /* The preview stands for an order row: row text, not the muted hint text around it, on the highlight tint. */
-  color: var(--color-text);
+body .order-highlight-preview .text-muted {
+  color: color-mix(in srgb, var(--wasla-text, #212529) 72%, var(--wasla-muted, #6c757d)) !important;
 }
 
-[data-bs-theme="dark"] body.wasla-app .order-highlight-preview .text-muted {
-  color: var(--color-text-secondary) !important;
+.order-highlight-preview--arrival {
+  background-color: var(--lv-new-strong);
+  outline: 2px solid var(--lv-new-ring);
+  outline-offset: 0;
+}
+.order-highlight-preview--arrival.highlight-behavior-fade { animation: lvNewOrderFade 1.35s ease-in-out infinite; }
+.order-highlight-preview--arrival.highlight-behavior-blink { animation: lvNewOrderBlink .8s ease-in-out infinite; }
+.order-highlight-preview--arrival.highlight-behavior-pulse { animation: lvNewOrderPulse 1.05s cubic-bezier(0.4, 0, 0.2, 1) infinite; }
+.order-highlight-preview--arrival.highlight-behavior-borderGlow { animation: lvNewOrderGlow 1.2s ease-in-out infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .order-highlight-preview--arrival { animation: none !important; }
 }
 
-[data-bs-theme="dark"] .order-highlight-preview.highlight-color-yellow { --new-order-highlight-bg: rgba(245, 158, 11, 0.14); --new-order-highlight-border: rgba(245, 158, 11, 0.28); }
-[data-bs-theme="dark"] .order-highlight-preview.highlight-color-orange { --new-order-highlight-bg: rgba(242, 107, 58, 0.14); --new-order-highlight-border: rgba(242, 107, 58, 0.28); }
-[data-bs-theme="dark"] .order-highlight-preview.highlight-color-blue { --new-order-highlight-bg: rgba(59, 130, 246, 0.14); --new-order-highlight-border: rgba(59, 130, 246, 0.28); }
-[data-bs-theme="dark"] .order-highlight-preview.highlight-color-green { --new-order-highlight-bg: rgba(34, 197, 94, 0.14); --new-order-highlight-border: rgba(34, 197, 94, 0.28); }
-[data-bs-theme="dark"] .order-highlight-preview.highlight-color-red { --new-order-highlight-bg: rgba(239, 68, 68, 0.14); --new-order-highlight-border: rgba(239, 68, 68, 0.28); }
-
-.order-highlight-preview.preview-anim { /* marker for restarting */ }
-
-.order-highlight-preview.highlight-color-yellow { --new-order-highlight-bg: rgba(255, 243, 205, 0.75); --new-order-highlight-border: rgba(255, 193, 7, 0.55); }
-.order-highlight-preview.highlight-color-orange { --new-order-highlight-bg: rgba(255, 228, 209, 0.75); --new-order-highlight-border: rgba(255, 107, 53, 0.55); }
-.order-highlight-preview.highlight-color-blue { --new-order-highlight-bg: rgba(219, 234, 254, 0.75); --new-order-highlight-border: rgba(59, 130, 246, 0.55); }
-.order-highlight-preview.highlight-color-green { --new-order-highlight-bg: rgba(209, 250, 229, 0.75); --new-order-highlight-border: rgba(16, 185, 129, 0.55); }
-.order-highlight-preview.highlight-color-red { --new-order-highlight-bg: rgba(254, 226, 226, 0.75); --new-order-highlight-border: rgba(239, 68, 68, 0.55); }
-.order-highlight-preview.highlight-color-custom { background-color: var(--new-order-highlight-bg, rgba(255,243,205,.75)); border-color: var(--new-order-highlight-border, rgba(255, 193, 7, 0.55)); }
-
-.order-highlight-preview.highlight-color-yellow,
-.order-highlight-preview.highlight-color-orange,
-.order-highlight-preview.highlight-color-blue,
-.order-highlight-preview.highlight-color-green,
-.order-highlight-preview.highlight-color-red {
-  background-color: var(--new-order-highlight-bg);
-  border-color: var(--new-order-highlight-border);
-}
-
-.order-highlight-preview.highlight-behavior-none { animation: none !important; box-shadow: none !important; }
-.order-highlight-preview.highlight-behavior-fade { animation: orderRowFadeBg 1.35s ease-in-out infinite; }
-.order-highlight-preview.highlight-behavior-pulse { animation: orderRowPulseBg 1.05s cubic-bezier(0.4, 0, 0.2, 1) infinite; }
-.order-highlight-preview.highlight-behavior-blink { animation: orderRowBlinkBg 0.8s ease-in-out infinite; }
-.order-highlight-preview.highlight-behavior-borderGlow { animation: orderRowBorderGlow 1.2s ease-in-out infinite; box-shadow: inset 0 0 0 1px var(--new-order-highlight-border, rgba(255, 107, 53, 0.35)); }
-
+/* The colour choices show the arrival tone of each colour on a light card: the B2 amber for the default ("yellow"),
+   and for the others the strong tone orders-new-order-tones.js mixes. */
 .wasla-color-swatch {
   width: 22px;
   height: 22px;
@@ -152,11 +197,11 @@ body {
   border-radius: 999px;
   border: 1px solid rgba(0,0,0,.18);
 }
-.wasla-color-swatch[data-highlight-color="yellow"] { background: #fff3cd; }
-.wasla-color-swatch[data-highlight-color="orange"] { background: #ffe4d1; }
-.wasla-color-swatch[data-highlight-color="blue"] { background: #dbeafe; }
-.wasla-color-swatch[data-highlight-color="green"] { background: #d1fae5; }
-.wasla-color-swatch[data-highlight-color="red"] { background: #fee2e2; }
+.wasla-color-swatch[data-highlight-color="yellow"] { background: #fbe7b8; }
+.wasla-color-swatch[data-highlight-color="orange"] { background: #ffd0be; }
+.wasla-color-swatch[data-highlight-color="blue"] { background: #c0d7fc; }
+.wasla-color-swatch[data-highlight-color="green"] { background: #b3e9d7; }
+.wasla-color-swatch[data-highlight-color="red"] { background: #fac3c3; }
 .wasla-color-swatch.active { outline: 2px solid rgba(255,107,53,.8); outline-offset: 2px; }
 
 .order-sound-indicator {

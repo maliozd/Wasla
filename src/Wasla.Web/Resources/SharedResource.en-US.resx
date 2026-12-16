@@ -591,6 +591,9 @@
   <data name="Orders.LiveDisplay.Subtitle" xml:space="preserve">
     <value>Track active orders during service.</value>
   </data>
+  <data name="Orders.LiveScreen.Late" xml:space="preserve">
+    <value>Late</value>
+  </data>
   <data name="Orders.LiveScreen.ElapsedMinutes" xml:space="preserve">
     <value>{0} min</value>
   </data>
@@ -1102,7 +1105,13 @@
     <value>Preview</value>
   </data>
   <data name="Notification.HighlightPreviewHelp" xml:space="preserve">
-    <value>Your selected highlight color and animation will look like this on a new order row.</value>
+    <value>Your selected highlight color and animation will look like this on a new order card on the Board.</value>
+  </data>
+  <data name="Notification.HighlightPreviewArrival" xml:space="preserve">
+    <value>When it arrives</value>
+  </data>
+  <data name="Notification.HighlightPreviewWaiting" xml:space="preserve">
+    <value>While it waits for approval</value>
   </data>
   <data name="Notification.PreviewCustomer" xml:space="preserve">
     <value>Demo customer</value>

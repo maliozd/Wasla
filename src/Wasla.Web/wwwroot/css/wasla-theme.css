@@ -4751,12 +4751,26 @@ body.wasla-orders-live-display.wasla-orders-view-table .wasla-orders-table-host 
   background: var(--color-surface-elevated);
   color: var(--color-text);
 }
+/* Board (3+2, B2, 2026-12-16): New, Preparing and Ready are three working columns at least 18rem wide; On the way and
+   Completed are collapsible summaries beside them from 1,200 px, and below the three columns, side by side, under it. */
 .wasla-live-board {
     display: grid;
-    grid-template-columns: repeat(5, minmax(15rem, 1fr));
+    grid-template-columns: repeat(3, minmax(18rem, 1fr));
     align-items: start;
     gap: .75rem;
     padding: .25rem .25rem .75rem;
+}
+.wasla-live-board__summaries {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    gap: .75rem;
+    min-width: 0;
+}
+@media (min-width: 1200px) {
+    .wasla-live-board { grid-template-columns: repeat(3, minmax(18rem, 1fr)) minmax(15rem, 18.5rem); }
+    .wasla-live-board__summaries { grid-column: auto; grid-template-columns: minmax(0, 1fr); }
 }
 
 body.wasla-orders-live-display .wasla-live-screen-host.wasla-live-screen-host--board {
@@ -4764,13 +4778,13 @@ body.wasla-orders-live-display .wasla-live-screen-host.wasla-live-screen-host--b
     min-width: 0;
 }
 @media (min-width: 768px) {
-    .wasla-live-board { width: max(100%, calc(5 * 15rem + 4 * .75rem)); }
+    .wasla-live-board { width: max(100%, calc(3 * 18rem + 2 * .75rem)); }
 }
-/* From 768 px up to the Board's own width (five 15rem columns, the page padding and a scrollbar) the columns are wider
+/* From 768 px up to the Board's own width (three 18rem columns, the page padding and a scrollbar) the columns are wider
    than the screen. The host then fills the screen below the header and scrolls both ways, so its horizontal scrollbar
    stays on screen instead of under the last card of the longest column (WAS-5). Phones keep the stacked columns and
    wider screens keep the page scroll. */
-@media (min-width: 768px) and (max-width: 1299.98px) {
+@media (min-width: 768px) and (max-width: 939.98px) {
     body.wasla-orders-live-display:has(#ordersLiveScreenHost.wasla-live-screen-host--board) .wasla-orders-live-display-root {
         block-size: 100dvh;
     }
@@ -4853,78 +4867,10 @@ body.wasla-orders-live-display .wasla-live-screen-host.wasla-live-screen-host--b
     content-visibility: auto;
     contain-intrinsic-size: auto 200px;
 }
-/* The board surface above paints after the shared live-card tint, and
-   .order-row-new forces animation:none. These rules show the same
-   notification-settings color and style on the whole board card. */
+/* The Board's new-order tint and arrival effect (the user's highlight colour, B2 amber by default) are drawn in
+   wasla-live-screen.css; the card must stay rendered while it plays. */
 .wasla-live-screen-host--board .wasla-live-screen-card.order-row-new {
     content-visibility: visible;
-}
-.wasla-live-screen-host--board .wasla-live-screen-card.order-row-new.color-yellow {
-    background-color: #fff3cd;
-    box-shadow: 0 0 0 2px rgba(255, 193, 7, 0.85);
-}
-.wasla-live-screen-host--board .wasla-live-screen-card.order-row-new.color-orange {
-    background-color: #ffe4d1;
-    box-shadow: 0 0 0 2px rgba(255, 107, 53, 0.75);
-}
-.wasla-live-screen-host--board .wasla-live-screen-card.order-row-new.color-blue {
-    background-color: #dbeafe;
-    box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.7);
-}
-.wasla-live-screen-host--board .wasla-live-screen-card.order-row-new.color-green {
-    background-color: #d1fae5;
-    box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.7);
-}
-.wasla-live-screen-host--board .wasla-live-screen-card.order-row-new.color-red {
-    background-color: #fee2e2;
-    box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.7);
-}
-.wasla-live-screen-host--board .wasla-live-screen-card.order-row-new.color-custom {
-    background-color: var(--new-order-highlight-bg, #fff3cd);
-    box-shadow: 0 0 0 2px var(--new-order-highlight-border, rgba(255, 193, 7, 0.85));
-}
-[data-bs-theme="dark"] .wasla-live-screen-host--board .wasla-live-screen-card.order-row-new.color-yellow {
-    background-color: rgba(245, 158, 11, 0.28);
-    box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.72);
-}
-[data-bs-theme="dark"] .wasla-live-screen-host--board .wasla-live-screen-card.order-row-new.color-orange {
-    background-color: rgba(242, 107, 58, 0.28);
-    box-shadow: 0 0 0 2px rgba(242, 107, 58, 0.7);
-}
-[data-bs-theme="dark"] .wasla-live-screen-host--board .wasla-live-screen-card.order-row-new.color-blue {
-    background-color: rgba(59, 130, 246, 0.28);
-    box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.7);
-}
-[data-bs-theme="dark"] .wasla-live-screen-host--board .wasla-live-screen-card.order-row-new.color-green {
-    background-color: rgba(34, 197, 94, 0.28);
-    box-shadow: 0 0 0 2px rgba(34, 197, 94, 0.7);
-}
-[data-bs-theme="dark"] .wasla-live-screen-host--board .wasla-live-screen-card.order-row-new.color-red {
-    background-color: rgba(239, 68, 68, 0.28);
-    box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.7);
-}
-.wasla-live-screen-host--board .wasla-live-screen-card.order-row-new.behavior-fade {
-    animation: orderRowFadeBg 1.35s ease-in-out infinite !important;
-}
-.wasla-live-screen-host--board .wasla-live-screen-card.order-row-new.behavior-pulse {
-    animation: orderRowPulseBg 1.05s cubic-bezier(0.4, 0, 0.2, 1) infinite !important;
-}
-.wasla-live-screen-host--board .wasla-live-screen-card.order-row-new.behavior-blink {
-    animation: orderRowBlinkBg 0.8s ease-in-out infinite !important;
-}
-.wasla-live-screen-host--board .wasla-live-screen-card.order-row-new.behavior-border-glow {
-    animation: orderRowBorderGlow 1.2s ease-in-out infinite !important;
-}
-.wasla-live-screen-host--board .wasla-live-screen-card.order-row-new.behavior-none {
-    animation: none !important;
-}
-@media (prefers-reduced-motion: reduce) {
-    .wasla-live-screen-host--board .wasla-live-screen-card.order-row-new.behavior-fade,
-    .wasla-live-screen-host--board .wasla-live-screen-card.order-row-new.behavior-pulse,
-    .wasla-live-screen-host--board .wasla-live-screen-card.order-row-new.behavior-blink,
-    .wasla-live-screen-host--board .wasla-live-screen-card.order-row-new.behavior-border-glow {
-        animation: none !important;
-    }
 }
 /* Focus queue entries carry new-order attention. The selected-order panel stays neutral. */
 .wasla-live-screen-host--focus .wasla-live-focus-entry.order-row-new.color-yellow {
@@ -5026,23 +4972,11 @@ body.wasla-orders-live-display .wasla-live-screen-host.wasla-live-screen-host--b
     line-height: 1.3;
     overflow-wrap: anywhere;
 }
-.wasla-live-board .wasla-live-board-items__viewport {
-    max-height: 6.75rem;
-    overflow: hidden;
-}
-.wasla-live-board .wasla-live-board-items.has-item-overflow .wasla-live-board-items__viewport {
-    -webkit-mask-image: linear-gradient(to bottom, #000 62%, transparent);
-    mask-image: linear-gradient(to bottom, #000 62%, transparent);
-}
 .wasla-live-board .wasla-live-board-items__more {
-    display: none;
     margin: 2px 0 0;
     font-size: .75rem;
     line-height: 1.25;
     color: var(--wasla-muted, #6c757d);
-}
-.wasla-live-board .wasla-live-board-items.has-item-overflow .wasla-live-board-items__more {
-    display: block;
 }
 .wasla-live-board .wasla-live-screen-card__items {
     margin: 0;
@@ -5187,23 +5121,6 @@ body.wasla-orders-live-display .wasla-live-board .btn.wasla-live-screen-card__de
 }
 .wasla-live-board .wasla-orders-actions .btn:disabled,
 .wasla-live-board .wasla-live-screen-card__details:disabled { min-height: 40px; }
-@keyframes wasla-board-details-nudge {
-    0%, 100% {
-        border-color: color-mix(in srgb, var(--wasla-text, #212529) 18%, var(--wasla-border));
-    }
-    50% {
-        border-color: color-mix(in srgb, var(--bs-primary, #0d6efd) 62%, var(--wasla-border));
-    }
-}
-.wasla-live-board .wasla-live-screen-card__details.has-item-overflow {
-    animation: wasla-board-details-nudge 2.4s ease-in-out infinite;
-}
-@media (prefers-reduced-motion: reduce) {
-    .wasla-live-board .wasla-live-screen-card__details.has-item-overflow {
-        animation: none;
-        border-color: color-mix(in srgb, var(--bs-primary, #0d6efd) 50%, var(--wasla-border));
-    }
-}
 .wasla-live-display-sound-active {
     display: inline-flex;
     align-items: center;
@@ -5221,22 +5138,17 @@ body.wasla-orders-live-display .wasla-live-board .btn.wasla-live-screen-card__de
     color: var(--color-success);
 }
 .wasla-live-board :focus-visible { outline: 3px solid var(--bs-primary, #0d6efd); outline-offset: 3px; }
-/* Board cards: one block size at every width for every status (New, Preparing, Ready, OnTheWay, Delivered), whatever
-   their content or actions, so a long order never makes one card taller than its neighbours. Identity and status stay
-   at the top, the note and the product preview fill a stable middle, and the actions, price and Details sit on the
-   bottom edge (the regions are arranged in wasla-live-screen.css). The preview shows whole product rows and "+N" for
-   the rest; when a card has more than fits (a long note, the practice-order countdown) only the preview gives way, so
-   nothing overlaps or leaves the card. The detail modal shows the whole order. Other views (List, Focus, the detail
-   modal) are not Board cards and keep their own sizing. */
-.wasla-live-board {
-    --wasla-live-board-card-block-size: 18rem;
-}
+/* Board cards grow with their content (B2, 2026-12-16): a card lists up to eight products with their options and notes,
+   and "+N" for the rest (orders-live-store.js), so it needs no fixed height and nothing is clipped. Long names, notes and
+   badges wrap inside it; the regions are arranged in wasla-live-screen.css. List, Focus and the detail modal keep
+   their own sizing. */
 .wasla-live-board .wasla-live-screen-card[data-live-layout="board"] .wasla-dash-status {
     max-inline-size: 100%;
     white-space: normal;
     overflow-wrap: anywhere;
 }
 .wasla-live-board .wasla-live-screen-card[data-live-layout="board"] .wasla-live-screen-card__product,
+.wasla-live-board .wasla-live-screen-card[data-live-layout="board"] .wasla-live-screen-card__options,
 .wasla-live-board .wasla-live-screen-card[data-live-layout="board"] .wasla-live-screen-card__note {
     min-inline-size: 0;
     overflow-wrap: anywhere;
@@ -5246,33 +5158,6 @@ body.wasla-orders-live-display .wasla-live-board .btn.wasla-live-screen-card__de
 }
 .wasla-live-board .wasla-live-screen-card[data-live-layout="board"] {
     flex: none;
-    block-size: var(--wasla-live-board-card-block-size);
-    contain-intrinsic-size: auto var(--wasla-live-board-card-block-size);
-}
-.wasla-live-board .wasla-live-screen-card[data-live-layout="board"] > .orders-card-body {
-    flex: 1 1 auto;
-    min-block-size: 0;
-}
-.wasla-live-board .wasla-live-screen-card[data-live-layout="board"] .wasla-live-card__identity,
-.wasla-live-board .wasla-live-screen-card[data-live-layout="board"] .wasla-live-board-order-note,
-.wasla-live-board .wasla-live-screen-card[data-live-layout="board"] .wasla-live-card__secondary,
-.wasla-live-board .wasla-live-screen-card[data-live-layout="board"] .orders-card-actions,
-.wasla-live-board .wasla-live-screen-card[data-live-layout="board"] .wasla-live-board-items__more {
-    flex: none;
-}
-.wasla-live-board .wasla-live-screen-card[data-live-layout="board"] .wasla-live-board-items {
-    display: flex;
-    flex-direction: column;
-    flex: 1 1 auto;
-    min-block-size: 0;
-    overflow: hidden;
-}
-.wasla-live-board .wasla-live-screen-card[data-live-layout="board"] .wasla-live-board-items__viewport {
-    flex: 0 1 auto;
-    min-block-size: 0;
-}
-.wasla-live-board .wasla-live-screen-card[data-live-layout="board"] .wasla-live-card__secondary {
-    margin-block-start: auto;
 }
 @media (max-width: 767.98px) {
     .wasla-live-board { grid-template-columns: minmax(0, 1fr); }
