@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 using FluentValidation;
+using Wasla.Application.Abstractions.Email;
 using Wasla.Application.Abstractions.Admin;
 using Wasla.Application.Abstractions.Auth;
 using Wasla.Application.Abstractions.Billing;
@@ -148,6 +149,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IBranchService, BranchService>();
         services.AddScoped<IUserNotificationSettingsService, UserNotificationSettingsService>();
         services.AddScoped<IUserOrderActionPreferenceService, UserOrderActionPreferenceService>();
+        services.AddScoped<IUserEmailLanguageService, UserEmailLanguageService>();
         services.AddScoped<IPrintBridgeAuthService, PrintBridgeAuthService>();
         services.AddScoped<IPrintBridgeJobService, PrintBridgeJobService>();
         services.AddScoped<IPrintBridgeActivePrintJobChecker, PrintBridgeActivePrintJobChecker>();

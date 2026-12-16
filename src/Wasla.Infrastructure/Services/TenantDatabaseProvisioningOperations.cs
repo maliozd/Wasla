@@ -76,6 +76,8 @@ public sealed class SqlServerTenantDatabaseProvisioningOperations : ITenantDatab
                     FullName = registration.OwnerFullName.Trim(),
                     Role = UserRole.Owner,
                     IsActive = true,
+                    // The signup page's language is the owner's starting email language (WAS-300).
+                    EmailLanguage = registration.EmailLanguage,
                     CreatedAt = migrationNow,
                     UpdatedAt = migrationNow
                 });

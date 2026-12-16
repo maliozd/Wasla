@@ -5232,4 +5232,19 @@
   <data name="PlatformMenu.Price.ReadFailed" xml:space="preserve"><value>The current price could not be read from the platform; no price was sent. Try again a little later.</value></data>
   <data name="PlatformMenu.Price.Request" xml:space="preserve"><value>Price requested: {0} ({1})</value></data>
   <data name="PlatformMenu.Price.DialogBranchConnected" xml:space="preserve"><value>Connected branch</value></data>
+  <data name="Settings.EmailLanguage.Title" xml:space="preserve">
+    <value>Email language</value>
+  </data>
+  <data name="Settings.EmailLanguage.Description" xml:space="preserve">
+    <value>Your password reset and account emails are sent in this language. It does not change the panel's language.</value>
+  </data>
+  <data name="Settings.EmailLanguage.Label" xml:space="preserve">
+    <value>Language</value>
+  </data>
+  <data name="Settings.EmailLanguage.NotSaved" xml:space="preserve">
+    <value>You have not saved a choice yet; your emails are sent in Turkish.</value>
+  </data>
+  <data name="Settings.EmailLanguage.Saved" xml:space="preserve">
+    <value>Your email language was saved.</value>
+  </data>
 </root>

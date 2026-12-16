@@ -186,7 +186,7 @@ public sealed class RegistrationDraftService : IRegistrationDraftService
         });
     }
 
-    public async Task<RegistrationDraftSubmitResult> SubmitAsync(Guid draftId, CancellationToken ct)
+    public async Task<RegistrationDraftSubmitResult> SubmitAsync(Guid draftId, EmailLanguage? emailLanguage, CancellationToken ct)
     {
         for (var attempt = 0; attempt < MaxAttempts; attempt++)
         {
@@ -236,7 +236,10 @@ public sealed class RegistrationDraftService : IRegistrationDraftService
             }
 
             var created = await _registrations.CreateAsync(
-                new VerifiedRegistration(request, draft.PasswordHash!, draft.OwnerMobilePhone!, draft.PhoneVerifiedAtUtc!.Value),
+                new VerifiedRegistration(request, draft.PasswordHash!, draft.OwnerMobilePhone!, draft.PhoneVerifiedAtUtc!.Value)
+                {
+                    EmailLanguage = emailLanguage
+                },
                 ct);
             if (!created.Success)
             {

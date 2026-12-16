@@ -14,4 +14,10 @@ public sealed class AccountSettingsViewModel
     public RestaurantLogoBackground RestaurantLogoBackground { get; init; } = RestaurantLogoBackground.ThemeAware;
 
     public bool HasRestaurantLogo => RestaurantLogoUrl is not null;
+
+    /// <summary>The language the signed-in user's emails are written in: the saved choice, else Turkish (WAS-300).</summary>
+    public EmailLanguage EmailLanguage { get; init; } = EmailLanguage.Turkish;
+
+    /// <summary>False while the user has saved no email language and gets the Turkish default.</summary>
+    public bool HasSavedEmailLanguage { get; init; }
 }

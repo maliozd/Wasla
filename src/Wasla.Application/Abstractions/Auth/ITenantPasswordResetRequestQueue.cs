@@ -4,13 +4,12 @@ namespace Wasla.Application.Abstractions.Auth;
 /// A forgot-password request the tenant page accepted (WAS-99), handled later in the background by
 /// <see cref="ITenantPasswordResetService.RequestResetAsync"/>. <see cref="TenantId"/> is the tenant the server resolved
 /// for the request; <see cref="ResetUrlFactory"/> builds the link from values taken when the request was accepted, never
-/// from a request that has ended.
+/// from a request that has ended. The email's language comes from the account it goes to (WAS-300), not from the page.
 /// </summary>
 public sealed record TenantPasswordResetRequest(
     Guid TenantId,
     string Email,
-    TenantPasswordResetUrlFactory ResetUrlFactory,
-    string? CultureName)
+    TenantPasswordResetUrlFactory ResetUrlFactory)
 {
     /// <summary>Leaves the email out, so a logged request never shows it.</summary>
     public override string ToString() => $"{nameof(TenantPasswordResetRequest)} {{ TenantId = {TenantId} }}";

@@ -3,6 +3,7 @@
 This document covers how Wasla sends email:
 
 - the email providers;
+- the language each email is written in;
 - which sender each kind of email goes out as;
 - the configuration and its startup checks;
 - Google Workspace SMTP;
@@ -12,16 +13,26 @@ The templates are in `src/Wasla.Infrastructure/Email/Templates`.
 
 ## Sender profiles
 
-Wasla sends only the emails in the table below. One factory builds each of them, and that factory sets the sender
-profile (`EmailMessage.SenderProfile`, `Support` or `Info`). No request value or form field can name a sender or a
-From address.
+Wasla sends only the emails in the table below. One factory builds each of them. The factory sets the email's language
+and its sender profile (`EmailMessage.SenderProfile`: `Support`, `Info` or `International`). No request value or form
+field can name a sender or a From address.
 
-| Email | Built by | Sent from | Profile | To |
-|---|---|---|---|---|
-| Password reset link | `PasswordResetEmailFactory` | `TenantPasswordResetService`, through the forgot-password queue | Support | the tenant user who asked |
-| Contact form notification | `ContactMessageEmailFactory` | `ContactMessageService` (form submit and the Central Admin resend) | Support | `Wasla:Contact:RecipientEmail` |
-| Pilot application notification | `ContactMessageEmailFactory` | `ContactMessageService` | Support | `Wasla:Contact:PilotRecipientEmail`, else `Wasla:Contact:RecipientEmail` |
-| Panel ready (welcome) | `ProvisioningEmailFactory` | `PendingRegistrationProvisioningService` and the CLI `provision-signup-request` | Info | the registration's owner email |
+| Email | Built by | Sent from | Language | Purpose | To |
+|---|---|---|---|---|---|
+| Password reset link | `PasswordResetEmailFactory` | `TenantPasswordResetService`, through the forgot-password queue | the recipient account's email language | Support | the tenant user who asked |
+| Panel ready (welcome) | `ProvisioningEmailFactory` | `PendingRegistrationProvisioningService` and the CLI `provision-signup-request` | the registration's email language | Information | the registration's owner email |
+| Contact form notification | `ContactMessageEmailFactory` | `ContactMessageService` (form submit and the Central Admin resend) | Turkish | Support | `Wasla:Contact:RecipientEmail` |
+| Pilot application notification | `ContactMessageEmailFactory` | `ContactMessageService` | Turkish | Support | `Wasla:Contact:PilotRecipientEmail`, else `Wasla:Contact:RecipientEmail` |
+
+`EmailSenderSelection` is the one place that turns an email's language and purpose into its profile (WAS-300):
+
+| Language and purpose | Profile | Sender in production |
+|---|---|---|
+| Turkish, Support: password reset, contact and pilot notifications | `Support` | `Wasla Destek <destek@wasla.tr>` |
+| Turkish, Information: panel ready (welcome) and general information | `Info` | `Wasla <info@wasla.tr>` |
+| English or Arabic, either purpose | `International` | `Wasla Support <support@wasla.tr>` |
+
+The addresses come from configuration ([Profiles](#profiles)), never from code.
 
 The other templates in that folder have no factory method, so nothing sends them. They cover signup received,
 payments, trial ending, user invitation and provisioning failure.
@@ -34,6 +45,35 @@ Contact and pilot notifications:
 - Sender profiles do not change their recipients.
 
 Every email ends with a `{{FromName}}` signature line. It shows the display name of the email's profile.
+
+## Email language
+
+Account emails are written in Turkish, English or Arabic (WAS-300). Russian is a UI language, but it has no email
+templates.
+
+The language of an email to a user is, in order:
+
+1. the email language saved on the user's account (`AppUsers.EmailLanguage`);
+2. Turkish.
+
+The account stores no application language of its own: the UI language is the browser's culture cookie. So nothing
+comes between the saved choice and Turkish. An account with no saved choice, such as every account made before WAS-300,
+gets Turkish emails without any action.
+
+- **Choosing it.** Account Settings (`/settings/account`) has an Email language field with Türkçe, English and العربية.
+  It saves the signed-in user's own choice and does not change the UI language. The page keeps its policy
+  (`CanManageTenantSettings`, the Owner only), so other roles cannot open it and their emails stay Turkish
+  ([../product/roles-and-permissions.md](../product/roles-and-permissions.md)).
+- **Signup.** Submitting the registration stores the email language of the signup page's UI language on the
+  registration (`PendingRegistrations.EmailLanguage`; none for Russian). The panel ready email is written in it, and
+  provisioning gives it to the owner account as its starting choice.
+- **Password reset.** The background sender reads the language from the account the email goes to, in the tenant of
+  the host that was asked. The forgot-password page's own language is not used: anyone can choose it. The page's
+  answer is the same for every email.
+- **Templates.** Each email's subject, body and button are in the same language
+  (`Templates/<Name>.{tr,en,ar}.{html,txt}`). The Arabic HTML is right to left (`dir="rtl"` on `html`, `body` and the
+  tables), with links kept left to right. The direction is in the HTML itself, so it does not depend on the sending
+  process.
 
 ## Providers
 
@@ -66,12 +106,14 @@ The single sender is the setup that existed before profiles, and it keeps workin
 |---|---|
 | `Email:Senders:Support:FromEmail`, `Email:Senders:Support:FromName` | The Support sender |
 | `Email:Senders:Info:FromEmail`, `Email:Senders:Info:FromName` | The Info sender |
+| `Email:Senders:International:FromEmail`, `Email:Senders:International:FromName` | The International sender (WAS-300) |
 | `Email:Senders:<profile>:SmtpUsername`, `Email:Senders:<profile>:SmtpPassword` | Optional: a login of the profile's own. Left empty, the profile signs in with the shared `Email:SmtpUsername` and `Email:SmtpPassword`. |
-| `Email:SmtpHost`, `Email:SmtpPort`, `Email:EnableSsl` | Shared by both profiles |
+| `Email:SmtpHost`, `Email:SmtpPort`, `Email:EnableSsl` | Shared by every profile |
 
 Setting any `Email:Senders` value switches to profiles. From then on:
 
-- Both profiles need `FromEmail` and `FromName`, with either provider:
+- All three profiles need `FromEmail` and `FromName`, with either provider. A configuration with only `Support` and
+  `Info`, as PR #218 introduced them, stops at startup until `International` is set:
   - `FromEmail` is one email address with no display name.
   - `FromName` contains no line breaks or other control characters.
 - `Email:FromEmail` and `Email:FromName` are no longer used.
@@ -101,12 +143,12 @@ SMTP settings:
 - Each login is the account's full address with an app password. An app password needs 2-Step Verification on that
   account. Google shows it in four groups; enter its 16 characters without spaces.
 
-**Decision (owner, 2026-12-15): one SMTP account and one app password.** `info@wasla.tr` is a Workspace alias of
-`destek@wasla.tr`. Both profiles sign in as `destek@wasla.tr` with its app password. Neither profile sets a login of
-its own, so no second app password exists.
+**Decision (owner, 2026-12-15, extended by WAS-300): one SMTP account and one app password.** `info@wasla.tr` and
+`support@wasla.tr` are Workspace aliases of `destek@wasla.tr`. All three profiles sign in as `destek@wasla.tr` with its
+app password. No profile sets a login of its own, so no second app password exists.
 
-For Gmail to keep `info@wasla.tr` as the From address, the alias must appear under "Send mail as" in
-`destek@wasla.tr`'s Gmail settings (Settings → Accounts). If it is missing there, add it.
+For Gmail to keep `info@wasla.tr` and `support@wasla.tr` as the From address, both aliases must appear under "Send mail
+as" in `destek@wasla.tr`'s Gmail settings (Settings → Accounts). If one is missing there, add it.
 
 Gmail does not refuse a From address that the login may not use. It replaces it with the login's own address. So only
 the From header of a delivered email proves that the alias works ([Real delivery check](#real-delivery-check)).
@@ -115,8 +157,8 @@ The per-profile login keys (`Email:Senders:<profile>:SmtpUsername` and `SmtpPass
 decision they are left unset.
 
 Every `Email sent via SMTP` log line names `SenderProfile`, `OwnSmtpLogin` and `SenderMatchesAuthenticatedAccount`,
-and no address. With the shared login, Info logs `SenderMatchesAuthenticatedAccount=False`. That is expected, but it is
-safe only after the delivered From header has been checked.
+and no address. With the shared login, Info and International log `SenderMatchesAuthenticatedAccount=False`. That is
+expected, but it is safe only after the delivered From header has been checked.
 
 ### Example: the Linux VDS
 
@@ -132,6 +174,8 @@ Email__Senders__Support__FromEmail="destek@wasla.tr"
 Email__Senders__Support__FromName="Wasla Destek"
 Email__Senders__Info__FromEmail="info@wasla.tr"
 Email__Senders__Info__FromName="Wasla"
+Email__Senders__International__FromEmail="support@wasla.tr"
+Email__Senders__International__FromName="Wasla Support"
 ```
 
 In `/etc/wasla/secrets.env`, with values entered on the server only:
@@ -146,14 +190,19 @@ step and needs its own approval.
 ## Real delivery check
 
 The unit tests send to a loopback server and do not reach Gmail ([What the tests prove](#what-the-tests-prove)). A
-real delivery is checked by hand. Use the test environment and the test inbox chosen for it, never a real
+real delivery is checked by hand.
+
+On 2026-12-15, during PR #218, one test email each from `destek@wasla.tr`, `info@wasla.tr` and `support@wasla.tr` went
+through smtp.gmail.com with the shared `destek@wasla.tr` login to a test inbox. All three arrived with the From header
+unchanged, and SPF, DKIM (`d=wasla.tr`) and DMARC passed. That check proves the three addresses, not the WAS-300
+language selection in a deployed environment: steps 5 and 6 above cover that. Use the test environment and the test inbox chosen for it, never a real
 restaurant's users.
 
 Do not copy a reset link, a token or a password into a chat, a ticket, a pull request or a log. Note only what each
 step found.
 
-1. **Workspace.** Check two things for `destek@wasla.tr`. In the Admin console, its user page lists `info@wasla.tr`
-   under Alternate email addresses. In its Gmail settings, Accounts → "Send mail as" lists `info@wasla.tr`.
+1. **Workspace.** Check two things for `destek@wasla.tr`. In the Admin console, its user page lists `info@wasla.tr` and
+   `support@wasla.tr` under Alternate email addresses. In its Gmail settings, Accounts → "Send mail as" lists both.
 2. **Configure and start.** Set the keys of the example in the test environment, put the app password only in its
    secret configuration, and restart its processes. Check that each process starts: an invalid value stops it with
    the key names in the error.
@@ -175,17 +224,21 @@ step found.
    - The visitor's address is only in the body.
    - Central Admin (`/admin/contact-messages`) shows the message as sent.
 5. **Info: welcome.** Provision a test registration whose owner email is the test inbox, with the CLI
-   `provision-signup-request` ([cli.md](cli.md)). Check that the From header of the panel ready email is
-   `Wasla <info@wasla.tr>`.
-6. **Results.** Write down the From header of both emails as delivered:
-   - If Gmail replaced `info@wasla.tr` with `destek@wasla.tr`, the shared login may not send as Info. Add the alias
-     under "Send mail as" (step 1) and send again.
+   `provision-signup-request` ([cli.md](cli.md)). Use a registration submitted from the Turkish signup page. Check that
+   the From header of the panel ready email is `Wasla <info@wasla.tr>`.
+6. **International: English and Arabic.** Sign in as the test user from step 3 and set Account Settings → Email
+   language to English. Ask for a reset as in step 3. Check that the email is in English and its From header is
+   `Wasla Support <support@wasla.tr>`. Set the language to العربية and ask again: the email is in Arabic, reads right to
+   left, and has the same From header.
+7. **Results.** Write down the From header of every email as delivered:
+   - If Gmail replaced `info@wasla.tr` or `support@wasla.tr` with `destek@wasla.tr`, the shared login may not send as
+     that address. Add the alias under "Send mail as" (step 1) and send again.
    - If the send failed, the log line has `FailureCategory=SenderRejected` or `AuthenticationFailed`.
 
 ## What the tests prove
 
-`EmailSenderProfileTests` and `EmailSenderConfigurationTests` are unit tests. The SMTP tests send through
-`SmtpEmailSender` to a loopback SMTP server in the test process, without TLS.
+`EmailSenderProfileTests`, `EmailSenderConfigurationTests` and `EmailLanguageTests` are unit tests. The SMTP tests send
+through `SmtpEmailSender` to a loopback SMTP server in the test process, without TLS.
 
 They prove, for each profile and for the single sender:
 
@@ -193,7 +246,19 @@ They prove, for each profile and for the single sender:
 - the envelope sender;
 - the SMTP login;
 - the contact notification's recipient and its missing Reply-To;
-- the startup failures.
+- the startup failures, including a configuration without `International`;
+- the sender of each language and purpose, and the subject, body and right-to-left Arabic HTML of each language.
+
+The language is also tested through the application:
+
+- `AccountEmailLanguageWebTests`: Account Settings shows Turkish while nothing is saved, saves only the signed-in
+  user's choice, refuses any other value, keeps the UI language and keeps the page's role policy.
+- `PasswordResetEmailLanguageTests`: a reset asked without a session uses the recipient account's saved language in
+  the asked tenant, not the page's language, and Turkish when none is saved.
+- `SignupEmailLanguageTests`: the signup page's UI language is stored on the registration.
+- On SQL Server: `TenantEmailLanguageMigrationSqlServerTests` and `CentralEmailLanguageMigrationSqlServerTests` (the
+  two migrations), and `OwnerEmailLanguageProvisioningSqlServerTests` (the provisioned owner starts with the
+  registration's language).
 
 They do not prove:
 

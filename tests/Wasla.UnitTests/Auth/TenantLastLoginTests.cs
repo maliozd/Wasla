@@ -564,7 +564,6 @@ public sealed class TenantLastLoginTests : IDisposable
             Guid tenantId,
             string email,
             TenantPasswordResetUrlFactory resetUrlFactory,
-            string? cultureName = null,
             CancellationToken ct = default) => throw new NotSupportedException();
 
         public Task<TenantPasswordResetResult> ResetPasswordAsync(
@@ -646,7 +645,7 @@ public sealed class TenantLastLoginTests : IDisposable
                         IsActive INTEGER NOT NULL,
                         SecurityStamp TEXT NOT NULL,
                         CreatedAt TEXT NOT NULL,
-                        UpdatedAt TEXT NOT NULL{(_oldSchema.Contains(tenantId) ? "" : ",\n    LastLoginAt TEXT NULL")}
+                        UpdatedAt TEXT NOT NULL{(_oldSchema.Contains(tenantId) ? "" : ",\n    LastLoginAt TEXT NULL,\n    EmailLanguage INTEGER NULL")}
                     );
                     CREATE UNIQUE INDEX IX_AppUsers_Email ON AppUsers (Email);
                     """;
