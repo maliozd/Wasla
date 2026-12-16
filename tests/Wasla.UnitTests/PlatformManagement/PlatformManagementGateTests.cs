@@ -111,6 +111,32 @@ public sealed class PlatformManagementGateTests
             Assert.DoesNotContain(entry, error.Message, StringComparison.Ordinal);
     }
 
+    /// <summary>WAS-297: the menu refresh interval is the cache's 30 seconds unless set, and only 5 to 30 seconds start.</summary>
+    [Theory]
+    [InlineData(null, 30)]
+    [InlineData("00:00:05", 5)]
+    [InlineData("00:00:12", 12)]
+    [InlineData("00:00:30", 30)]
+    public void TheMenuRefreshInterval_IsTheCacheLifetimeUnlessSet(string? value, int expectedSeconds)
+    {
+        var options = value is null ? Bind() : Bind(("Wasla:PlatformManagement:MenuRefreshInterval", value));
+
+        Assert.Equal(TimeSpan.FromSeconds(expectedSeconds), options.MenuRefreshInterval);
+        Assert.Equal(TimeSpan.FromSeconds(expectedSeconds), new PlatformMenuReadCache(TimeProvider.System, Options.Create(options)).RefreshInterval);
+    }
+
+    [Theory]
+    [InlineData("00:00:00")]
+    [InlineData("00:00:04")]
+    [InlineData("00:00:31")]
+    [InlineData("00:05:00")]
+    public void AMenuRefreshIntervalOutsideItsRange_StopsStartup(string value)
+    {
+        var error = Assert.Throws<OptionsValidationException>(() => Bind(("Wasla:PlatformManagement:MenuRefreshInterval", value)));
+
+        Assert.Contains("Wasla:PlatformManagement:MenuRefreshInterval", error.Message, StringComparison.Ordinal);
+    }
+
     /// <summary>The hosts bind the section through <c>AddWaslaInfrastructure</c> and validate it when they start.</summary>
     [Fact]
     public async Task AHost_DoesNotStart_WithAnEntryThatIsNotATenantId()

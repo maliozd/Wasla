@@ -3,9 +3,11 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
 using Wasla.Application.Abstractions.PlatformManagement;
 using Wasla.Domain.Entities.TenantDb;
 using Wasla.Domain.Enums;
+using Wasla.Infrastructure.Options;
 using Wasla.Infrastructure.PlatformManagement;
 using Wasla.Integrations.Platform;
 using Wasla.Integrations.Platform.StoreMenu;
@@ -21,7 +23,9 @@ namespace Wasla.UnitTests.PlatformManagement;
 /// <see cref="PlatformTargetObservationRecorder"/> with the time it started, the short cache (scoped to tenant and
 /// connection, cleared by every command on the connection, never across a store change), the stored requests loaded with a
 /// fixed number of queries for the current store only, the grouping by section, and the warning for the last active 0 TL
-/// option of a required choice. Reads that overlap are in <see cref="PlatformMenuOverlapScenarios"/>. No provider is called.
+/// option of a required choice. WAS-297: a Refresh within the refresh interval gets the last read, reads at the same time
+/// share one provider read, and neither holds another tenant's read nor survives a command. Reads that overlap are in
+/// <see cref="PlatformMenuOverlapScenarios"/>. No provider is called.
 /// </summary>
 public sealed class PlatformMenuQueryTests : IDisposable
 {
@@ -132,7 +136,10 @@ public sealed class PlatformMenuQueryTests : IDisposable
         { "throws", PlatformMenuReadFailure.Unknown }
     };
 
-    /// <summary>A read that failed shows no product and no status, and is not cached: the next open asks the provider again.</summary>
+    /// <summary>
+    /// A read that failed shows no product and no status, and is not cached as a menu. An open within the refresh interval
+    /// gets the same failure without a provider read (WAS-297); the first open after it asks the provider again.
+    /// </summary>
     [Theory]
     [MemberData(nameof(Failures))]
     public async Task AFailedRead_ShowsNoStatus_AndIsNotCached(string failure, PlatformMenuReadFailure expected)
@@ -152,12 +159,17 @@ public sealed class PlatformMenuQueryTests : IDisposable
         var query = Query();
 
         var first = await query.ReadMenuAsync(new PlatformMenuReadRequest(Tenant, _connectionId), Ct);
+        var held = await query.ReadMenuAsync(new PlatformMenuReadRequest(Tenant, _connectionId), Ct);
+        _clock.Advance(_cache.RefreshInterval);
         var second = await query.ReadMenuAsync(new PlatformMenuReadRequest(Tenant, _connectionId), Ct);
 
         Assert.Equal(PlatformMenuReadAnswer.ReadFailed, first.Answer);
         Assert.Equal(expected, first.Failure);
         Assert.Null(first.Menu);
+        Assert.Equal((PlatformMenuReadAnswer.ReadFailed, expected, (DateTime?)Start.Add(_cache.RefreshInterval)), (held.Answer, held.Failure, held.NextRefreshAt));
+        Assert.Null(held.Menu);
         Assert.Equal(PlatformMenuReadAnswer.ReadFailed, second.Answer);
+        Assert.Null(second.NextRefreshAt);
         Assert.Equal(2, _menu.Reads);
         Assert.Equal(0, _cache.Count);
     }
@@ -311,8 +323,10 @@ public sealed class PlatformMenuQueryTests : IDisposable
         Assert.Equal([new("101", PlatformTargetStatus.Active), new("102", PlatformTargetStatus.Passive)], report.Products);
 
         Assert.True((await query.ReadMenuAsync(new PlatformMenuReadRequest(Tenant, _connectionId), Ct)).Menu!.FromCache);
+        _clock.Advance(PlatformMenuReadCache.Lifetime);
         _menu.OnRead = _ => Failed(TimedOut);
-        await query.ReadMenuAsync(new PlatformMenuReadRequest(Tenant, _connectionId, Refresh: true), Ct);
+        Assert.Equal(PlatformMenuReadAnswer.ReadFailed, (await query.ReadMenuAsync(new PlatformMenuReadRequest(Tenant, _connectionId, Refresh: true), Ct)).Answer);
+        Assert.Equal(2, _menu.Reads);
         Assert.Single(recorder.Reports);
     }
 
@@ -445,23 +459,469 @@ public sealed class PlatformMenuQueryTests : IDisposable
         }
     }
 
+    // ---- WAS-297: refreshes and reads at the same time ------------------------------------------------------------
+
+    /// <summary>
+    /// A Refresh within the refresh interval of the last read gets that read again, however often it is pressed, with when
+    /// a Refresh reads the platform again. It is an ordinary answer, not a failure. An open says nothing about refreshing.
+    /// </summary>
     [Fact]
-    public async Task ARefresh_ReadsTheProvider_AndReplacesTheEntry()
+    public async Task RefreshesWithinTheInterval_MakeOneProviderRead_AndSayWhenTheNextOneCan()
     {
         var query = Query();
-        await query.ReadMenuAsync(new PlatformMenuReadRequest(Tenant, _connectionId), Ct);
-        _clock.Advance(TimeSpan.FromSeconds(5));
+        var first = await query.ReadMenuAsync(new PlatformMenuReadRequest(Tenant, _connectionId), Ct);
         _menu.AddProduct("STORE-1", "101", PlatformSaleStatus.Passive);
 
-        var refreshed = (await query.ReadMenuAsync(new PlatformMenuReadRequest(Tenant, _connectionId, Refresh: true), Ct)).Menu!;
+        for (var i = 0; i < 5; i++)
+        {
+            _clock.Advance(TimeSpan.FromSeconds(5));
+            var refreshed = await query.ReadMenuAsync(new PlatformMenuReadRequest(Tenant, _connectionId, Refresh: true), Ct);
+
+            Assert.Equal(PlatformMenuReadAnswer.Read, refreshed.Answer);
+            Assert.True(refreshed.Menu!.FromCache);
+            Assert.Equal(first.Menu!.ReadAt, refreshed.Menu.ReadAt);
+            Assert.Equal(first.Menu.ReadAt + PlatformMenuReadCache.Lifetime, refreshed.NextRefreshAt);
+            Assert.Equal(PlatformTargetStatus.Active, refreshed.Menu.UnsectionedProducts.Single(p => p.Id == "101").Status);
+        }
+
+        Assert.Equal(1, _menu.Reads);
+        Assert.Null(first.NextRefreshAt);
+        Assert.Null((await query.ReadMenuAsync(new PlatformMenuReadRequest(Tenant, _connectionId), Ct)).NextRefreshAt);
+    }
+
+    /// <summary>
+    /// A failed attempt holds every read of the connection for the refresh interval, opens and Refreshes alike: they get
+    /// that failure and when the provider is read again, and nothing is sent, so a provider outage does not make a stuck tab
+    /// spend the shared budget. After the interval the provider is read again.
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AFailedAttempt_HoldsEveryReadForTheInterval(bool refresh)
+    {
+        var query = Query();
+        _menu.OnRead = _ => Failed(ServerError);
+
+        var failed = await query.ReadMenuAsync(new PlatformMenuReadRequest(Tenant, _connectionId, refresh), Ct);
+        for (var i = 0; i < 5; i++)
+        {
+            _clock.Advance(TimeSpan.FromSeconds(5));
+            var held = await query.ReadMenuAsync(new PlatformMenuReadRequest(Tenant, _connectionId, refresh), Ct);
+            Assert.Equal((PlatformMenuReadAnswer.ReadFailed, failed.Failure, (DateTime?)Start.Add(PlatformMenuReadCache.Lifetime)), (held.Answer, held.Failure, held.NextRefreshAt));
+        }
+
+        Assert.Null(failed.NextRefreshAt);
+        Assert.Equal(1, _menu.Reads);
+        _menu.OnRead = null;
+        _clock.Advance(TimeSpan.FromSeconds(5));
+        var read = await query.ReadMenuAsync(new PlatformMenuReadRequest(Tenant, _connectionId, refresh), Ct);
+        Assert.Equal((PlatformMenuReadAnswer.Read, (DateTime?)null), (read.Answer, read.NextRefreshAt));
+        Assert.Equal(2, _menu.Reads);
+    }
+
+    /// <summary>
+    /// A Refresh after the interval that fails leaves the stored read shown while it lives: the next Refresh within the
+    /// interval gets that read, not the failure, and sends nothing.
+    /// </summary>
+    [Fact]
+    public async Task AFailedRefresh_KeepsTheStoredReadShown_AndHoldsTheNextRefresh()
+    {
+        var cache = new PlatformMenuReadCache(_clock, Options.Create(new PlatformManagementOptions { MenuRefreshInterval = TimeSpan.FromSeconds(10) }));
+        var query = Query(cache: cache);
+        await query.ReadMenuAsync(new PlatformMenuReadRequest(Tenant, _connectionId), Ct);
+        _clock.Advance(TimeSpan.FromSeconds(12));
+        _menu.OnRead = _ => Failed(ServerError);
+
+        Assert.Equal(PlatformMenuReadAnswer.ReadFailed, (await query.ReadMenuAsync(new PlatformMenuReadRequest(Tenant, _connectionId, Refresh: true), Ct)).Answer);
+        _clock.Advance(TimeSpan.FromSeconds(3));
+        var held = await query.ReadMenuAsync(new PlatformMenuReadRequest(Tenant, _connectionId, Refresh: true), Ct);
+
+        Assert.Equal(2, _menu.Reads);
+        Assert.Equal((PlatformMenuReadAnswer.Read, true, Start), (held.Answer, held.Menu!.FromCache, held.Menu.ReadAt));
+        Assert.Equal(Start.AddSeconds(22), held.NextRefreshAt);
+    }
+
+    /// <summary>A command on the connection ends the wait after a failed attempt: the next read asks the provider.</summary>
+    [Fact]
+    public async Task ACommand_EndsTheWaitAfterAFailedAttempt()
+    {
+        var query = Query();
+        _menu.OnRead = _ => Failed(ServerError);
+        await query.ReadMenuAsync(new PlatformMenuReadRequest(Tenant, _connectionId), Ct);
+        _menu.OnRead = null;
+
+        _cache.Invalidate(Tenant, _connectionId);
+        var read = await query.ReadMenuAsync(new PlatformMenuReadRequest(Tenant, _connectionId), Ct);
+
+        Assert.Equal(PlatformMenuReadAnswer.Read, read.Answer);
+        Assert.Equal(2, _menu.Reads);
+    }
+
+    /// <summary>
+    /// Once the last read started the refresh interval ago, a Refresh reads the provider and replaces the entry, while an
+    /// open still gets the entry for the rest of its lifetime.
+    /// </summary>
+    [Fact]
+    public async Task ARefresh_AfterTheInterval_ReadsTheProvider_AndReplacesTheEntry()
+    {
+        var cache = new PlatformMenuReadCache(_clock, Options.Create(new PlatformManagementOptions { MenuRefreshInterval = TimeSpan.FromSeconds(10) }));
+        var query = Query(cache: cache);
+        await query.ReadMenuAsync(new PlatformMenuReadRequest(Tenant, _connectionId), Ct);
+        _menu.AddProduct("STORE-1", "101", PlatformSaleStatus.Passive);
+
+        _clock.Advance(TimeSpan.FromSeconds(9));
+        Assert.Equal(Start.AddSeconds(10), (await query.ReadMenuAsync(new PlatformMenuReadRequest(Tenant, _connectionId, Refresh: true), Ct)).NextRefreshAt);
+        _clock.Advance(TimeSpan.FromSeconds(1));
+        Assert.True((await query.ReadMenuAsync(new PlatformMenuReadRequest(Tenant, _connectionId), Ct)).Menu!.FromCache);
+        var refreshResult = await query.ReadMenuAsync(new PlatformMenuReadRequest(Tenant, _connectionId, Refresh: true), Ct);
+        var refreshed = refreshResult.Menu!;
         var next = (await query.ReadMenuAsync(new PlatformMenuReadRequest(Tenant, _connectionId), Ct)).Menu!;
 
         Assert.Equal(2, _menu.Reads);
         Assert.False(refreshed.FromCache);
+        Assert.Null(refreshResult.NextRefreshAt);
         Assert.Equal(_clock.UtcNow, refreshed.ReadAt);
         Assert.Equal(PlatformTargetStatus.Passive, refreshed.UnsectionedProducts.Single(p => p.Id == "101").Status);
         Assert.True(next.FromCache);
         Assert.Equal(refreshed.ReadAt, next.ReadAt);
+    }
+
+    /// <summary>
+    /// Opens and Refreshes that come while a read of the connection is at the provider wait for it: one provider read and
+    /// one recording, and each of them shows that read, or its failure.
+    /// </summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ReadsAtTheSameTime_ShareOneProviderRead(bool succeeds)
+    {
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        _menu.OnRead = async connection =>
+        {
+            await release.Task;
+            return succeeds ? PlatformCallResult<PlatformMenu>.Success(_menu.Current(connection)) : PlatformCallResult<PlatformMenu>.Failed(TimedOut);
+        };
+        var recorder = new StubRecorder();
+
+        var reads = new[] { false, true, false, true }
+            .Select(refresh => Task.Run(() => Query(recorder: recorder).ReadMenuAsync(new PlatformMenuReadRequest(Tenant, _connectionId, refresh), Ct), Ct))
+            .ToList();
+        await WaitUntilAsync(() => _cache.Waiting(Tenant, _connectionId) == reads.Count);
+        release.SetResult();
+        var results = await Task.WhenAll(reads).WaitAsync(Deadline, Ct);
+
+        Assert.Equal(1, _menu.Reads);
+        Assert.Equal(0, _cache.Waiting(Tenant, _connectionId));
+        if (succeeds)
+        {
+            Assert.All(results, result =>
+            {
+                Assert.Equal(PlatformMenuReadAnswer.Read, result.Answer);
+                Assert.Equal((Start, false, (DateTime?)null), (result.Menu!.ReadAt, result.Menu.FromCache, result.NextRefreshAt));
+            });
+            Assert.Single(recorder.Reports);
+        }
+        else
+        {
+            Assert.All(results, result => Assert.Equal((PlatformMenuReadAnswer.ReadFailed, results[0].Failure), (result.Answer, result.Failure)));
+            Assert.Empty(recorder.Reports);
+            Assert.Equal(0, _cache.Count);
+        }
+    }
+
+    /// <summary>
+    /// One tenant's read at the provider does not hold another tenant's read of the same connection id, even with the same
+    /// store and supplier: the key is the tenant and the connection, so the other tenant neither waits for it nor gets it.
+    /// </summary>
+    [Fact]
+    public async Task AReadUnderWay_DoesNotHoldAnotherTenantsRead()
+    {
+        var sameConnectionElsewhere = Connection();
+        sameConnectionElsewhere.Id = _connectionId;
+        _databases.Seed(OtherTenant, db => db.PlatformConnections.Add(sameConnectionElsewhere));
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var first = 1;
+        _menu.OnRead = async connection =>
+        {
+            if (Interlocked.Exchange(ref first, 0) == 1)
+                await release.Task;
+            return PlatformCallResult<PlatformMenu>.Success(_menu.Current(connection));
+        };
+
+        var held = Task.Run(() => Query().ReadMenuAsync(new PlatformMenuReadRequest(Tenant, _connectionId, Refresh: true), Ct), Ct);
+        await WaitUntilAsync(() => _cache.Waiting(Tenant, _connectionId) == 1 && _menu.Reads == 1);
+        var other = await Query().ReadMenuAsync(new PlatformMenuReadRequest(OtherTenant, _connectionId, Refresh: true), Ct).WaitAsync(Deadline, Ct);
+
+        Assert.Equal(PlatformMenuReadAnswer.Read, other.Answer);
+        Assert.Equal(2, _menu.Reads);
+        Assert.Equal(0, _cache.Waiting(OtherTenant, _connectionId));
+        Assert.False(held.IsCompleted);
+        release.SetResult();
+        Assert.Equal(PlatformMenuReadAnswer.Read, (await held.WaitAsync(Deadline, Ct)).Answer);
+        Assert.Equal(2, _menu.Reads);
+    }
+
+    /// <summary>
+    /// The recording of a shared read does not belong to the request that started it: when that request leaves during the
+    /// recording, the recording still ends, and a request that waited for the same read loads the stored rows after it.
+    /// </summary>
+    [Fact]
+    public async Task ARequestThatLeavesDuringTheRecording_DoesNotTakeItAwayFromTheOthers()
+    {
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        _menu.OnRead = async connection =>
+        {
+            await release.Task;
+            return PlatformCallResult<PlatformMenu>.Success(_menu.Current(connection));
+        };
+        // Each request has its own recorder, so the one that records names the request that started the recording.
+        var requests = Enumerable.Range(0, 2)
+            .Select(_ => (Recorder: new HeldRecorder(), Leaving: CancellationTokenSource.CreateLinkedTokenSource(Ct)))
+            .ToList();
+        try
+        {
+            var reads = new List<Task<PlatformMenuReadResult>>();
+            foreach (var (recorder, leaving) in requests)
+            {
+                reads.Add(Task.Run(() => Query(recorder: recorder).ReadMenuAsync(new PlatformMenuReadRequest(Tenant, _connectionId), leaving.Token), Ct));
+                await WaitUntilAsync(() => _cache.Waiting(Tenant, _connectionId) == reads.Count);
+            }
+
+            release.SetResult();
+            await Task.WhenAny(requests.Select(r => r.Recorder.Entered.Task)).WaitAsync(Deadline, Ct);
+            var starter = requests.FindIndex(r => r.Recorder.Entered.Task.IsCompleted);
+            var other = 1 - starter;
+            requests[starter].Leaving.Cancel();
+
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() => reads[starter].WaitAsync(Deadline, Ct));
+            Assert.False(requests[starter].Recorder.Token.IsCancellationRequested);
+            Assert.False(reads[other].IsCompleted, "The other request loaded the stored rows before the recording ended.");
+            requests[starter].Recorder.Released.SetResult();
+            Assert.Equal(PlatformMenuReadAnswer.Read, (await reads[other].WaitAsync(Deadline, Ct)).Answer);
+            Assert.Equal((1, 0), (requests[starter].Recorder.Calls, requests[other].Recorder.Calls));
+        }
+        finally
+        {
+            foreach (var (_, leaving) in requests)
+                leaving.Dispose();
+        }
+    }
+
+    /// <summary>
+    /// A command on the connection makes the next Refresh ask the provider, also within the refresh interval; the Refresh
+    /// after that gets this new read.
+    /// </summary>
+    [Fact]
+    public async Task ACommand_MakesTheNextRefreshAskTheProvider_WithinTheInterval()
+    {
+        var gate = Gate(true, [Tenant, OtherTenant], [Tenant, OtherTenant]);
+        var query = Query(gate);
+        await query.ReadMenuAsync(new PlatformMenuReadRequest(Tenant, _connectionId), Ct);
+        _clock.Advance(TimeSpan.FromSeconds(5));
+
+        var command = await Commands(gate, [_menu]).SetProductSaleStatusAsync(
+            new PlatformProductCommandRequest(Tenant, _connectionId, User, "101", PlatformTargetStatus.Passive, "press-1"), Ct);
+        Assert.Equal(PlatformCommandStatus.Verified, command.Command!.Status);
+        var afterCommand = _menu.Reads;
+        var refreshed = await query.ReadMenuAsync(new PlatformMenuReadRequest(Tenant, _connectionId, Refresh: true), Ct);
+        var again = await query.ReadMenuAsync(new PlatformMenuReadRequest(Tenant, _connectionId, Refresh: true), Ct);
+
+        Assert.Equal(afterCommand + 1, _menu.Reads);
+        Assert.Equal((false, (DateTime?)null), (refreshed.Menu!.FromCache, refreshed.NextRefreshAt));
+        Assert.Equal(PlatformTargetStatus.Passive, refreshed.Menu.UnsectionedProducts.Single(p => p.Id == "101").Status);
+        Assert.Equal((true, (DateTime?)(refreshed.Menu.ReadAt + PlatformMenuReadCache.Lifetime)), (again.Menu!.FromCache, again.NextRefreshAt));
+    }
+
+    /// <summary>
+    /// A read that comes after a command cleared the entry does not wait for a read that started before the command: it asks
+    /// the provider itself, and only its read is stored.
+    /// </summary>
+    [Fact]
+    public async Task AReadAfterAnInvalidation_DoesNotWaitForTheOlderReadUnderWay()
+    {
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var held = 1;
+        _menu.OnRead = async connection =>
+        {
+            // What the platform shows when the read arrives, answered when the test releases it.
+            var menu = _menu.Current(connection);
+            if (Interlocked.Exchange(ref held, 0) == 1)
+                await release.Task;
+            return PlatformCallResult<PlatformMenu>.Success(menu);
+        };
+
+        var older = Task.Run(() => Query().ReadMenuAsync(new PlatformMenuReadRequest(Tenant, _connectionId), Ct), Ct);
+        await WaitUntilAsync(() => _menu.Reads == 1);
+        // As every command on the connection does (EveryCommandOnTheConnection_ClearsItsEntry_AndOnlyThatEntry).
+        _cache.Invalidate(Tenant, _connectionId);
+        _menu.AddProduct("STORE-1", "101", PlatformSaleStatus.Passive);
+        var newer = await Query().ReadMenuAsync(new PlatformMenuReadRequest(Tenant, _connectionId, Refresh: true), Ct).WaitAsync(Deadline, Ct);
+        release.SetResult();
+        var olderScreen = await older.WaitAsync(Deadline, Ct);
+        var next = (await Query().ReadMenuAsync(new PlatformMenuReadRequest(Tenant, _connectionId), Ct)).Menu!;
+
+        Assert.Equal(2, _menu.Reads);
+        Assert.Equal(PlatformMenuReadAnswer.Read, olderScreen.Answer);
+        Assert.Equal(PlatformTargetStatus.Passive, newer.Menu!.UnsectionedProducts.Single(p => p.Id == "101").Status);
+        Assert.True(next.FromCache);
+        Assert.Equal(PlatformTargetStatus.Passive, next.UnsectionedProducts.Single(p => p.Id == "101").Status);
+    }
+
+    /// <summary>A request that leaves does not end the read for the others that wait for it.</summary>
+    [Fact]
+    public async Task ARequestThatLeaves_DoesNotEndTheReadOthersWaitFor()
+    {
+        var provider = new HeldMenuReads();
+        var held = provider.Next(PlatformSaleStatus.Active);
+        using var leaving = CancellationTokenSource.CreateLinkedTokenSource(Ct);
+
+        var first = Task.Run(() => Query(menus: [provider]).ReadMenuAsync(new PlatformMenuReadRequest(Tenant, _connectionId), leaving.Token), Ct);
+        await held.Entered.Task.WaitAsync(Deadline, Ct);
+        var second = Task.Run(() => Query(menus: [provider]).ReadMenuAsync(new PlatformMenuReadRequest(Tenant, _connectionId, Refresh: true), Ct), Ct);
+        await WaitUntilAsync(() => _cache.Waiting(Tenant, _connectionId) == 2);
+        leaving.Cancel();
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => first.WaitAsync(Deadline, Ct));
+        held.Released.SetResult();
+
+        var shown = await second.WaitAsync(Deadline, Ct);
+        Assert.Equal(PlatformMenuReadAnswer.Read, shown.Answer);
+        Assert.Equal(["101", "102"], shown.Menu!.UnsectionedProducts.Select(p => p.Id));
+        Assert.Equal(1, _cache.Count);
+    }
+
+    /// <summary>
+    /// When every request waiting for a read has left, as when a user reloads the page before the answer, the provider read
+    /// goes on: the next Refresh waits for it instead of sending its own, and the one after gets its stored answer. Pressing
+    /// Refresh again and again before each answer sends one read.
+    /// </summary>
+    [Fact]
+    public async Task WhenEveryRequestHasLeft_TheReadGoesOn_AndTheNextRefreshWaitsForIt()
+    {
+        var provider = new HeldMenuReads();
+        var held = provider.Next(PlatformSaleStatus.Active);
+        using var leaving = CancellationTokenSource.CreateLinkedTokenSource(Ct);
+
+        var left = Task.Run(() => Query(menus: [provider]).ReadMenuAsync(new PlatformMenuReadRequest(Tenant, _connectionId, Refresh: true), leaving.Token), Ct);
+        await held.Entered.Task.WaitAsync(Deadline, Ct);
+        leaving.Cancel();
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => left.WaitAsync(Deadline, Ct));
+        Assert.Equal(0, _cache.Waiting(Tenant, _connectionId));
+
+        var again = Task.Run(() => Query(menus: [provider]).ReadMenuAsync(new PlatformMenuReadRequest(Tenant, _connectionId, Refresh: true), Ct), Ct);
+        await WaitUntilAsync(() => _cache.Waiting(Tenant, _connectionId) == 1);
+        held.Released.SetResult();
+        var answered = await again.WaitAsync(Deadline, Ct);
+        var next = await Query(menus: [provider]).ReadMenuAsync(new PlatformMenuReadRequest(Tenant, _connectionId, Refresh: true), Ct);
+
+        // HeldMenuReads answers one read only: a second provider read would have failed.
+        Assert.Equal((PlatformMenuReadAnswer.Read, false), (answered.Answer, answered.Menu!.FromCache));
+        Assert.Equal((PlatformMenuReadAnswer.Read, true), (next.Answer, next.Menu!.FromCache));
+        Assert.Equal(answered.Menu.ReadAt, next.Menu.ReadAt);
+    }
+
+    /// <summary>
+    /// A read nobody waits for is cancelled once nobody has waited for it for the refresh interval, such as a read queued
+    /// behind the provider's pause: it is not sent for nobody. The next read then sends its own.
+    /// </summary>
+    [Fact]
+    public async Task AReadNobodyWaitsFor_IsCancelledAfterTheInterval_AndTheNextReadSendsItsOwn()
+    {
+        var timers = new ManualTimers();
+        var cache = new PlatformMenuReadCache(timers, Options.Create(new PlatformManagementOptions { MenuRefreshInterval = TimeSpan.FromSeconds(10) }));
+        var provider = new NeverAnsweringMenuClient();
+        using var leaving = CancellationTokenSource.CreateLinkedTokenSource(Ct);
+
+        var left = Task.Run(() => Query(menus: [provider], cache: cache).ReadMenuAsync(new PlatformMenuReadRequest(Tenant, _connectionId), leaving.Token), Ct);
+        await provider.Entered.Task.WaitAsync(Deadline, Ct);
+        leaving.Cancel();
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => left.WaitAsync(Deadline, Ct));
+
+        Assert.False(provider.Cancelled.Task.IsCompleted, "The read was cancelled when its request left.");
+        Assert.Equal(1, timers.FireDue(TimeSpan.FromSeconds(10)));
+        await provider.Cancelled.Task.WaitAsync(Deadline, Ct);
+        await WaitUntilAsync(() => cache.Waiting(Tenant, _connectionId) == 0);
+        Assert.Equal(PlatformMenuReadAnswer.Read, (await Query(cache: cache).ReadMenuAsync(new PlatformMenuReadRequest(Tenant, _connectionId), Ct)).Answer);
+        Assert.Equal(1, _menu.Reads);
+    }
+
+    /// <summary>
+    /// A read that ends after every request waiting for it has left is stored and recorded: the first request that gets it
+    /// from the cache shows it as a new read and records it, once; the next shows it as a recent read shown again.
+    /// </summary>
+    [Fact]
+    public async Task AReadThatEndsAfterItsRequestsLeft_IsRecordedByTheFirstRequestThatGetsIt_AndShownAsNew()
+    {
+        var provider = new HeldMenuReads();
+        var held = provider.Next(PlatformSaleStatus.Passive);
+        var recorder = new StubRecorder();
+        using var leaving = CancellationTokenSource.CreateLinkedTokenSource(Ct);
+
+        var left = Task.Run(() => Query(menus: [provider], recorder: recorder).ReadMenuAsync(new PlatformMenuReadRequest(Tenant, _connectionId), leaving.Token), Ct);
+        await held.Entered.Task.WaitAsync(Deadline, Ct);
+        leaving.Cancel();
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => left.WaitAsync(Deadline, Ct));
+        held.Released.SetResult();
+        await WaitUntilAsync(() => _cache.Count == 1);
+        Assert.Empty(recorder.Reports);
+
+        var first = await Query(menus: [provider], recorder: recorder).ReadMenuAsync(new PlatformMenuReadRequest(Tenant, _connectionId), Ct);
+        var second = await Query(menus: [provider], recorder: recorder).ReadMenuAsync(new PlatformMenuReadRequest(Tenant, _connectionId), Ct);
+
+        Assert.Equal((PlatformMenuReadAnswer.Read, false), (first.Answer, first.Menu!.FromCache));
+        Assert.Equal((PlatformMenuReadAnswer.Read, true), (second.Answer, second.Menu!.FromCache));
+        Assert.Single(recorder.Reports);
+    }
+
+    /// <summary>
+    /// A cancellation already under way when a caller stopped it, as a timer that had fired just before, ends the read the
+    /// caller joined: the caller then reads again and gets that read, instead of failing.
+    /// </summary>
+    [Fact]
+    public async Task AReadCancelledJustAsACallerJoinedIt_IsReadAgainForThatCaller()
+    {
+        var timers = new ManualTimers();
+        var cache = new PlatformMenuReadCache(timers, Options.Create(new PlatformManagementOptions { MenuRefreshInterval = TimeSpan.FromSeconds(10) }));
+        var provider = new HeldMenuReads();
+        var abandoned = provider.Next(PlatformSaleStatus.Active);
+        var again = provider.Next(PlatformSaleStatus.Passive);
+        using var leaving = CancellationTokenSource.CreateLinkedTokenSource(Ct);
+
+        var left = Task.Run(() => Query(menus: [provider], cache: cache).ReadMenuAsync(new PlatformMenuReadRequest(Tenant, _connectionId), leaving.Token), Ct);
+        await abandoned.Entered.Task.WaitAsync(Deadline, Ct);
+        leaving.Cancel();
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => left.WaitAsync(Deadline, Ct));
+        var joined = Task.Run(() => Query(menus: [provider], cache: cache).ReadMenuAsync(new PlatformMenuReadRequest(Tenant, _connectionId), Ct), Ct);
+        await WaitUntilAsync(() => cache.Waiting(Tenant, _connectionId) == 1);
+
+        Assert.True(timers.FireLate() > 0);
+        await again.Entered.Task.WaitAsync(Deadline, Ct);
+        again.Released.SetResult();
+        var result = await joined.WaitAsync(Deadline, Ct);
+
+        Assert.Equal(PlatformMenuReadAnswer.Read, result.Answer);
+        Assert.Equal(PlatformTargetStatus.Passive, result.Menu!.UnsectionedProducts.Single(p => p.Id == "101").Status);
+    }
+
+    /// <summary>A caller that joins a read nobody waited for stops its cancellation: the read goes on for it.</summary>
+    [Fact]
+    public async Task ACallerThatJoinsAnAbandonedRead_KeepsItFromBeingCancelled()
+    {
+        var timers = new ManualTimers();
+        var cache = new PlatformMenuReadCache(timers, Options.Create(new PlatformManagementOptions { MenuRefreshInterval = TimeSpan.FromSeconds(10) }));
+        var provider = new HeldMenuReads();
+        var held = provider.Next(PlatformSaleStatus.Active);
+        using var leaving = CancellationTokenSource.CreateLinkedTokenSource(Ct);
+
+        var left = Task.Run(() => Query(menus: [provider], cache: cache).ReadMenuAsync(new PlatformMenuReadRequest(Tenant, _connectionId), leaving.Token), Ct);
+        await held.Entered.Task.WaitAsync(Deadline, Ct);
+        leaving.Cancel();
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => left.WaitAsync(Deadline, Ct));
+        var joined = Task.Run(() => Query(menus: [provider], cache: cache).ReadMenuAsync(new PlatformMenuReadRequest(Tenant, _connectionId), Ct), Ct);
+        await WaitUntilAsync(() => cache.Waiting(Tenant, _connectionId) == 1);
+
+        Assert.Equal(0, timers.FireDue(TimeSpan.FromSeconds(10)));
+        held.Released.SetResult();
+        Assert.Equal(PlatformMenuReadAnswer.Read, (await joined.WaitAsync(Deadline, Ct)).Answer);
     }
 
     [Fact]
@@ -718,19 +1178,32 @@ public sealed class PlatformMenuQueryTests : IDisposable
     private static Task<PlatformCallResult<PlatformMenu>> Failed(PlatformCallResult call) =>
         Task.FromResult(PlatformCallResult<PlatformMenu>.Failed(call));
 
+    private static readonly TimeSpan Deadline = TimeSpan.FromSeconds(30);
+
+    /// <summary>Waits until <paramref name="condition"/> holds; fails after <see cref="Deadline"/>.</summary>
+    private static async Task WaitUntilAsync(Func<bool> condition)
+    {
+        var until = DateTime.UtcNow + Deadline;
+        while (!condition())
+        {
+            Assert.True(DateTime.UtcNow < until, "The condition did not hold in time.");
+            await Task.Delay(5, Ct);
+        }
+    }
+
     private PlatformMenuQuery Query(
         IPlatformManagementGate? gate = null,
         IEnumerable<IPlatformMenuClient>? menus = null,
         IPlatformTargetObservationRecorder? recorder = null,
-        ILogger<PlatformMenuQuery>? logger = null) =>
+        ILogger<PlatformMenuQuery>? logger = null,
+        PlatformMenuReadCache? cache = null) =>
         new(
             gate ?? Gate(true, [Tenant, OtherTenant], [Tenant, OtherTenant]),
             _databases,
             menus ?? [_menu],
             recorder ?? new PlatformTargetObservationRecorder(_databases, _clock, NullLogger<PlatformTargetObservationRecorder>.Instance),
             new PassthroughSecrets(),
-            _cache,
-            _clock,
+            cache ?? _cache,
             logger ?? NullLogger<PlatformMenuQuery>.Instance);
 
     private MenuCacheClearingPlatformCommandService Commands(IPlatformManagementGate gate, IEnumerable<IPlatformMenuClient> menus) =>
@@ -790,6 +1263,120 @@ public sealed class PlatformMenuQueryTests : IDisposable
         CreatedAt = Start.AddMinutes(-3),
         UpdatedAt = Start.AddMinutes(-3)
     };
+
+    /// <summary>A menu provider that never answers: its read ends only when its token is cancelled.</summary>
+    private sealed class NeverAnsweringMenuClient : IPlatformMenuClient
+    {
+        public ProviderPlatform Platform => ProviderPlatform.TrendyolYemek;
+
+        public TaskCompletionSource Entered { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public TaskCompletionSource Cancelled { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public async Task<PlatformCallResult<PlatformMenu>> ReadMenuAsync(ProviderConnectionContext connection, CancellationToken ct)
+        {
+            using var registration = ct.Register(() => Cancelled.TrySetResult());
+            Entered.TrySetResult();
+            await Task.Delay(Timeout.Infinite, ct);
+            throw new InvalidOperationException("An infinite delay ended.");
+        }
+
+        public Task<PlatformCallResult> SetProductSaleStatusAsync(ProviderConnectionContext connection, string productId, PlatformSaleStatus status, CancellationToken ct) =>
+            throw new InvalidOperationException("A menu read sent a product write.");
+    }
+
+    /// <summary>
+    /// A clock whose timers fire only when the test says so. Its time stands at <see cref="PlatformCommandTestKit.Start"/>.
+    /// </summary>
+    private sealed class ManualTimers : TimeProvider
+    {
+        private readonly List<ManualTimer> _timers = [];
+
+        public override DateTimeOffset GetUtcNow() => new(Start);
+
+        public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period)
+        {
+            var timer = new ManualTimer(callback, state, dueTime);
+            lock (_timers)
+                _timers.Add(timer);
+            return timer;
+        }
+
+        /// <summary>
+        /// Runs every timer's callback now, whatever it was changed to since: a callback already under way when its timer
+        /// was stopped. Returns how many.
+        /// </summary>
+        public int FireLate()
+        {
+            List<ManualTimer> firing;
+            lock (_timers)
+                firing = [.. _timers];
+            foreach (var timer in firing)
+                timer.Fire();
+            return firing.Count;
+        }
+
+        /// <summary>Fires every timer set to <paramref name="due"/> now; returns how many.</summary>
+        public int FireDue(TimeSpan due)
+        {
+            List<ManualTimer> firing;
+            lock (_timers)
+                firing = _timers.Where(t => t.Due == due).ToList();
+            foreach (var timer in firing)
+                timer.Fire();
+            return firing.Count;
+        }
+
+        private sealed class ManualTimer(TimerCallback callback, object? state, TimeSpan due) : ITimer
+        {
+            public TimeSpan Due { get; private set; } = due;
+
+            public bool Change(TimeSpan dueTime, TimeSpan period)
+            {
+                Due = dueTime;
+                return true;
+            }
+
+            public void Fire()
+            {
+                Due = Timeout.InfiniteTimeSpan;
+                callback(state);
+            }
+
+            public void Dispose() => Due = Timeout.InfiniteTimeSpan;
+
+            public ValueTask DisposeAsync()
+            {
+                Dispose();
+                return ValueTask.CompletedTask;
+            }
+        }
+    }
+
+    /// <summary>A recorder whose product recording waits until the test releases it.</summary>
+    private sealed class HeldRecorder : IPlatformTargetObservationRecorder
+    {
+        private int _calls;
+
+        public TaskCompletionSource Entered { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public TaskCompletionSource Released { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public CancellationToken Token { get; private set; }
+
+        public int Calls => Volatile.Read(ref _calls);
+
+        public Task<PlatformTargetObservationResult> RecordAsync(Guid tenantId, PlatformTargetObservationReport report, CancellationToken ct) =>
+            throw new InvalidOperationException("The menu read records its products together.");
+
+        public async Task RecordProductsAsync(Guid tenantId, PlatformProductObservationsReport report, CancellationToken ct)
+        {
+            Interlocked.Increment(ref _calls);
+            Token = ct;
+            Entered.TrySetResult();
+            await Released.Task.WaitAsync(ct);
+        }
+    }
 
     private sealed class StubRecorder(Exception? failure = null) : IPlatformTargetObservationRecorder
     {

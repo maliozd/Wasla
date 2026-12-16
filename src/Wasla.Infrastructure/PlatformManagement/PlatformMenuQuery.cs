@@ -25,7 +25,6 @@ public sealed class PlatformMenuQuery : IPlatformMenuQuery
     private readonly IPlatformTargetObservationRecorder _recorder;
     private readonly ISecretManager _secretManager;
     private readonly PlatformMenuReadCache _cache;
-    private readonly TimeProvider _time;
     private readonly ILogger<PlatformMenuQuery> _logger;
     private readonly IEnumerable<IPlatformProductPriceClient> _priceClients;
 
@@ -36,7 +35,6 @@ public sealed class PlatformMenuQuery : IPlatformMenuQuery
         IPlatformTargetObservationRecorder recorder,
         ISecretManager secretManager,
         PlatformMenuReadCache cache,
-        TimeProvider time,
         ILogger<PlatformMenuQuery> logger,
         IEnumerable<IPlatformProductPriceClient>? priceClients = null)
     {
@@ -47,7 +45,6 @@ public sealed class PlatformMenuQuery : IPlatformMenuQuery
         _recorder = recorder;
         _secretManager = secretManager;
         _cache = cache;
-        _time = time;
         _logger = logger;
     }
 
@@ -86,25 +83,33 @@ public sealed class PlatformMenuQuery : IPlatformMenuQuery
         if (client is null)
             return new PlatformMenuReadResult(PlatformMenuReadAnswer.CapabilityNotSupported, connection.Platform);
 
-        var read = request.Refresh ? null : _cache.TryGet(request.TenantId, connection);
-        var fromCache = read is not null;
-        if (read is null)
+        // The cache decides whether the provider is read (WAS-297): an open uses the stored read for its lifetime; a Refresh,
+        // and every read after a failed attempt, reads the provider at most once per refresh interval; a read under way is
+        // waited for, not repeated. The provider read uses only singletons (the client, the secret manager, the logger): it
+        // can outlive this request.
+        var outcome = await _cache.ReadAsync(
+                request.TenantId,
+                connection,
+                request.Refresh,
+                token => ReadProviderAsync(client, connection, token),
+                ct)
+            .ConfigureAwait(false);
+        if (outcome.Read is not { } read)
         {
-            var generation = _cache.Generation(request.TenantId, connection.Id);
-
-            // The time the read starts, not the time it ends: the platform's answer is at least this recent. A command
-            // verified while a slow read was under way is then newer than the read, which cannot undo it or look like drift.
-            var readAt = _time.GetUtcNow().UtcDateTime;
-            var outcome = await ReadProviderAsync(client, connection, ct).ConfigureAwait(false);
-            if (outcome.Menu is null)
-                return new PlatformMenuReadResult(PlatformMenuReadAnswer.ReadFailed, connection.Platform, Failure: outcome.Failure);
-
-            read = new CachedMenuRead(outcome.Menu, readAt, _time.GetUtcNow().UtcDateTime, connection.StoreId, connection.SupplierId);
-            _cache.TryStore(request.TenantId, connection.Id, generation, read);
+            return new PlatformMenuReadResult(PlatformMenuReadAnswer.ReadFailed, connection.Platform, Failure: outcome.Failure)
+            {
+                NextRefreshAt = outcome.NextReadAt
+            };
         }
 
-        if (!fromCache)
-            await RecordAsync(request.TenantId, connection, read, ct).ConfigureAwait(false);
+        // A read is recorded once, by the first request that gets it, fresh or stored, and every request that gets it waits
+        // for the recording; one already recorded returns at once. So a read that ended after its requests had left is
+        // recorded by the first request that gets it from the cache.
+        // The recording can outlive this request. It uses this request's recorder, which is scoped but holds only
+        // singletons (the tenant database factory, the clock, the logger) and opens its own database contexts; a recorder
+        // that came to hold something that ends with the request would have to record in a scope of its own.
+        await read.Recording.RecordOnceAsync(token => RecordAsync(request.TenantId, connection, read, token), ct)
+            .ConfigureAwait(false);
 
         // Loaded after the recording, so the screen shows drift that this read found, and what a newer read or a command
         // stored meanwhile.
@@ -117,9 +122,10 @@ public sealed class PlatformMenuQuery : IPlatformMenuQuery
         return new PlatformMenuReadResult(
             PlatformMenuReadAnswer.Read,
             connection.Platform,
-            PlatformMenuOverviewBuilder.Build(read.Menu, read.ReadAt, fromCache, stored, prices))
+            PlatformMenuOverviewBuilder.Build(read.Menu, read.ReadAt, outcome.FromCache, stored, prices))
         {
-            SupportsPrice = supportsPrice
+            SupportsPrice = supportsPrice,
+            NextRefreshAt = outcome.NextReadAt
         };
     }
 

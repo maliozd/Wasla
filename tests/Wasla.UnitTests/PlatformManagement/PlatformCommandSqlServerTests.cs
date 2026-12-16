@@ -341,7 +341,6 @@ public sealed class PlatformCommandSqlServerTests : IClassFixture<SqlServerTenan
             new PlatformTargetObservationRecorder(web, _clock, NullLogger<PlatformTargetObservationRecorder>.Instance),
             new PassthroughSecrets(),
             new PlatformMenuReadCache(_clock),
-            _clock,
             NullLogger<PlatformMenuQuery>.Instance);
 
         var menu = (await query.ReadMenuAsync(new PlatformMenuReadRequest(Tenant, _connectionId), Ct)).Menu!;

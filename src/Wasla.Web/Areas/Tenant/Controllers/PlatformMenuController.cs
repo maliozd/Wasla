@@ -196,6 +196,14 @@ public sealed class PlatformMenuController : BaseController
             ReadAtText = menu is null
                 ? null
                 : _l[menu.FromCache ? MenuPrefix + "ReadAtCached" : MenuPrefix + "ReadAt", TimeText(menu.ReadAt)].Value,
+            // The provider was not read because of the refresh interval (WAS-297): when it is read again, as a clock time
+            // that stays true while the page is open. Not an error; a line of its own, which the script copies nowhere. The
+            // time keeps its parts on one line ("12:32:43 م", "12:32:43 PM").
+            RefreshNote = result.NextRefreshAt is { } next
+                ? _l[
+                    MenuPrefix + "RefreshAvailableAt",
+                    PlatformBranchCardPresenter.Time(next).Local.ToString("T", CultureInfo.CurrentCulture).Replace(' ', '\u00A0')].Value
+                : null,
             ProductCount = menu?.ProductCount ?? 0,
             Sections = menu is null ? [] : Sections(menu, now)
         };

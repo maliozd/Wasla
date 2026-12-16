@@ -59,12 +59,21 @@ public sealed class PlatformMenuWebTests
         Assert.DoesNotContain("STORE-1", html);
         Assert.DoesNotContain("SUPPLIER-1", html);
 
-        // A second open is served from the cache; Refresh reads the provider.
+        // A second open is served from the cache. A Refresh right after it shows the same read and says when a Refresh
+        // reads the platform again (WAS-297); the query tests cover the read after the interval.
         var again = await (await owner.GetAsync(fixture.MenuPath)).Content.ReadAsStringAsync(Ct);
         Assert.Contains("(a recent read, shown again)", again);
         Assert.Equal(1, fixture.Menu.Reads);
-        await owner.GetAsync(fixture.MenuPath + "?refresh=true");
-        Assert.Equal(2, fixture.Menu.Reads);
+        var refresh = await owner.GetAsync(fixture.MenuPath + "?refresh=true");
+        Assert.Equal(HttpStatusCode.OK, refresh.StatusCode);
+        var held = await refresh.Content.ReadAsStringAsync(Ct);
+        // The read time stays a clock time, the one the details and the price dialog copy; the note is a line of its own.
+        Assert.Matches(@"<span class=""wasla-menu__read-at""><time datetime=""[^""]+"">Read from the platform: [^<]+ \(a recent read, shown again\)</time></span>", held);
+        Assert.Matches(
+            @"<span class=""wasla-menu__refresh-note"" data-menu-refresh-note>The menu can be read from the platform again after \d{1,2}:\d{2}:\d{2}((&#xA0;|&#x202F;| | )[AP]M)?\.</span>",
+            held);
+        Assert.DoesNotContain("data-menu-refresh-note", again);
+        Assert.Equal(1, fixture.Menu.Reads);
     }
 
     /// <summary>
@@ -120,9 +129,9 @@ public sealed class PlatformMenuWebTests
         Assert.Contains("/js/platform-management/platform-menu.js", html);
         Assert.Equal(1, fixture.Menu.Reads);
 
-        // Refresh reads the platform again, past the cache.
+        // Refresh stays on the entry. Right after a read it shows that read (WAS-297), without a second provider read.
         Assert.Equal(HttpStatusCode.OK, (await manager.GetAsync(EntryPath + "?refresh=true")).StatusCode);
-        Assert.Equal(2, fixture.Menu.Reads);
+        Assert.Equal(1, fixture.Menu.Reads);
         Assert.All(fixture.Menu.Calls, call => Assert.Equal(fixture.ConnectionId, call.ConnectionId));
     }
 

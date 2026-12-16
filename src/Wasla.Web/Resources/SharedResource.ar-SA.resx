@@ -4207,6 +4207,7 @@
   <data name="PlatformMenu.Title" xml:space="preserve"><value>القائمة والمنتجات</value></data>
   <data name="PlatformMenu.Description" xml:space="preserve"><value>تُعرض حالة البيع لكل منتج كما تُبلغ عنها المنصة. تُرسل التغييرات إلى المنصة منتجًا واحدًا في كل مرة.</value></data>
   <data name="PlatformMenu.Refresh" xml:space="preserve"><value>تحديث القائمة</value></data>
+  <data name="PlatformMenu.RefreshAvailableAt" xml:space="preserve"><value>يمكن قراءة القائمة من المنصة مجددًا بعد {0}.</value></data>
   <data name="PlatformMenu.ReadAt" xml:space="preserve"><value>قُرئت من المنصة: {0}</value></data>
   <data name="PlatformMenu.ReadAtCached" xml:space="preserve"><value>قُرئت من المنصة: {0} (قراءة حديثة تُعرض مرة أخرى)</value></data>
   <data name="PlatformMenu.ReadAtShort" xml:space="preserve"><value>قُرئت: {0}</value></data>

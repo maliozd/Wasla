@@ -28,6 +28,13 @@ namespace Wasla.Application.Abstractions.PlatformManagement;
 /// When two reads of a connection overlap, the one that started later counts, whichever ends first: the other neither
 /// replaces it in the stored state nor in the cache.
 /// </para>
+/// <para>
+/// The provider's request budget is shared by every tenant (WAS-297). A process sends one menu read per tenant and
+/// connection at a time: a read that comes while one is under way waits for it and shows its result. A Refresh reads the
+/// provider again only when the last attempt started at least the configured refresh interval ago; before that it shows
+/// the last read (<see cref="PlatformMenuReadResult.NextRefreshAt"/>). After a failed attempt every read waits the
+/// interval and gets that failure. A command on the connection still makes the next read ask the provider.
+/// </para>
 /// </remarks>
 public interface IPlatformMenuQuery
 {
@@ -61,7 +68,10 @@ public sealed record PlatformStoredPriceResult(
 
 /// <summary>A request to read the menu of <paramref name="ConnectionId"/>.</summary>
 /// <param name="TenantId">The tenant resolved on the server, never one from the request.</param>
-/// <param name="Refresh">True when the operator asked for a fresh read: the cache is not used, and the read replaces it.</param>
+/// <param name="Refresh">
+/// True when the operator asked for a fresh read: the cached read is used only while it is younger than the refresh
+/// interval, and a provider read replaces it.
+/// </param>
 public sealed record PlatformMenuReadRequest(Guid TenantId, Guid ConnectionId, bool Refresh = false);
 
 /// <summary>A request to read what Wasla stored about <paramref name="ProductId"/> of <paramref name="ConnectionId"/>.</summary>
@@ -132,6 +142,12 @@ public sealed record PlatformMenuReadResult(
 {
     /// <summary>Whether the connection's platform offers one product's price change (<see cref="IPlatformProductPriceCommandService"/>).</summary>
     public bool SupportsPrice { get; init; }
+
+    /// <summary>
+    /// Set when the provider was not read because of the refresh interval (WAS-297): a Refresh that got the last read, or a
+    /// read after a failed attempt that got that read or failure. When the provider is read again (UTC). Null otherwise.
+    /// </summary>
+    public DateTime? NextRefreshAt { get; init; }
 }
 
 /// <summary>

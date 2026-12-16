@@ -6678,9 +6678,15 @@ body.wasla-orders-live-display .wasla-live-groups .btn.wasla-live-screen-card__d
   font-weight: 600;
 }
 
-.wasla-menu__read-at {
+.wasla-menu__read-at,
+.wasla-menu__refresh-note {
   color: var(--wasla-text-secondary);
   font-size: 0.85rem;
+}
+
+/* WAS-297: when the platform is read again; on a line of its own under the read time. */
+.wasla-menu__refresh-note {
+  flex-basis: 100%;
 }
 
 .wasla-menu .wasla-menu__refresh {
