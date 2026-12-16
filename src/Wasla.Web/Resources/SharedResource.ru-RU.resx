@@ -4624,6 +4624,7 @@
   <data name="PlatformMenu.Title" xml:space="preserve"><value>Меню и товары</value></data>
   <data name="PlatformMenu.Description" xml:space="preserve"><value>Статус продажи каждого товара показан так, как его сообщает платформа. Изменения отправляются на платформу по одному товару.</value></data>
   <data name="PlatformMenu.Refresh" xml:space="preserve"><value>Обновить меню</value></data>
+  <data name="PlatformMenu.RefreshAvailableAt" xml:space="preserve"><value>Меню можно снова прочитать с платформы после {0}.</value></data>
   <data name="PlatformMenu.ReadAt" xml:space="preserve"><value>Прочитано с платформы: {0}</value></data>
   <data name="PlatformMenu.ReadAtCached" xml:space="preserve"><value>Прочитано с платформы: {0} (недавнее чтение показано повторно)</value></data>
   <data name="PlatformMenu.ReadAtShort" xml:space="preserve"><value>прочитано: {0}</value></data>

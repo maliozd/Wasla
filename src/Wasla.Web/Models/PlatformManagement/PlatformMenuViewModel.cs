@@ -63,6 +63,12 @@ public sealed class PlatformMenuViewModel
     /// <summary>"Read from the platform: …", with the note when it was served again from the short cache.</summary>
     public string? ReadAtText { get; init; }
 
+    /// <summary>
+    /// When the platform is read again, when this page did not read it because of the refresh interval (WAS-297); null
+    /// otherwise. Shown on its own line beside the read time.
+    /// </summary>
+    public string? RefreshNote { get; init; }
+
     public int ProductCount { get; init; }
 
     public IReadOnlyList<MenuSection> Sections { get; init; } = [];

@@ -106,6 +106,10 @@
                 {
                     <span class="wasla-menu__read-at"><time datetime="@Model.ReadAtIso">@Model.ReadAtText</time></span>
                 }
+                @if (Model.RefreshNote is not null)
+                {
+                    <span class="wasla-menu__refresh-note" data-menu-refresh-note>@Model.RefreshNote</span>
+                }
             </p>
             <a class="wasla-btn wasla-btn--quiet wasla-menu__refresh" href="@Model.RefreshUrl" data-menu-reread>
                 <i class="bi bi-arrow-clockwise" aria-hidden="true"></i>

@@ -753,7 +753,6 @@ public sealed class PlatformPriceCommandTests : IDisposable
             new PlatformTargetObservationRecorder(_databases, _clock, NullLogger<PlatformTargetObservationRecorder>.Instance),
             new PassthroughSecrets(),
             new PlatformMenuReadCache(_clock),
-            _clock,
             NullLogger<PlatformMenuQuery>.Instance);
 
         var stored = await menuQuery.ReadStoredProductAsync(new PlatformStoredProductRequest(Tenant, _connectionId, Product), Ct);

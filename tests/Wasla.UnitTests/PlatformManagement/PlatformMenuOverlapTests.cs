@@ -21,7 +21,9 @@ namespace Wasla.UnitTests.PlatformManagement;
 /// WAS-274: two menu reads of one connection that overlap, each with its own query, recorder and contexts as two requests
 /// have, over the real <see cref="PlatformTargetObservationRecorder"/>. "The older read" started first. A read waits at the
 /// provider until the test releases it, and the clock moves only by hand, so the order of every step is fixed. The scenarios
-/// run on SQLite and on SQL Server, whose conditional updates decide them.
+/// run on SQLite and on SQL Server, whose conditional updates decide them. Since WAS-297 a read that comes while another of
+/// the same connection is under way waits for it, so the newer read here starts after a command cleared the entry, as it
+/// does in one process; two Web processes overlap the same way without one.
 /// </summary>
 public abstract class PlatformMenuOverlapScenarios
 {
@@ -91,7 +93,7 @@ public abstract class PlatformMenuOverlapScenarios
         PlatformMenuOverview? olderScreen = null;
         var afterLoading = new AfterFirstStateRead(async () => olderScreen = await older.FinishAsync());
 
-        var newer = await StartReadAsync("newer", PlatformSaleStatus.Active, afterLoading);
+        var newer = await StartNewerReadAsync(PlatformSaleStatus.Active, afterLoading);
         var newerScreen = await newer.FinishAsync();
 
         Assert.NotNull(olderScreen);
@@ -134,7 +136,7 @@ public abstract class PlatformMenuOverlapScenarios
     {
         var older = await StartReadAsync("older", PlatformSaleStatus.Active);
         Clock.UtcNow = NewerStart;
-        var newer = await StartReadAsync("newer", PlatformSaleStatus.Passive);
+        var newer = await StartNewerReadAsync(PlatformSaleStatus.Passive);
 
         if (newestFinishesLast)
         {
@@ -159,11 +161,21 @@ public abstract class PlatformMenuOverlapScenarios
     {
         var older = await StartReadAsync("older", PlatformSaleStatus.Passive);
         Clock.UtcNow = NewerStart;
-        var newer = await StartReadAsync("newer", PlatformSaleStatus.Active);
+        var newer = await StartNewerReadAsync(PlatformSaleStatus.Active);
         Clock.Advance(TimeSpan.FromSeconds(1));
         AssertShown(await newer.FinishAsync(), PlatformTargetStatus.Active, drifted: false);
         Clock.Advance(TimeSpan.FromSeconds(1));
         return await older.FinishAsync();
+    }
+
+    /// <summary>
+    /// Starts the newer read the way two reads of one connection still overlap in one process since WAS-297: a command
+    /// cleared the connection's entry after the older read started, so the newer read does not wait for the older one.
+    /// </summary>
+    private Task<RunningRead> StartNewerReadAsync(PlatformSaleStatus status, IInterceptor? interceptor = null)
+    {
+        Cache.Invalidate(Tenant, ConnectionId);
+        return StartReadAsync("newer", status, interceptor);
     }
 
     /// <summary>Starts a refresh and waits until it is at the provider, which will answer <paramref name="status"/> for every product.</summary>
@@ -186,7 +198,6 @@ public abstract class PlatformMenuOverlapScenarios
             new PlatformTargetObservationRecorder(databases, Clock, loggers.CreateLogger<PlatformTargetObservationRecorder>()),
             new PassthroughSecrets(),
             Cache,
-            Clock,
             loggers.CreateLogger<PlatformMenuQuery>());
     }
 
