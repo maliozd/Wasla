@@ -17,7 +17,8 @@ namespace Wasla.UnitTests.Web;
 /// 1,920 px, the card's reading order (products with options and notes, the order note after them, the 1 px line when
 /// there is none), the bottom row (a one-line total, Details at 14 px and 44 px, Approve before Reject, a compact Mark
 /// ready), the summaries opening and closing and their lines opening the order's details, the New cards' amber tint and
-/// a custom highlight colour, and Arabic, dark and phone widths without sideways overflow. With
+/// a custom highlight colour, the white headings with their status line, the outlined Reject and the summary chevrons
+/// (dark mode keeping its bands and soft red Reject), and Arabic, dark and phone widths without sideways overflow. With
 /// <c>WASLA_TEST_SCREENSHOTS</c> set to a folder the screens are saved as PNG files. Same browser and CDN prerequisites
 /// as the other headless-browser tests.
 /// </summary>
@@ -368,6 +369,96 @@ public sealed class LiveScreenBoardBrowserTests : IAsyncLifetime
         if (theme == "dark")
             Assert.NotEqual("rgb(255, 246, 227)", card.GetProperty("background").GetString());
     }
+
+    [Theory]
+    [InlineData("tr-TR", "light")]
+    [InlineData("ar-SA", "light")]
+    [InlineData("tr-TR", "dark")]
+    public async Task HeadingsRejectAndSummaryChevrons_FollowTheApprovedBoard(string culture, string theme)
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var browser = await BrowserAsync(culture, 1440, 900, theme, ct);
+        await LoadAsync(browser, ct);
+
+        var look = await browser.EvaluateAsync<JsonElement>($$"""
+            (() => {
+              const host = document.getElementById('ordersLiveScreenHost');
+              const probe = document.createElement('span');
+              host.appendChild(probe);
+              const colourOf = value => { probe.style.color = value; return getComputedStyle(probe).color; };
+              const headings = ['new', 'preparing', 'ready', 'on-the-way', 'completed'].map(key => {
+                const heading = host.querySelector('[data-board-column="' + key + '"] > .wasla-live-board__heading');
+                const style = getComputedStyle(heading);
+                const count = getComputedStyle(heading.querySelector('[data-board-count]'));
+                return {
+                  key, background: style.backgroundColor, line: style.borderTopWidth + ' ' + style.borderTopStyle,
+                  lineColour: style.borderTopColor, statusColour: colourOf('var(--wasla-status-' + key + ')'),
+                  count: count.backgroundColor, countInk: count.color
+                };
+              });
+              const reject = getComputedStyle(host.querySelector('.wasla-live-screen-card[data-order-id="{{LiveScreenBoardSeed.NoteAndOptionsId}}"] [data-order-action="reject"]'));
+              const result = {
+                surface: colourOf('var(--lv-surface)'), danger: colourOf('var(--color-danger)'), headings,
+                reject: { background: reject.backgroundColor, border: reject.borderTopWidth + ' ' + reject.borderTopColor, ink: reject.color }
+              };
+              probe.remove();
+              return result;
+            })()
+            """, ct);
+        var surface = look.GetProperty("surface").GetString();
+        var reject = look.GetProperty("reject");
+        foreach (var heading in look.GetProperty("headings").EnumerateArray())
+        {
+            var key = heading.GetProperty("key").GetString();
+            if (theme == "light")
+            {
+                // White, with the column's status colour (its cards' stripes) as a 3 px line on top.
+                Assert.True(heading.GetProperty("background").GetString() == surface, $"{culture} {key}: the heading is not white: {heading}");
+                Assert.Equal("3px solid", heading.GetProperty("line").GetString());
+                Assert.Equal(heading.GetProperty("statusColour").GetString(), heading.GetProperty("lineColour").GetString());
+                Assert.Equal(key == "new" ? "rgb(246, 231, 196)" : "rgb(239, 239, 236)", heading.GetProperty("count").GetString());
+                Assert.Equal(key == "new" ? "rgb(107, 74, 0)" : "rgb(29, 29, 27)", heading.GetProperty("countInk").GetString());
+            }
+            else
+            {
+                // The night palette keeps its status bands, with no line on top.
+                Assert.True(heading.GetProperty("background").GetString() != surface, $"{key}: the dark heading lost its band: {heading}");
+                Assert.Equal("0px", heading.GetProperty("line").GetString().Split(' ')[0]);
+            }
+        }
+        if (theme == "light")
+        {
+            // Reject is outlined like Details: no fill of its own, a grey 1 px line and red text.
+            Assert.Equal("rgba(0, 0, 0, 0)", reject.GetProperty("background").GetString());
+            Assert.Equal("1px rgb(217, 217, 213)", reject.GetProperty("border").GetString());
+            Assert.Equal("rgb(163, 48, 43)", reject.GetProperty("ink").GetString());
+        }
+        else
+        {
+            Assert.NotEqual("rgba(0, 0, 0, 0)", reject.GetProperty("background").GetString());
+            Assert.Equal(look.GetProperty("danger").GetString(), reject.GetProperty("ink").GetString());
+        }
+        await SaveScreenshotAsync(browser, $"headings-1440-{theme}-{culture}", ct);
+
+        // The heading's chevron points down while the summary is closed and up while it is open, in every direction.
+        Assert.Equal(180, await ChevronAngleAsync(browser, "on-the-way", ct));
+        Assert.Equal(0, await ChevronAngleAsync(browser, "completed", ct));
+        await browser.EvaluateAsync<bool>("(() => { document.querySelectorAll('[data-board-summary-toggle]').forEach(t => t.click()); return true; })()", ct);
+        await Task.Delay(400, ct);
+        Assert.Equal("false", await browser.EvaluateAsync<string>("document.querySelector('[data-board-summary-toggle=\"on-the-way\"]').getAttribute('aria-expanded')", ct));
+        Assert.Equal(0, await ChevronAngleAsync(browser, "on-the-way", ct));
+        Assert.Equal(180, await ChevronAngleAsync(browser, "completed", ct));
+    }
+
+    /// <summary>The turn of a summary heading's chevron in whole degrees: 0 is the glyph's own downward point.</summary>
+    private static async Task<int> ChevronAngleAsync(HeadlessChromium browser, string key, CancellationToken ct) =>
+        await browser.EvaluateAsync<int>($$"""
+            (() => {
+              const t = getComputedStyle(document.querySelector('[data-board-summary-toggle="{{key}}"] .wasla-live-board__chevron')).transform;
+              const m = t === 'none' ? new DOMMatrix() : new DOMMatrix(t);
+              return Math.abs(Math.round(Math.atan2(m.b, m.a) * 180 / Math.PI));
+            })()
+            """, ct);
 
     private static async Task<JsonElement> LayoutAsync(HeadlessChromium browser, CancellationToken ct) =>
         await browser.EvaluateAsync<JsonElement>("""
