@@ -3,7 +3,8 @@
 (function (root, factory) {
   "use strict";
 
-  const api = factory();
+  const api = factory((root && root.WaslaNewOrderTones)
+    || (typeof require === "function" ? require("./orders-new-order-tones.js") : null));
   api.attachBrowser = attachBrowser;
   if (typeof module !== "undefined" && module.exports) {
     module.exports = api;
@@ -15,7 +16,7 @@
   O.applyDetailCurrency = api.applyDetailCurrency;
   const browser = attachBrowser(O, root, api);
   O.liveStore = browser;
-})(typeof window !== "undefined" ? window : globalThis, function () {
+})(typeof window !== "undefined" ? window : globalThis, function (tones) {
   "use strict";
 
   const ACTIVE_STATUSES = {
@@ -630,86 +631,11 @@
     return elapsedMinutes(serverTimeUtc, orderTimeUtc(order)) >= limit;
   }
 
-  // New-order tones. A New card keeps a soft tint of the user's highlight colour until it is approved or rejected, and
-  // a newly arrived order plays its effect in a stronger tone of the same colour. The default ("yellow", and any value
-  // that is not a known preset or #rrggbb) is the Board's amber, drawn by the stylesheet in both themes; every other
-  // colour is mixed here into the card surface of each theme, as weak as it must be for the card's text to stay
-  // legible on it. The surfaces and text colours are the Live Screen's light card and the night palette's.
-  const NEW_ORDER_PRESET_HUES = { orange: "#ff6b35", blue: "#3b82f6", green: "#10b981", red: "#ef4444" };
-  const TONE_SURFACE = { light: [255, 255, 255], dark: [35, 32, 28] };
-  // The dimmest text a New card shows on its tint (secondary lines and the total), per theme.
-  const TONE_TEXT = { light: [84, 84, 81], dark: [177, 168, 156] };
-  const TONE_SHARES = { pale: 0.12, edge: 0.42, strong: 0.32 };
-
-  function parseHex(hex) {
-    const match = /^#([0-9a-f]{6})$/i.exec(String(hex || "").trim());
-    if (!match) return null;
-    const value = parseInt(match[1], 16);
-    return [(value >> 16) & 255, (value >> 8) & 255, value & 255];
-  }
-
-  function toHex(rgb) {
-    return "#" + rgb.map(function (c) { return Math.round(c).toString(16).padStart(2, "0"); }).join("");
-  }
-
-  function mixRgb(hue, surface, share) {
-    return [0, 1, 2].map(function (i) { return hue[i] * share + surface[i] * (1 - share); });
-  }
-
-  function luminance(rgb) {
-    const c = rgb.map(function (v) {
-      const s = v / 255;
-      return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
-    });
-    return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
-  }
-
-  function contrastRatio(a, b) {
-    const la = luminance(a);
-    const lb = luminance(b);
-    return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
-  }
-
-  /** The strongest mix of hue into the surface, up to share, on which text keeps 4.5:1. */
-  function legibleMix(hue, theme, share) {
-    for (let s = share; s > 0; s -= 0.02) {
-      const tone = mixRgb(hue, TONE_SURFACE[theme], s);
-      if (contrastRatio(tone, TONE_TEXT[theme]) >= 4.5) return tone;
-    }
-    return TONE_SURFACE[theme].slice();
-  }
-
-  // The effect's ring must show against the card (3:1, non-text contrast): a colour too close to the surface (white in
-  // the light theme, black in the dark one) is moved toward the theme's text colour until it does.
-  const TONE_RING_ANCHOR = { light: [33, 33, 33], dark: [230, 223, 212] };
-
-  function visibleRing(hue, theme) {
-    for (let s = 1; s >= 0; s -= 0.05) {
-      const ring = mixRgb(hue, TONE_RING_ANCHOR[theme], s);
-      if (contrastRatio(ring, TONE_SURFACE[theme]) >= 3) return ring;
-    }
-    return TONE_RING_ANCHOR[theme].slice();
-  }
-
-  /**
-   * The tones of a highlight colour for both themes ({ light: { pale, edge, strong, ring }, dark: {…} }), or null for
-   * the default amber, which the stylesheet draws.
-   */
-  function newOrderTones(color) {
-    const value = String(color || "").trim().toLowerCase();
-    const hue = parseHex(NEW_ORDER_PRESET_HUES[value] || value);
-    if (!hue) return null;
-    const tones = {};
-    ["light", "dark"].forEach(function (theme) {
-      tones[theme] = {
-        pale: toHex(legibleMix(hue, theme, TONE_SHARES.pale)),
-        edge: toHex(mixRgb(hue, TONE_SURFACE[theme], TONE_SHARES.edge)),
-        strong: toHex(legibleMix(hue, theme, TONE_SHARES.strong)),
-        ring: toHex(visibleRing(hue, theme))
-      };
-    });
-    return tones;
-  }
+  // New-order tones (the soft tint, the arrival effect's strong tone and ring) come from orders-new-order-tones.js, which
+  // the notification settings preview uses too, so the preview shows what the Board paints.
+  const newOrderTones = tones ? tones.newOrderTones : function () { return null; };
+  const contrastRatio = tones ? tones.contrastRatio : null;
+  const applyNewOrderTone = tones ? tones.applyTo : function () { return false; };
 
   return {
     ACTIVE_STATUSES: ACTIVE_STATUSES,
@@ -718,6 +644,7 @@
     isLate: isLate,
     newOrderTones: newOrderTones,
     contrastRatio: contrastRatio,
+    applyNewOrderTone: applyNewOrderTone,
     itemOptions: itemOptions,
     demoImageUrl: demoImageUrl,
     orderContentSignature: orderContentSignature,
@@ -3195,29 +3122,12 @@ function attachBrowser(O, global, api) {
     if (api.writeKnownOrderHandoff(sessionStore(), coordinator.knownIds(), Date.now())) coordinator.handOver();
   }
 
-  const TONE_NAMES = ["pale", "edge", "strong", "ring"];
-
   /**
    * Sets the New cards' tones for the user's highlight colour on the orders host, for both themes; the default amber
    * (no colour chosen, or "yellow") leaves the stylesheet's own values. Saved custom colours are used as they are.
    */
   function applyNewOrderTones(settings) {
-    const host = document.getElementById(hostId);
-    if (!host || !host.style || typeof host.style.setProperty !== "function") return;
-    const tones = api.newOrderTones(settings ? settings.newOrderHighlightColor : null);
-    if (!tones) {
-      host.removeAttribute("data-new-tone");
-      TONE_NAMES.forEach(function (name) {
-        host.style.removeProperty("--lv-new-light-" + name);
-        host.style.removeProperty("--lv-new-dark-" + name);
-      });
-      return;
-    }
-    TONE_NAMES.forEach(function (name) {
-      host.style.setProperty("--lv-new-light-" + name, tones.light[name]);
-      host.style.setProperty("--lv-new-dark-" + name, tones.dark[name]);
-    });
-    host.setAttribute("data-new-tone", "custom");
+    api.applyNewOrderTone(document.getElementById(hostId), settings ? settings.newOrderHighlightColor : null);
   }
 
   if (global && typeof global.addEventListener === "function") {

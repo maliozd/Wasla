@@ -1105,7 +1105,13 @@
     <value>Preview</value>
   </data>
   <data name="Notification.HighlightPreviewHelp" xml:space="preserve">
-    <value>Your selected highlight color and animation will look like this on a new order row.</value>
+    <value>Your selected highlight color and animation will look like this on a new order card on the Board.</value>
+  </data>
+  <data name="Notification.HighlightPreviewArrival" xml:space="preserve">
+    <value>When it arrives</value>
+  </data>
+  <data name="Notification.HighlightPreviewWaiting" xml:space="preserve">
+    <value>While it waits for approval</value>
   </data>
   <data name="Notification.PreviewCustomer" xml:space="preserve">
     <value>Demo customer</value>

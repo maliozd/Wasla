@@ -33,19 +33,8 @@
   --lv-ready: #2a2a28;
   --lv-ready-hover: #3d3d3a;
   --lv-ready-ink: #fff;
-  /* New-order tones: the B2 amber (soft tint #FFF6E3 and its edge) unless the user chose another highlight colour, which
-     orders-live-store.js sets on the orders host (data-new-tone). The strong tone is the arrival effect's. */
-  --lv-new-pale: #fff6e3;
-  --lv-new-edge: #e3cb92;
-  --lv-new-strong: #fbe7b8;
-  --lv-new-ring: #b07a0c;
-}
-
-#ordersLiveScreenHost[data-new-tone] {
-  --lv-new-pale: var(--lv-new-light-pale);
-  --lv-new-edge: var(--lv-new-light-edge);
-  --lv-new-strong: var(--lv-new-light-strong);
-  --lv-new-ring: var(--lv-new-light-ring);
+  /* The New-order tones (--lv-new-pale, -edge, -strong and -ring) and the arrival effect's keyframes are in site.css:
+     the notification settings preview shows them too. */
 }
 
 /* ---------------------------------------------------------------------------------------------------------------
@@ -979,22 +968,6 @@ html[dir="rtl"] .wasla-live-screen-page .wasla-live-summary-row__chevron { trans
 .wasla-live-screen-page .wasla-live-screen-host--board .wasla-live-board .wasla-live-screen-card[data-live-layout="board"].order-row-new.behavior-border-glow {
   animation: lvNewOrderGlow 1.2s ease-in-out infinite !important;
 }
-@keyframes lvNewOrderFade {
-  0%, 100% { background-color: var(--lv-new-pale); }
-  50% { background-color: var(--lv-new-strong); }
-}
-@keyframes lvNewOrderBlink {
-  0%, 45% { background-color: var(--lv-new-strong); }
-  55%, 100% { background-color: var(--lv-new-pale); }
-}
-@keyframes lvNewOrderPulse {
-  0%, 100% { outline-color: var(--lv-new-ring); outline-offset: 0; }
-  60% { outline-color: color-mix(in srgb, var(--lv-new-ring) 0%, transparent); outline-offset: 6px; }
-}
-@keyframes lvNewOrderGlow {
-  0%, 100% { outline-color: var(--lv-new-ring); outline-offset: 0; }
-  50% { outline-color: color-mix(in srgb, var(--lv-new-ring) 45%, transparent); outline-offset: 3px; }
-}
 @media (prefers-reduced-motion: reduce) {
   .wasla-live-screen-page .wasla-live-screen-host--board .wasla-live-board .wasla-live-screen-card[data-live-layout="board"].order-row-new,
   .wasla-live-screen-page .wasla-live-screen-host--board .wasla-live-board .wasla-live-screen-card[data-live-layout="board"].order-row-new::before {
@@ -1259,6 +1232,11 @@ html[dir="rtl"] .wasla-live-screen-page .wasla-live-board .wasla-live-screen-car
 [data-bs-theme="dark"] .wasla-live-screen-page .wasla-live-screen-host .wasla-live-focus-entry[data-order-status] {
   border-inline-start-color: var(--lv-status) !important;
 }
+/* The same for a New card on the Board: it keeps the edge of its tint, as in the light theme and the settings preview. */
+[data-bs-theme="dark"] .wasla-live-screen-page .wasla-live-board .wasla-live-screen-card[data-live-layout="board"][data-order-status="New"] {
+  border-block-color: var(--lv-new-edge) !important;
+  border-inline-end-color: var(--lv-new-edge) !important;
+}
 
 /* ---------------------------------------------------------------------------------------------------------------
    Narrower screens
@@ -1329,18 +1307,6 @@ html[dir="rtl"] .wasla-live-screen-page .wasla-live-board .wasla-live-screen-car
   --lv-ready: var(--wasla-action, #c2532b);
   --lv-ready-hover: var(--wasla-action-hover, #ae4824);
   --lv-ready-ink: #fff;
-  /* The amber of Sıcak Grafit: the night palette's New status colour mixed into the card surface. */
-  --lv-new-pale: color-mix(in srgb, var(--wasla-status-new) 14%, var(--lv-surface));
-  --lv-new-edge: color-mix(in srgb, var(--wasla-status-new) 42%, var(--lv-surface));
-  --lv-new-strong: color-mix(in srgb, var(--wasla-status-new) 18%, var(--lv-surface));
-  --lv-new-ring: var(--wasla-status-new);
-}
-
-[data-bs-theme="dark"] #ordersLiveScreenHost[data-new-tone] {
-  --lv-new-pale: var(--lv-new-dark-pale);
-  --lv-new-edge: var(--lv-new-dark-edge);
-  --lv-new-strong: var(--lv-new-dark-strong);
-  --lv-new-ring: var(--lv-new-dark-ring);
 }
 
 [data-bs-theme="dark"] .wasla-live-screen-page .wasla-live-board .wasla-live-board-items__more,

@@ -1,4 +1,4 @@
-using System.Text.Json;
+﻿using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
 using Wasla.Domain.Entities.TenantDb;
 using Wasla.Domain.Enums;
@@ -213,6 +213,95 @@ public sealed class LiveScreenBoardBrowserTests : IAsyncLifetime
         Assert.Equal("2px solid", effect.GetProperty("ring").GetString());
     }
 
+    // The notification settings preview shows the Board's New card as it is painted: the soft tint and its edge while an
+    // order waits, the strong tone and ring of the arrival effect, and the same effect. Compared in both themes for the
+    // default B2 amber and for a custom colour the user saved, against a real order arriving on the Board.
+    [Theory]
+    [InlineData("light", null)]
+    [InlineData("dark", null)]
+    [InlineData("light", "#3b6fd8")]
+    [InlineData("dark", "#3b6fd8")]
+    public async Task SettingsPreview_ShowsTheBoardsWaitingTint_AndArrivalEffect(string theme, string? customColour)
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var page = $"{theme} {customColour ?? "default"}";
+        await using var browser = await BrowserAsync("tr-TR", 1440, 900, theme, ct);
+        // Reduced motion first: the tones are compared still; the effect itself after it.
+        await browser.SetReducedMotionAsync("reduce", ct);
+        await LoadAsync(browser, ct);
+
+        if (customColour is not null)
+        {
+            // Saved through the modal, then read back by a new page.
+            await OpenSettingsAsync(browser, ct);
+            await browser.EvaluateAsync<bool>($$"""
+                (() => {
+                  const input = document.getElementById('NewOrderHighlightColorCustom');
+                  input.value = '{{customColour}}';
+                  input.dispatchEvent(new Event('input', { bubbles: true }));
+                  document.getElementById('saveNotificationsBtn').click();
+                  return true;
+                })()
+                """, ct);
+            Assert.True(await browser.WaitForAsync(
+                $"getComputedStyle(document.getElementById('notificationSettingsModal')).display === 'none' && WaslaOrders.state.notificationSettings.newOrderHighlightColor === '{customColour}'",
+                TimeSpan.FromSeconds(15), ct), $"{page}: the custom colour was not saved. {_host.ServerErrors}");
+            await LoadAsync(browser, ct);
+            Assert.True(await browser.WaitForAsync("document.getElementById('ordersLiveScreenHost').getAttribute('data-new-tone') === 'custom'",
+                TimeSpan.FromSeconds(10), ct), $"{page}: the saved colour was not applied to the Board.");
+        }
+
+        var arrived = await AddNewOrderAsync(ct);
+        await browser.EvaluateAsync<bool>("WaslaOrders.liveStore.requestRefresh().then(() => true)", ct);
+        Assert.True(await browser.WaitForAsync(
+            $"(() => {{ const c = document.querySelector('#ordersLiveScreenHost [data-order-id=\"{arrived}\"]'); return !!c && c.classList.contains('order-row-new'); }})()",
+            TimeSpan.FromSeconds(15), ct), $"{page}: the new order was not highlighted.");
+        var board = await browser.EvaluateAsync<JsonElement>($$"""
+            (() => {
+              const waiting = document.querySelector('#ordersLiveScreenHost .wasla-live-screen-card[data-order-id="{{LiveScreenBoardSeed.NoteAndOptionsId}}"]');
+              const arrived = document.querySelector('#ordersLiveScreenHost .wasla-live-screen-card[data-order-id="{{arrived}}"]');
+              return { pale: getComputedStyle(waiting, '::before').backgroundColor, edge: getComputedStyle(waiting).borderTopColor,
+                       strong: getComputedStyle(arrived, '::before').backgroundColor,
+                       ring: getComputedStyle(arrived).outlineColor + ' ' + getComputedStyle(arrived).outlineWidth };
+            })()
+            """, ct);
+
+        await OpenSettingsAsync(browser, ct);
+        await SaveScreenshotAsync(browser, $"settings-preview-{theme}-{(customColour is null ? "default" : "custom")}", ct);
+        const string ReadPreview = """
+            (() => {
+              const arrival = document.getElementById('newOrderHighlightPreview');
+              const waiting = document.getElementById('newOrderHighlightPreviewWaiting');
+              const active = document.querySelector('#notificationSettingsModal .wasla-color-swatch.active');
+              return { pale: getComputedStyle(waiting).backgroundColor, edge: getComputedStyle(waiting).borderTopColor,
+                       strong: getComputedStyle(arrival).backgroundColor,
+                       ring: getComputedStyle(arrival).outlineColor + ' ' + getComputedStyle(arrival).outlineWidth,
+                       effect: getComputedStyle(arrival).animationName,
+                       swatch: active ? active.getAttribute('data-highlight-color') : '' };
+            })()
+            """;
+        var preview = await browser.EvaluateAsync<JsonElement>(ReadPreview, ct);
+        foreach (var tone in new[] { "pale", "edge", "strong", "ring" })
+            Assert.True(board.GetProperty(tone).GetString() == preview.GetProperty(tone).GetString(),
+                $"{page}: the preview's {tone} differs from the Board's. Board {board}, preview {preview}");
+        Assert.Equal("none", preview.GetProperty("effect").GetString());
+        Assert.Equal(customColour is null ? "yellow" : "", preview.GetProperty("swatch").GetString());
+        if (customColour is null && theme == "light")
+        {
+            Assert.Equal("rgb(255, 246, 227)", preview.GetProperty("pale").GetString());
+            Assert.Equal("rgb(251, 231, 184)", preview.GetProperty("strong").GetString());
+        }
+
+        // Without reduced motion the preview plays the effect the Board plays (fade, the default, on the tint layer).
+        await browser.SetReducedMotionAsync("no-preference", ct);
+        var effects = await browser.EvaluateAsync<JsonElement>($$"""
+            (() => ({ board: getComputedStyle(document.querySelector('#ordersLiveScreenHost .wasla-live-screen-card[data-order-id="{{arrived}}"]'), '::before').animationName,
+                      preview: getComputedStyle(document.getElementById('newOrderHighlightPreview')).animationName }))()
+            """, ct);
+        Assert.Equal("lvNewOrderFade", effects.GetProperty("board").GetString());
+        Assert.Equal("lvNewOrderFade", effects.GetProperty("preview").GetString());
+    }
+
     [Theory]
     [InlineData("ar-SA", 1440, 900, "light")]
     [InlineData("tr-TR", 1440, 900, "dark")]
@@ -318,6 +407,17 @@ public sealed class LiveScreenBoardBrowserTests : IAsyncLifetime
             $"!!document.querySelector('#ordersLiveScreenHost .wasla-live-screen-card[data-order-id=\"{LiveScreenBoardSeed.NoteAndOptionsId}\"]')",
             TimeSpan.FromSeconds(15), ct), (_host.ServerErrors ?? "") + " The Live Screen did not render the seeded orders.");
         await Task.Delay(300, ct);
+    }
+
+    /// <summary>Opens the notification settings modal from the Live Screen's settings menu and shows its preview.</summary>
+    private async Task OpenSettingsAsync(HeadlessChromium browser, CancellationToken ct)
+    {
+        await browser.EvaluateAsync<bool>("(() => { document.getElementById('ordersLiveDisplayNotificationSettings').click(); return true; })()", ct);
+        Assert.True(await browser.WaitForAsync(
+            "(() => { const m = document.getElementById('notificationSettingsModal'); return !!m && m.classList.contains('show') && !!m.querySelector('#newOrderHighlightPreview'); })()",
+            TimeSpan.FromSeconds(15), ct), $"The notification settings modal did not open. {_host.ServerErrors}");
+        await browser.EvaluateAsync<bool>("(() => { document.getElementById('newOrderHighlightPreview').scrollIntoView({ block: 'center', behavior: 'instant' }); return true; })()", ct);
+        await Task.Delay(400, ct);
     }
 
     private async Task<Guid> AddNewOrderAsync(CancellationToken ct)

@@ -3374,6 +3374,13 @@ function liveScreenCss() {
   return fs.readFileSync(path.join(__dirname, "../../../src/Wasla.Web/wwwroot/css/wasla-live-screen.css"), "utf8").replace(/\r\n/g, "\n");
 }
 
+/** site.css: the New-order tones and arrival keyframes the Board and the notification settings preview share. */
+function siteCss() {
+  const fs = require("fs");
+  const path = require("path");
+  return fs.readFileSync(path.join(__dirname, "../../../src/Wasla.Web/wwwroot/css/site.css"), "utf8").replace(/\r\n/g, "\n");
+}
+
 /** The Board section of wasla-live-screen.css: from its heading to the List section's. */
 function liveBoardSection() {
   const css = liveScreenCss();
@@ -3653,17 +3660,88 @@ test("new-order tones: the default amber is the stylesheet's, and any other colo
   } finally { h.restore(); }
 
   // The tint belongs to the New status (first load included); the effect classes add the strong tone; nothing moves
-  // under reduced motion. The light amber is the approved #FFF6E3; the dark one comes from the night palette's New colour.
+  // under reduced motion. The light amber is the approved #FFF6E3; the dark one comes from the night palette's New
+  // colour. The tones are in site.css, which the notification settings preview shares.
+  const site = siteCss();
+  assert.match(site, /\.wasla-live-screen-page,\s*\.order-highlight-preview-states \{\s*--lv-new-pale: #fff6e3;/);
+  assert.match(site, /\[data-bs-theme="dark"\] :is\(\.wasla-live-screen-page, \.order-highlight-preview-states\) \{[^}]*--lv-new-pale: color-mix\(in srgb, var\(--wasla-status-new\) 14%, var\(--wasla-surface\)\);/);
+  assert.match(site, /\n\[data-new-tone\] \{\s*--lv-new-pale: var\(--lv-new-light-pale\);/);
+  assert.match(site, /\[data-bs-theme="dark"\] \[data-new-tone\] \{\s*--lv-new-pale: var\(--lv-new-dark-pale\);/);
   const css = liveScreenCss();
-  assert.match(css, /--lv-new-pale: #fff6e3;/);
-  assert.match(css, /\[data-bs-theme="dark"\] \.wasla-live-screen-page \{[^}]*--lv-new-pale: color-mix\(in srgb, var\(--wasla-status-new\) 14%, var\(--lv-surface\)\);/);
   assert.match(css, /\.wasla-live-screen-card\[data-live-layout="board"\]\[data-order-status="New"\]::before,/);
-  assert.match(css, /#ordersLiveScreenHost\[data-new-tone\] \{\s*--lv-new-pale: var\(--lv-new-light-pale\);/);
-  assert.match(css, /\[data-bs-theme="dark"\] #ordersLiveScreenHost\[data-new-tone\] \{\s*--lv-new-pale: var\(--lv-new-dark-pale\);/);
+  assert.equal(/--lv-new-pale:|@keyframes lvNewOrder/.test(css), false, "one definition of the tones and effects: site.css");
   const fs = require("fs");
   const path = require("path");
   const settings = fs.readFileSync(path.join(__dirname, "../../../src/Wasla.Web/wwwroot/js/orders/orders-notification-settings.js"), "utf8");
   assert.match(settings, /wasla:notification-settings-applied/, "loaded and saved settings reach the Board");
+});
+
+test("the notification settings preview shows the Board's New card: the same tones, effects and colour choices", () => {
+  const fs = require("fs");
+  const path = require("path");
+  const web = rel => fs.readFileSync(path.join(__dirname, "../../../src/Wasla.Web", rel), "utf8").replace(/\r\n/g, "\n");
+  const tonesModule = require("../../../src/Wasla.Web/wwwroot/js/orders/orders-new-order-tones.js");
+
+  // One implementation: the Board's tones are the shared module's.
+  for (const colour of ["yellow", "orange", "#3b6fd8"])
+    assert.deepEqual(store.newOrderTones(colour), tonesModule.newOrderTones(colour), colour);
+
+  // The setter the Board and the preview use: a colour of its own on the element, the default amber left to the CSS.
+  const props = new Map();
+  const attrs = new Map();
+  const el = {
+    style: { setProperty: (n, v) => props.set(n, v), removeProperty: n => props.delete(n) },
+    setAttribute: (n, v) => attrs.set(n, v),
+    removeAttribute: n => attrs.delete(n)
+  };
+  assert.equal(tonesModule.applyTo(el, "#3b6fd8"), true);
+  assert.equal(attrs.get("data-new-tone"), "custom");
+  assert.equal(props.get("--lv-new-light-strong"), tonesModule.newOrderTones("#3b6fd8").light.strong);
+  assert.equal(props.get("--lv-new-dark-ring"), tonesModule.newOrderTones("#3b6fd8").dark.ring);
+  assert.equal(tonesModule.applyTo(el, "yellow"), false);
+  assert.equal(attrs.has("data-new-tone"), false);
+  assert.equal(props.size, 0);
+
+  // The preview: two cards in the shared tones (arriving, with the effect's keyframes; waiting, with the soft tint).
+  const site = siteCss();
+  const rule = selector => {
+    const at = site.indexOf("\n" + selector + " {");
+    assert.ok(at >= 0, selector);
+    return site.slice(at, site.indexOf("}", at));
+  };
+  assert.match(rule(".order-highlight-preview"), /background-color: var\(--lv-new-pale\);/);
+  assert.match(rule(".order-highlight-preview"), /border: 1px solid var\(--lv-new-edge\);/);
+  assert.match(rule(".order-highlight-preview--arrival"), /background-color: var\(--lv-new-strong\);/);
+  assert.match(rule(".order-highlight-preview--arrival"), /outline: 2px solid var\(--lv-new-ring\);/);
+  for (const [behaviour, keyframes] of [["fade", "lvNewOrderFade"], ["blink", "lvNewOrderBlink"], ["pulse", "lvNewOrderPulse"], ["borderGlow", "lvNewOrderGlow"]])
+    assert.match(site, new RegExp("\\.order-highlight-preview--arrival\\.highlight-behavior-" + behaviour + " \\{ animation: " + keyframes + " "));
+  assert.match(site, /@media \(prefers-reduced-motion: reduce\) \{\s*\.order-highlight-preview--arrival \{ animation: none !important; \}/);
+  for (const name of ["lvNewOrderFade", "lvNewOrderBlink", "lvNewOrderPulse", "lvNewOrderGlow"])
+    assert.match(liveScreenCss(), new RegExp("animation: " + name + " "), "the Board plays " + name);
+  assert.equal(/highlight-color-|--new-order-highlight-bg/.test(site.slice(site.indexOf("Notification settings: the highlight preview"))), false,
+    "the former row tints are gone from the preview");
+
+  // Each colour choice shows its arrival tone on a light card: the B2 amber for the default ("yellow").
+  const swatch = name => (new RegExp('\\.wasla-color-swatch\\[data-highlight-color="' + name + '"\\] \\{ background: (#[0-9a-f]{6}); \\}').exec(site) || [])[1];
+  assert.equal(swatch("yellow"), "#fbe7b8");
+  assert.match(site, /--lv-new-strong: #fbe7b8;/);
+  for (const name of ["orange", "blue", "green", "red"])
+    assert.equal(swatch(name), tonesModule.newOrderTones(name).light.strong, name);
+
+  // The markup and script: both cards, the shared setter on their container, the module loaded first on both pages.
+  const modal = web("Areas/Tenant/Views/NotificationSettings/_NotificationSettingsModal.cshtml");
+  assert.match(modal, /class="order-highlight-preview-states"[\s\S]*Notification\.HighlightPreviewArrival[\s\S]*id="newOrderHighlightPreview" class="order-highlight-preview order-highlight-preview--arrival"[\s\S]*Notification\.HighlightPreviewWaiting[\s\S]*id="newOrderHighlightPreviewWaiting" class="order-highlight-preview"/);
+  const settings = web("wwwroot/js/orders/orders-notification-settings.js");
+  assert.match(settings, /closest\("\.order-highlight-preview-states"\)/);
+  assert.match(settings, /WaslaNewOrderTones/);
+  assert.equal(/hexToRgba|highlight-color-/.test(settings), false);
+  for (const page of ["Areas/Tenant/Views/Orders/LiveDisplay.cshtml", "Areas/Tenant/Views/OrderSettings/Index.cshtml"]) {
+    const html = web(page);
+    const script = name => html.indexOf('<script src="~/js/orders/' + name + '"');
+    const tonesAt = script("orders-new-order-tones.js");
+    assert.ok(tonesAt > 0 && tonesAt < script("orders-notification-settings.js"), page);
+    assert.ok(script("orders-live-store.js") < 0 || tonesAt < script("orders-live-store.js"), page);
+  }
 });
 
 test("an order is announced once: not at first load, not on a repeated read, a reconnect or a duplicate live event", async () => {

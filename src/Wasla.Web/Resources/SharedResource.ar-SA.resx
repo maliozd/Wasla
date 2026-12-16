@@ -1105,7 +1105,13 @@
     <value>معاينة</value>
   </data>
   <data name="Notification.HighlightPreviewHelp" xml:space="preserve">
-    <value>سيظهر لون التمييز والحركة التي اخترتها بهذا الشكل على سطر الطلب الجديد.</value>
+    <value>سيظهر لون التمييز والحركة التي اخترتها بهذا الشكل على بطاقة الطلب الجديد في اللوحة.</value>
+  </data>
+  <data name="Notification.HighlightPreviewArrival" xml:space="preserve">
+    <value>عند وصوله</value>
+  </data>
+  <data name="Notification.HighlightPreviewWaiting" xml:space="preserve">
+    <value>أثناء انتظار الموافقة</value>
   </data>
   <data name="Notification.PreviewCustomer" xml:space="preserve">
     <value>عميل تجريبي</value>

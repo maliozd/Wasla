@@ -1105,7 +1105,13 @@
     <value>Önizleme</value>
   </data>
   <data name="Notification.HighlightPreviewHelp" xml:space="preserve">
-    <value>Seçtiğiniz vurgu rengi ve animasyon yeni sipariş satırında böyle görünecek.</value>
+    <value>Seçtiğiniz vurgu rengi ve animasyon, Pano'daki yeni sipariş kartında böyle görünecek.</value>
+  </data>
+  <data name="Notification.HighlightPreviewArrival" xml:space="preserve">
+    <value>Geldiğinde</value>
+  </data>
+  <data name="Notification.HighlightPreviewWaiting" xml:space="preserve">
+    <value>Onay beklerken</value>
   </data>
   <data name="Notification.PreviewCustomer" xml:space="preserve">
     <value>Demo müşteri</value>

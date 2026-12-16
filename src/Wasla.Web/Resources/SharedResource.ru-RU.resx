@@ -1105,7 +1105,13 @@
     <value>Предварительный просмотр</value>
   </data>
   <data name="Notification.HighlightPreviewHelp" xml:space="preserve">
-    <value>Выбранный вами цвет выделения и анимация будут выглядеть следующим образом в новой строке заказа.</value>
+    <value>Выбранный вами цвет выделения и анимация будут выглядеть так на карточке нового заказа на доске.</value>
+  </data>
+  <data name="Notification.HighlightPreviewArrival" xml:space="preserve">
+    <value>При поступлении</value>
+  </data>
+  <data name="Notification.HighlightPreviewWaiting" xml:space="preserve">
+    <value>Пока ждёт подтверждения</value>
   </data>
   <data name="Notification.PreviewCustomer" xml:space="preserve">
     <value>Демо-клиент</value>
