@@ -123,11 +123,14 @@ public sealed class PrintBridgeDeviceReadSqlServerTests(PrintBridgeDeviceReadDat
         // 120 devices of one restaurant among the 3,900 of the others. The server cuts the page and aggregates the counts:
         // the client receives at most one page of rows and one row of counts and sends no list of device ids. Neither
         // statement reads a secondary index of the device table, so neither can hold an index key while it waits for a
-        // device row (WAS-203, WAS-205); the race above shows it waiting for a removal instead.
+        // device row (WAS-203, WAS-205); the race above shows it waiting for a removal instead. The plans checked are the ones
+        // the two statements actually ran with (SqlServerActualPlans), not the server's shared plan cache, which can lose them
+        // before the test looks.
         var device = await fixture.DeviceAsync(siblings: 119);
         var recorder = new SqlStatementRecorder();
+        var plans = new SqlServerActualPlans(CentralAdminTenantOperationsService.DeviceCountsTag, CentralAdminTenantOperationsService.DevicePageTag);
         TenantOperationsDetail? detail;
-        await using (var db = fixture.Database.Open("Admin", recorder))
+        await using (var db = fixture.Database.Open("Admin", recorder, plans))
             detail = await new CentralAdminTenantOperationsService(db, TimeProvider.System).GetTenantDetailAsync(device.Tenant, 2, Ct);
 
         var devices = detail!.PrintBridgeDevices;
@@ -147,18 +150,17 @@ public sealed class PrintBridgeDeviceReadSqlServerTests(PrintBridgeDeviceReadDat
             Assert.InRange(s.ParameterBytes, 1, 200);
         });
 
-        await using var inspector = fixture.Database.Open("Inspector");
-        var plans = new List<System.Xml.Linq.XDocument>();
-        foreach (var statement in deviceStatements)
-            plans.AddRange(await CachedPlansAsync(inspector, statement.Tag!));
-        Assert.All(plans, plan =>
+        Assert.Equal(deviceStatements.Select(s => s.Tag), plans.Reads.Select(r => r.Tag));
+        Assert.All(plans.Reads, read =>
         {
-            var indexes = plan.Descendants(Showplan + "Object")
+            var plan = read.Plan;
+            Assert.NotNull(plan);
+            var indexes = plan.Descendants(SqlServerActualPlans.Showplan + "Object")
                 .Where(o => (string?)o.Attribute("Table") == "[PrintBridgeDevices]")
                 .Select(o => (string?)o.Attribute("Index"))
                 .Distinct();
             Assert.Equal(new[] { "[PK_PrintBridgeDevices]" }, indexes);
-            Assert.DoesNotContain(plan.Descendants(Showplan + "IndexScan"), scan => (string?)scan.Attribute("Lookup") == "1");
+            Assert.DoesNotContain(plan.Descendants(SqlServerActualPlans.Showplan + "IndexScan"), scan => (string?)scan.Attribute("Lookup") == "1");
         });
     }
 
@@ -186,26 +188,6 @@ public sealed class PrintBridgeDeviceReadSqlServerTests(PrintBridgeDeviceReadDat
         return removed
             ? db.Database.ExecuteSqlAsync($"UPDATE [PrintBridgeDevices] SET [RemovedAtUtc] = SYSUTCDATETIME(), [IsActive] = 0, [TokenHash] = {replacement} WHERE [Id] = {deviceId}", Ct)
             : db.Database.ExecuteSqlAsync($"UPDATE [PrintBridgeDevices] SET [TokenHash] = {replacement} WHERE [Id] = {deviceId}", Ct);
-    }
-
-    private static readonly System.Xml.Linq.XNamespace Showplan = "http://schemas.microsoft.com/sqlserver/2004/07/showplan";
-
-    // The cached plans of the statement carrying this query tag, compiled in this test database.
-    private static async Task<IReadOnlyList<System.Xml.Linq.XDocument>> CachedPlansAsync(CentralDbContext db, string tag)
-    {
-        var pattern = "%-- " + tag + "%";
-        var plans = await db.Database
-            .SqlQuery<string>($"""
-                SELECT CAST(p.query_plan AS nvarchar(max)) AS [Value]
-                FROM sys.dm_exec_query_stats s
-                CROSS APPLY sys.dm_exec_sql_text(s.sql_handle) t
-                CROSS APPLY sys.dm_exec_query_plan(s.plan_handle) p
-                CROSS APPLY (SELECT CAST(a.value AS int) AS dbid FROM sys.dm_exec_plan_attributes(s.plan_handle) a WHERE a.attribute = 'dbid') d
-                WHERE d.dbid = DB_ID() AND t.text LIKE {pattern} AND t.text NOT LIKE '%dm_exec_query_stats%'
-                """)
-            .ToListAsync(Ct);
-        Assert.NotEmpty(plans);
-        return plans.Distinct().Select(System.Xml.Linq.XDocument.Parse).ToList();
     }
 
     private static PrintBridgeDeviceManagementService Manage(CentralDbContext db) =>
