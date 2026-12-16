@@ -591,6 +591,9 @@
   <data name="Orders.LiveDisplay.Subtitle" xml:space="preserve">
     <value>Track active orders during service.</value>
   </data>
+  <data name="Orders.LiveScreen.Late" xml:space="preserve">
+    <value>Late</value>
+  </data>
   <data name="Orders.LiveScreen.ElapsedMinutes" xml:space="preserve">
     <value>{0} min</value>
   </data>

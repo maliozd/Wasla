@@ -591,6 +591,9 @@
   <data name="Orders.LiveDisplay.Subtitle" xml:space="preserve">
     <value>Следите за активными заказами во время работы.</value>
   </data>
+  <data name="Orders.LiveScreen.Late" xml:space="preserve">
+    <value>Задерживается</value>
+  </data>
   <data name="Orders.LiveScreen.ElapsedMinutes" xml:space="preserve">
     <value>{0} мин</value>
   </data>

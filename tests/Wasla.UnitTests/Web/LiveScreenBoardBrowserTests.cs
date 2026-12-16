@@ -1,0 +1,444 @@
+using System.Text.Json;
+using Microsoft.Extensions.DependencyInjection;
+using Wasla.Domain.Entities.TenantDb;
+using Wasla.Domain.Enums;
+using Wasla.Infrastructure.Persistence.Tenant;
+using Wasla.UnitTests.Admin;
+using Xunit;
+
+namespace Wasla.UnitTests.Web;
+
+/// <summary>
+/// The Live Screen Board in its 3+2 layout and with the approved B2 order card (Figma 2687:10436, 2693:11228,
+/// 2692:11351) in a real headless browser, served by <see cref="TenantVisualWebHost"/> with the fictional busy shift of
+/// <see cref="LiveScreenBoardSeed"/>: three working columns and the On the way and Completed summaries at 1,440 and
+/// 1,920 px, the card's reading order (products with options and notes, the order note after them, the 1 px line when
+/// there is none), the bottom row (a one-line total, Details at 14 px and 44 px, Approve before Reject, a compact Mark
+/// ready), the summaries opening and closing and their lines opening the order's details, the New cards' amber tint and
+/// a custom highlight colour, and Arabic, dark and phone widths without sideways overflow. With
+/// <c>WASLA_TEST_SCREENSHOTS</c> set to a folder the screens are saved as PNG files. Same browser and CDN prerequisites
+/// as the other headless-browser tests.
+/// </summary>
+[Trait("Category", "Browser")]
+public sealed class LiveScreenBoardBrowserTests : IAsyncLifetime
+{
+    private TenantVisualWebHost _host = null!;
+
+    public async ValueTask InitializeAsync() => _host = await TenantVisualWebHost.StartAsync(seed: LiveScreenBoardSeed.Add);
+
+    public async ValueTask DisposeAsync() => await _host.DisposeAsync();
+
+    [Theory]
+    [InlineData(1440, 900)]
+    [InlineData(1920, 1080)]
+    public async Task Desktop_ShowsThreeWorkingColumns_AndTheTwoSummariesBesideThem(int width, int height)
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var browser = await BrowserAsync("tr-TR", width, height, "light", ct);
+        await LoadAsync(browser, ct);
+        await SaveScreenshotAsync(browser, $"board-{width}-light-tr", ct);
+
+        var layout = await LayoutAsync(browser, ct);
+        Assert.True(layout.GetProperty("sideways").GetDouble() <= 0, $"{width}px: horizontal overflow: {layout}");
+        var columns = layout.GetProperty("columns");
+        Assert.Equal(["new", "preparing", "ready"], columns.EnumerateArray().Select(c => c.GetProperty("key").GetString()!).ToArray());
+        foreach (var column in columns.EnumerateArray())
+            Assert.True(column.GetProperty("width").GetDouble() >= 288, $"{width}px: a working column is narrower than 18rem: {column}");
+        // The summaries stand beside the working columns, after Ready in the reading direction.
+        Assert.True(layout.GetProperty("summariesLeft").GetDouble() >= columns[2].GetProperty("right").GetDouble(), $"{width}px: {layout}");
+        Assert.True(layout.GetProperty("summariesTop").GetDouble() <= columns[0].GetProperty("top").GetDouble() + 1, $"{width}px: {layout}");
+        // On the way is open by default, Completed closed; both keep their name and live count.
+        var onTheWay = layout.GetProperty("onTheWay");
+        Assert.Equal("true", onTheWay.GetProperty("expanded").GetString());
+        Assert.Equal(onTheWay.GetProperty("count").GetString(), onTheWay.GetProperty("rows").GetInt32().ToString());
+        var completed = layout.GetProperty("completed");
+        Assert.Equal("false", completed.GetProperty("expanded").GetString());
+        Assert.Equal(0, completed.GetProperty("visibleRows").GetInt32());
+        Assert.NotEqual("0", completed.GetProperty("count").GetString());
+    }
+
+    [Theory]
+    [InlineData("tr-TR", 1440)]
+    [InlineData("ru-RU", 1440)]
+    [InlineData("tr-TR", 1920)]
+    public async Task Card_ReadsProductsThenTheNote_AndKeepsTheBottomRowUsable(string culture, int width)
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var browser = await BrowserAsync(culture, width, 900, "light", ct);
+        await LoadAsync(browser, ct);
+
+        var card = await CardAsync(browser, LiveScreenBoardSeed.NoteAndOptionsId, ct);
+        // Products, then the order note, then the bottom row; the option and the item note under their product.
+        Assert.Equal("wasla-live-card__identity,wasla-live-board-items,wasla-live-board-order-note,wasla-live-card__footer", card.GetProperty("regions").GetString());
+        Assert.Equal("Acısız · Soğan ve közlenmiş domates ayrı paket", card.GetProperty("firstOptions").GetString());
+        Assert.True(card.GetProperty("optionUnderName").GetBoolean(), $"The option is not under its product: {card}");
+        Assert.False(card.GetProperty("lineBeforeFooter").GetBoolean(), "A card with an order note draws no extra line.");
+        Assert.True(card.GetProperty("approveBeforeReject").GetBoolean(), $"Approve is not before Reject: {card}");
+        Assert.True(card.GetProperty("noteVisible").GetBoolean(), $"The order note is cut: {card}");
+
+        var plain = await CardAsync(browser, LiveScreenBoardSeed.ManyItemsPreparingId, ct);
+        Assert.True(plain.GetProperty("lineBeforeFooter").GetBoolean(), "Without an order note a 1 px line ends the product list.");
+        Assert.Equal(7, plain.GetProperty("items").GetInt32());
+        // Mark ready is as wide as its label needs and no wider (a long translation may make it wider).
+        Assert.Equal("0", plain.GetProperty("readyGrow").GetString());
+        if (culture == "tr-TR")
+            Assert.True(plain.GetProperty("readyWidth").GetDouble() < plain.GetProperty("cardWidth").GetDouble() / 2, $"Mark ready is not compact: {plain}");
+        Assert.True(plain.GetProperty("readyHeight").GetDouble() >= 44, $"Mark ready is under 44 px: {plain}");
+
+        var capped = await CardAsync(browser, LiveScreenBoardSeed.CappedItemsId, ct);
+        Assert.Equal(7, capped.GetProperty("items").GetInt32());
+        Assert.False(string.IsNullOrWhiteSpace(capped.GetProperty("more").GetString()), $"The capped card does not say how many are left: {capped}");
+
+        // Every card: the total on one line, Details at 14 px and at least 44 px, nothing outside the card.
+        var all = await browser.EvaluateAsync<JsonElement>("""
+            [...document.querySelectorAll('#ordersLiveScreenHost .wasla-live-screen-card[data-live-layout="board"]')].map(card => {
+              const total = card.querySelector('[data-total]');
+              const details = card.querySelector('.wasla-live-screen-card__details');
+              const c = card.getBoundingClientRect();
+              const overflow = [...card.querySelectorAll('.btn, [data-total], .wasla-live-screen-card__product')]
+                .filter(e => e.getClientRects().length && e.getBoundingClientRect().right > c.right + 0.5).map(e => e.className);
+              return {
+                code: card.querySelector('.wasla-live-screen-card__code').textContent.trim(),
+                totalLines: Math.round(total.getBoundingClientRect().height / parseFloat(getComputedStyle(total).lineHeight)),
+                detailsSize: details.hidden ? null : getComputedStyle(details).fontSize,
+                detailsHeight: details.hidden ? null : details.getBoundingClientRect().height,
+                overflow
+              };
+            })
+            """, ct);
+        foreach (var entry in all.EnumerateArray())
+        {
+            Assert.True(entry.GetProperty("totalLines").GetInt32() == 1, $"{culture} {width}px: the total wraps: {entry}");
+            Assert.True(entry.GetProperty("overflow").GetArrayLength() == 0, $"{culture} {width}px: content outside the card: {entry}");
+            if (entry.GetProperty("detailsSize").ValueKind == JsonValueKind.Null) continue;
+            Assert.Equal("14px", entry.GetProperty("detailsSize").GetString());
+            Assert.True(entry.GetProperty("detailsHeight").GetDouble() >= 44, $"Details is under 44 px: {entry}");
+        }
+        await SaveScreenshotAsync(browser, $"cards-{width}-{culture}", ct);
+    }
+
+    [Fact]
+    public async Task Summaries_OpenAndClose_AndALineOpensTheOrderDetails_ReturningFocus()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var browser = await BrowserAsync("tr-TR", 1440, 900, "light", ct);
+        await LoadAsync(browser, ct);
+
+        // Completed opens with Enter on its heading button, and the choice is kept for the next visit.
+        await browser.EvaluateAsync<bool>("(() => { document.querySelector('[data-board-summary-toggle=\"completed\"]').focus(); return true; })()", ct);
+        await browser.PressKeyAsync("Enter", shift: false, ct);
+        Assert.True(await browser.WaitForAsync(
+            "document.querySelector('[data-board-summary-toggle=\"completed\"]').getAttribute('aria-expanded') === 'true' && document.querySelectorAll('[data-board-column=\"completed\"] .wasla-live-summary-row').length > 0",
+            TimeSpan.FromSeconds(5), ct), "Completed did not open.");
+        await SaveScreenshotAsync(browser, "summaries-open-1440", ct);
+        await LoadAsync(browser, ct);
+        Assert.Equal("true", await browser.EvaluateAsync<string>("document.querySelector('[data-board-summary-toggle=\"completed\"]').getAttribute('aria-expanded')", ct));
+
+        // A line of On the way opens the order's details; Escape returns focus to that line.
+        var id = LiveScreenBoardSeed.OnTheWayId;
+        await browser.EvaluateAsync<bool>($"(() => {{ document.querySelector('.wasla-live-summary-row__open[data-order-detail=\"{id}\"]').focus(); return true; }})()", ct);
+        await browser.PressKeyAsync("Enter", shift: false, ct);
+        Assert.True(await browser.WaitForAsync(
+            $"!!document.querySelector('#ordersLiveDetailModal.show .wasla-live-detail[data-order-id=\"{id}\"]')", TimeSpan.FromSeconds(10), ct),
+            (_host.ServerErrors ?? "") + " The summary line did not open the order's details.");
+        await Task.Delay(350, ct);
+        await SaveScreenshotAsync(browser, "summary-detail-1440", ct);
+        await browser.PressKeyAsync("Escape", shift: false, ct);
+        Assert.True(await browser.WaitForAsync(
+            $"!document.querySelector('.modal.show, .modal-backdrop') && document.activeElement && document.activeElement.getAttribute('data-order-detail') === '{id}'",
+            TimeSpan.FromSeconds(5), ct), "Focus did not return to the summary line.");
+
+        // Closing On the way keeps its name and count and hides its lines.
+        await browser.EvaluateAsync<bool>("(() => { document.querySelector('[data-board-summary-toggle=\"on-the-way\"]').click(); return true; })()", ct);
+        var closed = await browser.EvaluateAsync<JsonElement>("""
+            (() => {
+              const column = document.querySelector('[data-board-column="on-the-way"]');
+              return {
+                expanded: column.querySelector('[data-board-summary-toggle]').getAttribute('aria-expanded'),
+                count: column.querySelector('[data-board-count]').textContent,
+                visibleRows: [...column.querySelectorAll('.wasla-live-summary-row')].filter(r => r.getClientRects().length > 0).length
+              };
+            })()
+            """, ct);
+        Assert.Equal("false", closed.GetProperty("expanded").GetString());
+        Assert.NotEqual("", closed.GetProperty("count").GetString());
+        Assert.Equal(0, closed.GetProperty("visibleRows").GetInt32());
+    }
+
+    [Fact]
+    public async Task NewCards_KeepTheAmberTint_AndACustomColourTintsThem_WithTheEffectStillUnderReducedMotion()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var browser = await BrowserAsync("tr-TR", 1440, 900, "light", ct);
+        await browser.SetReducedMotionAsync("reduce", ct);
+        await LoadAsync(browser, ct);
+
+        // The tint is the layer under the card's content (::before).
+        string Tone(Guid id) =>
+            $"getComputedStyle(document.querySelector('#ordersLiveScreenHost .wasla-live-screen-card[data-order-id=\"{id}\"]'), '::before').backgroundColor";
+        // Orders that were already waiting when the page opened: the soft tint, no effect.
+        Assert.Equal("rgb(255, 246, 227)", await browser.EvaluateAsync<string>(Tone(LiveScreenBoardSeed.NoteAndOptionsId), ct));
+        Assert.False(await browser.EvaluateAsync<bool>("!!document.querySelector('#ordersLiveScreenHost .order-row-new')", ct));
+        Assert.Equal("none", await browser.EvaluateAsync<string>(
+            $"getComputedStyle(document.querySelector('#ordersLiveScreenHost .wasla-live-screen-card[data-order-id=\"{LiveScreenBoardSeed.ManyItemsPreparingId}\"]'), '::before').content", ct));
+
+        // A saved custom colour: the soft tint of that colour, from the notification settings.
+        await browser.EvaluateAsync<bool>("""
+            (() => {
+              document.dispatchEvent(new CustomEvent('wasla:notification-settings-applied', { detail: { settings: { newOrderHighlightColor: '#3b6fd8' } } }));
+              return true;
+            })()
+            """, ct);
+        var custom = await browser.EvaluateAsync<string>(Tone(LiveScreenBoardSeed.NoteAndOptionsId), ct);
+        Assert.NotEqual("rgb(255, 246, 227)", custom);
+        await SaveScreenshotAsync(browser, "custom-colour-1440", ct);
+
+        // A new order: the effect's strong tone with its ring, still under reduced motion and without animation.
+        var arrived = await AddNewOrderAsync(ct);
+        await browser.EvaluateAsync<bool>("WaslaOrders.liveStore.requestRefresh().then(() => true)", ct);
+        Assert.True(await browser.WaitForAsync(
+            $"(() => {{ const c = document.querySelector('#ordersLiveScreenHost [data-order-id=\"{arrived}\"]'); return !!c && c.classList.contains('order-row-new'); }})()",
+            TimeSpan.FromSeconds(15), ct), "The new order was not highlighted.");
+        var effect = await browser.EvaluateAsync<JsonElement>($$"""
+            (() => {
+              const card = document.querySelector('#ordersLiveScreenHost [data-order-id="{{arrived}}"]');
+              const style = getComputedStyle(card);
+              const layer = getComputedStyle(card, '::before');
+              return { background: layer.backgroundColor, ring: style.outlineWidth + ' ' + style.outlineStyle, animation: style.animationName, layerAnimation: layer.animationName };
+            })()
+            """, ct);
+        Assert.Equal("none", effect.GetProperty("animation").GetString());
+        Assert.Equal("none", effect.GetProperty("layerAnimation").GetString());
+        Assert.NotEqual(custom, effect.GetProperty("background").GetString());
+        Assert.Equal("2px solid", effect.GetProperty("ring").GetString());
+    }
+
+    [Theory]
+    [InlineData("ar-SA", 1440, 900, "light")]
+    [InlineData("tr-TR", 1440, 900, "dark")]
+    [InlineData("ar-SA", 390, 844, "dark")]
+    [InlineData("tr-TR", 1024, 768, "light")]
+    public async Task ArabicDarkAndNarrowScreens_StayInsideTheScreen(string culture, int width, int height, string theme)
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var browser = await BrowserAsync(culture, width, height, theme, ct);
+        await LoadAsync(browser, ct);
+        await SaveScreenshotAsync(browser, $"board-{width}-{theme}-{culture}", ct);
+
+        var layout = await LayoutAsync(browser, ct);
+        Assert.True(layout.GetProperty("pageSideways").GetDouble() <= 0, $"{culture} {width}px {theme}: the page scrolls sideways: {layout}");
+        var card = await CardAsync(browser, LiveScreenBoardSeed.NoteAndOptionsId, ct);
+        if (culture == "ar-SA")
+            Assert.True(card.GetProperty("platformLeftOfCode").GetBoolean(), $"Arabic is not mirrored: {card}");
+        if (theme == "dark")
+            Assert.NotEqual("rgb(255, 246, 227)", card.GetProperty("background").GetString());
+    }
+
+    private static async Task<JsonElement> LayoutAsync(HeadlessChromium browser, CancellationToken ct) =>
+        await browser.EvaluateAsync<JsonElement>("""
+            (() => {
+              const host = document.getElementById('ordersLiveScreenHost');
+              const columns = [...host.querySelectorAll('.wasla-live-board > .wasla-live-board__column')].map(c => {
+                const r = c.getBoundingClientRect();
+                return { key: c.getAttribute('data-board-column'), width: r.width, left: r.left, right: r.right, top: r.top };
+              });
+              const summaries = host.querySelector('.wasla-live-board__summaries').getBoundingClientRect();
+              const summary = key => {
+                const column = host.querySelector('[data-board-column="' + key + '"]');
+                const rows = [...column.querySelectorAll('.wasla-live-summary-row')];
+                return {
+                  expanded: column.querySelector('[data-board-summary-toggle]').getAttribute('aria-expanded'),
+                  count: column.querySelector('[data-board-count]').textContent,
+                  rows: rows.length,
+                  visibleRows: rows.filter(r => r.getClientRects().length > 0).length
+                };
+              };
+              return {
+                columns, summariesLeft: summaries.left, summariesTop: summaries.top,
+                onTheWay: summary('on-the-way'), completed: summary('completed'),
+                sideways: Math.max(document.documentElement.scrollWidth - window.innerWidth, host.scrollWidth - host.clientWidth),
+                pageSideways: document.documentElement.scrollWidth - window.innerWidth
+              };
+            })()
+            """, ct);
+
+    private static async Task<JsonElement> CardAsync(HeadlessChromium browser, Guid id, CancellationToken ct) =>
+        await browser.EvaluateAsync<JsonElement>($$"""
+            (() => {
+              const card = document.querySelector('#ordersLiveScreenHost .wasla-live-screen-card[data-order-id="{{id}}"]');
+              const body = card.querySelector('.orders-card-body');
+              const r = s => card.querySelector(s) && card.querySelector(s).getBoundingClientRect();
+              const firstProduct = card.querySelector('.wasla-live-screen-card__product');
+              const firstOptions = card.querySelector('.wasla-live-screen-card__options');
+              const footer = card.querySelector('.wasla-live-card__footer');
+              const approve = card.querySelector('[data-order-action="approve"]');
+              const reject = card.querySelector('[data-order-action="reject"]');
+              const ready = card.querySelector('[data-order-action="mark-ready"]');
+              const note = card.querySelector('[data-order-note-text]');
+              const rtl = document.documentElement.dir === 'rtl';
+              return {
+                regions: [...body.children].map(e => e.className.split(' ')[0]).join(','),
+                firstOptions: firstOptions ? firstOptions.textContent : null,
+                optionUnderName: !!firstOptions && firstOptions.getBoundingClientRect().top >= firstProduct.getBoundingClientRect().bottom - 1
+                  && Math.abs(firstOptions.getBoundingClientRect()[rtl ? 'right' : 'left'] - firstProduct.getBoundingClientRect()[rtl ? 'right' : 'left']) < 1,
+                lineBeforeFooter: parseFloat(getComputedStyle(footer).borderTopWidth) >= 1,
+                approveBeforeReject: !!approve && !!reject && (rtl ? approve.getBoundingClientRect().left > reject.getBoundingClientRect().left : approve.getBoundingClientRect().right <= reject.getBoundingClientRect().left),
+                noteVisible: !!note && note.scrollHeight <= note.clientHeight + 1,
+                items: card.querySelectorAll('.wasla-live-screen-card__item').length,
+                more: (card.querySelector('[data-items-more]:not([hidden])') || {}).textContent || '',
+                cardWidth: card.getBoundingClientRect().width,
+                readyWidth: ready ? ready.getBoundingClientRect().width : 0,
+                readyHeight: ready ? ready.getBoundingClientRect().height : 0,
+                readyGrow: ready ? getComputedStyle(ready).flexGrow : null,
+                platformLeftOfCode: r('.orders-card-platform').right <= r('.wasla-live-screen-card__code').left + 1,
+                background: getComputedStyle(card, '::before').backgroundColor
+              };
+            })()
+            """, ct);
+
+    private async Task<HeadlessChromium> BrowserAsync(string culture, int width, int height, string theme, CancellationToken ct)
+    {
+        var browser = await _host.BrowserAsync(culture, width, height, mobile: width < 992, ct);
+        if (browser is null)
+            Assert.Skip($"No Chromium browser found; set {HeadlessChromium.BrowserVariable} to run the Live Screen Board checks.");
+        return await browser.SetUpAsync(async started =>
+        {
+            await started.SetSystemColorSchemeAsync(theme, ct);
+            await started.NavigateAsync(new Uri(_host.BaseAddress, "/css/site.css"), ct);
+            await started.EvaluateAsync<bool>(
+                $"(() => {{ localStorage.clear(); localStorage.setItem('Wasla.tenant.theme', '{theme}'); localStorage.setItem('Wasla.liveScreen.viewMode', 'board'); return true; }})()", ct);
+        });
+    }
+
+    private async Task LoadAsync(HeadlessChromium browser, CancellationToken ct)
+    {
+        try { await browser.NavigateAsync(new Uri(_host.BaseAddress, "/orders/live-display"), ct); }
+        catch (TimeoutException) { await browser.NavigateAsync(new Uri(_host.BaseAddress, "/orders/live-display"), ct); }
+        Assert.True(await browser.WaitForAsync(
+            $"!!document.querySelector('#ordersLiveScreenHost .wasla-live-screen-card[data-order-id=\"{LiveScreenBoardSeed.NoteAndOptionsId}\"]')",
+            TimeSpan.FromSeconds(15), ct), (_host.ServerErrors ?? "") + " The Live Screen did not render the seeded orders.");
+        await Task.Delay(300, ct);
+    }
+
+    private async Task<Guid> AddNewOrderAsync(CancellationToken ct)
+    {
+        var id = Guid.NewGuid();
+        var now = DateTime.UtcNow;
+        await using var db = await _host.Services.GetRequiredService<ITenantDbContextFactory>().CreateAsync(TenantVisualWebHost.TenantId, ct);
+        db.Orders.Add(LiveScreenBoardSeed.Order(id, FoodPlatform.GetirYemek, "GY-77460", OrderStatus.New, now, null, 280m,
+            LiveScreenBoardSeed.Item("Tavuk Döner Dürüm", 2, null, "Acısız")));
+        await db.SaveChangesAsync(ct);
+        return id;
+    }
+
+    /// <summary>Saves the viewport as a PNG when WASLA_TEST_SCREENSHOTS names a folder; otherwise does nothing.</summary>
+    private static async Task SaveScreenshotAsync(HeadlessChromium browser, string name, CancellationToken ct)
+    {
+        var folder = Environment.GetEnvironmentVariable("WASLA_TEST_SCREENSHOTS");
+        if (string.IsNullOrWhiteSpace(folder))
+            return;
+
+        Directory.CreateDirectory(folder);
+        await File.WriteAllBytesAsync(Path.Combine(folder, $"live-board-{name}.png"), await browser.CaptureScreenshotAsync(ct), ct);
+    }
+}
+
+/// <summary>A fictional busy shift for the Board checks and screenshots: no real customer data.</summary>
+internal static class LiveScreenBoardSeed
+{
+    public static readonly Guid NoteAndOptionsId = Guid.Parse("83000000-0000-4000-8000-0000000000b2");
+    public static readonly Guid CappedItemsId = Guid.Parse("83000000-0000-4000-8000-0000000000b3");
+    public static readonly Guid ManyItemsPreparingId = Guid.Parse("83000000-0000-4000-8000-0000000000c2");
+    public static readonly Guid OnTheWayId = Guid.Parse("83000000-0000-4000-8000-0000000000e2");
+
+    private const string LongNote = "Kapıda zil çalmayın, bebek uyuyor. Lütfen telefonla arayın; 3. kattayız, asansör çalışmıyor. Poşetleri kapının önüne bırakabilirsiniz.";
+    private const string LongDish = "Karışık Izgara Tabağı (Adana, Kuzu Şiş, Tavuk Kanat)";
+
+    public static void Add(TenantDbContext db, DateTime now)
+    {
+        db.Orders.AddRange(
+            Order(Guid.Parse("83000000-0000-4000-8000-0000000000b1"), FoodPlatform.TrendyolYemek, "TG-48241", OrderStatus.New, now.AddMinutes(-1), null, 345m,
+                Item("Tavuk Şiş Dürüm", 1, null, "Soğansız"), Item("Ayran", 1)),
+            Order(NoteAndOptionsId, FoodPlatform.Yemeksepeti, "YS-50941", OrderStatus.New, now.AddMinutes(-3), LongNote, 1240m,
+                Item("Adana Kebap", 2, null, "Acısız", "Soğan ve közlenmiş domates ayrı paket"), Item("Mercimek Çorbası", 1), Item("Ayran", 2)),
+            Order(CappedItemsId, FoodPlatform.TrendyolYemek, "TG-48233", OrderStatus.New, now.AddMinutes(-6), null, 2180m,
+                Item(LongDish, 1), Item("Lahmacun", 2, "Bol limonlu"), Item("Çoban Salata", 1), Item("Ayran", 3), Item("Künefe", 1),
+                Item("Şalgam", 2, null, "Acılı"), Item("Gavurdağı Salata", 1), Item("İçli Köfte", 2), Item("Su (0,5 L)", 1)),
+            Order(Guid.Parse("83000000-0000-4000-8000-0000000000b4"), FoodPlatform.GetirYemek, "GY-77452", OrderStatus.New, now.AddMinutes(-9), "Çatal bıçak istemiyorum.", 465m,
+                Item("İskender (Tereyağlı, Yoğurtlu)", 1), Item("Şalgam", 1)),
+            Order(Guid.Parse("83000000-0000-4000-8000-0000000000b5"), FoodPlatform.Yemeksepeti, "YS-50938", OrderStatus.New, now.AddMinutes(-11), null, 24980.50m,
+                Item("Kuzu Tandır Porsiyon", 12), Item("Pirinç Pilavı", 12), Item("Ayran", 12)),
+
+            Order(Guid.Parse("83000000-0000-4000-8000-0000000000c1"), FoodPlatform.GetirYemek, "GY-77448", OrderStatus.Preparing, now.AddMinutes(-7), "Zile basmayın, telefonla arayın.", 320m,
+                Item("Tavuk Haşlama", 1), Item("Bulgur Pilavı", 1)),
+            Order(ManyItemsPreparingId, FoodPlatform.TrendyolYemek, "TG-48219", OrderStatus.Preparing, now.AddMinutes(-10), null, 1865m,
+                Item("Izgara Köfte Porsiyon", 2, "Az pişmiş"), Item(LongDish, 1), Item("Lahmacun", 2, "Bol limonlu, maydanoz ayrı"),
+                Item("Közlenmiş Biber", 1), Item("Çoban Salata", 1, null, "Soğansız"), Item("Ayran", 3), Item("Fırın Sütlaç", 1)),
+            Order(Guid.Parse("83000000-0000-4000-8000-0000000000c3"), FoodPlatform.Yemeksepeti, "YS-50927", OrderStatus.Preparing, now.AddMinutes(-13), null, 705m,
+                Item("Mengen Kuzu Güveç", 1, "Et biraz iyi pişsin."), Item("Fırın Sütlaç", 1), Item("Kola", 1)),
+            Order(Guid.Parse("83000000-0000-4000-8000-0000000000c4"), FoodPlatform.TrendyolYemek, "TG-48211", OrderStatus.Preparing, now.AddMinutes(-16), null, 455m,
+                Item("Hünkâr Beğendi", 1), Item("Ayran", 1)),
+
+            Order(Guid.Parse("83000000-0000-4000-8000-0000000000d1"), FoodPlatform.Yemeksepeti, "YS-50914", OrderStatus.ReadyForPickup, now.AddMinutes(-17), null, 410m,
+                Item("Tavuk Şiş", 1), Item("Pirinç Pilavı", 1)),
+            Order(Guid.Parse("83000000-0000-4000-8000-0000000000d2"), FoodPlatform.TrendyolYemek, "TG-48205", OrderStatus.ReadyForPickup, now.AddMinutes(-21), null, 520m,
+                Item("Kıymalı Pide", 2), Item("Ayran", 1)),
+            Order(Guid.Parse("83000000-0000-4000-8000-0000000000d3"), FoodPlatform.GetirYemek, "GY-77425", OrderStatus.ReadyForPickup, now.AddMinutes(-25), null, 385m,
+                Item("Karnıyarık", 1), Item("Cacık", 1)),
+
+            Order(Guid.Parse("83000000-0000-4000-8000-0000000000e1"), FoodPlatform.TrendyolYemek, "TG-48190", OrderStatus.OnTheWay, now.AddMinutes(-31), null, 430m,
+                Item("Tavuk Kanat", 1), Item("Ayran", 1)),
+            Order(OnTheWayId, FoodPlatform.Yemeksepeti, "YS-50890", OrderStatus.OnTheWay, now.AddMinutes(-36), null, 607m,
+                Item("Kuzu Şiş", 1, null, "Ekstra pilav"), Item("Bulgur Pilavı", 1), Item("Şalgam", 1)),
+            Order(Guid.Parse("83000000-0000-4000-8000-0000000000e3"), FoodPlatform.GetirYemek, "GY-77410", OrderStatus.OnTheWay, now.AddMinutes(-42), null, 290m,
+                Item("Mercimek Çorbası", 2)),
+
+            Order(Guid.Parse("83000000-0000-4000-8000-0000000000f1"), FoodPlatform.Yemeksepeti, "YS-50871", OrderStatus.Delivered, now.AddMinutes(-48), null, 365m,
+                Item("Etli Ekmek", 1), deliveredAt: now.AddMinutes(-1)),
+            Order(Guid.Parse("83000000-0000-4000-8000-0000000000f2"), FoodPlatform.TrendyolYemek, "TG-48160", OrderStatus.Delivered, now.AddMinutes(-52), null, 240m,
+                Item("Lahmacun", 2), deliveredAt: now.AddMinutes(-1)));
+    }
+
+    public static Order Order(Guid id, FoodPlatform platform, string code, OrderStatus status, DateTime orderedAt, string? note, decimal total,
+        params OrderItem[] items) => Order(id, platform, code, status, orderedAt, note, total, items, deliveredAt: null);
+
+    public static Order Order(Guid id, FoodPlatform platform, string code, OrderStatus status, DateTime orderedAt, string? note, decimal total,
+        OrderItem item, DateTime deliveredAt) => Order(id, platform, code, status, orderedAt, note, total, [item], deliveredAt);
+
+    private static Order Order(Guid id, FoodPlatform platform, string code, OrderStatus status, DateTime orderedAt, string? note, decimal total,
+        OrderItem[] items, DateTime? deliveredAt) => new()
+    {
+        Id = id,
+        Platform = platform,
+        ExternalOrderId = code,
+        ExternalOrderCode = code,
+        IdempotencyKey = $"{platform}:{code}",
+        StoreId = TenantVisualWebHost.StoreIdOf(platform),
+        SupplierId = TenantVisualWebHost.SupplierIdOf(platform),
+        InternalStatus = status,
+        PlatformStatus = status.ToString(),
+        CustomerName = "Örnek Müşteri",
+        CustomerPhone = "+90 500 000 00 00",
+        CustomerAddress = "Örnek Mah. Örnek Sok. No: 1, Kadıköy / İstanbul",
+        CustomerNote = note,
+        TotalAmount = total,
+        PaymentMethod = PaymentMethod.OnlinePayment,
+        PaymentStatus = PaymentStatus.Paid,
+        CreatedAtPlatform = orderedAt,
+        ReceivedAt = orderedAt,
+        AcceptedAt = status is OrderStatus.New ? null : orderedAt.AddMinutes(1),
+        DeliveredAt = deliveredAt,
+        RawPayloadJson = "{}",
+        Items = items.Select((item, index) => { item.Sequence = index; return item; }).ToList()
+    };
+
+    public static OrderItem Item(string name, int quantity, string? notes = null, params string[] options) => new()
+    {
+        ProductName = name,
+        Quantity = quantity,
+        UnitPrice = 100m,
+        TotalPrice = 100m * quantity,
+        Notes = notes,
+        Options = options.Select((o, index) => new OrderItemOption { Name = o, Price = 0m, Sequence = index }).ToList()
+    };
+}

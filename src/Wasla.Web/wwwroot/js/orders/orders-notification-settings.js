@@ -312,6 +312,12 @@
       if (O.audio && typeof O.audio.syncSoundEnableUi === "function") {
         O.audio.syncSoundEnableUi();
       }
+      // The Live Screen paints its New cards in the chosen highlight colour (orders-live-store.js).
+      if (typeof global.CustomEvent === "function" && typeof document.dispatchEvent === "function") {
+        document.dispatchEvent(new global.CustomEvent("wasla:notification-settings-applied", {
+          detail: { settings: O.state.notificationSettings }
+        }));
+      }
     } catch (error) {
       if (currentLoad !== load) return;
       if (global.WaslaToast) {

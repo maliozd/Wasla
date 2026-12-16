@@ -51,10 +51,21 @@
     return DEMO_IMAGES[index];
   }
 
+  /** The item's option names in the provider's order, without blanks; an item without options has none. */
+  function itemOptions(item) {
+    if (!item || !Array.isArray(item.options)) return [];
+    const names = [];
+    for (let i = 0; i < item.options.length; i++) {
+      const name = typeof item.options[i] === "string" ? item.options[i].trim() : "";
+      if (name) names.push(name);
+    }
+    return names;
+  }
+
   function orderContentSignature(order) {
     const items = order.items || [];
     const itemPart = items.map(function (item) {
-      return [item.productName || "", item.quantity, item.notes || ""].join("\u001f");
+      return [item.productName || "", item.quantity, item.notes || "", itemOptions(item).join("\u001c")].join("\u001f");
     }).join("\u001e");
     return [
       order.status || "",
@@ -260,6 +271,12 @@
         if (typeof item.productName !== "string") return { ok: false, reason: "product" };
         if (typeof item.quantity !== "number" || !isFinite(item.quantity)) return { ok: false, reason: "quantity" };
         if (item.notes != null && typeof item.notes !== "string") return { ok: false, reason: "notes" };
+        if (item.options != null) {
+          if (!Array.isArray(item.options)) return { ok: false, reason: "options" };
+          for (let k = 0; k < item.options.length; k++) {
+            if (typeof item.options[k] !== "string") return { ok: false, reason: "options" };
+          }
+        }
       }
     }
     return { ok: true };
@@ -591,8 +608,117 @@
     }
   }
 
+  /**
+   * A Board card lists up to this many products, each with its options and note; a longer order lists one fewer and
+   * "+N" for the rest. The card grows with its content (no fixed height), so the cap is a count, not a measurement;
+   * the details show every product.
+   */
+  const BOARD_ITEM_LIMIT = 8;
+
+  function boardItemsShown(count) {
+    return count > BOARD_ITEM_LIMIT ? BOARD_ITEM_LIMIT - 1 : count;
+  }
+
+  /**
+   * Whether the order has waited past the limit set for its status in lateAfterMinutes ({ New: 10, ... }, whole
+   * minutes). The product has no such limit yet (an open decision): without one, no order is late.
+   */
+  function isLate(order, serverTimeUtc, lateAfterMinutes) {
+    if (!order || !lateAfterMinutes || typeof lateAfterMinutes !== "object") return false;
+    const limit = lateAfterMinutes[order.status];
+    if (!isWholeNumber(limit) || limit <= 0) return false;
+    return elapsedMinutes(serverTimeUtc, orderTimeUtc(order)) >= limit;
+  }
+
+  // New-order tones. A New card keeps a soft tint of the user's highlight colour until it is approved or rejected, and
+  // a newly arrived order plays its effect in a stronger tone of the same colour. The default ("yellow", and any value
+  // that is not a known preset or #rrggbb) is the Board's amber, drawn by the stylesheet in both themes; every other
+  // colour is mixed here into the card surface of each theme, as weak as it must be for the card's text to stay
+  // legible on it. The surfaces and text colours are the Live Screen's light card and the night palette's.
+  const NEW_ORDER_PRESET_HUES = { orange: "#ff6b35", blue: "#3b82f6", green: "#10b981", red: "#ef4444" };
+  const TONE_SURFACE = { light: [255, 255, 255], dark: [35, 32, 28] };
+  // The dimmest text a New card shows on its tint (secondary lines and the total), per theme.
+  const TONE_TEXT = { light: [84, 84, 81], dark: [177, 168, 156] };
+  const TONE_SHARES = { pale: 0.12, edge: 0.42, strong: 0.32 };
+
+  function parseHex(hex) {
+    const match = /^#([0-9a-f]{6})$/i.exec(String(hex || "").trim());
+    if (!match) return null;
+    const value = parseInt(match[1], 16);
+    return [(value >> 16) & 255, (value >> 8) & 255, value & 255];
+  }
+
+  function toHex(rgb) {
+    return "#" + rgb.map(function (c) { return Math.round(c).toString(16).padStart(2, "0"); }).join("");
+  }
+
+  function mixRgb(hue, surface, share) {
+    return [0, 1, 2].map(function (i) { return hue[i] * share + surface[i] * (1 - share); });
+  }
+
+  function luminance(rgb) {
+    const c = rgb.map(function (v) {
+      const s = v / 255;
+      return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+    });
+    return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+  }
+
+  function contrastRatio(a, b) {
+    const la = luminance(a);
+    const lb = luminance(b);
+    return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
+  }
+
+  /** The strongest mix of hue into the surface, up to share, on which text keeps 4.5:1. */
+  function legibleMix(hue, theme, share) {
+    for (let s = share; s > 0; s -= 0.02) {
+      const tone = mixRgb(hue, TONE_SURFACE[theme], s);
+      if (contrastRatio(tone, TONE_TEXT[theme]) >= 4.5) return tone;
+    }
+    return TONE_SURFACE[theme].slice();
+  }
+
+  // The effect's ring must show against the card (3:1, non-text contrast): a colour too close to the surface (white in
+  // the light theme, black in the dark one) is moved toward the theme's text colour until it does.
+  const TONE_RING_ANCHOR = { light: [33, 33, 33], dark: [230, 223, 212] };
+
+  function visibleRing(hue, theme) {
+    for (let s = 1; s >= 0; s -= 0.05) {
+      const ring = mixRgb(hue, TONE_RING_ANCHOR[theme], s);
+      if (contrastRatio(ring, TONE_SURFACE[theme]) >= 3) return ring;
+    }
+    return TONE_RING_ANCHOR[theme].slice();
+  }
+
+  /**
+   * The tones of a highlight colour for both themes ({ light: { pale, edge, strong, ring }, dark: {…} }), or null for
+   * the default amber, which the stylesheet draws.
+   */
+  function newOrderTones(color) {
+    const value = String(color || "").trim().toLowerCase();
+    const hue = parseHex(NEW_ORDER_PRESET_HUES[value] || value);
+    if (!hue) return null;
+    const tones = {};
+    ["light", "dark"].forEach(function (theme) {
+      tones[theme] = {
+        pale: toHex(legibleMix(hue, theme, TONE_SHARES.pale)),
+        edge: toHex(mixRgb(hue, TONE_SURFACE[theme], TONE_SHARES.edge)),
+        strong: toHex(legibleMix(hue, theme, TONE_SHARES.strong)),
+        ring: toHex(visibleRing(hue, theme))
+      };
+    });
+    return tones;
+  }
+
   return {
     ACTIVE_STATUSES: ACTIVE_STATUSES,
+    BOARD_ITEM_LIMIT: BOARD_ITEM_LIMIT,
+    boardItemsShown: boardItemsShown,
+    isLate: isLate,
+    newOrderTones: newOrderTones,
+    contrastRatio: contrastRatio,
+    itemOptions: itemOptions,
     demoImageUrl: demoImageUrl,
     orderContentSignature: orderContentSignature,
     formatAmount: formatAmount,
@@ -641,13 +767,6 @@ function attachBrowser(O, global, api) {
   let detailGeneration = 0;
   let renderedSnapshot = null;
   let narrowMedia = null;
-  let boardOverflowObserver = null;
-  let boardItemsResizeObserver = null;
-  let boardItemsResizePending = null;
-  let boardOverflowResizeBound = false;
-  const boardWatchedCards = new WeakSet();
-  // Board cards the IntersectionObserver reports on screen.
-  const boardVisibleCards = new Set();
   const cardTimes = new WeakMap();
   const cardItems = new WeakMap();
   const lastTimings = {
@@ -907,6 +1026,156 @@ function attachBrowser(O, global, api) {
     article.setAttribute("data-tour", "demo-order-card");
   }
 
+  /** The Board card's waiting time: a clock and the elapsed time, or, once the order is late, a warning and "Late". */
+  function createWait(order, serverTimeUtc) {
+    const wait = document.createElement("span");
+    wait.className = "wasla-live-card__wait";
+    wait.setAttribute("data-wait", "");
+    const icon = document.createElement("span");
+    icon.setAttribute("aria-hidden", "true");
+    icon.setAttribute("data-wait-icon", "");
+    const text = document.createElement("span");
+    text.className = "wasla-live-card__wait-text";
+    const elapsed = document.createElement("span");
+    elapsed.className = "wasla-live-screen-card__elapsed";
+    elapsed.setAttribute("data-elapsed", "");
+    elapsed.setAttribute("data-tour", "live-timer");
+    elapsed.textContent = formatElapsed(serverTimeUtc, orderTimeUtc(order));
+    const late = document.createElement("span");
+    late.className = "wasla-live-card__late";
+    late.setAttribute("data-late-label", "");
+    late.textContent = message("lateLabel");
+    text.appendChild(elapsed);
+    text.appendChild(late);
+    wait.appendChild(icon);
+    wait.appendChild(text);
+    syncLate(wait, order, serverTimeUtc);
+    return wait;
+  }
+
+  // Lateness has no product rule yet: without O.opts.liveLateAfterMinutes no order is late (see api.isLate).
+  function syncLate(root, order, serverTimeUtc) {
+    const wait = root && root.hasAttribute && root.hasAttribute("data-wait") ? root
+      : (root && root.querySelector ? root.querySelector("[data-wait]") : null);
+    if (!wait) return;
+    const late = api.isLate(order, serverTimeUtc, O.opts && O.opts.liveLateAfterMinutes);
+    const value = late ? "true" : "false";
+    if (wait.getAttribute("data-late") !== value) wait.setAttribute("data-late", value);
+    const icon = wait.querySelector("[data-wait-icon]");
+    const iconClass = "wasla-live-card__wait-icon bi " + (late ? "bi-exclamation-circle-fill" : "bi-clock");
+    if (icon && icon.className !== iconClass) icon.className = iconClass;
+    const label = wait.querySelector("[data-late-label]");
+    if (label && label.hidden !== !late) label.hidden = !late;
+  }
+
+  // Board columns whose orders sit in a collapsible summary on the side (3+2): one line per order that opens its details.
+  const SUMMARY_COLUMNS = { "on-the-way": true, completed: true };
+  // Open by default: On the way (its orders are still on their way); Completed starts closed.
+  const SUMMARY_DEFAULTS = { "on-the-way": true, completed: false };
+  const SUMMARY_STORAGE_KEY = "Wasla.liveScreen.boardSummaries";
+  let summaryOpen = null;
+
+  function summaryStorageKey() {
+    return (O.opts && O.opts.boardSummaryStorageKey) || SUMMARY_STORAGE_KEY;
+  }
+
+  function readSummaryOpen() {
+    if (summaryOpen) return summaryOpen;
+    summaryOpen = Object.assign({}, SUMMARY_DEFAULTS);
+    try {
+      const raw = global.localStorage ? global.localStorage.getItem(summaryStorageKey()) : null;
+      const saved = raw ? JSON.parse(raw) : null;
+      if (saved && typeof saved === "object") {
+        Object.keys(SUMMARY_DEFAULTS).forEach(function (key) {
+          if (typeof saved[key] === "boolean") summaryOpen[key] = saved[key];
+        });
+      }
+    } catch (e) {
+      // Storage unavailable or unreadable: the defaults apply for this page view.
+    }
+    return summaryOpen;
+  }
+
+  function writeSummaryOpen() {
+    try {
+      if (global.localStorage) global.localStorage.setItem(summaryStorageKey(), JSON.stringify(summaryOpen));
+    } catch (e) {
+      // Not remembered; the page keeps its state for this view.
+    }
+  }
+
+  /** Shows or hides a summary's orders: its count stays in the heading either way. */
+  function applySummaryState(column, key) {
+    if (!column || !SUMMARY_COLUMNS[key]) return;
+    const open = !!readSummaryOpen()[key];
+    const toggle = column.querySelector("[data-board-summary-toggle]");
+    if (toggle && toggle.getAttribute("aria-expanded") !== String(open)) toggle.setAttribute("aria-expanded", String(open));
+    column.classList.toggle("is-collapsed", !open);
+    const list = column.querySelector("[data-board-list]");
+    if (list && list.hidden !== !open) list.hidden = !open;
+    if (!open) {
+      const empty = column.querySelector("[data-board-empty]");
+      if (empty) empty.hidden = true;
+    }
+    for (let i = 0; i < column.children.length; i++) {
+      if (column.children[i].hasAttribute("data-live-more")) column.children[i].hidden = !open;
+    }
+  }
+
+  function toggleSummary(key) {
+    if (!SUMMARY_COLUMNS[key]) return;
+    const state = readSummaryOpen();
+    state[key] = !state[key];
+    writeSummaryOpen();
+    const host = document.getElementById(hostId);
+    const column = host ? host.querySelector('[data-board-column="' + key + '"]') : null;
+    if (!column) return;
+    // An opened summary shows the orders of the snapshot on screen; no request is made.
+    if (state[key] && renderedSnapshot) renderSnapshot(renderedSnapshot);
+    else applySummaryState(column, key);
+  }
+
+  /** One line of a Board summary: platform, code and elapsed time; the whole line opens the order's details. */
+  function createSummaryRow(order, serverTimeUtc) {
+    const row = document.createElement("article");
+    row.className = "wasla-live-summary-row";
+    row.setAttribute("role", "listitem");
+    row.setAttribute("data-order-id", String(order.id));
+    row.setAttribute("data-order-status", order.status || "");
+    row.setAttribute("data-received-at", order.receivedAtUtc || "");
+    row.setAttribute("data-live-layout", "board-summary");
+    const open = document.createElement("button");
+    open.type = "button";
+    open.className = "wasla-live-summary-row__open";
+    open.setAttribute("data-order-detail", String(order.id));
+    const platform = document.createElement("span");
+    platform.className = "orders-card-platform";
+    platform.appendChild(createPlatformBadge(order.platform, order));
+    const code = document.createElement("span");
+    code.className = "wasla-live-summary-row__code";
+    code.textContent = order.displayNumber || "";
+    code.title = order.displayNumber || "";
+    const elapsed = document.createElement("span");
+    elapsed.className = "wasla-live-screen-card__elapsed wasla-live-summary-row__elapsed";
+    elapsed.setAttribute("data-elapsed", "");
+    elapsed.textContent = formatElapsed(serverTimeUtc, orderTimeUtc(order));
+    const hint = document.createElement("span");
+    hint.className = "visually-hidden";
+    hint.textContent = message("viewDetails");
+    const chevron = document.createElement("span");
+    chevron.className = "wasla-live-summary-row__chevron bi bi-chevron-right";
+    chevron.setAttribute("aria-hidden", "true");
+    open.appendChild(platform);
+    open.appendChild(code);
+    open.appendChild(elapsed);
+    open.appendChild(hint);
+    open.appendChild(chevron);
+    row.appendChild(open);
+    row.setAttribute("data-live-signature", api.orderContentSignature(order));
+    cardTimes.set(row, timeKey(order, serverTimeUtc));
+    return row;
+  }
+
   function createCard(order, serverTimeUtc) {
     const article = document.createElement("article");
     const muted = order.status === "Delivered" || order.status === "Cancelled" || order.status === "Failed";
@@ -930,6 +1199,8 @@ function attachBrowser(O, global, api) {
     const body = document.createElement("div");
     body.className = "orders-card-body";
 
+    // Reading order of the approved Board card (Figma 2687:10436): how long the order has waited and its code, then the
+    // products with their options and notes, the order note, and at the bottom the total, Details and the next action.
     const head = document.createElement("div");
     head.className = "wasla-live-card__head";
     const platformHost = document.createElement("div");
@@ -944,15 +1215,6 @@ function attachBrowser(O, global, api) {
     fresh.className = "badge text-bg-primary d-none wasla-orders-new-badge";
     fresh.setAttribute("data-new-badge", "");
     fresh.textContent = message("statusNewBadge");
-    const elapsed = document.createElement("span");
-    elapsed.className = "wasla-live-screen-card__elapsed";
-    elapsed.setAttribute("data-elapsed", "");
-    elapsed.setAttribute("data-tour", "live-timer");
-    elapsed.textContent = formatElapsed(serverTimeUtc, orderTimeUtc(order));
-    head.appendChild(platformHost);
-    head.appendChild(status);
-    head.appendChild(fresh);
-    head.appendChild(elapsed);
 
     const code = document.createElement("div");
     code.className = "orders-card-code wasla-live-screen-card__code";
@@ -963,10 +1225,15 @@ function attachBrowser(O, global, api) {
     link.title = order.displayNumber || "";
     code.appendChild(link);
 
+    head.appendChild(createWait(order, serverTimeUtc));
+    head.appendChild(code);
+    head.appendChild(status);
+    head.appendChild(fresh);
+    head.appendChild(platformHost);
+
     const identity = document.createElement("div");
     identity.className = "wasla-live-card__identity";
     identity.appendChild(head);
-    identity.appendChild(code);
 
     const itemsShell = document.createElement("div");
     itemsShell.className = "wasla-live-board-items";
@@ -974,40 +1241,45 @@ function attachBrowser(O, global, api) {
     itemsViewport.className = "wasla-live-board-items__viewport";
     const items = document.createElement("ul");
     items.className = "wasla-live-screen-card__items list-unstyled";
-    fillItems(items, order.items || []);
     const itemsMore = document.createElement("p");
     itemsMore.className = "wasla-live-board-items__more";
-    itemsMore.textContent = message("boardItemsMore");
+    itemsMore.setAttribute("data-items-more", "");
     itemsViewport.appendChild(items);
     itemsShell.appendChild(itemsViewport);
     itemsShell.appendChild(itemsMore);
+    fillItems(items, order.items || []);
 
+    const footer = document.createElement("div");
+    footer.className = "wasla-live-card__footer";
     const totalRow = metaRow(message("ordersFullscreenTotal"), formatMoney(order.totalAmount), "data-total");
     const secondary = document.createElement("div");
     secondary.className = "wasla-live-card__secondary";
     secondary.appendChild(totalRow);
 
-    const actions = document.createElement("div");
-    actions.className = "orders-card-actions wasla-orders-card__actions";
-    const actionGroup = document.createElement("div");
-    actionGroup.className = "wasla-orders-actions";
-    actionGroup.setAttribute("role", "group");
-    actionGroup.setAttribute("aria-label", message("ordersActions"));
-    actionGroup.setAttribute("data-order-actions", "");
-    fillActions(actionGroup, order);
+    // Details and the lifecycle action move to the next line together when the total and a long translation leave no
+    // room beside them. In the DOM they follow the order they are read in: Details, then the action.
+    const buttons = document.createElement("div");
+    buttons.className = "wasla-live-card__buttons";
     const details = document.createElement("button");
     details.type = "button";
     details.className = "btn btn-outline-secondary wasla-live-screen-card__details";
     details.setAttribute("data-order-detail", String(order.id));
     details.textContent = message("viewDetails");
     if (order.isDemo) details.hidden = true;
-    actions.appendChild(actionGroup);
-    actions.appendChild(details);
+    const actionGroup = document.createElement("div");
+    actionGroup.className = "orders-card-actions wasla-orders-card__actions wasla-orders-actions";
+    actionGroup.setAttribute("role", "group");
+    actionGroup.setAttribute("aria-label", message("ordersActions"));
+    actionGroup.setAttribute("data-order-actions", "");
+    fillActions(actionGroup, order);
+    buttons.appendChild(details);
+    buttons.appendChild(actionGroup);
+    footer.appendChild(secondary);
+    footer.appendChild(buttons);
 
     body.appendChild(identity);
     body.appendChild(itemsShell);
-    body.appendChild(secondary);
-    body.appendChild(actions);
+    body.appendChild(footer);
     article.appendChild(imageWrap);
     article.appendChild(body);
     syncBoardOrderNote(article, order);
@@ -1204,8 +1476,66 @@ function attachBrowser(O, global, api) {
   // so one large order does not make its row several times taller than the others. Details show every item.
   const LIST_ITEM_LINES = 5;
 
+  /**
+   * A Board card's products, in the provider's order: the quantity (marked when 2 or more), the name, and under the name
+   * the item's options and its note. Up to api.BOARD_ITEM_LIMIT products; a longer order shows one fewer and "+N".
+   */
+  function fillBoardItems(list, items) {
+    while (list.firstChild) list.removeChild(list.firstChild);
+    const shownCount = api.boardItemsShown(items.length);
+    items.slice(0, shownCount).forEach(function (item) {
+      const li = document.createElement("li");
+      li.className = "wasla-live-screen-card__item";
+      const qty = document.createElement("span");
+      qty.className = "wasla-live-screen-card__qty" + (Number(item.quantity) > 1 ? " is-multiple" : "");
+      qty.textContent = String(item.quantity) + "×";
+      const line = document.createElement("div");
+      line.className = "wasla-live-screen-card__line";
+      const product = document.createElement("span");
+      product.className = "wasla-live-screen-card__product";
+      product.textContent = item.productName || "";
+      line.appendChild(product);
+      const options = api.itemOptions(item);
+      if (options.length) {
+        const optionText = document.createElement("span");
+        optionText.className = "wasla-live-screen-card__options";
+        optionText.textContent = options.join(" · ");
+        line.appendChild(optionText);
+      }
+      const noteText = item.notes == null ? "" : String(item.notes).trim();
+      if (noteText) {
+        const label = document.createElement("span");
+        label.className = "visually-hidden";
+        label.textContent = message("itemNote") + ": ";
+        const note = document.createElement("span");
+        note.className = "wasla-live-screen-card__note";
+        note.textContent = noteText;
+        line.appendChild(label);
+        line.appendChild(note);
+      }
+      li.appendChild(qty);
+      li.appendChild(document.createTextNode(" "));
+      li.appendChild(line);
+      list.appendChild(li);
+    });
+    list.hidden = items.length === 0;
+    const viewport = list.parentElement;
+    const shell = viewport && viewport.parentElement;
+    const more = shell && shell.querySelector ? shell.querySelector("[data-items-more]") : null;
+    if (more) {
+      const hidden = items.length - shownCount;
+      const text = hidden > 0 ? fillTemplate(message("boardItemsHidden"), [formatCount(hidden)]) : "";
+      if (more.textContent !== text) more.textContent = text;
+      more.hidden = hidden <= 0;
+    }
+  }
+
   function fillItems(list, items) {
     const listLayout = list.className.indexOf("wasla-live-list-row__items") >= 0;
+    if (!listLayout) {
+      fillBoardItems(list, items);
+      return;
+    }
     while (list.firstChild) list.removeChild(list.firstChild);
     const shownCount = listLayout && items.length > LIST_ITEM_LINES ? LIST_ITEM_LINES - 1 : items.length;
     items.slice(0, shownCount).forEach(function (item) {
@@ -1278,16 +1608,24 @@ function attachBrowser(O, global, api) {
       block.setAttribute("data-order-note", "");
       const label = document.createElement("span");
       label.className = "wasla-live-board-order-note__label";
-      label.textContent = message("orderNote");
+      const icon = document.createElement("span");
+      icon.className = "wasla-live-board-order-note__icon bi bi-chat-square-text";
+      icon.setAttribute("aria-hidden", "true");
+      const labelText = document.createElement("span");
+      labelText.textContent = message("orderNote");
+      label.appendChild(icon);
+      label.appendChild(labelText);
       const text = document.createElement("p");
       text.className = "wasla-live-board-order-note__text";
       text.setAttribute("data-order-note-text", "");
       block.appendChild(label);
       block.appendChild(text);
     }
-    const items = body.querySelector(".wasla-live-board-items");
-    if (block.parentElement !== body || (items && block.nextElementSibling !== items)) {
-      if (items) body.insertBefore(block, items);
+    // The order note follows the products, right above the total and the next action: it is read after what to cook
+    // and before the order is approved or handed over.
+    const footer = body.querySelector(".wasla-live-card__footer");
+    if (block.parentElement !== body || (footer && block.nextElementSibling !== footer)) {
+      if (footer) body.insertBefore(block, footer);
       else body.appendChild(block);
     }
     const textEl = block.querySelector("[data-order-note-text]");
@@ -1544,6 +1882,7 @@ function attachBrowser(O, global, api) {
     }
     markReceivedDay(card.querySelector("[data-received-row]"), orderTimeUtc(order), serverTimeUtc);
     setText(card.querySelector("[data-order-time-label]"), orderTimeLabel(order));
+    syncLate(card, order, serverTimeUtc);
     cardTimes.set(card, key);
     return changed;
   }
@@ -1599,6 +1938,7 @@ function attachBrowser(O, global, api) {
     setText(card.querySelector("[data-elapsed]"), formatElapsed(serverTimeUtc, orderTimeUtc(order)));
     markReceivedDay(card.querySelector("[data-received-row]"), orderTimeUtc(order), serverTimeUtc);
     setText(card.querySelector("[data-order-time-label]"), orderTimeLabel(order));
+    syncLate(card, order, serverTimeUtc);
     const actions = card.querySelector("[data-order-actions]");
     const noticeChanged = !!actions
       && (actions.getAttribute("data-auto-approve-unconfirmed") === "true") !== isAutoApproveUnconfirmed(order);
@@ -1670,26 +2010,51 @@ function attachBrowser(O, global, api) {
     const root = document.createElement("div");
     root.className = board ? "wasla-live-board" : (focus ? "wasla-live-focus__groups" : "wasla-live-groups");
     const prefix = board ? "live-board-" : (focus ? "live-focus-" : "live-list-");
+    // Board (3+2): New, Preparing and Ready are the three working columns; On the way and Completed are summaries on
+    // the side, each with its own heading and count, opened and closed by the heading.
+    const summaries = board ? document.createElement("div") : null;
+    if (summaries) summaries.className = "wasla-live-board__summaries";
     boardColumns.forEach(function (spec) {
+      const summary = board && SUMMARY_COLUMNS[spec.key];
       const column = document.createElement("section");
-      column.className = board ? "wasla-live-board__column" : (focus ? "wasla-live-focus__group" : "wasla-live-group");
+      column.className = board
+        ? "wasla-live-board__column" + (summary ? " wasla-live-board__summary" : "")
+        : (focus ? "wasla-live-focus__group" : "wasla-live-group");
       column.setAttribute("data-board-column", spec.key);
       const heading = document.createElement("h2");
       heading.id = prefix + spec.key;
       heading.className = board ? "wasla-live-board__heading" : (focus ? "wasla-live-focus__heading" : "wasla-live-group__heading");
       column.setAttribute("aria-labelledby", heading.id);
       const title = document.createElement("span");
+      title.className = board ? "wasla-live-board__title" : "";
       title.textContent = message(spec.label);
       const count = document.createElement("span");
       count.className = board ? "wasla-live-board__count" : (focus ? "wasla-live-focus__count" : "wasla-live-group__count");
       count.setAttribute("data-board-count", "");
-      heading.appendChild(title);
-      heading.appendChild(count);
       const list = document.createElement("div");
       list.className = board ? "wasla-live-board__orders" : (focus ? "wasla-live-focus__orders" : "wasla-live-group__orders");
+      list.id = prefix + spec.key + "-orders";
       list.setAttribute("data-board-list", spec.key);
       list.setAttribute("role", "list");
       list.setAttribute("aria-labelledby", heading.id);
+      if (summary) {
+        const toggle = document.createElement("button");
+        toggle.type = "button";
+        toggle.className = "wasla-live-board__toggle";
+        toggle.setAttribute("data-board-summary-toggle", spec.key);
+        toggle.setAttribute("aria-controls", list.id);
+        toggle.setAttribute("aria-expanded", String(!!readSummaryOpen()[spec.key]));
+        const chevron = document.createElement("span");
+        chevron.className = "wasla-live-board__chevron bi bi-chevron-down";
+        chevron.setAttribute("aria-hidden", "true");
+        toggle.appendChild(title);
+        toggle.appendChild(count);
+        toggle.appendChild(chevron);
+        heading.appendChild(toggle);
+      } else {
+        heading.appendChild(title);
+        heading.appendChild(count);
+      }
       const empty = document.createElement("p");
       empty.className = board ? "wasla-live-board__empty" : (focus ? "wasla-live-focus__empty" : "wasla-live-group__empty");
       empty.setAttribute("data-board-empty", "");
@@ -1697,8 +2062,10 @@ function attachBrowser(O, global, api) {
       column.appendChild(heading);
       column.appendChild(list);
       column.appendChild(empty);
-      root.appendChild(column);
+      (summary ? summaries : root).appendChild(column);
+      if (summary) applySummaryState(column, spec.key);
     });
+    if (summaries) root.appendChild(summaries);
     return root;
   }
 
@@ -1891,7 +2258,6 @@ function attachBrowser(O, global, api) {
   }
 
   function removeLivePresentations(host) {
-    releaseBoardOverflow(host);
     const loading = host.querySelector("[data-live-loading]");
     if (loading) loading.remove();
     Array.from(host.querySelectorAll(".wasla-live-board")).forEach(function (el) { el.remove(); });
@@ -2433,7 +2799,6 @@ function attachBrowser(O, global, api) {
     const focusedId = focusedEntry && focusedEntry.getAttribute("data-order-id");
     const loading = host.querySelector("[data-live-loading]");
     if (loading) loading.remove();
-    releaseBoardOverflow(host);
     Array.from(host.querySelectorAll(".wasla-live-board")).forEach(function (el) { el.remove(); });
     Array.from(host.querySelectorAll(".wasla-live-groups")).forEach(function (el) { el.remove(); });
     Array.from(host.querySelectorAll(".orders-card-grid")).forEach(function (el) { el.remove(); });
@@ -2555,166 +2920,6 @@ function attachBrowser(O, global, api) {
     return finishRender({ added: added, removed: removed, changed: changed, unchanged: unchanged, timeUpdates: timeUpdates, moved: moved });
   }
 
-  function boardItemsOverflow(viewport) {
-    const scroll = viewport.scrollHeight;
-    const client = viewport.clientHeight;
-    if (typeof scroll !== "number" || typeof client !== "number" || client <= 0) return null;
-    return scroll - client > 1;
-  }
-
-  // How many product rows fit whole in the preview: a row cut by the preview's edge counts as not shown, so the card
-  // says "+N" for it instead of showing half a line. Null when the browser cannot tell (no layout boxes).
-  function boardItemsShown(viewport) {
-    const list = viewport.querySelector(".wasla-live-screen-card__items");
-    if (!list || typeof viewport.getBoundingClientRect !== "function") return null;
-    const rows = list.children || [];
-    const bottom = viewport.getBoundingClientRect().bottom;
-    let shown = 0;
-    for (let i = 0; i < rows.length; i++) {
-      if (typeof rows[i].getBoundingClientRect !== "function") return null;
-      if (rows[i].getBoundingClientRect().bottom > bottom + 0.5) break;
-      shown += 1;
-    }
-    return { rows: rows, shown: shown };
-  }
-
-  // Reads every preview's size first and writes the classes afterwards. A class change between two reads would make
-  // the browser lay the page out again for each card, which with thousands of cards kept the first render of a large
-  // snapshot busy for minutes (WAS-5).
-  function measureBoardOverflow(cards) {
-    const results = [];
-    cards.forEach(function (card) {
-      if (!card || card.isConnected === false || card.getAttribute("data-live-layout") !== "board") return;
-      const shell = card.querySelector(".wasla-live-board-items");
-      const viewport = shell && shell.querySelector(".wasla-live-board-items__viewport");
-      if (!shell || !viewport) return;
-      const overflow = boardItemsOverflow(viewport);
-      if (overflow === null) return;
-      results.push({ card: card, shell: shell, overflow: overflow, items: overflow ? boardItemsShown(viewport) : null, viewport: viewport });
-    });
-    results.forEach(function (result) {
-      if (result.shell.classList.contains("has-item-overflow") !== result.overflow) {
-        result.shell.classList.toggle("has-item-overflow", result.overflow);
-      }
-      const details = result.card.querySelector(".wasla-live-screen-card__details");
-      if (details && details.classList.contains("has-item-overflow") !== result.overflow) {
-        details.classList.toggle("has-item-overflow", result.overflow);
-      }
-      // Rows that do not fit whole are hidden (visibility only, so nothing moves) and counted in the "+N" line.
-      const rows = result.items ? result.items.rows : (result.viewport.querySelector(".wasla-live-screen-card__items") || {}).children || [];
-      const shown = result.items ? result.items.shown : rows.length;
-      for (let i = 0; i < rows.length; i++) {
-        const clipped = i >= shown;
-        if (rows[i].hasAttribute && rows[i].hasAttribute("data-board-clipped") !== clipped) {
-          if (clipped) rows[i].setAttribute("data-board-clipped", "");
-          else rows[i].removeAttribute("data-board-clipped");
-        }
-      }
-      const more = result.shell.querySelector(".wasla-live-board-items__more");
-      if (more) {
-        const hidden = result.items ? rows.length - shown : 0;
-        const text = hidden > 0 ? fillTemplate(message("boardItemsHidden"), [formatCount(hidden)]) : message("boardItemsMore");
-        if (more.textContent !== text) more.textContent = text;
-      }
-    });
-  }
-
-  function observeBoardItems(card) {
-    // A Board card keeps one height, so its product preview gets whatever room is left: a note, wrapped actions or the
-    // practice-order countdown change that room without changing the card. The "more in details" line follows the
-    // preview's own size, re-checked on the next frame.
-    const viewport = card.querySelector(".wasla-live-board-items__viewport");
-    if (!global.ResizeObserver || !viewport) return;
-    if (!boardItemsResizeObserver) {
-      boardItemsResizeObserver = new global.ResizeObserver(function (entries) {
-        const first = !boardItemsResizePending;
-        if (first) boardItemsResizePending = new Set();
-        for (let i = 0; i < entries.length; i++) {
-          const owner = entries[i].target && entries[i].target.closest ? entries[i].target.closest(".wasla-live-screen-card") : null;
-          if (owner) boardItemsResizePending.add(owner);
-        }
-        if (!first) return;
-        const nextFrame = global.requestAnimationFrame || function (fn) { return global.setTimeout(fn, 16); };
-        nextFrame(function () {
-          const cards = boardItemsResizePending;
-          boardItemsResizePending = null;
-          if (cards) measureBoardOverflow(Array.from(cards));
-        });
-      });
-    }
-    boardItemsResizeObserver.observe(viewport);
-  }
-
-  function unobserveBoardItems(card) {
-    const viewport = boardItemsResizeObserver && card.querySelector ? card.querySelector(".wasla-live-board-items__viewport") : null;
-    if (viewport) boardItemsResizeObserver.unobserve(viewport);
-  }
-
-  // Only cards on screen are measured and followed: a card scrolled into view is measured then. Without
-  // IntersectionObserver every card is.
-  function watchBoardCardOverflow(card) {
-    if (!card || boardWatchedCards.has(card)) return;
-    boardWatchedCards.add(card);
-    if (!global.IntersectionObserver) {
-      observeBoardItems(card);
-      return;
-    }
-    if (!boardOverflowObserver) {
-      boardOverflowObserver = new global.IntersectionObserver(function (entries) {
-        const shown = [];
-        for (let i = 0; i < entries.length; i++) {
-          const target = entries[i].target;
-          if (entries[i].isIntersecting) {
-            if (!boardVisibleCards.has(target)) {
-              boardVisibleCards.add(target);
-              observeBoardItems(target);
-            }
-            shown.push(target);
-          } else if (boardVisibleCards.delete(target)) {
-            unobserveBoardItems(target);
-          }
-        }
-        if (shown.length) measureBoardOverflow(shown);
-      });
-    }
-    boardOverflowObserver.observe(card);
-  }
-
-  function unwatchBoardCard(card) {
-    if (!card) return;
-    boardWatchedCards.delete(card);
-    boardVisibleCards.delete(card);
-    if (boardOverflowObserver) boardOverflowObserver.unobserve(card);
-    unobserveBoardItems(card);
-  }
-
-  function releaseBoardOverflow(root) {
-    if ((!boardOverflowObserver && !boardItemsResizeObserver) || !root || typeof root.querySelectorAll !== "function") return;
-    const cards = root.querySelectorAll(".wasla-live-screen-card");
-    for (let i = 0; i < cards.length; i++) unwatchBoardCard(cards[i]);
-  }
-
-  function syncBoardOverflow(host) {
-    if (!host) return;
-    const cards = host.querySelectorAll('.wasla-live-screen-card[data-live-layout="board"]');
-    for (let i = 0; i < cards.length; i++) watchBoardCardOverflow(cards[i]);
-    measureBoardOverflow(global.IntersectionObserver ? Array.from(boardVisibleCards) : Array.from(cards));
-  }
-
-  function bindBoardOverflowResize() {
-    if (boardOverflowResizeBound || typeof global.addEventListener !== "function") return;
-    boardOverflowResizeBound = true;
-    let timer = 0;
-    global.addEventListener("resize", function () {
-      if (currentLayout() !== "board") return;
-      if (timer) global.clearTimeout(timer);
-      timer = global.setTimeout(function () {
-        timer = 0;
-        syncBoardOverflow(document.getElementById(hostId));
-      }, 80);
-    });
-  }
-
   function renderSnapshot(snapshot) {
     const host = document.getElementById(hostId);
     if (!host) return { added: 0, removed: 0, changed: 0, unchanged: 0 };
@@ -2732,7 +2937,7 @@ function attachBrowser(O, global, api) {
     const serverTimeUtc = snapshot.serverTimeUtc;
     const focused = document.activeElement === document.body && actionFocus ? actionFocus : document.activeElement;
     actionFocus = null;
-    const focusedCard = focused && focused.closest ? focused.closest(".wasla-live-screen-card") : null;
+    const focusedCard = focused && focused.closest ? focused.closest(".wasla-live-screen-card, .wasla-live-summary-row") : null;
     const focusedId = focusedCard && focusedCard.getAttribute("data-order-id");
     if (!orders.length) {
       showAcceptedEmpty(host);
@@ -2750,7 +2955,7 @@ function attachBrowser(O, global, api) {
       grid = createGroupedLayout(layout);
       host.appendChild(grid);
     }
-    const cards = Array.from(host.querySelectorAll(".wasla-live-screen-card"));
+    const cards = Array.from(host.querySelectorAll(".wasla-live-screen-card, .wasla-live-summary-row"));
     const lists = {};
     const counts = {};
     const anchors = {};
@@ -2766,8 +2971,17 @@ function attachBrowser(O, global, api) {
     let unchanged = 0;
     let timeUpdates = 0;
     let moved = 0;
+    // On the Board, On the way and Completed list one line per order (the practice order keeps its card, with its
+    // countdown, in every column).
+    function entryLayout(order) {
+      if (layout !== "board") return layout;
+      return SUMMARY_COLUMNS[columnKey(order.status)] && !order.isDemo ? "board-summary" : "board";
+    }
     function createEntry(order) {
-      return layout === "board" ? createCard(order, serverTimeUtc) : createListRow(order, serverTimeUtc);
+      const kind = entryLayout(order);
+      if (kind === "board") return createCard(order, serverTimeUtc);
+      if (kind === "board-summary") return createSummaryRow(order, serverTimeUtc);
+      return createListRow(order, serverTimeUtc);
     }
     const pager = createGroupPager();
     const pinned = pinnedOrderIds(focusedId);
@@ -2779,11 +2993,11 @@ function attachBrowser(O, global, api) {
       if (!pageOrder(pager, key, order, pinned)) return;
       seen.add(id);
       let card = byId.get(id);
+      const kind = entryLayout(order);
       if (!card) {
         card = createEntry(order);
         added += 1;
-      } else if (card.getAttribute("data-live-layout") !== layout || !card.getAttribute("data-live-signature")) {
-        unwatchBoardCard(card);
+      } else if (card.getAttribute("data-live-layout") !== kind || !card.getAttribute("data-live-signature")) {
         const replacement = createEntry(order);
         card.replaceWith(replacement);
         card = replacement;
@@ -2791,6 +3005,18 @@ function attachBrowser(O, global, api) {
       } else if (card.getAttribute("data-live-signature") === api.orderContentSignature(order)) {
         if (syncTimeLabels(card, order, serverTimeUtc)) timeUpdates += 1;
         unchanged += 1;
+      } else if (kind === "board-summary") {
+        // A summary line holds no more than its identity: an order that changed gets a new line, which keeps the
+        // keyboard focus the old one had.
+        const hadFocus = !!(focused && card.contains(focused));
+        const replacement = createEntry(order);
+        card.replaceWith(replacement);
+        card = replacement;
+        if (hadFocus) {
+          const target = replacement.querySelector("[data-order-detail]");
+          if (target && typeof target.focus === "function") target.focus({ preventScroll: true });
+        }
+        changed += 1;
       } else if (updateCard(card, order, serverTimeUtc)) {
         changed += 1;
       } else {
@@ -2809,7 +3035,6 @@ function attachBrowser(O, global, api) {
     let removed = 0;
     byId.forEach(function (card, id) {
       if (!seen.has(id)) {
-        unwatchBoardCard(card);
         card.remove();
         removed += 1;
       }
@@ -2824,8 +3049,8 @@ function attachBrowser(O, global, api) {
       var hasCard = !!column.querySelector("[data-order-id]");
       column.querySelector("[data-board-empty]").hidden = counts[spec.key] !== 0 || hasCard;
       syncGroupMore(column, spec.key, pager);
+      if (layout === "board") applySummaryState(column, spec.key);
     });
-    if (layout === "board") syncBoardOverflow(host);
     // Reparenting or replacing an action button may blur it. Never steal focus
     // from a modal or a header control that was active when reconciliation began.
     if (focusedId && document.activeElement !== focused) {
@@ -2970,6 +3195,31 @@ function attachBrowser(O, global, api) {
     if (api.writeKnownOrderHandoff(sessionStore(), coordinator.knownIds(), Date.now())) coordinator.handOver();
   }
 
+  const TONE_NAMES = ["pale", "edge", "strong", "ring"];
+
+  /**
+   * Sets the New cards' tones for the user's highlight colour on the orders host, for both themes; the default amber
+   * (no colour chosen, or "yellow") leaves the stylesheet's own values. Saved custom colours are used as they are.
+   */
+  function applyNewOrderTones(settings) {
+    const host = document.getElementById(hostId);
+    if (!host || !host.style || typeof host.style.setProperty !== "function") return;
+    const tones = api.newOrderTones(settings ? settings.newOrderHighlightColor : null);
+    if (!tones) {
+      host.removeAttribute("data-new-tone");
+      TONE_NAMES.forEach(function (name) {
+        host.style.removeProperty("--lv-new-light-" + name);
+        host.style.removeProperty("--lv-new-dark-" + name);
+      });
+      return;
+    }
+    TONE_NAMES.forEach(function (name) {
+      host.style.setProperty("--lv-new-light-" + name, tones.light[name]);
+      host.style.setProperty("--lv-new-dark-" + name, tones.dark[name]);
+    });
+    host.setAttribute("data-new-tone", "custom");
+  }
+
   if (global && typeof global.addEventListener === "function") {
     // A page that handed over and comes back from the back/forward cache is this tab's Live Screen again.
     global.addEventListener("pageshow", function (ev) {
@@ -2988,13 +3238,22 @@ function attachBrowser(O, global, api) {
         retryFirstLoad(retry);
         return;
       }
+      const summary = target && target.closest ? target.closest("[data-board-summary-toggle]") : null;
+      if (summary && summary.closest("#" + hostId)) {
+        toggleSummary(summary.getAttribute("data-board-summary-toggle"));
+        return;
+      }
       const button = target && target.closest ? target.closest("[data-live-show-more]") : null;
       if (!button || !button.closest("#" + hostId)) return;
       showMoreInGroup(button.getAttribute("data-live-show-more"));
     });
+    // The New cards' tint and the arrival effect take the user's highlight colour (notification settings).
+    document.addEventListener("wasla:notification-settings-applied", function (ev) {
+      applyNewOrderTones(ev && ev.detail ? ev.detail.settings : null);
+    });
   }
   bindNarrowWatcher();
-  bindBoardOverflowResize();
+  applyNewOrderTones(O.state && O.state.notificationSettings);
   if (O.table) {
     O.table.onRowHighlightEnded = function (orderId) {
       try {
@@ -3041,6 +3300,8 @@ function attachBrowser(O, global, api) {
     getSelectedOrderId: function () { return selectedOrderId; },
     lastTimings: lastTimings,
     renderSnapshot: renderSnapshot,
-    orderNoteAttentionState: orderNoteAttentionState
+    orderNoteAttentionState: orderNoteAttentionState,
+    applyNewOrderTones: applyNewOrderTones,
+    toggleSummary: toggleSummary
   };
 }
