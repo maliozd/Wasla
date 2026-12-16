@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Mvc.Filters;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
 using Wasla.Application.Abstractions.Billing;
+using Wasla.Application.Abstractions.Email;
 using Wasla.Application.Abstractions.Onboarding.PendingRegistrations;
 using Wasla.Application.Abstractions.Onboarding.RegistrationDrafts;
 using Wasla.Application.Abstractions.Sms;
@@ -165,7 +166,8 @@ public sealed class SignupDraftController : Controller, IAuthenticationRateLimit
             }, ct), ct);
 
     /// <summary>
-    /// Creates the payment-pending registration from the stored, verified draft only (the request body is ignored).
+    /// Creates the payment-pending registration from the stored, verified draft only (the request body is ignored); the
+    /// page's UI language is kept as the owner's email language.
     /// 200 <see cref="SignupSubmitResponse"/>, with the ownership cookie granted and the draft cookie cleared; a repeated
     /// submit returns the same registration. 409 <c>Signup.Draft.Missing</c>, <c>Signup.Draft.Incomplete</c>,
     /// <c>Signup.Phone.NotVerified</c> or <c>Signup.SlugUnavailable</c>; 400 <c>Signup.Draft.ValidationFailed</c>;
@@ -181,7 +183,9 @@ public sealed class SignupDraftController : Controller, IAuthenticationRateLimit
         if (DraftIdOrMissing() is not { } draftId)
             return Error(SignupErrorCodes.DraftMissing);
 
-        var result = await _drafts.SubmitAsync(draftId, ct);
+        // The page's UI language becomes the owner's starting email language (WAS-300); Russian has no email templates
+        // and stores none.
+        var result = await _drafts.SubmitAsync(draftId, EmailLanguages.FromCultureName(CultureInfo.CurrentUICulture.Name), ct);
         if (result.Succeeded)
         {
             var registrationId = result.RegistrationId!.Value;

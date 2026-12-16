@@ -109,7 +109,7 @@ public sealed class PendingRegistrationOwnerEmailLimitSqlServerTests : IClassFix
         // Each email is now at its own limit.
         var third = await DraftAsync(mine.ToUpperInvariant());
         await using var db = _db.Open("Third");
-        var refused = await _db.Drafts(db).SubmitAsync(third.Id, Ct);
+        var refused = await _db.Drafts(db).SubmitAsync(third.Id, null, Ct);
         Assert.Equal(SignupErrorCodes.TooManyAttempts, refused.ErrorCode);
         await AssertActiveAsync(mine, 3);
     }
@@ -136,7 +136,7 @@ public sealed class PendingRegistrationOwnerEmailLimitSqlServerTests : IClassFix
 
         // Sent once more after the email reached its limit: still the same registration, not the limit's answer.
         await using var db = _db.Open("Later");
-        var later = await _db.Drafts(db).SubmitAsync(draft.Id, Ct);
+        var later = await _db.Drafts(db).SubmitAsync(draft.Id, null, Ct);
         Assert.True(later.Succeeded, later.ErrorCode);
         Assert.True(later.AlreadySubmitted);
         Assert.Equal(firstResult.RegistrationId, later.RegistrationId);
@@ -174,7 +174,7 @@ public sealed class PendingRegistrationOwnerEmailLimitSqlServerTests : IClassFix
             // The submit answers with the existing "could not be created, try again" error and leaves the draft as it was.
             await using (var db = _db.Open("Submit"))
             {
-                var result = await _db.Drafts(db, ownerEmailLockTimeout: busy).SubmitAsync(draft.Id, Ct);
+                var result = await _db.Drafts(db, ownerEmailLockTimeout: busy).SubmitAsync(draft.Id, null, Ct);
                 Assert.False(result.Succeeded);
                 Assert.Equal(SignupErrorCodes.RegistrationFailed, result.ErrorCode);
             }
@@ -184,7 +184,7 @@ public sealed class PendingRegistrationOwnerEmailLimitSqlServerTests : IClassFix
         }
 
         await using var again = _db.Open("Again");
-        var retried = await _db.Drafts(again).SubmitAsync(draft.Id, Ct);
+        var retried = await _db.Drafts(again).SubmitAsync(draft.Id, null, Ct);
         Assert.True(retried.Succeeded, retried.ErrorCode);
         Assert.Equal(1, await RegistrationsAsync(draft.Slug));
     }
@@ -200,7 +200,7 @@ public sealed class PendingRegistrationOwnerEmailLimitSqlServerTests : IClassFix
             using var request = CancellationTokenSource.CreateLinkedTokenSource(Ct);
             await using var db = _db.Open("Cancelled");
             // A wait limit far beyond the test, so only the cancellation can end the wait.
-            var submit = Task.Run(() => _db.Drafts(db, ownerEmailLockTimeout: Deadline).SubmitAsync(draft.Id, request.Token), Ct);
+            var submit = Task.Run(() => _db.Drafts(db, ownerEmailLockTimeout: Deadline).SubmitAsync(draft.Id, null, request.Token), Ct);
             Assert.StartsWith("APPLICATION", await BlockedByOrFinishedAsync(holder.Session, submit), StringComparison.Ordinal);
 
             await request.CancelAsync();
@@ -211,7 +211,7 @@ public sealed class PendingRegistrationOwnerEmailLimitSqlServerTests : IClassFix
         }
 
         await using var again = _db.Open("Again");
-        var retried = await _db.Drafts(again).SubmitAsync(draft.Id, Ct);
+        var retried = await _db.Drafts(again).SubmitAsync(draft.Id, null, Ct);
         Assert.True(retried.Succeeded, retried.ErrorCode);
         Assert.Equal(1, await RegistrationsAsync(draft.Slug));
     }
@@ -339,11 +339,11 @@ public sealed class PendingRegistrationOwnerEmailLimitSqlServerTests : IClassFix
         await using var secondDb = _db.Open("SecondSubmit");
         var firstSession = await SessionIdAsync(firstDb);
 
-        var first = Task.Run(() => _db.Drafts(firstDb).SubmitAsync(firstDraft, Ct), Ct);
+        var first = Task.Run(() => _db.Drafts(firstDb).SubmitAsync(firstDraft, null, Ct), Ct);
         try
         {
             await pause.Reached.WaitAsync(Deadline, Ct);
-            var second = Task.Run(() => _db.Drafts(secondDb).SubmitAsync(secondDraft, Ct), Ct);
+            var second = Task.Run(() => _db.Drafts(secondDb).SubmitAsync(secondDraft, null, Ct), Ct);
             var waitedOn = await BlockedByOrFinishedAsync(firstSession, second);
 
             pause.Resume();

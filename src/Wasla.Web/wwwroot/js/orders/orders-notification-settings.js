@@ -17,19 +17,6 @@
     return /^#[0-9a-fA-F]{6}$/.test(s);
   }
 
-  function hexToRgba(hex, alpha) {
-    try {
-      const h = String(hex).trim().replace("#", "");
-      const r = parseInt(h.substring(0, 2), 16);
-      const g = parseInt(h.substring(2, 4), 16);
-      const b = parseInt(h.substring(4, 6), 16);
-      const a = Math.max(0, Math.min(1, alpha == null ? 0.18 : alpha));
-      return "rgba(" + r + "," + g + "," + b + "," + a + ")";
-    } catch (e) {
-      return "rgba(255,243,205,0.18)";
-    }
-  }
-
   function restartPreviewAnimation(el) {
     if (!el) return;
     el.classList.remove("preview-anim");
@@ -40,12 +27,6 @@
 
   function clearPreviewClasses(preview) {
     preview.classList.remove(
-      "highlight-color-yellow",
-      "highlight-color-orange",
-      "highlight-color-blue",
-      "highlight-color-green",
-      "highlight-color-red",
-      "highlight-color-custom",
       "highlight-behavior-fade",
       "highlight-behavior-pulse",
       "highlight-behavior-blink",
@@ -82,19 +63,13 @@
     const color = getSelectedHighlightColor();
     const behavior = (document.getElementById("NewOrderHighlightBehavior") && document.getElementById("NewOrderHighlightBehavior").value) || "fade";
 
-    preview.className = "order-highlight-preview";
+    // The preview is the Board's New card: the same tones (orders-new-order-tones.js) for the chosen colour, the B2
+    // amber for the default, on both cards; the effect plays on the arriving one.
+    const states = typeof preview.closest === "function" ? preview.closest(".order-highlight-preview-states") : null;
+    const tones = global.WaslaNewOrderTones;
+    if (tones && typeof tones.applyTo === "function") tones.applyTo(states || preview, color);
     clearPreviewClasses(preview);
     preview.classList.add("highlight-behavior-" + behavior);
-
-    if (color && String(color).startsWith("#")) {
-      preview.classList.add("highlight-color-custom");
-      preview.style.setProperty("--new-order-highlight-bg", hexToRgba(color, 0.45));
-      preview.style.setProperty("--new-order-highlight-border", String(color));
-    } else {
-      preview.classList.add("highlight-color-" + (color || "yellow"));
-      preview.style.removeProperty("--new-order-highlight-bg");
-      preview.style.removeProperty("--new-order-highlight-border");
-    }
 
     restartPreviewAnimation(preview);
   }
@@ -311,6 +286,12 @@
       O.state.notificationSettings = mergeDefaultNotificationState(json);
       if (O.audio && typeof O.audio.syncSoundEnableUi === "function") {
         O.audio.syncSoundEnableUi();
+      }
+      // The Live Screen paints its New cards in the chosen highlight colour (orders-live-store.js).
+      if (typeof global.CustomEvent === "function" && typeof document.dispatchEvent === "function") {
+        document.dispatchEvent(new global.CustomEvent("wasla:notification-settings-applied", {
+          detail: { settings: O.state.notificationSettings }
+        }));
       }
     } catch (error) {
       if (currentLoad !== load) return;

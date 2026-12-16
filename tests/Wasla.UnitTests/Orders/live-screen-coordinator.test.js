@@ -1021,6 +1021,10 @@ test("Board groups actual statuses, keeps item notes and authorized actions, and
     body.orders = body.orders.filter(o => o.id !== guid(2) && o.id !== guid(6));
     assert.equal(h.browser.renderSnapshot(body).removed, 2);
     assert.equal(h.doc.activeElement, h.host, "removed orders leave a keyboard focus target");
+    // Completed is a summary, closed by default: its count says 0 and its empty text shows once it is opened.
+    assert.equal(columns[4].querySelector("[data-board-count]").textContent, "0");
+    assert.equal(columns[4].querySelector("[data-board-empty]").hidden, true);
+    h.browser.toggleSummary("completed");
     assert.equal(columns[4].querySelector("[data-board-empty]").hidden, false);
   } finally { h.restore(); }
 });
@@ -1047,8 +1051,9 @@ test("Grouped list uses Board groups once, shows customer and address, and reuse
     const boardBody = boardNote.parentElement;
     assert.equal(boardBody.className.indexOf("orders-card-body") >= 0, true);
     assert.equal(boardBody.children[0].className.indexOf("wasla-live-card__identity") >= 0, true);
-    assert.equal(boardBody.children[1], boardNote);
-    assert.equal(boardBody.children[2].className.indexOf("wasla-live-board-items") >= 0, true);
+    assert.equal(boardBody.children[1].className.indexOf("wasla-live-board-items") >= 0, true);
+    assert.equal(boardBody.children[2], boardNote, "the order note follows the products");
+    assert.equal(boardBody.children[3].className.indexOf("wasla-live-card__footer") >= 0, true);
     assert.equal(h.host.querySelector(".wasla-live-screen-card__items").contains(boardNote), false);
     assert.equal(h.host.querySelectorAll(".wasla-live-screen-card").length, 2);
 
@@ -1161,7 +1166,7 @@ test("Grouped list uses Board groups once, shows customer and address, and reuse
   } finally { h.restore(); }
 });
 
-test("Board places the order note above items and keeps only elapsed time", () => {
+test("Board places the order note after the products, before the total and actions, and keeps only elapsed time", () => {
   const h = boardHarness();
   try {
     const body = snapshot([guid(1), guid(2)]);
@@ -1175,11 +1180,8 @@ test("Board places the order note above items and keeps only elapsed time", () =
     h.browser.renderSnapshot(body);
     const card = h.card(guid(1));
     const classes = Array.from(card.querySelector(".orders-card-body").children).map(el => el.className);
-    assert.equal(classes[0].indexOf("wasla-live-card__identity") >= 0, true);
-    assert.equal(classes[1].indexOf("wasla-live-board-order-note") >= 0, true);
-    assert.equal(classes[2].indexOf("wasla-live-board-items") >= 0, true);
-    assert.equal(classes[3].indexOf("wasla-live-card__secondary") >= 0, true);
-    assert.equal(classes[4].indexOf("orders-card-actions") >= 0, true);
+    assert.deepEqual(classes.map(name => name.split(" ")[0]),
+      ["wasla-live-card__identity", "wasla-live-board-items", "wasla-live-board-order-note", "wasla-live-card__footer"]);
     const note = card.querySelector("[data-order-note-text]");
     assert.equal(note.textContent, "Güvenliğe bırakmayın, 3. kata çıkarabilir misiniz?");
     assert.equal(note.title, note.textContent);
@@ -1198,6 +1200,7 @@ test("Board places the order note above items and keeps only elapsed time", () =
     assert.equal(plain.querySelector("[data-received]"), null);
     assert.equal(plain.querySelector(".orders-card-body").children[0].className.indexOf("wasla-live-card__identity") >= 0, true);
     assert.equal(plain.querySelector(".orders-card-body").children[1].className.indexOf("wasla-live-board-items") >= 0, true);
+    assert.equal(plain.querySelector(".orders-card-body").children[2].className.indexOf("wasla-live-card__footer") >= 0, true, "without a note the footer follows the products");
     assert.notEqual(plain.querySelector("[data-elapsed]").textContent, "");
 
     h.view("list");
@@ -1213,72 +1216,6 @@ test("Board places the order note above items and keeps only elapsed time", () =
     assert.match(detail, /Model\.CustomerNote/);
     assert.match(detail, /FormatReceivedAtUtc/);
     assert.match(detail, /@foreach \(var i in Model\.Items\)/);
-  } finally { h.restore(); }
-});
-
-test("board product overflow is marked only when the item area is taller than its viewport", () => {
-  const h = boardHarness();
-  try {
-    const body = snapshot([guid(1)]);
-    body.orders[0].items = [{ productName: "Lahmacun", quantity: 1, notes: "Acısız" }];
-    h.browser.renderSnapshot(body);
-    const card = h.card(guid(1));
-    const viewport = card.querySelector(".wasla-live-board-items__viewport");
-    const shell = card.querySelector(".wasla-live-board-items");
-    const details = card.querySelector(".wasla-live-screen-card__details");
-    assert.ok(viewport);
-    assert.equal(shell.classList.contains("has-item-overflow"), false);
-    assert.equal(details.classList.contains("has-item-overflow"), false);
-    assert.equal(shell.querySelector(".wasla-live-board-items__more").textContent, "boardItemsMore");
-    assert.equal(card.querySelector(".wasla-live-screen-card__items").contains(shell.querySelector(".wasla-live-board-items__more")), false);
-
-    viewport.scrollHeight = 40;
-    viewport.clientHeight = 80;
-    h.browser.renderSnapshot(body);
-    assert.equal(shell.classList.contains("has-item-overflow"), false);
-    assert.equal(details.classList.contains("has-item-overflow"), false);
-
-    viewport.scrollHeight = 400;
-    viewport.clientHeight = 0;
-    h.browser.renderSnapshot(body);
-    assert.equal(shell.classList.contains("has-item-overflow"), false);
-
-    const names = ["A", "B", "C", "D", "E", "F", "G", "H"];
-    body.orders[0].items = names.map(name => ({ productName: name, quantity: 1, notes: "note " + name }));
-    viewport.scrollHeight = 400;
-    viewport.clientHeight = 80;
-    h.browser.renderSnapshot(body);
-    const longCard = h.card(guid(1));
-    assert.equal(longCard.querySelector(".wasla-live-board-items").classList.contains("has-item-overflow"), true);
-    assert.equal(longCard.querySelector(".wasla-live-screen-card__details").classList.contains("has-item-overflow"), true);
-    assert.deepEqual(longCard.querySelectorAll(".wasla-live-screen-card__product").map(node => node.textContent), names);
-    assert.deepEqual(longCard.querySelectorAll(".wasla-live-screen-card__note").map(node => node.textContent), names.map(name => "note " + name));
-
-    body.orders[0].items = [{ productName: "Lahmacun", quantity: 1, notes: null }];
-    longCard.querySelector(".wasla-live-board-items__viewport").scrollHeight = 30;
-    longCard.querySelector(".wasla-live-board-items__viewport").clientHeight = 80;
-    h.browser.renderSnapshot(body);
-    const shortCard = h.card(guid(1));
-    assert.equal(shortCard.querySelector(".wasla-live-board-items").classList.contains("has-item-overflow"), false);
-    assert.equal(shortCard.querySelector(".wasla-live-screen-card__details").classList.contains("has-item-overflow"), false);
-    assert.equal(shortCard.querySelector(".wasla-live-screen-card__product").textContent, "Lahmacun");
-
-    h.view("list");
-    h.browser.renderSnapshot(snapshot([guid(2)]));
-    const listCard = h.card(guid(2));
-    assert.equal(listCard.querySelector(".wasla-live-board-items"), null);
-    assert.equal(listCard.querySelector(".wasla-live-screen-card__details").classList.contains("has-item-overflow"), false);
-
-    const fs = require("fs");
-    const path = require("path");
-    const detail = fs.readFileSync(path.join(__dirname, "../../../src/Wasla.Web/Areas/Tenant/Views/Orders/_OrderDetailPanel.cshtml"), "utf8");
-    assert.match(detail, /@foreach \(var i in Model\.Items\)/);
-    assert.match(detail, /wasla-live-detail__product/);
-    assert.equal(detail.includes("wasla-live-board-items"), false);
-    const css = fs.readFileSync(path.join(__dirname, "../../../src/Wasla.Web/wwwroot/css/wasla-theme.css"), "utf8");
-    assert.match(css, /\.wasla-live-board \.wasla-live-board-items__viewport \{\s*max-height: 6\.75rem;\s*overflow: hidden;/);
-    assert.match(css, /\.wasla-live-board \.wasla-live-screen-card__details\.has-item-overflow \{\s*animation: wasla-board-details-nudge 2\.4s ease-in-out infinite;/);
-    assert.match(css, /@media \(prefers-reduced-motion: reduce\) \{\s*\.wasla-live-board \.wasla-live-screen-card__details\.has-item-overflow \{\s*animation: none;/);
   } finally { h.restore(); }
 });
 
@@ -1356,7 +1293,8 @@ for (const count of [30, 5755]) {
         groupSizes[key] = (groupSizes[key] || 0) + 1;
       });
       const rendered = Object.values(groupSizes).reduce((sum, size) => sum + Math.min(size, 100), 0);
-      assert.equal(h.host.querySelectorAll(".wasla-live-screen-card").length, rendered);
+      // On the way and Completed are one summary line per order on the Board (3+2).
+      assert.equal(h.host.querySelectorAll(".wasla-live-screen-card, .wasla-live-summary-row").length, rendered);
       assert.equal(unchanged.moved, 0);
       assert.equal(unchanged.changed, 0);
       assert.equal(unchanged.timeUpdates, 0);
@@ -2179,10 +2117,14 @@ test("Board uses the shared highlight lifecycle without a second timer", async f
     assert.equal(hasClass(h.row(id), "order-row-new"), false);
     assert.equal(h.host.querySelectorAll(".wasla-live-screen-card").length, 1);
 
-    const css = require("node:fs").readFileSync(require.resolve("../../../src/Wasla.Web/wwwroot/css/wasla-theme.css"), "utf8");
-    assert.match(css, /\.wasla-live-screen-host--board \.wasla-live-screen-card\.order-row-new\.color-orange\s*\{[^}]*background-color:\s*#ffe4d1/);
-    assert.match(css, /\.wasla-live-screen-host--board \.wasla-live-screen-card\.order-row-new\.behavior-pulse\s*\{[^}]*animation:\s*orderRowPulseBg/);
-    assert.match(css, /@media \(prefers-reduced-motion:\s*reduce\)[\s\S]*\.wasla-live-screen-host--board \.wasla-live-screen-card\.order-row-new\.behavior-pulse[\s\S]*animation:\s*none !important/);
+    // The Board draws the effect in the strong tone of the user's colour (wasla-live-screen.css), and nothing moves
+    // under reduced motion.
+    const css = require("node:fs").readFileSync(require.resolve("../../../src/Wasla.Web/wwwroot/css/wasla-live-screen.css"), "utf8").replace(/\r\n/g, "\n");
+    const effect = '.wasla-live-screen-host--board .wasla-live-board .wasla-live-screen-card[data-live-layout="board"].order-row-new';
+    const escape = text => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    assert.match(css, new RegExp(escape(effect + ".behavior-pulse") + "\\s*\\{[^}]*animation: lvNewOrderPulse[^}]*!important"));
+    assert.match(css, new RegExp(escape(effect + "::before") + "\\s*\\{[^}]*background: var\\(--lv-new-strong\\)"));
+    assert.match(css, new RegExp("@media \\(prefers-reduced-motion: reduce\\) \\{\\s*" + escape(".wasla-live-screen-page " + effect) + ",[\\s\\S]*?animation: none !important"));
   } finally { h.restore(); }
 });
 
@@ -3417,7 +3359,7 @@ test("the automation section never decides whether a snapshot is valid", functio
   assert.equal(store.validateSnapshot(without).ok, true);
 });
 
-// Board card height -----------------------------------------------------------------------------------------------
+// Board card (3+2, B2, 2026-12-16) ----------------------------------------------------------------------------------
 
 function boardCss() {
   const fs = require("fs");
@@ -3426,15 +3368,29 @@ function boardCss() {
   return fs.readFileSync(path.join(__dirname, "../../../src/Wasla.Web/wwwroot/css/wasla-theme.css"), "utf8").replace(/\r\n/g, "\n");
 }
 
-/** The Board card sizing block: from its comment to the Board's own phone grid rule after it. */
-function boardHeightBlock(css) {
-  const start = css.indexOf("/* Board cards: one block size at every width");
-  const end = css.indexOf(".wasla-live-board { grid-template-columns: minmax(0, 1fr); }", start);
-  assert.ok(start > 0 && end > start, "the Board card sizing block exists");
+function liveScreenCss() {
+  const fs = require("fs");
+  const path = require("path");
+  return fs.readFileSync(path.join(__dirname, "../../../src/Wasla.Web/wwwroot/css/wasla-live-screen.css"), "utf8").replace(/\r\n/g, "\n");
+}
+
+/** site.css: the New-order tones and arrival keyframes the Board and the notification settings preview share. */
+function siteCss() {
+  const fs = require("fs");
+  const path = require("path");
+  return fs.readFileSync(path.join(__dirname, "../../../src/Wasla.Web/wwwroot/css/site.css"), "utf8").replace(/\r\n/g, "\n");
+}
+
+/** The Board section of wasla-live-screen.css: from its heading to the List section's. */
+function liveBoardSection() {
+  const css = liveScreenCss();
+  const start = css.indexOf("   Board (3+2, B2, 2026-12-16)");
+  const end = css.indexOf("   List: the same card language", start);
+  assert.ok(start > 0 && end > start, "the Board section exists");
   return css.slice(start, end);
 }
 
-/** Every rule as { media, selector, body }, one level of @media deep (enough for wasla-theme.css). */
+/** Every rule as { media, selector, body }, one level of @media deep (enough for these stylesheets). */
 function cssRules(css) {
   const rules = [];
   const text = css.replace(/\/\*[\s\S]*?\*\//g, "");
@@ -3464,131 +3420,410 @@ function cssRules(css) {
   return rules;
 }
 
-const CANONICAL_CARD = '.wasla-live-board .wasla-live-screen-card[data-live-layout="board"]';
-const SIZE_PROPERTY = /(^|[;\s])(block-size|height|min-block-size|min-height|max-block-size|max-height)\s*:/;
+const SIZE_PROPERTY = /(^|[;\s])(block-size|height|min-block-size|max-block-size|max-height)\s*:(?!\s*auto\s*;)/;
 
-test("Board cards use one canonical block size at every width", () => {
-  const rules = cssRules(boardCss());
-  const sizing = rules.filter(r => r.selector === CANONICAL_CARD && /(^|[;\s])block-size\s*:/.test(r.body));
-  assert.equal(sizing.length, 1, "one fixed block-size rule");
-  assert.equal(sizing[0].media, "", "phones, tablets and desktops alike");
-  assert.match(sizing[0].body, /block-size: var\(--wasla-live-board-card-block-size\);/);
-  assert.match(sizing[0].body, /contain-intrinsic-size: auto var\(--wasla-live-board-card-block-size\);/);
-  assert.match(sizing[0].body, /flex: none;/);
-  const token = rules.filter(r => /--wasla-live-board-card-block-size\s*:/.test(r.body));
-  assert.equal(token.length, 1, "the size is defined once");
-  assert.equal(token[0].selector, ".wasla-live-board");
-  assert.match(token[0].body, /--wasla-live-board-card-block-size: 18rem;/);
+test("Board cards grow with their content: no fixed height, no clipping preview and no size measuring", () => {
+  const rules = cssRules(boardCss()).concat(cssRules(liveScreenCss()));
+  const isBoardCard = selector => selector.split(",").some(part => /wasla-live-board/.test(part)
+    && /\.wasla-live-screen-card(\[data-live-layout="board"\])?(\[data-order-status="\w+"\])?$/.test(part.trim()));
+  assert.deepEqual(rules.filter(r => isBoardCard(r.selector) && SIZE_PROPERTY.test(r.body)).map(r => r.selector), []);
+  assert.equal(/--wasla-live-board-card-block-size/.test(boardCss()), false);
+  const preview = rules.filter(r => /wasla-live-board-items__viewport/.test(r.selector) && /max-height|mask-image/.test(r.body));
+  assert.deepEqual(preview.map(r => r.selector), [], "the product preview clips nothing");
+  const fs = require("fs");
+  const path = require("path");
+  const script = fs.readFileSync(path.join(__dirname, "../../../src/Wasla.Web/wwwroot/js/orders/orders-live-store.js"), "utf8");
+  for (const gone of ["ResizeObserver", "IntersectionObserver", "has-item-overflow", "data-board-clipped"])
+    assert.equal(script.includes(gone), false, gone + " is not used any more: the card shows a count, not a measurement");
+  assert.equal(/wasla-board-details-nudge/.test(boardCss()), false, "Details no longer pulses for hidden products");
 });
 
-test("every status uses the same Board card shell, and no status, demo or countdown rule resizes it", () => {
+test("a Board card lists up to eight products with their options and notes; a longer order shows seven and +N", () => {
+  const h = boardHarness(true, { getMessage: key => ({ boardItemsHidden: "+{0} more", itemNote: "Note" })[key] || key });
+  try {
+    const body = snapshot([guid(1), guid(2)]);
+    body.orders[0].items = ["A", "B", "C", "D", "E", "F", "G", "H"].map((name, i) => ({ productName: name, quantity: i + 1, notes: null }));
+    body.orders[0].items[0].options = ["Acısız", "  ", "Soğan ayrı"];
+    body.orders[0].items[0].notes = "Az pişmiş";
+    body.orders[1].items = ["A", "B", "C", "D", "E", "F", "G", "H", "I"].map(name => ({ productName: name, quantity: 1, notes: null }));
+    h.browser.renderSnapshot(body);
+
+    const eight = h.card(guid(1));
+    const rows = eight.querySelectorAll(".wasla-live-screen-card__item");
+    assert.equal(rows.length, 8);
+    assert.equal(eight.querySelector("[data-items-more]").hidden, true);
+    const first = rows[0];
+    assert.equal(first.querySelector(".wasla-live-screen-card__qty").classList.contains("is-multiple"), false);
+    assert.equal(rows[1].querySelector(".wasla-live-screen-card__qty").classList.contains("is-multiple"), true, "2 or more is marked");
+    const line = first.querySelector(".wasla-live-screen-card__line");
+    assert.deepEqual(line.children.map(el => el.className), [
+      "wasla-live-screen-card__product", "wasla-live-screen-card__options", "visually-hidden", "wasla-live-screen-card__note"]);
+    assert.equal(line.querySelector(".wasla-live-screen-card__options").textContent, "Acısız · Soğan ayrı");
+    assert.equal(line.querySelector(".visually-hidden").textContent, "Note: ");
+    assert.equal(line.querySelector(".wasla-live-screen-card__note").textContent, "Az pişmiş");
+
+    const nine = h.card(guid(2));
+    assert.deepEqual(nine.querySelectorAll(".wasla-live-screen-card__product").map(el => el.textContent), ["A", "B", "C", "D", "E", "F", "G"]);
+    assert.equal(nine.querySelector("[data-items-more]").hidden, false);
+    assert.equal(nine.querySelector("[data-items-more]").textContent, "+2 more");
+
+    // A changed option refreshes the products; a shorter order loses the count.
+    body.orders[0].items[0].options = ["Acılı"];
+    body.orders[1].items = body.orders[1].items.slice(0, 3);
+    h.browser.renderSnapshot(body);
+    assert.equal(h.card(guid(1)).querySelector(".wasla-live-screen-card__options").textContent, "Acılı");
+    assert.equal(h.card(guid(2)).querySelector("[data-items-more]").hidden, true);
+    assert.equal(h.card(guid(2)).querySelector("[data-items-more]").textContent, "");
+  } finally { h.restore(); }
+  assert.equal(store.boardItemsShown(8), 8);
+  assert.equal(store.boardItemsShown(9), 7);
+  assert.notEqual(store.orderContentSignature({ items: [{ productName: "A", quantity: 1, options: ["X"] }] }),
+    store.orderContentSignature({ items: [{ productName: "A", quantity: 1, options: ["Y"] }] }), "options are part of the card's content");
+  assert.equal(store.validateSnapshot(Object.assign(snapshot([guid(1)]), {})).ok, true);
+  const bad = snapshot([guid(1)]);
+  bad.orders[0].items[0].options = [1];
+  assert.equal(store.validateSnapshot(bad).reason, "options");
+});
+
+test("the bottom row reads the total, Details, then the action; Approve comes before Reject and Mark ready is compact", () => {
   const h = boardHarness();
   try {
-    const body = snapshot([guid(1), guid(2), guid(3), guid(4), guid(5), guid(6), guid(7)]);
-    ["New", "New", "Preparing", "ReadyForPickup", "OnTheWay", "Delivered"].forEach((status, i) => { body.orders[i].status = status; });
-    body.orders[6].status = "ReadyForPickup";
-    body.orders[6].isDemo = true;
+    const body = snapshot([guid(1), guid(2), guid(3)]);
+    body.orders[1].status = "Preparing";
+    body.orders[2].status = "ReadyForPickup";
     h.browser.renderSnapshot(body);
-    const shells = h.host.querySelectorAll(".wasla-live-screen-card");
-    assert.equal(shells.length, 7);
-    for (const card of shells) {
-      assert.equal(card.getAttribute("data-live-layout"), "board");
-      for (const name of ["orders-card", "wasla-live-screen-card"]) assert.equal(card.classList.contains(name), true, name);
-      const parts = card.querySelector(".orders-card-body").children.map(el => el.className.split(" ")[0]);
-      assert.deepEqual(parts, ["wasla-live-card__identity", "wasla-live-board-items", "wasla-live-card__secondary", "orders-card-actions"], card.getAttribute("data-order-status"));
+    for (const id of [guid(1), guid(2), guid(3)]) {
+      const footer = h.card(id).querySelector(".wasla-live-card__footer");
+      assert.deepEqual(footer.children.map(el => el.className.split(" ")[0]), ["wasla-live-card__secondary", "wasla-live-card__buttons"]);
+      const buttons = footer.querySelector(".wasla-live-card__buttons");
+      assert.equal(buttons.children[0].getAttribute("data-order-detail"), id, "Details comes first");
+      assert.equal(buttons.children[1].hasAttribute("data-order-actions"), true);
     }
+    assert.deepEqual(h.card(guid(1)).querySelectorAll("[data-order-action]").map(b => b.getAttribute("data-order-action")), ["approve", "reject"]);
+    assert.deepEqual(h.card(guid(2)).querySelectorAll("[data-order-action]").map(b => b.getAttribute("data-order-action")), ["mark-ready"]);
+    assert.equal(h.card(guid(3)).querySelector("[data-order-actions]").hidden, true, "Ready has no restaurant action");
   } finally { h.restore(); }
 
-  // Only the canonical rules size a Board card; nothing keyed on status, muted, new-order, demo or countdown state.
-  const isCard = selector => selector.split(",").some(part => {
-    const tokens = part.trim().split(/\s+/);
-    return /wasla-live-board|wasla-live-screen-host--board/.test(part)
-      && /^\.(wasla-live-screen-card|orders-card)(--[\w-]+)?([.[:].*)?$/.test(tokens[tokens.length - 1]);
-  });
-  const existingBase = ".wasla-live-board .wasla-live-screen-card, .wasla-live-board .orders-card--kitchen";
-  const offenders = cssRules(boardCss()).filter(r => isCard(r.selector) && SIZE_PROPERTY.test(r.body)
-    && r.selector.replace(/\s+/g, " ") !== existingBase
-    && !(r.selector === CANONICAL_CARD && r.media === ""));
-  assert.deepEqual(offenders.map(r => (r.media + " " + r.selector).trim()), []);
-  for (const rule of cssRules(boardCss()).filter(r => /wasla-live-board/.test(r.selector) && SIZE_PROPERTY.test(r.body)))
-    assert.equal(/data-order-status|orders-card--muted|order-row-new|data-wasla-demo|:has\(/.test(rule.selector), false, rule.selector);
+  const rules = cssRules(liveBoardSection());
+  const rule = suffix => rules.find(r => r.selector === ".wasla-live-screen-page .wasla-live-board " + suffix);
+  assert.match(rule('.wasla-orders-actions [data-order-action="mark-ready"]').body, /flex: 0 0 auto;/);
+  const buttons = rules.find(r => r.selector.includes(".wasla-orders-actions .btn,") && r.selector.includes(".wasla-live-screen-card__details"));
+  assert.match(buttons.body, /min-height: 2\.75rem;/, "every button keeps a 44 px target");
+  assert.match(rule(".wasla-live-screen-card__details").body, /font-size: \.875rem;/, "Details is 14 px text");
+  assert.match(rule('.wasla-orders-actions [data-order-action="approve"]').body, /flex: 1 1 auto;/);
+  assert.match(rule("[data-total]").body, /white-space: nowrap;/, "the total stays on one line");
+  assert.match(rule(".wasla-live-card__buttons").body, /flex-wrap: wrap;/, "the buttons move down together when there is no room");
+  assert.match(rule(".wasla-live-board-items + .wasla-live-card__footer").body, /border-block-start: 1px solid/,
+    "without an order note a 1 px line ends the product list");
 });
 
-test("price and actions sit on the bottom edge; identity stays on top; only the product preview gives way", () => {
-  const block = boardHeightBlock(boardCss());
-  const rules = cssRules(block);
-  const find = (suffix, media) => rules.find(r => r.selector === CANONICAL_CARD + suffix && r.media === media);
-  const desktop = "";
-  assert.match(find(" > .orders-card-body", desktop).body, /flex: 1 1 auto;\s*min-block-size: 0;/);
-  assert.match(find(" .wasla-live-card__secondary", desktop).body, /margin-block-start: auto;/);
-  const items = find(" .wasla-live-board-items", desktop).body;
-  for (const rule of ["display: flex;", "flex-direction: column;", "flex: 1 1 auto;", "min-block-size: 0;", "overflow: hidden;"])
-    assert.ok(items.includes(rule), rule);
-  assert.match(find(" .wasla-live-board-items__viewport", desktop).body, /flex: 0 1 auto;\s*min-block-size: 0;/);
-  const fixed = rules.find(r => r.media === desktop && r.selector.includes(CANONICAL_CARD + " .wasla-live-card__identity"));
-  for (const part of ["wasla-live-card__identity", "wasla-live-board-order-note", "wasla-live-card__secondary", "orders-card-actions", "wasla-live-board-items__more"])
-    assert.ok(fixed.selector.includes(part), part + " keeps its size");
-  assert.match(fixed.body, /flex: none;/);
-  // The base card clips, so nothing can paint outside it; the existing preview cap and clamps stay.
-  const css = boardCss();
-  assert.match(css, /\.orders-card,\n\.wasla-orders-card \{[^}]*overflow: hidden;/);
-  assert.match(css, /\.wasla-live-board \.wasla-live-board-items__viewport \{\s*max-height: 6\.75rem;\s*overflow: hidden;/);
-  assert.match(css, /\.wasla-live-board \.wasla-live-board-order-note__text \{[^}]*-webkit-line-clamp: 2;/);
-});
-
-test("long names, notes and badges wrap inside the card, and Details stays available on every real order", () => {
-  const block = boardHeightBlock(boardCss());
-  assert.match(block, /\.wasla-live-screen-card__product,\n[^{]*\.wasla-live-screen-card__note \{\s*min-inline-size: 0;\s*overflow-wrap: anywhere;/);
-  assert.match(block, /\.wasla-dash-status \{\s*max-inline-size: 100%;\s*white-space: normal;\s*overflow-wrap: anywhere;/);
-  const h = boardHarness();
+test("On the way and Completed are summaries: a heading button with the live count, and one line per order that opens its details", () => {
+  const saved = {};
+  const storage = { getItem: key => (key in saved ? saved[key] : null), setItem: (key, value) => { saved[key] = String(value); } };
+  const h = boardHarness(true, { global: { localStorage: storage } });
   try {
     const body = snapshot([guid(1), guid(2), guid(3), guid(4), guid(5)]);
-    const long = "Izgara Tavuk Kanat Menü Büyük Boy Acılı Soslu Patates ve Ayranla ".repeat(3);
-    ["New", "Preparing", "ReadyForPickup", "OnTheWay", "Delivered"].forEach((status, i) => {
-      body.orders[i].status = status;
-      body.orders[i].customerNote = long;
-      body.orders[i].items = Array.from({ length: 8 }, (_, n) => ({ productName: long + n, quantity: n + 1, notes: long }));
-    });
+    body.orders[0].status = "New";
+    body.orders[1].status = "OnTheWay";
+    body.orders[2].status = "OnTheWay";
+    body.orders[3].status = "Delivered";
+    body.orders[4].status = "OnTheWay";
+    body.orders[4].isDemo = true;
     h.browser.renderSnapshot(body);
-    for (const card of h.host.querySelectorAll(".wasla-live-screen-card")) {
-      const details = card.querySelector("[data-order-detail]");
-      assert.ok(details && !details.hidden, card.getAttribute("data-order-status") + " keeps Details");
-      assert.equal(card.querySelectorAll(".wasla-live-screen-card__item").length, 8, "every product is still in the card, previewed by the cap");
+    const board = h.host.querySelector(".wasla-live-board");
+    assert.deepEqual(board.children.map(el => el.getAttribute("data-board-column") || el.className),
+      ["new", "preparing", "ready", "wasla-live-board__summaries"]);
+    const summaries = board.querySelector(".wasla-live-board__summaries");
+    assert.deepEqual(summaries.children.map(el => el.getAttribute("data-board-column")), ["on-the-way", "completed"]);
+
+    const onTheWay = summaries.children[0];
+    const toggle = onTheWay.querySelector("[data-board-summary-toggle]");
+    assert.equal(toggle.tagName, "BUTTON");
+    assert.equal(toggle.getAttribute("aria-expanded"), "true", "On the way is open by default");
+    assert.equal(toggle.getAttribute("aria-controls"), onTheWay.querySelector("[data-board-list]").id);
+    assert.equal(onTheWay.querySelector("[data-board-count]").textContent, "2", "the practice order is not counted");
+    const rows = onTheWay.querySelectorAll(".wasla-live-summary-row");
+    assert.equal(rows.length, 2);
+    for (const row of rows) {
+      assert.equal(row.getAttribute("data-live-layout"), "board-summary");
+      const open = row.querySelector("button[data-order-detail]");
+      assert.equal(open.getAttribute("data-order-detail"), row.getAttribute("data-order-id"));
+      assert.notEqual(open.querySelector("[data-elapsed]").textContent, "");
+      assert.equal(row.querySelectorAll("[data-order-action]").length, 0, "no restaurant action on the way");
     }
-    const actions = id => h.card(id).querySelectorAll("[data-order-action]").map(b => b.getAttribute("data-order-action"));
-    assert.deepEqual(actions(guid(1)), ["approve", "reject"]);
-    assert.deepEqual(actions(guid(2)), ["mark-ready"]);
+    const practice = onTheWay.querySelector('[data-order-id="' + guid(5) + '"]');
+    assert.equal(practice.getAttribute("data-wasla-demo-card"), "true", "the practice order keeps its card for its countdown");
+    assert.equal(practice.getAttribute("data-live-layout"), "board");
+
+    const completed = summaries.children[1];
+    assert.equal(completed.querySelector("[data-board-summary-toggle]").getAttribute("aria-expanded"), "false", "Completed starts closed");
+    assert.equal(completed.querySelector("[data-board-count]").textContent, "1");
+    assert.equal(completed.querySelector("[data-board-list]").hidden, true);
+
+    // Opening Completed shows its line and is remembered; a new page reads it back.
+    h.browser.toggleSummary("completed");
+    assert.equal(completed.querySelector("[data-board-summary-toggle]").getAttribute("aria-expanded"), "true");
+    assert.equal(completed.querySelector("[data-board-list]").hidden, false);
+    assert.equal(completed.querySelectorAll(".wasla-live-summary-row").length, 1);
+    assert.deepEqual(JSON.parse(saved["Wasla.liveScreen.boardSummaries"]), { "on-the-way": true, completed: true });
+    h.browser.toggleSummary("on-the-way");
+    assert.equal(onTheWay.querySelector("[data-board-list]").hidden, true);
+    assert.equal(onTheWay.querySelector("[data-board-count]").textContent, "2", "a closed summary keeps its count");
+
+    // A line whose order changed is replaced and keeps keyboard focus; a move to New gives it a card again.
+    h.browser.toggleSummary("on-the-way");
+    const line = h.host.querySelector('.wasla-live-summary-row[data-order-id="' + guid(2) + '"] button');
+    line.focus();
+    body.orders[1].totalAmount = 99;
+    h.browser.renderSnapshot(body);
+    const replaced = h.host.querySelector('.wasla-live-summary-row[data-order-id="' + guid(2) + '"] button');
+    assert.notEqual(replaced, line);
+    assert.equal(h.doc.activeElement, replaced);
+    body.orders[1].status = "ReadyForPickup";
+    h.browser.renderSnapshot(body);
+    assert.equal(h.host.querySelector('[data-order-id="' + guid(2) + '"]').getAttribute("data-live-layout"), "board");
+  } finally { h.restore(); }
+
+  const reopened = boardHarness(true, { global: { localStorage: { getItem: () => JSON.stringify({ completed: true, "on-the-way": false }), setItem: () => {} } } });
+  try {
+    reopened.browser.renderSnapshot(snapshot([guid(1)]));
+    assert.equal(reopened.host.querySelector('[data-board-summary-toggle="completed"]').getAttribute("aria-expanded"), "true");
+    assert.equal(reopened.host.querySelector('[data-board-summary-toggle="on-the-way"]').getAttribute("aria-expanded"), "false");
+  } finally { reopened.restore(); }
+});
+
+test("Late is shown with a warning icon and text only when a limit exists; the product has none yet", () => {
+  const order = { status: "New", placedAtUtc: "2026-09-23T07:50:00Z", receivedAtUtc: "2026-09-23T07:50:00Z" };
+  assert.equal(store.isLate(order, "2026-09-23T08:00:00Z", undefined), false);
+  assert.equal(store.isLate(order, "2026-09-23T08:00:00Z", { Preparing: 5 }), false);
+  assert.equal(store.isLate(order, "2026-09-23T08:00:00Z", { New: 10 }), true);
+  assert.equal(store.isLate(order, "2026-09-23T07:59:00Z", { New: 10 }), false);
+  assert.equal(store.isLate(order, "2026-09-23T08:00:00Z", { New: 0 }), false);
+
+  const off = boardHarness();
+  try {
+    off.browser.renderSnapshot(snapshot([guid(1)]));
+    const wait = off.card(guid(1)).querySelector("[data-wait]");
+    assert.equal(wait.getAttribute("data-late"), "false");
+    assert.equal(wait.querySelector("[data-late-label]").hidden, true);
+    assert.equal(wait.querySelector("[data-wait-icon]").className.includes("bi-clock"), true);
+  } finally { off.restore(); }
+
+  const h = boardHarness(true, { opts: { liveLateAfterMinutes: { New: 61 } }, getMessage: key => (key === "lateLabel" ? "Late" : key) });
+  try {
+    const body = snapshot([guid(1)]);
+    h.browser.renderSnapshot(body);
+    const wait = h.card(guid(1)).querySelector("[data-wait]");
+    assert.equal(wait.getAttribute("data-late"), "false");
+    body.serverTimeUtc = "2026-09-23T08:01:00Z";
+    h.browser.renderSnapshot(body);
+    assert.equal(wait.getAttribute("data-late"), "true", "the minute that crosses the limit marks it");
+    assert.equal(wait.querySelector("[data-late-label]").hidden, false);
+    assert.equal(wait.querySelector("[data-late-label]").textContent, "Late");
+    assert.equal(wait.querySelector("[data-wait-icon]").className.includes("bi-exclamation-circle-fill"), true);
+    assert.equal(wait.querySelector("[data-wait-icon]").getAttribute("aria-hidden"), "true");
+  } finally { h.restore(); }
+
+  const fs = require("fs");
+  const path = require("path");
+  const view = fs.readFileSync(path.join(__dirname, "../../../src/Wasla.Web/Areas/Tenant/Views/Orders/LiveDisplay.cshtml"), "utf8");
+  assert.equal(view.includes("liveLateAfterMinutes"), false, "no lateness limit is configured until the product decides one");
+  assert.match(view, /\["lateLabel"\] = L\["Orders\.LiveScreen\.Late"\]\.Value/);
+});
+
+test("new-order tones: the default amber is the stylesheet's, and any other colour keeps the card's text legible", () => {
+  assert.equal(store.newOrderTones("yellow"), null);
+  assert.equal(store.newOrderTones(""), null);
+  assert.equal(store.newOrderTones("purple"), null);
+  const hex = value => [1, 3, 5].map(i => parseInt(value.slice(i, i + 2), 16));
+  for (const colour of ["orange", "blue", "green", "red", "#000000", "#ffffff", "#3b6fd8", "#c47a3a", "#FFD700"]) {
+    const tones = store.newOrderTones(colour);
+    assert.ok(tones, colour);
+    for (const tone of [tones.light.pale, tones.light.strong])
+      assert.ok(store.contrastRatio(hex(tone), [84, 84, 81]) >= 4.5, colour + " light " + tone);
+    for (const tone of [tones.dark.pale, tones.dark.strong])
+      assert.ok(store.contrastRatio(hex(tone), [177, 168, 156]) >= 4.5, colour + " dark " + tone);
+    assert.ok(store.contrastRatio(hex(tones.light.ring), [255, 255, 255]) >= 3, colour + " light ring");
+    assert.ok(store.contrastRatio(hex(tones.dark.ring), [35, 32, 28]) >= 3, colour + " dark ring");
+  }
+
+  const h = boardHarness();
+  try {
+    h.browser.applyNewOrderTones({ newOrderHighlightColor: "#3b6fd8" });
+    assert.equal(h.host.getAttribute("data-new-tone"), "custom");
+    const tones = store.newOrderTones("#3b6fd8");
+    assert.equal(h.host.style.getPropertyValue("--lv-new-light-pale"), tones.light.pale);
+    assert.equal(h.host.style.getPropertyValue("--lv-new-dark-strong"), tones.dark.strong);
+    h.browser.applyNewOrderTones({ newOrderHighlightColor: "yellow" });
+    assert.equal(h.host.getAttribute("data-new-tone"), null, "the default leaves the stylesheet's amber");
+    assert.equal(h.host.style.getPropertyValue("--lv-new-light-pale"), "");
+  } finally { h.restore(); }
+
+  // The tint belongs to the New status (first load included); the effect classes add the strong tone; nothing moves
+  // under reduced motion. The light amber is the approved #FFF6E3; the dark one comes from the night palette's New
+  // colour. The tones are in site.css, which the notification settings preview shares.
+  const site = siteCss();
+  assert.match(site, /\.wasla-live-screen-page,\s*\.order-highlight-preview-states \{\s*--lv-new-pale: #fff6e3;/);
+  assert.match(site, /\[data-bs-theme="dark"\] :is\(\.wasla-live-screen-page, \.order-highlight-preview-states\) \{[^}]*--lv-new-pale: color-mix\(in srgb, var\(--wasla-status-new\) 14%, var\(--wasla-surface\)\);/);
+  assert.match(site, /\n\[data-new-tone\] \{\s*--lv-new-pale: var\(--lv-new-light-pale\);/);
+  assert.match(site, /\[data-bs-theme="dark"\] \[data-new-tone\] \{\s*--lv-new-pale: var\(--lv-new-dark-pale\);/);
+  const css = liveScreenCss();
+  assert.match(css, /\.wasla-live-screen-card\[data-live-layout="board"\]\[data-order-status="New"\]::before,/);
+  assert.equal(/--lv-new-pale:|@keyframes lvNewOrder/.test(css), false, "one definition of the tones and effects: site.css");
+  const fs = require("fs");
+  const path = require("path");
+  const settings = fs.readFileSync(path.join(__dirname, "../../../src/Wasla.Web/wwwroot/js/orders/orders-notification-settings.js"), "utf8");
+  assert.match(settings, /wasla:notification-settings-applied/, "loaded and saved settings reach the Board");
+});
+
+test("the notification settings preview shows the Board's New card: the same tones, effects and colour choices", () => {
+  const fs = require("fs");
+  const path = require("path");
+  const web = rel => fs.readFileSync(path.join(__dirname, "../../../src/Wasla.Web", rel), "utf8").replace(/\r\n/g, "\n");
+  const tonesModule = require("../../../src/Wasla.Web/wwwroot/js/orders/orders-new-order-tones.js");
+
+  // One implementation: the Board's tones are the shared module's.
+  for (const colour of ["yellow", "orange", "#3b6fd8"])
+    assert.deepEqual(store.newOrderTones(colour), tonesModule.newOrderTones(colour), colour);
+
+  // The setter the Board and the preview use: a colour of its own on the element, the default amber left to the CSS.
+  const props = new Map();
+  const attrs = new Map();
+  const el = {
+    style: { setProperty: (n, v) => props.set(n, v), removeProperty: n => props.delete(n) },
+    setAttribute: (n, v) => attrs.set(n, v),
+    removeAttribute: n => attrs.delete(n)
+  };
+  assert.equal(tonesModule.applyTo(el, "#3b6fd8"), true);
+  assert.equal(attrs.get("data-new-tone"), "custom");
+  assert.equal(props.get("--lv-new-light-strong"), tonesModule.newOrderTones("#3b6fd8").light.strong);
+  assert.equal(props.get("--lv-new-dark-ring"), tonesModule.newOrderTones("#3b6fd8").dark.ring);
+  assert.equal(tonesModule.applyTo(el, "yellow"), false);
+  assert.equal(attrs.has("data-new-tone"), false);
+  assert.equal(props.size, 0);
+
+  // The preview: two cards in the shared tones (arriving, with the effect's keyframes; waiting, with the soft tint).
+  const site = siteCss();
+  const rule = selector => {
+    const at = site.indexOf("\n" + selector + " {");
+    assert.ok(at >= 0, selector);
+    return site.slice(at, site.indexOf("}", at));
+  };
+  assert.match(rule(".order-highlight-preview"), /background-color: var\(--lv-new-pale\);/);
+  assert.match(rule(".order-highlight-preview"), /border: 1px solid var\(--lv-new-edge\);/);
+  assert.match(rule(".order-highlight-preview--arrival"), /background-color: var\(--lv-new-strong\);/);
+  assert.match(rule(".order-highlight-preview--arrival"), /outline: 2px solid var\(--lv-new-ring\);/);
+  for (const [behaviour, keyframes] of [["fade", "lvNewOrderFade"], ["blink", "lvNewOrderBlink"], ["pulse", "lvNewOrderPulse"], ["borderGlow", "lvNewOrderGlow"]])
+    assert.match(site, new RegExp("\\.order-highlight-preview--arrival\\.highlight-behavior-" + behaviour + " \\{ animation: " + keyframes + " "));
+  assert.match(site, /@media \(prefers-reduced-motion: reduce\) \{\s*\.order-highlight-preview--arrival \{ animation: none !important; \}/);
+  for (const name of ["lvNewOrderFade", "lvNewOrderBlink", "lvNewOrderPulse", "lvNewOrderGlow"])
+    assert.match(liveScreenCss(), new RegExp("animation: " + name + " "), "the Board plays " + name);
+  assert.equal(/highlight-color-|--new-order-highlight-bg/.test(site.slice(site.indexOf("Notification settings: the highlight preview"))), false,
+    "the former row tints are gone from the preview");
+
+  // Each colour choice shows its arrival tone on a light card: the B2 amber for the default ("yellow").
+  const swatch = name => (new RegExp('\\.wasla-color-swatch\\[data-highlight-color="' + name + '"\\] \\{ background: (#[0-9a-f]{6}); \\}').exec(site) || [])[1];
+  assert.equal(swatch("yellow"), "#fbe7b8");
+  assert.match(site, /--lv-new-strong: #fbe7b8;/);
+  for (const name of ["orange", "blue", "green", "red"])
+    assert.equal(swatch(name), tonesModule.newOrderTones(name).light.strong, name);
+
+  // The markup and script: both cards, the shared setter on their container, the module loaded first on both pages.
+  const modal = web("Areas/Tenant/Views/NotificationSettings/_NotificationSettingsModal.cshtml");
+  assert.match(modal, /class="order-highlight-preview-states"[\s\S]*Notification\.HighlightPreviewArrival[\s\S]*id="newOrderHighlightPreview" class="order-highlight-preview order-highlight-preview--arrival"[\s\S]*Notification\.HighlightPreviewWaiting[\s\S]*id="newOrderHighlightPreviewWaiting" class="order-highlight-preview"/);
+  const settings = web("wwwroot/js/orders/orders-notification-settings.js");
+  assert.match(settings, /closest\("\.order-highlight-preview-states"\)/);
+  assert.match(settings, /WaslaNewOrderTones/);
+  assert.equal(/hexToRgba|highlight-color-/.test(settings), false);
+  for (const page of ["Areas/Tenant/Views/Orders/LiveDisplay.cshtml", "Areas/Tenant/Views/OrderSettings/Index.cshtml"]) {
+    const html = web(page);
+    const script = name => html.indexOf('<script src="~/js/orders/' + name + '"');
+    const tonesAt = script("orders-new-order-tones.js");
+    assert.ok(tonesAt > 0 && tonesAt < script("orders-notification-settings.js"), page);
+    assert.ok(script("orders-live-store.js") < 0 || tonesAt < script("orders-live-store.js"), page);
+  }
+});
+
+test("a new order is announced once: the first snapshot is the silent baseline, and repeated reads of the same orders announce nothing", async () => {
+  const fetches = deferredFetch();
+  const notified = [];
+  const c = store.createRefreshCoordinator({
+    intervalMs: 10000,
+    setTimeout: () => 1,
+    clearTimeout: () => {},
+    createAbortController: () => ({ signal: {}, abort: () => {} }),
+    fetchSnapshot: fetches.fetch,
+    onStatus: () => {},
+    onAccepted: async () => {},
+    onNotify: async (snap, meta) => { notified.push({ baseline: meta.isBaseline, ids: (meta.newIds || []).slice() }); }
+  });
+  const read = async body => {
+    const done = c.requestRefresh();
+    await flush();
+    fetches.pending.resolve({ kind: "ok", snapshot: body, payloadBytes: 1, parseMs: 0 });
+    await done;
+    await flush();
+  };
+  c.start();
+  await flush();
+  fetches.pending.resolve({ kind: "ok", snapshot: snapshot([guid(1), guid(2)]), payloadBytes: 1, parseMs: 0 });
+  await flush();
+  await flush();
+  await read(snapshot([guid(1), guid(2)]));
+  await read(snapshot([guid(1), guid(2), guid(3)]));
+  await read(snapshot([guid(1), guid(2), guid(3)]));
+  const announced = notified.filter(n => !n.baseline).reduce((all, n) => all.concat(n.ids), []);
+  assert.deepEqual(announced, [guid(3)]);
+  assert.equal(notified.filter(n => n.baseline).every(n => n.ids.length === 0), true, "the first snapshot is the silent baseline");
+});
+
+test("the practice-order countdown still sits under the card's head", () => {
+  const fs = require("fs");
+  const path = require("path");
+  const script = fs.readFileSync(path.join(__dirname, "../../../src/Wasla.Web/wwwroot/js/orders/orders-demo-countdown.js"), "utf8");
+  assert.match(script, /var badge = card\.querySelector\("\[data-status-badge\]"\);/);
+  const h = boardHarness();
+  try {
+    const body = snapshot([guid(1)]);
+    body.orders[0].isDemo = true;
+    body.orders[0].status = "ReadyForPickup";
+    h.browser.renderSnapshot(body);
+    const card = h.host.querySelector("[data-wasla-demo-card]");
+    assert.equal(card.querySelector("[data-status-badge]").parentElement.className, "wasla-live-card__head");
   } finally { h.restore(); }
 });
 
-test("a Board preview shows whole product rows only and counts the rest as +N; the order keeps every item", () => {
-  const h = boardHarness(true, { getMessage: key => ({ boardItemsHidden: "+{0} more", boardItemsMore: "More in details" })[key] || key });
+test("List, Focus and the detail modal keep their own layout; only the Board has the summaries and the card's rules", () => {
+  const h = boardHarness(true, { liveDetailModal: { loadPanel: () => Promise.resolve(true) } });
   try {
-    const body = snapshot([guid(1)]);
-    body.orders[0].items = ["A", "B", "C", "D", "E", "F"].map(name => ({ productName: name, quantity: 1, notes: null }));
+    const body = snapshot([guid(1), guid(2), guid(3)]);
+    body.orders[1].status = "OnTheWay";
+    body.orders[2].status = "Delivered";
+    h.view("list");
     h.browser.renderSnapshot(body);
-    const card = h.card(guid(1));
-    const viewport = card.querySelector(".wasla-live-board-items__viewport");
-    const rows = card.querySelectorAll(".wasla-live-screen-card__item");
-    // Rows end at 20, 40, ... px; the preview ends at 70, so the fourth row is cut by its edge.
-    viewport.getBoundingClientRect = () => ({ top: 0, bottom: 70 });
-    rows.forEach((row, i) => { row.getBoundingClientRect = () => ({ top: i * 20, bottom: (i + 1) * 20 }); });
-    viewport.scrollHeight = 120;
-    viewport.clientHeight = 70;
+    assert.equal(h.host.querySelectorAll(".wasla-live-board").length, 0);
+    assert.equal(h.host.querySelectorAll(".wasla-live-summary-row").length, 0);
+    assert.equal(h.host.querySelectorAll("[data-board-summary-toggle]").length, 0);
+    assert.ok(h.host.querySelectorAll(".wasla-live-screen-card").every(row => row.getAttribute("data-live-layout") === "list"));
+    assert.equal(h.host.querySelectorAll(".wasla-live-screen-card").length, 3, "List keeps a row for every order");
+    h.view("focus");
     h.browser.renderSnapshot(body);
-
-    assert.deepEqual(rows.map(row => row.hasAttribute("data-board-clipped")), [false, false, false, true, true, true]);
-    assert.equal(card.querySelector(".wasla-live-board-items__more").textContent, "+3 more");
-    assert.equal(rows.length, 6, "every product stays in the card; only its preview is cut");
-
-    // Enough room again: nothing is hidden and the count goes away.
-    viewport.scrollHeight = 60;
-    viewport.clientHeight = 130;
-    viewport.getBoundingClientRect = () => ({ top: 0, bottom: 130 });
-    h.browser.renderSnapshot(body);
-    assert.deepEqual(rows.map(row => row.hasAttribute("data-board-clipped")), [false, false, false, false, false, false]);
-    assert.equal(card.querySelector(".wasla-live-board-items").classList.contains("has-item-overflow"), false);
+    assert.equal(h.host.querySelectorAll(".wasla-live-board").length, 0);
+    assert.equal(h.host.querySelectorAll(".wasla-live-summary-row").length, 0);
   } finally { h.restore(); }
+  for (const rule of cssRules(liveBoardSection()))
+    for (const other of ["wasla-live-groups", "wasla-live-list-row", "wasla-live-focus", "wasla-live-detail", ".modal"])
+      assert.equal(rule.selector.includes(other), false, other + " in " + rule.selector);
+});
+
+test("the Board's rules are logical (RTL-safe) and keep their colours in tokens for both themes", () => {
+  const section = liveBoardSection().replace(/\/\*[\s\S]*?\*\//g, "");
+  for (const physical of ["margin-left", "margin-right", "padding-left", "padding-right", "border-left", "border-right", "text-align: left", "text-align: right"])
+    assert.equal(section.includes(physical), false, physical);
+  assert.equal(/[\s{;](left|right|top|bottom)\s*:/.test(section), false, "inset and logical properties only");
+  // A fallback inside var() is allowed; a colour of its own is not.
+  const literal = cssRules(section).filter(r => /#[0-9a-f]{3,8}\b/i.test(r.body.replace(/var\([^()]*\)/g, "")));
+  assert.deepEqual(literal.map(r => r.selector), [], "colours come from the --lv-* tokens");
 });
 
 test("a List row shows up to five product lines; a longer order shows four and +N for the rest", () => {
@@ -3616,92 +3851,6 @@ test("a List row shows up to five product lines; a longer order shows four and +
   } finally { h.restore(); }
 });
 
-test("the product preview's 'more in details' line follows its own size as room inside the fixed card changes", () => {
-  const observed = new Set();
-  let callback = null;
-  const frames = [];
-  function ResizeObserver(fn) { callback = fn; }
-  ResizeObserver.prototype.observe = function (el) { observed.add(el); };
-  ResizeObserver.prototype.unobserve = function (el) { observed.delete(el); };
-  const h = boardHarness(true, { global: { ResizeObserver, requestAnimationFrame: fn => frames.push(fn) } });
-  try {
-    const body = snapshot([guid(1), guid(2)]);
-    h.browser.renderSnapshot(body);
-    const card = h.card(guid(1));
-    const viewport = card.querySelector(".wasla-live-board-items__viewport");
-    assert.equal(observed.has(viewport), true);
-    assert.equal(card.querySelector(".wasla-live-board-items").classList.contains("has-item-overflow"), false);
-
-    // The countdown appears above it: same card, smaller preview, now overflowing.
-    viewport.scrollHeight = 60;
-    viewport.clientHeight = 21;
-    callback([{ target: viewport }, { target: viewport }]);
-    assert.equal(frames.length, 1, "one re-check per frame");
-    frames.shift()();
-    assert.equal(card.querySelector(".wasla-live-board-items").classList.contains("has-item-overflow"), true);
-    assert.equal(card.querySelector(".wasla-live-screen-card__details").classList.contains("has-item-overflow"), true);
-
-    // It goes away again.
-    viewport.clientHeight = 80;
-    callback([{ target: viewport }]);
-    frames.shift()();
-    assert.equal(card.querySelector(".wasla-live-board-items").classList.contains("has-item-overflow"), false);
-
-    // A card that leaves is no longer observed.
-    h.browser.renderSnapshot(snapshot([guid(2)]));
-    assert.equal(observed.has(viewport), false);
-  } finally { h.restore(); }
-});
-
-test("the practice-order countdown fits inside the fixed card: no size of its own, no rule that grows the card", () => {
-  const css = boardCss();
-  const block = boardHeightBlock(css);
-  assert.match(block, new RegExp(CANONICAL_CARD.replace(/[.[\]"=]/g, "\\$&") + " \\.wasla-demo-countdown \\{\\s*margin-block: 0;\\s*\\}"));
-  const countdown = css.slice(css.indexOf("/* Practice-order countdown"));
-  assert.equal(SIZE_PROPERTY.test(cssRules(countdown).filter(r => r.selector === ".wasla-demo-countdown").map(r => r.body).join(";")), false);
-  assert.equal(/:has\(\[data-demo-countdown\]\)|:has\(\.wasla-demo-countdown\)/.test(css), false, "no card rule keyed on the countdown");
-  // It sits in the card's top region (after the status row), so it takes room from the preview, not from the card.
-  const fs = require("fs");
-  const path = require("path");
-  const script = fs.readFileSync(path.join(__dirname, "../../../src/Wasla.Web/wwwroot/js/orders/orders-demo-countdown.js"), "utf8");
-  assert.match(script, /var badge = card\.querySelector\("\[data-status-badge\]"\);/);
-});
-
-test("Board cards keep their fixed height on phones too; List, Focus and the detail modal are not given it", () => {
-  const rules = cssRules(boardCss());
-  const fixed = rules.filter(r => /(^|[;\s])block-size: var\(--wasla-live-board-card-block-size\)/.test(r.body));
-  assert.equal(fixed.length, 1);
-  assert.equal(fixed[0].media, "");
-  for (const other of ["wasla-live-groups", "wasla-live-group", "wasla-live-list-row", "wasla-live-focus", "wasla-live-detail", "modal", "orders-card-grid"])
-    assert.equal(fixed[0].selector.includes(other), false, other);
-  // No phone rule lets a long order grow its card again.
-  const phone = rules.filter(r => r.selector === CANONICAL_CARD && r.media === "@media (max-width: 767.98px)");
-  assert.equal(phone.length, 0);
-  assert.equal(/--wasla-live-board-card-min-block-size/.test(boardCss()), false);
-
-  const h = boardHarness(true, { liveDetailModal: { loadPanel: () => Promise.resolve(true) } });
-  try {
-    const body = snapshot([guid(1), guid(2)]);
-    body.orders[1].isDemo = true;
-    h.view("list");
-    h.browser.renderSnapshot(body);
-    assert.equal(h.host.querySelectorAll(".wasla-live-board").length, 0);
-    assert.ok(h.host.querySelectorAll(".wasla-live-screen-card").every(row => row.getAttribute("data-live-layout") === "list"));
-    h.view("focus");
-    h.browser.renderSnapshot(body);
-    h.browser.selectOrder(guid(2), true);
-    assert.equal(h.host.querySelectorAll(".wasla-live-board").length, 0, "the Focus detail card is outside any Board");
-    assert.ok(h.host.querySelector(".wasla-demo-focus-card"));
-  } finally { h.restore(); }
-});
-
-test("the Board sizing is logical (RTL-safe) and colour-free (dark mode keeps its tokens)", () => {
-  const block = boardHeightBlock(boardCss());
-  for (const physical of ["margin-left", "margin-right", "padding-left", "padding-right", "border-left", "border-right", "text-align: left", "text-align: right"])
-    assert.equal(block.includes(physical), false, physical);
-  assert.equal(/[\s{;](left|right|top|bottom|width|height|min-height|max-height)\s*:/.test(block.replace(/\/\*[\s\S]*?\*\//g, "")), false, "block-size and inline-size, not physical sizes");
-  assert.equal(/#[0-9a-f]{3,8}\b|rgba?\(|color\s*:|background/.test(block.replace(/\/\*[\s\S]*?\*\//g, "")), false, "no colours: light and dark keep the existing tokens");
-});
 
 test("WAS-125: the order time is the provider's placed time, and an order without one falls back to the import time", () => {
   assert.equal(store.orderTimeUtc({ placedAtUtc: "2026-09-23T07:00:00Z", receivedAtUtc: "2026-09-23T07:50:00Z" }), "2026-09-23T07:00:00Z");

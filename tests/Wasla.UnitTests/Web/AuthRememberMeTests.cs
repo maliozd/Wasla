@@ -396,7 +396,6 @@ public sealed class AuthRememberMeTests
             Guid tenantId,
             string email,
             TenantPasswordResetUrlFactory resetUrlFactory,
-            string? cultureName = null,
             CancellationToken ct = default) =>
             Task.FromResult(TenantPasswordResetRequestResult.UserNotFound());
 

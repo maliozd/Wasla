@@ -876,6 +876,9 @@ namespace Wasla.Infrastructure.Persistence.Central.Migrations
                         .HasMaxLength(20)
                         .HasColumnType("nvarchar(20)");
 
+                    b.Property<int?>("EmailLanguage")
+                        .HasColumnType("int");
+
                     b.Property<DateTime?>("ExpiresAtUtc")
                         .HasColumnType("datetime2");
 

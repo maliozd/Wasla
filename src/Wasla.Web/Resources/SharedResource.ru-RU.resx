@@ -591,6 +591,9 @@
   <data name="Orders.LiveDisplay.Subtitle" xml:space="preserve">
     <value>Следите за активными заказами во время работы.</value>
   </data>
+  <data name="Orders.LiveScreen.Late" xml:space="preserve">
+    <value>Задерживается</value>
+  </data>
   <data name="Orders.LiveScreen.ElapsedMinutes" xml:space="preserve">
     <value>{0} мин</value>
   </data>
@@ -1102,7 +1105,13 @@
     <value>Предварительный просмотр</value>
   </data>
   <data name="Notification.HighlightPreviewHelp" xml:space="preserve">
-    <value>Выбранный вами цвет выделения и анимация будут выглядеть следующим образом в новой строке заказа.</value>
+    <value>Выбранный вами цвет выделения и анимация будут выглядеть так на карточке нового заказа на доске.</value>
+  </data>
+  <data name="Notification.HighlightPreviewArrival" xml:space="preserve">
+    <value>При поступлении</value>
+  </data>
+  <data name="Notification.HighlightPreviewWaiting" xml:space="preserve">
+    <value>Пока ждёт подтверждения</value>
   </data>
   <data name="Notification.PreviewCustomer" xml:space="preserve">
     <value>Демо-клиент</value>
@@ -5650,4 +5659,19 @@
   <data name="PlatformMenu.Price.ReadFailed" xml:space="preserve"><value>Не удалось прочитать текущую цену с платформы; цена не отправлена. Повторите немного позже.</value></data>
   <data name="PlatformMenu.Price.Request" xml:space="preserve"><value>Запрошенная цена: {0} ({1})</value></data>
   <data name="PlatformMenu.Price.DialogBranchConnected" xml:space="preserve"><value>Подключённый филиал</value></data>
+  <data name="Settings.EmailLanguage.Title" xml:space="preserve">
+    <value>Язык писем</value>
+  </data>
+  <data name="Settings.EmailLanguage.Description" xml:space="preserve">
+    <value>Письма для сброса пароля и другие письма аккаунта приходят на этом языке. Язык панели не меняется.</value>
+  </data>
+  <data name="Settings.EmailLanguage.Label" xml:space="preserve">
+    <value>Язык</value>
+  </data>
+  <data name="Settings.EmailLanguage.NotSaved" xml:space="preserve">
+    <value>Вы ещё не сохранили выбор; письма приходят на турецком языке.</value>
+  </data>
+  <data name="Settings.EmailLanguage.Saved" xml:space="preserve">
+    <value>Язык писем сохранён.</value>
+  </data>
 </root>

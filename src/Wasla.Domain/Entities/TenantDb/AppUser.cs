@@ -29,6 +29,12 @@ public class AppUser : BaseEntity
     public bool IsActive { get; set; } = true;
 
     /// <summary>
+    /// The language this user's account emails are written in, chosen under Account Settings (WAS-300). A signup owner
+    /// starts with the language of the signup page. Null means none was saved; the emails are then in Turkish.
+    /// </summary>
+    public EmailLanguage? EmailLanguage { get; set; }
+
+    /// <summary>
     /// Replaced whenever the user's role, active state or password changes. A tenant session carries the value it was
     /// issued with and is rejected once the two differ. Never log or return this value.
     /// </summary>

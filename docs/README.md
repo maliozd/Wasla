@@ -38,7 +38,7 @@ Older files in this folder (`wasla-design-language-v1.md`, `orders-printjob-stat
 | [operations/address-reference-data.md](operations/address-reference-data.md) | Cities, districts and the pinned neighbourhood and street catalog: source, licence question, import rules, coverage, target import plan |
 | [operations/migrations.md](operations/migrations.md) | Central vs tenant EF |
 | [operations/deployment.md](operations/deployment.md) | Hosts, keys, config |
-| [operations/email.md](operations/email.md) | Email providers, the Support and Info sender profiles and which email uses which, SMTP configuration and its startup checks, Google Workspace SMTP, the manual real-delivery check |
+| [operations/email.md](operations/email.md) | Email providers, the language of each email (WAS-300), the Support, Info and International sender profiles and which email uses which, SMTP configuration and its startup checks, Google Workspace SMTP, the manual real-delivery check |
 | [operations/linux-vds-runbook.md](operations/linux-vds-runbook.md) | Single Ubuntu server: systemd units, Nginx, paths, SQL identities, first deployment, update, rollback, backups (`deploy/linux/`); the product floor release, rollback targets, restore hold and assignment reconciliation (WAS-236) |
 | [operations/observability.md](operations/observability.md) | Logs, trace id, health |
 | [operations/tenant-operations-center.md](operations/tenant-operations-center.md) | Central Admin tenant overview, list and per-tenant health |

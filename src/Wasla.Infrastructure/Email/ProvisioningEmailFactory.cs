@@ -1,15 +1,18 @@
-using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Wasla.Application.Abstractions.Email;
 using Wasla.Domain.Entities.Central;
+using Wasla.Domain.Enums;
 using Wasla.Infrastructure.Options;
 
 namespace Wasla.Infrastructure.Email;
 
+/// <summary>
+/// The panel ready (welcome) email, in the registration's email language (WAS-300): the UI language of the signup page,
+/// else Turkish. Subject, body and button share that language; the Arabic HTML is right to left.
+/// <see cref="EmailSenderSelection"/> picks the sender from the language.
+/// </summary>
 public sealed class ProvisioningEmailFactory
 {
-    private const string PanelReadySubject = "Wasla restoran paneliniz hazır";
-
     private readonly EmailTemplateRenderer _renderer;
     private readonly EmailOptions _options;
 
@@ -29,27 +32,33 @@ public sealed class ProvisioningEmailFactory
         var loginUrl = string.IsNullOrWhiteSpace(panelLoginUrl)
             ? $"https://{primaryDomain}/auth/login"
             : panelLoginUrl.Trim();
-        var fromName = EmailSenders.Resolve(_options, EmailSenderProfile.Info).FromName;
+        var language = EmailLanguages.Resolve(registration.EmailLanguage);
+        var code = EmailLanguages.Code(language);
+        var profile = EmailSenderSelection.ProfileFor(EmailPurpose.Information, language);
 
         var tokens = new Dictionary<string, string>(StringComparer.Ordinal)
         {
             ["OwnerFullName"] = ownerFullName,
             ["PrimaryDomain"] = primaryDomain,
             ["LoginUrl"] = loginUrl,
-            ["FromName"] = fromName
+            ["FromName"] = EmailSenders.Resolve(_options, profile).FromName
         };
-
-        var htmlBody = _renderer.Render("PanelReady.tr.html", tokens, htmlEncodeValues: true);
-        var textBody = _renderer.Render("PanelReady.tr.txt", tokens, htmlEncodeValues: false);
 
         return new EmailMessage
         {
             ToEmail = ownerEmail,
             ToName = ownerFullName,
-            Subject = PanelReadySubject,
-            HtmlBody = htmlBody,
-            TextBody = textBody,
-            SenderProfile = EmailSenderProfile.Info
+            Subject = PanelReadySubject(language),
+            HtmlBody = _renderer.Render($"PanelReady.{code}.html", tokens, htmlEncodeValues: true),
+            TextBody = _renderer.Render($"PanelReady.{code}.txt", tokens, htmlEncodeValues: false),
+            SenderProfile = profile
         };
     }
+
+    private static string PanelReadySubject(EmailLanguage language) => language switch
+    {
+        EmailLanguage.English => "Your Wasla restaurant panel is ready",
+        EmailLanguage.Arabic => "لوحة مطعمك في Wasla جاهزة",
+        _ => "Wasla restoran paneliniz hazır"
+    };
 }

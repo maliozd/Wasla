@@ -591,6 +591,9 @@
   <data name="Orders.LiveDisplay.Subtitle" xml:space="preserve">
     <value>تابع الطلبات النشطة أثناء التشغيل.</value>
   </data>
+  <data name="Orders.LiveScreen.Late" xml:space="preserve">
+    <value>متأخر</value>
+  </data>
   <data name="Orders.LiveScreen.ElapsedMinutes" xml:space="preserve">
     <value>{0} د</value>
   </data>
@@ -1102,7 +1105,13 @@
     <value>معاينة</value>
   </data>
   <data name="Notification.HighlightPreviewHelp" xml:space="preserve">
-    <value>سيظهر لون التمييز والحركة التي اخترتها بهذا الشكل على سطر الطلب الجديد.</value>
+    <value>سيظهر لون التمييز والحركة التي اخترتها بهذا الشكل على بطاقة الطلب الجديد في اللوحة.</value>
+  </data>
+  <data name="Notification.HighlightPreviewArrival" xml:space="preserve">
+    <value>عند وصوله</value>
+  </data>
+  <data name="Notification.HighlightPreviewWaiting" xml:space="preserve">
+    <value>أثناء انتظار الموافقة</value>
   </data>
   <data name="Notification.PreviewCustomer" xml:space="preserve">
     <value>عميل تجريبي</value>
@@ -5224,4 +5233,19 @@
   <data name="PlatformMenu.Price.ReadFailed" xml:space="preserve"><value>تعذرت قراءة السعر الحالي من المنصة؛ لم يُرسل أي سعر. حاول مجددًا بعد قليل.</value></data>
   <data name="PlatformMenu.Price.Request" xml:space="preserve"><value>السعر المطلوب: {0} ({1})</value></data>
   <data name="PlatformMenu.Price.DialogBranchConnected" xml:space="preserve"><value>الفرع المرتبط</value></data>
+  <data name="Settings.EmailLanguage.Title" xml:space="preserve">
+    <value>لغة البريد الإلكتروني</value>
+  </data>
+  <data name="Settings.EmailLanguage.Description" xml:space="preserve">
+    <value>تُرسل إليك رسائل إعادة تعيين كلمة المرور ورسائل الحساب بهذه اللغة. لا يغيّر ذلك لغة اللوحة.</value>
+  </data>
+  <data name="Settings.EmailLanguage.Label" xml:space="preserve">
+    <value>اللغة</value>
+  </data>
+  <data name="Settings.EmailLanguage.NotSaved" xml:space="preserve">
+    <value>لم تحفظ اختيارًا بعد؛ تُرسل رسائلك باللغة التركية.</value>
+  </data>
+  <data name="Settings.EmailLanguage.Saved" xml:space="preserve">
+    <value>تم حفظ لغة بريدك الإلكتروني.</value>
+  </data>
 </root>

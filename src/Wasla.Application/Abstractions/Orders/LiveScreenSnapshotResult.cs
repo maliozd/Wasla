@@ -167,4 +167,11 @@ public sealed record LiveScreenDemoAutomation(string Action, DateTime DueAtUtc, 
 public sealed record LiveScreenLineItemDto(
     string ProductName,
     int Quantity,
-    string? Notes);
+    string? Notes)
+{
+    /// <summary>
+    /// The names of the item's options in the provider's order (<c>OrderItemOrdering</c>), shown under the product on
+    /// the Board card. Names only: the surcharges stay in the order's details. Empty for an item without options.
+    /// </summary>
+    public IReadOnlyList<string> Options { get; init; } = [];
+}

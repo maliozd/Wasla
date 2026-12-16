@@ -591,6 +591,9 @@
   <data name="Orders.LiveDisplay.Subtitle" xml:space="preserve">
     <value>Aktif siparişleri operasyon sırasında takip edin.</value>
   </data>
+  <data name="Orders.LiveScreen.Late" xml:space="preserve">
+    <value>Gecikti</value>
+  </data>
   <data name="Orders.LiveScreen.ElapsedMinutes" xml:space="preserve">
     <value>{0} dk</value>
   </data>
@@ -1102,7 +1105,13 @@
     <value>Önizleme</value>
   </data>
   <data name="Notification.HighlightPreviewHelp" xml:space="preserve">
-    <value>Seçtiğiniz vurgu rengi ve animasyon yeni sipariş satırında böyle görünecek.</value>
+    <value>Seçtiğiniz vurgu rengi ve animasyon, Pano'daki yeni sipariş kartında böyle görünecek.</value>
+  </data>
+  <data name="Notification.HighlightPreviewArrival" xml:space="preserve">
+    <value>Geldiğinde</value>
+  </data>
+  <data name="Notification.HighlightPreviewWaiting" xml:space="preserve">
+    <value>Onay beklerken</value>
   </data>
   <data name="Notification.PreviewCustomer" xml:space="preserve">
     <value>Demo müşteri</value>
@@ -5224,4 +5233,19 @@
   <data name="PlatformMenu.Price.ReadFailed" xml:space="preserve"><value>Platformdan güncel fiyat okunamadı; fiyat gönderilmedi. Biraz sonra tekrar deneyin.</value></data>
   <data name="PlatformMenu.Price.Request" xml:space="preserve"><value>İstenen fiyat: {0} ({1})</value></data>
   <data name="PlatformMenu.Price.DialogBranchConnected" xml:space="preserve"><value>Bağlı şube</value></data>
+  <data name="Settings.EmailLanguage.Title" xml:space="preserve">
+    <value>E-posta dili</value>
+  </data>
+  <data name="Settings.EmailLanguage.Description" xml:space="preserve">
+    <value>Şifre sıfırlama ve hesap e-postalarınız bu dilde gönderilir. Panelin dilini değiştirmez.</value>
+  </data>
+  <data name="Settings.EmailLanguage.Label" xml:space="preserve">
+    <value>Dil</value>
+  </data>
+  <data name="Settings.EmailLanguage.NotSaved" xml:space="preserve">
+    <value>Henüz bir seçim kaydetmediniz; e-postalarınız Türkçe gönderilir.</value>
+  </data>
+  <data name="Settings.EmailLanguage.Saved" xml:space="preserve">
+    <value>E-posta diliniz kaydedildi.</value>
+  </data>
 </root>

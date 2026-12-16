@@ -1,3 +1,5 @@
+using Wasla.Domain.Enums;
+
 namespace Wasla.Application.Abstractions.Onboarding.RegistrationDrafts;
 
 /// <summary>
@@ -44,6 +46,8 @@ public interface IRegistrationDraftService
     /// requires a current proof for the owner's stored mobile phone. In one transaction it marks the draft submitted,
     /// stores the registration with the password hash, the verified E.164 phone and the verification time, and clears the
     /// draft's personal data. A draft yields at most one registration: a repeated submit returns the same one.
+    /// <paramref name="emailLanguage"/> is the email language of the submitting page's UI language (WAS-300); it is
+    /// stored on the registration as the owner's starting choice. Null stores none, and the owner's emails are Turkish.
     /// </summary>
-    Task<RegistrationDraftSubmitResult> SubmitAsync(Guid draftId, CancellationToken ct);
+    Task<RegistrationDraftSubmitResult> SubmitAsync(Guid draftId, EmailLanguage? emailLanguage, CancellationToken ct);
 }

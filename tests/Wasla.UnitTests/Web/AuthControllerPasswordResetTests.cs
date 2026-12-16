@@ -89,7 +89,7 @@ public sealed class AuthControllerPasswordResetTests
         var request = Assert.Single(queue.Queued);
         Assert.Equal(tenant.Id, request.TenantId);
         Assert.Equal("owner@example.test", request.Email);
-        Assert.Equal("ru-RU", request.CultureName);
+        // The page's language is not queued: the email's language comes from the account it goes to (WAS-300).
         Assert.Equal(
             "http://sushim.app.wasla.local:5200/auth/reset-password?token=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
             request.ResetUrlFactory(FakeTenantPasswordResetService.ValidRawToken));
@@ -408,7 +408,6 @@ public sealed class AuthControllerPasswordResetTests
             Guid tenantId,
             string email,
             TenantPasswordResetUrlFactory resetUrlFactory,
-            string? cultureName = null,
             CancellationToken ct = default)
         {
             LastRequestTenantId = tenantId;

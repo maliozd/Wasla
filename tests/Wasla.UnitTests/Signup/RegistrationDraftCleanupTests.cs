@@ -119,7 +119,7 @@ public sealed class RegistrationDraftCleanupTests : IDisposable
         var phone = Phone(service);
 
         Assert.Null(await drafts.GetAsync(draft.Id, Ct));
-        Assert.Equal(SignupErrorCodes.DraftMissing, (await drafts.SubmitAsync(draft.Id, Ct)).ErrorCode);
+        Assert.Equal(SignupErrorCodes.DraftMissing, (await drafts.SubmitAsync(draft.Id, null, Ct)).ErrorCode);
         Assert.Equal(SignupErrorCodes.DraftMissing, (await drafts.SavePlanAsync(draft.Id, new RegistrationPlanInput("Starter", "Monthly"), Ct)).ErrorCode);
         Assert.Equal(SignupErrorCodes.DraftMissing, (await phone.SendCodeAsync(draft.Id, CultureInfo.GetCultureInfo("tr-TR"), Ct)).ErrorCode);
         Assert.Equal(SignupErrorCodes.DraftMissing, (await phone.VerifyCodeAsync(draft.Id, "123456", Ct)).ErrorCode);
