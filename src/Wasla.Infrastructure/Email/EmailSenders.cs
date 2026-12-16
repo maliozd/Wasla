@@ -57,7 +57,8 @@ public sealed class EmailSenderIdentity
 /// </summary>
 public static class EmailSenders
 {
-    public static readonly IReadOnlyList<EmailSenderProfile> Profiles = [EmailSenderProfile.Support, EmailSenderProfile.Info];
+    public static readonly IReadOnlyList<EmailSenderProfile> Profiles =
+        [EmailSenderProfile.Support, EmailSenderProfile.Info, EmailSenderProfile.International];
 
     /// <summary>True once any <c>Email:Senders</c> value is set.</summary>
     public static bool AreConfigured(EmailOptions options)
@@ -105,6 +106,7 @@ public static class EmailSenders
         {
             EmailSenderProfile.Support => senders.Support ?? new EmailSenderOptions(),
             EmailSenderProfile.Info => senders.Info ?? new EmailSenderOptions(),
+            EmailSenderProfile.International => senders.International ?? new EmailSenderOptions(),
             _ => throw new ArgumentOutOfRangeException(nameof(profile), profile, "Unknown email sender profile.")
         };
     }

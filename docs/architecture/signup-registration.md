@@ -241,16 +241,18 @@ City, district, neighbourhood and street use one searchable list control (`signu
 
 ## Submit boundary
 
-`POST /signup/draft/submit` is the only way a signup creates a `PendingRegistration`, and it uses nothing from the request:
+`POST /signup/draft/submit` is the only way a signup creates a `PendingRegistration`. It uses nothing from the request except the page's UI language, which becomes the email language (step 5):
 
 1. The draft from the cookie; a submitted draft returns its registration.
 2. Every section saved (`Signup.Draft.Incomplete` with `missingSections`), the full validation of the stored values (`Signup.Draft.ValidationFailed`), a self-service plan, the panel address free and not reserved (`Signup.SlugUnavailable`).
 3. A current proof: the verified number equals the owner's stored mobile phone and is within the proof lifetime (`Signup.Phone.NotVerified`).
 4. The per-owner-email cap and `Signup.TooManyAttempts`, counted in the transaction of step 5 under the owner email's lock (WAS-99, [tenancy.md](tenancy.md#signup-abuse-limits)). A submit that does not get the lock within 5 seconds writes nothing and answers `Signup.ProvisioningFailed`.
-5. One transaction: a conditional update claims the draft (not yet submitted), the registration is inserted as `AwaitingPayment` with the 7-day validity, the password hash, `OwnerPhone` = the verified E.164 number and `OwnerPhoneVerifiedAtUtc`, and the draft's personal data is cleared. A concurrent second submit waits for the claim and then returns the same registration. A concurrent submit of another draft for the same owner email waits for the lock and then counts this one's registration.
+5. One transaction: a conditional update claims the draft (not yet submitted), the registration is inserted as `AwaitingPayment` with the 7-day validity, the password hash, `OwnerPhone` = the verified E.164 number and `OwnerPhoneVerifiedAtUtc`, and `EmailLanguage` = the email language of the request's UI culture (Turkish, English or Arabic; none for Russian, WAS-300), and the draft's personal data is cleared. A concurrent second submit waits for the claim and then returns the same registration. A concurrent submit of another draft for the same owner email waits for the lock and then counts this one's registration.
 6. The ownership cookie is granted, the draft cookie cleared, and the answer names `/signup/pending/{id}`.
 
 A missing price does not block the submit, as today ([billing.md](billing.md#plan-prices)).
+
+The registration's email language writes the panel ready email and becomes the owner account's starting email language at provisioning ([../operations/email.md](../operations/email.md#email-language)).
 
 To keep later work from bypassing verification, `IPendingRegistrationService` offers no way to create a registration: `PendingRegistrationService.CreateAsync` is internal to Infrastructure and only the draft submit calls it, with the stored hash and the verified phone. For WAS-149: start a checkout only for a registration with `OwnerPhoneVerifiedAtUtc` set (registrations created before WAS-192 have none), and add the idempotency identity, price pinning and consent, the atomic address reservation (the `Slug` index on `PendingRegistrations` is not unique; the submit's check is a read followed by an insert, as today) and the hosted payment form.
 

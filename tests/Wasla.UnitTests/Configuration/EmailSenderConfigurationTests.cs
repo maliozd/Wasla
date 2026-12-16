@@ -37,16 +37,19 @@ public sealed class EmailSenderConfigurationTests
         Assert.Equal("Wasla", options.Senders.Info.FromName);
         Assert.Equal("info@example.test", options.Senders.Info.SmtpUsername);
         Assert.Equal(InfoPassword, options.Senders.Info.SmtpPassword);
+        Assert.Equal("support@example.test", options.Senders.International.FromEmail);
+        Assert.Equal("Wasla Support", options.Senders.International.FromName);
         Assert.IsType<SmtpEmailSender>(provider.GetRequiredService<IEmailSender>());
     }
 
     [Fact]
-    public void SharedLogin_StartsAndSignsBothProfilesInWithIt()
+    public void SharedLogin_StartsAndSignsEveryProfileInWithIt()
     {
         using var provider = BuildEmailProvider(GoogleWorkspaceSharedLogin());
 
         var options = provider.GetRequiredService<IOptions<EmailOptions>>().Value;
 
+        Assert.Equal(3, EmailSenders.Profiles.Count);
         foreach (var profile in EmailSenders.Profiles)
         {
             var sender = EmailSenders.Resolve(options, profile);
@@ -68,6 +71,7 @@ public sealed class EmailSenderConfigurationTests
         var options = provider.GetRequiredService<IOptions<EmailOptions>>().Value;
 
         Assert.Equal("destek@example.test", EmailSenders.Resolve(options, EmailSenderProfile.Support).SmtpUsername);
+        Assert.Equal("destek@example.test", EmailSenders.Resolve(options, EmailSenderProfile.International).SmtpUsername);
         var info = EmailSenders.Resolve(options, EmailSenderProfile.Info);
         Assert.Equal("info@example.test", info.SmtpUsername);
         Assert.Equal(InfoPassword, info.SmtpPassword);
@@ -75,7 +79,7 @@ public sealed class EmailSenderConfigurationTests
     }
 
     [Fact]
-    public void SingleSender_WithoutSenders_StartsAsBefore_AndServesBothProfiles()
+    public void SingleSender_WithoutSenders_StartsAsBefore_AndServesEveryProfile()
     {
         using var provider = BuildEmailProvider(new()
         {
@@ -115,7 +119,35 @@ public sealed class EmailSenderConfigurationTests
 
         Assert.Contains("Email:Senders:Info:FromEmail is required", failure, StringComparison.Ordinal);
         Assert.Contains("Email:Senders:Info:FromName is required", failure, StringComparison.Ordinal);
+        Assert.Contains("Email:Senders:International:FromEmail is required", failure, StringComparison.Ordinal);
         Assert.DoesNotContain("Email:Senders:Support", failure, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void SupportAndInfoWithoutInternational_IsRefused_NamingItsKeys()
+    {
+        // The two-profile configuration of PR #218: English and Arabic emails would have no sender (WAS-300).
+        var failure = StartupFailure(GoogleWorkspaceSharedLogin(new()
+        {
+            ["Email:Senders:International:FromEmail"] = null,
+            ["Email:Senders:International:FromName"] = null
+        }));
+
+        Assert.Contains("Email:Senders:International:FromEmail is required once any Email:Senders value is set.", failure, StringComparison.Ordinal);
+        Assert.Contains("Email:Senders:International:FromName is required once any Email:Senders value is set.", failure, StringComparison.Ordinal);
+        Assert.DoesNotContain("Email:Senders:Support:", failure, StringComparison.Ordinal);
+        Assert.DoesNotContain("Email:Senders:Info:", failure, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("not-an-address")]
+    [InlineData("Wasla Support <support@example.test>")]
+    public void InternationalFromEmail_MustBeOneAddress(string value)
+    {
+        var failure = StartupFailure(GoogleWorkspaceSharedLogin(new() { ["Email:Senders:International:FromEmail"] = value }));
+
+        Assert.Contains("Email:Senders:International:FromEmail must be one email address", failure, StringComparison.Ordinal);
+        Assert.DoesNotContain(value, failure, StringComparison.Ordinal);
     }
 
     [Theory]
@@ -162,8 +194,8 @@ public sealed class EmailSenderConfigurationTests
 
         var failure = StartupFailure(values);
 
-        Assert.Contains("Email:SmtpUsername is required: Email:Senders:Support sets no SMTP login", failure, StringComparison.Ordinal);
-        Assert.Contains("Email:SmtpPassword is required: Email:Senders:Support sets no SMTP login", failure, StringComparison.Ordinal);
+        Assert.Contains("Email:SmtpUsername is required: Email:Senders:Support and Email:Senders:International set no SMTP login", failure, StringComparison.Ordinal);
+        Assert.Contains("Email:SmtpPassword is required: Email:Senders:Support and Email:Senders:International set no SMTP login", failure, StringComparison.Ordinal);
         Assert.DoesNotContain("Email:Senders:Info sets no", failure, StringComparison.Ordinal);
         Assert.DoesNotContain(InfoPassword, failure, StringComparison.Ordinal);
     }
@@ -189,7 +221,9 @@ public sealed class EmailSenderConfigurationTests
             ["Email:Senders:Support:FromEmail"] = "destek@example.test",
             ["Email:Senders:Support:FromName"] = "Wasla Destek",
             ["Email:Senders:Info:FromEmail"] = "info@example.test",
-            ["Email:Senders:Info:FromName"] = "Wasla"
+            ["Email:Senders:Info:FromName"] = "Wasla",
+            ["Email:Senders:International:FromEmail"] = "support@example.test",
+            ["Email:Senders:International:FromName"] = "Wasla Support"
         });
 
         Assert.IsType<LogEmailSender>(provider.GetRequiredService<IEmailSender>());
@@ -207,10 +241,11 @@ public sealed class EmailSenderConfigurationTests
 
         Assert.Contains("Email:Senders:Support:FromName is required", failure, StringComparison.Ordinal);
         Assert.Contains("Email:Senders:Info:FromEmail is required", failure, StringComparison.Ordinal);
+        Assert.Contains("Email:Senders:International:FromEmail is required", failure, StringComparison.Ordinal);
         Assert.DoesNotContain("SmtpUsername", failure, StringComparison.Ordinal);
     }
 
-    /// <summary>Google Workspace through smtp.gmail.com, port 587 and STARTTLS, both profiles on the shared login.</summary>
+    /// <summary>Google Workspace through smtp.gmail.com, port 587 and STARTTLS, all three profiles on the shared login.</summary>
     private static Dictionary<string, string?> GoogleWorkspaceSharedLogin(Dictionary<string, string?>? overrides = null)
     {
         var values = new Dictionary<string, string?>
@@ -224,7 +259,9 @@ public sealed class EmailSenderConfigurationTests
             ["Email:Senders:Support:FromEmail"] = "destek@example.test",
             ["Email:Senders:Support:FromName"] = "Wasla Destek",
             ["Email:Senders:Info:FromEmail"] = "info@example.test",
-            ["Email:Senders:Info:FromName"] = "Wasla"
+            ["Email:Senders:Info:FromName"] = "Wasla",
+            ["Email:Senders:International:FromEmail"] = "support@example.test",
+            ["Email:Senders:International:FromName"] = "Wasla Support"
         };
 
         foreach (var (key, value) in overrides ?? [])

@@ -21,6 +21,8 @@ public sealed class EmailSenderProfileTests
     private const string SharedPassword = "shared-app-password";
     private const string InfoLogin = "info@example.test";
     private const string InfoPassword = "info-app-password";
+    private const string InternationalLogin = "support@example.test";
+    private const string InternationalPassword = "support-app-password";
     private const string TeamRecipient = "team@example.test";
     private static readonly DateTime Now = new(2026, 12, 15, 10, 0, 0, DateTimeKind.Utc);
 
@@ -35,7 +37,7 @@ public sealed class EmailSenderProfileTests
             "owner@example.test",
             "Ayşe Kaya",
             "https://lezzet.app.wasla.local/auth/reset-password?token=test-token",
-            "tr-TR");
+            EmailLanguage.Turkish);
 
         Assert.Equal(EmailSenderProfile.Support, email.SenderProfile);
         Assert.EndsWith("Wasla Destek", email.TextBody.TrimEnd(), StringComparison.Ordinal);
@@ -94,6 +96,7 @@ public sealed class EmailSenderProfileTests
 
         await sender.SendAsync(Message(EmailSenderProfile.Support), TestContext.Current.CancellationToken);
         await sender.SendAsync(Message(EmailSenderProfile.Info), TestContext.Current.CancellationToken);
+        await sender.SendAsync(Message(EmailSenderProfile.International), TestContext.Current.CancellationToken);
 
         Assert.Collection(
             server.Received,
@@ -106,6 +109,11 @@ public sealed class EmailSenderProfileTests
             {
                 AssertFrom(info, "Wasla", "info@example.test");
                 AssertLogin(info, SharedLogin, SharedPassword);
+            },
+            international =>
+            {
+                AssertFrom(international, "Wasla Support", "support@example.test");
+                AssertLogin(international, SharedLogin, SharedPassword);
             });
     }
 
@@ -146,16 +154,20 @@ public sealed class EmailSenderProfileTests
         options.Senders.Support.SmtpPassword = SharedPassword;
         options.Senders.Info.SmtpUsername = InfoLogin;
         options.Senders.Info.SmtpPassword = InfoPassword;
+        options.Senders.International.SmtpUsername = InternationalLogin;
+        options.Senders.International.SmtpPassword = InternationalPassword;
         Assert.Empty(EmailOptionsValidator.SmtpFailures(options));
         var sender = Sender(options);
 
         await sender.SendAsync(Message(EmailSenderProfile.Support), TestContext.Current.CancellationToken);
         await sender.SendAsync(Message(EmailSenderProfile.Info), TestContext.Current.CancellationToken);
+        await sender.SendAsync(Message(EmailSenderProfile.International), TestContext.Current.CancellationToken);
 
         Assert.Collection(
             server.Received,
             support => AssertLogin(support, SharedLogin, SharedPassword),
-            info => AssertLogin(info, InfoLogin, InfoPassword));
+            info => AssertLogin(info, InfoLogin, InfoPassword),
+            international => AssertLogin(international, InternationalLogin, InternationalPassword));
     }
 
     [Fact]
@@ -284,7 +296,7 @@ public sealed class EmailSenderProfileTests
 
     // --- Helpers ------------------------------------------------------------------------------------
 
-    /// <summary>Both profiles, signing in with the shared login (one Workspace account that may send as both).</summary>
+    /// <summary>All three profiles, signing in with the shared login (one Workspace account that may send as each).</summary>
     private static EmailOptions SharedLoginOptions(int port = 587) => new()
     {
         Provider = "Smtp",
@@ -296,7 +308,8 @@ public sealed class EmailSenderProfileTests
         Senders = new EmailSendersOptions
         {
             Support = new EmailSenderOptions { FromEmail = "destek@example.test", FromName = "Wasla Destek" },
-            Info = new EmailSenderOptions { FromEmail = "info@example.test", FromName = "Wasla" }
+            Info = new EmailSenderOptions { FromEmail = "info@example.test", FromName = "Wasla" },
+            International = new EmailSenderOptions { FromEmail = "support@example.test", FromName = "Wasla Support" }
         }
     };
 

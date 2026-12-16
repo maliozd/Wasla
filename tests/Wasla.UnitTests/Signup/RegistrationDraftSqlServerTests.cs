@@ -278,7 +278,7 @@ public sealed class RegistrationDraftSqlServerTests : IClassFixture<SqlServerSig
         var slug = $"race{SentinelApplicant.NewToken()}".ToLowerInvariant();
         var draftId = await _db.VerifiedDraftAsync(mobile, slug);
 
-        var results = await RaceAsync(8, db => _db.Drafts(db).SubmitAsync(draftId, Ct));
+        var results = await RaceAsync(8, db => _db.Drafts(db).SubmitAsync(draftId, null, Ct));
 
         Assert.All(results, r => Assert.True(r.Succeeded, r.ErrorCode));
         var id = results[0].RegistrationId!.Value;
@@ -302,12 +302,12 @@ public sealed class RegistrationDraftSqlServerTests : IClassFixture<SqlServerSig
         await using var firstDb = _db.Open("FirstSubmit", pause);
         var firstSession = await SessionIdAsync(firstDb);
 
-        var first = Task.Run(() => _db.Drafts(firstDb).SubmitAsync(draftId, Ct), Ct);
+        var first = Task.Run(() => _db.Drafts(firstDb).SubmitAsync(draftId, null, Ct), Ct);
         await pause.Reached.WaitAsync(Deadline, Ct);
 
         // The first submit has claimed the draft and not inserted its registration yet.
         await using var secondDb = _db.Open("SecondSubmit");
-        var second = Task.Run(() => _db.Drafts(secondDb).SubmitAsync(draftId, Ct), Ct);
+        var second = Task.Run(() => _db.Drafts(secondDb).SubmitAsync(draftId, null, Ct), Ct);
         await WaitUntilBlockedByAsync(firstSession, second);
 
         pause.Resume();

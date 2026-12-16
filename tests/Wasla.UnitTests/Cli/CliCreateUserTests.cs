@@ -321,7 +321,8 @@ public sealed class CliCreateUserTests
                 SecurityStamp TEXT NOT NULL,
                 CreatedAt TEXT NOT NULL,
                 UpdatedAt TEXT NOT NULL,
-                LastLoginAt TEXT NULL
+                LastLoginAt TEXT NULL,
+                EmailLanguage INTEGER NULL
             );
 
             CREATE UNIQUE INDEX IX_AppUsers_Email ON AppUsers (Email);

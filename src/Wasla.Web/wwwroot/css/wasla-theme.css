@@ -2492,6 +2492,11 @@ body.wasla-orders-live-display .wasla-live-display-header {
   max-width: 32rem;
 }
 
+/* WAS-300: the signed-in user's email language under Account Settings. */
+.wasla-email-language-settings__form {
+  max-width: 32rem;
+}
+
 .wasla-restaurant-logo-frame {
   display: inline-flex;
   align-items: center;

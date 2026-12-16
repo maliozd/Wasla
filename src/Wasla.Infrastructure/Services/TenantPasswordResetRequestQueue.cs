@@ -136,7 +136,6 @@ public sealed class TenantPasswordResetEmailService : BackgroundService
                 request.TenantId,
                 request.Email,
                 request.ResetUrlFactory,
-                request.CultureName,
                 limit.Token);
         }
         catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
