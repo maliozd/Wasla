@@ -36,6 +36,10 @@
         <meta property="og:url" content="@canonicalUrl" />
         <meta property="og:locale" content="@culture.Replace('-', '_')" />
         <meta name="twitter:card" content="summary" />
+        @if (metadata.CanonicalPath == "/")
+        {
+            @await Html.PartialAsync("_OrganizationStructuredData")
+        }
     }
     else
     {

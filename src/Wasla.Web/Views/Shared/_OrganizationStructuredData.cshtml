@@ -1,0 +1,15 @@
+@using Microsoft.Extensions.Options
+@using Wasla.Infrastructure.Options
+@using Wasla.Web.Models.Marketing
+@using Wasla.Web.Routing
+@inject IOptions<TenantOnboardingOptions> Onboarding
+@inject IWebHostEnvironment Environment
+@* The homepage's schema.org Organization (name, canonical URL, logo, e-mail, Instagram), rendered by _PublicLayout on
+   the page whose canonical path is /. The JSON comes escaped from OrganizationStructuredData, so it is written raw. *@
+@{
+    var marketingDomain = Onboarding.Value.MarketingBaseDomain;
+    var json = OrganizationStructuredData.BuildJson(
+        PublicSiteUrls.BuildCanonicalUrl(Context.Request, Environment, marketingDomain, "/"),
+        PublicSiteUrls.BuildCanonicalUrl(Context.Request, Environment, marketingDomain, PublicSiteUrls.OrganizationLogoPath));
+}
+<script type="application/ld+json">@Html.Raw(json)</script>

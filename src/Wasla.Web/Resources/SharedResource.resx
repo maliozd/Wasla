@@ -2544,6 +2544,7 @@
   <data name="Admin.Ops.PrintBridge.Showing" xml:space="preserve"><value>{2} cihazdan {0}–{1} arası gösteriliyor</value></data>
   <data name="Marketing.ComingSoonPage.BecomePilot" xml:space="preserve"><value>Pilot restoran olun</value></data>
   <data name="Marketing.ComingSoonPage.ContactUs" xml:space="preserve"><value>Bize ulaşın</value></data>
+  <data name="Marketing.ComingSoonPage.MetaTitle" xml:space="preserve"><value>Wasla — Restoranlar için sipariş ve satış yazılımları | Çok yakında</value></data>
   <data name="Pilot.MetaTitle" xml:space="preserve"><value>Pilot restoran olun · Wasla</value></data>
   <data name="Pilot.MetaTitleWithErrors" xml:space="preserve"><value>Hata: Pilot restoran başvurusu · Wasla</value></data>
   <data name="Pilot.MetaTitleSent" xml:space="preserve"><value>Başvurunuz alındı · Wasla</value></data>

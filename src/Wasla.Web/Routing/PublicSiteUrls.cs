@@ -30,6 +30,15 @@ public static class PublicSiteUrls
     /// <summary>The privacy notice (KVKK Aydınlatma Metni) of the pilot application form.</summary>
     public const string PilotPrivacyNoticePath = "/pilot/privacy-notice";
 
+    /// <summary>The crawler rules of the marketing host (<c>SearchEngineController</c>).</summary>
+    public const string RobotsPath = "/robots.txt";
+
+    /// <summary>The sitemap of the marketing host (<c>SearchEngineController</c>).</summary>
+    public const string SitemapPath = "/sitemap.xml";
+
+    /// <summary>The 512 px PNG of the app icon, the logo named in the homepage's Organization structured data.</summary>
+    public const string OrganizationLogoPath = "/images/brand/wasla-app-icon-512.png";
+
     /// <summary>The published contact email address.</summary>
     public const string ContactEmail = "mehmetaliozdemir@wasla.tr";
 
