@@ -33,6 +33,19 @@
   --lv-ready: #2a2a28;
   --lv-ready-hover: #3d3d3a;
   --lv-ready-ink: #fff;
+  /* Board headings (B2): white, with the column's status colour as a 3 px line on top, and a grey count (an amber one
+     for New). Reject is outlined like Details, so the card's own tint shows through it. */
+  --lv-head-bg: var(--lv-surface);
+  --lv-head-line: 3px;
+  --lv-count-bg: #efefec;
+  --lv-count-ink: #1d1d1b;
+  --lv-count-new-bg: #f6e7c4;
+  --lv-count-new-ink: #6b4a00;
+  --lv-reject-bg: transparent;
+  --lv-reject-line: #d9d9d5;
+  --lv-reject-ink: #a3302b;
+  --lv-reject-hover-bg: color-mix(in srgb, #a3302b 8%, transparent);
+  --lv-reject-hover-line: color-mix(in srgb, #a3302b 45%, #d9d9d5);
   /* The New-order tones (--lv-new-pale, -edge, -strong and -ring) and the arrival effect's keyframes are in site.css:
      the notification settings preview shows them too. */
 }
@@ -359,28 +372,24 @@ body.wasla-orders-live-display .wasla-live-screen-page .wasla-live-display-heade
 .wasla-live-screen-page [data-order-status="Cancelled"],
 .wasla-live-screen-page [data-order-status="Failed"] { --lv-status: var(--wasla-status-completed, #6c757d); }
 
-/* Board column headers take the same status-tinted band as List groups and Focus queue groups. */
+/* Board column and summary headings (B2, Figma 2687:10436): white, with the column's status colour, the colour of its
+   cards' stripes, as a 3 px line on top. List groups and Focus queue groups keep their status-tinted band, and so does
+   the night palette (its bands below; --lv-head-line is 0 there). */
+.wasla-live-screen-page .wasla-live-board__column { --lv-head-status: var(--wasla-status-completed, #6c757d); }
+.wasla-live-screen-page .wasla-live-board__column[data-board-column="new"] { --lv-head-status: var(--wasla-status-new, #e0a800); }
+.wasla-live-screen-page .wasla-live-board__column[data-board-column="preparing"] { --lv-head-status: var(--wasla-status-preparing, #0d6efd); }
+.wasla-live-screen-page .wasla-live-board__column[data-board-column="ready"] { --lv-head-status: var(--wasla-status-ready, #198754); }
+.wasla-live-screen-page .wasla-live-board__column[data-board-column="on-the-way"] { --lv-head-status: var(--wasla-status-on-the-way, #6f42c1); }
+
 .wasla-live-screen-page .wasla-live-board__heading {
   min-height: 2.25rem;
   margin: 0 0 .625rem;
   padding: 0 .75rem;
+  border-block-start: var(--lv-head-line) solid var(--lv-head-status);
   border-radius: .5rem;
-  background: color-mix(in srgb, var(--wasla-status-completed) 12%, var(--lv-surface));
+  background: var(--lv-head-bg);
   font-size: .9375rem;
   font-weight: 700;
-}
-
-.wasla-live-screen-page .wasla-live-board__column[data-board-column="new"] .wasla-live-board__heading {
-  background: color-mix(in srgb, var(--wasla-status-new) 14%, var(--lv-surface));
-}
-.wasla-live-screen-page .wasla-live-board__column[data-board-column="preparing"] .wasla-live-board__heading {
-  background: color-mix(in srgb, var(--wasla-status-preparing) 12%, var(--lv-surface));
-}
-.wasla-live-screen-page .wasla-live-board__column[data-board-column="ready"] .wasla-live-board__heading {
-  background: color-mix(in srgb, var(--wasla-status-ready) 12%, var(--lv-surface));
-}
-.wasla-live-screen-page .wasla-live-board__column[data-board-column="on-the-way"] .wasla-live-board__heading {
-  background: color-mix(in srgb, var(--wasla-status-on-the-way) 12%, var(--lv-surface));
 }
 
 /* Every status heading (Board column, List group, Focus queue group) leads with its status icon instead of a dot. The
@@ -439,6 +448,15 @@ body.wasla-orders-live-display .wasla-live-screen-page .wasla-live-display-heade
   margin-inline-start: auto;
   background: var(--lv-surface);
   color: var(--wasla-text, #212529);
+}
+/* On the Board's white heading the count is a grey chip, amber for New. */
+.wasla-live-screen-page .wasla-live-board .wasla-live-board__count {
+  background: var(--lv-count-bg);
+  color: var(--lv-count-ink);
+}
+.wasla-live-screen-page .wasla-live-board [data-board-column="new"] .wasla-live-board__count {
+  background: var(--lv-count-new-bg);
+  color: var(--lv-count-new-ink);
 }
 
 /* ---------------------------------------------------------------------------------------------------------------
@@ -814,6 +832,18 @@ body.wasla-orders-live-display .wasla-live-screen-page .wasla-live-display-heade
   background: var(--lv-ready-hover);
   color: var(--lv-ready-ink);
 }
+/* Reject is outlined like Details: no fill of its own, a grey 1 px line and red text, so Approve stays the card's one
+   filled action. Dark mode keeps its soft red (the --lv-reject-* tokens in the dark block). */
+.wasla-live-screen-page .wasla-live-board .wasla-orders-actions .btn-outline-danger[data-order-action="reject"] {
+  border-color: var(--lv-reject-line);
+  background: var(--lv-reject-bg);
+  color: var(--lv-reject-ink);
+}
+.wasla-live-screen-page .wasla-live-board .wasla-orders-actions .btn-outline-danger[data-order-action="reject"]:hover {
+  border-color: var(--lv-reject-hover-line);
+  background: var(--lv-reject-hover-bg);
+  color: var(--lv-reject-ink);
+}
 
 /* Summaries: On the way and Completed, each a box with its heading (name, live count, open or closed) and one line per
    order. A line opens the order's details. */
@@ -867,14 +897,20 @@ body.wasla-orders-live-display .wasla-live-screen-page .wasla-live-display-heade
   background: color-mix(in srgb, var(--wasla-status-completed) 72%, var(--wasla-text, #212529));
 }
 .wasla-live-screen-page .wasla-live-board__toggle .wasla-live-board__count { margin-inline-start: auto; }
+/* The heading's chevron points down while the summary is closed and up while it is open (Figma 2687:10436), so it never
+   looks like a line's chevron, which points toward the reading direction's end and opens the order's details. Up and
+   down need no mirroring in Arabic. */
 .wasla-live-screen-page .wasla-live-board__chevron {
   flex: 0 0 auto;
+  color: var(--lv-ink-soft);
   font-size: .875rem;
   line-height: 1;
   transition: transform .15s ease;
 }
-.wasla-live-screen-page .wasla-live-board__toggle[aria-expanded="false"] .wasla-live-board__chevron { transform: rotate(-90deg); }
-html[dir="rtl"] .wasla-live-screen-page .wasla-live-board__toggle[aria-expanded="false"] .wasla-live-board__chevron { transform: rotate(90deg); }
+.wasla-live-screen-page .wasla-live-board__toggle[aria-expanded="true"] .wasla-live-board__chevron { transform: rotate(180deg); }
+@media (prefers-reduced-motion: reduce) {
+  .wasla-live-screen-page .wasla-live-board__chevron { transition: none; }
+}
 .wasla-live-screen-page .wasla-live-board__toggle:focus-visible {
   outline: 3px solid var(--bs-primary, #0d6efd);
   outline-offset: -3px;
@@ -1307,6 +1343,18 @@ html[dir="rtl"] .wasla-live-screen-page .wasla-live-board .wasla-live-screen-car
   --lv-ready: var(--wasla-action, #c2532b);
   --lv-ready-hover: var(--wasla-action-hover, #ae4824);
   --lv-ready-ink: #fff;
+  /* The night palette keeps its status bands (below) with no line on top, its counts on the card surface and the soft
+     red Reject. */
+  --lv-head-line: 0px;
+  --lv-count-bg: var(--color-surface, #171a21);
+  --lv-count-ink: var(--color-text, #f3f4f6);
+  --lv-count-new-bg: var(--color-surface, #171a21);
+  --lv-count-new-ink: var(--color-text, #f3f4f6);
+  --lv-reject-bg: var(--color-danger-soft);
+  --lv-reject-line: transparent;
+  --lv-reject-ink: var(--color-danger);
+  --lv-reject-hover-bg: var(--color-danger-soft);
+  --lv-reject-hover-line: transparent;
 }
 
 [data-bs-theme="dark"] .wasla-live-screen-page .wasla-live-board .wasla-live-board-items__more,
