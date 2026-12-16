@@ -91,6 +91,18 @@
     return document.querySelector(".modal.show:not(#ordersLiveDetailModal)");
   }
 
+  /** Laid out on the page: an element in a closed summary or a hidden list has no boxes and cannot take focus. */
+  function isShown(el) {
+    return !!el && el.isConnected && typeof el.getClientRects === "function" && el.getClientRects().length > 0;
+  }
+
+  /** The heading button of the closed Board summary that holds the element, when that button is on the page. */
+  function closedSummaryToggle(el) {
+    const column = el && el.closest ? el.closest("[data-board-column]") : null;
+    const toggle = column ? column.querySelector("[data-board-summary-toggle]") : null;
+    return toggle && toggle.getAttribute("aria-expanded") === "false" && isShown(toggle) ? toggle : null;
+  }
+
   function restoreDetailFocus() {
     const opener = returnFocus;
     returnFocus = null;
@@ -102,8 +114,12 @@
       return;
     }
     const host = document.getElementById("ordersLiveScreenHost");
+    // A live update may have replaced the opener (a changed order gets a new line or card): its button is found again.
     let target = opener && opener.isConnected ? opener : null;
     if (!target && opener && opener.getAttribute) target = detailButton(opener.getAttribute("data-order-detail"));
+    // The order may have moved into a closed summary (On the way to Completed): its line is not on the page, so focus
+    // goes to that summary's heading button.
+    if (target && !isShown(target)) target = closedSummaryToggle(target);
     if (!target) target = host;
     if (target && typeof target.focus === "function") target.focus({ preventScroll: true });
   }

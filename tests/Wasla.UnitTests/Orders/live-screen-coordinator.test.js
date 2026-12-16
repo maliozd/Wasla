@@ -3744,7 +3744,7 @@ test("the notification settings preview shows the Board's New card: the same ton
   }
 });
 
-test("an order is announced once: not at first load, not on a repeated read, a reconnect or a duplicate live event", async () => {
+test("a new order is announced once: the first snapshot is the silent baseline, and repeated reads of the same orders announce nothing", async () => {
   const fetches = deferredFetch();
   const notified = [];
   const c = store.createRefreshCoordinator({

@@ -1,5 +1,7 @@
 ﻿using System.Text.Json;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Wasla.Application.Abstractions.Realtime;
 using Wasla.Domain.Entities.TenantDb;
 using Wasla.Domain.Enums;
 using Wasla.Infrastructure.Persistence.Tenant;
@@ -163,6 +165,50 @@ public sealed class LiveScreenBoardBrowserTests : IAsyncLifetime
         Assert.Equal("false", closed.GetProperty("expanded").GetString());
         Assert.NotEqual("", closed.GetProperty("count").GetString());
         Assert.Equal(0, closed.GetProperty("visibleRows").GetInt32());
+    }
+
+    [Fact]
+    public async Task ADetailClosedAfterALiveUpdateDeliveredItsOrder_ReturnsFocusToTheClosedSummarysHeading_OrToTheLineOnThePage()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var browser = await BrowserAsync("tr-TR", 1440, 900, "light", ct);
+        await LoadAsync(browser, ct);
+        const string completedToggle = "[data-board-summary-toggle=\"completed\"]";
+        Assert.Equal("false", await browser.EvaluateAsync<string>($"document.querySelector('{completedToggle}').getAttribute('aria-expanded')", ct));
+
+        // Completed closed: the keyboard opens an On the way order's details, a live update delivers the order while
+        // they are open, and Escape takes focus to Completed's heading button, not to the line hidden in it.
+        var id = LiveScreenBoardSeed.OnTheWayId;
+        await OpenDetailWithKeyboardAsync(browser, id, ct);
+        await DeliverAndAnnounceAsync(id, ct);
+        Assert.True(await browser.WaitForAsync(
+            $"!!document.querySelector('[data-board-column=\"completed\"] [data-order-detail=\"{id}\"]') && !!document.querySelector('#ordersLiveDetailModal.show')",
+            TimeSpan.FromSeconds(15), ct), (_host.ServerErrors ?? "") + " The live update did not move the order into Completed while its details were open.");
+        await browser.PressKeyAsync("Escape", shift: false, ct);
+        Assert.True(await browser.WaitForAsync(
+            $"!document.querySelector('.modal.show, .modal-backdrop') && document.activeElement === document.querySelector('{completedToggle}')",
+            TimeSpan.FromSeconds(5), ct),
+            "Focus did not return to Completed's heading button: " + await browser.EvaluateAsync<string>(FocusedElement, ct));
+        Assert.True(await browser.EvaluateAsync<bool>("document.activeElement.getClientRects().length > 0", ct), "The focused element is not on the page.");
+        await SaveScreenshotAsync(browser, "detail-focus-closed-completed-1440", ct);
+
+        // Enter on the heading opens Completed. With it open, the next delivered order's line is on the page, and Escape
+        // returns focus to that line.
+        await browser.PressKeyAsync("Enter", shift: false, ct);
+        Assert.True(await browser.WaitForAsync(
+            $"document.querySelector('{completedToggle}').getAttribute('aria-expanded') === 'true' && document.querySelector('[data-board-column=\"completed\"] [data-order-detail=\"{id}\"]').getClientRects().length > 0",
+            TimeSpan.FromSeconds(5), ct), "Enter on the heading button did not open Completed.");
+        var next = LiveScreenBoardSeed.OnTheWaySecondId;
+        await OpenDetailWithKeyboardAsync(browser, next, ct);
+        await DeliverAndAnnounceAsync(next, ct);
+        Assert.True(await browser.WaitForAsync(
+            $"!!document.querySelector('[data-board-column=\"completed\"] [data-order-detail=\"{next}\"]') && !!document.querySelector('#ordersLiveDetailModal.show')",
+            TimeSpan.FromSeconds(15), ct), (_host.ServerErrors ?? "") + " The live update did not move the second order into Completed.");
+        await browser.PressKeyAsync("Escape", shift: false, ct);
+        Assert.True(await browser.WaitForAsync(
+            $"(() => {{ const line = document.querySelector('[data-board-column=\"completed\"] [data-order-detail=\"{next}\"]'); return !document.querySelector('.modal.show, .modal-backdrop') && document.activeElement === line && line.getClientRects().length > 0; }})()",
+            TimeSpan.FromSeconds(5), ct),
+            "Focus did not return to the delivered order's line in the open Completed summary: " + await browser.EvaluateAsync<string>(FocusedElement, ct));
     }
 
     [Fact]
@@ -420,6 +466,38 @@ public sealed class LiveScreenBoardBrowserTests : IAsyncLifetime
         await Task.Delay(400, ct);
     }
 
+    private const string FocusedElement =
+        "(() => { const e = document.activeElement; return e ? e.tagName + ' ' + (e.className || '') + ' ' + (e.getAttribute('data-order-detail') || e.getAttribute('data-board-summary-toggle') || '') + ' shown=' + (e.getClientRects().length > 0) : 'none'; })()";
+
+    /// <summary>Opens an On the way order's details from its summary line with Enter, and waits for them.</summary>
+    private async Task OpenDetailWithKeyboardAsync(HeadlessChromium browser, Guid id, CancellationToken ct)
+    {
+        await browser.EvaluateAsync<bool>($"(() => {{ document.querySelector('[data-board-column=\"on-the-way\"] [data-order-detail=\"{id}\"]').focus(); return true; }})()", ct);
+        await browser.PressKeyAsync("Enter", shift: false, ct);
+        Assert.True(await browser.WaitForAsync(
+            $"!!document.querySelector('#ordersLiveDetailModal.show .wasla-live-detail[data-order-id=\"{id}\"]')", TimeSpan.FromSeconds(10), ct),
+            (_host.ServerErrors ?? "") + " The summary line did not open the order's details.");
+        // Bootstrap ignores Escape until the dialog's opening transition has finished.
+        await Task.Delay(350, ct);
+    }
+
+    /// <summary>Stores the order as delivered and announces it at its new version, as synchronization does after its save.</summary>
+    private async Task DeliverAndAnnounceAsync(Guid id, CancellationToken ct)
+    {
+        long version;
+        await using (var db = await _host.Services.GetRequiredService<ITenantDbContextFactory>().CreateAsync(TenantVisualWebHost.TenantId, ct))
+        {
+            var order = await db.Orders.SingleAsync(o => o.Id == id, ct);
+            order.InternalStatus = OrderStatus.Delivered;
+            order.PlatformStatus = nameof(OrderStatus.Delivered);
+            order.DeliveredAt = DateTime.UtcNow;
+            order.ChangeVersion += 1;
+            await db.SaveChangesAsync(ct);
+            version = order.ChangeVersion;
+        }
+        await _host.Services.GetRequiredService<ITenantChangeNotifier>().NotifyAsync(TenantVisualWebHost.TenantId, new OrderChanged(id, version), ct);
+    }
+
     private async Task<Guid> AddNewOrderAsync(CancellationToken ct)
     {
         var id = Guid.NewGuid();
@@ -450,6 +528,7 @@ internal static class LiveScreenBoardSeed
     public static readonly Guid CappedItemsId = Guid.Parse("83000000-0000-4000-8000-0000000000b3");
     public static readonly Guid ManyItemsPreparingId = Guid.Parse("83000000-0000-4000-8000-0000000000c2");
     public static readonly Guid OnTheWayId = Guid.Parse("83000000-0000-4000-8000-0000000000e2");
+    public static readonly Guid OnTheWaySecondId = Guid.Parse("83000000-0000-4000-8000-0000000000e1");
 
     private const string LongNote = "Kapıda zil çalmayın, bebek uyuyor. Lütfen telefonla arayın; 3. kattayız, asansör çalışmıyor. Poşetleri kapının önüne bırakabilirsiniz.";
     private const string LongDish = "Karışık Izgara Tabağı (Adana, Kuzu Şiş, Tavuk Kanat)";
@@ -486,7 +565,7 @@ internal static class LiveScreenBoardSeed
             Order(Guid.Parse("83000000-0000-4000-8000-0000000000d3"), FoodPlatform.GetirYemek, "GY-77425", OrderStatus.ReadyForPickup, now.AddMinutes(-25), null, 385m,
                 Item("Karnıyarık", 1), Item("Cacık", 1)),
 
-            Order(Guid.Parse("83000000-0000-4000-8000-0000000000e1"), FoodPlatform.TrendyolYemek, "TG-48190", OrderStatus.OnTheWay, now.AddMinutes(-31), null, 430m,
+            Order(OnTheWaySecondId, FoodPlatform.TrendyolYemek, "TG-48190", OrderStatus.OnTheWay, now.AddMinutes(-31), null, 430m,
                 Item("Tavuk Kanat", 1), Item("Ayran", 1)),
             Order(OnTheWayId, FoodPlatform.Yemeksepeti, "YS-50890", OrderStatus.OnTheWay, now.AddMinutes(-36), null, 607m,
                 Item("Kuzu Şiş", 1, null, "Ekstra pilav"), Item("Bulgur Pilavı", 1), Item("Şalgam", 1)),
