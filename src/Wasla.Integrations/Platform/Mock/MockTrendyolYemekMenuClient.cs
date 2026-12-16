@@ -9,18 +9,26 @@ namespace Wasla.Integrations.Platform.Mock;
 /// ingredients. Each product's sale status is kept in memory per connection and store, so a read after a write returns
 /// the written status; the offal soups start passive, every other entry active. It sends nothing and resolves no
 /// credentials. A write succeeds for a product of the menu and is rejected for any other id.
+/// <para>
+/// It is also the mock price client (WAS-295): a price write for a product of the menu is accepted with a new request id
+/// and applied at once, so its request reads completed with the item succeeded and the next menu read shows the price.
+/// A price write for any other id is accepted too, and its request reports the item failed, as the provider refuses an
+/// item in its queue. One instance serves both interfaces, so the menu read shows the written price.
+/// </para>
 /// </summary>
 /// <remarks>
 /// The state lives in this process only: Web and Worker each keep their own, and a restart restores the starting
 /// statuses. Mock tests do not prove the provider contract.
 /// </remarks>
-public sealed class MockTrendyolYemekMenuClient : IPlatformMenuClient
+public sealed class MockTrendyolYemekMenuClient : IPlatformMenuClient, IPlatformProductPriceClient
 {
     private static readonly PlatformMenu BaseMenu = BuildMenu();
 
     private static readonly IReadOnlySet<string> ProductIds = BaseMenu.Products.Select(p => p.Id).ToHashSet(StringComparer.Ordinal);
 
     private readonly ConcurrentDictionary<MockStoreKey, ConcurrentDictionary<string, PlatformSaleStatus>> _statuses = new();
+    private readonly ConcurrentDictionary<MockStoreKey, ConcurrentDictionary<string, decimal>> _prices = new();
+    private readonly ConcurrentDictionary<string, (MockStoreKey Store, string ProductId, bool Applied)> _priceRequests = new(StringComparer.Ordinal);
 
     public ProviderPlatform Platform => ProviderPlatform.TrendyolYemek;
 
@@ -29,11 +37,14 @@ public sealed class MockTrendyolYemekMenuClient : IPlatformMenuClient
         var key = MockStoreKey.For(connection, Platform);
         ct.ThrowIfCancellationRequested();
 
-        if (!_statuses.TryGetValue(key, out var written) || written.IsEmpty)
+        var written = _statuses.GetValueOrDefault(key);
+        var prices = _prices.GetValueOrDefault(key);
+        if ((written is null || written.IsEmpty) && (prices is null || prices.IsEmpty))
             return Task.FromResult(PlatformCallResult<PlatformMenu>.Success(BaseMenu));
 
         var products = BaseMenu.Products
-            .Select(p => written.TryGetValue(p.Id, out var status) ? p with { Status = status } : p)
+            .Select(p => written is not null && written.TryGetValue(p.Id, out var status) ? p with { Status = status } : p)
+            .Select(p => prices is not null && prices.TryGetValue(p.Id, out var price) ? p with { Price = price } : p)
             .ToList();
         return Task.FromResult(PlatformCallResult<PlatformMenu>.Success(BaseMenu with { Products = products }));
     }
@@ -55,6 +66,48 @@ public sealed class MockTrendyolYemekMenuClient : IPlatformMenuClient
 
         _statuses.GetOrAdd(key, _ => new ConcurrentDictionary<string, PlatformSaleStatus>(StringComparer.Ordinal))[productId] = status;
         return Task.FromResult(PlatformCallResult.Success());
+    }
+
+    public Task<PlatformPriceSubmission> SubmitProductPriceAsync(
+        ProviderConnectionContext connection,
+        string productId,
+        decimal price,
+        CancellationToken ct)
+    {
+        var key = MockStoreKey.For(connection, Platform);
+        ArgumentException.ThrowIfNullOrWhiteSpace(productId);
+        if (price <= 0m || decimal.Round(price, 2) != price)
+            throw new ArgumentOutOfRangeException(nameof(price), price, "A price must be greater than 0 with at most two decimals.");
+        ct.ThrowIfCancellationRequested();
+
+        var requestId = $"mock-price-{Guid.NewGuid():N}";
+        var applied = ProductIds.Contains(productId);
+        if (applied)
+            _prices.GetOrAdd(key, _ => new ConcurrentDictionary<string, decimal>(StringComparer.Ordinal))[productId] = price;
+        _priceRequests[requestId] = (key, productId, applied);
+        return Task.FromResult(new PlatformPriceSubmission(PlatformCallResult.Success(200), requestId));
+    }
+
+    public Task<PlatformCallResult<PlatformPriceRequestState>> ReadPriceRequestAsync(
+        ProviderConnectionContext connection,
+        string requestId,
+        string productId,
+        CancellationToken ct)
+    {
+        var key = MockStoreKey.For(connection, Platform);
+        ArgumentException.ThrowIfNullOrWhiteSpace(requestId);
+        ArgumentException.ThrowIfNullOrWhiteSpace(productId);
+        ct.ThrowIfCancellationRequested();
+
+        // An unknown request, or one of another store, reads as the provider's 404 for an id it does not know.
+        if (!_priceRequests.TryGetValue(requestId, out var request) || request.Store != key)
+            return Task.FromResult(PlatformCallResult<PlatformPriceRequestState>.Failed(PlatformCallOutcome.Rejected, PlatformCallFailure.Status, 404));
+
+        var item = !string.Equals(request.ProductId, productId, StringComparison.Ordinal)
+            ? PlatformPriceItemOutcome.Missing
+            : request.Applied ? PlatformPriceItemOutcome.Succeeded : PlatformPriceItemOutcome.Failed;
+        return Task.FromResult(PlatformCallResult<PlatformPriceRequestState>.Success(
+            new PlatformPriceRequestState(PlatformPriceRequestProgress.Completed, item, item == PlatformPriceItemOutcome.Failed ? 1 : 0)));
     }
 
     private static PlatformMenu BuildMenu()
@@ -91,7 +144,9 @@ public sealed class MockTrendyolYemekMenuClient : IPlatformMenuClient
                 x.Product.Name,
                 x.Product.Tags.Has(MockFoodTag.Offal) ? PlatformSaleStatus.Passive : PlatformSaleStatus.Active,
                 x.Product.Course == MockCourse.Salad ? saladIngredientIds : [],
-                groupIds.Contains(GroupId(x.Product.Modifiers)) ? [GroupId(x.Product.Modifiers)] : []))
+                groupIds.Contains(GroupId(x.Product.Modifiers)) ? [GroupId(x.Product.Modifiers)] : [],
+                // The demo menu's price, as the real client passes the platform's selling price.
+                Price: x.Product.Price))
             .ToList();
 
         var sections = Enum.GetValues<MockCourse>()

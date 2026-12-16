@@ -20,7 +20,7 @@ namespace Wasla.Infrastructure.PlatformManagement;
 /// write"). Order sync state (<c>ConsecutiveFailures</c>, <c>CircuitOpenUntil</c>, <c>SyncLog</c>) is never touched;
 /// failures are written as <see cref="IntegrationError"/> rows with dotted keys only.
 /// </summary>
-public sealed class PlatformCommandService : IPlatformCommandService
+public sealed partial class PlatformCommandService : IPlatformCommandService, IPlatformProductPriceCommandService
 {
     private readonly IPlatformManagementGate _gate;
     private readonly ITenantDbContextFactory _dbFactory;
@@ -36,11 +36,12 @@ public sealed class PlatformCommandService : IPlatformCommandService
         IEnumerable<IPlatformMenuClient> menuClients,
         ISecretManager secretManager,
         TimeProvider time,
-        ILogger<PlatformCommandService> logger)
+        ILogger<PlatformCommandService> logger,
+        IEnumerable<IPlatformProductPriceClient>? priceClients = null)
     {
         _gate = gate;
         _dbFactory = dbFactory;
-        _reader = new PlatformTargetReader(storeClients, menuClients);
+        _reader = new PlatformTargetReader(storeClients, menuClients, priceClients);
         _secretManager = secretManager;
         _time = time;
         _logger = logger;
@@ -704,7 +705,8 @@ public sealed class PlatformCommandService : IPlatformCommandService
                 command.ConnectionId,
                 command.TargetKind,
                 command.ProviderTargetId,
-                command.TargetStatus,
+                // A status command always has one (CK_PlatformCommands_Target); price commands have their own result.
+                command.TargetStatus!.Value,
                 command.Status,
                 command.Outcome,
                 command.ReadBackStatus,

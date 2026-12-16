@@ -8,7 +8,7 @@ namespace Wasla.Infrastructure.PlatformManagement;
 /// connection does, so the next menu read after any command asks the provider. It also clears after a refusal or a
 /// failure: a command that ended without an answer may still have changed the provider.
 /// </summary>
-public sealed class MenuCacheClearingPlatformCommandService : IPlatformCommandService
+public sealed class MenuCacheClearingPlatformCommandService : IPlatformCommandService, IPlatformProductPriceCommandService
 {
     private readonly PlatformCommandService _inner;
     private readonly PlatformMenuReadCache _cache;
@@ -25,6 +25,20 @@ public sealed class MenuCacheClearingPlatformCommandService : IPlatformCommandSe
         try
         {
             return await _inner.SetBranchStatusAsync(request, ct).ConfigureAwait(false);
+        }
+        finally
+        {
+            _cache.Invalidate(request.TenantId, request.ConnectionId);
+        }
+    }
+
+    /// <summary>A price command (WAS-295) clears the entry too: the next menu read asks the provider for the price.</summary>
+    public async Task<PlatformPriceCommandResult> SetProductPriceAsync(PlatformProductPriceCommandRequest request, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        try
+        {
+            return await _inner.SetProductPriceAsync(request, ct).ConfigureAwait(false);
         }
         finally
         {

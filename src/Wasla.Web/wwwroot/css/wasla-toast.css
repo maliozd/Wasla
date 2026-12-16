@@ -235,7 +235,7 @@ body.wasla-tenant.wasla-app .wasla-toast__close:hover {
 }
 
 [data-bs-theme="dark"] body.wasla-tenant.wasla-app .wasla-toast__close {
-  color: #f8fafc;
+  color: var(--color-text);
   background: rgba(255, 255, 255, 0.08);
 }
 

@@ -195,7 +195,10 @@ public sealed class TenantLastLoginTests : IDisposable
         var earlier = LoginTime.AddDays(-2);
         var never = await SeedUserAsync(_tenantA, "never@example.test");
         var seen = await SeedUserAsync(_tenantA, "seen@example.test", lastLoginAt: earlier);
-        var api = new ApiAuthController(new FixedTenant(_tenantA), new AuthValidationService(_tenants));
+        var api = new ApiAuthController(new FixedTenant(_tenantA), new AuthValidationService(_tenants), new PermissiveAccountBackoff())
+        {
+            ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() }
+        };
 
         var first = await api.Validate(new LoginRequest { Email = never.Email, Password = Password }, Ct);
         var second = await api.Validate(new LoginRequest { Email = seen.Email, Password = Password }, Ct);
@@ -408,10 +411,12 @@ public sealed class TenantLastLoginTests : IDisposable
         var controller = new TenantAuthController(
             new FixedTenant(tenantId),
             new AuthValidationService(_tenants),
+            new PermissiveAccountBackoff(),
             recorder,
             new InMemoryTenantSessionRegistry(),
             tokens,
             new UnusedPasswordReset(),
+            new RecordingPasswordResetRequestQueue(),
             new Wasla.UnitTests.Web.DashboardLandingPages(),
             new DevelopmentEnvironment(),
             new KeyLocalizer())
@@ -559,7 +564,6 @@ public sealed class TenantLastLoginTests : IDisposable
             Guid tenantId,
             string email,
             TenantPasswordResetUrlFactory resetUrlFactory,
-            string? cultureName = null,
             CancellationToken ct = default) => throw new NotSupportedException();
 
         public Task<TenantPasswordResetResult> ResetPasswordAsync(
@@ -641,7 +645,7 @@ public sealed class TenantLastLoginTests : IDisposable
                         IsActive INTEGER NOT NULL,
                         SecurityStamp TEXT NOT NULL,
                         CreatedAt TEXT NOT NULL,
-                        UpdatedAt TEXT NOT NULL{(_oldSchema.Contains(tenantId) ? "" : ",\n    LastLoginAt TEXT NULL")}
+                        UpdatedAt TEXT NOT NULL{(_oldSchema.Contains(tenantId) ? "" : ",\n    LastLoginAt TEXT NULL,\n    EmailLanguage INTEGER NULL")}
                     );
                     CREATE UNIQUE INDEX IX_AppUsers_Email ON AppUsers (Email);
                     """;

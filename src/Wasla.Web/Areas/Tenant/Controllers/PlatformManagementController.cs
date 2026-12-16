@@ -23,11 +23,13 @@ public sealed class PlatformManagementController : BaseController
 {
     private readonly ICurrentTenantService _currentTenant;
     private readonly IPlatformBranchQuery _branches;
+    private readonly IAuthorizationService _authorization;
 
-    public PlatformManagementController(ICurrentTenantService currentTenant, IPlatformBranchQuery branches)
+    public PlatformManagementController(ICurrentTenantService currentTenant, IPlatformBranchQuery branches, IAuthorizationService authorization)
     {
         _currentTenant = currentTenant;
         _branches = branches;
+        _authorization = authorization;
     }
 
     [HttpGet("")]
@@ -39,8 +41,13 @@ public sealed class PlatformManagementController : BaseController
         var list = await _branches.ListConnectionsAsync(tenant.Id, ct);
         if (!list.Available) return NotFound();
 
+        // The link to the connections page is offered only to whom that page admits (Owner); Manager manages branches
+        // and menus but not connections.
+        var canManageConnections = (await _authorization.AuthorizeAsync(User, TenantPolicies.CanManageTenantSettings)).Succeeded;
+
         return View(new PlatformManagementIndexViewModel
         {
+            CanManagePlatformConnections = canManageConnections,
             Connections = list.Connections
                 .Select(c => new PlatformManagementConnectionViewModel
                 {

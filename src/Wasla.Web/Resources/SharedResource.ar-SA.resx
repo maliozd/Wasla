@@ -591,6 +591,9 @@
   <data name="Orders.LiveDisplay.Subtitle" xml:space="preserve">
     <value>تابع الطلبات النشطة أثناء التشغيل.</value>
   </data>
+  <data name="Orders.LiveScreen.Late" xml:space="preserve">
+    <value>متأخر</value>
+  </data>
   <data name="Orders.LiveScreen.ElapsedMinutes" xml:space="preserve">
     <value>{0} د</value>
   </data>
@@ -1102,7 +1105,13 @@
     <value>معاينة</value>
   </data>
   <data name="Notification.HighlightPreviewHelp" xml:space="preserve">
-    <value>سيظهر لون التمييز والحركة التي اخترتها بهذا الشكل على سطر الطلب الجديد.</value>
+    <value>سيظهر لون التمييز والحركة التي اخترتها بهذا الشكل على بطاقة الطلب الجديد في اللوحة.</value>
+  </data>
+  <data name="Notification.HighlightPreviewArrival" xml:space="preserve">
+    <value>عند وصوله</value>
+  </data>
+  <data name="Notification.HighlightPreviewWaiting" xml:space="preserve">
+    <value>أثناء انتظار الموافقة</value>
   </data>
   <data name="Notification.PreviewCustomer" xml:space="preserve">
     <value>عميل تجريبي</value>
@@ -2332,7 +2341,7 @@
     <value>الأجهزة</value>
   </data>
   <data name="PrintBridge.NavSetup" xml:space="preserve">
-    <value>إعداد الجهاز</value>
+    <value>إعداد الطباعة</value>
   </data>
   <data name="PrintBridge.DevicesPageTitle" xml:space="preserve">
     <value>أجهزة Print Bridge</value>
@@ -3186,8 +3195,9 @@
   <data name="Auth.ForgotPassword.HelpText" xml:space="preserve"><value>أدخل البريد الإلكتروني المرتبط بحسابك.</value></data>
   <data name="Auth.ForgotPassword.SendResetLink" xml:space="preserve"><value>إرسال رابط إعادة التعيين</value></data>
   <data name="Auth.ForgotPassword.ConfirmationTitle" xml:space="preserve"><value>تحقق من بريدك الإلكتروني</value></data>
-  <data name="Auth.ForgotPassword.ConfirmationDescription" xml:space="preserve"><value>إذا كان هناك حساب نشط مرتبط بهذا البريد الإلكتروني، فقد تم إرسال رابط إعادة تعيين كلمة المرور إليه. تحقق من صندوق الوارد ومجلد الرسائل غير المرغوب فيها.</value></data>
+  <data name="Auth.ForgotPassword.ConfirmationDescription" xml:space="preserve"><value>إذا كان لديك حساب بهذا البريد الإلكتروني، فسنرسل إليك رابط إعادة تعيين كلمة المرور. إذا لم تصلك الرسالة خلال بضع دقائق، فتحقق من العنوان ومن مجلد الرسائل غير المرغوب فيها.</value></data>
   <data name="Auth.ForgotPassword.TooManyAttempts" xml:space="preserve"><value>تم إجراء محاولات كثيرة لإعادة تعيين كلمة المرور. يرجى المحاولة لاحقاً.</value></data>
+  <data name="Auth.ForgotPassword.TryAgain" xml:space="preserve"><value>تعذّر استلام طلب إعادة تعيين كلمة المرور الآن. يُرجى المحاولة مرة أخرى بعد بضع دقائق.</value></data>
   <data name="Auth.Login.TooManyAttempts" xml:space="preserve"><value>تم إجراء محاولات تسجيل دخول كثيرة. يرجى الانتظار بضع دقائق ثم المحاولة مرة أخرى.</value></data>
   <data name="Signup.TooManyAttempts" xml:space="preserve"><value>تم إجراء محاولات تسجيل كثيرة. يرجى المحاولة لاحقاً أو إكمال تسجيل بدأته بالفعل.</value></data>
   <data name="Signup.UnavailableTitle" xml:space="preserve"><value>التسجيل عبر الإنترنت غير متاح بعد</value></data>
@@ -4192,19 +4202,22 @@
   <data name="Pricing.PricePerMonth" xml:space="preserve"><value>{0} / شهر</value></data>
   <data name="Pricing.PricePerYear" xml:space="preserve"><value>{0} / سنة</value></data>
   <data name="Pricing.YearlySaving" xml:space="preserve"><value>الدفع السنوي أقل بمقدار {0} من 12 دفعة شهرية.</value></data>
-  <data name="PlatformMenu.OpenLink" xml:space="preserve"><value>القائمة وحالة البيع</value></data>
-  <data name="PlatformMenu.OpenLinkLabel" xml:space="preserve"><value>القائمة وحالة البيع: {0}</value></data>
-  <data name="PlatformMenu.Title" xml:space="preserve"><value>القائمة</value></data>
+  <data name="PlatformMenu.OpenLink" xml:space="preserve"><value>افتح قائمة المنتجات</value></data>
+  <data name="PlatformMenu.OpenLinkLabel" xml:space="preserve"><value>افتح قائمة المنتجات: {0}</value></data>
+  <data name="PlatformMenu.Title" xml:space="preserve"><value>القائمة والمنتجات</value></data>
   <data name="PlatformMenu.Description" xml:space="preserve"><value>تُعرض حالة البيع لكل منتج كما تُبلغ عنها المنصة. تُرسل التغييرات إلى المنصة منتجًا واحدًا في كل مرة.</value></data>
-  <data name="PlatformMenu.Refresh" xml:space="preserve"><value>تحديث</value></data>
+  <data name="PlatformMenu.Refresh" xml:space="preserve"><value>تحديث القائمة</value></data>
   <data name="PlatformMenu.ReadAt" xml:space="preserve"><value>قُرئت من المنصة: {0}</value></data>
   <data name="PlatformMenu.ReadAtCached" xml:space="preserve"><value>قُرئت من المنصة: {0} (قراءة حديثة تُعرض مرة أخرى)</value></data>
   <data name="PlatformMenu.ReadAtShort" xml:space="preserve"><value>قُرئت: {0}</value></data>
-  <data name="PlatformMenu.Search" xml:space="preserve"><value>البحث عن المنتجات</value></data>
+  <data name="PlatformMenu.Search" xml:space="preserve"><value>البحث في قائمة {0}</value></data>
   <data name="PlatformMenu.SearchPlaceholder" xml:space="preserve"><value>اسم المنتج</value></data>
   <data name="PlatformMenu.SearchCount" xml:space="preserve"><value>يُعرض {0} من أصل {1} منتج</value></data>
   <data name="PlatformMenu.NoMatches" xml:space="preserve"><value>لا يوجد منتج يطابق بحثك.</value></data>
   <data name="PlatformMenu.Empty" xml:space="preserve"><value>لم تُبلغ المنصة عن أي منتجات.</value></data>
+  <data name="PlatformMenu.PlatformChoice" xml:space="preserve"><value>المنصة التي تُعرض قائمتها</value></data>
+  <data name="PlatformMenu.NoConnection.Title" xml:space="preserve"><value>لا يوجد اتصال بمنصة يمكن فتح قائمتها</value></data>
+  <data name="PlatformMenu.NoConnection.Body" xml:space="preserve"><value>تُعرض القائمة والمنتجات لاتصال نشط بمنصة تتيح إدارة القائمة. يدير مالك المطعم الاتصالات من صفحة اتصالات المنصات.</value></data>
   <data name="PlatformMenu.OtherProducts" xml:space="preserve"><value>منتجات أخرى</value></data>
   <data name="PlatformMenu.SectionUnnamed" xml:space="preserve"><value>قسم بلا اسم</value></data>
   <data name="PlatformMenu.ProductUnnamed" xml:space="preserve"><value>منتج بلا اسم</value></data>
@@ -4229,6 +4242,18 @@
   <data name="PlatformMenu.NotFound" xml:space="preserve"><value>لم يتم العثور على اتصال المنصة هذا. افتح القائمة مرة أخرى من صفحة إدارة المنصات.</value></data>
   <data name="PlatformMenu.ReadFailed.Throttled" xml:space="preserve"><value>تتلقى المنصة طلبات كثيرة جدًا، لذا تعذرت قراءة القائمة. حاول مرة أخرى بعد قليل.</value></data>
   <data name="PlatformMenu.ReadFailed.AuthFailed" xml:space="preserve"><value>لم تقبل المنصة بيانات اعتماد الاتصال، لذا تعذرت قراءة القائمة. تحقق من اتصال المنصة.</value></data>
+  <data name="PlatformMenu.PanelTitle" xml:space="preserve"><value>قائمة {0}</value></data>
+  <data name="PlatformMenu.Filter" xml:space="preserve"><value>عرض</value></data>
+  <data name="PlatformMenu.Filter.All" xml:space="preserve"><value>الكل ({0})</value></data>
+  <data name="PlatformMenu.Filter.Passive" xml:space="preserve"><value>غير متاح للبيع ({0})</value></data>
+  <data name="PlatformMenu.Filter.InProgress" xml:space="preserve"><value>بانتظار التحقق ({0})</value></data>
+  <data name="PlatformMenu.NoFilterMatches" xml:space="preserve"><value>لا توجد منتجات لعرضها لهذا الاختيار.</value></data>
+  <data name="PlatformMenu.Column.Product" xml:space="preserve"><value>المنتج</value></data>
+  <data name="PlatformMenu.Column.Price" xml:space="preserve"><value>السعر</value></data>
+  <data name="PlatformMenu.Column.State" xml:space="preserve"><value>حالة البيع والطلب</value></data>
+  <data name="PlatformMenu.Column.Action" xml:space="preserve"><value>الإجراء</value></data>
+  <data name="PlatformMenu.SectionCount" xml:space="preserve"><value>المنتجات: {0}</value></data>
+  <data name="PlatformMenu.InProgressHint" xml:space="preserve"><value>لا يمكن إرسال طلب جديد لهذا المنتج أثناء التحقق من الطلب السابق.</value></data>
   <data name="PlatformConnections.Remove" xml:space="preserve">
     <value>إزالة</value>
   </data>
@@ -5082,8 +5107,8 @@
   <data name="PlatformManagement.Command.Badge.Drifted" xml:space="preserve"><value>تغيّر خارج Wasla</value></data>
   <data name="PlatformManagement.Command.Badge.Failed" xml:space="preserve"><value>فشل</value></data>
   <data name="PlatformManagement.Command.Badge.NotSupported" xml:space="preserve"><value>غير مدعوم</value></data>
-  <data name="Layout.PlatformManagement" xml:space="preserve"><value>الفرع والقائمة</value></data>
-  <data name="PlatformManagement.Title" xml:space="preserve"><value>إدارة الفرع والقائمة</value></data>
+  <data name="Layout.PlatformManagement" xml:space="preserve"><value>حالة المتجر</value></data>
+  <data name="PlatformManagement.Title" xml:space="preserve"><value>حالة المتجر</value></data>
   <data name="PlatformManagement.Description" xml:space="preserve"><value>افتح فرعك على المنصة أو أغلقه واطّلع على حالته. يتحقق Wasla من كل تغيير بقراءة المنصة مرة أخرى؛ ولا يُعرض أي تغيير لم يُؤكَّد على أنه تم.</value></data>
   <data name="PlatformManagement.NoConnections" xml:space="preserve"><value>لا يوجد اتصال بمنصة بعد. يمكن لمالك المطعم إضافته من صفحة اتصالات المنصات.</value></data>
   <data name="PlatformManagement.Unavailable" xml:space="preserve"><value>لا يمكن الوصول إلى إدارة الفرع الآن. أعد تحميل الصفحة.</value></data>
@@ -5094,12 +5119,12 @@
   <data name="PlatformManagement.Branch.RefreshLabel" xml:space="preserve"><value>تحديث حالة فرع {0}</value></data>
   <data name="PlatformManagement.Branch.RefreshFailed" xml:space="preserve"><value>تعذّر تحديث حالة الفرع. حاول مرة أخرى.</value></data>
   <data name="PlatformManagement.Branch.Name" xml:space="preserve"><value>الفرع</value></data>
-  <data name="PlatformManagement.Branch.StatusLabel" xml:space="preserve"><value>حالة الفرع</value></data>
+  <data name="PlatformManagement.Branch.StatusLabel" xml:space="preserve"><value>الحالة على المنصة</value></data>
   <data name="PlatformManagement.Branch.StatusSummary" xml:space="preserve"><value>حالة الفرع: {0}</value></data>
   <data name="PlatformManagement.Branch.Open" xml:space="preserve"><value>مفتوح</value></data>
   <data name="PlatformManagement.Branch.Closed" xml:space="preserve"><value>مغلق</value></data>
   <data name="PlatformManagement.Branch.Unknown" xml:space="preserve"><value>غير معروفة</value></data>
-  <data name="PlatformManagement.Branch.ReadAt" xml:space="preserve"><value>وقت القراءة</value></data>
+  <data name="PlatformManagement.Branch.ReadAt" xml:space="preserve"><value>قُرئت من المنصة</value></data>
   <data name="PlatformManagement.Branch.LastRead" xml:space="preserve"><value>آخر قراءة من المنصة</value></data>
   <data name="PlatformManagement.Branch.NeverRead" xml:space="preserve"><value>لم تُقرأ أي حالة من المنصة بعد.</value></data>
   <data name="PlatformManagement.Branch.ReadFailed.Unavailable" xml:space="preserve"><value>تعذّرت قراءة الحالة الحالية للفرع: لم تُجب المنصة في الوقت المناسب أو تعذّرت قراءة ردها. حدّث بعد قليل.</value></data>
@@ -5115,8 +5140,8 @@
   <data name="PlatformManagement.Branch.RequestedAt" xml:space="preserve"><value>وقت الطلب</value></data>
   <data name="PlatformManagement.Branch.OpenAction" xml:space="preserve"><value>افتح الفرع</value></data>
   <data name="PlatformManagement.Branch.CloseAction" xml:space="preserve"><value>أغلق الفرع</value></data>
-  <data name="PlatformManagement.Branch.CloseConfirmTitle" xml:space="preserve"><value>هل تريد إغلاق الفرع على المنصة؟</value></data>
-  <data name="PlatformManagement.Branch.CloseConfirmBody" xml:space="preserve"><value>أثناء إغلاق الفرع لا تُرسل هذه المنصة طلبات جديدة. تستمر الطلبات المستلمة ومزامنة الطلبات في العمل.</value></data>
+  <data name="PlatformManagement.Branch.CloseConfirmTitle" xml:space="preserve"><value>هل تريد إغلاق {1} أمام الطلبات على {0}؟</value></data>
+  <data name="PlatformManagement.Branch.CloseConfirmBody" xml:space="preserve"><value>أثناء إغلاق الفرع لا تُرسل هذه المنصة طلبات جديدة. لا تتغير الحالة على المنصات الأخرى. تستمر الطلبات المستلمة ومزامنة الطلبات في العمل.</value></data>
   <data name="PlatformManagement.Branch.ConfirmStale" xml:space="preserve"><value>تغيّرت بطاقة الفرع أثناء فتح هذه النافذة. أغلقها وتحقّق من الحالة الحالية.</value></data>
   <data name="PlatformManagement.Branch.Hours" xml:space="preserve"><value>ساعات العمل الأسبوعية</value></data>
   <data name="PlatformManagement.Branch.HoursReadOnly" xml:space="preserve"><value>تُقرأ من المنصة؛ لا يمكن تغييرها هنا.</value></data>
@@ -5126,11 +5151,31 @@
   <data name="PlatformManagement.Branch.HoursNextDay" xml:space="preserve"><value>اليوم التالي</value></data>
   <data name="PlatformManagement.Branch.HoursUnavailable" xml:space="preserve"><value>لم تُبلغ المنصة عن ساعات العمل.</value></data>
   <data name="PlatformManagement.Branch.HoursNotRead" xml:space="preserve"><value>تُعرض ساعات العمل بعد قراءة حالة الفرع من المنصة.</value></data>
+  <data name="PlatformManagement.Branch.NextAction" xml:space="preserve"><value>الإجراء التالي</value></data>
+  <data name="PlatformManagement.Branch.OpenMeaning" xml:space="preserve"><value>يمكن لـ {0} إرسال طلبات جديدة إلى هذا الفرع.</value></data>
+  <data name="PlatformManagement.Branch.ClosedMeaning" xml:space="preserve"><value>لا ترسل {0} طلبات جديدة إلى هذا الفرع.</value></data>
+  <data name="PlatformManagement.Branch.UnknownMeaning" xml:space="preserve"><value>لا تعرف Wasla حالة الفرع على {0}.</value></data>
+  <data name="PlatformManagement.Branch.HintOpen" xml:space="preserve"><value>بعد الفتح يمكن أن تصل الطلبات من هذه المنصة مجددًا. يُرسل طلب الفتح دون طلب تأكيد.</value></data>
+  <data name="PlatformManagement.Branch.HintClose" xml:space="preserve"><value>بعد الإغلاق لا تصل طلبات جديدة من هذه المنصة. يُطلب التأكيد قبل الإرسال.</value></data>
+  <data name="PlatformManagement.Branch.HintBoth" xml:space="preserve"><value>يُعرض الإجراءان لأن الحالة غير معروفة. يُطلب التأكيد قبل الإغلاق.</value></data>
+  <data name="PlatformManagement.Branch.HintUnderWay" xml:space="preserve"><value>لا يمكن إرسال طلب جديد لهذا الفرع أثناء التحقق.</value></data>
+  <data name="PlatformManagement.Branch.HintPressAgain" xml:space="preserve"><value>تعذّر التحقق من نتيجة الطلب السابق؛ الضغط مجددًا يرسل طلبًا جديدًا.</value></data>
+  <data name="PlatformManagement.Branch.Trail.Verification" xml:space="preserve"><value>تحقق المنصة</value></data>
+  <data name="PlatformManagement.Branch.Trail.Sending" xml:space="preserve"><value>جارٍ إرسال الطلب</value></data>
+  <data name="PlatformManagement.Branch.Trail.Awaiting" xml:space="preserve"><value>قيد الانتظار؛ تتحقق Wasla مجددًا</value></data>
+  <data name="PlatformManagement.Branch.Trail.Verified" xml:space="preserve"><value>تحققت المنصة</value></data>
+  <data name="PlatformManagement.Branch.Trail.Uncertain" xml:space="preserve"><value>تعذّر التحقق</value></data>
+  <data name="PlatformManagement.Branch.Trail.UncertainNote" xml:space="preserve"><value>انتهى الفحص التلقائي</value></data>
+  <data name="PlatformManagement.Branch.Trail.Failed" xml:space="preserve"><value>لم تطبّقه المنصة</value></data>
+  <data name="PlatformManagement.Branch.Trail.Ended" xml:space="preserve"><value>انتهى دون نتيجة من المنصة</value></data>
+  <data name="PlatformManagement.Branch.Trail.LastCheck" xml:space="preserve"><value>آخر فحص</value></data>
+  <data name="PlatformManagement.Branch.HoursChange" xml:space="preserve"><value>لتغييرها، استخدم لوحة البائع في {0}.</value></data>
+  <data name="PlatformManagement.Branch.HoursToday" xml:space="preserve"><value>اليوم</value></data>
+  <data name="PlatformManagement.Menu.Title" xml:space="preserve"><value>القائمة والمنتجات</value></data>
+  <data name="PlatformManagement.Menu.Description" xml:space="preserve"><value>ابحث عن منتج، ثم أوقف بيعه أو أعد إتاحته للبيع، واحدًا تلو الآخر. يُتحقق من كل تغيير بقراءة المنصة مرة أخرى.</value></data>
+  <data name="PlatformManagement.OtherPlatforms" xml:space="preserve"><value>منصات أخرى</value></data>
   <data name="Navigation.Group.Operations" xml:space="preserve">
     <value>العمليات</value>
-  </data>
-  <data name="Navigation.Group.Platforms" xml:space="preserve">
-    <value>المنصات</value>
   </data>
   <data name="Navigation.Group.ReceiptPrinting" xml:space="preserve">
     <value>طباعة الإيصالات</value>
@@ -5509,5 +5554,69 @@
   </data>
   <data name="Marketing.YemeksepetiPage.Faq4Answer" xml:space="preserve">
     <value>يُربَط متجر واحد بكل حساب مطعم، ويستخدم كل فرع حسابه الخاص في Wasla.</value>
+  </data>
+  <data name="PlatformManagement.Branch.CloseConfirmTitlePlatform" xml:space="preserve"><value>هل تريد إغلاق الفرع أمام الطلبات على {0}؟</value></data>
+  <data name="PlatformManagement.List.Caption" xml:space="preserve"><value>المنصات</value></data>
+  <data name="PlatformManagement.List.Platform" xml:space="preserve"><value>المنصة</value></data>
+  <data name="PlatformManagement.List.TodayUnknown" xml:space="preserve"><value>لم تُقرأ</value></data>
+  <data name="PlatformManagement.List.Note" xml:space="preserve"><value>يُطلب التأكيد قبل إغلاق الفرع؛ ويُرسل فتحه مباشرة. يُتحقق من كل نتيجة بإعادة القراءة من المنصة.</value></data>
+  <data name="PlatformMenu.Filter.Uncertain" xml:space="preserve"><value>النتيجة غير مؤكدة ({0})</value></data>
+  <data name="PlatformMenu.Filter.Drifted" xml:space="preserve"><value>تغيّر خارج Wasla ({0})</value></data>
+  <data name="PlatformMenu.Requests.Title" xml:space="preserve"><value>الطلبات قيد المتابعة</value></data>
+  <data name="PlatformMenu.Requests.Count" xml:space="preserve"><value>الطلبات: {0}</value></data>
+  <data name="PlatformMenu.Requests.Note" xml:space="preserve"><value>الطلبات التي ما زال التحقق منها جارياً أو بقيت نتيجتها غير مؤكدة. اضغط اسم المنتج للانتقال إليه.</value></data>
+  <data name="PlatformMenu.Reread" xml:space="preserve"><value>إعادة القراءة</value></data>
+  <data name="PlatformMenu.RereadLabel" xml:space="preserve"><value>إعادة القراءة: {0} (تُقرأ القائمة من المنصة ولا يُرسل أي طلب)</value></data>
+  <data name="PlatformMenu.Detail.Title" xml:space="preserve"><value>تفاصيل المنتج</value></data>
+  <data name="PlatformMenu.Detail.Empty" xml:space="preserve"><value>اضغط اسم منتج لعرض تفاصيله.</value></data>
+  <data name="PlatformMenu.Detail.OpenLabel" xml:space="preserve"><value>{0}: عرض التفاصيل</value></data>
+  <data name="PlatformMenu.Detail.Close" xml:space="preserve"><value>إغلاق تفاصيل المنتج</value></data>
+  <data name="PlatformMenu.Detail.Read" xml:space="preserve"><value>الحالة المقروءة من قائمة {0}</value></data>
+  <data name="PlatformMenu.Detail.HintTakeOff" xml:space="preserve"><value>يُطلب التأكيد قبل إيقاف البيع. تظهر النتيجة هنا بعد إعادة القراءة من المنصة.</value></data>
+  <data name="PlatformMenu.Detail.HintPutOn" xml:space="preserve"><value>تُرسل إتاحة البيع مباشرة. تظهر النتيجة هنا بعد إعادة القراءة من المنصة.</value></data>
+  <data name="PlatformMenu.Category" xml:space="preserve"><value>الفئة</value></data>
+  <data name="PlatformMenu.Category.All" xml:space="preserve"><value>الكل</value></data>
+  <data name="PlatformMenu.PriceUnknown" xml:space="preserve"><value>لم تُبلغ المنصة عن سعر</value></data>
+  <data name="PlatformMenu.UncertainShort" xml:space="preserve"><value>لم تؤكد المنصة التغيير؛ تُعرض آخر حالة مقروءة.</value></data>
+  <data name="PlatformMenu.Price.Edit" xml:space="preserve"><value>تعديل السعر</value></data>
+  <data name="PlatformMenu.Price.EditLabel" xml:space="preserve"><value>تعديل السعر: {0}</value></data>
+  <data name="PlatformMenu.Price.DialogTitle" xml:space="preserve"><value>تعديل السعر</value></data>
+  <data name="PlatformMenu.Price.DialogProduct" xml:space="preserve"><value>المنتج</value></data>
+  <data name="PlatformMenu.Price.DialogBranch" xml:space="preserve"><value>الفرع</value></data>
+  <data name="PlatformMenu.Price.DialogBranchValue" xml:space="preserve"><value>{0} · {1}</value></data>
+  <data name="PlatformMenu.Price.DialogCurrent" xml:space="preserve"><value>آخر سعر تمت قراءته من المنصة</value></data>
+  <data name="PlatformMenu.Price.DialogCurrentNone" xml:space="preserve"><value>لم تُبلغ المنصة عن سعر</value></data>
+  <data name="PlatformMenu.Price.DialogNew" xml:space="preserve"><value>السعر الجديد (₺)</value></data>
+  <data name="PlatformMenu.Price.DialogHint" xml:space="preserve"><value>مثال: {0}. منزلتان عشريتان على الأكثر. يتغير سعر هذا الفرع فقط، ويبقى السعر المعروض حتى تتحقق المنصة من السعر الجديد.</value></data>
+  <data name="PlatformMenu.Price.DialogSave" xml:space="preserve"><value>إرسال السعر</value></data>
+  <data name="PlatformMenu.Price.DialogCancel" xml:space="preserve"><value>إلغاء</value></data>
+  <data name="PlatformMenu.Price.Invalid" xml:space="preserve"><value>أدخل سعرًا صالحًا: أكبر من 0، وبحد أقصى {0}، وبمنزلتين عشريتين على الأكثر. مثال: {1}.</value></data>
+  <data name="PlatformMenu.Price.Already" xml:space="preserve"><value>المنصة تعرض هذا السعر بالفعل؛ لم يُرسل أي سعر.</value></data>
+  <data name="PlatformMenu.Price.AwaitingVerification" xml:space="preserve"><value>تم تمرير طلب السعر إلى المنصة. بانتظار تحقق المنصة منه؛ السعر المعروض هو آخر سعر تمت قراءته من المنصة.</value></data>
+  <data name="PlatformMenu.Price.Verified" xml:space="preserve"><value>تحققت المنصة من السعر الجديد.</value></data>
+  <data name="PlatformMenu.Price.Rejected" xml:space="preserve"><value>لم تطبق المنصة طلب السعر؛ السعر المعروض ما زال ساريًا.</value></data>
+  <data name="PlatformMenu.Price.Uncertain" xml:space="preserve"><value>تعذر التحقق من نتيجة طلب السعر. تحقق من سعر المنتج في لوحة البائع.</value></data>
+  <data name="PlatformMenu.Price.UnderWay" xml:space="preserve"><value>لا يزال طلب سعر آخر لهذا المنتج قيد التحقق. لم يُرسل السعر الجديد؛ حاول مجددًا بعد انتهاء التحقق.</value></data>
+  <data name="PlatformMenu.Price.PreviousUnresolved" xml:space="preserve"><value>لم يكتمل طلب السعر السابق على المنصة بعد، أو تعذرت قراءة نتيجته الآن. لم يُرسل سعر ثانٍ؛ حاول مجددًا بعد قليل.</value></data>
+  <data name="PlatformMenu.Price.PreviousNeedsReview" xml:space="preserve"><value>لا يمكن الحصول على نتيجة طلب السعر السابق من المنصة. لا ترسل Wasla سعرًا جديدًا لهذا المنتج؛ تحقق من سعره في لوحة البائع.</value></data>
+  <data name="PlatformMenu.Price.BranchNotVerified" xml:space="preserve"><value>تعذر تأكيد الفرع على المنصة؛ لم يُرسل أي سعر.</value></data>
+  <data name="PlatformMenu.Price.ProductNotFound" xml:space="preserve"><value>المنتج غير موجود في قائمة الفرع؛ لم يُرسل أي سعر.</value></data>
+  <data name="PlatformMenu.Price.ReadFailed" xml:space="preserve"><value>تعذرت قراءة السعر الحالي من المنصة؛ لم يُرسل أي سعر. حاول مجددًا بعد قليل.</value></data>
+  <data name="PlatformMenu.Price.Request" xml:space="preserve"><value>السعر المطلوب: {0} ({1})</value></data>
+  <data name="PlatformMenu.Price.DialogBranchConnected" xml:space="preserve"><value>الفرع المرتبط</value></data>
+  <data name="Settings.EmailLanguage.Title" xml:space="preserve">
+    <value>لغة البريد الإلكتروني</value>
+  </data>
+  <data name="Settings.EmailLanguage.Description" xml:space="preserve">
+    <value>تُرسل إليك رسائل إعادة تعيين كلمة المرور ورسائل الحساب بهذه اللغة. لا يغيّر ذلك لغة اللوحة.</value>
+  </data>
+  <data name="Settings.EmailLanguage.Label" xml:space="preserve">
+    <value>اللغة</value>
+  </data>
+  <data name="Settings.EmailLanguage.NotSaved" xml:space="preserve">
+    <value>لم تحفظ اختيارًا بعد؛ تُرسل رسائلك باللغة التركية.</value>
+  </data>
+  <data name="Settings.EmailLanguage.Saved" xml:space="preserve">
+    <value>تم حفظ لغة بريدك الإلكتروني.</value>
   </data>
 </root>

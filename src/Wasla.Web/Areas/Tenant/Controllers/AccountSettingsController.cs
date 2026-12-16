@@ -2,6 +2,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Localization;
+using Wasla.Application.Abstractions.Email;
 using Wasla.Application.Abstractions.Tenant;
 using Wasla.Application.Branding;
 using Wasla.Domain.Enums;
@@ -24,15 +25,18 @@ public sealed class AccountSettingsController : BaseController
 
     private readonly ICurrentTenantService _currentTenant;
     private readonly IRestaurantLogoService _logos;
+    private readonly IUserEmailLanguageService _emailLanguages;
     private readonly IStringLocalizer<Wasla.Web.SharedResource> _localizer;
 
     public AccountSettingsController(
         ICurrentTenantService currentTenant,
         IRestaurantLogoService logos,
+        IUserEmailLanguageService emailLanguages,
         IStringLocalizer<Wasla.Web.SharedResource> localizer)
     {
         _currentTenant = currentTenant;
         _logos = logos;
+        _emailLanguages = emailLanguages;
         _localizer = localizer;
     }
 
@@ -43,12 +47,36 @@ public sealed class AccountSettingsController : BaseController
         if (tenant is null) return NotFound();
 
         var logo = await _logos.GetCurrentAsync(tenant.Id, ct).ConfigureAwait(false);
+        var emailLanguage = await _emailLanguages.GetAsync(tenant.Id, CurrentUserId, ct).ConfigureAwait(false);
         return View(new AccountSettingsViewModel
         {
             RestaurantName = tenant.Name,
             RestaurantLogoUrl = Url.RestaurantLogo(logo?.Version),
-            RestaurantLogoBackground = logo?.Background ?? RestaurantLogoBackground.ThemeAware
+            RestaurantLogoBackground = logo?.Background ?? RestaurantLogoBackground.ThemeAware,
+            EmailLanguage = emailLanguage?.Resolved ?? EmailLanguages.Default,
+            HasSavedEmailLanguage = emailLanguage?.Saved is not null
         });
+    }
+
+    /// <summary>
+    /// Saves the signed-in user's own email language (WAS-300): the language of their password reset and account emails.
+    /// The UI language is not changed. Only <c>tr</c>, <c>en</c> and <c>ar</c> are accepted; anything else is refused
+    /// with 400 and changes nothing. The user comes from the session, never from the request.
+    /// </summary>
+    [ValidateAntiForgeryToken]
+    [HttpPost("email-language")]
+    public async Task<IActionResult> SetEmailLanguage([FromForm(Name = "emailLanguage")] string? emailLanguage, CancellationToken ct)
+    {
+        var tenant = _currentTenant.CurrentTenant;
+        if (tenant is null) return NotFound();
+        if (!EmailLanguages.TryParseCode(emailLanguage, out var language))
+            return BadRequest();
+
+        if (!await _emailLanguages.SetAsync(tenant.Id, CurrentUserId, language, ct).ConfigureAwait(false))
+            return NotFound();
+
+        TempData["Success"] = _localizer["Settings.EmailLanguage.Saved"].Value;
+        return RedirectToAction(nameof(Index));
     }
 
     /// <summary>

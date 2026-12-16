@@ -22,12 +22,17 @@ public sealed class AuthController : Controller
 {
     private static readonly Regex Base64UrlTokenRegex = new(@"^[A-Za-z0-9_-]{43}$", RegexOptions.Compiled);
 
+    /// <summary>The <c>Retry-After</c> of a forgot-password request the full queue refused (WAS-99).</summary>
+    private const string ForgotPasswordRetryAfterSeconds = "60";
+
     private readonly ICurrentTenantService _currentTenant;
     private readonly IAuthValidationService _authValidation;
+    private readonly IAccountAuthenticationBackoff _backoff;
     private readonly ITenantLoginRecorder _loginRecorder;
     private readonly ITenantSessionRegistry _sessions;
     private readonly ISignupCompletionTokenService _signupCompletionTokens;
     private readonly ITenantPasswordResetService _passwordReset;
+    private readonly ITenantPasswordResetRequestQueue _passwordResetRequests;
     private readonly ITenantLandingPageResolver _landingPages;
     private readonly IWebHostEnvironment _environment;
     private readonly IStringLocalizer<SharedResource> _localizer;
@@ -35,20 +40,24 @@ public sealed class AuthController : Controller
     public AuthController(
         ICurrentTenantService currentTenant,
         IAuthValidationService authValidation,
+        IAccountAuthenticationBackoff backoff,
         ITenantLoginRecorder loginRecorder,
         ITenantSessionRegistry sessions,
         ISignupCompletionTokenService signupCompletionTokens,
         ITenantPasswordResetService passwordReset,
+        ITenantPasswordResetRequestQueue passwordResetRequests,
         ITenantLandingPageResolver landingPages,
         IWebHostEnvironment environment,
         IStringLocalizer<SharedResource> localizer)
     {
         _currentTenant = currentTenant;
         _authValidation = authValidation;
+        _backoff = backoff;
         _loginRecorder = loginRecorder;
         _sessions = sessions;
         _signupCompletionTokens = signupCompletionTokens;
         _passwordReset = passwordReset;
+        _passwordResetRequests = passwordResetRequests;
         _landingPages = landingPages;
         _environment = environment;
         _localizer = localizer;
@@ -88,7 +97,7 @@ public sealed class AuthController : Controller
 
     [AllowAnonymous]
     [ValidateAntiForgeryToken]
-    [AuthenticationRateLimit(AuthenticationRateLimitPolicies.TenantLogin)]
+    [CredentialAttemptLimit(AuthenticationRateLimitPolicies.TenantLogin)]
     [HttpPost("login")]
     public async Task<IActionResult> Login(LoginViewModel model, CancellationToken ct)
     {
@@ -101,12 +110,27 @@ public sealed class AuthController : Controller
             return View(model);
         }
 
+        // The account is the tenant resolved from the host and the submitted email, whether or not such a user exists
+        // (WAS-99). A cooling-down account gets the page of the per-network limit, before any tenant database read; when the
+        // backoff cannot be read in time (CentralDb), the password is checked under the per-network limit only.
+        var account = AuthenticationAccount.Tenant(tenant.Id, model.Email);
+        var clientNetwork = AuthenticationRateLimiting.ClientNetwork(HttpContext);
+        // Disposing the check ends it without a verdict if the request is cancelled or the check throws.
+        await using var check = await _backoff.BeginAsync(account, clientNetwork, ct);
+        if (check.Decision.Refused)
+            return WebAuthenticationRateLimiting.AccountCoolingDown(this, model, AuthenticationRateLimitPolicies.TenantLogin, check.Decision);
+
         var session = await _authValidation.ValidateAsync(tenant.Id, model.Email, model.Password, ct);
         if (session is null)
         {
+            await check.RecordFailureAsync();
             ModelState.AddModelError(string.Empty, _localizer["Auth.InvalidCredentials"].Value);
             return View(model);
         }
+
+        // A verified password uses no failure of the account or of the network.
+        await check.RecordSuccessAsync();
+        CredentialAttempts.Complete(HttpContext, CredentialAttemptResult.Succeeded);
 
         ExpireTenantAuthCookies();
         var principal = await SignInSessionAsync(session, model.RememberMe, ct);
@@ -161,7 +185,7 @@ public sealed class AuthController : Controller
     [ValidateAntiForgeryToken]
     [EnableRateLimiting(RateLimitPolicies.ForgotPassword)]
     [HttpPost("forgot-password")]
-    public async Task<IActionResult> ForgotPassword(ForgotPasswordViewModel model, CancellationToken ct)
+    public IActionResult ForgotPassword(ForgotPasswordViewModel model)
     {
         var tenant = _currentTenant.CurrentTenant;
         if (tenant is null)
@@ -170,15 +194,23 @@ public sealed class AuthController : Controller
         if (!ModelState.IsValid)
             return View(model);
 
-        // Only an active user gets a token and an email; the service logs every other outcome. The page is the same
-        // confirmation for an existing, unknown or inactive email and for a failed delivery, so it never reveals
-        // whether an account exists.
-        _ = await _passwordReset.RequestResetAsync(
+        // WAS-99: the request is queued and the page answers at once; the account lookup, the token and the email come
+        // later in the background (TenantPasswordResetEmailService). Only an active user of this tenant gets a token and
+        // an email, in that account's email language (WAS-300). The page is the same confirmation for every email, so
+        // neither its content nor its timing reveals whether an account exists.
+        var queued = _passwordResetRequests.TryEnqueue(new TenantPasswordResetRequest(
             tenant.Id,
             model.Email,
-            rawToken => TenantWelcomeUrlBuilder.BuildPasswordResetUrl(Request, _environment, tenant.PrimaryDomain, rawToken),
-            System.Globalization.CultureInfo.CurrentUICulture.Name,
-            ct).ConfigureAwait(false);
+            TenantWelcomeUrlBuilder.PasswordResetUrlFactory(Request, _environment, tenant.PrimaryDomain)));
+        if (!queued)
+        {
+            // A full or stopping queue: the same answer for every email, asking to try again. Nothing was looked up.
+            ModelState.AddModelError(string.Empty, _localizer["Auth.ForgotPassword.TryAgain"].Value);
+            Response.Headers.RetryAfter = ForgotPasswordRetryAfterSeconds;
+            var retry = View(model);
+            retry.StatusCode = StatusCodes.Status503ServiceUnavailable;
+            return retry;
+        }
 
         return View(new ForgotPasswordViewModel { EmailSent = true });
     }

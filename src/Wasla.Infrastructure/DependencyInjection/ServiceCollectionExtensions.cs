@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 using FluentValidation;
+using Wasla.Application.Abstractions.Email;
 using Wasla.Application.Abstractions.Admin;
 using Wasla.Application.Abstractions.Auth;
 using Wasla.Application.Abstractions.Billing;
@@ -97,7 +98,9 @@ public static class ServiceCollectionExtensions
         // command clears the connection's cached menu read (WAS-274).
         services.AddSingleton<PlatformMenuReadCache>();
         services.AddScoped<PlatformCommandService>();
-        services.AddScoped<IPlatformCommandService, MenuCacheClearingPlatformCommandService>();
+        services.AddScoped<MenuCacheClearingPlatformCommandService>();
+        services.AddScoped<IPlatformCommandService>(sp => sp.GetRequiredService<MenuCacheClearingPlatformCommandService>());
+        services.AddScoped<IPlatformProductPriceCommandService>(sp => sp.GetRequiredService<MenuCacheClearingPlatformCommandService>());
         services.AddScoped<IPlatformCommandTakeover, PlatformCommandTakeover>();
         // The menu screen's live read (WAS-274).
         services.AddScoped<IPlatformMenuQuery, PlatformMenuQuery>();
@@ -146,6 +149,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IBranchService, BranchService>();
         services.AddScoped<IUserNotificationSettingsService, UserNotificationSettingsService>();
         services.AddScoped<IUserOrderActionPreferenceService, UserOrderActionPreferenceService>();
+        services.AddScoped<IUserEmailLanguageService, UserEmailLanguageService>();
         services.AddScoped<IPrintBridgeAuthService, PrintBridgeAuthService>();
         services.AddScoped<IPrintBridgeJobService, PrintBridgeJobService>();
         services.AddScoped<IPrintBridgeActivePrintJobChecker, PrintBridgeActivePrintJobChecker>();

@@ -146,6 +146,8 @@ internal sealed class AdminWebHost : IAsyncDisposable
         // one loopback address, so the limit is raised here; the limit itself is covered by WebLoginRateLimitTests.
         builder.Configuration["AuthenticationRateLimiting:CentralAdminLogin:PermitLimit"] = "1000";
         services.AddWaslaWebAuthenticationRateLimiting(builder.Configuration);
+        // The account backoff key Web and Api derive from ENCRYPTION_MASTER_KEY, which CI does not have.
+        Wasla.UnitTests.Auth.BackoffTestKey.Use(services);
 
         var app = builder.Build();
         // The same global error handling as Program.cs (Production: re-executes /error).

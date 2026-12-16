@@ -138,16 +138,39 @@
         </div>
         <div class="text-muted small mb-2">@L["Notification.HighlightPreviewHelp"]</div>
 
-        <div id="newOrderHighlightPreview" class="order-highlight-preview">
-            <div class="d-flex align-items-center justify-content-between">
-                <div class="d-flex align-items-center gap-2 flex-wrap">
-                    <span class="badge text-bg-light border">Yemeksepeti</span>
-                    <span class="font-monospace">YS-ORDER-12345</span>
-                    <span class="text-muted small">— @L["Notification.PreviewCustomer"]</span>
+        @* The Board's New card in the tones and effect the Board uses (orders-new-order-tones.js, site.css): as an order
+           arrives, with the chosen effect, and while it waits for approval. *@
+        <div class="order-highlight-preview-states">
+            <div>
+                <div class="text-muted small mb-1">@L["Notification.HighlightPreviewArrival"]</div>
+                <div id="newOrderHighlightPreview" class="order-highlight-preview order-highlight-preview--arrival">
+                    <div class="d-flex align-items-center justify-content-between">
+                        <div class="d-flex align-items-center gap-2 flex-wrap">
+                            <span class="badge text-bg-light border">Yemeksepeti</span>
+                            <span class="font-monospace">YS-ORDER-12345</span>
+                            <span class="text-muted small">— @L["Notification.PreviewCustomer"]</span>
+                        </div>
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="badge text-bg-danger">@L["OrderStatus.New"]</span>
+                            <span class="font-monospace">₺420</span>
+                        </div>
+                    </div>
                 </div>
-                <div class="d-flex align-items-center gap-2">
-                    <span class="badge text-bg-danger">@L["OrderStatus.New"]</span>
-                    <span class="font-monospace">₺420</span>
+            </div>
+            <div>
+                <div class="text-muted small mb-1">@L["Notification.HighlightPreviewWaiting"]</div>
+                <div id="newOrderHighlightPreviewWaiting" class="order-highlight-preview">
+                    <div class="d-flex align-items-center justify-content-between">
+                        <div class="d-flex align-items-center gap-2 flex-wrap">
+                            <span class="badge text-bg-light border">Yemeksepeti</span>
+                            <span class="font-monospace">YS-ORDER-12345</span>
+                            <span class="text-muted small">— @L["Notification.PreviewCustomer"]</span>
+                        </div>
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="badge text-bg-danger">@L["OrderStatus.New"]</span>
+                            <span class="font-monospace">₺420</span>
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>

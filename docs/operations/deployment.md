@@ -47,6 +47,8 @@ The gate is an entry point for a deployment operator or the future controlled CD
 
 Never start the new Web or Worker against partially migrated tenants. The application does not check this itself; the release entry point must enforce it.
 
+Example: `AddAuthenticationBackoff` (WAS-99) adds two CentralDb tables, `AuthenticationFailureCounters` and `AuthenticationKnownNetworks`, and changes no data. Web and Api of that release read and write them on every password check, so against a CentralDb without them every login and every `POST /api/auth/validate` runs without the account cooldown, under the per-network limit only, and logs an Error until `migrate-central` has run ([authentication.md](../architecture/authentication.md#deployment-of-the-account-backoff)). The previous version does not use the tables and may keep running during the migration.
+
 Example: `AddAppUserLastLoginAt` (WAS-46) adds the nullable `AppUsers.LastLoginAt` column. Tenant login reads only the columns it needs, and a failed last-login write is logged without blocking the login, so a tenant that missed the migration can still sign in. That is a safety margin, not a reason to change the order: the Users page, user management and password reset read full `AppUsers` rows and fail on that tenant until `migrate-all-tenants` has run.
 
 Example without that margin: `AddAppUserSecurityStamp` (WAS-89) adds `AppUsers.SecurityStamp` and gives every existing user a new value. Tenant login and the check every tenant request makes against its session read that column, so on a tenant that missed the migration no one can sign in and every signed-in request fails closed with the error page until `migrate-all-tenants` has run. Sessions issued before the release carry no stamp, so every tenant user signs in again once. See [../architecture/authentication.md](../architecture/authentication.md#tenant-session-revalidation).
@@ -261,6 +263,8 @@ Wasla__TenantWebBaseUrl                      # optional, Print Bridge ServerUrl 
 Wasla__Contact__RecipientEmail               # Web, required: where contact form messages are e-mailed (committed: mehmetaliozdemir@wasla.tr); sent only when the Email section's Provider is Smtp
 TrustedProxies__KnownProxies__0              # Web and API behind a reverse proxy
 AuthenticationRateLimiting__TenantLogin__PermitLimit   # optional; see authentication.md
+AuthenticationRateLimiting__TenantLogin__FailureLimit  # optional; see authentication.md
+AuthenticationBackoff__FreeFailures                    # optional, Web and API: the account cooldown; see authentication.md#account-backoff
 Wasla__TenantOnboarding__MaxActivePendingRegistrationsPerOwnerEmail   # optional, default 3; see tenancy.md
 Wasla__TenantOnboarding__PublicSignupEnabled # Web reads it: false in production until billing exists (default true); the Linux VDS preflight requires false for every process; see tenancy.md
 Wasla__MarketingSite__FullSiteEnabled        # optional, Web, default false: only the coming-soon page is published; see design-system.md
@@ -283,6 +287,15 @@ Realtime__Internal__Secret                   # secret, at least 32 characters
 Realtime__Internal__Disabled                 # true only for a polling-only environment (no Port); required then outside Development
 Realtime__SessionRevalidationSeconds         # Web, optional, default 60
 TenantDb__ServerInstance                     # CLI and Web: SQL Server for new tenant databases; no default
+Email__Provider                              # Log (default: nothing is sent) or Smtp; see email.md
+Email__SmtpHost / Email__SmtpPort / Email__EnableSsl   # Smtp: smtp.gmail.com, 587 and true (STARTTLS) for Google Workspace
+Email__SmtpUsername                          # Smtp: the shared login, for example destek@wasla.tr
+Email__SmtpPassword                          # secret (secrets.env): the shared login's app password
+Email__FromEmail / Email__FromName           # the single sender, used only while no Email__Senders__* key is set
+Email__Senders__Support__FromEmail / Email__Senders__Support__FromName   # Turkish password reset, contact and pilot form notifications
+Email__Senders__Info__FromEmail / Email__Senders__Info__FromName         # the Turkish welcome (panel ready) email
+Email__Senders__International__FromEmail / Email__Senders__International__FromName   # every English and Arabic email (WAS-300); required once any Email__Senders__* key is set
+Email__Senders__Info__SmtpUsername / Email__Senders__Info__SmtpPassword  # optional own login (password: secret); unset while info@ and support@ are aliases of destek@, see email.md
 ```
 
 ## Known gaps
@@ -293,6 +306,7 @@ TenantDb__ServerInstance                     # CLI and Web: SQL Server for new t
 ## Related docs
 
 - [observability.md](observability.md)
+- [email.md](email.md)
 - [cli.md](cli.md)
 - [migrations.md](migrations.md)
 - [local-development.md](local-development.md)

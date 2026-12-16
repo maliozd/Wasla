@@ -22,6 +22,61 @@ namespace Wasla.Infrastructure.Persistence.Central.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.Entity("Wasla.Domain.Entities.Central.AuthenticationFailureCounter", b =>
+                {
+                    b.Property<byte[]>("KeyHash")
+                        .HasMaxLength(32)
+                        .HasColumnType("binary(32)")
+                        .IsFixedLength();
+
+                    b.Property<DateTime>("ExpiresAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("Failures")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("LastFailureUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("Pending")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("PendingExpiresAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<byte[]>("RunningChecks")
+                        .HasMaxLength(512)
+                        .HasColumnType("varbinary(512)");
+
+                    b.HasKey("KeyHash");
+
+                    b.HasIndex("ExpiresAtUtc")
+                        .HasDatabaseName("IX_AuthenticationFailureCounters_ExpiresAtUtc");
+
+                    b.ToTable("AuthenticationFailureCounters", (string)null);
+                });
+
+            modelBuilder.Entity("Wasla.Domain.Entities.Central.AuthenticationKnownNetwork", b =>
+                {
+                    b.Property<byte[]>("KeyHash")
+                        .HasMaxLength(32)
+                        .HasColumnType("binary(32)")
+                        .IsFixedLength();
+
+                    b.Property<DateTime>("ExpiresAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("LastSignInUtc")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("KeyHash");
+
+                    b.HasIndex("ExpiresAtUtc")
+                        .HasDatabaseName("IX_AuthenticationKnownNetworks_ExpiresAtUtc");
+
+                    b.ToTable("AuthenticationKnownNetworks", (string)null);
+                });
+
             modelBuilder.Entity("Wasla.Domain.Entities.Central.BillingPayment", b =>
                 {
                     b.Property<Guid>("Id")
@@ -820,6 +875,9 @@ namespace Wasla.Infrastructure.Persistence.Central.Migrations
                     b.Property<string>("DoorNumber")
                         .HasMaxLength(20)
                         .HasColumnType("nvarchar(20)");
+
+                    b.Property<int?>("EmailLanguage")
+                        .HasColumnType("int");
 
                     b.Property<DateTime?>("ExpiresAtUtc")
                         .HasColumnType("datetime2");

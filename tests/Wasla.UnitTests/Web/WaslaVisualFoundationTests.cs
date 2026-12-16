@@ -371,12 +371,17 @@ public sealed class WaslaVisualFoundationTests
         var theme = Read("src", "Wasla.Web", "wwwroot", "css", "wasla-theme.css");
         var js = Read("src", "Wasla.Web", "wwwroot", "js", "sidebar-toggle.js");
 
-        // Operations, Platforms and Receipt printing: a heading that names its list.
-        foreach (var (group, id) in new[] { ("Operations", "tenantNavGroupOperations"), ("Platforms", "tenantNavGroupPlatforms"), ("ReceiptPrinting", "tenantNavGroupReceiptPrinting") })
+        // Operations and Receipt printing: a heading that names its list.
+        foreach (var (group, id) in new[] { ("Operations", "tenantNavGroupOperations"), ("ReceiptPrinting", "tenantNavGroupReceiptPrinting") })
         {
             Assert.Contains($"id=\"{id}\">@L[\"Navigation.Group.{group}\"]</span>", layout, StringComparison.Ordinal);
             Assert.Contains($"aria-labelledby=\"{id}\"", layout, StringComparison.Ordinal);
         }
+
+        // Store status and Menu and products: two links without a heading, with a rule below them that the rail leaves out.
+        Assert.Contains("<li class=\"wasla-sidebar-group wasla-sidebar-group--plain\" data-wasla-nav-group=\"platforms\">", layout, StringComparison.Ordinal);
+        Assert.Contains(".wasla-sidebar-group--plain {", foundation, StringComparison.Ordinal);
+        Assert.Contains(".sidebar-collapsed .wasla-sidebar-group--plain {", foundation, StringComparison.Ordinal);
 
         // Setup and settings: a button with aria-expanded and aria-controls, closed unless one of its pages is open.
         Assert.Contains("aria-expanded=\"@(open ? \"true\" : \"false\")\"", settings, StringComparison.Ordinal);
@@ -407,21 +412,41 @@ public sealed class WaslaVisualFoundationTests
     }
 
     [Fact]
-    public void TenantSidebar_HoverAndSelectedAreWarmStone_NotPeach()
+    public void TenantSidebar_HoverAndTheSelectedLinkAreWarmStone_OnEveryScreen_AndTheChosenLanguageKeepsTheSelectionColour()
     {
         var foundation = Read("src", "Wasla.Web", "wwwroot", "css", "wasla-foundation.css");
+        var theme = Read("src", "Wasla.Web", "wwwroot", "css", "wasla-theme.css");
         var signup = Read("src", "Wasla.Web", "wwwroot", "css", "wasla-signup.css");
         var marketing = Read("src", "Wasla.Web", "wwwroot", "css", "wasla-marketing.css");
 
         // Hover is the signup secondary-action hover: --su-secondary-hover is --wm-surface-muted, the same #F4F0E9 as the
-        // tenant --wasla-surface-muted. Selected is one small step darker.
+        // tenant --wasla-surface-muted. The sidebar's own ground stays.
         Assert.Contains("--su-secondary-hover: var(--wm-surface-muted, #f4f0e9)", signup, StringComparison.Ordinal);
         Assert.Contains("--wm-surface-muted: #f4f0e9", marketing, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("--wasla-surface-muted: #F4F0E9", foundation, StringComparison.Ordinal);
         Assert.Contains("--wasla-sidebar-hover-bg: var(--wasla-surface-muted)", foundation, StringComparison.Ordinal);
-        Assert.Contains("--wasla-sidebar-selected-bg: #EAE5DE", foundation, StringComparison.Ordinal);
+        Assert.Contains("--color-sidebar-bg: #F1EDE6", foundation, StringComparison.Ordinal);
 
-        // Every sidebar selected and hover background uses the two tokens; none uses the peach tint any more.
+        // The selected page link is the sidebar's own stone (owner's choice of 2026-12-14, the Figma sidebar reference): a
+        // step darker than hover. The shared selection colour stays #FFF4E8 for the selected product, platform and today
+        // rows and the language menu's chosen language; dark uses the night palette's stone for both (owner's choice of
+        // 2026-12-15, warm graphite).
+        Assert.Contains("--wasla-sidebar-selected-bg: #EAE5DE", foundation, StringComparison.Ordinal);
+        Assert.Contains("--wasla-selected-bg: #FFF4E8", foundation, StringComparison.Ordinal);
+        Assert.Contains("--wasla-accent-soft: #FBE9DF", foundation, StringComparison.Ordinal);
+        Assert.Contains("--wasla-sidebar-selected-bg: var(--wasla-selected-bg)", foundation, StringComparison.Ordinal);
+        Assert.Contains("--wasla-selected-bg: var(--color-selected-bg)", foundation, StringComparison.Ordinal);
+
+        // The selected link's icon fills its inner parts with the Wasla orange (#E87342, owner's choice of 2026-12-14),
+        // the theme's accent in each token block.
+        Assert.Contains("--wasla-accent: #E87342", foundation, StringComparison.Ordinal);
+        Assert.Equal(2, System.Text.RegularExpressions.Regex.Matches(foundation, @"--wasla-sidebar-icon-fill:\s*var\(--wasla-accent\)").Count);
+
+        // One value on every screen: the token is set only in the shell's light and dark token blocks, never per screen.
+        Assert.Equal(2, System.Text.RegularExpressions.Regex.Matches(foundation, @"--wasla-sidebar-selected-bg\s*:").Count);
+        Assert.DoesNotMatch(@"--wasla-sidebar-selected-bg\s*:", theme);
+
+        // Every sidebar selected and hover background uses the two tokens, never a tint of its own.
         var sidebarRules = System.Text.RegularExpressions.Regex.Matches(
                 foundation, @"(?<sel>[^{}]*(?:sidebar-menu|wasla-sidebar-group__toggle|wasla-sidebar-lang-menu|wasla-sidebar-action-btn)[^{}]*)\{(?<body>[^{}]*)\}")
             .Where(m => m.Groups["body"].Value.Contains("background", StringComparison.Ordinal)
@@ -429,9 +454,13 @@ public sealed class WaslaVisualFoundationTests
             .ToList();
         Assert.NotEmpty(sidebarRules);
         Assert.All(sidebarRules, m => Assert.DoesNotContain("accent-soft", m.Groups["body"].Value, StringComparison.Ordinal));
+        Assert.All(sidebarRules, m => Assert.DoesNotContain("selected-bg:", m.Groups["body"].Value, StringComparison.Ordinal));
         Assert.All(sidebarRules, m => Assert.DoesNotContain("var(--wasla-accent) 10%", m.Groups["body"].Value, StringComparison.Ordinal));
         Assert.Contains(sidebarRules, m => m.Groups["body"].Value.Contains("var(--wasla-sidebar-selected-bg)", StringComparison.Ordinal)
                                           && m.Groups["sel"].Value.Contains(".sidebar-menu .nav-link.active,", StringComparison.Ordinal));
+        Assert.Contains(sidebarRules, m => m.Groups["body"].Value.Contains("var(--wasla-selected-bg)", StringComparison.Ordinal)
+                                          && m.Groups["sel"].Value.Contains(".wasla-sidebar-lang-menu .dropdown-item.active,", StringComparison.Ordinal)
+                                          && !m.Groups["sel"].Value.Contains(".sidebar-menu .nav-link.active", StringComparison.Ordinal));
         Assert.Contains(sidebarRules, m => m.Groups["body"].Value.Contains("var(--wasla-sidebar-hover-bg)", StringComparison.Ordinal)
                                           && m.Groups["sel"].Value.Contains("wasla-sidebar-group__toggle:hover", StringComparison.Ordinal));
         Assert.Contains(sidebarRules, m => m.Groups["body"].Value.Contains("var(--wasla-sidebar-hover-bg)", StringComparison.Ordinal)

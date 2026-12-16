@@ -27,6 +27,7 @@ public sealed class PlatformMenuQuery : IPlatformMenuQuery
     private readonly PlatformMenuReadCache _cache;
     private readonly TimeProvider _time;
     private readonly ILogger<PlatformMenuQuery> _logger;
+    private readonly IEnumerable<IPlatformProductPriceClient> _priceClients;
 
     public PlatformMenuQuery(
         IPlatformManagementGate gate,
@@ -36,8 +37,10 @@ public sealed class PlatformMenuQuery : IPlatformMenuQuery
         ISecretManager secretManager,
         PlatformMenuReadCache cache,
         TimeProvider time,
-        ILogger<PlatformMenuQuery> logger)
+        ILogger<PlatformMenuQuery> logger,
+        IEnumerable<IPlatformProductPriceClient>? priceClients = null)
     {
+        _priceClients = priceClients ?? [];
         _gate = gate;
         _dbFactory = dbFactory;
         _menuClients = menuClients;
@@ -106,11 +109,94 @@ public sealed class PlatformMenuQuery : IPlatformMenuQuery
         // Loaded after the recording, so the screen shows drift that this read found, and what a newer read or a command
         // stored meanwhile.
         var stored = await LoadStoredProductsAsync(db, connection, productId: null, ct).ConfigureAwait(false);
+        var supportsPrice = SupportsPrice(connection);
+        var prices = supportsPrice
+            ? await LoadPriceCommandsAsync(db, connection, productId: null, ct).ConfigureAwait(false)
+            : new Dictionary<string, PlatformPriceCommandSummary>(StringComparer.Ordinal);
 
         return new PlatformMenuReadResult(
             PlatformMenuReadAnswer.Read,
             connection.Platform,
-            PlatformMenuOverviewBuilder.Build(read.Menu, read.ReadAt, fromCache, stored));
+            PlatformMenuOverviewBuilder.Build(read.Menu, read.ReadAt, fromCache, stored, prices))
+        {
+            SupportsPrice = supportsPrice
+        };
+    }
+
+    public async Task<PlatformStoredPriceResult> ReadStoredPriceAsync(PlatformStoredProductRequest request, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        // The checks of a menu read, in the same order; the price capability too. Not logged: the screen asks every few
+        // seconds while a price request is under way.
+        var access = await _gate.CheckTenantAsync(request.TenantId, ct).ConfigureAwait(false);
+        if (access != PlatformManagementTenantAccess.Allowed)
+            return new PlatformStoredPriceResult(PlatformMenuReadAnswer.NotAvailable);
+        if (request.ConnectionId == Guid.Empty)
+            return new PlatformStoredPriceResult(PlatformMenuReadAnswer.ConnectionNotFound);
+
+        await using var db = await _dbFactory.CreateAsync(request.TenantId, ct).ConfigureAwait(false);
+        var connection = await db.PlatformConnections.AsNoTracking()
+            .FirstOrDefaultAsync(c => c.Id == request.ConnectionId, ct)
+            .ConfigureAwait(false);
+        if (connection is null)
+            return new PlatformStoredPriceResult(PlatformMenuReadAnswer.ConnectionNotFound);
+        if (!connection.IsActive)
+            return new PlatformStoredPriceResult(PlatformMenuReadAnswer.ConnectionInactive);
+        if (!_menuClients.Any(c => c.Platform == connection.Platform.ToProviderPlatform()) || !SupportsPrice(connection))
+            return new PlatformStoredPriceResult(PlatformMenuReadAnswer.CapabilityNotSupported);
+
+        // The database only: no provider call and no cache. The command first, then its row, as the status check reads them.
+        var latest = (await LoadPriceCommandsAsync(db, connection, request.ProductId, ct).ConfigureAwait(false))
+            .GetValueOrDefault(ProviderIdentifier.Canonical(request.ProductId));
+        var row = await db.PlatformTargetStates
+            .AsNoTracking()
+            .Where(s => s.ConnectionId == connection.Id
+                        && s.TargetKind == PlatformTargetKind.ProductPrice
+                        && s.ProviderTargetId == request.ProductId)
+            .Select(s => new { s.StoreIdSnapshot, s.ObservedPrice, s.ObservedAt })
+            .FirstOrDefaultAsync(ct)
+            .ConfigureAwait(false);
+        var observed = row is { ObservedPrice: { } price, ObservedAt: { } at } && ProviderIdentifier.Same(row.StoreIdSnapshot, connection.StoreId)
+            ? new PlatformPriceObservation(price, at)
+            : null;
+        return new PlatformStoredPriceResult(PlatformMenuReadAnswer.Read, observed, latest);
+    }
+
+    private bool SupportsPrice(PlatformConnection connection) =>
+        _priceClients.Any(c => c.Platform == connection.Platform.ToProviderPlatform());
+
+    /// <summary>
+    /// The latest price command of each product (its highest version) under the connection's current store and supplier,
+    /// in one query for the whole connection, never one per product. With <paramref name="productId"/>, that product only.
+    /// Keyed by the canonical provider id.
+    /// </summary>
+    private static async Task<IReadOnlyDictionary<string, PlatformPriceCommandSummary>> LoadPriceCommandsAsync(
+        TenantDbContext db,
+        PlatformConnection connection,
+        string? productId,
+        CancellationToken ct)
+    {
+        var commands = await db.PlatformCommands
+            .AsNoTracking()
+            .Where(c => c.ConnectionId == connection.Id
+                        && c.TargetKind == PlatformTargetKind.ProductPrice
+                        && (productId == null || c.ProviderTargetId == productId)
+                        && !db.PlatformCommands.Any(later => later.ConnectionId == c.ConnectionId
+                                                             && later.TargetKind == c.TargetKind
+                                                             && later.ProviderTargetId == c.ProviderTargetId
+                                                             && later.DesiredVersion > c.DesiredVersion))
+            .ToListAsync(ct)
+            .ConfigureAwait(false);
+
+        var latest = new Dictionary<string, PlatformPriceCommandSummary>(StringComparer.Ordinal);
+        foreach (var command in commands)
+        {
+            if (OrderStoreIdentity.SameStore(command.StoreIdSnapshot, command.SupplierIdSnapshot, connection))
+                latest[ProviderIdentifier.Canonical(command.ProviderTargetId)] = PlatformCommandService.ToPriceSummary(command);
+        }
+
+        return latest;
     }
 
     public async Task<PlatformStoredProductResult> ReadStoredProductAsync(PlatformStoredProductRequest request, CancellationToken ct)
@@ -223,23 +309,18 @@ public sealed class PlatformMenuQuery : IPlatformMenuQuery
     /// of an earlier store or supplier is never shown as the current store's (WAS-241). Keyed by the canonical provider id.
     /// With <paramref name="productId"/>, only that product, matched exactly as its commands store it (WAS-280).
     /// </summary>
+    /// <remarks>
+    /// The latest commands are read first, as the branch card reads its own: whatever ends a command writes it and its
+    /// state row in one transaction, and a commit between the two reads then gives a command still under way with the
+    /// newer row, never a finished command with the row from before it. The screen keeps following such a product, and
+    /// its next check reads both final.
+    /// </remarks>
     private static async Task<IReadOnlyDictionary<string, StoredMenuProduct>> LoadStoredProductsAsync(
         TenantDbContext db,
         PlatformConnection connection,
         string? productId,
         CancellationToken ct)
     {
-        var rows = await db.PlatformTargetStates
-            .AsNoTracking()
-            .Where(s => s.ConnectionId == connection.Id && s.TargetKind == PlatformTargetKind.Product)
-            .Where(s => productId == null || s.ProviderTargetId == productId)
-            .Select(s => new { s.ProviderTargetId, s.StoreIdSnapshot, s.Reconciliation, s.DesiredStatus, s.DesiredAt, s.ObservedStatus, s.ObservedAt })
-            .ToListAsync(ct)
-            .ConfigureAwait(false);
-        rows.RemoveAll(row => !ProviderIdentifier.Same(row.StoreIdSnapshot, connection.StoreId));
-        if (rows.Count == 0)
-            return new Dictionary<string, StoredMenuProduct>();
-
         // A target's latest command has its highest version.
         var commands = await db.PlatformCommands
             .AsNoTracking()
@@ -270,8 +351,17 @@ public sealed class PlatformMenuQuery : IPlatformMenuQuery
         {
             if (OrderStoreIdentity.SameStore(command.StoreIdSnapshot, command.SupplierIdSnapshot, connection))
                 latest[ProviderIdentifier.Canonical(command.ProviderTargetId)] =
-                    new PlatformLatestCommandView(command.Id, command.TargetStatus, command.Status, command.Outcome, command.CreatedAt, command.ReadBackAt, command.NextReadAt);
+                    new PlatformLatestCommandView(command.Id, command.TargetStatus!.Value, command.Status, command.Outcome, command.CreatedAt, command.ReadBackAt, command.NextReadAt);
         }
+
+        var rows = await db.PlatformTargetStates
+            .AsNoTracking()
+            .Where(s => s.ConnectionId == connection.Id && s.TargetKind == PlatformTargetKind.Product)
+            .Where(s => productId == null || s.ProviderTargetId == productId)
+            .Select(s => new { s.ProviderTargetId, s.StoreIdSnapshot, s.Reconciliation, s.DesiredStatus, s.DesiredAt, s.ObservedStatus, s.ObservedAt })
+            .ToListAsync(ct)
+            .ConfigureAwait(false);
+        rows.RemoveAll(row => !ProviderIdentifier.Same(row.StoreIdSnapshot, connection.StoreId));
 
         var stored = new Dictionary<string, StoredMenuProduct>(StringComparer.Ordinal);
         foreach (var row in rows)
@@ -296,7 +386,8 @@ internal static class PlatformMenuOverviewBuilder
         PlatformMenu menu,
         DateTime readAt,
         bool fromCache,
-        IReadOnlyDictionary<string, StoredMenuProduct> stored)
+        IReadOnlyDictionary<string, StoredMenuProduct> stored,
+        IReadOnlyDictionary<string, PlatformPriceCommandSummary>? priceRequests = null)
     {
         var warnings = RequiredFreeOptionGroups(menu);
         var products = new Dictionary<string, PlatformMenuProductOverview>(StringComparer.Ordinal);
@@ -320,7 +411,8 @@ internal static class PlatformMenuOverviewBuilder
                 warnings.TryGetValue(key, out var groups) ? groups : [],
                 row?.Request)
             {
-                StatusReadAt = newer?.ObservedAt
+                StatusReadAt = newer?.ObservedAt,
+                PriceRequest = priceRequests?.GetValueOrDefault(key)
             };
             order.Add(key);
         }

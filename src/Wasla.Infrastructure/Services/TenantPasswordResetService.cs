@@ -48,7 +48,6 @@ public sealed class TenantPasswordResetService : ITenantPasswordResetService
         Guid tenantId,
         string email,
         TenantPasswordResetUrlFactory resetUrlFactory,
-        string? cultureName = null,
         CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(resetUrlFactory);
@@ -100,22 +99,27 @@ public sealed class TenantPasswordResetService : ITenantPasswordResetService
             await db.SaveChangesAsync(ct).ConfigureAwait(false);
 
             var resetUrl = resetUrlFactory(rawToken);
+            // The recipient account's saved email language, else Turkish (WAS-300); never the language of the page that
+            // asked, which anyone can choose.
+            var language = EmailLanguages.Resolve(user.EmailLanguage);
             var message = _emailFactory.BuildPasswordResetEmail(
                 user.Email,
                 user.FullName,
                 resetUrl,
-                cultureName);
+                language);
 
             try
             {
                 await _emailSender.SendAsync(message, ct).ConfigureAwait(false);
                 await transaction.CommitAsync(ct).ConfigureAwait(false);
                 _logger.LogInformation(
-                    "Password reset email sent. TenantId={TenantId} UserId={UserId} Provider={Provider} SenderMatchesAuthenticatedAccount={SenderMatchesAuthenticatedAccount}",
+                    "Password reset email sent. TenantId={TenantId} UserId={UserId} Provider={Provider} EmailLanguage={EmailLanguage} SenderProfile={SenderProfile} SenderMatchesAuthenticatedAccount={SenderMatchesAuthenticatedAccount}",
                     tenantId,
                     user.Id,
                     _emailOptions.Provider,
-                    EmailOptionsDiagnostics.SenderMatchesAuthenticatedAccount(_emailOptions));
+                    language,
+                    message.SenderProfile,
+                    EmailOptionsDiagnostics.SenderMatchesAuthenticatedAccount(_emailOptions, message.SenderProfile));
                 return TenantPasswordResetRequestResult.EmailSent();
             }
             catch (Exception ex)
@@ -134,7 +138,7 @@ public sealed class TenantPasswordResetService : ITenantPasswordResetService
                     !string.IsNullOrWhiteSpace(_emailOptions.SmtpHost),
                     _emailOptions.SmtpPort,
                     _emailOptions.EnableSsl,
-                    EmailOptionsDiagnostics.SenderMatchesAuthenticatedAccount(_emailOptions));
+                    EmailOptionsDiagnostics.SenderMatchesAuthenticatedAccount(_emailOptions, message.SenderProfile));
                 return TenantPasswordResetRequestResult.EmailDeliveryFailed();
             }
         }

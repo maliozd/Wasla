@@ -39,6 +39,9 @@ namespace Wasla.Infrastructure.Persistence.Tenant.Migrations
                         .HasMaxLength(255)
                         .HasColumnType("nvarchar(255)");
 
+                    b.Property<int?>("EmailLanguage")
+                        .HasColumnType("int");
+
                     b.Property<string>("FullName")
                         .IsRequired()
                         .HasMaxLength(200)
@@ -525,6 +528,10 @@ namespace Wasla.Infrastructure.Persistence.Tenant.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
+                    b.Property<string>("ProviderRequestId")
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
                     b.Property<int?>("ProviderStatusCode")
                         .HasColumnType("int");
 
@@ -535,6 +542,10 @@ namespace Wasla.Infrastructure.Persistence.Tenant.Migrations
 
                     b.Property<DateTime?>("ReadBackAt")
                         .HasColumnType("datetime2");
+
+                    b.Property<decimal?>("ReadBackPrice")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
 
                     b.Property<int?>("ReadBackStatus")
                         .HasColumnType("int");
@@ -557,7 +568,11 @@ namespace Wasla.Infrastructure.Persistence.Tenant.Migrations
                     b.Property<int>("TargetKind")
                         .HasColumnType("int");
 
-                    b.Property<int>("TargetStatus")
+                    b.Property<decimal?>("TargetPrice")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<int?>("TargetStatus")
                         .HasColumnType("int");
 
                     b.Property<DateTime?>("UnknownAt")
@@ -585,11 +600,11 @@ namespace Wasla.Infrastructure.Persistence.Tenant.Migrations
                         {
                             t.HasCheckConstraint("CK_PlatformCommands_DesiredVersion", "DesiredVersion > 0");
 
-                            t.HasCheckConstraint("CK_PlatformCommands_ReadBack", "(ReadBackStatus IS NULL AND ReadBackAt IS NULL) OR (ReadBackStatus IS NOT NULL AND ReadBackAt IS NOT NULL)");
+                            t.HasCheckConstraint("CK_PlatformCommands_ReadBack", "(ReadBackStatus IS NULL AND ReadBackPrice IS NULL AND ReadBackAt IS NULL) OR ((ReadBackStatus IS NOT NULL OR ReadBackPrice IS NOT NULL) AND ReadBackAt IS NOT NULL)");
 
                             t.HasCheckConstraint("CK_PlatformCommands_Status", "Status IN (1, 2, 3, 4, 5, 6, 7)");
 
-                            t.HasCheckConstraint("CK_PlatformCommands_Target", "(TargetKind = 1 AND TargetStatus IN (1, 2) AND (ReadBackStatus IS NULL OR ReadBackStatus IN (1, 2, 5))) OR (TargetKind = 2 AND TargetStatus IN (3, 4) AND (ReadBackStatus IS NULL OR ReadBackStatus IN (3, 4, 5)))");
+                            t.HasCheckConstraint("CK_PlatformCommands_Target", "(TargetKind = 1 AND TargetStatus IS NOT NULL AND TargetStatus IN (1, 2) AND (ReadBackStatus IS NULL OR ReadBackStatus IN (1, 2, 5)) AND TargetPrice IS NULL AND ReadBackPrice IS NULL AND ProviderRequestId IS NULL) OR (TargetKind = 2 AND TargetStatus IS NOT NULL AND TargetStatus IN (3, 4) AND (ReadBackStatus IS NULL OR ReadBackStatus IN (3, 4, 5)) AND TargetPrice IS NULL AND ReadBackPrice IS NULL AND ProviderRequestId IS NULL) OR (TargetKind = 3 AND TargetStatus IS NULL AND ReadBackStatus IS NULL AND TargetPrice IS NOT NULL AND TargetPrice > 0 AND (ReadBackPrice IS NULL OR ReadBackPrice >= 0))");
 
                             t.HasCheckConstraint("CK_PlatformCommands_VerificationAttempts", "VerificationAttempts >= 0");
                         });
@@ -690,6 +705,10 @@ namespace Wasla.Infrastructure.Persistence.Tenant.Migrations
                     b.Property<Guid?>("DesiredByUserId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<decimal?>("DesiredPrice")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
                     b.Property<int?>("DesiredStatus")
                         .HasColumnType("int");
 
@@ -698,6 +717,10 @@ namespace Wasla.Infrastructure.Persistence.Tenant.Migrations
 
                     b.Property<DateTime?>("ObservedAt")
                         .HasColumnType("datetime2");
+
+                    b.Property<decimal?>("ObservedPrice")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
 
                     b.Property<int?>("ObservedStatus")
                         .HasColumnType("int");
@@ -729,13 +752,13 @@ namespace Wasla.Infrastructure.Persistence.Tenant.Migrations
 
                     b.ToTable("PlatformTargetStates", null, t =>
                         {
-                            t.HasCheckConstraint("CK_PlatformTargetStates_Desired", "(DesiredVersion = 0 AND DesiredStatus IS NULL AND DesiredByUserId IS NULL AND DesiredAt IS NULL) OR (DesiredVersion > 0 AND DesiredStatus IS NOT NULL AND DesiredByUserId IS NOT NULL AND DesiredAt IS NOT NULL)");
+                            t.HasCheckConstraint("CK_PlatformTargetStates_Desired", "(DesiredVersion = 0 AND DesiredStatus IS NULL AND DesiredPrice IS NULL AND DesiredByUserId IS NULL AND DesiredAt IS NULL) OR (DesiredVersion > 0 AND (DesiredStatus IS NOT NULL OR DesiredPrice IS NOT NULL) AND DesiredByUserId IS NOT NULL AND DesiredAt IS NOT NULL)");
 
-                            t.HasCheckConstraint("CK_PlatformTargetStates_Observed", "(ObservedStatus IS NULL AND ObservedAt IS NULL) OR (ObservedStatus IS NOT NULL AND ObservedAt IS NOT NULL)");
+                            t.HasCheckConstraint("CK_PlatformTargetStates_Observed", "(ObservedStatus IS NULL AND ObservedPrice IS NULL AND ObservedAt IS NULL) OR ((ObservedStatus IS NOT NULL OR ObservedPrice IS NOT NULL) AND ObservedAt IS NOT NULL)");
 
                             t.HasCheckConstraint("CK_PlatformTargetStates_Reconciliation", "Reconciliation IN (1, 2, 3, 4, 5)");
 
-                            t.HasCheckConstraint("CK_PlatformTargetStates_Target", "(TargetKind = 1 AND (DesiredStatus IS NULL OR DesiredStatus IN (1, 2)) AND (ObservedStatus IS NULL OR ObservedStatus IN (1, 2, 5))) OR (TargetKind = 2 AND DesiredStatus IS NOT NULL AND DesiredStatus IN (3, 4) AND (ObservedStatus IS NULL OR ObservedStatus IN (3, 4, 5)))");
+                            t.HasCheckConstraint("CK_PlatformTargetStates_Target", "(TargetKind = 1 AND (DesiredStatus IS NULL OR DesiredStatus IN (1, 2)) AND (ObservedStatus IS NULL OR ObservedStatus IN (1, 2, 5)) AND DesiredPrice IS NULL AND ObservedPrice IS NULL) OR (TargetKind = 2 AND DesiredStatus IS NOT NULL AND DesiredStatus IN (3, 4) AND (ObservedStatus IS NULL OR ObservedStatus IN (3, 4, 5)) AND DesiredPrice IS NULL AND ObservedPrice IS NULL) OR (TargetKind = 3 AND DesiredStatus IS NULL AND ObservedStatus IS NULL AND DesiredPrice IS NOT NULL AND DesiredPrice > 0 AND (ObservedPrice IS NULL OR ObservedPrice >= 0))");
                         });
                 });
 

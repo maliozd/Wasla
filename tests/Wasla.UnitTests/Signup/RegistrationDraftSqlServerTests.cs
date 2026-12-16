@@ -80,7 +80,7 @@ public sealed class RegistrationDraftSqlServerTests : IClassFixture<SqlServerSig
                 Assert.Equal(SignupErrorCodes.PhoneCodeIncorrect, (await _db.Phone(setup).VerifyCodeAsync(draftId, Wrong(code), Ct)).ErrorCode);
         }
 
-        var pause = Pause.Before(IsAttemptReservation);
+        var pause = CommandPause.Before(IsAttemptReservation);
         await using var refusedDb = _db.Open("Refused", pause);
         var refused = Task.Run(() => _db.Phone(refusedDb).VerifyCodeAsync(draftId, Wrong(code), Ct), Ct);
         await pause.Reached.WaitAsync(Deadline, Ct);
@@ -113,7 +113,7 @@ public sealed class RegistrationDraftSqlServerTests : IClassFixture<SqlServerSig
         var draftId = await _db.SavedDraftAsync(mobile);
         var code = await _db.SendAsync(draftId, mobile);
 
-        var pause = Pause.After(IsAttemptReservation);
+        var pause = CommandPause.After(IsAttemptReservation);
         await using var heldDb = _db.Open("Held", pause);
         var held = Task.Run(() => _db.Phone(heldDb).VerifyCodeAsync(draftId, code, Ct), Ct);
         await pause.Reached.WaitAsync(Deadline, Ct);
@@ -276,9 +276,9 @@ public sealed class RegistrationDraftSqlServerTests : IClassFixture<SqlServerSig
     {
         var mobile = SqlServerSignupDatabase.NewMobileE164();
         var slug = $"race{SentinelApplicant.NewToken()}".ToLowerInvariant();
-        var draftId = await VerifiedDraftAsync(mobile, slug);
+        var draftId = await _db.VerifiedDraftAsync(mobile, slug);
 
-        var results = await RaceAsync(8, db => _db.Drafts(db).SubmitAsync(draftId, Ct));
+        var results = await RaceAsync(8, db => _db.Drafts(db).SubmitAsync(draftId, null, Ct));
 
         Assert.All(results, r => Assert.True(r.Succeeded, r.ErrorCode));
         var id = results[0].RegistrationId!.Value;
@@ -297,17 +297,17 @@ public sealed class RegistrationDraftSqlServerTests : IClassFixture<SqlServerSig
     {
         var mobile = SqlServerSignupDatabase.NewMobileE164();
         var slug = $"held{SentinelApplicant.NewToken()}".ToLowerInvariant();
-        var draftId = await VerifiedDraftAsync(mobile, slug);
-        var pause = Pause.After(IsDraftClaim);
+        var draftId = await _db.VerifiedDraftAsync(mobile, slug);
+        var pause = CommandPause.After(IsDraftClaim);
         await using var firstDb = _db.Open("FirstSubmit", pause);
         var firstSession = await SessionIdAsync(firstDb);
 
-        var first = Task.Run(() => _db.Drafts(firstDb).SubmitAsync(draftId, Ct), Ct);
+        var first = Task.Run(() => _db.Drafts(firstDb).SubmitAsync(draftId, null, Ct), Ct);
         await pause.Reached.WaitAsync(Deadline, Ct);
 
         // The first submit has claimed the draft and not inserted its registration yet.
         await using var secondDb = _db.Open("SecondSubmit");
-        var second = Task.Run(() => _db.Drafts(secondDb).SubmitAsync(draftId, Ct), Ct);
+        var second = Task.Run(() => _db.Drafts(secondDb).SubmitAsync(draftId, null, Ct), Ct);
         await WaitUntilBlockedByAsync(firstSession, second);
 
         pause.Resume();
@@ -349,15 +349,6 @@ public sealed class RegistrationDraftSqlServerTests : IClassFixture<SqlServerSig
     }
 
     // --- Helpers --------------------------------------------------------------------------------------
-
-    private async Task<Guid> VerifiedDraftAsync(string mobile, string slug)
-    {
-        var draftId = await _db.SavedDraftAsync(mobile, slug);
-        var code = await _db.SendAsync(draftId, mobile);
-        await using var db = _db.Open("Setup");
-        Assert.True((await _db.Phone(db).VerifyCodeAsync(draftId, code, Ct)).Succeeded);
-        return draftId;
-    }
 
     private Task<T[]> RaceAsync<T>(int callers, Func<CentralDbContext, Task<T>> action) =>
         RaceAsync(callers, (db, _) => action(db));
@@ -442,56 +433,6 @@ public sealed class RegistrationDraftSqlServerTests : IClassFixture<SqlServerSig
         Assert.Equal(Lockout, result.RetryAfter);
         Assert.Equal(PhoneVerificationState.Locked, result.Status?.State);
         Assert.Equal(Lockout, result.Status?.LockedFor);
-    }
-
-    /// <summary>
-    /// Holds the context once at the first command <paramref name="match"/> accepts: just before it runs, or right after it
-    /// has run.
-    /// </summary>
-    private sealed class Pause(Func<DbCommand, bool> match, bool beforeRunning) : DbCommandInterceptor
-    {
-        private readonly TaskCompletionSource _reached = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        private readonly TaskCompletionSource _resume = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        private int _paused;
-
-        public static Pause Before(Func<DbCommand, bool> match) => new(match, beforeRunning: true);
-
-        public static Pause After(Func<DbCommand, bool> match) => new(match, beforeRunning: false);
-
-        public Task Reached => _reached.Task;
-
-        public void Resume() => _resume.TrySetResult();
-
-        public override async ValueTask<InterceptionResult<int>> NonQueryExecutingAsync(
-            DbCommand command,
-            CommandEventData eventData,
-            InterceptionResult<int> result,
-            CancellationToken cancellationToken = default)
-        {
-            if (beforeRunning)
-                await HoldOnceAsync(command, cancellationToken).ConfigureAwait(false);
-            return result;
-        }
-
-        public override async ValueTask<int> NonQueryExecutedAsync(
-            DbCommand command,
-            CommandExecutedEventData eventData,
-            int result,
-            CancellationToken cancellationToken = default)
-        {
-            if (!beforeRunning)
-                await HoldOnceAsync(command, cancellationToken).ConfigureAwait(false);
-            return result;
-        }
-
-        private async Task HoldOnceAsync(DbCommand command, CancellationToken cancellationToken)
-        {
-            if (match(command) && Interlocked.Exchange(ref _paused, 1) == 0)
-            {
-                _reached.TrySetResult();
-                await _resume.Task.WaitAsync(Deadline, cancellationToken).ConfigureAwait(false);
-            }
-        }
     }
 }
 

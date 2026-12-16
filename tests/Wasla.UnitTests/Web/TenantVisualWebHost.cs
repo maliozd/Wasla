@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Localization;
 using Microsoft.AspNetCore.Mvc.Razor;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -77,6 +78,13 @@ internal sealed class TenantVisualWebHost : IAsyncDisposable
 
     /// <summary>The host's services, for driving server-side work (for example a print job) during a browser test.</summary>
     public IServiceProvider Services => _app.Services;
+
+    /// <summary>
+    /// Every tenant database context opened from now on, the host's and the test's own, gets <paramref name="interceptor"/>,
+    /// for a test that puts a write between two statements of one request.
+    /// </summary>
+    public void InterceptTenantDatabase(IInterceptor interceptor) =>
+        _tenants.Override(TenantId, _ => Task.FromResult<TenantDbContext>(new SqliteAggregateTenantDbContext(_tenants.ConnectionStringFor(TenantId), interceptor)));
 
     /// <summary>
     /// <paramref name="tenantInSetup"/> seeds a tenant still in Setup with its setup checklist open, and three Owners at
@@ -207,6 +215,12 @@ internal sealed class TenantVisualWebHost : IAsyncDisposable
         services.AddSingleton<ISecretManager, PassthroughSecrets>();
         // The live tenant hub and its notifier, as in Web Program.cs.
         services.AddWaslaRealtime(builder.Configuration);
+        // The login limits and the account backoff the tenant AuthController takes, as Web Program.cs registers them.
+        services.AddWaslaWebAuthenticationRateLimiting(builder.Configuration);
+        // The account backoff key Web and Api derive from ENCRYPTION_MASTER_KEY, which CI does not have.
+        Wasla.UnitTests.Auth.BackoffTestKey.Use(services);
+        // The forgot-password queue the tenant AuthController takes (WAS-99), as Web Program.cs registers it.
+        services.AddWaslaPasswordResetRequests();
         configureServices?.Invoke(services);
 
         var app = builder.Build();
@@ -535,7 +549,7 @@ internal sealed class TenantVisualWebHost : IAsyncDisposable
         db.PrintJobs.Add(new PrintJob { OrderId = orders[3].Id, Type = PrintJobType.Receipt, Status = PrintJobStatus.Pending, PayloadJson = "{}" });
     }
 
-    private const string YemeksepetiStoreId = "YS-1001";
+    internal const string YemeksepetiStoreId = "YS-1001";
     internal const string TrendyolStoreId = "TY-2002";
     private const string TrendyolSupplierId = "5501";
 
@@ -591,8 +605,10 @@ internal sealed class TenantVisualWebHost : IAsyncDisposable
     /// SQLite cannot sum decimals, which the Dashboard does on SQL Server, so amounts are read as doubles here. Test data
     /// only: the product keeps its decimal columns.
     /// </summary>
-    private sealed class SqliteAggregateTenantDbContext(string connectionString)
-        : TenantDbContext(new DbContextOptionsBuilder<TenantDbContext>().UseSqlite(connectionString).Options)
+    private sealed class SqliteAggregateTenantDbContext(string connectionString, IInterceptor? interceptor = null)
+        : TenantDbContext(interceptor is null
+            ? new DbContextOptionsBuilder<TenantDbContext>().UseSqlite(connectionString).Options
+            : new DbContextOptionsBuilder<TenantDbContext>().UseSqlite(connectionString).AddInterceptors(interceptor).Options)
     {
         protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
         {

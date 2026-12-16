@@ -23,8 +23,24 @@ public class PlatformCommand : BaseEntity
     /// <summary>The provider's id of the target, as on <see cref="PlatformTargetState.ProviderTargetId"/>.</summary>
     public string ProviderTargetId { get; set; } = string.Empty;
 
-    /// <summary>The status the command asks for: Open or Closed for a store, Active or Passive for a product.</summary>
-    public PlatformTargetStatus TargetStatus { get; set; }
+    /// <summary>
+    /// The status the command asks for: Open or Closed for a store, Active or Passive for a product. Null exactly for a
+    /// price command (<see cref="PlatformTargetKind.ProductPrice"/>), which asks for <see cref="TargetPrice"/> instead.
+    /// </summary>
+    public PlatformTargetStatus? TargetStatus { get; set; }
+
+    /// <summary>
+    /// The selling price a price command asks for (WAS-295), greater than 0 with two decimals; null for every other
+    /// command.
+    /// </summary>
+    public decimal? TargetPrice { get; set; }
+
+    /// <summary>
+    /// The provider's reference for an accepted asynchronous write (WAS-295, Trendyol GO's <c>batchRequestId</c>),
+    /// recorded with the write's result. A verification attempt reads the write's outcome under it. Null when the write
+    /// got no usable reference: such a price command is never verified.
+    /// </summary>
+    public string? ProviderRequestId { get; set; }
 
     /// <summary>The target's <see cref="PlatformTargetState.DesiredVersion"/> this command raised it to.</summary>
     public int DesiredVersion { get; set; }
@@ -63,7 +79,16 @@ public class PlatformCommand : BaseEntity
     /// </summary>
     public PlatformTargetStatus? ReadBackStatus { get; set; }
 
-    /// <summary>When the read of <see cref="ReadBackStatus"/> was made. For a Verified command, the read that verified it.</summary>
+    /// <summary>
+    /// The price the latest menu read showed for a price command's product (WAS-295); null while no read showed one, and
+    /// for every other command.
+    /// </summary>
+    public decimal? ReadBackPrice { get; set; }
+
+    /// <summary>
+    /// When the read of <see cref="ReadBackStatus"/> or <see cref="ReadBackPrice"/> was made. For a Verified command, the
+    /// read that verified it.
+    /// </summary>
     public DateTime? ReadBackAt { get; set; }
 
     /// <summary>When the command became Unknown; its verification window is timed from here.</summary>

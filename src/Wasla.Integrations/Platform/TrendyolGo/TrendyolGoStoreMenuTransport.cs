@@ -161,6 +161,51 @@ internal sealed class TrendyolGoStoreMenuTransport
     }
 
     /// <summary>
+    /// <see cref="WriteAsync"/> for a write whose successful answer carries a reference (WAS-295, the price request's
+    /// <c>batchRequestId</c>): the same single send and classification, and a successful answer's JSON read as
+    /// <typeparamref name="T"/>. A success whose body cannot be read stays a success with a null value: the write was
+    /// accepted, only its reference is missing. An unsuccessful answer's body is never read.
+    /// </summary>
+    internal async Task<(PlatformCallResult Call, T? Value)> WriteAndReadAsync<T>(
+        ProviderConnectionContext connection,
+        string operation,
+        HttpMethod method,
+        string path,
+        object body,
+        CancellationToken ct)
+        where T : class
+    {
+        ArgumentNullException.ThrowIfNull(body);
+        using var exchange = await SendAsync(connection, operation, method, path, body, isWrite: true, ct);
+        if (exchange.Response is not { } response || !exchange.Result.IsSuccess)
+            return (exchange.Result, null);
+
+        T? value;
+        try
+        {
+            // The write has been answered: reading its body is bounded by the client's timeout, never by the caller.
+            await using var stream = await response.Content.ReadAsStreamAsync(CancellationToken.None);
+            value = await JsonSerializer.DeserializeAsync<T>(stream, JsonOptions, CancellationToken.None);
+        }
+        catch (Exception ex) when (ex is JsonException or IOException or HttpRequestException or OperationCanceledException)
+        {
+            value = null;
+        }
+
+        if (value is null)
+        {
+            _logger.LogWarning(
+                "Provider accepted the write but its answer could not be read. Provider={Provider} Operation={Operation} ConnectionId={ConnectionId} StatusCode={StatusCode}",
+                "TrendyolGo",
+                operation,
+                connection.ConnectionId,
+                (int)response.StatusCode);
+        }
+
+        return (exchange.Result, value);
+    }
+
+    /// <summary>
     /// The outcome of an answered request, from its status alone; a 404 also looks at the declared content type.
     /// <list type="bullet">
     /// <item>2xx: <see cref="PlatformCallOutcome.Succeeded"/>.</item>

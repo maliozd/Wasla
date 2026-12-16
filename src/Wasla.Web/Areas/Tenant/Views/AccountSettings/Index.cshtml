@@ -151,6 +151,37 @@
             }
         </div>
     </section>
+
+    <section class="card wasla-card wasla-email-language-settings mt-4" aria-labelledby="emailLanguageTitle">
+        <div class="card-body py-4">
+            <h2 id="emailLanguageTitle" class="h5 mb-1">@L["Settings.EmailLanguage.Title"]</h2>
+            <p id="emailLanguageDescription" class="text-muted mb-4">@L["Settings.EmailLanguage.Description"]</p>
+
+            <form method="post"
+                  asp-area="Tenant"
+                  asp-controller="AccountSettings"
+                  asp-action="SetEmailLanguage"
+                  id="emailLanguageForm"
+                  class="wasla-email-language-settings__form">
+                @Html.AntiForgeryToken()
+                <label for="emailLanguage" class="form-label">@L["Settings.EmailLanguage.Label"]</label>
+                <select class="form-select"
+                        id="emailLanguage"
+                        name="emailLanguage"
+                        aria-describedby="emailLanguageDescription@(Model.HasSavedEmailLanguage ? "" : " emailLanguageNotSaved")">
+                    @foreach (var choice in EmailLanguageChoices.All)
+                    {
+                        <option value="@choice.Code" lang="@choice.Code" selected="@(choice.Value == Model.EmailLanguage)">@choice.Name</option>
+                    }
+                </select>
+                @if (!Model.HasSavedEmailLanguage)
+                {
+                    <div id="emailLanguageNotSaved" class="form-text">@L["Settings.EmailLanguage.NotSaved"]</div>
+                }
+                <button type="submit" class="btn btn-primary mt-3">@L["Common.Save"]</button>
+            </form>
+        </div>
+    </section>
 </div>
 
 @section Scripts {

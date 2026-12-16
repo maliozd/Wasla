@@ -70,13 +70,13 @@ public delegate string TenantPasswordResetUrlFactory(string rawToken);
 public interface ITenantPasswordResetService
 {
     /// <summary>
-    /// Requests a reset for a tenant-scoped user and returns a safe structured outcome.
+    /// Requests a reset for a tenant-scoped user and returns a safe structured outcome. The email is written in that
+    /// user's saved email language, else Turkish (WAS-300).
     /// </summary>
     Task<TenantPasswordResetRequestResult> RequestResetAsync(
         Guid tenantId,
         string email,
         TenantPasswordResetUrlFactory resetUrlFactory,
-        string? cultureName = null,
         CancellationToken ct = default);
 
     /// <summary>

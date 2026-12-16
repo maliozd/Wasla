@@ -11,5 +11,11 @@ public enum PendingRegistrationError
     SaveFailed,
 
     /// <summary>The owner email already has the maximum number of active (unexpired, unfinished) registrations.</summary>
-    TooManyActiveRegistrations
+    TooManyActiveRegistrations,
+
+    /// <summary>
+    /// Another submit for the owner email held its lock for the whole wait (WAS-99); nothing was counted or written, and
+    /// the submit can be tried again.
+    /// </summary>
+    OwnerEmailBusy
 }

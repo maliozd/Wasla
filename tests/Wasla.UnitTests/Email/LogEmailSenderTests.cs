@@ -18,7 +18,8 @@ public sealed class LogEmailSenderTests
             ToName = "Owner Name",
             Subject = "Normal message",
             HtmlBody = "<p>Hello</p>",
-            TextBody = "Hello normal preview"
+            TextBody = "Hello normal preview",
+            SenderProfile = EmailSenderProfile.Info
         }, TestContext.Current.CancellationToken);
 
         var line = Assert.Single(logger.Messages);
@@ -43,6 +44,7 @@ public sealed class LogEmailSenderTests
             Subject = "Password reset",
             HtmlBody = $"<a href=\"{resetUrl}\">Reset</a>",
             TextBody = $"Reset link: {resetUrl}",
+            SenderProfile = EmailSenderProfile.Support,
             IsSensitive = true
         }, TestContext.Current.CancellationToken);
 

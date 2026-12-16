@@ -217,20 +217,18 @@ public sealed class PlatformBranchQuery : IPlatformBranchQuery
     /// The stored observation and request state of the connection's current store. A target row written under an earlier
     /// store, and commands of an earlier store or supplier, are never shown as the current store's (WAS-241).
     /// </summary>
+    /// <remarks>
+    /// Two statements, the latest command first. Whatever ends a command (the request's read-back, the Worker's
+    /// verification, a takeover) writes the command and its target row in one transaction, and a commit can fall between
+    /// the two reads. Read in this order, such a commit gives a command still under way with the newer target row: the
+    /// card keeps following, and its next check reads both final. The other order would give a finished command with the
+    /// row from before it, and the card would stop following on the old state.
+    /// </remarks>
     private static async Task<(PlatformTargetObservation? Observation, PlatformTargetRequestView Request)> ReadStoredStateAsync(
         TenantDbContext db,
         PlatformConnection connection,
         CancellationToken ct)
     {
-        var state = await db.PlatformTargetStates
-            .AsNoTracking()
-            .Where(s => s.ConnectionId == connection.Id && s.TargetKind == PlatformTargetKind.Store && s.ProviderTargetId == connection.StoreId)
-            .Select(s => new { s.StoreIdSnapshot, s.Reconciliation, s.DesiredStatus, s.DesiredAt, s.ObservedStatus, s.ObservedAt })
-            .FirstOrDefaultAsync(ct)
-            .ConfigureAwait(false);
-        if (state is not null && !ProviderIdentifier.Same(state.StoreIdSnapshot, connection.StoreId))
-            state = null;
-
         // The newest command of the branch target. One recorded under another supplier belongs to an earlier store, so the
         // current store then has no latest command to show.
         var latest = await db.PlatformCommands
@@ -255,6 +253,15 @@ public sealed class PlatformBranchQuery : IPlatformBranchQuery
         if (latest is not null && !OrderStoreIdentity.SameStore(latest.StoreIdSnapshot, latest.SupplierIdSnapshot, connection))
             latest = null;
 
+        var state = await db.PlatformTargetStates
+            .AsNoTracking()
+            .Where(s => s.ConnectionId == connection.Id && s.TargetKind == PlatformTargetKind.Store && s.ProviderTargetId == connection.StoreId)
+            .Select(s => new { s.StoreIdSnapshot, s.Reconciliation, s.DesiredStatus, s.DesiredAt, s.ObservedStatus, s.ObservedAt })
+            .FirstOrDefaultAsync(ct)
+            .ConfigureAwait(false);
+        if (state is not null && !ProviderIdentifier.Same(state.StoreIdSnapshot, connection.StoreId))
+            state = null;
+
         var observation = state is { ObservedStatus: { } observed, ObservedAt: { } at }
             ? new PlatformTargetObservation(observed, at)
             : null;
@@ -264,7 +271,7 @@ public sealed class PlatformBranchQuery : IPlatformBranchQuery
             state?.DesiredAt,
             latest is null
                 ? null
-                : new PlatformLatestCommandView(latest.Id, latest.TargetStatus, latest.Status, latest.Outcome, latest.CreatedAt, latest.ReadBackAt, latest.NextReadAt));
+                : new PlatformLatestCommandView(latest.Id, latest.TargetStatus!.Value, latest.Status, latest.Outcome, latest.CreatedAt, latest.ReadBackAt, latest.NextReadAt));
         return (observation, request);
     }
 }

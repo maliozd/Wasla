@@ -145,10 +145,12 @@ internal sealed class ThemeWebHost : IAsyncDisposable
 
         // The tenant sign-in page is only rendered (GET); none of its services is called.
         services.AddSingleton(Unused<IAuthValidationService>.Create());
+        services.AddSingleton(Unused<IAccountAuthenticationBackoff>.Create());
         services.AddSingleton(Unused<ITenantLoginRecorder>.Create());
         services.AddSingleton(Unused<ITenantSessionRegistry>.Create());
         services.AddSingleton(Unused<ISignupCompletionTokenService>.Create());
         services.AddSingleton(Unused<ITenantPasswordResetService>.Create());
+        services.AddSingleton(Unused<ITenantPasswordResetRequestQueue>.Create());
 
         // The Live Screen page is rendered with no orders; its live-data polling and order actions are not served.
         services.AddSingleton(NoOrders.Create());

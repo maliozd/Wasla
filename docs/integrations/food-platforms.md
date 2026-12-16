@@ -66,7 +66,7 @@ No `HttpClient` is registered against tgoapis.com or Yemeksepeti partner hosts i
 | Yemeksepeti | `YemeksepetiFoodPlatformClient` | Real HTTP (OAuth2 client_credentials + Partner Picking orders API) |
 | GetirYemek | `MockGetirYemekFoodPlatformClient` | Still mock; real client not implemented |
 
-Branch and menu: Trendyol GO offers the branch capability through `TrendyolGoStoreClient` (`IPlatformStoreClient`, WAS-270) and the menu capability through `TrendyolGoMenuClient` (`IPlatformMenuClient`, WAS-271), each a singleton. Both send through `TrendyolGoStoreMenuTransport`, a singleton.
+Branch and menu: Trendyol GO offers the branch capability through `TrendyolGoStoreClient` (`IPlatformStoreClient`, WAS-270), the menu capability through `TrendyolGoMenuClient` (`IPlatformMenuClient`, WAS-271) and the product price capability through `TrendyolGoPriceClient` (`IPlatformProductPriceClient`, WAS-295), each a singleton. All three send through `TrendyolGoStoreMenuTransport`, a singleton.
 
 ### Provider HTTP clients
 
@@ -235,7 +235,7 @@ WAS-271 added optional fields to the menu entries, after the existing ones, each
 - **The 0 TL rule.** Trendyol GO requires a modifier group with `min: 1` to keep at least one active option priced 0 TL. These fields let the menu screen (WAS-274) warn before a product write would break that rule.
   - **On Stage (B3, WAS-276, 2026-12-06):** taking the last active 0 TL option of such a group off sale was accepted (200). Within seconds the platform also took off sale the product that offers the group. Putting the option back on sale put that product back on sale too, without a write for it.
   - This is not verified in production.
-- **Read only.** These fields serve display and that warning only. Wasla writes no price, modifier or ingredient; price management is M2.
+- **Read only.** These fields serve display and that warning only. Wasla writes no modifier or ingredient. A product's selling price is written only through the price capability below (WAS-295), and `PlatformMenuProduct.Price` is the read that verifies it.
 
 **Results.** Every call returns a `PlatformCallResult` (a read adds its value) with an outcome, a failure detail and the HTTP status. It carries no provider text or body. A client throws only before anything is sent.
 
@@ -299,12 +299,22 @@ A write is sent once. Its cancellation token stops only the wait before sending;
   - The JSON 404 that the error page documents for stores moved by the Uber Eats migration (`store.notfound.error`) is `Rejected`.
 - **Limiter.** Every menu call takes a permit from the `/product/meal` family limiter, never the store family's or the package limiter's.
 
-**Mock clients.** `MockTrendyolYemekStoreClient` and `MockTrendyolYemekMenuClient` keep branch and product state in memory per connection and store. A read after a write returns the written value. A branch starts open. The menu is the mock order generator's demo menu: the offal soups start passive, every other entry active. The mock menu leaves the WAS-271 fields null. The mocks send nothing and resolve no credentials. Their state lives in one process only, so Web and Worker each keep their own, and a restart resets it.
+**Trendyol GO price client (WAS-295).** `TrendyolGoPriceClient` implements `IPlatformProductPriceClient`, an optional capability apart from the menu client. Real mode registers it as a singleton. Calls, from the Trendyol GO documentation ("Ürün Fiyat Güncellenmesi" and "Toplu İşlem Kontrolü", read 2026-12-12) and the shape Stage S-P1 sent and read on 2026-12-13:
+
+- **Write.** `POST /integrator/product/meal/suppliers/{supplierId}/products/price` with exactly one item: `{"items":[{"restaurantId":<StoreId>,"productId":<id>,"sellingPrice":<price>}]}`.
+  - Without `restaurantId` the provider applies the price to every restaurant of the supplier. The client builds no body without it: `restaurantId` is always the connection's own `StoreId`, written as a JSON number from its digits.
+  - It throws before sending when the connection has no `SupplierId` (no fallback to the store id), when `StoreId` or the product id is not a whole number of at most 18 digits, or when the price is not above 0 with at most two decimals. `sellingPrice` is written with two decimals (`261.00`).
+  - A 2xx is acceptance only: the provider queues the change. The answer's `batchRequestId` is the request id (`PlatformPriceSubmission.RequestId`). An answer without a usable one (missing, longer than 128 characters, or with characters other than letters, digits, `-` and `_`) is a success without a request id, logged as a warning. The write's other answers are classified as for the other writes.
+- **Report.** `GET /integrator/product/meal/suppliers/{supplierId}/batch-requests/{batchRequestId}`, readable for four hours. The client maps `status` (`COMPLETED`, `IN_PROGRESS`, anything else `Unknown`) and the item of this product on this store (`items[].requestItem` names the product and restaurant directly or under `request`; an item without a restaurant counts as this store's): `SUCCESS` is `Succeeded`, `FAILED` is `Failed`, no item is `Missing`, anything else `Unknown`. `failureReasons` is counted, never kept or logged. An unrecognized value is logged as one warning.
+- **Limiter.** Both calls take a permit from the `/product/meal` family limiter.
+
+**Mock clients.** `MockTrendyolYemekStoreClient` and `MockTrendyolYemekMenuClient` keep branch and product state in memory per connection and store. `MockTrendyolYemekMenuClient` is also the mock price client: one instance serves both interfaces, a price write for a product of the menu is accepted with a new request id and applied at once (its report reads completed and succeeded), and one for any other id is accepted and its report reads the item failed. A read after a write returns the written value. A branch starts open. The menu is the mock order generator's demo menu: the offal soups start passive, every other entry active. The mock menu leaves the WAS-271 fields null. The mocks send nothing and resolve no credentials. Their state lives in one process only, so Web and Worker each keep their own, and a restart resets it.
 
 **Tests.** All of these use fake handlers and loopback servers only, and prove nothing about the provider contract:
 - `TrendyolGoStoreMenuTransportTests`: classification, the path guard, write timeouts and dropped connections, plain-text 404, one attempt, family limiters, and the production Real-mode registration.
 - `TrendyolGoStoreClientTests` (WAS-270): the documented request and body, the paged lookup, the supplier's other restaurants, unknown statuses, working hours, plain-text 404, the store family limiter, the lookup before the first write, and a configured stage base URL.
 - `TrendyolGoMenuClientTests` (WAS-271): the documented request over loopback, the documented answer, statuses, ids, ordering, null prices, classification, the product-family limiter, and the refusals before sending.
+- `TrendyolGoPriceClientTests` (WAS-295): the single-item body with the connection's store as `restaurantId` over loopback, two-decimal prices, the refusals before sending (store, supplier, product id, price), answers without a usable request id, classification, the report's mapping in both `requestItem` shapes, and the Mock composition.
 - `TrendyolGoPilotApiRoutingCompositionTests`: the branch and menu calls follow the webhook pilot's routing, and a configured stage base URL is used as is for menu calls.
 - `MockStoreMenuClientTests`.
 - `ProviderHttpLoggingTests.StoreAndMenuLogs_AtTrace_ContainNoCredentialCookieOrBody`.

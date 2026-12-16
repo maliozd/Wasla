@@ -72,22 +72,30 @@ public static class AuthenticationRateLimitPolicies
     /// <summary>Whether the policy's partitions are per tenant (the tenant resolved from the host, never from the request body).</summary>
     public static bool IsTenantScoped(string policy) =>
         policy is TenantLogin or ApiCredentialValidation;
+
+    /// <summary>
+    /// Whether the policy limits password checks, with a separate limit for failed ones (<see cref="CredentialAttemptRule"/>,
+    /// <see cref="CredentialAttemptLimiter"/>).
+    /// </summary>
+    public static bool IsCredentialCheck(string policy) =>
+        policy is TenantLogin or CentralAdminLogin or ApiCredentialValidation;
 }
 
 /// <summary>
 /// Limits for the credential-entry and signup endpoints, bound from <c>AuthenticationRateLimiting</c>. Each policy is a fixed window:
 /// at most <see cref="AuthenticationRateLimitRule.PermitLimit"/> attempts per partition per
-/// <see cref="AuthenticationRateLimitRule.Window"/>, successful or not. Counters live in process memory.
+/// <see cref="AuthenticationRateLimitRule.Window"/>, successful or not. The three password-check policies also allow at most
+/// <see cref="CredentialAttemptRule.FailureLimit"/> failed attempts per window (WAS-99). Counters live in process memory.
 /// </summary>
 public sealed class AuthenticationRateLimitOptions
 {
     public const string SectionName = "AuthenticationRateLimiting";
 
-    public AuthenticationRateLimitRule TenantLogin { get; set; } = new() { PermitLimit = 10, Window = TimeSpan.FromMinutes(5) };
+    public CredentialAttemptRule TenantLogin { get; set; } = new() { PermitLimit = 60, FailureLimit = 10, Window = TimeSpan.FromMinutes(5) };
 
-    public AuthenticationRateLimitRule CentralAdminLogin { get; set; } = new() { PermitLimit = 5, Window = TimeSpan.FromMinutes(5) };
+    public CredentialAttemptRule CentralAdminLogin { get; set; } = new() { PermitLimit = 20, FailureLimit = 5, Window = TimeSpan.FromMinutes(5) };
 
-    public AuthenticationRateLimitRule ApiCredentialValidation { get; set; } = new() { PermitLimit = 10, Window = TimeSpan.FromMinutes(5) };
+    public CredentialAttemptRule ApiCredentialValidation { get; set; } = new() { PermitLimit = 60, FailureLimit = 10, Window = TimeSpan.FromMinutes(5) };
 
     public AuthenticationRateLimitRule SignupSubmission { get; set; } = new() { PermitLimit = 10, Window = TimeSpan.FromHours(1) };
 
@@ -126,13 +134,30 @@ public sealed class AuthenticationRateLimitOptions
         AuthenticationRateLimitPolicies.SignupAddressAvailability => SignupAddressAvailability,
         _ => throw new ArgumentOutOfRangeException(nameof(policy), policy, "Unknown authentication rate-limit policy.")
     };
+
+    /// <summary>The rule of a password-check policy (<see cref="AuthenticationRateLimitPolicies.IsCredentialCheck"/>).</summary>
+    public CredentialAttemptRule CredentialRule(string policy) => policy switch
+    {
+        AuthenticationRateLimitPolicies.TenantLogin => TenantLogin,
+        AuthenticationRateLimitPolicies.CentralAdminLogin => CentralAdminLogin,
+        AuthenticationRateLimitPolicies.ApiCredentialValidation => ApiCredentialValidation,
+        _ => throw new ArgumentOutOfRangeException(nameof(policy), policy, "Not a password-check policy.")
+    };
 }
 
-public sealed class AuthenticationRateLimitRule
+public class AuthenticationRateLimitRule
 {
+    /// <summary>Attempts per partition per window, successful or not.</summary>
     public int PermitLimit { get; set; }
 
     public TimeSpan Window { get; set; }
+}
+
+/// <summary>A password-check limit: <see cref="AuthenticationRateLimitRule.PermitLimit"/> attempts, of which at most <see cref="FailureLimit"/> may fail.</summary>
+public sealed class CredentialAttemptRule : AuthenticationRateLimitRule
+{
+    /// <summary>Failed attempts per partition per window. A successful login does not use one.</summary>
+    public int FailureLimit { get; set; }
 }
 
 /// <summary>
@@ -181,5 +206,8 @@ public sealed class AuthenticationRateLimitOptionsValidator : IValidateOptions<A
 
         if (rule.Window < MinWindow || rule.Window > MaxWindow)
             failures.Add($"{key}:Window must be between {MinWindow:c} and {MaxWindow:c}.");
+
+        if (rule is CredentialAttemptRule credential && credential.FailureLimit is < 1 or > MaxPermitLimit)
+            failures.Add($"{key}:FailureLimit must be between 1 and {MaxPermitLimit}.");
     }
 }

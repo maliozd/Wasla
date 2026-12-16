@@ -20,7 +20,8 @@ public enum PlatformSaleStatus
 /// <remarks>
 /// A null price, position, minimum or maximum means the platform did not report it. It is never zero: only a reported
 /// value of exactly 0 is a zero price. Prices, descriptions, minimums, maximums and extra ingredients are read for display
-/// and for warnings only (WAS-271). Wasla writes no price, modifier or ingredient; price management is M2.
+/// and for warnings (WAS-271). Wasla writes no modifier or ingredient; a product's selling price is written only through
+/// <see cref="IPlatformProductPriceClient"/> (WAS-295), and this read verifies it.
 /// </remarks>
 public sealed record PlatformMenu(
     IReadOnlyList<PlatformMenuSection> Sections,
@@ -47,8 +48,8 @@ public sealed record PlatformMenuSection(
 /// <param name="ModifierGroupIds">The modifier groups offered with the product (<see cref="PlatformMenu.ModifierGroups"/>), in the platform's order.</param>
 /// <param name="Description">The description the platform shows; null when it reports none. Read only.</param>
 /// <param name="Price">
-/// The product's current selling price as the platform reports it; null when it reports none, never 0 in its place. Read
-/// only, for display: Wasla writes no price (M2).
+/// The product's current selling price as the platform reports it; null when it reports none, never 0 in its place. Shown
+/// on the screens, and the read that verifies a price write (<see cref="IPlatformProductPriceClient"/>, WAS-295).
 /// </param>
 /// <param name="ExtraIngredientIds">
 /// The ids of the extras a customer can add, as the platform lists them; null when the platform reports no list. Read

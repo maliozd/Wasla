@@ -43,7 +43,6 @@ public sealed class TenantPasswordResetServiceTests : IDisposable
                 rawToken = token;
                 return resetUrlPrefix + Uri.EscapeDataString(token);
             },
-            "tr-TR",
             TestContext.Current.CancellationToken);
 
         Assert.Equal(TenantPasswordResetRequestStatus.EmailSent, result.Status);
@@ -77,7 +76,6 @@ public sealed class TenantPasswordResetServiceTests : IDisposable
             _tenantA,
             email,
             token => "https://tenant.app.wasla.local/auth/reset-password?token=" + token,
-            "en-US",
             TestContext.Current.CancellationToken);
 
         var expected = email.StartsWith("inactive", StringComparison.Ordinal)
@@ -104,7 +102,6 @@ public sealed class TenantPasswordResetServiceTests : IDisposable
             _tenantA,
             "owner@example.test",
             token => "https://tenant.app.wasla.local/auth/reset-password?token=" + token,
-            "en-US",
             TestContext.Current.CancellationToken);
 
         await using var db = await _harness.CreateAsync(_tenantA, TestContext.Current.CancellationToken);
@@ -134,7 +131,6 @@ public sealed class TenantPasswordResetServiceTests : IDisposable
                 resetUrl = "https://tenant.app.wasla.local/auth/reset-password?token=" + token;
                 return resetUrl;
             },
-            "en-US",
             TestContext.Current.CancellationToken);
 
         Assert.Equal(TenantPasswordResetRequestStatus.EmailDeliveryFailed, result.Status);
@@ -160,7 +156,6 @@ public sealed class TenantPasswordResetServiceTests : IDisposable
             _tenantA,
             "owner@example.test",
             token => "https://tenant-a.app.wasla.local/auth/reset-password?token=" + token,
-            "en-US",
             TestContext.Current.CancellationToken);
 
         Assert.Equal(TenantPasswordResetRequestStatus.UserNotFound, result.Status);
@@ -296,6 +291,7 @@ public sealed class TenantPasswordResetServiceTests : IDisposable
             Subject = "Password reset",
             HtmlBody = $"<a href=\"{resetUrl}\">Reset</a>",
             TextBody = $"Reset: {resetUrl}",
+            SenderProfile = EmailSenderProfile.Support,
             IsSensitive = true
         }, TestContext.Current.CancellationToken);
 
@@ -418,7 +414,8 @@ public sealed class TenantPasswordResetServiceTests : IDisposable
                     SecurityStamp TEXT NOT NULL,
                     CreatedAt TEXT NOT NULL,
                     UpdatedAt TEXT NOT NULL,
-                    LastLoginAt TEXT NULL
+                    LastLoginAt TEXT NULL,
+                    EmailLanguage INTEGER NULL
                 );
 
                 CREATE UNIQUE INDEX IX_AppUsers_Email ON AppUsers (Email);

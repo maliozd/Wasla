@@ -14,11 +14,11 @@ Implemented (WAS-192): the draft and its cookie, the section saves, owner phone 
 |-------|-------|
 | Contracts | `src/Wasla.Application/Abstractions/Onboarding/RegistrationDrafts/` (`IRegistrationDraftService`, `IRegistrationPhoneVerificationService`, models, `SignupErrorCodes`), `src/Wasla.Application/Abstractions/Sms/ISmsSender.cs` |
 | Rules | `src/Wasla.Application/Onboarding/PendingRegistrationRequestValidator.cs` (`PendingRegistrationRules` by section), `TurkishMobilePhone.cs` |
-| Services | `src/Wasla.Infrastructure/Services/RegistrationDraftService.cs`, `RegistrationPhoneVerificationService.cs`, `RegistrationDraftRecords.cs`, `RegistrationPhoneVerificationSendLock.cs`, `RegistrationDraftCleanup.cs`; `PendingRegistrationService.CreateAsync` (internal) |
+| Services | `src/Wasla.Infrastructure/Services/RegistrationDraftService.cs`, `RegistrationPhoneVerificationService.cs`, `RegistrationDraftRecords.cs`, `RegistrationPhoneVerificationSendLock.cs`, `RegistrationDraftCleanup.cs`; `PendingRegistrationService.CreateAsync` (internal) with `PendingRegistrationOwnerEmailLock.cs` |
 | SMS | `src/Wasla.Infrastructure/Sms/` (`DisabledSmsSender`, `FakeSmsSender`, `FakeSmsOutbox`, `SmsMessageTemplates`, `Templates/*.txt`) |
 | Registration | `AddWaslaRegistrationDrafts` and `AddWaslaSms` in `src/Wasla.Infrastructure/DependencyInjection/RegistrationDraftServiceCollectionExtensions.cs`, called by Web `Program.cs` |
 | Web | `SignupDraftController`, `SignupController` (page), `Models/Signup/SignupDraftApiModels.cs`, `SignupDraftResponses.cs`, `Security/SignupDraftCookie.cs` |
-| Tests | `tests/Wasla.UnitTests/Signup/`: `SignupDraftApiTests` and `SignupSmsModeTests` over HTTP, `RegistrationDraftCleanupTests`, `RegistrationPhoneRulesTests`, and on SQL Server `RegistrationDraftSqlServerTests` and `RegistrationDraftMigrationSqlServerTests` ([../operations/testing.md](../operations/testing.md#sql-server-concurrency-tests)); the draft helper `SignupDraftClient.cs` |
+| Tests | `tests/Wasla.UnitTests/Signup/`: `SignupDraftApiTests` and `SignupSmsModeTests` over HTTP, `RegistrationDraftCleanupTests`, `RegistrationPhoneRulesTests`, and on SQL Server `RegistrationDraftSqlServerTests`, `RegistrationDraftMigrationSqlServerTests` and `PendingRegistrationOwnerEmailLimitSqlServerTests` ([../operations/testing.md](../operations/testing.md#sql-server-concurrency-tests)); the draft helper `SignupDraftClient.cs` |
 
 ## Flow
 
@@ -104,7 +104,7 @@ Approved values are product decisions; change them only with one. The host refus
 | Sends per draft | 6 over the draft's life | CentralDb (`MaxSendsPerDraft`) | `429 Signup.Phone.SendLimitReached` |
 | Sends per number | 5 per hour, 10 per 24 hours, across drafts | CentralDb (`MaxSendsPerNumberPerHour`, `MaxSendsPerNumberPerDay`) | `429 Signup.Phone.SendLimitReached` |
 | Global SMS volume | 300 per hour, 2,000 per 24 hours | CentralDb (`MaxSendsPerHour`, `MaxSendsPerDay`) | `503 Signup.Phone.CapacityReached`, one warning log per window |
-| Active registrations per owner email | 3 (existing) | CentralDb, at submit | `429 Signup.TooManyAttempts` (same answer as the network limit) |
+| Active registrations per owner email | 3 (existing) | CentralDb, at submit, counted under the owner email's lock (WAS-99) | `429 Signup.TooManyAttempts` (same answer as the network limit) |
 
 - The client network is the existing trusted-proxy identity (`ClientNetworkPartition`: IPv4 address or IPv6 /64, a forwarded address only from a trusted proxy). Network limits use the existing limiter and are per process, like the other signup limits ([authentication.md](authentication.md#credential-rate-limiting)).
 - Draft, number and global limits are counted in CentralDb, so they hold across processes and restarts. On SQL Server a send counts and records itself under the transaction-owned application lock `Wasla.RegistrationPhoneVerification.Send`, released when that short transaction ends, so simultaneous sends cannot exceed them. SQLite tests run without the lock.
@@ -241,16 +241,18 @@ City, district, neighbourhood and street use one searchable list control (`signu
 
 ## Submit boundary
 
-`POST /signup/draft/submit` is the only way a signup creates a `PendingRegistration`, and it uses nothing from the request:
+`POST /signup/draft/submit` is the only way a signup creates a `PendingRegistration`. It uses nothing from the request except the page's UI language, which becomes the email language (step 5):
 
 1. The draft from the cookie; a submitted draft returns its registration.
 2. Every section saved (`Signup.Draft.Incomplete` with `missingSections`), the full validation of the stored values (`Signup.Draft.ValidationFailed`), a self-service plan, the panel address free and not reserved (`Signup.SlugUnavailable`).
 3. A current proof: the verified number equals the owner's stored mobile phone and is within the proof lifetime (`Signup.Phone.NotVerified`).
-4. The per-owner-email cap and `Signup.TooManyAttempts`, as today.
-5. One transaction: a conditional update claims the draft (not yet submitted), the registration is inserted as `AwaitingPayment` with the 7-day validity, the password hash, `OwnerPhone` = the verified E.164 number and `OwnerPhoneVerifiedAtUtc`, and the draft's personal data is cleared. A concurrent second submit waits for the claim and then returns the same registration.
+4. The per-owner-email cap and `Signup.TooManyAttempts`, counted in the transaction of step 5 under the owner email's lock (WAS-99, [tenancy.md](tenancy.md#signup-abuse-limits)). A submit that does not get the lock within 5 seconds writes nothing and answers `Signup.ProvisioningFailed`.
+5. One transaction: a conditional update claims the draft (not yet submitted), the registration is inserted as `AwaitingPayment` with the 7-day validity, the password hash, `OwnerPhone` = the verified E.164 number and `OwnerPhoneVerifiedAtUtc`, and `EmailLanguage` = the email language of the request's UI culture (Turkish, English or Arabic; none for Russian, WAS-300), and the draft's personal data is cleared. A concurrent second submit waits for the claim and then returns the same registration. A concurrent submit of another draft for the same owner email waits for the lock and then counts this one's registration.
 6. The ownership cookie is granted, the draft cookie cleared, and the answer names `/signup/pending/{id}`.
 
 A missing price does not block the submit, as today ([billing.md](billing.md#plan-prices)).
+
+The registration's email language writes the panel ready email and becomes the owner account's starting email language at provisioning ([../operations/email.md](../operations/email.md#email-language)).
 
 To keep later work from bypassing verification, `IPendingRegistrationService` offers no way to create a registration: `PendingRegistrationService.CreateAsync` is internal to Infrastructure and only the draft submit calls it, with the stored hash and the verified phone. For WAS-149: start a checkout only for a registration with `OwnerPhoneVerifiedAtUtc` set (registrations created before WAS-192 have none), and add the idempotency identity, price pinning and consent, the atomic address reservation (the `Slug` index on `PendingRegistrations` is not unique; the submit's check is a read followed by an insert, as today) and the hosted payment form.
 

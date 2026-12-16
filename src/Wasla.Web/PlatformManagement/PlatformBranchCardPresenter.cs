@@ -3,6 +3,7 @@ using Wasla.Application.Orders;
 using Wasla.Application.Time;
 using Wasla.Domain.Enums;
 using Wasla.Web.Models.PlatformManagement;
+using Wasla.Web.Models.Reports;
 using Wasla.Web.Models.Ui;
 
 namespace Wasla.Web.PlatformManagement;
@@ -26,7 +27,8 @@ public static class PlatformBranchCardPresenter
             Status = Status(branch, commandUrl, idempotencyKey, answer: null, nowUtc),
             BranchName = succeeded ? read!.BranchName : null,
             HoursRead = succeeded,
-            Hours = succeeded && read!.WorkingHours is { Count: > 0 } hours ? PlatformBranchHours.ForWeek(hours) : null
+            Hours = succeeded && read!.WorkingHours is { Count: > 0 } hours ? PlatformBranchHours.ForWeek(hours) : null,
+            Today = TurkeyLocal(nowUtc).DayOfWeek
         };
     }
 
@@ -92,9 +94,27 @@ public static class PlatformBranchCardPresenter
                 ? PlatformCommandFeedback.ForCommand(followed.Status, followed.Outcome, followed.TargetStatus, followed.AwaitsVerification(nowUtc))
                 : null;
 
+        // The latest request is told as a trail whenever the region has something to say about it: the operator's own
+        // press or the command the card follows, a result that was not verified, a request that differs from the shown
+        // status, or a badge. A request that was verified and agrees with the platform needs no mention, as before.
+        var badges = PlatformCommandBadges.For(request, nowUtc);
+        var trail = latest is not null && (latest.Id == ownCommand || followed is not null || detail is not null || desired is not null || badges.Count > 0)
+            ? new PlatformBranchRequestTrail(
+                latest.TargetStatus,
+                Time(latest.CreatedAt),
+                Step(latest, nowUtc),
+                latest.ReadBackAt is { } checkedAt ? Time(checkedAt) : null)
+            : null;
+
+        // Both while the state is unknown; otherwise the change away from the shown state. Pressing again after
+        // "result uncertain" is the same button, with a new key.
+        var canOpen = state != PlatformBranchShownState.Open;
+        var canClose = state != PlatformBranchShownState.Closed;
+
         return new PlatformBranchStatusViewModel
         {
             ConnectionId = branch.ConnectionId,
+            Platform = branch.Platform,
             CommandUrl = commandUrl,
             IdempotencyKey = idempotencyKey,
             State = state,
@@ -103,17 +123,42 @@ public static class PlatformBranchCardPresenter
             ReadProblemKey = readProblem,
             DesiredStatus = desired,
             DesiredAt = desired is null || request.DesiredAt is not { } desiredAt ? null : Time(desiredAt),
-            Badges = PlatformCommandBadges.For(request, nowUtc),
+            Badges = badges,
             CommandDetail = detail,
             CommandRequestedAt = detail is null ? null : Time(latest!.CreatedAt),
             Feedback = feedback,
             FollowUrl = inProgress ? $"{commandUrl}?command={latest!.Id:D}" : null,
             ActionsDisabled = inProgress,
-            // Both while the state is unknown; otherwise the change away from the shown state. Pressing again after
-            // "result uncertain" is the same button, with a new key.
-            CanOpen = state != PlatformBranchShownState.Open,
-            CanClose = state != PlatformBranchShownState.Closed
+            Trail = trail,
+            ActionHintKeys = ActionHints(inProgress, latest, canOpen, canClose),
+            CanOpen = canOpen,
+            CanClose = canClose
         };
+    }
+
+    private static PlatformBranchVerificationStep Step(PlatformLatestCommandView command, DateTime nowUtc) => command.Status switch
+    {
+        PlatformCommandStatus.Pending or PlatformCommandStatus.Sending => PlatformBranchVerificationStep.Sending,
+        PlatformCommandStatus.Unknown when command.AwaitsVerification(nowUtc) => PlatformBranchVerificationStep.Awaiting,
+        PlatformCommandStatus.Unknown => PlatformBranchVerificationStep.Uncertain,
+        PlatformCommandStatus.Verified => PlatformBranchVerificationStep.Verified,
+        PlatformCommandStatus.Failed => PlatformBranchVerificationStep.Failed,
+        _ => PlatformBranchVerificationStep.Ended
+    };
+
+    /// <summary>
+    /// What the actions do: while a command is under way, why nothing can be pressed; otherwise that a press after an
+    /// uncertain result is a new request, and what the offered button does (Close asks first, Open does not).
+    /// </summary>
+    private static IReadOnlyList<string> ActionHints(bool inProgress, PlatformLatestCommandView? latest, bool canOpen, bool canClose)
+    {
+        if (inProgress)
+            return [PlatformBranchText.HintUnderWay];
+
+        var action = canOpen && canClose ? PlatformBranchText.HintBoth
+            : canClose ? PlatformBranchText.HintClose
+            : PlatformBranchText.HintOpen;
+        return latest is { Status: PlatformCommandStatus.Unknown } ? [PlatformBranchText.HintPressAgain, action] : [action];
     }
 
     public static string ReadProblemKey(PlatformBranchReadOutcome outcome) => outcome switch
@@ -127,13 +172,11 @@ public static class PlatformBranchCardPresenter
         _ => PlatformBranchText.ReadFailedUnavailable
     };
 
-    /// <summary>The platform's localized name, as the order screens name it.</summary>
-    public static string PlatformNameKey(FoodPlatform platform) => platform switch
-    {
-        FoodPlatform.Yemeksepeti => "Orders.PlatformYemeksepeti",
-        FoodPlatform.GetirYemek => "Orders.PlatformGetirYemek",
-        _ => "Orders.PlatformTrendyolYemek"
-    };
+    /// <summary>
+    /// The resource key of the platform's name on the branch screen: the name the platform menu and the reports use, so
+    /// the Trendyol platform reads Trendyol GO.
+    /// </summary>
+    public static string PlatformNameKey(FoodPlatform platform) => ReportFormat.PlatformKey(platform);
 
     /// <summary>A stored UTC time as the tenant pages show it: Turkey local time, the date only when it is not today.</summary>
     public static ReceivedAtTimeModel Time(DateTime utc)
@@ -141,9 +184,12 @@ public static class PlatformBranchCardPresenter
         var value = DateTime.SpecifyKind(utc, DateTimeKind.Utc);
         return new ReceivedAtTimeModel(
             value,
-            TimeZoneInfo.ConvertTimeFromUtc(value, TimeZoneHelper.ResolveTurkeyTimeZone()),
+            TurkeyLocal(value),
             OrdersReceivedAtQueryRange.GetTurkeyLocalToday());
     }
+
+    private static DateTime TurkeyLocal(DateTime utc) =>
+        TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(utc, DateTimeKind.Utc), TimeZoneHelper.ResolveTurkeyTimeZone());
 
     private static PlatformTargetObservation? Newest(PlatformTargetObservation? first, PlatformTargetObservation? second) =>
         first is null ? second
@@ -157,6 +203,27 @@ public static class PlatformBranchText
     public const string Open = "PlatformManagement.Branch.Open";
     public const string Closed = "PlatformManagement.Branch.Closed";
     public const string Unknown = "PlatformManagement.Branch.Unknown";
+
+    public const string OpenMeaning = "PlatformManagement.Branch.OpenMeaning";
+    public const string ClosedMeaning = "PlatformManagement.Branch.ClosedMeaning";
+    public const string UnknownMeaning = "PlatformManagement.Branch.UnknownMeaning";
+
+    public const string HintOpen = "PlatformManagement.Branch.HintOpen";
+    public const string HintClose = "PlatformManagement.Branch.HintClose";
+    public const string HintBoth = "PlatformManagement.Branch.HintBoth";
+    public const string HintUnderWay = "PlatformManagement.Branch.HintUnderWay";
+    public const string HintPressAgain = "PlatformManagement.Branch.HintPressAgain";
+
+    public const string RequestOpen = "PlatformManagement.Branch.RequestOpen";
+    public const string RequestClose = "PlatformManagement.Branch.RequestClose";
+    public const string TrailVerification = "PlatformManagement.Branch.Trail.Verification";
+    public const string TrailSending = "PlatformManagement.Branch.Trail.Sending";
+    public const string TrailAwaiting = "PlatformManagement.Branch.Trail.Awaiting";
+    public const string TrailVerified = "PlatformManagement.Branch.Trail.Verified";
+    public const string TrailUncertain = "PlatformManagement.Branch.Trail.Uncertain";
+    public const string TrailUncertainNote = "PlatformManagement.Branch.Trail.UncertainNote";
+    public const string TrailFailed = "PlatformManagement.Branch.Trail.Failed";
+    public const string TrailEnded = "PlatformManagement.Branch.Trail.Ended";
 
     public const string ReadFailedUnavailable = "PlatformManagement.Branch.ReadFailed.Unavailable";
     public const string ReadFailedStoreNotFound = "PlatformManagement.Branch.ReadFailed.StoreNotFound";

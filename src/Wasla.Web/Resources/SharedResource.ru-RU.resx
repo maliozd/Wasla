@@ -591,6 +591,9 @@
   <data name="Orders.LiveDisplay.Subtitle" xml:space="preserve">
     <value>Следите за активными заказами во время работы.</value>
   </data>
+  <data name="Orders.LiveScreen.Late" xml:space="preserve">
+    <value>Задерживается</value>
+  </data>
   <data name="Orders.LiveScreen.ElapsedMinutes" xml:space="preserve">
     <value>{0} мин</value>
   </data>
@@ -1102,7 +1105,13 @@
     <value>Предварительный просмотр</value>
   </data>
   <data name="Notification.HighlightPreviewHelp" xml:space="preserve">
-    <value>Выбранный вами цвет выделения и анимация будут выглядеть следующим образом в новой строке заказа.</value>
+    <value>Выбранный вами цвет выделения и анимация будут выглядеть так на карточке нового заказа на доске.</value>
+  </data>
+  <data name="Notification.HighlightPreviewArrival" xml:space="preserve">
+    <value>При поступлении</value>
+  </data>
+  <data name="Notification.HighlightPreviewWaiting" xml:space="preserve">
+    <value>Пока ждёт подтверждения</value>
   </data>
   <data name="Notification.PreviewCustomer" xml:space="preserve">
     <value>Демо-клиент</value>
@@ -2332,7 +2341,7 @@
     <value>Устройства</value>
   </data>
   <data name="PrintBridge.NavSetup" xml:space="preserve">
-    <value>Настройка устройства</value>
+    <value>Настройка печати</value>
   </data>
   <data name="PrintBridge.DevicesPageTitle" xml:space="preserve">
     <value>Устройства моста печати</value>
@@ -3612,8 +3621,9 @@
   <data name="Auth.ForgotPassword.HelpText" xml:space="preserve"><value>Введите адрес электронной почты, связанный с вашей учетной записью.</value></data>
   <data name="Auth.ForgotPassword.SendResetLink" xml:space="preserve"><value>Отправить ссылку для сброса</value></data>
   <data name="Auth.ForgotPassword.ConfirmationTitle" xml:space="preserve"><value>Проверьте электронную почту</value></data>
-  <data name="Auth.ForgotPassword.ConfirmationDescription" xml:space="preserve"><value>Если для этого адреса электронной почты есть активная учетная запись, на него отправлена ссылка для сброса пароля. Проверьте входящие и папку спама.</value></data>
+  <data name="Auth.ForgotPassword.ConfirmationDescription" xml:space="preserve"><value>Если у вас есть учетная запись с этим адресом электронной почты, мы отправим вам ссылку для сброса пароля. Если письмо не придет в течение нескольких минут, проверьте адрес и папку спама.</value></data>
   <data name="Auth.ForgotPassword.TooManyAttempts" xml:space="preserve"><value>Слишком много попыток сброса пароля. Повторите попытку позже.</value></data>
+  <data name="Auth.ForgotPassword.TryAgain" xml:space="preserve"><value>Сейчас не удалось принять запрос на сброс пароля. Повторите попытку через несколько минут.</value></data>
   <data name="Auth.Login.TooManyAttempts" xml:space="preserve"><value>Слишком много попыток входа. Подождите несколько минут и повторите попытку.</value></data>
   <data name="Signup.TooManyAttempts" xml:space="preserve"><value>Слишком много попыток регистрации. Повторите попытку позже или завершите уже начатую регистрацию.</value></data>
   <data name="Signup.UnavailableTitle" xml:space="preserve"><value>Онлайн-регистрация пока недоступна</value></data>
@@ -4618,19 +4628,22 @@
   <data name="Pricing.PricePerMonth" xml:space="preserve"><value>{0} / месяц</value></data>
   <data name="Pricing.PricePerYear" xml:space="preserve"><value>{0} / год</value></data>
   <data name="Pricing.YearlySaving" xml:space="preserve"><value>Годовая оплата на {0} меньше 12 ежемесячных платежей.</value></data>
-  <data name="PlatformMenu.OpenLink" xml:space="preserve"><value>Меню и статус продажи</value></data>
-  <data name="PlatformMenu.OpenLinkLabel" xml:space="preserve"><value>Меню и статус продажи: {0}</value></data>
-  <data name="PlatformMenu.Title" xml:space="preserve"><value>Меню</value></data>
+  <data name="PlatformMenu.OpenLink" xml:space="preserve"><value>Открыть меню товаров</value></data>
+  <data name="PlatformMenu.OpenLinkLabel" xml:space="preserve"><value>Открыть меню товаров: {0}</value></data>
+  <data name="PlatformMenu.Title" xml:space="preserve"><value>Меню и товары</value></data>
   <data name="PlatformMenu.Description" xml:space="preserve"><value>Статус продажи каждого товара показан так, как его сообщает платформа. Изменения отправляются на платформу по одному товару.</value></data>
-  <data name="PlatformMenu.Refresh" xml:space="preserve"><value>Обновить</value></data>
+  <data name="PlatformMenu.Refresh" xml:space="preserve"><value>Обновить меню</value></data>
   <data name="PlatformMenu.ReadAt" xml:space="preserve"><value>Прочитано с платформы: {0}</value></data>
   <data name="PlatformMenu.ReadAtCached" xml:space="preserve"><value>Прочитано с платформы: {0} (недавнее чтение показано повторно)</value></data>
   <data name="PlatformMenu.ReadAtShort" xml:space="preserve"><value>прочитано: {0}</value></data>
-  <data name="PlatformMenu.Search" xml:space="preserve"><value>Поиск товаров</value></data>
+  <data name="PlatformMenu.Search" xml:space="preserve"><value>Поиск в меню {0}</value></data>
   <data name="PlatformMenu.SearchPlaceholder" xml:space="preserve"><value>Название товара</value></data>
   <data name="PlatformMenu.SearchCount" xml:space="preserve"><value>Показано товаров: {0} из {1}</value></data>
   <data name="PlatformMenu.NoMatches" xml:space="preserve"><value>Нет товаров, соответствующих поиску.</value></data>
   <data name="PlatformMenu.Empty" xml:space="preserve"><value>Платформа не сообщила ни одного товара.</value></data>
+  <data name="PlatformMenu.PlatformChoice" xml:space="preserve"><value>Платформа, меню которой показано</value></data>
+  <data name="PlatformMenu.NoConnection.Title" xml:space="preserve"><value>Нет подключения к платформе, меню которого можно открыть</value></data>
+  <data name="PlatformMenu.NoConnection.Body" xml:space="preserve"><value>Меню и товары показываются для активного подключения к платформе, которая поддерживает управление меню. Владелец ресторана управляет подключениями на странице «Подключения к платформам».</value></data>
   <data name="PlatformMenu.OtherProducts" xml:space="preserve"><value>Другие товары</value></data>
   <data name="PlatformMenu.SectionUnnamed" xml:space="preserve"><value>Раздел без названия</value></data>
   <data name="PlatformMenu.ProductUnnamed" xml:space="preserve"><value>Товар без названия</value></data>
@@ -4655,6 +4668,18 @@
   <data name="PlatformMenu.NotFound" xml:space="preserve"><value>Это подключение к платформе не найдено. Откройте меню снова со страницы управления платформами.</value></data>
   <data name="PlatformMenu.ReadFailed.Throttled" xml:space="preserve"><value>Платформа получает слишком много запросов, поэтому меню не удалось прочитать. Повторите попытку чуть позже.</value></data>
   <data name="PlatformMenu.ReadFailed.AuthFailed" xml:space="preserve"><value>Платформа не приняла учётные данные подключения, поэтому меню не удалось прочитать. Проверьте подключение к платформе.</value></data>
+  <data name="PlatformMenu.PanelTitle" xml:space="preserve"><value>Меню {0}</value></data>
+  <data name="PlatformMenu.Filter" xml:space="preserve"><value>Показать</value></data>
+  <data name="PlatformMenu.Filter.All" xml:space="preserve"><value>Все ({0})</value></data>
+  <data name="PlatformMenu.Filter.Passive" xml:space="preserve"><value>Сняты с продажи ({0})</value></data>
+  <data name="PlatformMenu.Filter.InProgress" xml:space="preserve"><value>Ожидает подтверждения ({0})</value></data>
+  <data name="PlatformMenu.NoFilterMatches" xml:space="preserve"><value>Для этого выбора нет товаров.</value></data>
+  <data name="PlatformMenu.Column.Product" xml:space="preserve"><value>Товар</value></data>
+  <data name="PlatformMenu.Column.Price" xml:space="preserve"><value>Цена</value></data>
+  <data name="PlatformMenu.Column.State" xml:space="preserve"><value>Статус продажи и запрос</value></data>
+  <data name="PlatformMenu.Column.Action" xml:space="preserve"><value>Действие</value></data>
+  <data name="PlatformMenu.SectionCount" xml:space="preserve"><value>Товаров: {0}</value></data>
+  <data name="PlatformMenu.InProgressHint" xml:space="preserve"><value>Пока предыдущий запрос проверяется, новый запрос для этого товара отправить нельзя.</value></data>
   <data name="PlatformConnections.Remove" xml:space="preserve">
     <value>Удалить</value>
   </data>
@@ -5508,8 +5533,8 @@
   <data name="PlatformManagement.Command.Badge.Drifted" xml:space="preserve"><value>Изменено вне Wasla</value></data>
   <data name="PlatformManagement.Command.Badge.Failed" xml:space="preserve"><value>Не выполнено</value></data>
   <data name="PlatformManagement.Command.Badge.NotSupported" xml:space="preserve"><value>Не поддерживается</value></data>
-  <data name="Layout.PlatformManagement" xml:space="preserve"><value>Филиал и меню</value></data>
-  <data name="PlatformManagement.Title" xml:space="preserve"><value>Управление филиалом и меню</value></data>
+  <data name="Layout.PlatformManagement" xml:space="preserve"><value>Статус магазина</value></data>
+  <data name="PlatformManagement.Title" xml:space="preserve"><value>Статус магазина</value></data>
   <data name="PlatformManagement.Description" xml:space="preserve"><value>Открывайте и закрывайте филиал на платформе и следите за его статусом. Wasla проверяет каждое изменение, повторно читая данные платформы; неподтверждённое изменение никогда не показывается как выполненное.</value></data>
   <data name="PlatformManagement.NoConnections" xml:space="preserve"><value>Подключений к платформам пока нет. Владелец ресторана может добавить подключение на странице «Подключения к платформам».</value></data>
   <data name="PlatformManagement.Unavailable" xml:space="preserve"><value>Управление филиалом сейчас недоступно. Перезагрузите страницу.</value></data>
@@ -5520,7 +5545,7 @@
   <data name="PlatformManagement.Branch.RefreshLabel" xml:space="preserve"><value>Обновить статус филиала {0}</value></data>
   <data name="PlatformManagement.Branch.RefreshFailed" xml:space="preserve"><value>Не удалось обновить статус филиала. Повторите попытку.</value></data>
   <data name="PlatformManagement.Branch.Name" xml:space="preserve"><value>Филиал</value></data>
-  <data name="PlatformManagement.Branch.StatusLabel" xml:space="preserve"><value>Статус филиала</value></data>
+  <data name="PlatformManagement.Branch.StatusLabel" xml:space="preserve"><value>Статус на платформе</value></data>
   <data name="PlatformManagement.Branch.StatusSummary" xml:space="preserve"><value>Статус филиала: {0}</value></data>
   <data name="PlatformManagement.Branch.Open" xml:space="preserve"><value>Открыт</value></data>
   <data name="PlatformManagement.Branch.Closed" xml:space="preserve"><value>Закрыт</value></data>
@@ -5541,8 +5566,8 @@
   <data name="PlatformManagement.Branch.RequestedAt" xml:space="preserve"><value>Время запроса</value></data>
   <data name="PlatformManagement.Branch.OpenAction" xml:space="preserve"><value>Открыть филиал</value></data>
   <data name="PlatformManagement.Branch.CloseAction" xml:space="preserve"><value>Закрыть филиал</value></data>
-  <data name="PlatformManagement.Branch.CloseConfirmTitle" xml:space="preserve"><value>Закрыть филиал на платформе?</value></data>
-  <data name="PlatformManagement.Branch.CloseConfirmBody" xml:space="preserve"><value>Пока филиал закрыт, с этой платформы не будут поступать новые заказы. Уже полученные заказы и синхронизация заказов продолжают работать.</value></data>
+  <data name="PlatformManagement.Branch.CloseConfirmTitle" xml:space="preserve"><value>Закрыть {1} для заказов на {0}?</value></data>
+  <data name="PlatformManagement.Branch.CloseConfirmBody" xml:space="preserve"><value>Пока филиал закрыт, с этой платформы не будут поступать новые заказы. Статус на других платформах не меняется. Уже полученные заказы и синхронизация заказов продолжают работать.</value></data>
   <data name="PlatformManagement.Branch.ConfirmStale" xml:space="preserve"><value>Карточка филиала изменилась, пока это окно было открыто. Закройте его и проверьте текущий статус.</value></data>
   <data name="PlatformManagement.Branch.Hours" xml:space="preserve"><value>Часы работы на неделе</value></data>
   <data name="PlatformManagement.Branch.HoursReadOnly" xml:space="preserve"><value>Читаются с платформы; изменить их здесь нельзя.</value></data>
@@ -5552,11 +5577,31 @@
   <data name="PlatformManagement.Branch.HoursNextDay" xml:space="preserve"><value>на следующий день</value></data>
   <data name="PlatformManagement.Branch.HoursUnavailable" xml:space="preserve"><value>Платформа не сообщила часы работы.</value></data>
   <data name="PlatformManagement.Branch.HoursNotRead" xml:space="preserve"><value>Часы работы показываются после того, как статус филиала прочитан с платформы.</value></data>
+  <data name="PlatformManagement.Branch.NextAction" xml:space="preserve"><value>Следующее действие</value></data>
+  <data name="PlatformManagement.Branch.OpenMeaning" xml:space="preserve"><value>{0} может отправлять этому филиалу новые заказы.</value></data>
+  <data name="PlatformManagement.Branch.ClosedMeaning" xml:space="preserve"><value>{0} не отправляет этому филиалу новые заказы.</value></data>
+  <data name="PlatformManagement.Branch.UnknownMeaning" xml:space="preserve"><value>Wasla не знает статус филиала на {0}.</value></data>
+  <data name="PlatformManagement.Branch.HintOpen" xml:space="preserve"><value>После открытия заказы с этой платформы снова могут поступать. Запрос на открытие отправляется без подтверждения.</value></data>
+  <data name="PlatformManagement.Branch.HintClose" xml:space="preserve"><value>После закрытия новые заказы с этой платформы не поступают. Перед отправкой нужно подтверждение.</value></data>
+  <data name="PlatformManagement.Branch.HintBoth" xml:space="preserve"><value>Доступны оба действия, так как статус неизвестен. Перед закрытием нужно подтверждение.</value></data>
+  <data name="PlatformManagement.Branch.HintUnderWay" xml:space="preserve"><value>Пока идёт проверка, новый запрос для этого филиала отправить нельзя.</value></data>
+  <data name="PlatformManagement.Branch.HintPressAgain" xml:space="preserve"><value>Результат предыдущего запроса не подтверждён; повторное нажатие отправляет новый запрос.</value></data>
+  <data name="PlatformManagement.Branch.Trail.Verification" xml:space="preserve"><value>Проверка платформой</value></data>
+  <data name="PlatformManagement.Branch.Trail.Sending" xml:space="preserve"><value>Запрос отправляется</value></data>
+  <data name="PlatformManagement.Branch.Trail.Awaiting" xml:space="preserve"><value>Ожидание; Wasla проверяет снова</value></data>
+  <data name="PlatformManagement.Branch.Trail.Verified" xml:space="preserve"><value>Подтверждено платформой</value></data>
+  <data name="PlatformManagement.Branch.Trail.Uncertain" xml:space="preserve"><value>Не удалось подтвердить</value></data>
+  <data name="PlatformManagement.Branch.Trail.UncertainNote" xml:space="preserve"><value>Автоматическая проверка завершена</value></data>
+  <data name="PlatformManagement.Branch.Trail.Failed" xml:space="preserve"><value>Платформа не применила</value></data>
+  <data name="PlatformManagement.Branch.Trail.Ended" xml:space="preserve"><value>Завершён без ответа платформы</value></data>
+  <data name="PlatformManagement.Branch.Trail.LastCheck" xml:space="preserve"><value>Последняя проверка</value></data>
+  <data name="PlatformManagement.Branch.HoursChange" xml:space="preserve"><value>Чтобы изменить их, используйте панель продавца {0}.</value></data>
+  <data name="PlatformManagement.Branch.HoursToday" xml:space="preserve"><value>Сегодня</value></data>
+  <data name="PlatformManagement.Menu.Title" xml:space="preserve"><value>Меню и товары</value></data>
+  <data name="PlatformManagement.Menu.Description" xml:space="preserve"><value>Найдите товар и снимите его с продажи или верните в продажу — по одному. Каждое изменение проверяется повторным чтением платформы.</value></data>
+  <data name="PlatformManagement.OtherPlatforms" xml:space="preserve"><value>Другие платформы</value></data>
   <data name="Navigation.Group.Operations" xml:space="preserve">
     <value>Работа</value>
-  </data>
-  <data name="Navigation.Group.Platforms" xml:space="preserve">
-    <value>Платформы</value>
   </data>
   <data name="Navigation.Group.ReceiptPrinting" xml:space="preserve">
     <value>Печать чеков</value>
@@ -5935,5 +5980,69 @@
   </data>
   <data name="Marketing.YemeksepetiPage.Faq4Answer" xml:space="preserve">
     <value>К каждому аккаунту ресторана подключается один магазин; каждый филиал работает в своём аккаунте Wasla.</value>
+  </data>
+  <data name="PlatformManagement.Branch.CloseConfirmTitlePlatform" xml:space="preserve"><value>Закрыть филиал для заказов на {0}?</value></data>
+  <data name="PlatformManagement.List.Caption" xml:space="preserve"><value>Платформы</value></data>
+  <data name="PlatformManagement.List.Platform" xml:space="preserve"><value>Платформа</value></data>
+  <data name="PlatformManagement.List.TodayUnknown" xml:space="preserve"><value>Не прочитано</value></data>
+  <data name="PlatformManagement.List.Note" xml:space="preserve"><value>Перед закрытием филиала запрашивается подтверждение; открытие отправляется сразу. Каждый результат проверяется повторным чтением с платформы.</value></data>
+  <data name="PlatformMenu.Filter.Uncertain" xml:space="preserve"><value>Результат не подтверждён ({0})</value></data>
+  <data name="PlatformMenu.Filter.Drifted" xml:space="preserve"><value>Изменено вне Wasla ({0})</value></data>
+  <data name="PlatformMenu.Requests.Title" xml:space="preserve"><value>Отслеживаемые запросы</value></data>
+  <data name="PlatformMenu.Requests.Count" xml:space="preserve"><value>Запросов: {0}</value></data>
+  <data name="PlatformMenu.Requests.Note" xml:space="preserve"><value>Запросы, которые ещё проверяются или результат которых не подтверждён. Нажмите название товара, чтобы перейти к нему.</value></data>
+  <data name="PlatformMenu.Reread" xml:space="preserve"><value>Прочитать снова</value></data>
+  <data name="PlatformMenu.RereadLabel" xml:space="preserve"><value>Прочитать снова: {0} (меню читается с платформы, запрос не отправляется)</value></data>
+  <data name="PlatformMenu.Detail.Title" xml:space="preserve"><value>Сведения о товаре</value></data>
+  <data name="PlatformMenu.Detail.Empty" xml:space="preserve"><value>Нажмите название товара, чтобы увидеть сведения о нём.</value></data>
+  <data name="PlatformMenu.Detail.OpenLabel" xml:space="preserve"><value>{0}: показать сведения</value></data>
+  <data name="PlatformMenu.Detail.Close" xml:space="preserve"><value>Закрыть сведения о товаре</value></data>
+  <data name="PlatformMenu.Detail.Read" xml:space="preserve"><value>Статус, прочитанный из меню {0}</value></data>
+  <data name="PlatformMenu.Detail.HintTakeOff" xml:space="preserve"><value>Перед снятием с продажи запрашивается подтверждение. Результат появится здесь после повторного чтения платформы.</value></data>
+  <data name="PlatformMenu.Detail.HintPutOn" xml:space="preserve"><value>Возврат в продажу отправляется сразу. Результат появится здесь после повторного чтения платформы.</value></data>
+  <data name="PlatformMenu.Category" xml:space="preserve"><value>Категория</value></data>
+  <data name="PlatformMenu.Category.All" xml:space="preserve"><value>Все</value></data>
+  <data name="PlatformMenu.PriceUnknown" xml:space="preserve"><value>Цена не указана</value></data>
+  <data name="PlatformMenu.UncertainShort" xml:space="preserve"><value>Платформа не подтвердила изменение; показан последний прочитанный статус.</value></data>
+  <data name="PlatformMenu.Price.Edit" xml:space="preserve"><value>Изменить цену</value></data>
+  <data name="PlatformMenu.Price.EditLabel" xml:space="preserve"><value>Изменить цену: {0}</value></data>
+  <data name="PlatformMenu.Price.DialogTitle" xml:space="preserve"><value>Изменение цены</value></data>
+  <data name="PlatformMenu.Price.DialogProduct" xml:space="preserve"><value>Товар</value></data>
+  <data name="PlatformMenu.Price.DialogBranch" xml:space="preserve"><value>Филиал</value></data>
+  <data name="PlatformMenu.Price.DialogBranchValue" xml:space="preserve"><value>{0} · {1}</value></data>
+  <data name="PlatformMenu.Price.DialogCurrent" xml:space="preserve"><value>Последняя цена, считанная с платформы</value></data>
+  <data name="PlatformMenu.Price.DialogCurrentNone" xml:space="preserve"><value>Платформа не сообщила цену</value></data>
+  <data name="PlatformMenu.Price.DialogNew" xml:space="preserve"><value>Новая цена (₺)</value></data>
+  <data name="PlatformMenu.Price.DialogHint" xml:space="preserve"><value>Пример: {0}. Не более двух знаков после запятой. Меняется цена только этого филиала; цена на экране остаётся прежней, пока платформа не подтвердит новую.</value></data>
+  <data name="PlatformMenu.Price.DialogSave" xml:space="preserve"><value>Отправить цену</value></data>
+  <data name="PlatformMenu.Price.DialogCancel" xml:space="preserve"><value>Отмена</value></data>
+  <data name="PlatformMenu.Price.Invalid" xml:space="preserve"><value>Введите правильную цену: больше 0, не более {0}, не более двух знаков после запятой. Пример: {1}.</value></data>
+  <data name="PlatformMenu.Price.Already" xml:space="preserve"><value>Платформа уже показывает эту цену; цена не отправлена.</value></data>
+  <data name="PlatformMenu.Price.AwaitingVerification" xml:space="preserve"><value>Запрос цены передан платформе. Ожидается подтверждение платформы; на экране — последняя цена, считанная с платформы.</value></data>
+  <data name="PlatformMenu.Price.Verified" xml:space="preserve"><value>Платформа подтвердила новую цену.</value></data>
+  <data name="PlatformMenu.Price.Rejected" xml:space="preserve"><value>Платформа не применила запрос цены; действует цена на экране.</value></data>
+  <data name="PlatformMenu.Price.Uncertain" xml:space="preserve"><value>Не удалось подтвердить результат запроса цены. Проверьте цену товара в панели продавца.</value></data>
+  <data name="PlatformMenu.Price.UnderWay" xml:space="preserve"><value>Другой запрос цены для этого товара ещё проверяется. Новая цена не отправлена; повторите после завершения проверки.</value></data>
+  <data name="PlatformMenu.Price.PreviousUnresolved" xml:space="preserve"><value>Предыдущий запрос цены на платформе ещё не завершён или его результат сейчас нельзя прочитать. Вторая цена не отправлена; повторите немного позже.</value></data>
+  <data name="PlatformMenu.Price.PreviousNeedsReview" xml:space="preserve"><value>Результат предыдущего запроса цены нельзя получить от платформы. Wasla не отправляет новую цену для этого товара; проверьте его цену в панели продавца.</value></data>
+  <data name="PlatformMenu.Price.BranchNotVerified" xml:space="preserve"><value>Не удалось подтвердить филиал на платформе; цена не отправлена.</value></data>
+  <data name="PlatformMenu.Price.ProductNotFound" xml:space="preserve"><value>Товара нет в меню филиала; цена не отправлена.</value></data>
+  <data name="PlatformMenu.Price.ReadFailed" xml:space="preserve"><value>Не удалось прочитать текущую цену с платформы; цена не отправлена. Повторите немного позже.</value></data>
+  <data name="PlatformMenu.Price.Request" xml:space="preserve"><value>Запрошенная цена: {0} ({1})</value></data>
+  <data name="PlatformMenu.Price.DialogBranchConnected" xml:space="preserve"><value>Подключённый филиал</value></data>
+  <data name="Settings.EmailLanguage.Title" xml:space="preserve">
+    <value>Язык писем</value>
+  </data>
+  <data name="Settings.EmailLanguage.Description" xml:space="preserve">
+    <value>Письма для сброса пароля и другие письма аккаунта приходят на этом языке. Язык панели не меняется.</value>
+  </data>
+  <data name="Settings.EmailLanguage.Label" xml:space="preserve">
+    <value>Язык</value>
+  </data>
+  <data name="Settings.EmailLanguage.NotSaved" xml:space="preserve">
+    <value>Вы ещё не сохранили выбор; письма приходят на турецком языке.</value>
+  </data>
+  <data name="Settings.EmailLanguage.Saved" xml:space="preserve">
+    <value>Язык писем сохранён.</value>
   </data>
 </root>

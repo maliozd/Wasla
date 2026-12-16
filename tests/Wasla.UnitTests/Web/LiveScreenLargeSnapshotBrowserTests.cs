@@ -146,7 +146,9 @@ public sealed class LiveScreenLargeSnapshotBrowserTests : IClassFixture<LiveScre
         Assert.Equal(scheme, page.GetProperty("theme").GetString());
 
         // A real click reveals the next page; the button keeps focus and the first page is not rebuilt.
-        await browser.EvaluateAsync<bool>("(() => { window.__firstCard = document.querySelector('#ordersLiveScreenHost [data-board-column=\"new\"] .wasla-live-screen-card'); document.querySelector('[data-live-show-more]').scrollIntoView({ block: 'center', inline: 'center' }); return true; })()", ct);
+        // At 1,280 px the page itself scrolls (the 3+2 Board fits) and Bootstrap scrolls the page smoothly, so the jump is
+        // made instant here before the click point is read.
+        await browser.EvaluateAsync<bool>("(() => { window.__firstCard = document.querySelector('#ordersLiveScreenHost [data-board-column=\"new\"] .wasla-live-screen-card'); document.querySelector('[data-live-show-more]').scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' }); return true; })()", ct);
         var point = await browser.EvaluateAsync<JsonElement>("(() => { const r = document.querySelector('[data-live-show-more]').getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; })()", ct);
         await browser.ClickAtAsync(point.GetProperty("x").GetDouble(), point.GetProperty("y").GetDouble(), ct);
         Assert.True(await browser.WaitForAsync(

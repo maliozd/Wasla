@@ -107,11 +107,25 @@ public sealed class PlatformBranchCardBrowserTests : IAsyncLifetime
         Assert.True(await browser.EvaluateAsync<bool>("!!document.querySelector('a.nav-link.active[href=\"/platform-management\"]')", ct),
             "The sidebar does not lead to the page.");
 
-        // Keyboard: Enter on Close opens the confirmation; Escape closes it, sends nothing and gives focus back.
+        // Figma Ö1-D1 on a wide page: the platforms list beside the card repeats what the card shows, and holds no action.
+        var platformName = Resource("tr-TR", "Orders.PlatformTrendyolGo");
+        var row = await RowAsync(browser, ct);
+        Assert.True(row.GetProperty("shown").GetBoolean(), $"The platforms list is not shown at 1440 px: {row}");
+        Assert.Equal(Resource("tr-TR", "PlatformManagement.Branch.Open"), row.GetProperty("state").GetString());
+        Assert.Equal("Kadıköy", row.GetProperty("branch").GetString());
+        Assert.Equal(row.GetProperty("cardTime").GetString(), row.GetProperty("time").GetString());
+        Assert.Equal(row.GetProperty("todayCell").GetString(), row.GetProperty("today").GetString());
+        Assert.Equal(0, row.GetProperty("actions").GetInt32());
+        Assert.True(row.GetProperty("besideCard").GetBoolean(), $"The card is not beside the list: {row}");
+        Assert.Equal([Resource("tr-TR", "PlatformManagement.Branch.HoursDay"), platformName], row.GetProperty("hoursHead").EnumerateArray().Select(h => h.GetString()));
+
+        // Keyboard: Enter on Close opens the confirmation, titled with the platform and the branch the platform reported;
+        // Escape closes it, sends nothing and gives focus back.
         await FocusAsync(browser, "[data-branch-action=\"close\"]", ct);
         await browser.PressKeyAsync("Enter", shift: false, ct);
         var dialog = await DialogAsync(browser, ct);
-        Assert.Equal(Resource("tr-TR", "PlatformManagement.Branch.CloseConfirmTitle"), dialog.GetProperty("title").GetString());
+        Assert.Equal(string.Format(Resource("tr-TR", "PlatformManagement.Branch.CloseConfirmTitle"), platformName, "Kadıköy"), dialog.GetProperty("title").GetString());
+        Assert.Contains("Diğer platformların durumu değişmez.", dialog.GetProperty("body").GetString(), StringComparison.Ordinal);
         Assert.Equal(Resource("tr-TR", "PlatformManagement.Branch.CloseConfirmBody"), dialog.GetProperty("body").GetString());
         Assert.Equal(Resource("tr-TR", "PlatformManagement.Branch.CloseAction"), dialog.GetProperty("confirm").GetString());
         Assert.Equal("cancel", dialog.GetProperty("focused").GetString());
@@ -133,6 +147,8 @@ public sealed class PlatformBranchCardBrowserTests : IAsyncLifetime
         Assert.Equal(["open"], Actions(card));
         Assert.Equal(1, await PostsAsync(browser, ct));
         Assert.Equal(1, _store.Writes);
+        // The list's row follows the command's answer, not only a read.
+        Assert.Equal(Resource("tr-TR", "PlatformManagement.Branch.Closed"), (await RowAsync(browser, ct)).GetProperty("state").GetString());
         Assert.True(await browser.WaitForAsync("document.activeElement && document.activeElement.hasAttribute('data-branch-title')", TimeSpan.FromSeconds(5), ct),
             "Focus was lost when Close went away.");
         await WaitAnnouncedAsync(browser, Resource("tr-TR", "PlatformManagement.Command.VerifiedClosed"), ct);
@@ -207,6 +223,65 @@ public sealed class PlatformBranchCardBrowserTests : IAsyncLifetime
         // Once the result is final the card stops checking.
         var checks = await browser.EvaluateAsync<int>("window.__checks", ct);
         Assert.False(await browser.WaitForAsync($"window.__checks > {checks}", TimeSpan.FromSeconds(7), ct), "The card kept checking after the result.");
+        Assert.Null(_host.ServerErrorsFor(Page));
+    }
+
+    /// <summary>
+    /// The timing behind the intermittent "The card did not show Closed" (WAS-280): the Worker's verification commits
+    /// between the two reads of one check, forced here by <see cref="WriteBetweenTheCheckReads"/>. That check may show the
+    /// branch closed while the command still awaits verification, but it never ends the following on the open branch: the
+    /// next check shows the result and ends it.
+    /// </summary>
+    [Fact]
+    public async Task TheWorkersVerification_CommittedBetweenTheTwoReadsOfACheck_DoesNotLeaveTheCardOnTheOldState()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        _store.OnWrite = (_, _) => Task.FromResult(PlatformCommandTestKit.Ok);
+        await using var browser = await BrowserAsync("tr-TR", 1440, 900, ct);
+        await LoadAsync(browser, ct);
+        await PressCloseAndAwaitAsync(browser, ct);
+        var statusPath = await browser.EvaluateAsync<string>("document.querySelector('[data-branch-card] [data-branch-status]').closest('[data-branch-card]').getAttribute('data-read-url')", ct) + "/status";
+
+        // The card's next check meets the Worker's verification between its two reads. The check after it waits at the
+        // server, so the card keeps what that check answered until the test lets the next one go on.
+        var between = new WriteBetweenTheCheckReads(async () =>
+        {
+            _store.Branches[TenantVisualWebHost.TrendyolStoreId] = PlatformBranchStatus.Closed;
+            await VerifyAsTheWorkerAsync(PlatformTargetStatus.Closed, CancellationToken.None);
+        });
+        _host.InterceptTenantDatabase(between);
+        between.Arm();
+        await between.Ran.Task.WaitAsync(TimeSpan.FromSeconds(15), ct);
+        var next = _host.HoldNextRequest("GET", statusPath);
+        Assert.True(await browser.WaitForAsync(
+                "document.querySelector('[data-branch-observed]').getAttribute('data-branch-observed') === 'Closed' || !document.querySelector('[data-branch-status]').getAttribute('data-branch-follow-url')",
+                TimeSpan.FromSeconds(15), ct),
+            (_host.ServerErrors ?? "") + " The card did not take the answer of the check that met the verification.");
+
+        // That check shows the closed branch, still awaiting verification, and keeps following.
+        var met = await CardAsync(browser, ct);
+        Assert.True(met.GetProperty("following").GetBoolean(), $"The check that met the verification ended the following: {met}");
+        Assert.Equal("Closed", met.GetProperty("observed").GetString());
+        Assert.Equal("Info", met.GetProperty("feedback").GetString());
+        Assert.Equal(Resource("tr-TR", "PlatformManagement.Command.AwaitingVerification"), met.GetProperty("feedbackText").GetString());
+        Assert.Equal(Resource("tr-TR", "PlatformManagement.Command.Badge.AwaitingVerification"), met.GetProperty("badges")[0].GetString());
+        Assert.Equal(["open"], Actions(met));
+        Assert.Equal(["open"], Disabled(met));
+
+        // The next check reads the result: the card shows it and ends the following.
+        await next.Reached.WaitAsync(TimeSpan.FromSeconds(15), ct);
+        next.Release();
+        await WaitObservedAsync(browser, "Closed", ct);
+        var card = await CardAsync(browser, ct);
+        Assert.Equal("Success", card.GetProperty("feedback").GetString());
+        Assert.Equal(Resource("tr-TR", "PlatformManagement.Command.VerifiedClosed"), card.GetProperty("feedbackText").GetString());
+        Assert.Empty(card.GetProperty("badges").EnumerateArray());
+        Assert.Equal(["open"], Actions(card));
+        Assert.Empty(Disabled(card));
+        await WaitAnnouncedAsync(browser, Resource("tr-TR", "PlatformManagement.Command.VerifiedClosed"), ct);
+        var checks = await browser.EvaluateAsync<int>("window.__checks", ct);
+        Assert.False(await browser.WaitForAsync($"window.__checks > {checks}", TimeSpan.FromSeconds(7), ct), "The card kept checking after the result.");
+        Assert.Equal(1, _store.Writes);
         Assert.Null(_host.ServerErrorsFor(Page));
     }
 
@@ -629,7 +704,9 @@ public sealed class PlatformBranchCardBrowserTests : IAsyncLifetime
         await FocusAsync(browser, "[data-branch-action=\"close\"]", ct);
         await browser.PressKeyAsync("Enter", shift: false, ct);
         var dialog = await DialogAsync(browser, ct);
-        Assert.Equal(Resource("ar-SA", "PlatformManagement.Branch.CloseConfirmTitle"), dialog.GetProperty("title").GetString());
+        Assert.Equal(
+            string.Format(Resource("ar-SA", "PlatformManagement.Branch.CloseConfirmTitle"), Resource("ar-SA", "Orders.PlatformTrendyolGo"), "فرع كاديكوي"),
+            dialog.GetProperty("title").GetString());
         Assert.Equal("فرع كاديكوي", dialog.GetProperty("identity").GetString());
         await AcceptAsync(browser, ct);
         await WaitObservedAsync(browser, "Closed", ct);
@@ -640,6 +717,184 @@ public sealed class PlatformBranchCardBrowserTests : IAsyncLifetime
     }
 
     // ---- Helpers -------------------------------------------------------------------------------------------------------
+
+    /// <summary>
+    /// The store status screen's colour hierarchy (Figma "Mağaza durumu", "Öneri · Görsel ayrım", owner's choice of
+    /// 2026-12-13). The selected platform's row and today's row take the shared selection colour (#FFF4E8 in the light
+    /// theme, 2026-12-14) with the accent edge at the reading start; the selected sidebar link takes the sidebar's own
+    /// selected stone (#EAE5DE in the light theme) here and on the Dashboard. Table headings sit darker than the cards, the panel carries an accent line on top, a closed day reads in
+    /// the main text colour, and the state is a compact badge at the end of its label's line (the owner's preview of
+    /// 2026-12-14) in its own colour (open success, closed danger, an uncertain result warning), 15 px for every state at
+    /// every width. A settled Open's mark pulses twice and rests within five seconds, and stays still under reduced motion
+    /// (also with AdminLTE's global rule switched off); Closed and an uncertain result do not pulse. Text keeps 4.5:1 (the
+    /// brand's white-on-orange primary button excepted) and keyboard focus on the branch's action is a solid ring at least
+    /// 3:1 on the card.
+    /// </summary>
+    [Theory]
+    [InlineData("tr-TR", "light", 1440)]
+    [InlineData("ar-SA", "light", 1440)]
+    [InlineData("tr-TR", "dark", 390)]
+    public async Task WhatIsSelected_TakesTheSelectionColour_AndTheStateSitsInItsOwnColour(string culture, string theme, int width)
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var label = $"{culture} {theme} {width}px";
+        await using var browser = await BrowserAsync(culture, width, 900, ct);
+        await browser.SetSystemColorSchemeAsync(theme, ct);
+        await browser.NavigateAsync(new Uri(_host.BaseAddress, "/dashboard"), ct);
+        await browser.EvaluateAsync<bool>($"(localStorage.setItem('Wasla.tenant.theme', '{theme}'), true)", ct);
+
+        const string Resolve = "const resolve = v => { const p = document.createElement('i'); p.style.color = 'var(' + v + ')'; document.body.appendChild(p); const c = getComputedStyle(p).color; p.remove(); return c; };";
+        const string Sidebar = "getComputedStyle(document.querySelector('.wasla-sidebar-nav-main .nav-link.active')).backgroundColor";
+
+        // ---- Another screen: the selected sidebar link takes the sidebar's own selected stone (#EAE5DE in the light theme,
+        // the owner's choice of 2026-12-14) with its label at 4.5:1; the language menu's chosen language (marked here for
+        // the measurement) keeps the shared selection colour ---------------------------------------------------------
+        await browser.NavigateAsync(new Uri(_host.BaseAddress, "/dashboard"), ct);
+        Assert.True(await browser.WaitForAsync("document.readyState === 'complete' && !!document.querySelector('.wasla-sidebar-nav-main .nav-link.active')", TimeSpan.FromSeconds(15), ct),
+            (_host.ServerErrors ?? "") + " The Dashboard did not load.");
+        var neighbour = await browser.EvaluateAsync<JsonElement>($$"""
+            (() => {
+              {{TenantDarkModeBrowserTests.Library}}
+              {{Resolve}}
+              const link = document.querySelector('.wasla-sidebar-nav-main .nav-link.active');
+              const language = document.querySelector('.wasla-sidebar-lang-menu .dropdown-item');
+              language.classList.add('active');
+              const chosenLanguage = getComputedStyle(language).backgroundColor;
+              language.classList.remove('active');
+              return { bg: {{Sidebar}}, sidebarSelected: resolve('--wasla-sidebar-selected-bg'), selected: resolve('--wasla-selected-bg'),
+                       language: chosenLanguage, label: ratio(parse(getComputedStyle(link).color), behind(link)) };
+            })()
+            """, ct);
+        Assert.Equal(neighbour.GetProperty("sidebarSelected").GetString(), neighbour.GetProperty("bg").GetString());
+        Assert.Equal(neighbour.GetProperty("selected").GetString(), neighbour.GetProperty("language").GetString());
+        Assert.True(neighbour.GetProperty("label").GetDouble() >= 4.5, $"{label}: the selected sidebar link's label is below 4.5:1: {neighbour}");
+        if (theme == "light")
+        {
+            Assert.Equal("rgb(234, 229, 222)", neighbour.GetProperty("bg").GetString());
+            Assert.Equal("rgb(255, 244, 232)", neighbour.GetProperty("selected").GetString());
+        }
+        else
+        {
+            Assert.Equal(neighbour.GetProperty("selected").GetString(), neighbour.GetProperty("bg").GetString());
+        }
+
+        // ---- The store status screen ---------------------------------------------------------------------------------
+        await LoadAsync(browser, ct);
+        await WaitObservedAsync(browser, "Open", ct);
+        var look = $$"""
+            (() => {
+              {{TenantDarkModeBrowserTests.Library}}
+              {{Resolve}}
+              const selected = resolve('--wasla-selected-bg'), accent = resolve('--wasla-accent');
+              const rtl = document.documentElement.dir === 'rtl';
+              const edge = el => { const s = getComputedStyle(el).boxShadow; return s.startsWith(accent) && s.includes(rtl ? ' -3px ' : ' 3px ') && s.endsWith('inset'); };
+              const card = document.querySelector('[data-branch-card] .wasla-branch-card');
+              const row = document.querySelector('.wasla-branch-list__row.is-current');
+              const today = document.querySelector('.wasla-branch-hours__table tr:has([aria-current="date"])');
+              const head = document.querySelector('.wasla-branch-hours__table thead th');
+              const closed = document.querySelector('.wasla-branch-hours__closed');
+              const badge = document.querySelector('[data-branch-observed]'), bs = getComputedStyle(badge), mark = getComputedStyle(badge, '::before');
+              const box = badge.getBoundingClientRect();
+              const labelBox = document.querySelector('.wasla-branch-status__now > .wasla-branch-status__label').getBoundingClientRect();
+              const ms = v => v.split(',').map(d => parseFloat(d) * 1000)[0];
+              const state = document.querySelector('[data-branch-status]').getAttribute('data-branch-state');
+              const uncertain = !!document.querySelector('[data-branch-status] [data-command-badge="ResultUncertain"]');
+              const tone = uncertain || state === 'Unknown' ? 'warning' : state === 'Open' ? 'success' : 'danger';
+              let min = 99, worst = '';
+              for (const el of document.querySelectorAll('.wasla-platform-management *')) {
+                if (el.closest('.wasla-btn--primary') || !shown(el)) continue;
+                if (![...el.childNodes].some(n => n.nodeType === 3 && n.textContent.trim())) continue;
+                const b = behind(el); if (!b) continue;
+                const r = ratio(parse(getComputedStyle(el).color), b);
+                if (r < min) { min = r; worst = describe(el) + ' ' + el.textContent.trim().slice(0, 30); }
+              }
+              return {
+                state, tone,
+                sidebar: {{Sidebar}} === resolve('--wasla-sidebar-selected-bg'),
+                row: !shown(row) || (getComputedStyle(row.cells[0]).backgroundColor === selected && edge(row.cells[0])),
+                today: getComputedStyle(today.cells[0]).backgroundColor === selected && edge(today.cells[0]),
+                size: parseFloat(bs.fontSize),
+                headDarker: lum(behind(head)) < lum(parse(getComputedStyle(card).backgroundColor)),
+                topLine: getComputedStyle(card).borderTopColor === accent && parseFloat(getComputedStyle(card).borderTopWidth) === 2,
+                closedDay: !!closed && getComputedStyle(closed).color === resolve('--wasla-text'),
+                badge: bs.backgroundColor === resolve('--wasla-' + tone + '-soft') && parseFloat(bs.borderTopLeftRadius) >= box.height / 2 - 0.5,
+                oneLine: Math.abs((labelBox.top + labelBox.bottom) / 2 - (box.top + box.bottom) / 2) < 4
+                         && (rtl ? labelBox.left > box.right : labelBox.right < box.left),
+                pulse: mark.animationName,
+                pulseMs: mark.animationName === 'none' ? 0 : ms(mark.animationDelay) + ms(mark.animationDuration) * parseFloat(mark.animationIterationCount),
+                contrast: min, worst
+              };
+            })()
+            """;
+
+        async Task CheckAsync(string expectedTone)
+        {
+            var shown = await browser.EvaluateAsync<JsonElement>(look, ct);
+            Assert.Equal(expectedTone, shown.GetProperty("tone").GetString());
+            foreach (var check in new[] { "sidebar", "row", "today", "headDarker", "topLine", "closedDay", "badge", "oneLine" })
+                Assert.True(shown.GetProperty(check).GetBoolean(), $"{label} ({expectedTone}): {check} does not hold: {shown}");
+            Assert.Equal(15, shown.GetProperty("size").GetDouble(), 1);
+            if (expectedTone == "success")
+            {
+                Assert.Equal("wasla-branch-live", shown.GetProperty("pulse").GetString());
+                Assert.InRange(shown.GetProperty("pulseMs").GetDouble(), 1, 5000);
+            }
+            else
+            {
+                Assert.Equal("none", shown.GetProperty("pulse").GetString());
+            }
+            Assert.True(shown.GetProperty("contrast").GetDouble() >= 4.5, $"{label} ({expectedTone}): text below 4.5:1: {shown}");
+        }
+
+        await CheckAsync("success");
+
+        // Reduced motion: the open mark stays still, as served and with AdminLTE's stylesheet (whose global rule would
+        // stop it anyway) switched off.
+        await browser.SetReducedMotionAsync("reduce", ct);
+        var still = await browser.EvaluateAsync<string>("""
+            (() => {
+              const adminLte = [...document.styleSheets].find(s => (s.href || '').includes('/admin-lte@'));
+              const name = () => getComputedStyle(document.querySelector('[data-branch-observed]'), '::before').animationName;
+              const served = name();
+              if (adminLte) adminLte.disabled = true;
+              try { return served + '|' + name() + '|' + !!adminLte; } finally { if (adminLte) adminLte.disabled = false; }
+            })()
+            """, ct);
+        Assert.Equal("none|none|true", still);
+        await browser.SetReducedMotionAsync("no-preference", ct);
+
+        // Keyboard focus on Close: a solid ring of its own, at least 3:1 on the card.
+        await FocusAsync(browser, "[data-branch-action=\"refresh\"]", ct);
+        await browser.PressKeyAsync("Tab", shift: false, ct);
+        Assert.True(await browser.WaitForAsync("document.activeElement && document.activeElement.getAttribute('data-branch-action') === 'close'", TimeSpan.FromSeconds(5), ct),
+            $"{label}: Tab from Refresh did not reach Close.");
+        var focus = await browser.EvaluateAsync<JsonElement>($$"""
+            (() => {
+              {{TenantDarkModeBrowserTests.Library}}
+              const e = document.activeElement, s = getComputedStyle(e);
+              return { ring: e.matches(':focus-visible') && s.outlineStyle === 'solid' && parseFloat(s.outlineWidth) >= 2, contrast: ratio(parse(s.outlineColor), behind(e.parentElement)) };
+            })()
+            """, ct);
+        Assert.True(focus.GetProperty("ring").GetBoolean() && focus.GetProperty("contrast").GetDouble() >= 3, $"{label}: no clear focus ring on Close: {focus}");
+
+        // Closed: the danger block.
+        await ClickAsync(browser, "close", ct);
+        await DialogAsync(browser, ct);
+        await AcceptAsync(browser, ct);
+        await WaitObservedAsync(browser, "Closed", ct);
+        await CheckAsync("danger");
+
+        // An Open the platform accepts but never shows, and no Worker reads: the result turns uncertain, a warning block.
+        _store.OnWrite = (_, _) => Task.FromResult(PlatformCommandTestKit.Ok);
+        await ClickAsync(browser, "open", ct);
+        Assert.True(await browser.WaitForAsync("!!document.querySelector('[data-command-badge=\"AwaitingVerification\"]')", TimeSpan.FromSeconds(15), ct),
+            (_host.ServerErrors ?? "") + $" {label}: awaiting verification was not shown.");
+        await OverdueAsWithoutAWorkerAsync(ct);
+        Assert.True(await browser.WaitForAsync("!!document.querySelector('[data-command-badge=\"ResultUncertain\"]') && !document.querySelector('[data-branch-status][aria-busy]')", TimeSpan.FromSeconds(15), ct),
+            (_host.ServerErrors ?? "") + $" {label}: result uncertain was not shown.");
+        await CheckAsync("warning");
+        Assert.Null(_host.ServerErrorsFor(Page));
+    }
 
     private async Task<HeadlessChromium> BrowserAsync(string culture, int width, int height, CancellationToken ct, string? extraScript = null)
     {
@@ -702,6 +957,32 @@ public sealed class PlatformBranchCardBrowserTests : IAsyncLifetime
             })()
             """, ct);
 
+    // The platforms list's row (Figma Ö1-D1) beside the card, and what the card itself shows, to compare.
+    private static async Task<JsonElement> RowAsync(HeadlessChromium browser, CancellationToken ct) =>
+        await browser.EvaluateAsync<JsonElement>("""
+            (() => {
+              const card = document.querySelector('[data-branch-card][data-read-url]:not([data-read-url=\"\"])');
+              const list = card.querySelector('[data-branch-list]');
+              const panel = card.querySelector('.wasla-branch-card');
+              const text = el => el ? el.textContent.replace(/\s+/g, ' ').trim() : '';
+              const today = card.querySelector('[data-branch-hours-slot] [aria-current="date"]');
+              const l = list.getBoundingClientRect();
+              const p = panel.getBoundingClientRect();
+              return {
+                shown: getComputedStyle(list).display !== 'none' && l.width > 0,
+                besideCard: Math.abs(l.top - p.top) < 2 && (document.documentElement.dir === 'rtl' ? p.right <= l.left + 1 : l.right <= p.left + 1),
+                state: text(list.querySelector('[data-branch-row-state]')),
+                branch: text(list.querySelector('[data-branch-row-name]')),
+                time: text(list.querySelector('[data-branch-row-time]')),
+                cardTime: text(card.querySelector('[data-branch-observed-at]')),
+                today: text(list.querySelector('[data-branch-row-today]')),
+                todayCell: today ? text(today.closest('tr').querySelector('td')) : '',
+                actions: list.querySelectorAll('button, a, [data-branch-action]').length,
+                hoursHead: Array.from(card.querySelectorAll('[data-branch-hours-slot] thead th')).map(text)
+              };
+            })()
+            """, ct);
+
     private static string[] Actions(JsonElement card) =>
         card.GetProperty("actions").EnumerateArray().Select(a => a.GetString()!).ToArray();
 
@@ -718,11 +999,15 @@ public sealed class PlatformBranchCardBrowserTests : IAsyncLifetime
             $"(() => {{ const b = document.querySelector('[data-branch-card] {selector.Replace("'", "\\'")}'); if (!b) return false; b.focus(); return document.activeElement === b; }})()", ct),
             $"{selector} cannot take focus.");
 
+    /// <summary>
+    /// Waits until the card shows <paramref name="state"/> as a result: read, and no longer following a command. A check
+    /// can show the new state while the command still awaits verification (WAS-280); the next check gives the result.
+    /// </summary>
     private async Task WaitObservedAsync(HeadlessChromium browser, string state, CancellationToken ct) =>
         Assert.True(await browser.WaitForAsync(
-            $"document.querySelector('[data-branch-observed]').getAttribute('data-branch-observed') === '{state}' && !document.querySelector('[data-branch-status][aria-busy]')",
+            $"document.querySelector('[data-branch-observed]').getAttribute('data-branch-observed') === '{state}' && !document.querySelector('[data-branch-status][aria-busy]') && !document.querySelector('[data-branch-status]').getAttribute('data-branch-follow-url')",
             TimeSpan.FromSeconds(15), ct),
-            (_host.ServerErrors ?? "") + $" The card did not show {state}.");
+            (_host.ServerErrors ?? "") + $" The card did not show {state} with the command finished.");
 
     private static async Task WaitAnnouncedAsync(HeadlessChromium browser, string text, CancellationToken ct) =>
         Assert.True(await browser.WaitForAsync(

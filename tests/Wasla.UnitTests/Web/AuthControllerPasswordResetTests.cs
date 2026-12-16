@@ -36,7 +36,7 @@ public sealed class AuthControllerPasswordResetTests
     [Fact]
     public void ForgotPasswordPost_HasValidateAntiForgeryToken()
     {
-        var method = typeof(AuthController).GetMethod(nameof(AuthController.ForgotPassword), [typeof(ForgotPasswordViewModel), typeof(CancellationToken)]);
+        var method = typeof(AuthController).GetMethod(nameof(AuthController.ForgotPassword), [typeof(ForgotPasswordViewModel)]);
 
         Assert.NotNull(method);
         Assert.Contains(method!.GetCustomAttributes(false), a => a is ValidateAntiForgeryTokenAttribute);
@@ -45,59 +45,36 @@ public sealed class AuthControllerPasswordResetTests
     [Fact]
     public void ForgotPasswordPost_HasFocusedRateLimitPolicy()
     {
-        var method = typeof(AuthController).GetMethod(nameof(AuthController.ForgotPassword), [typeof(ForgotPasswordViewModel), typeof(CancellationToken)]);
+        var method = typeof(AuthController).GetMethod(nameof(AuthController.ForgotPassword), [typeof(ForgotPasswordViewModel)]);
 
         var attribute = Assert.Single(method!.GetCustomAttributes(false).OfType<EnableRateLimitingAttribute>());
         Assert.Equal(RateLimitPolicies.ForgotPassword, attribute.PolicyName);
     }
 
+    // WAS-99: the page queues the request and answers with the confirmation; the reset service (account lookup, token,
+    // email) is not called during the request. The rendered pages of every account state are compared in
+    // ForgotPasswordEnumerationTests.
     [Fact]
-    public async Task ForgotPasswordPost_EmailSentShowsDedicatedConfirmationState()
+    public void ForgotPasswordPost_QueuesTheRequest_AndShowsTheConfirmation_WithoutCallingTheResetService()
     {
         var tenant = Tenant(Guid.NewGuid(), "sushim.app.wasla.local");
-        var service = new FakeTenantPasswordResetService
-        {
-            RequestResult = TenantPasswordResetRequestResult.EmailSent()
-        };
-        var controller = CreateController(tenant: tenant, service: service, environmentName: "Development");
+        var service = new FakeTenantPasswordResetService();
+        var queue = new RecordingPasswordResetRequestQueue();
+        var controller = CreateController(tenant: tenant, service: service, queue: queue, environmentName: "Development");
         controller.HttpContext.Request.Scheme = "http";
         controller.HttpContext.Request.Host = new HostString("admin.wasla.local", 5200);
-
-        var result = await controller.ForgotPassword(
-            new ForgotPasswordViewModel { Email = "owner@example.test" },
-            TestContext.Current.CancellationToken);
-
-        var view = Assert.IsType<ViewResult>(result);
-        var model = Assert.IsType<ForgotPasswordViewModel>(view.Model);
-        Assert.True(model.EmailSent);
-        Assert.True(string.IsNullOrEmpty(model.Email));
-        Assert.Equal(tenant.Id, service.LastRequestTenantId);
-        Assert.Equal("owner@example.test", service.LastRequestEmail);
-        Assert.Equal("http://sushim.app.wasla.local:5200/auth/reset-password?token=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", service.LastGeneratedResetUrl);
-        Assert.Empty(controller.TempData);
-    }
-
-    // WAS-90: an unknown or inactive email and a failed delivery get the confirmation a sent email gets, so the page
-    // never reveals whether an account exists. The rendered pages are compared in ForgotPasswordEnumerationTests.
-    [Theory]
-    [InlineData(TenantPasswordResetRequestStatus.UserNotFound)]
-    [InlineData(TenantPasswordResetRequestStatus.UserInactive)]
-    [InlineData(TenantPasswordResetRequestStatus.EmailDeliveryFailed)]
-    public async Task ForgotPasswordPost_NonSentOutcomesShowTheSameConfirmation(TenantPasswordResetRequestStatus status)
-    {
-        var controller = CreateController(service: new FakeTenantPasswordResetService
+        var previousCulture = CultureInfo.CurrentUICulture;
+        IActionResult result;
+        try
         {
-            RequestResult = status switch
-            {
-                TenantPasswordResetRequestStatus.UserInactive => TenantPasswordResetRequestResult.UserInactive(),
-                TenantPasswordResetRequestStatus.EmailDeliveryFailed => TenantPasswordResetRequestResult.EmailDeliveryFailed(),
-                _ => TenantPasswordResetRequestResult.UserNotFound()
-            }
-        });
-
-        var result = await controller.ForgotPassword(
-            new ForgotPasswordViewModel { Email = "owner@example.test" },
-            TestContext.Current.CancellationToken);
+            // The email is written in the culture of the page that accepted the request.
+            CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("ru-RU");
+            result = controller.ForgotPassword(new ForgotPasswordViewModel { Email = "owner@example.test" });
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = previousCulture;
+        }
 
         var view = Assert.IsType<ViewResult>(result);
         Assert.Null(view.ViewName);
@@ -107,21 +84,67 @@ public sealed class AuthControllerPasswordResetTests
         Assert.True(string.IsNullOrEmpty(model.Email));
         Assert.True(controller.ModelState.IsValid);
         Assert.Empty(controller.TempData);
+        Assert.Null(service.LastRequestTenantId);
+
+        var request = Assert.Single(queue.Queued);
+        Assert.Equal(tenant.Id, request.TenantId);
+        Assert.Equal("owner@example.test", request.Email);
+        // The page's language is not queued: the email's language comes from the account it goes to (WAS-300).
+        Assert.Equal(
+            "http://sushim.app.wasla.local:5200/auth/reset-password?token=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            request.ResetUrlFactory(FakeTenantPasswordResetService.ValidRawToken));
+        Assert.DoesNotContain("owner@example.test", request.ToString(), StringComparison.Ordinal);
     }
 
     [Fact]
-    public async Task ForgotPasswordPost_UsesCurrentTenantNotPostedTenantId()
+    public void ForgotPasswordPost_WhenTheQueueIsFull_AsksToTryAgain_WithoutLookingAnythingUp()
+    {
+        var service = new FakeTenantPasswordResetService();
+        var queue = new RecordingPasswordResetRequestQueue { Refuse = true };
+        var controller = CreateController(service: service, queue: queue);
+
+        var result = controller.ForgotPassword(new ForgotPasswordViewModel { Email = "owner@example.test" });
+
+        var view = Assert.IsType<ViewResult>(result);
+        Assert.Equal(StatusCodes.Status503ServiceUnavailable, view.StatusCode);
+        Assert.Equal("60", controller.HttpContext.Response.Headers.RetryAfter.ToString());
+        var model = Assert.IsType<ForgotPasswordViewModel>(view.Model);
+        Assert.False(model.EmailSent);
+        var error = Assert.Single(Assert.Single(controller.ModelState).Value!.Errors);
+        Assert.Equal("Auth.ForgotPassword.TryAgain", error.ErrorMessage);
+        Assert.Empty(queue.Queued);
+        Assert.Null(service.LastRequestTenantId);
+    }
+
+    [Fact]
+    public void ForgotPasswordPost_UsesCurrentTenantNotPostedTenantId()
     {
         var currentTenant = Tenant(Guid.NewGuid(), "current.app.wasla.local");
         var postedTenantId = Guid.NewGuid();
-        var service = new FakeTenantPasswordResetService();
-        var controller = CreateController(tenant: currentTenant, service: service);
+        var queue = new RecordingPasswordResetRequestQueue();
+        var controller = CreateController(tenant: currentTenant, queue: queue);
         controller.HttpContext.Request.QueryString = new QueryString($"?tenantId={postedTenantId}");
 
-        await controller.ForgotPassword(new ForgotPasswordViewModel { Email = "owner@example.test" }, TestContext.Current.CancellationToken);
+        controller.ForgotPassword(new ForgotPasswordViewModel { Email = "owner@example.test" });
 
-        Assert.Equal(currentTenant.Id, service.LastRequestTenantId);
-        Assert.NotEqual(postedTenantId, service.LastRequestTenantId);
+        var request = Assert.Single(queue.Queued);
+        Assert.Equal(currentTenant.Id, request.TenantId);
+        Assert.NotEqual(postedTenantId, request.TenantId);
+    }
+
+    [Fact]
+    public void PasswordResetUrlFactory_KeepsTheValuesOfTheRequestItWasMadeFrom()
+    {
+        var request = BuildRequest("http", "admin.wasla.local", 5200);
+        var factory = TenantWelcomeUrlBuilder.PasswordResetUrlFactory(request, new TestWebHostEnvironment("Development"), " sushim.app.wasla.local ");
+
+        // The request is over (or reused) by the time the background sender builds the link.
+        request.Scheme = "https";
+        request.Host = new HostString("attacker.example", 9443);
+
+        Assert.Equal(
+            "http://sushim.app.wasla.local:5200/auth/reset-password?token=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            factory(FakeTenantPasswordResetService.ValidRawToken));
     }
 
     [Fact]
@@ -313,6 +336,7 @@ public sealed class AuthControllerPasswordResetTests
     private static AuthController CreateController(
         ResolvedTenantDto? tenant = null,
         FakeTenantPasswordResetService? service = null,
+        RecordingPasswordResetRequestQueue? queue = null,
         FakeAuthValidationService? authValidation = null,
         CapturingAuthenticationService? authenticationService = null,
         string environmentName = "Development",
@@ -331,10 +355,12 @@ public sealed class AuthControllerPasswordResetTests
         var controller = new AuthController(
             new FakeCurrentTenantService(tenant ?? Tenant(Guid.NewGuid(), "tenant.app.wasla.local")),
             authValidation ?? new FakeAuthValidationService(),
+            new Wasla.UnitTests.Auth.PermissiveAccountBackoff(),
             new NoopLoginRecorder(),
             sessions ?? new InMemoryTenantSessionRegistry(),
             new FakeSignupCompletionTokenService(),
             service ?? new FakeTenantPasswordResetService(),
+            queue ?? new RecordingPasswordResetRequestQueue(),
             new DashboardLandingPages(),
             new TestWebHostEnvironment(environmentName),
             new FakeStringLocalizer());
@@ -382,7 +408,6 @@ public sealed class AuthControllerPasswordResetTests
             Guid tenantId,
             string email,
             TenantPasswordResetUrlFactory resetUrlFactory,
-            string? cultureName = null,
             CancellationToken ct = default)
         {
             LastRequestTenantId = tenantId;

@@ -194,6 +194,8 @@ internal sealed class TenantSessionWebHost : IAsyncDisposable
 
         // The login rate limits, trusted proxies and unknown-host cache Web Program.cs registers.
         services.AddWaslaWebAuthenticationRateLimiting(builder.Configuration);
+        // The account backoff key Web and Api derive from ENCRYPTION_MASTER_KEY, which CI does not have.
+        Wasla.UnitTests.Auth.BackoffTestKey.Use(services);
         services.AddWaslaTrustedProxies(builder.Configuration);
         services.AddWaslaTenantHostMissCache(builder.Configuration);
         // Wasla:MarketingSite as Program.cs binds it: without the test's configuration only the coming-soon page is published.
@@ -207,6 +209,8 @@ internal sealed class TenantSessionWebHost : IAsyncDisposable
         // Registration drafts with the fake SMS sender (WAS-192), as the signup page on this host needs them.
         services.AddWaslaRegistrationDrafts(builder.Configuration, builder.Environment);
         Wasla.UnitTests.Signup.SignupWebHost.UseFakeSms(services);
+        // The forgot-password queue and its background sender (WAS-99), as in Web Program.cs.
+        services.AddWaslaPasswordResetRequests();
         configureServices?.Invoke(services);
 
         var app = builder.Build();
@@ -368,11 +372,23 @@ internal sealed class TenantSessionClient : IDisposable
     public Task<HttpResponseMessage> PostFormAsync(string path, IEnumerable<KeyValuePair<string, string>> form) =>
         SendAsync(HttpMethod.Post, path, new FormUrlEncodedContent(form));
 
-    public async Task<HttpResponseMessage> SendAsync(
+    public Task<HttpResponseMessage> SendAsync(
         HttpMethod method,
         string path,
         HttpContent? content,
-        IEnumerable<KeyValuePair<string, string>>? headers = null)
+        IEnumerable<KeyValuePair<string, string>>? headers = null) =>
+        SendCoreAsync(method, path, content, headers, TestContext.Current.CancellationToken);
+
+    /// <summary>A request the test abandons by cancelling <paramref name="leave"/>, as a browser that goes away.</summary>
+    public Task<HttpResponseMessage> SendUntilLeftAsync(HttpMethod method, string path, HttpContent? content, CancellationToken leave) =>
+        SendCoreAsync(method, path, content, null, leave);
+
+    private async Task<HttpResponseMessage> SendCoreAsync(
+        HttpMethod method,
+        string path,
+        HttpContent? content,
+        IEnumerable<KeyValuePair<string, string>>? headers,
+        CancellationToken cancellationToken)
     {
         using var request = new HttpRequestMessage(method, path) { Content = content };
         request.Headers.Host = Host;
@@ -381,7 +397,7 @@ internal sealed class TenantSessionClient : IDisposable
         if (Cookies.Count > 0)
             request.Headers.Add("Cookie", string.Join("; ", Cookies.Select(c => $"{c.Key}={c.Value}")));
 
-        var response = await _http.SendAsync(request, TestContext.Current.CancellationToken);
+        var response = await _http.SendAsync(request, cancellationToken);
         LastSetCookies = response.Headers.TryGetValues("Set-Cookie", out var values) ? values.ToList() : [];
         foreach (var header in LastSetCookies)
         {
