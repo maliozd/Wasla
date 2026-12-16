@@ -9,7 +9,7 @@ namespace Wasla.Infrastructure.Options;
 /// value. Web and the CLI check them at startup, and <see cref="SmtpEmailSender"/> checks the SMTP rules before a send.
 /// </summary>
 /// <remarks>
-/// While no <c>Email:Senders</c> value is set, the single sender's rules apply unchanged. Once one is set, both sender
+/// While no <c>Email:Senders</c> value is set, the single sender's rules apply unchanged. Once one is set, all three sender
 /// profiles need a From address and a display name, with either provider. With the Smtp provider, a profile that sets
 /// only half of its own login is refused, and a profile without its own login needs the shared one.
 /// </remarks>
@@ -75,7 +75,7 @@ public sealed class EmailOptionsValidator : IValidateOptions<EmailOptions>
         {
             var reason = sharedLoginProfiles.Count == 1
                 ? $"{sharedLoginProfiles[0]} sets no SMTP login of its own and signs in with the shared one."
-                : $"{string.Join(" and ", sharedLoginProfiles)} set no SMTP login of their own and sign in with the shared one.";
+                : $"{JoinKeys(sharedLoginProfiles)} set no SMTP login of their own and sign in with the shared one.";
 
             if (string.IsNullOrWhiteSpace(options.SmtpUsername))
                 failures.Add($"Email:SmtpUsername is required: {reason}");
@@ -87,7 +87,7 @@ public sealed class EmailOptionsValidator : IValidateOptions<EmailOptions>
         return failures;
     }
 
-    /// <summary>The From address and display name of both profiles, once any <c>Email:Senders</c> value is set.</summary>
+    /// <summary>The From address and display name of every profile, once any <c>Email:Senders</c> value is set.</summary>
     private static List<string> SenderProfileFailures(EmailOptions options)
     {
         var failures = new List<string>();
@@ -112,6 +112,11 @@ public sealed class EmailOptionsValidator : IValidateOptions<EmailOptions>
 
         return failures;
     }
+
+    private static string JoinKeys(IReadOnlyList<string> keys) =>
+        keys.Count == 2
+            ? $"{keys[0]} and {keys[1]}"
+            : $"{string.Join(", ", keys.Take(keys.Count - 1))} and {keys[^1]}";
 
     private static bool IsSingleAddress(string value) =>
         MailAddress.TryCreate(value, out var address)

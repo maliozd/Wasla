@@ -44,10 +44,9 @@ internal static class PasswordResetQueueTestKit
             Guid tenantId,
             string email,
             TenantPasswordResetUrlFactory resetUrlFactory,
-            string? cultureName = null,
             CancellationToken ct = default)
         {
-            var result = await inner.RequestResetAsync(tenantId, email, resetUrlFactory, cultureName, ct);
+            var result = await inner.RequestResetAsync(tenantId, email, resetUrlFactory, ct);
             observer.Handled(result.Status);
             return result;
         }

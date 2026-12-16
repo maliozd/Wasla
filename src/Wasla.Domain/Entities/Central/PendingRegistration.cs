@@ -79,6 +79,13 @@ public class PendingRegistration
 
     public string PasswordHash { get; set; } = default!;
 
+    /// <summary>
+    /// The owner's email language, taken from the UI language of the signup page at submit (WAS-300). It writes the
+    /// panel ready email and becomes the owner account's starting choice. Null for a registration made before it was
+    /// recorded, or from a UI language without email templates; such emails are in Turkish.
+    /// </summary>
+    public EmailLanguage? EmailLanguage { get; set; }
+
     public PendingRegistrationStatus Status { get; set; }
 
     public DateTime CreatedAtUtc { get; set; }

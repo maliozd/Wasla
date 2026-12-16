@@ -186,6 +186,7 @@ public sealed class PendingRegistrationService : IPendingRegistrationService
             OwnerPhone = verified.OwnerPhoneE164,
             OwnerPhoneVerifiedAtUtc = verified.OwnerPhoneVerifiedAtUtc,
             PasswordHash = verified.PasswordHash,
+            EmailLanguage = verified.EmailLanguage is { } language && Enum.IsDefined(language) ? language : null,
             Status = PendingRegistrationStatus.AwaitingPayment,
             CreatedAtUtc = now,
             ExpiresAtUtc = now.AddDays(expiryDays)
@@ -580,6 +581,7 @@ public sealed class PendingRegistrationService : IPendingRegistrationService
 /// <summary>
 /// The values of a submitted registration draft (WAS-192): the details, the BCrypt hash the draft stored (never a
 /// plaintext password), and the owner's verified E.164 mobile phone with its verification time.
+/// <see cref="EmailLanguage"/> is the owner's starting email language, from the submitting page (WAS-300).
 /// </summary>
 internal sealed record VerifiedRegistration(
     PendingRegistrationRequest Details,
@@ -587,5 +589,7 @@ internal sealed record VerifiedRegistration(
     string OwnerPhoneE164,
     DateTime OwnerPhoneVerifiedAtUtc)
 {
+    public EmailLanguage? EmailLanguage { get; init; }
+
     public override string ToString() => nameof(VerifiedRegistration);
 }

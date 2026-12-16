@@ -292,9 +292,10 @@ Email__SmtpHost / Email__SmtpPort / Email__EnableSsl   # Smtp: smtp.gmail.com, 5
 Email__SmtpUsername                          # Smtp: the shared login, for example destek@wasla.tr
 Email__SmtpPassword                          # secret (secrets.env): the shared login's app password
 Email__FromEmail / Email__FromName           # the single sender, used only while no Email__Senders__* key is set
-Email__Senders__Support__FromEmail / Email__Senders__Support__FromName   # password reset, contact and pilot form notifications
-Email__Senders__Info__FromEmail / Email__Senders__Info__FromName         # the welcome (panel ready) email
-Email__Senders__Info__SmtpUsername / Email__Senders__Info__SmtpPassword  # optional own login (password: secret); unset while info@ is an alias of destek@, see email.md
+Email__Senders__Support__FromEmail / Email__Senders__Support__FromName   # Turkish password reset, contact and pilot form notifications
+Email__Senders__Info__FromEmail / Email__Senders__Info__FromName         # the Turkish welcome (panel ready) email
+Email__Senders__International__FromEmail / Email__Senders__International__FromName   # every English and Arabic email (WAS-300); required once any Email__Senders__* key is set
+Email__Senders__Info__SmtpUsername / Email__Senders__Info__SmtpPassword  # optional own login (password: secret); unset while info@ and support@ are aliases of destek@, see email.md
 ```
 
 ## Known gaps

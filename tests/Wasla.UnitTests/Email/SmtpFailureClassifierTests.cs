@@ -94,7 +94,6 @@ public sealed class SmtpFailureClassifierTests
             Guid.NewGuid(),
             "owner@example.test",
             _ => resetUrl,
-            "en-US",
             TestContext.Current.CancellationToken);
 
         Assert.Equal(TenantPasswordResetRequestStatus.EmailDeliveryFailed, result.Status);
@@ -143,7 +142,8 @@ public sealed class SmtpFailureClassifierTests
                     SecurityStamp TEXT NOT NULL,
                     CreatedAt TEXT NOT NULL,
                     UpdatedAt TEXT NOT NULL,
-                    LastLoginAt TEXT NULL
+                    LastLoginAt TEXT NULL,
+                    EmailLanguage INTEGER NULL
                 );
 
                 CREATE TABLE PasswordResetTokens (

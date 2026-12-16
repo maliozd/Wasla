@@ -196,13 +196,12 @@ public sealed class AuthController : Controller
 
         // WAS-99: the request is queued and the page answers at once; the account lookup, the token and the email come
         // later in the background (TenantPasswordResetEmailService). Only an active user of this tenant gets a token and
-        // an email. The page is the same confirmation for every email, so neither its content nor its timing reveals
-        // whether an account exists.
+        // an email, in that account's email language (WAS-300). The page is the same confirmation for every email, so
+        // neither its content nor its timing reveals whether an account exists.
         var queued = _passwordResetRequests.TryEnqueue(new TenantPasswordResetRequest(
             tenant.Id,
             model.Email,
-            TenantWelcomeUrlBuilder.PasswordResetUrlFactory(Request, _environment, tenant.PrimaryDomain),
-            System.Globalization.CultureInfo.CurrentUICulture.Name));
+            TenantWelcomeUrlBuilder.PasswordResetUrlFactory(Request, _environment, tenant.PrimaryDomain)));
         if (!queued)
         {
             // A full or stopping queue: the same answer for every email, asking to try again. Nothing was looked up.
