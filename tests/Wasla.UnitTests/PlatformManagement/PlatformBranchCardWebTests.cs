@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text.RegularExpressions;
+using Microsoft.AspNetCore.Localization;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -344,6 +345,29 @@ public sealed partial class PlatformBranchCardWebTests
         Assert.DoesNotContain("href=\"/platform-management\"", orders, StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData("en-US", "Platforms")]
+    [InlineData("tr-TR", "Platformlar")]
+    [InlineData("ar-SA", "المنصات")]
+    [InlineData("ru-RU", "Платформы")]
+    public async Task WithNoBranchCard_TheListIsHeadedPlatforms_InEveryCulture(string culture, string heading)
+    {
+        var store = new ScriptedStoreClient();
+        await using var web = await StartAsync(store);
+        // The tenant's only connection is inactive, so no branch is managed and every connection is in the list.
+        web.Tenants.Seed(web.AlphaId, db => db.PlatformConnections.Single(c => c.Id == ConnectionId).IsActive = false);
+        using var owner = await SignInAsync(web, UserRole.Owner);
+        owner.Cookies[CookieRequestCultureProvider.DefaultCookieName] =
+            Uri.EscapeDataString(CookieRequestCultureProvider.MakeCookieValue(new RequestCulture(culture)));
+
+        var page = await AssertOkAsync(web, await owner.GetAsync("/platform-management"));
+
+        Assert.Empty(CardFrames().Matches(page));
+        Assert.Single(OtherConnections().Matches(page));
+        // A key missing from the culture's resources would be shown as its own name.
+        Assert.Equal(heading, WebUtility.HtmlDecode(OthersHeading().Match(page).Groups[1].Value));
+    }
+
     [Fact]
     public async Task OutsideTheGate_TheNavigationHasNoLink()
     {
@@ -551,4 +575,7 @@ public sealed partial class PlatformBranchCardWebTests
 
     [GeneratedRegex("<li class=\"wasla-branch-others__item\" data-connection-id=")]
     private static partial Regex OtherConnections();
+
+    [GeneratedRegex("<h2 class=\"wasla-branch-others__title\" id=\"platform-management-others\">([^<]*)</h2>")]
+    private static partial Regex OthersHeading();
 }
