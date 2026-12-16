@@ -152,7 +152,7 @@
         {
             <section class="wasla-surface wasla-branch-others" aria-labelledby="platform-management-others">
                 <div class="wasla-branch-others__head">
-                    <h2 class="wasla-branch-others__title" id="platform-management-others">@(managed.Count > 0 ? L["PlatformManagement.OtherPlatforms"] : L["Navigation.Group.Platforms"])</h2>
+                    <h2 class="wasla-branch-others__title" id="platform-management-others">@(managed.Count > 0 ? L["PlatformManagement.OtherPlatforms"] : L["PlatformManagement.List.Caption"])</h2>
                     @if (Model.CanManagePlatformConnections)
                     {
                         <a class="wasla-btn wasla-btn--quiet" asp-area="Tenant" asp-controller="PlatformConnections" asp-action="Index">
