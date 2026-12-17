@@ -28,6 +28,8 @@ public static class PublicSiteSearchIndex
                 PublicSiteUrls.ContactPath,
                 PublicSiteUrls.TrendyolGoIntegrationPath,
                 PublicSiteUrls.YemeksepetiIntegrationPath,
+                PublicSiteUrls.TiklaGelsinIntegrationPath,
+                PublicSiteUrls.MigrosYemekIntegrationPath,
                 PublicSiteUrls.OrderManagementPath,
                 PublicSiteUrls.ReceiptPrintingPath
             ]

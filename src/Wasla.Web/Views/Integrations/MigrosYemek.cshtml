@@ -1,0 +1,28 @@
+@using Microsoft.Extensions.Localization
+@using Wasla.Web.Models.Marketing
+@using Wasla.Web.Routing
+@inject IStringLocalizer<Wasla.Web.SharedResource> L
+@{
+    ViewData[PublicPageMetadata.ViewDataKey] = new PublicPageMetadata(
+        L["Marketing.MigrosYemekPage.MetaTitle"].Value,
+        L["Marketing.MigrosYemekPage.MetaDescription"].Value,
+        PublicSiteUrls.MigrosYemekIntegrationPath,
+        L["Marketing.MigrosYemekPage.Name"].Value);
+}
+@* Migros Yemek integration page. The page describes the restaurant integration as working on the product owner's
+   decision (2026-12-17), although the code has no Migros Yemek platform or client yet. Like the Yemeksepeti page it
+   says only what holds for every Wasla Orders connection: orders on the Live Screen, approval and preparation, the
+   receipt through Print Bridge, one store per restaurant account. *@
+@await Html.PartialAsync("_MarketingTopicPage", new MarketingTopicPageModel(
+    "migros-yemek",
+    "Marketing.MigrosYemekPage",
+    L["Marketing.Product.Orders"].Value,
+    StepCount: 4,
+    FeatureCount: 4,
+    FaqCount: 4,
+    new[]
+    {
+        new MarketingLink(L["Marketing.TiklaGelsinPage.Name"].Value, PublicSiteUrls.TiklaGelsinIntegrationPath, MarketingLinkStyle.Secondary),
+        new MarketingLink(L["Marketing.YemeksepetiPage.Name"].Value, PublicSiteUrls.YemeksepetiIntegrationPath, MarketingLinkStyle.Secondary),
+        new MarketingLink(L["Marketing.ReceiptPrintingPage.Name"].Value, PublicSiteUrls.ReceiptPrintingPath, MarketingLinkStyle.Secondary)
+    }))

@@ -3818,7 +3818,7 @@
   <data name="Setup.Restaurant.Incomplete" xml:space="preserve"><value>Не хватает названия, телефона или местоположения.</value></data>
   <data name="Setup.Restaurant.Action" xml:space="preserve"><value>Открыть данные</value></data>
   <data name="Setup.Platform.Title" xml:space="preserve"><value>Подключите платформу заказов</value></data>
-  <data name="Setup.Platform.Incomplete" xml:space="preserve"><value>Передавайте заказы Yemeksepeti, Getir или Trendyol GO в Wasla.</value></data>
+  <data name="Setup.Platform.Incomplete" xml:space="preserve"><value>Передавайте заказы Trendyol GO или Yemeksepeti в Wasla.</value></data>
   <data name="Setup.Platform.Action" xml:space="preserve"><value>Подключить платформу</value></data>
   <data name="Setup.Platform.ConnectedOne" xml:space="preserve"><value>{0} подключена</value></data>
   <data name="Setup.Platform.ConnectedMany" xml:space="preserve"><value>Подключено платформ: {0}</value></data>
@@ -4345,7 +4345,7 @@
   <data name="Marketing.Home.HeroTitleLine1" xml:space="preserve"><value>Заказ пришёл.</value></data>
   <data name="Marketing.Home.HeroTitleLine2" xml:space="preserve"><value>Остальное —</value></data>
   <data name="Marketing.Home.HeroLead" xml:space="preserve"><value>Собирайте онлайн-заказы с платформ на одном экране и следите за их статусами. Каждый подтверждённый заказ автоматически отправляется на кухонный принтер.</value></data>
-  <data name="Marketing.Home.IntegrationsNote" xml:space="preserve"><value>Интеграции с Yemeksepeti, Trendyol GO и GetirYemek запускаются поэтапно; пока работают не все подключения к платформам.</value></data>
+  <data name="Marketing.Home.IntegrationsNote" xml:space="preserve"><value>Интеграции с Trendyol GO, Yemeksepeti, Migros Yemek и Tıkla Gelsin запускаются поэтапно; пока работают не все подключения к платформам.</value></data>
   <data name="Marketing.Home.LiveCaption" xml:space="preserve"><value>Упрощённая визуализация продукта · Примеры заказов</value></data>
   <data name="Marketing.Home.LiveEyebrow" xml:space="preserve"><value>Wasla Orders · Живой экран</value></data>
   <data name="Marketing.Home.LiveFeature1Text" xml:space="preserve"><value>Три вида под то, как работает ваша команда.</value></data>
@@ -6010,6 +6010,171 @@
     <value>У меня несколько магазинов Yemeksepeti.</value>
   </data>
   <data name="Marketing.YemeksepetiPage.Faq4Answer" xml:space="preserve">
+    <value>К каждому аккаунту ресторана подключается один магазин; каждый филиал работает в своём аккаунте Wasla.</value>
+  </data>
+  <data name="Marketing.Home.MigrosYemekLink" xml:space="preserve">
+    <value>Как работает интеграция с Migros Yemek</value>
+  </data>
+  <data name="Marketing.Home.TiklaGelsinLink" xml:space="preserve">
+    <value>Как работает интеграция с Tıkla Gelsin</value>
+  </data>
+  <data name="Marketing.MigrosYemekPage.MetaTitle" xml:space="preserve">
+    <value>Интеграция с Migros Yemek: управление заказами и чеки | Wasla</value>
+  </data>
+  <data name="Marketing.MigrosYemekPage.MetaDescription" xml:space="preserve">
+    <value>Принимайте заказы Migros Yemek на живом экране Wasla Orders вместе с другими платформами, подтверждайте и готовьте их с командой и получайте чек на кухонном принтере.</value>
+  </data>
+  <data name="Marketing.MigrosYemekPage.Name" xml:space="preserve">
+    <value>Интеграция с Migros Yemek</value>
+  </data>
+  <data name="Marketing.MigrosYemekPage.Title" xml:space="preserve">
+    <value>Заказы Migros Yemek — в одном потоке с остальными.</value>
+  </data>
+  <data name="Marketing.MigrosYemekPage.Lead" xml:space="preserve">
+    <value>Заказы из Migros Yemek появляются на живом экране Wasla Orders вместе с заказами с других ваших платформ. Команда подтверждает их здесь и берёт в работу, а чек подтверждённого заказа выходит из кухонного принтера через Wasla Print Bridge.</value>
+  </data>
+  <data name="Marketing.MigrosYemekPage.Step1Title" xml:space="preserve">
+    <value>Подключите магазин</value>
+  </data>
+  <data name="Marketing.MigrosYemekPage.Step1Text" xml:space="preserve">
+    <value>Введите данные вашего магазина Migros Yemek на странице «Соединения платформы» в Wasla.</value>
+  </data>
+  <data name="Marketing.MigrosYemekPage.Step2Title" xml:space="preserve">
+    <value>Заказ появляется на экране</value>
+  </data>
+  <data name="Marketing.MigrosYemekPage.Step2Text" xml:space="preserve">
+    <value>Новый заказ Migros Yemek появляется на живом экране как «Новый».</value>
+  </data>
+  <data name="Marketing.MigrosYemekPage.Step3Title" xml:space="preserve">
+    <value>Подтвердите и готовьте</value>
+  </data>
+  <data name="Marketing.MigrosYemekPage.Step3Text" xml:space="preserve">
+    <value>Команда подтверждает заказ, и он переходит в колонку подготовки.</value>
+  </data>
+  <data name="Marketing.MigrosYemekPage.Step4Title" xml:space="preserve">
+    <value>Чек на кухне</value>
+  </data>
+  <data name="Marketing.MigrosYemekPage.Step4Text" xml:space="preserve">
+    <value>Если настройка чека включена, чек подтверждённого заказа отправляется на принтер через Print Bridge.</value>
+  </data>
+  <data name="Marketing.MigrosYemekPage.Feature1" xml:space="preserve">
+    <value>Видеть заказы Migros Yemek, Trendyol GO и Yemeksepeti на одном экране; на каждой карточке указано, с какой платформы пришёл заказ</value>
+  </data>
+  <data name="Marketing.MigrosYemekPage.Feature2" xml:space="preserve">
+    <value>Искать заказы Migros Yemek в общей истории с другими заказами и видеть их в отчётах</value>
+  </data>
+  <data name="Marketing.MigrosYemekPage.Feature3" xml:space="preserve">
+    <value>Выбрать, печатается ли чек автоматически при подтверждении или только вручную; задать число копий и содержание чека</value>
+  </data>
+  <data name="Marketing.MigrosYemekPage.Feature4" xml:space="preserve">
+    <value>С помощью ролей определить, кто в команде обрабатывает заказы, а кто меняет настройки</value>
+  </data>
+  <data name="Marketing.MigrosYemekPage.Setup" xml:space="preserve">
+    <value>К одному аккаунту ресторана подключается один магазин Migros Yemek. Данные магазина потом обновляются в том же соединении. Если у вас несколько филиалов, каждый работает в своём аккаунте Wasla.</value>
+  </data>
+  <data name="Marketing.MigrosYemekPage.Faq1Question" xml:space="preserve">
+    <value>Можно ли видеть заказы Migros Yemek на одном экране с другими платформами?</value>
+  </data>
+  <data name="Marketing.MigrosYemekPage.Faq1Answer" xml:space="preserve">
+    <value>Да. Заказы Migros Yemek, Trendyol GO и Yemeksepeti идут по одним и тем же колонкам одного живого экрана, а на карточке указано название платформы.</value>
+  </data>
+  <data name="Marketing.MigrosYemekPage.Faq2Question" xml:space="preserve">
+    <value>Как печатается чек заказа Migros Yemek?</value>
+  </data>
+  <data name="Marketing.MigrosYemekPage.Faq2Answer" xml:space="preserve">
+    <value>Через Wasla Print Bridge, установленный на компьютер с Windows на кухне. Чек печатается сам при подтверждении или вручную, когда вам нужно.</value>
+  </data>
+  <data name="Marketing.MigrosYemekPage.Faq3Question" xml:space="preserve">
+    <value>Где найти прошлые заказы Migros Yemek?</value>
+  </data>
+  <data name="Marketing.MigrosYemekPage.Faq3Answer" xml:space="preserve">
+    <value>На странице «Заказы»: там можно искать по платформе, статусу и дате.</value>
+  </data>
+  <data name="Marketing.MigrosYemekPage.Faq4Question" xml:space="preserve">
+    <value>У меня несколько магазинов Migros Yemek.</value>
+  </data>
+  <data name="Marketing.MigrosYemekPage.Faq4Answer" xml:space="preserve">
+    <value>К каждому аккаунту ресторана подключается один магазин; каждый филиал работает в своём аккаунте Wasla.</value>
+  </data>
+  <data name="Marketing.Platform.TiklaGelsin" xml:space="preserve">
+    <value>Tıkla Gelsin</value>
+  </data>
+  <data name="Marketing.TiklaGelsinPage.MetaTitle" xml:space="preserve">
+    <value>Интеграция с Tıkla Gelsin: управление заказами и чеки | Wasla</value>
+  </data>
+  <data name="Marketing.TiklaGelsinPage.MetaDescription" xml:space="preserve">
+    <value>Собирайте заказы Tıkla Gelsin на одном экране с заказами Trendyol GO и Yemeksepeti. Подтверждайте и готовьте их в Wasla Orders и получайте чек на кухонном принтере.</value>
+  </data>
+  <data name="Marketing.TiklaGelsinPage.Name" xml:space="preserve">
+    <value>Интеграция с Tıkla Gelsin</value>
+  </data>
+  <data name="Marketing.TiklaGelsinPage.Title" xml:space="preserve">
+    <value>Заказы Tıkla Gelsin — тоже на одном экране.</value>
+  </data>
+  <data name="Marketing.TiklaGelsinPage.Lead" xml:space="preserve">
+    <value>Заказы из Tıkla Gelsin появляются на живом экране Wasla Orders вместе с заказами с других ваших платформ. Команда подтверждает их здесь и берёт в работу, а чек подтверждённого заказа выходит из кухонного принтера через Wasla Print Bridge.</value>
+  </data>
+  <data name="Marketing.TiklaGelsinPage.Step1Title" xml:space="preserve">
+    <value>Подключите магазин</value>
+  </data>
+  <data name="Marketing.TiklaGelsinPage.Step1Text" xml:space="preserve">
+    <value>Введите данные вашего магазина Tıkla Gelsin на странице «Соединения платформы» в Wasla.</value>
+  </data>
+  <data name="Marketing.TiklaGelsinPage.Step2Title" xml:space="preserve">
+    <value>Заказ появляется на экране</value>
+  </data>
+  <data name="Marketing.TiklaGelsinPage.Step2Text" xml:space="preserve">
+    <value>Новый заказ Tıkla Gelsin появляется на живом экране как «Новый».</value>
+  </data>
+  <data name="Marketing.TiklaGelsinPage.Step3Title" xml:space="preserve">
+    <value>Подтвердите и готовьте</value>
+  </data>
+  <data name="Marketing.TiklaGelsinPage.Step3Text" xml:space="preserve">
+    <value>Команда подтверждает заказ, и он переходит в колонку подготовки.</value>
+  </data>
+  <data name="Marketing.TiklaGelsinPage.Step4Title" xml:space="preserve">
+    <value>Чек на кухне</value>
+  </data>
+  <data name="Marketing.TiklaGelsinPage.Step4Text" xml:space="preserve">
+    <value>Если настройка чека включена, чек подтверждённого заказа отправляется на принтер через Print Bridge.</value>
+  </data>
+  <data name="Marketing.TiklaGelsinPage.Feature1" xml:space="preserve">
+    <value>Видеть заказы Tıkla Gelsin, Trendyol GO и Yemeksepeti на одном экране; на каждой карточке указано, с какой платформы пришёл заказ</value>
+  </data>
+  <data name="Marketing.TiklaGelsinPage.Feature2" xml:space="preserve">
+    <value>Искать заказы Tıkla Gelsin в общей истории с другими заказами и видеть их в отчётах</value>
+  </data>
+  <data name="Marketing.TiklaGelsinPage.Feature3" xml:space="preserve">
+    <value>Выбрать, печатается ли чек автоматически при подтверждении или только вручную; задать число копий и содержание чека</value>
+  </data>
+  <data name="Marketing.TiklaGelsinPage.Feature4" xml:space="preserve">
+    <value>С помощью ролей определить, кто в команде обрабатывает заказы, а кто меняет настройки</value>
+  </data>
+  <data name="Marketing.TiklaGelsinPage.Setup" xml:space="preserve">
+    <value>К одному аккаунту ресторана подключается один магазин Tıkla Gelsin. Данные магазина потом обновляются в том же соединении. Если у вас несколько филиалов, каждый работает в своём аккаунте Wasla.</value>
+  </data>
+  <data name="Marketing.TiklaGelsinPage.Faq1Question" xml:space="preserve">
+    <value>Можно ли видеть заказы Tıkla Gelsin на одном экране с другими платформами?</value>
+  </data>
+  <data name="Marketing.TiklaGelsinPage.Faq1Answer" xml:space="preserve">
+    <value>Да. Заказы Tıkla Gelsin, Trendyol GO и Yemeksepeti идут по одним и тем же колонкам одного живого экрана, а на карточке указано название платформы.</value>
+  </data>
+  <data name="Marketing.TiklaGelsinPage.Faq2Question" xml:space="preserve">
+    <value>Как печатается чек заказа Tıkla Gelsin?</value>
+  </data>
+  <data name="Marketing.TiklaGelsinPage.Faq2Answer" xml:space="preserve">
+    <value>Через Wasla Print Bridge, установленный на компьютер с Windows на кухне. Чек печатается сам при подтверждении или вручную, когда вам нужно.</value>
+  </data>
+  <data name="Marketing.TiklaGelsinPage.Faq3Question" xml:space="preserve">
+    <value>Где найти прошлые заказы Tıkla Gelsin?</value>
+  </data>
+  <data name="Marketing.TiklaGelsinPage.Faq3Answer" xml:space="preserve">
+    <value>На странице «Заказы»: там можно искать по платформе, статусу и дате.</value>
+  </data>
+  <data name="Marketing.TiklaGelsinPage.Faq4Question" xml:space="preserve">
+    <value>У меня несколько магазинов Tıkla Gelsin.</value>
+  </data>
+  <data name="Marketing.TiklaGelsinPage.Faq4Answer" xml:space="preserve">
     <value>К каждому аккаунту ресторана подключается один магазин; каждый филиал работает в своём аккаунте Wasla.</value>
   </data>
   <data name="PlatformManagement.Branch.CloseConfirmTitlePlatform" xml:space="preserve"><value>Закрыть филиал для заказов на {0}?</value></data>
