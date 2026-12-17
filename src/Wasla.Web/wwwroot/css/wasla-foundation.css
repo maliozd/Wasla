@@ -3948,7 +3948,7 @@ body.wasla-tenant.wasla-app .wasla-settings-page .wasla-settings-select:focus-vi
   font-size: 1rem;
   font-weight: 600;
   line-height: 1.4375rem;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 .wasla-account-role {
@@ -3968,7 +3968,7 @@ body.wasla-tenant.wasla-app .wasla-settings-page .wasla-settings-select:focus-vi
   color: var(--wasla-text-secondary);
   font-size: 0.8125rem;
   line-height: 1.1875rem;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 .wasla-account-profile__last-login {
@@ -4011,7 +4011,7 @@ body.wasla-tenant.wasla-app .wasla-settings-page .wasla-settings-select:focus-vi
   font-weight: 600;
   line-height: 1.25rem;
   text-align: end;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 /* Restaurant logo: the current logo in an 80 px frame, its actions beside it. */
