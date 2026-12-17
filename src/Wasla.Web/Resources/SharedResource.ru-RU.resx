@@ -975,6 +975,36 @@
   <data name="Notification.Sound" xml:space="preserve">
     <value>Звук</value>
   </data>
+  <data name="Notification.SoundOptionLabel" xml:space="preserve">
+    <value>Звонок {0}</value>
+  </data>
+  <data name="Notification.Validation.SoundRequired" xml:space="preserve">
+    <value>Выберите звук.</value>
+  </data>
+  <data name="Notification.Validation.SoundInvalid" xml:space="preserve">
+    <value>Выбранный звук недопустим.</value>
+  </data>
+  <data name="Notification.Validation.RepeatCountOutOfRange" xml:space="preserve">
+    <value>Число повторов должно быть от 1 до 3.</value>
+  </data>
+  <data name="Notification.Validation.VolumeOutOfRange" xml:space="preserve">
+    <value>Громкость должна быть от 0 до 1.</value>
+  </data>
+  <data name="Notification.Validation.VolumePercentInvalid" xml:space="preserve">
+    <value>Громкость должна быть 25%, 50%, 75% или 100%.</value>
+  </data>
+  <data name="Notification.Validation.HighlightColorInvalid" xml:space="preserve">
+    <value>Недопустимый цвет выделения.</value>
+  </data>
+  <data name="Notification.Validation.HighlightBehaviorInvalid" xml:space="preserve">
+    <value>Недопустимый стиль выделения.</value>
+  </data>
+  <data name="Notification.Validation.HighlightDurationInvalid" xml:space="preserve">
+    <value>Недопустимая продолжительность выделения.</value>
+  </data>
+  <data name="Toast.Region" xml:space="preserve">
+    <value>Сообщения о состоянии</value>
+  </data>
   <data name="Notification.SelectedSound" xml:space="preserve">
     <value>Выбранный звук</value>
   </data>

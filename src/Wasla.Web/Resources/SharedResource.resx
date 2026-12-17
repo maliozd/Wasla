@@ -2880,4 +2880,34 @@
   <data name="Settings.EmailLanguage.Saved" xml:space="preserve">
     <value>E-posta diliniz kaydedildi.</value>
   </data>
+  <data name="Notification.SoundOptionLabel" xml:space="preserve">
+    <value>Zil {0}</value>
+  </data>
+  <data name="Notification.Validation.SoundRequired" xml:space="preserve">
+    <value>Zil sesi seçilmelidir.</value>
+  </data>
+  <data name="Notification.Validation.SoundInvalid" xml:space="preserve">
+    <value>Geçersiz zil sesi seçimi.</value>
+  </data>
+  <data name="Notification.Validation.RepeatCountOutOfRange" xml:space="preserve">
+    <value>Tekrar sayısı 1 ile 3 arasında olmalıdır.</value>
+  </data>
+  <data name="Notification.Validation.VolumeOutOfRange" xml:space="preserve">
+    <value>Ses seviyesi 0 ile 1 arasında olmalıdır.</value>
+  </data>
+  <data name="Notification.Validation.VolumePercentInvalid" xml:space="preserve">
+    <value>Ses seviyesi %25, %50, %75 veya %100 olmalıdır.</value>
+  </data>
+  <data name="Notification.Validation.HighlightColorInvalid" xml:space="preserve">
+    <value>Geçersiz vurgu rengi.</value>
+  </data>
+  <data name="Notification.Validation.HighlightBehaviorInvalid" xml:space="preserve">
+    <value>Geçersiz vurgu davranışı.</value>
+  </data>
+  <data name="Notification.Validation.HighlightDurationInvalid" xml:space="preserve">
+    <value>Geçersiz vurgu süresi.</value>
+  </data>
+  <data name="Toast.Region" xml:space="preserve">
+    <value>Durum mesajları</value>
+  </data>
 </root>

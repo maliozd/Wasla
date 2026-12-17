@@ -975,6 +975,36 @@
   <data name="Notification.Sound" xml:space="preserve">
     <value>الصوت</value>
   </data>
+  <data name="Notification.SoundOptionLabel" xml:space="preserve">
+    <value>جرس {0}</value>
+  </data>
+  <data name="Notification.Validation.SoundRequired" xml:space="preserve">
+    <value>اختر صوتًا.</value>
+  </data>
+  <data name="Notification.Validation.SoundInvalid" xml:space="preserve">
+    <value>الصوت المحدد غير صالح.</value>
+  </data>
+  <data name="Notification.Validation.RepeatCountOutOfRange" xml:space="preserve">
+    <value>يجب أن يكون عدد التكرار بين 1 و3.</value>
+  </data>
+  <data name="Notification.Validation.VolumeOutOfRange" xml:space="preserve">
+    <value>يجب أن يكون مستوى الصوت بين 0 و1.</value>
+  </data>
+  <data name="Notification.Validation.VolumePercentInvalid" xml:space="preserve">
+    <value>يجب أن يكون مستوى الصوت 25% أو 50% أو 75% أو 100%.</value>
+  </data>
+  <data name="Notification.Validation.HighlightColorInvalid" xml:space="preserve">
+    <value>لون التمييز غير صالح.</value>
+  </data>
+  <data name="Notification.Validation.HighlightBehaviorInvalid" xml:space="preserve">
+    <value>أسلوب التمييز غير صالح.</value>
+  </data>
+  <data name="Notification.Validation.HighlightDurationInvalid" xml:space="preserve">
+    <value>مدة التمييز غير صالحة.</value>
+  </data>
+  <data name="Toast.Region" xml:space="preserve">
+    <value>رسائل الحالة</value>
+  </data>
   <data name="Notification.SelectedSound" xml:space="preserve">
     <value>الصوت المحدد</value>
   </data>

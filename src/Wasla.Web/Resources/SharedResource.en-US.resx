@@ -975,6 +975,36 @@
   <data name="Notification.Sound" xml:space="preserve">
     <value>Sound</value>
   </data>
+  <data name="Notification.SoundOptionLabel" xml:space="preserve">
+    <value>Bell {0}</value>
+  </data>
+  <data name="Notification.Validation.SoundRequired" xml:space="preserve">
+    <value>Choose a sound.</value>
+  </data>
+  <data name="Notification.Validation.SoundInvalid" xml:space="preserve">
+    <value>The selected sound is not valid.</value>
+  </data>
+  <data name="Notification.Validation.RepeatCountOutOfRange" xml:space="preserve">
+    <value>Repeat count must be between 1 and 3.</value>
+  </data>
+  <data name="Notification.Validation.VolumeOutOfRange" xml:space="preserve">
+    <value>Volume must be between 0 and 1.</value>
+  </data>
+  <data name="Notification.Validation.VolumePercentInvalid" xml:space="preserve">
+    <value>Volume must be 25%, 50%, 75% or 100%.</value>
+  </data>
+  <data name="Notification.Validation.HighlightColorInvalid" xml:space="preserve">
+    <value>The highlight color is not valid.</value>
+  </data>
+  <data name="Notification.Validation.HighlightBehaviorInvalid" xml:space="preserve">
+    <value>The highlight style is not valid.</value>
+  </data>
+  <data name="Notification.Validation.HighlightDurationInvalid" xml:space="preserve">
+    <value>The highlight duration is not valid.</value>
+  </data>
+  <data name="Toast.Region" xml:space="preserve">
+    <value>Status messages</value>
+  </data>
   <data name="Notification.SelectedSound" xml:space="preserve">
     <value>Selected sound</value>
   </data>

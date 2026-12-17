@@ -1,6 +1,7 @@
 ﻿using FluentValidation;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Localization;
 using Wasla.Application.Abstractions.Notifications;
 using Wasla.Application.Abstractions.Tenant;
 using Wasla.Web.Controllers;
@@ -19,17 +20,20 @@ public sealed class NotificationSettingsController : BaseController
     private readonly IUserNotificationSettingsService _settings;
     private readonly IValidator<UpdateNotificationSettingsCommand> _validator;
     private readonly IWebHostEnvironment _env;
+    private readonly IStringLocalizer<SharedResource> _localizer;
 
     public NotificationSettingsController(
         ICurrentTenantService currentTenant,
         IUserNotificationSettingsService settings,
         IValidator<UpdateNotificationSettingsCommand> validator,
-        IWebHostEnvironment env)
+        IWebHostEnvironment env,
+        IStringLocalizer<SharedResource> localizer)
     {
         _currentTenant = currentTenant;
         _settings = settings;
         _validator = validator;
         _env = env;
+        _localizer = localizer;
     }
 
     [HttpGet("")]
@@ -90,7 +94,7 @@ public sealed class NotificationSettingsController : BaseController
 
         if (!IsValidPercent(model.NewOrderSoundVolumePercent))
         {
-            ModelState.AddModelError(nameof(model.NewOrderSoundVolumePercent), "Ses seviyesi %25, %50, %75 veya %100 olmalıdır.");
+            ModelState.AddModelError(nameof(model.NewOrderSoundVolumePercent), _localizer["Notification.Validation.VolumePercentInvalid"].Value);
         }
 
         var volume = model.NewOrderSoundVolumePercent / 100m;
@@ -118,7 +122,7 @@ public sealed class NotificationSettingsController : BaseController
         if (!validation.IsValid)
         {
             foreach (var e in validation.Errors)
-                ModelState.AddModelError(e.PropertyName, e.ErrorMessage);
+                ModelState.AddModelError(e.PropertyName, _localizer[e.ErrorMessage].Value);
             model.AvailableSounds = ResolveSounds();
             if (WantsSettingsJsonResponse()) Response.StatusCode = StatusCodes.Status400BadRequest;
             return PartialView("_NotificationSettingsModal", model);
@@ -173,8 +177,9 @@ public sealed class NotificationSettingsController : BaseController
             .ToList();
         var result = new List<NotificationSettingsViewModel.SoundOption>();
 
-        foreach (var name in NotificationSoundOptions.AllowedNames)
+        for (var i = 0; i < NotificationSoundOptions.AllowedNames.Count; i++)
         {
+            var name = NotificationSoundOptions.AllowedNames[i];
             var match = soundFiles.FirstOrDefault(f => f.StartsWith(name + ".", StringComparison.OrdinalIgnoreCase));
 
             var fileName = match ?? (name + ".mp3");
@@ -183,7 +188,8 @@ public sealed class NotificationSettingsController : BaseController
             result.Add(new NotificationSettingsViewModel.SoundOption
             {
                 Name = name,
-                Label = NotificationSoundOptions.GetLabel(name),
+                // The stored name stays bell1…bell6; people see a numbered name in their own language.
+                Label = _localizer["Notification.SoundOptionLabel", i + 1].Value,
                 Url = url
             });
         }
