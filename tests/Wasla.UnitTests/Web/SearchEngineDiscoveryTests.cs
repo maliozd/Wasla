@@ -77,6 +77,8 @@ public sealed partial class SearchEngineDiscoveryTests : IClassFixture<SearchEng
                 "http://wasla.local/contact",
                 "http://wasla.local/integrations/trendyol-go",
                 "http://wasla.local/integrations/yemeksepeti",
+                "http://wasla.local/integrations/tikla-gelsin",
+                "http://wasla.local/integrations/migros-yemek",
                 "http://wasla.local/features/order-management",
                 "http://wasla.local/features/receipt-printing"
             ],

@@ -84,7 +84,7 @@ public sealed partial class ComingSoonPageTests : IAsyncLifetime
         Assert.DoesNotContain("₺", page.Body);
         Assert.DoesNotContain("wm-mock", page.Body);
         Assert.DoesNotContain("/images/platforms/", page.Body);
-        foreach (var platform in new[] { "Orders.PlatformTrendyolGo", "Orders.PlatformYemeksepeti", "Orders.PlatformGetirYemek", "Marketing.Platform.MigrosYemek" })
+        foreach (var platform in new[] { "Orders.PlatformTrendyolGo", "Orders.PlatformYemeksepeti", "Marketing.Platform.MigrosYemek", "Marketing.Platform.TiklaGelsin" })
             Assert.DoesNotContain(Encoded(Text(culture, platform)), page.Body);
     }
 

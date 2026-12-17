@@ -36,6 +36,12 @@ public static class PublicSiteUrls
     /// <summary>The Yemeksepeti integration page (<c>IntegrationsController</c>).</summary>
     public const string YemeksepetiIntegrationPath = "/integrations/yemeksepeti";
 
+    /// <summary>The Tıkla Gelsin integration page (<c>IntegrationsController</c>).</summary>
+    public const string TiklaGelsinIntegrationPath = "/integrations/tikla-gelsin";
+
+    /// <summary>The Migros Yemek integration page (<c>IntegrationsController</c>).</summary>
+    public const string MigrosYemekIntegrationPath = "/integrations/migros-yemek";
+
     /// <summary>The order management (Live Screen, Orders, reports) feature page (<c>FeaturesController</c>).</summary>
     public const string OrderManagementPath = "/features/order-management";
 

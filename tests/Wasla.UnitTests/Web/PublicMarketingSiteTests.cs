@@ -62,6 +62,7 @@ public sealed partial class PublicMarketingSiteTests : IClassFixture<PublicMarke
         Assert.DoesNotContain("wm-soon", page.Body);
         Assert.Contains(Encoded(Text(culture, "Marketing.ConceptUiLabel")), page.Body);
         Assert.Contains(Encoded(Text(culture, "Marketing.Platform.MigrosYemek")), page.Body);
+        Assert.Contains(Encoded(Text(culture, "Marketing.Platform.TiklaGelsin")), page.Body);
     }
 
     [Theory]
