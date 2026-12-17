@@ -13,6 +13,7 @@ using Wasla.Application.Abstractions.Auth;
 using Wasla.Application.Abstractions.Tenant;
 using Wasla.Application.Security;
 using Wasla.Domain.Enums;
+using Wasla.Infrastructure.Security.RateLimiting;
 using Wasla.UnitTests.Auth;
 using Wasla.Web.Areas.Tenant.Controllers;
 using Wasla.Web.Models.Auth;
@@ -47,8 +48,12 @@ public sealed class AuthControllerPasswordResetTests
     {
         var method = typeof(AuthController).GetMethod(nameof(AuthController.ForgotPassword), [typeof(ForgotPasswordViewModel)]);
 
-        var attribute = Assert.Single(method!.GetCustomAttributes(false).OfType<EnableRateLimitingAttribute>());
-        Assert.Equal(RateLimitPolicies.ForgotPassword, attribute.PolicyName);
+        // WAS-298: the configurable per-tenant and client-network policy, not the ASP.NET Core rate-limiting middleware,
+        // which runs before tenant resolution.
+        var attribute = Assert.Single(method!.GetCustomAttributes(false).OfType<AuthenticationRateLimitAttribute>());
+        Assert.Equal(AuthenticationRateLimitPolicies.TenantForgotPassword, attribute.Policy);
+        Assert.Empty(method.GetCustomAttributes(false).OfType<EnableRateLimitingAttribute>());
+        Assert.True(AuthenticationRateLimitPolicies.IsTenantScoped(AuthenticationRateLimitPolicies.TenantForgotPassword));
     }
 
     // WAS-99: the page queues the request and answers with the confirmation; the reset service (account lookup, token,

@@ -15,7 +15,7 @@ public static class WebAuthenticationRateLimiting
 
     /// <summary>
     /// The tenant and Central Admin login limits (<see cref="CredentialAttemptLimitAttribute"/> and the account backoff)
-    /// and the signup, contact and pilot form limits (<see cref="AuthenticationRateLimitAttribute"/>).
+    /// and the forgot-password, signup, contact and pilot form limits (<see cref="AuthenticationRateLimitAttribute"/>).
     /// </summary>
     public static IServiceCollection AddWaslaWebAuthenticationRateLimiting(this IServiceCollection services, IConfiguration configuration)
     {
@@ -54,8 +54,8 @@ public static class WebAuthenticationRateLimiting
 }
 
 /// <summary>
-/// One partitioned limiter per Web signup, contact and pilot policy, for the life of the process. The login policies use
-/// <see cref="CredentialAttemptLimiter"/> instead.
+/// One partitioned limiter per Web forgot-password, signup, contact and pilot policy, for the life of the process. The
+/// login policies use <see cref="CredentialAttemptLimiter"/> instead.
 /// </summary>
 public sealed class WebAuthenticationRateLimiter : IDisposable
 {
@@ -67,6 +67,7 @@ public sealed class WebAuthenticationRateLimiter : IDisposable
         _options = options.Value;
         _limiters = new Dictionary<string, PartitionedRateLimiter<HttpContext>>(StringComparer.Ordinal)
         {
+            [AuthenticationRateLimitPolicies.TenantForgotPassword] = Create(AuthenticationRateLimitPolicies.TenantForgotPassword),
             [AuthenticationRateLimitPolicies.SignupSubmission] = Create(AuthenticationRateLimitPolicies.SignupSubmission),
             [AuthenticationRateLimitPolicies.SignupCheckout] = Create(AuthenticationRateLimitPolicies.SignupCheckout),
             [AuthenticationRateLimitPolicies.ContactSubmission] = Create(AuthenticationRateLimitPolicies.ContactSubmission),

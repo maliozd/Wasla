@@ -4,7 +4,6 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.Localization;
 using Wasla.Application.Abstractions.Auth;
 using Wasla.Application.Abstractions.Tenant;
@@ -183,7 +182,7 @@ public sealed class AuthController : Controller
 
     [AllowAnonymous]
     [ValidateAntiForgeryToken]
-    [EnableRateLimiting(RateLimitPolicies.ForgotPassword)]
+    [AuthenticationRateLimit(AuthenticationRateLimitPolicies.TenantForgotPassword)]
     [HttpPost("forgot-password")]
     public IActionResult ForgotPassword(ForgotPasswordViewModel model)
     {
@@ -196,8 +195,9 @@ public sealed class AuthController : Controller
 
         // WAS-99: the request is queued and the page answers at once; the account lookup, the token and the email come
         // later in the background (TenantPasswordResetEmailService). Only an active user of this tenant gets a token and
-        // an email, in that account's email language (WAS-300). The page is the same confirmation for every email, so
-        // neither its content nor its timing reveals whether an account exists.
+        // an email, in that account's email language (WAS-300), and no more than the per-account limit allows (WAS-298).
+        // The page is the same confirmation for every email, so neither its content nor its timing reveals whether an
+        // account exists or reached its limit.
         var queued = _passwordResetRequests.TryEnqueue(new TenantPasswordResetRequest(
             tenant.Id,
             model.Email,

@@ -10,6 +10,7 @@ using Wasla.Domain.Enums;
 using Wasla.Infrastructure.Email;
 using Wasla.Infrastructure.Options;
 using Wasla.Infrastructure.Persistence.Tenant;
+using Wasla.Infrastructure.Security.RateLimiting;
 using Wasla.Infrastructure.Services;
 
 namespace Wasla.UnitTests.Email;
@@ -87,6 +88,7 @@ public sealed class SmtpFailureClassifierTests
                 SmtpUsername = "sender@example.test",
                 SmtpPassword = smtpPassword
             }),
+            Options.Create(new AuthenticationRateLimitOptions()),
             TimeProvider.System,
             logger);
 

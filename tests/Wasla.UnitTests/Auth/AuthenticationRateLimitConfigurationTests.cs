@@ -74,6 +74,27 @@ public sealed class AuthenticationRateLimitConfigurationTests
         Assert.Equal((5, TimeSpan.FromHours(1)), (options.ContactSubmission.PermitLimit, options.ContactSubmission.Window));
         Assert.Same(options.ContactSubmission, options.For(AuthenticationRateLimitPolicies.ContactSubmission));
         Assert.False(AuthenticationRateLimitPolicies.IsTenantScoped(AuthenticationRateLimitPolicies.ContactSubmission));
+        // Forgot password (WAS-298): five requests per tenant and network per 10 minutes, as before, and three reset
+        // emails per account per hour.
+        Assert.Equal((5, TimeSpan.FromMinutes(10)), (options.TenantForgotPassword.PermitLimit, options.TenantForgotPassword.Window));
+        Assert.Same(options.TenantForgotPassword, options.For(AuthenticationRateLimitPolicies.TenantForgotPassword));
+        Assert.False(AuthenticationRateLimitPolicies.IsCredentialCheck(AuthenticationRateLimitPolicies.TenantForgotPassword));
+        Assert.Equal((3, TimeSpan.FromHours(1)), (options.TenantPasswordResetEmails.PermitLimit, options.TenantPasswordResetEmails.Window));
+    }
+
+    [Fact]
+    public void Configuration_OverridesTheForgotPasswordLimits()
+    {
+        var options = Bind(new Dictionary<string, string?>
+        {
+            ["AuthenticationRateLimiting:TenantForgotPassword:PermitLimit"] = "8",
+            ["AuthenticationRateLimiting:TenantForgotPassword:Window"] = "00:30:00",
+            ["AuthenticationRateLimiting:TenantPasswordResetEmails:PermitLimit"] = "5",
+            ["AuthenticationRateLimiting:TenantPasswordResetEmails:Window"] = "00:45:00"
+        });
+
+        Assert.Equal((8, TimeSpan.FromMinutes(30)), (options.TenantForgotPassword.PermitLimit, options.TenantForgotPassword.Window));
+        Assert.Equal((5, TimeSpan.FromMinutes(45)), (options.TenantPasswordResetEmails.PermitLimit, options.TenantPasswordResetEmails.Window));
     }
 
     [Fact]
@@ -107,6 +128,12 @@ public sealed class AuthenticationRateLimitConfigurationTests
     [InlineData("SignupCheckout", "Window", "00:00:00")]
     [InlineData("ContactSubmission", "PermitLimit", "0")]
     [InlineData("ContactSubmission", "Window", "2.00:00:00")]
+    [InlineData("TenantForgotPassword", "PermitLimit", "0")]
+    [InlineData("TenantForgotPassword", "Window", "00:00:00")]
+    [InlineData("TenantPasswordResetEmails", "PermitLimit", "0")]
+    [InlineData("TenantPasswordResetEmails", "Window", "1.00:00:01")]
+    // No longer than a reset link lives, so the latest link always works (WAS-298).
+    [InlineData("TenantPasswordResetEmails", "Window", "01:00:01")]
     public void InvalidLimits_FailValidation(string policy, string setting, string value)
     {
         var exception = Assert.Throws<OptionsValidationException>(() => Bind(new Dictionary<string, string?>
@@ -258,6 +285,7 @@ public sealed class AuthenticationRateLimitConfigurationTests
         Assert.False(AuthenticationRateLimitPolicies.IsTenantScoped(AuthenticationRateLimitPolicies.SignupCheckout));
         Assert.True(AuthenticationRateLimitPolicies.IsTenantScoped(AuthenticationRateLimitPolicies.TenantLogin));
         Assert.True(AuthenticationRateLimitPolicies.IsTenantScoped(AuthenticationRateLimitPolicies.ApiCredentialValidation));
+        Assert.True(AuthenticationRateLimitPolicies.IsTenantScoped(AuthenticationRateLimitPolicies.TenantForgotPassword));
         Assert.False(AuthenticationRateLimitPolicies.IsTenantScoped(AuthenticationRateLimitPolicies.CentralAdminLogin));
 
         // The password checks use the failure-aware limiter only, never the attempt-only one (WAS-99).

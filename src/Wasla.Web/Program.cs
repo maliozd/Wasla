@@ -102,25 +102,10 @@ builder.Services.AddRateLimiter(options =>
                 QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
                 QueueLimit = 0
             }));
-
-    options.AddPolicy(RateLimitPolicies.ForgotPassword, httpContext =>
-    {
-        var host = httpContext.Request.Host.Host?.Trim().ToLowerInvariant() ?? "unknown-host";
-        var ip = httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown-ip";
-        return RateLimitPartition.GetFixedWindowLimiter(
-            partitionKey: $"{host}:{ip}",
-            factory: _ => new FixedWindowRateLimiterOptions
-            {
-                PermitLimit = 5,
-                Window = TimeSpan.FromMinutes(10),
-                QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
-                QueueLimit = 0
-            });
-    });
 });
 
-// Tenant and Central Admin login attempts and failures per tenant and client network (AuthenticationRateLimiting
-// section) and the account cooldown (AuthenticationBackoff section).
+// Tenant and Central Admin login attempts and failures, and tenant forgot-password requests, per tenant and client
+// network (AuthenticationRateLimiting section), and the account cooldown (AuthenticationBackoff section).
 builder.Services.AddWaslaWebAuthenticationRateLimiting(builder.Configuration);
 
 // X-Forwarded-For / X-Forwarded-Proto only from the proxies listed under TrustedProxies.
