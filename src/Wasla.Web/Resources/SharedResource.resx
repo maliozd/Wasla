@@ -3283,4 +3283,76 @@
   <data name="Toast.Region" xml:space="preserve">
     <value>Durum mesajları</value>
   </data>
+  <data name="Settings.OrderSettings.OrderFlow.Title" xml:space="preserve">
+    <value>Sipariş akışı</value>
+  </data>
+  <data name="Settings.OrderSettings.OrderFlow.Description" xml:space="preserve">
+    <value>Siparişlerin platformlardan nasıl geldiğini ve onaylandığını belirler. Restorandaki herkes için geçerlidir.</value>
+  </data>
+  <data name="Settings.Scope.Restaurant" xml:space="preserve">
+    <value>Restoran geneli</value>
+  </data>
+  <data name="Settings.Scope.OnlyYou" xml:space="preserve">
+    <value>Yalnızca siz</value>
+  </data>
+  <data name="Settings.OrderSynchronization.Hint" xml:space="preserve">
+    <value>Kapalıyken yeni siparişler alınmaz; mevcut siparişler listede kalır.</value>
+  </data>
+  <data name="Settings.OrderSynchronization.OffNotice.Title" xml:space="preserve">
+    <value>Sipariş senkronizasyonu kapalı</value>
+  </data>
+  <data name="Settings.OrderSynchronization.OffNotice.Body" xml:space="preserve">
+    <value>Yeni siparişler platformlardan Wasla'ya gelmiyor. Mevcut siparişler Siparişler ve Canlı Ekran'da görünmeye devam eder. Platformdaki mağazanız açık kalır.</value>
+  </data>
+  <data name="Settings.OrderSynchronization.ConfirmOff.Title" xml:space="preserve">
+    <value>Sipariş senkronizasyonu kapatılsın mı?</value>
+  </data>
+  <data name="Settings.OrderSynchronization.ConfirmOff.Body" xml:space="preserve">
+    <value>Kapattığınızda bağlı platformlardan Wasla'ya yeni sipariş gelmez; sesli uyarı ve otomatik onay da çalışmaz.</value>
+  </data>
+  <data name="Settings.OrderSynchronization.ConfirmOff.Hint" xml:space="preserve">
+    <value>Platformdaki mağazanız açık kalır ve müşteriler sipariş vermeye devam edebilir. Bu siparişleri platformun kendi panelinden takip etmeniz gerekir. Mevcut siparişler Wasla'da görünmeye devam eder.</value>
+  </data>
+  <data name="Settings.OrderSynchronization.ConfirmOff.Confirm" xml:space="preserve">
+    <value>Senkronizasyonu kapat</value>
+  </data>
+  <data name="Settings.AutomaticReceipt.Title" xml:space="preserve">
+    <value>Otomatik fiş</value>
+  </data>
+  <data name="Settings.AutomaticReceipt.Description" xml:space="preserve">
+    <value>Fişin ne zaman oluşturulacağı Fiş ve yazıcı ayarlarında seçilir. Elle yazdırma bu ayardan bağımsızdır.</value>
+  </data>
+  <data name="Settings.AutomaticReceipt.Current" xml:space="preserve">
+    <value>Şu an: {0}</value>
+  </data>
+  <data name="Settings.AutomaticReceipt.OwnerOnly" xml:space="preserve">
+    <value>Fiş ve yazıcı ayarlarını restoran sahibi değiştirir.</value>
+  </data>
+  <data name="Settings.Notifications.GroupDescription" xml:space="preserve">
+    <value>Yeni sipariş geldiğinde nasıl uyarılacağınız. Kalıcı ayar: kullanıcı hesabınıza kaydedilir.</value>
+  </data>
+  <data name="Settings.Notifications.NewOrders.Title" xml:space="preserve">
+    <value>Yeni sipariş bildirimleri</value>
+  </data>
+  <data name="Settings.Notifications.Summary.Label" xml:space="preserve">
+    <value>Geçerli bildirim ayarları</value>
+  </data>
+  <data name="Settings.Notifications.Summary.SoundOn" xml:space="preserve">
+    <value>Zil sesi: Açık, {0} tekrar</value>
+  </data>
+  <data name="Settings.Notifications.Summary.SoundOff" xml:space="preserve">
+    <value>Zil sesi: Kapalı</value>
+  </data>
+  <data name="Settings.Notifications.Summary.BrowserOn" xml:space="preserve">
+    <value>Tarayıcı bildirimi: Açık</value>
+  </data>
+  <data name="Settings.Notifications.Summary.BrowserOff" xml:space="preserve">
+    <value>Tarayıcı bildirimi: Kapalı</value>
+  </data>
+  <data name="Settings.Notifications.Summary.Highlight" xml:space="preserve">
+    <value>Vurgu: {0}, {1}</value>
+  </data>
+  <data name="Settings.OrderSettings.SaveNote" xml:space="preserve">
+    <value>Anahtarlar değiştirildiği anda kaydedilir; sonuç satırda kısa bir onayla görünür.</value>
+  </data>
 </root>

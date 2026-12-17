@@ -90,6 +90,8 @@ If the tenant’s Order Sync setting is disabled, `OrderSyncService` skips provi
 
 Order Sync is separate from Auto Approve and from automatic receipt creation.
 
+In Order settings (`/settings/orders`, Owner and Manager) turning Order Sync off asks first in the shared confirmation dialog (`WaslaConfirm`): it says that no new orders reach Wasla, that sound alerts and Auto Approve stop with it, and that the store on the platform stays open. Nothing is sent until the user confirms; turning it on is one click. While it is off the page shows a notice saying the same. The endpoint (`POST /orders/sync-settings`) and what the setting means are unchanged (WAS-301).
+
 ## Operational mode: Setup
 
 A tenant whose operational mode is Setup (a new tenant before anyone completes or skips guided setup; see [../product/onboarding.md](../product/onboarding.md)) is synchronized exactly like a Live tenant. Orders are fetched, upserted idempotently and listed on Orders and in history.

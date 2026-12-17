@@ -6076,4 +6076,76 @@
   <data name="Settings.EmailLanguage.Saved" xml:space="preserve">
     <value>Язык писем сохранён.</value>
   </data>
+  <data name="Settings.OrderSettings.OrderFlow.Title" xml:space="preserve">
+    <value>Поток заказов</value>
+  </data>
+  <data name="Settings.OrderSettings.OrderFlow.Description" xml:space="preserve">
+    <value>Определяет, как заказы поступают с платформ и как они подтверждаются. Действует для всех в ресторане.</value>
+  </data>
+  <data name="Settings.Scope.Restaurant" xml:space="preserve">
+    <value>Весь ресторан</value>
+  </data>
+  <data name="Settings.Scope.OnlyYou" xml:space="preserve">
+    <value>Только вы</value>
+  </data>
+  <data name="Settings.OrderSynchronization.Hint" xml:space="preserve">
+    <value>Пока она выключена, новые заказы не поступают; имеющиеся заказы остаются в списке.</value>
+  </data>
+  <data name="Settings.OrderSynchronization.OffNotice.Title" xml:space="preserve">
+    <value>Синхронизация заказов выключена</value>
+  </data>
+  <data name="Settings.OrderSynchronization.OffNotice.Body" xml:space="preserve">
+    <value>Новые заказы с платформ в Wasla не поступают. Имеющиеся заказы остаются видны в разделе «Заказы» и на «Живом экране». Ваш магазин на платформах остаётся открытым.</value>
+  </data>
+  <data name="Settings.OrderSynchronization.ConfirmOff.Title" xml:space="preserve">
+    <value>Выключить синхронизацию заказов?</value>
+  </data>
+  <data name="Settings.OrderSynchronization.ConfirmOff.Body" xml:space="preserve">
+    <value>После выключения новые заказы с подключённых платформ в Wasla не поступают, поэтому звуковые оповещения и автоматическое одобрение тоже не работают.</value>
+  </data>
+  <data name="Settings.OrderSynchronization.ConfirmOff.Hint" xml:space="preserve">
+    <value>Ваш магазин на платформе остаётся открытым, и покупатели могут продолжать заказывать. Эти заказы нужно отслеживать в собственной панели платформы. Имеющиеся заказы остаются видны в Wasla.</value>
+  </data>
+  <data name="Settings.OrderSynchronization.ConfirmOff.Confirm" xml:space="preserve">
+    <value>Выключить синхронизацию</value>
+  </data>
+  <data name="Settings.AutomaticReceipt.Title" xml:space="preserve">
+    <value>Автоматическая квитанция</value>
+  </data>
+  <data name="Settings.AutomaticReceipt.Description" xml:space="preserve">
+    <value>Момент создания квитанции выбирается в настройках квитанции и принтера. Ручная печать от этой настройки не зависит.</value>
+  </data>
+  <data name="Settings.AutomaticReceipt.Current" xml:space="preserve">
+    <value>Сейчас: {0}</value>
+  </data>
+  <data name="Settings.AutomaticReceipt.OwnerOnly" xml:space="preserve">
+    <value>Настройки квитанции и принтера меняет владелец ресторана.</value>
+  </data>
+  <data name="Settings.Notifications.GroupDescription" xml:space="preserve">
+    <value>Как вас оповещать о новом заказе. Сохраняется в вашей учётной записи.</value>
+  </data>
+  <data name="Settings.Notifications.NewOrders.Title" xml:space="preserve">
+    <value>Уведомления о новых заказах</value>
+  </data>
+  <data name="Settings.Notifications.Summary.Label" xml:space="preserve">
+    <value>Текущие настройки уведомлений</value>
+  </data>
+  <data name="Settings.Notifications.Summary.SoundOn" xml:space="preserve">
+    <value>Звук: включён, повторов: {0}</value>
+  </data>
+  <data name="Settings.Notifications.Summary.SoundOff" xml:space="preserve">
+    <value>Звук: выключен</value>
+  </data>
+  <data name="Settings.Notifications.Summary.BrowserOn" xml:space="preserve">
+    <value>Уведомление браузера: включено</value>
+  </data>
+  <data name="Settings.Notifications.Summary.BrowserOff" xml:space="preserve">
+    <value>Уведомление браузера: выключено</value>
+  </data>
+  <data name="Settings.Notifications.Summary.Highlight" xml:space="preserve">
+    <value>Выделение: {0}, {1}</value>
+  </data>
+  <data name="Settings.OrderSettings.SaveNote" xml:space="preserve">
+    <value>Переключатели сохраняются сразу после изменения; в строке появляется короткое подтверждение.</value>
+  </data>
 </root>
