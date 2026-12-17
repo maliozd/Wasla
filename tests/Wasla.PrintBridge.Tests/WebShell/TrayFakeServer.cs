@@ -190,7 +190,7 @@ internal sealed class TrayFakeServer : IDisposable
                         orderId = Guid.NewGuid(),
                         type = "Receipt",
                         copyCount = 1,
-                        payloadJson = """{"platform":"Getir","externalOrderCode":"QA-5901"}""",
+                        payloadJson = """{"platform":"Yemeksepeti","externalOrderCode":"QA-5901"}""",
                         createdAtUtc = DateTime.UtcNow
                     })];
                     poll = _nextPoll;

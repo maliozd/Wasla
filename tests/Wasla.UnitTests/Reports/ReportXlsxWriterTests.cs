@@ -115,10 +115,10 @@ public sealed class ReportXlsxWriterTests
         using var workbook = Open(Document(Known()));
 
         var platforms = Rows(workbook.Sheet(1));
-        Assert.Equal(4, platforms.Count);
+        Assert.Equal(3, platforms.Count);
         Assert.Equal("Platform", Text(platforms[0][0]));
-        Assert.Equal(["Trendyol GO", "Yemeksepeti", "GetirYemek"], platforms.Skip(1).Select(r => Text(r[0])));
-        Assert.Equal([5m, 4m, 1120.29m], [Number(platforms[1][1]), Number(platforms[2][1]), Number(platforms[1][10])]);
+        Assert.Equal(["Yemeksepeti", "Trendyol GO"], platforms.Skip(1).Select(r => Text(r[0])));
+        Assert.Equal([6m, 5m, 1787.26m], [Number(platforms[1][1]), Number(platforms[2][1]), Number(platforms[1][10])]);
         Assert.Equal("@", workbook.NumberFormat(platforms[1][0]));
 
         var days = Rows(workbook.Sheet(2));
@@ -136,7 +136,8 @@ public sealed class ReportXlsxWriterTests
             var pane = sheet.Descendants<Pane>().Single();
             Assert.Equal(PaneStateValues.Frozen, pane.State!.Value);
             Assert.Equal("B2", pane.TopLeftCell!.Value);
-            Assert.Equal("A1:K4", sheet.GetFirstChild<AutoFilter>()!.Reference!.Value);
+            // Platforms: a header and two rows; days: a header and three rows.
+            Assert.Equal(i == 1 ? "A1:K3" : "A1:K4", sheet.GetFirstChild<AutoFilter>()!.Reference!.Value);
         }
 
         // Sums of the rows are the summary; the workbook stores values, not formulas.

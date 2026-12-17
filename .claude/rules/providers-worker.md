@@ -32,7 +32,7 @@ These rules add detail for provider clients and order synchronization to
 - Do not tighten Real mode validation unless the task asks for it.
 - Provider options live under `Platform:TrendyolGo` and `Platform:Yemeksepeti`
   (singular `Platform`). The Trendyol GO Meal webhook pilot uses its own
-  `TrendyolGoMealWebhookPilot` section. Getir has a mock client only.
+  `TrendyolGoMealWebhookPilot` section.
 - The webhook pilot's options, validation and API routing rule stay in Orders
   (`src/Wasla.Infrastructure/Platform/TrendyolGo/Webhooks/`). The Trendyol GO
   client gets its API from the library's `ITrendyolGoApiRouter`, before it

@@ -126,7 +126,7 @@ public sealed class OrderReportCancellationBreakdownTests
     [Fact]
     public void ReasonGroups_LeaveOutPlatformsWithoutCancellations()
     {
-        var report = OrderReportService.Build(Filter(), [new(FoodPlatform.GetirYemek, OrderStatus.Delivered, Day, 2, 20m)], Now);
+        var report = OrderReportService.Build(Filter(), [new(FoodPlatform.Yemeksepeti, OrderStatus.Delivered, Day, 2, 20m)], Now);
 
         Assert.Empty(new ReportPresenter(new KeyLocalizer()).ReasonGroups(report));
     }

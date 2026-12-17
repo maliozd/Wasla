@@ -27,11 +27,6 @@ public sealed class DefaultOrderStatusMapperTests
     [InlineData(FoodPlatform.Yemeksepeti, "accepted", OrderStatus.Preparing)]
     [InlineData(FoodPlatform.Yemeksepeti, "confirmed", OrderStatus.Preparing)]
     [InlineData(FoodPlatform.Yemeksepeti, "READY_FOR_PICKUP", OrderStatus.ReadyForPickup)]
-    // Getir (mock only): VERIFY is what the mock echoes for the accept call.
-    [InlineData(FoodPlatform.GetirYemek, "CREATED", OrderStatus.New)]
-    [InlineData(FoodPlatform.GetirYemek, "VERIFY", OrderStatus.Preparing)]
-    [InlineData(FoodPlatform.GetirYemek, "ACCEPTED", OrderStatus.Preparing)]
-    [InlineData(FoodPlatform.GetirYemek, "PREPARE", OrderStatus.Preparing)]
     public void AcceptanceStatuses_StartPreparation(FoodPlatform platform, string externalStatus, OrderStatus expected)
     {
         Assert.Equal(expected, _mapper.MapToInternalStatus(platform, externalStatus));
@@ -40,7 +35,6 @@ public sealed class DefaultOrderStatusMapperTests
     [Theory]
     [InlineData(FoodPlatform.TrendyolYemek, new[] { "Created", "Picking", "Invoiced", "Shipped", "Delivered", "Cancelled", "UnSupplied", "Returned", "Yeni", "Onaylandı", "Onaylandi", "Hazırlanıyor", "Hazır", "Yolda", "Teslim edildi", "İptal", "unknown" })]
     [InlineData(FoodPlatform.Yemeksepeti, new[] { "RECEIVED", "READY_FOR_PICKUP", "DISPATCHED", "DELIVERED", "CANCELLED", "new", "confirmed", "accepted", "preparing", "ready", "courier", "delivered", "failed", "unknown" })]
-    [InlineData(FoodPlatform.GetirYemek, new[] { "CREATED", "VERIFY", "VERIFIED", "CONFIRMED", "ACCEPTED", "PREPARE", "PREPARING", "READY", "HANDOVER", "DELIVERED", "CANCELLED", "FAILED", "unknown" })]
     public void EveryPlatformStatus_MapsToADefinedStatus(FoodPlatform platform, string[] externalStatuses)
     {
         Assert.All(externalStatuses, status => Assert.True(Enum.IsDefined(_mapper.MapToInternalStatus(platform, status)), status));

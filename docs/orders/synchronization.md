@@ -336,10 +336,6 @@ This guards orders fetched with the tenant's own credentials. It does not decide
 
 `PlatformConnectionService.UpdateAsync` refuses an edit that blanks `StoreId` (`Validation.StoreIdRequired`), like create; the Web edit form already required it.
 
-### Getir
-
-No real HTTP pagination client is registered in Real mode. Getir remains mock (see [../integrations/food-platforms.md](../integrations/food-platforms.md)).
-
 ## Order upsert
 
 Idempotency key: SHA-256 of `Platform:ExternalOrderId` (Base64), stored as `Order.IdempotencyKey`.
@@ -451,7 +447,6 @@ See also [../operations/observability.md](../operations/observability.md#order-s
 ## Known gaps
 
 - Yemeksepeti partner endpoint path still carries a TODO to confirm against official Partner API docs.
-- Getir has no real fetch client yet.
 - No general or production webhook ingestion exists for any platform; polling is the ingestion path for every connection. The only receiver is the stage pilot, off by default and limited to one configured connection (see [Webhooks and polling](#webhooks-and-polling)).
 - An automatic accept whose result is unknown waits for a provider status (WAS-178). No provider client reads one order's status, so an order the provider no longer returns in the current window stays `Unconfirmed` in Wasla until the operator handles it on the provider's panel and a later status reaches Wasla; Wasla offers no way to settle it by hand.
 - Pending new-order automation of a tenant whose Order Sync is off waits until sync is on again: the recovery runs in the tenant's sync pass.

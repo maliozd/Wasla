@@ -212,7 +212,7 @@ public sealed partial class ShellHistoryTests : IDisposable
                 JobId = Guid.NewGuid(),
                 OrderId = Guid.NewGuid(),
                 OrderDisplay = $"GTR-{1000 + i}",
-                Platform = "Getir",
+                Platform = "Yemeksepeti",
                 PrinterName = "POS-58",
                 Status = LocalPrintJobStatus.Printed,
                 CreatedAtUtc = DateTime.UtcNow.AddMinutes(-i),

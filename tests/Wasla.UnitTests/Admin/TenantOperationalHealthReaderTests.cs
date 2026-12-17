@@ -353,22 +353,23 @@ public sealed class TenantOperationalHealthReaderTests : IDisposable
         {
             TenantSeed.HealthyTenant(db, DateTime.UtcNow);
             db.PlatformConnections.Add(new PlatformConnection { Platform = FoodPlatform.Yemeksepeti, StoreId = "Y1", IsActive = false });
-            db.PlatformConnections.Add(new PlatformConnection { Platform = FoodPlatform.GetirYemek, StoreId = "G1", IsActive = true });
         });
         var services = new ServiceCollection();
         services.AddSingleton<ISecretManager, UnusedSecretManager>();
         services.AddSingleton<IFoodPlatformClient>(new FakeRealClient(FoodPlatform.TrendyolYemek));
-        services.AddSingleton<IFoodPlatformClient, MockGetirYemekFoodPlatformClient>();
 
         var health = await Reader(configuration: ProviderMode("Real"), services: services).ReadAsync(_tenantId, CancellationToken.None);
         var byPlatform = health.Connections!.ToDictionary(c => c.Platform);
 
         Assert.Equal(TenantProviderMode.Real, health.ProviderMode);
         Assert.Equal(ProviderClientKind.Real, byPlatform[FoodPlatform.TrendyolYemek].ClientKind);
-        Assert.Equal(ProviderClientKind.Mock, byPlatform[FoodPlatform.GetirYemek].ClientKind);
         Assert.Equal(ProviderClientKind.NotRegistered, byPlatform[FoodPlatform.Yemeksepeti].ClientKind);
         Assert.Equal(ProviderConnectionHealthState.Disabled, byPlatform[FoodPlatform.Yemeksepeti].State);
-        Assert.Equal(ProviderConnectionHealthState.NeverSynced, byPlatform[FoodPlatform.GetirYemek].State);
+
+        // The same connection with a mock client registered for its platform.
+        services.AddSingleton<IFoodPlatformClient, MockYemeksepetiFoodPlatformClient>();
+        var withMock = await Reader(configuration: ProviderMode("Real"), services: services).ReadAsync(_tenantId, CancellationToken.None);
+        Assert.Equal(ProviderClientKind.Mock, withMock.Connections!.Single(c => c.Platform == FoodPlatform.Yemeksepeti).ClientKind);
     }
 
     /// <summary>
@@ -378,15 +379,15 @@ public sealed class TenantOperationalHealthReaderTests : IDisposable
     [Fact]
     public void TheMockMark_IsOnExactlyTheMockNamespaceClients()
     {
-        var clients = typeof(MockGetirYemekFoodPlatformClient).Assembly.GetTypes()
+        var clients = typeof(MockYemeksepetiFoodPlatformClient).Assembly.GetTypes()
             .Where(t => t is { IsClass: true, IsAbstract: false } && typeof(IFoodPlatformClient).IsAssignableFrom(t))
             .ToList();
 
-        Assert.Equal(5, clients.Count);
+        Assert.Equal(4, clients.Count);
         Assert.All(clients, client => Assert.Equal(
-            client.Namespace == typeof(MockGetirYemekFoodPlatformClient).Namespace,
+            client.Namespace == typeof(MockYemeksepetiFoodPlatformClient).Namespace,
             typeof(IMockFoodPlatformClient).IsAssignableFrom(client)));
-        Assert.Equal(3, clients.Count(typeof(IMockFoodPlatformClient).IsAssignableFrom));
+        Assert.Equal(2, clients.Count(typeof(IMockFoodPlatformClient).IsAssignableFrom));
     }
 
     // Probe-only SQL Server connection -------------------------------------------------------------------
@@ -484,7 +485,7 @@ public sealed class TenantOperationalHealthReaderTests : IDisposable
             services = new ServiceCollection();
             services.AddSingleton<ISecretManager, UnusedSecretManager>();
             services.AddSingleton<IFoodPlatformClient, MockTrendyolYemekFoodPlatformClient>();
-            services.AddSingleton<IFoodPlatformClient, MockGetirYemekFoodPlatformClient>();
+            services.AddSingleton<IFoodPlatformClient, MockYemeksepetiFoodPlatformClient>();
         }
 
         return new TenantOperationalHealthReader(

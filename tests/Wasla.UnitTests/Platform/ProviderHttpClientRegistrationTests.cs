@@ -483,7 +483,8 @@ public sealed class ProviderHttpClientRegistrationTests
     {
         public const string KeyHeader = "x-other-provider-key";
 
-        public ProviderPlatform Platform => ProviderPlatform.GetirYemek;
+        // A value no platform has: the provider is hypothetical.
+        public ProviderPlatform Platform => (ProviderPlatform)99;
 
         public TimeSpan? MaxFetchWindow => null;
 

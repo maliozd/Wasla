@@ -221,7 +221,7 @@ internal sealed class JobContractServer : HttpMessageHandler
                 orderId = Guid.Empty,
                 type = "Receipt",
                 copyCount = 1,
-                payloadJson = """{"platform":"Getir","externalOrderCode":"QA-1001"}""",
+                payloadJson = """{"platform":"Yemeksepeti","externalOrderCode":"QA-1001"}""",
                 createdAtUtc = DateTime.UtcNow
             });
             return Json(new { jobs });

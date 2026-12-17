@@ -342,7 +342,7 @@ internal static class OrderDetailModalSeed
     public static void Add(TenantDbContext db, DateTime now)
     {
         db.Orders.AddRange(
-            Order(StandardOrderId, FoodPlatform.GetirYemek, "GY-58217", OrderStatus.New, now.AddMinutes(-6), providerTime: true,
+            Order(StandardOrderId, FoodPlatform.Yemeksepeti, "YS-58217", OrderStatus.New, now.AddMinutes(-6), providerTime: true,
                 "Elif Demir", "+90 500 000 00 00", "Caferağa Mah. Örnek Sok. No: 12 D: 4, Kadıköy / İstanbul",
                 "Zili çalmayın, bebek uyuyor. Kapıya bırakabilirsiniz.", PaymentMethod.OnlinePayment, deliveryFee: 0m, serviceFee: 5m, total: 940m,
                 Item("Izgara Köfte Porsiyon", 1, 320m, null, ("Ekstra pilav", 40m)),
@@ -373,7 +373,7 @@ internal static class OrderDetailModalSeed
                 Item("Tavuk Sote", 1, 275m, null),
                 Item("Ayran", 2, 45m, null),
                 Item("Fırın Sütlaç", 1, 140m, null)),
-            Order(NoProviderTimeOrderId, FoodPlatform.GetirYemek, "GY-58301", OrderStatus.New, now.AddMinutes(-4), providerTime: false,
+            Order(NoProviderTimeOrderId, FoodPlatform.Yemeksepeti, "YS-58301", OrderStatus.New, now.AddMinutes(-4), providerTime: false,
                 "Ayla Tekin", "+90 500 000 00 03", "Fenerbahçe Mah. Örnek Sok. No: 7, Kadıköy / İstanbul", null,
                 PaymentMethod.CreditCard, deliveryFee: 0m, serviceFee: 0m, total: 385m,
                 Item("Tavuk Sote", 1, 275m, null),

@@ -599,7 +599,7 @@ public sealed class ApiTenantSessionTests : IAsyncLifetime
             PostJsonAsync(api, "/api/branches", new { name = "New branch", address = "Street 2", isActive = true }),
             HttpStatusCode.Created, isOwner);
         await Expect("POST /api/platform-connections",
-            PostJsonAsync(api, "/api/platform-connections", new { platform = (int)FoodPlatform.GetirYemek, storeId = "STORE-2", apiKey = "fake-key", apiSecret = "fake-secret" }),
+            PostJsonAsync(api, "/api/platform-connections", new { platform = (int)FoodPlatform.Yemeksepeti, storeId = "STORE-2", apiKey = "fake-key", apiSecret = "fake-secret" }),
             HttpStatusCode.Created, isOwner);
         await Expect("PATCH /api/platform-connections/{id}/active",
             api.SendAsync(HttpMethod.Patch, $"/api/platform-connections/{_connectionId}/active", JsonContent.Create(new { isActive = false })),
@@ -637,7 +637,7 @@ public sealed class ApiTenantSessionTests : IAsyncLifetime
         // The column holds 64 characters (CreatePlatformConnectionCommandValidator, as on Web).
         var tooLong = await PostJsonAsync(api, "/api/platform-connections", new
         {
-            platform = (int)FoodPlatform.GetirYemek, storeId = "STORE-2", apiKey = "fake-key", apiSecret = "fake-secret",
+            platform = (int)FoodPlatform.Yemeksepeti, storeId = "STORE-2", apiKey = "fake-key", apiSecret = "fake-secret",
             supplierId = new string('5', 65)
         });
 
@@ -647,13 +647,30 @@ public sealed class ApiTenantSessionTests : IAsyncLifetime
 
         var longest = await PostJsonAsync(api, "/api/platform-connections", new
         {
-            platform = (int)FoodPlatform.GetirYemek, storeId = "STORE-2", apiKey = "fake-key", apiSecret = "fake-secret",
+            platform = (int)FoodPlatform.Yemeksepeti, storeId = "STORE-2", apiKey = "fake-key", apiSecret = "fake-secret",
             supplierId = new string('5', 64)
         });
 
         Assert.Equal(HttpStatusCode.Created, longest.StatusCode);
         using var db = AlphaDb();
-        Assert.Equal(new string('5', 64), db.PlatformConnections.AsNoTracking().Single(c => c.Platform == FoodPlatform.GetirYemek).SupplierId);
+        Assert.Equal(new string('5', 64), db.PlatformConnections.AsNoTracking().Single(c => c.Platform == FoodPlatform.Yemeksepeti).SupplierId);
+    }
+
+    [Fact]
+    public async Task PlatformConnectionCreate_RefusesAPlatformValueThatIsNoPlatform()
+    {
+        using var web = await WebLoginAsync(_owner);
+        using var api = ToApi(web);
+        var before = CountConnections();
+
+        foreach (var platform in new[] { 0, 4 })
+        {
+            var response = await PostJsonAsync(api, "/api/platform-connections",
+                new { platform, storeId = "STORE-2", apiKey = "fake-key", apiSecret = "fake-secret" });
+            Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        }
+
+        Assert.Equal(before, CountConnections());
     }
 
     // --- Cross-site requests ------------------------------------------------------------------------
@@ -715,7 +732,7 @@ public sealed class ApiTenantSessionTests : IAsyncLifetime
         // The attacker keeps the cookie value and replays it for each write.
         using (var write = ToApi(web))
             AssertUnauthorized(await PostJsonAsync(write, "/api/platform-connections",
-                new { platform = (int)FoodPlatform.GetirYemek, storeId = "STORE-2", apiKey = "fake-key", apiSecret = "fake-secret" }));
+                new { platform = (int)FoodPlatform.Yemeksepeti, storeId = "STORE-2", apiKey = "fake-key", apiSecret = "fake-secret" }));
         using (var toggle = ToApi(web))
             AssertUnauthorized(await toggle.SendAsync(HttpMethod.Patch, $"/api/platform-connections/{_connectionId}/active",
                 JsonContent.Create(new { isActive = false })));

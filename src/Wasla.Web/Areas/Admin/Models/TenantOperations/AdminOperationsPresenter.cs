@@ -130,7 +130,6 @@ public static class AdminOperationsPresenter
     public static string PlatformKey(FoodPlatform platform) => platform switch
     {
         FoodPlatform.Yemeksepeti => "Orders.PlatformYemeksepeti",
-        FoodPlatform.GetirYemek => "Orders.PlatformGetirYemek",
         _ => "Orders.PlatformTrendyolYemek"
     };
 

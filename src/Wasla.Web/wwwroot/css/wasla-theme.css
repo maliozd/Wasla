@@ -1840,44 +1840,6 @@ body.wasla-tenant.wasla-app .table thead th {
   border-color: rgba(238, 43, 36, .18);
 }
 
-.platform-badge--getiryemek {
-  background: rgba(93, 62, 188, .14);
-  border-color: rgba(93, 62, 188, .30);
-}
-
-/* Getir: remove "outer pill" look; keep only inner purple chip */
-.platform-badge--getiryemek.platform-badge {
-  background: transparent;
-  border-color: transparent;
-  box-shadow: none;
-  padding: 0;
-  min-height: 0;
-}
-
-.platform-badge--getiryemek.platform-badge .platform-badge__icon-wrap {
-  padding: 3px 8px;
-}
-
-.platform-badge--getiryemek.platform-badge .platform-badge__icon {
-  display: block;
-}
-
-.platform-badge--getiryemek .platform-badge__icon {
-  height: 20px;
-  width: auto;
-  max-width: 76px;
-  object-fit: contain;
-}
-
-.platform-badge--getiryemek .platform-badge__icon-wrap {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  background: rgba(93, 62, 188, .95);
-  border-radius: 999px;
-  padding: 2px 6px;
-}
-
 .platform-badge--trendyol {
   background: rgba(247, 124, 0, .10);
   border-color: rgba(247, 124, 0, .20);
@@ -1893,18 +1855,7 @@ body.wasla-tenant.wasla-app .table thead th {
   border-color: rgba(238, 43, 36, .26);
 }
 
-[data-bs-theme="dark"] .platform-badge--getiryemek {
-  background: rgba(93, 62, 188, .20);
-  border-color: rgba(93, 62, 188, .38);
-}
-
-[data-bs-theme="dark"] .platform-badge--getiryemek.platform-badge {
-  background: transparent;
-  border-color: transparent;
-}
-
-/* The Trendyol GO wordmark has black lettering, so its badge keeps a light plate in dark mode
-   (as the Getir wordmark keeps its own purple plate). */
+/* The Trendyol GO wordmark has black lettering, so its badge keeps a light plate in dark mode. */
 [data-bs-theme="dark"] .platform-badge--trendyol {
   background: #f4efe8;
   border-color: rgba(247, 124, 0, .45);
@@ -5802,12 +5753,6 @@ body.wasla-orders-live-display .wasla-live-groups .btn.wasla-live-screen-card__d
     max-width: none;
     object-fit: contain;
 }
-.wasla-live-groups .platform-badge--getiryemek .platform-badge__icon {
-    height: 15px;
-    width: auto;
-    max-width: none;
-}
-.wasla-live-groups .platform-badge--getiryemek.platform-badge .platform-badge__icon-wrap { padding: 1px 5px; }
 .wasla-live-groups .platform-badge--icon-missing { white-space: normal; }
 .wasla-live-list-row__headline .platform-badge {
     padding: 0;
@@ -6412,16 +6357,6 @@ body.wasla-orders-live-display .wasla-live-groups .btn.wasla-live-screen-card__d
     width: auto;
     max-width: none;
     object-fit: contain;
-}
-.wasla-live-focus-entry .platform-badge--getiryemek .platform-badge__icon,
-.wasla-live-focus__panel .wasla-live-detail__head .platform-badge--getiryemek .platform-badge__icon {
-    height: 15px;
-    width: auto;
-    max-width: none;
-}
-.wasla-live-focus-entry .platform-badge--getiryemek.platform-badge .platform-badge__icon-wrap,
-.wasla-live-focus__panel .wasla-live-detail__head .platform-badge--getiryemek.platform-badge .platform-badge__icon-wrap {
-    padding: 1px 5px;
 }
 .wasla-live-focus-entry .platform-badge--icon-missing,
 .wasla-live-focus__panel .wasla-live-detail__head .platform-badge--icon-missing {

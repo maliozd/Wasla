@@ -27,7 +27,6 @@ public sealed class ReportPresenter(IStringLocalizer localizer)
     public static string PlatformSeries(FoodPlatform platform) => platform switch
     {
         FoodPlatform.Yemeksepeti => "ys",
-        FoodPlatform.GetirYemek => "gy",
         _ => "ty"
     };
 

@@ -535,10 +535,10 @@ internal sealed class TenantVisualWebHost : IAsyncDisposable
         {
             Order(DetailOrderId, FoodPlatform.Yemeksepeti, "YS-48211", OrderStatus.New, "Zeynep Kaya", 412.50m, now.AddMinutes(-2), "Please ring the bell twice."),
             Order(Guid.NewGuid(), FoodPlatform.TrendyolYemek, "TY-77310", OrderStatus.Preparing, "Can Demir", 238.00m, now.AddMinutes(-6), null),
-            Order(Guid.NewGuid(), FoodPlatform.GetirYemek, "GY-10944", OrderStatus.Preparing, "Elif Şahin", 189.90m, now.AddMinutes(-11), null),
+            Order(Guid.NewGuid(), FoodPlatform.Yemeksepeti, "YS-10944", OrderStatus.Preparing, "Elif Şahin", 189.90m, now.AddMinutes(-11), null),
             Order(Guid.NewGuid(), FoodPlatform.Yemeksepeti, "YS-48190", OrderStatus.ReadyForPickup, "Burak Yılmaz", 655.00m, now.AddMinutes(-18), "No cutlery."),
             Order(Guid.NewGuid(), FoodPlatform.TrendyolYemek, "TY-77288", OrderStatus.OnTheWay, "Selin Arslan", 302.40m, now.AddMinutes(-31), null),
-            Order(Guid.NewGuid(), FoodPlatform.GetirYemek, "GY-10901", OrderStatus.Delivered, "Deniz Aydın", 147.00m, now.AddMinutes(-45), null, deliveredAt: now.AddMinutes(-1)),
+            Order(Guid.NewGuid(), FoodPlatform.TrendyolYemek, "TY-10901", OrderStatus.Delivered, "Deniz Aydın", 147.00m, now.AddMinutes(-45), null, deliveredAt: now.AddMinutes(-1)),
             Order(Guid.NewGuid(), FoodPlatform.Yemeksepeti, "YS-48102", OrderStatus.Cancelled, "Okan Çelik", 96.50m, now.AddMinutes(-70), null),
             Order(Guid.NewGuid(), FoodPlatform.TrendyolYemek, "TY-76002", OrderStatus.Delivered, "Ece Koç", 274.00m, now.AddDays(-1), null, deliveredAt: now.AddDays(-1).AddMinutes(30))
         };
@@ -554,7 +554,7 @@ internal sealed class TenantVisualWebHost : IAsyncDisposable
     private const string TrendyolSupplierId = "5501";
 
     /// <summary>
-    /// The store of the connection this host seeds for <paramref name="platform"/> (none for Getir). An order seeded
+    /// The store of the connection this host seeds for <paramref name="platform"/>. An order seeded
     /// for the platform records it, as an order imported under that connection would (WAS-241).
     /// </summary>
     public static string? StoreIdOf(FoodPlatform platform) => platform switch

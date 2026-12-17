@@ -235,7 +235,6 @@ public sealed class ProviderCredentialResolutionTests : IDisposable
     [Theory]
     [InlineData(FoodPlatform.TrendyolYemek)]
     [InlineData(FoodPlatform.Yemeksepeti)]
-    [InlineData(FoodPlatform.GetirYemek)]
     public async Task MockClients_DecryptKeyAndSecretOncePerCompletedFetch_AndNeverForActions(FoodPlatform platform)
     {
         var client = MockClient(platform);
@@ -431,7 +430,6 @@ public sealed class ProviderCredentialResolutionTests : IDisposable
     {
         FoodPlatform.TrendyolYemek => new MockTrendyolYemekFoodPlatformClient(),
         FoodPlatform.Yemeksepeti => new MockYemeksepetiFoodPlatformClient(),
-        FoodPlatform.GetirYemek => new MockGetirYemekFoodPlatformClient(),
         _ => throw new ArgumentOutOfRangeException(nameof(platform))
     };
 

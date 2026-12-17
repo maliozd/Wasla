@@ -39,7 +39,6 @@ public sealed class OrderCancellationMetadataTests : IDisposable
     private readonly Guid _otherTenantId = Guid.NewGuid();
     private readonly FakeClient _trendyol = new(FoodPlatform.TrendyolYemek);
     private readonly FakeClient _yemeksepeti = new(FoodPlatform.Yemeksepeti);
-    private readonly FakeClient _getir = new(FoodPlatform.GetirYemek);
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
@@ -91,7 +90,6 @@ public sealed class OrderCancellationMetadataTests : IDisposable
 
     [Theory]
     [InlineData(FoodPlatform.Yemeksepeti)]
-    [InlineData(FoodPlatform.GetirYemek)]
     public async Task PlatformsWithoutReasons_StoreTheRejectionWithoutAReason(FoodPlatform platform)
     {
         var orderId = await SeedOrderAsync(_tenantId, platform, "order-no-reasons");
@@ -108,7 +106,6 @@ public sealed class OrderCancellationMetadataTests : IDisposable
 
     [Theory]
     [InlineData(FoodPlatform.Yemeksepeti)]
-    [InlineData(FoodPlatform.GetirYemek)]
     public async Task PlatformsWithoutReasons_RefuseAReasonAndStoreNothing(FoodPlatform platform)
     {
         var orderId = await SeedOrderAsync(_tenantId, platform, "order-invented-reason");
@@ -180,8 +177,6 @@ public sealed class OrderCancellationMetadataTests : IDisposable
     // A cancelled status alone says nothing about who cancelled on these platforms.
     [InlineData(FoodPlatform.Yemeksepeti, "CANCELLED", null)]
     [InlineData(FoodPlatform.Yemeksepeti, "Cancelled", null)]
-    [InlineData(FoodPlatform.GetirYemek, "CANCELLED", null)]
-    [InlineData(FoodPlatform.GetirYemek, "Cancelled", null)]
     public async Task StoredOrderCancelledByTheProvider_RecordsOnlyWhatTheStatusProves(
         FoodPlatform platform, string providerStatus, OrderCancellationOrigin? expected)
     {
@@ -354,7 +349,6 @@ public sealed class OrderCancellationMetadataTests : IDisposable
     [Theory]
     [InlineData(FoodPlatform.TrendyolYemek, "Returned")]
     [InlineData(FoodPlatform.Yemeksepeti, "CANCELLED")]
-    [InlineData(FoodPlatform.GetirYemek, "CANCELLED")]
     public async Task ACodeWithoutAProvenOrigin_IsNotStored(FoodPlatform platform, string providerStatus)
     {
         var orderId = await SeedOrderAsync(_tenantId, platform, "order-reason-no-origin");
@@ -391,7 +385,6 @@ public sealed class OrderCancellationMetadataTests : IDisposable
 
     [Theory]
     [InlineData(FoodPlatform.Yemeksepeti)]
-    [InlineData(FoodPlatform.GetirYemek)]
     public void PlatformsWithoutAVerifiedList_DocumentNoCodes(FoodPlatform platform) =>
         Assert.False(ProviderCancellationReasons.IsDocumented(platform, 604));
 
@@ -572,17 +565,16 @@ public sealed class OrderCancellationMetadataTests : IDisposable
     private FakeClient Client(FoodPlatform platform) => platform switch
     {
         FoodPlatform.TrendyolYemek => _trendyol,
-        FoodPlatform.Yemeksepeti => _yemeksepeti,
-        _ => _getir
+        _ => _yemeksepeti
     };
 
     private OrderActionService Actions() =>
-        new(_tenants, [_trendyol, _yemeksepeti, _getir], new PassthroughSecrets(), new NoNotifier(), NullLogger<OrderActionService>.Instance);
+        new(_tenants, [_trendyol, _yemeksepeti], new PassthroughSecrets(), new NoNotifier(), NullLogger<OrderActionService>.Instance);
 
     private OrderSyncService Sync() =>
         new(
             _tenants,
-            [_trendyol, _yemeksepeti, _getir],
+            [_trendyol, _yemeksepeti],
             new PassthroughSecrets(),
             new DefaultOrderStatusMapper(NullLogger<DefaultOrderStatusMapper>.Instance),
             new NoAutoApprove(),

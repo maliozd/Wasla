@@ -63,15 +63,15 @@ public sealed class ReportExportBuilderTests
     [Fact]
     public void Document_IdentifiesTheExport_WithTheReportsGenerationTime_InItsZone()
     {
-        var document = Document(Known(FoodPlatform.GetirYemek));
+        var document = Document(Known(FoodPlatform.Yemeksepeti));
 
         var created = document.Details.Single(d => d.Label == "Created").Value;
         Assert.Equal(new DateTimeOffset(2026, 11, 10, 14, 10, 5, TimeSpan.FromHours(3)), created.Moment);
-        Assert.Equal("GetirYemek", document.Details.Single(d => d.Label == "Platform").Value.Text);
+        Assert.Equal("Yemeksepeti", document.Details.Single(d => d.Label == "Platform").Value.Text);
         Assert.Equal("TRY", document.Details.Single(d => d.Label == "Currency").Value.Text);
         Assert.Equal("Europe/Istanbul", document.Details.Single(d => d.Label == "Time zone").Value.Text);
         Assert.Equal(Restaurant, document.RestaurantName);
-        Assert.Equal("6 Oct - 8 Oct 2026 · GetirYemek", document.Print.Subtitle);
+        Assert.Equal("6 Oct - 8 Oct 2026 · Yemeksepeti", document.Print.Subtitle);
     }
 
     [Fact]
@@ -161,7 +161,7 @@ public sealed class ReportExportBuilderTests
     [Theory]
     [InlineData(null, ReportExportFormat.Csv, "wasla-orders-report_2026-10-06_2026-10-08.csv")]
     [InlineData(FoodPlatform.TrendyolYemek, ReportExportFormat.Pdf, "wasla-orders-report_2026-10-06_2026-10-08_trendyolyemek.pdf")]
-    [InlineData(FoodPlatform.GetirYemek, ReportExportFormat.Xlsx, "wasla-orders-report_2026-10-06_2026-10-08_getiryemek.xlsx")]
+    [InlineData(FoodPlatform.Yemeksepeti, ReportExportFormat.Xlsx, "wasla-orders-report_2026-10-06_2026-10-08_yemeksepeti.xlsx")]
     public void FileNames_AreAsciiFromTheAcceptedFilter(FoodPlatform? platform, ReportExportFormat format, string expected)
     {
         // The Arabic culture would write Arabic dates and digits; the file name never follows the culture.

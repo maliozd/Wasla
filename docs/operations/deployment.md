@@ -166,7 +166,6 @@ Real mode registrations today:
 
 - Trendyol GO → real HTTP
 - Yemeksepeti → real HTTP
-- Getir → still mock
 
 Provider base URLs (application-level, not tenant secrets):
 

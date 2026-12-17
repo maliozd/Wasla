@@ -136,8 +136,8 @@ public sealed class ReportsPageBrowserTests : IAsyncLifetime
 
     [Theory]
     [InlineData("3", "TrendyolYemek")]
-    [InlineData("0002", "GetirYemek")]
-    [InlineData("getiryemek", "GetirYemek")]
+    [InlineData("0001", "Yemeksepeti")]
+    [InlineData("trendyolyemek", "TrendyolYemek")]
     [InlineData("YEMEKSEPETI", "Yemeksepeti")]
     public async Task APlatformInAnySupportedForm_SelectsItsOption_ThroughSectionsReloadHistoryAndRestore(string submitted, string option)
     {

@@ -44,7 +44,7 @@ internal static class LargeActiveOrderSeed
     public static void Seed(TenantDbContext db, DateTime now)
     {
         var random = new Random(5755);
-        var platforms = new[] { FoodPlatform.Yemeksepeti, FoodPlatform.TrendyolYemek, FoodPlatform.GetirYemek };
+        var platforms = new[] { FoodPlatform.Yemeksepeti, FoodPlatform.TrendyolYemek };
         var total = NewOrders + PreparingOrders;
         var orders = new List<Order>(total);
         var preparing = 0;
@@ -58,7 +58,7 @@ internal static class LargeActiveOrderSeed
             if (status == OrderStatus.Preparing)
                 preparing++;
             var platform = platforms[i % platforms.Length];
-            var code = $"{(platform == FoodPlatform.Yemeksepeti ? "YS" : platform == FoodPlatform.TrendyolYemek ? "TY" : "GY")}-{900000 + i}";
+            var code = $"{(platform == FoodPlatform.Yemeksepeti ? "YS" : "TY")}-{900000 + i}";
             var itemCount = 1 + random.Next(5);
             var items = new List<OrderItem>(itemCount);
             decimal sum = 0;
