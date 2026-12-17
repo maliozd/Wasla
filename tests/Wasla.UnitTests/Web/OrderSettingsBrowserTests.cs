@@ -164,7 +164,9 @@ public sealed class OrderSettingsBrowserTests
 
         // The one shared modal: what it saves is what the summary shows next, and focus returns to its button.
         await ClickAsync(browser, "#notificationSettingsBtn", ct);
-        Assert.True(await browser.WaitForAsync("!!document.querySelector('#notificationSettingsModal.show') && !!document.getElementById('NewOrderSoundRepeatCount')", Wait, ct),
+        // Fully open: Bootstrap ignores hide() while the modal is still fading in, so a save that finishes before then
+        // would leave it open. Focus moves into the modal once the opening is over.
+        Assert.True(await browser.WaitForAsync("!!document.querySelector('#notificationSettingsModal.show') && !!document.getElementById('NewOrderSoundRepeatCount') && document.getElementById('notificationSettingsModal').contains(document.activeElement)", Wait, ct),
             $"The notification settings modal did not open. {host.ServerErrors}");
         await browser.EvaluateAsync<bool>("""
             (() => {
