@@ -1938,12 +1938,6 @@
   <data name="Settings.RestaurantLogo.PreviewAlt" xml:space="preserve">
     <value>Preview of the selected logo</value>
   </data>
-  <data name="Settings.RestaurantLogo.ChooseFile" xml:space="preserve">
-    <value>Choose a logo file</value>
-  </data>
-  <data name="Settings.RestaurantLogo.ChooseReplacement" xml:space="preserve">
-    <value>Choose a new logo file</value>
-  </data>
   <data name="Settings.RestaurantLogo.Requirements" xml:space="preserve">
     <value>PNG, JPEG or WebP; up to {0} MB and {1} × {1} pixels. For the best result, use a square, simple icon with a transparent background (PNG or WebP).</value>
   </data>
@@ -5640,9 +5634,6 @@
   </data>
   <data name="Settings.EmailLanguage.Description" xml:space="preserve">
     <value>Your password reset and account emails are sent in this language. It does not change the panel's language.</value>
-  </data>
-  <data name="Settings.EmailLanguage.Label" xml:space="preserve">
-    <value>Language</value>
   </data>
   <data name="Settings.EmailLanguage.NotSaved" xml:space="preserve">
     <value>You have not saved a choice yet; your emails are sent in Turkish.</value>

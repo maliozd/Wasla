@@ -1575,8 +1575,6 @@
   <data name="Settings.RestaurantLogo.Preview" xml:space="preserve"><value>Önizleme — henüz kaydedilmedi</value></data>
   <data name="Settings.RestaurantLogo.CurrentAlt" xml:space="preserve"><value>Mevcut restoran logosu</value></data>
   <data name="Settings.RestaurantLogo.PreviewAlt" xml:space="preserve"><value>Seçilen logonun önizlemesi</value></data>
-  <data name="Settings.RestaurantLogo.ChooseFile" xml:space="preserve"><value>Logo dosyası seçin</value></data>
-  <data name="Settings.RestaurantLogo.ChooseReplacement" xml:space="preserve"><value>Yeni logo dosyası seçin</value></data>
   <data name="Settings.RestaurantLogo.Requirements" xml:space="preserve"><value>PNG, JPEG veya WebP; en fazla {0} MB ve {1} × {1} piksel. En iyi sonuç için şeffaf arka planlı (PNG veya WebP), kare ve sade bir simge kullanın.</value></data>
   <data name="Settings.RestaurantLogo.Upload" xml:space="preserve"><value>Logoyu kaydet</value></data>
   <data name="Settings.RestaurantLogo.Replace" xml:space="preserve"><value>Logoyu değiştir</value></data>
@@ -3243,9 +3241,6 @@
   </data>
   <data name="Settings.EmailLanguage.Description" xml:space="preserve">
     <value>Şifre sıfırlama ve hesap e-postalarınız bu dilde gönderilir. Panelin dilini değiştirmez.</value>
-  </data>
-  <data name="Settings.EmailLanguage.Label" xml:space="preserve">
-    <value>Dil</value>
   </data>
   <data name="Settings.EmailLanguage.NotSaved" xml:space="preserve">
     <value>Henüz bir seçim kaydetmediniz; e-postalarınız Türkçe gönderilir.</value>

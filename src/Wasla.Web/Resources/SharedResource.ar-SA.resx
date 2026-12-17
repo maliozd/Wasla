@@ -1938,12 +1938,6 @@
   <data name="Settings.RestaurantLogo.PreviewAlt" xml:space="preserve">
     <value>معاينة الشعار المحدد</value>
   </data>
-  <data name="Settings.RestaurantLogo.ChooseFile" xml:space="preserve">
-    <value>اختر ملف الشعار</value>
-  </data>
-  <data name="Settings.RestaurantLogo.ChooseReplacement" xml:space="preserve">
-    <value>اختر ملف شعار جديد</value>
-  </data>
   <data name="Settings.RestaurantLogo.Requirements" xml:space="preserve">
     <value>PNG أو JPEG أو WebP؛ بحد أقصى {0} ميغابايت و{1} × {1} بكسل. للحصول على أفضل نتيجة، استخدم رمزًا مربعًا وبسيطًا بخلفية شفافة (PNG أو WebP).</value>
   </data>
@@ -5640,9 +5634,6 @@
   </data>
   <data name="Settings.EmailLanguage.Description" xml:space="preserve">
     <value>تُرسل إليك رسائل إعادة تعيين كلمة المرور ورسائل الحساب بهذه اللغة. لا يغيّر ذلك لغة اللوحة.</value>
-  </data>
-  <data name="Settings.EmailLanguage.Label" xml:space="preserve">
-    <value>اللغة</value>
   </data>
   <data name="Settings.EmailLanguage.NotSaved" xml:space="preserve">
     <value>لم تحفظ اختيارًا بعد؛ تُرسل رسائلك باللغة التركية.</value>

@@ -1938,12 +1938,6 @@
   <data name="Settings.RestaurantLogo.PreviewAlt" xml:space="preserve">
     <value>Предпросмотр выбранного логотипа</value>
   </data>
-  <data name="Settings.RestaurantLogo.ChooseFile" xml:space="preserve">
-    <value>Выберите файл логотипа</value>
-  </data>
-  <data name="Settings.RestaurantLogo.ChooseReplacement" xml:space="preserve">
-    <value>Выберите новый файл логотипа</value>
-  </data>
   <data name="Settings.RestaurantLogo.Requirements" xml:space="preserve">
     <value>PNG, JPEG или WebP; не более {0} МБ и {1} × {1} пикселей. Лучше всего подходит квадратный простой значок на прозрачном фоне (PNG или WebP).</value>
   </data>
@@ -6066,9 +6060,6 @@
   </data>
   <data name="Settings.EmailLanguage.Description" xml:space="preserve">
     <value>Письма для сброса пароля и другие письма аккаунта приходят на этом языке. Язык панели не меняется.</value>
-  </data>
-  <data name="Settings.EmailLanguage.Label" xml:space="preserve">
-    <value>Язык</value>
   </data>
   <data name="Settings.EmailLanguage.NotSaved" xml:space="preserve">
     <value>Вы ещё не сохранили выбор; письма приходят на турецком языке.</value>
