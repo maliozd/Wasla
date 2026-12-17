@@ -850,7 +850,7 @@
     <value>يتم تشغيل صوت طلب جديد</value>
   </data>
   <data name="Orders.AudioNotAllowed" xml:space="preserve">
-    <value>منع المتصفح تشغيل الصوت. يرجى تفعيل الصوت من إعدادات الإشعارات باستخدام "اختبار الصوت".</value>
+    <value>منع المتصفح تشغيل الصوت. يرجى تفعيل الصوت من إعدادات الإشعارات باستخدام "اختبار الصوت المحدد".</value>
   </data>
   <data name="Orders.AudioPlayFailed" xml:space="preserve">
     <value>تعذر تشغيل صوت الطلب الجديد.</value>

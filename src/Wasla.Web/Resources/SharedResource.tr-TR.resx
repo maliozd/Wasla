@@ -850,7 +850,7 @@
     <value>Yeni sipariş sesi çalıyor</value>
   </data>
   <data name="Orders.AudioNotAllowed" xml:space="preserve">
-    <value>Tarayıcı ses çalmayı engelledi. Lütfen Bildirim Ayarları içinden "Sesi Test Et" ile sesi etkinleştirin.</value>
+    <value>Tarayıcı ses çalmayı engelledi. Lütfen bildirim ayarları içinden "Seçili sesi test et" ile sesi etkinleştirin.</value>
   </data>
   <data name="Orders.AudioPlayFailed" xml:space="preserve">
     <value>Yeni sipariş sesi çalınamadı.</value>
@@ -961,7 +961,7 @@
     <value>Henüz şube eklenmemiş.</value>
   </data>
   <data name="Notification.Settings" xml:space="preserve">
-    <value>Bildirim Ayarları</value>
+    <value>Bildirim ayarları</value>
   </data>
   <data name="Notification.Enabled" xml:space="preserve">
     <value>Aktif</value>
@@ -1042,7 +1042,7 @@
     <value>Siparişler ekranını kontrol edin.</value>
   </data>
   <data name="Notification.SoundUnlockHint" xml:space="preserve">
-    <value>Yeni sipariş sesini duymak için önce Bildirim Ayarları içinden bir sesi dinleyin.</value>
+    <value>Yeni sipariş sesini duymak için önce bildirim ayarları içinden bir sesi dinleyin.</value>
   </data>
   <data name="Notification.EnableSoundButton" xml:space="preserve">
     <value>Bildirim sesini etkinleştir</value>
@@ -1072,7 +1072,7 @@
     <value>Sesli bildirim ayarı kaydedilir. Tarayıcıdaki ses açma durumu ise bu cihaza özeldir.</value>
   </data>
   <data name="Notification.TestSelectedSound" xml:space="preserve">
-    <value>Seçili Sesi Test Et</value>
+    <value>Seçili sesi test et</value>
   </data>
   <data name="Notification.ShowBrowserNotification" xml:space="preserve">
     <value>Tarayıcı bildirimi göster</value>
@@ -1894,7 +1894,7 @@
     <value>Restoran web panelinin yeni siparişler hakkında nasıl uyarı vereceğini yapılandırın.</value>
   </data>
   <data name="Settings.Notifications.ManageNotificationSettings" xml:space="preserve">
-    <value>Bildirim Ayarlarını Yönet</value>
+    <value>Bildirim ayarlarını yönet</value>
   </data>
   <data name="Settings.SavedSuccessfully" xml:space="preserve">
     <value>Ayarlar başarıyla kaydedildi.</value>
