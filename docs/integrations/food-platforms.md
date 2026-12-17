@@ -25,7 +25,9 @@ This document describes committed source, not uncommitted working-tree changes.
 | `Yemeksepeti` | 1 | Yemeksepeti |
 | `TrendyolYemek` | 3 | Trendyol GO |
 
-**GetirYemek is removed** (owner decision of 2026-12-17). It was value 2 and only ever had a mock client, which was registered in Real mode too. Its member, mock client, badge, labels and report series are gone, and the API, the connection form and the report filter accept only the two members. No migration changes stored data: rows already stored with value 2 stay as they are. Value 2 is free.
+**GetirYemek is removed** (owner decision of 2026-12-17). It was value 2 and only ever had a mock client, which was registered in Real mode too. Its member, mock client, badge, labels and report series are gone, and the API, the connection form and the report filter accept only the two members. The owner confirmed that every stored GetirYemek row is test data. The tenant migration `RemoveGetirYemekPlatformData` deletes every row of value 2: orders with their lines, options and print jobs, webhook events of those orders, connections with their sync logs, integration errors and branch or menu state; it changes no schema and its rollback restores nothing. A value-2 row left behind would break the Live Screen snapshot (the platform would be written as the number 2), fail every Worker pass of an active connection and mislabel reports.
+
+Value 2 is free only after that migration has run in every tenant database. It must run before any code or migration writes value 2 for another platform (Tıkla Gelsin, WAS-304); otherwise it would delete that platform's rows.
 
 Migros Yemek and Tıkla Gelsin appear on the marketing site but have no integration yet.
 

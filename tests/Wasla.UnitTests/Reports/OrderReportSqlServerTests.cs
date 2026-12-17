@@ -67,7 +67,7 @@ public sealed class OrderReportSqlServerTests : IClassFixture<SqlServerTenantDat
     private static readonly OrderReportFigures[] YemeksepetiDays =
     [
         F(3, 123.31m, 1, 99.99m, failed: 1, inProgress: 1),
-        F(2, 70.07m, 0, 0m, inProgress: 2),
+        OrderReportFigures.Empty,
         F(2, 50.10m, 1, 0.10m, cancelled: 1)
     ];
 
@@ -99,8 +99,9 @@ public sealed class OrderReportSqlServerTests : IClassFixture<SqlServerTenantDat
             O("YS-15", FoodPlatform.Yemeksepeti, OrderStatus.New, 3.33m, placed: null, received: Utc(11, 4, 21)),
             // 6 November
             O("TY-2", FoodPlatform.TrendyolYemek, OrderStatus.Delivered, 76.55m, placed: Utc(11, 6, 21).AddTicks(-1)),
-            O("YS-8", FoodPlatform.Yemeksepeti, OrderStatus.ReadyForPickup, 30.03m, placed: Utc(11, 6, 10)),
-            O("YS-9", FoodPlatform.Yemeksepeti, OrderStatus.OnTheWay, 40.04m, placed: Utc(11, 6, 11)),
+            O("TY-8", FoodPlatform.TrendyolYemek, OrderStatus.ReadyForPickup, 30.03m, placed: Utc(11, 6, 10)),
+            O("TY-9", FoodPlatform.TrendyolYemek, OrderStatus.OnTheWay, 40.04m, placed: Utc(11, 6, 11)),
+            // Yemeksepeti has no order on 6 November: its day there is empty, never missing.
             // 7 November
             O("YS-3", FoodPlatform.Yemeksepeti, OrderStatus.Delivered, 0.10m, placed: Utc(11, 6, 21)),
             O("YS-4", FoodPlatform.Yemeksepeti, OrderStatus.Cancelled, 50.00m, placed: Utc(11, 7, 8)),
@@ -125,14 +126,13 @@ public sealed class OrderReportSqlServerTests : IClassFixture<SqlServerTenantDat
         Assert.Equal(F(12, 478.51m, 4, 300.09m, cancelled: 1, failed: 1, inProgress: 5, other: 1), report.Summary);
         Assert.Equal(75.02m, report.Summary.AverageCompletedOrderValue);
 
-        // Most orders first.
         Assert.Equal(
             [
-                new OrderReportPlatformRow(FoodPlatform.Yemeksepeti, F(7, 243.48m, 2, 100.09m, cancelled: 1, failed: 1, inProgress: 3)),
-                new OrderReportPlatformRow(FoodPlatform.TrendyolYemek, F(5, 235.03m, 2, 200.00m, inProgress: 2, other: 1))
+                new OrderReportPlatformRow(FoodPlatform.TrendyolYemek, F(7, 305.10m, 2, 200.00m, inProgress: 4, other: 1)),
+                new OrderReportPlatformRow(FoodPlatform.Yemeksepeti, F(5, 173.41m, 2, 100.09m, cancelled: 1, failed: 1, inProgress: 1))
             ],
             report.Platforms);
-        Assert.Equal(100.00m, report.Platforms[1].Figures.AverageCompletedOrderValue);
+        Assert.Equal(100.00m, report.Platforms[0].Figures.AverageCompletedOrderValue);
 
         Assert.Equal(
             [
@@ -143,11 +143,11 @@ public sealed class OrderReportSqlServerTests : IClassFixture<SqlServerTenantDat
             report.Days);
         Assert.Equal(111.72m, report.Days[0].Figures.AverageCompletedOrderValue);
 
-        Assert.Equal([FoodPlatform.Yemeksepeti, FoodPlatform.TrendyolYemek], report.PlatformDays.Select(p => p.Platform));
-        Assert.Equal(YemeksepetiDays, report.PlatformDays[0].Days.Select(d => d.Figures));
+        Assert.Equal([FoodPlatform.TrendyolYemek, FoodPlatform.Yemeksepeti], report.PlatformDays.Select(p => p.Platform));
         Assert.Equal(
-            [F(2, 128.45m, 1, 123.45m, other: 1), F(1, 76.55m, 1, 76.55m), F(2, 30.03m, 0, 0m, inProgress: 2)],
-            report.PlatformDays[1].Days.Select(d => d.Figures));
+            [F(2, 128.45m, 1, 123.45m, other: 1), F(3, 146.62m, 1, 76.55m, inProgress: 2), F(2, 30.03m, 0, 0m, inProgress: 2)],
+            report.PlatformDays[0].Days.Select(d => d.Figures));
+        Assert.Equal(YemeksepetiDays, report.PlatformDays[1].Days.Select(d => d.Figures));
 
         AssertReconciles(report);
     }
@@ -160,7 +160,7 @@ public sealed class OrderReportSqlServerTests : IClassFixture<SqlServerTenantDat
         var report = await Service().GetAsync(_tenantId, Filter("custom", "2026-11-05", "2026-11-07", "Yemeksepeti"), Ct);
 
         Assert.Equal(FoodPlatform.Yemeksepeti, report.Filter.Platform);
-        Assert.Equal(F(7, 243.48m, 2, 100.09m, cancelled: 1, failed: 1, inProgress: 3), report.Summary);
+        Assert.Equal(F(5, 173.41m, 2, 100.09m, cancelled: 1, failed: 1, inProgress: 1), report.Summary);
         Assert.Equal([new OrderReportPlatformRow(FoodPlatform.Yemeksepeti, report.Summary)], report.Platforms);
         Assert.Equal(YemeksepetiDays, report.Days.Select(d => d.Figures));
         var only = Assert.Single(report.PlatformDays);
@@ -456,10 +456,10 @@ public sealed class OrderReportSqlServerTests : IClassFixture<SqlServerTenantDat
             dto.Period);
         Assert.Equal(FoodPlatformDto.TrendyolYemek, dto.Platform);
         Assert.Equal("TRY", dto.Currency);
-        Assert.Equal(new OrderReportFiguresDto(5, 235.03m, 2, 200.00m, 100.00m, 0, 0, 2, 1, 0, 0, 0, 0, 0), dto.Summary);
+        Assert.Equal(new OrderReportFiguresDto(7, 305.10m, 2, 200.00m, 100.00m, 0, 0, 4, 1, 0, 0, 0, 0, 0), dto.Summary);
         Assert.Empty(dto.CancellationReasons);
         Assert.Equal([FoodPlatformDto.TrendyolYemek], dto.Platforms.Select(p => p.Platform));
-        Assert.Equal([2, 1, 2], dto.Days.Select(d => d.Figures.OrderCount));
+        Assert.Equal([2, 3, 2], dto.Days.Select(d => d.Figures.OrderCount));
         Assert.Equal([new DateOnly(2026, 11, 5), new DateOnly(2026, 11, 6), new DateOnly(2026, 11, 7)], dto.Days.Select(d => d.Date));
         Assert.Equal(76.55m, dto.Days[1].Figures.AverageCompletedOrderValue);
         Assert.Null(dto.Days[2].Figures.AverageCompletedOrderValue);
@@ -498,7 +498,7 @@ public sealed class OrderReportSqlServerTests : IClassFixture<SqlServerTenantDat
         var yemeksepeti = Assert.Single(report.PlatformDays, p => p.Platform == FoodPlatform.Yemeksepeti);
         Assert.Equal(YemeksepetiDays, yemeksepeti.Days.Select(d => d.Figures));
         Assert.Equal(
-            platform is null ? F(12, 478.51m, 4, 300.09m, cancelled: 1, failed: 1, inProgress: 5, other: 1) : F(7, 243.48m, 2, 100.09m, cancelled: 1, failed: 1, inProgress: 3),
+            platform is null ? F(12, 478.51m, 4, 300.09m, cancelled: 1, failed: 1, inProgress: 5, other: 1) : F(5, 173.41m, 2, 100.09m, cancelled: 1, failed: 1, inProgress: 1),
             report.Summary);
 
         var later = await Service().GetAsync(_tenantId, report.Filter, Ct);

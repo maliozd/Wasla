@@ -1,0 +1,171 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
+using Wasla.Domain.Entities.TenantDb;
+using Wasla.Domain.Enums;
+using Wasla.Infrastructure.Persistence.Tenant;
+using Wasla.UnitTests.Orders;
+
+namespace Wasla.UnitTests.Persistence;
+
+/// <summary>
+/// The tenant migration that deletes the data of platform value 2 (GetirYemek, removed on 2026-12-17), on a real SQL
+/// Server (a throwaway database, see <see cref="SqlServerTenantDatabase"/>): it deletes every row of that value with its
+/// order lines, options, print jobs and the rows keyed by its connections, keeps every row of the other platforms,
+/// changes no schema, and its rollback restores nothing and deletes nothing.
+/// </summary>
+public sealed class RemoveGetirYemekMigrationSqlServerTests(SqlServerTenantDatabase database) : IClassFixture<SqlServerTenantDatabase>
+{
+    private const string PreviousMigration = "20261216052500_AddAppUserEmailLanguage";
+    private const string Migration = "20261217155912_RemoveGetirYemekPlatformData";
+    private const FoodPlatform RemovedPlatform = (FoodPlatform)2;
+    private static readonly DateTime At = new(2026, 12, 17, 9, 0, 0, DateTimeKind.Utc);
+
+    private static CancellationToken Ct => TestContext.Current.CancellationToken;
+
+    [Fact]
+    public async Task TheMigration_DeletesEveryRowOfValueTwo_KeepsTheOtherPlatforms_AndChangesNoSchema()
+    {
+        await using var db = database.Open();
+        var migrator = db.GetService<IMigrator>();
+
+        await migrator.MigrateAsync(PreviousMigration, Ct);
+        var schemaBefore = await SchemaAsync(db);
+        var yemeksepeti = await SeedPlatformAsync(db, FoodPlatform.Yemeksepeti, "YS");
+        var trendyol = await SeedPlatformAsync(db, FoodPlatform.TrendyolYemek, "TY");
+        await SeedPlatformAsync(db, RemovedPlatform, "GY");
+        Assert.Equal(Counts(3), await CountsAsync(db));
+
+        await migrator.MigrateAsync(Migration, Ct);
+
+        Assert.Equal(schemaBefore, await SchemaAsync(db));
+        Assert.Equal(Counts(2), await CountsAsync(db));
+        Assert.Equal(0, await RowsOfValueTwoAsync(db));
+        db.ChangeTracker.Clear();
+        foreach (var kept in new[] { yemeksepeti, trendyol })
+        {
+            Assert.True(await db.PlatformConnections.AnyAsync(c => c.Id == kept.ConnectionId, Ct));
+            Assert.True(await db.SyncLogs.AnyAsync(l => l.PlatformConnectionId == kept.ConnectionId, Ct));
+            Assert.True(await db.IntegrationErrors.AnyAsync(e => e.PlatformConnectionId == kept.ConnectionId, Ct));
+            Assert.True(await db.Orders.AnyAsync(o => o.Id == kept.OrderId, Ct));
+            Assert.True(await db.OrderItems.AnyAsync(i => i.OrderId == kept.OrderId, Ct));
+            Assert.True(await db.PrintJobs.AnyAsync(j => j.OrderId == kept.OrderId, Ct));
+            Assert.True(await db.ProviderWebhookEvents.AnyAsync(e => e.OrderId == kept.OrderId, Ct));
+        }
+
+        // Rolling back restores nothing and deletes nothing; applying again finds nothing more to delete.
+        await migrator.MigrateAsync(PreviousMigration, Ct);
+        Assert.Equal(Counts(2), await CountsAsync(db));
+        await migrator.MigrateAsync(cancellationToken: Ct);
+        Assert.Contains(Migration, await db.Database.GetAppliedMigrationsAsync(Ct));
+        Assert.Empty(await db.Database.GetPendingMigrationsAsync(Ct));
+        Assert.Equal(Counts(2), await CountsAsync(db));
+    }
+
+    private sealed record Seeded(Guid ConnectionId, Guid OrderId);
+
+    /// <summary>One connection with a sync log, an integration error, and one order with a line, an option, a print job
+    /// and a webhook event, all of <paramref name="platform"/>.</summary>
+    private static async Task<Seeded> SeedPlatformAsync(TenantDbContext db, FoodPlatform platform, string code)
+    {
+        var connection = new PlatformConnection
+        {
+            Platform = platform,
+            StoreId = code + "-STORE",
+            EncryptedApiKey = "fake-key",
+            EncryptedApiSecret = "fake-secret",
+            CreatedAt = At,
+            UpdatedAt = At
+        };
+        var order = new Order
+        {
+            Id = Guid.NewGuid(),
+            Platform = platform,
+            ExternalOrderId = code + "-1",
+            ExternalOrderCode = code + "-1",
+            IdempotencyKey = $"{(int)platform}:{code}-1",
+            InternalStatus = OrderStatus.Delivered,
+            PlatformStatus = "DELIVERED",
+            CustomerName = "Test",
+            CustomerPhone = "5000000000",
+            CustomerAddress = "Test",
+            TotalAmount = 100m,
+            CreatedAtPlatform = At,
+            ReceivedAt = At,
+            CreatedAt = At,
+            UpdatedAt = At,
+            RawPayloadJson = "{}",
+            ChangeVersion = 1
+        };
+        var item = new OrderItem { OrderId = order.Id, ProductName = "Ayran", Quantity = 1, UnitPrice = 100m, TotalPrice = 100m };
+        item.Options.Add(new OrderItemOption { Name = "Büyük", Price = 0m });
+        db.PlatformConnections.Add(connection);
+        db.Orders.Add(order);
+        db.OrderItems.Add(item);
+        db.PrintJobs.Add(new PrintJob { OrderId = order.Id, Type = PrintJobType.Receipt, Status = PrintJobStatus.Printed, PayloadJson = "{}", PrintedAt = At });
+        await db.SaveChangesAsync(Ct);
+
+        db.SyncLogs.Add(new SyncLog { PlatformConnectionId = connection.Id, StartedAt = At, FinishedAt = At, Status = SyncStatus.Success });
+        db.IntegrationErrors.Add(new IntegrationError { Platform = platform, PlatformConnectionId = connection.Id, ErrorType = "Test", ErrorMessage = "Test" });
+        db.ProviderWebhookEvents.Add(new ProviderWebhookEvent
+        {
+            Platform = platform,
+            EventType = "Test",
+            ExternalOrderId = order.ExternalOrderId,
+            DedupKey = code + "-event",
+            ReceivedAt = At,
+            LastDeliveredAt = At,
+            PayloadJson = "{}",
+            NextAttemptAt = At,
+            OrderId = order.Id
+        });
+        await db.SaveChangesAsync(Ct);
+        db.ChangeTracker.Clear();
+        return new Seeded(connection.Id, order.Id);
+    }
+
+    private static string[] Counts(int each) =>
+    [
+        $"PlatformConnections={each}", $"SyncLogs={each}", $"IntegrationErrors={each}", $"ProviderWebhookEvents={each}",
+        $"Orders={each}", $"OrderItems={each}", $"OrderItemOptions={each}", $"PrintJobs={each}"
+    ];
+
+    private static async Task<string[]> CountsAsync(TenantDbContext db) =>
+    [
+        $"PlatformConnections={await db.PlatformConnections.CountAsync(Ct)}",
+        $"SyncLogs={await db.SyncLogs.CountAsync(Ct)}",
+        $"IntegrationErrors={await db.IntegrationErrors.CountAsync(Ct)}",
+        $"ProviderWebhookEvents={await db.ProviderWebhookEvents.CountAsync(Ct)}",
+        $"Orders={await db.Orders.CountAsync(Ct)}",
+        $"OrderItems={await db.OrderItems.CountAsync(Ct)}",
+        $"OrderItemOptions={await db.OrderItemOptions.CountAsync(Ct)}",
+        $"PrintJobs={await db.PrintJobs.CountAsync(Ct)}"
+    ];
+
+    private static Task<int> RowsOfValueTwoAsync(TenantDbContext db) =>
+        db.Database.SqlQuery<int>($"""
+            SELECT (SELECT COUNT(*) FROM [PlatformConnections] WHERE [Platform] = 2)
+                 + (SELECT COUNT(*) FROM [Orders] WHERE [Platform] = 2)
+                 + (SELECT COUNT(*) FROM [IntegrationErrors] WHERE [Platform] = 2)
+                 + (SELECT COUNT(*) FROM [ProviderWebhookEvents] WHERE [Platform] = 2) AS [Value]
+            """).SingleAsync(Ct);
+
+    /// <summary>Every column, index and foreign key of the database's tables, as text, sorted.</summary>
+    private static async Task<List<string>> SchemaAsync(TenantDbContext db)
+    {
+        // Catalog names have their own collation; DATABASE_DEFAULT lets them join the literal text.
+        var rows = await db.Database.SqlQuery<string>($"""
+            SELECT 'column|' + t.[name] COLLATE DATABASE_DEFAULT + '|' + c.[name] COLLATE DATABASE_DEFAULT + '|' + ty.[name] COLLATE DATABASE_DEFAULT
+                + '|' + CAST(c.[max_length] AS varchar(10)) + '|' + CAST(c.[is_nullable] AS varchar(1)) AS [Value]
+            FROM sys.columns c JOIN sys.tables t ON t.[object_id] = c.[object_id] JOIN sys.types ty ON ty.[user_type_id] = c.[user_type_id]
+            UNION ALL
+            SELECT 'index|' + t.[name] COLLATE DATABASE_DEFAULT + '|' + i.[name] COLLATE DATABASE_DEFAULT AS [Value]
+            FROM sys.indexes i JOIN sys.tables t ON t.[object_id] = i.[object_id] WHERE i.[name] IS NOT NULL
+            UNION ALL
+            SELECT 'foreignkey|' + OBJECT_NAME(f.[parent_object_id]) COLLATE DATABASE_DEFAULT + '|' + f.[name] COLLATE DATABASE_DEFAULT
+                + '|' + f.[delete_referential_action_desc] COLLATE DATABASE_DEFAULT AS [Value]
+            FROM sys.foreign_keys f
+            """).ToListAsync(Ct);
+        return rows.Order(StringComparer.Ordinal).ToList();
+    }
+}

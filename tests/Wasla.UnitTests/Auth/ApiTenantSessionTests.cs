@@ -663,7 +663,9 @@ public sealed class ApiTenantSessionTests : IAsyncLifetime
         using var api = ToApi(web);
         var before = CountConnections();
 
-        foreach (var platform in new[] { 0, 4 })
+        // 0 and 4 name no platform; neither does 2 since GetirYemek was removed, until WAS-304 gives it to Tıklagelsin
+        // and drops it from this list.
+        foreach (var platform in new[] { 0, 2, 4 })
         {
             var response = await PostJsonAsync(api, "/api/platform-connections",
                 new { platform, storeId = "STORE-2", apiKey = "fake-key", apiSecret = "fake-secret" });
