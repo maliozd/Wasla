@@ -1912,7 +1912,7 @@
     <value>Pasif</value>
   </data>
   <data name="Settings.AccountSettings.Title" xml:space="preserve">
-    <value>Hesap Ayarları</value>
+    <value>Hesap ayarları</value>
   </data>
   <data name="Settings.AccountSettings.Subtitle" xml:space="preserve">
     <value>Hesap ve profil ayarlarını yönetin.</value>
@@ -5721,5 +5721,89 @@
   </data>
   <data name="Settings.OrderSettings.SaveNote" xml:space="preserve">
     <value>Anahtarlar değiştirildiği anda kaydedilir; sonuç satırda kısa bir onayla görünür.</value>
+  </data>
+  <data name="Settings.AccountSettings.Sections" xml:space="preserve">
+    <value>Hesap ayarları bölümleri</value>
+  </data>
+  <data name="Settings.AccountSettings.Section.Profile" xml:space="preserve">
+    <value>Profil</value>
+  </data>
+  <data name="Settings.AccountSettings.Section.Preferences" xml:space="preserve">
+    <value>Tercihler</value>
+  </data>
+  <data name="Settings.AccountSettings.Section.Restaurant" xml:space="preserve">
+    <value>Restoran</value>
+  </data>
+  <data name="Settings.Profile.Title" xml:space="preserve">
+    <value>Profiliniz</value>
+  </data>
+  <data name="Settings.Profile.Description" xml:space="preserve">
+    <value>Panelde ve hesap e-postalarında görünen bilgileriniz.</value>
+  </data>
+  <data name="Settings.Profile.EmailHint" xml:space="preserve">
+    <value>E-posta adresiniz giriş için kullanılır; şu anda panelden değiştirilemez.</value>
+  </data>
+  <data name="Settings.Profile.LastLogin" xml:space="preserve">
+    <value>Son girişiniz</value>
+  </data>
+  <data name="Settings.Preferences.Title" xml:space="preserve">
+    <value>Tercihler</value>
+  </data>
+  <data name="Settings.Preferences.Description" xml:space="preserve">
+    <value>Dil, tema ve e-posta dili. Her satır ayarın nerede saklandığını gösterir.</value>
+  </data>
+  <data name="Settings.Scope.YourAccount" xml:space="preserve">
+    <value>Hesabınız</value>
+  </data>
+  <data name="Settings.Scope.ThisBrowser" xml:space="preserve">
+    <value>Bu tarayıcı</value>
+  </data>
+  <data name="Settings.PanelLanguage.Title" xml:space="preserve">
+    <value>Panel dili</value>
+  </data>
+  <data name="Settings.PanelLanguage.Description" xml:space="preserve">
+    <value>Menüler ve ekranlar bu dilde görünür. Kenar çubuğundaki dil seçimiyle aynı ayardır.</value>
+  </data>
+  <data name="Settings.Theme.Title" xml:space="preserve">
+    <value>Tema</value>
+  </data>
+  <data name="Settings.Theme.Description" xml:space="preserve">
+    <value>Aydınlık, karanlık ya da cihazınızın ayarını izleyen tema.</value>
+  </data>
+  <data name="Settings.Theme.Light" xml:space="preserve">
+    <value>Aydınlık</value>
+  </data>
+  <data name="Settings.Theme.Dark" xml:space="preserve">
+    <value>Karanlık</value>
+  </data>
+  <data name="Settings.Theme.System" xml:space="preserve">
+    <value>Cihaza uy</value>
+  </data>
+  <data name="Settings.Notifications.ManagedInOrderSettings" xml:space="preserve">
+    <value>Yeni sipariş sesi, tarayıcı bildirimi ve vurgu Sipariş ayarlarında yönetilir.</value>
+  </data>
+  <data name="Settings.Notifications.GoToOrderSettings" xml:space="preserve">
+    <value>Sipariş ayarlarına git</value>
+  </data>
+  <data name="Settings.Restaurant.Title" xml:space="preserve">
+    <value>Restoran</value>
+  </data>
+  <data name="Settings.Restaurant.Description" xml:space="preserve">
+    <value>Canlı Ekran'da görünen restoran kimliği. Yalnızca restoran sahibi değiştirebilir.</value>
+  </data>
+  <data name="Settings.Restaurant.Name.Title" xml:space="preserve">
+    <value>Restoran adı</value>
+  </data>
+  <data name="Settings.Restaurant.Name.Description" xml:space="preserve">
+    <value>Kayıtta verilen ad. Panelden değiştirilemez.</value>
+  </data>
+  <data name="Settings.RestaurantLogo.Add" xml:space="preserve">
+    <value>Logo yükle</value>
+  </data>
+  <data name="Settings.RestaurantLogo.RemoveConfirm.Title" xml:space="preserve">
+    <value>Logo kaldırılsın mı?</value>
+  </data>
+  <data name="Settings.RestaurantLogo.RemoveConfirm.Body" xml:space="preserve">
+    <value>Canlı Ekran başlığında logonun yerine mağaza simgesi görünür. Logoyu istediğiniz zaman yeniden yükleyebilirsiniz.</value>
   </data>
 </root>

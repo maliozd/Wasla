@@ -6148,4 +6148,88 @@
   <data name="Settings.OrderSettings.SaveNote" xml:space="preserve">
     <value>Переключатели сохраняются сразу после изменения; в строке появляется короткое подтверждение.</value>
   </data>
+  <data name="Settings.AccountSettings.Sections" xml:space="preserve">
+    <value>Разделы настроек учетной записи</value>
+  </data>
+  <data name="Settings.AccountSettings.Section.Profile" xml:space="preserve">
+    <value>Профиль</value>
+  </data>
+  <data name="Settings.AccountSettings.Section.Preferences" xml:space="preserve">
+    <value>Предпочтения</value>
+  </data>
+  <data name="Settings.AccountSettings.Section.Restaurant" xml:space="preserve">
+    <value>Ресторан</value>
+  </data>
+  <data name="Settings.Profile.Title" xml:space="preserve">
+    <value>Ваш профиль</value>
+  </data>
+  <data name="Settings.Profile.Description" xml:space="preserve">
+    <value>Ваши данные, которые видны в панели и в письмах учетной записи.</value>
+  </data>
+  <data name="Settings.Profile.EmailHint" xml:space="preserve">
+    <value>Адрес электронной почты используется для входа; сейчас его нельзя изменить в панели.</value>
+  </data>
+  <data name="Settings.Profile.LastLogin" xml:space="preserve">
+    <value>Ваш последний вход</value>
+  </data>
+  <data name="Settings.Preferences.Title" xml:space="preserve">
+    <value>Предпочтения</value>
+  </data>
+  <data name="Settings.Preferences.Description" xml:space="preserve">
+    <value>Язык, тема и язык писем. В каждой строке указано, где хранится настройка.</value>
+  </data>
+  <data name="Settings.Scope.YourAccount" xml:space="preserve">
+    <value>Ваша учетная запись</value>
+  </data>
+  <data name="Settings.Scope.ThisBrowser" xml:space="preserve">
+    <value>Этот браузер</value>
+  </data>
+  <data name="Settings.PanelLanguage.Title" xml:space="preserve">
+    <value>Язык панели</value>
+  </data>
+  <data name="Settings.PanelLanguage.Description" xml:space="preserve">
+    <value>Меню и экраны отображаются на этом языке. Это та же настройка, что и выбор языка на боковой панели.</value>
+  </data>
+  <data name="Settings.Theme.Title" xml:space="preserve">
+    <value>Тема</value>
+  </data>
+  <data name="Settings.Theme.Description" xml:space="preserve">
+    <value>Светлая, темная или тема, которая следует настройке вашего устройства.</value>
+  </data>
+  <data name="Settings.Theme.Light" xml:space="preserve">
+    <value>Светлая</value>
+  </data>
+  <data name="Settings.Theme.Dark" xml:space="preserve">
+    <value>Темная</value>
+  </data>
+  <data name="Settings.Theme.System" xml:space="preserve">
+    <value>Как на устройстве</value>
+  </data>
+  <data name="Settings.Notifications.ManagedInOrderSettings" xml:space="preserve">
+    <value>Звук нового заказа, уведомления браузера и подсветка настраиваются в настройках заказа.</value>
+  </data>
+  <data name="Settings.Notifications.GoToOrderSettings" xml:space="preserve">
+    <value>Перейти к настройкам заказа</value>
+  </data>
+  <data name="Settings.Restaurant.Title" xml:space="preserve">
+    <value>Ресторан</value>
+  </data>
+  <data name="Settings.Restaurant.Description" xml:space="preserve">
+    <value>Данные ресторана, которые видны на экране «Живой экран». Изменить их может только владелец ресторана.</value>
+  </data>
+  <data name="Settings.Restaurant.Name.Title" xml:space="preserve">
+    <value>Название ресторана</value>
+  </data>
+  <data name="Settings.Restaurant.Name.Description" xml:space="preserve">
+    <value>Название, указанное при регистрации. Его нельзя изменить в панели.</value>
+  </data>
+  <data name="Settings.RestaurantLogo.Add" xml:space="preserve">
+    <value>Загрузить логотип</value>
+  </data>
+  <data name="Settings.RestaurantLogo.RemoveConfirm.Title" xml:space="preserve">
+    <value>Удалить логотип?</value>
+  </data>
+  <data name="Settings.RestaurantLogo.RemoveConfirm.Body" xml:space="preserve">
+    <value>В заголовке экрана «Живой экран» вместо логотипа будет показан значок магазина. Логотип можно загрузить снова в любое время.</value>
+  </data>
 </root>

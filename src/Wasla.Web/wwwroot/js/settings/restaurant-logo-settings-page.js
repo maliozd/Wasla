@@ -4,6 +4,9 @@
  * the content again on save; this only saves a round trip. The input is deliberately not `required`: the
  * browser's own bubble would speak the browser's language, and the field would be announced as invalid
  * before anyone touched it.
+ *
+ * At rest the row offers "Replace logo" (the file input's label) and "Remove logo" (WAS-301). A previewed file
+ * brings "Save logo" and "Cancel" in place of "Remove logo"; Cancel drops the file and the preview.
  */
 (function () {
     'use strict';
@@ -14,6 +17,16 @@
     var mark = document.querySelector('.wasla-restaurant-logo-settings [data-restaurant-logo-mark]');
     var caption = document.querySelector('.wasla-restaurant-logo-settings [data-logo-preview-caption]');
     if (!form || !input || !error || !mark) return;
+
+    var save = form.querySelector('[data-logo-save]');
+    var cancel = form.querySelector('[data-logo-cancel]');
+    var remove = form.querySelector('[data-logo-remove]');
+
+    function setPending(pending) {
+        if (save) save.hidden = !pending;
+        if (cancel) cancel.hidden = !pending;
+        if (remove) remove.hidden = pending;
+    }
 
     var maxBytes = parseInt(form.dataset.maxBytes || '0', 10);
     var acceptedTypes = (form.dataset.acceptedTypes || '').split(',');
@@ -37,6 +50,7 @@
         mark.innerHTML = initialMarkup;
         mark.className = initialClass;
         if (caption) caption.textContent = initialCaption;
+        setPending(false);
     }
 
     function validate(file) {
@@ -59,6 +73,16 @@
         mark.appendChild(img);
         mark.classList.add('wasla-restaurant-logo-frame--logo');
         if (caption) caption.textContent = form.dataset.messagePreview || '';
+        setPending(true);
+    }
+
+    if (cancel) {
+        cancel.addEventListener('click', function () {
+            input.value = '';
+            setError('');
+            restorePreview();
+            input.focus();
+        });
     }
 
     input.addEventListener('change', function () {
@@ -84,6 +108,39 @@
 
     window.addEventListener('pagehide', function () {
         if (previewUrl) URL.revokeObjectURL(previewUrl);
+    });
+})();
+
+/**
+ * Account settings: removing the logo asks first, in the page's shared confirm dialog (WAS-301). Only "Remove logo"
+ * in the dialog submits; Cancel, Escape and the backdrop send nothing. Without the dialog nothing is sent.
+ */
+(function () {
+    'use strict';
+
+    var form = document.getElementById('restaurantLogoRemoveForm');
+    if (!form) return;
+    var asking = false;
+
+    form.addEventListener('submit', function (event) {
+        event.preventDefault();
+        if (asking) return;
+        var trigger = event.submitter || document.querySelector('[data-logo-remove]');
+        if (!window.WaslaConfirm || typeof window.WaslaConfirm.ask !== 'function') return;
+        asking = true;
+        window.WaslaConfirm.ask({
+            title: form.dataset.confirmTitle,
+            body: form.dataset.confirmBody,
+            confirmLabel: form.dataset.confirmLabel,
+            confirmClass: 'btn-danger',
+            trigger: trigger
+        }).then(function (confirmed) {
+            asking = false;
+            // form.submit() sends without another submit event, so this handler does not ask again.
+            if (confirmed) form.submit();
+        }, function () {
+            asking = false;
+        });
     });
 })();
 

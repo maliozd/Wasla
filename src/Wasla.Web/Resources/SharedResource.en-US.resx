@@ -1912,7 +1912,7 @@
     <value>Passive</value>
   </data>
   <data name="Settings.AccountSettings.Title" xml:space="preserve">
-    <value>Account Settings</value>
+    <value>Account settings</value>
   </data>
   <data name="Settings.AccountSettings.Subtitle" xml:space="preserve">
     <value>Manage account and profile settings.</value>
@@ -5721,5 +5721,89 @@
   </data>
   <data name="Settings.OrderSettings.SaveNote" xml:space="preserve">
     <value>Switches are saved as soon as you change them; a short confirmation appears in the row.</value>
+  </data>
+  <data name="Settings.AccountSettings.Sections" xml:space="preserve">
+    <value>Account settings sections</value>
+  </data>
+  <data name="Settings.AccountSettings.Section.Profile" xml:space="preserve">
+    <value>Profile</value>
+  </data>
+  <data name="Settings.AccountSettings.Section.Preferences" xml:space="preserve">
+    <value>Preferences</value>
+  </data>
+  <data name="Settings.AccountSettings.Section.Restaurant" xml:space="preserve">
+    <value>Restaurant</value>
+  </data>
+  <data name="Settings.Profile.Title" xml:space="preserve">
+    <value>Your profile</value>
+  </data>
+  <data name="Settings.Profile.Description" xml:space="preserve">
+    <value>Your details as shown in the panel and in account emails.</value>
+  </data>
+  <data name="Settings.Profile.EmailHint" xml:space="preserve">
+    <value>Your email address is used to sign in; it cannot be changed from the panel at the moment.</value>
+  </data>
+  <data name="Settings.Profile.LastLogin" xml:space="preserve">
+    <value>Your last sign-in</value>
+  </data>
+  <data name="Settings.Preferences.Title" xml:space="preserve">
+    <value>Preferences</value>
+  </data>
+  <data name="Settings.Preferences.Description" xml:space="preserve">
+    <value>Language, theme and email language. Each row shows where the setting is kept.</value>
+  </data>
+  <data name="Settings.Scope.YourAccount" xml:space="preserve">
+    <value>Your account</value>
+  </data>
+  <data name="Settings.Scope.ThisBrowser" xml:space="preserve">
+    <value>This browser</value>
+  </data>
+  <data name="Settings.PanelLanguage.Title" xml:space="preserve">
+    <value>Panel language</value>
+  </data>
+  <data name="Settings.PanelLanguage.Description" xml:space="preserve">
+    <value>Menus and screens appear in this language. It is the same setting as the language choice in the sidebar.</value>
+  </data>
+  <data name="Settings.Theme.Title" xml:space="preserve">
+    <value>Theme</value>
+  </data>
+  <data name="Settings.Theme.Description" xml:space="preserve">
+    <value>Light, dark, or a theme that follows your device's setting.</value>
+  </data>
+  <data name="Settings.Theme.Light" xml:space="preserve">
+    <value>Light</value>
+  </data>
+  <data name="Settings.Theme.Dark" xml:space="preserve">
+    <value>Dark</value>
+  </data>
+  <data name="Settings.Theme.System" xml:space="preserve">
+    <value>Match device</value>
+  </data>
+  <data name="Settings.Notifications.ManagedInOrderSettings" xml:space="preserve">
+    <value>The new-order sound, browser notifications and highlight are managed in Order settings.</value>
+  </data>
+  <data name="Settings.Notifications.GoToOrderSettings" xml:space="preserve">
+    <value>Go to Order settings</value>
+  </data>
+  <data name="Settings.Restaurant.Title" xml:space="preserve">
+    <value>Restaurant</value>
+  </data>
+  <data name="Settings.Restaurant.Description" xml:space="preserve">
+    <value>The restaurant identity shown on the Live Screen. Only the restaurant owner can change it.</value>
+  </data>
+  <data name="Settings.Restaurant.Name.Title" xml:space="preserve">
+    <value>Restaurant name</value>
+  </data>
+  <data name="Settings.Restaurant.Name.Description" xml:space="preserve">
+    <value>The name given at signup. It cannot be changed from the panel.</value>
+  </data>
+  <data name="Settings.RestaurantLogo.Add" xml:space="preserve">
+    <value>Upload logo</value>
+  </data>
+  <data name="Settings.RestaurantLogo.RemoveConfirm.Title" xml:space="preserve">
+    <value>Remove the logo?</value>
+  </data>
+  <data name="Settings.RestaurantLogo.RemoveConfirm.Body" xml:space="preserve">
+    <value>The Live Screen header shows the storefront icon instead of the logo. You can upload a logo again at any time.</value>
   </data>
 </root>

@@ -11,13 +11,7 @@
     var path = Context.Request.Path.Value ?? "/";
     var helpActive = path.Equals("/help", StringComparison.OrdinalIgnoreCase) || path.StartsWith("/help/", StringComparison.OrdinalIgnoreCase);
     var returnUrl = (Context.Request.Path.Value ?? "/") + (Context.Request.QueryString.HasValue ? Context.Request.QueryString.Value : "");
-    var culture = CultureInfo.CurrentUICulture?.Name ?? "tr-TR";
-    var isRtl = culture.StartsWith("ar", StringComparison.OrdinalIgnoreCase);
-    var currentLangLabel = culture.StartsWith("en", StringComparison.OrdinalIgnoreCase)
-        ? "English"
-        : (culture.StartsWith("ru", StringComparison.OrdinalIgnoreCase)
-            ? "Русский"
-            : (isRtl ? "العربية" : "Türkçe"));
+    var currentLangLabel = PanelLanguageChoices.Current(CultureInfo.CurrentUICulture).Name;
     var userName = User?.Identity?.IsAuthenticated == true
         ? (User.FindFirstValue(ClaimTypes.Name) ?? L["Layout.User"].Value)
         : L["Layout.Guest"].Value;
@@ -47,18 +41,12 @@
                 <span class="wasla-sidebar-action-label nav-text">@currentLangLabel</span>
             </button>
             <ul class="dropdown-menu wasla-sidebar-dropdown-menu wasla-sidebar-lang-menu w-100 mb-1">
+                @foreach (var language in PanelLanguageChoices.All)
+                {
                 <li>
-                    <a class="dropdown-item" asp-controller="Culture" asp-action="Set" asp-route-culture="tr-TR" asp-route-returnUrl="@returnUrl">Türkçe</a>
+                    <a class="dropdown-item" asp-controller="Culture" asp-action="Set" asp-route-culture="@language.Culture" asp-route-returnUrl="@returnUrl">@language.Name</a>
                 </li>
-                <li>
-                    <a class="dropdown-item" asp-controller="Culture" asp-action="Set" asp-route-culture="en-US" asp-route-returnUrl="@returnUrl">English</a>
-                </li>
-                <li>
-                    <a class="dropdown-item" asp-controller="Culture" asp-action="Set" asp-route-culture="ar-SA" asp-route-returnUrl="@returnUrl">العربية</a>
-                </li>
-                <li>
-                    <a class="dropdown-item" asp-controller="Culture" asp-action="Set" asp-route-culture="ru-RU" asp-route-returnUrl="@returnUrl">Русский</a>
-                </li>
+                }
             </ul>
         </div>
         <button type="button" class="wasla-sidebar-icon-btn wasla-theme-toggle flex-shrink-0"

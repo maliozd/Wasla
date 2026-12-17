@@ -5722,4 +5722,88 @@
   <data name="Settings.OrderSettings.SaveNote" xml:space="preserve">
     <value>تُحفظ المفاتيح فور تغييرها، ويظهر تأكيد قصير في السطر نفسه.</value>
   </data>
+  <data name="Settings.AccountSettings.Sections" xml:space="preserve">
+    <value>أقسام إعدادات الحساب</value>
+  </data>
+  <data name="Settings.AccountSettings.Section.Profile" xml:space="preserve">
+    <value>الملف الشخصي</value>
+  </data>
+  <data name="Settings.AccountSettings.Section.Preferences" xml:space="preserve">
+    <value>التفضيلات</value>
+  </data>
+  <data name="Settings.AccountSettings.Section.Restaurant" xml:space="preserve">
+    <value>المطعم</value>
+  </data>
+  <data name="Settings.Profile.Title" xml:space="preserve">
+    <value>ملفك الشخصي</value>
+  </data>
+  <data name="Settings.Profile.Description" xml:space="preserve">
+    <value>بياناتك كما تظهر في اللوحة وفي رسائل البريد الإلكتروني الخاصة بالحساب.</value>
+  </data>
+  <data name="Settings.Profile.EmailHint" xml:space="preserve">
+    <value>يُستخدم بريدك الإلكتروني لتسجيل الدخول، ولا يمكن تغييره من اللوحة حاليًا.</value>
+  </data>
+  <data name="Settings.Profile.LastLogin" xml:space="preserve">
+    <value>آخر تسجيل دخول لك</value>
+  </data>
+  <data name="Settings.Preferences.Title" xml:space="preserve">
+    <value>التفضيلات</value>
+  </data>
+  <data name="Settings.Preferences.Description" xml:space="preserve">
+    <value>اللغة والمظهر ولغة البريد الإلكتروني. يوضح كل صف مكان حفظ الإعداد.</value>
+  </data>
+  <data name="Settings.Scope.YourAccount" xml:space="preserve">
+    <value>حسابك</value>
+  </data>
+  <data name="Settings.Scope.ThisBrowser" xml:space="preserve">
+    <value>هذا المتصفح</value>
+  </data>
+  <data name="Settings.PanelLanguage.Title" xml:space="preserve">
+    <value>لغة اللوحة</value>
+  </data>
+  <data name="Settings.PanelLanguage.Description" xml:space="preserve">
+    <value>تظهر القوائم والشاشات بهذه اللغة. وهو الإعداد نفسه لاختيار اللغة في الشريط الجانبي.</value>
+  </data>
+  <data name="Settings.Theme.Title" xml:space="preserve">
+    <value>المظهر</value>
+  </data>
+  <data name="Settings.Theme.Description" xml:space="preserve">
+    <value>مظهر فاتح أو داكن أو مظهر يتبع إعداد جهازك.</value>
+  </data>
+  <data name="Settings.Theme.Light" xml:space="preserve">
+    <value>فاتح</value>
+  </data>
+  <data name="Settings.Theme.Dark" xml:space="preserve">
+    <value>داكن</value>
+  </data>
+  <data name="Settings.Theme.System" xml:space="preserve">
+    <value>حسب الجهاز</value>
+  </data>
+  <data name="Settings.Notifications.ManagedInOrderSettings" xml:space="preserve">
+    <value>تُدار نغمة الطلب الجديد وإشعارات المتصفح والتمييز من إعدادات الطلبات.</value>
+  </data>
+  <data name="Settings.Notifications.GoToOrderSettings" xml:space="preserve">
+    <value>الانتقال إلى إعدادات الطلبات</value>
+  </data>
+  <data name="Settings.Restaurant.Title" xml:space="preserve">
+    <value>المطعم</value>
+  </data>
+  <data name="Settings.Restaurant.Description" xml:space="preserve">
+    <value>هوية المطعم كما تظهر على الشاشة المباشرة. يمكن لمالك المطعم فقط تغييرها.</value>
+  </data>
+  <data name="Settings.Restaurant.Name.Title" xml:space="preserve">
+    <value>اسم المطعم</value>
+  </data>
+  <data name="Settings.Restaurant.Name.Description" xml:space="preserve">
+    <value>الاسم الذي أُدخل عند التسجيل. لا يمكن تغييره من اللوحة.</value>
+  </data>
+  <data name="Settings.RestaurantLogo.Add" xml:space="preserve">
+    <value>تحميل شعار</value>
+  </data>
+  <data name="Settings.RestaurantLogo.RemoveConfirm.Title" xml:space="preserve">
+    <value>هل تريد إزالة الشعار؟</value>
+  </data>
+  <data name="Settings.RestaurantLogo.RemoveConfirm.Body" xml:space="preserve">
+    <value>ستظهر أيقونة المتجر بدل الشعار في رأس الشاشة المباشرة. يمكنك تحميل شعار مرة أخرى في أي وقت.</value>
+  </data>
 </root>

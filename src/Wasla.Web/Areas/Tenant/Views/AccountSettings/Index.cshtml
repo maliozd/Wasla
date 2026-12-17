@@ -9,182 +9,359 @@
     ViewData["Title"] = L["Settings.AccountSettings.Title"];
     var maxMegabytes = (RestaurantLogoImage.MaxBytes / (1024 * 1024)).ToString(CultureInfo.CurrentCulture);
     var maxDimension = RestaurantLogoImage.MaxDimension.ToString(CultureInfo.CurrentCulture);
+    var panelLanguage = PanelLanguageChoices.Current(CultureInfo.CurrentUICulture);
+    const string returnUrl = "/settings/account";
 }
 
-<div class="wasla-account-settings-page">
+@*
+    Account settings (WAS-301, Figma "Ayarlar · Sipariş ve hesap ayarları" 2749:7; desktop 2751:522 and 2752:1010, phone
+    2753:1149, Arabic 2753:1525): the signed-in user's own profile and preferences, then the Restaurant section for the
+    Owner. The same one-column groups as Order settings. On phones a strip of section links stays under the top bar.
+    The page posts to the existing endpoints; the panel language and the theme stay browser settings.
+*@
+<div class="wasla-account-settings-page wasla-settings-page">
+    <nav class="wasla-settings-sections" aria-label="@L["Settings.AccountSettings.Sections"]" data-settings-sections>
+        <a class="wasla-settings-sections__link" href="#profile" aria-current="true">@L["Settings.AccountSettings.Section.Profile"]</a>
+        <a class="wasla-settings-sections__link" href="#preferences">@L["Settings.AccountSettings.Section.Preferences"]</a>
+        @if (Model.CanManageRestaurant)
+        {
+            <a class="wasla-settings-sections__link" href="#restaurant">@L["Settings.AccountSettings.Section.Restaurant"]</a>
+        }
+    </nav>
+
     @await Html.PartialAsync("_TenantPageHeader", new TenantPageHeaderModel
     {
         Title = L["Settings.AccountSettings.Title"].Value,
         Subtitle = L["Settings.AccountSettings.Subtitle"].Value
     })
 
-    <section class="card wasla-card wasla-restaurant-logo-settings" aria-labelledby="restaurantLogoTitle">
-        <div class="card-body py-4">
-            <h2 id="restaurantLogoTitle" class="h5 mb-1">@L["Settings.RestaurantLogo.Title"]</h2>
-            <p class="text-muted mb-4">@L["Settings.RestaurantLogo.Description"]</p>
+    <section class="wasla-settings-group" id="profile" aria-labelledby="profileGroupTitle" data-settings-section>
+        <div class="wasla-settings-group__header">
+            <h2 class="wasla-settings-group__title" id="profileGroupTitle">@L["Settings.Profile.Title"]</h2>
+            <p class="wasla-settings-group__description">@L["Settings.Profile.Description"]</p>
+            <span class="wasla-settings-scope"><i class="bi bi-person-circle" aria-hidden="true"></i>@L["Settings.Scope.OnlyYou"]</span>
+        </div>
 
-            <div class="wasla-restaurant-logo-settings__body">
-                <figure class="wasla-restaurant-logo-settings__preview mb-0">
-                    @* The storefront icon is what the Live Screen shows without a logo, or when the logo cannot be loaded. *@
-                    <span class="wasla-restaurant-logo-frame @(Model.HasRestaurantLogo ? "wasla-restaurant-logo-frame--logo" : "")" data-restaurant-logo-mark>
-                        @if (Model.HasRestaurantLogo)
-                        {
-                            <img class="wasla-restaurant-logo-frame__image" src="@Model.RestaurantLogoUrl" alt="@L["Settings.RestaurantLogo.CurrentAlt"]" data-restaurant-logo />
-                        }
-                        <i class="bi bi-shop" aria-hidden="true" data-restaurant-logo-fallback hidden="@(Model.HasRestaurantLogo ? "hidden" : null)"></i>
-                    </span>
-                    <figcaption class="small text-muted mt-2" data-logo-preview-caption>
-                        @(Model.HasRestaurantLogo ? L["Settings.RestaurantLogo.Current"] : L["Settings.RestaurantLogo.None"])
-                    </figcaption>
-                </figure>
-
-                <div class="wasla-restaurant-logo-settings__controls">
-                    <form method="post"
-                          asp-area="Tenant"
-                          asp-controller="AccountSettings"
-                          asp-action="UploadLogo"
-                          enctype="multipart/form-data"
-                          id="restaurantLogoUploadForm"
-                          data-max-bytes="@RestaurantLogoImage.MaxBytes"
-                          data-accepted-types="@string.Join(",", RestaurantLogoImage.ContentTypes)"
-                          data-message-too-large="@L["Settings.RestaurantLogo.Error.TooLarge", maxMegabytes]"
-                          data-message-unsupported="@L["Settings.RestaurantLogo.Error.UnsupportedFormat"]"
-                          data-message-required="@L["Settings.RestaurantLogo.Error.Required"]"
-                          data-message-preview="@L["Settings.RestaurantLogo.Preview"]"
-                          data-preview-alt="@L["Settings.RestaurantLogo.PreviewAlt"]">
-                        @Html.AntiForgeryToken()
-                        <label for="restaurantLogoFile" class="form-label">
-                            @(Model.HasRestaurantLogo ? L["Settings.RestaurantLogo.ChooseReplacement"] : L["Settings.RestaurantLogo.ChooseFile"])
-                        </label>
-                        <input type="file"
-                               class="form-control"
-                               id="restaurantLogoFile"
-                               name="logo"
-                               accept="@string.Join(",", RestaurantLogoImage.ContentTypes)"
-                               aria-describedby="restaurantLogoHelp restaurantLogoClientError" />
-                        <div id="restaurantLogoHelp" class="form-text">@L["Settings.RestaurantLogo.Requirements", maxMegabytes, maxDimension]</div>
-                        <div id="restaurantLogoClientError" class="invalid-feedback d-block" role="alert" hidden></div>
-                        <button type="submit" class="btn btn-primary mt-3" id="restaurantLogoSubmit">
-                            @(Model.HasRestaurantLogo ? L["Settings.RestaurantLogo.Replace"] : L["Settings.RestaurantLogo.Upload"])
-                        </button>
-                    </form>
-
-                    @if (Model.HasRestaurantLogo)
-                    {
-                        <form method="post"
-                              asp-area="Tenant"
-                              asp-controller="AccountSettings"
-                              asp-action="RemoveLogo"
-                              class="mt-3"
-                              id="restaurantLogoRemoveForm">
-                            @Html.AntiForgeryToken()
-                            <button type="submit" class="btn btn-outline-danger">
-                                <i class="bi bi-trash me-1" aria-hidden="true"></i>@L["Settings.RestaurantLogo.Remove"]
-                            </button>
-                        </form>
-                    }
+        <div class="wasla-settings-panel">
+            <div class="wasla-settings-row wasla-account-profile">
+                <div class="wasla-account-profile__identity">
+                    <span class="wasla-account-avatar" aria-hidden="true">@Model.Initials</span>
+                    <div class="wasla-account-profile__who">
+                        <p class="wasla-account-profile__name-line">
+                            <span class="wasla-account-profile__name" data-profile-name>@Model.FullName</span>
+                            <span class="wasla-account-role"><span class="visually-hidden">@L["TenantUsers.Role"]: </span>@L[$"TenantUsers.Role.{Model.Role}"]</span>
+                        </p>
+                        <p class="wasla-account-profile__email"><span dir="ltr" data-profile-email>@Model.Email</span></p>
+                        <p class="wasla-settings-row__hint">@L["Settings.Profile.EmailHint"]</p>
+                    </div>
+                </div>
+                <div class="wasla-account-profile__last-login">
+                    <p class="wasla-account-profile__last-login-label">@L["Settings.Profile.LastLogin"]</p>
+                    <p class="wasla-account-profile__last-login-value" data-profile-last-login>
+                        <i class="bi bi-clock-history" aria-hidden="true"></i>
+                        <span><partial name="~/Areas/Tenant/Views/TenantUsers/_LastLogin.cshtml" model="Model.LastLoginAt" /></span>
+                    </p>
                 </div>
             </div>
-
-            @if (Model.HasRestaurantLogo)
-            {
-                var selectedClass = RestaurantLogoBackgrounds.CssClass(Model.RestaurantLogoBackground);
-                <hr class="my-4" />
-                <form method="post"
-                      asp-area="Tenant"
-                      asp-controller="AccountSettings"
-                      asp-action="SetLogoBackground"
-                      id="restaurantLogoBackgroundForm"
-                      class="wasla-logo-background-settings"
-                      aria-labelledby="restaurantLogoBackgroundTitle">
-                    @Html.AntiForgeryToken()
-                    <h3 id="restaurantLogoBackgroundTitle" class="h6 mb-1">@L["Settings.RestaurantLogo.Background.Title"]</h3>
-                    <p class="text-muted small mb-3">@L["Settings.RestaurantLogo.Background.Description"]</p>
-
-                    @* The Live Screen header in each theme, with the same markup and classes; the page script swaps the
-                       wasla-logo-bg--* class on both as soon as another option is picked. *@
-                    <div class="wasla-logo-theme-previews mb-3" data-logo-background-previews>
-                        @foreach (var previewTheme in new[] { "light", "dark" })
-                        {
-                            <figure class="wasla-logo-theme-preview">
-                                <div class="wasla-logo-theme-preview__header" data-bs-theme="@previewTheme" data-logo-preview-theme="@previewTheme">
-                                    <span class="wasla-live-display-identity__mark wasla-live-display-identity__mark--logo @selectedClass" aria-hidden="true" data-restaurant-logo-mark data-logo-background-target>
-                                        <img class="wasla-live-display-identity__logo" src="@Model.RestaurantLogoUrl" alt="" width="48" height="48" data-restaurant-logo />
-                                        <i class="bi bi-shop" data-restaurant-logo-fallback hidden></i>
-                                    </span>
-                                    <span class="wasla-logo-theme-preview__name">@Model.RestaurantName</span>
-                                </div>
-                                <figcaption class="small text-muted mt-1">
-                                    @(previewTheme == "light" ? L["Settings.RestaurantLogo.Background.PreviewLight"] : L["Settings.RestaurantLogo.Background.PreviewDark"])
-                                </figcaption>
-                            </figure>
-                        }
-                    </div>
-
-                    <fieldset class="wasla-logo-background-options">
-                        <legend class="visually-hidden">@L["Settings.RestaurantLogo.Background.Title"]</legend>
-                        @foreach (var option in RestaurantLogoBackgrounds.All)
-                        {
-                            var id = "restaurantLogoBackground-" + option.Token;
-                            <div class="form-check">
-                                <input class="form-check-input"
-                                       type="radio"
-                                       name="background"
-                                       id="@id"
-                                       value="@option.Token"
-                                       aria-describedby="@(id)-description"
-                                       checked="@(option.Value == Model.RestaurantLogoBackground)" />
-                                <label class="form-check-label fw-semibold" for="@id">
-                                    @L[option.LabelKey]
-                                    @if (option.Recommended)
-                                    {
-                                        <span class="badge text-bg-success ms-1">@L["Settings.RestaurantLogo.Background.Recommended"]</span>
-                                    }
-                                </label>
-                                <div id="@(id)-description" class="form-text mt-0">@L[option.DescriptionKey]</div>
-                            </div>
-                        }
-                    </fieldset>
-
-                    <button type="submit" class="btn btn-primary mt-2">@L["Settings.RestaurantLogo.Background.Save"]</button>
-                </form>
-            }
         </div>
     </section>
 
-    <section class="card wasla-card wasla-email-language-settings mt-4" aria-labelledby="emailLanguageTitle">
-        <div class="card-body py-4">
-            <h2 id="emailLanguageTitle" class="h5 mb-1">@L["Settings.EmailLanguage.Title"]</h2>
-            <p id="emailLanguageDescription" class="text-muted mb-4">@L["Settings.EmailLanguage.Description"]</p>
+    <section class="wasla-settings-group" id="preferences" aria-labelledby="preferencesGroupTitle" data-settings-section>
+        <div class="wasla-settings-group__header">
+            <h2 class="wasla-settings-group__title" id="preferencesGroupTitle">@L["Settings.Preferences.Title"]</h2>
+            <p class="wasla-settings-group__description">@L["Settings.Preferences.Description"]</p>
+        </div>
 
+        <div class="wasla-settings-panel">
+            @* The signed-in user's own email language (WAS-300), saved on their account. *@
             <form method="post"
                   asp-area="Tenant"
                   asp-controller="AccountSettings"
                   asp-action="SetEmailLanguage"
                   id="emailLanguageForm"
-                  class="wasla-email-language-settings__form">
+                  class="wasla-settings-row wasla-email-language-settings">
                 @Html.AntiForgeryToken()
-                <label for="emailLanguage" class="form-label">@L["Settings.EmailLanguage.Label"]</label>
-                <select class="form-select"
-                        id="emailLanguage"
-                        name="emailLanguage"
-                        aria-describedby="emailLanguageDescription@(Model.HasSavedEmailLanguage ? "" : " emailLanguageNotSaved")">
-                    @foreach (var choice in EmailLanguageChoices.All)
+                <div class="wasla-settings-row__text">
+                    <h3 class="wasla-settings-row__title" id="emailLanguageTitle">@L["Settings.EmailLanguage.Title"]</h3>
+                    <p class="wasla-settings-row__description" id="emailLanguageDescription">@L["Settings.EmailLanguage.Description"]</p>
+                    @if (!Model.HasSavedEmailLanguage)
                     {
-                        <option value="@choice.Code" lang="@choice.Code" selected="@(choice.Value == Model.EmailLanguage)">@choice.Name</option>
+                        <p id="emailLanguageNotSaved" class="wasla-settings-row__hint">@L["Settings.EmailLanguage.NotSaved"]</p>
                     }
-                </select>
-                @if (!Model.HasSavedEmailLanguage)
-                {
-                    <div id="emailLanguageNotSaved" class="form-text">@L["Settings.EmailLanguage.NotSaved"]</div>
-                }
-                <button type="submit" class="btn btn-primary mt-3">@L["Common.Save"]</button>
+                    <span class="wasla-settings-scope"><i class="bi bi-person-circle" aria-hidden="true"></i>@L["Settings.Scope.YourAccount"]</span>
+                </div>
+                <div class="wasla-settings-row__control">
+                    <select class="form-select wasla-settings-select"
+                            id="emailLanguage"
+                            name="emailLanguage"
+                            aria-labelledby="emailLanguageTitle"
+                            aria-describedby="emailLanguageDescription@(Model.HasSavedEmailLanguage ? "" : " emailLanguageNotSaved")">
+                        @foreach (var choice in EmailLanguageChoices.All)
+                        {
+                            <option value="@choice.Code" lang="@choice.Code" selected="@(choice.Value == Model.EmailLanguage)">@choice.Name</option>
+                        }
+                    </select>
+                    <button type="submit" class="btn btn-primary wasla-settings-primary">@L["Common.Save"]</button>
+                </div>
             </form>
+
+            @* The same culture cookie as the sidebar's language menu: each language is a link that sets it and comes back
+               here. Links, not a select that navigates on change, so arrow keys never leave the page. *@
+            <div class="wasla-settings-row">
+                <div class="wasla-settings-row__text">
+                    <h3 class="wasla-settings-row__title" id="panelLanguageTitle">@L["Settings.PanelLanguage.Title"]</h3>
+                    <p class="wasla-settings-row__description" id="panelLanguageDescription">@L["Settings.PanelLanguage.Description"]</p>
+                    <span class="wasla-settings-scope"><i class="bi bi-display" aria-hidden="true"></i>@L["Settings.Scope.ThisBrowser"]</span>
+                </div>
+                <div class="wasla-settings-row__control">
+                    <div class="dropdown wasla-settings-menu">
+                        <button type="button"
+                                class="form-select wasla-settings-select wasla-settings-menu__toggle"
+                                id="panelLanguageToggle"
+                                data-bs-toggle="dropdown"
+                                aria-expanded="false"
+                                aria-labelledby="panelLanguageTitle panelLanguageToggle"
+                                aria-describedby="panelLanguageDescription">
+                            <span lang="@panelLanguage.Code">@panelLanguage.Name</span>
+                        </button>
+                        <ul class="dropdown-menu wasla-settings-menu__list" aria-labelledby="panelLanguageTitle">
+                            @foreach (var language in PanelLanguageChoices.All)
+                            {
+                                var current = language == panelLanguage;
+                                <li>
+                                    <a class="dropdown-item wasla-settings-menu__item @(current ? "is-current" : "")"
+                                       lang="@language.Code"
+                                       aria-current="@(current ? "true" : null)"
+                                       asp-controller="Culture" asp-action="Set" asp-area="" asp-route-culture="@language.Culture" asp-route-returnUrl="@returnUrl">
+                                        <span>@language.Name</span>
+                                        @if (current)
+                                        {
+                                            <i class="bi bi-check2" aria-hidden="true"></i>
+                                        }
+                                    </a>
+                                </li>
+                            }
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            @* Kept in this browser by theme-preference.js, like the sidebar's theme button. The page script checks the
+               current choice and applies a new one at once. *@
+            <div class="wasla-settings-row">
+                <div class="wasla-settings-row__text">
+                    <h3 class="wasla-settings-row__title" id="themeTitle">@L["Settings.Theme.Title"]</h3>
+                    <p class="wasla-settings-row__description" id="themeDescription">@L["Settings.Theme.Description"]</p>
+                    <span class="wasla-settings-scope"><i class="bi bi-display" aria-hidden="true"></i>@L["Settings.Scope.ThisBrowser"]</span>
+                </div>
+                <div class="wasla-settings-row__control">
+                    <div class="wasla-settings-segmented" role="radiogroup" aria-labelledby="themeTitle" aria-describedby="themeDescription" data-theme-choice>
+                        <input type="radio" class="btn-check" name="themeChoice" id="themeChoiceLight" value="light" autocomplete="off" />
+                        <label class="wasla-settings-segmented__option" for="themeChoiceLight"><i class="bi bi-sun" aria-hidden="true"></i>@L["Settings.Theme.Light"]</label>
+                        <input type="radio" class="btn-check" name="themeChoice" id="themeChoiceDark" value="dark" autocomplete="off" />
+                        <label class="wasla-settings-segmented__option" for="themeChoiceDark"><i class="bi bi-moon-stars" aria-hidden="true"></i>@L["Settings.Theme.Dark"]</label>
+                        <input type="radio" class="btn-check" name="themeChoice" id="themeChoiceSystem" value="system" autocomplete="off" />
+                        <label class="wasla-settings-segmented__option" for="themeChoiceSystem"><i class="bi bi-display" aria-hidden="true"></i>@L["Settings.Theme.System"]</label>
+                    </div>
+                </div>
+            </div>
+
+            @if (Model.CanOpenOrderSettings)
+            {
+                <div class="wasla-settings-row">
+                    <div class="wasla-settings-row__text">
+                        <h3 class="wasla-settings-row__title">@L["Settings.Notifications.Title"]</h3>
+                        <p class="wasla-settings-row__description">@L["Settings.Notifications.ManagedInOrderSettings"]</p>
+                    </div>
+                    <div class="wasla-settings-row__control">
+                        <a class="wasla-btn wasla-settings-link" asp-area="Tenant" asp-controller="OrderSettings" asp-action="Index">
+                            <span>@L["Settings.Notifications.GoToOrderSettings"]</span><i class="bi bi-arrow-right wasla-settings-link__arrow" aria-hidden="true"></i>
+                        </a>
+                    </div>
+                </div>
+            }
         </div>
     </section>
+
+    @if (Model.CanManageRestaurant)
+    {
+        <section class="wasla-settings-group wasla-restaurant-logo-settings" id="restaurant" aria-labelledby="restaurantGroupTitle" data-settings-section>
+            <div class="wasla-settings-group__header">
+                <h2 class="wasla-settings-group__title" id="restaurantGroupTitle">@L["Settings.Restaurant.Title"]</h2>
+                <p class="wasla-settings-group__description">@L["Settings.Restaurant.Description"]</p>
+                <span class="wasla-settings-scope"><i class="bi bi-shop" aria-hidden="true"></i>@L["Settings.Scope.Restaurant"]</span>
+            </div>
+
+            <div class="wasla-settings-panel">
+                <div class="wasla-settings-row">
+                    <div class="wasla-settings-row__text">
+                        <h3 class="wasla-settings-row__title" id="restaurantNameTitle">@L["Settings.Restaurant.Name.Title"]</h3>
+                        <p class="wasla-settings-row__description">@L["Settings.Restaurant.Name.Description"]</p>
+                    </div>
+                    <div class="wasla-settings-row__control">
+                        <p class="wasla-account-restaurant-name">@Model.RestaurantName</p>
+                    </div>
+                </div>
+
+                <div class="wasla-settings-row wasla-settings-row--stacked" aria-labelledby="restaurantLogoTitle" role="group">
+                    <div class="wasla-settings-row__text">
+                        <h3 class="wasla-settings-row__title" id="restaurantLogoTitle">@L["Settings.RestaurantLogo.Title"]</h3>
+                        <p class="wasla-settings-row__description">@L["Settings.RestaurantLogo.Description"]</p>
+                    </div>
+
+                    <div class="wasla-account-logo">
+                        <figure class="wasla-account-logo__current">
+                            @* The storefront icon is what the Live Screen shows without a logo, or when the logo cannot be loaded. *@
+                            <span class="wasla-restaurant-logo-frame @(Model.HasRestaurantLogo ? "wasla-restaurant-logo-frame--logo" : "")" data-restaurant-logo-mark>
+                                @if (Model.HasRestaurantLogo)
+                                {
+                                    <img class="wasla-restaurant-logo-frame__image" src="@Model.RestaurantLogoUrl" alt="@L["Settings.RestaurantLogo.CurrentAlt"]" data-restaurant-logo />
+                                }
+                                <i class="bi bi-shop" aria-hidden="true" data-restaurant-logo-fallback hidden="@(Model.HasRestaurantLogo ? "hidden" : null)"></i>
+                            </span>
+                            <figcaption class="wasla-account-logo__caption" data-logo-preview-caption>
+                                @(Model.HasRestaurantLogo ? L["Settings.RestaurantLogo.Current"] : L["Settings.RestaurantLogo.None"])
+                            </figcaption>
+                        </figure>
+
+                        <form method="post"
+                              asp-area="Tenant"
+                              asp-controller="AccountSettings"
+                              asp-action="UploadLogo"
+                              enctype="multipart/form-data"
+                              id="restaurantLogoUploadForm"
+                              class="wasla-account-logo__actions"
+                              data-max-bytes="@RestaurantLogoImage.MaxBytes"
+                              data-accepted-types="@string.Join(",", RestaurantLogoImage.ContentTypes)"
+                              data-message-too-large="@L["Settings.RestaurantLogo.Error.TooLarge", maxMegabytes]"
+                              data-message-unsupported="@L["Settings.RestaurantLogo.Error.UnsupportedFormat"]"
+                              data-message-required="@L["Settings.RestaurantLogo.Error.Required"]"
+                              data-message-preview="@L["Settings.RestaurantLogo.Preview"]"
+                              data-preview-alt="@L["Settings.RestaurantLogo.PreviewAlt"]">
+                            @Html.AntiForgeryToken()
+                            <div class="wasla-account-logo__buttons">
+                                @* The file input stays in the tab order under its label, which looks like a button; the
+                                   picked file is previewed and saved only with "Save logo". *@
+                                <input type="file"
+                                       class="visually-hidden wasla-account-logo__input"
+                                       id="restaurantLogoFile"
+                                       name="logo"
+                                       accept="@string.Join(",", RestaurantLogoImage.ContentTypes)"
+                                       aria-describedby="restaurantLogoHelp restaurantLogoClientError" />
+                                <label for="restaurantLogoFile" class="wasla-settings-action wasla-account-logo__choose" data-logo-choose>
+                                    @(Model.HasRestaurantLogo ? L["Settings.RestaurantLogo.Replace"] : L["Settings.RestaurantLogo.Add"])
+                                </label>
+                                <button type="submit" class="btn btn-primary wasla-settings-primary" id="restaurantLogoSubmit" data-logo-save hidden>
+                                    @L["Settings.RestaurantLogo.Upload"]
+                                </button>
+                                <button type="button" class="wasla-settings-link" data-logo-cancel hidden>@L["Confirm.Cancel"]</button>
+                                @if (Model.HasRestaurantLogo)
+                                {
+                                    <button type="submit"
+                                            form="restaurantLogoRemoveForm"
+                                            class="wasla-settings-link wasla-settings-link--danger"
+                                            data-logo-remove>
+                                        @L["Settings.RestaurantLogo.Remove"]
+                                    </button>
+                                }
+                            </div>
+                            <p id="restaurantLogoHelp" class="wasla-settings-row__hint">@L["Settings.RestaurantLogo.Requirements", maxMegabytes, maxDimension]</p>
+                            <p id="restaurantLogoClientError" class="wasla-settings-row__error" role="alert" hidden></p>
+                        </form>
+                    </div>
+
+                    @if (Model.HasRestaurantLogo)
+                    {
+                        @* Removing asks first (shared confirm dialog); the page script submits the form after "Remove logo". *@
+                        <form method="post"
+                              asp-area="Tenant"
+                              asp-controller="AccountSettings"
+                              asp-action="RemoveLogo"
+                              id="restaurantLogoRemoveForm"
+                              hidden
+                              data-confirm-title="@L["Settings.RestaurantLogo.RemoveConfirm.Title"]"
+                              data-confirm-body="@L["Settings.RestaurantLogo.RemoveConfirm.Body"]"
+                              data-confirm-label="@L["Settings.RestaurantLogo.Remove"]">
+                            @Html.AntiForgeryToken()
+                        </form>
+                    }
+                </div>
+
+                @if (Model.HasRestaurantLogo)
+                {
+                    var selectedClass = RestaurantLogoBackgrounds.CssClass(Model.RestaurantLogoBackground);
+                    <form method="post"
+                          asp-area="Tenant"
+                          asp-controller="AccountSettings"
+                          asp-action="SetLogoBackground"
+                          id="restaurantLogoBackgroundForm"
+                          class="wasla-settings-row wasla-settings-row--stacked wasla-logo-background-settings"
+                          aria-labelledby="restaurantLogoBackgroundTitle">
+                        @Html.AntiForgeryToken()
+                        <div class="wasla-settings-row__text">
+                            <h3 class="wasla-settings-row__title" id="restaurantLogoBackgroundTitle">@L["Settings.RestaurantLogo.Background.Title"]</h3>
+                            <p class="wasla-settings-row__description">@L["Settings.RestaurantLogo.Background.Description"]</p>
+                        </div>
+
+                        @* The Live Screen header in each theme, with the same markup and classes; the page script swaps the
+                           wasla-logo-bg--* class on both as soon as another option is picked. *@
+                        <div class="wasla-logo-theme-previews" data-logo-background-previews>
+                            @foreach (var previewTheme in new[] { "light", "dark" })
+                            {
+                                <figure class="wasla-logo-theme-preview">
+                                    <div class="wasla-logo-theme-preview__header" data-bs-theme="@previewTheme" data-logo-preview-theme="@previewTheme">
+                                        <span class="wasla-live-display-identity__mark wasla-live-display-identity__mark--logo @selectedClass" aria-hidden="true" data-restaurant-logo-mark data-logo-background-target>
+                                            <img class="wasla-live-display-identity__logo" src="@Model.RestaurantLogoUrl" alt="" width="48" height="48" data-restaurant-logo />
+                                            <i class="bi bi-shop" data-restaurant-logo-fallback hidden></i>
+                                        </span>
+                                        <span class="wasla-logo-theme-preview__name">@Model.RestaurantName</span>
+                                    </div>
+                                    <figcaption class="wasla-logo-theme-preview__caption">
+                                        @(previewTheme == "light" ? L["Settings.RestaurantLogo.Background.PreviewLight"] : L["Settings.RestaurantLogo.Background.PreviewDark"])
+                                    </figcaption>
+                                </figure>
+                            }
+                        </div>
+
+                        <fieldset class="wasla-settings-choices">
+                            <legend class="visually-hidden">@L["Settings.RestaurantLogo.Background.Title"]</legend>
+                            @foreach (var option in RestaurantLogoBackgrounds.All)
+                            {
+                                var id = "restaurantLogoBackground-" + option.Token;
+                                <div class="wasla-settings-choice">
+                                    <input class="form-check-input wasla-settings-choice__input"
+                                           type="radio"
+                                           name="background"
+                                           id="@id"
+                                           value="@option.Token"
+                                           aria-describedby="@(id)-description"
+                                           checked="@(option.Value == Model.RestaurantLogoBackground)" />
+                                    <div class="wasla-settings-choice__text">
+                                        <label class="wasla-settings-choice__label" for="@id">
+                                            @L[option.LabelKey]
+                                            @if (option.Recommended)
+                                            {
+                                                <span class="badge wasla-settings-choice__badge">@L["Settings.RestaurantLogo.Background.Recommended"]</span>
+                                            }
+                                        </label>
+                                        <p id="@(id)-description" class="wasla-settings-choice__description">@L[option.DescriptionKey]</p>
+                                    </div>
+                                </div>
+                            }
+                        </fieldset>
+
+                        <div>
+                            <button type="submit" class="btn btn-primary wasla-settings-primary">@L["Settings.RestaurantLogo.Background.Save"]</button>
+                        </div>
+                    </form>
+                }
+            </div>
+        </section>
+    }
 </div>
 
 @section Scripts {
     <script src="~/js/restaurant-logo.js" asp-append-version="true"></script>
     <script src="~/js/settings/restaurant-logo-settings-page.js" asp-append-version="true"></script>
+    <script src="~/js/settings/account-settings-page.js" asp-append-version="true"></script>
 }

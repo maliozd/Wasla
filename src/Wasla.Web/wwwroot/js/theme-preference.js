@@ -15,7 +15,8 @@
   // on every host, so it can share an origin with the tenant app: the two apps never share a storage key.
   //
   // Tenant app: an explicit choice wins; without one the operating-system preference applies, and later system changes
-  // follow it until the user makes a choice. Central Admin keeps its existing behavior: its stored choice, else light.
+  // follow it until the user makes a choice. "Follow the device" in Account settings removes the choice again (WAS-301).
+  // Central Admin keeps its existing behavior: its stored choice, else light.
   var SCOPES = {
     tenant: { storageKey: "Wasla.tenant.theme", followSystem: true },
     admin: { storageKey: "Wasla.theme", followSystem: false }
@@ -50,6 +51,12 @@
     try {
       win.localStorage.setItem(key, theme);
     } catch (e) { /* storage blocked or full: the choice still applies to this page */ }
+  }
+
+  function removeStored(win, key) {
+    try {
+      win.localStorage.removeItem(key);
+    } catch (e) { /* storage blocked: the page still follows the system until it is reloaded */ }
   }
 
   function systemQuery(win, config) {
@@ -129,12 +136,21 @@
       apply();
     }
 
+    // Drops the explicit choice: the app follows the system theme again (Central Admin, which does not follow it,
+    // returns to light). Other open tabs follow through the storage event.
+    function followSystem() {
+      explicit = null;
+      removeStored(win, config.storageKey);
+      apply();
+    }
+
     return {
       scope: scope,
       current: function () {
         return { theme: state.theme, source: state.source };
       },
       choose: choose,
+      followSystem: followSystem,
       toggle: function () {
         choose(state.theme === "dark" ? "light" : "dark");
       },
