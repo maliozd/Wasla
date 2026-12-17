@@ -173,11 +173,22 @@ public sealed class AccountSettingsBrowserTests
         await using var host = await TenantVisualWebHost.StartAsync(seed: SeedLogo);
         await using var browser = await OpenAsync(host, "tr-TR", 390, 844, "light", ct);
 
+        // A slow phone: the smooth scroll takes longer than on a desktop, and the tapped section stays current throughout.
+        await browser.SetCpuThrottlingAsync(6, ct);
         await ClickAsync(browser, "a[href='#preferences']", ct, scroll: false);
         Assert.True(await browser.WaitForAsync(Settled("preferences"), Wait, ct), "Tapping Preferences did not bring its section under the strip.");
+        await browser.SetCpuThrottlingAsync(1, ct);
+        await Task.Delay(400, ct);
         var tapped = await SectionsAsync(browser, ct);
         Assert.Equal("preferences", tapped.GetProperty("current").GetString());
         Assert.Equal(0, tapped.GetProperty("stripTop").GetInt32());
+
+        // By hand: a section resting at its scroll margin under the strip is the current one.
+        await browser.EvaluateAsync<bool>("(() => { window.scrollTo({ top: 0, behavior: 'instant' }); return true; })()", ct);
+        Assert.True(await browser.WaitForAsync("document.querySelector('a[href=\"#profile\"]').getAttribute('aria-current') === 'true'", Wait, ct));
+        await browser.EvaluateAsync<bool>("(() => { document.getElementById('preferences').scrollIntoView({ behavior: 'instant' }); return true; })()", ct);
+        Assert.True(await browser.WaitForAsync("document.querySelector('a[href=\"#preferences\"]').getAttribute('aria-current') === 'true'", Wait, ct),
+            "A section resting at its scroll margin under the strip was not shown as current.");
 
         await browser.EvaluateAsync<bool>("(() => { window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }); return true; })()", ct);
         Assert.True(await browser.WaitForAsync("document.querySelector('a[href=\"#restaurant\"]').getAttribute('aria-current') === 'true'", Wait, ct),

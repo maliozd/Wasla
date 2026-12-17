@@ -46,8 +46,10 @@
         .filter(function (entry) { return entry.section; });
     if (!entries.length) return;
 
-    var pinned = null;
-    var pinnedUntil = 0;
+    // While the page scrolls to a tapped section, that section stays current; the hand-scroll rule takes over once the
+    // page has been still for a moment (or the browser reports the end of the scroll), however long the scroll took.
+    var pinned = false;
+    var idle = 0;
     var frame = 0;
 
     function mark(link) {
@@ -63,43 +65,53 @@
         }
     }
 
-    // The last section whose top has passed the strip; the last one once the page cannot scroll further.
+    // The last section whose top has reached the strip, counting the scroll margin a tapped section stops at; the last
+    // one once the page cannot scroll further.
     function sectionUnderStrip() {
         if (window.getComputedStyle(nav).display === 'none') return null;
-        var line = nav.getBoundingClientRect().bottom + 8;
+        var stripBottom = nav.getBoundingClientRect().bottom;
         var doc = document.documentElement;
         if (window.innerHeight + window.scrollY >= doc.scrollHeight - 2) return entries[entries.length - 1];
         var current = entries[0];
         entries.forEach(function (entry) {
-            if (entry.section.getBoundingClientRect().top <= line) current = entry;
+            var margin = parseFloat(window.getComputedStyle(entry.section).scrollMarginTop) || 0;
+            if (entry.section.getBoundingClientRect().top <= Math.max(stripBottom, margin) + 8) current = entry;
         });
         return current;
     }
 
     function update() {
         frame = 0;
-        if (pinned && Date.now() < pinnedUntil) return;
-        pinned = null;
+        if (pinned) return;
         var entry = sectionUnderStrip();
         if (entry) mark(entry.link);
+    }
+
+    function unpinWhenStill() {
+        window.clearTimeout(idle);
+        idle = window.setTimeout(function () { pinned = false; }, 200);
     }
 
     entries.forEach(function (entry) {
         entry.link.addEventListener('click', function () {
             // The page scrolls to the tapped section; sections passed on the way are not shown as current.
-            pinned = entry.link;
-            pinnedUntil = Date.now() + 1200;
+            pinned = true;
             mark(entry.link);
+            unpinWhenStill();
         });
     });
 
     window.addEventListener('scrollend', function () {
         if (!pinned) return;
-        pinnedUntil = 0;
-        pinned = null;
+        window.clearTimeout(idle);
+        pinned = false;
     });
 
     window.addEventListener('scroll', function () {
+        if (pinned) {
+            unpinWhenStill();
+            return;
+        }
         if (!frame) frame = window.requestAnimationFrame(update);
     }, { passive: true });
 
