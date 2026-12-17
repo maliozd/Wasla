@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Options;
+using Wasla.Infrastructure.Services;
 
 namespace Wasla.Infrastructure.Security.RateLimiting;
 
@@ -16,6 +17,13 @@ public static class AuthenticationRateLimitPolicies
 
     /// <summary>Api credential check, <c>POST /api/auth/validate</c>. Partitioned by resolved tenant and client network.</summary>
     public const string ApiCredentialValidation = "auth-api-credential-validation";
+
+    /// <summary>
+    /// Tenant forgot-password request, <c>POST /auth/forgot-password</c> (WAS-298). Partitioned by resolved tenant and
+    /// client network. The emails one account gets are limited separately
+    /// (<see cref="AuthenticationRateLimitOptions.TenantPasswordResetEmails"/>).
+    /// </summary>
+    public const string TenantForgotPassword = "auth-tenant-forgot-password";
 
     /// <summary>
     /// The registration draft submit, <c>POST /signup/draft/submit</c>, which creates a pending registration (WAS-192).
@@ -71,7 +79,7 @@ public static class AuthenticationRateLimitPolicies
 
     /// <summary>Whether the policy's partitions are per tenant (the tenant resolved from the host, never from the request body).</summary>
     public static bool IsTenantScoped(string policy) =>
-        policy is TenantLogin or ApiCredentialValidation;
+        policy is TenantLogin or ApiCredentialValidation or TenantForgotPassword;
 
     /// <summary>
     /// Whether the policy limits password checks, with a separate limit for failed ones (<see cref="CredentialAttemptRule"/>,
@@ -96,6 +104,18 @@ public sealed class AuthenticationRateLimitOptions
     public CredentialAttemptRule CentralAdminLogin { get; set; } = new() { PermitLimit = 20, FailureLimit = 5, Window = TimeSpan.FromMinutes(5) };
 
     public CredentialAttemptRule ApiCredentialValidation { get; set; } = new() { PermitLimit = 60, FailureLimit = 10, Window = TimeSpan.FromMinutes(5) };
+
+    public AuthenticationRateLimitRule TenantForgotPassword { get; set; } = new() { PermitLimit = 5, Window = TimeSpan.FromMinutes(10) };
+
+    /// <summary>
+    /// Not a network policy: the reset emails one tenant user gets (WAS-298). The background sender sends no further
+    /// email, and writes no token, while the user already got <see cref="AuthenticationRateLimitRule.PermitLimit"/> reset
+    /// links in the last <see cref="AuthenticationRateLimitRule.Window"/>; the latest of them keeps working, which is why
+    /// the window may be no longer than a link's lifetime. Counted from the user's own reset tokens in the tenant
+    /// database, so it holds across restarts and stores nothing for an email that belongs to no user; a job that deleted
+    /// tokens younger than the window would weaken it.
+    /// </summary>
+    public AuthenticationRateLimitRule TenantPasswordResetEmails { get; set; } = new() { PermitLimit = 3, Window = TimeSpan.FromHours(1) };
 
     public AuthenticationRateLimitRule SignupSubmission { get; set; } = new() { PermitLimit = 10, Window = TimeSpan.FromHours(1) };
 
@@ -122,6 +142,7 @@ public sealed class AuthenticationRateLimitOptions
         AuthenticationRateLimitPolicies.TenantLogin => TenantLogin,
         AuthenticationRateLimitPolicies.CentralAdminLogin => CentralAdminLogin,
         AuthenticationRateLimitPolicies.ApiCredentialValidation => ApiCredentialValidation,
+        AuthenticationRateLimitPolicies.TenantForgotPassword => TenantForgotPassword,
         AuthenticationRateLimitPolicies.SignupSubmission => SignupSubmission,
         AuthenticationRateLimitPolicies.SignupCheckout => SignupCheckout,
         AuthenticationRateLimitPolicies.ContactSubmission => ContactSubmission,
@@ -170,6 +191,9 @@ public sealed class AuthenticationRateLimitOptionsValidator : IValidateOptions<A
     public static readonly TimeSpan MinWindow = TimeSpan.FromSeconds(1);
     public static readonly TimeSpan MaxWindow = TimeSpan.FromDays(1);
 
+    /// <summary>The longest window of <see cref="AuthenticationRateLimitOptions.TenantPasswordResetEmails"/>: a reset link's lifetime.</summary>
+    public static readonly TimeSpan MaxPasswordResetEmailWindow = TimeSpan.FromMinutes(TenantPasswordResetService.TokenExpiryMinutes);
+
     public ValidateOptionsResult Validate(string? name, AuthenticationRateLimitOptions options)
     {
         ArgumentNullException.ThrowIfNull(options);
@@ -178,6 +202,15 @@ public sealed class AuthenticationRateLimitOptionsValidator : IValidateOptions<A
         Check(options.TenantLogin, nameof(AuthenticationRateLimitOptions.TenantLogin), failures);
         Check(options.CentralAdminLogin, nameof(AuthenticationRateLimitOptions.CentralAdminLogin), failures);
         Check(options.ApiCredentialValidation, nameof(AuthenticationRateLimitOptions.ApiCredentialValidation), failures);
+        Check(options.TenantForgotPassword, nameof(AuthenticationRateLimitOptions.TenantForgotPassword), failures);
+        Check(options.TenantPasswordResetEmails, nameof(AuthenticationRateLimitOptions.TenantPasswordResetEmails), failures);
+        // A longer window would let someone use up a user's emails and leave the user without a working link once the
+        // latest one expires, for the rest of the window.
+        if (options.TenantPasswordResetEmails is { } resetEmails && resetEmails.Window > MaxPasswordResetEmailWindow)
+        {
+            failures.Add(
+                $"{AuthenticationRateLimitOptions.SectionName}:{nameof(AuthenticationRateLimitOptions.TenantPasswordResetEmails)}:Window must not exceed the reset link's lifetime, {MaxPasswordResetEmailWindow:c}.");
+        }
         Check(options.SignupSubmission, nameof(AuthenticationRateLimitOptions.SignupSubmission), failures);
         Check(options.SignupCheckout, nameof(AuthenticationRateLimitOptions.SignupCheckout), failures);
         Check(options.ContactSubmission, nameof(AuthenticationRateLimitOptions.ContactSubmission), failures);

@@ -22,8 +22,9 @@ public sealed record TenantPasswordResetRequest(
 public interface ITenantPasswordResetRequestQueue
 {
     /// <summary>
-    /// Queues <paramref name="request"/> without waiting. False when the queue is full or no longer takes requests (the
-    /// application is stopping): nothing was looked up or sent, and the visitor should try again.
+    /// Queues <paramref name="request"/> without waiting. False when the queue is full, its tenant already has its share
+    /// of the queue waiting (WAS-298), or the queue no longer takes requests (the application is stopping): nothing was
+    /// looked up or sent, and the visitor should try again.
     /// </summary>
     bool TryEnqueue(TenantPasswordResetRequest request);
 }

@@ -9,6 +9,7 @@ using Wasla.Domain.Entities.TenantDb;
 using Wasla.Infrastructure.Email;
 using Wasla.Infrastructure.Options;
 using Wasla.Infrastructure.Persistence.Tenant;
+using Wasla.Infrastructure.Security.RateLimiting;
 
 namespace Wasla.Infrastructure.Services;
 
@@ -23,6 +24,7 @@ public sealed class TenantPasswordResetService : ITenantPasswordResetService
     private readonly PasswordResetEmailFactory _emailFactory;
     private readonly IPasswordPolicy _passwordPolicy;
     private readonly EmailOptions _emailOptions;
+    private readonly AuthenticationRateLimitOptions _rateLimits;
     private readonly TimeProvider _timeProvider;
     private readonly ILogger<TenantPasswordResetService> _logger;
 
@@ -32,6 +34,7 @@ public sealed class TenantPasswordResetService : ITenantPasswordResetService
         PasswordResetEmailFactory emailFactory,
         IPasswordPolicy passwordPolicy,
         IOptions<EmailOptions> emailOptions,
+        IOptions<AuthenticationRateLimitOptions> rateLimits,
         TimeProvider timeProvider,
         ILogger<TenantPasswordResetService> logger)
     {
@@ -40,6 +43,7 @@ public sealed class TenantPasswordResetService : ITenantPasswordResetService
         _emailFactory = emailFactory;
         _passwordPolicy = passwordPolicy;
         _emailOptions = emailOptions.Value;
+        _rateLimits = rateLimits.Value;
         _timeProvider = timeProvider;
         _logger = logger;
     }
@@ -81,6 +85,27 @@ public sealed class TenantPasswordResetService : ITenantPasswordResetService
             }
 
             var now = UtcNow();
+
+            // WAS-298: at most PermitLimit reset links per user per Window, counted from the user's own tokens, including
+            // those of deliveries the SMTP server refused (kept, marked used); a timed-out or cancelled request is rolled
+            // back and not counted. Checked before the user's earlier links are invalidated, so the latest one keeps
+            // working. The page answered long ago, the same for every email, so this is invisible to the visitor.
+            var emailLimit = _rateLimits.TenantPasswordResetEmails;
+            var windowStart = now - emailLimit.Window;
+            var recentLinks = await db.PasswordResetTokens
+                .CountAsync(t => t.UserId == user.Id && t.CreatedAtUtc > windowStart, ct)
+                .ConfigureAwait(false);
+            if (recentLinks >= emailLimit.PermitLimit)
+            {
+                _logger.LogInformation(
+                    "Password reset email not sent: the user reached the reset email limit. TenantId={TenantId} UserId={UserId} PermitLimit={PermitLimit} WindowMinutes={WindowMinutes}",
+                    tenantId,
+                    user.Id,
+                    emailLimit.PermitLimit,
+                    emailLimit.Window.TotalMinutes);
+                return TenantPasswordResetRequestResult.AccountLimitReached();
+            }
+
             await using var transaction = await db.Database.BeginTransactionAsync(ct).ConfigureAwait(false);
 
             await InvalidateActiveTokensAsync(db, user.Id, now, exceptTokenId: null, ct).ConfigureAwait(false);

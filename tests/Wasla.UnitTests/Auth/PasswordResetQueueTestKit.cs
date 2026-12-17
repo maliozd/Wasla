@@ -18,8 +18,16 @@ internal static class PasswordResetQueueTestKit
 {
     public static readonly TimeSpan Deadline = TimeSpan.FromSeconds(60);
 
-    /// <summary>Replaces the email sender and observes the reset service; <paramref name="capacity"/> resizes the queue.</summary>
-    public static void Use(IServiceCollection services, HoldableEmailSender email, PasswordResetRequestObserver observer, int? capacity = null)
+    /// <summary>
+    /// Replaces the email sender and observes the reset service; <paramref name="capacity"/> and
+    /// <paramref name="tenantShare"/> resize the queue.
+    /// </summary>
+    public static void Use(
+        IServiceCollection services,
+        HoldableEmailSender email,
+        PasswordResetRequestObserver observer,
+        int? capacity = null,
+        int? tenantShare = null)
     {
         services.RemoveAll<IEmailSender>();
         services.AddSingleton<IEmailSender>(email);
@@ -29,11 +37,13 @@ internal static class PasswordResetQueueTestKit
         services.AddScoped<ITenantPasswordResetService>(sp =>
             new ObservedPasswordResetService(sp.GetRequiredService<TenantPasswordResetService>(), observer));
 
-        if (capacity is { } size)
+        if (capacity is not null || tenantShare is not null)
         {
             services.RemoveAll<TenantPasswordResetRequestQueue>();
             services.AddSingleton(sp => new TenantPasswordResetRequestQueue(
-                sp.GetRequiredService<ILogger<TenantPasswordResetRequestQueue>>(), size));
+                sp.GetRequiredService<ILogger<TenantPasswordResetRequestQueue>>(),
+                capacity ?? TenantPasswordResetRequestQueue.DefaultCapacity,
+                tenantShare ?? TenantPasswordResetRequestQueue.DefaultTenantShare));
         }
     }
 

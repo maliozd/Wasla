@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Threading.Channels;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -8,7 +9,8 @@ namespace Wasla.Infrastructure.Services;
 
 /// <summary>
 /// The forgot-password queue of one Web process (WAS-99): a bounded in-memory channel that
-/// <see cref="TenantPasswordResetEmailService"/> reads. Queueing never waits: a full queue refuses the request.
+/// <see cref="TenantPasswordResetEmailService"/> reads. Queueing never waits: a full queue, or a tenant whose share of
+/// it is full (WAS-298), refuses the request.
 /// </summary>
 /// <remarks>
 /// The queue is in memory only. Requests still in it when the process stops or restarts are lost; their visitors have
@@ -20,19 +22,33 @@ public sealed class TenantPasswordResetRequestQueue : ITenantPasswordResetReques
     /// <summary>The most requests waiting at once. One request takes one account lookup, one token write and one email.</summary>
     public const int DefaultCapacity = 100;
 
+    /// <summary>
+    /// The most requests of one tenant waiting at once (WAS-298), so that a flood of one tenant's forgot-password page
+    /// leaves room for the others.
+    /// </summary>
+    public const int DefaultTenantShare = 20;
+
     private readonly Channel<TenantPasswordResetRequest> _channel;
     private readonly ILogger<TenantPasswordResetRequestQueue> _logger;
     private readonly int _capacity;
+    private readonly int _tenantShare;
+
+    // Requests waiting per tenant; an entry is removed when its count reaches zero, so it holds at most Capacity tenants.
+    private readonly Dictionary<Guid, int> _waitingPerTenant = new();
+    private readonly object _waitingLock = new();
 
     public TenantPasswordResetRequestQueue(ILogger<TenantPasswordResetRequestQueue> logger)
-        : this(logger, DefaultCapacity)
+        : this(logger, DefaultCapacity, DefaultTenantShare)
     {
     }
 
-    internal TenantPasswordResetRequestQueue(ILogger<TenantPasswordResetRequestQueue> logger, int capacity)
+    internal TenantPasswordResetRequestQueue(ILogger<TenantPasswordResetRequestQueue> logger, int capacity, int tenantShare)
     {
+        ArgumentOutOfRangeException.ThrowIfLessThan(capacity, 1);
+        ArgumentOutOfRangeException.ThrowIfLessThan(tenantShare, 1);
         _logger = logger;
         _capacity = capacity;
+        _tenantShare = tenantShare;
         _channel = Channel.CreateBounded<TenantPasswordResetRequest>(new BoundedChannelOptions(capacity)
         {
             FullMode = BoundedChannelFullMode.Wait,
@@ -44,19 +60,76 @@ public sealed class TenantPasswordResetRequestQueue : ITenantPasswordResetReques
     /// <summary>The number of requests waiting.</summary>
     public int Count => _channel.Reader.Count;
 
-    internal ChannelReader<TenantPasswordResetRequest> Reader => _channel.Reader;
+    /// <summary>The number of requests of <paramref name="tenantId"/> waiting.</summary>
+    internal int WaitingFor(Guid tenantId)
+    {
+        lock (_waitingLock)
+            return _waitingPerTenant.GetValueOrDefault(tenantId);
+    }
 
     public bool TryEnqueue(TenantPasswordResetRequest request)
     {
         ArgumentNullException.ThrowIfNull(request);
+
+        // The tenant's place is taken before the write, so concurrent requests of one tenant never exceed its share.
+        if (!TryTakeTenantPlace(request.TenantId))
+        {
+            _logger.LogWarning(
+                "Password reset request not queued: the tenant's share of the queue is full. TenantId={TenantId} TenantShare={TenantShare}",
+                request.TenantId,
+                _tenantShare);
+            return false;
+        }
+
         if (_channel.Writer.TryWrite(request))
             return true;
 
+        ReleaseTenantPlace(request.TenantId);
         _logger.LogWarning(
             "Password reset request not queued: the queue is full or stopped. TenantId={TenantId} Capacity={Capacity}",
             request.TenantId,
             _capacity);
         return false;
+    }
+
+    /// <summary>Waits until a request can be read, or the queue is closed and empty (false).</summary>
+    internal ValueTask<bool> WaitToReadAsync(CancellationToken ct) => _channel.Reader.WaitToReadAsync(ct);
+
+    /// <summary>Takes the next waiting request, which frees its place in its tenant's share.</summary>
+    internal bool TryRead([MaybeNullWhen(false)] out TenantPasswordResetRequest request)
+    {
+        if (!_channel.Reader.TryRead(out request))
+            return false;
+
+        ReleaseTenantPlace(request.TenantId);
+        return true;
+    }
+
+    private bool TryTakeTenantPlace(Guid tenantId)
+    {
+        lock (_waitingLock)
+        {
+            var waiting = _waitingPerTenant.GetValueOrDefault(tenantId);
+            if (waiting >= _tenantShare)
+                return false;
+
+            _waitingPerTenant[tenantId] = waiting + 1;
+            return true;
+        }
+    }
+
+    private void ReleaseTenantPlace(Guid tenantId)
+    {
+        lock (_waitingLock)
+        {
+            if (!_waitingPerTenant.TryGetValue(tenantId, out var waiting))
+                return;
+
+            if (waiting <= 1)
+                _waitingPerTenant.Remove(tenantId);
+            else
+                _waitingPerTenant[tenantId] = waiting - 1;
+        }
     }
 
     /// <summary>Takes no more requests; the ones waiting can still be read.</summary>
@@ -102,10 +175,10 @@ public sealed class TenantPasswordResetEmailService : BackgroundService
     {
         try
         {
-            while (await _queue.Reader.WaitToReadAsync(stoppingToken))
+            while (await _queue.WaitToReadAsync(stoppingToken))
             {
                 // Once the application stops, no further request is taken: the ones waiting are counted below.
-                while (!stoppingToken.IsCancellationRequested && _queue.Reader.TryRead(out var request))
+                while (!stoppingToken.IsCancellationRequested && _queue.TryRead(out var request))
                     await HandleAsync(request, stoppingToken);
             }
         }

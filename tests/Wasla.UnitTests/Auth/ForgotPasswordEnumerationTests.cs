@@ -32,8 +32,14 @@ public sealed class ForgotPasswordEnumerationTests : IAsyncLifetime
 
     public async ValueTask InitializeAsync()
     {
-        _web = await TenantSessionWebHost.StartAsync(configureServices: services =>
-            PasswordResetQueueTestKit.Use(services, _email, _handled));
+        // Every request comes from one loopback network; a generous network limit (WAS-298) keeps a refusal from looking
+        // like a page that differs between accounts. ForgotPasswordRateLimitTests covers the limit itself.
+        _web = await TenantSessionWebHost.StartAsync(
+            configuration: new Dictionary<string, string?>
+            {
+                ["AuthenticationRateLimiting:TenantForgotPassword:PermitLimit"] = "100"
+            },
+            configureServices: services => PasswordResetQueueTestKit.Use(services, _email, _handled));
         _active = _web.SeedUser(_web.AlphaId, "owner@alpha.test", UserRole.Owner);
         _inactive = _web.SeedUser(_web.AlphaId, "former@alpha.test", UserRole.Kitchen, isActive: false);
         _undeliverable = _web.SeedUser(_web.AlphaId, "bounce@alpha.test", UserRole.Manager);
