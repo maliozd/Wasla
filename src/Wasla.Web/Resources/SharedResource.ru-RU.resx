@@ -127,7 +127,7 @@
     <value>Сохранить не удалось</value>
   </data>
   <data name="Common.Close" xml:space="preserve">
-    <value>Закрывать</value>
+    <value>Закрыть</value>
   </data>
   <data name="Common.Cancel" xml:space="preserve">
     <value>Отмена</value>
@@ -850,7 +850,7 @@
     <value>Звук нового приказа воспроизводится</value>
   </data>
   <data name="Orders.AudioNotAllowed" xml:space="preserve">
-    <value>Браузер заблокировал воспроизведение звука. Пожалуйста, включите звук в настройках уведомлений, используя «Тестовый звук».</value>
+    <value>Браузер заблокировал воспроизведение звука. Пожалуйста, включите звук в настройках уведомлений, используя «Проверить выбранный звук».</value>
   </data>
   <data name="Orders.AudioPlayFailed" xml:space="preserve">
     <value>Не удалось воспроизвести звук нового порядка.</value>
@@ -975,20 +975,50 @@
   <data name="Notification.Sound" xml:space="preserve">
     <value>Звук</value>
   </data>
+  <data name="Notification.SoundOptionLabel" xml:space="preserve">
+    <value>Звонок {0}</value>
+  </data>
+  <data name="Notification.Validation.SoundRequired" xml:space="preserve">
+    <value>Выберите звук.</value>
+  </data>
+  <data name="Notification.Validation.SoundInvalid" xml:space="preserve">
+    <value>Выбранный звук недопустим.</value>
+  </data>
+  <data name="Notification.Validation.RepeatCountOutOfRange" xml:space="preserve">
+    <value>Число повторов должно быть от 1 до 3.</value>
+  </data>
+  <data name="Notification.Validation.VolumeOutOfRange" xml:space="preserve">
+    <value>Громкость должна быть от 0 до 1.</value>
+  </data>
+  <data name="Notification.Validation.VolumePercentInvalid" xml:space="preserve">
+    <value>Громкость должна быть 25%, 50%, 75% или 100%.</value>
+  </data>
+  <data name="Notification.Validation.HighlightColorInvalid" xml:space="preserve">
+    <value>Недопустимый цвет выделения.</value>
+  </data>
+  <data name="Notification.Validation.HighlightBehaviorInvalid" xml:space="preserve">
+    <value>Недопустимый стиль выделения.</value>
+  </data>
+  <data name="Notification.Validation.HighlightDurationInvalid" xml:space="preserve">
+    <value>Недопустимая продолжительность выделения.</value>
+  </data>
+  <data name="Toast.Region" xml:space="preserve">
+    <value>Сообщения о состоянии</value>
+  </data>
   <data name="Notification.SelectedSound" xml:space="preserve">
     <value>Выбранный звук</value>
   </data>
   <data name="Notification.RepeatCount" xml:space="preserve">
-    <value>Повторить счет</value>
+    <value>Число повторов</value>
   </data>
   <data name="Notification.Volume" xml:space="preserve">
-    <value>Объем</value>
+    <value>Громкость</value>
   </data>
   <data name="Notification.BrowserNotification" xml:space="preserve">
     <value>Уведомление браузера</value>
   </data>
   <data name="Notification.Play" xml:space="preserve">
-    <value>Играть</value>
+    <value>Прослушать</value>
   </data>
   <data name="Notification.SaveSuccess" xml:space="preserve">
     <value>Настройки сохранены.</value>
@@ -1003,7 +1033,7 @@
     <value>Звук включен</value>
   </data>
   <data name="Notification.SoundCouldNotPlay" xml:space="preserve">
-    <value>Звук не мог воспроизводиться. Проверьте звуковой файл или разрешения браузера.</value>
+    <value>Не удалось воспроизвести звук. Проверьте звуковой файл или разрешения браузера.</value>
   </data>
   <data name="Notification.NewOrderArrived" xml:space="preserve">
     <value>Пришёл новый заказ</value>
@@ -1012,7 +1042,7 @@
     <value>Пожалуйста, проверьте страницу заказов.</value>
   </data>
   <data name="Notification.SoundUnlockHint" xml:space="preserve">
-    <value>Чтобы услышать звуки в новом порядке, сначала просмотрите звук в настройках уведомлений.</value>
+    <value>Чтобы слышать звук новых заказов, сначала прослушайте звук в настройках уведомлений.</value>
   </data>
   <data name="Notification.EnableSoundButton" xml:space="preserve">
     <value>Включить звук уведомлений</value>
@@ -1048,19 +1078,19 @@
     <value>Показать уведомление браузера</value>
   </data>
   <data name="Notification.Highlight" xml:space="preserve">
-    <value>Новый заказ</value>
+    <value>Выделение нового заказа</value>
   </data>
   <data name="Notification.HighlightColor" xml:space="preserve">
     <value>Цвет выделения</value>
   </data>
   <data name="Notification.HighlightBehavior" xml:space="preserve">
-    <value>Выделить стиль</value>
+    <value>Стиль выделения</value>
   </data>
   <data name="Notification.HighlightDuration" xml:space="preserve">
     <value>Продолжительность выделения</value>
   </data>
   <data name="Notification.HighlightColorOrange" xml:space="preserve">
-    <value>Апельсин</value>
+    <value>Оранжевый</value>
   </data>
   <data name="Notification.HighlightColorBlue" xml:space="preserve">
     <value>Синий</value>
@@ -1078,13 +1108,13 @@
     <value>Мягкое затухание</value>
   </data>
   <data name="Notification.HighlightBehaviorPulse" xml:space="preserve">
-    <value>Нежный пульс</value>
+    <value>Мягкая пульсация</value>
   </data>
   <data name="Notification.HighlightBehaviorBlink" xml:space="preserve">
-    <value>Мигать</value>
+    <value>Мигание</value>
   </data>
   <data name="Notification.HighlightBehaviorBorderGlow" xml:space="preserve">
-    <value>Пограничное свечение</value>
+    <value>Свечение рамки</value>
   </data>
   <data name="Notification.HighlightBehaviorNone" xml:space="preserve">
     <value>Нет анимации</value>
@@ -1120,7 +1150,7 @@
     <value>Пользовательский цвет</value>
   </data>
   <data name="Notification.HighlightColorCustom" xml:space="preserve">
-    <value>Обычай</value>
+    <value>Свой</value>
   </data>
   <data name="OrderStatus.New" xml:space="preserve">
     <value>Новый</value>

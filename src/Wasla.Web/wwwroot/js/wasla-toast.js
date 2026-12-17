@@ -7,6 +7,12 @@
   const DEFAULT_DURATION = { success: 1400, info: 1800, warning: 2200, error: 3000 };
   const MAX_VISIBLE = 3;
 
+  // Accessible names come localized from the layout that loads this script
+  // (data-label-region, data-label-close on its script tag). Read while the script runs.
+  const loader = document.currentScript;
+  const REGION_LABEL = (loader && loader.getAttribute("data-label-region")) || "";
+  const CLOSE_LABEL = (loader && loader.getAttribute("data-label-close")) || "";
+
   let container = null;
 
   function ensureContainer() {
@@ -14,7 +20,7 @@
     const el = document.createElement("div");
     el.className = "wasla-toast-container";
     el.setAttribute("role", "region");
-    el.setAttribute("aria-label", "Wasla toasts");
+    if (REGION_LABEL) el.setAttribute("aria-label", REGION_LABEL);
     document.body.appendChild(el);
     container = el;
     return container;
@@ -86,7 +92,7 @@
     const closeBtn = document.createElement("button");
     closeBtn.type = "button";
     closeBtn.className = "wasla-toast__close";
-    closeBtn.setAttribute("aria-label", "Close");
+    if (CLOSE_LABEL) closeBtn.setAttribute("aria-label", CLOSE_LABEL);
     closeBtn.innerHTML = "&times;";
     closeBtn.addEventListener("click", function () {
       removeToast(toast);

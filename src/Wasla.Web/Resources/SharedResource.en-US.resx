@@ -850,7 +850,7 @@
     <value>New order sound is playing</value>
   </data>
   <data name="Orders.AudioNotAllowed" xml:space="preserve">
-    <value>The browser blocked audio playback. Please enable sound from Notification Settings by using "Test Sound".</value>
+    <value>The browser blocked audio playback. Please enable sound from notification settings by using "Test selected sound".</value>
   </data>
   <data name="Orders.AudioPlayFailed" xml:space="preserve">
     <value>The new order sound could not be played.</value>
@@ -961,7 +961,7 @@
     <value>No branches added yet.</value>
   </data>
   <data name="Notification.Settings" xml:space="preserve">
-    <value>Notification Settings</value>
+    <value>Notification settings</value>
   </data>
   <data name="Notification.Enabled" xml:space="preserve">
     <value>Enabled</value>
@@ -974,6 +974,36 @@
   </data>
   <data name="Notification.Sound" xml:space="preserve">
     <value>Sound</value>
+  </data>
+  <data name="Notification.SoundOptionLabel" xml:space="preserve">
+    <value>Bell {0}</value>
+  </data>
+  <data name="Notification.Validation.SoundRequired" xml:space="preserve">
+    <value>Choose a sound.</value>
+  </data>
+  <data name="Notification.Validation.SoundInvalid" xml:space="preserve">
+    <value>The selected sound is not valid.</value>
+  </data>
+  <data name="Notification.Validation.RepeatCountOutOfRange" xml:space="preserve">
+    <value>Repeat count must be between 1 and 3.</value>
+  </data>
+  <data name="Notification.Validation.VolumeOutOfRange" xml:space="preserve">
+    <value>Volume must be between 0 and 1.</value>
+  </data>
+  <data name="Notification.Validation.VolumePercentInvalid" xml:space="preserve">
+    <value>Volume must be 25%, 50%, 75% or 100%.</value>
+  </data>
+  <data name="Notification.Validation.HighlightColorInvalid" xml:space="preserve">
+    <value>The highlight color is not valid.</value>
+  </data>
+  <data name="Notification.Validation.HighlightBehaviorInvalid" xml:space="preserve">
+    <value>The highlight style is not valid.</value>
+  </data>
+  <data name="Notification.Validation.HighlightDurationInvalid" xml:space="preserve">
+    <value>The highlight duration is not valid.</value>
+  </data>
+  <data name="Toast.Region" xml:space="preserve">
+    <value>Status messages</value>
   </data>
   <data name="Notification.SelectedSound" xml:space="preserve">
     <value>Selected sound</value>
@@ -1012,7 +1042,7 @@
     <value>Please check the Orders page.</value>
   </data>
   <data name="Notification.SoundUnlockHint" xml:space="preserve">
-    <value>To hear new-order sounds, first preview a sound from Notification Settings.</value>
+    <value>To hear new-order sounds, first preview a sound from notification settings.</value>
   </data>
   <data name="Notification.EnableSoundButton" xml:space="preserve">
     <value>Enable notification sound</value>
@@ -1864,7 +1894,7 @@
     <value>Configure how the restaurant web panel alerts the user about new orders.</value>
   </data>
   <data name="Settings.Notifications.ManageNotificationSettings" xml:space="preserve">
-    <value>Manage Notification Settings</value>
+    <value>Manage notification settings</value>
   </data>
   <data name="Settings.SavedSuccessfully" xml:space="preserve">
     <value>Settings saved successfully.</value>
