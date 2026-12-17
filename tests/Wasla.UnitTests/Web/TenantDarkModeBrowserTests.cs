@@ -355,7 +355,7 @@ public sealed class TenantDarkModeBrowserTests : IAsyncLifetime
         var state = await browser.EvaluateAsync<JsonElement>("""
             (() => {
               const trigger = document.getElementById('notificationSettingsBtn');
-              trigger.scrollIntoView({ block: 'center', inline: 'center' });
+              trigger.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' });
               const r = trigger.getBoundingClientRect(), hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
               return { motion: matchMedia('(prefers-reduced-motion: no-preference)').matches,
                        modal: getComputedStyle(document.getElementById('notificationSettingsModal')).display,
@@ -384,7 +384,7 @@ public sealed class TenantDarkModeBrowserTests : IAsyncLifetime
         const string state = """
             (() => {
               const trigger = document.getElementById('notificationSettingsBtn'), modal = document.getElementById('notificationSettingsModal');
-              if (!modal.classList.contains('show')) trigger.scrollIntoView({ block: 'center', inline: 'center' });
+              if (!modal.classList.contains('show')) trigger.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' });
               const r = trigger.getBoundingClientRect(), hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
               const cs = getComputedStyle(modal);
               return { reduce: matchMedia('(prefers-reduced-motion: reduce)').matches, dir: document.documentElement.getAttribute('dir'),
@@ -661,7 +661,7 @@ public sealed class TenantDarkModeBrowserTests : IAsyncLifetime
               const e = [...document.querySelectorAll({{JsonSerializer.Serialize(selector)}})]
                 .find(x => { const r = x.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(x).visibility !== 'hidden'; });
               if (!e) return { found: false };
-              e.scrollIntoView({ block: 'center', inline: 'center' });
+              e.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' });
               const r = e.getBoundingClientRect();
               const x = r.left + r.width / 2, y = r.top + r.height / 2;
               const hit = document.elementFromPoint(x, y);

@@ -54,6 +54,7 @@ internal sealed class TenantVisualWebHost : IAsyncDisposable
     public static readonly Guid ResumingOwnerId = Guid.Parse("81000000-0000-4000-8000-000000000003");
     public static readonly Guid DetailOrderId = Guid.Parse("81000000-0000-4000-8000-0000000000a1");
     public static readonly Guid KitchenUserId = Guid.Parse("81000000-0000-4000-8000-000000000004");
+    public static readonly Guid ManagerId = Guid.Parse("81000000-0000-4000-8000-000000000005");
 
     private readonly WebApplication _app;
     private readonly string _contentRoot;
@@ -271,15 +272,17 @@ internal sealed class TenantVisualWebHost : IAsyncDisposable
 
         app.MapGet(SignInPath, async (HttpContext http) =>
         {
-            // ?as=new or ?as=resume signs in one of the Owners seeded for a tenant in setup; ?as=kitchen a Kitchen user.
+            // ?as=new or ?as=resume signs in one of the Owners seeded for a tenant in setup; ?as=kitchen a Kitchen user,
+            // ?as=manager the Manager.
             var userId = http.Request.Query["as"].ToString() switch
             {
                 "new" => NewOwnerId,
                 "resume" => ResumingOwnerId,
                 "kitchen" => KitchenUserId,
+                "manager" => ManagerId,
                 _ => OwnerId
             };
-            var role = userId == KitchenUserId ? UserRole.Kitchen : UserRole.Owner;
+            var role = userId == KitchenUserId ? UserRole.Kitchen : userId == ManagerId ? UserRole.Manager : UserRole.Owner;
             var identity = new ClaimsIdentity(
                 [
                     new Claim(ClaimTypes.NameIdentifier, userId.ToString()),
@@ -503,7 +506,7 @@ internal sealed class TenantVisualWebHost : IAsyncDisposable
         db.Branches.Add(branch);
 
         db.AppUsers.Add(new AppUser { Id = OwnerId, Email = "owner@visual.test", PasswordHash = SecretMarkers.TenantUserPasswordHash, FullName = "Ayşe Owner", Role = UserRole.Owner, IsActive = true, LastLoginAt = now.AddMinutes(-5), CreatedAt = now.AddDays(-30) });
-        db.AppUsers.Add(new AppUser { Email = "manager@visual.test", PasswordHash = SecretMarkers.TenantUserPasswordHash, FullName = "Selim Manager", Role = UserRole.Manager, IsActive = true, LastLoginAt = now.AddDays(-1), CreatedAt = now.AddDays(-25) });
+        db.AppUsers.Add(new AppUser { Id = ManagerId, Email = "manager@visual.test", PasswordHash = SecretMarkers.TenantUserPasswordHash, FullName = "Selim Manager", Role = UserRole.Manager, IsActive = true, LastLoginAt = now.AddDays(-1), CreatedAt = now.AddDays(-25) });
         db.AppUsers.Add(new AppUser { Email = "kitchen@visual.test", PasswordHash = SecretMarkers.TenantUserPasswordHash, FullName = "Kitchen Screen", Role = UserRole.Kitchen, IsActive = false, CreatedAt = now.AddDays(-20) });
         db.AppUsers.Add(new AppUser { Email = "viewer@visual.test", PasswordHash = SecretMarkers.TenantUserPasswordHash, FullName = "", Role = UserRole.Viewer, IsActive = true, CreatedAt = now.AddDays(-2) });
         if (tenantInSetup)
