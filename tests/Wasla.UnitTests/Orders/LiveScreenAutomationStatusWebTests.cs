@@ -60,7 +60,9 @@ public sealed partial class LiveScreenAutomationStatusWebTests
         {
             var note = Regex.Match(view, $"<p id=\"{id}\"[^>]*>[\\s\\S]*?</p>").Value;
             Assert.Contains("role=\"note\"", note, StringComparison.Ordinal);
-            Assert.Contains(" hidden>", note, StringComparison.Ordinal);
+            // Hidden until the effective state is PendingSetup: statically, or decided by the server on Order settings (WAS-301),
+            // whose first paint OrderSettingsPageWebTests checks.
+            Assert.Matches("\\shidden(>|=\"@\\(Model\\.Auto(Approve|Receipt)PendingSetup \\? null : \"hidden\"\\)\">)", note);
             Assert.Contains("@L[\"Orders.Automation.PendingSetup\"]", note, StringComparison.Ordinal);
             Assert.Contains("@L[\"Orders.Automation.PendingSetupDescription\"]", note, StringComparison.Ordinal);
             // The saved toggle stays a normal, enabled control: the note only explains.

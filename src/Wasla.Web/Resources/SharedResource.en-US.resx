@@ -1537,13 +1537,13 @@
     <value>Manage settings</value>
   </data>
   <data name="Settings.OrderSettings.Title" xml:space="preserve">
-    <value>Order Settings</value>
+    <value>Order settings</value>
   </data>
   <data name="Settings.OrderSettings.Subtitle" xml:space="preserve">
     <value>Manage order synchronization, automatic approval, and notifications.</value>
   </data>
   <data name="Settings.OrderSynchronization.Title" xml:space="preserve">
-    <value>Order Synchronization</value>
+    <value>Order synchronization</value>
   </data>
   <data name="Settings.OrderSynchronization.Description" xml:space="preserve">
     <value>Control whether Wasla should receive and sync orders from connected platforms.</value>
@@ -1552,7 +1552,7 @@
     <value>Enable Order Sync</value>
   </data>
   <data name="Settings.AutoApproval.Title" xml:space="preserve">
-    <value>Auto Approval</value>
+    <value>Auto approval</value>
   </data>
   <data name="Settings.AutoApproval.Description" xml:space="preserve">
     <value>Automatically approve incoming orders when possible.</value>
@@ -5649,5 +5649,77 @@
   </data>
   <data name="Settings.EmailLanguage.Saved" xml:space="preserve">
     <value>Your email language was saved.</value>
+  </data>
+  <data name="Settings.OrderSettings.OrderFlow.Title" xml:space="preserve">
+    <value>Order flow</value>
+  </data>
+  <data name="Settings.OrderSettings.OrderFlow.Description" xml:space="preserve">
+    <value>Decides how orders arrive from the platforms and how they are approved. It applies to everyone in the restaurant.</value>
+  </data>
+  <data name="Settings.Scope.Restaurant" xml:space="preserve">
+    <value>Whole restaurant</value>
+  </data>
+  <data name="Settings.Scope.OnlyYou" xml:space="preserve">
+    <value>Only you</value>
+  </data>
+  <data name="Settings.OrderSynchronization.Hint" xml:space="preserve">
+    <value>While it is off, no new orders come in; existing orders stay in the list.</value>
+  </data>
+  <data name="Settings.OrderSynchronization.OffNotice.Title" xml:space="preserve">
+    <value>Order synchronization is off</value>
+  </data>
+  <data name="Settings.OrderSynchronization.OffNotice.Body" xml:space="preserve">
+    <value>New orders are not coming into Wasla from the platforms. Existing orders stay visible on Orders and the Live Screen. Your store on the platforms stays open.</value>
+  </data>
+  <data name="Settings.OrderSynchronization.ConfirmOff.Title" xml:space="preserve">
+    <value>Turn off order synchronization?</value>
+  </data>
+  <data name="Settings.OrderSynchronization.ConfirmOff.Body" xml:space="preserve">
+    <value>Once it is off, no new orders come into Wasla from the connected platforms, so sound alerts and auto approval do not run either.</value>
+  </data>
+  <data name="Settings.OrderSynchronization.ConfirmOff.Hint" xml:space="preserve">
+    <value>Your store on the platform stays open and customers can keep ordering. You need to follow those orders in the platform's own panel. Existing orders stay visible in Wasla.</value>
+  </data>
+  <data name="Settings.OrderSynchronization.ConfirmOff.Confirm" xml:space="preserve">
+    <value>Turn off synchronization</value>
+  </data>
+  <data name="Settings.AutomaticReceipt.Title" xml:space="preserve">
+    <value>Automatic receipt</value>
+  </data>
+  <data name="Settings.AutomaticReceipt.Description" xml:space="preserve">
+    <value>When the receipt is created is chosen in Receipt &amp; Printer Settings. Manual printing does not depend on this setting.</value>
+  </data>
+  <data name="Settings.AutomaticReceipt.Current" xml:space="preserve">
+    <value>Now: {0}</value>
+  </data>
+  <data name="Settings.AutomaticReceipt.OwnerOnly" xml:space="preserve">
+    <value>Receipt &amp; Printer Settings are changed by the restaurant owner.</value>
+  </data>
+  <data name="Settings.Notifications.GroupDescription" xml:space="preserve">
+    <value>How you are alerted when a new order arrives. Saved to your user account.</value>
+  </data>
+  <data name="Settings.Notifications.NewOrders.Title" xml:space="preserve">
+    <value>New order notifications</value>
+  </data>
+  <data name="Settings.Notifications.Summary.Label" xml:space="preserve">
+    <value>Current notification settings</value>
+  </data>
+  <data name="Settings.Notifications.Summary.SoundOn" xml:space="preserve">
+    <value>Sound: on, repeats: {0}</value>
+  </data>
+  <data name="Settings.Notifications.Summary.SoundOff" xml:space="preserve">
+    <value>Sound: off</value>
+  </data>
+  <data name="Settings.Notifications.Summary.BrowserOn" xml:space="preserve">
+    <value>Browser notification: on</value>
+  </data>
+  <data name="Settings.Notifications.Summary.BrowserOff" xml:space="preserve">
+    <value>Browser notification: off</value>
+  </data>
+  <data name="Settings.Notifications.Summary.Highlight" xml:space="preserve">
+    <value>Highlight: {0}, {1}</value>
+  </data>
+  <data name="Settings.OrderSettings.SaveNote" xml:space="preserve">
+    <value>Switches are saved as soon as you change them; a short confirmation appears in the row.</value>
   </data>
 </root>
