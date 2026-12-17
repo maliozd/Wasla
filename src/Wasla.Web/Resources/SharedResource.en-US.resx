@@ -3822,7 +3822,7 @@
   <data name="Admin.Ops.Guidance.AllClear" xml:space="preserve"><value>Nothing needs attention right now.</value></data>
   <data name="Marketing.SkipToContent" xml:space="preserve"><value>Skip to content</value></data>
   <data name="Marketing.ComingSoon" xml:space="preserve"><value>Coming soon</value></data>
-  <data name="Marketing.ComingSoonPage.MetaTitle" xml:space="preserve"><value>Wasla — Coming soon</value></data>
+  <data name="Marketing.ComingSoonPage.MetaTitle" xml:space="preserve"><value>Wasla — Ordering and sales software for restaurants | Coming soon</value></data>
   <data name="Marketing.ComingSoonPage.MetaDescription" xml:space="preserve"><value>Wasla is building ordering and sales software for restaurants. We are adding the finishing touches and will be here very soon.</value></data>
   <data name="Marketing.ComingSoonPage.Title" xml:space="preserve"><value>The kitchen is warming up.</value></data>
   <data name="Marketing.ComingSoonPage.Eyebrow" xml:space="preserve"><value>Coming soon</value></data>
@@ -5183,6 +5183,378 @@
   </data>
   <data name="Navigation.Group.SetupAndSettings" xml:space="preserve">
     <value>Setup and settings</value>
+  </data>
+  <data name="Marketing.Topic.FeaturesTitle" xml:space="preserve">
+    <value>What you can do</value>
+  </data>
+  <data name="Marketing.Topic.SetupTitle" xml:space="preserve">
+    <value>Setup</value>
+  </data>
+  <data name="Marketing.Topic.FaqTitle" xml:space="preserve">
+    <value>Frequently asked questions</value>
+  </data>
+  <data name="Marketing.Topic.RelatedTitle" xml:space="preserve">
+    <value>Related pages</value>
+  </data>
+  <data name="Marketing.Topic.FinalTitle" xml:space="preserve">
+    <value>Take your orders in Wasla Orders.</value>
+  </data>
+  <data name="Marketing.Topic.FinalLead" xml:space="preserve">
+    <value>Create your account, or write to us with your questions.</value>
+  </data>
+  <data name="Marketing.Home.TrendyolGoLink" xml:space="preserve">
+    <value>How the Trendyol GO integration works</value>
+  </data>
+  <data name="Marketing.Home.ReceiptPrintingLink" xml:space="preserve">
+    <value>Explore receipt printing</value>
+  </data>
+  <data name="Marketing.Home.OrderManagementLink" xml:space="preserve">
+    <value>Explore order management</value>
+  </data>
+  <data name="Marketing.TrendyolGoPage.MetaTitle" xml:space="preserve">
+    <value>Trendyol GO Yemek Integration: Orders and Receipts | Wasla</value>
+  </data>
+  <data name="Marketing.TrendyolGoPage.MetaDescription" xml:space="preserve">
+    <value>See your Trendyol GO Yemek orders in Wasla Orders, approve them or reject them with a reason, mark them ready and send the receipt to the kitchen printer.</value>
+  </data>
+  <data name="Marketing.TrendyolGoPage.Name" xml:space="preserve">
+    <value>Trendyol GO Yemek integration</value>
+  </data>
+  <data name="Marketing.TrendyolGoPage.Title" xml:space="preserve">
+    <value>Trendyol GO Yemek orders, on one screen.</value>
+  </data>
+  <data name="Marketing.TrendyolGoPage.Lead" xml:space="preserve">
+    <value>Orders from Trendyol GO Yemek land on the Live Screen of Wasla Orders. You approve, reject and mark them ready from the same screen, and Wasla passes these steps on to Trendyol GO. If you like, the receipt of an approved order comes out of the kitchen printer on its own.</value>
+  </data>
+  <data name="Marketing.TrendyolGoPage.Step1Title" xml:space="preserve">
+    <value>Connect</value>
+  </data>
+  <data name="Marketing.TrendyolGoPage.Step1Text" xml:space="preserve">
+    <value>Enter the supplier ID and API credentials from your Trendyol GO seller panel on the Platform Connections page in Wasla. They are stored encrypted.</value>
+  </data>
+  <data name="Marketing.TrendyolGoPage.Step2Title" xml:space="preserve">
+    <value>Orders come in</value>
+  </data>
+  <data name="Marketing.TrendyolGoPage.Step2Text" xml:space="preserve">
+    <value>By default Wasla checks your store for orders every 30 seconds. A new order appears on the Live Screen as “New”, with a sound and a highlight.</value>
+  </data>
+  <data name="Marketing.TrendyolGoPage.Step3Title" xml:space="preserve">
+    <value>Approve or reject</value>
+  </data>
+  <data name="Marketing.TrendyolGoPage.Step3Text" xml:space="preserve">
+    <value>An approved order moves to preparation and Trendyol GO is told. When you reject, you choose one of the reasons Trendyol GO defines for restaurants: a supply problem, the store is closed, the order cannot be prepared, or an order mix-up.</value>
+  </data>
+  <data name="Marketing.TrendyolGoPage.Step4Title" xml:space="preserve">
+    <value>Mark it ready</value>
+  </data>
+  <data name="Marketing.TrendyolGoPage.Step4Text" xml:space="preserve">
+    <value>When the order is ready, you press “Mark ready”. The courier’s pickup and the delivery come from Trendyol GO and update on the screen by themselves.</value>
+  </data>
+  <data name="Marketing.TrendyolGoPage.Feature1" xml:space="preserve">
+    <value>Have eligible orders approved automatically (turned on and off in settings)</value>
+  </data>
+  <data name="Marketing.TrendyolGoPage.Feature2" xml:space="preserve">
+    <value>Print the receipt automatically on approval, or only by hand</value>
+  </data>
+  <data name="Marketing.TrendyolGoPage.Feature3" xml:space="preserve">
+    <value>If you approve an order on the platform’s panel, Wasla sees it at the next check and follows your receipt setting</value>
+  </data>
+  <data name="Marketing.TrendyolGoPage.Feature4" xml:space="preserve">
+    <value>Search and report on Trendyol GO orders together with the orders of other days</value>
+  </data>
+  <data name="Marketing.TrendyolGoPage.Setup" xml:space="preserve">
+    <value>One Trendyol GO store connects to one restaurant account. You update the store details later through the same connection. Earlier orders are not moved to a new store.</value>
+  </data>
+  <data name="Marketing.TrendyolGoPage.Faq1Question" xml:space="preserve">
+    <value>How quickly do orders come in?</value>
+  </data>
+  <data name="Marketing.TrendyolGoPage.Faq1Answer" xml:space="preserve">
+    <value>By default Wasla checks the connection every 30 seconds. We do not receive instant notifications (webhooks) from Trendyol GO.</value>
+  </data>
+  <data name="Marketing.TrendyolGoPage.Faq2Question" xml:space="preserve">
+    <value>I deliver with my own couriers. Can I use it?</value>
+  </data>
+  <data name="Marketing.TrendyolGoPage.Faq2Answer" xml:space="preserve">
+    <value>For now we support only orders delivered by Trendyol GO couriers.</value>
+  </data>
+  <data name="Marketing.TrendyolGoPage.Faq3Question" xml:space="preserve">
+    <value>I have more than one Trendyol GO store.</value>
+  </data>
+  <data name="Marketing.TrendyolGoPage.Faq3Answer" xml:space="preserve">
+    <value>Each restaurant account connects one store. Each branch uses its own Wasla account.</value>
+  </data>
+  <data name="Marketing.TrendyolGoPage.Faq4Question" xml:space="preserve">
+    <value>Does Trendyol GO receive the reason when I reject an order?</value>
+  </data>
+  <data name="Marketing.TrendyolGoPage.Faq4Answer" xml:space="preserve">
+    <value>Yes, with the reason you chose. A rejection is not sent without a reason.</value>
+  </data>
+  <data name="Marketing.TrendyolGoPage.Faq5Question" xml:space="preserve">
+    <value>What happens to orders that arrive while Wasla is unavailable?</value>
+  </data>
+  <data name="Marketing.TrendyolGoPage.Faq5Answer" xml:space="preserve">
+    <value>When the connection works again, Wasla fetches the orders from the gap.</value>
+  </data>
+  <data name="Marketing.ReceiptPrintingPage.MetaTitle" xml:space="preserve">
+    <value>Automatic Order Receipt Printing | Wasla Print Bridge</value>
+  </data>
+  <data name="Marketing.ReceiptPrintingPage.MetaDescription" xml:space="preserve">
+    <value>The receipt of every order you approve goes to the kitchen printer through Wasla Print Bridge on a Windows computer. You choose the copies, language and content.</value>
+  </data>
+  <data name="Marketing.ReceiptPrintingPage.Name" xml:space="preserve">
+    <value>Automatic receipt printing</value>
+  </data>
+  <data name="Marketing.ReceiptPrintingPage.Title" xml:space="preserve">
+    <value>The order you approve, on the kitchen printer.</value>
+  </data>
+  <data name="Marketing.ReceiptPrintingPage.Lead" xml:space="preserve">
+    <value>Wasla Print Bridge is an app you install on a Windows computer in your restaurant. It queues the receipt of every order approved in Wasla and sends it to the receipt printer connected to that computer. You never open a browser print dialog for it.</value>
+  </data>
+  <data name="Marketing.ReceiptPrintingPage.Step1Title" xml:space="preserve">
+    <value>Install</value>
+  </data>
+  <data name="Marketing.ReceiptPrintingPage.Step1Text" xml:space="preserve">
+    <value>Download the setup from the Print Bridge page in the Wasla panel and install it on the Windows computer.</value>
+  </data>
+  <data name="Marketing.ReceiptPrintingPage.Step2Title" xml:space="preserve">
+    <value>Connect</value>
+  </data>
+  <data name="Marketing.ReceiptPrintingPage.Step2Text" xml:space="preserve">
+    <value>Open the setup link the panel gives you, and Print Bridge connects to your restaurant.</value>
+  </data>
+  <data name="Marketing.ReceiptPrintingPage.Step3Title" xml:space="preserve">
+    <value>Test</value>
+  </data>
+  <data name="Marketing.ReceiptPrintingPage.Step3Text" xml:space="preserve">
+    <value>Choose your printer and print a test receipt.</value>
+  </data>
+  <data name="Marketing.ReceiptPrintingPage.Step4Title" xml:space="preserve">
+    <value>Print</value>
+  </data>
+  <data name="Marketing.ReceiptPrintingPage.Step4Text" xml:space="preserve">
+    <value>When an order is approved, its receipt joins the queue automatically and is sent to the printer. You follow its status in the panel.</value>
+  </data>
+  <data name="Marketing.ReceiptPrintingPage.Feature1" xml:space="preserve">
+    <value>Choose whether the receipt is created automatically on approval or only by hand</value>
+  </data>
+  <data name="Marketing.ReceiptPrintingPage.Feature2" xml:space="preserve">
+    <value>Print 1–3 copies</value>
+  </data>
+  <data name="Marketing.ReceiptPrintingPage.Feature3" xml:space="preserve">
+    <value>Print the receipt in Turkish, English, Arabic or Russian</value>
+  </data>
+  <data name="Marketing.ReceiptPrintingPage.Feature4" xml:space="preserve">
+    <value>Show or hide lines such as the customer’s name, phone, address, product notes and payment method; add a header and footer message</value>
+  </data>
+  <data name="Marketing.ReceiptPrintingPage.Feature5" xml:space="preserve">
+    <value>Reprint a receipt by hand when needed</value>
+  </data>
+  <data name="Marketing.ReceiptPrintingPage.Feature6" xml:space="preserve">
+    <value>Turn on automatic cutting on ESC/POS printers with a cutter</value>
+  </data>
+  <data name="Marketing.ReceiptPrintingPage.Setup" xml:space="preserve">
+    <value>Print Bridge has two parts: a Windows service that prints the receipts and starts on its own when Windows starts, and an app in the notification area of the taskbar. Closing the app window, or the app itself, does not stop printing; only the Stop button in the app does. Receipts are printed in a 32-character layout that fits 58 mm paper.</value>
+  </data>
+  <data name="Marketing.ReceiptPrintingPage.Faq1Question" xml:space="preserve">
+    <value>Which printers does it work with?</value>
+  </data>
+  <data name="Marketing.ReceiptPrintingPage.Faq1Answer" xml:space="preserve">
+    <value>With thermal receipt printers installed in Windows that accept raw text (RAW). Automatic cutting needs a printer with a cutter that understands ESC/POS commands.</value>
+  </data>
+  <data name="Marketing.ReceiptPrintingPage.Faq2Question" xml:space="preserve">
+    <value>The panel says “Sent to printer”. Did the receipt come out?</value>
+  </data>
+  <data name="Marketing.ReceiptPrintingPage.Faq2Answer" xml:space="preserve">
+    <value>It means Windows passed the receipt on to the printer. Not every printer tells Windows when it runs out of paper or its cover is open, so we cannot guarantee that the receipt came out on paper.</value>
+  </data>
+  <data name="Marketing.ReceiptPrintingPage.Faq3Question" xml:space="preserve">
+    <value>What happens to the receipts of orders approved while the computer is off?</value>
+  </data>
+  <data name="Marketing.ReceiptPrintingPage.Faq3Answer" xml:space="preserve">
+    <value>The receipt waits in the queue and is printed when Print Bridge runs again.</value>
+  </data>
+  <data name="Marketing.ReceiptPrintingPage.Faq4Question" xml:space="preserve">
+    <value>Can a receipt print twice for the same order?</value>
+  </data>
+  <data name="Marketing.ReceiptPrintingPage.Faq4Answer" xml:space="preserve">
+    <value>While an order’s receipt is being printed, Wasla does not create a second one for that order. A receipt whose outcome is unclear is not repeated automatically; the app shows it as “Needs checking”.</value>
+  </data>
+  <data name="Marketing.ReceiptPrintingPage.Faq5Question" xml:space="preserve">
+    <value>Does it run on Mac or Linux?</value>
+  </data>
+  <data name="Marketing.ReceiptPrintingPage.Faq5Answer" xml:space="preserve">
+    <value>No, Print Bridge runs only on Windows.</value>
+  </data>
+  <data name="Marketing.OrderManagementPage.MetaTitle" xml:space="preserve">
+    <value>Restaurant Order Management Software | Wasla Orders</value>
+  </data>
+  <data name="Marketing.OrderManagementPage.MetaDescription" xml:space="preserve">
+    <value>Manage online orders in one flow on the Live Screen: Board, List and Focus views, sound alerts, role-based access, order history and reports.</value>
+  </data>
+  <data name="Marketing.OrderManagementPage.Name" xml:space="preserve">
+    <value>Order management</value>
+  </data>
+  <data name="Marketing.OrderManagementPage.Title" xml:space="preserve">
+    <value>One kitchen flow for online orders.</value>
+  </data>
+  <data name="Marketing.OrderManagementPage.Lead" xml:space="preserve">
+    <value>Wasla Orders arranges online orders around the restaurant’s daily flow. The kitchen works on the Live Screen; past orders and search are on the Orders page, and summaries are in Reports. The screens never get in each other’s way.</value>
+  </data>
+  <data name="Marketing.OrderManagementPage.Step1Title" xml:space="preserve">
+    <value>Connect</value>
+  </data>
+  <data name="Marketing.OrderManagementPage.Step1Text" xml:space="preserve">
+    <value>Set up your platform connection (Trendyol GO Yemek and Yemeksepeti).</value>
+  </data>
+  <data name="Marketing.OrderManagementPage.Step2Title" xml:space="preserve">
+    <value>Follow</value>
+  </data>
+  <data name="Marketing.OrderManagementPage.Step2Text" xml:space="preserve">
+    <value>Orders flow through the New, Preparing, Ready, On the way and Completed columns of the Live Screen.</value>
+  </data>
+  <data name="Marketing.OrderManagementPage.Step3Title" xml:space="preserve">
+    <value>Prepare</value>
+  </data>
+  <data name="Marketing.OrderManagementPage.Step3Text" xml:space="preserve">
+    <value>The team approves the order, prepares it and marks it ready.</value>
+  </data>
+  <data name="Marketing.OrderManagementPage.Step4Title" xml:space="preserve">
+    <value>Review</value>
+  </data>
+  <data name="Marketing.OrderManagementPage.Step4Text" xml:space="preserve">
+    <value>At the end of the day you search on the Orders page and get a summary from Reports.</value>
+  </data>
+  <data name="Marketing.OrderManagementPage.Feature1" xml:space="preserve">
+    <value>Switch between the Board, List and Focus views</value>
+  </data>
+  <data name="Marketing.OrderManagementPage.Feature2" xml:space="preserve">
+    <value>Get a sound, a highlight and an optional browser notification for new orders</value>
+  </data>
+  <data name="Marketing.OrderManagementPage.Feature3" xml:space="preserve">
+    <value>See at the top of the screen whether the platform connection is healthy</value>
+  </data>
+  <data name="Marketing.OrderManagementPage.Feature4" xml:space="preserve">
+    <value>Give the team roles: Owner, Manager, Kitchen, Cashier, Viewer</value>
+  </data>
+  <data name="Marketing.OrderManagementPage.Feature5" xml:space="preserve">
+    <value>Turn order sync, automatic approval and automatic receipts on and off independently</value>
+  </data>
+  <data name="Marketing.OrderManagementPage.Feature6" xml:space="preserve">
+    <value>Use the interface in Turkish, English, Arabic or Russian</value>
+  </data>
+  <data name="Marketing.OrderManagementPage.Setup" xml:space="preserve">
+    <value>A current web browser is all you need. The Live Screen stays open on a computer, a tablet or a screen in the kitchen.</value>
+  </data>
+  <data name="Marketing.OrderManagementPage.Faq1Question" xml:space="preserve">
+    <value>Which platforms connect?</value>
+  </data>
+  <data name="Marketing.OrderManagementPage.Faq1Answer" xml:space="preserve">
+    <value>Trendyol GO Yemek and Yemeksepeti.</value>
+  </data>
+  <data name="Marketing.OrderManagementPage.Faq2Question" xml:space="preserve">
+    <value>I have more than one branch.</value>
+  </data>
+  <data name="Marketing.OrderManagementPage.Faq2Answer" xml:space="preserve">
+    <value>Each branch uses its own Wasla restaurant account. There is no view yet that brings branches together in one panel.</value>
+  </data>
+  <data name="Marketing.OrderManagementPage.Faq3Question" xml:space="preserve">
+    <value>Can kitchen staff change the settings?</value>
+  </data>
+  <data name="Marketing.OrderManagementPage.Faq3Answer" xml:space="preserve">
+    <value>No. The Kitchen role sees and handles orders; the restaurant’s owner changes its settings.</value>
+  </data>
+  <data name="Marketing.OrderManagementPage.Faq4Question" xml:space="preserve">
+    <value>Is this a POS?</value>
+  </data>
+  <data name="Marketing.OrderManagementPage.Faq4Answer" xml:space="preserve">
+    <value>No. Wasla Orders is for online orders. Wasla POS, for tables and the till, is a separate product that is still being built.</value>
+  </data>
+  <data name="Marketing.OrderManagementPage.Faq5Question" xml:space="preserve">
+    <value>What happens if the internet goes down?</value>
+  </data>
+  <data name="Marketing.OrderManagementPage.Faq5Answer" xml:space="preserve">
+    <value>Orders are fetched by Wasla, not by the device in your restaurant. When the connection is back, the Live Screen reads the latest state again and shows the orders that came in meanwhile.</value>
+  </data>
+  <data name="Marketing.Home.YemeksepetiLink" xml:space="preserve">
+    <value>How the Yemeksepeti integration works</value>
+  </data>
+  <data name="Marketing.YemeksepetiPage.MetaTitle" xml:space="preserve">
+    <value>Yemeksepeti Integration: Order Management and Receipts | Wasla</value>
+  </data>
+  <data name="Marketing.YemeksepetiPage.MetaDescription" xml:space="preserve">
+    <value>Receive your Yemeksepeti orders on the Live Screen of Wasla Orders, approve and prepare them with your team, and get the receipt of each approved order from the kitchen printer.</value>
+  </data>
+  <data name="Marketing.YemeksepetiPage.Name" xml:space="preserve">
+    <value>Yemeksepeti integration</value>
+  </data>
+  <data name="Marketing.YemeksepetiPage.Title" xml:space="preserve">
+    <value>Yemeksepeti orders, in your kitchen’s flow.</value>
+  </data>
+  <data name="Marketing.YemeksepetiPage.Lead" xml:space="preserve">
+    <value>Orders from Yemeksepeti come together in Wasla Orders, on the same Live Screen as the orders from your other platforms. Your team approves and prepares them there, and the receipt of an approved order comes out of the kitchen printer through Wasla Print Bridge.</value>
+  </data>
+  <data name="Marketing.YemeksepetiPage.Step1Title" xml:space="preserve">
+    <value>Connect your store</value>
+  </data>
+  <data name="Marketing.YemeksepetiPage.Step1Text" xml:space="preserve">
+    <value>Enter your Yemeksepeti store’s details on the Platform Connections page in Wasla.</value>
+  </data>
+  <data name="Marketing.YemeksepetiPage.Step2Title" xml:space="preserve">
+    <value>The order appears on screen</value>
+  </data>
+  <data name="Marketing.YemeksepetiPage.Step2Text" xml:space="preserve">
+    <value>A new Yemeksepeti order appears on the Live Screen as “New”.</value>
+  </data>
+  <data name="Marketing.YemeksepetiPage.Step3Title" xml:space="preserve">
+    <value>Approve and prepare</value>
+  </data>
+  <data name="Marketing.YemeksepetiPage.Step3Text" xml:space="preserve">
+    <value>The team approves the order, and it moves to the preparation column.</value>
+  </data>
+  <data name="Marketing.YemeksepetiPage.Step4Title" xml:space="preserve">
+    <value>The receipt in the kitchen</value>
+  </data>
+  <data name="Marketing.YemeksepetiPage.Step4Text" xml:space="preserve">
+    <value>If your receipt setting is on, the receipt of the approved order is sent to the printer through Print Bridge.</value>
+  </data>
+  <data name="Marketing.YemeksepetiPage.Feature1" xml:space="preserve">
+    <value>See Yemeksepeti and Trendyol GO orders on the same screen; every card shows which platform the order came from</value>
+  </data>
+  <data name="Marketing.YemeksepetiPage.Feature2" xml:space="preserve">
+    <value>Search Yemeksepeti orders in the same history as your other orders and see them in reports</value>
+  </data>
+  <data name="Marketing.YemeksepetiPage.Feature3" xml:space="preserve">
+    <value>Choose whether the receipt prints automatically on approval or only by hand; set the number of copies and the receipt’s content</value>
+  </data>
+  <data name="Marketing.YemeksepetiPage.Feature4" xml:space="preserve">
+    <value>Decide with roles who on your team handles orders and who changes the settings</value>
+  </data>
+  <data name="Marketing.YemeksepetiPage.Setup" xml:space="preserve">
+    <value>One Yemeksepeti store connects to one restaurant account. You update the store details later through the same connection. If you have more than one branch, each branch uses its own Wasla account.</value>
+  </data>
+  <data name="Marketing.YemeksepetiPage.Faq1Question" xml:space="preserve">
+    <value>Can I see Yemeksepeti and Trendyol GO orders on the same screen?</value>
+  </data>
+  <data name="Marketing.YemeksepetiPage.Faq1Answer" xml:space="preserve">
+    <value>Yes. Orders from both platforms flow through the same columns of the same Live Screen, and each card names its platform.</value>
+  </data>
+  <data name="Marketing.YemeksepetiPage.Faq2Question" xml:space="preserve">
+    <value>How is a Yemeksepeti order’s receipt printed?</value>
+  </data>
+  <data name="Marketing.YemeksepetiPage.Faq2Answer" xml:space="preserve">
+    <value>With Wasla Print Bridge, installed on the Windows computer in the kitchen. The receipt prints by itself on approval, or by hand whenever you want.</value>
+  </data>
+  <data name="Marketing.YemeksepetiPage.Faq3Question" xml:space="preserve">
+    <value>Where do I find past Yemeksepeti orders?</value>
+  </data>
+  <data name="Marketing.YemeksepetiPage.Faq3Answer" xml:space="preserve">
+    <value>On the Orders page, where you can search by platform, status and date.</value>
+  </data>
+  <data name="Marketing.YemeksepetiPage.Faq4Question" xml:space="preserve">
+    <value>I have more than one Yemeksepeti store.</value>
+  </data>
+  <data name="Marketing.YemeksepetiPage.Faq4Answer" xml:space="preserve">
+    <value>Each restaurant account connects one store; each branch uses its own Wasla account.</value>
   </data>
   <data name="PlatformManagement.Branch.CloseConfirmTitlePlatform" xml:space="preserve"><value>Close the branch to orders on {0}?</value></data>
   <data name="PlatformManagement.List.Caption" xml:space="preserve"><value>Platforms</value></data>

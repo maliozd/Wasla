@@ -161,6 +161,57 @@ public sealed partial class WaslaHostRoutingTests : IClassFixture<WaslaHostRouti
         Assert.DoesNotContain("href=\"http://known.app.wasla.tr", page.Body);
     }
 
+    // --- Search engine files ---------------------------------------------------------------------------
+
+    [Theory]
+    [InlineData("wasla.tr")]
+    [InlineData("WWW.Wasla.TR")]
+    public async Task TheMarketingHost_ServesRobotsAndTheSitemap_OnTheApexDomain(string host)
+    {
+        using var browser = _host.Web.NewBrowser();
+
+        var robots = await browser.GetAsync("/robots.txt", host);
+        var sitemap = await browser.GetAsync("/sitemap.xml", host);
+
+        Assert.Equal(HttpStatusCode.OK, robots.Status);
+        Assert.Equal("text/plain", robots.ContentType);
+        Assert.Contains("Sitemap: http://wasla.tr/sitemap.xml", robots.Body);
+        Assert.Equal(HttpStatusCode.OK, sitemap.Status);
+        Assert.Equal("application/xml", sitemap.ContentType);
+        Assert.Contains("<loc>http://wasla.tr/</loc>", sitemap.Body);
+    }
+
+    [Theory]
+    [InlineData("/robots.txt")]
+    [InlineData("/sitemap.xml")]
+    public async Task TheApplicationHost_HasNoSearchEngineFiles(string path)
+    {
+        using var browser = _host.Web.NewBrowser();
+
+        var response = await browser.GetAsync(path, Application);
+
+        // The host policy sends every page of the application host to the tenant address page.
+        Assert.Equal(HttpStatusCode.Redirect, response.Status);
+        Assert.Equal($"/tenant-address-required?returnUrl={Uri.EscapeDataString(path)}", response.Location);
+    }
+
+    [Theory]
+    [InlineData("/robots.txt")]
+    [InlineData("/sitemap.xml")]
+    public async Task ATenantHost_HasNoSearchEngineFiles(string path)
+    {
+        await SeedTenantAsync("known", isActive: true);
+        using var browser = _host.Web.NewBrowser();
+
+        var known = await browser.GetAsync(path, "known.app.wasla.tr");
+        var unknown = await browser.GetAsync(path, "nobody.app.wasla.tr");
+
+        Assert.Equal(HttpStatusCode.NotFound, known.Status);
+        Assert.DoesNotContain("wasla.tr", known.Body);
+        Assert.Equal(HttpStatusCode.Redirect, unknown.Status);
+        Assert.Equal("/tenant-not-found?host=nobody.app.wasla.tr", unknown.Location);
+    }
+
     // --- Host × path policy ----------------------------------------------------------------------------
 
     [Theory]

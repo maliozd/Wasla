@@ -1,0 +1,24 @@
+@using Microsoft.Extensions.Localization
+@using Wasla.Web.Models.Marketing
+@using Wasla.Web.Routing
+@inject IStringLocalizer<Wasla.Web.SharedResource> L
+@{
+    ViewData[PublicPageMetadata.ViewDataKey] = new PublicPageMetadata(
+        L["Marketing.ReceiptPrintingPage.MetaTitle"].Value,
+        L["Marketing.ReceiptPrintingPage.MetaDescription"].Value,
+        PublicSiteUrls.ReceiptPrintingPath,
+        L["Marketing.ReceiptPrintingPage.Name"].Value);
+}
+@* Receipt printing through Wasla Print Bridge. "Sent to printer" is never presented as paper output (WAS-216). *@
+@await Html.PartialAsync("_MarketingTopicPage", new MarketingTopicPageModel(
+    "receipt-printing",
+    "Marketing.ReceiptPrintingPage",
+    L["Marketing.Product.PrintBridge"].Value,
+    StepCount: 4,
+    FeatureCount: 6,
+    FaqCount: 5,
+    new[]
+    {
+        new MarketingLink(L["Marketing.TrendyolGoPage.Name"].Value, PublicSiteUrls.TrendyolGoIntegrationPath, MarketingLinkStyle.Secondary),
+        new MarketingLink(L["Marketing.OrderManagementPage.Name"].Value, PublicSiteUrls.OrderManagementPath, MarketingLinkStyle.Secondary)
+    }))

@@ -162,6 +162,7 @@ Classification is `WaslaHostClassifier` (`src/Wasla.Application/Onboarding/Wasla
 | `/api/print-bridge/*` | Served | Served | Served | 404 |
 
 - "Served" without a tenant means no tenant resolution and no `CurrentTenant`. Tenant pages on the marketing or application host get no tenant and fail their authorization as before.
+- The marketing site's own pages other than `/` (`/pos`, `/contact`, `/privacy-notice`, the integration and feature pages) and `/robots.txt` and `/sitemap.xml` carry `MarketingHostRequired`: after the middleware passes them on, a tenant host answers 404, so no tenant address repeats them ([../frontend/design-system.md](../frontend/design-system.md#public-marketing-site)).
 - The redirect to the marketing host is built from `MarketingBaseDomain`, keeps the path and query, and keeps the request port only in Development and Staging.
 - **Health probes** answer on every host, an empty `Host` included, because a probe may address the process by IP, `localhost` or a container name; they carry no tenant data. This is the only reason a `localhost` or IP request gets an answer outside Development: every other path treats it as an invalid host.
 - **Central Admin** stays under `/admin` on the marketing, application and tenant hosts, as before WAS-66, with its own host-only cookie; it is not served on invalid hosts. There is no `admin.wasla.tr` routing.

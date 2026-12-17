@@ -3822,7 +3822,7 @@
   <data name="Admin.Ops.Guidance.AllClear" xml:space="preserve"><value>لا شيء يحتاج إلى متابعة حاليًا.</value></data>
   <data name="Marketing.SkipToContent" xml:space="preserve"><value>انتقل إلى المحتوى</value></data>
   <data name="Marketing.ComingSoon" xml:space="preserve"><value>قريبًا</value></data>
-  <data name="Marketing.ComingSoonPage.MetaTitle" xml:space="preserve"><value>Wasla — قريبًا</value></data>
+  <data name="Marketing.ComingSoonPage.MetaTitle" xml:space="preserve"><value>Wasla — برامج الطلبات والمبيعات للمطاعم | قريبًا</value></data>
   <data name="Marketing.ComingSoonPage.MetaDescription" xml:space="preserve"><value>تُعِدّ Wasla برامج للطلبات والمبيعات في المطاعم. نضع اللمسات الأخيرة، وسنكون هنا قريبًا جدًا.</value></data>
   <data name="Marketing.ComingSoonPage.Title" xml:space="preserve"><value>المطبخ يستعد.</value></data>
   <data name="Marketing.ComingSoonPage.Eyebrow" xml:space="preserve"><value>قريبًا جدًا</value></data>
@@ -5183,6 +5183,378 @@
   </data>
   <data name="Navigation.Group.SetupAndSettings" xml:space="preserve">
     <value>التهيئة والإعدادات</value>
+  </data>
+  <data name="Marketing.Topic.FeaturesTitle" xml:space="preserve">
+    <value>ما الذي يمكنك فعله</value>
+  </data>
+  <data name="Marketing.Topic.SetupTitle" xml:space="preserve">
+    <value>الإعداد</value>
+  </data>
+  <data name="Marketing.Topic.FaqTitle" xml:space="preserve">
+    <value>الأسئلة الشائعة</value>
+  </data>
+  <data name="Marketing.Topic.RelatedTitle" xml:space="preserve">
+    <value>صفحات ذات صلة</value>
+  </data>
+  <data name="Marketing.Topic.FinalTitle" xml:space="preserve">
+    <value>استقبل طلباتك في Wasla Orders.</value>
+  </data>
+  <data name="Marketing.Topic.FinalLead" xml:space="preserve">
+    <value>أنشئ حسابك، أو راسلنا بأسئلتك.</value>
+  </data>
+  <data name="Marketing.Home.TrendyolGoLink" xml:space="preserve">
+    <value>كيف يعمل التكامل مع Trendyol GO</value>
+  </data>
+  <data name="Marketing.Home.ReceiptPrintingLink" xml:space="preserve">
+    <value>تعرّف على طباعة الإيصالات</value>
+  </data>
+  <data name="Marketing.Home.OrderManagementLink" xml:space="preserve">
+    <value>تعرّف على إدارة الطلبات</value>
+  </data>
+  <data name="Marketing.TrendyolGoPage.MetaTitle" xml:space="preserve">
+    <value>تكامل Trendyol GO Yemek: الطلبات والإيصالات | Wasla</value>
+  </data>
+  <data name="Marketing.TrendyolGoPage.MetaDescription" xml:space="preserve">
+    <value>اعرض طلبات Trendyol GO Yemek في Wasla Orders، واقبلها أو ارفضها مع ذكر السبب، وأعلن جاهزيتها، وأرسل الإيصال إلى طابعة المطبخ.</value>
+  </data>
+  <data name="Marketing.TrendyolGoPage.Name" xml:space="preserve">
+    <value>التكامل مع Trendyol GO Yemek</value>
+  </data>
+  <data name="Marketing.TrendyolGoPage.Title" xml:space="preserve">
+    <value>طلبات Trendyol GO Yemek على شاشة واحدة.</value>
+  </data>
+  <data name="Marketing.TrendyolGoPage.Lead" xml:space="preserve">
+    <value>تصل الطلبات القادمة من Trendyol GO Yemek إلى الشاشة المباشرة في Wasla Orders. تقبل الطلب وترفضه وتعلن جاهزيته من الشاشة نفسها، وتنقل Wasla هذه الخطوات إلى Trendyol GO. وإن رغبت، يخرج إيصال الطلب المقبول من طابعة المطبخ تلقائيًا.</value>
+  </data>
+  <data name="Marketing.TrendyolGoPage.Step1Title" xml:space="preserve">
+    <value>اربط المتجر</value>
+  </data>
+  <data name="Marketing.TrendyolGoPage.Step1Text" xml:space="preserve">
+    <value>أدخِل رقم المورّد وبيانات API التي تحصل عليها من لوحة البائع في Trendyol GO في صفحة اتصالات المنصات في Wasla. تُحفَظ هذه البيانات مشفّرة.</value>
+  </data>
+  <data name="Marketing.TrendyolGoPage.Step2Title" xml:space="preserve">
+    <value>يصل الطلب</value>
+  </data>
+  <data name="Marketing.TrendyolGoPage.Step2Text" xml:space="preserve">
+    <value>تتحقق Wasla افتراضيًا من طلبات متجرك كل 30 ثانية. يظهر الطلب الجديد على الشاشة المباشرة بحالة «جديد» مع تنبيه صوتي وتمييز.</value>
+  </data>
+  <data name="Marketing.TrendyolGoPage.Step3Title" xml:space="preserve">
+    <value>اقبل أو ارفض</value>
+  </data>
+  <data name="Marketing.TrendyolGoPage.Step3Text" xml:space="preserve">
+    <value>ينتقل الطلب المقبول إلى التحضير ويُبلَّغ Trendyol GO بذلك. وعند الرفض تختار أحد الأسباب التي يحددها Trendyol GO للمطاعم: مشكلة في التوريد، أو المتجر مغلق، أو تعذّر تحضير الطلب، أو التباس في الطلب.</value>
+  </data>
+  <data name="Marketing.TrendyolGoPage.Step4Title" xml:space="preserve">
+    <value>أعلن الجاهزية</value>
+  </data>
+  <data name="Marketing.TrendyolGoPage.Step4Text" xml:space="preserve">
+    <value>عندما يصبح الطلب جاهزًا تضغط «جاهز». أما استلام المندوب للطلب والتسليم فيأتيان من Trendyol GO ويتحدّثان على الشاشة تلقائيًا.</value>
+  </data>
+  <data name="Marketing.TrendyolGoPage.Feature1" xml:space="preserve">
+    <value>الموافقة التلقائية على الطلبات المؤهلة (تُفعَّل وتُعطَّل من الإعدادات)</value>
+  </data>
+  <data name="Marketing.TrendyolGoPage.Feature2" xml:space="preserve">
+    <value>طباعة الإيصال تلقائيًا عند القبول أو يدويًا فقط</value>
+  </data>
+  <data name="Marketing.TrendyolGoPage.Feature3" xml:space="preserve">
+    <value>إذا قبلت الطلب من لوحة المنصة، تلاحظ Wasla ذلك في التحقق التالي وتتصرف وفق إعداد الإيصال لديك</value>
+  </data>
+  <data name="Marketing.TrendyolGoPage.Feature4" xml:space="preserve">
+    <value>البحث في طلبات Trendyol GO وإعداد التقارير عنها مع طلبات الأيام الأخرى</value>
+  </data>
+  <data name="Marketing.TrendyolGoPage.Setup" xml:space="preserve">
+    <value>يُربَط متجر واحد في Trendyol GO بحساب مطعم واحد. وتُحدَّث بيانات المتجر لاحقًا من خلال الاتصال نفسه. ولا تُنقَل الطلبات السابقة إلى متجر جديد.</value>
+  </data>
+  <data name="Marketing.TrendyolGoPage.Faq1Question" xml:space="preserve">
+    <value>متى تصل الطلبات؟</value>
+  </data>
+  <data name="Marketing.TrendyolGoPage.Faq1Answer" xml:space="preserve">
+    <value>تتحقق Wasla من الاتصال افتراضيًا كل 30 ثانية. لا نتلقى إشعارات فورية (webhook) من Trendyol GO.</value>
+  </data>
+  <data name="Marketing.TrendyolGoPage.Faq2Question" xml:space="preserve">
+    <value>أوصل الطلبات بمندوبيّ الخاصين، فهل يمكنني استخدامه؟</value>
+  </data>
+  <data name="Marketing.TrendyolGoPage.Faq2Answer" xml:space="preserve">
+    <value>ندعم حاليًا الطلبات التي يوصلها مندوبو Trendyol GO فقط.</value>
+  </data>
+  <data name="Marketing.TrendyolGoPage.Faq3Question" xml:space="preserve">
+    <value>لدي أكثر من متجر في Trendyol GO.</value>
+  </data>
+  <data name="Marketing.TrendyolGoPage.Faq3Answer" xml:space="preserve">
+    <value>يُربَط متجر واحد بكل حساب مطعم، ويستخدم كل فرع حسابه الخاص في Wasla.</value>
+  </data>
+  <data name="Marketing.TrendyolGoPage.Faq4Question" xml:space="preserve">
+    <value>هل يصل سبب رفض الطلب إلى Trendyol GO؟</value>
+  </data>
+  <data name="Marketing.TrendyolGoPage.Faq4Answer" xml:space="preserve">
+    <value>نعم، يُرسَل الرفض مع السبب الذي اخترته، ولا يُرسَل رفض دون سبب.</value>
+  </data>
+  <data name="Marketing.TrendyolGoPage.Faq5Question" xml:space="preserve">
+    <value>ماذا يحدث للطلبات التي تصل حين تكون Wasla غير متاحة؟</value>
+  </data>
+  <data name="Marketing.TrendyolGoPage.Faq5Answer" xml:space="preserve">
+    <value>عندما يعمل الاتصال من جديد، تجلب Wasla الطلبات التي وصلت في تلك الفترة.</value>
+  </data>
+  <data name="Marketing.ReceiptPrintingPage.MetaTitle" xml:space="preserve">
+    <value>الطباعة التلقائية لإيصالات الطلبات | Wasla Print Bridge</value>
+  </data>
+  <data name="Marketing.ReceiptPrintingPage.MetaDescription" xml:space="preserve">
+    <value>يُرسَل إيصال كل طلب تقبله إلى طابعة المطبخ عبر Wasla Print Bridge المثبّت على حاسوب Windows. أنت تحدد عدد النسخ ولغة الإيصال ومحتواه.</value>
+  </data>
+  <data name="Marketing.ReceiptPrintingPage.Name" xml:space="preserve">
+    <value>الطباعة التلقائية للإيصالات</value>
+  </data>
+  <data name="Marketing.ReceiptPrintingPage.Title" xml:space="preserve">
+    <value>الطلب الذي تقبله يصل إلى طابعة المطبخ.</value>
+  </data>
+  <data name="Marketing.ReceiptPrintingPage.Lead" xml:space="preserve">
+    <value>Wasla Print Bridge تطبيق يُثبَّت على حاسوب Windows في مطعمك. يضع إيصال كل طلب مقبول في Wasla في قائمة الانتظار ويرسله إلى طابعة الإيصالات المتصلة بالحاسوب، دون أن تفتح نافذة الطباعة في المتصفح.</value>
+  </data>
+  <data name="Marketing.ReceiptPrintingPage.Step1Title" xml:space="preserve">
+    <value>ثبّت التطبيق</value>
+  </data>
+  <data name="Marketing.ReceiptPrintingPage.Step1Text" xml:space="preserve">
+    <value>نزّل برنامج الإعداد من صفحة Print Bridge في لوحة Wasla وثبّته على حاسوب Windows.</value>
+  </data>
+  <data name="Marketing.ReceiptPrintingPage.Step2Title" xml:space="preserve">
+    <value>اربط</value>
+  </data>
+  <data name="Marketing.ReceiptPrintingPage.Step2Text" xml:space="preserve">
+    <value>افتح رابط الإعداد الذي تعطيك إياه اللوحة، فيرتبط Print Bridge بمطعمك.</value>
+  </data>
+  <data name="Marketing.ReceiptPrintingPage.Step3Title" xml:space="preserve">
+    <value>جرّب</value>
+  </data>
+  <data name="Marketing.ReceiptPrintingPage.Step3Text" xml:space="preserve">
+    <value>اختر طابعتك واطبع إيصالًا تجريبيًا.</value>
+  </data>
+  <data name="Marketing.ReceiptPrintingPage.Step4Title" xml:space="preserve">
+    <value>اطبع</value>
+  </data>
+  <data name="Marketing.ReceiptPrintingPage.Step4Text" xml:space="preserve">
+    <value>عند قبول الطلب يدخل إيصاله قائمة الانتظار تلقائيًا ويُرسَل إلى الطابعة، وتتابع حالته من اللوحة.</value>
+  </data>
+  <data name="Marketing.ReceiptPrintingPage.Feature1" xml:space="preserve">
+    <value>اختيار إنشاء الإيصال تلقائيًا عند القبول أو يدويًا فقط</value>
+  </data>
+  <data name="Marketing.ReceiptPrintingPage.Feature2" xml:space="preserve">
+    <value>طباعة من نسخة واحدة إلى 3 نسخ</value>
+  </data>
+  <data name="Marketing.ReceiptPrintingPage.Feature3" xml:space="preserve">
+    <value>اختيار لغة الإيصال: التركية أو الإنجليزية أو العربية أو الروسية</value>
+  </data>
+  <data name="Marketing.ReceiptPrintingPage.Feature4" xml:space="preserve">
+    <value>إظهار أسطر مثل اسم العميل وهاتفه وعنوانه وملاحظات المنتجات وطريقة الدفع أو إخفاؤها، وإضافة رسالة في أعلى الإيصال وأسفله</value>
+  </data>
+  <data name="Marketing.ReceiptPrintingPage.Feature5" xml:space="preserve">
+    <value>إعادة طباعة الإيصال يدويًا عند الحاجة</value>
+  </data>
+  <data name="Marketing.ReceiptPrintingPage.Feature6" xml:space="preserve">
+    <value>تفعيل القص التلقائي في طابعات ESC/POS المزوّدة بقاطع</value>
+  </data>
+  <data name="Marketing.ReceiptPrintingPage.Setup" xml:space="preserve">
+    <value>يتكوّن Print Bridge من جزأين: خدمة Windows تطبع الإيصالات وتبدأ تلقائيًا عند تشغيل Windows، وتطبيق يظهر في منطقة الإشعارات في شريط المهام. إغلاق نافذة التطبيق أو التطبيق نفسه لا يوقف الطباعة؛ وحده زر «إيقاف» في التطبيق يوقفها. يُطبَع الإيصال بتنسيق من 32 حرفًا يناسب ورق 58 مم.</value>
+  </data>
+  <data name="Marketing.ReceiptPrintingPage.Faq1Question" xml:space="preserve">
+    <value>مع أي طابعات يعمل؟</value>
+  </data>
+  <data name="Marketing.ReceiptPrintingPage.Faq1Answer" xml:space="preserve">
+    <value>مع طابعات الإيصالات الحرارية المثبّتة في Windows والتي تقبل النص الخام (RAW). ويتطلب القص التلقائي طابعة مزوّدة بقاطع تفهم أوامر ESC/POS.</value>
+  </data>
+  <data name="Marketing.ReceiptPrintingPage.Faq2Question" xml:space="preserve">
+    <value>تظهر في اللوحة عبارة «أُرسل إلى الطابعة»، فهل خرج الإيصال؟</value>
+  </data>
+  <data name="Marketing.ReceiptPrintingPage.Faq2Answer" xml:space="preserve">
+    <value>تعني هذه الحالة أن Windows مرّر الإيصال إلى الطابعة. ولا تُبلغ كل الطابعات Windows بنفاد الورق أو بقاء الغطاء مفتوحًا، لذا لا يمكننا ضمان خروج الإيصال على الورق.</value>
+  </data>
+  <data name="Marketing.ReceiptPrintingPage.Faq3Question" xml:space="preserve">
+    <value>ماذا يحدث لإيصالات الطلبات التي تُقبَل والحاسوب مطفأ؟</value>
+  </data>
+  <data name="Marketing.ReceiptPrintingPage.Faq3Answer" xml:space="preserve">
+    <value>ينتظر الإيصال في قائمة الانتظار ويُطبَع عندما يعمل Print Bridge من جديد.</value>
+  </data>
+  <data name="Marketing.ReceiptPrintingPage.Faq4Question" xml:space="preserve">
+    <value>هل يمكن أن يُطبَع الإيصال مرتين للطلب نفسه؟</value>
+  </data>
+  <data name="Marketing.ReceiptPrintingPage.Faq4Answer" xml:space="preserve">
+    <value>أثناء طباعة إيصال طلب ما، لا تنشئ Wasla إيصالًا ثانيًا للطلب نفسه. ولا يُعاد الإيصال الذي لم تتضح نتيجته تلقائيًا، بل يعرضه التطبيق بحالة «يحتاج إلى تحقق».</value>
+  </data>
+  <data name="Marketing.ReceiptPrintingPage.Faq5Question" xml:space="preserve">
+    <value>هل يعمل على Mac أو Linux؟</value>
+  </data>
+  <data name="Marketing.ReceiptPrintingPage.Faq5Answer" xml:space="preserve">
+    <value>لا، يعمل Print Bridge على Windows فقط.</value>
+  </data>
+  <data name="Marketing.OrderManagementPage.MetaTitle" xml:space="preserve">
+    <value>برنامج إدارة طلبات المطاعم | Wasla Orders</value>
+  </data>
+  <data name="Marketing.OrderManagementPage.MetaDescription" xml:space="preserve">
+    <value>أدِر الطلبات عبر الإنترنت في تدفّق واحد على الشاشة المباشرة: عروض اللوحة والقائمة والتركيز، وتنبيه صوتي، وصلاحيات حسب الدور، وسجل الطلبات والتقارير.</value>
+  </data>
+  <data name="Marketing.OrderManagementPage.Name" xml:space="preserve">
+    <value>إدارة الطلبات</value>
+  </data>
+  <data name="Marketing.OrderManagementPage.Title" xml:space="preserve">
+    <value>تدفّق واحد في المطبخ للطلبات عبر الإنترنت.</value>
+  </data>
+  <data name="Marketing.OrderManagementPage.Lead" xml:space="preserve">
+    <value>ينظّم Wasla Orders الطلبات عبر الإنترنت وفق سير العمل اليومي في المطعم. يعمل المطبخ على الشاشة المباشرة، بينما يوجد سجل الطلبات والبحث في صفحة الطلبات، والملخصات في التقارير. ولا تتداخل الشاشات فيما بينها.</value>
+  </data>
+  <data name="Marketing.OrderManagementPage.Step1Title" xml:space="preserve">
+    <value>اربط</value>
+  </data>
+  <data name="Marketing.OrderManagementPage.Step1Text" xml:space="preserve">
+    <value>أنشئ اتصال منصتك (Trendyol GO Yemek وYemeksepeti).</value>
+  </data>
+  <data name="Marketing.OrderManagementPage.Step2Title" xml:space="preserve">
+    <value>تابع</value>
+  </data>
+  <data name="Marketing.OrderManagementPage.Step2Text" xml:space="preserve">
+    <value>تتدفّق الطلبات على الشاشة المباشرة عبر أعمدة جديد وقيد التحضير وجاهز وفي الطريق والمكتملة.</value>
+  </data>
+  <data name="Marketing.OrderManagementPage.Step3Title" xml:space="preserve">
+    <value>حضّر</value>
+  </data>
+  <data name="Marketing.OrderManagementPage.Step3Text" xml:space="preserve">
+    <value>يقبل الفريق الطلب ويحضّره ثم يعلن جاهزيته.</value>
+  </data>
+  <data name="Marketing.OrderManagementPage.Step4Title" xml:space="preserve">
+    <value>راجع</value>
+  </data>
+  <data name="Marketing.OrderManagementPage.Step4Text" xml:space="preserve">
+    <value>في نهاية اليوم تبحث في صفحة الطلبات وتحصل على ملخص من التقارير.</value>
+  </data>
+  <data name="Marketing.OrderManagementPage.Feature1" xml:space="preserve">
+    <value>التنقّل بين عروض اللوحة والقائمة والتركيز</value>
+  </data>
+  <data name="Marketing.OrderManagementPage.Feature2" xml:space="preserve">
+    <value>الحصول على تنبيه صوتي وتمييز وإشعار اختياري في المتصفح عند وصول طلب جديد</value>
+  </data>
+  <data name="Marketing.OrderManagementPage.Feature3" xml:space="preserve">
+    <value>معرفة سلامة اتصال المنصة من أعلى الشاشة</value>
+  </data>
+  <data name="Marketing.OrderManagementPage.Feature4" xml:space="preserve">
+    <value>منح الفريق أدوارًا: المالك، المدير، المطبخ، الكاشير، العارض</value>
+  </data>
+  <data name="Marketing.OrderManagementPage.Feature5" xml:space="preserve">
+    <value>تفعيل مزامنة الطلبات والقبول التلقائي والإيصال التلقائي أو تعطيلها كلٌّ على حدة</value>
+  </data>
+  <data name="Marketing.OrderManagementPage.Feature6" xml:space="preserve">
+    <value>استخدام الواجهة بالتركية أو الإنجليزية أو العربية أو الروسية</value>
+  </data>
+  <data name="Marketing.OrderManagementPage.Setup" xml:space="preserve">
+    <value>يكفي متصفح ويب حديث. تبقى الشاشة المباشرة مفتوحة على حاسوب أو جهاز لوحي أو شاشة في المطبخ.</value>
+  </data>
+  <data name="Marketing.OrderManagementPage.Faq1Question" xml:space="preserve">
+    <value>ما المنصات التي يمكن ربطها؟</value>
+  </data>
+  <data name="Marketing.OrderManagementPage.Faq1Answer" xml:space="preserve">
+    <value>Trendyol GO Yemek وYemeksepeti.</value>
+  </data>
+  <data name="Marketing.OrderManagementPage.Faq2Question" xml:space="preserve">
+    <value>لدي أكثر من فرع.</value>
+  </data>
+  <data name="Marketing.OrderManagementPage.Faq2Answer" xml:space="preserve">
+    <value>يستخدم كل فرع حساب مطعم خاصًا به في Wasla. ولا يوجد بعد عرض يجمع الفروع في لوحة واحدة.</value>
+  </data>
+  <data name="Marketing.OrderManagementPage.Faq3Question" xml:space="preserve">
+    <value>هل يستطيع موظفو المطبخ تغيير الإعدادات؟</value>
+  </data>
+  <data name="Marketing.OrderManagementPage.Faq3Answer" xml:space="preserve">
+    <value>لا. يرى دور المطبخ الطلبات ويعالجها، أما إعدادات المطعم فيغيّرها مالكه.</value>
+  </data>
+  <data name="Marketing.OrderManagementPage.Faq4Question" xml:space="preserve">
+    <value>هل هذا نظام نقاط بيع (POS)؟</value>
+  </data>
+  <data name="Marketing.OrderManagementPage.Faq4Answer" xml:space="preserve">
+    <value>لا. Wasla Orders مخصص للطلبات عبر الإنترنت. أما Wasla POS للطاولات والصندوق فهو منتج منفصل لا يزال قيد التطوير.</value>
+  </data>
+  <data name="Marketing.OrderManagementPage.Faq5Question" xml:space="preserve">
+    <value>ماذا يحدث إذا انقطع الإنترنت؟</value>
+  </data>
+  <data name="Marketing.OrderManagementPage.Faq5Answer" xml:space="preserve">
+    <value>تجلب Wasla الطلبات، وليس الجهاز الموجود في مطعمك. وعند عودة الاتصال تقرأ الشاشة المباشرة الحالة الأخيرة من جديد وتعرض الطلبات التي وصلت خلال ذلك.</value>
+  </data>
+  <data name="Marketing.Home.YemeksepetiLink" xml:space="preserve">
+    <value>كيف يعمل التكامل مع Yemeksepeti</value>
+  </data>
+  <data name="Marketing.YemeksepetiPage.MetaTitle" xml:space="preserve">
+    <value>تكامل Yemeksepeti: إدارة الطلبات والإيصالات | Wasla</value>
+  </data>
+  <data name="Marketing.YemeksepetiPage.MetaDescription" xml:space="preserve">
+    <value>استقبل طلبات Yemeksepeti على الشاشة المباشرة في Wasla Orders، واقبلها وحضّرها مع فريقك، واحصل على إيصال الطلب المقبول من طابعة المطبخ.</value>
+  </data>
+  <data name="Marketing.YemeksepetiPage.Name" xml:space="preserve">
+    <value>التكامل مع Yemeksepeti</value>
+  </data>
+  <data name="Marketing.YemeksepetiPage.Title" xml:space="preserve">
+    <value>طلبات Yemeksepeti ضمن سير العمل في مطبخك.</value>
+  </data>
+  <data name="Marketing.YemeksepetiPage.Lead" xml:space="preserve">
+    <value>تُجمَع الطلبات القادمة من Yemeksepeti في Wasla Orders على الشاشة المباشرة نفسها مع طلبات منصاتك الأخرى. يقبل الفريق الطلب ويحضّره من هناك، ويخرج إيصال الطلب المقبول من طابعة المطبخ عبر Wasla Print Bridge.</value>
+  </data>
+  <data name="Marketing.YemeksepetiPage.Step1Title" xml:space="preserve">
+    <value>اربط متجرك</value>
+  </data>
+  <data name="Marketing.YemeksepetiPage.Step1Text" xml:space="preserve">
+    <value>أدخِل بيانات متجرك في Yemeksepeti في صفحة اتصالات المنصات في Wasla.</value>
+  </data>
+  <data name="Marketing.YemeksepetiPage.Step2Title" xml:space="preserve">
+    <value>يظهر الطلب على الشاشة</value>
+  </data>
+  <data name="Marketing.YemeksepetiPage.Step2Text" xml:space="preserve">
+    <value>يظهر طلب Yemeksepeti الجديد على الشاشة المباشرة بحالة «جديد».</value>
+  </data>
+  <data name="Marketing.YemeksepetiPage.Step3Title" xml:space="preserve">
+    <value>اقبل وحضّر</value>
+  </data>
+  <data name="Marketing.YemeksepetiPage.Step3Text" xml:space="preserve">
+    <value>يقبل الفريق الطلب، فينتقل إلى عمود التحضير.</value>
+  </data>
+  <data name="Marketing.YemeksepetiPage.Step4Title" xml:space="preserve">
+    <value>الإيصال في المطبخ</value>
+  </data>
+  <data name="Marketing.YemeksepetiPage.Step4Text" xml:space="preserve">
+    <value>إذا كان إعداد الإيصال مفعّلًا، يُرسَل إيصال الطلب المقبول إلى الطابعة عبر Print Bridge.</value>
+  </data>
+  <data name="Marketing.YemeksepetiPage.Feature1" xml:space="preserve">
+    <value>عرض طلبات Yemeksepeti وTrendyol GO على الشاشة نفسها، وتُظهر كل بطاقة المنصة التي جاء منها الطلب</value>
+  </data>
+  <data name="Marketing.YemeksepetiPage.Feature2" xml:space="preserve">
+    <value>البحث في طلبات Yemeksepeti ضمن السجل نفسه مع طلباتك الأخرى ورؤيتها في التقارير</value>
+  </data>
+  <data name="Marketing.YemeksepetiPage.Feature3" xml:space="preserve">
+    <value>اختيار طباعة الإيصال تلقائيًا عند القبول أو يدويًا فقط، وضبط عدد النسخ ومحتوى الإيصال</value>
+  </data>
+  <data name="Marketing.YemeksepetiPage.Feature4" xml:space="preserve">
+    <value>تحديد من يعالج الطلبات ومن يغيّر الإعدادات في فريقك عبر الأدوار</value>
+  </data>
+  <data name="Marketing.YemeksepetiPage.Setup" xml:space="preserve">
+    <value>يُربَط متجر واحد في Yemeksepeti بحساب مطعم واحد، وتحدّث بيانات المتجر لاحقًا من خلال الاتصال نفسه. وإذا كان لديك أكثر من فرع، يستخدم كل فرع حسابه الخاص في Wasla.</value>
+  </data>
+  <data name="Marketing.YemeksepetiPage.Faq1Question" xml:space="preserve">
+    <value>هل يمكنني رؤية طلبات Yemeksepeti وTrendyol GO على الشاشة نفسها؟</value>
+  </data>
+  <data name="Marketing.YemeksepetiPage.Faq1Answer" xml:space="preserve">
+    <value>نعم. تتدفّق طلبات المنصتين في الأعمدة نفسها على الشاشة المباشرة نفسها، ويظهر اسم المنصة على البطاقة.</value>
+  </data>
+  <data name="Marketing.YemeksepetiPage.Faq2Question" xml:space="preserve">
+    <value>كيف يُطبَع إيصال طلب Yemeksepeti؟</value>
+  </data>
+  <data name="Marketing.YemeksepetiPage.Faq2Answer" xml:space="preserve">
+    <value>عبر Wasla Print Bridge المثبّت على حاسوب Windows في المطبخ. يُطبَع الإيصال تلقائيًا عند القبول، أو يدويًا متى شئت.</value>
+  </data>
+  <data name="Marketing.YemeksepetiPage.Faq3Question" xml:space="preserve">
+    <value>أين أجد طلبات Yemeksepeti السابقة؟</value>
+  </data>
+  <data name="Marketing.YemeksepetiPage.Faq3Answer" xml:space="preserve">
+    <value>في صفحة الطلبات، حيث يمكنك البحث حسب المنصة والحالة والتاريخ.</value>
+  </data>
+  <data name="Marketing.YemeksepetiPage.Faq4Question" xml:space="preserve">
+    <value>لدي أكثر من متجر في Yemeksepeti.</value>
+  </data>
+  <data name="Marketing.YemeksepetiPage.Faq4Answer" xml:space="preserve">
+    <value>يُربَط متجر واحد بكل حساب مطعم، ويستخدم كل فرع حسابه الخاص في Wasla.</value>
   </data>
   <data name="PlatformManagement.Branch.CloseConfirmTitlePlatform" xml:space="preserve"><value>هل تريد إغلاق الفرع أمام الطلبات على {0}؟</value></data>
   <data name="PlatformManagement.List.Caption" xml:space="preserve"><value>المنصات</value></data>

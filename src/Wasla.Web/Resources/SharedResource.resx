@@ -2561,6 +2561,7 @@
   <data name="Admin.Ops.PrintBridge.Showing" xml:space="preserve"><value>{2} cihazdan {0}–{1} arası gösteriliyor</value></data>
   <data name="Marketing.ComingSoonPage.BecomePilot" xml:space="preserve"><value>Pilot restoran olun</value></data>
   <data name="Marketing.ComingSoonPage.ContactUs" xml:space="preserve"><value>Bize ulaşın</value></data>
+  <data name="Marketing.ComingSoonPage.MetaTitle" xml:space="preserve"><value>Wasla — Restoranlar için sipariş ve satış yazılımları | Çok yakında</value></data>
   <data name="Pilot.MetaTitle" xml:space="preserve"><value>Pilot restoran olun · Wasla</value></data>
   <data name="Pilot.MetaTitleWithErrors" xml:space="preserve"><value>Hata: Pilot restoran başvurusu · Wasla</value></data>
   <data name="Pilot.MetaTitleSent" xml:space="preserve"><value>Başvurunuz alındı · Wasla</value></data>
@@ -2806,6 +2807,378 @@
   </data>
   <data name="Navigation.Group.SetupAndSettings" xml:space="preserve">
     <value>Kurulum ve ayarlar</value>
+  </data>
+  <data name="Marketing.Topic.FeaturesTitle" xml:space="preserve">
+    <value>Neler yapabilirsiniz</value>
+  </data>
+  <data name="Marketing.Topic.SetupTitle" xml:space="preserve">
+    <value>Kurulum</value>
+  </data>
+  <data name="Marketing.Topic.FaqTitle" xml:space="preserve">
+    <value>Sık sorulan sorular</value>
+  </data>
+  <data name="Marketing.Topic.RelatedTitle" xml:space="preserve">
+    <value>İlgili sayfalar</value>
+  </data>
+  <data name="Marketing.Topic.FinalTitle" xml:space="preserve">
+    <value>Siparişlerinizi Wasla Orders’ta karşılayın.</value>
+  </data>
+  <data name="Marketing.Topic.FinalLead" xml:space="preserve">
+    <value>Hesabınızı oluşturun ya da sorularınız için bize yazın.</value>
+  </data>
+  <data name="Marketing.Home.TrendyolGoLink" xml:space="preserve">
+    <value>Trendyol GO entegrasyonu nasıl çalışır</value>
+  </data>
+  <data name="Marketing.Home.ReceiptPrintingLink" xml:space="preserve">
+    <value>Fiş yazdırmayı inceleyin</value>
+  </data>
+  <data name="Marketing.Home.OrderManagementLink" xml:space="preserve">
+    <value>Sipariş yönetimini inceleyin</value>
+  </data>
+  <data name="Marketing.TrendyolGoPage.MetaTitle" xml:space="preserve">
+    <value>Trendyol GO Yemek Entegrasyonu: Sipariş ve Fiş | Wasla</value>
+  </data>
+  <data name="Marketing.TrendyolGoPage.MetaDescription" xml:space="preserve">
+    <value>Trendyol GO Yemek siparişlerinizi Wasla Orders’ta görün, onaylayın ya da gerekçesiyle reddedin; hazır bildirin, fişi mutfak yazıcısına gönderin.</value>
+  </data>
+  <data name="Marketing.TrendyolGoPage.Name" xml:space="preserve">
+    <value>Trendyol GO Yemek entegrasyonu</value>
+  </data>
+  <data name="Marketing.TrendyolGoPage.Title" xml:space="preserve">
+    <value>Trendyol GO Yemek siparişleri, tek ekranda.</value>
+  </data>
+  <data name="Marketing.TrendyolGoPage.Lead" xml:space="preserve">
+    <value>Trendyol GO Yemek’ten gelen siparişler Wasla Orders’ın Canlı Ekran’ına düşer. Onayı, reddi ve “hazır” bildirimini aynı ekrandan yaparsınız; Wasla bu adımları Trendyol GO’ya iletir. İsterseniz onaylanan siparişin fişi mutfak yazıcısından kendiliğinden çıkar.</value>
+  </data>
+  <data name="Marketing.TrendyolGoPage.Step1Title" xml:space="preserve">
+    <value>Bağlayın</value>
+  </data>
+  <data name="Marketing.TrendyolGoPage.Step1Text" xml:space="preserve">
+    <value>Trendyol GO satıcı panelinden aldığınız tedarikçi numarasını ve API bilgilerinizi Wasla’da Platform Bağlantıları sayfasına girersiniz. Bilgiler şifrelenerek saklanır.</value>
+  </data>
+  <data name="Marketing.TrendyolGoPage.Step2Title" xml:space="preserve">
+    <value>Sipariş düşer</value>
+  </data>
+  <data name="Marketing.TrendyolGoPage.Step2Text" xml:space="preserve">
+    <value>Wasla mağazanızın siparişlerini varsayılan olarak 30 saniyede bir kontrol eder. Yeni sipariş Canlı Ekran’da “Yeni” olarak görünür, sesli uyarı ve vurguyla dikkat çeker.</value>
+  </data>
+  <data name="Marketing.TrendyolGoPage.Step3Title" xml:space="preserve">
+    <value>Onaylayın ya da reddedin</value>
+  </data>
+  <data name="Marketing.TrendyolGoPage.Step3Text" xml:space="preserve">
+    <value>Onaylanan sipariş hazırlığa geçer ve Trendyol GO’ya bildirilir. Reddederken Trendyol GO’nun restoranlar için tanımladığı gerekçelerden birini seçersiniz: tedarik problemi, mağaza kapalı, sipariş hazırlanamıyor ya da sipariş karışıklığı.</value>
+  </data>
+  <data name="Marketing.TrendyolGoPage.Step4Title" xml:space="preserve">
+    <value>Hazır bildirin</value>
+  </data>
+  <data name="Marketing.TrendyolGoPage.Step4Text" xml:space="preserve">
+    <value>Sipariş hazır olduğunda “Hazır”a basarsınız. Kuryenin siparişi alması ve teslimat Trendyol GO’dan gelir ve ekranda kendiliğinden güncellenir.</value>
+  </data>
+  <data name="Marketing.TrendyolGoPage.Feature1" xml:space="preserve">
+    <value>Uygun siparişleri otomatik onaylatmak (ayarlardan açılır, kapanır)</value>
+  </data>
+  <data name="Marketing.TrendyolGoPage.Feature2" xml:space="preserve">
+    <value>Onayda fişi otomatik yazdırmak ya da yalnızca elle yazdırmak</value>
+  </data>
+  <data name="Marketing.TrendyolGoPage.Feature3" xml:space="preserve">
+    <value>Siparişi platform panelinden onaylarsanız Wasla bunu sonraki kontrolde görür ve fiş ayarınıza göre davranır</value>
+  </data>
+  <data name="Marketing.TrendyolGoPage.Feature4" xml:space="preserve">
+    <value>Trendyol GO siparişlerini diğer günlerin siparişleriyle birlikte arayıp raporlamak</value>
+  </data>
+  <data name="Marketing.TrendyolGoPage.Setup" xml:space="preserve">
+    <value>Bir restoran hesabına bir Trendyol GO mağazası bağlanır. Mağaza bilgileri sonradan aynı bağlantı üzerinden güncellenir. Eski siparişler yeni mağazaya taşınmaz.</value>
+  </data>
+  <data name="Marketing.TrendyolGoPage.Faq1Question" xml:space="preserve">
+    <value>Siparişler ne kadar sürede düşer?</value>
+  </data>
+  <data name="Marketing.TrendyolGoPage.Faq1Answer" xml:space="preserve">
+    <value>Wasla bağlantıyı varsayılan olarak 30 saniyede bir kontrol eder. Trendyol GO’dan anlık bildirim (webhook) almıyoruz.</value>
+  </data>
+  <data name="Marketing.TrendyolGoPage.Faq2Question" xml:space="preserve">
+    <value>Kendi kuryemle teslim ediyorum, kullanabilir miyim?</value>
+  </data>
+  <data name="Marketing.TrendyolGoPage.Faq2Answer" xml:space="preserve">
+    <value>Şu an yalnızca Trendyol GO kuryesiyle teslim edilen siparişleri destekliyoruz.</value>
+  </data>
+  <data name="Marketing.TrendyolGoPage.Faq3Question" xml:space="preserve">
+    <value>Birden fazla Trendyol GO mağazam var.</value>
+  </data>
+  <data name="Marketing.TrendyolGoPage.Faq3Answer" xml:space="preserve">
+    <value>Her restoran hesabına bir mağaza bağlanır. Her şube kendi Wasla hesabını kullanır.</value>
+  </data>
+  <data name="Marketing.TrendyolGoPage.Faq4Question" xml:space="preserve">
+    <value>Reddettiğim siparişin gerekçesi Trendyol GO’ya gider mi?</value>
+  </data>
+  <data name="Marketing.TrendyolGoPage.Faq4Answer" xml:space="preserve">
+    <value>Evet, seçtiğiniz gerekçeyle gider. Gerekçe seçmeden ret gönderilmez.</value>
+  </data>
+  <data name="Marketing.TrendyolGoPage.Faq5Question" xml:space="preserve">
+    <value>Wasla kapalıyken gelen siparişler ne olur?</value>
+  </data>
+  <data name="Marketing.TrendyolGoPage.Faq5Answer" xml:space="preserve">
+    <value>Bağlantı yeniden çalıştığında Wasla aradaki siparişleri geriye dönük çeker.</value>
+  </data>
+  <data name="Marketing.ReceiptPrintingPage.MetaTitle" xml:space="preserve">
+    <value>Otomatik Sipariş Fişi Yazdırma | Wasla Print Bridge</value>
+  </data>
+  <data name="Marketing.ReceiptPrintingPage.MetaDescription" xml:space="preserve">
+    <value>Onayladığınız siparişin fişi, Windows bilgisayara kurulan Wasla Print Bridge ile mutfak yazıcısına gider. Kopya sayısı, fiş dili ve içerik sizde.</value>
+  </data>
+  <data name="Marketing.ReceiptPrintingPage.Name" xml:space="preserve">
+    <value>Otomatik fiş yazdırma</value>
+  </data>
+  <data name="Marketing.ReceiptPrintingPage.Title" xml:space="preserve">
+    <value>Onayladığınız sipariş, mutfak yazıcısında.</value>
+  </data>
+  <data name="Marketing.ReceiptPrintingPage.Lead" xml:space="preserve">
+    <value>Wasla Print Bridge, restoranınızdaki Windows bilgisayara kurulan bir uygulama. Wasla’da onaylanan siparişin fişini sıraya alır ve bilgisayarınıza bağlı fiş yazıcısına gönderir. Bunun için tarayıcıdan yazdır diyaloğu açmanız gerekmez.</value>
+  </data>
+  <data name="Marketing.ReceiptPrintingPage.Step1Title" xml:space="preserve">
+    <value>Kurun</value>
+  </data>
+  <data name="Marketing.ReceiptPrintingPage.Step1Text" xml:space="preserve">
+    <value>Wasla panelindeki Print Bridge sayfasından kurulumu indirip Windows bilgisayara kurarsınız.</value>
+  </data>
+  <data name="Marketing.ReceiptPrintingPage.Step2Title" xml:space="preserve">
+    <value>Bağlayın</value>
+  </data>
+  <data name="Marketing.ReceiptPrintingPage.Step2Text" xml:space="preserve">
+    <value>Panelin verdiği kurulum bağlantısını açarsınız; Print Bridge restoranınıza bağlanır.</value>
+  </data>
+  <data name="Marketing.ReceiptPrintingPage.Step3Title" xml:space="preserve">
+    <value>Deneyin</value>
+  </data>
+  <data name="Marketing.ReceiptPrintingPage.Step3Text" xml:space="preserve">
+    <value>Yazıcınızı seçip deneme fişi basarsınız.</value>
+  </data>
+  <data name="Marketing.ReceiptPrintingPage.Step4Title" xml:space="preserve">
+    <value>Yazdırın</value>
+  </data>
+  <data name="Marketing.ReceiptPrintingPage.Step4Text" xml:space="preserve">
+    <value>Sipariş onaylandığında fiş otomatik sıraya girer ve yazıcıya gönderilir. Durumunu panelde izlersiniz.</value>
+  </data>
+  <data name="Marketing.ReceiptPrintingPage.Feature1" xml:space="preserve">
+    <value>Fişin onayda otomatik mi, yalnızca elle mi oluşacağını seçmek</value>
+  </data>
+  <data name="Marketing.ReceiptPrintingPage.Feature2" xml:space="preserve">
+    <value>1–3 kopya basmak</value>
+  </data>
+  <data name="Marketing.ReceiptPrintingPage.Feature3" xml:space="preserve">
+    <value>Fiş dilini Türkçe, İngilizce, Arapça ya da Rusça seçmek</value>
+  </data>
+  <data name="Marketing.ReceiptPrintingPage.Feature4" xml:space="preserve">
+    <value>Müşteri adı, telefon, adres, ürün notları, ödeme yöntemi gibi satırları açıp kapatmak; üst ve alt mesaj eklemek</value>
+  </data>
+  <data name="Marketing.ReceiptPrintingPage.Feature5" xml:space="preserve">
+    <value>Fişi gerektiğinde elle yeniden yazdırmak</value>
+  </data>
+  <data name="Marketing.ReceiptPrintingPage.Feature6" xml:space="preserve">
+    <value>Kesicili ESC/POS yazıcılarda otomatik kesmeyi açmak</value>
+  </data>
+  <data name="Marketing.ReceiptPrintingPage.Setup" xml:space="preserve">
+    <value>Print Bridge iki parçadan oluşur: fişleri yazdıran ve Windows açıldığında kendiliğinden başlayan bir Windows hizmeti, bir de görev çubuğunun bildirim alanında duran uygulama. Uygulama penceresini ya da uygulamanın kendisini kapatmak yazdırmayı durdurmaz; yazdırmayı yalnızca uygulamadaki Durdur düğmesi durdurur. Fiş 58 mm kâğıda uygun 32 karakterlik bir düzende basılır.</value>
+  </data>
+  <data name="Marketing.ReceiptPrintingPage.Faq1Question" xml:space="preserve">
+    <value>Hangi yazıcılarla çalışır?</value>
+  </data>
+  <data name="Marketing.ReceiptPrintingPage.Faq1Answer" xml:space="preserve">
+    <value>Windows’ta kurulu ve ham metin (RAW) kabul eden termal fiş yazıcılarıyla. Otomatik kesme için ESC/POS komutlarını anlayan, kesicili bir yazıcı gerekir.</value>
+  </data>
+  <data name="Marketing.ReceiptPrintingPage.Faq2Question" xml:space="preserve">
+    <value>Panelde “Yazıcıya gönderildi” yazıyor, fiş çıktı mı?</value>
+  </data>
+  <data name="Marketing.ReceiptPrintingPage.Faq2Answer" xml:space="preserve">
+    <value>Bu durum, Windows’un fişi yazıcıya ilettiği anlamına gelir. Kâğıt bitmesi ya da kapak açık kalması gibi durumları her yazıcı Windows’a bildirmez. Bu yüzden fişin kâğıda çıktığını garanti edemeyiz.</value>
+  </data>
+  <data name="Marketing.ReceiptPrintingPage.Faq3Question" xml:space="preserve">
+    <value>Bilgisayar kapalıyken onaylanan siparişlerin fişi ne olur?</value>
+  </data>
+  <data name="Marketing.ReceiptPrintingPage.Faq3Answer" xml:space="preserve">
+    <value>Fiş sırada bekler ve Print Bridge yeniden çalıştığında yazdırılır.</value>
+  </data>
+  <data name="Marketing.ReceiptPrintingPage.Faq4Question" xml:space="preserve">
+    <value>Fiş aynı sipariş için iki kez basılır mı?</value>
+  </data>
+  <data name="Marketing.ReceiptPrintingPage.Faq4Answer" xml:space="preserve">
+    <value>Bir siparişin fişi yazdırılırken Wasla aynı sipariş için ikinci bir fiş oluşturmaz. Sonucu belirsiz kalan fiş otomatik tekrarlanmaz; uygulama onu “Kontrol gerekiyor” olarak gösterir.</value>
+  </data>
+  <data name="Marketing.ReceiptPrintingPage.Faq5Question" xml:space="preserve">
+    <value>Mac ya da Linux’ta çalışır mı?</value>
+  </data>
+  <data name="Marketing.ReceiptPrintingPage.Faq5Answer" xml:space="preserve">
+    <value>Hayır, Print Bridge yalnızca Windows’ta çalışır.</value>
+  </data>
+  <data name="Marketing.OrderManagementPage.MetaTitle" xml:space="preserve">
+    <value>Restoran Sipariş Yönetim Yazılımı | Wasla Orders</value>
+  </data>
+  <data name="Marketing.OrderManagementPage.MetaDescription" xml:space="preserve">
+    <value>Online siparişleri Canlı Ekran’da tek akışta yönetin: Pano, Liste ve Odak görünümü, sesli uyarı, rol bazlı erişim, sipariş geçmişi ve raporlar.</value>
+  </data>
+  <data name="Marketing.OrderManagementPage.Name" xml:space="preserve">
+    <value>Sipariş yönetimi</value>
+  </data>
+  <data name="Marketing.OrderManagementPage.Title" xml:space="preserve">
+    <value>Online siparişler için tek bir mutfak akışı.</value>
+  </data>
+  <data name="Marketing.OrderManagementPage.Lead" xml:space="preserve">
+    <value>Wasla Orders online siparişleri restoranın günlük akışına göre düzenler. Mutfak Canlı Ekran’da çalışır; geçmiş siparişler ve arama Siparişler sayfasında, özetler Raporlar’da durur. Ekranlar birbirine karışmaz.</value>
+  </data>
+  <data name="Marketing.OrderManagementPage.Step1Title" xml:space="preserve">
+    <value>Bağlayın</value>
+  </data>
+  <data name="Marketing.OrderManagementPage.Step1Text" xml:space="preserve">
+    <value>Platform bağlantınızı kurarsınız (Trendyol GO Yemek ve Yemeksepeti).</value>
+  </data>
+  <data name="Marketing.OrderManagementPage.Step2Title" xml:space="preserve">
+    <value>Takip edin</value>
+  </data>
+  <data name="Marketing.OrderManagementPage.Step2Text" xml:space="preserve">
+    <value>Siparişler Canlı Ekran’da Yeni, Hazırlanıyor, Hazır, Yolda ve Tamamlanan sütunlarında akar.</value>
+  </data>
+  <data name="Marketing.OrderManagementPage.Step3Title" xml:space="preserve">
+    <value>Hazırlayın</value>
+  </data>
+  <data name="Marketing.OrderManagementPage.Step3Text" xml:space="preserve">
+    <value>Ekip siparişi onaylar, hazırlar, “Hazır” bildirir.</value>
+  </data>
+  <data name="Marketing.OrderManagementPage.Step4Title" xml:space="preserve">
+    <value>Gözden geçirin</value>
+  </data>
+  <data name="Marketing.OrderManagementPage.Step4Text" xml:space="preserve">
+    <value>Gün sonunda Siparişler sayfasından arar, Raporlar’dan özet alırsınız.</value>
+  </data>
+  <data name="Marketing.OrderManagementPage.Feature1" xml:space="preserve">
+    <value>Pano, Liste ve Odak görünümleri arasında geçmek</value>
+  </data>
+  <data name="Marketing.OrderManagementPage.Feature2" xml:space="preserve">
+    <value>Yeni sipariş için ses, vurgu ve isteğe bağlı tarayıcı bildirimi almak</value>
+  </data>
+  <data name="Marketing.OrderManagementPage.Feature3" xml:space="preserve">
+    <value>Platform bağlantısının sağlıklı olup olmadığını ekranın üstünde görmek</value>
+  </data>
+  <data name="Marketing.OrderManagementPage.Feature4" xml:space="preserve">
+    <value>Ekibe rol vermek: Sahip, Yönetici, Mutfak, Kasiyer, Görüntüleyici</value>
+  </data>
+  <data name="Marketing.OrderManagementPage.Feature5" xml:space="preserve">
+    <value>Sipariş senkronizasyonunu, otomatik onayı ve otomatik fişi birbirinden bağımsız açıp kapatmak</value>
+  </data>
+  <data name="Marketing.OrderManagementPage.Feature6" xml:space="preserve">
+    <value>Arayüzü Türkçe, İngilizce, Arapça ya da Rusça kullanmak</value>
+  </data>
+  <data name="Marketing.OrderManagementPage.Setup" xml:space="preserve">
+    <value>Güncel bir web tarayıcısı yeterli. Canlı Ekran bilgisayarda, tablette ya da mutfaktaki bir ekranda açık durur.</value>
+  </data>
+  <data name="Marketing.OrderManagementPage.Faq1Question" xml:space="preserve">
+    <value>Hangi platformlar bağlanıyor?</value>
+  </data>
+  <data name="Marketing.OrderManagementPage.Faq1Answer" xml:space="preserve">
+    <value>Trendyol GO Yemek ve Yemeksepeti.</value>
+  </data>
+  <data name="Marketing.OrderManagementPage.Faq2Question" xml:space="preserve">
+    <value>Birden fazla şubem var.</value>
+  </data>
+  <data name="Marketing.OrderManagementPage.Faq2Answer" xml:space="preserve">
+    <value>Her şube kendi Wasla restoran hesabını kullanır. Şubeleri tek panelde birleştiren bir görünüm henüz yok.</value>
+  </data>
+  <data name="Marketing.OrderManagementPage.Faq3Question" xml:space="preserve">
+    <value>Mutfak çalışanı ayarları değiştirebilir mi?</value>
+  </data>
+  <data name="Marketing.OrderManagementPage.Faq3Answer" xml:space="preserve">
+    <value>Hayır. Mutfak rolü siparişleri görür ve işler; restoran ayarlarını restoran sahibi değiştirir.</value>
+  </data>
+  <data name="Marketing.OrderManagementPage.Faq4Question" xml:space="preserve">
+    <value>Bu bir POS mu?</value>
+  </data>
+  <data name="Marketing.OrderManagementPage.Faq4Answer" xml:space="preserve">
+    <value>Hayır. Wasla Orders online siparişler içindir. Masa ve kasa için Wasla POS ayrı bir üründür ve geliştirilme aşamasındadır.</value>
+  </data>
+  <data name="Marketing.OrderManagementPage.Faq5Question" xml:space="preserve">
+    <value>İnternet kesilirse ne olur?</value>
+  </data>
+  <data name="Marketing.OrderManagementPage.Faq5Answer" xml:space="preserve">
+    <value>Siparişleri restoranınızdaki cihaz değil Wasla çeker. Canlı Ekran bağlantı geri geldiğinde son durumu yeniden okur ve bu sürede gelen siparişleri gösterir.</value>
+  </data>
+  <data name="Marketing.Home.YemeksepetiLink" xml:space="preserve">
+    <value>Yemeksepeti entegrasyonu nasıl çalışır</value>
+  </data>
+  <data name="Marketing.YemeksepetiPage.MetaTitle" xml:space="preserve">
+    <value>Yemeksepeti Entegrasyonu: Sipariş Yönetimi ve Fiş | Wasla</value>
+  </data>
+  <data name="Marketing.YemeksepetiPage.MetaDescription" xml:space="preserve">
+    <value>Yemeksepeti siparişlerinizi Wasla Orders’ın Canlı Ekran’ında karşılayın, ekiple onaylayıp hazırlayın; onaylanan siparişin fişini mutfak yazıcısından alın.</value>
+  </data>
+  <data name="Marketing.YemeksepetiPage.Name" xml:space="preserve">
+    <value>Yemeksepeti entegrasyonu</value>
+  </data>
+  <data name="Marketing.YemeksepetiPage.Title" xml:space="preserve">
+    <value>Yemeksepeti siparişleri, mutfağın akışında.</value>
+  </data>
+  <data name="Marketing.YemeksepetiPage.Lead" xml:space="preserve">
+    <value>Yemeksepeti’nden gelen siparişler Wasla Orders’ta, diğer platformlarınızın siparişleriyle aynı Canlı Ekran’da toplanır. Ekip siparişi buradan onaylar ve hazırlar. Onaylanan siparişin fişi Wasla Print Bridge ile mutfak yazıcısından çıkar.</value>
+  </data>
+  <data name="Marketing.YemeksepetiPage.Step1Title" xml:space="preserve">
+    <value>Mağazanızı bağlayın</value>
+  </data>
+  <data name="Marketing.YemeksepetiPage.Step1Text" xml:space="preserve">
+    <value>Yemeksepeti mağazanızın bilgilerini Wasla’daki Platform Bağlantıları sayfasından girersiniz.</value>
+  </data>
+  <data name="Marketing.YemeksepetiPage.Step2Title" xml:space="preserve">
+    <value>Sipariş ekrana düşer</value>
+  </data>
+  <data name="Marketing.YemeksepetiPage.Step2Text" xml:space="preserve">
+    <value>Yeni Yemeksepeti siparişi Canlı Ekran’da “Yeni” olarak görünür.</value>
+  </data>
+  <data name="Marketing.YemeksepetiPage.Step3Title" xml:space="preserve">
+    <value>Onaylayın, hazırlayın</value>
+  </data>
+  <data name="Marketing.YemeksepetiPage.Step3Text" xml:space="preserve">
+    <value>Ekip siparişi onaylar; sipariş hazırlık sütununa geçer.</value>
+  </data>
+  <data name="Marketing.YemeksepetiPage.Step4Title" xml:space="preserve">
+    <value>Fiş mutfakta</value>
+  </data>
+  <data name="Marketing.YemeksepetiPage.Step4Text" xml:space="preserve">
+    <value>Fiş ayarınız açıksa onaylanan siparişin fişi Print Bridge ile yazıcıya gönderilir.</value>
+  </data>
+  <data name="Marketing.YemeksepetiPage.Feature1" xml:space="preserve">
+    <value>Yemeksepeti ve Trendyol GO siparişlerini aynı ekranda görmek; her kart siparişin hangi platformdan geldiğini gösterir</value>
+  </data>
+  <data name="Marketing.YemeksepetiPage.Feature2" xml:space="preserve">
+    <value>Yemeksepeti siparişlerini diğer siparişlerle aynı geçmişte aramak ve raporlarda görmek</value>
+  </data>
+  <data name="Marketing.YemeksepetiPage.Feature3" xml:space="preserve">
+    <value>Fişin onayda otomatik mi, yalnızca elle mi basılacağını seçmek; kopya sayısını ve fiş içeriğini ayarlamak</value>
+  </data>
+  <data name="Marketing.YemeksepetiPage.Feature4" xml:space="preserve">
+    <value>Ekipte kimin siparişi işleyeceğini, kimin ayarları değiştireceğini rollerle belirlemek</value>
+  </data>
+  <data name="Marketing.YemeksepetiPage.Setup" xml:space="preserve">
+    <value>Bir restoran hesabına bir Yemeksepeti mağazası bağlanır. Mağaza bilgilerini sonradan aynı bağlantı üzerinden güncellersiniz. Birden fazla şubeniz varsa her şube kendi Wasla hesabını kullanır.</value>
+  </data>
+  <data name="Marketing.YemeksepetiPage.Faq1Question" xml:space="preserve">
+    <value>Yemeksepeti ve Trendyol GO siparişlerini aynı ekranda görebilir miyim?</value>
+  </data>
+  <data name="Marketing.YemeksepetiPage.Faq1Answer" xml:space="preserve">
+    <value>Evet. İki platformun siparişleri aynı Canlı Ekran’da, aynı sütunlarda akar; kartta platformun adı yazar.</value>
+  </data>
+  <data name="Marketing.YemeksepetiPage.Faq2Question" xml:space="preserve">
+    <value>Yemeksepeti siparişinin fişi nasıl yazdırılır?</value>
+  </data>
+  <data name="Marketing.YemeksepetiPage.Faq2Answer" xml:space="preserve">
+    <value>Mutfaktaki Windows bilgisayara kurulan Wasla Print Bridge ile. Fiş onayda kendiliğinden ya da istediğinizde elle basılır.</value>
+  </data>
+  <data name="Marketing.YemeksepetiPage.Faq3Question" xml:space="preserve">
+    <value>Geçmiş Yemeksepeti siparişlerini nerede bulurum?</value>
+  </data>
+  <data name="Marketing.YemeksepetiPage.Faq3Answer" xml:space="preserve">
+    <value>Siparişler sayfasında; platforma, duruma ve tarihe göre arayabilirsiniz.</value>
+  </data>
+  <data name="Marketing.YemeksepetiPage.Faq4Question" xml:space="preserve">
+    <value>Birden fazla Yemeksepeti mağazam var.</value>
+  </data>
+  <data name="Marketing.YemeksepetiPage.Faq4Answer" xml:space="preserve">
+    <value>Her restoran hesabına bir mağaza bağlanır; her şube kendi Wasla hesabını kullanır.</value>
   </data>
   <data name="PlatformManagement.Branch.CloseConfirmTitlePlatform" xml:space="preserve"><value>{0} üzerinde şube siparişe kapatılsın mı?</value></data>
   <data name="PlatformManagement.List.Caption" xml:space="preserve"><value>Platformlar</value></data>
