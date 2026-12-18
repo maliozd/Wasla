@@ -13,7 +13,7 @@ It holds no secret value, no deployed commit and no temporary status. Record tho
 | Nginx | `:80`, `:443`, public | The only public listener. `deploy/linux/nginx/wasla-http.conf` (ACME challenge, redirect to HTTPS) and `wasla-https.conf` |
 | Nginx catch-all | `/etc/nginx/sites-available/00-default-reject` | `default_server` on 80 and 443 that closes (444) any host no site names, so no site answers for another domain. The server also hosts unrelated sites with their own server blocks; never make one of them the default |
 | `wasla-web.service` | `127.0.0.1:5200` | Marketing, application entry, every tenant host, SignalR hub |
-| `wasla-api.service` | `127.0.0.1:5201` | Not published by Nginx: it answers tenant JSON only on `{slug}.app.wasla.tr`, which Web serves, and Print Bridge uses Web. No `api.wasla.tr` |
+| `wasla-api.service` | `127.0.0.1:5201` | Nginx publishes only the provider webhook paths on `api.wasla.tr` once the [webhook site](#provider-webhook-site) is enabled |
 | `wasla-worker.service` | no listener | Order synchronization; sends live changes to Web on `127.0.0.1:5290` |
 | SQL Server | `127.0.0.1:1433` | UFW allows only SSH and HTTP/HTTPS; 1433 is never opened to the Internet |
 
@@ -27,9 +27,10 @@ Run exactly one Web and one Worker ([realtime-scale-out.md](../architecture/real
 | `www.wasla.tr` | Nginx, permanent redirect to `https://wasla.tr` |
 | `app.wasla.tr` | Web, application entry |
 | `{slug}.app.wasla.tr` | Web, the tenant whose stored `PrimaryDomain` it is. Web answers every other name under `app.wasla.tr` with tenant-not-found |
+| `api.wasla.tr` | Nginx, provider webhooks on Wasla.Api, once enabled |
 | Any other name | Nginx catch-all, connection closed |
 
-DNS: `A` records for `wasla.tr`, `www.wasla.tr`, `app.wasla.tr` and `*.app.wasla.tr` pointing to the server. Leave the domain's mail and verification records alone.
+DNS: `A` records for `wasla.tr`, `www.wasla.tr`, `app.wasla.tr` and `*.app.wasla.tr` pointing to the server, and for `api.wasla.tr` once the [webhook site](#provider-webhook-site) is used. Leave the domain's mail and verification records alone.
 
 ## Paths
 
@@ -121,6 +122,47 @@ sudo certbot certonly --webroot -w /var/www/letsencrypt --cert-name wasla.tr -d 
 ```
 
 Renewal runs from the certbot timer and reloads Nginx. Unknown tenant names under `app.wasla.tr` are not on the certificate, so browsers show a certificate error instead of the tenant-not-found page. Moving DNS to a provider with an API and a `*.app.wasla.tr` wildcard removes the per-tenant step.
+
+## Provider webhook site
+
+Public ingress for provider callbacks is `https://api.wasla.tr/webhooks/{provider}/...`. Nginx forwards that prefix to
+`http://127.0.0.1:5201/api/webhooks/...` with the remaining path and request preserved. Other HTTPS paths receive a
+plain 404. The HTTP site serves the ACME challenge and returns 404 for other requests. The proxy allows bodies up to
+1 MiB, and each receiver applies its own limit. The Trendyol GO receiver defaults to 256 KiB. In Development use
+`api.wasla.local` for a local reverse proxy with a trusted development certificate. API tests can call the internal
+routes directly.
+
+Install the two site files during the approved server window. The existing panel and tenant certificate
+(`wasla.tr`) and sites have their own files.
+
+1. Confirm that the DNS records for `api.wasla.tr` point to this server and check `nginx -T` for an existing
+   server block for that host. From the extracted release, install
+   `deploy/linux/nginx/wasla-webhooks-http.conf` as `/etc/nginx/sites-available/wasla-webhooks-http`.
+   Enable its symlink under `sites-enabled`, then run `sudo nginx -t` and reload Nginx.
+2. Issue the separate certificate, then verify that the certbot timer is active and the certificate passes a
+   renewal dry run.
+
+   ```bash
+   sudo certbot certonly --webroot -w /var/www/letsencrypt --cert-name api.wasla.tr -d api.wasla.tr --deploy-hook "systemctl reload nginx"
+   sudo certbot renew --cert-name api.wasla.tr --dry-run
+   ```
+
+3. Install `deploy/linux/nginx/wasla-webhooks-https.conf` as `/etc/nginx/sites-available/wasla-webhooks-https`
+   and enable its symlink. Check `sudo nginx -t` before reloading. Record the active site files and renewal
+   result in the release ticket.
+4. Verify HTTPS with normal certificate validation. Until the Yemeksepeti receiver ships, check that
+   `/webhooks/yemeksepeti` answers 404 with no redirect. Check the plain 404 on `/`, `/health/ready` and
+   `/api/webhooks/trendyol-go/meal/created`, and check that the panel and a tenant login page still open.
+5. For Trendyol GO, set `TrendyolGoMealWebhookPilot__ReceiverBaseUrl=https://api.wasla.tr/webhooks/trendyol-go/meal`
+   on the release that validates the new path. If an integrator used the previous URL, coordinate disabling it
+   and preparing the new registration in the approved provider window. Run the
+   [pilot checks](../integrations/trendyol-go-meal-webhook-stage-pilot.md#test-procedure) before requesting
+   a test order or enabling delivery. A rollback must pair the previous pilot configuration with its matching
+   release and provider registration.
+
+To remove public webhook ingress, disable the webhook HTTPS symlink, run `sudo nginx -t` and reload.
+Keep the HTTP challenge site enabled while managing renewal for the certificate. Coordinate the provider change
+before disabling ingress for any integrator that is accepting deliveries.
 
 ## Update
 

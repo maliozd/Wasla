@@ -61,7 +61,7 @@ public sealed class TrendyolGoMealIntegratorClientTests
 
         var token = await client.CreateAsync(
             "WaslaStagePilot",
-            new Uri("https://hooks.example.invalid/api/webhooks/trendyol-go/meal/"),
+            new Uri("https://hooks.example.invalid/webhooks/trendyol-go/meal/"),
             5000,
             TrendyolGoMealWebhookEvents.Documented,
             "X-Wasla-Webhook-Key",
@@ -82,7 +82,7 @@ public sealed class TrendyolGoMealIntegratorClientTests
         using var json = JsonDocument.Parse(body!);
         var root = json.RootElement;
         Assert.Equal("WaslaStagePilot", root.GetProperty("name").GetString());
-        Assert.Equal("https://hooks.example.invalid/api/webhooks/trendyol-go/meal", root.GetProperty("httpConfigs").GetProperty("baseUrl").GetString());
+        Assert.Equal("https://hooks.example.invalid/webhooks/trendyol-go/meal", root.GetProperty("httpConfigs").GetProperty("baseUrl").GetString());
         Assert.Equal(5000, root.GetProperty("httpConfigs").GetProperty("timeout").GetInt32());
         Assert.Equal(107385, root.GetProperty("sellerId").GetInt64());
         var events = root.GetProperty("eventTypes").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetProperty("destinationUrl").GetString());
@@ -97,7 +97,7 @@ public sealed class TrendyolGoMealIntegratorClientTests
     {
         var client = Client(_ => Json(HttpStatusCode.OK, $$"""
             {
-              "httpConfigs": { "baseUrl": "https://hooks.example.invalid/api/webhooks/trendyol-go/meal", "timeout": 5000 },
+              "httpConfigs": { "baseUrl": "https://hooks.example.invalid/webhooks/trendyol-go/meal", "timeout": 5000 },
               "sellerIds": [107385],
               "eventTypes": { "created": { "destinationUrl": "/created" } },
               "secrets": { "httpHeaders": { "X-Wasla-Webhook-Key": "{{HeaderSecret}}" } },
