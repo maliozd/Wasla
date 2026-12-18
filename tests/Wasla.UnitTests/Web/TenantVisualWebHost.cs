@@ -141,7 +141,7 @@ internal sealed class TenantVisualWebHost : IAsyncDisposable
             ["Platforms:ProviderMode"] = "Mock",
             // Never opened: CentralDbContext is replaced by SQLite below.
             ["ConnectionStrings:CentralDb"] = "Server=(none);Database=WaslaVisualTests",
-            // The test sign-in issues no security stamp, so a periodic session check would close the live connection;
+            // The test sign-in stores no login session, so a periodic session check would close the live connection;
             // keep it beyond any test's length. Session checks are covered by the TenantSessionWebHost tests.
             ["Realtime:SessionRevalidationSeconds"] = "600"
         });
@@ -283,14 +283,17 @@ internal sealed class TenantVisualWebHost : IAsyncDisposable
                 _ => OwnerId
             };
             var role = userId == KitchenUserId ? UserRole.Kitchen : userId == ManagerId ? UserRole.Manager : UserRole.Owner;
+            // The session claims the real sign-in issues, with the user's stored security stamp (a new one for a user that is
+            // not seeded) and a login session id, so that actions for the session's own user, such as the name and password
+            // changes of Account settings (WAS-301), find it. This host does not revalidate sessions, so no session is stored.
+            Guid stamp;
+            await using (var db = await http.RequestServices.GetRequiredService<ITenantDbContextFactory>().CreateAsync(TenantId, http.RequestAborted))
+                stamp = await db.AppUsers.Where(u => u.Id == userId).Select(u => u.SecurityStamp).SingleOrDefaultAsync(http.RequestAborted);
             var identity = new ClaimsIdentity(
-                [
-                    new Claim(ClaimTypes.NameIdentifier, userId.ToString()),
-                    new Claim(ClaimTypes.Name, "Visual Owner"),
-                    new Claim(ClaimTypes.Email, "owner@visual.test"),
-                    new Claim("TenantId", TenantId.ToString()),
-                    new Claim(ClaimTypes.Role, role.ToString())
-                ],
+                Wasla.Application.Security.TenantSessionClaims
+                    .Create(TenantId, userId, role, stamp == Guid.Empty ? Guid.NewGuid() : stamp, Guid.NewGuid())
+                    .Append(new Claim(ClaimTypes.Name, "Visual Owner"))
+                    .Append(new Claim(ClaimTypes.Email, "owner@visual.test")),
                 AuthSchemes.Tenant);
             await http.SignInAsync(AuthSchemes.Tenant, new ClaimsPrincipal(identity));
             return Results.Ok();

@@ -13,14 +13,16 @@ namespace Wasla.UnitTests.Web;
 /// WAS-301 Account settings in a real headless Chromium browser against <see cref="TenantVisualWebHost"/> (fake data):
 /// the one-column layout of the Figma page (2751:522, night 2752:1010, phone 2753:1149, Arabic 2753:1525), the theme
 /// choice with "Match device" kept in the same browser store as the sidebar's button, the phone strip of section links
-/// (2763:1677), the panel language as the sidebar's culture link, and the restaurant logo's preview, Cancel and the
-/// confirmation before removing it. With <c>WASLA_TEST_SCREENSHOTS</c> set to a folder the screens are saved as PNG
+/// (2763:1677), the panel language as the sidebar's culture link, the restaurant logo's preview, Cancel and the
+/// confirmation before removing it, and the name and password forms that open in their rows (security states 2756:1658). With <c>WASLA_TEST_SCREENSHOTS</c> set to a folder the screens are saved as PNG
 /// files. Skips only when no Chromium browser is installed or Bootstrap cannot be loaded from its CDN.
 /// </summary>
 [Trait("Category", "Browser")]
 public sealed class AccountSettingsBrowserTests
 {
     private const string TenantThemeKey = "Wasla.tenant.theme";
+    private const string OwnerPassword = "Visual-Pass-1";
+    private const string ChangedPassword = "Visual-Pass-2";
     private static readonly TimeSpan Wait = TimeSpan.FromSeconds(15);
 
     public static TheoryData<string, string, int, int> Layouts() => new()
@@ -77,11 +79,12 @@ public sealed class AccountSettingsBrowserTests
         Assert.Equal(culture.StartsWith("ar", StringComparison.Ordinal) ? "rtl" : "ltr", layout.GetProperty("dir").GetString());
         Assert.False(layout.GetProperty("overflow").GetBoolean(), $"{culture} {width}px: the page overflows sideways");
         var groups = layout.GetProperty("groups").EnumerateArray().ToArray();
-        Assert.Equal(["profile", "preferences", "restaurant"], groups.Select(g => g.GetProperty("id").GetString()));
+        Assert.Equal(["profile", "security", "preferences", "restaurant"], groups.Select(g => g.GetProperty("id").GetString()));
         Assert.All(groups, g => Assert.True(g.GetProperty("headerAbove").GetBoolean()));
         Assert.Equal(Resource(culture, "Settings.Scope.OnlyYou"), groups[0].GetProperty("scope").GetString());
-        Assert.Equal("", groups[1].GetProperty("scope").GetString());
-        Assert.Equal(Resource(culture, "Settings.Scope.Restaurant"), groups[2].GetProperty("scope").GetString());
+        Assert.Equal(Resource(culture, "Settings.Scope.OnlyYou"), groups[1].GetProperty("scope").GetString());
+        Assert.Equal("", groups[2].GetProperty("scope").GetString());
+        Assert.Equal(Resource(culture, "Settings.Scope.Restaurant"), groups[3].GetProperty("scope").GetString());
         // Figma's 48 px avatar and 180 × 36 lists at the page's rem (16 px on a desktop; a phone's text size scales them).
         var rem = layout.GetProperty("rem").GetDouble();
         string Size(double w, double h) => $"[{Math.Round(w * rem)},{Math.Round(h * rem)}]";
@@ -115,6 +118,7 @@ public sealed class AccountSettingsBrowserTests
             Assert.Equal(
                 [
                     $"{Resource(culture, "Settings.AccountSettings.Section.Profile")}:true",
+                    $"{Resource(culture, "Settings.Security.Title")}:",
                     $"{Resource(culture, "Settings.AccountSettings.Section.Preferences")}:",
                     $"{Resource(culture, "Settings.AccountSettings.Section.Restaurant")}:"
                 ],
@@ -126,6 +130,8 @@ public sealed class AccountSettingsBrowserTests
         }
 
         await SaveScreenshotAsync(browser, $"{culture}-{theme}-{width}-top", ct);
+        await browser.EvaluateAsync<bool>("(() => { document.getElementById('security').scrollIntoView({ behavior: 'instant' }); return true; })()", ct);
+        await SaveScreenshotAsync(browser, $"{culture}-{theme}-{width}-security", ct);
         await browser.EvaluateAsync<bool>("(() => { document.getElementById('preferences').scrollIntoView({ behavior: 'instant' }); return true; })()", ct);
         await SaveScreenshotAsync(browser, $"{culture}-{theme}-{width}-preferences", ct);
         await browser.EvaluateAsync<bool>("(() => { document.getElementById('restaurant').scrollIntoView({ behavior: 'instant' }); return true; })()", ct);
@@ -299,6 +305,157 @@ public sealed class AccountSettingsBrowserTests
         Assert.Null(host.ServerErrors);
     }
 
+    [Fact]
+    public async Task TheName_IsEditedInItsRow_CancelPutsItBack_AndSavingShowsItInTheSidebar()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var host = await TenantVisualWebHost.StartAsync();
+        await using var browser = await OpenAsync(host, "tr-TR", 1440, 1000, "light", ct);
+
+        await ClickAsync(browser, "[aria-controls='profileNameForm']", ct);
+        var opened = await RowAsync(browser, "profileNameForm", ct);
+        Assert.Equal("open|focus:profileFullName|value:Ayşe Owner", opened);
+
+        // Cancel drops what was typed and gives the focus back to Edit.
+        await browser.PressSelectAllAsync(ct);
+        await browser.InsertTextAsync("Taslak Ad", ct);
+        await ClickAsync(browser, "#profileNameForm [data-account-edit-cancel]", ct);
+        Assert.Equal("closed|focus:edit|value:Ayşe Owner", await RowAsync(browser, "profileNameForm", ct));
+
+        await ClickAsync(browser, "[aria-controls='profileNameForm']", ct);
+        await SaveScreenshotAsync(browser, "tr-TR-light-1440-name-form", ct);
+        await browser.PressSelectAllAsync(ct);
+        await browser.InsertTextAsync("Ayşe Yılmaz", ct);
+        await ClickAsync(browser, "#profileNameForm button[type='submit']", ct);
+        Assert.True(await browser.WaitForAsync("document.readyState === 'complete' && document.querySelector('[data-profile-name]').textContent === 'Ayşe Yılmaz'", Wait, ct),
+            $"The saved name was not shown. {host.ServerErrors}");
+
+        var saved = await browser.EvaluateAsync<JsonElement>("""
+            (() => ({ sidebar: document.querySelector('.wasla-sidebar-user-label').textContent.trim(),
+                      closed: document.getElementById('profileNameForm').hidden, text: document.body.textContent }))()
+            """, ct);
+        Assert.Equal("Ayşe Yılmaz", saved.GetProperty("sidebar").GetString());
+        Assert.True(saved.GetProperty("closed").GetBoolean());
+        Assert.Contains(Resource("tr-TR", "Settings.Profile.Name.Saved"), saved.GetProperty("text").GetString(), StringComparison.Ordinal);
+        Assert.Null(host.ServerErrors);
+    }
+
+    [Fact]
+    public async Task ThePassword_ShowsAndHidesWhatIsTyped_KeepsAnErrorInItsField_AndAChangeSignsOut()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var host = await TenantVisualWebHost.StartAsync(seed: SeedPassword);
+        await using var browser = await OpenAsync(host, "tr-TR", 1440, 1000, "light", ct);
+
+        await ClickAsync(browser, "[aria-controls='passwordForm']", ct);
+        var opened = await browser.EvaluateAsync<JsonElement>("""
+            (() => ({
+              row: !document.getElementById('passwordForm').hidden && document.querySelector('[aria-controls="passwordForm"]').hidden,
+              focus: document.activeElement.id,
+              hint: getComputedStyle(document.querySelector('.wasla-account-edit__closed-only')).display,
+              autocomplete: ['currentPassword', 'newPassword', 'confirmPassword'].map(id => document.getElementById(id).autocomplete)
+            }))()
+            """, ct);
+        Assert.True(opened.GetProperty("row").GetBoolean());
+        Assert.Equal("currentPassword", opened.GetProperty("focus").GetString());
+        Assert.Equal("none", opened.GetProperty("hint").GetString());
+        Assert.Equal("[\"current-password\",\"new-password\",\"new-password\"]", opened.GetProperty("autocomplete").GetRawText());
+
+        // "Show" turns the field into text and back; its name says what it does.
+        await browser.InsertTextAsync("Gizli-Deneme-1", ct);
+        await ClickAsync(browser, "[data-password-toggle][aria-controls='currentPassword']", ct);
+        Assert.Equal($"text|{Resource("tr-TR", "Settings.Password.Hide")}|{Resource("tr-TR", "Auth.HidePassword")}", await ToggleAsync(browser, "currentPassword", ct));
+        await ClickAsync(browser, "[data-password-toggle][aria-controls='currentPassword']", ct);
+        Assert.Equal($"password|{Resource("tr-TR", "Settings.Password.Show")}|{Resource("tr-TR", "Auth.ShowPassword")}", await ToggleAsync(browser, "currentPassword", ct));
+
+        // Cancel empties the fields and closes the form.
+        await ClickAsync(browser, "#passwordForm [data-account-edit-cancel]", ct);
+        Assert.Equal("closed|focus:edit|value:", await RowAsync(browser, "passwordForm", ct));
+
+        // A new password typed differently twice comes back as the form, open, with the error under the repeat.
+        await SubmitPasswordAsync(browser, OwnerPassword, ChangedPassword, "Visual-Pass-3", ct);
+        var refused = await browser.EvaluateAsync<JsonElement>("""
+            (() => ({
+              focus: document.activeElement.id,
+              errors: [...document.querySelectorAll('#passwordForm [data-account-edit-error]')].filter(e => !e.hidden).map(e => e.id + ':' + e.textContent.trim()),
+              values: ['currentPassword', 'newPassword', 'confirmPassword'].map(id => document.getElementById(id).value).join('')
+            }))()
+            """, ct);
+        Assert.Equal("confirmPassword", refused.GetProperty("focus").GetString());
+        Assert.Equal([$"confirmPasswordError:{Resource("tr-TR", "Validation.PasswordMismatch")}"], refused.GetProperty("errors").EnumerateArray().Select(e => e.GetString()));
+        Assert.Equal("", refused.GetProperty("values").GetString());
+        await SaveScreenshotAsync(browser, "tr-TR-light-1440-password-error", ct);
+
+        // The right current password and a new one: this browser is signed out, and the login page says why.
+        await SubmitPasswordAsync(browser, OwnerPassword, ChangedPassword, ChangedPassword, ct);
+        Assert.True(await browser.WaitForAsync("location.pathname === '/auth/login' && document.readyState === 'complete'", Wait, ct),
+            $"Changing the password did not end at the login page. {host.ServerErrors}");
+        Assert.Contains(Resource("tr-TR", "Settings.Password.Changed"), await browser.EvaluateAsync<string>("document.body.textContent", ct), StringComparison.Ordinal);
+        await SaveScreenshotAsync(browser, "tr-TR-light-1440-password-changed-login", ct);
+        Assert.Null(host.ServerErrors);
+    }
+
+    [Theory]
+    [MemberData(nameof(Layouts))]
+    public async Task ThePasswordFormWithAnError_FitsEachThemeDirectionAndWidth(string culture, string theme, int width, int height)
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var host = await TenantVisualWebHost.StartAsync(seed: SeedPassword);
+        await using var browser = await OpenAsync(host, culture, width, height, theme, ct);
+
+        await SubmitPasswordAsync(browser, OwnerPassword, ChangedPassword, "Visual-Pass-3", ct);
+        // The field with the error has the focus and is in view, below the phone's strip of section links.
+        Assert.True(await browser.WaitForAsync("""
+            (() => {
+              const field = document.getElementById('confirmPassword');
+              const box = field.getBoundingClientRect();
+              const strip = document.querySelector('[data-settings-sections]');
+              const top = getComputedStyle(strip).display === 'none' ? 0 : strip.getBoundingClientRect().bottom;
+              return document.activeElement === field && box.top >= top && box.bottom <= window.innerHeight;
+            })()
+            """, Wait, ct), $"{culture} {width}px: the field with the error is not in view with the focus");
+        var layout = await browser.EvaluateAsync<JsonElement>("""
+            (() => {
+              const r = el => el.getBoundingClientRect();
+              const form = document.getElementById('passwordForm');
+              const panel = form.closest('.wasla-settings-row');
+              const padding = parseFloat(getComputedStyle(panel).paddingLeft) + parseFloat(getComputedStyle(panel).paddingRight);
+              const fields = ['currentPassword', 'newPassword', 'confirmPassword'].map(id => {
+                const input = document.getElementById(id), toggle = document.querySelector(`[data-password-toggle][aria-controls="${id}"]`);
+                const i = r(input), t = r(toggle);
+                return { width: Math.round(i.width), inside: t.left >= i.left && t.right <= i.right && t.top >= i.top && t.bottom <= i.bottom,
+                         toggleAtEnd: (t.left + t.right) / 2 > (i.left + i.right) / 2 };
+              });
+              const confirm = document.getElementById('confirmPassword');
+              return {
+                rem: parseFloat(getComputedStyle(document.documentElement).fontSize),
+                available: Math.round(r(panel).width - padding),
+                fields,
+                errorBelow: r(document.getElementById('confirmPasswordError')).top >= r(confirm).bottom,
+                errorColour: getComputedStyle(document.getElementById('confirmPasswordError')).color,
+                invalidEdge: getComputedStyle(confirm).borderTopColor,
+                overflow: document.documentElement.scrollWidth > document.documentElement.clientWidth
+              };
+            })()
+            """, ct);
+
+        Assert.False(layout.GetProperty("overflow").GetBoolean(), $"{culture} {width}px: the page overflows sideways");
+        var expectedWidth = Math.Min(Math.Round(26.25 * layout.GetProperty("rem").GetDouble()), layout.GetProperty("available").GetInt32());
+        var rtl = culture.StartsWith("ar", StringComparison.Ordinal);
+        foreach (var field in layout.GetProperty("fields").EnumerateArray())
+        {
+            Assert.InRange(field.GetProperty("width").GetInt32(), expectedWidth - 1, expectedWidth + 1);
+            Assert.True(field.GetProperty("inside").GetBoolean(), $"{culture} {width}px: Show is not inside its field");
+            // "Show" sits at the field's end: on the right left to right, on the left right to left.
+            Assert.Equal(!rtl, field.GetProperty("toggleAtEnd").GetBoolean());
+        }
+
+        Assert.True(layout.GetProperty("errorBelow").GetBoolean());
+        Assert.Equal(layout.GetProperty("errorColour").GetString(), layout.GetProperty("invalidEdge").GetString());
+        await SaveScreenshotAsync(browser, $"{culture}-{theme}-{width}-password-error", ct);
+        Assert.Null(host.ServerErrors);
+    }
+
     private static void SeedLogo(TenantDbContext db, DateTime now)
     {
         var content = TestImages.Png(64, 64);
@@ -407,6 +564,53 @@ public sealed class AccountSettingsBrowserTests
               return { current: current ? current.getAttribute('href').slice(1) : null, stripTop: Math.round(strip.getBoundingClientRect().top) };
             })()
             """, ct);
+
+    private static void SeedPassword(TenantDbContext db, DateTime now)
+    {
+        // Low work factor: a fake test password only.
+        db.AppUsers.Single(u => u.Id == TenantVisualWebHost.OwnerId).PasswordHash = BCrypt.Net.BCrypt.HashPassword(OwnerPassword, workFactor: 4);
+    }
+
+    /// <summary>"open" or "closed", where the focus is ("edit" for the row's own button) and the first field's value.</summary>
+    private static Task<string> RowAsync(HeadlessChromium browser, string formId, CancellationToken ct) =>
+        browser.EvaluateAsync<string>($$"""
+            (() => {
+              const form = document.getElementById('{{formId}}');
+              const edit = document.querySelector('[aria-controls="{{formId}}"]');
+              const open = !form.hidden && edit.hidden && edit.getAttribute('aria-expanded') === 'true';
+              const closed = form.hidden && !edit.hidden && edit.getAttribute('aria-expanded') === 'false';
+              const focus = document.activeElement === edit ? 'edit' : document.activeElement.id;
+              const field = form.querySelector('input:not([readonly]):not([type="hidden"])');
+              return (open ? 'open' : closed ? 'closed' : 'mixed') + '|focus:' + focus + '|value:' + field.value;
+            })()
+            """, ct);
+
+    /// <summary>The field's type, and the text and accessible name of its Show button, joined with "|".</summary>
+    private static Task<string> ToggleAsync(HeadlessChromium browser, string fieldId, CancellationToken ct) =>
+        browser.EvaluateAsync<string>($$"""
+            (() => {
+              const button = document.querySelector('[data-password-toggle][aria-controls="{{fieldId}}"]');
+              return [document.getElementById('{{fieldId}}').type, button.textContent.trim(), button.getAttribute('aria-label')].join('|');
+            })()
+            """, ct);
+
+    /// <summary>Opens the password form if it is closed, fills it and sends it, then waits for the page that comes back.</summary>
+    private static async Task SubmitPasswordAsync(HeadlessChromium browser, string current, string newPassword, string confirm, CancellationToken ct)
+    {
+        if (await browser.EvaluateAsync<bool>("document.getElementById('passwordForm').hidden", ct))
+            await ClickAsync(browser, "[aria-controls='passwordForm']", ct);
+        await browser.EvaluateAsync<bool>($$"""
+            (() => {
+              window.__beforeSubmit = true;
+              document.getElementById('currentPassword').value = {{JsonSerializer.Serialize(current)}};
+              document.getElementById('newPassword').value = {{JsonSerializer.Serialize(newPassword)}};
+              document.getElementById('confirmPassword').value = {{JsonSerializer.Serialize(confirm)}};
+              return true;
+            })()
+            """, ct);
+        await ClickAsync(browser, "#passwordForm button[type='submit']", ct);
+        Assert.True(await browser.WaitForAsync("!window.__beforeSubmit && document.readyState === 'complete'", Wait, ct), "The password form was not sent.");
+    }
 
     /// <summary>Waits until the confirmation dialog is open and can be answered (it ignores answers for 250 ms).</summary>
     private static async Task<JsonElement> DialogAsync(HeadlessChromium browser, CancellationToken ct)

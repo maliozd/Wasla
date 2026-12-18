@@ -34,10 +34,10 @@ public sealed class AccountSettingsPageWebTests
         Assert.DoesNotContain("manager@visual.test", html, StringComparison.Ordinal);
         Assert.DoesNotContain("Selim Manager", text, StringComparison.Ordinal);
 
-        // The sentence-case title, three groups and the phone strip's links to them.
+        // The sentence-case title, four groups and the phone strip's links to them.
         Assert.Matches($"<h1[^>]*>\\s*{Regex.Escape(Resource("tr-TR", "Settings.AccountSettings.Title"))}\\s*</h1>", text);
         Assert.Equal("Hesap ayarları", Resource("tr-TR", "Settings.AccountSettings.Title"));
-        foreach (var section in new[] { "profile", "preferences", "restaurant" })
+        foreach (var section in new[] { "profile", "security", "preferences", "restaurant" })
         {
             Assert.Matches($"<section class=\"wasla-settings-group[^\"]*\" id=\"{section}\"", html);
             Assert.Contains($"href=\"#{section}\"", html, StringComparison.Ordinal);
