@@ -15,6 +15,7 @@ public sealed class TrendyolGoMealIntegratorExpectationTests
 {
     private const string Seller = "107385";
     private const string Receiver = "https://app.wasla.example/webhooks/trendyol-go/meal";
+    private const string Transition = "https://app.wasla.tr/api/webhooks/trendyol-go/meal";
     private const string Token = "fake-integrator-token";
     private const string Name = "WaslaMealPilot";
 
@@ -50,7 +51,13 @@ public sealed class TrendyolGoMealIntegratorExpectationTests
     [InlineData("https://APP.Wasla.Example/webhooks/trendyol-go/meal", Receiver)]
     [InlineData("https://hooks.app.wasla.example/webhooks/trendyol-go/meal", "https://hooks.app.wasla.example/webhooks/trendyol-go/meal")]
     [InlineData("https://api.wasla.tr/webhooks/trendyol-go/meal", "https://api.wasla.tr/webhooks/trendyol-go/meal")]
-    [InlineData("https://api.wasla.tr/api/webhooks/trendyol-go/meal", null)]
+    [InlineData("https://app.wasla.tr/api/webhooks/trendyol-go/meal", Transition)]
+    [InlineData("https://APP.wasla.tr/api/webhooks/trendyol-go/meal/", Transition)]
+    [InlineData("https://app.wasla.tr/API/webhooks/trendyol-go/meal", null)]
+    [InlineData("https://app.wasla.tr/api/api/webhooks/trendyol-go/meal", null)]
+    [InlineData("https://app.wasla.tr/api/webhooks/trendyol-go/meal/created", null)]
+    [InlineData("https://app.wasla.tr/api/webhooks/trendyol-go/meal?key=1", null)]
+    [InlineData("https://app.wasla.tr/apiwebhooks/trendyol-go/meal", null)]
     [InlineData("http://app.wasla.example/webhooks/trendyol-go/meal", null)]
     [InlineData("https://app.wasla.example/webhooks/trendyol-go/meal#created", null)]
     [InlineData("https://app.wasla.example/webhooks/trendyol-go/meal/#", null)]
@@ -70,7 +77,7 @@ public sealed class TrendyolGoMealIntegratorExpectationTests
     [InlineData("app.wasla.example/webhooks/trendyol-go/meal", null)]
     [InlineData("", null)]
     [InlineData(null, null)]
-    public void ReceiverUrl_MustBeExactlyHttpsHostPlusTheReceiverPath(string? value, string? canonical)
+    public void ReceiverUrl_MustBeExactlyHttpsHostPlusTheReceiverOrTheTransitionPath(string? value, string? canonical)
     {
         Assert.Equal(canonical, TrendyolGoMealIntegratorExpectation.CanonicalReceiverBaseUrl(value));
     }
@@ -94,6 +101,7 @@ public sealed class TrendyolGoMealIntegratorExpectationTests
     public static TheoryData<string, string> RegistrationsThatDiffer => new()
     {
         { """{ "httpConfigs": { "baseUrl": "https://other.wasla.example/webhooks/trendyol-go/meal", "timeout": 5000 } }""", "is not the configured receiver" },
+        { $$"""{ "httpConfigs": { "baseUrl": "{{Transition}}", "timeout": 5000 } }""", "is not the configured receiver" },
         { """{ "httpConfigs": { "baseUrl": "https://app.wasla.example/webhooks/trendyol-go/meal#x", "timeout": 5000 } }""", "without user info, port, query or fragment" },
         { """{ "httpConfigs": { "baseUrl": "https://app.wasla.example/webhooks/trendyol-go/meal?k=v", "timeout": 5000 } }""", "without user info, port, query or fragment" },
         { """{ "httpConfigs": { "baseUrl": "https://u:p@app.wasla.example/webhooks/trendyol-go/meal", "timeout": 5000 } }""", "without user info, port, query or fragment" },
@@ -177,6 +185,84 @@ public sealed class TrendyolGoMealIntegratorExpectationTests
         Assert.Equal(["GET", "POST test-order"], exact.Calls);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Update_FromTheTransitionReceiver_SendsTheWholeRegistrationAndReadsItBack(bool enabled)
+    {
+        var before = Body($$"""{ "httpConfigs": { "baseUrl": "{{Transition}}", "timeout": 5000 } }""", enabled);
+        var api = new FakeIntegratorApi(before, afterUpdate: Body(enabled: enabled));
+
+        var (result, check) = await TrendyolGoMealIntegratorOperations.UpdateReceiverAsync(api.Client, Name, Token, Receiver, Pilot, "fake-new-header-secret", Ct);
+
+        Assert.Equal(TrendyolGoMealIntegratorUpdateResult.Updated, result);
+        Assert.True(check.Matches);
+        Assert.Equal(enabled, check.View.Enabled);
+        Assert.Equal(["GET", "PUT update", "GET"], api.Calls);
+        using var json = JsonDocument.Parse(api.UpdateBody!);
+        var root = json.RootElement;
+        Assert.Equal(Receiver, root.GetProperty("httpConfigs").GetProperty("baseUrl").GetString());
+        Assert.Equal(5000, root.GetProperty("httpConfigs").GetProperty("timeout").GetInt32());
+        var events = root.GetProperty("eventTypes").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetProperty("destinationUrl").GetString());
+        Assert.Equal(TrendyolGoMealWebhookEvents.Documented.Order(), events.Keys.Order());
+        Assert.All(events, e => Assert.Equal("/" + e.Key, e.Value));
+        Assert.Equal("fake-new-header-secret", root.GetProperty("secrets").GetProperty("httpHeaders").GetProperty(Pilot.HeaderName).GetString());
+    }
+
+    [Fact]
+    public async Task Update_BackToTheTransitionReceiver_RegistersIt()
+    {
+        // The way back while the panel host still forwards the previous URL: configure it again, then update.
+        var api = new FakeIntegratorApi(Body(enabled: true), afterUpdate: Body($$"""{ "httpConfigs": { "baseUrl": "{{Transition}}", "timeout": 5000 } }""", enabled: true));
+
+        var (result, _) = await TrendyolGoMealIntegratorOperations.UpdateReceiverAsync(api.Client, Name, Token, Transition, Pilot, "fake-new-header-secret", Ct);
+
+        Assert.Equal(TrendyolGoMealIntegratorUpdateResult.Updated, result);
+        using var json = JsonDocument.Parse(api.UpdateBody!);
+        Assert.Equal(Transition, json.RootElement.GetProperty("httpConfigs").GetProperty("baseUrl").GetString());
+    }
+
+    [Fact]
+    public async Task Update_OfTheExactRegistration_SendsNothing()
+    {
+        var api = new FakeIntegratorApi(Body(enabled: true));
+
+        var (result, check) = await TrendyolGoMealIntegratorOperations.UpdateReceiverAsync(api.Client, Name, Token, Receiver, Pilot, "fake-new-header-secret", Ct);
+
+        Assert.Equal(TrendyolGoMealIntegratorUpdateResult.AlreadyExpected, result);
+        Assert.True(check.Matches);
+        Assert.Equal(["GET"], api.Calls);
+    }
+
+    [Theory]
+    [InlineData("""{ "sellerIds": [999999] }""")]
+    [InlineData("""{ "sellerIds": [107385, 107386] }""")]
+    [InlineData("""{ "sellerIds": [] }""")]
+    public async Task Update_OfAnIntegratorForAnotherSeller_SendsNothing(string sellers)
+    {
+        var api = new FakeIntegratorApi(Body(sellers));
+
+        var (result, _) = await TrendyolGoMealIntegratorOperations.UpdateReceiverAsync(api.Client, Name, Token, Receiver, Pilot, "fake-new-header-secret", Ct);
+
+        Assert.Equal(TrendyolGoMealIntegratorUpdateResult.RefusedBeforeUpdating, result);
+        Assert.Equal(["GET"], api.Calls);
+    }
+
+    [Theory]
+    [InlineData(true, new[] { "GET", "PUT update", "GET", "PATCH disable" })]
+    [InlineData(false, new[] { "GET", "PUT update", "GET" })]
+    public async Task Update_ThatDoesNotReadBackAsExpected_LeavesNoEnabledIntegrator(bool enabledAfter, string[] calls)
+    {
+        var before = Body($$"""{ "httpConfigs": { "baseUrl": "{{Transition}}", "timeout": 5000 } }""", enabled: true);
+        var api = new FakeIntegratorApi(before, afterUpdate: Body("""{ "drop": "shipped" }""", enabledAfter));
+
+        var (result, check) = await TrendyolGoMealIntegratorOperations.UpdateReceiverAsync(api.Client, Name, Token, Receiver, Pilot, "fake-new-header-secret", Ct);
+
+        Assert.Equal(TrendyolGoMealIntegratorUpdateResult.DiffersAfterUpdate, result);
+        Assert.Contains(check.Differences, d => d.Contains("Event shipped is not registered", StringComparison.Ordinal));
+        Assert.Equal(calls, api.Calls);
+    }
+
     /// <summary>
     /// Get Integrator's body for the exact expected registration, with one change applied: an object that replaces
     /// <c>httpConfigs</c> or <c>sellerIds</c>, or names an event to <c>drop</c>, an <c>extra</c> one, or a
@@ -216,13 +302,18 @@ public sealed class TrendyolGoMealIntegratorExpectationTests
 
     /// <summary>
     /// A fake stage API: Get Integrator answers <paramref name="before"/> until enable is called, then
-    /// <paramref name="afterEnable"/> (by default the same registration, reported enabled).
+    /// <paramref name="afterEnable"/> (by default the same registration, reported enabled). After Update Integrator it
+    /// answers <paramref name="afterUpdate"/>.
     /// </summary>
-    private sealed class FakeIntegratorApi(string before, string? afterEnable = null)
+    private sealed class FakeIntegratorApi(string before, string? afterEnable = null, string? afterUpdate = null)
     {
         private bool _enabled;
+        private bool _updated;
 
         public List<string> Calls { get; } = [];
+
+        /// <summary>The body of the last Update Integrator call.</summary>
+        public string? UpdateBody { get; private set; }
 
         public TrendyolGoMealIntegratorClient Client => new(
             new HttpClient(new DelegateHandler(Respond)) { BaseAddress = new Uri("https://stageapi.tgoapis.com") },
@@ -238,8 +329,18 @@ public sealed class TrendyolGoMealIntegratorExpectationTests
             if (request.Method == HttpMethod.Get)
             {
                 Calls.Add("GET");
-                var body = !_enabled ? before : afterEnable ?? before.Replace("\"enabled\": false", "\"enabled\": true", StringComparison.Ordinal);
+                var body = _updated ? afterUpdate ?? before
+                    : !_enabled ? before
+                    : afterEnable ?? before.Replace("\"enabled\": false", "\"enabled\": true", StringComparison.Ordinal);
                 return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(body, Encoding.UTF8, "application/json") };
+            }
+
+            if (request.Method == HttpMethod.Put && path.EndsWith("/update", StringComparison.Ordinal))
+            {
+                Calls.Add("PUT update");
+                UpdateBody = request.Content!.ReadAsStringAsync().GetAwaiter().GetResult();
+                _updated = true;
+                return new HttpResponseMessage(HttpStatusCode.OK);
             }
 
             if (path.EndsWith("/enable", StringComparison.Ordinal))

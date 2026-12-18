@@ -143,6 +143,54 @@ public sealed class TrendyolGoMealIntegratorClientTests
     }
 
     [Fact]
+    public async Task Update_PutsTheWholeDocumentedConfiguration_WithTheIntegratorToken()
+    {
+        var client = Client(_ => new HttpResponseMessage(HttpStatusCode.OK));
+
+        await client.UpdateAsync(
+            "WaslaStagePilot",
+            Token,
+            new Uri("https://api.example.invalid/webhooks/trendyol-go/meal/"),
+            5000,
+            TrendyolGoMealWebhookEvents.Documented,
+            "X-Wasla-Webhook-Key",
+            HeaderSecret,
+            Ct);
+
+        var (request, body) = Assert.Single(_requests);
+        Assert.Equal(HttpMethod.Put, request.Method);
+        Assert.Equal("/integrator/order/meal/webhook/WaslaStagePilot/update", request.RequestUri!.AbsolutePath);
+        Assert.Equal("Bearer " + Token, Assert.Single(request.Headers.GetValues("Authorization-int")));
+        Assert.Null(request.Headers.Authorization);
+        Assert.Equal("WaslaTest", Assert.Single(request.Headers.GetValues("x-agentname")));
+        Assert.Equal("executor@example.invalid", Assert.Single(request.Headers.GetValues("x-executor-user")));
+
+        using var json = JsonDocument.Parse(body!);
+        var root = json.RootElement;
+        Assert.Equal(["httpConfigs", "eventTypes", "secrets"], root.EnumerateObject().Select(p => p.Name));
+        Assert.Equal("https://api.example.invalid/webhooks/trendyol-go/meal", root.GetProperty("httpConfigs").GetProperty("baseUrl").GetString());
+        Assert.Equal(5000, root.GetProperty("httpConfigs").GetProperty("timeout").GetInt32());
+        var events = root.GetProperty("eventTypes").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetProperty("destinationUrl").GetString());
+        Assert.Equal(TrendyolGoMealWebhookEvents.Documented.Order(), events.Keys.Order());
+        Assert.All(events, e => Assert.Equal("/" + e.Key, e.Value));
+        Assert.Equal(HeaderSecret, root.GetProperty("secrets").GetProperty("httpHeaders").GetProperty("X-Wasla-Webhook-Key").GetString());
+        Assert.False(root.GetProperty("secrets").TryGetProperty("httpQueryParams", out _));
+    }
+
+    [Fact]
+    public async Task RefusedUpdate_ReportsTheStatus_WithTheTokenAndTheNewSecretRemoved()
+    {
+        var client = Client(_ => Json(HttpStatusCode.BadRequest, $$"""{ "errors": [ "echo {{Token}} {{HeaderSecret}}" ] }"""));
+
+        var error = await Assert.ThrowsAsync<TrendyolGoMealIntegratorException>(() => client.UpdateAsync(
+            "WaslaStagePilot", Token, new Uri("https://api.example.invalid/x"), 5000, ["created"], "X-Key", HeaderSecret, Ct));
+
+        Assert.Equal(400, error.StatusCode);
+        Assert.DoesNotContain(Token, error.Message, StringComparison.Ordinal);
+        Assert.DoesNotContain(HeaderSecret, error.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task RefusedCall_ReportsTheStatus_WithCredentialsAndSecretsRemoved()
     {
         var basic = Convert.ToBase64String(Encoding.UTF8.GetBytes($"{ApiKey}:{ApiSecret}"));

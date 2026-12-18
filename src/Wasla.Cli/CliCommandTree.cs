@@ -457,7 +457,7 @@ internal static class CliCommandTree
         var mealWebhookIntegrator = new Command(
             "meal-webhook-integrator",
             "Create, show, enable or disable the Trendyol GO Meal webhook stage pilot's integrator, or request a webhook test order.");
-        var optMwiAction = new Option<string>("--action", "create, show, enable, disable or test-order") { IsRequired = true };
+        var optMwiAction = new Option<string>("--action", "create, update, show, enable, disable or test-order") { IsRequired = true };
         var optMwiName = new Option<string>("--name", "Integrator name (alphanumeric, unique at Trendyol GO)") { IsRequired = true };
         var optMwiTokenFile = new Option<string>("--token-file", "File that holds the integrator token (written by create, read by the others)") { IsRequired = true };
         mealWebhookIntegrator.AddOption(optMwiAction);

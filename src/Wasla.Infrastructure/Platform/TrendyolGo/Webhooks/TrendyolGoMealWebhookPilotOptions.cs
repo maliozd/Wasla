@@ -50,8 +50,9 @@ public sealed class TrendyolGoMealWebhookPilotOptions
 
     /// <summary>
     /// The public receiver URL registered with the integrator, exactly
-    /// <c>https://&lt;host&gt;/webhooks/trendyol-go/meal</c> (see <see cref="TrendyolGoMealIntegratorExpectation"/>).
-    /// The operator CLI creates the integrator with it and refuses to enable one registered with anything else.
+    /// <c>https://&lt;host&gt;/webhooks/trendyol-go/meal</c>, or during the move to the webhook host the previous
+    /// <c>https://&lt;host&gt;/api/webhooks/trendyol-go/meal</c> (see <see cref="TrendyolGoMealIntegratorExpectation"/>).
+    /// The operator CLI creates or updates the integrator with it and refuses to enable one registered with anything else.
     /// </summary>
     public string? ReceiverBaseUrl { get; set; }
 
@@ -174,7 +175,8 @@ internal sealed class TrendyolGoMealWebhookPilotOptionsValidator : IValidateOpti
             failures.Add($"{section}:MaxBodyBytes must be between 1024 and 1048576.");
         if (TrendyolGoMealIntegratorExpectation.CanonicalReceiverBaseUrl(options.ReceiverBaseUrl) is null)
         {
-            failures.Add($"{section}:ReceiverBaseUrl must be exactly https://<host>{TrendyolGoMealIntegratorExpectation.ReceiverPath}, " +
+            failures.Add($"{section}:ReceiverBaseUrl must be exactly https://<host>{TrendyolGoMealIntegratorExpectation.ReceiverPath} " +
+                         $"(during the move, https://<host>{TrendyolGoMealIntegratorExpectation.TransitionReceiverPath}), " +
                          "without user info, port, query or fragment, and shorter than 100 characters.");
         }
 
