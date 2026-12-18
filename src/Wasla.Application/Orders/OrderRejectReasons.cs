@@ -5,7 +5,7 @@ namespace Wasla.Application.Orders;
 /// <summary>
 /// The reasons an operator chooses from when rejecting an order, per platform: the platform's own reason ids, sent to
 /// the provider unchanged. A platform with a list requires one of its reasons; a platform without one takes none, and
-/// its reject keeps its existing behaviour. Only Trendyol GO has a verified list.
+/// its reject keeps its existing behaviour. Trendyol GO and Yemeksepeti have verified lists.
 /// </summary>
 public static class OrderRejectReasons
 {
@@ -22,11 +22,22 @@ public static class OrderRejectReasons
     private static readonly IReadOnlyList<int> TrendyolGo = [621, 622, 623, 627];
 
     /// <summary>
+    /// Yemeksepeti (Delivery Hero POS middleware, WAS-306): Wasla's ids for the documented reasons a restaurant can give
+    /// before accepting, for every order type: 1 closed, 2 item unavailable, 3 too busy, 4 technical problem, 5 menu or
+    /// account settings. The provider library sends each as its Delivery Hero code.
+    /// </summary>
+    private static readonly IReadOnlyList<int> Yemeksepeti = [1, 2, 3, 4, 5];
+
+    /// <summary>
     /// The reasons an operator may choose for <paramref name="platform"/>: every reason id the provider accepts, in the
     /// provider's order; empty for a platform without a verified list.
     /// </summary>
-    public static IReadOnlyList<int> For(FoodPlatform platform) =>
-        platform == FoodPlatform.TrendyolYemek ? TrendyolGo : [];
+    public static IReadOnlyList<int> For(FoodPlatform platform) => platform switch
+    {
+        FoodPlatform.TrendyolYemek => TrendyolGo,
+        FoodPlatform.Yemeksepeti => Yemeksepeti,
+        _ => []
+    };
 
     /// <summary>
     /// Null when <paramref name="reasonId"/> is acceptable for <paramref name="platform"/>; otherwise the message key of

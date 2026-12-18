@@ -277,20 +277,25 @@ public sealed class OrderRejectReasonBrowserTests : IAsyncLifetime
 
     /// <summary>Yemeksepeti has no verified reason list: its Reject uses the shared confirmation and posts no reason.</summary>
     [Fact]
-    public async Task LiveScreen_Yemeksepeti_UsesTheSharedConfirmation()
+    public async Task LiveScreen_Yemeksepeti_AsksForOneOfItsReasons_AndPostsTheChosenOne()
     {
         var ct = TestContext.Current.CancellationToken;
         await using var browser = await BrowserAsync("tr-TR", 1440, 900, ct);
         await LoadAsync(browser, "/orders/live-display", "#ordersLiveScreenHost", ct);
 
         await ClickRejectAsync(browser, "#ordersLiveScreenHost", TenantVisualWebHost.DetailOrderId, ct);
-        Assert.True(await browser.WaitForAsync("!!document.querySelector('#waslaConfirmDialog.show') && document.activeElement === document.querySelector('[data-wasla-confirm-cancel]')", TimeSpan.FromSeconds(5), ct),
-            "The confirmation dialog did not open with focus on its cancel button.");
-        Assert.True(await browser.WaitForAsync("(() => { const a = document.querySelector('[data-wasla-confirm-accept]'); a.click(); return !document.querySelector('#waslaConfirmDialog.show') || window.__rejectPosts.length > 0; })()", TimeSpan.FromSeconds(5), ct));
+        var dialog = await DialogAsync(browser, ct);
+        Assert.Equal(1, dialog.GetProperty("groups").GetInt32());
+        Assert.Equal(["1", "2", "3", "4", "5"], dialog.GetProperty("values").EnumerateArray().Select(v => v.GetString()));
+        Assert.Equal(["Restoran kapalı", "Ürün mevcut değil", "Restoran çok yoğun", "Teknik sorun", "Menü veya fiyat hatası"],
+            dialog.GetProperty("labels").EnumerateArray().Select(v => v.GetString()));
+        Assert.False(await browser.EvaluateAsync<bool>("!!document.querySelector('#waslaConfirmDialog.show')", ct), "The shared confirmation opened for Yemeksepeti.");
 
-        await AssertRejectedAsync(browser, TenantVisualWebHost.DetailOrderId, expectedBody: null, ct);
+        await ChooseAsync(browser, 3, ct);
+        await ConfirmAsync(browser, ct);
+
+        await AssertRejectedAsync(browser, TenantVisualWebHost.DetailOrderId, "reasonId=3", ct);
         Assert.Equal(0, await browser.EvaluateAsync<int>("window.__confirms", ct));
-        Assert.False(await browser.EvaluateAsync<bool>("!!document.querySelector('#ordersRejectDialog.show')", ct), "The reason dialog opened for Yemeksepeti.");
     }
 
     [Fact]

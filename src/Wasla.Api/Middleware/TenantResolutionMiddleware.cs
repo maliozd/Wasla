@@ -24,7 +24,7 @@ public sealed class TenantResolutionMiddleware
     /// discriminator, so tenant resolution skips it. A receiver is listed here when it ships; any other path under
     /// <c>/webhooks/</c> keeps the unknown-tenant 404 on a host that is not a tenant host.
     /// </summary>
-    private static readonly string[] ProviderWebhookReceivers = ["/webhooks/trendyol-go/meal"];
+    private static readonly string[] ProviderWebhookReceivers = ["/webhooks/trendyol-go/meal", "/webhooks/yemeksepeti"];
 
     private const string ItemKey = "CurrentTenant";
     private static readonly TimeSpan CacheTtl = TimeSpan.FromMinutes(5);

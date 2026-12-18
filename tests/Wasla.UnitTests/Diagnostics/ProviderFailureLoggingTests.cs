@@ -48,44 +48,68 @@ public sealed class ProviderFailureLoggingTests
     }
 
     [Fact]
-    public async Task YemeksepetiTokenFailure_DoesNotLogResponseBody_AndSuccessFetchIsDebug()
+    public async Task YemeksepetiTokenFailure_DoesNotLogOrThrowResponseBody()
     {
-        var failureLogger = new CollectingLogger<YemeksepetiFoodPlatformClient>();
-        var failing = CreateYemeksepeti(failureLogger, _ => new HttpResponseMessage(HttpStatusCode.Unauthorized)
+        var logger = new CollectingLogger<YemeksepetiFoodPlatformClient>();
+        var failing = CreateYemeksepeti(logger, _ => new HttpResponseMessage(HttpStatusCode.Unauthorized)
         {
             Content = new StringContent(SensitiveBody)
         });
 
         var ex = await Assert.ThrowsAsync<ProviderRequestException>(() =>
-            failing.FetchOrdersAsync(Connection().AsProviderContext(new PassthroughSecrets()), LastHour(), CancellationToken.None));
-        AssertSafe(ex, failureLogger.Entries);
+            failing.AcceptOrderAsync(Connection().AsProviderContext(new PassthroughSecrets()), YemeksepetiOrder(), preparationMinutes: 0, CancellationToken.None));
 
-        var successLogger = new CollectingLogger<YemeksepetiFoodPlatformClient>();
-        var succeeding = CreateYemeksepeti(successLogger, request =>
-        {
-            var path = request.RequestUri?.AbsolutePath ?? string.Empty;
-            if (path.Contains("token", StringComparison.OrdinalIgnoreCase))
+        AssertSafe(ex, logger.Entries);
+        Assert.Equal(HttpStatusCode.Unauthorized, ex.StatusCode);
+        Assert.Equal("Token", ex.Operation);
+        Assert.Contains(logger.Entries, entry => entry.Level == LogLevel.Warning && entry.Message.Contains("Operation=Token", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task YemeksepetiStatusUpdateFailure_DoesNotLogOrThrowResponseBody()
+    {
+        var logger = new CollectingLogger<YemeksepetiFoodPlatformClient>();
+        var failing = CreateYemeksepeti(logger, request => IsLogin(request)
+            ? Login()
+            : new HttpResponseMessage(HttpStatusCode.BadRequest) { Content = new StringContent(SensitiveBody) });
+
+        var ex = await Assert.ThrowsAsync<ProviderRequestException>(() =>
+            failing.RejectOrderAsync(Connection().AsProviderContext(new PassthroughSecrets()), YemeksepetiOrder(), reasonId: 1, CancellationToken.None));
+
+        AssertSafe(ex, logger.Entries);
+        Assert.Equal(HttpStatusCode.BadRequest, ex.StatusCode);
+        Assert.Equal("RejectOrder", ex.Operation);
+        Assert.Contains(logger.Entries, entry => entry.Level == LogLevel.Warning
+                                                 && entry.Message.Contains("Operation=RejectOrder", StringComparison.Ordinal)
+                                                 && entry.Message.Contains("StatusCode=400", StringComparison.Ordinal));
+    }
+
+    /// <summary>
+    /// Yemeksepeti no longer fetches orders (WAS-306): the success path that makes requests is a status update. It logs
+    /// nothing at Warning or above, nothing from the response body and nothing from the stored order (customer data).
+    /// </summary>
+    [Fact]
+    public async Task YemeksepetiSuccessfulAccept_LogsNoWarningNorResponseOrOrderContent()
+    {
+        var logger = new CollectingLogger<YemeksepetiFoodPlatformClient>();
+        var succeeding = CreateYemeksepeti(logger, request => IsLogin(request)
+            ? Login()
+            : new HttpResponseMessage(HttpStatusCode.OK)
             {
-                return new HttpResponseMessage(HttpStatusCode.OK)
-                {
-                    Content = new StringContent("{\"access_token\":\"tok\",\"expires_in\":7200}")
-                };
-            }
+                Content = new StringContent("{\"message\":\"Order status successfully changed.\",\"customerName\":\"Ali Veli\",\"phone\":\"5551112233\"}")
+            });
+        var callback = YemeksepetiTestOrders.CallbackUrl(YemeksepetiBaseAddress).AbsoluteUri;
+        var order = new ProviderOrderReference(
+            "ys-1",
+            $$$"""{"token":"ys-1","expeditionType":"pickup","customer":{"firstName":"Ali Veli","mobilePhone":"5551112233"},"callbackUrls":{"orderAcceptedUrl":"{{{callback}}}","orderRejectedUrl":"{{{callback}}}"}}""");
 
-            return new HttpResponseMessage(HttpStatusCode.OK)
-            {
-                Content = new StringContent("{\"data\":[],\"customerName\":\"Ali Veli\",\"phone\":\"5551112233\"}")
-            };
-        });
+        await succeeding.AcceptOrderAsync(Connection().AsProviderContext(new PassthroughSecrets()), order, preparationMinutes: 15, CancellationToken.None);
 
-        var orders = await succeeding.FetchOrdersAsync(Connection().AsProviderContext(new PassthroughSecrets()), LastHour(), CancellationToken.None);
-        Assert.Empty(orders);
-        Assert.Contains(successLogger.Entries, entry =>
-            entry.Level == LogLevel.Debug && entry.Message.Contains("fetch completed", StringComparison.OrdinalIgnoreCase));
-        Assert.DoesNotContain(successLogger.Entries, entry =>
-            entry.Level == LogLevel.Information && entry.Message.Contains("fetch completed", StringComparison.OrdinalIgnoreCase));
-        Assert.DoesNotContain(successLogger.Entries, entry => entry.Message.Contains("5551112233", StringComparison.Ordinal));
-        Assert.DoesNotContain(successLogger.Entries, entry => entry.Message.Contains("Ali Veli", StringComparison.Ordinal));
+        Assert.DoesNotContain(logger.Entries, entry => entry.Level >= LogLevel.Warning);
+        Assert.DoesNotContain(logger.Entries, entry => entry.Message.Contains("5551112233", StringComparison.Ordinal));
+        Assert.DoesNotContain(logger.Entries, entry => entry.Message.Contains("Ali Veli", StringComparison.Ordinal));
+        Assert.DoesNotContain(logger.Entries, entry => entry.Message.Contains("successfully changed", StringComparison.Ordinal));
+        Assert.DoesNotContain(logger.Entries, entry => entry.Message.Contains("yemeksepeti-token", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -123,17 +147,27 @@ public sealed class ProviderFailureLoggingTests
     {
         var http = new HttpClient(new FixedHandler(responder))
         {
-            BaseAddress = new Uri("https://yemeksepeti.example/")
+            BaseAddress = YemeksepetiBaseAddress
         };
         return new YemeksepetiFoodPlatformClient(
             new SingleClientFactory(http),
             Options.Create(new YemeksepetiOptions
             {
-                BaseUrl = "https://yemeksepeti.example/",
-                TokenPath = "/v2/oauth/token"
+                BaseUrl = YemeksepetiBaseAddress.AbsoluteUri,
+                TokenPath = YemeksepetiTestOrders.LoginPath
             }),
             logger);
     }
+
+    private static readonly Uri YemeksepetiBaseAddress = new("https://yemeksepeti.example/");
+
+    private static ProviderOrderReference YemeksepetiOrder() => YemeksepetiTestOrders.Order(YemeksepetiBaseAddress);
+
+    private static bool IsLogin(HttpRequestMessage request) =>
+        request.RequestUri?.AbsolutePath == YemeksepetiTestOrders.LoginPath;
+
+    private static HttpResponseMessage Login() =>
+        new(HttpStatusCode.OK) { Content = new StringContent(YemeksepetiTestOrders.LoginBody("yemeksepeti-token")) };
 
     private static OrderFetchWindow LastHour()
     {

@@ -150,7 +150,7 @@ public sealed class OrderActionService : IOrderActionService
         {
             if (target == OrderStatus.Preparing)
             {
-                await client!.AcceptOrderAsync(providerConnection, order.ExternalOrderId, preparationMinutes: 0, CancellationToken.None);
+                await client!.AcceptOrderAsync(providerConnection, new ProviderOrderReference(order.ExternalOrderId, order.RawPayloadJson), preparationMinutes: 0, CancellationToken.None);
             }
             else
             {
@@ -241,7 +241,7 @@ public sealed class OrderActionService : IOrderActionService
         // From here the approval owns the call and the write that records its result, as an operator's action does.
         try
         {
-            await client!.AcceptOrderAsync(providerConnection, order.ExternalOrderId, preparationMinutes: 0, CancellationToken.None);
+            await client!.AcceptOrderAsync(providerConnection, new ProviderOrderReference(order.ExternalOrderId, order.RawPayloadJson), preparationMinutes: 0, CancellationToken.None);
         }
         catch (Exception ex) when (OrderAutoApprovePolicy.CertainlyNotSent(ex))
         {

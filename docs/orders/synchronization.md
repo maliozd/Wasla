@@ -48,7 +48,7 @@ Primary sources:
 
 ## Webhooks and polling
 
-The WAS-17 decision for Trendyol GO is webhook first, with polling as the safety net that reconciles what webhooks miss. That webhook path is **not delivered**: there is no general or production webhook ingestion for any platform, and polling is the ingestion path for every connection. The only receiver is the stage pilot described below, off by default and limited to one configured connection. Yemeksepeti stays polling-only until its restaurant contract is confirmed.
+The WAS-17 decision for Trendyol GO is webhook first, with polling as the safety net that reconciles what webhooks miss. That webhook path is **not delivered**: there is no general or production webhook ingestion for any platform, and polling is the ingestion path for every connection. The only receiver is the stage pilot described below, off by default and limited to one configured connection. Yemeksepeti orders are pushed by the Delivery Hero middleware to Wasla.Api (WAS-306, [yemeksepeti-direct.md](../integrations/yemeksepeti-direct.md)); its fetch returns nothing.
 
 The evidence and the open provider questions are in [../integrations/provider-webhooks.md](../integrations/provider-webhooks.md). It explains why the Trendyol GO webhook (3 retries, no events for `Picking` or `Invoiced`, no documented ordering) does not allow polling to be removed.
 
@@ -58,7 +58,7 @@ Polling is a safety net only if it sees every change, so it must:
 - Resume from the last point it fully processed after any outage, instead of a fixed lookback.
 - Tolerate overlapping and repeated results without duplicating orders or side effects.
 
-For Trendyol GO this is described in [Checkpoint and outage recovery](#checkpoint-and-outage-recovery). Yemeksepeti does not meet the second point yet (see [Known gaps](#known-gaps)).
+For Trendyol GO this is described in [Checkpoint and outage recovery](#checkpoint-and-outage-recovery). Yemeksepeti is pushed, not polled ([yemeksepeti-direct.md](../integrations/yemeksepeti-direct.md)).
 
 The Trendyol GO Meal webhook stage pilot ([../integrations/trendyol-go-meal-webhook-stage-pilot.md](../integrations/trendyol-go-meal-webhook-stage-pilot.md)) adds a **targeted reconciliation** (`OrderSyncService.ReconcileConnectionAsync`): one connection's window from just before an event to now, at most one fetch window, ingested through the shared path. It never moves the checkpoint, the last attempt or the failure counters, and it does not replace the polling pass.
 
@@ -256,41 +256,23 @@ The documentation does not state a maximum date range, how far back packages can
 
 ### Pagination hard cap
 
-Page indexes start at **0**.
+Page indexes start at **0**. Only Trendyol GO pages: since WAS-306 Yemeksepeti orders are pushed to Wasla.Api, and its fetch returns nothing ([yemeksepeti-direct.md](../integrations/yemeksepeti-direct.md)).
 
-| Setting | Trendyol GO | Yemeksepeti |
-|---------|-------------|-------------|
-| Page size | 50 (`FetchPageSize`) | `Platform:Yemeksepeti:DefaultPageSize` (default **20**) |
-| Hard page cap | 20 pages per window (`MaxFetchPages`) | 50 pages per fetch (`MaxFetchPages`) |
-| Most results per fetch | 1000 packages per window | 1000 orders at the default page size |
+| Setting | Trendyol GO |
+|---------|-------------|
+| Page size | 50 (`FetchPageSize`) |
+| Hard page cap | 20 pages per window (`MaxFetchPages`) |
+| Most results per fetch | 1000 packages per window |
 
-Rules for both clients:
+Rules:
 
 - Malformed pagination metadata (negative page/total, echoed page not advancing, empty page while more pages claimed) **fails the sync** for that connection.
 - If the provider still claims more pages when the hard cap is reached, sync **fails** (`page cap reached while more pages were reported`) and the checkpoint does not move past that window. A truncated window is never stored as complete.
 - Successful completion within the cap returns the collected results.
 
-### Yemeksepeti
-
-Source: `YemeksepetiFoodPlatformClient`.
-
-| Setting | Value |
-|---------|-------|
-| Query window | `start_time` / `end_time` = last one hour (Unix ms) |
-
-Rules:
-
-- Not checkpointed: the client ignores the planned window and always asks for the last hour. A change older than one hour at the time of the next successful run can still be missed.
-- OAuth token is acquired **once** (or reused from the in-memory cache) before the paginated fetch loop; the same bearer token is used for every page in that fetch. A cached token is bound to the platform connection and its exact credentials (WAS-88), and a 401/403 discards it; see [Yemeksepeti OAuth tokens](../integrations/food-platforms.md#yemeksepeti-oauth-tokens).
-- Same malformed-pagination and page-cap failure rules as Trendyol GO.
-- `DefaultPageSize` must be positive or fetch throws before paging.
-
 ## Fetch-level duplicate handling
 
-While a paginated fetch is collecting results, both clients key nonblank ids:
-
-- Trendyol GO: package id (`ExternalOrderId` from the package)
-- Yemeksepeti: order id (`ExternalOrderId` from the order)
+While a paginated fetch is collecting results, the Trendyol GO client keys nonblank package ids (`ExternalOrderId` from the package).
 
 Signature compared for a repeated id: provider status (`ExternalStatus`), total (invariant-culture string), customer note (`CustomerNote`), and item count (`Items.Count`).
 
@@ -448,12 +430,10 @@ See also [../operations/observability.md](../operations/observability.md#order-s
 
 ## Known gaps
 
-- Yemeksepeti partner endpoint path still carries a TODO to confirm against official Partner API docs.
 - No general or production webhook ingestion exists for any platform; polling is the ingestion path for every connection. The only receiver is the stage pilot, off by default and limited to one configured connection (see [Webhooks and polling](#webhooks-and-polling)).
 - An automatic accept whose result is unknown waits for a provider status (WAS-178). No provider client reads one order's status, so an order the provider no longer returns in the current window stays `Unconfirmed` in Wasla until the operator handles it on the provider's panel and a later status reaches Wasla; Wasla offers no way to settle it by hand.
 - Pending new-order automation of a tenant whose Order Sync is off waits until sync is on again: the recovery runs in the tenant's sync pass.
 - The operator's Approve and Reject do not record their provider call before making it: a process that stops between that call and its local write still leaves the order New without a trace (WAS-104).
-- Yemeksepeti polling is not checkpointed and still uses a fixed one-hour lookback.
 - Trendyol GO's maximum date range, retention, bound inclusivity, sort order and the scope of its 50-requests-per-10-seconds limit are undocumented and not yet verified against the Stage API. The scope needs written confirmation from Trendyol GO.
 - The request limiter and the cycle scheduling are per Worker process. Running several Worker instances needs a distributed request limiter and tenant leases; neither exists. For 300+ tenants, webhooks (not polling) must carry real-time orders.
 - A historical window that always fails (for example more than 1,000 packages in one hour, beyond the page cap) is retried every cycle and stops recovery for that connection until it is handled. The Error log names the window.

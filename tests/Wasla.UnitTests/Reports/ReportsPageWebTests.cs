@@ -269,7 +269,8 @@ public sealed class ReportsPageWebTests(ReportsPageWebTests.Hosts hosts) : IClas
 
         var yemeksepeti = html[html.IndexOf("data-rpt-reason-group=\"Yemeksepeti\"", StringComparison.Ordinal)..];
         Assert.Equal("2", Figure(yemeksepeti, "data-rpt-reason-missing"));
-        Assert.Contains("data-rpt-no-reason-list", yemeksepeti, StringComparison.Ordinal);
+        // Yemeksepeti has a reason list since WAS-306, so its group no longer says it has none.
+        Assert.DoesNotContain("data-rpt-no-reason-list", yemeksepeti, StringComparison.Ordinal);
         Assert.DoesNotContain("data-rpt-reason=", yemeksepeti, StringComparison.Ordinal);
         Assert.DoesNotContain("data-rpt-no-reasons", html, StringComparison.Ordinal);
 
