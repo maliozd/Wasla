@@ -19,7 +19,7 @@ public sealed class TrendyolGoMealWebhookReceiverTests : IAsyncLifetime
     private const string HeaderName = "X-Wasla-Webhook-Key";
     private const string Seller = "107385";
     private const string Store = "1331";
-    private const string Path = "/api/webhooks/trendyol-go/meal/";
+    private const string Path = "/webhooks/trendyol-go/meal/";
 
     private DirectoryInfo _keys = null!;
     private TenantSessionWebHost _web = null!;
@@ -56,7 +56,7 @@ public sealed class TrendyolGoMealWebhookReceiverTests : IAsyncLifetime
             configuration["TrendyolGoMealWebhookPilot:HeaderName"] = HeaderName;
             configuration["TrendyolGoMealWebhookPilot:SecretSha256"] = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(Secret)));
             configuration["TrendyolGoMealWebhookPilot:MaxBodyBytes"] = "4096";
-            configuration["TrendyolGoMealWebhookPilot:ReceiverBaseUrl"] = "https://app.wasla.test/api/webhooks/trendyol-go/meal";
+            configuration["TrendyolGoMealWebhookPilot:ReceiverBaseUrl"] = "https://app.wasla.test/webhooks/trendyol-go/meal";
             configuration["TrendyolGoMealWebhookPilot:ProviderApiBaseUrl"] = "https://stageapi.tgoapis.com";
             // The deployment keeps the production API; only the pilot connection is routed to the stage API.
             configuration["Platform:TrendyolGo:BaseUrl"] = "https://api.tgoapis.com";
@@ -189,6 +189,27 @@ public sealed class TrendyolGoMealWebhookReceiverTests : IAsyncLifetime
         Assert.Equal(2, stored.DeliveryCount);
         Assert.Null(stored.EventTimestampUtc);
         Assert.Equal(ProviderWebhookEventStatus.Pending, stored.Status);
+    }
+
+    [Fact]
+    public async Task WebhookPathWithoutAReceiver_KeepsTheUnknownTenantAnswer_OnTheWebhookHost()
+    {
+        // Tenant resolution skips only the listed receivers (WAS-305). A provider path whose receiver has not shipped
+        // keeps the plain unknown-tenant 404 on the webhook host: never a redirect, never a 401 or a 200.
+        await StartAsync(enabled: true);
+        using var http = new HttpClient { BaseAddress = _api.BaseAddress };
+        using var request = new HttpRequestMessage(HttpMethod.Post, "/webhooks/other-provider/order/remote-1")
+        {
+            Content = new StringContent("{}", Encoding.UTF8, "application/json")
+        };
+        request.Headers.Host = "api.wasla.test";
+
+        var response = await http.SendAsync(request, TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        Assert.Null(response.Headers.Location);
+        Assert.Equal("Tenant not found", await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+        Assert.Empty(await EventsAsync());
     }
 
     [Fact]

@@ -234,8 +234,11 @@ public sealed class AuthController : Controller
         return View(new ResetPasswordViewModel { Token = token!.Trim() });
     }
 
+    // WAS-296: every submission counts against the tenant and client network's limit; one over it gets this form again
+    // with status 429 before the token is looked up or anything is written.
     [AllowAnonymous]
     [ValidateAntiForgeryToken]
+    [AuthenticationRateLimit(AuthenticationRateLimitPolicies.TenantResetPassword)]
     [HttpPost("reset-password")]
     public async Task<IActionResult> ResetPassword(ResetPasswordViewModel model, CancellationToken ct)
     {

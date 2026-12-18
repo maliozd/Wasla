@@ -34,6 +34,12 @@ public static class AuthenticationRateLimitPolicies
     public const string TenantForgotPassword = "auth-tenant-forgot-password";
 
     /// <summary>
+    /// Tenant new-password submission with an emailed reset token, <c>POST /auth/reset-password</c> (WAS-296). Partitioned
+    /// by resolved tenant and client network.
+    /// </summary>
+    public const string TenantResetPassword = "auth-tenant-reset-password";
+
+    /// <summary>
     /// The registration draft submit, <c>POST /signup/draft/submit</c>, which creates a pending registration (WAS-192).
     /// Partitioned by client network.
     /// </summary>
@@ -87,7 +93,7 @@ public static class AuthenticationRateLimitPolicies
 
     /// <summary>Whether the policy's partitions are per tenant (the tenant resolved from the host, never from the request body).</summary>
     public static bool IsTenantScoped(string policy) =>
-        policy is TenantLogin or ApiCredentialValidation or TenantForgotPassword or TenantPasswordChange;
+        policy is TenantLogin or ApiCredentialValidation or TenantForgotPassword or TenantPasswordChange or TenantResetPassword;
 
     /// <summary>
     /// Whether the policy limits password checks, with a separate limit for failed ones (<see cref="CredentialAttemptRule"/>,
@@ -131,6 +137,12 @@ public sealed class AuthenticationRateLimitOptions
     /// </summary>
     public AuthenticationRateLimitRule TenantPasswordResetEmails { get; set; } = new() { PermitLimit = 3, Window = TimeSpan.FromHours(1) };
 
+    /// <summary>
+    /// New-password submissions (WAS-296), valid or not: room for a few corrected passwords from several people of one
+    /// restaurant, while each rejected submission costs no tenant database read.
+    /// </summary>
+    public AuthenticationRateLimitRule TenantResetPassword { get; set; } = new() { PermitLimit = 10, Window = TimeSpan.FromMinutes(10) };
+
     public AuthenticationRateLimitRule SignupSubmission { get; set; } = new() { PermitLimit = 10, Window = TimeSpan.FromHours(1) };
 
     public AuthenticationRateLimitRule SignupCheckout { get; set; } = new() { PermitLimit = 20, Window = TimeSpan.FromMinutes(10) };
@@ -158,6 +170,7 @@ public sealed class AuthenticationRateLimitOptions
         AuthenticationRateLimitPolicies.ApiCredentialValidation => ApiCredentialValidation,
         AuthenticationRateLimitPolicies.TenantPasswordChange => TenantPasswordChange,
         AuthenticationRateLimitPolicies.TenantForgotPassword => TenantForgotPassword,
+        AuthenticationRateLimitPolicies.TenantResetPassword => TenantResetPassword,
         AuthenticationRateLimitPolicies.SignupSubmission => SignupSubmission,
         AuthenticationRateLimitPolicies.SignupCheckout => SignupCheckout,
         AuthenticationRateLimitPolicies.ContactSubmission => ContactSubmission,
@@ -228,6 +241,7 @@ public sealed class AuthenticationRateLimitOptionsValidator : IValidateOptions<A
             failures.Add(
                 $"{AuthenticationRateLimitOptions.SectionName}:{nameof(AuthenticationRateLimitOptions.TenantPasswordResetEmails)}:Window must not exceed the reset link's lifetime, {MaxPasswordResetEmailWindow:c}.");
         }
+        Check(options.TenantResetPassword, nameof(AuthenticationRateLimitOptions.TenantResetPassword), failures);
         Check(options.SignupSubmission, nameof(AuthenticationRateLimitOptions.SignupSubmission), failures);
         Check(options.SignupCheckout, nameof(AuthenticationRateLimitOptions.SignupCheckout), failures);
         Check(options.ContactSubmission, nameof(AuthenticationRateLimitOptions.ContactSubmission), failures);

@@ -21,10 +21,10 @@ public sealed class TrendyolGoMealIntegratorException(int statusCode, string mes
 }
 
 /// <summary>
-/// The Trendyol GO Meal webhook integrator endpoints ("Webhook Meal Integration", stage URLs; checked 2026-10-26) for the
-/// stage pilot's operator: create, get, enable, disable and a webhook test order. Seller calls use the seller's Basic
-/// credentials and the <c>User-Agent</c> the API requires; integrator calls use <c>Authorization-int: Bearer</c> with the
-/// token Create Integrator returned. Runs only against the stage API. Credentials, the token and the header secret are
+/// The Trendyol GO Meal webhook integrator endpoints ("Webhook Meal Integration", stage URLs; checked 2026-10-26, Update
+/// Integrator 2026-12-18) for the stage pilot's operator: create, update, get, enable, disable and a webhook test
+/// order. Seller calls use the seller's Basic credentials and the <c>User-Agent</c> the API requires; integrator calls
+/// use <c>Authorization-int: Bearer</c> with the token Create Integrator returned. Runs only against the stage API. Credentials, the token and the header secret are
 /// set per request and removed from any error text.
 /// </summary>
 public sealed class TrendyolGoMealIntegratorClient
@@ -77,6 +77,33 @@ public sealed class TrendyolGoMealIntegratorClient
         return string.IsNullOrWhiteSpace(created?.Token)
             ? throw new TrendyolGoMealIntegratorException((int)response.StatusCode, "Create Integrator returned no token.")
             : created.Token;
+    }
+
+    /// <summary>
+    /// Replaces the integrator's receiver configuration with Update Integrator (checked 2026-12-18): base URL, timeout,
+    /// event destinations and header secret. Every field is sent, because the documentation does not say what an
+    /// omitted one becomes. The sellers and the enabled state are not part of the call.
+    /// </summary>
+    public async Task UpdateAsync(
+        string integratorName,
+        string token,
+        Uri webhookBaseUrl,
+        int timeoutMs,
+        IEnumerable<string> eventTypes,
+        string headerName,
+        string headerSecret,
+        CancellationToken ct)
+    {
+        var body = new
+        {
+            httpConfigs = new { baseUrl = webhookBaseUrl.ToString().TrimEnd('/'), timeout = timeoutMs },
+            eventTypes = eventTypes.ToDictionary(t => t, t => new { destinationUrl = "/" + t }),
+            secrets = new { httpHeaders = new Dictionary<string, string> { [headerName] = headerSecret } }
+        };
+
+        using var request = Request(HttpMethod.Put, $"/integrator/order/meal/webhook/{Uri.EscapeDataString(integratorName)}/update", token, seller: false);
+        request.Content = JsonContent.Create(body, options: Json);
+        using var response = await SendAsync(request, [token, headerSecret], ct).ConfigureAwait(false);
     }
 
     public async Task<TrendyolGoMealIntegratorView> GetAsync(string integratorName, string token, CancellationToken ct)

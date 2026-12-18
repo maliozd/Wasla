@@ -363,12 +363,14 @@ internal static class CliHelpPrinter
                 Console.WriteLine("Trendyol GO Meal webhook stage pilot only: runs against exactly TrendyolGoMealWebhookPilot:ProviderApiBaseUrl (the stage API) with the pilot's platform connection.");
                 Console.WriteLine("create prints the SHA-256 to configure as TrendyolGoMealWebhookPilot:SecretSha256 and writes the token to --token-file.");
                 Console.WriteLine("create registers TrendyolGoMealWebhookPilot:ReceiverBaseUrl, the documented event types and a 5000 ms timeout.");
+                Console.WriteLine("update moves an existing integrator of exactly the configured seller to that registration with a new header");
+                Console.WriteLine("secret and prints its SHA-256; it sends nothing when the registration is already exactly that.");
                 Console.WriteLine("show, enable and test-order fail unless Get Integrator reports exactly that registration for exactly");
-                Console.WriteLine("the configured seller; enable reads the integrator back and disables it again if it differs.");
+                Console.WriteLine("the configured seller; enable and update read the integrator back and disable it if it differs.");
                 Console.WriteLine();
                 Console.WriteLine("Usage:");
                 Console.WriteLine("  meal-webhook-integrator --action create --name <name> --token-file <path>");
-                Console.WriteLine("  meal-webhook-integrator --action show|enable|disable|test-order --name <name> --token-file <path>");
+                Console.WriteLine("  meal-webhook-integrator --action update|show|enable|disable|test-order --name <name> --token-file <path>");
                 return;
 
             case "pilot-applications-retention":

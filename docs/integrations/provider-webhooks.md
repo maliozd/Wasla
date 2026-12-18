@@ -16,6 +16,29 @@ This is the WAS-17 decision record. [Comparison with Wasla at commit b27505e](#c
 
 Research date: 2026-10-19. It re-verifies and supersedes the WAS-17 research comment of 2026-10-06 (see [Changes since the 2026-10-06 research](#changes-since-the-2026-10-06-research)).
 
+## Public receiver address (WAS-305)
+
+Wasla publishes provider callbacks on `https://api.wasla.tr/webhooks/{provider}/...`. That path is also the receiver's
+route in Wasla.Api, and Nginx forwards the request URI unchanged: there is one spelling of each receiver, public and
+internal. Every receiver:
+
+- lives under `/webhooks/{provider}` in Wasla.Api (Trendyol GO Meal: `/webhooks/trendyol-go/meal/{eventType}`;
+  Yemeksepeti, WAS-306: `/webhooks/yemeksepeti/...`);
+- is listed in the Api's `TenantResolutionMiddleware` when it ships, so tenant resolution skips it. Until then its
+  path answers the plain unknown-tenant 404 on `api.wasla.tr`, never a redirect;
+- authenticates its provider and selects its tenant from its own provider configuration or discriminator.
+
+One exception: the Yemeksepeti base URL itself, exactly `https://api.wasla.tr/webhooks/yemeksepeti`, is answered by
+Nginx so it can be checked with `curl`: `GET` and `HEAD` get 200 `OK`, other methods 405. Its routes below it reach
+the Api as above.
+
+The [webhook site runbook](../operations/linux-vds-runbook.md#provider-webhook-site) covers TLS and the deployment
+checks.
+
+After the October research below, Yemeksepeti confirmed the Delivery Hero POS Integration Middleware contract for
+restaurants. WAS-70 tracks that confirmation, and WAS-306 owns the Direct-flow receiver on
+`https://api.wasla.tr/webhooks/yemeksepeti`.
+
 ## Evidence standard
 
 - Provider behavior is taken only from the official sources in the [source register](#source-register). Source ids such as [T5] or [Y7] point there.
