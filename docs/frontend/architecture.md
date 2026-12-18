@@ -119,7 +119,7 @@ Pass strings from Razor into a config object (`messages: { … }`). JS never emb
 
 ### Theme
 
-`wwwroot/js/theme-preference.js` is the only code that resolves, applies and stores the light/dark theme. Each layout loads it synchronously in `<head>`, before the stylesheets, and names its app on `<html data-wasla-theme-scope>`: `tenant` for `_TenantLayout` and `_OrdersDisplayLayout` (Live Screen), `admin` for `_AdminLayout`. It sets `data-bs-theme` on `<html>`, and on `<body>` as soon as the parser inserts it, so the first frame is painted in the resolved theme. `theme-mode.js` only drives the toggle buttons (`.wasla-theme-toggle`).
+`wwwroot/js/theme-preference.js` is the only code that resolves, applies and stores the light/dark theme. Each layout loads it synchronously in `<head>`, before the stylesheets, and names its app on `<html data-wasla-theme-scope>`: `tenant` for `_TenantLayout` and `_OrdersDisplayLayout` (Live Screen), `admin` for `_AdminLayout`. It sets `data-bs-theme` on `<html>`, and on `<body>` as soon as the parser inserts it, so the first frame is painted in the resolved theme. `theme-mode.js` only drives the toggle buttons (`.wasla-theme-toggle`), and the theme choice in Account settings (`settings/account-settings-page.js`) only calls its `choose` and `followSystem`.
 
 **Scope: browser, per app.** The choice is stored in the browser, not on the user or the tenant. That matches the architecture: the theme has no per-user row in CentralDb or TenantDb, the theme must be known before the first frame (a server or user setting would need a request or a database read on every page), operational devices such as a kitchen Live Screen are often shared by several users, and each tenant host is its own origin, so one tenant's choice never reaches another tenant's pages. Central Admin is served under `/admin` on the marketing, application and tenant hosts (not on unknown host names, WAS-66), so it can share an origin with the tenant app; the two apps use separate keys and never read or write each other's.
 
@@ -127,7 +127,7 @@ Pass strings from Razor into a config object (`messages: { … }`). JS never emb
 
 1. An explicit choice (`Wasla.tenant.theme` is `light` or `dark`), made with the toggle, applies on every tenant page, after reloads and in new browser sessions, until the user toggles again or clears site data.
 2. Without one, the operating-system theme (`prefers-color-scheme`) applies, and a later system change updates open pages.
-3. A system change never overwrites an explicit choice. There is no "follow the system again" control; clearing site data returns to it.
+3. A system change never overwrites an explicit choice. "Match device" in Account settings (WAS-301) removes the stored choice, so the system theme applies again on every open page of the app; clearing site data does the same.
 
 Open pages of the app follow a choice made in another tab (the `storage` event), so an open Live Screen follows the panel. Any other stored value is ignored. The tenant app does not read the old shared `Wasla.theme` key. Its value is not a reliable tenant choice: the previous script wrote `light` there whenever nothing was stored yet, and the tenant app and Central Admin both wrote to it, so a stored value may have come from either app. A user who had chosen dark before this change gets the system theme until they choose again.
 

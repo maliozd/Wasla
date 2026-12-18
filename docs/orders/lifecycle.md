@@ -206,7 +206,7 @@ The browser's native `confirm()` is gone from tenant pages. `WaslaConfirm` (`www
 | Device disable and enable | No (reversible) |
 | Practice orders | No, and the preference does not apply |
 
-The preference is one row per employee in the tenant's own database (`UserOrderActionPreferences`), read and saved through `GET`/`POST /order-action-preference` for roles with `CanManageOrders`. No row means confirmations are on. It lives in the Live Screen settings menu, and pages read it on load and when the tab becomes visible again. It changes no lifecycle rule, permission or automation.
+The preference is one row per employee in the tenant's own database (`UserOrderActionPreferences`), read and saved through `GET`/`POST /order-action-preference` for roles with `CanManageOrders`. No row means confirmations are on. Its switch is in the Live Screen settings menu and, for the Owner and the Manager, in Order settings (`/settings/orders`, WAS-301): one record, two places to change it. Pages read it on load and when the tab becomes visible again. It changes no lifecycle rule, permission or automation.
 
 A routine action's dialog closes when confirmed and the button that started it shows progress; security actions keep the dialog open until the server answers, and it cannot be dismissed meanwhile, because closing a screen cannot cancel a request already sent. Inside the Live Screen detail modal the modal closes first, since Bootstrap does not stack modals; focus returns to the action's button, or to the order's details button when that is gone.
 

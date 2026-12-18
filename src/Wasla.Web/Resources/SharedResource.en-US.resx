@@ -1537,13 +1537,13 @@
     <value>Manage settings</value>
   </data>
   <data name="Settings.OrderSettings.Title" xml:space="preserve">
-    <value>Order Settings</value>
+    <value>Order settings</value>
   </data>
   <data name="Settings.OrderSettings.Subtitle" xml:space="preserve">
     <value>Manage order synchronization, automatic approval, and notifications.</value>
   </data>
   <data name="Settings.OrderSynchronization.Title" xml:space="preserve">
-    <value>Order Synchronization</value>
+    <value>Order synchronization</value>
   </data>
   <data name="Settings.OrderSynchronization.Description" xml:space="preserve">
     <value>Control whether Wasla should receive and sync orders from connected platforms.</value>
@@ -1552,7 +1552,7 @@
     <value>Enable Order Sync</value>
   </data>
   <data name="Settings.AutoApproval.Title" xml:space="preserve">
-    <value>Auto Approval</value>
+    <value>Auto approval</value>
   </data>
   <data name="Settings.AutoApproval.Description" xml:space="preserve">
     <value>Automatically approve incoming orders when possible.</value>
@@ -1912,7 +1912,7 @@
     <value>Passive</value>
   </data>
   <data name="Settings.AccountSettings.Title" xml:space="preserve">
-    <value>Account Settings</value>
+    <value>Account settings</value>
   </data>
   <data name="Settings.AccountSettings.Subtitle" xml:space="preserve">
     <value>Manage account and profile settings.</value>
@@ -1937,12 +1937,6 @@
   </data>
   <data name="Settings.RestaurantLogo.PreviewAlt" xml:space="preserve">
     <value>Preview of the selected logo</value>
-  </data>
-  <data name="Settings.RestaurantLogo.ChooseFile" xml:space="preserve">
-    <value>Choose a logo file</value>
-  </data>
-  <data name="Settings.RestaurantLogo.ChooseReplacement" xml:space="preserve">
-    <value>Choose a new logo file</value>
   </data>
   <data name="Settings.RestaurantLogo.Requirements" xml:space="preserve">
     <value>PNG, JPEG or WebP; up to {0} MB and {1} × {1} pixels. For the best result, use a square, simple icon with a transparent background (PNG or WebP).</value>
@@ -5803,13 +5797,166 @@
   <data name="Settings.EmailLanguage.Description" xml:space="preserve">
     <value>Your password reset and account emails are sent in this language. It does not change the panel's language.</value>
   </data>
-  <data name="Settings.EmailLanguage.Label" xml:space="preserve">
-    <value>Language</value>
-  </data>
   <data name="Settings.EmailLanguage.NotSaved" xml:space="preserve">
     <value>You have not saved a choice yet; your emails are sent in Turkish.</value>
   </data>
   <data name="Settings.EmailLanguage.Saved" xml:space="preserve">
     <value>Your email language was saved.</value>
+  </data>
+  <data name="Settings.OrderSettings.OrderFlow.Title" xml:space="preserve">
+    <value>Order flow</value>
+  </data>
+  <data name="Settings.OrderSettings.OrderFlow.Description" xml:space="preserve">
+    <value>Decides how orders arrive from the platforms and how they are approved. It applies to everyone in the restaurant.</value>
+  </data>
+  <data name="Settings.Scope.Restaurant" xml:space="preserve">
+    <value>Whole restaurant</value>
+  </data>
+  <data name="Settings.Scope.OnlyYou" xml:space="preserve">
+    <value>Only you</value>
+  </data>
+  <data name="Settings.OrderSynchronization.Hint" xml:space="preserve">
+    <value>While it is off, no new orders come in; existing orders stay in the list.</value>
+  </data>
+  <data name="Settings.OrderSynchronization.OffNotice.Title" xml:space="preserve">
+    <value>Order synchronization is off</value>
+  </data>
+  <data name="Settings.OrderSynchronization.OffNotice.Body" xml:space="preserve">
+    <value>New orders are not coming into Wasla from the platforms. Existing orders stay visible on Orders and the Live Screen. Your store on the platforms stays open.</value>
+  </data>
+  <data name="Settings.OrderSynchronization.ConfirmOff.Title" xml:space="preserve">
+    <value>Turn off order synchronization?</value>
+  </data>
+  <data name="Settings.OrderSynchronization.ConfirmOff.Body" xml:space="preserve">
+    <value>Once it is off, no new orders come into Wasla from the connected platforms, so sound alerts and auto approval do not run either.</value>
+  </data>
+  <data name="Settings.OrderSynchronization.ConfirmOff.Hint" xml:space="preserve">
+    <value>Your store on the platform stays open and customers can keep ordering. You need to follow those orders in the platform's own panel. Existing orders stay visible in Wasla.</value>
+  </data>
+  <data name="Settings.OrderSynchronization.ConfirmOff.Confirm" xml:space="preserve">
+    <value>Turn off synchronization</value>
+  </data>
+  <data name="Settings.AutomaticReceipt.Title" xml:space="preserve">
+    <value>Automatic receipt</value>
+  </data>
+  <data name="Settings.AutomaticReceipt.Description" xml:space="preserve">
+    <value>When the receipt is created is chosen in Receipt &amp; Printer Settings. Manual printing does not depend on this setting.</value>
+  </data>
+  <data name="Settings.AutomaticReceipt.Current" xml:space="preserve">
+    <value>Now: {0}</value>
+  </data>
+  <data name="Settings.AutomaticReceipt.OwnerOnly" xml:space="preserve">
+    <value>Receipt &amp; Printer Settings are changed by the restaurant owner.</value>
+  </data>
+  <data name="Settings.Notifications.GroupDescription" xml:space="preserve">
+    <value>How you are alerted when a new order arrives. Saved to your user account.</value>
+  </data>
+  <data name="Settings.Notifications.NewOrders.Title" xml:space="preserve">
+    <value>New order notifications</value>
+  </data>
+  <data name="Settings.Notifications.Summary.Label" xml:space="preserve">
+    <value>Current notification settings</value>
+  </data>
+  <data name="Settings.Notifications.Summary.SoundOn" xml:space="preserve">
+    <value>Sound: on, repeats: {0}</value>
+  </data>
+  <data name="Settings.Notifications.Summary.SoundOff" xml:space="preserve">
+    <value>Sound: off</value>
+  </data>
+  <data name="Settings.Notifications.Summary.BrowserOn" xml:space="preserve">
+    <value>Browser notification: on</value>
+  </data>
+  <data name="Settings.Notifications.Summary.BrowserOff" xml:space="preserve">
+    <value>Browser notification: off</value>
+  </data>
+  <data name="Settings.Notifications.Summary.Highlight" xml:space="preserve">
+    <value>Highlight: {0}, {1}</value>
+  </data>
+  <data name="Settings.OrderSettings.SaveNote" xml:space="preserve">
+    <value>Switches are saved as soon as you change them; a short confirmation appears in the row.</value>
+  </data>
+  <data name="Settings.AccountSettings.Sections" xml:space="preserve">
+    <value>Account settings sections</value>
+  </data>
+  <data name="Settings.AccountSettings.Section.Profile" xml:space="preserve">
+    <value>Profile</value>
+  </data>
+  <data name="Settings.AccountSettings.Section.Preferences" xml:space="preserve">
+    <value>Preferences</value>
+  </data>
+  <data name="Settings.AccountSettings.Section.Restaurant" xml:space="preserve">
+    <value>Restaurant</value>
+  </data>
+  <data name="Settings.Profile.Title" xml:space="preserve">
+    <value>Your profile</value>
+  </data>
+  <data name="Settings.Profile.Description" xml:space="preserve">
+    <value>Your details as shown in the panel and in account emails.</value>
+  </data>
+  <data name="Settings.Profile.EmailHint" xml:space="preserve">
+    <value>Your email address is used to sign in; it cannot be changed from the panel at the moment.</value>
+  </data>
+  <data name="Settings.Profile.LastLogin" xml:space="preserve">
+    <value>Your last sign-in</value>
+  </data>
+  <data name="Settings.Preferences.Title" xml:space="preserve">
+    <value>Preferences</value>
+  </data>
+  <data name="Settings.Preferences.Description" xml:space="preserve">
+    <value>Language, theme and email language. Each row shows where the setting is kept.</value>
+  </data>
+  <data name="Settings.Scope.YourAccount" xml:space="preserve">
+    <value>Your account</value>
+  </data>
+  <data name="Settings.Scope.ThisBrowser" xml:space="preserve">
+    <value>This browser</value>
+  </data>
+  <data name="Settings.PanelLanguage.Title" xml:space="preserve">
+    <value>Panel language</value>
+  </data>
+  <data name="Settings.PanelLanguage.Description" xml:space="preserve">
+    <value>Menus and screens appear in this language. It is the same setting as the language choice in the sidebar.</value>
+  </data>
+  <data name="Settings.Theme.Title" xml:space="preserve">
+    <value>Theme</value>
+  </data>
+  <data name="Settings.Theme.Description" xml:space="preserve">
+    <value>Light, dark, or a theme that follows your device's setting.</value>
+  </data>
+  <data name="Settings.Theme.Light" xml:space="preserve">
+    <value>Light</value>
+  </data>
+  <data name="Settings.Theme.Dark" xml:space="preserve">
+    <value>Dark</value>
+  </data>
+  <data name="Settings.Theme.System" xml:space="preserve">
+    <value>Match device</value>
+  </data>
+  <data name="Settings.Notifications.ManagedInOrderSettings" xml:space="preserve">
+    <value>The new-order sound, browser notifications and highlight are managed in Order settings.</value>
+  </data>
+  <data name="Settings.Notifications.GoToOrderSettings" xml:space="preserve">
+    <value>Go to Order settings</value>
+  </data>
+  <data name="Settings.Restaurant.Title" xml:space="preserve">
+    <value>Restaurant</value>
+  </data>
+  <data name="Settings.Restaurant.Description" xml:space="preserve">
+    <value>The restaurant identity shown on the Live Screen. Only the restaurant owner can change it.</value>
+  </data>
+  <data name="Settings.Restaurant.Name.Title" xml:space="preserve">
+    <value>Restaurant name</value>
+  </data>
+  <data name="Settings.Restaurant.Name.Description" xml:space="preserve">
+    <value>The name given at signup. It cannot be changed from the panel.</value>
+  </data>
+  <data name="Settings.RestaurantLogo.Add" xml:space="preserve">
+    <value>Upload logo</value>
+  </data>
+  <data name="Settings.RestaurantLogo.RemoveConfirm.Title" xml:space="preserve">
+    <value>Remove the logo?</value>
+  </data>
+  <data name="Settings.RestaurantLogo.RemoveConfirm.Body" xml:space="preserve">
+    <value>The Live Screen header shows the storefront icon instead of the logo. You can upload a logo again at any time.</value>
   </data>
 </root>

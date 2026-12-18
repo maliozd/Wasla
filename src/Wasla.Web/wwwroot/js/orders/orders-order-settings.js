@@ -87,6 +87,13 @@
       autoApproveBadge.classList.add(autoApproveEnabled ? "text-bg-success" : "text-bg-secondary");
     }
 
+    // Order settings only reports the receipt choice; it is changed in Receipt and printer settings (WAS-301).
+    const receiptCurrent = document.getElementById("autoReceiptCurrent");
+    if (receiptCurrent) {
+      const label = O.getMessage(autoPrintEnabled ? "receiptTimingOnAccepted" : "receiptTimingManual");
+      receiptCurrent.textContent = String(O.getMessage("autoReceiptCurrent") || "{0}").replace("{0}", label);
+    }
+
     // The controls show the saved configuration. Whether it operates yet is the server's answer ("effective"):
     // PendingSetup while the restaurant is still in setup. Only a server response carries it.
     if (settings.effective) {
@@ -142,9 +149,12 @@
       if (el.value === "OnPreparing") return;
       el.disabled = !!disabled;
     });
-    [autoApproveToggle, copyCountSelect].forEach(function (el) {
-      if (el) el.disabled = !!disabled;
-    });
+    if (copyCountSelect) copyCountSelect.disabled = !!disabled;
+    // The switch stays enabled so it keeps keyboard focus; a change while saving is undone (see bind).
+    if (autoApproveToggle) {
+      if (disabled) autoApproveToggle.setAttribute("aria-busy", "true");
+      else autoApproveToggle.removeAttribute("aria-busy");
+    }
   }
 
   async function update(settings) {
@@ -171,24 +181,43 @@
 
     const data = await resp.json();
     setUi(data);
-    O.showSettingsSaveSuccess();
+  }
+
+  // The result in the changed control's own row when the page has one (Order settings); otherwise the shared toast.
+  function feedback(control, state, toastMessage) {
+    if (O.settingsRowFeedback && O.settingsRowFeedback.show(control, state)) return;
+    if (state === "saved") O.showSettingsSaveSuccess();
+    else if (state === "failed") O.showSettingsSaveError(toastMessage);
   }
 
   function bind() {
     const autoApproveToggle = document.getElementById("autoApproveToggle");
     const copyCountSelect = document.getElementById("receiptPrintCopyCountSelect");
 
-    function onChange() {
+    let saving = false;
+
+    function onChange(ev) {
+      const control = ev ? ev.target : null;
+      if (saving) {
+        // One save at a time: the control returns to what is being saved.
+        setUi(cachedSettings);
+        return;
+      }
       const previous = Object.assign({}, cachedSettings);
       const next = readUi();
       setUi(next);
+      saving = true;
       setControlsDisabled(true);
+      feedback(control, "saving");
 
-      update(next).catch(function (e) {
+      update(next).then(function () {
+        feedback(control, "saved");
+      }).catch(function (e) {
         if (O.isDebugEnabled()) O.debugWarn("Order settings update failed", e);
         setUi(previous);
-        O.showSettingsSaveError(e && e.message ? e.message : O.getMessage("orderSettingsUpdateFailed"));
+        feedback(control, "failed", e && e.message ? e.message : O.getMessage("orderSettingsUpdateFailed"));
       }).finally(function () {
+        saving = false;
         setControlsDisabled(false);
       });
     }

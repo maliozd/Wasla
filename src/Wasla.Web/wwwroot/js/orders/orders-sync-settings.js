@@ -1,4 +1,6 @@
 // Orders sync settings toggle: tenant-managed enable/disable (does not control Worker process).
+// Turning it off asks first in the shared confirmation dialog (WAS-301); turning it on is one click. The switch shows the
+// saved state, and the page's "sync is off" notice follows it.
 (function (global) {
   "use strict";
 
@@ -15,13 +17,22 @@
   function setUi(enabled) {
     const toggle = document.getElementById("orderSyncToggle");
     const badge = document.getElementById("orderSyncStatusBadge");
+    const notice = document.getElementById("orderSyncOffNotice");
     if (toggle) toggle.checked = !!enabled;
+    if (notice) notice.hidden = !!enabled;
 
     if (badge) {
       badge.textContent = enabled ? O.getMessage("ordersActive") : O.getMessage("ordersPassive");
       badge.classList.remove("text-bg-secondary", "text-bg-success");
       badge.classList.add(enabled ? "text-bg-success" : "text-bg-secondary");
     }
+  }
+
+  // The result in the switch's own row when the page has one; otherwise the shared toast.
+  function feedback(toggle, state, toastMessage) {
+    if (O.settingsRowFeedback && O.settingsRowFeedback.show(toggle, state)) return;
+    if (state === "saved") O.showSettingsSaveSuccess(toastMessage);
+    else if (state === "failed") O.showSettingsSaveError(toastMessage);
   }
 
   async function loadCurrent() {
@@ -52,27 +63,60 @@
     if (!resp.ok) throw new Error("HTTP " + resp.status);
     const data = await resp.json();
     setUi(!!data.orderSyncEnabled);
-    O.showSettingsSaveSuccess(
-      data.orderSyncEnabled ? O.getMessage("orderSyncEnabledMessage") : O.getMessage("orderSyncDisabledMessage")
-    );
+    return !!data.orderSyncEnabled;
+  }
+
+  // Nothing is sent until the user confirms in the dialog they can see; without the dialog the switch stays on.
+  function confirmTurningOff(toggle) {
+    if (!toggle.hasAttribute("data-confirm-off")) return Promise.resolve(true);
+    if (!global.WaslaConfirm || typeof global.WaslaConfirm.ask !== "function") return Promise.resolve(false);
+    return global.WaslaConfirm.ask({
+      title: O.getMessage("orderSyncConfirmOffTitle"),
+      body: O.getMessage("orderSyncConfirmOffBody"),
+      hint: O.getMessage("orderSyncConfirmOffHint"),
+      confirmLabel: O.getMessage("orderSyncConfirmOffAccept"),
+      confirmClass: "btn-danger",
+      trigger: toggle
+    });
   }
 
   function bind() {
     const toggle = document.getElementById("orderSyncToggle");
     if (!toggle) return;
 
-    toggle.addEventListener("change", function () {
+    // While the question is open or the change is being saved, another change is undone at once. The switch is not
+    // disabled meanwhile, so it keeps keyboard focus and the dialog can return focus to it.
+    let busy = false;
+    toggle.addEventListener("change", async function () {
       const next = !!toggle.checked;
       const previous = !next;
-      toggle.disabled = true;
-      update(next).catch(function (e) {
-        if (O.isDebugEnabled()) O.debugWarn("OrderSync update failed", e);
+      if (busy) {
         toggle.checked = previous;
+        return;
+      }
+      busy = true;
+      try {
+        if (!next) {
+          // The switch keeps showing "on" while the question is open.
+          toggle.checked = true;
+          if (!await confirmTurningOff(toggle)) {
+            setUi(true);
+            return;
+          }
+          toggle.checked = false;
+        }
+        toggle.setAttribute("aria-busy", "true");
+        feedback(toggle, "saving");
+        const saved = await update(next);
+        feedback(toggle, "saved", saved ? O.getMessage("orderSyncEnabledMessage") : O.getMessage("orderSyncDisabledMessage"));
+      } catch (e) {
+        if (O.isDebugEnabled()) O.debugWarn("OrderSync update failed", e);
         setUi(previous);
-        O.showSettingsSaveError(O.getMessage("orderSyncUpdateFailed"));
-      }).finally(function () {
-        toggle.disabled = false;
-      });
+        feedback(toggle, "failed", O.getMessage("orderSyncUpdateFailed"));
+      } finally {
+        toggle.removeAttribute("aria-busy");
+        busy = false;
+      }
     });
   }
 
@@ -81,4 +125,3 @@
     loadCurrent();
   });
 })(window);
-

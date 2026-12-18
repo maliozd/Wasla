@@ -191,6 +191,55 @@ test("the toggle turns the shown theme into the opposite explicit choice", () =>
   assert.deepEqual(page.controller.current(), { theme: "dark", source: "explicit" });
 });
 
+test("following the device again drops the choice: the system theme applies now and after later system changes", () => {
+  const storage = originStorage({ [TENANT_KEY]: "light", [ADMIN_KEY]: "dark" });
+  const system = systemTheme(true);
+  const page = load({ scope: "tenant", storage, system });
+  const seen = [];
+  page.controller.subscribe((state) => seen.push(`${state.theme}/${state.source}`));
+  assert.deepEqual(page.controller.current(), { theme: "light", source: "explicit" });
+
+  page.controller.followSystem();
+  assert.deepEqual(page.controller.current(), { theme: "dark", source: "system" });
+  assert.equal(page.theme(), "dark");
+  assert.equal(page.bodyTheme(), "dark");
+  // Only the tenant key is removed; Central Admin's choice on the same origin stays.
+  assert.deepEqual(storage.snapshot(), { [ADMIN_KEY]: "dark" });
+
+  system.change(false);
+  assert.equal(page.theme(), "light");
+  assert.equal(load({ scope: "tenant", storage, system: systemTheme(true) }).theme(), "dark");
+
+  // Same theme, other source: listeners still hear that the page follows the system now.
+  page.controller.choose("light");
+  page.controller.followSystem();
+  assert.deepEqual(seen, ["dark/system", "light/system", "light/explicit", "light/system"]);
+});
+
+test("another tab that follows the device again brings open pages back to the system theme", () => {
+  const storage = originStorage({ [TENANT_KEY]: "dark" });
+  const system = systemTheme(false);
+  const open = load({ scope: "tenant", storage, system });
+  const settings = load({ scope: "tenant", storage, system });
+  assert.equal(open.theme(), "dark");
+
+  settings.controller.followSystem();
+  open.storageEvent(TENANT_KEY);
+  assert.deepEqual(open.controller.current(), { theme: "light", source: "system" });
+});
+
+test("following the device with blocked storage still applies the system theme on the page", () => {
+  const blocked = {
+    getItem: () => "dark",
+    setItem: () => { throw new Error("blocked"); },
+    removeItem: () => { throw new Error("blocked"); }
+  };
+  const page = load({ scope: "tenant", storage: blocked, system: systemTheme(false) });
+  assert.equal(page.theme(), "dark");
+  page.controller.followSystem();
+  assert.deepEqual(page.controller.current(), { theme: "light", source: "system" });
+});
+
 test("tenant and Central Admin on one origin never overwrite each other", () => {
   const storage = originStorage();
   const system = systemTheme(true);
