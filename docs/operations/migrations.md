@@ -108,7 +108,7 @@ An operator who really means to roll back exports and clears that data first; on
 
 | Migration | Context | Effect | Rollback |
 |-----------|---------|--------|----------|
-| `RemoveGetirYemekPlatformData` | TenantDb | Deletes every row of platform value 2 (GetirYemek, test data only): orders with their lines, options and print jobs, webhook events of those orders, connections with their sync logs, integration errors and branch or menu state. Changes no schema. It must run in every tenant database before any code or migration writes value 2 for another platform ([../integrations/food-platforms.md](../integrations/food-platforms.md#platforms)) | Restores nothing and deletes nothing |
+| `RemoveGetirYemekPlatformData` | TenantDb | Deletes every row of platform value 2 (GetirYemek, test data only): orders with their lines, options and print jobs, webhook events of those orders, connections with their sync logs, integration errors and branch or menu state. Changes no schema. It must run in every tenant database before any code or migration writes value 2 for another platform, with the previous Web, Worker and Api stopped ([deployment.md](deployment.md#release-order-migrate-every-database-first), [../integrations/food-platforms.md](../integrations/food-platforms.md#platforms)) | Restores nothing and deletes nothing |
 
 ## Related docs
 

@@ -5,14 +5,16 @@ using Wasla.Domain.Entities.TenantDb;
 using Wasla.Domain.Enums;
 using Wasla.Infrastructure.Persistence.Tenant;
 using Wasla.UnitTests.Orders;
+using Wasla.UnitTests.PlatformManagement;
 
 namespace Wasla.UnitTests.Persistence;
 
 /// <summary>
 /// The tenant migration that deletes the data of platform value 2 (GetirYemek, removed on 2026-12-17), on a real SQL
 /// Server (a throwaway database, see <see cref="SqlServerTenantDatabase"/>): it deletes every row of that value with its
-/// order lines, options, print jobs and the rows keyed by its connections, keeps every row of the other platforms,
-/// changes no schema, and its rollback restores nothing and deletes nothing.
+/// order lines, options, print jobs and the rows keyed by its connections or orders (whatever platform those rows
+/// name), keeps every row of the other platforms, changes no schema, and its rollback restores nothing and deletes
+/// nothing.
 /// </summary>
 public sealed class RemoveGetirYemekMigrationSqlServerTests(SqlServerTenantDatabase database) : IClassFixture<SqlServerTenantDatabase>
 {
@@ -33,8 +35,13 @@ public sealed class RemoveGetirYemekMigrationSqlServerTests(SqlServerTenantDatab
         var schemaBefore = await SchemaAsync(db);
         var yemeksepeti = await SeedPlatformAsync(db, FoodPlatform.Yemeksepeti, "YS");
         var trendyol = await SeedPlatformAsync(db, FoodPlatform.TrendyolYemek, "TY");
-        await SeedPlatformAsync(db, RemovedPlatform, "GY");
-        Assert.Equal(Counts(3), await CountsAsync(db));
+        var removed = await SeedPlatformAsync(db, RemovedPlatform, "GY");
+        // Rows that name another platform but belong to a value-2 connection or order go with them.
+        db.IntegrationErrors.Add(new IntegrationError { Platform = FoodPlatform.Yemeksepeti, PlatformConnectionId = removed.ConnectionId, ErrorType = "Test", ErrorMessage = "Test" });
+        db.ProviderWebhookEvents.Add(WebhookEvent(FoodPlatform.Yemeksepeti, "GY-1", "GY-other-event", removed.OrderId));
+        await db.SaveChangesAsync(Ct);
+        db.ChangeTracker.Clear();
+        Assert.Equal(Counts(3, extra: 1), await CountsAsync(db));
 
         await migrator.MigrateAsync(Migration, Ct);
 
@@ -51,6 +58,8 @@ public sealed class RemoveGetirYemekMigrationSqlServerTests(SqlServerTenantDatab
             Assert.True(await db.OrderItems.AnyAsync(i => i.OrderId == kept.OrderId, Ct));
             Assert.True(await db.PrintJobs.AnyAsync(j => j.OrderId == kept.OrderId, Ct));
             Assert.True(await db.ProviderWebhookEvents.AnyAsync(e => e.OrderId == kept.OrderId, Ct));
+            Assert.True(await db.PlatformCommands.AnyAsync(c => c.ConnectionId == kept.ConnectionId, Ct));
+            Assert.True(await db.PlatformTargetStates.AnyAsync(s => s.ConnectionId == kept.ConnectionId, Ct));
         }
 
         // Rolling back restores nothing and deletes nothing; applying again finds nothing more to delete.
@@ -64,8 +73,8 @@ public sealed class RemoveGetirYemekMigrationSqlServerTests(SqlServerTenantDatab
 
     private sealed record Seeded(Guid ConnectionId, Guid OrderId);
 
-    /// <summary>One connection with a sync log, an integration error, and one order with a line, an option, a print job
-    /// and a webhook event, all of <paramref name="platform"/>.</summary>
+    /// <summary>One connection with a sync log, an integration error, a platform command and its target state, and one
+    /// order with a line, an option, a print job and a webhook event, all of <paramref name="platform"/>.</summary>
     private static async Task<Seeded> SeedPlatformAsync(TenantDbContext db, FoodPlatform platform, string code)
     {
         var connection = new PlatformConnection
@@ -105,28 +114,32 @@ public sealed class RemoveGetirYemekMigrationSqlServerTests(SqlServerTenantDatab
         db.PrintJobs.Add(new PrintJob { OrderId = order.Id, Type = PrintJobType.Receipt, Status = PrintJobStatus.Printed, PayloadJson = "{}", PrintedAt = At });
         await db.SaveChangesAsync(Ct);
 
+        WorkerSeed.Unknown(db, connection.Id, At, storeId: connection.StoreId);
         db.SyncLogs.Add(new SyncLog { PlatformConnectionId = connection.Id, StartedAt = At, FinishedAt = At, Status = SyncStatus.Success });
         db.IntegrationErrors.Add(new IntegrationError { Platform = platform, PlatformConnectionId = connection.Id, ErrorType = "Test", ErrorMessage = "Test" });
-        db.ProviderWebhookEvents.Add(new ProviderWebhookEvent
-        {
-            Platform = platform,
-            EventType = "Test",
-            ExternalOrderId = order.ExternalOrderId,
-            DedupKey = code + "-event",
-            ReceivedAt = At,
-            LastDeliveredAt = At,
-            PayloadJson = "{}",
-            NextAttemptAt = At,
-            OrderId = order.Id
-        });
+        db.ProviderWebhookEvents.Add(WebhookEvent(platform, order.ExternalOrderId, code + "-event", order.Id));
         await db.SaveChangesAsync(Ct);
         db.ChangeTracker.Clear();
         return new Seeded(connection.Id, order.Id);
     }
 
-    private static string[] Counts(int each) =>
+    private static ProviderWebhookEvent WebhookEvent(FoodPlatform platform, string externalOrderId, string dedupKey, Guid orderId) => new()
+    {
+        Platform = platform,
+        EventType = "Test",
+        ExternalOrderId = externalOrderId,
+        DedupKey = dedupKey,
+        ReceivedAt = At,
+        LastDeliveredAt = At,
+        PayloadJson = "{}",
+        NextAttemptAt = At,
+        OrderId = orderId
+    };
+
+    private static string[] Counts(int each, int extra = 0) =>
     [
-        $"PlatformConnections={each}", $"SyncLogs={each}", $"IntegrationErrors={each}", $"ProviderWebhookEvents={each}",
+        $"PlatformConnections={each}", $"SyncLogs={each}", $"IntegrationErrors={each + extra}", $"ProviderWebhookEvents={each + extra}",
+        $"PlatformCommands={each}", $"PlatformTargetStates={each}",
         $"Orders={each}", $"OrderItems={each}", $"OrderItemOptions={each}", $"PrintJobs={each}"
     ];
 
@@ -136,6 +149,8 @@ public sealed class RemoveGetirYemekMigrationSqlServerTests(SqlServerTenantDatab
         $"SyncLogs={await db.SyncLogs.CountAsync(Ct)}",
         $"IntegrationErrors={await db.IntegrationErrors.CountAsync(Ct)}",
         $"ProviderWebhookEvents={await db.ProviderWebhookEvents.CountAsync(Ct)}",
+        $"PlatformCommands={await db.PlatformCommands.CountAsync(Ct)}",
+        $"PlatformTargetStates={await db.PlatformTargetStates.CountAsync(Ct)}",
         $"Orders={await db.Orders.CountAsync(Ct)}",
         $"OrderItems={await db.OrderItems.CountAsync(Ct)}",
         $"OrderItemOptions={await db.OrderItemOptions.CountAsync(Ct)}",

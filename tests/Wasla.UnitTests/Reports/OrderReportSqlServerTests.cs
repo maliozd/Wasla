@@ -602,6 +602,21 @@ public sealed class OrderReportSqlServerTests : IClassFixture<SqlServerTenantDat
         AssertReconciles(report);
     }
 
+    /// <summary>On 6 and 7 November Yemeksepeti has cancelled orders, none with a reason: the filtered report lists no
+    /// reason and invents none.</summary>
+    [Fact]
+    public async Task PlatformFilter_OfAPlatformWhoseCancellationsHaveNoReason_ListsNoReason()
+    {
+        await SeedEndingDatasetAsync();
+
+        var report = await Service().GetAsync(_tenantId, Filter("custom", "2026-11-06", "2026-11-07", "Yemeksepeti"), Ct);
+
+        Assert.Equal(2, report.Summary.CancelledOrderCount);
+        Assert.Equal(0, report.Summary.CancellationReasonRecordedOrderCount);
+        Assert.Empty(report.CancellationReasons);
+        AssertReconciles(report);
+    }
+
     [Theory]
     [InlineData("2026-11-05", 5, 3, 1, 0, 2)]
     [InlineData("2026-11-06", 3, 1, 2, 0, 2)]
