@@ -147,10 +147,9 @@ public sealed class OrderReportFiltersTests
 
     [Theory]
     [InlineData("1", FoodPlatform.Yemeksepeti)]
-    [InlineData("2", FoodPlatform.GetirYemek)]
     [InlineData("3", FoodPlatform.TrendyolYemek)]
     [InlineData("yemeksepeti", FoodPlatform.Yemeksepeti)]
-    [InlineData("GETIRYEMEK", FoodPlatform.GetirYemek)]
+    [InlineData("TRENDYOLYEMEK", FoodPlatform.TrendyolYemek)]
     public void Platform_IsADefinedNameOrNumber(string value, FoodPlatform expected)
     {
         Assert.Equal(expected, Valid(Resolve("today", platform: value)).Platform);

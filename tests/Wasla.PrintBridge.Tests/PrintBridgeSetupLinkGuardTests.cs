@@ -634,7 +634,7 @@ public sealed class PrintBridgeSetupLinkGuardTests : IDisposable
                         orderId = Guid.NewGuid(),
                         type = "Receipt",
                         copyCount = 1,
-                        payloadJson = """{"platform":"Getir","externalOrderCode":"QA-5801"}""",
+                        payloadJson = """{"platform":"Yemeksepeti","externalOrderCode":"QA-5801"}""",
                         createdAtUtc = DateTime.UtcNow
                     })];
                 }

@@ -61,6 +61,8 @@ Example: `AddOrderItemSequence` (WAS-44) adds `OrderItems.Sequence` and `OrderIt
 
 Example in CentralDb: `AddCentralAdminSecurityStamp` (WAS-37) adds `CentralAdminUsers.SecurityStamp` and gives every existing central admin a new value. Admin login and the check every Central Admin request makes read that column, so a new Web started before `migrate-central` cannot sign in central admins, and every signed-in Admin request fails closed with the error page. Central Admin cookies issued before the release carry no stamp, so every central admin signs in again once. After `migrate-central`, reset central admin passwords only with the new CLI: an older CLI changes the hash without replacing the stamp, so the admin's existing sessions would survive that reset. See [../architecture/authentication.md](../architecture/authentication.md#central-admin-session-revalidation).
 
+Example of a data-only migration that needs the previous version stopped: `RemoveGetirYemekPlatformData` deletes every TenantDb row of platform value 2 (the removed GetirYemek, test data only) and changes no schema ([migrations.md](migrations.md#data-only-migrations)). The previous version still has the GetirYemek mock client and can write new value-2 orders and connection rows after the delete; those would survive and later read as the platform that receives value 2 (Tıkla Gelsin, WAS-304). For this release, stop every previous Web, Worker and Api instance before `migrate-all-tenants` runs and do not use the "keep on the previous version" option of step 1. The Linux `wasla-install-release` path already stops the services first. Count the value-2 rows of each tenant before the release: the statements run under EF's default 30-second command timeout, and their duration on a large tenant has not been measured.
+
 ## Required secrets and keys
 
 | Item | Used by | Notes |
@@ -166,7 +168,6 @@ Real mode registrations today:
 
 - Trendyol GO → real HTTP
 - Yemeksepeti → real HTTP
-- Getir → still mock
 
 Provider base URLs (application-level, not tenant secrets):
 

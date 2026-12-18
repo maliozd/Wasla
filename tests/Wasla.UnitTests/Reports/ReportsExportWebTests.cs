@@ -93,17 +93,17 @@ public sealed class ReportsExportWebTests(ReportsExportWebTests.Hosts hosts) : I
     public async Task TheFilter_FollowsThePagesRules_AndIgnoresSectionAndComparison()
     {
         Reset();
-        using var response = await ExportAsync("preset=CUSTOM&startDate=2026-10-01&endDate=2026-10-05&platform=getiryemek&section=cancellations&compare=1&format=csv");
+        using var response = await ExportAsync("preset=CUSTOM&startDate=2026-10-01&endDate=2026-10-05&platform=yemeksepeti&section=cancellations&compare=1&format=csv");
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var call = Assert.Single(hosts.Reports.Inner.Calls);
         Assert.Equal(hosts.AlphaId, call.TenantId);
         Assert.Equal(new DateOnly(2026, 10, 1), call.Filter.Period.StartDate);
         Assert.Equal(new DateOnly(2026, 10, 5), call.Filter.Period.EndDate);
-        Assert.Equal(FoodPlatform.GetirYemek, call.Filter.Platform);
+        Assert.Equal(FoodPlatform.Yemeksepeti, call.Filter.Platform);
         // Days start at local midnight in Türkiye (UTC+3).
         Assert.Equal(new DateTime(2026, 9, 30, 21, 0, 0, DateTimeKind.Utc), call.Filter.Period.UtcStartInclusive);
-        Assert.Equal("wasla-orders-report_2026-10-01_2026-10-05_getiryemek.csv", response.Content.Headers.ContentDisposition!.FileName?.Trim('"'));
+        Assert.Equal("wasla-orders-report_2026-10-01_2026-10-05_yemeksepeti.csv", response.Content.Headers.ContentDisposition!.FileName?.Trim('"'));
     }
 
     [Fact]

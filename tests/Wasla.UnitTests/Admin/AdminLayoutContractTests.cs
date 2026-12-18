@@ -12,6 +12,9 @@ public sealed partial class AdminLayoutContractTests
 {
     private static readonly string[] AdminTitleKeys = ["Layout.CentralAdmin", "Admin.LoginTitle", "Admin.CentralAdmin"];
 
+    /// <summary>Brand names written the same in every language, Turkish letters included.</summary>
+    private static readonly string[] BrandNames = ["Tıkla Gelsin"];
+
     [Fact]
     public void Layout_LoadsTheCorrections_AfterAdminLte()
     {
@@ -137,9 +140,15 @@ public sealed partial class AdminLayoutContractTests
             Assert.Contains("Wasla", arabic[key], StringComparison.Ordinal);
         }
 
-        // No Arabic value anywhere in the file carries Turkish-only letters.
-        Assert.DoesNotContain(arabic, pair => Regex.IsMatch(pair.Value, "[çğıöşüÇĞİÖŞÜ]"));
+        // No Arabic value anywhere in the file carries Turkish-only letters. A platform's brand name keeps its own
+        // spelling in every language, so it is taken out before the check.
+        Assert.DoesNotContain(
+            arabic,
+            pair => Regex.IsMatch(WithoutBrandNames(pair.Value), "[çğıöşüÇĞİÖŞÜ]"));
     }
+
+    private static string WithoutBrandNames(string value) =>
+        BrandNames.Aggregate(value, (text, brand) => text.Replace(brand, string.Empty, StringComparison.Ordinal));
 
     private static string Css() => Read("src", "Wasla.Web", "wwwroot", "css", "wasla-admin-layout.css");
 

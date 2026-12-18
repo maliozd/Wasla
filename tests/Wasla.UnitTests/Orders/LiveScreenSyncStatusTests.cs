@@ -145,15 +145,13 @@ public sealed class LiveScreenSyncStatusTests : IDisposable
     {
         var status = Evaluate(
             Connection(FoodPlatform.Yemeksepeti, lastSuccess: Now.AddSeconds(-20)),
-            Connection(FoodPlatform.TrendyolYemek, lastSuccess: Now.AddHours(-3), failures: 4, circuitOpenUntil: Now.AddMinutes(10)),
-            Connection(FoodPlatform.GetirYemek, lastSuccess: null, isActive: false));
+            Connection(FoodPlatform.TrendyolYemek, lastSuccess: Now.AddHours(-3), failures: 4, circuitOpenUntil: Now.AddMinutes(10)));
 
         Assert.Equal(LiveScreenSyncState.Issue, status.State);
         Assert.Equal(
             [
                 new LiveScreenPlatformSync(FoodPlatform.Yemeksepeti, LiveScreenSyncState.Live),
-                new LiveScreenPlatformSync(FoodPlatform.TrendyolYemek, LiveScreenSyncState.Issue),
-                new LiveScreenPlatformSync(FoodPlatform.GetirYemek, LiveScreenSyncState.SyncDisabled)
+                new LiveScreenPlatformSync(FoodPlatform.TrendyolYemek, LiveScreenSyncState.Issue)
             ],
             status.Platforms);
         // Everything up to this instant came in from every active platform: the oldest, not the newest.
@@ -165,13 +163,13 @@ public sealed class LiveScreenSyncStatusTests : IDisposable
     {
         var live = Evaluate(
             Connection(FoodPlatform.Yemeksepeti, lastSuccess: Now.AddSeconds(-20)),
-            Connection(FoodPlatform.GetirYemek, lastSuccess: null, isActive: false));
+            Connection(FoodPlatform.TrendyolYemek, lastSuccess: null, isActive: false));
         Assert.Equal(LiveScreenSyncState.Live, live.State);
         Assert.Equal(Now.AddSeconds(-20), live.LastSuccessfulSyncUtc);
 
         var issue = Evaluate(
             Connection(FoodPlatform.Yemeksepeti, lastSuccess: Now.AddSeconds(-20), failures: 2),
-            Connection(FoodPlatform.GetirYemek, lastSuccess: Now.AddSeconds(-20), isActive: false));
+            Connection(FoodPlatform.TrendyolYemek, lastSuccess: Now.AddSeconds(-20), isActive: false));
         Assert.Equal(LiveScreenSyncState.Issue, issue.State);
     }
 

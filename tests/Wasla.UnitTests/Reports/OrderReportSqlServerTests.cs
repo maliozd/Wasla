@@ -66,8 +66,8 @@ public sealed class OrderReportSqlServerTests : IClassFixture<SqlServerTenantDat
     /// <summary>Yemeksepeti's three days in the known dataset (<see cref="SeedKnownDatasetAsync"/>).</summary>
     private static readonly OrderReportFigures[] YemeksepetiDays =
     [
-        F(1, 3.33m, 0, 0m, inProgress: 1),
-        F(1, 30.03m, 0, 0m, inProgress: 1),
+        F(3, 123.31m, 1, 99.99m, failed: 1, inProgress: 1),
+        OrderReportFigures.Empty,
         F(2, 50.10m, 1, 0.10m, cancelled: 1)
     ];
 
@@ -82,7 +82,7 @@ public sealed class OrderReportSqlServerTests : IClassFixture<SqlServerTenantDat
             rejected, knownCancelled, cancelled - rejected - knownCancelled, restaurant, missing ?? cancelled);
 
     /// <summary>
-    /// Every stored status, three platforms, decimal amounts, a missing provider time, two delayed imports and orders
+    /// Every stored status, both platforms, decimal amounts, a missing provider time, two delayed imports and orders
     /// on both sides of the period's UTC bounds. Period: local 5–7 November 2026.
     /// </summary>
     private async Task SeedKnownDatasetAsync()
@@ -91,16 +91,17 @@ public sealed class OrderReportSqlServerTests : IClassFixture<SqlServerTenantDat
         await SeedAsync(
             // 5 November (local)
             O("TY-1", FoodPlatform.TrendyolYemek, OrderStatus.Delivered, 123.45m, placed: Utc(11, 5, 9)),
-            O("GY-5", FoodPlatform.GetirYemek, OrderStatus.Failed, 19.99m, placed: null, received: Utc(11, 5, 12)),
+            O("YS-5", FoodPlatform.Yemeksepeti, OrderStatus.Failed, 19.99m, placed: null, received: Utc(11, 5, 12)),
             O("TY-10", FoodPlatform.TrendyolYemek, (OrderStatus)1, 5.00m, placed: Utc(11, 5, 13)),
             // Placed 23:30 local on the 5th, imported 03:05 local on the 6th: counts on the 5th.
-            O("GY-12", FoodPlatform.GetirYemek, OrderStatus.Delivered, 99.99m, placed: Utc(11, 5, 20, 30), received: Utc(11, 6, 0, 5)),
+            O("YS-12", FoodPlatform.Yemeksepeti, OrderStatus.Delivered, 99.99m, placed: Utc(11, 5, 20, 30), received: Utc(11, 6, 0, 5)),
             // No provider time, imported exactly at local midnight starting the 5th: the first instant of the period.
             O("YS-15", FoodPlatform.Yemeksepeti, OrderStatus.New, 3.33m, placed: null, received: Utc(11, 4, 21)),
             // 6 November
             O("TY-2", FoodPlatform.TrendyolYemek, OrderStatus.Delivered, 76.55m, placed: Utc(11, 6, 21).AddTicks(-1)),
-            O("YS-8", FoodPlatform.Yemeksepeti, OrderStatus.ReadyForPickup, 30.03m, placed: Utc(11, 6, 10)),
-            O("GY-9", FoodPlatform.GetirYemek, OrderStatus.OnTheWay, 40.04m, placed: Utc(11, 6, 11)),
+            O("TY-8", FoodPlatform.TrendyolYemek, OrderStatus.ReadyForPickup, 30.03m, placed: Utc(11, 6, 10)),
+            O("TY-9", FoodPlatform.TrendyolYemek, OrderStatus.OnTheWay, 40.04m, placed: Utc(11, 6, 11)),
+            // Yemeksepeti has no order on 6 November: its day there is empty, never missing.
             // 7 November
             O("YS-3", FoodPlatform.Yemeksepeti, OrderStatus.Delivered, 0.10m, placed: Utc(11, 6, 21)),
             O("YS-4", FoodPlatform.Yemeksepeti, OrderStatus.Cancelled, 50.00m, placed: Utc(11, 7, 8)),
@@ -127,9 +128,8 @@ public sealed class OrderReportSqlServerTests : IClassFixture<SqlServerTenantDat
 
         Assert.Equal(
             [
-                new OrderReportPlatformRow(FoodPlatform.TrendyolYemek, F(5, 235.03m, 2, 200.00m, inProgress: 2, other: 1)),
-                new OrderReportPlatformRow(FoodPlatform.Yemeksepeti, F(4, 83.46m, 1, 0.10m, cancelled: 1, inProgress: 2)),
-                new OrderReportPlatformRow(FoodPlatform.GetirYemek, F(3, 160.02m, 1, 99.99m, failed: 1, inProgress: 1))
+                new OrderReportPlatformRow(FoodPlatform.TrendyolYemek, F(7, 305.10m, 2, 200.00m, inProgress: 4, other: 1)),
+                new OrderReportPlatformRow(FoodPlatform.Yemeksepeti, F(5, 173.41m, 2, 100.09m, cancelled: 1, failed: 1, inProgress: 1))
             ],
             report.Platforms);
         Assert.Equal(100.00m, report.Platforms[0].Figures.AverageCompletedOrderValue);
@@ -143,14 +143,11 @@ public sealed class OrderReportSqlServerTests : IClassFixture<SqlServerTenantDat
             report.Days);
         Assert.Equal(111.72m, report.Days[0].Figures.AverageCompletedOrderValue);
 
-        Assert.Equal([FoodPlatform.TrendyolYemek, FoodPlatform.Yemeksepeti, FoodPlatform.GetirYemek], report.PlatformDays.Select(p => p.Platform));
+        Assert.Equal([FoodPlatform.TrendyolYemek, FoodPlatform.Yemeksepeti], report.PlatformDays.Select(p => p.Platform));
         Assert.Equal(
-            [F(2, 128.45m, 1, 123.45m, other: 1), F(1, 76.55m, 1, 76.55m), F(2, 30.03m, 0, 0m, inProgress: 2)],
+            [F(2, 128.45m, 1, 123.45m, other: 1), F(3, 146.62m, 1, 76.55m, inProgress: 2), F(2, 30.03m, 0, 0m, inProgress: 2)],
             report.PlatformDays[0].Days.Select(d => d.Figures));
         Assert.Equal(YemeksepetiDays, report.PlatformDays[1].Days.Select(d => d.Figures));
-        Assert.Equal(
-            [F(2, 119.98m, 1, 99.99m, failed: 1), F(1, 40.04m, 0, 0m, inProgress: 1), OrderReportFigures.Empty],
-            report.PlatformDays[2].Days.Select(d => d.Figures));
 
         AssertReconciles(report);
     }
@@ -163,7 +160,7 @@ public sealed class OrderReportSqlServerTests : IClassFixture<SqlServerTenantDat
         var report = await Service().GetAsync(_tenantId, Filter("custom", "2026-11-05", "2026-11-07", "Yemeksepeti"), Ct);
 
         Assert.Equal(FoodPlatform.Yemeksepeti, report.Filter.Platform);
-        Assert.Equal(F(4, 83.46m, 1, 0.10m, cancelled: 1, inProgress: 2), report.Summary);
+        Assert.Equal(F(5, 173.41m, 2, 100.09m, cancelled: 1, failed: 1, inProgress: 1), report.Summary);
         Assert.Equal([new OrderReportPlatformRow(FoodPlatform.Yemeksepeti, report.Summary)], report.Platforms);
         Assert.Equal(YemeksepetiDays, report.Days.Select(d => d.Figures));
         var only = Assert.Single(report.PlatformDays);
@@ -276,7 +273,7 @@ public sealed class OrderReportSqlServerTests : IClassFixture<SqlServerTenantDat
         }
 
         // An order a Mock provider delivered is stored like any other order and nothing marks it as test data.
-        await SeedAsync(O("MOCK-1", FoodPlatform.GetirYemek, OrderStatus.Delivered, 64.90m, placed: Utc(11, 7, 7), platformStatus: "Teslim edildi"));
+        await SeedAsync(O("MOCK-1", FoodPlatform.Yemeksepeti, OrderStatus.Delivered, 64.90m, placed: Utc(11, 7, 7), platformStatus: "Teslim edildi"));
 
         var report = await Service().GetAsync(_tenantId, Filter("today"), Ct);
 
@@ -382,7 +379,7 @@ public sealed class OrderReportSqlServerTests : IClassFixture<SqlServerTenantDat
                 var status = statuses[i % statuses.Length];
                 await db.Orders.Where(o => o.ExternalOrderId.StartsWith("TY-") || o.ExternalOrderId.StartsWith("YS-"))
                     .ExecuteUpdateAsync(s => s.SetProperty(o => o.InternalStatus, status), CancellationToken.None);
-                db.Orders.Add(O($"W-{i}", FoodPlatform.GetirYemek, statuses[(i + 1) % statuses.Length], 1.01m, placed: Utc(11, 5 + i % 3, 12)));
+                db.Orders.Add(O($"W-{i}", FoodPlatform.TrendyolYemek, statuses[(i + 1) % statuses.Length], 1.01m, placed: Utc(11, 5 + i % 3, 12)));
                 await db.SaveChangesAsync(CancellationToken.None);
                 db.ChangeTracker.Clear();
                 i++;
@@ -430,12 +427,12 @@ public sealed class OrderReportSqlServerTests : IClassFixture<SqlServerTenantDat
         Assert.Equal(10, today.RecentOrders.Count);
         Assert.Equal("YS-14", today.RecentOrders[0].ExternalOrderId);
         Assert.Equal(today.RecentOrders.Select(o => o.OrderedAtUtc).OrderByDescending(t => t), today.RecentOrders.Select(o => o.OrderedAtUtc));
-        var delayedImport = today.RecentOrders.Single(o => o.ExternalOrderId == "GY-12");
+        var delayedImport = today.RecentOrders.Single(o => o.ExternalOrderId == "YS-12");
         Assert.True(delayedImport.OrderedAtIsFromPlatform);
         Assert.Equal(Utc(11, 5, 20, 30), delayedImport.OrderedAtUtc);
         Assert.Equal(Utc(11, 5, 20, 30), delayedImport.CreatedAtPlatformUtc);
         Assert.Equal(Utc(11, 6, 0, 5), delayedImport.ReceivedAtUtc);
-        Assert.DoesNotContain(today.RecentOrders, o => o.ExternalOrderId == "GY-5");
+        Assert.DoesNotContain(today.RecentOrders, o => o.ExternalOrderId == "YS-5");
     }
 
     [Fact]
@@ -459,10 +456,10 @@ public sealed class OrderReportSqlServerTests : IClassFixture<SqlServerTenantDat
             dto.Period);
         Assert.Equal(FoodPlatformDto.TrendyolYemek, dto.Platform);
         Assert.Equal("TRY", dto.Currency);
-        Assert.Equal(new OrderReportFiguresDto(5, 235.03m, 2, 200.00m, 100.00m, 0, 0, 2, 1, 0, 0, 0, 0, 0), dto.Summary);
+        Assert.Equal(new OrderReportFiguresDto(7, 305.10m, 2, 200.00m, 100.00m, 0, 0, 4, 1, 0, 0, 0, 0, 0), dto.Summary);
         Assert.Empty(dto.CancellationReasons);
         Assert.Equal([FoodPlatformDto.TrendyolYemek], dto.Platforms.Select(p => p.Platform));
-        Assert.Equal([2, 1, 2], dto.Days.Select(d => d.Figures.OrderCount));
+        Assert.Equal([2, 3, 2], dto.Days.Select(d => d.Figures.OrderCount));
         Assert.Equal([new DateOnly(2026, 11, 5), new DateOnly(2026, 11, 6), new DateOnly(2026, 11, 7)], dto.Days.Select(d => d.Date));
         Assert.Equal(76.55m, dto.Days[1].Figures.AverageCompletedOrderValue);
         Assert.Null(dto.Days[2].Figures.AverageCompletedOrderValue);
@@ -501,7 +498,7 @@ public sealed class OrderReportSqlServerTests : IClassFixture<SqlServerTenantDat
         var yemeksepeti = Assert.Single(report.PlatformDays, p => p.Platform == FoodPlatform.Yemeksepeti);
         Assert.Equal(YemeksepetiDays, yemeksepeti.Days.Select(d => d.Figures));
         Assert.Equal(
-            platform is null ? F(12, 478.51m, 4, 300.09m, cancelled: 1, failed: 1, inProgress: 5, other: 1) : F(4, 83.46m, 1, 0.10m, cancelled: 1, inProgress: 2),
+            platform is null ? F(12, 478.51m, 4, 300.09m, cancelled: 1, failed: 1, inProgress: 5, other: 1) : F(5, 173.41m, 2, 100.09m, cancelled: 1, failed: 1, inProgress: 1),
             report.Summary);
 
         var later = await Service().GetAsync(_tenantId, report.Filter, Ct);
@@ -510,7 +507,7 @@ public sealed class OrderReportSqlServerTests : IClassFixture<SqlServerTenantDat
     }
 
     /// <summary>
-    /// WAS-200: every origin, known and missing reasons, three platforms, history, and orders on both sides of the period.
+    /// WAS-200: every origin, known and missing reasons, both platforms, history, and orders on both sides of the period.
     /// Period: local 5–7 November 2026. Every cancelled order is 10.00.
     /// </summary>
     private async Task SeedEndingDatasetAsync()
@@ -523,10 +520,10 @@ public sealed class OrderReportSqlServerTests : IClassFixture<SqlServerTenantDat
             // An order from before the columns existed.
             Ended("E9", FoodPlatform.TrendyolYemek, Utc(11, 5, 11), origin: null),
             // Nothing writes OperatorCancelled yet, but its meaning is fixed.
-            Ended("E8", FoodPlatform.GetirYemek, Utc(11, 5, 12), OrderCancellationOrigin.OperatorCancelled),
+            Ended("E8", FoodPlatform.Yemeksepeti, Utc(11, 5, 12), OrderCancellationOrigin.OperatorCancelled),
             // The same number on another platform is another reason.
             Ended("E14", FoodPlatform.Yemeksepeti, Utc(11, 5, 13), OrderCancellationOrigin.OperatorRejected, 621),
-            O("E12", FoodPlatform.GetirYemek, OrderStatus.Delivered, 50m, placed: Utc(11, 5, 14)),
+            O("E12", FoodPlatform.Yemeksepeti, OrderStatus.Delivered, 50m, placed: Utc(11, 5, 14)),
             // 6 November; E4 is the last tick of the day.
             Ended("E4", FoodPlatform.TrendyolYemek, Utc(11, 6, 21).AddTicks(-1), OrderCancellationOrigin.ProviderOrCustomer, 604),
             Ended("E5", FoodPlatform.TrendyolYemek, Utc(11, 6, 9), OrderCancellationOrigin.ProviderOrCustomer),
@@ -535,7 +532,7 @@ public sealed class OrderReportSqlServerTests : IClassFixture<SqlServerTenantDat
             Ended("E6", FoodPlatform.TrendyolYemek, Utc(11, 6, 21), OrderCancellationOrigin.RestaurantOnPlatform, 621),
             Ended("E7", FoodPlatform.TrendyolYemek, Utc(11, 7, 9), OrderCancellationOrigin.RestaurantOnPlatform),
             Ended("E11", FoodPlatform.Yemeksepeti, Utc(11, 7, 10), origin: null),
-            O("E13", FoodPlatform.GetirYemek, OrderStatus.New, 30m, placed: Utc(11, 7, 11)),
+            O("E13", FoodPlatform.Yemeksepeti, OrderStatus.New, 30m, placed: Utc(11, 7, 11)),
             // Outside: the last tick of the 4th and the first instant of the 8th.
             Ended("OUT-1", FoodPlatform.TrendyolYemek, Utc(11, 4, 21).AddTicks(-1), OrderCancellationOrigin.OperatorRejected, 622),
             Ended("OUT-2", FoodPlatform.TrendyolYemek, Utc(11, 7, 21), OrderCancellationOrigin.ProviderOrCustomer, 605));
@@ -551,8 +548,7 @@ public sealed class OrderReportSqlServerTests : IClassFixture<SqlServerTenantDat
     }
 
     private static readonly OrderReportFigures EndingTrendyol = F(7, 70m, 0, 0m, cancelled: 7, rejected: 2, knownCancelled: 2, restaurant: 2, missing: 3);
-    private static readonly OrderReportFigures EndingYemeksepeti = F(3, 30m, 0, 0m, cancelled: 3, rejected: 2, missing: 2);
-    private static readonly OrderReportFigures EndingGetir = F(3, 90m, 1, 50m, cancelled: 1, inProgress: 1, knownCancelled: 1, missing: 1);
+    private static readonly OrderReportFigures EndingYemeksepeti = F(6, 120m, 1, 50m, cancelled: 4, inProgress: 1, rejected: 2, knownCancelled: 1, missing: 3);
 
     [Fact]
     public async Task EveryOrigin_LandsInItsGroup_InEverySummaryPlatformAndDay_AndReconciles()
@@ -568,8 +564,7 @@ public sealed class OrderReportSqlServerTests : IClassFixture<SqlServerTenantDat
         Assert.Equal(
             [
                 new OrderReportPlatformRow(FoodPlatform.TrendyolYemek, EndingTrendyol),
-                new OrderReportPlatformRow(FoodPlatform.Yemeksepeti, EndingYemeksepeti),
-                new OrderReportPlatformRow(FoodPlatform.GetirYemek, EndingGetir)
+                new OrderReportPlatformRow(FoodPlatform.Yemeksepeti, EndingYemeksepeti)
             ],
             report.Platforms);
         Assert.Equal(
@@ -593,7 +588,6 @@ public sealed class OrderReportSqlServerTests : IClassFixture<SqlServerTenantDat
     [Theory]
     [InlineData("TrendyolYemek")]
     [InlineData("Yemeksepeti")]
-    [InlineData("GetirYemek")]
     public async Task PlatformFilter_KeepsOnlyThatPlatformsSplitAndReasons(string name)
     {
         await SeedEndingDatasetAsync();
@@ -601,18 +595,25 @@ public sealed class OrderReportSqlServerTests : IClassFixture<SqlServerTenantDat
 
         var report = await Service().GetAsync(_tenantId, Filter("custom", "2026-11-05", "2026-11-07", name), Ct);
 
-        Assert.Equal(platform switch
-        {
-            FoodPlatform.TrendyolYemek => EndingTrendyol,
-            FoodPlatform.Yemeksepeti => EndingYemeksepeti,
-            _ => EndingGetir
-        }, report.Summary);
-        Assert.Equal(platform switch
-        {
-            FoodPlatform.TrendyolYemek => [new(platform, 621, 3), new(platform, 604, 1)],
-            FoodPlatform.Yemeksepeti => [new(platform, 621, 1)],
-            _ => Array.Empty<OrderReportCancellationReasonRow>()
-        }, report.CancellationReasons);
+        Assert.Equal(platform == FoodPlatform.TrendyolYemek ? EndingTrendyol : EndingYemeksepeti, report.Summary);
+        Assert.Equal(platform == FoodPlatform.TrendyolYemek
+            ? [new(platform, 621, 3), new(platform, 604, 1)]
+            : new OrderReportCancellationReasonRow[] { new(platform, 621, 1) }, report.CancellationReasons);
+        AssertReconciles(report);
+    }
+
+    /// <summary>On 6 and 7 November Yemeksepeti has cancelled orders, none with a reason: the filtered report lists no
+    /// reason and invents none.</summary>
+    [Fact]
+    public async Task PlatformFilter_OfAPlatformWhoseCancellationsHaveNoReason_ListsNoReason()
+    {
+        await SeedEndingDatasetAsync();
+
+        var report = await Service().GetAsync(_tenantId, Filter("custom", "2026-11-06", "2026-11-07", "Yemeksepeti"), Ct);
+
+        Assert.Equal(2, report.Summary.CancelledOrderCount);
+        Assert.Equal(0, report.Summary.CancellationReasonRecordedOrderCount);
+        Assert.Empty(report.CancellationReasons);
         AssertReconciles(report);
     }
 
@@ -706,11 +707,10 @@ public sealed class OrderReportSqlServerTests : IClassFixture<SqlServerTenantDat
         Assert.Equal(3, today.CancelledOrderCount);
         Assert.Equal(
             [
-                new Wasla.Application.Abstractions.Dashboard.DashboardResult.PlatformSummaryRow(FoodPlatform.TrendyolYemek, 2, 20m),
-                new Wasla.Application.Abstractions.Dashboard.DashboardResult.PlatformSummaryRow(FoodPlatform.GetirYemek, 1, 30m),
-                new Wasla.Application.Abstractions.Dashboard.DashboardResult.PlatformSummaryRow(FoodPlatform.Yemeksepeti, 1, 10m)
+                new Wasla.Application.Abstractions.Dashboard.DashboardResult.PlatformSummaryRow(FoodPlatform.Yemeksepeti, 2, 40m),
+                new Wasla.Application.Abstractions.Dashboard.DashboardResult.PlatformSummaryRow(FoodPlatform.TrendyolYemek, 2, 20m)
             ],
-            today.PlatformSummary.OrderBy(p => p.Count == 2 ? 0 : 1).ThenBy(p => p.Platform == FoodPlatform.GetirYemek ? 0 : 1));
+            today.PlatformSummary.OrderBy(p => p.Platform));
     }
 
     [Fact]
@@ -730,8 +730,8 @@ public sealed class OrderReportSqlServerTests : IClassFixture<SqlServerTenantDat
 
         var dto = Assert.IsType<OrderReportDto>(Assert.IsType<OkObjectResult>(result.Result).Value);
         Assert.Equal(new OrderReportFiguresDto(13, 190m, 1, 50m, 50m, 11, 0, 1, 0, 4, 3, 4, 2, 6), dto.Summary);
-        Assert.Equal([2, 2, 0], dto.Platforms.Select(p => p.Figures.KnownRejectedOrderCount));
-        Assert.Equal([3, 2, 1], dto.Platforms.Select(p => p.Figures.CancellationReasonMissingOrderCount));
+        Assert.Equal([2, 2], dto.Platforms.Select(p => p.Figures.KnownRejectedOrderCount));
+        Assert.Equal([3, 3], dto.Platforms.Select(p => p.Figures.CancellationReasonMissingOrderCount));
         Assert.All(dto.Platforms, p => Assert.Equal(p.Figures.CancelledOrderCount, p.Figures.KnownRejectedOrderCount + p.Figures.KnownCancelledOrderCount + p.Figures.UnknownOutcomeOrderCount));
         Assert.All(dto.Days, d => Assert.Equal(d.Figures.CancelledOrderCount, d.Figures.KnownRejectedOrderCount + d.Figures.KnownCancelledOrderCount + d.Figures.UnknownOutcomeOrderCount));
         Assert.Equal(

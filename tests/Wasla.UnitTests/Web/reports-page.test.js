@@ -86,7 +86,7 @@ test("a refused query is written back as submitted, so a section change cannot m
 
 test("choosing a filter replaces only that filter's repeated values", () => {
   const state = reports.readState("?preset=today&platform=1&platform=2");
-  assert.equal(reports.toQuery(reports.withChanges(state, { platform: "GetirYemek" })), "?preset=today&platform=GetirYemek");
+  assert.equal(reports.toQuery(reports.withChanges(state, { platform: "Yemeksepeti" })), "?preset=today&platform=Yemeksepeti");
   assert.equal(reports.toQuery(reports.withChanges(state, { section: "platforms" })), "?preset=today&platform=1&platform=2&section=platforms");
 });
 
@@ -198,8 +198,8 @@ function exportHarness(fetchImpl) {
 test("the export carries the filter only, never the section or comparison", () => {
   assert.equal(reports.exportQuery(reports.readState(""), "csv"), "?format=csv");
   assert.equal(
-    reports.exportQuery(reports.readState("?preset=custom&startDate=2026-10-01&endDate=2026-10-05&platform=GetirYemek&compare=1&section=platforms"), "xlsx"),
-    "?preset=custom&startDate=2026-10-01&endDate=2026-10-05&platform=GetirYemek&format=xlsx"
+    reports.exportQuery(reports.readState("?preset=custom&startDate=2026-10-01&endDate=2026-10-05&platform=Yemeksepeti&compare=1&section=platforms"), "xlsx"),
+    "?preset=custom&startDate=2026-10-01&endDate=2026-10-05&platform=Yemeksepeti&format=xlsx"
   );
 });
 

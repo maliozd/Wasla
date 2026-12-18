@@ -12,7 +12,6 @@ const MESSAGES = {
   syncStatusIssue: "[issue]",
   syncStatusIssueWithPlatforms: "[issue: {0}]",
   platformYemeksepeti: "[Yemeksepeti]",
-  platformGetirYemek: "[Getir]",
   platformTrendyolYemek: "[Trendyol]"
 };
 // As O.getMessage: an unknown key falls back to the generic error text.
@@ -126,8 +125,7 @@ test("mixed health: an issue that names only the affected platforms, never an ov
     lastSuccessfulSyncUtc: "2026-10-13T06:30:00Z",
     platforms: [
       { platform: "Yemeksepeti", state: "Live" },
-      { platform: "TrendyolYemek", state: "Issue" },
-      { platform: "GetirYemek", state: "SyncDisabled" }
+      { platform: "TrendyolYemek", state: "Issue" }
     ]
   });
 

@@ -34,9 +34,10 @@ public sealed class ReportCsvWriterTests
             ["Platform", "Orders", "Delivered", "In progress", "Cancelled or rejected", "Failed", "Other", "Cancellation or rejection rate",
              "Completed order value (TRY)", "Average completed order (TRY)", "All order value (TRY)"],
             platforms[0]);
-        Assert.Equal(["Trendyol GO", "5", "4", "0", "1", "0", "0", "0.2000", "1000.29", "250.07", "1120.29"], platforms[1]);
-        Assert.Equal(["Yemeksepeti", "4", "2", "1", "0", "0", "1", "0.0000", "410.20", "205.10", "475.70"], platforms[2]);
-        Assert.Equal(["GetirYemek", "2", "1", "0", "0", "1", "0", "0.0000", "1234.56", "1234.56", "1311.56"], platforms[3]);
+        // Most orders first.
+        Assert.Equal(["Yemeksepeti", "6", "3", "1", "0", "1", "1", "0.0000", "1644.76", "548.25", "1787.26"], platforms[1]);
+        Assert.Equal(["Trendyol GO", "5", "4", "0", "1", "0", "0", "0.2000", "1000.29", "250.07", "1120.29"], platforms[2]);
+        Assert.Equal(3, platforms.Count);
 
         // Every local day, oldest first; a day without orders has no rate and no average, never 0.
         var days = Section(records, "Daily");

@@ -20,7 +20,7 @@ Wasla.PrintBridge      Windows process; polls Web or API and prints locally
 
 CentralDb              tenant registry, admins, devices, signup
 Tenant DB (one each)   orders, users, connections, print jobs
-Providers              Trendyol GO, Yemeksepeti, Getir (see integrations)
+Providers              Trendyol GO, Yemeksepeti (see integrations)
 ```
 
 | Process | Role | Read next |

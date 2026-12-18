@@ -32,7 +32,7 @@ public sealed class IntegrationsConsumerTests
 
         var clients = provider.GetServices<IFoodPlatformClient>().ToList();
         Assert.Equal(
-            [ProviderPlatform.Yemeksepeti, ProviderPlatform.GetirYemek, ProviderPlatform.TrendyolYemek],
+            [ProviderPlatform.Yemeksepeti, ProviderPlatform.TrendyolYemek],
             clients.Select(c => c.Platform));
         Assert.All(clients, c => Assert.IsAssignableFrom<IMockFoodPlatformClient>(c));
         Assert.Null(provider.GetService<TrendyolRequestRateLimiter>());
@@ -168,7 +168,8 @@ public sealed class IntegrationsConsumerTests
 
         var clients = provider.GetServices<IFoodPlatformClient>().ToList();
         Assert.IsType<YemeksepetiFoodPlatformClient>(clients.Single(c => c.Platform == ProviderPlatform.Yemeksepeti));
-        Assert.IsAssignableFrom<IMockFoodPlatformClient>(clients.Single(c => c.Platform == ProviderPlatform.GetirYemek));
+        Assert.Equal(2, clients.Count);
+        Assert.DoesNotContain(clients, c => c is IMockFoodPlatformClient);
         var trendyol = Assert.IsType<TrendyolGoFoodPlatformClient>(clients.Single(c => c.Platform == ProviderPlatform.TrendyolYemek));
         Assert.NotNull(provider.GetService<TrendyolRequestRateLimiter>());
         Assert.IsType<TrendyolGoDeploymentApiRouter>(provider.GetRequiredService<ITrendyolGoApiRouter>());

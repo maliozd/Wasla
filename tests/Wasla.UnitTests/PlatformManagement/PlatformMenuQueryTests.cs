@@ -377,21 +377,21 @@ public sealed class PlatformMenuQueryTests : IDisposable
         sameIdElsewhere.Id = _connectionId;
         _databases.Seed(OtherTenant, db => db.PlatformConnections.Add(sameIdElsewhere));
         _menu.AddProduct("STORE-2", "201", PlatformSaleStatus.Active);
-        var getir = Connection(FoodPlatform.GetirYemek, storeId: "GY-1");
-        _databases.Seed(Tenant, db => db.PlatformConnections.Add(getir));
-        var getirMenu = new ScriptedMenuClient(ProviderPlatform.GetirYemek);
-        getirMenu.AddProduct("GY-1", "301", PlatformSaleStatus.Active);
-        var query = Query(menus: [_menu, getirMenu]);
+        var yemeksepeti = Connection(FoodPlatform.Yemeksepeti, storeId: "YS-1");
+        _databases.Seed(Tenant, db => db.PlatformConnections.Add(yemeksepeti));
+        var yemeksepetiMenu = new ScriptedMenuClient(ProviderPlatform.Yemeksepeti);
+        yemeksepetiMenu.AddProduct("YS-1", "301", PlatformSaleStatus.Active);
+        var query = Query(menus: [_menu, yemeksepetiMenu]);
 
         var tenantMenu = (await query.ReadMenuAsync(new PlatformMenuReadRequest(Tenant, _connectionId), Ct)).Menu!;
         var otherMenu = (await query.ReadMenuAsync(new PlatformMenuReadRequest(OtherTenant, _connectionId), Ct)).Menu!;
-        var getirRead = (await query.ReadMenuAsync(new PlatformMenuReadRequest(Tenant, getir.Id), Ct)).Menu!;
+        var yemeksepetiRead = (await query.ReadMenuAsync(new PlatformMenuReadRequest(Tenant, yemeksepeti.Id), Ct)).Menu!;
 
         Assert.Equal(2, _menu.Reads);
-        Assert.Equal(1, getirMenu.Reads);
+        Assert.Equal(1, yemeksepetiMenu.Reads);
         Assert.Equal(["101", "102"], tenantMenu.UnsectionedProducts.Select(p => p.Id));
         Assert.Equal(["201"], otherMenu.UnsectionedProducts.Select(p => p.Id));
-        Assert.Equal(["301"], getirRead.UnsectionedProducts.Select(p => p.Id));
+        Assert.Equal(["301"], yemeksepetiRead.UnsectionedProducts.Select(p => p.Id));
         Assert.False(otherMenu.FromCache);
         Assert.Equal(3, _cache.Count);
 
@@ -399,7 +399,7 @@ public sealed class PlatformMenuQueryTests : IDisposable
         Assert.Equal(["201"], (await query.ReadMenuAsync(new PlatformMenuReadRequest(OtherTenant, _connectionId), Ct)).Menu!.UnsectionedProducts.Select(p => p.Id));
         Assert.Equal(["101", "102"], (await query.ReadMenuAsync(new PlatformMenuReadRequest(Tenant, _connectionId), Ct)).Menu!.UnsectionedProducts.Select(p => p.Id));
         Assert.Equal(2, _menu.Reads);
-        Assert.Equal(1, getirMenu.Reads);
+        Assert.Equal(1, yemeksepetiMenu.Reads);
     }
 
     /// <summary>
@@ -414,16 +414,16 @@ public sealed class PlatformMenuQueryTests : IDisposable
         sameIdElsewhere.Id = _connectionId;
         _databases.Seed(OtherTenant, db => db.PlatformConnections.Add(sameIdElsewhere));
         _menu.AddProduct("STORE-2", "201", PlatformSaleStatus.Active);
-        var getir = Connection(FoodPlatform.GetirYemek, storeId: "GY-1");
-        _databases.Seed(Tenant, db => db.PlatformConnections.Add(getir));
-        var getirMenu = new ScriptedMenuClient(ProviderPlatform.GetirYemek);
+        var yemeksepeti = Connection(FoodPlatform.Yemeksepeti, storeId: "YS-1");
+        _databases.Seed(Tenant, db => db.PlatformConnections.Add(yemeksepeti));
+        var yemeksepetiMenu = new ScriptedMenuClient(ProviderPlatform.Yemeksepeti);
         var gate = Gate(true, [Tenant, OtherTenant], [Tenant, OtherTenant]);
-        var query = Query(gate, [_menu, getirMenu]);
-        var commands = Commands(gate, [_menu, getirMenu]);
+        var query = Query(gate, [_menu, yemeksepetiMenu]);
+        var commands = Commands(gate, [_menu, yemeksepetiMenu]);
 
         await ReadAllAsync();
         Assert.Equal(2, _menu.Reads);
-        Assert.Equal(1, getirMenu.Reads);
+        Assert.Equal(1, yemeksepetiMenu.Reads);
 
         // A product command: its own check read and read-back are provider reads too; count only the screen's.
         var product = await commands.SetProductSaleStatusAsync(
@@ -436,9 +436,9 @@ public sealed class PlatformMenuQueryTests : IDisposable
         Assert.Equal(PlatformTargetStatus.Passive, reread.UnsectionedProducts.Single(p => p.Id == "101").Status);
         // The other tenant's entry and the other connection's entry were not touched.
         Assert.True((await query.ReadMenuAsync(new PlatformMenuReadRequest(OtherTenant, _connectionId), Ct)).Menu!.FromCache);
-        Assert.True((await query.ReadMenuAsync(new PlatformMenuReadRequest(Tenant, getir.Id), Ct)).Menu!.FromCache);
+        Assert.True((await query.ReadMenuAsync(new PlatformMenuReadRequest(Tenant, yemeksepeti.Id), Ct)).Menu!.FromCache);
         Assert.Equal(afterCommand + 1, _menu.Reads);
-        Assert.Equal(1, getirMenu.Reads);
+        Assert.Equal(1, yemeksepetiMenu.Reads);
 
         // A branch command on the connection clears it as well.
         await commands.SetBranchStatusAsync(new PlatformBranchCommandRequest(Tenant, _connectionId, User, PlatformTargetStatus.Closed, "press-2"), Ct);
@@ -455,7 +455,7 @@ public sealed class PlatformMenuQueryTests : IDisposable
         {
             await query.ReadMenuAsync(new PlatformMenuReadRequest(Tenant, _connectionId), Ct);
             await query.ReadMenuAsync(new PlatformMenuReadRequest(OtherTenant, _connectionId), Ct);
-            await query.ReadMenuAsync(new PlatformMenuReadRequest(Tenant, getir.Id), Ct);
+            await query.ReadMenuAsync(new PlatformMenuReadRequest(Tenant, yemeksepeti.Id), Ct);
         }
     }
 

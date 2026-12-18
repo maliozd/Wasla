@@ -25,7 +25,6 @@
   --rpt-other: #5e6673;
   --rpt-ty: #c4700f;
   --rpt-ys: #b3123f;
-  --rpt-gy: #5d3ebc;
   --rpt-info: #356599;
   --rpt-info-soft: #e7edf4;
   --rpt-warning: #8a5a12;
@@ -67,7 +66,6 @@
   --rpt-other: #ABA195;
   --rpt-ty: #d07f2e;
   --rpt-ys: #d94b76;
-  --rpt-gy: #8f7ae6;
   --rpt-info: var(--color-info);
   --rpt-info-soft: var(--color-info-soft);
   --rpt-warning: var(--color-warning);
@@ -384,7 +382,6 @@ body.wasla-tenant.wasla-app.wasla-tenant-shell .wasla-reports :focus-visible {
 .rpt-fill--partial { background: var(--rpt-partial); outline: 1px dashed var(--rpt-partial-border); outline-offset: -1px; }
 .rpt-fill--ty { background: var(--rpt-ty); }
 .rpt-fill--ys { background: var(--rpt-ys); }
-.rpt-fill--gy { background: var(--rpt-gy); }
 .rpt-fill--known-rejected { background: var(--rpt-cancelled); }
 .rpt-fill--known-cancelled { background: var(--rpt-other); }
 .rpt-fill--unknown { background: var(--rpt-context); }
@@ -449,7 +446,6 @@ body.wasla-tenant.wasla-app.wasla-tenant-shell .wasla-reports .rpt-col:focus-vis
 .rpt-seg--cancelled { background: var(--rpt-cancelled); }
 .rpt-seg--ty { background: var(--rpt-ty); }
 .rpt-seg--ys { background: var(--rpt-ys); }
-.rpt-seg--gy { background: var(--rpt-gy); }
 .rpt-col__zero { position: absolute; bottom: 0.1rem; inset-inline: 0; text-align: center; font-size: 0.68rem; color: var(--wasla-text-secondary); }
 
 .rpt-chart__axis {

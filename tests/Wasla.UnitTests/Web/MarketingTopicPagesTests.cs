@@ -14,8 +14,8 @@ using Wasla.Web.Routing;
 namespace Wasla.UnitTests.Web;
 
 /// <summary>
-/// The integration and feature pages of the full marketing site (Trendyol GO Yemek, Yemeksepeti, order management,
-/// receipt printing), rendered by the real controllers, layout, partials and resources: closed while the full site is,
+/// The integration and feature pages of the full marketing site (Trendyol GO Yemek, Yemeksepeti, Tıkla Gelsin,
+/// Migros Yemek, order management, receipt printing), rendered by the real controllers, layout, partials and resources: closed while the full site is,
 /// published only on the marketing host, with their own title, description, canonical URL and breadcrumb in every
 /// culture, one H1, and calls to action that lead where the homepage's do. Also the marketing-host rule of the other
 /// pages of the full site (<c>/pos</c>, <c>/contact</c>, <c>/privacy-notice</c>).
@@ -31,6 +31,8 @@ public sealed partial class MarketingTopicPagesTests : IClassFixture<MarketingTo
     [
         (PublicSiteUrls.TrendyolGoIntegrationPath, "Marketing.TrendyolGoPage"),
         (PublicSiteUrls.YemeksepetiIntegrationPath, "Marketing.YemeksepetiPage"),
+        (PublicSiteUrls.TiklaGelsinIntegrationPath, "Marketing.TiklaGelsinPage"),
+        (PublicSiteUrls.MigrosYemekIntegrationPath, "Marketing.MigrosYemekPage"),
         (PublicSiteUrls.OrderManagementPath, "Marketing.OrderManagementPage"),
         (PublicSiteUrls.ReceiptPrintingPath, "Marketing.ReceiptPrintingPage")
     ];
@@ -242,19 +244,23 @@ public sealed partial class MarketingTopicPagesTests : IClassFixture<MarketingTo
         // The footer links each integration to its page; the homepage's platform section links each once more.
         Assert.Equal(2, home.Count(l => l == PublicSiteUrls.TrendyolGoIntegrationPath));
         Assert.Equal(2, home.Count(l => l == PublicSiteUrls.YemeksepetiIntegrationPath));
+        Assert.Equal(2, home.Count(l => l == PublicSiteUrls.TiklaGelsinIntegrationPath));
+        Assert.Equal(2, home.Count(l => l == PublicSiteUrls.MigrosYemekIntegrationPath));
     }
 
-    [Fact]
-    public async Task TheTrendyolGoAndYemeksepetiPages_LinkToEachOther()
+    [Theory]
+    [InlineData(PublicSiteUrls.TrendyolGoIntegrationPath, "Marketing.TrendyolGoPage", PublicSiteUrls.YemeksepetiIntegrationPath, "Marketing.YemeksepetiPage")]
+    [InlineData(PublicSiteUrls.TiklaGelsinIntegrationPath, "Marketing.TiklaGelsinPage", PublicSiteUrls.MigrosYemekIntegrationPath, "Marketing.MigrosYemekPage")]
+    public async Task TwoIntegrationPages_LinkToEachOther(string firstPath, string firstPrefix, string secondPath, string secondPrefix)
     {
         using var browser = _hosts.FullSite.NewBrowser();
 
-        var trendyol = await browser.GetAsync(PublicSiteUrls.TrendyolGoIntegrationPath);
-        var yemeksepeti = await browser.GetAsync(PublicSiteUrls.YemeksepetiIntegrationPath);
+        var first = await browser.GetAsync(firstPath);
+        var second = await browser.GetAsync(secondPath);
 
         // In the page's related links, not only in the shared footer.
-        Assert.Contains($"href=\"{PublicSiteUrls.YemeksepetiIntegrationPath}\">{Encoded(Text("tr-TR", "Marketing.YemeksepetiPage.Name"))}", trendyol.Body);
-        Assert.Contains($"href=\"{PublicSiteUrls.TrendyolGoIntegrationPath}\">{Encoded(Text("tr-TR", "Marketing.TrendyolGoPage.Name"))}", yemeksepeti.Body);
+        Assert.Contains($"href=\"{secondPath}\">{Encoded(Text("tr-TR", $"{secondPrefix}.Name"))}", first.Body);
+        Assert.Contains($"href=\"{firstPath}\">{Encoded(Text("tr-TR", $"{firstPrefix}.Name"))}", second.Body);
     }
 
     // --- The other pages of the full site -------------------------------------------------------------------
@@ -331,7 +337,8 @@ public sealed partial class MarketingTopicPagesTests : IClassFixture<MarketingTo
     {
         var keys = PageList.SelectMany(page => KeysWithPrefix(page.Prefix))
             .Concat(KeysWithPrefix("Marketing.Topic"))
-            .Concat(["Marketing.Home.TrendyolGoLink", "Marketing.Home.YemeksepetiLink", "Marketing.Home.OrderManagementLink", "Marketing.Home.ReceiptPrintingLink"])
+            .Concat(["Marketing.Home.TrendyolGoLink", "Marketing.Home.YemeksepetiLink", "Marketing.Home.TiklaGelsinLink", "Marketing.Home.MigrosYemekLink",
+                "Marketing.Home.OrderManagementLink", "Marketing.Home.ReceiptPrintingLink", "Marketing.Platform.TiklaGelsin"])
             .ToList();
         Assert.True(keys.Count > 80, $"Only {keys.Count} keys found.");
 

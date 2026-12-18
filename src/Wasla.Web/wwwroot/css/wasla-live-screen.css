@@ -593,14 +593,12 @@ body.wasla-orders-live-display .wasla-live-screen-page .wasla-live-display-heade
   padding: .1rem .4rem;
   font-size: .75rem;
 }
-.wasla-live-screen-page .wasla-live-board .platform-badge__icon,
-.wasla-live-screen-page .wasla-live-board .platform-badge--getiryemek .platform-badge__icon {
+.wasla-live-screen-page .wasla-live-board .platform-badge__icon {
   height: 14px;
   width: auto;
   max-width: none;
   object-fit: contain;
 }
-.wasla-live-screen-page .wasla-live-board .platform-badge--getiryemek.platform-badge .platform-badge__icon-wrap { padding: 1px 5px; }
 .wasla-live-screen-page .wasla-live-board .wasla-live-screen-card[data-live-layout="board"] .wasla-live-card__head .wasla-dash-status {
   flex: 0 1 auto;
   min-width: 0;
@@ -1613,10 +1611,6 @@ html[dir="rtl"] .wasla-live-screen-page .wasla-live-board .wasla-live-screen-car
   width: auto;
   max-width: none;
   object-fit: contain;
-}
-
-.wasla-order-detail-modal .wasla-live-detail__head .platform-badge--getiryemek .platform-badge__icon-wrap {
-  padding: 1px 5px;
 }
 
 .wasla-order-detail-modal .wasla-live-detail__head .wasla-dash-status {

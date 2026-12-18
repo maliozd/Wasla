@@ -8,6 +8,5 @@ namespace Wasla.Integrations.Platform;
 public enum ProviderPlatform
 {
     Yemeksepeti = 1,
-    GetirYemek = 2,
     TrendyolYemek = 3
 }

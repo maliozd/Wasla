@@ -106,7 +106,6 @@
   --wm-danger: #b4232c;
   --wm-danger-soft: #f6e2e1;
   --wm-danger-line: rgba(180, 35, 44, 0.32);
-  --wm-getir: #5d3ebc;
   --wm-font-display: "Bricolage Grotesque", "Figtree", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --wm-font-body: "Figtree", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --wm-font-ui: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
@@ -966,16 +965,9 @@
   max-inline-size: 100%;
 }
 
-.wm-platform--getir {
-  justify-content: flex-start;
-}
-
-.wm-platform--getir img {
-  box-sizing: content-box;
-  block-size: 10px;
-  padding: 2px 5px;
-  border-radius: 4px;
-  background: var(--wm-getir);
+/* The Migros Yemek mark is two stacked lines; at the 12px of the one-line marks it is unreadable. */
+.wm-platform--migros img {
+  block-size: 16px;
 }
 
 .wm-platform__name {
@@ -1354,6 +1346,21 @@
   display: block;
   max-inline-size: 76%;
   block-size: auto;
+}
+
+/* A platform named in text where no approved logo exists yet (Tıkla Gelsin): plates and the homepage logo grid. */
+.wm-wordmark {
+  color: var(--wm-ink);
+  font-family: var(--wm-font-display);
+  font-size: 0.8125rem;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+
+.wm-platforms__logos .wm-wordmark {
+  font-size: clamp(1.25rem, 0.9rem + 1.2vw, 1.75rem);
 }
 
 /* ---------- Homepage hero (Hero A, photo-led) ---------- */

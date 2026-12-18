@@ -147,9 +147,9 @@ static OrderReport Known(DateTime now, TimeZoneInfo zone)
         (FoodPlatform.TrendyolYemek, OrderStatus.Cancelled, first, 1, 120m),
         (FoodPlatform.Yemeksepeti, OrderStatus.Delivered, first, 2, 410.20m),
         (FoodPlatform.Yemeksepeti, OrderStatus.New, first, 1, 55.50m),
-        (FoodPlatform.GetirYemek, OrderStatus.Failed, first, 1, 77m),
+        (FoodPlatform.Yemeksepeti, OrderStatus.Failed, first, 1, 77m),
         (FoodPlatform.TrendyolYemek, OrderStatus.Delivered, third, 1, 99.99m),
-        (FoodPlatform.GetirYemek, OrderStatus.Delivered, third, 1, 1234.56m),
+        (FoodPlatform.Yemeksepeti, OrderStatus.Delivered, third, 1, 1234.56m),
         (FoodPlatform.Yemeksepeti, (OrderStatus)1, third, 1, 10m)
     ]);
 }
@@ -166,7 +166,7 @@ static OrderReport Long(DateTime now, TimeZoneInfo zone)
         var day = start.AddDays(i);
         groups.Add((FoodPlatform.TrendyolYemek, OrderStatus.Delivered, day, 10 + i % 7, 2_150.40m + i));
         groups.Add((FoodPlatform.Yemeksepeti, OrderStatus.Delivered, day, 6 + i % 5, 1_310.25m + i));
-        groups.Add((FoodPlatform.GetirYemek, OrderStatus.Cancelled, day, 1 + i % 3, 95m));
+        groups.Add((FoodPlatform.TrendyolYemek, OrderStatus.Cancelled, day, 1 + i % 3, 95m));
     }
 
     return Build(Filter(start.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), end.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), now, zone), now, groups);

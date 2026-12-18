@@ -62,7 +62,7 @@ public sealed class MockStoreMenuClientTests
         await Assert.ThrowsAsync<ArgumentException>(() =>
             client.ReadBranchAsync(Connection(platform: ProviderPlatform.Yemeksepeti), Ct));
         await Assert.ThrowsAsync<ArgumentException>(() =>
-            client.SetBranchStatusAsync(Connection(platform: ProviderPlatform.GetirYemek), PlatformBranchStatus.Closed, Ct));
+            client.SetBranchStatusAsync(Connection(platform: ProviderPlatform.Yemeksepeti), PlatformBranchStatus.Closed, Ct));
     }
 
     [Fact]

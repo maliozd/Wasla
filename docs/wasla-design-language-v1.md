@@ -84,7 +84,7 @@ Status color is semantic, not decorative. Use family intent first; freeze exact 
 
 Exact status and text-on-surface pairs **must pass WCAG contrast verification** before being frozen in implementation. This document locks the families and brand hexes; it does not freeze every derived hover/disabled pair.
 
-Platform colors (Trendyol, Yemeksepeti, Getir, and any future platform) remain confined to **platform identity badges and logos**. They must not define the general product theme, page chrome, buttons, or navigation.
+Platform colors (Trendyol, Yemeksepeti, and any future platform) remain confined to **platform identity badges and logos**. They must not define the general product theme, page chrome, buttons, or navigation.
 
 ---
 
