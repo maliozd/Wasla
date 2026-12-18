@@ -47,7 +47,7 @@ Section `TrendyolGoMealWebhookPilot`, read by Wasla.Web, Wasla.Api, Wasla.Worker
 | `HeaderName` | The header the integrator sends its secret in (default `X-Wasla-Webhook-Key`) |
 | `SecretSha256` | SHA-256 of the header secret as 64 hex digits. The secret itself is never configured or stored by Wasla |
 | `MaxBodyBytes` | Largest body accepted (default 262144) |
-| `ReceiverBaseUrl` | The public receiver URL the integrator is registered with: exactly `https://<host>/api/webhooks/trendyol-go/meal` |
+| `ReceiverBaseUrl` | The public receiver URL the integrator is registered with: exactly `https://api.wasla.tr/webhooks/trendyol-go/meal` |
 | `ProviderApiBaseUrl` | The Trendyol GO API the pilot's connection alone uses: exactly `https://stageapi.tgoapis.com`. See [Provider API routing](#provider-api-routing) |
 
 When `Enabled` is true, Web, Api and Worker refuse to start unless every value is present and valid:
@@ -150,7 +150,7 @@ Every integrator action requires `ProviderApiBaseUrl` to be exactly the stage AP
 
 The pilot runs on the existing Wasla deployment, not beside it. Read-only facts of that deployment that the pilot depends on (checked 2026-10-27; see [../operations/linux-vds-runbook.md](../operations/linux-vds-runbook.md)):
 
-- **Api exposure.** Wasla.Api listens on loopback only. Nginx publishes Wasla.Web on every Wasla host and has no location for the Api, so `/api/webhooks/trendyol-go/meal/...` reaches Wasla.Web today and answers 404. Receiving webhooks needs one Nginx location that forwards exactly that path prefix to the Api, with a body limit just above `MaxBodyBytes`.
+- **Api exposure.** Wasla.Api listens on loopback. The [webhook site](../operations/linux-vds-runbook.md#provider-webhook-site) forwards `https://api.wasla.tr/webhooks/trendyol-go/meal/{eventType}` to `/api/webhooks/trendyol-go/meal/{eventType}` in Wasla.Api. The public and internal routes have distinct roles. Confirm the certificate and registration before enabling delivery.
 - **Provider API.** The deployment's `Platform__TrendyolGo__BaseUrl` is the production Trendyol GO API, and `wasla-preflight` refuses any other value. That stays as it is: only the pilot's connection uses the stage API, through `TrendyolGoMealWebhookPilot__ProviderApiBaseUrl` ([Provider API routing](#provider-api-routing)).
 - **Tenant.** The pilot needs its own tenant and one Trendyol GO connection for the stage seller. It cannot share a restaurant's tenant (one connection per platform), and a restaurant's tenant would show stage test orders on its Live Screen.
 - **Schema.** The pilot adds the tenant migration `AddProviderWebhookEvents`. The deployment's processes refuse to start until every tenant database has it (`migration-status --require-current`).

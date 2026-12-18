@@ -24,7 +24,7 @@ public sealed class TrendyolGoMealWebhookPilotOptionsTests
         ["TrendyolGoMealWebhookPilot:SellerId"] = "107385",
         ["TrendyolGoMealWebhookPilot:StoreId"] = "1331",
         ["TrendyolGoMealWebhookPilot:SecretSha256"] = new string('a', 64),
-        ["TrendyolGoMealWebhookPilot:ReceiverBaseUrl"] = "https://app.wasla.example/api/webhooks/trendyol-go/meal",
+        ["TrendyolGoMealWebhookPilot:ReceiverBaseUrl"] = "https://app.wasla.example/webhooks/trendyol-go/meal",
         ["TrendyolGoMealWebhookPilot:ProviderApiBaseUrl"] = "https://stageapi.tgoapis.com",
         ["Platform:TrendyolGo:BaseUrl"] = "https://api.tgoapis.com"
     };
@@ -179,10 +179,10 @@ public sealed class TrendyolGoMealWebhookPilotOptionsTests
     [InlineData("TrendyolGoMealWebhookPilot:ProviderApiBaseUrl", "https://u:p@stageapi.tgoapis.com", "stageapi.tgoapis.com")]
     [InlineData("TrendyolGoMealWebhookPilot:ProviderApiBaseUrl", "https://stageapi.tgoapis.com:8443", "stageapi.tgoapis.com")]
     [InlineData("TrendyolGoMealWebhookPilot:ReceiverBaseUrl", null, "ReceiverBaseUrl")]
-    [InlineData("TrendyolGoMealWebhookPilot:ReceiverBaseUrl", "http://app.wasla.example/api/webhooks/trendyol-go/meal", "ReceiverBaseUrl")]
-    [InlineData("TrendyolGoMealWebhookPilot:ReceiverBaseUrl", "https://app.wasla.example/api/webhooks/trendyol-go/meal#f", "ReceiverBaseUrl")]
-    [InlineData("TrendyolGoMealWebhookPilot:ReceiverBaseUrl", "https://app.wasla.example/api/webhooks/trendyol-go/meal?key=1", "ReceiverBaseUrl")]
-    [InlineData("TrendyolGoMealWebhookPilot:ReceiverBaseUrl", "https://u@app.wasla.example/api/webhooks/trendyol-go/meal", "ReceiverBaseUrl")]
+    [InlineData("TrendyolGoMealWebhookPilot:ReceiverBaseUrl", "http://app.wasla.example/webhooks/trendyol-go/meal", "ReceiverBaseUrl")]
+    [InlineData("TrendyolGoMealWebhookPilot:ReceiverBaseUrl", "https://app.wasla.example/webhooks/trendyol-go/meal#f", "ReceiverBaseUrl")]
+    [InlineData("TrendyolGoMealWebhookPilot:ReceiverBaseUrl", "https://app.wasla.example/webhooks/trendyol-go/meal?key=1", "ReceiverBaseUrl")]
+    [InlineData("TrendyolGoMealWebhookPilot:ReceiverBaseUrl", "https://u@app.wasla.example/webhooks/trendyol-go/meal", "ReceiverBaseUrl")]
     [InlineData("TrendyolGoMealWebhookPilot:ReceiverBaseUrl", "https://app.wasla.example/hooks", "ReceiverBaseUrl")]
     public void EnabledButIncompleteAmbiguousOrNotStage_IsRefused(string key, string? value, string named)
     {

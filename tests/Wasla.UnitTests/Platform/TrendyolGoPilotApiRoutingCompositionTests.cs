@@ -239,7 +239,7 @@ public sealed class TrendyolGoPilotApiRoutingCompositionTests
                 ["TrendyolGoMealWebhookPilot:SellerId"] = PilotSeller,
                 ["TrendyolGoMealWebhookPilot:StoreId"] = PilotStore,
                 ["TrendyolGoMealWebhookPilot:SecretSha256"] = new string('a', 64),
-                ["TrendyolGoMealWebhookPilot:ReceiverBaseUrl"] = "https://wasla.example/api/webhooks/trendyol-go/meal",
+                ["TrendyolGoMealWebhookPilot:ReceiverBaseUrl"] = "https://wasla.example/webhooks/trendyol-go/meal",
                 ["TrendyolGoMealWebhookPilot:ProviderApiBaseUrl"] = "https://" + Stage
             })
             .Build();

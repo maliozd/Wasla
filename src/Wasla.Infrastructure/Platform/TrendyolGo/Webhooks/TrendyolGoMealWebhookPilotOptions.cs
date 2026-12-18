@@ -50,7 +50,7 @@ public sealed class TrendyolGoMealWebhookPilotOptions
 
     /// <summary>
     /// The public receiver URL registered with the integrator, exactly
-    /// <c>https://&lt;host&gt;/api/webhooks/trendyol-go/meal</c> (see <see cref="TrendyolGoMealIntegratorExpectation"/>).
+    /// <c>https://&lt;host&gt;/webhooks/trendyol-go/meal</c> (see <see cref="TrendyolGoMealIntegratorExpectation"/>).
     /// The operator CLI creates the integrator with it and refuses to enable one registered with anything else.
     /// </summary>
     public string? ReceiverBaseUrl { get; set; }

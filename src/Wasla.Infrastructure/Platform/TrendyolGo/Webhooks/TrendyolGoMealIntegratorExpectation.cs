@@ -14,16 +14,16 @@ public static class TrendyolGoMealIntegratorExpectation
     public const string StageApiBaseUrl = "https://" + TrendyolGoMealWebhookPilotOptions.StageApiHost;
 
     /// <summary>The receiver's path on the Wasla host; each event type is posted to it plus <c>/{eventType}</c>.</summary>
-    public const string ReceiverPath = "/api/webhooks/trendyol-go/meal";
+    public const string ReceiverPath = "/webhooks/trendyol-go/meal";
 
     /// <summary>The webhook timeout registered with Trendyol GO, in milliseconds (the documented range is 10 to 5000).</summary>
     public const int WebhookTimeoutMs = 5000;
 
     // Trendyol GO requires a fully qualified HTTPS host and a base URL shorter than 100 characters. The receiver URL is
-    // exactly https://<dns-name>/api/webhooks/trendyol-go/meal: no user info, port, query or fragment can match.
+    // exactly https://<dns-name>/webhooks/trendyol-go/meal: no user info, port, query or fragment can match.
     private const int MaxReceiverBaseUrlLength = 99;
     private static readonly Regex ReceiverBaseUrlPattern = new(
-        @"^https://(?<host>(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.)+[A-Za-z]{2,63})/api/webhooks/trendyol-go/meal/?$",
+        @"^https://(?<host>(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.)+[A-Za-z]{2,63})" + Regex.Escape(ReceiverPath) + "/?\\z",
         RegexOptions.CultureInvariant);
 
     /// <summary>Whether <paramref name="value"/> is exactly the stage API's base URL (one trailing slash allowed).</summary>
@@ -38,7 +38,7 @@ public static class TrendyolGoMealIntegratorExpectation
         && IsStageApiBaseUrl(baseAddress.OriginalString);
 
     /// <summary>
-    /// The canonical receiver base URL (<c>https://host/api/webhooks/trendyol-go/meal</c>, host in lower case), or null
+    /// The canonical receiver base URL (<c>https://host/webhooks/trendyol-go/meal</c>, host in lower case), or null
     /// when <paramref name="value"/> is not exactly that shape.
     /// </summary>
     public static string? CanonicalReceiverBaseUrl(string? value)

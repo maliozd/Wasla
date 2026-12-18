@@ -14,7 +14,7 @@ namespace Wasla.UnitTests.Platform;
 public sealed class TrendyolGoMealIntegratorExpectationTests
 {
     private const string Seller = "107385";
-    private const string Receiver = "https://app.wasla.example/api/webhooks/trendyol-go/meal";
+    private const string Receiver = "https://app.wasla.example/webhooks/trendyol-go/meal";
     private const string Token = "fake-integrator-token";
     private const string Name = "WaslaMealPilot";
 
@@ -45,27 +45,29 @@ public sealed class TrendyolGoMealIntegratorExpectationTests
     }
 
     [Theory]
-    [InlineData("https://app.wasla.example/api/webhooks/trendyol-go/meal", Receiver)]
-    [InlineData("https://app.wasla.example/api/webhooks/trendyol-go/meal/", Receiver)]
-    [InlineData("https://APP.Wasla.Example/api/webhooks/trendyol-go/meal", Receiver)]
-    [InlineData("https://hooks.app.wasla.example/api/webhooks/trendyol-go/meal", "https://hooks.app.wasla.example/api/webhooks/trendyol-go/meal")]
-    [InlineData("http://app.wasla.example/api/webhooks/trendyol-go/meal", null)]
-    [InlineData("https://app.wasla.example/api/webhooks/trendyol-go/meal#created", null)]
-    [InlineData("https://app.wasla.example/api/webhooks/trendyol-go/meal/#", null)]
-    [InlineData("https://app.wasla.example/api/webhooks/trendyol-go/meal?key=1", null)]
-    [InlineData("https://app.wasla.example/api/webhooks/trendyol-go/meal/?", null)]
-    [InlineData("https://user@app.wasla.example/api/webhooks/trendyol-go/meal", null)]
-    [InlineData("https://user:pass@app.wasla.example/api/webhooks/trendyol-go/meal", null)]
-    [InlineData("https://app.wasla.example:8443/api/webhooks/trendyol-go/meal", null)]
-    [InlineData("https://app.wasla.example:443/api/webhooks/trendyol-go/meal", null)]
-    [InlineData("https://203.0.113.10/api/webhooks/trendyol-go/meal", null)]
-    [InlineData("https://localhost/api/webhooks/trendyol-go/meal", null)]
-    [InlineData("https://app.wasla.example/api/webhooks/trendyol-go/Meal", null)]
-    [InlineData("https://app.wasla.example/api/webhooks/trendyol-go/meal/created", null)]
-    [InlineData("https://app.wasla.example/x/../api/webhooks/trendyol-go/meal", null)]
-    [InlineData("https://app.wasla.example/api/webhooks/trendyol-go/meal//", null)]
-    [InlineData("https://app.wasla.example/api/webhooks/trendyol-go/meal ", null)]
-    [InlineData("app.wasla.example/api/webhooks/trendyol-go/meal", null)]
+    [InlineData("https://app.wasla.example/webhooks/trendyol-go/meal", Receiver)]
+    [InlineData("https://app.wasla.example/webhooks/trendyol-go/meal/", Receiver)]
+    [InlineData("https://APP.Wasla.Example/webhooks/trendyol-go/meal", Receiver)]
+    [InlineData("https://hooks.app.wasla.example/webhooks/trendyol-go/meal", "https://hooks.app.wasla.example/webhooks/trendyol-go/meal")]
+    [InlineData("https://api.wasla.tr/webhooks/trendyol-go/meal", "https://api.wasla.tr/webhooks/trendyol-go/meal")]
+    [InlineData("https://api.wasla.tr/api/webhooks/trendyol-go/meal", null)]
+    [InlineData("http://app.wasla.example/webhooks/trendyol-go/meal", null)]
+    [InlineData("https://app.wasla.example/webhooks/trendyol-go/meal#created", null)]
+    [InlineData("https://app.wasla.example/webhooks/trendyol-go/meal/#", null)]
+    [InlineData("https://app.wasla.example/webhooks/trendyol-go/meal?key=1", null)]
+    [InlineData("https://app.wasla.example/webhooks/trendyol-go/meal/?", null)]
+    [InlineData("https://user@app.wasla.example/webhooks/trendyol-go/meal", null)]
+    [InlineData("https://user:pass@app.wasla.example/webhooks/trendyol-go/meal", null)]
+    [InlineData("https://app.wasla.example:8443/webhooks/trendyol-go/meal", null)]
+    [InlineData("https://app.wasla.example:443/webhooks/trendyol-go/meal", null)]
+    [InlineData("https://203.0.113.10/webhooks/trendyol-go/meal", null)]
+    [InlineData("https://localhost/webhooks/trendyol-go/meal", null)]
+    [InlineData("https://app.wasla.example/webhooks/trendyol-go/Meal", null)]
+    [InlineData("https://app.wasla.example/webhooks/trendyol-go/meal/created", null)]
+    [InlineData("https://app.wasla.example/x/../webhooks/trendyol-go/meal", null)]
+    [InlineData("https://app.wasla.example/webhooks/trendyol-go/meal//", null)]
+    [InlineData("https://app.wasla.example/webhooks/trendyol-go/meal ", null)]
+    [InlineData("app.wasla.example/webhooks/trendyol-go/meal", null)]
     [InlineData("", null)]
     [InlineData(null, null)]
     public void ReceiverUrl_MustBeExactlyHttpsHostPlusTheReceiverPath(string? value, string? canonical)
@@ -76,8 +78,8 @@ public sealed class TrendyolGoMealIntegratorExpectationTests
     [Fact]
     public void ReceiverUrl_MustStayUnderTheProvidersHundredCharacters()
     {
-        var host = new string('a', 60) + ".wasla.example";
-        var url = $"https://{host}/api/webhooks/trendyol-go/meal";
+        var host = new string('a', 63) + ".wasla.example";
+        var url = $"https://{host}/webhooks/trendyol-go/meal";
         Assert.True(url.Length >= 100);
 
         Assert.Null(TrendyolGoMealIntegratorExpectation.CanonicalReceiverBaseUrl(url));
@@ -91,12 +93,12 @@ public sealed class TrendyolGoMealIntegratorExpectationTests
 
     public static TheoryData<string, string> RegistrationsThatDiffer => new()
     {
-        { """{ "httpConfigs": { "baseUrl": "https://other.wasla.example/api/webhooks/trendyol-go/meal", "timeout": 5000 } }""", "is not the configured receiver" },
-        { """{ "httpConfigs": { "baseUrl": "https://app.wasla.example/api/webhooks/trendyol-go/meal#x", "timeout": 5000 } }""", "without user info, port, query or fragment" },
-        { """{ "httpConfigs": { "baseUrl": "https://app.wasla.example/api/webhooks/trendyol-go/meal?k=v", "timeout": 5000 } }""", "without user info, port, query or fragment" },
-        { """{ "httpConfigs": { "baseUrl": "https://u:p@app.wasla.example/api/webhooks/trendyol-go/meal", "timeout": 5000 } }""", "without user info, port, query or fragment" },
+        { """{ "httpConfigs": { "baseUrl": "https://other.wasla.example/webhooks/trendyol-go/meal", "timeout": 5000 } }""", "is not the configured receiver" },
+        { """{ "httpConfigs": { "baseUrl": "https://app.wasla.example/webhooks/trendyol-go/meal#x", "timeout": 5000 } }""", "without user info, port, query or fragment" },
+        { """{ "httpConfigs": { "baseUrl": "https://app.wasla.example/webhooks/trendyol-go/meal?k=v", "timeout": 5000 } }""", "without user info, port, query or fragment" },
+        { """{ "httpConfigs": { "baseUrl": "https://u:p@app.wasla.example/webhooks/trendyol-go/meal", "timeout": 5000 } }""", "without user info, port, query or fragment" },
         { """{ "httpConfigs": { "baseUrl": null, "timeout": 5000 } }""", "(none)" },
-        { """{ "httpConfigs": { "baseUrl": "https://app.wasla.example/api/webhooks/trendyol-go/meal", "timeout": 3000 } }""", "timeout is 3000" },
+        { """{ "httpConfigs": { "baseUrl": "https://app.wasla.example/webhooks/trendyol-go/meal", "timeout": 3000 } }""", "timeout is 3000" },
         { """{ "sellerIds": [107385, 107386] }""", "exactly the configured seller" },
         { """{ "sellerIds": [999999] }""", "exactly the configured seller" },
         { """{ "sellerIds": [] }""", "exactly the configured seller" },
