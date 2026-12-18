@@ -4222,6 +4222,128 @@ body.wasla-tenant.wasla-app .wasla-settings-page .wasla-settings-choice__input:f
   line-height: 1.0625rem;
 }
 
+/* The name and the password: the row's form opens under its text, fields 420 px wide (security states 2756:1658). */
+.wasla-account-edit {
+  flex-wrap: wrap;
+  row-gap: 1.25rem;
+}
+
+.wasla-account-edit.is-open .wasla-account-edit__closed-only {
+  display: none;
+}
+
+.wasla-account-form {
+  display: flex;
+  flex: 1 0 100%;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1rem;
+  min-width: 0;
+}
+
+.wasla-account-form[hidden] {
+  display: none;
+}
+
+.wasla-account-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  width: 100%;
+  max-width: 26.25rem;
+}
+
+.wasla-account-field__label {
+  margin: 0;
+  color: var(--wasla-text);
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.25rem;
+}
+
+/* A text field like the choice lists: the strong edge on the raised surface, also in the night palette. */
+body.wasla-tenant.wasla-app .wasla-settings-page .form-control.wasla-account-input {
+  min-height: 2.75rem;
+  padding: 0.625rem 0.875rem;
+  border: 1px solid var(--wasla-border-strong);
+  border-radius: 0.5rem;
+  background-color: var(--wasla-surface-elevated);
+  color: var(--wasla-text);
+  font-size: 0.9375rem;
+  line-height: 1.375rem;
+  box-shadow: none;
+}
+
+body.wasla-tenant.wasla-app .wasla-settings-page .form-control.wasla-account-input:focus {
+  border-color: var(--wasla-accent);
+  outline: 2px solid var(--wasla-accent-hover);
+  outline-offset: 2px;
+  box-shadow: none;
+}
+
+body.wasla-tenant.wasla-app .wasla-settings-page .form-control.wasla-account-input[aria-invalid="true"] {
+  border-color: var(--wasla-danger);
+}
+
+/* "Show" sits inside the password field, at its end. */
+.wasla-account-password {
+  position: relative;
+}
+
+body.wasla-tenant.wasla-app .wasla-settings-page .form-control.wasla-account-password__input {
+  padding-inline-end: 5.5rem;
+}
+
+.wasla-account-password__toggle {
+  position: absolute;
+  inset-block: 0.25rem;
+  inset-inline-end: 0.25rem;
+  display: inline-flex;
+  align-items: center;
+  padding: 0 0.75rem;
+  border: 0;
+  border-radius: 0.375rem;
+  background: transparent;
+  color: var(--wasla-accent-hover);
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.25rem;
+}
+
+.wasla-account-password__toggle:hover {
+  background: var(--wasla-surface-muted);
+}
+
+.wasla-account-password__toggle:focus-visible {
+  outline: 2px solid var(--wasla-accent-hover);
+  outline-offset: 0;
+}
+
+.wasla-account-field__error,
+.wasla-account-form__error {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.375rem;
+}
+
+.wasla-account-field__error[hidden],
+.wasla-account-form__error[hidden] {
+  display: none;
+}
+
+.wasla-account-field__error .bi,
+.wasla-account-form__error .bi {
+  flex: 0 0 auto;
+  font-size: 0.8125rem;
+  line-height: 1.0625rem;
+}
+
+.wasla-account-form__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
 /* Phones and tablets: a strip of section links under the top bar, kept in view while the page scrolls. */
 .wasla-settings-sections {
   display: none;
