@@ -56,6 +56,19 @@ public sealed class AuthControllerPasswordResetTests
         Assert.True(AuthenticationRateLimitPolicies.IsTenantScoped(AuthenticationRateLimitPolicies.TenantForgotPassword));
     }
 
+    [Fact]
+    public void ResetPasswordPost_HasAntiforgery_AndTheTenantResetPasswordLimit()
+    {
+        var method = typeof(AuthController).GetMethod(nameof(AuthController.ResetPassword), [typeof(ResetPasswordViewModel), typeof(CancellationToken)]);
+
+        Assert.NotNull(method);
+        Assert.Contains(method!.GetCustomAttributes(false), a => a is ValidateAntiForgeryTokenAttribute);
+        // WAS-296: the per-tenant and client-network policy; ResetPasswordRateLimitTests covers what it does.
+        var attribute = Assert.Single(method.GetCustomAttributes(false).OfType<AuthenticationRateLimitAttribute>());
+        Assert.Equal(AuthenticationRateLimitPolicies.TenantResetPassword, attribute.Policy);
+        Assert.True(AuthenticationRateLimitPolicies.IsTenantScoped(AuthenticationRateLimitPolicies.TenantResetPassword));
+    }
+
     // WAS-99: the page queues the request and answers with the confirmation; the reset service (account lookup, token,
     // email) is not called during the request. The rendered pages of every account state are compared in
     // ForgotPasswordEnumerationTests.

@@ -104,8 +104,8 @@ builder.Services.AddRateLimiter(options =>
             }));
 });
 
-// Tenant and Central Admin login attempts and failures, and tenant forgot-password requests, per tenant and client
-// network (AuthenticationRateLimiting section), and the account cooldown (AuthenticationBackoff section).
+// Tenant and Central Admin login attempts and failures, and tenant forgot-password and reset-password requests, per
+// tenant and client network (AuthenticationRateLimiting section), and the account cooldown (AuthenticationBackoff section).
 builder.Services.AddWaslaWebAuthenticationRateLimiting(builder.Configuration);
 
 // X-Forwarded-For / X-Forwarded-Proto only from the proxies listed under TrustedProxies.
