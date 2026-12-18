@@ -12,7 +12,10 @@ public enum CredentialAttemptResult
     /// <summary>The password was verified.</summary>
     Succeeded = 1,
 
-    /// <summary>No password was checked, because the account was in its cooldown (<see cref="Wasla.Application.Abstractions.Auth.IAccountAuthenticationBackoff"/>).</summary>
+    /// <summary>
+    /// No password was checked: the account was in its cooldown (<see cref="Wasla.Application.Abstractions.Auth.IAccountAuthenticationBackoff"/>),
+    /// or a password change was refused for its new password before the current one was checked.
+    /// </summary>
     NotChecked = 2
 }
 
