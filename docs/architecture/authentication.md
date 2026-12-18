@@ -111,13 +111,24 @@ Every request that presents `.Wasla.TenantAuth` to Wasla.Web or Wasla.Api is che
 
 A rejected session is anonymous for that request. On Web, protected pages redirect to `/auth/login` on the same host (no `ReturnUrl` from another host is followed, see [Where a tenant user goes after signing in](#where-a-tenant-user-goes-after-signing-in)), and the login page itself renders, so there is no redirect loop. On the API, a protected endpoint answers 401 without a redirect; the rejected cookie is deleted on that host as well.
 
-Which changes end existing sessions: `AppUsers.SecurityStamp` is replaced whenever a user's role, active state or password changes (user management, the Web password reset and `reset-password --scope tenant`). Deleting a user or deactivating them also fails the check directly. A name-only edit keeps the stamp. A role change is not refreshed into the cookie: the old session is rejected and the user signs in again with the new role. A reactivated user's old cookie stays rejected, because deactivation already replaced the stamp; they sign in again with their password. An Owner who changes their own password on the Users page is signed out on the next request. Logout ends only the logged-out session (see [Tenant login sessions and logout](#tenant-login-sessions-and-logout)); there is no "log out everywhere".
+Which changes end existing sessions: `AppUsers.SecurityStamp` is replaced whenever a user's role, active state or password changes (user management, the user's own password change in Account settings, the Web password reset and `reset-password --scope tenant`). Deleting a user or deactivating them also fails the check directly. A name-only edit keeps the stamp. A user who changes their own name in Account settings gets the request's cookie re-issued with the new name claim and nothing else changed (same session, stamp, lifetime and persistence), so the sidebar shows it at once; their other browsers show it after their next sign-in. A user who changes their own password in Account settings is signed out in that browser at once and sent to the login page; see [Own name and password](#own-name-and-password-account-settings). A role change is not refreshed into the cookie: the old session is rejected and the user signs in again with the new role. A reactivated user's old cookie stays rejected, because deactivation already replaced the stamp; they sign in again with their password. An Owner who changes their own password on the Users page is signed out on the next request. Logout ends only the logged-out session (see [Tenant login sessions and logout](#tenant-login-sessions-and-logout)); there is no "log out everywhere".
 
 Cost and timing: one query per authenticated tenant request, through the existing per-tenant `ITenantDbContextFactory`: a primary-key read of `AppUsers` (active flag, role, stamp) with two primary-key existence checks on `TenantSessions` for the cookie's session and user. Nothing is cached and nothing is written, so a change or a logout applies from the next request. Sliding renewal is decided by the cookie handler before validation; it is deferred and only a session that has just passed validation is re-issued. Web's logout itself (`POST /auth/logout`) never renews (see [When logout cannot complete](#when-logout-cannot-complete)).
 
 Deployment: the `AddAppUserSecurityStamp` tenant migration gives every existing user a new stamp. Cookies issued before it carry no stamp, so every tenant user signs in again once after the release. A tenant database without the column fails closed (see [../operations/deployment.md](../operations/deployment.md#release-order-migrate-every-database-first)). The `AddTenantSessions` migration (WAS-114) has the same effect for cookies without a session id; see [Tenant login sessions and logout](#tenant-login-sessions-and-logout).
 
 Wasla.Api runs the same check on the same cookie (WAS-94). It has no endpoint that issues a tenant cookie, so the only tenant sessions it can see are Web sessions; see [When a Web session reaches the API](#when-a-web-session-reaches-the-api).
+
+### Own name and password (Account settings)
+
+**Source:** `ITenantOwnAccountService` (`src/Wasla.Application/Abstractions/Auth/`), `TenantOwnAccountService` (`src/Wasla.Infrastructure/Services/`), `AccountSettingsController` (`ChangeName`, `ChangePassword`), `TenantSessionDisplayName` (`src/Wasla.Web/Security/`). Added in WAS-301.
+
+The signed-in user changes their own full name and their own password in the Profile and Security sections of Account settings (`POST /settings/account/name`, `POST /settings/account/password`, antiforgery token required). The account is always the session's user (`TenantUserActor` from the validated session), never one named by the request, and the role and active state are never changed. The service takes any role; the page itself is still the Owner's (`CanManageTenantSettings`), and opening it to every role is a later step of WAS-301.
+
+- **One conditional update.** Each change is a single `UPDATE` of the user's own row that applies only while the user is active with the session's security stamp; a password change also requires the password hash that was verified to still be the stored one. A session that ended, or a password changed by another request, between the check and the write changes nothing (`SessionNotCurrent`): the browser is signed out and sent to `/auth/login`. No transaction is held across the bcrypt work.
+- **Name.** Trimmed, 1–200 characters (`TenantOwnAccount.MaxFullNameLength`, the `AppUsers.FullName` column). The stamp is kept.
+- **Password.** The form needs the current password and the new one twice. The new password is checked against `IPasswordPolicy` before the current one is verified, so a refused new password says nothing about the current one and uses no failure of either limit. A right current password stores the new hash and a new security stamp, which ends every session of the user, this one included: the browser is signed out, its cookie deleted, and the login page shows `Settings.Password.Changed`. A wrong current password, a refused form and a limit show the page again with the password form open and the error at its field; the passwords are never sent back.
+- **Limits.** As at the login: the per-network limit `auth-tenant-password-change` ([Credential rate limiting](#credential-rate-limiting)) and the [account backoff](#account-backoff) of the tenant account (the resolved tenant and the session's email). The backoff is the login's own account, because both check the same password: wrong current passwords cool the login down too, and the reverse. Over either limit the page answers `429` with `Retry-After` and `Settings.Password.TooManyAttempts` in the form; nothing is checked or changed, and the session is kept.
 
 ### Tenant login sessions and logout
 
@@ -242,6 +253,7 @@ Every endpoint that accepts a password has two protections: a limit per client n
 | Web `POST /auth/login` | `auth-tenant-login` | Resolved tenant + client network | 60 attempts per 5 minutes, at most 10 of them failed |
 | Web `POST /admin/login` | `auth-central-admin-login` | Client network (on any host) | 20 attempts per 5 minutes, at most 5 of them failed |
 | Api `POST /api/auth/validate` | `auth-api-credential-validation` | Resolved tenant + client network | 60 attempts per 5 minutes, at most 10 of them failed |
+| Web `POST /settings/account/password` (the user's own password change, WAS-301) | `auth-tenant-password-change` | Resolved tenant + client network | 20 attempts per 5 minutes, at most 5 of them failed |
 
 The same mechanism and configuration section also limit anonymous signup, per client network ([tenancy.md](tenancy.md#signup-abuse-limits), [signup-registration.md](signup-registration.md#limits)):
 
@@ -270,7 +282,7 @@ Partition keys are never sent to the client or logged.
 **Where it runs.**
 
 - *Api:* `ApiCredentialAttemptLimitMiddleware` for endpoints marked `[ApiCredentialAttemptLimit]`, placed after tenant resolution and before Print Bridge device authentication, session revalidation and authorization (where the ASP.NET Core rate-limiting middleware was before WAS-99). A rejected request reaches no controller, its JSON body is not read, and no tenant database is opened, even when it carries a session cookie. The action reports a successful check to it.
-- *Web:* an MVC action filter (`[CredentialAttemptLimit]`) on the two login POST actions. It runs after antiforgery validation and model binding and before the action, so a rejected attempt performs no database read and no password verification. A POST with a missing or invalid antiforgery token is still answered `400` first and does not use an attempt. The forgot-password, signup, contact and pilot actions use `[AuthenticationRateLimit]`.
+- *Web:* an MVC action filter (`[CredentialAttemptLimit]`) on the two login POST actions and the own password change of Account settings. It runs after antiforgery validation and model binding and before the action, so a rejected attempt performs no database read and no password verification. A POST with a missing or invalid antiforgery token is still answered `400` first and does not use an attempt. The forgot-password, signup, contact and pilot actions use `[AuthenticationRateLimit]`.
 
 **Responses over the limit.**
 
@@ -289,7 +301,8 @@ Below the limit nothing changes: Web redirects after a successful login and show
 "AuthenticationRateLimiting": {
   "TenantLogin": { "PermitLimit": 60, "FailureLimit": 10, "Window": "00:05:00" },
   "CentralAdminLogin": { "PermitLimit": 20, "FailureLimit": 5, "Window": "00:05:00" },
-  "ApiCredentialValidation": { "PermitLimit": 60, "FailureLimit": 10, "Window": "00:05:00" }
+  "ApiCredentialValidation": { "PermitLimit": 60, "FailureLimit": 10, "Window": "00:05:00" },
+  "TenantPasswordChange": { "PermitLimit": 20, "FailureLimit": 5, "Window": "00:05:00" }
 }
 ```
 
@@ -310,7 +323,7 @@ Why these defaults: 10 failures per 5 minutes allows at most 120 password guesse
 
 ### Account backoff
 
-**Sources:** `IAccountAuthenticationBackoff` (`src/Wasla.Application/Abstractions/Auth/`); `CentralDbAccountAuthenticationBackoff`, `AccountAuthenticationBackoffOptions` and `AuthenticationBackoffCleanup` (`src/Wasla.Infrastructure/Security/RateLimiting/`); the CentralDb tables of migration `AddAuthenticationBackoff`. Called by the tenant and Central Admin login actions and by `POST /api/auth/validate`. Added in WAS-99.
+**Sources:** `IAccountAuthenticationBackoff` (`src/Wasla.Application/Abstractions/Auth/`); `CentralDbAccountAuthenticationBackoff`, `AccountAuthenticationBackoffOptions` and `AuthenticationBackoffCleanup` (`src/Wasla.Infrastructure/Security/RateLimiting/`); the CentralDb tables of migration `AddAuthenticationBackoff`. Called by the tenant and Central Admin login actions, by `POST /api/auth/validate` and by the own password change of Account settings (WAS-301, the tenant login's account). Added in WAS-99.
 
 **The account** is the tenant `TenantResolutionMiddleware` resolved from the host (or Central Admin) and the submitted email, trimmed and upper-cased. It never comes from a tenant id in the body. Web tenant login and the Api credential check use the same account for the same tenant and email, on every instance. An email that belongs to no user, to an inactive user or to a user who typed the wrong password is counted in exactly the same way, so the cooldown says nothing about the account's state.
 
