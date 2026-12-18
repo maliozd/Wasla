@@ -1389,6 +1389,21 @@
   <data name="Orders.RejectReason.TrendyolYemek.627" xml:space="preserve">
     <value>Путаница в заказе</value>
   </data>
+  <data name="Orders.RejectReason.Yemeksepeti.1" xml:space="preserve">
+    <value>Ресторан закрыт</value>
+  </data>
+  <data name="Orders.RejectReason.Yemeksepeti.2" xml:space="preserve">
+    <value>Товар недоступен</value>
+  </data>
+  <data name="Orders.RejectReason.Yemeksepeti.3" xml:space="preserve">
+    <value>Ресторан перегружен</value>
+  </data>
+  <data name="Orders.RejectReason.Yemeksepeti.4" xml:space="preserve">
+    <value>Техническая проблема</value>
+  </data>
+  <data name="Orders.RejectReason.Yemeksepeti.5" xml:space="preserve">
+    <value>Ошибка в меню или цене</value>
+  </data>
   <data name="Orders.RejectReasonRequired" xml:space="preserve">
     <value>Выберите причину, чтобы отклонить заказ.</value>
   </data>

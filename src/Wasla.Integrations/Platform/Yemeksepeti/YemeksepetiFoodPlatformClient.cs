@@ -4,7 +4,6 @@ using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Net;
-using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Security.Cryptography;
 using System.Text;
@@ -18,24 +17,28 @@ using Wasla.Integrations.Diagnostics;
 namespace Wasla.Integrations.Platform.Yemeksepeti;
 
 /// <summary>
-/// Uses Yemeksepeti Partner Picking Orders API.
-/// Authenticates via OAuth2 client_credentials and fetches vendor orders.
-/// Lifecycle fulfillment endpoints (accept/reject/ship/deliver) are not yet implemented.
+/// Yemeksepeti restaurants through the Delivery Hero POS Integration Middleware, Direct flow (WAS-306). Orders are
+/// pushed to Wasla (the plugin endpoints in Wasla.Api), so there is nothing to poll: <see cref="FetchOrdersAsync"/>
+/// returns no orders and makes no request. Accept and reject are status updates sent to the callback address the
+/// middleware put into each order, authenticated with a bearer token from the middleware login. The connection's two
+/// credentials are the plugin username and password. Marking an order ready, shipped or delivered is not implemented.
 /// </summary>
 public sealed class YemeksepetiFoodPlatformClient : IFoodPlatformClient
 {
-    /// <summary>
-    /// Defensive cap. Fifty pages at the default page size of 20 cover 1,000 orders
-    /// in the one-hour fetch window.
-    /// </summary>
-    internal const int MaxFetchPages = 50;
-
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
-        PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower,
         PropertyNameCaseInsensitive = true,
         DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull
     };
+
+    /// <summary>
+    /// The middleware refuses an acceptance time less than 2 minutes after the request; a time from the order that is
+    /// closer than this is replaced by <see cref="DefaultAcceptanceLead"/>.
+    /// </summary>
+    internal static readonly TimeSpan MinimumAcceptanceLead = TimeSpan.FromMinutes(3);
+
+    /// <summary>The acceptance time used when the order carries no usable one: the "meaningful default" of the contract.</summary>
+    internal static readonly TimeSpan DefaultAcceptanceLead = TimeSpan.FromMinutes(20);
 
     private readonly HttpClient _httpClient;
     private readonly YemeksepetiOptions _options;
@@ -46,15 +49,15 @@ public sealed class YemeksepetiFoodPlatformClient : IFoodPlatformClient
     /// Upper bound on cached tokens. Once no acquisition is in progress, the cache holds only entries with a token and
     /// at most this many. While acquisitions run, each one adds at most one entry on top. A failed or cancelled
     /// acquisition leaves no entry. Expired entries are pruned whenever a token is acquired. Past this bound a new
-    /// token is used for its own fetch only and is not cached.
+    /// token is used for its own request only and is not cached.
     /// </summary>
     internal const int MaxCachedTokens = 4096;
 
-    // Tokens are valid for ~2 hours; we refresh 5 minutes early to avoid expiry during a request.
+    // Refreshed 5 minutes before it expires, so a token never runs out during a request.
     private static readonly TimeSpan TokenRefreshMargin = TimeSpan.FromMinutes(5);
 
     // This client is a process-wide singleton shared by every tenant, so a cached token is bound to the platform
-    // connection, the token endpoint and the exact credentials that obtained it (see TokenCacheKey). The key is an
+    // connection, the login endpoint and the exact credentials that obtained it (see TokenCacheKey). The key is an
     // HMAC under a random per-instance key: it holds no credential text and is useless outside this process.
     private readonly ConcurrentDictionary<string, TokenSlot> _tokenCache = new(StringComparer.Ordinal);
     private readonly byte[] _tokenCacheKeySecret = RandomNumberGenerator.GetBytes(32);
@@ -79,255 +82,152 @@ public sealed class YemeksepetiFoodPlatformClient : IFoodPlatformClient
 
     public ProviderPlatform Platform => ProviderPlatform.Yemeksepeti;
 
-    /// <summary>
-    /// Not checkpointed yet: every fetch still asks for the last hour and ignores the sync window.
-    /// </summary>
+    /// <summary>Orders are pushed, never fetched.</summary>
     public TimeSpan? MaxFetchWindow => null;
 
-    // ── Credential resolution ─────────────────────────────────────────────────
+    // ── Orders ────────────────────────────────────────────────────────────────
 
     /// <summary>
-    /// Connection field mapping for Yemeksepeti:
-    ///   SupplierId  → chainId  (required)
-    ///   StoreId     → vendorId (required; falls back to SupplierId if not set)
-    ///   Credentials ApiKey    → OAuth2 clientId
-    ///   Credentials ApiSecret → OAuth2 clientSecret
+    /// The middleware pushes every order to the plugin endpoint; there is no order list to poll in the Direct flow. No
+    /// request is made and no credential is resolved.
     /// </summary>
-    private static (string ChainId, string VendorId) ResolveIds(ProviderConnectionContext connection)
+    public Task<IReadOnlyCollection<ExternalOrderDto>> FetchOrdersAsync(
+        ProviderConnectionContext connection, OrderFetchWindow window, CancellationToken ct) =>
+        Task.FromResult<IReadOnlyCollection<ExternalOrderDto>>(Array.Empty<ExternalOrderDto>());
+
+    /// <summary>Not usable for this provider: accepting needs the order's callback address, which only the stored order holds.</summary>
+    public Task AcceptOrderAsync(ProviderConnectionContext connection, string externalOrderId, int preparationMinutes, CancellationToken ct) =>
+        throw new NotSupportedException("Yemeksepeti orders are accepted with their stored order (callback address and times).");
+
+    /// <summary>
+    /// Sends <c>order_accepted</c> to the order's <c>callbackUrls.orderAcceptedUrl</c>. The acceptance time is the one the
+    /// order states for its type (pickup time for pickup, expected delivery time otherwise) when it is at least
+    /// <see cref="MinimumAcceptanceLead"/> away; otherwise now plus the preparation time, or <see cref="DefaultAcceptanceLead"/>.
+    /// </summary>
+    public async Task AcceptOrderAsync(
+        ProviderConnectionContext connection, ProviderOrderReference order, int preparationMinutes, CancellationToken ct)
     {
-        var chainId = connection.SupplierId?.Trim();
-        if (string.IsNullOrWhiteSpace(chainId))
-            throw new InvalidOperationException(
-                $"Yemeksepeti requires SupplierId (chainId) on PlatformConnection {connection.ConnectionId}. Set it in the admin panel.");
-
-        var vendorId = !string.IsNullOrWhiteSpace(connection.StoreId)
-            ? connection.StoreId.Trim()
-            : chainId;
-
-        return (chainId, vendorId);
+        var stored = StoredOrder.Parse(order);
+        var url = CallbackAddress(stored.AcceptedUrl, "orderAcceptedUrl", order);
+        var body = new StatusUpdate
+        {
+            Status = "order_accepted",
+            AcceptanceTime = AcceptanceTime(stored, preparationMinutes).ToString("yyyy-MM-dd'T'HH:mm:ss.fff'Z'", CultureInfo.InvariantCulture)
+        };
+        await SendStatusAsync(connection, url, body, "AcceptOrder", ct);
     }
 
-    // ── Fetch orders ──────────────────────────────────────────────────────────
-
-    public async Task<IReadOnlyCollection<ExternalOrderDto>> FetchOrdersAsync(
-        ProviderConnectionContext connection, OrderFetchWindow window, CancellationToken ct)
+    /// <summary>
+    /// Sends <c>order_rejected</c> with the reason's Delivery Hero code to the order's <c>callbackUrls.orderRejectedUrl</c>.
+    /// A missing reason, or one Wasla does not offer, fails before any request.
+    /// </summary>
+    public async Task RejectOrderAsync(ProviderConnectionContext connection, ProviderOrderReference order, int? reasonId, CancellationToken ct)
     {
-        var (chainId, vendorId) = ResolveIds(connection);
+        if (reasonId is not { } id || ProviderRejectReasons.YemeksepetiReasonCode(id) is not { } code)
+            throw new ArgumentException("A Yemeksepeti reject needs one of the documented reasons.", nameof(reasonId));
 
-        // Resolved once per fetch: the token request and the token cache key use the same pair.
+        var stored = StoredOrder.Parse(order);
+        var url = CallbackAddress(stored.RejectedUrl, "orderRejectedUrl", order);
+        await SendStatusAsync(connection, url, new StatusUpdate { Status = "order_rejected", Reason = code }, "RejectOrder", ct);
+    }
+
+    public Task MarkInvoicedAsync(ProviderConnectionContext connection, string externalOrderId, CancellationToken ct)
+        => throw new NotSupportedException("Yemeksepeti preparation-completed is not implemented (WAS-284).");
+
+    public Task MarkShippedAsync(ProviderConnectionContext connection, string externalOrderId, CancellationToken ct)
+        => throw new NotSupportedException("Yemeksepeti MarkShipped is not implemented.");
+
+    public Task MarkDeliveredAsync(ProviderConnectionContext connection, string externalOrderId, CancellationToken ct)
+        => throw new NotSupportedException("Yemeksepeti MarkDelivered is not implemented.");
+
+    private DateTimeOffset AcceptanceTime(StoredOrder order, int preparationMinutes)
+    {
+        var now = _time.GetUtcNow();
+        if (order.StatedTime is { } stated && stated >= now + MinimumAcceptanceLead)
+            return stated.ToUniversalTime();
+        var lead = preparationMinutes > 0 ? TimeSpan.FromMinutes(preparationMinutes) : DefaultAcceptanceLead;
+        return (now + (lead < MinimumAcceptanceLead ? MinimumAcceptanceLead : lead)).ToUniversalTime();
+    }
+
+    /// <summary>
+    /// The callback address, only when it is an absolute https address on the configured middleware host. The bearer
+    /// token is never sent anywhere else, whatever an order payload says.
+    /// </summary>
+    private Uri CallbackAddress(string? value, string field, ProviderOrderReference order)
+    {
+        var middleware = _httpClient.BaseAddress
+            ?? throw new InvalidOperationException("The Yemeksepeti middleware base address is not configured.");
+        if (string.IsNullOrWhiteSpace(value)
+            || !Uri.TryCreate(value, UriKind.Absolute, out var url)
+            || url.Scheme != Uri.UriSchemeHttps
+            || !string.IsNullOrEmpty(url.UserInfo)
+            || !string.Equals(url.IdnHost, middleware.IdnHost, StringComparison.OrdinalIgnoreCase)
+            || url.Port != middleware.Port)
+        {
+            throw new InvalidOperationException(
+                $"The stored Yemeksepeti order {order.ExternalOrderId} has no {field} on the configured middleware host.");
+        }
+
+        return url;
+    }
+
+    private async Task SendStatusAsync(
+        ProviderConnectionContext connection, Uri url, StatusUpdate body, string operation, CancellationToken ct)
+    {
         var credentials = await connection.Credentials.GetCredentialsAsync(ct);
-        var clientId = credentials.ApiKey;
-        var clientSecret = credentials.ApiSecret;
-
-        if (string.IsNullOrWhiteSpace(clientId) || string.IsNullOrWhiteSpace(clientSecret))
+        var username = credentials.ApiKey;
+        var password = credentials.ApiSecret;
+        if (string.IsNullOrWhiteSpace(username) || string.IsNullOrWhiteSpace(password))
             throw new InvalidOperationException(
-                $"Yemeksepeti credentials (clientId/clientSecret) are missing for PlatformConnection {connection.ConnectionId}.");
+                $"Yemeksepeti plugin credentials (username/password) are missing for PlatformConnection {connection.ConnectionId}.");
 
-        var cacheKey = TokenCacheKey(connection.ConnectionId, clientId, clientSecret);
-        var token = await GetOrRefreshTokenAsync(connection.ConnectionId, cacheKey, clientId, clientSecret, ct);
-        try
+        var cacheKey = TokenCacheKey(connection.ConnectionId, username, password);
+        var token = await GetOrRefreshTokenAsync(connection.ConnectionId, cacheKey, username, password, ct);
+
+        using var request = new HttpRequestMessage(HttpMethod.Post, url)
         {
-            return await FetchOrdersWithTokenAsync(chainId, vendorId, token.AccessToken, ct);
-        }
-        catch (ProviderRequestException ex) when (ex.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
-        {
-            // A rejected token is not reused: the next attempt (including a sync retry) asks for a new one.
-            EvictToken(cacheKey, token);
-            _logger.LogInformation(
-                "Yemeksepeti token rejected; cached token discarded. ConnectionId={ConnectionId} StatusCode={StatusCode}",
-                connection.ConnectionId,
-                (int)ex.StatusCode);
-            throw;
-        }
-    }
-
-    private async Task<IReadOnlyCollection<ExternalOrderDto>> FetchOrdersWithTokenAsync(
-        string chainId, string vendorId, string token, CancellationToken ct)
-    {
-        var pageSize = _options.DefaultPageSize;
-        if (pageSize <= 0)
-            throw new InvalidOperationException("Yemeksepeti DefaultPageSize must be positive.");
-
-        var now = DateTimeOffset.UtcNow;
-        // TODO: Honor the checkpointed OrderFetchWindow (set MaxFetchWindow) once the Partner API range limits are confirmed; for now use a safe 1-hour lookback.
-        var startTime = now.AddHours(-1).ToUnixTimeMilliseconds();
-        var endTime = now.ToUnixTimeMilliseconds();
-
-        _logger.LogDebug(
-            "Yemeksepeti fetch started. ChainId={ChainId} VendorId={VendorId} StartTime={Start} EndTime={End} PageSize={PageSize}",
-            chainId, vendorId, startTime, endTime, pageSize);
-
-        var collected = new List<ExternalOrderDto>();
-        var seenOrders = new Dictionary<string, string>(StringComparer.Ordinal);
-        int? previousTotalPages = null;
-        var pagesFetched = 0;
-        var swAll = Stopwatch.StartNew();
-
-        for (var pageIndex = 0; pageIndex < MaxFetchPages; pageIndex++)
-        {
-            ct.ThrowIfCancellationRequested();
-            var page = await FetchOrderPageAsync(chainId, vendorId, token, startTime, endTime, pageSize, pageIndex, ct);
-            pagesFetched++;
-
-            if (page.TotalPages is < 0 || page.TotalCount is < 0 || page.Page is < 0)
-                throw PaginationFault("invalid pagination metadata", pagesFetched, collected.Count, page.TotalPages);
-
-            if (page.Page is int echoedPage && echoedPage != pageIndex)
-                throw PaginationFault("response page did not advance", pagesFetched, collected.Count, page.TotalPages);
-
-            var data = page.Data ?? [];
-            _logger.LogDebug(
-                "Provider page fetched. Provider={Provider} Operation={Operation} Page={Page} PageCount={PageCount} PageSize={PageSize} ReportedTotalPages={ReportedTotalPages}",
-                "Yemeksepeti",
-                "FetchOrders",
-                pageIndex,
-                data.Count,
-                pageSize,
-                page.TotalPages);
-
-            if (data.Count == 0)
-            {
-                if (ClaimsFurtherPages(page.TotalPages, previousTotalPages, pageIndex))
-                    throw PaginationFault("empty page while more pages were reported", pagesFetched, collected.Count, page.TotalPages ?? previousTotalPages);
-
-                break;
-            }
-
-            AddOrders(data, collected, seenOrders, pagesFetched);
-
-            if (!HasAnotherPage(page.TotalPages, pageIndex, data.Count, pageSize))
-                break;
-
-            if (pageIndex + 1 >= MaxFetchPages)
-                throw PaginationFault("page cap reached while more pages were reported", pagesFetched, collected.Count, page.TotalPages ?? previousTotalPages);
-
-            previousTotalPages = page.TotalPages ?? previousTotalPages;
-        }
-
-        swAll.Stop();
-        _logger.LogDebug(
-            "Yemeksepeti fetch completed. ChainId={ChainId} VendorId={VendorId} PagesFetched={PagesFetched} OrdersFetched={OrdersFetched} Count={Count} ElapsedMs={ElapsedMs}",
-            chainId, vendorId, pagesFetched, collected.Count, collected.Count, swAll.ElapsedMilliseconds);
-
-        return collected;
-    }
-
-    private async Task<YemeksepetiOrdersResponse> FetchOrderPageAsync(
-        string chainId,
-        string vendorId,
-        string token,
-        long startTime,
-        long endTime,
-        int pageSize,
-        int pageIndex,
-        CancellationToken ct)
-    {
-        // TODO: Confirm exact orders endpoint path with Yemeksepeti Partner API docs.
-        // Documented shape: GET /v2/chains/{chainId}/vendors/{vendorId}/orders
-        var path = $"/v2/chains/{Uri.EscapeDataString(chainId)}/vendors/{Uri.EscapeDataString(vendorId)}/orders" +
-                   $"?start_time={startTime}&end_time={endTime}&page_size={pageSize}&page={pageIndex}";
-
-        using var req = new HttpRequestMessage(HttpMethod.Get, path);
-        req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+            Content = JsonContent.Create(body, options: JsonOptions)
+        };
+        request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", token.AccessToken);
 
         var sw = Stopwatch.StartNew();
-        using var resp = await _httpClient.SendAsync(req, ct);
+        using var response = await _httpClient.SendAsync(request, ct);
         sw.Stop();
+        if (response.IsSuccessStatusCode)
+            return;
 
-        if (!resp.IsSuccessStatusCode)
-            throw LogProviderFailure("Yemeksepeti", "FetchOrders", (int)resp.StatusCode, sw.ElapsedMilliseconds);
-
-        await using var stream = await resp.Content.ReadAsStreamAsync(ct);
-        return await JsonSerializer.DeserializeAsync<YemeksepetiOrdersResponse>(stream, JsonOptions, ct)
-            ?? new YemeksepetiOrdersResponse();
-    }
-
-    private void AddOrders(
-        List<YemeksepetiOrder> data,
-        List<ExternalOrderDto> collected,
-        Dictionary<string, string> seenOrders,
-        int pagesFetched)
-    {
-        foreach (var order in data)
+        if (response.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
         {
-            var dto = MapToExternalOrderDto(order);
-            if (string.IsNullOrWhiteSpace(dto.ExternalOrderId))
-            {
-                collected.Add(dto);
-                continue;
-            }
-
-            var signature = string.Join(
-                '\u001f',
-                dto.ExternalStatus,
-                dto.Total.ToString(System.Globalization.CultureInfo.InvariantCulture),
-                dto.CustomerNote,
-                dto.Items.Count);
-            if (seenOrders.TryGetValue(dto.ExternalOrderId, out var existing))
-            {
-                if (!string.Equals(existing, signature, StringComparison.Ordinal))
-                    throw PaginationFault("conflicting duplicate order", pagesFetched, collected.Count, null);
-
-                _logger.LogDebug(
-                    "Duplicate order skipped. Provider={Provider} Operation={Operation} ExternalOrderId={ExternalOrderId}",
-                    "Yemeksepeti",
-                    "FetchOrders",
-                    dto.ExternalOrderId);
-                continue;
-            }
-
-            seenOrders[dto.ExternalOrderId] = signature;
-            collected.Add(dto);
+            // A rejected token is not reused: the next action asks for a new one.
+            EvictToken(cacheKey, token);
         }
-    }
 
-    private static bool HasAnotherPage(int? totalPages, int pageIndex, int count, int pageSize)
-    {
-        if (totalPages is > 0)
-            return pageIndex + 1 < totalPages.Value;
-
-        return count >= pageSize;
-    }
-
-    private static bool ClaimsFurtherPages(int? totalPages, int? previousTotalPages, int pageIndex)
-    {
-        if (totalPages is > 0)
-            return pageIndex + 1 < totalPages.Value;
-
-        return previousTotalPages is > 0 && pageIndex + 1 < previousTotalPages.Value;
-    }
-
-    private InvalidOperationException PaginationFault(string reason, int pagesFetched, int ordersFetched, int? reportedTotalPages)
-    {
         _logger.LogWarning(
-            "Provider pagination failed. Provider={Provider} Operation={Operation} Reason={Reason} PagesFetched={PagesFetched} OrdersFetched={OrdersFetched} ReportedTotalPages={ReportedTotalPages}",
+            "Provider request failed. Provider={Provider} Operation={Operation} StatusCode={StatusCode} ElapsedMs={ElapsedMs} ConnectionId={ConnectionId}",
             "Yemeksepeti",
-            "FetchOrders",
-            reason,
-            pagesFetched,
-            ordersFetched,
-            reportedTotalPages);
-        return new InvalidOperationException(
-            $"Yemeksepeti FetchOrders pagination failed: {reason}. PagesFetched={pagesFetched}.");
+            operation,
+            (int)response.StatusCode,
+            sw.ElapsedMilliseconds,
+            connection.ConnectionId);
+        throw new ProviderRequestException("Yemeksepeti", operation, (int)response.StatusCode);
     }
 
     // ── Token handling ────────────────────────────────────────────────────────
 
     /// <summary>
-    /// Isolation key of a cached token: HMAC-SHA256 over the platform connection id, the token endpoint, the client id
-    /// and the client secret, each length-prefixed so no two different tuples encode the same input.
-    /// A token is therefore reused only by the connection that obtained it, and only while it presents the same
-    /// credentials to the same endpoint. Another connection, a rotated secret or the same client id with another
-    /// secret gets its own entry and its own token request.
+    /// Isolation key of a cached token: HMAC-SHA256 over the platform connection id, the login endpoint, the username
+    /// and the password, each length-prefixed so no two different tuples encode the same input. A token is therefore
+    /// reused only by the connection that obtained it, and only while it presents the same credentials to the same
+    /// endpoint.
     /// </summary>
-    private string TokenCacheKey(Guid connectionId, string clientId, string clientSecret)
+    private string TokenCacheKey(Guid connectionId, string username, string password)
     {
         using var hmac = IncrementalHash.CreateHMAC(HashAlgorithmName.SHA256, _tokenCacheKeySecret);
         AppendField(hmac, connectionId.ToString("N"));
         AppendField(hmac, _httpClient.BaseAddress?.AbsoluteUri ?? string.Empty);
         AppendField(hmac, _options.TokenPath);
-        AppendField(hmac, clientId);
-        AppendField(hmac, clientSecret);
+        AppendField(hmac, username);
+        AppendField(hmac, password);
         return Convert.ToHexString(hmac.GetHashAndReset());
     }
 
@@ -341,7 +241,7 @@ public sealed class YemeksepetiFoodPlatformClient : IFoodPlatformClient
     }
 
     private async Task<CachedToken> GetOrRefreshTokenAsync(
-        Guid connectionId, string cacheKey, string clientId, string clientSecret, CancellationToken ct)
+        Guid connectionId, string cacheKey, string username, string password, CancellationToken ct)
     {
         var slot = EnterSlot(cacheKey);
         try
@@ -349,16 +249,16 @@ public sealed class YemeksepetiFoodPlatformClient : IFoodPlatformClient
             if (TryGetReusable(slot, out var cached))
                 return cached;
 
-            // One token request per key at a time: concurrent fetches of the same connection wait for it instead of
-            // each asking the provider. Different keys never wait for each other. A wait cancelled here never
-            // acquired the gate, so it must not release it.
+            // One login per key at a time: concurrent actions of the same connection wait for it instead of each
+            // logging in. Different keys never wait for each other. A wait cancelled here never acquired the gate, so
+            // it must not release it.
             await slot.Gate.WaitAsync(ct);
             try
             {
                 if (TryGetReusable(slot, out cached))
                     return cached;
 
-                var token = await RequestTokenAsync(connectionId, clientId, clientSecret, ct);
+                var token = await RequestTokenAsync(connectionId, username, password, ct);
                 slot.Token = token;
                 PruneTokenCache();
                 if (_tokenCache.Count > MaxCachedTokens)
@@ -366,7 +266,7 @@ public sealed class YemeksepetiFoodPlatformClient : IFoodPlatformClient
                     // Not kept: the slot is retired when its last user leaves, unless a later owner caches a token.
                     slot.Invalidate(token);
                     _logger.LogWarning(
-                        "Yemeksepeti token cache is full; the token is used for this fetch only. ConnectionId={ConnectionId} MaxCachedTokens={MaxCachedTokens}",
+                        "Yemeksepeti token cache is full; the token is used for this request only. ConnectionId={ConnectionId} MaxCachedTokens={MaxCachedTokens}",
                         connectionId,
                         MaxCachedTokens);
                 }
@@ -422,7 +322,6 @@ public sealed class YemeksepetiFoodPlatformClient : IFoodPlatformClient
         _tokenCache.TryRemove(new KeyValuePair<string, TokenSlot>(cacheKey, slot));
     }
 
-    // Refresh 5 minutes before expiry to avoid race at boundary.
     private bool TryGetReusable(TokenSlot slot, [NotNullWhen(true)] out CachedToken? token)
     {
         token = slot.Token;
@@ -457,14 +356,14 @@ public sealed class YemeksepetiFoodPlatformClient : IFoodPlatformClient
         }
     }
 
-    private async Task<CachedToken> RequestTokenAsync(
-        Guid connectionId, string clientId, string clientSecret, CancellationToken ct)
+    /// <summary>The middleware login: form fields <c>username</c>, <c>password</c> and <c>grant_type=client_credentials</c>.</summary>
+    private async Task<CachedToken> RequestTokenAsync(Guid connectionId, string username, string password, CancellationToken ct)
     {
         var form = new Dictionary<string, string>
         {
-            ["grant_type"]    = "client_credentials",
-            ["client_id"]     = clientId,
-            ["client_secret"] = clientSecret
+            ["username"] = username,
+            ["password"] = password,
+            ["grant_type"] = "client_credentials"
         };
 
         using var req = new HttpRequestMessage(HttpMethod.Post, _options.TokenPath)
@@ -489,13 +388,13 @@ public sealed class YemeksepetiFoodPlatformClient : IFoodPlatformClient
         }
 
         await using var stream = await resp.Content.ReadAsStreamAsync(ct);
-        var tokenResp = await JsonSerializer.DeserializeAsync<YemeksepetiTokenResponse>(stream, JsonOptions, ct);
+        var tokenResp = await JsonSerializer.DeserializeAsync<LoginResponse>(stream, JsonOptions, ct);
 
         if (string.IsNullOrWhiteSpace(tokenResp?.AccessToken))
-            throw new InvalidOperationException(
-                "Yemeksepeti token response did not contain a valid access_token.");
+            throw new InvalidOperationException("Yemeksepeti login response did not contain a valid access_token.");
 
-        var expirySeconds = tokenResp.ExpiresIn > 0 ? tokenResp.ExpiresIn : 7200;
+        // The documented example lifetime is 1800 seconds.
+        var expirySeconds = tokenResp.ExpiresIn > 0 ? tokenResp.ExpiresIn : 1800;
         var expiresAt = _time.GetUtcNow().AddSeconds(expirySeconds);
 
         _logger.LogInformation(
@@ -505,153 +404,53 @@ public sealed class YemeksepetiFoodPlatformClient : IFoodPlatformClient
         return new CachedToken(tokenResp.AccessToken!, expiresAt);
     }
 
-    // ── Lifecycle stubs (not yet implemented) ─────────────────────────────────
+    // ── Stored order ──────────────────────────────────────────────────────────
 
-    public Task AcceptOrderAsync(ProviderConnectionContext connection, string externalOrderId, int preparationMinutes, CancellationToken ct)
-        => throw new NotSupportedException(
-            "Yemeksepeti AcceptOrder is not yet implemented. Use the Yemeksepeti partner portal directly.");
-
-    public Task MarkInvoicedAsync(ProviderConnectionContext connection, string externalOrderId, CancellationToken ct)
-        => throw new NotSupportedException(
-            "Yemeksepeti MarkInvoiced is not yet implemented.");
-
-    public Task MarkShippedAsync(ProviderConnectionContext connection, string externalOrderId, CancellationToken ct)
-        => throw new NotSupportedException(
-            "Yemeksepeti MarkShipped is not yet implemented.");
-
-    public Task MarkDeliveredAsync(ProviderConnectionContext connection, string externalOrderId, CancellationToken ct)
-        => throw new NotSupportedException(
-            "Yemeksepeti MarkDelivered is not yet implemented.");
-
-    public Task RejectOrderAsync(ProviderConnectionContext connection, ProviderOrderReference order, int? reasonId, CancellationToken ct)
-        => throw new NotSupportedException(
-            "Yemeksepeti RejectOrder is not yet implemented.");
-
-    // ── Mapping ───────────────────────────────────────────────────────────────
-
-    private ExternalOrderDto MapToExternalOrderDto(YemeksepetiOrder o)
+    /// <summary>The parts of a stored middleware order (the dispatch body) that a status update needs.</summary>
+    private sealed record StoredOrder(string? AcceptedUrl, string? RejectedUrl, DateTimeOffset? StatedTime)
     {
-        var customerName = o.Customer?.Name?.Trim() ?? "Customer";
-        if (string.IsNullOrWhiteSpace(customerName)) customerName = "Customer";
-
-        var phone   = o.Customer?.Phone ?? string.Empty;
-        var address = o.DeliveryAddress?.FullAddress?.Trim() ?? string.Empty;
-
-        // TODO: Confirm exact date/time field name and format in the real response.
-        var orderedAt = TryParseDateTime(o.CreationDate);
-
-        var externalStatus = o.Status ?? string.Empty;
-
-        var items = (o.Basket ?? [])
-            .Select(MapBasketItem)
-            .ToList();
-
-        var subtotal    = items.Sum(i => i.TotalPrice);
-        var deliveryFee = o.DeliveryFee ?? 0m;
-        var total       = o.TotalPrice ?? subtotal + deliveryFee;
-
-        return new ExternalOrderDto(
-            Platform: ProviderPlatform.Yemeksepeti,
-            ExternalOrderId:   o.Id ?? string.Empty,
-            ExternalOrderCode: o.Code ?? o.Id ?? string.Empty,
-            OrderedAtUtc:      orderedAt,
-            CustomerName:      customerName,
-            CustomerPhone:     phone,
-            CustomerAddress:   address,
-            Subtotal:          subtotal,
-            DeliveryFee:       deliveryFee,
-            ServiceFee:        0m,
-            Total:             total,
-            PaymentMethod:     MapPaymentMethod(o.PaymentMethod),
-            PaymentStatus:     MapPaymentStatus(o.PaymentMethod),
-            ExternalStatus:    externalStatus,
-            RawPayloadJson:    JsonSerializer.Serialize(o, JsonOptions),
-            Items:             items,
-            CustomerNote:      null);
-    }
-
-    private static ExternalOrderItemDto MapBasketItem(YemeksepetiBasketItem item)
-    {
-        var qty       = item.Quantity > 0 ? item.Quantity : 1;
-        var unitPrice = item.UnitPrice ?? 0m;
-        var total     = item.TotalPrice ?? unitPrice * qty;
-
-        var options = (item.Options ?? [])
-            .Select(opt => new ExternalOrderItemOptionDto(opt.Name ?? string.Empty, opt.Price ?? 0m))
-            .ToList();
-
-        return new ExternalOrderItemDto(
-            ExternalItemId: item.Id ?? Guid.NewGuid().ToString(),
-            ProductName:    item.Name ?? "Item",
-            Quantity:       qty,
-            UnitPrice:      unitPrice,
-            TotalPrice:     total,
-            Notes:          item.Note,
-            Options:        options);
-    }
-
-    /// <summary>
-    /// The order's creation instant, or null. TODO: confirm the date format from the real API. Accepted: Unix epoch
-    /// milliseconds, or a date and time with an explicit offset or <c>Z</c>. A value without an offset is not an instant
-    /// (reading it in the server's zone would shift it), so it stays null like a missing one; Wasla never substitutes
-    /// its own clock for the provider's order time (WAS-125).
-    /// </summary>
-    internal static DateTime? TryParseDateTime(string? raw)
-    {
-        if (string.IsNullOrWhiteSpace(raw)) return null;
-        var value = raw.Trim();
-
-        if (long.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out var ms))
+        public static StoredOrder Parse(ProviderOrderReference order)
         {
-            return ms > 0 && ms <= DateTimeOffset.MaxValue.ToUnixTimeMilliseconds()
-                ? DateTimeOffset.FromUnixTimeMilliseconds(ms).UtcDateTime
-                : null;
+            try
+            {
+                using var document = JsonDocument.Parse(order.StoredPayloadJson);
+                var root = document.RootElement;
+                if (root.ValueKind != JsonValueKind.Object)
+                    throw Unusable(order);
+
+                if (Text(root, "token") is { } token && !string.Equals(token, order.ExternalOrderId, StringComparison.Ordinal))
+                    throw Unusable(order);
+
+                string? accepted = null, rejected = null;
+                if (root.TryGetProperty("callbackUrls", out var callbacks) && callbacks.ValueKind == JsonValueKind.Object)
+                {
+                    accepted = Text(callbacks, "orderAcceptedUrl");
+                    rejected = Text(callbacks, "orderRejectedUrl");
+                }
+
+                var pickup = string.Equals(Text(root, "expeditionType"), "pickup", StringComparison.OrdinalIgnoreCase);
+                var stated = pickup
+                    ? Nested(root, "pickup", "pickupTime")
+                    : Nested(root, "delivery", "expectedDeliveryTime");
+                return new StoredOrder(accepted, rejected, ParseTime(stated));
+            }
+            catch (JsonException)
+            {
+                throw Unusable(order);
+            }
         }
 
-        // RoundtripKind only tells whether the text carries an offset or Z; the instant itself is read as a
-        // DateTimeOffset, which never passes through the server's zone (a DST change would shift a Local value).
-        if (DateTime.TryParse(value, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var parsed)
-            && parsed.Kind != DateTimeKind.Unspecified
-            && DateTimeOffset.TryParse(value, CultureInfo.InvariantCulture, DateTimeStyles.None, out var instant))
-        {
-            return instant.UtcDateTime;
-        }
+        private static InvalidOperationException Unusable(ProviderOrderReference order) =>
+            new($"The stored payload of Yemeksepeti order {order.ExternalOrderId} is not a middleware order.");
 
-        return null;
-    }
+        private static string? Text(JsonElement element, string name) =>
+            element.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() : null;
 
-    private static ProviderPaymentMethod MapPaymentMethod(string? method)
-    {
-        if (string.IsNullOrWhiteSpace(method)) return ProviderPaymentMethod.Unknown;
-        var u = method.Trim().ToUpperInvariant();
-        return u switch
-        {
-            "ONLINE" or "CREDIT_CARD" or "CARD_ON_DELIVERY" or "DEBIT_CARD" => ProviderPaymentMethod.OnlinePayment,
-            "CASH_ON_DELIVERY" or "CASH"                                     => ProviderPaymentMethod.Cash,
-            _ => ProviderPaymentMethod.Unknown
-        };
-    }
+        private static string? Nested(JsonElement root, string parent, string name) =>
+            root.TryGetProperty(parent, out var value) && value.ValueKind == JsonValueKind.Object ? Text(value, name) : null;
 
-    private static ProviderPaymentStatus MapPaymentStatus(string? method)
-    {
-        if (string.IsNullOrWhiteSpace(method)) return ProviderPaymentStatus.Unknown;
-        var u = method.Trim().ToUpperInvariant();
-        if (u is "ONLINE" or "CREDIT_CARD") return ProviderPaymentStatus.Paid;
-        if (u is "CASH_ON_DELIVERY" or "CASH" or "CARD_ON_DELIVERY") return ProviderPaymentStatus.Pending;
-        return ProviderPaymentStatus.Unknown;
-    }
-
-    // ── Helpers ───────────────────────────────────────────────────────────────
-
-    private ProviderRequestException LogProviderFailure(string provider, string operation, int statusCode, long elapsedMs)
-    {
-        _logger.LogWarning(
-            "Provider request failed. Provider={Provider} Operation={Operation} StatusCode={StatusCode} ElapsedMs={ElapsedMs}",
-            provider,
-            operation,
-            statusCode,
-            elapsedMs);
-        return new ProviderRequestException(provider, operation, statusCode);
+        private static DateTimeOffset? ParseTime(string? value) =>
+            DateTimeOffset.TryParse(value, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var time) ? time : null;
     }
 
     // ── Token cache entry ─────────────────────────────────────────────────────
@@ -683,11 +482,9 @@ public sealed class YemeksepetiFoodPlatformClient : IFoodPlatformClient
         public void Invalidate(CachedToken rejected) => Interlocked.CompareExchange(ref _token, null, rejected);
     }
 
-    // ── Provider DTOs ─────────────────────────────────────────────────────────
-    // Tolerant/nullable: do not fail if optional fields are missing.
-    // TODO: Validate against real Yemeksepeti Partner API response and adjust field names.
+    // ── Middleware DTOs ───────────────────────────────────────────────────────
 
-    private sealed class YemeksepetiTokenResponse
+    private sealed class LoginResponse
     {
         [JsonPropertyName("access_token")]
         public string? AccessToken { get; set; }
@@ -696,119 +493,18 @@ public sealed class YemeksepetiFoodPlatformClient : IFoodPlatformClient
         public string? TokenType { get; set; }
 
         [JsonPropertyName("expires_in")]
-        public int ExpiresIn { get; set; }
+        public double ExpiresIn { get; set; }
     }
 
-    private sealed class YemeksepetiOrdersResponse
+    private sealed class StatusUpdate
     {
-        [JsonPropertyName("data")]
-        public List<YemeksepetiOrder>? Data { get; set; }
-
-        [JsonPropertyName("total_count")]
-        public int? TotalCount { get; set; }
-
-        [JsonPropertyName("page")]
-        public int? Page { get; set; }
-
-        [JsonPropertyName("total_pages")]
-        public int? TotalPages { get; set; }
-
-        [JsonExtensionData]
-        public Dictionary<string, JsonElement>? Extra { get; set; }
-    }
-
-    private sealed class YemeksepetiOrder
-    {
-        [JsonPropertyName("id")]
-        public string? Id { get; set; }
-
-        [JsonPropertyName("code")]
-        public string? Code { get; set; }
-
         [JsonPropertyName("status")]
-        public string? Status { get; set; }
+        public required string Status { get; init; }
 
-        // TODO: Confirm field name — may be "creation_date", "created_at", or a Unix timestamp.
-        [JsonPropertyName("creation_date")]
-        public string? CreationDate { get; set; }
+        [JsonPropertyName("acceptanceTime")]
+        public string? AcceptanceTime { get; init; }
 
-        [JsonPropertyName("customer")]
-        public YemeksepetiCustomer? Customer { get; set; }
-
-        [JsonPropertyName("delivery_address")]
-        public YemeksepetiAddress? DeliveryAddress { get; set; }
-
-        [JsonPropertyName("total_price")]
-        public decimal? TotalPrice { get; set; }
-
-        [JsonPropertyName("delivery_fee")]
-        public decimal? DeliveryFee { get; set; }
-
-        // TODO: Confirm payment field name (may be "payment_method", "payment_type", etc.).
-        [JsonPropertyName("payment_method")]
-        public string? PaymentMethod { get; set; }
-
-        [JsonPropertyName("basket")]
-        public List<YemeksepetiBasketItem>? Basket { get; set; }
-
-        [JsonExtensionData]
-        public Dictionary<string, JsonElement>? Extra { get; set; }
-    }
-
-    private sealed class YemeksepetiCustomer
-    {
-        [JsonPropertyName("name")]
-        public string? Name { get; set; }
-
-        [JsonPropertyName("phone")]
-        public string? Phone { get; set; }
-
-        [JsonExtensionData]
-        public Dictionary<string, JsonElement>? Extra { get; set; }
-    }
-
-    private sealed class YemeksepetiAddress
-    {
-        [JsonPropertyName("full_address")]
-        public string? FullAddress { get; set; }
-
-        [JsonExtensionData]
-        public Dictionary<string, JsonElement>? Extra { get; set; }
-    }
-
-    private sealed class YemeksepetiBasketItem
-    {
-        [JsonPropertyName("id")]
-        public string? Id { get; set; }
-
-        [JsonPropertyName("name")]
-        public string? Name { get; set; }
-
-        [JsonPropertyName("quantity")]
-        public int Quantity { get; set; }
-
-        [JsonPropertyName("unit_price")]
-        public decimal? UnitPrice { get; set; }
-
-        [JsonPropertyName("total_price")]
-        public decimal? TotalPrice { get; set; }
-
-        [JsonPropertyName("note")]
-        public string? Note { get; set; }
-
-        [JsonPropertyName("options")]
-        public List<YemeksepetiItemOption>? Options { get; set; }
-
-        [JsonExtensionData]
-        public Dictionary<string, JsonElement>? Extra { get; set; }
-    }
-
-    private sealed class YemeksepetiItemOption
-    {
-        [JsonPropertyName("name")]
-        public string? Name { get; set; }
-
-        [JsonPropertyName("price")]
-        public decimal? Price { get; set; }
+        [JsonPropertyName("reason")]
+        public string? Reason { get; init; }
     }
 }

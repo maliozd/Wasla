@@ -158,7 +158,7 @@ public sealed class ReportsCancellationBreakdownBrowserTests : IAsyncLifetime
         Assert.Equal(2, one.GetProperty("unknown").GetInt32());
         Assert.Equal(["Yemeksepeti"], one.GetProperty("groups").EnumerateObject().Select(g => g.Name));
         Assert.Equal(3, one.GetProperty("groups").GetProperty("Yemeksepeti").GetProperty("missing").GetInt32());
-        Assert.True(await browser.EvaluateAsync<bool>("!!document.querySelector('[data-rpt-no-reason-list]') && !document.querySelector('[data-rpt-ending-platforms]')", ct));
+        Assert.True(await browser.EvaluateAsync<bool>("!document.querySelector('[data-rpt-no-reason-list]') && !document.querySelector('[data-rpt-ending-platforms]')", ct));
     }
 
     [Fact]

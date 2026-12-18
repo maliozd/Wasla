@@ -1389,6 +1389,21 @@
   <data name="Orders.RejectReason.TrendyolYemek.627" xml:space="preserve">
     <value>Order confusion</value>
   </data>
+  <data name="Orders.RejectReason.Yemeksepeti.1" xml:space="preserve">
+    <value>Restaurant closed</value>
+  </data>
+  <data name="Orders.RejectReason.Yemeksepeti.2" xml:space="preserve">
+    <value>Item unavailable</value>
+  </data>
+  <data name="Orders.RejectReason.Yemeksepeti.3" xml:space="preserve">
+    <value>Too busy</value>
+  </data>
+  <data name="Orders.RejectReason.Yemeksepeti.4" xml:space="preserve">
+    <value>Technical problem</value>
+  </data>
+  <data name="Orders.RejectReason.Yemeksepeti.5" xml:space="preserve">
+    <value>Menu or price error</value>
+  </data>
   <data name="Orders.RejectReasonRequired" xml:space="preserve">
     <value>Choose a reason to reject the order.</value>
   </data>

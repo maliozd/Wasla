@@ -157,12 +157,12 @@ public sealed class LiveScreenOperationalRegressionTests : IDisposable
     }
 
     /// <summary>
-    /// Platforms without a verified reason list keep their reject: no reason is passed, and a reason sent anyway is
-    /// refused rather than invented for them.
+    /// Yemeksepeti has its own reason list since WAS-306: another platform's reason and a missing reason are refused
+    /// without a provider call, and the chosen reason is passed to the provider.
     /// </summary>
     [Theory]
     [InlineData(FoodPlatform.Yemeksepeti)]
-    public async Task Reject_OtherPlatforms_TakeNoReason(FoodPlatform platform)
+    public async Task Reject_Yemeksepeti_RequiresOneOfItsOwnReasons(FoodPlatform platform)
     {
         var client = new RecordingPlatformClient(platform);
         var actions = CreateActions(client);
@@ -174,10 +174,15 @@ public sealed class LiveScreenOperationalRegressionTests : IDisposable
         Assert.Empty(client.Calls);
         await AssertStatusAsync(orderId, OrderStatus.New, accepted: false, delivered: false, cancelled: false);
 
-        var rejected = await actions.TryRejectAsync(_tenantId, orderId, null, Ct);
+        var withoutReason = await actions.TryRejectAsync(_tenantId, orderId, null, Ct);
+        Assert.False(withoutReason.Succeeded);
+        Assert.Equal(OrderRejectReasons.ReasonRequiredKey, withoutReason.MessageKey);
+        Assert.Empty(client.Calls);
+
+        var rejected = await actions.TryRejectAsync(_tenantId, orderId, 2, Ct);
         Assert.True(rejected.Succeeded);
         Assert.Equal(new[] { "reject" }, client.Calls);
-        Assert.Null(client.RejectReasonId);
+        Assert.Equal(2, client.RejectReasonId);
         await AssertStatusAsync(orderId, OrderStatus.Cancelled, accepted: false, delivered: false, cancelled: true);
     }
 

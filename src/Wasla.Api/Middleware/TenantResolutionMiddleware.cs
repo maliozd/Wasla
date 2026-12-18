@@ -38,8 +38,10 @@ public sealed class TenantResolutionMiddleware
     {
         var path = context.Request.Path.Value ?? string.Empty;
         // The Trendyol GO Meal webhook stage pilot never uses the host: its one tenant comes from configuration, and the
-        // receiver answers 404 while the pilot is off.
-        if (IsUnder(path, "/swagger") || IsUnder(path, "/health") || IsUnder(path, "/api/webhooks/trendyol-go/meal"))
+        // receiver answers 404 while the pilot is off. The Yemeksepeti Direct-flow plugin (WAS-306) chooses its tenant from
+        // the Remote ID in the path, and answers 404 while it is off.
+        if (IsUnder(path, "/swagger") || IsUnder(path, "/health") || IsUnder(path, "/api/webhooks/trendyol-go/meal")
+            || IsUnder(path, "/webhooks/yemeksepeti"))
         {
             await _next(context);
             return;

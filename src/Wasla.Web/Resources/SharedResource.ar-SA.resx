@@ -1389,6 +1389,21 @@
   <data name="Orders.RejectReason.TrendyolYemek.627" xml:space="preserve">
     <value>التباس في الطلب</value>
   </data>
+  <data name="Orders.RejectReason.Yemeksepeti.1" xml:space="preserve">
+    <value>المطعم مغلق</value>
+  </data>
+  <data name="Orders.RejectReason.Yemeksepeti.2" xml:space="preserve">
+    <value>منتج غير متوفر</value>
+  </data>
+  <data name="Orders.RejectReason.Yemeksepeti.3" xml:space="preserve">
+    <value>المطعم مشغول جدًا</value>
+  </data>
+  <data name="Orders.RejectReason.Yemeksepeti.4" xml:space="preserve">
+    <value>مشكلة تقنية</value>
+  </data>
+  <data name="Orders.RejectReason.Yemeksepeti.5" xml:space="preserve">
+    <value>خطأ في القائمة أو السعر</value>
+  </data>
   <data name="Orders.RejectReasonRequired" xml:space="preserve">
     <value>اختر سببًا لرفض الطلب.</value>
   </data>

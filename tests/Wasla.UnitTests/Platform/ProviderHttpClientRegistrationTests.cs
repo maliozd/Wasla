@@ -41,6 +41,7 @@ public sealed class ProviderHttpClientRegistrationTests
         await using var trendyolOrigin = await LoopbackProviderOrigin.StartAsync();
         await using var yemeksepetiOrigin = await LoopbackProviderOrigin.StartAsync();
         yemeksepetiOrigin.AccessToken = "yemeksepeti-token";
+        yemeksepetiOrigin.AnswerAsMiddleware();
         var built = new ConcurrentQueue<(string Name, HttpMessageHandler Primary)>();
         await using var services = Services(trendyolOrigin.BaseAddress, yemeksepetiOrigin.BaseAddress, s =>
             // Outermost, so it sees each handler after every configuration and filter has run.
@@ -52,11 +53,11 @@ public sealed class ProviderHttpClientRegistrationTests
             await using (var scope = services.CreateAsyncScope())
                 await Trendyol(scope).FetchOrdersAsync(TrendyolConnection(tenant).AsProviderContext(), Window, CancellationToken.None);
             await using (var scope = services.CreateAsyncScope())
-                await Yemeksepeti(scope).FetchOrdersAsync(YemeksepetiConnection(tenant).AsProviderContext(), Window, CancellationToken.None);
+                await AcceptYemeksepeti(scope, tenant, yemeksepetiOrigin.BaseAddress);
         }
 
         // Overlapping calls of both providers. Each origin holds its requests until all of them have arrived; the
-        // Yemeksepeti tokens are cached, so each of those fetches is one request.
+        // Yemeksepeti tokens are cached, so each of those accepts is one request.
         trendyolOrigin.HoldUntil(3);
         yemeksepetiOrigin.HoldUntil(2);
         await Task.WhenAll(
@@ -67,7 +68,7 @@ public sealed class ProviderHttpClientRegistrationTests
             }).Concat(new[] { "a", "b" }.Select(async tenant =>
             {
                 await using var scope = services.CreateAsyncScope();
-                await Yemeksepeti(scope).FetchOrdersAsync(YemeksepetiConnection(tenant).AsProviderContext(), Window, CancellationToken.None);
+                await AcceptYemeksepeti(scope, tenant, yemeksepetiOrigin.BaseAddress);
             })));
 
         // One registered name per provider, one pooled handler per name for every scope, never shared.
@@ -100,6 +101,7 @@ public sealed class ProviderHttpClientRegistrationTests
         await using var yemeksepetiOrigin = await LoopbackProviderOrigin.StartAsync();
         await using var otherOrigin = await LoopbackProviderOrigin.StartAsync();
         yemeksepetiOrigin.AccessToken = "yemeksepeti-token";
+        yemeksepetiOrigin.AnswerAsMiddleware();
         await using var services = Services(trendyolOrigin.BaseAddress, yemeksepetiOrigin.BaseAddress, s =>
         {
             if (throughProviderRegistration)
@@ -121,7 +123,7 @@ public sealed class ProviderHttpClientRegistrationTests
             await clients.OfType<TrendyolGoFoodPlatformClient>().Single()
                 .FetchOrdersAsync(TrendyolConnection("a").AsProviderContext(), Window, CancellationToken.None);
             await clients.OfType<YemeksepetiFoodPlatformClient>().Single()
-                .FetchOrdersAsync(YemeksepetiConnection("a").AsProviderContext(), Window, CancellationToken.None);
+                .AcceptOrderAsync(YemeksepetiConnection("a").AsProviderContext(), YemeksepetiTestOrders.Order(yemeksepetiOrigin.BaseAddress), 0, CancellationToken.None);
             await clients.OfType<OtherProviderClient>().Single()
                 .FetchOrdersAsync(TrendyolConnection("other").AsProviderContext(), Window, CancellationToken.None);
         }
@@ -205,10 +207,12 @@ public sealed class ProviderHttpClientRegistrationTests
     {
         await using var provider = await LoopbackProviderOrigin.StartAsync();
         await using var target = await LoopbackProviderOrigin.StartAsync();
+        provider.AnswerAsMiddleware();
+        target.AnswerAsMiddleware();
         // Tenant r's first request is redirected; the target answers like the provider would.
         provider.Redirect = request =>
             request.Path.Contains("/suppliers/supplier-r/", StringComparison.Ordinal)
-            || request.Body.Contains("client_id=client-r", StringComparison.Ordinal)
+            || request.Body.Contains("username=ys-user-r&", StringComparison.Ordinal)
                 ? (302, new Uri(target.BaseAddress, request.Path.TrimStart('/')))
                 : null;
         await using var services = Services(provider.BaseAddress, provider.BaseAddress, s => AddHandlerOverride(s, overrideKind));
@@ -223,7 +227,7 @@ public sealed class ProviderHttpClientRegistrationTests
         foreach (var tenant in new[] { "a", "b", "r" })
         {
             await using var scope = services.CreateAsyncScope();
-            outcomes.Add(await Outcome($"Yemeksepeti {tenant}", () => Yemeksepeti(scope).FetchOrdersAsync(YemeksepetiConnection(tenant).AsProviderContext(), Window, CancellationToken.None)));
+            outcomes.Add(await Outcome($"Yemeksepeti {tenant}", () => AcceptYemeksepeti(scope, tenant, provider.BaseAddress)));
         }
 
         Assert.Equal(
@@ -378,11 +382,13 @@ public sealed class ProviderHttpClientRegistrationTests
         Assert.True(origin.Requests.Count == expectedCount, $"Expected {expectedCount} requests; received:{Environment.NewLine}{string.Join(Environment.NewLine, origin.Requests)}");
         foreach (var request in origin.Requests)
         {
-            Assert.True(request.Path.StartsWith("/v2/", StringComparison.Ordinal), $"Not a Yemeksepeti request: {request}");
+            Assert.True(
+                request.Method == "POST" && (request.Path == YemeksepetiTestOrders.LoginPath || request.Path == YemeksepetiTestOrders.StatusPath()),
+                $"Not a Yemeksepeti request: {request}");
             Assert.Null(request.Header("x-executor-user"));
             Assert.Null(request.Header("x-agentname"));
             Assert.Null(request.Header("Cookie"));
-            if (request.Path == "/v2/oauth/token")
+            if (request.Path == YemeksepetiTestOrders.LoginPath)
                 Assert.Null(request.Header("Authorization"));
             else
                 Assert.Equal($"Bearer {accessToken}", request.Header("Authorization"));
@@ -408,12 +414,21 @@ public sealed class ProviderHttpClientRegistrationTests
     private static YemeksepetiFoodPlatformClient Yemeksepeti(AsyncServiceScope scope) =>
         scope.ServiceProvider.GetServices<IFoodPlatformClient>().OfType<YemeksepetiFoodPlatformClient>().Single();
 
+    // Orders are pushed to Wasla (WAS-306); the Yemeksepeti requests are the login and the order's status update.
+    private static Task AcceptYemeksepeti(AsyncServiceScope scope, string tenant, Uri middleware) =>
+        Yemeksepeti(scope).AcceptOrderAsync(
+            YemeksepetiConnection(tenant).AsProviderContext(),
+            YemeksepetiTestOrders.Order(middleware),
+            preparationMinutes: 0,
+            CancellationToken.None);
+
     private static ServiceProvider Services(Uri trendyol, Uri yemeksepeti, Action<IServiceCollection>? configure = null)
     {
         var services = new ServiceCollection();
         services.AddLogging();
         services.AddWaslaInfrastructure(Configuration(trendyol, yemeksepeti));
         services.AddSingleton<ISecretManager, PassthroughSecrets>();
+        services.AddYemeksepetiLoopbackCallbacks();
         configure?.Invoke(services);
         return services.BuildServiceProvider();
     }
@@ -426,7 +441,7 @@ public sealed class ProviderHttpClientRegistrationTests
                 ["ConnectionStrings:CentralDb"] = "Server=unused;Database=unused",
                 ["Platform:TrendyolGo:BaseUrl"] = trendyol.AbsoluteUri,
                 ["Platform:Yemeksepeti:BaseUrl"] = yemeksepeti.AbsoluteUri,
-                ["Platform:Yemeksepeti:TokenPath"] = "/v2/oauth/token"
+                ["Platform:Yemeksepeti:TokenPath"] = YemeksepetiTestOrders.LoginPath
             })
             .Build();
 

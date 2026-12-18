@@ -377,6 +377,29 @@ public sealed class OrderSyncService : IOrderSyncService
             .ConfigureAwait(false);
     }
 
+    /// <summary>
+    /// Stores one order a provider pushed to Wasla (Yemeksepeti Direct flow, WAS-306) through the same ingestion as
+    /// polling: the Platform + ExternalOrderId idempotency, the connection check, automation and receipts. A repeated
+    /// delivery of the same order updates or leaves the existing order; it never creates a second one.
+    /// </summary>
+    internal async Task<OrderUpsertResult> IngestPushedOrderAsync(
+        Guid tenantId,
+        Guid connectionId,
+        ExternalOrderDto external,
+        CancellationToken ct)
+    {
+        await using var db = await _tenantDbFactory.CreateAsync(tenantId, ct).ConfigureAwait(false);
+        var connection = await db.PlatformConnections.AsNoTracking()
+            .SingleOrDefaultAsync(c => c.Id == connectionId, ct)
+            .ConfigureAwait(false);
+        if (connection is not { IsActive: true })
+            throw new InvalidOperationException("The platform connection is missing or inactive.");
+
+        // Pushed the moment the order exists: its times are observed live, as a prompt poll would see them.
+        return await _ingestion.IngestPackageAsync(tenantId, db, connection, external, milestonesObservedLive: true, ct)
+            .ConfigureAwait(false);
+    }
+
     /// <summary>The id of the tenant's order for a provider order id, or null when Wasla has not stored it.</summary>
     internal async Task<Guid?> FindOrderIdAsync(Guid tenantId, FoodPlatform platform, string externalOrderId, CancellationToken ct)
     {

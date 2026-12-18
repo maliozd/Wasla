@@ -96,20 +96,23 @@ public sealed class OrderRejectReasonWebTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Yemeksepeti_KeepsItsRejectWithoutAReason()
+    public async Task Yemeksepeti_RequiresOneOfItsOwnReasons_AndSendsTheChosenOne()
     {
         var orderId = SeedNewOrder(_host.AlphaId, FoodPlatform.Yemeksepeti);
         var (client, token) = await SignInAsync(UserRole.Owner);
 
-        var withReason = await RejectAsync(client, token, orderId, "623");
-        Assert.Equal(HttpStatusCode.BadRequest, withReason.StatusCode);
-        Assert.Equal("ordersRejectReasonNotSupported", await MessageAsync(withReason));
+        // A Trendyol GO reason is not a Yemeksepeti reason, and since WAS-306 a reject without a reason is refused.
+        var trendyolReason = await RejectAsync(client, token, orderId, "623");
+        Assert.Equal(HttpStatusCode.BadRequest, trendyolReason.StatusCode);
+        Assert.Equal("ordersRejectReasonNotSupported", await MessageAsync(trendyolReason));
+        var noReason = await client.SendAsync(HttpMethod.Post, $"/orders/{orderId}/reject", content: null, Headers(token));
+        Assert.Equal(HttpStatusCode.BadRequest, noReason.StatusCode);
+        Assert.Equal("ordersRejectReasonRequired", await MessageAsync(noReason));
         Assert.Empty(_yemeksepeti.Rejects);
 
-        // The request the Orders page and Live Screen send for it: no body.
-        var response = await client.SendAsync(HttpMethod.Post, $"/orders/{orderId}/reject", content: null, Headers(token));
+        var response = await RejectAsync(client, token, orderId, "2");
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.Equal([(ExternalId(orderId), (int?)null)], _yemeksepeti.Rejects);
+        Assert.Equal([(ExternalId(orderId), (int?)2)], _yemeksepeti.Rejects);
         Assert.Equal(OrderStatus.Cancelled, await StatusAsync(_host.AlphaId, orderId));
     }
 

@@ -120,7 +120,8 @@ public sealed class OrderReportCancellationBreakdownTests
         Assert.Equal((2, 0, 2), (yemeksepeti.CancelledCount, yemeksepeti.RecordedCount, yemeksepeti.MissingCount));
         Assert.Empty(yemeksepeti.Reasons);
         Assert.Equal(1m, yemeksepeti.MissingShare);
-        Assert.False(yemeksepeti.HasReasonList);
+        // Yemeksepeti has a reason list since WAS-306; these older rejections simply recorded none.
+        Assert.True(yemeksepeti.HasReasonList);
     }
 
     [Fact]

@@ -28,6 +28,14 @@ public interface IFoodPlatformClient
         CancellationToken ct);
 
     Task AcceptOrderAsync(ProviderConnectionContext connection, string externalOrderId, int preparationMinutes, CancellationToken ct);
+
+    /// <summary>
+    /// Accepts <paramref name="order"/> on the provider. A client that needs the stored payload to accept (Yemeksepeti:
+    /// the callback address and the expected times the middleware sent with the order) overrides this; every other
+    /// client accepts by the provider's order id alone.
+    /// </summary>
+    Task AcceptOrderAsync(ProviderConnectionContext connection, ProviderOrderReference order, int preparationMinutes, CancellationToken ct) =>
+        AcceptOrderAsync(connection, order.ExternalOrderId, preparationMinutes, ct);
     Task MarkInvoicedAsync(ProviderConnectionContext connection, string externalOrderId, CancellationToken ct);
     Task MarkShippedAsync(ProviderConnectionContext connection, string externalOrderId, CancellationToken ct);
     Task MarkDeliveredAsync(ProviderConnectionContext connection, string externalOrderId, CancellationToken ct);

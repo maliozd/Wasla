@@ -44,7 +44,6 @@ public sealed partial class WaslaConfigurationKeyTests
         "Platform:TrendyolGo:BaseUrl",
         "Platform:TrendyolGo:RequestTimeout",
         "Platform:Yemeksepeti:BaseUrl",
-        "Platform:Yemeksepeti:DefaultPageSize",
         "Platform:Yemeksepeti:RequestTimeoutSeconds",
         "Platform:Yemeksepeti:TokenPath",
         "Platforms:ProviderMode",

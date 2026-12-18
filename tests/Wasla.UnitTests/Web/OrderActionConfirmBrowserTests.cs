@@ -154,7 +154,7 @@ public sealed class OrderActionConfirmBrowserTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Reject_WithoutReasons_AlwaysAsks_EvenWithThePreferenceOff_AndFocusStartsOnCancel()
+    public async Task Reject_AlwaysAsksForAReason_EvenWithThePreferenceOff_AndNeverAddsTheSharedConfirmation()
     {
         var ct = TestContext.Current.CancellationToken;
         await SavePreferenceAsync(confirm: false, ct);
@@ -162,14 +162,13 @@ public sealed class OrderActionConfirmBrowserTests : IAsyncLifetime
         await LoadLiveAsync(browser, ct);
         await WaitPreferenceLoadedAsync(browser, confirm: false, ct);
 
+        // Since WAS-306 every platform has reasons: a reject always opens the reason dialog, which is its confirmation.
         await ClickActionAsync(browser, "reject", NewOrderId, ct);
-        var dialog = await DialogAsync(browser, ct);
-        Assert.Equal("cancel", dialog.GetProperty("focused").GetString());
-        Assert.Equal("Siparişi reddet", dialog.GetProperty("confirm").GetString());
-        Assert.True(dialog.GetProperty("hintHidden").GetBoolean(), "A reject must not say it can be turned off.");
+        await RejectReasonDialogAsync(browser, ct);
+        Assert.False(await browser.EvaluateAsync<bool>("!!document.querySelector('#waslaConfirmDialog.show')", ct), "The shared confirmation opened for a reject.");
         await AssertPostsAsync(browser, 0, ct);
 
-        await AcceptAsync(browser, ct);
+        await ChooseAndConfirmRejectAsync(browser, 1, ct);
         await WaitStatusAsync(NewOrderId, OrderStatus.Cancelled, ct);
         await AssertPostsAsync(browser, 1, ct);
     }
@@ -318,8 +317,8 @@ public sealed class OrderActionConfirmBrowserTests : IAsyncLifetime
         await browser.EvaluateAsync<bool>("(() => { window.__holdThenFail = true; return true; })()", ct);
 
         await ClickActionAsync(browser, "reject", NewOrderId, ct);
-        await DialogAsync(browser, ct);
-        await AcceptAsync(browser, ct);
+        await RejectReasonDialogAsync(browser, ct);
+        await ChooseAndConfirmRejectAsync(browser, 1, ct);
         Assert.True(await browser.WaitForAsync("!!window.__releaseHeld", TimeSpan.FromSeconds(5), ct), "The reject was not sent.");
 
         await using (var db = await TenantDbAsync(ct))
@@ -732,6 +731,16 @@ public sealed class OrderActionConfirmBrowserTests : IAsyncLifetime
     private static (Guid OrderId, OrderStatus After, string ConfirmLabel) Routine(string action) => action == "approve"
         ? (NewOrderId, OrderStatus.Preparing, "Siparişi onayla")
         : (PreparingOrderId, OrderStatus.ReadyForPickup, "Hazır olarak işaretle");
+
+    private static async Task RejectReasonDialogAsync(HeadlessChromium browser, CancellationToken ct) =>
+        Assert.True(await browser.WaitForAsync(
+            "!!document.querySelector('#ordersRejectDialog.show') && !document.querySelector('#ordersRejectDialog.fade:not(.show)') && document.activeElement && document.activeElement.name === 'reasonId'",
+            TimeSpan.FromSeconds(5), ct), "The reject reason dialog did not open.");
+
+    private static async Task ChooseAndConfirmRejectAsync(HeadlessChromium browser, int reasonId, CancellationToken ct) =>
+        Assert.True(await browser.EvaluateAsync<bool>(
+            $"(() => {{ const i = document.querySelector('#ordersRejectDialog fieldset:not([hidden]) input[value=\"{reasonId}\"]'); if (!i) return false; document.querySelector(`label[for=\"${{i.id}}\"]`).click(); if (!i.checked) return false; document.querySelector('#ordersRejectDialog [data-order-reject-confirm]').click(); return true; }})()", ct),
+            $"Reason {reasonId} could not be chosen and confirmed.");
 
     private static async Task ClickActionAsync(HeadlessChromium browser, string action, Guid orderId, CancellationToken ct) =>
         Assert.True(await browser.EvaluateAsync<bool>(

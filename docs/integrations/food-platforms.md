@@ -78,7 +78,7 @@ No `HttpClient` is registered against tgoapis.com or Yemeksepeti partner hosts i
 | Platform enum | Client | Notes |
 |---------------|--------|-------|
 | TrendyolYemek | `TrendyolGoFoodPlatformClient` | Real HTTP (Basic auth + Trendyol GO meal packages API) |
-| Yemeksepeti | `YemeksepetiFoodPlatformClient` | Real HTTP (OAuth2 client_credentials + Partner Picking orders API) |
+| Yemeksepeti | `YemeksepetiFoodPlatformClient` | Real HTTP: Delivery Hero POS middleware login and order status updates (Direct flow, WAS-306; [yemeksepeti-direct.md](yemeksepeti-direct.md)). Orders are pushed, not fetched |
 
 Branch and menu: Trendyol GO offers the branch capability through `TrendyolGoStoreClient` (`IPlatformStoreClient`, WAS-270), the menu capability through `TrendyolGoMenuClient` (`IPlatformMenuClient`, WAS-271) and the product price capability through `TrendyolGoPriceClient` (`IPlatformProductPriceClient`, WAS-295), each a singleton. All three send through `TrendyolGoStoreMenuTransport`, a singleton.
 
@@ -185,13 +185,13 @@ Capabilities on the interface:
 No operation takes an Orders persistence entity (WAS-231). The inputs are in `src/Wasla.Integrations/Platform/`:
 
 - `ProviderConnectionContext`: the connection's id, platform, `StoreId`, `SupplierId`, `ExecutorEmail` and `IsActive`, and `Credentials`, an `IProviderCredentialSource`. It holds no credential and no stored (encrypted) form of one. Its text form names only the connection id and platform.
-- `ProviderOrderReference` (reject only): the provider's order id and the provider payload stored for the order at its last sync. Its text form names only the order id.
-- `IProviderCredentialSource.GetCredentialsAsync` returns `ProviderCredentials`: the API key and secret (for Yemeksepeti, the OAuth client id and secret), resolved again on every call. Its text form shows neither value.
+- `ProviderOrderReference` (reject, and Yemeksepeti accept): the provider's order id and the provider payload stored for the order at its last sync. Its text form names only the order id. `AcceptOrderAsync` has an overload that takes it; its default calls the id-only accept, and only Yemeksepeti overrides it.
+- `IProviderCredentialSource.GetCredentialsAsync` returns `ProviderCredentials`: the API key and secret (for Yemeksepeti, the Delivery Hero plugin username and password), resolved again on every call. Its text form shows neither value.
 
 Orders builds the context with `PlatformConnectionProviderContext.ToProviderContext` (`src/Wasla.Infrastructure/Platform/`) from the connection an operation loaded: once per connection in a sync pass, and once per order action. The source decrypts the stored credentials captured at that point through `ISecretManager`, on every call, keeps nothing it decrypted and never reads the database. A credential edit saved while an operation runs is therefore used from the next operation that loads the connection. When the clients resolve credentials:
 
 - Trendyol GO: for every request, each page of a fetch and each action, after the API routing check (`ITrendyolGoApiRouter`, below).
-- Yemeksepeti: once per fetch, before the token cache lookup. The client computes the token cache key from the resolved pair, as before. Its lifecycle operations resolve nothing.
+- Yemeksepeti: once per accept or reject, after the callback address check and before the token cache lookup. The client computes the token cache key from the resolved pair. A fetch resolves nothing: orders are pushed.
 - Mock clients: once per completed fetch, discarded. Never for actions.
 
 `ProviderCredentialResolutionTests` and `ProviderConnectionContextTests` cover these rules against loopback fakes; they prove nothing about a real provider.
@@ -210,7 +210,7 @@ Provider code is the `Wasla.Integrations` library ([Provider library](#provider-
 - **Identifiers.** Seller, supplier and store ids are compared by one helper, `ProviderIdentifier` (`src/Wasla.Infrastructure/Platform/`). Ingestion's connection check and the webhook pilot both use it.
 - **Mock clients.** They implement `IMockFoodPlatformClient`, which tenant operational health uses to report a platform's client as Mock.
 
-Yemeksepeti’s real client documents that lifecycle fulfillment endpoints are **not yet implemented** for the partner API path. Do not assume Real mode means accept/reject/deliver against Yemeksepeti works end-to-end. The mock clients set the provider's cancelled status on reject (Trendyol GO `UnSupplied`, Yemeksepeti `CANCELLED`) and read nothing else from the order or the reason. Yemeksepeti has no reason list in Wasla: their reject takes no reason until their reject contracts are verified.
+Yemeksepeti's real client accepts and rejects through the Delivery Hero middleware's order status update, at the callback address stored with each order ([yemeksepeti-direct.md](yemeksepeti-direct.md#accept-and-reject-waslaintegrations)); mark ready, shipped and delivered are not implemented. A Yemeksepeti reject needs one of Wasla's five documented reasons. The mock clients set the provider's cancelled status on reject (Trendyol GO `UnSupplied`, Yemeksepeti `CANCELLED`) and read nothing else from the order or the reason.
 
 ### Trendyol GO reject
 
@@ -358,7 +358,7 @@ Implications:
 | Platform | Typical mapping |
 |----------|-----------------|
 | Trendyol GO | `SupplierId` or fallback `StoreId` → supplier id; encrypted API key/secret for Basic auth; optional `StoreId` query filter |
-| Yemeksepeti | `SupplierId` → chainId (required); `StoreId` → vendorId (falls back to chainId); encrypted API key/secret → OAuth clientId/clientSecret |
+| Yemeksepeti | `StoreId` → the Remote ID Wasla gave Delivery Hero for the restaurant (the receiver's routing check); encrypted API key/secret → the Delivery Hero plugin username/password. `SupplierId` is not used |
 
 `SupplierId` holds at most 64 characters, the length of its column (`CreatePlatformConnectionCommandValidator.MaxSupplierIdLength`). The limit applies to the value as stored: trimmed, with a blank value stored as null. Create, from Web and Api, checks it through the create validator. An edit checks it in `PlatformConnectionService.UpdateAsync` before any field is written, so a refused edit leaves the row unchanged. Both refusals use `Validation.SupplierIdMaxLength`, and the Web create and edit forms limit the input to the same length.
 
@@ -376,19 +376,19 @@ Source: `PlatformConnectionsController` (Web), `PlatformConnectionService.Update
 
 `PlatformConnectionCredentialWebTests` (real request pipeline, every failure path, roles, antiforgery, cross-tenant, logs at Trace) and `PlatformConnectionCredentialBrowserTests` (reveal control in four cultures, right to left, dark mode, phone width) cover this.
 
-### Yemeksepeti OAuth tokens
+### Yemeksepeti middleware tokens
 
-Source: `YemeksepetiFoodPlatformClient` (WAS-88). In Real mode one client instance (a singleton) serves every tenant in a process, so its in-memory token cache is shared across tenants. A cached token is reused only when all of these match the request that obtained it:
+Source: `YemeksepetiFoodPlatformClient` (WAS-88; since WAS-306 the token comes from the Delivery Hero middleware login). In Real mode one client instance (a singleton) serves every tenant in a process, so its in-memory token cache is shared across tenants. A cached token is reused only when all of these match the request that obtained it:
 
 - The `PlatformConnection` id.
 - The token endpoint (`Platform:Yemeksepeti:BaseUrl` and `TokenPath`).
-- The decrypted client id **and** client secret.
+- The decrypted plugin username **and** password.
 
 The cache key is an HMAC-SHA256 of those fields under a random key generated per client instance. It contains no credential text and means nothing outside the process. Consequences:
 
 - Another connection never receives a cached token, even with the same client id or identical credentials. Each connection asks the provider for its own token.
 - A changed secret (rotation or a typo) triggers a new token request. If the provider rejects the secret, that connection's fetch fails. It never falls back to an older token.
-- A 401 or 403 from the orders endpoint discards that connection's cached token. The next attempt, including the sync retry, requests a new one. Other failures keep the token.
+- A 401 or 403 from an order status update discards that connection's cached token. The next attempt, including the sync retry, requests a new one. Other failures keep the token.
 - Concurrent fetches of one connection share one token request. Different connections never wait for each other, and a failed token request affects only its own connection.
 - A token is reused until 5 minutes before it expires (`expires_in`; 7200 seconds when missing).
 - Token logs carry only the connection id, status code and expiry. Client ids, secrets and tokens are not logged.
@@ -412,7 +412,7 @@ Sections (not tenant secrets):
 | Section | Purpose |
 |---------|---------|
 | `Platform:TrendyolGo` | `BaseUrl`, timeouts, agent name (`AgentName`, default `Wasla`) |
-| `Platform:Yemeksepeti` | `BaseUrl`, `TokenPath`, `DefaultPageSize` (default 20), timeouts |
+| `Platform:Yemeksepeti` | `BaseUrl` (the Delivery Hero middleware), `TokenPath` (`/v2/login`), timeouts |
 
 Per-tenant API keys live encrypted in TenantDb after UI setup.
 
@@ -425,7 +425,7 @@ Details and numbers: [../orders/synchronization.md](../orders/synchronization.md
 | Provider | Window | Statuses requested | Page size | Page cap |
 |----------|--------|--------------------|-----------|----------|
 | Trendyol GO | From the checkpoint (`LastSuccessfulSync`) − 5 minutes to now when that fits 1 hour. After an outage: the hot window `[now − 1 hour, now]` first, then history oldest first in 1-hour windows, at most 12 per connection per Worker cycle. 1 hour back when there is no checkpoint | All documented `packageStatuses`, including `Cancelled`, `UnSupplied` and `Delivered` | 50 | 20 pages per window (≤ 1000 packages) |
-| Yemeksepeti | Last 1 hour (not checkpointed) | Provider default | default 20 | 50 pages (≤ 1000 at default size) |
+| Yemeksepeti | None: orders are pushed ([yemeksepeti-direct.md](yemeksepeti-direct.md)) | — | — | — |
 
 Malformed pagination, “more pages at cap” or a persistent HTTP 429 fails that connection’s sync, and the checkpoint does not move past the failed window. Outage recovery, failure rules and the Trendyol GO request contract: [../orders/synchronization.md](../orders/synchronization.md#checkpoint-and-outage-recovery).
 
@@ -436,7 +436,7 @@ Trendyol GO package requests share one process-wide limit of 40 requests per rol
 Polling is the ingestion path for every connection. Wasla has no general or production webhook ingestion for any platform; the only receiver is the stage pilot below, off by default and limited to one configured connection. The WAS-17 decision record, [provider-webhooks.md](provider-webhooks.md), holds the evidence:
 
 - Trendyol GO documents a Meal webhook. Wasla will use it provider-specifically, in front of the checkpointed polling, never instead of it. A general endpoint for every seller and its tenant routing are blocked until Trendyol GO confirms how an event identifies its seller ([Tenant routing](provider-webhooks.md#tenant-routing)).
-- Yemeksepeti's restaurant webhook contract is not currently confirmable; implementation is blocked by WAS-70.
+- Yemeksepeti restaurants use the Delivery Hero POS middleware, confirmed by Yemeksepeti (WAS-70). Wasla.Api receives their orders and status updates at `/webhooks/yemeksepeti`, off by default ([yemeksepeti-direct.md](yemeksepeti-direct.md)).
 - A pilot receives Trendyol GO Meal webhooks from the provider's stage API on the existing Wasla deployment, for exactly one configured seller and connection, without tenant routing; it is off by default, and only its connection uses the stage API while every other connection keeps the deployment's API ([trendyol-go-meal-webhook-stage-pilot.md](trendyol-go-meal-webhook-stage-pilot.md)).
 
 See also [../orders/synchronization.md](../orders/synchronization.md#webhooks-and-polling).
@@ -450,12 +450,11 @@ When Mock clients generate orders:
 
 ## Known gaps
 
-- Yemeksepeti lifecycle APIs: not implemented on the real client.
-- Yemeksepeti polling is not checkpointed: a change older than one hour at the next successful run can be missed.
+- Yemeksepeti: mark ready, shipped and delivered are not implemented (WAS-284); the Direct flow is not yet verified against the Delivery Hero staging middleware ([yemeksepeti-direct.md](yemeksepeti-direct.md#release-and-verification)).
 - Trendyol GO date-range limits, retention and the scope of the request limit are undocumented and not yet verified against the Stage API.
 - The Trendyol GO request limiter is per Worker process; several Workers would need a distributed limiter.
 - The [Trendyol GO reject](#trendyol-go-reject) body is not yet verified against the Stage API, including how it treats an item id that is already cancelled.
-- Reject reasons exist for Trendyol GO only, and only for platform-courier sellers; Yemeksepeti rejects take no reason until their contract is verified.
+- Trendyol GO reject reasons cover platform-courier sellers only. Yemeksepeti offers five reasons that apply before acceptance; its after-acceptance reasons are not offered.
 - Trendyol GO branch and menu calls are verified on the Stage seller only, for one branch and one menu, and not in production. What a 200 means, 409 versus 400 for a concurrent product change, `OPEN` outside working hours, the request limit's scope and branches moved by the Uber Eats migration are still open. See [Stage results](platform-store-management.md#stage-results-a3-b3-was-280) and [Open evidence](platform-store-management.md#open-evidence).
 
 ## Related docs

@@ -88,25 +88,28 @@ public sealed class OrderCancellationMetadataTests : IDisposable
         await AssertUntouchedAsync(_tenantId, orderId, OrderStatus.New);
     }
 
-    [Theory]
-    [InlineData(FoodPlatform.Yemeksepeti)]
-    public async Task PlatformsWithoutReasons_StoreTheRejectionWithoutAReason(FoodPlatform platform)
+    [Fact]
+    public async Task Yemeksepeti_StoresTheChosenReasonWithTheRejection_AndRefusesARejectWithoutOne()
     {
-        var orderId = await SeedOrderAsync(_tenantId, platform, "order-no-reasons");
+        var orderId = await SeedOrderAsync(_tenantId, FoodPlatform.Yemeksepeti, "order-ys-reason");
 
-        var result = await Actions().TryRejectAsync(_tenantId, orderId, null, Ct);
+        var withoutReason = await Actions().TryRejectAsync(_tenantId, orderId, null, Ct);
+        Assert.Equal(new OrderActionResult(false, OrderRejectReasons.ReasonRequiredKey), withoutReason);
+        await AssertUntouchedAsync(_tenantId, orderId, OrderStatus.New);
+
+        var result = await Actions().TryRejectAsync(_tenantId, orderId, 2, Ct);
 
         Assert.True(result.Succeeded);
         var after = await ReadAsync(_tenantId, orderId);
         Assert.Equal(OrderStatus.Cancelled, after.InternalStatus);
         Assert.Equal(OrderCancellationOrigin.OperatorRejected, after.CancellationOrigin);
-        Assert.Null(after.CancellationReasonPlatform);
-        Assert.Null(after.CancellationReasonCode);
+        Assert.Equal(FoodPlatform.Yemeksepeti, after.CancellationReasonPlatform);
+        Assert.Equal(2, after.CancellationReasonCode);
     }
 
     [Theory]
     [InlineData(FoodPlatform.Yemeksepeti)]
-    public async Task PlatformsWithoutReasons_RefuseAReasonAndStoreNothing(FoodPlatform platform)
+    public async Task AnotherPlatformsReason_IsRefused_AndNothingIsStored(FoodPlatform platform)
     {
         var orderId = await SeedOrderAsync(_tenantId, platform, "order-invented-reason");
 

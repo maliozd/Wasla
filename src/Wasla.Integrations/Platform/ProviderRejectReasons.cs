@@ -16,7 +16,31 @@ public static class ProviderRejectReasons
     /// </summary>
     public static IReadOnlyList<int> TrendyolGo { get; } = [621, 622, 623, 627];
 
+    /// <summary>
+    /// Yemeksepeti (Delivery Hero POS middleware, <c>order_rejected</c>, read 2026-12-18): Wasla's ids for the documented
+    /// reasons a restaurant can give before it accepts an order, valid for every order type. The middleware takes a
+    /// reason code (<see cref="YemeksepetiReasonCode"/>), not a number, so Wasla numbers them.
+    /// </summary>
+    public static IReadOnlyList<int> Yemeksepeti { get; } = [1, 2, 3, 4, 5];
+
+    private static readonly IReadOnlyDictionary<int, string> YemeksepetiCodes = new Dictionary<int, string>
+    {
+        [1] = "CLOSED",
+        [2] = "ITEM_UNAVAILABLE",
+        [3] = "TOO_BUSY",
+        [4] = "TECHNICAL_PROBLEM",
+        [5] = "MENU_ACCOUNT_SETTINGS"
+    };
+
     /// <summary>The reason ids <paramref name="platform"/> accepts, in the provider's order; empty for a platform without a verified list.</summary>
-    public static IReadOnlyList<int> For(ProviderPlatform platform) =>
-        platform == ProviderPlatform.TrendyolYemek ? TrendyolGo : [];
+    public static IReadOnlyList<int> For(ProviderPlatform platform) => platform switch
+    {
+        ProviderPlatform.TrendyolYemek => TrendyolGo,
+        ProviderPlatform.Yemeksepeti => Yemeksepeti,
+        _ => []
+    };
+
+    /// <summary>The Delivery Hero code of a Yemeksepeti reason id, or null when Wasla does not offer that id.</summary>
+    public static string? YemeksepetiReasonCode(int reasonId) =>
+        YemeksepetiCodes.TryGetValue(reasonId, out var code) ? code : null;
 }

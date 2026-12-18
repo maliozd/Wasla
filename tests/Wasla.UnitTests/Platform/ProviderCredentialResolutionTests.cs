@@ -86,40 +86,28 @@ public sealed class ProviderCredentialResolutionTests : IDisposable
     }
 
     [Fact]
-    public async Task Yemeksepeti_DecryptsKeyAndSecretOncePerFetch_WhateverThePagesAndTheCachedToken()
+    public async Task Yemeksepeti_Fetch_MakesNoRequest_AndDecryptsNothing_BecauseOrdersArePushed()
     {
-        var tokenRequests = 0;
-        var pages = new List<int>();
-        var client = Yemeksepeti(request =>
+        var requests = 0;
+        var client = Yemeksepeti(_ =>
         {
-            if (IsYemeksepetiToken(request))
-            {
-                tokenRequests++;
-                return Json("""{"access_token":"tok-1","expires_in":7200}""");
-            }
-
-            var page = PageOf(request);
-            pages.Add(page);
-            return Json(YemeksepetiPage(page, totalPages: 3, YemeksepetiOrder("ys-" + page)));
+            requests++;
+            return new HttpResponseMessage(HttpStatusCode.OK);
         });
         var connection = YemeksepetiConnection();
 
-        await FetchAsync(client, connection, AnyWindow());
-        Assert.Equal(StoredPairs(KeyCipher, SecretCipher, times: 1), _secrets.Decrypted);
-
-        await FetchAsync(client, connection, AnyWindow());
-        Assert.Equal(StoredPairs(KeyCipher, SecretCipher, times: 2), _secrets.Decrypted);
-        Assert.Equal(1, tokenRequests);
-        Assert.Equal([0, 1, 2, 0, 1, 2], pages);
+        Assert.Empty(await FetchAsync(client, connection, AnyWindow()));
+        Assert.Empty(await FetchAsync(client, connection, AnyWindow()));
+        Assert.Equal(0, requests);
+        Assert.Empty(_secrets.Decrypted);
     }
 
     public static TheoryData<string, string> UnsupportedYemeksepetiOperations => new()
     {
-        { "accept", "Yemeksepeti AcceptOrder is not yet implemented. Use the Yemeksepeti partner portal directly." },
-        { "invoiced", "Yemeksepeti MarkInvoiced is not yet implemented." },
-        { "shipped", "Yemeksepeti MarkShipped is not yet implemented." },
-        { "delivered", "Yemeksepeti MarkDelivered is not yet implemented." },
-        { "reject", "Yemeksepeti RejectOrder is not yet implemented." }
+        { "accept", "Yemeksepeti orders are accepted with their stored order (callback address and times)." },
+        { "invoiced", "Yemeksepeti preparation-completed is not implemented (WAS-284)." },
+        { "shipped", "Yemeksepeti MarkShipped is not implemented." },
+        { "delivered", "Yemeksepeti MarkDelivered is not implemented." }
     };
 
     [Theory]
@@ -145,7 +133,7 @@ public sealed class ProviderCredentialResolutionTests : IDisposable
     }
 
     [Fact]
-    public async Task OrderActions_OnTheRealYemeksepetiClient_FailAndLeaveTheOrder_WithoutRequestOrDecryption()
+    public async Task OrderActions_OnAYemeksepetiOrderWithoutCallbackAddresses_FailAndLeaveTheOrder_WithoutRequestOrDecryption()
     {
         var requests = 0;
         var actions = Actions(Yemeksepeti(_ =>
@@ -158,7 +146,7 @@ public sealed class ProviderCredentialResolutionTests : IDisposable
         var preparing = await SeedOrderAsync(FoodPlatform.Yemeksepeti, "ys-preparing", OrderStatus.Preparing);
 
         var approve = await actions.TryApproveAsync(_tenant, waiting, Ct);
-        var reject = await actions.TryRejectAsync(_tenant, waiting, reasonId: null, Ct);
+        var reject = await actions.TryRejectAsync(_tenant, waiting, reasonId: 1, Ct);
         var ready = await actions.MarkReadyForPickupAsync(_tenant, preparing, Ct);
 
         Assert.Equal(new OrderActionResult(false, "Orders.ApproveFailed"), approve);
@@ -421,8 +409,7 @@ public sealed class ProviderCredentialResolutionTests : IDisposable
             Options.Create(new YemeksepetiOptions
             {
                 BaseUrl = "https://yemeksepeti.example/",
-                TokenPath = "/v2/oauth/token",
-                DefaultPageSize = 20
+                TokenPath = "/v2/login"
             }),
             NullLogger<YemeksepetiFoodPlatformClient>.Instance);
 

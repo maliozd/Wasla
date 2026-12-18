@@ -147,17 +147,23 @@ public sealed class ProviderCookieIsolationTests
 
         foreach (var tenant in new[] { "a", "b", "c", "a" })
         {
+            // Each tenant accepts its own order; the status update goes to the order's callback on the fake middleware.
             await using var scope = services.CreateAsyncScope();
-            var orders = await Yemeksepeti(scope).FetchOrdersAsync(YemeksepetiConnection(tenant).AsProviderContext(), Window, CancellationToken.None);
-            Assert.Equal([$"order-vendor-{tenant}"], orders.Select(o => o.ExternalOrderId));
+            await Yemeksepeti(scope).AcceptOrderAsync(
+                YemeksepetiConnection(tenant).AsProviderContext(),
+                YemeksepetiTestOrders.Order(server.BaseAddress, $"order-{tenant}"),
+                preparationMinutes: 0,
+                CancellationToken.None);
         }
 
-        // A token request per new connection (WAS-88); the last fetch reuses tenant A's token.
+        // A login per new connection (WAS-88); the last accept reuses tenant A's token.
         Assert.Equal(
-            ["client-a", "vendor-a", "client-b", "vendor-b", "client-c", "vendor-c", "vendor-a"],
+            ["ys-user-a", "order-a", "ys-user-b", "order-b", "ys-user-c", "order-c", "order-a"],
             server.Requests.Select(r => r.Tag));
-        foreach (var request in server.Requests.Where(r => r.Tag.StartsWith("vendor-", StringComparison.Ordinal)))
-            Assert.Equal($"Bearer token-for-client-{request.Tag["vendor-".Length..]}", request.Authorization);
+        foreach (var request in server.Requests.Where(r => r.Tag.StartsWith("order-", StringComparison.Ordinal)))
+            Assert.Equal($"Bearer token-for-ys-user-{request.Tag["order-".Length..]}", request.Authorization);
+        foreach (var request in server.Requests.Where(r => r.Tag.StartsWith("ys-user-", StringComparison.Ordinal)))
+            Assert.Null(request.Authorization);
 
         AssertNoCookieWasSent(server);
     }
@@ -170,19 +176,27 @@ public sealed class ProviderCookieIsolationTests
         await using var services = ProductionServices(server.BaseAddress);
         var tenants = Enumerable.Range(0, tenantCount).Select(i => $"t{i}").ToArray();
 
-        // First wave: the token requests overlap. Second wave: the tokens are cached and the orders requests overlap.
+        // First wave: the logins overlap. Second wave: the tokens are cached and the status updates overlap.
         server.HoldUntil(tenantCount);
         await Task.WhenAll(tenants.Select(async tenant =>
         {
             await using var scope = services.CreateAsyncScope();
-            await Yemeksepeti(scope).FetchOrdersAsync(YemeksepetiConnection(tenant).AsProviderContext(), Window, CancellationToken.None);
+            await Yemeksepeti(scope).AcceptOrderAsync(
+                YemeksepetiConnection(tenant).AsProviderContext(),
+                YemeksepetiTestOrders.Order(server.BaseAddress, $"order-{tenant}"),
+                preparationMinutes: 0,
+                CancellationToken.None);
         }));
 
         server.HoldUntil(tenantCount);
         await Task.WhenAll(tenants.Select(async tenant =>
         {
             await using var scope = services.CreateAsyncScope();
-            await Yemeksepeti(scope).FetchOrdersAsync(YemeksepetiConnection(tenant).AsProviderContext(), Window, CancellationToken.None);
+            await Yemeksepeti(scope).AcceptOrderAsync(
+                YemeksepetiConnection(tenant).AsProviderContext(),
+                YemeksepetiTestOrders.Order(server.BaseAddress, $"order-{tenant}"),
+                preparationMinutes: 0,
+                CancellationToken.None);
         }));
 
         Assert.Equal(tenantCount * 3, server.Requests.Count);
@@ -234,12 +248,18 @@ public sealed class ProviderCookieIsolationTests
     private static YemeksepetiFoodPlatformClient Yemeksepeti(AsyncServiceScope scope) =>
         scope.ServiceProvider.GetServices<IFoodPlatformClient>().OfType<YemeksepetiFoodPlatformClient>().Single();
 
+    /// <summary>
+    /// The production Real-mode registration. The fake providers listen on plain http, so the Yemeksepeti client also
+    /// gets <see cref="YemeksepetiTestOrders.AddYemeksepetiLoopbackCallbacks"/>: its https status callbacks reach them
+    /// through the production primary handler.
+    /// </summary>
     internal static ServiceProvider ProductionServices(Uri baseAddress)
     {
         var services = new ServiceCollection();
         services.AddLogging();
         services.AddWaslaInfrastructure(RealModeConfiguration(baseAddress));
         services.AddSingleton<ISecretManager, PassthroughSecrets>();
+        services.AddYemeksepetiLoopbackCallbacks();
         return services.BuildServiceProvider();
     }
 
@@ -252,7 +272,7 @@ public sealed class ProviderCookieIsolationTests
                 ["ConnectionStrings:CentralDb"] = "Server=unused;Database=unused",
                 ["Platform:TrendyolGo:BaseUrl"] = baseAddress.AbsoluteUri,
                 ["Platform:Yemeksepeti:BaseUrl"] = baseAddress.AbsoluteUri,
-                ["Platform:Yemeksepeti:TokenPath"] = "/v2/oauth/token"
+                ["Platform:Yemeksepeti:TokenPath"] = YemeksepetiTestOrders.LoginPath
             })
             .Build();
 
@@ -271,15 +291,15 @@ public sealed class ProviderCookieIsolationTests
 
     private static readonly ConcurrentDictionary<string, Guid> YemeksepetiConnectionIds = new(StringComparer.Ordinal);
 
-    // One stable connection id per tenant name, so a repeated fetch of a tenant may reuse its cached token.
+    // One stable connection id per tenant name, so a repeated call for a tenant may reuse its cached token. The plugin
+    // username and password tell the connections apart at the fake middleware's login.
     internal static PlatformConnection YemeksepetiConnection(string tenant) => new()
     {
         Id = YemeksepetiConnectionIds.GetOrAdd(tenant, _ => Guid.NewGuid()),
         Platform = FoodPlatform.Yemeksepeti,
-        SupplierId = $"chain-{tenant}",
-        StoreId = $"vendor-{tenant}",
-        EncryptedApiKey = $"client-{tenant}",
-        EncryptedApiSecret = $"client-secret-{tenant}",
+        StoreId = $"remote-{tenant}",
+        EncryptedApiKey = $"ys-user-{tenant}",
+        EncryptedApiSecret = $"ys-password-{tenant}",
         IsActive = true,
         SyncIntervalSeconds = 0
     };
@@ -304,8 +324,9 @@ public sealed class ProviderCookieIsolationTests
         string? ExecutorUser);
 
     /// <summary>
-    /// A Trendyol GO and Yemeksepeti stand-in on 127.0.0.1. Every response, including a failure, sets two cookies
-    /// named after the connection it answers, so a cookie replayed for another connection is recognisable.
+    /// A Trendyol GO and Yemeksepeti (POS Integration Middleware) stand-in on 127.0.0.1. Every response, including a
+    /// failure, sets two cookies named after the connection or order it answers, so a cookie replayed for another
+    /// connection is recognisable.
     /// </summary>
     private sealed class FakeProviderServer : IAsyncDisposable
     {
@@ -347,16 +368,16 @@ public sealed class ProviderCookieIsolationTests
             string tag;
             string body;
 
-            if (path == "/v2/oauth/token")
+            if (path == YemeksepetiTestOrders.LoginPath)
             {
                 var form = await request.ReadFormAsync(context.RequestAborted);
-                tag = form["client_id"].ToString();
-                body = $$"""{"access_token":"token-for-{{tag}}","token_type":"bearer","expires_in":7200}""";
+                tag = form["username"].ToString();
+                body = YemeksepetiTestOrders.LoginBody($"token-for-{tag}");
             }
-            else if (segments is ["v2", "chains", _, "vendors", var vendor, "orders"])
+            else if (segments is ["v2", "order", "status", var orderToken])
             {
-                tag = vendor;
-                body = $$"""{"data":[{"id":"order-{{vendor}}","status":"NEW"}],"page":0,"total_pages":1,"total_count":1}""";
+                tag = orderToken;
+                body = YemeksepetiTestOrders.StatusChangedBody;
             }
             else if (segments is ["integrator", "order", "meal", "suppliers", var supplier, "packages"])
             {

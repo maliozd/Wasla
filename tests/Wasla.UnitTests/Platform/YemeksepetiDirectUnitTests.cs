@@ -1,0 +1,405 @@
+using System.Net;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
+using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
+using Wasla.Infrastructure.Platform.Yemeksepeti.Direct;
+using Wasla.Integrations.Diagnostics;
+using Wasla.Integrations.Platform;
+using Wasla.Integrations.Platform.Yemeksepeti;
+
+namespace Wasla.UnitTests.Platform;
+
+/// <summary>
+/// The pieces of the Yemeksepeti Direct flow (WAS-306) on their own: the middleware JWT check, the dispatch mapping, the
+/// receiver settings and the middleware client's status updates. Every value is synthetic.
+/// </summary>
+public sealed class YemeksepetiDirectUnitTests
+{
+    private const string Secret = "synthetic-plugin-secret-0123456789";
+    private static readonly DateTimeOffset Now = new(2026, 12, 18, 12, 0, 0, TimeSpan.Zero);
+
+    // ── Middleware JWT ──────────────────────────────────────────────────────────
+
+    [Fact]
+    public void Token_TheDocumentedExample_IsValidForItsSecret()
+    {
+        // The contract's example, signed with the secret "123": header HS512, payload { service: middleware }.
+        const string example = "eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzUxMiJ9.eyJzZXJ2aWNlIjoibWlkZGxld2FyZSJ9.VKb-yT2Zz2e4j7R5ssXzU0Mj5MrQ7yxP1H1YRPFmlVANhOYwadSk-5GepYUBz19KASD0QjwLTWtOKLR63Y_R9g";
+
+        Assert.True(YemeksepetiMiddlewareToken.IsValid("Bearer " + example, "123", Now));
+        Assert.True(YemeksepetiMiddlewareToken.IsValid("bearer " + example, "123", Now));
+        Assert.False(YemeksepetiMiddlewareToken.IsValid("Bearer " + example, "1234", Now));
+        Assert.False(YemeksepetiMiddlewareToken.IsValid(example, "123", Now));
+    }
+
+    [Fact]
+    public void Token_Refuses_OtherAlgorithms_MissingServiceClaim_TamperedPayload_AndTimeOutsideItsWindow()
+    {
+        Assert.True(YemeksepetiMiddlewareToken.IsValid(Jwt(), Secret, Now));
+        Assert.False(YemeksepetiMiddlewareToken.IsValid(Jwt(alg: "HS256"), Secret, Now));
+        Assert.False(YemeksepetiMiddlewareToken.IsValid(Jwt(alg: "none"), Secret, Now));
+        Assert.False(YemeksepetiMiddlewareToken.IsValid(Jwt(claims: new { service = "other" }), Secret, Now));
+        Assert.False(YemeksepetiMiddlewareToken.IsValid(Jwt(claims: new { name = "middleware" }), Secret, Now));
+        Assert.False(YemeksepetiMiddlewareToken.IsValid(Jwt(claims: new { service = "middleware", exp = Now.AddMinutes(-2).ToUnixTimeSeconds() }), Secret, Now));
+        Assert.True(YemeksepetiMiddlewareToken.IsValid(Jwt(claims: new { service = "middleware", exp = Now.AddMinutes(5).ToUnixTimeSeconds() }), Secret, Now));
+        Assert.False(YemeksepetiMiddlewareToken.IsValid(Jwt(claims: new { service = "middleware", nbf = Now.AddMinutes(5).ToUnixTimeSeconds() }), Secret, Now));
+        Assert.False(YemeksepetiMiddlewareToken.IsValid(Jwt(claims: new { service = "middleware", exp = "tomorrow" }), Secret, Now));
+
+        var parts = Jwt()["Bearer ".Length..].Split('.');
+        var forged = Base64Url(JsonSerializer.SerializeToUtf8Bytes(new { service = "middleware", admin = true }));
+        Assert.False(YemeksepetiMiddlewareToken.IsValid($"Bearer {parts[0]}.{forged}.{parts[2]}", Secret, Now));
+        Assert.False(YemeksepetiMiddlewareToken.IsValid("Bearer a.b", Secret, Now));
+        Assert.False(YemeksepetiMiddlewareToken.IsValid("Bearer !!.??.**", Secret, Now));
+        Assert.False(YemeksepetiMiddlewareToken.IsValid(null, Secret, Now));
+        Assert.False(YemeksepetiMiddlewareToken.IsValid(Jwt(), string.Empty, Now));
+    }
+
+    // ── Dispatch mapping ────────────────────────────────────────────────────────
+
+    [Fact]
+    public void Mapper_ReadsTheDocumentedFields_AndKeepsTheWholeBody()
+    {
+        var json = DispatchBody("tok-1", expedition: "delivery", withAddress: true);
+
+        var order = YemeksepetiDispatchMapper.TryMap("wasla-test-hb-54", json, out var problem);
+
+        Assert.Null(problem);
+        Assert.NotNull(order);
+        Assert.Equal(ProviderPlatform.Yemeksepeti, order.Platform);
+        Assert.Equal("tok-1", order.ExternalOrderId);
+        Assert.Equal("ys-code-1", order.ExternalOrderCode);
+        Assert.Equal("wasla-test-hb-54", order.ProviderStoreId);
+        Assert.Equal("RECEIVED", order.ExternalStatus);
+        Assert.Equal(new DateTime(2026, 12, 18, 11, 58, 0, DateTimeKind.Utc), order.OrderedAtUtc);
+        Assert.Equal("Ayşe Yılmaz", order.CustomerName);
+        Assert.Equal("+905551112233", order.CustomerPhone);
+        Assert.Equal("Kapıda arayın", order.CustomerNote);
+        Assert.Equal("Cumhuriyet Cd. 5 / B, 2, 4 / Merkez, Akyazı / Siteye girişte sağ", order.CustomerAddress);
+        Assert.Equal(120m, order.Subtotal);
+        Assert.Equal(12.5m, order.DeliveryFee);
+        Assert.Equal(132.5m, order.Total);
+        Assert.Equal(ProviderPaymentMethod.Cash, order.PaymentMethod);
+        Assert.Equal(ProviderPaymentStatus.Pending, order.PaymentStatus);
+        Assert.Equal(json, order.RawPayloadJson);
+
+        var item = Assert.Single(order.Items);
+        Assert.Equal("Köfte", item.ProductName);
+        Assert.Equal(2, item.Quantity);
+        Assert.Equal(60m, item.UnitPrice);
+        Assert.Equal(120m, item.TotalPrice);
+        Assert.Equal("Az pişmiş", item.Notes);
+        Assert.Equal(["Pilav", "2 x Acı sos"], item.Options.Select(o => o.Name));
+    }
+
+    [Fact]
+    public void Mapper_PickupAndOwnDeliveryOrders_HaveNoAddress()
+    {
+        var pickup = YemeksepetiDispatchMapper.TryMap("r", DispatchBody("tok-p", expedition: "pickup", withAddress: false), out _);
+        var ownDelivery = YemeksepetiDispatchMapper.TryMap("r", DispatchBody("tok-o", expedition: "delivery", withAddress: false), out _);
+
+        Assert.Equal(string.Empty, pickup!.CustomerAddress);
+        Assert.Equal(string.Empty, ownDelivery!.CustomerAddress);
+    }
+
+    [Theory]
+    [InlineData("{not json", "json-not-readable")]
+    [InlineData("[]", "order-validation-error")]
+    [InlineData("{\"products\":[]}", "order-validation-error: token")]
+    [InlineData("{\"token\":\"t\"}", "order-validation-error: products")]
+    [InlineData("{\"token\":\"t\",\"products\":[{\"quantity\":\"1\"}]}", "order-validation-error: product name")]
+    public void Mapper_RefusesBodiesThatAreNotAnOrder(string json, string expected)
+    {
+        Assert.Null(YemeksepetiDispatchMapper.TryMap("r", json, out var problem));
+        Assert.Equal(expected, problem);
+    }
+
+    // ── Receiver settings ──────────────────────────────────────────────────────
+
+    [Fact]
+    public void Options_Off_NeedNothing_On_NeedASecretAndUniqueRoutedVendors()
+    {
+        Assert.Empty(new YemeksepetiDirectOptions().Validate());
+
+        var failures = new YemeksepetiDirectOptions
+        {
+            Enabled = true,
+            PluginSecret = "short",
+            MaxBodyBytes = 2 * 1024 * 1024,
+            Vendors =
+            [
+                new YemeksepetiDirectVendor { RemoteId = "wasla-test-hb-54", TenantId = Guid.NewGuid() },
+                new YemeksepetiDirectVendor { RemoteId = "wasla-test-hb-54", TenantId = Guid.NewGuid() },
+                new YemeksepetiDirectVendor { RemoteId = " padded ", TenantId = Guid.Empty }
+            ]
+        }.Validate();
+
+        Assert.Contains(failures, f => f.Contains("PluginSecret", StringComparison.Ordinal));
+        Assert.Contains(failures, f => f.Contains("MaxBodyBytes", StringComparison.Ordinal));
+        Assert.Contains(failures, f => f.Contains("Vendors:1:RemoteId is listed twice", StringComparison.Ordinal));
+        Assert.Contains(failures, f => f.Contains("Vendors:2:RemoteId", StringComparison.Ordinal));
+        Assert.Contains(failures, f => f.Contains("Vendors:2:TenantId", StringComparison.Ordinal));
+        Assert.DoesNotContain(failures, f => f.Contains("short", StringComparison.Ordinal));
+        Assert.NotEmpty(new YemeksepetiDirectOptions { Enabled = true, PluginSecret = Secret }.Validate());
+    }
+
+    // ── Middleware client ───────────────────────────────────────────────────────
+
+    [Fact]
+    public async Task Accept_UsesTheOrdersStatedTime_WhenItIsFarEnoughAhead_AndReusesTheToken()
+    {
+        var middleware = new RecordingHandler();
+        var client = Client(middleware, new FixedTime(Now));
+        var order = Reference("tok-1", expected: "2026-12-18T12:40:00Z");
+
+        await client.AcceptOrderAsync(Connection(), order, preparationMinutes: 0, CancellationToken.None);
+        await client.AcceptOrderAsync(Connection(), order, preparationMinutes: 0, CancellationToken.None);
+
+        Assert.Equal(["POST /v2/login", "POST /v2/order/status/tok-1", "POST /v2/order/status/tok-1"], middleware.Lines);
+        using var body = JsonDocument.Parse(middleware.Bodies[1]);
+        Assert.Equal("order_accepted", body.RootElement.GetProperty("status").GetString());
+        Assert.Equal("2026-12-18T12:40:00.000Z", body.RootElement.GetProperty("acceptanceTime").GetString());
+        Assert.False(body.RootElement.TryGetProperty("reason", out _));
+    }
+
+    [Theory]
+    [InlineData("2026-12-18T12:01:00Z", 0, "2026-12-18T12:20:00.000Z")]
+    [InlineData(null, 0, "2026-12-18T12:20:00.000Z")]
+    [InlineData(null, 35, "2026-12-18T12:35:00.000Z")]
+    [InlineData(null, 1, "2026-12-18T12:03:00.000Z")]
+    public async Task Accept_ReplacesATimeTooCloseOrMissing_WithATimeAtLeastThreeMinutesAhead(string? expected, int preparationMinutes, string sent)
+    {
+        var middleware = new RecordingHandler();
+
+        await Client(middleware, new FixedTime(Now)).AcceptOrderAsync(Connection(), Reference("tok-2", expected), preparationMinutes, CancellationToken.None);
+
+        using var body = JsonDocument.Parse(middleware.Bodies[1]);
+        Assert.Equal(sent, body.RootElement.GetProperty("acceptanceTime").GetString());
+    }
+
+    [Fact]
+    public async Task Accept_OfAPickupOrder_UsesItsPickupTime()
+    {
+        var middleware = new RecordingHandler();
+        var payload = """{"token":"tok-p","expeditionType":"pickup","pickup":{"pickupTime":"2026-12-18T12:30:00Z"},"callbackUrls":{"orderAcceptedUrl":"https://middleware.example/v2/order/status/tok-p"}}""";
+
+        await Client(middleware, new FixedTime(Now)).AcceptOrderAsync(Connection(), new ProviderOrderReference("tok-p", payload), 0, CancellationToken.None);
+
+        using var body = JsonDocument.Parse(middleware.Bodies[1]);
+        Assert.Equal("2026-12-18T12:30:00.000Z", body.RootElement.GetProperty("acceptanceTime").GetString());
+    }
+
+    [Theory]
+    [InlineData(1, "CLOSED")]
+    [InlineData(2, "ITEM_UNAVAILABLE")]
+    [InlineData(3, "TOO_BUSY")]
+    [InlineData(4, "TECHNICAL_PROBLEM")]
+    [InlineData(5, "MENU_ACCOUNT_SETTINGS")]
+    public async Task Reject_SendsTheReasonsDeliveryHeroCode_ToTheRejectedCallback(int reasonId, string code)
+    {
+        var middleware = new RecordingHandler();
+
+        await Client(middleware).RejectOrderAsync(Connection(), Reference("tok-3", null, rejected: "https://middleware.example/v2/order/status/tok-3/rejected"), reasonId, CancellationToken.None);
+
+        Assert.Equal("POST /v2/order/status/tok-3/rejected", middleware.Lines[1]);
+        using var body = JsonDocument.Parse(middleware.Bodies[1]);
+        Assert.Equal("order_rejected", body.RootElement.GetProperty("status").GetString());
+        Assert.Equal(code, body.RootElement.GetProperty("reason").GetString());
+    }
+
+    public static TheoryData<string, string?> UnusableCallbacks => new()
+    {
+        { "another host", "https://attacker.example/v2/order/status/tok-4" },
+        { "plain http", "http://middleware.example/v2/order/status/tok-4" },
+        { "another port", "https://middleware.example:8443/v2/order/status/tok-4" },
+        { "user info", "https://user:pw@middleware.example/v2/order/status/tok-4" },
+        { "relative", "/v2/order/status/tok-4" },
+        { "missing", null }
+    };
+
+    [Theory]
+    [MemberData(nameof(UnusableCallbacks))]
+    public async Task ACallbackOffTheMiddlewareHost_FailsBeforeAnyRequestOrCredential(string _, string? callback)
+    {
+        var middleware = new RecordingHandler();
+        var credentials = new CountingCredentials();
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            Client(middleware).AcceptOrderAsync(Connection(credentials), Reference("tok-4", null, accepted: callback), 0, CancellationToken.None));
+
+        Assert.Empty(middleware.Lines);
+        Assert.Equal(0, credentials.Calls);
+    }
+
+    [Fact]
+    public async Task UnusableStoredOrdersAndReasons_FailBeforeAnyRequest()
+    {
+        var middleware = new RecordingHandler();
+        var client = Client(middleware);
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            client.AcceptOrderAsync(Connection(), new ProviderOrderReference("tok-5", "{not json"), 0, CancellationToken.None));
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            client.AcceptOrderAsync(Connection(), Reference("another-token", null), 0, CancellationToken.None));
+        await Assert.ThrowsAsync<ArgumentException>(() =>
+            client.RejectOrderAsync(Connection(), Reference("tok-5", null), reasonId: null, CancellationToken.None));
+        await Assert.ThrowsAsync<ArgumentException>(() =>
+            client.RejectOrderAsync(Connection(), Reference("tok-5", null), reasonId: 621, CancellationToken.None));
+        Assert.Throws<NotSupportedException>(() => { _ = client.AcceptOrderAsync(Connection(), "tok-5", 0, CancellationToken.None); });
+
+        Assert.Empty(middleware.Lines);
+    }
+
+    [Fact]
+    public async Task ARejectedToken_IsDiscarded_AndTheFailureNamesNoTokenOrBody()
+    {
+        var middleware = new RecordingHandler { StatusAnswer = HttpStatusCode.Unauthorized };
+        var client = Client(middleware);
+
+        var failure = await Assert.ThrowsAsync<ProviderRequestException>(() =>
+            client.AcceptOrderAsync(Connection(), Reference("tok-6", null), 0, CancellationToken.None));
+        middleware.StatusAnswer = HttpStatusCode.OK;
+        await client.AcceptOrderAsync(Connection(), Reference("tok-6", null), 0, CancellationToken.None);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, failure.StatusCode);
+        Assert.DoesNotContain("token-", failure.Message, StringComparison.Ordinal);
+        Assert.Equal(["POST /v2/login", "POST /v2/order/status/tok-6", "POST /v2/login", "POST /v2/order/status/tok-6"], middleware.Lines);
+    }
+
+    [Fact]
+    public async Task Fetch_ReturnsNoOrders_WithoutARequestOrCredential()
+    {
+        var middleware = new RecordingHandler();
+        var credentials = new CountingCredentials();
+
+        var orders = await Client(middleware).FetchOrdersAsync(Connection(credentials), new Wasla.Integrations.Platform.Dtos.OrderFetchWindow(Now.UtcDateTime.AddHours(-1), Now.UtcDateTime), CancellationToken.None);
+
+        Assert.Empty(orders);
+        Assert.Empty(middleware.Lines);
+        Assert.Equal(0, credentials.Calls);
+    }
+
+    [Fact]
+    public void RejectReasons_AreTheSameIdsOnBothSides_AndEachHasACode()
+    {
+        Assert.Equal(ProviderRejectReasons.Yemeksepeti, Wasla.Application.Orders.OrderRejectReasons.For(Wasla.Domain.Enums.FoodPlatform.Yemeksepeti));
+        Assert.All(ProviderRejectReasons.Yemeksepeti, id => Assert.NotNull(ProviderRejectReasons.YemeksepetiReasonCode(id)));
+        Assert.Null(ProviderRejectReasons.YemeksepetiReasonCode(6));
+    }
+
+    // ── Helpers ─────────────────────────────────────────────────────────────────
+
+    private static string Jwt(string alg = "HS512", object? claims = null)
+    {
+        var header = Base64Url(JsonSerializer.SerializeToUtf8Bytes(new { typ = "JWT", alg }));
+        var payload = Base64Url(JsonSerializer.SerializeToUtf8Bytes(claims ?? new { service = "middleware" }));
+        var data = Encoding.ASCII.GetBytes(header + "." + payload);
+        var key = Encoding.UTF8.GetBytes(Secret);
+        var signature = alg switch
+        {
+            "HS256" => HMACSHA256.HashData(key, data),
+            "none" => [],
+            _ => HMACSHA512.HashData(key, data)
+        };
+        return "Bearer " + header + "." + payload + "." + (signature.Length == 0 ? "AA" : Base64Url(signature));
+    }
+
+    private static string Base64Url(byte[] bytes) => Convert.ToBase64String(bytes).TrimEnd('=').Replace('+', '-').Replace('/', '_');
+
+    private static string DispatchBody(string token, string expedition, bool withAddress)
+    {
+        var address = withAddress
+            ? """{"street":"Cumhuriyet Cd.","number":"5","building":"B","floor":"2","flatNumber":"4","deliveryArea":"Merkez","city":"Akyazı","deliveryInstructions":"Siteye girişte sağ"}"""
+            : "null";
+        return $$"""
+            {"token":"{{token}}","code":"ys-code-1","createdAt":"2026-12-18T14:58:00+03:00",
+             "customer":{"firstName":"Ayşe","lastName":"Yılmaz","mobilePhone":"+905551112233"},
+             "comments":{"customerComment":"Kapıda arayın"},
+             "delivery":{"address":{{address}},"expectedDeliveryTime":"2026-12-18T12:45:00Z","riderPickupTime":{{(withAddress ? "null" : "\"2026-12-18T12:20:00Z\"")}}},
+             "expeditionType":"{{expedition}}",
+             "payment":{"status":"pending","type":"Kapıda nakit"},
+             "price":{"deliveryFees":[{"name":"a","value":10},{"name":"b","value":2.5}],"grandTotal":"132.50","subTotal":"120.00"},
+             "products":[{"id":"k1","name":"Köfte","quantity":"2","unitPrice":"60.00","paidPrice":"120.00","comment":"Az pişmiş",
+               "selectedToppings":[{"name":"Pilav","price":"0","quantity":1,"children":[{"name":"Acı sos","price":"0","quantity":2}]}]}],
+             "unknownFutureField":[1,2,3]}
+            """;
+    }
+
+    private static ProviderOrderReference Reference(string token, string? expected, string? accepted = "default", string? rejected = "default")
+    {
+        var acceptedUrl = accepted == "default" ? $"https://middleware.example/v2/order/status/{token}" : accepted;
+        var rejectedUrl = rejected == "default" ? $"https://middleware.example/v2/order/status/{token}" : rejected;
+        var callbacks = new Dictionary<string, string?>();
+        if (acceptedUrl is not null) callbacks["orderAcceptedUrl"] = acceptedUrl;
+        if (rejectedUrl is not null) callbacks["orderRejectedUrl"] = rejectedUrl;
+        var payload = JsonSerializer.Serialize(new
+        {
+            token = token == "another-token" ? "tok-stored" : token,
+            expeditionType = "delivery",
+            delivery = new { expectedDeliveryTime = expected },
+            callbackUrls = callbacks
+        });
+        return new ProviderOrderReference(token, payload);
+    }
+
+    private static YemeksepetiFoodPlatformClient Client(RecordingHandler handler, TimeProvider? time = null) =>
+        new(
+            new SingleClientFactory(new HttpClient(handler) { BaseAddress = new Uri("https://middleware.example/") }),
+            Options.Create(new YemeksepetiOptions { BaseUrl = "https://middleware.example/", TokenPath = "/v2/login" }),
+            NullLogger<YemeksepetiFoodPlatformClient>.Instance,
+            time ?? new FixedTime(Now));
+
+    private static ProviderConnectionContext Connection(IProviderCredentialSource? credentials = null) =>
+        new(Guid.Parse("6b0f6f0e-3c2b-4b3a-9c1d-0a1b2c3d4e5f"), ProviderPlatform.Yemeksepeti, "wasla-test-hb-54", null, null, true,
+            credentials ?? new CountingCredentials());
+
+    private sealed class FixedTime(DateTimeOffset now) : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => now;
+    }
+
+    private sealed class CountingCredentials : IProviderCredentialSource
+    {
+        public int Calls { get; private set; }
+
+        public Task<ProviderCredentials> GetCredentialsAsync(CancellationToken ct)
+        {
+            Calls++;
+            return Task.FromResult(new ProviderCredentials("plugin-user", "plugin-password"));
+        }
+    }
+
+    private sealed class SingleClientFactory(HttpClient client) : IHttpClientFactory
+    {
+        public HttpClient CreateClient(string name) => client;
+    }
+
+    private sealed class RecordingHandler : HttpMessageHandler
+    {
+        private int _logins;
+
+        public List<string> Lines { get; } = [];
+
+        public List<string> Bodies { get; } = [];
+
+        public HttpStatusCode StatusAnswer { get; set; } = HttpStatusCode.OK;
+
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            Lines.Add($"{request.Method} {request.RequestUri!.AbsolutePath}");
+            Bodies.Add(request.Content is null ? string.Empty : await request.Content.ReadAsStringAsync(cancellationToken));
+            if (request.RequestUri.AbsolutePath == "/v2/login")
+            {
+                _logins++;
+                return new HttpResponseMessage(HttpStatusCode.OK)
+                {
+                    Content = new StringContent($$"""{"access_token":"token-{{_logins}}","expires_in":1800,"token_type":"bearer"}""", Encoding.UTF8, "application/json")
+                };
+            }
+
+            Assert.Equal($"Bearer token-{_logins}", request.Headers.Authorization?.ToString());
+            return new HttpResponseMessage(StatusAnswer) { Content = new StringContent("""{"code":"INVALID_REQUEST","message":"synthetic"}""") };
+        }
+    }
+}
