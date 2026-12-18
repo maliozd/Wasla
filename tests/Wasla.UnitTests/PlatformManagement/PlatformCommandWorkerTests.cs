@@ -556,8 +556,7 @@ public sealed class PlatformCommandWorkerTests : IAsyncDisposable
         var yemeksepetiStore = new ScriptedStoreClient(ProviderPlatform.Yemeksepeti);
         WorkerSeed.TrapWrites(yemeksepetiStore);
         _databases.Seed(Tenant, db => db.PlatformConnections.AddRange(
-            Connection(FoodPlatform.Yemeksepeti, "VENDOR-1", supplierId: null, isActive: false),
-            Connection(FoodPlatform.GetirYemek, "GETIR-1", supplierId: null)));
+            Connection(FoodPlatform.Yemeksepeti, "VENDOR-1", supplierId: null, isActive: false)));
         await using var process = WorkerProcess.Create(_databases, Gate(enabled: true, [Tenant], [Tenant]), _clock, [_store, yemeksepetiStore], [_menu]);
 
         await process.RunRoundAsync(Ct);

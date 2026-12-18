@@ -714,7 +714,7 @@ public sealed class PrintBridgeStopRaceTests : IDisposable
                             orderId = Guid.NewGuid(),
                             type = "Receipt",
                             copyCount = j.Value.Copies,
-                            payloadJson = """{"platform":"Getir","externalOrderCode":"QA-5601"}""",
+                            payloadJson = """{"platform":"Yemeksepeti","externalOrderCode":"QA-5601"}""",
                             createdAtUtc = DateTime.UtcNow
                         })];
                     }

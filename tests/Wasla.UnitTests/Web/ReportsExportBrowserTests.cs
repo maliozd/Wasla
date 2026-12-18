@@ -252,11 +252,11 @@ public sealed class ReportsExportBrowserTests : IAsyncLifetime
             "The export button is not fully on screen.");
 
         // A platform chosen in the filter sheet is a draft until Apply; the file follows what is applied.
-        await browser.EvaluateAsync<bool>("(() => { const s = document.getElementById('rptPlatform'); s.value = 'GetirYemek'; s.dispatchEvent(new Event('change', { bubbles: true })); return true; })()", ct);
+        await browser.EvaluateAsync<bool>("(() => { const s = document.getElementById('rptPlatform'); s.value = 'Yemeksepeti'; s.dispatchEvent(new Event('change', { bubbles: true })); return true; })()", ct);
         Assert.Equal("/reports/export?format=pdf", await browser.EvaluateAsync<string>("document.querySelector('[data-rpt-export=pdf]').getAttribute('href')", ct));
         await browser.EvaluateAsync<bool>("(document.getElementById('rptSheetApply').click(), true)", ct);
-        Assert.True(await browser.WaitForAsync($"location.search === '?platform=GetirYemek' && {Settled}", TimeSpan.FromSeconds(15), ct));
-        Assert.Equal("/reports/export?platform=GetirYemek&format=pdf", await browser.EvaluateAsync<string>("document.querySelector('[data-rpt-export=pdf]').getAttribute('href')", ct));
+        Assert.True(await browser.WaitForAsync($"location.search === '?platform=Yemeksepeti' && {Settled}", TimeSpan.FromSeconds(15), ct));
+        Assert.Equal("/reports/export?platform=Yemeksepeti&format=pdf", await browser.EvaluateAsync<string>("document.querySelector('[data-rpt-export=pdf]').getAttribute('href')", ct));
 
         // Keyboard only: Enter opens the menu, Tab moves through the formats, Enter makes the file.
         await browser.EvaluateAsync<bool>($"(window.scrollTo(0, 0), {Toggle}.focus(), document.activeElement === {Toggle})", ct);
@@ -274,7 +274,7 @@ public sealed class ReportsExportBrowserTests : IAsyncLifetime
 
         Assert.True(await browser.WaitForAsync($"window.__downloads.length === 1 && window.__downloads[0].head !== null && !{Toggle}.classList.contains('disabled')", TimeSpan.FromSeconds(60), ct),
             $"The keyboard did not download the PDF. {_host.ServerErrors}");
-        Assert.EndsWith("_getiryemek.pdf", await browser.EvaluateAsync<string>("window.__downloads[0].name", ct), StringComparison.Ordinal);
+        Assert.EndsWith("_yemeksepeti.pdf", await browser.EvaluateAsync<string>("window.__downloads[0].name", ct), StringComparison.Ordinal);
         Assert.True(await browser.EvaluateAsync<bool>($"document.activeElement === {Toggle}", ct), "Focus did not return to the export button.");
         Assert.Equal(1, await RequestsAsync(browser, ct));
 

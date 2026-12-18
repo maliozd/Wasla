@@ -327,9 +327,6 @@
   <data name="Dashboard.Version" xml:space="preserve">
     <value>الإصدار</value>
   </data>
-  <data name="Platform.GetirYemek" xml:space="preserve">
-    <value>GetirYemek</value>
-  </data>
   <data name="Platform.TrendyolYemek" xml:space="preserve">
     <value>Trendyol Yemek</value>
   </data>

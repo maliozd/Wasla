@@ -237,7 +237,7 @@ public sealed class PrintBridgeRuntimeEngineTests : IDisposable
     }
 
     /// <summary>The receipt payload <see cref="FakeWaslaApi.EnqueueJob"/> hands out.</summary>
-    private const string QaReceiptPayload = """{"platform":"Getir","externalOrderCode":"QA-1001"}""";
+    private const string QaReceiptPayload = """{"platform":"Yemeksepeti","externalOrderCode":"QA-1001"}""";
 
     private static readonly byte[] FeedAndPartialCut = [0x1D, 0x56, 0x42, 0x00];
 

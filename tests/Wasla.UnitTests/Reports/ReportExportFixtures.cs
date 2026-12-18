@@ -51,9 +51,9 @@ internal static class ReportExportFixtures
             new(FoodPlatform.TrendyolYemek, OrderStatus.Cancelled, first, 1, 120m),
             new(FoodPlatform.Yemeksepeti, OrderStatus.Delivered, first, 2, 410.20m),
             new(FoodPlatform.Yemeksepeti, OrderStatus.New, first, 1, 55.50m),
-            new(FoodPlatform.GetirYemek, OrderStatus.Failed, first, 1, 77m),
+            new(FoodPlatform.Yemeksepeti, OrderStatus.Failed, first, 1, 77m),
             new(FoodPlatform.TrendyolYemek, OrderStatus.Delivered, third, 1, 99.99m),
-            new(FoodPlatform.GetirYemek, OrderStatus.Delivered, third, 1, 1234.56m),
+            new(FoodPlatform.Yemeksepeti, OrderStatus.Delivered, third, 1, 1234.56m),
             new(FoodPlatform.Yemeksepeti, (OrderStatus)1, third, 1, 10m)
         };
         if (platform is { } only)
@@ -78,9 +78,9 @@ internal static class ReportExportFixtures
             var day = start.AddDays(i);
             groups.Add(new(FoodPlatform.TrendyolYemek, OrderStatus.Delivered, day, 10 + i % 7, 2_150.40m + i));
             groups.Add(new(FoodPlatform.Yemeksepeti, OrderStatus.Delivered, day, 6 + i % 5, 1_310.25m + i));
-            groups.Add(new(FoodPlatform.GetirYemek, OrderStatus.Cancelled, day, 1 + i % 3, 95m));
+            groups.Add(new(FoodPlatform.TrendyolYemek, OrderStatus.Cancelled, day, 1 + i % 3, 95m));
             if (i == OrderReportFilters.MaxRangeDays - 1)
-                groups.Add(new(FoodPlatform.GetirYemek, OrderStatus.Preparing, day, 2, 180m));
+                groups.Add(new(FoodPlatform.Yemeksepeti, OrderStatus.Preparing, day, 2, 180m));
         }
 
         return OrderReportService.Build(filter, groups, Now);

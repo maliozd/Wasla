@@ -21,7 +21,6 @@
   // Display names of the platforms the page has words for; any other value is left out of the text.
   var PLATFORM_MESSAGES = {
     Yemeksepeti: "platformYemeksepeti",
-    GetirYemek: "platformGetirYemek",
     TrendyolYemek: "platformTrendyolYemek"
   };
 

@@ -324,7 +324,6 @@ internal static class MockOrders
         {
             // Partner / provider-shaped strings mapped to New (see DefaultOrderStatusMapper).
             ProviderPlatform.Yemeksepeti => "RECEIVED",
-            ProviderPlatform.GetirYemek => "CREATED",
             ProviderPlatform.TrendyolYemek => "Created",
             _ => "unknown"
         };
@@ -341,7 +340,6 @@ internal static class MockOrders
         return platform switch
         {
             ProviderPlatform.Yemeksepeti => toDelivered ? "DELIVERED" : "CANCELLED",
-            ProviderPlatform.GetirYemek => toDelivered ? "DELIVERED" : "CANCELLED",
             ProviderPlatform.TrendyolYemek => toDelivered ? "Delivered" : "Cancelled",
             _ => GetInitialExternalStatus(platform)
         };
@@ -438,7 +436,6 @@ internal static class MockOrders
         var prefix = platform switch
         {
             ProviderPlatform.Yemeksepeti => "YS",
-            ProviderPlatform.GetirYemek => "GY",
             ProviderPlatform.TrendyolYemek => "TY",
             _ => "OH"
         };

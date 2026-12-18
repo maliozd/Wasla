@@ -594,7 +594,7 @@ public sealed class LiveScreenBoardBrowserTests : IAsyncLifetime
         var id = Guid.NewGuid();
         var now = DateTime.UtcNow;
         await using var db = await _host.Services.GetRequiredService<ITenantDbContextFactory>().CreateAsync(TenantVisualWebHost.TenantId, ct);
-        db.Orders.Add(LiveScreenBoardSeed.Order(id, FoodPlatform.GetirYemek, "GY-77460", OrderStatus.New, now, null, 280m,
+        db.Orders.Add(LiveScreenBoardSeed.Order(id, FoodPlatform.Yemeksepeti, "YS-77460", OrderStatus.New, now, null, 280m,
             LiveScreenBoardSeed.Item("Tavuk Döner Dürüm", 2, null, "Acısız")));
         await db.SaveChangesAsync(ct);
         return id;
@@ -634,12 +634,12 @@ internal static class LiveScreenBoardSeed
             Order(CappedItemsId, FoodPlatform.TrendyolYemek, "TG-48233", OrderStatus.New, now.AddMinutes(-6), null, 2180m,
                 Item(LongDish, 1), Item("Lahmacun", 2, "Bol limonlu"), Item("Çoban Salata", 1), Item("Ayran", 3), Item("Künefe", 1),
                 Item("Şalgam", 2, null, "Acılı"), Item("Gavurdağı Salata", 1), Item("İçli Köfte", 2), Item("Su (0,5 L)", 1)),
-            Order(Guid.Parse("83000000-0000-4000-8000-0000000000b4"), FoodPlatform.GetirYemek, "GY-77452", OrderStatus.New, now.AddMinutes(-9), "Çatal bıçak istemiyorum.", 465m,
+            Order(Guid.Parse("83000000-0000-4000-8000-0000000000b4"), FoodPlatform.Yemeksepeti, "YS-77452", OrderStatus.New, now.AddMinutes(-9), "Çatal bıçak istemiyorum.", 465m,
                 Item("İskender (Tereyağlı, Yoğurtlu)", 1), Item("Şalgam", 1)),
             Order(Guid.Parse("83000000-0000-4000-8000-0000000000b5"), FoodPlatform.Yemeksepeti, "YS-50938", OrderStatus.New, now.AddMinutes(-11), null, 24980.50m,
                 Item("Kuzu Tandır Porsiyon", 12), Item("Pirinç Pilavı", 12), Item("Ayran", 12)),
 
-            Order(Guid.Parse("83000000-0000-4000-8000-0000000000c1"), FoodPlatform.GetirYemek, "GY-77448", OrderStatus.Preparing, now.AddMinutes(-7), "Zile basmayın, telefonla arayın.", 320m,
+            Order(Guid.Parse("83000000-0000-4000-8000-0000000000c1"), FoodPlatform.Yemeksepeti, "YS-77448", OrderStatus.Preparing, now.AddMinutes(-7), "Zile basmayın, telefonla arayın.", 320m,
                 Item("Tavuk Haşlama", 1), Item("Bulgur Pilavı", 1)),
             Order(ManyItemsPreparingId, FoodPlatform.TrendyolYemek, "TG-48219", OrderStatus.Preparing, now.AddMinutes(-10), null, 1865m,
                 Item("Izgara Köfte Porsiyon", 2, "Az pişmiş"), Item(LongDish, 1), Item("Lahmacun", 2, "Bol limonlu, maydanoz ayrı"),
@@ -653,14 +653,14 @@ internal static class LiveScreenBoardSeed
                 Item("Tavuk Şiş", 1), Item("Pirinç Pilavı", 1)),
             Order(Guid.Parse("83000000-0000-4000-8000-0000000000d2"), FoodPlatform.TrendyolYemek, "TG-48205", OrderStatus.ReadyForPickup, now.AddMinutes(-21), null, 520m,
                 Item("Kıymalı Pide", 2), Item("Ayran", 1)),
-            Order(Guid.Parse("83000000-0000-4000-8000-0000000000d3"), FoodPlatform.GetirYemek, "GY-77425", OrderStatus.ReadyForPickup, now.AddMinutes(-25), null, 385m,
+            Order(Guid.Parse("83000000-0000-4000-8000-0000000000d3"), FoodPlatform.Yemeksepeti, "YS-77425", OrderStatus.ReadyForPickup, now.AddMinutes(-25), null, 385m,
                 Item("Karnıyarık", 1), Item("Cacık", 1)),
 
             Order(OnTheWaySecondId, FoodPlatform.TrendyolYemek, "TG-48190", OrderStatus.OnTheWay, now.AddMinutes(-31), null, 430m,
                 Item("Tavuk Kanat", 1), Item("Ayran", 1)),
             Order(OnTheWayId, FoodPlatform.Yemeksepeti, "YS-50890", OrderStatus.OnTheWay, now.AddMinutes(-36), null, 607m,
                 Item("Kuzu Şiş", 1, null, "Ekstra pilav"), Item("Bulgur Pilavı", 1), Item("Şalgam", 1)),
-            Order(Guid.Parse("83000000-0000-4000-8000-0000000000e3"), FoodPlatform.GetirYemek, "GY-77410", OrderStatus.OnTheWay, now.AddMinutes(-42), null, 290m,
+            Order(Guid.Parse("83000000-0000-4000-8000-0000000000e3"), FoodPlatform.Yemeksepeti, "YS-77410", OrderStatus.OnTheWay, now.AddMinutes(-42), null, 290m,
                 Item("Mercimek Çorbası", 2)),
 
             Order(Guid.Parse("83000000-0000-4000-8000-0000000000f1"), FoodPlatform.Yemeksepeti, "YS-50871", OrderStatus.Delivered, now.AddMinutes(-48), null, 365m,

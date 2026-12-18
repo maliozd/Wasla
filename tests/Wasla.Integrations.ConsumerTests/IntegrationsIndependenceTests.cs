@@ -72,11 +72,15 @@ public sealed class IntegrationsIndependenceTests
             await using var provider = services.BuildServiceProvider();
 
             var clients = provider.GetServices<IFoodPlatformClient>().ToList();
-            Assert.Equal(3, clients.Count);
-            var getir = clients.Single(c => c.Platform == ProviderPlatform.GetirYemek);
+            Assert.Equal(2, clients.Count);
+            if (mode != "Mock")
+                continue;
+
+            // A mock client is used too, so its code runs; a real one would call the provider.
+            var yemeksepeti = clients.Single(c => c.Platform == ProviderPlatform.Yemeksepeti);
             var connection = new ProviderConnectionContext(
-                Guid.NewGuid(), ProviderPlatform.GetirYemek, "store-1", null, null, isActive: true, new FixedCredentials());
-            await getir.AcceptOrderAsync(connection, "independence-1", 10, TestContext.Current.CancellationToken);
+                Guid.NewGuid(), ProviderPlatform.Yemeksepeti, "store-1", null, null, isActive: true, new FixedCredentials());
+            await yemeksepeti.AcceptOrderAsync(connection, "independence-1", 10, TestContext.Current.CancellationToken);
         }
 
         var loaded = AppDomain.CurrentDomain.GetAssemblies()

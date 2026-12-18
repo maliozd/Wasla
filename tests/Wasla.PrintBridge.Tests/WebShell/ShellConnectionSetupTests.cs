@@ -622,7 +622,7 @@ public sealed class ShellConnectionSetupTests : IDisposable
                 orderId = Guid.NewGuid(),
                 type = "Receipt",
                 copyCount = 1,
-                payloadJson = """{"platform":"Getir","externalOrderCode":"QA-2001"}""",
+                payloadJson = """{"platform":"Yemeksepeti","externalOrderCode":"QA-2001"}""",
                 createdAtUtc = DateTime.UtcNow
             }));
 

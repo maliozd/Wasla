@@ -54,12 +54,12 @@ public sealed class OrderSyncWorker : BackgroundService
         if (providerMode.IsMock)
         {
             _logger.LogInformation(
-                "Mock provider clients active for Yemeksepeti, GetirYemek and TrendyolYemek. Real platform APIs will not be called.");
+                "Mock provider clients active for Yemeksepeti and TrendyolYemek. Real platform APIs will not be called.");
         }
         else
         {
             _logger.LogWarning(
-                "Real provider mode active. TrendyolYemek uses Trendyol GO HTTP client; Yemeksepeti uses the Yemeksepeti Partner API HTTP client; GetirYemek still uses a mock client.");
+                "Real provider mode active. TrendyolYemek uses Trendyol GO HTTP client; Yemeksepeti uses the Yemeksepeti Partner API HTTP client.");
         }
 
         if (_env.IsDevelopment())

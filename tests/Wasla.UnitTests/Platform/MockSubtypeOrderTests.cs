@@ -102,7 +102,7 @@ public sealed class MockSubtypeOrderTests
     {
         using (MockOrderGenerationContext.Begin(MockScenarioNames.ForSubtypeCodes(["pizza"]), "ar"))
         {
-            var orders = MockOrders.CreateOrders(ProviderPlatform.GetirYemek, Connection().AsProviderContext(), 12, new Random(43));
+            var orders = MockOrders.CreateOrders(ProviderPlatform.TrendyolYemek, Connection().AsProviderContext(), 12, new Random(43));
             var stored = orders.SelectMany(order => order.Items).Select(item => item.ProductName).ToArray();
             Assert.All(orders, order => Assert.Equal("Pizza", Scenario(order.RawPayloadJson)));
             var arabicNames = ProductNames("Pizza", "ar");

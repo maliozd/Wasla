@@ -1534,7 +1534,7 @@ test("Focus keeps Board groups, selects the first order once, and ignores unchan
     body.orders.unshift({
       id: guid(9),
       displayNumber: "NEW-1",
-      platform: "GetirYemek",
+      platform: "Yemeksepeti",
       status: "New",
       receivedAtUtc: "2026-09-23T07:59:00Z",
       deliveredAtUtc: null,

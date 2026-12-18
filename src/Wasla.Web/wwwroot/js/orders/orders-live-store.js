@@ -845,9 +845,6 @@ function attachBrowser(O, global, api) {
     if (platform === "Yemeksepeti") {
       return { css: "platform-badge--yemeksepeti platform-badge--wordmark", icon: "/images/platforms/yemeksepeti.svg", label: message("platformYemeksepeti") };
     }
-    if (platform === "GetirYemek") {
-      return { css: "platform-badge--getiryemek platform-badge--wordmark", icon: "/images/platforms/getiryemek.svg", label: message("platformGetirYemek"), wrap: true };
-    }
     if (platform === "TrendyolYemek") {
       return { css: "platform-badge--trendyol platform-badge--wordmark", icon: "/images/platforms/trendyolgo.svg", label: message("platformTrendyolYemek") };
     }
@@ -1368,15 +1365,7 @@ function attachBrowser(O, global, api) {
       image.src = spec.icon;
       image.alt = "";
       image.setAttribute("aria-hidden", "true");
-      if (spec.wrap) {
-        const wrap = document.createElement("span");
-        wrap.className = "platform-badge__icon-wrap";
-        wrap.setAttribute("aria-hidden", "true");
-        wrap.appendChild(image);
-        badge.appendChild(wrap);
-      } else {
-        badge.appendChild(image);
-      }
+      badge.appendChild(image);
     }
     const text = document.createElement("span");
     text.className = "platform-badge__text";

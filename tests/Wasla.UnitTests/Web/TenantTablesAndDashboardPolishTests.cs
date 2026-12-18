@@ -53,7 +53,7 @@ public sealed class TenantTablesAndDashboardPolishTests
     {
         var filters = new OrderFilterViewModel
         {
-            Platform = FoodPlatform.GetirYemek,
+            Platform = FoodPlatform.Yemeksepeti,
             Status = OrderStatus.Preparing,
             StartDate = new DateOnly(2026, 10, 1),
             EndDate = new DateOnly(2026, 10, 3),
@@ -67,7 +67,7 @@ public sealed class TenantTablesAndDashboardPolishTests
         Assert.StartsWith("/orders?", href);
         foreach (var part in new[]
                  {
-                     "platform=GetirYemek", "status=Preparing", "startDate=2026-10-01", "endDate=2026-10-03",
+                     "platform=Yemeksepeti", "status=Preparing", "startDate=2026-10-01", "endDate=2026-10-03",
                      "search=burger", "page=1", "pageSize=50", "sortBy=customerName", "sortDirection=asc"
                  })
             Assert.Contains(part, href);

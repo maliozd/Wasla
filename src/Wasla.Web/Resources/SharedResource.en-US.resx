@@ -2025,9 +2025,6 @@
   <data name="Orders.PlatformYemeksepeti" xml:space="preserve">
     <value>Yemeksepeti</value>
   </data>
-  <data name="Orders.PlatformGetirYemek" xml:space="preserve">
-    <value>GetirYemek</value>
-  </data>
   <data name="Orders.PlatformTrendyolYemek" xml:space="preserve">
     <value>TrendyolYemek</value>
   </data>

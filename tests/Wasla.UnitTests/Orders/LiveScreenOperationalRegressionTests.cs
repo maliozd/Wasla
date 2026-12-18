@@ -162,7 +162,6 @@ public sealed class LiveScreenOperationalRegressionTests : IDisposable
     /// </summary>
     [Theory]
     [InlineData(FoodPlatform.Yemeksepeti)]
-    [InlineData(FoodPlatform.GetirYemek)]
     public async Task Reject_OtherPlatforms_TakeNoReason(FoodPlatform platform)
     {
         var client = new RecordingPlatformClient(platform);

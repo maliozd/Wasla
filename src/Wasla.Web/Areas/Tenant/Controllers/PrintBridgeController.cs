@@ -688,7 +688,6 @@ public sealed class PrintBridgeController : BaseController
         platform switch
         {
             FoodPlatform.Yemeksepeti => _localizer["Orders.PlatformYemeksepeti"].Value,
-            FoodPlatform.GetirYemek => _localizer["Orders.PlatformGetirYemek"].Value,
             FoodPlatform.TrendyolYemek => _localizer["Orders.PlatformTrendyolYemek"].Value,
             _ => platform.ToString()
         };

@@ -47,7 +47,7 @@ public sealed class ReportPageQueryTests
     [InlineData("?preset=yesterday&platform=TrendyolYemek")]
     [InlineData("?preset=custom&startDate=2026-10-01&endDate=2026-10-05&compare=1")]
     [InlineData("?preset=last7days&section=platforms")]
-    [InlineData("?platform=GetirYemek&section=cancellations")]
+    [InlineData("?platform=Yemeksepeti&section=cancellations")]
     public void Url_RoundTrips(string url) => Assert.Equal("/reports" + url, Parse(url).Url());
 
     [Fact]
@@ -82,8 +82,8 @@ public sealed class ReportPageQueryTests
     [Fact]
     public void PresetLinks_DropCustomDates_AndKeepTheRest()
     {
-        var query = Parse("?preset=custom&startDate=2026-10-01&endDate=2026-10-05&platform=GetirYemek&section=platforms");
-        Assert.Equal("/reports?preset=today&platform=GetirYemek&section=platforms", query.UrlForPreset("today"));
+        var query = Parse("?preset=custom&startDate=2026-10-01&endDate=2026-10-05&platform=Yemeksepeti&section=platforms");
+        Assert.Equal("/reports?preset=today&platform=Yemeksepeti&section=platforms", query.UrlForPreset("today"));
         Assert.Equal("/reports?section=platforms", query.ResetUrl());
     }
 
@@ -100,12 +100,12 @@ public sealed class ReportPageQueryTests
     [Fact]
     public void PrecedingPeriod_HasEqualLength_AndEndsTheDayBefore_ForTheSamePlatform()
     {
-        var preceding = OrderReportFilters.PrecedingPeriod(Filter("custom", "2026-10-06", "2026-10-10", "GetirYemek"), Now)!;
+        var preceding = OrderReportFilters.PrecedingPeriod(Filter("custom", "2026-10-06", "2026-10-10", "Yemeksepeti"), Now)!;
 
         Assert.Equal(new DateOnly(2026, 10, 1), preceding.Period.StartDate);
         Assert.Equal(new DateOnly(2026, 10, 5), preceding.Period.EndDate);
         Assert.Equal(5, preceding.Period.DayCount);
-        Assert.Equal(FoodPlatform.GetirYemek, preceding.Platform);
+        Assert.Equal(FoodPlatform.Yemeksepeti, preceding.Platform);
         Assert.True(preceding.Period.IsComplete);
     }
 
