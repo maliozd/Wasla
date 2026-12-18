@@ -2,6 +2,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Localization;
+using Wasla.Application.Abstractions.Auth;
 using Wasla.Application.Abstractions.Email;
 using Wasla.Application.Abstractions.Tenant;
 using Wasla.Application.Branding;
@@ -26,31 +27,54 @@ public sealed class AccountSettingsController : BaseController
     private readonly ICurrentTenantService _currentTenant;
     private readonly IRestaurantLogoService _logos;
     private readonly IUserEmailLanguageService _emailLanguages;
+    private readonly ITenantUserRoleService _users;
+    private readonly IAuthorizationService _authorization;
     private readonly IStringLocalizer<Wasla.Web.SharedResource> _localizer;
 
     public AccountSettingsController(
         ICurrentTenantService currentTenant,
         IRestaurantLogoService logos,
         IUserEmailLanguageService emailLanguages,
+        ITenantUserRoleService users,
+        IAuthorizationService authorization,
         IStringLocalizer<Wasla.Web.SharedResource> localizer)
     {
         _currentTenant = currentTenant;
         _logos = logos;
         _emailLanguages = emailLanguages;
+        _users = users;
+        _authorization = authorization;
         _localizer = localizer;
     }
 
+    /// <summary>
+    /// The signed-in user's own profile and preferences, then the Restaurant section (WAS-301). The profile is read
+    /// for the session's user only. The Restaurant section, and the logo read behind it, is decided here by the
+    /// <c>CanManageTenantSettings</c> policy, not only by the page's own policy, so opening the page to more roles
+    /// later does not open the restaurant's settings with it.
+    /// </summary>
     [HttpGet("")]
     public async Task<IActionResult> Index(CancellationToken ct)
     {
         var tenant = _currentTenant.CurrentTenant;
         if (tenant is null) return NotFound();
 
-        var logo = await _logos.GetCurrentAsync(tenant.Id, ct).ConfigureAwait(false);
+        var user = await _users.GetUserAsync(tenant.Id, CurrentUserId, ct).ConfigureAwait(false);
+        if (user is null) return NotFound();
+
+        var canManageRestaurant = (await _authorization.AuthorizeAsync(User, TenantPolicies.CanManageTenantSettings).ConfigureAwait(false)).Succeeded;
+        var canOpenOrderSettings = (await _authorization.AuthorizeAsync(User, TenantPolicies.TenantManagerOrOwner).ConfigureAwait(false)).Succeeded;
+        var logo = canManageRestaurant ? await _logos.GetCurrentAsync(tenant.Id, ct).ConfigureAwait(false) : null;
         var emailLanguage = await _emailLanguages.GetAsync(tenant.Id, CurrentUserId, ct).ConfigureAwait(false);
         return View(new AccountSettingsViewModel
         {
-            RestaurantName = tenant.Name,
+            FullName = user.FullName,
+            Email = user.Email,
+            Role = user.Role,
+            LastLoginAt = user.LastLoginAt,
+            CanManageRestaurant = canManageRestaurant,
+            CanOpenOrderSettings = canOpenOrderSettings,
+            RestaurantName = canManageRestaurant ? tenant.Name : string.Empty,
             RestaurantLogoUrl = Url.RestaurantLogo(logo?.Version),
             RestaurantLogoBackground = logo?.Background ?? RestaurantLogoBackground.ThemeAware,
             EmailLanguage = emailLanguage?.Resolved ?? EmailLanguages.Default,
