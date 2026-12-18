@@ -25,7 +25,9 @@ public sealed record TenantNavigationPermissions(
     bool CanUseGuidedSetup = false,
     // Branch and menu management (WAS-273): the CanManagePlatformStoreAndMenu policy and a tenant on the rollout gate's
     // allowlist. Showing the link is not the check: every entry point checks the policy, the gate and the Orders assignment.
-    bool CanManagePlatformStoreAndMenu = false)
+    bool CanManagePlatformStoreAndMenu = false,
+    // The signed-in user's own Account settings (WAS-301): every role, through the same "Setup and settings" link.
+    bool CanOpenAccountSettings = false)
 {
     /// <summary>The sidebar's "Receipt printing" group: Print Bridge devices, device setup, receipt and printer settings.</summary>
     public bool CanViewAnyReceiptPrintingLink => CanManagePrintBridgeDevices || CanManageDeviceSecurity || CanManageTenantSettings;
@@ -34,7 +36,8 @@ public sealed record TenantNavigationPermissions(
     public bool CanViewAnySettingsLink =>
         CanManageOrderSettings ||
         CanManageTenantSettings ||
-        CanManageTenantUsers;
+        CanManageTenantUsers ||
+        CanOpenAccountSettings;
 }
 
 public sealed class TenantNavigationAuthorizationService : ITenantNavigationAuthorizationService
@@ -70,6 +73,7 @@ public sealed class TenantNavigationAuthorizationService : ITenantNavigationAuth
         var canManageDeviceSecurity = await IsAuthorizedAsync(user, TenantPolicies.CanManageDeviceSecurity).ConfigureAwait(false);
         var canManageOrderSettings = await IsAuthorizedAsync(user, TenantPolicies.TenantManagerOrOwner).ConfigureAwait(false);
         var canUseGuidedSetup = await IsAuthorizedAsync(user, TenantPolicies.TenantOwner).ConfigureAwait(false);
+        var canOpenAccountSettings = await IsAuthorizedAsync(user, TenantPolicies.AuthenticatedTenantUser).ConfigureAwait(false);
         var tenantId = _currentTenant?.CurrentTenant?.Id;
         var canManagePlatformStoreAndMenu = tenantId is { } id
             && _platformManagementGate?.OpenTenantIds.Contains(id) == true
@@ -87,7 +91,8 @@ public sealed class TenantNavigationAuthorizationService : ITenantNavigationAuth
             canManageDeviceSecurity,
             canManageOrderSettings,
             canUseGuidedSetup,
-            canManagePlatformStoreAndMenu);
+            canManagePlatformStoreAndMenu,
+            canOpenAccountSettings);
     }
 
     private async Task<bool> IsAuthorizedAsync(ClaimsPrincipal user, string policy) =>

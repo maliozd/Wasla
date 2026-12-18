@@ -19,7 +19,7 @@
     var usersActive = Model.CanManageTenantUsers && IsAt("/settings/users");
     var orderSettingsActive = Model.CanManageOrderSettings
         && (IsAt("/settings/orders") || IsAt("/settings/order") || path.Equals("/settings/order-automation", StringComparison.OrdinalIgnoreCase));
-    var accountSettingsActive = Model.CanManageTenantSettings && IsAt("/settings/account");
+    var accountSettingsActive = Model.CanOpenAccountSettings && IsAt("/settings/account");
     var open = platformConnectionsActive || branchesActive || usersActive || orderSettingsActive || accountSettingsActive;
 }
 
@@ -71,7 +71,8 @@
         </li>
         }
 
-        @if (Model.CanManageTenantSettings)
+        @* Every role: the same entry to its own Account settings (owner decision of 2026-12-17). *@
+        @if (Model.CanOpenAccountSettings)
         {
         <li class="nav-item">
             <a class="nav-link @(accountSettingsActive ? "active" : "")" aria-current="@Current(accountSettingsActive)" asp-area="Tenant" asp-controller="AccountSettings" asp-action="Index">
