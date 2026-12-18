@@ -69,9 +69,9 @@ public sealed class PlatformConnectionUniquenessTests : IAsyncLifetime
     public async Task SamePlatformAndDifferentStoreId_IsRejected()
     {
         var ct = TestContext.Current.CancellationToken;
-        Assert.True((await _service.CreateAsync(_tenantId, Command(FoodPlatform.GetirYemek, "store-a"), ct)).Succeeded);
+        Assert.True((await _service.CreateAsync(_tenantId, Command(FoodPlatform.TrendyolYemek, "store-a"), ct)).Succeeded);
 
-        var duplicate = await _service.CreateAsync(_tenantId, Command(FoodPlatform.GetirYemek, "store-b"), ct);
+        var duplicate = await _service.CreateAsync(_tenantId, Command(FoodPlatform.TrendyolYemek, "store-b"), ct);
 
         Assert.False(duplicate.Succeeded);
         Assert.Equal("Duplicate", duplicate.ErrorCode);
@@ -143,7 +143,7 @@ public sealed class PlatformConnectionUniquenessTests : IAsyncLifetime
             _tenantId,
             created.Id!.Value,
             new UpdatePlatformConnectionCommand(
-                FoodPlatform.GetirYemek,
+                FoodPlatform.Yemeksepeti,
                 "moved",
                 false,
                 99,
@@ -340,7 +340,7 @@ public sealed class PlatformConnectionUniquenessTests : IAsyncLifetime
             "other",
             new InvalidOperationException("UNIQUE constraint failed: AppUsers.Email"));
         await Assert.ThrowsAsync<DbUpdateException>(() =>
-            _service.CreateAsync(_tenantId, Command(FoodPlatform.GetirYemek, "getir"), ct));
+            _service.CreateAsync(_tenantId, Command(FoodPlatform.Yemeksepeti, "ys-2"), ct));
 
         await using var db = CreateContext();
         var row = await db.PlatformConnections.SingleAsync(ct);

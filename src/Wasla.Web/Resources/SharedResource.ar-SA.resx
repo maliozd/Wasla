@@ -2025,9 +2025,6 @@
   <data name="Orders.PlatformYemeksepeti" xml:space="preserve">
     <value>Yemeksepeti</value>
   </data>
-  <data name="Orders.PlatformGetirYemek" xml:space="preserve">
-    <value>GetirYemek</value>
-  </data>
   <data name="Orders.PlatformTrendyolYemek" xml:space="preserve">
     <value>TrendyolYemek</value>
   </data>
@@ -5961,5 +5958,65 @@
   </data>
   <data name="Settings.RestaurantLogo.RemoveConfirm.Body" xml:space="preserve">
     <value>ستظهر أيقونة المتجر بدل الشعار في رأس الشاشة المباشرة. يمكنك تحميل شعار مرة أخرى في أي وقت.</value>
+  </data>
+  <data name="Settings.Security.Title" xml:space="preserve">
+    <value>الأمان</value>
+  </data>
+  <data name="Settings.Security.Description" xml:space="preserve">
+    <value>كلمة المرور التي تستخدمها لتسجيل الدخول إلى حسابك.</value>
+  </data>
+  <data name="Settings.Profile.Name.Title" xml:space="preserve">
+    <value>الاسم الكامل</value>
+  </data>
+  <data name="Settings.Profile.Name.Description" xml:space="preserve">
+    <value>اسمك كما يظهر في الشريط الجانبي وفي قائمة الفريق.</value>
+  </data>
+  <data name="Settings.Profile.Name.Saved" xml:space="preserve">
+    <value>تم حفظ اسمك.</value>
+  </data>
+  <data name="Settings.Profile.Name.TooLong" xml:space="preserve">
+    <value>يمكن أن يتكون الاسم الكامل من 200 حرف على الأكثر.</value>
+  </data>
+  <data name="Settings.Password.Title" xml:space="preserve">
+    <value>كلمة المرور</value>
+  </data>
+  <data name="Settings.Password.Description" xml:space="preserve">
+    <value>عند تغييرها تُغلق جميع جلساتك، بما فيها هذا الجهاز، ثم تسجّل الدخول مجددًا بكلمة المرور الجديدة.</value>
+  </data>
+  <data name="Settings.Password.Requirement" xml:space="preserve">
+    <value>8 أحرف على الأقل.</value>
+  </data>
+  <data name="Settings.Password.Change" xml:space="preserve">
+    <value>تغيير كلمة المرور</value>
+  </data>
+  <data name="Settings.Password.Current" xml:space="preserve">
+    <value>كلمة المرور الحالية</value>
+  </data>
+  <data name="Settings.Password.New" xml:space="preserve">
+    <value>كلمة المرور الجديدة</value>
+  </data>
+  <data name="Settings.Password.Confirm" xml:space="preserve">
+    <value>كلمة المرور الجديدة (مرة أخرى)</value>
+  </data>
+  <data name="Settings.Password.Save" xml:space="preserve">
+    <value>حفظ كلمة المرور</value>
+  </data>
+  <data name="Settings.Password.Show" xml:space="preserve">
+    <value>إظهار</value>
+  </data>
+  <data name="Settings.Password.Hide" xml:space="preserve">
+    <value>إخفاء</value>
+  </data>
+  <data name="Settings.Password.CurrentRequired" xml:space="preserve">
+    <value>أدخل كلمة المرور الحالية.</value>
+  </data>
+  <data name="Settings.Password.WrongCurrent" xml:space="preserve">
+    <value>كلمة المرور الحالية غير صحيحة.</value>
+  </data>
+  <data name="Settings.Password.TooManyAttempts" xml:space="preserve">
+    <value>محاولات كثيرة جدًا. يرجى الانتظار بضع دقائق ثم المحاولة مرة أخرى.</value>
+  </data>
+  <data name="Settings.Password.Changed" xml:space="preserve">
+    <value>تم تغيير كلمة المرور. سجّل الدخول بكلمة المرور الجديدة.</value>
   </data>
 </root>

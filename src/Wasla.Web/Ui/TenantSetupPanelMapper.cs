@@ -162,7 +162,6 @@ public static class TenantSetupPanelMapper
         platform switch
         {
             FoodPlatform.Yemeksepeti => localizer["Orders.PlatformYemeksepeti"].Value,
-            FoodPlatform.GetirYemek => localizer["Orders.PlatformGetirYemek"].Value,
             FoodPlatform.TrendyolYemek => localizer["Orders.PlatformTrendyolYemek"].Value,
             _ => localizer["Setup.Platform.Title"].Value
         };

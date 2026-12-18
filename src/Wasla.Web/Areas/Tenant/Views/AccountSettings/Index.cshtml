@@ -1,7 +1,9 @@
 ﻿@model Wasla.Web.Models.Settings.AccountSettingsViewModel
 @using System.Globalization
 @using Microsoft.Extensions.Localization
+@using Wasla.Application.Abstractions.Auth
 @using Wasla.Application.Branding
+@using Wasla.Web.Models.Settings
 @inject IStringLocalizer<Wasla.Web.SharedResource> L
 @using Wasla.Web.Models.Ui
 @using Wasla.Web.Ui
@@ -11,17 +13,30 @@
     var maxDimension = RestaurantLogoImage.MaxDimension.ToString(CultureInfo.CurrentCulture);
     var panelLanguage = PanelLanguageChoices.Current(CultureInfo.CurrentUICulture);
     const string returnUrl = "/settings/account";
+    var nameError = ErrorOf(nameof(AccountNameInput.FullName));
+    var passwordFormError = ErrorOf(AccountPasswordInput.FormErrorKey);
+}
+
+@functions {
+    // The first error of a field of the name or password form, after a refused save; null otherwise.
+    private string? ErrorOf(string key) =>
+        ViewData.ModelState.TryGetValue(key, out var entry) && entry.Errors.Count > 0 ? entry.Errors[0].ErrorMessage : null;
+
+    private static string? Hidden(bool hidden) => hidden ? "hidden" : null;
 }
 
 @*
     Account settings (WAS-301, Figma "Ayarlar · Sipariş ve hesap ayarları" 2749:7; desktop 2751:522 and 2752:1010, phone
     2753:1149, Arabic 2753:1525): the signed-in user's own profile and preferences, then the Restaurant section for the
     Owner. The same one-column groups as Order settings. On phones a strip of section links stays under the top bar.
-    The page posts to the existing endpoints; the panel language and the theme stay browser settings.
+    The page posts to the existing endpoints; the panel language and the theme stay browser settings. The name and the
+    password are changed in forms that open in their rows (security states 2756:1658); a refused change shows the page
+    again with its form open.
 *@
 <div class="wasla-account-settings-page wasla-settings-page">
     <nav class="wasla-settings-sections" aria-label="@L["Settings.AccountSettings.Sections"]" data-settings-sections>
         <a class="wasla-settings-sections__link" href="#profile" aria-current="true">@L["Settings.AccountSettings.Section.Profile"]</a>
+        <a class="wasla-settings-sections__link" href="#security">@L["Settings.Security.Title"]</a>
         <a class="wasla-settings-sections__link" href="#preferences">@L["Settings.AccountSettings.Section.Preferences"]</a>
         @if (Model.CanManageRestaurant)
         {
@@ -62,6 +77,152 @@
                         <span><partial name="~/Areas/Tenant/Views/TenantUsers/_LastLogin.cshtml" model="Model.LastLoginAt" /></span>
                     </p>
                 </div>
+            </div>
+
+            @* The user's own name: "Edit" opens the form in the row. Only the name changes; no session ends. *@
+            <div class="wasla-settings-row wasla-account-edit @(Model.NameFormOpen ? "is-open" : "")" data-account-edit>
+                <div class="wasla-settings-row__text">
+                    <h3 class="wasla-settings-row__title" id="profileNameTitle">@L["Settings.Profile.Name.Title"]</h3>
+                    <p class="wasla-settings-row__description" id="profileNameDescription">@L["Settings.Profile.Name.Description"]</p>
+                </div>
+                <div class="wasla-settings-row__control">
+                    <button type="button"
+                            class="wasla-settings-action"
+                            aria-expanded="@(Model.NameFormOpen ? "true" : "false")"
+                            aria-controls="profileNameForm"
+                            aria-describedby="profileNameTitle"
+                            data-account-edit-open
+                            hidden="@Hidden(Model.NameFormOpen)">
+                        @L["Common.Edit"]
+                    </button>
+                </div>
+                <form method="post"
+                      asp-area="Tenant"
+                      asp-controller="AccountSettings"
+                      asp-action="ChangeName"
+                      id="profileNameForm"
+                      class="wasla-account-form"
+                      novalidate
+                      data-account-edit-form
+                      hidden="@Hidden(!Model.NameFormOpen)">
+                    @Html.AntiForgeryToken()
+                    <div class="wasla-account-field">
+                        <input type="text"
+                               class="form-control wasla-account-input"
+                               id="profileFullName"
+                               name="@nameof(AccountNameInput.FullName)"
+                               value="@Model.NameDraft"
+                               data-saved-value="@Model.FullName"
+                               maxlength="@TenantOwnAccount.MaxFullNameLength"
+                               autocomplete="name"
+                               aria-labelledby="profileNameTitle"
+                               aria-describedby="profileNameDescription@(nameError is null ? "" : " profileFullNameError")"
+                               aria-invalid="@(nameError is null ? null : "true")" />
+                        <p class="wasla-settings-row__error wasla-account-field__error" id="profileFullNameError" data-account-edit-error hidden="@Hidden(nameError is null)">
+                            <i class="bi bi-exclamation-triangle" aria-hidden="true"></i><span>@nameError</span>
+                        </p>
+                    </div>
+                    <div class="wasla-account-form__actions">
+                        <button type="submit" class="btn btn-primary wasla-settings-primary">@L["Common.Save"]</button>
+                        <button type="button" class="wasla-settings-action" data-account-edit-cancel>@L["Confirm.Cancel"]</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </section>
+
+    @* The user's own password, for every role (owner decision 8). Changing it ends every session of the user, this one
+       included, as the row says. No other session management here (owner decision 9). *@
+    <section class="wasla-settings-group" id="security" aria-labelledby="securityGroupTitle" data-settings-section>
+        <div class="wasla-settings-group__header">
+            <h2 class="wasla-settings-group__title" id="securityGroupTitle">@L["Settings.Security.Title"]</h2>
+            <p class="wasla-settings-group__description">@L["Settings.Security.Description"]</p>
+            <span class="wasla-settings-scope"><i class="bi bi-person-circle" aria-hidden="true"></i>@L["Settings.Scope.OnlyYou"]</span>
+        </div>
+
+        <div class="wasla-settings-panel">
+            <div class="wasla-settings-row wasla-account-edit @(Model.PasswordFormOpen ? "is-open" : "")" data-account-edit>
+                <div class="wasla-settings-row__text">
+                    <h3 class="wasla-settings-row__title" id="passwordTitle">@L["Settings.Password.Title"]</h3>
+                    <p class="wasla-settings-row__description" id="passwordDescription">@L["Settings.Password.Description"]</p>
+                    <p class="wasla-settings-row__hint wasla-account-edit__closed-only">@L["Settings.Password.Requirement"]</p>
+                </div>
+                <div class="wasla-settings-row__control">
+                    <button type="button"
+                            class="wasla-settings-action"
+                            aria-expanded="@(Model.PasswordFormOpen ? "true" : "false")"
+                            aria-controls="passwordForm"
+                            aria-describedby="passwordDescription"
+                            data-account-edit-open
+                            hidden="@Hidden(Model.PasswordFormOpen)">
+                        @L["Settings.Password.Change"]
+                    </button>
+                </div>
+                <form method="post"
+                      asp-area="Tenant"
+                      asp-controller="AccountSettings"
+                      asp-action="ChangePassword"
+                      id="passwordForm"
+                      class="wasla-account-form"
+                      novalidate
+                      aria-labelledby="passwordTitle"
+                      data-account-edit-form
+                      hidden="@Hidden(!Model.PasswordFormOpen)">
+                    @Html.AntiForgeryToken()
+                    @* For password managers: the account the new password belongs to. Not sent. *@
+                    <input type="email" class="visually-hidden" value="@Model.Email" autocomplete="username" readonly tabindex="-1" aria-hidden="true" />
+                    <p class="wasla-settings-row__error wasla-account-form__error" id="passwordFormError" role="alert" data-account-edit-error hidden="@Hidden(passwordFormError is null)">
+                        <i class="bi bi-exclamation-triangle" aria-hidden="true"></i><span>@passwordFormError</span>
+                    </p>
+                    @foreach (var field in new[]
+                    {
+                        (Name: nameof(AccountPasswordInput.CurrentPassword), Id: "currentPassword", Label: "Settings.Password.Current", Autocomplete: "current-password", Hint: (string?)null),
+                        (Name: nameof(AccountPasswordInput.NewPassword), Id: "newPassword", Label: "Settings.Password.New", Autocomplete: "new-password", Hint: (string?)"Settings.Password.Requirement"),
+                        (Name: nameof(AccountPasswordInput.ConfirmPassword), Id: "confirmPassword", Label: "Settings.Password.Confirm", Autocomplete: "new-password", Hint: (string?)null)
+                    })
+                    {
+                        var error = ErrorOf(field.Name);
+                        var describedBy = string.Join(" ", new[]
+                        {
+                            field.Hint is null ? null : field.Id + "Hint",
+                            error is null ? null : field.Id + "Error"
+                        }.Where(id => id is not null));
+                        <div class="wasla-account-field">
+                            <label class="wasla-account-field__label" for="@field.Id">@L[field.Label]</label>
+                            <div class="wasla-account-password @(error is null ? "" : "is-invalid")">
+                                <input type="password"
+                                       class="form-control wasla-account-input wasla-account-password__input"
+                                       id="@field.Id"
+                                       name="@field.Name"
+                                       autocomplete="@field.Autocomplete"
+                                       autocapitalize="none"
+                                       spellcheck="false"
+                                       aria-describedby="@(describedBy.Length == 0 ? null : describedBy)"
+                                       aria-invalid="@(error is null ? null : "true")" />
+                                <button type="button"
+                                        class="wasla-account-password__toggle"
+                                        aria-controls="@field.Id"
+                                        aria-label="@L["Auth.ShowPassword"]"
+                                        data-password-toggle
+                                        data-show-text="@L["Settings.Password.Show"]"
+                                        data-hide-text="@L["Settings.Password.Hide"]"
+                                        data-show-label="@L["Auth.ShowPassword"]"
+                                        data-hide-label="@L["Auth.HidePassword"]">@L["Settings.Password.Show"]</button>
+                            </div>
+                            @if (field.Hint is not null)
+                            {
+                                <p class="wasla-settings-row__hint" id="@(field.Id)Hint">@L[field.Hint]</p>
+                            }
+                            <p class="wasla-settings-row__error wasla-account-field__error" id="@(field.Id)Error" data-account-edit-error hidden="@Hidden(error is null)">
+                                <i class="bi bi-exclamation-triangle" aria-hidden="true"></i><span>@error</span>
+                            </p>
+                        </div>
+                    }
+                    <div class="wasla-account-form__actions">
+                        <button type="submit" class="btn btn-primary wasla-settings-primary">@L["Settings.Password.Save"]</button>
+                        <button type="button" class="wasla-settings-action" data-account-edit-cancel>@L["Confirm.Cancel"]</button>
+                    </div>
+                </form>
             </div>
         </div>
     </section>

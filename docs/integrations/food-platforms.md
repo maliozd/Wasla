@@ -9,11 +9,27 @@ It owns:
 - `Platforms:ProviderMode` (Mock / Real)
 - DI registration of `IFoodPlatformClient` implementations
 - Platform connection identity (one connection per platform; `StoreId` is configuration)
-- High-level Trendyol GO / Yemeksepeti / Getir behavior
+- High-level Trendyol GO / Yemeksepeti behavior
+- The supported platforms and the removed GetirYemek
 
 It does not own Worker cycle timing or upsert details (see [../orders/synchronization.md](../orders/synchronization.md)), Print Bridge, or tenancy.
 
 This document describes committed source, not uncommitted working-tree changes.
+
+## Platforms
+
+`FoodPlatform` (Orders) and `ProviderPlatform` (`Wasla.Integrations`) have the same two members, stored by value:
+
+| Member | Value | Platform |
+|--------|-------|----------|
+| `Yemeksepeti` | 1 | Yemeksepeti |
+| `TrendyolYemek` | 3 | Trendyol GO |
+
+**GetirYemek is removed** (owner decision of 2026-12-17). It was value 2 and only ever had a mock client, which was registered in Real mode too. Its member, mock client, badge, labels and report series are gone, and the API, the connection form and the report filter accept only the two members. The owner confirmed that every stored GetirYemek row is test data. The tenant migration `RemoveGetirYemekPlatformData` deletes every row of value 2: orders with their lines, options and print jobs, webhook events of those orders, connections with their sync logs, integration errors and branch or menu state; it changes no schema and its rollback restores nothing. A value-2 row left behind would break the Live Screen snapshot (the platform would be written as the number 2), fail every Worker pass of an active connection and mislabel reports.
+
+Value 2 is free only after that migration has run in every tenant database. It must run before any code or migration writes value 2 for another platform (Tıkla Gelsin, WAS-304); otherwise it would delete that platform's rows.
+
+Migros Yemek and Tıkla Gelsin appear on the marketing site but have no integration yet.
 
 ## Provider mode
 
@@ -51,7 +67,6 @@ Source: `AddWaslaIntegrations` in `src/Wasla.Integrations/DependencyInjection/Wa
 | Platform enum | Client |
 |---------------|--------|
 | Yemeksepeti | `MockYemeksepetiFoodPlatformClient` |
-| GetirYemek | `MockGetirYemekFoodPlatformClient` |
 | TrendyolYemek | `MockTrendyolYemekFoodPlatformClient` |
 
 Branch and menu (WAS-266), Trendyol GO only: `MockTrendyolYemekStoreClient` (`IPlatformStoreClient`) and `MockTrendyolYemekMenuClient` (`IPlatformMenuClient`).
@@ -64,7 +79,6 @@ No `HttpClient` is registered against tgoapis.com or Yemeksepeti partner hosts i
 |---------------|--------|-------|
 | TrendyolYemek | `TrendyolGoFoodPlatformClient` | Real HTTP (Basic auth + Trendyol GO meal packages API) |
 | Yemeksepeti | `YemeksepetiFoodPlatformClient` | Real HTTP (OAuth2 client_credentials + Partner Picking orders API) |
-| GetirYemek | `MockGetirYemekFoodPlatformClient` | Still mock; real client not implemented |
 
 Branch and menu: Trendyol GO offers the branch capability through `TrendyolGoStoreClient` (`IPlatformStoreClient`, WAS-270), the menu capability through `TrendyolGoMenuClient` (`IPlatformMenuClient`, WAS-271) and the product price capability through `TrendyolGoPriceClient` (`IPlatformProductPriceClient`, WAS-295), each a singleton. All three send through `TrendyolGoStoreMenuTransport`, a singleton.
 
@@ -92,7 +106,7 @@ Until WAS-97 the Trendyol GO typed client was named after its interface, `IFoodP
 - **Duplicate name.** Registering a provider client name twice throws.
 - **Foreign configuration.** Another registration that configures a provider client (a second `AddHttpClient("<name>", ...)`, or `ConfigureHttpClientDefaults(b => b.ConfigureHttpClient(...))`) fails options validation. The hosts fail at startup (`ValidateOnStart`); without a host, the failure comes when the client is first created. The base address is never silently replaced.
 
-**Adding a provider.** A future real provider (for example Getir) must register through `AddProviderHttpClient` with its own constant name:
+**Adding a provider.** A future real provider (for example Migros Yemek or Tıkla Gelsin) must register through `AddProviderHttpClient` with its own constant name:
 
 1. Configure its base address and timeout in that one call.
 2. Use `AddTypedClient<IFoodPlatformClient, TImplementation>()` or `CreateClient(name)`.
@@ -196,7 +210,7 @@ Provider code is the `Wasla.Integrations` library ([Provider library](#provider-
 - **Identifiers.** Seller, supplier and store ids are compared by one helper, `ProviderIdentifier` (`src/Wasla.Infrastructure/Platform/`). Ingestion's connection check and the webhook pilot both use it.
 - **Mock clients.** They implement `IMockFoodPlatformClient`, which tenant operational health uses to report a platform's client as Mock.
 
-Yemeksepeti’s real client documents that lifecycle fulfillment endpoints are **not yet implemented** for the partner API path. Do not assume Real mode means accept/reject/deliver against Yemeksepeti works end-to-end. The mock clients set the provider's cancelled status on reject (Trendyol GO `UnSupplied`, Yemeksepeti and Getir `CANCELLED`) and read nothing else from the order or the reason. Yemeksepeti and Getir have no reason list in Wasla: their reject takes no reason until their reject contracts are verified.
+Yemeksepeti’s real client documents that lifecycle fulfillment endpoints are **not yet implemented** for the partner API path. Do not assume Real mode means accept/reject/deliver against Yemeksepeti works end-to-end. The mock clients set the provider's cancelled status on reject (Trendyol GO `UnSupplied`, Yemeksepeti `CANCELLED`) and read nothing else from the order or the reason. Yemeksepeti has no reason list in Wasla: their reject takes no reason until their reject contracts are verified.
 
 ### Trendyol GO reject
 
@@ -334,7 +348,7 @@ Implications:
 - Deactivating a connection does not free that platform for a second row. The unique index is not filtered by `IsActive`.
 - Removing a connection (Platform Connections, Remove, then the confirmation; GitHub #72) deletes its row and stored credentials, which frees the platform: the same platform and store can be connected again as a new row with a new id. Orders, `SyncLogs` and `IntegrationErrors` are kept (none has a foreign key to the row; logs keep the removed id). Removal is by id in one statement, so a repeated or stale confirmation deletes nothing and says the connection no longer exists. The Worker loads connections on every pass, so a removed one is never polled again; one removed while its pass runs ends that pass without a failure record, and the tenant's other connections continue. Order actions on existing orders of that platform then fail as they do for an inactive connection, until the platform is connected again with the same store.
 - `Platform` cannot be changed on an existing connection. An edit that posts a different platform is rejected and leaves the stored row unchanged.
-- Different platforms may coexist on one tenant (one Trendyol connection, one Yemeksepeti connection, and one Getir connection).
+- Different platforms may coexist on one tenant (one Trendyol connection and one Yemeksepeti connection).
 - `StoreId` identifies this tenant's location in the provider. It is stored and sent to the provider. It does not model a second restaurant inside the tenant.
 - Each order records the `StoreId` and `SupplierId` of the connection it was imported under (WAS-241). Editing them, or connecting another store after a removal, does not move earlier orders to the new store: Wasla sends no action for those orders (`Orders.StoreNotConfirmed`). Replacing the credentials or the executor e-mail changes nothing for them. See [../orders/lifecycle.md](../orders/lifecycle.md#the-store-an-order-was-imported-under-was-241).
 - A business with several restaurants uses a separate tenant per location. See [../architecture/tenancy.md](../architecture/tenancy.md).
@@ -345,7 +359,6 @@ Implications:
 |----------|-----------------|
 | Trendyol GO | `SupplierId` or fallback `StoreId` → supplier id; encrypted API key/secret for Basic auth; optional `StoreId` query filter |
 | Yemeksepeti | `SupplierId` → chainId (required); `StoreId` → vendorId (falls back to chainId); encrypted API key/secret → OAuth clientId/clientSecret |
-| Getir | Mock credentials / connection shape only until a real client exists |
 
 `SupplierId` holds at most 64 characters, the length of its column (`CreatePlatformConnectionCommandValidator.MaxSupplierIdLength`). The limit applies to the value as stored: trimmed, with a blank value stored as null. Create, from Web and Api, checks it through the create validator. An edit checks it in `PlatformConnectionService.UpdateAsync` before any field is written, so a refused edit leaves the row unchanged. Both refusals use `Validation.SupplierIdMaxLength`, and the Web create and edit forms limit the input to the same length.
 
@@ -437,13 +450,12 @@ When Mock clients generate orders:
 
 ## Known gaps
 
-- Getir: Real mode still mock.
 - Yemeksepeti lifecycle APIs: not implemented on the real client.
 - Yemeksepeti polling is not checkpointed: a change older than one hour at the next successful run can be missed.
 - Trendyol GO date-range limits, retention and the scope of the request limit are undocumented and not yet verified against the Stage API.
 - The Trendyol GO request limiter is per Worker process; several Workers would need a distributed limiter.
 - The [Trendyol GO reject](#trendyol-go-reject) body is not yet verified against the Stage API, including how it treats an item id that is already cancelled.
-- Reject reasons exist for Trendyol GO only, and only for platform-courier sellers; Yemeksepeti and Getir rejects take no reason until their contracts are verified.
+- Reject reasons exist for Trendyol GO only, and only for platform-courier sellers; Yemeksepeti rejects take no reason until their contract is verified.
 - Trendyol GO branch and menu calls are verified on the Stage seller only, for one branch and one menu, and not in production. What a 200 means, 409 versus 400 for a concurrent product change, `OPEN` outside working hours, the request limit's scope and branches moved by the Uber Eats migration are still open. See [Stage results](platform-store-management.md#stage-results-a3-b3-was-280) and [Open evidence](platform-store-management.md#open-evidence).
 
 ## Related docs

@@ -53,14 +53,14 @@ public sealed class ReportsPageWebTests(ReportsPageWebTests.Hosts hosts) : IClas
     public async Task Filters_ReachTheSharedReport_ForTheSignedInTenant()
     {
         Reset();
-        await PageAsync("/reports/content?preset=custom&startDate=2026-10-01&endDate=2026-10-05&platform=getiryemek");
+        await PageAsync("/reports/content?preset=custom&startDate=2026-10-01&endDate=2026-10-05&platform=yemeksepeti");
 
         var call = Assert.Single(hosts.Reports.Calls);
         Assert.Equal(hosts.AlphaId, call.TenantId);
         Assert.Equal(OrderReportPreset.Custom, call.Filter.Period.Preset);
         Assert.Equal(new DateOnly(2026, 10, 1), call.Filter.Period.StartDate);
         Assert.Equal(new DateOnly(2026, 10, 5), call.Filter.Period.EndDate);
-        Assert.Equal(FoodPlatform.GetirYemek, call.Filter.Platform);
+        Assert.Equal(FoodPlatform.Yemeksepeti, call.Filter.Platform);
     }
 
     [Fact]
@@ -105,10 +105,10 @@ public sealed class ReportsPageWebTests(ReportsPageWebTests.Hosts hosts) : IClas
 
     /// <summary>The orders change after every read, so a page built from two reads would show two different pictures.</summary>
     [Theory]
-    [InlineData("", 4, 3, 1, 8)]
-    [InlineData("&platform=TrendyolYemek", 4, 0, 0, 4)]
-    [InlineData("&platform=Yemeksepeti", 0, 3, 0, 3)]
-    public async Task PlatformSummaryAndDailyFigures_ComeFromOneRead_WhileOrdersChange(string platform, int trendyol, int yemeksepeti, int getir, int total)
+    [InlineData("", 4, 3, 7)]
+    [InlineData("&platform=TrendyolYemek", 4, 0, 4)]
+    [InlineData("&platform=Yemeksepeti", 0, 3, 3)]
+    public async Task PlatformSummaryAndDailyFigures_ComeFromOneRead_WhileOrdersChange(string platform, int trendyol, int yemeksepeti, int total)
     {
         Reset(ReportMode.ChangesAfterEveryRead);
         var html = await PageAsync($"/reports?preset=custom&startDate=2026-10-06&endDate=2026-10-08&section=platforms{platform}");
@@ -116,12 +116,12 @@ public sealed class ReportsPageWebTests(ReportsPageWebTests.Hosts hosts) : IClas
         Assert.Single(hosts.Reports.Calls);
 
         var perDay = Regex.Matches(html, """<td class="wasla-table__num"><bdi>(\d+)</bdi></td>""").Select(m => int.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture)).ToArray();
-        var columns = new[] { trendyol, yemeksepeti, getir }.Count(c => c > 0);
+        var columns = new[] { trendyol, yemeksepeti }.Count(c => c > 0);
         Assert.Equal(3 * columns, perDay.Length);
         Assert.Equal(total, perDay.Sum());
 
-        // Rows are newest first and platforms are in the order of the platform table: the second day holds a quarter of the orders.
-        var expected = new[] { trendyol, yemeksepeti, getir }.Where(c => c > 0).ToArray();
+        // Rows are newest first and platforms are in the order of the platform table: the second day holds one order of each platform.
+        var expected = new[] { trendyol, yemeksepeti }.Where(c => c > 0).ToArray();
         Assert.Equal(expected.Select(c => c - 1), perDay.Skip(columns * 2).Take(columns));
         Assert.Equal(expected.Select(_ => 1), perDay.Skip(columns).Take(columns));
         Assert.Equal(expected.Select(_ => 0), perDay.Take(columns));
@@ -149,8 +149,8 @@ public sealed class ReportsPageWebTests(ReportsPageWebTests.Hosts hosts) : IClas
     [InlineData("?PRESET=Yesterday", "?preset=yesterday", "")]
     [InlineData("?preset=LAST30DAYS", "", "")]
     [InlineData("?platform=3", "?platform=TrendyolYemek", "TrendyolYemek")]
-    [InlineData("?platform=0002", "?platform=GetirYemek", "GetirYemek")]
-    [InlineData("?platform=getiryemek", "?platform=GetirYemek", "GetirYemek")]
+    [InlineData("?platform=0001", "?platform=Yemeksepeti", "Yemeksepeti")]
+    [InlineData("?platform=trendyolyemek", "?platform=TrendyolYemek", "TrendyolYemek")]
     [InlineData("?Platform=YEMEKSEPETI", "?platform=Yemeksepeti", "Yemeksepeti")]
     [InlineData("?preset=TODAY&platform=1&section=PLATFORMS", "?preset=today&platform=Yemeksepeti", "Yemeksepeti")]
     public async Task EverySupportedForm_IsRenderedInItsOneCanonicalForm(string submitted, string canonical, string option)
@@ -178,7 +178,6 @@ public sealed class ReportsPageWebTests(ReportsPageWebTests.Hosts hosts) : IClas
     [InlineData("?platform=%2B3")]
     [InlineData("?platform=-3")]
     [InlineData("?platform=4")]
-    [InlineData("?platform=getir")]
     [InlineData("?preset=%20custom&startDate=2026-10-01&endDate=2026-10-05")]
     [InlineData("?preset=CUSTOM%20&startDate=2026-10-01&endDate=2026-10-05")]
     [InlineData("?preset=CUSTOM&startDate=2026-10-01")]
@@ -550,7 +549,7 @@ public sealed class ReportsPageWebTests(ReportsPageWebTests.Hosts hosts) : IClas
         }
     }
 
-    /// <summary>A known cohort on the period's first day: 8 orders, 5 delivered for ₺1,310.50, on three platforms.</summary>
+    /// <summary>A known cohort on the period's first day: 8 orders, 5 delivered for ₺1,310.50, on both platforms.</summary>
     public sealed class FixedReports : IOrderReportService
     {
         public ConcurrentQueue<(Guid TenantId, OrderReportFilter Filter)> Calls { get; } = new();
@@ -576,7 +575,7 @@ public sealed class ReportsPageWebTests(ReportsPageWebTests.Hosts hosts) : IClas
                 groups.Add(new(FoodPlatform.TrendyolYemek, OrderStatus.Cancelled, day, 1, 120m));
                 groups.Add(new(FoodPlatform.Yemeksepeti, OrderStatus.Delivered, day, 2, 410.20m));
                 groups.Add(new(FoodPlatform.Yemeksepeti, OrderStatus.New, day, 1, 55.50m));
-                groups.Add(new(FoodPlatform.GetirYemek, OrderStatus.Failed, day, 1, 77m));
+                groups.Add(new(FoodPlatform.Yemeksepeti, OrderStatus.Failed, day, 1, 77m));
             }
 
             else if (Mode == ReportMode.AllUnknown)
@@ -592,7 +591,7 @@ public sealed class ReportsPageWebTests(ReportsPageWebTests.Hosts hosts) : IClas
                 groups.Add(new(Trendyol, OrderStatus.Cancelled, day, 2, 20m, OrderCancellationOrigin.RestaurantOnPlatform));
                 groups.Add(new(Trendyol, OrderStatus.Cancelled, day, 1, 10m));
                 groups.Add(new(FoodPlatform.Yemeksepeti, OrderStatus.Cancelled, day, 2, 20m));
-                groups.Add(new(FoodPlatform.GetirYemek, OrderStatus.Delivered, day, 3, 90m));
+                groups.Add(new(FoodPlatform.Yemeksepeti, OrderStatus.Delivered, day, 3, 90m));
             }
             else if (Mode == ReportMode.Large)
             {
@@ -607,7 +606,6 @@ public sealed class ReportsPageWebTests(ReportsPageWebTests.Hosts hosts) : IClas
                 groups.Add(new(FoodPlatform.TrendyolYemek, OrderStatus.Delivered, day.AddDays(1), 1 + extra * 5, 100m));
                 groups.Add(new(FoodPlatform.Yemeksepeti, OrderStatus.New, day, 2 + extra * 5, 410.20m));
                 groups.Add(new(FoodPlatform.Yemeksepeti, OrderStatus.New, day.AddDays(1), 1 + extra * 5, 55.50m));
-                groups.Add(new(FoodPlatform.GetirYemek, OrderStatus.Failed, day.AddDays(1), 1 + extra * 5, 77m));
             }
 
             if (filter.Platform is { } platform)

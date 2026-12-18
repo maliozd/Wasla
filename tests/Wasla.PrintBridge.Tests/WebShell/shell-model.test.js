@@ -53,7 +53,7 @@ function historyMessage(history, sequence) {
           ref: 'h0123456789abcdef',
           time: '04.10.2026 20:23',
           order: 'GTR-1001',
-          platform: 'Getir',
+          platform: 'Yemeksepeti',
           printer: 'POS-58',
           status: 'printed',
           statusLabel: '✓ Yazdırıldı',

@@ -24,7 +24,6 @@ public sealed class DefaultOrderStatusMapper : IOrderStatusMapper
         return platform switch
         {
             FoodPlatform.Yemeksepeti => MapYemeksepeti(s),
-            FoodPlatform.GetirYemek => MapGetir(s),
             FoodPlatform.TrendyolYemek => MapTrendyolWithWarning(s),
             _ => OrderStatus.New
         };
@@ -58,27 +57,6 @@ public sealed class DefaultOrderStatusMapper : IOrderStatusMapper
             "delivered" => OrderStatus.Delivered,
             "cancelled" or "canceled" => OrderStatus.Cancelled,
             "failed" => OrderStatus.Failed,
-            _ => OrderStatus.New
-        };
-    }
-
-    // EN: Maps ExternalStatus tokens into Wasla lifecycle; VERIFY/PREPARE/HANDOVER-style strings here are mock/dev echoes—not guaranteed production codes.
-    // TR: ExternalStatus token'larını Wasla lifecycle'a map eder; VERIFY/PREPARE/HANDOVER burada mock/dev echo'dur—kesin production kodu garantisi yoktur.
-    private static OrderStatus MapGetir(string status)
-    {
-        var u = (status ?? string.Empty).Trim().ToUpperInvariant();
-        return u switch
-        {
-            "CREATED" => OrderStatus.New,
-            // VERIFY is what this client's accept call echoes (the restaurant verified the order), so it is the acceptance.
-            "VERIFY" or "VERIFIED" => OrderStatus.Preparing,
-            "CONFIRMED" or "ACCEPTED" => OrderStatus.Preparing,
-            "PREPARE" or "PREPARING" => OrderStatus.Preparing,
-            "READY" or "READY_FOR_PICKUP" => OrderStatus.ReadyForPickup,
-            "ON_THE_WAY" or "DISPATCHED" or "HANDOVER" => OrderStatus.OnTheWay,
-            "DELIVERED" => OrderStatus.Delivered,
-            "CANCELLED" or "CANCELED" => OrderStatus.Cancelled,
-            "FAILED" => OrderStatus.Failed,
             _ => OrderStatus.New
         };
     }

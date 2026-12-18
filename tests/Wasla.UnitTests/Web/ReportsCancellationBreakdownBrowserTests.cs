@@ -75,7 +75,7 @@ public sealed class ReportsCancellationBreakdownBrowserTests : IAsyncLifetime
         Add(Trendyol, MixedDay, OrderStatus.Cancelled);
         Add(FoodPlatform.Yemeksepeti, MixedDay, OrderStatus.Cancelled, OrderCancellationOrigin.OperatorRejected);
         Add(FoodPlatform.Yemeksepeti, MixedDay, OrderStatus.Cancelled);
-        Add(FoodPlatform.GetirYemek, MixedDay, OrderStatus.Cancelled);
+        Add(FoodPlatform.Yemeksepeti, MixedDay, OrderStatus.Cancelled);
         Add(Trendyol, MixedDay, OrderStatus.Delivered);
 
         foreach (var _ in Enumerable.Range(0, 2)) Add(Trendyol, UnknownDay, OrderStatus.Cancelled);
@@ -136,15 +136,14 @@ public sealed class ReportsCancellationBreakdownBrowserTests : IAsyncLifetime
         Assert.Equal(all.GetProperty("total").GetInt32(), all.GetProperty("rejected").GetInt32() + all.GetProperty("cancelled").GetInt32() + all.GetProperty("unknown").GetInt32());
 
         var groups = all.GetProperty("groups");
-        Assert.Equal(["TrendyolYemek", "Yemeksepeti", "GetirYemek"], groups.EnumerateObject().Select(g => g.Name));
+        Assert.Equal(["TrendyolYemek", "Yemeksepeti"], groups.EnumerateObject().Select(g => g.Name));
         var trendyol = groups.GetProperty("TrendyolYemek");
         Assert.Equal(3, trendyol.GetProperty("reasons").GetProperty("621").GetInt32());
         Assert.Equal(2, trendyol.GetProperty("reasons").GetProperty("604").GetInt32());
         Assert.Equal(1, trendyol.GetProperty("reasons").GetProperty("648").GetInt32());
         Assert.Equal(1, trendyol.GetProperty("reasons").GetProperty("627").GetInt32());
         Assert.Equal(2, trendyol.GetProperty("missing").GetInt32());
-        Assert.Equal(2, groups.GetProperty("Yemeksepeti").GetProperty("missing").GetInt32());
-        Assert.Equal(1, groups.GetProperty("GetirYemek").GetProperty("missing").GetInt32());
+        Assert.Equal(3, groups.GetProperty("Yemeksepeti").GetProperty("missing").GetInt32());
         Assert.Contains("7 / 12", await browser.EvaluateAsync<string>("document.querySelector('[data-rpt-reason-coverage]').textContent", ct), StringComparison.Ordinal);
         Assert.True(await browser.EvaluateAsync<bool>("!!document.querySelector('[data-rpt-missing-data-note]')", ct));
 
@@ -153,12 +152,12 @@ public sealed class ReportsCancellationBreakdownBrowserTests : IAsyncLifetime
         Assert.True(await browser.EvaluateAsync<bool>("window.__samePage === true", ct), "The filter reloaded the page.");
 
         var one = await browser.EvaluateAsync<JsonElement>(Snapshot, ct);
-        Assert.Equal(2, one.GetProperty("total").GetInt32());
+        Assert.Equal(3, one.GetProperty("total").GetInt32());
         Assert.Equal(1, one.GetProperty("rejected").GetInt32());
         Assert.Equal(0, one.GetProperty("cancelled").GetInt32());
-        Assert.Equal(1, one.GetProperty("unknown").GetInt32());
+        Assert.Equal(2, one.GetProperty("unknown").GetInt32());
         Assert.Equal(["Yemeksepeti"], one.GetProperty("groups").EnumerateObject().Select(g => g.Name));
-        Assert.Equal(2, one.GetProperty("groups").GetProperty("Yemeksepeti").GetProperty("missing").GetInt32());
+        Assert.Equal(3, one.GetProperty("groups").GetProperty("Yemeksepeti").GetProperty("missing").GetInt32());
         Assert.True(await browser.EvaluateAsync<bool>("!!document.querySelector('[data-rpt-no-reason-list]') && !document.querySelector('[data-rpt-ending-platforms]')", ct));
     }
 

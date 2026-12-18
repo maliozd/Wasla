@@ -57,7 +57,7 @@ function largeSnapshot(count, version, patch) {
     orders.push({
       id: guid(i + 1),
       displayNumber: "YS-" + (900000 + i),
-      platform: i % 3 === 0 ? "Yemeksepeti" : (i % 3 === 1 ? "TrendyolYemek" : "GetirYemek"),
+      platform: i % 2 === 0 ? "Yemeksepeti" : "TrendyolYemek",
       status: "New",
       receivedAtUtc: new Date(Date.UTC(2026, 9, 14, 12, 0, 0) - i * 105000).toISOString(),
       deliveredAtUtc: null,

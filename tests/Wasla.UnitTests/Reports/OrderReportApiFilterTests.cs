@@ -66,8 +66,8 @@ public sealed class OrderReportApiFilterTests(OrderReportApiFilterTests.ApiHosts
         { "?preset=last30days&startDate=&endDate=", OrderReportPreset.Last30Days, "", 30, "" },
         { "?startDate=2026-10-01&endDate=2026-10-05&platform=", OrderReportPreset.Custom, "", 5, "2026-10-01..2026-10-05" },
         // Valid filters.
-        { "?preset=YESTERDAY&platform=getiryemek", OrderReportPreset.Yesterday, nameof(FoodPlatform.GetirYemek), 1, "" },
-        { "?preset=last7days&platform=2", OrderReportPreset.Last7Days, nameof(FoodPlatform.GetirYemek), 7, "" },
+        { "?preset=YESTERDAY&platform=yemeksepeti", OrderReportPreset.Yesterday, nameof(FoodPlatform.Yemeksepeti), 1, "" },
+        { "?preset=last7days&platform=1", OrderReportPreset.Last7Days, nameof(FoodPlatform.Yemeksepeti), 7, "" },
         { "?startDate=2026-10-01&endDate=2026-10-05", OrderReportPreset.Custom, "", 5, "2026-10-01..2026-10-05" },
         { "?preset=custom&startDate=2026-10-01&endDate=2026-10-01&platform=TrendyolYemek",
             OrderReportPreset.Custom, nameof(FoodPlatform.TrendyolYemek), 1, "2026-10-01..2026-10-01" },

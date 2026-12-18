@@ -69,6 +69,11 @@ public sealed class AuthenticationRateLimitConfigurationTests
         Assert.Equal((60, 10, TimeSpan.FromMinutes(5)), (options.ApiCredentialValidation.PermitLimit, options.ApiCredentialValidation.FailureLimit, options.ApiCredentialValidation.Window));
         Assert.Same(options.TenantLogin, options.CredentialRule(AuthenticationRateLimitPolicies.TenantLogin));
         Assert.Throws<ArgumentOutOfRangeException>(() => options.CredentialRule(AuthenticationRateLimitPolicies.SignupSubmission));
+        // A user's own password change (WAS-301): rare, so few attempts and five mistyped current passwords per tenant and
+        // network per 5 minutes; a password check like the logins.
+        Assert.Equal((20, 5, TimeSpan.FromMinutes(5)), (options.TenantPasswordChange.PermitLimit, options.TenantPasswordChange.FailureLimit, options.TenantPasswordChange.Window));
+        Assert.Same(options.TenantPasswordChange, options.CredentialRule(AuthenticationRateLimitPolicies.TenantPasswordChange));
+        Assert.Same(options.TenantPasswordChange, options.For(AuthenticationRateLimitPolicies.TenantPasswordChange));
         Assert.Equal((10, TimeSpan.FromHours(1)), (options.SignupSubmission.PermitLimit, options.SignupSubmission.Window));
         Assert.Equal((20, TimeSpan.FromMinutes(10)), (options.SignupCheckout.PermitLimit, options.SignupCheckout.Window));
         Assert.Equal((5, TimeSpan.FromHours(1)), (options.ContactSubmission.PermitLimit, options.ContactSubmission.Window));
@@ -131,6 +136,9 @@ public sealed class AuthenticationRateLimitConfigurationTests
     [InlineData("TenantLogin", "FailureLimit", "0")]
     [InlineData("CentralAdminLogin", "FailureLimit", "-1")]
     [InlineData("ApiCredentialValidation", "FailureLimit", "10001")]
+    [InlineData("TenantPasswordChange", "PermitLimit", "0")]
+    [InlineData("TenantPasswordChange", "FailureLimit", "0")]
+    [InlineData("TenantPasswordChange", "Window", "00:00:00")]
     [InlineData("SignupSubmission", "PermitLimit", "0")]
     [InlineData("SignupCheckout", "Window", "00:00:00")]
     [InlineData("ContactSubmission", "PermitLimit", "0")]
@@ -295,6 +303,7 @@ public sealed class AuthenticationRateLimitConfigurationTests
         Assert.True(AuthenticationRateLimitPolicies.IsTenantScoped(AuthenticationRateLimitPolicies.TenantLogin));
         Assert.True(AuthenticationRateLimitPolicies.IsTenantScoped(AuthenticationRateLimitPolicies.ApiCredentialValidation));
         Assert.True(AuthenticationRateLimitPolicies.IsTenantScoped(AuthenticationRateLimitPolicies.TenantForgotPassword));
+        Assert.True(AuthenticationRateLimitPolicies.IsTenantScoped(AuthenticationRateLimitPolicies.TenantPasswordChange));
         Assert.True(AuthenticationRateLimitPolicies.IsTenantScoped(AuthenticationRateLimitPolicies.TenantResetPassword));
         Assert.False(AuthenticationRateLimitPolicies.IsTenantScoped(AuthenticationRateLimitPolicies.CentralAdminLogin));
 
@@ -304,7 +313,13 @@ public sealed class AuthenticationRateLimitConfigurationTests
         Assert.True(AuthenticationRateLimitPolicies.IsCredentialCheck(AuthenticationRateLimitPolicies.TenantLogin));
         Assert.True(AuthenticationRateLimitPolicies.IsCredentialCheck(AuthenticationRateLimitPolicies.CentralAdminLogin));
         Assert.True(AuthenticationRateLimitPolicies.IsCredentialCheck(AuthenticationRateLimitPolicies.ApiCredentialValidation));
+        Assert.True(AuthenticationRateLimitPolicies.IsCredentialCheck(AuthenticationRateLimitPolicies.TenantPasswordChange));
         Assert.False(AuthenticationRateLimitPolicies.IsCredentialCheck(AuthenticationRateLimitPolicies.SignupSubmission));
+        // The own password change of Account settings checks the current password under its own network limit (WAS-301).
+        var passwordChange = typeof(Wasla.Web.Areas.Tenant.Controllers.AccountSettingsController)
+            .GetMethod(nameof(Wasla.Web.Areas.Tenant.Controllers.AccountSettingsController.ChangePassword))!;
+        Assert.Equal(AuthenticationRateLimitPolicies.TenantPasswordChange, passwordChange.GetCustomAttribute<CredentialAttemptLimitAttribute>()?.Policy);
+        Assert.Null(passwordChange.GetCustomAttribute<AuthenticationRateLimitAttribute>());
         Assert.Throws<ArgumentOutOfRangeException>(() => new CredentialAttemptLimitAttribute(AuthenticationRateLimitPolicies.SignupSubmission));
         Assert.Throws<ArgumentOutOfRangeException>(() => new ApiCredentialAttemptLimitAttribute(AuthenticationRateLimitPolicies.ContactSubmission));
     }

@@ -2025,9 +2025,6 @@
   <data name="Orders.PlatformYemeksepeti" xml:space="preserve">
     <value>Yemeksepeti</value>
   </data>
-  <data name="Orders.PlatformGetirYemek" xml:space="preserve">
-    <value>GetirYemek</value>
-  </data>
   <data name="Orders.PlatformTrendyolYemek" xml:space="preserve">
     <value>TrendyolYemek</value>
   </data>
@@ -5961,5 +5958,65 @@
   </data>
   <data name="Settings.RestaurantLogo.RemoveConfirm.Body" xml:space="preserve">
     <value>Canlı Ekran başlığında logonun yerine mağaza simgesi görünür. Logoyu istediğiniz zaman yeniden yükleyebilirsiniz.</value>
+  </data>
+  <data name="Settings.Security.Title" xml:space="preserve">
+    <value>Güvenlik</value>
+  </data>
+  <data name="Settings.Security.Description" xml:space="preserve">
+    <value>Hesabınıza girerken kullandığınız şifre.</value>
+  </data>
+  <data name="Settings.Profile.Name.Title" xml:space="preserve">
+    <value>Ad soyad</value>
+  </data>
+  <data name="Settings.Profile.Name.Description" xml:space="preserve">
+    <value>Kenar çubuğunda ve ekip listesinde görünen adınız.</value>
+  </data>
+  <data name="Settings.Profile.Name.Saved" xml:space="preserve">
+    <value>Adınız kaydedildi.</value>
+  </data>
+  <data name="Settings.Profile.Name.TooLong" xml:space="preserve">
+    <value>Ad soyad en fazla 200 karakter olabilir.</value>
+  </data>
+  <data name="Settings.Password.Title" xml:space="preserve">
+    <value>Şifre</value>
+  </data>
+  <data name="Settings.Password.Description" xml:space="preserve">
+    <value>Değiştirdiğinizde bu cihaz dahil tüm oturumlarınız kapanır; yeni şifrenizle yeniden giriş yaparsınız.</value>
+  </data>
+  <data name="Settings.Password.Requirement" xml:space="preserve">
+    <value>En az 8 karakter.</value>
+  </data>
+  <data name="Settings.Password.Change" xml:space="preserve">
+    <value>Şifreyi değiştir</value>
+  </data>
+  <data name="Settings.Password.Current" xml:space="preserve">
+    <value>Mevcut şifre</value>
+  </data>
+  <data name="Settings.Password.New" xml:space="preserve">
+    <value>Yeni şifre</value>
+  </data>
+  <data name="Settings.Password.Confirm" xml:space="preserve">
+    <value>Yeni şifre (tekrar)</value>
+  </data>
+  <data name="Settings.Password.Save" xml:space="preserve">
+    <value>Şifreyi kaydet</value>
+  </data>
+  <data name="Settings.Password.Show" xml:space="preserve">
+    <value>Göster</value>
+  </data>
+  <data name="Settings.Password.Hide" xml:space="preserve">
+    <value>Gizle</value>
+  </data>
+  <data name="Settings.Password.CurrentRequired" xml:space="preserve">
+    <value>Mevcut şifrenizi yazın.</value>
+  </data>
+  <data name="Settings.Password.WrongCurrent" xml:space="preserve">
+    <value>Mevcut şifre doğru değil.</value>
+  </data>
+  <data name="Settings.Password.TooManyAttempts" xml:space="preserve">
+    <value>Çok fazla deneme yapıldı. Lütfen birkaç dakika bekleyip tekrar deneyin.</value>
+  </data>
+  <data name="Settings.Password.Changed" xml:space="preserve">
+    <value>Şifreniz değiştirildi. Yeni şifrenizle giriş yapın.</value>
   </data>
 </root>

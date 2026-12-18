@@ -45,11 +45,22 @@ public static class WebAuthenticationRateLimiting
     /// </summary>
     public static ViewResult AccountCoolingDown(Controller controller, object? model, string policy, AccountBackoffDecision decision)
     {
+        RefuseCoolingDownAccount(controller, policy, decision);
+        return RateLimitedView(controller, model);
+    }
+
+    /// <summary>
+    /// What <see cref="AccountCoolingDown"/> does before it shows the page, for an action that builds its page itself:
+    /// the attempt uses none of the network's failures, the response gets the status and headers of the per-network
+    /// limit, the refusal is logged, and the rate-limited flag is set for the view.
+    /// </summary>
+    public static void RefuseCoolingDownAccount(Controller controller, string policy, AccountBackoffDecision decision)
+    {
         var context = controller.HttpContext;
         CredentialAttempts.Complete(context, CredentialAttemptResult.NotChecked);
         AuthenticationRateLimiting.ApplyRejection(context.Response, decision.RetryAfter);
         AuthenticationRateLimiting.LogAccountCooldown(context, policy, decision);
-        return RateLimitedView(controller, model);
+        controller.ViewData[RateLimitedViewDataKey] = true;
     }
 }
 
@@ -194,13 +205,21 @@ internal sealed class CredentialAttemptLimitFilter(string policy, CredentialAtte
 
         AuthenticationRateLimiting.ApplyRejection(context.HttpContext.Response, lease.RetryAfter);
         AuthenticationRateLimiting.LogRejection(context.HttpContext, policy, lease.RetryAfter);
+        controller.ViewData[WebAuthenticationRateLimiting.RateLimitedViewDataKey] = true;
+        if (controller is IAuthenticationRateLimitResponder responder)
+        {
+            context.Result = await responder.RateLimitedAsync(context);
+            return;
+        }
+
         context.Result = WebAuthenticationRateLimiting.RateLimitedView(controller, AuthenticationRateLimitFilter.BoundModel(context));
     }
 }
 
 /// <summary>
 /// Implemented by a controller whose rate-limited actions need more than their own view with the bound model, for
-/// example a form that needs its option lists, or a POST action without a view. The response status is already 429 and
+/// example a form that needs its option lists, or a POST action without a view. Both
+/// <see cref="AuthenticationRateLimitAttribute"/> and <see cref="CredentialAttemptLimitAttribute"/> use it. The response status is already 429 and
 /// <c>Retry-After</c> is set; the result must do no work the limit is meant to prevent. Implement it explicitly, so
 /// that MVC does not treat it as an action.
 /// </summary>

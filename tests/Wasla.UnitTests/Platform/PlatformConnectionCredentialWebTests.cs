@@ -196,7 +196,7 @@ public sealed class PlatformConnectionCredentialWebTests : IAsyncLifetime
         // Data annotations: a replacement over the 500 characters the create validator allows.
         { "API secret too long", "ApiSecret=" + TypedSecret + new string('s', 500) },
         // The service: the platform of a connection cannot change.
-        { "different platform", "Platform=GetirYemek" }
+        { "different platform", "Platform=Yemeksepeti" }
     };
 
     [Theory]
@@ -273,7 +273,7 @@ public sealed class PlatformConnectionCredentialWebTests : IAsyncLifetime
         AssertRedirectsTo(await staff.GetAsync($"/platform-connections/{id}/edit"), "/auth/access-denied");
 
         var create = CreateForm("YS-STORE-77", TypedKey, TypedSecret);
-        create["Platform"] = nameof(FoodPlatform.GetirYemek);
+        create["Platform"] = nameof(FoodPlatform.TrendyolYemek);
         create["__RequestVerificationToken"] = token;
         AssertRedirectsTo(await staff.PostFormAsync("/platform-connections/create", create), "/auth/access-denied");
 
@@ -292,8 +292,8 @@ public sealed class PlatformConnectionCredentialWebTests : IAsyncLifetime
         var id = Seed(_host.AlphaId, FoodPlatform.Yemeksepeti, "YS-STORE-1");
         using var owner = await OwnerAsync(_host.AlphaId, TenantSessionWebHost.AlphaHost);
 
-        var create = CreateForm("GY-STORE-77", TypedKey, TypedSecret);
-        create["Platform"] = nameof(FoodPlatform.GetirYemek);
+        var create = CreateForm("TY-STORE-77", TypedKey, TypedSecret);
+        create["Platform"] = nameof(FoodPlatform.TrendyolYemek);
         var created = await owner.PostFormAsync("/platform-connections/create", create);
         var edited = await owner.PostFormAsync($"/platform-connections/{id}/edit", EditForm(FoodPlatform.Yemeksepeti, "YS-STORE-2", TypedKey, TypedSecret));
 
@@ -358,8 +358,8 @@ public sealed class PlatformConnectionCredentialWebTests : IAsyncLifetime
         var goodEdit = EditForm(FoodPlatform.Yemeksepeti, "YS-STORE-2", TypedKey, TypedSecret);
         goodEdit["__RequestVerificationToken"] = await owner.AntiforgeryTokenAsync($"/platform-connections/{id}/edit");
         AssertRedirectsTo(await owner.PostFormAsync($"/platform-connections/{id}/edit", goodEdit), "/platform-connections");
-        var goodCreate = CreateForm("GY-STORE-3", TypedKey + "-2", TypedSecret + "-2");
-        goodCreate["Platform"] = nameof(FoodPlatform.GetirYemek);
+        var goodCreate = CreateForm("TY-STORE-3", TypedKey + "-2", TypedSecret + "-2");
+        goodCreate["Platform"] = nameof(FoodPlatform.TrendyolYemek);
         goodCreate["__RequestVerificationToken"] = await owner.AntiforgeryTokenAsync("/platform-connections/create");
         AssertRedirectsTo(await owner.PostFormAsync("/platform-connections/create", goodCreate), "/platform-connections");
 

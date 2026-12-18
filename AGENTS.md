@@ -143,9 +143,8 @@ Valid example:
 
 - One Trendyol store.
 - One Yemeksepeti store.
-- One Getir store.
 
-All three connections may coexist for the same tenant.
+Both connections may coexist for the same tenant.
 
 Invalid example:
 

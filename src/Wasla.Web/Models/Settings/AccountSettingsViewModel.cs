@@ -43,6 +43,22 @@ public sealed class AccountSettingsViewModel
     public bool HasSavedEmailLanguage { get; init; }
 
     /// <summary>
+    /// The name form is shown open: its save was refused, and <see cref="NameDraft"/> holds what was typed. Its errors
+    /// are in the model state under <see cref="AccountNameInput.FullName"/>.
+    /// </summary>
+    public bool NameFormOpen { get; init; }
+
+    /// <summary>The value of the name field: what was typed when the save was refused, else the saved name.</summary>
+    public string? NameDraft { get; init; }
+
+    /// <summary>
+    /// The password form is shown open, because its change was refused; its errors are in the model state under the
+    /// <see cref="AccountPasswordInput"/> field names, or under <see cref="AccountPasswordInput.FormErrorKey"/>. The
+    /// passwords themselves are never sent back.
+    /// </summary>
+    public bool PasswordFormOpen { get; init; }
+
+    /// <summary>
     /// Up to two letters for the profile avatar: the first letters of the first and last words of the name, else the
     /// first letter of the email. Upper-cased in the page culture, so a Turkish "i" becomes "İ".
     /// </summary>

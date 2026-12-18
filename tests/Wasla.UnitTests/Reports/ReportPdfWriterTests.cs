@@ -43,7 +43,7 @@ public sealed class ReportPdfWriterTests
                  {
                      "Orders report", Restaurant, "6 Oct - 8 Oct 2026", "Europe/Istanbul", "TRY",
                      "Total orders", "₺2,645.05", "₺377.86", "₺2,907.55", "9.1%",
-                     "Trendyol GO", "₺1,120.29", "GetirYemek", "₺1,234.56",
+                     "Trendyol GO", "₺1,120.29", "Yemeksepeti", "₺1,787.26",
                      "6 Oct, Tue", "Cancelled or rejected", "Completed order value (TRY)",
                      "not payments received, settled revenue, profit or payouts"
                  })
