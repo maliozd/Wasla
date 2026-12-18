@@ -953,6 +953,7 @@ public sealed class GuidedSetupCoordinatorTests
             Add(options, TenantPolicies.CanManualPrint, UserRole.Owner, UserRole.Manager, UserRole.Cashier);
             Add(options, TenantPolicies.CanViewLiveScreen, UserRole.Owner, UserRole.Manager, UserRole.Kitchen, UserRole.Cashier, UserRole.Viewer);
             Add(options, TenantPolicies.CanViewReports, UserRole.Owner, UserRole.Manager, UserRole.Viewer);
+            Add(options, TenantPolicies.AuthenticatedTenantUser, UserRole.Owner, UserRole.Manager, UserRole.Kitchen, UserRole.Cashier, UserRole.Viewer);
         });
         services.AddSingleton<ICurrentTenantService>(new FixedTenant(tenantId));
         services.AddScoped<IAuthorizationHandler, TenantRoleAuthorizationHandler>();

@@ -53,7 +53,7 @@ The local CLI command `create-user` assigns the same five roles by name and appl
 | `CanViewReports` | ✓ | ✓ | | | ✓ |
 | `ManagePlatformConnections` (named policy) | ✓ | | | | |
 | `CanManagePlatformStoreAndMenu` (WAS-268) | ✓ | ✓ | | | |
-| `AuthenticatedTenantUser` (any assignable role; used by the API's `/api/auth/me`) | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `AuthenticatedTenantUser` (any assignable role; used by the API's `/api/auth/me` and Web's Account settings, WAS-301) | ✓ | ✓ | ✓ | ✓ | ✓ |
 
 Obsolete `Staff` is not listed in any of these policies.
 
@@ -71,7 +71,8 @@ These are the primary Web surfaces that apply the policies (not an exhaustive ac
 | Live receipt print status | `CanManualPrint` | `GET /orders/{id}/print-state`; the hub's `print-status` group ([../architecture/realtime.md](../architecture/realtime.md#the-hub)) |
 | Live Screen invalidation | `CanViewLiveScreen` | The hub's `live-screen` group; the hub itself admits the roles of either stream (`CanReceiveLiveTenantUpdates`) |
 | Order sync / order automation settings | `TenantManagerOrOwner` | Orders sync/order-settings endpoints; `OrderSettingsController`; nav `CanManageOrderSettings` |
-| Platform, receipt printer, account (including the restaurant logo upload, background style and removal, and the signed-in user's own email language, WAS-300), and branch settings pages | `CanManageTenantSettings` | `PlatformConnectionsController`, `ReceiptPrinterSettingsController`, `AccountSettingsController`, `BranchesController` |
+| Platform, receipt printer and branch settings pages, and Account settings' Restaurant section (the restaurant logo upload, background style and removal) | `CanManageTenantSettings` | `PlatformConnectionsController`, `ReceiptPrinterSettingsController`, `BranchesController`; on `AccountSettingsController` the Restaurant section and the `logo`, `logo/remove` and `logo/background` actions |
+| The signed-in user's own Account settings: profile, name, password, email language (WAS-300) and the browser's panel language and theme (WAS-301) | `AuthenticatedTenantUser` (every role) | `AccountSettingsController` class-level; nav `CanOpenAccountSettings` |
 | Team / users | `CanManageTenantUsers` | `TenantUsersController` |
 | Print Bridge devices | `CanManagePrintBridgeDevices` | Device management actions on `PrintBridgeController` |
 | Print Bridge device security (tokens, etc.) | `CanManageDeviceSecurity` | Security-sensitive Print Bridge actions |
@@ -137,18 +138,18 @@ The tenant sidebar groups its links. Store status and Menu and products follow O
 | | Branch details | `/branches` | `CanManageTenantSettings` |
 | | Users | `/settings/users` | `CanManageTenantUsers` |
 | | Order settings | `/settings/orders` | `TenantManagerOrOwner` |
-| | Account settings | `/settings/account` | `CanManageTenantSettings` |
+| | Account settings | `/settings/account` | `AuthenticatedTenantUser` (every role, WAS-301) |
 | | Logout | `POST /auth/logout` | a signed-in user |
 | Foot | Help and guides | `/help` | `CanViewOrders` |
 
 - **Menu and products** is the current link on its entry and on a connection's menu (`/platform-management/connections/{id}/menu`, which the branch card's "Open the product menu" opens); **Store status** on the rest of `/platform-management`. **Platform connections** is current on its list and on a connection's pages (`/platform-connections/...`), and stays open to the Owner while the rollout gate is closed.
 - **Setup and settings** is a disclosure button with its links. It is closed unless the current page is one of them, and the choice is not stored. Logout is its last item.
-- A user without any of its links (Kitchen, Cashier, Viewer) gets the Logout button in the foot instead, so every signed-in user has exactly one Logout.
+- Every role reaches its own Account settings through this group's link, the same entry as the Owner's (owner decision of 2026-12-17, WAS-301), so every signed-in user has the group. A session without any of its links would get the Logout button in the foot instead, so every signed-in user has exactly one Logout.
 - What each role sees today:
   - Owner: every group.
-  - Manager: Operations, Store status and Menu and products (inside the gate), and Setup and settings with Order settings and Logout.
-  - Kitchen and Cashier: Orders and Live Screen.
-  - Viewer: the four Operations links.
+  - Manager: Operations, Store status and Menu and products (inside the gate), and Setup and settings with Order settings, Account settings and Logout.
+  - Kitchen and Cashier: Orders and Live Screen, and Setup and settings with Account settings and Logout.
+  - Viewer: the four Operations links, and Setup and settings with Account settings and Logout.
 - `TenantSidebarNavigationWebTests` renders the sidebar for every role, with the gate open and closed, through the real tenant pipeline.
 
 ## Landing page after sign-in

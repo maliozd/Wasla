@@ -61,9 +61,8 @@ comes between the saved choice and Turkish. An account with no saved choice, suc
 gets Turkish emails without any action.
 
 - **Choosing it.** Account Settings (`/settings/account`) has an Email language field with Türkçe, English and العربية.
-  It saves the signed-in user's own choice and does not change the UI language. The page keeps its policy
-  (`CanManageTenantSettings`, the Owner only), so other roles cannot open it and their emails stay Turkish
-  ([../product/roles-and-permissions.md](../product/roles-and-permissions.md)).
+  It saves the signed-in user's own choice and does not change the UI language. Every role opens the page and
+  chooses its own (WAS-301; [../product/roles-and-permissions.md](../product/roles-and-permissions.md)).
 - **Signup.** Submitting the registration stores the email language of the signup page's UI language on the
   registration (`PendingRegistrations.EmailLanguage`; none for Russian). The panel ready email is written in it, and
   provisioning gives it to the owner account as its starting choice.
