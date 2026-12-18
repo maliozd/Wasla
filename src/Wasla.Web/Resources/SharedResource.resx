@@ -1101,7 +1101,7 @@
   <data name="Setup.Restaurant.Incomplete" xml:space="preserve"><value>İşletme adı, telefon veya konum bilgisi eksik.</value></data>
   <data name="Setup.Restaurant.Action" xml:space="preserve"><value>Bilgileri aç</value></data>
   <data name="Setup.Platform.Title" xml:space="preserve"><value>Sipariş platformunu bağla</value></data>
-  <data name="Setup.Platform.Incomplete" xml:space="preserve"><value>Yemeksepeti, Getir veya Trendyol GO siparişlerinizi Wasla'ya aktarın.</value></data>
+  <data name="Setup.Platform.Incomplete" xml:space="preserve"><value>Trendyol GO veya Yemeksepeti siparişlerinizi Wasla'ya aktarın.</value></data>
   <data name="Setup.Platform.Action" xml:space="preserve"><value>Platform bağla</value></data>
   <data name="Setup.Platform.ConnectedOne" xml:space="preserve"><value>{0} bağlı</value></data>
   <data name="Setup.Platform.ConnectedMany" xml:space="preserve"><value>{0} platform bağlı</value></data>
@@ -3176,6 +3176,171 @@
     <value>Birden fazla Yemeksepeti mağazam var.</value>
   </data>
   <data name="Marketing.YemeksepetiPage.Faq4Answer" xml:space="preserve">
+    <value>Her restoran hesabına bir mağaza bağlanır; her şube kendi Wasla hesabını kullanır.</value>
+  </data>
+  <data name="Marketing.Home.MigrosYemekLink" xml:space="preserve">
+    <value>Migros Yemek entegrasyonu nasıl çalışır</value>
+  </data>
+  <data name="Marketing.Home.TiklaGelsinLink" xml:space="preserve">
+    <value>Tıkla Gelsin entegrasyonu nasıl çalışır</value>
+  </data>
+  <data name="Marketing.MigrosYemekPage.MetaTitle" xml:space="preserve">
+    <value>Migros Yemek Entegrasyonu: Sipariş Yönetimi ve Fiş | Wasla</value>
+  </data>
+  <data name="Marketing.MigrosYemekPage.MetaDescription" xml:space="preserve">
+    <value>Migros Yemek siparişlerini Wasla Orders’ın Canlı Ekran’ında diğer platformlarınızla birlikte karşılayın; ekiple onaylayıp hazırlayın, fişi mutfak yazıcısından alın.</value>
+  </data>
+  <data name="Marketing.MigrosYemekPage.Name" xml:space="preserve">
+    <value>Migros Yemek entegrasyonu</value>
+  </data>
+  <data name="Marketing.MigrosYemekPage.Title" xml:space="preserve">
+    <value>Migros Yemek siparişleri, diğerleriyle tek akışta.</value>
+  </data>
+  <data name="Marketing.MigrosYemekPage.Lead" xml:space="preserve">
+    <value>Migros Yemek’ten gelen siparişler Wasla Orders’ın Canlı Ekran’ında, diğer platformlarınızın siparişleriyle birlikte görünür. Ekip siparişi buradan onaylar ve hazırlığa alır. Onaylanan siparişin fişi Wasla Print Bridge ile mutfak yazıcısından çıkar.</value>
+  </data>
+  <data name="Marketing.MigrosYemekPage.Step1Title" xml:space="preserve">
+    <value>Mağazanızı bağlayın</value>
+  </data>
+  <data name="Marketing.MigrosYemekPage.Step1Text" xml:space="preserve">
+    <value>Migros Yemek mağazanızın bilgilerini Wasla’da Platform Bağlantıları sayfasına girersiniz.</value>
+  </data>
+  <data name="Marketing.MigrosYemekPage.Step2Title" xml:space="preserve">
+    <value>Sipariş ekrana düşer</value>
+  </data>
+  <data name="Marketing.MigrosYemekPage.Step2Text" xml:space="preserve">
+    <value>Yeni Migros Yemek siparişi Canlı Ekran’da “Yeni” olarak görünür.</value>
+  </data>
+  <data name="Marketing.MigrosYemekPage.Step3Title" xml:space="preserve">
+    <value>Onaylayın, hazırlayın</value>
+  </data>
+  <data name="Marketing.MigrosYemekPage.Step3Text" xml:space="preserve">
+    <value>Ekip siparişi onaylar; sipariş hazırlık sütununa geçer.</value>
+  </data>
+  <data name="Marketing.MigrosYemekPage.Step4Title" xml:space="preserve">
+    <value>Fiş mutfakta</value>
+  </data>
+  <data name="Marketing.MigrosYemekPage.Step4Text" xml:space="preserve">
+    <value>Fiş ayarınız açıksa onaylanan siparişin fişi Print Bridge ile yazıcıya gönderilir.</value>
+  </data>
+  <data name="Marketing.MigrosYemekPage.Feature1" xml:space="preserve">
+    <value>Migros Yemek, Trendyol GO ve Yemeksepeti siparişlerini aynı ekranda görmek; her kart siparişin hangi platformdan geldiğini gösterir</value>
+  </data>
+  <data name="Marketing.MigrosYemekPage.Feature2" xml:space="preserve">
+    <value>Migros Yemek siparişlerini diğer siparişlerle aynı geçmişte aramak ve raporlarda görmek</value>
+  </data>
+  <data name="Marketing.MigrosYemekPage.Feature3" xml:space="preserve">
+    <value>Fişin onayda otomatik mi, yalnızca elle mi basılacağını seçmek; kopya sayısını ve fiş içeriğini ayarlamak</value>
+  </data>
+  <data name="Marketing.MigrosYemekPage.Feature4" xml:space="preserve">
+    <value>Ekipte kimin siparişi işleyeceğini, kimin ayarları değiştireceğini rollerle belirlemek</value>
+  </data>
+  <data name="Marketing.MigrosYemekPage.Setup" xml:space="preserve">
+    <value>Bir restoran hesabına bir Migros Yemek mağazası bağlanır. Mağaza bilgilerini sonradan aynı bağlantı üzerinden güncellersiniz. Birden fazla şubeniz varsa her şube kendi Wasla hesabını kullanır.</value>
+  </data>
+  <data name="Marketing.MigrosYemekPage.Faq1Question" xml:space="preserve">
+    <value>Migros Yemek siparişlerini diğer platformlarla aynı ekranda görebilir miyim?</value>
+  </data>
+  <data name="Marketing.MigrosYemekPage.Faq1Answer" xml:space="preserve">
+    <value>Evet. Migros Yemek, Trendyol GO ve Yemeksepeti siparişleri aynı Canlı Ekran’da, aynı sütunlarda akar; kartta platformun adı yazar.</value>
+  </data>
+  <data name="Marketing.MigrosYemekPage.Faq2Question" xml:space="preserve">
+    <value>Migros Yemek siparişinin fişi nasıl yazdırılır?</value>
+  </data>
+  <data name="Marketing.MigrosYemekPage.Faq2Answer" xml:space="preserve">
+    <value>Mutfaktaki Windows bilgisayara kurulan Wasla Print Bridge ile. Fiş onayda kendiliğinden ya da istediğinizde elle basılır.</value>
+  </data>
+  <data name="Marketing.MigrosYemekPage.Faq3Question" xml:space="preserve">
+    <value>Geçmiş Migros Yemek siparişlerini nerede bulurum?</value>
+  </data>
+  <data name="Marketing.MigrosYemekPage.Faq3Answer" xml:space="preserve">
+    <value>Siparişler sayfasında; platforma, duruma ve tarihe göre arayabilirsiniz.</value>
+  </data>
+  <data name="Marketing.MigrosYemekPage.Faq4Question" xml:space="preserve">
+    <value>Birden fazla Migros Yemek mağazam var.</value>
+  </data>
+  <data name="Marketing.MigrosYemekPage.Faq4Answer" xml:space="preserve">
+    <value>Her restoran hesabına bir mağaza bağlanır; her şube kendi Wasla hesabını kullanır.</value>
+  </data>
+  <data name="Marketing.Platform.TiklaGelsin" xml:space="preserve">
+    <value>Tıkla Gelsin</value>
+  </data>
+  <data name="Marketing.TiklaGelsinPage.MetaTitle" xml:space="preserve">
+    <value>Tıkla Gelsin Entegrasyonu: Sipariş Yönetimi ve Fiş | Wasla</value>
+  </data>
+  <data name="Marketing.TiklaGelsinPage.MetaDescription" xml:space="preserve">
+    <value>Tıkla Gelsin siparişlerinizi Trendyol GO ve Yemeksepeti siparişlerinizle aynı ekranda toplayın. Wasla Orders ile onaylayın, hazırlayın, fişi mutfak yazıcısından alın.</value>
+  </data>
+  <data name="Marketing.TiklaGelsinPage.Name" xml:space="preserve">
+    <value>Tıkla Gelsin entegrasyonu</value>
+  </data>
+  <data name="Marketing.TiklaGelsinPage.Title" xml:space="preserve">
+    <value>Tıkla Gelsin siparişleri de aynı ekranda.</value>
+  </data>
+  <data name="Marketing.TiklaGelsinPage.Lead" xml:space="preserve">
+    <value>Tıkla Gelsin’den gelen siparişler Wasla Orders’ın Canlı Ekran’ında, diğer platformlarınızın siparişleriyle birlikte görünür. Ekip siparişi buradan onaylar ve hazırlığa alır. Onaylanan siparişin fişi Wasla Print Bridge ile mutfak yazıcısından çıkar.</value>
+  </data>
+  <data name="Marketing.TiklaGelsinPage.Step1Title" xml:space="preserve">
+    <value>Mağazanızı bağlayın</value>
+  </data>
+  <data name="Marketing.TiklaGelsinPage.Step1Text" xml:space="preserve">
+    <value>Tıkla Gelsin mağazanızın bilgilerini Wasla’da Platform Bağlantıları sayfasına girersiniz.</value>
+  </data>
+  <data name="Marketing.TiklaGelsinPage.Step2Title" xml:space="preserve">
+    <value>Sipariş ekrana düşer</value>
+  </data>
+  <data name="Marketing.TiklaGelsinPage.Step2Text" xml:space="preserve">
+    <value>Yeni Tıkla Gelsin siparişi Canlı Ekran’da “Yeni” olarak görünür.</value>
+  </data>
+  <data name="Marketing.TiklaGelsinPage.Step3Title" xml:space="preserve">
+    <value>Onaylayın, hazırlayın</value>
+  </data>
+  <data name="Marketing.TiklaGelsinPage.Step3Text" xml:space="preserve">
+    <value>Ekip siparişi onaylar; sipariş hazırlık sütununa geçer.</value>
+  </data>
+  <data name="Marketing.TiklaGelsinPage.Step4Title" xml:space="preserve">
+    <value>Fiş mutfakta</value>
+  </data>
+  <data name="Marketing.TiklaGelsinPage.Step4Text" xml:space="preserve">
+    <value>Fiş ayarınız açıksa onaylanan siparişin fişi Print Bridge ile yazıcıya gönderilir.</value>
+  </data>
+  <data name="Marketing.TiklaGelsinPage.Feature1" xml:space="preserve">
+    <value>Tıkla Gelsin, Trendyol GO ve Yemeksepeti siparişlerini aynı ekranda görmek; her kart siparişin hangi platformdan geldiğini gösterir</value>
+  </data>
+  <data name="Marketing.TiklaGelsinPage.Feature2" xml:space="preserve">
+    <value>Tıkla Gelsin siparişlerini diğer siparişlerle aynı geçmişte aramak ve raporlarda görmek</value>
+  </data>
+  <data name="Marketing.TiklaGelsinPage.Feature3" xml:space="preserve">
+    <value>Fişin onayda otomatik mi, yalnızca elle mi basılacağını seçmek; kopya sayısını ve fiş içeriğini ayarlamak</value>
+  </data>
+  <data name="Marketing.TiklaGelsinPage.Feature4" xml:space="preserve">
+    <value>Ekipte kimin siparişi işleyeceğini, kimin ayarları değiştireceğini rollerle belirlemek</value>
+  </data>
+  <data name="Marketing.TiklaGelsinPage.Setup" xml:space="preserve">
+    <value>Bir restoran hesabına bir Tıkla Gelsin mağazası bağlanır. Mağaza bilgilerini sonradan aynı bağlantı üzerinden güncellersiniz. Birden fazla şubeniz varsa her şube kendi Wasla hesabını kullanır.</value>
+  </data>
+  <data name="Marketing.TiklaGelsinPage.Faq1Question" xml:space="preserve">
+    <value>Tıkla Gelsin siparişlerini diğer platformlarla aynı ekranda görebilir miyim?</value>
+  </data>
+  <data name="Marketing.TiklaGelsinPage.Faq1Answer" xml:space="preserve">
+    <value>Evet. Tıkla Gelsin, Trendyol GO ve Yemeksepeti siparişleri aynı Canlı Ekran’da, aynı sütunlarda akar; kartta platformun adı yazar.</value>
+  </data>
+  <data name="Marketing.TiklaGelsinPage.Faq2Question" xml:space="preserve">
+    <value>Tıkla Gelsin siparişinin fişi nasıl yazdırılır?</value>
+  </data>
+  <data name="Marketing.TiklaGelsinPage.Faq2Answer" xml:space="preserve">
+    <value>Mutfaktaki Windows bilgisayara kurulan Wasla Print Bridge ile. Fiş onayda kendiliğinden ya da istediğinizde elle basılır.</value>
+  </data>
+  <data name="Marketing.TiklaGelsinPage.Faq3Question" xml:space="preserve">
+    <value>Geçmiş Tıkla Gelsin siparişlerini nerede bulurum?</value>
+  </data>
+  <data name="Marketing.TiklaGelsinPage.Faq3Answer" xml:space="preserve">
+    <value>Siparişler sayfasında; platforma, duruma ve tarihe göre arayabilirsiniz.</value>
+  </data>
+  <data name="Marketing.TiklaGelsinPage.Faq4Question" xml:space="preserve">
+    <value>Birden fazla Tıkla Gelsin mağazam var.</value>
+  </data>
+  <data name="Marketing.TiklaGelsinPage.Faq4Answer" xml:space="preserve">
     <value>Her restoran hesabına bir mağaza bağlanır; her şube kendi Wasla hesabını kullanır.</value>
   </data>
   <data name="PlatformManagement.Branch.CloseConfirmTitlePlatform" xml:space="preserve"><value>{0} üzerinde şube siparişe kapatılsın mı?</value></data>

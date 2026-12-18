@@ -3386,7 +3386,7 @@
   <data name="Setup.Restaurant.Incomplete" xml:space="preserve"><value>Business name, phone, or location is missing.</value></data>
   <data name="Setup.Restaurant.Action" xml:space="preserve"><value>Open details</value></data>
   <data name="Setup.Platform.Title" xml:space="preserve"><value>Connect an order platform</value></data>
-  <data name="Setup.Platform.Incomplete" xml:space="preserve"><value>Bring Yemeksepeti, Getir, or Trendyol GO orders into Wasla.</value></data>
+  <data name="Setup.Platform.Incomplete" xml:space="preserve"><value>Bring Trendyol GO or Yemeksepeti orders into Wasla.</value></data>
   <data name="Setup.Platform.Action" xml:space="preserve"><value>Connect platform</value></data>
   <data name="Setup.Platform.ConnectedOne" xml:space="preserve"><value>{0} connected</value></data>
   <data name="Setup.Platform.ConnectedMany" xml:space="preserve"><value>{0} platforms connected</value></data>
@@ -3913,7 +3913,7 @@
   <data name="Marketing.Home.HeroTitleLine1" xml:space="preserve"><value>The order is in.</value></data>
   <data name="Marketing.Home.HeroTitleLine2" xml:space="preserve"><value>The rest is on</value></data>
   <data name="Marketing.Home.HeroLead" xml:space="preserve"><value>Bring your online platform orders together on one screen and track their status. Every order you approve goes to the kitchen printer automatically.</value></data>
-  <data name="Marketing.Home.IntegrationsNote" xml:space="preserve"><value>Yemeksepeti, Trendyol GO and GetirYemek integrations are being rolled out step by step; not every platform connection is live yet.</value></data>
+  <data name="Marketing.Home.IntegrationsNote" xml:space="preserve"><value>Trendyol GO, Yemeksepeti, Migros Yemek and Tıkla Gelsin integrations are being rolled out step by step; not every platform connection is live yet.</value></data>
   <data name="Marketing.Home.LiveCaption" xml:space="preserve"><value>Simplified product visualization · Sample orders</value></data>
   <data name="Marketing.Home.LiveEyebrow" xml:space="preserve"><value>Wasla Orders · Live Screen</value></data>
   <data name="Marketing.Home.LiveFeature1Text" xml:space="preserve"><value>Three views that fit how your team works.</value></data>
@@ -5578,6 +5578,171 @@
     <value>I have more than one Yemeksepeti store.</value>
   </data>
   <data name="Marketing.YemeksepetiPage.Faq4Answer" xml:space="preserve">
+    <value>Each restaurant account connects one store; each branch uses its own Wasla account.</value>
+  </data>
+  <data name="Marketing.Home.MigrosYemekLink" xml:space="preserve">
+    <value>How the Migros Yemek integration works</value>
+  </data>
+  <data name="Marketing.Home.TiklaGelsinLink" xml:space="preserve">
+    <value>How the Tıkla Gelsin integration works</value>
+  </data>
+  <data name="Marketing.MigrosYemekPage.MetaTitle" xml:space="preserve">
+    <value>Migros Yemek Integration: Order Management and Receipts | Wasla</value>
+  </data>
+  <data name="Marketing.MigrosYemekPage.MetaDescription" xml:space="preserve">
+    <value>Receive Migros Yemek orders on the Live Screen of Wasla Orders together with your other platforms; approve and prepare them with your team and get the receipt from the kitchen printer.</value>
+  </data>
+  <data name="Marketing.MigrosYemekPage.Name" xml:space="preserve">
+    <value>Migros Yemek integration</value>
+  </data>
+  <data name="Marketing.MigrosYemekPage.Title" xml:space="preserve">
+    <value>Migros Yemek orders, in one flow with the rest.</value>
+  </data>
+  <data name="Marketing.MigrosYemekPage.Lead" xml:space="preserve">
+    <value>Orders from Migros Yemek appear on the Live Screen of Wasla Orders together with the orders from your other platforms. Your team approves them there and starts preparing them, and the receipt of an approved order comes out of the kitchen printer through Wasla Print Bridge.</value>
+  </data>
+  <data name="Marketing.MigrosYemekPage.Step1Title" xml:space="preserve">
+    <value>Connect your store</value>
+  </data>
+  <data name="Marketing.MigrosYemekPage.Step1Text" xml:space="preserve">
+    <value>Enter your Migros Yemek store’s details on the Platform Connections page in Wasla.</value>
+  </data>
+  <data name="Marketing.MigrosYemekPage.Step2Title" xml:space="preserve">
+    <value>The order appears on screen</value>
+  </data>
+  <data name="Marketing.MigrosYemekPage.Step2Text" xml:space="preserve">
+    <value>A new Migros Yemek order appears on the Live Screen as “New”.</value>
+  </data>
+  <data name="Marketing.MigrosYemekPage.Step3Title" xml:space="preserve">
+    <value>Approve and prepare</value>
+  </data>
+  <data name="Marketing.MigrosYemekPage.Step3Text" xml:space="preserve">
+    <value>The team approves the order, and it moves to the preparation column.</value>
+  </data>
+  <data name="Marketing.MigrosYemekPage.Step4Title" xml:space="preserve">
+    <value>The receipt in the kitchen</value>
+  </data>
+  <data name="Marketing.MigrosYemekPage.Step4Text" xml:space="preserve">
+    <value>If your receipt setting is on, the receipt of the approved order is sent to the printer through Print Bridge.</value>
+  </data>
+  <data name="Marketing.MigrosYemekPage.Feature1" xml:space="preserve">
+    <value>See Migros Yemek, Trendyol GO and Yemeksepeti orders on the same screen; every card shows which platform the order came from</value>
+  </data>
+  <data name="Marketing.MigrosYemekPage.Feature2" xml:space="preserve">
+    <value>Search Migros Yemek orders in the same history as your other orders and see them in reports</value>
+  </data>
+  <data name="Marketing.MigrosYemekPage.Feature3" xml:space="preserve">
+    <value>Choose whether the receipt prints automatically on approval or only by hand; set the number of copies and the receipt’s content</value>
+  </data>
+  <data name="Marketing.MigrosYemekPage.Feature4" xml:space="preserve">
+    <value>Decide with roles who on your team handles orders and who changes the settings</value>
+  </data>
+  <data name="Marketing.MigrosYemekPage.Setup" xml:space="preserve">
+    <value>One Migros Yemek store connects to one restaurant account. You update the store details later through the same connection. If you have more than one branch, each branch uses its own Wasla account.</value>
+  </data>
+  <data name="Marketing.MigrosYemekPage.Faq1Question" xml:space="preserve">
+    <value>Can I see Migros Yemek orders on the same screen as my other platforms?</value>
+  </data>
+  <data name="Marketing.MigrosYemekPage.Faq1Answer" xml:space="preserve">
+    <value>Yes. Migros Yemek, Trendyol GO and Yemeksepeti orders flow through the same columns of the same Live Screen, and each card names its platform.</value>
+  </data>
+  <data name="Marketing.MigrosYemekPage.Faq2Question" xml:space="preserve">
+    <value>How is a Migros Yemek order’s receipt printed?</value>
+  </data>
+  <data name="Marketing.MigrosYemekPage.Faq2Answer" xml:space="preserve">
+    <value>With Wasla Print Bridge, installed on the Windows computer in the kitchen. The receipt prints by itself on approval, or by hand whenever you want.</value>
+  </data>
+  <data name="Marketing.MigrosYemekPage.Faq3Question" xml:space="preserve">
+    <value>Where do I find past Migros Yemek orders?</value>
+  </data>
+  <data name="Marketing.MigrosYemekPage.Faq3Answer" xml:space="preserve">
+    <value>On the Orders page, where you can search by platform, status and date.</value>
+  </data>
+  <data name="Marketing.MigrosYemekPage.Faq4Question" xml:space="preserve">
+    <value>I have more than one Migros Yemek store.</value>
+  </data>
+  <data name="Marketing.MigrosYemekPage.Faq4Answer" xml:space="preserve">
+    <value>Each restaurant account connects one store; each branch uses its own Wasla account.</value>
+  </data>
+  <data name="Marketing.Platform.TiklaGelsin" xml:space="preserve">
+    <value>Tıkla Gelsin</value>
+  </data>
+  <data name="Marketing.TiklaGelsinPage.MetaTitle" xml:space="preserve">
+    <value>Tıkla Gelsin Integration: Order Management and Receipts | Wasla</value>
+  </data>
+  <data name="Marketing.TiklaGelsinPage.MetaDescription" xml:space="preserve">
+    <value>Bring your Tıkla Gelsin orders onto the same screen as your Trendyol GO and Yemeksepeti orders. Approve and prepare them with Wasla Orders, and get the receipt from the kitchen printer.</value>
+  </data>
+  <data name="Marketing.TiklaGelsinPage.Name" xml:space="preserve">
+    <value>Tıkla Gelsin integration</value>
+  </data>
+  <data name="Marketing.TiklaGelsinPage.Title" xml:space="preserve">
+    <value>Tıkla Gelsin orders, on the same screen too.</value>
+  </data>
+  <data name="Marketing.TiklaGelsinPage.Lead" xml:space="preserve">
+    <value>Orders from Tıkla Gelsin appear on the Live Screen of Wasla Orders together with the orders from your other platforms. Your team approves them there and starts preparing them, and the receipt of an approved order comes out of the kitchen printer through Wasla Print Bridge.</value>
+  </data>
+  <data name="Marketing.TiklaGelsinPage.Step1Title" xml:space="preserve">
+    <value>Connect your store</value>
+  </data>
+  <data name="Marketing.TiklaGelsinPage.Step1Text" xml:space="preserve">
+    <value>Enter your Tıkla Gelsin store’s details on the Platform Connections page in Wasla.</value>
+  </data>
+  <data name="Marketing.TiklaGelsinPage.Step2Title" xml:space="preserve">
+    <value>The order appears on screen</value>
+  </data>
+  <data name="Marketing.TiklaGelsinPage.Step2Text" xml:space="preserve">
+    <value>A new Tıkla Gelsin order appears on the Live Screen as “New”.</value>
+  </data>
+  <data name="Marketing.TiklaGelsinPage.Step3Title" xml:space="preserve">
+    <value>Approve and prepare</value>
+  </data>
+  <data name="Marketing.TiklaGelsinPage.Step3Text" xml:space="preserve">
+    <value>The team approves the order, and it moves to the preparation column.</value>
+  </data>
+  <data name="Marketing.TiklaGelsinPage.Step4Title" xml:space="preserve">
+    <value>The receipt in the kitchen</value>
+  </data>
+  <data name="Marketing.TiklaGelsinPage.Step4Text" xml:space="preserve">
+    <value>If your receipt setting is on, the receipt of the approved order is sent to the printer through Print Bridge.</value>
+  </data>
+  <data name="Marketing.TiklaGelsinPage.Feature1" xml:space="preserve">
+    <value>See Tıkla Gelsin, Trendyol GO and Yemeksepeti orders on the same screen; every card shows which platform the order came from</value>
+  </data>
+  <data name="Marketing.TiklaGelsinPage.Feature2" xml:space="preserve">
+    <value>Search Tıkla Gelsin orders in the same history as your other orders and see them in reports</value>
+  </data>
+  <data name="Marketing.TiklaGelsinPage.Feature3" xml:space="preserve">
+    <value>Choose whether the receipt prints automatically on approval or only by hand; set the number of copies and the receipt’s content</value>
+  </data>
+  <data name="Marketing.TiklaGelsinPage.Feature4" xml:space="preserve">
+    <value>Decide with roles who on your team handles orders and who changes the settings</value>
+  </data>
+  <data name="Marketing.TiklaGelsinPage.Setup" xml:space="preserve">
+    <value>One Tıkla Gelsin store connects to one restaurant account. You update the store details later through the same connection. If you have more than one branch, each branch uses its own Wasla account.</value>
+  </data>
+  <data name="Marketing.TiklaGelsinPage.Faq1Question" xml:space="preserve">
+    <value>Can I see Tıkla Gelsin orders on the same screen as my other platforms?</value>
+  </data>
+  <data name="Marketing.TiklaGelsinPage.Faq1Answer" xml:space="preserve">
+    <value>Yes. Tıkla Gelsin, Trendyol GO and Yemeksepeti orders flow through the same columns of the same Live Screen, and each card names its platform.</value>
+  </data>
+  <data name="Marketing.TiklaGelsinPage.Faq2Question" xml:space="preserve">
+    <value>How is a Tıkla Gelsin order’s receipt printed?</value>
+  </data>
+  <data name="Marketing.TiklaGelsinPage.Faq2Answer" xml:space="preserve">
+    <value>With Wasla Print Bridge, installed on the Windows computer in the kitchen. The receipt prints by itself on approval, or by hand whenever you want.</value>
+  </data>
+  <data name="Marketing.TiklaGelsinPage.Faq3Question" xml:space="preserve">
+    <value>Where do I find past Tıkla Gelsin orders?</value>
+  </data>
+  <data name="Marketing.TiklaGelsinPage.Faq3Answer" xml:space="preserve">
+    <value>On the Orders page, where you can search by platform, status and date.</value>
+  </data>
+  <data name="Marketing.TiklaGelsinPage.Faq4Question" xml:space="preserve">
+    <value>I have more than one Tıkla Gelsin store.</value>
+  </data>
+  <data name="Marketing.TiklaGelsinPage.Faq4Answer" xml:space="preserve">
     <value>Each restaurant account connects one store; each branch uses its own Wasla account.</value>
   </data>
   <data name="PlatformManagement.Branch.CloseConfirmTitlePlatform" xml:space="preserve"><value>Close the branch to orders on {0}?</value></data>

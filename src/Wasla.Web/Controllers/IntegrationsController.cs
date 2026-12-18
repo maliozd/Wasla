@@ -19,4 +19,10 @@ public sealed class IntegrationsController : Controller
 
     [HttpGet(PublicSiteUrls.YemeksepetiIntegrationPath)]
     public IActionResult Yemeksepeti() => View();
+
+    [HttpGet(PublicSiteUrls.TiklaGelsinIntegrationPath)]
+    public IActionResult TiklaGelsin() => View();
+
+    [HttpGet(PublicSiteUrls.MigrosYemekIntegrationPath)]
+    public IActionResult MigrosYemek() => View();
 }

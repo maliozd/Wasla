@@ -3386,7 +3386,7 @@
   <data name="Setup.Restaurant.Incomplete" xml:space="preserve"><value>اسم النشاط أو الهاتف أو الموقع ناقص.</value></data>
   <data name="Setup.Restaurant.Action" xml:space="preserve"><value>فتح البيانات</value></data>
   <data name="Setup.Platform.Title" xml:space="preserve"><value>اربط منصة الطلبات</value></data>
-  <data name="Setup.Platform.Incomplete" xml:space="preserve"><value>انقل طلبات Yemeksepeti أو Getir أو Trendyol GO إلى Wasla.</value></data>
+  <data name="Setup.Platform.Incomplete" xml:space="preserve"><value>انقل طلبات Trendyol GO أو Yemeksepeti إلى Wasla.</value></data>
   <data name="Setup.Platform.Action" xml:space="preserve"><value>ربط المنصة</value></data>
   <data name="Setup.Platform.ConnectedOne" xml:space="preserve"><value>{0} متصلة</value></data>
   <data name="Setup.Platform.ConnectedMany" xml:space="preserve"><value>{0} منصات متصلة</value></data>
@@ -3913,7 +3913,7 @@
   <data name="Marketing.Home.HeroTitleLine1" xml:space="preserve"><value>وصل الطلب.</value></data>
   <data name="Marketing.Home.HeroTitleLine2" xml:space="preserve"><value>والباقي على</value></data>
   <data name="Marketing.Home.HeroLead" xml:space="preserve"><value>اجمع طلبات المنصات عبر الإنترنت على شاشة واحدة وتابع حالاتها. يُرسَل كل طلب توافق عليه إلى طابعة المطبخ تلقائيًا.</value></data>
-  <data name="Marketing.Home.IntegrationsNote" xml:space="preserve"><value>يتم تفعيل تكاملات Yemeksepeti وTrendyol GO وGetirYemek تدريجيًا؛ ليست كل اتصالات المنصات مفعّلة بعد.</value></data>
+  <data name="Marketing.Home.IntegrationsNote" xml:space="preserve"><value>يتم تفعيل تكاملات Trendyol GO وYemeksepeti وMigros Yemek وTıkla Gelsin تدريجيًا؛ ليست كل اتصالات المنصات مفعّلة بعد.</value></data>
   <data name="Marketing.Home.LiveCaption" xml:space="preserve"><value>تصوير مبسّط للمنتج · طلبات نموذجية</value></data>
   <data name="Marketing.Home.LiveEyebrow" xml:space="preserve"><value>Wasla Orders · الشاشة المباشرة</value></data>
   <data name="Marketing.Home.LiveFeature1Text" xml:space="preserve"><value>ثلاثة عروض تناسب طريقة عمل فريقك.</value></data>
@@ -5578,6 +5578,171 @@
     <value>لدي أكثر من متجر في Yemeksepeti.</value>
   </data>
   <data name="Marketing.YemeksepetiPage.Faq4Answer" xml:space="preserve">
+    <value>يُربَط متجر واحد بكل حساب مطعم، ويستخدم كل فرع حسابه الخاص في Wasla.</value>
+  </data>
+  <data name="Marketing.Home.MigrosYemekLink" xml:space="preserve">
+    <value>كيف يعمل التكامل مع Migros Yemek</value>
+  </data>
+  <data name="Marketing.Home.TiklaGelsinLink" xml:space="preserve">
+    <value>كيف يعمل التكامل مع Tıkla Gelsin</value>
+  </data>
+  <data name="Marketing.MigrosYemekPage.MetaTitle" xml:space="preserve">
+    <value>تكامل Migros Yemek: إدارة الطلبات والإيصالات | Wasla</value>
+  </data>
+  <data name="Marketing.MigrosYemekPage.MetaDescription" xml:space="preserve">
+    <value>استقبل طلبات Migros Yemek على الشاشة المباشرة في Wasla Orders مع منصاتك الأخرى، واقبلها وحضّرها مع فريقك، واحصل على الإيصال من طابعة المطبخ.</value>
+  </data>
+  <data name="Marketing.MigrosYemekPage.Name" xml:space="preserve">
+    <value>التكامل مع Migros Yemek</value>
+  </data>
+  <data name="Marketing.MigrosYemekPage.Title" xml:space="preserve">
+    <value>طلبات Migros Yemek في مسار واحد مع بقية طلباتك.</value>
+  </data>
+  <data name="Marketing.MigrosYemekPage.Lead" xml:space="preserve">
+    <value>تظهر الطلبات القادمة من Migros Yemek على الشاشة المباشرة في Wasla Orders مع طلبات منصاتك الأخرى. يقبل الفريق الطلب من هناك ويبدأ تحضيره، ويخرج إيصال الطلب المقبول من طابعة المطبخ عبر Wasla Print Bridge.</value>
+  </data>
+  <data name="Marketing.MigrosYemekPage.Step1Title" xml:space="preserve">
+    <value>اربط متجرك</value>
+  </data>
+  <data name="Marketing.MigrosYemekPage.Step1Text" xml:space="preserve">
+    <value>أدخِل بيانات متجرك في Migros Yemek في صفحة اتصالات المنصات في Wasla.</value>
+  </data>
+  <data name="Marketing.MigrosYemekPage.Step2Title" xml:space="preserve">
+    <value>يظهر الطلب على الشاشة</value>
+  </data>
+  <data name="Marketing.MigrosYemekPage.Step2Text" xml:space="preserve">
+    <value>يظهر طلب Migros Yemek الجديد على الشاشة المباشرة بحالة «جديد».</value>
+  </data>
+  <data name="Marketing.MigrosYemekPage.Step3Title" xml:space="preserve">
+    <value>اقبل وحضّر</value>
+  </data>
+  <data name="Marketing.MigrosYemekPage.Step3Text" xml:space="preserve">
+    <value>يقبل الفريق الطلب، فينتقل إلى عمود التحضير.</value>
+  </data>
+  <data name="Marketing.MigrosYemekPage.Step4Title" xml:space="preserve">
+    <value>الإيصال في المطبخ</value>
+  </data>
+  <data name="Marketing.MigrosYemekPage.Step4Text" xml:space="preserve">
+    <value>إذا كان إعداد الإيصال مفعّلًا، يُرسَل إيصال الطلب المقبول إلى الطابعة عبر Print Bridge.</value>
+  </data>
+  <data name="Marketing.MigrosYemekPage.Feature1" xml:space="preserve">
+    <value>عرض طلبات Migros Yemek وTrendyol GO وYemeksepeti على الشاشة نفسها، وتُظهر كل بطاقة المنصة التي جاء منها الطلب</value>
+  </data>
+  <data name="Marketing.MigrosYemekPage.Feature2" xml:space="preserve">
+    <value>البحث في طلبات Migros Yemek ضمن السجل نفسه مع طلباتك الأخرى ورؤيتها في التقارير</value>
+  </data>
+  <data name="Marketing.MigrosYemekPage.Feature3" xml:space="preserve">
+    <value>اختيار طباعة الإيصال تلقائيًا عند القبول أو يدويًا فقط، وضبط عدد النسخ ومحتوى الإيصال</value>
+  </data>
+  <data name="Marketing.MigrosYemekPage.Feature4" xml:space="preserve">
+    <value>تحديد من يعالج الطلبات ومن يغيّر الإعدادات في فريقك عبر الأدوار</value>
+  </data>
+  <data name="Marketing.MigrosYemekPage.Setup" xml:space="preserve">
+    <value>يُربَط متجر واحد في Migros Yemek بحساب مطعم واحد، وتحدّث بيانات المتجر لاحقًا من خلال الاتصال نفسه. وإذا كان لديك أكثر من فرع، يستخدم كل فرع حسابه الخاص في Wasla.</value>
+  </data>
+  <data name="Marketing.MigrosYemekPage.Faq1Question" xml:space="preserve">
+    <value>هل يمكنني رؤية طلبات Migros Yemek على الشاشة نفسها مع منصاتي الأخرى؟</value>
+  </data>
+  <data name="Marketing.MigrosYemekPage.Faq1Answer" xml:space="preserve">
+    <value>نعم. تتدفّق طلبات Migros Yemek وTrendyol GO وYemeksepeti في الأعمدة نفسها على الشاشة المباشرة نفسها، ويظهر اسم المنصة على البطاقة.</value>
+  </data>
+  <data name="Marketing.MigrosYemekPage.Faq2Question" xml:space="preserve">
+    <value>كيف يُطبَع إيصال طلب Migros Yemek؟</value>
+  </data>
+  <data name="Marketing.MigrosYemekPage.Faq2Answer" xml:space="preserve">
+    <value>عبر Wasla Print Bridge المثبّت على حاسوب Windows في المطبخ. يُطبَع الإيصال تلقائيًا عند القبول، أو يدويًا متى شئت.</value>
+  </data>
+  <data name="Marketing.MigrosYemekPage.Faq3Question" xml:space="preserve">
+    <value>أين أجد طلبات Migros Yemek السابقة؟</value>
+  </data>
+  <data name="Marketing.MigrosYemekPage.Faq3Answer" xml:space="preserve">
+    <value>في صفحة الطلبات، حيث يمكنك البحث حسب المنصة والحالة والتاريخ.</value>
+  </data>
+  <data name="Marketing.MigrosYemekPage.Faq4Question" xml:space="preserve">
+    <value>لدي أكثر من متجر في Migros Yemek.</value>
+  </data>
+  <data name="Marketing.MigrosYemekPage.Faq4Answer" xml:space="preserve">
+    <value>يُربَط متجر واحد بكل حساب مطعم، ويستخدم كل فرع حسابه الخاص في Wasla.</value>
+  </data>
+  <data name="Marketing.Platform.TiklaGelsin" xml:space="preserve">
+    <value>Tıkla Gelsin</value>
+  </data>
+  <data name="Marketing.TiklaGelsinPage.MetaTitle" xml:space="preserve">
+    <value>تكامل Tıkla Gelsin: إدارة الطلبات والإيصالات | Wasla</value>
+  </data>
+  <data name="Marketing.TiklaGelsinPage.MetaDescription" xml:space="preserve">
+    <value>اجمع طلبات Tıkla Gelsin على الشاشة نفسها مع طلبات Trendyol GO وYemeksepeti. اقبلها وحضّرها مع Wasla Orders، واحصل على الإيصال من طابعة المطبخ.</value>
+  </data>
+  <data name="Marketing.TiklaGelsinPage.Name" xml:space="preserve">
+    <value>التكامل مع Tıkla Gelsin</value>
+  </data>
+  <data name="Marketing.TiklaGelsinPage.Title" xml:space="preserve">
+    <value>طلبات Tıkla Gelsin أيضًا على الشاشة نفسها.</value>
+  </data>
+  <data name="Marketing.TiklaGelsinPage.Lead" xml:space="preserve">
+    <value>تظهر الطلبات القادمة من Tıkla Gelsin على الشاشة المباشرة في Wasla Orders مع طلبات منصاتك الأخرى. يقبل الفريق الطلب من هناك ويبدأ تحضيره، ويخرج إيصال الطلب المقبول من طابعة المطبخ عبر Wasla Print Bridge.</value>
+  </data>
+  <data name="Marketing.TiklaGelsinPage.Step1Title" xml:space="preserve">
+    <value>اربط متجرك</value>
+  </data>
+  <data name="Marketing.TiklaGelsinPage.Step1Text" xml:space="preserve">
+    <value>أدخِل بيانات متجرك في Tıkla Gelsin في صفحة اتصالات المنصات في Wasla.</value>
+  </data>
+  <data name="Marketing.TiklaGelsinPage.Step2Title" xml:space="preserve">
+    <value>يظهر الطلب على الشاشة</value>
+  </data>
+  <data name="Marketing.TiklaGelsinPage.Step2Text" xml:space="preserve">
+    <value>يظهر طلب Tıkla Gelsin الجديد على الشاشة المباشرة بحالة «جديد».</value>
+  </data>
+  <data name="Marketing.TiklaGelsinPage.Step3Title" xml:space="preserve">
+    <value>اقبل وحضّر</value>
+  </data>
+  <data name="Marketing.TiklaGelsinPage.Step3Text" xml:space="preserve">
+    <value>يقبل الفريق الطلب، فينتقل إلى عمود التحضير.</value>
+  </data>
+  <data name="Marketing.TiklaGelsinPage.Step4Title" xml:space="preserve">
+    <value>الإيصال في المطبخ</value>
+  </data>
+  <data name="Marketing.TiklaGelsinPage.Step4Text" xml:space="preserve">
+    <value>إذا كان إعداد الإيصال مفعّلًا، يُرسَل إيصال الطلب المقبول إلى الطابعة عبر Print Bridge.</value>
+  </data>
+  <data name="Marketing.TiklaGelsinPage.Feature1" xml:space="preserve">
+    <value>عرض طلبات Tıkla Gelsin وTrendyol GO وYemeksepeti على الشاشة نفسها، وتُظهر كل بطاقة المنصة التي جاء منها الطلب</value>
+  </data>
+  <data name="Marketing.TiklaGelsinPage.Feature2" xml:space="preserve">
+    <value>البحث في طلبات Tıkla Gelsin ضمن السجل نفسه مع طلباتك الأخرى ورؤيتها في التقارير</value>
+  </data>
+  <data name="Marketing.TiklaGelsinPage.Feature3" xml:space="preserve">
+    <value>اختيار طباعة الإيصال تلقائيًا عند القبول أو يدويًا فقط، وضبط عدد النسخ ومحتوى الإيصال</value>
+  </data>
+  <data name="Marketing.TiklaGelsinPage.Feature4" xml:space="preserve">
+    <value>تحديد من يعالج الطلبات ومن يغيّر الإعدادات في فريقك عبر الأدوار</value>
+  </data>
+  <data name="Marketing.TiklaGelsinPage.Setup" xml:space="preserve">
+    <value>يُربَط متجر واحد في Tıkla Gelsin بحساب مطعم واحد، وتحدّث بيانات المتجر لاحقًا من خلال الاتصال نفسه. وإذا كان لديك أكثر من فرع، يستخدم كل فرع حسابه الخاص في Wasla.</value>
+  </data>
+  <data name="Marketing.TiklaGelsinPage.Faq1Question" xml:space="preserve">
+    <value>هل يمكنني رؤية طلبات Tıkla Gelsin على الشاشة نفسها مع منصاتي الأخرى؟</value>
+  </data>
+  <data name="Marketing.TiklaGelsinPage.Faq1Answer" xml:space="preserve">
+    <value>نعم. تتدفّق طلبات Tıkla Gelsin وTrendyol GO وYemeksepeti في الأعمدة نفسها على الشاشة المباشرة نفسها، ويظهر اسم المنصة على البطاقة.</value>
+  </data>
+  <data name="Marketing.TiklaGelsinPage.Faq2Question" xml:space="preserve">
+    <value>كيف يُطبَع إيصال طلب Tıkla Gelsin؟</value>
+  </data>
+  <data name="Marketing.TiklaGelsinPage.Faq2Answer" xml:space="preserve">
+    <value>عبر Wasla Print Bridge المثبّت على حاسوب Windows في المطبخ. يُطبَع الإيصال تلقائيًا عند القبول، أو يدويًا متى شئت.</value>
+  </data>
+  <data name="Marketing.TiklaGelsinPage.Faq3Question" xml:space="preserve">
+    <value>أين أجد طلبات Tıkla Gelsin السابقة؟</value>
+  </data>
+  <data name="Marketing.TiklaGelsinPage.Faq3Answer" xml:space="preserve">
+    <value>في صفحة الطلبات، حيث يمكنك البحث حسب المنصة والحالة والتاريخ.</value>
+  </data>
+  <data name="Marketing.TiklaGelsinPage.Faq4Question" xml:space="preserve">
+    <value>لدي أكثر من متجر في Tıkla Gelsin.</value>
+  </data>
+  <data name="Marketing.TiklaGelsinPage.Faq4Answer" xml:space="preserve">
     <value>يُربَط متجر واحد بكل حساب مطعم، ويستخدم كل فرع حسابه الخاص في Wasla.</value>
   </data>
   <data name="PlatformManagement.Branch.CloseConfirmTitlePlatform" xml:space="preserve"><value>هل تريد إغلاق الفرع أمام الطلبات على {0}؟</value></data>
