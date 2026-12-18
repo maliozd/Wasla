@@ -14,7 +14,8 @@ namespace Wasla.UnitTests.Web;
 /// the one-column layout of the Figma page (2751:522, night 2752:1010, phone 2753:1149, Arabic 2753:1525), the theme
 /// choice with "Match device" kept in the same browser store as the sidebar's button, the phone strip of section links
 /// (2763:1677), the panel language as the sidebar's culture link, the restaurant logo's preview, Cancel and the
-/// confirmation before removing it, and the name and password forms that open in their rows (security states 2756:1658). With <c>WASLA_TEST_SCREENSHOTS</c> set to a folder the screens are saved as PNG
+/// confirmation before removing it, the name and password forms that open in their rows (security states 2756:1658), and
+/// a Kitchen user reaching its own settings from the Owner's link, without the Restaurant section. With <c>WASLA_TEST_SCREENSHOTS</c> set to a folder the screens are saved as PNG
 /// files. Skips only when no Chromium browser is installed or Bootstrap cannot be loaded from its CDN.
 /// </summary>
 [Trait("Category", "Browser")]
@@ -456,6 +457,69 @@ public sealed class AccountSettingsBrowserTests
         Assert.Null(host.ServerErrors);
     }
 
+    public static TheoryData<string, string, int, int> KitchenLayouts() => new()
+    {
+        { "tr-TR", "light", 1440, 1000 },
+        { "tr-TR", "light", 390, 844 },
+        { "ar-SA", "dark", 390, 844 }
+    };
+
+    [Theory]
+    [MemberData(nameof(KitchenLayouts))]
+    public async Task TheKitchen_OpensItsOwnSettingsFromTheOwnersLink_WithoutTheRestaurantSection(string culture, string theme, int width, int height)
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var host = await TenantVisualWebHost.StartAsync(seed: SeedKitchen);
+        await using var browser = await OpenAsync(host, culture, width, height, theme, ct, signInAs: "kitchen");
+
+        var page = await browser.EvaluateAsync<JsonElement>("""
+            (() => {
+              const strip = document.querySelector('[data-settings-sections]');
+              const setup = document.getElementById('tenantSetupNav');
+              return {
+                name: document.querySelector('[data-profile-name]').textContent,
+                groups: [...document.querySelectorAll('.wasla-settings-group')].map(g => g.id),
+                strip: getComputedStyle(strip).display === 'none' ? null : [...strip.querySelectorAll('a')].map(a => a.getAttribute('href')),
+                restaurant: !!document.querySelector('#restaurant, [data-restaurant-logo-mark], #restaurantLogoUploadForm'),
+                orderSettings: !!document.querySelector('.wasla-settings-page a[href="/settings/orders"]'),
+                setupLinks: [...setup.querySelectorAll('a.nav-link')].map(a => a.getAttribute('href') + (a.getAttribute('aria-current') === 'page' ? ':current' : '')),
+                setupOpen: document.getElementById('tenantSetupNavToggle').getAttribute('aria-expanded'),
+                logoutInGroup: !!setup.querySelector('.wasla-sidebar-logout'),
+                logouts: document.querySelectorAll('form[action="/auth/logout"]').length,
+                overflow: document.documentElement.scrollWidth > document.documentElement.clientWidth
+              };
+            })()
+            """, ct);
+
+        Assert.Equal("Mutfak Ekranı", page.GetProperty("name").GetString());
+        Assert.Equal(["profile", "security", "preferences"], page.GetProperty("groups").EnumerateArray().Select(g => g.GetString()));
+        Assert.False(page.GetProperty("restaurant").GetBoolean(), "The Kitchen sees the Restaurant section.");
+        Assert.False(page.GetProperty("orderSettings").GetBoolean(), "The Kitchen is offered Order settings.");
+        // The Owner's own entry: "Setup and settings", open on this page, with Account settings current and Logout last.
+        Assert.Equal(["/settings/account:current"], page.GetProperty("setupLinks").EnumerateArray().Select(l => l.GetString()));
+        Assert.Equal("true", page.GetProperty("setupOpen").GetString());
+        Assert.True(page.GetProperty("logoutInGroup").GetBoolean());
+        Assert.Equal(1, page.GetProperty("logouts").GetInt32());
+        Assert.False(page.GetProperty("overflow").GetBoolean(), $"{culture} {width}px: the page overflows sideways");
+        if (width < 992)
+            Assert.Equal(["#profile", "#security", "#preferences"], page.GetProperty("strip").EnumerateArray().Select(l => l.GetString()));
+        else
+            Assert.Equal(JsonValueKind.Null, page.GetProperty("strip").ValueKind);
+
+        await SaveScreenshotAsync(browser, $"{culture}-{theme}-{width}-kitchen-top", ct);
+        if (width < 992)
+        {
+            // The phone's drawer shows the same entry.
+            await ClickAsync(browser, "#tenantNavOpen", ct, scroll: false);
+            Assert.True(await browser.WaitForAsync("(() => { const r = document.querySelector('#tenantSetupNav a[href=\"/settings/account\"]').getBoundingClientRect(); return r.width > 0 && r.left >= 0 && r.right <= window.innerWidth; })()", Wait, ct),
+                "The drawer does not show Account settings.");
+            await Task.Delay(400, ct);
+            await SaveScreenshotAsync(browser, $"{culture}-{theme}-{width}-kitchen-drawer", ct);
+        }
+
+        Assert.Null(host.ServerErrors);
+    }
+
     private static void SeedLogo(TenantDbContext db, DateTime now)
     {
         var content = TestImages.Png(64, 64);
@@ -470,9 +534,10 @@ public sealed class AccountSettingsBrowserTests
     }
 
     private static async Task<HeadlessChromium> OpenAsync(
-        TenantVisualWebHost host, string culture, int width, int height, string theme, CancellationToken ct, string? systemScheme = null)
+        TenantVisualWebHost host, string culture, int width, int height, string theme, CancellationToken ct, string? systemScheme = null,
+        string? signInAs = null)
     {
-        var browser = await host.BrowserAsync(culture, width, height, mobile: width < 992, ct);
+        var browser = await host.BrowserAsync(culture, width, height, mobile: width < 992, ct, signInAs);
         if (browser is null)
             Assert.Skip($"No Chromium browser found; set {HeadlessChromium.BrowserVariable} to run the real-browser Account settings checks.");
         browser = await browser.SetUpAsync(async started =>
@@ -564,6 +629,22 @@ public sealed class AccountSettingsBrowserTests
               return { current: current ? current.getAttribute('href').slice(1) : null, stripTop: Math.round(strip.getBoundingClientRect().top) };
             })()
             """, ct);
+
+    private static void SeedKitchen(TenantDbContext db, DateTime now)
+    {
+        // The user the test sign-in's ?as=kitchen names, active.
+        db.AppUsers.Add(new AppUser
+        {
+            Id = TenantVisualWebHost.KitchenUserId,
+            Email = "mutfak@visual.test",
+            PasswordHash = BCrypt.Net.BCrypt.HashPassword(OwnerPassword, workFactor: 4),
+            FullName = "Mutfak Ekranı",
+            Role = UserRole.Kitchen,
+            IsActive = true,
+            LastLoginAt = now.AddHours(-2),
+            CreatedAt = now.AddDays(-3)
+        });
+    }
 
     private static void SeedPassword(TenantDbContext db, DateTime now)
     {

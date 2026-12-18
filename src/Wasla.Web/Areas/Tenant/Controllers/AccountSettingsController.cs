@@ -21,7 +21,9 @@ using Wasla.Web.Ui;
 namespace Wasla.Web.Areas.Tenant.Controllers;
 
 [Area(AreaNames.Tenant)]
-[Authorize(AuthenticationSchemes = AuthSchemes.Tenant, Policy = TenantPolicies.CanManageTenantSettings)]
+// Every role opens its own account settings (WAS-301); the Restaurant section and its writes are the Owner's, checked here
+// on the server by CanManageTenantSettings.
+[Authorize(AuthenticationSchemes = AuthSchemes.Tenant, Policy = TenantPolicies.AuthenticatedTenantUser)]
 [Route("settings/account")]
 public sealed class AccountSettingsController : BaseController, IAuthenticationRateLimitResponder
 {
@@ -200,6 +202,7 @@ public sealed class AccountSettingsController : BaseController, IAuthenticationR
     /// Changes what the Live Screen header draws behind the current logo. Only the four style tokens are accepted;
     /// anything else is refused with 400 and changes nothing. The image and its URL stay the same.
     /// </summary>
+    [Authorize(Policy = TenantPolicies.CanManageTenantSettings)]
     [ValidateAntiForgeryToken]
     [HttpPost("logo/background")]
     public async Task<IActionResult> SetLogoBackground([FromForm(Name = "background")] string? background, CancellationToken ct)
@@ -216,6 +219,7 @@ public sealed class AccountSettingsController : BaseController, IAuthenticationR
         return RedirectToAction(nameof(Index));
     }
 
+    [Authorize(Policy = TenantPolicies.CanManageTenantSettings)]
     [ValidateAntiForgeryToken]
     [HttpPost("logo")]
     [RequestSizeLimit(LogoRequestLimitBytes)]
@@ -249,6 +253,7 @@ public sealed class AccountSettingsController : BaseController, IAuthenticationR
         return RedirectToAction(nameof(Index));
     }
 
+    [Authorize(Policy = TenantPolicies.CanManageTenantSettings)]
     [ValidateAntiForgeryToken]
     [HttpPost("logo/remove")]
     public async Task<IActionResult> RemoveLogo(CancellationToken ct)
@@ -269,10 +274,10 @@ public sealed class AccountSettingsController : BaseController, IAuthenticationR
     }
 
     /// <summary>
-    /// The signed-in user's own profile and preferences, then the Restaurant section (WAS-301). The profile is read for
-    /// the session's user only. The Restaurant section, and the logo read behind it, is decided here by the
-    /// <c>CanManageTenantSettings</c> policy, not only by the page's own policy, so opening the page to more roles later
-    /// does not open the restaurant's settings with it. Null when there is no tenant or no such user.
+    /// The signed-in user's own profile, security and preferences, then the Restaurant section (WAS-301). Every role opens
+    /// the page; the profile is read for the session's user only. The Restaurant section, and the logo read behind it, is
+    /// decided here by the <c>CanManageTenantSettings</c> policy (the Owner), as its writes are, so the other roles never
+    /// see or change the restaurant's settings. Null when there is no tenant or no such user.
     /// </summary>
     private async Task<AccountSettingsViewModel?> BuildPageAsync(PageForm openForm, string? nameDraft, CancellationToken ct)
     {

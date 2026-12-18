@@ -20,4 +20,5 @@ public static class TenantPolicies
     public const string CanViewLiveScreen = WaslaTenantPolicies.CanViewLiveScreen;
     public const string CanViewReports = WaslaTenantPolicies.CanViewReports;
     public const string CanManagePlatformStoreAndMenu = WaslaTenantPolicies.CanManagePlatformStoreAndMenu;
+    public const string AuthenticatedTenantUser = WaslaTenantPolicies.AuthenticatedTenantUser;
 }

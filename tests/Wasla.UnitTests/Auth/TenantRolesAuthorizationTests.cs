@@ -238,6 +238,9 @@ public sealed class TenantRolesAuthorizationTests : IDisposable
         Assert.Equal(canManageTenantSettings, permissions.CanManageTenantSettings);
         Assert.Equal(canManagePrintBridgeDevices, permissions.CanManagePrintBridgeDevices);
         Assert.Equal(canManageTenantUsers, permissions.CanManageTenantUsers);
+        // Every role opens its own Account settings from "Setup and settings" (WAS-301), so every role has that group.
+        Assert.True(permissions.CanOpenAccountSettings);
+        Assert.True(permissions.CanViewAnySettingsLink);
     }
 
     [Fact]
@@ -1237,6 +1240,7 @@ public sealed class TenantRolesAuthorizationTests : IDisposable
             AddPolicy(options, TenantPolicies.CanManualPrint, UserRole.Owner, UserRole.Manager, UserRole.Cashier);
             AddPolicy(options, TenantPolicies.CanViewLiveScreen, UserRole.Owner, UserRole.Manager, UserRole.Kitchen, UserRole.Cashier, UserRole.Viewer);
             AddPolicy(options, TenantPolicies.CanViewReports, UserRole.Owner, UserRole.Manager, UserRole.Viewer);
+            AddPolicy(options, TenantPolicies.AuthenticatedTenantUser, UserRole.Owner, UserRole.Manager, UserRole.Kitchen, UserRole.Cashier, UserRole.Viewer);
         });
         services.AddSingleton<ICurrentTenantService>(new FixedCurrentTenantService(currentTenantId));
         services.AddScoped<IAuthorizationHandler, TenantRoleAuthorizationHandler>();

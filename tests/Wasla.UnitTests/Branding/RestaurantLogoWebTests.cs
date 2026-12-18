@@ -118,8 +118,13 @@ public sealed class RestaurantLogoWebTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.OK, image.StatusCode);
         Assert.Equal(logo, await image.Content.ReadAsByteArrayAsync(TestContext.Current.CancellationToken));
 
-        // With a valid antiforgery token, so only the role decides.
-        AssertRedirectsTo(await staff.GetAsync("/settings/account"), "/auth/access-denied");
+        // Their own Account settings open (WAS-301) without the Restaurant section; with a valid antiforgery token, so
+        // only the role decides, every logo write is refused.
+        var account = await HtmlAsync(staff, "/settings/account");
+        Assert.DoesNotContain("id=\"restaurant\"", account, StringComparison.Ordinal);
+        Assert.DoesNotContain("restaurantLogoUploadForm", account, StringComparison.Ordinal);
+        Assert.DoesNotContain("restaurantLogoRemoveForm", account, StringComparison.Ordinal);
+        Assert.DoesNotContain("restaurantLogoBackgroundForm", account, StringComparison.Ordinal);
         AssertRedirectsTo(await UploadAsync(staff, TestImages.Png(32, 32, red: 0, green: 0, blue: 0)), "/auth/access-denied");
         AssertRedirectsTo(await RemoveAsync(staff), "/auth/access-denied");
         AssertRedirectsTo(await SetBackgroundAsync(staff, "dark"), "/auth/access-denied");
