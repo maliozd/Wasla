@@ -28,6 +28,10 @@ internal. Every receiver:
   path answers the plain unknown-tenant 404 on `api.wasla.tr`, never a redirect;
 - authenticates its provider and selects its tenant from its own provider configuration or discriminator.
 
+One exception: the Yemeksepeti base URL itself, exactly `https://api.wasla.tr/webhooks/yemeksepeti`, is answered by
+Nginx so it can be checked with `curl`: `GET` and `HEAD` get 200 `OK`, other methods 405. Its routes below it reach
+the Api as above.
+
 The [webhook site runbook](../operations/linux-vds-runbook.md#provider-webhook-site) covers TLS and the deployment
 checks.
 

@@ -127,8 +127,10 @@ Renewal runs from the certbot timer and reloads Nginx. Unknown tenant names unde
 
 Public ingress for provider callbacks is `https://api.wasla.tr/webhooks/{provider}/...`. That path is also the
 receiver's route in Wasla.Api, so Nginx forwards the request URI unchanged to `http://127.0.0.1:5201` (`proxy_pass`
-without a URI). Install the site file only with a release whose receivers are under `/webhooks/`. Other HTTPS paths
-receive a plain 404. The HTTP site serves the ACME challenge and returns 404 for other requests. The proxy allows bodies up to
+without a URI). Install the site file only with a release whose receivers are under `/webhooks/`. The Yemeksepeti
+plugin's base URL itself, exactly `/webhooks/yemeksepeti`, is answered by Nginx for a reachability check: `GET` and
+`HEAD` get 200 with a plain `OK` (`HEAD` without a body), any other method 405; the routes below it go to the Api.
+Other HTTPS paths receive a plain 404. The HTTP site serves the ACME challenge and returns 404 for other requests. The proxy allows bodies up to
 1 MiB, and each receiver applies its own limit. The Trendyol GO receiver defaults to 256 KiB. In Development use
 `api.wasla.local` for a local reverse proxy with a trusted development certificate. API tests can call the internal
 routes directly.
@@ -151,12 +153,13 @@ Install the two site files during the approved server window. The existing panel
 3. Install `deploy/linux/nginx/wasla-webhooks-https.conf` as `/etc/nginx/sites-available/wasla-webhooks-https`
    and enable its symlink. Check `sudo nginx -t` before reloading. Record the active site files and renewal
    result in the release ticket.
-4. Verify HTTPS with normal certificate validation. Until the Yemeksepeti receiver (WAS-306) ships, check that
-   `/webhooks/yemeksepeti` answers 404 with no redirect. With a release that has it, an unauthenticated
-   `POST /webhooks/yemeksepeti/order/<remote-id>` answers 401 (404 while `YemeksepetiDirect:Enabled` is false), and
-   `GET /webhooks/yemeksepeti` answers 401 from the Api's default policy; never a redirect or a 200. Check the
-   plain 404 on `/`, `/health/ready` and `/api/webhooks/trendyol-go/meal/created`, and check that the panel and a
-   tenant login page still open.
+4. Verify HTTPS with normal certificate validation. `GET https://api.wasla.tr/webhooks/yemeksepeti` answers 200
+   `OK` and `HEAD` 200 without a body, both without an `X-Trace-Id` (Nginx answers), and `POST` to the same path
+   405. Until the Yemeksepeti receiver (WAS-306) ships, `POST /webhooks/yemeksepeti/order/<remote-id>` answers the
+   Api's 404 with no redirect. With a release that has it, an unauthenticated
+   `POST /webhooks/yemeksepeti/order/<remote-id>` answers 401 (404 while `YemeksepetiDirect:Enabled` is false); never
+   a redirect or a 200. Check the plain 404 on `/`, `/health/ready` and `/api/webhooks/trendyol-go/meal/created`,
+   and check that the panel and a tenant login page still open.
 5. For Trendyol GO, move the pilot as in [Moving the Trendyol GO pilot receiver](#moving-the-trendyol-go-pilot-receiver).
 
 To remove public webhook ingress, disable the webhook HTTPS symlink, run `sudo nginx -t` and reload.
