@@ -16,14 +16,24 @@ public static class TrendyolGoMealIntegratorExpectation
     /// <summary>The receiver's path on the Wasla host; each event type is posted to it plus <c>/{eventType}</c>.</summary>
     public const string ReceiverPath = "/webhooks/trendyol-go/meal";
 
+    /// <summary>
+    /// The receiver path the pilot registered before the webhook host existed
+    /// (<c>https://app.wasla.tr/api/webhooks/trendyol-go/meal</c>). Accepted only while the integrator moves to
+    /// <see cref="ReceiverPath"/>: Nginx on the panel host forwards it to the same receiver without a redirect, so a
+    /// registration with it still delivers and the operator can return the integrator to it. Remove it together with
+    /// that forwarding once the registration on the webhook host is verified (WAS-305).
+    /// </summary>
+    public const string TransitionReceiverPath = "/api" + ReceiverPath;
+
     /// <summary>The webhook timeout registered with Trendyol GO, in milliseconds (the documented range is 10 to 5000).</summary>
     public const int WebhookTimeoutMs = 5000;
 
     // Trendyol GO requires a fully qualified HTTPS host and a base URL shorter than 100 characters. The receiver URL is
-    // exactly https://<dns-name>/webhooks/trendyol-go/meal: no user info, port, query or fragment can match.
+    // exactly https://<dns-name> plus one of the two receiver paths: no user info, port, query or fragment can match.
     private const int MaxReceiverBaseUrlLength = 99;
     private static readonly Regex ReceiverBaseUrlPattern = new(
-        @"^https://(?<host>(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.)+[A-Za-z]{2,63})" + Regex.Escape(ReceiverPath) + "/?\\z",
+        @"^https://(?<host>(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.)+[A-Za-z]{2,63})"
+        + "(?<path>" + Regex.Escape(ReceiverPath) + "|" + Regex.Escape(TransitionReceiverPath) + ")/?\\z",
         RegexOptions.CultureInvariant);
 
     /// <summary>Whether <paramref name="value"/> is exactly the stage API's base URL (one trailing slash allowed).</summary>
@@ -38,8 +48,9 @@ public static class TrendyolGoMealIntegratorExpectation
         && IsStageApiBaseUrl(baseAddress.OriginalString);
 
     /// <summary>
-    /// The canonical receiver base URL (<c>https://host/webhooks/trendyol-go/meal</c>, host in lower case), or null
-    /// when <paramref name="value"/> is not exactly that shape.
+    /// The canonical receiver base URL (<c>https://host/webhooks/trendyol-go/meal</c>, or during the move
+    /// <c>https://host/api/webhooks/trendyol-go/meal</c>; host in lower case), or null when <paramref name="value"/> is
+    /// not exactly one of those shapes.
     /// </summary>
     public static string? CanonicalReceiverBaseUrl(string? value)
     {
@@ -50,7 +61,7 @@ public static class TrendyolGoMealIntegratorExpectation
         if (!match.Success)
             return null;
 
-        var canonical = "https://" + match.Groups["host"].Value.ToLowerInvariant() + ReceiverPath;
+        var canonical = "https://" + match.Groups["host"].Value.ToLowerInvariant() + match.Groups["path"].Value;
         return canonical.Length <= MaxReceiverBaseUrlLength ? canonical : null;
     }
 
@@ -78,11 +89,8 @@ public static class TrendyolGoMealIntegratorExpectation
         if (view.TimeoutMs != WebhookTimeoutMs)
             problems.Add($"The registered timeout is {view.TimeoutMs?.ToString(CultureInfo.InvariantCulture) ?? "missing"}, not {WebhookTimeoutMs} ms.");
 
-        if (view.SellerIds.Count != 1
-            || !pilot.IsPilotSeller(view.SellerIds[0].ToString(CultureInfo.InvariantCulture)))
-        {
+        if (!ServesExactlyTheSeller(view, pilot))
             problems.Add("The integrator does not serve exactly the configured seller.");
-        }
 
         foreach (var eventType in TrendyolGoMealWebhookEvents.Documented)
         {
@@ -101,6 +109,11 @@ public static class TrendyolGoMealIntegratorExpectation
 
         return problems;
     }
+
+    /// <summary>Whether Get Integrator reports exactly one seller, and it is the configured one.</summary>
+    public static bool ServesExactlyTheSeller(TrendyolGoMealIntegratorView view, TrendyolGoMealWebhookPilotOptions pilot) =>
+        view.SellerIds.Count == 1
+        && pilot.IsPilotSeller(view.SellerIds[0].ToString(CultureInfo.InvariantCulture));
 
     /// <summary>A provider-reported value for a message: quoted, single-line and bounded.</summary>
     private static string Shown(string? value)

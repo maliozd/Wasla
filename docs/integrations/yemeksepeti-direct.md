@@ -31,6 +31,7 @@ In the Direct flow there is no Delivery Hero tablet. An order that is not accept
 `YemeksepetiWebhookController`, route prefix `webhooks/yemeksepeti`:
 
 - The public address is `https://api.wasla.tr/webhooks/yemeksepeti`, with the same path inside Wasla.Api.
+- Exactly that base URL never reaches Wasla.Api: the [webhook site](../operations/linux-vds-runbook.md#provider-webhook-site) answers `GET` and `HEAD` with 200 `OK` and any other method with 405, for a reachability check. The routes below it, the trailing-slash `/webhooks/yemeksepeti/` included, go to Wasla.Api. The table below lists the Api's answers.
 - The endpoints are anonymous for cookie authentication. `TenantResolutionMiddleware` skips the prefix, because the receiver chooses the tenant itself.
 - Bodies, tokens and customer data are never logged.
 
@@ -46,7 +47,7 @@ In the Direct flow there is no Delivery Hero tablet. An order that is not accept
 | Status update for an order Wasla does not have under that Remote ID | `404` |
 | Status update without a `status` | `400` |
 | Status update applied or acknowledged | `200` |
-| Any other method or path under the prefix | `401`, from the Api's default authorization policy. No redirect and no `200` |
+| Any other method or path under the prefix that reaches the Api | `401`, from the Api's default authorization policy. No redirect and no `200`. The public base URL itself is answered by Nginx (above) |
 
 The middleware treats any status other than 200, 201, 202, 400, 401, 429, 450, 500 and 502 on Dispatch Order as unexpected, so the endpoint uses only those.
 
@@ -168,8 +169,8 @@ When the receiver is on, Wasla.Api refuses to start in these cases:
 
 **Ingress (WAS-305):**
 
-- The receiver's route is `/webhooks/yemeksepeti` inside Wasla.Api. Phase A of WAS-305 maps the public `/webhooks/` to `/api/webhooks/`, so the receiver is reached only once the WAS-305 follow-up (pass-through of `/webhooks/`) is installed.
-- WAS-306 ships with it or after it, never alone.
+- The receiver's route is `/webhooks/yemeksepeti` inside Wasla.Api. The repository's webhook site file forwards the public `/webhooks/` unchanged. The Phase A site on the VDS still maps the public `/webhooks/` to `/api/webhooks/`, so the receiver is reached only once the repository's site file is installed with a release.
+- WAS-306 ships with that site file or after it, never alone.
 
 **Not yet verified:**
 

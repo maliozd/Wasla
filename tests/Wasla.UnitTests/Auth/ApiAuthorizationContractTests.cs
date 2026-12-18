@@ -46,7 +46,7 @@ public sealed class ApiAuthorizationContractTests : IAsyncLifetime
         ["POST api/print-bridge/jobs/{jobId:guid}/mark-printed"] = Expected.Anonymous(PrintBridgeDeviceToken),
         ["POST api/print-bridge/jobs/{jobId:guid}/reprint"] = Expected.Anonymous(PrintBridgeDeviceToken),
         ["POST api/print-bridge/jobs/{jobId:guid}/mark-failed"] = Expected.Anonymous(PrintBridgeDeviceToken),
-        ["POST api/webhooks/trendyol-go/meal/{eventType}"] = Expected.Anonymous("Trendyol GO Meal webhook stage pilot; authenticated by the integrator's header secret, 404 while the pilot is off."),
+        ["POST webhooks/trendyol-go/meal/{eventType}"] = Expected.Anonymous("Trendyol GO Meal webhook stage pilot; authenticated by the integrator's header secret, 404 while the pilot is off."),
         ["POST webhooks/yemeksepeti/order/{remoteId}"] = Expected.Anonymous("Yemeksepeti Direct-flow Dispatch Order (WAS-306); authenticated by the Delivery Hero middleware JWT, 404 while the receiver is off."),
         ["PUT webhooks/yemeksepeti/remoteId/{remoteId}/remoteOrder/{remoteOrderId}/posOrderStatus"] = Expected.Anonymous("Yemeksepeti Direct-flow Update Order Status (WAS-306); authenticated by the Delivery Hero middleware JWT, 404 while the receiver is off."),
         ["GET /"] = Expected.Anonymous("Service banner; reads no tenant data."),

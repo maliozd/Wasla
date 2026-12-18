@@ -150,7 +150,7 @@ public sealed class YemeksepetiDirectReceiverTests : IAsyncLifetime
         Assert.Contains("\"callbackUrls\"", order.RawPayloadJson, StringComparison.Ordinal);
 
         await using var db = Tenant(_web.AlphaId);
-        var items = await db.OrderItems.AsNoTracking().Where(i => i.OrderId == order.Id).OrderBy(i => i.ProductName).ToListAsync();
+        var items = await db.OrderItems.AsNoTracking().Where(i => i.OrderId == order.Id).OrderBy(i => i.ProductName).ToListAsync(TestContext.Current.CancellationToken);
         Assert.Equal(["Ayran", "Hardal Burger"], items.Select(i => i.ProductName));
         Assert.Equal(2, items.Single(i => i.ProductName == "Hardal Burger").Quantity);
 
@@ -186,7 +186,7 @@ public sealed class YemeksepetiDirectReceiverTests : IAsyncLifetime
         var response = await DispatchAsync(remoteId, Order("ys-tok-wrong"), Token(Secret));
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-        using var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        using var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
         Assert.Equal("TECHNICAL_PROBLEM", body.RootElement.GetProperty("reason").GetString());
         Assert.Empty(await OrdersAsync(_web.AlphaId));
         Assert.Empty(await OrdersAsync(_web.BetaId));
@@ -212,7 +212,7 @@ public sealed class YemeksepetiDirectReceiverTests : IAsyncLifetime
         var response = await DispatchAsync(RemoteId, Order("ys-tok-sync-off"), Token(Secret));
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-        using var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        using var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
         Assert.Equal("CLOSED", body.RootElement.GetProperty("reason").GetString());
         Assert.Empty(await OrdersAsync(_web.AlphaId));
     }

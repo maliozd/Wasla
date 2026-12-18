@@ -12,11 +12,20 @@ namespace Wasla.Api.Middleware;
 /// Resolves the tenant of an Api request from its host under the same host contract as Wasla.Web (WAS-66,
 /// <see cref="WaslaHostClassifier"/>): only exactly <c>{slug}.{ApplicationBaseDomain}</c> is looked up. Health probes and
 /// Swagger (mapped only in Development) answer on any host; the Print Bridge API, authenticated by its device token,
-/// answers on every valid Wasla host and is a plain 404 on any other. Every other path on a host that is not a tenant
+/// answers on every valid Wasla host and is a plain 404 on any other. The provider webhook receivers in
+/// <see cref="ProviderWebhookReceivers"/> never use the host either. Every other path on a host that is not a tenant
 /// host gets the unknown-tenant 404 without a CentralDb lookup.
 /// </summary>
 public sealed class TenantResolutionMiddleware
 {
+    /// <summary>
+    /// The provider webhook receivers (WAS-305): each lives under <c>/webhooks/{provider}</c>, its public path on the
+    /// webhook host, authenticates the provider itself and selects its tenant from its own configuration or
+    /// discriminator, so tenant resolution skips it. A receiver is listed here when it ships; any other path under
+    /// <c>/webhooks/</c> keeps the unknown-tenant 404 on a host that is not a tenant host.
+    /// </summary>
+    private static readonly string[] ProviderWebhookReceivers = ["/webhooks/trendyol-go/meal", "/webhooks/yemeksepeti"];
+
     private const string ItemKey = "CurrentTenant";
     private static readonly TimeSpan CacheTtl = TimeSpan.FromMinutes(5);
 
@@ -37,11 +46,8 @@ public sealed class TenantResolutionMiddleware
         ILogger<TenantResolutionMiddleware> logger)
     {
         var path = context.Request.Path.Value ?? string.Empty;
-        // The Trendyol GO Meal webhook stage pilot never uses the host: its one tenant comes from configuration, and the
-        // receiver answers 404 while the pilot is off. The Yemeksepeti Direct-flow plugin (WAS-306) chooses its tenant from
-        // the Remote ID in the path, and answers 404 while it is off.
-        if (IsUnder(path, "/swagger") || IsUnder(path, "/health") || IsUnder(path, "/api/webhooks/trendyol-go/meal")
-            || IsUnder(path, "/webhooks/yemeksepeti"))
+        if (IsUnder(path, "/swagger") || IsUnder(path, "/health")
+            || ProviderWebhookReceivers.Any(receiver => IsUnder(path, receiver)))
         {
             await _next(context);
             return;
