@@ -197,6 +197,7 @@ internal sealed class TenantVisualWebHost : IAsyncDisposable
             AddTenantRolePolicy(options, TenantPolicies.CanViewLiveScreen, UserRole.Owner, UserRole.Manager, UserRole.Kitchen, UserRole.Cashier, UserRole.Viewer);
             AddTenantRolePolicy(options, TenantPolicies.CanViewReports, UserRole.Owner, UserRole.Manager, UserRole.Viewer);
             AddTenantRolePolicy(options, TenantPolicies.CanManagePlatformStoreAndMenu, UserRole.Owner, UserRole.Manager);
+            AddTenantRolePolicy(options, TenantPolicies.AuthenticatedTenantUser, UserRole.Owner, UserRole.Manager, UserRole.Kitchen, UserRole.Cashier, UserRole.Viewer);
         });
         services.AddControllersWithViews()
             .AddViewLocalization(LanguageViewLocationExpanderFormat.Suffix)

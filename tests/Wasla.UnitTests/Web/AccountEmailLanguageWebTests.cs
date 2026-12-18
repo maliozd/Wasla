@@ -118,17 +118,19 @@ public sealed class AccountEmailLanguageWebTests : IAsyncLifetime
     [InlineData(UserRole.Kitchen)]
     [InlineData(UserRole.Cashier)]
     [InlineData(UserRole.Viewer)]
-    public async Task OtherRoles_KeepTheAccountSettingsPolicy(UserRole role)
+    public async Task EveryRole_SavesItsOwnLanguage_AndNobodyElses(UserRole role)
     {
+        // Account settings is open to every role (WAS-301); the email language is the signed-in user's own.
+        var owner = _host.SeedUser(_host.AlphaId, "owner@alpha.test", UserRole.Owner);
         var staff = _host.SeedUser(_host.AlphaId, "staff@alpha.test", role);
         using var client = _host.Client(TenantSessionWebHost.AlphaHost);
         await client.LoginAsync(staff.Email);
 
-        var response = await SetAsync(client, "en");
+        AssertRedirectsToAccountSettings(await SetAsync(client, "en"));
 
-        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
-        Assert.StartsWith("/auth/access-denied", PathOf(response), StringComparison.Ordinal);
-        Assert.Null(_host.ReadUser(_host.AlphaId, staff.Id)!.EmailLanguage);
+        Assert.Equal(EmailLanguage.English, _host.ReadUser(_host.AlphaId, staff.Id)!.EmailLanguage);
+        Assert.Null(_host.ReadUser(_host.AlphaId, owner.Id)!.EmailLanguage);
+        Assert.Equal("en", Selected(await HtmlAsync(client, "/settings/account")));
     }
 
     [Fact]

@@ -49,6 +49,7 @@ public sealed partial class TenantSidebarNavigationWebTests
         expected["operations"] = reportsRole ? Operations : ["/orders", "/orders/live-display"];
         if (gateOpen && role is UserRole.Owner or UserRole.Manager)
             expected["platforms"] = Platforms;
+        // Every role reaches its own Account settings from the same "Setup and settings" link as the Owner (WAS-301).
         if (role == UserRole.Owner)
         {
             expected["receipt-printing"] = ReceiptPrinting;
@@ -56,7 +57,11 @@ public sealed partial class TenantSidebarNavigationWebTests
         }
         else if (role == UserRole.Manager)
         {
-            expected["setup"] = ["/settings/orders"];
+            expected["setup"] = ["/settings/orders", "/settings/account"];
+        }
+        else
+        {
+            expected["setup"] = ["/settings/account"];
         }
 
         Assert.Equal(expected.Keys, sidebar.Groups.Keys);
@@ -97,7 +102,11 @@ public sealed partial class TenantSidebarNavigationWebTests
         { UserRole.Owner, "/settings/users/create", "/settings/users" },
         { UserRole.Owner, "/settings/orders", "/settings/orders" },
         { UserRole.Owner, "/settings/account", "/settings/account" },
-        { UserRole.Manager, "/settings/orders", "/settings/orders" }
+        { UserRole.Manager, "/settings/orders", "/settings/orders" },
+        { UserRole.Manager, "/settings/account", "/settings/account" },
+        { UserRole.Kitchen, "/settings/account", "/settings/account" },
+        { UserRole.Cashier, "/settings/account", "/settings/account" },
+        { UserRole.Viewer, "/settings/account", "/settings/account" }
     };
 
     [Theory]
