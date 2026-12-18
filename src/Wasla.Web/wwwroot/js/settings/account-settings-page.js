@@ -1,5 +1,5 @@
 /**
- * Account settings (WAS-301): the theme choice and the phone strip of section links.
+ * Account settings (WAS-301): the theme choice, the phone strip of section links, and the name and password forms.
  *
  * Theme: Light and Dark are explicit choices, "Match device" drops the choice so the system theme applies again. All of
  * it is theme-preference.js (window.WaslaTheme), the same store as the sidebar's theme button; this only shows the
@@ -8,6 +8,11 @@
  *
  * Section links: the tapped section is shown as current; while the page scrolls by hand, the section under the strip
  * is. Plain in-page links, so they work without this script.
+ *
+ * Name and password: "Edit" and "Change password" open the form in their row; "Cancel" closes it, puts the saved name
+ * back or empties the passwords, and hides the errors. The server checks and saves; a refused change comes back as the
+ * page with its form open, and the first field with an error gets the focus. "Show" turns a password field into text
+ * and back. The text of every control comes from the page.
  */
 (function () {
     'use strict';
@@ -119,4 +124,108 @@
         var target = entries.filter(function (entry) { return '#' + entry.section.id === location.hash; })[0];
         if (target) mark(target.link);
     }
+})();
+
+(function () {
+    'use strict';
+
+    function each(root, selector, action) {
+        Array.prototype.forEach.call(root.querySelectorAll(selector), action);
+    }
+
+    function setPasswordVisible(button, input, visible) {
+        input.type = visible ? 'text' : 'password';
+        button.textContent = visible ? button.dataset.hideText : button.dataset.showText;
+        button.setAttribute('aria-label', visible ? button.dataset.hideLabel : button.dataset.showLabel);
+    }
+
+    each(document, '[data-password-toggle]', function (button) {
+        var input = document.getElementById(button.getAttribute('aria-controls'));
+        if (!input) return;
+        button.addEventListener('click', function () {
+            setPasswordVisible(button, input, input.type === 'password');
+        });
+    });
+
+    each(document, '[data-account-edit]', function (row) {
+        var open = row.querySelector('[data-account-edit-open]');
+        var form = row.querySelector('[data-account-edit-form]');
+        var cancel = row.querySelector('[data-account-edit-cancel]');
+        if (!open || !form) return;
+
+        var submitting = false;
+
+        function fields() {
+            return Array.prototype.filter.call(form.querySelectorAll('input'), function (input) {
+                return input.type !== 'hidden' && !input.readOnly;
+            });
+        }
+
+        function setOpen(value) {
+            form.hidden = !value;
+            open.hidden = value;
+            open.setAttribute('aria-expanded', value ? 'true' : 'false');
+            row.classList.toggle('is-open', value);
+        }
+
+        // Back to how the row first looked: the saved name, empty and hidden passwords, no errors.
+        function reset() {
+            fields().forEach(function (input) {
+                if (input.dataset.savedValue !== undefined) input.value = input.dataset.savedValue;
+                else input.value = '';
+                input.removeAttribute('aria-invalid');
+                var describedBy = (input.getAttribute('aria-describedby') || '').split(/\s+/).filter(function (id) {
+                    return id && !/Error$/.test(id);
+                });
+                if (describedBy.length) input.setAttribute('aria-describedby', describedBy.join(' '));
+                else input.removeAttribute('aria-describedby');
+            });
+            each(form, '[data-password-toggle]', function (button) {
+                var input = document.getElementById(button.getAttribute('aria-controls'));
+                if (input) setPasswordVisible(button, input, false);
+            });
+            each(form, '[data-account-edit-error]', function (error) { error.hidden = true; });
+            each(form, '.is-invalid', function (wrapper) { wrapper.classList.remove('is-invalid'); });
+        }
+
+        open.addEventListener('click', function () {
+            setOpen(true);
+            var first = fields()[0];
+            if (first) first.focus();
+        });
+
+        if (cancel) {
+            cancel.addEventListener('click', function () {
+                reset();
+                setOpen(false);
+                open.focus();
+            });
+        }
+
+        // One save at a time: a second click while the page is on its way is ignored. A page restored from the back-forward
+        // cache can save again.
+        form.addEventListener('submit', function (event) {
+            if (submitting) {
+                event.preventDefault();
+                return;
+            }
+            submitting = true;
+        });
+        window.addEventListener('pageshow', function () { submitting = false; });
+
+        // Shown again after a refused change: the first field with an error, else the first field, gets the focus. The
+        // focus alone does not bring it into view while the page is still loading, so it is scrolled to the middle of the
+        // screen (clear of the phone's strip of section links) once the page has loaded.
+        if (!form.hidden) {
+            var invalid = form.querySelector('input[aria-invalid="true"]') || fields()[0];
+            if (invalid) {
+                invalid.focus({ preventScroll: true });
+                var reveal = function () {
+                    if (document.activeElement === invalid) invalid.scrollIntoView({ block: 'center' });
+                };
+                if (document.readyState === 'complete') reveal();
+                else window.addEventListener('load', reveal, { once: true });
+            }
+        }
+    });
 })();

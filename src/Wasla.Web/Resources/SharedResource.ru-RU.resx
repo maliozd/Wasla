@@ -6385,4 +6385,64 @@
   <data name="Settings.RestaurantLogo.RemoveConfirm.Body" xml:space="preserve">
     <value>В заголовке экрана «Живой экран» вместо логотипа будет показан значок магазина. Логотип можно загрузить снова в любое время.</value>
   </data>
+  <data name="Settings.Security.Title" xml:space="preserve">
+    <value>Безопасность</value>
+  </data>
+  <data name="Settings.Security.Description" xml:space="preserve">
+    <value>Пароль, с которым вы входите в свою учетную запись.</value>
+  </data>
+  <data name="Settings.Profile.Name.Title" xml:space="preserve">
+    <value>Имя и фамилия</value>
+  </data>
+  <data name="Settings.Profile.Name.Description" xml:space="preserve">
+    <value>Ваше имя на боковой панели и в списке команды.</value>
+  </data>
+  <data name="Settings.Profile.Name.Saved" xml:space="preserve">
+    <value>Ваше имя сохранено.</value>
+  </data>
+  <data name="Settings.Profile.Name.TooLong" xml:space="preserve">
+    <value>Имя и фамилия — не более 200 символов.</value>
+  </data>
+  <data name="Settings.Password.Title" xml:space="preserve">
+    <value>Пароль</value>
+  </data>
+  <data name="Settings.Password.Description" xml:space="preserve">
+    <value>После смены пароля завершатся все ваши сеансы, включая этот; затем вы снова войдете с новым паролем.</value>
+  </data>
+  <data name="Settings.Password.Requirement" xml:space="preserve">
+    <value>Не менее 8 символов.</value>
+  </data>
+  <data name="Settings.Password.Change" xml:space="preserve">
+    <value>Изменить пароль</value>
+  </data>
+  <data name="Settings.Password.Current" xml:space="preserve">
+    <value>Текущий пароль</value>
+  </data>
+  <data name="Settings.Password.New" xml:space="preserve">
+    <value>Новый пароль</value>
+  </data>
+  <data name="Settings.Password.Confirm" xml:space="preserve">
+    <value>Новый пароль (еще раз)</value>
+  </data>
+  <data name="Settings.Password.Save" xml:space="preserve">
+    <value>Сохранить пароль</value>
+  </data>
+  <data name="Settings.Password.Show" xml:space="preserve">
+    <value>Показать</value>
+  </data>
+  <data name="Settings.Password.Hide" xml:space="preserve">
+    <value>Скрыть</value>
+  </data>
+  <data name="Settings.Password.CurrentRequired" xml:space="preserve">
+    <value>Введите текущий пароль.</value>
+  </data>
+  <data name="Settings.Password.WrongCurrent" xml:space="preserve">
+    <value>Текущий пароль указан неверно.</value>
+  </data>
+  <data name="Settings.Password.TooManyAttempts" xml:space="preserve">
+    <value>Слишком много попыток. Подождите несколько минут и повторите попытку.</value>
+  </data>
+  <data name="Settings.Password.Changed" xml:space="preserve">
+    <value>Пароль изменен. Войдите с новым паролем.</value>
+  </data>
 </root>

@@ -19,6 +19,14 @@ public static class AuthenticationRateLimitPolicies
     public const string ApiCredentialValidation = "auth-api-credential-validation";
 
     /// <summary>
+    /// The signed-in user's own password change, <c>POST /settings/account/password</c> (WAS-301), which checks the
+    /// current password. Partitioned by resolved tenant and client network; its own allowance, so mistyped current
+    /// passwords do not refuse the restaurant's logins. The account backoff it shares with the login, because both check
+    /// the same password.
+    /// </summary>
+    public const string TenantPasswordChange = "auth-tenant-password-change";
+
+    /// <summary>
     /// Tenant forgot-password request, <c>POST /auth/forgot-password</c> (WAS-298). Partitioned by resolved tenant and
     /// client network. The emails one account gets are limited separately
     /// (<see cref="AuthenticationRateLimitOptions.TenantPasswordResetEmails"/>).
@@ -79,14 +87,14 @@ public static class AuthenticationRateLimitPolicies
 
     /// <summary>Whether the policy's partitions are per tenant (the tenant resolved from the host, never from the request body).</summary>
     public static bool IsTenantScoped(string policy) =>
-        policy is TenantLogin or ApiCredentialValidation or TenantForgotPassword;
+        policy is TenantLogin or ApiCredentialValidation or TenantForgotPassword or TenantPasswordChange;
 
     /// <summary>
     /// Whether the policy limits password checks, with a separate limit for failed ones (<see cref="CredentialAttemptRule"/>,
     /// <see cref="CredentialAttemptLimiter"/>).
     /// </summary>
     public static bool IsCredentialCheck(string policy) =>
-        policy is TenantLogin or CentralAdminLogin or ApiCredentialValidation;
+        policy is TenantLogin or CentralAdminLogin or ApiCredentialValidation or TenantPasswordChange;
 }
 
 /// <summary>
@@ -104,6 +112,12 @@ public sealed class AuthenticationRateLimitOptions
     public CredentialAttemptRule CentralAdminLogin { get; set; } = new() { PermitLimit = 20, FailureLimit = 5, Window = TimeSpan.FromMinutes(5) };
 
     public CredentialAttemptRule ApiCredentialValidation { get; set; } = new() { PermitLimit = 60, FailureLimit = 10, Window = TimeSpan.FromMinutes(5) };
+
+    /// <summary>
+    /// A user changes their own password rarely; a few mistyped current passwords pass, and the account backoff limits a
+    /// guess spread over many networks.
+    /// </summary>
+    public CredentialAttemptRule TenantPasswordChange { get; set; } = new() { PermitLimit = 20, FailureLimit = 5, Window = TimeSpan.FromMinutes(5) };
 
     public AuthenticationRateLimitRule TenantForgotPassword { get; set; } = new() { PermitLimit = 5, Window = TimeSpan.FromMinutes(10) };
 
@@ -142,6 +156,7 @@ public sealed class AuthenticationRateLimitOptions
         AuthenticationRateLimitPolicies.TenantLogin => TenantLogin,
         AuthenticationRateLimitPolicies.CentralAdminLogin => CentralAdminLogin,
         AuthenticationRateLimitPolicies.ApiCredentialValidation => ApiCredentialValidation,
+        AuthenticationRateLimitPolicies.TenantPasswordChange => TenantPasswordChange,
         AuthenticationRateLimitPolicies.TenantForgotPassword => TenantForgotPassword,
         AuthenticationRateLimitPolicies.SignupSubmission => SignupSubmission,
         AuthenticationRateLimitPolicies.SignupCheckout => SignupCheckout,
@@ -162,6 +177,7 @@ public sealed class AuthenticationRateLimitOptions
         AuthenticationRateLimitPolicies.TenantLogin => TenantLogin,
         AuthenticationRateLimitPolicies.CentralAdminLogin => CentralAdminLogin,
         AuthenticationRateLimitPolicies.ApiCredentialValidation => ApiCredentialValidation,
+        AuthenticationRateLimitPolicies.TenantPasswordChange => TenantPasswordChange,
         _ => throw new ArgumentOutOfRangeException(nameof(policy), policy, "Not a password-check policy.")
     };
 }
@@ -202,6 +218,7 @@ public sealed class AuthenticationRateLimitOptionsValidator : IValidateOptions<A
         Check(options.TenantLogin, nameof(AuthenticationRateLimitOptions.TenantLogin), failures);
         Check(options.CentralAdminLogin, nameof(AuthenticationRateLimitOptions.CentralAdminLogin), failures);
         Check(options.ApiCredentialValidation, nameof(AuthenticationRateLimitOptions.ApiCredentialValidation), failures);
+        Check(options.TenantPasswordChange, nameof(AuthenticationRateLimitOptions.TenantPasswordChange), failures);
         Check(options.TenantForgotPassword, nameof(AuthenticationRateLimitOptions.TenantForgotPassword), failures);
         Check(options.TenantPasswordResetEmails, nameof(AuthenticationRateLimitOptions.TenantPasswordResetEmails), failures);
         // A longer window would let someone use up a user's emails and leave the user without a working link once the
