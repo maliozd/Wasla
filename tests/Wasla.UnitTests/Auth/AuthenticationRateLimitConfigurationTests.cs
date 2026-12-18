@@ -80,6 +80,10 @@ public sealed class AuthenticationRateLimitConfigurationTests
         Assert.Same(options.TenantForgotPassword, options.For(AuthenticationRateLimitPolicies.TenantForgotPassword));
         Assert.False(AuthenticationRateLimitPolicies.IsCredentialCheck(AuthenticationRateLimitPolicies.TenantForgotPassword));
         Assert.Equal((3, TimeSpan.FromHours(1)), (options.TenantPasswordResetEmails.PermitLimit, options.TenantPasswordResetEmails.Window));
+        // Reset password (WAS-296): ten new-password submissions per tenant and network per 10 minutes.
+        Assert.Equal((10, TimeSpan.FromMinutes(10)), (options.TenantResetPassword.PermitLimit, options.TenantResetPassword.Window));
+        Assert.Same(options.TenantResetPassword, options.For(AuthenticationRateLimitPolicies.TenantResetPassword));
+        Assert.False(AuthenticationRateLimitPolicies.IsCredentialCheck(AuthenticationRateLimitPolicies.TenantResetPassword));
     }
 
     [Fact]
@@ -90,11 +94,14 @@ public sealed class AuthenticationRateLimitConfigurationTests
             ["AuthenticationRateLimiting:TenantForgotPassword:PermitLimit"] = "8",
             ["AuthenticationRateLimiting:TenantForgotPassword:Window"] = "00:30:00",
             ["AuthenticationRateLimiting:TenantPasswordResetEmails:PermitLimit"] = "5",
-            ["AuthenticationRateLimiting:TenantPasswordResetEmails:Window"] = "00:45:00"
+            ["AuthenticationRateLimiting:TenantPasswordResetEmails:Window"] = "00:45:00",
+            ["AuthenticationRateLimiting:TenantResetPassword:PermitLimit"] = "4",
+            ["AuthenticationRateLimiting:TenantResetPassword:Window"] = "00:20:00"
         });
 
         Assert.Equal((8, TimeSpan.FromMinutes(30)), (options.TenantForgotPassword.PermitLimit, options.TenantForgotPassword.Window));
         Assert.Equal((5, TimeSpan.FromMinutes(45)), (options.TenantPasswordResetEmails.PermitLimit, options.TenantPasswordResetEmails.Window));
+        Assert.Equal((4, TimeSpan.FromMinutes(20)), (options.TenantResetPassword.PermitLimit, options.TenantResetPassword.Window));
     }
 
     [Fact]
@@ -134,6 +141,8 @@ public sealed class AuthenticationRateLimitConfigurationTests
     [InlineData("TenantPasswordResetEmails", "Window", "1.00:00:01")]
     // No longer than a reset link lives, so the latest link always works (WAS-298).
     [InlineData("TenantPasswordResetEmails", "Window", "01:00:01")]
+    [InlineData("TenantResetPassword", "PermitLimit", "0")]
+    [InlineData("TenantResetPassword", "Window", "1.00:00:01")]
     public void InvalidLimits_FailValidation(string policy, string setting, string value)
     {
         var exception = Assert.Throws<OptionsValidationException>(() => Bind(new Dictionary<string, string?>
@@ -286,6 +295,7 @@ public sealed class AuthenticationRateLimitConfigurationTests
         Assert.True(AuthenticationRateLimitPolicies.IsTenantScoped(AuthenticationRateLimitPolicies.TenantLogin));
         Assert.True(AuthenticationRateLimitPolicies.IsTenantScoped(AuthenticationRateLimitPolicies.ApiCredentialValidation));
         Assert.True(AuthenticationRateLimitPolicies.IsTenantScoped(AuthenticationRateLimitPolicies.TenantForgotPassword));
+        Assert.True(AuthenticationRateLimitPolicies.IsTenantScoped(AuthenticationRateLimitPolicies.TenantResetPassword));
         Assert.False(AuthenticationRateLimitPolicies.IsTenantScoped(AuthenticationRateLimitPolicies.CentralAdminLogin));
 
         // The password checks use the failure-aware limiter only, never the attempt-only one (WAS-99).
