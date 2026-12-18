@@ -151,9 +151,12 @@ Install the two site files during the approved server window. The existing panel
 3. Install `deploy/linux/nginx/wasla-webhooks-https.conf` as `/etc/nginx/sites-available/wasla-webhooks-https`
    and enable its symlink. Check `sudo nginx -t` before reloading. Record the active site files and renewal
    result in the release ticket.
-4. Verify HTTPS with normal certificate validation. Until the Yemeksepeti receiver ships, check that
-   `/webhooks/yemeksepeti` answers 404 with no redirect. Check the plain 404 on `/`, `/health/ready` and
-   `/api/webhooks/trendyol-go/meal/created`, and check that the panel and a tenant login page still open.
+4. Verify HTTPS with normal certificate validation. Until the Yemeksepeti receiver (WAS-306) ships, check that
+   `/webhooks/yemeksepeti` answers 404 with no redirect. With a release that has it, an unauthenticated
+   `POST /webhooks/yemeksepeti/order/<remote-id>` answers 401 (404 while `YemeksepetiDirect:Enabled` is false), and
+   `GET /webhooks/yemeksepeti` answers 401 from the Api's default policy; never a redirect or a 200. Check the
+   plain 404 on `/`, `/health/ready` and `/api/webhooks/trendyol-go/meal/created`, and check that the panel and a
+   tenant login page still open.
 5. For Trendyol GO, move the pilot as in [Moving the Trendyol GO pilot receiver](#moving-the-trendyol-go-pilot-receiver).
 
 To remove public webhook ingress, disable the webhook HTTPS symlink, run `sudo nginx -t` and reload.
