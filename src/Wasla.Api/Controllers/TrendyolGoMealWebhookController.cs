@@ -11,11 +11,12 @@ namespace Wasla.Api.Controllers;
 /// <c>baseUrl + destinationUrl</c>. Answers 404 while the pilot is off, 401 without the integrator's header secret, 415
 /// for anything but JSON, 413 above the size limit and 400 for a body without a package id. Otherwise the event is
 /// stored in the configured tenant's database first and only then acknowledged with 200; processing is asynchronous.
-/// Bodies and headers are never logged.
+/// Bodies and headers are never logged. The route is the public path on the webhook host <c>api.wasla.tr</c>, which Nginx
+/// forwards unchanged (WAS-305).
 /// </summary>
 [ApiController]
 [AllowAnonymous]
-[Route("api/webhooks/trendyol-go/meal")]
+[Route("webhooks/trendyol-go/meal")]
 public sealed class TrendyolGoMealWebhookController(
     TrendyolGoMealWebhookInbox inbox,
     ILogger<TrendyolGoMealWebhookController> logger) : ControllerBase

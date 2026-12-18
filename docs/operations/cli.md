@@ -183,7 +183,7 @@ Trendyol GO Meal webhook stage pilot only ([../integrations/trendyol-go-meal-web
 
 | Command | Purpose |
 |---------|---------|
-| `meal-webhook-integrator` | `--action create` registers the integrator for `ReceiverBaseUrl` with the pilot connection's seller credentials, writes its token to `--token-file` (new file, owner-only) and prints only the SHA-256 for `SecretSha256`; `show`, `enable`, `disable`, `test-order` use the token. `show`, `enable` and `test-order` fail closed unless Get Integrator reports exactly the expected base URL, timeout, seller and event destinations; `enable` reads the integrator back and disables it again if it differs |
+| `meal-webhook-integrator` | `--action create` registers the integrator for `ReceiverBaseUrl` with the pilot connection's seller credentials, writes its token to `--token-file` (new file, owner-only) and prints only the SHA-256 for `SecretSha256`; `update`, `show`, `enable`, `disable`, `test-order` use the token. `update` moves the integrator to `ReceiverBaseUrl` with a new header secret and prints its SHA-256; it sends nothing when the registration is already exact. `show`, `enable` and `test-order` fail closed unless Get Integrator reports exactly the expected base URL, timeout, seller and event destinations; `enable` reads the integrator back and disables it again if it differs |
 | `meal-webhook-inbox` | List received events (delivery, status, outcome, matched order code and status; never payloads); `--replay <event-id>` queues a Failed or Processed event again |
 
 ### Data protection
