@@ -52,8 +52,14 @@
     const swatches = document.querySelectorAll(".wasla-color-swatch[data-highlight-color]");
     swatches.forEach(function (b) {
       const c = (b.getAttribute("data-highlight-color") || "").toLowerCase();
-      b.classList.toggle("active", c && String(value).toLowerCase() === c);
+      const chosen = !!c && String(value).toLowerCase() === c;
+      b.classList.toggle("active", chosen);
+      b.setAttribute("aria-pressed", chosen ? "true" : "false");
     });
+    // A colour of the user's own is chosen through the custom chip, which holds the colour input.
+    const custom = document.getElementById("NewOrderHighlightColorCustom");
+    const customChip = custom && typeof custom.closest === "function" ? custom.closest("[data-highlight-custom]") : null;
+    if (customChip) customChip.classList.toggle("active", isHexColor(value));
   }
 
   function updateHighlightPreview() {
@@ -129,21 +135,24 @@
 
     const audioState = O.audio.getAudioState ? O.audio.getAudioState() : "unknown";
     if (!state.newOrderSoundEnabled) {
-      badge.className = "badge text-bg-secondary";
+      badge.className = "wasla-notification-status wasla-notification-status--off";
       badge.textContent = O.getMessage("notificationsOff");
       help.textContent = O.getMessage("notificationsOffHelp");
     } else if (audioState === "blocked") {
-      badge.className = "badge text-bg-warning";
+      badge.className = "wasla-notification-status wasla-notification-status--waiting";
       badge.textContent = O.getMessage("waitingForAudio");
       help.textContent = O.getMessage("waitingForAudioHelp");
     } else {
-      badge.className = "badge text-bg-success";
+      badge.className = "wasla-notification-status wasla-notification-status--on";
       badge.textContent = O.getMessage("notificationsOn");
       help.textContent = O.getMessage("notificationsOnHelp");
     }
   }
 
-  /** The browser's own permission state, in the localized words the modal carries; it never asks the browser. */
+  /**
+   * The browser's own permission state, in the localized words the modal carries, and in data-permission for its look
+   * (a blocked one is shown as a warning); it never asks the browser.
+   */
   function updateBrowserPermissionHelp() {
     const help = document.getElementById("browserNotificationPermissionHelp");
     if (!help) return;
@@ -153,6 +162,7 @@
     } catch (e) { /* unsupported */ }
     const text = help.getAttribute("data-permission-" + permission) || help.getAttribute("data-permission-default") || "";
     if (help.textContent !== text) help.textContent = text;
+    help.setAttribute("data-permission", permission);
   }
 
   function showModalWarning(text) {

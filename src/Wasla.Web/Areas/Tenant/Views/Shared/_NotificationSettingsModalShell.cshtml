@@ -3,8 +3,8 @@
         <div class="modal-content">
             <form id="notificationSettingsForm" method="post" action="/notification-settings">
                 @Html.AntiForgeryToken()
-                <div id="notificationSettingsModalBody" class="p-3 text-muted small">
-                    @L["Notification.Loading"]
+                <div id="notificationSettingsModalBody" class="wasla-notification-settings">
+                    <p class="wasla-notification-settings__loading">@L["Notification.Loading"]</p>
                 </div>
             </form>
         </div>

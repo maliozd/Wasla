@@ -188,21 +188,571 @@ body .order-highlight-preview .text-muted {
   .order-highlight-preview--arrival { animation: none !important; }
 }
 
-/* The colour choices show the arrival tone of each colour on a light card: the B2 amber for the default ("yellow"),
-   and for the others the strong tone orders-new-order-tones.js mixes. */
-.wasla-color-swatch {
-  width: 22px;
-  height: 22px;
-  padding: 0;
-  border-radius: 999px;
-  border: 1px solid rgba(0,0,0,.18);
+/* ---------------------------------------------------------------------------------------------------------------
+   Notification settings modal (WAS-301 slice 5), after the Figma section 2776:1902 (desktop 2776:1903, night 2778:1957,
+   phone 2778:2809, states 2778:2408): the settings pages' plain look. The header (title, "Only you" chip, persistent
+   note) and the actions (Close, then Save) sit above and below thin lines and stay in place while the body scrolls; the
+   body has three sections. Order settings (tenant layout) and the Live Screen (its own layout, without
+   wasla-foundation.css) open the same modal, so its colours go through the foundation tokens where they exist and the
+   shared theme tokens otherwise; the night palette is the same warm graphite on both.
+   --------------------------------------------------------------------------------------------------------------- */
+.wasla-notification-settings-modal {
+  --nsm-surface: var(--wasla-surface, var(--color-surface));
+  --nsm-raised: var(--wasla-surface-elevated, var(--color-surface-elevated));
+  --nsm-muted: var(--wasla-surface-muted, var(--color-surface-muted));
+  --nsm-line: var(--wasla-border, var(--color-border));
+  --nsm-line-strong: var(--wasla-border-strong, var(--color-border-strong));
+  --nsm-text: var(--wasla-text, var(--color-text));
+  --nsm-text-secondary: var(--wasla-text-secondary, var(--color-text-secondary));
+  --nsm-accent: var(--wasla-accent, var(--color-accent));
+  --nsm-focus: var(--wasla-accent-hover, var(--color-accent-hover));
+  --nsm-selected: var(--wasla-selected-bg, var(--color-selected-bg, #FFF4E8));
+  --nsm-action: var(--wasla-action, #C84B0F);
+  --nsm-action-hover: var(--wasla-action-hover, #A83E0B);
+  --nsm-success: var(--wasla-success, var(--color-success));
+  --nsm-success-soft: var(--wasla-success-soft, var(--color-success-soft));
+  --nsm-warning: var(--wasla-warning, var(--color-warning));
+  /* As on the settings pages: the warning family 70 % toward the main text for text and icons, 12 % into the surface
+     behind them. */
+  --nsm-warning-text: color-mix(in srgb, var(--nsm-warning) 70%, var(--nsm-text));
+  --nsm-warning-surface: color-mix(in srgb, var(--nsm-warning) 12%, var(--nsm-surface));
 }
-.wasla-color-swatch[data-highlight-color="yellow"] { background: #fbe7b8; }
-.wasla-color-swatch[data-highlight-color="orange"] { background: #ffd0be; }
-.wasla-color-swatch[data-highlight-color="blue"] { background: #c0d7fc; }
-.wasla-color-swatch[data-highlight-color="green"] { background: #b3e9d7; }
-.wasla-color-swatch[data-highlight-color="red"] { background: #fac3c3; }
-.wasla-color-swatch.active { outline: 2px solid rgba(255,107,53,.8); outline-offset: 2px; }
+
+body.wasla-tenant.wasla-app .wasla-notification-settings-modal .modal-content {
+  overflow: hidden;
+  border: 1px solid var(--nsm-line);
+  border-radius: 14px;
+  background: var(--nsm-surface);
+  color: var(--nsm-text);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.18);
+}
+
+/* The form and the loaded content pass the dialog's height down, so the body scrolls between the fixed header and the
+   actions (before, the actions were cut off on a phone). */
+.wasla-notification-settings-modal .modal-content > form,
+.wasla-notification-settings {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.wasla-notification-settings__loading {
+  margin: 0;
+  padding: 1rem 1.5rem;
+  color: var(--nsm-text-secondary);
+  font-size: 0.8125rem;
+}
+
+body.wasla-tenant.wasla-app .wasla-notification-settings-modal .wasla-notification-settings__header {
+  flex: 0 0 auto;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding-block: 1rem 0.875rem;
+  padding-inline: 1.5rem 0.75rem;
+  border-bottom: 1px solid var(--nsm-line);
+}
+
+.wasla-notification-settings__heading {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 0.375rem;
+  min-width: 0;
+}
+
+.wasla-notification-settings__title {
+  margin: 0;
+  color: var(--nsm-text);
+  font-size: 1.0625rem;
+  font-weight: 600;
+  line-height: 1.5rem;
+}
+
+.wasla-notification-settings__scope {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem 0.5rem;
+}
+
+/* The settings pages' scope chip (.wasla-settings-scope), drawn here too for the Live Screen. */
+.wasla-notification-settings__scope-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.1875rem 0.5rem;
+  border: 1px solid var(--nsm-line);
+  border-radius: 0.6875rem;
+  background: var(--nsm-muted);
+  color: var(--nsm-text-secondary);
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1.0625rem;
+  white-space: nowrap;
+}
+
+.wasla-notification-settings__scope-chip .bi {
+  font-size: 0.75rem;
+  line-height: 1;
+}
+
+.wasla-notification-settings__note {
+  color: var(--nsm-text-secondary);
+  font-size: 0.75rem;
+  line-height: 1.0625rem;
+}
+
+/* A 40 × 40 target around the 16 px cross. */
+body.wasla-tenant.wasla-app .wasla-notification-settings-modal .wasla-notification-settings__header .btn-close {
+  flex: 0 0 auto;
+  width: 1rem;
+  height: 1rem;
+  margin: 0;
+  padding: 0.75rem;
+  border-radius: 0.5rem;
+  background-size: 0.875rem;
+}
+
+body.wasla-tenant.wasla-app .wasla-notification-settings-modal .wasla-notification-settings__body {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 0.75rem;
+  min-height: 0;
+  padding: 1rem 1.5rem;
+  overflow-y: auto;
+}
+
+.wasla-notification-settings__section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+}
+
+.wasla-notification-settings__section + .wasla-notification-settings__section {
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--nsm-line);
+}
+
+.wasla-notification-settings__section-title {
+  margin: 0;
+  color: var(--nsm-text);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.375rem;
+}
+
+/* A setting's name (and the Notifications status beside it), with its switch at the end. */
+.wasla-notification-settings__switch-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.wasla-notification-settings__switch-label {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.wasla-notification-settings__switch-title {
+  flex: 0 1 auto;
+  margin: 0;
+  color: var(--nsm-text);
+  font-size: 0.9375rem;
+  font-weight: 500;
+  line-height: 1.375rem;
+}
+
+.wasla-notification-settings__switch-row > .wasla-notification-settings__switch-title {
+  flex: 1 1 auto;
+}
+
+/* The status words orders-notification-settings.js sets: on, off, or waiting for the browser to allow sound. */
+.wasla-notification-status {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.125rem 0.5rem;
+  border-radius: 999px;
+  background: var(--nsm-muted);
+  color: var(--nsm-text-secondary);
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1.0625rem;
+}
+
+.wasla-notification-status--on {
+  background: var(--nsm-success-soft);
+  color: var(--nsm-success);
+}
+
+.wasla-notification-status--waiting {
+  background: var(--nsm-warning-surface);
+  color: var(--nsm-warning-text);
+}
+
+/* The settings pages' 40 × 24 switch (wasla-foundation.css), drawn here too for the Live Screen: off is the quiet
+   surface with a strong edge and a secondary-text knob, on is the Wasla orange with a white knob; mirrored right to left. */
+.wasla-notification-settings__switch {
+  flex: 0 0 auto;
+  width: 2.5rem;
+  height: 1.5rem;
+  margin: 0;
+  border: 1px solid var(--nsm-line-strong);
+  border-radius: 0.75rem;
+  background-color: var(--nsm-muted);
+  background-image: radial-gradient(circle at 0.75rem 50%, var(--nsm-text-secondary) 0.5625rem, transparent calc(0.5625rem + 0.5px));
+  appearance: none;
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease;
+}
+
+.wasla-notification-settings__switch:checked {
+  border-color: var(--nsm-accent);
+  background-color: var(--nsm-accent);
+  background-image: radial-gradient(circle at calc(100% - 0.75rem) 50%, #ffffff 0.5625rem, transparent calc(0.5625rem + 0.5px));
+}
+
+html[dir="rtl"] .wasla-notification-settings__switch {
+  background-image: radial-gradient(circle at calc(100% - 0.75rem) 50%, var(--nsm-text-secondary) 0.5625rem, transparent calc(0.5625rem + 0.5px));
+}
+
+html[dir="rtl"] .wasla-notification-settings__switch:checked {
+  background-image: radial-gradient(circle at 0.75rem 50%, #ffffff 0.5625rem, transparent calc(0.5625rem + 0.5px));
+}
+
+.wasla-notification-settings__switch:focus-visible {
+  outline: 2px solid var(--nsm-focus);
+  outline-offset: 2px;
+}
+
+.wasla-notification-settings__help,
+.wasla-notification-settings__permission,
+.wasla-notification-settings__warning {
+  margin: 0;
+  color: var(--nsm-text-secondary);
+  font-size: 0.8125rem;
+  line-height: 1.1875rem;
+}
+
+.wasla-notification-settings__warning {
+  color: var(--wasla-danger, var(--color-danger));
+}
+
+/* A blocked permission: the same words on the warning surface, after the warning triangle. */
+.wasla-notification-settings__permission[data-permission="denied"] {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  padding: 0.625rem 0.75rem;
+  border-radius: 0.5rem;
+  background: var(--nsm-warning-surface);
+  color: var(--nsm-text);
+}
+
+.wasla-notification-settings__permission[data-permission="denied"]::before {
+  flex: 0 0 auto;
+  color: var(--nsm-warning-text);
+  font-family: "bootstrap-icons";
+  font-size: 1rem;
+  font-weight: 400;
+  line-height: 1.1875rem;
+  content: "\f33b";
+}
+
+.wasla-notification-settings__field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  min-width: 0;
+}
+
+.wasla-notification-settings__label {
+  margin: 0;
+  color: var(--nsm-text);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  line-height: 1.125rem;
+}
+
+.wasla-notification-settings__pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+body.wasla-tenant.wasla-app .wasla-notification-settings-modal .wasla-notification-settings__select {
+  min-height: 2.25rem;
+  padding-top: 0.4375rem;
+  padding-bottom: 0.4375rem;
+  padding-inline: 0.75rem 2.25rem;
+  border: 1px solid var(--nsm-line-strong);
+  border-radius: 0.5rem;
+  background-color: var(--nsm-raised);
+  color: var(--nsm-text);
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  box-shadow: none;
+}
+
+/* Bootstrap draws the chevron on the right; right to left it belongs on the left, after the text. */
+html[dir="rtl"] body.wasla-tenant.wasla-app .wasla-notification-settings-modal .wasla-notification-settings__select {
+  background-position: left 0.75rem center;
+}
+
+body.wasla-tenant.wasla-app .wasla-notification-settings-modal .wasla-notification-settings__select option {
+  background-color: var(--nsm-raised);
+  color: var(--nsm-text);
+}
+
+body.wasla-tenant.wasla-app .wasla-notification-settings-modal .wasla-notification-settings__select:focus-visible {
+  border-color: var(--nsm-accent);
+  outline: 2px solid var(--nsm-focus);
+  outline-offset: 2px;
+}
+
+/* The ring tone: its choice and the test and stop buttons on one row; on a phone the buttons go under the choice. */
+.wasla-notification-settings__sound {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+body.wasla-tenant.wasla-app .wasla-notification-settings-modal .wasla-notification-settings__sound > .wasla-notification-settings__select {
+  flex: 1 1 12rem;
+  width: auto;
+  min-width: 0;
+  min-height: 2.5rem;
+}
+
+.wasla-notification-settings__sound-actions {
+  display: flex;
+  flex: 0 0 auto;
+  gap: 0.5rem;
+}
+
+.wasla-notification-settings__button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 2.5rem;
+  padding: 0 1rem;
+  border: 1px solid var(--nsm-line-strong);
+  border-radius: 0.5rem;
+  background: var(--nsm-raised);
+  color: var(--nsm-text);
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.25rem;
+  white-space: nowrap;
+  transition: background-color 140ms ease, border-color 140ms ease;
+}
+
+.wasla-notification-settings__button:hover {
+  background: var(--nsm-muted);
+}
+
+.wasla-notification-settings__button:focus-visible {
+  outline: 2px solid var(--nsm-focus);
+  outline-offset: 2px;
+}
+
+.wasla-notification-settings__button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+/* The darker action orange of the settings pages, so the white label keeps at least 4.6:1 in both themes. */
+.wasla-notification-settings__button--primary {
+  border-color: var(--nsm-action);
+  background: var(--nsm-action);
+  color: #ffffff;
+}
+
+.wasla-notification-settings__button--primary:hover {
+  border-color: var(--nsm-action-hover);
+  background: var(--nsm-action-hover);
+}
+
+/* The highlight colours as named chips in the code's order. The dot shows the arrival tone of each colour on a light
+   card (the B2 amber for the default "yellow", the strong tone orders-new-order-tones.js mixes for the others); the
+   custom chip's dot is the colour input itself, so the chip opens the browser's colour picker. */
+.wasla-notification-settings__colors {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.375rem;
+}
+
+.wasla-notification-settings__chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  margin: 0;
+  padding-block: 0.375rem;
+  padding-inline: 0.375rem 0.5625rem;
+  border: 1px solid var(--nsm-line);
+  border-radius: 999px;
+  background: var(--nsm-raised);
+  color: var(--nsm-text);
+  font-size: 0.8125rem;
+  font-weight: 400;
+  line-height: 1.125rem;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.wasla-notification-settings__chip:hover {
+  background: var(--nsm-muted);
+}
+
+/* The chosen colour: the selection surface inside a 2 px Wasla orange edge (the second pixel is a shadow, so choosing
+   moves nothing). */
+.wasla-notification-settings__chip.active {
+  border-color: var(--nsm-accent);
+  background: var(--nsm-selected);
+  box-shadow: 0 0 0 1px var(--nsm-accent);
+  font-weight: 600;
+}
+
+.wasla-notification-settings__chip:focus-visible,
+.wasla-notification-settings__chip--custom:has(:focus-visible) {
+  outline: 2px solid var(--nsm-focus);
+  outline-offset: 2px;
+}
+
+.wasla-notification-settings__dot {
+  flex: 0 0 auto;
+  width: 1rem;
+  height: 1rem;
+  border: 1px solid color-mix(in srgb, var(--nsm-text) 18%, transparent);
+  border-radius: 50%;
+}
+
+.wasla-color-swatch[data-highlight-color="yellow"] .wasla-notification-settings__dot { background: #fbe7b8; }
+.wasla-color-swatch[data-highlight-color="orange"] .wasla-notification-settings__dot { background: #ffd0be; }
+.wasla-color-swatch[data-highlight-color="blue"] .wasla-notification-settings__dot { background: #c0d7fc; }
+.wasla-color-swatch[data-highlight-color="green"] .wasla-notification-settings__dot { background: #b3e9d7; }
+.wasla-color-swatch[data-highlight-color="red"] .wasla-notification-settings__dot { background: #fac3c3; }
+
+.wasla-notification-settings__custom-color {
+  padding: 0;
+  background: none;
+  appearance: none;
+  cursor: pointer;
+}
+
+.wasla-notification-settings__custom-color:focus-visible {
+  outline: none;
+}
+
+.wasla-notification-settings__custom-color::-webkit-color-swatch-wrapper {
+  padding: 0;
+}
+
+.wasla-notification-settings__custom-color::-webkit-color-swatch {
+  border: 0;
+  border-radius: 50%;
+}
+
+.wasla-notification-settings__custom-color::-moz-color-swatch {
+  border: 0;
+  border-radius: 50%;
+}
+
+/* The preview: its two New cards span the body; the room the ring and the pulse need lies in the body's padding. */
+.wasla-notification-settings__preview {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.wasla-notification-settings-modal .order-highlight-preview-states {
+  margin: 0.125rem -0.5rem -0.5rem;
+}
+
+.wasla-notification-settings__state {
+  margin-bottom: 0.25rem;
+  color: var(--nsm-text-secondary);
+  font-size: 0.75rem;
+  line-height: 1.0625rem;
+}
+
+.wasla-notification-settings-modal .order-highlight-preview {
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
+}
+
+.wasla-notification-settings-modal .order-highlight-preview .small {
+  font-size: 0.75rem;
+}
+
+/* The platform as the Board shows it, in the theme's raised surface (it stayed light in the night palette before). */
+.wasla-notification-settings__platform {
+  display: inline-flex;
+  padding: 0.125rem 0.375rem;
+  border: 1px solid var(--nsm-line);
+  border-radius: 0.375rem;
+  background: var(--nsm-raised);
+  color: var(--nsm-text);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  line-height: 1rem;
+}
+
+.wasla-notification-settings-modal .wasla-notification-settings__new {
+  padding: 0.125rem 0.375rem;
+  border-radius: 0.375rem;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  line-height: 1rem;
+}
+
+body.wasla-tenant.wasla-app .wasla-notification-settings-modal .wasla-notification-settings__footer {
+  flex: 0 0 auto;
+  flex-wrap: nowrap;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  padding: 0.875rem 1.5rem 1rem;
+  border-top: 1px solid var(--nsm-line);
+}
+
+.wasla-notification-settings__footer > * {
+  margin: 0;
+}
+
+/* Phones: 16 px edges, the sound buttons under the choice and the two actions side by side at full width. */
+@media (max-width: 575.98px) {
+  body.wasla-tenant.wasla-app .wasla-notification-settings-modal .wasla-notification-settings__header {
+    padding-inline-start: 1rem;
+  }
+
+  body.wasla-tenant.wasla-app .wasla-notification-settings-modal .wasla-notification-settings__body {
+    padding: 1rem;
+  }
+
+  body.wasla-tenant.wasla-app .wasla-notification-settings-modal .wasla-notification-settings__sound > .wasla-notification-settings__select {
+    flex-basis: 100%;
+  }
+
+  .wasla-notification-settings__sound-actions {
+    flex: 1 1 100%;
+  }
+
+  .wasla-notification-settings__sound-actions > .wasla-notification-settings__button,
+  .wasla-notification-settings__footer > .wasla-notification-settings__button {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  body.wasla-tenant.wasla-app .wasla-notification-settings-modal .wasla-notification-settings__footer {
+    padding: 0.875rem 1rem 1rem;
+  }
+}
 
 .order-sound-indicator {
   margin-left: .35rem;
