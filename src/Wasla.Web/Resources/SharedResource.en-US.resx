@@ -6034,4 +6034,19 @@
   <data name="Settings.Password.Changed" xml:space="preserve">
     <value>Your password has been changed. Sign in with your new password.</value>
   </data>
+  <data name="Signup.Invitation.Invalid" xml:space="preserve"><value>This invitation link is not valid. Make sure you copied the whole link.</value></data>
+  <data name="Signup.Invitation.Expired" xml:space="preserve"><value>This invitation link has expired.</value></data>
+  <data name="Signup.Invitation.Used" xml:space="preserve"><value>This invitation link has already been used. If you created your account, you can sign in to your panel.</value></data>
+  <data name="Signup.Invitation.NotReady" xml:space="preserve"><value>Your restaurant panel is not ready yet. Please try again a little later.</value></data>
+  <data name="Signup.Invitation.UnavailableTitle" xml:space="preserve"><value>The invitation link could not be opened</value></data>
+  <data name="Signup.Invitation.UnavailableHelp" xml:space="preserve"><value>Contact the Wasla team for a new invitation link.</value></data>
+  <data name="Signup.Pilot.NoticeTitle" xml:space="preserve"><value>Wasla Orders free pilot invitation</value></data>
+  <data name="Signup.Pilot.NoticeBody" xml:space="preserve"><value>This form opens your {0} panel. No payment is taken and no SMS verification is needed.</value></data>
+  <data name="Signup.Pilot.SlugFixed" xml:space="preserve"><value>This address is reserved for your invitation and cannot be changed.</value></data>
+  <data name="Signup.Pilot.PlanValue" xml:space="preserve"><value>Free pilot</value></data>
+  <data name="Signup.Pilot.PhoneNote" xml:space="preserve"><value>Your mobile number is saved without SMS verification.</value></data>
+  <data name="Signup.Pilot.CardTitle" xml:space="preserve"><value>Free pilot</value></data>
+  <data name="Signup.Pilot.CardBody" xml:space="preserve"><value>No payment is taken. When you complete the registration, your account opens and you go straight to your panel.</value></data>
+  <data name="Signup.Pilot.Submit" xml:space="preserve"><value>Complete registration and open the panel</value></data>
+  <data name="Admin.PendingReg.Status.PilotInvited" xml:space="preserve"><value>Pilot invitation</value></data>
 </root>

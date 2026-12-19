@@ -1,4 +1,4 @@
-using FluentValidation;
+﻿using FluentValidation;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -265,6 +265,7 @@ public sealed class BusinessSubtypeFlowTests : IDisposable
             string server,
             string sqlAuth,
             string databaseName,
+            bool createOwner,
             CancellationToken ct) =>
             Task.FromResult(new TenantDatabaseProvisioningWork(
                 $"Data Source={server};Initial Catalog={databaseName};Integrated Security=True",

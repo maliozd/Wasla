@@ -1,4 +1,4 @@
-namespace Wasla.Application.Abstractions.Onboarding.RegistrationDrafts;
+﻿namespace Wasla.Application.Abstractions.Onboarding.RegistrationDrafts;
 
 /// <summary>
 /// Stable error codes of the registration draft and phone verification operations (WAS-192). Each code is a
@@ -64,6 +64,20 @@ public static class SignupErrorCodes
 
     /// <summary>The global SMS volume limit is reached; try again later.</summary>
     public const string PhoneCapacityReached = "Signup.Phone.CapacityReached";
+
+    // --- Pilot invitation ---------------------------------------------------------------------------
+
+    /// <summary>The invitation link is malformed or names no invitation.</summary>
+    public const string InvitationInvalid = "Signup.Invitation.Invalid";
+
+    /// <summary>The invitation's validity has ended.</summary>
+    public const string InvitationExpired = "Signup.Invitation.Expired";
+
+    /// <summary>The invitation was already completed; it opens and completes nothing again.</summary>
+    public const string InvitationUsed = "Signup.Invitation.Used";
+
+    /// <summary>The invited restaurant's panel is not prepared yet (or cannot take its first owner); nothing changed.</summary>
+    public const string InvitationNotReady = "Signup.Invitation.NotReady";
 
     // --- Existing signup codes reused by the draft API ------------------------------------------------
 

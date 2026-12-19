@@ -1,4 +1,4 @@
-namespace Wasla.Application.Abstractions.Onboarding.RegistrationDrafts;
+﻿namespace Wasla.Application.Abstractions.Onboarding.RegistrationDrafts;
 
 /// <summary>The form sections a registration draft stores, in the order of the signup flow (WAS-192).</summary>
 public enum RegistrationDraftSection
@@ -113,17 +113,41 @@ public sealed record RegistrationDraftView(
 {
     public bool IsSubmitted => SubmittedRegistrationId is not null;
 
+    /// <summary>The pilot invitation of a draft opened from an invitation link; null for a public signup draft.</summary>
+    public RegistrationDraftPilot? Pilot { get; init; }
+
     /// <summary>
-    /// Whether the review step may be shown: every section saved and the owner's current mobile phone verified. Only a
-    /// hint for the page; the submit re-validates everything on the server.
+    /// Whether the review step may be shown: every section saved and the owner's current mobile phone verified (a pilot
+    /// draft has no phone step). Only a hint for the page; the submit re-validates everything on the server.
     /// </summary>
     public bool CanReview =>
         !IsSubmitted
         && Plan is not null
         && Restaurant is not null
         && Owner is not null
-        && Phone.State == PhoneVerificationState.Verified;
+        && (Pilot is not null || Phone.State == PhoneVerificationState.Verified);
 }
+
+/// <summary>
+/// What a pilot draft carries from its invitation: the fixed panel address (never taken from a request), and the
+/// operator's prefilled values for the sections the owner has not saved yet. A saved section replaces its prefill.
+/// </summary>
+/// <param name="InvitationId">The invitation the draft was opened from.</param>
+/// <param name="Slug">The fixed panel address label.</param>
+/// <param name="PrimaryDomain">The fixed tenant host, for example <c>hardal-burger.app.wasla.tr</c>.</param>
+/// <param name="RestaurantPrefill">The prefilled restaurant values while the section is unsaved (not validated).</param>
+/// <param name="OwnerFullNamePrefill">The prefilled owner name while the owner section is unsaved.</param>
+public sealed record RegistrationDraftPilot(
+    Guid InvitationId,
+    string Slug,
+    string PrimaryDomain,
+    RegistrationDraftRestaurant? RestaurantPrefill,
+    string? OwnerFullNamePrefill);
+
+/// <summary>
+/// The owner account a pilot draft's completion activated, for the one-time sign-in on the restaurant's own host.
+/// </summary>
+public sealed record PilotOwnerSignIn(Guid TenantId, Guid UserId, string Email, string FullName, string PrimaryDomain);
 
 /// <summary>
 /// The outcome of saving one section. On success <see cref="Draft"/> is the saved draft; <see cref="Created"/> is true
@@ -161,6 +185,12 @@ public sealed record RegistrationDraftSubmitResult(
     IReadOnlyList<RegistrationDraftSection> MissingSections)
 {
     public bool Succeeded => ErrorCode is null && RegistrationId is not null;
+
+    /// <summary>
+    /// Set when this submit completed a pilot invitation: the activated owner account, to be signed in on the
+    /// restaurant's host. Null for a public signup and for a repeated submit of a completed pilot draft.
+    /// </summary>
+    public PilotOwnerSignIn? PilotSignIn { get; init; }
 
     public static RegistrationDraftSubmitResult Submitted(Guid registrationId, bool alreadySubmitted) =>
         new(registrationId, alreadySubmitted, null, Array.Empty<RegistrationDraftFieldError>(), Array.Empty<RegistrationDraftSection>());

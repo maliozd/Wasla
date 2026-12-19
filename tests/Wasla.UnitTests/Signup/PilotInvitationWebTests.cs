@@ -1,0 +1,397 @@
+using System.Globalization;
+using System.Net;
+using System.Resources;
+using System.Text.Encodings.Web;
+using System.Text.Json;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Wasla.Application.Abstractions.Onboarding.PilotInvitations;
+using Wasla.Domain.Entities.Central;
+using Wasla.Domain.Enums;
+using Wasla.UnitTests.Auth;
+using Wasla.Web.Security;
+
+namespace Wasla.UnitTests.Signup;
+
+/// <summary>
+/// The free pilot invitation over real HTTP, with public signup closed as in production: the link opens the existing
+/// signup form for that invitation only, with the fixed panel address read-only and the restaurant, owner name and
+/// address prefilled but editable; the form completes without a plan, phone or payment step; the owner lands signed in on
+/// the restaurant's own host; unknown, expired, used and unprepared invitations get a localized page; two forms completed
+/// at once activate one owner; and public signup stays closed for everyone else. Served by the real Web controllers,
+/// views, middleware and Infrastructure services over SQLite (<see cref="TenantSessionWebHost"/>); all data is fake.
+/// </summary>
+public sealed class PilotInvitationWebTests : IAsyncLifetime
+{
+    private const string MarketingHost = "wasla.local";
+    private const string PilotHost = "hardal-burger.app.wasla.local";
+    private const string OwnerPassword = "Fake-pilot-pass-1";
+    private const int CityId = 54;
+    private const int DistrictId = 5401;
+    private const int NeighborhoodId = 540101;
+
+    private static readonly ResourceManager WebResources =
+        new("Wasla.Web.Resources.SharedResource", typeof(Wasla.Web.SharedResource).Assembly);
+
+    private readonly TenantSessionStorage _storage = new();
+    private TenantSessionWebHost _host = null!;
+
+    public async ValueTask InitializeAsync()
+    {
+        using (var db = _storage.Central.CreateContext())
+        {
+            db.Cities.Add(new City { Id = CityId, CountryCode = "TR", Name = "Sakarya", IsActive = true });
+            db.Districts.Add(new District { Id = DistrictId, CityId = CityId, Name = "Akyazı", IsActive = true });
+            db.Neighborhoods.Add(new Neighborhood { Id = NeighborhoodId, DistrictId = DistrictId, Name = "İnönü", IsActive = true });
+            db.SaveChanges();
+        }
+
+        _host = await TenantSessionWebHost.StartAsync(
+            configuration: new Dictionary<string, string?>
+            {
+                ["Wasla:TenantOnboarding:PublicSignupEnabled"] = "false",
+                ["AuthenticationRateLimiting:SignupDraftSave:PermitLimit"] = "1000",
+                ["AuthenticationRateLimiting:SignupDraftCreation:PermitLimit"] = "1000",
+                ["AuthenticationRateLimiting:SignupSubmission:PermitLimit"] = "1000",
+                ["AuthenticationRateLimiting:SignupAddressAvailability:PermitLimit"] = "1000"
+            },
+            storage: _storage);
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        await _host.DisposeAsync();
+        _storage.Dispose();
+    }
+
+    // --- The valid invitation, end to end ---------------------------------------------------------------
+
+    [Fact]
+    public async Task AValidInvitation_OpensTheForm_CompletesWithoutSmsOrPayment_AndLandsSignedInOnThePanel()
+    {
+        var (token, tenantId) = await CreatePreparedInvitationAsync();
+        using var browser = new TestBrowser(_host.BaseAddress);
+
+        var opened = await browser.GetAsync($"/signup/invite/{token}", MarketingHost);
+        Assert.Equal(HttpStatusCode.Redirect, opened.Status);
+        Assert.Equal("/signup", opened.Location);
+        Assert.Equal("no-referrer", opened.ReferrerPolicy);
+
+        var page = await browser.GetAsync("/signup", MarketingHost);
+        Assert.Equal(HttpStatusCode.OK, page.Status);
+        Assert.DoesNotContain("data-signup-unavailable", page.Body);
+        Assert.Contains("data-su-pilot-notice", page.Body);
+        Assert.DoesNotContain("id=\"signupStep-plan\"", page.Body);
+        Assert.DoesNotContain("id=\"signupStep-phone\"", page.Body);
+        Assert.Matches("id=\"signupSlug\"[^>]*value=\"hardal-burger\"[^>]*readonly=\"readonly\"", page.Body);
+        var initial = DraftStateIn(page.Body);
+        Assert.Equal("hardal-burger", initial.GetProperty("pilot").GetProperty("slug").GetString());
+        Assert.Equal("Hardal Burger", initial.GetProperty("restaurant").GetProperty("businessName").GetString());
+        Assert.Equal(CityId, initial.GetProperty("restaurant").GetProperty("cityId").GetInt32());
+        Assert.Equal(DistrictId, initial.GetProperty("restaurant").GetProperty("districtId").GetInt32());
+        Assert.Equal("Ada Caddesi", initial.GetProperty("restaurant").GetProperty("streetAddress").GetString());
+        Assert.False(initial.GetProperty("restaurant").GetProperty("complete").GetBoolean());
+        Assert.Equal("Sedat Can ÖZSOY", initial.GetProperty("owner").GetProperty("fullName").GetString());
+        var antiforgery = TestBrowser.AntiforgeryTokenIn(page.Body);
+
+        // An edited prefill is kept; a different address in the request is not.
+        var restaurant = await SendAsync(browser, antiforgery, HttpMethod.Put, "/signup/draft/restaurant", Restaurant("Hardal Burger Akyazı", slug: "someone-else"));
+        Assert.Equal(HttpStatusCode.OK, restaurant.Status);
+        Assert.Equal("hardal-burger", restaurant.Json.GetProperty("restaurant").GetProperty("slug").GetString());
+        Assert.Equal("Hardal Burger Akyazı", restaurant.Json.GetProperty("restaurant").GetProperty("businessName").GetString());
+        Assert.Equal("Kuzuluk Durağı, 7031. Sk. karşısı", restaurant.Json.GetProperty("restaurant").GetProperty("addressNote").GetString());
+
+        // A refused section keeps nothing of it and uses nothing of the invitation.
+        var invalidOwner = await SendAsync(browser, antiforgery, HttpMethod.Put, "/signup/draft/owner", Owner("owner@hardal.test", mobile: "212 555 12 34"));
+        Assert.Equal(HttpStatusCode.BadRequest, invalidOwner.Status);
+        Assert.Null(await CompletedAtAsync());
+
+        var owner = await SendAsync(browser, antiforgery, HttpMethod.Put, "/signup/draft/owner", Owner("owner@hardal.test", fullName: "Sedat Can Özsoy"));
+        Assert.Equal(HttpStatusCode.OK, owner.Status);
+        Assert.True(owner.Json.GetProperty("canReview").GetBoolean());
+
+        // No plan choice, no SMS.
+        Assert.Equal(HttpStatusCode.BadRequest, (await SendAsync(browser, antiforgery, HttpMethod.Put, "/signup/draft/plan", new { planCode = "ProPlus", billingPeriod = "Yearly" })).Status);
+        Assert.Equal(HttpStatusCode.NotFound, (await SendAsync(browser, antiforgery, HttpMethod.Post, "/signup/draft/phone/send", null)).Status);
+
+        var submitted = await SendAsync(browser, antiforgery, HttpMethod.Post, "/signup/draft/submit", null);
+        Assert.Equal(HttpStatusCode.OK, submitted.Status);
+        var redirect = new Uri(submitted.Json.GetProperty("redirectUrl").GetString()!);
+        Assert.Equal(PilotHost, redirect.Host);
+        Assert.Equal("/auth/welcome", redirect.AbsolutePath);
+
+        var welcome = await browser.GetAsync(redirect.PathAndQuery, PilotHost);
+        Assert.Equal(HttpStatusCode.Redirect, welcome.Status);
+        Assert.Equal("/dashboard", welcome.Location);
+        // Signed in on the panel: the sign-in page sends the session on to its landing page, and an Owner-only panel page
+        // renders with the new account. (The Dashboard's report sums need SQL Server; SQLite cannot sum decimals.)
+        var login = await browser.GetAsync("/auth/login", PilotHost);
+        Assert.Equal(HttpStatusCode.Redirect, login.Status);
+        Assert.Equal("/dashboard", login.Location);
+        var users = await browser.GetAsync("/settings/users", PilotHost);
+        Assert.Equal(HttpStatusCode.OK, users.Status);
+        Assert.Contains("owner@hardal.test", users.Body);
+        // The link signs in once.
+        var again = await browser.SendWithHeadersAsync(redirect.PathAndQuery, PilotHost);
+        Assert.Equal("/auth/login", again.Location);
+
+        // The owner account and the submitted values; no payment record of any kind.
+        using var tenants = _storage.OpenTenants();
+        await using (var tenantDb = await tenants.CreateAsync(tenantId, TestContext.Current.CancellationToken))
+        {
+            var account = await tenantDb.AppUsers.SingleAsync(TestContext.Current.CancellationToken);
+            Assert.Equal(("owner@hardal.test", UserRole.Owner, "Sedat Can Özsoy"), (account.Email, account.Role, account.FullName));
+            Assert.True(BCrypt.Net.BCrypt.Verify(OwnerPassword, account.PasswordHash));
+        }
+
+        using var central = _storage.Central.CreateContext();
+        var registration = await central.PendingRegistrations.SingleAsync(TestContext.Current.CancellationToken);
+        Assert.Equal(("Hardal Burger Akyazı", "hardal-burger", "+905321234567"), (registration.BusinessName, registration.Slug, registration.OwnerPhone));
+        Assert.Null(registration.OwnerPhoneVerifiedAtUtc);
+        Assert.Null(registration.PaymentSucceededAtUtc);
+        Assert.Empty(await central.BillingSubscriptions.ToListAsync(TestContext.Current.CancellationToken));
+        Assert.Empty(await central.BillingPayments.ToListAsync(TestContext.Current.CancellationToken));
+        Assert.Empty(await central.RegistrationPhoneVerificationSends.ToListAsync(TestContext.Current.CancellationToken));
+        Assert.Equal("Hardal Burger Akyazı", (await central.Tenants.SingleAsync(t => t.Id == tenantId, TestContext.Current.CancellationToken)).Name);
+        Assert.NotNull(await CompletedAtAsync());
+
+        // The used link now opens nothing.
+        using var later = new TestBrowser(_host.BaseAddress);
+        var reopened = await later.GetAsync($"/signup/invite/{token}", MarketingHost);
+        Assert.Equal(HttpStatusCode.Gone, reopened.Status);
+        Assert.Contains("data-signup-invitation-unavailable=\"Signup.Invitation.Used\"", reopened.Body);
+    }
+
+    // --- Refused links ------------------------------------------------------------------------------------
+
+    public static TheoryData<string, string> RefusalsAndCultures()
+    {
+        var data = new TheoryData<string, string>();
+        foreach (var refusal in new[] { "invalid", "malformed", "expired", "used", "not-ready" })
+            foreach (var culture in new[] { "tr-TR", "en-US", "ar-SA", "ru-RU" })
+                data.Add(refusal, culture);
+        return data;
+    }
+
+    [Theory]
+    [MemberData(nameof(RefusalsAndCultures))]
+    public async Task ARefusedLink_ShowsItsLocalizedReason_AndOpensNoForm(string refusal, string culture)
+    {
+        var (token, _) = refusal == "not-ready" ? (await CreateInvitationAsync(), Guid.Empty) : await CreatePreparedInvitationAsync();
+        var (path, code, status) = refusal switch
+        {
+            "invalid" => ($"/signup/invite/{new string('A', 43)}", "Signup.Invitation.Invalid", HttpStatusCode.NotFound),
+            "malformed" => ("/signup/invite/not-a-token", "Signup.Invitation.Invalid", HttpStatusCode.NotFound),
+            "expired" => ($"/signup/invite/{token}", "Signup.Invitation.Expired", HttpStatusCode.Gone),
+            "used" => ($"/signup/invite/{token}", "Signup.Invitation.Used", HttpStatusCode.Gone),
+            _ => ($"/signup/invite/{token}", "Signup.Invitation.NotReady", HttpStatusCode.Conflict)
+        };
+        await UpdateInvitationAsync(invitation =>
+        {
+            if (refusal == "expired")
+                invitation.ExpiresAtUtc = DateTime.UtcNow.AddMinutes(-1);
+            if (refusal == "used")
+                invitation.CompletedAtUtc = DateTime.UtcNow.AddMinutes(-5);
+        });
+        using var browser = new TestBrowser(_host.BaseAddress);
+        browser.SetCookie(MarketingHost, ".AspNetCore.Culture", $"c={culture}|uic={culture}");
+
+        var response = await browser.GetAsync(path, MarketingHost);
+
+        Assert.Equal(status, response.Status);
+        Assert.Contains($"data-signup-invitation-unavailable=\"{code}\"", response.Body);
+        Assert.Contains(HtmlEncoder.Default.Encode(Text(code, culture)), response.Body);
+        Assert.Contains(HtmlEncoder.Default.Encode(Text("Signup.Invitation.UnavailableTitle", culture)), response.Body);
+        Assert.Null(browser.GetCookie(MarketingHost, SignupDraftCookie.DevelopmentHttpCookieName));
+        Assert.Null(browser.GetCookie(MarketingHost, SignupDraftCookie.SecureCookieName));
+        var form = await browser.GetAsync("/signup", MarketingHost);
+        Assert.Contains("data-signup-unavailable", form.Body);
+        using var central = _storage.Central.CreateContext();
+        Assert.Empty(await central.RegistrationDrafts.ToListAsync(TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public async Task AnInvitationThatExpiresDuringTheForm_RefusesTheSubmit_AndActivatesNothing()
+    {
+        var (token, tenantId) = await CreatePreparedInvitationAsync();
+        using var browser = new TestBrowser(_host.BaseAddress);
+        var antiforgery = await OpenAndFillAsync(browser, token, "owner@hardal.test");
+        await UpdateInvitationAsync(invitation => invitation.ExpiresAtUtc = DateTime.UtcNow.AddSeconds(-1));
+
+        var submitted = await SendAsync(browser, antiforgery, HttpMethod.Post, "/signup/draft/submit", null);
+
+        Assert.NotEqual(HttpStatusCode.OK, submitted.Status);
+        using var tenants = _storage.OpenTenants();
+        await using var tenantDb = await tenants.CreateAsync(tenantId, TestContext.Current.CancellationToken);
+        Assert.Empty(await tenantDb.AppUsers.ToListAsync(TestContext.Current.CancellationToken));
+    }
+
+    // --- Two forms at once ---------------------------------------------------------------------------------
+
+    [Fact]
+    public async Task TwoFormsSubmittedAtTheSameMoment_ActivateOneOwner()
+    {
+        var (token, tenantId) = await CreatePreparedInvitationAsync();
+        using var first = new TestBrowser(_host.BaseAddress);
+        using var second = new TestBrowser(_host.BaseAddress);
+        var firstToken = await OpenAndFillAsync(first, token, "first@hardal.test");
+        var secondToken = await OpenAndFillAsync(second, token, "second@hardal.test");
+
+        var results = await Task.WhenAll(
+            SendAsync(first, firstToken, HttpMethod.Post, "/signup/draft/submit", null),
+            SendAsync(second, secondToken, HttpMethod.Post, "/signup/draft/submit", null));
+
+        Assert.Single(results, r => r.Status == HttpStatusCode.OK);
+        var refused = Assert.Single(results, r => r.Status != HttpStatusCode.OK);
+        // Refused by the completion (the invitation is used) or, when it arrives after the commit, by the closed signup.
+        if (refused.Status == HttpStatusCode.Gone)
+            Assert.Equal("Signup.Invitation.Used", refused.Json.GetProperty("code").GetString());
+        else
+            Assert.Equal(HttpStatusCode.NotFound, refused.Status);
+        using var tenants = _storage.OpenTenants();
+        await using var tenantDb = await tenants.CreateAsync(tenantId, TestContext.Current.CancellationToken);
+        Assert.Single(await tenantDb.AppUsers.ToListAsync(TestContext.Current.CancellationToken));
+    }
+
+    // --- Public signup stays closed --------------------------------------------------------------------------
+
+    [Fact]
+    public async Task WithoutAnInvitation_PublicSignupStaysClosed()
+    {
+        await CreatePreparedInvitationAsync();
+        using var browser = new TestBrowser(_host.BaseAddress);
+
+        var page = await browser.GetAsync("/signup", MarketingHost);
+        Assert.Equal(HttpStatusCode.OK, page.Status);
+        Assert.Contains("data-signup-unavailable", page.Body);
+        Assert.DoesNotContain("id=\"signupForm\"", page.Body);
+        Assert.Equal(HttpStatusCode.NotFound, (await browser.GetAsync("/signup/draft", MarketingHost)).Status);
+        Assert.Equal(HttpStatusCode.NotFound, (await browser.GetAsync("/signup/districts?cityId=54", MarketingHost)).Status);
+        using var central = _storage.Central.CreateContext();
+        Assert.Empty(await central.RegistrationDrafts.ToListAsync(TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public async Task APublicDraftCookie_DoesNotPassTheClosedSignup()
+    {
+        using (var db = _storage.Central.CreateContext())
+        {
+            db.RegistrationDrafts.Add(new RegistrationDraft
+            {
+                Id = Guid.NewGuid(), CreatedAtUtc = DateTime.UtcNow, UpdatedAtUtc = DateTime.UtcNow, ExpiresAtUtc = DateTime.UtcNow.AddHours(1)
+            });
+            db.SaveChanges();
+        }
+
+        var draftId = _storage.Central.CreateContext().RegistrationDrafts.Single().Id;
+        var cookie = new SignupDraftCookie(
+            _host.Services.GetRequiredService<Microsoft.AspNetCore.DataProtection.IDataProtectionProvider>(),
+            _host.Services.GetRequiredService<Microsoft.AspNetCore.Hosting.IWebHostEnvironment>());
+        using var browser = new TestBrowser(_host.BaseAddress);
+        browser.SetCookie(MarketingHost, SignupDraftCookie.DevelopmentHttpCookieName, cookie.CreateValue(draftId, DateTimeOffset.UtcNow.AddHours(1)));
+        browser.SetCookie(MarketingHost, SignupDraftCookie.SecureCookieName, cookie.CreateValue(draftId, DateTimeOffset.UtcNow.AddHours(1)));
+
+        var page = await browser.GetAsync("/signup", MarketingHost);
+
+        Assert.Contains("data-signup-unavailable", page.Body);
+        Assert.Equal(HttpStatusCode.NotFound, (await browser.GetAsync("/signup/draft", MarketingHost)).Status);
+    }
+
+    // --- Helpers ------------------------------------------------------------------------------------------
+
+    private async Task<string> CreateInvitationAsync()
+    {
+        await using var db = _storage.Central.CreateContext();
+        var created = await PilotInvitationTestServices.Invitations(db).CreateAsync(new PilotInvitationRequest(
+            "hardal-burger", "Hardal Burger", "Sedat Can ÖZSOY", "Sakarya", "Akyazı", "İnönü", "Ada Caddesi", "54400",
+            "Kuzuluk Durağı, 7031. Sk. karşısı", "Starter", TimeSpan.FromDays(7)), TestContext.Current.CancellationToken);
+        Assert.True(created.Succeeded, created.Message);
+        return created.Token!;
+    }
+
+    /// <summary>An invitation whose panel is prepared as provisioning leaves it: tenant, database, membership, no owner.</summary>
+    private async Task<(string Token, Guid TenantId)> CreatePreparedInvitationAsync()
+    {
+        var token = await CreateInvitationAsync();
+        var tenant = _storage.Central.AddTenant("hardal-burger", name: "Hardal Burger", planCode: "Starter");
+        using (var tenants = _storage.OpenTenants())
+        {
+            tenants.CreateTenantDatabase(tenant.Id);
+            // As provisioning leaves a new restaurant: in Setup until guided setup is completed or skipped.
+            await using var tenantDb = await tenants.CreateAsync(tenant.Id, TestContext.Current.CancellationToken);
+            await Wasla.Infrastructure.Services.TenantOperationalModes.EnsureNewTenantStartsInSetupAsync(
+                tenantDb, DateTime.UtcNow, TestContext.Current.CancellationToken);
+        }
+
+        await using var db = _storage.Central.CreateContext();
+        var registration = await db.PendingRegistrations.SingleAsync(TestContext.Current.CancellationToken);
+        registration.Status = PendingRegistrationStatus.Provisioned;
+        registration.TenantId = tenant.Id;
+        registration.ProvisionedAtUtc = DateTime.UtcNow;
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+        return (token, tenant.Id);
+    }
+
+    private async Task UpdateInvitationAsync(Action<PilotInvitation> change)
+    {
+        await using var db = _storage.Central.CreateContext();
+        var invitation = await db.PilotInvitations.SingleAsync(TestContext.Current.CancellationToken);
+        change(invitation);
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+    }
+
+    private async Task<DateTime?> CompletedAtAsync()
+    {
+        await using var db = _storage.Central.CreateContext();
+        return (await db.PilotInvitations.SingleAsync(TestContext.Current.CancellationToken)).CompletedAtUtc;
+    }
+
+    private async Task<string> OpenAndFillAsync(TestBrowser browser, string token, string email)
+    {
+        Assert.Equal(HttpStatusCode.Redirect, (await browser.GetAsync($"/signup/invite/{token}", MarketingHost)).Status);
+        var antiforgery = await browser.GetAntiforgeryTokenAsync("/signup", MarketingHost);
+        Assert.Equal(HttpStatusCode.OK, (await SendAsync(browser, antiforgery, HttpMethod.Put, "/signup/draft/restaurant", Restaurant("Hardal Burger"))).Status);
+        Assert.Equal(HttpStatusCode.OK, (await SendAsync(browser, antiforgery, HttpMethod.Put, "/signup/draft/owner", Owner(email))).Status);
+        return antiforgery;
+    }
+
+    private static Task<TestResponse> SendAsync(TestBrowser browser, string antiforgery, HttpMethod method, string path, object? body) =>
+        browser.SendJsonAsync(method, path, body, antiforgery, MarketingHost);
+
+    private static Dictionary<string, object?> Restaurant(string businessName, string slug = "hardal-burger") => new()
+    {
+        ["businessName"] = businessName,
+        ["businessTypeCodes"] = new[] { "burger" },
+        ["businessPhoneType"] = "Mobile",
+        ["businessPhone"] = "532 765 43 21",
+        ["slug"] = slug,
+        ["country"] = "Türkiye",
+        ["cityId"] = CityId,
+        ["districtId"] = DistrictId,
+        ["neighborhoodId"] = NeighborhoodId,
+        ["neighborhood"] = "İnönü",
+        ["streetAddress"] = "Ada Caddesi",
+        ["postalCode"] = "54400",
+        ["addressNote"] = "Kuzuluk Durağı, 7031. Sk. karşısı"
+    };
+
+    private static Dictionary<string, object?> Owner(string email, string fullName = "Sedat Can ÖZSOY", string mobile = "532 123 45 67") => new()
+    {
+        ["fullName"] = fullName,
+        ["email"] = email,
+        ["mobilePhone"] = mobile,
+        ["password"] = OwnerPassword,
+        ["confirmPassword"] = OwnerPassword
+    };
+
+    private static JsonElement DraftStateIn(string html)
+    {
+        const string marker = "<script type=\"application/json\" id=\"signupDraftState\">";
+        var start = html.IndexOf(marker, StringComparison.Ordinal) + marker.Length;
+        var end = html.IndexOf("</script>", start, StringComparison.Ordinal);
+        return JsonDocument.Parse(html[start..end]).RootElement.Clone();
+    }
+
+    private static string Text(string key, string culture) =>
+        WebResources.GetString(key, CultureInfo.GetCultureInfo(culture))!;
+}

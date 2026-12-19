@@ -1007,6 +1007,48 @@ namespace Wasla.Infrastructure.Persistence.Central.Migrations
                     b.ToTable("PendingRegistrationBusinessTypes", (string)null);
                 });
 
+            modelBuilder.Entity("Wasla.Domain.Entities.Central.PilotInvitation", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("CompletedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("ExpiresAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("OwnerUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("PendingRegistrationId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<byte[]>("TokenHash")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("binary(32)")
+                        .IsFixedLength();
+
+                    b.Property<DateTime>("TokenIssuedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PendingRegistrationId")
+                        .IsUnique()
+                        .HasDatabaseName("IX_PilotInvitations_PendingRegistrationId");
+
+                    b.HasIndex("TokenHash")
+                        .IsUnique()
+                        .HasDatabaseName("IX_PilotInvitations_TokenHash");
+
+                    b.ToTable("PilotInvitations", (string)null);
+                });
+
             modelBuilder.Entity("Wasla.Domain.Entities.Central.PrintBridgeDevice", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1271,6 +1313,9 @@ namespace Wasla.Infrastructure.Persistence.Central.Migrations
                         .IsUnicode(false)
                         .HasColumnType("varchar(20)");
 
+                    b.Property<Guid?>("PilotInvitationId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<string>("PlanCode")
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
@@ -1315,6 +1360,10 @@ namespace Wasla.Infrastructure.Persistence.Central.Migrations
                         .IsUnique()
                         .HasDatabaseName("IX_RegistrationDrafts_PendingRegistrationId")
                         .HasFilter("[PendingRegistrationId] IS NOT NULL");
+
+                    b.HasIndex("PilotInvitationId")
+                        .HasDatabaseName("IX_RegistrationDrafts_PilotInvitationId")
+                        .HasFilter("[PilotInvitationId] IS NOT NULL");
 
                     b.ToTable("RegistrationDrafts", (string)null);
                 });
@@ -1697,6 +1746,15 @@ namespace Wasla.Infrastructure.Persistence.Central.Migrations
                     b.Navigation("PendingRegistration");
                 });
 
+            modelBuilder.Entity("Wasla.Domain.Entities.Central.PilotInvitation", b =>
+                {
+                    b.HasOne("Wasla.Domain.Entities.Central.PendingRegistration", null)
+                        .WithMany()
+                        .HasForeignKey("PendingRegistrationId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Wasla.Domain.Entities.Central.PrintBridgeDevice", b =>
                 {
                     b.HasOne("Wasla.Domain.Entities.Central.Tenant", "Tenant")
@@ -1732,6 +1790,11 @@ namespace Wasla.Infrastructure.Persistence.Central.Migrations
                         .WithMany()
                         .HasForeignKey("PendingRegistrationId")
                         .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("Wasla.Domain.Entities.Central.PilotInvitation", null)
+                        .WithMany()
+                        .HasForeignKey("PilotInvitationId")
+                        .OnDelete(DeleteBehavior.Restrict);
                 });
 
             modelBuilder.Entity("Wasla.Domain.Entities.Central.RegistrationPhoneVerification", b =>

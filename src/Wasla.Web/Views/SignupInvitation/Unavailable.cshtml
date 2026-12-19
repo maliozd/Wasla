@@ -1,0 +1,27 @@
+@model Wasla.Web.Models.Signup.SignupInvitationUnavailableViewModel
+@using Microsoft.Extensions.Localization
+@inject IStringLocalizer<Wasla.Web.SharedResource> L
+@{
+    Layout = "_PublicLayout";
+    ViewData["Title"] = L["Signup.Invitation.UnavailableTitle"];
+}
+@* A pilot invitation link that opens nothing (unknown, expired, used, not prepared yet, or too many attempts). It has no
+   form and creates nothing; the restaurant asks the Wasla team for a new link. *@
+<div class="wasla-signup-page py-4 py-md-5">
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-lg-8">
+                <div class="card border-0 shadow-sm wasla-signup-card" data-signup-invitation-unavailable="@Model.Code">
+                    <div class="card-body p-4 p-md-5 text-center">
+                        <div class="mb-3 text-secondary">
+                            <i class="bi bi-envelope-exclamation" style="font-size: 2.5rem;" aria-hidden="true"></i>
+                        </div>
+                        <h1 class="h4 fw-bold mb-2">@L["Signup.Invitation.UnavailableTitle"]</h1>
+                        <p class="mb-3" role="status">@L[Model.Code]</p>
+                        <p class="text-secondary mb-0">@L["Signup.Invitation.UnavailableHelp"]</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

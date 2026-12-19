@@ -1,4 +1,4 @@
-using Wasla.Domain.Enums;
+﻿using Wasla.Domain.Enums;
 
 namespace Wasla.Domain.Entities.Central;
 
@@ -107,4 +107,11 @@ public class RegistrationDraft
 
     /// <summary>The registration this draft became. A draft yields at most one.</summary>
     public Guid? PendingRegistrationId { get; set; }
+
+    /// <summary>
+    /// The pilot invitation this draft was opened from, or null for a public signup draft. Set only by opening the
+    /// invitation link, never from a request value. A pilot draft has no plan or phone step, keeps the invitation's panel
+    /// address and completes into the invitation's prepared tenant instead of a new registration.
+    /// </summary>
+    public Guid? PilotInvitationId { get; set; }
 }

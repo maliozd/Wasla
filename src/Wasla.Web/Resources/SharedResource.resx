@@ -3674,4 +3674,19 @@
   <data name="Settings.Password.Changed" xml:space="preserve">
     <value>Şifreniz değiştirildi. Yeni şifrenizle giriş yapın.</value>
   </data>
+  <data name="Signup.Invitation.Invalid" xml:space="preserve"><value>Bu davet bağlantısı geçerli değil. Bağlantıyı eksiksiz kopyaladığınızdan emin olun.</value></data>
+  <data name="Signup.Invitation.Expired" xml:space="preserve"><value>Bu davet bağlantısının süresi doldu.</value></data>
+  <data name="Signup.Invitation.Used" xml:space="preserve"><value>Bu davet bağlantısı daha önce kullanıldı. Hesabınızı oluşturduysanız panelinize giriş yapabilirsiniz.</value></data>
+  <data name="Signup.Invitation.NotReady" xml:space="preserve"><value>Restoran paneliniz henüz hazır değil. Lütfen biraz sonra tekrar deneyin.</value></data>
+  <data name="Signup.Invitation.UnavailableTitle" xml:space="preserve"><value>Davet bağlantısı açılamadı</value></data>
+  <data name="Signup.Invitation.UnavailableHelp" xml:space="preserve"><value>Yeni bir davet bağlantısı için Wasla ekibiyle iletişime geçin.</value></data>
+  <data name="Signup.Pilot.NoticeTitle" xml:space="preserve"><value>Wasla Orders ücretsiz pilot daveti</value></data>
+  <data name="Signup.Pilot.NoticeBody" xml:space="preserve"><value>Bu form {0} panelinizi açar. Ödeme alınmaz ve SMS doğrulaması yapılmaz.</value></data>
+  <data name="Signup.Pilot.SlugFixed" xml:space="preserve"><value>Bu adres davetinize ayrılmıştır ve değiştirilemez.</value></data>
+  <data name="Signup.Pilot.PlanValue" xml:space="preserve"><value>Ücretsiz pilot</value></data>
+  <data name="Signup.Pilot.PhoneNote" xml:space="preserve"><value>Cep telefonu numaranız SMS ile doğrulanmadan kaydedilir.</value></data>
+  <data name="Signup.Pilot.CardTitle" xml:space="preserve"><value>Ücretsiz pilot</value></data>
+  <data name="Signup.Pilot.CardBody" xml:space="preserve"><value>Ödeme alınmaz. Kaydı tamamladığınızda hesabınız açılır ve doğrudan panelinize geçersiniz.</value></data>
+  <data name="Signup.Pilot.Submit" xml:space="preserve"><value>Kaydı tamamla ve panele geç</value></data>
+  <data name="Admin.PendingReg.Status.PilotInvited" xml:space="preserve"><value>Pilot daveti</value></data>
 </root>

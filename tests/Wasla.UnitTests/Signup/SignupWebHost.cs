@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
@@ -335,7 +335,8 @@ internal sealed class TestBrowser : IDisposable
             setCookies.ToList(),
             response.Headers.CacheControl?.ToString(),
             response.Content.Headers.ContentType?.MediaType,
-            response.Headers.RetryAfter?.Delta);
+            response.Headers.RetryAfter?.Delta,
+            response.Headers.TryGetValues("Referrer-Policy", out var referrerPolicy) ? string.Join(",", referrerPolicy) : null);
     }
 
     public void Dispose() => _client.Dispose();
@@ -348,7 +349,8 @@ internal sealed record TestResponse(
     IReadOnlyList<SetCookieHeaderValue> SetCookies,
     string? CacheControl,
     string? ContentType,
-    TimeSpan? RetryAfter = null)
+    TimeSpan? RetryAfter = null,
+    string? ReferrerPolicy = null)
 {
     /// <summary>The JSON body.</summary>
     public JsonElement Json => JsonDocument.Parse(Body).RootElement.Clone();

@@ -1,4 +1,4 @@
-using System.Data.Common;
+﻿using System.Data.Common;
 using System.Globalization;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Data.Sqlite;
@@ -180,6 +180,7 @@ public sealed class RegistrationPhoneVerificationServiceTests : IDisposable
         new PendingRegistrationService(db, new WaslaPlanCatalog(), new SignupReferenceDataService(db),
             Options.Create(new TenantOnboardingOptions()), NullLogger<PendingRegistrationService>.Instance),
         new FakeSmsSender(_outbox, _clock),
+        PilotInvitationTestServices.Completion(db, _clock),
         Options.Create(new SignupOptions()),
         _clock,
         NullLogger<RegistrationDraftService>.Instance);

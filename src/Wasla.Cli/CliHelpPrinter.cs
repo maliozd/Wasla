@@ -6,6 +6,8 @@ internal static class CliHelpPrinter
     [
         "add-tenant",
         "provision-signup-request",
+        "create-pilot-invitation",
+        "renew-pilot-invitation",
         "list-tenants",
         "delete-tenant",
         "reset-tenant-db",
@@ -73,7 +75,9 @@ internal static class CliHelpPrinter
 
         Console.WriteLine("Tenant commands:");
         Console.WriteLine("  add-tenant                Create a tenant, tenant database, migrations and first admin user.");
-        Console.WriteLine("  provision-signup-request  Provision a paid PendingRegistration into a live tenant.");
+        Console.WriteLine("  provision-signup-request  Provision a paid PendingRegistration into a live tenant, or prepare a pilot invitation's tenant.");
+        Console.WriteLine("  create-pilot-invitation   Create a single-use free pilot invitation with a fixed panel address; prints the link once.");
+        Console.WriteLine("  renew-pilot-invitation    Replace an uncompleted pilot invitation's link with a new one and validity.");
         Console.WriteLine("  list-tenants              List tenants from CentralDb.");
         Console.WriteLine("  delete-tenant             Delete tenant record and drop tenant database. Requires --confirm.");
         Console.WriteLine("  reset-tenant-db           Drop/recreate a single tenant database. Requires --confirm.");
@@ -177,10 +181,38 @@ internal static class CliHelpPrinter
                 Console.WriteLine("  dotnet run --project src\\Wasla.Cli -- update-tenant-profile --tenant ahmet --business-phone \"+90 212 000 00 00\" --city Istanbul");
                 return;
 
+            case "create-pilot-invitation":
+                Console.WriteLine("create-pilot-invitation");
+                Console.WriteLine();
+                Console.WriteLine("Creates a single-use, time-limited free pilot invitation for one restaurant. It records the fixed");
+                Console.WriteLine("panel address and the prefilled details as a PilotInvited registration and prints the link once.");
+                Console.WriteLine("It refuses, writing nothing, when the address is used by a tenant or held by a registration.");
+                Console.WriteLine("No payment, billing record or SMS is involved. Prepare the panel next with provision-signup-request;");
+                Console.WriteLine("share the link only after the panel's certificate and database are ready.");
+                Console.WriteLine();
+                Console.WriteLine("Usage:");
+                Console.WriteLine("  create-pilot-invitation --slug <slug> --business-name <name> --owner-name <name> --city <city> --district <district>");
+                Console.WriteLine("    [--neighborhood <name>] [--street-address <text>] [--postal-code <code>] [--address-note <text>] --plan Starter|Pro|ProPlus [--valid-days 1-30]");
+                Console.WriteLine();
+                Console.WriteLine("Example (fake values):");
+                Console.WriteLine("  dotnet run --project src\\Wasla.Cli -- create-pilot-invitation --slug demo-burger --business-name \"Demo Burger\" --owner-name \"Demo Owner\" --city Sakarya --district Akyazı --plan Starter");
+                return;
+
+            case "renew-pilot-invitation":
+                Console.WriteLine("renew-pilot-invitation");
+                Console.WriteLine();
+                Console.WriteLine("Replaces the link of a pilot invitation that was not completed and sets a new validity from now.");
+                Console.WriteLine("The previous link and the unfinished forms it opened stop working. A completed invitation is refused.");
+                Console.WriteLine();
+                Console.WriteLine("Usage:");
+                Console.WriteLine("  renew-pilot-invitation --registration-id <guid> [--valid-days 1-30]");
+                return;
+
             case "provision-signup-request":
                 Console.WriteLine("provision-signup-request");
                 Console.WriteLine();
-                Console.WriteLine("Provisions a PaymentSucceeded PendingRegistration into a live tenant.");
+                Console.WriteLine("Provisions a PaymentSucceeded PendingRegistration into a live tenant, or prepares a PilotInvited");
+                Console.WriteLine("registration's tenant (database, registry, membership) without an owner user and without payment.");
                 Console.WriteLine("Uses the stored PasswordHash for the first owner user (no plaintext password).");
                 Console.WriteLine("The tenant database is created on --sql-server, or on TenantDb:ServerInstance.");
                 Console.WriteLine("There is no default server: without one, nothing is created.");

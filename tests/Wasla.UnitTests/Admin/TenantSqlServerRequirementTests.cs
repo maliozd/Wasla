@@ -1,4 +1,4 @@
-using Microsoft.Data.Sqlite;
+﻿using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -321,6 +321,7 @@ public sealed class TenantSqlServerRequirementTests : IDisposable
             string server,
             string sqlAuth,
             string databaseName,
+            bool createOwner,
             CancellationToken ct)
         {
             Servers.Add(server);

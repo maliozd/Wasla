@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using System.Net;
 using System.Resources;
 using System.Text.Json;
@@ -183,6 +183,134 @@ public sealed class SignupFlowBrowserTests : IAsyncLifetime
 
         await Js(browser, "__su.click('#signupSubmitButton')", ct);
         await WaitForAsync(browser, "location.pathname.startsWith('/signup/pending/')", ct);
+    }
+
+    /// <summary>
+    /// A free pilot invitation in a real browser: the link opens the form at the restaurant step with no plan or phone
+    /// step, the panel address read-only and kept when the name changes, the prefill in the fields, and the submit lands
+    /// the owner signed in on the restaurant's own host. The test host runs as Production, whose links carry no port, so
+    /// the test puts this host's port into the sign-in link the submit answers with.
+    /// </summary>
+    [Fact]
+    public async Task APilotInvitation_OpensTheFormWithoutPlanOrPhone_KeepsItsAddress_AndLandsTheOwnerSignedInOnThePanel()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var token = await PreparedPilotInvitationAsync(ct);
+        var addPort = $$"""
+            (() => {
+              const original = window.fetch.bind(window);
+              window.fetch = (url, init) => original(url, init).then(response => {
+                if (new URL(String(url), location.href).pathname !== '/signup/draft/submit' || !response.ok) return response;
+                return response.clone().json().then(body => {
+                  const target = new URL(body.redirectUrl);
+                  target.port = '{{_host.BaseAddress.Port}}';
+                  body.redirectUrl = target.toString();
+                  return new Response(JSON.stringify(body), { status: 200, headers: { 'Content-Type': 'application/json' } });
+                });
+              });
+            })();
+            """;
+        await using var browser = await StartBrowserAsync("tr-TR", 1440, 900, mobile: false, ct, addPort);
+
+        // The link answers with a redirect to /signup; it is followed from a page, as a click on the link would be.
+        await OpenAsync(browser, "/signup", ct);
+        await Js(browser, $"location.assign('/signup/invite/{token}')", ct);
+        await WaitForAsync(browser, "!!window.__su && !!document.getElementById('signupSlug') && document.getElementById('signupSlug').readOnly && !!__su.current()", ct);
+        Assert.Equal("/signup", await browser.EvaluateAsync<string>("location.pathname", ct));
+        Assert.Equal("restaurant", await CurrentAsync(browser, ct));
+        Assert.True(await browser.EvaluateAsync<bool>("!document.getElementById('signupStep-plan') && !document.getElementById('signupStep-phone')", ct));
+        Assert.True(await browser.EvaluateAsync<bool>("document.getElementById('signupSlug').readOnly", ct));
+        Assert.Equal("pilot-burger", await ValueAsync(browser, "signupSlug", ct));
+        Assert.Equal("Pilot Burger", await ValueAsync(browser, "signupBusinessName", ct));
+        Assert.Equal("Sedat Can ÖZSOY", await ValueAsync(browser, "signupOwnerFullName", ct));
+        await WaitForAsync(browser, $"document.getElementById('signupDistrictId').value === '{DistrictId}'", ct);
+        await WaitForAsync(browser, $"document.getElementById('signupNeighborhood').value === '{NeighborhoodName}' && document.getElementById('signupStreetAddress').value === 'Moda Cad.'", ct);
+
+        // The name is editable; the address does not follow it.
+        await Js(browser, """
+            (() => {
+              __su.set('signupBusinessName', 'Pilot Burger Kadıköy');
+              const toggle = document.querySelector('[data-category-toggle]');
+              if (!toggle.checked) toggle.click();
+              const subtype = document.querySelector('input[data-category="' + toggle.getAttribute('data-category-toggle') + '"]');
+              if (!subtype.checked) subtype.click();
+              document.getElementById('signupBusinessPhoneType-Landline').click();
+              __su.set('signupBusinessPhone', '2125551234');
+              return true;
+            })()
+            """, ct);
+        Assert.Equal("pilot-burger", await ValueAsync(browser, "signupSlug", ct));
+        await ContinueAsync(browser, "owner", ct);
+        await Js(browser, """
+            (() => {
+              __su.set('signupOwnerEmail', 'owner@pilot-burger.test');
+              __su.set('signupOwnerPhone', '5321234567');
+              __su.set('signupPassword', 'Fake-pass-194');
+              __su.set('signupConfirmPassword', 'Fake-pass-194');
+              return true;
+            })()
+            """, ct);
+
+        // No phone step: the owner step continues to the review.
+        await ContinueAsync(browser, "review", ct);
+        var review = await browser.EvaluateAsync<JsonElement>("""
+            ({
+              businessName: document.querySelector('[data-su-review="businessName"]').textContent.trim(),
+              domain: document.querySelector('[data-su-review="domain"]').textContent.trim(),
+              plan: document.querySelector('[data-su-review-pilot]').textContent.trim()
+            })
+            """, ct);
+        Assert.Equal("Pilot Burger Kadıköy", review.GetProperty("businessName").GetString());
+        Assert.Equal("pilot-burger." + ApplicationDomain, review.GetProperty("domain").GetString());
+        Assert.Equal(Text("Signup.Pilot.PlanValue", "tr-TR"), review.GetProperty("plan").GetString());
+        Assert.Null(Outbox.LatestCodeTo("+905321234567"));
+
+        await Js(browser, "__su.click('#signupSubmitButton')", ct);
+        await WaitForAsync(browser, $"location.hostname === 'pilot-burger.{ApplicationDomain}' && location.pathname === '/dashboard'", ct);
+        Assert.False(await browser.EvaluateAsync<bool>("location.pathname.startsWith('/auth/login')", ct));
+    }
+
+    /// <summary>An invitation for <c>pilot-burger</c> with its panel prepared as provisioning leaves it, without an owner.</summary>
+    private async Task<string> PreparedPilotInvitationAsync(CancellationToken ct)
+    {
+        string token;
+        Guid registrationId;
+        using (var db = _host.Central.CreateContext())
+        {
+            var created = await PilotInvitationTestServices.Invitations(
+                    db,
+                    onboarding: new Wasla.Infrastructure.Options.TenantOnboardingOptions { MarketingBaseDomain = Host, ApplicationBaseDomain = ApplicationDomain })
+                .CreateAsync(new Wasla.Application.Abstractions.Onboarding.PilotInvitations.PilotInvitationRequest(
+                    "pilot-burger", "Pilot Burger", "Sedat Can ÖZSOY", "İstanbul", "Kadıköy", NeighborhoodName, "Moda Cad.", "34710",
+                    null, "Starter", TimeSpan.FromDays(7)), ct);
+            Assert.True(created.Succeeded, created.Message);
+            token = created.Token!;
+            registrationId = created.RegistrationId!.Value;
+        }
+
+        var tenantId = Guid.NewGuid();
+        _host.Tenants.CreateTenantDatabase(tenantId);
+        await using (var tenantDb = await _host.Tenants.CreateAsync(tenantId, ct))
+            await TenantOperationalModes.EnsureNewTenantStartsInSetupAsync(tenantDb, DateTime.UtcNow, ct);
+        using (var db = _host.Central.CreateContext())
+        {
+            db.Tenants.Add(new Tenant
+            {
+                Id = tenantId,
+                Name = "Pilot Burger",
+                Slug = "pilot-burger",
+                PrimaryDomain = "pilot-burger." + ApplicationDomain,
+                DatabaseName = "Wasla_PilotBurger_" + tenantId.ToString("N")[..12],
+                EncryptedConnectionString = "not-used",
+                IsActive = true
+            });
+            var registration = db.PendingRegistrations.Single(r => r.Id == registrationId);
+            registration.Status = Wasla.Domain.Enums.PendingRegistrationStatus.Provisioned;
+            registration.TenantId = tenantId;
+            await db.SaveChangesAsync(ct);
+        }
+
+        return token;
     }
 
     private const string NextButton = "document.querySelector('#signupStep-restaurant [data-su-next]')";

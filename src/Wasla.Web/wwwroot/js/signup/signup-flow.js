@@ -409,7 +409,8 @@
         if (!panel) {
             return;
         }
-        var verified = ownerPhoneStillVerified();
+        // A pilot form has no phone step: the owner step only continues to the review.
+        var verified = Draft.isPilot(draft) || ownerPhoneStillVerified();
         var next = panel.querySelector("[data-su-next]");
         if (next) {
             var label = verified ? messages.ownerContinue : messages.ownerSendCode;
@@ -1155,7 +1156,8 @@
         }
     }
 
-    var addressCheck = window.WaslaSignupAddressCheck && slugInput
+    // A pilot's address is fixed by its invitation (the field is read-only), so it is never checked or changed here.
+    var addressCheck = window.WaslaSignupAddressCheck && slugInput && !slugInput.readOnly
         ? window.WaslaSignupAddressCheck.create({
             check: function (slug, signal) {
                 return api.checkAddress(slug, signal).then(function (result) {

@@ -1,4 +1,4 @@
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Wasla.Application.Abstractions.Onboarding.PendingRegistrations;
@@ -33,6 +33,7 @@ public sealed class RegistrationDraftService : IRegistrationDraftService
     private readonly ISignupReferenceDataService _referenceData;
     private readonly PendingRegistrationService _registrations;
     private readonly ISmsSender _sms;
+    private readonly PilotInvitationCompletion _pilot;
     private readonly SignupOptions _options;
     private readonly TimeProvider _time;
     private readonly ILogger<RegistrationDraftService> _logger;
@@ -43,6 +44,7 @@ public sealed class RegistrationDraftService : IRegistrationDraftService
         ISignupReferenceDataService referenceData,
         PendingRegistrationService registrations,
         ISmsSender sms,
+        PilotInvitationCompletion pilot,
         IOptions<SignupOptions> options,
         TimeProvider time,
         ILogger<RegistrationDraftService> logger)
@@ -52,6 +54,7 @@ public sealed class RegistrationDraftService : IRegistrationDraftService
         _referenceData = referenceData;
         _registrations = registrations;
         _sms = sms;
+        _pilot = pilot;
         _options = options.Value;
         _time = time;
         _logger = logger;
@@ -66,16 +69,20 @@ public sealed class RegistrationDraftService : IRegistrationDraftService
         return draft is null ? null : await ViewAsync(draft, now, ct);
     }
 
-    public Task<RegistrationDraftSaveResult> SavePlanAsync(Guid? draftId, RegistrationPlanInput input, CancellationToken ct)
+    public async Task<RegistrationDraftSaveResult> SavePlanAsync(Guid? draftId, RegistrationPlanInput input, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(input);
+        // A pilot draft has no plan step: its plan comes from the invitation and is never chosen by a request.
+        if (draftId is { } id && await _central.RegistrationDrafts.AsNoTracking().AnyAsync(d => d.Id == id && d.PilotInvitationId != null, ct))
+            return RegistrationDraftSaveResult.Failed(SignupErrorCodes.DraftInvalidRequest);
+
         var request = Empty() with
         {
             PlanCode = input.PlanCode?.Trim() ?? string.Empty,
             BillingPeriod = input.BillingPeriod?.Trim() ?? string.Empty
         };
 
-        return SaveAsync(draftId, ct, async (_, _) =>
+        return await SaveAsync(draftId, ct, async (_, _) =>
         {
             var result = await PendingRegistrationRules
                 .ForSection(RegistrationDraftSection.Plan, _planCatalog, _referenceData)
@@ -95,15 +102,19 @@ public sealed class RegistrationDraftService : IRegistrationDraftService
         ArgumentNullException.ThrowIfNull(input);
         PendingRegistrationRequest request = Empty();
 
-        return SaveAsync(draftId, ct, async (_, _) =>
+        return SaveAsync(draftId, ct, async (draft, _) =>
         {
             request = await RestaurantRequestAsync(input, ct);
+            // A pilot draft's panel address is the invitation's, whatever the request says; its tenant already holds it.
+            var pilotSlug = draft?.PilotInvitationId is { } invitationId ? await PilotSlugAsync(invitationId, ct) : null;
+            if (pilotSlug is not null)
+                request = request with { Slug = pilotSlug };
             var result = await PendingRegistrationRules
                 .ForSection(RegistrationDraftSection.Restaurant, _planCatalog, _referenceData)
                 .ValidateAsync(request, ct);
             var errors = RegistrationDraftRecords.FieldErrors(result, RegistrationDraftSection.Restaurant);
             // Advisory, like the old form: a taken or reserved address is refused here and checked again at submit.
-            if (!errors.Any(e => e.Field == "slug") && !await _registrations.IsSlugAvailableAsync(request.Slug, ct))
+            if (pilotSlug is null && !errors.Any(e => e.Field == "slug") && !await _registrations.IsSlugAvailableAsync(request.Slug, ct))
                 errors.Add(new RegistrationDraftFieldError(RegistrationDraftSection.Restaurant, "slug", SignupErrorCodes.SlugUnavailable));
             return errors;
         }, (draft, now) =>
@@ -195,6 +206,8 @@ public sealed class RegistrationDraftService : IRegistrationDraftService
             var draft = await RegistrationDraftRecords.LoadLiveAsync(_central, draftId, now, tracking: false, ct);
             if (draft is null)
                 return RegistrationDraftSubmitResult.Failed(SignupErrorCodes.DraftMissing);
+            if (draft.PilotInvitationId is not null)
+                return await _pilot.CompleteAsync(draftId, emailLanguage, ct);
             if (draft.PendingRegistrationId is { } existing)
                 return RegistrationDraftSubmitResult.Submitted(existing, alreadySubmitted: true);
 
@@ -250,37 +263,7 @@ public sealed class RegistrationDraftService : IRegistrationDraftService
 
             var registrationId = created.RegistrationId!.Value;
             // The registration now holds what it needs; the draft keeps no personal data, only its link.
-            await _central.RegistrationDrafts
-                .Where(d => d.Id == draftId)
-                .ExecuteUpdateAsync(s => s
-                    .SetProperty(d => d.PendingRegistrationId, registrationId)
-                    .SetProperty(d => d.BusinessName, (string?)null)
-                    .SetProperty(d => d.BusinessTypeCodes, (string?)null)
-                    .SetProperty(d => d.BusinessPhone, (string?)null)
-                    .SetProperty(d => d.BusinessEmail, (string?)null)
-                    .SetProperty(d => d.Slug, (string?)null)
-                    .SetProperty(d => d.City, (string?)null)
-                    .SetProperty(d => d.District, (string?)null)
-                    .SetProperty(d => d.Neighborhood, (string?)null)
-                    .SetProperty(d => d.StreetAddress, (string?)null)
-                    .SetProperty(d => d.BuildingNumber, (string?)null)
-                    .SetProperty(d => d.Floor, (string?)null)
-                    .SetProperty(d => d.DoorNumber, (string?)null)
-                    .SetProperty(d => d.AddressNote, (string?)null)
-                    .SetProperty(d => d.PostalCode, (string?)null)
-                    .SetProperty(d => d.LocationUrl, (string?)null)
-                    .SetProperty(d => d.CityId, (int?)null)
-                    .SetProperty(d => d.DistrictId, (int?)null)
-                    .SetProperty(d => d.NeighborhoodId, (int?)null)
-                    .SetProperty(d => d.StreetId, (int?)null)
-                    .SetProperty(d => d.OwnerFullName, (string?)null)
-                    .SetProperty(d => d.OwnerEmail, (string?)null)
-                    .SetProperty(d => d.OwnerMobilePhone, (string?)null)
-                    .SetProperty(d => d.PasswordHash, (string?)null)
-                    .SetProperty(d => d.PhoneVerifiedNumber, (string?)null), ct);
-            await _central.RegistrationPhoneVerifications
-                .Where(r => r.DraftId == draftId)
-                .ExecuteDeleteAsync(ct);
+            await RegistrationDraftRecords.CompleteSubmitAsync(_central, draftId, registrationId, ct);
 
             await transaction.CommitAsync(ct);
             _central.ChangeTracker.Clear();
@@ -386,10 +369,27 @@ public sealed class RegistrationDraftService : IRegistrationDraftService
         var row = draft.OwnerMobilePhone is null
             ? null
             : await RegistrationDraftRecords.LoadVerificationAsync(_central, draft.Id, draft.OwnerMobilePhone, tracking: false, ct);
-        return RegistrationDraftRecords.View(
+        var view = RegistrationDraftRecords.View(
             draft,
             RegistrationDraftRecords.Status(draft, row, _options, _sms.IsAvailable, now));
+        if (draft.PilotInvitationId is not { } invitationId)
+            return view;
+
+        var address = await (
+                from invitation in _central.PilotInvitations.AsNoTracking()
+                join registration in _central.PendingRegistrations.AsNoTracking() on invitation.PendingRegistrationId equals registration.Id
+                where invitation.Id == invitationId
+                select new { registration.Slug, registration.PrimaryDomain })
+            .FirstAsync(ct);
+        return view with { Pilot = RegistrationDraftRecords.Pilot(draft, invitationId, address.Slug, address.PrimaryDomain) };
     }
+
+    private Task<string?> PilotSlugAsync(Guid invitationId, CancellationToken ct) => (
+            from invitation in _central.PilotInvitations.AsNoTracking()
+            join registration in _central.PendingRegistrations.AsNoTracking() on invitation.PendingRegistrationId equals registration.Id
+            where invitation.Id == invitationId
+            select registration.Slug)
+        .FirstOrDefaultAsync(ct);
 
     /// <summary>The restaurant input as a registration request, with Türkiye address names resolved from their ids.</summary>
     private async Task<PendingRegistrationRequest> RestaurantRequestAsync(RegistrationRestaurantInput input, CancellationToken ct)

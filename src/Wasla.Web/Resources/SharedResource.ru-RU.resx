@@ -6460,4 +6460,19 @@
   <data name="Settings.Password.Changed" xml:space="preserve">
     <value>Пароль изменен. Войдите с новым паролем.</value>
   </data>
+  <data name="Signup.Invitation.Invalid" xml:space="preserve"><value>Эта ссылка-приглашение недействительна. Убедитесь, что скопировали ссылку полностью.</value></data>
+  <data name="Signup.Invitation.Expired" xml:space="preserve"><value>Срок действия этой ссылки-приглашения истёк.</value></data>
+  <data name="Signup.Invitation.Used" xml:space="preserve"><value>Эта ссылка-приглашение уже использована. Если вы создали аккаунт, войдите в свою панель.</value></data>
+  <data name="Signup.Invitation.NotReady" xml:space="preserve"><value>Панель вашего ресторана ещё не готова. Попробуйте немного позже.</value></data>
+  <data name="Signup.Invitation.UnavailableTitle" xml:space="preserve"><value>Не удалось открыть ссылку-приглашение</value></data>
+  <data name="Signup.Invitation.UnavailableHelp" xml:space="preserve"><value>Свяжитесь с командой Wasla, чтобы получить новую ссылку-приглашение.</value></data>
+  <data name="Signup.Pilot.NoticeTitle" xml:space="preserve"><value>Бесплатное пилотное приглашение в Wasla Orders</value></data>
+  <data name="Signup.Pilot.NoticeBody" xml:space="preserve"><value>Эта форма открывает вашу панель {0}. Оплата не взимается, SMS-подтверждение не требуется.</value></data>
+  <data name="Signup.Pilot.SlugFixed" xml:space="preserve"><value>Этот адрес закреплён за вашим приглашением и не может быть изменён.</value></data>
+  <data name="Signup.Pilot.PlanValue" xml:space="preserve"><value>Бесплатный пилот</value></data>
+  <data name="Signup.Pilot.PhoneNote" xml:space="preserve"><value>Номер мобильного телефона сохраняется без SMS-подтверждения.</value></data>
+  <data name="Signup.Pilot.CardTitle" xml:space="preserve"><value>Бесплатный пилот</value></data>
+  <data name="Signup.Pilot.CardBody" xml:space="preserve"><value>Оплата не взимается. После завершения регистрации ваш аккаунт откроется, и вы сразу перейдёте в панель.</value></data>
+  <data name="Signup.Pilot.Submit" xml:space="preserve"><value>Завершить регистрацию и перейти в панель</value></data>
+  <data name="Admin.PendingReg.Status.PilotInvited" xml:space="preserve"><value>Пилотное приглашение</value></data>
 </root>

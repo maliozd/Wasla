@@ -6034,4 +6034,19 @@
   <data name="Settings.Password.Changed" xml:space="preserve">
     <value>تم تغيير كلمة المرور. سجّل الدخول بكلمة المرور الجديدة.</value>
   </data>
+  <data name="Signup.Invitation.Invalid" xml:space="preserve"><value>رابط الدعوة هذا غير صالح. تأكد من نسخ الرابط كاملاً.</value></data>
+  <data name="Signup.Invitation.Expired" xml:space="preserve"><value>انتهت صلاحية رابط الدعوة هذا.</value></data>
+  <data name="Signup.Invitation.Used" xml:space="preserve"><value>تم استخدام رابط الدعوة هذا من قبل. إذا كنت قد أنشأت حسابك، يمكنك تسجيل الدخول إلى لوحتك.</value></data>
+  <data name="Signup.Invitation.NotReady" xml:space="preserve"><value>لوحة مطعمك ليست جاهزة بعد. يرجى المحاولة مرة أخرى بعد قليل.</value></data>
+  <data name="Signup.Invitation.UnavailableTitle" xml:space="preserve"><value>تعذّر فتح رابط الدعوة</value></data>
+  <data name="Signup.Invitation.UnavailableHelp" xml:space="preserve"><value>تواصل مع فريق Wasla للحصول على رابط دعوة جديد.</value></data>
+  <data name="Signup.Pilot.NoticeTitle" xml:space="preserve"><value>دعوة إلى البرنامج التجريبي المجاني لـ Wasla Orders</value></data>
+  <data name="Signup.Pilot.NoticeBody" xml:space="preserve"><value>يفتح هذا النموذج لوحتك {0}. لا يتم تحصيل أي دفعة ولا يلزم التحقق عبر الرسائل القصيرة.</value></data>
+  <data name="Signup.Pilot.SlugFixed" xml:space="preserve"><value>هذا العنوان محجوز لدعوتك ولا يمكن تغييره.</value></data>
+  <data name="Signup.Pilot.PlanValue" xml:space="preserve"><value>برنامج تجريبي مجاني</value></data>
+  <data name="Signup.Pilot.PhoneNote" xml:space="preserve"><value>يُحفظ رقم هاتفك المحمول دون التحقق منه عبر الرسائل القصيرة.</value></data>
+  <data name="Signup.Pilot.CardTitle" xml:space="preserve"><value>برنامج تجريبي مجاني</value></data>
+  <data name="Signup.Pilot.CardBody" xml:space="preserve"><value>لا يتم تحصيل أي دفعة. عند إكمال التسجيل يُفتح حسابك وتنتقل مباشرة إلى لوحتك.</value></data>
+  <data name="Signup.Pilot.Submit" xml:space="preserve"><value>إكمال التسجيل والانتقال إلى اللوحة</value></data>
+  <data name="Admin.PendingReg.Status.PilotInvited" xml:space="preserve"><value>دعوة تجريبية</value></data>
 </root>

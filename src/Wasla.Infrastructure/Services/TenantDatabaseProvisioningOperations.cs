@@ -1,4 +1,4 @@
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Wasla.Domain.Entities.Central;
 using Wasla.Domain.Entities.TenantDb;
@@ -19,6 +19,7 @@ public interface ITenantDatabaseProvisioningOperations
         string server,
         string sqlAuth,
         string databaseName,
+        bool createOwner,
         CancellationToken ct);
 }
 
@@ -37,6 +38,7 @@ public sealed class SqlServerTenantDatabaseProvisioningOperations : ITenantDatab
         string server,
         string sqlAuth,
         string databaseName,
+        bool createOwner,
         CancellationToken ct)
     {
         // Never adopts a database it did not create for this registration (WAS-93).
@@ -64,7 +66,8 @@ public sealed class SqlServerTenantDatabaseProvisioningOperations : ITenantDatab
         await using (var tenantDb = new TenantDbContext(tenantOptions))
         {
             var ownerEmail = registration.OwnerEmail.Trim();
-            var ownerExists = await tenantDb.AppUsers
+            // A free pilot's database gets no owner here: the invited owner's completed form activates it.
+            var ownerExists = !createOwner || await tenantDb.AppUsers
                 .AnyAsync(u => u.Email == ownerEmail, ct)
                 .ConfigureAwait(false);
             if (!ownerExists)
