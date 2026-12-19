@@ -184,6 +184,98 @@ public sealed class OrderSettingsBrowserTests
         Assert.Null(host.ServerErrors);
     }
 
+    // Holds the page's first read of the order settings: the server answers at once, but the page receives the answer
+    // only when the test calls window.__firstRead.release(). applied turns true once the page has handled it.
+    private const string HoldFirstOrderSettingsRead = """
+        window.__firstRead = { arrived: false, applied: false, release: null };
+        const fetchBeforeHold = window.fetch;
+        let firstReadHeld = false;
+        window.fetch = (url, options) => {
+          const isRead = String((url && url.url) || url).endsWith('/orders/order-settings') && !(options && options.method && options.method !== 'GET');
+          if (!isRead || firstReadHeld) return fetchBeforeHold(url, options);
+          firstReadHeld = true;
+          const answer = fetchBeforeHold(url, options).then(resp => { window.__firstRead.arrived = true; return resp; });
+          return new Promise((resolve, reject) => {
+            window.__firstRead.release = () => answer.then(resp => {
+              const json = resp.json.bind(resp);
+              // The page applies the answer right after json() resolves; the timer runs only after that.
+              resp.json = () => json().then(data => { setTimeout(() => { window.__firstRead.applied = true; }, 0); return data; });
+              resolve(resp);
+            }, reject);
+          });
+        };
+        """;
+
+    [Fact]
+    public async Task TheFirstRead_AnsweringAfterAutoApproveIsSaved_DoesNotTurnTheSwitchBack()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var host = await TenantVisualWebHost.StartAsync();
+        await using var browser = await OpenAsync(host, "tr-TR", 1440, 980, "light", ct, holdFirstRead: true);
+
+        // The first read has its answer, Auto Approve off, but the page does not have it yet.
+        Assert.True(await browser.WaitForAsync("window.__firstRead.arrived && !window.__firstRead.applied", Wait, ct),
+            $"The page did not read its order settings. {host.ServerErrors}");
+
+        await ClickAsync(browser, "#autoApproveToggle", ct);
+        Assert.True(await browser.WaitForAsync("document.querySelector('#autoApproveToggle').closest('[data-settings-row]').querySelector('[data-settings-feedback]').dataset.state === 'saved'", Wait, ct),
+            $"The row did not report the save. {host.ServerErrors}");
+
+        // The older answer reaches the page only now.
+        await browser.EvaluateAsync<bool>("(() => { window.__firstRead.release(); return true; })()", ct);
+        Assert.True(await browser.WaitForAsync("window.__firstRead.applied", Wait, ct), "The page did not receive the held read.");
+
+        var state = await browser.EvaluateAsync<JsonElement>("""
+            (async () => {
+              const saved = await fetch('/orders/order-settings').then(r => r.json());
+              const sw = document.getElementById('autoApproveToggle');
+              const visible = [...sw.parentElement.querySelectorAll('.wasla-settings-switch__state')].filter(e => getComputedStyle(e).display !== 'none').map(e => e.textContent);
+              return { saved: saved.autoApproveNewOrders, checked: sw.checked, visible, posts: window.__posts };
+            })()
+            """, ct);
+        Assert.True(state.GetProperty("saved").GetBoolean());
+        Assert.True(state.GetProperty("checked").GetBoolean(), "The older read turned the switch back off.");
+        Assert.Equal($"[\"{Resource("tr-TR", "Settings.Active")}\"]", state.GetProperty("visible").GetRawText());
+        Assert.Equal("[\"/orders/order-settings\"]", state.GetProperty("posts").GetRawText());
+        Assert.Null(host.ServerErrors);
+    }
+
+    [Fact]
+    public async Task ASaveThatFails_WhileTheFirstReadIsHeld_ShowsWhatIsSaved()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        // Auto Approve is on; the page's defaults say off, so a screen left on the defaults would show the wrong state.
+        await using var host = await TenantVisualWebHost.StartAsync(seed: (db, _) => db.Set<TenantOperationalSettings>().Single().AutoApproveNewOrders = true);
+        await using var browser = await OpenAsync(host, "tr-TR", 1440, 980, "light", ct, holdFirstRead: true);
+        Assert.True(await browser.WaitForAsync("window.__firstRead.arrived && !window.__firstRead.applied", Wait, ct),
+            $"The page did not read its order settings. {host.ServerErrors}");
+
+        // The save is refused before it reaches the server.
+        await browser.EvaluateAsync<bool>("""
+            (() => {
+              const fetchBeforeRefusal = window.fetch;
+              window.__reads = 0;
+              window.fetch = (url, options) => {
+                if (options && options.method === 'POST') return Promise.resolve(new Response('{}', { status: 500, headers: { 'Content-Type': 'application/json' } }));
+                if (String((url && url.url) || url).endsWith('/orders/order-settings')) window.__reads++;
+                return fetchBeforeRefusal(url, options);
+              };
+              return true;
+            })()
+            """, ct);
+        await ClickAsync(browser, "#autoApproveToggle", ct);
+        Assert.True(await browser.WaitForAsync("document.querySelector('#autoApproveToggle').closest('[data-settings-row]').querySelector('[data-settings-feedback]').dataset.state === 'failed'", Wait, ct),
+            "The row did not report the failed save.");
+
+        // The page reads again and shows the saved state; the held read, released last, changes nothing.
+        Assert.True(await browser.WaitForAsync("window.__reads === 1 && document.getElementById('autoApproveToggle').checked", Wait, ct),
+            "The page did not show the saved state after the failed save.");
+        await browser.EvaluateAsync<bool>("(() => { window.__firstRead.release(); return true; })()", ct);
+        Assert.True(await browser.WaitForAsync("window.__firstRead.applied", Wait, ct), "The page did not receive the held read.");
+        Assert.True(await browser.EvaluateAsync<bool>("document.getElementById('autoApproveToggle').checked", ct));
+        Assert.Null(host.ServerErrors);
+    }
+
     [Fact]
     public async Task TheManagerStates_SyncOffAndSetup_ShowTheNoticeAndTheNotes_WithoutTheReceiptLink()
     {
@@ -271,7 +363,8 @@ public sealed class OrderSettingsBrowserTests
     }
 
     private static async Task<HeadlessChromium> OpenAsync(
-        TenantVisualWebHost host, string culture, int width, int height, string theme, CancellationToken ct, string? signInAs = null)
+        TenantVisualWebHost host, string culture, int width, int height, string theme, CancellationToken ct, string? signInAs = null,
+        bool holdFirstRead = false)
     {
         var browser = await host.BrowserAsync(culture, width, height, mobile: width < 992, ct, signInAs);
         if (browser is null)
@@ -282,6 +375,8 @@ public sealed class OrderSettingsBrowserTests
             await started.NavigateAsync(new Uri(host.BaseAddress, "/css/site.css"), ct);
             await started.EvaluateAsync<bool>($"(() => {{ localStorage.clear(); localStorage.setItem('{TenantThemeKey}', '{theme}'); return true; }})()", ct);
             await started.AddScriptBeforePageScriptsAsync(Recorder, ct);
+            if (holdFirstRead)
+                await started.AddScriptBeforePageScriptsAsync(HoldFirstOrderSettingsRead, ct);
         });
 
         try

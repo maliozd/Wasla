@@ -16,6 +16,11 @@
     receiptPrintCopyCount: 1
   };
 
+  // Saves started on this page. A read that began before a save can answer after it with the older values.
+  let savesStarted = 0;
+  // Whether the screen holds an answer from the server yet (a read or a save).
+  let serverAnswered = false;
+
   function getToken() {
     const f = document.getElementById("orderSettingsForm");
     if (!f) return null;
@@ -130,11 +135,15 @@
   }
 
   async function loadCurrent() {
+    const savesBefore = savesStarted;
     try {
       const url = O.opts.orderSettingsUrl || "/orders/order-settings";
       const resp = await fetch(url, { headers: { "X-Requested-With": "XMLHttpRequest" } });
       if (!resp.ok) throw new Error("HTTP " + resp.status);
       const data = await resp.json();
+      // A save started meanwhile: its own answer is newer, so this read leaves the screen alone.
+      if (savesStarted !== savesBefore) return;
+      serverAnswered = true;
       setUi(data);
     } catch (e) {
       if (O.isDebugEnabled()) O.debugWarn("Order settings loadCurrent failed", e);
@@ -180,6 +189,7 @@
     }
 
     const data = await resp.json();
+    serverAnswered = true;
     setUi(data);
   }
 
@@ -207,6 +217,7 @@
       const next = readUi();
       setUi(next);
       saving = true;
+      savesStarted++;
       setControlsDisabled(true);
       feedback(control, "saving");
 
@@ -216,6 +227,8 @@
         if (O.isDebugEnabled()) O.debugWarn("Order settings update failed", e);
         setUi(previous);
         feedback(control, "failed", e && e.message ? e.message : O.getMessage("orderSettingsUpdateFailed"));
+        // The page read was set aside for this save; read again so the screen shows what is saved.
+        if (!serverAnswered) loadCurrent();
       }).finally(function () {
         saving = false;
         setControlsDisabled(false);
