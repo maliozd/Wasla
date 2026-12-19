@@ -6049,4 +6049,46 @@
   <data name="Signup.Pilot.CardBody" xml:space="preserve"><value>لا يتم تحصيل أي دفعة. عند إكمال التسجيل يُفتح حسابك وتنتقل مباشرة إلى لوحتك.</value></data>
   <data name="Signup.Pilot.Submit" xml:space="preserve"><value>إكمال التسجيل والانتقال إلى اللوحة</value></data>
   <data name="Admin.PendingReg.Status.PilotInvited" xml:space="preserve"><value>دعوة تجريبية</value></data>
+  <data name="PilotInvite.Welcome.MetaTitle" xml:space="preserve">
+    <value>دعوتك التجريبية · Wasla</value>
+  </data>
+  <data name="PilotInvite.Welcome.MetaDescription" xml:space="preserve">
+    <value>افتح دعوتك لتجربة Wasla Orders.</value>
+  </data>
+  <data name="PilotInvite.Welcome.TitleLead" xml:space="preserve">
+    <value>{0}، مطبخك</value>
+  </data>
+  <data name="PilotInvite.Welcome.TitleAccent" xml:space="preserve">
+    <value>جاهز.</value>
+  </data>
+  <data name="PilotInvite.Welcome.Lead" xml:space="preserve">
+    <value>أنت مدعو إلى تجربة Wasla Orders. لنراجع بعض المعلومات معًا لتُفتح لوحتك فورًا.</value>
+  </data>
+  <data name="PilotInvite.Welcome.Open" xml:space="preserve">
+    <value>افتح الدعوة</value>
+  </data>
+  <data name="PilotInvite.Welcome.PanelAddress" xml:space="preserve">
+    <value>عنوان لوحتك</value>
+  </data>
+  <data name="PilotInvite.Welcome.TicketLabel" xml:space="preserve">
+    <value>ملخص الدعوة</value>
+  </data>
+  <data name="PilotInvite.Welcome.Ticket.Title" xml:space="preserve">
+    <value>دعوة تجريبية</value>
+  </data>
+  <data name="PilotInvite.Welcome.Ticket.Restaurant" xml:space="preserve">
+    <value>المطعم</value>
+  </data>
+  <data name="PilotInvite.Welcome.Ticket.Location" xml:space="preserve">
+    <value>الموقع</value>
+  </data>
+  <data name="PilotInvite.Welcome.Ticket.Contact" xml:space="preserve">
+    <value>المسؤول</value>
+  </data>
+  <data name="PilotInvite.Welcome.Ticket.Plan" xml:space="preserve">
+    <value>الخطة</value>
+  </data>
+  <data name="PilotInvite.Welcome.Ticket.PlanValue" xml:space="preserve">
+    <value>{0} · تجريبي</value>
+  </data>
 </root>

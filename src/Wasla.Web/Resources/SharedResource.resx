@@ -3689,4 +3689,46 @@
   <data name="Signup.Pilot.CardBody" xml:space="preserve"><value>Ödeme alınmaz. Kaydı tamamladığınızda hesabınız açılır ve doğrudan panelinize geçersiniz.</value></data>
   <data name="Signup.Pilot.Submit" xml:space="preserve"><value>Kaydı tamamla ve panele geç</value></data>
   <data name="Admin.PendingReg.Status.PilotInvited" xml:space="preserve"><value>Pilot daveti</value></data>
+  <data name="PilotInvite.Welcome.MetaTitle" xml:space="preserve">
+    <value>Pilot davetiniz · Wasla</value>
+  </data>
+  <data name="PilotInvite.Welcome.MetaDescription" xml:space="preserve">
+    <value>Wasla Orders pilot davetinizi açın.</value>
+  </data>
+  <data name="PilotInvite.Welcome.TitleLead" xml:space="preserve">
+    <value>{0}, mutfağınız</value>
+  </data>
+  <data name="PilotInvite.Welcome.TitleAccent" xml:space="preserve">
+    <value>hazır.</value>
+  </data>
+  <data name="PilotInvite.Welcome.Lead" xml:space="preserve">
+    <value>Wasla Orders pilotuna davetlisiniz. Birkaç bilgiyi birlikte kontrol edelim, paneliniz hemen açılsın.</value>
+  </data>
+  <data name="PilotInvite.Welcome.Open" xml:space="preserve">
+    <value>Daveti aç</value>
+  </data>
+  <data name="PilotInvite.Welcome.PanelAddress" xml:space="preserve">
+    <value>Panel adresiniz</value>
+  </data>
+  <data name="PilotInvite.Welcome.TicketLabel" xml:space="preserve">
+    <value>Davet özeti</value>
+  </data>
+  <data name="PilotInvite.Welcome.Ticket.Title" xml:space="preserve">
+    <value>Pilot daveti</value>
+  </data>
+  <data name="PilotInvite.Welcome.Ticket.Restaurant" xml:space="preserve">
+    <value>Restoran</value>
+  </data>
+  <data name="PilotInvite.Welcome.Ticket.Location" xml:space="preserve">
+    <value>Konum</value>
+  </data>
+  <data name="PilotInvite.Welcome.Ticket.Contact" xml:space="preserve">
+    <value>Yetkili</value>
+  </data>
+  <data name="PilotInvite.Welcome.Ticket.Plan" xml:space="preserve">
+    <value>Plan</value>
+  </data>
+  <data name="PilotInvite.Welcome.Ticket.PlanValue" xml:space="preserve">
+    <value>{0} · pilot</value>
+  </data>
 </root>
