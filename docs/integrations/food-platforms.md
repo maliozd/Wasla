@@ -431,6 +431,10 @@ Malformed pagination, “more pages at cap” or a persistent HTTP 429 fails tha
 
 Trendyol GO package requests share one process-wide limit of 40 requests per rolling 10 seconds across all tenants (`TrendyolRequestRateLimiter`, a singleton). A 429 is retried on the same page after `Retry-After` (at most 60 seconds, 10 seconds without one), at most twice. See [Trendyol GO request limiter](../orders/synchronization.md#trendyol-go-request-limiter), [HTTP 429](../orders/synchronization.md#http-429) and [Capacity model](../orders/synchronization.md#capacity-model).
 
+### Trendyol GO customer address
+
+Wasla builds the order customer's address from the package's `address1`, `neighborhood` and `city`. Trendyol GO writes placeholder texts into the address fields when it has no delivery address to show: "TGO Yemek" for Model 2 sellers (`deliveryType` `GO`, the platform's courier), "Uber Eats Trendyol Go - Yemek" for an in-store pickup (`storePickupSelected`), and the earlier "Trendyol Yemek". A placeholder in `address1` leaves the address empty; a placeholder in another part is left out and the real parts stay. Matching ignores case and surrounding spaces (WAS-313, `TrendyolGoPackageContractTests`). An empty address shows no address on the order detail and prints no address line on the receipt. A stored order changes only when a sync fetches it again. Pickup orders themselves are not identified yet: Wasla reads neither `storePickupSelected` nor `deliveryType`.
+
 ## Webhooks
 
 Polling is the ingestion path for every connection. Wasla has no general or production webhook ingestion for any platform; the only receiver is the stage pilot below, off by default and limited to one configured connection. The WAS-17 decision record, [provider-webhooks.md](provider-webhooks.md), holds the evidence:
