@@ -1063,6 +1063,32 @@ public sealed class SignupFlowBrowserTests : IAsyncLifetime
         Assert.Equal("restaurant", await CurrentAsync(browser, ct));
     }
 
+    // The optional business email is checked in the browser only when it has a value: a malformed one stops the
+    // restaurant step at the field with the localized message, a well-formed one lets it continue, and neither throws.
+    [Fact]
+    public async Task ABusinessEmail_IsCheckedInTheBrowser_AMalformedOneStopsTheStep_AndAWellFormedOneContinues()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var browser = await BrowserAsync("tr-TR", 1440, 900, mobile: false, ct);
+        var applicant = Applicant.New();
+        await OpenAsync(browser, "/signup?plan=Pro", ct);
+        await Js(browser, "window.__pageErrors = []; window.addEventListener('error', e => window.__pageErrors.push(String(e.message)))", ct);
+        await ContinueAsync(browser, "restaurant", ct);
+        await FillRestaurantAsync(browser, applicant, ct);
+
+        await Js(browser, "__su.set('signupBusinessEmail', 'not-an-email')", ct);
+        await Js(browser, "document.querySelector('[data-su-step]:not([hidden]) [data-su-next]').click()", ct);
+        var invalidText = Text("Validation.EmailInvalid", "tr-TR");
+        await WaitForAsync(browser, $"(document.getElementById('signupBusinessEmail-error').textContent || '').includes({JsonSerializer.Serialize(invalidText)})", ct);
+        Assert.Equal("restaurant", await CurrentAsync(browser, ct));
+        Assert.Equal("true", await browser.EvaluateAsync<string>("document.getElementById('signupBusinessEmail').getAttribute('aria-invalid')", ct));
+
+        await Js(browser, "__su.set('signupBusinessEmail', 'info@restaurant.example')", ct);
+        await ContinueAsync(browser, "owner", ct);
+
+        Assert.Equal("[]", await browser.EvaluateAsync<string>("JSON.stringify(window.__pageErrors)", ct));
+    }
+
     // The address fields are searchable lists. Typing filters them the Turkish way; the arrows only move through the list
     // and Enter chooses, while Escape and Tab choose nothing. A city and a district must come from the list. A
     // neighbourhood or street picked from it keeps its catalog id while its name is in the field; typed text keeps none.

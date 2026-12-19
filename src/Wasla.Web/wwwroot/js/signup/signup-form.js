@@ -602,13 +602,13 @@
         }
 
         if (!jQuery.validator.methods.optionalemail) {
-            jQuery.validator.addMethod("optionalemail", function (value) {
+            jQuery.validator.addMethod("optionalemail", function (value, element) {
                 var trimmed = jQuery.trim(value);
                 if (trimmed.length === 0) {
                     return true;
                 }
 
-                return jQuery.validator.methods.email.call(this, trimmed);
+                return jQuery.validator.methods.email.call(this, trimmed, element);
             }, config.emailInvalidText || "");
         }
 
