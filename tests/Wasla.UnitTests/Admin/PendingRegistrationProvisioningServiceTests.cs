@@ -414,6 +414,50 @@ public sealed class PendingRegistrationProvisioningServiceTests : IDisposable
         Assert.Equal(0, await _db.TenantMemberships.AsNoTracking().CountAsync(TestContext.Current.CancellationToken));
     }
 
+    [Fact]
+    public async Task ProvisionAsync_PilotInvited_PreparesTheTenantWithoutOwnerOrPayment()
+    {
+        var reg = SeedRegistration(PendingRegistrationStatus.PilotInvited, "pilot1");
+        // A pilot registration has no owner email, password or business phone until the invited owner completes the form.
+        reg.OwnerEmail = string.Empty;
+        reg.PasswordHash = string.Empty;
+        reg.BusinessPhone = string.Empty;
+        await _db.SaveChangesAsync(TestContext.Current.CancellationToken);
+        var operations = new FakeTenantDatabaseProvisioningOperations();
+        var service = BuildService(operations);
+
+        var result = await service.ProvisionAsync(reg.Id, ct: TestContext.Current.CancellationToken);
+
+        Assert.Equal(ProvisioningOutcome.Success, result.Outcome);
+        Assert.Equal([false], operations.CreateOwnerRequests);
+        _db.ChangeTracker.Clear();
+        var tenant = await _db.Tenants.SingleAsync(t => t.Id == result.TenantId, TestContext.Current.CancellationToken);
+        Assert.NotEqual(TenantBillingPaymentStatus.Paid, tenant.BillingPaymentStatus);
+        Assert.NotEqual(SubscriptionStatus.Trialing, tenant.SubscriptionStatus);
+        var membership = await _db.TenantMemberships.SingleAsync(m => m.TenantId == tenant.Id, TestContext.Current.CancellationToken);
+        Assert.Equal((MembershipStatus.Active, (DateTime?)null), (membership.Status, membership.TrialEndsAt));
+        Assert.Null(membership.OwnerEmail);
+        var stored = await _db.PendingRegistrations.SingleAsync(r => r.Id == reg.Id, TestContext.Current.CancellationToken);
+        Assert.Equal((PendingRegistrationStatus.Provisioned, tenant.Id), (stored.Status, stored.TenantId!.Value));
+        Assert.Empty(await _db.BillingSubscriptions.ToListAsync(TestContext.Current.CancellationToken));
+        Assert.Empty(await _db.BillingPayments.ToListAsync(TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public async Task ProvisionAsync_PaidRegistration_StillCreatesItsOwner()
+    {
+        var reg = SeedRegistration(PendingRegistrationStatus.PaymentSucceeded, "paid1");
+        await _db.SaveChangesAsync(TestContext.Current.CancellationToken);
+        var operations = new FakeTenantDatabaseProvisioningOperations();
+
+        var result = await BuildService(operations).ProvisionAsync(reg.Id, ct: TestContext.Current.CancellationToken);
+
+        Assert.Equal(ProvisioningOutcome.Success, result.Outcome);
+        Assert.Equal([true], operations.CreateOwnerRequests);
+        _db.ChangeTracker.Clear();
+        Assert.Equal(TenantBillingPaymentStatus.Paid, (await _db.Tenants.SingleAsync(TestContext.Current.CancellationToken)).BillingPaymentStatus);
+    }
+
     private PendingRegistrationProvisioningService BuildService(
         FakeTenantDatabaseProvisioningOperations? operations = null,
         FakeSecretManager? secret = null)
@@ -500,6 +544,7 @@ public sealed class PendingRegistrationProvisioningServiceTests : IDisposable
     {
         public int CallCount { get; private set; }
         public int OwnerCreateAttempts { get; private set; }
+        public List<bool> CreateOwnerRequests { get; } = new();
         public List<string> DatabaseNames { get; } = new();
         public Exception? ExceptionToThrow { get; set; }
         public Action? OnProvision { get; set; }
@@ -509,10 +554,12 @@ public sealed class PendingRegistrationProvisioningServiceTests : IDisposable
             string server,
             string sqlAuth,
             string databaseName,
+            bool createOwner,
             CancellationToken ct)
         {
             CallCount++;
             DatabaseNames.Add(databaseName);
+            CreateOwnerRequests.Add(createOwner);
             OnProvision?.Invoke();
 
             if (ExceptionToThrow is not null)

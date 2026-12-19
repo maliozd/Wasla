@@ -2,6 +2,7 @@
 using System.CommandLine.Invocation;
 using Microsoft.Extensions.Hosting;
 using Wasla.Application.Abstractions.Contact;
+using Wasla.Application.Abstractions.Onboarding.PilotInvitations;
 using Wasla.Infrastructure.Services;
 
 namespace Wasla.Cli;
@@ -17,7 +18,7 @@ internal static class CliCommandTree
         // --- provision-signup-request ---
         var provisionSignupRequest = new Command(
             "provision-signup-request",
-            "Provision a paid PendingRegistration into a live tenant (DB + central registry + owner user).");
+            "Provision a paid PendingRegistration into a live tenant (DB + central registry + owner user), or prepare a pilot invitation's tenant without an owner user.");
 
         var optRegistrationId = new Option<Guid>("--registration-id", "PendingRegistration id (GUID)") { IsRequired = true };
         var optPsrDryRun = new Option<bool>("--dry-run", "Validate only; do not create database, tenant, or user");
@@ -42,6 +43,73 @@ internal static class CliCommandTree
                 p.GetValueForOption(optPsrSqlServer),
                 p.GetValueForOption(optPsrSqlAuth) ?? "trusted",
                 context.GetCancellationToken());
+        });
+
+        // --- create-pilot-invitation / renew-pilot-invitation ---
+        var createPilotInvitation = new Command(
+            "create-pilot-invitation",
+            "Create a single-use, time-limited free pilot invitation for one restaurant with a fixed panel address; prints the link once.");
+        var optPiSlug = new Option<string>("--slug", "Fixed panel address label, e.g. hardal-burger") { IsRequired = true };
+        var optPiBusinessName = new Option<string>("--business-name", "Restaurant name to prefill") { IsRequired = true };
+        var optPiOwnerName = new Option<string>("--owner-name", "Owner full name to prefill") { IsRequired = true };
+        var optPiCity = new Option<string>("--city", "City (Türkiye reference catalog name) to prefill") { IsRequired = true };
+        var optPiDistrict = new Option<string>("--district", "District (catalog name in that city) to prefill") { IsRequired = true };
+        var optPiNeighborhood = new Option<string?>("--neighborhood", "Neighbourhood to prefill");
+        var optPiStreet = new Option<string?>("--street-address", "Street address to prefill");
+        var optPiPostalCode = new Option<string?>("--postal-code", "Postal code to prefill");
+        var optPiAddressNote = new Option<string?>("--address-note", "Address note to prefill");
+        var optPiPlan = new Option<string>("--plan", "Plan code recorded for the free pilot: Starter, Pro or ProPlus (no default)") { IsRequired = true };
+        var optPiValidDays = new Option<int>("--valid-days", () => 7, "Days the invitation stays valid (1-30)");
+        foreach (var option in new Option[] { optPiSlug, optPiBusinessName, optPiOwnerName, optPiCity, optPiDistrict, optPiNeighborhood, optPiStreet, optPiPostalCode, optPiAddressNote, optPiPlan, optPiValidDays })
+            createPilotInvitation.AddOption(option);
+        createPilotInvitation.SetHandler(async (InvocationContext context) =>
+        {
+            var p = context.ParseResult;
+            var validDays = p.GetValueForOption(optPiValidDays);
+            if (validDays is < 1 or > 30)
+            {
+                Console.Error.WriteLine("--valid-days must be from 1 to 30.");
+                context.ExitCode = 2;
+                return;
+            }
+
+            context.ExitCode = await CliPilotInvitationCommands.CreateAsync(
+                host,
+                new PilotInvitationRequest(
+                    p.GetValueForOption(optPiSlug)!,
+                    p.GetValueForOption(optPiBusinessName)!,
+                    p.GetValueForOption(optPiOwnerName)!,
+                    p.GetValueForOption(optPiCity)!,
+                    p.GetValueForOption(optPiDistrict)!,
+                    p.GetValueForOption(optPiNeighborhood),
+                    p.GetValueForOption(optPiStreet),
+                    p.GetValueForOption(optPiPostalCode),
+                    p.GetValueForOption(optPiAddressNote),
+                    p.GetValueForOption(optPiPlan)!,
+                    TimeSpan.FromDays(validDays)),
+                context.GetCancellationToken());
+        });
+
+        var renewPilotInvitation = new Command(
+            "renew-pilot-invitation",
+            "Replace the link of a pilot invitation that was not completed and set a new validity; the previous link stops working.");
+        var optRpiRegistrationId = new Option<Guid>("--registration-id", "The pilot registration id (GUID)") { IsRequired = true };
+        var optRpiValidDays = new Option<int>("--valid-days", () => 7, "Days the new link stays valid (1-30)");
+        renewPilotInvitation.AddOption(optRpiRegistrationId);
+        renewPilotInvitation.AddOption(optRpiValidDays);
+        renewPilotInvitation.SetHandler(async (InvocationContext context) =>
+        {
+            var p = context.ParseResult;
+            var validDays = p.GetValueForOption(optRpiValidDays);
+            if (validDays is < 1 or > 30)
+            {
+                Console.Error.WriteLine("--valid-days must be from 1 to 30.");
+                context.ExitCode = 2;
+                return;
+            }
+
+            context.ExitCode = await CliPilotInvitationCommands.RenewAsync(
+                host, p.GetValueForOption(optRpiRegistrationId), validDays, context.GetCancellationToken());
         });
 
         // --- add-tenant ---
@@ -514,6 +582,8 @@ internal static class CliCommandTree
         {
             addTenant,
             provisionSignupRequest,
+            createPilotInvitation,
+            renewPilotInvitation,
             addCentralAdmin,
             resetCentralAdminPassword,
             resetPassword,

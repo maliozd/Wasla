@@ -5740,6 +5740,363 @@
   }
 }
 
+/* ---------- Pilot invitation opening page (Figma "Wasla — Web & App", page "Pilot davet · Hardal Burger açılışı") ----------
+   Full-height ink page drawn over sliding kitchen photos in the coming-soon duotone, with an ink veil so the light text
+   stays at 4.5:1 or more. From 992 px the copy sits on the inline start and the kitchen ticket hangs from its printer
+   slot on the inline end; below it the ticket comes first. The photos are decorative; the ticket's text is content. */
+
+.wm-invite {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  min-block-size: 100svh;
+  overflow: hidden;
+  background: var(--wm-ink);
+  color: var(--wm-on-dark);
+}
+
+.wm-invite-photos {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.wm-invite-photos__track {
+  display: flex;
+  block-size: 100%;
+  transition: transform 1.2s cubic-bezier(0.65, 0, 0.35, 1);
+  will-change: transform;
+}
+
+.wm-invite-photos__slide {
+  flex: 0 0 100%;
+  block-size: 100%;
+}
+
+.wm-invite-photos__slide img {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+  filter: grayscale(1) contrast(1.25) brightness(1.08);
+}
+
+.wm-invite-photos::before,
+.wm-invite-photos::after,
+.wm-invite-photos__lift {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.wm-invite-photos::before {
+  z-index: 1;
+  background: var(--wm-orange);
+  mix-blend-mode: multiply;
+}
+
+.wm-invite-photos__lift {
+  z-index: 2;
+  background: var(--wm-ink);
+  mix-blend-mode: lighten;
+}
+
+.wm-invite-photos::after {
+  z-index: 3;
+  background:
+    linear-gradient(180deg, rgba(34, 29, 25, 0.35) 0%, rgba(34, 29, 25, 0) 30%, rgba(34, 29, 25, 0) 55%, rgba(34, 29, 25, 0.6) 100%),
+    rgba(34, 29, 25, 0.62);
+}
+
+.wm-invite__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 24px var(--wm-gutter);
+}
+
+.wm-invite__brand .wasla-logo--marketing {
+  height: 30px;
+  filter: brightness(0) invert(1);
+}
+
+.wm-invite__lang .wm-lang__toggle {
+  min-height: 38px;
+  border: 1px solid rgba(255, 254, 250, 0.4);
+  border-radius: 999px;
+  background: rgba(34, 29, 25, 0.25);
+  color: var(--wm-on-dark);
+  font-size: 0.875rem;
+}
+
+.wm-invite__lang .wm-lang__toggle:hover {
+  background: rgba(255, 254, 250, 0.1);
+  color: var(--wm-on-dark);
+}
+
+.wm-invite__main {
+  display: grid;
+  align-content: center;
+  gap: 40px;
+  padding: 8px var(--wm-gutter) 40px;
+}
+
+.wm-invite__copy {
+  display: grid;
+  justify-items: start;
+  gap: 20px;
+}
+
+/* Figma: 112 px at 1440 and 52 px at 390. Arabic and Cyrillic fall back to the system font (no glyphs in Bricolage). */
+.wm-invite__title {
+  display: grid;
+  margin: 0;
+  max-inline-size: 11em;
+  font-family: var(--wm-font-display);
+  font-size: clamp(3.25rem, 2.2rem + 4.4vw, 7rem);
+  font-weight: 800;
+  line-height: 0.92;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+
+.wm-invite__title-accent {
+  color: var(--wm-orange);
+}
+
+:lang(ar) .wm-invite__title,
+:lang(ru) .wm-invite__title {
+  font-size: clamp(2.5rem, 1.9rem + 3vw, 5rem);
+  letter-spacing: 0;
+}
+
+.wm-invite__lead {
+  max-inline-size: 32rem;
+  margin: 0;
+  color: #d9d1c6;
+  font-size: clamp(1rem, 0.95rem + 0.3vw, 1.25rem);
+  line-height: 1.5;
+}
+
+.wm-invite__actions {
+  margin-block-start: 12px;
+}
+
+.wm-invite__printer {
+  position: relative;
+  justify-self: center;
+  inline-size: min(100%, 320px);
+}
+
+.wm-invite__slot {
+  position: absolute;
+  inset-inline: -14px;
+  inset-block-start: -6px;
+  z-index: 1;
+  block-size: 12px;
+  border-radius: 6px;
+  background: #3a332e;
+}
+
+.wm-invite__paper {
+  overflow: hidden;
+}
+
+.wm-invite-ticket {
+  padding: 22px 24px 24px;
+  border-radius: 2px;
+  background: var(--wm-canvas);
+  color: var(--wm-text);
+  font-family: var(--wm-font-mono);
+  font-size: 0.8125rem;
+  line-height: 1.6;
+}
+
+.wm-invite-ticket__head {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding-block-end: 12px;
+  border-block-end: 1px dashed var(--wm-border-strong);
+}
+
+.wm-invite-ticket .wm-invite-ticket__logo {
+  height: 28px;
+}
+
+.wm-invite-ticket__kind {
+  margin: 0;
+  color: var(--wm-text-muted);
+  font-size: 0.75rem;
+}
+
+.wm-invite-ticket__rows {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding-block: 12px;
+  border-block-end: 1px dashed var(--wm-border-strong);
+}
+
+.wm-invite-ticket__row {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.wm-invite-ticket__row dt {
+  font-weight: 400;
+}
+
+.wm-invite-ticket__row dd {
+  margin: 0;
+  text-align: end;
+}
+
+.wm-invite-ticket__host {
+  margin: 10px 0 0;
+  color: var(--wm-text-muted);
+  font-size: 0.6875rem;
+  text-align: center;
+}
+
+.wm-invite__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px 24px;
+  margin-inline: var(--wm-gutter);
+  padding-block: 16px 24px;
+  border-block-start: 1px solid rgba(255, 254, 250, 0.14);
+}
+
+.wm-invite__address {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  margin: 0;
+}
+
+.wm-invite__address-label {
+  color: var(--wm-on-dark-muted);
+  font-size: 0.9375rem;
+}
+
+.wm-invite__address-value {
+  font-family: var(--wm-font-mono);
+  font-size: 0.9375rem;
+  font-weight: 500;
+}
+
+.wm-invite__credit {
+  margin: 0;
+  color: var(--wm-on-dark-muted);
+  font-family: var(--wm-font-mono);
+  font-size: 0.6875rem;
+}
+
+@media (min-width: 992px) {
+  .wm-invite__bar {
+    padding-block: 40px 24px;
+  }
+
+  .wm-invite__brand .wasla-logo--marketing {
+    height: 40px;
+  }
+
+  .wm-invite__main {
+    grid-template-columns: minmax(0, 1fr) 320px;
+    align-items: center;
+    gap: 64px;
+    padding-block: 24px 56px;
+  }
+
+  .wm-invite__printer {
+    order: 2;
+    align-self: start;
+    margin-block-start: 24px;
+  }
+}
+
+@media (min-width: 1200px) {
+  .wm-invite__main {
+    gap: 120px;
+    padding-inline-end: calc(var(--wm-gutter) + 80px);
+  }
+}
+
+@media (max-width: 991.98px) {
+  .wm-invite__printer {
+    order: -1;
+    inline-size: min(100%, 280px);
+    margin-block-start: 12px;
+  }
+
+  .wm-invite__actions,
+  .wm-invite__actions .wm-btn {
+    inline-size: 100%;
+  }
+
+  .wm-invite__actions .wm-btn {
+    justify-content: center;
+  }
+}
+
+/* The opening: the heading rises, the ticket prints out of the slot in steps, then the actions and the address appear.
+   It runs once, only while motion is allowed (wasla-invite-welcome.js adds wm-invite--animate). */
+@keyframes wm-invite-rise {
+  from { opacity: 0; transform: translateY(18px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes wm-invite-print {
+  from { transform: translateY(-100%); }
+  to { transform: none; }
+}
+
+.wm-invite--animate .wm-invite__title,
+.wm-invite--animate .wm-invite__lead {
+  animation: wm-invite-rise 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.wm-invite--animate .wm-invite__title { animation-delay: 0.15s; }
+.wm-invite--animate .wm-invite__lead { animation-delay: 0.45s; }
+
+.wm-invite--animate .wm-invite-ticket {
+  animation: wm-invite-print 1.4s steps(14, end) 0.8s both;
+}
+
+.wm-invite--animate .wm-invite__actions,
+.wm-invite--animate .wm-invite__foot {
+  animation: wm-invite-rise 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) 2.2s both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wm-invite-photos__track {
+    transition: none;
+  }
+
+  .wm-invite--animate .wm-invite__title,
+  .wm-invite--animate .wm-invite__lead,
+  .wm-invite--animate .wm-invite-ticket,
+  .wm-invite--animate .wm-invite__actions,
+  .wm-invite--animate .wm-invite__foot {
+    animation: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .wm-invite-photos {
+    display: none;
+  }
+}
+
 /* ---------- Motion ---------- */
 
 @media (prefers-reduced-motion: reduce) {

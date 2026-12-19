@@ -1,0 +1,33 @@
+@model Wasla.Web.Models.Signup.SignupInvitationUnavailableViewModel
+@using Microsoft.Extensions.Localization
+@inject IStringLocalizer<Wasla.Web.SharedResource> L
+@{
+    Layout = "_PublicLayout";
+    ViewData["Title"] = L["Signup.Invitation.UnavailableTitle"];
+}
+@* A pilot invitation link that opens nothing (Figma E1): unknown, expired, used, not prepared yet, or too many attempts.
+   The lead says which. It has no form and creates nothing; the restaurant asks the Wasla team for a new link. *@
+<link rel="stylesheet" href="~/css/wasla-signup.css" asp-append-version="true" />
+<div class="su-shell">
+    <div class="su-container su-invite-unavailable" data-signup-invitation-unavailable="@Model.Code">
+        <h1 class="su-title">@L["Signup.Invitation.UnavailableTitle"]</h1>
+        <p class="su-lead" role="status">@L[Model.Code]</p>
+        @if (!string.IsNullOrWhiteSpace(Model.SupportEmail))
+        {
+            <div class="su-notice">
+                <i class="bi bi-clock" aria-hidden="true"></i>
+                <div>
+                    <strong class="su-notice__title">@L["Signup.Invitation.NewInviteTitle"]</strong>
+                    <p>@Html.Raw(string.Format(System.Net.WebUtility.HtmlEncode(L["Signup.Invitation.NewInviteBody"].Value), $"<bdi>{System.Net.WebUtility.HtmlEncode(Model.SupportEmail)}</bdi>"))</p>
+                </div>
+            </div>
+        }
+        <div class="su-actions">
+            @if (!string.IsNullOrWhiteSpace(Model.SupportEmail))
+            {
+                <a class="su-btn su-btn--primary" href="mailto:@Model.SupportEmail">@L["Signup.Invitation.ContactUs"]</a>
+            }
+            <a class="su-link" href="/">@L["Landing.BackToHome"]</a>
+        </div>
+    </div>
+</div>

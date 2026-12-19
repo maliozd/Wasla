@@ -123,6 +123,12 @@ public sealed class SignupDraftStateResponse
 
     public string? RegistrationUrl { get; init; }
 
+    /// <summary>
+    /// Set for a draft opened from a pilot invitation: its fixed panel address. Such a draft has no plan, phone or
+    /// payment step, and its submit activates the owner account and signs in on that address.
+    /// </summary>
+    public SignupDraftPilotState? Pilot { get; init; }
+
     public SignupDraftPlanState Plan { get; init; } = new();
 
     public SignupDraftRestaurantState Restaurant { get; init; } = new();
@@ -136,6 +142,14 @@ public sealed class SignupDraftStateResponse
 
     /// <summary>The selected plan and period's price in effect; null until the plan section is saved.</summary>
     public SignupDraftPriceResponse? Price { get; init; }
+}
+
+/// <summary>The fixed panel address of a pilot draft.</summary>
+public sealed class SignupDraftPilotState
+{
+    public string Slug { get; init; } = string.Empty;
+
+    public string Domain { get; init; } = string.Empty;
 }
 
 public sealed class SignupDraftPlanState

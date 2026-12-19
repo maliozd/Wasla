@@ -95,7 +95,9 @@ Every command past `help` and `hash-password` stops when `ConnectionStrings:Cent
 | Command | Purpose |
 |---------|---------|
 | `add-tenant` | Create tenant registry row, membership row, tenant database, migrations, first admin. Optional `--business-phone`, `--city`, `--country` feed the dashboard setup checklist. The database name is server-assigned (`Wasla_{SlugLabel}_{random}`), and an existing database is never adopted ([tenancy](../architecture/tenancy.md#tenant-database-identity-was-93)) |
-| `provision-signup-request` | Provision a paid `PendingRegistration` into a live tenant (`--dry-run`, `--force`, SQL options). `--force` only retries a registration marked Provisioned without a tenant row; it never adopts a database without this registration's ownership marker. A second attempt for the same registration while one runs is refused |
+| `provision-signup-request` | Provision a paid `PendingRegistration` into a live tenant (`--dry-run`, `--force`, SQL options). `--force` only retries a registration marked Provisioned without a tenant row; it never adopts a database without this registration's ownership marker. A second attempt for the same registration while one runs is refused. A `PilotInvited` registration ([pilot invitations](#pilot-invitations)) is prepared the same way without an owner user and without payment |
+| `create-pilot-invitation` | Create a single-use, time-limited free pilot invitation with a fixed panel address and prefilled details; prints the link once ([pilot invitations](#pilot-invitations)) |
+| `renew-pilot-invitation` | Replace the link of an uncompleted pilot invitation and set a new validity; the previous link stops working |
 | `list-tenants` | List tenants from CentralDb |
 | `delete-tenant` | Delete tenant record and drop tenant DB (destructive; `--slug` or `--tenant-id`) |
 | `reset-tenant-db` | Drop/recreate one tenant DB; keep CentralDb row (destructive; `--slug` or `--tenant-id`) |
@@ -110,6 +112,16 @@ Every command past `help` and `hash-password` stops when `ConnectionStrings:Cent
 `provision-signup-request` is the payment-gated signup → live tenant path. Do not mark registrations Provisioned by hand in the DB. Web middleware must not provision.
 
 Both `provision-signup-request` and `add-tenant` create the tenant's single `TenantMemberships` row. The dashboard restaurant setup step reads the business phone and city or country from it. `add-tenant` records an operator-provisioned membership (`Starter`, `Active`, no trial). Tenants that an earlier CLI version created before the CLI began recording memberships have no membership row; run `update-tenant-profile` for a tenant that needs its setup checklist completed.
+
+### Pilot invitations
+
+A free pilot restaurant is invited instead of signing up publicly. The flow and its rules are in [signup-registration.md](../architecture/signup-registration.md#pilot-invitations); the production steps in the [runbook](linux-vds-runbook.md#add-a-free-pilot-restaurant-with-an-invitation).
+
+- `create-pilot-invitation --slug <slug> --business-name <name> --owner-name <name> --city <city> --district <district> [--neighborhood <name>] [--street-address <text>] [--postal-code <code>] [--address-note <text>] --plan Starter|Pro|ProPlus [--valid-days 1-30]` (default 7 days). City and district must be names in the Türkiye reference catalog (case and Turkish letters ignored); the neighbourhood keeps its catalog id when the catalog has it. It refuses, writing nothing, when the slug is malformed or reserved, a tenant uses the address, or a registration holds it. On success it prints the registration id, the panel address, the expiry and the link `https://{MarketingBaseDomain}/signup/invite?token={token}` once; only the token's SHA-256 is stored. Outside Development it refuses when `Wasla:TenantOnboarding:MarketingBaseDomain` or `ApplicationBaseDomain` is not a real domain.
+- `provision-signup-request --registration-id <id>` then prepares the panel: database, tenant row and membership, no owner user, no payment status. Share the link only after the certificate names the tenant host.
+- `renew-pilot-invitation --registration-id <id> [--valid-days 1-30]` replaces the token of an invitation that was not completed; the previous link and its unfinished forms stop working. A completed invitation is refused.
+
+Exit codes: `0` done, `2` refused or invalid (nothing written), `1` any other failure. The link is a secret until it is used: it appears in the terminal once and is not logged. `--plan` has no default: the model needs a plan code for the registration and the membership, and choosing it is the operator's (product) decision.
 
 ### Migrations
 

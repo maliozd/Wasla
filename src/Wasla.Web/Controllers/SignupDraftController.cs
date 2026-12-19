@@ -5,15 +5,18 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
+using Wasla.Application.Abstractions.Auth;
 using Wasla.Application.Abstractions.Billing;
 using Wasla.Application.Abstractions.Email;
 using Wasla.Application.Abstractions.Onboarding.PendingRegistrations;
 using Wasla.Application.Abstractions.Onboarding.RegistrationDrafts;
 using Wasla.Application.Abstractions.Sms;
 using Wasla.Application.Onboarding;
+using Wasla.Domain.Enums;
 using Wasla.Infrastructure.Options;
 using Wasla.Infrastructure.Security.RateLimiting;
 using Wasla.Web.Models.Signup;
+using Wasla.Web.Routing;
 using Wasla.Web.Security;
 
 namespace Wasla.Web.Controllers;
@@ -53,6 +56,7 @@ public sealed class SignupDraftController : Controller, IAuthenticationRateLimit
     private readonly TimeProvider _time;
     private readonly SignupDraftCookie _draftCookie;
     private readonly SignupRegistrationOwnership _ownership;
+    private readonly ISignupCompletionTokenService _signInLinks;
     private readonly IDevelopmentSmsOutbox? _developmentSmsOutbox;
 
     public SignupDraftController(
@@ -66,8 +70,10 @@ public sealed class SignupDraftController : Controller, IAuthenticationRateLimit
         IWebHostEnvironment environment,
         IDataProtectionProvider dataProtection,
         TimeProvider time,
+        ISignupCompletionTokenService signInLinks,
         IDevelopmentSmsOutbox? developmentSmsOutbox = null)
     {
+        _signInLinks = signInLinks;
         _drafts = drafts;
         _phone = phone;
         _registrations = registrations;
@@ -86,7 +92,7 @@ public sealed class SignupDraftController : Controller, IAuthenticationRateLimit
     // --- Draft ----------------------------------------------------------------------------------------
 
     /// <summary>200 <see cref="SignupDraftStateResponse"/>; <c>exists: false</c> without a live draft (an invalid cookie is cleared).</summary>
-    [PublicSignupRequired]
+    [PublicSignupRequired(AdmitsPilotDraft = true)]
     [HttpGet("draft")]
     public async Task<IActionResult> GetDraft(CancellationToken ct)
     {
@@ -114,7 +120,7 @@ public sealed class SignupDraftController : Controller, IAuthenticationRateLimit
 
     /// <summary>As <see cref="SavePlan"/>. A taken or reserved address is the field error <c>Signup.SlugUnavailable</c> on <c>slug</c>. Keeps the phone proof.</summary>
     [ValidateAntiForgeryToken]
-    [PublicSignupRequired]
+    [PublicSignupRequired(AdmitsPilotDraft = true)]
     [AuthenticationRateLimit(AuthenticationRateLimitPolicies.SignupDraftSave)]
     [RequestSizeLimit(MaxRequestBodyBytes)]
     [HttpPut("draft/restaurant")]
@@ -149,7 +155,7 @@ public sealed class SignupDraftController : Controller, IAuthenticationRateLimit
     /// mobile phone clears the phone proof and invalidates outstanding codes.
     /// </summary>
     [ValidateAntiForgeryToken]
-    [PublicSignupRequired]
+    [PublicSignupRequired(AdmitsPilotDraft = true)]
     [AuthenticationRateLimit(AuthenticationRateLimitPolicies.SignupDraftSave)]
     [RequestSizeLimit(MaxRequestBodyBytes)]
     [HttpPut("draft/owner")]
@@ -174,7 +180,7 @@ public sealed class SignupDraftController : Controller, IAuthenticationRateLimit
     /// 429 <c>Signup.TooManyAttempts</c> (network limit or per-owner-email cap); 500 <c>Signup.ProvisioningFailed</c>.
     /// </summary>
     [ValidateAntiForgeryToken]
-    [PublicSignupRequired]
+    [PublicSignupRequired(AdmitsPilotDraft = true)]
     [AuthenticationRateLimit(AuthenticationRateLimitPolicies.SignupSubmission)]
     [RequestSizeLimit(MaxRequestBodyBytes)]
     [HttpPost("draft/submit")]
@@ -186,6 +192,27 @@ public sealed class SignupDraftController : Controller, IAuthenticationRateLimit
         // The page's UI language becomes the owner's starting email language (WAS-300); Russian has no email templates
         // and stores none.
         var result = await _drafts.SubmitAsync(draftId, EmailLanguages.FromCultureName(CultureInfo.CurrentUICulture.Name), ct);
+        if (result.Succeeded && result.PilotSignIn is { } signIn)
+        {
+            // A completed pilot invitation: the owner account is active; a one-time link signs it in on the restaurant's
+            // own host (its /auth/welcome), so the browser lands in the panel. No status page and no ownership proof.
+            var token = _signInLinks.CreateToken(new SignupCompletionPayload(
+                signIn.TenantId, signIn.UserId, signIn.Email, signIn.FullName, UserRole.Owner));
+            _draftCookie.Clear(HttpContext);
+            return Json(new SignupSubmitResponse
+            {
+                RegistrationId = result.RegistrationId!.Value,
+                RedirectUrl = TenantWelcomeUrlBuilder.BuildWelcomeUrl(Request, _environment, signIn.PrimaryDomain, token)
+            });
+        }
+
+        if (result.Succeeded && await PilotLoginUrlAsync(draftId, ct) is { } pilotLoginUrl)
+        {
+            // A repeated submit of a completed pilot draft signs in nothing again: it leads to the restaurant's sign-in.
+            _draftCookie.Clear(HttpContext);
+            return Json(new SignupSubmitResponse { RegistrationId = result.RegistrationId!.Value, RedirectUrl = pilotLoginUrl });
+        }
+
         if (result.Succeeded)
         {
             var registrationId = result.RegistrationId!.Value;
@@ -274,8 +301,10 @@ public sealed class SignupDraftController : Controller, IAuthenticationRateLimit
         if (_developmentSmsOutbox is null)
             return NotFound();
 
-        if (DraftIdOrMissing() is not { } draftId || await _drafts.GetAsync(draftId, ct) is null)
+        if (DraftIdOrMissing() is not { } draftId || await _drafts.GetAsync(draftId, ct) is not { } outboxDraft)
             return Error(SignupErrorCodes.DraftMissing);
+        if (outboxDraft.Pilot is not null)
+            return NotFound();
 
         var messages = _developmentSmsOutbox.MessagesFor(draftId.ToString("N")).Select(m => new SignupFakeSmsMessage
         {
@@ -370,6 +399,10 @@ public sealed class SignupDraftController : Controller, IAuthenticationRateLimit
         if (DraftIdOrMissing() is not { } draftId)
             return Error(SignupErrorCodes.DraftMissing);
 
+        // A pilot draft has no phone step: its owner's number is stored unverified and no SMS is sent for it.
+        if (await IsPilotDraftAsync(draftId, ct))
+            return NotFound();
+
         var result = await operation(draftId);
         if (result.Succeeded)
         {
@@ -416,7 +449,18 @@ public sealed class SignupDraftController : Controller, IAuthenticationRateLimit
     }
 
     private async Task<string?> SubmittedRegistrationUrlAsync(Guid draftId, CancellationToken ct) =>
-        await _drafts.GetAsync(draftId, ct) is { SubmittedRegistrationId: { } registrationId } ? RegistrationUrl(registrationId) : null;
+        await _drafts.GetAsync(draftId, ct) is { SubmittedRegistrationId: { } registrationId } draft
+            ? draft.Pilot is { } pilot ? PilotLoginUrl(pilot.PrimaryDomain) : RegistrationUrl(registrationId)
+            : null;
+
+    private async Task<bool> IsPilotDraftAsync(Guid draftId, CancellationToken ct) =>
+        await _drafts.GetAsync(draftId, ct) is { Pilot: not null };
+
+    private async Task<string?> PilotLoginUrlAsync(Guid draftId, CancellationToken ct) =>
+        await _drafts.GetAsync(draftId, ct) is { Pilot: { } pilot } ? PilotLoginUrl(pilot.PrimaryDomain) : null;
+
+    private string PilotLoginUrl(string primaryDomain) =>
+        TenantWelcomeUrlBuilder.BuildLoginUrl(Request, _environment, primaryDomain);
 
     private string RegistrationUrl(Guid registrationId) =>
         Url.Action(nameof(SignupController.Pending), "Signup", new { id = registrationId })!;
@@ -424,7 +468,8 @@ public sealed class SignupDraftController : Controller, IAuthenticationRateLimit
     private async Task<SignupDraftStateResponse> StateAsync(RegistrationDraftView? draft, CancellationToken ct)
     {
         var prices = draft?.Plan is null ? Array.Empty<BillingPriceQuote>() : await _prices.GetPricesInEffectAsync(ct);
-        return SignupDraftResponses.State(draft, _phone.IsAvailable, prices, _localizer, RegistrationUrl, _time.GetUtcNow().UtcDateTime);
+        return SignupDraftResponses.State(
+            draft, _phone.IsAvailable, prices, _localizer, RegistrationUrl, _time.GetUtcNow().UtcDateTime, PilotLoginUrl);
     }
 
     private IActionResult Error(

@@ -1,11 +1,15 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Wasla.Application.Abstractions.Admin;
+using Wasla.Application.Abstractions.Plans;
+using Wasla.Application.Abstractions.Signup;
 using Wasla.Application.Abstractions.Security;
 using Wasla.Infrastructure.DependencyInjection;
 using Wasla.Infrastructure.Options;
 using Wasla.Infrastructure.Persistence.Central;
+using Wasla.Infrastructure.Plans;
 using Wasla.Infrastructure.Security;
 using Wasla.Infrastructure.Services;
 
@@ -28,6 +32,11 @@ internal static class CliServices
         services.AddScoped<IPendingRegistrationProvisioningService, PendingRegistrationProvisioningService>();
         services.AddWaslaEmail(configuration);
         services.AddWaslaPilotApplicationRetention();
+        // Free pilot invitations (create-pilot-invitation, renew-pilot-invitation): the plan catalog and the address
+        // reference data they validate against.
+        services.TryAddSingleton<IWaslaPlanCatalog, WaslaPlanCatalog>();
+        services.TryAddScoped<ISignupReferenceDataService, SignupReferenceDataService>();
+        services.AddWaslaPilotInvitations();
         return services;
     }
 }

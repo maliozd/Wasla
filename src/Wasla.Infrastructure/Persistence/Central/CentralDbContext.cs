@@ -19,6 +19,7 @@ using BillingPlanPriceCorrection = Wasla.Domain.Entities.Central.BillingPlanPric
 using ContactMessage = Wasla.Domain.Entities.Central.ContactMessage;
 using DataDestructionRecord = Wasla.Domain.Entities.Central.DataDestructionRecord;
 using RegistrationDraft = Wasla.Domain.Entities.Central.RegistrationDraft;
+using PilotInvitation = Wasla.Domain.Entities.Central.PilotInvitation;
 using RegistrationPhoneVerification = Wasla.Domain.Entities.Central.RegistrationPhoneVerification;
 using RegistrationPhoneVerificationSend = Wasla.Domain.Entities.Central.RegistrationPhoneVerificationSend;
 using AuthenticationFailureCounter = Wasla.Domain.Entities.Central.AuthenticationFailureCounter;
@@ -54,6 +55,7 @@ public class CentralDbContext : DbContext
     public DbSet<ContactMessage> ContactMessages => Set<ContactMessage>();
     public DbSet<DataDestructionRecord> DataDestructionRecords => Set<DataDestructionRecord>();
     public DbSet<RegistrationDraft> RegistrationDrafts => Set<RegistrationDraft>();
+    public DbSet<PilotInvitation> PilotInvitations => Set<PilotInvitation>();
     public DbSet<RegistrationPhoneVerification> RegistrationPhoneVerifications => Set<RegistrationPhoneVerification>();
     public DbSet<RegistrationPhoneVerificationSend> RegistrationPhoneVerificationSends => Set<RegistrationPhoneVerificationSend>();
     public DbSet<AuthenticationFailureCounter> AuthenticationFailureCounters => Set<AuthenticationFailureCounter>();
@@ -81,6 +83,7 @@ public class CentralDbContext : DbContext
         modelBuilder.ApplyConfiguration(new ContactMessageConfiguration());
         modelBuilder.ApplyConfiguration(new DataDestructionRecordConfiguration());
         modelBuilder.ApplyConfiguration(new RegistrationDraftConfiguration());
+        modelBuilder.ApplyConfiguration(new PilotInvitationConfiguration());
         modelBuilder.ApplyConfiguration(new RegistrationPhoneVerificationConfiguration());
         modelBuilder.ApplyConfiguration(new RegistrationPhoneVerificationSendConfiguration());
         modelBuilder.ApplyConfiguration(new AuthenticationFailureCounterConfiguration());

@@ -1,3 +1,4 @@
+using Microsoft.Extensions.DependencyInjection;
 using System.Globalization;
 using FluentValidation;
 using Microsoft.AspNetCore.DataProtection;
@@ -120,6 +121,7 @@ internal sealed class CheckoutTestHarness : IDisposable
                 new SignupReferenceDataService(Db),
                 CreateService(),
                 sms,
+                PilotInvitationTestServices.Completion(Db),
                 signupOptions,
                 TimeProvider.System,
                 NullLogger<RegistrationDraftService>.Instance),

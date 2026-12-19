@@ -17,7 +17,8 @@ public static class SignupDraftResponses
         IReadOnlyList<BillingPriceQuote> prices,
         IStringLocalizer localizer,
         Func<Guid, string> registrationUrl,
-        DateTime nowUtc)
+        DateTime nowUtc,
+        Func<string, string>? pilotLoginUrl = null)
     {
         if (draft is null)
         {
@@ -32,14 +33,20 @@ public static class SignupDraftResponses
             };
         }
 
-        var restaurant = draft.Restaurant;
+        var pilot = draft.Pilot;
         var owner = draft.Owner;
+        // A pilot draft's unsaved sections show the invitation's prefill (not complete); a saved section shows itself.
+        var restaurant = draft.Restaurant ?? pilot?.RestaurantPrefill;
         return new SignupDraftStateResponse
         {
             Exists = true,
             ExpiresInSeconds = Seconds(draft.ExpiresAtUtc - nowUtc),
             Submitted = draft.IsSubmitted,
-            RegistrationUrl = draft.SubmittedRegistrationId is { } id ? registrationUrl(id) : null,
+            // A completed pilot draft leads to its restaurant's own sign-in page; a public one to its status page.
+            RegistrationUrl = draft.SubmittedRegistrationId is not { } id
+                ? null
+                : pilot is not null && pilotLoginUrl is not null ? pilotLoginUrl(pilot.PrimaryDomain) : registrationUrl(id),
+            Pilot = pilot is null ? null : new SignupDraftPilotState { Slug = pilot.Slug, Domain = pilot.PrimaryDomain },
             Plan = new SignupDraftPlanState
             {
                 Complete = draft.Plan is not null,
@@ -50,7 +57,7 @@ public static class SignupDraftResponses
                 ? new SignupDraftRestaurantState()
                 : new SignupDraftRestaurantState
                 {
-                    Complete = true,
+                    Complete = draft.Restaurant is not null,
                     BusinessName = restaurant.BusinessName,
                     BusinessTypeCodes = restaurant.BusinessTypeCodes,
                     BusinessPhoneType = restaurant.BusinessPhoneType,
@@ -74,7 +81,7 @@ public static class SignupDraftResponses
                     LocationUrl = restaurant.LocationUrl
                 },
             Owner = owner is null
-                ? new SignupDraftOwnerState()
+                ? new SignupDraftOwnerState { FullName = pilot?.OwnerFullNamePrefill }
                 : new SignupDraftOwnerState
                 {
                     Complete = true,
@@ -85,7 +92,8 @@ public static class SignupDraftResponses
                 },
             Phone = Phone(draft.Phone),
             CanReview = draft.CanReview,
-            Price = draft.Plan is null ? null : Price(draft.Plan, prices, localizer)
+            // A free pilot has no price.
+            Price = draft.Plan is null || pilot is not null ? null : Price(draft.Plan, prices, localizer)
         };
     }
 
@@ -150,6 +158,9 @@ public static class SignupDraftResponses
             or SignupErrorCodes.PhoneNotVerified or SignupErrorCodes.SlugUnavailable => StatusCodes.Status409Conflict,
         SignupErrorCodes.TooManyAttempts or SignupErrorCodes.PhoneResendNotAvailable or SignupErrorCodes.PhoneLocked
             or SignupErrorCodes.PhoneSendLimitReached => StatusCodes.Status429TooManyRequests,
+        SignupErrorCodes.InvitationInvalid => StatusCodes.Status404NotFound,
+        SignupErrorCodes.InvitationExpired or SignupErrorCodes.InvitationUsed => StatusCodes.Status410Gone,
+        SignupErrorCodes.InvitationNotReady => StatusCodes.Status409Conflict,
         SignupErrorCodes.PhoneDeliveryFailed => StatusCodes.Status502BadGateway,
         SignupErrorCodes.PhoneUnavailable or SignupErrorCodes.PhoneCapacityReached => StatusCodes.Status503ServiceUnavailable,
         _ => StatusCodes.Status500InternalServerError

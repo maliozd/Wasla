@@ -125,6 +125,40 @@ internal static class RegistrationDraftRecords
         return new RegistrationDraftView(draft.Id, draft.ExpiresAtUtc, plan, restaurant, owner, phone, draft.PendingRegistrationId);
     }
 
+    /// <summary>
+    /// A pilot draft's invitation facts for its view: the fixed address and, for each section not saved yet, the prefill
+    /// that opening the invitation put into the draft's fields.
+    /// </summary>
+    public static RegistrationDraftPilot Pilot(RegistrationDraft draft, Guid invitationId, string slug, string primaryDomain)
+    {
+        var restaurantPrefill = draft.RestaurantSavedAtUtc is null && draft.SubmittedAtUtc is null
+            ? new RegistrationDraftRestaurant(
+                draft.BusinessName ?? string.Empty,
+                SplitCodes(draft.BusinessTypeCodes),
+                (draft.BusinessPhoneType ?? BusinessPhoneType.Mobile).ToString(),
+                draft.BusinessPhone ?? string.Empty,
+                draft.BusinessEmail,
+                slug,
+                draft.Country ?? string.Empty,
+                draft.CityId,
+                draft.DistrictId,
+                draft.NeighborhoodId,
+                draft.StreetId,
+                draft.City,
+                draft.District,
+                draft.Neighborhood,
+                draft.StreetAddress,
+                draft.BuildingNumber,
+                draft.Floor,
+                draft.DoorNumber,
+                draft.AddressNote,
+                draft.PostalCode,
+                draft.LocationUrl)
+            : null;
+        var ownerPrefill = !OwnerSaved(draft) && draft.SubmittedAtUtc is null ? draft.OwnerFullName : null;
+        return new RegistrationDraftPilot(invitationId, slug, primaryDomain, restaurantPrefill, ownerPrefill);
+    }
+
     /// <summary>The stored draft as the registration request the rules check (the password is already a hash).</summary>
     public static PendingRegistrationRequest Request(RegistrationDraft draft) => new(
         draft.PlanCode ?? string.Empty,
@@ -174,6 +208,45 @@ internal static class RegistrationDraftRecords
         }
 
         return errors;
+    }
+
+    /// <summary>
+    /// The end of a submit, inside its transaction: the draft keeps only its link to the registration, its personal data
+    /// is cleared and its phone verification rows are deleted.
+    /// </summary>
+    public static async Task CompleteSubmitAsync(CentralDbContext central, Guid draftId, Guid registrationId, CancellationToken ct)
+    {
+        await central.RegistrationDrafts
+            .Where(d => d.Id == draftId)
+            .ExecuteUpdateAsync(s => s
+                .SetProperty(d => d.PendingRegistrationId, registrationId)
+                .SetProperty(d => d.BusinessName, (string?)null)
+                .SetProperty(d => d.BusinessTypeCodes, (string?)null)
+                .SetProperty(d => d.BusinessPhone, (string?)null)
+                .SetProperty(d => d.BusinessEmail, (string?)null)
+                .SetProperty(d => d.Slug, (string?)null)
+                .SetProperty(d => d.City, (string?)null)
+                .SetProperty(d => d.District, (string?)null)
+                .SetProperty(d => d.Neighborhood, (string?)null)
+                .SetProperty(d => d.StreetAddress, (string?)null)
+                .SetProperty(d => d.BuildingNumber, (string?)null)
+                .SetProperty(d => d.Floor, (string?)null)
+                .SetProperty(d => d.DoorNumber, (string?)null)
+                .SetProperty(d => d.AddressNote, (string?)null)
+                .SetProperty(d => d.PostalCode, (string?)null)
+                .SetProperty(d => d.LocationUrl, (string?)null)
+                .SetProperty(d => d.CityId, (int?)null)
+                .SetProperty(d => d.DistrictId, (int?)null)
+                .SetProperty(d => d.NeighborhoodId, (int?)null)
+                .SetProperty(d => d.StreetId, (int?)null)
+                .SetProperty(d => d.OwnerFullName, (string?)null)
+                .SetProperty(d => d.OwnerEmail, (string?)null)
+                .SetProperty(d => d.OwnerMobilePhone, (string?)null)
+                .SetProperty(d => d.PasswordHash, (string?)null)
+                .SetProperty(d => d.PhoneVerifiedNumber, (string?)null), ct);
+        await central.RegistrationPhoneVerifications
+            .Where(r => r.DraftId == draftId)
+            .ExecuteDeleteAsync(ct);
     }
 
     /// <summary>Clears every outstanding code of the draft: a number change must leave no code that still verifies.</summary>

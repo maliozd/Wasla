@@ -113,6 +113,32 @@ Signup cannot provision while no payment can be taken, so tenants are added with
 5. Add `<slug>.app.wasla.tr` to the certificate (below).
 6. `sudo wasla-cli --operator --gate`.
 
+## Add a free pilot restaurant with an invitation
+
+A free pilot restaurant gets an invitation instead of an operator-created owner ([signup-registration.md](../architecture/signup-registration.md#pilot-invitations)). It needs a release that contains the pilot invitations and its CentralDb migration `AddPilotInvitations` applied (`migrate-central`, in the release window). The panel is prepared before the link is shared; completing the form needs no operator step. Each command below is run only with its own approval.
+
+Before the first link is shared, the server runs the release's `wasla-http.conf` and `wasla-https.conf` (installed over `/etc/nginx/sites-available/wasla-http` and `wasla-https` in the release window, with `sudo nginx -t` and a reload). They write the invitation link (`/signup/invite?token=…`) and the one-time sign-in link (`/auth/welcome?token=…`) to the access logs without their query; an older site file logs both tokens. Check after the reload: `grep -c "token=" /var/log/nginx/wasla.access.log /var/log/nginx/access.log` finds no line written since.
+
+1. Create the invitation (CentralDb only; nothing is created when the address is in use). `--plan` has no default:
+
+   ```bash
+   sudo wasla-cli -- create-pilot-invitation --slug <slug> --business-name "<name>" --owner-name "<owner>" \
+     --city <city> --district <district> --neighborhood "<neighbourhood>" --street-address "<street>" \
+     --postal-code <code> --address-note "<note>" --plan <Starter|Pro|ProPlus> --valid-days 7
+   ```
+
+   Keep the printed `RegistrationId` and link; the link is shown only now and works until it is used or expires.
+2. Check what will be prepared: `sudo wasla-cli --tenant-sql-auth -- provision-signup-request --registration-id <id> --sql-server 127.0.0.1,1433 --dry-run` (it prints the database name).
+3. Grant: `GRANT CREATE ANY DATABASE TO waslaprod_tenant;`
+4. `sudo wasla-cli --tenant-sql-auth -- provision-signup-request --registration-id <id> --sql-server 127.0.0.1,1433`: the database, tenant row and membership, no owner user, no payment status.
+5. Revoke: `REVOKE CREATE ANY DATABASE FROM waslaprod_tenant;`
+6. In the new tenant database: `CREATE USER waslaprod_backup FOR LOGIN waslaprod_backup; ALTER ROLE db_backupoperator ADD MEMBER waslaprod_backup;`
+7. Add `<slug>.app.wasla.tr` to the certificate ([TLS certificate](#tls-certificate)) after checking that the name resolves to the server.
+8. `sudo wasla-cli --operator --gate`, then open `https://<slug>.app.wasla.tr/auth/login`: it must load with a valid certificate and show the sign-in page.
+9. Share the link with the restaurant. The owner fills the form; its submit activates the owner account and signs in on the panel.
+
+An expired link is replaced with `sudo wasla-cli -- renew-pilot-invitation --registration-id <id> --valid-days 7`. A pilot is not a paid signup: it writes no billing subscription or payment, and the owner's mobile number is stored unverified.
+
 ## TLS certificate
 
 The DNS provider has no API for DNS-01 validation, so the certificate is issued over HTTP-01 from `/var/www/letsencrypt` and names each host: `wasla.tr`, `www.wasla.tr`, `app.wasla.tr` and every tenant host. Issue, or extend for a new tenant, with the full list:

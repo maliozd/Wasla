@@ -16,7 +16,7 @@
 <dialog class="su-sheet" id="@(Model.IdPrefix)" aria-labelledby="@(Model.IdPrefix)-sheet-title">
     <span class="su-sheet__grip" aria-hidden="true"></span>
     <div class="su-sheet__head">
-        <h2 class="su-sheet__title" id="@(Model.IdPrefix)-sheet-title">@L["Signup.Receipt.Title"]</h2>
+        <h2 class="su-sheet__title" id="@(Model.IdPrefix)-sheet-title">@(Model.Title ?? L["Signup.Receipt.Title"].Value)</h2>
         <button type="button" class="su-sheet__close" data-su-sheet-close aria-label="@L["Common.Close"]">
             <i class="bi bi-x-lg" aria-hidden="true"></i>
         </button>

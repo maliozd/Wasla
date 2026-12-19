@@ -75,7 +75,7 @@ public sealed class SignupController : Controller
     // While Wasla:TenantOnboarding:PublicSignupEnabled is false, this page and the routes that serve only it (the draft
     // API and the address lookups) are closed; existing registrations keep their status and checkout pages (WAS-76).
     // The page embeds the browser's draft (personal data), so no cache may store it (WAS-192).
-    [PublicSignupRequired(showUnavailablePage: true)]
+    [PublicSignupRequired(showUnavailablePage: true, AdmitsPilotDraft = true)]
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     [HttpGet("")]
     public async Task<IActionResult> Index([FromQuery] string? plan, CancellationToken ct)
@@ -84,7 +84,7 @@ public sealed class SignupController : Controller
         return View(model);
     }
 
-    [PublicSignupRequired]
+    [PublicSignupRequired(AdmitsPilotDraft = true)]
     [HttpGet("districts")]
     public async Task<IActionResult> Districts([FromQuery] int cityId, CancellationToken ct)
     {
@@ -95,7 +95,7 @@ public sealed class SignupController : Controller
         return Json(districts.Select(d => new { id = d.Id, name = d.Name }));
     }
 
-    [PublicSignupRequired]
+    [PublicSignupRequired(AdmitsPilotDraft = true)]
     [HttpGet("neighborhoods")]
     public async Task<IActionResult> Neighborhoods([FromQuery] int districtId, CancellationToken ct)
     {
@@ -106,7 +106,7 @@ public sealed class SignupController : Controller
         return Json(neighborhoods.Select(n => new { id = n.Id, name = n.Name }));
     }
 
-    [PublicSignupRequired]
+    [PublicSignupRequired(AdmitsPilotDraft = true)]
     [HttpGet("streets")]
     public async Task<IActionResult> Streets([FromQuery] int neighborhoodId, CancellationToken ct)
     {

@@ -107,13 +107,17 @@ public sealed class PendingRegistrationProvisioningService : IPendingRegistratio
                 return ProvisioningResult.AlreadyProvisioned(linked.Id, linked.Name, linked.PrimaryDomain);
             }
         }
-        else if (registration.Status != PendingRegistrationStatus.PaymentSucceeded)
+        else if (registration.Status is not (PendingRegistrationStatus.PaymentSucceeded or PendingRegistrationStatus.PilotInvited))
         {
             return ProvisioningResult.NotEligible(
-                $"Registration must be in PaymentSucceeded status before provisioning. Current status: {registration.Status}.");
+                $"Registration must be in PaymentSucceeded or PilotInvited status before provisioning. Current status: {registration.Status}.");
         }
 
-        var fieldError = ValidateRequiredFields(registration);
+        // A free pilot (PilotInvited) is prepared without an owner account and without any payment: the invited owner
+        // activates the first account by completing the signup form (PilotInvitationCompletion).
+        var pilot = registration.Status == PendingRegistrationStatus.PilotInvited;
+
+        var fieldError = ValidateRequiredFields(registration, pilot);
         if (fieldError is not null)
             return ProvisioningResult.ValidationError(fieldError);
 
@@ -145,7 +149,7 @@ public sealed class PendingRegistrationProvisioningService : IPendingRegistratio
         try
         {
             var tenantDatabase = await _tenantDatabaseOperations
-                .ProvisionAsync(registration, server, sqlAuth, dbName, ct)
+                .ProvisionAsync(registration, server, sqlAuth, dbName, createOwner: !pilot, ct)
                 .ConfigureAwait(false);
 
             var (encrypted, keyVersion) = await _secret.EncryptAsync(tenantDatabase.ConnectionString, ct).ConfigureAwait(false);
@@ -167,9 +171,10 @@ public sealed class PendingRegistrationProvisioningService : IPendingRegistratio
                 LastMigrationAt = tenantDatabase.MigratedAtUtc,
                 LastMigrationResult = "Success",
                 IsActive = true,
-                BillingPaymentStatus = TenantBillingPaymentStatus.Paid,
+                // A pilot pays nothing and is not shown as paid or trialing: it keeps the values add-tenant leaves.
+                BillingPaymentStatus = pilot ? default : TenantBillingPaymentStatus.Paid,
                 ProvisioningStatus = ProvisioningStatus.Completed,
-                SubscriptionStatus = SubscriptionStatus.Trialing,
+                SubscriptionStatus = pilot ? default : SubscriptionStatus.Trialing,
                 CreatedAt = now,
                 UpdatedAt = now
             };
@@ -188,10 +193,11 @@ public sealed class PendingRegistrationProvisioningService : IPendingRegistratio
                 new TenantMembershipSeed(
                     PlanCode: registration.PlanCode.Trim(),
                     BillingPeriod: registration.BillingPeriod.Trim(),
-                    Status: MembershipStatus.Trial,
-                    TrialEndsAt: now.AddDays(trialDays),
-                    OwnerEmail: registration.OwnerEmail.Trim(),
-                    BusinessPhone: registration.BusinessPhone.Trim(),
+                    // A pilot is active without a trial end, like an operator-provisioned tenant.
+                    Status: pilot ? MembershipStatus.Active : MembershipStatus.Trial,
+                    TrialEndsAt: pilot ? null : now.AddDays(trialDays),
+                    OwnerEmail: pilot ? null : registration.OwnerEmail.Trim(),
+                    BusinessPhone: pilot ? null : registration.BusinessPhone.Trim(),
                     City: registration.City.Trim(),
                     Country: registration.Country.Trim(),
                     BusinessType: Truncate(registration.BusinessType, 100)),
@@ -205,7 +211,9 @@ public sealed class PendingRegistrationProvisioningService : IPendingRegistratio
 
             await transaction.CommitAsync(ct).ConfigureAwait(false);
 
-            await TrySendPanelReadyEmailAsync(registration, panelLoginUrl, ct).ConfigureAwait(false);
+            // A pilot has no owner account yet; its owner signs in straight from the completed form.
+            if (!pilot)
+                await TrySendPanelReadyEmailAsync(registration, panelLoginUrl, ct).ConfigureAwait(false);
 
             _logger.LogInformation(
                 "Registration {RegistrationId} provisioned. TenantId={TenantId} Domain={Domain}",
@@ -249,8 +257,19 @@ public sealed class PendingRegistrationProvisioningService : IPendingRegistratio
         return _options.SqlAuth;
     }
 
-    private static string? ValidateRequiredFields(PendingRegistration r)
+    private static string? ValidateRequiredFields(PendingRegistration r, bool pilot)
     {
+        if (pilot)
+        {
+            // The owner's email, password and phones arrive with the completed form, after provisioning.
+            if (string.IsNullOrWhiteSpace(r.BusinessName)) return "BusinessName is required.";
+            if (string.IsNullOrWhiteSpace(r.Slug)) return "Slug is required.";
+            if (string.IsNullOrWhiteSpace(r.PrimaryDomain)) return "PrimaryDomain is required.";
+            if (string.IsNullOrWhiteSpace(r.DatabaseName)) return "DatabaseName is required.";
+            if (string.IsNullOrWhiteSpace(r.PlanCode)) return "PlanCode is required.";
+            return null;
+        }
+
         if (string.IsNullOrWhiteSpace(r.BusinessName)) return "BusinessName is required.";
         if (string.IsNullOrWhiteSpace(r.Slug)) return "Slug is required.";
         if (string.IsNullOrWhiteSpace(r.PrimaryDomain)) return "PrimaryDomain is required.";

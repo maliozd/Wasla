@@ -23,6 +23,11 @@
         return !!(draft && draft[section] && draft[section].complete);
     }
 
+    // A draft opened from a pilot invitation: its plan comes from the invitation, and it has no phone or payment step.
+    function isPilot(draft) {
+        return !!(draft && draft.pilot);
+    }
+
     // The steps the server reports complete. The review step is never complete; a submitted draft is handled apart.
     function completedSteps(draft) {
         var done = SECTION_STEPS.filter(function (section) { return sectionComplete(draft, section); });
@@ -33,14 +38,14 @@
     }
 
     // Where the visitor continues: the first unsaved section, then the phone step until the number is verified, then
-    // the review.
+    // the review. A pilot draft goes from the owner section straight to the review.
     function currentStep(draft) {
         for (var i = 0; i < SECTION_STEPS.length; i++) {
             if (!sectionComplete(draft, SECTION_STEPS[i])) {
                 return SECTION_STEPS[i];
             }
         }
-        return phoneVerified(draft) ? "review" : "phone";
+        return phoneVerified(draft) || isPilot(draft) ? "review" : "phone";
     }
 
     // The plan the page starts with: the saved one, else the ?plan= request when it names a self-service plan.
@@ -253,6 +258,7 @@
     return {
         completedSteps: completedSteps,
         currentStep: currentStep,
+        isPilot: isPilot,
         initialPlan: initialPlan,
         formatMobile: formatMobile,
         formValues: formValues,

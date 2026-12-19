@@ -39,6 +39,8 @@ public static class RegistrationStatusPresentation
         PendingRegistrationStatus.PaymentFailed => new(PaymentNotCompletedKey(simulator), RegistrationStatusTone.Danger),
         PendingRegistrationStatus.Cancelled => new("Signup.PaymentStatusCancelled", RegistrationStatusTone.Neutral),
         PendingRegistrationStatus.Expired => new("Signup.PaymentStatusExpired", RegistrationStatusTone.Neutral),
+        // A free pilot takes no payment: before its panel is prepared it is only waiting for the panel.
+        PendingRegistrationStatus.PilotInvited => new("RegistrationStatus.StepPanelWaiting", RegistrationStatusTone.Neutral),
         _ => new("Signup.PaymentStatusPending", RegistrationStatusTone.Neutral)
     };
 

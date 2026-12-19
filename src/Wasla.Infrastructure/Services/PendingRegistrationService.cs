@@ -549,7 +549,7 @@ public sealed class PendingRegistrationService : IPendingRegistrationService
     /// status uses it: one query per table per attempt, and a random 48-bit suffix practically never needs a second.
     /// Whether the name is free on the SQL Server is checked when provisioning creates the database.
     /// </summary>
-    private async Task<string?> AssignDatabaseNameAsync(string slug, CancellationToken ct)
+    internal async Task<string?> AssignDatabaseNameAsync(string slug, CancellationToken ct)
     {
         var centralCatalog = _central.Database.GetDbConnection().Database;
         for (var attempt = 0; attempt < DatabaseNameAttempts; attempt++)
