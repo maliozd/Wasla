@@ -6460,4 +6460,46 @@
   <data name="Settings.Password.Changed" xml:space="preserve">
     <value>Пароль изменен. Войдите с новым паролем.</value>
   </data>
+  <data name="PilotInvite.Welcome.MetaTitle" xml:space="preserve">
+    <value>Ваше приглашение в пилот · Wasla</value>
+  </data>
+  <data name="PilotInvite.Welcome.MetaDescription" xml:space="preserve">
+    <value>Откройте приглашение в пилот Wasla Orders.</value>
+  </data>
+  <data name="PilotInvite.Welcome.TitleLead" xml:space="preserve">
+    <value>{0}, ваша кухня</value>
+  </data>
+  <data name="PilotInvite.Welcome.TitleAccent" xml:space="preserve">
+    <value>готова.</value>
+  </data>
+  <data name="PilotInvite.Welcome.Lead" xml:space="preserve">
+    <value>Вы приглашены в пилот Wasla Orders. Проверим вместе несколько данных, и ваша панель сразу откроется.</value>
+  </data>
+  <data name="PilotInvite.Welcome.Open" xml:space="preserve">
+    <value>Открыть приглашение</value>
+  </data>
+  <data name="PilotInvite.Welcome.PanelAddress" xml:space="preserve">
+    <value>Адрес вашей панели</value>
+  </data>
+  <data name="PilotInvite.Welcome.TicketLabel" xml:space="preserve">
+    <value>Сводка приглашения</value>
+  </data>
+  <data name="PilotInvite.Welcome.Ticket.Title" xml:space="preserve">
+    <value>Приглашение в пилот</value>
+  </data>
+  <data name="PilotInvite.Welcome.Ticket.Restaurant" xml:space="preserve">
+    <value>Ресторан</value>
+  </data>
+  <data name="PilotInvite.Welcome.Ticket.Location" xml:space="preserve">
+    <value>Расположение</value>
+  </data>
+  <data name="PilotInvite.Welcome.Ticket.Contact" xml:space="preserve">
+    <value>Контактное лицо</value>
+  </data>
+  <data name="PilotInvite.Welcome.Ticket.Plan" xml:space="preserve">
+    <value>Тариф</value>
+  </data>
+  <data name="PilotInvite.Welcome.Ticket.PlanValue" xml:space="preserve">
+    <value>{0} · пилот</value>
+  </data>
 </root>

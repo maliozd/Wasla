@@ -6034,4 +6034,46 @@
   <data name="Settings.Password.Changed" xml:space="preserve">
     <value>Your password has been changed. Sign in with your new password.</value>
   </data>
+  <data name="PilotInvite.Welcome.MetaTitle" xml:space="preserve">
+    <value>Your pilot invitation · Wasla</value>
+  </data>
+  <data name="PilotInvite.Welcome.MetaDescription" xml:space="preserve">
+    <value>Open your Wasla Orders pilot invitation.</value>
+  </data>
+  <data name="PilotInvite.Welcome.TitleLead" xml:space="preserve">
+    <value>{0}, your kitchen is</value>
+  </data>
+  <data name="PilotInvite.Welcome.TitleAccent" xml:space="preserve">
+    <value>ready.</value>
+  </data>
+  <data name="PilotInvite.Welcome.Lead" xml:space="preserve">
+    <value>You're invited to the Wasla Orders pilot. Let's check a few details together and your panel opens right away.</value>
+  </data>
+  <data name="PilotInvite.Welcome.Open" xml:space="preserve">
+    <value>Open invitation</value>
+  </data>
+  <data name="PilotInvite.Welcome.PanelAddress" xml:space="preserve">
+    <value>Your panel address</value>
+  </data>
+  <data name="PilotInvite.Welcome.TicketLabel" xml:space="preserve">
+    <value>Invitation summary</value>
+  </data>
+  <data name="PilotInvite.Welcome.Ticket.Title" xml:space="preserve">
+    <value>Pilot invitation</value>
+  </data>
+  <data name="PilotInvite.Welcome.Ticket.Restaurant" xml:space="preserve">
+    <value>Restaurant</value>
+  </data>
+  <data name="PilotInvite.Welcome.Ticket.Location" xml:space="preserve">
+    <value>Location</value>
+  </data>
+  <data name="PilotInvite.Welcome.Ticket.Contact" xml:space="preserve">
+    <value>Contact</value>
+  </data>
+  <data name="PilotInvite.Welcome.Ticket.Plan" xml:space="preserve">
+    <value>Plan</value>
+  </data>
+  <data name="PilotInvite.Welcome.Ticket.PlanValue" xml:space="preserve">
+    <value>{0} · pilot</value>
+  </data>
 </root>
