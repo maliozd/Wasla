@@ -4,4 +4,7 @@ namespace Wasla.Web.Models.Signup;
 public sealed class SignupInvitationUnavailableViewModel
 {
     public string Code { get; init; } = string.Empty;
+
+    /// <summary>The support address for a new invitation (<c>Wasla:Signup:SupportEmail</c>); none when not configured.</summary>
+    public string? SupportEmail { get; init; }
 }

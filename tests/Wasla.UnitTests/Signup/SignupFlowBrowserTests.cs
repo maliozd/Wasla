@@ -212,9 +212,13 @@ public sealed class SignupFlowBrowserTests : IAsyncLifetime
             """;
         await using var browser = await StartBrowserAsync("tr-TR", 1440, 900, mobile: false, ct, addPort);
 
-        // The link answers with a redirect to /signup; it is followed from a page, as a click on the link would be.
+        // The link answers with a redirect to the opening page; it is followed from a page, as a click on the link would be.
+        // "Open invitation" there continues to the form.
         await OpenAsync(browser, "/signup", ct);
         await Js(browser, $"location.assign('/signup/invite/{token}')", ct);
+        await WaitForAsync(browser, "location.pathname === '/signup/welcome' && !!document.querySelector('[data-invite-open]')", ct);
+        Assert.Contains("pilot-burger." + ApplicationDomain, await browser.EvaluateAsync<string>("document.body.textContent", ct));
+        await Js(browser, "document.querySelector('[data-invite-open]').click()", ct);
         await WaitForAsync(browser, "!!window.__su && !!document.getElementById('signupSlug') && document.getElementById('signupSlug').readOnly && !!__su.current()", ct);
         Assert.Equal("/signup", await browser.EvaluateAsync<string>("location.pathname", ct));
         Assert.Equal("restaurant", await CurrentAsync(browser, ct));
@@ -262,10 +266,14 @@ public sealed class SignupFlowBrowserTests : IAsyncLifetime
             """, ct);
         Assert.Equal("Pilot Burger Kadıköy", review.GetProperty("businessName").GetString());
         Assert.Equal("pilot-burger." + ApplicationDomain, review.GetProperty("domain").GetString());
-        Assert.Equal(Text("Signup.Pilot.PlanValue", "tr-TR"), review.GetProperty("plan").GetString());
+        Assert.Equal("Starter", review.GetProperty("plan").GetString());
         Assert.Null(Outbox.LatestCodeTo("+905321234567"));
 
+        // The submit shows that the panel opens (Figma I4), then follows the sign-in link to the panel.
         await Js(browser, "__su.click('#signupSubmitButton')", ct);
+        await WaitForAsync(browser, $"location.hostname === 'pilot-burger.{ApplicationDomain}' || (!!document.querySelector('[data-su-pilot-opening]') && !document.querySelector('[data-su-pilot-opening]').hidden)", ct);
+        if (await browser.EvaluateAsync<bool>("location.pathname === '/signup'", ct))
+            Assert.Contains("pilot-burger.app.wasla.localhost", await browser.EvaluateAsync<string>("document.querySelector('[data-su-pilot-go]').href", ct));
         await WaitForAsync(browser, $"location.hostname === 'pilot-burger.{ApplicationDomain}' && location.pathname === '/dashboard'", ct);
         Assert.False(await browser.EvaluateAsync<bool>("location.pathname.startsWith('/auth/login')", ct));
     }

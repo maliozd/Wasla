@@ -369,11 +369,19 @@
         };
     }
 
+    // A pilot form shows its plan from the invitation and no price: the price lines are left as the server drew them.
+    var PRICE_KEYS = ["planLine", "priceLine", "amount", "vat", "periodNote", "stripDetail",
+        "payPlanRow", "payAmount", "payVat", "payPeriod", "payRenewal"];
+
     function renderReceipt() {
         var receipt = receiptValues();
+        var pilot = Draft.isPilot(draft);
+        if (pilot) {
+            PRICE_KEYS.forEach(function (key) { delete receipt.values[key]; });
+        }
         Receipt.bindText([shell], receipt.values);
 
-        Array.prototype.forEach.call(shell.querySelectorAll("[data-su-amount]"), function (element) {
+        Array.prototype.forEach.call(pilot ? [] : shell.querySelectorAll("[data-su-amount]"), function (element) {
             var unsetClass = element.classList.contains("su-strip__amount") ? "su-strip__amount--unset" : "su-receipt__amount--unset";
             element.classList.toggle(unsetClass, !receipt.view.amountSet);
         });
@@ -973,6 +981,9 @@
 
         api.submit().then(function (result) {
             if (result.ok && result.data && result.data.redirectUrl) {
+                if (Draft.isPilot(draft) && showPilotOpening(result.data.redirectUrl)) {
+                    return;
+                }
                 window.location.assign(result.data.redirectUrl);
                 return;
             }
@@ -1032,6 +1043,43 @@
 
             focusElement(presentFailure(result));
         });
+    }
+
+    // A completed pilot form (Figma I4): the account is active. The page says that the panel opens, then follows the
+    // one-time sign-in link the server answered with; "Go to panel" is the same link, for a visitor who does not wait.
+    var PILOT_OPENING_DELAY_MS = 1500;
+
+    function showPilotOpening(redirectUrl) {
+        var opening = shell.querySelector("[data-su-pilot-opening]");
+        if (!opening) {
+            return false;
+        }
+        order.forEach(function (stepId) {
+            panels[stepId].hidden = true;
+        });
+        Array.prototype.forEach.call(shell.querySelectorAll(".su-receipt-block, [data-su-pilot-card], [data-su-strip], .su-progress"), function (element) {
+            element.hidden = true;
+        });
+        var opened = shell.querySelector("[data-su-pilot-opened]");
+        if (opened) {
+            opened.hidden = false;
+        }
+        var go = opening.querySelector("[data-su-pilot-go]");
+        if (go) {
+            go.href = redirectUrl;
+        }
+        hidePageAlert();
+        opening.hidden = false;
+        shell.setAttribute("data-su-current", "opening");
+        var heading = opening.querySelector(".su-title");
+        if (heading) {
+            document.title = heading.textContent.trim() + " - " + baseTitle;
+            focusElement(heading);
+        }
+        setTimeout(function () {
+            window.location.assign(redirectUrl);
+        }, PILOT_OPENING_DELAY_MS);
+        return true;
     }
 
     // ---------------------------------------------------------------- Password rules (the model's own rules, shown live)

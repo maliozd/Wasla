@@ -2392,3 +2392,101 @@
     display: none;
   }
 }
+
+/* ---------- Pilot invitation (Figma "Pilot davet · Hardal Burger açılışı", I1–I4, E1) ---------- */
+
+/* The phone of a pilot owner is stored unverified: a neutral badge in the review. */
+.su-badge[data-su-review-unverified] {
+  background: var(--su-surface-muted);
+  color: var(--su-text-body);
+}
+
+/* I4: the panel opens. The aside shows the summary with "session open" instead of the step list. */
+.su-shell[data-su-current="opening"] [data-su-pilot-opened] {
+  display: block;
+}
+
+.su-receipt__head .su-badge {
+  margin-inline-start: auto;
+}
+
+.su-opening__panel {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 8px 0 32px;
+  padding: 20px;
+  border: 1px solid var(--su-border-strong);
+  border-radius: var(--su-radius-panel);
+  background: var(--su-surface);
+}
+
+.su-opening__label {
+  display: block;
+  color: var(--su-text-muted);
+  font-size: 0.8125rem;
+}
+
+.su-opening__host {
+  display: block;
+  direction: ltr;
+  color: var(--su-text);
+  font-family: var(--su-font-mono);
+  font-size: 1.125rem;
+}
+
+.su-opening__list {
+  display: grid;
+  gap: 16px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.su-opening__list li {
+  display: flex;
+  gap: 12px;
+}
+
+.su-opening__list .bi {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  inline-size: 28px;
+  block-size: 28px;
+  border-radius: 6px;
+  background: var(--su-surface-muted);
+  color: var(--su-text-body);
+}
+
+.su-opening__list strong {
+  color: var(--su-text);
+  font-weight: 500;
+}
+
+.su-opening__list p {
+  margin: 2px 0 0;
+  color: var(--su-text-muted);
+  font-size: 0.8125rem;
+}
+
+@media (max-width: 575.98px) {
+  .su-opening__panel {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+
+/* E1: an invitation that opens nothing. */
+.su-invite-unavailable {
+  max-inline-size: 560px;
+  padding-block: 48px 96px;
+}
+
+.su-invite-unavailable .su-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 20px;
+}

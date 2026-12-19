@@ -2,8 +2,12 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
+using Microsoft.Extensions.Localization;
+using Microsoft.Extensions.Options;
 using Wasla.Application.Abstractions.Onboarding.PilotInvitations;
 using Wasla.Application.Abstractions.Onboarding.RegistrationDrafts;
+using Wasla.Application.Abstractions.Plans;
+using Wasla.Infrastructure.Options;
 using Wasla.Infrastructure.Security.RateLimiting;
 using Wasla.Web.Models.Signup;
 using Wasla.Web.Security;
@@ -18,7 +22,8 @@ namespace Wasla.Web.Controllers;
 /// </summary>
 /// <remarks>
 /// The token travels only in this request: the answer is a redirect to <c>/signup</c> with
-/// <c>Referrer-Policy: no-referrer</c>, so it does not stay in the address bar or reach another site. Opening the link is
+/// <c>Referrer-Policy: no-referrer</c> to the token-free opening page (<c>/signup/welcome</c>), so it does not stay in the
+/// address bar or reach another site. Opening the link is
 /// limited per client network like draft creation (<see cref="AuthenticationRateLimitPolicies.SignupDraftCreation"/>).
 /// </remarks>
 [AllowAnonymous]
@@ -29,14 +34,26 @@ public sealed class SignupInvitationController : Controller, IAuthenticationRate
     public const string UnavailableViewName = "Unavailable";
 
     private readonly IPilotInvitationService _invitations;
+    private readonly IRegistrationDraftService _drafts;
+    private readonly IWaslaPlanCatalog _planCatalog;
+    private readonly IStringLocalizer<SharedResource> _localizer;
+    private readonly SignupOptions _signupOptions;
     private readonly SignupDraftCookie _draftCookie;
 
     public SignupInvitationController(
         IPilotInvitationService invitations,
+        IRegistrationDraftService drafts,
+        IWaslaPlanCatalog planCatalog,
+        IStringLocalizer<SharedResource> localizer,
+        IOptions<SignupOptions> signupOptions,
         IDataProtectionProvider dataProtection,
         IWebHostEnvironment environment)
     {
         _invitations = invitations;
+        _drafts = drafts;
+        _planCatalog = planCatalog;
+        _localizer = localizer;
+        _signupOptions = signupOptions.Value;
         _draftCookie = new SignupDraftCookie(dataProtection, environment);
     }
 
@@ -49,7 +66,7 @@ public sealed class SignupInvitationController : Controller, IAuthenticationRate
         if (result is { Outcome: PilotInvitationOpenOutcome.Opened, DraftId: { } draftId, DraftExpiresAtUtc: { } expiresAt })
         {
             _draftCookie.Issue(HttpContext, draftId, new DateTimeOffset(DateTime.SpecifyKind(expiresAt, DateTimeKind.Utc)));
-            return Redirect(Url.Action(nameof(SignupController.Index), "Signup")!);
+            return RedirectToAction(nameof(Welcome));
         }
 
         return Unavailable(result.Outcome switch
@@ -61,6 +78,34 @@ public sealed class SignupInvitationController : Controller, IAuthenticationRate
         });
     }
 
+    /// <summary>
+    /// The invitation's opening page (Figma K1–K4), at a token-free address: the restaurant, its owner, the plan and the
+    /// panel address from the invitation, and "Open invitation", which continues to the signup form. Only the browser
+    /// whose draft was opened from an open invitation sees it; any other gets the invalid-invitation page.
+    /// </summary>
+    [HttpGet("~/signup/welcome")]
+    public async Task<IActionResult> Welcome(CancellationToken ct)
+    {
+        Response.Headers["Referrer-Policy"] = "no-referrer";
+        var draftId = _draftCookie.Read(Request);
+        var draft = draftId is { } id && await _invitations.AdmitsDraftAsync(id, ct) ? await _drafts.GetAsync(id, ct) : null;
+        if (draft is not { Pilot: { } pilot, IsSubmitted: false })
+            return Unavailable(SignupErrorCodes.InvitationInvalid);
+
+        var restaurant = draft.Restaurant ?? pilot.RestaurantPrefill;
+        var plan = _planCatalog.FindByCode(draft.Plan?.PlanCode);
+        return View("~/Views/Signup/InviteWelcome.cshtml", new PilotInviteWelcomeViewModel
+        {
+            RestaurantName = restaurant?.BusinessName ?? string.Empty,
+            LocationLabel = string.Join(" / ", new[] { restaurant?.District, restaurant?.City }.Where(part => !string.IsNullOrWhiteSpace(part))),
+            ContactName = draft.Owner?.FullName ?? pilot.OwnerFullNamePrefill ?? string.Empty,
+            PlanName = plan is null ? draft.Plan?.PlanCode ?? string.Empty : _localizer[plan.DisplayNameKey].Value,
+            PanelHost = pilot.PrimaryDomain,
+            ContinueUrl = Url.Action(nameof(SignupController.Index), "Signup")!,
+            LanguageReturnUrl = Url.Action(nameof(Welcome))!
+        });
+    }
+
     Task<IActionResult> IAuthenticationRateLimitResponder.RateLimitedAsync(ActionExecutingContext context)
     {
         Response.Headers["Referrer-Policy"] = "no-referrer";
@@ -69,7 +114,7 @@ public sealed class SignupInvitationController : Controller, IAuthenticationRate
 
     private ViewResult Unavailable(string code)
     {
-        var view = View(UnavailableViewName, new SignupInvitationUnavailableViewModel { Code = code });
+        var view = View(UnavailableViewName, new SignupInvitationUnavailableViewModel { Code = code, SupportEmail = _signupOptions.SupportEmail });
         view.StatusCode = code switch
         {
             SignupErrorCodes.InvitationExpired or SignupErrorCodes.InvitationUsed => StatusCodes.Status410Gone,

@@ -5,23 +5,29 @@
     Layout = "_PublicLayout";
     ViewData["Title"] = L["Signup.Invitation.UnavailableTitle"];
 }
-@* A pilot invitation link that opens nothing (unknown, expired, used, not prepared yet, or too many attempts). It has no
-   form and creates nothing; the restaurant asks the Wasla team for a new link. *@
-<div class="wasla-signup-page py-4 py-md-5">
-    <div class="container">
-        <div class="row justify-content-center">
-            <div class="col-lg-8">
-                <div class="card border-0 shadow-sm wasla-signup-card" data-signup-invitation-unavailable="@Model.Code">
-                    <div class="card-body p-4 p-md-5 text-center">
-                        <div class="mb-3 text-secondary">
-                            <i class="bi bi-envelope-exclamation" style="font-size: 2.5rem;" aria-hidden="true"></i>
-                        </div>
-                        <h1 class="h4 fw-bold mb-2">@L["Signup.Invitation.UnavailableTitle"]</h1>
-                        <p class="mb-3" role="status">@L[Model.Code]</p>
-                        <p class="text-secondary mb-0">@L["Signup.Invitation.UnavailableHelp"]</p>
-                    </div>
+@* A pilot invitation link that opens nothing (Figma E1): unknown, expired, used, not prepared yet, or too many attempts.
+   The lead says which. It has no form and creates nothing; the restaurant asks the Wasla team for a new link. *@
+<link rel="stylesheet" href="~/css/wasla-signup.css" asp-append-version="true" />
+<div class="su-shell">
+    <div class="su-container su-invite-unavailable" data-signup-invitation-unavailable="@Model.Code">
+        <h1 class="su-title">@L["Signup.Invitation.UnavailableTitle"]</h1>
+        <p class="su-lead" role="status">@L[Model.Code]</p>
+        @if (!string.IsNullOrWhiteSpace(Model.SupportEmail))
+        {
+            <div class="su-notice">
+                <i class="bi bi-clock" aria-hidden="true"></i>
+                <div>
+                    <strong class="su-notice__title">@L["Signup.Invitation.NewInviteTitle"]</strong>
+                    <p>@Html.Raw(string.Format(System.Net.WebUtility.HtmlEncode(L["Signup.Invitation.NewInviteBody"].Value), $"<bdi>{System.Net.WebUtility.HtmlEncode(Model.SupportEmail)}</bdi>"))</p>
                 </div>
             </div>
+        }
+        <div class="su-actions">
+            @if (!string.IsNullOrWhiteSpace(Model.SupportEmail))
+            {
+                <a class="su-btn su-btn--primary" href="mailto:@Model.SupportEmail">@L["Signup.Invitation.ContactUs"]</a>
+            }
+            <a class="su-link" href="/">@L["Landing.BackToHome"]</a>
         </div>
     </div>
 </div>

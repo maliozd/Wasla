@@ -74,13 +74,25 @@ public sealed class PilotInvitationWebTests : IAsyncLifetime
 
         var opened = await browser.GetAsync($"/signup/invite/{token}", MarketingHost);
         Assert.Equal(HttpStatusCode.Redirect, opened.Status);
-        Assert.Equal("/signup", opened.Location);
+        Assert.Equal("/signup/welcome", opened.Location);
         Assert.Equal("no-referrer", opened.ReferrerPolicy);
+
+        // The opening page, at a token-free address, from the invitation's own record.
+        var welcome = await browser.GetAsync("/signup/welcome", MarketingHost);
+        Assert.Equal(HttpStatusCode.OK, welcome.Status);
+        Assert.Contains("Hardal Burger", welcome.Body);
+        Assert.Contains(PilotHost, welcome.Body);
+        Assert.Contains(HtmlEncoder.Default.Encode("Akyazı / Sakarya"), welcome.Body);
+        Assert.Contains(HtmlEncoder.Default.Encode("Sedat Can ÖZSOY"), welcome.Body);
+        Assert.Contains("href=\"/signup\"", welcome.Body);
+        Assert.DoesNotContain(token, welcome.Body);
 
         var page = await browser.GetAsync("/signup", MarketingHost);
         Assert.Equal(HttpStatusCode.OK, page.Status);
         Assert.DoesNotContain("data-signup-unavailable", page.Body);
-        Assert.Contains("data-su-pilot-notice", page.Body);
+        Assert.Contains("data-su-pilot-slug", page.Body);
+        Assert.Contains("data-su-receipt-plan", page.Body);
+        Assert.Contains("data-su-pilot-opening", page.Body);
         Assert.DoesNotContain("id=\"signupStep-plan\"", page.Body);
         Assert.DoesNotContain("id=\"signupStep-phone\"", page.Body);
         Assert.Matches("id=\"signupSlug\"[^>]*value=\"hardal-burger\"[^>]*readonly=\"readonly\"", page.Body);
@@ -120,9 +132,9 @@ public sealed class PilotInvitationWebTests : IAsyncLifetime
         Assert.Equal(PilotHost, redirect.Host);
         Assert.Equal("/auth/welcome", redirect.AbsolutePath);
 
-        var welcome = await browser.GetAsync(redirect.PathAndQuery, PilotHost);
-        Assert.Equal(HttpStatusCode.Redirect, welcome.Status);
-        Assert.Equal("/dashboard", welcome.Location);
+        var signedIn = await browser.GetAsync(redirect.PathAndQuery, PilotHost);
+        Assert.Equal(HttpStatusCode.Redirect, signedIn.Status);
+        Assert.Equal("/dashboard", signedIn.Location);
         // Signed in on the panel: the sign-in page sends the session on to its landing page, and an Owner-only panel page
         // renders with the new account. (The Dashboard's report sums need SQL Server; SQLite cannot sum decimals.)
         var login = await browser.GetAsync("/auth/login", PilotHost);
@@ -208,6 +220,23 @@ public sealed class PilotInvitationWebTests : IAsyncLifetime
         Assert.Contains("data-signup-unavailable", form.Body);
         using var central = _storage.Central.CreateContext();
         Assert.Empty(await central.RegistrationDrafts.ToListAsync(TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public async Task TheOpeningPage_WithoutAnOpenInvitationDraft_IsTheInvalidInvitationPage()
+    {
+        var (token, _) = await CreatePreparedInvitationAsync();
+        using var stranger = new TestBrowser(_host.BaseAddress);
+        var direct = await stranger.GetAsync("/signup/welcome", MarketingHost);
+        Assert.Equal(HttpStatusCode.NotFound, direct.Status);
+        Assert.Contains("data-signup-invitation-unavailable=\"Signup.Invitation.Invalid\"", direct.Body);
+
+        using var invited = new TestBrowser(_host.BaseAddress);
+        Assert.Equal(HttpStatusCode.Redirect, (await invited.GetAsync($"/signup/invite/{token}", MarketingHost)).Status);
+        await UpdateInvitationAsync(invitation => invitation.CompletedAtUtc = DateTime.UtcNow);
+        var used = await invited.GetAsync("/signup/welcome", MarketingHost);
+        Assert.Equal(HttpStatusCode.NotFound, used.Status);
+        Assert.Contains("mailto:destek@wasla.tr", used.Body);
     }
 
     [Fact]

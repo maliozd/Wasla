@@ -18,6 +18,10 @@
     // A draft opened from a pilot invitation: no plan, phone or payment step, a fixed panel address, and a submit that
     // activates the owner account and signs in on that address (docs/architecture/signup-registration.md).
     var pilot = draft.Pilot;
+    // A pilot's plan, as the invitation recorded it ("Pro · pilot"); no price anywhere (Figma "Pilot davet", I1–I4).
+    var pilotPlan = pilot is null ? null : PlanCatalog.FindByCode(draft.Plan.PlanCode);
+    var pilotPlanName = pilotPlan is null ? draft.Plan.PlanCode ?? string.Empty : L[pilotPlan.DisplayNameKey].Value;
+    var pilotPlanSummary = string.Format(L["Signup.Pilot.PlanSummary"].Value, pilotPlanName);
 
     // ---- Plans and prices: every amount, VAT text and saving is the Central Admin price in effect (WAS-147). ----
     var publicPlans = PlanCatalog.GetPublicPlans();
@@ -129,7 +133,7 @@
                 [new("businessName", draft.Restaurant.BusinessName), new("domain", domain, Ltr: true)]),
             new("owner", 2, L["Signup.StepOwner"], L["Signup.Receipt.HintOwner"],
                 [new("ownerName", draft.Owner.FullName), new("ownerEmail", draft.Owner.Email, Ltr: true)]),
-            new("review", 3, L["Signup.StepReview"], L["Signup.Receipt.HintReview"], [])
+            new("review", 3, L["Signup.Pilot.StepReview"], L["Signup.Pilot.HintReview"], [])
         };
     var stepOrder = flowSteps.Select(step => step.Id).ToList();
     var completedSteps = new List<string>();
@@ -145,8 +149,11 @@
     string Counter(string id) => string.Format(CultureInfo.CurrentCulture, L["Signup.Flow.StepCounter"].Value, stepOrder.IndexOf(id) + 1, flowSteps.Count);
     string? Hidden(string id) => initialStep == id ? null : "hidden";
 
-    var asideReceipt = new SignupReceiptView("signupReceipt", flowSteps, initialStep, completedSteps, amountLabel, receiptAmount,
-        selectedQuote is not null, receiptVat, receiptPeriodNote, receiptStripDetail);
+    var asideReceipt = pilot is null
+        ? new SignupReceiptView("signupReceipt", flowSteps, initialStep, completedSteps, amountLabel, receiptAmount,
+            selectedQuote is not null, receiptVat, receiptPeriodNote, receiptStripDetail)
+        : new SignupReceiptView("signupReceipt", flowSteps, initialStep, completedSteps, L["Signup.Plan"].Value, pilotPlanSummary,
+            true, null, null, pilot.Domain) { PilotPlan = pilotPlanSummary, Title = L["Signup.Pilot.SummaryTitle"].Value };
     var sheetReceipt = asideReceipt with { IdPrefix = "signupSummarySheet" };
 
     var submitLabel = L[pilot is not null ? "Signup.Pilot.Submit" : simulator ? "Signup.ContinueToPayment" : "Signup.SubmitRegistration"].Value;
@@ -216,7 +223,7 @@
             stateDone = L["Signup.Receipt.StateDone"].Value,
             stateCurrent = L["Signup.Receipt.StateCurrent"].Value,
             stateUpcoming = L["Signup.Receipt.StateUpcoming"].Value,
-            ownerContinue = L["Signup.Strip.Continue"].Value,
+            ownerContinue = L[pilot is not null ? "Signup.Pilot.ToReview" : "Signup.Strip.Continue"].Value,
             pilot = pilot is not null,
             ownerSendCode = L["Signup.Flow.ToPhone"].Value,
             ownerSendCodeShort = L["Signup.Phone.Send"].Value,
@@ -301,13 +308,7 @@
 
                 @if (pilot is not null)
                 {
-                    <div class="su-notice" role="status" data-su-pilot-notice>
-                        <i class="bi bi-gift" aria-hidden="true"></i>
-                        <div>
-                            <strong class="su-notice__title">@L["Signup.Pilot.NoticeTitle"]</strong>
-                            <p>@string.Format(L["Signup.Pilot.NoticeBody"].Value, pilot.Domain)</p>
-                        </div>
-                    </div>
+                    @* A pilot form has no plan, phone or payment step; the opening page already introduced the invitation. *@
                 }
                 else if (!Model.IsPhoneVerificationAvailable)
                 {
@@ -445,7 +446,7 @@
                         <span class="su-step__counter">@Counter("restaurant")</span>
                     </div>
                     <h2 class="su-title" id="signupStep-restaurant-title" tabindex="-1">@L["Signup.Flow.RestaurantTitle"]</h2>
-                    <p class="su-lead">@L["Signup.Flow.RestaurantLead"]</p>
+                    <p class="su-lead">@L[pilot is not null ? "Signup.Pilot.RestaurantLead" : "Signup.Flow.RestaurantLead"]</p>
                     <div class="su-notice su-notice--danger" data-su-address-taken role="alert" hidden>
                         <i class="bi bi-x-circle" aria-hidden="true"></i>
                         <div>
@@ -518,12 +519,22 @@
                                 <span class="su-group__addon su-group__addon--suffix">.@Model.ApplicationBaseDomain</span>
                             </div>
                             <span asp-validation-for="Slug" id="signupSlug-error" data-su-error-for="restaurant.slug"></span>
-                            <p class="su-status" id="signupSlugStatus" data-su-slug-status data-state="preview" aria-live="polite">
-                                <i class="bi su-status__icon" aria-hidden="true"></i>
-                                <span data-su-slug-preview>@L["Signup.SlugHelp"] <bdi class="su-domain" id="signupDomainPreview">@(string.IsNullOrEmpty(domain) ? $"your-name.{Model.ApplicationBaseDomain}" : domain)</bdi></span>
-                                <span data-su-slug-message hidden></span>
-                            </p>
-                            <p class="su-help" id="signupSlugRules">@L[pilot is not null ? "Signup.Pilot.SlugFixed" : "Signup.Flow.SlugRules"]</p>
+                            @if (pilot is not null)
+                            {
+                                <p class="su-status" id="signupSlugStatus" data-state="available" data-su-pilot-slug>
+                                    <i class="bi su-status__icon" aria-hidden="true"></i>
+                                    <span>@L["Signup.Pilot.SlugFixed"]</span>
+                                </p>
+                            }
+                            else
+                            {
+                                <p class="su-status" id="signupSlugStatus" data-su-slug-status data-state="preview" aria-live="polite">
+                                    <i class="bi su-status__icon" aria-hidden="true"></i>
+                                    <span data-su-slug-preview>@L["Signup.SlugHelp"] <bdi class="su-domain" id="signupDomainPreview">@(string.IsNullOrEmpty(domain) ? $"your-name.{Model.ApplicationBaseDomain}" : domain)</bdi></span>
+                                    <span data-su-slug-message hidden></span>
+                                </p>
+                                <p class="su-help" id="signupSlugRules">@L["Signup.Flow.SlugRules"]</p>
+                            }
                         </div>
                     </div>
 
@@ -743,7 +754,7 @@
                    With the number the server verified, the step's action only continues (no code is sent); otherwise it
                    sends the code. signup-flow.js keeps it in line with the number in the field. *@
                 <section class="su-step" id="signupStep-owner" data-su-step="owner" aria-labelledby="signupStep-owner-title"
-                         data-su-strip-label="@L[pilot is not null || phoneVerified ? "Signup.Strip.Continue" : "Signup.Phone.Send"]" data-su-strip-carries hidden="@Hidden("owner")">
+                         data-su-strip-label="@L[pilot is not null ? "Signup.Pilot.ToReview" : phoneVerified ? "Signup.Strip.Continue" : "Signup.Phone.Send"]" data-su-strip-carries hidden="@Hidden("owner")">
                     <div class="su-step__bar">
                         <button type="button" class="su-back" data-su-go="restaurant" aria-label="@string.Format(L["Signup.Flow.BackTo"].Value, L["Signup.StepBusiness"].Value)">
                             <i class="bi bi-chevron-left su-flip-rtl" aria-hidden="true"></i>@L["Signup.StepBusiness"]
@@ -751,7 +762,7 @@
                         <span class="su-step__counter">@Counter("owner")</span>
                     </div>
                     <h2 class="su-title" id="signupStep-owner-title" tabindex="-1">@L["Signup.StepOwner"]</h2>
-                    <p class="su-lead">@L["Signup.Flow.OwnerLead"]</p>
+                    <p class="su-lead">@L[pilot is not null ? "Signup.Pilot.OwnerLead" : "Signup.Flow.OwnerLead"]</p>
                     <partial name="_SignupErrorSummary" />
 
                     <div class="su-section">
@@ -777,7 +788,7 @@
                                        data-su-field="owner.mobilePhone" aria-describedby="signupOwnerPhonePrefix signupOwnerPhone-error signupOwnerPhoneHint" />
                             </div>
                             <span asp-validation-for="OwnerPhone" id="signupOwnerPhone-error" data-su-error-for="owner.mobilePhone"></span>
-                            <p id="signupOwnerPhoneHint" class="su-help">@L["Signup.Flow.OwnerPhoneHelp"]</p>
+                            <p id="signupOwnerPhoneHint" class="su-help">@L[pilot is not null ? "Signup.Pilot.OwnerPhoneHelp" : "Signup.Flow.OwnerPhoneHelp"]</p>
                         </div>
                     </div>
 
@@ -825,7 +836,7 @@
                     <p class="su-help su-inline-note">@L["Signup.SetupLaterNote"]</p>
 
                     <div class="su-actions su-actions--strip">
-                        <button type="button" class="su-btn su-btn--primary" data-su-next data-su-autosend="@(pilot is not null || phoneVerified ? null : "")">@L[pilot is not null || phoneVerified ? "Signup.Strip.Continue" : "Signup.Flow.ToPhone"]</button>
+                        <button type="button" class="su-btn su-btn--primary" data-su-next data-su-autosend="@(pilot is not null || phoneVerified ? null : "")">@L[pilot is not null ? "Signup.Pilot.ToReview" : phoneVerified ? "Signup.Strip.Continue" : "Signup.Flow.ToPhone"]</button>
                     </div>
                 </section>
 
@@ -852,8 +863,15 @@
                         </button>
                         <span class="su-step__counter">@Counter("review")</span>
                     </div>
-                    <h2 class="su-title" id="signupStep-review-title" tabindex="-1">@L["Signup.Flow.ReviewTitle"]</h2>
-                    <p class="su-lead">@L["Signup.Flow.ReviewLead"]</p>
+                    <h2 class="su-title" id="signupStep-review-title" tabindex="-1">@L[pilot is not null ? "Signup.Pilot.ReviewTitle" : "Signup.Flow.ReviewTitle"]</h2>
+                    @if (pilot is not null)
+                    {
+                        <p class="su-lead">@L["Signup.Pilot.ReviewLeadBefore"] <span data-su-review="businessName">@draft.Restaurant.BusinessName</span>@L["Signup.Pilot.ReviewLeadAfter"]</p>
+                    }
+                    else
+                    {
+                        <p class="su-lead">@L["Signup.Flow.ReviewLead"]</p>
+                    }
 
                     <div class="su-review">
                         @if (pilot is not null)
@@ -863,7 +881,8 @@
                                 <h3 class="su-section__title" id="signupReview-plan">@L["Signup.Plan"]</h3>
                             </div>
                             <dl class="su-review__list">
-                                <div class="su-review__item"><dt>@L["Signup.Plan"]</dt><dd dir="auto" data-su-review-pilot>@L["Signup.Pilot.PlanValue"]</dd></div>
+                                <div class="su-review__item"><dt>@L["Signup.Pilot.Package"]</dt><dd dir="auto" data-su-review-pilot>@pilotPlanName</dd></div>
+                                <div class="su-review__item"><dt>@L["Signup.Pilot.Type"]</dt><dd dir="auto">@L["Signup.Pilot.PlanValue"]</dd></div>
                             </dl>
                         </section>
                         }
@@ -907,7 +926,11 @@
                                     <dt>@L["Signup.Flow.OwnerMobile"]</dt>
                                     <dd class="su-review__phone">
                                         <bdi data-su-review="ownerPhone"></bdi>
-                                        <span class="su-badge su-badge--success" data-su-review-verified hidden="@(phoneVerified ? null : "hidden")"><i class="bi bi-check2" aria-hidden="true"></i>@L["Signup.Receipt.PhoneVerified"]</span>
+                                        @if (pilot is not null)
+                                        {
+                                            <span class="su-badge" data-su-review-unverified><i class="bi bi-dot" aria-hidden="true"></i>@L["Signup.Pilot.PhoneUnverified"]</span>
+                                        }
+                                        <span class="su-badge su-badge--success" data-su-review-verified hidden="@(pilot is null && phoneVerified ? null : "hidden")"><i class="bi bi-check2" aria-hidden="true"></i>@L["Signup.Receipt.PhoneVerified"]</span>
                                     </dd>
                                 </div>
                                 <div class="su-review__item"><dt>@L["Signup.Password"]</dt><dd data-su-review="password"></dd></div>
@@ -916,6 +939,29 @@
                         </section>
                     </div>
                 </section>
+
+                @if (pilot is not null)
+                {
+                    @* After a completed pilot form (Figma I4): the account is active; the page opens the panel through the
+                       one-time sign-in link the submit answered with. "Go to panel" is the same link. *@
+                    <section class="su-step su-opening" id="signupPilotOpening" data-su-pilot-opening aria-labelledby="signupPilotOpening-title" hidden>
+                        <h2 class="su-title" id="signupPilotOpening-title" tabindex="-1">@L["Signup.Pilot.OpeningTitle"]</h2>
+                        <p class="su-lead" role="status">@L["Signup.Pilot.OpeningLeadBefore"] <span data-su-review="businessName">@draft.Restaurant.BusinessName</span>@L["Signup.Pilot.OpeningLeadAfter"]</p>
+                        <div class="su-opening__panel">
+                            <div>
+                                <span class="su-opening__label">@L["Signup.Pilot.PanelAddress"]</span>
+                                <bdi class="su-opening__host">@pilot.Domain</bdi>
+                            </div>
+                            <a class="su-btn su-btn--primary" href="#" data-su-pilot-go>@L["Signup.Pilot.GoToPanel"]</a>
+                        </div>
+                        <h3 class="su-section__title">@L["Signup.Pilot.WaitingTitle"]</h3>
+                        <ul class="su-opening__list">
+                            <li><i class="bi bi-plug" aria-hidden="true"></i><div><strong>@L["Signup.Pilot.WaitingPlatformsTitle"]</strong><p>@L["Signup.Pilot.WaitingPlatformsBody"]</p></div></li>
+                            <li><i class="bi bi-printer" aria-hidden="true"></i><div><strong>@L["Signup.Pilot.WaitingPrinterTitle"]</strong><p>@L["Signup.Pilot.WaitingPrinterBody"]</p></div></li>
+                            <li><i class="bi bi-list-check" aria-hidden="true"></i><div><strong>@L["Signup.Pilot.WaitingSetupTitle"]</strong><p>@L["Signup.Pilot.WaitingSetupBody"]</p></div></li>
+                        </ul>
+                    </section>
+                }
             </div>
 
             <aside class="su-aside">
@@ -927,17 +973,35 @@
                     </p>
                 </div>
 
+                @if (pilot is not null)
+                {
+                    <section class="su-receipt su-pay" aria-labelledby="signupPilotOpened-title" data-su-pilot-opened hidden>
+                        <header class="su-receipt__head">
+                            <h2 class="su-receipt__title" id="signupPilotOpened-title">@L["Signup.Pilot.SummaryTitle"]</h2>
+                            <span class="su-badge su-badge--success"><i class="bi bi-dot" aria-hidden="true"></i>@L["Signup.Pilot.SessionOpen"]</span>
+                        </header>
+                        <dl class="su-pay__rows">
+                            <div class="su-pay__row"><dt>@L["Signup.Plan"]</dt><dd>@pilotPlanSummary</dd></div>
+                            <div class="su-pay__row"><dt>@L["Signup.StepBusiness"]</dt><dd data-su-review="businessName">@draft.Restaurant.BusinessName</dd></div>
+                            <div class="su-pay__row"><dt>@L["Signup.Flow.SectionPanelAddress"]</dt><dd><bdi class="su-domain">@pilot.Domain</bdi></dd></div>
+                        </dl>
+                    </section>
+                }
+
                 @* The review step's card (Figma D4 aside, M4 inline): below 992 px it follows the review content. A pilot's card
                    says that no payment is taken and holds the same submit button. *@
                 @if (pilot is not null)
                 {
                 <section class="su-receipt su-pay" aria-labelledby="signupPayTitle" data-su-pilot-card>
                     <header class="su-receipt__head">
-                        <h2 class="su-receipt__title" id="signupPayTitle">@L["Signup.Pilot.CardTitle"]</h2>
+                        <h2 class="su-receipt__title" id="signupPayTitle">@L["Signup.Pilot.SummaryTitle"]</h2>
                     </header>
+                    <dl class="su-pay__rows">
+                        <div class="su-pay__row"><dt>@L["Signup.Plan"]</dt><dd>@pilotPlanSummary</dd></div>
+                        <div class="su-pay__row"><dt>@L["Signup.StepBusiness"]</dt><dd data-su-review="businessName">@draft.Restaurant.BusinessName</dd></div>
+                        <div class="su-pay__row"><dt>@L["Signup.Flow.SectionPanelAddress"]</dt><dd><bdi class="su-domain">@pilot.Domain</bdi></dd></div>
+                    </dl>
                     <div class="su-pay__body">
-                        <p>@L["Signup.Pilot.CardBody"]</p>
-                        <p class="su-help"><bdi class="su-domain">@pilot.Domain</bdi></p>
                         <div class="su-actions su-actions--strip">
                             <button type="submit" id="signupSubmitButton" class="su-btn su-btn--primary su-btn--block" data-su-submit>@submitLabel</button>
                         </div>

@@ -6038,16 +6038,11 @@
   <data name="Signup.Invitation.Expired" xml:space="preserve"><value>Bu davet bağlantısının süresi doldu.</value></data>
   <data name="Signup.Invitation.Used" xml:space="preserve"><value>Bu davet bağlantısı daha önce kullanıldı. Hesabınızı oluşturduysanız panelinize giriş yapabilirsiniz.</value></data>
   <data name="Signup.Invitation.NotReady" xml:space="preserve"><value>Restoran paneliniz henüz hazır değil. Lütfen biraz sonra tekrar deneyin.</value></data>
-  <data name="Signup.Invitation.UnavailableTitle" xml:space="preserve"><value>Davet bağlantısı açılamadı</value></data>
-  <data name="Signup.Invitation.UnavailableHelp" xml:space="preserve"><value>Yeni bir davet bağlantısı için Wasla ekibiyle iletişime geçin.</value></data>
-  <data name="Signup.Pilot.NoticeTitle" xml:space="preserve"><value>Wasla Orders ücretsiz pilot daveti</value></data>
-  <data name="Signup.Pilot.NoticeBody" xml:space="preserve"><value>Bu form {0} panelinizi açar. Ödeme alınmaz ve SMS doğrulaması yapılmaz.</value></data>
-  <data name="Signup.Pilot.SlugFixed" xml:space="preserve"><value>Bu adres davetinize ayrılmıştır ve değiştirilemez.</value></data>
-  <data name="Signup.Pilot.PlanValue" xml:space="preserve"><value>Ücretsiz pilot</value></data>
+  <data name="Signup.Invitation.UnavailableTitle" xml:space="preserve"><value>Bu davet artık geçerli değil</value></data>
+  <data name="Signup.Pilot.SlugFixed" xml:space="preserve"><value>Bu adres davetinize bağlıdır ve değiştirilemez.</value></data>
+  <data name="Signup.Pilot.PlanValue" xml:space="preserve"><value>Pilot</value></data>
   <data name="Signup.Pilot.PhoneNote" xml:space="preserve"><value>Cep telefonu numaranız SMS ile doğrulanmadan kaydedilir.</value></data>
-  <data name="Signup.Pilot.CardTitle" xml:space="preserve"><value>Ücretsiz pilot</value></data>
-  <data name="Signup.Pilot.CardBody" xml:space="preserve"><value>Ödeme alınmaz. Kaydı tamamladığınızda hesabınız açılır ve doğrudan panelinize geçersiniz.</value></data>
-  <data name="Signup.Pilot.Submit" xml:space="preserve"><value>Kaydı tamamla ve panele geç</value></data>
+  <data name="Signup.Pilot.Submit" xml:space="preserve"><value>Hesabı etkinleştir ve panele geç</value></data>
   <data name="Admin.PendingReg.Status.PilotInvited" xml:space="preserve"><value>Pilot daveti</value></data>
   <data name="PilotInvite.Welcome.MetaTitle" xml:space="preserve">
     <value>Pilot davetiniz · Wasla</value>
@@ -6091,4 +6086,34 @@
   <data name="PilotInvite.Welcome.Ticket.PlanValue" xml:space="preserve">
     <value>{0} · pilot</value>
   </data>
+  <data name="Signup.Pilot.PlanSummary" xml:space="preserve"><value>{0} · pilot</value></data>
+  <data name="Signup.Pilot.StepReview" xml:space="preserve"><value>Kontrol</value></data>
+  <data name="Signup.Pilot.HintReview" xml:space="preserve"><value>Hesabınız etkinleşir, panele geçersiniz</value></data>
+  <data name="Signup.Pilot.SummaryTitle" xml:space="preserve"><value>Kayıt özeti</value></data>
+  <data name="Signup.Pilot.ToReview" xml:space="preserve"><value>Kontrole geç</value></data>
+  <data name="Signup.Pilot.RestaurantLead" xml:space="preserve"><value>Davetinizdeki bilgileri kontrol edin; değiştirmek istediğiniz alanı düzeltebilirsiniz. Panel adresiniz davetinize bağlıdır.</value></data>
+  <data name="Signup.Pilot.OwnerLead" xml:space="preserve"><value>Restoran panelinize ilk giriş yapacak kişi sizsiniz. Çalışanlarınızı kurulumdan sonra panelden ekleyebilirsiniz.</value></data>
+  <data name="Signup.Pilot.OwnerPhoneHelp" xml:space="preserve"><value>Numaranızı panel hesabınıza kaydederiz. Bu davette SMS doğrulaması yapılmaz.</value></data>
+  <data name="Signup.Pilot.ReviewTitle" xml:space="preserve"><value>Kontrol edin ve panelinizi açın</value></data>
+  <data name="Signup.Pilot.ReviewLeadBefore" xml:space="preserve"><value>Bilgileriniz doğruysa hesabınızı etkinleştirin.</value></data>
+  <data name="Signup.Pilot.ReviewLeadAfter" xml:space="preserve"><value> paneline oturumunuz açık olarak geçersiniz.</value></data>
+  <data name="Signup.Pilot.Package" xml:space="preserve"><value>Paket</value></data>
+  <data name="Signup.Pilot.Type" xml:space="preserve"><value>Tür</value></data>
+  <data name="Signup.Pilot.PhoneUnverified" xml:space="preserve"><value>Doğrulanmadı</value></data>
+  <data name="Signup.Pilot.OpeningTitle" xml:space="preserve"><value>Paneliniz açılıyor</value></data>
+  <data name="Signup.Pilot.OpeningLeadBefore" xml:space="preserve"><value>Hesabınız etkinleşti.</value></data>
+  <data name="Signup.Pilot.OpeningLeadAfter" xml:space="preserve"><value> paneline oturumunuz açık olarak yönlendiriliyorsunuz.</value></data>
+  <data name="Signup.Pilot.PanelAddress" xml:space="preserve"><value>Panel adresiniz</value></data>
+  <data name="Signup.Pilot.GoToPanel" xml:space="preserve"><value>Panele git</value></data>
+  <data name="Signup.Pilot.WaitingTitle" xml:space="preserve"><value>Panelde sizi bekleyenler</value></data>
+  <data name="Signup.Pilot.WaitingPlatformsTitle" xml:space="preserve"><value>Platform bağlantıları</value></data>
+  <data name="Signup.Pilot.WaitingPlatformsBody" xml:space="preserve"><value>Trendyol GO ve Yemeksepeti mağazanızı panelden bağlayın.</value></data>
+  <data name="Signup.Pilot.WaitingPrinterTitle" xml:space="preserve"><value>Fiş yazıcısı</value></data>
+  <data name="Signup.Pilot.WaitingPrinterBody" xml:space="preserve"><value>Wasla Print Bridge'i Windows bilgisayarınıza kurun ve yazıcınızı seçin.</value></data>
+  <data name="Signup.Pilot.WaitingSetupTitle" xml:space="preserve"><value>Kurulum listesi</value></data>
+  <data name="Signup.Pilot.WaitingSetupBody" xml:space="preserve"><value>Panel sizi adım adım yönlendirir; siparişleri canlıya almadan önce deneyebilirsiniz.</value></data>
+  <data name="Signup.Pilot.SessionOpen" xml:space="preserve"><value>Oturum açık</value></data>
+  <data name="Signup.Invitation.NewInviteTitle" xml:space="preserve"><value>Yeni davet</value></data>
+  <data name="Signup.Invitation.NewInviteBody" xml:space="preserve"><value>{0} adresine yazın; size yeni bir davet bağlantısı gönderelim.</value></data>
+  <data name="Signup.Invitation.ContactUs" xml:space="preserve"><value>Bize ulaşın</value></data>
 </root>
