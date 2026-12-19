@@ -330,12 +330,6 @@ public sealed class ProviderCredentialResolutionTests : IDisposable
             """;
     }
 
-    private static string YemeksepetiPage(int page, int totalPages, params string[] orders) =>
-        $$"""{"page":{{page}},"total_pages":{{totalPages}},"total_count":{{totalPages}},"data":[{{string.Join(',', orders)}}]}""";
-
-    private static string YemeksepetiOrder(string id) =>
-        $$"""{"id":"{{id}}","code":"{{id}}","status":"RECEIVED","total_price":10}""";
-
     private async Task SeedConnectionAsync(PlatformConnection connection)
     {
         await using var db = await _tenants.CreateAsync(_tenant, Ct);

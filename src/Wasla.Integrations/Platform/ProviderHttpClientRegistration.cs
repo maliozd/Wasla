@@ -13,7 +13,7 @@ namespace Wasla.Integrations.Platform;
 /// a singleton), so they hold no connection state. They never store or send cookies: a cookie set by one connection's
 /// response would otherwise go out with every later request to that host, whichever tenant sent it. They never follow
 /// redirects either: a followed redirect re-sends the request to whatever URL the response names, including the
-/// Yemeksepeti token request's client secret on a 307 or 308. A 3xx response reaches the client, which fails it like any
+/// Yemeksepeti middleware login's plugin password on a 307 or 308. A 3xx response reaches the client, which fails it like any
 /// other unsuccessful status. Credentials are set on each request.
 /// </para>
 /// </summary>

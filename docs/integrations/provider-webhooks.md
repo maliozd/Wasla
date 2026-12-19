@@ -89,6 +89,17 @@ Recommendation:
 
 ### Yemeksepeti
 
+**Current state (December 2026).** The research below is superseded for Yemeksepeti. Yemeksepeti confirmed under WAS-70 that restaurants integrate through the Delivery Hero POS Integration Middleware. It approved Wasla for that middleware, and Wasla works as the restaurant's POS in the Direct flow (WAS-306). The setup is:
+
+1. Yemeksepeti approves the integrator and sends the plugin credentials encrypted to Wasla's PGP key: the plugin username and password, and the plugin secret that signs the middleware's JWT.
+2. Wasla publishes its plugin base URL, `https://api.wasla.tr/webhooks/yemeksepeti` ([Public receiver address](#public-receiver-address-was-305)).
+3. Each restaurant gets a Remote ID. Wasla maps it to one tenant in `YemeksepetiDirect:Vendors`, and that tenant's Yemeksepeti connection holds the same Remote ID as its store id, with the plugin username and password as its credentials.
+4. The middleware pushes each new order (`POST /order/{remoteId}`) and later status changes to Wasla. Wasla sends accept and reject to the middleware, after logging in at `/v2/login`.
+
+The flow, settings and limits are in [yemeksepeti-direct.md](yemeksepeti-direct.md). The middleware client replaced the Local Shops Partner API client, so Wasla has no client for Local Shops. A staging test order, the middleware's IP allow-list and the production host are not yet verified.
+
+The evidence as it stood at the research date (2026-10-19) follows.
+
 **Webhook delivery for restaurant orders is not confirmed from a current official source.**
 
 - The current public developer site, developer.yemeksepeti.com, is for Local Shops (quick commerce). It sends restaurant partners to integration.yemeksepeti.com [Y1].
@@ -101,9 +112,9 @@ Confidence: low. The archived source is 15 months old, and the live portal is un
 The archived model matters even before it is confirmed. If it is current:
 
 - New restaurant orders reach an integrator only by webhook. The report service returns only accepted and cancelled orders [Y8], so polling cannot take in new orders.
-- Wasla's current Yemeksepeti client follows the Local Shops Partner API (OAuth client credentials and a vendor orders GET; see [Comparison with Wasla at commit b27505e](#comparison-with-wasla-at-commit-b27505e-2026-10-18)). It would then be the wrong product for restaurants.
+- Wasla's Yemeksepeti client at the research date followed the Local Shops Partner API (OAuth client credentials and a vendor orders GET; see [Comparison with Wasla at commit b27505e](#comparison-with-wasla-at-commit-b27505e-2026-10-18)). It would then be the wrong product for restaurants. WAS-306 has since replaced it with the middleware client.
 
-Conclusion: the Yemeksepeti restaurant webhook contract cannot be confirmed at present. Implementation is blocked by WAS-70, the separate provider-confirmation task. Build nothing for Yemeksepeti webhooks until WAS-70 obtains the current restaurant contract.
+Conclusion at the research date: the Yemeksepeti restaurant webhook contract could not be confirmed. Implementation was blocked by WAS-70, the separate provider-confirmation task, until it obtained the current restaurant contract. WAS-70 has since confirmed the middleware, and WAS-306 built the Direct-flow receiver.
 
 ### Webhooks and reconciliation polling
 
@@ -218,7 +229,7 @@ All rows are **partner confirmation required**. The sources are the archived Yem
 
 developer.yemeksepeti.com documents the Local Shops Partner API. Its webhook is mandatory and secured by a secret sent in `Authorization`. It is retried 5 times, 10 seconds apart, after 10 seconds without a response, and duplicates must be handled. Its GET and PUT calls are limited to 60 requests a minute [Y2, Y3].
 
-The site itself says it is not for restaurants [Y1]. For restaurant orders it is **not applicable**, and it must not be used as the Yemeksepeti restaurant contract.
+The site itself says it is not for restaurants [Y1]. For restaurant orders it is **not applicable**, and it must not be used as the Yemeksepeti restaurant contract. Wasla's earlier client for this API was replaced by the middleware client (WAS-306), and its last leftovers were removed under WAS-317.
 
 ## Provider comparison matrix
 
@@ -247,6 +258,8 @@ The site itself says it is not for restaurants [Y1]. For restaurant orders it is
 ## Comparison with Wasla at commit b27505e (2026-10-18)
 
 Verified against `dev` at b27505e. None of the cited files changed up to 198b49b. Static review only; nothing was run.
+
+This section is kept as a dated record. Its Yemeksepeti statements describe the Local Shops client of that time, which WAS-306 replaced; the current Yemeksepeti code is described in [yemeksepeti-direct.md](yemeksepeti-direct.md).
 
 ### Ingestion and recovery
 
@@ -340,7 +353,7 @@ This sequence invents no missing contract. Each step names what it waits for.
 5. **WAS-19 and WAS-20 for Trendyol GO.** A Trendyol GO adapter and endpoint behind a per-environment switch that is off by default, with no real provider call in Mock mode. Use the inbox and header-secret validation, and a distinct `destinationUrl` per event type, because payloads do not name their type [T2, T5].
 6. **WAS-21.** Webhook metrics, resilience tests (duplicates, replay, out-of-order events, concurrent webhook and poll, delivery/cancellation conflicts) and accurate connection health. Polling cadence stays unchanged until production data exists.
 7. **Trendyol GO production**, once Trendyol GO confirms the production creation path and multi-seller use. Enable per connection, and keep polling.
-8. **Yemeksepeti, only after WAS-70.** If the restaurant middleware model is confirmed, it is a new integration (a plugin endpoint plus middleware calls) that replaces the Local Shops client. That needs its own decision. If WAS-70 confirms another model, revisit this record.
+8. **Yemeksepeti, only after WAS-70.** Done: WAS-70 confirmed the restaurant middleware model, and WAS-306 built the new integration (the plugin endpoints plus middleware calls) that replaced the Local Shops client. See [yemeksepeti-direct.md](yemeksepeti-direct.md).
 
 ## Known unknowns and provider questions
 
@@ -364,6 +377,8 @@ Questions 1 to 3 decide tenant routing and block the endpoint ([Tenant routing](
 14. Does the 50-requests-per-10-seconds limit [T11] apply per supplier, integrator or IP?
 
 ### Yemeksepeti (Delivery Hero Türkiye)
+
+Answered since the research: Yemeksepeti confirmed the Integration Middleware for restaurants and approved Wasla (questions 1 and 2), and the Partner API orders GET is not the restaurant integration (question 7). See [Yemeksepeti](#yemeksepeti) in the decision summary. Questions 3 to 6 stay open until the Delivery Hero staging test.
 
 The WAS-70 questions stand. Add these, from the archived model:
 
