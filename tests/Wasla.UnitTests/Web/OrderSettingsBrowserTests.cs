@@ -1,7 +1,10 @@
 using System.Globalization;
 using System.Text.Json;
 using System.Xml.Linq;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Wasla.Domain.Entities.TenantDb;
+using Wasla.Infrastructure.Persistence.Tenant;
 using Wasla.UnitTests.Admin;
 
 namespace Wasla.UnitTests.Web;
@@ -240,6 +243,79 @@ public sealed class OrderSettingsBrowserTests
         Assert.Null(host.ServerErrors);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ChangingAutoApprove_WhileTheFirstReadIsHeld_KeepsTheSavedReceiptPreferences(bool receiptOnAccepted)
+    {
+        var ct = TestContext.Current.CancellationToken;
+        // Saved on Receipt and printer settings: receipts on demand (or when an order is approved), two copies. Order settings
+        // has no control for either.
+        await using var host = await TenantVisualWebHost.StartAsync(seed: (db, _) =>
+        {
+            var settings = db.Set<TenantOperationalSettings>().Single();
+            settings.AutoApproveNewOrders = false;
+            settings.AutoPrintReceiptOnAutoApprove = receiptOnAccepted;
+            settings.ReceiptPrintCopyCount = 2;
+        });
+        Assert.Equal((false, receiptOnAccepted, 2), await SavedOrderSettingsAsync(host, ct));
+        await using var browser = await OpenAsync(host, "tr-TR", 1440, 980, "light", ct, holdFirstRead: true);
+        Assert.True(await browser.WaitForAsync("window.__firstRead.arrived && !window.__firstRead.applied", Wait, ct),
+            $"The page did not read its order settings. {host.ServerErrors}");
+
+        await ClickAsync(browser, "#autoApproveToggle", ct);
+        Assert.True(await browser.WaitForAsync("document.querySelector('#autoApproveToggle').closest('[data-settings-row]').querySelector('[data-settings-feedback]').dataset.state === 'saved'", Wait, ct),
+            $"The row did not report the save. {host.ServerErrors}");
+
+        // Auto Approve is saved; the receipt timing and the copy count are what they were.
+        Assert.Equal((true, receiptOnAccepted, 2), await SavedOrderSettingsAsync(host, ct));
+
+        await browser.EvaluateAsync<bool>("(() => { window.__firstRead.release(); return true; })()", ct);
+        Assert.True(await browser.WaitForAsync("window.__firstRead.applied", Wait, ct), "The page did not receive the held read.");
+        var shown = await browser.EvaluateAsync<JsonElement>("""
+            (() => ({ checked: document.getElementById('autoApproveToggle').checked, receipt: document.getElementById('autoReceiptCurrent').textContent }))()
+            """, ct);
+        Assert.True(shown.GetProperty("checked").GetBoolean());
+        Assert.Equal(string.Format(Resource("tr-TR", "Settings.AutomaticReceipt.Current"), Resource("tr-TR", receiptOnAccepted ? "Settings.ReceiptCreation.OnAccepted" : "Settings.ReceiptCreation.Manual")), shown.GetProperty("receipt").GetString());
+        Assert.Equal((true, receiptOnAccepted, 2), await SavedOrderSettingsAsync(host, ct));
+        Assert.Null(host.ServerErrors);
+    }
+
+    [Fact]
+    public async Task ChangingTheCopyCountOnReceiptSettings_WhileTheFirstReadIsHeld_KeepsAutoApproveAndTheTiming()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        // The same script on Receipt and printer settings, which has no Auto Approve switch.
+        await using var host = await TenantVisualWebHost.StartAsync(seed: (db, _) =>
+        {
+            var settings = db.Set<TenantOperationalSettings>().Single();
+            settings.AutoApproveNewOrders = true;
+            settings.AutoPrintReceiptOnAutoApprove = true;
+            settings.ReceiptPrintCopyCount = 1;
+        });
+        await using var browser = await OpenAsync(host, "tr-TR", 1440, 980, "light", ct, holdFirstRead: true, path: "/settings/receipt-printer");
+        Assert.True(await browser.WaitForAsync("window.__firstRead.arrived && !window.__firstRead.applied", Wait, ct),
+            $"The page did not read its order settings. {host.ServerErrors}");
+
+        await browser.EvaluateAsync<bool>("""
+            (() => {
+              const select = document.getElementById('receiptPrintCopyCountSelect');
+              select.value = '2';
+              select.dispatchEvent(new Event('change', { bubbles: true }));
+              return true;
+            })()
+            """, ct);
+        Assert.True(await browser.WaitForAsync("window.__posts.length === 1 && !document.getElementById('receiptPrintCopyCountSelect').disabled", Wait, ct),
+            $"The copy count was not saved. {host.ServerErrors}");
+        Assert.Equal((true, true, 2), await SavedOrderSettingsAsync(host, ct));
+
+        await browser.EvaluateAsync<bool>("(() => { window.__firstRead.release(); return true; })()", ct);
+        Assert.True(await browser.WaitForAsync("window.__firstRead.applied", Wait, ct), "The page did not receive the held read.");
+        Assert.Equal("2", await browser.EvaluateAsync<string>("document.getElementById('receiptPrintCopyCountSelect').value", ct));
+        Assert.Equal((true, true, 2), await SavedOrderSettingsAsync(host, ct));
+        Assert.Null(host.ServerErrors);
+    }
+
     [Fact]
     public async Task ASaveThatFails_WhileTheFirstReadIsHeld_ShowsWhatIsSaved()
     {
@@ -364,7 +440,7 @@ public sealed class OrderSettingsBrowserTests
 
     private static async Task<HeadlessChromium> OpenAsync(
         TenantVisualWebHost host, string culture, int width, int height, string theme, CancellationToken ct, string? signInAs = null,
-        bool holdFirstRead = false)
+        bool holdFirstRead = false, string path = "/settings/orders")
     {
         var browser = await host.BrowserAsync(culture, width, height, mobile: width < 992, ct, signInAs);
         if (browser is null)
@@ -384,17 +460,19 @@ public sealed class OrderSettingsBrowserTests
             // The layout loads Bootstrap from its CDN; one retry absorbs a slow CDN response.
             try
             {
-                await browser.NavigateAsync(new Uri(host.BaseAddress, "/settings/orders"), ct);
+                await browser.NavigateAsync(new Uri(host.BaseAddress, path), ct);
             }
             catch (TimeoutException)
             {
-                await browser.NavigateAsync(new Uri(host.BaseAddress, "/settings/orders"), ct);
+                await browser.NavigateAsync(new Uri(host.BaseAddress, path), ct);
             }
 
             if (!await browser.WaitForAsync("getComputedStyle(document.documentElement).getPropertyValue('--bs-blue').trim() !== ''", Wait, ct))
                 Assert.Skip("Bootstrap did not load (its CDN is unreachable), so the tenant layout cannot be exercised.");
-            Assert.True(await browser.WaitForAsync("document.readyState === 'complete' && !!window.bootstrap && !!window.WaslaConfirm && !document.getElementById('notificationSettingsSummary').hidden", Wait, ct),
-                $"Order settings did not finish loading. {host.ServerErrors}");
+            var loaded = path == "/settings/orders"
+                ? "document.readyState === 'complete' && !!window.bootstrap && !!window.WaslaConfirm && !document.getElementById('notificationSettingsSummary').hidden"
+                : "document.readyState === 'complete' && !!window.bootstrap";
+            Assert.True(await browser.WaitForAsync(loaded, Wait, ct), $"{path} did not finish loading. {host.ServerErrors}");
             return browser;
         }
         catch
@@ -402,6 +480,14 @@ public sealed class OrderSettingsBrowserTests
             await browser.DisposeAsync();
             throw;
         }
+    }
+
+    /// <summary>Auto Approve, automatic receipts and the copy count as the tenant database holds them.</summary>
+    private static async Task<(bool AutoApprove, bool AutoReceipt, int Copies)> SavedOrderSettingsAsync(TenantVisualWebHost host, CancellationToken ct)
+    {
+        await using var db = await host.Services.GetRequiredService<ITenantDbContextFactory>().CreateAsync(TenantVisualWebHost.TenantId, ct);
+        var settings = await db.Set<TenantOperationalSettings>().AsNoTracking().SingleAsync(ct);
+        return (settings.AutoApproveNewOrders, settings.AutoPrintReceiptOnAutoApprove, settings.ReceiptPrintCopyCount);
     }
 
     /// <summary>A real mouse click in the middle of the element.</summary>
