@@ -6,6 +6,8 @@
 
   const DEFAULT_DURATION = { success: 1400, info: 1800, warning: 2200, error: 3000 };
   const MAX_VISIBLE = 3;
+  const CLOSE_ICON = '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" focusable="false">'
+    + '<path d="M2.146 2.854a.5.5 0 1 1 .708-.708L8 7.293l5.146-5.147a.5.5 0 0 1 .708.708L8.707 8l5.147 5.146a.5.5 0 0 1-.708.708L8 8.707l-5.146 5.147a.5.5 0 0 1-.708-.708L7.293 8z"/></svg>';
 
   // Accessible names come localized from the layout that loads this script
   // (data-label-region, data-label-close on its script tag). Read while the script runs.
@@ -93,7 +95,8 @@
     closeBtn.type = "button";
     closeBtn.className = "wasla-toast__close";
     if (CLOSE_LABEL) closeBtn.setAttribute("aria-label", CLOSE_LABEL);
-    closeBtn.innerHTML = "&times;";
+    // The 16 px cross (Bootstrap Icons x-lg) as an inline SVG, so it needs no icon font on any page.
+    closeBtn.innerHTML = CLOSE_ICON;
     closeBtn.addEventListener("click", function () {
       removeToast(toast);
     });

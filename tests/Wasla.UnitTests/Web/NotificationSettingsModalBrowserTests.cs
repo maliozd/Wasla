@@ -155,6 +155,8 @@ public sealed class NotificationSettingsModalBrowserTests
             $"{label}: the failed save showed no error toast.");
         await Task.Delay(400, ct);
         await SaveScreenshotAsync(browser, $"{culture}-{theme}-{width}-blocked-save-failed", ct);
+        var toast = await ToastAsync(browser, "error", ct);
+        AssertPlainToast(toast, label);
         Assert.True(await browser.EvaluateAsync<bool>("document.getElementById('notificationSettingsModal').classList.contains('show')", ct),
             $"{label}: the modal closed after a failed save.");
         Assert.Null(host.ServerErrors);
@@ -211,7 +213,32 @@ public sealed class NotificationSettingsModalBrowserTests
         Assert.True(await browser.WaitForAsync("!document.body.classList.contains('modal-open')", Wait, ct), $"{label}: the modal did not close after saving.");
         await Task.Delay(250, ct);
         await SaveScreenshotAsync(browser, $"live-screen-{culture}-{theme}-{width}-saved-toast", ct);
+        AssertPlainToast(await ToastAsync(browser, "success", ct), label);
         Assert.Null(host.ServerErrors);
+    }
+
+    private static async Task<JsonElement> ToastAsync(HeadlessChromium browser, string type, CancellationToken ct) =>
+        await browser.EvaluateAsync<JsonElement>($$"""
+            (() => {
+              const toast = [...document.querySelectorAll('.wasla-toast--{{type}}')].pop();
+              const cs = getComputedStyle(toast), r = toast.getBoundingClientRect();
+              const alpha = c => { const v = c.match(/[\d.]+/g); return v.length > 3 ? +v[3] : 1; };
+              const close = toast.querySelector('.wasla-toast__close');
+              return { backdrop: cs.backdropFilter, alpha: alpha(cs.backgroundColor), radius: cs.borderTopLeftRadius,
+                       right: document.documentElement.clientWidth - r.right, top: r.top,
+                       closeIcon: !!close.querySelector('svg'), closeName: close.getAttribute('aria-label') || '' };
+            })()
+            """, ct);
+
+    private static void AssertPlainToast(JsonElement toast, string label)
+    {
+        Assert.Equal("none", toast.GetProperty("backdrop").GetString());
+        Assert.Equal(1, toast.GetProperty("alpha").GetDouble());
+        Assert.Equal("14px", toast.GetProperty("radius").GetString());
+        Assert.InRange(toast.GetProperty("right").GetDouble(), 14, 18);
+        Assert.InRange(toast.GetProperty("top").GetDouble(), 14, 18);
+        Assert.True(toast.GetProperty("closeIcon").GetBoolean(), $"{label}: the toast's close button has no icon.");
+        Assert.NotEqual(string.Empty, toast.GetProperty("closeName").GetString());
     }
 
     private static void AssertSwitch(IReadOnlyList<AccessibleNode> nodes, string name)
