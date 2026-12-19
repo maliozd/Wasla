@@ -59,7 +59,8 @@ public static class WaslaIntegrationsServiceCollectionExtensions
         else
         {
             // Real mode:
-            //   Yemeksepeti → real YemeksepetiFoodPlatformClient (OAuth2 + Partner Picking API)
+            //   Yemeksepeti → real YemeksepetiFoodPlatformClient (Delivery Hero POS Integration Middleware, Direct flow:
+            //                 middleware login + status updates; orders arrive at the plugin endpoints in Wasla.Api)
             //   TrendyolYemek → real TrendyolGoFoodPlatformClient (Basic auth + Trendyol GO API)
             // Each real provider has its own named HttpClient (see ProviderHttpClientRegistration).
             services.AddProviderHttpClient(YemeksepetiFoodPlatformClient.YemeksepetiHttpClientName, (sp, client) =>

@@ -15,8 +15,10 @@ internal sealed record LoopbackRequest(string Method, string Path, IReadOnlyDict
 
 /// <summary>
 /// A Trendyol GO and Yemeksepeti stand-in on 127.0.0.1 that records every request, headers and body included. It answers
-/// token, orders, packages and any other path with provider-like success bodies, and every response sets a cookie, so a
-/// stored cookie would show up on a later request. Credentials are fake and nothing leaves the machine.
+/// Trendyol GO packages and any other path with provider-like success bodies, and every response sets a cookie, so a
+/// stored cookie would show up on a later request. The Yemeksepeti middleware login and status updates are answered once
+/// a test calls <see cref="YemeksepetiTestOrders.AnswerAsMiddleware"/>. Credentials are fake and nothing leaves the
+/// machine.
 /// </summary>
 internal sealed class LoopbackProviderOrigin : IAsyncDisposable
 {
@@ -32,7 +34,7 @@ internal sealed class LoopbackProviderOrigin : IAsyncDisposable
 
     public IReadOnlyList<LoopbackRequest> Requests => _requests.ToArray();
 
-    /// <summary>The access token a token request receives.</summary>
+    /// <summary>The access token the Yemeksepeti middleware login receives (<see cref="YemeksepetiTestOrders.AnswerAsMiddleware"/>).</summary>
     public string AccessToken { get; set; } = "token-from-loopback";
 
     /// <summary>The value of the cookie every response sets.</summary>
@@ -98,9 +100,6 @@ internal sealed class LoopbackProviderOrigin : IAsyncDisposable
         var segments = received.Path.Split('/', StringSplitOptions.RemoveEmptyEntries);
         var body = segments switch
         {
-            [.., "oauth", "token"] => $$"""{"access_token":"{{AccessToken}}","token_type":"bearer","expires_in":7200}""",
-            ["v2", "chains", _, "vendors", var vendor, "orders"] =>
-                $$"""{"data":[{"id":"order-{{vendor}}","status":"NEW"}],"page":0,"total_pages":1,"total_count":1}""",
             ["integrator", "order", "meal", "suppliers", var supplier, "packages"] =>
                 $$"""{"page":0,"size":50,"totalPages":1,"totalCount":1,"content":[{"id":"package-{{supplier}}","packageStatus":"Created","packageCreationDate":1700000000000,"totalPrice":10}]}""",
             _ => "{}"

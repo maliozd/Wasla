@@ -59,7 +59,7 @@ public sealed class OrderSyncWorker : BackgroundService
         else
         {
             _logger.LogWarning(
-                "Real provider mode active. TrendyolYemek uses Trendyol GO HTTP client; Yemeksepeti uses the Yemeksepeti Partner API HTTP client.");
+                "Real provider mode active. TrendyolYemek uses Trendyol GO HTTP client; Yemeksepeti uses the Delivery Hero POS middleware client, and its orders arrive at the plugin endpoints, not through this sync.");
         }
 
         if (_env.IsDevelopment())
