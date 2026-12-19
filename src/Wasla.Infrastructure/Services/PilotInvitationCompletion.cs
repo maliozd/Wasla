@@ -27,9 +27,10 @@ namespace Wasla.Infrastructure.Services;
 /// invitation, from two browsers or a double click, are serialized on the invitation row: the second finds it used.
 /// Opening the link or a refused submit changes nothing about the invitation.</para>
 /// <para>The tenant database write is not part of the CentralDb transaction. If it succeeds and the commit then fails,
-/// the invitation stays unused and a retry finds the owner account it wrote: with the same email it is updated and used,
-/// with any other account present the completion refuses (<see cref="SignupErrorCodes.InvitationNotReady"/>), so a
-/// tenant never gets a second owner from an invitation.</para>
+/// the invitation stays unused and a retry finds the owner account it wrote by the id the invitation fixed before the
+/// tenant write, and updates it with the retried form, whatever its email; with any other account present the completion
+/// refuses (<see cref="SignupErrorCodes.InvitationNotReady"/>), so a tenant never gets a second owner from an
+/// invitation.</para>
 /// </remarks>
 public sealed class PilotInvitationCompletion
 {
@@ -99,7 +100,18 @@ public sealed class PilotInvitationCompletion
             if (fieldErrors.Count > 0)
                 return new RegistrationDraftSubmitResult(null, false, SignupErrorCodes.DraftValidationFailed, fieldErrors, Array.Empty<RegistrationDraftSection>());
 
+            // The owner account's id is fixed on the invitation in its own write, before anything is written to the tenant
+            // database: a completion whose CentralDb commit fails after the tenant write is retried with the same account.
             _central.ChangeTracker.Clear();
+            var proposedOwnerId = Guid.NewGuid();
+            await _central.PilotInvitations
+                .Where(i => i.Id == invitation.Id && i.CompletedAtUtc == null && i.OwnerUserId == null)
+                .ExecuteUpdateAsync(s => s.SetProperty(i => i.OwnerUserId, proposedOwnerId), ct);
+            var ownerUserId = await _central.PilotInvitations.AsNoTracking()
+                .Where(i => i.Id == invitation.Id)
+                .Select(i => i.OwnerUserId)
+                .FirstAsync(ct) ?? proposedOwnerId;
+
             await using var transaction = await _central.Database.BeginTransactionAsync(ct);
 
             // The invitation first: a concurrent completion waits for this row and then finds it used.
@@ -121,8 +133,7 @@ public sealed class PilotInvitationCompletion
                 continue;
             }
 
-            var ownerUserId = await ActivateOwnerAsync(tenant.Id, request, draft.PasswordHash!, emailLanguage, now, ct);
-            if (ownerUserId is null)
+            if (!await ActivateOwnerAsync(tenant.Id, ownerUserId, request, draft.PasswordHash!, emailLanguage, now, ct))
             {
                 await transaction.RollbackAsync(ct);
                 _logger.LogWarning(
@@ -132,9 +143,6 @@ public sealed class PilotInvitationCompletion
             }
 
             await StoreSubmittedValuesAsync(registration.Id, tenant.Id, request, draft.OwnerMobilePhone!, emailLanguage, now, ct);
-            await _central.PilotInvitations
-                .Where(i => i.Id == invitation.Id)
-                .ExecuteUpdateAsync(s => s.SetProperty(i => i.OwnerUserId, ownerUserId), ct);
             await RegistrationDraftRecords.CompleteSubmitAsync(_central, draftId, registration.Id, ct);
 
             await transaction.CommitAsync(ct);
@@ -147,7 +155,7 @@ public sealed class PilotInvitationCompletion
             return RegistrationDraftSubmitResult.Submitted(registration.Id, alreadySubmitted: false) with
             {
                 PilotSignIn = new PilotOwnerSignIn(
-                    tenant.Id, ownerUserId.Value, request.OwnerEmail.Trim(), request.OwnerFullName.Trim(), tenant.PrimaryDomain)
+                    tenant.Id, ownerUserId, request.OwnerEmail.Trim(), request.OwnerFullName.Trim(), tenant.PrimaryDomain)
             };
         }
 
@@ -163,11 +171,14 @@ public sealed class PilotInvitationCompletion
     };
 
     /// <summary>
-    /// The tenant's first owner account: created when the tenant has no user, or (a retry after a failed commit) the one
-    /// owner account with this email, updated. Null when any other user exists.
+    /// The tenant's first owner account, with the id the invitation holds: created when the tenant has no user; when the
+    /// only user is that account (a retry after a failed CentralDb commit, the invitation still unused), updated with the
+    /// form's values, email included. False, writing nothing, when any other user exists. A completed invitation never
+    /// reaches this, so an activated account's email is never changed through the invitation.
     /// </summary>
-    private async Task<Guid?> ActivateOwnerAsync(
+    private async Task<bool> ActivateOwnerAsync(
         Guid tenantId,
+        Guid ownerUserId,
         PendingRegistrationRequest request,
         string passwordHash,
         EmailLanguage? emailLanguage,
@@ -176,45 +187,34 @@ public sealed class PilotInvitationCompletion
     {
         var factory = _services.GetRequiredService<ITenantDbContextFactory>();
         await using var tenantDb = await factory.CreateAsync(tenantId, ct);
-        var email = request.OwnerEmail.Trim();
         var language = emailLanguage is { } value && Enum.IsDefined(value) ? value : (EmailLanguage?)null;
         var users = await tenantDb.AppUsers.Take(2).ToListAsync(ct);
 
         AppUser owner;
         if (users.Count == 0)
         {
-            owner = new AppUser
-            {
-                Email = email,
-                PasswordHash = passwordHash,
-                FullName = request.OwnerFullName.Trim(),
-                Role = UserRole.Owner,
-                IsActive = true,
-                EmailLanguage = language,
-                CreatedAt = now,
-                UpdatedAt = now
-            };
+            owner = new AppUser { Id = ownerUserId, Role = UserRole.Owner, CreatedAt = now };
             tenantDb.AppUsers.Add(owner);
         }
-        else if (users.Count == 1
-                 && users[0].Role == UserRole.Owner
-                 && string.Equals(users[0].Email, email, StringComparison.OrdinalIgnoreCase))
+        else if (users.Count == 1 && users[0].Id == ownerUserId)
         {
             owner = users[0];
-            owner.PasswordHash = passwordHash;
-            owner.FullName = request.OwnerFullName.Trim();
-            owner.IsActive = true;
-            owner.EmailLanguage = language;
             owner.SecurityStamp = Guid.NewGuid();
-            owner.UpdatedAt = now;
         }
         else
         {
-            return null;
+            return false;
         }
 
+        owner.Email = request.OwnerEmail.Trim();
+        owner.PasswordHash = passwordHash;
+        owner.FullName = request.OwnerFullName.Trim();
+        owner.Role = UserRole.Owner;
+        owner.IsActive = true;
+        owner.EmailLanguage = language;
+        owner.UpdatedAt = now;
         await tenantDb.SaveChangesAsync(ct);
-        return owner.Id;
+        return true;
     }
 
     /// <summary>What the owner submitted, on the registration, the tenant's name and its membership's contact fields.</summary>

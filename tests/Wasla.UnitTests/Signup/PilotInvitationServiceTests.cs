@@ -337,6 +337,69 @@ public sealed class PilotInvitationServiceTests : IDisposable
         Assert.Single(await tenantDb.AppUsers.ToListAsync(Ct));
     }
 
+    [Theory]
+    [InlineData("owner@hardal.test")]
+    [InlineData("corrected@hardal.test")]
+    public async Task Complete_ACommitThatFailsAfterTheOwnerWasWritten_IsCompletedByTheRetry(string retryEmail)
+    {
+        var created = await CreateAsync();
+        var tenantId = await PrepareAsync(created);
+        var draftId = (await Service().OpenAsync(created.Token, null, Ct)).DraftId!.Value;
+        await SaveSectionsAsync(draftId);
+
+        // The owner account reaches the tenant database; the CentralDb commit then fails.
+        var failing = new FailFirstCommit();
+        await Assert.ThrowsAsync<InvalidOperationException>(() => Drafts(_central.CreateContextWith(failing)).SubmitAsync(draftId, null, Ct));
+        Assert.True(failing.Failed);
+        await using (var db = _central.CreateContext())
+            Assert.Null((await db.PilotInvitations.SingleAsync(Ct)).CompletedAtUtc);
+        Guid halfWrittenId;
+        await using (var tenantDb = await _tenants.CreateAsync(tenantId, Ct))
+            halfWrittenId = (await tenantDb.AppUsers.SingleAsync(Ct)).Id;
+
+        if (retryEmail != "owner@hardal.test")
+        {
+            Assert.True((await Drafts().SaveOwnerAsync(draftId, new RegistrationOwnerInput
+            {
+                FullName = "Sedat Can Özsoy", Email = retryEmail, MobilePhone = "0532 123 45 67"
+            }, Ct)).Succeeded);
+        }
+
+        var retried = await Drafts().SubmitAsync(draftId, null, Ct);
+
+        Assert.True(retried.Succeeded, retried.ErrorCode);
+        Assert.Equal(halfWrittenId, retried.PilotSignIn!.UserId);
+        await using (var tenantDb = await _tenants.CreateAsync(tenantId, Ct))
+        {
+            var owner = await tenantDb.AppUsers.SingleAsync(Ct);
+            Assert.Equal((halfWrittenId, retryEmail), (owner.Id, owner.Email));
+        }
+
+        // Once completed, no invitation path changes the activated account.
+        var other = (await Service().OpenAsync(created.Token, null, Ct)).Outcome;
+        Assert.Equal(PilotInvitationOpenOutcome.Used, other);
+    }
+
+    private sealed class FailFirstCommit : Microsoft.EntityFrameworkCore.Diagnostics.DbTransactionInterceptor
+    {
+        public bool Failed { get; private set; }
+
+        public override ValueTask<Microsoft.EntityFrameworkCore.Diagnostics.InterceptionResult> TransactionCommittingAsync(
+            System.Data.Common.DbTransaction transaction,
+            Microsoft.EntityFrameworkCore.Diagnostics.TransactionEventData eventData,
+            Microsoft.EntityFrameworkCore.Diagnostics.InterceptionResult result,
+            CancellationToken cancellationToken = default)
+        {
+            if (!Failed)
+            {
+                Failed = true;
+                throw new InvalidOperationException("Simulated CentralDb commit failure.");
+            }
+
+            return base.TransactionCommittingAsync(transaction, eventData, result, cancellationToken);
+        }
+    }
+
     [Fact]
     public async Task Complete_RefusesATenantThatAlreadyHasAnotherUser()
     {
@@ -421,9 +484,9 @@ public sealed class PilotInvitationServiceTests : IDisposable
 
     private PilotInvitationService Service() => PilotInvitationTestServices.Invitations(_central.CreateContext(), _clock);
 
-    private RegistrationDraftService Drafts()
+    private RegistrationDraftService Drafts(CentralDbContext? central = null)
     {
-        var db = _central.CreateContext();
+        var db = central ?? _central.CreateContext();
         return new RegistrationDraftService(
             db,
             new WaslaPlanCatalog(),

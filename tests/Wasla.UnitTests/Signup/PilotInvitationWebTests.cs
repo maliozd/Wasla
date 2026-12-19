@@ -123,8 +123,13 @@ public sealed class PilotInvitationWebTests : IAsyncLifetime
         Assert.True(owner.Json.GetProperty("canReview").GetBoolean());
 
         // No plan choice, no SMS.
-        Assert.Equal(HttpStatusCode.BadRequest, (await SendAsync(browser, antiforgery, HttpMethod.Put, "/signup/draft/plan", new { planCode = "ProPlus", billingPeriod = "Yearly" })).Status);
+        // The invitation opens only the routes its form needs: no plan, no SMS, no address availability check.
+        Assert.Equal(HttpStatusCode.NotFound, (await SendAsync(browser, antiforgery, HttpMethod.Put, "/signup/draft/plan", new { planCode = "ProPlus", billingPeriod = "Yearly" })).Status);
         Assert.Equal(HttpStatusCode.NotFound, (await SendAsync(browser, antiforgery, HttpMethod.Post, "/signup/draft/phone/send", null)).Status);
+        Assert.Equal(HttpStatusCode.NotFound, (await SendAsync(browser, antiforgery, HttpMethod.Post, "/signup/draft/phone/verify", new { code = "123456" })).Status);
+        Assert.Equal(HttpStatusCode.NotFound, (await browser.GetAsync("/signup/draft/phone", MarketingHost)).Status);
+        Assert.Equal(HttpStatusCode.NotFound, (await browser.GetAsync("/signup/address-availability?slug=anything", MarketingHost)).Status);
+        Assert.Equal(HttpStatusCode.OK, (await browser.GetAsync($"/signup/districts?cityId={CityId}", MarketingHost)).Status);
 
         var submitted = await SendAsync(browser, antiforgery, HttpMethod.Post, "/signup/draft/submit", null);
         Assert.Equal(HttpStatusCode.OK, submitted.Status);

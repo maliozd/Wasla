@@ -1,4 +1,4 @@
-﻿using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection;
 using System.Globalization;
 using FluentValidation;
 using Microsoft.AspNetCore.DataProtection;

@@ -28,6 +28,11 @@ public sealed class PilotInvitationService : IPilotInvitationService
     /// <summary>A free pilot has no billing period; the required column keeps the signup default.</summary>
     public const string BillingPeriodPlaceholder = "Monthly";
 
+    /// <summary>The application lock that serializes invitation creations of one address (transaction-owned).</summary>
+    public const string SlugLockPrefix = "Wasla.PilotInvitation.Slug.";
+
+    private static readonly TimeSpan SlugLockTimeout = TimeSpan.FromSeconds(10);
+
     public static readonly TimeSpan MinimumValidity = TimeSpan.FromHours(1);
     public static readonly TimeSpan MaximumValidity = TimeSpan.FromDays(30);
 
@@ -119,6 +124,14 @@ public sealed class PilotInvitationService : IPilotInvitationService
             }
         }
 
+        // The address check and the insert are one step for every process: creations of one address wait for each
+        // other on a transaction-owned SQL Server application lock, so a second one finds the first one's registration.
+        _central.ChangeTracker.Clear();
+        await using var transaction = await _central.Database.BeginTransactionAsync(ct);
+        var locked = await CentralTransactionLock.AcquireAsync(_central, SlugLockPrefix + slug, SlugLockTimeout, ct);
+        if (locked != CentralLockOutcome.Granted)
+            return Invalid("Another invitation for this address is being created. Nothing was created; run the command again.");
+
         // Stops before writing anything when the address is in use (owner's decision): a tenant, or a registration that
         // still holds it.
         if (!await _registrations.IsSlugAvailableAsync(slug, ct))
@@ -177,6 +190,7 @@ public sealed class PilotInvitationService : IPilotInvitationService
         _central.PendingRegistrations.Add(registration);
         _central.PilotInvitations.Add(invitation);
         await _central.SaveChangesAsync(ct);
+        await transaction.CommitAsync(ct);
         _central.ChangeTracker.Clear();
 
         _logger.LogInformation(

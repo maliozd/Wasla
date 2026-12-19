@@ -1,4 +1,4 @@
-﻿using System.Linq.Expressions;
+using System.Linq.Expressions;
 using Wasla.Domain.Entities.Central;
 using Wasla.Domain.Enums;
 
