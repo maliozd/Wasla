@@ -1,4 +1,4 @@
-﻿namespace Wasla.Web.Models.Signup;
+namespace Wasla.Web.Models.Signup;
 
 // The JSON contract of the registration draft API (WAS-192, docs/architecture/signup-registration.md). MVC serializes
 // with camelCase names. Enumerations are sent as the string constants below, never as numbers.

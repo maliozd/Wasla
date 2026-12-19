@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
 using Microsoft.Extensions.Options;
@@ -32,10 +32,16 @@ public sealed class PublicSignupRequiredAttribute : Attribute, IAsyncResourceFil
     /// <summary>True for the signup page itself; the form's JSON lookups answer 404.</summary>
     public bool ShowUnavailablePage { get; }
 
+    /// <summary>
+    /// True only for the routes a pilot invitation's form needs (the page, the draft read, the restaurant and owner
+    /// saves, the submit, the address lookups). Every other route stays closed for a pilot draft too.
+    /// </summary>
+    public bool AdmitsPilotDraft { get; init; }
+
     public async Task OnResourceExecutionAsync(ResourceExecutingContext context, ResourceExecutionDelegate next)
     {
         var options = context.HttpContext.RequestServices.GetRequiredService<IOptions<TenantOnboardingOptions>>().Value;
-        if (options.PublicSignupEnabled || await IsAdmittedPilotDraftAsync(context.HttpContext))
+        if (options.PublicSignupEnabled || (AdmitsPilotDraft && await IsAdmittedPilotDraftAsync(context.HttpContext)))
         {
             await next();
             return;
@@ -55,8 +61,9 @@ public sealed class PublicSignupRequiredAttribute : Attribute, IAsyncResourceFil
     }
 
     /// <summary>
-    /// The one exception while public signup is closed: a browser whose draft was opened from a pilot invitation that is
-    /// still open (or that this draft completed) reaches the signup page and its draft API for that draft only. The draft
+    /// The one exception while public signup is closed: on a route marked <see cref="AdmitsPilotDraft"/>, a browser whose
+    /// draft was opened from a pilot invitation that is still open (or that this draft completed) gets through, for that
+    /// draft only. The draft
     /// comes from the protected draft cookie alone; no request value names an invitation here.
     /// </summary>
     private static async Task<bool> IsAdmittedPilotDraftAsync(HttpContext context)

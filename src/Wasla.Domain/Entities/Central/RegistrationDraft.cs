@@ -1,4 +1,4 @@
-﻿using Wasla.Domain.Enums;
+using Wasla.Domain.Enums;
 
 namespace Wasla.Domain.Entities.Central;
 

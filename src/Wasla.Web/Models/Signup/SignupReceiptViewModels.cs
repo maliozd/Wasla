@@ -1,4 +1,4 @@
-﻿namespace Wasla.Web.Models.Signup;
+namespace Wasla.Web.Models.Signup;
 
 /// <summary>
 /// Presentation of the signup steps for the signup page and its receipt partial (WAS-194). Built in the view from the

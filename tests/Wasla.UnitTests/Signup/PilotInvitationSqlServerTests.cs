@@ -73,6 +73,28 @@ public sealed class PilotInvitationSqlServerTests : IClassFixture<SqlServerSignu
     }
 
     [Fact]
+    public async Task CreationsOfOneAddressSentAtOnce_CreateOneInvitation()
+    {
+        await CreateAsync("seed-reference");
+        const int callers = 6;
+        using var start = new Barrier(callers);
+        var results = await Task.WhenAll(Enumerable.Range(0, callers).Select(i => Task.Run(async () =>
+        {
+            await using var db = _db.Open($"Creator{i}");
+            await db.Database.OpenConnectionAsync(Ct);
+            start.SignalAndWait(TimeSpan.FromSeconds(60), Ct);
+            return await Invitations(db).CreateAsync(new PilotInvitationRequest(
+                "same-burger", "Same Burger", "Same Owner", "Sakarya", "Akyazı", null, null, null, null, "Pro",
+                TimeSpan.FromDays(7)), Ct);
+        }, Ct)));
+
+        Assert.Single(results, r => r.Succeeded);
+        Assert.Equal(callers - 1, results.Count(r => r.Outcome == PilotInvitationCreateOutcome.SlugUnavailable));
+        await using var check = _db.Open();
+        Assert.Single(await check.PendingRegistrations.AsNoTracking().Where(r => r.Slug == "same-burger").ToListAsync(Ct));
+    }
+
+    [Fact]
     public async Task Rollback_RefusesWhileAPilotInvitationExists_AndWorksOnceItIsRemoved()
     {
         await using var db = _db.Open("Setup");

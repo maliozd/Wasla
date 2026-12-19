@@ -1,4 +1,4 @@
-﻿using System.Globalization;
+using System.Globalization;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Mvc;
@@ -92,7 +92,7 @@ public sealed class SignupDraftController : Controller, IAuthenticationRateLimit
     // --- Draft ----------------------------------------------------------------------------------------
 
     /// <summary>200 <see cref="SignupDraftStateResponse"/>; <c>exists: false</c> without a live draft (an invalid cookie is cleared).</summary>
-    [PublicSignupRequired]
+    [PublicSignupRequired(AdmitsPilotDraft = true)]
     [HttpGet("draft")]
     public async Task<IActionResult> GetDraft(CancellationToken ct)
     {
@@ -120,7 +120,7 @@ public sealed class SignupDraftController : Controller, IAuthenticationRateLimit
 
     /// <summary>As <see cref="SavePlan"/>. A taken or reserved address is the field error <c>Signup.SlugUnavailable</c> on <c>slug</c>. Keeps the phone proof.</summary>
     [ValidateAntiForgeryToken]
-    [PublicSignupRequired]
+    [PublicSignupRequired(AdmitsPilotDraft = true)]
     [AuthenticationRateLimit(AuthenticationRateLimitPolicies.SignupDraftSave)]
     [RequestSizeLimit(MaxRequestBodyBytes)]
     [HttpPut("draft/restaurant")]
@@ -155,7 +155,7 @@ public sealed class SignupDraftController : Controller, IAuthenticationRateLimit
     /// mobile phone clears the phone proof and invalidates outstanding codes.
     /// </summary>
     [ValidateAntiForgeryToken]
-    [PublicSignupRequired]
+    [PublicSignupRequired(AdmitsPilotDraft = true)]
     [AuthenticationRateLimit(AuthenticationRateLimitPolicies.SignupDraftSave)]
     [RequestSizeLimit(MaxRequestBodyBytes)]
     [HttpPut("draft/owner")]
@@ -180,7 +180,7 @@ public sealed class SignupDraftController : Controller, IAuthenticationRateLimit
     /// 429 <c>Signup.TooManyAttempts</c> (network limit or per-owner-email cap); 500 <c>Signup.ProvisioningFailed</c>.
     /// </summary>
     [ValidateAntiForgeryToken]
-    [PublicSignupRequired]
+    [PublicSignupRequired(AdmitsPilotDraft = true)]
     [AuthenticationRateLimit(AuthenticationRateLimitPolicies.SignupSubmission)]
     [RequestSizeLimit(MaxRequestBodyBytes)]
     [HttpPost("draft/submit")]

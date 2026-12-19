@@ -1,4 +1,4 @@
-﻿namespace Wasla.Application.Abstractions.Onboarding.RegistrationDrafts;
+namespace Wasla.Application.Abstractions.Onboarding.RegistrationDrafts;
 
 /// <summary>
 /// Stable error codes of the registration draft and phone verification operations (WAS-192). Each code is a

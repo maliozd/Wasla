@@ -1,4 +1,4 @@
-﻿namespace Wasla.Application.Abstractions.Onboarding.RegistrationDrafts;
+namespace Wasla.Application.Abstractions.Onboarding.RegistrationDrafts;
 
 /// <summary>The form sections a registration draft stores, in the order of the signup flow (WAS-192).</summary>
 public enum RegistrationDraftSection
