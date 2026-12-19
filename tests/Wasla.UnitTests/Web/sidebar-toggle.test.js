@@ -59,15 +59,18 @@ function classes() {
   };
 }
 
-// The tenant layout's navigation markup (_TenantLayout.cshtml) as a minimal DOM, with listener isolation as in a
-// browser: an exception in one listener is reported as a page error and does not stop the other listeners.
-function tenantPage({ width, rtl = false }) {
+// The tenant layout's navigation markup (_TenantLayout.cshtml with _TenantSettingsNav.cshtml) as a minimal DOM, with
+// listener isolation as in a browser: an exception in one listener is reported as a page error and does not stop the
+// other listeners. `setup` is the "Setup and settings" group as the server rendered it: "closed", "open" (one of its
+// pages is current) or "none" (a role without settings links).
+function tenantPage({ width, rtl = false, setup = "closed" }) {
   const errors = [];
   const doc = { listeners: {}, activeElement: null, documentElement: null, body: null };
 
   function element(tag, id, attributes = {}, parent = null) {
     const el = {
-      tag, id, parent, children: [], hidden: false, inert: false, listeners: {},
+      tag, id, parent, children: [], hidden: false, inert: false, listeners: {}, scrollTop: 0,
+      rect: { top: 0, bottom: 0 },
       attributes: { ...attributes },
       classList: classes(),
       style: { removed: [], removeProperty(name) { this.removed.push(name); } },
@@ -86,9 +89,19 @@ function tenantPage({ width, rtl = false }) {
         return false;
       },
       closest(selector) {
+        if (selector === ".wasla-sidebar-nav-main") {
+          for (let node = el; node; node = node.parent) if (node.getAttribute("class") === "wasla-sidebar-nav-main") return node;
+          return null;
+        }
         assert.equal(selector, "a[href]");
         for (let node = el; node; node = node.parent) if (node.tag === "a" && node.getAttribute("href")) return node;
         return null;
+      },
+      // Positions in the viewport; only the navigation list scrolls, which moves its content up.
+      getBoundingClientRect() {
+        let shift = 0;
+        for (let node = el.parent; node; node = node.parent) shift += node.scrollTop;
+        return { top: el.rect.top - shift, bottom: el.rect.bottom - shift };
       },
       querySelector(selector) {
         assert.equal(selector, "a, button");
@@ -141,8 +154,25 @@ function tenantPage({ width, rtl = false }) {
     "aria-controls": "app-sidebar-tenant"
   }, sidebar);
   const close = element("button", "tenantNavClose", { type: "button", "data-wasla-nav": "close", "aria-label": "Close navigation" }, sidebar);
-  const link = element("a", null, { href: "/orders" }, sidebar);
+  const nav = element("ul", null, { class: "wasla-sidebar-nav-main" }, sidebar);
+  nav.rect = { top: 100, bottom: 500 };
+  const link = element("a", null, { href: "/orders" }, nav);
   const linkText = element("span", null, { class: "nav-text" }, link);
+  let toggle = null;
+  let setupList = null;
+  if (setup !== "none") {
+    const open = setup === "open";
+    toggle = element("button", "tenantSetupNavToggle", {
+      type: "button", "data-wasla-nav-group-toggle": "", "aria-expanded": open ? "true" : "false", "aria-controls": "tenantSetupNav"
+    }, nav);
+    toggle.rect = { top: 440, bottom: 476 };
+    setupList = element("ul", "tenantSetupNav", { "aria-labelledby": "tenantSetupNavToggle" }, nav);
+    setupList.hidden = !open;
+    setupList.rect = { top: 476, bottom: 740 };
+    const account = element("a", null, { href: "/settings/account" }, setupList);
+    account.rect = { top: 660, bottom: 700 };
+    if (open) account.setAttribute("aria-current", "page");
+  }
   const main = element("main", "tenant-main", { role: "main" }, wrapper);
   const open = element("button", "tenantNavOpen", {
     type: "button", "data-wasla-nav": "trigger", "aria-controls": "app-sidebar-tenant", "aria-expanded": "false", "aria-label": "Open navigation"
@@ -155,10 +185,28 @@ function tenantPage({ width, rtl = false }) {
   doc.activeElement = body;
   doc.addEventListener = (type, listener) => (doc.listeners[type] = doc.listeners[type] || []).push(listener);
   const byId = { "app-sidebar-tenant": sidebar, tenantSidebarToggle: collapse, tenantNavClose: close, "tenant-main": main, tenantNavOpen: open, tenantNavBackdrop: backdrop };
+  if (toggle) Object.assign(byId, { tenantSetupNavToggle: toggle, tenantSetupNav: setupList });
   doc.getElementById = (id) => byId[id] || null;
+  const descendants = (root) => {
+    const all = [];
+    const queue = [...root.children];
+    while (queue.length) {
+      const node = queue.shift();
+      all.push(node);
+      queue.push(...node.children);
+    }
+    return all;
+  };
   doc.querySelector = (selector) => {
+    if (selector === ".wasla-sidebar-nav-main [aria-current='page']") {
+      return descendants(nav).find((node) => node.getAttribute("aria-current") === "page") || null;
+    }
     assert.equal(selector, ".app-wrapper");
     return wrapper;
+  };
+  doc.querySelectorAll = (selector) => {
+    assert.equal(selector, "[data-wasla-nav-group-toggle]");
+    return descendants(html).filter((node) => node.getAttribute("data-wasla-nav-group-toggle") !== null);
   };
 
   const media = {
@@ -170,7 +218,7 @@ function tenantPage({ width, rtl = false }) {
 
   return {
     doc, media, errors, dispatch,
-    els: { html, body, sidebar, collapse, close, link, linkText, main, open, backdrop },
+    els: { html, body, sidebar, collapse, close, nav, link, linkText, toggle, setupList, main, open, backdrop },
     resize(nextWidth) {
       const before = media.matches;
       media.width = nextWidth;
@@ -184,8 +232,8 @@ function tenantPage({ width, rtl = false }) {
 }
 
 // One page load: the script runs, then DOMContentLoaded fires, as with the layout's deferred-at-end <script>.
-function load({ storage, blockProperty = false, width = 1366, rtl = false } = {}) {
-  const page = tenantPage({ width, rtl });
+function load({ storage, blockProperty = false, width = 1366, rtl = false, setup = "closed" } = {}) {
+  const page = tenantPage({ width, rtl, setup });
   const win = {
     document: page.doc,
     matchMedia(query) {
@@ -442,4 +490,75 @@ test("no storage situation clears or changes another key", () => {
     assert.deepEqual(Object.keys(after).filter((key) => key !== KEY).sort(), Object.keys(before).filter((key) => key !== KEY).sort(), failure);
     assert.ok(!storage.calls.includes("removeItem") && !storage.calls.includes("clear"), `${failure}: nothing removed`);
   }
+});
+
+// "Setup and settings" (WAS sidebar groups): a disclosure button and its list. The server decides the first state; the
+// script only follows the user's clicks and never stores them.
+
+function assertSetup(page, open, label) {
+  const { toggle, setupList } = page.els;
+  assert.equal(toggle.getAttribute("aria-expanded"), open ? "true" : "false", `${label}: aria-expanded`);
+  assert.equal(setupList.hidden, !open, `${label}: list hidden`);
+}
+
+test("the setup group opens and closes its list, keeping aria-expanded in step, and stores nothing", () => {
+  const storage = originStorage({ ...UNRELATED });
+  const page = load({ storage });
+  assertSetup(page, false, "closed by default");
+
+  assert.ok(page.click(page.els.toggle).defaultPrevented, "toggle click handled");
+  assertSetup(page, true, "after opening");
+  page.click(page.els.toggle);
+  assertSetup(page, false, "after closing");
+
+  assert.deepEqual(storage.snapshot(), { ...UNRELATED });
+  assert.ok(!storage.calls.includes("setItem"), "the group state is not stored");
+  assertNoErrors(page, "setup group");
+});
+
+test("a setup group the server rendered open starts open and closes on the first click", () => {
+  const page = load({ storage: originStorage({}), setup: "open" });
+  assertSetup(page, true, "rendered open");
+  page.click(page.els.toggle);
+  assertSetup(page, false, "after one click");
+  assertNoErrors(page, "rendered open");
+});
+
+test("opening the setup group in the drawer keeps the drawer open", () => {
+  const page = load({ storage: originStorage({}), width: 390 });
+  page.click(page.els.open);
+  assert.ok(page.drawerOpen(), "drawer open");
+  page.els.toggle.focus();
+  page.click(page.els.toggle);
+  assertSetup(page, true, "opened in the drawer");
+  assert.ok(page.drawerOpen(), "the drawer stays open");
+  assert.equal(page.doc.activeElement, page.els.toggle, "focus stays on the toggle");
+  assertNoErrors(page, "drawer setup group");
+});
+
+test("opening the setup group scrolls only the navigation list, keeping the toggle in view", () => {
+  const page = load({ storage: originStorage({}) });
+  assert.equal(page.els.nav.scrollTop, 0);
+  page.click(page.els.toggle);
+  // The list ends 240 px below the list's view; the toggle may move up by at most 340 px.
+  assert.equal(page.els.nav.scrollTop, 240);
+  page.click(page.els.toggle);
+  page.click(page.els.toggle);
+  assert.equal(page.els.nav.scrollTop, 240, "already in view: no further scroll");
+  assertNoErrors(page, "reveal");
+});
+
+test("a current link below the fold of the navigation list is scrolled into view on load", () => {
+  const page = load({ storage: originStorage({}), setup: "open" });
+  assert.equal(page.els.nav.scrollTop, 200);
+  assertNoErrors(page, "current link");
+});
+
+test("a role without settings links has no setup group, and the navigation still works", () => {
+  const page = load({ storage: originStorage({}), setup: "none", width: 390 });
+  exerciseMobileDrawer(page, "no setup group");
+  page.resize(1366);
+  page.click(page.els.collapse);
+  assertDesktopState(page, true, "collapse without a setup group");
+  assertNoErrors(page, "no setup group");
 });

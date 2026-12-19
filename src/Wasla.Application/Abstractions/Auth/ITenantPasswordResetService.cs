@@ -5,7 +5,10 @@ public enum TenantPasswordResetRequestStatus
     EmailSent = 0,
     UserNotFound = 1,
     UserInactive = 2,
-    EmailDeliveryFailed = 3
+    EmailDeliveryFailed = 3,
+
+    /// <summary>The user already got the most reset emails allowed in the window (WAS-298): no token, no email.</summary>
+    AccountLimitReached = 4
 }
 
 public enum TenantPasswordResetOutcome
@@ -37,6 +40,11 @@ public sealed class TenantPasswordResetRequestResult
     public static TenantPasswordResetRequestResult EmailDeliveryFailed() => new()
     {
         Status = TenantPasswordResetRequestStatus.EmailDeliveryFailed
+    };
+
+    public static TenantPasswordResetRequestResult AccountLimitReached() => new()
+    {
+        Status = TenantPasswordResetRequestStatus.AccountLimitReached
     };
 }
 
@@ -70,13 +78,14 @@ public delegate string TenantPasswordResetUrlFactory(string rawToken);
 public interface ITenantPasswordResetService
 {
     /// <summary>
-    /// Requests a reset for a tenant-scoped user and returns a safe structured outcome.
+    /// Requests a reset for a tenant-scoped user and returns a safe structured outcome. The email is written in that
+    /// user's saved email language, else Turkish (WAS-300). A user who already got the most reset emails allowed in the
+    /// window gets none, and that user's latest link stays valid (WAS-298).
     /// </summary>
     Task<TenantPasswordResetRequestResult> RequestResetAsync(
         Guid tenantId,
         string email,
         TenantPasswordResetUrlFactory resetUrlFactory,
-        string? cultureName = null,
         CancellationToken ct = default);
 
     /// <summary>

@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Yeni pilot restoran başvurusu</title>
+</head>
+<body style="margin:0; padding:0; background-color:#F7F3EE; font-family:Arial, Helvetica, sans-serif; color:#1F1F1F;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="width:100%; background-color:#F7F3EE;">
+    <tr>
+      <td align="center" style="padding:28px 14px;">
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="width:100%; max-width:600px; background-color:#FFFFFF; border:1px solid #E8DED2; border-radius:20px; overflow:hidden;">
+          <tr>
+            <td style="padding:26px 30px 8px 30px;">
+              <p style="margin:0; font-size:22px; line-height:28px; font-weight:700; color:#D96B3B;">Wasla</p>
+              <p style="margin:4px 0 0 0; font-size:13px; line-height:18px; font-weight:700; letter-spacing:0.6px; text-transform:uppercase; color:#C4572C;">Pilot başvurusu</p>
+              <h1 style="margin:12px 0 0 0; font-size:24px; line-height:32px; font-weight:700; color:#1F1F1F;">Yeni pilot restoran başvurusu</h1>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:12px 30px 0 30px; font-size:15px; line-height:22px; color:#1F1F1F;">
+              <p style="margin:0;">Yeni bir pilot restoran başvurusu alındı. Başvuranın yazdıkları bu e-postada yer almaz; yalnızca Central Admin’de saklanır ve saklama süresi dolunca oradan silinir.</p>
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin-top:12px; font-size:15px; line-height:22px; color:#1F1F1F;">
+                <tr><td style="padding:4px 12px 4px 0; color:#5F5F5F; white-space:nowrap;">Kayıt</td><td style="padding:4px 0;">{{MessageId}}</td></tr>
+                <tr><td style="padding:4px 12px 4px 0; color:#5F5F5F; white-space:nowrap;">Alındı</td><td style="padding:4px 0;">{{CreatedAtUtc}}</td></tr>
+              </table>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:18px 30px 26px 30px; font-size:12px; line-height:18px; color:#888888;">
+              <p style="margin:0;">Başvuruyu görmek için Central Admin’e giriş yapın ve İletişim mesajları sayfasında Pilot başvuruları filtresinden bu kaydı açın (/admin/contact-messages/{{MessageId}}). Bu e-postayı başvuranın bilgileriyle yanıtlamayın ya da iletmeyin.</p>
+              <p style="margin:8px 0 0 0;">{{FromName}}</p>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>

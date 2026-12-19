@@ -556,9 +556,13 @@ public sealed partial class GuidedSetupWebTests
             var delivered = resources["GuidedSetup.Training.Step.Delivered.Body"];
             Assert.Contains("{0}", delivered, StringComparison.Ordinal);
             Assert.DoesNotMatch(new Regex(@"\d"), delivered.Replace("{0}", string.Empty, StringComparison.Ordinal));
+            // Approving moves the practice order straight to Preparing ({2}), where it is marked ready ({3}).
             Assert.Contains("{1}", resources["GuidedSetup.Training.Step.New.Body"], StringComparison.Ordinal);
-            Assert.Contains("{2}", resources["GuidedSetup.Training.Step.Accepted.Body"], StringComparison.Ordinal);
+            Assert.Contains("{2}", resources["GuidedSetup.Training.Step.New.Body"], StringComparison.Ordinal);
+            Assert.Contains("{2}", resources["GuidedSetup.Training.Step.Preparing.Body"], StringComparison.Ordinal);
             Assert.Contains("{3}", resources["GuidedSetup.Training.Step.Preparing.Body"], StringComparison.Ordinal);
+            Assert.False(resources.ContainsKey("GuidedSetup.Training.Step.Accepted.Body"), culture);
+            Assert.False(resources.ContainsKey("Orders.StartPreparing"), culture);
             Assert.Contains("{4}", resources["GuidedSetup.Training.Step.Ready.Body"], StringComparison.Ordinal);
             Assert.Contains("{5}", resources["GuidedSetup.Training.Step.OnTheWay.Body"], StringComparison.Ordinal);
             Assert.Contains("{6}", resources["GuidedSetup.Training.Step.Intro.Body"], StringComparison.Ordinal);
@@ -953,7 +957,7 @@ public sealed partial class GuidedSetupWebTests
     [Fact]
     public void TrainingLabels_ResolveToText_InTheNeutralCultureAndEveryResourceFile()
     {
-        var labels = new[] { "Orders.Approve", "Orders.StartPreparing", "Orders.MarkReady", "OrderStatus.OnTheWay", "OrderStatus.Delivered", "Demo.Badge", "Help.Title" };
+        var labels = new[] { "Orders.Approve", "OrderStatus.Preparing", "Orders.MarkReady", "OrderStatus.OnTheWay", "OrderStatus.Delivered", "Demo.Badge", "Help.Title" };
         foreach (var culture in Cultures)
         {
             var resources = Load(culture);
@@ -982,7 +986,7 @@ public sealed partial class GuidedSetupWebTests
         // The same arguments _GuidedTrainingPanel.cshtml passes.
         object[] args =
         [
-            minutes, Text("Orders.Approve"), Text("Orders.StartPreparing"), Text("Orders.MarkReady"),
+            minutes, Text("Orders.Approve"), Text("OrderStatus.Preparing"), Text("Orders.MarkReady"),
             Text("OrderStatus.OnTheWay"), Text("OrderStatus.Delivered"), Text("Demo.Badge")
         ];
 
@@ -1062,13 +1066,14 @@ public sealed partial class GuidedSetupWebTests
     }
 
     [Fact]
-    public void HelpNavigation_IsInTheSidebar_ForEveryTenantRole()
+    public void HelpNavigation_IsInTheSidebarFoot_ForEveryTenantRole()
     {
-        var layout = Read("src", "Wasla.Web", "Areas", "Tenant", "Views", "Shared", "_TenantLayout.cshtml");
+        var footer = Read("src", "Wasla.Web", "Areas", "Tenant", "Views", "Shared", "_TenantSidebarFooter.cshtml");
         var controller = typeof(HelpController).GetCustomAttribute<AuthorizeAttribute>()!;
 
-        Assert.Matches(new Regex(@"@if \(navPermissions\.CanViewOrders\)\s*\{\s*<li class=""nav-item"">\s*<a class=""nav-link @Active\(""/help""\)"" asp-area=""Tenant"" asp-controller=""Help""", RegexOptions.Singleline), layout);
-        Assert.Contains("@L[\"Help.Title\"]", layout, StringComparison.Ordinal);
+        // Every tenant role has CanViewOrders, so every role sees Help in the sidebar's fixed foot.
+        Assert.Matches(new Regex(@"@if \(Model\.CanViewOrders\)\s*\{\s*<ul class=""nav flex-column wasla-sidebar-nav-footer"">\s*<li class=""nav-item"">\s*<a class=""nav-link @\(helpActive \? ""active"" : """"\)""[^>]*asp-area=""Tenant"" asp-controller=""Help""", RegexOptions.Singleline), footer);
+        Assert.Contains("@L[\"Help.Title\"]", footer, StringComparison.Ordinal);
         Assert.Equal(TenantPolicies.CanViewOrders, controller.Policy);
     }
 
@@ -1150,7 +1155,7 @@ public sealed partial class GuidedSetupWebTests
         Assert.Equal("Rehberli kuruluma devam et", turkish["GuidedSetup.Continue"]);
         Assert.Equal("Rehberli kurulumu sonlandır", turkish["GuidedSetup.End"]);
         Assert.StartsWith("Rehberli kurulumu atlarsanız uygulama içinde tekrar gösterilmez.", turkish["GuidedSetup.FirstUse.SkipConsequence"], StringComparison.Ordinal);
-        Assert.Equal("Yardım ve Rehberler", turkish["Help.Title"]);
+        Assert.Equal("Yardım ve rehberler", turkish["Help.Title"]);
     }
 
     [Fact]
@@ -1235,8 +1240,11 @@ public sealed partial class GuidedSetupWebTests
 
     private sealed class EmptyDashboard : Wasla.Application.Abstractions.Dashboard.IDashboardService
     {
-        public Task<Wasla.Application.Abstractions.Dashboard.DashboardResult> GetTodayAsync(Guid customerId, CancellationToken ct) =>
+        public Task<Wasla.Application.Abstractions.Dashboard.DashboardResult> GetTodayAsync(Guid tenantId, CancellationToken ct) =>
             Task.FromResult(new Wasla.Application.Abstractions.Dashboard.DashboardResult());
+
+        public Task<Wasla.Application.Abstractions.Dashboard.DashboardSyncStatistics> GetTodaySyncStatisticsAsync(Guid tenantId, CancellationToken ct) =>
+            Task.FromResult(new Wasla.Application.Abstractions.Dashboard.DashboardSyncStatistics(0, 0));
     }
 
     private sealed class DenyAll : IAuthorizationService

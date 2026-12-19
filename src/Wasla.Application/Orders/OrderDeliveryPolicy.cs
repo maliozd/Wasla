@@ -17,6 +17,5 @@ public static class OrderDeliveryPolicy
 
     public static bool IsReportedByPlatform(FoodPlatform platform) => platform is
         FoodPlatform.Yemeksepeti
-        or FoodPlatform.GetirYemek
         or FoodPlatform.TrendyolYemek;
 }

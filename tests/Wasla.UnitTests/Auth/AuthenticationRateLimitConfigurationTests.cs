@@ -1,12 +1,12 @@
 using System.Net;
 using System.Reflection;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Wasla.Infrastructure.Security;
 using Wasla.Infrastructure.Security.RateLimiting;
+using Wasla.Api.Security;
 using Wasla.Infrastructure.Services;
 using Wasla.Web.Controllers;
 using Wasla.Web.Security;
@@ -17,8 +17,9 @@ using TenantAuthController = Wasla.Web.Areas.Tenant.Controllers.AuthController;
 namespace Wasla.UnitTests.Auth;
 
 /// <summary>
-/// Credential rate-limit configuration, client normalization and trusted-proxy settings (WAS-90). The hosts must refuse
-/// to start with a value that would disable the limiter or trust every proxy.
+/// Credential rate-limit configuration, client normalization and trusted-proxy settings (WAS-90), and the separate
+/// failure limit of the password-check policies (WAS-99). The hosts must refuse to start with a value that would disable
+/// the limiter or trust every proxy.
 /// </summary>
 public sealed class AuthenticationRateLimitConfigurationTests
 {
@@ -61,14 +62,51 @@ public sealed class AuthenticationRateLimitConfigurationTests
     {
         var options = Bind(new Dictionary<string, string?>());
 
-        Assert.Equal((10, TimeSpan.FromMinutes(5)), (options.TenantLogin.PermitLimit, options.TenantLogin.Window));
-        Assert.Equal((5, TimeSpan.FromMinutes(5)), (options.CentralAdminLogin.PermitLimit, options.CentralAdminLogin.Window));
-        Assert.Equal((10, TimeSpan.FromMinutes(5)), (options.ApiCredentialValidation.PermitLimit, options.ApiCredentialValidation.Window));
+        // Password checks (WAS-99): many attempts, so that successful logins behind one router do not use each other up,
+        // and few failures, as many as WAS-90 allowed attempts.
+        Assert.Equal((60, 10, TimeSpan.FromMinutes(5)), (options.TenantLogin.PermitLimit, options.TenantLogin.FailureLimit, options.TenantLogin.Window));
+        Assert.Equal((20, 5, TimeSpan.FromMinutes(5)), (options.CentralAdminLogin.PermitLimit, options.CentralAdminLogin.FailureLimit, options.CentralAdminLogin.Window));
+        Assert.Equal((60, 10, TimeSpan.FromMinutes(5)), (options.ApiCredentialValidation.PermitLimit, options.ApiCredentialValidation.FailureLimit, options.ApiCredentialValidation.Window));
+        Assert.Same(options.TenantLogin, options.CredentialRule(AuthenticationRateLimitPolicies.TenantLogin));
+        Assert.Throws<ArgumentOutOfRangeException>(() => options.CredentialRule(AuthenticationRateLimitPolicies.SignupSubmission));
+        // A user's own password change (WAS-301): rare, so few attempts and five mistyped current passwords per tenant and
+        // network per 5 minutes; a password check like the logins.
+        Assert.Equal((20, 5, TimeSpan.FromMinutes(5)), (options.TenantPasswordChange.PermitLimit, options.TenantPasswordChange.FailureLimit, options.TenantPasswordChange.Window));
+        Assert.Same(options.TenantPasswordChange, options.CredentialRule(AuthenticationRateLimitPolicies.TenantPasswordChange));
+        Assert.Same(options.TenantPasswordChange, options.For(AuthenticationRateLimitPolicies.TenantPasswordChange));
         Assert.Equal((10, TimeSpan.FromHours(1)), (options.SignupSubmission.PermitLimit, options.SignupSubmission.Window));
         Assert.Equal((20, TimeSpan.FromMinutes(10)), (options.SignupCheckout.PermitLimit, options.SignupCheckout.Window));
         Assert.Equal((5, TimeSpan.FromHours(1)), (options.ContactSubmission.PermitLimit, options.ContactSubmission.Window));
         Assert.Same(options.ContactSubmission, options.For(AuthenticationRateLimitPolicies.ContactSubmission));
         Assert.False(AuthenticationRateLimitPolicies.IsTenantScoped(AuthenticationRateLimitPolicies.ContactSubmission));
+        // Forgot password (WAS-298): five requests per tenant and network per 10 minutes, as before, and three reset
+        // emails per account per hour.
+        Assert.Equal((5, TimeSpan.FromMinutes(10)), (options.TenantForgotPassword.PermitLimit, options.TenantForgotPassword.Window));
+        Assert.Same(options.TenantForgotPassword, options.For(AuthenticationRateLimitPolicies.TenantForgotPassword));
+        Assert.False(AuthenticationRateLimitPolicies.IsCredentialCheck(AuthenticationRateLimitPolicies.TenantForgotPassword));
+        Assert.Equal((3, TimeSpan.FromHours(1)), (options.TenantPasswordResetEmails.PermitLimit, options.TenantPasswordResetEmails.Window));
+        // Reset password (WAS-296): ten new-password submissions per tenant and network per 10 minutes.
+        Assert.Equal((10, TimeSpan.FromMinutes(10)), (options.TenantResetPassword.PermitLimit, options.TenantResetPassword.Window));
+        Assert.Same(options.TenantResetPassword, options.For(AuthenticationRateLimitPolicies.TenantResetPassword));
+        Assert.False(AuthenticationRateLimitPolicies.IsCredentialCheck(AuthenticationRateLimitPolicies.TenantResetPassword));
+    }
+
+    [Fact]
+    public void Configuration_OverridesTheForgotPasswordLimits()
+    {
+        var options = Bind(new Dictionary<string, string?>
+        {
+            ["AuthenticationRateLimiting:TenantForgotPassword:PermitLimit"] = "8",
+            ["AuthenticationRateLimiting:TenantForgotPassword:Window"] = "00:30:00",
+            ["AuthenticationRateLimiting:TenantPasswordResetEmails:PermitLimit"] = "5",
+            ["AuthenticationRateLimiting:TenantPasswordResetEmails:Window"] = "00:45:00",
+            ["AuthenticationRateLimiting:TenantResetPassword:PermitLimit"] = "4",
+            ["AuthenticationRateLimiting:TenantResetPassword:Window"] = "00:20:00"
+        });
+
+        Assert.Equal((8, TimeSpan.FromMinutes(30)), (options.TenantForgotPassword.PermitLimit, options.TenantForgotPassword.Window));
+        Assert.Equal((5, TimeSpan.FromMinutes(45)), (options.TenantPasswordResetEmails.PermitLimit, options.TenantPasswordResetEmails.Window));
+        Assert.Equal((4, TimeSpan.FromMinutes(20)), (options.TenantResetPassword.PermitLimit, options.TenantResetPassword.Window));
     }
 
     [Fact]
@@ -78,12 +116,13 @@ public sealed class AuthenticationRateLimitConfigurationTests
         {
             ["AuthenticationRateLimiting:TenantLogin:PermitLimit"] = "20",
             ["AuthenticationRateLimiting:TenantLogin:Window"] = "00:15:00",
+            ["AuthenticationRateLimiting:TenantLogin:FailureLimit"] = "4",
             ["AuthenticationRateLimiting:ApiCredentialValidation:PermitLimit"] = "3"
         });
 
-        Assert.Equal((20, TimeSpan.FromMinutes(15)), (options.TenantLogin.PermitLimit, options.TenantLogin.Window));
-        Assert.Equal((3, TimeSpan.FromMinutes(5)), (options.ApiCredentialValidation.PermitLimit, options.ApiCredentialValidation.Window));
-        Assert.Equal(5, options.CentralAdminLogin.PermitLimit);
+        Assert.Equal((20, 4, TimeSpan.FromMinutes(15)), (options.TenantLogin.PermitLimit, options.TenantLogin.FailureLimit, options.TenantLogin.Window));
+        Assert.Equal((3, 10, TimeSpan.FromMinutes(5)), (options.ApiCredentialValidation.PermitLimit, options.ApiCredentialValidation.FailureLimit, options.ApiCredentialValidation.Window));
+        Assert.Equal((20, 5), (options.CentralAdminLogin.PermitLimit, options.CentralAdminLogin.FailureLimit));
     }
 
     [Theory]
@@ -94,10 +133,24 @@ public sealed class AuthenticationRateLimitConfigurationTests
     [InlineData("CentralAdminLogin", "Window", "-00:01:00")]
     [InlineData("ApiCredentialValidation", "Window", "00:00:00.5")]
     [InlineData("TenantLogin", "Window", "1.00:00:01")]
+    [InlineData("TenantLogin", "FailureLimit", "0")]
+    [InlineData("CentralAdminLogin", "FailureLimit", "-1")]
+    [InlineData("ApiCredentialValidation", "FailureLimit", "10001")]
+    [InlineData("TenantPasswordChange", "PermitLimit", "0")]
+    [InlineData("TenantPasswordChange", "FailureLimit", "0")]
+    [InlineData("TenantPasswordChange", "Window", "00:00:00")]
     [InlineData("SignupSubmission", "PermitLimit", "0")]
     [InlineData("SignupCheckout", "Window", "00:00:00")]
     [InlineData("ContactSubmission", "PermitLimit", "0")]
     [InlineData("ContactSubmission", "Window", "2.00:00:00")]
+    [InlineData("TenantForgotPassword", "PermitLimit", "0")]
+    [InlineData("TenantForgotPassword", "Window", "00:00:00")]
+    [InlineData("TenantPasswordResetEmails", "PermitLimit", "0")]
+    [InlineData("TenantPasswordResetEmails", "Window", "1.00:00:01")]
+    // No longer than a reset link lives, so the latest link always works (WAS-298).
+    [InlineData("TenantPasswordResetEmails", "Window", "01:00:01")]
+    [InlineData("TenantResetPassword", "PermitLimit", "0")]
+    [InlineData("TenantResetPassword", "Window", "1.00:00:01")]
     public void InvalidLimits_FailValidation(string policy, string setting, string value)
     {
         var exception = Assert.Throws<OptionsValidationException>(() => Bind(new Dictionary<string, string?>
@@ -209,19 +262,36 @@ public sealed class AuthenticationRateLimitConfigurationTests
     public void LimitsApply_ToTheCredentialEntryActionsOnly()
     {
         Assert.Equal(AuthenticationRateLimitPolicies.ApiCredentialValidation,
-            ActionMethod<ApiAuthController>(nameof(ApiAuthController.Validate)).GetCustomAttribute<EnableRateLimitingAttribute>()?.PolicyName);
-        Assert.Null(ActionMethod<ApiAuthController>(nameof(ApiAuthController.Me)).GetCustomAttribute<EnableRateLimitingAttribute>());
+            ActionMethod<ApiAuthController>(nameof(ApiAuthController.Validate)).GetCustomAttribute<ApiCredentialAttemptLimitAttribute>()?.Policy);
+        Assert.Null(ActionMethod<ApiAuthController>(nameof(ApiAuthController.Me)).GetCustomAttribute<ApiCredentialAttemptLimitAttribute>());
 
         Assert.Equal(AuthenticationRateLimitPolicies.TenantLogin, LoginPolicy<TenantAuthController>(post: true));
         Assert.Null(LoginPolicy<TenantAuthController>(post: false));
         Assert.Equal(AuthenticationRateLimitPolicies.CentralAdminLogin, LoginPolicy<AdminAuthController>(post: true));
         Assert.Null(LoginPolicy<AdminAuthController>(post: false));
 
-        // Every anonymous action that creates or changes a pending registration, and nothing that only reads one.
-        var signupPost = Assert.Single(typeof(SignupController).GetMethods(), m => m.Name == nameof(SignupController.Index) && m.GetCustomAttribute<HttpPostAttribute>() is not null);
-        Assert.Equal(AuthenticationRateLimitPolicies.SignupSubmission, signupPost.GetCustomAttribute<AuthenticationRateLimitAttribute>()?.Policy);
-        foreach (var action in typeof(SignupController).GetMethods().Where(m => m.GetCustomAttribute<HttpGetAttribute>() is not null))
+        // Every anonymous action that creates or changes a registration draft or a pending registration, and the phone
+        // verification and address check (WAS-192); nothing that only reads the browser's own draft or the signup page.
+        foreach (var action in typeof(SignupController).GetMethods().Where(m => m.DeclaringType == typeof(SignupController)))
             Assert.Null(action.GetCustomAttribute<AuthenticationRateLimitAttribute>());
+        var draftPolicies = typeof(SignupDraftController).GetMethods()
+            .Where(m => m.DeclaringType == typeof(SignupDraftController)
+                        && m.GetCustomAttribute<Microsoft.AspNetCore.Mvc.Routing.HttpMethodAttribute>() is not null)
+            .ToDictionary(m => m.Name, m => m.GetCustomAttribute<AuthenticationRateLimitAttribute>()?.Policy);
+        Assert.Equal(new Dictionary<string, string?>
+        {
+            [nameof(SignupDraftController.GetDraft)] = null,
+            [nameof(SignupDraftController.SavePlan)] = AuthenticationRateLimitPolicies.SignupDraftSave,
+            [nameof(SignupDraftController.SaveRestaurant)] = AuthenticationRateLimitPolicies.SignupDraftSave,
+            [nameof(SignupDraftController.SaveOwner)] = AuthenticationRateLimitPolicies.SignupDraftSave,
+            [nameof(SignupDraftController.Submit)] = AuthenticationRateLimitPolicies.SignupSubmission,
+            [nameof(SignupDraftController.PhoneStatus)] = null,
+            [nameof(SignupDraftController.SendPhoneCode)] = AuthenticationRateLimitPolicies.SignupPhoneSend,
+            [nameof(SignupDraftController.VerifyPhoneCode)] = AuthenticationRateLimitPolicies.SignupPhoneVerify,
+            [nameof(SignupDraftController.ChangePhone)] = AuthenticationRateLimitPolicies.SignupDraftSave,
+            [nameof(SignupDraftController.FakeSmsOutbox)] = null,
+            [nameof(SignupDraftController.AddressAvailability)] = AuthenticationRateLimitPolicies.SignupAddressAvailability
+        }, draftPolicies);
         foreach (var action in typeof(CheckoutController).GetMethods().Where(m => m.DeclaringType == typeof(CheckoutController)))
         {
             var expected = action.GetCustomAttribute<HttpPostAttribute>() is not null ? AuthenticationRateLimitPolicies.SignupCheckout : null;
@@ -232,7 +302,26 @@ public sealed class AuthenticationRateLimitConfigurationTests
         Assert.False(AuthenticationRateLimitPolicies.IsTenantScoped(AuthenticationRateLimitPolicies.SignupCheckout));
         Assert.True(AuthenticationRateLimitPolicies.IsTenantScoped(AuthenticationRateLimitPolicies.TenantLogin));
         Assert.True(AuthenticationRateLimitPolicies.IsTenantScoped(AuthenticationRateLimitPolicies.ApiCredentialValidation));
+        Assert.True(AuthenticationRateLimitPolicies.IsTenantScoped(AuthenticationRateLimitPolicies.TenantForgotPassword));
+        Assert.True(AuthenticationRateLimitPolicies.IsTenantScoped(AuthenticationRateLimitPolicies.TenantPasswordChange));
+        Assert.True(AuthenticationRateLimitPolicies.IsTenantScoped(AuthenticationRateLimitPolicies.TenantResetPassword));
         Assert.False(AuthenticationRateLimitPolicies.IsTenantScoped(AuthenticationRateLimitPolicies.CentralAdminLogin));
+
+        // The password checks use the failure-aware limiter only, never the attempt-only one (WAS-99).
+        Assert.Null(LoginAttribute<TenantAuthController, AuthenticationRateLimitAttribute>());
+        Assert.Null(LoginAttribute<AdminAuthController, AuthenticationRateLimitAttribute>());
+        Assert.True(AuthenticationRateLimitPolicies.IsCredentialCheck(AuthenticationRateLimitPolicies.TenantLogin));
+        Assert.True(AuthenticationRateLimitPolicies.IsCredentialCheck(AuthenticationRateLimitPolicies.CentralAdminLogin));
+        Assert.True(AuthenticationRateLimitPolicies.IsCredentialCheck(AuthenticationRateLimitPolicies.ApiCredentialValidation));
+        Assert.True(AuthenticationRateLimitPolicies.IsCredentialCheck(AuthenticationRateLimitPolicies.TenantPasswordChange));
+        Assert.False(AuthenticationRateLimitPolicies.IsCredentialCheck(AuthenticationRateLimitPolicies.SignupSubmission));
+        // The own password change of Account settings checks the current password under its own network limit (WAS-301).
+        var passwordChange = typeof(Wasla.Web.Areas.Tenant.Controllers.AccountSettingsController)
+            .GetMethod(nameof(Wasla.Web.Areas.Tenant.Controllers.AccountSettingsController.ChangePassword))!;
+        Assert.Equal(AuthenticationRateLimitPolicies.TenantPasswordChange, passwordChange.GetCustomAttribute<CredentialAttemptLimitAttribute>()?.Policy);
+        Assert.Null(passwordChange.GetCustomAttribute<AuthenticationRateLimitAttribute>());
+        Assert.Throws<ArgumentOutOfRangeException>(() => new CredentialAttemptLimitAttribute(AuthenticationRateLimitPolicies.SignupSubmission));
+        Assert.Throws<ArgumentOutOfRangeException>(() => new ApiCredentialAttemptLimitAttribute(AuthenticationRateLimitPolicies.ContactSubmission));
     }
 
     [Fact]
@@ -267,11 +356,14 @@ public sealed class AuthenticationRateLimitConfigurationTests
     private static MethodInfo ActionMethod<TController>(string name) =>
         Assert.Single(typeof(TController).GetMethods(), method => method.Name == name);
 
-    private static string? LoginPolicy<TController>(bool post)
-    {
-        var action = Assert.Single(typeof(TController).GetMethods(), method =>
+    private static string? LoginPolicy<TController>(bool post) =>
+        LoginAction<TController>(post).GetCustomAttribute<CredentialAttemptLimitAttribute>()?.Policy;
+
+    private static TAttribute? LoginAttribute<TController, TAttribute>() where TAttribute : Attribute =>
+        LoginAction<TController>(post: true).GetCustomAttribute<TAttribute>();
+
+    private static MethodInfo LoginAction<TController>(bool post) =>
+        Assert.Single(typeof(TController).GetMethods(), method =>
             method.Name == "Login"
             && (post ? (object?)method.GetCustomAttribute<HttpPostAttribute>() : method.GetCustomAttribute<HttpGetAttribute>()) is not null);
-        return action.GetCustomAttribute<AuthenticationRateLimitAttribute>()?.Policy;
-    }
 }

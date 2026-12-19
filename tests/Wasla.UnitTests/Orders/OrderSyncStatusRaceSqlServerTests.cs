@@ -7,15 +7,17 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Wasla.Application.Abstractions.Orders;
 using Wasla.Application.Abstractions.Orders.Services;
 using Wasla.Application.Abstractions.Platform;
+using Wasla.Integrations.Platform;
 using Wasla.Application.Abstractions.Printing;
 using Wasla.Application.Abstractions.Realtime;
-using Wasla.Application.Platform.Dtos;
-using Wasla.Domain.Entities.Customer;
+using Wasla.Integrations.Platform.Dtos;
+using Wasla.Domain.Entities.TenantDb;
 using Wasla.Domain.Enums;
 using Wasla.Infrastructure.Persistence.Tenant;
 using Wasla.Infrastructure.Platform.Mapping;
 using Wasla.Infrastructure.Services;
 using Wasla.Infrastructure.Sync;
+using Wasla.UnitTests.Platform;
 
 namespace Wasla.UnitTests.Orders;
 
@@ -53,12 +55,12 @@ public sealed class OrderSyncStatusRaceSqlServerTests : IClassFixture<SqlServerT
         var probe = new ProbeRowLockAfterLockWrite(_database, orderId);
         var sync = Sync("worker", paused, probe);
         _provider.Set(accepted);
-        var pass = sync.SyncCustomerWithResultAsync(_tenantId, Ct);
+        var pass = sync.SyncTenantWithResultAsync(_tenantId, Ct);
         await paused.Reached.WaitAsync(Deadline, Ct);
 
-        // Sync read the order as New and merged the provider's Accepted. The operator rejects it now, so the order's
+        // Sync read the order as New and merged the provider's acceptance (Preparing). The operator rejects it now, so the order's
         // UpdatedAt is later than the time sync took before it paused.
-        var rejected = await Operator("operator").TryRejectAsync(_tenantId, orderId, Ct);
+        var rejected = await Operator("operator").TryRejectAsync(_tenantId, orderId, 623, Ct);
         Assert.Equal(new OrderActionResult(true, "Orders.RejectSuccess"), rejected);
         var byOperator = await ReadAsync(orderId);
 
@@ -82,7 +84,7 @@ public sealed class OrderSyncStatusRaceSqlServerTests : IClassFixture<SqlServerT
     }
 
     [Fact]
-    public async Task OperatorApproveCommittedDuringSync_WhoseMergeKeptNew_StaysAccepted()
+    public async Task OperatorApproveCommittedDuringSync_WhoseMergeKeptNew_StaysPreparing()
     {
         var (orderId, payload) = await InsertThroughSyncAsync("APPROVE");
         var changedTotal = payload with { Total = 150m };
@@ -90,7 +92,7 @@ public sealed class OrderSyncStatusRaceSqlServerTests : IClassFixture<SqlServerT
         var paused = new PauseBeforeUpdateTransaction(payload.ExternalOrderId);
         var sync = Sync("worker", paused);
         _provider.Set(changedTotal);
-        var pass = sync.SyncCustomerWithResultAsync(_tenantId, Ct);
+        var pass = sync.SyncTenantWithResultAsync(_tenantId, Ct);
         await paused.Reached.WaitAsync(Deadline, Ct);
 
         var approved = await Operator("operator").TryApproveAsync(_tenantId, orderId, Ct);
@@ -104,7 +106,7 @@ public sealed class OrderSyncStatusRaceSqlServerTests : IClassFixture<SqlServerT
         Assert.Equal(0, result.FailedConnections);
         Assert.Equal(1, result.UpdatedCount);
         var after = await ReadAsync(orderId);
-        Assert.Equal(OrderStatus.Accepted, after.InternalStatus);
+        Assert.Equal(OrderStatus.Preparing, after.InternalStatus);
         Assert.NotNull(after.AcceptedAt);
         Assert.Null(after.CancelledAt);
         Assert.Equal(150m, after.TotalAmount);
@@ -126,7 +128,7 @@ public sealed class OrderSyncStatusRaceSqlServerTests : IClassFixture<SqlServerT
         var paused = new PauseBeforeUpdateTransaction(payload.ExternalOrderId);
         var sync = Sync("worker", paused);
         _provider.Set(changedItems);
-        var pass = sync.SyncCustomerWithResultAsync(_tenantId, Ct);
+        var pass = sync.SyncTenantWithResultAsync(_tenantId, Ct);
         await paused.Reached.WaitAsync(Deadline, Ct);
 
         // The sync took its time before it paused; the operator's write is later.
@@ -140,7 +142,7 @@ public sealed class OrderSyncStatusRaceSqlServerTests : IClassFixture<SqlServerT
         Assert.Equal(0, result.FailedConnections);
         Assert.Equal(1, result.UpdatedCount);
         var after = await ReadAsync(orderId);
-        Assert.Equal(OrderStatus.Accepted, after.InternalStatus);
+        Assert.Equal(OrderStatus.Preparing, after.InternalStatus);
         Assert.Equal(byOperator.AcceptedAt, after.AcceptedAt);
         Assert.Equal(byOperator.ChangeVersion + 1, after.ChangeVersion);
         Assert.True(after.UpdatedAt >= byOperator.UpdatedAt, $"UpdatedAt moved backwards: {byOperator.UpdatedAt:O} -> {after.UpdatedAt:O}.");
@@ -156,11 +158,11 @@ public sealed class OrderSyncStatusRaceSqlServerTests : IClassFixture<SqlServerT
         _provider.Set(accepted);
 
         var paused = new PauseBeforeUpdateTransaction(payload.ExternalOrderId);
-        var first = Sync("worker-a", paused).SyncCustomerWithResultAsync(_tenantId, Ct);
+        var first = Sync("worker-a", paused).SyncTenantWithResultAsync(_tenantId, Ct);
         await paused.Reached.WaitAsync(Deadline, Ct);
 
         // A second Worker process applies the same provider status first.
-        var second = await Sync("worker-b").SyncCustomerWithResultAsync(_tenantId, Ct);
+        var second = await Sync("worker-b").SyncTenantWithResultAsync(_tenantId, Ct);
         Assert.Equal(1, second.UpdatedCount);
         var secondVersion = (await ReadAsync(orderId)).ChangeVersion;
         Assert.Equal([orderId], _receipts.Created);
@@ -172,7 +174,7 @@ public sealed class OrderSyncStatusRaceSqlServerTests : IClassFixture<SqlServerT
         Assert.Equal(0, result.UpdatedCount);
         Assert.Equal(1, result.UnchangedCount);
         var after = await ReadAsync(orderId);
-        Assert.Equal(OrderStatus.Accepted, after.InternalStatus);
+        Assert.Equal(OrderStatus.Preparing, after.InternalStatus);
         Assert.Equal(secondVersion, after.ChangeVersion);
         Assert.Equal([secondVersion], _notifier.VersionsFor(orderId));
         Assert.Equal([orderId], _receipts.Created);
@@ -197,11 +199,11 @@ public sealed class OrderSyncStatusRaceSqlServerTests : IClassFixture<SqlServerT
         _provider.Set(changed);
 
         var paused = new PauseBeforeUpdateTransaction(payload.ExternalOrderId);
-        var first = Sync("worker-a", paused).SyncCustomerWithResultAsync(_tenantId, Ct);
+        var first = Sync("worker-a", paused).SyncTenantWithResultAsync(_tenantId, Ct);
         await paused.Reached.WaitAsync(Deadline, Ct);
 
         // A second Worker process applies the same items, options and status first.
-        var second = await Sync("worker-b").SyncCustomerWithResultAsync(_tenantId, Ct);
+        var second = await Sync("worker-b").SyncTenantWithResultAsync(_tenantId, Ct);
         Assert.Equal(1, second.UpdatedCount);
         var bySecond = await ReadAsync(orderId);
         var secondRows = await ReadItemRowIdsAsync(orderId);
@@ -216,7 +218,7 @@ public sealed class OrderSyncStatusRaceSqlServerTests : IClassFixture<SqlServerT
         Assert.Equal(0, result.UpdatedCount);
         Assert.Equal(1, result.UnchangedCount);
         var after = await ReadAsync(orderId);
-        Assert.Equal(OrderStatus.Accepted, after.InternalStatus);
+        Assert.Equal(OrderStatus.Preparing, after.InternalStatus);
         Assert.Equal(bySecond.ChangeVersion, after.ChangeVersion);
         Assert.Equal(bySecond.UpdatedAt, after.UpdatedAt);
         Assert.Equal(bySecond.AcceptedAt, after.AcceptedAt);
@@ -248,7 +250,7 @@ public sealed class OrderSyncStatusRaceSqlServerTests : IClassFixture<SqlServerT
         await EnsureTenantRowsAsync();
         var payload = Payload($"SYNC-RACE-{name}-{Guid.NewGuid():N}");
         _provider.Set(payload);
-        var inserted = await Sync("seed").SyncCustomerWithResultAsync(_tenantId, Ct);
+        var inserted = await Sync("seed").SyncTenantWithResultAsync(_tenantId, Ct);
         Assert.Equal(1, inserted.InsertedCount);
 
         await using var db = _database.Open();
@@ -263,6 +265,7 @@ public sealed class OrderSyncStatusRaceSqlServerTests : IClassFixture<SqlServerT
         new(
             new InterceptedFactory(_database.ConnectionString(instance), interceptors),
             [_provider],
+            new PassthroughSecrets(),
             new DefaultOrderStatusMapper(NullLogger<DefaultOrderStatusMapper>.Instance),
             new NoAutoApprove(),
             _receipts,
@@ -270,7 +273,7 @@ public sealed class OrderSyncStatusRaceSqlServerTests : IClassFixture<SqlServerT
             NullLogger<OrderSyncService>.Instance);
 
     private OrderActionService Operator(string instance) =>
-        new(_database.Instance(instance), [_provider], _notifier, NullLogger<OrderActionService>.Instance);
+        new(_database.Instance(instance), [_provider], new PassthroughSecrets(), _notifier, NullLogger<OrderActionService>.Instance);
 
     private async Task<Order> ReadAsync(Guid orderId)
     {
@@ -317,7 +320,7 @@ public sealed class OrderSyncStatusRaceSqlServerTests : IClassFixture<SqlServerT
 
     private static ExternalOrderDto Payload(string externalOrderId) =>
         new(
-            FoodPlatform.TrendyolYemek,
+            ProviderPlatform.TrendyolYemek,
             externalOrderId,
             "TY-" + externalOrderId[^12..],
             DateTime.UtcNow.AddMinutes(-5),
@@ -328,8 +331,8 @@ public sealed class OrderSyncStatusRaceSqlServerTests : IClassFixture<SqlServerT
             0m,
             0m,
             100m,
-            PaymentMethod.CreditCard,
-            PaymentStatus.Paid,
+            ProviderPaymentMethod.CreditCard,
+            ProviderPaymentStatus.Paid,
             "Created",
             "{}",
             [new ExternalOrderItemDto(externalOrderId + "-item", "Lahmacun", 1, 100m, 100m, null, [])],
@@ -415,7 +418,7 @@ public sealed class OrderSyncStatusRaceSqlServerTests : IClassFixture<SqlServerT
 
     private sealed class InterceptedFactory(string connectionString, IInterceptor[] interceptors) : ITenantDbContextFactory
     {
-        public Task<TenantDbContext> CreateAsync(Guid customerId, CancellationToken ct)
+        public Task<TenantDbContext> CreateAsync(Guid tenantId, CancellationToken ct)
         {
             var options = new DbContextOptionsBuilder<TenantDbContext>().UseSqlServer(connectionString);
             if (interceptors.Length > 0)
@@ -429,19 +432,19 @@ public sealed class OrderSyncStatusRaceSqlServerTests : IClassFixture<SqlServerT
     {
         private IReadOnlyCollection<ExternalOrderDto> _orders = [];
 
-        public FoodPlatform Platform => FoodPlatform.TrendyolYemek;
+        public ProviderPlatform Platform => ProviderPlatform.TrendyolYemek;
         public TimeSpan? MaxFetchWindow => null;
 
         public void Set(params ExternalOrderDto[] orders) => _orders = orders;
 
-        public Task<IReadOnlyCollection<ExternalOrderDto>> FetchOrdersAsync(PlatformConnection connection, OrderFetchWindow window, CancellationToken ct) =>
+        public Task<IReadOnlyCollection<ExternalOrderDto>> FetchOrdersAsync(ProviderConnectionContext connection, OrderFetchWindow window, CancellationToken ct) =>
             Task.FromResult(_orders);
 
-        public Task AcceptOrderAsync(PlatformConnection connection, string externalOrderId, int preparationMinutes, CancellationToken ct) => Task.CompletedTask;
-        public Task MarkInvoicedAsync(PlatformConnection connection, string externalOrderId, CancellationToken ct) => Task.CompletedTask;
-        public Task MarkShippedAsync(PlatformConnection connection, string externalOrderId, CancellationToken ct) => Task.CompletedTask;
-        public Task MarkDeliveredAsync(PlatformConnection connection, string externalOrderId, CancellationToken ct) => Task.CompletedTask;
-        public Task RejectOrderAsync(PlatformConnection connection, string externalOrderId, IReadOnlyList<string> itemIdList, int reasonId, CancellationToken ct) => Task.CompletedTask;
+        public Task AcceptOrderAsync(ProviderConnectionContext connection, string externalOrderId, int preparationMinutes, CancellationToken ct) => Task.CompletedTask;
+        public Task MarkInvoicedAsync(ProviderConnectionContext connection, string externalOrderId, CancellationToken ct) => Task.CompletedTask;
+        public Task MarkShippedAsync(ProviderConnectionContext connection, string externalOrderId, CancellationToken ct) => Task.CompletedTask;
+        public Task MarkDeliveredAsync(ProviderConnectionContext connection, string externalOrderId, CancellationToken ct) => Task.CompletedTask;
+        public Task RejectOrderAsync(ProviderConnectionContext connection, ProviderOrderReference order, int? reasonId, CancellationToken ct) => Task.CompletedTask;
     }
 
     private sealed class RecordingNotifier : ITenantChangeNotifier
@@ -467,7 +470,7 @@ public sealed class OrderSyncStatusRaceSqlServerTests : IClassFixture<SqlServerT
 
         public void Reset() => _created.Clear();
 
-        public Task TryCreateOnOrderAcceptedAsync(Guid customerId, Guid orderId, CancellationToken ct)
+        public Task TryCreateOnOrderAcceptedAsync(Guid tenantId, Guid orderId, CancellationToken ct)
         {
             _created.Enqueue(orderId);
             return Task.CompletedTask;
@@ -476,7 +479,7 @@ public sealed class OrderSyncStatusRaceSqlServerTests : IClassFixture<SqlServerT
 
     private sealed class NoAutoApprove : IOrderAutoApproveService
     {
-        public Task ProcessNewlyInsertedOrderAsync(Guid customerId, Guid orderId, OrderStatus insertedStatus, CancellationToken ct) =>
+        public Task ProcessNewlyInsertedOrderAsync(Guid tenantId, Guid orderId, OrderStatus insertedStatus, CancellationToken ct) =>
             Task.CompletedTask;
     }
 }

@@ -5,11 +5,12 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Wasla.Application.Abstractions.Auth;
 using Wasla.Application.Abstractions.Email;
-using Wasla.Domain.Entities.Customer;
+using Wasla.Domain.Entities.TenantDb;
 using Wasla.Domain.Enums;
 using Wasla.Infrastructure.Email;
 using Wasla.Infrastructure.Options;
 using Wasla.Infrastructure.Persistence.Tenant;
+using Wasla.Infrastructure.Security.RateLimiting;
 using Wasla.Infrastructure.Services;
 
 namespace Wasla.UnitTests.Email;
@@ -61,7 +62,7 @@ public sealed class SmtpFailureClassifierTests
             SmtpUsername = "sender@example.test"
         };
 
-        Assert.True(EmailOptionsDiagnostics.SenderMatchesAuthenticatedAccount(options));
+        Assert.True(EmailOptionsDiagnostics.SenderMatchesAuthenticatedAccount(options, EmailSenderProfile.Support));
     }
 
     [Fact]
@@ -87,6 +88,7 @@ public sealed class SmtpFailureClassifierTests
                 SmtpUsername = "sender@example.test",
                 SmtpPassword = smtpPassword
             }),
+            Options.Create(new AuthenticationRateLimitOptions()),
             TimeProvider.System,
             logger);
 
@@ -94,7 +96,6 @@ public sealed class SmtpFailureClassifierTests
             Guid.NewGuid(),
             "owner@example.test",
             _ => resetUrl,
-            "en-US",
             TestContext.Current.CancellationToken);
 
         Assert.Equal(TenantPasswordResetRequestStatus.EmailDeliveryFailed, result.Status);
@@ -143,7 +144,8 @@ public sealed class SmtpFailureClassifierTests
                     SecurityStamp TEXT NOT NULL,
                     CreatedAt TEXT NOT NULL,
                     UpdatedAt TEXT NOT NULL,
-                    LastLoginAt TEXT NULL
+                    LastLoginAt TEXT NULL,
+                    EmailLanguage INTEGER NULL
                 );
 
                 CREATE TABLE PasswordResetTokens (
@@ -174,7 +176,7 @@ public sealed class SmtpFailureClassifierTests
             await db.SaveChangesAsync(ct);
         }
 
-        public Task<TenantDbContext> CreateAsync(Guid customerId, CancellationToken ct)
+        public Task<TenantDbContext> CreateAsync(Guid tenantId, CancellationToken ct)
         {
             var options = new DbContextOptionsBuilder<TenantDbContext>()
                 .UseSqlite(_connection)

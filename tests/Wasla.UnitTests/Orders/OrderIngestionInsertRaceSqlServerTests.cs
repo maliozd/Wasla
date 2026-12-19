@@ -6,15 +6,17 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Wasla.Application.Abstractions.Orders;
 using Wasla.Application.Abstractions.Orders.Services;
 using Wasla.Application.Abstractions.Platform;
+using Wasla.Integrations.Platform;
 using Wasla.Application.Abstractions.Printing;
 using Wasla.Application.Abstractions.Realtime;
-using Wasla.Application.Platform.Dtos;
-using Wasla.Domain.Entities.Customer;
+using Wasla.Integrations.Platform.Dtos;
+using Wasla.Domain.Entities.TenantDb;
 using Wasla.Domain.Enums;
 using Wasla.Infrastructure.Persistence.Tenant;
 using Wasla.Infrastructure.Platform.Mapping;
 using Wasla.Infrastructure.Realtime;
 using Wasla.Infrastructure.Sync;
+using Wasla.UnitTests.Platform;
 
 namespace Wasla.UnitTests.Orders;
 
@@ -51,10 +53,10 @@ public sealed class OrderIngestionInsertRaceSqlServerTests : IClassFixture<SqlSe
 
         // Worker A reads "no such order" and stops right before its INSERT; Worker B stores the order meanwhile.
         var held = new HoldBeforeOrderInsert();
-        var loserPass = Sync("worker-a", Provider(payload), held).SyncCustomerWithResultAsync(_tenantId, Ct);
+        var loserPass = Sync("worker-a", Provider(payload), held).SyncTenantWithResultAsync(_tenantId, Ct);
         await held.Reached.WaitAsync(Deadline, Ct);
 
-        var winner = await Sync("worker-b", Provider(payload)).SyncCustomerWithResultAsync(_tenantId, Ct);
+        var winner = await Sync("worker-b", Provider(payload)).SyncTenantWithResultAsync(_tenantId, Ct);
         Assert.Equal(1, winner.InsertedCount);
 
         held.Resume();
@@ -83,8 +85,8 @@ public sealed class OrderIngestionInsertRaceSqlServerTests : IClassFixture<SqlSe
         // Both passes stop at their INSERT after both have read that the order is missing, then go on together.
         var barrier = new OrderInsertBarrier(parties: 2);
         var passes = await Task.WhenAll(
-            Sync("worker-a", Provider(payload), barrier).SyncCustomerWithResultAsync(_tenantId, Ct),
-            Sync("worker-b", Provider(payload), barrier).SyncCustomerWithResultAsync(_tenantId, Ct))
+            Sync("worker-a", Provider(payload), barrier).SyncTenantWithResultAsync(_tenantId, Ct),
+            Sync("worker-b", Provider(payload), barrier).SyncTenantWithResultAsync(_tenantId, Ct))
             .WaitAsync(Deadline, Ct);
 
         Assert.True(barrier.Released, "The two passes never reached their inserts together.");
@@ -108,14 +110,14 @@ public sealed class OrderIngestionInsertRaceSqlServerTests : IClassFixture<SqlSe
 
         var barrier = new OrderInsertBarrier(parties: 2);
         var passes = await Task.WhenAll(
-            Sync("worker-a", Provider(payload), barrier).SyncCustomerWithResultAsync(_tenantId, Ct),
-            Sync("worker-b", Provider(payload), barrier).SyncCustomerWithResultAsync(_tenantId, Ct))
+            Sync("worker-a", Provider(payload), barrier).SyncTenantWithResultAsync(_tenantId, Ct),
+            Sync("worker-b", Provider(payload), barrier).SyncTenantWithResultAsync(_tenantId, Ct))
             .WaitAsync(Deadline, Ct);
 
         Assert.True(barrier.Released, "The two passes never reached their inserts together.");
         Assert.All(passes, p => Assert.Equal(0, p.FailedConnections));
         var order = await SingleOrderAsync(payload.ExternalOrderId);
-        Assert.Equal(OrderStatus.Accepted, order.InternalStatus);
+        Assert.Equal(OrderStatus.Preparing, order.InternalStatus);
         await AssertConnectionHealthyAsync(before);
         Assert.Equal([order.Id], _receipts.Created);
         Assert.Equal([order.Id], _autoApprove.Processed);
@@ -131,10 +133,10 @@ public sealed class OrderIngestionInsertRaceSqlServerTests : IClassFixture<SqlSe
         var accepted = Payload(id, "Picking");
 
         var held = new HoldBeforeOrderInsert();
-        var loserPass = Sync("worker-a", Provider(accepted), held).SyncCustomerWithResultAsync(_tenantId, Ct);
+        var loserPass = Sync("worker-a", Provider(accepted), held).SyncTenantWithResultAsync(_tenantId, Ct);
         await held.Reached.WaitAsync(Deadline, Ct);
 
-        var winner = await Sync("worker-b", Provider(created)).SyncCustomerWithResultAsync(_tenantId, Ct);
+        var winner = await Sync("worker-b", Provider(created)).SyncTenantWithResultAsync(_tenantId, Ct);
         Assert.Equal(1, winner.InsertedCount);
 
         held.Resume();
@@ -144,7 +146,7 @@ public sealed class OrderIngestionInsertRaceSqlServerTests : IClassFixture<SqlSe
         Assert.Equal(0, loser.InsertedCount);
         Assert.Equal(1, loser.UpdatedCount);
         var order = await SingleOrderAsync(id);
-        Assert.Equal(OrderStatus.Accepted, order.InternalStatus);
+        Assert.Equal(OrderStatus.Preparing, order.InternalStatus);
         Assert.Equal("Picking", order.PlatformStatus);
         await AssertConnectionHealthyAsync(before);
         // The winner inserted it New (auto-approve considered once); the loser's Accepted is a transition: one receipt.
@@ -161,12 +163,12 @@ public sealed class OrderIngestionInsertRaceSqlServerTests : IClassFixture<SqlSe
 
         var barrier = new OrderInsertBarrier(parties: 2);
         await Task.WhenAll(
-            Sync("worker-a", Provider(payload), barrier).SyncCustomerWithResultAsync(_tenantId, Ct),
-            Sync("worker-b", Provider(payload), barrier).SyncCustomerWithResultAsync(_tenantId, Ct))
+            Sync("worker-a", Provider(payload), barrier).SyncTenantWithResultAsync(_tenantId, Ct),
+            Sync("worker-b", Provider(payload), barrier).SyncTenantWithResultAsync(_tenantId, Ct))
             .WaitAsync(Deadline, Ct);
         var afterRace = await SingleOrderAsync(payload.ExternalOrderId);
 
-        var repeat = await Sync("worker-c", Provider(payload)).SyncCustomerWithResultAsync(_tenantId, Ct);
+        var repeat = await Sync("worker-c", Provider(payload)).SyncTenantWithResultAsync(_tenantId, Ct);
 
         Assert.Equal(0, repeat.FailedConnections);
         Assert.Equal(1, repeat.UnchangedCount);
@@ -187,7 +189,7 @@ public sealed class OrderIngestionInsertRaceSqlServerTests : IClassFixture<SqlSe
         // ExternalOrderCode is nvarchar(128): SQL Server refuses this insert with a truncation error, not a duplicate key.
         var tooLong = Payload(id, "Created") with { ExternalOrderCode = new string('X', 129) };
 
-        var failed = await Sync("worker-a", Provider(tooLong)).SyncCustomerWithResultAsync(_tenantId, Ct);
+        var failed = await Sync("worker-a", Provider(tooLong)).SyncTenantWithResultAsync(_tenantId, Ct);
 
         Assert.Equal(1, failed.FailedConnections);
         await using (var db = _database.Open())
@@ -202,7 +204,7 @@ public sealed class OrderIngestionInsertRaceSqlServerTests : IClassFixture<SqlSe
         Assert.Empty(_autoApprove.Processed);
         Assert.Empty(_notifier.All);
 
-        var retried = await Sync("worker-a", Provider(Payload(id, "Created"))).SyncCustomerWithResultAsync(_tenantId, Ct);
+        var retried = await Sync("worker-a", Provider(Payload(id, "Created"))).SyncTenantWithResultAsync(_tenantId, Ct);
 
         Assert.Equal(0, retried.FailedConnections);
         Assert.Equal(1, retried.InsertedCount);
@@ -224,7 +226,7 @@ public sealed class OrderIngestionInsertRaceSqlServerTests : IClassFixture<SqlSe
     {
         await PrepareAsync();
         var id = $"RACE-CLASSIFY-{Guid.NewGuid():N}";
-        await Sync("seed", Provider(Payload(id, "Created"))).SyncCustomerWithResultAsync(_tenantId, Ct);
+        await Sync("seed", Provider(Payload(id, "Created"))).SyncTenantWithResultAsync(_tenantId, Ct);
         var storedKey = (await SingleOrderAsync(id)).IdempotencyKey;
 
         // The same Platform + ExternalOrderId again: the order identity index refuses it.
@@ -331,6 +333,7 @@ public sealed class OrderIngestionInsertRaceSqlServerTests : IClassFixture<SqlSe
         new(
             new InterceptedFactory(_database.ConnectionString(instance), interceptors),
             [provider],
+            new PassthroughSecrets(),
             new DefaultOrderStatusMapper(NullLogger<DefaultOrderStatusMapper>.Instance),
             _autoApprove,
             _receipts,
@@ -341,7 +344,7 @@ public sealed class OrderIngestionInsertRaceSqlServerTests : IClassFixture<SqlSe
 
     private static ExternalOrderDto Payload(string externalOrderId, string providerStatus) =>
         new(
-            FoodPlatform.TrendyolYemek,
+            ProviderPlatform.TrendyolYemek,
             externalOrderId,
             "TY-" + externalOrderId[^12..],
             DateTime.UtcNow.AddMinutes(-5),
@@ -352,8 +355,8 @@ public sealed class OrderIngestionInsertRaceSqlServerTests : IClassFixture<SqlSe
             0m,
             0m,
             100m,
-            PaymentMethod.CreditCard,
-            PaymentStatus.Paid,
+            ProviderPaymentMethod.CreditCard,
+            ProviderPaymentStatus.Paid,
             providerStatus,
             "{}",
             [new ExternalOrderItemDto(externalOrderId + "-item", "Lahmacun", 1, 100m, 100m, null, [])],
@@ -419,7 +422,7 @@ public sealed class OrderIngestionInsertRaceSqlServerTests : IClassFixture<SqlSe
 
     private sealed class InterceptedFactory(string connectionString, IInterceptor[] interceptors) : ITenantDbContextFactory
     {
-        public Task<TenantDbContext> CreateAsync(Guid customerId, CancellationToken ct)
+        public Task<TenantDbContext> CreateAsync(Guid tenantId, CancellationToken ct)
         {
             var options = new DbContextOptionsBuilder<TenantDbContext>().UseSqlServer(connectionString);
             if (interceptors.Length > 0)
@@ -431,17 +434,17 @@ public sealed class OrderIngestionInsertRaceSqlServerTests : IClassFixture<SqlSe
     /// <summary>Returns its payload on every fetch; lifecycle calls succeed without side effects.</summary>
     private sealed class FakeProvider(ExternalOrderDto payload) : IFoodPlatformClient
     {
-        public FoodPlatform Platform => FoodPlatform.TrendyolYemek;
+        public ProviderPlatform Platform => ProviderPlatform.TrendyolYemek;
         public TimeSpan? MaxFetchWindow => null;
 
-        public Task<IReadOnlyCollection<ExternalOrderDto>> FetchOrdersAsync(PlatformConnection connection, OrderFetchWindow window, CancellationToken ct) =>
+        public Task<IReadOnlyCollection<ExternalOrderDto>> FetchOrdersAsync(ProviderConnectionContext connection, OrderFetchWindow window, CancellationToken ct) =>
             Task.FromResult<IReadOnlyCollection<ExternalOrderDto>>([payload]);
 
-        public Task AcceptOrderAsync(PlatformConnection connection, string externalOrderId, int preparationMinutes, CancellationToken ct) => Task.CompletedTask;
-        public Task MarkInvoicedAsync(PlatformConnection connection, string externalOrderId, CancellationToken ct) => Task.CompletedTask;
-        public Task MarkShippedAsync(PlatformConnection connection, string externalOrderId, CancellationToken ct) => Task.CompletedTask;
-        public Task MarkDeliveredAsync(PlatformConnection connection, string externalOrderId, CancellationToken ct) => Task.CompletedTask;
-        public Task RejectOrderAsync(PlatformConnection connection, string externalOrderId, IReadOnlyList<string> itemIdList, int reasonId, CancellationToken ct) => Task.CompletedTask;
+        public Task AcceptOrderAsync(ProviderConnectionContext connection, string externalOrderId, int preparationMinutes, CancellationToken ct) => Task.CompletedTask;
+        public Task MarkInvoicedAsync(ProviderConnectionContext connection, string externalOrderId, CancellationToken ct) => Task.CompletedTask;
+        public Task MarkShippedAsync(ProviderConnectionContext connection, string externalOrderId, CancellationToken ct) => Task.CompletedTask;
+        public Task MarkDeliveredAsync(ProviderConnectionContext connection, string externalOrderId, CancellationToken ct) => Task.CompletedTask;
+        public Task RejectOrderAsync(ProviderConnectionContext connection, ProviderOrderReference order, int? reasonId, CancellationToken ct) => Task.CompletedTask;
     }
 
     private sealed class RecordingNotifier : ITenantChangeNotifier
@@ -465,7 +468,7 @@ public sealed class OrderIngestionInsertRaceSqlServerTests : IClassFixture<SqlSe
         private readonly ConcurrentQueue<Guid> _created = new();
         public IReadOnlyList<Guid> Created => _created.ToList();
 
-        public Task TryCreateOnOrderAcceptedAsync(Guid customerId, Guid orderId, CancellationToken ct)
+        public Task TryCreateOnOrderAcceptedAsync(Guid tenantId, Guid orderId, CancellationToken ct)
         {
             _created.Enqueue(orderId);
             return Task.CompletedTask;
@@ -478,7 +481,7 @@ public sealed class OrderIngestionInsertRaceSqlServerTests : IClassFixture<SqlSe
         private readonly ConcurrentQueue<Guid> _processed = new();
         public IReadOnlyList<Guid> Processed => _processed.ToList();
 
-        public Task ProcessNewlyInsertedOrderAsync(Guid customerId, Guid orderId, OrderStatus insertedStatus, CancellationToken ct)
+        public Task ProcessNewlyInsertedOrderAsync(Guid tenantId, Guid orderId, OrderStatus insertedStatus, CancellationToken ct)
         {
             _processed.Enqueue(orderId);
             return Task.CompletedTask;

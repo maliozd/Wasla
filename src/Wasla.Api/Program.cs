@@ -6,6 +6,7 @@ using Wasla.Application.Abstractions.Tenant;
 using Wasla.Infrastructure.DependencyInjection;
 using Wasla.Infrastructure.Diagnostics;
 using Wasla.Infrastructure.Platform.TrendyolGo.Webhooks;
+using Wasla.Infrastructure.Platform.Yemeksepeti.Direct;
 using Wasla.Infrastructure.Realtime;
 using Wasla.Infrastructure.Security;
 using Wasla.Infrastructure.Sync;
@@ -45,6 +46,7 @@ builder.Services.AddWaslaInfrastructure(builder.Configuration);
 
 // Trendyol GO Meal webhook stage pilot: off unless configured; refuses to start half-configured or off the stage API.
 builder.Services.AddTrendyolGoMealWebhookPilot(builder.Configuration);
+builder.Services.AddYemeksepetiDirect(builder.Configuration);
 // Same host-domain startup policy as Wasla.Web (WAS-66).
 builder.Services.AddWaslaHostDomains(builder.Configuration, builder.Environment);
 
@@ -59,7 +61,8 @@ builder.Services.Configure<RequestDiagnosticsOptions>(options =>
 
 builder.Services.AddWaslaApiTenantAuthentication(CookieSecurePolicy.Always);
 
-// POST /api/auth/validate attempts per tenant and client network (AuthenticationRateLimiting section).
+// POST /api/auth/validate attempts and failures per tenant and client network (AuthenticationRateLimiting section) and
+// the account cooldown (AuthenticationBackoff section).
 builder.Services.AddWaslaApiAuthenticationRateLimiting(builder.Configuration);
 
 // X-Forwarded-For / X-Forwarded-Proto only from the proxies listed under TrustedProxies.

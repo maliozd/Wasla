@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore.Diagnostics;
 using Wasla.Application.Abstractions.GuidedSetup;
 using Wasla.Application.GuidedSetup;
 using Wasla.Application.Tours;
-using Wasla.Domain.Entities.Customer;
+using Wasla.Domain.Entities.TenantDb;
 using Wasla.Domain.Enums;
 using Wasla.Infrastructure.Persistence.Tenant;
 using Wasla.Infrastructure.Persistence.Tenant.Configurations;
@@ -605,20 +605,24 @@ public sealed class GuidedSetupServiceTests : IDisposable
                 _recorded?.Add(commandText);
         }
 
-        public Task<TenantDbContext> CreateAsync(Guid customerId, CancellationToken ct) =>
-            CreateAsync(customerId, ct, withHooks: true);
+        public Task<TenantDbContext> CreateAsync(Guid tenantId, CancellationToken ct) =>
+            CreateAsync(tenantId, ct, withHooks: true);
 
-        public Task<TenantDbContext> CreateAsync(Guid customerId, CancellationToken ct, bool withHooks)
+        public Task<TenantDbContext> CreateAsync(Guid tenantId, CancellationToken ct, bool withHooks)
         {
             var connectionString = _pools.Own(new SqliteConnectionStringBuilder
             {
-                DataSource = Path.Combine(_directory, customerId.ToString("N") + ".db"),
-                DefaultTimeout = 30
+                DataSource = Path.Combine(_directory, tenantId.ToString("N") + ".db"),
+                DefaultTimeout = 30,
+                // No pool: every open gets its own native connection. Microsoft.Data.Sqlite 8.0.x can lend one pooled
+                // connection to two opens that run at the same time (dotnet/efcore#39008, WAS-223), and the concurrency
+                // tests in this class open many at once.
+                Pooling = false
             }.ToString());
 
             lock (_gate)
             {
-                if (_created.Add(customerId))
+                if (_created.Add(tenantId))
                 {
                     using var setup = new GuidedSetupTenantDbContext(Options(connectionString, []));
                     setup.Database.EnsureCreated();

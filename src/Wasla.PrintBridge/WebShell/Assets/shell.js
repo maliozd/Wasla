@@ -24,9 +24,14 @@
     'printer.save': 'printerSave',
     'printer.testPrint': 'testPrint',
     'history.reprint': 'reprint',
-    'settings.save': 'settingsSave'
+    'history.resolve': 'reprint',
+    'settings.save': 'settingsSave',
+    'update.check': 'updateCheck',
+    'update.start': 'updateStart',
+    'update.cancel': 'updateCancel'
   };
   var OPS_INPUTS = { idle: 'ops-idle', busy: 'ops-busy', error: 'ops-error' };
+  var UPDATE_BUTTONS = { check: 'update-check', start: 'update-start', cancel: 'update-cancel' };
 
   var lastSequence = 0;
   var current = null;
@@ -34,6 +39,7 @@
   var languageRequestPending = false;
   var pending = {};           // busy group -> request id awaiting the host's answer
   var printerDraft = null;     // the user's unsaved printer choice
+  var autoCutDraft = null;     // the user's unsaved automatic-cut choice, { printer, cut }; null shows the saved one
   var opsDraft = null;         // the user's unsaved operational settings; null shows the saved values
   var history = { range: 'today', page: 0, search: '', requestId: null, result: null, confirming: null };
   var toastTimer = null;
@@ -76,7 +82,7 @@
   }
 
   function isBusy(group) {
-    return Boolean(pending[group]) || model.flag(current, 'busy', group);
+    return Boolean(pending[group]) || model.hostBusy(current, group);
   }
 
   // ---- rendering ---------------------------------------------------------------------------------------
@@ -204,6 +210,10 @@
     setText(byId('jobs-today'), String(snapshot.activity.jobsToday));
     setText(byId('failed-today'), String(snapshot.activity.failedToday));
     byId('failed-stat').setAttribute('data-alert', snapshot.activity.failedToday > 0 ? 'true' : 'false');
+    // WAS-61: receipts whose paper outcome is unknown stay visible until the user checks them in History.
+    byId('needs-check-stat').hidden = snapshot.activity.needsCheck === 0;
+    byId('needs-check-stat').setAttribute('data-alert', snapshot.activity.needsCheck > 0 ? 'true' : 'false');
+    setText(byId('needs-check'), String(snapshot.activity.needsCheck));
     setText(byId('last-print'), model.orDash(snapshot, snapshot.activity.lastPrint));
 
     var job = snapshot.lastJob;
@@ -231,11 +241,30 @@
       printerDraft = null;
     }
     select.value = printerDraft !== null ? printerDraft : (saved || '');
+    renderAutoCut(snapshot, select.value);
     byId('printer-none').hidden = installed.length > 0 || model.flag(snapshot, 'busy', 'printersRefresh');
     byId('printer-missing').hidden = !savedMissing;
     byId('printer-panel-state').setAttribute('data-tone', model.printerTone(snapshot.printer.state));
     setText(byId('printer-panel-state'), snapshot.printer.label);
     byId('printer-dry-run').hidden = !snapshot.dryRun;
+  }
+
+  /**
+   * Automatic cutting belongs to one printer queue: only the saved printer can show a saved choice, so selecting
+   * another printer shows it off (the default) and never carries the old queue's choice over.
+   */
+  function savedAutoCut(snapshot, printerName) {
+    return printerName !== '' && printerName === snapshot.printer.name && snapshot.printer.autoCut === true;
+  }
+
+  // Like every control here it is never disabled (keyboard focus stays); Save stays off until a printer is selected.
+  function renderAutoCut(snapshot, printerName) {
+    // An unsaved choice belongs to the printer it was made for. When the printer shown changes under it (another
+    // window saved a different printer), the choice is dropped rather than shown, or saved, for that printer.
+    if (autoCutDraft !== null && autoCutDraft.printer !== printerName) {
+      autoCutDraft = null;
+    }
+    byId('printer-auto-cut').checked = autoCutDraft !== null ? autoCutDraft.cut : savedAutoCut(snapshot, printerName);
   }
 
   function renderSettings(snapshot) {
@@ -251,6 +280,65 @@
     setText(byId('diag-last-error'), d.lastIssue || model.text(snapshot, 'Shell.Diagnostics.None'));
     setText(byId('diag-printer'), d.printerName + ' · ' + d.printerLabel);
     setText(byId('diag-test-mode'), d.testModeLabel);
+    renderUpdate(snapshot);
+  }
+
+  // ---- updates (WAS-63) ----------------------------------------------------------------------------------
+
+  /** The update section: host text and progress; the buttons follow in renderUpdateButtons. */
+  function renderUpdate(snapshot) {
+    var u = snapshot.update;
+    byId('update-card').setAttribute('data-stage', u.stage);
+    setText(byId('update-installed'), u.installedVersion);
+    var status = byId('update-status');
+    setText(status, u.label);
+    status.hidden = u.label === '';
+    status.setAttribute('data-tone', model.updateTone(u.stage));
+
+    var downloading = u.stage === 'downloading' && u.downloadPercent !== null;
+    byId('update-progress-row').hidden = !downloading;
+    var progress = byId('update-progress');
+    if (downloading) {
+      progress.value = u.downloadPercent;
+      progress.setAttribute('aria-valuetext', u.progress || '');
+      setText(byId('update-percent'), u.progress || '');
+    }
+
+    var start = byId(UPDATE_BUTTONS.start);
+    var startKey = model.updateStartLabelKey(snapshot);
+    start.setAttribute('data-i18n', startKey);
+    setText(start, model.text(snapshot, startKey));
+  }
+
+  /**
+   * Shows only the update buttons the host offers (plus one whose request is still running) and keeps keyboard focus in
+   * the section when the focused button goes away: on the next button shown, otherwise on the status text.
+   */
+  function renderUpdateButtons() {
+    var focused = document.activeElement;
+    var lostFocus = false;
+    Object.keys(UPDATE_BUTTONS).forEach(function (name) {
+      var button = byId(UPDATE_BUTTONS[name]);
+      var group = BUSY_FOR_COMMAND['update.' + name];
+      var control = model.updateControl(current, name, Boolean(pending[group]));
+      if (control.hidden && button === focused) {
+        lostFocus = true;
+      }
+      button.hidden = control.hidden;
+      button.setAttribute('aria-disabled', control.disabled ? 'true' : 'false');
+      if (control.busy) {
+        button.setAttribute('aria-busy', 'true');
+        button.setAttribute('aria-describedby', 'busy-hint');
+      } else {
+        button.removeAttribute('aria-busy');
+        button.removeAttribute('aria-describedby');
+      }
+    });
+    if (lostFocus) {
+      var next = document.querySelector('#update-actions button:not([hidden])');
+      var status = byId('update-status');
+      (next || (status.hidden ? byId('update-title') : status)).focus();
+    }
   }
 
   // ---- operational settings ------------------------------------------------------------------------------
@@ -331,7 +419,9 @@
     setText(engineButton, model.text(current, engine.labelKey));
     engineButton.setAttribute('data-enabled', engine.enabled ? 'true' : 'false');
 
-    var saveEnabled = byId('printer-select').value !== '' && byId('printer-select').value !== (current.printer.name || '');
+    var selectedPrinter = byId('printer-select').value;
+    var autoCutChanged = byId('printer-auto-cut').checked !== savedAutoCut(current, selectedPrinter);
+    var saveEnabled = selectedPrinter !== '' && (selectedPrinter !== (current.printer.name || '') || autoCutChanged);
     byId('printer-save').setAttribute('data-enabled', saveEnabled ? 'true' : 'false');
 
     var buttons = document.querySelectorAll('button[data-command], #printer-save, #ops-save, #ops-discard');
@@ -352,6 +442,7 @@
         button.removeAttribute('aria-describedby');
       }
     }
+    renderUpdateButtons();
   }
 
   function renderSnapshot(snapshot, previous) {
@@ -371,6 +462,10 @@
     byId('app').setAttribute('aria-busy', 'false');
     if (model.shouldAnnounce(previous, snapshot)) {
       setText(byId('announcer'), model.announcement(snapshot));
+    }
+    var update = model.updateAnnouncement(previous, snapshot);
+    if (update) {
+      setText(byId(update.assertive ? 'alert' : 'announcer'), update.text);
     }
     if (activeTab === 'history' && model.historyChanged(previous, snapshot)) {
       queryHistory();
@@ -468,6 +563,81 @@
     td.appendChild(wrap);
   }
 
+  /**
+   * WAS-61: a receipt whose paper outcome is unknown. The user checks the printer and says whether it printed; each
+   * answer is confirmed inline, and nothing is printed from here.
+   */
+  function resolveControls(td, item) {
+    var wrap = document.createElement('div');
+    wrap.className = 'pb-row-actions';
+    var busy = isBusy('reprint');
+    var confirming = history.confirming && history.confirming.ref === item.ref ? history.confirming : null;
+    if (!confirming) {
+      [true, false].forEach(function (printed) {
+        var choice = document.createElement('button');
+        choice.type = 'button';
+        choice.className = 'pb-button pb-button--small';
+        choice.textContent = model.text(current, printed ? 'Shell.History.Printed' : 'Shell.History.NotPrinted');
+        choice.setAttribute('data-ref', item.ref);
+        choice.setAttribute('data-role', printed ? 'resolve-printed' : 'resolve-not-printed');
+        choice.setAttribute('aria-disabled', busy ? 'true' : 'false');
+        choice.addEventListener('click', function () {
+          if (choice.getAttribute('aria-disabled') === 'true') {
+            return;
+          }
+          history.confirming = { ref: item.ref, printed: printed };
+          renderHistory(history.result);
+          var confirm = document.querySelector('[data-ref="' + item.ref + '"][data-role="confirm"]');
+          if (confirm) {
+            confirm.focus();
+          }
+        });
+        wrap.appendChild(choice);
+      });
+    } else {
+      var question = document.createElement('span');
+      question.className = 'pb-row-question';
+      question.textContent = model.text(current, confirming.printed ? 'Shell.History.ConfirmPrinted' : 'Shell.History.ConfirmNotPrinted');
+      wrap.appendChild(question);
+      var back = function () {
+        var again = document.querySelector('[data-ref="' + item.ref + '"][data-role="resolve-printed"]');
+        if (again) {
+          again.focus();
+        }
+      };
+      var yes = document.createElement('button');
+      yes.type = 'button';
+      yes.className = 'pb-button pb-button--small pb-button--primary';
+      yes.textContent = model.text(current, 'Shell.Action.Confirm');
+      yes.setAttribute('data-ref', item.ref);
+      yes.setAttribute('data-role', 'confirm');
+      yes.setAttribute('aria-disabled', busy ? 'true' : 'false');
+      yes.addEventListener('click', function () {
+        if (yes.getAttribute('aria-disabled') === 'true') {
+          return;
+        }
+        history.confirming = null;
+        sendTracked('history.resolve', { itemRef: item.ref, printed: confirming.printed });
+        renderHistory(history.result);
+        back();
+      });
+      var no = document.createElement('button');
+      no.type = 'button';
+      no.className = 'pb-button pb-button--small';
+      no.textContent = model.text(current, 'Shell.Action.Cancel');
+      no.setAttribute('data-ref', item.ref);
+      no.setAttribute('data-role', 'cancel');
+      no.addEventListener('click', function () {
+        history.confirming = null;
+        renderHistory(history.result);
+        back();
+      });
+      wrap.appendChild(yes);
+      wrap.appendChild(no);
+    }
+    td.appendChild(wrap);
+  }
+
   function renderHistory(result) {
     if (!current) {
       return;
@@ -502,6 +672,9 @@
       status.appendChild(badge);
       if (item.canReprint) {
         reprintControls(status, item);
+      }
+      if (item.canResolve) {
+        resolveControls(status, item);
       }
       body.appendChild(row);
     });
@@ -550,8 +723,9 @@
     });
     if (result.operation === 'printer.save' && result.outcome === 'succeeded') {
       printerDraft = null;
+      autoCutDraft = null;
     }
-    if (result.operation === 'history.reprint' && activeTab === 'history') {
+    if ((result.operation === 'history.reprint' || result.operation === 'history.resolve') && activeTab === 'history') {
       queryHistory();
     }
     renderButtons();
@@ -616,10 +790,19 @@
       if (event.currentTarget.getAttribute('aria-disabled') === 'true') {
         return;
       }
-      sendTracked('printer.save', { name: byId('printer-select').value });
+      sendTracked('printer.save', { name: byId('printer-select').value, autoCut: byId('printer-auto-cut').checked });
     });
     byId('printer-select').addEventListener('change', function (event) {
       printerDraft = event.target.value;
+      // Another queue starts from its own saved choice (off unless it is the saved printer with cutting on).
+      autoCutDraft = null;
+      if (current) {
+        renderAutoCut(current, printerDraft);
+      }
+      renderButtons();
+    });
+    byId('printer-auto-cut').addEventListener('change', function (event) {
+      autoCutDraft = { printer: byId('printer-select').value, cut: event.target.checked };
       renderButtons();
     });
 
@@ -644,6 +827,16 @@
       byId('ops-test-mode').focus();
     });
     byId('toast-close').addEventListener('click', function () { byId('toast').hidden = true; });
+
+    // Updates: each button sends only its command; the host decides the version, asks in a native dialog and answers.
+    Object.keys(UPDATE_BUTTONS).forEach(function (name) {
+      byId(UPDATE_BUTTONS[name]).addEventListener('click', function (event) {
+        if (event.currentTarget.getAttribute('aria-disabled') === 'true') {
+          return;
+        }
+        sendTracked('update.' + name);
+      });
+    });
 
     ['language', 'settings-language'].forEach(function (id) {
       byId(id).addEventListener('change', function (event) {

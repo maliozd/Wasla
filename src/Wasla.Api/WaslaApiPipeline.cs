@@ -1,4 +1,5 @@
 using Wasla.Api.Middleware;
+using Wasla.Api.Security;
 using Wasla.Infrastructure.Diagnostics;
 
 namespace Wasla.Api;
@@ -18,7 +19,7 @@ public static class WaslaApiPipeline
     public static WebApplication UseWaslaApiRequestPipeline(this WebApplication app)
     {
         app.UseMiddleware<TenantResolutionMiddleware>();
-        app.UseRateLimiter();
+        app.UseMiddleware<ApiCredentialAttemptLimitMiddleware>();
         app.UseMiddleware<PrintBridgeAuthMiddleware>();
         app.UseMiddleware<TenantSessionUnavailableMiddleware>();
 

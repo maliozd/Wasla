@@ -1,9 +1,14 @@
 using Microsoft.Extensions.Options;
 using Wasla.Application.Abstractions.Email;
+using Wasla.Domain.Enums;
 using Wasla.Infrastructure.Options;
 
 namespace Wasla.Infrastructure.Email;
 
+/// <summary>
+/// The password reset email, in the language of the account it goes to (WAS-300). Subject, body and button share that
+/// language; the Arabic HTML is right to left. <see cref="EmailSenderSelection"/> picks the sender from the language.
+/// </summary>
 public sealed class PasswordResetEmailFactory
 {
     private readonly EmailTemplateRenderer _renderer;
@@ -19,46 +24,37 @@ public sealed class PasswordResetEmailFactory
         string toEmail,
         string ownerFullName,
         string resetUrl,
-        string? cultureName)
+        EmailLanguage language)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(toEmail);
         ArgumentException.ThrowIfNullOrWhiteSpace(ownerFullName);
         ArgumentException.ThrowIfNullOrWhiteSpace(resetUrl);
 
-        var templateCulture = ResolveTemplateCulture(cultureName);
+        var code = EmailLanguages.Code(language);
+        var profile = EmailSenderSelection.ProfileFor(EmailPurpose.Support, language);
         var tokens = new Dictionary<string, string>(StringComparer.Ordinal)
         {
             ["OwnerFullName"] = ownerFullName.Trim(),
             ["PasswordResetUrl"] = resetUrl.Trim(),
-            ["FromName"] = _options.FromName.Trim()
+            ["FromName"] = EmailSenders.Resolve(_options, profile).FromName
         };
 
         return new EmailMessage
         {
             ToEmail = toEmail.Trim(),
             ToName = ownerFullName.Trim(),
-            Subject = ResolveSubject(templateCulture),
-            HtmlBody = _renderer.Render($"PasswordReset.{templateCulture}.html", tokens, htmlEncodeValues: true),
-            TextBody = _renderer.Render($"PasswordReset.{templateCulture}.txt", tokens, htmlEncodeValues: false),
+            Subject = Subject(language),
+            HtmlBody = _renderer.Render($"PasswordReset.{code}.html", tokens, htmlEncodeValues: true),
+            TextBody = _renderer.Render($"PasswordReset.{code}.txt", tokens, htmlEncodeValues: false),
+            SenderProfile = profile,
             IsSensitive = true
         };
     }
 
-    private static string ResolveTemplateCulture(string? cultureName)
+    private static string Subject(EmailLanguage language) => language switch
     {
-        if (cultureName?.StartsWith("en", StringComparison.OrdinalIgnoreCase) == true)
-            return "en";
-
-        if (cultureName?.StartsWith("ar", StringComparison.OrdinalIgnoreCase) == true)
-            return "ar";
-
-        return "tr";
-    }
-
-    private static string ResolveSubject(string templateCulture) => templateCulture switch
-    {
-        "en" => "Your Wasla password reset link",
-        "ar" => "رابط إعادة تعيين كلمة المرور في Wasla",
+        EmailLanguage.English => "Your Wasla password reset link",
+        EmailLanguage.Arabic => "رابط إعادة تعيين كلمة المرور في Wasla",
         _ => "Wasla şifre sıfırlama bağlantınız"
     };
 }

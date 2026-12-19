@@ -6,7 +6,6 @@
   if (!cfg) return;
 
   var messages = cfg.messages || {};
-  var lastQuota = null;
   var reprintInFlight = {};
   var printJobsRefreshInFlight = false;
   var printJobsPollTimer = null;
@@ -18,10 +17,6 @@
       .replace(/</g, "&lt;")
       .replace(/>/g, "&gt;")
       .replace(/"/g, "&quot;");
-  }
-
-  function formatMessage(template, value) {
-    return String(template || "").replace(/\{0\}/g, value == null ? "" : String(value));
   }
 
   function getAntiForgeryToken() {
@@ -57,8 +52,9 @@
     return fetch(url, { method: "POST", headers: headers, body: body }).then(function (resp) {
       if (!resp.ok) {
         return resp.json().catch(function () { return {}; }).then(function (err) {
-          var message = (err && err.message) || messages.reprintFailed || "request failed";
-          throw new Error(message);
+          var failure = new Error((err && err.message) || messages.reprintFailed || "request failed");
+          failure.status = resp.status;
+          throw failure;
         });
       }
       return resp.json();
@@ -139,14 +135,14 @@
     return String(value);
   }
 
-  function updateSummaryCards(devices, quota) {
+  function updateSummaryCards(devices, summary) {
     devices = devices || [];
-    quota = quota || {};
+    summary = summary || {};
 
-    var activeCount = quota.activeDeviceCount != null ? quota.activeDeviceCount : 0;
-    var allowedCount = quota.allowedActiveDeviceCount != null ? quota.allowedActiveDeviceCount : 1;
-    var latestLastSeen = quota.latestLastSeenAtUtc || null;
-    var lastName = quota.lastConnectedDeviceName || null;
+    var activeCount = summary.activeDeviceCount != null ? summary.activeDeviceCount : 0;
+    var onlineCount = summary.connectedDeviceCount != null ? summary.connectedDeviceCount : 0;
+    var latestLastSeen = summary.latestLastSeenAtUtc || null;
+    var lastName = summary.lastConnectedDeviceName || null;
 
     if (!lastName && devices.length > 0) {
       var latestMs = parseUtc(latestLastSeen);
@@ -162,12 +158,12 @@
     }
 
     var activeEl = document.getElementById("printBridgeSummaryActive");
-    var includedEl = document.getElementById("printBridgeSummaryIncluded");
+    var onlineEl = document.getElementById("printBridgeSummaryOnline");
     var lastDeviceEl = document.getElementById("printBridgeSummaryLastDevice");
     var lastSeenEl = document.getElementById("printBridgeSummaryLastSeen");
 
     if (activeEl) activeEl.textContent = String(activeCount);
-    if (includedEl) includedEl.textContent = String(allowedCount);
+    if (onlineEl) onlineEl.textContent = String(onlineCount);
     if (lastDeviceEl) {
       lastDeviceEl.textContent = lastName || messages.lastConnectedNone || messages.emptyValue || "—";
     }
@@ -368,29 +364,10 @@
     bindActiveToggles();
   }
 
-  function updateQuotaUi(quota) {
-    quota = quota || {};
-    lastQuota = quota;
-    var canCreate = !!quota.canCreateActiveDevice;
-    var exceeds = !!quota.activeCountExceedsLimit;
-
-    var exceededAlert = document.getElementById("printBridgeLimitExceededAlert");
-    var reachedAlert = document.getElementById("printBridgeLimitReachedAlert");
-
-    if (exceededAlert) {
-      exceededAlert.classList.toggle("d-none", !exceeds);
-    }
-
-    if (reachedAlert) {
-      reachedAlert.classList.toggle("d-none", canCreate || exceeds);
-    }
-  }
-
   function renderAll(state) {
     if (!state) return;
-    updateSummaryCards(state.devices, state.quota);
+    updateSummaryCards(state.devices, state.summary);
     renderDevicesTable(state.devices);
-    updateQuotaUi(state.quota);
   }
 
   // --- Device snapshot: the one source of device state on this page ---
@@ -430,7 +407,7 @@
 
     deviceState = {
       devices: data.devices.map(function (d) { return Object.assign({}, d); }),
-      quota: Object.assign({}, data.quota || {})
+      summary: Object.assign({}, data.summary || {})
     };
     renderAll(deviceState);
     schedulePresenceExpiry();
@@ -484,7 +461,7 @@
     });
 
     if (changed) {
-      deviceState.quota.connectedDeviceCount = deviceState.devices.filter(function (d) {
+      deviceState.summary.connectedDeviceCount = deviceState.devices.filter(function (d) {
         return d.connectionStatus === "Connected";
       }).length;
       renderAll(deviceState);
@@ -705,26 +682,47 @@
       var orderDisplay = btn.getAttribute("data-order-display") || "";
       if (!jobId || reprintInFlight[jobId]) return;
 
-      var confirmText = formatMessage(messages.confirmReprint || "Reprint receipt for {0}?", orderDisplay);
-      if (!window.confirm(confirmText)) return;
+      if (!window.WaslaConfirm) return;
 
+      // Held from here so the job's button cannot ask twice while the dialog is open.
       reprintInFlight[jobId] = true;
-      btn.disabled = true;
-
-      var url = (cfg.reprintUrlTemplate || "").replace("{id}", jobId);
-      postForm(url, {})
-        .then(function (data) {
-          showMessage(data.message || messages.reprintCreated, "success");
-          return refreshPrintJobsPartial();
-        })
-        .catch(function (e) {
-          var text = (e && e.message) || messages.reprintFailed || "Reprint failed";
-          showMessage(text, "danger");
-        })
-        .finally(function () {
+      window.WaslaConfirm.ask({
+        title: messages.confirmReprintTitle,
+        body: messages.confirmReprintMessage,
+        identity: { primary: orderDisplay },
+        confirmLabel: messages.reprint,
+        confirmClass: "btn-primary",
+        initialFocus: "cancel",
+        trigger: btn,
+        focusFallback: function () { return panel.querySelector(".pb-reprint-job-btn[data-job-id=\"" + jobId + "\"]"); }
+      }).then(function (confirmed) {
+        if (!confirmed) {
           delete reprintInFlight[jobId];
-          btn.disabled = false;
-        });
+          return;
+        }
+
+        btn.disabled = true;
+        var url = (cfg.reprintUrlTemplate || "").replace("{id}", jobId);
+        postForm(url, {})
+          .then(function (data) {
+            showMessage(data.message || messages.reprintCreated, "success");
+            return refreshPrintJobsPartial();
+          })
+          .catch(function (e) {
+            // No answer, a timeout, a server error or a page that is not the expected answer is not proof of failure: the
+            // job may be queued.
+            if (e instanceof TypeError || e instanceof SyntaxError || e.status >= 500 || e.status === 408) {
+              showMessage(messages.reprintUnverified, "warning");
+              return;
+            }
+            var text = (e && e.message) || messages.reprintFailed || "Reprint failed";
+            showMessage(text, "danger");
+          })
+          .finally(function () {
+            delete reprintInFlight[jobId];
+            btn.disabled = false;
+          });
+      });
     });
   }
 

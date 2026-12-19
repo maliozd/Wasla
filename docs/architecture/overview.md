@@ -4,7 +4,7 @@
 
 This page is a map of the running Wasla processes and where to read details.
 
-It does not replace the topic documents. Source code is authoritative when a document and the code disagree. Some behaviors described in the topic docs are present in the working tree and not yet committed; those docs say so.
+It does not replace the topic documents. Source code is authoritative when a document and the code disagree.
 
 ## Processes
 
@@ -13,21 +13,21 @@ Browser
   → Wasla.Web          tenant UI, signup, central admin, Print Bridge HTTP, live hub (/hubs/tenant-events)
   → Wasla.Api          JSON + Print Bridge HTTP (separate host in local dev)
 
-Wasla.Worker           order sync only (no HTTP server); posts live notifications to Web over loopback
+Wasla.Worker           order sync and platform branch/menu command reads (no HTTP server); posts live notifications to Web over loopback
 Wasla.Cli              migrations, provisioning, destructive tenant ops
 Wasla.PrintBridge      Windows process; polls Web or API and prints locally
   → Wasla.PrintBridge.Core   UI-independent engine (polling, claim, print, settings)
 
 CentralDb              tenant registry, admins, devices, signup
 Tenant DB (one each)   orders, users, connections, print jobs
-Providers              Trendyol GO, Yemeksepeti, Getir (see integrations)
+Providers              Trendyol GO, Yemeksepeti (see integrations)
 ```
 
 | Process | Role | Read next |
 |---------|------|-----------|
 | `Wasla.Web` | MVC/Razor tenant and public UI | [authentication.md](authentication.md), [../frontend/architecture.md](../frontend/architecture.md) |
 | `Wasla.Api` | JSON and Print Bridge device API | [authentication.md](authentication.md), [../integrations/print-bridge.md](../integrations/print-bridge.md) |
-| `Wasla.Worker` | Background order sync | [../orders/synchronization.md](../orders/synchronization.md) |
+| `Wasla.Worker` | Background order sync; platform branch and menu command reads (WAS-272) | [../orders/synchronization.md](../orders/synchronization.md), [../integrations/platform-store-management.md](../integrations/platform-store-management.md) |
 | `Wasla.Cli` | Operations and EF startup project | [../operations/cli.md](../operations/cli.md) |
 | `Wasla.PrintBridge` | Local Windows printing | [../integrations/print-bridge.md](../integrations/print-bridge.md) |
 

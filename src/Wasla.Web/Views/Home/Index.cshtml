@@ -73,8 +73,8 @@
             <div class="wm-flowstrip__platforms">
                 <span class="wm-plate"><img src="~/images/platforms/trendyolgo.svg" asp-append-version="true" alt="" width="77" height="18" /></span>
                 <span class="wm-plate"><img src="~/images/platforms/yemeksepeti.svg" asp-append-version="true" alt="" width="70" height="14" /></span>
-                <span class="wm-plate"><img src="~/images/platforms/getiryemek-plate.svg" asp-append-version="true" alt="" width="66" height="12" /></span>
                 <span class="wm-plate"><img src="~/images/platforms/migrosyemek.svg" asp-append-version="true" alt="" width="48" height="18" /></span>
+                <span class="wm-plate"><span class="wm-wordmark">@L["Marketing.Platform.TiklaGelsin"]</span></span>
             </div>
             <i class="bi bi-arrow-right wm-flip-rtl wm-flowstrip__arrow"></i>
             <span class="wm-flowstrip__order">
@@ -104,8 +104,8 @@
         <div class="wm-mobile-flow__platforms">
             <span class="wm-plate"><img src="~/images/platforms/trendyolgo.svg" asp-append-version="true" alt="" width="98" height="23" /></span>
             <span class="wm-plate"><img src="~/images/platforms/yemeksepeti.svg" asp-append-version="true" alt="" width="98" height="19" /></span>
-            <span class="wm-plate"><img src="~/images/platforms/getiryemek-plate.svg" asp-append-version="true" alt="" width="90" height="17" /></span>
             <span class="wm-plate"><img src="~/images/platforms/migrosyemek.svg" asp-append-version="true" alt="" width="62" height="23" /></span>
+            <span class="wm-plate"><span class="wm-wordmark">@L["Marketing.Platform.TiklaGelsin"]</span></span>
         </div>
         <p class="wm-mobile-flow__connector">@L["Marketing.Mock.NewOrder"]</p>
         <p class="wm-mobile-flow__step">02 · @L["Marketing.Product.Orders"]</p>
@@ -174,12 +174,19 @@
             </h2>
             <p class="wm-body-m">@L["Marketing.Home.PlatformsLead"]</p>
             <p class="wm-body-s wm-text-muted">@L["Marketing.Home.PlatformsNote"]</p>
+            <p class="wm-topic-links">
+                <a class="wm-btn wm-btn--tertiary" href="@PublicSiteUrls.TrendyolGoIntegrationPath">@L["Marketing.Home.TrendyolGoLink"] <i class="bi bi-arrow-right wm-flip-rtl" aria-hidden="true"></i></a>
+                <a class="wm-btn wm-btn--tertiary" href="@PublicSiteUrls.YemeksepetiIntegrationPath">@L["Marketing.Home.YemeksepetiLink"] <i class="bi bi-arrow-right wm-flip-rtl" aria-hidden="true"></i></a>
+                <a class="wm-btn wm-btn--tertiary" href="@PublicSiteUrls.MigrosYemekIntegrationPath">@L["Marketing.Home.MigrosYemekLink"] <i class="bi bi-arrow-right wm-flip-rtl" aria-hidden="true"></i></a>
+                <a class="wm-btn wm-btn--tertiary" href="@PublicSiteUrls.TiklaGelsinIntegrationPath">@L["Marketing.Home.TiklaGelsinLink"] <i class="bi bi-arrow-right wm-flip-rtl" aria-hidden="true"></i></a>
+            </p>
         </div>
         <ul class="wm-platforms__logos">
             <li><img src="~/images/platforms/trendyolgo.svg" asp-append-version="true" alt="@L["Orders.PlatformTrendyolGo"]" width="177" height="42" /></li>
             <li><img src="~/images/platforms/yemeksepeti.svg" asp-append-version="true" alt="@L["Orders.PlatformYemeksepeti"]" width="160" height="31" /></li>
-            <li><img src="~/images/platforms/getiryemek-plate.svg" asp-append-version="true" alt="@L["Orders.PlatformGetirYemek"]" width="150" height="27" /></li>
             <li><img src="~/images/platforms/migrosyemek.svg" asp-append-version="true" alt="@L["Marketing.Platform.MigrosYemek"]" width="104" height="39" /></li>
+            @* No approved Tıkla Gelsin logo yet: the platform is named in text until one is added. *@
+            <li><span class="wm-wordmark">@L["Marketing.Platform.TiklaGelsin"]</span></li>
         </ul>
     </div>
 </section>
@@ -355,6 +362,9 @@
             <li class="wm-feature"><i class="bi bi-people" aria-hidden="true"></i><h3 class="wm-heading-m">@L["Marketing.Home.LiveFeature4Title"]</h3><p class="wm-body-s">@L["Marketing.Home.LiveFeature4Text"]</p></li>
             <li class="wm-feature"><i class="bi bi-globe2" aria-hidden="true"></i><h3 class="wm-heading-m">@L["Marketing.Home.LiveFeature5Title"]</h3><p class="wm-body-s">@L["Marketing.Home.LiveFeature5Text"]</p></li>
         </ul>
+        <p class="wm-topic-links">
+            <a class="wm-btn wm-btn--tertiary" href="@PublicSiteUrls.OrderManagementPath">@L["Marketing.Home.OrderManagementLink"] <i class="bi bi-arrow-right wm-flip-rtl" aria-hidden="true"></i></a>
+        </p>
     </div>
 </section>
 
@@ -385,6 +395,9 @@
                 <li>@L["Marketing.Home.PrintBridgeFeature3"]</li>
                 <li>@L["Marketing.Home.PrintBridgeFeature4"]</li>
             </ul>
+            <p class="wm-topic-links">
+                <a class="wm-btn wm-btn--tertiary-dark" href="@PublicSiteUrls.ReceiptPrintingPath">@L["Marketing.Home.ReceiptPrintingLink"] <i class="bi bi-arrow-right wm-flip-rtl" aria-hidden="true"></i></a>
+            </p>
         </div>
     </div>
 </section>
@@ -477,12 +490,12 @@
                     <p class="wm-text-s">@L[plan.DescriptionKey]</p>
                     @if (plan.IsContactSales)
                     {
-                        @* Contact sales in both periods, with the labels signup shows for them. *@
+                        @* Custom pricing in both periods: a contact-sales plan has no public amount. *@
                         <div class="wm-plan__period" data-plan-period="@PlanPriceText.Monthly">
                             <p class="wm-plan__price" data-plan-price="@PlanPriceText.Monthly">@L[plan.ContactSalesPriceLabelKey!]</p>
                         </div>
                         <div class="wm-plan__period" data-plan-period="@PlanPriceText.Yearly" hidden>
-                            <p class="wm-plan__price" data-plan-price="@PlanPriceText.Yearly">@L["Signup.PlanPrice.Enterprise.Yearly"]</p>
+                            <p class="wm-plan__price" data-plan-price="@PlanPriceText.Yearly">@L[plan.ContactSalesPriceLabelKey!]</p>
                         </div>
                     }
                     else
@@ -502,7 +515,6 @@
                             </div>
                         }
                     }
-                    <p class="wm-plan__devices"><i class="bi bi-printer" aria-hidden="true"></i> @L[plan.DeviceLimitKey]</p>
                     <ul class="wm-checks">
                         @foreach (var featureKey in plan.FeatureKeys)
                         {

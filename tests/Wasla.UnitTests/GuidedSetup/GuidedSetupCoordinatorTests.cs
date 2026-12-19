@@ -680,7 +680,8 @@ public sealed class GuidedSetupCoordinatorTests
         // saved step, latest practice order status, open, expected step
         { GuidedTrainingSteps.Intro, null, false, GuidedTrainingSteps.Intro },
         { GuidedTrainingSteps.Intro, OrderStatus.Delivered, false, GuidedTrainingSteps.Intro },
-        { GuidedTrainingSteps.Intro, OrderStatus.Accepted, true, GuidedTrainingSteps.PracticeAccepted },
+        { GuidedTrainingSteps.Intro, OrderStatus.Preparing, true, GuidedTrainingSteps.PracticePreparing },
+        { GuidedTrainingSteps.PracticeNew, OrderStatus.Preparing, true, GuidedTrainingSteps.PracticePreparing },
         { GuidedTrainingSteps.PracticeNew, OrderStatus.ReadyForPickup, true, GuidedTrainingSteps.PracticeReady },
         { GuidedTrainingSteps.PracticeNew, OrderStatus.OnTheWay, true, GuidedTrainingSteps.PracticeOnTheWay },
         { GuidedTrainingSteps.PracticeReady, OrderStatus.Delivered, false, GuidedTrainingSteps.PracticeDelivered },
@@ -878,7 +879,7 @@ public sealed class GuidedSetupCoordinatorTests
         var coordinator = Coordinator(Owner);
 
         await coordinator.RecordPracticeProgressAsync(_tenant, _user, _principal, OrderStatus.Preparing, CancellationToken.None);
-        await coordinator.RecordPracticeProgressAsync(_tenant, _user, _principal, OrderStatus.Accepted, CancellationToken.None);
+        await coordinator.RecordPracticeProgressAsync(_tenant, _user, _principal, OrderStatus.New, CancellationToken.None);
         await coordinator.RecordPracticeProgressAsync(_tenant, _user, _principal, OrderStatus.Preparing, CancellationToken.None);
 
         Assert.Equal(GuidedTrainingSteps.PracticePreparing, _state.Get(_user).StepKey);
@@ -893,7 +894,7 @@ public sealed class GuidedSetupCoordinatorTests
     {
         _state.Set(_user, status, section);
 
-        await Coordinator(Owner).RecordPracticeProgressAsync(_tenant, _user, _principal, OrderStatus.Accepted, CancellationToken.None);
+        await Coordinator(Owner).RecordPracticeProgressAsync(_tenant, _user, _principal, OrderStatus.Preparing, CancellationToken.None);
 
         Assert.Equal(0, _state.Writes);
     }
@@ -904,7 +905,7 @@ public sealed class GuidedSetupCoordinatorTests
         _state.Set(_user, GuidedSetupStatus.InProgress, GuidedSetupSections.LiveScreenDemo);
         _state.FailWrites = true;
 
-        await Coordinator(Owner).RecordPracticeProgressAsync(_tenant, _user, _principal, OrderStatus.Accepted, CancellationToken.None);
+        await Coordinator(Owner).RecordPracticeProgressAsync(_tenant, _user, _principal, OrderStatus.Preparing, CancellationToken.None);
 
         Assert.Contains(_logger.Entries, entry => entry.Level == LogLevel.Warning);
     }
@@ -952,6 +953,7 @@ public sealed class GuidedSetupCoordinatorTests
             Add(options, TenantPolicies.CanManualPrint, UserRole.Owner, UserRole.Manager, UserRole.Cashier);
             Add(options, TenantPolicies.CanViewLiveScreen, UserRole.Owner, UserRole.Manager, UserRole.Kitchen, UserRole.Cashier, UserRole.Viewer);
             Add(options, TenantPolicies.CanViewReports, UserRole.Owner, UserRole.Manager, UserRole.Viewer);
+            Add(options, TenantPolicies.AuthenticatedTenantUser, UserRole.Owner, UserRole.Manager, UserRole.Kitchen, UserRole.Cashier, UserRole.Viewer);
         });
         services.AddSingleton<ICurrentTenantService>(new FixedTenant(tenantId));
         services.AddScoped<IAuthorizationHandler, TenantRoleAuthorizationHandler>();
@@ -1189,33 +1191,30 @@ public sealed class GuidedSetupCoordinatorTests
             return device;
         }
 
-        public Task<IReadOnlyList<PrintBridgeDeviceSummaryDto>> ListDevicesAsync(Guid customerId, CancellationToken ct)
+        public Task<IReadOnlyList<PrintBridgeDeviceSummaryDto>> ListDevicesAsync(Guid tenantId, CancellationToken ct)
         {
-            ListedTenants.Add(customerId);
+            ListedTenants.Add(tenantId);
             if (FailReads)
                 throw new InvalidOperationException("database unavailable");
             return Task.FromResult<IReadOnlyList<PrintBridgeDeviceSummaryDto>>(
-                _byTenant.TryGetValue(customerId, out var devices) ? devices.ToArray() : []);
+                _byTenant.TryGetValue(tenantId, out var devices) ? devices.ToArray() : []);
         }
 
         /// <summary>Tenant-scoped like the real query: another tenant's device id finds nothing.</summary>
-        public Task<PrintBridgeDeviceDetailsDto?> GetDeviceDetailsAsync(Guid customerId, Guid deviceId, CancellationToken ct)
+        public Task<PrintBridgeDeviceDetailsDto?> GetDeviceDetailsAsync(Guid tenantId, Guid deviceId, CancellationToken ct)
         {
-            var device = _byTenant.TryGetValue(customerId, out var devices) ? devices.FirstOrDefault(d => d.Id == deviceId) : null;
+            var device = _byTenant.TryGetValue(tenantId, out var devices) ? devices.FirstOrDefault(d => d.Id == deviceId) : null;
             return Task.FromResult(device is null
                 ? null
                 : new PrintBridgeDeviceDetailsDto(device.Id, device.Name, device.IsActive, DateTime.UtcNow, device.LastSeenAtUtc,
                     device.MachineName, null, null, null, device.ConnectionStatus, HasToken: true));
         }
 
-        public Task<PrintBridgeDeviceQuotaDto> GetDeviceQuotaAsync(Guid customerId, CancellationToken ct) =>
-            Task.FromResult(new PrintBridgeDeviceQuotaDto(PrintBridgeDeviceLimits.AllowedActiveDeviceCount, 0, true, false));
-
-        public Task<GeneratePrintBridgeTokenResult> CreateDeviceAsync(Guid customerId, string deviceName, CancellationToken ct) => throw Forbidden();
-        public Task<GeneratePrintBridgeTokenResult> RegenerateTokenAsync(Guid customerId, Guid deviceId, CancellationToken ct) => throw Forbidden();
-        public Task<bool> SetDeviceActiveAsync(Guid customerId, Guid deviceId, bool isActive, CancellationToken ct) => throw Forbidden();
-        public Task<RemovePrintBridgeDeviceResult> RemoveDeviceAsync(Guid customerId, Guid deviceId, CancellationToken ct) => throw Forbidden();
-        public Task<RenamePrintBridgeDeviceResult> UpdateDeviceNameAsync(Guid customerId, Guid deviceId, string deviceName, CancellationToken ct) => throw Forbidden();
+        public Task<GeneratePrintBridgeTokenResult> CreateDeviceAsync(Guid tenantId, string deviceName, CancellationToken ct) => throw Forbidden();
+        public Task<GeneratePrintBridgeTokenResult> RegenerateTokenAsync(Guid tenantId, Guid deviceId, CancellationToken ct) => throw Forbidden();
+        public Task<bool> SetDeviceActiveAsync(Guid tenantId, Guid deviceId, bool isActive, CancellationToken ct) => throw Forbidden();
+        public Task<RemovePrintBridgeDeviceResult> RemoveDeviceAsync(Guid tenantId, Guid deviceId, CancellationToken ct) => throw Forbidden();
+        public Task<RenamePrintBridgeDeviceResult> UpdateDeviceNameAsync(Guid tenantId, Guid deviceId, string deviceName, CancellationToken ct) => throw Forbidden();
 
         private static Exception Forbidden([System.Runtime.CompilerServices.CallerMemberName] string? action = null) =>
             new InvalidOperationException($"Guided setup must not call {action}.");

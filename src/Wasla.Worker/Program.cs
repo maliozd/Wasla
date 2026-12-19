@@ -49,6 +49,11 @@ builder.Services.AddHostedService<TrendyolGoMealWebhookWorker>();
 
 builder.Services.AddHostedService<OrderSyncWorker>();
 
+// Platform branch and menu commands (WAS-272): a hosted service of its own, apart from the order sync cycle. It only
+// reads: Unknown commands within their verification window, commands of stopped requests, and branch observation.
+// Exits at once while no tenant is inside the Wasla:PlatformManagement gate.
+builder.Services.AddPlatformCommandWorker();
+
 // Guided order training only: moves a practice order when its stage is due, between order-sync cycles.
 builder.Services.AddSingleton<GuidedDemoSchedule>();
 builder.Services.AddHostedService<GuidedDemoScheduler>();

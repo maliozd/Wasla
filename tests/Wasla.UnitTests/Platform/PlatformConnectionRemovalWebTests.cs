@@ -4,7 +4,7 @@ using System.Text.RegularExpressions;
 using System.Xml.Linq;
 using Microsoft.AspNetCore.Localization;
 using Microsoft.EntityFrameworkCore;
-using Wasla.Domain.Entities.Customer;
+using Wasla.Domain.Entities.TenantDb;
 using Wasla.Domain.Enums;
 using Wasla.Infrastructure.Persistence.Tenant;
 using Wasla.UnitTests.Admin;
@@ -38,12 +38,13 @@ public sealed class PlatformConnectionRemovalWebTests : IAsyncLifetime
     public async Task EveryRow_HasRemoveBesideEdit_AndAConfirmationNamingItsProviderAndStore()
     {
         var active = Seed(_host.AlphaId, FoodPlatform.Yemeksepeti, "YS-STORE-1");
-        var circuitOpen = Seed(_host.AlphaId, FoodPlatform.TrendyolYemek, "TY-STORE-2", c =>
+        // An inactive connection whose circuit is still open: neither state hides Remove.
+        var inactive = Seed(_host.AlphaId, FoodPlatform.TrendyolYemek, "TY-STORE-2", c =>
         {
+            c.IsActive = false;
             c.ConsecutiveFailures = 5;
             c.CircuitOpenUntil = DateTime.UtcNow.AddMinutes(5);
         });
-        var inactive = Seed(_host.AlphaId, FoodPlatform.GetirYemek, "GY-STORE-3", c => c.IsActive = false);
         using var owner = await OwnerAsync(_host.AlphaId, TenantSessionWebHost.AlphaHost);
 
         var html = await HtmlAsync(owner, "/platform-connections");
@@ -51,8 +52,7 @@ public sealed class PlatformConnectionRemovalWebTests : IAsyncLifetime
         foreach (var (id, platform, store) in new[]
                  {
                      (active, FoodPlatform.Yemeksepeti, "YS-STORE-1"),
-                     (circuitOpen, FoodPlatform.TrendyolYemek, "TY-STORE-2"),
-                     (inactive, FoodPlatform.GetirYemek, "GY-STORE-3")
+                     (inactive, FoodPlatform.TrendyolYemek, "TY-STORE-2")
                  })
         {
             var actions = Between(html, $"href=\"/platform-connections/{id}/edit\"", "</td>");

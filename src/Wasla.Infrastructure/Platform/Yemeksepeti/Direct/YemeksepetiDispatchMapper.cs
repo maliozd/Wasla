@@ -1,0 +1,252 @@
+using System.Globalization;
+using System.Text.Json;
+using Wasla.Integrations.Platform;
+using Wasla.Integrations.Platform.Dtos;
+
+namespace Wasla.Infrastructure.Platform.Yemeksepeti.Direct;
+
+/// <summary>
+/// Reads one order of the Delivery Hero POS middleware's Dispatch Order request (plugin API, <c>pluginOrder.yaml</c>) into
+/// an <see cref="ExternalOrderDto"/>. The middleware's order <c>token</c> is the provider order id; the platform's order
+/// <c>code</c> is what the restaurant sees. Unknown properties are ignored, as the contract requires. The whole body is
+/// kept as the raw payload: accept and reject read their callback addresses from it.
+/// </summary>
+internal static class YemeksepetiDispatchMapper
+{
+    /// <summary>The status a newly dispatched Direct-flow order has: waiting for the restaurant's accept or reject.</summary>
+    public const string ReceivedStatus = "RECEIVED";
+
+    public static ExternalOrderDto? TryMap(string remoteId, string json, out string? problem)
+    {
+        problem = null;
+        JsonDocument document;
+        try
+        {
+            document = JsonDocument.Parse(json);
+        }
+        catch (JsonException)
+        {
+            problem = "json-not-readable";
+            return null;
+        }
+
+        using (document)
+        {
+            var root = document.RootElement;
+            if (root.ValueKind != JsonValueKind.Object)
+            {
+                problem = "order-validation-error";
+                return null;
+            }
+
+            var token = Text(root, "token")?.Trim();
+            if (string.IsNullOrEmpty(token) || token.Length > 128)
+            {
+                problem = "order-validation-error: token";
+                return null;
+            }
+
+            if (!root.TryGetProperty("products", out var products) || products.ValueKind != JsonValueKind.Array)
+            {
+                problem = "order-validation-error: products";
+                return null;
+            }
+
+            var items = new List<ExternalOrderItemDto>();
+            var index = 0;
+            foreach (var product in products.EnumerateArray())
+            {
+                index++;
+                if (product.ValueKind != JsonValueKind.Object)
+                    continue;
+                var name = Bound(Text(product, "name"), 300);
+                if (string.IsNullOrWhiteSpace(name))
+                {
+                    problem = "order-validation-error: product name";
+                    return null;
+                }
+
+                var quantity = (int)Math.Max(1, Math.Round(Number(product, "quantity") ?? 1));
+                var paid = Number(product, "paidPrice") ?? 0m;
+                var unit = Number(product, "unitPrice") ?? (quantity > 0 ? paid / quantity : paid);
+                var options = new List<ExternalOrderItemOptionDto>();
+                AddToppings(product, options);
+                items.Add(new ExternalOrderItemDto(
+                    Text(product, "id") ?? index.ToString(CultureInfo.InvariantCulture),
+                    name,
+                    quantity,
+                    unit,
+                    paid,
+                    Bound(Text(product, "comment"), 1000),
+                    options));
+            }
+
+            var price = root.TryGetProperty("price", out var p) && p.ValueKind == JsonValueKind.Object ? p : default;
+            var total = price.ValueKind == JsonValueKind.Object ? Number(price, "grandTotal") ?? 0m : 0m;
+            var deliveryFee = 0m;
+            if (price.ValueKind == JsonValueKind.Object && price.TryGetProperty("deliveryFees", out var fees) && fees.ValueKind == JsonValueKind.Array)
+            {
+                foreach (var fee in fees.EnumerateArray())
+                    deliveryFee += fee.ValueKind == JsonValueKind.Object ? Number(fee, "value") ?? 0m : 0m;
+            }
+
+            var subtotal = (price.ValueKind == JsonValueKind.Object ? Number(price, "subTotal") : null) ?? items.Sum(i => i.TotalPrice);
+
+            var customer = root.TryGetProperty("customer", out var c) && c.ValueKind == JsonValueKind.Object ? c : default;
+            var customerName = customer.ValueKind == JsonValueKind.Object
+                ? string.Join(' ', new[] { Text(customer, "firstName"), Text(customer, "lastName") }.Where(s => !string.IsNullOrWhiteSpace(s))).Trim()
+                : string.Empty;
+            var phone = customer.ValueKind == JsonValueKind.Object ? Text(customer, "mobilePhone") : null;
+
+            var note = root.TryGetProperty("comments", out var comments) && comments.ValueKind == JsonValueKind.Object
+                ? Text(comments, "customerComment")
+                : null;
+
+            var code = Text(root, "code") ?? Text(root, "shortCode") ?? token;
+
+            return new ExternalOrderDto(
+                ProviderPlatform.Yemeksepeti,
+                token,
+                Bound(code, 128)!,
+                Time(root, "createdAt"),
+                Bound(customerName, 200) ?? string.Empty,
+                Bound(phone, 50) ?? string.Empty,
+                Bound(Address(root), 1000) ?? string.Empty,
+                subtotal,
+                deliveryFee,
+                0m,
+                total,
+                PaymentMethod(root),
+                PaymentStatus(root),
+                ReceivedStatus,
+                json,
+                items,
+                Bound(note, 2000))
+            {
+                ProviderStoreId = remoteId
+            };
+        }
+    }
+
+    /// <summary>
+    /// The delivery address of a vendor-delivery order. Own-delivery and pickup orders carry none (the platform's rider
+    /// or the customer collects the order), so their address stays empty.
+    /// </summary>
+    private static string? Address(JsonElement root)
+    {
+        if (!root.TryGetProperty("delivery", out var delivery) || delivery.ValueKind != JsonValueKind.Object
+            || !delivery.TryGetProperty("address", out var address) || address.ValueKind != JsonValueKind.Object)
+        {
+            return null;
+        }
+
+        var street = string.Join(' ', new[] { Text(address, "street"), Text(address, "number") }.Where(s => !string.IsNullOrWhiteSpace(s)));
+        // Values only: the receipt and the screens show the address as the platform wrote it, in any language.
+        var unit = string.Join(", ", new[]
+        {
+            Text(address, "building"),
+            Text(address, "entrance"),
+            Text(address, "floor"),
+            Text(address, "flatNumber")
+        }.Where(s => !string.IsNullOrWhiteSpace(s)).Select(s => s!.Trim()));
+        var area = string.Join(", ", new[]
+        {
+            Text(address, "deliveryArea"),
+            Text(address, "deliveryMainArea"),
+            Text(address, "city"),
+            Text(address, "postcode")
+        }.Where(s => !string.IsNullOrWhiteSpace(s)));
+        var parts = new[] { street, unit, area, Text(address, "deliveryInstructions") }.Where(s => !string.IsNullOrWhiteSpace(s));
+        var text = string.Join(" / ", parts);
+        return text.Length == 0 ? null : text;
+    }
+
+    private static void AddToppings(JsonElement parent, List<ExternalOrderItemOptionDto> options)
+    {
+        if (!parent.TryGetProperty("selectedToppings", out var toppings) && !parent.TryGetProperty("children", out toppings))
+            return;
+        if (toppings.ValueKind != JsonValueKind.Array)
+            return;
+
+        foreach (var topping in toppings.EnumerateArray())
+        {
+            if (topping.ValueKind != JsonValueKind.Object)
+                continue;
+            var name = Bound(Text(topping, "name"), 200);
+            if (!string.IsNullOrWhiteSpace(name))
+            {
+                var quantity = Number(topping, "quantity") ?? 1m;
+                var label = quantity > 1 ? $"{quantity.ToString("0.##", CultureInfo.InvariantCulture)} x {name}" : name;
+                options.Add(new ExternalOrderItemOptionDto(Bound(label, 200)!, Number(topping, "price") ?? 0m));
+            }
+
+            if (topping.TryGetProperty("children", out var children) && children.ValueKind == JsonValueKind.Array)
+                AddToppings(topping, options);
+        }
+    }
+
+    private static ProviderPaymentStatus PaymentStatus(JsonElement root)
+    {
+        var status = Payment(root, "status");
+        return status?.ToLowerInvariant() switch
+        {
+            "paid" => ProviderPaymentStatus.Paid,
+            "pending" => ProviderPaymentStatus.Pending,
+            _ => ProviderPaymentStatus.Unknown
+        };
+    }
+
+    /// <summary>
+    /// The payment type is the platform's free text and "may change", so only clear words are read: paid online, cash,
+    /// or a card at the door. Anything else is Unknown.
+    /// </summary>
+    private static ProviderPaymentMethod PaymentMethod(JsonElement root)
+    {
+        if (string.Equals(Payment(root, "status"), "paid", StringComparison.OrdinalIgnoreCase))
+            return ProviderPaymentMethod.OnlinePayment;
+
+        var type = Payment(root, "type")?.ToLowerInvariant() ?? string.Empty;
+        if (type.Contains("cash", StringComparison.Ordinal) || type.Contains("nakit", StringComparison.Ordinal))
+            return ProviderPaymentMethod.Cash;
+        if (type.Contains("card", StringComparison.Ordinal) || type.Contains("kart", StringComparison.Ordinal))
+            return ProviderPaymentMethod.CreditCard;
+        if (type.Contains("online", StringComparison.Ordinal))
+            return ProviderPaymentMethod.OnlinePayment;
+        return ProviderPaymentMethod.Unknown;
+    }
+
+    private static string? Payment(JsonElement root, string name) =>
+        root.TryGetProperty("payment", out var payment) && payment.ValueKind == JsonValueKind.Object ? Text(payment, name) : null;
+
+    private static string? Text(JsonElement element, string name) =>
+        element.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() : null;
+
+    /// <summary>A money or count field: the contract sends them as strings ("8.00"), sometimes as numbers.</summary>
+    private static decimal? Number(JsonElement element, string name)
+    {
+        if (!element.TryGetProperty(name, out var value))
+            return null;
+        if (value.ValueKind == JsonValueKind.Number && value.TryGetDecimal(out var number))
+            return number;
+        if (value.ValueKind == JsonValueKind.String
+            && decimal.TryParse(value.GetString(), NumberStyles.Number, CultureInfo.InvariantCulture, out var parsed))
+        {
+            return parsed;
+        }
+
+        return null;
+    }
+
+    private static DateTime? Time(JsonElement element, string name) =>
+        DateTimeOffset.TryParse(Text(element, name), CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var time)
+            ? time.UtcDateTime
+            : null;
+
+    private static string? Bound(string? value, int max)
+    {
+        if (value is null)
+            return null;
+        var trimmed = value.Trim();
+        return trimmed.Length <= max ? trimmed : trimmed[..max];
+    }
+}

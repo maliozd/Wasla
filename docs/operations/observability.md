@@ -4,7 +4,7 @@
 
 This document describes what Wasla currently logs and exposes for operations diagnosis: trace ids, tenant context, request completion logging, health endpoints, Worker cycle noise, and provider failure log shape.
 
-Much of the HTTP diagnostics / health wiring is **currently uncommitted in the working tree** (`src/Wasla.Infrastructure/Diagnostics/`, Web `ErrorController` / exception handling, API/Worker `Program.cs` adjustments). Documented behavior matches that source.
+Much of the HTTP diagnostics / health wiring is in `src/Wasla.Infrastructure/Diagnostics/`, Web `ErrorController` / exception handling and the API/Worker `Program.cs` files. Documented behavior matches that source.
 
 It does **not** describe a full APM product.
 
@@ -49,7 +49,7 @@ Shared console/file template includes `TraceId` and `TenantId` placeholders (`Wa
 
 ### Health endpoints (Web and API)
 
-Mapped by `WaslaHealthCheckExtensions` (currently uncommitted Diagnostics):
+Mapped by `WaslaHealthCheckExtensions`:
 
 | Path | Meaning |
 |------|---------|
@@ -60,7 +60,7 @@ Registered ready check: **`central-db`** (`CentralDatabaseHealthCheck`).
 
 ### Worker cycle logging
 
-Quieter non-Development behavior (currently uncommitted Worker changes):
+Quieter non-Development behavior:
 
 - Cycle start → Debug
 - Cycle completion → Debug, or Warning if any connection failed
@@ -95,12 +95,23 @@ Login and credential-check attempts over their limit ([../architecture/authentic
 |-------|---------|------|
 | Warning | `Authentication rate limit reached; rejecting requests until the window resets.` | First rejection of a partition in its window |
 | Debug | `Authentication rate limit rejected another request.` with `RejectedInWindow` | Every further rejection in that window |
+| Warning | `Authentication account cooldown reached; rejecting password checks for the account until it ends.` | First refusal of an account in its cooldown ([account backoff](../architecture/authentication.md#account-backoff), WAS-99) |
+| Debug | `Authentication account cooldown rejected another attempt.` with `RejectedInCooldown` | Every further refusal in that cooldown |
+| Warning | `Account authentication backoff did not keep a new record; the attempt is limited per network only.` with `Store`, `Reason` (`Full` or `InsertLockBusy`) and `Capacity` | A new failure record or known network was not stored; at most every 5 minutes per process |
+| Error | `Account authentication backoff is unavailable; the password check runs under the network limit only.` with `AccountTag` and `Reason` (an exception type, such as `OperationCanceledException` when the 2-second step timed out) | The account backoff's records could not be used in time; the password was checked as usual under the per-network limit, without the account cooldown ([when the records cannot be used](../architecture/authentication.md#account-backoff)) |
+| Warning | `Account authentication backoff could not record a check's verdict; a failure is then limited per network only, and a running check counts until it expires.` with `AccountTag`, `Verdict` (`Failure`, `Success` or `Undecided`) and `Reason` | The sign-in went on; a failure was not counted, or a success's network not recorded as known, and the check counts as running for at most 2 minutes |
 
-Fields: `Policy` (`auth-tenant-login`, `auth-central-admin-login`, `auth-api-credential-validation`, `signup-submission`, `signup-checkout`, `contact-submission`), `TenantId` (the resolved tenant for tenant policies, empty otherwise), `ClientTag` and `RetryAfterSeconds`. `ClientTag` is 12 hex characters derived from the client network with a random per-process key. It groups one client's rejections within one process, but it cannot be turned back into an address and differs between processes and restarts. Nothing else is logged: no address, partition key, email, password, cookie or header.
+Fields: `Policy` (`auth-tenant-login`, `auth-central-admin-login`, `auth-api-credential-validation`, `auth-tenant-password-change`, `auth-tenant-forgot-password`, `auth-tenant-reset-password`, `signup-submission`, `signup-checkout`, `contact-submission`), `TenantId` (the resolved tenant for tenant policies, empty otherwise), `ClientTag`, `AccountTag` (cooldown lines only) and `RetryAfterSeconds`. `ClientTag` is 12 hex characters derived from the client network with a random per-process key; `AccountTag` is 12 hex characters derived the same way from the account's record key. Each groups one client's or one account's lines within one process, but cannot be turned back into an address or email and differs between processes and restarts. Nothing else is logged: no address, partition key, record key, email, password, cookie or header.
 
-Reading them: many Warnings with different `ClientTag`s for one `TenantId` point to an attack spread over many networks, which these limits do not stop (no per-account backoff yet). Warnings for one tag across many tenants point to one network trying many tenants. A sudden rise right after a reverse proxy was added usually means `TrustedProxies` is missing ([deployment.md](deployment.md#reverse-proxy-and-client-address)). At startup each process also logs whether trusted proxies are configured.
+Reading them: many cooldown Warnings with one `AccountTag` and different `ClientTag`s point to a password guess spread over many networks against one account; the cooldown slows it, and users on networks the account signed in from are not affected. Many rate-limit Warnings with different `ClientTag`s for one `TenantId` point to many networks trying that tenant. Warnings for one tag across many tenants point to one network trying many tenants. A not-kept Warning with `Full` means more distinct accounts failed within an hour than `AuthenticationBackoff:MaxFailureRecords` allows, and `InsertLockBusy` that new records arrived faster than CentralDb could add them; both usually mean a flood of random emails. The unavailable Error after a release usually means `migrate-central` has not run (the tables are missing); at other times it means CentralDb is slow or unreachable. While it is logged, that account has no cooldown, only the per-network limit. Many concurrent checks of one account (an attack on it) do not cause it: a check that finds the account's lock busy gets the cooldown's answer and appears among the cooldown lines.
 
-A signup refused by the per-email cap logs Information `Pending registration refused: the owner email has the maximum number of active registrations.` without the email. Tenant resolution logs Information `No tenant for host {Host}` once per lookup, so with the unknown-host cache an unknown host appears at most once per TTL, not once per request ([../architecture/tenancy.md](../architecture/tenancy.md#unknown-host-cache)).
+The not-kept, unavailable and not-recorded lines come from the category `Wasla.Infrastructure.Security.RateLimiting.CentralDbAccountAuthenticationBackoff`, not `Wasla.Security.AuthenticationRateLimiting`. Web logs the backoff cleanup under `Wasla.Infrastructure.Security.RateLimiting.AuthenticationBackoffCleanup`: Information `Authentication backoff cleanup deleted expired records.` with `Failures` and `KnownNetworks` counts when it deleted any; `AuthenticationBackoffCleanupService` logs a Warning with the exception type when a run failed (the next run tries again). A sudden rise right after a reverse proxy was added usually means `TrustedProxies` is missing ([deployment.md](deployment.md#reverse-proxy-and-client-address)). At startup each process also logs whether trusted proxies are configured.
+
+A signup refused by the per-email cap logs Information `Pending registration refused: the owner email has the maximum number of active registrations.` without the email. A submit that waited 5 seconds for its owner email's lock (WAS-99) without getting it logs Warning `Pending registration refused: another submit for the owner email held its lock past the wait.` with `Outcome` (`TimedOut`, or `NotGranted` for a deadlock victim), also without the email; it wrote nothing and the visitor can submit again. Repeated ones mean submits for one email are piling up or CentralDb is slow.
+
+The tenant forgot-password queue (WAS-99, [../architecture/authentication.md](../architecture/authentication.md#password-reset)) logs without the email, token or link. A refused request logs Warning `Password reset request not queued: the queue is full or stopped.` with `TenantId` and `Capacity`; repeated ones mean more requests arrive than SMTP delivers, or SMTP hangs. A request refused because its tenant already has its share of the queue waiting (WAS-298) logs Warning `Password reset request not queued: the tenant's share of the queue is full.` with `TenantId` and `TenantShare`; repeated ones for one tenant mean a flood of that tenant's forgot-password page, while other tenants are still served. `TenantPasswordResetEmailService` logs Warning `Password reset queue stopped with {Count} requests not handled; they are lost and their visitors must ask again.` when Web stops with requests waiting, and Warning `Password reset request could not be handled.` with `TenantId` and `ExceptionType` for a request that threw. The reset service's own lines: Information for an unknown or inactive account, Information `Password reset email sent.` and Warning `Password reset email delivery failed.` with the SMTP failure category, Information `Password reset email not sent: the user reached the reset email limit.` with `TenantId`, `UserId`, `PermitLimit` and `WindowMinutes` (WAS-298; many for one user mean someone keeps asking for that user's reset), and Warning `Password reset request could not be processed` (for example when a request ran out of its 60 seconds).
+
+Tenant resolution logs Information `No tenant for host {Host}` once per lookup, so with the unknown-host cache an unknown host appears at most once per TTL, not once per request ([../architecture/tenancy.md](../architecture/tenancy.md#unknown-host-cache)).
 
 ### Live notification metrics
 
@@ -156,6 +167,96 @@ dotnet-counters collect --name Wasla.Web --counters Wasla.Realtime,Microsoft.Asp
 `monitor` shows counters as rates and histograms as percentiles; `collect` writes them to a file for a busy period.
 The thresholds that should start multi-instance work are in
 [../architecture/realtime-scale-out.md](../architecture/realtime-scale-out.md#10-thresholds-that-trigger-the-scale-out-work).
+
+### Platform branch and menu commands
+
+Branch and menu management (WAS-260) records no metrics. Its rules are in the decision record,
+[../integrations/platform-store-management.md](../integrations/platform-store-management.md). Diagnose it from the
+screens, the logs and three TenantDb tables. Central Admin shows none of them. Sources:
+`src/Wasla.Infrastructure/PlatformManagement/` (`PlatformCommandService`, `PlatformCommandVerifier`,
+`PlatformCommandTakeover`, `PlatformCommandRound`, `PlatformCommandWorker`, `PlatformTargetObservationRecorder`,
+`PlatformBranchQuery`, `PlatformMenuQuery`).
+
+**Where a command shows.**
+
+| Where | What it shows |
+|-------|---------------|
+| The branch card and the menu row | The latest command's badge: Verifying (`Pending`, `Sending`), Awaiting verification (`Unknown` with a verification read due), Result uncertain (any other `Unknown`), Not supported, Failed, and Drifted |
+| TenantDb `PlatformCommands` | One row per command. `Status` is stored as a number: 1 `Pending`, 2 `Sending`, 3 `Verified`, 4 `Unknown`, 5 `Failed`, 6 `Superseded`, 7 `Cancelled`. Also `Outcome` (a key such as `PlatformCommand.Unconfirmed`), `LastError` (a dotted detail key), `ProviderStatusCode`, `ReadBackStatus` and `ReadBackAt`, `UnknownAt`, `VerificationAttempts` and `NextReadAt` |
+| TenantDb `PlatformTargetStates` | One row for a branch Wasla has read or changed, and one for each product Wasla has changed. `Reconciliation` is 1 `InSync`, 2 `Pending`, 3 `Unknown`, 4 `Failed` or 5 `Drifted`, with `ObservedStatus` and `ObservedAt`. A product whose price Wasla changed (WAS-295) has a row of its own, `TargetKind` 3, with `DesiredPrice` and `ObservedPrice` instead of statuses |
+| TenantDb `IntegrationErrors` | One row per command whose request ended it `Failed` or `Unknown`, or did not send it (below) |
+
+For branch and menu commands these tables hold ids, statuses, keys and times only. Read them read-only, in the tenant's
+own database.
+
+**`IntegrationError` rows for store and menu calls.**
+
+- **Written once, by the request.** `PlatformCommandService` writes the row in the same transaction as the command's
+  result when the command ends `Failed` or `Unknown`, or its outcome is `PlatformCommand.NotSent`. A price command
+  (WAS-295) accepted with a request id is `Unknown` too but writes no row: it is the expected path, and the Worker
+  verifies it. Its `ProviderRequestId` in `PlatformCommands` is the provider's `batchRequestId`.
+  - `ErrorType` is the outcome key, such as `PlatformCommand.Unconfirmed`, `PlatformCommand.Throttled` or
+    `PlatformCommand.Rejected`.
+  - `ErrorMessage` is the detail key, such as `PlatformCommand.Write.Unknown.Timeout`, or the outcome key when there is
+    no detail.
+  - `PlatformConnectionId` names the connection, and `IsResolved` is `false`.
+- **The row has no command id.** Match it to its command by `PlatformConnectionId` and time. For an `Unknown` command,
+  `CreatedAt` equals the command's `UnknownAt`.
+- **Not written:**
+  - by the branch card's and the menu screen's provider reads, which only log;
+  - by the Worker's takeover of a stopped request, which makes a `Sending` command `Unknown` without a row;
+  - by the Worker's verification reads and branch observations, which only log. The decision record lists this as
+    open for the owner ([C5 implementation notes](../integrations/platform-store-management.md#c5-implementation-notes-was-272)).
+- **Never resolved.** No M1 code marks these rows resolved. A later read that verifies the command leaves its row
+  as it was.
+- **On Stage almost every command wrote one, by this code.** Every write that changed a status took effect after the
+  request's read-back ([Stage results](../integrations/platform-store-management.md#stage-results-a3-b3-was-280)), so
+  the command ended `Unknown` first and the request wrote its row. The Stage records do not list the rows themselves.
+  So expect a `PlatformCommand.Unconfirmed` row for nearly every command, even one the Worker verified 15 to 21 seconds
+  later. Read the command's own `Status` before treating the row as a failure.
+- **No effect on order sync.** These rows never change a connection's sync failures or circuit breaker
+  ([Protection of order intake](../integrations/platform-store-management.md#protection-of-order-intake)).
+
+**Logs.** Web logs the request path and the screens' reads. Wasla.Worker logs the verification window and the branch
+observation. The drift message comes from whichever process made the read. Every message carries ids, keys, statuses
+and status codes only: no provider body, header value or credential.
+
+| Level | Message (start) | Process | Meaning |
+|-------|-----------------|---------|---------|
+| Information | `Platform command recorded.` | Web | A command was recorded; `CommandId`, `ConnectionId`, `TargetKind`, `TargetStatus` |
+| Information | `Platform command verified.` | Web | The request's own read-back showed the target |
+| Warning | `Platform command ended {Status}: {Outcome} ({Detail}).` | Web | The command ended `Unknown`, `Failed` or `Cancelled`, with `ProviderStatusCode` and `ReadBackStatus` |
+| Information | `Platform command refused: ...` | Web | The gate, the platform's capability or a held connection lock refused the request. Nothing was recorded |
+| Information | `Platform command not needed: the provider already shows the target.` | Web | The stored state was already in sync with the target and a check read confirmed it. No command was recorded and nothing was sent |
+| Warning | `Platform command cancelled before sending`, `... write refused by the client before sending` | Web | Nothing was sent |
+| Warning | `Platform command write ended with an exception; its result is read back.` | Web | The write's outcome is unknown, and the read-back follows |
+| Information | `Platform command verified by verification read {Attempt} of {MaxAttempts}.` | Worker | A Worker attempt verified the command |
+| Warning | `Platform command stays Unknown: its verification window ended ...` | Worker | The window ended. The screens now show Result uncertain |
+| Warning | `Platform command verification read failed.`, `... cancelled in its verification window` | Worker | One attempt failed, or the connection's store changed |
+| Warning | `Platform command taken over from a stopped request: {Result}.` | Worker | A request stopped while `Pending` or `Sending` |
+| Information | `Platform target drifted: ...` | Web or Worker | A change made outside Wasla. Wasla does not re-apply its request |
+| Warning | `Platform branch read failed.`, `Platform menu read failed.` | Web | The menu screen's provider read failed, or the branch card's read threw; the branch card's other failed reads show only in the provider request's warning (below). Nothing is recorded |
+| Warning | `Branch observation failed ...`, `Branch observation read failed: ...` | Worker | The 5-minute observation failed; the next one is due in 5 minutes |
+| Information | `Platform command worker idle: no tenant is inside the platform management gate ...` | Worker | The gate is off or lists no tenant, so no command is verified |
+
+A failed provider request itself logs a warning with provider, operation, connection id, endpoint family, status,
+outcome and duration ([../integrations/food-platforms.md](../integrations/food-platforms.md#branch-and-menu-capability-was-266)).
+
+**What an operator does with "Sonuç belirsiz" (result uncertain).** The screens' wording and the window are set in the
+decision record ([Unknown resolution window](../integrations/platform-store-management.md#unknown-resolution-window)).
+
+1. **"Doğrulama bekleniyor" (awaiting verification) is not this state.** Wait: that target's actions stay disabled and
+   the screen updates itself when the result is final. On Stage the Worker settled each command 15 to 21 seconds
+   after the press (WAS-280).
+2. **"Sonuç belirsiz" means no read confirmed the write in time.** That is about five minutes with the Worker running,
+   and about 75 seconds without it. The platform may or may not have applied the change.
+3. **Check the platform.** Look at the seller panel, or refresh the screen. A refresh reads the platform and shows its
+   current state, but it never turns the old command into `Verified`.
+4. **Press again only if the platform does not show the wanted state.** A press is a new command. The old command
+   stays `Unknown` once its window has ended; only one whose window is still open becomes `Superseded`.
+5. **If every command ends uncertain,** check that Wasla.Worker is running and that the tenant is inside the gate
+   (`Wasla:PlatformManagement`). Look for the idle message above. Without the Worker, a write that takes effect after
+   the request's read-back can never be verified.
 
 ## Explicit gaps
 

@@ -1,0 +1,22 @@
+@model Wasla.Web.Models.Marketing.PublicPageMetadata
+@using Microsoft.Extensions.Options
+@using Wasla.Infrastructure.Options
+@using Wasla.Web.Models.Marketing
+@using Wasla.Web.Routing
+@inject IOptions<TenantOnboardingOptions> Onboarding
+@inject IWebHostEnvironment Environment
+@* The page's schema.org JSON-LD, rendered by _PublicLayout for a page with metadata: the Organization on the homepage
+   (canonical path /) and a BreadcrumbList on a page that names itself for one. The JSON comes escaped from
+   MarketingStructuredData, so it is written raw. *@
+@{
+    var marketingDomain = Onboarding.Value.MarketingBaseDomain;
+    string Canonical(string path) => PublicSiteUrls.BuildCanonicalUrl(Context.Request, Environment, marketingDomain, path);
+}
+@if (Model.CanonicalPath == "/")
+{
+    <script type="application/ld+json">@Html.Raw(MarketingStructuredData.BuildOrganizationJson(Canonical("/"), Canonical(PublicSiteUrls.OrganizationLogoPath)))</script>
+}
+@if (!string.IsNullOrWhiteSpace(Model.BreadcrumbName))
+{
+    <script type="application/ld+json">@Html.Raw(MarketingStructuredData.BuildBreadcrumbJson(Canonical("/"), Model.BreadcrumbName, Canonical(Model.CanonicalPath)))</script>
+}

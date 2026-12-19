@@ -5,10 +5,11 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Wasla.Application.Abstractions.Auth;
 using Wasla.Application.Abstractions.Email;
-using Wasla.Domain.Entities.Customer;
+using Wasla.Domain.Entities.TenantDb;
 using Wasla.Infrastructure.Email;
 using Wasla.Infrastructure.Options;
 using Wasla.Infrastructure.Persistence.Tenant;
+using Wasla.Infrastructure.Security.RateLimiting;
 
 namespace Wasla.Infrastructure.Services;
 
@@ -23,6 +24,7 @@ public sealed class TenantPasswordResetService : ITenantPasswordResetService
     private readonly PasswordResetEmailFactory _emailFactory;
     private readonly IPasswordPolicy _passwordPolicy;
     private readonly EmailOptions _emailOptions;
+    private readonly AuthenticationRateLimitOptions _rateLimits;
     private readonly TimeProvider _timeProvider;
     private readonly ILogger<TenantPasswordResetService> _logger;
 
@@ -32,6 +34,7 @@ public sealed class TenantPasswordResetService : ITenantPasswordResetService
         PasswordResetEmailFactory emailFactory,
         IPasswordPolicy passwordPolicy,
         IOptions<EmailOptions> emailOptions,
+        IOptions<AuthenticationRateLimitOptions> rateLimits,
         TimeProvider timeProvider,
         ILogger<TenantPasswordResetService> logger)
     {
@@ -40,6 +43,7 @@ public sealed class TenantPasswordResetService : ITenantPasswordResetService
         _emailFactory = emailFactory;
         _passwordPolicy = passwordPolicy;
         _emailOptions = emailOptions.Value;
+        _rateLimits = rateLimits.Value;
         _timeProvider = timeProvider;
         _logger = logger;
     }
@@ -48,7 +52,6 @@ public sealed class TenantPasswordResetService : ITenantPasswordResetService
         Guid tenantId,
         string email,
         TenantPasswordResetUrlFactory resetUrlFactory,
-        string? cultureName = null,
         CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(resetUrlFactory);
@@ -82,6 +85,27 @@ public sealed class TenantPasswordResetService : ITenantPasswordResetService
             }
 
             var now = UtcNow();
+
+            // WAS-298: at most PermitLimit reset links per user per Window, counted from the user's own tokens, including
+            // those of deliveries the SMTP server refused (kept, marked used); a timed-out or cancelled request is rolled
+            // back and not counted. Checked before the user's earlier links are invalidated, so the latest one keeps
+            // working. The page answered long ago, the same for every email, so this is invisible to the visitor.
+            var emailLimit = _rateLimits.TenantPasswordResetEmails;
+            var windowStart = now - emailLimit.Window;
+            var recentLinks = await db.PasswordResetTokens
+                .CountAsync(t => t.UserId == user.Id && t.CreatedAtUtc > windowStart, ct)
+                .ConfigureAwait(false);
+            if (recentLinks >= emailLimit.PermitLimit)
+            {
+                _logger.LogInformation(
+                    "Password reset email not sent: the user reached the reset email limit. TenantId={TenantId} UserId={UserId} PermitLimit={PermitLimit} WindowMinutes={WindowMinutes}",
+                    tenantId,
+                    user.Id,
+                    emailLimit.PermitLimit,
+                    emailLimit.Window.TotalMinutes);
+                return TenantPasswordResetRequestResult.AccountLimitReached();
+            }
+
             await using var transaction = await db.Database.BeginTransactionAsync(ct).ConfigureAwait(false);
 
             await InvalidateActiveTokensAsync(db, user.Id, now, exceptTokenId: null, ct).ConfigureAwait(false);
@@ -100,22 +124,27 @@ public sealed class TenantPasswordResetService : ITenantPasswordResetService
             await db.SaveChangesAsync(ct).ConfigureAwait(false);
 
             var resetUrl = resetUrlFactory(rawToken);
+            // The recipient account's saved email language, else Turkish (WAS-300); never the language of the page that
+            // asked, which anyone can choose.
+            var language = EmailLanguages.Resolve(user.EmailLanguage);
             var message = _emailFactory.BuildPasswordResetEmail(
                 user.Email,
                 user.FullName,
                 resetUrl,
-                cultureName);
+                language);
 
             try
             {
                 await _emailSender.SendAsync(message, ct).ConfigureAwait(false);
                 await transaction.CommitAsync(ct).ConfigureAwait(false);
                 _logger.LogInformation(
-                    "Password reset email sent. TenantId={TenantId} UserId={UserId} Provider={Provider} SenderMatchesAuthenticatedAccount={SenderMatchesAuthenticatedAccount}",
+                    "Password reset email sent. TenantId={TenantId} UserId={UserId} Provider={Provider} EmailLanguage={EmailLanguage} SenderProfile={SenderProfile} SenderMatchesAuthenticatedAccount={SenderMatchesAuthenticatedAccount}",
                     tenantId,
                     user.Id,
                     _emailOptions.Provider,
-                    EmailOptionsDiagnostics.SenderMatchesAuthenticatedAccount(_emailOptions));
+                    language,
+                    message.SenderProfile,
+                    EmailOptionsDiagnostics.SenderMatchesAuthenticatedAccount(_emailOptions, message.SenderProfile));
                 return TenantPasswordResetRequestResult.EmailSent();
             }
             catch (Exception ex)
@@ -134,7 +163,7 @@ public sealed class TenantPasswordResetService : ITenantPasswordResetService
                     !string.IsNullOrWhiteSpace(_emailOptions.SmtpHost),
                     _emailOptions.SmtpPort,
                     _emailOptions.EnableSsl,
-                    EmailOptionsDiagnostics.SenderMatchesAuthenticatedAccount(_emailOptions));
+                    EmailOptionsDiagnostics.SenderMatchesAuthenticatedAccount(_emailOptions, message.SenderProfile));
                 return TenantPasswordResetRequestResult.EmailDeliveryFailed();
             }
         }

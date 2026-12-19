@@ -1,0 +1,10 @@
+Yeni pilot restoran başvurusu
+
+Yeni bir pilot restoran başvurusu alındı. Başvuranın yazdıkları bu e-postada yer almaz; yalnızca Central Admin'de saklanır ve saklama süresi dolunca oradan silinir.
+
+Kayıt: {{MessageId}}
+Alındı: {{CreatedAtUtc}}
+
+Başvuruyu görmek için Central Admin'e giriş yapın ve İletişim mesajları sayfasında Pilot başvuruları filtresinden bu kaydı açın (/admin/contact-messages/{{MessageId}}). Bu e-postayı başvuranın bilgileriyle yanıtlamayın ya da iletmeyin.
+
+{{FromName}}

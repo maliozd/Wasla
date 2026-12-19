@@ -8,6 +8,13 @@ public sealed class PrintBridgeOptions
 
     public string PrinterName { get; set; } = string.Empty;
 
+    /// <summary>
+    /// The Windows printer queue for which the user turned on automatic cutting, or empty (the default: off). The choice
+    /// belongs to that queue: it applies only while <see cref="PrinterName"/> names the same queue, so selecting another
+    /// printer never carries it over. See <see cref="CutsAfterEachCopy"/>.
+    /// </summary>
+    public string AutoCutPrinterName { get; set; } = string.Empty;
+
     public int IdlePollIntervalSeconds { get; set; } = 5;
 
     public int BusyPollIntervalSeconds { get; set; } = 1;
@@ -30,6 +37,13 @@ public sealed class PrintBridgeOptions
     /// <summary>Windows machine name for diagnostics and server last-seen tracking.</summary>
     public string MachineName { get; set; } = string.Empty;
 
+    /// <summary>
+    /// Set by an explicit Stop in the app and cleared by any start (WAS-61): the service does not start printing on its
+    /// own while it is set, so a service restart, a crash recovery or a reboot never undoes the user's Stop. Closing the
+    /// app does not set it.
+    /// </summary>
+    public bool PrintingStoppedByUser { get; set; }
+
     /// <summary>Legacy setting migrated to <see cref="DisplayName"/> on load; not used as a separate alias.</summary>
     public string BridgeName { get; set; } = string.Empty;
 
@@ -38,4 +52,13 @@ public sealed class PrintBridgeOptions
     /// so code that captured the current object never sees a half-applied change. Every property is a value.
     /// </summary>
     public PrintBridgeOptions Clone() => (PrintBridgeOptions)MemberwiseClone();
+
+    /// <summary>
+    /// Whether every copy sent to <paramref name="printerName"/> ends with the feed-and-cut command: only when automatic
+    /// cutting was turned on for that very queue (Windows compares printer names without regard to case).
+    /// </summary>
+    public bool CutsAfterEachCopy(string? printerName) =>
+        !string.IsNullOrWhiteSpace(AutoCutPrinterName)
+        && !string.IsNullOrWhiteSpace(printerName)
+        && string.Equals(AutoCutPrinterName.Trim(), printerName.Trim(), StringComparison.OrdinalIgnoreCase);
 }

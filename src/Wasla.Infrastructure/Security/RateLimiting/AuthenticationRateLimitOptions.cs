@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Options;
+using Wasla.Infrastructure.Services;
 
 namespace Wasla.Infrastructure.Security.RateLimiting;
 
@@ -17,7 +18,31 @@ public static class AuthenticationRateLimitPolicies
     /// <summary>Api credential check, <c>POST /api/auth/validate</c>. Partitioned by resolved tenant and client network.</summary>
     public const string ApiCredentialValidation = "auth-api-credential-validation";
 
-    /// <summary>Anonymous signup, <c>POST /signup</c>, which creates a pending registration. Partitioned by client network.</summary>
+    /// <summary>
+    /// The signed-in user's own password change, <c>POST /settings/account/password</c> (WAS-301), which checks the
+    /// current password. Partitioned by resolved tenant and client network; its own allowance, so mistyped current
+    /// passwords do not refuse the restaurant's logins. The account backoff it shares with the login, because both check
+    /// the same password.
+    /// </summary>
+    public const string TenantPasswordChange = "auth-tenant-password-change";
+
+    /// <summary>
+    /// Tenant forgot-password request, <c>POST /auth/forgot-password</c> (WAS-298). Partitioned by resolved tenant and
+    /// client network. The emails one account gets are limited separately
+    /// (<see cref="AuthenticationRateLimitOptions.TenantPasswordResetEmails"/>).
+    /// </summary>
+    public const string TenantForgotPassword = "auth-tenant-forgot-password";
+
+    /// <summary>
+    /// Tenant new-password submission with an emailed reset token, <c>POST /auth/reset-password</c> (WAS-296). Partitioned
+    /// by resolved tenant and client network.
+    /// </summary>
+    public const string TenantResetPassword = "auth-tenant-reset-password";
+
+    /// <summary>
+    /// The registration draft submit, <c>POST /signup/draft/submit</c>, which creates a pending registration (WAS-192).
+    /// Partitioned by client network.
+    /// </summary>
     public const string SignupSubmission = "signup-submission";
 
     /// <summary>
@@ -32,25 +57,91 @@ public static class AuthenticationRateLimitPolicies
     /// </summary>
     public const string ContactSubmission = "contact-submission";
 
+    /// <summary>
+    /// Every post of the anonymous pilot restaurant application form, <c>POST /pilot</c> (WAS-217), valid or not.
+    /// Generous, so a visitor correcting validation errors, or several restaurants behind one carrier-grade NAT, is not
+    /// locked out; it bounds automated posting. Partitioned by client network.
+    /// </summary>
+    public const string PilotApplication = "pilot-application";
+
+    /// <summary>
+    /// Valid pilot applications about to be stored and emailed (WAS-217), taken only after the form passed validation
+    /// and the honeypot. It bounds the rows and team emails one client network can create. Partitioned by client network.
+    /// </summary>
+    public const string PilotApplicationStore = "pilot-application-store";
+
+    /// <summary>
+    /// Registration draft writes (WAS-192): the section saves under <c>/signup/draft</c> and the owner phone change.
+    /// Partitioned by client network.
+    /// </summary>
+    public const string SignupDraftSave = "signup-draft-save";
+
+    /// <summary>
+    /// A draft write that creates a new registration draft (the request has no live draft cookie), counted on top of
+    /// <see cref="SignupDraftSave"/>. Partitioned by client network.
+    /// </summary>
+    public const string SignupDraftCreation = "signup-draft-creation";
+
+    /// <summary>Owner phone verification code sends and resends, <c>POST /signup/draft/phone/send</c>. Partitioned by client network.</summary>
+    public const string SignupPhoneSend = "signup-phone-send";
+
+    /// <summary>Owner phone verification code checks, <c>POST /signup/draft/phone/verify</c>. Partitioned by client network.</summary>
+    public const string SignupPhoneVerify = "signup-phone-verify";
+
+    /// <summary>The advisory panel-address check, <c>GET /signup/address-availability</c>. Partitioned by client network.</summary>
+    public const string SignupAddressAvailability = "signup-address-availability";
+
     /// <summary>Whether the policy's partitions are per tenant (the tenant resolved from the host, never from the request body).</summary>
     public static bool IsTenantScoped(string policy) =>
-        policy is TenantLogin or ApiCredentialValidation;
+        policy is TenantLogin or ApiCredentialValidation or TenantForgotPassword or TenantPasswordChange or TenantResetPassword;
+
+    /// <summary>
+    /// Whether the policy limits password checks, with a separate limit for failed ones (<see cref="CredentialAttemptRule"/>,
+    /// <see cref="CredentialAttemptLimiter"/>).
+    /// </summary>
+    public static bool IsCredentialCheck(string policy) =>
+        policy is TenantLogin or CentralAdminLogin or ApiCredentialValidation or TenantPasswordChange;
 }
 
 /// <summary>
 /// Limits for the credential-entry and signup endpoints, bound from <c>AuthenticationRateLimiting</c>. Each policy is a fixed window:
 /// at most <see cref="AuthenticationRateLimitRule.PermitLimit"/> attempts per partition per
-/// <see cref="AuthenticationRateLimitRule.Window"/>, successful or not. Counters live in process memory.
+/// <see cref="AuthenticationRateLimitRule.Window"/>, successful or not. The three password-check policies also allow at most
+/// <see cref="CredentialAttemptRule.FailureLimit"/> failed attempts per window (WAS-99). Counters live in process memory.
 /// </summary>
 public sealed class AuthenticationRateLimitOptions
 {
     public const string SectionName = "AuthenticationRateLimiting";
 
-    public AuthenticationRateLimitRule TenantLogin { get; set; } = new() { PermitLimit = 10, Window = TimeSpan.FromMinutes(5) };
+    public CredentialAttemptRule TenantLogin { get; set; } = new() { PermitLimit = 60, FailureLimit = 10, Window = TimeSpan.FromMinutes(5) };
 
-    public AuthenticationRateLimitRule CentralAdminLogin { get; set; } = new() { PermitLimit = 5, Window = TimeSpan.FromMinutes(5) };
+    public CredentialAttemptRule CentralAdminLogin { get; set; } = new() { PermitLimit = 20, FailureLimit = 5, Window = TimeSpan.FromMinutes(5) };
 
-    public AuthenticationRateLimitRule ApiCredentialValidation { get; set; } = new() { PermitLimit = 10, Window = TimeSpan.FromMinutes(5) };
+    public CredentialAttemptRule ApiCredentialValidation { get; set; } = new() { PermitLimit = 60, FailureLimit = 10, Window = TimeSpan.FromMinutes(5) };
+
+    /// <summary>
+    /// A user changes their own password rarely; a few mistyped current passwords pass, and the account backoff limits a
+    /// guess spread over many networks.
+    /// </summary>
+    public CredentialAttemptRule TenantPasswordChange { get; set; } = new() { PermitLimit = 20, FailureLimit = 5, Window = TimeSpan.FromMinutes(5) };
+
+    public AuthenticationRateLimitRule TenantForgotPassword { get; set; } = new() { PermitLimit = 5, Window = TimeSpan.FromMinutes(10) };
+
+    /// <summary>
+    /// Not a network policy: the reset emails one tenant user gets (WAS-298). The background sender sends no further
+    /// email, and writes no token, while the user already got <see cref="AuthenticationRateLimitRule.PermitLimit"/> reset
+    /// links in the last <see cref="AuthenticationRateLimitRule.Window"/>; the latest of them keeps working, which is why
+    /// the window may be no longer than a link's lifetime. Counted from the user's own reset tokens in the tenant
+    /// database, so it holds across restarts and stores nothing for an email that belongs to no user; a job that deleted
+    /// tokens younger than the window would weaken it.
+    /// </summary>
+    public AuthenticationRateLimitRule TenantPasswordResetEmails { get; set; } = new() { PermitLimit = 3, Window = TimeSpan.FromHours(1) };
+
+    /// <summary>
+    /// New-password submissions (WAS-296), valid or not: room for a few corrected passwords from several people of one
+    /// restaurant, while each rejected submission costs no tenant database read.
+    /// </summary>
+    public AuthenticationRateLimitRule TenantResetPassword { get; set; } = new() { PermitLimit = 10, Window = TimeSpan.FromMinutes(10) };
 
     public AuthenticationRateLimitRule SignupSubmission { get; set; } = new() { PermitLimit = 10, Window = TimeSpan.FromHours(1) };
 
@@ -58,23 +149,65 @@ public sealed class AuthenticationRateLimitOptions
 
     public AuthenticationRateLimitRule ContactSubmission { get; set; } = new() { PermitLimit = 5, Window = TimeSpan.FromHours(1) };
 
+    public AuthenticationRateLimitRule PilotApplication { get; set; } = new() { PermitLimit = 30, Window = TimeSpan.FromHours(1) };
+
+    public AuthenticationRateLimitRule PilotApplicationStore { get; set; } = new() { PermitLimit = 10, Window = TimeSpan.FromHours(1) };
+
+    public AuthenticationRateLimitRule SignupDraftSave { get; set; } = new() { PermitLimit = 60, Window = TimeSpan.FromMinutes(10) };
+
+    public AuthenticationRateLimitRule SignupDraftCreation { get; set; } = new() { PermitLimit = 20, Window = TimeSpan.FromHours(1) };
+
+    public AuthenticationRateLimitRule SignupPhoneSend { get; set; } = new() { PermitLimit = 10, Window = TimeSpan.FromHours(1) };
+
+    public AuthenticationRateLimitRule SignupPhoneVerify { get; set; } = new() { PermitLimit = 30, Window = TimeSpan.FromMinutes(10) };
+
+    public AuthenticationRateLimitRule SignupAddressAvailability { get; set; } = new() { PermitLimit = 60, Window = TimeSpan.FromMinutes(5) };
+
     public AuthenticationRateLimitRule For(string policy) => policy switch
     {
         AuthenticationRateLimitPolicies.TenantLogin => TenantLogin,
         AuthenticationRateLimitPolicies.CentralAdminLogin => CentralAdminLogin,
         AuthenticationRateLimitPolicies.ApiCredentialValidation => ApiCredentialValidation,
+        AuthenticationRateLimitPolicies.TenantPasswordChange => TenantPasswordChange,
+        AuthenticationRateLimitPolicies.TenantForgotPassword => TenantForgotPassword,
+        AuthenticationRateLimitPolicies.TenantResetPassword => TenantResetPassword,
         AuthenticationRateLimitPolicies.SignupSubmission => SignupSubmission,
         AuthenticationRateLimitPolicies.SignupCheckout => SignupCheckout,
         AuthenticationRateLimitPolicies.ContactSubmission => ContactSubmission,
+        AuthenticationRateLimitPolicies.PilotApplication => PilotApplication,
+        AuthenticationRateLimitPolicies.PilotApplicationStore => PilotApplicationStore,
+        AuthenticationRateLimitPolicies.SignupDraftSave => SignupDraftSave,
+        AuthenticationRateLimitPolicies.SignupDraftCreation => SignupDraftCreation,
+        AuthenticationRateLimitPolicies.SignupPhoneSend => SignupPhoneSend,
+        AuthenticationRateLimitPolicies.SignupPhoneVerify => SignupPhoneVerify,
+        AuthenticationRateLimitPolicies.SignupAddressAvailability => SignupAddressAvailability,
         _ => throw new ArgumentOutOfRangeException(nameof(policy), policy, "Unknown authentication rate-limit policy.")
+    };
+
+    /// <summary>The rule of a password-check policy (<see cref="AuthenticationRateLimitPolicies.IsCredentialCheck"/>).</summary>
+    public CredentialAttemptRule CredentialRule(string policy) => policy switch
+    {
+        AuthenticationRateLimitPolicies.TenantLogin => TenantLogin,
+        AuthenticationRateLimitPolicies.CentralAdminLogin => CentralAdminLogin,
+        AuthenticationRateLimitPolicies.ApiCredentialValidation => ApiCredentialValidation,
+        AuthenticationRateLimitPolicies.TenantPasswordChange => TenantPasswordChange,
+        _ => throw new ArgumentOutOfRangeException(nameof(policy), policy, "Not a password-check policy.")
     };
 }
 
-public sealed class AuthenticationRateLimitRule
+public class AuthenticationRateLimitRule
 {
+    /// <summary>Attempts per partition per window, successful or not.</summary>
     public int PermitLimit { get; set; }
 
     public TimeSpan Window { get; set; }
+}
+
+/// <summary>A password-check limit: <see cref="AuthenticationRateLimitRule.PermitLimit"/> attempts, of which at most <see cref="FailureLimit"/> may fail.</summary>
+public sealed class CredentialAttemptRule : AuthenticationRateLimitRule
+{
+    /// <summary>Failed attempts per partition per window. A successful login does not use one.</summary>
+    public int FailureLimit { get; set; }
 }
 
 /// <summary>
@@ -87,6 +220,9 @@ public sealed class AuthenticationRateLimitOptionsValidator : IValidateOptions<A
     public static readonly TimeSpan MinWindow = TimeSpan.FromSeconds(1);
     public static readonly TimeSpan MaxWindow = TimeSpan.FromDays(1);
 
+    /// <summary>The longest window of <see cref="AuthenticationRateLimitOptions.TenantPasswordResetEmails"/>: a reset link's lifetime.</summary>
+    public static readonly TimeSpan MaxPasswordResetEmailWindow = TimeSpan.FromMinutes(TenantPasswordResetService.TokenExpiryMinutes);
+
     public ValidateOptionsResult Validate(string? name, AuthenticationRateLimitOptions options)
     {
         ArgumentNullException.ThrowIfNull(options);
@@ -95,9 +231,27 @@ public sealed class AuthenticationRateLimitOptionsValidator : IValidateOptions<A
         Check(options.TenantLogin, nameof(AuthenticationRateLimitOptions.TenantLogin), failures);
         Check(options.CentralAdminLogin, nameof(AuthenticationRateLimitOptions.CentralAdminLogin), failures);
         Check(options.ApiCredentialValidation, nameof(AuthenticationRateLimitOptions.ApiCredentialValidation), failures);
+        Check(options.TenantPasswordChange, nameof(AuthenticationRateLimitOptions.TenantPasswordChange), failures);
+        Check(options.TenantForgotPassword, nameof(AuthenticationRateLimitOptions.TenantForgotPassword), failures);
+        Check(options.TenantPasswordResetEmails, nameof(AuthenticationRateLimitOptions.TenantPasswordResetEmails), failures);
+        // A longer window would let someone use up a user's emails and leave the user without a working link once the
+        // latest one expires, for the rest of the window.
+        if (options.TenantPasswordResetEmails is { } resetEmails && resetEmails.Window > MaxPasswordResetEmailWindow)
+        {
+            failures.Add(
+                $"{AuthenticationRateLimitOptions.SectionName}:{nameof(AuthenticationRateLimitOptions.TenantPasswordResetEmails)}:Window must not exceed the reset link's lifetime, {MaxPasswordResetEmailWindow:c}.");
+        }
+        Check(options.TenantResetPassword, nameof(AuthenticationRateLimitOptions.TenantResetPassword), failures);
         Check(options.SignupSubmission, nameof(AuthenticationRateLimitOptions.SignupSubmission), failures);
         Check(options.SignupCheckout, nameof(AuthenticationRateLimitOptions.SignupCheckout), failures);
         Check(options.ContactSubmission, nameof(AuthenticationRateLimitOptions.ContactSubmission), failures);
+        Check(options.PilotApplication, nameof(AuthenticationRateLimitOptions.PilotApplication), failures);
+        Check(options.PilotApplicationStore, nameof(AuthenticationRateLimitOptions.PilotApplicationStore), failures);
+        Check(options.SignupDraftSave, nameof(AuthenticationRateLimitOptions.SignupDraftSave), failures);
+        Check(options.SignupDraftCreation, nameof(AuthenticationRateLimitOptions.SignupDraftCreation), failures);
+        Check(options.SignupPhoneSend, nameof(AuthenticationRateLimitOptions.SignupPhoneSend), failures);
+        Check(options.SignupPhoneVerify, nameof(AuthenticationRateLimitOptions.SignupPhoneVerify), failures);
+        Check(options.SignupAddressAvailability, nameof(AuthenticationRateLimitOptions.SignupAddressAvailability), failures);
 
         return failures.Count == 0 ? ValidateOptionsResult.Success : ValidateOptionsResult.Fail(failures);
     }
@@ -116,5 +270,8 @@ public sealed class AuthenticationRateLimitOptionsValidator : IValidateOptions<A
 
         if (rule.Window < MinWindow || rule.Window > MaxWindow)
             failures.Add($"{key}:Window must be between {MinWindow:c} and {MaxWindow:c}.");
+
+        if (rule is CredentialAttemptRule credential && credential.FailureLimit is < 1 or > MaxPermitLimit)
+            failures.Add($"{key}:FailureLimit must be between 1 and {MaxPermitLimit}.");
     }
 }

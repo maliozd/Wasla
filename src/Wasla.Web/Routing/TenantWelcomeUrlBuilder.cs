@@ -1,4 +1,6 @@
-﻿namespace Wasla.Web.Routing;
+﻿using Wasla.Application.Abstractions.Auth;
+
+namespace Wasla.Web.Routing;
 
 public static class TenantWelcomeUrlBuilder
 {
@@ -62,21 +64,37 @@ public static class TenantWelcomeUrlBuilder
         HttpRequest request,
         IWebHostEnvironment environment,
         string primaryDomain,
-        string rawToken)
+        string rawToken) =>
+        PasswordResetUrlFactory(request, environment, primaryDomain)(rawToken);
+
+    /// <summary>
+    /// The reset link factory for a forgot-password request handled after its HTTP request has ended (WAS-99). The scheme
+    /// and port are taken from <paramref name="request"/> now; the host is the tenant's primary domain, never the request's
+    /// Host header. The factory holds only those values, not the request.
+    /// </summary>
+    public static TenantPasswordResetUrlFactory PasswordResetUrlFactory(
+        HttpRequest request,
+        IWebHostEnvironment environment,
+        string primaryDomain)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(primaryDomain);
-        ArgumentException.ThrowIfNullOrWhiteSpace(rawToken);
 
-        var builder = new UriBuilder
+        var scheme = request.Scheme;
+        var host = primaryDomain.Trim();
+        var port = ResolvePort(request, environment);
+        return rawToken =>
         {
-            Scheme = request.Scheme,
-            Host = primaryDomain.Trim(),
-            Path = "/auth/reset-password",
-            Port = ResolvePort(request, environment)
+            ArgumentException.ThrowIfNullOrWhiteSpace(rawToken);
+            var builder = new UriBuilder
+            {
+                Scheme = scheme,
+                Host = host,
+                Path = "/auth/reset-password",
+                Port = port,
+                Query = $"token={Uri.EscapeDataString(rawToken)}"
+            };
+            return builder.Uri.AbsoluteUri;
         };
-        builder.Query = $"token={Uri.EscapeDataString(rawToken)}";
-
-        return builder.Uri.AbsoluteUri;
     }
 
     public static string BuildCentralHomepageUrl(

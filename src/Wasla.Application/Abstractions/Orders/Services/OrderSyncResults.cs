@@ -3,7 +3,7 @@
 namespace Wasla.Application.Abstractions.Orders.Services;
 
 public sealed record OrderSyncCycleTotals(
-    int CustomerCount,
+    int TenantCount,
     int ConnectionCount,
     int FetchedCount,
     int InsertedCount,
@@ -26,8 +26,8 @@ public sealed record OrderSyncConnectionSummary(
     bool IsFailed,
     long ElapsedMs);
 
-public sealed record OrderSyncCustomerResult(
-    Guid CustomerId,
+public sealed record OrderSyncTenantResult(
+    Guid TenantId,
     int ConnectionCount,
     int FetchedCount,
     int InsertedCount,
@@ -42,12 +42,18 @@ public sealed record OrderSyncCustomerResult(
     /// <summary>True when the sync was skipped because the tenant has disabled order sync.</summary>
     public bool WasSyncDisabled { get; init; }
 
+    /// <summary>
+    /// True when the pass did not start, or stopped before a connection, because the tenant is no longer assigned to
+    /// Wasla Orders (WAS-235). Connections finished before the stop are in <see cref="Connections"/>.
+    /// </summary>
+    public bool WasNotOrdersTenant { get; init; }
+
     /// <summary>True when at least one connection's order history is still behind and needs backfill turns.</summary>
     public bool BackfillPending { get; init; }
 }
 
 public sealed record OrderSyncConnectionResult(
-    Guid CustomerId,
+    Guid TenantId,
     Guid ConnectionId,
     FoodPlatform Platform,
     string StoreId,

@@ -10,7 +10,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Wasla.Application.Abstractions.Auth;
 using Wasla.Application.Abstractions.Tenant;
-using Wasla.Domain.Entities.Customer;
+using Wasla.Domain.Entities.TenantDb;
 using Wasla.Application.Security;
 using Wasla.Domain.Enums;
 using Wasla.Infrastructure.Persistence.Tenant;
@@ -238,6 +238,9 @@ public sealed class TenantRolesAuthorizationTests : IDisposable
         Assert.Equal(canManageTenantSettings, permissions.CanManageTenantSettings);
         Assert.Equal(canManagePrintBridgeDevices, permissions.CanManagePrintBridgeDevices);
         Assert.Equal(canManageTenantUsers, permissions.CanManageTenantUsers);
+        // Every role opens its own Account settings from "Setup and settings" (WAS-301), so every role has that group.
+        Assert.True(permissions.CanOpenAccountSettings);
+        Assert.True(permissions.CanViewAnySettingsLink);
     }
 
     [Fact]
@@ -751,14 +754,19 @@ public sealed class TenantRolesAuthorizationTests : IDisposable
             "Shared",
             "_TenantSettingsNav.cshtml"));
 
+        // The layout reads the policy-aware permissions once; the "Setup and settings" partial gets them as its model.
         Assert.Contains("TenantNavigation.GetPermissionsAsync(User)", layoutSource, StringComparison.Ordinal);
+        Assert.DoesNotContain("GetPermissionsAsync", settingsSource, StringComparison.Ordinal);
+        Assert.Contains("@model TenantNavigationPermissions", settingsSource, StringComparison.Ordinal);
         Assert.Contains("navPermissions.CanViewReports", layoutSource, StringComparison.Ordinal);
         Assert.Contains("navPermissions.CanManagePrintBridgeDevices", layoutSource, StringComparison.Ordinal);
         Assert.Contains("navPermissions.CanManageDeviceSecurity", layoutSource, StringComparison.Ordinal);
         Assert.Contains("navPermissions.CanManageTenantSettings", layoutSource, StringComparison.Ordinal);
-        Assert.Contains("navPermissions.CanManageOrderSettings", settingsSource, StringComparison.Ordinal);
-        Assert.Contains("navPermissions.CanManageTenantUsers", layoutSource, StringComparison.Ordinal);
-        Assert.DoesNotContain("navPermissions.CanManageTenantUsers", settingsSource, StringComparison.Ordinal);
+        Assert.Contains("navPermissions.CanManagePlatformStoreAndMenu", layoutSource, StringComparison.Ordinal);
+        Assert.Contains("Model.CanManageOrderSettings", settingsSource, StringComparison.Ordinal);
+        Assert.Contains("Model.CanManageTenantSettings", settingsSource, StringComparison.Ordinal);
+        Assert.Contains("Model.CanManageTenantUsers", settingsSource, StringComparison.Ordinal);
+        Assert.DoesNotContain("CanManageTenantUsers", layoutSource, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -869,7 +877,7 @@ public sealed class TenantRolesAuthorizationTests : IDisposable
     }
 
     private TenantUserRoleService CreateTenantUserRoleService() =>
-        new(_db, new DefaultPasswordPolicy());
+        new(_db, new DefaultPasswordPolicy(), NullLogger<TenantUserRoleService>.Instance);
 
     private static TenantUserEditViewModel EditModel(
         AppUser user,
@@ -900,7 +908,7 @@ public sealed class TenantRolesAuthorizationTests : IDisposable
 
         Assert.NotNull(result);
         Assert.Equal(UserRole.Kitchen, result!.Role);
-        Assert.Equal(_tenantId, result.CustomerId);
+        Assert.Equal(_tenantId, result.TenantId);
     }
 
     [Fact]
@@ -1151,7 +1159,7 @@ public sealed class TenantRolesAuthorizationTests : IDisposable
         var first = NewUser("first@example.test", UserRole.Owner);
         var second = NewUser("second@example.test", UserRole.Owner);
         tenants.Seed(_tenantId, db => db.AppUsers.AddRange(first, second));
-        var service = new TenantUserRoleService(tenants, new DefaultPasswordPolicy());
+        var service = new TenantUserRoleService(tenants, new DefaultPasswordPolicy(), NullLogger<TenantUserRoleService>.Instance);
         var ct = TestContext.Current.CancellationToken;
 
         var results = await Task.WhenAll(
@@ -1176,9 +1184,10 @@ public sealed class TenantRolesAuthorizationTests : IDisposable
         IsActive = true
     };
 
+    // The controller is reached directly, as after the cookie scheme validated the session; no session is looked up here.
     private ClaimsPrincipal SessionPrincipal(AppUser user) =>
         new(new ClaimsIdentity(
-            TenantSessionClaims.Create(_tenantId, user.Id, user.Role, user.SecurityStamp),
+            TenantSessionClaims.Create(_tenantId, user.Id, user.Role, user.SecurityStamp, Guid.NewGuid()),
             AuthSchemes.Tenant));
 
     private async Task<AppUser> ReadUserAsync(Guid userId)
@@ -1231,6 +1240,7 @@ public sealed class TenantRolesAuthorizationTests : IDisposable
             AddPolicy(options, TenantPolicies.CanManualPrint, UserRole.Owner, UserRole.Manager, UserRole.Cashier);
             AddPolicy(options, TenantPolicies.CanViewLiveScreen, UserRole.Owner, UserRole.Manager, UserRole.Kitchen, UserRole.Cashier, UserRole.Viewer);
             AddPolicy(options, TenantPolicies.CanViewReports, UserRole.Owner, UserRole.Manager, UserRole.Viewer);
+            AddPolicy(options, TenantPolicies.AuthenticatedTenantUser, UserRole.Owner, UserRole.Manager, UserRole.Kitchen, UserRole.Cashier, UserRole.Viewer);
         });
         services.AddSingleton<ICurrentTenantService>(new FixedCurrentTenantService(currentTenantId));
         services.AddScoped<IAuthorizationHandler, TenantRoleAuthorizationHandler>();
@@ -1308,13 +1318,13 @@ public sealed class TenantRolesAuthorizationTests : IDisposable
     {
         private readonly Dictionary<Guid, SqliteConnection> _connections = new();
 
-        public async Task<TenantDbContext> CreateAsync(Guid customerId, CancellationToken ct)
+        public async Task<TenantDbContext> CreateAsync(Guid tenantId, CancellationToken ct)
         {
-            if (!_connections.TryGetValue(customerId, out var connection))
+            if (!_connections.TryGetValue(tenantId, out var connection))
             {
                 connection = new SqliteConnection("Data Source=:memory:");
                 await connection.OpenAsync(ct);
-                _connections.Add(customerId, connection);
+                _connections.Add(tenantId, connection);
 
                 await CreateSchemaAsync(connection, ct);
             }
@@ -1346,7 +1356,8 @@ public sealed class TenantRolesAuthorizationTests : IDisposable
                     SecurityStamp TEXT NOT NULL,
                     CreatedAt TEXT NOT NULL,
                     UpdatedAt TEXT NOT NULL,
-                    LastLoginAt TEXT NULL
+                    LastLoginAt TEXT NULL,
+                    EmailLanguage INTEGER NULL
                 );
                 CREATE UNIQUE INDEX IX_AppUsers_Email ON AppUsers (Email);
                 """;

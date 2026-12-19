@@ -27,7 +27,7 @@ Source: developers.tgoapps.com, English "Webhook Meal Integration". There is no 
 | Acknowledgement | Not documented | The pilot answers 200 after storing. Whether other 2xx codes or a slow 2xx count as failure is to be observed on stage |
 | Ordering | Not documented | Not relied on: status-only changes go through the status merge, and anything else is read back from the provider |
 | `created` payload | Confirmed | The full package, but it omits `packageModificationDate`, `lastModifiedDate` and `isCourierNearby`, carries `timestamp` instead of `packageCreationDate`, and adds `lines[].quantity`. The documentation says the two models "will never be completely identical" |
-| Status events | Confirmed | `shipped`, `delivered` and `courierNearby` carry `id`, `orderNumber`, `orderCode` and `timestamp`. `cancelled` and `unsupplied` add `status` (`Cancelled` / `UnSupplied`), the cancelled items and `cancelInfo`. `pickupEtaCalculated` carries the pickup window and no `timestamp`. None carries `supplierId` or `storeId` |
+| Status events | Confirmed | `shipped`, `delivered` and `courierNearby` carry `id`, `orderNumber`, `orderCode` and `timestamp`. `cancelled` and `unsupplied` add `status` (`Cancelled` / `UnSupplied`), the cancelled items and `cancelInfo`, whose numeric `reasonCode` is stored with the cancellation (WAS-200, see [lifecycle.md](../orders/lifecycle.md#how-an-order-ended-was-200)). `pickupEtaCalculated` carries the pickup window and no `timestamp`. None carries `supplierId` or `storeId` |
 | Seller identity | Partly confirmed | Only `created` carries `supplierId` and `storeId` (sample only, no field definition). One integrator, URL and secret serve every seller |
 | Registration | Confirmed | Create Integrator (seller's Basic auth and `sellerId`) returns a token and creates the integrator **disabled**. Get, Enable, Disable and Create Test Order use `Authorization-int: Bearer <token>`. Enable fails without a seller |
 | Test order | Confirmed | `POST .../webhook/{integratorName}/order/test` with `storeId` and `sellerId`; at most 50 per day on stage. The documentation names no other way that sends a webhook |
@@ -47,12 +47,12 @@ Section `TrendyolGoMealWebhookPilot`, read by Wasla.Web, Wasla.Api, Wasla.Worker
 | `HeaderName` | The header the integrator sends its secret in (default `X-Wasla-Webhook-Key`) |
 | `SecretSha256` | SHA-256 of the header secret as 64 hex digits. The secret itself is never configured or stored by Wasla |
 | `MaxBodyBytes` | Largest body accepted (default 262144) |
-| `ReceiverBaseUrl` | The public receiver URL the integrator is registered with: exactly `https://<host>/api/webhooks/trendyol-go/meal` |
+| `ReceiverBaseUrl` | The public receiver URL the integrator is registered with: exactly `https://api.wasla.tr/webhooks/trendyol-go/meal`. While the integrator moves there, the previous `https://app.wasla.tr/api/webhooks/trendyol-go/meal` is accepted too ([Moving the receiver](#moving-the-receiver-to-apiwaslatr-was-305)) |
 | `ProviderApiBaseUrl` | The Trendyol GO API the pilot's connection alone uses: exactly `https://stageapi.tgoapis.com`. See [Provider API routing](#provider-api-routing) |
 
 When `Enabled` is true, Web, Api and Worker refuse to start unless every value is present and valid:
 
-- `ReceiverBaseUrl` is `https://`, a DNS host name (not an IP address or a single label), and exactly the receiver path, with at most one trailing slash. User info, a port, a query or a fragment never match. It is shorter than 100 characters, as Trendyol GO requires.
+- `ReceiverBaseUrl` is `https://`, a DNS host name (not an IP address or a single label), and exactly the receiver path `/webhooks/trendyol-go/meal` or, during the move, the transition path `/api/webhooks/trendyol-go/meal`, with at most one trailing slash. User info, a port, a query or a fragment never match. It is shorter than 100 characters, as Trendyol GO requires.
 - `ProviderApiBaseUrl` is exactly `https://stageapi.tgoapis.com` (one trailing slash allowed). Any other scheme, host, port, path, query, fragment or user info is refused, `https://api.tgoapis.com` included.
 
 `ProviderApiBaseUrl` is checked whenever it is set, even with the pilot off: it then needs `PlatformConnectionId`, `SellerId` and `StoreId`, and it must be exactly the stage API. `Platform:TrendyolGo:BaseUrl` is not checked by the pilot: it stays the deployment's own API, which on the existing deployment `wasla-preflight` requires to be production.
@@ -72,7 +72,7 @@ No committed settings file enables the pilot; a test checks every `appsettings*.
 
 ## Receiver
 
-`POST /api/webhooks/trendyol-go/meal/{eventType}` in Wasla.Api (`TrendyolGoMealWebhookController`). It is anonymous for cookie authentication, and tenant resolution skips it: the host plays no part.
+`POST /webhooks/trendyol-go/meal/{eventType}` in Wasla.Api (`TrendyolGoMealWebhookController`), the same path as on the public webhook host. It is anonymous for cookie authentication, and tenant resolution skips every path under `/webhooks/`: the host plays no part.
 
 | Condition | Answer |
 |---|---|
@@ -122,7 +122,7 @@ Run with the deployment's own CLI and the pilot configuration (see [../operation
 
 ```text
 meal-webhook-integrator --action create --name <name> --token-file <path>
-meal-webhook-integrator --action show|enable|disable|test-order --name <name> --token-file <path>
+meal-webhook-integrator --action update|show|enable|disable|test-order --name <name> --token-file <path>
 meal-webhook-inbox [--limit 20] [--replay <event-id>]
 ```
 
@@ -134,6 +134,11 @@ Every integrator action requires `ProviderApiBaseUrl` to be exactly the stage AP
   - Writes the integrator token to `--token-file`: a new file, owner read/write only, never overwritten.
   - Prints only the SHA-256 to configure as `SecretSha256`.
   - Neither the secret nor the token is shown.
+- **`update`.** Moves an existing integrator to `ReceiverBaseUrl` with Update Integrator (`PUT .../webhook/{integratorName}/update`, documented for Meal on stage, checked 2026-12-18).
+  - Sends nothing when Get Integrator already reports exactly the expected registration, or when the integrator does not serve exactly the configured seller.
+  - Otherwise sends the whole registration: `ReceiverBaseUrl`, the 5000 ms timeout, all seven events at `/{type}` and a **new** header secret. The documentation does not say what an omitted field becomes, and Wasla never knew the previous secret, so every update replaces it.
+  - Prints the new SHA-256, also when Trendyol GO answers an error, because the update may still have taken effect. Until `SecretSha256` is set to it and the Api restarted, the Api answers the integrator's deliveries with 401.
+  - Reads the integrator back. If it is not exactly the expected registration, an enabled integrator is disabled and the command exits 2. Sellers and the enabled state are not part of the update.
 - **`show`, `enable` and `test-order`.** Each reads Get Integrator and fails closed unless the registration is exactly the expected one:
   - the base URL is `ReceiverBaseUrl`, with no user info, port, query or fragment;
   - the timeout is 5000 ms;
@@ -150,10 +155,22 @@ Every integrator action requires `ProviderApiBaseUrl` to be exactly the stage AP
 
 The pilot runs on the existing Wasla deployment, not beside it. Read-only facts of that deployment that the pilot depends on (checked 2026-10-27; see [../operations/linux-vds-runbook.md](../operations/linux-vds-runbook.md)):
 
-- **Api exposure.** Wasla.Api listens on loopback only. Nginx publishes Wasla.Web on every Wasla host and has no location for the Api, so `/api/webhooks/trendyol-go/meal/...` reaches Wasla.Web today and answers 404. Receiving webhooks needs one Nginx location that forwards exactly that path prefix to the Api, with a body limit just above `MaxBodyBytes`.
+- **Api exposure.** Wasla.Api listens on loopback. The [webhook site](../operations/linux-vds-runbook.md#provider-webhook-site) forwards `https://api.wasla.tr/webhooks/trendyol-go/meal/{eventType}` unchanged to the same path in Wasla.Api. During the move, the panel site also forwards the previous `https://app.wasla.tr/api/webhooks/trendyol-go/meal/{eventType}` to that route, without a redirect. Confirm the certificate and registration before enabling delivery.
 - **Provider API.** The deployment's `Platform__TrendyolGo__BaseUrl` is the production Trendyol GO API, and `wasla-preflight` refuses any other value. That stays as it is: only the pilot's connection uses the stage API, through `TrendyolGoMealWebhookPilot__ProviderApiBaseUrl` ([Provider API routing](#provider-api-routing)).
 - **Tenant.** The pilot needs its own tenant and one Trendyol GO connection for the stage seller. It cannot share a restaurant's tenant (one connection per platform), and a restaurant's tenant would show stage test orders on its Live Screen.
 - **Schema.** The pilot adds the tenant migration `AddProviderWebhookEvents`. The deployment's processes refuse to start until every tenant database has it (`migration-status --require-current`).
+
+## Moving the receiver to api.wasla.tr (WAS-305)
+
+The integrator was registered on 2026-11-03 with `https://app.wasla.tr/api/webhooks/trendyol-go/meal`, which a location added by hand on the panel site forwarded to the Api's former route `/api/webhooks/trendyol-go/meal`. The receiver's route is now `/webhooks/trendyol-go/meal`, the public path on `api.wasla.tr`. The move keeps delivery working at every step and can go back at every step:
+
+1. **Release, Nginx and configuration together**, in the release window ([runbook](../operations/linux-vds-runbook.md#moving-the-trendyol-go-pilot-receiver)). The panel site's transition location forwards the registered URL to the new route, so delivery continues with the old registration. `ReceiverBaseUrl` becomes `https://api.wasla.tr/webhooks/trendyol-go/meal`; `show` then reports the registered base URL as the one difference.
+2. **Reachability.** A POST to both URLs plus `/created` without the header answers 401 from the Api (`X-Trace-Id` present), and the Api logs `/webhooks/trendyol-go/meal/created` for both.
+3. **`update`**, then set the printed `SecretSha256` and restart the Api. `show` must exit 0; if it reports the integrator disabled, `enable`.
+4. **`test-order`.** The `created` event must arrive through `api.wasla.tr` (its Nginx access log, not the panel's), appear in `meal-webhook-inbox` as Processed / `Reconciled`, and give exactly one order on the test tenant's Live Screen.
+5. **Clean-up, after the verification and with its own approval:** remove the transition location from the panel site and the transition path from the validation.
+
+**Going back** while the transition location exists: set `ReceiverBaseUrl` to `https://app.wasla.tr/api/webhooks/trendyol-go/meal`, restart Web, Api and Worker, run `update` (another new secret), set its `SecretSha256` and restart the Api, then `show`. A release that predates the move has no `update`, so return the registration this way before such a release is started again.
 
 ## Test procedure
 
@@ -181,7 +198,63 @@ Record what was observed in [Stage observations](#stage-observations): headers, 
 
 ## Stage observations
 
-None recorded yet.
+These were observed on stage and are not contract. They may change without notice.
+
+**2026-11-03, two test orders.**
+- **Setup:** the existing deployment on release `94acc764`. One test tenant and its stage seller's connection, with an integrator created and enabled through the CLI.
+- **Test orders:** two, each requested with `meal-webhook-integrator --action test-order`, at 15:29Z and 15:34Z.
+- **Request proof:** the integrator's TLS ClientHello named only `stageapi.tgoapis.com`. Both API hosts resolve to the same Cloudflare addresses, so an address alone does not show which one is used.
+
+| Topic | Observed |
+|---|---|
+| Events sent | Only `created`, one per test order. No other event followed within 10 minutes; both orders stayed `Created` (Wasla New) |
+| Duplicates | Every `created` was delivered **twice**, the copies within 0.1 s of each other. For the first order the second copy came while the first was still being answered, so it was not a retry after a slow or failed answer. Both copies had the same package id and `timestamp`, so they deduplicated to one event with `Deliveries=2` |
+| Authentication and content type | The configured header secret was accepted (no 401), and the body was accepted as `application/json` (no 415). The request's user agent was `fasthttp` |
+| Acknowledgement | 200 with an empty body. No delivery was repeated after a 200 |
+| Answer time | The first order's two deliveries took 2.8 s and 3.3 s to answer. These were the first stored events after the Api started, so a cold start is the likely cause. The second order's took 106 ms and 59 ms, inside the registered 5000 ms timeout |
+| Package id and `timestamp` | The package `id` is a 64-character hex string, not a number. `orderCode` is numeric. `timestamp` was an integer about 1 s before receipt, and it was used as the event time |
+| Seller and store | The `created` payload's `supplierId` and `storeId` matched the configured seller and store, so no event was Rejected |
+| Processing | Each event reached Processed / `Reconciled` on the first attempt, 1 to 4 s after receipt. The targeted reconciliation found the test package on the stage API and created the order; the polling passes before and after it imported nothing |
+| Orders | Exactly one order per package, with no duplicate idempotency key. Both orders appeared on the tenant's Live Screen |
+
+**2026-11-03, cancelling the second test order.** The order was cancelled from the Trendyol GO side at about 15:52Z, 19 minutes after it was created. The first test order was not cancelled and received no further event.
+
+| Topic | Observed |
+|---|---|
+| Event sent | `unsupplied`, not `cancelled`. Its path was `/unsupplied` and its own `status` the documented `UnSupplied`. No `cancelled` event arrived |
+| Duplicates | Delivered **twice**, within 0.1 s, and deduplicated to one event with `Deliveries=2`, as with `created` |
+| Answer time | 783 ms and 864 ms, both 200 |
+| Processing | Processed / `StatusApplied` on the first attempt, 3 s after receipt. The order became Cancelled in Wasla, with platform status `UnSupplied` |
+| Webhook or polling | The webhook made the change. `CancelledAt` was set at 15:52:47.6Z, while the event was being processed. The next polling pass that returned the package started at 15:52:49.7Z |
+| Polling afterwards | That pass counted one updated order, so polling changed the order once more after the webhook had cancelled it. Its change version is 3: stored, the webhook's status change, and that pass. The fields the pass wrote are not recorded |
+
+**2026-11-03, accepting the first test order.** The order was accepted outside Wasla at about 16:38Z; Wasla's Web and Worker logged no accept action.
+
+| Topic | Observed |
+|---|---|
+| Event sent | None. No request reached the receiver, and the inbox gained no event. The documented event types have none for acceptance |
+| Polling | The next pass returned the package and counted one updated order. The order became Accepted in Wasla, with platform status `Picking`. `AcceptedAt` (16:38:49.9Z) falls within that pass (16:38:49.8–50.0Z) |
+| Conclusion | Polling, not the webhook, carries acceptance. Its delay is the polling interval |
+
+**2026-11-03, provider-side status actions.** Two more test orders, requested with `meal-webhook-integrator --action test-order` at 17:53Z and 17:56Z, and the first test order. The seller-side status changes the documentation lists are:
+- `picked` (Picking) and `invoiced` (Invoiced);
+- `manual-shipped` and `manual-delivered`, documented as valid only for restaurants that deliver with their own couriers;
+- `unsupplied`, with a restaurant reason id (621–627) and the package's item ids.
+
+`Cancelled` is documented as a cancellation that does not come from the restaurant, so no seller call causes it. The stage API accepts calls only from authorized IP addresses. The actions were therefore made through Wasla's own order actions on the deployment, which call those endpoints with the connection's credentials. Wasla then sets its own status after the provider's success, so in these tests the webhook or polling could only confirm a status, never set it first.
+
+| Topic | Observed |
+|---|---|
+| Test order creation | Each `created` event arrived 69 s after the request, not within seconds as before. Each was delivered twice in the same second and deduplicated (`Deliveries=2`). The fourth order's answers took 7 ms and 16 ms. The polling passes before the events imported nothing |
+| Processing retry | The third order's event was Processed / `Reconciled` on its first attempt, about 1.5 s after receipt. For the fourth, the targeted reconciliation 0.2 s after receipt did not yet return the package (`PackageNotVisibleException`). The retry 10 s later found it and created the order, as the processing schedule documents. The next polling pass returned it and inserted nothing |
+| Acceptance (`picked`) | Accepting the third order (17:55:13Z) succeeded on the stage API. No webhook arrived. Wasla's action set Accepted. The next polling pass (37 s later) returned platform status `Picking` and counted one updated order |
+| Prepared (`invoiced`) | Marking the first and third orders ready (17:52:33Z, 17:59:22Z) succeeded on the stage API. No webhook arrived. Wasla's action set Ready, and the next polling pass returned platform status `Invoiced` |
+| Restaurant cancellation (`unsupplied`) | Rejecting the fourth order from Wasla failed twice with HTTP 400 from the stage API. Wasla sends `reasonId` 0 and an empty `itemIdList`, while the documentation requires a listed reason id and the item ids. The order stayed New in Wasla and `Created` on stage, and no webhook arrived. The `unsupplied` webhook itself was observed earlier, after a cancellation made on the Trendyol GO side |
+| Courier events | None. Both orders stayed `Invoiced`, for 38 and 31 minutes, with no `pickupEtaCalculated`, `courierNearby`, `shipped` or `delivered` event. So stage did not simulate a courier for them, and the pilot's Ignored outcome for courier events was not observed on a real delivery |
+| `manual-shipped`, `manual-delivered` | Not tested. Wasla refuses Hand to courier and Delivered for platform-courier orders before any provider call. A direct call would need the seller's credentials outside Wasla. The documentation limits both endpoints to restaurants with their own couriers |
+| `cancelled` | Not observed. The fourth order, left unaccepted on stage, was not cancelled within 33 minutes |
+
+Not yet observed: Trendyol GO's retry timing after a failure or non-2xx answer, event ordering, `cancelled`, `shipped`, `delivered`, `courierNearby` and `pickupEtaCalculated`.
 
 ## Related docs
 

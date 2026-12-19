@@ -137,6 +137,7 @@ internal sealed class ThemeWebHost : IAsyncDisposable
             AddTenantRolePolicy(options, TenantPolicies.CanManualPrint, UserRole.Owner, UserRole.Manager, UserRole.Cashier);
             AddTenantRolePolicy(options, TenantPolicies.CanViewLiveScreen, UserRole.Owner, UserRole.Manager, UserRole.Kitchen, UserRole.Cashier, UserRole.Viewer);
             AddTenantRolePolicy(options, TenantPolicies.CanViewReports, UserRole.Owner, UserRole.Manager, UserRole.Viewer);
+            AddTenantRolePolicy(options, TenantPolicies.AuthenticatedTenantUser, UserRole.Owner, UserRole.Manager, UserRole.Kitchen, UserRole.Cashier, UserRole.Viewer);
         });
         services.AddControllersWithViews()
             .AddViewLocalization(LanguageViewLocationExpanderFormat.Suffix)
@@ -145,9 +146,12 @@ internal sealed class ThemeWebHost : IAsyncDisposable
 
         // The tenant sign-in page is only rendered (GET); none of its services is called.
         services.AddSingleton(Unused<IAuthValidationService>.Create());
+        services.AddSingleton(Unused<IAccountAuthenticationBackoff>.Create());
         services.AddSingleton(Unused<ITenantLoginRecorder>.Create());
+        services.AddSingleton(Unused<ITenantSessionRegistry>.Create());
         services.AddSingleton(Unused<ISignupCompletionTokenService>.Create());
         services.AddSingleton(Unused<ITenantPasswordResetService>.Create());
+        services.AddSingleton(Unused<ITenantPasswordResetRequestQueue>.Create());
 
         // The Live Screen page is rendered with no orders; its live-data polling and order actions are not served.
         services.AddSingleton(NoOrders.Create());

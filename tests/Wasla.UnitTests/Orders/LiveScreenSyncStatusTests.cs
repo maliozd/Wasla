@@ -10,7 +10,7 @@ using Wasla.Application.Abstractions.PlatformConnections;
 using Wasla.Application.Abstractions.Setup;
 using Wasla.Application.GuidedSetup;
 using Wasla.Application.Orders;
-using Wasla.Domain.Entities.Customer;
+using Wasla.Domain.Entities.TenantDb;
 using Wasla.Domain.Enums;
 using Wasla.Infrastructure.Services;
 using Wasla.UnitTests.Setup;
@@ -145,15 +145,13 @@ public sealed class LiveScreenSyncStatusTests : IDisposable
     {
         var status = Evaluate(
             Connection(FoodPlatform.Yemeksepeti, lastSuccess: Now.AddSeconds(-20)),
-            Connection(FoodPlatform.TrendyolYemek, lastSuccess: Now.AddHours(-3), failures: 4, circuitOpenUntil: Now.AddMinutes(10)),
-            Connection(FoodPlatform.GetirYemek, lastSuccess: null, isActive: false));
+            Connection(FoodPlatform.TrendyolYemek, lastSuccess: Now.AddHours(-3), failures: 4, circuitOpenUntil: Now.AddMinutes(10)));
 
         Assert.Equal(LiveScreenSyncState.Issue, status.State);
         Assert.Equal(
             [
                 new LiveScreenPlatformSync(FoodPlatform.Yemeksepeti, LiveScreenSyncState.Live),
-                new LiveScreenPlatformSync(FoodPlatform.TrendyolYemek, LiveScreenSyncState.Issue),
-                new LiveScreenPlatformSync(FoodPlatform.GetirYemek, LiveScreenSyncState.SyncDisabled)
+                new LiveScreenPlatformSync(FoodPlatform.TrendyolYemek, LiveScreenSyncState.Issue)
             ],
             status.Platforms);
         // Everything up to this instant came in from every active platform: the oldest, not the newest.
@@ -165,13 +163,13 @@ public sealed class LiveScreenSyncStatusTests : IDisposable
     {
         var live = Evaluate(
             Connection(FoodPlatform.Yemeksepeti, lastSuccess: Now.AddSeconds(-20)),
-            Connection(FoodPlatform.GetirYemek, lastSuccess: null, isActive: false));
+            Connection(FoodPlatform.TrendyolYemek, lastSuccess: null, isActive: false));
         Assert.Equal(LiveScreenSyncState.Live, live.State);
         Assert.Equal(Now.AddSeconds(-20), live.LastSuccessfulSyncUtc);
 
         var issue = Evaluate(
             Connection(FoodPlatform.Yemeksepeti, lastSuccess: Now.AddSeconds(-20), failures: 2),
-            Connection(FoodPlatform.GetirYemek, lastSuccess: Now.AddSeconds(-20), isActive: false));
+            Connection(FoodPlatform.TrendyolYemek, lastSuccess: Now.AddSeconds(-20), isActive: false));
         Assert.Equal(LiveScreenSyncState.Issue, issue.State);
     }
 
@@ -504,21 +502,21 @@ internal sealed class FakePlatformConnections : IPlatformConnectionService
 
     public List<Guid> ReadTenants { get; } = new();
 
-    public Task<IReadOnlyList<PlatformConnectionResult>> GetListAsync(Guid customerId, CancellationToken ct)
+    public Task<IReadOnlyList<PlatformConnectionResult>> GetListAsync(Guid tenantId, CancellationToken ct)
     {
-        ReadTenants.Add(customerId);
+        ReadTenants.Add(tenantId);
         if (FailReads)
             throw new InvalidOperationException("database unavailable");
         return Task.FromResult(Connections);
     }
 
-    public Task<PlatformConnectionDetailResult?> GetByIdAsync(Guid customerId, Guid id, CancellationToken ct) => throw new NotSupportedException();
+    public Task<PlatformConnectionDetailResult?> GetByIdAsync(Guid tenantId, Guid id, CancellationToken ct) => throw new NotSupportedException();
 
-    public Task<CreatePlatformConnectionResult> CreateAsync(Guid customerId, CreatePlatformConnectionCommand command, CancellationToken ct) => throw new NotSupportedException();
+    public Task<CreatePlatformConnectionResult> CreateAsync(Guid tenantId, CreatePlatformConnectionCommand command, CancellationToken ct) => throw new NotSupportedException();
 
-    public Task<CreatePlatformConnectionResult> UpdateAsync(Guid customerId, Guid id, UpdatePlatformConnectionCommand command, CancellationToken ct) => throw new NotSupportedException();
+    public Task<CreatePlatformConnectionResult> UpdateAsync(Guid tenantId, Guid id, UpdatePlatformConnectionCommand command, CancellationToken ct) => throw new NotSupportedException();
 
-    public Task<bool> SetActiveAsync(Guid customerId, Guid id, bool isActive, CancellationToken ct) => throw new NotSupportedException();
+    public Task<bool> SetActiveAsync(Guid tenantId, Guid id, bool isActive, CancellationToken ct) => throw new NotSupportedException();
 
-    public Task<bool> RemoveAsync(Guid customerId, Guid id, CancellationToken ct) => throw new NotSupportedException();
+    public Task<bool> RemoveAsync(Guid tenantId, Guid id, CancellationToken ct) => throw new NotSupportedException();
 }

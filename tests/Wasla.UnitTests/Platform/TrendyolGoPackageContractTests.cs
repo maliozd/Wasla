@@ -1,12 +1,13 @@
 using System.Net;
 using System.Text;
 using Microsoft.Extensions.Options;
-using Wasla.Domain.Entities.Customer;
+using Wasla.Domain.Entities.TenantDb;
 using Wasla.Domain.Enums;
-using Wasla.Application.Platform.Dtos;
+using Wasla.Integrations.Platform.Dtos;
 using Wasla.Infrastructure.Platform.Mapping;
-using Wasla.Infrastructure.Platform.TrendyolGo;
+using Wasla.Integrations.Platform.TrendyolGo;
 using Wasla.UnitTests.Diagnostics;
+using Wasla.Integrations.Platform;
 
 namespace Wasla.UnitTests.Platform;
 
@@ -155,7 +156,7 @@ public sealed class TrendyolGoPackageContractTests
     {
         var order = Assert.Single(await FetchAsync());
 
-        Assert.Equal(FoodPlatform.TrendyolYemek, order.Platform);
+        Assert.Equal(ProviderPlatform.TrendyolYemek, order.Platform);
         Assert.Equal(PackageId, order.ExternalOrderId);
         Assert.Equal("9876543210", order.ExternalOrderCode);
         Assert.Equal("Created", order.ExternalStatus);
@@ -165,8 +166,8 @@ public sealed class TrendyolGoPackageContractTests
         Assert.Equal("5000000000", order.CustomerPhone);
         Assert.Equal("Kontrat Sokak 1, 9 kat 2 daire, Moda, İstanbul", order.CustomerAddress);
         Assert.Equal("Zile basmayın", order.CustomerNote);
-        Assert.Equal(PaymentMethod.Cash, order.PaymentMethod);
-        Assert.Equal(PaymentStatus.Pending, order.PaymentStatus);
+        Assert.Equal(ProviderPaymentMethod.Cash, order.PaymentMethod);
+        Assert.Equal(ProviderPaymentStatus.Pending, order.PaymentStatus);
         Assert.Equal(320m, order.Total);
         Assert.Equal(320m, order.Subtotal);
 
@@ -255,6 +256,47 @@ public sealed class TrendyolGoPackageContractTests
         }
     }
 
+    // WAS-200. The Meal packages documentation shows cancelInfo only as null; the populated object below has the shape of
+    // the Meal webhook payloads. Documented shape only: no real cancelled package has been inspected.
+    [Theory]
+    [InlineData("""{ "reasonCode": 604, "reason": "Sentetik serbest metin" }""", 604)]
+    [InlineData("""{ "reason": "Sentetik serbest metin" }""", null)]
+    [InlineData("""{ "reasonCode": null, "reason": "Sentetik serbest metin" }""", null)]
+    [InlineData("""{ "reasonCode": "604" }""", null)]
+    [InlineData("""{ "reasonCode": 604.5 }""", null)]
+    [InlineData("""{ "reasonCode": 99999999999 }""", null)]
+    [InlineData("""{ "reasonCode": { "value": 604 } }""", null)]
+    [InlineData("""{ "reasonCode": [604] }""", null)]
+    [InlineData("null", null)]
+    [InlineData("604", null)]
+    [InlineData("\"Sentetik serbest metin\"", null)]
+    [InlineData("[]", null)]
+    [InlineData("true", null)]
+    public async Task CancelInfo_YieldsOnlyAWellFormedCode_AndNeverFailsThePage(string cancelInfo, int? expected)
+    {
+        var page = Page.Replace("\"cancelInfo\": null", $"\"cancelInfo\": {cancelInfo}", StringComparison.Ordinal);
+        Assert.Contains($"\"cancelInfo\": {cancelInfo}", page, StringComparison.Ordinal);
+
+        var order = Assert.Single(await FetchAsync(page));
+
+        Assert.Equal(expected, order.ProviderCancellationReasonCode);
+        Assert.DoesNotContain("Sentetik", order.RawPayloadJson, StringComparison.Ordinal);
+        if (expected is { } code)
+            Assert.Contains($"\"cancelInfo\":{{\"reasonCode\":{code}}}", order.RawPayloadJson, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task CancelInfo_Absent_ReadsAsNoCode()
+    {
+        var page = Page.Replace("\"cancelInfo\": null,", string.Empty, StringComparison.Ordinal);
+        Assert.DoesNotContain("cancelInfo", page, StringComparison.Ordinal);
+
+        var order = Assert.Single(await FetchAsync(page));
+
+        Assert.Null(order.ProviderCancellationReasonCode);
+        Assert.DoesNotContain("cancelInfo", order.RawPayloadJson, StringComparison.Ordinal);
+    }
+
     private async Task<IReadOnlyCollection<ExternalOrderDto>> FetchAsync(string? page = null)
     {
         var handler = new DelegateHandler(request =>
@@ -265,10 +307,8 @@ public sealed class TrendyolGoPackageContractTests
         var options = new TrendyolGoOptions { AgentName = AgentName, BaseUrl = "https://stageapi.tgoapis.com" };
         var client = new TrendyolGoFoodPlatformClient(
             new HttpClient(handler) { BaseAddress = new Uri(options.BaseUrl) },
-            new PassthroughSecrets(),
-            new DefaultOrderStatusMapper(new CollectingLogger<DefaultOrderStatusMapper>()),
             Options.Create(options),
-                        Options.Create(new Wasla.Infrastructure.Platform.TrendyolGo.Webhooks.TrendyolGoMealWebhookPilotOptions()),
+                        new TrendyolGoDeploymentApiRouter(),
             _clientLog,
             new LimiterClock().Limiter(),
             TimeProvider.System);
@@ -284,7 +324,7 @@ public sealed class TrendyolGoPackageContractTests
         };
 
         return await client.FetchOrdersAsync(
-            connection,
+            connection.AsProviderContext(),
             new OrderFetchWindow(WindowEnd.AddHours(-1), WindowEnd),
             TestContext.Current.CancellationToken);
     }

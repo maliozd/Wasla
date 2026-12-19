@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Wasla.UnitTests.Admin;
+using Xunit.Sdk;
 
 namespace Wasla.UnitTests.Web;
 
@@ -9,9 +10,10 @@ namespace Wasla.UnitTests.Web;
 /// Users, the settings pages, Print Bridge, the Live Screen and guided setup for a tenant still in Setup, at desktop and
 /// phone widths in English LTR and Arabic RTL,
 /// no visible surface is light (apart from the receipt paper preview, the Trendyol GO logo plate and the highlight colour
-/// swatches, which are light on purpose) and visible text keeps WCAG AA contrast against what is painted behind it. Known
-/// exceptions are exempted, not passed: white on the Wasla orange of primary buttons (about 3:1, the brand pairing in both
-/// themes), recently completed Live Screen orders (deliberately dimmed) and disabled controls. Menus, the mobile drawer,
+/// swatches, which are light on purpose) and visible text keeps WCAG AA contrast against what is painted behind it, white
+/// on the primary buttons' action orange included. Known exceptions are exempted, not passed: white on the Wasla orange of
+/// light-mode primary buttons (about 3:1, the brand pairing), recently completed Live Screen orders (deliberately dimmed)
+/// and disabled controls. Menus, the mobile drawer,
 /// a modal, validation errors, keyboard focus and the Live Screen detail and settings are checked open. Light mode keeps
 /// its surfaces, a theme choice restyles open pages, and dark mode still applies when storage is unavailable. Skips only
 /// when no Chromium browser is installed (see <see cref="HeadlessChromium.BrowserVariable"/>) or Bootstrap cannot be
@@ -21,6 +23,7 @@ namespace Wasla.UnitTests.Web;
 public sealed class TenantDarkModeBrowserTests : IAsyncLifetime
 {
     private const string TenantKey = "Wasla.tenant.theme";
+    private const string FoundationPath = "/css/wasla-foundation.css";
 
     // Shared helpers for the page checks: colour parsing, alpha compositing against what is painted behind an element,
     // relative luminance and the WCAG contrast ratio. Also used by PlatformConnectionCredentialBrowserTests.
@@ -54,9 +57,11 @@ public sealed class TenantDarkModeBrowserTests : IAsyncLifetime
         // (Theme-aware or Light) and the light-theme Live Screen preview beside the dark one, and the highlight colour
         // choices (they show the colours themselves).
         const allowedLight = '.wasla-receipt-preview-paper, .platform-badge--trendyol, .wasla-restaurant-logo-frame--logo, .wasla-logo-bg--theme-aware, .wasla-logo-bg--light, .wasla-logo-theme-preview__header[data-bs-theme="light"], .wasla-color-swatch, input[type="color"]';
-        // White on the Wasla orange is the brand's primary-button pairing in both themes; recently completed Live Screen
-        // orders are deliberately dimmed in both themes; disabled controls are exempt.
-        const exemptText = '.btn-primary, .wasla-btn--primary, .orders-card--muted, .wasla-orders-card--muted, :disabled, .disabled, [aria-disabled="true"], .modal:not(.show), .visually-hidden';
+        // White on the Wasla orange is the brand's primary-button pairing in light mode (about 3:1); in dark mode primary
+        // buttons fill with the night palette's action orange and are checked like any text. Recently completed Live
+        // Screen orders are deliberately dimmed in both themes; disabled controls are exempt.
+        const exemptText = (document.documentElement.getAttribute('data-bs-theme') === 'dark' ? '' : '.btn-primary, .wasla-btn--primary, ')
+          + '.orders-card--muted, .wasla-orders-card--muted, :disabled, .disabled, [aria-disabled="true"], .modal:not(.show), .visually-hidden';
         const audit = scope => {
           const light = [], low = []; let surfaces = 0, texts = 0;
           for (const root of [...document.querySelectorAll(scope)].filter(shown))
@@ -126,6 +131,9 @@ public sealed class TenantDarkModeBrowserTests : IAsyncLifetime
     private static readonly string[] ShellPages =
     [
         "/dashboard",
+        "/reports",
+        "/reports?section=platforms",
+        "/reports?section=cancellations",
         "/orders",
         $"/orders/details/{TenantVisualWebHost.DetailOrderId}",
         "/platform-connections",
@@ -233,13 +241,13 @@ public sealed class TenantDarkModeBrowserTests : IAsyncLifetime
             AssertDark(await AuditAsync(browser, "#app-sidebar-tenant", ct), direction, page + " drawer");
         }
 
-        // The settings menu at the foot of the sidebar.
-        await ClickAsync(browser, "#tenantSettingsMenuToggle", ct);
-        Assert.True(await browser.WaitForAsync("document.getElementById('tenantSettingsMenu').classList.contains('show')", TimeSpan.FromSeconds(5), ct), $"{page}: the settings menu did not open");
+        // "Setup and settings", opened with its real toggle: its links and Logout are painted dark, with readable text.
+        await ClickAsync(browser, "#tenantSetupNavToggle", ct);
+        Assert.True(await browser.WaitForAsync("document.getElementById('tenantSetupNavToggle').getAttribute('aria-expanded') === 'true' && !document.getElementById('tenantSetupNav').hidden", TimeSpan.FromSeconds(5), ct), $"{page}: the setup group did not open");
         await Task.Delay(300, ct);
-        AssertDark(await AuditAsync(browser, "#tenantSettingsMenu", ct), direction, page + " settings menu");
-        await browser.PressKeyAsync("Escape", shift: false, ct);
-        await Task.Delay(300, ct);
+        AssertDark(await AuditAsync(browser, "#tenantSetupNav", ct), direction, page + " setup group");
+        await ClickAsync(browser, "#tenantSetupNavToggle", ct);
+        Assert.True(await browser.WaitForAsync("document.getElementById('tenantSetupNav').hidden", TimeSpan.FromSeconds(5), ct), $"{page}: the setup group did not close");
         if (mobile)
         {
             await browser.PressKeyAsync("Escape", shift: false, ct);
@@ -347,7 +355,7 @@ public sealed class TenantDarkModeBrowserTests : IAsyncLifetime
         var state = await browser.EvaluateAsync<JsonElement>("""
             (() => {
               const trigger = document.getElementById('notificationSettingsBtn');
-              trigger.scrollIntoView({ block: 'center', inline: 'center' });
+              trigger.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' });
               const r = trigger.getBoundingClientRect(), hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
               return { motion: matchMedia('(prefers-reduced-motion: no-preference)').matches,
                        modal: getComputedStyle(document.getElementById('notificationSettingsModal')).display,
@@ -376,7 +384,7 @@ public sealed class TenantDarkModeBrowserTests : IAsyncLifetime
         const string state = """
             (() => {
               const trigger = document.getElementById('notificationSettingsBtn'), modal = document.getElementById('notificationSettingsModal');
-              if (!modal.classList.contains('show')) trigger.scrollIntoView({ block: 'center', inline: 'center' });
+              if (!modal.classList.contains('show')) trigger.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' });
               const r = trigger.getBoundingClientRect(), hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
               const cs = getComputedStyle(modal);
               return { reduce: matchMedia('(prefers-reduced-motion: reduce)').matches, dir: document.documentElement.getAttribute('dir'),
@@ -426,11 +434,57 @@ public sealed class TenantDarkModeBrowserTests : IAsyncLifetime
         {
             await LoadAsync(browser, path, ct);
             var state = await SurfacesAsync(browser, ct);
-            Assert.Equal("light", state.GetProperty("theme").GetString());
-            Assert.Equal("rgb(247, 244, 238)", state.GetProperty("body").GetString());
-            Assert.Equal("rgb(255, 254, 250)", state.GetProperty("card").GetString());
-            Assert.Equal("rgb(40, 35, 31)", state.GetProperty("text").GetString());
+            try
+            {
+                Assert.Equal("light", state.GetProperty("theme").GetString());
+                Assert.Equal("rgb(247, 244, 238)", state.GetProperty("body").GetString());
+                Assert.Equal("rgb(255, 254, 250)", state.GetProperty("card").GetString());
+                Assert.Equal("rgb(40, 35, 31)", state.GetProperty("text").GetString());
+            }
+            catch (XunitException failure)
+            {
+                // The assertion's own message comes first and stays the inner exception; the page and its foundation
+                // stylesheet are described after it (a CI run is diagnosed from the failure message alone).
+                throw new XunitException($"{failure.Message}{Environment.NewLine}{await FoundationDiagnosticsAsync(browser, path, ct)}", failure);
+            }
         }
+    }
+
+    // Read only after a surface assertion failed: the page's path and how its foundation stylesheet arrived (the HTTP
+    // status and encoded body size from Resource Timing, and the rules the browser parsed from it).
+    private const string FoundationState = $$"""
+        (() => {
+          const link = document.querySelector('link[rel~="stylesheet"][href*="{{FoundationPath}}"]');
+          if (!link) return `page ${location.pathname}: no {{FoundationPath}} link`;
+          const entry = performance.getEntriesByName(link.href).at(-1);
+          let rules;
+          try { rules = link.sheet ? String(link.sheet.cssRules.length) : 'none (no stylesheet)'; } catch (e) { rules = 'unreadable (' + e.name + ')'; }
+          const response = entry
+            ? `HTTP ${entry.responseStatus || 'unknown'}, encodedBodySize ${entry.encodedBodySize}`
+            : 'no Resource Timing entry';
+          return `page ${location.pathname}: {{FoundationPath}} ${response}, CSS rules ${rules}`;
+        })()
+        """;
+
+    /// <summary>
+    /// What a failed light-mode surface assertion is added to: the requested path, <see cref="FoundationState"/> and the
+    /// server errors of the page or its foundation stylesheet. Never throws, so a failure here cannot replace the
+    /// assertion's own.
+    /// </summary>
+    private async Task<string> FoundationDiagnosticsAsync(HeadlessChromium browser, string path, CancellationToken ct)
+    {
+        string page;
+        try
+        {
+            page = await browser.EvaluateAsync<string>(FoundationState, ct);
+        }
+        catch (Exception ex)
+        {
+            page = $"page state unavailable ({ex.GetType().Name}: {ex.Message})";
+        }
+
+        var serverErrors = _host.ServerErrorsFor(path, FoundationPath) ?? "none";
+        return $"Requested {path}; {page}; server errors for {path} or {FoundationPath}: {serverErrors}.";
     }
 
     [Fact]
@@ -450,8 +504,9 @@ public sealed class TenantDarkModeBrowserTests : IAsyncLifetime
         await Task.Delay(600, ct); // let the 140-150ms colour transitions of links and buttons finish
         state = await SurfacesAsync(browser, ct);
         Assert.Equal("dark", state.GetProperty("stored").GetString());
-        Assert.Equal("rgb(15, 17, 21)", state.GetProperty("body").GetString());
-        Assert.Equal("rgb(23, 26, 33)", state.GetProperty("card").GetString());
+        // The night palette (warm graphite): page #1B1916, card #23201C.
+        Assert.Equal("rgb(27, 25, 22)", state.GetProperty("body").GetString());
+        Assert.Equal("rgb(35, 32, 28)", state.GetProperty("card").GetString());
         AssertDark(await AuditAsync(browser, "body", ct), "ltr", "/orders after the toggle");
 
         // Another page of the app, and a reload.
@@ -606,7 +661,7 @@ public sealed class TenantDarkModeBrowserTests : IAsyncLifetime
               const e = [...document.querySelectorAll({{JsonSerializer.Serialize(selector)}})]
                 .find(x => { const r = x.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(x).visibility !== 'hidden'; });
               if (!e) return { found: false };
-              e.scrollIntoView({ block: 'center', inline: 'center' });
+              e.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' });
               const r = e.getBoundingClientRect();
               const x = r.left + r.width / 2, y = r.top + r.height / 2;
               const hit = document.elementFromPoint(x, y);

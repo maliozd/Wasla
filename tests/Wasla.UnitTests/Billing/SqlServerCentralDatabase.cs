@@ -5,6 +5,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Wasla.Infrastructure.Persistence.Central;
 using Wasla.Infrastructure.Services;
 using Wasla.UnitTests.Orders;
+using Wasla.UnitTests.Setup;
 
 namespace Wasla.UnitTests.Billing;
 
@@ -19,6 +20,9 @@ public sealed class SqlServerCentralDatabase : IAsyncLifetime
 
     private readonly string _server = SqlServerTenantDatabase.ResolveServer();
 
+    // The pools of this database only; DisposeAsync clears them, never every pool in the process (WAS-229).
+    private readonly OwnedSqlServerPools _pools = new();
+
     public string DatabaseName { get; } = NamePrefix + Guid.NewGuid().ToString("N")[..12];
 
     public BillingClock Time { get; } = new(BillingTestData.Now);
@@ -28,16 +32,26 @@ public sealed class SqlServerCentralDatabase : IAsyncLifetime
 
     /// <summary>Each distinct <paramref name="instance"/> has its own connection pool, as separate processes would.</summary>
     public CentralDbContext Open(string instance = "Inspector") => new(new DbContextOptionsBuilder<CentralDbContext>()
-        .UseSqlServer(ConnectionString(DatabaseName, instance))
+        .UseSqlServer(_pools.Own(ConnectionString(DatabaseName, instance)))
         .Options);
 
     /// <summary>A context of its own connection pool whose commands pass through <paramref name="interceptors"/>.</summary>
     public CentralDbContext Open(string instance, params IInterceptor[] interceptors) => new(new DbContextOptionsBuilder<CentralDbContext>()
-        .UseSqlServer(ConnectionString(DatabaseName, instance))
+        .UseSqlServer(_pools.Own(ConnectionString(DatabaseName, instance)))
         .AddInterceptors(interceptors)
         .Options);
 
     public BillingSubscriptionStore Store(CentralDbContext db) => new(db, Time, NullLogger<BillingSubscriptionStore>.Instance);
+
+    /// <summary>Context options of their own connection pool, for a service that creates its own context.</summary>
+    public DbContextOptions<CentralDbContext> Options(string instance) => new DbContextOptionsBuilder<CentralDbContext>()
+        .UseSqlServer(_pools.Own(ConnectionString(DatabaseName, instance)))
+        .Options;
+
+    /// <summary>Context options for a database that does not exist on the same server: every connection fails at once.</summary>
+    public DbContextOptions<CentralDbContext> MissingDatabaseOptions() => new DbContextOptionsBuilder<CentralDbContext>()
+        .UseSqlServer(ConnectionString(NamePrefix + "missing_" + Guid.NewGuid().ToString("N")[..12], "Missing"))
+        .Options;
 
     public async ValueTask InitializeAsync()
     {
@@ -46,10 +60,12 @@ public sealed class SqlServerCentralDatabase : IAsyncLifetime
             await master.OpenAsync();
             await using var create = master.CreateCommand();
             create.CommandText = $"CREATE DATABASE [{DatabaseName}];";
+            create.CommandTimeout = (int)SqlServerTenantDatabase.SetupCommandTimeout.TotalSeconds;
             await create.ExecuteNonQueryAsync();
         }
 
         await using var db = Open("Setup");
+        db.Database.SetCommandTimeout(SqlServerTenantDatabase.SetupCommandTimeout);
         await db.Database.MigrateAsync();
         db.BillingPlanPrices.Add(PlanPrice);
         await db.SaveChangesAsync();
@@ -57,7 +73,7 @@ public sealed class SqlServerCentralDatabase : IAsyncLifetime
 
     public async ValueTask DisposeAsync()
     {
-        SqlConnection.ClearAllPools();
+        _pools.Clear();
         if (!DatabaseName.StartsWith(NamePrefix, StringComparison.Ordinal))
             return;
 

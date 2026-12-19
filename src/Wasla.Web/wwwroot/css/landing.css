@@ -53,11 +53,6 @@
   margin-inline: auto;
 }
 
-.wasla-logo--status {
-  height: 2.25rem;
-  margin-inline: auto;
-}
-
 /* Platform logo badges (marketing reuse of tenant badge markup) */
 .wasla-landing .platform-badge {
   display: inline-flex;
@@ -98,31 +93,6 @@
 .wasla-landing .platform-badge--yemeksepeti {
   background: rgba(238, 43, 36, 0.08);
   border-color: rgba(238, 43, 36, 0.18);
-}
-
-.wasla-landing .platform-badge--getiryemek {
-  background: transparent;
-  border-color: transparent;
-  box-shadow: none;
-  padding: 0;
-  min-height: 0;
-}
-
-.wasla-landing .platform-badge--getiryemek .platform-badge__icon-wrap {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  background: rgba(93, 62, 188, 0.95);
-  border-radius: 999px;
-  padding: 3px 8px;
-}
-
-.wasla-landing .platform-badge--getiryemek .platform-badge__icon {
-  display: block;
-  height: 20px;
-  width: auto;
-  max-width: 76px;
-  object-fit: contain;
 }
 
 .wasla-landing .platform-badge--trendyol {

@@ -1,20 +1,37 @@
+using Wasla.PrintBridge.Localization;
+using Wasla.PrintBridge.Setup;
+
 namespace Wasla.PrintBridge.WebShell;
+
+/// <summary>One labelled value under a confirmation's message; <see cref="LeftToRight"/> keeps addresses unmirrored.</summary>
+internal readonly record struct ShellConfirmDetail(string Label, string Value, bool LeftToRight = false);
 
 /// <summary>
 /// A native confirmation in the app's design, for actions the page must not be able to confirm by itself
-/// (resetting the connection, turning test mode on). Cancel has the initial focus and answers Escape, so an
-/// accidental Enter never confirms a harmful action.
+/// (resetting the connection, turning test mode on, moving to another restaurant from a setup link, starting an update).
+/// Cancel has the initial focus and answers Escape, and closing the window cancels too, so an accidental Enter never
+/// confirms a harmful action.
 /// </summary>
 internal sealed class ShellConfirmDialog : Form
 {
     private const int ContentWidth = 420;
     private readonly bool _dark;
 
-    private ShellConfirmDialog(string title, string message, string confirmText, string cancelText, bool rightToLeft, bool dark)
+    private ShellConfirmDialog(
+        string title,
+        string message,
+        string confirmText,
+        string cancelText,
+        bool rightToLeft,
+        bool dark,
+        IReadOnlyList<ShellConfirmDetail>? details = null,
+        ShellButtonKind confirmKind = ShellButtonKind.Danger)
     {
         _dark = dark;
         var palette = ShellPalette.For(dark);
         Text = title;
+        AccessibleName = title;
+        AccessibleDescription = message;
         AutoScaleDimensions = new SizeF(96F, 96F);
         AutoScaleMode = AutoScaleMode.Dpi;
         FormBorderStyle = FormBorderStyle.FixedDialog;
@@ -56,16 +73,21 @@ internal sealed class ShellConfirmDialog : Form
             Margin = new Padding(0, 2, 0, 0)
         });
         layout.Controls.Add(header);
-        layout.Controls.Add(new Label
+        Message = new Label
         {
             Text = message,
             AutoSize = true,
+            UseMnemonic = false,
             MaximumSize = new Size(ContentWidth, 0),
             ForeColor = palette.Text,
             Margin = new Padding(0, 0, 0, 16)
-        });
+        };
+        layout.Controls.Add(Message);
 
-        Confirm = new ShellDialogButton(ShellButtonKind.Danger, palette) { Text = confirmText, DialogResult = DialogResult.OK };
+        if (details is { Count: > 0 })
+            layout.Controls.Add(BuildDetails(details, palette));
+
+        Confirm = new ShellDialogButton(confirmKind, palette) { Text = confirmText, DialogResult = DialogResult.OK };
         Cancel = new ShellDialogButton(ShellButtonKind.Secondary, palette) { Text = cancelText, DialogResult = DialogResult.Cancel, Margin = Padding.Empty };
         var buttons = new FlowLayoutPanel
         {
@@ -89,6 +111,11 @@ internal sealed class ShellConfirmDialog : Form
 
     internal Button Cancel { get; }
 
+    internal Label Message { get; }
+
+    /// <summary>The value labels of the details, in order (for tests).</summary>
+    internal List<Label> DetailValues { get; } = [];
+
     public static bool Ask(
         IWin32Window owner,
         string title,
@@ -102,6 +129,56 @@ internal sealed class ShellConfirmDialog : Form
         return dialog.ShowDialog(owner) == DialogResult.OK;
     }
 
+    /// <summary>
+    /// The confirmation before a setup link moves Print Bridge to another restaurant (WAS-91): the restaurants as the
+    /// server verified them and both servers, nothing secret. It defaults to Cancel; only the danger button approves.
+    /// </summary>
+    public static ShellConfirmDialog ForConnectionTransfer(
+        PrintBridgeConnectionTransferConsentRequest request,
+        PrintBridgeLocalizer localizer,
+        bool rightToLeft,
+        bool dark)
+    {
+        var current = NameOrUnknown(request.CurrentTenantName, localizer);
+        var target = NameOrUnknown(request.TargetTenantName, localizer);
+        return new ShellConfirmDialog(
+            localizer["Auto.Transfer.Title"],
+            localizer.GetString("Auto.Transfer.Message", current, target),
+            localizer["Auto.Transfer.Confirm"],
+            localizer["Shell.Action.Cancel"],
+            rightToLeft,
+            dark,
+            [
+                new(localizer["Auto.Transfer.CurrentRestaurant"], current),
+                new(localizer["Auto.Transfer.CurrentServer"], request.CurrentServer, LeftToRight: true),
+                new(localizer["Auto.Transfer.NewRestaurant"], target),
+                new(localizer["Auto.Transfer.NewServer"], request.TargetServer, LeftToRight: true)
+            ]);
+    }
+
+    /// <summary>
+    /// The confirmation before an update (WAS-63): the installed and the new version, and what happens next. It defaults to
+    /// Cancel like every confirmation; the confirm button is the primary action, since nothing is lost by updating.
+    /// </summary>
+    public static ShellConfirmDialog ForUpdate(
+        string installedVersion,
+        string newVersion,
+        PrintBridgeLocalizer localizer,
+        bool rightToLeft,
+        bool dark) =>
+        new(
+            localizer["Shell.Update.ConfirmTitle"],
+            localizer["Shell.Update.ConfirmMessage"],
+            localizer["Shell.Update.Confirm"],
+            localizer["Shell.Action.Cancel"],
+            rightToLeft,
+            dark,
+            [
+                new(localizer["Shell.Update.Installed"], installedVersion, LeftToRight: true),
+                new(localizer["Shell.Update.NewVersion"], newVersion, LeftToRight: true)
+            ],
+            ShellButtonKind.Primary);
+
     protected override void OnHandleCreated(EventArgs e)
     {
         base.OnHandleCreated(e);
@@ -113,4 +190,58 @@ internal sealed class ShellConfirmDialog : Form
         base.OnShown(e);
         Cancel.Focus();
     }
+
+    private TableLayoutPanel BuildDetails(IReadOnlyList<ShellConfirmDetail> details, ShellPalette palette)
+    {
+        var table = new TableLayoutPanel
+        {
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            ColumnCount = 2,
+            RowCount = details.Count,
+            BackColor = palette.SurfaceMuted,
+            Padding = new Padding(12, 10, 12, 10),
+            Margin = new Padding(0, 0, 0, 18)
+        };
+        table.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        table.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+
+        foreach (var detail in details)
+        {
+            var label = new Label
+            {
+                Text = detail.Label,
+                AutoSize = true,
+                ForeColor = palette.TextSecondary,
+                BackColor = palette.SurfaceMuted,
+                Margin = new Padding(0, 3, 14, 3)
+            };
+            var value = new Label
+            {
+                Text = detail.Value,
+                AutoSize = true,
+                UseMnemonic = false,
+                MaximumSize = new Size(ContentWidth - 170, 0),
+                Font = ShellWindowTheme.StrongFont(),
+                ForeColor = palette.Text,
+                BackColor = palette.SurfaceMuted,
+                Margin = new Padding(0, 3, 0, 3),
+                AccessibleName = detail.Label,
+                AccessibleDescription = detail.Value
+            };
+
+            // An address reads left to right in every language, also inside a mirrored dialog.
+            if (detail.LeftToRight)
+                value.RightToLeft = RightToLeft.No;
+
+            table.Controls.Add(label);
+            table.Controls.Add(value);
+            DetailValues.Add(value);
+        }
+
+        return table;
+    }
+
+    private static string NameOrUnknown(string name, PrintBridgeLocalizer localizer) =>
+        string.IsNullOrWhiteSpace(name) ? localizer["Auto.Transfer.UnknownRestaurant"] : name;
 }

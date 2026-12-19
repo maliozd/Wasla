@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 using FluentValidation;
+using Wasla.Application.Abstractions.Email;
 using Wasla.Application.Abstractions.Admin;
 using Wasla.Application.Abstractions.Auth;
 using Wasla.Application.Abstractions.Billing;
@@ -13,9 +14,12 @@ using Wasla.Application.Abstractions.DevelopmentTools;
 using Wasla.Application.Abstractions.Notifications;
 using Wasla.Application.Abstractions.Orders;
 using Wasla.Application.Abstractions.Platform;
+using Wasla.Integrations.Platform;
 using Wasla.Application.Abstractions.PlatformConnections;
+using Wasla.Application.Abstractions.PlatformManagement;
 using Wasla.Application.Abstractions.Printing;
 using Wasla.Application.Abstractions.Realtime;
+using Wasla.Application.Abstractions.Reports;
 using Wasla.Application.Abstractions.Security;
 using Wasla.Application.Abstractions.Onboarding;
 using Wasla.Application.Abstractions.Onboarding.PendingRegistrations;
@@ -30,16 +34,14 @@ using Wasla.Infrastructure.Options;
 using Wasla.Infrastructure.Plans;
 using Wasla.Infrastructure.Persistence.Central;
 using Wasla.Infrastructure.Persistence.Tenant;
-using Wasla.Infrastructure.Platform;
-using Wasla.Infrastructure.Platform.Mock;
 using Wasla.Infrastructure.Platform.Mapping;
-using Wasla.Infrastructure.Platform.TrendyolGo;
 using Wasla.Infrastructure.Platform.TrendyolGo.Webhooks;
-using Wasla.Infrastructure.Platform.Yemeksepeti;
+using Wasla.Infrastructure.PlatformManagement;
 using Wasla.Infrastructure.Realtime;
 using Wasla.Infrastructure.Security;
 using Wasla.Infrastructure.Services;
 using Wasla.Infrastructure.Tenant;
+using Wasla.Integrations.DependencyInjection;
 
 namespace Wasla.Infrastructure.DependencyInjection;
 
@@ -57,10 +59,9 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<IOrderStatusMapper, DefaultOrderStatusMapper>();
         services.AddSingleton(TimeProvider.System);
 
-        services.Configure<TrendyolGoOptions>(configuration.GetSection(TrendyolGoOptions.SectionName));
-        // The webhook pilot's provider API override routes its one connection; every host that calls Trendyol GO binds it.
+        // The webhook pilot's provider API override routes its one connection; every host that calls Trendyol GO binds it,
+        // and the Trendyol GO client asks it before every request (ITrendyolGoApiRouter, WAS-233).
         services.AddTrendyolGoMealWebhookPilotOptions(configuration);
-        services.Configure<YemeksepetiOptions>(configuration.GetSection(YemeksepetiOptions.SectionName));
         services.AddOptions<TenantOnboardingOptions>()
             .Bind(configuration.GetSection(TenantOnboardingOptions.SectionName))
             .ValidateOnStart();
@@ -77,51 +78,47 @@ public static class ServiceCollectionExtensions
         services.AddScoped<ISignupReferenceDataService, SignupReferenceDataService>();
         services.AddScoped<ITenantBusinessSubtypeReader, TenantBusinessSubtypeReader>();
 
-        var providerMode = ProviderModeResolver.Resolve(configuration);
-
-        if (providerMode.IsMock)
-        {
-            // Mock mode: all three platforms use mock clients. No real provider HTTP calls.
-            services.AddSingleton<IFoodPlatformClient, MockYemeksepetiFoodPlatformClient>();
-            services.AddSingleton<IFoodPlatformClient, MockGetirYemekFoodPlatformClient>();
-            services.AddSingleton<IFoodPlatformClient, MockTrendyolYemekFoodPlatformClient>();
-        }
-        else
-        {
-            // Real mode:
-            //   Yemeksepeti → real YemeksepetiFoodPlatformClient (OAuth2 + Partner Picking API)
-            //   GetirYemek  → still mock (real client not yet implemented)
-            //   TrendyolYemek → real TrendyolGoFoodPlatformClient (Basic auth + Trendyol GO API)
-            // Each real provider has its own named HttpClient (see ProviderHttpClientRegistration).
-            services.AddProviderHttpClient(YemeksepetiFoodPlatformClient.YemeksepetiHttpClientName, (sp, client) =>
-            {
-                var opts = sp.GetRequiredService<IOptions<YemeksepetiOptions>>().Value;
-                client.BaseAddress = new Uri(opts.BaseUrl);
-                client.Timeout = opts.RequestTimeout;
-            });
-            services.AddSingleton<IFoodPlatformClient, YemeksepetiFoodPlatformClient>();
-
-            services.AddSingleton<IFoodPlatformClient, MockGetirYemekFoodPlatformClient>();
-
-            // One limiter per process: every Trendyol GO client instance (typed clients are transient) and every
-            // tenant share its request budget.
-            services.AddSingleton<TrendyolRequestRateLimiter>();
-            services.AddProviderHttpClient(TrendyolGoFoodPlatformClient.TrendyolGoHttpClientName, (sp, client) =>
-            {
-                var opts = sp.GetRequiredService<IOptions<TrendyolGoOptions>>().Value;
-                client.BaseAddress = new Uri(opts.BaseUrl);
-                client.Timeout = opts.RequestTimeout;
-            }).AddTypedClient<IFoodPlatformClient, TrendyolGoFoodPlatformClient>();
-        }
+        // The food-platform provider clients, Mock or Real by Platforms:ProviderMode, with their options and provider HTTP
+        // clients: the provider library's own registration (WAS-233).
+        services.AddWaslaIntegrations(configuration);
 
         services.AddScoped<ITenantResolver, TenantResolver>();
+        services.AddScoped<ITenantProductReader, TenantProductReader>();
+
+        // The rollout gate of platform branch and menu management (WAS-268): every host binds and validates the same
+        // section, so Web and Worker agree on which tenants are inside it. An allowlist entry that is not a tenant id
+        // stops startup.
+        services.AddOptions<PlatformManagementOptions>()
+            .Bind(configuration.GetSection(PlatformManagementOptions.SectionName))
+            .ValidateOnStart();
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IValidateOptions<PlatformManagementOptions>, PlatformManagementOptionsValidator>());
+        services.AddScoped<IPlatformManagementGate, PlatformManagementGate>();
+
+        // Branch and menu commands (WAS-269): Web sends them; the Worker takes over commands of stopped requests. Every
+        // command clears the connection's cached menu read (WAS-274).
+        services.AddSingleton<PlatformMenuReadCache>();
+        services.AddScoped<PlatformCommandService>();
+        services.AddScoped<MenuCacheClearingPlatformCommandService>();
+        services.AddScoped<IPlatformCommandService>(sp => sp.GetRequiredService<MenuCacheClearingPlatformCommandService>());
+        services.AddScoped<IPlatformProductPriceCommandService>(sp => sp.GetRequiredService<MenuCacheClearingPlatformCommandService>());
+        services.AddScoped<IPlatformCommandTakeover, PlatformCommandTakeover>();
+        // The menu screen's live read (WAS-274).
+        services.AddScoped<IPlatformMenuQuery, PlatformMenuQuery>();
+        // The branch card's reads (WAS-273): the provider's branch state and the stored request state, never a write.
+        services.AddScoped<IPlatformBranchQuery, PlatformBranchQuery>();
+
+        // Observations of a branch or product and drift (WAS-272): the Worker's branch observation records through it,
+        // and the branch and menu screens may record their reads through it too.
+        services.AddScoped<IPlatformTargetObservationRecorder, PlatformTargetObservationRecorder>();
 
         services.AddScoped<IAuthValidationService, AuthValidationService>();
         services.AddScoped<ITenantLoginRecorder, TenantLoginRecorder>();
         services.AddScoped<ITenantSessionValidator, TenantSessionValidator>();
+        services.AddScoped<ITenantSessionRegistry, TenantSessionRegistry>();
         services.AddScoped<IPasswordPolicy, DefaultPasswordPolicy>();
         services.AddScoped<ITenantPasswordResetService, TenantPasswordResetService>();
         services.AddScoped<ITenantUserRoleService, TenantUserRoleService>();
+        services.AddScoped<ITenantOwnAccountService, TenantOwnAccountService>();
         services.AddScoped<ICentralAdminAuthService, CentralAdminAuthService>();
         services.AddScoped<ICentralAdminSessionValidator, CentralAdminSessionValidator>();
         services.AddScoped<ICentralAdminTenantService, CentralAdminTenantService>();
@@ -132,6 +129,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<ICentralAdminPendingRegistrationService, CentralAdminPendingRegistrationService>();
         services.AddScoped<ITenantDatabaseProvisioningOperations, SqlServerTenantDatabaseProvisioningOperations>();
         services.AddScoped<IPendingRegistrationProvisioningService, PendingRegistrationProvisioningService>();
+        services.AddScoped<IOrderReportService, OrderReportService>();
         services.AddScoped<IDashboardService, DashboardService>();
         services.AddScoped<ITenantSetupStatusService, TenantSetupStatusService>();
         services.AddScoped<IUserProductTourService, UserProductTourService>();
@@ -151,6 +149,8 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IPlatformConnectionService, PlatformConnectionService>();
         services.AddScoped<IBranchService, BranchService>();
         services.AddScoped<IUserNotificationSettingsService, UserNotificationSettingsService>();
+        services.AddScoped<IUserOrderActionPreferenceService, UserOrderActionPreferenceService>();
+        services.AddScoped<IUserEmailLanguageService, UserEmailLanguageService>();
         services.AddScoped<IPrintBridgeAuthService, PrintBridgeAuthService>();
         services.AddScoped<IPrintBridgeJobService, PrintBridgeJobService>();
         services.AddScoped<IPrintBridgeActivePrintJobChecker, PrintBridgeActivePrintJobChecker>();

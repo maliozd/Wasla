@@ -1,9 +1,8 @@
-﻿using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging;
+﻿using Microsoft.Extensions.Logging;
 using Wasla.PrintBridge.Configuration;
+using Wasla.PrintBridge.Hosting;
 using Wasla.PrintBridge.Localization;
 using Wasla.PrintBridge.Models;
-using Wasla.PrintBridge.Options;
 using Wasla.PrintBridge.Services;
 using Wasla.PrintBridge.Setup;
 using Wasla.PrintBridge.WebShell;
@@ -14,13 +13,18 @@ namespace Wasla.PrintBridge.UI;
 /// The tray application. Its one window is the WebView2 app (<see cref="PrintBridgeShellForm"/>): tray Open,
 /// double-click, Print history, Settings, setup links and a first run without a usable connection all open it. When
 /// the WebView2 Runtime is missing, too old or fails to start, the tray shows <see cref="WebView2RuntimeNotice"/>
-/// instead; the tray and the engine keep running, so receipts still print.
+/// instead; the tray keeps running.
+/// <para>
+/// WAS-61: the engine runs in the Print Bridge service. The tray is a client of it (<see cref="IPrintBridgeEngine"/>):
+/// closing, exiting, crashing or restarting the app never stops printing or acknowledgement. Only the explicit Stop in
+/// the app stops printing.
+/// </para>
 /// </summary>
 public sealed class TrayApplicationContext : ApplicationContext
 {
-    private readonly ServiceProvider _services;
+    private readonly PrintBridgeUiServices _services;
 
-    private readonly PrintBridgeRuntime _runtime;
+    private readonly IPrintBridgeEngine _engine;
 
     private readonly PrintBridgeLocalizer _localizer;
 
@@ -28,9 +32,11 @@ public sealed class TrayApplicationContext : ApplicationContext
 
     private readonly NotifyIcon _trayIcon;
 
-    private readonly PrintBridgeAutoSetupCoordinator _autoSetup;
-
+    /// <summary>1 while this app applies a setup link; the service refuses a second one meanwhile.</summary>
     private int _autoSetupRunning;
+
+    /// <summary>Set once the first state from the service decided whether the first-run window opens.</summary>
+    private bool _firstStateHandled;
 
     private readonly ContextMenuStrip _trayMenu;
 
@@ -48,7 +54,10 @@ public sealed class TrayApplicationContext : ApplicationContext
 
     private readonly IWebView2RuntimeProbe _webViewRuntimeProbe;
 
-    private readonly IPrinterCatalog _printerCatalog = new WindowsPrinterCatalog();
+    /// <summary>The setup that installed Print Bridge, whose repair installs the WebView2 Runtime (WAS-62); may be none.</summary>
+    private readonly IPrintBridgeInstalledSetup _installedSetup;
+
+    private readonly IPrinterCatalog _printerCatalog;
 
     /// <summary>Cancelled on Exit, so a connection change still in progress is abandoned instead of half-applied.</summary>
     private readonly CancellationTokenSource _lifetime = new();
@@ -78,21 +87,34 @@ public sealed class TrayApplicationContext : ApplicationContext
 
     private WebView2RuntimeNotice? _runtimeNotice;
 
-    public TrayApplicationContext(ServiceProvider services)
-        : this(services, new WebView2RuntimeProbe())
+    public TrayApplicationContext(PrintBridgeUiServices services)
+        : this(
+            services,
+            new WebView2RuntimeProbe(),
+            new PrintBridgeInstalledSetup(services.Loggers.CreateLogger("Wasla.PrintBridge.Setup")))
     {
     }
 
-    /// <summary>For tests: a runtime probe that can report the WebView2 Runtime as missing.</summary>
-    internal TrayApplicationContext(ServiceProvider services, IWebView2RuntimeProbe webViewRuntimeProbe)
+    /// <summary>For tests: a runtime probe that can report the WebView2 Runtime as missing; no installed setup.</summary>
+    internal TrayApplicationContext(PrintBridgeUiServices services, IWebView2RuntimeProbe webViewRuntimeProbe)
+        : this(services, webViewRuntimeProbe, PrintBridgeInstalledSetup.None)
+    {
+    }
+
+    /// <summary>For tests: a runtime probe and the installed setup the runtime notice repairs with.</summary>
+    internal TrayApplicationContext(
+        PrintBridgeUiServices services,
+        IWebView2RuntimeProbe webViewRuntimeProbe,
+        IPrintBridgeInstalledSetup installedSetup)
     {
         _services = services;
         _webViewRuntimeProbe = webViewRuntimeProbe;
-        _runtime = services.GetRequiredService<PrintBridgeRuntime>();
-        _localizer = services.GetRequiredService<PrintBridgeLocalizer>();
-        _cultureService = services.GetRequiredService<PrintBridgeCultureService>();
-        _autoSetup = services.GetRequiredService<PrintBridgeAutoSetupCoordinator>();
-        _logger = services.GetRequiredService<ILoggerFactory>().CreateLogger("Wasla.PrintBridge.Tray");
+        _installedSetup = installedSetup;
+        _engine = services.Engine;
+        _localizer = services.Localizer;
+        _cultureService = services.Culture;
+        _printerCatalog = new EnginePrinterCatalog(_engine);
+        _logger = services.Loggers.CreateLogger("Wasla.PrintBridge.Tray");
 
         // The menu is the first control created here; creating it installs the Windows Forms context on this thread,
         // the UI thread.
@@ -126,17 +148,16 @@ public sealed class TrayApplicationContext : ApplicationContext
         };
         _trayIcon.DoubleClick += (_, _) => ShowPrimaryWindow();
 
-        _runtime.StatusChanged += OnRuntimeStatusChanged;
+        _engine.StatusChanged += OnRuntimeStatusChanged;
+        _engine.BackgroundSetupCompleted += OnBackgroundSetupCompleted;
         _cultureService.CultureChanged += OnCultureChanged;
         ApplyTrayLocalization();
         UpdateTrayMenu();
 
-        TryAutoStartPolling();
-
-        // First run (or a connection that was reset): open the app, whose next step is connecting. A configured
-        // installation starts in the tray only. Queued, so it runs once the message loop does.
-        if (!HasConnectionSettings())
-            _uiContext.Post(_ => ShowPrimaryWindow(), null);
+        // The service starts printing on its own and finishes a pending move (WAS-91); the app only shows the result.
+        // First run (or a connection that was reset): once the service's first state shows that no connection is saved,
+        // the app window opens on Overview, whose next step is connecting. Queued, so it runs once the message loop does.
+        _uiContext.Post(_ => HandleFirstState(), null);
     }
 
     private void ApplyTrayLocalization()
@@ -149,31 +170,32 @@ public sealed class TrayApplicationContext : ApplicationContext
         _trayMenu.RightToLeft = _cultureService.IsRightToLeft ? RightToLeft.Yes : RightToLeft.No;
     }
 
-    private void TryAutoStartPolling()
+    /// <summary>
+    /// Once, on the UI thread, when the service's state is known: opens the app window when no connection is saved. While
+    /// the service cannot be reached the decision waits; the tray shows that the service is unavailable.
+    /// </summary>
+    private void HandleFirstState()
     {
-        var holder = _services.GetRequiredService<PrintBridgeSettingsHolder>();
-        var (connection, bridge, _) = holder.Snapshot();
-        if (!PrintBridgeSettingsValidator.TryValidate(connection, bridge, out _))
+        if (_firstStateHandled || IsShuttingDown)
             return;
 
-        try
-        {
-            _runtime.Start();
-        }
-        catch
-        {
-        }
+        if (_engine.GetStatus().LastIssue is { IsServiceIssue: true })
+            return;
+
+        _firstStateHandled = true;
+        if (!_engine.Settings.HasSavedToken)
+            ShowPrimaryWindow();
     }
 
-    /// <summary>
-    /// True when a server URL and a device token are saved and pass the local checks; whether the server accepts the
-    /// token is decided by the engine. Checked on a copy, because the validator normalizes what it checks.
-    /// </summary>
-    private bool HasConnectionSettings()
+    /// <summary>The language saved in the service is the app's language; a change made in another app follows here.</summary>
+    private void ApplySavedLanguage()
     {
-        var (saved, _, _) = _services.GetRequiredService<PrintBridgeSettingsHolder>().Snapshot();
-        var copy = new WaslaOptions { ServerUrl = saved.ServerUrl, AgentToken = saved.AgentToken };
-        return PrintBridgeSettingsValidator.TryValidateConnectionSettings(copy, out _);
+        var saved = _engine.Settings.Ui.Language;
+        if (SupportedCultures.IsExactSupportedName(saved)
+            && !string.Equals(saved, _cultureService.CurrentCulture.Name, StringComparison.OrdinalIgnoreCase))
+        {
+            _cultureService.Initialize(saved);
+        }
     }
 
     /// <summary>Tray "Open", double-click and the first run.</summary>
@@ -225,22 +247,22 @@ public sealed class TrayApplicationContext : ApplicationContext
         if (_shellForm is { IsDisposed: false })
             return _shellForm;
 
-        var store = _services.GetRequiredService<PrintBridgeSettingsStore>();
-        var holder = _services.GetRequiredService<PrintBridgeSettingsHolder>();
-        var loggers = _services.GetRequiredService<ILoggerFactory>();
+        var loggers = _services.Loggers;
         var logger = loggers.CreateLogger("Wasla.PrintBridge.Shell");
         _shellForm = new PrintBridgeShellForm(
-            _runtime,
-            holder,
+            _engine,
+            _engine.Settings,
             _printerCatalog,
-            new ShellPrinterSettings(store, holder),
-            new ShellOperationalSettings(store, holder),
-            new ShellConnectionSetup(_runtime, holder, _localizer, logger, _lifetime.Token),
+            new EnginePrinterSettings(_engine),
+            new EngineOperationalSettings(_engine),
+            new ShellConnectionSetup(_engine, _engine.Settings, _localizer, logger, _lifetime.Token),
             _localizer,
             _cultureService,
-            new PrintBridgeLanguageService(store, holder, _cultureService, loggers.CreateLogger<PrintBridgeLanguageService>()),
+            new PrintBridgeLanguageService(_engine, _cultureService, loggers.CreateLogger<PrintBridgeLanguageService>()),
             _webViewRuntimeProbe.Probe().Version,
-            logger);
+            logger,
+            // WAS-63: the service client reports the update state; an engine without one shows updates as unavailable.
+            _engine as Wasla.PrintBridge.Updates.IPrintBridgeUpdates ?? ShellUpdates.None);
         _shellForm.ShellUnavailable += OnShellUnavailable;
         ShellFormCreatedForTests?.Invoke(_shellForm);
         return _shellForm;
@@ -271,12 +293,18 @@ public sealed class TrayApplicationContext : ApplicationContext
 
         if (_runtimeNotice is not { IsDisposed: false } notice)
         {
+            // Installed by the setup: its repair installs the runtime. Otherwise (a development or support copy) the text
+            // says to run the setup.
+            var canRepair = _installedSetup.CanRepair;
             notice = new WebView2RuntimeNotice(
                 _localizer["RuntimeNotice.Title"],
-                _localizer["RuntimeNotice.Message"],
+                _localizer[canRepair ? "RuntimeNotice.MessageRepair" : "RuntimeNotice.Message"],
                 _localizer["RuntimeNotice.Close"],
                 _cultureService.IsRightToLeft,
-                ShellWindowTheme.IsWindowsAppDarkModeEnabled());
+                ShellWindowTheme.IsWindowsAppDarkModeEnabled(),
+                canRepair
+                    ? (_localizer["RuntimeNotice.Repair"], _installedSetup.StartRepair, _localizer["RuntimeNotice.RepairFailed"])
+                    : null);
             notice.FormClosed += OnRuntimeNoticeClosed;
             _runtimeNotice = notice;
             RuntimeNoticeCreatedForTests?.Invoke(notice);
@@ -307,7 +335,7 @@ public sealed class TrayApplicationContext : ApplicationContext
         try
         {
             using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(30));
-            await _runtime.TestPrinterAsync(cts.Token).ConfigureAwait(true);
+            await _engine.TestPrinterAsync(cts.Token).ConfigureAwait(true);
             MessageBox.Show(
                 _localizer["Message.TestPrintSent"],
                 PrintBridgePaths.ProductDisplayName,
@@ -325,6 +353,32 @@ public sealed class TrayApplicationContext : ApplicationContext
     }
 
     private void OnRuntimeStatusChanged(object? sender, EventArgs e) => UpdateTrayMenu();
+
+    /// <summary>
+    /// A move confirmed earlier was finished by the service in the background (WAS-91): shown in the app window when it is
+    /// open, never as an unprompted message box.
+    /// </summary>
+    private void OnBackgroundSetupCompleted(object? sender, PrintBridgeAutoSetupOutcome outcome)
+    {
+        if (IsShuttingDown)
+            return;
+
+        try
+        {
+            _uiContext.Post(_ =>
+            {
+                if (IsShuttingDown || outcome == PrintBridgeAutoSetupOutcome.ChangePending)
+                    return;
+
+                UpdateTrayMenu();
+                if (_shellForm is { IsDisposed: false, Visible: true } shell)
+                    ReportAutoSetupOutcome(shell, outcome);
+            }, null);
+        }
+        catch (InvalidOperationException) when (IsShuttingDown)
+        {
+        }
+    }
 
     private void OnCultureChanged(object? sender, EventArgs e) => UpdateTrayMenu();
 
@@ -362,9 +416,14 @@ public sealed class TrayApplicationContext : ApplicationContext
             return;
         }
 
+        ApplySavedLanguage();
         ApplyTrayLocalization();
+        // The first-run window opens from the message loop, never inside the update that learned the state (which can
+        // run in the constructor).
+        if (!_firstStateHandled)
+            _uiContext.Post(_ => HandleFirstState(), null);
 
-        var status = _runtime.GetStatus();
+        var status = _engine.GetStatus();
         _connectionMenuItem.Text = _localizer.GetTrayConnectionLabel(status);
         _trayIcon.Text = _localizer.GetTrayTooltip(
             status.TrayIconState,
@@ -387,7 +446,8 @@ public sealed class TrayApplicationContext : ApplicationContext
         if (ex is LocalizedApplicationException localized)
             return _localizer.GetString(localized.ResourceKey, localized.Args);
 
-        return ex.Message;
+        // Never exception text (it can be technical or come from elsewhere).
+        return _localizer["Shell.Op.Failed"];
     }
 
     /// <summary>
@@ -430,40 +490,17 @@ public sealed class TrayApplicationContext : ApplicationContext
 
         try
         {
-            if (!PrintBridgeProtocolUri.TryParseSetup(uri, out var request, out _))
-            {
-                ReportSetupResult(shell, ShellOperationOutcome.Failed, _localizer["Auto.InvalidLink"], MessageBoxIcon.Warning);
-                return;
-            }
-
-            using var cts = CancellationTokenSource.CreateLinkedTokenSource(_lifetime.Token);
-            cts.CancelAfter(TimeSpan.FromSeconds(60));
-            var outcome = await _autoSetup.ApplyAsync(request!, cts.Token).ConfigureAwait(true);
+            // The service decides whether the link is trusted, applies it, verifies a saved connection and resumes
+            // printing (WAS-61). A move to another restaurant asks this app's user, here, through the confirmation.
+            var outcome = await _engine.ApplySetupLinkAsync(uri, ConfirmConnectionTransferAsync, _lifetime.Token).ConfigureAwait(true);
             if (IsShuttingDown)
                 return;
 
-            var result = DescribeAutoSetupOutcome(outcome);
-
-            UpdateTrayMenu();
-
-            // A refused link changed nothing, so the saved connection is neither reloaded nor re-verified.
-            if (result.Saved && !IsShuttingDown)
-            {
-                // Verify the saved connection and resume listening.
-                using var verify = CancellationTokenSource.CreateLinkedTokenSource(_lifetime.Token);
-                verify.CancelAfter(TimeSpan.FromSeconds(30));
-                await _runtime.VerifyAndResumeAsync(verify.Token).ConfigureAwait(true);
-            }
-
-            if (_lifetime.IsCancellationRequested)
-                return;
-
-            ReportSetupResult(
-                shell,
-                result.Connected ? ShellOperationOutcome.Succeeded : ShellOperationOutcome.Failed,
-                _localizer[result.MessageKey],
-                result.Icon,
-                outcome == PrintBridgeAutoSetupOutcome.ConnectedPrinterMissing ? "printer" : null);
+            ReportAutoSetupOutcome(shell, outcome);
+        }
+        catch (PrintBridgeEngineBusyException)
+        {
+            // Another setup link or a pending move is being applied; as before, this link is not queued.
         }
         catch (Exception ex)
         {
@@ -481,6 +518,91 @@ public sealed class TrayApplicationContext : ApplicationContext
             Interlocked.Exchange(ref _autoSetupRunning, 0);
         }
     }
+
+    /// <summary>Updates the tray and shows the result; the service already verified a saved connection.</summary>
+    private void ReportAutoSetupOutcome(PrintBridgeShellForm? shell, PrintBridgeAutoSetupOutcome outcome)
+    {
+        var result = DescribeAutoSetupOutcome(outcome);
+
+        UpdateTrayMenu();
+        if (_lifetime.IsCancellationRequested)
+            return;
+
+        ReportSetupResult(
+            shell,
+            result.Connected
+                ? ShellOperationOutcome.Succeeded
+                : outcome == PrintBridgeAutoSetupOutcome.Cancelled ? ShellOperationOutcome.Cancelled : ShellOperationOutcome.Failed,
+            _localizer[result.MessageKey],
+            result.Icon,
+            outcome == PrintBridgeAutoSetupOutcome.ConnectedPrinterMissing ? "printer" : null);
+    }
+
+    /// <summary>
+    /// The native confirmation before a setup link moves Print Bridge to another restaurant (WAS-91). Shown on the UI
+    /// thread, in the app window when it is open, otherwise on its own; exiting the app closes it as cancelled.
+    /// </summary>
+    private Task<bool> ConfirmConnectionTransferAsync(
+        PrintBridgeConnectionTransferConsentRequest request,
+        CancellationToken ct)
+    {
+        var completion = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        if (IsShuttingDown)
+        {
+            completion.SetResult(false);
+            return completion.Task;
+        }
+
+        try
+        {
+            _uiContext.Post(_ => _ = AskAsync(), null);
+        }
+        catch (InvalidOperationException)
+        {
+            completion.TrySetResult(false);
+        }
+
+        return completion.Task;
+
+        async Task AskAsync()
+        {
+            try
+            {
+                if (IsShuttingDown || ct.IsCancellationRequested)
+                {
+                    completion.TrySetResult(false);
+                    return;
+                }
+
+                bool approved;
+                if (_shellForm is { IsDisposed: false } shell)
+                {
+                    approved = await shell.ConfirmConnectionTransferAsync(request).ConfigureAwait(true);
+                }
+                else
+                {
+                    using var dialog = ShellConfirmDialog.ForConnectionTransfer(
+                        request,
+                        _localizer,
+                        _cultureService.IsRightToLeft,
+                        ShellWindowTheme.IsWindowsAppDarkModeEnabled());
+                    ConnectionTransferDialogCreatedForTests?.Invoke(dialog);
+                    using var close = _lifetime.Token.Register(() => _uiContext.Post(_ => dialog.Close(), null));
+                    approved = dialog.ShowDialog(_runtimeNotice is { IsDisposed: false } notice ? notice : null) == DialogResult.OK;
+                }
+
+                completion.TrySetResult(approved && !IsShuttingDown);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "The connection change confirmation could not be shown; nothing was changed.");
+                completion.TrySetResult(false);
+            }
+        }
+    }
+
+    /// <summary>For tests: runs once for a connection-change confirmation shown without the app window, before it is shown.</summary>
+    internal Action<ShellConfirmDialog>? ConnectionTransferDialogCreatedForTests { get; set; }
 
     /// <summary>How a setup-link outcome is shown, and whether a connection was saved.</summary>
     internal readonly record struct AutoSetupResultView(string MessageKey, MessageBoxIcon Icon, bool Saved, bool Connected);
@@ -502,6 +624,21 @@ public sealed class TrayApplicationContext : ApplicationContext
                 new("Auto.InvalidOrExpired", MessageBoxIcon.Warning, Saved: false, Connected: false),
             PrintBridgeAutoSetupOutcome.PrintingInProgress =>
                 new("Auto.PrintingInProgress", MessageBoxIcon.Warning, Saved: false, Connected: false),
+            PrintBridgeAutoSetupOutcome.Cancelled =>
+                new("Auto.Cancelled", MessageBoxIcon.Information, Saved: false, Connected: false),
+            PrintBridgeAutoSetupOutcome.CurrentConnectionUnverified =>
+                new("Auto.CurrentConnectionUnverified", MessageBoxIcon.Warning, Saved: false, Connected: false),
+            PrintBridgeAutoSetupOutcome.InstallationConflict =>
+                new("Auto.InstallationConflict", MessageBoxIcon.Warning, Saved: false, Connected: false),
+            PrintBridgeAutoSetupOutcome.ChangePending =>
+                new("Auto.ChangePending", MessageBoxIcon.Warning, Saved: false, Connected: false),
+            PrintBridgeAutoSetupOutcome.DestinationDeviceDisabled =>
+                new("Auto.DestinationDeviceDisabled", MessageBoxIcon.Warning, Saved: false, Connected: false),
+            // An earlier approved move was saved first: connected (to that restaurant), the new link not applied.
+            PrintBridgeAutoSetupOutcome.PreviousChangeCompleted =>
+                new("Auto.PreviousChangeCompleted", MessageBoxIcon.Information, Saved: true, Connected: true),
+            PrintBridgeAutoSetupOutcome.InvalidLink =>
+                new("Auto.InvalidLink", MessageBoxIcon.Warning, Saved: false, Connected: false),
             _ => new("Auto.Failed", MessageBoxIcon.Warning, Saved: false, Connected: false)
         };
 
@@ -552,7 +689,7 @@ public sealed class TrayApplicationContext : ApplicationContext
 
     internal Task ExitForTests() => ExitAsync();
 
-    internal PrintBridgeRuntime RuntimeForTests => _runtime;
+    internal IPrintBridgeEngine EngineForTests => _engine;
 
     /// <summary>For tests: the shutdown steps in the order they ran.</summary>
     internal IReadOnlyList<string> ShutdownStepsForTests
@@ -570,7 +707,8 @@ public sealed class TrayApplicationContext : ApplicationContext
     private bool IsShuttingDown => Volatile.Read(ref _shutdownRequested) != 0;
 
     /// <summary>
-    /// Exits the application (tray Exit). The first request enters the shutting-down state at once, so no window,
+    /// Closes the app (tray "Close app"; WAS-61: printing continues in the service). The first request enters the
+    /// shutting-down state at once, so no window,
     /// setup link, tray update or printer test starts from then on, and queues the one shutdown sequence on the UI
     /// thread. Queued rather than run inside the caller (for example the Exit item's own click), so nothing the sequence
     /// disposes is still in use further up the stack. Every later or concurrent request, from any thread, returns the
@@ -581,7 +719,7 @@ public sealed class TrayApplicationContext : ApplicationContext
         if (Interlocked.CompareExchange(ref _shutdownRequested, 1, 0) != 0)
             return _shutdownCompleted.Task;
 
-        _logger.LogInformation("Print Bridge exit requested.");
+        _logger.LogInformation("Print Bridge app close requested.");
         _uiContext.Post(_ => _ = RunShutdownAsync(), null);
         return _shutdownCompleted.Task;
     }
@@ -603,17 +741,16 @@ public sealed class TrayApplicationContext : ApplicationContext
     }
 
     /// <summary>
-    /// The one shutdown sequence (WAS-59), on the UI thread. Engine first, then what shows the engine, then the services:
+    /// The one shutdown sequence (WAS-59), on the UI thread. WAS-61: the engine is the service's and keeps printing; closing
+    /// the app never stops it.
     /// <list type="number">
-    /// <item>Nothing new starts: a connection change or setup link still running is abandoned before it writes anything,
-    /// the tray stops following the engine, and the icon and windows disappear at once. A tray update queued earlier
-    /// finds the shutting-down state and does nothing.</item>
-    /// <item>The engine stops, awaited so the UI thread is never blocked. A claimed job is not cancelled: Stop waits for it
-    /// up to its limit (<see cref="PrintBridgeRuntime.StopAsync"/>, WAS-56); a job that takes longer finishes in the
-    /// background only while the process still runs.</item>
+    /// <item>Nothing new starts: a move confirmation still open is closed as a refusal, a setup link or connection change
+    /// not yet sent to the service is abandoned, the tray stops following the engine, and the icon and windows disappear at
+    /// once. A command already sent finishes in the service. A tray update queued earlier finds the shutting-down state
+    /// and does nothing.</item>
     /// <item>The app window (WebView2), the runtime notice and the tray icon are disposed; nothing raises events for them
     /// any more.</item>
-    /// <item>The services are disposed and the message loop ends, so the process exits.</item>
+    /// <item>The connection to the service is closed and the message loop ends, so the process exits.</item>
     /// </list>
     /// </summary>
     private async Task ShutdownAsync()
@@ -622,25 +759,20 @@ public sealed class TrayApplicationContext : ApplicationContext
         try
         {
             _lifetime.Cancel();
-            _runtime.StatusChanged -= OnRuntimeStatusChanged;
+            _engine.StatusChanged -= OnRuntimeStatusChanged;
+            _engine.BackgroundSetupCompleted -= OnBackgroundSetupCompleted;
             _cultureService.CultureChanged -= OnCultureChanged;
             _trayIcon.Visible = false;
             _shellForm?.Hide();
             _runtimeNotice?.Hide();
-
-            await _runtime.StopAsync().ConfigureAwait(true);
-            RecordShutdownStep("runtime-stopped");
+            RecordShutdownStep("ui-hidden");
 
             DisposeShellWindow();
             DisposeRuntimeNotice();
             DisposeTrayIcon();
 
-            // An operation that was already running when Exit began could have started listening again meanwhile; with
-            // every window gone nothing can any more. Normally this returns at once.
-            await _runtime.StopAsync().ConfigureAwait(true);
-
-            _logger.LogInformation("Print Bridge shutdown complete; the application exits.");
-            _services.Dispose();
+            _logger.LogInformation("Print Bridge app closed; printing continues in the Print Bridge service.");
+            await _services.DisposeAsync().ConfigureAwait(true);
             RecordShutdownStep("services-disposed");
         }
         finally

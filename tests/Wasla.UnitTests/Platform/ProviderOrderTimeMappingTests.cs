@@ -2,13 +2,14 @@ using System.Net;
 using System.Text;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
-using Wasla.Application.Platform.Dtos;
-using Wasla.Domain.Entities.Customer;
+using Wasla.Integrations.Platform.Dtos;
+using Wasla.Domain.Entities.TenantDb;
 using Wasla.Domain.Enums;
 using Wasla.Infrastructure.Platform.Mapping;
-using Wasla.Infrastructure.Platform.Mock;
-using Wasla.Infrastructure.Platform.TrendyolGo;
-using Wasla.Infrastructure.Platform.Yemeksepeti;
+using Wasla.Integrations.Platform.Mock;
+using Wasla.Integrations.Platform.TrendyolGo;
+using Wasla.Integrations.Platform.Yemeksepeti;
+using Wasla.Integrations.Platform;
 
 namespace Wasla.UnitTests.Platform;
 
@@ -43,41 +44,13 @@ public sealed class ProviderOrderTimeMappingTests
         Assert.Null(order.ModifiedAtUtc);
     }
 
-    [Theory]
-    [InlineData("1792172400000", "2026-10-16T17:40:00Z")]
-    [InlineData("2026-10-16T20:40:00+03:00", "2026-10-16T17:40:00Z")]
-    [InlineData("2026-10-16T17:40:00Z", "2026-10-16T17:40:00Z")]
-    // The hour that repeats when Central European summer time ends: an offset fixes the instant whatever the server zone.
-    [InlineData("2026-10-25T02:30:00+02:00", "2026-10-25T00:30:00Z")]
-    [InlineData("2026-10-25T02:30:00+01:00", "2026-10-25T01:30:00Z")]
-    public void Yemeksepeti_ReadsInstantsOnly(string raw, string expectedUtc)
-    {
-        var parsed = YemeksepetiFoodPlatformClient.TryParseDateTime(raw);
-
-        Assert.Equal(DateTime.Parse(expectedUtc, null, System.Globalization.DateTimeStyles.AdjustToUniversal), parsed);
-        Assert.Equal(DateTimeKind.Utc, parsed!.Value.Kind);
-    }
-
-    [Theory]
-    [InlineData(null)]
-    [InlineData("")]
-    [InlineData("   ")]
-    [InlineData("0")]
-    [InlineData("not a date")]
-    // No offset: reading it in the server's zone would shift it, so it is not taken as an instant.
-    [InlineData("2026-10-16 20:40:00")]
-    public void Yemeksepeti_MissingOrAmbiguousDates_StayNull_NeverTheServerClock(string? raw)
-    {
-        Assert.Null(YemeksepetiFoodPlatformClient.TryParseDateTime(raw));
-    }
-
     [Fact]
     public void MockOrders_NewOrdersWerePlacedMomentsAgo_UpdatesSendNoCreationTime()
     {
         var connection = new PlatformConnection { Platform = FoodPlatform.TrendyolYemek, StoreId = "mock-store" };
         var before = DateTime.UtcNow;
 
-        var orders = MockOrders.CreateOrders(FoodPlatform.TrendyolYemek, connection, 60, new Random(125));
+        var orders = MockOrders.CreateOrders(ProviderPlatform.TrendyolYemek, connection.AsProviderContext(), 60, new Random(125));
 
         Assert.Contains(orders, o => o.OrderedAtUtc is not null);
         foreach (var order in orders.Where(o => o.OrderedAtUtc is not null))
@@ -107,10 +80,8 @@ public sealed class ProviderOrderTimeMappingTests
             {
                 BaseAddress = new Uri("https://trendyol.example/")
             },
-            new PassthroughSecrets(),
-            new DefaultOrderStatusMapper(NullLogger<DefaultOrderStatusMapper>.Instance),
             Options.Create(new TrendyolGoOptions { AgentName = "Wasla", BaseUrl = "https://trendyol.example/" }),
-                        Options.Create(new Wasla.Infrastructure.Platform.TrendyolGo.Webhooks.TrendyolGoMealWebhookPilotOptions()),
+                        new TrendyolGoDeploymentApiRouter(),
             NullLogger<TrendyolGoFoodPlatformClient>.Instance,
             new LimiterClock().Limiter(),
             TimeProvider.System);
@@ -125,6 +96,6 @@ public sealed class ProviderOrderTimeMappingTests
             EncryptedApiSecret = "fake-secret"
         };
         var end = new DateTime(2026, 10, 16, 19, 0, 0, DateTimeKind.Utc);
-        return await client.FetchOrdersAsync(connection, new OrderFetchWindow(end.AddHours(-1), end), TestContext.Current.CancellationToken);
+        return await client.FetchOrdersAsync(connection.AsProviderContext(), new OrderFetchWindow(end.AddHours(-1), end), TestContext.Current.CancellationToken);
     }
 }

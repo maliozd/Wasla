@@ -16,6 +16,12 @@
     receiptPrintCopyCount: 1
   };
 
+  // Saves started on this page. A read that began before a save can answer after it with the older values.
+  let savesStarted = 0;
+  // Whether the page has the saved settings yet, from a read or a save. Until then cachedSettings holds this script's
+  // defaults, and a page sends values for settings it has no control for (Order settings: receipt timing and copies).
+  let serverAnswered = false;
+
   function getToken() {
     const f = document.getElementById("orderSettingsForm");
     if (!f) return null;
@@ -56,22 +62,26 @@
     });
   }
 
+  function toSettings(settings) {
+    const timing = resolveTimingFromSettings(settings);
+    return {
+      autoApproveNewOrders: !!settings.autoApproveNewOrders,
+      autoPrintReceiptOnAutoApprove: timing === TIMING_ON_ACCEPTED,
+      receiptCreationTiming: timing,
+      receiptPrintCopyCount: settings.receiptPrintCopyCount || 1
+    };
+  }
+
   function setUi(settings) {
     const autoApproveToggle = document.getElementById("autoApproveToggle");
     const autoApproveBadge = document.getElementById("autoApproveStatusBadge");
     const copyCountSelect = document.getElementById("receiptPrintCopyCountSelect");
 
-    const autoApproveEnabled = !!settings.autoApproveNewOrders;
-    const timing = resolveTimingFromSettings(settings);
-    const autoPrintEnabled = timing === TIMING_ON_ACCEPTED;
-    const copyCount = settings.receiptPrintCopyCount || 1;
-
-    cachedSettings = {
-      autoApproveNewOrders: autoApproveEnabled,
-      autoPrintReceiptOnAutoApprove: autoPrintEnabled,
-      receiptCreationTiming: timing,
-      receiptPrintCopyCount: copyCount
-    };
+    cachedSettings = toSettings(settings);
+    const autoApproveEnabled = cachedSettings.autoApproveNewOrders;
+    const timing = cachedSettings.receiptCreationTiming;
+    const autoPrintEnabled = cachedSettings.autoPrintReceiptOnAutoApprove;
+    const copyCount = cachedSettings.receiptPrintCopyCount;
 
     if (autoApproveToggle) autoApproveToggle.checked = autoApproveEnabled;
     if (document.getElementById("receiptCreationTimingGroup")) {
@@ -87,6 +97,13 @@
       autoApproveBadge.classList.add(autoApproveEnabled ? "text-bg-success" : "text-bg-secondary");
     }
 
+    // Order settings only reports the receipt choice; it is changed in Receipt and printer settings (WAS-301).
+    const receiptCurrent = document.getElementById("autoReceiptCurrent");
+    if (receiptCurrent) {
+      const label = O.getMessage(autoPrintEnabled ? "receiptTimingOnAccepted" : "receiptTimingManual");
+      receiptCurrent.textContent = String(O.getMessage("autoReceiptCurrent") || "{0}").replace("{0}", label);
+    }
+
     // The controls show the saved configuration. Whether it operates yet is the server's answer ("effective"):
     // PendingSetup while the restaurant is still in setup. Only a server response carries it.
     if (settings.effective) {
@@ -100,34 +117,47 @@
     if (note) note.hidden = !pending;
   }
 
-  function readUi() {
+  // The values of the controls this page has; a setting without a control on the page is left out.
+  function readControls() {
     const autoApproveToggle = document.getElementById("autoApproveToggle");
     const copyCountSelect = document.getElementById("receiptPrintCopyCountSelect");
     const timingRadio = getSelectedTimingRadio();
 
-    const next = {
-      autoApproveNewOrders: cachedSettings.autoApproveNewOrders,
-      autoPrintReceiptOnAutoApprove: cachedSettings.autoPrintReceiptOnAutoApprove,
-      receiptCreationTiming: cachedSettings.receiptCreationTiming,
-      receiptPrintCopyCount: cachedSettings.receiptPrintCopyCount
-    };
-
-    if (autoApproveToggle) next.autoApproveNewOrders = !!autoApproveToggle.checked;
+    const controls = {};
+    if (autoApproveToggle) controls.autoApproveNewOrders = !!autoApproveToggle.checked;
     if (timingRadio && !timingRadio.disabled) {
-      next.receiptCreationTiming = normalizeTiming(timingRadio.value);
-      next.autoPrintReceiptOnAutoApprove = timingToAutoPrint(next.receiptCreationTiming);
+      controls.receiptCreationTiming = normalizeTiming(timingRadio.value);
+      controls.autoPrintReceiptOnAutoApprove = timingToAutoPrint(controls.receiptCreationTiming);
     }
-    if (copyCountSelect) next.receiptPrintCopyCount = parseInt(copyCountSelect.value, 10) || 1;
+    if (copyCountSelect) controls.receiptPrintCopyCount = parseInt(copyCountSelect.value, 10) || 1;
+    return controls;
+  }
 
-    return next;
+  // Puts the controls back to the given values without touching the rest of the page.
+  function setControls(controls) {
+    const autoApproveToggle = document.getElementById("autoApproveToggle");
+    const copyCountSelect = document.getElementById("receiptPrintCopyCountSelect");
+    if (autoApproveToggle && "autoApproveNewOrders" in controls) autoApproveToggle.checked = controls.autoApproveNewOrders;
+    if ("receiptCreationTiming" in controls && document.getElementById("receiptCreationTimingGroup")) {
+      setTimingRadio(controls.receiptCreationTiming);
+    }
+    if (copyCountSelect && "receiptPrintCopyCount" in controls) copyCountSelect.value = String(controls.receiptPrintCopyCount);
+  }
+
+  async function readSaved() {
+    const url = O.opts.orderSettingsUrl || "/orders/order-settings";
+    const resp = await fetch(url, { headers: { "X-Requested-With": "XMLHttpRequest" } });
+    if (!resp.ok) throw new Error("HTTP " + resp.status);
+    return resp.json();
   }
 
   async function loadCurrent() {
+    const savesBefore = savesStarted;
     try {
-      const url = O.opts.orderSettingsUrl || "/orders/order-settings";
-      const resp = await fetch(url, { headers: { "X-Requested-With": "XMLHttpRequest" } });
-      if (!resp.ok) throw new Error("HTTP " + resp.status);
-      const data = await resp.json();
+      const data = await readSaved();
+      // A save started meanwhile: its own answer is newer, so this read leaves the screen alone.
+      if (savesStarted !== savesBefore) return;
+      serverAnswered = true;
       setUi(data);
     } catch (e) {
       if (O.isDebugEnabled()) O.debugWarn("Order settings loadCurrent failed", e);
@@ -142,9 +172,12 @@
       if (el.value === "OnPreparing") return;
       el.disabled = !!disabled;
     });
-    [autoApproveToggle, copyCountSelect].forEach(function (el) {
-      if (el) el.disabled = !!disabled;
-    });
+    if (copyCountSelect) copyCountSelect.disabled = !!disabled;
+    // The switch stays enabled so it keeps keyboard focus; a change while saving is undone (see bind).
+    if (autoApproveToggle) {
+      if (disabled) autoApproveToggle.setAttribute("aria-busy", "true");
+      else autoApproveToggle.removeAttribute("aria-busy");
+    }
   }
 
   async function update(settings) {
@@ -170,25 +203,65 @@
     }
 
     const data = await resp.json();
+    serverAnswered = true;
     setUi(data);
-    O.showSettingsSaveSuccess();
+  }
+
+  // The result in the changed control's own row when the page has one (Order settings); otherwise the shared toast.
+  function feedback(control, state, toastMessage) {
+    if (O.settingsRowFeedback && O.settingsRowFeedback.show(control, state)) return;
+    if (state === "saved") O.showSettingsSaveSuccess();
+    else if (state === "failed") O.showSettingsSaveError(toastMessage);
   }
 
   function bind() {
     const autoApproveToggle = document.getElementById("autoApproveToggle");
     const copyCountSelect = document.getElementById("receiptPrintCopyCountSelect");
 
-    function onChange() {
-      const previous = Object.assign({}, cachedSettings);
-      const next = readUi();
-      setUi(next);
-      setControlsDisabled(true);
+    let saving = false;
+    // The controls being saved while the saved settings are still unknown.
+    let pendingControls = null;
 
-      update(next).catch(function (e) {
+    function onChange(ev) {
+      const control = ev ? ev.target : null;
+      if (saving) {
+        // One save at a time: the control returns to what is being saved.
+        if (pendingControls) setControls(pendingControls);
+        else setUi(cachedSettings);
+        return;
+      }
+      const controls = readControls();
+      const known = serverAnswered;
+      // Where the screen returns when the save fails: what was saved before, once that is known.
+      let revertTo = known ? Object.assign({}, cachedSettings) : null;
+      if (known) setUi(Object.assign({}, cachedSettings, controls));
+      else pendingControls = controls;
+      saving = true;
+      savesStarted++;
+      setControlsDisabled(true);
+      feedback(control, "saving");
+
+      // Before the saved settings are known, read them first, so the save keeps the settings this page has no control
+      // for instead of sending this script's defaults for them.
+      const ready = known
+        ? Promise.resolve(Object.assign({}, cachedSettings, controls))
+        : readSaved().then(function (data) {
+          serverAnswered = true;
+          revertTo = toSettings(data);
+          return Object.assign({}, revertTo, controls);
+        });
+
+      ready.then(update).then(function () {
+        feedback(control, "saved");
+      }).catch(function (e) {
         if (O.isDebugEnabled()) O.debugWarn("Order settings update failed", e);
-        setUi(previous);
-        O.showSettingsSaveError(e && e.message ? e.message : O.getMessage("orderSettingsUpdateFailed"));
+        if (revertTo) setUi(revertTo);
+        feedback(control, "failed", e && e.message ? e.message : O.getMessage("orderSettingsUpdateFailed"));
+        // The saved settings are still unknown (the page read was set aside for this save): read them again.
+        if (!serverAnswered) loadCurrent();
       }).finally(function () {
+        saving = false;
+        pendingControls = null;
         setControlsDisabled(false);
       });
     }

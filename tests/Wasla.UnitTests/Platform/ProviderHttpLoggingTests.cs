@@ -4,14 +4,17 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Wasla.Application.Abstractions.Platform;
+using Wasla.Integrations.Platform;
 using Wasla.Application.Abstractions.Security;
-using Wasla.Application.Platform.Dtos;
-using Wasla.Domain.Entities.Customer;
+using Wasla.Integrations.Platform.Dtos;
+using Wasla.Domain.Entities.TenantDb;
 using Wasla.Domain.Enums;
 using Wasla.Infrastructure.DependencyInjection;
 using Wasla.Infrastructure.Diagnostics;
-using Wasla.Infrastructure.Platform.TrendyolGo;
-using Wasla.Infrastructure.Platform.Yemeksepeti;
+using Wasla.Integrations.Diagnostics;
+using Wasla.Integrations.Platform.StoreMenu;
+using Wasla.Integrations.Platform.TrendyolGo;
+using Wasla.Integrations.Platform.Yemeksepeti;
 
 namespace Wasla.UnitTests.Platform;
 
@@ -26,8 +29,8 @@ public sealed class ProviderHttpLoggingTests
     private const string TrendyolApiKey = "canary-tgo-api-key-5d1f";
     private const string TrendyolApiSecret = "canary-tgo-api-secret-8c2e";
     private const string ExecutorUser = "canary-executor-3b7a@wasla.test";
-    private const string YemeksepetiClientId = "canary-ys-client-id-4e9b";
-    private const string YemeksepetiClientSecret = "canary-ys-client-secret-1a6c";
+    private const string YemeksepetiUsername = "canary-ys-username-4e9b";
+    private const string YemeksepetiPassword = "canary-ys-password-1a6c";
     private const string YemeksepetiAccessToken = "canary-ys-access-token-7f3d";
     private const string ProviderCookie = "canary-provider-cookie-2c8f";
     private const string ProviderResponseHeader = "canary-provider-response-header-9e1a";
@@ -42,9 +45,9 @@ public sealed class ProviderHttpLoggingTests
         origin.AccessToken = YemeksepetiAccessToken;
         origin.CookieValue = ProviderCookie;
         origin.ResponseHeaders["x-provider-session"] = ProviderResponseHeader;
-        origin.Fail = request => request.Path.Contains("/suppliers/supplier-failing/", StringComparison.Ordinal)
-            ? (500, $$"""{"error":"{{ProviderErrorBody}}","client_secret":"{{YemeksepetiClientSecret}}"}""")
-            : null;
+        origin.AnswerAsMiddleware(request => request.Path.Contains("/suppliers/supplier-failing/", StringComparison.Ordinal)
+            ? (500, $$"""{"error":"{{ProviderErrorBody}}","password":"{{YemeksepetiPassword}}"}""")
+            : null);
         var logs = new CapturingLoggerProvider();
         await using var services = ProductionServicesLoggingAtTrace(origin.BaseAddress, logs);
 
@@ -54,21 +57,24 @@ public sealed class ProviderHttpLoggingTests
             var trendyol = clients.OfType<TrendyolGoFoodPlatformClient>().Single();
             var yemeksepeti = clients.OfType<YemeksepetiFoodPlatformClient>().Single();
 
-            await trendyol.FetchOrdersAsync(Trendyol("supplier-ok"), Window, CancellationToken.None);
-            await trendyol.AcceptOrderAsync(Trendyol("supplier-ok"), "package-1", 15, CancellationToken.None);
+            await trendyol.FetchOrdersAsync(Trendyol("supplier-ok").AsProviderContext(), Window, CancellationToken.None);
+            await trendyol.AcceptOrderAsync(Trendyol("supplier-ok").AsProviderContext(), "package-1", 15, CancellationToken.None);
             await Assert.ThrowsAsync<ProviderRequestException>(() =>
-                trendyol.FetchOrdersAsync(Trendyol("supplier-failing"), Window, CancellationToken.None));
+                trendyol.FetchOrdersAsync(Trendyol("supplier-failing").AsProviderContext(), Window, CancellationToken.None));
 
+            // A login and a status update, then a status update with the cached token.
             var connection = Yemeksepeti();
-            await yemeksepeti.FetchOrdersAsync(connection, Window, CancellationToken.None);
-            await yemeksepeti.FetchOrdersAsync(connection, Window, CancellationToken.None);
+            await yemeksepeti.AcceptOrderAsync(connection.AsProviderContext(), YemeksepetiTestOrders.Order(origin.BaseAddress), preparationMinutes: 0, CancellationToken.None);
+            await yemeksepeti.AcceptOrderAsync(connection.AsProviderContext(), YemeksepetiTestOrders.Order(origin.BaseAddress), preparationMinutes: 0, CancellationToken.None);
         }
 
         // The requests really carried the canaries, and the factory logged their headers at Trace, in each provider's
         // own categories.
         Assert.Contains(origin.Requests, r => r.Header("x-executor-user") == ExecutorUser);
-        Assert.Contains(origin.Requests, r => r.Body.Contains(YemeksepetiClientSecret, StringComparison.Ordinal));
-        Assert.Contains(origin.Requests, r => r.Header("Authorization") == $"Bearer {YemeksepetiAccessToken}");
+        Assert.Contains(origin.Requests, r => r.Path == YemeksepetiTestOrders.LoginPath && r.Body.Contains(YemeksepetiPassword, StringComparison.Ordinal));
+        Assert.Equal(
+            2,
+            origin.Requests.Count(r => r.Path == YemeksepetiTestOrders.StatusPath() && r.Header("Authorization") == $"Bearer {YemeksepetiAccessToken}"));
         var entries = logs.Entries;
         foreach (var name in new[] { TrendyolGoFoodPlatformClient.TrendyolGoHttpClientName, YemeksepetiFoodPlatformClient.YemeksepetiHttpClientName })
         {
@@ -84,8 +90,8 @@ public sealed class ProviderHttpLoggingTests
             TrendyolApiSecret,
             Convert.ToBase64String(Encoding.UTF8.GetBytes($"{TrendyolApiKey}:{TrendyolApiSecret}")),
             ExecutorUser,
-            YemeksepetiClientId,
-            YemeksepetiClientSecret,
+            YemeksepetiUsername,
+            YemeksepetiPassword,
             YemeksepetiAccessToken,
             ProviderCookie,
             ProviderResponseHeader,
@@ -107,6 +113,91 @@ public sealed class ProviderHttpLoggingTests
                                       && e.Message.Contains("StatusCode=500", StringComparison.Ordinal));
     }
 
+    /// <summary>
+    /// WAS-266: the Trendyol GO store and menu request path, from the production Real-mode registration, logs no
+    /// credential, executor, cookie, provider header value or body at Trace, on success, on every classified failure
+    /// (5xx, plain-text 404, 429) and on a read whose body cannot be read.
+    /// </summary>
+    [Fact]
+    public async Task StoreAndMenuLogs_AtTrace_ContainNoCredentialCookieOrBody()
+    {
+        await using var origin = await LoopbackProviderOrigin.StartAsync();
+        origin.CookieValue = ProviderCookie;
+        origin.ResponseHeaders["x-provider-session"] = ProviderResponseHeader;
+        // Failures answer in plain text, as Trendyol GO's 404 for a moved store does; a success sets JSON over it.
+        origin.ResponseHeaders["Content-Type"] = "text/plain; charset=utf-8";
+        origin.Fail = request => request.Path switch
+        {
+            var p when p.Contains("/suppliers/supplier-failing/", StringComparison.Ordinal) =>
+                (500, $$"""{"error":"{{ProviderErrorBody}}","apiSecret":"{{TrendyolApiSecret}}"}"""),
+            var p when p.Contains("/suppliers/supplier-moved/", StringComparison.Ordinal) =>
+                (404, $"store moved {ProviderErrorBody}"),
+            var p when p.Contains("/suppliers/supplier-throttled/", StringComparison.Ordinal) =>
+                (429, ProviderErrorBody),
+            var p when p.Contains("/suppliers/supplier-garbled/", StringComparison.Ordinal) =>
+                (200, $"<html>{ProviderErrorBody}</html>"),
+            _ => null
+        };
+        var logs = new CapturingLoggerProvider();
+        await using var services = ProductionServicesLoggingAtTrace(origin.BaseAddress, logs);
+        var transport = services.GetRequiredService<TrendyolGoStoreMenuTransport>();
+
+        static string Stores(string supplier) => $"/integrator/store/meal/suppliers/{supplier}/stores?page=0&size=50";
+        static string StoreStatus(string supplier) => $"/integrator/store/meal/suppliers/{supplier}/stores/store-1/status";
+        static string Menu(string supplier) => $"/integrator/product/meal/suppliers/{supplier}/stores/store-1/products";
+        static string ProductStatus(string supplier) => $"/integrator/product/meal/suppliers/{supplier}/stores/store-1/products/p-1/status";
+        var closed = new { status = "CLOSED" };
+        var passive = new { status = "PASSIVE" };
+
+        Assert.True((await transport.ReadAsync<Dictionary<string, object>>(Trendyol("supplier-ok").AsProviderContext(), "ReadStores", Stores("supplier-ok"), CancellationToken.None)).IsSuccess);
+        Assert.True((await transport.WriteAsync(Trendyol("supplier-ok").AsProviderContext(), "SetBranchStatus", HttpMethod.Put, StoreStatus("supplier-ok"), closed, CancellationToken.None)).IsSuccess);
+        Assert.True((await transport.ReadAsync<Dictionary<string, object>>(Trendyol("supplier-ok").AsProviderContext(), "ReadMenu", Menu("supplier-ok"), CancellationToken.None)).IsSuccess);
+        Assert.True((await transport.WriteAsync(Trendyol("supplier-ok").AsProviderContext(), "SetProductSaleStatus", HttpMethod.Put, ProductStatus("supplier-ok"), passive, CancellationToken.None)).IsSuccess);
+        Assert.Equal(PlatformCallOutcome.Unknown, (await transport.WriteAsync(Trendyol("supplier-failing").AsProviderContext(), "SetBranchStatus", HttpMethod.Put, StoreStatus("supplier-failing"), closed, CancellationToken.None)).Outcome);
+        Assert.Equal(PlatformCallOutcome.NotSupported, (await transport.ReadAsync<Dictionary<string, object>>(Trendyol("supplier-moved").AsProviderContext(), "ReadStores", Stores("supplier-moved"), CancellationToken.None)).Outcome);
+        Assert.Equal(PlatformCallFailure.UnreadableResponse, (await transport.ReadAsync<Dictionary<string, object>>(Trendyol("supplier-garbled").AsProviderContext(), "ReadMenu", Menu("supplier-garbled"), CancellationToken.None)).Failure);
+        // Last: the 429 defers the product family for the fallback delay.
+        Assert.Equal(PlatformCallOutcome.Throttled, (await transport.WriteAsync(Trendyol("supplier-throttled").AsProviderContext(), "SetProductSaleStatus", HttpMethod.Put, ProductStatus("supplier-throttled"), passive, CancellationToken.None)).Outcome);
+
+        Assert.Equal(8, origin.Requests.Count);
+        Assert.All(origin.Requests, r => Assert.Equal(ExecutorUser, r.Header("x-executor-user")));
+        var entries = logs.Entries;
+        var category = $"System.Net.Http.HttpClient.{TrendyolGoFoodPlatformClient.TrendyolGoHttpClientName}.ClientHandler";
+        Assert.Contains(entries, e => e.Category == category && e.Level == LogLevel.Trace && e.Message.Contains("Authorization: *", StringComparison.Ordinal));
+        Assert.Contains(entries, e => e.Category == category && e.Level == LogLevel.Trace && e.Message.Contains("x-executor-user: *", StringComparison.Ordinal));
+        Assert.Contains(entries, e => e.Category == category && e.Level == LogLevel.Trace && e.Message.Contains("Set-Cookie: *", StringComparison.Ordinal));
+
+        var canaries = new[]
+        {
+            TrendyolApiKey,
+            TrendyolApiSecret,
+            Convert.ToBase64String(Encoding.UTF8.GetBytes($"{TrendyolApiKey}:{TrendyolApiSecret}")),
+            ExecutorUser,
+            ProviderCookie,
+            ProviderResponseHeader,
+            ProviderErrorBody
+        };
+        var leaks = entries
+            .SelectMany(e => canaries.Where(c => e.AllText.Contains(c, StringComparison.Ordinal)).Select(c => $"{c} in {e.Level} {e.Category}: {e.AllText}"))
+            .ToArray();
+        Assert.True(leaks.Length == 0, "Logs contain canary values:" + Environment.NewLine + string.Join(Environment.NewLine, leaks));
+
+        // Safe operational detail stays visible: provider, operation, status and outcome of each failure.
+        var transportCategory = typeof(TrendyolGoStoreMenuTransport).FullName;
+        Assert.Contains(entries, e => e.Category == transportCategory && e.Level == LogLevel.Warning
+                                      && e.Message.Contains("StatusCode=500", StringComparison.Ordinal)
+                                      && e.Message.Contains("Outcome=Unknown", StringComparison.Ordinal));
+        Assert.Contains(entries, e => e.Category == transportCategory && e.Level == LogLevel.Warning
+                                      && e.Message.Contains("StatusCode=404", StringComparison.Ordinal)
+                                      && e.Message.Contains("Outcome=NotSupported", StringComparison.Ordinal));
+        Assert.Contains(entries, e => e.Category == transportCategory && e.Level == LogLevel.Warning
+                                      && e.Message.Contains("StatusCode=429", StringComparison.Ordinal)
+                                      && e.Message.Contains("Family=Product", StringComparison.Ordinal));
+        Assert.Contains(entries, e => e.Category == transportCategory && e.Level == LogLevel.Warning
+                                      && e.Message.Contains("Operation=ReadMenu", StringComparison.Ordinal)
+                                      && e.Message.Contains("could not be read", StringComparison.Ordinal));
+    }
+
     private static ServiceProvider ProductionServicesLoggingAtTrace(Uri baseAddress, CapturingLoggerProvider logs)
     {
         var configuration = new ConfigurationBuilder()
@@ -116,7 +207,7 @@ public sealed class ProviderHttpLoggingTests
                 ["ConnectionStrings:CentralDb"] = "Server=unused;Database=unused",
                 ["Platform:TrendyolGo:BaseUrl"] = baseAddress.AbsoluteUri,
                 ["Platform:Yemeksepeti:BaseUrl"] = baseAddress.AbsoluteUri,
-                ["Platform:Yemeksepeti:TokenPath"] = "/v2/oauth/token"
+                ["Platform:Yemeksepeti:TokenPath"] = YemeksepetiTestOrders.LoginPath
             })
             .Build();
         var services = new ServiceCollection();
@@ -127,6 +218,7 @@ public sealed class ProviderHttpLoggingTests
             .AddProvider(logs));
         services.AddWaslaInfrastructure(configuration);
         services.AddSingleton<ISecretManager, PassthroughSecrets>();
+        services.AddYemeksepetiLoopbackCallbacks();
         return services.BuildServiceProvider();
     }
 
@@ -147,10 +239,9 @@ public sealed class ProviderHttpLoggingTests
     {
         Id = Guid.NewGuid(),
         Platform = FoodPlatform.Yemeksepeti,
-        SupplierId = "chain-canary",
-        StoreId = "vendor-canary",
-        EncryptedApiKey = YemeksepetiClientId,
-        EncryptedApiSecret = YemeksepetiClientSecret,
+        StoreId = "remote-canary",
+        EncryptedApiKey = YemeksepetiUsername,
+        EncryptedApiSecret = YemeksepetiPassword,
         IsActive = true,
         SyncIntervalSeconds = 0
     };

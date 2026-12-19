@@ -10,6 +10,9 @@ public sealed class OrderDetailViewModel
     public string ExternalOrderCode { get; set; } = string.Empty;
     public OrderStatus Status { get; set; }
 
+    /// <summary>The automatic accept's result is unknown (WAS-178): the operator notice replaces Approve and Reject.</summary>
+    public bool AutoApproveUnconfirmed { get; set; }
+
     public string CustomerName { get; set; } = string.Empty;
     public string CustomerPhone { get; set; } = string.Empty;
     public string CustomerAddress { get; set; } = string.Empty;

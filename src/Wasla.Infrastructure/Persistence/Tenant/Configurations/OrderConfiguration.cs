@@ -1,6 +1,7 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
-using Wasla.Domain.Entities.Customer;
+using Wasla.Domain.Entities.TenantDb;
+using Wasla.Domain.Enums;
 
 namespace Wasla.Infrastructure.Persistence.Tenant.Configurations;
 
@@ -12,15 +13,33 @@ public class OrderConfiguration : IEntityTypeConfiguration<Order>
     /// </summary>
     internal const string OrderedAtSql = "COALESCE(CreatedAtPlatform, ReceivedAt)";
 
+    internal const string CancellationMetadataCheckName = "CK_Orders_CancellationMetadata";
+
+    /// <summary>
+    /// WAS-200: an origin exists only on a Cancelled order, and a reason code always has an origin and its own order's
+    /// platform. The explicit IS NOT NULL matters: a CHECK passes on UNKNOWN. Unquoted names keep it valid on SQL Server
+    /// and SQLite.
+    /// </summary>
+    internal static readonly string CancellationMetadataCheckSql =
+        $"(CancellationOrigin IS NULL OR InternalStatus = {(int)OrderStatus.Cancelled}) AND (" +
+        "(CancellationReasonCode IS NULL AND CancellationReasonPlatform IS NULL) OR " +
+        "(CancellationOrigin IS NOT NULL AND CancellationReasonCode IS NOT NULL " +
+        "AND CancellationReasonPlatform IS NOT NULL AND CancellationReasonPlatform = Platform))";
+
     public void Configure(EntityTypeBuilder<Order> builder)
     {
-        builder.ToTable("Orders");
+        builder.ToTable("Orders", t => t.HasCheckConstraint(CancellationMetadataCheckName, CancellationMetadataCheckSql));
         builder.HasKey(o => o.Id);
 
         builder.Property(o => o.ExternalOrderId).IsRequired().HasMaxLength(128);
         builder.Property(o => o.ExternalOrderCode).HasMaxLength(128);
         builder.Property(o => o.IdempotencyKey).IsRequired().HasMaxLength(88); // base64 of sha256
         builder.Property(o => o.PlatformStatus).HasMaxLength(64);
+
+        // WAS-241: the store identity of the connection the order was imported under. The same lengths as
+        // PlatformConnections.StoreId and SupplierId, so every stored connection value fits.
+        builder.Property(o => o.StoreId).HasMaxLength(128);
+        builder.Property(o => o.SupplierId).HasMaxLength(64);
 
         builder.Property(o => o.CustomerName).HasMaxLength(200);
         builder.Property(o => o.CustomerPhone).HasMaxLength(50);
@@ -69,5 +88,14 @@ public class OrderConfiguration : IEntityTypeConfiguration<Order>
         builder.HasIndex(o => o.OrderedAt)
             .IsDescending()
             .HasDatabaseName("IX_Orders_OrderedAt");
+
+        // WAS-178: the Worker's recovery reads only the few orders with pending automation, never the whole table.
+        builder.HasIndex(o => o.AutoApproveState)
+            .HasFilter("[AutoApproveState] IS NOT NULL")
+            .HasDatabaseName("IX_Orders_AutoApproveState");
+
+        builder.HasIndex(o => o.FirstReceiptDue)
+            .HasFilter("[FirstReceiptDue] = 1")
+            .HasDatabaseName("IX_Orders_FirstReceiptDue");
     }
 }

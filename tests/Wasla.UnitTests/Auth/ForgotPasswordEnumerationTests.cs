@@ -1,13 +1,11 @@
-using System.Collections.Concurrent;
 using System.Globalization;
 using System.Net;
 using Microsoft.AspNetCore.Localization;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Localization;
-using Wasla.Application.Abstractions.Email;
-using Wasla.Domain.Entities.Customer;
+using Wasla.Application.Abstractions.Auth;
+using Wasla.Domain.Entities.TenantDb;
 using Wasla.Domain.Enums;
 using Wasla.Infrastructure.Persistence.Tenant;
 using Wasla.Web;
@@ -17,13 +15,15 @@ namespace Wasla.UnitTests.Auth;
 /// <summary>
 /// The tenant forgot-password page does not reveal whether an email belongs to an account (WAS-90): an active user, an
 /// inactive user, an unknown email, a user of another tenant and a failed delivery all get the same response, while only
-/// an active user of the resolved tenant gets a reset token and an email. Served by the real tenant AuthController, view
-/// and password-reset service (<see cref="TenantSessionWebHost"/>), with the email sender replaced by a recorder.
+/// an active user of the resolved tenant gets a reset token and an email. Served by the real tenant AuthController, view,
+/// forgot-password queue, background sender (WAS-99) and password-reset service (<see cref="TenantSessionWebHost"/>), with
+/// the email sender replaced by a recorder; the test waits until the background sender has handled every request.
 /// Accounts and addresses are fake.
 /// </summary>
 public sealed class ForgotPasswordEnumerationTests : IAsyncLifetime
 {
-    private readonly RecordingEmailSender _email = new();
+    private readonly HoldableEmailSender _email = new();
+    private readonly PasswordResetRequestObserver _handled = new();
     private TenantSessionWebHost _web = null!;
     private AppUser _active = null!;
     private AppUser _inactive = null!;
@@ -32,11 +32,14 @@ public sealed class ForgotPasswordEnumerationTests : IAsyncLifetime
 
     public async ValueTask InitializeAsync()
     {
-        _web = await TenantSessionWebHost.StartAsync(configureServices: services =>
-        {
-            services.RemoveAll<IEmailSender>();
-            services.AddSingleton<IEmailSender>(_email);
-        });
+        // Every request comes from one loopback network; a generous network limit (WAS-298) keeps a refusal from looking
+        // like a page that differs between accounts. ForgotPasswordRateLimitTests covers the limit itself.
+        _web = await TenantSessionWebHost.StartAsync(
+            configuration: new Dictionary<string, string?>
+            {
+                ["AuthenticationRateLimiting:TenantForgotPassword:PermitLimit"] = "100"
+            },
+            configureServices: services => PasswordResetQueueTestKit.Use(services, _email, _handled));
         _active = _web.SeedUser(_web.AlphaId, "owner@alpha.test", UserRole.Owner);
         _inactive = _web.SeedUser(_web.AlphaId, "former@alpha.test", UserRole.Kitchen, isActive: false);
         _undeliverable = _web.SeedUser(_web.AlphaId, "bounce@alpha.test", UserRole.Manager);
@@ -74,8 +77,18 @@ public sealed class ForgotPasswordEnumerationTests : IAsyncLifetime
         Assert.Contains(Localized(culture, "Auth.ForgotPassword.ConfirmationDescription"), html, StringComparison.Ordinal);
         Assert.Contains($"dir=\"{(culture == "ar-SA" ? "rtl" : "ltr")}\"", html, StringComparison.Ordinal);
 
-        // Only the active users of this tenant got a token; only the deliverable one got an email.
-        Assert.Equal(new[] { _active.Email }, _email.Sent);
+        // Handled in the background in the order queued: only the active users of this tenant got a token; only the
+        // deliverable one got an email.
+        Assert.Equal(
+            [
+                TenantPasswordResetRequestStatus.EmailSent,
+                TenantPasswordResetRequestStatus.UserInactive,
+                TenantPasswordResetRequestStatus.UserNotFound,
+                TenantPasswordResetRequestStatus.UserNotFound,
+                TenantPasswordResetRequestStatus.EmailDeliveryFailed
+            ],
+            await _handled.NextAsync(5));
+        Assert.Equal(new[] { _active.Email }, _email.Sent.Select(m => m.ToEmail));
         Assert.Equal(1, TokenCount(_web.AlphaId, _active.Id));
         Assert.Equal(1, TokenCount(_web.AlphaId, _undeliverable.Id));
         Assert.Equal(0, TokenCount(_web.AlphaId, _inactive.Id));
@@ -135,21 +148,4 @@ public sealed class ForgotPasswordEnumerationTests : IAsyncLifetime
     }
 
     private sealed record PageResponse(HttpStatusCode Status, string? Location, string? ContentType, string SetCookieNames, string Body);
-
-    private sealed class RecordingEmailSender : IEmailSender
-    {
-        private readonly ConcurrentQueue<string> _sent = new();
-
-        public string? FailFor { get; set; }
-
-        public IReadOnlyList<string> Sent => _sent.ToArray();
-
-        public Task SendAsync(EmailMessage message, CancellationToken ct)
-        {
-            if (string.Equals(message.ToEmail, FailFor, StringComparison.OrdinalIgnoreCase))
-                throw new InvalidOperationException("Simulated delivery failure (test).");
-            _sent.Enqueue(message.ToEmail);
-            return Task.CompletedTask;
-        }
-    }
 }

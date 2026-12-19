@@ -44,7 +44,6 @@ public sealed partial class WaslaConfigurationKeyTests
         "Platform:TrendyolGo:BaseUrl",
         "Platform:TrendyolGo:RequestTimeout",
         "Platform:Yemeksepeti:BaseUrl",
-        "Platform:Yemeksepeti:DefaultPageSize",
         "Platform:Yemeksepeti:RequestTimeoutSeconds",
         "Platform:Yemeksepeti:TokenPath",
         "Platforms:ProviderMode",
@@ -54,6 +53,7 @@ public sealed partial class WaslaConfigurationKeyTests
         "Wasla:Contact:RecipientEmail",
         "Wasla:PrintBridgeDownload:PackageFileName",
         "Wasla:PrintBridgeDownload:PackagePath",
+        "Wasla:Sms:Mode",
         "Wasla:TenantOnboarding:ApplicationBaseDomain",
         "Wasla:TenantOnboarding:MarketingBaseDomain",
         "Wasla:TenantOnboarding:SqlAuth",
@@ -118,6 +118,9 @@ public sealed partial class WaslaConfigurationKeyTests
         var development = Load("Wasla.Web", "appsettings.json", "appsettings.Development.json");
         Assert.Equal("wasla.local", development["Wasla:TenantOnboarding:MarketingBaseDomain"]);
         Assert.Equal("app.wasla.local", development["Wasla:TenantOnboarding:ApplicationBaseDomain"]);
+        // The fake SMS sender is a Development tool (WAS-192); the base file names no sender, so verification fails closed.
+        Assert.Null(web["Wasla:Sms:Mode"]);
+        Assert.Equal("Fake", development["Wasla:Sms:Mode"]);
         Assert.Equal("trusted", web["Wasla:TenantOnboarding:SqlAuth"]);
         Assert.Equal("14", web["Wasla:TenantOnboarding:TrialDays"]);
         Assert.Equal(PrintBridgePackagePaths.DefaultPackageFileName, web["Wasla:PrintBridgeDownload:PackageFileName"]);
@@ -168,7 +171,7 @@ public sealed partial class WaslaConfigurationKeyTests
         new ServiceCollection().AddWaslaInfrastructure(configuration);
 
         Assert.Equal(
-            new[] { "Email", "Platform:TrendyolGo", "Platform:Yemeksepeti", "Platforms:ProviderMode", "TrendyolGoMealWebhookPilot", "Wasla:TenantOnboarding" },
+            new[] { "Email", "Platform:TrendyolGo", "Platform:Yemeksepeti", "Platforms:ProviderMode", "TrendyolGoMealWebhookPilot", "Wasla:PlatformManagement", "Wasla:TenantOnboarding" },
             configuration.Paths);
     }
 
@@ -299,6 +302,7 @@ public sealed partial class WaslaConfigurationKeyTests
     [InlineData("operations", "cli.md")]
     [InlineData("operations", "local-development.md")]
     [InlineData("operations", "migrations.md")]
+    [InlineData("operations", "email.md")]
     [InlineData("architecture", "tenancy.md")]
     public void OperationsDocs_NameOnlyApprovedWaslaAndTenantDbKeys(string folder, string file)
     {
@@ -331,6 +335,32 @@ public sealed partial class WaslaConfigurationKeyTests
         };
         approved.UnionWith(typeof(TenantOnboardingOptions).GetProperties().Select(p => $"{TenantOnboardingOptions.SectionName}:{p.Name}"));
         approved.UnionWith(typeof(MarketingSiteOptions).GetProperties().Select(p => $"{MarketingSiteOptions.SectionName}:{p.Name}"));
+        // The pilot application (WAS-217): its switch, its privacy notice facts and the team's notification address.
+        approved.Add($"{PilotApplicationOptions.SectionName}:{nameof(PilotApplicationOptions.Enabled)}");
+        approved.UnionWith(typeof(PilotPrivacyNoticeOptions).GetProperties()
+            .Select(p => $"{PilotApplicationOptions.SectionName}:{nameof(PilotApplicationOptions.PrivacyNotice)}:{p.Name}"));
+        approved.Add("Wasla:Contact:PilotRecipientEmail");
+        // Registration drafts and owner phone verification (WAS-192).
+        approved.Add($"{SmsOptions.SectionName}:{nameof(SmsOptions.Mode)}");
+        approved.Add($"{SignupOptions.SectionName}:{nameof(SignupOptions.SupportEmail)}");
+        approved.UnionWith(typeof(RegistrationDraftLifetimeOptions).GetProperties()
+            .Select(p => $"{SignupOptions.SectionName}:{nameof(SignupOptions.Draft)}:{p.Name}"));
+        approved.UnionWith(typeof(PhoneVerificationOptions).GetProperties()
+            .Select(p => $"{SignupOptions.SectionName}:{nameof(SignupOptions.PhoneVerification)}:{p.Name}"));
+        // The rollout gate of platform branch and menu management (WAS-268): Enabled and the TenantIds allowlist.
+        approved.UnionWith(typeof(PlatformManagementOptions).GetProperties()
+            .Select(p => $"{PlatformManagementOptions.SectionName}:{p.Name}"));
+        // The failure limit of the password checks and the account backoff (WAS-99).
+        approved.Add("AuthenticationRateLimiting:TenantLogin:FailureLimit");
+        approved.UnionWith(typeof(Wasla.Infrastructure.Security.RateLimiting.AccountAuthenticationBackoffOptions).GetProperties()
+            .Select(p => $"{Wasla.Infrastructure.Security.RateLimiting.AccountAuthenticationBackoffOptions.SectionName}:{p.Name}"));
+        // Email delivery: the single sender, the shared SMTP settings and the sender profiles (operations/email.md).
+        approved.UnionWith(typeof(EmailOptions).GetProperties()
+            .Where(p => p.PropertyType != typeof(EmailSendersOptions))
+            .Select(p => $"{EmailOptions.SectionName}:{p.Name}"));
+        approved.UnionWith(typeof(EmailSendersOptions).GetProperties()
+            .SelectMany(profile => typeof(EmailSenderOptions).GetProperties()
+                .Select(p => $"{EmailOptions.SectionName}:{EmailSendersOptions.SectionName}:{profile.Name}:{p.Name}")));
 
         return approved.Contains(key) || approved.Any(a => a.StartsWith(key + ":", StringComparison.Ordinal));
     }

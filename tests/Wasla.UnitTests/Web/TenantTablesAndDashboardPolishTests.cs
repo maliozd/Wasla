@@ -3,7 +3,7 @@ using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 using Wasla.Application.Abstractions.Tenant;
-using Wasla.Domain.Entities.Customer;
+using Wasla.Domain.Entities.TenantDb;
 using Wasla.Domain.Enums;
 using Wasla.Infrastructure.Persistence.Tenant;
 using Wasla.Infrastructure.Services;
@@ -53,7 +53,7 @@ public sealed class TenantTablesAndDashboardPolishTests
     {
         var filters = new OrderFilterViewModel
         {
-            Platform = FoodPlatform.GetirYemek,
+            Platform = FoodPlatform.Yemeksepeti,
             Status = OrderStatus.Preparing,
             StartDate = new DateOnly(2026, 10, 1),
             EndDate = new DateOnly(2026, 10, 3),
@@ -67,7 +67,7 @@ public sealed class TenantTablesAndDashboardPolishTests
         Assert.StartsWith("/orders?", href);
         foreach (var part in new[]
                  {
-                     "platform=GetirYemek", "status=Preparing", "startDate=2026-10-01", "endDate=2026-10-03",
+                     "platform=Yemeksepeti", "status=Preparing", "startDate=2026-10-01", "endDate=2026-10-03",
                      "search=burger", "page=1", "pageSize=50", "sortBy=customerName", "sortDirection=asc"
                  })
             Assert.Contains(part, href);
@@ -167,7 +167,7 @@ public sealed class TenantTablesAndDashboardPolishTests
             Assert.Contains($"(Modifier: \"{modifier}\"", dashboard);
         foreach (var key in new[]
                  {
-                     "Dashboard.TodayOrders", "Dashboard.TodayRevenue", "Dashboard.ActiveOrders",
+                     "Dashboard.TodayOrders", "Dashboard.TodayOrderValue", "Dashboard.ActiveOrders",
                      "Dashboard.CancelledOrders", "Dashboard.AverageOrderValue"
                  })
             Assert.Contains($"\"{key}\"", dashboard);
@@ -420,13 +420,13 @@ public sealed class TenantTablesAndDashboardPolishTests
     {
         private readonly Dictionary<Guid, SqliteConnection> _connections = new();
 
-        public Task<TenantDbContext> CreateAsync(Guid customerId, CancellationToken ct)
+        public Task<TenantDbContext> CreateAsync(Guid tenantId, CancellationToken ct)
         {
-            if (!_connections.TryGetValue(customerId, out var connection))
+            if (!_connections.TryGetValue(tenantId, out var connection))
             {
                 connection = new SqliteConnection("Data Source=:memory:");
                 connection.Open();
-                _connections.Add(customerId, connection);
+                _connections.Add(tenantId, connection);
                 using var setup = new OrdersOnlyTenantDbContext(Options(connection));
                 setup.Database.EnsureCreated();
             }

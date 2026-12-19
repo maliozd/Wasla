@@ -1,20 +1,18 @@
+using Wasla.Application.Abstractions.Email;
 using Wasla.Infrastructure.Options;
 
 namespace Wasla.Infrastructure.Email;
 
 public static class EmailOptionsDiagnostics
 {
-    public static bool SenderMatchesAuthenticatedAccount(EmailOptions options)
+    /// <summary>
+    /// True when the From address of <paramref name="profile"/> is the address its SMTP login signs in as. Logs carry
+    /// this flag, never the addresses.
+    /// </summary>
+    public static bool SenderMatchesAuthenticatedAccount(EmailOptions options, EmailSenderProfile profile)
     {
         ArgumentNullException.ThrowIfNull(options);
 
-        if (string.IsNullOrWhiteSpace(options.FromEmail)
-            || string.IsNullOrWhiteSpace(options.SmtpUsername))
-            return false;
-
-        return string.Equals(
-            options.FromEmail.Trim(),
-            options.SmtpUsername.Trim(),
-            StringComparison.OrdinalIgnoreCase);
+        return EmailSenders.Resolve(options, profile).FromMatchesLogin;
     }
 }

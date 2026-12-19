@@ -86,9 +86,13 @@ public sealed class PrintBridgeRuntimeEngineTests : IDisposable
         await api.PolledAfterJobFinished.Task.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
         await harness.Runtime.StopAsync();
 
-        var print = Assert.Single(harness.Printer.Calls);
-        Assert.Equal(harness.PrinterName, print.PrinterName);
-        Assert.Equal(2, print.CopyCount);
+        // One Windows job per copy (WAS-216 tracks each), all on the selected printer.
+        Assert.Equal(2, harness.Printer.Calls.Count);
+        Assert.All(harness.Printer.Calls, print =>
+        {
+            Assert.Equal(harness.PrinterName, print.PrinterName);
+            Assert.Equal(1, print.CopyCount);
+        });
         Assert.Equal(
             new[]
             {
@@ -232,7 +236,210 @@ public sealed class PrintBridgeRuntimeEngineTests : IDisposable
         Assert.DoesNotContain(DateTime.Now.ToString("yyyy", arabic), print.Text, StringComparison.Ordinal);
     }
 
-    private Harness CreateHarness(FakeWaslaApi api, bool dryRun)
+    /// <summary>The receipt payload <see cref="FakeWaslaApi.EnqueueJob"/> hands out.</summary>
+    private const string QaReceiptPayload = """{"platform":"Yemeksepeti","externalOrderCode":"QA-1001"}""";
+
+    private static readonly byte[] FeedAndPartialCut = [0x1D, 0x56, 0x42, 0x00];
+
+    /// <summary>A last printed line, its line end, then exactly seven empty lines at the very end of the text.</summary>
+    private const string LastLineThenSevenEmptyLines = @"[^\r\n](\r\n){8}\z";
+
+    [Fact]
+    public async Task AutoCutOff_EndsEachOfTwoCopiesWithSevenEmptyLinesAfterItsLastLine_SoItClearsTheTearBar()
+    {
+        var api = new FakeWaslaApi();
+        api.EnqueueJob(Guid.NewGuid(), copyCount: 2);
+        using var harness = CreateHarness(api, dryRun: false);
+
+        await PrintTheQueuedJobAsync(harness, api);
+
+        var receipt = new ReceiptFormatter().Format(QaReceiptPayload);
+        // The receipt text unchanged, then four line ends after the three empty lines it ends with; no printer command.
+        var expected = System.Text.Encoding.UTF8.GetBytes(receipt + "\r\n\r\n\r\n\r\n");
+        var copies = harness.Spooler.Submissions.ToArray();
+        Assert.Equal(2, copies.Length);
+        Assert.All(copies, copy =>
+        {
+            Assert.Equal(expected, copy.Data);
+            Assert.Matches(LastLineThenSevenEmptyLines, System.Text.Encoding.UTF8.GetString(copy.Data));
+            Assert.Equal(0, ReceiptPrintDataTests.CountCuts(copy.Data));
+        });
+    }
+
+    [Fact]
+    public async Task AutoCutOff_AnInvalidPayloadReceipt_EndsItsOpenLastLineThenSevenEmptyLines()
+    {
+        var api = new FakeWaslaApi();
+        api.EnqueueJob(Guid.NewGuid(), copyCount: 1, payloadJson: "not json");
+        using var harness = CreateHarness(api, dryRun: false);
+
+        await PrintTheQueuedJobAsync(harness, api);
+
+        var copy = Assert.Single(harness.Spooler.Submissions);
+        Assert.Equal(
+            System.Text.Encoding.UTF8.GetBytes("Wasla Receipt\nInvalid payload." + string.Concat(Enumerable.Repeat("\r\n", 1 + 7))),
+            copy.Data);
+        Assert.Equal(0, ReceiptPrintDataTests.CountCuts(copy.Data));
+    }
+
+    [Fact]
+    public async Task AutoCutOnForTheSelectedPrinter_EndsEachOfTwoCopiesWithOneFeedAndPartialCut()
+    {
+        var jobId = Guid.NewGuid();
+        var api = new FakeWaslaApi();
+        api.EnqueueJob(jobId, copyCount: 2);
+        // Windows compares printer names without regard to case.
+        using var harness = CreateHarness(api, dryRun: false, bridge => bridge.AutoCutPrinterName = bridge.PrinterName.ToUpperInvariant());
+
+        await PrintTheQueuedJobAsync(harness, api);
+
+        var text = System.Text.Encoding.UTF8.GetBytes(new ReceiptFormatter().Format(QaReceiptPayload));
+        var copies = harness.Spooler.Submissions.ToArray();
+        // Still one Windows job per copy, each tracked by its own document name.
+        Assert.Equal(2, copies.Length);
+        Assert.NotEqual(copies[0].DocumentName, copies[1].DocumentName);
+        Assert.All(copies, copy =>
+        {
+            Assert.Equal(harness.PrinterName, copy.PrinterName);
+            Assert.Equal(text, copy.Data.Take(text.Length));
+            Assert.Equal(FeedAndPartialCut, copy.Data[^FeedAndPartialCut.Length..]);
+            Assert.Equal(1, ReceiptPrintDataTests.CountCuts(copy.Data));
+            // #189's bytes exactly: the receipt already ends its last line, so the cut follows it with no feed added.
+            Assert.Equal(text.Concat(FeedAndPartialCut).ToArray(), copy.Data);
+        });
+        Assert.Equal(
+            new[] { $"api/print-bridge/jobs/{jobId:D}/mark-printing", $"api/print-bridge/jobs/{jobId:D}/mark-printed" },
+            api.JobActionPaths(jobId));
+    }
+
+    [Fact]
+    public async Task AutoCutChosenForAnotherPrinter_IsNotUsedForTheSelectedOne()
+    {
+        var api = new FakeWaslaApi();
+        api.EnqueueJob(Guid.NewGuid(), copyCount: 1);
+        using var harness = CreateHarness(api, dryRun: false, bridge => bridge.AutoCutPrinterName = "Previous Receipt Printer");
+
+        await PrintTheQueuedJobAsync(harness, api);
+
+        var copy = Assert.Single(harness.Spooler.Submissions);
+        // Printed as with the switch off: the tear-off line ends, no cut.
+        Assert.Equal(
+            System.Text.Encoding.UTF8.GetBytes(new ReceiptFormatter().Format(QaReceiptPayload) + "\r\n\r\n\r\n\r\n"),
+            copy.Data);
+        Assert.Equal(0, ReceiptPrintDataTests.CountCuts(copy.Data));
+    }
+
+    /// <summary>
+    /// A representative order with no customer data: a made-up order code, three items, one of them with an option, the
+    /// subtotal, the total and the footer, with the template settings of the order printed on paper for WAS-28.
+    /// </summary>
+    private const string RepresentativeOrderPayload = """
+        {"tenantDisplayName":"Print Test","platform":"Yemeksepeti","externalOrderCode":"YS-ORDER-10001","subtotal":795.00,"totalAmount":795.00,
+         "items":[{"productName":"Mengen Pilavı","quantity":1,"unitPrice":360.00,"lineTotal":400.00,"options":[{"name":"Ekstra pilav","price":40.00}]},
+                  {"productName":"Tavuk Sote","quantity":1,"unitPrice":275.00,"lineTotal":275.00},
+                  {"productName":"Su","quantity":3,"unitPrice":40.00,"lineTotal":120.00}],
+         "template":{"footerText":"Bizi tercih ettiğiniz için teşekkür ederiz.","showRestaurantName":true,"showPlatformName":true,
+                     "showReceivedTime":true,"showCustomerName":true,"showCustomerPhone":true,"showDeliveryAddress":true,
+                     "showProductNotes":true,"showProductOptions":true,"showSubtotal":true,"showDiscount":false,"showDeliveryFee":true,
+                     "showPaymentMethod":false,"showFooterMessage":true,"language":"tr"}}
+        """;
+
+    /// <summary>The receipt text of <see cref="RepresentativeOrderPayload"/>, written out in full.</summary>
+    private const string RepresentativeOrderReceipt =
+        "           Print Test\r\n" +
+        "--------------------------------\r\n" +
+        "Platform: Yemeksepeti\r\n" +
+        "Siparis: YS-ORDER-10001\r\n" +
+        "--------------------------------\r\n" +
+        "1x Mengen Pilavi\r\n" +
+        "  Satir: 400.00\r\n" +
+        "  +  Ekstra pilav (40.00)\r\n" +
+        "1x Tavuk Sote\r\n" +
+        "  Satir: 275.00\r\n" +
+        "3x Su\r\n" +
+        "  Satir: 120.00\r\n" +
+        "--------------------------------\r\n" +
+        "Ara Toplam: 795.00\r\n" +
+        "TOPLAM: 795.00\r\n" +
+        "--------------------------------\r\n" +
+        "Bizi tercih ettiginiz icin tesekkur ederiz.\r\n" +
+        "\r\n" +
+        "\r\n" +
+        "\r\n";
+
+    [Fact]
+    public async Task AutoCutOff_ARepresentativeOrder_SendsTheWholeReceiptThenFourMoreLineEnds()
+    {
+        var api = new FakeWaslaApi();
+        api.EnqueueJob(Guid.NewGuid(), copyCount: 1, payloadJson: RepresentativeOrderPayload);
+        using var harness = CreateHarness(api, dryRun: false);
+
+        await PrintTheQueuedJobAsync(harness, api);
+
+        var copy = Assert.Single(harness.Spooler.Submissions);
+        // The receipt's three empty lines and four more: seven after the footer, plain text, 412 + 8 bytes.
+        Assert.Equal(System.Text.Encoding.UTF8.GetBytes(RepresentativeOrderReceipt + "\r\n\r\n\r\n\r\n"), copy.Data);
+        Assert.Equal(420, copy.Data.Length);
+    }
+
+    [Fact]
+    public async Task AutoCutOn_ARepresentativeOrder_SendsTheWholeReceiptThenTheCut_As189Did()
+    {
+        var api = new FakeWaslaApi();
+        api.EnqueueJob(Guid.NewGuid(), copyCount: 1, payloadJson: RepresentativeOrderPayload);
+        using var harness = CreateHarness(api, dryRun: false, bridge => bridge.AutoCutPrinterName = bridge.PrinterName);
+
+        await PrintTheQueuedJobAsync(harness, api);
+
+        var copy = Assert.Single(harness.Spooler.Submissions);
+        // The receipt ends its last line already, so the cut follows its three empty lines directly: 412 + 4 bytes.
+        Assert.Equal(System.Text.Encoding.UTF8.GetBytes(RepresentativeOrderReceipt).Concat(FeedAndPartialCut).ToArray(), copy.Data);
+        Assert.Equal(416, copy.Data.Length);
+    }
+
+    [Fact]
+    public async Task TestPrint_WithAutoCutOff_EndsItsTimeLineThenFeedsSevenEmptyLinesAsPlainText()
+    {
+        using var harness = CreateHarness(new FakeWaslaApi(), dryRun: false);
+
+        await harness.Runtime.TestPrinterAsync(TestContext.Current.CancellationToken);
+
+        var copy = Assert.Single(harness.Spooler.Submissions);
+        var text = System.Text.Encoding.UTF8.GetString(copy.Data);
+        // The same rule as a receipt's: the open time line is ended, then seven empty lines take it past the tear bar.
+        Assert.Matches(@"\AWasla Print Bridge\r\nTest print\r\n[^\r\n]+(\r\n){8}\z", text);
+        Assert.Equal(System.Text.Encoding.UTF8.GetBytes(text), copy.Data);
+        Assert.DoesNotContain(text, c => char.IsControl(c) && c is not '\r' and not '\n');
+        Assert.Equal(0, ReceiptPrintDataTests.CountCuts(copy.Data));
+    }
+
+    [Fact]
+    public async Task TestPrint_WithAutoCutOn_EndsItsLastLineThenFeedsAndCutsOnce()
+    {
+        using var harness = CreateHarness(new FakeWaslaApi(), dryRun: false, bridge => bridge.AutoCutPrinterName = bridge.PrinterName);
+
+        await harness.Runtime.TestPrinterAsync(TestContext.Current.CancellationToken);
+
+        var copy = Assert.Single(harness.Spooler.Submissions);
+        var tail = new byte[] { 0x0A }.Concat(FeedAndPartialCut).ToArray();
+        Assert.Equal(tail, copy.Data[^tail.Length..]);
+        Assert.Equal(1, ReceiptPrintDataTests.CountCuts(copy.Data));
+        // #189's bytes: no tear-off line ends before the cut.
+        Assert.Matches(
+            @"\AWasla Print Bridge\r\nTest print\r\n[^\r\n]+\z",
+            System.Text.Encoding.UTF8.GetString(copy.Data, 0, copy.Data.Length - tail.Length));
+    }
+
+    private static async Task PrintTheQueuedJobAsync(Harness harness, FakeWaslaApi api)
+    {
+        harness.Runtime.Start();
+        // As in PendingJob_IsClaimedThenPrintedWithItsCopyCountThenMarkedPrinted: the next poll proves the job is handled.
+        await api.JobFinished.Task.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+        await api.PolledAfterJobFinished.Task.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+        await harness.Runtime.StopAsync();
+    }
+
+    private Harness CreateHarness(FakeWaslaApi api, bool dryRun, Action<PrintBridgeOptions>? configure = null)
     {
         var printerName = FirstInstalledPrinterOrSkip();
         var store = new PrintBridgeSettingsStore();
@@ -244,6 +451,7 @@ public sealed class PrintBridgeRuntimeEngineTests : IDisposable
         document.PrintBridge.IdlePollIntervalSeconds = 1;
         document.PrintBridge.BusyPollIntervalSeconds = 1;
         document.PrintBridge.ErrorPollIntervalSeconds = 1;
+        configure?.Invoke(document.PrintBridge);
         store.Save(document);
 
         var holder = new PrintBridgeSettingsHolder();
@@ -257,10 +465,11 @@ public sealed class PrintBridgeRuntimeEngineTests : IDisposable
             NullLogger<WaslaPrintBridgeClient>.Instance,
             "1.0.0.0");
         var printer = new RecordingPrinter();
+        var spooler = new RecordingPrinterSpooler(printer);
         var runtime = new PrintBridgeRuntime(
             client,
             new ReceiptFormatter(),
-            printer,
+            spooler,
             holder,
             store,
             new PrintBridgeDeviceMetadataSync(store, holder, NullLogger<PrintBridgeDeviceMetadataSync>.Instance),
@@ -268,7 +477,7 @@ public sealed class PrintBridgeRuntimeEngineTests : IDisposable
             new AppVersionInfo(typeof(PrintBridgeRuntimeEngineTests).Assembly),
             NullLogger<PrintBridgeRuntime>.Instance);
 
-        return new Harness(runtime, printer, holder, printerName, http);
+        return new Harness(runtime, printer, spooler, holder, printerName, http);
     }
 
     private static string FirstInstalledPrinterOrSkip()
@@ -297,6 +506,7 @@ public sealed class PrintBridgeRuntimeEngineTests : IDisposable
     private sealed record Harness(
         PrintBridgeRuntime Runtime,
         RecordingPrinter Printer,
+        RecordingPrinterSpooler Spooler,
         PrintBridgeSettingsHolder Holder,
         string PrinterName,
         HttpClient Http) : IDisposable
@@ -308,7 +518,7 @@ public sealed class PrintBridgeRuntimeEngineTests : IDisposable
         }
     }
 
-    private sealed class RecordingPrinter : IReceiptPrinter
+    private sealed class RecordingPrinter : ITestReceiptPrinter
     {
         public ConcurrentQueue<(string PrinterName, string Text, int CopyCount)> Calls { get; } = new();
 
@@ -351,14 +561,14 @@ public sealed class PrintBridgeRuntimeEngineTests : IDisposable
 
         public void ReleaseHealthRequests() => _releaseHealth.TrySetResult();
 
-        public void EnqueueJob(Guid jobId, int copyCount) =>
+        public void EnqueueJob(Guid jobId, int copyCount, string payloadJson = QaReceiptPayload) =>
             _pendingJobs.Enqueue(new
             {
                 id = jobId,
                 orderId = Guid.NewGuid(),
                 type = "Receipt",
                 copyCount,
-                payloadJson = """{"platform":"Getir","externalOrderCode":"QA-1001"}""",
+                payloadJson,
                 createdAtUtc = DateTime.UtcNow
             });
 

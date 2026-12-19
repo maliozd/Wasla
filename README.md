@@ -40,12 +40,14 @@ The frontend intentionally follows the existing MVC/Razor, Bootstrap, and vanill
 | `Wasla.Worker` | Background provider synchronization |
 | `Wasla.Cli` | Provisioning, migrations, administration, and maintenance |
 | `Wasla.Application` | Use cases, interfaces, commands, queries, and result contracts |
-| `Wasla.Infrastructure` | EF Core, persistence, provider clients, security, email, and service implementations |
+| `Wasla.Infrastructure` | EF Core, persistence, security, email, service implementations, and the composition of the provider clients |
+| `Wasla.Integrations` | Food-platform provider library: provider contract, Trendyol GO and Yemeksepeti clients, mock clients; references no Orders or POS project |
 | `Wasla.Domain` | Entities, enums, and core business concepts |
 | `Wasla.Contracts` | API request and response contracts |
 | `Wasla.PrintBridge` | Windows desktop client for local receipt printing |
 | `Wasla.UnitTests` | Server, application, infrastructure, and source-contract tests |
 | `Wasla.PrintBridge.Tests` | Print Bridge behavior and protocol tests |
+| `Wasla.Integrations.ConsumerTests` | The provider library used on its own, without Orders (Mock and Real composition) |
 
 For the process and data-flow map, read [Architecture overview](docs/architecture/overview.md).
 
@@ -97,8 +99,6 @@ Key starting points:
 - [Print Bridge](docs/integrations/print-bridge.md)
 - [Local development](docs/operations/local-development.md)
 
-The [initial OrderHub skeleton](docs/archive/INITIAL_SKELETON.md) is retained only as historical context.
-
 ## Coding agents
 
-Read `AGENTS.md` before changing the repository. It points to the shared rules in `.cursor/rules/` and defines tenant isolation, architecture, provider, order, printing, localization, testing, and Git constraints. Claude Code also starts from `CLAUDE.md`.
+Read `AGENTS.md` before changing the repository. It holds the project rules for every coding agent: tenant isolation, architecture, provider, order, printing, localization, testing, and Git constraints. Rules that apply only to some paths are in `.claude/rules/`; the `paths` frontmatter of each file lists the files it covers. Claude Code loads `AGENTS.md` through `CLAUDE.md` and loads the path rules automatically. Other agents read the matching rule before changing those paths.

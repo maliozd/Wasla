@@ -27,7 +27,7 @@ CentralDb is the only store of Wasla subscription identity and SaaS billing stat
 | `Tenant` | Linked once the registration is provisioned and names that tenant (`LinkTenantAsync`) |
 | `SubscriptionStatus` | The subscription state, extended with `Pending` (6) and `ReconciliationRequired` (7). `None` and `Trialing` stay tenant-level values that a billing subscription never holds |
 | `WaslaPlanCodes`, `Monthly`/`Yearly` | The plan and period vocabulary of signup, and the key of `BillingPlanPrices` |
-| `WaslaPlanCatalog` | Plan names, features, order, recommendation and device limits only. It holds no self-service price; Enterprise keeps its contact-sales "starting from" label |
+| `WaslaPlanCatalog` | Plan names, features, order and recommendation, and Enterprise's custom-pricing label (`Pricing.ContactSales`). It holds no price and no printer or device count ([Plans and packaging](#plans-and-packaging)) |
 | `TenantMembership` | Not reused for billing. It requires a tenant (none exists during checkout), it is deleted with the tenant (billing evidence must survive) and it has no environment, provider references or price snapshot. It keeps its current role |
 | `Tenant.SubscriptionStatus`, `Tenant.BillingPaymentStatus` | Unchanged. Provisioning sets `Trialing` and `Paid`; nothing reads them. Whether entitlement projects the billing state onto them is WAS-151 |
 
@@ -52,6 +52,28 @@ Source: `SubscriptionStatusTransitions`. Every other move, including any to `Non
 - **Payments.** A verified payment must match the subscription's price snapshot and needs a provider reference; recording one does not change the subscription row. A payment reported late, even after expiry, is still recorded as evidence.
 - **For WAS-151.** Entitlement asks `IsVerifiedActive` at the moment of the request (reading the view per request or within a short cache is fine: periods that had not ended are kept). Grace for `PastDue` or access until the end of a cancelled period are policy decisions WAS-151 adds on top, reading the same paid periods; they are not in this check.
 
+## Plans and packaging
+
+Product decision of 2026-11-17. The device limit and the count tiers it retires were removed from the code afterwards; what the code does now is under [Current behavior](#current-behavior), and what is still open under [Known discrepancies](#known-discrepancies).
+
+### Approved target
+
+- **Packages.** The self-service plans (Starter, Pro, Pro+) and Enterprise, the highest package.
+- **No printer or device count limit.** No package limits how many printers or active Print Bridge devices a tenant uses, and packages are not distinguished by such counts. The 1 / 3 / 10 / unlimited device tiers are retired.
+- **Protections stay.** Device registration, device-token authentication, revocation, tenant isolation and abuse protections remain required. They are not commercial limits and are not removed with them.
+- **Enterprise.** Includes the planned multi-branch offering, with custom pricing and manual onboarding. It has no public price and no "starting from" amount, and no self-service signup or checkout. Enquiries go through contact and sales.
+- **Multi-branch is planned, not built.** A tenant is one restaurant location and nothing groups tenants ([tenancy.md](tenancy.md#future-multi-location-direction)). The offering needs technical discovery before it is designed. Until it is built, documentation and product text do not present it as operational.
+
+### Current behavior
+
+- **No device limit.** No code counts a tenant's active Print Bridge devices against a number. The new-device exchange, a move (WAS-91), and the Web panel's create and reactivate add a device whatever the tenant already has; the `device_limit_reached` refusal, `PrintBridgeDeviceLimitReachedException`, the device quota of the Devices page and their texts are gone, in Web and in Print Bridge. No technical ceiling replaces the count.
+- **Protections kept.** Those four writers still take the tenant's setup lock (with the installation lock first for the exchange and the move), because it serializes them with the session's end and the development tenant reset, and the installation lock keeps one computer registered to one tenant. Device-token authentication, revocation (token regeneration, removal, deactivation), tenant-scoped management, the move's proofs, the setup code's single use and expiry, and the rate limits are unchanged. Details: [print-bridge.md](../integrations/print-bridge.md#device-identity).
+- **No count tiers.** `WaslaPlanDefinition` has no included device count, device-limit label or "starting from" flag. The marketing pricing cards and the signup plan summary show no printer or device count, and the plan features no longer list one (Pro+'s "more flexible device usage" went with the 10-device tier).
+- **Printers.** Each Print Bridge installation prints to one selected printer (`PrintBridgeOptions.PrinterName`). There is no separate printer count, and no count bounds the number of installations.
+- **Operational counts.** The Devices page shows the active devices and the devices online now; Central Admin shows a tenant's devices 50 per page, with counts over all of them ([tenant-operations-center.md](../operations/tenant-operations-center.md)). They describe the devices; none is a limit.
+- **Enterprise price.** The Enterprise card (both periods) and the signup summary show the custom-pricing label (`Pricing.ContactSales`: "Özel fiyat", "Custom pricing"), never an amount.
+- **Enterprise enquiries.** Signup refuses Enterprise (`Signup.EnterpriseContactOnly`), and its card links to the contact page. While the marketing site is in coming-soon mode (`Wasla:MarketingSite:FullSiteEnabled` is `false`), neither the pricing cards nor `/contact` are published.
+
 ## Plan prices
 
 Two different mappings are involved, and only the first is Wasla's:
@@ -62,7 +84,7 @@ Two different mappings are involved, and only the first is Wasla's:
 | Wasla price row → the provider's product and pricing-plan references, per provider environment | Provider configuration; created or looked up in iyzico | Keyed by `PlanPriceId` and `BillingEnvironment` (WAS-148; not stored by WAS-147) |
 
 - **One rule, one source.** The price that applies to a plan and period at a moment is the row with the latest `EffectiveFromUtc` not after that moment (`BillingPlanPriceQueries`). Checkout, the checkout summary (`/checkout/review`), the public pricing section, the signup plan summary and the Central Admin page all use it, through `IBillingPlanPriceReader` for the public pages. No price lives in code or resources: monthly and yearly are separate rows, and a yearly price is never derived from a monthly one.
-- **Customer-facing pages.** The marketing pricing cards and the signup summary show each self-service plan's monthly and yearly price in effect with its VAT choice, worded by one presenter (`PlanPriceText`); on the marketing cards a Monthly / Yearly tab control (monthly by default, and the only one shown without JavaScript) switches every card between the two server-rendered periods, so a card never shows the other period's price. A scheduled price appears only from its effective time. A plan or period without a price reads "price not set yet"; there is no fallback amount. A yearly saving is stated only when both prices exist with the same currency and VAT choice and the yearly price is below twelve monthly payments, and then with the exact amount. Enterprise keeps its contact-sales label and flow. If the prices cannot be read, the marketing page still renders and shows them as not set.
+- **Public pages.** The marketing pricing cards and the signup summary show each self-service plan's monthly and yearly price in effect with its VAT choice, worded by one presenter (`PlanPriceText`); on the marketing cards a Monthly / Yearly tab control (monthly by default, and the only one shown without JavaScript) switches every card between the two server-rendered periods, so a card never shows the other period's price. A scheduled price appears only from its effective time. A plan or period without a price reads "price not set yet"; there is no fallback amount. A yearly saving is stated only when both prices exist with the same currency and VAT choice and the yearly price is below twelve monthly payments, and then with the exact amount. Enterprise keeps its contact-sales label and flow. If the prices cannot be read, the marketing page still renders and shows them as not set.
 - **Checkout price.** `StartForRegistrationAsync` takes no price from its caller. It prices the subscription from the `BillingPlanPrices` row for the registration's plan and period with the latest `EffectiveFromUtc` not after now, and the subscription keeps that row's id (`PlanPriceId`) and amount and currency as its immutable snapshot. It inserts the subscription in a transaction that first locks that row at the revision it read. If the row was corrected in between, it reads the price again, so a snapshot always equals its row. A later row prices only later checkouts; an existing subscription, including a repeated start for the same registration, keeps its price. The provider must charge exactly the snapshot (`RecordVerifiedPaymentAsync` refuses another amount).
 - **No price, no checkout.** Without a row in effect the start is `PriceNotConfigured` and writes nothing, and `/checkout/review` says that the price has not been set instead of showing an amount. Signup itself is not blocked: registering and paying stay separate steps.
 - **The summary shows what checkout charges.** `/checkout/review` uses `BillingPlanPriceQueries.ForRegistrationAsync`: once the registration's subscription has started, its stored snapshot (amount, currency, plan and period), with the VAT choice of the very row it was priced from (`PlanPriceId`); before that, the price in effect. A later price, even with another VAT choice, never changes what an existing subscription shows or is charged, which is also what a repeated `StartForRegistrationAsync` keeps. The summary and checkout read the same clock.
@@ -214,11 +236,12 @@ No price is seeded and none lives in code. Until a Central Admin enters the deci
 2. Whether each amount includes VAT, since the provider charges exactly the stored amount.
 3. The date from which they apply.
 
-Once entered, every customer-facing page shows them without a code change. The Development payment simulator still marks a registration paid without a price; it writes no billing row and charges nothing.
+Once entered, every public page shows them without a code change. The Development payment simulator still marks a registration paid without a price; it writes no billing row and charges nothing.
 
 ## Known discrepancies
 
 - **Tenant status fields.** `Tenant.SubscriptionStatus` and `Tenant.BillingPaymentStatus` are written at provisioning (`Trialing`, `Paid`) and never read. They are not the billing source of truth.
+- **Multi-branch wording.** The Enterprise card still lists "Çoklu şube desteği" / "Multi-branch support" (`Pricing.Plan.Enterprise.Feature2`) and the signup plan step asks "Birden fazla şube veya özel entegrasyon mu gerekiyor?" (`Signup.Flow.EnterpriseQuestion`), although multi-branch is planned, not built. Changing product claims was outside the device-limit work; the wording is a separate decision.
 
 ## Tests
 

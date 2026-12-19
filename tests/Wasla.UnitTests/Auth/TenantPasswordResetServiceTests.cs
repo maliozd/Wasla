@@ -4,11 +4,12 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Wasla.Application.Abstractions.Auth;
 using Wasla.Application.Abstractions.Email;
-using Wasla.Domain.Entities.Customer;
+using Wasla.Domain.Entities.TenantDb;
 using Wasla.Domain.Enums;
 using Wasla.Infrastructure.Email;
 using Wasla.Infrastructure.Options;
 using Wasla.Infrastructure.Persistence.Tenant;
+using Wasla.Infrastructure.Security.RateLimiting;
 using Wasla.Infrastructure.Services;
 
 namespace Wasla.UnitTests.Auth;
@@ -43,7 +44,6 @@ public sealed class TenantPasswordResetServiceTests : IDisposable
                 rawToken = token;
                 return resetUrlPrefix + Uri.EscapeDataString(token);
             },
-            "tr-TR",
             TestContext.Current.CancellationToken);
 
         Assert.Equal(TenantPasswordResetRequestStatus.EmailSent, result.Status);
@@ -77,7 +77,6 @@ public sealed class TenantPasswordResetServiceTests : IDisposable
             _tenantA,
             email,
             token => "https://tenant.app.wasla.local/auth/reset-password?token=" + token,
-            "en-US",
             TestContext.Current.CancellationToken);
 
         var expected = email.StartsWith("inactive", StringComparison.Ordinal)
@@ -95,16 +94,17 @@ public sealed class TenantPasswordResetServiceTests : IDisposable
     {
         var user = await SeedUserAsync(_tenantA, "owner@example.test", "OldPassword123!", isActive: true);
         var now = _clock.GetUtcNow().UtcDateTime;
-        var active = await AddTokenAsync(_tenantA, user.Id, TestToken(1), expiresAtUtc: now.AddMinutes(30));
-        var expired = await AddTokenAsync(_tenantA, user.Id, TestToken(2), expiresAtUtc: now.AddMinutes(-1));
-        var used = await AddTokenAsync(_tenantA, user.Id, TestToken(3), expiresAtUtc: now.AddMinutes(30), usedAtUtc: now.AddMinutes(-5));
+        // Created as the service would have: an hour before they expire. Two fall in the reset email window (WAS-298),
+        // below its default limit of three.
+        var active = await AddTokenAsync(_tenantA, user.Id, TestToken(1), expiresAtUtc: now.AddMinutes(30), createdAtUtc: now.AddMinutes(-30));
+        var expired = await AddTokenAsync(_tenantA, user.Id, TestToken(2), expiresAtUtc: now.AddMinutes(-1), createdAtUtc: now.AddMinutes(-61));
+        var used = await AddTokenAsync(_tenantA, user.Id, TestToken(3), expiresAtUtc: now.AddMinutes(30), usedAtUtc: now.AddMinutes(-5), createdAtUtc: now.AddMinutes(-30));
         var service = CreateService();
 
         await service.RequestResetAsync(
             _tenantA,
             "owner@example.test",
             token => "https://tenant.app.wasla.local/auth/reset-password?token=" + token,
-            "en-US",
             TestContext.Current.CancellationToken);
 
         await using var db = await _harness.CreateAsync(_tenantA, TestContext.Current.CancellationToken);
@@ -134,7 +134,6 @@ public sealed class TenantPasswordResetServiceTests : IDisposable
                 resetUrl = "https://tenant.app.wasla.local/auth/reset-password?token=" + token;
                 return resetUrl;
             },
-            "en-US",
             TestContext.Current.CancellationToken);
 
         Assert.Equal(TenantPasswordResetRequestStatus.EmailDeliveryFailed, result.Status);
@@ -160,7 +159,6 @@ public sealed class TenantPasswordResetServiceTests : IDisposable
             _tenantA,
             "owner@example.test",
             token => "https://tenant-a.app.wasla.local/auth/reset-password?token=" + token,
-            "en-US",
             TestContext.Current.CancellationToken);
 
         Assert.Equal(TenantPasswordResetRequestStatus.UserNotFound, result.Status);
@@ -170,6 +168,78 @@ public sealed class TenantPasswordResetServiceTests : IDisposable
         await using var dbB = await _harness.CreateAsync(_tenantB, TestContext.Current.CancellationToken);
         Assert.Empty(await dbA.PasswordResetTokens.ToListAsync(TestContext.Current.CancellationToken));
         Assert.Empty(await dbB.PasswordResetTokens.ToListAsync(TestContext.Current.CancellationToken));
+    }
+
+    // --- Reset emails per account (WAS-298) ------------------------------------------------------------
+
+    [Fact]
+    public async Task RequestReset_OverTheAccountLimit_SendsNoEmail_WritesNoToken_AndKeepsTheLatestLinkValid()
+    {
+        var user = await SeedUserAsync(_tenantA, "owner@example.test", "OldPassword123!", isActive: true);
+        var service = CreateService();
+        var links = new List<string>();
+
+        // The default limit: three reset emails per hour.
+        for (var i = 0; i < 3; i++)
+            Assert.Equal(TenantPasswordResetRequestStatus.EmailSent, (await RequestAsync(service, "owner@example.test", links)).Status);
+
+        // Spelling the address differently does not make it another account.
+        var refused = await RequestAsync(service, "  owner@example.test ", links);
+
+        Assert.Equal(TenantPasswordResetRequestStatus.AccountLimitReached, refused.Status);
+        Assert.Equal(3, _emailSender.Messages.Count);
+        Assert.Equal(3, links.Count);
+        await using var db = await _harness.CreateAsync(_tenantA, TestContext.Current.CancellationToken);
+        var tokens = await db.PasswordResetTokens.AsNoTracking().Where(t => t.UserId == user.Id)
+            .ToListAsync(TestContext.Current.CancellationToken);
+        Assert.Equal(3, tokens.Count);
+        // The latest link the user got still works; the earlier ones were replaced by it, as before.
+        var latest = Assert.Single(tokens, t => t.UsedAtUtc is null);
+        Assert.Equal(TenantPasswordResetService.HashToken(links[^1]), latest.TokenHash);
+
+        var logs = string.Join(Environment.NewLine, _logger.Messages);
+        Assert.Contains("the user reached the reset email limit", logs, StringComparison.Ordinal);
+        Assert.DoesNotContain("owner@example.test", logs, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task RequestReset_AfterTheWindow_SendsAgain()
+    {
+        await SeedUserAsync(_tenantA, "owner@example.test", "OldPassword123!", isActive: true);
+        var service = CreateService(new AuthenticationRateLimitRule { PermitLimit = 2, Window = TimeSpan.FromMinutes(30) });
+        var links = new List<string>();
+        await RequestAsync(service, "owner@example.test", links);
+        _clock.Advance(TimeSpan.FromMinutes(10));
+        await RequestAsync(service, "owner@example.test", links);
+
+        Assert.Equal(TenantPasswordResetRequestStatus.AccountLimitReached, (await RequestAsync(service, "owner@example.test", links)).Status);
+
+        // Twenty-one minutes later the first link is out of the window, the second is not: one more email.
+        _clock.Advance(TimeSpan.FromMinutes(21));
+        Assert.Equal(TenantPasswordResetRequestStatus.EmailSent, (await RequestAsync(service, "owner@example.test", links)).Status);
+        Assert.Equal(TenantPasswordResetRequestStatus.AccountLimitReached, (await RequestAsync(service, "owner@example.test", links)).Status);
+        Assert.Equal(3, _emailSender.Messages.Count);
+    }
+
+    [Fact]
+    public async Task RequestReset_TheAccountLimit_IsPerUser_AndCountsFailedDeliveries()
+    {
+        await SeedUserAsync(_tenantA, "owner@example.test", "OldPassword123!", isActive: true);
+        await SeedUserAsync(_tenantA, "manager@example.test", "OldPassword123!", isActive: true);
+        await SeedUserAsync(_tenantB, "owner@example.test", "OldPassword123!", isActive: true);
+        var service = CreateService(new AuthenticationRateLimitRule { PermitLimit = 1, Window = TimeSpan.FromHours(1) });
+        var links = new List<string>();
+
+        // A delivery the SMTP server refused still used the account's one email: such a server is not retried without bound.
+        _emailSender.ExceptionToThrow = new InvalidOperationException("SMTP unavailable");
+        Assert.Equal(TenantPasswordResetRequestStatus.EmailDeliveryFailed, (await RequestAsync(service, "owner@example.test", links)).Status);
+        _emailSender.ExceptionToThrow = null;
+        Assert.Equal(TenantPasswordResetRequestStatus.AccountLimitReached, (await RequestAsync(service, "owner@example.test", links)).Status);
+
+        // Another user of the tenant, and the same address in another tenant, are other accounts.
+        Assert.Equal(TenantPasswordResetRequestStatus.EmailSent, (await RequestAsync(service, "manager@example.test", links)).Status);
+        Assert.Equal(TenantPasswordResetRequestStatus.EmailSent, (await RequestAsync(service, "owner@example.test", links, _tenantB)).Status);
+        Assert.Equal(2, _emailSender.Messages.Count);
     }
 
     [Fact]
@@ -296,6 +366,7 @@ public sealed class TenantPasswordResetServiceTests : IDisposable
             Subject = "Password reset",
             HtmlBody = $"<a href=\"{resetUrl}\">Reset</a>",
             TextBody = $"Reset: {resetUrl}",
+            SenderProfile = EmailSenderProfile.Support,
             IsSensitive = true
         }, TestContext.Current.CancellationToken);
 
@@ -306,7 +377,7 @@ public sealed class TenantPasswordResetServiceTests : IDisposable
         Assert.DoesNotContain("owner@", line, StringComparison.Ordinal);
     }
 
-    private TenantPasswordResetService CreateService() => new(
+    private TenantPasswordResetService CreateService(AuthenticationRateLimitRule? resetEmails = null) => new(
         _harness,
         _emailSender,
         new PasswordResetEmailFactory(new EmailTemplateRenderer(), Options.Create(new EmailOptions { FromName = "Wasla Test" })),
@@ -321,8 +392,26 @@ public sealed class TenantPasswordResetServiceTests : IDisposable
             SmtpUsername = "sender@example.test",
             SmtpPassword = "smtp-password"
         }),
+        Options.Create(resetEmails is null
+            ? new AuthenticationRateLimitOptions()
+            : new AuthenticationRateLimitOptions { TenantPasswordResetEmails = resetEmails }),
         _clock,
         _logger);
+
+    private Task<TenantPasswordResetRequestResult> RequestAsync(
+        TenantPasswordResetService service,
+        string email,
+        List<string> links,
+        Guid? tenantId = null) =>
+        service.RequestResetAsync(
+            tenantId ?? _tenantA,
+            email,
+            token =>
+            {
+                links.Add(token);
+                return "https://tenant.app.wasla.local/auth/reset-password?token=" + token;
+            },
+            TestContext.Current.CancellationToken);
 
     private async Task<AppUser> SeedUserAsync(Guid tenantId, string email, string password, bool isActive)
     {
@@ -346,7 +435,8 @@ public sealed class TenantPasswordResetServiceTests : IDisposable
         Guid userId,
         string rawToken,
         DateTime expiresAtUtc,
-        DateTime? usedAtUtc = null)
+        DateTime? usedAtUtc = null,
+        DateTime? createdAtUtc = null)
     {
         await using var db = await _harness.CreateAsync(tenantId, TestContext.Current.CancellationToken);
         var token = new PasswordResetToken
@@ -356,7 +446,7 @@ public sealed class TenantPasswordResetServiceTests : IDisposable
             TokenHash = TenantPasswordResetService.HashToken(rawToken),
             ExpiresAtUtc = expiresAtUtc,
             UsedAtUtc = usedAtUtc,
-            CreatedAtUtc = _clock.GetUtcNow().UtcDateTime
+            CreatedAtUtc = createdAtUtc ?? _clock.GetUtcNow().UtcDateTime
         };
         db.PasswordResetTokens.Add(token);
         await db.SaveChangesAsync(TestContext.Current.CancellationToken);
@@ -374,18 +464,18 @@ public sealed class TenantPasswordResetServiceTests : IDisposable
         private readonly Dictionary<Guid, SqliteConnection> _connections = new();
         private readonly HashSet<Guid> _throwOnSaveTenants = new();
 
-        public async Task<TenantDbContext> CreateAsync(Guid customerId, CancellationToken ct)
+        public async Task<TenantDbContext> CreateAsync(Guid tenantId, CancellationToken ct)
         {
-            if (!_connections.TryGetValue(customerId, out var connection))
+            if (!_connections.TryGetValue(tenantId, out var connection))
             {
                 connection = new SqliteConnection("Data Source=:memory:");
                 await connection.OpenAsync(ct);
-                _connections.Add(customerId, connection);
+                _connections.Add(tenantId, connection);
 
                 await CreateSchemaAsync(connection, ct);
             }
 
-            return CreateContext(customerId, connection);
+            return CreateContext(tenantId, connection);
         }
 
         public void ThrowOnSaveForTenant(Guid tenantId) => _throwOnSaveTenants.Add(tenantId);
@@ -418,7 +508,8 @@ public sealed class TenantPasswordResetServiceTests : IDisposable
                     SecurityStamp TEXT NOT NULL,
                     CreatedAt TEXT NOT NULL,
                     UpdatedAt TEXT NOT NULL,
-                    LastLoginAt TEXT NULL
+                    LastLoginAt TEXT NULL,
+                    EmailLanguage INTEGER NULL
                 );
 
                 CREATE UNIQUE INDEX IX_AppUsers_Email ON AppUsers (Email);
@@ -477,7 +568,7 @@ public sealed class TenantPasswordResetServiceTests : IDisposable
 
     private sealed class ManualTimeProvider : TimeProvider
     {
-        private readonly DateTimeOffset _utcNow;
+        private DateTimeOffset _utcNow;
 
         public ManualTimeProvider(DateTimeOffset utcNow)
         {
@@ -485,6 +576,8 @@ public sealed class TenantPasswordResetServiceTests : IDisposable
         }
 
         public override DateTimeOffset GetUtcNow() => _utcNow;
+
+        public void Advance(TimeSpan by) => _utcNow += by;
     }
 
     private sealed class CapturingLogger<T> : ILogger<T>

@@ -85,14 +85,23 @@ internal sealed class HeadlessChromium : IAsyncDisposable
 
     /// <summary>
     /// Starts the browser through <paramref name="launch"/> (tests substitute another process). When startup fails or
-    /// is cancelled, the process tree is killed and the profile deleted before the exception propagates.
+    /// is cancelled, the process tree is killed and the profile deleted before the exception propagates. A failure
+    /// other than the caller's cancellation first writes <see cref="BrowserStartupDiagnostics"/> to the test output
+    /// (to <paramref name="report"/> in the driver's tests), with the port file state the wait last saw: the report reads
+    /// nothing again. Tests also substitute the port file read (<paramref name="readPortFile"/>).
     /// </summary>
     internal static async Task<HeadlessChromium> StartAsync(
         string executable, TimeSpan timeout, Func<ProcessStartInfo, Process?> launch, CancellationToken ct,
-        IReadOnlyList<string>? arguments = null)
+        IReadOnlyList<string>? arguments = null,
+        Func<string, CancellationToken, Task<string>>? readPortFile = null,
+        Action<string>? report = null)
     {
         var profile = BrowserProfile.Create();
         BrowserProcessTree? processes = null;
+        BrowserStartupDiagnostics? diagnostics = null;
+        var startup = new Stopwatch();
+        var portState = BrowserStartupDiagnostics.NotReadYet;
+        var portStateAt = TimeSpan.Zero;
         ClientWebSocket? socket = null;
         HeadlessChromium started;
         try
@@ -116,14 +125,18 @@ internal sealed class HeadlessChromium : IAsyncDisposable
 
             var browser = launch(start) ?? throw new InvalidOperationException("The browser did not start.");
             processes = BrowserProcessTree.Track(browser, Path.GetFileName(executable));
+            diagnostics = BrowserStartupDiagnostics.Attach(browser, Path.GetFileName(executable));
             browser.BeginErrorReadLine();
             browser.BeginOutputReadLine();
 
             // Edge may still hold the file open while writing it, so a non-empty file is not yet a readable one.
-            var startup = Stopwatch.StartNew();
+            startup.Start();
+            var portFile = Path.Combine(profile.Path, DevToolsActivePort.FileName);
+            var readPort = readPortFile ?? DevToolsActivePort.ReadAsync;
             var endpoint = await DevToolsActivePort.WaitAsync(
-                token => DevToolsActivePort.ReadAsync(Path.Combine(profile.Path, DevToolsActivePort.FileName), token),
-                () => DescribeExit(browser), () => startup.Elapsed, Task.Delay, timeout, ct);
+                token => readPort(portFile, token),
+                () => DescribeExit(browser), () => startup.Elapsed, Task.Delay, timeout, ct,
+                state => (portState, portStateAt) = (state, startup.Elapsed));
 
             using var http = new HttpClient { BaseAddress = new Uri($"http://127.0.0.1:{endpoint.Port}") };
             string? pageSocket = null;
@@ -147,15 +160,42 @@ internal sealed class HeadlessChromium : IAsyncDisposable
             // Track the processes the browser started with while their parents still run; cleanup looks again.
             processes.Refresh();
             started = new HeadlessChromium(processes, profile, socket);
+            StartObserver.Value?.Invoke(started);
         }
         catch (Exception startupFailure)
         {
             socket?.Dispose();
+            // Before the cleanup kills the browser and deletes its profile, which hold what explains the failure.
+            if (diagnostics is not null && !(startupFailure is OperationCanceledException && ct.IsCancellationRequested))
+                await diagnostics.ReportAsync(startupFailure, startup.Elapsed, portState, portStateAt, report);
             await CleanUpAfterAsync(startupFailure, new HeadlessBrowserCleanup(processes, profile).RunAsync);
             throw;
         }
 
-        return await started.SetUpAsync(browser => browser.EmulateMediaAsync(ct));
+        return await started.SetUpAsync(async browser =>
+        {
+            await browser.EmulateMediaAsync(ct);
+            await browser.EmulateFocusAsync(ct);
+        });
+    }
+
+    private static readonly AsyncLocal<Action<HeadlessChromium>?> StartObserver = new();
+
+    /// <summary>
+    /// Calls <paramref name="observer"/> with every browser started from the calling flow (and the flows it awaits) until
+    /// the returned scope is disposed, as soon as the browser runs and before its starter returns it. A test uses it to
+    /// reach a browser that a helper never handed over, for example one a failed setup left behind.
+    /// </summary>
+    internal static IDisposable ObserveStarts(Action<HeadlessChromium> observer)
+    {
+        var previous = StartObserver.Value;
+        StartObserver.Value = observer;
+        return new StartObservation(previous);
+    }
+
+    private sealed class StartObservation(Action<HeadlessChromium>? previous) : IDisposable
+    {
+        public void Dispose() => StartObserver.Value = previous;
     }
 
     private static string? DescribeExit(Process process)
@@ -175,6 +215,16 @@ internal sealed class HeadlessChromium : IAsyncDisposable
     /// </summary>
     public Task SetCpuThrottlingAsync(double rate, CancellationToken ct) =>
         SendAsync("Emulation.setCPUThrottlingRate", new { rate }, ct);
+
+    /// <summary>
+    /// Takes the page's network away or gives it back (DevTools network emulation), as a dropped connection does: while
+    /// offline every request fails at once, and the page receives the offline and online events.
+    /// </summary>
+    public async Task SetOfflineAsync(bool offline, CancellationToken ct)
+    {
+        await SendAsync("Network.enable", new { }, ct);
+        await SendAsync("Network.emulateNetworkConditions", new { offline, latency = 0, downloadThroughput = -1, uploadThroughput = -1 }, ct);
+    }
 
     public Task SetViewportAsync(int width, int height, bool mobile, CancellationToken ct) =>
         SendAsync("Emulation.setDeviceMetricsOverride", new { width, height, deviceScaleFactor = 1, mobile }, ct);
@@ -196,9 +246,25 @@ internal sealed class HeadlessChromium : IAsyncDisposable
         return EmulateMediaAsync(ct);
     }
 
+    /// <summary>
+    /// Emulates forced colours ("active" or "none"), as a Windows contrast theme turns them on; the system palette is the
+    /// light or dark one of the emulated color scheme. Every browser starts without it.
+    /// </summary>
+    public Task SetForcedColorsAsync(string value, CancellationToken ct)
+    {
+        _mediaFeatures["forced-colors"] = value;
+        return EmulateMediaAsync(ct);
+    }
+
     // Each call replaces the whole emulated list, so every feature set so far is sent again.
     private Task EmulateMediaAsync(CancellationToken ct) =>
         SendAsync("Emulation.setEmulatedMedia", new { features = _mediaFeatures.Select(f => new { name = f.Key, value = f.Value }).ToArray() }, ct);
+
+    // A headless Chrome page does not have focus (document.hasFocus() is false), so Chrome holds back the focus
+    // event of a script's element.focus(). A page that passes focus on from that event, as the hidden signup district
+    // list does to its search field, then never does. Focus emulation gives the page focus, as a user's window has.
+    private Task EmulateFocusAsync(CancellationToken ct) =>
+        SendAsync("Emulation.setFocusEmulationEnabled", new { enabled = true }, ct);
 
     /// <summary>Runs a script in every new document before any of the page's own scripts.</summary>
     public async Task AddScriptBeforePageScriptsAsync(string source, CancellationToken ct)
@@ -208,8 +274,8 @@ internal sealed class HeadlessChromium : IAsyncDisposable
     }
 
     /// <summary>
-    /// Presses and releases one key as real keyboard input (Escape, Tab, Enter, a space, the left and right arrows, Home
-    /// or End), with optional Shift.
+    /// Presses and releases one key as real keyboard input (Escape, Tab, Enter, a space, the arrows, Home, End, Backspace
+    /// or Delete), with optional Shift.
     /// </summary>
     public async Task PressKeyAsync(string key, bool shift, CancellationToken ct)
     {
@@ -219,8 +285,12 @@ internal sealed class HeadlessChromium : IAsyncDisposable
             "Tab" => ("Tab", 9, null),
             "ArrowLeft" => ("ArrowLeft", 37, null),
             "ArrowRight" => ("ArrowRight", 39, null),
+            "ArrowUp" => ("ArrowUp", 38, null),
+            "ArrowDown" => ("ArrowDown", 40, null),
             "Home" => ("Home", 36, null),
             "End" => ("End", 35, null),
+            "Backspace" => ("Backspace", 8, null),
+            "Delete" => ("Delete", 46, null),
             "Enter" => ("Enter", 13, "\r"),
             " " => ("Space", 32, " "),
             _ => throw new ArgumentOutOfRangeException(nameof(key), key, "Unsupported key.")
@@ -234,12 +304,37 @@ internal sealed class HeadlessChromium : IAsyncDisposable
         await SendAsync("Input.dispatchKeyEvent", new { type = "keyUp", key, code, windowsVirtualKeyCode = keyCode, nativeVirtualKeyCode = keyCode, modifiers }, ct);
     }
 
+    /// <summary>Ctrl+A as real keyboard input: selects the text of the focused field.</summary>
+    public async Task PressSelectAllAsync(CancellationToken ct)
+    {
+        const int Ctrl = 2;
+        await SendAsync("Input.dispatchKeyEvent", new { type = "rawKeyDown", key = "a", code = "KeyA", windowsVirtualKeyCode = 65, nativeVirtualKeyCode = 65, modifiers = Ctrl, commands = new[] { "selectAll" } }, ct);
+        await SendAsync("Input.dispatchKeyEvent", new { type = "keyUp", key = "a", code = "KeyA", windowsVirtualKeyCode = 65, nativeVirtualKeyCode = 65, modifiers = Ctrl }, ct);
+    }
+
+    /// <summary>
+    /// Types text into the focused field as the keyboard would (trusted input events), replacing any selected text. A
+    /// paste goes through the same path in Chromium, so this also stands for pasting into a field.
+    /// </summary>
+    public Task InsertTextAsync(string text, CancellationToken ct) => SendAsync("Input.insertText", new { text }, ct);
+
     /// <summary>A real left mouse click at a viewport point: whatever element is on top there receives it.</summary>
     public async Task ClickAtAsync(double x, double y, CancellationToken ct)
     {
         await SendAsync("Input.dispatchMouseEvent", new { type = "mouseMoved", x, y }, ct);
         await SendAsync("Input.dispatchMouseEvent", new { type = "mousePressed", x, y, button = "left", buttons = 1, clickCount = 1 }, ct);
         await SendAsync("Input.dispatchMouseEvent", new { type = "mouseReleased", x, y, button = "left", buttons = 0, clickCount = 1 }, ct);
+    }
+
+    /// <summary>Moves the mouse to a viewport point without pressing a button: whatever element is on top there is hovered.</summary>
+    public Task MoveMouseAsync(double x, double y, CancellationToken ct) =>
+        SendAsync("Input.dispatchMouseEvent", new { type = "mouseMoved", x, y }, ct);
+
+    /// <summary>A PNG of the viewport as the browser draws it now (for pull request screenshots; nothing asserts on it).</summary>
+    public async Task<byte[]> CaptureScreenshotAsync(CancellationToken ct)
+    {
+        var reply = await SendAsync("Page.captureScreenshot", new { format = "png" }, ct);
+        return Convert.FromBase64String(reply.GetProperty("result").GetProperty("data").GetString() ?? string.Empty);
     }
 
     /// <summary>A real mouse-wheel scroll at a viewport point.</summary>

@@ -86,7 +86,7 @@ public sealed class TenantSetupReadinessTests
     public void Platforms_ActiveWithoutStoreOrCredentials_IsIncomplete()
     {
         var status = Evaluate(Platforms(
-            Connection(FoodPlatform.GetirYemek, storeId: " ", hasApiKey: false, hasApiSecret: true),
+            Connection(FoodPlatform.Yemeksepeti, storeId: " ", hasApiKey: false, hasApiSecret: true),
             Connection(FoodPlatform.TrendyolYemek, storeId: "store-1", hasApiKey: true, hasApiSecret: false)));
 
         Assert.False(status.Platform.IsComplete);
@@ -97,10 +97,10 @@ public sealed class TenantSetupReadinessTests
     {
         var status = Evaluate(Platforms(
             Connection(FoodPlatform.Yemeksepeti, isActive: false),
-            Connection(FoodPlatform.GetirYemek)));
+            Connection(FoodPlatform.TrendyolYemek)));
 
         Assert.True(status.Platform.IsComplete);
-        Assert.Equal([FoodPlatform.GetirYemek], status.ActivePlatforms);
+        Assert.Equal([FoodPlatform.TrendyolYemek], status.ActivePlatforms);
     }
 
     [Fact]
@@ -108,11 +108,10 @@ public sealed class TenantSetupReadinessTests
     {
         var status = Evaluate(Platforms(
             Connection(FoodPlatform.TrendyolYemek),
-            Connection(FoodPlatform.Yemeksepeti),
-            Connection(FoodPlatform.GetirYemek)));
+            Connection(FoodPlatform.Yemeksepeti)));
 
         Assert.True(status.Platform.IsComplete);
-        Assert.Equal(3, status.ActivePlatforms.Count);
+        Assert.Equal(2, status.ActivePlatforms.Count);
     }
 
     [Fact]

@@ -1,0 +1,185 @@
+# Yemeksepeti Direct flow (WAS-306)
+
+## Purpose and scope
+
+How Wasla works as a Yemeksepeti restaurant's POS through the Delivery Hero POS Integration Middleware, Direct flow:
+
+- The middleware pushes each order to Wasla.
+- The restaurant accepts or rejects it in Wasla.
+- The middleware reports cancellations.
+
+This page covers the plugin endpoints in Wasla.Api, the Remote ID routing, the middleware client in `Wasla.Integrations`, the settings and what is not verified. Marking an order ready, store and menu management are WAS-284. The public host is WAS-305.
+
+Sources (read 2026-12-18):
+
+- the POS Plugin API (`apidocs/pos-plugin-api`, `pluginApi.yaml`, `pluginOrder.yaml`);
+- the POS Middleware API (`apidocs/pos-middleware-api`, `middlewareExternalApi.yaml`, `shared-components.yaml`);
+- the integration guide (`integration.foodpanda.com/en/documentation`).
+
+Everything below is checked against those documents and against tests with synthetic data. Nothing has run against the Delivery Hero staging or production middleware yet.
+
+## Flow
+
+1. **Order.** The middleware sends `POST {base}/order/{remoteId}`. Wasla checks the request, stores the order and answers `200` with `{"remoteResponse":{"remoteOrderId":"<Wasla order id>"}}`.
+2. **Decision.** The restaurant accepts or rejects in Wasla, by hand or through Auto Approve. Wasla sends `order_accepted` or `order_rejected` to the order's `callbackUrls.orderAcceptedUrl` or `orderRejectedUrl`.
+3. **Status updates.** The middleware sends `PUT {base}/remoteId/{remoteId}/remoteOrder/{remoteOrderId}/posOrderStatus` for later changes, cancellations included.
+
+In the Direct flow there is no Delivery Hero tablet. An order that is not accepted or rejected in time is cancelled by Delivery Hero. Delivery Hero also cancels an order after its retries when Wasla does not answer. Planned downtime needs a 24-hour notice to Delivery Hero (integration guide).
+
+## Endpoints (Wasla.Api)
+
+`YemeksepetiWebhookController`, route prefix `webhooks/yemeksepeti`:
+
+- The public address is `https://api.wasla.tr/webhooks/yemeksepeti`, with the same path inside Wasla.Api.
+- Exactly that base URL never reaches Wasla.Api: the [webhook site](../operations/linux-vds-runbook.md#provider-webhook-site) answers `GET` and `HEAD` with 200 `OK` and any other method with 405, for a reachability check. The routes below it, the trailing-slash `/webhooks/yemeksepeti/` included, go to Wasla.Api. The table below lists the Api's answers.
+- The endpoints are anonymous for cookie authentication. `TenantResolutionMiddleware` skips the prefix, because the receiver chooses the tenant itself.
+- Bodies, tokens and customer data are never logged.
+
+| Request | Answer |
+| --- | --- |
+| Receiver off (`YemeksepetiDirect:Enabled=false`) | `404` |
+| No valid middleware JWT | `401` |
+| Body that is not JSON, not an order, or larger than `MaxBodyBytes` | `400` with `{"reason":"TECHNICAL_PROBLEM","message":"json-not-readable" / "order-validation-error…" / "payload-limit-exceeded"}` |
+| Remote ID without a matching active connection | `400` with reason `TECHNICAL_PROBLEM`, message `unknown-remote-id` |
+| The restaurant's Order Sync is off | `400` with reason `CLOSED`, message `order-intake-off` |
+| Order stored (new or repeated) | `200` with the `remoteOrderId` |
+| Storing failed (database) | `500`; the middleware retries up to 10 times |
+| Status update for an order Wasla does not have under that Remote ID | `404` |
+| Status update without a `status` | `400` |
+| Status update applied or acknowledged | `200` |
+| Any other method or path under the prefix that reaches the Api | `401`, from the Api's default authorization policy. No redirect and no `200`. The public base URL itself is answered by Nginx (above) |
+
+The middleware treats any status other than 200, 201, 202, 400, 401, 429, 450, 500 and 502 on Dispatch Order as unexpected, so the endpoint uses only those.
+
+### Request authentication
+
+Every middleware request carries `Authorization: Bearer <JWT>`. `YemeksepetiMiddlewareToken` accepts it only when all of these hold:
+
+- the header algorithm is `HS512`;
+- the signature verifies under `YemeksepetiDirect:PluginSecret`;
+- the payload has `service: middleware`.
+
+Any other algorithm, `none` included, is refused. An `exp` or `nbf` claim, when present, is honoured with one minute of clock skew. The secret differs between staging and production.
+
+### Remote ID routing
+
+Delivery Hero knows a restaurant by the Remote ID Wasla gave it. The test restaurant (Hardal Burger, Akyazı) is `wasla-test-hb-54`. `YemeksepetiDirect:Vendors` maps each Remote ID to a tenant id. The request is served only when all of these hold; otherwise it is refused the same way:
+
+- the Remote ID is listed (exact, case-sensitive match);
+- the tenant is an active Wasla Orders tenant;
+- the tenant's Yemeksepeti connection is active and its `StoreId` is that same Remote ID.
+
+A misrouted Remote ID therefore never stores an order in a tenant whose connection does not name it. One store per platform per tenant still holds: the Remote ID is the connection's store id, not a second connection.
+
+There is no CentralDb index from Remote ID to tenant (no schema change in WAS-306). Adding a restaurant means:
+
+- adding a `Vendors` entry;
+- restarting Wasla.Api;
+- creating the tenant's Yemeksepeti connection with that Remote ID.
+
+### Storing an order
+
+`YemeksepetiDispatchMapper` reads the dispatch body into an `ExternalOrderDto`. Unknown properties are ignored, as the contract requires.
+
+| Wasla field | Source |
+| --- | --- |
+| `ExternalOrderId` | `token`, the middleware's order id (at most 128 characters) |
+| Order code | `code`, or `shortCode` when `code` is missing |
+| Ordered at | `createdAt` |
+| Customer | `customer.firstName` + `lastName`; `customer.mobilePhone`; `comments.customerComment` as the note |
+| Address | `delivery.address` for vendor-delivery orders only (values only, as written). Own-delivery and pickup orders have none |
+| Money | `price.grandTotal` (total), the sum of `price.deliveryFees`, `price.subTotal` or the sum of the items |
+| Payment | `payment.status` `paid` → Paid and online payment; otherwise `pending`, and the method from clear words in the free-text `payment.type` (cash/nakit, card/kart, online), else Unknown |
+| Items | `products`: `name`, `quantity`, `unitPrice`, `paidPrice`, `comment`; `selectedToppings` and their `children` as options |
+| Status | `RECEIVED` (New) |
+| Raw payload | the whole body; accept and reject read the callback addresses and times from it |
+
+`OrderSyncService.IngestPushedOrderAsync` stores the order through the same `OrderIngestion` as polling:
+
+- Platform + `ExternalOrderId` idempotency;
+- the store check;
+- Auto Approve and the automatic receipt.
+
+A repeated or concurrent dispatch of the same order updates or leaves the existing order and answers with the same `remoteOrderId`. It never creates a second order.
+
+`test: true` orders are stored like any other. Test orders must go to a test tenant, never to a live restaurant's tenant.
+
+### Status updates
+
+- `ORDER_CANCELLED` applies a Cancelled observation.
+- `ORDER_PICKED_UP` applies an on-the-way observation (`DISPATCHED`).
+- Neither moves an order back from a later or final status.
+- Other statuses (modification results, rider warnings) are acknowledged and change nothing.
+- Cancellations are applied even while Order Sync is off: the order already exists.
+
+## Accept and reject (Wasla.Integrations)
+
+`YemeksepetiFoodPlatformClient` is the middleware client.
+
+**Login:**
+
+- `POST {BaseUrl}{TokenPath}` (`/v2/login`), form `username`, `password`, `grant_type=client_credentials`.
+- The connection's two credentials are the plugin username and password; on the connection form they go in the API key and API secret fields.
+- The bearer token is cached per connection and credentials (an HMAC key, as in WAS-88).
+- A 401 or 403 from a status update discards the token.
+
+**Callback address:**
+
+- Accept and reject go to the callback address stored with the order. The address must be `https`, on the host and port of `Platform:Yemeksepeti:BaseUrl`, and without user info.
+- Otherwise the action fails before any request: the token is never sent anywhere else.
+- The stored payload's `token` must equal the order's id.
+- Accepting needs the stored order, so Orders calls the `ProviderOrderReference` overload of `AcceptOrderAsync`.
+
+**Acceptance time:**
+
+- For pickup orders, `pickup.pickupTime`; otherwise `delivery.expectedDeliveryTime`, when it is at least 3 minutes ahead.
+- If not, now plus the preparation time, or 20 minutes.
+- The middleware refuses a time less than 2 minutes ahead.
+
+**Reject reasons:**
+
+- Wasla offers five documented reasons that apply before acceptance to every order type: 1 `CLOSED`, 2 `ITEM_UNAVAILABLE`, 3 `TOO_BUSY`, 4 `TECHNICAL_PROBLEM`, 5 `MENU_ACCOUNT_SETTINGS` (`ProviderRejectReasons.Yemeksepeti`, `OrderRejectReasons`).
+- A Yemeksepeti reject requires one of them.
+
+**Not implemented:**
+
+- `FetchOrdersAsync` returns no orders and sends nothing, because orders are pushed. The Worker's pass over a Yemeksepeti connection does nothing.
+- Mark ready (`preparation-completed`), shipped and delivered are not implemented.
+- A `409` on accept (for example an order already cancelled) is reported as a failed action. The contract's retry for `ASSIGNED_TO_TRANSPORT`/`WAITING_FOR_ACKNOWLEDGEMENT` is not implemented.
+
+## Settings
+
+| Key | Where | Meaning |
+| --- | --- | --- |
+| `Platform:Yemeksepeti:BaseUrl` | `wasla.env` | The middleware of the credentials' environment. Default and example: staging, `https://integration-middleware.stg.restaurant-partners.com`. The production host is to be confirmed by Yemeksepeti |
+| `Platform:Yemeksepeti:TokenPath` | committed | `/v2/login` |
+| `YemeksepetiDirect:Enabled` | `wasla.env` | Receiver on or off (default off) |
+| `YemeksepetiDirect:Vendors:{n}:RemoteId`, `:TenantId` | `wasla.env` | Remote ID routing |
+| `YemeksepetiDirect:MaxBodyBytes` | optional | Default and maximum 1 MiB |
+| `YemeksepetiDirect:PluginSecret` | `secrets.env` | The JWT secret. A secret; never logged |
+
+When the receiver is on, Wasla.Api refuses to start in these cases:
+
+- the secret is missing or shorter than 16 characters;
+- no vendor is listed;
+- a Remote ID is blank, padded or listed twice;
+- a tenant id is empty.
+
+## Release and verification
+
+**Ingress (WAS-305):**
+
+- The receiver's route is `/webhooks/yemeksepeti` inside Wasla.Api. The repository's webhook site file forwards the public `/webhooks/` unchanged. The Phase A site on the VDS still maps the public `/webhooks/` to `/api/webhooks/`, so the receiver is reached only once the repository's site file is installed with a release.
+- WAS-306 ships with that site file or after it, never alone.
+
+**Not yet verified:**
+
+- Delivery Hero staging: a test order for `wasla-test-hb-54`, accept, reject and cancellation.
+- The middleware's IP allow-list.
+- Production credentials and host.
+- These belong to the release window and need the owner's approval.
+
+**Tests:**
+
+- `YemeksepetiDirectReceiverTests`: the real Api pipeline over SQLite, Real mode against an in-memory middleware for accept and reject.
+- `YemeksepetiDirectUnitTests`: token, mapper, settings, client.

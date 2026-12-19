@@ -163,6 +163,23 @@ public sealed class ShellSnapshotActionsTests : IDisposable
         Assert.Equal(ShellBusyState.Idle, _rig.Factory.Create(Status()).Busy);
     }
 
+    [Theory]
+    [InlineData("POS-58", true)]
+    [InlineData("pos-58", true)]
+    [InlineData("Microsoft Print to PDF", false)]
+    [InlineData("", false)]
+    public void Printer_ShowsAutoCut_OnlyWhenItWasChosenForTheSavedPrinter(string autoCutPrinter, bool expected)
+    {
+        _rig.Settings.Replace(
+            _rig.Settings.Connection,
+            new Wasla.PrintBridge.Options.PrintBridgeOptions { PrinterName = "POS-58", AutoCutPrinterName = autoCutPrinter });
+
+        var printer = _rig.Factory.Create(Status()).Printer;
+
+        Assert.Equal("POS-58", printer.Name);
+        Assert.Equal(expected, printer.AutoCut);
+    }
+
     [Fact]
     public void Operational_ShowsTheSavedValuesTheEngineUses_WithTheValidatorRanges()
     {

@@ -1,5 +1,5 @@
 using System.Text.Json;
-using Wasla.Domain.Entities.Customer;
+using Wasla.Domain.Entities.TenantDb;
 using Wasla.Domain.Enums;
 using Wasla.UnitTests.Admin;
 
@@ -239,8 +239,8 @@ public sealed class OrdersDateFilterBrowserTests : IAsyncLifetime
             ExternalOrderId = ActiveOrderCode,
             ExternalOrderCode = ActiveOrderCode,
             IdempotencyKey = $"{FoodPlatform.Yemeksepeti}:{ActiveOrderCode}",
-            InternalStatus = OrderStatus.Accepted,
-            PlatformStatus = "Accepted",
+            InternalStatus = OrderStatus.Preparing,
+            PlatformStatus = "accepted",
             CustomerName = "Takvim Testi",
             TotalAmount = 95m,
             PaymentMethod = PaymentMethod.OnlinePayment,

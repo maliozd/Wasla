@@ -1,36 +1,38 @@
-using System.Data;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Wasla.Application.Abstractions.Printing;
 using Wasla.Domain.Entities.Central;
+using Wasla.Infrastructure.Persistence;
 using Wasla.Infrastructure.Persistence.Central;
 using Wasla.Infrastructure.Security;
 
 namespace Wasla.Infrastructure.Services;
 
-public sealed class PrintBridgeSetupSessionService : IPrintBridgeSetupSessionService
+public sealed partial class PrintBridgeSetupSessionService : IPrintBridgeSetupSessionService
 {
     /// <summary>Default lifetime of an automatic setup session (~5 minutes).</summary>
     public static readonly TimeSpan DefaultLifetime = TimeSpan.FromMinutes(5);
 
     private const string FailureReasonTenantLockUnavailable = "tenant_lock_unavailable";
-    private const string FailureReasonQuotaExceeded = "quota_exceeded";
     private const string FailureReasonDeviceCreationFailed = "device_creation_failed";
 
     private readonly CentralDbContext _centralDb;
     private readonly IPrintBridgeDeviceManagementService _devices;
     private readonly IPrintBridgeSetupTenantLock _tenantLock;
+    private readonly IPrintBridgeActivePrintJobChecker _activePrintJobChecker;
     private readonly ILogger<PrintBridgeSetupSessionService> _logger;
 
     public PrintBridgeSetupSessionService(
         CentralDbContext centralDb,
         IPrintBridgeDeviceManagementService devices,
         IPrintBridgeSetupTenantLock tenantLock,
+        IPrintBridgeActivePrintJobChecker activePrintJobChecker,
         ILogger<PrintBridgeSetupSessionService> logger)
     {
         _centralDb = centralDb;
         _devices = devices;
         _tenantLock = tenantLock;
+        _activePrintJobChecker = activePrintJobChecker;
         _logger = logger;
     }
 
@@ -168,7 +170,7 @@ public sealed class PrintBridgeSetupSessionService : IPrintBridgeSetupSessionSer
                 .ConfigureAwait(false);
 
             if (deviceResult is null)
-                return null; // quota exceeded or creation failed (session marked failed), or the session ended while the lock was awaited (left as the reset or expiry left it)
+                return null; // a lock not granted or creation failed (session marked failed), or the session ended while the lock was awaited (left as the reset or expiry left it)
 
             (rawToken, deviceName) = deviceResult.Value;
         }
@@ -182,18 +184,45 @@ public sealed class PrintBridgeSetupSessionService : IPrintBridgeSetupSessionSer
             }
 
             GeneratePrintBridgeTokenResult tokenResult;
+            InstallationBinding binding;
             try
             {
-                if (!await BindInstallationIdentityAsync(
+                binding = await BindInstallationIdentityAsync(
                         session.TenantId,
                         session.PrintBridgeDeviceId.Value,
                         clientInfo.InstallationId.Value,
-                        ct).ConfigureAwait(false))
-                {
-                    await MarkFailedAsync(session.Id, "installation_identity_conflict", ct).ConfigureAwait(false);
-                    return null;
-                }
+                        ct).ConfigureAwait(false);
+            }
+            catch (InvalidOperationException)
+            {
+                await MarkFailedAsync(session.Id, "device_unavailable", ct).ConfigureAwait(false);
+                return null;
+            }
 
+            if (binding == InstallationBinding.RegisteredToAnotherTenant)
+            {
+                // Reconnecting would silently take this computer away from the other tenant (WAS-91); only the move
+                // approved in Print Bridge with that device's own token may do that.
+                await MarkFailedAsync(
+                    session.Id,
+                    PrintBridgeSetupFailureReasons.InstallationRegisteredToAnotherTenant,
+                    ct).ConfigureAwait(false);
+                _logger.LogWarning(
+                    "Print Bridge reconnect exchange rejected: the installation is registered to another tenant. " +
+                    "SessionId={SessionId}, TenantId={TenantId}",
+                    session.Id,
+                    session.TenantId);
+                throw new PrintBridgeSetupInstallationRegisteredToAnotherTenantException();
+            }
+
+            if (binding != InstallationBinding.Bound)
+            {
+                await MarkFailedAsync(session.Id, "installation_identity_conflict", ct).ConfigureAwait(false);
+                return null;
+            }
+
+            try
+            {
                 tokenResult = await _devices
                     .RegenerateTokenAsync(session.TenantId, session.PrintBridgeDeviceId.Value, ct)
                     .ConfigureAwait(false);
@@ -251,11 +280,13 @@ public sealed class PrintBridgeSetupSessionService : IPrintBridgeSetupSessionSer
             return false;
 
         var now = DateTime.UtcNow;
+        // Completing a move also forgets the retired token's hash: the move can no longer be repeated (WAS-91).
         var updated = await _centralDb.PrintBridgeSetupSessions
             .Where(s => s.Id == sessionId && s.CompletedAtUtc == null && s.FailedAtUtc == null)
             .ExecuteUpdateAsync(set => set
                 .SetProperty(s => s.CompletedAtUtc, now)
                 .SetProperty(s => s.ConnectionVerified, connectionVerified)
+                .SetProperty(s => s.SourceTokenHash, (string?)null)
                 .SetProperty(s => s.UpdatedAt, now), ct)
             .ConfigureAwait(false);
 
@@ -316,10 +347,11 @@ public sealed class PrintBridgeSetupSessionService : IPrintBridgeSetupSessionSer
     }
 
     /// <summary>
-    /// Atomically checks quota, creates a new PrintBridgeDevice, generates its token, and
-    /// binds the session to it. Returns null and marks the session as failed if quota is exceeded
-    /// or creation fails; in that case no device record is persisted. Also returns null, without marking the session,
-    /// when the session ended (failed or expired) while the tenant lock was awaited.
+    /// Atomically creates a new PrintBridgeDevice, generates its token, and binds the session to it, under the
+    /// installation lock and the tenant's setup lock. Returns null and marks the session as failed if a lock is not
+    /// granted or creation fails; in that case no device record is persisted. Also returns null, without marking the
+    /// session, when the session ended (failed or expired) while the tenant lock was awaited. There is no device count
+    /// limit: the locks keep the installation's registration unique and serialize the write with the session's end.
     /// </summary>
     private async Task<(string RawToken, string DeviceName)?> CreateAndBindNewDeviceAsync(
         PrintBridgeSetupSession session,
@@ -327,14 +359,22 @@ public sealed class PrintBridgeSetupSessionService : IPrintBridgeSetupSessionSer
         CancellationToken ct)
     {
         string? failedReason = null;
+        var installationId = clientInfo.InstallationId!.Value;
 
-        await using (var tx = await _centralDb.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct)
+        await using (var tx = await SerializableTransaction.BeginAsync(_centralDb.Database, ct)
             .ConfigureAwait(false))
         {
             try
             {
-                var appLockResult = await _tenantLock.AcquireNewDeviceExchangeLockAsync(session.TenantId, ct)
+                // The installation lock first, then the tenant lock: the order every setup write uses (WAS-91).
+                var appLockResult = await _tenantLock.AcquireInstallationLockAsync(installationId, ct)
                     .ConfigureAwait(false);
+                if (appLockResult >= 0)
+                {
+                    appLockResult = await _tenantLock.AcquireNewDeviceExchangeLockAsync(session.TenantId, ct)
+                        .ConfigureAwait(false);
+                }
+
                 if (appLockResult < 0)
                 {
                     failedReason = FailureReasonTenantLockUnavailable;
@@ -360,45 +400,42 @@ public sealed class PrintBridgeSetupSessionService : IPrintBridgeSetupSessionSer
                 }
                 else
                 {
-                    var installationId = clientInfo.InstallationId!.Value;
+                    var registration = await FindInstallationRegistrationAsync(
+                            session.TenantId,
+                            installationId,
+                            ignoredDeviceIds: [],
+                            ct)
+                        .ConfigureAwait(false);
 
-                    if (await ActiveInstallationExistsAsync(session.TenantId, installationId, ct).ConfigureAwait(false))
+                    if (registration != InstallationRegistration.None)
                     {
-                        failedReason = PrintBridgeSetupFailureReasons.InstallationAlreadyRegistered;
+                        // Registered in this tenant: the existing refusal. Registered to another tenant: a new device
+                        // here would silently take the computer away from it (WAS-91); only the approved move may.
+                        failedReason = registration == InstallationRegistration.SameTenant
+                            ? PrintBridgeSetupFailureReasons.InstallationAlreadyRegistered
+                            : PrintBridgeSetupFailureReasons.InstallationRegisteredToAnotherTenant;
                         await tx.RollbackAsync(ct).ConfigureAwait(false);
 
                         _logger.LogWarning(
                             "Print Bridge new-device exchange rejected: installation identity is already registered. " +
-                            "SessionId={SessionId}, TenantId={TenantId}",
+                            "SessionId={SessionId}, TenantId={TenantId}, Registration={Registration}",
                             session.Id,
-                            session.TenantId);
+                            session.TenantId,
+                            registration);
                     }
                     else
                     {
-                        var activeCount = await CountActiveDevicesAsync(session.TenantId, ct).ConfigureAwait(false);
-                        if (activeCount >= PrintBridgeDeviceLimits.AllowedActiveDeviceCount)
-                        {
-                            failedReason = FailureReasonQuotaExceeded;
-                            await tx.RollbackAsync(ct).ConfigureAwait(false);
+                        // No count is checked: a tenant may have any number of devices (decision of 2026-11-17).
+                        var created = await CreateDeviceAndBindSessionAsync(session, clientInfo, installationId, ct)
+                            .ConfigureAwait(false);
+                        await tx.CommitAsync(ct).ConfigureAwait(false);
 
-                            _logger.LogWarning(
-                                "Print Bridge new-device exchange rejected: active device quota exceeded. " +
-                                "SessionId={SessionId}, TenantId={TenantId}, ActiveCount={ActiveCount}",
-                                session.Id, session.TenantId, activeCount);
-                        }
-                        else
-                        {
-                            var created = await CreateDeviceAndBindSessionAsync(session, clientInfo, installationId, ct)
-                                .ConfigureAwait(false);
-                            await tx.CommitAsync(ct).ConfigureAwait(false);
+                        _logger.LogInformation(
+                            "New Print Bridge device created and bound via setup exchange. " +
+                            "DeviceId={DeviceId}, SessionId={SessionId}, TenantId={TenantId}, DeviceName={DeviceName}",
+                            created.DeviceId, session.Id, session.TenantId, created.DeviceName);
 
-                            _logger.LogInformation(
-                                "New Print Bridge device created and bound via setup exchange. " +
-                                "DeviceId={DeviceId}, SessionId={SessionId}, TenantId={TenantId}, DeviceName={DeviceName}",
-                                created.DeviceId, session.Id, session.TenantId, created.DeviceName);
-
-                            return (created.RawToken, created.DeviceName);
-                        }
+                        return (created.RawToken, created.DeviceName);
                     }
                 }
             }
@@ -430,6 +467,14 @@ public sealed class PrintBridgeSetupSessionService : IPrintBridgeSetupSessionSer
                     StringComparison.Ordinal))
             {
                 throw new PrintBridgeSetupInstallationAlreadyRegisteredException();
+            }
+
+            if (string.Equals(
+                    failedReason,
+                    PrintBridgeSetupFailureReasons.InstallationRegisteredToAnotherTenant,
+                    StringComparison.Ordinal))
+            {
+                throw new PrintBridgeSetupInstallationRegisteredToAnotherTenantException();
             }
         }
 
@@ -503,40 +548,74 @@ public sealed class PrintBridgeSetupSessionService : IPrintBridgeSetupSessionSer
             .ConfigureAwait(false);
     }
 
-    private async Task<bool> ActiveInstallationExistsAsync(
+    /// <summary>
+    /// Where else <paramref name="installationId"/> is registered: on a device that is not removed (active or passive),
+    /// other than <paramref name="ignoredDeviceIds"/>. A registration in the session's own tenant wins over one elsewhere,
+    /// so the existing same-tenant refusal keeps its reason. Checked across all tenants (WAS-91): the per-tenant unique
+    /// index does not stop one computer from being registered to two tenants.
+    /// <para>
+    /// Every setup write that binds an installation holds its installation lock, so this read needs no key-range locks: a
+    /// range lock across all tenants' devices would make unrelated setups of different tenants block, and deadlock, each
+    /// other. See <see cref="PrintBridgeDeviceRowReads"/>.
+    /// </para>
+    /// </summary>
+    private async Task<InstallationRegistration> FindInstallationRegistrationAsync(
         Guid tenantId,
         Guid installationId,
-        CancellationToken ct) =>
-        await _centralDb.PrintBridgeDevices
+        Guid[] ignoredDeviceIds,
+        CancellationToken ct)
+    {
+        var tenantIds = await PrintBridgeDeviceRowReads.ByInstallation(_centralDb, installationId)
             .AsNoTracking()
-            .AnyAsync(d => d.TenantId == tenantId
-                && d.InstallationId == installationId
-                && d.RemovedAtUtc == null, ct)
+            .Where(d => d.InstallationId == installationId
+                && d.RemovedAtUtc == null
+                && !ignoredDeviceIds.Contains(d.Id))
+            .Select(d => d.TenantId)
+            .Distinct()
+            .ToListAsync(ct)
             .ConfigureAwait(false);
 
-    private async Task<int> CountActiveDevicesAsync(Guid tenantId, CancellationToken ct)
-    {
-        // Quota check stays inside the serializable transaction so concurrent exchanges cannot both succeed at limit.
-        return await _centralDb.PrintBridgeDevices
-            .CountAsync(d => d.TenantId == tenantId && d.IsActive && d.RemovedAtUtc == null, ct)
-            .ConfigureAwait(false);
+        if (tenantIds.Contains(tenantId))
+            return InstallationRegistration.SameTenant;
+
+        return tenantIds.Count > 0 ? InstallationRegistration.OtherTenant : InstallationRegistration.None;
     }
 
-    private async Task<bool> BindInstallationIdentityAsync(
+    private enum InstallationRegistration
+    {
+        None,
+        SameTenant,
+        OtherTenant
+    }
+
+    private enum InstallationBinding
+    {
+        Bound,
+        Conflict,
+        RegisteredToAnotherTenant
+    }
+
+    private async Task<InstallationBinding> BindInstallationIdentityAsync(
         Guid tenantId,
         Guid deviceId,
         Guid installationId,
         CancellationToken ct)
     {
-        await using var tx = await _centralDb.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct)
+        await using var tx = await SerializableTransaction.BeginAsync(_centralDb.Database, ct)
             .ConfigureAwait(false);
 
-        var appLockResult = await _tenantLock.AcquireNewDeviceExchangeLockAsync(tenantId, ct)
+        var appLockResult = await _tenantLock.AcquireInstallationLockAsync(installationId, ct)
             .ConfigureAwait(false);
+        if (appLockResult >= 0)
+        {
+            appLockResult = await _tenantLock.AcquireNewDeviceExchangeLockAsync(tenantId, ct)
+                .ConfigureAwait(false);
+        }
+
         if (appLockResult < 0)
         {
             await tx.RollbackAsync(ct).ConfigureAwait(false);
-            return false;
+            return InstallationBinding.Conflict;
         }
 
         var device = await _centralDb.PrintBridgeDevices
@@ -546,7 +625,16 @@ public sealed class PrintBridgeSetupSessionService : IPrintBridgeSetupSessionSer
         if (device is null)
         {
             await tx.RollbackAsync(ct).ConfigureAwait(false);
-            return false;
+            return InstallationBinding.Conflict;
+        }
+
+        // Even a device already bound to this installation may not take it while another tenant still has it
+        // registered (legacy duplicates from before WAS-91 included).
+        if (await FindInstallationRegistrationAsync(tenantId, installationId, [deviceId], ct).ConfigureAwait(false)
+            == InstallationRegistration.OtherTenant)
+        {
+            await tx.RollbackAsync(ct).ConfigureAwait(false);
+            return InstallationBinding.RegisteredToAnotherTenant;
         }
 
         if (device.InstallationId.HasValue)
@@ -556,7 +644,7 @@ public sealed class PrintBridgeSetupSessionService : IPrintBridgeSetupSessionSer
                 await tx.CommitAsync(ct).ConfigureAwait(false);
             else
                 await tx.RollbackAsync(ct).ConfigureAwait(false);
-            return ok;
+            return ok ? InstallationBinding.Bound : InstallationBinding.Conflict;
         }
 
         var duplicate = await _centralDb.PrintBridgeDevices
@@ -570,14 +658,14 @@ public sealed class PrintBridgeSetupSessionService : IPrintBridgeSetupSessionSer
         if (duplicate)
         {
             await tx.RollbackAsync(ct).ConfigureAwait(false);
-            return false;
+            return InstallationBinding.Conflict;
         }
 
         device.InstallationId = installationId;
         device.UpdatedAt = DateTime.UtcNow;
         await _centralDb.SaveChangesAsync(ct).ConfigureAwait(false);
         await tx.CommitAsync(ct).ConfigureAwait(false);
-        return true;
+        return InstallationBinding.Bound;
     }
 
     private static string ToPersistedSetupMode(PrintBridgeSetupMode setupMode) => setupMode switch

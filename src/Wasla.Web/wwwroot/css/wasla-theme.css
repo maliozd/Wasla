@@ -68,7 +68,6 @@
 
   /* Live Screen status colors. Group dots and status badges share these. */
   --wasla-status-new: #e0a800;
-  --wasla-status-accepted: #b45309;
   --wasla-status-preparing: #0d6efd;
   --wasla-status-ready: #198754;
   --wasla-status-on-the-way: #6f42c1;
@@ -168,6 +167,104 @@
   --bs-body-color: var(--wasla-text);
   --bs-border-color: var(--color-border);
   --bs-secondary-color: var(--color-text-muted);
+  --bs-tertiary-color: var(--color-text-secondary);
+  --bs-tertiary-bg: var(--color-surface-muted);
+}
+
+/*
+  Night palette: warm graphite (owner's choice of 2026-12-15; Figma "Wasla Orders · Gece Modu Alternatifleri",
+  collection "Gece modu · renk", mode "Sıcak grafit"). The one set of dark colours for the tenant panel and the Live
+  Screen; Central Admin keeps the shared dark palette above. The block above declares the --color-* tokens and their
+  aliases on <html>, where every alias resolves, so the aliases the two screens read are declared again here, on the
+  body. The foundation's dark block maps its --wasla-* names to these tokens; the sidebar's own surface is set there.
+*/
+[data-bs-theme="dark"] body.wasla-orders-live-display,
+[data-bs-theme="dark"] body.wasla-tenant-shell {
+  --color-bg: #1B1916;
+  --color-surface: #23201C;
+  --color-surface-elevated: #2C2824;
+  --color-surface-muted: #1F1C19;
+  --color-selected-bg: #36312B;
+  --color-border: #3A352F;
+  /* Borders that identify a control (inputs, outlined buttons): at least 3:1 on every surface they sit on. */
+  --color-border-strong: #787066;
+
+  /* At least 4.5:1 on every night surface, the selected one included. */
+  --color-text: #E6DFD4;
+  --color-text-secondary: #B1A89C;
+  --color-text-muted: #A69D91;
+  --color-text-disabled: #746C62;
+
+  /* The Wasla orange marks what is selected and keyboard focus (at least 4.2:1 on every surface). Orange text takes
+     the lighter step (at least 5.1:1). A primary action is the deeper action orange, so its white label keeps 4.6:1
+     (5.6:1 hovered). */
+  --color-accent: #E87342;
+  --color-accent-strong: #F0895C;
+  --color-accent-hover: #F0895C;
+  --color-accent-soft: rgba(232, 115, 66, 0.14);
+  --color-accent-border: rgba(232, 115, 66, 0.35);
+  --color-accent-text: #FFFFFF;
+  --wasla-action: #C2532B;
+  --wasla-action-hover: #AE4824;
+  --color-success-action: #2E7A50;
+  --color-success-action-hover: #276A45;
+
+  --color-success: #7FCB9A;
+  --color-success-soft: rgba(127, 203, 154, 0.14);
+  --color-success-border: rgba(127, 203, 154, 0.28);
+  --color-warning: #E8BA4E;
+  --color-warning-soft: rgba(232, 186, 78, 0.14);
+  --color-warning-border: rgba(232, 186, 78, 0.28);
+  --color-danger: #F29595;
+  --color-danger-soft: rgba(242, 149, 149, 0.14);
+  --color-danger-border: rgba(242, 149, 149, 0.28);
+  --color-info: #92B9EE;
+  --color-info-soft: rgba(146, 185, 238, 0.14);
+  --color-info-border: rgba(146, 185, 238, 0.28);
+
+  --color-input-bg: var(--color-surface-muted);
+  --color-input-border: var(--color-border-strong);
+  --color-input-text: var(--color-text);
+  --color-input-placeholder: var(--color-text-muted);
+  --color-input-focus-border: var(--color-accent);
+  --color-input-focus-ring: var(--color-accent);
+
+  --color-table-header-bg: var(--color-surface-muted);
+  --color-table-row-hover: var(--color-surface-elevated);
+  --color-table-border: var(--color-border);
+
+  /* Order status: the Live Screen's stripes, icons and column bands, and the status badges. The status keeps its own
+     colour; New is amber, never the Wasla orange. Badge text uses the lighter step of the same colour. */
+  --wasla-status-new: #E2AE2E;
+  --wasla-status-preparing: #5E9CEB;
+  --wasla-status-ready: #46B37B;
+  --wasla-status-on-the-way: #A58BEA;
+  --wasla-status-completed: #8F877D;
+  --wasla-status-new-text: #F1CB6B;
+  --wasla-status-preparing-text: #9CC2F4;
+  --wasla-status-ready-text: #86D3A8;
+  --wasla-status-on-the-way-text: #C7B6F6;
+  --wasla-status-completed-text: #D4CDC1;
+
+  --wasla-primary: var(--color-accent);
+  --wasla-primary-dark: var(--wasla-action-hover);
+  --wasla-surface: var(--color-surface);
+  --wasla-bg: var(--color-bg);
+  --wasla-text: var(--color-text);
+  --wasla-muted: var(--color-text-muted);
+  --wasla-border: var(--color-border);
+  --wasla-surface-elevated: var(--color-surface-elevated);
+  --wasla-surface-muted: var(--color-surface-muted);
+
+  --bs-primary: var(--color-accent);
+  --bs-primary-rgb: 232, 115, 66;
+  --bs-body-bg: var(--color-bg);
+  --bs-body-color: var(--color-text);
+  --bs-emphasis-color: var(--color-text);
+  --bs-border-color: var(--color-border);
+  --bs-border-color-translucent: var(--color-border);
+  --bs-secondary-color: var(--color-text-muted);
+  --bs-secondary-bg: var(--color-surface-elevated);
   --bs-tertiary-color: var(--color-text-secondary);
   --bs-tertiary-bg: var(--color-surface-muted);
 }
@@ -363,11 +460,13 @@ body.wasla-tenant.wasla-app .sidebar-menu .nav-link.active:focus:hover {
   --bs-card-bg: var(--wasla-surface);
 }
 
+/* A primary action fills with the action orange where the night palette defines one (--wasla-action, dark mode of
+   the tenant panel and the Live Screen); everywhere else it keeps --wasla-primary. */
 .wasla-app .btn-primary {
-  --bs-btn-bg: var(--wasla-primary);
-  --bs-btn-border-color: var(--wasla-primary);
-  --bs-btn-hover-bg: var(--wasla-primary-dark);
-  --bs-btn-hover-border-color: var(--wasla-primary-dark);
+  --bs-btn-bg: var(--wasla-action, var(--wasla-primary));
+  --bs-btn-border-color: var(--wasla-action, var(--wasla-primary));
+  --bs-btn-hover-bg: var(--wasla-action-hover, var(--wasla-primary-dark));
+  --bs-btn-hover-border-color: var(--wasla-action-hover, var(--wasla-primary-dark));
 }
 
 .wasla-app .btn-outline-primary {
@@ -527,7 +626,8 @@ body.wasla-tenant.wasla-app .wasla-sidebar-nav-main .nav-item {
   margin-bottom: 0.125rem;
 }
 
-body.wasla-tenant.wasla-app .wasla-sidebar-nav-main .nav-link {
+body.wasla-tenant.wasla-app .wasla-sidebar-nav-main .nav-link,
+body.wasla-tenant.wasla-app .wasla-sidebar-nav-footer .nav-link {
   display: flex;
   align-items: center;
   gap: 0.625rem;
@@ -540,7 +640,8 @@ body.wasla-tenant.wasla-app .wasla-sidebar-nav-main .nav-link {
   transition: background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
 }
 
-body.wasla-tenant.wasla-app .wasla-sidebar-nav-main .nav-link i {
+body.wasla-tenant.wasla-app .wasla-sidebar-nav-main .nav-link i,
+body.wasla-tenant.wasla-app .wasla-sidebar-nav-footer .nav-link i {
   font-size: 1.125rem;
   width: 1.125rem;
   flex-shrink: 0;
@@ -548,7 +649,8 @@ body.wasla-tenant.wasla-app .wasla-sidebar-nav-main .nav-link i {
   text-align: center;
 }
 
-body.wasla-tenant.wasla-app .wasla-sidebar-nav-main .nav-link .nav-text {
+body.wasla-tenant.wasla-app .wasla-sidebar-nav-main .nav-link .nav-text,
+body.wasla-tenant.wasla-app .wasla-sidebar-nav-footer .nav-link .nav-text {
   min-width: 0;
 }
 
@@ -684,7 +786,6 @@ body.wasla-tenant.wasla-app .wasla-sidebar-user-label {
 
 /* Collapsed sidebar. Link and control text stays their accessible name: wasla-foundation.css hides it visually. */
 body.wasla-tenant.wasla-app.sidebar-collapsed .wasla-sidebar-tenant-name,
-body.wasla-tenant.wasla-app.sidebar-collapsed .customer-text,
 body.wasla-tenant.wasla-app.sidebar-collapsed .wasla-sidebar-footer .footer-label,
 body.wasla-tenant.wasla-app.sidebar-collapsed .wasla-sidebar-user-label {
   display: none;
@@ -760,34 +861,7 @@ body.wasla-tenant.wasla-app.sidebar-collapsed .app-sidebar .nav-link.active .me-
   border-top: 0;
 }
 
-body.wasla-tenant.wasla-app .wasla-sidebar-settings-toggle.active {
-  background: var(--wasla-primary) !important;
-  color: #ffffff !important;
-  border-left: 3px solid rgba(255, 255, 255, 0.4);
-  padding-left: calc(0.625rem - 3px);
-}
-
-body.wasla-tenant.wasla-app .wasla-sidebar-settings-toggle.active i,
-body.wasla-tenant.wasla-app .wasla-sidebar-settings-toggle.active .nav-text,
-body.wasla-tenant.wasla-app .wasla-sidebar-settings-toggle.active .wasla-sidebar-action-label {
-  color: #ffffff !important;
-}
-
-body.wasla-tenant.wasla-app .wasla-sidebar-settings-toggle.active:hover,
-body.wasla-tenant.wasla-app .wasla-sidebar-settings-toggle.active:focus-visible {
-  background: var(--wasla-primary-dark) !important;
-  color: #ffffff !important;
-}
-
-[dir="rtl"] body.wasla-tenant.wasla-app .wasla-sidebar-settings-toggle.active {
-  border-left: none;
-  border-right: 3px solid rgba(255, 255, 255, 0.4);
-  padding-left: 0.625rem;
-  padding-right: calc(0.625rem - 3px);
-}
-
-.wasla-sidebar-dropdown-menu,
-.wasla-sidebar-settings-menu {
+.wasla-sidebar-dropdown-menu {
   border: 1px solid color-mix(in srgb, var(--wasla-border) 80%, transparent);
   box-shadow: var(--wasla-shadow);
   background: var(--wasla-surface) !important;
@@ -797,7 +871,6 @@ body.wasla-tenant.wasla-app .wasla-sidebar-settings-toggle.active:focus-visible 
   z-index: 1050;
 }
 
-.wasla-sidebar-settings-menu .dropdown-item,
 .wasla-sidebar-lang-menu .dropdown-item {
   border-radius: 0.375rem;
   font-size: 0.875rem;
@@ -805,35 +878,16 @@ body.wasla-tenant.wasla-app .wasla-sidebar-settings-toggle.active:focus-visible 
   padding: 0.45rem 0.625rem;
 }
 
-.wasla-sidebar-settings-menu .dropdown-item:hover,
-.wasla-sidebar-settings-menu .dropdown-item:focus,
 .wasla-sidebar-lang-menu .dropdown-item:hover,
 .wasla-sidebar-lang-menu .dropdown-item:focus {
   background: color-mix(in srgb, var(--wasla-primary) 12%, transparent);
   color: var(--wasla-text);
 }
 
-.wasla-sidebar-settings-menu .dropdown-item.active,
-.wasla-sidebar-settings-menu .dropdown-item:active,
 .wasla-sidebar-lang-menu .dropdown-item.active,
 .wasla-sidebar-lang-menu .dropdown-item:active {
   background: color-mix(in srgb, var(--wasla-primary) 20%, transparent) !important;
   color: var(--wasla-text) !important;
-}
-
-body.wasla-tenant.wasla-app.sidebar-collapsed .wasla-sidebar-settings-toggle {
-  justify-content: center;
-  padding-left: 0.5rem;
-  padding-right: 0.5rem;
-  border-left: none;
-}
-
-body.wasla-tenant.wasla-app.sidebar-collapsed .wasla-sidebar-settings-toggle::after {
-  display: none;
-}
-
-body.wasla-tenant.wasla-app.sidebar-collapsed .wasla-sidebar-settings-menu {
-  min-width: 12.5rem;
 }
 
 body.wasla-tenant.wasla-app .wasla-onboarding-icon {
@@ -1462,10 +1516,10 @@ body.wasla-tenant.wasla-app .btn-wasla-primary:focus-visible {
 }
 
 body.wasla-tenant.wasla-app .btn-wasla-primary {
-  --bs-btn-bg: var(--wasla-primary);
-  --bs-btn-border-color: var(--wasla-primary);
-  --bs-btn-hover-bg: var(--wasla-primary-dark);
-  --bs-btn-hover-border-color: var(--wasla-primary-dark);
+  --bs-btn-bg: var(--wasla-action, var(--wasla-primary));
+  --bs-btn-border-color: var(--wasla-action, var(--wasla-primary));
+  --bs-btn-hover-bg: var(--wasla-action-hover, var(--wasla-primary-dark));
+  --bs-btn-hover-border-color: var(--wasla-action-hover, var(--wasla-primary-dark));
   color: #fff;
 }
 
@@ -1786,44 +1840,6 @@ body.wasla-tenant.wasla-app .table thead th {
   border-color: rgba(238, 43, 36, .18);
 }
 
-.platform-badge--getiryemek {
-  background: rgba(93, 62, 188, .14);
-  border-color: rgba(93, 62, 188, .30);
-}
-
-/* Getir: remove "outer pill" look; keep only inner purple chip */
-.platform-badge--getiryemek.platform-badge {
-  background: transparent;
-  border-color: transparent;
-  box-shadow: none;
-  padding: 0;
-  min-height: 0;
-}
-
-.platform-badge--getiryemek.platform-badge .platform-badge__icon-wrap {
-  padding: 3px 8px;
-}
-
-.platform-badge--getiryemek.platform-badge .platform-badge__icon {
-  display: block;
-}
-
-.platform-badge--getiryemek .platform-badge__icon {
-  height: 20px;
-  width: auto;
-  max-width: 76px;
-  object-fit: contain;
-}
-
-.platform-badge--getiryemek .platform-badge__icon-wrap {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  background: rgba(93, 62, 188, .95);
-  border-radius: 999px;
-  padding: 2px 6px;
-}
-
 .platform-badge--trendyol {
   background: rgba(247, 124, 0, .10);
   border-color: rgba(247, 124, 0, .20);
@@ -1839,18 +1855,7 @@ body.wasla-tenant.wasla-app .table thead th {
   border-color: rgba(238, 43, 36, .26);
 }
 
-[data-bs-theme="dark"] .platform-badge--getiryemek {
-  background: rgba(93, 62, 188, .20);
-  border-color: rgba(93, 62, 188, .38);
-}
-
-[data-bs-theme="dark"] .platform-badge--getiryemek.platform-badge {
-  background: transparent;
-  border-color: transparent;
-}
-
-/* The Trendyol GO wordmark has black lettering, so its badge keeps a light plate in dark mode
-   (as the Getir wordmark keeps its own purple plate). */
+/* The Trendyol GO wordmark has black lettering, so its badge keeps a light plate in dark mode. */
 [data-bs-theme="dark"] .platform-badge--trendyol {
   background: #f4efe8;
   border-color: rgba(247, 124, 0, .45);
@@ -1880,8 +1885,8 @@ body.wasla-tenant.wasla-app .table thead th {
 }
 
 .wasla-orders-view-mode .btn.active {
-  background: var(--wasla-primary);
-  border-color: var(--wasla-primary);
+  background: var(--wasla-action, var(--wasla-primary));
+  border-color: var(--wasla-action, var(--wasla-primary));
   color: #fff;
 }
 
@@ -2193,7 +2198,7 @@ body.wasla-orders-live-display.wasla-orders-view-kitchen .wasla-live-display-car
 .wasla-live-empty__mark {
   width: 8rem;
   max-width: 100%;
-  aspect-ratio: 184.3 / 68.1;
+  aspect-ratio: 180.14 / 68.1;
   margin: 0 0 1rem;
   background: url("../images/brand/wasla-logo.svg") center / contain no-repeat;
 }
@@ -2215,6 +2220,13 @@ body.wasla-orders-live-display.wasla-orders-view-kitchen .wasla-live-display-car
   overflow-wrap: anywhere;
 }
 
+/* Try again / Reload page on the Live Screen's first-load error (WAS-129). */
+.wasla-live-empty__action {
+  margin-top: 1rem;
+  max-width: 100%;
+  white-space: normal;
+}
+
 /* --- Orders: dedicated live display page --- */
 body.wasla-orders-live-display {
   margin: 0;
@@ -2227,6 +2239,14 @@ body.wasla-orders-live-display:has(#ordersLiveScreenHost.wasla-live-screen-host-
 body.wasla-orders-live-display:has(#ordersLiveScreenHost.wasla-live-screen-host--list),
 body.wasla-orders-live-display:has(#ordersLiveScreenHost.wasla-live-screen-host--focus) {
   background: color-mix(in srgb, var(--wasla-border) 32%, var(--wasla-bg, #f4f5f7));
+}
+
+/* In the night palette the border is lighter than the page, so the mix above would lift the backdrop above the cards:
+   the backdrop stays the page colour and the cards stand out from it. */
+[data-bs-theme="dark"] body.wasla-orders-live-display:has(#ordersLiveScreenHost.wasla-live-screen-host--board),
+[data-bs-theme="dark"] body.wasla-orders-live-display:has(#ordersLiveScreenHost.wasla-live-screen-host--list),
+[data-bs-theme="dark"] body.wasla-orders-live-display:has(#ordersLiveScreenHost.wasla-live-screen-host--focus) {
+  background: var(--color-bg);
 }
 
 body.wasla-orders-live-display:has(#ordersLiveScreenHost.wasla-live-screen-host--board) .wasla-live-display-header,
@@ -2423,6 +2443,11 @@ body.wasla-orders-live-display .wasla-live-display-header {
   max-width: 32rem;
 }
 
+/* WAS-300: the signed-in user's email language under Account Settings. */
+.wasla-email-language-settings__form {
+  max-width: 32rem;
+}
+
 .wasla-restaurant-logo-frame {
   display: inline-flex;
   align-items: center;
@@ -2557,17 +2582,17 @@ body.wasla-orders-live-display .wasla-live-display-header {
   border-color: rgba(255, 255, 255, 0.25);
 }
 [data-bs-theme="dark"] .wasla-live-display-status {
-  color: #9ed9b4;
-  background: rgba(31, 138, 76, 0.18);
+  color: var(--color-success);
+  background: var(--color-success-soft);
 }
 [data-bs-theme="dark"] .wasla-live-display-status--pending,
 [data-bs-theme="dark"] .wasla-live-display-status--off {
-  color: #cbd5e1;
-  background: rgba(148, 163, 184, 0.12);
+  color: var(--color-text-secondary);
+  background: var(--color-surface-elevated);
 }
 [data-bs-theme="dark"] .wasla-live-display-status--issue {
-  color: #f3c76b;
-  background: rgba(243, 199, 107, 0.14);
+  color: var(--color-warning);
+  background: var(--color-warning-soft);
 }
 .wasla-orders-sound-enable-btn {
   font-weight: 600;
@@ -3039,6 +3064,42 @@ body.wasla-orders-live-display:fullscreen .wasla-orders-live-display-root {
   text-align: end;
 }
 
+.wasla-live-screen-page .wasla-live-settings-menu__switch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem;
+  min-height: 2rem;
+  margin: 0;
+  padding-block: .2rem;
+  padding-inline: .75rem;
+}
+
+/* The switch follows the label at the far end, so it mirrors with the row. */
+.wasla-live-screen-page .wasla-live-settings-menu__switch .form-check-input {
+  flex: 0 0 auto;
+  float: none;
+  margin: 0;
+}
+
+.wasla-live-screen-page .wasla-live-settings-menu__switch .form-check-input:checked {
+  background-color: var(--color-accent);
+  border-color: var(--color-accent);
+}
+
+.wasla-live-screen-page .wasla-live-settings-menu__switch .form-check-input:focus {
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 .2rem color-mix(in srgb, var(--color-accent) 25%, transparent);
+}
+
+.wasla-live-screen-page [data-order-action-preference].is-saving .form-check-input {
+  opacity: .55;
+}
+
+.wasla-live-screen-page .wasla-live-settings-menu__hint.wasla-live-settings-menu__hint--error {
+  color: var(--bs-danger-text-emphasis);
+}
+
 .wasla-live-screen-page .wasla-live-settings-menu__hint {
   margin: 0;
   padding-block: .1rem .3rem;
@@ -3060,12 +3121,12 @@ body.wasla-orders-live-display:fullscreen .wasla-orders-live-display-root {
 
 [data-bs-theme="dark"] .wasla-live-screen-page .wasla-live-settings-menu .wasla-orders-status-chip--active {
   background: transparent;
-  color: #9ed9b4;
+  color: var(--color-success);
 }
 
 [data-bs-theme="dark"] .wasla-live-screen-page .wasla-live-settings-menu .wasla-orders-status-chip--pending {
   background: transparent;
-  color: #f3c76b;
+  color: var(--color-warning);
 }
 
 .wasla-fs-header {
@@ -3154,8 +3215,8 @@ body.wasla-orders-live-display.wasla-orders-view-table .wasla-orders-table-host 
   }
 }
 
-/* --- Tenant: shared customer page patterns --- */
-.wasla-customer-page-header__title,
+/* --- Tenant: shared tenant page patterns --- */
+.wasla-tenant-page-header__title,
 .wasla-dash-header__title,
 .wasla-order-details__title {
   font-weight: 600;
@@ -3205,7 +3266,7 @@ body.wasla-orders-live-display.wasla-orders-view-table .wasla-orders-table-host 
 }
 
 [data-bs-theme="dark"] .wasla-order-history-page .wasla-order-history-table-card .table.wasla-orders-table tbody tr:hover {
-  background-color: color-mix(in srgb, var(--wasla-primary) 12%, var(--wasla-surface)) !important;
+  background-color: var(--color-table-row-hover) !important;
 }
 
 /* --- Tenant: Dashboard --- */
@@ -3437,12 +3498,6 @@ body.wasla-orders-live-display.wasla-orders-view-table .wasla-orders-table-host 
   border: 1px solid color-mix(in srgb, var(--wasla-status-new) 45%, transparent);
 }
 
-.wasla-dash-status--accepted {
-  background: color-mix(in srgb, var(--wasla-status-accepted) 14%, var(--wasla-surface));
-  color: #7c3e0a;
-  border: 1px solid color-mix(in srgb, var(--wasla-status-accepted) 40%, transparent);
-}
-
 .wasla-dash-status--progress {
   background: color-mix(in srgb, var(--wasla-status-preparing) 14%, var(--wasla-surface));
   color: #084298;
@@ -3552,40 +3607,36 @@ body.wasla-orders-live-display.wasla-orders-view-table .wasla-orders-table-host 
   text-align: end;
 }
 
+/* Order status badges in the night palette: the status colour at 22 % (completed 18 %) behind its lighter text step,
+   the same tints as the Live Screen's column bands. */
 [data-bs-theme="dark"] .wasla-dash-status--new {
-  background: var(--color-warning-soft);
-  color: var(--color-warning);
-  border-color: var(--color-warning-border);
-}
-
-[data-bs-theme="dark"] .wasla-dash-status--accepted {
-  background: rgba(180, 83, 9, 0.22);
-  color: #fdba74;
-  border-color: rgba(180, 83, 9, 0.45);
+  background: color-mix(in srgb, var(--wasla-status-new) 22%, var(--wasla-surface));
+  color: var(--wasla-status-new-text);
+  border-color: color-mix(in srgb, var(--wasla-status-new) 45%, transparent);
 }
 
 [data-bs-theme="dark"] .wasla-dash-status--progress {
-  background: var(--color-info-soft);
-  color: var(--color-info);
-  border-color: var(--color-info-border);
+  background: color-mix(in srgb, var(--wasla-status-preparing) 22%, var(--wasla-surface));
+  color: var(--wasla-status-preparing-text);
+  border-color: color-mix(in srgb, var(--wasla-status-preparing) 45%, transparent);
 }
 
 [data-bs-theme="dark"] .wasla-dash-status--ready {
-  background: var(--color-success-soft);
-  color: var(--color-success);
-  border-color: var(--color-success-border);
+  background: color-mix(in srgb, var(--wasla-status-ready) 22%, var(--wasla-surface));
+  color: var(--wasla-status-ready-text);
+  border-color: color-mix(in srgb, var(--wasla-status-ready) 45%, transparent);
 }
 
 [data-bs-theme="dark"] .wasla-dash-status--on-the-way {
-  background: rgba(111, 66, 193, 0.22);
-  color: #d8b4fe;
-  border-color: rgba(111, 66, 193, 0.45);
+  background: color-mix(in srgb, var(--wasla-status-on-the-way) 22%, var(--wasla-surface));
+  color: var(--wasla-status-on-the-way-text);
+  border-color: color-mix(in srgb, var(--wasla-status-on-the-way) 45%, transparent);
 }
 
 [data-bs-theme="dark"] .wasla-dash-status--delivered {
-  background: rgba(148, 163, 184, 0.12);
-  color: #cbd5e1;
-  border-color: rgba(148, 163, 184, 0.22);
+  background: color-mix(in srgb, var(--wasla-status-completed) 18%, var(--wasla-surface));
+  color: var(--wasla-status-completed-text);
+  border-color: color-mix(in srgb, var(--wasla-status-completed) 40%, transparent);
 }
 
 [data-bs-theme="dark"] .wasla-dash-status--cancelled,
@@ -3847,44 +3898,6 @@ body.wasla-orders-live-display.wasla-orders-view-table .wasla-orders-table-host 
   word-break: break-all;
 }
 
-/* Print Bridge sidebar sub-navigation */
-body.wasla-tenant.wasla-app .wasla-sidebar-nav-group {
-  margin-bottom: 0.15rem;
-}
-
-body.wasla-tenant.wasla-app .wasla-sidebar-nav-group__head {
-  font-weight: 600;
-}
-
-body.wasla-tenant.wasla-app .wasla-sidebar-nav-sub {
-  list-style: none;
-  margin: 0.15rem 0 0.35rem;
-  padding: 0 0 0 0.35rem;
-}
-
-body.wasla-tenant.wasla-app .wasla-sidebar-nav-sub__link {
-  font-size: 0.8125rem;
-  padding: 0.35rem 0.75rem 0.35rem 2rem !important;
-  border-radius: 0.375rem;
-  color: var(--color-sidebar-muted, rgba(255, 255, 255, 0.72));
-}
-
-body.wasla-tenant.wasla-app .wasla-sidebar-nav-sub__link:hover,
-body.wasla-tenant.wasla-app .wasla-sidebar-nav-sub__link:focus-visible {
-  color: var(--color-sidebar-text, #fff);
-  background: color-mix(in srgb, var(--wasla-primary) 8%, transparent);
-}
-
-body.wasla-tenant.wasla-app .wasla-sidebar-nav-sub__link.active {
-  color: var(--wasla-primary);
-  background: color-mix(in srgb, var(--wasla-primary) 12%, transparent);
-  font-weight: 600;
-}
-
-body.wasla-tenant.wasla-app.sidebar-collapsed .wasla-sidebar-nav-sub {
-  display: none;
-}
-
 /* Print Bridge setup guide */
 .wasla-print-bridge-setup-page .wasla-print-bridge-setup-layout {
   max-width: 50rem;
@@ -4107,7 +4120,7 @@ body.wasla-tenant.wasla-app.sidebar-collapsed .wasla-sidebar-nav-sub {
   width: 1.65rem;
   height: 1.65rem;
   border-radius: 50%;
-  background: var(--wasla-primary);
+  background: var(--wasla-action, var(--wasla-primary));
   color: #fff;
   font-size: 0.8125rem;
   font-weight: 700;
@@ -4170,7 +4183,7 @@ body.wasla-tenant.wasla-app.sidebar-collapsed .wasla-sidebar-nav-sub {
 }
 
 /* =============================================================================
-   Dark theme — customer panel component system (token-driven)
+   Dark theme — tenant panel component system (token-driven)
    ============================================================================= */
 
 [data-bs-theme="dark"] body.wasla-tenant.wasla-app {
@@ -4233,8 +4246,7 @@ body.wasla-tenant.wasla-app.sidebar-collapsed .wasla-sidebar-nav-sub {
   color: var(--color-sidebar-muted);
 }
 
-[data-bs-theme="dark"] body.wasla-tenant.wasla-app .sidebar-menu .nav-link.active,
-[data-bs-theme="dark"] body.wasla-tenant.wasla-app .wasla-sidebar-settings-toggle.active {
+[data-bs-theme="dark"] body.wasla-tenant.wasla-app .sidebar-menu .nav-link.active {
   background: var(--color-sidebar-active-bg) !important;
   color: var(--color-sidebar-active-text) !important;
 }
@@ -4323,19 +4335,37 @@ body.wasla-tenant.wasla-app.sidebar-collapsed .wasla-sidebar-nav-sub {
 /* Buttons */
 [data-bs-theme="dark"] body.wasla-tenant.wasla-app .btn-primary,
 [data-bs-theme="dark"] body.wasla-tenant.wasla-app .btn-wasla-primary {
-  --bs-btn-bg: var(--color-accent);
-  --bs-btn-border-color: var(--color-accent);
-  --bs-btn-hover-bg: var(--color-accent-hover);
-  --bs-btn-hover-border-color: var(--color-accent-hover);
+  --bs-btn-bg: var(--wasla-action);
+  --bs-btn-border-color: var(--wasla-action);
+  --bs-btn-hover-bg: var(--wasla-action-hover);
+  --bs-btn-hover-border-color: var(--wasla-action-hover);
+  --bs-btn-active-bg: var(--wasla-action-hover);
+  --bs-btn-active-border-color: var(--wasla-action-hover);
   --bs-btn-color: var(--color-accent-text);
+  --bs-btn-hover-color: var(--color-accent-text);
+  --bs-btn-active-color: var(--color-accent-text);
 }
 
+/* Approve on the Live Screen and in Orders: the night palette's success green, with a white label (5.2:1). */
+[data-bs-theme="dark"] body.wasla-tenant.wasla-app .btn-success {
+  --bs-btn-bg: var(--color-success-action);
+  --bs-btn-border-color: var(--color-success-action);
+  --bs-btn-hover-bg: var(--color-success-action-hover);
+  --bs-btn-hover-border-color: var(--color-success-action-hover);
+  --bs-btn-active-bg: var(--color-success-action-hover);
+  --bs-btn-active-border-color: var(--color-success-action-hover);
+  --bs-btn-color: #FFFFFF;
+  --bs-btn-hover-color: #FFFFFF;
+  --bs-btn-active-color: #FFFFFF;
+}
+
+/* Outlined primary buttons label in the orange text step (at least 4.8:1, also on the print history's tinted rows). */
 [data-bs-theme="dark"] body.wasla-tenant.wasla-app .btn-outline-primary {
-  --bs-btn-color: var(--color-accent);
+  --bs-btn-color: var(--color-accent-strong);
   --bs-btn-border-color: var(--color-accent-border);
   --bs-btn-hover-bg: var(--color-accent-soft);
   --bs-btn-hover-border-color: var(--color-accent);
-  --bs-btn-hover-color: var(--color-accent);
+  --bs-btn-hover-color: var(--color-accent-strong);
   --bs-btn-active-bg: var(--color-accent-soft);
 }
 
@@ -4361,39 +4391,41 @@ body.wasla-tenant.wasla-app.sidebar-collapsed .wasla-sidebar-nav-sub {
 }
 
 /* Badges — Bootstrap utility variants */
+/* Opaque tints (the status colour at 14 % of the card), so a badge on a tinted row or a highlighted preview keeps its
+   own contrast instead of stacking a second tint (at least 5.6:1). */
 [data-bs-theme="dark"] body.wasla-tenant.wasla-app .badge.text-bg-success {
-  background: var(--color-success-soft) !important;
+  background: color-mix(in srgb, var(--color-success) 14%, var(--color-surface)) !important;
   color: var(--color-success) !important;
   border: 1px solid var(--color-success-border);
 }
 
 [data-bs-theme="dark"] body.wasla-tenant.wasla-app .badge.text-bg-warning {
-  background: var(--color-warning-soft) !important;
+  background: color-mix(in srgb, var(--color-warning) 14%, var(--color-surface)) !important;
   color: var(--color-warning) !important;
   border: 1px solid var(--color-warning-border);
 }
 
 [data-bs-theme="dark"] body.wasla-tenant.wasla-app .badge.text-bg-danger {
-  background: var(--color-danger-soft) !important;
+  background: color-mix(in srgb, var(--color-danger) 14%, var(--color-surface)) !important;
   color: var(--color-danger) !important;
   border: 1px solid var(--color-danger-border);
 }
 
 [data-bs-theme="dark"] body.wasla-tenant.wasla-app .badge.text-bg-info {
-  background: var(--color-info-soft) !important;
+  background: color-mix(in srgb, var(--color-info) 14%, var(--color-surface)) !important;
   color: var(--color-info) !important;
   border: 1px solid var(--color-info-border);
 }
 
 [data-bs-theme="dark"] body.wasla-tenant.wasla-app .badge.text-bg-secondary {
-  background: rgba(148, 163, 184, 0.12) !important;
-  color: #cbd5e1 !important;
-  border: 1px solid rgba(148, 163, 184, 0.22);
+  background: var(--color-surface-elevated) !important;
+  color: var(--color-text-secondary) !important;
+  border: 1px solid var(--color-border);
 }
 
 [data-bs-theme="dark"] body.wasla-tenant.wasla-app .badge.text-bg-primary {
-  background: var(--color-accent-soft) !important;
-  color: var(--color-accent) !important;
+  background: color-mix(in srgb, var(--color-accent) 14%, var(--color-surface)) !important;
+  color: var(--color-accent-strong) !important;
   border: 1px solid var(--color-accent-border);
 }
 
@@ -4404,40 +4436,47 @@ body.wasla-tenant.wasla-app.sidebar-collapsed .wasla-sidebar-nav-sub {
 }
 
 [data-bs-theme="dark"] body.wasla-tenant.wasla-app .wasla-orders-status-chip--muted {
-  background: rgba(148, 163, 184, 0.10);
-  border-color: rgba(148, 163, 184, 0.20);
-  color: #cbd5e1;
+  background: var(--color-surface-elevated);
+  border-color: var(--color-border);
+  color: var(--color-text-secondary);
 }
 
 [data-bs-theme="dark"] body.wasla-tenant.wasla-app .wasla-orders-status-chip--pending {
-  background: rgba(243, 199, 107, 0.10);
-  border-color: rgba(243, 199, 107, 0.30);
-  color: #f3c76b;
+  background: var(--color-warning-soft);
+  border-color: var(--color-warning-border);
+  color: var(--color-warning);
 }
 
 /* Dropdowns & menus */
 [data-bs-theme="dark"] body.wasla-tenant.wasla-app .dropdown-menu,
-[data-bs-theme="dark"] body.wasla-tenant.wasla-app .wasla-sidebar-dropdown-menu,
-[data-bs-theme="dark"] body.wasla-tenant.wasla-app .wasla-sidebar-settings-menu {
+[data-bs-theme="dark"] body.wasla-tenant.wasla-app .wasla-sidebar-dropdown-menu {
   background: var(--color-surface-elevated) !important;
   border-color: var(--color-border-strong) !important;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35) !important;
+}
+
+/* The sidebar's own menus (language, account) sit on the card surface, so the sidebar's stone hover and the chosen
+   language's stone stand out on them. */
+[data-bs-theme="dark"] body.wasla-tenant.wasla-app .wasla-sidebar-dropdown-menu {
+  background: var(--color-surface) !important;
 }
 
 [data-bs-theme="dark"] body.wasla-tenant.wasla-app .dropdown-item {
   color: var(--color-text);
 }
 
+/* Menu items: hover one stone step above the menu's own surface (the menu is the hover stone); the chosen item keeps
+   the soft orange with the orange text step (5.3:1). */
 [data-bs-theme="dark"] body.wasla-tenant.wasla-app .dropdown-item:hover,
 [data-bs-theme="dark"] body.wasla-tenant.wasla-app .dropdown-item:focus {
-  background: var(--color-accent-soft);
+  background: var(--color-selected-bg);
   color: var(--color-text);
 }
 
 [data-bs-theme="dark"] body.wasla-tenant.wasla-app .dropdown-item.active,
 [data-bs-theme="dark"] body.wasla-tenant.wasla-app .dropdown-item:active {
   background: var(--color-accent-soft) !important;
-  color: var(--color-accent) !important;
+  color: var(--color-accent-strong) !important;
 }
 
 [data-bs-theme="dark"] body.wasla-tenant.wasla-app .dropdown-divider {
@@ -4487,9 +4526,9 @@ body.wasla-tenant.wasla-app.sidebar-collapsed .wasla-sidebar-nav-sub {
 }
 
 [data-bs-theme="dark"] body.wasla-tenant.wasla-app .alert-secondary {
-  background: rgba(148, 163, 184, 0.10);
-  border-color: rgba(148, 163, 184, 0.22);
-  color: #cbd5e1;
+  background: var(--color-surface-elevated);
+  border-color: var(--color-border);
+  color: var(--color-text-secondary);
 }
 
 [data-bs-theme="dark"] body.wasla-tenant.wasla-app .bg-warning-subtle {
@@ -4499,15 +4538,6 @@ body.wasla-tenant.wasla-app.sidebar-collapsed .wasla-sidebar-nav-sub {
 
 [data-bs-theme="dark"] body.wasla-tenant.wasla-app .text-warning-emphasis {
   color: var(--color-warning) !important;
-}
-
-[data-bs-theme="dark"] body.wasla-tenant.wasla-app .wasla-sidebar-nav-sub__link {
-  color: var(--color-sidebar-muted);
-}
-
-[data-bs-theme="dark"] body.wasla-tenant.wasla-app .wasla-sidebar-nav-sub__link.active {
-  color: var(--wasla-primary);
-  background: color-mix(in srgb, var(--wasla-primary) 16%, transparent);
 }
 
 [data-bs-theme="dark"] body.wasla-tenant.wasla-app .wasla-print-bridge-guide-placeholder {
@@ -4594,8 +4624,8 @@ body.wasla-tenant.wasla-app.sidebar-collapsed .wasla-sidebar-nav-sub {
 }
 
 [data-bs-theme="dark"] body.wasla-tenant.wasla-app .wasla-dash-kpi--cancelled .wasla-dash-kpi__icon {
-  background: rgba(148, 163, 184, 0.12);
-  color: #cbd5e1;
+  background: var(--color-surface-elevated);
+  color: var(--color-text-secondary);
 }
 
 [data-bs-theme="dark"] body.wasla-tenant.wasla-app .wasla-dash-kpi--average .wasla-dash-kpi__icon {
@@ -4603,35 +4633,30 @@ body.wasla-tenant.wasla-app.sidebar-collapsed .wasla-sidebar-nav-sub {
   color: #c4b5fd;
 }
 
-/* Links (Wasla buttons rendered as links keep their own colors) */
-[data-bs-theme="dark"] body.wasla-tenant.wasla-app a:not(.btn):not(.wasla-btn):not(.nav-link):not(.dropdown-item) {
+/* Links (Wasla buttons rendered as links, and the menu screen's platform links, keep their own colors) */
+[data-bs-theme="dark"] body.wasla-tenant.wasla-app a:not(.btn):not(.wasla-btn):not(.nav-link):not(.dropdown-item):not(.wasla-menu__platform) {
   color: color-mix(in srgb, var(--color-accent) 88%, #fff);
 }
 
-[data-bs-theme="dark"] body.wasla-tenant.wasla-app a:not(.btn):not(.wasla-btn):not(.nav-link):not(.dropdown-item):hover {
+[data-bs-theme="dark"] body.wasla-tenant.wasla-app a:not(.btn):not(.wasla-btn):not(.nav-link):not(.dropdown-item):not(.wasla-menu__platform):hover {
   color: var(--color-accent-hover);
 }
 
 /* Live Display */
 [data-bs-theme="dark"] body.wasla-orders-live-display {
   background: var(--color-bg);
-  /* Muted text (counts, notes, hints, received times) at least 4.5:1 on the Live Screen surfaces. The aliases are
-     repeated here because they resolve on <html>; Central Admin keeps the shared value. */
-  --color-text-muted: #8b939f;
-  --wasla-muted: #8b939f;
-  --bs-secondary-color: #8b939f;
-  /* The order-training panel uses foundation token names, which the Live Screen (no foundation) does not define:
-     their dark values, as on the tenant shell. In light mode the panel keeps its light fallbacks. */
-  --wasla-accent: #f26b3a;
-  --wasla-accent-soft: rgba(242, 107, 58, 0.14);
-  --wasla-accent-strong: #f26b3a;
-  --wasla-focus: rgba(242, 107, 58, 0.45);
+  /* The order-training panel uses foundation token names, which the Live Screen (no foundation) does not define: the
+     night palette's values, as on the tenant shell. In light mode the panel keeps its light fallbacks. */
+  --wasla-accent: var(--color-accent);
+  --wasla-accent-soft: var(--color-accent-soft);
+  --wasla-accent-strong: var(--color-accent-strong);
+  --wasla-focus: var(--color-accent);
   --wasla-shadow-sm: none;
-  --wasla-text-secondary: #aeb4c0;
-  --wasla-success: #86efac;
-  --wasla-warning: #fcd34d;
-  --wasla-warning-soft: rgba(245, 158, 11, 0.14);
-  --wasla-info: #93c5fd;
+  --wasla-text-secondary: var(--color-text-secondary);
+  --wasla-success: var(--color-success);
+  --wasla-warning: var(--color-warning);
+  --wasla-warning-soft: var(--color-warning-soft);
+  --wasla-info: var(--color-info);
 }
 
 [data-bs-theme="dark"] .wasla-live-list-row__received {
@@ -4677,12 +4702,26 @@ body.wasla-tenant.wasla-app.sidebar-collapsed .wasla-sidebar-nav-sub {
   background: var(--color-surface-elevated);
   color: var(--color-text);
 }
+/* Board (3+2, B2, 2026-12-16): New, Preparing and Ready are three working columns at least 18rem wide; On the way and
+   Completed are collapsible summaries beside them from 1,200 px, and below the three columns, side by side, under it. */
 .wasla-live-board {
     display: grid;
-    grid-template-columns: repeat(5, minmax(15rem, 1fr));
+    grid-template-columns: repeat(3, minmax(18rem, 1fr));
     align-items: start;
     gap: .75rem;
     padding: .25rem .25rem .75rem;
+}
+.wasla-live-board__summaries {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    gap: .75rem;
+    min-width: 0;
+}
+@media (min-width: 1200px) {
+    .wasla-live-board { grid-template-columns: repeat(3, minmax(18rem, 1fr)) minmax(15rem, 18.5rem); }
+    .wasla-live-board__summaries { grid-column: auto; grid-template-columns: minmax(0, 1fr); }
 }
 
 body.wasla-orders-live-display .wasla-live-screen-host.wasla-live-screen-host--board {
@@ -4690,13 +4729,13 @@ body.wasla-orders-live-display .wasla-live-screen-host.wasla-live-screen-host--b
     min-width: 0;
 }
 @media (min-width: 768px) {
-    .wasla-live-board { width: max(100%, calc(5 * 15rem + 4 * .75rem)); }
+    .wasla-live-board { width: max(100%, calc(3 * 18rem + 2 * .75rem)); }
 }
-/* From 768 px up to the Board's own width (five 15rem columns, the page padding and a scrollbar) the columns are wider
+/* From 768 px up to the Board's own width (three 18rem columns, the page padding and a scrollbar) the columns are wider
    than the screen. The host then fills the screen below the header and scrolls both ways, so its horizontal scrollbar
    stays on screen instead of under the last card of the longest column (WAS-5). Phones keep the stacked columns and
    wider screens keep the page scroll. */
-@media (min-width: 768px) and (max-width: 1299.98px) {
+@media (min-width: 768px) and (max-width: 939.98px) {
     body.wasla-orders-live-display:has(#ordersLiveScreenHost.wasla-live-screen-host--board) .wasla-orders-live-display-root {
         block-size: 100dvh;
     }
@@ -4779,78 +4818,10 @@ body.wasla-orders-live-display .wasla-live-screen-host.wasla-live-screen-host--b
     content-visibility: auto;
     contain-intrinsic-size: auto 200px;
 }
-/* The board surface above paints after the shared live-card tint, and
-   .order-row-new forces animation:none. These rules show the same
-   notification-settings color and style on the whole board card. */
+/* The Board's new-order tint and arrival effect (the user's highlight colour, B2 amber by default) are drawn in
+   wasla-live-screen.css; the card must stay rendered while it plays. */
 .wasla-live-screen-host--board .wasla-live-screen-card.order-row-new {
     content-visibility: visible;
-}
-.wasla-live-screen-host--board .wasla-live-screen-card.order-row-new.color-yellow {
-    background-color: #fff3cd;
-    box-shadow: 0 0 0 2px rgba(255, 193, 7, 0.85);
-}
-.wasla-live-screen-host--board .wasla-live-screen-card.order-row-new.color-orange {
-    background-color: #ffe4d1;
-    box-shadow: 0 0 0 2px rgba(255, 107, 53, 0.75);
-}
-.wasla-live-screen-host--board .wasla-live-screen-card.order-row-new.color-blue {
-    background-color: #dbeafe;
-    box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.7);
-}
-.wasla-live-screen-host--board .wasla-live-screen-card.order-row-new.color-green {
-    background-color: #d1fae5;
-    box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.7);
-}
-.wasla-live-screen-host--board .wasla-live-screen-card.order-row-new.color-red {
-    background-color: #fee2e2;
-    box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.7);
-}
-.wasla-live-screen-host--board .wasla-live-screen-card.order-row-new.color-custom {
-    background-color: var(--new-order-highlight-bg, #fff3cd);
-    box-shadow: 0 0 0 2px var(--new-order-highlight-border, rgba(255, 193, 7, 0.85));
-}
-[data-bs-theme="dark"] .wasla-live-screen-host--board .wasla-live-screen-card.order-row-new.color-yellow {
-    background-color: rgba(245, 158, 11, 0.28);
-    box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.72);
-}
-[data-bs-theme="dark"] .wasla-live-screen-host--board .wasla-live-screen-card.order-row-new.color-orange {
-    background-color: rgba(242, 107, 58, 0.28);
-    box-shadow: 0 0 0 2px rgba(242, 107, 58, 0.7);
-}
-[data-bs-theme="dark"] .wasla-live-screen-host--board .wasla-live-screen-card.order-row-new.color-blue {
-    background-color: rgba(59, 130, 246, 0.28);
-    box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.7);
-}
-[data-bs-theme="dark"] .wasla-live-screen-host--board .wasla-live-screen-card.order-row-new.color-green {
-    background-color: rgba(34, 197, 94, 0.28);
-    box-shadow: 0 0 0 2px rgba(34, 197, 94, 0.7);
-}
-[data-bs-theme="dark"] .wasla-live-screen-host--board .wasla-live-screen-card.order-row-new.color-red {
-    background-color: rgba(239, 68, 68, 0.28);
-    box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.7);
-}
-.wasla-live-screen-host--board .wasla-live-screen-card.order-row-new.behavior-fade {
-    animation: orderRowFadeBg 1.35s ease-in-out infinite !important;
-}
-.wasla-live-screen-host--board .wasla-live-screen-card.order-row-new.behavior-pulse {
-    animation: orderRowPulseBg 1.05s cubic-bezier(0.4, 0, 0.2, 1) infinite !important;
-}
-.wasla-live-screen-host--board .wasla-live-screen-card.order-row-new.behavior-blink {
-    animation: orderRowBlinkBg 0.8s ease-in-out infinite !important;
-}
-.wasla-live-screen-host--board .wasla-live-screen-card.order-row-new.behavior-border-glow {
-    animation: orderRowBorderGlow 1.2s ease-in-out infinite !important;
-}
-.wasla-live-screen-host--board .wasla-live-screen-card.order-row-new.behavior-none {
-    animation: none !important;
-}
-@media (prefers-reduced-motion: reduce) {
-    .wasla-live-screen-host--board .wasla-live-screen-card.order-row-new.behavior-fade,
-    .wasla-live-screen-host--board .wasla-live-screen-card.order-row-new.behavior-pulse,
-    .wasla-live-screen-host--board .wasla-live-screen-card.order-row-new.behavior-blink,
-    .wasla-live-screen-host--board .wasla-live-screen-card.order-row-new.behavior-border-glow {
-        animation: none !important;
-    }
 }
 /* Focus queue entries carry new-order attention. The selected-order panel stays neutral. */
 .wasla-live-screen-host--focus .wasla-live-focus-entry.order-row-new.color-yellow {
@@ -4952,23 +4923,11 @@ body.wasla-orders-live-display .wasla-live-screen-host.wasla-live-screen-host--b
     line-height: 1.3;
     overflow-wrap: anywhere;
 }
-.wasla-live-board .wasla-live-board-items__viewport {
-    max-height: 6.75rem;
-    overflow: hidden;
-}
-.wasla-live-board .wasla-live-board-items.has-item-overflow .wasla-live-board-items__viewport {
-    -webkit-mask-image: linear-gradient(to bottom, #000 62%, transparent);
-    mask-image: linear-gradient(to bottom, #000 62%, transparent);
-}
 .wasla-live-board .wasla-live-board-items__more {
-    display: none;
     margin: 2px 0 0;
     font-size: .75rem;
     line-height: 1.25;
     color: var(--wasla-muted, #6c757d);
-}
-.wasla-live-board .wasla-live-board-items.has-item-overflow .wasla-live-board-items__more {
-    display: block;
 }
 .wasla-live-board .wasla-live-screen-card__items {
     margin: 0;
@@ -5113,23 +5072,6 @@ body.wasla-orders-live-display .wasla-live-board .btn.wasla-live-screen-card__de
 }
 .wasla-live-board .wasla-orders-actions .btn:disabled,
 .wasla-live-board .wasla-live-screen-card__details:disabled { min-height: 40px; }
-@keyframes wasla-board-details-nudge {
-    0%, 100% {
-        border-color: color-mix(in srgb, var(--wasla-text, #212529) 18%, var(--wasla-border));
-    }
-    50% {
-        border-color: color-mix(in srgb, var(--bs-primary, #0d6efd) 62%, var(--wasla-border));
-    }
-}
-.wasla-live-board .wasla-live-screen-card__details.has-item-overflow {
-    animation: wasla-board-details-nudge 2.4s ease-in-out infinite;
-}
-@media (prefers-reduced-motion: reduce) {
-    .wasla-live-board .wasla-live-screen-card__details.has-item-overflow {
-        animation: none;
-        border-color: color-mix(in srgb, var(--bs-primary, #0d6efd) 50%, var(--wasla-border));
-    }
-}
 .wasla-live-display-sound-active {
     display: inline-flex;
     align-items: center;
@@ -5144,25 +5086,20 @@ body.wasla-orders-live-display .wasla-live-board .btn.wasla-live-screen-card__de
 }
 [data-bs-theme="dark"] .wasla-live-display-sound-active {
     background: var(--color-success-soft);
-    color: #9ed9b4;
+    color: var(--color-success);
 }
 .wasla-live-board :focus-visible { outline: 3px solid var(--bs-primary, #0d6efd); outline-offset: 3px; }
-/* Board cards: one block size at every width for every status (New, Preparing, Ready, OnTheWay, Delivered), whatever
-   their content or actions, so a long order never makes one card taller than its neighbours. Identity and status stay
-   at the top, the note and the product preview fill a stable middle, and the actions, price and Details sit on the
-   bottom edge (the regions are arranged in wasla-live-screen.css). The preview shows whole product rows and "+N" for
-   the rest; when a card has more than fits (a long note, the practice-order countdown) only the preview gives way, so
-   nothing overlaps or leaves the card. The detail modal shows the whole order. Other views (List, Focus, the detail
-   modal) are not Board cards and keep their own sizing. */
-.wasla-live-board {
-    --wasla-live-board-card-block-size: 18rem;
-}
+/* Board cards grow with their content (B2, 2026-12-16): a card lists up to eight products with their options and notes,
+   and "+N" for the rest (orders-live-store.js), so it needs no fixed height and nothing is clipped. Long names, notes and
+   badges wrap inside it; the regions are arranged in wasla-live-screen.css. List, Focus and the detail modal keep
+   their own sizing. */
 .wasla-live-board .wasla-live-screen-card[data-live-layout="board"] .wasla-dash-status {
     max-inline-size: 100%;
     white-space: normal;
     overflow-wrap: anywhere;
 }
 .wasla-live-board .wasla-live-screen-card[data-live-layout="board"] .wasla-live-screen-card__product,
+.wasla-live-board .wasla-live-screen-card[data-live-layout="board"] .wasla-live-screen-card__options,
 .wasla-live-board .wasla-live-screen-card[data-live-layout="board"] .wasla-live-screen-card__note {
     min-inline-size: 0;
     overflow-wrap: anywhere;
@@ -5172,33 +5109,6 @@ body.wasla-orders-live-display .wasla-live-board .btn.wasla-live-screen-card__de
 }
 .wasla-live-board .wasla-live-screen-card[data-live-layout="board"] {
     flex: none;
-    block-size: var(--wasla-live-board-card-block-size);
-    contain-intrinsic-size: auto var(--wasla-live-board-card-block-size);
-}
-.wasla-live-board .wasla-live-screen-card[data-live-layout="board"] > .orders-card-body {
-    flex: 1 1 auto;
-    min-block-size: 0;
-}
-.wasla-live-board .wasla-live-screen-card[data-live-layout="board"] .wasla-live-card__identity,
-.wasla-live-board .wasla-live-screen-card[data-live-layout="board"] .wasla-live-board-order-note,
-.wasla-live-board .wasla-live-screen-card[data-live-layout="board"] .wasla-live-card__secondary,
-.wasla-live-board .wasla-live-screen-card[data-live-layout="board"] .orders-card-actions,
-.wasla-live-board .wasla-live-screen-card[data-live-layout="board"] .wasla-live-board-items__more {
-    flex: none;
-}
-.wasla-live-board .wasla-live-screen-card[data-live-layout="board"] .wasla-live-board-items {
-    display: flex;
-    flex-direction: column;
-    flex: 1 1 auto;
-    min-block-size: 0;
-    overflow: hidden;
-}
-.wasla-live-board .wasla-live-screen-card[data-live-layout="board"] .wasla-live-board-items__viewport {
-    flex: 0 1 auto;
-    min-block-size: 0;
-}
-.wasla-live-board .wasla-live-screen-card[data-live-layout="board"] .wasla-live-card__secondary {
-    margin-block-start: auto;
 }
 @media (max-width: 767.98px) {
     .wasla-live-board { grid-template-columns: minmax(0, 1fr); }
@@ -5843,12 +5753,6 @@ body.wasla-orders-live-display .wasla-live-groups .btn.wasla-live-screen-card__d
     max-width: none;
     object-fit: contain;
 }
-.wasla-live-groups .platform-badge--getiryemek .platform-badge__icon {
-    height: 15px;
-    width: auto;
-    max-width: none;
-}
-.wasla-live-groups .platform-badge--getiryemek.platform-badge .platform-badge__icon-wrap { padding: 1px 5px; }
 .wasla-live-groups .platform-badge--icon-missing { white-space: normal; }
 .wasla-live-list-row__headline .platform-badge {
     padding: 0;
@@ -6454,16 +6358,6 @@ body.wasla-orders-live-display .wasla-live-groups .btn.wasla-live-screen-card__d
     max-width: none;
     object-fit: contain;
 }
-.wasla-live-focus-entry .platform-badge--getiryemek .platform-badge__icon,
-.wasla-live-focus__panel .wasla-live-detail__head .platform-badge--getiryemek .platform-badge__icon {
-    height: 15px;
-    width: auto;
-    max-width: none;
-}
-.wasla-live-focus-entry .platform-badge--getiryemek.platform-badge .platform-badge__icon-wrap,
-.wasla-live-focus__panel .wasla-live-detail__head .platform-badge--getiryemek.platform-badge .platform-badge__icon-wrap {
-    padding: 1px 5px;
-}
 .wasla-live-focus-entry .platform-badge--icon-missing,
 .wasla-live-focus__panel .wasla-live-detail__head .platform-badge--icon-missing {
     white-space: normal;
@@ -6579,5 +6473,1699 @@ body.wasla-orders-live-display .wasla-live-groups .btn.wasla-live-screen-card__d
 @media (max-width: 575.98px) {
   .wasla-demo-countdown {
     font-size: 0.75rem;
+  }
+}
+
+/* Confirmation dialogs (WAS-119): what the dialog is about. Every other surface comes from Bootstrap's modal. */
+.wasla-confirm-identity {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem;
+  margin-bottom: .75rem;
+  padding: .625rem .75rem;
+  border-radius: .5rem;
+  background: var(--wasla-surface-muted, var(--bs-tertiary-bg));
+}
+
+.wasla-confirm-identity__lead {
+  display: inline-flex;
+  align-items: center;
+  gap: .625rem;
+  min-width: 0;
+}
+
+.wasla-confirm-identity__primary {
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.wasla-confirm-identity__detail {
+  flex: 0 0 auto;
+  color: var(--bs-secondary-color);
+  font-weight: 500;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner-border.wasla-action-spinner {
+    animation: none;
+  }
+}
+
+/* ---- Platform menu screen (WAS-274, laid out after the Figma menu design) ---- */
+
+/* The page's width decides between the table (Product | Price | Sale status and request | Action) and one card per
+   product, so the layout follows the room beside the sidebar, not the window. */
+.wasla-menu {
+  container: wasla-menu / inline-size;
+  --wasla-menu-columns: minmax(0, 1fr) 7.5rem minmax(0, 17rem) 11rem;
+  --wasla-menu-inset: var(--wasla-space-5);
+  --wasla-menu-warning-text: #7c5410;
+}
+
+[data-bs-theme="dark"] .wasla-menu {
+  --wasla-menu-warning-text: var(--wasla-warning);
+}
+
+.wasla-menu__notice {
+  margin-bottom: var(--wasla-space-4);
+}
+
+/* The choice of platform when several connections offer menu management: one link per platform's menu. The current one
+   is bold with the accent line under it, so colour is not the only cue; a narrow page scrolls the row sideways. */
+.wasla-menu__platforms {
+  display: flex;
+  gap: var(--wasla-space-1);
+  overflow-x: auto;
+  margin-bottom: var(--wasla-space-5);
+  border-block-end: 1px solid var(--wasla-border);
+  scrollbar-width: none;
+}
+
+.wasla-menu__platform {
+  flex: 0 0 auto;
+  padding: 0.7rem 1rem;
+  border-block-end: 2px solid transparent;
+  color: var(--wasla-text-secondary);
+  font-size: 0.9rem;
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.wasla-menu__platform:hover {
+  color: var(--wasla-text);
+}
+
+.wasla-menu__platform.is-current {
+  border-block-end-color: var(--wasla-accent);
+  color: var(--wasla-text);
+  font-weight: 700;
+}
+
+/* Inset: the row's sideways scroll would clip a ring drawn outside the link. */
+.wasla-menu__platform:focus-visible {
+  border-radius: var(--wasla-radius-sm);
+  outline: none;
+  box-shadow: inset 0 0 0 2px var(--wasla-focus);
+}
+
+/* The sidebar's entry when no connection's menu can be opened. */
+.wasla-menu__no-connection-icon {
+  display: inline-block;
+  margin-bottom: var(--wasla-space-3);
+  color: var(--wasla-text-secondary);
+  font-size: 1.6rem;
+  line-height: 1;
+}
+
+.wasla-menu__no-connection .wasla-empty__copy {
+  max-width: 36rem;
+  margin-inline: auto;
+}
+
+.wasla-menu .wasla-menu__no-connection-link {
+  margin-top: var(--wasla-space-4);
+}
+
+/* Whose menu it is, when it was read, and Refresh, which reads it from the platform again. */
+.wasla-menu__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--wasla-space-2) var(--wasla-space-4);
+  margin-bottom: var(--wasla-space-4);
+}
+
+.wasla-menu__head-text {
+  display: flex;
+  flex: 1 1 14rem;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.15rem 0.65rem;
+  min-width: 0;
+  margin: 0;
+}
+
+.wasla-menu__head-title {
+  color: var(--wasla-text);
+  font-weight: 600;
+}
+
+.wasla-menu__read-at,
+.wasla-menu__refresh-note {
+  color: var(--wasla-text-secondary);
+  font-size: 0.85rem;
+}
+
+/* WAS-297: when the platform is read again; on a line of its own under the read time. */
+.wasla-menu__refresh-note {
+  flex-basis: 100%;
+}
+
+.wasla-menu .wasla-menu__refresh {
+  min-height: var(--wasla-control-h);
+  padding-inline: 0.95rem;
+  background: var(--wasla-surface);
+  color: var(--wasla-text);
+  font-size: 0.9rem;
+}
+
+.wasla-menu .wasla-menu__refresh:hover,
+.wasla-menu .wasla-menu__refresh:focus-visible {
+  background: var(--wasla-surface-muted);
+}
+
+/* Search, the "Show" choice and how many products are shown. */
+.wasla-menu__toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--wasla-space-4) var(--wasla-space-5);
+  margin-bottom: var(--wasla-space-4);
+  padding: var(--wasla-space-4) var(--wasla-menu-inset);
+}
+
+.wasla-menu__toolbar .form-label {
+  margin-bottom: 0.4rem;
+  color: var(--wasla-text);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.wasla-menu__search {
+  flex: 1 1 18rem;
+  max-width: 26rem;
+  min-width: 0;
+}
+
+.wasla-menu__search-field {
+  position: relative;
+}
+
+.wasla-menu__search-field > .bi {
+  position: absolute;
+  inset-inline-start: 0.8rem;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--wasla-text-muted);
+  pointer-events: none;
+}
+
+.wasla-menu__search-field .form-control {
+  padding-inline-start: 2.3rem;
+}
+
+.wasla-menu__filter {
+  flex: 0 1 auto;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.wasla-menu__filter > legend {
+  float: none;
+  width: auto;
+  padding: 0;
+  line-height: inherit;
+}
+
+/* One choice at a time, as a segmented control; the radios keep their keyboard behaviour. */
+.wasla-menu__filter-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem;
+  padding: 0.2rem;
+  border: 1px solid var(--wasla-border);
+  border-radius: var(--wasla-radius-md);
+  background: var(--wasla-surface-muted);
+}
+
+.wasla-menu__filter-option {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.1rem;
+  padding: 0 0.8rem;
+  border: 1px solid transparent;
+  border-radius: var(--wasla-radius-sm);
+  color: var(--wasla-text-secondary);
+  font-size: 0.85rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+/* The chosen option fades in only when the system allows motion; with reduced motion it changes at once. */
+@media (prefers-reduced-motion: no-preference) {
+  .wasla-menu__filter-option {
+    transition: background-color var(--wasla-transition), color var(--wasla-transition);
+  }
+}
+
+.wasla-menu__filter-option:hover {
+  color: var(--wasla-text);
+}
+
+.btn-check:checked + .wasla-menu__filter-option {
+  border-color: var(--wasla-accent-border);
+  background: var(--wasla-surface);
+  color: var(--wasla-accent-hover);
+}
+
+/* Dark mode: the night palette's orange text step (--wasla-accent-hover), at least 5.2:1 on the soft orange chip. */
+[data-bs-theme="dark"] .btn-check:checked + .wasla-menu__filter-option {
+  color: var(--wasla-accent-hover);
+}
+
+.btn-check:focus-visible + .wasla-menu__filter-option {
+  box-shadow: 0 0 0 3px var(--wasla-focus);
+}
+
+.wasla-menu__count {
+  margin: 0;
+  margin-inline-start: auto;
+  padding-bottom: 0.55rem;
+  color: var(--wasla-text-secondary);
+  font-size: 0.85rem;
+}
+
+/* The products: column names, then each section's name and count above its rows. */
+.wasla-menu__table {
+  overflow: hidden;
+}
+
+.wasla-menu__columns,
+.wasla-menu__product {
+  display: grid;
+  grid-template-columns: var(--wasla-menu-columns);
+  column-gap: var(--wasla-space-4);
+  padding-inline: var(--wasla-menu-inset);
+}
+
+.wasla-menu__columns {
+  padding-block: 0.75rem;
+  color: var(--wasla-text-secondary);
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.wasla-menu__columns-end {
+  text-align: end;
+}
+
+/* Each section's line above it sits one pixel up, so the first one shown hides under the card's edge. */
+.wasla-menu__section {
+  margin-top: -1px;
+}
+
+.wasla-menu__section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.15rem 0.6rem;
+  padding: 0.65rem var(--wasla-menu-inset);
+  border-top: 1px solid var(--wasla-border);
+  background: var(--wasla-surface-muted);
+}
+
+.wasla-menu__section-title {
+  margin: 0;
+  color: var(--wasla-text);
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.wasla-menu__section-count {
+  color: var(--wasla-text-secondary);
+  font-size: 0.8rem;
+}
+
+.wasla-menu__products {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.wasla-menu__product {
+  align-items: start;
+  row-gap: var(--wasla-space-3);
+  padding-block: var(--wasla-space-4);
+  border-top: 1px solid var(--wasla-border);
+}
+
+.wasla-menu__product-main {
+  min-width: 0;
+}
+
+.wasla-menu__product-name {
+  margin: 0;
+  color: var(--wasla-text);
+  font-size: 0.975rem;
+  font-weight: 600;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.wasla-menu__product-description {
+  margin: 0.2rem 0 0;
+  color: var(--wasla-text-secondary);
+  font-size: 0.85rem;
+  overflow-wrap: anywhere;
+}
+
+.wasla-menu__warning {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.35rem;
+  margin: 0.35rem 0 0;
+  color: var(--wasla-menu-warning-text);
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.wasla-menu__warning .bi {
+  line-height: 1.35;
+}
+
+.wasla-menu__price {
+  margin: 0;
+  color: var(--wasla-text);
+  font-size: 0.975rem;
+  font-weight: 600;
+  line-height: 1.4;
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* The platform's status first, its read time beside it, then what became of the last request. */
+.wasla-menu__state {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem 0.6rem;
+  min-width: 0;
+}
+
+.wasla-menu__meta {
+  display: contents;
+}
+
+.wasla-menu__badges,
+.wasla-menu__request {
+  flex-basis: 100%;
+}
+
+.wasla-menu__badges:not(:has(li)) {
+  display: none;
+}
+
+.wasla-menu__read,
+.wasla-menu__request {
+  color: var(--wasla-text-secondary);
+  font-size: 0.8rem;
+}
+
+/* The status pill. The word carries the meaning; the colour and the mark only repeat it. Its colours outrank the
+   shared .wasla-status grey, which wasla-foundation.css sets after this file. */
+.wasla-menu .wasla-menu__status {
+  gap: 0.4rem;
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+.wasla-menu .wasla-menu__status--active {
+  background: var(--wasla-success-soft);
+  color: var(--wasla-success);
+}
+
+.wasla-menu__status--active .wasla-status__dot {
+  background: var(--wasla-success);
+}
+
+.wasla-menu .wasla-menu__status--passive {
+  background: var(--wasla-danger-soft);
+  color: var(--wasla-danger);
+}
+
+.wasla-menu .wasla-menu__status--unknown {
+  background: var(--wasla-warning-soft);
+  color: var(--wasla-menu-warning-text);
+}
+
+.wasla-menu__status--passive .wasla-status__dot,
+.wasla-menu__status--unknown .wasla-status__dot {
+  width: auto;
+  height: auto;
+  border-radius: 0;
+  background: none;
+  font-size: 0.85rem;
+  line-height: 1;
+}
+
+.wasla-menu__status--passive .wasla-status__dot::before,
+.wasla-menu__status--unknown .wasla-status__dot::before {
+  font-family: "bootstrap-icons";
+}
+
+.wasla-menu__status--passive .wasla-status__dot::before {
+  content: "\F2E6";
+}
+
+.wasla-menu__status--unknown .wasla-status__dot::before {
+  content: "\F505";
+}
+
+/* The shared command badges (_PlatformCommandBadges, WAS-273) as soft tags with a mark. The Bootstrap colour classes
+   they carry set their colours with !important, so these do too, at no less specificity. */
+.wasla-menu .wasla-menu__badges {
+  --wasla-menu-badge-bg: var(--wasla-info-soft);
+  --wasla-menu-badge-text: var(--wasla-info);
+  --wasla-menu-badge-mark: "\F431";
+}
+
+.wasla-menu .wasla-menu__badges .wasla-command-badges {
+  gap: 0.35rem;
+}
+
+.wasla-menu .wasla-menu__badges .wasla-command-badges > li > .badge[data-command-badge],
+.wasla-menu .wasla-menu__badges .wasla-command-badges > li > .badge[data-detail-badge] {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.25rem 0.55rem;
+  border: 0;
+  border-radius: var(--wasla-radius-sm);
+  background: var(--wasla-menu-badge-bg) !important;
+  color: var(--wasla-menu-badge-text) !important;
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1.3;
+  text-align: start;
+  white-space: normal;
+}
+
+.wasla-menu .wasla-menu__badges .badge[data-command-badge]::before,
+.wasla-menu .wasla-menu__badges .badge[data-detail-badge]::before {
+  content: var(--wasla-menu-badge-mark);
+  font-family: "bootstrap-icons";
+  font-weight: normal;
+  line-height: 1;
+}
+
+.wasla-menu .wasla-menu__badges .badge[data-command-badge="Verifying"],
+.wasla-menu .wasla-menu__badges .badge[data-detail-badge="Verifying"] {
+  --wasla-menu-badge-mark: "\F130";
+}
+
+.wasla-menu .wasla-menu__badges .badge[data-command-badge="AwaitingVerification"],
+.wasla-menu .wasla-menu__badges .badge[data-detail-badge="AwaitingVerification"] {
+  --wasla-menu-badge-bg: var(--wasla-warning-soft);
+  --wasla-menu-badge-text: var(--wasla-menu-warning-text);
+  --wasla-menu-badge-mark: "\F597";
+}
+
+.wasla-menu .wasla-menu__badges .badge[data-command-badge="ResultUncertain"],
+.wasla-menu .wasla-menu__badges .badge[data-detail-badge="ResultUncertain"] {
+  --wasla-menu-badge-bg: var(--wasla-warning-soft);
+  --wasla-menu-badge-text: var(--wasla-menu-warning-text);
+  --wasla-menu-badge-mark: "\F33B";
+}
+
+.wasla-menu .wasla-menu__badges .badge[data-command-badge="Failed"],
+.wasla-menu .wasla-menu__badges .badge[data-detail-badge="Failed"] {
+  --wasla-menu-badge-bg: var(--wasla-danger-soft);
+  --wasla-menu-badge-text: var(--wasla-danger);
+  --wasla-menu-badge-mark: "\F623";
+}
+
+.wasla-menu .wasla-menu__badges .badge[data-command-badge="NotSupported"],
+.wasla-menu .wasla-menu__badges .badge[data-detail-badge="NotSupported"] {
+  --wasla-menu-badge-bg: var(--wasla-surface-muted);
+  --wasla-menu-badge-text: var(--wasla-text-secondary);
+  --wasla-menu-badge-mark: "\F567";
+}
+
+/* The action the product's status allows (both when it is unknown), and why it waits while a command is under way. */
+.wasla-menu__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: flex-end;
+  gap: var(--wasla-space-2);
+  min-width: 0;
+}
+
+.wasla-menu .wasla-menu__actions .wasla-btn--quiet {
+  min-height: var(--wasla-control-h);
+  padding-inline: 1rem;
+  background: var(--wasla-surface);
+  color: var(--wasla-text);
+  font-size: 0.9rem;
+  text-align: center;
+}
+
+.wasla-menu .wasla-menu__actions .wasla-btn--quiet:hover,
+.wasla-menu .wasla-menu__actions .wasla-btn--quiet:focus-visible {
+  background: var(--wasla-surface-muted);
+}
+
+.wasla-menu .wasla-menu__actions .wasla-menu__take-off:hover,
+.wasla-menu .wasla-menu__actions .wasla-menu__take-off:focus-visible {
+  border-color: var(--wasla-danger);
+  color: var(--wasla-danger);
+}
+
+.wasla-menu .wasla-menu__actions .wasla-btn[aria-disabled="true"] {
+  cursor: not-allowed;
+}
+
+.wasla-menu__hint {
+  display: none;
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--wasla-text-secondary);
+  font-size: 0.78rem;
+  line-height: 1.4;
+  text-align: end;
+}
+
+.wasla-menu__product[data-in-progress="true"] .wasla-menu__hint {
+  display: block;
+}
+
+/* A command's message, across the row, with its tone's mark. */
+.wasla-menu__message {
+  display: flex;
+  grid-column: 1 / -1;
+  align-items: flex-start;
+  gap: 0.55rem;
+  margin: 0;
+  padding: 0.65rem 0.85rem;
+  border-radius: var(--wasla-radius-md);
+  font-size: 0.875rem;
+  line-height: 1.45;
+}
+
+.wasla-menu__message::before {
+  flex: none;
+  font-family: "bootstrap-icons";
+  line-height: 1.45;
+}
+
+.wasla-menu__message--success {
+  background: var(--wasla-success-soft);
+  color: var(--wasla-success);
+}
+
+.wasla-menu__message--success::before {
+  content: "\F26A";
+}
+
+.wasla-menu__message--info {
+  background: var(--wasla-info-soft);
+  color: var(--wasla-info);
+}
+
+.wasla-menu__message--info::before {
+  content: "\F431";
+}
+
+.wasla-menu__message--warning {
+  background: var(--wasla-warning-soft);
+  color: var(--wasla-menu-warning-text);
+}
+
+.wasla-menu__message--warning::before {
+  content: "\F33B";
+}
+
+.wasla-menu__message--danger {
+  background: var(--wasla-danger-soft);
+  color: var(--wasla-danger);
+}
+
+.wasla-menu__message--danger::before {
+  content: "\F623";
+}
+
+/* Too narrow for the table: the price goes under the name and the column names go. */
+@container wasla-menu (max-width: 41rem) {
+  .wasla-menu__columns {
+    display: none;
+  }
+
+  .wasla-menu__product {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 15rem) 11rem;
+    row-gap: 0;
+  }
+
+  .wasla-menu__product-main {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .wasla-menu__price {
+    grid-column: 1;
+    grid-row: 2;
+    margin-top: 0.35rem;
+    text-align: start;
+  }
+
+  .wasla-menu__state {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+  }
+
+  .wasla-menu__actions {
+    grid-column: 3;
+    grid-row: 1 / span 2;
+  }
+
+  .wasla-menu__message {
+    margin-top: var(--wasla-space-3);
+  }
+}
+
+/* A phone: one card per product, as the Figma phone screen shows. */
+@container wasla-menu (max-width: 40rem) {
+  .wasla-menu__toolbar,
+  .wasla-menu__columns,
+  .wasla-menu__product,
+  .wasla-menu__section-head {
+    --wasla-menu-inset: var(--wasla-space-4);
+  }
+
+  .wasla-menu__search,
+  .wasla-menu__filter {
+    flex-basis: 100%;
+    max-width: none;
+  }
+
+  .wasla-menu__count {
+    margin-inline-start: 0;
+    padding-bottom: 0;
+  }
+
+  .wasla-menu__product {
+    grid-template-columns: minmax(0, 1fr) auto;
+    row-gap: var(--wasla-space-3);
+  }
+
+  .wasla-menu__product-main,
+  .wasla-menu__meta,
+  .wasla-menu__actions,
+  .wasla-menu__message {
+    grid-column: 1 / -1;
+    grid-row: auto;
+  }
+
+  .wasla-menu__price {
+    grid-column: 1;
+    grid-row: auto;
+    align-self: center;
+    margin-top: 0;
+  }
+
+  .wasla-menu__message {
+    margin-top: 0;
+  }
+
+  /* The pill sits beside the price; the read time and the request below them. */
+  .wasla-menu__state {
+    display: contents;
+  }
+
+  .wasla-menu__status {
+    grid-column: 2;
+    align-self: center;
+    justify-self: end;
+  }
+
+  .wasla-menu__meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.45rem 0.6rem;
+  }
+
+  .wasla-menu__meta:not(:has(> [data-product-read]:not([hidden]), li, > [data-command-request]:not([hidden]))) {
+    display: none;
+  }
+
+  .wasla-menu__actions > .wasla-btn {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  .wasla-menu__hint {
+    text-align: start;
+  }
+}
+
+/* Figma Öneri 1, first slice (Ö1-D1): the requests being followed, chips for the "Show" choice and a denser list. */
+.wasla-menu__requests {
+  margin-bottom: var(--wasla-space-4);
+  overflow: hidden;
+  background: color-mix(in srgb, var(--wasla-warning-soft) 55%, var(--wasla-surface));
+}
+
+.wasla-menu__requests-summary {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem 0.6rem;
+  min-height: 2.9rem;
+  padding: 0.55rem var(--wasla-menu-inset);
+  color: var(--wasla-text);
+  cursor: pointer;
+  list-style: none;
+}
+
+.wasla-menu__requests-summary::-webkit-details-marker {
+  display: none;
+}
+
+.wasla-menu__requests-summary:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 2px var(--wasla-focus);
+}
+
+.wasla-menu__requests-icon {
+  color: var(--wasla-menu-warning-text);
+}
+
+.wasla-menu__requests-title {
+  font-size: 0.9rem;
+  font-weight: 650;
+}
+
+.wasla-menu__requests-count {
+  color: var(--wasla-text-secondary);
+  font-size: 0.85rem;
+}
+
+.wasla-menu__requests-chevron {
+  margin-inline-start: auto;
+  color: var(--wasla-text-secondary);
+}
+
+.wasla-menu__requests[open] .wasla-menu__requests-chevron {
+  transform: rotate(180deg);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .wasla-menu__requests-chevron {
+    transition: transform var(--wasla-transition);
+  }
+}
+
+.wasla-menu__requests-body {
+  padding: 0 var(--wasla-menu-inset) var(--wasla-space-4);
+}
+
+.wasla-menu__requests-note {
+  margin: 0 0 var(--wasla-space-3);
+  color: var(--wasla-text-secondary);
+  font-size: 0.8rem;
+}
+
+.wasla-menu__requests-platform {
+  margin: 0 0 var(--wasla-space-2);
+  color: var(--wasla-text-secondary);
+  font-size: 0.78rem;
+  font-weight: 650;
+}
+
+.wasla-menu__requests-list {
+  display: grid;
+  gap: var(--wasla-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.wasla-menu .wasla-menu__request-link {
+  display: grid;
+  gap: 0.15rem;
+  padding: 0.6rem 0.8rem;
+  border: 1px solid var(--wasla-border);
+  border-radius: var(--wasla-radius-md);
+  background: var(--wasla-surface);
+  color: var(--wasla-text);
+  text-decoration: none;
+}
+
+.wasla-menu .wasla-menu__request-link:hover {
+  background: var(--wasla-surface-muted);
+}
+
+.wasla-menu__request-link:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--wasla-focus);
+}
+
+.wasla-menu .wasla-menu__request-name {
+  color: var(--wasla-text);
+  font-size: 0.9rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.wasla-menu__request-state {
+  color: var(--wasla-menu-warning-text);
+  font-size: 0.8rem;
+  overflow-wrap: anywhere;
+}
+
+/* A row reached from a request's link takes the focus; its ring is the row's own outline. */
+.wasla-menu__product:focus-visible {
+  outline: 2px solid var(--wasla-focus);
+  outline-offset: -2px;
+}
+
+/* The "Show" choice as chips: one choice at a time, still radios for the keyboard. */
+.wasla-menu .wasla-menu__filter-options {
+  gap: 0.4rem;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.wasla-menu .wasla-menu__filter-option {
+  min-height: 2.25rem;
+  padding: 0 0.85rem;
+  border-color: var(--wasla-border);
+  border-radius: 999px;
+  background: var(--wasla-surface);
+}
+
+.wasla-menu .btn-check:checked + .wasla-menu__filter-option {
+  border-color: var(--wasla-accent-border);
+  background: var(--wasla-accent-soft);
+}
+
+/* A denser list than before (Figma Ö1): more products on a screen, the same order of things in each row. */
+.wasla-menu .wasla-menu__product {
+  padding-block: 0.8rem;
+}
+
+.wasla-menu .wasla-menu__product-name {
+  font-size: 0.95rem;
+}
+
+/* Read again after an uncertain result: a quiet link beside the row's action, never mistaken for a new request. */
+.wasla-menu .wasla-menu__actions .wasla-menu__reread {
+  min-height: 2.25rem;
+  padding-inline: 0.5rem;
+  border-color: transparent;
+  background: none;
+  color: var(--wasla-text);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.wasla-menu .wasla-menu__actions .wasla-menu__reread:hover,
+.wasla-menu .wasla-menu__actions .wasla-menu__reread:focus-visible {
+  background: var(--wasla-surface-muted);
+}
+
+/* A phone: the requests stay one line until opened, the choice scrolls sideways in one row, and the toolbar's labels are
+   read but not shown, so the first products reach the first screen. */
+@container wasla-menu (max-width: 40rem) {
+  .wasla-menu__requests-summary,
+  .wasla-menu__requests-body {
+    --wasla-menu-inset: var(--wasla-space-4);
+  }
+
+  .wasla-menu__toolbar {
+    gap: var(--wasla-space-3);
+    padding-block: var(--wasla-space-3);
+  }
+
+  .wasla-menu__toolbar .form-label,
+  .wasla-menu__filter > legend {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  .wasla-menu .wasla-menu__filter-options {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding: 3px;
+    margin: -3px;
+    scrollbar-width: none;
+  }
+
+  .wasla-menu .wasla-menu__filter-option {
+    flex: none;
+  }
+
+  .wasla-menu .wasla-menu__actions > .wasla-menu__reread {
+    flex: 1 1 100%;
+  }
+}
+
+/* Figma Ö1-D1: the chosen product's details. From xl up they stand beside the list; below it they are a sheet from the
+   bottom (Bootstrap's offcanvas-xl). The list is a container of its own, so its rows measure the list, not the page. */
+.wasla-menu__list {
+  container: wasla-menu / inline-size;
+  min-width: 0;
+}
+
+@media (min-width: 1200px) {
+  .wasla-menu__layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 25rem;
+    gap: var(--wasla-space-4);
+    align-items: start;
+  }
+
+  /* The details stay in view while the list scrolls, a little below the top edge. A panel taller than the window
+     scrolls inside itself, so its foot is never out of reach. */
+  .wasla-menu .wasla-menu__detail {
+    position: sticky;
+    top: var(--wasla-space-4);
+    max-height: calc(100dvh - 2 * var(--wasla-space-4));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  /* site.css hides sideways overflow on both html and body. That makes body a scroll container of its own, one that
+     never scrolls (the page scrolls the window), and sticky follows the nearest scroll container: the details went
+     away with the list. On this page body clips sideways instead (clip makes no scroll container), as the Live
+     Screen does. */
+  body:has(.wasla-menu__layout) {
+    overflow-x: clip;
+    overflow-y: visible;
+  }
+}
+
+.wasla-menu .wasla-menu__detail-body {
+  flex-direction: column;
+}
+
+/* The card the details sit on: the surface itself on a wide page, inside the sheet below it. */
+.wasla-menu .wasla-menu__detail-empty,
+.wasla-menu .wasla-menu__detail-content {
+  width: 100%;
+  padding: var(--wasla-space-5);
+  border: 1px solid var(--wasla-border);
+  border-radius: var(--wasla-radius-lg);
+  background: var(--wasla-surface);
+}
+
+.wasla-menu .wasla-menu__detail-empty {
+  margin: 0;
+  color: var(--wasla-text-secondary);
+  font-size: 0.875rem;
+}
+
+.wasla-menu__detail-content[hidden],
+.wasla-menu__detail-empty[hidden] {
+  display: none !important;
+}
+
+.wasla-menu__detail-section {
+  margin: 0 0 0.2rem;
+  color: var(--wasla-text-secondary);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.wasla-menu__detail-name {
+  margin: 0;
+  color: var(--wasla-text);
+  font-size: 1.2rem;
+  font-weight: 700;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.wasla-menu__detail-name:focus {
+  outline: none;
+}
+
+.wasla-menu__detail-name:focus-visible {
+  outline: 2px solid var(--wasla-focus);
+  outline-offset: 2px;
+  border-radius: var(--wasla-radius-sm);
+}
+
+.wasla-menu__detail-description {
+  margin: 0.3rem 0 0;
+  color: var(--wasla-text-secondary);
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+
+.wasla-menu__detail-price {
+  margin: 0.5rem 0 0;
+  color: var(--wasla-text);
+  font-size: 1.1rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* What the platform showed, apart, on a quieter surface. */
+.wasla-menu__detail-read {
+  display: grid;
+  gap: 0.5rem;
+  margin-top: var(--wasla-space-4);
+  padding: var(--wasla-space-3) var(--wasla-space-4);
+  border-radius: var(--wasla-radius-md);
+  background: var(--wasla-surface-muted);
+}
+
+.wasla-menu__detail-label {
+  margin: 0;
+  color: var(--wasla-text-secondary);
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.wasla-menu__detail-state {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.6rem;
+}
+
+.wasla-menu .wasla-menu__detail-badges:not(:has(li)) {
+  display: none;
+}
+
+.wasla-menu__detail-read .wasla-menu__request {
+  margin: 0;
+}
+
+.wasla-menu__detail-content > .wasla-menu__warning,
+.wasla-menu__detail-content > .wasla-menu__message {
+  margin-top: var(--wasla-space-3);
+}
+
+.wasla-menu__detail-actions {
+  display: grid;
+  gap: var(--wasla-space-2);
+  margin-top: var(--wasla-space-4);
+}
+
+.wasla-menu .wasla-menu__detail-actions .wasla-btn {
+  width: 100%;
+  min-height: 2.75rem;
+  justify-content: center;
+}
+
+.wasla-menu .wasla-menu__detail-actions .wasla-btn--quiet {
+  background: var(--wasla-surface);
+  color: var(--wasla-text);
+}
+
+.wasla-menu .wasla-menu__detail-actions .wasla-menu__take-off:hover,
+.wasla-menu .wasla-menu__detail-actions .wasla-menu__take-off:focus-visible {
+  border-color: var(--wasla-danger);
+  color: var(--wasla-danger);
+}
+
+.wasla-menu .wasla-menu__detail-actions .wasla-btn[aria-disabled="true"] {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.wasla-menu .wasla-menu__detail-actions .wasla-menu__reread {
+  border-color: transparent;
+  background: none;
+  color: var(--wasla-text);
+  font-weight: 600;
+}
+
+.wasla-menu__detail-hint {
+  margin: var(--wasla-space-2) 0 0;
+  color: var(--wasla-text-secondary);
+  font-size: 0.8rem;
+  line-height: 1.45;
+}
+
+/* The product's name opens its details: a button that reads as the name. */
+.wasla-menu .wasla-menu__product-open {
+  display: inline;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.wasla-menu .wasla-menu__product-open:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
+.wasla-menu .wasla-menu__product-open:focus-visible {
+  outline: 2px solid var(--wasla-focus);
+  outline-offset: 2px;
+  border-radius: var(--wasla-radius-sm);
+}
+
+/* The product shown in the details: a tint and an accent edge; aria-current says it to assistive technology. */
+.wasla-menu .wasla-menu__product.is-selected {
+  background: color-mix(in srgb, var(--wasla-accent) 7%, transparent);
+  box-shadow: inset 3px 0 0 var(--wasla-accent);
+}
+
+[dir="rtl"] .wasla-menu .wasla-menu__product.is-selected {
+  box-shadow: inset -3px 0 0 var(--wasla-accent);
+}
+
+/* Below xl: the sheet. */
+@media (max-width: 1199.98px) {
+  .wasla-menu .wasla-menu__detail.offcanvas-xl {
+    --bs-offcanvas-height: auto;
+    max-height: 88vh;
+    border-top-left-radius: var(--wasla-radius-lg);
+    border-top-right-radius: var(--wasla-radius-lg);
+    background: var(--wasla-bg, var(--wasla-surface-muted));
+  }
+
+  .wasla-menu .wasla-menu__detail-head {
+    padding: var(--wasla-space-3) var(--wasla-space-4);
+  }
+
+  .wasla-menu__detail-heading {
+    margin: 0;
+    color: var(--wasla-text-secondary);
+    font-size: 0.85rem;
+    font-weight: 600;
+  }
+
+  .wasla-menu .wasla-menu__detail-body {
+    padding: 0 var(--wasla-space-4) var(--wasla-space-4);
+    overflow-y: auto;
+  }
+
+  .wasla-menu .wasla-menu__detail-empty,
+  .wasla-menu .wasla-menu__detail-content {
+    padding: var(--wasla-space-4);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wasla-menu .wasla-menu__detail.offcanvas-xl {
+    transition: none !important;
+  }
+}
+
+/* Figma Ö1-D1 proportions: the list's columns as the design draws them (product, price, status, action), close
+   together, so a product's name does not stand far from its status. */
+.wasla-menu__list {
+  --wasla-menu-columns: minmax(9rem, 1.15fr) 5.25rem minmax(11rem, 1fr) 9rem;
+}
+
+.wasla-menu__list .wasla-menu__columns,
+.wasla-menu__list .wasla-menu__product {
+  column-gap: var(--wasla-space-3);
+}
+
+/* A category's heading opens and closes it: a button with its name, its count and a chevron that turns. The button
+   carries the heading's inset, so what the pointer lights up is exactly what a click opens or closes. */
+.wasla-menu .wasla-menu__section-head {
+  padding: 0;
+}
+
+.wasla-menu .wasla-menu__section-title {
+  flex: 1 1 100%;
+  min-width: 0;
+  margin: 0;
+}
+
+.wasla-menu .wasla-menu__section-toggle {
+  display: flex;
+  align-items: baseline;
+  gap: 0.15rem 0.6rem;
+  width: 100%;
+  padding: 0.65rem var(--wasla-menu-inset);
+  border: 0;
+  background: none;
+  color: var(--wasla-text);
+  font: inherit;
+  font-size: 0.95rem;
+  font-weight: 600;
+  text-align: start;
+  cursor: pointer;
+}
+
+.wasla-menu .wasla-menu__section-toggle > bdi {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.wasla-menu .wasla-menu__section-toggle:focus-visible {
+  outline: 2px solid var(--wasla-focus);
+  outline-offset: -2px;
+}
+
+.wasla-menu .wasla-menu__section-toggle .wasla-menu__section-count {
+  font-weight: 400;
+}
+
+.wasla-menu__section-chevron {
+  align-self: center;
+  margin-inline-start: auto;
+  color: var(--wasla-text-secondary);
+}
+
+.wasla-menu__section-toggle[aria-expanded="false"] .wasla-menu__section-chevron {
+  transform: rotate(-90deg);
+}
+
+[dir="rtl"] .wasla-menu__section-toggle[aria-expanded="false"] .wasla-menu__section-chevron {
+  transform: rotate(90deg);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .wasla-menu__section-chevron {
+    transition: transform var(--wasla-transition);
+  }
+}
+
+/* The category beside the search. */
+.wasla-menu__category {
+  flex: 0 1 12rem;
+  min-width: 0;
+}
+
+.wasla-menu__category .form-select {
+  min-height: var(--wasla-control-h);
+  font-size: 0.9rem;
+}
+
+/* The requests' summary stays one line while closed: its words shorten before they wrap. */
+.wasla-menu .wasla-menu__requests-summary {
+  flex-wrap: nowrap;
+  min-width: 0;
+}
+
+.wasla-menu .wasla-menu__requests-title,
+.wasla-menu .wasla-menu__requests-count {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wasla-menu .wasla-menu__requests-count {
+  flex: 0 1 auto;
+}
+
+/* No price reported reads as a dash; a reported ₺0,00 is a price like any other. */
+.wasla-menu__price[data-price="none"],
+.wasla-menu__detail-price[data-price="none"] {
+  color: var(--wasla-text-secondary);
+  font-weight: 500;
+}
+
+@container wasla-menu (max-width: 40rem) {
+  .wasla-menu__category {
+    flex: 1 1 100%;
+  }
+
+}
+
+/* Figma Ö1-D1: search, category and the "Show" chips on one line where they fit, as the design draws them. Their labels
+   are read by assistive technology (each control keeps its label element), not shown. */
+.wasla-menu .wasla-menu__toolbar {
+  align-items: center;
+  gap: var(--wasla-space-2) var(--wasla-space-3);
+  padding-block: var(--wasla-space-3);
+}
+
+.wasla-menu .wasla-menu__toolbar .form-label,
+.wasla-menu .wasla-menu__filter > legend {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.wasla-menu .wasla-menu__search {
+  flex: 0 1 15rem;
+}
+
+.wasla-menu .wasla-menu__category {
+  flex: 0 1 11.5rem;
+}
+
+.wasla-menu .wasla-menu__filter {
+  flex: 1 1 auto;
+}
+
+.wasla-menu .wasla-menu__count {
+  flex: 1 0 100%;
+  margin-inline-start: 0;
+  padding-bottom: 0;
+}
+
+@container wasla-menu (max-width: 40rem) {
+  .wasla-menu .wasla-menu__search,
+  .wasla-menu .wasla-menu__category,
+  .wasla-menu .wasla-menu__filter {
+    flex-basis: 100%;
+  }
+}
+
+/* A product is chosen from anywhere on its row or card; its own buttons and links only do their own work. */
+.wasla-menu .wasla-menu__product {
+  cursor: pointer;
+}
+
+.wasla-menu .wasla-menu__product:not(.is-selected):hover {
+  background: color-mix(in srgb, var(--wasla-text) 3%, transparent);
+}
+
+.wasla-menu .wasla-menu__product .wasla-btn[aria-disabled="true"] {
+  cursor: not-allowed;
+}
+
+/* Denser rows: the name close to its price, and each row only as tall as what it says. */
+.wasla-menu__list {
+  --wasla-menu-columns: minmax(8rem, 11.5rem) 5.25rem minmax(11rem, 1fr) 9rem;
+}
+
+.wasla-menu .wasla-menu__list .wasla-menu__product {
+  row-gap: var(--wasla-space-2);
+  padding-block: 0.6rem;
+}
+
+/* The first line of the name, the price and the status sits level with the middle of the action button. */
+.wasla-menu .wasla-menu__list .wasla-menu__product-main,
+.wasla-menu .wasla-menu__list .wasla-menu__price {
+  margin-top: 0.5rem;
+}
+
+.wasla-menu .wasla-menu__list .wasla-menu__state {
+  gap: 0.3rem 0.5rem;
+  margin-top: 0.45rem;
+}
+
+.wasla-menu .wasla-menu__list .wasla-menu__message {
+  padding: 0.5rem 0.75rem;
+}
+
+@container wasla-menu (max-width: 41rem) {
+  .wasla-menu .wasla-menu__list .wasla-menu__product-main,
+  .wasla-menu .wasla-menu__list .wasla-menu__state {
+    margin-top: 0;
+  }
+
+  .wasla-menu .wasla-menu__list .wasla-menu__price {
+    margin-top: 0.35rem;
+  }
+}
+
+/* The phone card: tighter, with its buttons still a full finger high and its warnings at their reading size. */
+@container wasla-menu (max-width: 40rem) {
+  .wasla-menu .wasla-menu__list .wasla-menu__product {
+    row-gap: 0.4rem;
+    padding-block: 0.7rem;
+  }
+
+  .wasla-menu .wasla-menu__list .wasla-menu__price {
+    margin-top: 0;
+  }
+
+  .wasla-menu .wasla-menu__list .wasla-menu__actions {
+    margin-top: 0.2rem;
+  }
+
+  .wasla-menu .wasla-menu__list .wasla-menu__actions > .wasla-btn {
+    min-height: max(2.75rem, 44px);
+  }
+
+  /* The action and Read again side by side while both fit; each keeps its own full-height target. */
+  .wasla-menu .wasla-menu__list .wasla-menu__actions > .wasla-btn,
+  .wasla-menu .wasla-menu__list .wasla-menu__actions > .wasla-menu__reread {
+    flex: 1 1 9rem;
+  }
+
+  /* The read time and the badge share a line; the request stays on its own. */
+  .wasla-menu .wasla-menu__list .wasla-menu__badges {
+    flex-basis: auto;
+  }
+}
+
+/* Colour and surface hierarchy (owner's colour reference of 2026-12-13). The canvas stays; the toolbar, the list and
+   the details are brighter cards with a clearer edge; a category's heading is one step darker than its rows; the
+   product shown in the details takes the shared selection colour (--wasla-selected-bg, 2026-12-14) with an accent edge,
+   and the chosen "Show" chip the soft Wasla orange with an orange edge. Status colours keep
+   their meaning (green on sale, red off sale, amber verification and uncertain results), each with its word and mark.
+   Every colour is a foundation token or a mix of two; the dark theme keeps its existing surfaces. */
+.wasla-menu {
+  --wasla-menu-card-bg: var(--wasla-surface-elevated);
+  --wasla-menu-card-border: color-mix(in srgb, var(--wasla-border) 50%, var(--wasla-border-strong));
+  --wasla-menu-section-bg: color-mix(in srgb, var(--wasla-border) 45%, var(--wasla-surface-muted));
+  /* A category's heading under the pointer or the keyboard: one warm step from its stone toward the selection colour. */
+  --wasla-menu-section-hover-bg: color-mix(in srgb, var(--wasla-menu-section-bg) 45%, var(--wasla-selected-bg));
+  --wasla-menu-row-hover-bg: var(--wasla-surface-muted);
+  --wasla-menu-selected-bg: var(--wasla-selected-bg);
+  /* Small text on the soft orange and on a category's heading, at least 4.5:1 there (the plain action orange and the
+     secondary text are about 4.2:1 on them). */
+  --wasla-menu-accent-text: color-mix(in srgb, var(--wasla-accent-hover) 85%, var(--wasla-text));
+  --wasla-menu-quiet-text: color-mix(in srgb, var(--wasla-text-secondary) 75%, var(--wasla-text));
+  /* Status words on the chosen row: their soft tints over the soft orange would leave green and blue at about 4.3:1 and
+     3.9:1, so there the words take a step toward the main text (lighter in the dark theme), keeping their hue. */
+  --wasla-menu-success-text: color-mix(in srgb, var(--wasla-success) 80%, var(--wasla-text));
+  --wasla-menu-danger-text: color-mix(in srgb, var(--wasla-danger) 80%, var(--wasla-text));
+  --wasla-menu-info-text: color-mix(in srgb, var(--wasla-info) 75%, var(--wasla-text));
+  /* Keyboard focus in the list: the action orange, which still reads on the selection colour of a chosen row. */
+  --wasla-menu-focus: var(--wasla-accent-hover);
+}
+
+[data-bs-theme="dark"] .wasla-menu {
+  --wasla-menu-card-bg: var(--wasla-surface);
+  --wasla-menu-section-bg: color-mix(in srgb, var(--wasla-canvas) 60%, var(--wasla-surface-muted));
+  --wasla-menu-section-hover-bg: color-mix(in srgb, var(--wasla-menu-section-bg) 90%, var(--wasla-accent));
+  --wasla-menu-row-hover-bg: color-mix(in srgb, var(--wasla-text) 4%, transparent);
+  /* The night palette's orange text step: at least 5.2:1 on the soft orange chip and on the category headings. */
+  --wasla-menu-accent-text: var(--wasla-accent-hover);
+}
+
+/* The cards. */
+.wasla-menu .wasla-menu__toolbar,
+.wasla-menu .wasla-menu__table,
+.wasla-menu .wasla-menu__requests,
+.wasla-menu .wasla-menu__detail-empty,
+.wasla-menu .wasla-menu__detail-content {
+  border-color: var(--wasla-menu-card-border);
+}
+
+.wasla-menu .wasla-menu__toolbar,
+.wasla-menu .wasla-menu__table,
+.wasla-menu .wasla-menu__detail-empty,
+.wasla-menu .wasla-menu__detail-content,
+.wasla-menu .wasla-menu__refresh,
+.wasla-menu .wasla-menu__filter-option,
+.wasla-menu .wasla-menu__actions .wasla-btn--quiet,
+.wasla-menu .wasla-menu__detail-actions .wasla-btn--quiet {
+  background: var(--wasla-menu-card-bg);
+}
+
+/* The product shown in the details carries a thin accent line on top, like its row's edge. */
+.wasla-menu .wasla-menu__detail-content {
+  border-block-start: 2px solid var(--wasla-accent);
+}
+
+/* A category's heading, one step darker than its rows; its count and chevron stay readable on it. */
+.wasla-menu .wasla-menu__section-head {
+  border-top-color: var(--wasla-menu-card-border);
+  background: var(--wasla-menu-section-bg);
+}
+
+.wasla-menu .wasla-menu__section-toggle .wasla-menu__section-count {
+  color: var(--wasla-menu-quiet-text);
+}
+
+/* Every chevron in the orange text (the owner's preview of 2026-12-14); an open category also carries a thin Wasla
+   orange line at the reading start. */
+.wasla-menu .wasla-menu__section-chevron {
+  color: var(--wasla-menu-accent-text);
+}
+
+.wasla-menu .wasla-menu__section-toggle[aria-expanded="true"] {
+  box-shadow: inset 3px 0 0 var(--wasla-accent);
+}
+
+[dir="rtl"] .wasla-menu .wasla-menu__section-toggle[aria-expanded="true"] {
+  box-shadow: inset -3px 0 0 var(--wasla-accent);
+}
+
+/* Hover, only where there is a pointer that hovers (a touch screen would keep it after a tap), and keyboard focus: the
+   heading's warm step. Its name, count and chevron keep 4.5:1 on it. */
+@media (hover: hover) {
+  .wasla-menu .wasla-menu__section-toggle:hover {
+    background: var(--wasla-menu-section-hover-bg);
+  }
+}
+
+.wasla-menu .wasla-menu__section-toggle:focus-visible {
+  background: var(--wasla-menu-section-hover-bg);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .wasla-menu .wasla-menu__section-toggle {
+    transition: background-color var(--wasla-transition);
+  }
+}
+
+/* Rows: hover is warm stone; the chosen row takes the selection colour with the accent edge at the reading start, so the product
+   in the details is easy to find. Its secondary text darkens a little to stay readable on the orange. */
+.wasla-menu .wasla-menu__product:not(.is-selected):hover {
+  background: var(--wasla-menu-row-hover-bg);
+}
+
+/* The details' "read from the platform" block sits on the muted surface, where the same words were below 4.5:1 too. */
+.wasla-menu .wasla-menu__detail-read {
+  --wasla-text-secondary: var(--wasla-menu-quiet-text);
+  --wasla-success: var(--wasla-menu-success-text);
+  --wasla-danger: var(--wasla-menu-danger-text);
+  --wasla-info: var(--wasla-menu-info-text);
+}
+
+.wasla-menu .wasla-menu__product.is-selected {
+  --wasla-text-secondary: var(--wasla-menu-quiet-text);
+  --wasla-success: var(--wasla-menu-success-text);
+  --wasla-danger: var(--wasla-menu-danger-text);
+  --wasla-info: var(--wasla-menu-info-text);
+  background: var(--wasla-menu-selected-bg);
+  box-shadow: inset 3px 0 0 var(--wasla-accent);
+}
+
+[dir="rtl"] .wasla-menu .wasla-menu__product.is-selected {
+  box-shadow: inset -3px 0 0 var(--wasla-accent);
+}
+
+/* The "Show" chips: hover is warm stone, the chosen one the soft orange with an orange edge. */
+.wasla-menu .wasla-menu__filter-option:hover {
+  background: var(--wasla-menu-row-hover-bg);
+}
+
+.wasla-menu .btn-check:checked + .wasla-menu__filter-option {
+  border-color: var(--wasla-accent);
+  background: var(--wasla-accent-soft);
+  color: var(--wasla-menu-accent-text);
+}
+
+/* Keyboard focus, distinct from hover and from the chosen state: the shell's brand-orange ring is about 2.8:1 on the
+   selection colour of a chosen row, so the list's rows, names, category headings and the chosen row's controls take the
+   action orange (at least 3:1 on every surface here). */
+body.wasla-tenant.wasla-app.wasla-tenant-shell .wasla-menu .wasla-menu__product:focus-visible,
+body.wasla-tenant.wasla-app.wasla-tenant-shell .wasla-menu .wasla-menu__product-open:focus-visible,
+body.wasla-tenant.wasla-app.wasla-tenant-shell .wasla-menu .wasla-menu__section-toggle:focus-visible,
+body.wasla-tenant.wasla-app.wasla-tenant-shell .wasla-menu .wasla-menu__product.is-selected :focus-visible {
+  outline-color: var(--wasla-menu-focus);
+}
+
+.wasla-menu .btn-check:focus-visible + .wasla-menu__filter-option {
+  box-shadow: 0 0 0 2px var(--wasla-menu-card-bg), 0 0 0 4px var(--wasla-menu-focus);
+}
+
+/* WAS-295: a product's price request beside its name and in the details (the shared badges and what was asked; the price
+   itself stays the platform's last read), and the price dialog. */
+.wasla-menu__price-request {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.5rem;
+  margin: 0.3rem 0 0;
+  font-size: 0.8125rem;
+  color: var(--wasla-text-secondary);
+}
+
+.wasla-menu__price-request[hidden] {
+  display: none;
+}
+
+.wasla-menu__detail-price-request {
+  margin-top: 0.25rem;
+}
+
+.wasla-menu__price-facts {
+  display: grid;
+  gap: 0.6rem;
+  margin: 0 0 1rem;
+}
+
+.wasla-menu__price-facts > div {
+  display: grid;
+  grid-template-columns: minmax(7rem, 40%) minmax(0, 1fr);
+  gap: 0.75rem;
+  align-items: baseline;
+}
+
+.wasla-menu__price-facts dt {
+  font-weight: 500;
+  color: var(--wasla-text-secondary);
+}
+
+.wasla-menu__price-facts dd {
+  margin: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.wasla-menu__price-facts .wasla-menu__read {
+  display: block;
+  font-weight: 400;
+}
+
+.wasla-menu__price-input {
+  max-width: 12rem;
+  font-variant-numeric: tabular-nums;
+}
+
+[dir="rtl"] .wasla-menu__price-input {
+  text-align: right;
+}
+
+.wasla-menu__price-alert {
+  margin: 0.75rem 0 0;
+}
+
+.wasla-menu__price-dialog .modal-footer {
+  gap: 0.5rem;
+}
+
+/* The close button sits at the header's far end in both reading directions. */
+.wasla-menu__price-dialog .modal-header .btn-close {
+  margin-inline-start: auto;
+  margin-inline-end: 0;
+}
+
+@media (max-width: 575.98px) {
+  .wasla-menu__price-facts > div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.1rem;
+  }
+
+  .wasla-menu__price-dialog .modal-footer > .wasla-btn {
+    flex: 1 1 0;
+    min-height: 44px;
   }
 }

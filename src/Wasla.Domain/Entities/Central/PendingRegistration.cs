@@ -64,9 +64,27 @@ public class PendingRegistration
 
     public string OwnerEmail { get; set; } = default!;
 
+    /// <summary>
+    /// The owner's mobile phone. From WAS-192 the verified E.164 number (<c>+905321234567</c>); older registrations hold
+    /// what was typed.
+    /// </summary>
     public string? OwnerPhone { get; set; }
 
+    /// <summary>
+    /// When <see cref="OwnerPhone"/> was verified by SMS (WAS-192). Null for registrations created before mandatory
+    /// verification; payment must not start for those. Kept after provisioning (with <see cref="TenantId"/>) until the
+    /// owner account can hold it (WAS-195).
+    /// </summary>
+    public DateTime? OwnerPhoneVerifiedAtUtc { get; set; }
+
     public string PasswordHash { get; set; } = default!;
+
+    /// <summary>
+    /// The owner's email language, taken from the UI language of the signup page at submit (WAS-300). It writes the
+    /// panel ready email and becomes the owner account's starting choice. Null for a registration made before it was
+    /// recorded, or from a UI language without email templates; such emails are in Turkish.
+    /// </summary>
+    public EmailLanguage? EmailLanguage { get; set; }
 
     public PendingRegistrationStatus Status { get; set; }
 

@@ -1,7 +1,7 @@
 using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
 using Wasla.Application.Abstractions.PlatformConnections;
-using Wasla.Domain.Entities.Customer;
+using Wasla.Domain.Entities.TenantDb;
 using Wasla.Domain.Enums;
 using Wasla.UnitTests.Admin;
 
@@ -44,12 +44,8 @@ public sealed class PlatformConnectionRemovalBrowserTests
     {
         var ct = TestContext.Current.CancellationToken;
         var label = $"{culture} {theme} {width}px";
-        // The standard seed has an active Yemeksepeti and a circuit-open Trendyol connection; add an inactive one.
-        await using var host = await TenantVisualWebHost.StartAsync(seed: (db, _) => db.PlatformConnections.Add(new PlatformConnection
-        {
-            Platform = FoodPlatform.GetirYemek, StoreId = "GY-3003", EncryptedApiKey = SecretMarkers.ApiKey,
-            EncryptedApiSecret = SecretMarkers.ApiSecret, IsActive = false
-        }));
+        // The standard seed has an active Yemeksepeti and a circuit-open Trendyol connection.
+        await using var host = await TenantVisualWebHost.StartAsync();
         await using var browser = await OpenAsync(host, culture, width, theme, ct);
         var trendyol = (await ConnectionsAsync(host, ct)).Single(c => c.Platform == FoodPlatform.TrendyolYemek).Id;
 
@@ -79,7 +75,7 @@ public sealed class PlatformConnectionRemovalBrowserTests
         Assert.Equal(direction, rows.GetProperty("dir").GetString());
         Assert.False(rows.GetProperty("overflow").GetBoolean(), $"{label}: the page scrolls sideways.");
         Assert.False(rows.GetProperty("stored").GetBoolean(), $"{label}: a stored credential is in the document.");
-        Assert.Equal(3, rows.GetProperty("rows").GetArrayLength());
+        Assert.Equal(2, rows.GetProperty("rows").GetArrayLength());
         foreach (var row in rows.GetProperty("rows").EnumerateArray())
         {
             Assert.True(row.GetProperty("heights").GetDouble() <= 0.5 && row.GetProperty("centres").GetDouble() <= 1, $"{label}: Edit and Remove are not aligned.");
@@ -103,7 +99,7 @@ public sealed class PlatformConnectionRemovalBrowserTests
         await ClickAsync(browser, $"{dialog} .modal-footer button[data-bs-dismiss]", ct);
         Assert.True(await browser.WaitForAsync("window.__hidden === 1 && !document.body.classList.contains('modal-open')", Wait, ct), $"{label}: Cancel did not close the dialog.");
         Assert.True(await browser.WaitForAsync($"document.activeElement === document.querySelector('{remove}')", Wait, ct), $"{label}: focus did not return to Remove.");
-        Assert.Equal(3, (await ConnectionsAsync(host, ct)).Count);
+        Assert.Equal(2, (await ConnectionsAsync(host, ct)).Count);
 
         // Escape closes it the same way.
         await ClickAsync(browser, remove, ct);
@@ -111,7 +107,7 @@ public sealed class PlatformConnectionRemovalBrowserTests
         await browser.PressKeyAsync("Escape", shift: false, ct);
         Assert.True(await browser.WaitForAsync("window.__hidden === 2 && !document.body.classList.contains('modal-open')", Wait, ct), $"{label}: Escape did not close the dialog.");
         Assert.True(await browser.WaitForAsync($"document.activeElement === document.querySelector('{remove}')", Wait, ct), $"{label}: focus did not return to Remove after Escape.");
-        Assert.Equal(3, (await ConnectionsAsync(host, ct)).Count);
+        Assert.Equal(2, (await ConnectionsAsync(host, ct)).Count);
 
         // Confirm: only that connection goes, and the list says it was removed.
         await ClickAsync(browser, remove, ct);
@@ -122,9 +118,9 @@ public sealed class PlatformConnectionRemovalBrowserTests
         Assert.True(await WaitAcrossNavigationAsync(browser,
                 $"!window.__leaving && document.readyState === 'complete' && document.body.innerText.includes({JsonSerializer.Serialize(removed)})", ct),
             $"{label}: the list did not confirm the removal. {host.ServerErrors}");
-        Assert.Equal(2, await browser.EvaluateAsync<int>("document.querySelectorAll('.wasla-connections tbody tr').length", ct));
+        Assert.Equal(1, await browser.EvaluateAsync<int>("document.querySelectorAll('.wasla-connections tbody tr').length", ct));
         Assert.False(await browser.EvaluateAsync<bool>("document.querySelector('.wasla-connections tbody').innerText.includes('TY-2002')", ct));
-        Assert.Equal([FoodPlatform.Yemeksepeti, FoodPlatform.GetirYemek], (await ConnectionsAsync(host, ct)).Select(c => c.Platform).Order());
+        Assert.Equal([FoodPlatform.Yemeksepeti], (await ConnectionsAsync(host, ct)).Select(c => c.Platform));
         Assert.Null(host.ServerErrors);
     }
 

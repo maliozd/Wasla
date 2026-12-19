@@ -150,6 +150,12 @@ public sealed record LiveScreenOrderDto(
     /// <summary>The operational order time: <see cref="PlacedAtUtc"/>, otherwise <see cref="ReceivedAtUtc"/>.</summary>
     [JsonIgnore]
     public DateTime OrderedAtUtc => PlacedAtUtc ?? ReceivedAtUtc;
+
+    /// <summary>
+    /// The automatic accept's result is unknown (WAS-178): the card shows the operator notice instead of Approve and
+    /// Reject, because Wasla sends nothing more for the order until a provider status settles it.
+    /// </summary>
+    public bool AutoApproveUnconfirmed { get; init; }
 }
 
 /// <summary>
@@ -161,4 +167,11 @@ public sealed record LiveScreenDemoAutomation(string Action, DateTime DueAtUtc, 
 public sealed record LiveScreenLineItemDto(
     string ProductName,
     int Quantity,
-    string? Notes);
+    string? Notes)
+{
+    /// <summary>
+    /// The names of the item's options in the provider's order (<c>OrderItemOrdering</c>), shown under the product on
+    /// the Board card. Names only: the surcharges stay in the order's details. Empty for an item without options.
+    /// </summary>
+    public IReadOnlyList<string> Options { get; init; } = [];
+}

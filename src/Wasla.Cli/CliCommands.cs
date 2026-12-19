@@ -14,7 +14,7 @@ using Wasla.Application.Abstractions.Setup;
 using Wasla.Application.Onboarding;
 using Wasla.Application.Setup;
 using Wasla.Domain.Entities.Central;
-using Wasla.Domain.Entities.Customer;
+using Wasla.Domain.Entities.TenantDb;
 using Wasla.Domain.Enums;
 using System.Text.Json;
 using Wasla.Infrastructure.Email;
@@ -23,6 +23,7 @@ using Wasla.Infrastructure.ReferenceData;
 using Wasla.Infrastructure.Security;
 using Wasla.Infrastructure.Persistence.Tenant;
 using Wasla.Infrastructure.Services;
+using Wasla.Infrastructure.Tenant;
 
 namespace Wasla.Cli;
 
@@ -658,30 +659,86 @@ internal static class CliCommands
         }
     }
 
-    public static async Task<int> SeedAddressReferenceDataAsync(IHost host, CancellationToken ct)
+    /// <summary>
+    /// WAS-214: without <paramref name="source"/>, the country, cities and districts only, as before, saying that no
+    /// neighbourhood or street was imported. With it, the pinned catalog too; <paramref name="dryRun"/> writes nothing.
+    /// </summary>
+    public static async Task<int> SeedAddressReferenceDataAsync(IHost host, string? source, bool dryRun, string? reportPath, CancellationToken ct)
     {
+        if (string.IsNullOrWhiteSpace(source) && (dryRun || !string.IsNullOrWhiteSpace(reportPath)))
+        {
+            WriteError("seed-address-reference-data: --dry-run and --report need --source <data/jsonl folder>.");
+            return 2;
+        }
+
         try
         {
             using var scope = host.Services.CreateScope();
             var central = scope.ServiceProvider.GetRequiredService<CentralDbContext>();
-            var turkeyLogger = scope.ServiceProvider.GetRequiredService<ILogger<TurkeyReferenceDataSeeder>>();
-            var importerLogger = scope.ServiceProvider.GetRequiredService<ILogger<AddressReferenceDataImporter>>();
-            var turkeySeeder = new TurkeyReferenceDataSeeder(central, turkeyLogger);
-            var importer = new AddressReferenceDataImporter(central, turkeySeeder, importerLogger);
+            var services = scope.ServiceProvider;
+            var importer = new AddressReferenceDataImporter(
+                central,
+                new TurkeyReferenceDataSeeder(central, services.GetRequiredService<ILogger<TurkeyReferenceDataSeeder>>()),
+                new AddressCatalogImporter(central, services.GetRequiredService<ILogger<AddressCatalogImporter>>()),
+                services.GetRequiredService<ILogger<AddressReferenceDataImporter>>());
 
-            var result = await importer.ImportAsync(ct).ConfigureAwait(false);
+            var catalog = string.IsNullOrWhiteSpace(source) ? null : new AddressCatalogImportOptions(source.Trim(), dryRun);
+            var result = await importer.ImportAsync(catalog, ct).ConfigureAwait(false);
+
+            if (result.Catalog is { } report && !string.IsNullOrWhiteSpace(reportPath))
+                await File.WriteAllTextAsync(reportPath.Trim(), report.ToJson(), new System.Text.UTF8Encoding(false), ct).ConfigureAwait(false);
 
             Console.ForegroundColor = ConsoleColor.Green;
-            Console.WriteLine(
-                $"✓ seed-address-reference-data completed. Countries inserted={result.CountriesInserted}, cities inserted={result.CitiesInserted}, districts inserted={result.DistrictsInserted}, neighborhoods inserted={result.NeighborhoodsInserted}, streets inserted={result.StreetsInserted}, total cities={result.TotalCities}.");
+            if (!dryRun)
+            {
+                Console.WriteLine(
+                    $"✓ seed-address-reference-data completed. Countries inserted={result.CountriesInserted}, cities inserted={result.CitiesInserted}, districts inserted={result.DistrictsInserted}, total cities={result.TotalCities}.");
+            }
+
             Console.ResetColor();
+            if (result.Catalog is null)
+            {
+                Console.WriteLine("Neighbourhoods and streets were not imported: pass --source with the pinned catalog (docs/operations/address-reference-data.md).");
+                return 0;
+            }
+
+            PrintCatalogSummary(result.Catalog, reportPath);
             return 0;
         }
         catch (Exception ex)
         {
-            WriteError($"seed-address-reference-data failed: {ex.Message}");
+            // A refused batch names its database error only in the inner exception.
+            var inner = ex.GetBaseException();
+            WriteError($"seed-address-reference-data failed: {ex.Message}{(ReferenceEquals(inner, ex) ? string.Empty : " " + inner.Message)}");
             return 1;
         }
+    }
+
+    private static void PrintCatalogSummary(AddressCatalogReport report, string? reportPath)
+    {
+        static string Line(string level, AddressCatalogCounts c, bool dryRun) =>
+            $"  {level,-14} source={c.Source} {(dryRun ? "to insert" : "inserted")}={c.Insert} {(dryRun ? "to fill ExternalCode" : "ExternalCode filled")}={c.Fill} unchanged={c.Unchanged} " +
+            $"quarantined={c.Quarantined} rejected={c.Rejected} conflicts={c.Conflict} parent not imported={c.ParentNotImported}";
+
+        var dryRun = report.Mode == "dry-run";
+        Console.ForegroundColor = ConsoleColor.Green;
+        Console.WriteLine(dryRun
+            ? "✓ Address catalog dry run completed; nothing was written."
+            : "✓ Address catalog import completed.");
+        Console.ResetColor();
+        Console.WriteLine($"  Source: {report.Dataset} {report.Repository} at {report.Commit} ({report.FilesVerified} files verified by SHA-256)");
+        Console.WriteLine($"  CentralDb collation: {report.DatabaseCollation ?? "(not SQL Server)"}");
+        Console.WriteLine($"  Provinces matched: {report.MatchedProvinces}/{report.SourceProvinces}; districts matched: {report.MatchedDistricts}/{report.SourceDistricts}");
+        Console.WriteLine(Line("Neighbourhoods", report.Neighborhoods, dryRun));
+        Console.WriteLine(Line("Streets", report.Streets, dryRun));
+        Console.WriteLine(
+            $"  Neighbourhood names: source name={report.NeighborhoodNames.Name}, official name (none in source)={report.NeighborhoodNames.OfficialNameForMissingName}, official name (shared name)={report.NeighborhoodNames.OfficialNameForSharedName}");
+        Console.WriteLine(
+            $"  Listed: fills={report.Fills.Count}, collision groups={report.Collisions.Count}, rejected entries={report.Rejected.Count}, conflicts={report.Conflicts.Count}{(report.ListsTruncated ? " (lists truncated; counts are exact)" : string.Empty)}");
+        if (report.Fills.Count > 0)
+            Console.WriteLine("  Existing rows that get a source id as ExternalCode are listed under Fills in the --report file.");
+        if (!string.IsNullOrWhiteSpace(reportPath))
+            Console.WriteLine($"  Report: {reportPath.Trim()}");
     }
 
     public static async Task<int> MigrateTenantAsync(
@@ -828,8 +885,11 @@ internal static class CliCommands
             var central = scope.ServiceProvider.GetRequiredService<CentralDbContext>();
             var secret = scope.ServiceProvider.GetRequiredService<ISecretManager>();
 
-            var query = central.Tenants.AsNoTracking().Where(c => c.IsActive);
-            var list = (await query.ToListAsync(ct).ConfigureAwait(false)).OrderBy(c => c.Slug).ToList();
+            // WAS-235: only the Orders databases of tenants assigned to Wasla Orders are migrated here.
+            var list = (await central.Tenants.AsNoTracking().ActiveOrdersTenants().ToListAsync(ct).ConfigureAwait(false))
+                .OrderBy(c => c.Slug).ToList();
+            var notOrders = (await central.Tenants.AsNoTracking().ActiveTenantsNotOnOrders().ToListAsync(ct).ConfigureAwait(false))
+                .OrderBy(c => c.Slug).ToList();
 
             if (onlySlugs is { Length: > 0 })
             {
@@ -837,12 +897,22 @@ internal static class CliCommands
                 list = list.Where(c => set.Contains(c.Slug)).ToList();
                 foreach (var s in set)
                 {
+                    if (notOrders.Any(c => string.Equals(c.Slug, s, StringComparison.OrdinalIgnoreCase)))
+                    {
+                        WriteError($"Tenant {s} is not assigned to Wasla Orders; its Orders database is not migrated.");
+                        return 2;
+                    }
+
                     if (list.All(c => !string.Equals(c.Slug, s, StringComparison.OrdinalIgnoreCase)))
                     {
                         WriteError($"Tenant slug not found: {s}");
                         return 2;
                     }
                 }
+            }
+            else if (notOrders.Count > 0)
+            {
+                Console.WriteLine($"Skipped, not assigned to Wasla Orders: {string.Join(", ", notOrders.Select(c => c.Slug))}");
             }
 
             var total = list.Count;
@@ -983,15 +1053,25 @@ internal static class CliCommands
                     Console.WriteLine($"  {m}");
             }
 
+            // WAS-235: the gate checks the Orders databases of tenants assigned to Wasla Orders only. A tenant on POS, or
+            // between the products, may have no Orders database, and it never stops an Orders service from starting.
             var tenants = await central.Tenants
                 .AsNoTracking()
-                .Where(c => c.IsActive)
+                .ActiveOrdersTenants()
+                .OrderBy(c => c.Slug)
+                .ToListAsync(ct)
+                .ConfigureAwait(false);
+            var notOrders = await central.Tenants
+                .AsNoTracking()
+                .ActiveTenantsNotOnOrders()
                 .OrderBy(c => c.Slug)
                 .ToListAsync(ct)
                 .ConfigureAwait(false);
 
             Console.WriteLine();
             Console.WriteLine("=== Tenant databases (active) ===");
+            if (notOrders.Count > 0)
+                Console.WriteLine($"Not assigned to Wasla Orders, not checked: {string.Join(", ", notOrders.Select(c => c.Slug))}");
             foreach (var c in tenants)
             {
                 Console.WriteLine();
@@ -1100,6 +1180,18 @@ internal static class CliCommands
         }
     }
 
+    /// <summary>The roles create-user assigns, the same as the Web panel's tenant user management.</summary>
+    private static readonly UserRole[] AssignableUserRoles =
+        [UserRole.Owner, UserRole.Manager, UserRole.Kitchen, UserRole.Cashier, UserRole.Viewer];
+
+    /// <summary>
+    /// Adds a user to an existing, active tenant's database (WAS-42). Every check runs before anything is written: the
+    /// tenant slug, the email, the role by name, the password policy the Web panel applies, the tenant (found by its
+    /// slug, under CentralDb's collation, and active) and the tenant's existing emails. The password is stored only as a
+    /// BCrypt hash and is never printed, and this method's failure messages carry no exception message, so the tenant's
+    /// decrypted connection string cannot reach the output.
+    /// </summary>
+    /// <param name="openTenant">Opens the tenant's database; tests pass their own, the CLI decrypts the stored connection string.</param>
     public static async Task<int> CreateUserAsync(
         IHost host,
         string tenantSlug,
@@ -1107,7 +1199,8 @@ internal static class CliCommands
         string password,
         string role,
         string? fullName,
-        CancellationToken ct)
+        CancellationToken ct,
+        Func<Tenant, CancellationToken, Task<TenantDbContext>>? openTenant = null)
     {
         if (!SlugRegex.IsMatch(tenantSlug))
         {
@@ -1115,10 +1208,26 @@ internal static class CliCommands
             return 2;
         }
 
-        if (!Enum.TryParse<UserRole>(role, true, out var userRole) ||
-            userRole is not (UserRole.Owner or UserRole.Manager or UserRole.Kitchen or UserRole.Cashier or UserRole.Viewer))
+        var emailNorm = (email ?? string.Empty).Trim();
+        // The Web panel's create form applies the same [EmailAddress] check.
+        if (emailNorm.Length == 0 || !new System.ComponentModel.DataAnnotations.EmailAddressAttribute().IsValid(emailNorm))
+        {
+            WriteError("Email must be a valid email address.");
+            return 2;
+        }
+
+        if (!TryParseAssignableUserRole(role, out var userRole))
         {
             WriteError("Role must be one of: Owner, Manager, Kitchen, Cashier, Viewer.");
+            return 2;
+        }
+
+        var passwordPolicy = new DefaultPasswordPolicy().Validate(password ?? string.Empty);
+        if (!passwordPolicy.IsValid)
+        {
+            foreach (var error in passwordPolicy.Errors)
+                WriteError(CliPasswordReset.DescribePolicyError(error));
+            WriteError("No user was created.");
             return 2;
         }
 
@@ -1126,7 +1235,10 @@ internal static class CliCommands
         {
             using var scope = host.Services.CreateScope();
             var central = scope.ServiceProvider.GetRequiredService<CentralDbContext>();
-            var secret = scope.ServiceProvider.GetRequiredService<ISecretManager>();
+            openTenant ??= (selected, token) => CliPasswordReset.OpenTenantDatabaseAsync(
+                scope.ServiceProvider.GetRequiredService<ISecretManager>(),
+                selected,
+                token);
 
             var tenant = await central.Tenants
                 .AsNoTracking()
@@ -1143,14 +1255,8 @@ internal static class CliCommands
                 return 2;
             }
 
-            var plain = await secret.DecryptAsync(tenant.EncryptedConnectionString, tenant.EncryptionKeyVersion, ct)
-                .ConfigureAwait(false);
-            var options = new DbContextOptionsBuilder<TenantDbContext>()
-                .UseSqlServer(plain)
-                .Options;
-            await using var db = new TenantDbContext(options);
+            await using var db = await openTenant(tenant, ct).ConfigureAwait(false);
 
-            var emailNorm = email.Trim();
             if (await db.AppUsers.AnyAsync(u => u.Email == emailNorm, ct).ConfigureAwait(false))
             {
                 WriteError("A user with this email already exists.");
@@ -1176,16 +1282,37 @@ internal static class CliCommands
             Console.ResetColor();
             return 0;
         }
-        catch (Exception ex) when (ex is SqlException or Microsoft.EntityFrameworkCore.DbUpdateException)
+        catch (Exception ex) when (ex is SqlException or DbUpdateException)
         {
-            WriteError(ex.Message);
+            // The unique email index also lands here when another writer added the same email after the check.
+            WriteError("Database operation failed. No user was created.");
             return 3;
         }
         catch (Exception ex)
         {
-            WriteError(ex.Message);
+            WriteError($"create-user failed ({ex.GetType().Name}). No user was created.");
             return 1;
         }
+    }
+
+    /// <summary>
+    /// Accepts only a role's name, ignoring case and surrounding spaces. <see cref="Enum.TryParse{TEnum}(string, bool, out TEnum)"/>
+    /// would also accept a number ("1") or a comma-separated list whose values it combines ("Owner,Manager" is Kitchen).
+    /// </summary>
+    internal static bool TryParseAssignableUserRole(string? value, out UserRole role)
+    {
+        var name = (value ?? string.Empty).Trim();
+        foreach (var candidate in AssignableUserRoles)
+        {
+            if (string.Equals(candidate.ToString(), name, StringComparison.OrdinalIgnoreCase))
+            {
+                role = candidate;
+                return true;
+            }
+        }
+
+        role = default;
+        return false;
     }
 
     public static async Task<int> DeleteTenantAsync(
@@ -1415,9 +1542,10 @@ internal static class CliCommands
             var central = scope.ServiceProvider.GetRequiredService<CentralDbContext>();
             var secret = scope.ServiceProvider.GetRequiredService<ISecretManager>();
 
+            // WAS-235: only tenants assigned to Wasla Orders; a tenant on POS keeps whatever Orders database it has.
             var tenants = await central.Tenants
                 .AsNoTracking()
-                .Where(c => c.IsActive)
+                .ActiveOrdersTenants()
                 .OrderBy(c => c.Slug)
                 .ToListAsync(ct)
                 .ConfigureAwait(false);
@@ -1976,7 +2104,7 @@ internal static class CliCommands
             ExternalOrderCode = "TEST-001",
             IdempotencyKey = Convert.ToBase64String(System.Security.Cryptography.SHA256.HashData(
                 System.Text.Encoding.UTF8.GetBytes($"Yemeksepeti:{externalOrderId}"))),
-            InternalStatus = OrderStatus.Accepted,
+            InternalStatus = OrderStatus.Preparing,
             PlatformStatus = "Accepted",
             CustomerName = "Test Customer",
             CustomerPhone = "+905551112233",

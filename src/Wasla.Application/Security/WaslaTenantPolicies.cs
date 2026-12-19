@@ -22,6 +22,14 @@ public static class WaslaTenantPolicies
     public const string CanViewReports = nameof(CanViewReports);
     public const string ManagePlatformConnections = nameof(ManagePlatformConnections);
 
+    /// <summary>
+    /// The platform branch and menu screens and every branch status or product sale status write (WAS-268). Owner and
+    /// Manager (owner decision 2026-11-29). It is not <see cref="ManagePlatformConnections"/>: connections and their
+    /// credentials stay with <see cref="CanManageTenantSettings"/>. An entry point also checks the rollout gate and the
+    /// tenant's Orders assignment on the server (<c>IPlatformManagementGate</c>); this policy does not.
+    /// </summary>
+    public const string CanManagePlatformStoreAndMenu = nameof(CanManagePlatformStoreAndMenu);
+
     /// <summary>Any current tenant user with an assignable role, whatever that role is.</summary>
     public const string AuthenticatedTenantUser = nameof(AuthenticatedTenantUser);
 
@@ -40,6 +48,7 @@ public static class WaslaTenantPolicies
             [CanViewLiveScreen] = [UserRole.Owner, UserRole.Manager, UserRole.Kitchen, UserRole.Cashier, UserRole.Viewer],
             [CanViewReports] = [UserRole.Owner, UserRole.Manager, UserRole.Viewer],
             [ManagePlatformConnections] = [UserRole.Owner],
+            [CanManagePlatformStoreAndMenu] = [UserRole.Owner, UserRole.Manager],
             [AuthenticatedTenantUser] = [UserRole.Owner, UserRole.Manager, UserRole.Kitchen, UserRole.Cashier, UserRole.Viewer]
         };
 }

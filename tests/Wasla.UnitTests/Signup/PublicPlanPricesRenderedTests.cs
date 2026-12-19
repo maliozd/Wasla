@@ -22,7 +22,7 @@ using Wasla.Web.Security;
 namespace Wasla.UnitTests.Signup;
 
 /// <summary>
-/// Customer-facing prices follow the Central Admin plan prices (WAS-147), rendered by the real Production host: the
+/// Public prices follow the Central Admin plan prices (WAS-147), rendered by the real Production host: the
 /// public pricing section, the signup plan summary and the checkout summary. Monthly and yearly are separate prices, a
 /// scheduled price stays hidden until its date, a missing price is shown as not set without any built-in amount, and a
 /// subscription that has started keeps showing its own price and VAT after a later price takes effect. Each test has
@@ -79,7 +79,7 @@ public sealed partial class PublicPlanPricesRenderedTests : IAsyncLifetime
             Assert.DoesNotContain(Text("Billing.VatIncluded", culture), card, StringComparison.Ordinal);
         }
 
-        Assert.Contains(Text("Pricing.Plan.Enterprise.Price", culture), Card(home.Body, "Enterprise"), StringComparison.Ordinal);
+        Assert.Contains(Text("Pricing.ContactSales", culture), Card(home.Body, "Enterprise"), StringComparison.Ordinal);
 
         Assert.Equal(HttpStatusCode.OK, signup.Status);
         Assert.Contains("id=\"signupForm\"", signup.Body, StringComparison.Ordinal);
@@ -93,8 +93,50 @@ public sealed partial class PublicPlanPricesRenderedTests : IAsyncLifetime
         }
 
         var enterprise = PlanSummary(signup.Body, "Enterprise");
-        Assert.Equal(Text("Pricing.Plan.Enterprise.Price", culture), Price(enterprise, "monthly"));
-        Assert.Equal(Text("Signup.PlanPrice.Enterprise.Yearly", culture), Price(enterprise, "yearly"));
+        Assert.Equal(Text("Pricing.ContactSales", culture), Price(enterprise, "monthly"));
+        Assert.Equal(Text("Pricing.ContactSales", culture), Price(enterprise, "yearly"));
+    }
+
+    /// <summary>
+    /// Packaging decision of 2026-11-17: no plan is described by a printer or Print Bridge device count, and Enterprise has
+    /// custom pricing with no public amount, on the pricing cards and in the signup plan summary, in every culture.
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(Cultures))]
+    public async Task ThePlans_ShowNoDeviceCountTier_AndEnterpriseShowsNoAmount(string culture)
+    {
+        await ScheduleAsync("Pro", "Monthly", 149000, vatIncluded: false, Today);
+
+        var home = await GetAsync("/", culture);
+        var signup = await GetAsync("/signup", culture);
+
+        Assert.Equal(HttpStatusCode.OK, home.Status);
+        Assert.Equal(HttpStatusCode.OK, signup.Status);
+        foreach (var plan in SelfServicePlans.Append("Enterprise"))
+        {
+            var card = Card(home.Body, plan);
+            Assert.DoesNotContain("Print Bridge", card, StringComparison.Ordinal);
+            Assert.DoesNotContain("bi-printer", card, StringComparison.Ordinal);
+
+            var summary = PlanSummary(signup.Body, plan);
+            Assert.False(summary.TryGetProperty("deviceLimit", out _), $"{plan} still names a device count");
+            Assert.All(summary.GetProperty("features").EnumerateArray(),
+                feature => Assert.DoesNotContain("Print Bridge", feature.GetString()!, StringComparison.Ordinal));
+        }
+
+        var enterpriseCard = Card(home.Body, "Enterprise");
+        var customPricing = Text("Pricing.ContactSales", culture);
+        var enterprisePrices = PlanPriceParagraph().Matches(enterpriseCard).Select(m => m.Groups["price"].Value.Trim()).ToList();
+        Assert.Equal([customPricing, customPricing], enterprisePrices);
+        Assert.DoesNotMatch(Digit(), customPricing);
+        var enterprise = PlanSummary(signup.Body, "Enterprise");
+        Assert.Equal((customPricing, customPricing), (Price(enterprise, "monthly"), Price(enterprise, "yearly")));
+        Assert.Equal(JsonValueKind.Null, enterprise.GetProperty("monthly").GetProperty("amount").ValueKind);
+        Assert.Equal(JsonValueKind.Null, enterprise.GetProperty("yearly").GetProperty("amount").ValueKind);
+
+        // The signup plan list (self-service plans only) has no device line either.
+        Assert.DoesNotContain("su-plan__devices", signup.Body, StringComparison.Ordinal);
+        Assert.DoesNotContain("wm-plan__devices", home.Body, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -121,7 +163,7 @@ public sealed partial class PublicPlanPricesRenderedTests : IAsyncLifetime
         Assert.Equal("2.750 TL / yıl", Price(signupBefore, "yearly"));
         Assert.Equal("KDV dahil", signupBefore.GetProperty("yearly").GetProperty("vat").GetString());
         Assert.Equal(Saving("850 TL"), signupBefore.GetProperty("yearlySaving").GetString());
-        Assert.Contains("300 TL / ay", reviewBefore, StringComparison.Ordinal);
+        Assert.Equal(("300 TL", "KDV dahil", "Starter planı, aylık ödeme dönemi."), ReviewPrice(reviewBefore));
 
         _clock.UtcNow = BillingPlanPriceInput.EffectiveFromUtc(Today.AddDays(3));
 
@@ -134,7 +176,7 @@ public sealed partial class PublicPlanPricesRenderedTests : IAsyncLifetime
         Assert.Equal("400 TL / ay", Price(signupAfter, "monthly"));
         Assert.Equal(Saving("2.050 TL"), signupAfter.GetProperty("yearlySaving").GetString());
         // No subscription yet, so the summary follows the price in effect.
-        Assert.Contains("400 TL / ay", reviewAfter, StringComparison.Ordinal);
+        Assert.Equal("400 TL", ReviewPrice(reviewAfter).Amount);
         Assert.DoesNotContain("300 TL", reviewAfter, StringComparison.Ordinal);
     }
 
@@ -158,8 +200,7 @@ public sealed partial class PublicPlanPricesRenderedTests : IAsyncLifetime
         Assert.Equal((a, 300m), (firstView!.PlanPriceId, firstView.Price.Amount));
         Assert.All(reloads, review =>
         {
-            Assert.Contains("300 TL / ay", review, StringComparison.Ordinal);
-            Assert.Contains("(KDV dahil)", review, StringComparison.Ordinal);
+            Assert.Equal(("300 TL", "KDV dahil"), (ReviewPrice(review).Amount, ReviewPrice(review).Vat));
             Assert.DoesNotContain("400 TL", review, StringComparison.Ordinal);
             Assert.DoesNotContain("KDV hariç", review, StringComparison.Ordinal);
         });
@@ -169,12 +210,11 @@ public sealed partial class PublicPlanPricesRenderedTests : IAsyncLifetime
         var secondStart = await StoreAsync(store => store.StartForRegistrationAsync(second.Id, BillingTestData.Sandbox, Ct));
         var secondView = await StoreAsync(store => store.GetForRegistrationAsync(second.Id, Ct));
 
-        Assert.Contains("400 TL / ay", secondReview, StringComparison.Ordinal);
-        Assert.Contains("(KDV hariç)", secondReview, StringComparison.Ordinal);
+        Assert.Equal(("400 TL", "KDV hariç"), (ReviewPrice(secondReview).Amount, ReviewPrice(secondReview).Vat));
         Assert.Equal(BillingStoreOutcome.Applied, secondStart.Outcome);
         Assert.Equal((b, 400m), (secondView!.PlanPriceId, secondView.Price.Amount));
-        // The new price is shown to new customers; the first subscription's summary is unchanged.
-        Assert.Contains("300 TL / ay", await ReviewAsync(first), StringComparison.Ordinal);
+        // The new price is shown to new restaurants; the first subscription's summary is unchanged.
+        Assert.Equal("300 TL", ReviewPrice(await ReviewAsync(first)).Amount);
     }
 
     [Fact]
@@ -193,7 +233,7 @@ public sealed partial class PublicPlanPricesRenderedTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.OK, home.Status);
         var body = WebUtility.HtmlDecode(home.Body);
         Assert.Contains(Text("Billing.PriceNotSet", "tr-TR"), Card(home.Body, "Starter"), StringComparison.Ordinal);
-        Assert.Contains(Text("Pricing.Plan.Enterprise.Price", "tr-TR"), body, StringComparison.Ordinal);
+        Assert.Contains(Text("Pricing.ContactSales", "tr-TR"), body, StringComparison.Ordinal);
     }
 
     private async Task<Guid> ScheduleAsync(string plan, string period, long kurus, bool vatIncluded, DateOnly date)
@@ -235,6 +275,16 @@ public sealed partial class PublicPlanPricesRenderedTests : IAsyncLifetime
         var page = await browser.GetAsync($"/checkout/review/{applicant.Id}");
         Assert.Equal(HttpStatusCode.OK, page.Status);
         return WebUtility.HtmlDecode(page.Body);
+    }
+
+    /// <summary>The registration card's amount, VAT text and period line on the checkout summary (Figma 03 checkout).</summary>
+    private static (string Amount, string Vat, string Period) ReviewPrice(string review)
+    {
+        var match = System.Text.RegularExpressions.Regex.Match(
+            review,
+            """<span class="su-receipt__amount"><bdi>(?<amount>[^<]*)</bdi></span>\s*<span class="su-receipt__vat">(?<vat>[^<]*)</span>\s*</div>\s*<p class="su-receipt__period">(?<period>[^<]*)</p>""");
+        Assert.True(match.Success, "The summary shows no amount.");
+        return (match.Groups["amount"].Value, match.Groups["vat"].Value, match.Groups["period"].Value);
     }
 
     private async Task<TestResponse> GetAsync(string path, string culture)
@@ -279,6 +329,12 @@ public sealed partial class PublicPlanPricesRenderedTests : IAsyncLifetime
 
     [GeneratedRegex("<script type=\"application/json\" id=\"signupFormConfig\">(?<json>.*?)</script>", RegexOptions.Singleline)]
     private static partial Regex SignupConfig();
+
+    [GeneratedRegex("<p class=\"wm-plan__price\"[^>]*>(?<price>[^<]*)</p>")]
+    private static partial Regex PlanPriceParagraph();
+
+    [GeneratedRegex("[0-9\u0660-\u0669]")]
+    private static partial Regex Digit();
 
     private sealed class UnreachablePrices : IBillingPlanPriceReader
     {

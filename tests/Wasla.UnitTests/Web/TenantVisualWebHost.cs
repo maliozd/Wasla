@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Localization;
 using Microsoft.AspNetCore.Mvc.Razor;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -17,7 +18,7 @@ using Wasla.Application.Abstractions.Security;
 using Wasla.Application.Abstractions.Tenant;
 using Wasla.Application.GuidedSetup;
 using Wasla.Domain.Entities.Central;
-using Wasla.Domain.Entities.Customer;
+using Wasla.Domain.Entities.TenantDb;
 using Wasla.Domain.Enums;
 using Wasla.Infrastructure.DependencyInjection;
 using Wasla.Infrastructure.Persistence.Central;
@@ -28,6 +29,7 @@ using Wasla.UnitTests.Platform;
 using Wasla.Web;
 using Wasla.Web.GuidedSetup;
 using Wasla.Web.Localization;
+using Wasla.Web.Reports.Export;
 using Wasla.Web.Realtime;
 using Wasla.Infrastructure.Security;
 using Wasla.Web.Security;
@@ -52,6 +54,7 @@ internal sealed class TenantVisualWebHost : IAsyncDisposable
     public static readonly Guid ResumingOwnerId = Guid.Parse("81000000-0000-4000-8000-000000000003");
     public static readonly Guid DetailOrderId = Guid.Parse("81000000-0000-4000-8000-0000000000a1");
     public static readonly Guid KitchenUserId = Guid.Parse("81000000-0000-4000-8000-000000000004");
+    public static readonly Guid ManagerId = Guid.Parse("81000000-0000-4000-8000-000000000005");
 
     private readonly WebApplication _app;
     private readonly string _contentRoot;
@@ -78,22 +81,32 @@ internal sealed class TenantVisualWebHost : IAsyncDisposable
     public IServiceProvider Services => _app.Services;
 
     /// <summary>
+    /// Every tenant database context opened from now on, the host's and the test's own, gets <paramref name="interceptor"/>,
+    /// for a test that puts a write between two statements of one request.
+    /// </summary>
+    public void InterceptTenantDatabase(IInterceptor interceptor) =>
+        _tenants.Override(TenantId, _ => Task.FromResult<TenantDbContext>(new SqliteAggregateTenantDbContext(_tenants.ConnectionStringFor(TenantId), interceptor)));
+
+    /// <summary>
     /// <paramref name="tenantInSetup"/> seeds a tenant still in Setup with its setup checklist open, and three Owners at
     /// different points of guided setup: <see cref="OwnerId"/> in order training, <see cref="NewOwnerId"/> before the
     /// first-use decision and <see cref="ResumingOwnerId"/> in the platform connections section.
     /// <paramref name="configuration"/> adds or overrides settings, for example <c>Realtime:Internal</c>.
     /// <paramref name="seed"/> adds fake rows to the tenant database after the standard seed (it receives the seed time),
     /// for example a large set of active orders.
+    /// <paramref name="configureServices"/> runs after the application's registrations, to replace a service such as a
+    /// provider client with a scripted fake.
     /// </summary>
     public static Task<TenantVisualWebHost> StartAsync(
-        bool tenantInSetup = false, IReadOnlyDictionary<string, string?>? configuration = null, Action<TenantDbContext, DateTime>? seed = null) =>
-        StartAsync(TenantOperationsRulesTests.RepoFile("src", "Wasla.Web", "wwwroot"), "http://127.0.0.1:0", tenantInSetup, configuration, seed);
+        bool tenantInSetup = false, IReadOnlyDictionary<string, string?>? configuration = null, Action<TenantDbContext, DateTime>? seed = null,
+        Action<IServiceCollection>? configureServices = null) =>
+        StartAsync(TenantOperationsRulesTests.RepoFile("src", "Wasla.Web", "wwwroot"), "http://127.0.0.1:0", tenantInSetup, configuration, seed, configureServices);
 
     public static Task<TenantVisualWebHost> StartAsync(string webRootPath, string url) => StartAsync(webRootPath, url, tenantInSetup: false);
 
     public static async Task<TenantVisualWebHost> StartAsync(
         string webRootPath, string url, bool tenantInSetup, IReadOnlyDictionary<string, string?>? configuration = null,
-        Action<TenantDbContext, DateTime>? seed = null)
+        Action<TenantDbContext, DateTime>? seed = null, Action<IServiceCollection>? configureServices = null)
     {
         var central = new CentralTestDatabase();
         var tenants = new RecordingTenantDbFactory();
@@ -128,7 +141,7 @@ internal sealed class TenantVisualWebHost : IAsyncDisposable
             ["Platforms:ProviderMode"] = "Mock",
             // Never opened: CentralDbContext is replaced by SQLite below.
             ["ConnectionStrings:CentralDb"] = "Server=(none);Database=WaslaVisualTests",
-            // The test sign-in issues no security stamp, so a periodic session check would close the live connection;
+            // The test sign-in stores no login session, so a periodic session check would close the live connection;
             // keep it beyond any test's length. Session checks are covered by the TenantSessionWebHost tests.
             ["Realtime:SessionRevalidationSeconds"] = "600"
         });
@@ -168,6 +181,8 @@ internal sealed class TenantVisualWebHost : IAsyncDisposable
         services.AddScoped<ITenantNavigationAuthorizationService, TenantNavigationAuthorizationService>();
         services.AddWaslaTenantLandingPages();
         services.AddScoped<IGuidedSetupCoordinator, GuidedSetupCoordinator>();
+        // The report export endpoint's gate, as in Web Program.cs (WAS-184).
+        services.AddWaslaReportExports();
         services.AddAuthorization(options =>
         {
             AddTenantRolePolicy(options, TenantPolicies.TenantOwner, UserRole.Owner);
@@ -181,6 +196,8 @@ internal sealed class TenantVisualWebHost : IAsyncDisposable
             AddTenantRolePolicy(options, TenantPolicies.CanManualPrint, UserRole.Owner, UserRole.Manager, UserRole.Cashier);
             AddTenantRolePolicy(options, TenantPolicies.CanViewLiveScreen, UserRole.Owner, UserRole.Manager, UserRole.Kitchen, UserRole.Cashier, UserRole.Viewer);
             AddTenantRolePolicy(options, TenantPolicies.CanViewReports, UserRole.Owner, UserRole.Manager, UserRole.Viewer);
+            AddTenantRolePolicy(options, TenantPolicies.CanManagePlatformStoreAndMenu, UserRole.Owner, UserRole.Manager);
+            AddTenantRolePolicy(options, TenantPolicies.AuthenticatedTenantUser, UserRole.Owner, UserRole.Manager, UserRole.Kitchen, UserRole.Cashier, UserRole.Viewer);
         });
         services.AddControllersWithViews()
             .AddViewLocalization(LanguageViewLocationExpanderFormat.Suffix)
@@ -200,6 +217,13 @@ internal sealed class TenantVisualWebHost : IAsyncDisposable
         services.AddSingleton<ISecretManager, PassthroughSecrets>();
         // The live tenant hub and its notifier, as in Web Program.cs.
         services.AddWaslaRealtime(builder.Configuration);
+        // The login limits and the account backoff the tenant AuthController takes, as Web Program.cs registers them.
+        services.AddWaslaWebAuthenticationRateLimiting(builder.Configuration);
+        // The account backoff key Web and Api derive from ENCRYPTION_MASTER_KEY, which CI does not have.
+        Wasla.UnitTests.Auth.BackoffTestKey.Use(services);
+        // The forgot-password queue the tenant AuthController takes (WAS-99), as Web Program.cs registers it.
+        services.AddWaslaPasswordResetRequests();
+        configureServices?.Invoke(services);
 
         var app = builder.Build();
         var serverErrors = new ServerErrorLog();
@@ -249,23 +273,28 @@ internal sealed class TenantVisualWebHost : IAsyncDisposable
 
         app.MapGet(SignInPath, async (HttpContext http) =>
         {
-            // ?as=new or ?as=resume signs in one of the Owners seeded for a tenant in setup; ?as=kitchen a Kitchen user.
+            // ?as=new or ?as=resume signs in one of the Owners seeded for a tenant in setup; ?as=kitchen a Kitchen user,
+            // ?as=manager the Manager.
             var userId = http.Request.Query["as"].ToString() switch
             {
                 "new" => NewOwnerId,
                 "resume" => ResumingOwnerId,
                 "kitchen" => KitchenUserId,
+                "manager" => ManagerId,
                 _ => OwnerId
             };
-            var role = userId == KitchenUserId ? UserRole.Kitchen : UserRole.Owner;
+            var role = userId == KitchenUserId ? UserRole.Kitchen : userId == ManagerId ? UserRole.Manager : UserRole.Owner;
+            // The session claims the real sign-in issues, with the user's stored security stamp (a new one for a user that is
+            // not seeded) and a login session id, so that actions for the session's own user, such as the name and password
+            // changes of Account settings (WAS-301), find it. This host does not revalidate sessions, so no session is stored.
+            Guid stamp;
+            await using (var db = await http.RequestServices.GetRequiredService<ITenantDbContextFactory>().CreateAsync(TenantId, http.RequestAborted))
+                stamp = await db.AppUsers.Where(u => u.Id == userId).Select(u => u.SecurityStamp).SingleOrDefaultAsync(http.RequestAborted);
             var identity = new ClaimsIdentity(
-                [
-                    new Claim(ClaimTypes.NameIdentifier, userId.ToString()),
-                    new Claim(ClaimTypes.Name, "Visual Owner"),
-                    new Claim(ClaimTypes.Email, "owner@visual.test"),
-                    new Claim("TenantId", TenantId.ToString()),
-                    new Claim(ClaimTypes.Role, role.ToString())
-                ],
+                Wasla.Application.Security.TenantSessionClaims
+                    .Create(TenantId, userId, role, stamp == Guid.Empty ? Guid.NewGuid() : stamp, Guid.NewGuid())
+                    .Append(new Claim(ClaimTypes.Name, "Visual Owner"))
+                    .Append(new Claim(ClaimTypes.Email, "owner@visual.test")),
                 AuthSchemes.Tenant);
             await http.SignInAsync(AuthSchemes.Tenant, new ClaimsPrincipal(identity));
             return Results.Ok();
@@ -286,9 +315,15 @@ internal sealed class TenantVisualWebHost : IAsyncDisposable
     /// </summary>
     public string? ServerErrors => _serverErrors.Describe();
 
+    /// <summary>
+    /// The same as <see cref="ServerErrors"/>, limited to the requests for one of <paramref name="paths"/> (a page and
+    /// the files it loads), or null when there were none.
+    /// </summary>
+    public string? ServerErrorsFor(params PathString[] paths) => _serverErrors.Describe(paths);
+
     private sealed class ServerErrorLog
     {
-        private readonly System.Collections.Concurrent.ConcurrentStack<string> _errors = new();
+        private readonly System.Collections.Concurrent.ConcurrentStack<(PathString Path, string Line)> _errors = new();
 
         public void Add(PathString path, Exception exception)
         {
@@ -297,10 +332,17 @@ internal sealed class TenantVisualWebHost : IAsyncDisposable
                 .Select(f => f.GetMethod())
                 .FirstOrDefault(m => m?.DeclaringType?.FullName?.StartsWith("Wasla.", StringComparison.Ordinal) == true);
             var where = frame is null ? "" : $" @ {frame.DeclaringType!.FullName}.{frame.Name}";
-            _errors.Push($"{path}: {root.GetType().Name}: {root.Message}{where}");
+            _errors.Push((path, $"{path}: {root.GetType().Name}: {root.Message}{where}"));
         }
 
-        public string? Describe() => _errors.IsEmpty ? null : $"{_errors.Count} server error(s), newest: {string.Join(" | ", _errors.Take(3))}";
+        public string? Describe() => Describe(_errors.ToArray());
+
+        public string? Describe(PathString[] paths) =>
+            Describe(_errors.Where(e => paths.Any(p => p.Equals(e.Path, StringComparison.OrdinalIgnoreCase))).ToArray());
+
+        private static string? Describe((PathString Path, string Line)[] newestFirst) => newestFirst.Length == 0
+            ? null
+            : $"{newestFirst.Length} server error(s), newest: {string.Join(" | ", newestFirst.Take(3).Select(e => e.Line))}";
     }
 
     /// <summary>
@@ -468,7 +510,7 @@ internal sealed class TenantVisualWebHost : IAsyncDisposable
         db.Branches.Add(branch);
 
         db.AppUsers.Add(new AppUser { Id = OwnerId, Email = "owner@visual.test", PasswordHash = SecretMarkers.TenantUserPasswordHash, FullName = "Ayşe Owner", Role = UserRole.Owner, IsActive = true, LastLoginAt = now.AddMinutes(-5), CreatedAt = now.AddDays(-30) });
-        db.AppUsers.Add(new AppUser { Email = "manager@visual.test", PasswordHash = SecretMarkers.TenantUserPasswordHash, FullName = "Selim Manager", Role = UserRole.Manager, IsActive = true, LastLoginAt = now.AddDays(-1), CreatedAt = now.AddDays(-25) });
+        db.AppUsers.Add(new AppUser { Id = ManagerId, Email = "manager@visual.test", PasswordHash = SecretMarkers.TenantUserPasswordHash, FullName = "Selim Manager", Role = UserRole.Manager, IsActive = true, LastLoginAt = now.AddDays(-1), CreatedAt = now.AddDays(-25) });
         db.AppUsers.Add(new AppUser { Email = "kitchen@visual.test", PasswordHash = SecretMarkers.TenantUserPasswordHash, FullName = "Kitchen Screen", Role = UserRole.Kitchen, IsActive = false, CreatedAt = now.AddDays(-20) });
         db.AppUsers.Add(new AppUser { Email = "viewer@visual.test", PasswordHash = SecretMarkers.TenantUserPasswordHash, FullName = "", Role = UserRole.Viewer, IsActive = true, CreatedAt = now.AddDays(-2) });
         if (tenantInSetup)
@@ -486,12 +528,12 @@ internal sealed class TenantVisualWebHost : IAsyncDisposable
 
         db.PlatformConnections.Add(new PlatformConnection
         {
-            Platform = FoodPlatform.Yemeksepeti, StoreId = "YS-1001", EncryptedApiKey = SecretMarkers.ApiKey,
+            Platform = FoodPlatform.Yemeksepeti, StoreId = YemeksepetiStoreId, EncryptedApiKey = SecretMarkers.ApiKey,
             EncryptedApiSecret = SecretMarkers.ApiSecret, IsActive = true, LastSyncAttempt = now.AddSeconds(-30), LastSuccessfulSync = now.AddSeconds(-30)
         });
         db.PlatformConnections.Add(new PlatformConnection
         {
-            Platform = FoodPlatform.TrendyolYemek, StoreId = "TY-2002", SupplierId = "5501", EncryptedApiKey = SecretMarkers.ApiKey,
+            Platform = FoodPlatform.TrendyolYemek, StoreId = TrendyolStoreId, SupplierId = TrendyolSupplierId, EncryptedApiKey = SecretMarkers.ApiKey,
             EncryptedApiSecret = SecretMarkers.ApiSecret, IsActive = true, LastSyncAttempt = now.AddMinutes(-1), LastSuccessfulSync = now.AddHours(-3),
             ConsecutiveFailures = 4, CircuitOpenUntil = now.AddMinutes(10)
         });
@@ -499,11 +541,11 @@ internal sealed class TenantVisualWebHost : IAsyncDisposable
         var orders = new[]
         {
             Order(DetailOrderId, FoodPlatform.Yemeksepeti, "YS-48211", OrderStatus.New, "Zeynep Kaya", 412.50m, now.AddMinutes(-2), "Please ring the bell twice."),
-            Order(Guid.NewGuid(), FoodPlatform.TrendyolYemek, "TY-77310", OrderStatus.Accepted, "Can Demir", 238.00m, now.AddMinutes(-6), null),
-            Order(Guid.NewGuid(), FoodPlatform.GetirYemek, "GY-10944", OrderStatus.Preparing, "Elif Şahin", 189.90m, now.AddMinutes(-11), null),
+            Order(Guid.NewGuid(), FoodPlatform.TrendyolYemek, "TY-77310", OrderStatus.Preparing, "Can Demir", 238.00m, now.AddMinutes(-6), null),
+            Order(Guid.NewGuid(), FoodPlatform.Yemeksepeti, "YS-10944", OrderStatus.Preparing, "Elif Şahin", 189.90m, now.AddMinutes(-11), null),
             Order(Guid.NewGuid(), FoodPlatform.Yemeksepeti, "YS-48190", OrderStatus.ReadyForPickup, "Burak Yılmaz", 655.00m, now.AddMinutes(-18), "No cutlery."),
             Order(Guid.NewGuid(), FoodPlatform.TrendyolYemek, "TY-77288", OrderStatus.OnTheWay, "Selin Arslan", 302.40m, now.AddMinutes(-31), null),
-            Order(Guid.NewGuid(), FoodPlatform.GetirYemek, "GY-10901", OrderStatus.Delivered, "Deniz Aydın", 147.00m, now.AddMinutes(-45), null, deliveredAt: now.AddMinutes(-1)),
+            Order(Guid.NewGuid(), FoodPlatform.TrendyolYemek, "TY-10901", OrderStatus.Delivered, "Deniz Aydın", 147.00m, now.AddMinutes(-45), null, deliveredAt: now.AddMinutes(-1)),
             Order(Guid.NewGuid(), FoodPlatform.Yemeksepeti, "YS-48102", OrderStatus.Cancelled, "Okan Çelik", 96.50m, now.AddMinutes(-70), null),
             Order(Guid.NewGuid(), FoodPlatform.TrendyolYemek, "TY-76002", OrderStatus.Delivered, "Ece Koç", 274.00m, now.AddDays(-1), null, deliveredAt: now.AddDays(-1).AddMinutes(30))
         };
@@ -514,6 +556,24 @@ internal sealed class TenantVisualWebHost : IAsyncDisposable
         db.PrintJobs.Add(new PrintJob { OrderId = orders[3].Id, Type = PrintJobType.Receipt, Status = PrintJobStatus.Pending, PayloadJson = "{}" });
     }
 
+    internal const string YemeksepetiStoreId = "YS-1001";
+    internal const string TrendyolStoreId = "TY-2002";
+    private const string TrendyolSupplierId = "5501";
+
+    /// <summary>
+    /// The store of the connection this host seeds for <paramref name="platform"/>. An order seeded
+    /// for the platform records it, as an order imported under that connection would (WAS-241).
+    /// </summary>
+    public static string? StoreIdOf(FoodPlatform platform) => platform switch
+    {
+        FoodPlatform.Yemeksepeti => YemeksepetiStoreId,
+        FoodPlatform.TrendyolYemek => TrendyolStoreId,
+        _ => null
+    };
+
+    /// <summary>The supplier of the connection this host seeds for <paramref name="platform"/>, recorded with <see cref="StoreIdOf"/>.</summary>
+    public static string? SupplierIdOf(FoodPlatform platform) => platform == FoodPlatform.TrendyolYemek ? TrendyolSupplierId : null;
+
     private static Order Order(Guid id, FoodPlatform platform, string code, OrderStatus status, string customer, decimal total,
         DateTime receivedAt, string? note, DateTime? deliveredAt = null) => new()
     {
@@ -522,6 +582,8 @@ internal sealed class TenantVisualWebHost : IAsyncDisposable
         ExternalOrderId = code,
         ExternalOrderCode = code,
         IdempotencyKey = $"{platform}:{code}",
+        StoreId = StoreIdOf(platform),
+        SupplierId = SupplierIdOf(platform),
         InternalStatus = status,
         PlatformStatus = status.ToString(),
         CustomerName = customer,
@@ -550,8 +612,10 @@ internal sealed class TenantVisualWebHost : IAsyncDisposable
     /// SQLite cannot sum decimals, which the Dashboard does on SQL Server, so amounts are read as doubles here. Test data
     /// only: the product keeps its decimal columns.
     /// </summary>
-    private sealed class SqliteAggregateTenantDbContext(string connectionString)
-        : TenantDbContext(new DbContextOptionsBuilder<TenantDbContext>().UseSqlite(connectionString).Options)
+    private sealed class SqliteAggregateTenantDbContext(string connectionString, IInterceptor? interceptor = null)
+        : TenantDbContext(interceptor is null
+            ? new DbContextOptionsBuilder<TenantDbContext>().UseSqlite(connectionString).Options
+            : new DbContextOptionsBuilder<TenantDbContext>().UseSqlite(connectionString).AddInterceptors(interceptor).Options)
     {
         protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
         {

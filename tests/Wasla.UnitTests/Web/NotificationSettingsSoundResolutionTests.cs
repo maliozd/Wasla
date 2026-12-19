@@ -4,9 +4,13 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.FileProviders;
+using Microsoft.Extensions.Localization;
+using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
 using Wasla.Application.Abstractions.Notifications;
 using Wasla.Application.Abstractions.Tenant;
 using Wasla.Application.Notifications;
+using Wasla.Web;
 using Wasla.Web.Areas.Tenant.Controllers;
 using Wasla.Web.Models.Notifications;
 
@@ -18,6 +22,11 @@ namespace Wasla.UnitTests.Web;
 /// </summary>
 public sealed class NotificationSettingsSoundResolutionTests
 {
+    internal static readonly IStringLocalizer<SharedResource> Localizer = new StringLocalizer<SharedResource>(
+        new ResourceManagerStringLocalizerFactory(
+            Options.Create(new LocalizationOptions { ResourcesPath = "Resources" }),
+            NullLoggerFactory.Instance));
+
     private static readonly string[] DefaultUrls =
         ["/sounds/bell1.mp3", "/sounds/bell2.mp3", "/sounds/bell3.mp3", "/sounds/bell4.mp3", "/sounds/bell5.mp3", "/sounds/bell6.mp3"];
 
@@ -97,7 +106,9 @@ public sealed class NotificationSettingsSoundResolutionTests
     private static void AssertDefaultSounds(IReadOnlyList<SoundEntry> sounds)
     {
         Assert.Equal(NotificationSoundOptions.AllowedNames, sounds.Select(s => s.Name));
-        Assert.Equal(NotificationSoundOptions.AllowedNames.Select(NotificationSoundOptions.GetLabel), sounds.Select(s => s.Label));
+        Assert.Equal(
+            NotificationSoundOptions.AllowedNames.Select((_, i) => Localizer["Notification.SoundOptionLabel", i + 1].Value),
+            sounds.Select(s => s.Label));
         Assert.Equal(DefaultUrls, sounds.Select(s => s.Url));
     }
 
@@ -121,7 +132,8 @@ public sealed class NotificationSettingsSoundResolutionTests
             new FixedCurrentTenantService(),
             new DefaultNotificationSettingsService(),
             new UpdateNotificationSettingsCommandValidator(),
-            environment);
+            environment,
+            Localizer);
 
         controller.ControllerContext = new ControllerContext
         {
@@ -178,10 +190,10 @@ public sealed class NotificationSettingsSoundResolutionTests
 
     private sealed class DefaultNotificationSettingsService : IUserNotificationSettingsService
     {
-        public Task<GetNotificationSettingsResult> GetAsync(Guid customerId, Guid userId, CancellationToken ct) =>
+        public Task<GetNotificationSettingsResult> GetAsync(Guid tenantId, Guid userId, CancellationToken ct) =>
             Task.FromResult(new GetNotificationSettingsResult());
 
-        public Task UpdateAsync(Guid customerId, Guid userId, UpdateNotificationSettingsCommand command, CancellationToken ct) =>
+        public Task UpdateAsync(Guid tenantId, Guid userId, UpdateNotificationSettingsCommand command, CancellationToken ct) =>
             throw new NotSupportedException();
     }
 

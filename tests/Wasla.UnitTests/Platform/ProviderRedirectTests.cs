@@ -5,18 +5,21 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Wasla.Application.Abstractions.Platform;
-using Wasla.Application.Platform.Dtos;
+using Wasla.Integrations.Platform;
+using Wasla.Integrations.Platform.Dtos;
 using Wasla.Infrastructure.Diagnostics;
-using Wasla.Infrastructure.Platform.TrendyolGo;
-using Wasla.Infrastructure.Platform.Yemeksepeti;
+using Wasla.Integrations.Diagnostics;
+using Wasla.Integrations.Platform.TrendyolGo;
+using Wasla.Integrations.Platform.Yemeksepeti;
 using static Wasla.UnitTests.Platform.ProviderCookieIsolationTests;
 
 namespace Wasla.UnitTests.Platform;
 
 /// <summary>
 /// WAS-95: provider clients never follow redirects. A followed redirect re-sends the request to the URL the response
-/// names: a 307 or 308 repeats the Yemeksepeti token request body (client id and secret), and every redirect repeats
-/// the Trendyol GO identifying headers. Any 3xx is therefore a failed provider request. These tests resolve the
+/// names: a 307 or 308 repeats the Yemeksepeti login body (plugin username and password) or a status update with its
+/// bearer token, and every redirect repeats the Trendyol GO identifying headers. Any 3xx is therefore a failed provider
+/// request. These tests resolve the
 /// clients from the production Real-mode registration and point them at a fake provider on 127.0.0.1 that redirects
 /// either to another path of its own origin or to a second local origin. Every credential is fake and no request
 /// leaves the machine.
@@ -46,10 +49,10 @@ public sealed class ProviderRedirectTests
         await using var provider = await LocalOrigin.StartAsync();
         var targetBase = crossOrigin ? target.BaseAddress : new Uri(provider.BaseAddress, "/moved/");
         provider.Redirect = request =>
-            // A same-origin target is answered normally. Tenant B's token request succeeds so its orders request can
-            // be redirected.
+            // A same-origin target is answered normally. Tenant B's login succeeds so its status update can be
+            // redirected.
             request.Path.StartsWith("/moved/", StringComparison.Ordinal)
-            || (request.Path == "/v2/oauth/token" && request.Body.Contains("client_id=client-b", StringComparison.Ordinal))
+            || (request.Path == YemeksepetiTestOrders.LoginPath && request.Body.Contains("username=ys-user-b&", StringComparison.Ordinal))
                 ? null
                 : (status, new Uri(targetBase, request.Path.TrimStart('/')).AbsoluteUri);
         await using var services = ProductionServices(provider.BaseAddress);
@@ -60,10 +63,10 @@ public sealed class ProviderRedirectTests
 
         var outcomes = new[]
         {
-            await Outcome("TrendyolGo FetchOrders", () => trendyol.FetchOrdersAsync(TrendyolConnection("a"), Window, CancellationToken.None)),
-            await Outcome("TrendyolGo AcceptOrder", () => trendyol.AcceptOrderAsync(TrendyolConnection("a"), "package-1", 15, CancellationToken.None)),
-            await Outcome("Yemeksepeti Token", () => yemeksepeti.FetchOrdersAsync(YemeksepetiConnection("a"), Window, CancellationToken.None)),
-            await Outcome("Yemeksepeti FetchOrders", () => yemeksepeti.FetchOrdersAsync(YemeksepetiConnection("b"), Window, CancellationToken.None))
+            await Outcome("TrendyolGo FetchOrders", () => trendyol.FetchOrdersAsync(TrendyolConnection("a").AsProviderContext(), Window, CancellationToken.None)),
+            await Outcome("TrendyolGo AcceptOrder", () => trendyol.AcceptOrderAsync(TrendyolConnection("a").AsProviderContext(), "package-1", 15, CancellationToken.None)),
+            await Outcome("Yemeksepeti Token", () => yemeksepeti.AcceptOrderAsync(YemeksepetiConnection("a").AsProviderContext(), YemeksepetiTestOrders.Order(provider.BaseAddress), 0, CancellationToken.None)),
+            await Outcome("Yemeksepeti AcceptOrder", () => yemeksepeti.AcceptOrderAsync(YemeksepetiConnection("b").AsProviderContext(), YemeksepetiTestOrders.Order(provider.BaseAddress), 0, CancellationToken.None))
         };
 
         var redirected = (crossOrigin ? target.Requests : provider.Requests.Where(r => r.Path.StartsWith("/moved/", StringComparison.Ordinal)))
@@ -77,16 +80,16 @@ public sealed class ProviderRedirectTests
                 $"TrendyolGo FetchOrders: {status}",
                 $"TrendyolGo AcceptOrder: {status}",
                 $"Yemeksepeti Token: {status}",
-                $"Yemeksepeti FetchOrders: {status}"
+                $"Yemeksepeti AcceptOrder: {status}"
             ],
             outcomes);
         Assert.Equal(
             [
                 "GET /integrator/order/meal/suppliers/supplier-a/packages",
                 "PUT /integrator/order/meal/suppliers/supplier-a/packages/picked",
-                "POST /v2/oauth/token",
-                "POST /v2/oauth/token",
-                "GET /v2/chains/chain-b/vendors/vendor-b/orders"
+                "POST /v2/login",
+                "POST /v2/login",
+                "POST /v2/order/status/ys-1"
             ],
             provider.Requests.Select(r => $"{r.Method} {r.Path}"));
 
@@ -113,7 +116,7 @@ public sealed class ProviderRedirectTests
     {
         await using var provider = await LocalOrigin.StartAsync();
         provider.Redirect = request =>
-            request.Path == "/v2/oauth/token" && request.Body.Contains("client_id=client-b", StringComparison.Ordinal)
+            request.Path == YemeksepetiTestOrders.LoginPath && request.Body.Contains("username=ys-user-b&", StringComparison.Ordinal)
                 ? null
                 : (status, location == "missing" ? null : "http://[not-a-uri/moved");
         await using var services = ProductionServices(provider.BaseAddress);
@@ -124,10 +127,10 @@ public sealed class ProviderRedirectTests
 
         var outcomes = new[]
         {
-            await Outcome("TrendyolGo FetchOrders", () => trendyol.FetchOrdersAsync(TrendyolConnection("a"), Window, CancellationToken.None)),
-            await Outcome("TrendyolGo RejectOrder", () => trendyol.RejectOrderAsync(TrendyolConnection("a"), "package-1", ["item-1"], 1, CancellationToken.None)),
-            await Outcome("Yemeksepeti Token", () => yemeksepeti.FetchOrdersAsync(YemeksepetiConnection("a"), Window, CancellationToken.None)),
-            await Outcome("Yemeksepeti FetchOrders", () => yemeksepeti.FetchOrdersAsync(YemeksepetiConnection("b"), Window, CancellationToken.None))
+            await Outcome("TrendyolGo FetchOrders", () => trendyol.FetchOrdersAsync(TrendyolConnection("a").AsProviderContext(), Window, CancellationToken.None)),
+            await Outcome("TrendyolGo RejectOrder", () => trendyol.RejectOrderAsync(TrendyolConnection("a").AsProviderContext(), TrendyolGoRejectRequestTests.StoredPackageOrder("package-1", "item-1").AsProviderReference(), 621, CancellationToken.None)),
+            await Outcome("Yemeksepeti Token", () => yemeksepeti.AcceptOrderAsync(YemeksepetiConnection("a").AsProviderContext(), YemeksepetiTestOrders.Order(provider.BaseAddress), 0, CancellationToken.None)),
+            await Outcome("Yemeksepeti RejectOrder", () => yemeksepeti.RejectOrderAsync(YemeksepetiConnection("b").AsProviderContext(), YemeksepetiTestOrders.Order(provider.BaseAddress), 1, CancellationToken.None))
         };
 
         Assert.Equal(
@@ -135,23 +138,23 @@ public sealed class ProviderRedirectTests
                 $"TrendyolGo FetchOrders: {status}",
                 $"TrendyolGo RejectOrder: {status}",
                 $"Yemeksepeti Token: {status}",
-                $"Yemeksepeti FetchOrders: {status}"
+                $"Yemeksepeti RejectOrder: {status}"
             ],
             outcomes);
         Assert.Equal(
             [
                 "GET /integrator/order/meal/suppliers/supplier-a/packages",
                 "PUT /integrator/order/meal/suppliers/supplier-a/packages/unsupplied",
-                "POST /v2/oauth/token",
-                "POST /v2/oauth/token",
-                "GET /v2/chains/chain-b/vendors/vendor-b/orders"
+                "POST /v2/login",
+                "POST /v2/login",
+                "POST /v2/order/status/ys-1"
             ],
             provider.Requests.Select(r => $"{r.Method} {r.Path}"));
     }
 
     /// <summary>
-    /// WAS-97 (WAS-88): a redirected token response is a failed token request. Nothing the redirect target could issue
-    /// is cached, so the next fetch asks the provider's own token endpoint again.
+    /// WAS-97 (WAS-88): a redirected login response is a failed token request. Nothing the redirect target could issue
+    /// is cached, so the next status update asks the middleware's own login again.
     /// </summary>
     [Theory]
     [InlineData(301)]
@@ -165,27 +168,29 @@ public sealed class ProviderRedirectTests
         await using var provider = await LocalOrigin.StartAsync();
         var redirectToken = true;
         provider.Redirect = request =>
-            redirectToken && request.Path == "/v2/oauth/token"
-                ? (status, new Uri(target.BaseAddress, "v2/oauth/token").AbsoluteUri)
+            redirectToken && request.Path == YemeksepetiTestOrders.LoginPath
+                ? (status, new Uri(target.BaseAddress, "v2/login").AbsoluteUri)
                 : null;
         await using var services = ProductionServices(provider.BaseAddress);
         var yemeksepeti = services.GetServices<IFoodPlatformClient>().OfType<YemeksepetiFoodPlatformClient>().Single();
         var connection = YemeksepetiConnection($"token-redirect-{status}");
+        var order = YemeksepetiTestOrders.Order(provider.BaseAddress, $"order-token-redirect-{status}");
 
         var ex = await Assert.ThrowsAsync<ProviderRequestException>(() =>
-            yemeksepeti.FetchOrdersAsync(connection, Window, CancellationToken.None));
+            yemeksepeti.AcceptOrderAsync(connection.AsProviderContext(), order, 0, CancellationToken.None));
         Assert.Equal(status, (int?)ex.StatusCode);
+        Assert.Equal("Token", ex.Operation);
         Assert.Equal(0, yemeksepeti.CachedTokenCount);
 
         redirectToken = false;
-        await yemeksepeti.FetchOrdersAsync(connection, Window, CancellationToken.None);
+        await yemeksepeti.AcceptOrderAsync(connection.AsProviderContext(), order, 0, CancellationToken.None);
 
         Assert.Empty(target.Requests);
         Assert.Equal(
             [
-                "POST /v2/oauth/token",
-                "POST /v2/oauth/token",
-                $"GET /v2/chains/chain-token-redirect-{status}/vendors/vendor-token-redirect-{status}/orders"
+                "POST /v2/login",
+                "POST /v2/login",
+                $"POST /v2/order/status/order-token-redirect-{status}"
             ],
             provider.Requests.Select(r => $"{r.Method} {r.Path}"));
         Assert.Contains("Authorization: Bearer token-from-local-origin", provider.Requests[^1].Headers, StringComparison.Ordinal);
@@ -211,8 +216,8 @@ public sealed class ProviderRedirectTests
     }
 
     /// <summary>
-    /// One origin on 127.0.0.1. It answers token, orders, packages and lifecycle requests with success bodies, or
-    /// with the redirect <see cref="Redirect"/> returns. Redirect responses set a cookie.
+    /// One origin on 127.0.0.1. It answers login, status update, packages and lifecycle requests with success bodies,
+    /// or with the redirect <see cref="Redirect"/> returns. Redirect responses set a cookie.
     /// </summary>
     private sealed class LocalOrigin : IAsyncDisposable
     {
@@ -262,10 +267,10 @@ public sealed class ProviderRedirectTests
             }
 
             var path = received.Path;
-            var body = path.EndsWith("/oauth/token", StringComparison.Ordinal)
-                ? """{"access_token":"token-from-local-origin","expires_in":7200}"""
-                : path.EndsWith("/orders", StringComparison.Ordinal)
-                    ? """{"data":[],"page":0,"total_pages":1,"total_count":0}"""
+            var body = path.EndsWith(YemeksepetiTestOrders.LoginPath, StringComparison.Ordinal)
+                ? YemeksepetiTestOrders.LoginBody("token-from-local-origin")
+                : path.Contains("/v2/order/status/", StringComparison.Ordinal)
+                    ? YemeksepetiTestOrders.StatusChangedBody
                     : path.EndsWith("/packages", StringComparison.Ordinal)
                         ? """{"page":0,"size":50,"totalPages":1,"totalCount":0,"content":[]}"""
                         : "{}";

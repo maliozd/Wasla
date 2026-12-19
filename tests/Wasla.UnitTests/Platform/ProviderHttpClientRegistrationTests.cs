@@ -7,15 +7,16 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Http;
 using Microsoft.Extensions.Options;
 using Wasla.Application.Abstractions.Platform;
+using Wasla.Integrations.Platform;
 using Wasla.Application.Abstractions.Security;
-using Wasla.Application.Platform.Dtos;
-using Wasla.Domain.Entities.Customer;
+using Wasla.Integrations.Platform.Dtos;
+using Wasla.Domain.Entities.TenantDb;
 using Wasla.Domain.Enums;
 using Wasla.Infrastructure.DependencyInjection;
 using Wasla.Infrastructure.Diagnostics;
-using Wasla.Infrastructure.Platform;
-using Wasla.Infrastructure.Platform.TrendyolGo;
-using Wasla.Infrastructure.Platform.Yemeksepeti;
+using Wasla.Integrations.Diagnostics;
+using Wasla.Integrations.Platform.TrendyolGo;
+using Wasla.Integrations.Platform.Yemeksepeti;
 using static Wasla.UnitTests.Platform.ProviderCookieIsolationTests;
 
 namespace Wasla.UnitTests.Platform;
@@ -40,6 +41,7 @@ public sealed class ProviderHttpClientRegistrationTests
         await using var trendyolOrigin = await LoopbackProviderOrigin.StartAsync();
         await using var yemeksepetiOrigin = await LoopbackProviderOrigin.StartAsync();
         yemeksepetiOrigin.AccessToken = "yemeksepeti-token";
+        yemeksepetiOrigin.AnswerAsMiddleware();
         var built = new ConcurrentQueue<(string Name, HttpMessageHandler Primary)>();
         await using var services = Services(trendyolOrigin.BaseAddress, yemeksepetiOrigin.BaseAddress, s =>
             // Outermost, so it sees each handler after every configuration and filter has run.
@@ -49,24 +51,24 @@ public sealed class ProviderHttpClientRegistrationTests
         foreach (var tenant in new[] { "a", "b" })
         {
             await using (var scope = services.CreateAsyncScope())
-                await Trendyol(scope).FetchOrdersAsync(TrendyolConnection(tenant), Window, CancellationToken.None);
+                await Trendyol(scope).FetchOrdersAsync(TrendyolConnection(tenant).AsProviderContext(), Window, CancellationToken.None);
             await using (var scope = services.CreateAsyncScope())
-                await Yemeksepeti(scope).FetchOrdersAsync(YemeksepetiConnection(tenant), Window, CancellationToken.None);
+                await AcceptYemeksepeti(scope, tenant, yemeksepetiOrigin.BaseAddress);
         }
 
         // Overlapping calls of both providers. Each origin holds its requests until all of them have arrived; the
-        // Yemeksepeti tokens are cached, so each of those fetches is one request.
+        // Yemeksepeti tokens are cached, so each of those accepts is one request.
         trendyolOrigin.HoldUntil(3);
         yemeksepetiOrigin.HoldUntil(2);
         await Task.WhenAll(
             new[] { "t0", "t1", "t2" }.Select(async tenant =>
             {
                 await using var scope = services.CreateAsyncScope();
-                await Trendyol(scope).FetchOrdersAsync(TrendyolConnection(tenant), Window, CancellationToken.None);
+                await Trendyol(scope).FetchOrdersAsync(TrendyolConnection(tenant).AsProviderContext(), Window, CancellationToken.None);
             }).Concat(new[] { "a", "b" }.Select(async tenant =>
             {
                 await using var scope = services.CreateAsyncScope();
-                await Yemeksepeti(scope).FetchOrdersAsync(YemeksepetiConnection(tenant), Window, CancellationToken.None);
+                await AcceptYemeksepeti(scope, tenant, yemeksepetiOrigin.BaseAddress);
             })));
 
         // One registered name per provider, one pooled handler per name for every scope, never shared.
@@ -99,6 +101,7 @@ public sealed class ProviderHttpClientRegistrationTests
         await using var yemeksepetiOrigin = await LoopbackProviderOrigin.StartAsync();
         await using var otherOrigin = await LoopbackProviderOrigin.StartAsync();
         yemeksepetiOrigin.AccessToken = "yemeksepeti-token";
+        yemeksepetiOrigin.AnswerAsMiddleware();
         await using var services = Services(trendyolOrigin.BaseAddress, yemeksepetiOrigin.BaseAddress, s =>
         {
             if (throughProviderRegistration)
@@ -118,11 +121,11 @@ public sealed class ProviderHttpClientRegistrationTests
         {
             var clients = scope.ServiceProvider.GetServices<IFoodPlatformClient>().ToArray();
             await clients.OfType<TrendyolGoFoodPlatformClient>().Single()
-                .FetchOrdersAsync(TrendyolConnection("a"), Window, CancellationToken.None);
+                .FetchOrdersAsync(TrendyolConnection("a").AsProviderContext(), Window, CancellationToken.None);
             await clients.OfType<YemeksepetiFoodPlatformClient>().Single()
-                .FetchOrdersAsync(YemeksepetiConnection("a"), Window, CancellationToken.None);
+                .AcceptOrderAsync(YemeksepetiConnection("a").AsProviderContext(), YemeksepetiTestOrders.Order(yemeksepetiOrigin.BaseAddress), 0, CancellationToken.None);
             await clients.OfType<OtherProviderClient>().Single()
-                .FetchOrdersAsync(TrendyolConnection("other"), Window, CancellationToken.None);
+                .FetchOrdersAsync(TrendyolConnection("other").AsProviderContext(), Window, CancellationToken.None);
         }
 
         Assert.True(otherOrigin.Requests.Count == 1, "The other provider's origin received:" + Environment.NewLine + string.Join(Environment.NewLine, otherOrigin.Requests));
@@ -204,10 +207,12 @@ public sealed class ProviderHttpClientRegistrationTests
     {
         await using var provider = await LoopbackProviderOrigin.StartAsync();
         await using var target = await LoopbackProviderOrigin.StartAsync();
+        provider.AnswerAsMiddleware();
+        target.AnswerAsMiddleware();
         // Tenant r's first request is redirected; the target answers like the provider would.
         provider.Redirect = request =>
             request.Path.Contains("/suppliers/supplier-r/", StringComparison.Ordinal)
-            || request.Body.Contains("client_id=client-r", StringComparison.Ordinal)
+            || request.Body.Contains("username=ys-user-r&", StringComparison.Ordinal)
                 ? (302, new Uri(target.BaseAddress, request.Path.TrimStart('/')))
                 : null;
         await using var services = Services(provider.BaseAddress, provider.BaseAddress, s => AddHandlerOverride(s, overrideKind));
@@ -216,13 +221,13 @@ public sealed class ProviderHttpClientRegistrationTests
         foreach (var tenant in new[] { "a", "b", "r" })
         {
             await using var scope = services.CreateAsyncScope();
-            outcomes.Add(await Outcome($"TrendyolGo {tenant}", () => Trendyol(scope).FetchOrdersAsync(TrendyolConnection(tenant), Window, CancellationToken.None)));
+            outcomes.Add(await Outcome($"TrendyolGo {tenant}", () => Trendyol(scope).FetchOrdersAsync(TrendyolConnection(tenant).AsProviderContext(), Window, CancellationToken.None)));
         }
 
         foreach (var tenant in new[] { "a", "b", "r" })
         {
             await using var scope = services.CreateAsyncScope();
-            outcomes.Add(await Outcome($"Yemeksepeti {tenant}", () => Yemeksepeti(scope).FetchOrdersAsync(YemeksepetiConnection(tenant), Window, CancellationToken.None)));
+            outcomes.Add(await Outcome($"Yemeksepeti {tenant}", () => AcceptYemeksepeti(scope, tenant, provider.BaseAddress)));
         }
 
         Assert.Equal(
@@ -289,6 +294,48 @@ public sealed class ProviderHttpClientRegistrationTests
         Assert.True(findings.Count == 0, "Host code composes HTTP clients itself:" + Environment.NewLine + string.Join(Environment.NewLine, findings));
     }
 
+    /// <summary>
+    /// The provider clients, their HTTP clients and the Trendyol GO rate limiter are registered only by the provider
+    /// library (WAS-233): <c>AddWaslaInfrastructure</c> calls <c>AddWaslaIntegrations</c>, and no other source project
+    /// registers a provider client, calls the provider HTTP registration or registers the limiter itself.
+    /// </summary>
+    [Fact]
+    public void OrdersProjects_RegisterProviderClientsOnlyThroughTheIntegrationsRegistration()
+    {
+        var registration = new Regex(
+            @"\b(AddProviderHttpClient|ProviderPrimaryHandlerGuard)\b|\bAddTypedClient<IFoodPlatformClient\b|\b(Try)?Add(Singleton|Scoped|Transient|Enumerable)?<(IFoodPlatformClient|TrendyolRequestRateLimiter)\b",
+            RegexOptions.CultureInvariant);
+        var root = RepositoryRoot();
+        var source = Path.Combine(root, "src");
+        var library = Path.Combine(source, "Wasla.Integrations");
+        var findings = new List<string>();
+        var libraryRegistrations = 0;
+
+        foreach (var file in Directory.EnumerateFiles(source, "*.cs", SearchOption.AllDirectories))
+        {
+            var relative = Path.GetRelativePath(source, file);
+            if (IsBuildOutput(Path.GetRelativePath(Path.Combine(source, relative.Split(Path.DirectorySeparatorChar)[0]), file)))
+                continue;
+
+            var lines = File.ReadAllLines(file);
+            for (var i = 0; i < lines.Length; i++)
+            {
+                if (!registration.IsMatch(lines[i]) || lines[i].TrimStart().StartsWith("//", StringComparison.Ordinal))
+                    continue;
+                if (file.StartsWith(library + Path.DirectorySeparatorChar, StringComparison.Ordinal))
+                    libraryRegistrations++;
+                else
+                    findings.Add($"{Path.GetRelativePath(root, file)}:{i + 1}: {lines[i].Trim()}");
+            }
+        }
+
+        Assert.True(libraryRegistrations > 0, "Expected the provider registrations in src/Wasla.Integrations.");
+        Assert.True(findings.Count == 0, "Orders code registers provider clients itself:" + Environment.NewLine + string.Join(Environment.NewLine, findings));
+
+        var infrastructure = File.ReadAllText(Path.Combine(source, "Wasla.Infrastructure", "DependencyInjection", "ServiceCollectionExtensions.cs"));
+        Assert.Contains("services.AddWaslaIntegrations(configuration);", infrastructure, StringComparison.Ordinal);
+    }
+
     private static void AddHandlerOverride(IServiceCollection services, string overrideKind)
     {
         switch (overrideKind)
@@ -335,11 +382,13 @@ public sealed class ProviderHttpClientRegistrationTests
         Assert.True(origin.Requests.Count == expectedCount, $"Expected {expectedCount} requests; received:{Environment.NewLine}{string.Join(Environment.NewLine, origin.Requests)}");
         foreach (var request in origin.Requests)
         {
-            Assert.True(request.Path.StartsWith("/v2/", StringComparison.Ordinal), $"Not a Yemeksepeti request: {request}");
+            Assert.True(
+                request.Method == "POST" && (request.Path == YemeksepetiTestOrders.LoginPath || request.Path == YemeksepetiTestOrders.StatusPath()),
+                $"Not a Yemeksepeti request: {request}");
             Assert.Null(request.Header("x-executor-user"));
             Assert.Null(request.Header("x-agentname"));
             Assert.Null(request.Header("Cookie"));
-            if (request.Path == "/v2/oauth/token")
+            if (request.Path == YemeksepetiTestOrders.LoginPath)
                 Assert.Null(request.Header("Authorization"));
             else
                 Assert.Equal($"Bearer {accessToken}", request.Header("Authorization"));
@@ -365,12 +414,21 @@ public sealed class ProviderHttpClientRegistrationTests
     private static YemeksepetiFoodPlatformClient Yemeksepeti(AsyncServiceScope scope) =>
         scope.ServiceProvider.GetServices<IFoodPlatformClient>().OfType<YemeksepetiFoodPlatformClient>().Single();
 
+    // Orders are pushed to Wasla (WAS-306); the Yemeksepeti requests are the login and the order's status update.
+    private static Task AcceptYemeksepeti(AsyncServiceScope scope, string tenant, Uri middleware) =>
+        Yemeksepeti(scope).AcceptOrderAsync(
+            YemeksepetiConnection(tenant).AsProviderContext(),
+            YemeksepetiTestOrders.Order(middleware),
+            preparationMinutes: 0,
+            CancellationToken.None);
+
     private static ServiceProvider Services(Uri trendyol, Uri yemeksepeti, Action<IServiceCollection>? configure = null)
     {
         var services = new ServiceCollection();
         services.AddLogging();
         services.AddWaslaInfrastructure(Configuration(trendyol, yemeksepeti));
         services.AddSingleton<ISecretManager, PassthroughSecrets>();
+        services.AddYemeksepetiLoopbackCallbacks();
         configure?.Invoke(services);
         return services.BuildServiceProvider();
     }
@@ -383,7 +441,7 @@ public sealed class ProviderHttpClientRegistrationTests
                 ["ConnectionStrings:CentralDb"] = "Server=unused;Database=unused",
                 ["Platform:TrendyolGo:BaseUrl"] = trendyol.AbsoluteUri,
                 ["Platform:Yemeksepeti:BaseUrl"] = yemeksepeti.AbsoluteUri,
-                ["Platform:Yemeksepeti:TokenPath"] = "/v2/oauth/token"
+                ["Platform:Yemeksepeti:TokenPath"] = YemeksepetiTestOrders.LoginPath
             })
             .Build();
 
@@ -440,11 +498,12 @@ public sealed class ProviderHttpClientRegistrationTests
     {
         public const string KeyHeader = "x-other-provider-key";
 
-        public FoodPlatform Platform => FoodPlatform.GetirYemek;
+        // A value no platform has: the provider is hypothetical.
+        public ProviderPlatform Platform => (ProviderPlatform)99;
 
         public TimeSpan? MaxFetchWindow => null;
 
-        public async Task<IReadOnlyCollection<ExternalOrderDto>> FetchOrdersAsync(PlatformConnection connection, OrderFetchWindow window, CancellationToken ct)
+        public async Task<IReadOnlyCollection<ExternalOrderDto>> FetchOrdersAsync(ProviderConnectionContext connection, OrderFetchWindow window, CancellationToken ct)
         {
             using var request = new HttpRequestMessage(HttpMethod.Get, "/other/orders");
             request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", "other-provider-token");
@@ -454,14 +513,14 @@ public sealed class ProviderHttpClientRegistrationTests
             return [];
         }
 
-        public Task AcceptOrderAsync(PlatformConnection connection, string externalOrderId, int preparationMinutes, CancellationToken ct) => throw new NotSupportedException();
+        public Task AcceptOrderAsync(ProviderConnectionContext connection, string externalOrderId, int preparationMinutes, CancellationToken ct) => throw new NotSupportedException();
 
-        public Task MarkInvoicedAsync(PlatformConnection connection, string externalOrderId, CancellationToken ct) => throw new NotSupportedException();
+        public Task MarkInvoicedAsync(ProviderConnectionContext connection, string externalOrderId, CancellationToken ct) => throw new NotSupportedException();
 
-        public Task MarkShippedAsync(PlatformConnection connection, string externalOrderId, CancellationToken ct) => throw new NotSupportedException();
+        public Task MarkShippedAsync(ProviderConnectionContext connection, string externalOrderId, CancellationToken ct) => throw new NotSupportedException();
 
-        public Task MarkDeliveredAsync(PlatformConnection connection, string externalOrderId, CancellationToken ct) => throw new NotSupportedException();
+        public Task MarkDeliveredAsync(ProviderConnectionContext connection, string externalOrderId, CancellationToken ct) => throw new NotSupportedException();
 
-        public Task RejectOrderAsync(PlatformConnection connection, string externalOrderId, IReadOnlyList<string> itemIdList, int reasonId, CancellationToken ct) => throw new NotSupportedException();
+        public Task RejectOrderAsync(ProviderConnectionContext connection, ProviderOrderReference order, int? reasonId, CancellationToken ct) => throw new NotSupportedException();
     }
 }

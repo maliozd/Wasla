@@ -7,12 +7,17 @@ using Microsoft.Extensions.Logging;
 using Wasla.Application.Abstractions.Orders;
 using Wasla.Application.Abstractions.Orders.Services;
 using Wasla.Application.Abstractions.Platform;
+using Wasla.Integrations.Platform;
 using Wasla.Application.Abstractions.Realtime;
-using Wasla.Application.Platform.Dtos;
-using Wasla.Domain.Entities.Customer;
+using Wasla.Application.Abstractions.Setup;
+using Wasla.Application.Orders;
+using Wasla.Integrations.Platform.Dtos;
+using Wasla.Domain.Entities.TenantDb;
 using Wasla.Domain.Enums;
 using Wasla.Infrastructure.Persistence.Tenant;
+using Wasla.Infrastructure.Platform;
 using Wasla.Infrastructure.Realtime;
+using Wasla.Infrastructure.Services;
 
 namespace Wasla.Infrastructure.Sync;
 
@@ -51,7 +56,7 @@ internal sealed class OrderIngestion
     /// status merge. <paramref name="connection"/> is the tenant's connection the observation was fetched for.
     /// </summary>
     internal async Task<OrderUpsertResult> IngestPackageAsync(
-        Guid customerId,
+        Guid tenantId,
         TenantDbContext db,
         PlatformConnection connection,
         ExternalOrderDto external,
@@ -72,9 +77,9 @@ internal sealed class OrderIngestion
             // The provider says this order is not the connection's: storing it would show another location's order to
             // this tenant. Nothing is written; the window still completes, because the order is not this tenant's.
             _logger.LogWarning(
-                "Provider order refused: its {Field} does not match the connection it was fetched for, so it was not stored. CustomerId={CustomerId}, ConnectionId={ConnectionId}, Platform={Platform}, ConnectionStoreId={ConnectionStoreId}, ProviderStoreId={ProviderStoreId}, ConnectionSupplierId={ConnectionSupplierId}, ProviderSupplierId={ProviderSupplierId}, ExternalOrderId={ExternalOrderId}",
+                "Provider order refused: its {Field} does not match the connection it was fetched for, so it was not stored. TenantId={TenantId}, ConnectionId={ConnectionId}, Platform={Platform}, ConnectionStoreId={ConnectionStoreId}, ProviderStoreId={ProviderStoreId}, ConnectionSupplierId={ConnectionSupplierId}, ProviderSupplierId={ProviderSupplierId}, ExternalOrderId={ExternalOrderId}",
                 field,
-                customerId,
+                tenantId,
                 connection.Id,
                 connection.Platform,
                 connection.StoreId,
@@ -85,12 +90,12 @@ internal sealed class OrderIngestion
             return new OrderUpsertResult(false, false, true, false, external.ExternalOrderId);
         }
 
-        var key = IdempotencyKey(external.Platform, external.ExternalOrderId);
+        var key = IdempotencyKey(external.Platform.ToFoodPlatform(), external.ExternalOrderId);
 
         var nowUtc = DateTime.UtcNow;
         external = WithPlausibleProviderTimes(external, nowUtc);
         var newStatus = _statusMapper.MapToInternalStatus(
-            external.Platform,
+            external.Platform.ToFoodPlatform(),
             external.ExternalStatus);
 
         var existing = await db.Orders
@@ -101,6 +106,7 @@ internal sealed class OrderIngestion
         {
             var order = MapToOrderEntity(
                 external,
+                connection,
                 key,
                 receivedAtUtc: nowUtc,
                 internalStatus: newStatus,
@@ -108,10 +114,11 @@ internal sealed class OrderIngestion
                 milestonesObservedLive: milestonesObservedLive);
 
             order.ChangeVersion = OrderChangeVersions.Initial;
+            await SetNewOrderAutomationAsync(db, order, ct).ConfigureAwait(false);
             if (await TryInsertNewOrderAsync(db, order, ct).ConfigureAwait(false))
             {
                 // The new order is committed: open Live Screens read their snapshot again.
-                await TenantChangePublisher.PublishAsync(_notifier, customerId, new OrderChanged(order.Id, order.ChangeVersion), _logger)
+                await TenantChangePublisher.PublishAsync(_notifier, tenantId, new OrderChanged(order.Id, order.ChangeVersion), _logger)
                     .ConfigureAwait(false);
 
                 _logger.LogDebug(
@@ -122,25 +129,27 @@ internal sealed class OrderIngestion
                     order.InternalStatus,
                     order.ReceivedAt);
 
+                // A stop requested now (the Worker is shutting down) ends the pass; what the order still owes stays
+                // stored with it, and the recovery after the restart runs it (WAS-178).
                 try
                 {
                     await _autoApprove.ProcessNewlyInsertedOrderAsync(
-                        customerId,
+                        tenantId,
                         order.Id,
                         order.InternalStatus,
                         ct).ConfigureAwait(false);
                 }
-                catch (Exception ex)
+                catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
                 {
                     _logger.LogWarning(
                         ex,
-                        "Auto-approve processing failed but sync continued. CustomerId={CustomerId}, OrderId={OrderId}",
-                        customerId,
+                        "Auto-approve processing failed but sync continued. TenantId={TenantId}, OrderId={OrderId}",
+                        tenantId,
                         order.Id);
                 }
 
                 await TryCreateReceiptIfProviderAcceptedAsync(
-                    customerId,
+                    tenantId,
                     order.Id,
                     oldStatus: null,
                     newStatus: order.InternalStatus,
@@ -158,8 +167,8 @@ internal sealed class OrderIngestion
                 ?? throw new InvalidOperationException("The order's identity was taken by a concurrent insert, but the order cannot be read.");
 
             _logger.LogInformation(
-                "Order was stored by a concurrent sync; this observation is applied to it. CustomerId={CustomerId}, OrderId={OrderId}, ExternalOrderId={ExternalOrderId}, Platform={Platform}",
-                customerId,
+                "Order was stored by a concurrent sync; this observation is applied to it. TenantId={TenantId}, OrderId={OrderId}, ExternalOrderId={ExternalOrderId}, Platform={Platform}",
+                tenantId,
                 existing.Id,
                 existing.ExternalOrderId,
                 existing.Platform);
@@ -191,8 +200,8 @@ internal sealed class OrderIngestion
         var oldTotal = existing.TotalAmount;
         var oldPlatformStatus = existing.PlatformStatus;
 
-        // EN: Provider status can lag behind local operator actions; merge instead of blindly overwriting InternalStatus so stale New/Accepted never undoes manual progress.
-        // TR: Provider statüsü paneldeki manuel aksiyonların gerisinde kalabilir; InternalStatus'u körlemesine ezmemek için merge ediyoruz; eski New/Accepted manuel ilerlemeyi geri almasın.
+        // EN: Provider status can lag behind local operator actions; merge instead of blindly overwriting InternalStatus so a stale New never undoes manual progress.
+        // TR: Provider statüsü paneldeki manuel aksiyonların gerisinde kalabilir; InternalStatus'u körlemesine ezmemek için merge ediyoruz; eski New manuel ilerlemeyi geri almasın.
         var mergedStatus = MergeInternalStatusForSync(existing.InternalStatus, newStatus);
 
         existing.InternalStatus = mergedStatus;
@@ -201,8 +210,8 @@ internal sealed class OrderIngestion
         existing.TotalAmount = external.Total;
         existing.DeliveryFee = external.DeliveryFee;
         existing.ServiceFee = external.ServiceFee;
-        existing.PaymentMethod = external.PaymentMethod;
-        existing.PaymentStatus = external.PaymentStatus;
+        existing.PaymentMethod = external.PaymentMethod.ToPaymentMethod();
+        existing.PaymentStatus = external.PaymentStatus.ToPaymentStatus();
         existing.RawPayloadJson = external.RawPayloadJson;
         // ReceivedAt (first import) is never written here. A provider time the payload lacks keeps the stored one.
         existing.CreatedAtPlatform = external.OrderedAtUtc ?? existing.CreatedAtPlatform;
@@ -219,6 +228,8 @@ internal sealed class OrderIngestion
             mergedStatus,
             nowUtc,
             milestonesObservedLive);
+        ApplyProviderCancellation(existing, oldStatus, mergedStatus, external.ExternalStatus, external.ProviderCancellationReasonCode);
+        await ApplyTransitionAutomationAsync(db, existing, oldStatus, mergedStatus, ct).ConfigureAwait(false);
 
         await db.OrderItemOptions
             .Where(o => db.OrderItems
@@ -269,11 +280,11 @@ internal sealed class OrderIngestion
         await db.SaveChangesAsync(ct).ConfigureAwait(false);
         var changeVersion = await OrderChangeVersions.NextAsync(db, existing.Id, ct).ConfigureAwait(false);
         await tx.CommitAsync(ct).ConfigureAwait(false);
-        await TenantChangePublisher.PublishAsync(_notifier, customerId, new OrderChanged(existing.Id, changeVersion), _logger)
+        await TenantChangePublisher.PublishAsync(_notifier, tenantId, new OrderChanged(existing.Id, changeVersion), _logger)
             .ConfigureAwait(false);
 
         await TryCreateReceiptIfProviderAcceptedAsync(
-            customerId,
+            tenantId,
             existing.Id,
             oldStatus,
             mergedStatus,
@@ -305,7 +316,7 @@ internal sealed class OrderIngestion
     /// a verified provider contract; this method does not interpret provider event names (WAS-18, WAS-175).
     /// </remarks>
     internal async Task<OrderUpsertResult> ApplyStatusObservationAsync(
-        Guid customerId,
+        Guid tenantId,
         TenantDbContext db,
         PlatformConnection connection,
         OrderStatusObservation observation,
@@ -315,8 +326,8 @@ internal sealed class OrderIngestion
         if (string.IsNullOrWhiteSpace(observation.ExternalOrderId) || observation.Platform != connection.Platform)
         {
             _logger.LogWarning(
-                "Status observation refused: it has no order id or another platform than its connection. CustomerId={CustomerId}, ConnectionId={ConnectionId}, Platform={Platform}, ObservationPlatform={ObservationPlatform}",
-                customerId,
+                "Status observation refused: it has no order id or another platform than its connection. TenantId={TenantId}, ConnectionId={ConnectionId}, Platform={Platform}, ObservationPlatform={ObservationPlatform}",
+                tenantId,
                 connection.Id,
                 connection.Platform,
                 observation.Platform);
@@ -330,8 +341,8 @@ internal sealed class OrderIngestion
         if (existing is null)
         {
             _logger.LogInformation(
-                "Status observation for an order Wasla has not stored was not applied; polling imports the full order. CustomerId={CustomerId}, ConnectionId={ConnectionId}, Platform={Platform}, ExternalOrderId={ExternalOrderId}, ObservedStatus={ObservedStatus}",
-                customerId,
+                "Status observation for an order Wasla has not stored was not applied; polling imports the full order. TenantId={TenantId}, ConnectionId={ConnectionId}, Platform={Platform}, ExternalOrderId={ExternalOrderId}, ObservedStatus={ObservedStatus}",
+                tenantId,
                 connection.Id,
                 observation.Platform,
                 observation.ExternalOrderId,
@@ -363,14 +374,16 @@ internal sealed class OrderIngestion
             existing.PlatformStatus = observation.PlatformStatus;
         existing.UpdatedAt = nowUtc;
         ApplyStatusTransitionTimestamps(existing, oldStatus, mergedStatus, nowUtc, milestonesObservedLive);
+        ApplyProviderCancellation(existing, oldStatus, mergedStatus, observation.PlatformStatus, observation.CancellationReasonCode);
+        await ApplyTransitionAutomationAsync(db, existing, oldStatus, mergedStatus, ct).ConfigureAwait(false);
 
         await db.SaveChangesAsync(ct).ConfigureAwait(false);
         var changeVersion = await OrderChangeVersions.NextAsync(db, existing.Id, ct).ConfigureAwait(false);
         await tx.CommitAsync(ct).ConfigureAwait(false);
-        await TenantChangePublisher.PublishAsync(_notifier, customerId, new OrderChanged(existing.Id, changeVersion), _logger)
+        await TenantChangePublisher.PublishAsync(_notifier, tenantId, new OrderChanged(existing.Id, changeVersion), _logger)
             .ConfigureAwait(false);
 
-        await TryCreateReceiptIfProviderAcceptedAsync(customerId, existing.Id, oldStatus, mergedStatus, ct).ConfigureAwait(false);
+        await TryCreateReceiptIfProviderAcceptedAsync(tenantId, existing.Id, oldStatus, mergedStatus, ct).ConfigureAwait(false);
 
         _logger.LogDebug(
             "Applied status observation to order {ExternalOrderId}. Status {OldStatus} -> {MergedStatus} (observed {ObservedStatus})",
@@ -419,7 +432,7 @@ internal sealed class OrderIngestion
     /// </remarks>
     internal static string? ContradictsConnection(PlatformConnection connection, ExternalOrderDto external)
     {
-        if (external.Platform != connection.Platform)
+        if (external.Platform.ToFoodPlatform() != connection.Platform)
             return "platform";
         if (Differs(external.ProviderStoreId, connection.StoreId))
             return "store";
@@ -430,24 +443,7 @@ internal sealed class OrderIngestion
         static bool Differs(string? reported, string? configured) =>
             !string.IsNullOrWhiteSpace(reported)
             && !string.IsNullOrWhiteSpace(configured)
-            && !SameProviderIdentifier(reported, configured);
-    }
-
-    /// <summary>
-    /// Whether two provider identifiers name the same thing: trimmed and exact, except that two all-digit values compare
-    /// as numbers, because a provider id may arrive as a JSON number (123) while the connection stores the text typed in
-    /// ("00123").
-    /// </summary>
-    internal static bool SameProviderIdentifier(string first, string second) =>
-        string.Equals(CanonicalIdentifier(first), CanonicalIdentifier(second), StringComparison.Ordinal);
-
-    private static string CanonicalIdentifier(string value)
-    {
-        var trimmed = value.Trim();
-        if (trimmed.Length == 0 || !trimmed.All(char.IsAsciiDigit))
-            return trimmed;
-        var digits = trimmed.TrimStart('0');
-        return digits.Length == 0 ? "0" : digits;
+            && !ProviderIdentifier.Same(reported, configured);
     }
 
     /// <summary>
@@ -517,7 +513,7 @@ internal sealed class OrderIngestion
     }
 
     private async Task TryCreateReceiptIfProviderAcceptedAsync(
-        Guid customerId,
+        Guid tenantId,
         Guid orderId,
         OrderStatus? oldStatus,
         OrderStatus newStatus,
@@ -528,16 +524,181 @@ internal sealed class OrderIngestion
 
         try
         {
-            await _receiptCreation.TryCreateOnOrderAcceptedAsync(customerId, orderId, ct)
+            await _receiptCreation.TryCreateOnOrderAcceptedAsync(tenantId, orderId, ct)
                 .ConfigureAwait(false);
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
         {
             _logger.LogWarning(
                 ex,
-                "Receipt creation after provider-accepted order failed but sync continued. CustomerId={CustomerId}, OrderId={OrderId}",
-                customerId,
+                "Receipt creation after provider-accepted order failed but sync continued. TenantId={TenantId}, OrderId={OrderId}",
+                tenantId,
                 orderId);
+        }
+    }
+
+    /// <summary>Most orders one recovery pass handles for each kind of pending work; the rest wait for the next pass.</summary>
+    internal const int RecoveryBatchSize = 50;
+
+    /// <summary>
+    /// WAS-178: decides what a new order still owes, from the settings at its arrival, and stores it on the order before
+    /// the insert, so it commits with the order or not at all. An automatic approval is owed only by a New order of a
+    /// Live tenant with Auto Approve on; the first automatic receipt only when the tenant is Live with automatic receipts
+    /// on and the order is accepted already or will be by that approval. An order that arrives during Setup owes
+    /// nothing, so going live later never replays it.
+    /// </summary>
+    private static async Task SetNewOrderAutomationAsync(TenantDbContext db, Order order, CancellationToken ct)
+    {
+        var automation = await TenantOperationalModes.ReadAutomationStatusAsync(db, ct).ConfigureAwait(false);
+        var approvalDue = automation.AutoApprove == AutomationState.Active && order.InternalStatus == OrderStatus.New;
+
+        order.AutoApproveState = approvalDue ? OrderAutoApproveState.Due : null;
+        order.FirstReceiptDue = automation.AutoReceipt == AutomationState.Active
+            && (approvalDue || ShouldCreateReceiptForAcceptedProviderStatus(null, order.InternalStatus));
+    }
+
+    /// <summary>
+    /// WAS-178, inside the transaction that writes a merged status. Leaving New ends any pending automatic approval: a
+    /// provider status that shows the order accepted or ended settles an unconfirmed one without another call. An
+    /// acceptance owes the first automatic receipt when the tenant is Live with automatic receipts on, written with the
+    /// status so a stop after the commit does not lose it.
+    /// </summary>
+    private async Task ApplyTransitionAutomationAsync(
+        TenantDbContext db,
+        Order order,
+        OrderStatus oldStatus,
+        OrderStatus mergedStatus,
+        CancellationToken ct)
+    {
+        if (oldStatus == OrderStatus.New && mergedStatus != OrderStatus.New && order.AutoApproveState is { } pending)
+        {
+            if (pending == OrderAutoApproveState.Unconfirmed)
+            {
+                _logger.LogInformation(
+                    "Unconfirmed automatic approval settled by the provider's status; no further accept was sent. OrderId={OrderId}, Platform={Platform}, Status={Status}",
+                    order.Id,
+                    order.Platform,
+                    mergedStatus);
+            }
+
+            order.AutoApproveState = null;
+            order.AutoApproveCallStartedAt = null;
+        }
+
+        if (ShouldCreateReceiptForAcceptedProviderStatus(oldStatus, mergedStatus)
+            && (await TenantOperationalModes.ReadAutomationStatusAsync(db, ct).ConfigureAwait(false)).AutoReceipt == AutomationState.Active)
+        {
+            order.FirstReceiptDue = true;
+        }
+    }
+
+    /// <summary>
+    /// WAS-178: runs the new-order automation that a stopped process left stored on its orders, through the same services
+    /// the normal flow calls right after the insert or the acceptance, with the same rules. Called after the tenant's
+    /// connection passes, so a provider status fetched in this pass has already settled what it could. Unconfirmed
+    /// approvals are not read: only a provider status settles them. A failure is logged and left for the next pass;
+    /// a stop requested by the host ends the recovery.
+    /// </summary>
+    internal async Task RecoverPendingAutomationAsync(Guid tenantId, TenantDbContext db, CancellationToken ct)
+    {
+        try
+        {
+            var approvals = await db.Orders
+                .AsNoTracking()
+                .Where(o => o.AutoApproveState == OrderAutoApproveState.Due || o.AutoApproveState == OrderAutoApproveState.Calling)
+                .OrderBy(o => o.ReceivedAt)
+                .ThenBy(o => o.Id)
+                .Select(o => new { o.Id, o.InternalStatus })
+                .Take(RecoveryBatchSize)
+                .ToListAsync(ct)
+                .ConfigureAwait(false);
+
+            foreach (var order in approvals)
+            {
+                await RecoverOrderAsync(tenantId, order.Id, async () =>
+                {
+                    if (order.InternalStatus == OrderStatus.New)
+                        await _autoApprove.ProcessNewlyInsertedOrderAsync(tenantId, order.Id, OrderStatus.New, ct).ConfigureAwait(false);
+                    else
+                        await EndApprovalOfOrderPastNewAsync(db, order.Id, ct).ConfigureAwait(false);
+                }, ct).ConfigureAwait(false);
+            }
+
+            // A New order's receipt waits for its acceptance, so only accepted or ended orders are read.
+            var receipts = await db.Orders
+                .AsNoTracking()
+                .Where(o => o.FirstReceiptDue && o.InternalStatus != OrderStatus.New)
+                .OrderBy(o => o.ReceivedAt)
+                .ThenBy(o => o.Id)
+                .Select(o => new { o.Id, o.InternalStatus })
+                .Take(RecoveryBatchSize)
+                .ToListAsync(ct)
+                .ConfigureAwait(false);
+
+            foreach (var order in receipts)
+            {
+                await RecoverOrderAsync(tenantId, order.Id, async () =>
+                {
+                    // The receipt the acceptance owed, as the acceptance would have created it. An order that ended or
+                    // moved past preparation meanwhile gets no late receipt.
+                    if (order.InternalStatus == OrderStatus.Preparing)
+                        await _receiptCreation.TryCreateOnOrderAcceptedAsync(tenantId, order.Id, ct).ConfigureAwait(false);
+                    else
+                        await SettleReceiptOfOrderPastPreparationAsync(db, tenantId, order.Id, order.InternalStatus, ct).ConfigureAwait(false);
+                }, ct).ConfigureAwait(false);
+            }
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
+        {
+            _logger.LogWarning(
+                ex,
+                "Order automation recovery failed; the next pass tries again. TenantId={TenantId}",
+                tenantId);
+        }
+    }
+
+    private async Task RecoverOrderAsync(Guid tenantId, Guid orderId, Func<Task> recover, CancellationToken ct)
+    {
+        try
+        {
+            await recover().ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
+        {
+            _logger.LogWarning(
+                ex,
+                "Order automation recovery failed for an order; the next pass tries again. TenantId={TenantId}, OrderId={OrderId}",
+                tenantId,
+                orderId);
+        }
+    }
+
+    /// <summary>An order that left New always had its approval state cleared by that write; this repairs one that did not.</summary>
+    private static Task<int> EndApprovalOfOrderPastNewAsync(TenantDbContext db, Guid orderId, CancellationToken ct) =>
+        db.Orders
+            .Where(o => o.Id == orderId && o.InternalStatus != OrderStatus.New && o.AutoApproveState != null)
+            .ExecuteUpdateAsync(s => s
+                .SetProperty(o => o.AutoApproveState, (OrderAutoApproveState?)null)
+                .SetProperty(o => o.AutoApproveCallStartedAt, (DateTime?)null), ct);
+
+    private async Task SettleReceiptOfOrderPastPreparationAsync(
+        TenantDbContext db,
+        Guid tenantId,
+        Guid orderId,
+        OrderStatus status,
+        CancellationToken ct)
+    {
+        var settled = await db.Orders
+            .Where(o => o.Id == orderId && o.FirstReceiptDue && o.InternalStatus != OrderStatus.New && o.InternalStatus != OrderStatus.Preparing)
+            .ExecuteUpdateAsync(s => s.SetProperty(o => o.FirstReceiptDue, false), ct)
+            .ConfigureAwait(false);
+        if (settled > 0)
+        {
+            _logger.LogInformation(
+                "Pending automatic receipt dropped: the order is no longer in preparation. TenantId={TenantId}, OrderId={OrderId}, Status={Status}",
+                tenantId,
+                orderId,
+                status);
         }
     }
 
@@ -551,13 +712,13 @@ internal sealed class OrderIngestion
         return trimmed.Length <= maxLength ? trimmed : trimmed[..maxLength];
     }
 
-    private static bool ShouldCreateReceiptForAcceptedProviderStatus(OrderStatus? oldStatus, OrderStatus newStatus)
-    {
-        if (newStatus != OrderStatus.Accepted)
-            return false;
+    // Accepting an order starts its preparation (WAS-185): the provider accepted it when a new or inserted order reaches
+    // preparation.
+    private static bool ShouldCreateReceiptForAcceptedProviderStatus(OrderStatus? oldStatus, OrderStatus newStatus) =>
+        IsAcceptance(oldStatus ?? OrderStatus.New, newStatus);
 
-        return oldStatus is null or not OrderStatus.Accepted;
-    }
+    private static bool IsAcceptance(OrderStatus oldStatus, OrderStatus newStatus) =>
+        oldStatus == OrderStatus.New && newStatus == OrderStatus.Preparing;
 
     /// <summary>Earliest provider time accepted as real; anything before it is a missing value read as zero.</summary>
     internal static readonly DateTime EarliestProviderTimeUtc = new(2000, 1, 1, 0, 0, 0, DateTimeKind.Utc);
@@ -596,8 +757,13 @@ internal sealed class OrderIngestion
         return external with { OrderedAtUtc = orderedAt, ModifiedAtUtc = modifiedAt };
     }
 
-    private static Order MapToOrderEntity(
+    /// <param name="connection">
+    /// The connection the order was fetched for, as this operation loaded it. Its store identity is recorded on the new
+    /// order once (WAS-241); an update of an existing order never writes it.
+    /// </param>
+    private Order MapToOrderEntity(
         ExternalOrderDto external,
+        PlatformConnection connection,
         string idempotencyKey,
         DateTime receivedAtUtc,
         OrderStatus internalStatus,
@@ -606,17 +772,19 @@ internal sealed class OrderIngestion
     {
         var order = new Order
         {
-            Platform = external.Platform,
+            Platform = external.Platform.ToFoodPlatform(),
             ExternalOrderId = external.ExternalOrderId,
             IdempotencyKey = idempotencyKey,
+            StoreId = connection.StoreId,
+            SupplierId = connection.SupplierId,
             InternalStatus = internalStatus,
             PlatformStatus = external.ExternalStatus,
             CustomerName = external.CustomerName,
             TotalAmount = external.Total,
             DeliveryFee = external.DeliveryFee,
             ServiceFee = external.ServiceFee,
-            PaymentMethod = external.PaymentMethod,
-            PaymentStatus = external.PaymentStatus,
+            PaymentMethod = external.PaymentMethod.ToPaymentMethod(),
+            PaymentStatus = external.PaymentStatus.ToPaymentStatus(),
             CreatedAtPlatform = external.OrderedAtUtc,
             PlatformModifiedAt = external.ModifiedAtUtc,
             ReceivedAt = receivedAtUtc,
@@ -627,8 +795,9 @@ internal sealed class OrderIngestion
             CustomerNote = NormalizeCustomerNote(external.CustomerNote)
         };
 
-        // An order first seen already Accepted, Delivered or Cancelled gets those times only from a live window.
+        // An order first seen already accepted (Preparing), Delivered or Cancelled gets those times only from a live window.
         ApplyStatusTransitionTimestamps(order, OrderStatus.New, internalStatus, nowUtc, milestonesObservedLive);
+        ApplyProviderCancellation(order, OrderStatus.New, internalStatus, external.ExternalStatus, external.ProviderCancellationReasonCode);
 
         // Sequence keeps the order in which the provider listed the lines and their options; the mapped
         // ExternalOrderDto lists them in that order. Readers order by it (OrderItemOrdering).
@@ -662,8 +831,8 @@ internal sealed class OrderIngestion
         return order;
     }
 
-    // EN: Merge prevents downgrades when external/mock payloads lag behind OrderHub; terminals (Delivered/Cancelled/Failed) stay locked except allowed cancel/fail propagation.
-    // TR: Dış/mock payload OrderHub'un gerisinde kaldığında düşürme olmasın diye merge; terminal durumlar (Delivered/Cancelled/Failed) kilitlenir, iptal/hata ise kurallara göre geçer.
+    // EN: Merge prevents downgrades when external/mock payloads lag behind Wasla; terminals (Delivered/Cancelled/Failed) stay locked except allowed cancel/fail propagation.
+    // TR: Dış/mock payload Wasla'nın gerisinde kaldığında düşürme olmasın diye merge; terminal durumlar (Delivered/Cancelled/Failed) kilitlenir, iptal/hata ise kurallara göre geçer.
     private static OrderStatus MergeInternalStatusForSync(OrderStatus existing, OrderStatus incomingFromExternal)
     {
         if (existing == OrderStatus.Delivered)
@@ -687,7 +856,6 @@ internal sealed class OrderIngestion
     private static int OperationalProgressRank(OrderStatus status) => status switch
     {
         OrderStatus.New => 0,
-        OrderStatus.Accepted => 1,
         OrderStatus.Preparing => 2,
         OrderStatus.ReadyForPickup => 3,
         OrderStatus.OnTheWay => 4,
@@ -712,7 +880,7 @@ internal sealed class OrderIngestion
 
         switch (newStatus)
         {
-            case OrderStatus.Accepted when order.AcceptedAt is null:
+            case OrderStatus.Preparing when order.AcceptedAt is null && IsAcceptance(oldStatus, newStatus):
                 order.AcceptedAt = nowUtc;
                 break;
             case OrderStatus.Delivered when order.DeliveredAt is null:
@@ -725,12 +893,42 @@ internal sealed class OrderIngestion
     }
 
     /// <summary>
+    /// Records what a provider report proves about how the order ended, only on the write that makes it Cancelled
+    /// (WAS-200): the origin its status documents and, with a known origin, a reason code the provider documents. An order
+    /// already Cancelled keeps what it has: an operator's rejection and reason survive any echo, the first observation
+    /// stands, and an order that ended unknown is never filled in later. A code Wasla cannot place stores no reason.
+    /// </summary>
+    private void ApplyProviderCancellation(Order order, OrderStatus oldStatus, OrderStatus newStatus, string? providerStatus, int? providerReasonCode)
+    {
+        if (newStatus != OrderStatus.Cancelled || oldStatus == OrderStatus.Cancelled)
+            return;
+
+        order.CancellationOrigin = OrderCancellationOrigins.FromProviderStatus(order.Platform, providerStatus);
+        if (order.CancellationOrigin is null || providerReasonCode is not { } code)
+            return;
+
+        if (!ProviderCancellationReasons.IsDocumented(order.Platform, code))
+        {
+            _logger.LogWarning(
+                "Provider cancellation reason ignored: the provider does not document this code. Platform={Platform}, ExternalOrderId={ExternalOrderId}, ReasonCode={ReasonCode}",
+                order.Platform,
+                order.ExternalOrderId,
+                code);
+            return;
+        }
+
+        order.CancellationReasonPlatform = order.Platform;
+        order.CancellationReasonCode = code;
+    }
+
+    /// <summary>
     /// Compares the persisted order with the provider payload using the values Wasla
     /// actually stores. Equality is decided before any mutation.
     /// </summary>
     /// <remarks>
-    /// RawPayloadJson is a diagnostic copy of the last provider body. Nothing in the
-    /// application reads it after save, and provider JSON is not canonical: property
+    /// RawPayloadJson is a copy of the last provider body. After save only the Trendyol GO
+    /// reject reads it, for the package's item ids; an item's cancellation changes the
+    /// stored quantity, so the payload is rewritten then. Provider JSON is not canonical: property
     /// order and non-domain metadata change between overlapping polls. A raw-payload-only
     /// difference does not rewrite the order. When any synchronized field changes, the
     /// existing update path still stores the latest payload.
@@ -780,10 +978,10 @@ internal sealed class OrderIngestion
         if (!MoneyEquals(existing.ServiceFee, external.ServiceFee))
             return false;
 
-        if (existing.PaymentMethod != external.PaymentMethod)
+        if (existing.PaymentMethod != external.PaymentMethod.ToPaymentMethod())
             return false;
 
-        if (existing.PaymentStatus != external.PaymentStatus)
+        if (existing.PaymentStatus != external.PaymentStatus.ToPaymentStatus())
             return false;
 
         // A provider time the payload lacks keeps the stored one (see UpdateExisting), so only a sent value can differ.
@@ -984,8 +1182,10 @@ internal sealed class OrderIngestion
 /// fields. <paramref name="Status"/> is the Wasla status the provider adapter derived from a verified provider contract.
 /// </summary>
 /// <param name="PlatformStatus">The provider's status text to show, or null to keep the stored one.</param>
+/// <param name="CancellationReasonCode">The numeric reason the provider reported with a cancellation, or null: a status-only report needs none.</param>
 internal sealed record OrderStatusObservation(
     FoodPlatform Platform,
     string ExternalOrderId,
     OrderStatus Status,
-    string? PlatformStatus);
+    string? PlatformStatus,
+    int? CancellationReasonCode = null);

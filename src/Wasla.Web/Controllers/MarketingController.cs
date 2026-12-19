@@ -8,9 +8,11 @@ namespace Wasla.Web.Controllers;
 /// <summary>
 /// Public marketing pages other than the homepage (WAS-155). Wasla POS has no implementation in this solution; its
 /// page describes the product as coming soon and links only to existing flows. Both pages are part of the full
-/// marketing site and answer 404 until it is published (<see cref="MarketingSiteOptions"/>).
+/// marketing site and answer 404 until it is published (<see cref="MarketingSiteOptions"/>), and on every host but the
+/// marketing host (<see cref="MarketingHostRequiredAttribute"/>), so no tenant address repeats them.
 /// </summary>
 [AllowAnonymous]
+[MarketingHostRequired]
 [FullMarketingSiteRequired]
 public sealed class MarketingController : Controller
 {

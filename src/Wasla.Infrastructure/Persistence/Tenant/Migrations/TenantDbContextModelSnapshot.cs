@@ -22,7 +22,7 @@ namespace Wasla.Infrastructure.Persistence.Tenant.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
-            modelBuilder.Entity("Wasla.Domain.Entities.Customer.AppUser", b =>
+            modelBuilder.Entity("Wasla.Domain.Entities.TenantDb.AppUser", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -38,6 +38,9 @@ namespace Wasla.Infrastructure.Persistence.Tenant.Migrations
                         .IsRequired()
                         .HasMaxLength(255)
                         .HasColumnType("nvarchar(255)");
+
+                    b.Property<int?>("EmailLanguage")
+                        .HasColumnType("int");
 
                     b.Property<string>("FullName")
                         .IsRequired()
@@ -76,7 +79,7 @@ namespace Wasla.Infrastructure.Persistence.Tenant.Migrations
                     b.ToTable("AppUsers", (string)null);
                 });
 
-            modelBuilder.Entity("Wasla.Domain.Entities.Customer.Branch", b =>
+            modelBuilder.Entity("Wasla.Domain.Entities.TenantDb.Branch", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -106,7 +109,7 @@ namespace Wasla.Infrastructure.Persistence.Tenant.Migrations
                     b.ToTable("Branches", (string)null);
                 });
 
-            modelBuilder.Entity("Wasla.Domain.Entities.Customer.GuidedDemoSession", b =>
+            modelBuilder.Entity("Wasla.Domain.Entities.TenantDb.GuidedDemoSession", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -164,7 +167,7 @@ namespace Wasla.Infrastructure.Persistence.Tenant.Migrations
                     b.ToTable("GuidedDemoSessions", (string)null);
                 });
 
-            modelBuilder.Entity("Wasla.Domain.Entities.Customer.IntegrationError", b =>
+            modelBuilder.Entity("Wasla.Domain.Entities.TenantDb.IntegrationError", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -206,7 +209,7 @@ namespace Wasla.Infrastructure.Persistence.Tenant.Migrations
                     b.ToTable("IntegrationErrors", (string)null);
                 });
 
-            modelBuilder.Entity("Wasla.Domain.Entities.Customer.Order", b =>
+            modelBuilder.Entity("Wasla.Domain.Entities.TenantDb.Order", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -214,6 +217,21 @@ namespace Wasla.Infrastructure.Persistence.Tenant.Migrations
 
                     b.Property<DateTime?>("AcceptedAt")
                         .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("AutoApproveCallStartedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<byte?>("AutoApproveState")
+                        .HasColumnType("tinyint");
+
+                    b.Property<int?>("CancellationOrigin")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("CancellationReasonCode")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("CancellationReasonPlatform")
+                        .HasColumnType("int");
 
                     b.Property<DateTime?>("CancelledAt")
                         .HasColumnType("datetime2");
@@ -263,6 +281,9 @@ namespace Wasla.Infrastructure.Persistence.Tenant.Migrations
                         .HasMaxLength(128)
                         .HasColumnType("nvarchar(128)");
 
+                    b.Property<bool>("FirstReceiptDue")
+                        .HasColumnType("bit");
+
                     b.Property<string>("IdempotencyKey")
                         .IsRequired()
                         .HasMaxLength(88)
@@ -304,6 +325,14 @@ namespace Wasla.Infrastructure.Persistence.Tenant.Migrations
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
 
+                    b.Property<string>("StoreId")
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<string>("SupplierId")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
                     b.Property<decimal>("TotalAmount")
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
@@ -312,6 +341,14 @@ namespace Wasla.Infrastructure.Persistence.Tenant.Migrations
                         .HasColumnType("datetime2");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("AutoApproveState")
+                        .HasDatabaseName("IX_Orders_AutoApproveState")
+                        .HasFilter("[AutoApproveState] IS NOT NULL");
+
+                    b.HasIndex("FirstReceiptDue")
+                        .HasDatabaseName("IX_Orders_FirstReceiptDue")
+                        .HasFilter("[FirstReceiptDue] = 1");
 
                     b.HasIndex("IdempotencyKey")
                         .IsUnique()
@@ -332,10 +369,13 @@ namespace Wasla.Infrastructure.Persistence.Tenant.Migrations
                         .IsUnique()
                         .HasDatabaseName("IX_Orders_Platform_ExternalOrderId");
 
-                    b.ToTable("Orders", (string)null);
+                    b.ToTable("Orders", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_Orders_CancellationMetadata", "(CancellationOrigin IS NULL OR InternalStatus = 6) AND ((CancellationReasonCode IS NULL AND CancellationReasonPlatform IS NULL) OR (CancellationOrigin IS NOT NULL AND CancellationReasonCode IS NOT NULL AND CancellationReasonPlatform IS NOT NULL AND CancellationReasonPlatform = Platform))");
+                        });
                 });
 
-            modelBuilder.Entity("Wasla.Domain.Entities.Customer.OrderItem", b =>
+            modelBuilder.Entity("Wasla.Domain.Entities.TenantDb.OrderItem", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -381,7 +421,7 @@ namespace Wasla.Infrastructure.Persistence.Tenant.Migrations
                     b.ToTable("OrderItems", (string)null);
                 });
 
-            modelBuilder.Entity("Wasla.Domain.Entities.Customer.OrderItemOption", b =>
+            modelBuilder.Entity("Wasla.Domain.Entities.TenantDb.OrderItemOption", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -416,7 +456,7 @@ namespace Wasla.Infrastructure.Persistence.Tenant.Migrations
                     b.ToTable("OrderItemOptions", (string)null);
                 });
 
-            modelBuilder.Entity("Wasla.Domain.Entities.Customer.PasswordResetToken", b =>
+            modelBuilder.Entity("Wasla.Domain.Entities.TenantDb.PasswordResetToken", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -454,7 +494,123 @@ namespace Wasla.Infrastructure.Persistence.Tenant.Migrations
                     b.ToTable("PasswordResetTokens", (string)null);
                 });
 
-            modelBuilder.Entity("Wasla.Domain.Entities.Customer.PlatformConnection", b =>
+            modelBuilder.Entity("Wasla.Domain.Entities.TenantDb.PlatformCommand", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("ConnectionId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("DesiredVersion")
+                        .HasColumnType("int");
+
+                    b.Property<string>("IdempotencyKey")
+                        .IsRequired()
+                        .HasMaxLength(88)
+                        .HasColumnType("nvarchar(88)");
+
+                    b.Property<string>("LastError")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<DateTime?>("LockedUntil")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("NextReadAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Outcome")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("ProviderRequestId")
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<int?>("ProviderStatusCode")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ProviderTargetId")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<DateTime?>("ReadBackAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<decimal?>("ReadBackPrice")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<int?>("ReadBackStatus")
+                        .HasColumnType("int");
+
+                    b.Property<Guid>("RequestedByUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<string>("StoreIdSnapshot")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<string>("SupplierIdSnapshot")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<int>("TargetKind")
+                        .HasColumnType("int");
+
+                    b.Property<decimal?>("TargetPrice")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<int?>("TargetStatus")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("UnknownAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("VerificationAttempts")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("IdempotencyKey")
+                        .IsUnique()
+                        .HasDatabaseName("IX_PlatformCommands_IdempotencyKey");
+
+                    b.HasIndex("Status", "NextReadAt")
+                        .HasDatabaseName("IX_PlatformCommands_Status_NextReadAt");
+
+                    b.HasIndex("ConnectionId", "TargetKind", "ProviderTargetId")
+                        .HasDatabaseName("IX_PlatformCommands_ConnectionId_TargetKind_ProviderTargetId");
+
+                    b.ToTable("PlatformCommands", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_PlatformCommands_DesiredVersion", "DesiredVersion > 0");
+
+                            t.HasCheckConstraint("CK_PlatformCommands_ReadBack", "(ReadBackStatus IS NULL AND ReadBackPrice IS NULL AND ReadBackAt IS NULL) OR ((ReadBackStatus IS NOT NULL OR ReadBackPrice IS NOT NULL) AND ReadBackAt IS NOT NULL)");
+
+                            t.HasCheckConstraint("CK_PlatformCommands_Status", "Status IN (1, 2, 3, 4, 5, 6, 7)");
+
+                            t.HasCheckConstraint("CK_PlatformCommands_Target", "(TargetKind = 1 AND TargetStatus IS NOT NULL AND TargetStatus IN (1, 2) AND (ReadBackStatus IS NULL OR ReadBackStatus IN (1, 2, 5)) AND TargetPrice IS NULL AND ReadBackPrice IS NULL AND ProviderRequestId IS NULL) OR (TargetKind = 2 AND TargetStatus IS NOT NULL AND TargetStatus IN (3, 4) AND (ReadBackStatus IS NULL OR ReadBackStatus IN (3, 4, 5)) AND TargetPrice IS NULL AND ReadBackPrice IS NULL AND ProviderRequestId IS NULL) OR (TargetKind = 3 AND TargetStatus IS NULL AND ReadBackStatus IS NULL AND TargetPrice IS NOT NULL AND TargetPrice > 0 AND (ReadBackPrice IS NULL OR ReadBackPrice >= 0))");
+
+                            t.HasCheckConstraint("CK_PlatformCommands_VerificationAttempts", "VerificationAttempts >= 0");
+                        });
+                });
+
+            modelBuilder.Entity("Wasla.Domain.Entities.TenantDb.PlatformConnection", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -531,7 +687,82 @@ namespace Wasla.Infrastructure.Persistence.Tenant.Migrations
                     b.ToTable("PlatformConnections", (string)null);
                 });
 
-            modelBuilder.Entity("Wasla.Domain.Entities.Customer.PrintJob", b =>
+            modelBuilder.Entity("Wasla.Domain.Entities.TenantDb.PlatformTargetState", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("ConnectionId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("DesiredAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("DesiredByUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal?>("DesiredPrice")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<int?>("DesiredStatus")
+                        .HasColumnType("int");
+
+                    b.Property<int>("DesiredVersion")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("ObservedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<decimal?>("ObservedPrice")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<int?>("ObservedStatus")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ProviderTargetId")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<int>("Reconciliation")
+                        .HasColumnType("int");
+
+                    b.Property<string>("StoreIdSnapshot")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<int>("TargetKind")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ConnectionId", "TargetKind", "ProviderTargetId")
+                        .IsUnique()
+                        .HasDatabaseName("IX_PlatformTargetStates_ConnectionId_TargetKind_ProviderTargetId");
+
+                    b.ToTable("PlatformTargetStates", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_PlatformTargetStates_Desired", "(DesiredVersion = 0 AND DesiredStatus IS NULL AND DesiredPrice IS NULL AND DesiredByUserId IS NULL AND DesiredAt IS NULL) OR (DesiredVersion > 0 AND (DesiredStatus IS NOT NULL OR DesiredPrice IS NOT NULL) AND DesiredByUserId IS NOT NULL AND DesiredAt IS NOT NULL)");
+
+                            t.HasCheckConstraint("CK_PlatformTargetStates_Observed", "(ObservedStatus IS NULL AND ObservedPrice IS NULL AND ObservedAt IS NULL) OR ((ObservedStatus IS NOT NULL OR ObservedPrice IS NOT NULL) AND ObservedAt IS NOT NULL)");
+
+                            t.HasCheckConstraint("CK_PlatformTargetStates_Reconciliation", "Reconciliation IN (1, 2, 3, 4, 5)");
+
+                            t.HasCheckConstraint("CK_PlatformTargetStates_Target", "(TargetKind = 1 AND (DesiredStatus IS NULL OR DesiredStatus IN (1, 2)) AND (ObservedStatus IS NULL OR ObservedStatus IN (1, 2, 5)) AND DesiredPrice IS NULL AND ObservedPrice IS NULL) OR (TargetKind = 2 AND DesiredStatus IS NOT NULL AND DesiredStatus IN (3, 4) AND (ObservedStatus IS NULL OR ObservedStatus IN (3, 4, 5)) AND DesiredPrice IS NULL AND ObservedPrice IS NULL) OR (TargetKind = 3 AND DesiredStatus IS NULL AND ObservedStatus IS NULL AND DesiredPrice IS NOT NULL AND DesiredPrice > 0 AND (ObservedPrice IS NULL OR ObservedPrice >= 0))");
+                        });
+                });
+
+            modelBuilder.Entity("Wasla.Domain.Entities.TenantDb.PrintJob", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -600,7 +831,7 @@ namespace Wasla.Infrastructure.Persistence.Tenant.Migrations
                     b.ToTable("PrintJobs", (string)null);
                 });
 
-            modelBuilder.Entity("Wasla.Domain.Entities.Customer.ProviderWebhookEvent", b =>
+            modelBuilder.Entity("Wasla.Domain.Entities.TenantDb.ProviderWebhookEvent", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -687,7 +918,7 @@ namespace Wasla.Infrastructure.Persistence.Tenant.Migrations
                     b.ToTable("ProviderWebhookEvents", (string)null);
                 });
 
-            modelBuilder.Entity("Wasla.Domain.Entities.Customer.RestaurantLogo", b =>
+            modelBuilder.Entity("Wasla.Domain.Entities.TenantDb.RestaurantLogo", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -721,7 +952,7 @@ namespace Wasla.Infrastructure.Persistence.Tenant.Migrations
                     b.ToTable("RestaurantLogos", (string)null);
                 });
 
-            modelBuilder.Entity("Wasla.Domain.Entities.Customer.SyncLog", b =>
+            modelBuilder.Entity("Wasla.Domain.Entities.TenantDb.SyncLog", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -770,7 +1001,7 @@ namespace Wasla.Infrastructure.Persistence.Tenant.Migrations
                     b.ToTable("SyncLogs", (string)null);
                 });
 
-            modelBuilder.Entity("Wasla.Domain.Entities.Customer.TenantOperationalSettings", b =>
+            modelBuilder.Entity("Wasla.Domain.Entities.TenantDb.TenantOperationalSettings", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -820,7 +1051,29 @@ namespace Wasla.Infrastructure.Persistence.Tenant.Migrations
                     b.ToTable("TenantOperationalSettings", (string)null);
                 });
 
-            modelBuilder.Entity("Wasla.Domain.Entities.Customer.UserGuidedSetupState", b =>
+            modelBuilder.Entity("Wasla.Domain.Entities.TenantDb.TenantSession", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("RevokedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("IX_TenantSessions_UserId");
+
+                    b.ToTable("TenantSessions", (string)null);
+                });
+
+            modelBuilder.Entity("Wasla.Domain.Entities.TenantDb.UserGuidedSetupState", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -864,7 +1117,7 @@ namespace Wasla.Infrastructure.Persistence.Tenant.Migrations
                     b.ToTable("UserGuidedSetupStates", (string)null);
                 });
 
-            modelBuilder.Entity("Wasla.Domain.Entities.Customer.UserNotificationSettings", b =>
+            modelBuilder.Entity("Wasla.Domain.Entities.TenantDb.UserNotificationSettings", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -919,7 +1172,34 @@ namespace Wasla.Infrastructure.Persistence.Tenant.Migrations
                     b.ToTable("UserNotificationSettings", (string)null);
                 });
 
-            modelBuilder.Entity("Wasla.Domain.Entities.Customer.UserProductTourCompletion", b =>
+            modelBuilder.Entity("Wasla.Domain.Entities.TenantDb.UserOrderActionPreference", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("ConfirmRoutineActions")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId")
+                        .IsUnique()
+                        .HasDatabaseName("IX_UserOrderActionPreferences_UserId");
+
+                    b.ToTable("UserOrderActionPreferences", (string)null);
+                });
+
+            modelBuilder.Entity("Wasla.Domain.Entities.TenantDb.UserProductTourCompletion", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -951,9 +1231,9 @@ namespace Wasla.Infrastructure.Persistence.Tenant.Migrations
                     b.ToTable("UserProductTourCompletions", (string)null);
                 });
 
-            modelBuilder.Entity("Wasla.Domain.Entities.Customer.GuidedDemoSession", b =>
+            modelBuilder.Entity("Wasla.Domain.Entities.TenantDb.GuidedDemoSession", b =>
                 {
-                    b.HasOne("Wasla.Domain.Entities.Customer.AppUser", "User")
+                    b.HasOne("Wasla.Domain.Entities.TenantDb.AppUser", "User")
                         .WithMany()
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -962,9 +1242,9 @@ namespace Wasla.Infrastructure.Persistence.Tenant.Migrations
                     b.Navigation("User");
                 });
 
-            modelBuilder.Entity("Wasla.Domain.Entities.Customer.OrderItem", b =>
+            modelBuilder.Entity("Wasla.Domain.Entities.TenantDb.OrderItem", b =>
                 {
-                    b.HasOne("Wasla.Domain.Entities.Customer.Order", "Order")
+                    b.HasOne("Wasla.Domain.Entities.TenantDb.Order", "Order")
                         .WithMany("Items")
                         .HasForeignKey("OrderId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -973,9 +1253,9 @@ namespace Wasla.Infrastructure.Persistence.Tenant.Migrations
                     b.Navigation("Order");
                 });
 
-            modelBuilder.Entity("Wasla.Domain.Entities.Customer.OrderItemOption", b =>
+            modelBuilder.Entity("Wasla.Domain.Entities.TenantDb.OrderItemOption", b =>
                 {
-                    b.HasOne("Wasla.Domain.Entities.Customer.OrderItem", "OrderItem")
+                    b.HasOne("Wasla.Domain.Entities.TenantDb.OrderItem", "OrderItem")
                         .WithMany("Options")
                         .HasForeignKey("OrderItemId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -984,9 +1264,9 @@ namespace Wasla.Infrastructure.Persistence.Tenant.Migrations
                     b.Navigation("OrderItem");
                 });
 
-            modelBuilder.Entity("Wasla.Domain.Entities.Customer.PasswordResetToken", b =>
+            modelBuilder.Entity("Wasla.Domain.Entities.TenantDb.PasswordResetToken", b =>
                 {
-                    b.HasOne("Wasla.Domain.Entities.Customer.AppUser", "User")
+                    b.HasOne("Wasla.Domain.Entities.TenantDb.AppUser", "User")
                         .WithMany()
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -995,9 +1275,9 @@ namespace Wasla.Infrastructure.Persistence.Tenant.Migrations
                     b.Navigation("User");
                 });
 
-            modelBuilder.Entity("Wasla.Domain.Entities.Customer.PrintJob", b =>
+            modelBuilder.Entity("Wasla.Domain.Entities.TenantDb.PrintJob", b =>
                 {
-                    b.HasOne("Wasla.Domain.Entities.Customer.Order", "Order")
+                    b.HasOne("Wasla.Domain.Entities.TenantDb.Order", "Order")
                         .WithMany()
                         .HasForeignKey("OrderId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -1006,9 +1286,18 @@ namespace Wasla.Infrastructure.Persistence.Tenant.Migrations
                     b.Navigation("Order");
                 });
 
-            modelBuilder.Entity("Wasla.Domain.Entities.Customer.UserGuidedSetupState", b =>
+            modelBuilder.Entity("Wasla.Domain.Entities.TenantDb.TenantSession", b =>
                 {
-                    b.HasOne("Wasla.Domain.Entities.Customer.AppUser", "User")
+                    b.HasOne("Wasla.Domain.Entities.TenantDb.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Wasla.Domain.Entities.TenantDb.UserGuidedSetupState", b =>
+                {
+                    b.HasOne("Wasla.Domain.Entities.TenantDb.AppUser", "User")
                         .WithMany()
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -1017,9 +1306,9 @@ namespace Wasla.Infrastructure.Persistence.Tenant.Migrations
                     b.Navigation("User");
                 });
 
-            modelBuilder.Entity("Wasla.Domain.Entities.Customer.UserNotificationSettings", b =>
+            modelBuilder.Entity("Wasla.Domain.Entities.TenantDb.UserNotificationSettings", b =>
                 {
-                    b.HasOne("Wasla.Domain.Entities.Customer.AppUser", "AppUser")
+                    b.HasOne("Wasla.Domain.Entities.TenantDb.AppUser", "AppUser")
                         .WithMany()
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -1028,9 +1317,9 @@ namespace Wasla.Infrastructure.Persistence.Tenant.Migrations
                     b.Navigation("AppUser");
                 });
 
-            modelBuilder.Entity("Wasla.Domain.Entities.Customer.UserProductTourCompletion", b =>
+            modelBuilder.Entity("Wasla.Domain.Entities.TenantDb.UserOrderActionPreference", b =>
                 {
-                    b.HasOne("Wasla.Domain.Entities.Customer.AppUser", "User")
+                    b.HasOne("Wasla.Domain.Entities.TenantDb.AppUser", "User")
                         .WithMany()
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -1039,12 +1328,23 @@ namespace Wasla.Infrastructure.Persistence.Tenant.Migrations
                     b.Navigation("User");
                 });
 
-            modelBuilder.Entity("Wasla.Domain.Entities.Customer.Order", b =>
+            modelBuilder.Entity("Wasla.Domain.Entities.TenantDb.UserProductTourCompletion", b =>
+                {
+                    b.HasOne("Wasla.Domain.Entities.TenantDb.AppUser", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("Wasla.Domain.Entities.TenantDb.Order", b =>
                 {
                     b.Navigation("Items");
                 });
 
-            modelBuilder.Entity("Wasla.Domain.Entities.Customer.OrderItem", b =>
+            modelBuilder.Entity("Wasla.Domain.Entities.TenantDb.OrderItem", b =>
                 {
                     b.Navigation("Options");
                 });

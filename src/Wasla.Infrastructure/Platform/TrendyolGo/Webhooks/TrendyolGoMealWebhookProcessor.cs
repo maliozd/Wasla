@@ -3,10 +3,12 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Wasla.Application.Abstractions.Platform;
-using Wasla.Domain.Entities.Customer;
+using Wasla.Integrations.Platform;
+using Wasla.Domain.Entities.TenantDb;
 using Wasla.Domain.Enums;
 using Wasla.Infrastructure.Persistence.Tenant;
 using Wasla.Infrastructure.Sync;
+using Wasla.Integrations.Platform.TrendyolGo;
 
 namespace Wasla.Infrastructure.Platform.TrendyolGo.Webhooks;
 
@@ -20,7 +22,8 @@ namespace Wasla.Infrastructure.Platform.TrendyolGo.Webhooks;
 /// <c>timestamp</c> in place of <c>packageCreationDate</c>, <c>lines[].quantity</c>) are not yet verified against
 /// stage. No event name is mapped to a status.</item>
 /// <item><c>cancelled</c>, <c>unsupplied</c>: their own <c>status</c> field is a documented package status. For an
-/// order Wasla has stored it is applied as a status-only observation; otherwise the event is reconciled.</item>
+/// order Wasla has stored it is applied as a status-only observation, with the numeric <c>cancelInfo.reasonCode</c> when
+/// the event has one; otherwise the event is reconciled.</item>
 /// </list>
 /// The shared ingestion path keeps every effect single: one order per package, auto-approve and receipts once, one live
 /// notification per change. A failed attempt is retried with backoff; after the last one the event is
@@ -86,6 +89,10 @@ public sealed class TrendyolGoMealWebhookProcessor
         if (!_options.Enabled)
             return 0;
 
+        // WAS-235: events of a tenant that is not assigned to Wasla Orders stay pending, unread and unapplied.
+        if (!await ServesPilotTenantAsync(ct).ConfigureAwait(false))
+            return 0;
+
         var now = Now();
         List<Guid> due;
         await using (var db = await _tenants.CreateAsync(_options.TenantId, ct).ConfigureAwait(false))
@@ -103,6 +110,11 @@ public sealed class TrendyolGoMealWebhookProcessor
         var processed = 0;
         foreach (var id in due)
         {
+            // Checked again before every claim, the first one included: the assignment can change after the list is
+            // read, and a change then stops processing before the next event is claimed.
+            if (!await ServesPilotTenantAsync(ct).ConfigureAwait(false))
+                break;
+
             if (!await TryClaimAsync(id, ct).ConfigureAwait(false))
                 continue;
 
@@ -111,6 +123,17 @@ public sealed class TrendyolGoMealWebhookProcessor
         }
 
         return processed;
+    }
+
+    private async Task<bool> ServesPilotTenantAsync(CancellationToken ct)
+    {
+        if (await _sync.ServesTenantAsync(_options.TenantId, ct).ConfigureAwait(false))
+            return true;
+
+        _logger.LogWarning(
+            "Trendyol GO Meal webhook events not processed: the pilot tenant is not assigned to Wasla Orders. TenantId={TenantId}",
+            _options.TenantId);
+        return false;
     }
 
     /// <summary>
@@ -194,7 +217,8 @@ public sealed class TrendyolGoMealWebhookProcessor
             return new Decision(ProviderWebhookEventStatus.Processed, "OrderSyncDisabled", null);
 
         var expectedStatus = TrendyolGoMealWebhookEvents.DocumentedCancellationStatus(stored.EventType);
-        if (expectedStatus is not null && ReadStatus(stored.PayloadJson) == expectedStatus)
+        var (reportedStatus, reasonCode) = ReadCancellation(stored.PayloadJson);
+        if (expectedStatus is not null && reportedStatus == expectedStatus)
         {
             var orderId = await _sync.FindOrderIdAsync(_options.TenantId, FoodPlatform.TrendyolYemek, stored.ExternalOrderId, ct).ConfigureAwait(false);
             if (orderId is not null)
@@ -203,7 +227,8 @@ public sealed class TrendyolGoMealWebhookProcessor
                     FoodPlatform.TrendyolYemek,
                     stored.ExternalOrderId,
                     _statusMapper.MapToInternalStatus(FoodPlatform.TrendyolYemek, expectedStatus),
-                    expectedStatus);
+                    expectedStatus,
+                    reasonCode);
                 var result = await _sync.ApplyStatusObservationAsync(
                         _options.TenantId,
                         _options.PlatformConnectionId,
@@ -321,18 +346,24 @@ public sealed class TrendyolGoMealWebhookProcessor
             message);
     }
 
-    private static string? ReadStatus(string payloadJson)
+    /// <summary>The payload's <c>status</c> and its <c>cancelInfo.reasonCode</c>; either is null when absent or not of its documented shape.</summary>
+    private static (string? Status, int? ReasonCode) ReadCancellation(string payloadJson)
     {
         try
         {
             using var document = JsonDocument.Parse(payloadJson);
-            return document.RootElement.TryGetProperty("status", out var status) && status.ValueKind == JsonValueKind.String
-                ? status.GetString()
+            var root = document.RootElement;
+            var status = root.ValueKind == JsonValueKind.Object && root.TryGetProperty("status", out var value) && value.ValueKind == JsonValueKind.String
+                ? value.GetString()
                 : null;
+            var reasonCode = root.ValueKind == JsonValueKind.Object && root.TryGetProperty("cancelInfo", out var cancelInfo)
+                ? TrendyolGoCancelInfo.ReasonCode(cancelInfo)
+                : null;
+            return (status, reasonCode);
         }
         catch (JsonException)
         {
-            return null;
+            return (null, null);
         }
     }
 

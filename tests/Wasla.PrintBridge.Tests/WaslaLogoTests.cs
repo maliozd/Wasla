@@ -50,7 +50,7 @@ public sealed class WaslaLogoTests
     {
         var shape = WaslaLogoShape.LoadEmbedded();
 
-        Assert.Equal(new RectangleF(213.9F, 255.4F, 184.3F, 68.1F), shape.ViewBox);
+        Assert.Equal(new RectangleF(213.9F, 255.4F, 180.14F, 68.1F), shape.ViewBox);
         Assert.Equal(5, shape.Parts.Count); // w, a, s, l, a
         Assert.All(shape.Parts, part => Assert.Equal(Color.FromArgb(0xE8, 0x73, 0x42).ToArgb(), part.Fill.ToArgb()));
         Assert.All(shape.Parts, part =>
@@ -60,7 +60,7 @@ public sealed class WaslaLogoTests
             ink.Flatten(null, 0.01F);
             Assert.True(shape.ViewBox.Contains(ink.GetBounds()), "A glyph is clipped by the viewBox.");
         });
-        Assert.Equal(184.3F / 68.1F, WaslaLogoShape.AspectRatio, 3);
+        Assert.Equal(180.14F / 68.1F, WaslaLogoShape.AspectRatio, 3);
     }
 
     [Theory]
