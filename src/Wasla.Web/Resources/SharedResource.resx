@@ -3745,6 +3745,7 @@
   <data name="Signup.Pilot.OpeningLeadAfter" xml:space="preserve"><value> paneline oturumunuz açık olarak yönlendiriliyorsunuz.</value></data>
   <data name="Signup.Pilot.PanelAddress" xml:space="preserve"><value>Panel adresiniz</value></data>
   <data name="Signup.Pilot.GoToPanel" xml:space="preserve"><value>Panele git</value></data>
+  <data name="Signup.Pilot.SignInInstead" xml:space="preserve"><value>Panel açılmazsa giriş ekranına gidin</value></data>
   <data name="Signup.Pilot.WaitingTitle" xml:space="preserve"><value>Panelde sizi bekleyenler</value></data>
   <data name="Signup.Pilot.WaitingPlatformsTitle" xml:space="preserve"><value>Platform bağlantıları</value></data>
   <data name="Signup.Pilot.WaitingPlatformsBody" xml:space="preserve"><value>Trendyol GO ve Yemeksepeti mağazanızı panelden bağlayın.</value></data>

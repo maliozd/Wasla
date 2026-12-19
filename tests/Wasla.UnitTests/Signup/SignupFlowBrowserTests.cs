@@ -198,6 +198,9 @@ public sealed class SignupFlowBrowserTests : IAsyncLifetime
         var token = await PreparedPilotInvitationAsync(ct);
         var addPort = $$"""
             (() => {
+              // The opening's own redirect waits 1.5 s; here it waits 6 s, so the test can act on the opening first.
+              const setTimeout0 = window.setTimeout.bind(window);
+              window.setTimeout = (fn, delay, ...args) => setTimeout0(fn, delay === 1500 ? 6000 : delay, ...args);
               const original = window.fetch.bind(window);
               window.fetch = (url, init) => original(url, init).then(response => {
                 if (new URL(String(url), location.href).pathname !== '/signup/draft/submit' || !response.ok) return response;
@@ -215,7 +218,7 @@ public sealed class SignupFlowBrowserTests : IAsyncLifetime
         // The link answers with a redirect to the opening page; it is followed from a page, as a click on the link would be.
         // "Open invitation" there continues to the form.
         await OpenAsync(browser, "/signup", ct);
-        await Js(browser, $"location.assign('/signup/invite/{token}')", ct);
+        await Js(browser, $"location.assign('/signup/invite?token={token}')", ct);
         await WaitForAsync(browser, "location.pathname === '/signup/welcome' && !!document.querySelector('[data-invite-open]')", ct);
         Assert.Contains("pilot-burger." + ApplicationDomain, await browser.EvaluateAsync<string>("document.body.textContent", ct));
         await Js(browser, "document.querySelector('[data-invite-open]').click()", ct);
@@ -269,11 +272,28 @@ public sealed class SignupFlowBrowserTests : IAsyncLifetime
         Assert.Equal("Starter", review.GetProperty("plan").GetString());
         Assert.Null(Outbox.LatestCodeTo("+905321234567"));
 
-        // The submit shows that the panel opens (Figma I4), then follows the sign-in link to the panel.
+        // The submit shows that the panel opens (Figma I4), with "Go to panel" (the one-time sign-in link) and the
+        // restaurant's sign-in page as the way in if that link cannot be used.
         await Js(browser, "__su.click('#signupSubmitButton')", ct);
-        await WaitForAsync(browser, $"location.hostname === 'pilot-burger.{ApplicationDomain}' || (!!document.querySelector('[data-su-pilot-opening]') && !document.querySelector('[data-su-pilot-opening]').hidden)", ct);
-        if (await browser.EvaluateAsync<bool>("location.pathname === '/signup'", ct))
-            Assert.Contains("pilot-burger.app.wasla.localhost", await browser.EvaluateAsync<string>("document.querySelector('[data-su-pilot-go]').href", ct));
+        await WaitForAsync(browser, "!!document.querySelector('[data-su-pilot-opening]') && !document.querySelector('[data-su-pilot-opening]').hidden", ct);
+        var opening = await browser.EvaluateAsync<JsonElement>("""
+            ({
+              go: document.querySelector('[data-su-pilot-go]').href,
+              signIn: document.querySelector('[data-su-pilot-sign-in]').href
+            })
+            """, ct);
+        var go = new Uri(opening.GetProperty("go").GetString()!);
+        Assert.Equal(($"pilot-burger.{ApplicationDomain}", "/auth/welcome"), (go.Host, go.AbsolutePath));
+        Assert.Equal(new Uri(go, "/auth/login").ToString(), opening.GetProperty("signIn").GetString());
+
+        // "Go to panel" opened in another tab (a middle click) cancels the page's own redirect, so the one-time link is
+        // used once. The page stays on the opening past the redirect's time.
+        await Js(browser, "document.querySelector('[data-su-pilot-go]').dispatchEvent(new MouseEvent('auxclick', { bubbles: true, button: 1 }))", ct);
+        await browser.EvaluateAsync<bool>("new Promise(r => setTimeout(() => r(true), 7000))", ct);
+        Assert.Equal("/signup", await browser.EvaluateAsync<string>("location.pathname", ct));
+
+        // A click on "Go to panel" signs in on the panel.
+        await Js(browser, "document.querySelector('[data-su-pilot-go]').click()", ct);
         await WaitForAsync(browser, $"location.hostname === 'pilot-burger.{ApplicationDomain}' && location.pathname === '/dashboard'", ct);
         Assert.False(await browser.EvaluateAsync<bool>("location.pathname.startsWith('/auth/login')", ct));
     }

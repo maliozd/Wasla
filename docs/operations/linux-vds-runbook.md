@@ -117,6 +117,8 @@ Signup cannot provision while no payment can be taken, so tenants are added with
 
 A free pilot restaurant gets an invitation instead of an operator-created owner ([signup-registration.md](../architecture/signup-registration.md#pilot-invitations)). It needs a release that contains the pilot invitations and its CentralDb migration `AddPilotInvitations` applied (`migrate-central`, in the release window). The panel is prepared before the link is shared; completing the form needs no operator step. Each command below is run only with its own approval.
 
+Before the first link is shared, the server runs the release's `wasla-http.conf` and `wasla-https.conf` (installed over `/etc/nginx/sites-available/wasla-http` and `wasla-https` in the release window, with `sudo nginx -t` and a reload). They write the invitation link (`/signup/invite?token=…`) and the one-time sign-in link (`/auth/welcome?token=…`) to the access logs without their query; an older site file logs both tokens. Check after the reload: `grep -c "token=" /var/log/nginx/wasla.access.log /var/log/nginx/access.log` finds no line written since.
+
 1. Create the invitation (CentralDb only; nothing is created when the address is in use). `--plan` has no default:
 
    ```bash

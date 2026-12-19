@@ -1047,6 +1047,9 @@
 
     // A completed pilot form (Figma I4): the account is active. The page says that the panel opens, then follows the
     // one-time sign-in link the server answered with; "Go to panel" is the same link, for a visitor who does not wait.
+    // The link is used once: following "Go to panel" in any way (a click, a middle click, a new tab) cancels the page's
+    // own redirect. "Sign in instead" is the restaurant's sign-in page, where the active account signs in normally if
+    // the link cannot be used (it was used already, or it expired).
     var PILOT_OPENING_DELAY_MS = 1500;
 
     function showPilotOpening(redirectUrl) {
@@ -1064,9 +1067,23 @@
         if (opened) {
             opened.hidden = false;
         }
+        var redirect = null;
+        function cancelRedirect() {
+            if (redirect !== null) {
+                clearTimeout(redirect);
+                redirect = null;
+            }
+        }
         var go = opening.querySelector("[data-su-pilot-go]");
         if (go) {
             go.href = redirectUrl;
+            ["click", "auxclick", "contextmenu"].forEach(function (type) {
+                go.addEventListener(type, cancelRedirect);
+            });
+        }
+        var signIn = opening.querySelector("[data-su-pilot-sign-in]");
+        if (signIn) {
+            signIn.href = new URL("/auth/login", redirectUrl).toString();
         }
         hidePageAlert();
         opening.hidden = false;
@@ -1076,7 +1093,8 @@
             document.title = heading.textContent.trim() + " - " + baseTitle;
             focusElement(heading);
         }
-        setTimeout(function () {
+        redirect = setTimeout(function () {
+            redirect = null;
             window.location.assign(redirectUrl);
         }, PILOT_OPENING_DELAY_MS);
         return true;

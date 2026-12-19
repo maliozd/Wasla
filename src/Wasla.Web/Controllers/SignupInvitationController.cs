@@ -15,16 +15,20 @@ using Wasla.Web.Security;
 namespace Wasla.Web.Controllers;
 
 /// <summary>
-/// The pilot invitation link (<c>/signup/invite/{token}</c> on the marketing host). A valid, unexpired, unused
+/// The pilot invitation link (<c>/signup/invite?token=…</c> on the marketing host). A valid, unexpired, unused
 /// invitation whose restaurant panel is prepared starts (or continues) a signup draft bound to it and opens the existing
 /// signup form, even while public signup is closed. Opening the link never uses the invitation; only a completed form
 /// does. An unknown, malformed, expired or used invitation gets a localized page that says which, and creates nothing.
 /// </summary>
 /// <remarks>
-/// The token travels only in this request: the answer is a redirect to <c>/signup</c> with
-/// <c>Referrer-Policy: no-referrer</c> to the token-free opening page (<c>/signup/welcome</c>), so it does not stay in the
-/// address bar or reach another site. Opening the link is
-/// limited per client network like draft creation (<see cref="AuthenticationRateLimitPolicies.SignupDraftCreation"/>).
+/// <para>The token travels only in this request: the answer is a redirect with <c>Referrer-Policy: no-referrer</c> to the
+/// token-free opening page (<c>/signup/welcome</c>), so it does not stay in the address bar or reach another site.
+/// Opening the link is limited per client network like draft creation
+/// (<see cref="AuthenticationRateLimitPolicies.SignupDraftCreation"/>).</para>
+/// <para>The token is a query value, never part of the path, as in the sign-in link (<c>/auth/welcome?token=…</c>):
+/// Web's request log and the logging scope ASP.NET Core opens for each request carry the path only, so no log line written
+/// while the link is handled holds the token. Nginx drops the query of both links from its access log
+/// (<c>deploy/linux/nginx/wasla-https.conf</c>).</para>
 /// </remarks>
 [AllowAnonymous]
 [Route("signup/invite")]
@@ -58,8 +62,8 @@ public sealed class SignupInvitationController : Controller, IAuthenticationRate
     }
 
     [AuthenticationRateLimit(AuthenticationRateLimitPolicies.SignupDraftCreation)]
-    [HttpGet("{token}")]
-    public async Task<IActionResult> Open(string token, CancellationToken ct)
+    [HttpGet]
+    public async Task<IActionResult> Open([FromQuery] string? token, CancellationToken ct)
     {
         Response.Headers["Referrer-Policy"] = "no-referrer";
         var result = await _invitations.OpenAsync(token, _draftCookie.Read(Request), ct);

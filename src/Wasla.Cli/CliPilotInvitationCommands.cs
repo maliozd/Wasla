@@ -104,7 +104,8 @@ internal static class CliPilotInvitationCommands
         var options = host.Services.GetRequiredService<IOptions<TenantOnboardingOptions>>().Value;
         var environment = host.Services.GetRequiredService<IHostEnvironment>();
         var scheme = environment.IsDevelopment() ? "http" : "https";
-        var link = $"{scheme}://{options.MarketingBaseDomain.Trim()}/signup/invite/{result.Token}";
+        // The token is a query value, never part of the path: request logs and their scopes carry the path only.
+        var link = $"{scheme}://{options.MarketingBaseDomain.Trim()}/signup/invite?token={Uri.EscapeDataString(result.Token!)}";
 
         Console.WriteLine(created ? "Pilot invitation created." : "Pilot invitation renewed; the previous link no longer works.");
         Console.WriteLine($"  RegistrationId: {result.RegistrationId}");

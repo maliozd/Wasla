@@ -2422,6 +2422,11 @@
   background: var(--su-surface);
 }
 
+.su-opening__fallback {
+  margin: -20px 0 32px;
+  font-size: 0.875rem;
+}
+
 .su-opening__label {
   display: block;
   color: var(--su-text-muted);

@@ -72,7 +72,7 @@ public sealed class PilotInvitationWebTests : IAsyncLifetime
         var (token, tenantId) = await CreatePreparedInvitationAsync();
         using var browser = new TestBrowser(_host.BaseAddress);
 
-        var opened = await browser.GetAsync($"/signup/invite/{token}", MarketingHost);
+        var opened = await browser.GetAsync($"/signup/invite?token={token}", MarketingHost);
         Assert.Equal(HttpStatusCode.Redirect, opened.Status);
         Assert.Equal("/signup/welcome", opened.Location);
         Assert.Equal("no-referrer", opened.ReferrerPolicy);
@@ -143,9 +143,12 @@ public sealed class PilotInvitationWebTests : IAsyncLifetime
         var users = await browser.GetAsync("/settings/users", PilotHost);
         Assert.Equal(HttpStatusCode.OK, users.Status);
         Assert.Contains("owner@hardal.test", users.Body);
-        // The link signs in once.
+        // The link signs in once. Used again it signs in nothing: this browser, already signed in, goes on to its panel
+        // with no error; any other browser gets the sign-in page.
         var again = await browser.SendWithHeadersAsync(redirect.PathAndQuery, PilotHost);
-        Assert.Equal("/auth/login", again.Location);
+        Assert.Equal("/dashboard", again.Location);
+        using (var other = new TestBrowser(_host.BaseAddress))
+            Assert.Equal("/auth/login", (await other.GetAsync(redirect.PathAndQuery, PilotHost)).Location);
 
         // The owner account and the submitted values; no payment record of any kind.
         using var tenants = _storage.OpenTenants();
@@ -169,7 +172,7 @@ public sealed class PilotInvitationWebTests : IAsyncLifetime
 
         // The used link now opens nothing.
         using var later = new TestBrowser(_host.BaseAddress);
-        var reopened = await later.GetAsync($"/signup/invite/{token}", MarketingHost);
+        var reopened = await later.GetAsync($"/signup/invite?token={token}", MarketingHost);
         Assert.Equal(HttpStatusCode.Gone, reopened.Status);
         Assert.Contains("data-signup-invitation-unavailable=\"Signup.Invitation.Used\"", reopened.Body);
     }
@@ -192,11 +195,11 @@ public sealed class PilotInvitationWebTests : IAsyncLifetime
         var (token, _) = refusal == "not-ready" ? (await CreateInvitationAsync(), Guid.Empty) : await CreatePreparedInvitationAsync();
         var (path, code, status) = refusal switch
         {
-            "invalid" => ($"/signup/invite/{new string('A', 43)}", "Signup.Invitation.Invalid", HttpStatusCode.NotFound),
-            "malformed" => ("/signup/invite/not-a-token", "Signup.Invitation.Invalid", HttpStatusCode.NotFound),
-            "expired" => ($"/signup/invite/{token}", "Signup.Invitation.Expired", HttpStatusCode.Gone),
-            "used" => ($"/signup/invite/{token}", "Signup.Invitation.Used", HttpStatusCode.Gone),
-            _ => ($"/signup/invite/{token}", "Signup.Invitation.NotReady", HttpStatusCode.Conflict)
+            "invalid" => ($"/signup/invite?token={new string('A', 43)}", "Signup.Invitation.Invalid", HttpStatusCode.NotFound),
+            "malformed" => ("/signup/invite?token=not-a-token", "Signup.Invitation.Invalid", HttpStatusCode.NotFound),
+            "expired" => ($"/signup/invite?token={token}", "Signup.Invitation.Expired", HttpStatusCode.Gone),
+            "used" => ($"/signup/invite?token={token}", "Signup.Invitation.Used", HttpStatusCode.Gone),
+            _ => ($"/signup/invite?token={token}", "Signup.Invitation.NotReady", HttpStatusCode.Conflict)
         };
         await UpdateInvitationAsync(invitation =>
         {
@@ -232,7 +235,7 @@ public sealed class PilotInvitationWebTests : IAsyncLifetime
         Assert.Contains("data-signup-invitation-unavailable=\"Signup.Invitation.Invalid\"", direct.Body);
 
         using var invited = new TestBrowser(_host.BaseAddress);
-        Assert.Equal(HttpStatusCode.Redirect, (await invited.GetAsync($"/signup/invite/{token}", MarketingHost)).Status);
+        Assert.Equal(HttpStatusCode.Redirect, (await invited.GetAsync($"/signup/invite?token={token}", MarketingHost)).Status);
         await UpdateInvitationAsync(invitation => invitation.CompletedAtUtc = DateTime.UtcNow);
         var used = await invited.GetAsync("/signup/welcome", MarketingHost);
         Assert.Equal(HttpStatusCode.NotFound, used.Status);
@@ -377,7 +380,7 @@ public sealed class PilotInvitationWebTests : IAsyncLifetime
 
     private async Task<string> OpenAndFillAsync(TestBrowser browser, string token, string email)
     {
-        Assert.Equal(HttpStatusCode.Redirect, (await browser.GetAsync($"/signup/invite/{token}", MarketingHost)).Status);
+        Assert.Equal(HttpStatusCode.Redirect, (await browser.GetAsync($"/signup/invite?token={token}", MarketingHost)).Status);
         var antiforgery = await browser.GetAntiforgeryTokenAsync("/signup", MarketingHost);
         Assert.Equal(HttpStatusCode.OK, (await SendAsync(browser, antiforgery, HttpMethod.Put, "/signup/draft/restaurant", Restaurant("Hardal Burger"))).Status);
         Assert.Equal(HttpStatusCode.OK, (await SendAsync(browser, antiforgery, HttpMethod.Put, "/signup/draft/owner", Owner(email))).Status);

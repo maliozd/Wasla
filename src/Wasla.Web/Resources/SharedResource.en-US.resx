@@ -6105,6 +6105,7 @@
   <data name="Signup.Pilot.OpeningLeadAfter" xml:space="preserve"><value> panel, signed in.</value></data>
   <data name="Signup.Pilot.PanelAddress" xml:space="preserve"><value>Your panel address</value></data>
   <data name="Signup.Pilot.GoToPanel" xml:space="preserve"><value>Go to panel</value></data>
+  <data name="Signup.Pilot.SignInInstead" xml:space="preserve"><value>If the panel does not open, go to the sign-in page</value></data>
   <data name="Signup.Pilot.WaitingTitle" xml:space="preserve"><value>What awaits you in the panel</value></data>
   <data name="Signup.Pilot.WaitingPlatformsTitle" xml:space="preserve"><value>Platform connections</value></data>
   <data name="Signup.Pilot.WaitingPlatformsBody" xml:space="preserve"><value>Connect your Trendyol GO and Yemeksepeti stores from the panel.</value></data>

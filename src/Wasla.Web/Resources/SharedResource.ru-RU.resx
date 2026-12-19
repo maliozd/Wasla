@@ -6531,6 +6531,7 @@
   <data name="Signup.Pilot.OpeningLeadAfter" xml:space="preserve"><value> с выполненным входом.</value></data>
   <data name="Signup.Pilot.PanelAddress" xml:space="preserve"><value>Адрес вашей панели</value></data>
   <data name="Signup.Pilot.GoToPanel" xml:space="preserve"><value>Перейти в панель</value></data>
+  <data name="Signup.Pilot.SignInInstead" xml:space="preserve"><value>Если панель не откроется, перейдите на страницу входа</value></data>
   <data name="Signup.Pilot.WaitingTitle" xml:space="preserve"><value>Что ждёт вас в панели</value></data>
   <data name="Signup.Pilot.WaitingPlatformsTitle" xml:space="preserve"><value>Подключения платформ</value></data>
   <data name="Signup.Pilot.WaitingPlatformsBody" xml:space="preserve"><value>Подключите магазины Trendyol GO и Yemeksepeti в панели.</value></data>

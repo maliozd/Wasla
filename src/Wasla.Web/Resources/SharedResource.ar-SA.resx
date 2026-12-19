@@ -6105,6 +6105,7 @@
   <data name="Signup.Pilot.OpeningLeadAfter" xml:space="preserve"><value> وأنت مسجّل الدخول.</value></data>
   <data name="Signup.Pilot.PanelAddress" xml:space="preserve"><value>عنوان لوحتك</value></data>
   <data name="Signup.Pilot.GoToPanel" xml:space="preserve"><value>الانتقال إلى اللوحة</value></data>
+  <data name="Signup.Pilot.SignInInstead" xml:space="preserve"><value>إذا لم تُفتح اللوحة، انتقل إلى صفحة تسجيل الدخول</value></data>
   <data name="Signup.Pilot.WaitingTitle" xml:space="preserve"><value>ما ينتظرك في اللوحة</value></data>
   <data name="Signup.Pilot.WaitingPlatformsTitle" xml:space="preserve"><value>ربط المنصات</value></data>
   <data name="Signup.Pilot.WaitingPlatformsBody" xml:space="preserve"><value>اربط متجرَيك في Trendyol GO وYemeksepeti من اللوحة.</value></data>
