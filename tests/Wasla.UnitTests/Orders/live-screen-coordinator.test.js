@@ -3721,8 +3721,8 @@ test("the notification settings preview shows the Board's New card: the same ton
   assert.equal(/highlight-color-|--new-order-highlight-bg/.test(site.slice(site.indexOf("Notification settings: the highlight preview"))), false,
     "the former row tints are gone from the preview");
 
-  // Each colour choice shows its arrival tone on a light card: the B2 amber for the default ("yellow").
-  const swatch = name => (new RegExp('\\.wasla-color-swatch\\[data-highlight-color="' + name + '"\\] \\{ background: (#[0-9a-f]{6}); \\}').exec(site) || [])[1];
+  // Each colour chip's dot shows its arrival tone on a light card: the B2 amber for the default ("yellow").
+  const swatch = name => (new RegExp('\\.wasla-color-swatch\\[data-highlight-color="' + name + '"\\] \\.wasla-notification-settings__dot \\{ background: (#[0-9a-f]{6}); \\}').exec(site) || [])[1];
   assert.equal(swatch("yellow"), "#fbe7b8");
   assert.match(site, /--lv-new-strong: #fbe7b8;/);
   for (const name of ["orange", "blue", "green", "red"])
