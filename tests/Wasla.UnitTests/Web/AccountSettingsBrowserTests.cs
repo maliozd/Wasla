@@ -152,12 +152,12 @@ public sealed class AccountSettingsBrowserTests
         await ClickAsync(browser, "label[for='themeChoiceDark']", ct);
         Assert.Equal("dark|dark|dark", await ThemeAsync(browser, ct));
 
-        // Match device drops the choice: the system's dark applies, and a later system change follows.
+        // Match device is stored as a choice of its own: the system's dark applies, and a later system change follows.
         await ClickAsync(browser, "label[for='themeChoiceSystem']", ct);
-        Assert.Equal("system|dark|", await ThemeAsync(browser, ct));
+        Assert.Equal("system|dark|system", await ThemeAsync(browser, ct));
         await browser.SetSystemColorSchemeAsync("light", ct);
         Assert.True(await browser.WaitForAsync("document.documentElement.getAttribute('data-bs-theme') === 'light'", Wait, ct), "The page did not follow the system theme.");
-        Assert.Equal("system|light|", await ThemeAsync(browser, ct));
+        Assert.Equal("system|light|system", await ThemeAsync(browser, ct));
 
         // The sidebar's button is the same store: its choice shows here, and stays after a reload.
         await ClickAsync(browser, ".wasla-theme-toggle", ct);
@@ -169,7 +169,7 @@ public sealed class AccountSettingsBrowserTests
         // Keyboard: the options are one radio group; an arrow key moves the choice.
         await browser.EvaluateAsync<bool>("(() => { document.getElementById('themeChoiceDark').focus(); return true; })()", ct);
         await browser.PressKeyAsync("ArrowRight", false, ct);
-        Assert.Equal("system|light|", await ThemeAsync(browser, ct));
+        Assert.Equal("system|light|system", await ThemeAsync(browser, ct));
         Assert.Null(host.ServerErrors);
     }
 

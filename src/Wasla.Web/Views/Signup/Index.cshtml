@@ -930,16 +930,15 @@
                                     <dt>@L["Signup.Flow.OwnerMobile"]</dt>
                                     <dd class="su-review__phone">
                                         <bdi data-su-review="ownerPhone"></bdi>
-                                        @if (pilot is not null)
-                                        {
-                                            <span class="su-badge" data-su-review-unverified><i class="bi bi-dot" aria-hidden="true"></i>@L["Signup.Pilot.PhoneUnverified"]</span>
-                                        }
                                         <span class="su-badge su-badge--success" data-su-review-verified hidden="@(pilot is null && phoneVerified ? null : "hidden")"><i class="bi bi-check2" aria-hidden="true"></i>@L["Signup.Receipt.PhoneVerified"]</span>
                                     </dd>
                                 </div>
                                 <div class="su-review__item"><dt>@L["Signup.Password"]</dt><dd data-su-review="password"></dd></div>
                             </dl>
-                            <p class="su-help">@L[pilot is not null ? "Signup.Pilot.PhoneNote" : "Signup.Review.ReverifyNote"]</p>
+                            @if (pilot is null)
+                            {
+                                <p class="su-help">@L["Signup.Review.ReverifyNote"]</p>
+                            }
                         </section>
                     </div>
                 </section>
