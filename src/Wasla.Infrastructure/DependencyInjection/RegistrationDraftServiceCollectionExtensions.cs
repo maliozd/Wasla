@@ -3,6 +3,8 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
+using Wasla.Application.Abstractions.Auth;
+using Wasla.Application.Abstractions.Onboarding.PilotInvitations;
 using Wasla.Application.Abstractions.Onboarding.RegistrationDrafts;
 using Wasla.Application.Abstractions.Sms;
 using Wasla.Infrastructure.Options;
@@ -33,10 +35,30 @@ public static class RegistrationDraftServiceCollectionExtensions
         services.TryAddSingleton(TimeProvider.System);
 
         services.TryAddScoped<PendingRegistrationService>();
+        services.AddWaslaPilotInvitations();
         services.TryAddScoped<IRegistrationDraftService, RegistrationDraftService>();
         services.TryAddScoped<IRegistrationPhoneVerificationService, RegistrationPhoneVerificationService>();
         services.TryAddScoped<RegistrationDraftCleanup>();
         services.AddHostedService<RegistrationDraftCleanupService>();
+        return services;
+    }
+
+    /// <summary>
+    /// Free pilot invitations: creation and renewal (CLI), opening the link and completing the form (Web). Needs
+    /// CentralDb, the signup reference data, the plan catalog, a <see cref="TimeProvider"/> and, to complete an
+    /// invitation, the tenant database factory.
+    /// </summary>
+    public static IServiceCollection AddWaslaPilotInvitations(this IServiceCollection services)
+    {
+        services.TryAddSingleton(TimeProvider.System);
+        services.TryAddScoped<PendingRegistrationService>();
+        services.TryAddScoped<PilotInvitationService>();
+        services.TryAddScoped<IPilotInvitationService>(sp => sp.GetRequiredService<PilotInvitationService>());
+        services.TryAddScoped<PilotInvitationCompletion>();
+        // The one-time sign-in link the completed form leads to (the tenant's /auth/welcome); also registered by
+        // AddWaslaInfrastructure. Process memory: the link works on the Web instance that completed the form.
+        services.AddMemoryCache();
+        services.TryAddSingleton<ISignupCompletionTokenService, SignupCompletionTokenService>();
         return services;
     }
 

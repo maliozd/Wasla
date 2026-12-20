@@ -7,10 +7,21 @@
    initial values so nothing shifts when the script starts. *@
 <section class="su-receipt" aria-labelledby="@(Model.IdPrefix)-title" data-su-receipt>
     <header class="su-receipt__head">
-        <h2 class="su-receipt__title" id="@(Model.IdPrefix)-title">@L["Signup.Receipt.Title"]</h2>
+        <h2 class="su-receipt__title" id="@(Model.IdPrefix)-title">@(Model.Title ?? L["Signup.Receipt.Title"].Value)</h2>
         <time class="su-receipt__date" data-su-today hidden></time>
     </header>
     <ol class="su-receipt__steps">
+        @if (Model.PilotPlan is not null)
+        {
+            @* A pilot invitation's plan is decided by the invitation: a completed row with no step of its own. *@
+            <li class="su-tstep" data-su-receipt-plan data-state="done">
+                <span class="su-tstep__marker" aria-hidden="true"><i class="bi bi-check2"></i></span>
+                <div class="su-tstep__body">
+                    <span class="su-tstep__name">@L["Signup.Plan"]</span>
+                    <span class="su-tstep__line">@Model.PilotPlan</span>
+                </div>
+            </li>
+        }
         @foreach (var step in Model.Steps)
         {
             var status = Model.StatusOf(step.Id);
@@ -35,6 +46,8 @@
             </li>
         }
     </ol>
+    @if (Model.PilotPlan is null)
+    {
     <div class="su-receipt__cut" aria-hidden="true"></div>
     <div class="su-receipt__total">
         <span class="su-receipt__total-label">@Model.AmountLabel</span>
@@ -44,4 +57,5 @@
         </div>
         <p class="su-receipt__period" data-su-text="periodNote">@Model.PeriodNote</p>
     </div>
+    }
 </section>

@@ -240,7 +240,7 @@ Once entered, every public page shows them without a code change. The Developmen
 
 ## Known discrepancies
 
-- **Tenant status fields.** `Tenant.SubscriptionStatus` and `Tenant.BillingPaymentStatus` are written at provisioning (`Trialing`, `Paid`) and never read. They are not the billing source of truth.
+- **Tenant status fields.** `Tenant.SubscriptionStatus` and `Tenant.BillingPaymentStatus` are written at provisioning (`Trialing`, `Paid`) and never read. They are not the billing source of truth. A free pilot ([signup-registration.md](signup-registration.md#pilot-invitations)) keeps the values `add-tenant` leaves instead, and writes no `BillingSubscriptions` or `BillingPayments` row.
 - **Multi-branch wording.** The Enterprise card still lists "Çoklu şube desteği" / "Multi-branch support" (`Pricing.Plan.Enterprise.Feature2`) and the signup plan step asks "Birden fazla şube veya özel entegrasyon mu gerekiyor?" (`Signup.Flow.EnterpriseQuestion`), although multi-branch is planned, not built. Changing product claims was outside the device-limit work; the wording is a separate decision.
 
 ## Tests

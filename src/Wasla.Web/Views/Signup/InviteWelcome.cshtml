@@ -1,0 +1,97 @@
+@model Wasla.Web.Models.Signup.PilotInviteWelcomeViewModel
+@using Microsoft.Extensions.Localization
+@using Wasla.Web.Models.Marketing
+@inject IStringLocalizer<Wasla.Web.SharedResource> L
+@{
+    ViewData[PublicPageMetadata.ViewDataKey] = new PublicPageMetadata(
+        L["PilotInvite.Welcome.MetaTitle"].Value,
+        L["PilotInvite.Welcome.MetaDescription"].Value,
+        Model.LanguageReturnUrl);
+    ViewData[PublicLayoutViewData.StandalonePage] = true;
+
+    // Real restaurant-kitchen photos from Pexels that the marketing site already ships and credits
+    // (docs/frontend/design-system.md, Photos). The first one is the coming-soon photo.
+    var photos = new[]
+    {
+        (Src: "~/images/marketing/ocakbasi-grill-wide.jpg", Width: 1600, Height: 1147, Credit: "Hasan Hüseyin Turan"),
+        (Src: "~/images/marketing/pilot-order-screen.jpg", Width: 1600, Height: 1067, Credit: "iMin Technology"),
+        (Src: "~/images/marketing/hero-kitchen-pass.jpg", Width: 1920, Height: 1146, Credit: "Saad Emris"),
+        (Src: "~/images/marketing/doner-kitchen.jpg", Width: 1920, Height: 1280, Credit: "Yasin Onuş"),
+    };
+}
+@* Opening page of a pilot invitation (Figma "Wasla — Web & App", page "Pilot davet · Hardal Burger açılışı":
+   K1–K4 desktop, K4M mobile). The background photos slide in a loop (wasla-invite-welcome.js); the kitchen ticket
+   prints once. Under prefers-reduced-motion the first photo stays and nothing moves. No price, payment or SMS is
+   mentioned: the pilot has none. The photos and the ticket's paper are decorative; the ticket's text is real content. *@
+
+<div class="wm-invite" data-invite-welcome>
+    <div class="wm-invite-photos" aria-hidden="true">
+        <div class="wm-invite-photos__track" data-invite-photos>
+            @for (var i = 0; i < photos.Length; i++)
+            {
+                var photo = photos[i];
+                <div class="wm-invite-photos__slide" data-invite-photo data-credit="@L["Marketing.PhotoCredit", photo.Credit]">
+                    <img src="@Url.Content(photo.Src)" alt="" width="@photo.Width" height="@photo.Height" decoding="async"
+                         fetchpriority="@(i == 0 ? "high" : "low")" />
+                </div>
+            }
+        </div>
+        <span class="wm-invite-photos__lift"></span>
+    </div>
+
+    <header class="wm-invite__bar">
+        <span class="wm-invite__brand">
+            @await Html.PartialAsync("_WaslaLogo", new Wasla.Web.Models.Ui.WaslaLogoModel { CssClass = "wasla-logo--marketing" })
+        </span>
+        <div class="wm-invite__lang">
+            @await Html.PartialAsync("_PublicLanguageMenu", new PublicLanguageMenuModel(Model.LanguageReturnUrl, "wm-invite-languages", ShowLanguageName: true))
+        </div>
+    </header>
+
+    <div class="wm-invite__main">
+        <div class="wm-invite__copy">
+            <h1 class="wm-invite__title">
+                <span class="wm-invite__title-lead">@L["PilotInvite.Welcome.TitleLead", Model.RestaurantName]</span>
+                <span class="wm-invite__title-accent">@L["PilotInvite.Welcome.TitleAccent"]</span>
+            </h1>
+            <p class="wm-invite__lead">@L["PilotInvite.Welcome.Lead"]</p>
+            <div class="wm-invite__actions">
+                <a class="wm-btn wm-btn--primary" href="@Model.ContinueUrl" data-invite-open>
+                    @L["PilotInvite.Welcome.Open"]
+                    <i class="bi bi-arrow-right wm-flip-rtl" aria-hidden="true"></i>
+                </a>
+            </div>
+        </div>
+
+        <div class="wm-invite__printer">
+            <span class="wm-invite__slot" aria-hidden="true"></span>
+            <div class="wm-invite__paper">
+                <section class="wm-invite-ticket" aria-label="@L["PilotInvite.Welcome.TicketLabel"]">
+                    <div class="wm-invite-ticket__head">
+                        @await Html.PartialAsync("_WaslaLogo", new Wasla.Web.Models.Ui.WaslaLogoModel { CssClass = "wm-invite-ticket__logo", Decorative = true })
+                        <p class="wm-invite-ticket__kind">@L["PilotInvite.Welcome.Ticket.Title"]</p>
+                    </div>
+                    <dl class="wm-invite-ticket__rows">
+                        <div class="wm-invite-ticket__row"><dt>@L["PilotInvite.Welcome.Ticket.Restaurant"]</dt><dd>@Model.RestaurantName</dd></div>
+                        <div class="wm-invite-ticket__row"><dt>@L["PilotInvite.Welcome.Ticket.Location"]</dt><dd>@Model.LocationLabel</dd></div>
+                        <div class="wm-invite-ticket__row"><dt>@L["PilotInvite.Welcome.Ticket.Contact"]</dt><dd>@Model.ContactName</dd></div>
+                        <div class="wm-invite-ticket__row"><dt>@L["PilotInvite.Welcome.Ticket.Plan"]</dt><dd>@L["PilotInvite.Welcome.Ticket.PlanValue", Model.PlanName]</dd></div>
+                    </dl>
+                    <p class="wm-invite-ticket__host" dir="ltr">@Model.PanelHost</p>
+                </section>
+            </div>
+        </div>
+    </div>
+
+    <footer class="wm-invite__foot">
+        <p class="wm-invite__address">
+            <span class="wm-invite__address-label">@L["PilotInvite.Welcome.PanelAddress"]</span>
+            <span class="wm-invite__address-value" dir="ltr">@Model.PanelHost</span>
+        </p>
+        <p class="wm-invite__credit" data-invite-credit>@L["Marketing.PhotoCredit", photos[0].Credit]</p>
+    </footer>
+</div>
+
+@section Scripts {
+    <script src="~/js/wasla-invite-welcome.js" asp-append-version="true" defer></script>
+}

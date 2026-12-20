@@ -175,3 +175,18 @@ test("the phone step: changing the number hides the code and offers to send to t
     assert.equal(view.showNumberCard, false);
     assert.equal(view.primary, "sendToNumber");
 });
+
+test("a pilot draft has no phone step: after the owner section the visitor goes straight to the review", () => {
+    const pilot = clone(fixture.none);
+    pilot.exists = true;
+    pilot.pilot = { slug: "hardal-burger", domain: "hardal-burger.app.wasla.local" };
+    pilot.plan.complete = true;
+    assert.equal(draft.isPilot(pilot), true);
+    assert.equal(draft.currentStep(pilot), "restaurant");
+    pilot.restaurant.complete = true;
+    assert.equal(draft.currentStep(pilot), "owner");
+    pilot.owner.complete = true;
+    assert.equal(draft.currentStep(pilot), "review");
+    assert.equal(draft.completedSteps(pilot).indexOf("phone"), -1);
+    assert.equal(draft.isPilot(fixture.none), false);
+});

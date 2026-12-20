@@ -25,6 +25,8 @@ public sealed class CliCommandInventoryTests
     {
         ["add-tenant"] = ["--name", "--slug", "--domain", "--admin-email", "--admin-password", "--admin-name", "--sql-server", "--sql-auth", "--business-phone", "--city", "--country"],
         ["provision-signup-request"] = ["--registration-id", "--dry-run", "--force", "--sql-server", "--sql-auth"],
+        ["create-pilot-invitation"] = ["--slug", "--business-name", "--owner-name", "--city", "--district", "--neighborhood", "--street-address", "--postal-code", "--address-note", "--plan", "--valid-days"],
+        ["renew-pilot-invitation"] = ["--registration-id", "--valid-days"],
         ["add-central-admin"] = ["--email", "--password", "--display-name"],
         ["reset-central-admin-password"] = ["--email", "--password"],
         ["reset-password"] = ["--scope", "--email", "--tenant", "--dry-run"],

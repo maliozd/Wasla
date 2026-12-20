@@ -4,181 +4,201 @@
 
 @{
     var f = Model;
+    var colors = new[]
+    {
+        ("yellow", "Notification.HighlightColorYellow"),
+        ("orange", "Notification.HighlightColorOrange"),
+        ("blue", "Notification.HighlightColorBlue"),
+        ("green", "Notification.HighlightColorGreen"),
+        ("red", "Notification.HighlightColorRed")
+    };
+    // The saved colour is a named one or a colour of the user's own (#rrggbb); the script marks the choice again when the
+    // modal opens or the user picks another.
+    var savedColor = (f.NewOrderHighlightColor ?? "").Trim();
+    var customColor = System.Text.RegularExpressions.Regex.IsMatch(savedColor, "^#[0-9a-fA-F]{6}$") ? savedColor.ToLowerInvariant() : null;
 }
 
-<div class="modal-header py-2 px-3">
-    <h5 class="modal-title h6">@L["Notification.Settings"]</h5>
+@* WAS-301 slice 5, after the Figma section 2776:1902: the settings pages' plain look. The header carries the title, who the
+   settings are for and that they are kept, above a thin line; the body has three sections (sound, browser notification,
+   new-order highlight); Close comes before Save. The ids, names and data attributes are what
+   orders-notification-settings.js and orders-audio.js read and write; the styles are in site.css, which both the tenant
+   layout and the Live Screen load. *@
+<div class="modal-header wasla-notification-settings__header">
+    <div class="wasla-notification-settings__heading">
+        <h5 class="modal-title wasla-notification-settings__title">@L["Notification.Settings"]</h5>
+        <div class="wasla-notification-settings__scope">
+            <span class="wasla-notification-settings__scope-chip"><i class="bi bi-person-circle" aria-hidden="true"></i>@L["Settings.Scope.OnlyYou"]</span>
+            <span class="wasla-notification-settings__note">@L["Notification.PersistentHelp"]</span>
+        </div>
+    </div>
     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="@L["Common.Close"]"></button>
 </div>
 
-<div class="modal-body p-3">
-    <div class="d-flex align-items-start justify-content-between gap-2 mb-2">
-        <div class="flex-grow-1 min-w-0">
-            <div class="d-flex align-items-center gap-2 flex-wrap">
-                <span id="notificationStatusBadge" class="badge text-bg-secondary">@L["Common.Status"]</span>
-                <span class="text-muted" style="font-size:0.8rem">@L["Notification.PersistentHelp"]</span>
+<div class="modal-body wasla-notification-settings__body">
+    <section class="wasla-notification-settings__section">
+        <input type="hidden" id="NewOrderSoundEnabled" name="NewOrderSoundEnabled" value="@(f.NewOrderSoundEnabled ? "true" : "false")" />
+        <div class="wasla-notification-settings__switch-row">
+            <div class="wasla-notification-settings__switch-label">
+                <label class="wasla-notification-settings__switch-title" for="NewOrderSoundEnabledToggle">@L["Notification.Notifications"]</label>
+                <span id="notificationStatusBadge" class="wasla-notification-status">@L["Common.Status"]</span>
             </div>
-            <div id="notificationStatusHelp" class="small text-muted mt-1">@L["Notification.NotificationsHelp"]</div>
-            <div id="notificationStatusWarning" class="small text-danger mt-1 d-none"></div>
+            <input class="wasla-notification-settings__switch" type="checkbox" role="switch" id="NewOrderSoundEnabledToggle"
+                   aria-describedby="notificationStatusHelp" @(f.NewOrderSoundEnabled ? "checked" : "")>
         </div>
-    </div>
+        <p id="notificationStatusHelp" class="wasla-notification-settings__help">@L["Notification.NotificationsHelp"]</p>
+        <p id="notificationStatusWarning" class="wasla-notification-settings__warning d-none"></p>
 
-    <input type="hidden" id="NewOrderSoundEnabled" name="NewOrderSoundEnabled" value="@(f.NewOrderSoundEnabled ? "true" : "false")" />
-
-    <div class="mb-2">
-        <div class="d-flex align-items-center justify-content-between">
-            <label class="form-label small mb-0" for="NewOrderSoundEnabledToggle">@L["Notification.Notifications"]</label>
-            <div class="form-check form-switch mb-0">
-                <input class="form-check-input" type="checkbox" id="NewOrderSoundEnabledToggle" @(f.NewOrderSoundEnabled ? "checked" : "")>
-            </div>
-        </div>
-    </div>
-
-    <div class="mb-2">
-        <label class="form-label small mb-1" for="newOrderSoundSelect">@L["Notification.Sound"]</label>
-        <div class="d-flex flex-wrap align-items-stretch gap-2">
-            <select class="form-select form-select-sm flex-grow-1" id="newOrderSoundSelect" style="min-width: 8rem" aria-label="@L["Notification.Sound"]">
-                @foreach (var s in f.AvailableSounds)
-                {
-                    if (string.Equals(f.NewOrderSoundName, s.Name, StringComparison.OrdinalIgnoreCase))
+        <div class="wasla-notification-settings__field">
+            <label class="wasla-notification-settings__label" for="newOrderSoundSelect">@L["Notification.Sound"]</label>
+            <div class="wasla-notification-settings__sound">
+                <select class="form-select wasla-notification-settings__select" id="newOrderSoundSelect" aria-label="@L["Notification.Sound"]">
+                    @foreach (var s in f.AvailableSounds)
                     {
-                        <option value="@s.Name" data-sound-url="@s.Url" selected="selected">@s.Label</option>
+                        if (string.Equals(f.NewOrderSoundName, s.Name, StringComparison.OrdinalIgnoreCase))
+                        {
+                            <option value="@s.Name" data-sound-url="@s.Url" selected="selected">@s.Label</option>
+                        }
+                        else
+                        {
+                            <option value="@s.Name" data-sound-url="@s.Url">@s.Label</option>
+                        }
                     }
-                    else
-                    {
-                        <option value="@s.Name" data-sound-url="@s.Url">@s.Label</option>
-                    }
-                }
-            </select>
-            <button type="button" class="btn btn-sm btn-outline-primary flex-shrink-0" id="testSelectedSoundBtn">@L["Notification.TestSelectedSound"]</button>
-            <button type="button" class="btn btn-sm btn-outline-secondary flex-shrink-0" id="notificationPreviewStopSound" hidden disabled>@L["Notification.StopSoundButton"]</button>
-        </div>
-        <input type="hidden" id="NewOrderSoundName" name="NewOrderSoundName" value="@f.NewOrderSoundName" />
-    </div>
-
-    <div class="row g-2 mb-2">
-        <div class="col-6 col-md-4">
-            <label class="form-label small mb-0" for="NewOrderSoundRepeatCount">@L["Notification.RepeatCount"]</label>
-            <select class="form-select form-select-sm" id="NewOrderSoundRepeatCount" name="NewOrderSoundRepeatCount">
-                @foreach (var i in new[] { 1, 2, 3 })
-                {
-                    <option value="@i" selected="@(f.NewOrderSoundRepeatCount == i)">@i</option>
-                }
-            </select>
-        </div>
-        <div class="col-6 col-md-4">
-            <label class="form-label small mb-0" for="NewOrderSoundVolumePercent">@L["Notification.Volume"]</label>
-            <select class="form-select form-select-sm" id="NewOrderSoundVolumePercent" name="NewOrderSoundVolumePercent">
-                <option value="25" selected="@(f.NewOrderSoundVolumePercent == 25)">%25</option>
-                <option value="50" selected="@(f.NewOrderSoundVolumePercent == 50)">%50</option>
-                <option value="75" selected="@(f.NewOrderSoundVolumePercent == 75)">%75</option>
-                <option value="100" selected="@(f.NewOrderSoundVolumePercent == 100)">%100</option>
-            </select>
-        </div>
-        <div class="col-12 col-md-4 d-flex align-items-end">
-            <div class="form-check w-100">
-                <input class="form-check-input" type="checkbox" id="ShowBrowserNotification" name="ShowBrowserNotification" value="true" aria-describedby="browserNotificationPermissionHelp" @(f.ShowBrowserNotification ? "checked" : "")>
-                <input type="hidden" name="ShowBrowserNotification" value="false" />
-                <label class="form-check-label small" for="ShowBrowserNotification">@L["Notification.BrowserNotification"]</label>
-            </div>
-        </div>
-    </div>
-    @* The browser's permission, in words chosen by orders-notification-settings.js; reading it never asks. Only turning
-       browser notifications on asks, and sound and highlight never depend on it. *@
-    <div id="browserNotificationPermissionHelp" class="small text-muted mb-2" aria-live="polite"
-         data-permission-default="@L["Notification.BrowserPermission.Default"]"
-         data-permission-granted="@L["Notification.BrowserPermission.Granted"]"
-         data-permission-denied="@L["Notification.BrowserPermission.Denied"]"
-         data-permission-unsupported="@L["Notification.BrowserPermission.Unsupported"]">@L["Notification.BrowserPermission.Default"]</div>
-
-    <hr class="my-2 text-muted opacity-25" />
-    <div class="fw-semibold small mb-2">@L["Notification.Highlight"]</div>
-    <div class="row g-2">
-        <div class="col-6">
-            <label class="form-label small mb-0" for="NewOrderHighlightColor">@L["Notification.HighlightColor"]</label>
-            <div class="d-flex flex-wrap align-items-center gap-2">
-                <input type="hidden" id="NewOrderHighlightColor" name="NewOrderHighlightColor" value="@f.NewOrderHighlightColor" />
-
-                <button type="button" class="btn btn-sm wasla-color-swatch" data-highlight-color="yellow" aria-label="@L["Notification.HighlightColorYellow"]"></button>
-                <button type="button" class="btn btn-sm wasla-color-swatch" data-highlight-color="orange" aria-label="@L["Notification.HighlightColorOrange"]"></button>
-                <button type="button" class="btn btn-sm wasla-color-swatch" data-highlight-color="blue" aria-label="@L["Notification.HighlightColorBlue"]"></button>
-                <button type="button" class="btn btn-sm wasla-color-swatch" data-highlight-color="green" aria-label="@L["Notification.HighlightColorGreen"]"></button>
-                <button type="button" class="btn btn-sm wasla-color-swatch" data-highlight-color="red" aria-label="@L["Notification.HighlightColorRed"]"></button>
-
-                <div class="d-flex align-items-center gap-2 ms-1">
-                    <span class="text-muted small">@L["Notification.CustomColor"]</span>
-                    <input type="color" id="NewOrderHighlightColorCustom" value="#fff3cd" class="form-control form-control-color form-control-color-sm" aria-label="@L["Notification.HighlightColorCustom"]" />
+                </select>
+                <div class="wasla-notification-settings__sound-actions">
+                    <button type="button" class="wasla-notification-settings__button" id="testSelectedSoundBtn">@L["Notification.TestSelectedSound"]</button>
+                    <button type="button" class="wasla-notification-settings__button" id="notificationPreviewStopSound" hidden disabled>@L["Notification.StopSoundButton"]</button>
                 </div>
             </div>
+            <input type="hidden" id="NewOrderSoundName" name="NewOrderSoundName" value="@f.NewOrderSoundName" />
         </div>
-        <div class="col-6">
-            <label class="form-label small mb-0" for="NewOrderHighlightBehavior">@L["Notification.HighlightBehavior"]</label>
-            <select class="form-select form-select-sm" id="NewOrderHighlightBehavior" name="NewOrderHighlightBehavior">
-                <option value="fade" selected="@(string.Equals(f.NewOrderHighlightBehavior, "fade", StringComparison.OrdinalIgnoreCase))">@L["Notification.HighlightBehaviorFade"]</option>
-                <option value="pulse" selected="@(string.Equals(f.NewOrderHighlightBehavior, "pulse", StringComparison.OrdinalIgnoreCase))">@L["Notification.HighlightBehaviorPulse"]</option>
-                <option value="blink" selected="@(string.Equals(f.NewOrderHighlightBehavior, "blink", StringComparison.OrdinalIgnoreCase))">@L["Notification.HighlightBehaviorBlink"]</option>
-                <option value="borderGlow" selected="@(string.Equals(f.NewOrderHighlightBehavior, "borderGlow", StringComparison.OrdinalIgnoreCase))">@L["Notification.HighlightBehaviorBorderGlow"]</option>
-                <option value="none" selected="@(string.Equals(f.NewOrderHighlightBehavior, "none", StringComparison.OrdinalIgnoreCase))">@L["Notification.HighlightBehaviorNone"]</option>
-            </select>
-        </div>
-        <div class="col-12 col-md-6">
-            <label class="form-label small mb-0" for="NewOrderHighlightDurationSeconds">@L["Notification.HighlightDuration"]</label>
-            <select class="form-select form-select-sm" id="NewOrderHighlightDurationSeconds" name="NewOrderHighlightDurationSeconds">
-                <option value="10" selected="@(f.NewOrderHighlightDurationSeconds == 10)">@L["Notification.HighlightDuration10"]</option>
-                <option value="20" selected="@(f.NewOrderHighlightDurationSeconds == 20)">@L["Notification.HighlightDuration20"]</option>
-                <option value="30" selected="@(f.NewOrderHighlightDurationSeconds == 30)">@L["Notification.HighlightDuration30"]</option>
-                <option value="60" selected="@(f.NewOrderHighlightDurationSeconds == 60)">@L["Notification.HighlightDuration60"]</option>
-            </select>
-        </div>
-    </div>
 
-    <div class="mt-2">
-        <div class="d-flex align-items-center justify-content-between">
-            <div class="fw-semibold small">@L["Notification.HighlightPreview"]</div>
+        <div class="wasla-notification-settings__pair">
+            <div class="wasla-notification-settings__field">
+                <label class="wasla-notification-settings__label" for="NewOrderSoundRepeatCount">@L["Notification.RepeatCount"]</label>
+                <select class="form-select wasla-notification-settings__select" id="NewOrderSoundRepeatCount" name="NewOrderSoundRepeatCount">
+                    @foreach (var i in new[] { 1, 2, 3 })
+                    {
+                        <option value="@i" selected="@(f.NewOrderSoundRepeatCount == i)">@i</option>
+                    }
+                </select>
+            </div>
+            <div class="wasla-notification-settings__field">
+                <label class="wasla-notification-settings__label" for="NewOrderSoundVolumePercent">@L["Notification.Volume"]</label>
+                <select class="form-select wasla-notification-settings__select" id="NewOrderSoundVolumePercent" name="NewOrderSoundVolumePercent">
+                    <option value="25" selected="@(f.NewOrderSoundVolumePercent == 25)">%25</option>
+                    <option value="50" selected="@(f.NewOrderSoundVolumePercent == 50)">%50</option>
+                    <option value="75" selected="@(f.NewOrderSoundVolumePercent == 75)">%75</option>
+                    <option value="100" selected="@(f.NewOrderSoundVolumePercent == 100)">%100</option>
+                </select>
+            </div>
         </div>
-        <div class="text-muted small mb-2">@L["Notification.HighlightPreviewHelp"]</div>
+    </section>
 
-        @* The Board's New card in the tones and effect the Board uses (orders-new-order-tones.js, site.css): as an order
-           arrives, with the chosen effect, and while it waits for approval. *@
-        <div class="order-highlight-preview-states">
-            <div>
-                <div class="text-muted small mb-1">@L["Notification.HighlightPreviewArrival"]</div>
-                <div id="newOrderHighlightPreview" class="order-highlight-preview order-highlight-preview--arrival">
-                    <div class="d-flex align-items-center justify-content-between">
-                        <div class="d-flex align-items-center gap-2 flex-wrap">
-                            <span class="badge text-bg-light border">Yemeksepeti</span>
-                            <span class="font-monospace">YS-ORDER-12345</span>
-                            <span class="text-muted small">— @L["Notification.PreviewCustomer"]</span>
+    <section class="wasla-notification-settings__section">
+        <div class="wasla-notification-settings__switch-row">
+            <label class="wasla-notification-settings__switch-title" for="ShowBrowserNotification">@L["Notification.BrowserNotification"]</label>
+            <input class="wasla-notification-settings__switch" type="checkbox" role="switch" id="ShowBrowserNotification" name="ShowBrowserNotification" value="true"
+                   aria-describedby="browserNotificationPermissionHelp" @(f.ShowBrowserNotification ? "checked" : "")>
+            <input type="hidden" name="ShowBrowserNotification" value="false" />
+        </div>
+        @* The browser's permission, in words chosen by orders-notification-settings.js, which also marks it in
+           data-permission (a blocked one is shown on the warning surface); reading it never asks. Only turning browser
+           notifications on asks, and sound and highlight never depend on it. *@
+        <p id="browserNotificationPermissionHelp" class="wasla-notification-settings__permission" aria-live="polite"
+           data-permission-default="@L["Notification.BrowserPermission.Default"]"
+           data-permission-granted="@L["Notification.BrowserPermission.Granted"]"
+           data-permission-denied="@L["Notification.BrowserPermission.Denied"]"
+           data-permission-unsupported="@L["Notification.BrowserPermission.Unsupported"]">@L["Notification.BrowserPermission.Default"]</p>
+    </section>
+
+    <section class="wasla-notification-settings__section" aria-labelledby="notificationHighlightTitle">
+        <h6 class="wasla-notification-settings__section-title" id="notificationHighlightTitle">@L["Notification.Highlight"]</h6>
+
+        <div class="wasla-notification-settings__field">
+            <span class="wasla-notification-settings__label" id="notificationHighlightColorLabel">@L["Notification.HighlightColor"]</span>
+            <input type="hidden" id="NewOrderHighlightColor" name="NewOrderHighlightColor" value="@f.NewOrderHighlightColor" />
+            @* Each colour by name, in the code's order. The custom chip is a label around the colour input, so it opens the
+               browser's colour picker as the input did. *@
+            <div class="wasla-notification-settings__colors" role="group" aria-labelledby="notificationHighlightColorLabel">
+                @foreach (var (value, key) in colors)
+                {
+                    var chosen = string.Equals(savedColor, value, StringComparison.OrdinalIgnoreCase);
+                    <button type="button" class="wasla-color-swatch wasla-notification-settings__chip@(chosen ? " active" : "")" data-highlight-color="@value" data-highlight-chip aria-pressed="@(chosen ? "true" : "false")"><span class="wasla-notification-settings__dot" aria-hidden="true"></span>@L[key]</button>
+                }
+                <label class="wasla-notification-settings__chip wasla-notification-settings__chip--custom@(customColor is null ? "" : " active")" data-highlight-chip data-highlight-custom>
+                    <input type="color" id="NewOrderHighlightColorCustom" value="@(customColor ?? "#fff3cd")" class="wasla-notification-settings__dot wasla-notification-settings__custom-color" aria-label="@L["Notification.HighlightColorCustom"]" />@L["Notification.HighlightColorCustom"]
+                </label>
+            </div>
+        </div>
+
+        <div class="wasla-notification-settings__pair">
+            <div class="wasla-notification-settings__field">
+                <label class="wasla-notification-settings__label" for="NewOrderHighlightBehavior">@L["Notification.HighlightBehavior"]</label>
+                <select class="form-select wasla-notification-settings__select" id="NewOrderHighlightBehavior" name="NewOrderHighlightBehavior">
+                    <option value="fade" selected="@(string.Equals(f.NewOrderHighlightBehavior, "fade", StringComparison.OrdinalIgnoreCase))">@L["Notification.HighlightBehaviorFade"]</option>
+                    <option value="pulse" selected="@(string.Equals(f.NewOrderHighlightBehavior, "pulse", StringComparison.OrdinalIgnoreCase))">@L["Notification.HighlightBehaviorPulse"]</option>
+                    <option value="blink" selected="@(string.Equals(f.NewOrderHighlightBehavior, "blink", StringComparison.OrdinalIgnoreCase))">@L["Notification.HighlightBehaviorBlink"]</option>
+                    <option value="borderGlow" selected="@(string.Equals(f.NewOrderHighlightBehavior, "borderGlow", StringComparison.OrdinalIgnoreCase))">@L["Notification.HighlightBehaviorBorderGlow"]</option>
+                    <option value="none" selected="@(string.Equals(f.NewOrderHighlightBehavior, "none", StringComparison.OrdinalIgnoreCase))">@L["Notification.HighlightBehaviorNone"]</option>
+                </select>
+            </div>
+            <div class="wasla-notification-settings__field">
+                <label class="wasla-notification-settings__label" for="NewOrderHighlightDurationSeconds">@L["Notification.HighlightDuration"]</label>
+                <select class="form-select wasla-notification-settings__select" id="NewOrderHighlightDurationSeconds" name="NewOrderHighlightDurationSeconds">
+                    <option value="10" selected="@(f.NewOrderHighlightDurationSeconds == 10)">@L["Notification.HighlightDuration10"]</option>
+                    <option value="20" selected="@(f.NewOrderHighlightDurationSeconds == 20)">@L["Notification.HighlightDuration20"]</option>
+                    <option value="30" selected="@(f.NewOrderHighlightDurationSeconds == 30)">@L["Notification.HighlightDuration30"]</option>
+                    <option value="60" selected="@(f.NewOrderHighlightDurationSeconds == 60)">@L["Notification.HighlightDuration60"]</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="wasla-notification-settings__preview">
+            <div class="wasla-notification-settings__label">@L["Notification.HighlightPreview"]</div>
+            <p class="wasla-notification-settings__help">@L["Notification.HighlightPreviewHelp"]</p>
+
+            @* The Board's New card in the tones and effect the Board uses (orders-new-order-tones.js, site.css): as an order
+               arrives, with the chosen effect, and while it waits for approval. *@
+            <div class="order-highlight-preview-states">
+                <div>
+                    <div class="wasla-notification-settings__state">@L["Notification.HighlightPreviewArrival"]</div>
+                    <div id="newOrderHighlightPreview" class="order-highlight-preview order-highlight-preview--arrival">
+                        <div class="d-flex align-items-center justify-content-between gap-2">
+                            <div class="d-flex align-items-center gap-2 flex-wrap">
+                                <span class="wasla-notification-settings__platform" data-preview-platform>Yemeksepeti</span>
+                                <span class="font-monospace">YS-ORDER-12345</span>
+                                <span class="text-muted small">— @L["Notification.PreviewCustomer"]</span>
+                            </div>
+                            <div class="d-flex align-items-center gap-2 flex-shrink-0">
+                                <span class="badge text-bg-danger wasla-notification-settings__new">@L["OrderStatus.New"]</span>
+                                <span class="font-monospace">₺420</span>
+                            </div>
                         </div>
-                        <div class="d-flex align-items-center gap-2">
-                            <span class="badge text-bg-danger">@L["OrderStatus.New"]</span>
-                            <span class="font-monospace">₺420</span>
+                    </div>
+                </div>
+                <div>
+                    <div class="wasla-notification-settings__state">@L["Notification.HighlightPreviewWaiting"]</div>
+                    <div id="newOrderHighlightPreviewWaiting" class="order-highlight-preview">
+                        <div class="d-flex align-items-center justify-content-between gap-2">
+                            <div class="d-flex align-items-center gap-2 flex-wrap">
+                                <span class="wasla-notification-settings__platform" data-preview-platform>Yemeksepeti</span>
+                                <span class="font-monospace">YS-ORDER-12345</span>
+                                <span class="text-muted small">— @L["Notification.PreviewCustomer"]</span>
+                            </div>
+                            <div class="d-flex align-items-center gap-2 flex-shrink-0">
+                                <span class="badge text-bg-danger wasla-notification-settings__new">@L["OrderStatus.New"]</span>
+                                <span class="font-monospace">₺420</span>
+                            </div>
                         </div>
                     </div>
                 </div>
             </div>
-            <div>
-                <div class="text-muted small mb-1">@L["Notification.HighlightPreviewWaiting"]</div>
-                <div id="newOrderHighlightPreviewWaiting" class="order-highlight-preview">
-                    <div class="d-flex align-items-center justify-content-between">
-                        <div class="d-flex align-items-center gap-2 flex-wrap">
-                            <span class="badge text-bg-light border">Yemeksepeti</span>
-                            <span class="font-monospace">YS-ORDER-12345</span>
-                            <span class="text-muted small">— @L["Notification.PreviewCustomer"]</span>
-                        </div>
-                        <div class="d-flex align-items-center gap-2">
-                            <span class="badge text-bg-danger">@L["OrderStatus.New"]</span>
-                            <span class="font-monospace">₺420</span>
-                        </div>
-                    </div>
-                </div>
-            </div>
         </div>
-    </div>
+    </section>
 
     @if (!ViewData.ModelState.IsValid)
     {
-        <div class="mt-2 text-danger small" role="alert">
+        <div class="wasla-notification-settings__errors text-danger small" role="alert">
             @foreach (var e in ViewData.ModelState.Values.SelectMany(v => v.Errors))
             {
                 <div>@e.ErrorMessage</div>
@@ -187,7 +207,7 @@
     }
 </div>
 
-<div class="modal-footer py-2 px-3">
-    <button type="submit" class="btn btn-sm btn-primary" id="saveNotificationsBtn">@L["Common.Save"]</button>
-    <button type="button" class="btn btn-sm btn-light" data-bs-dismiss="modal">@L["Common.Close"]</button>
+<div class="modal-footer wasla-notification-settings__footer">
+    <button type="button" class="wasla-notification-settings__button" data-bs-dismiss="modal">@L["Common.Close"]</button>
+    <button type="submit" class="wasla-notification-settings__button wasla-notification-settings__button--primary" id="saveNotificationsBtn">@L["Common.Save"]</button>
 </div>

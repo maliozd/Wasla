@@ -54,9 +54,9 @@ public sealed class TenantDarkModeBrowserTests : IAsyncLifetime
         const describe = e => e.tagName.toLowerCase() + (e.id ? '#' + e.id : '') + [...e.classList].slice(0, 3).map(c => '.' + c).join('');
         // Light on purpose in dark mode: the printed-receipt preview, the logo plate of the black Trendyol GO wordmark, the
         // Account Settings preview tile of the restaurant's own logo, the light surface the Owner may choose behind it
-        // (Theme-aware or Light) and the light-theme Live Screen preview beside the dark one, and the highlight colour
-        // choices (they show the colours themselves).
-        const allowedLight = '.wasla-receipt-preview-paper, .platform-badge--trendyol, .wasla-restaurant-logo-frame--logo, .wasla-logo-bg--theme-aware, .wasla-logo-bg--light, .wasla-logo-theme-preview__header[data-bs-theme="light"], .wasla-color-swatch, input[type="color"]';
+        // (Theme-aware or Light) and the light-theme Live Screen preview beside the dark one, and the dots of the highlight
+        // colour chips and the custom colour input (they show the colours themselves; the chips around them are checked).
+        const allowedLight = '.wasla-receipt-preview-paper, .platform-badge--trendyol, .wasla-restaurant-logo-frame--logo, .wasla-logo-bg--theme-aware, .wasla-logo-bg--light, .wasla-logo-theme-preview__header[data-bs-theme="light"], .wasla-notification-settings__dot';
         // White on the Wasla orange is the brand's primary-button pairing in light mode (about 3:1); in dark mode primary
         // buttons fill with the night palette's action orange and are checked like any text. Recently completed Live
         // Screen orders are deliberately dimmed in both themes; disabled controls are exempt.

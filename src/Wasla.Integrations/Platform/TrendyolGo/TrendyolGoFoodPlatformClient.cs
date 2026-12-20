@@ -552,15 +552,30 @@ public sealed class TrendyolGoFoodPlatformClient : IFoodPlatformClient
         return (ProviderPaymentMethod.Unknown, ProviderPaymentStatus.Unknown);
     }
 
+    /// <summary>
+    /// Texts Trendyol GO writes into the address fields instead of a delivery address (Get Order Packages, checked
+    /// 2026-12-07): a Model 2 package (<c>deliveryType</c> <c>GO</c>, the platform's courier) carries "TGO Yemek", an
+    /// in-store pickup (<c>storePickupSelected</c>) "Uber Eats Trendyol Go - Yemek"; "Trendyol Yemek" is the earlier
+    /// text. A Model 1 package has a real street, with "TGO Yemek" only in fields Wasla does not read (WAS-313).
+    /// </summary>
+    private static readonly string[] AddressPlaceholders = ["Trendyol Yemek", "TGO Yemek", "Uber Eats Trendyol Go - Yemek"];
+
+    private static bool IsAddressPlaceholder(string value) =>
+        AddressPlaceholders.Any(placeholder => string.Equals(value.Trim(), placeholder, StringComparison.OrdinalIgnoreCase));
+
     private static string BuildAddress(TrendyolGoAddress? a)
     {
         if (a is null) return string.Empty;
-        if (string.Equals(a.Address1, "Trendyol Yemek", StringComparison.OrdinalIgnoreCase)) return string.Empty;
+        // A placeholder street means the package has no delivery address: a neighbourhood or city alone is not one.
+        if (a.Address1 is not null && IsAddressPlaceholder(a.Address1)) return string.Empty;
 
         var parts = new List<string>();
-        if (!string.IsNullOrWhiteSpace(a.Address1)) parts.Add(a.Address1);
-        if (!string.IsNullOrWhiteSpace(a.Neighborhood)) parts.Add(a.Neighborhood);
-        if (!string.IsNullOrWhiteSpace(a.City)) parts.Add(a.City);
+        foreach (var part in new[] { a.Address1, a.Neighborhood, a.City })
+        {
+            if (!string.IsNullOrWhiteSpace(part) && !IsAddressPlaceholder(part))
+                parts.Add(part);
+        }
+
         return string.Join(", ", parts);
     }
 

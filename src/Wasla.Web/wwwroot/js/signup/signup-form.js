@@ -602,13 +602,13 @@
         }
 
         if (!jQuery.validator.methods.optionalemail) {
-            jQuery.validator.addMethod("optionalemail", function (value) {
+            jQuery.validator.addMethod("optionalemail", function (value, element) {
                 var trimmed = jQuery.trim(value);
                 if (trimmed.length === 0) {
                     return true;
                 }
 
-                return jQuery.validator.methods.email.call(this, trimmed);
+                return jQuery.validator.methods.email.call(this, trimmed, element);
             }, config.emailInvalidText || "");
         }
 
@@ -688,7 +688,8 @@
     // address by hand (owner's decision); an empty name empties it. The new address goes through the address field's
     // own input event, so its old availability answer and server error go and the check runs for the new value. A
     // draft put back on load sets the name without an event, so its saved address stays.
-    if (businessNameInput && slugInput) {
+    // A read-only address (a pilot invitation's own) never follows the name.
+    if (businessNameInput && slugInput && !slugInput.readOnly) {
         businessNameInput.addEventListener("input", function () {
             var generated = generateSlugFromBusinessName(businessNameInput.value);
             if (slugInput.value === generated) {

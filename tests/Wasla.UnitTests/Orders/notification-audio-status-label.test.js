@@ -103,7 +103,7 @@ function readLabel(h) {
   h.O.notificationSettings.updateNotificationStatusUi(h.O.state.notificationSettings);
   return {
     text: h.badge.textContent,
-    warning: h.badge.className.indexOf("text-bg-warning") >= 0,
+    warning: h.badge.className.indexOf("wasla-notification-status--waiting") >= 0,
     audioState: h.O.audio.getAudioState()
   };
 }

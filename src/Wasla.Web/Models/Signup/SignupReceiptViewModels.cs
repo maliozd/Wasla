@@ -25,6 +25,12 @@ public sealed record SignupReceiptView(
     string? PeriodNote,
     string? StripDetail = null)
 {
+    /// <summary>A pilot invitation's plan ("Pro · pilot"): shown as a completed first row, with no amount below.</summary>
+    public string? PilotPlan { get; init; }
+
+    /// <summary>The receipt's heading; the signup default when null.</summary>
+    public string? Title { get; init; }
+
     /// <summary>"current" for the open step, "done" for a completed one, otherwise "upcoming".</summary>
     public string StatusOf(string id) =>
         id == Current ? "current" : Completed.Contains(id) ? "done" : "upcoming";

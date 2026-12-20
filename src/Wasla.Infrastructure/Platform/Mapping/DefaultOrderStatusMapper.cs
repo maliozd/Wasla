@@ -29,8 +29,8 @@ public sealed class DefaultOrderStatusMapper : IOrderStatusMapper
         };
     }
 
-    // EN: Normalize partner-style strings (RECEIVED, …) plus legacy lowercase mocks into Wasla's shared lifecycle; RECEIVED vs internal Preparing is reconciled at sync merge.
-    // TR: Partner stringlerini (RECEIVED, …) ve eski küçük harf mock'larını ortak lifecycle'a map ederiz; RECEIVED ile iç Preparing uyumu sync merge'da toparlanır.
+    // EN: Normalize the stored Yemeksepeti strings (RECEIVED, DISPATCHED, CANCELLED from the Direct flow; the rest from the mock) plus legacy lowercase mocks into Wasla's shared lifecycle; RECEIVED vs internal Preparing is reconciled at sync merge.
+    // TR: Saklanan Yemeksepeti stringlerini (Direct akıştan RECEIVED, DISPATCHED, CANCELLED; diğerleri mock'tan) ve eski küçük harf mock'larını ortak lifecycle'a map ederiz; RECEIVED ile iç Preparing uyumu sync merge'da toparlanır.
     // Accepting an order starts its preparation (WAS-185), so acceptance strings map to Preparing.
     private static OrderStatus MapYemeksepeti(string status)
     {

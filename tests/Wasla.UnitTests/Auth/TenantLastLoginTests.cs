@@ -138,7 +138,7 @@ public sealed class TenantLastLoginTests : IDisposable
         var web = WebLogin(_tenantA);
         web.Tokens.Payload = new SignupCompletionPayload(_tenantA, user.Id, user.Email, user.FullName, user.Role);
 
-        var result = await web.Controller.Welcome("welcome-token", Ct);
+        var result = await web.Controller.Welcome("welcome-token", culture: null, Ct);
 
         Assert.Equal("/dashboard", Assert.IsType<RedirectResult>(result).Url);
         Assert.Equal(AuthSchemes.Tenant, web.Authentication.SignInScheme);

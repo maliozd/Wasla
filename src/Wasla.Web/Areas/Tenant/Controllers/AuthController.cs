@@ -9,6 +9,7 @@ using Wasla.Application.Abstractions.Auth;
 using Wasla.Application.Abstractions.Tenant;
 using Wasla.Application.Security;
 using Wasla.Infrastructure.Security.RateLimiting;
+using Wasla.Web.Localization;
 using Wasla.Web.Models.Auth;
 using Wasla.Web.Routing;
 using Wasla.Web.Security;
@@ -83,6 +84,18 @@ public sealed class AuthController : Controller
         return View(new LoginViewModel { ReturnUrl = returnUrl });
     }
 
+    /// <summary>The landing page of this browser's session when it is signed in on this tenant; null otherwise.</summary>
+    private async Task<string?> SignedInLandingPageAsync(Guid tenantId)
+    {
+        var auth = await HttpContext.AuthenticateAsync(AuthSchemes.Tenant);
+        return auth.Succeeded
+               && auth.Principal?.Identity?.IsAuthenticated == true
+               && Guid.TryParse(auth.Principal.FindFirstValue("TenantId"), out var claimTenantId)
+               && claimTenantId == tenantId
+            ? await _landingPages.GetLandingPageAsync(auth.Principal, HttpContext)
+            : null;
+    }
+
     [Authorize(AuthenticationSchemes = AuthSchemes.Tenant)]
     [HttpGet("access-denied")]
     public async Task<IActionResult> AccessDenied()
@@ -145,13 +158,17 @@ public sealed class AuthController : Controller
 
     [AllowAnonymous]
     [HttpGet("welcome")]
-    public async Task<IActionResult> Welcome([FromQuery] string? token, CancellationToken ct)
+    public async Task<IActionResult> Welcome([FromQuery] string? token, [FromQuery] string? culture, CancellationToken ct)
     {
         var tenant = _currentTenant.CurrentTenant;
         if (tenant is null)
         {
             return Redirect("/tenant-address-required");
         }
+
+        // The language the signup form was filled in: its cookie stayed on the signup host, so it is written again here.
+        if (SupportedCultures.NormalizeOrNull(culture) is { } language)
+            CultureCookie.Append(HttpContext, _environment, language);
 
         var payload = _signupCompletionTokens.ValidateAndConsume(token);
         // The session is built from the user's current row (role, active state, security stamp), not from the
@@ -161,6 +178,12 @@ public sealed class AuthController : Controller
             : await _authValidation.GetActiveSessionAsync(tenant.Id, payload.UserId, ct);
         if (session is null)
         {
+            // A used link opened again by a browser that the first use already signed in (a second tab, "Go to panel"
+            // and the page's own redirect at once) goes to the panel with no error. Any other browser gets the
+            // sign-in page, where an activated account signs in normally.
+            if (await SignedInLandingPageAsync(tenant.Id) is { } landing)
+                return Redirect(landing);
+
             TempData["AuthMessage"] = _localizer["Auth.WelcomeInvalid"].Value;
             return Redirect("/auth/login");
         }

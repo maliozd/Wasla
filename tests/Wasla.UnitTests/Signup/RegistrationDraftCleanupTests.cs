@@ -147,6 +147,7 @@ public sealed class RegistrationDraftCleanupTests : IDisposable
         new PendingRegistrationService(db, new WaslaPlanCatalog(), new SignupReferenceDataService(db),
             Options.Create(new TenantOnboardingOptions()), NullLogger<PendingRegistrationService>.Instance),
         new FakeSmsSender(new FakeSmsOutbox(), _clock),
+        PilotInvitationTestServices.Completion(db, _clock),
         Options.Create(new SignupOptions()),
         _clock,
         NullLogger<RegistrationDraftService>.Instance);

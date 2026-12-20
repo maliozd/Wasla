@@ -197,6 +197,39 @@ public sealed class TrendyolGoPackageContractTests
             });
     }
 
+    /// <summary>
+    /// Trendyol GO puts placeholder texts in the address fields when there is no delivery address to show (WAS-313):
+    /// a Model 2 package (deliveryType GO, the platform's courier) has "TGO Yemek" in them, an in-store pickup
+    /// "Uber Eats Trendyol Go - Yemek". Neither may reach the order as the customer's address, the order detail or the
+    /// receipt. A placeholder street leaves the address empty; any other placeholder part is left out and the real
+    /// parts stay. Matching ignores case and surrounding spaces.
+    /// </summary>
+    [Theory]
+    [InlineData("GO", false, "TGO Yemek", "TGO Yemek", "TGO Yemek", "")]
+    [InlineData("GO", true, "Uber Eats Trendyol Go - Yemek", "Uber Eats Trendyol Go - Yemek", "Uber Eats Trendyol Go - Yemek", "")]
+    [InlineData("GO", false, " tgo yemek ", "Moda", "İstanbul", "")]
+    [InlineData("STORE", false, "Trendyol Yemek", "Moda", "İstanbul", "")]
+    [InlineData("STORE", false, "Kontrat Sokak 1, 9 kat 2 daire", "TGO Yemek", "İstanbul", "Kontrat Sokak 1, 9 kat 2 daire, İstanbul")]
+    [InlineData("STORE", false, "Kontrat Sokak 1, 9 kat 2 daire", "Moda", "Uber Eats Trendyol Go - Yemek", "Kontrat Sokak 1, 9 kat 2 daire, Moda")]
+    public async Task Fetch_AddressPlaceholders_AreNotTheCustomersAddress(
+        string deliveryType, bool storePickup, string address1, string neighborhood, string city, string expected)
+    {
+        var page = Page
+            .Replace("\"deliveryType\": \"STORE\"", $"\"deliveryType\": \"{deliveryType}\"", StringComparison.Ordinal)
+            .Replace("\"storePickupSelected\": false", $"\"storePickupSelected\": {(storePickup ? "true" : "false")}", StringComparison.Ordinal)
+            .Replace("\"address1\": \"Kontrat Sokak 1, 9 kat 2 daire\"", $"\"address1\": \"{address1}\"", StringComparison.Ordinal)
+            .Replace("\"neighborhood\": \"Moda\"", $"\"neighborhood\": \"{neighborhood}\"", StringComparison.Ordinal)
+            .Replace("\"city\": \"İstanbul\"", $"\"city\": \"{city}\"", StringComparison.Ordinal);
+        Assert.Contains($"\"address1\": \"{address1}\"", page, StringComparison.Ordinal);
+        Assert.Contains($"\"deliveryType\": \"{deliveryType}\"", page, StringComparison.Ordinal);
+
+        var order = Assert.Single(await FetchAsync(page));
+
+        Assert.Equal(expected, order.CustomerAddress);
+        Assert.Equal("Deneme Musteri", order.CustomerName);
+        Assert.Equal(PackageId, order.ExternalOrderId);
+    }
+
     [Fact]
     public async Task Fetch_ReadsTheReportedSupplierAndStoreAsText()
     {

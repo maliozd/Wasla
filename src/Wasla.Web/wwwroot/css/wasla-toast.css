@@ -11,8 +11,19 @@
   pointer-events: none;
 }
 
-/* Higher specificity to avoid being overridden by generic .card styles, etc. */
+/* The plain toast (WAS-301, Figma 2778:2791): the raised surface inside a thin edge with a soft shadow, a 5 px bar in
+   the status colour, the message in the main text colour and a 32 px close button with the cross; in the top right
+   corner as before. The colours are the foundation tokens where the page has them (the tenant panel) and the shared
+   theme tokens otherwise (the Live Screen), so the night palette applies without a dark block of its own.
+   Higher specificity to avoid being overridden by generic .card styles, etc. */
 body.wasla-tenant.wasla-app .wasla-toast {
+  --toast-surface: var(--wasla-surface-elevated, var(--color-surface-elevated, #ffffff));
+  --toast-line: var(--wasla-border, var(--color-border, #e3ddd3));
+  --toast-text: var(--wasla-text, var(--color-text, #28231f));
+  --toast-quiet: var(--wasla-text-secondary, var(--color-text-secondary, #746d66));
+  --toast-hover: var(--wasla-surface-muted, var(--color-surface-muted, #f4f0e9));
+  --toast-focus: var(--wasla-accent-hover, var(--color-accent-hover, #b94f2a));
+
   position: relative;
   overflow: hidden;
   width: min(430px, calc(100vw - 2rem));
@@ -20,45 +31,20 @@ body.wasla-tenant.wasla-app .wasla-toast {
 
   display: flex;
   align-items: center;
-  gap: 0.8rem;
+  gap: 0.75rem;
 
-  padding: 1rem 1rem;
-  border-radius: 20px;
+  padding-block: 0.875rem;
+  padding-inline: 0.875rem 0.625rem;
+  border: 1px solid var(--toast-line);
+  border-radius: 14px;
+  background: var(--toast-surface);
+  box-shadow: 0 16px 40px rgba(15, 23, 41, 0.16);
 
-  background:
-    linear-gradient(
-      135deg,
-      rgba(255, 255, 255, 0.72),
-      rgba(255, 255, 255, 0.42)
-    ) !important;
-
-  border: 1px solid rgba(255, 255, 255, 0.58);
-  box-shadow:
-    0 22px 60px rgba(15, 23, 42, 0.18),
-    inset 0 1px 0 rgba(255, 255, 255, 0.65);
-
-  backdrop-filter: blur(22px) saturate(180%);
-  -webkit-backdrop-filter: blur(22px) saturate(180%);
-
-  color: #0f172a;
+  color: var(--toast-text);
   pointer-events: auto;
   transform: translateX(24px);
   opacity: 0;
   animation: waslaToastIn 0.22s ease-out forwards;
-}
-
-body.wasla-tenant.wasla-app .wasla-toast::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background:
-    radial-gradient(
-      circle at top left,
-      rgba(255, 255, 255, 0.75),
-      transparent 36%
-    );
-  opacity: 0.85;
 }
 
 body.wasla-tenant.wasla-app .wasla-toast.is-leaving {
@@ -67,18 +53,17 @@ body.wasla-tenant.wasla-app .wasla-toast.is-leaving {
 
 body.wasla-tenant.wasla-app .wasla-toast::before {
   content: "";
-  width: 6px;
+  flex: 0 0 auto;
+  width: 5px;
   align-self: stretch;
-  border-radius: 999px;
+  border-radius: 3px;
   background: var(--toast-accent);
-  position: relative;
-  z-index: 1;
 }
 
-body.wasla-tenant.wasla-app .wasla-toast--success { --toast-accent: #10b981; }
-body.wasla-tenant.wasla-app .wasla-toast--error { --toast-accent: #ef4444; }
-body.wasla-tenant.wasla-app .wasla-toast--warning { --toast-accent: #f59e0b; }
-body.wasla-tenant.wasla-app .wasla-toast--info { --toast-accent: #3b82f6; }
+body.wasla-tenant.wasla-app .wasla-toast--success { --toast-accent: var(--wasla-success, var(--color-success, #2f6f4e)); }
+body.wasla-tenant.wasla-app .wasla-toast--error { --toast-accent: var(--wasla-danger, var(--color-danger, #b4232c)); }
+body.wasla-tenant.wasla-app .wasla-toast--warning { --toast-accent: var(--wasla-warning, var(--color-warning, #b7791f)); }
+body.wasla-tenant.wasla-app .wasla-toast--info { --toast-accent: var(--wasla-info, var(--color-info, #3b6ea5)); }
 
 /* Orders-specific success styling (scoped by toast key) */
 body.wasla-tenant.wasla-app .wasla-toast[data-key="order-approve-success"] {
@@ -127,13 +112,6 @@ body.wasla-tenant.wasla-app .wasla-toast[data-key="order-reject-success"] {
   color: #881337;
 }
 
-/* Remove the generic "shine" layer for these variants to avoid a gradienty look */
-body.wasla-tenant.wasla-app .wasla-toast[data-key="order-approve-success"]::after,
-body.wasla-tenant.wasla-app .wasla-toast[data-key="order-reject-success"]::after {
-  background: none !important;
-  opacity: 0 !important;
-}
-
 body.wasla-tenant.wasla-app .wasla-toast[data-key="order-approve-success"] .wasla-toast__message,
 body.wasla-tenant.wasla-app .wasla-toast[data-key="order-reject-success"] .wasla-toast__message {
   font-size: 0.99rem;
@@ -162,38 +140,38 @@ body.wasla-tenant.wasla-app .wasla-toast[data-key="order-reject-success"] .wasla
   color: #fff1f2;
 }
 
-body.wasla-tenant.wasla-app .wasla-toast__message,
-body.wasla-tenant.wasla-app .wasla-toast__close {
-  position: relative;
-  z-index: 1;
-}
-
 body.wasla-tenant.wasla-app .wasla-toast__message {
   flex: 1;
+  min-width: 0;
   font-size: 14px;
-  font-weight: 650;
-  line-height: 1.35;
-  letter-spacing: -0.01em;
+  font-weight: 500;
+  line-height: 20px;
 }
 
+/* A 32 px button with the 16 px cross (an inline SVG from wasla-toast.js) in the quiet text colour. */
 body.wasla-tenant.wasla-app .wasla-toast__close {
+  flex: 0 0 auto;
   width: 32px;
   height: 32px;
+  padding: 0;
   border: 0;
-  border-radius: 999px;
-  background: rgba(15, 23, 42, 0.06);
-  color: #0f172a;
-  opacity: 0.72;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--toast-quiet);
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  transition: all 0.16s ease;
+  transition: background-color 0.16s ease, color 0.16s ease;
 }
 
 body.wasla-tenant.wasla-app .wasla-toast__close:hover {
-  opacity: 1;
-  background: rgba(15, 23, 42, 0.12);
-  transform: scale(1.04);
+  background: var(--toast-hover);
+  color: var(--toast-text);
+}
+
+body.wasla-tenant.wasla-app .wasla-toast__close:focus-visible {
+  outline: 2px solid var(--toast-focus);
+  outline-offset: 2px;
 }
 
 @keyframes waslaToastIn {
@@ -217,29 +195,3 @@ body.wasla-tenant.wasla-app .wasla-toast__close:hover {
     opacity: 0;
   }
 }
-
-[data-bs-theme="dark"] body.wasla-tenant.wasla-app .wasla-toast {
-  background: var(--color-surface-elevated, #1c2028) !important;
-  color: var(--color-text, #f3f4f6);
-  border-color: var(--color-border-strong, rgba(255, 255, 255, 0.14));
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.38);
-}
-
-[data-bs-theme="dark"] body.wasla-tenant.wasla-app .wasla-toast::after {
-  background:
-    radial-gradient(
-      circle at top left,
-      rgba(255, 255, 255, 0.14),
-      transparent 36%
-    );
-}
-
-[data-bs-theme="dark"] body.wasla-tenant.wasla-app .wasla-toast__close {
-  color: var(--color-text);
-  background: rgba(255, 255, 255, 0.08);
-}
-
-[data-bs-theme="dark"] body.wasla-tenant.wasla-app .wasla-toast__close:hover {
-  background: rgba(255, 255, 255, 0.14);
-}
-

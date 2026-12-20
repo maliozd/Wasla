@@ -1,4 +1,5 @@
 ﻿using Wasla.Application.Abstractions.Auth;
+using Wasla.Web.Localization;
 
 namespace Wasla.Web.Routing;
 
@@ -43,7 +44,8 @@ public static class TenantWelcomeUrlBuilder
         HttpRequest request,
         IWebHostEnvironment environment,
         string primaryDomain,
-        string welcomeToken)
+        string welcomeToken,
+        string? culture = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(primaryDomain);
         ArgumentException.ThrowIfNullOrWhiteSpace(welcomeToken);
@@ -55,7 +57,11 @@ public static class TenantWelcomeUrlBuilder
             Path = "/auth/welcome",
             Port = ResolvePort(request, environment)
         };
-        builder.Query = $"token={Uri.EscapeDataString(welcomeToken)}";
+        // The language cookie is host-only, so the language the form was filled in goes along to the restaurant's host.
+        var language = SupportedCultures.NormalizeOrNull(culture);
+        builder.Query = language is null
+            ? $"token={Uri.EscapeDataString(welcomeToken)}"
+            : $"token={Uri.EscapeDataString(welcomeToken)}&culture={Uri.EscapeDataString(language)}";
 
         return builder.Uri.AbsoluteUri;
     }

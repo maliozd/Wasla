@@ -13,6 +13,7 @@
     {
         PendingRegistrationStatus.AwaitingPayment => "text-bg-warning",
         PendingRegistrationStatus.PaymentSucceeded => "text-bg-info",
+        PendingRegistrationStatus.PilotInvited => "text-bg-info",
         PendingRegistrationStatus.PaymentFailed => "text-bg-danger",
         PendingRegistrationStatus.Provisioned => "text-bg-success",
         PendingRegistrationStatus.Cancelled => "text-bg-secondary",
@@ -29,6 +30,7 @@
         PendingRegistrationStatus.Provisioned => L["Admin.PendingReg.Status.Provisioned"].Value,
         PendingRegistrationStatus.Cancelled => L["Admin.PendingReg.Status.Cancelled"].Value,
         PendingRegistrationStatus.Expired => L["Admin.PendingReg.Status.Expired"].Value,
+        PendingRegistrationStatus.PilotInvited => L["Admin.PendingReg.Status.PilotInvited"].Value,
         _ => s.ToString()
     };
 }

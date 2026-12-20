@@ -152,7 +152,7 @@ public sealed class OwnerEmailLanguageProvisioningSqlServerTests
         try
         {
             var work = await new SqlServerTenantDatabaseProvisioningOperations(NullLogger<SqlServerTenantDatabaseProvisioningOperations>.Instance)
-                .ProvisionAsync(registration, server, "trusted", databaseName, Ct);
+                .ProvisionAsync(registration, server, "trusted", databaseName, createOwner: true, Ct);
 
             Assert.True(work.OwnerCreated);
             await using var db = new TenantDbContext(new DbContextOptionsBuilder<TenantDbContext>().UseSqlServer(work.ConnectionString).Options);

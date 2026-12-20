@@ -30,8 +30,8 @@ public sealed class MockYemeksepetiFoodPlatformClient : IFoodPlatformClient, IMo
 
     public Task AcceptOrderAsync(ProviderConnectionContext connection, string externalOrderId, int preparationMinutes, CancellationToken ct)
     {
-        // EN: Partner-picking mock has no separate provider "accepted" string; Wasla stores Preparing; echo stays RECEIVED until READY_FOR_PICKUP—sync merge blocks downgrade.
-        // TR: Partner-picking mock'ta ayrı provider "accepted" string'i yok; Preparing Wasla'da; echo READY_FOR_PICKUP'a kadar RECEIVED kalabilir—sync merge düşürmeyi engeller.
+        // EN: The mock has no separate provider "accepted" string; Wasla stores Preparing; echo stays RECEIVED until READY_FOR_PICKUP—sync merge blocks downgrade.
+        // TR: Mock'ta ayrı provider "accepted" string'i yok; Preparing Wasla'da; echo READY_FOR_PICKUP'a kadar RECEIVED kalabilir—sync merge düşürmeyi engeller.
         MockProviderOrderStatusStore.Set(Platform, externalOrderId, "RECEIVED");
         return Task.CompletedTask;
     }

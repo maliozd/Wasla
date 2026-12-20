@@ -55,6 +55,15 @@ public sealed class RegistrationDraftConfiguration : IEntityTypeConfiguration<Re
             .HasFilter("[PendingRegistrationId] IS NOT NULL")
             .HasDatabaseName("IX_RegistrationDrafts_PendingRegistrationId");
         builder.HasIndex(x => x.ExpiresAtUtc).HasDatabaseName("IX_RegistrationDrafts_ExpiresAtUtc");
+
+        // A pilot draft belongs to one invitation; the invitation is never deleted while drafts point at it.
+        builder.HasOne<PilotInvitation>()
+            .WithMany()
+            .HasForeignKey(x => x.PilotInvitationId)
+            .OnDelete(DeleteBehavior.Restrict);
+        builder.HasIndex(x => x.PilotInvitationId)
+            .HasFilter("[PilotInvitationId] IS NOT NULL")
+            .HasDatabaseName("IX_RegistrationDrafts_PilotInvitationId");
     }
 }
 

@@ -6460,4 +6460,87 @@
   <data name="Settings.Password.Changed" xml:space="preserve">
     <value>Пароль изменен. Войдите с новым паролем.</value>
   </data>
+  <data name="Signup.Invitation.Invalid" xml:space="preserve"><value>Эта ссылка-приглашение недействительна. Убедитесь, что скопировали ссылку полностью.</value></data>
+  <data name="Signup.Invitation.Expired" xml:space="preserve"><value>Срок действия этой ссылки-приглашения истёк.</value></data>
+  <data name="Signup.Invitation.Used" xml:space="preserve"><value>Эта ссылка-приглашение уже использована. Если вы создали аккаунт, войдите в свою панель.</value></data>
+  <data name="Signup.Invitation.NotReady" xml:space="preserve"><value>Панель вашего ресторана ещё не готова. Попробуйте немного позже.</value></data>
+  <data name="Signup.Invitation.UnavailableTitle" xml:space="preserve"><value>Это приглашение больше не действует</value></data>
+  <data name="Signup.Pilot.SlugFixed" xml:space="preserve"><value>Этот адрес привязан к вашему приглашению и не может быть изменён.</value></data>
+  <data name="Signup.Pilot.PlanValue" xml:space="preserve"><value>Пилот</value></data>
+  <data name="Signup.Pilot.PhoneNote" xml:space="preserve"><value>Номер мобильного телефона сохраняется без SMS-подтверждения.</value></data>
+  <data name="Signup.Pilot.Submit" xml:space="preserve"><value>Активировать аккаунт и перейти в панель</value></data>
+  <data name="Admin.PendingReg.Status.PilotInvited" xml:space="preserve"><value>Пилотное приглашение</value></data>
+  <data name="PilotInvite.Welcome.MetaTitle" xml:space="preserve">
+    <value>Ваше приглашение в пилот · Wasla</value>
+  </data>
+  <data name="PilotInvite.Welcome.MetaDescription" xml:space="preserve">
+    <value>Откройте приглашение в пилот Wasla Orders.</value>
+  </data>
+  <data name="PilotInvite.Welcome.TitleLead" xml:space="preserve">
+    <value>{0}, ваша кухня</value>
+  </data>
+  <data name="PilotInvite.Welcome.TitleAccent" xml:space="preserve">
+    <value>готова.</value>
+  </data>
+  <data name="PilotInvite.Welcome.Lead" xml:space="preserve">
+    <value>Вы приглашены в пилот Wasla Orders. Проверим вместе несколько данных, и ваша панель сразу откроется.</value>
+  </data>
+  <data name="PilotInvite.Welcome.Open" xml:space="preserve">
+    <value>Открыть приглашение</value>
+  </data>
+  <data name="PilotInvite.Welcome.PanelAddress" xml:space="preserve">
+    <value>Адрес вашей панели</value>
+  </data>
+  <data name="PilotInvite.Welcome.TicketLabel" xml:space="preserve">
+    <value>Сводка приглашения</value>
+  </data>
+  <data name="PilotInvite.Welcome.Ticket.Title" xml:space="preserve">
+    <value>Приглашение в пилот</value>
+  </data>
+  <data name="PilotInvite.Welcome.Ticket.Restaurant" xml:space="preserve">
+    <value>Ресторан</value>
+  </data>
+  <data name="PilotInvite.Welcome.Ticket.Location" xml:space="preserve">
+    <value>Расположение</value>
+  </data>
+  <data name="PilotInvite.Welcome.Ticket.Contact" xml:space="preserve">
+    <value>Контактное лицо</value>
+  </data>
+  <data name="PilotInvite.Welcome.Ticket.Plan" xml:space="preserve">
+    <value>Тариф</value>
+  </data>
+  <data name="PilotInvite.Welcome.Ticket.PlanValue" xml:space="preserve">
+    <value>{0} · пилот</value>
+  </data>
+  <data name="Signup.Pilot.PlanSummary" xml:space="preserve"><value>{0} · пилот</value></data>
+  <data name="Signup.Pilot.StepReview" xml:space="preserve"><value>Проверка</value></data>
+  <data name="Signup.Pilot.HintReview" xml:space="preserve"><value>Аккаунт активируется, и вы переходите в панель</value></data>
+  <data name="Signup.Pilot.SummaryTitle" xml:space="preserve"><value>Сводка регистрации</value></data>
+  <data name="Signup.Pilot.ToReview" xml:space="preserve"><value>Перейти к проверке</value></data>
+  <data name="Signup.Pilot.RestaurantLead" xml:space="preserve"><value>Проверьте данные из приглашения и исправьте поля, которые хотите изменить. Адрес панели привязан к вашему приглашению.</value></data>
+  <data name="Signup.Pilot.OwnerLead" xml:space="preserve"><value>Вы первым войдёте в панель ресторана. Сотрудников можно добавить в панели после настройки.</value></data>
+  <data name="Signup.Pilot.OwnerPhoneHelp" xml:space="preserve"><value>Мы сохраним номер в аккаунте панели. Для этого приглашения SMS-подтверждение не требуется.</value></data>
+  <data name="Signup.Pilot.ReviewTitle" xml:space="preserve"><value>Проверьте данные и откройте панель</value></data>
+  <data name="Signup.Pilot.ReviewLeadBefore" xml:space="preserve"><value>Если данные верны, активируйте аккаунт. Вы перейдёте в панель</value></data>
+  <data name="Signup.Pilot.ReviewLeadAfter" xml:space="preserve"><value> уже с выполненным входом.</value></data>
+  <data name="Signup.Pilot.Package" xml:space="preserve"><value>Пакет</value></data>
+  <data name="Signup.Pilot.Type" xml:space="preserve"><value>Тип</value></data>
+  <data name="Signup.Pilot.PhoneUnverified" xml:space="preserve"><value>Не подтверждён</value></data>
+  <data name="Signup.Pilot.OpeningTitle" xml:space="preserve"><value>Ваша панель открывается</value></data>
+  <data name="Signup.Pilot.OpeningLeadBefore" xml:space="preserve"><value>Аккаунт активирован. Вы переходите в панель</value></data>
+  <data name="Signup.Pilot.OpeningLeadAfter" xml:space="preserve"><value> с выполненным входом.</value></data>
+  <data name="Signup.Pilot.PanelAddress" xml:space="preserve"><value>Адрес вашей панели</value></data>
+  <data name="Signup.Pilot.GoToPanel" xml:space="preserve"><value>Перейти в панель</value></data>
+  <data name="Signup.Pilot.SignInInstead" xml:space="preserve"><value>Если панель не откроется, перейдите на страницу входа</value></data>
+  <data name="Signup.Pilot.WaitingTitle" xml:space="preserve"><value>Что ждёт вас в панели</value></data>
+  <data name="Signup.Pilot.WaitingPlatformsTitle" xml:space="preserve"><value>Подключения платформ</value></data>
+  <data name="Signup.Pilot.WaitingPlatformsBody" xml:space="preserve"><value>Подключите магазины Trendyol GO и Yemeksepeti в панели.</value></data>
+  <data name="Signup.Pilot.WaitingPrinterTitle" xml:space="preserve"><value>Принтер чеков</value></data>
+  <data name="Signup.Pilot.WaitingPrinterBody" xml:space="preserve"><value>Установите Wasla Print Bridge на компьютер с Windows и выберите принтер.</value></data>
+  <data name="Signup.Pilot.WaitingSetupTitle" xml:space="preserve"><value>Список настройки</value></data>
+  <data name="Signup.Pilot.WaitingSetupBody" xml:space="preserve"><value>Панель проведёт вас шаг за шагом; заказы можно опробовать до запуска.</value></data>
+  <data name="Signup.Pilot.SessionOpen" xml:space="preserve"><value>Вход выполнен</value></data>
+  <data name="Signup.Invitation.NewInviteTitle" xml:space="preserve"><value>Новое приглашение</value></data>
+  <data name="Signup.Invitation.NewInviteBody" xml:space="preserve"><value>Напишите на {0}, и мы отправим вам новую ссылку-приглашение.</value></data>
+  <data name="Signup.Invitation.ContactUs" xml:space="preserve"><value>Связаться с нами</value></data>
 </root>
