@@ -125,11 +125,11 @@ Pass strings from Razor into a config object (`messages: { … }`). JS never emb
 
 **Tenant app precedence:**
 
-1. An explicit choice (`Wasla.tenant.theme` is `light` or `dark`), made with the toggle, applies on every tenant page, after reloads and in new browser sessions, until the user toggles again or clears site data.
-2. Without one, the operating-system theme (`prefers-color-scheme`) applies, and a later system change updates open pages.
-3. A system change never overwrites an explicit choice. "Match device" in Account settings (WAS-301) removes the stored choice, so the system theme applies again on every open page of the app; clearing site data does the same.
+1. An explicit choice (`Wasla.tenant.theme` is `light` or `dark`), made with the toggle or in Account settings, applies on every tenant page, after reloads and in new browser sessions, until the user chooses again or clears site data.
+2. "Match device" in Account settings (WAS-301) is stored too (`system`): the operating-system theme (`prefers-color-scheme`) applies then, and a later system change updates open pages. Picking light or dark ends it.
+3. Without any stored choice the panel is light, whatever the operating system says (owner decision, 2026-12-20). Clearing site data returns to light.
 
-Open pages of the app follow a choice made in another tab (the `storage` event), so an open Live Screen follows the panel. Any other stored value is ignored. The tenant app does not read the old shared `Wasla.theme` key. Its value is not a reliable tenant choice: the previous script wrote `light` there whenever nothing was stored yet, and the tenant app and Central Admin both wrote to it, so a stored value may have come from either app. A user who had chosen dark before this change gets the system theme until they choose again.
+Open pages of the app follow a choice made in another tab (the `storage` event), so an open Live Screen follows the panel. Any other stored value is ignored. The tenant app does not read the old shared `Wasla.theme` key. Its value is not a reliable tenant choice: the previous script wrote `light` there whenever nothing was stored yet, and the tenant app and Central Admin both wrote to it, so a stored value may have come from either app. A user who had chosen dark before this change gets the light default until they choose again.
 
 **Central Admin** keeps its existing precedence under its existing key: its stored choice, otherwise light. It does not follow the system theme. Like the tenant app, it now follows a choice made in another Admin tab and no longer writes the key when a page loads, only when the toggle is used.
 

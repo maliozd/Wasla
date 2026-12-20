@@ -88,18 +88,20 @@ function load({ scope, storage, system, bodyLater = false }) {
   };
 }
 
-test("precedence: an explicit choice wins; otherwise the system theme; otherwise light", () => {
+test("precedence: a light or dark choice wins; a stored follow-the-device choice takes the system theme; otherwise light", () => {
   assert.deepEqual(themes.resolve("dark", false, true), { theme: "dark", source: "explicit" });
   assert.deepEqual(themes.resolve("light", true, true), { theme: "light", source: "explicit" });
-  assert.deepEqual(themes.resolve(null, true, true), { theme: "dark", source: "system" });
-  assert.deepEqual(themes.resolve(null, false, true), { theme: "light", source: "system" });
-  assert.deepEqual(themes.resolve(null, null, true), { theme: "light", source: "default" });
+  assert.deepEqual(themes.resolve("system", true, true), { theme: "dark", source: "system" });
+  assert.deepEqual(themes.resolve("system", false, true), { theme: "light", source: "system" });
+  assert.deepEqual(themes.resolve("system", null, true), { theme: "light", source: "default" });
+  // Without any choice the panel is light, whatever the system says.
+  assert.deepEqual(themes.resolve(null, true, true), { theme: "light", source: "default" });
   // Central Admin does not follow the system theme.
-  assert.deepEqual(themes.resolve(null, true, false), { theme: "light", source: "default" });
+  assert.deepEqual(themes.resolve("system", true, false), { theme: "light", source: "default" });
   assert.deepEqual(themes.resolve("dark", false, false), { theme: "dark", source: "explicit" });
-  // Anything but the two exact values is no choice at all.
-  for (const value of ["Dark", "auto", "system", "", " dark", undefined, null]) {
-    assert.deepEqual(themes.resolve(value, true, true), { theme: "dark", source: "system" }, String(value));
+  // Anything but the three exact values is no choice at all.
+  for (const value of ["Dark", "auto", "System", "", " dark", undefined, null]) {
+    assert.deepEqual(themes.resolve(value, true, true), { theme: "light", source: "default" }, String(value));
   }
 });
 
@@ -111,16 +113,27 @@ test("the tenant app and Central Admin never share a storage key", () => {
   assert.equal(themes.SCOPES.admin.followSystem, false);
 });
 
-test("tenant without a choice: system dark gives dark, system light gives light, and nothing is stored", () => {
+test("tenant without a choice opens light whatever the system theme, and nothing is stored", () => {
   for (const dark of [true, false]) {
     const storage = originStorage();
-    const page = load({ scope: "tenant", storage, system: systemTheme(dark) });
-    const expected = dark ? "dark" : "light";
-    assert.equal(page.theme(), expected);
-    assert.equal(page.bodyTheme(), expected);
-    assert.deepEqual(page.controller.current(), { theme: expected, source: "system" });
+    const system = systemTheme(dark);
+    const page = load({ scope: "tenant", storage, system });
+    assert.equal(page.theme(), "light");
+    assert.equal(page.bodyTheme(), "light");
+    assert.deepEqual(page.controller.current(), { theme: "light", source: "default" });
     assert.deepEqual(storage.snapshot(), {});
+    system.change(!dark);
+    assert.equal(page.theme(), "light");
   }
+});
+
+test("a stored follow-the-device choice takes the system theme on every load", () => {
+  for (const dark of [true, false]) {
+    const page = load({ scope: "tenant", storage: originStorage({ [TENANT_KEY]: "system" }), system: systemTheme(dark) });
+    assert.deepEqual(page.controller.current(), { theme: dark ? "dark" : "light", source: "system" });
+  }
+  const noMatchMedia = load({ scope: "tenant", storage: originStorage({ [TENANT_KEY]: "system" }) });
+  assert.deepEqual(noMatchMedia.controller.current(), { theme: "light", source: "default" });
 });
 
 test("tenant explicit choices beat the opposite system theme", () => {
@@ -152,13 +165,14 @@ test("an explicit choice persists across navigation, reloads and new browser ses
   assert.equal(load({ scope: "tenant", storage, system: systemTheme(true) }).theme(), "light");
 });
 
-test("a later system change follows the system only until the user makes a choice", () => {
+test("a later system change follows the system only while following the device", () => {
   const storage = originStorage();
   const system = systemTheme(false);
   const page = load({ scope: "tenant", storage, system });
   const seen = [];
   page.controller.subscribe((state) => seen.push(`${state.theme}/${state.source}`));
 
+  page.controller.followSystem();
   system.change(true);
   assert.equal(page.theme(), "dark");
   system.change(false);
@@ -175,23 +189,23 @@ test("a later system change follows the system only until the user makes a choic
   system.change(false);
   assert.equal(page.theme(), "dark");
 
-  assert.deepEqual(seen, ["dark/system", "light/system", "light/explicit", "dark/explicit"]);
+  assert.deepEqual(seen, ["light/system", "dark/system", "light/system", "light/explicit", "dark/explicit"]);
 });
 
 test("the toggle turns the shown theme into the opposite explicit choice", () => {
   const storage = originStorage();
   const page = load({ scope: "tenant", storage, system: systemTheme(true) });
   page.controller.toggle();
-  assert.deepEqual(page.controller.current(), { theme: "light", source: "explicit" });
-  assert.deepEqual(storage.snapshot(), { [TENANT_KEY]: "light" });
-  page.controller.toggle();
+  assert.deepEqual(page.controller.current(), { theme: "dark", source: "explicit" });
   assert.deepEqual(storage.snapshot(), { [TENANT_KEY]: "dark" });
+  page.controller.toggle();
+  assert.deepEqual(storage.snapshot(), { [TENANT_KEY]: "light" });
 
   page.controller.choose("blue");
-  assert.deepEqual(page.controller.current(), { theme: "dark", source: "explicit" });
+  assert.deepEqual(page.controller.current(), { theme: "light", source: "explicit" });
 });
 
-test("following the device again drops the choice: the system theme applies now and after later system changes", () => {
+test("following the device replaces the choice: the system theme applies now, after later system changes and after reloads", () => {
   const storage = originStorage({ [TENANT_KEY]: "light", [ADMIN_KEY]: "dark" });
   const system = systemTheme(true);
   const page = load({ scope: "tenant", storage, system });
@@ -203,8 +217,8 @@ test("following the device again drops the choice: the system theme applies now 
   assert.deepEqual(page.controller.current(), { theme: "dark", source: "system" });
   assert.equal(page.theme(), "dark");
   assert.equal(page.bodyTheme(), "dark");
-  // Only the tenant key is removed; Central Admin's choice on the same origin stays.
-  assert.deepEqual(storage.snapshot(), { [ADMIN_KEY]: "dark" });
+  // Only the tenant key changes; Central Admin's choice on the same origin stays.
+  assert.deepEqual(storage.snapshot(), { [TENANT_KEY]: "system", [ADMIN_KEY]: "dark" });
 
   system.change(false);
   assert.equal(page.theme(), "light");
@@ -265,12 +279,16 @@ test("a value under the old shared key does not decide the tenant theme", () => 
   for (const legacy of ["light", "dark"]) {
     const storage = originStorage({ [ADMIN_KEY]: legacy });
     const page = load({ scope: "tenant", storage, system: systemTheme(true) });
-    assert.deepEqual(page.controller.current(), { theme: "dark", source: "system" }, legacy);
+    assert.deepEqual(page.controller.current(), { theme: "light", source: "default" }, legacy);
   }
 });
 
 test("Central Admin keeps its existing behavior: its stored choice, else light, whatever the system says", () => {
   assert.equal(load({ scope: "admin", storage: originStorage(), system: systemTheme(true) }).theme(), "light");
+  assert.equal(load({ scope: "admin", storage: originStorage({ [ADMIN_KEY]: "system" }), system: systemTheme(true) }).theme(), "light");
+  const following = originStorage({ [ADMIN_KEY]: "dark" });
+  load({ scope: "admin", storage: following, system: systemTheme(true) }).controller.followSystem();
+  assert.deepEqual(following.snapshot(), {});
   assert.equal(load({ scope: "admin", storage: originStorage({ [ADMIN_KEY]: "dark" }), system: systemTheme(false) }).theme(), "dark");
 
   const system = systemTheme(false);
@@ -295,18 +313,20 @@ test("another tab's choice applies to open pages of the same app only", () => {
   tenant.storageEvent(ADMIN_KEY);
   assert.equal(tenant.theme(), "dark");
 
-  // Cleared site data: back to the system theme.
+  // Cleared site data: back to the light default.
   storage.clear();
   tenant.storageEvent(null);
-  assert.deepEqual(tenant.controller.current(), { theme: "light", source: "system" });
+  assert.deepEqual(tenant.controller.current(), { theme: "light", source: "default" });
 });
 
-test("blocked storage falls back to the system theme and still applies a choice on the page", () => {
+test("blocked storage falls back to the light default and still applies a choice on the page", () => {
   const blocked = {
     getItem() { throw new Error("SecurityError"); },
     setItem() { throw new Error("SecurityError"); }
   };
   const page = load({ scope: "tenant", storage: blocked, system: systemTheme(true) });
+  assert.deepEqual(page.controller.current(), { theme: "light", source: "default" });
+  page.controller.followSystem();
   assert.deepEqual(page.controller.current(), { theme: "dark", source: "system" });
   page.controller.choose("light");
   assert.equal(page.theme(), "light");
@@ -335,7 +355,7 @@ test("a throwing localStorage getter or matchMedia does not break the page", () 
 test("browsers with only the legacy media-query addListener still follow system changes", () => {
   const listeners = [];
   const legacy = { matches: false, addListener: (listener) => listeners.push(listener) };
-  const page = load({ scope: "tenant", storage: originStorage(), system: legacy });
+  const page = load({ scope: "tenant", storage: originStorage({ [TENANT_KEY]: "system" }), system: legacy });
   assert.equal(listeners.length, 1);
   legacy.matches = true;
   listeners.forEach((listener) => listener({ matches: true }));

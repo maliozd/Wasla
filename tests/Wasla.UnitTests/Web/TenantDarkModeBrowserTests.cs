@@ -533,7 +533,7 @@ public sealed class TenantDarkModeBrowserTests : IAsyncLifetime
     [Theory]
     [InlineData("en-US", "ltr", 1280)]
     [InlineData("ar-SA", "rtl", 390)]
-    public async Task WithStorageUnavailable_TheSystemDarkThemeIsPaintedAndTheToggleRestylesThePage(string culture, string direction, int width)
+    public async Task WithStorageUnavailable_ThePanelOpensLightWhateverTheSystem_AndTheToggleRestylesThePage(string culture, string direction, int width)
     {
         var ct = TestContext.Current.CancellationToken;
         await using var browser = await BrowserAsync(culture, width, theme: null, ct);
@@ -541,8 +541,10 @@ public sealed class TenantDarkModeBrowserTests : IAsyncLifetime
         await browser.SetSystemColorSchemeAsync("dark", ct);
         var page = $"blocked storage {culture} {width}px";
 
+        // No choice can be read: the panel opens light, even with a dark system theme.
         await LoadAsync(browser, "/dashboard", ct);
-        AssertDark(await AuditAsync(browser, "body", ct), direction, page);
+        Assert.Equal("light", await browser.EvaluateAsync<string>("document.body.getAttribute('data-bs-theme')", ct));
+        Assert.Equal("rgb(247, 244, 238)", await browser.EvaluateAsync<string>("getComputedStyle(document.body).backgroundColor", ct));
         Assert.Equal(0, (await browser.EvaluateAsync<JsonElement>("window.__waslaPageErrors", ct)).GetArrayLength());
 
         // The toggle still restyles the open page (the choice cannot be stored).
@@ -554,16 +556,10 @@ public sealed class TenantDarkModeBrowserTests : IAsyncLifetime
         }
 
         await ClickAsync(browser, ".wasla-sidebar-bottom .wasla-theme-toggle", ct);
-        Assert.True(await browser.WaitForAsync("document.body.getAttribute('data-bs-theme') === 'light'", TimeSpan.FromSeconds(5), ct), $"{page}: the toggle did not switch to light");
+        Assert.True(await browser.WaitForAsync("document.body.getAttribute('data-bs-theme') === 'dark'", TimeSpan.FromSeconds(5), ct), $"{page}: the toggle did not switch to dark");
         await Task.Delay(600, ct);
-        var state = await browser.EvaluateAsync<JsonElement>("""
-            ({ body: getComputedStyle(document.body).backgroundColor,
-               card: getComputedStyle(document.querySelector('#tenant-main .card, #tenant-main .wasla-card, #tenant-main .wasla-surface')).backgroundColor,
-               errors: window.__waslaPageErrors })
-            """, ct);
-        Assert.Equal("rgb(247, 244, 238)", state.GetProperty("body").GetString());
-        Assert.Equal("rgb(255, 254, 250)", state.GetProperty("card").GetString());
-        Assert.Equal(0, state.GetProperty("errors").GetArrayLength());
+        AssertDark(await AuditAsync(browser, "body", ct), direction, page);
+        Assert.Equal(0, (await browser.EvaluateAsync<JsonElement>("window.__waslaPageErrors", ct)).GetArrayLength());
     }
 
     private static void AssertDark(JsonElement result, string direction, string page)
