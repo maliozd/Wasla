@@ -3,6 +3,7 @@ using System.Net;
 using System.Resources;
 using System.Text.Encodings.Web;
 using System.Text.Json;
+using Microsoft.AspNetCore.Localization;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Wasla.Application.Abstractions.Onboarding.PilotInvitations;
@@ -95,6 +96,12 @@ public sealed class PilotInvitationWebTests : IAsyncLifetime
         Assert.Contains("data-su-pilot-opening", page.Body);
         Assert.DoesNotContain("id=\"signupStep-plan\"", page.Body);
         Assert.DoesNotContain("id=\"signupStep-phone\"", page.Body);
+        // A pilot has no payment step, so the "finish the setup after payment" note is not said.
+        var pageText = WebUtility.HtmlDecode(page.Body);
+        foreach (var culture in new[] { "tr-TR", "en-US", "ar-SA", "ru-RU" })
+        {
+            Assert.DoesNotContain(Text("Signup.SetupLaterNote", culture), pageText, StringComparison.Ordinal);
+        }
         Assert.Matches("id=\"signupSlug\"[^>]*value=\"hardal-burger\"[^>]*readonly=\"readonly\"", page.Body);
         var initial = DraftStateIn(page.Body);
         Assert.Equal("hardal-burger", initial.GetProperty("pilot").GetProperty("slug").GetString());
@@ -180,6 +187,54 @@ public sealed class PilotInvitationWebTests : IAsyncLifetime
         var reopened = await later.GetAsync($"/signup/invite?token={token}", MarketingHost);
         Assert.Equal(HttpStatusCode.Gone, reopened.Status);
         Assert.Contains("data-signup-invitation-unavailable=\"Signup.Invitation.Used\"", reopened.Body);
+    }
+
+    [Fact]
+    public async Task TheLanguageTheFormWasFilledIn_GoesAlongToThePanel()
+    {
+        var (token, _) = await CreatePreparedInvitationAsync();
+        using var browser = new TestBrowser(_host.BaseAddress);
+        // The language chosen on the signup host; its cookie is host-only, as in a real browser, so the panel never sees it.
+        browser.SetCookie(MarketingHost, CookieRequestCultureProvider.DefaultCookieName,
+            Uri.EscapeDataString(CookieRequestCultureProvider.MakeCookieValue(new RequestCulture("ar-SA"))));
+
+        Assert.Equal(HttpStatusCode.Redirect, (await browser.GetAsync($"/signup/invite?token={token}", MarketingHost)).Status);
+        var page = await browser.GetAsync("/signup", MarketingHost);
+        Assert.Contains("lang=\"ar-SA\"", page.Body);
+        var antiforgery = TestBrowser.AntiforgeryTokenIn(page.Body);
+        Assert.Equal(HttpStatusCode.OK, (await SendAsync(browser, antiforgery, HttpMethod.Put, "/signup/draft/restaurant", Restaurant("Hardal Burger"))).Status);
+        Assert.Equal(HttpStatusCode.OK, (await SendAsync(browser, antiforgery, HttpMethod.Put, "/signup/draft/owner", Owner("owner@hardal.test"))).Status);
+
+        var submitted = await SendAsync(browser, antiforgery, HttpMethod.Post, "/signup/draft/submit", null);
+        Assert.Equal(HttpStatusCode.OK, submitted.Status);
+        var redirect = new Uri(submitted.Json.GetProperty("redirectUrl").GetString()!);
+        Assert.Equal(PilotHost, redirect.Host);
+        Assert.Contains("culture=ar-SA", redirect.Query);
+
+        Assert.Equal("/dashboard", (await browser.GetAsync(redirect.PathAndQuery, PilotHost)).Location);
+        var users = await browser.GetAsync("/settings/users", PilotHost);
+        Assert.Equal(HttpStatusCode.OK, users.Status);
+        Assert.Contains("lang=\"ar-SA\" dir=\"rtl\"", users.Body);
+    }
+
+    [Theory]
+    [InlineData("xx-XX")]
+    [InlineData("")]
+    public async Task AWelcomeLinkWithAnUnsupportedLanguage_KeepsThePanelsOwnLanguage(string culture)
+    {
+        var (token, _) = await CreatePreparedInvitationAsync();
+        using var browser = new TestBrowser(_host.BaseAddress);
+        Assert.Equal(HttpStatusCode.Redirect, (await browser.GetAsync($"/signup/invite?token={token}", MarketingHost)).Status);
+        var page = await browser.GetAsync("/signup", MarketingHost);
+        var antiforgery = TestBrowser.AntiforgeryTokenIn(page.Body);
+        await SendAsync(browser, antiforgery, HttpMethod.Put, "/signup/draft/restaurant", Restaurant("Hardal Burger"));
+        await SendAsync(browser, antiforgery, HttpMethod.Put, "/signup/draft/owner", Owner("owner@hardal.test"));
+        var submitted = await SendAsync(browser, antiforgery, HttpMethod.Post, "/signup/draft/submit", null);
+        var redirect = new Uri(submitted.Json.GetProperty("redirectUrl").GetString()!);
+        var welcome = System.Text.RegularExpressions.Regex.Replace(redirect.PathAndQuery, "culture=[^&]*", $"culture={Uri.EscapeDataString(culture)}");
+
+        Assert.Equal("/dashboard", (await browser.GetAsync(welcome, PilotHost)).Location);
+        Assert.Null(browser.GetCookie(PilotHost, CookieRequestCultureProvider.DefaultCookieName));
     }
 
     // --- Refused links ------------------------------------------------------------------------------------

@@ -9,6 +9,7 @@ using Wasla.Application.Abstractions.Auth;
 using Wasla.Application.Abstractions.Tenant;
 using Wasla.Application.Security;
 using Wasla.Infrastructure.Security.RateLimiting;
+using Wasla.Web.Localization;
 using Wasla.Web.Models.Auth;
 using Wasla.Web.Routing;
 using Wasla.Web.Security;
@@ -157,13 +158,17 @@ public sealed class AuthController : Controller
 
     [AllowAnonymous]
     [HttpGet("welcome")]
-    public async Task<IActionResult> Welcome([FromQuery] string? token, CancellationToken ct)
+    public async Task<IActionResult> Welcome([FromQuery] string? token, [FromQuery] string? culture, CancellationToken ct)
     {
         var tenant = _currentTenant.CurrentTenant;
         if (tenant is null)
         {
             return Redirect("/tenant-address-required");
         }
+
+        // The language the signup form was filled in: its cookie stayed on the signup host, so it is written again here.
+        if (SupportedCultures.NormalizeOrNull(culture) is { } language)
+            CultureCookie.Append(HttpContext, _environment, language);
 
         var payload = _signupCompletionTokens.ValidateAndConsume(token);
         // The session is built from the user's current row (role, active state, security stamp), not from the

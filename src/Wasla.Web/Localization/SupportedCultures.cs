@@ -33,5 +33,9 @@ internal static class SupportedCultures
 
     public static string NormalizeOrDefault(string? culture) =>
         IsSupported(culture) ? culture!.Trim() : Default;
+
+    /// <summary>The supported culture's own spelling (tr-TR) for <paramref name="culture"/>, or null when it is not supported.</summary>
+    public static string? NormalizeOrNull(string? culture) =>
+        IsSupported(culture) ? All.First(c => string.Equals(c, culture!.Trim(), StringComparison.OrdinalIgnoreCase)) : null;
 }
 

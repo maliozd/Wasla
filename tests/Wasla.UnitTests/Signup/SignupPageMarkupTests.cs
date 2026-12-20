@@ -196,6 +196,8 @@ public sealed partial class SignupPageMarkupTests : IAsyncLifetime
         Assert.Equal(simulator, text.Contains(Text("Signup.Receipt.DueToday", "tr-TR"), StringComparison.Ordinal));
         Assert.Equal(!simulator, text.Contains(Text("Signup.Receipt.PlanPrice", "tr-TR"), StringComparison.Ordinal));
         Assert.Equal(simulator, text.Contains(Text("Signup.Pay.AutoRenew", "tr-TR"), StringComparison.Ordinal));
+        // The public signup ends in payment, so it says the rest of the setup follows it (a pilot does not).
+        Assert.Contains(Text("Signup.SetupLaterNote", "tr-TR"), text, StringComparison.Ordinal);
         // The support address comes from configuration (default destek@wasla.tr), never the old placeholder.
         Assert.Contains("href=\"mailto:destek@wasla.tr\"", page.Body);
         Assert.DoesNotContain("support@wasla.local", page.Body);

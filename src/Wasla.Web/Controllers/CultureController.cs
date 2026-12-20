@@ -1,5 +1,4 @@
-﻿using Microsoft.AspNetCore.Localization;
-using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Mvc;
 using Wasla.Web.Localization;
 
 namespace Wasla.Web.Controllers;
@@ -19,17 +18,7 @@ public sealed class CultureController : Controller
     {
         var chosen = SupportedCultures.NormalizeOrDefault(culture);
 
-        Response.Cookies.Append(
-            CookieRequestCultureProvider.DefaultCookieName,
-            CookieRequestCultureProvider.MakeCookieValue(new RequestCulture(chosen)),
-            new CookieOptions
-            {
-                Expires = DateTimeOffset.UtcNow.AddYears(1),
-                IsEssential = true,
-                HttpOnly = false,
-                SameSite = SameSiteMode.Lax,
-                Secure = !_environment.IsDevelopment() || Request.IsHttps
-            });
+        CultureCookie.Append(HttpContext, _environment, chosen);
 
         if (!string.IsNullOrWhiteSpace(returnUrl) && Url.IsLocalUrl(returnUrl))
             return LocalRedirect(returnUrl);

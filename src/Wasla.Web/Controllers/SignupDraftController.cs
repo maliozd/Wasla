@@ -202,7 +202,8 @@ public sealed class SignupDraftController : Controller, IAuthenticationRateLimit
             return Json(new SignupSubmitResponse
             {
                 RegistrationId = result.RegistrationId!.Value,
-                RedirectUrl = TenantWelcomeUrlBuilder.BuildWelcomeUrl(Request, _environment, signIn.PrimaryDomain, token)
+                RedirectUrl = TenantWelcomeUrlBuilder.BuildWelcomeUrl(
+                    Request, _environment, signIn.PrimaryDomain, token, CultureInfo.CurrentUICulture.Name)
             });
         }
 

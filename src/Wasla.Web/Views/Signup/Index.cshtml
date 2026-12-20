@@ -833,7 +833,11 @@
                         </ul>
                     </div>
 
-                    <p class="su-help su-inline-note">@L["Signup.SetupLaterNote"]</p>
+                    @if (pilot is null)
+                    {
+                        @* The note promises setup "after payment"; a pilot has no payment step. *@
+                        <p class="su-help su-inline-note">@L["Signup.SetupLaterNote"]</p>
+                    }
 
                     <div class="su-actions su-actions--strip">
                         <button type="button" class="su-btn su-btn--primary" data-su-next data-su-autosend="@(pilot is not null || phoneVerified ? null : "")">@L[pilot is not null ? "Signup.Pilot.ToReview" : phoneVerified ? "Signup.Strip.Continue" : "Signup.Flow.ToPhone"]</button>
