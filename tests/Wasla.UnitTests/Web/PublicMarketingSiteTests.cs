@@ -213,7 +213,7 @@ public sealed partial class PublicMarketingSiteTests : IClassFixture<PublicMarke
     [Fact]
     public void ContactDetails_AreTheConfirmedAddressAndNumber()
     {
-        Assert.Equal("mehmetaliozdemir@wasla.tr", PublicSiteUrls.ContactEmail);
+        Assert.Equal("iletisim@wasla.tr", PublicSiteUrls.ContactEmail);
         Assert.Equal("+90 544 669 56 91", PublicSiteUrls.ContactPhoneDisplay);
     }
 

@@ -5,7 +5,7 @@ namespace Wasla.UnitTests.Web;
 
 /// <summary>
 /// The theme preference in a real headless Chromium browser (Edge or Chrome) against the real tenant and Central Admin
-/// layouts served from one origin: system defaults, explicit choices across navigation and reload, a system change
+/// layouts served from one origin: the light default, "Match device", explicit choices across navigation and reload, a system change
 /// after a choice, tenant/Admin isolation, the first painted frame, and the toggles on mobile and desktop in English
 /// LTR and Arabic RTL. Real mouse input is used for every toggle. Skips only when no Chromium browser is installed
 /// (see <see cref="HeadlessChromium.BrowserVariable"/>) or Bootstrap/AdminLTE cannot be loaded from their CDN.
@@ -76,7 +76,7 @@ public sealed class ThemePreferenceBrowserTests : IAsyncLifetime
     [Theory]
     [InlineData("dark")]
     [InlineData("light")]
-    public async Task WithoutAChoice_TheSystemThemeApplies_AndLaterSystemChangesFollowIt(string system)
+    public async Task WithoutAChoice_ThePanelOpensLight_AndMatchDeviceThenFollowsTheSystem(string system)
     {
         var ct = TestContext.Current.CancellationToken;
         await using var browser = await BrowserAsync("en-US", ct);
@@ -85,19 +85,25 @@ public sealed class ThemePreferenceBrowserTests : IAsyncLifetime
 
         var state = await StateAsync(browser, ct);
         Assert.Equal("tenant", state.GetProperty("scope").GetString());
-        AssertTheme(state, system, "system", "no choice");
+        AssertTheme(state, "light", "default", "no choice");
         Assert.Equal(JsonValueKind.Null, state.GetProperty("tenantKey").ValueKind);
-        AssertToggleShows(state, system);
+        AssertToggleShows(state, "light");
 
-        // The open page follows the system while no choice exists, and nothing is stored.
+        // Without a choice a system change does not switch the open page, and nothing is stored.
         var other = system == "dark" ? "light" : "dark";
         await browser.SetSystemColorSchemeAsync(other, ct);
-        Assert.True(await browser.WaitForAsync($"document.documentElement.getAttribute('data-bs-theme') === '{other}'", TimeSpan.FromSeconds(5), ct));
-        state = await StateAsync(browser, ct);
-        AssertTheme(state, other, "system", "after a system change");
-        AssertToggleShows(state, other);
-        Assert.Equal(JsonValueKind.Null, state.GetProperty("tenantKey").ValueKind);
+        await Task.Delay(300, ct);
+        AssertTheme(await StateAsync(browser, ct), "light", "default", "after a system change");
+        await browser.SetSystemColorSchemeAsync(system, ct);
 
+        // "Match device" is stored: the system theme applies now, after later system changes and after a reload.
+        await browser.EvaluateAsync<bool>("(() => { window.WaslaTheme.followSystem(); return true; })()", ct);
+        state = await StateAsync(browser, ct);
+        AssertTheme(state, system, "system", "match device");
+        Assert.Equal("system", state.GetProperty("tenantKey").GetString());
+        await browser.SetSystemColorSchemeAsync(other, ct);
+        Assert.True(await browser.WaitForAsync($"document.documentElement.getAttribute('data-bs-theme') === '{other}'", TimeSpan.FromSeconds(5), ct));
+        AssertToggleShows(await StateAsync(browser, ct), other);
         await ReloadAsync(browser, ct);
         AssertTheme(await StateAsync(browser, ct), other, "system", "after reload");
     }
@@ -111,10 +117,12 @@ public sealed class ThemePreferenceBrowserTests : IAsyncLifetime
         await using var browser = await BrowserAsync("en-US", ct);
         await browser.SetSystemColorSchemeAsync(system, ct);
         await LoadTenantAsync(browser, "/help", ct);
-        AssertTheme(await StateAsync(browser, ct), system, "system", "before the choice");
+        AssertTheme(await StateAsync(browser, ct), "light", "default", "before the choice");
 
-        // A real click on the sidebar toggle shows the opposite of the system theme: the user's choice.
+        // Real clicks on the sidebar toggle: the first turns the light default into dark, a second into light.
         await ClickToggleAsync(browser, ct);
+        if (choice == "light")
+            await ClickToggleAsync(browser, ct);
         var chosen = await StateAsync(browser, ct);
         AssertTheme(chosen, choice, "explicit", "after the click");
         Assert.Equal(choice, chosen.GetProperty("tenantKey").GetString());
@@ -184,11 +192,14 @@ public sealed class ThemePreferenceBrowserTests : IAsyncLifetime
     public static TheoryData<string, string, string?, string> FirstFrameCases() => new()
     {
         // page, system theme, stored tenant/Admin choice (null = none), expected theme
-        { "/help", "dark", null, "dark" },
+        { "/help", "dark", null, "light" },
         { "/help", "light", null, "light" },
+        { "/help", "dark", "system", "dark" },
+        { "/help", "light", "system", "light" },
         { "/help", "light", "dark", "dark" },
         { "/help", "dark", "light", "light" },
-        { "/orders/live-display", "dark", null, "dark" },
+        { "/orders/live-display", "dark", null, "light" },
+        { "/orders/live-display", "dark", "system", "dark" },
         { "/orders/live-display", "light", "dark", "dark" },
         { "/orders/live-display", "dark", "light", "light" },
         { "/admin", "light", "dark", "dark" },
@@ -202,21 +213,21 @@ public sealed class ThemePreferenceBrowserTests : IAsyncLifetime
         await using var browser = await BrowserAsync("en-US", ct);
         await browser.SetSystemColorSchemeAsync("dark", ct);
 
-        // No choice: the system theme, on <html> and <body> alike (the body used to stay light here).
+        // No choice: light on <html> and <body> alike, even with a dark system theme.
         await LoadTenantAsync(browser, "/orders/live-display", ct);
         var live = await StateAsync(browser, ct);
         Assert.Equal("tenant", live.GetProperty("scope").GetString());
-        AssertTheme(live, "dark", "system", "Live Screen without a choice");
-        var darkBackground = live.GetProperty("bodyBg").GetString();
+        AssertTheme(live, "light", "default", "Live Screen without a choice");
+        var lightBackground = live.GetProperty("bodyBg").GetString();
 
         // A choice made on another tenant page applies when the Live Screen opens.
         await LoadTenantAsync(browser, "/help", ct);
         await ClickToggleAsync(browser, ct);
-        AssertTheme(await StateAsync(browser, ct), "light", "explicit", "Help");
+        AssertTheme(await StateAsync(browser, ct), "dark", "explicit", "Help");
         await LoadTenantAsync(browser, "/orders/live-display?after=choice", ct);
         live = await StateAsync(browser, ct);
-        AssertTheme(live, "light", "explicit", "Live Screen after the choice");
-        Assert.NotEqual(darkBackground, live.GetProperty("bodyBg").GetString());
+        AssertTheme(live, "dark", "explicit", "Live Screen after the choice");
+        Assert.NotEqual(lightBackground, live.GetProperty("bodyBg").GetString());
 
         // An open Live Screen follows a choice made in another document of the app (as in another tab).
         await browser.EvaluateAsync<bool>("""
@@ -224,15 +235,15 @@ public sealed class ThemePreferenceBrowserTests : IAsyncLifetime
               const frame = document.createElement('iframe');
               frame.src = '/help?frame=1';
               frame.style.cssText = 'position:absolute;inline-size:1px;block-size:1px;opacity:0';
-              frame.onload = () => { frame.contentWindow.WaslaTheme.choose('dark'); resolve(true); };
+              frame.onload = () => { frame.contentWindow.WaslaTheme.choose('light'); resolve(true); };
               document.body.appendChild(frame);
             })
             """, ct);
-        Assert.True(await browser.WaitForAsync("document.body.getAttribute('data-bs-theme') === 'dark'", TimeSpan.FromSeconds(5), ct),
+        Assert.True(await browser.WaitForAsync("document.body.getAttribute('data-bs-theme') === 'light'", TimeSpan.FromSeconds(5), ct),
             "The open Live Screen did not follow the choice made in another page.");
         live = await StateAsync(browser, ct);
-        AssertTheme(live, "dark", "explicit", "open Live Screen");
-        Assert.Equal(darkBackground, live.GetProperty("bodyBg").GetString());
+        AssertTheme(live, "light", "explicit", "open Live Screen");
+        Assert.Equal(lightBackground, live.GetProperty("bodyBg").GetString());
     }
 
     [Theory]
@@ -243,7 +254,8 @@ public sealed class ThemePreferenceBrowserTests : IAsyncLifetime
     public static TheoryData<string, string?, string> SlowLiveScreenCases() => new()
     {
         // system theme, stored tenant choice (null = none), expected theme
-        { "dark", null, "dark" },
+        { "dark", null, "light" },
+        { "dark", "system", "dark" },
         { "light", "dark", "dark" },
         { "dark", "light", "light" }
     };

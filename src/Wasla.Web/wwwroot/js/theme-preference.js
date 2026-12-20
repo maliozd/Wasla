@@ -14,9 +14,9 @@
   // are separate origins, so a tenant's preference never reaches another tenant. Central Admin is served under /admin
   // on every host, so it can share an origin with the tenant app: the two apps never share a storage key.
   //
-  // Tenant app: an explicit choice wins; without one the operating-system preference applies, and later system changes
-  // follow it until the user makes a choice. "Follow the device" in Account settings removes the choice again (WAS-301).
-  // Central Admin keeps its existing behavior: its stored choice, else light.
+  // Tenant app: a stored light or dark choice wins; without one the panel opens light. "Follow the device" in Account
+  // settings (WAS-301) is a choice of its own, stored as "system": the operating-system preference applies then, and
+  // later system changes follow it until the user picks light or dark. Central Admin: its stored choice, else light.
   var SCOPES = {
     tenant: { storageKey: "Wasla.tenant.theme", followSystem: true },
     admin: { storageKey: "Wasla.theme", followSystem: false }
@@ -24,16 +24,23 @@
   var SCOPE_ATTRIBUTE = "data-wasla-theme-scope";
   var THEME_ATTRIBUTE = "data-bs-theme";
   var DARK_QUERY = "(prefers-color-scheme: dark)";
+  var SYSTEM = "system";
 
   function normalize(value) {
     return value === "dark" || value === "light" ? value : null;
   }
 
-  // systemPrefersDark is true/false, or null when the browser cannot report it.
-  function resolve(explicit, systemPrefersDark, followSystem) {
-    var chosen = normalize(explicit);
+  // A stored preference: "light", "dark" or "system"; anything else is no preference.
+  function normalizePreference(value) {
+    return normalize(value) || (value === SYSTEM ? SYSTEM : null);
+  }
+
+  // preference is the stored value; systemPrefersDark is true/false, or null when the browser cannot report it.
+  // followSystem says whether the app may follow the device at all (Central Admin never does).
+  function resolve(preference, systemPrefersDark, followSystem) {
+    var chosen = normalize(preference);
     if (chosen) return { theme: chosen, source: "explicit" };
-    if (followSystem && systemPrefersDark !== null && systemPrefersDark !== undefined) {
+    if (preference === SYSTEM && followSystem && systemPrefersDark !== null && systemPrefersDark !== undefined) {
       return { theme: systemPrefersDark ? "dark" : "light", source: "system" };
     }
     return { theme: "light", source: "default" };
@@ -41,7 +48,7 @@
 
   function readStored(win, key) {
     try {
-      return normalize(win.localStorage.getItem(key));
+      return normalizePreference(win.localStorage.getItem(key));
     } catch (e) {
       return null;
     }
@@ -113,7 +120,7 @@
 
     if (media) {
       var onSystemChange = function () {
-        if (!explicit) apply();
+        if (explicit === SYSTEM) apply();
       };
       if (typeof media.addEventListener === "function") media.addEventListener("change", onSystemChange);
       else if (typeof media.addListener === "function") media.addListener(onSystemChange);
@@ -136,11 +143,16 @@
       apply();
     }
 
-    // Drops the explicit choice: the app follows the system theme again (Central Admin, which does not follow it,
-    // returns to light). Other open tabs follow through the storage event.
+    // Stores "follow the device": the app follows the system theme from now on, also after reloads. Central Admin,
+    // which never follows it, drops its choice and returns to light. Other open tabs follow through the storage event.
     function followSystem() {
-      explicit = null;
-      removeStored(win, config.storageKey);
+      if (config.followSystem) {
+        explicit = SYSTEM;
+        writeStored(win, config.storageKey, SYSTEM);
+      } else {
+        explicit = null;
+        removeStored(win, config.storageKey);
+      }
       apply();
     }
 
@@ -160,5 +172,5 @@
     };
   }
 
-  return { SCOPES: SCOPES, normalize: normalize, resolve: resolve, start: start };
+  return { SCOPES: SCOPES, SYSTEM: SYSTEM, normalize: normalize, resolve: resolve, start: start };
 });

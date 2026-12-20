@@ -13,15 +13,11 @@ public static class WaslaRequestLocalization
         options.SupportedCultures = supported.ToList();
         options.SupportedUICultures = supported.ToList();
 
-        // Provider priority:
-        // 1) Cookie
-        // 2) Accept-Language
-        // 3) Default fallback
-
+        // The language cookie (a choice made on the page, or carried to the panel by the pilot welcome link), else
+        // Turkish. The browser's language is not used: every page opens in Turkish until the visitor picks another.
         options.RequestCultureProviders = new List<IRequestCultureProvider>
         {
-            new CookieRequestCultureProvider(),
-            new AcceptLanguageHeaderRequestCultureProvider()
+            new CookieRequestCultureProvider()
         };
     }
 }

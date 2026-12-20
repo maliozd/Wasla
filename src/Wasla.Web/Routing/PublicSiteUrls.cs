@@ -58,7 +58,7 @@ public static class PublicSiteUrls
     public const string OrganizationLogoPath = "/images/brand/wasla-app-icon-512.png";
 
     /// <summary>The published contact email address.</summary>
-    public const string ContactEmail = "mehmetaliozdemir@wasla.tr";
+    public const string ContactEmail = "iletisim@wasla.tr";
 
     /// <summary>The published contact phone number, as shown.</summary>
     public const string ContactPhoneDisplay = "+90 544 669 56 91";
