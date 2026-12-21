@@ -67,7 +67,8 @@ internal sealed class WaslaLogo : Control
             foreach (var part in shape.Parts)
             {
                 using var brush = new SolidBrush(part.Fill);
-                g.FillPath(brush, part.Path);
+                using var path = part.CreatePath();
+                g.FillPath(brush, path);
             }
         }
         finally
@@ -93,7 +94,37 @@ internal sealed class WaslaLogo : Control
     private static extern uint GetLayout(IntPtr hdc);
 }
 
-internal sealed record WaslaLogoPart(Color Fill, GraphicsPath Path);
+/// <summary>
+/// One filled path of the logo. It keeps the path's points, not a <see cref="GraphicsPath"/>: GDI+ objects are not
+/// thread-safe, and the embedded logo is shared by the whole process (the native windows, the window icon, tests running
+/// in parallel). Every caller draws with its own path from <see cref="CreatePath"/>, so no mutable GDI+ object is shared
+/// between threads (WAS-176).
+/// </summary>
+internal sealed class WaslaLogoPart
+{
+    private readonly PointF[] _points;
+    private readonly byte[] _types;
+    private readonly FillMode _fillMode;
+
+    public WaslaLogoPart(Color fill, GraphicsPath path)
+    {
+        if (path.PointCount == 0)
+            throw new InvalidDataException("A logo path draws nothing.");
+        Fill = fill;
+        _points = path.PathPoints;
+        _types = path.PathTypes;
+        _fillMode = path.FillMode;
+        Bounds = path.GetBounds();
+    }
+
+    public Color Fill { get; }
+
+    /// <summary>The path's bounds as <see cref="GraphicsPath.GetBounds()"/> gives them (Bézier control points included).</summary>
+    public RectangleF Bounds { get; }
+
+    /// <summary>A new path with this part's geometry, owned by the caller, who disposes it.</summary>
+    public GraphicsPath CreatePath() => new(_points, _types, _fillMode);
+}
 
 /// <summary>
 /// Reads the embedded logo SVG. It supports exactly what the canonical file uses — a <c>viewBox</c>, group
@@ -153,9 +184,8 @@ internal sealed partial class WaslaLogoShape
                 }
             }
 
-            parts.Add(new WaslaLogoPart(
-                fill ?? Color.Black,
-                Path((string?)path.Attribute("d") ?? throw new InvalidDataException("A logo path has no data."), offset)));
+            using var geometry = Path((string?)path.Attribute("d") ?? throw new InvalidDataException("A logo path has no data."), offset);
+            parts.Add(new WaslaLogoPart(fill ?? Color.Black, geometry));
         }
 
         if (parts.Count == 0)
