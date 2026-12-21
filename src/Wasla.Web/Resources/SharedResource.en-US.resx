@@ -916,7 +916,7 @@
     <value>Platform</value>
   </data>
   <data name="PlatformConnections.StoreId" xml:space="preserve">
-    <value>Store Id</value>
+    <value>Store ID</value>
   </data>
   <data name="PlatformConnections.ApiKey" xml:space="preserve">
     <value>API Key</value>

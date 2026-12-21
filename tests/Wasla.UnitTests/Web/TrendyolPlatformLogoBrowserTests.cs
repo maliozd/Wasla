@@ -12,7 +12,8 @@ namespace Wasla.UnitTests.Web;
 /// <see cref="TenantVisualWebHost"/>. Trendyol Go by Uber Eats (the owner's files of 2026-12-21): its square logo, 48 px,
 /// where the logo area has room (Platform connections), and elsewhere its horizontal logo in a badge of the logo's own
 /// green, 3 px above and below it, 4 px beside it and 6 px corners, keeping its proportions: 26 px high, and on the Live
-/// Screen 32 px where the card's head (from 768 px; 28 px below) or the List row (from 992 px) keeps its height. Yemeksepeti's logo stands with no ground,
+/// Screen 32 px where the card's head (from 768 px; 28 px below) or the List row (from 992 px) keeps its height, and
+/// 32 px in the Orders table from 1200 px, the Dashboard's platform summary and Reports' share rows below 768 px. Yemeksepeti's logo stands with no ground,
 /// edge or padding, and its red keeps at least 3:1 on the surface behind it. A badge's accessible name is the platform's
 /// full name. With <c>WASLA_TEST_SCREENSHOTS</c> set to a folder the screens are saved as PNG.
 /// </summary>
@@ -86,7 +87,9 @@ public sealed class TrendyolPlatformLogoBrowserTests
                     trendyol: [...document.querySelectorAll('.platform-badge--trendyol')].filter(b => b.checkVisibility()).map(b => {
                       const i = b.querySelector('img'), s = getComputedStyle(b), r = b.getBoundingClientRect(), m = i.getBoundingClientRect();
                       return { square: b.classList.contains('platform-badge--square'),
-                               where: b.closest('.wasla-live-card__head') ? 'head' : b.closest('.wasla-live-screen-host--list .wasla-live-screen-card') ? 'list' : 'other', file: new URL(i.src).pathname, ground: s.backgroundColor,
+                               where: b.closest('.wasla-live-card__head') ? 'head' : b.closest('.wasla-live-screen-host--list .wasla-live-screen-card') ? 'list'
+                                 : b.closest('.wasla-orders-row__platform') ? 'orders' : b.closest('.wasla-dash-platform-item__header') ? 'summary'
+                                 : b.closest('.rpt-share-row') ? 'share' : 'other', file: new URL(i.src).pathname, ground: s.backgroundColor,
                                edge: s.borderTopWidth, padding: s.paddingTop + ' ' + s.paddingLeft, radius: s.borderTopLeftRadius,
                                height: r.height, logoHeight: m.height, sideRoom: (r.width - m.width) / 2, ratio: m.width / m.height,
                                role: b.getAttribute('role'), name: b.getAttribute('aria-label') };
@@ -130,6 +133,9 @@ public sealed class TrendyolPlatformLogoBrowserTests
                     {
                         "head" => width >= 768 ? 32 : 28,
                         "list" => width >= 992 ? 32 : 26,
+                        "orders" => width >= 1200 ? 32 : 26,
+                        "summary" => 32,
+                        "share" => width < 768 ? 32 : 26,
                         _ => 26
                     };
                     Assert.True(Math.Abs(badge.GetProperty("height").GetDouble() - height) <= 0.5 && badge.GetProperty("padding").GetString() == "3px 4px", what);

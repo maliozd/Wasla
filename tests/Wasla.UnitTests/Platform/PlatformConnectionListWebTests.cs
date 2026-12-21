@@ -204,6 +204,15 @@ public sealed class PlatformConnectionListWebTests : IAsyncLifetime
         foreach (var retired in new[] { "Supplier Id", "Executor email", "Executor Email", "x-executor-user" })
             Assert.DoesNotContain(retired, platforms, StringComparison.OrdinalIgnoreCase);
         Assert.Contains(Encoded(culture, "PlatformConnections.Connect"), platforms);
+        // Each platform's action leads where its first step says: the Platform connections list.
+        var trendyol = Between(html, "id=\"help-trendyol\"", "</article>");
+        var yemeksepeti = Between(html, "id=\"help-yemeksepeti\"", "</article>");
+        foreach (var topic in new[] { trendyol, yemeksepeti })
+        {
+            Assert.Contains("href=\"/platform-connections\"", topic);
+            Assert.Contains(Encoded(culture, "Help.Action.OpenPlatformConnections"), topic);
+            Assert.DoesNotContain("/platform-connections/create", topic);
+        }
         Assert.DoesNotContain(Encoded(culture, "PlatformConnections.Create") + "&quot;", platforms);
         // The steps name the fields as the form labels them.
         var text = WebUtility.HtmlDecode(platforms);
