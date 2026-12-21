@@ -916,7 +916,7 @@
     <value>Platform</value>
   </data>
   <data name="PlatformConnections.StoreId" xml:space="preserve">
-    <value>Mağaza Kodu</value>
+    <value>Mağaza kodu</value>
   </data>
   <data name="PlatformConnections.ApiKey" xml:space="preserve">
     <value>API anahtarı</value>

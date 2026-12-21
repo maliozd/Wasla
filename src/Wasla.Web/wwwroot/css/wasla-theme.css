@@ -2667,6 +2667,26 @@ body.wasla-tenant.wasla-app .table thead th {
   }
 }
 
+/* The same where a table row or a card keeps its height with it (measured 2026-12-22): the Orders table from 1200 px,
+   the Dashboard's platform summary, and Reports' share rows below 768 px. The Orders cards (below 1200 px), the
+   Dashboard's latest orders, Reports' platform table and charts, and the share rows from 768 px grow with any extra
+   height, so they keep 26 px. */
+.wasla-dash-platform-item__header {
+  --wasla-trendyol-badge-height: 32px;
+}
+
+@media (min-width: 1200px) {
+  .wasla-orders-page .wasla-orders-row__platform {
+    --wasla-trendyol-badge-height: 32px;
+  }
+}
+
+@media (max-width: 767.98px) {
+  .rpt-share-row {
+    --wasla-trendyol-badge-height: 32px;
+  }
+}
+
 /* The square logo, where the logo area is at least 40 × 40 px (ViewData "PlatformBadgeSquare" in _PlatformBadge): 48 px
    with 8 px corners; its own green fills it. */
 .platform-badge.platform-badge--trendyol.platform-badge--wordmark.platform-badge--square:not(.platform-badge--icon-missing) {
