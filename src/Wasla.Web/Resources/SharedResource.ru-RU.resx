@@ -205,7 +205,7 @@
     <value>Живой экран</value>
   </data>
   <data name="Layout.PlatformConnections" xml:space="preserve">
-    <value>Соединения платформы</value>
+    <value>Подключения к платформам</value>
   </data>
   <data name="Layout.Branches" xml:space="preserve">
     <value>Сведения о филиале</value>
@@ -907,7 +907,7 @@
     <value>Просмотр в реальном времени по умолчанию</value>
   </data>
   <data name="PlatformConnections.Title" xml:space="preserve">
-    <value>Соединения платформы</value>
+    <value>Подключения к платформам</value>
   </data>
   <data name="PlatformConnections.Create" xml:space="preserve">
     <value>Новое соединение</value>
@@ -3989,17 +3989,23 @@
   <data name="Help.Group.Support" xml:space="preserve"><value>Устранение неполадок и поддержка</value></data>
   <data name="Help.Trendyol.Title" xml:space="preserve"><value>Подключение Trendyol GO</value></data>
   <data name="Help.Trendyol.Intro" xml:space="preserve"><value>Прежде чем начать, получите ID магазина и данные API (ключ и секрет) в панели продавца Trendyol GO.</value></data>
-  <data name="Help.Trendyol.Step1" xml:space="preserve"><value>На странице подключений к платформам нажмите «{0}» и выберите платформу Trendyol GO.</value></data>
+  <data name="Help.Trendyol.Step1" xml:space="preserve"><value>На странице подключений к платформам нажмите «{0}» в строке Trendyol GO.</value></data>
   <data name="Help.Trendyol.Step2" xml:space="preserve"><value>Введите идентификатор магазина, ключ API и секрет API. Если номер контрагента не указан, используется идентификатор магазина.</value></data>
   <data name="Help.Trendyol.Step3" xml:space="preserve"><value>Укажите адрес в поле «Эл. почта исполнителя»: Trendyol GO записывает его для каждого действия. Оставьте подключение активным и сохраните.</value></data>
   <data name="Help.Yemeksepeti.Title" xml:space="preserve"><value>Подключение Yemeksepeti</value></data>
   <data name="Help.Yemeksepeti.Intro" xml:space="preserve"><value>Прежде чем начать, получите данные партнёрской интеграции Yemeksepeti: ID сети, ID филиала, client ID и client secret.</value></data>
-  <data name="Help.Yemeksepeti.Step1" xml:space="preserve"><value>На странице подключений к платформам нажмите «{0}» и выберите платформу Yemeksepeti.</value></data>
+  <data name="Help.Yemeksepeti.Step1" xml:space="preserve"><value>На странице подключений к платформам нажмите «{0}» в строке Yemeksepeti.</value></data>
   <data name="Help.Yemeksepeti.Step2" xml:space="preserve"><value>В поле идентификатора магазина введите Remote ID, который Wasla передала Yemeksepeti. Номер контрагента для Yemeksepeti не используется.</value></data>
   <data name="Help.Yemeksepeti.Step3" xml:space="preserve"><value>Введите client ID в поле ключа API, а client secret — в поле секрета API, затем сохраните.</value></data>
   <data name="Help.PlatformManage.Title" xml:space="preserve"><value>Проверка подключений и управление ими</value></data>
-  <data name="Help.PlatformManage.Body" xml:space="preserve"><value>В таблице подключений к платформам виден статус каждого подключения. Переключателем подключение включается и отключается, а при редактировании обновляются данные магазина и API. Для каждой платформы можно добавить только одно подключение.</value></data>
-  <data name="Help.PlatformManage.Check" xml:space="preserve"><value>Чтобы проверить подключение, посмотрите столбец «{0}»: время обновляется при синхронизации новых заказов. Если видите счётчик ошибок или предупреждение о временной паузе, проверьте данные API.</value></data>
+  <data name="Help.PlatformManage.Body" xml:space="preserve"><value>На странице подключений к платформам статус каждого подключения показывает значок. Для каждой платформы можно добавить только одно подключение.</value></data>
+  <data name="Help.PlatformManage.Check" xml:space="preserve"><value>Время под значком — это последняя попытка для статуса «{0}» и последняя успешная синхронизация для статусов «{1}» и «{2}». Подключение работает, если после обновления страницы это время меняется на более позднее.</value></data>
+  <data name="Help.PlatformManage.Ready" xml:space="preserve"><value>{0}: подключение включено, последняя синхронизация прошла успешно.</value></data>
+  <data name="Help.PlatformManage.Error" xml:space="preserve"><value>{0}: последние попытки не удались. Нажмите «{1}» и проверьте данные магазина и API.</value></data>
+  <data name="Help.PlatformManage.Paused" xml:space="preserve"><value>{0}: приём заказов выключен; Wasla не получает заказы с этой платформы.</value></data>
+  <data name="Help.PlatformManage.AwaitingFirstSync" xml:space="preserve"><value>{0}: подключение сохранено, первая синхронизация ещё не выполнялась. Время в этом статусе не показывается.</value></data>
+  <data name="Help.PlatformManage.Edit" xml:space="preserve"><value>Откройте страницу изменения кнопкой «{0}». Переключатель «{1}» на ней включает и выключает приём заказов; там же обновляются данные магазина и API.</value></data>
+  <data name="Help.PlatformManage.Remove" xml:space="preserve"><value>Кнопка «{0}» на той же странице удаляет подключение и его сохранённые данные после вашего подтверждения. Ранее полученные заказы остаются в Wasla.</value></data>
   <data name="Help.PrintBridge.Title" xml:space="preserve"><value>Установка и подключение Print Bridge</value></data>
   <data name="Help.PrintBridge.Intro" xml:space="preserve"><value>Wasla Print Bridge — приложение Windows, которое отправляет чеки на принтер. Установите его на компьютер, к которому подключён принтер.</value></data>
   <data name="Help.PrintBridge.Step1" xml:space="preserve"><value>На компьютере с Windows, к которому подключён принтер чеков, откройте страницу настройки Print Bridge и скачайте программу установки Print Bridge.</value></data>
@@ -4735,6 +4741,36 @@
   <data name="PlatformConnections.AlreadyRemoved" xml:space="preserve">
     <value>Этого соединения с платформой больше нет. Ничего не изменено.</value>
   </data>
+  <data name="PlatformConnections.ListIntro" xml:space="preserve"><value>Платформы, с которых вы принимаете заказы. К каждой платформе подключается один магазин вашего ресторана.</value></data>
+  <data name="PlatformConnections.ConnectedGroup" xml:space="preserve"><value>Подключённые платформы</value></data>
+  <data name="PlatformConnections.ConnectableGroup" xml:space="preserve"><value>Платформы, которые можно подключить</value></data>
+  <data name="PlatformConnections.ConnectableEmptyHint" xml:space="preserve"><value>Пока ни одна платформа не подключена. Подключите платформу, с которой хотите принимать заказы.</value></data>
+  <data name="PlatformConnections.NotConnected" xml:space="preserve"><value>Пока не подключена.</value></data>
+  <data name="PlatformConnections.Connect" xml:space="preserve"><value>Подключить</value></data>
+  <data name="PlatformConnections.SecurityNote" xml:space="preserve"><value>Данные учётной записи хранятся в зашифрованном виде и здесь не показываются. Если удалить подключение, прежние заказы останутся в Wasla.</value></data>
+  <data name="PlatformConnections.Status.Ready" xml:space="preserve"><value>Готово</value></data>
+  <data name="PlatformConnections.Status.Error" xml:space="preserve"><value>Ошибка</value></data>
+  <data name="PlatformConnections.Status.Paused" xml:space="preserve"><value>Приостановлено</value></data>
+  <data name="PlatformConnections.Status.AwaitingFirstSync" xml:space="preserve"><value>Ожидает первой синхронизации</value></data>
+  <data name="PlatformConnections.Sentence.Ready" xml:space="preserve"><value>Заказы поступают из этого магазина: {0}</value></data>
+  <data name="PlatformConnections.Sentence.Error" xml:space="preserve"><value>Последние попытки не удались.</value></data>
+  <data name="PlatformConnections.NextStep.Error" xml:space="preserve"><value>Проверьте данные подключения.</value></data>
+  <data name="PlatformConnections.Sentence.Paused" xml:space="preserve"><value>Wasla не получает заказы с этой платформы.</value></data>
+  <data name="PlatformConnections.Sentence.AwaitingFirstSync" xml:space="preserve"><value>Подключение сохранено; первая синхронизация ещё не выполнялась.</value></data>
+  <data name="PlatformConnections.Time.LastSync" xml:space="preserve"><value>Последняя синхронизация</value></data>
+  <data name="PlatformConnections.Time.LastAttempt" xml:space="preserve"><value>Последняя попытка</value></data>
+  <data name="PlatformConnections.FixDetails" xml:space="preserve"><value>Исправить данные</value></data>
+  <data name="PlatformConnections.EditTitle" xml:space="preserve"><value>Подключение {0}</value></data>
+  <data name="PlatformConnections.EditIntro" xml:space="preserve"><value>Здесь можно управлять данными учётной записи и приёмом заказов. Второй магазин к той же платформе не добавляется; магазин меняется в этом подключении.</value></data>
+  <data name="PlatformConnections.OrderIntakeGroup" xml:space="preserve"><value>Приём заказов</value></data>
+  <data name="PlatformConnections.OrderIntakeTitle" xml:space="preserve"><value>Принимать заказы с этой платформы</value></data>
+  <data name="PlatformConnections.OrderIntakeDescription" xml:space="preserve"><value>Когда приём выключен, Wasla не получает заказы с этой платформы. Подключение и сохранённые данные не удаляются.</value></data>
+  <data name="PlatformConnections.AccountGroup" xml:space="preserve"><value>Данные учётной записи</value></data>
+  <data name="PlatformConnections.AccountGroupDescription" xml:space="preserve"><value>Сохранённые данные API никогда не показываются. Оставьте пустым поле, которое не хотите менять.</value></data>
+  <data name="PlatformConnections.SaveChanges" xml:space="preserve"><value>Сохранить изменения</value></data>
+  <data name="PlatformConnections.RemoveGroup" xml:space="preserve"><value>Удаление подключения</value></data>
+  <data name="PlatformConnections.RemoveRowTitle" xml:space="preserve"><value>Удалить это подключение</value></data>
+  <data name="PlatformConnections.RemoveRowBody" xml:space="preserve"><value>Wasla больше не будет получать заказы этого магазина. Полученные заказы останутся в Wasla; эту платформу можно подключить снова позже.</value></data>
   <data name="Orders.LiveScreen.BoardItemsHidden" xml:space="preserve">
     <value>+{0} ещё</value>
   </data>

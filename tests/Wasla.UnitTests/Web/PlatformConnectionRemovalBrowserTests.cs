@@ -9,10 +9,10 @@ namespace Wasla.UnitTests.Web;
 
 /// <summary>
 /// GitHub #72 in a real headless Chromium browser against <see cref="TenantVisualWebHost"/> (real controllers, views,
-/// stylesheets and scripts over seeded SQLite databases with fake data). Every Platform Connections row (active, circuit
-/// open and inactive) has Remove beside Edit with the same height and centre, readable in both themes. Remove opens a
-/// confirmation naming the provider and Store ID; Cancel closes it, gives focus back to Remove and changes nothing; the
-/// dialog's Remove removes only that connection and the list says so. Checked in Turkish, English, Arabic (right to left)
+/// stylesheets and scripts over seeded SQLite databases with fake data). Since WAS-321 Remove is on the connection's edit
+/// page (here the circuit-open Trendyol connection), on screen and readable in both themes. Remove opens a confirmation
+/// naming the provider and Store ID; Cancel closes it, gives focus back to Remove and changes nothing; the dialog's Remove
+/// removes only that connection and the list says so. Checked in Turkish, English, Arabic (right to left)
 /// and Russian, in light and dark mode, at desktop and phone widths. Skips only when no Chromium browser is installed or
 /// Bootstrap cannot be loaded from its CDN.
 /// </summary>
@@ -39,52 +39,39 @@ public sealed class PlatformConnectionRemovalBrowserTests
 
     [Theory]
     [MemberData(nameof(Layouts))]
-    public async Task RemoveSitsBesideEdit_AsksFirst_CancelChangesNothing_AndConfirmRemovesOnlyThatConnection(
+    public async Task RemoveIsOnTheEditPage_AsksFirst_CancelChangesNothing_AndConfirmRemovesOnlyThatConnection(
         string culture, string direction, string theme, int width)
     {
         var ct = TestContext.Current.CancellationToken;
         var label = $"{culture} {theme} {width}px";
         // The standard seed has an active Yemeksepeti and a circuit-open Trendyol connection.
         await using var host = await TenantVisualWebHost.StartAsync();
-        await using var browser = await OpenAsync(host, culture, width, theme, ct);
         var trendyol = (await ConnectionsAsync(host, ct)).Single(c => c.Platform == FoodPlatform.TrendyolYemek).Id;
+        await using var browser = await OpenAsync(host, culture, width, theme, ct, $"/platform-connections/{trendyol}/edit");
 
-        var rows = await browser.EvaluateAsync<JsonElement>($$"""
+        var page = await browser.EvaluateAsync<JsonElement>($$"""
             (() => {
               {{TenantDarkModeBrowserTests.Library}}
               const width = document.documentElement.clientWidth;
+              const remove = document.querySelector('[data-connection-remove]');
+              const r = remove.getBoundingClientRect();
               return {
                 dir: document.documentElement.getAttribute('dir') || 'ltr',
                 overflow: document.documentElement.scrollWidth > width,
-                rows: [...document.querySelectorAll('.wasla-connections tbody tr')].map(tr => {
-                  const edit = tr.querySelector('a[href$="/edit"]'), remove = tr.querySelector('[data-connection-remove]');
-                  const e = edit.getBoundingClientRect(), r = remove.getBoundingClientRect();
-                  return {
-                    heights: Math.abs(e.height - r.height), centres: Math.abs((e.top + e.height / 2) - (r.top + r.height / 2)),
-                    removeAfterEdit: r.left >= e.right - 1, removeBeforeEdit: r.right <= e.left + 1,
-                    onScreen: e.left >= 0 && r.left >= 0 && e.right <= width && r.right <= width,
-                    contrast: ratio(parse(getComputedStyle(remove).color), behind(remove)),
-                    text: remove.textContent.trim()
-                  };
-                }),
+                onScreen: r.left >= 0 && r.right <= width && r.width > 0,
+                contrast: ratio(parse(getComputedStyle(remove).color), behind(remove)),
+                text: remove.textContent.trim(),
                 stored: document.documentElement.outerHTML.includes('APIKEY-SECRET-0c9d') || document.documentElement.outerHTML.includes('APISECRET-SECRET-8e7f')
               };
             })()
             """, ct);
 
-        Assert.Equal(direction, rows.GetProperty("dir").GetString());
-        Assert.False(rows.GetProperty("overflow").GetBoolean(), $"{label}: the page scrolls sideways.");
-        Assert.False(rows.GetProperty("stored").GetBoolean(), $"{label}: a stored credential is in the document.");
-        Assert.Equal(2, rows.GetProperty("rows").GetArrayLength());
-        foreach (var row in rows.GetProperty("rows").EnumerateArray())
-        {
-            Assert.True(row.GetProperty("heights").GetDouble() <= 0.5 && row.GetProperty("centres").GetDouble() <= 1, $"{label}: Edit and Remove are not aligned.");
-            // Remove follows Edit in the reading direction.
-            Assert.True(row.GetProperty(direction == "rtl" ? "removeBeforeEdit" : "removeAfterEdit").GetBoolean(), $"{label}: Remove is not after Edit.");
-            Assert.True(row.GetProperty("onScreen").GetBoolean(), $"{label}: a row action is off screen.");
-            Assert.True(row.GetProperty("contrast").GetDouble() >= 4.5, $"{label}: Remove text contrast {row.GetProperty("contrast").GetDouble():0.00}.");
-            Assert.Equal(Resource(culture, "PlatformConnections.Remove"), row.GetProperty("text").GetString());
-        }
+        Assert.Equal(direction, page.GetProperty("dir").GetString());
+        Assert.False(page.GetProperty("overflow").GetBoolean(), $"{label}: the page scrolls sideways.");
+        Assert.False(page.GetProperty("stored").GetBoolean(), $"{label}: a stored credential is in the document.");
+        Assert.True(page.GetProperty("onScreen").GetBoolean(), $"{label}: Remove is off screen.");
+        Assert.True(page.GetProperty("contrast").GetDouble() >= 4.5, $"{label}: Remove text contrast {page.GetProperty("contrast").GetDouble():0.00}.");
+        Assert.Equal(Resource(culture, "PlatformConnections.Remove"), page.GetProperty("text").GetString());
 
         // Cancel: the dialog names the connection, closes, gives focus back to Remove and changes nothing.
         var remove = $"[data-connection-remove=\"{trendyol}\"]";
@@ -92,7 +79,8 @@ public sealed class PlatformConnectionRemovalBrowserTests
         await ClickAsync(browser, remove, ct);
         Assert.True(await browser.WaitForAsync("window.__shown === 1", Wait, ct), $"{label}: Remove did not open the confirmation.");
         var text = await browser.EvaluateAsync<string>($"document.querySelector('{dialog} .modal-body').innerText", ct);
-        Assert.Contains("TrendyolYemek", text);
+        Assert.Contains("Trendyol GO", text);
+        Assert.DoesNotContain("TrendyolYemek", text);
         Assert.Contains("TY-2002", text);
         Assert.Contains(Resource(culture, "PlatformConnections.RemoveConfirmStopsSync"), text);
         Assert.True(await browser.EvaluateAsync<bool>($"document.querySelector('{dialog}').contains(document.activeElement)", ct), $"{label}: focus is not in the dialog.");
@@ -118,8 +106,8 @@ public sealed class PlatformConnectionRemovalBrowserTests
         Assert.True(await WaitAcrossNavigationAsync(browser,
                 $"!window.__leaving && document.readyState === 'complete' && document.body.innerText.includes({JsonSerializer.Serialize(removed)})", ct),
             $"{label}: the list did not confirm the removal. {host.ServerErrors}");
-        Assert.Equal(1, await browser.EvaluateAsync<int>("document.querySelectorAll('.wasla-connections tbody tr').length", ct));
-        Assert.False(await browser.EvaluateAsync<bool>("document.querySelector('.wasla-connections tbody').innerText.includes('TY-2002')", ct));
+        Assert.Equal(1, await browser.EvaluateAsync<int>("document.querySelectorAll('.wasla-pc-list [data-connection-id]').length", ct));
+        Assert.False(await browser.EvaluateAsync<bool>("document.querySelector('.wasla-connections').innerText.includes('TY-2002')", ct));
         Assert.Equal([FoodPlatform.Yemeksepeti], (await ConnectionsAsync(host, ct)).Select(c => c.Platform));
         Assert.Null(host.ServerErrors);
     }
@@ -179,7 +167,7 @@ public sealed class PlatformConnectionRemovalBrowserTests
         return false;
     }
 
-    private static async Task<HeadlessChromium> OpenAsync(TenantVisualWebHost host, string culture, int width, string theme, CancellationToken ct)
+    private static async Task<HeadlessChromium> OpenAsync(TenantVisualWebHost host, string culture, int width, string theme, CancellationToken ct, string path)
     {
         var browser = await host.BrowserAsync(culture, width, 860, mobile: width < 992, ct);
         if (browser is null)
@@ -193,11 +181,11 @@ public sealed class PlatformConnectionRemovalBrowserTests
             await started.AddScriptBeforePageScriptsAsync(Instrumentation, ct);
             try
             {
-                await started.NavigateAsync(new Uri(host.BaseAddress, "/platform-connections"), ct);
+                await started.NavigateAsync(new Uri(host.BaseAddress, path), ct);
             }
             catch (TimeoutException)
             {
-                await started.NavigateAsync(new Uri(host.BaseAddress, "/platform-connections"), ct);
+                await started.NavigateAsync(new Uri(host.BaseAddress, path), ct);
             }
 
             if (!await started.WaitForAsync("getComputedStyle(document.documentElement).getPropertyValue('--bs-blue').trim() !== ''", Wait, ct))

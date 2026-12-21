@@ -416,7 +416,7 @@ public sealed partial class GuidedSetupWebTests
         var panel = Read("src", "Wasla.Web", "Areas", "Tenant", "Views", "Shared", "_GuidedSetupSectionPanel.cshtml");
 
         // The panel is the only guidance, and only while it is the user's current section; otherwise nothing.
-        Assert.Matches(new Regex(@"@if \(Model\.GuidedSetup is not null\)\s*\{\s*@await Html\.PartialAsync\(""_GuidedSetupSectionPanel"", Model\.GuidedSetup\)\s*\}\s*<section", RegexOptions.Singleline), platforms);
+        Assert.Matches(new Regex(@"@if \(Model\.GuidedSetup is not null\)\s*\{\s*@await Html\.PartialAsync\(""_GuidedSetupSectionPanel"", Model\.GuidedSetup\)\s*\}\s*<div data-tour=""platform-list"">", RegexOptions.Singleline), platforms);
         AssertNoLegacyTour(platforms, "Platform Connections");
         AssertNoLegacyTour(printBridge, "Print Bridge setup");
         Assert.Contains("_GuidedSetupSectionPanel", printBridge, StringComparison.Ordinal);

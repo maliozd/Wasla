@@ -907,7 +907,7 @@
     <value>Canlı varsayılan görünüm</value>
   </data>
   <data name="PlatformConnections.Title" xml:space="preserve">
-    <value>Platform Bağlantıları</value>
+    <value>Platform bağlantıları</value>
   </data>
   <data name="PlatformConnections.Create" xml:space="preserve">
     <value>Yeni Bağlantı</value>
@@ -3563,17 +3563,23 @@
   <data name="Help.Group.Support" xml:space="preserve"><value>Sorun giderme ve destek</value></data>
   <data name="Help.Trendyol.Title" xml:space="preserve"><value>Trendyol GO'yu bağlama</value></data>
   <data name="Help.Trendyol.Intro" xml:space="preserve"><value>Başlamadan önce Trendyol GO satıcı panelinizden mağaza kimliğinizi ve API bilgilerinizi (API anahtarı ve gizli anahtar) alın.</value></data>
-  <data name="Help.Trendyol.Step1" xml:space="preserve"><value>Platform Bağlantıları sayfasında "{0}" düğmesine basın ve platform olarak Trendyol GO'yu seçin.</value></data>
+  <data name="Help.Trendyol.Step1" xml:space="preserve"><value>Platform bağlantıları sayfasında Trendyol GO satırındaki "{0}" düğmesine basın.</value></data>
   <data name="Help.Trendyol.Step2" xml:space="preserve"><value>Mağaza kodunu, API anahtarını ve API gizli anahtarını girin. Cari numarası boş bırakılırsa mağaza kodu kullanılır.</value></data>
   <data name="Help.Trendyol.Step3" xml:space="preserve"><value>İşlemi yapan kişinin e-postasını girin; Trendyol GO bu adresi her işlemde kaydeder. Bağlantıyı etkin bırakın ve kaydedin.</value></data>
   <data name="Help.Yemeksepeti.Title" xml:space="preserve"><value>Yemeksepeti'ni bağlama</value></data>
   <data name="Help.Yemeksepeti.Intro" xml:space="preserve"><value>Başlamadan önce Yemeksepeti iş ortağı entegrasyon bilgilerinizi alın: zincir kimliği (chain id), şube kimliği (vendor id), istemci kimliği (client id) ve istemci gizli anahtarı (client secret).</value></data>
-  <data name="Help.Yemeksepeti.Step1" xml:space="preserve"><value>Platform Bağlantıları sayfasında "{0}" düğmesine basın ve platform olarak Yemeksepeti'ni seçin.</value></data>
+  <data name="Help.Yemeksepeti.Step1" xml:space="preserve"><value>Platform bağlantıları sayfasında Yemeksepeti satırındaki "{0}" düğmesine basın.</value></data>
   <data name="Help.Yemeksepeti.Step2" xml:space="preserve"><value>Mağaza kodu alanına, Wasla'nın Yemeksepeti'ne bildirdiği Remote ID'yi girin. Cari numarası Yemeksepeti için kullanılmaz.</value></data>
   <data name="Help.Yemeksepeti.Step3" xml:space="preserve"><value>İstemci kimliğini API anahtarı alanına, istemci gizli anahtarını API gizli anahtarı alanına girin ve kaydedin.</value></data>
   <data name="Help.PlatformManage.Title" xml:space="preserve"><value>Bağlantıları test etme ve yönetme</value></data>
-  <data name="Help.PlatformManage.Body" xml:space="preserve"><value>Platform Bağlantıları tablosunda her bağlantının durumunu görebilirsiniz. Anahtarla bağlantıyı etkinleştirip kapatabilir, düzenleme ile mağaza ve API bilgilerini güncelleyebilirsiniz. Her platform için yalnızca bir bağlantı eklenebilir.</value></data>
-  <data name="Help.PlatformManage.Check" xml:space="preserve"><value>Bağlantıyı test etmek için "{0}" sütununa bakın: yeni siparişler eşitlendikçe bu zaman güncellenir. Hata sayısı veya geçici durdurma uyarısı görürseniz API bilgilerinizi kontrol edin.</value></data>
+  <data name="Help.PlatformManage.Body" xml:space="preserve"><value>Platform bağlantıları sayfasında her bağlantının durumunu bir rozet gösterir. Her platform için yalnızca bir bağlantı eklenebilir.</value></data>
+  <data name="Help.PlatformManage.Check" xml:space="preserve"><value>Rozetin altındaki saat, "{0}" durumunda son denemenin, "{1}" ve "{2}" durumlarında son başarılı eşitlemenin saatidir. Bağlantının çalıştığını, sayfayı yenilediğinizde bu saatin ilerlemesinden anlarsınız.</value></data>
+  <data name="Help.PlatformManage.Ready" xml:space="preserve"><value>{0}: bağlantı açık ve son eşitleme başarılı.</value></data>
+  <data name="Help.PlatformManage.Error" xml:space="preserve"><value>{0}: son denemeler başarısız oldu. "{1}" düğmesine basıp mağaza ve API bilgilerinizi kontrol edin.</value></data>
+  <data name="Help.PlatformManage.Paused" xml:space="preserve"><value>{0}: sipariş alma kapalı; Wasla bu platformdan sipariş çekmez.</value></data>
+  <data name="Help.PlatformManage.AwaitingFirstSync" xml:space="preserve"><value>{0}: bağlantı kaydedildi, ilk eşitleme henüz yapılmadı. Bu durumda saat görünmez.</value></data>
+  <data name="Help.PlatformManage.Edit" xml:space="preserve"><value>Düzenleme ekranını "{0}" düğmesiyle açın. Oradaki "{1}" anahtarı sipariş almayı açar veya kapatır; mağaza ve API bilgilerini de aynı ekrandan güncellersiniz.</value></data>
+  <data name="Help.PlatformManage.Remove" xml:space="preserve"><value>Aynı ekrandaki "{0}" düğmesi, onayınızdan sonra bağlantıyı ve kayıtlı bilgilerini siler. Daha önce alınan siparişler Wasla'da kalır.</value></data>
   <data name="Help.PrintBridge.Title" xml:space="preserve"><value>Print Bridge'i kurma ve bağlama</value></data>
   <data name="Help.PrintBridge.Intro" xml:space="preserve"><value>Wasla Print Bridge, fişleri yazıcınıza gönderen Windows uygulamasıdır. Kurulumu yazıcının bağlı olduğu bilgisayarda yapın.</value></data>
   <data name="Help.PrintBridge.Step1" xml:space="preserve"><value>Fiş yazıcınızın bağlı olduğu Windows bilgisayarında Print Bridge kurulum sayfasını açın ve Print Bridge kurulumunu indirin.</value></data>
@@ -4309,6 +4315,36 @@
   <data name="PlatformConnections.AlreadyRemoved" xml:space="preserve">
     <value>Bu platform bağlantısı artık yok. Hiçbir şey değiştirilmedi.</value>
   </data>
+  <data name="PlatformConnections.ListIntro" xml:space="preserve"><value>Sipariş aldığınız platformlar. Her platforma restoranınızın tek mağazası bağlanır.</value></data>
+  <data name="PlatformConnections.ConnectedGroup" xml:space="preserve"><value>Bağlı platformlar</value></data>
+  <data name="PlatformConnections.ConnectableGroup" xml:space="preserve"><value>Bağlanabilecek platformlar</value></data>
+  <data name="PlatformConnections.ConnectableEmptyHint" xml:space="preserve"><value>Henüz bağlı platform yok. Siparişlerini almak istediğiniz platformu bağlayın.</value></data>
+  <data name="PlatformConnections.NotConnected" xml:space="preserve"><value>Henüz bağlı değil.</value></data>
+  <data name="PlatformConnections.Connect" xml:space="preserve"><value>Bağlan</value></data>
+  <data name="PlatformConnections.SecurityNote" xml:space="preserve"><value>Hesap bilgileri şifreli saklanır ve burada gösterilmez. Bir bağlantıyı kaldırdığınızda önceki siparişler Wasla'da kalır.</value></data>
+  <data name="PlatformConnections.Status.Ready" xml:space="preserve"><value>Hazır</value></data>
+  <data name="PlatformConnections.Status.Error" xml:space="preserve"><value>Hata</value></data>
+  <data name="PlatformConnections.Status.Paused" xml:space="preserve"><value>Duraklatıldı</value></data>
+  <data name="PlatformConnections.Status.AwaitingFirstSync" xml:space="preserve"><value>İlk eşitleme bekleniyor</value></data>
+  <data name="PlatformConnections.Sentence.Ready" xml:space="preserve"><value>Siparişler bu mağazadan geliyor: {0}</value></data>
+  <data name="PlatformConnections.Sentence.Error" xml:space="preserve"><value>Son denemeler başarısız oldu.</value></data>
+  <data name="PlatformConnections.NextStep.Error" xml:space="preserve"><value>Bağlantı bilgilerini kontrol edin.</value></data>
+  <data name="PlatformConnections.Sentence.Paused" xml:space="preserve"><value>Wasla bu platformdan sipariş çekmiyor.</value></data>
+  <data name="PlatformConnections.Sentence.AwaitingFirstSync" xml:space="preserve"><value>Bağlantı kaydedildi; ilk eşitleme henüz yapılmadı.</value></data>
+  <data name="PlatformConnections.Time.LastSync" xml:space="preserve"><value>Son eşitleme</value></data>
+  <data name="PlatformConnections.Time.LastAttempt" xml:space="preserve"><value>Son deneme</value></data>
+  <data name="PlatformConnections.FixDetails" xml:space="preserve"><value>Bilgileri düzelt</value></data>
+  <data name="PlatformConnections.EditTitle" xml:space="preserve"><value>{0} bağlantısı</value></data>
+  <data name="PlatformConnections.EditIntro" xml:space="preserve"><value>Hesap bilgilerini ve sipariş almayı buradan yönetin. Aynı platforma ikinci mağaza eklenmez; mağaza değişikliği bu bağlantı üzerinden yapılır.</value></data>
+  <data name="PlatformConnections.OrderIntakeGroup" xml:space="preserve"><value>Sipariş alma</value></data>
+  <data name="PlatformConnections.OrderIntakeTitle" xml:space="preserve"><value>Bu platformdan sipariş al</value></data>
+  <data name="PlatformConnections.OrderIntakeDescription" xml:space="preserve"><value>Pasif ettiğinizde Wasla bu platformdan sipariş çekmez. Bağlantı ve kayıtlı bilgiler silinmez.</value></data>
+  <data name="PlatformConnections.AccountGroup" xml:space="preserve"><value>Hesap bilgileri</value></data>
+  <data name="PlatformConnections.AccountGroupDescription" xml:space="preserve"><value>Kayıtlı API bilgileri hiçbir zaman gösterilmez. Değiştirmek istemediğiniz alanı boş bırakın.</value></data>
+  <data name="PlatformConnections.SaveChanges" xml:space="preserve"><value>Değişiklikleri kaydet</value></data>
+  <data name="PlatformConnections.RemoveGroup" xml:space="preserve"><value>Bağlantıyı kaldır</value></data>
+  <data name="PlatformConnections.RemoveRowTitle" xml:space="preserve"><value>Bu bağlantıyı kaldır</value></data>
+  <data name="PlatformConnections.RemoveRowBody" xml:space="preserve"><value>Wasla bu mağazanın siparişlerini artık çekmez. Daha önce alınan siparişler Wasla'da kalır; bu platformu daha sonra yeniden bağlayabilirsiniz.</value></data>
   <data name="Orders.LiveScreen.BoardItemsHidden" xml:space="preserve">
     <value>+{0} ürün daha</value>
   </data>

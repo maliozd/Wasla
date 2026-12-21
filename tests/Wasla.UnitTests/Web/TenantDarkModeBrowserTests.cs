@@ -558,7 +558,7 @@ public sealed class TenantDarkModeBrowserTests : IAsyncLifetime
         await Task.Delay(600, ct);
         var state = await browser.EvaluateAsync<JsonElement>("""
             ({ body: getComputedStyle(document.body).backgroundColor,
-               card: getComputedStyle(document.querySelector('#tenant-main .card, #tenant-main .wasla-card, #tenant-main .wasla-surface')).backgroundColor,
+               card: getComputedStyle(document.querySelector('#tenant-main .card, #tenant-main .wasla-card, #tenant-main .wasla-surface, #tenant-main .wasla-settings-panel')).backgroundColor,
                errors: window.__waslaPageErrors })
             """, ct);
         Assert.Equal("rgb(247, 244, 238)", state.GetProperty("body").GetString());
@@ -584,7 +584,7 @@ public sealed class TenantDarkModeBrowserTests : IAsyncLifetime
     private static Task<JsonElement> SurfacesAsync(HeadlessChromium browser, CancellationToken ct) =>
         browser.EvaluateAsync<JsonElement>($$"""
             (() => {
-              const card = document.querySelector('#tenant-main .card, #tenant-main .wasla-card, #tenant-main .wasla-surface');
+              const card = document.querySelector('#tenant-main .card, #tenant-main .wasla-card, #tenant-main .wasla-surface, #tenant-main .wasla-settings-panel');
               let stored = null; try { stored = localStorage.getItem('{{TenantKey}}'); } catch (e) { }
               return { theme: document.documentElement.getAttribute('data-bs-theme'), stored,
                        body: getComputedStyle(document.body).backgroundColor,

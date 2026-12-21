@@ -1,31 +1,79 @@
+using System.Xml.Linq;
+using Wasla.Application.PlatformConnections;
+using Wasla.Domain.Enums;
+using Wasla.UnitTests.Admin;
 using Wasla.Web.Ui;
 
 namespace Wasla.UnitTests.Web;
 
+/// <summary>How the Platform Connections screens name each state (WAS-321): resource keys and a colour family, never an enum.</summary>
 public sealed class PlatformConnectionListPresentationTests
 {
-    private static readonly DateTime Now = new(2026, 9, 22, 12, 0, 0, DateTimeKind.Utc);
+    private static readonly string[] Cultures = ["tr-TR", "en-US", "ar-SA", "ru-RU"];
 
     [Fact]
-    public void HealthyConnection_HidesDiagnostics()
+    public void EveryState_HasItsOwnWordColourAndAction_AndOnlyAnErrorAsksForAFix()
     {
-        Assert.False(PlatformConnectionListPresentation.ShowConsecutiveErrors(0));
-        Assert.False(PlatformConnectionListPresentation.ShowCircuitOpen(null, Now));
-        Assert.False(PlatformConnectionListPresentation.ShowCircuitOpen(Now.AddMinutes(-1), Now));
+        var looks = Enum.GetValues<PlatformConnectionListState>().ToDictionary(s => s, PlatformConnectionListPresentation.Look);
+
+        Assert.Equal(looks.Count, looks.Values.Select(l => l.LabelKey).Distinct().Count());
+        Assert.Equal("success", looks[PlatformConnectionListState.Ready].Tone);
+        Assert.Equal("danger", looks[PlatformConnectionListState.Error].Tone);
+        Assert.Equal("neutral", looks[PlatformConnectionListState.Paused].Tone);
+        Assert.Equal("info", looks[PlatformConnectionListState.AwaitingFirstSync].Tone);
+
+        Assert.True(looks[PlatformConnectionListState.Error].PrimaryAction);
+        Assert.NotNull(looks[PlatformConnectionListState.Error].NextStepKey);
+        foreach (var state in new[] { PlatformConnectionListState.Ready, PlatformConnectionListState.Paused, PlatformConnectionListState.AwaitingFirstSync })
+        {
+            Assert.False(looks[state].PrimaryAction);
+            Assert.Null(looks[state].NextStepKey);
+            Assert.Equal("PlatformConnections.Edit", looks[state].ActionKey);
+        }
     }
 
     [Fact]
-    public void ActiveConnectionWithErrors_ShowsErrorWarningWithoutChangingEnabledState()
+    public void EveryWordTheStatesCanShow_HasAValueInEverySupportedCulture()
     {
-        const bool isActive = true;
-        Assert.True(isActive);
-        Assert.True(PlatformConnectionListPresentation.ShowConsecutiveErrors(3));
-        Assert.False(PlatformConnectionListPresentation.ShowCircuitOpen(null, Now));
+        var keys = PlatformConnectionListPresentation.StateResourceKeys()
+            .Concat(Enum.GetValues<FoodPlatform>().Select(PlatformConnectionListPresentation.NameKey))
+            .ToList();
+
+        foreach (var culture in Cultures)
+        {
+            var values = Values(culture);
+            foreach (var key in keys)
+                Assert.False(string.IsNullOrWhiteSpace(values.GetValueOrDefault(key)), $"{key} has no {culture} value.");
+        }
     }
 
     [Fact]
-    public void OpenCircuit_ShowsOpenUntilWarning()
+    public void TheTrendyolFormLabels_AreLocalized_AndNoHelpTextNamesAHeader()
     {
-        Assert.True(PlatformConnectionListPresentation.ShowCircuitOpen(Now.AddMinutes(5), Now));
+        var expected = new Dictionary<string, (string Supplier, string Executor)>
+        {
+            ["tr-TR"] = ("Cari numarası", "İşlemi yapan kişinin e-postası"),
+            ["en-US"] = ("Supplier account number", "Email of the person making changes"),
+            ["ar-SA"] = ("رقم الحساب الجاري", "البريد الإلكتروني للشخص المنفّذ"),
+            ["ru-RU"] = ("Номер контрагента", "Эл. почта исполнителя")
+        };
+
+        foreach (var culture in Cultures)
+        {
+            var values = Values(culture);
+            Assert.Equal(expected[culture].Supplier, values["PlatformConnections.SupplierId"]);
+            Assert.Equal(expected[culture].Executor, values["PlatformConnections.ExecutorEmail"]);
+            foreach (var help in new[] { "PlatformConnections.ExecutorEmailHelp", "PlatformConnections.SupplierIdHelp", "PlatformConnections.TrendyolStoreIdHelp" })
+            {
+                Assert.DoesNotContain("x-executor-user", values[help], StringComparison.OrdinalIgnoreCase);
+                Assert.DoesNotContain("Supplier Id", values[help], StringComparison.Ordinal);
+            }
+        }
     }
+
+    private static Dictionary<string, string> Values(string culture) =>
+        XDocument.Load(TenantOperationsRulesTests.RepoFile("src", "Wasla.Web", "Resources", $"SharedResource.{culture}.resx"))
+            .Root!
+            .Elements("data")
+            .ToDictionary(e => e.Attribute("name")!.Value, e => e.Element("value")?.Value ?? string.Empty);
 }

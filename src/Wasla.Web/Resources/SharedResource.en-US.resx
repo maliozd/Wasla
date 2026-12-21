@@ -205,7 +205,7 @@
     <value>Live Screen</value>
   </data>
   <data name="Layout.PlatformConnections" xml:space="preserve">
-    <value>Platform Connections</value>
+    <value>Platform connections</value>
   </data>
   <data name="Layout.Branches" xml:space="preserve">
     <value>Branch details</value>
@@ -907,7 +907,7 @@
     <value>Default live view</value>
   </data>
   <data name="PlatformConnections.Title" xml:space="preserve">
-    <value>Platform Connections</value>
+    <value>Platform connections</value>
   </data>
   <data name="PlatformConnections.Create" xml:space="preserve">
     <value>New Connection</value>
@@ -3563,17 +3563,23 @@
   <data name="Help.Group.Support" xml:space="preserve"><value>Troubleshooting and support</value></data>
   <data name="Help.Trendyol.Title" xml:space="preserve"><value>Connecting Trendyol GO</value></data>
   <data name="Help.Trendyol.Intro" xml:space="preserve"><value>Before you start, get your store ID and API details (API key and secret) from your Trendyol GO seller panel.</value></data>
-  <data name="Help.Trendyol.Step1" xml:space="preserve"><value>On the Platform Connections page, select "{0}" and choose Trendyol GO as the platform.</value></data>
+  <data name="Help.Trendyol.Step1" xml:space="preserve"><value>On the Platform connections page, select "{0}" on the Trendyol GO row.</value></data>
   <data name="Help.Trendyol.Step2" xml:space="preserve"><value>Enter the Store Id, API key and API secret. If the supplier account number is left empty, the Store Id is used.</value></data>
   <data name="Help.Trendyol.Step3" xml:space="preserve"><value>Enter the email of the person making changes; Trendyol GO records this address with each change. Keep the connection active and save.</value></data>
   <data name="Help.Yemeksepeti.Title" xml:space="preserve"><value>Connecting Yemeksepeti</value></data>
   <data name="Help.Yemeksepeti.Intro" xml:space="preserve"><value>Before you start, get your Yemeksepeti partner integration details: chain ID, vendor ID, client ID and client secret.</value></data>
-  <data name="Help.Yemeksepeti.Step1" xml:space="preserve"><value>On the Platform Connections page, select "{0}" and choose Yemeksepeti as the platform.</value></data>
+  <data name="Help.Yemeksepeti.Step1" xml:space="preserve"><value>On the Platform connections page, select "{0}" on the Yemeksepeti row.</value></data>
   <data name="Help.Yemeksepeti.Step2" xml:space="preserve"><value>In the Store Id field, enter the Remote ID that Wasla gave Yemeksepeti. The supplier account number is not used for Yemeksepeti.</value></data>
   <data name="Help.Yemeksepeti.Step3" xml:space="preserve"><value>Enter the client ID in the API key field and the client secret in the API secret field, then save.</value></data>
   <data name="Help.PlatformManage.Title" xml:space="preserve"><value>Testing and managing connections</value></data>
-  <data name="Help.PlatformManage.Body" xml:space="preserve"><value>The Platform Connections table shows each connection's status. Use the switch to turn a connection on or off, and edit it to update store and API details. Each platform can have only one connection.</value></data>
-  <data name="Help.PlatformManage.Check" xml:space="preserve"><value>To test a connection, check the "{0}" column: it updates as new orders sync. If you see an error count or a temporary pause warning, check your API details.</value></data>
+  <data name="Help.PlatformManage.Body" xml:space="preserve"><value>On the Platform connections page, a badge shows each connection's status. Each platform can have only one connection.</value></data>
+  <data name="Help.PlatformManage.Check" xml:space="preserve"><value>The time under the badge is the last attempt for "{0}", and the last successful sync for "{1}" and "{2}". A connection is working when this time moves forward after you reload the page.</value></data>
+  <data name="Help.PlatformManage.Ready" xml:space="preserve"><value>{0}: the connection is on and its latest sync succeeded.</value></data>
+  <data name="Help.PlatformManage.Error" xml:space="preserve"><value>{0}: the latest attempts failed. Select "{1}" and check your store and API details.</value></data>
+  <data name="Help.PlatformManage.Paused" xml:space="preserve"><value>{0}: order intake is off; Wasla does not fetch orders from this platform.</value></data>
+  <data name="Help.PlatformManage.AwaitingFirstSync" xml:space="preserve"><value>{0}: the connection is saved and the first sync has not run yet. No time is shown in this state.</value></data>
+  <data name="Help.PlatformManage.Edit" xml:space="preserve"><value>Open a connection's edit page with "{0}". The "{1}" switch there turns order intake on or off, and you update the store and API details on the same page.</value></data>
+  <data name="Help.PlatformManage.Remove" xml:space="preserve"><value>"{0}" on the same page deletes the connection and its saved details after you confirm. Orders already received stay in Wasla.</value></data>
   <data name="Help.PrintBridge.Title" xml:space="preserve"><value>Installing and connecting Print Bridge</value></data>
   <data name="Help.PrintBridge.Intro" xml:space="preserve"><value>Wasla Print Bridge is the Windows app that sends receipts to your printer. Install it on the computer the printer is connected to.</value></data>
   <data name="Help.PrintBridge.Step1" xml:space="preserve"><value>On the Windows computer your receipt printer is connected to, open the Print Bridge setup page and download Print Bridge setup.</value></data>
@@ -4309,6 +4315,36 @@
   <data name="PlatformConnections.AlreadyRemoved" xml:space="preserve">
     <value>This platform connection no longer exists. Nothing was changed.</value>
   </data>
+  <data name="PlatformConnections.ListIntro" xml:space="preserve"><value>The platforms you take orders from. Each platform connects to one store of your restaurant.</value></data>
+  <data name="PlatformConnections.ConnectedGroup" xml:space="preserve"><value>Connected platforms</value></data>
+  <data name="PlatformConnections.ConnectableGroup" xml:space="preserve"><value>Platforms you can connect</value></data>
+  <data name="PlatformConnections.ConnectableEmptyHint" xml:space="preserve"><value>No platform is connected yet. Connect the platform you want to take orders from.</value></data>
+  <data name="PlatformConnections.NotConnected" xml:space="preserve"><value>Not connected yet.</value></data>
+  <data name="PlatformConnections.Connect" xml:space="preserve"><value>Connect</value></data>
+  <data name="PlatformConnections.SecurityNote" xml:space="preserve"><value>Account details are stored encrypted and never shown here. When you remove a connection, earlier orders stay in Wasla.</value></data>
+  <data name="PlatformConnections.Status.Ready" xml:space="preserve"><value>Ready</value></data>
+  <data name="PlatformConnections.Status.Error" xml:space="preserve"><value>Error</value></data>
+  <data name="PlatformConnections.Status.Paused" xml:space="preserve"><value>Paused</value></data>
+  <data name="PlatformConnections.Status.AwaitingFirstSync" xml:space="preserve"><value>Waiting for first sync</value></data>
+  <data name="PlatformConnections.Sentence.Ready" xml:space="preserve"><value>Orders come from this store: {0}</value></data>
+  <data name="PlatformConnections.Sentence.Error" xml:space="preserve"><value>The latest attempts failed.</value></data>
+  <data name="PlatformConnections.NextStep.Error" xml:space="preserve"><value>Check the connection details.</value></data>
+  <data name="PlatformConnections.Sentence.Paused" xml:space="preserve"><value>Wasla is not fetching orders from this platform.</value></data>
+  <data name="PlatformConnections.Sentence.AwaitingFirstSync" xml:space="preserve"><value>The connection is saved; the first sync has not run yet.</value></data>
+  <data name="PlatformConnections.Time.LastSync" xml:space="preserve"><value>Last sync</value></data>
+  <data name="PlatformConnections.Time.LastAttempt" xml:space="preserve"><value>Last attempt</value></data>
+  <data name="PlatformConnections.FixDetails" xml:space="preserve"><value>Fix details</value></data>
+  <data name="PlatformConnections.EditTitle" xml:space="preserve"><value>{0} connection</value></data>
+  <data name="PlatformConnections.EditIntro" xml:space="preserve"><value>Manage the account details and order intake here. A platform takes no second store; a store change is made through this connection.</value></data>
+  <data name="PlatformConnections.OrderIntakeGroup" xml:space="preserve"><value>Order intake</value></data>
+  <data name="PlatformConnections.OrderIntakeTitle" xml:space="preserve"><value>Take orders from this platform</value></data>
+  <data name="PlatformConnections.OrderIntakeDescription" xml:space="preserve"><value>When it is passive, Wasla fetches no orders from this platform. The connection and its saved details are kept.</value></data>
+  <data name="PlatformConnections.AccountGroup" xml:space="preserve"><value>Account details</value></data>
+  <data name="PlatformConnections.AccountGroupDescription" xml:space="preserve"><value>Saved API details are never shown. Leave blank any field you do not want to change.</value></data>
+  <data name="PlatformConnections.SaveChanges" xml:space="preserve"><value>Save changes</value></data>
+  <data name="PlatformConnections.RemoveGroup" xml:space="preserve"><value>Remove the connection</value></data>
+  <data name="PlatformConnections.RemoveRowTitle" xml:space="preserve"><value>Remove this connection</value></data>
+  <data name="PlatformConnections.RemoveRowBody" xml:space="preserve"><value>Wasla will no longer fetch this store's orders. Orders already imported stay in Wasla; you can connect this platform again later.</value></data>
   <data name="Orders.LiveScreen.BoardItemsHidden" xml:space="preserve">
     <value>+{0} more</value>
   </data>

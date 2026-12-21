@@ -3563,17 +3563,23 @@
   <data name="Help.Group.Support" xml:space="preserve"><value>حل المشكلات والدعم</value></data>
   <data name="Help.Trendyol.Title" xml:space="preserve"><value>ربط Trendyol GO</value></data>
   <data name="Help.Trendyol.Intro" xml:space="preserve"><value>قبل البدء، احصل على معرّف المتجر وبيانات API (المفتاح والمفتاح السري) من لوحة البائع في Trendyol GO.</value></data>
-  <data name="Help.Trendyol.Step1" xml:space="preserve"><value>في صفحة اتصالات المنصات اضغط "{0}" واختر Trendyol GO منصةً.</value></data>
+  <data name="Help.Trendyol.Step1" xml:space="preserve"><value>في صفحة اتصالات المنصات اضغط "{0}" في صف Trendyol GO.</value></data>
   <data name="Help.Trendyol.Step2" xml:space="preserve"><value>أدخل معرّف المتجر ومفتاح API والمفتاح السري. إذا تُرك رقم الحساب الجاري فارغًا فسيُستخدم معرّف المتجر.</value></data>
   <data name="Help.Trendyol.Step3" xml:space="preserve"><value>أدخل البريد الإلكتروني للشخص المنفّذ؛ يسجّل Trendyol GO هذا العنوان مع كل عملية. أبقِ الاتصال نشطًا ثم احفظه.</value></data>
   <data name="Help.Yemeksepeti.Title" xml:space="preserve"><value>ربط Yemeksepeti</value></data>
   <data name="Help.Yemeksepeti.Intro" xml:space="preserve"><value>قبل البدء، احصل على بيانات تكامل شريك Yemeksepeti: معرّف السلسلة ومعرّف الفرع ومعرّف العميل والمفتاح السري للعميل.</value></data>
-  <data name="Help.Yemeksepeti.Step1" xml:space="preserve"><value>في صفحة اتصالات المنصات اضغط "{0}" واختر Yemeksepeti منصةً.</value></data>
+  <data name="Help.Yemeksepeti.Step1" xml:space="preserve"><value>في صفحة اتصالات المنصات اضغط "{0}" في صف Yemeksepeti.</value></data>
   <data name="Help.Yemeksepeti.Step2" xml:space="preserve"><value>في حقل معرّف المتجر أدخل معرّف Remote ID الذي أبلغ به Wasla منصة Yemeksepeti. لا يُستخدم رقم الحساب الجاري مع Yemeksepeti.</value></data>
   <data name="Help.Yemeksepeti.Step3" xml:space="preserve"><value>أدخل معرّف العميل في حقل مفتاح API والمفتاح السري للعميل في حقل المفتاح السري، ثم احفظ.</value></data>
   <data name="Help.PlatformManage.Title" xml:space="preserve"><value>اختبار الاتصالات وإدارتها</value></data>
-  <data name="Help.PlatformManage.Body" xml:space="preserve"><value>يعرض جدول اتصالات المنصات حالة كل اتصال. استخدم المفتاح لتشغيل الاتصال أو إيقافه، وعدّله لتحديث بيانات المتجر وAPI. لكل منصة اتصال واحد فقط.</value></data>
-  <data name="Help.PlatformManage.Check" xml:space="preserve"><value>لاختبار الاتصال، راجع عمود "{0}": يتحدّث هذا الوقت مع مزامنة الطلبات الجديدة. إذا ظهر عدد أخطاء أو تحذير إيقاف مؤقت فتحقّق من بيانات API.</value></data>
+  <data name="Help.PlatformManage.Body" xml:space="preserve"><value>في صفحة اتصالات المنصات تعرض شارةٌ حالةَ كل اتصال. لكل منصة اتصال واحد فقط.</value></data>
+  <data name="Help.PlatformManage.Check" xml:space="preserve"><value>الوقت أسفل الشارة هو وقت آخر محاولة في حالة "{0}"، ووقت آخر مزامنة ناجحة في حالتي "{1}" و"{2}". يعمل الاتصال إذا تقدّم هذا الوقت بعد تحديث الصفحة.</value></data>
+  <data name="Help.PlatformManage.Ready" xml:space="preserve"><value>{0}: الاتصال مفعّل وآخر مزامنة ناجحة.</value></data>
+  <data name="Help.PlatformManage.Error" xml:space="preserve"><value>{0}: فشلت المحاولات الأخيرة. اضغط "{1}" وتحقّق من بيانات المتجر وAPI.</value></data>
+  <data name="Help.PlatformManage.Paused" xml:space="preserve"><value>{0}: استقبال الطلبات متوقف؛ لا يجلب Wasla الطلبات من هذه المنصة.</value></data>
+  <data name="Help.PlatformManage.AwaitingFirstSync" xml:space="preserve"><value>{0}: تم حفظ الاتصال ولم تتم أول مزامنة بعد. لا يظهر وقت في هذه الحالة.</value></data>
+  <data name="Help.PlatformManage.Edit" xml:space="preserve"><value>افتح صفحة التعديل بالزر "{0}". يشغّل المفتاح "{1}" هناك استقبال الطلبات أو يوقفه، وتحدّث بيانات المتجر وAPI من الصفحة نفسها.</value></data>
+  <data name="Help.PlatformManage.Remove" xml:space="preserve"><value>يحذف الزر "{0}" في الصفحة نفسها الاتصال وبياناته المحفوظة بعد تأكيدك. تبقى الطلبات المستلمة سابقًا في Wasla.</value></data>
   <data name="Help.PrintBridge.Title" xml:space="preserve"><value>تثبيت Print Bridge وربطه</value></data>
   <data name="Help.PrintBridge.Intro" xml:space="preserve"><value>Wasla Print Bridge هو تطبيق Windows الذي يرسل الإيصالات إلى الطابعة. ثبّته على الحاسوب المتصل بالطابعة.</value></data>
   <data name="Help.PrintBridge.Step1" xml:space="preserve"><value>على حاسوب Windows المتصل بطابعة الإيصالات، افتح صفحة إعداد Print Bridge ونزّل برنامج إعداد Print Bridge.</value></data>
@@ -4309,6 +4315,36 @@
   <data name="PlatformConnections.AlreadyRemoved" xml:space="preserve">
     <value>اتصال المنصة هذا لم يعد موجودًا. لم يتغير أي شيء.</value>
   </data>
+  <data name="PlatformConnections.ListIntro" xml:space="preserve"><value>المنصات التي تستقبل منها الطلبات. يُربط بكل منصة متجر واحد فقط لمطعمك.</value></data>
+  <data name="PlatformConnections.ConnectedGroup" xml:space="preserve"><value>المنصات المتصلة</value></data>
+  <data name="PlatformConnections.ConnectableGroup" xml:space="preserve"><value>منصات يمكنك ربطها</value></data>
+  <data name="PlatformConnections.ConnectableEmptyHint" xml:space="preserve"><value>لا توجد منصة متصلة بعد. اربط المنصة التي تريد استقبال طلباتها.</value></data>
+  <data name="PlatformConnections.NotConnected" xml:space="preserve"><value>غير متصلة بعد.</value></data>
+  <data name="PlatformConnections.Connect" xml:space="preserve"><value>ربط</value></data>
+  <data name="PlatformConnections.SecurityNote" xml:space="preserve"><value>تُحفظ بيانات الحساب مشفّرة ولا تُعرض هنا. عند إزالة اتصال تبقى الطلبات السابقة في Wasla.</value></data>
+  <data name="PlatformConnections.Status.Ready" xml:space="preserve"><value>جاهز</value></data>
+  <data name="PlatformConnections.Status.Error" xml:space="preserve"><value>خطأ</value></data>
+  <data name="PlatformConnections.Status.Paused" xml:space="preserve"><value>متوقف مؤقتًا</value></data>
+  <data name="PlatformConnections.Status.AwaitingFirstSync" xml:space="preserve"><value>بانتظار أول مزامنة</value></data>
+  <data name="PlatformConnections.Sentence.Ready" xml:space="preserve"><value>تصل الطلبات من هذا المتجر: {0}</value></data>
+  <data name="PlatformConnections.Sentence.Error" xml:space="preserve"><value>فشلت المحاولات الأخيرة.</value></data>
+  <data name="PlatformConnections.NextStep.Error" xml:space="preserve"><value>تحقّق من بيانات الاتصال.</value></data>
+  <data name="PlatformConnections.Sentence.Paused" xml:space="preserve"><value>لا يجلب Wasla الطلبات من هذه المنصة.</value></data>
+  <data name="PlatformConnections.Sentence.AwaitingFirstSync" xml:space="preserve"><value>تم حفظ الاتصال؛ لم تتم أول مزامنة بعد.</value></data>
+  <data name="PlatformConnections.Time.LastSync" xml:space="preserve"><value>آخر مزامنة</value></data>
+  <data name="PlatformConnections.Time.LastAttempt" xml:space="preserve"><value>آخر محاولة</value></data>
+  <data name="PlatformConnections.FixDetails" xml:space="preserve"><value>تصحيح البيانات</value></data>
+  <data name="PlatformConnections.EditTitle" xml:space="preserve"><value>اتصال {0}</value></data>
+  <data name="PlatformConnections.EditIntro" xml:space="preserve"><value>أدِر من هنا بيانات الحساب واستقبال الطلبات. لا يُضاف متجر ثانٍ إلى المنصة نفسها؛ يتم تغيير المتجر عبر هذا الاتصال.</value></data>
+  <data name="PlatformConnections.OrderIntakeGroup" xml:space="preserve"><value>استقبال الطلبات</value></data>
+  <data name="PlatformConnections.OrderIntakeTitle" xml:space="preserve"><value>استقبل الطلبات من هذه المنصة</value></data>
+  <data name="PlatformConnections.OrderIntakeDescription" xml:space="preserve"><value>عند إيقافه لا يجلب Wasla الطلبات من هذه المنصة. لا يُحذف الاتصال ولا البيانات المحفوظة.</value></data>
+  <data name="PlatformConnections.AccountGroup" xml:space="preserve"><value>بيانات الحساب</value></data>
+  <data name="PlatformConnections.AccountGroupDescription" xml:space="preserve"><value>لا تُعرض بيانات API المحفوظة أبدًا. اترك فارغًا أي حقل لا تريد تغييره.</value></data>
+  <data name="PlatformConnections.SaveChanges" xml:space="preserve"><value>حفظ التغييرات</value></data>
+  <data name="PlatformConnections.RemoveGroup" xml:space="preserve"><value>إزالة الاتصال</value></data>
+  <data name="PlatformConnections.RemoveRowTitle" xml:space="preserve"><value>إزالة هذا الاتصال</value></data>
+  <data name="PlatformConnections.RemoveRowBody" xml:space="preserve"><value>لن يجلب Wasla طلبات هذا المتجر بعد الآن. تبقى الطلبات السابقة في Wasla، ويمكنك ربط هذه المنصة مجددًا لاحقًا.</value></data>
   <data name="Orders.LiveScreen.BoardItemsHidden" xml:space="preserve">
     <value>+{0} أخرى</value>
   </data>
