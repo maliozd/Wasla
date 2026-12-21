@@ -16,7 +16,7 @@ Sources (read 2026-12-18):
 - the POS Middleware API (`apidocs/pos-middleware-api`, `middlewareExternalApi.yaml`, `shared-components.yaml`);
 - the integration guide (`integration.foodpanda.com/en/documentation`).
 
-Everything below is checked against those documents and against tests with synthetic data. Nothing has run against the Delivery Hero staging or production middleware yet.
+Everything below is checked against those documents and against tests with synthetic data. One order of the test restaurant was received and accepted against the production middleware on 2026-12-21 ([what is verified](#release-and-verification)).
 
 ## Flow
 
@@ -125,7 +125,8 @@ A repeated or concurrent dispatch of the same order updates or leaves the existi
 
 **Callback address:**
 
-- Accept and reject go to the callback address stored with the order. The address must be `https`, on the host and port of `Platform:Yemeksepeti:BaseUrl`, and without user info.
+- Accept and reject go to the callback address stored with the order. The address must be `https`, on the host and port of `Platform:Yemeksepeti:CallbackBaseUrl`, and without user info. When that setting is empty, the host of `Platform:Yemeksepeti:BaseUrl` counts.
+- Yemeksepeti production uses two hosts: the login is on `integration-middleware-tr.me.restaurant-partners.com`, and orders name callbacks on `vendor-api-tr.me.restaurant-partners.com` (seen in the first order, WAS-329).
 - Otherwise the action fails before any request: the token is never sent anywhere else.
 - The stored payload's `token` must equal the order's id.
 - Accepting needs the stored order, so Orders calls the `ProviderOrderReference` overload of `AcceptOrderAsync`.
@@ -151,7 +152,8 @@ A repeated or concurrent dispatch of the same order updates or leaves the existi
 
 | Key | Where | Meaning |
 | --- | --- | --- |
-| `Platform:Yemeksepeti:BaseUrl` | `wasla.env` | The middleware of the credentials' environment. Default and example: staging, `https://integration-middleware.stg.restaurant-partners.com`. The production host is to be confirmed by Yemeksepeti |
+| `Platform:Yemeksepeti:BaseUrl` | `wasla.env` | The middleware of the credentials' environment, for the login. Default: staging, `https://integration-middleware.stg.restaurant-partners.com`. The example file has the production host |
+| `Platform:Yemeksepeti:CallbackBaseUrl` | `wasla.env` | The one https origin that accept and reject may go to, when it is not the login host. Empty by default. In Real mode the hosts refuse to start with a value that is not an https origin |
 | `Platform:Yemeksepeti:TokenPath` | committed | `/v2/login` |
 | `YemeksepetiDirect:Enabled` | `wasla.env` | Receiver on or off (default off) |
 | `YemeksepetiDirect:Vendors:{n}:RemoteId`, `:TenantId` | `wasla.env` | Remote ID routing |
@@ -172,12 +174,16 @@ When the receiver is on, Wasla.Api refuses to start in these cases:
 - The receiver's route is `/webhooks/yemeksepeti` inside Wasla.Api. The repository's webhook site file forwards the public `/webhooks/` unchanged. The Phase A site on the VDS still maps the public `/webhooks/` to `/api/webhooks/`, so the receiver is reached only once the repository's site file is installed with a release.
 - WAS-306 ships with that site file or after it, never alone.
 
+**Verified in production (2026-12-21, test restaurant `wasla-test-hb-54`, test tenant only):**
+
+- One delivery order with payment on delivery was received (JWT, Remote ID routing, `200`) and stored.
+- Its accept was answered with success. The first attempt failed on the separate callback host (WAS-329); it passed after a settings change that routed the login and the callbacks to their own hosts.
+
 **Not yet verified:**
 
-- Delivery Hero staging: a test order for `wasla-test-hb-54`, accept, reject and cancellation.
+- Reject and cancellation with a real order, and an accept through `CallbackBaseUrl` itself.
 - The middleware's IP allow-list.
-- Production credentials and host.
-- These belong to the release window and need the owner's approval.
+- Each further step needs the owner's approval.
 
 **Tests:**
 

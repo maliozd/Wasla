@@ -150,22 +150,24 @@ public sealed class YemeksepetiFoodPlatformClient : IFoodPlatformClient
     }
 
     /// <summary>
-    /// The callback address, only when it is an absolute https address on the configured middleware host. The bearer
-    /// token is never sent anywhere else, whatever an order payload says.
+    /// The callback address, only when it is an absolute https address on the configured callback origin
+    /// (<see cref="YemeksepetiOptions.CallbackBaseUrl"/>, else the middleware host). The bearer token is never sent
+    /// anywhere else, whatever an order payload says.
     /// </summary>
     private Uri CallbackAddress(string? value, string field, ProviderOrderReference order)
     {
-        var middleware = _httpClient.BaseAddress
-            ?? throw new InvalidOperationException("The Yemeksepeti middleware base address is not configured.");
+        var allowed = string.IsNullOrWhiteSpace(_options.CallbackBaseUrl)
+            ? _httpClient.BaseAddress ?? throw new InvalidOperationException("The Yemeksepeti middleware base address is not configured.")
+            : new Uri(_options.CallbackBaseUrl, UriKind.Absolute);
         if (string.IsNullOrWhiteSpace(value)
             || !Uri.TryCreate(value, UriKind.Absolute, out var url)
             || url.Scheme != Uri.UriSchemeHttps
             || !string.IsNullOrEmpty(url.UserInfo)
-            || !string.Equals(url.IdnHost, middleware.IdnHost, StringComparison.OrdinalIgnoreCase)
-            || url.Port != middleware.Port)
+            || !string.Equals(url.IdnHost, allowed.IdnHost, StringComparison.OrdinalIgnoreCase)
+            || url.Port != allowed.Port)
         {
             throw new InvalidOperationException(
-                $"The stored Yemeksepeti order {order.ExternalOrderId} has no {field} on the configured middleware host.");
+                $"The stored Yemeksepeti order {order.ExternalOrderId} has no {field} on the configured callback host.");
         }
 
         return url;
