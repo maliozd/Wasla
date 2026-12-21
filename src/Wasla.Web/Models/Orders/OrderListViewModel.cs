@@ -9,6 +9,12 @@ public sealed class OrderListViewModel
 
     public int TotalCount { get; set; }
 
+    /// <summary>
+    /// Orders list only (WAS-322): the receipt template hides the customer's name, so the list does too; rows then
+    /// carry no name.
+    /// </summary>
+    public bool CustomerNameHidden { get; set; }
+
     /// <summary>Live Screen only: the guided-setup decision or order training, when it applies to this user.</summary>
     public Wasla.Web.Models.GuidedSetup.GuidedTrainingViewModel? GuidedTraining { get; set; }
 

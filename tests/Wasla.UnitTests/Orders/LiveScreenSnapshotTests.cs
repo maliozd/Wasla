@@ -365,6 +365,7 @@ public sealed class LiveScreenSnapshotTests : IDisposable
             orderSettings: null!,
             receiptCreation: null!,
             manualPrint: null!,
+            receiptTemplateSettings: null!,
             demos: null!,
             authorization: null!,
             orderSettingsValidator: null!,

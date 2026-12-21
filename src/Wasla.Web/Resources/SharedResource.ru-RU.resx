@@ -6543,4 +6543,14 @@
   <data name="Signup.Invitation.NewInviteTitle" xml:space="preserve"><value>Новое приглашение</value></data>
   <data name="Signup.Invitation.NewInviteBody" xml:space="preserve"><value>Напишите на {0}, и мы отправим вам новую ссылку-приглашение.</value></data>
   <data name="Signup.Invitation.ContactUs" xml:space="preserve"><value>Связаться с нами</value></data>
+  <data name="Orders.List.ResultCount" xml:space="preserve"><value>Заказов: {0}</value></data>
+  <data name="Orders.List.AllStatuses" xml:space="preserve"><value>Все</value></data>
+  <data name="Orders.List.SortSummary" xml:space="preserve"><value>Сортировка: {0}, {1}</value></data>
+  <data name="Orders.List.SortNewestFirst" xml:space="preserve"><value>сначала новые</value></data>
+  <data name="Orders.List.SortOldestFirst" xml:space="preserve"><value>сначала старые</value></data>
+  <data name="Orders.List.SortAscending" xml:space="preserve"><value>по возрастанию</value></data>
+  <data name="Orders.List.SortDescending" xml:space="preserve"><value>по убыванию</value></data>
+  <data name="Orders.List.RangeIndicator" xml:space="preserve"><value>{0}–{1} из {2}</value></data>
+  <data name="Orders.List.CustomerHidden" xml:space="preserve"><value>Скрыто в настройках чека</value></data>
+  <data name="Orders.History.SearchPlaceholderCodeOnly" xml:space="preserve"><value>Код заказа</value></data>
 </root>

@@ -149,7 +149,8 @@ public sealed class TenantTablesAndDashboardPolishTests
         Assert.Contains("data-order-id=\"@o.Id\"", table);
         Assert.Contains("orders-table-meta", table);
         Assert.Contains("data-order-speaker", table);
-        Assert.Contains("href=\"/orders/details/@o.Id\"", table);
+        // WAS-322: the details link carries the list it was opened from (OrdersListReturnAndPlatformTests).
+        Assert.Contains("href=\"@OrderListUrlHelper.BuildDetailsHref(Model.ListBasePath, f, o.Id)\"", table);
         Assert.Equal(5, Regex.Matches(table, "_OrderListSortHeaderLink").Count);
         // Order code and actions are deliberately not sortable.
         Assert.Contains("<th scope=\"col\">@L[\"Orders.OrderCode\"]</th>", table);

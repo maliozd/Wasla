@@ -5,6 +5,8 @@
 @using Microsoft.Extensions.Localization
 @using Wasla.Web.Security
 @using Wasla.Application.Orders
+@using Wasla.Web.Models.Orders
+@using Wasla.Web.Models.Reports
 @using Microsoft.AspNetCore.Mvc.ModelBinding
 @inject IStringLocalizer<Wasla.Web.SharedResource> L
 @inject ITenantNavigationAuthorizationService TenantNavigation
@@ -14,6 +16,8 @@
     var today = Model.TurkeyLocalToday;
     var navPermissions = await TenantNavigation.GetPermissionsAsync(User);
     string StatusLabel(OrderStatus s) => L[$"OrderStatus.{s}"];
+    // The platform's localized name, as on the rest of the panel; never the raw enum name.
+    string PlatformLabel(FoodPlatform p) => L[ReportFormat.PlatformKey(p)];
     // Date inputs carry the invariant Gregorian yyyy-MM-dd value in every UI culture.
     string? DateValue(DateOnly? date) => date.HasValue ? OrdersReceivedAtQueryRange.FormatWebDate(date.Value) : null;
     bool DateInvalid(string key) => ViewData.ModelState.GetFieldValidationState(key) == ModelValidationState.Invalid;
@@ -25,105 +29,87 @@
 <div class="orders-page-header">
     <div class="orders-page-header__main">
         <h1 class="orders-page-header__title">@L["Orders.Title"]</h1>
-        <p class="orders-page-header__subtitle">@L["Orders.Subtitle"]</p>
         <p class="orders-page-header__subtitle">
-            @L["Orders.Today"] — @today.ToString("d")
+            <span>@L["Orders.Subtitle"]</span>
+            <span aria-hidden="true">·</span>
+            <span class="orders-page-header__today">@L["Orders.Today"] — <bdi>@today.ToString("d")</bdi></span>
         </p>
     </div>
-    <div class="orders-page-header__metric orders-total-card">
-        <span class="orders-page-header__metric-value orders-total-card__number" id="ordersTotalCount">@Model.TotalCount</span>
-        <span class="orders-page-header__metric-label orders-total-card__label">@L["Orders.History.TotalResults"]</span>
-    </div>
+    @if (navPermissions.CanViewLiveScreen)
+    {
+        @* Live Screen is the operational display and opens in its own tab. *@
+        <a class="btn btn-outline-secondary orders-page-header__live text-nowrap" href="/orders/live-display"
+           target="_blank" rel="noopener noreferrer" title="@L["Orders.OpenLiveDisplay"]">
+            <i class="bi bi-display me-1" aria-hidden="true"></i>@L["Orders.OpenLiveDisplay"]
+        </a>
+    }
 </div>
-
-@if (navPermissions.CanViewLiveScreen)
-{
-    <div class="orders-toolbar">
-        <div class="orders-toolbar-right ms-auto">
-            @* Live Screen is the operational display and opens in its own tab. *@
-            <a class="btn btn-sm btn-primary text-nowrap" href="/orders/live-display"
-               target="_blank" rel="noopener noreferrer" title="@L["Orders.OpenLiveDisplay"]">
-                <i class="bi bi-display me-1" aria-hidden="true"></i>@L["Orders.OpenLiveDisplay"]
-            </a>
-        </div>
-    </div>
-}
 
 <div id="ordersMessageHost"></div>
 
+@* WAS-322: two rows. Search, dates, Filter and Clear on top; platform and status below. Platform and status apply on
+   change (status chips are links that keep every other filter); dates and search apply with Filter. *@
 <div id="ordersFiltersPanel" class="card wasla-card mb-3 wasla-orders-filters">
     <div class="card-body">
-        <form id="ordersFilterForm" method="get" action="/orders" class="row g-3 align-items-end">
-            <div class="col-12 col-md-6 col-lg-3">
-                <label class="form-label" for="platformSelect">@L["Orders.Platform"]</label>
-                <select id="platformSelect" class="form-select" name="platform">
-                    <option value="">@L["Common.AllPlatforms"]</option>
-                    @foreach (var p in Enum.GetValues<FoodPlatform>())
-                    {
-                        if (f.Platform == p)
-                        {
-                            <option value="@p" selected>@p</option>
-                        }
-                        else
-                        {
-                            <option value="@p">@p</option>
-                        }
-                    }
-                </select>
-            </div>
-            <div class="col-12 col-md-6 col-lg-3">
-                <label class="form-label" for="statusSelect">@L["Orders.Status"]</label>
-                <select id="statusSelect" class="form-select" name="status">
-                    <option value="">@L["Common.AllStatuses"]</option>
-                    @foreach (var s in Enum.GetValues<OrderStatus>())
-                    {
-                        if (f.Status == s)
-                        {
-                            <option value="@s" selected>@StatusLabel(s)</option>
-                        }
-                        else
-                        {
-                            <option value="@s">@StatusLabel(s)</option>
-                        }
-                    }
-                </select>
-            </div>
-            <div class="col-12 col-md-4 col-lg-2">
-                <label class="form-label" for="ordersStartDate">@L["Orders.StartDate"]</label>
-                <input id="ordersStartDate" class="form-control@(startDateInvalid ? " is-invalid" : "")" type="date" name="startDate" value="@DateValue(f.StartDate)"
-                       aria-invalid="@(startDateInvalid ? "true" : null)" aria-describedby="@(startDateInvalid ? "ordersFilterErrors" : null)" />
-            </div>
-            <div class="col-12 col-md-4 col-lg-2">
-                <label class="form-label" for="ordersEndDate">@L["Orders.EndDate"]</label>
-                <input id="ordersEndDate" class="form-control@(endDateInvalid ? " is-invalid" : "")" type="date" name="endDate" value="@DateValue(f.EndDate)"
-                       aria-invalid="@(endDateInvalid ? "true" : null)" aria-describedby="@(endDateInvalid ? "ordersFilterErrors" : null)" />
-            </div>
-            <div class="col-12 col-md-4 col-lg-2">
-                <label class="form-label" for="ordersPageSize">@L["Orders.History.PageSize"]</label>
-                <select id="ordersPageSize" class="form-select" name="pageSize">
-                    @foreach (var size in new[] { 25, 50, 100 })
-                    {
-                        if (f.PageSize == size)
-                        {
-                            <option value="@size" selected>@size</option>
-                        }
-                        else
-                        {
-                            <option value="@size">@size</option>
-                        }
-                    }
-                </select>
-            </div>
-            <div class="col-12 col-lg-8">
-                <label class="form-label" for="ordersSearch">@L["Orders.History.Search"]</label>
-                <input id="ordersSearch" class="form-control" type="search" name="search" value="@f.Search"
-                       placeholder="@L["Orders.History.SearchPlaceholder"]" autocomplete="off" />
-            </div>
-            <div class="col-12 col-lg-4 d-flex gap-2">
-                <button class="btn btn-primary flex-grow-1" type="submit">@L["Orders.Filter"]</button>
-                <a class="btn btn-outline-secondary" href="/orders">@L["Orders.Clear"]</a>
+        <form id="ordersFilterForm" method="get" action="/orders" class="wasla-orders-filters__form">
+            <div class="wasla-orders-filters__row wasla-orders-filters__row--search">
+                <div class="wasla-orders-filters__search">
+                    <label class="visually-hidden" for="ordersSearch">@L["Orders.History.Search"]</label>
+                    <i class="bi bi-search wasla-orders-filters__search-icon" aria-hidden="true"></i>
+                    <input id="ordersSearch" class="form-control" type="search" name="search" value="@f.Search"
+                           placeholder="@(Model.CustomerNameHidden ? L["Orders.History.SearchPlaceholderCodeOnly"] : L["Orders.History.SearchPlaceholder"])" autocomplete="off" />
+                </div>
+                <div class="wasla-orders-filters__dates">
+                    <div class="wasla-orders-filters__date">
+                        <label class="wasla-orders-filters__date-label" for="ordersStartDate">@L["Orders.StartDate"]</label>
+                        <input id="ordersStartDate" class="form-control@(startDateInvalid ? " is-invalid" : "")" type="date" name="startDate" value="@DateValue(f.StartDate)"
+                               aria-invalid="@(startDateInvalid ? "true" : null)" aria-describedby="@(startDateInvalid ? "ordersFilterErrors" : null)" />
+                    </div>
+                    <span class="wasla-orders-filters__dash" aria-hidden="true">–</span>
+                    <div class="wasla-orders-filters__date">
+                        <label class="wasla-orders-filters__date-label" for="ordersEndDate">@L["Orders.EndDate"]</label>
+                        <input id="ordersEndDate" class="form-control@(endDateInvalid ? " is-invalid" : "")" type="date" name="endDate" value="@DateValue(f.EndDate)"
+                               aria-invalid="@(endDateInvalid ? "true" : null)" aria-describedby="@(endDateInvalid ? "ordersFilterErrors" : null)" />
+                    </div>
+                </div>
+                <div class="wasla-orders-filters__buttons">
+                    <button class="btn btn-primary" type="submit">@L["Orders.Filter"]</button>
+                    <a class="btn btn-link wasla-orders-filters__clear" href="/orders">@L["Orders.Clear"]</a>
+                </div>
             </div>
 
+            <div class="wasla-orders-filters__row wasla-orders-filters__row--facets">
+                <div class="wasla-orders-filters__platform">
+                    <label class="visually-hidden" for="platformSelect">@L["Orders.Platform"]</label>
+                    <select id="platformSelect" class="form-select" name="platform">
+                        <option value="">@L["Common.AllPlatforms"]</option>
+                        @foreach (var p in Enum.GetValues<FoodPlatform>())
+                        {
+                            if (f.Platform == p)
+                            {
+                                <option value="@p" selected>@PlatformLabel(p)</option>
+                            }
+                            else
+                            {
+                                <option value="@p">@PlatformLabel(p)</option>
+                            }
+                        }
+                    </select>
+                </div>
+                <span class="wasla-orders-filters__divider" aria-hidden="true"></span>
+                @* Status chips without counts: the counts come in their own change (WAS-322 follow-up). *@
+                <div class="wasla-orders-chips" role="group" aria-label="@L["Orders.Status"]">
+                    <a class="wasla-orders-chip@(f.Status is null ? " is-selected" : "")" href="@OrderListUrlHelper.BuildWithStatus(Model.ListBasePath, f, null)"
+                       aria-current="@(f.Status is null ? "true" : null)">@L["Orders.List.AllStatuses"]</a>
+                    @foreach (var s in Enum.GetValues<OrderStatus>())
+                    {
+                        <a class="wasla-orders-chip@(f.Status == s ? " is-selected" : "")" href="@OrderListUrlHelper.BuildWithStatus(Model.ListBasePath, f, s)"
+                           aria-current="@(f.Status == s ? "true" : null)">@StatusLabel(s)</a>
+                    }
+                </div>
+            </div>
+
+            <input type="hidden" name="status" value="@f.Status" />
             <input type="hidden" name="sortBy" value="@f.SortBy" />
             <input type="hidden" name="sortDirection" value="@f.SortDirection" />
             <input type="hidden" name="page" value="1" />
@@ -145,7 +131,7 @@
 
 <div id="ordersNormalTableSlot">
 <div class="card wasla-card wasla-orders-table-card wasla-orders-normal-content">
-    <div class="card-body p-0 p-md-3">
+    <div class="card-body p-0">
         <div id="ordersTableHost" class="wasla-orders-table-host">
             @await Html.PartialAsync("_OrdersTable", Model)
         </div>

@@ -64,6 +64,7 @@ public sealed class LiveDataDemoLookupTests
             orderSettings: null!,
             receiptCreation: null!,
             manualPrint: null!,
+            receiptTemplateSettings: null!,
             demos: demos,
             authorization: new PolicyResult(isOwner),
             orderSettingsValidator: null!,

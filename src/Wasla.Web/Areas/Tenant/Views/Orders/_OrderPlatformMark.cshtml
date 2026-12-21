@@ -1,0 +1,16 @@
+@model Wasla.Domain.Enums.FoodPlatform
+@using Wasla.Domain.Enums
+@using Wasla.Web.Models.Reports
+@using Microsoft.Extensions.Localization
+@inject IStringLocalizer<Wasla.Web.SharedResource> L
+@{
+    // WAS-322: a quiet platform mark on the Orders list, a dot in the platform's colour (the Reports platform hues)
+    // before its localized name. The name carries the meaning; the dot is decorative.
+    var modifier = Model switch
+    {
+        FoodPlatform.Yemeksepeti => "wasla-orders-platform--yemeksepeti",
+        FoodPlatform.TrendyolYemek => "wasla-orders-platform--trendyol",
+        _ => ""
+    };
+}
+<span class="wasla-orders-platform @modifier"><span class="wasla-orders-platform__dot" aria-hidden="true"></span><span class="wasla-orders-platform__name">@L[ReportFormat.PlatformKey(Model)]</span></span>

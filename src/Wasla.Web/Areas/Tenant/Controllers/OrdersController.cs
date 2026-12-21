@@ -32,6 +32,7 @@ public sealed class OrdersController : BaseController
     private readonly ITenantOrderSettingsService _orderSettings;
     private readonly IOrderReceiptCreationService _receiptCreation;
     private readonly IManualOrderPrintService _manualPrint;
+    private readonly IReceiptTemplateSettingsService _receiptTemplateSettings;
     private readonly IGuidedDemoService _demos;
     private readonly IAuthorizationService _authorization;
     private readonly IValidator<UpdateTenantOrderSettingsCommand> _orderSettingsValidator;
@@ -46,6 +47,7 @@ public sealed class OrdersController : BaseController
         ITenantOrderSettingsService orderSettings,
         IOrderReceiptCreationService receiptCreation,
         IManualOrderPrintService manualPrint,
+        IReceiptTemplateSettingsService receiptTemplateSettings,
         IGuidedDemoService demos,
         IAuthorizationService authorization,
         IValidator<UpdateTenantOrderSettingsCommand> orderSettingsValidator,
@@ -59,6 +61,7 @@ public sealed class OrdersController : BaseController
         _orderSettings = orderSettings;
         _receiptCreation = receiptCreation;
         _manualPrint = manualPrint;
+        _receiptTemplateSettings = receiptTemplateSettings;
         _demos = demos;
         _authorization = authorization;
         _orderSettingsValidator = orderSettingsValidator;
@@ -94,7 +97,7 @@ public sealed class OrdersController : BaseController
             sortBy, sortDirection, page, pageSize,
             useHistoryDefaults: false,
             addDateValidationErrors: true, logDateFilterAs: "Index", ct,
-            includeLineItems: false);
+            includeLineItems: false, forOrdersList: true);
 
         return View("Index", vm);
     }
@@ -254,7 +257,7 @@ public sealed class OrdersController : BaseController
             sortBy, sortDirection, page, pageSize,
             useHistoryDefaults: false,
             addDateValidationErrors: false, logDateFilterAs: null, ct,
-            includeLineItems: false);
+            includeLineItems: false, forOrdersList: true);
 
         return PartialView("_OrdersTable", vm);
     }
@@ -445,7 +448,8 @@ public sealed class OrdersController : BaseController
         bool addDateValidationErrors,
         string? logDateFilterAs,
         CancellationToken ct,
-        bool includeLineItems = false)
+        bool includeLineItems = false,
+        bool forOrdersList = false)
     {
         var (safePage, safePageSize) = NormalizePaging(page, pageSize);
         DefaultDateRangeIfNoDates(ref startDate, ref endDate, useHistoryDefaults);
@@ -464,6 +468,21 @@ public sealed class OrdersController : BaseController
                 ModelState.AddModelError("endDate", _localizer["Orders.InvalidDateRange"].Value);
         }
 
+        // WAS-322, the Orders list only: it follows the receipt template's customer fields. While the template hides the
+        // customer's name the list sends no name, the search matches the order code only (never the name or phone) and
+        // the customer sort is ignored, so neither can reveal the hidden name.
+        var showCustomerName = true;
+        if (forOrdersList)
+        {
+            var template = await _receiptTemplateSettings.GetAsync(tenantId, _currentTenant.CurrentTenant?.Name, null, ct);
+            showCustomerName = template.ShowCustomerName;
+            if (!showCustomerName && string.Equals(sortBy?.Trim(), "customerName", StringComparison.OrdinalIgnoreCase))
+            {
+                sortBy = OrderListSort.OrderedAt;
+                sortDirection = "desc";
+            }
+        }
+
         // A supplied date that cannot be used never widens the query: nothing is listed until the filter is corrected.
         var result = dates.IsValid
             ? await _orders.GetListAsync(
@@ -478,7 +497,8 @@ public sealed class OrdersController : BaseController
                 safePageSize,
                 trimmedSearch,
                 ct,
-                includeLineItems)
+                includeLineItems,
+                searchCustomerFields: showCustomerName)
             : new OrderListResult { Items = [], TotalCount = 0, Page = safePage, PageSize = safePageSize };
 
         if (logDateFilterAs is not null)
@@ -502,7 +522,8 @@ public sealed class OrdersController : BaseController
                     && startDateParsed == turkeyToday
                     && endDateParsed == turkeyToday
                     && startDateParsed == endDateParsed,
-            Orders = MapOrderRows(result.Items, tz),
+            Orders = MapOrderRows(result.Items, tz, showCustomerName),
+            CustomerNameHidden = !showCustomerName,
             Filters = new OrderFilterViewModel
             {
                 Platform = platform,
@@ -518,11 +539,17 @@ public sealed class OrdersController : BaseController
         };
     }
 
+    /// <param name="returnUrl">
+    /// The list the order was opened from (its filters, page and row). Only the local Orders list is accepted; anything
+    /// else leads back to <c>/orders</c> (<see cref="OrderListUrlHelper.ResolveReturnUrl"/>).
+    /// </param>
     [HttpGet("details/{id:guid}")]
-    public async Task<IActionResult> Details(Guid id, CancellationToken ct)
+    public async Task<IActionResult> Details(Guid id, [FromQuery] string? returnUrl, CancellationToken ct)
     {
         var vm = await BuildOrderDetailViewModelAsync(id, ct);
         if (vm is null) return NotFound();
+
+        vm.BackUrl = OrderListUrlHelper.ResolveReturnUrl(returnUrl);
 
         return View("Details", vm);
     }
@@ -584,7 +611,7 @@ public sealed class OrdersController : BaseController
             LastChangedAtUtc = order.LastChangedAtUtc,
             AcceptedAtUtc = order.AcceptedAtUtc,
             AcceptedAtLocal = acceptedLocal,
-            BackUrl = "/orders",
+            BackUrl = OrderListUrlHelper.ListPath,
             ReceiptPrintInProgress = printState.HasActiveJob,
             ReceiptCanReprint = printState.CanReprint,
             ReceiptLatestStatus = printState.LatestStatus,
@@ -761,7 +788,8 @@ public sealed class OrdersController : BaseController
 
     private static List<OrderListViewModel.Row> MapOrderRows(
         IReadOnlyList<OrderListResult.Row> items,
-        TimeZoneInfo timeZone) =>
+        TimeZoneInfo timeZone,
+        bool showCustomerName = true) =>
         items.Select(o =>
         {
             var imageSeed = OrderProductImageHelper.BuildImageSeed(o.Id, o.ExternalOrderCode, o.FirstProductName);
@@ -770,7 +798,7 @@ public sealed class OrdersController : BaseController
                 Id = o.Id,
                 Platform = o.Platform,
                 ExternalOrderCode = o.ExternalOrderCode,
-                CustomerName = o.CustomerName,
+                CustomerName = showCustomerName ? o.CustomerName : string.Empty,
                 TotalAmount = o.TotalAmount,
                 Status = o.Status,
                 ReceivedAtUtc = o.ReceivedAtUtc,

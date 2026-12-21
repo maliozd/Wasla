@@ -75,6 +75,7 @@ public sealed class OrderCustomerTerminologyTests
         "Wasla.Web.Models.Orders.OrderDetailViewModel.CustomerNote",
         "Wasla.Web.Models.Orders.OrderDetailViewModel.CustomerPhone",
         "Wasla.Web.Models.Orders.OrderListViewModel+Row.CustomerName",
+        "Wasla.Web.Models.Orders.OrderListViewModel.CustomerNameHidden",
         "Wasla.Web.Models.PrintBridge.PrintJobHistoryRowViewModel.OrderCustomerName",
     ];
 
