@@ -10,6 +10,10 @@ public interface IOrderReadService
     /// When true, projects product/qty/notes for Live Screen cards.
     /// Keep false for management list/history to avoid loading item rows unnecessarily.
     /// </param>
+    /// <param name="searchCustomerFields">
+    /// When false, <paramref name="search"/> matches the order code only, never the customer's name or phone: the Orders
+    /// list passes false while the receipt template hides the customer's name, so a search cannot reveal it (WAS-322).
+    /// </param>
     Task<OrderListResult> GetListAsync(
         Guid tenantId,
         FoodPlatform? platform,
@@ -22,7 +26,8 @@ public interface IOrderReadService
         int pageSize,
         string? search,
         CancellationToken ct,
-        bool includeLineItems = false);
+        bool includeLineItems = false,
+        bool searchCustomerFields = true);
 
     Task<OrderDetailResult?> GetByIdAsync(Guid tenantId, Guid id, CancellationToken ct);
 

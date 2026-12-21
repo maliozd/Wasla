@@ -39,7 +39,8 @@ public sealed class OrderReadService : IOrderReadService
         int pageSize,
         string? search,
         CancellationToken ct,
-        bool includeLineItems = false)
+        bool includeLineItems = false,
+        bool searchCustomerFields = true)
     {
         page = Math.Max(1, page);
         pageSize = Math.Clamp(pageSize, 1, 200);
@@ -57,11 +58,14 @@ public sealed class OrderReadService : IOrderReadService
         if (!string.IsNullOrWhiteSpace(search))
         {
             var term = search.Trim();
-            q = q.Where(o =>
-                o.ExternalOrderCode.Contains(term) ||
-                o.ExternalOrderId.Contains(term) ||
-                o.CustomerName.Contains(term) ||
-                (o.CustomerPhone != null && o.CustomerPhone.Contains(term)));
+            // A hidden customer name (receipt template, WAS-322) is never searched, nor is the phone: only the order code.
+            q = searchCustomerFields
+                ? q.Where(o =>
+                    o.ExternalOrderCode.Contains(term) ||
+                    o.ExternalOrderId.Contains(term) ||
+                    o.CustomerName.Contains(term) ||
+                    (o.CustomerPhone != null && o.CustomerPhone.Contains(term)))
+                : q.Where(o => o.ExternalOrderCode.Contains(term));
         }
 
         var safeSortBy = string.IsNullOrWhiteSpace(sortBy) ? OrderListSort.OrderedAt : sortBy.Trim();

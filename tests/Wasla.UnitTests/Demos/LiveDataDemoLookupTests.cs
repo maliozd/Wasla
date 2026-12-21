@@ -91,7 +91,7 @@ public sealed class LiveDataDemoLookupTests
 
         public Task<OrderListResult> GetListAsync(Guid tenantId, FoodPlatform? platform, OrderStatus? status,
             DateTime? startDateUtc, DateTime? endDateUtc, string? sortBy, string? sortDirection, int page, int pageSize,
-            string? search, CancellationToken ct, bool includeLineItems = false) =>
+            string? search, CancellationToken ct, bool includeLineItems = false, bool searchCustomerFields = true) =>
             throw new NotSupportedException();
 
         public Task<OrderDetailResult?> GetByIdAsync(Guid tenantId, Guid id, CancellationToken ct) =>

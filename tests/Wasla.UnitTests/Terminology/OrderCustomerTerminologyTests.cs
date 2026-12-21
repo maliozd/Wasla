@@ -17,11 +17,12 @@ public sealed class OrderCustomerTerminologyTests
     private const BindingFlags Declared =
         BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly;
 
-    /// <summary>Every public name that says Customer: the order's end customer, its receipt visibility and demo name.</summary>
+    /// <summary>Every public name that says Customer: the order's end customer, its receipt and Orders list visibility and demo name.</summary>
     private static readonly string[] OrderCustomerNames =
     [
         "Wasla.Application.Abstractions.Dashboard.DashboardResult+RecentOrderRow.CustomerName",
         "Wasla.Application.Abstractions.Dashboard.DashboardResult+RecentOrderRow.ctor(CustomerName)",
+        "Wasla.Application.Abstractions.Orders.IOrderReadService.GetListAsync(searchCustomerFields)",
         "Wasla.Application.Abstractions.Orders.LiveScreenOrderDto.CustomerAddress",
         "Wasla.Application.Abstractions.Orders.LiveScreenOrderDto.CustomerName",
         "Wasla.Application.Abstractions.Orders.LiveScreenOrderDto.CustomerNote",
@@ -67,6 +68,7 @@ public sealed class OrderCustomerTerminologyTests
         "Wasla.Integrations.Platform.Dtos.ExternalOrderDto.ctor(CustomerName)",
         "Wasla.Integrations.Platform.Dtos.ExternalOrderDto.ctor(CustomerNote)",
         "Wasla.Integrations.Platform.Dtos.ExternalOrderDto.ctor(CustomerPhone)",
+        "Wasla.Infrastructure.Services.OrderReadService.GetListAsync(searchCustomerFields)",
         "Wasla.Web.Models.Dashboard.DashboardViewModel+RecentOrderRow.CustomerName",
         "Wasla.Web.Models.Orders.OrderDetailViewModel.CustomerAddress",
         "Wasla.Web.Models.Orders.OrderDetailViewModel.CustomerName",

@@ -416,7 +416,8 @@ public sealed class LiveScreenSnapshotTests : IDisposable
             int pageSize,
             string? search,
             CancellationToken ct,
-            bool includeLineItems = false) =>
+            bool includeLineItems = false,
+            bool searchCustomerFields = true) =>
             throw new NotSupportedException();
 
         public Task<OrderDetailResult?> GetByIdAsync(Guid tenantId, Guid id, CancellationToken ct) =>
