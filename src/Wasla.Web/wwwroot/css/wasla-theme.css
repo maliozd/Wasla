@@ -1549,9 +1549,9 @@ body.wasla-tenant.wasla-app .btn-outline-primary {
 .orders-page-header {
   display: flex;
   justify-content: space-between;
-  align-items: flex-start;
-  gap: 1.5rem;
-  margin-bottom: 1rem;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 1.25rem;
 }
 
 .orders-page-header__main {
@@ -1559,54 +1559,35 @@ body.wasla-tenant.wasla-app .btn-outline-primary {
   min-width: 0;
 }
 
+/* WAS-322: 26 px on desktop, 22 px on phones (the 14 px root), the scale of the settings pages. */
 .orders-page-header__title {
   margin: 0;
-  font-size: 1.25rem;
+  font-size: 1.625rem;
   font-weight: 600;
-  line-height: 1.3;
+  line-height: 2rem;
   color: var(--wasla-text);
 }
 
 .orders-page-header__subtitle {
-  margin: 0.35rem 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.375rem;
+  margin: 0.375rem 0 0;
   font-size: 0.8125rem;
-  color: var(--wasla-muted);
+  color: var(--wasla-text-secondary);
   line-height: 1.4;
 }
 
-.orders-page-header__metric.orders-total-card {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  flex: 0 0 auto;
-  flex-shrink: 0;
-  min-width: 6.875rem;
-  padding: 0.625rem 1rem;
-  border: 1px solid color-mix(in srgb, var(--wasla-border) 55%, transparent);
-  border-radius: 0.875rem;
-  background: var(--wasla-surface);
-  box-shadow: 0 1px 2px color-mix(in srgb, var(--wasla-text) 5%, transparent);
-  text-align: center;
-}
-
-.orders-page-header__metric-value,
-.orders-total-card__number {
-  font-size: 1.625rem;
-  font-weight: 700;
-  line-height: 1;
+.orders-page-header__today {
   color: var(--wasla-text);
-  letter-spacing: -0.02em;
+  font-weight: 500;
 }
 
-.orders-page-header__metric-label,
-.orders-total-card__label {
-  margin-top: 0.25rem;
-  font-size: 0.8125rem;
-  font-weight: 500;
-  color: var(--wasla-muted);
-  line-height: 1.2;
-  white-space: nowrap;
+.orders-page-header__live {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.5rem;
+  font-weight: 600;
 }
 
 .orders-toolbar {
@@ -1698,10 +1679,6 @@ body.wasla-tenant.wasla-app .btn-outline-primary {
     gap: 0.75rem;
   }
 
-  .orders-page-header__metric.orders-total-card {
-    align-self: flex-start;
-  }
-
   .orders-toolbar {
     flex-direction: column;
     align-items: stretch;
@@ -1723,42 +1700,628 @@ body.wasla-tenant.wasla-app .btn-outline-primary {
   }
 }
 
-.wasla-orders-page .wasla-orders-filters .card-body {
-  padding: 1.1rem 1.25rem;
+/* --- Orders list (WAS-322) ---
+   The owner's approved list of 2026-12-20 (Figma page "WAS-322 · Siparişler (taslak)": desktop 2804:507, phone
+   2804:2352). Two filter rows, a result line on the table card, rows in the order code, platform, status, contents,
+   time, total, actions order, and cards below 1200 px. Every colour is a foundation token or a mix of two, the same
+   mixes as the menu screen's cards and headings; the platform logos are the shared ones. */
+.wasla-orders-page {
+  --wasla-orders-card-edge: color-mix(in srgb, var(--wasla-border) 50%, var(--wasla-border-strong));
+  --wasla-orders-head-bg: color-mix(in srgb, var(--wasla-border) 45%, var(--wasla-surface-muted));
+  /* Header and secondary words on the darker heading keep at least 4.5:1 there. */
+  --wasla-orders-head-text: color-mix(in srgb, var(--wasla-text-secondary) 80%, var(--wasla-text));
+  --wasla-orders-chip-text: color-mix(in srgb, var(--wasla-accent-hover) 85%, var(--wasla-text));
+  --wasla-orders-row-hover: var(--wasla-surface-muted);
+  --wasla-orders-focus: var(--wasla-accent-hover);
 }
 
-.wasla-orders-page .wasla-orders-filters .form-label {
-  font-size: 0.8125rem;
-  font-weight: 500;
-  margin-bottom: 0.25rem;
+[data-bs-theme="dark"] .wasla-orders-page {
+  --wasla-orders-head-bg: color-mix(in srgb, var(--wasla-canvas) 60%, var(--wasla-surface-muted));
+  --wasla-orders-head-text: var(--wasla-text-secondary);
+  --wasla-orders-chip-text: var(--wasla-accent-hover);
+  --wasla-orders-row-hover: color-mix(in srgb, var(--wasla-text) 4%, transparent);
 }
 
-.wasla-orders-page .wasla-orders-table-card {
-  box-shadow: 0 1px 2px color-mix(in srgb, var(--wasla-text) 6%, transparent);
+/* Filters: search, dates, Filter and Clear on the first row; platform and the status chips on the second. */
+.wasla-orders-page .wasla-orders-filters {
+  border: 1px solid var(--wasla-orders-card-edge);
+  border-radius: 0.75rem;
+  background: var(--wasla-surface-elevated);
+  box-shadow: none;
 }
 
-/* The Orders table uses the shared .wasla-table (wasla-foundation.css); this keeps it inside its card. */
-.wasla-orders-page .wasla-orders-table-host .wasla-table-wrap {
-  border: 1px solid var(--wasla-border);
-  border-radius: var(--wasla-radius-md, 0.65rem);
+[data-bs-theme="dark"] .wasla-orders-page .wasla-orders-filters {
   background: var(--wasla-surface);
 }
 
+.wasla-orders-page .wasla-orders-filters .card-body {
+  padding: 1rem;
+}
+
+.wasla-orders-filters__form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.875rem;
+}
+
+.wasla-orders-filters__row {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  min-width: 0;
+}
+
+.wasla-orders-filters__row--facets {
+  gap: 0.5rem;
+}
+
+.wasla-orders-filters__search {
+  position: relative;
+  flex: 1 1 18rem;
+  min-width: 0;
+}
+
+.wasla-orders-filters__search-icon {
+  position: absolute;
+  inset-inline-start: 0.8125rem;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--wasla-text-secondary);
+  font-size: 1rem;
+  line-height: 1;
+  pointer-events: none;
+}
+
+.wasla-orders-page .wasla-orders-filters__search .form-control {
+  height: 2.5rem;
+  padding-inline-start: 2.3125rem;
+  border-color: var(--wasla-border-strong);
+  border-radius: 0.5rem;
+  background-color: var(--wasla-canvas);
+  font-size: 0.875rem;
+}
+
+.wasla-orders-filters__dates {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  flex: 0 0 auto;
+}
+
+.wasla-orders-filters__dash {
+  color: var(--wasla-text-secondary);
+  font-size: 0.875rem;
+}
+
+/* A date field: its label inside the box, before the native date input. */
+.wasla-orders-filters__date {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  height: 2.5rem;
+  padding-inline: 0.75rem;
+  border: 1px solid var(--wasla-border-strong);
+  border-radius: 0.5rem;
+  background: var(--wasla-surface-elevated);
+}
+
+[data-bs-theme="dark"] .wasla-orders-filters__date {
+  background: var(--wasla-surface);
+}
+
+.wasla-orders-filters__date:focus-within {
+  border-color: var(--wasla-accent);
+  box-shadow: 0 0 0 0.2rem color-mix(in srgb, var(--wasla-accent) 25%, transparent);
+}
+
+.wasla-orders-filters__date:has(.is-invalid) {
+  border-color: var(--wasla-danger);
+}
+
+.wasla-orders-filters__date-label {
+  margin: 0;
+  color: var(--wasla-text-secondary);
+  font-size: 0.75rem;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.wasla-orders-page .wasla-orders-filters__date .form-control {
+  width: auto;
+  min-width: 0;
+  height: auto;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--wasla-text);
+  font-size: 0.875rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.wasla-orders-page .wasla-orders-filters__date .form-control.is-invalid {
+  background-image: none;
+}
+
+.wasla-orders-filters__buttons {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  flex: 0 0 auto;
+}
+
+.wasla-orders-filters__buttons .btn {
+  min-height: 2.5rem;
+  padding-inline: 1rem;
+  border-radius: 0.5rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.wasla-orders-page .wasla-orders-filters__clear {
+  color: var(--wasla-text);
+  text-decoration: none;
+}
+
+.wasla-orders-page .wasla-orders-filters__clear:hover {
+  color: var(--wasla-text);
+  background: var(--wasla-surface-muted);
+}
+
+.wasla-orders-filters__platform {
+  flex: 0 0 11rem;
+}
+
+.wasla-orders-page .wasla-orders-filters__platform .form-select {
+  height: 2.25rem;
+  padding-block: 0;
+  border-color: var(--wasla-border-strong);
+  border-radius: 0.5rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.wasla-orders-filters__divider {
+  flex: 0 0 1px;
+  align-self: center;
+  height: 1.5rem;
+  background: var(--wasla-border);
+}
+
+.wasla-orders-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+/* Status chips: links that keep every other filter, each with its count (WAS-322). */
+.wasla-orders-chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2rem;
+  padding: 0.375rem 0.75rem;
+  border: 1px solid var(--wasla-border);
+  border-radius: 999px;
+  background: var(--wasla-surface-elevated);
+  color: var(--wasla-text);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  line-height: 1.2;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+/* The chips are links: the dark theme's orange link colour is kept for the chosen chip only. */
+[data-bs-theme="dark"] .wasla-orders-page .wasla-orders-chip {
+  background: var(--wasla-surface);
+  color: var(--wasla-text);
+}
+
+.wasla-orders-page .wasla-orders-chip:hover {
+  background: var(--wasla-surface-muted);
+  color: var(--wasla-text);
+}
+
+.wasla-orders-page .wasla-orders-chip.is-selected,
+[data-bs-theme="dark"] .wasla-orders-page .wasla-orders-chip.is-selected {
+  border-color: var(--wasla-accent);
+  background: var(--wasla-accent-soft);
+  color: var(--wasla-orders-chip-text);
+}
+
+.wasla-orders-chip__count {
+  margin-inline-start: 0.375rem;
+  color: var(--wasla-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.wasla-orders-chip__count[hidden] {
+  display: none;
+}
+
+.wasla-orders-page .wasla-orders-chip.is-selected .wasla-orders-chip__count {
+  color: inherit;
+}
+
+/* Order contents (WAS-322): the first item, cut short on one line, then "+N" in secondary text, which always shows. */
+.wasla-orders-contents {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.375rem;
+  max-width: 100%;
+  min-width: 0;
+  vertical-align: middle;
+}
+
+.wasla-orders-contents__item {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wasla-orders-contents__more,
+.wasla-orders-contents--empty {
+  flex: 0 0 auto;
+  color: var(--wasla-text-secondary);
+  white-space: nowrap;
+}
+
+.wasla-orders-page .wasla-orders-table td.wasla-orders-row__contents {
+  max-width: 18rem;
+}
+
+.wasla-orders-chip:focus-visible {
+  outline: 2px solid var(--wasla-orders-focus);
+  outline-offset: 2px;
+}
+
+/* The table card: the result line, the darker heading and the rows. */
+.wasla-orders-page .wasla-orders-table-card {
+  overflow: hidden;
+  border: 1px solid var(--wasla-orders-card-edge);
+  border-radius: 0.75rem;
+  background: var(--wasla-surface-elevated);
+  box-shadow: none;
+}
+
+[data-bs-theme="dark"] .wasla-orders-page .wasla-orders-table-card {
+  background: var(--wasla-surface);
+}
+
+.wasla-orders-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.625rem;
+  padding: 0.875rem 1rem;
+  border-bottom: 1px solid var(--wasla-orders-card-edge);
+}
+
+.wasla-orders-summary__count {
+  margin: 0;
+  color: var(--wasla-text);
+  font-size: 1.0625rem;
+  font-weight: 600;
+  line-height: 1.3;
+  font-variant-numeric: tabular-nums;
+}
+
+.wasla-orders-summary__context,
+.wasla-orders-summary__sort {
+  margin: 0;
+  color: var(--wasla-text-secondary);
+  font-size: 0.8125rem;
+}
+
+.wasla-orders-summary__context {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  gap: 0 0.375rem;
+  min-width: 0;
+}
+
+.wasla-orders-summary__sort {
+  white-space: nowrap;
+}
+
+/* The Orders table uses the shared .wasla-table (wasla-foundation.css); the card draws its edge. */
+.wasla-orders-page .wasla-orders-table-host .wasla-table-wrap {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
 .wasla-orders-page .wasla-orders-table-host .wasla-orders-table {
-  font-size: 0.9rem;
+  font-size: 0.875rem;
+}
+
+.wasla-orders-page .wasla-orders-table th {
+  padding: 0.375rem 0.75rem;
+  border-bottom: 0;
+  background: var(--wasla-orders-head-bg);
+  color: var(--wasla-orders-head-text);
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.wasla-orders-page .wasla-orders-table th .wasla-table__sort.is-active {
+  color: var(--wasla-text);
+  font-weight: 600;
+}
+
+.wasla-orders-page .wasla-orders-table td {
+  height: 4rem;
+  padding: 0.5rem 0.75rem;
+}
+
+.wasla-orders-page .wasla-orders-table th:first-child,
+.wasla-orders-page .wasla-orders-table td:first-child {
+  padding-inline-start: 1rem;
 }
 
 .wasla-orders-page .wasla-orders-table-host .wasla-orders-table tbody tr:last-child td {
   border-bottom: 0;
 }
 
-.wasla-orders-page .wasla-orders-table-host .wasla-orders-table .wasla-orders-actions {
-  flex-wrap: nowrap;
-  justify-content: flex-end;
+/* The whole row opens the order: the code's link stretches over it, the lifecycle buttons stay above. */
+.wasla-orders-page .wasla-orders-table .wasla-orders-row {
+  position: relative;
+}
+
+.wasla-orders-page .wasla-orders-table tbody .wasla-orders-row:hover {
+  background: var(--wasla-orders-row-hover);
+}
+
+.wasla-orders-row__link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+}
+
+.wasla-orders-page .wasla-orders-table .wasla-orders-row__link:focus-visible {
+  outline: 0;
+}
+
+.wasla-orders-page .wasla-orders-table .wasla-orders-row__link:focus-visible::after {
+  outline: 2px solid var(--wasla-orders-focus);
+  outline-offset: -2px;
+}
+
+.wasla-orders-page .wasla-orders-table .wasla-orders-actions,
+.wasla-orders-page .wasla-orders-table .wasla-orders-actions-note {
+  position: relative;
+  z-index: 1;
+}
+
+/* Back from the order's details: its row is the anchor, shown in the selection colour with the accent edge. */
+.wasla-orders-page .wasla-orders-table tbody .wasla-orders-row:target {
+  background: var(--wasla-selected-bg);
+  box-shadow: inset 3px 0 0 var(--wasla-accent);
+}
+
+[dir="rtl"] .wasla-orders-page .wasla-orders-table tbody .wasla-orders-row:target {
+  box-shadow: inset -3px 0 0 var(--wasla-accent);
+}
+
+.wasla-orders-page .wasla-orders-table .wasla-orders-row__code {
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.wasla-orders-page .wasla-orders-table .wasla-orders-row__time {
+  color: var(--wasla-text);
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.wasla-orders-page .wasla-orders-table .wasla-order-time__source {
+  font-size: 0.6875rem;
+  font-weight: 400;
+  color: var(--wasla-text-secondary);
+}
+
+.wasla-orders-page .wasla-orders-table .wasla-orders-row__total {
+  font-weight: 600;
 }
 
 .wasla-orders-page .wasla-orders-table-host .wasla-orders-table .wasla-table__truncate > span:not(.wasla-table__cell-label) {
   max-width: 12rem;
+}
+
+.wasla-orders-page .wasla-orders-table .wasla-orders-row__actions {
+  min-width: 12.5rem;
+}
+
+.wasla-orders-page .wasla-orders-table-host .wasla-orders-table .wasla-orders-actions {
+  flex-wrap: nowrap;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  vertical-align: middle;
+}
+
+/* Compact row actions: 32 px, a steady width so Mark ready lines up with Approve. */
+.wasla-orders-page .wasla-orders-table .wasla-orders-actions .btn {
+  min-height: 2rem;
+  padding: 0.25rem 0.75rem;
+  border-radius: 0.5rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.wasla-orders-page .wasla-orders-table .wasla-orders-actions .btn[data-order-action="reject"] {
+  min-width: 4.5rem;
+}
+
+.wasla-orders-page .wasla-orders-table .wasla-orders-actions .btn[data-order-action="approve"],
+.wasla-orders-page .wasla-orders-table .wasla-orders-actions .btn[data-order-action="mark-ready"] {
+  min-width: 5rem;
+}
+
+.wasla-orders-row__chevron {
+  display: inline-block;
+  margin-inline-start: 0.5rem;
+  color: var(--wasla-text-secondary);
+  font-size: 1rem;
+  line-height: 1;
+  vertical-align: middle;
+}
+
+[dir="rtl"] .wasla-orders-row__chevron,
+[dir="rtl"] .wasla-order-history-pagination__arrow {
+  transform: scaleX(-1);
+}
+
+/* Platform: the shared logo (_PlatformBadge) without its frame, the logos at one visual weight and start-aligned in a
+   26 px line. Low specificity on purpose: the dark theme's light plate behind the black-lettered Trendyol GO wordmark
+   and a logo that brings its own ground (a platform-specific badge rule) keep their own look. The name is the badge's
+   accessible label and tooltip. */
+:where(.wasla-orders-page .wasla-orders-row__platform) {
+  --wasla-ground-logo-height: 26px;
+}
+
+:where(.wasla-orders-page .wasla-orders-row__platform) span.platform-badge {
+  justify-content: flex-start;
+  min-height: 26px;
+  height: 26px;
+  padding: 0;
+  border-color: transparent;
+  border-radius: 0.375rem;
+  background: transparent;
+  vertical-align: middle;
+}
+
+:where(.wasla-orders-page .wasla-orders-row__platform) span.platform-badge .platform-badge__icon {
+  height: 1rem;
+  max-width: 6.5rem;
+}
+
+[data-bs-theme="dark"] :where(.wasla-orders-page .wasla-orders-row__platform) span.platform-badge:not(.platform-badge--trendyol) {
+  border-color: transparent;
+  background: transparent;
+}
+
+/* The dark theme's light plate behind the Trendyol GO wordmark: only as much as the lettering needs. */
+[data-bs-theme="dark"] :where(.wasla-orders-page .wasla-orders-row__platform) span.platform-badge--trendyol {
+  padding: 0 0.375rem;
+}
+
+/* Status on the list: only New and Failed (they ask for action) keep the filled pill; Preparing, Ready and On the way
+   are a dot and the word in the status colour; Delivered and Cancelled a dot and the word in secondary text. The pill
+   colours and status words are the shared badge's (.wasla-dash-status); the word is always written. */
+.wasla-orders-page .wasla-orders-table .wasla-dash-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0;
+  border-color: transparent;
+  background: none;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.wasla-orders-page .wasla-orders-table .wasla-dash-status::before {
+  content: "";
+  flex: 0 0 0.375rem;
+  width: 0.375rem;
+  height: 0.375rem;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.wasla-orders-page .wasla-orders-table .wasla-dash-status--new,
+.wasla-orders-page .wasla-orders-table .wasla-dash-status--failed {
+  padding: 0.1875rem 0.5625rem 0.1875rem 0.5rem;
+  border: 0;
+  font-size: 0.75rem;
+}
+
+.wasla-orders-page .wasla-orders-table .wasla-dash-status--new {
+  background: color-mix(in srgb, var(--wasla-status-new) 22%, var(--wasla-surface));
+}
+
+.wasla-orders-page .wasla-orders-table .wasla-dash-status--failed {
+  background: color-mix(in srgb, #dc3545 10%, var(--wasla-surface));
+}
+
+[data-bs-theme="dark"] .wasla-orders-page .wasla-orders-table .wasla-dash-status--failed {
+  background: var(--color-danger-soft);
+}
+
+.wasla-orders-page .wasla-orders-table .wasla-dash-status--new::before { background: var(--wasla-status-new); }
+.wasla-orders-page .wasla-orders-table .wasla-dash-status--progress::before { background: var(--wasla-status-preparing); }
+.wasla-orders-page .wasla-orders-table .wasla-dash-status--ready::before { background: var(--wasla-status-ready); }
+.wasla-orders-page .wasla-orders-table .wasla-dash-status--on-the-way::before { background: var(--wasla-status-on-the-way); }
+.wasla-orders-page .wasla-orders-table .wasla-dash-status--delivered::before { background: var(--wasla-status-completed); }
+.wasla-orders-page .wasla-orders-table .wasla-dash-status--cancelled::before,
+.wasla-orders-page .wasla-orders-table .wasla-dash-status--failed::before { background: var(--wasla-danger); }
+
+.wasla-orders-page .wasla-orders-table .wasla-dash-status--delivered,
+.wasla-orders-page .wasla-orders-table .wasla-dash-status--cancelled {
+  color: var(--wasla-text-secondary);
+  font-weight: 500;
+}
+
+/* Pagination: the range, the page size and the pages on one line. */
+.wasla-order-history-pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  border-top: 1px solid var(--wasla-border);
+}
+
+.wasla-order-history-pagination__range {
+  flex: 1 1 auto;
+  color: var(--wasla-text-secondary);
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.wasla-order-history-pagination__size {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.wasla-order-history-pagination__size-label {
+  margin: 0;
+  color: var(--wasla-text-secondary);
+  font-size: 0.8125rem;
+  white-space: nowrap;
+}
+
+.wasla-order-history-pagination__size .form-select {
+  width: auto;
+  min-height: 2.25rem;
+  border-color: var(--wasla-border-strong);
+  border-radius: 0.5rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.wasla-order-history-pagination .page-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-height: 2.5rem;
+  font-weight: 600;
+}
+
+.wasla-order-history-pagination .page-item.active .page-link {
+  border-color: var(--wasla-accent);
+  background: var(--wasla-selected-bg);
+  color: var(--wasla-orders-chip-text);
+  font-variant-numeric: tabular-nums;
 }
 
 /* Narrower desktops (1200-1399px): tighter cells so all seven columns fit, including full dates. */
@@ -1775,6 +2338,229 @@ body.wasla-tenant.wasla-app .btn-outline-primary {
   .wasla-orders-page .wasla-orders-table-host .wasla-orders-table .wasla-table__primary {
     white-space: normal;
     overflow-wrap: break-word;
+  }
+}
+
+/* Below 1200 px the filters wrap: the search takes its own line. */
+@media (max-width: 1199.98px) {
+  .wasla-orders-filters__row--search {
+    flex-wrap: wrap;
+  }
+
+  .wasla-orders-filters__search {
+    flex-basis: 100%;
+  }
+}
+
+/* Below 1200 px each order is a card (the approved phone card): code and total with the chevron, then platform,
+   status and time, then the order's contents, then the actions at the end. It overrides the shared stacked layouts; the sort
+   bar of .wasla-table--sortable stays above the cards. */
+@media (max-width: 1199.98px) {
+  .wasla-orders-page .wasla-orders-table,
+  .wasla-orders-page .wasla-orders-table tbody {
+    display: block;
+    width: 100%;
+  }
+
+  .wasla-orders-page .wasla-orders-table thead tr {
+    background: var(--wasla-orders-head-bg);
+  }
+
+  .wasla-orders-page .wasla-orders-table tbody tr.wasla-orders-row {
+    display: grid;
+    grid-template-columns: auto auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      "code code total total"
+      "platform status . time"
+      "contents contents contents contents"
+      "actions actions actions actions";
+    align-items: center;
+    gap: 0.5rem 0.875rem;
+    padding: 0.875rem;
+    border-bottom: 1px solid var(--wasla-border);
+  }
+
+  .wasla-orders-page .wasla-orders-table tbody tr.wasla-orders-row:last-child {
+    border-bottom: 0;
+  }
+
+  .wasla-orders-page .wasla-orders-table tbody tr.wasla-orders-row td {
+    display: block;
+    width: auto;
+    height: auto;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    text-align: start;
+  }
+
+  .wasla-orders-page .wasla-orders-table tbody tr.wasla-orders-row .wasla-table__cell-label {
+    display: none;
+  }
+
+  .wasla-orders-page .wasla-orders-table .wasla-orders-row__code { grid-area: code; font-size: 0.9375rem; }
+  .wasla-orders-page .wasla-orders-table .wasla-orders-row__platform { grid-area: platform; }
+  .wasla-orders-page .wasla-orders-table .wasla-orders-row__status { grid-area: status; }
+  .wasla-orders-page .wasla-orders-table .wasla-orders-row__contents { grid-area: contents; }
+
+  .wasla-orders-page .wasla-orders-table tbody tr.wasla-orders-row td.wasla-orders-row__total {
+    grid-area: total;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.5rem;
+    font-size: 0.9375rem;
+    text-align: end;
+  }
+
+  .wasla-orders-page .wasla-orders-table tbody tr.wasla-orders-row td.wasla-orders-row__time {
+    grid-area: time;
+    color: var(--wasla-text-secondary);
+    font-size: 0.8125rem;
+    text-align: end;
+  }
+
+  .wasla-orders-page .wasla-orders-table tbody tr.wasla-orders-row td.wasla-orders-row__contents {
+    max-width: none;
+    color: var(--wasla-text-secondary);
+    font-size: 0.8125rem;
+  }
+
+  .wasla-orders-page .wasla-orders-table tbody tr.wasla-orders-row td.wasla-orders-row__actions {
+    grid-area: actions;
+    align-items: stretch;
+    min-width: 0;
+    text-align: end;
+  }
+
+  .wasla-orders-page .wasla-orders-table .wasla-orders-actions .btn {
+    min-height: 2.25rem;
+    padding-inline: 0.75rem;
+    font-size: 0.875rem;
+  }
+
+  .wasla-orders-page .wasla-orders-table .wasla-orders-actions .btn[data-order-action="reject"] {
+    min-width: 5.25rem;
+  }
+
+  .wasla-orders-page .wasla-orders-table .wasla-orders-actions .btn[data-order-action="approve"],
+  .wasla-orders-page .wasla-orders-table .wasla-orders-actions .btn[data-order-action="mark-ready"] {
+    min-width: 6rem;
+  }
+
+  /* The chevron follows the total, as on the approved card. */
+  .wasla-orders-page .wasla-orders-table .wasla-orders-row__actions .wasla-orders-row__chevron {
+    position: absolute;
+    top: 1rem;
+    inset-inline-end: 0.875rem;
+    margin: 0;
+  }
+
+  .wasla-orders-page .wasla-orders-table tbody tr.wasla-orders-row td.wasla-orders-row__total {
+    padding-inline-end: 1.5rem;
+  }
+
+  /* No actions for this order: the cell leaves the grid and lies over the card (only its chevron shows, in the same
+     place), so no empty line is left; clicks pass through to the row's link. */
+  .wasla-orders-page .wasla-orders-table tbody tr.wasla-orders-row td.wasla-orders-row__actions:not(:has(.wasla-orders-actions)) {
+    grid-area: auto;
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+
+  .wasla-orders-page .wasla-orders-table tbody tr.wasla-orders-row:not(:has(.wasla-orders-actions)) {
+    grid-template-areas:
+      "code code total total"
+      "platform status . time"
+      "contents contents contents contents";
+  }
+}
+
+@media (max-width: 767.98px) {
+  .orders-page-header {
+    align-items: flex-start;
+  }
+
+  .orders-page-header__title {
+    font-size: calc(22rem / 14);
+    line-height: calc(28rem / 14);
+  }
+
+  .wasla-orders-page .wasla-orders-filters__search .form-control {
+    height: 2.75rem;
+    font-size: 1rem;
+  }
+
+  .wasla-orders-filters__dates {
+    flex: 1 1 100%;
+  }
+
+  .wasla-orders-filters__date {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  .wasla-orders-page .wasla-orders-filters__date .form-control {
+    flex: 1 1 auto;
+  }
+
+  .wasla-orders-filters__buttons {
+    flex: 1 1 100%;
+  }
+
+  .wasla-orders-filters__buttons .btn-primary {
+    flex: 1 1 auto;
+  }
+
+  .wasla-orders-filters__row--facets {
+    flex-wrap: wrap;
+  }
+
+  .wasla-orders-filters__platform {
+    flex: 1 1 100%;
+  }
+
+  .wasla-orders-filters__divider {
+    display: none;
+  }
+
+  /* The status chips scroll sideways on a phone instead of growing the card. */
+  .wasla-orders-chips {
+    flex-wrap: nowrap;
+    width: 100%;
+    overflow-x: auto;
+    padding-bottom: 0.125rem;
+    scrollbar-width: none;
+  }
+
+  .wasla-orders-chip {
+    min-height: 2.25rem;
+  }
+
+  .wasla-order-history-pagination__range {
+    flex-basis: 100%;
+  }
+
+  .wasla-orders-summary__context {
+    display: none;
+  }
+}
+
+/* Narrow phones: the two date fields (each with its label inside) take a line each, so neither leaves the screen in
+   any language. */
+@media (max-width: 575.98px) {
+  .wasla-orders-filters__dates {
+    flex-wrap: wrap;
+  }
+
+  .wasla-orders-filters__date {
+    flex-basis: 100%;
+  }
+
+  .wasla-orders-filters__dash {
+    display: none;
   }
 }
 
@@ -4633,12 +5419,12 @@ body.wasla-orders-live-display.wasla-orders-view-table .wasla-orders-table-host 
   color: #c4b5fd;
 }
 
-/* Links (Wasla buttons rendered as links, and the menu screen's platform links, keep their own colors) */
-[data-bs-theme="dark"] body.wasla-tenant.wasla-app a:not(.btn):not(.wasla-btn):not(.nav-link):not(.dropdown-item):not(.wasla-menu__platform) {
+/* Links (Wasla buttons rendered as links, the menu screen's platform links and the Orders status chips keep their own colors) */
+[data-bs-theme="dark"] body.wasla-tenant.wasla-app a:not(.btn):not(.wasla-btn):not(.nav-link):not(.dropdown-item):not(.wasla-menu__platform):not(.wasla-orders-chip) {
   color: color-mix(in srgb, var(--color-accent) 88%, #fff);
 }
 
-[data-bs-theme="dark"] body.wasla-tenant.wasla-app a:not(.btn):not(.wasla-btn):not(.nav-link):not(.dropdown-item):not(.wasla-menu__platform):hover {
+[data-bs-theme="dark"] body.wasla-tenant.wasla-app a:not(.btn):not(.wasla-btn):not(.nav-link):not(.dropdown-item):not(.wasla-menu__platform):not(.wasla-orders-chip):hover {
   color: var(--color-accent-hover);
 }
 

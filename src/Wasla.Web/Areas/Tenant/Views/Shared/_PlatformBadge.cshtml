@@ -61,7 +61,7 @@
     var label = !string.IsNullOrWhiteSpace(Model.DisplayName) ? Model.DisplayName : localized;
 }
 
-<span class="platform-badge @cssMod @cssVariant" aria-label="@label" title="@label">
+<span class="platform-badge @cssMod @cssVariant" role="img" aria-label="@label" title="@label">
     @if (badgeVariant != "text-only" && !string.IsNullOrWhiteSpace(iconPath))
     {
         <img class="platform-badge__icon"

@@ -105,7 +105,9 @@ public sealed class OrdersLiveScreenSeparationTests
         Assert.Contains("endDate, search,", indexBlock, StringComparison.Ordinal);
 
         Assert.Contains("name=\"search\"", ordersView, StringComparison.Ordinal);
-        Assert.Contains("name=\"pageSize\"", ordersView, StringComparison.Ordinal);
+        // WAS-322: the page size sits with the pages (in the refreshed fragment) and still belongs to the filter form.
+        var pagination = Read("src", "Wasla.Web", "Areas", "Tenant", "Views", "Orders", "_OrderListPagination.cshtml");
+        Assert.Contains("name=\"pageSize\" form=\"ordersFilterForm\"", pagination, StringComparison.Ordinal);
 
         // Live operational behaviour is gone from the management page.
         Assert.DoesNotContain("pollingIntervalMs", ordersView, StringComparison.Ordinal);
@@ -198,7 +200,8 @@ public sealed class OrdersLiveScreenSeparationTests
         Assert.DoesNotContain("BackFromHistory", details, StringComparison.Ordinal);
         Assert.DoesNotContain("BackFromHistory", detailVm, StringComparison.Ordinal);
         Assert.DoesNotContain("IsHistoryPage", listVm, StringComparison.Ordinal);
-        Assert.Contains("BackUrl = \"/orders\",", controller, StringComparison.Ordinal);
+        Assert.Contains("BackUrl = OrderListUrlHelper.ListPath,", controller, StringComparison.Ordinal);
+        Assert.Contains("vm.BackUrl = OrderListUrlHelper.ResolveReturnUrl(returnUrl);", controller, StringComparison.Ordinal);
 
         foreach (var culture in LocalizedCultures)
         {

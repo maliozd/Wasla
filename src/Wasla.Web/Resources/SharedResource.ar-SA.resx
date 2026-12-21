@@ -6115,4 +6115,16 @@
   <data name="Signup.Invitation.NewInviteTitle" xml:space="preserve"><value>دعوة جديدة</value></data>
   <data name="Signup.Invitation.NewInviteBody" xml:space="preserve"><value>راسلنا على {0} وسنرسل إليك رابط دعوة جديدًا.</value></data>
   <data name="Signup.Invitation.ContactUs" xml:space="preserve"><value>تواصل معنا</value></data>
+  <data name="Orders.List.ResultCount" xml:space="preserve"><value>الطلبات: {0}</value></data>
+  <data name="Orders.List.AllStatuses" xml:space="preserve"><value>الكل</value></data>
+  <data name="Orders.List.SortSummary" xml:space="preserve"><value>الترتيب: {0}، {1}</value></data>
+  <data name="Orders.List.SortNewestFirst" xml:space="preserve"><value>الأحدث أولاً</value></data>
+  <data name="Orders.List.SortOldestFirst" xml:space="preserve"><value>الأقدم أولاً</value></data>
+  <data name="Orders.List.SortAscending" xml:space="preserve"><value>تصاعدي</value></data>
+  <data name="Orders.List.SortDescending" xml:space="preserve"><value>تنازلي</value></data>
+  <data name="Orders.List.RangeIndicator" xml:space="preserve"><value>{0}–{1} من {2}</value></data>
+  <data name="Orders.History.SearchPlaceholderCodeOnly" xml:space="preserve"><value>رمز الطلب</value></data>
+  <data name="Orders.List.OrderContents" xml:space="preserve"><value>محتوى الطلب</value></data>
+  <data name="Orders.List.MoreItems" xml:space="preserve"><value>+{0} أخرى</value></data>
+  <data name="Orders.List.NoItems" xml:space="preserve"><value>لا توجد منتجات</value></data>
 </root>

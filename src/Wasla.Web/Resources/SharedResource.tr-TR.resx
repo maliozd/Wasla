@@ -6115,4 +6115,16 @@
   <data name="Signup.Invitation.NewInviteTitle" xml:space="preserve"><value>Yeni davet</value></data>
   <data name="Signup.Invitation.NewInviteBody" xml:space="preserve"><value>{0} adresine yazın; size yeni bir davet bağlantısı gönderelim.</value></data>
   <data name="Signup.Invitation.ContactUs" xml:space="preserve"><value>Bize ulaşın</value></data>
+  <data name="Orders.List.ResultCount" xml:space="preserve"><value>{0} sipariş</value></data>
+  <data name="Orders.List.AllStatuses" xml:space="preserve"><value>Tümü</value></data>
+  <data name="Orders.List.SortSummary" xml:space="preserve"><value>Sıralama: {0}, {1}</value></data>
+  <data name="Orders.List.SortNewestFirst" xml:space="preserve"><value>yeni önce</value></data>
+  <data name="Orders.List.SortOldestFirst" xml:space="preserve"><value>eski önce</value></data>
+  <data name="Orders.List.SortAscending" xml:space="preserve"><value>artan</value></data>
+  <data name="Orders.List.SortDescending" xml:space="preserve"><value>azalan</value></data>
+  <data name="Orders.List.RangeIndicator" xml:space="preserve"><value>{0}–{1} / {2} sipariş</value></data>
+  <data name="Orders.History.SearchPlaceholderCodeOnly" xml:space="preserve"><value>Sipariş kodu</value></data>
+  <data name="Orders.List.OrderContents" xml:space="preserve"><value>Sipariş içeriği</value></data>
+  <data name="Orders.List.MoreItems" xml:space="preserve"><value>+{0} ürün</value></data>
+  <data name="Orders.List.NoItems" xml:space="preserve"><value>Ürün yok</value></data>
 </root>

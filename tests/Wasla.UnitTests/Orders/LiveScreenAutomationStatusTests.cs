@@ -357,6 +357,7 @@ public sealed class LiveScreenAutomationStatusTests : IDisposable
             orderSettings: new TenantOrderSettingsService(_tenants, null!, NullLogger<TenantOrderSettingsService>.Instance),
             receiptCreation: null!,
             manualPrint: null!,
+            receiptTemplateSettings: null!,
             demos: new FakeDemos(),
             authorization: RealPolicies(tenantId),
             orderSettingsValidator: null!,
