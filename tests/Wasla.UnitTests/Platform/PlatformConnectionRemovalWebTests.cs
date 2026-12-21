@@ -55,7 +55,7 @@ public sealed class PlatformConnectionRemovalWebTests : IAsyncLifetime
         foreach (var (id, platformName, store) in new[]
                  {
                      (active, "Yemeksepeti", "YS-STORE-1"),
-                     (inactive, "Trendyol GO", "TY-STORE-2")
+                     (inactive, "Trendyol Go by Uber Eats", "TY-STORE-2")
                  })
         {
             Assert.Contains($"href=\"/platform-connections/{id}/edit\"", list);

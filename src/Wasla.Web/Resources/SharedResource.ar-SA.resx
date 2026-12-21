@@ -2041,13 +2041,14 @@
     <value>Yemeksepeti</value>
   </data>
   <data name="Orders.PlatformTrendyolYemek" xml:space="preserve">
-    <value>TrendyolYemek</value>
+    <value>Trendyol Go by Uber Eats</value>
   </data>
   <data name="Orders.PlatformTrendyolGo" xml:space="preserve">
-    <value>Trendyol GO</value>
+    <value>Trendyol Go by Uber Eats</value>
   </data>
+  <data name="Orders.PlatformTrendyolGoShort" xml:space="preserve"><value>Trendyol Go</value></data>
   <data name="PlatformConnections.TrendyolStoreIdHelp" xml:space="preserve">
-    <value>معرّف المطعم (Restoran ID) في لوحة Trendyol GO. لعمليات قائمة الطعام املأ الحقلين كليهما. إذا تُرك رقم الحساب الجاري فارغاً، يستخدم Wasla هذه القيمة أيضاً كمعرّف المورّد.</value>
+    <value>معرّف المطعم (Restoran ID) في لوحة Trendyol Go by Uber Eats. لعمليات قائمة الطعام املأ الحقلين كليهما. إذا تُرك رقم الحساب الجاري فارغاً، يستخدم Wasla هذه القيمة أيضاً كمعرّف المورّد.</value>
   </data>
   <data name="PlatformConnections.Actions" xml:space="preserve">
     <value>إجراءات</value>
@@ -2128,10 +2129,10 @@
     <value>أدخل عنوان بريد إلكتروني صالحاً.</value>
   </data>
   <data name="PlatformConnections.SupplierIdHelp" xml:space="preserve">
-    <value>رقم الحساب الجاري في لوحة Trendyol GO. يُستخدم لقراءة قائمة الفروع.</value>
+    <value>رقم الحساب الجاري في لوحة Trendyol Go by Uber Eats. يُستخدم لقراءة قائمة الفروع.</value>
   </data>
   <data name="PlatformConnections.ExecutorEmailHelp" xml:space="preserve">
-    <value>يُبلَّغ Trendyol GO بهذا العنوان بوصفه الشخص المنفّذ لكل عملية يرسلها Wasla.</value>
+    <value>يُبلَّغ Trendyol Go by Uber Eats بهذا العنوان بوصفه الشخص المنفّذ لكل عملية يرسلها Wasla.</value>
   </data>
   <data name="PrintBridge.Title" xml:space="preserve">
     <value>Wasla Print Bridge</value>
@@ -3398,7 +3399,7 @@
   <data name="Setup.Restaurant.Incomplete" xml:space="preserve"><value>اسم النشاط أو الهاتف أو الموقع ناقص.</value></data>
   <data name="Setup.Restaurant.Action" xml:space="preserve"><value>فتح البيانات</value></data>
   <data name="Setup.Platform.Title" xml:space="preserve"><value>اربط منصة الطلبات</value></data>
-  <data name="Setup.Platform.Incomplete" xml:space="preserve"><value>انقل طلبات Trendyol GO أو Yemeksepeti إلى Wasla.</value></data>
+  <data name="Setup.Platform.Incomplete" xml:space="preserve"><value>انقل طلبات Trendyol Go by Uber Eats أو Yemeksepeti إلى Wasla.</value></data>
   <data name="Setup.Platform.Action" xml:space="preserve"><value>ربط المنصة</value></data>
   <data name="Setup.Platform.ConnectedOne" xml:space="preserve"><value>{0} متصلة</value></data>
   <data name="Setup.Platform.ConnectedMany" xml:space="preserve"><value>{0} منصات متصلة</value></data>
@@ -3529,7 +3530,7 @@
   <data name="GuidedSetup.Panel.Continue" xml:space="preserve"><value>متابعة</value></data>
   <data name="GuidedSetup.Panel.Next" xml:space="preserve"><value>التالي: {0}</value></data>
   <data name="GuidedSetup.Platform.Title" xml:space="preserve"><value>اربط منصات الطلبات</value></data>
-  <data name="GuidedSetup.Platform.Body" xml:space="preserve"><value>يجمع Wasla طلبات Trendyol GO وYemeksepeti في شاشة واحدة. لا تصل الطلبات الحقيقية إلى Wasla إلا بعد تفعيل اتصال منصة واحد على الأقل.</value></data>
+  <data name="GuidedSetup.Platform.Body" xml:space="preserve"><value>يجمع Wasla طلبات Trendyol Go by Uber Eats وYemeksepeti في شاشة واحدة. لا تصل الطلبات الحقيقية إلى Wasla إلا بعد تفعيل اتصال منصة واحد على الأقل.</value></data>
   <data name="GuidedSetup.Platform.Where" xml:space="preserve"><value>أضف اتصالًا عبر "{0}" وأدخل معرّف المتجر وبيانات API من المنصة. يمكنك تعديل الاتصالات الحالية أو تفعيلها أو إيقافها من الجدول أدناه.</value></data>
   <data name="GuidedSetup.Platform.Check" xml:space="preserve"><value>ستعرف أن الاتصال يعمل عندما يتحدّث وقت آخر مزامنة ناجحة مع وصول طلبات جديدة.</value></data>
   <data name="GuidedSetup.Platform.Later" xml:space="preserve"><value>إذا لم تكن بيانات المتجر وAPI جاهزة بعد، يمكنك إكمال هذه الخطوة لاحقًا.</value></data>
@@ -3561,11 +3562,11 @@
   <data name="Help.Group.Printing" xml:space="preserve"><value>الطباعة</value></data>
   <data name="Help.Group.Orders" xml:space="preserve"><value>الطلبات والشاشة المباشرة</value></data>
   <data name="Help.Group.Support" xml:space="preserve"><value>حل المشكلات والدعم</value></data>
-  <data name="Help.Trendyol.Title" xml:space="preserve"><value>ربط Trendyol GO</value></data>
-  <data name="Help.Trendyol.Intro" xml:space="preserve"><value>قبل البدء، احصل على معرّف المتجر وبيانات API (المفتاح والمفتاح السري) من لوحة البائع في Trendyol GO.</value></data>
-  <data name="Help.Trendyol.Step1" xml:space="preserve"><value>في صفحة اتصالات المنصات اضغط "{0}" في صف Trendyol GO.</value></data>
+  <data name="Help.Trendyol.Title" xml:space="preserve"><value>ربط Trendyol Go by Uber Eats</value></data>
+  <data name="Help.Trendyol.Intro" xml:space="preserve"><value>قبل البدء، احصل على معرّف المتجر وبيانات API (المفتاح والمفتاح السري) من لوحة البائع في Trendyol Go by Uber Eats.</value></data>
+  <data name="Help.Trendyol.Step1" xml:space="preserve"><value>في صفحة اتصالات المنصات اضغط "{0}" في صف Trendyol Go by Uber Eats.</value></data>
   <data name="Help.Trendyol.Step2" xml:space="preserve"><value>أدخل معرّف المتجر ومفتاح API والمفتاح السري. إذا تُرك رقم الحساب الجاري فارغًا فسيُستخدم معرّف المتجر.</value></data>
-  <data name="Help.Trendyol.Step3" xml:space="preserve"><value>أدخل البريد الإلكتروني للشخص المنفّذ؛ يسجّل Trendyol GO هذا العنوان مع كل عملية. أبقِ الاتصال نشطًا ثم احفظه.</value></data>
+  <data name="Help.Trendyol.Step3" xml:space="preserve"><value>أدخل البريد الإلكتروني للشخص المنفّذ؛ يسجّل Trendyol Go by Uber Eats هذا العنوان مع كل عملية. أبقِ الاتصال نشطًا ثم احفظه.</value></data>
   <data name="Help.Yemeksepeti.Title" xml:space="preserve"><value>ربط Yemeksepeti</value></data>
   <data name="Help.Yemeksepeti.Intro" xml:space="preserve"><value>قبل البدء، احصل على بيانات تكامل شريك Yemeksepeti: معرّف السلسلة ومعرّف الفرع ومعرّف العميل والمفتاح السري للعميل.</value></data>
   <data name="Help.Yemeksepeti.Step1" xml:space="preserve"><value>في صفحة اتصالات المنصات اضغط "{0}" في صف Yemeksepeti.</value></data>
@@ -3644,7 +3645,7 @@
   <data name="GuidedSetup.Next.Open" xml:space="preserve"><value>افتح التدريب على الطلبات</value></data>
   <data name="GuidedSetup.Training.Progress" xml:space="preserve"><value>الخطوة {0} من {1}</value></data>
   <data name="GuidedSetup.Training.Step.Intro.Title" xml:space="preserve"><value>التدريب على الطلبات في الشاشة المباشرة</value></data>
-  <data name="GuidedSetup.Training.Step.Intro.Body" xml:space="preserve"><value>تظهر الطلبات الجديدة هنا على شكل بطاقات، وتنتقل إلى المرحلة التالية كلما تقدّمت في العمل عليها. ابدأ طلبًا تجريبيًا لتجربة سير العمل. يحمل الطلب التجريبي علامة «{6}» ولا يراه أحد غيرك: لا يُرسل إلى Trendyol GO أو Yemeksepeti، ولا يُطبع، ولا يُحتسب ضمن طلباتك أو تقاريرك.</value></data>
+  <data name="GuidedSetup.Training.Step.Intro.Body" xml:space="preserve"><value>تظهر الطلبات الجديدة هنا على شكل بطاقات، وتنتقل إلى المرحلة التالية كلما تقدّمت في العمل عليها. ابدأ طلبًا تجريبيًا لتجربة سير العمل. يحمل الطلب التجريبي علامة «{6}» ولا يراه أحد غيرك: لا يُرسل إلى Trendyol Go by Uber Eats أو Yemeksepeti، ولا يُطبع، ولا يُحتسب ضمن طلباتك أو تقاريرك.</value></data>
   <data name="GuidedSetup.Training.Step.New.Title" xml:space="preserve"><value>وصل طلب تجريبي</value></data>
   <data name="GuidedSetup.Training.Step.New.Body" xml:space="preserve"><value>الطلب التجريبي الذي يحمل علامة «{6}» ينتظر بوصفه طلبًا جديدًا. اقبله بالضغط على زر «{1}» في بطاقته، فينتقل مباشرةً إلى حالة «{2}».</value></data>
   <data name="GuidedSetup.Training.Step.Preparing.Title" xml:space="preserve"><value>ضع علامة جاهز على الطلب</value></data>
@@ -3931,7 +3932,7 @@
   <data name="Marketing.Home.HeroTitleLine1" xml:space="preserve"><value>وصل الطلب.</value></data>
   <data name="Marketing.Home.HeroTitleLine2" xml:space="preserve"><value>والباقي على</value></data>
   <data name="Marketing.Home.HeroLead" xml:space="preserve"><value>اجمع طلبات المنصات عبر الإنترنت على شاشة واحدة وتابع حالاتها. يُرسَل كل طلب توافق عليه إلى طابعة المطبخ تلقائيًا.</value></data>
-  <data name="Marketing.Home.IntegrationsNote" xml:space="preserve"><value>يتم تفعيل تكاملات Trendyol GO وYemeksepeti وMigros Yemek وTıkla Gelsin تدريجيًا؛ ليست كل اتصالات المنصات مفعّلة بعد.</value></data>
+  <data name="Marketing.Home.IntegrationsNote" xml:space="preserve"><value>يتم تفعيل تكاملات Trendyol Go by Uber Eats وYemeksepeti وMigros Yemek وTıkla Gelsin تدريجيًا؛ ليست كل اتصالات المنصات مفعّلة بعد.</value></data>
   <data name="Marketing.Home.LiveCaption" xml:space="preserve"><value>تصوير مبسّط للمنتج · طلبات نموذجية</value></data>
   <data name="Marketing.Home.LiveEyebrow" xml:space="preserve"><value>Wasla Orders · الشاشة المباشرة</value></data>
   <data name="Marketing.Home.LiveFeature1Text" xml:space="preserve"><value>ثلاثة عروض تناسب طريقة عمل فريقك.</value></data>
@@ -5275,7 +5276,7 @@
     <value>أنشئ حسابك، أو راسلنا بأسئلتك.</value>
   </data>
   <data name="Marketing.Home.TrendyolGoLink" xml:space="preserve">
-    <value>كيف يعمل التكامل مع Trendyol GO</value>
+    <value>كيف يعمل التكامل مع Trendyol Go by Uber Eats</value>
   </data>
   <data name="Marketing.Home.ReceiptPrintingLink" xml:space="preserve">
     <value>تعرّف على طباعة الإيصالات</value>
@@ -5284,25 +5285,25 @@
     <value>تعرّف على إدارة الطلبات</value>
   </data>
   <data name="Marketing.TrendyolGoPage.MetaTitle" xml:space="preserve">
-    <value>تكامل Trendyol GO Yemek: الطلبات والإيصالات | Wasla</value>
+    <value>تكامل Trendyol Go by Uber Eats: الطلبات والإيصالات | Wasla</value>
   </data>
   <data name="Marketing.TrendyolGoPage.MetaDescription" xml:space="preserve">
-    <value>اعرض طلبات Trendyol GO Yemek في Wasla Orders، واقبلها أو ارفضها مع ذكر السبب، وأعلن جاهزيتها، وأرسل الإيصال إلى طابعة المطبخ.</value>
+    <value>اعرض طلبات Trendyol Go by Uber Eats في Wasla Orders، واقبلها أو ارفضها مع ذكر السبب، وأعلن جاهزيتها، وأرسل الإيصال إلى طابعة المطبخ.</value>
   </data>
   <data name="Marketing.TrendyolGoPage.Name" xml:space="preserve">
-    <value>التكامل مع Trendyol GO Yemek</value>
+    <value>التكامل مع Trendyol Go by Uber Eats</value>
   </data>
   <data name="Marketing.TrendyolGoPage.Title" xml:space="preserve">
-    <value>طلبات Trendyol GO Yemek على شاشة واحدة.</value>
+    <value>طلبات Trendyol Go by Uber Eats على شاشة واحدة.</value>
   </data>
   <data name="Marketing.TrendyolGoPage.Lead" xml:space="preserve">
-    <value>تصل الطلبات القادمة من Trendyol GO Yemek إلى الشاشة المباشرة في Wasla Orders. تقبل الطلب وترفضه وتعلن جاهزيته من الشاشة نفسها، وتنقل Wasla هذه الخطوات إلى Trendyol GO. وإن رغبت، يخرج إيصال الطلب المقبول من طابعة المطبخ تلقائيًا.</value>
+    <value>تصل الطلبات القادمة من Trendyol Go by Uber Eats إلى الشاشة المباشرة في Wasla Orders. تقبل الطلب وترفضه وتعلن جاهزيته من الشاشة نفسها، وتنقل Wasla هذه الخطوات إلى Trendyol Go by Uber Eats. وإن رغبت، يخرج إيصال الطلب المقبول من طابعة المطبخ تلقائيًا.</value>
   </data>
   <data name="Marketing.TrendyolGoPage.Step1Title" xml:space="preserve">
     <value>اربط المتجر</value>
   </data>
   <data name="Marketing.TrendyolGoPage.Step1Text" xml:space="preserve">
-    <value>أدخِل رقم المورّد وبيانات API التي تحصل عليها من لوحة البائع في Trendyol GO في صفحة اتصالات المنصات في Wasla. تُحفَظ هذه البيانات مشفّرة.</value>
+    <value>أدخِل رقم المورّد وبيانات API التي تحصل عليها من لوحة البائع في Trendyol Go by Uber Eats في صفحة اتصالات المنصات في Wasla. تُحفَظ هذه البيانات مشفّرة.</value>
   </data>
   <data name="Marketing.TrendyolGoPage.Step2Title" xml:space="preserve">
     <value>يصل الطلب</value>
@@ -5314,13 +5315,13 @@
     <value>اقبل أو ارفض</value>
   </data>
   <data name="Marketing.TrendyolGoPage.Step3Text" xml:space="preserve">
-    <value>ينتقل الطلب المقبول إلى التحضير ويُبلَّغ Trendyol GO بذلك. وعند الرفض تختار أحد الأسباب التي يحددها Trendyol GO للمطاعم: مشكلة في التوريد، أو المتجر مغلق، أو تعذّر تحضير الطلب، أو التباس في الطلب.</value>
+    <value>ينتقل الطلب المقبول إلى التحضير ويُبلَّغ Trendyol Go by Uber Eats بذلك. وعند الرفض تختار أحد الأسباب التي يحددها Trendyol Go by Uber Eats للمطاعم: مشكلة في التوريد، أو المتجر مغلق، أو تعذّر تحضير الطلب، أو التباس في الطلب.</value>
   </data>
   <data name="Marketing.TrendyolGoPage.Step4Title" xml:space="preserve">
     <value>أعلن الجاهزية</value>
   </data>
   <data name="Marketing.TrendyolGoPage.Step4Text" xml:space="preserve">
-    <value>عندما يصبح الطلب جاهزًا تضغط «جاهز». أما استلام المندوب للطلب والتسليم فيأتيان من Trendyol GO ويتحدّثان على الشاشة تلقائيًا.</value>
+    <value>عندما يصبح الطلب جاهزًا تضغط «جاهز». أما استلام المندوب للطلب والتسليم فيأتيان من Trendyol Go by Uber Eats ويتحدّثان على الشاشة تلقائيًا.</value>
   </data>
   <data name="Marketing.TrendyolGoPage.Feature1" xml:space="preserve">
     <value>الموافقة التلقائية على الطلبات المؤهلة (تُفعَّل وتُعطَّل من الإعدادات)</value>
@@ -5332,31 +5333,31 @@
     <value>إذا قبلت الطلب من لوحة المنصة، تلاحظ Wasla ذلك في التحقق التالي وتتصرف وفق إعداد الإيصال لديك</value>
   </data>
   <data name="Marketing.TrendyolGoPage.Feature4" xml:space="preserve">
-    <value>البحث في طلبات Trendyol GO وإعداد التقارير عنها مع طلبات الأيام الأخرى</value>
+    <value>البحث في طلبات Trendyol Go by Uber Eats وإعداد التقارير عنها مع طلبات الأيام الأخرى</value>
   </data>
   <data name="Marketing.TrendyolGoPage.Setup" xml:space="preserve">
-    <value>يُربَط متجر واحد في Trendyol GO بحساب مطعم واحد. وتُحدَّث بيانات المتجر لاحقًا من خلال الاتصال نفسه. ولا تُنقَل الطلبات السابقة إلى متجر جديد.</value>
+    <value>يُربَط متجر واحد في Trendyol Go by Uber Eats بحساب مطعم واحد. وتُحدَّث بيانات المتجر لاحقًا من خلال الاتصال نفسه. ولا تُنقَل الطلبات السابقة إلى متجر جديد.</value>
   </data>
   <data name="Marketing.TrendyolGoPage.Faq1Question" xml:space="preserve">
     <value>متى تصل الطلبات؟</value>
   </data>
   <data name="Marketing.TrendyolGoPage.Faq1Answer" xml:space="preserve">
-    <value>تتحقق Wasla من الاتصال افتراضيًا كل 30 ثانية. لا نتلقى إشعارات فورية (webhook) من Trendyol GO.</value>
+    <value>تتحقق Wasla من الاتصال افتراضيًا كل 30 ثانية. لا نتلقى إشعارات فورية (webhook) من Trendyol Go by Uber Eats.</value>
   </data>
   <data name="Marketing.TrendyolGoPage.Faq2Question" xml:space="preserve">
     <value>أوصل الطلبات بمندوبيّ الخاصين، فهل يمكنني استخدامه؟</value>
   </data>
   <data name="Marketing.TrendyolGoPage.Faq2Answer" xml:space="preserve">
-    <value>ندعم حاليًا الطلبات التي يوصلها مندوبو Trendyol GO فقط.</value>
+    <value>ندعم حاليًا الطلبات التي يوصلها مندوبو Trendyol Go by Uber Eats فقط.</value>
   </data>
   <data name="Marketing.TrendyolGoPage.Faq3Question" xml:space="preserve">
-    <value>لدي أكثر من متجر في Trendyol GO.</value>
+    <value>لدي أكثر من متجر في Trendyol Go by Uber Eats.</value>
   </data>
   <data name="Marketing.TrendyolGoPage.Faq3Answer" xml:space="preserve">
     <value>يُربَط متجر واحد بكل حساب مطعم، ويستخدم كل فرع حسابه الخاص في Wasla.</value>
   </data>
   <data name="Marketing.TrendyolGoPage.Faq4Question" xml:space="preserve">
-    <value>هل يصل سبب رفض الطلب إلى Trendyol GO؟</value>
+    <value>هل يصل سبب رفض الطلب إلى Trendyol Go by Uber Eats؟</value>
   </data>
   <data name="Marketing.TrendyolGoPage.Faq4Answer" xml:space="preserve">
     <value>نعم، يُرسَل الرفض مع السبب الذي اخترته، ولا يُرسَل رفض دون سبب.</value>
@@ -5476,7 +5477,7 @@
     <value>اربط</value>
   </data>
   <data name="Marketing.OrderManagementPage.Step1Text" xml:space="preserve">
-    <value>أنشئ اتصال منصتك (Trendyol GO Yemek وYemeksepeti).</value>
+    <value>أنشئ اتصال منصتك (Trendyol Go by Uber Eats وYemeksepeti).</value>
   </data>
   <data name="Marketing.OrderManagementPage.Step2Title" xml:space="preserve">
     <value>تابع</value>
@@ -5521,7 +5522,7 @@
     <value>ما المنصات التي يمكن ربطها؟</value>
   </data>
   <data name="Marketing.OrderManagementPage.Faq1Answer" xml:space="preserve">
-    <value>Trendyol GO Yemek وYemeksepeti.</value>
+    <value>Trendyol Go by Uber Eats وYemeksepeti.</value>
   </data>
   <data name="Marketing.OrderManagementPage.Faq2Question" xml:space="preserve">
     <value>لدي أكثر من فرع.</value>
@@ -5590,7 +5591,7 @@
     <value>إذا كان إعداد الإيصال مفعّلًا، يُرسَل إيصال الطلب المقبول إلى الطابعة عبر Print Bridge.</value>
   </data>
   <data name="Marketing.YemeksepetiPage.Feature1" xml:space="preserve">
-    <value>عرض طلبات Yemeksepeti وTrendyol GO على الشاشة نفسها، وتُظهر كل بطاقة المنصة التي جاء منها الطلب</value>
+    <value>عرض طلبات Yemeksepeti وTrendyol Go by Uber Eats على الشاشة نفسها، وتُظهر كل بطاقة المنصة التي جاء منها الطلب</value>
   </data>
   <data name="Marketing.YemeksepetiPage.Feature2" xml:space="preserve">
     <value>البحث في طلبات Yemeksepeti ضمن السجل نفسه مع طلباتك الأخرى ورؤيتها في التقارير</value>
@@ -5605,7 +5606,7 @@
     <value>يُربَط متجر واحد في Yemeksepeti بحساب مطعم واحد، وتحدّث بيانات المتجر لاحقًا من خلال الاتصال نفسه. وإذا كان لديك أكثر من فرع، يستخدم كل فرع حسابه الخاص في Wasla.</value>
   </data>
   <data name="Marketing.YemeksepetiPage.Faq1Question" xml:space="preserve">
-    <value>هل يمكنني رؤية طلبات Yemeksepeti وTrendyol GO على الشاشة نفسها؟</value>
+    <value>هل يمكنني رؤية طلبات Yemeksepeti وTrendyol Go by Uber Eats على الشاشة نفسها؟</value>
   </data>
   <data name="Marketing.YemeksepetiPage.Faq1Answer" xml:space="preserve">
     <value>نعم. تتدفّق طلبات المنصتين في الأعمدة نفسها على الشاشة المباشرة نفسها، ويظهر اسم المنصة على البطاقة.</value>
@@ -5674,7 +5675,7 @@
     <value>إذا كان إعداد الإيصال مفعّلًا، يُرسَل إيصال الطلب المقبول إلى الطابعة عبر Print Bridge.</value>
   </data>
   <data name="Marketing.MigrosYemekPage.Feature1" xml:space="preserve">
-    <value>عرض طلبات Migros Yemek وTrendyol GO وYemeksepeti على الشاشة نفسها، وتُظهر كل بطاقة المنصة التي جاء منها الطلب</value>
+    <value>عرض طلبات Migros Yemek وTrendyol Go by Uber Eats وYemeksepeti على الشاشة نفسها، وتُظهر كل بطاقة المنصة التي جاء منها الطلب</value>
   </data>
   <data name="Marketing.MigrosYemekPage.Feature2" xml:space="preserve">
     <value>البحث في طلبات Migros Yemek ضمن السجل نفسه مع طلباتك الأخرى ورؤيتها في التقارير</value>
@@ -5692,7 +5693,7 @@
     <value>هل يمكنني رؤية طلبات Migros Yemek على الشاشة نفسها مع منصاتي الأخرى؟</value>
   </data>
   <data name="Marketing.MigrosYemekPage.Faq1Answer" xml:space="preserve">
-    <value>نعم. تتدفّق طلبات Migros Yemek وTrendyol GO وYemeksepeti في الأعمدة نفسها على الشاشة المباشرة نفسها، ويظهر اسم المنصة على البطاقة.</value>
+    <value>نعم. تتدفّق طلبات Migros Yemek وTrendyol Go by Uber Eats وYemeksepeti في الأعمدة نفسها على الشاشة المباشرة نفسها، ويظهر اسم المنصة على البطاقة.</value>
   </data>
   <data name="Marketing.MigrosYemekPage.Faq2Question" xml:space="preserve">
     <value>كيف يُطبَع إيصال طلب Migros Yemek؟</value>
@@ -5719,7 +5720,7 @@
     <value>تكامل Tıkla Gelsin: إدارة الطلبات والإيصالات | Wasla</value>
   </data>
   <data name="Marketing.TiklaGelsinPage.MetaDescription" xml:space="preserve">
-    <value>اجمع طلبات Tıkla Gelsin على الشاشة نفسها مع طلبات Trendyol GO وYemeksepeti. اقبلها وحضّرها مع Wasla Orders، واحصل على الإيصال من طابعة المطبخ.</value>
+    <value>اجمع طلبات Tıkla Gelsin على الشاشة نفسها مع طلبات Trendyol Go by Uber Eats وYemeksepeti. اقبلها وحضّرها مع Wasla Orders، واحصل على الإيصال من طابعة المطبخ.</value>
   </data>
   <data name="Marketing.TiklaGelsinPage.Name" xml:space="preserve">
     <value>التكامل مع Tıkla Gelsin</value>
@@ -5755,7 +5756,7 @@
     <value>إذا كان إعداد الإيصال مفعّلًا، يُرسَل إيصال الطلب المقبول إلى الطابعة عبر Print Bridge.</value>
   </data>
   <data name="Marketing.TiklaGelsinPage.Feature1" xml:space="preserve">
-    <value>عرض طلبات Tıkla Gelsin وTrendyol GO وYemeksepeti على الشاشة نفسها، وتُظهر كل بطاقة المنصة التي جاء منها الطلب</value>
+    <value>عرض طلبات Tıkla Gelsin وTrendyol Go by Uber Eats وYemeksepeti على الشاشة نفسها، وتُظهر كل بطاقة المنصة التي جاء منها الطلب</value>
   </data>
   <data name="Marketing.TiklaGelsinPage.Feature2" xml:space="preserve">
     <value>البحث في طلبات Tıkla Gelsin ضمن السجل نفسه مع طلباتك الأخرى ورؤيتها في التقارير</value>
@@ -5773,7 +5774,7 @@
     <value>هل يمكنني رؤية طلبات Tıkla Gelsin على الشاشة نفسها مع منصاتي الأخرى؟</value>
   </data>
   <data name="Marketing.TiklaGelsinPage.Faq1Answer" xml:space="preserve">
-    <value>نعم. تتدفّق طلبات Tıkla Gelsin وTrendyol GO وYemeksepeti في الأعمدة نفسها على الشاشة المباشرة نفسها، ويظهر اسم المنصة على البطاقة.</value>
+    <value>نعم. تتدفّق طلبات Tıkla Gelsin وTrendyol Go by Uber Eats وYemeksepeti في الأعمدة نفسها على الشاشة المباشرة نفسها، ويظهر اسم المنصة على البطاقة.</value>
   </data>
   <data name="Marketing.TiklaGelsinPage.Faq2Question" xml:space="preserve">
     <value>كيف يُطبَع إيصال طلب Tıkla Gelsin؟</value>
@@ -6144,7 +6145,7 @@
   <data name="Signup.Pilot.SignInInstead" xml:space="preserve"><value>إذا لم تُفتح اللوحة، انتقل إلى صفحة تسجيل الدخول</value></data>
   <data name="Signup.Pilot.WaitingTitle" xml:space="preserve"><value>ما ينتظرك في اللوحة</value></data>
   <data name="Signup.Pilot.WaitingPlatformsTitle" xml:space="preserve"><value>ربط المنصات</value></data>
-  <data name="Signup.Pilot.WaitingPlatformsBody" xml:space="preserve"><value>اربط متجرَيك في Trendyol GO وYemeksepeti من اللوحة.</value></data>
+  <data name="Signup.Pilot.WaitingPlatformsBody" xml:space="preserve"><value>اربط متجرَيك في Trendyol Go by Uber Eats وYemeksepeti من اللوحة.</value></data>
   <data name="Signup.Pilot.WaitingPrinterTitle" xml:space="preserve"><value>طابعة الإيصالات</value></data>
   <data name="Signup.Pilot.WaitingPrinterBody" xml:space="preserve"><value>ثبّت Wasla Print Bridge على حاسوبك بنظام Windows واختر طابعتك.</value></data>
   <data name="Signup.Pilot.WaitingSetupTitle" xml:space="preserve"><value>قائمة الإعداد</value></data>

@@ -151,7 +151,7 @@ public sealed class ReportsExportBrowserTests : IAsyncLifetime
         Assert.StartsWith("text/csv", csv.GetProperty("type").GetString(), StringComparison.Ordinal);
         var text = csv.GetProperty("text").GetString()!;
         Assert.Contains("Visual Test Restaurant", text, StringComparison.Ordinal);
-        Assert.Contains($"{L("Reports.PlatformLabel", culture)},Trendyol GO", text, StringComparison.Ordinal);
+        Assert.Contains($"{L("Reports.PlatformLabel", culture)},Trendyol Go by Uber Eats", text, StringComparison.Ordinal);
         Assert.Contains(period.StartDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), text, StringComparison.Ordinal);
         Assert.Contains("platform=TrendyolYemek", await browser.EvaluateAsync<string>("window.__exportRequests[0]", ct), StringComparison.Ordinal);
         Assert.True(await browser.WaitForAsync(

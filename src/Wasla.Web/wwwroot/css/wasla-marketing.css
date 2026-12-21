@@ -1468,6 +1468,8 @@
 .wm-flowstrip__order-text {
   display: grid;
   gap: 2px;
+  /* The platform's long name wraps here, so the strip stays on one line at 1440 px. */
+  max-inline-size: 176px;
 }
 
 .wm-flowstrip__order .wm-mk-btn {

@@ -79,7 +79,7 @@ public sealed class PlatformConnectionRemovalBrowserTests
         await ClickAsync(browser, remove, ct);
         Assert.True(await browser.WaitForAsync("window.__shown === 1", Wait, ct), $"{label}: Remove did not open the confirmation.");
         var text = await browser.EvaluateAsync<string>($"document.querySelector('{dialog} .modal-body').innerText", ct);
-        Assert.Contains("Trendyol GO", text);
+        Assert.Contains("Trendyol Go by Uber Eats", text);
         Assert.DoesNotContain("TrendyolYemek", text);
         Assert.Contains("TY-2002", text);
         Assert.Contains(Resource(culture, "PlatformConnections.RemoveConfirmStopsSync"), text);

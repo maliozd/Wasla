@@ -136,7 +136,7 @@ public sealed class PlatformConnectionListWebTests : IAsyncLifetime
 
         var create = await HtmlAsync(owner, "/platform-connections/create?platform=Yemeksepeti");
         Assert.Matches(new Regex("<option[^>]*selected=\"selected\"[^>]*value=\"Yemeksepeti\"|<option[^>]*value=\"Yemeksepeti\"[^>]*selected=\"selected\""), create);
-        Assert.Contains(">Trendyol GO</option>", create);
+        Assert.Contains(">Trendyol Go by Uber Eats</option>", create);
     }
 
     [Theory]

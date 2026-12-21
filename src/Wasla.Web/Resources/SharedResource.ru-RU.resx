@@ -2041,13 +2041,14 @@
     <value>Yemeksepeti</value>
   </data>
   <data name="Orders.PlatformTrendyolYemek" xml:space="preserve">
-    <value>TrendyolYemek</value>
+    <value>Trendyol Go by Uber Eats</value>
   </data>
   <data name="Orders.PlatformTrendyolGo" xml:space="preserve">
-    <value>Trendyol GO</value>
+    <value>Trendyol Go by Uber Eats</value>
   </data>
+  <data name="Orders.PlatformTrendyolGoShort" xml:space="preserve"><value>Trendyol Go</value></data>
   <data name="PlatformConnections.TrendyolStoreIdHelp" xml:space="preserve">
-    <value>Restoran ID (идентификатор ресторана) в панели Trendyol GO. Для операций с меню заполните оба поля. Если номер контрагента оставить пустым, Wasla также использует это значение как идентификатор поставщика.</value>
+    <value>Restoran ID (идентификатор ресторана) в панели Trendyol Go by Uber Eats. Для операций с меню заполните оба поля. Если номер контрагента оставить пустым, Wasla также использует это значение как идентификатор поставщика.</value>
   </data>
   <data name="PlatformConnections.Actions" xml:space="preserve">
     <value>Действия</value>
@@ -2128,10 +2129,10 @@
     <value>Введите действительный адрес электронной почты.</value>
   </data>
   <data name="PlatformConnections.SupplierIdHelp" xml:space="preserve">
-    <value>Номер контрагента (Cari numarası) в панели Trendyol GO. Используется для чтения списка филиалов.</value>
+    <value>Номер контрагента (Cari numarası) в панели Trendyol Go by Uber Eats. Используется для чтения списка филиалов.</value>
   </data>
   <data name="PlatformConnections.ExecutorEmailHelp" xml:space="preserve">
-    <value>Trendyol GO записывает этот адрес как исполнителя каждого действия, которое отправляет Wasla.</value>
+    <value>Trendyol Go by Uber Eats записывает этот адрес как исполнителя каждого действия, которое отправляет Wasla.</value>
   </data>
   <data name="PrintBridge.Title" xml:space="preserve">
     <value>Wasla Print Bridge</value>
@@ -3824,7 +3825,7 @@
   <data name="Setup.Restaurant.Incomplete" xml:space="preserve"><value>Не хватает названия, телефона или местоположения.</value></data>
   <data name="Setup.Restaurant.Action" xml:space="preserve"><value>Открыть данные</value></data>
   <data name="Setup.Platform.Title" xml:space="preserve"><value>Подключите платформу заказов</value></data>
-  <data name="Setup.Platform.Incomplete" xml:space="preserve"><value>Передавайте заказы Trendyol GO или Yemeksepeti в Wasla.</value></data>
+  <data name="Setup.Platform.Incomplete" xml:space="preserve"><value>Передавайте заказы Trendyol Go by Uber Eats или Yemeksepeti в Wasla.</value></data>
   <data name="Setup.Platform.Action" xml:space="preserve"><value>Подключить платформу</value></data>
   <data name="Setup.Platform.ConnectedOne" xml:space="preserve"><value>{0} подключена</value></data>
   <data name="Setup.Platform.ConnectedMany" xml:space="preserve"><value>Подключено платформ: {0}</value></data>
@@ -3955,7 +3956,7 @@
   <data name="GuidedSetup.Panel.Continue" xml:space="preserve"><value>Продолжить</value></data>
   <data name="GuidedSetup.Panel.Next" xml:space="preserve"><value>Далее: {0}</value></data>
   <data name="GuidedSetup.Platform.Title" xml:space="preserve"><value>Подключите платформы заказов</value></data>
-  <data name="GuidedSetup.Platform.Body" xml:space="preserve"><value>Wasla собирает заказы Trendyol GO и Yemeksepeti на одном экране. Реальные заказы начнут поступать только после того, как будет активно хотя бы одно подключение к платформе.</value></data>
+  <data name="GuidedSetup.Platform.Body" xml:space="preserve"><value>Wasla собирает заказы Trendyol Go by Uber Eats и Yemeksepeti на одном экране. Реальные заказы начнут поступать только после того, как будет активно хотя бы одно подключение к платформе.</value></data>
   <data name="GuidedSetup.Platform.Where" xml:space="preserve"><value>Добавьте подключение кнопкой «{0}» и введите ID магазина и данные API, полученные на платформе. Существующие подключения можно изменить, включить или отключить в таблице ниже.</value></data>
   <data name="GuidedSetup.Platform.Check" xml:space="preserve"><value>Подключение работает, если время последней успешной синхронизации обновляется по мере поступления новых заказов.</value></data>
   <data name="GuidedSetup.Platform.Later" xml:space="preserve"><value>Если данные магазина и API ещё не готовы, этот шаг можно завершить позже.</value></data>
@@ -3987,11 +3988,11 @@
   <data name="Help.Group.Printing" xml:space="preserve"><value>Печать</value></data>
   <data name="Help.Group.Orders" xml:space="preserve"><value>Заказы и живой экран</value></data>
   <data name="Help.Group.Support" xml:space="preserve"><value>Устранение неполадок и поддержка</value></data>
-  <data name="Help.Trendyol.Title" xml:space="preserve"><value>Подключение Trendyol GO</value></data>
-  <data name="Help.Trendyol.Intro" xml:space="preserve"><value>Прежде чем начать, получите ID магазина и данные API (ключ и секрет) в панели продавца Trendyol GO.</value></data>
-  <data name="Help.Trendyol.Step1" xml:space="preserve"><value>На странице подключений к платформам нажмите «{0}» в строке Trendyol GO.</value></data>
+  <data name="Help.Trendyol.Title" xml:space="preserve"><value>Подключение Trendyol Go by Uber Eats</value></data>
+  <data name="Help.Trendyol.Intro" xml:space="preserve"><value>Прежде чем начать, получите ID магазина и данные API (ключ и секрет) в панели продавца Trendyol Go by Uber Eats.</value></data>
+  <data name="Help.Trendyol.Step1" xml:space="preserve"><value>На странице подключений к платформам нажмите «{0}» в строке Trendyol Go by Uber Eats.</value></data>
   <data name="Help.Trendyol.Step2" xml:space="preserve"><value>Введите идентификатор магазина, ключ API и секрет API. Если номер контрагента не указан, используется идентификатор магазина.</value></data>
-  <data name="Help.Trendyol.Step3" xml:space="preserve"><value>Укажите адрес в поле «Эл. почта исполнителя»: Trendyol GO записывает его для каждого действия. Оставьте подключение активным и сохраните.</value></data>
+  <data name="Help.Trendyol.Step3" xml:space="preserve"><value>Укажите адрес в поле «Эл. почта исполнителя»: Trendyol Go by Uber Eats записывает его для каждого действия. Оставьте подключение активным и сохраните.</value></data>
   <data name="Help.Yemeksepeti.Title" xml:space="preserve"><value>Подключение Yemeksepeti</value></data>
   <data name="Help.Yemeksepeti.Intro" xml:space="preserve"><value>Прежде чем начать, получите данные партнёрской интеграции Yemeksepeti: ID сети, ID филиала, client ID и client secret.</value></data>
   <data name="Help.Yemeksepeti.Step1" xml:space="preserve"><value>На странице подключений к платформам нажмите «{0}» в строке Yemeksepeti.</value></data>
@@ -4070,7 +4071,7 @@
   <data name="GuidedSetup.Next.Open" xml:space="preserve"><value>Открыть обучение работе с заказами</value></data>
   <data name="GuidedSetup.Training.Progress" xml:space="preserve"><value>Шаг {0} из {1}</value></data>
   <data name="GuidedSetup.Training.Step.Intro.Title" xml:space="preserve"><value>Обучение работе с заказами на живом экране</value></data>
-  <data name="GuidedSetup.Training.Step.Intro.Body" xml:space="preserve"><value>Новые заказы появляются здесь в виде карточек и переходят дальше по мере работы с ними. Запустите тренировочный заказ, чтобы попробовать весь процесс. Он помечен как «{6}» и виден только вам: он не отправляется в Trendyol GO или Yemeksepeti, не печатается и не учитывается в ваших заказах и отчётах.</value></data>
+  <data name="GuidedSetup.Training.Step.Intro.Body" xml:space="preserve"><value>Новые заказы появляются здесь в виде карточек и переходят дальше по мере работы с ними. Запустите тренировочный заказ, чтобы попробовать весь процесс. Он помечен как «{6}» и виден только вам: он не отправляется в Trendyol Go by Uber Eats или Yemeksepeti, не печатается и не учитывается в ваших заказах и отчётах.</value></data>
   <data name="GuidedSetup.Training.Step.New.Title" xml:space="preserve"><value>Пришёл тренировочный заказ</value></data>
   <data name="GuidedSetup.Training.Step.New.Body" xml:space="preserve"><value>Тренировочный заказ с пометкой «{6}» ждёт как новый заказ. Подтвердите его кнопкой «{1}» на карточке — он сразу перейдёт в статус «{2}».</value></data>
   <data name="GuidedSetup.Training.Step.Preparing.Title" xml:space="preserve"><value>Отметьте готовность заказа</value></data>
@@ -4357,7 +4358,7 @@
   <data name="Marketing.Home.HeroTitleLine1" xml:space="preserve"><value>Заказ пришёл.</value></data>
   <data name="Marketing.Home.HeroTitleLine2" xml:space="preserve"><value>Остальное —</value></data>
   <data name="Marketing.Home.HeroLead" xml:space="preserve"><value>Собирайте онлайн-заказы с платформ на одном экране и следите за их статусами. Каждый подтверждённый заказ автоматически отправляется на кухонный принтер.</value></data>
-  <data name="Marketing.Home.IntegrationsNote" xml:space="preserve"><value>Интеграции с Trendyol GO, Yemeksepeti, Migros Yemek и Tıkla Gelsin запускаются поэтапно; пока работают не все подключения к платформам.</value></data>
+  <data name="Marketing.Home.IntegrationsNote" xml:space="preserve"><value>Интеграции с Trendyol Go by Uber Eats, Yemeksepeti, Migros Yemek и Tıkla Gelsin запускаются поэтапно; пока работают не все подключения к платформам.</value></data>
   <data name="Marketing.Home.LiveCaption" xml:space="preserve"><value>Упрощённая визуализация продукта · Примеры заказов</value></data>
   <data name="Marketing.Home.LiveEyebrow" xml:space="preserve"><value>Wasla Orders · Живой экран</value></data>
   <data name="Marketing.Home.LiveFeature1Text" xml:space="preserve"><value>Три вида под то, как работает ваша команда.</value></data>
@@ -5701,7 +5702,7 @@
     <value>Создайте аккаунт или напишите нам, если остались вопросы.</value>
   </data>
   <data name="Marketing.Home.TrendyolGoLink" xml:space="preserve">
-    <value>Как работает интеграция с Trendyol GO</value>
+    <value>Как работает интеграция с Trendyol Go by Uber Eats</value>
   </data>
   <data name="Marketing.Home.ReceiptPrintingLink" xml:space="preserve">
     <value>Подробнее о печати чеков</value>
@@ -5710,25 +5711,25 @@
     <value>Подробнее об управлении заказами</value>
   </data>
   <data name="Marketing.TrendyolGoPage.MetaTitle" xml:space="preserve">
-    <value>Интеграция с Trendyol GO Yemek: заказы и чеки | Wasla</value>
+    <value>Интеграция с Trendyol Go by Uber Eats: заказы и чеки | Wasla</value>
   </data>
   <data name="Marketing.TrendyolGoPage.MetaDescription" xml:space="preserve">
-    <value>Смотрите заказы Trendyol GO Yemek в Wasla Orders, подтверждайте их или отклоняйте с причиной, отмечайте готовность и отправляйте чек на кухонный принтер.</value>
+    <value>Смотрите заказы Trendyol Go by Uber Eats в Wasla Orders, подтверждайте их или отклоняйте с причиной, отмечайте готовность и отправляйте чек на кухонный принтер.</value>
   </data>
   <data name="Marketing.TrendyolGoPage.Name" xml:space="preserve">
-    <value>Интеграция с Trendyol GO Yemek</value>
+    <value>Интеграция с Trendyol Go by Uber Eats</value>
   </data>
   <data name="Marketing.TrendyolGoPage.Title" xml:space="preserve">
-    <value>Заказы Trendyol GO Yemek на одном экране.</value>
+    <value>Заказы Trendyol Go by Uber Eats на одном экране.</value>
   </data>
   <data name="Marketing.TrendyolGoPage.Lead" xml:space="preserve">
-    <value>Заказы из Trendyol GO Yemek попадают на живой экран Wasla Orders. Подтверждение, отклонение и отметка о готовности делаются на одном экране, а Wasla передаёт эти шаги в Trendyol GO. При желании чек подтверждённого заказа сам выходит из кухонного принтера.</value>
+    <value>Заказы из Trendyol Go by Uber Eats попадают на живой экран Wasla Orders. Подтверждение, отклонение и отметка о готовности делаются на одном экране, а Wasla передаёт эти шаги в Trendyol Go by Uber Eats. При желании чек подтверждённого заказа сам выходит из кухонного принтера.</value>
   </data>
   <data name="Marketing.TrendyolGoPage.Step1Title" xml:space="preserve">
     <value>Подключите</value>
   </data>
   <data name="Marketing.TrendyolGoPage.Step1Text" xml:space="preserve">
-    <value>Введите номер поставщика и данные API из панели продавца Trendyol GO на странице «Соединения платформы» в Wasla. Они хранятся в зашифрованном виде.</value>
+    <value>Введите номер поставщика и данные API из панели продавца Trendyol Go by Uber Eats на странице «Соединения платформы» в Wasla. Они хранятся в зашифрованном виде.</value>
   </data>
   <data name="Marketing.TrendyolGoPage.Step2Title" xml:space="preserve">
     <value>Заказ поступает</value>
@@ -5740,13 +5741,13 @@
     <value>Подтвердите или отклоните</value>
   </data>
   <data name="Marketing.TrendyolGoPage.Step3Text" xml:space="preserve">
-    <value>Подтверждённый заказ переходит в подготовку, и Trendyol GO получает об этом уведомление. При отклонении вы выбираете одну из причин, которые Trendyol GO задаёт для ресторанов: проблема с поставкой, магазин закрыт, заказ невозможно приготовить или путаница с заказом.</value>
+    <value>Подтверждённый заказ переходит в подготовку, и Trendyol Go by Uber Eats получает об этом уведомление. При отклонении вы выбираете одну из причин, которые Trendyol Go by Uber Eats задаёт для ресторанов: проблема с поставкой, магазин закрыт, заказ невозможно приготовить или путаница с заказом.</value>
   </data>
   <data name="Marketing.TrendyolGoPage.Step4Title" xml:space="preserve">
     <value>Отметьте готовность</value>
   </data>
   <data name="Marketing.TrendyolGoPage.Step4Text" xml:space="preserve">
-    <value>Когда заказ готов, вы нажимаете «Отметить готовность». Получение заказа курьером и доставка приходят из Trendyol GO и обновляются на экране сами.</value>
+    <value>Когда заказ готов, вы нажимаете «Отметить готовность». Получение заказа курьером и доставка приходят из Trendyol Go by Uber Eats и обновляются на экране сами.</value>
   </data>
   <data name="Marketing.TrendyolGoPage.Feature1" xml:space="preserve">
     <value>Автоматически подтверждать подходящие заказы (включается и выключается в настройках)</value>
@@ -5758,31 +5759,31 @@
     <value>Если вы подтвердите заказ в панели платформы, Wasla увидит это при следующей проверке и поступит по вашей настройке чека</value>
   </data>
   <data name="Marketing.TrendyolGoPage.Feature4" xml:space="preserve">
-    <value>Искать заказы Trendyol GO и строить по ним отчёты вместе с заказами за другие дни</value>
+    <value>Искать заказы Trendyol Go by Uber Eats и строить по ним отчёты вместе с заказами за другие дни</value>
   </data>
   <data name="Marketing.TrendyolGoPage.Setup" xml:space="preserve">
-    <value>К одному аккаунту ресторана подключается один магазин Trendyol GO. Данные магазина потом обновляются в том же соединении. Прежние заказы в новый магазин не переносятся.</value>
+    <value>К одному аккаунту ресторана подключается один магазин Trendyol Go by Uber Eats. Данные магазина потом обновляются в том же соединении. Прежние заказы в новый магазин не переносятся.</value>
   </data>
   <data name="Marketing.TrendyolGoPage.Faq1Question" xml:space="preserve">
     <value>Как быстро поступают заказы?</value>
   </data>
   <data name="Marketing.TrendyolGoPage.Faq1Answer" xml:space="preserve">
-    <value>По умолчанию Wasla проверяет соединение каждые 30 секунд. Мгновенных уведомлений (webhook) от Trendyol GO мы не получаем.</value>
+    <value>По умолчанию Wasla проверяет соединение каждые 30 секунд. Мгновенных уведомлений (webhook) от Trendyol Go by Uber Eats мы не получаем.</value>
   </data>
   <data name="Marketing.TrendyolGoPage.Faq2Question" xml:space="preserve">
     <value>Я доставляю своими курьерами. Подойдёт ли это мне?</value>
   </data>
   <data name="Marketing.TrendyolGoPage.Faq2Answer" xml:space="preserve">
-    <value>Пока мы поддерживаем только заказы, которые доставляют курьеры Trendyol GO.</value>
+    <value>Пока мы поддерживаем только заказы, которые доставляют курьеры Trendyol Go by Uber Eats.</value>
   </data>
   <data name="Marketing.TrendyolGoPage.Faq3Question" xml:space="preserve">
-    <value>У меня несколько магазинов Trendyol GO.</value>
+    <value>У меня несколько магазинов Trendyol Go by Uber Eats.</value>
   </data>
   <data name="Marketing.TrendyolGoPage.Faq3Answer" xml:space="preserve">
     <value>К каждому аккаунту ресторана подключается один магазин. Каждый филиал работает в своём аккаунте Wasla.</value>
   </data>
   <data name="Marketing.TrendyolGoPage.Faq4Question" xml:space="preserve">
-    <value>Получает ли Trendyol GO причину отклонения заказа?</value>
+    <value>Получает ли Trendyol Go by Uber Eats причину отклонения заказа?</value>
   </data>
   <data name="Marketing.TrendyolGoPage.Faq4Answer" xml:space="preserve">
     <value>Да, вместе с выбранной причиной. Отклонение без причины не отправляется.</value>
@@ -5902,7 +5903,7 @@
     <value>Подключите</value>
   </data>
   <data name="Marketing.OrderManagementPage.Step1Text" xml:space="preserve">
-    <value>Настройте соединение с платформой (Trendyol GO Yemek и Yemeksepeti).</value>
+    <value>Настройте соединение с платформой (Trendyol Go by Uber Eats и Yemeksepeti).</value>
   </data>
   <data name="Marketing.OrderManagementPage.Step2Title" xml:space="preserve">
     <value>Следите</value>
@@ -5947,7 +5948,7 @@
     <value>Какие платформы можно подключить?</value>
   </data>
   <data name="Marketing.OrderManagementPage.Faq1Answer" xml:space="preserve">
-    <value>Trendyol GO Yemek и Yemeksepeti.</value>
+    <value>Trendyol Go by Uber Eats и Yemeksepeti.</value>
   </data>
   <data name="Marketing.OrderManagementPage.Faq2Question" xml:space="preserve">
     <value>У меня несколько филиалов.</value>
@@ -6016,7 +6017,7 @@
     <value>Если настройка чека включена, чек подтверждённого заказа отправляется на принтер через Print Bridge.</value>
   </data>
   <data name="Marketing.YemeksepetiPage.Feature1" xml:space="preserve">
-    <value>Видеть заказы Yemeksepeti и Trendyol GO на одном экране; на каждой карточке указано, с какой платформы пришёл заказ</value>
+    <value>Видеть заказы Yemeksepeti и Trendyol Go by Uber Eats на одном экране; на каждой карточке указано, с какой платформы пришёл заказ</value>
   </data>
   <data name="Marketing.YemeksepetiPage.Feature2" xml:space="preserve">
     <value>Искать заказы Yemeksepeti в общей истории с другими заказами и видеть их в отчётах</value>
@@ -6031,7 +6032,7 @@
     <value>К одному аккаунту ресторана подключается один магазин Yemeksepeti. Данные магазина потом обновляются в том же соединении. Если у вас несколько филиалов, каждый работает в своём аккаунте Wasla.</value>
   </data>
   <data name="Marketing.YemeksepetiPage.Faq1Question" xml:space="preserve">
-    <value>Можно ли видеть заказы Yemeksepeti и Trendyol GO на одном экране?</value>
+    <value>Можно ли видеть заказы Yemeksepeti и Trendyol Go by Uber Eats на одном экране?</value>
   </data>
   <data name="Marketing.YemeksepetiPage.Faq1Answer" xml:space="preserve">
     <value>Да. Заказы обеих платформ идут по одним и тем же колонкам одного живого экрана, а на карточке указано название платформы.</value>
@@ -6100,7 +6101,7 @@
     <value>Если настройка чека включена, чек подтверждённого заказа отправляется на принтер через Print Bridge.</value>
   </data>
   <data name="Marketing.MigrosYemekPage.Feature1" xml:space="preserve">
-    <value>Видеть заказы Migros Yemek, Trendyol GO и Yemeksepeti на одном экране; на каждой карточке указано, с какой платформы пришёл заказ</value>
+    <value>Видеть заказы Migros Yemek, Trendyol Go by Uber Eats и Yemeksepeti на одном экране; на каждой карточке указано, с какой платформы пришёл заказ</value>
   </data>
   <data name="Marketing.MigrosYemekPage.Feature2" xml:space="preserve">
     <value>Искать заказы Migros Yemek в общей истории с другими заказами и видеть их в отчётах</value>
@@ -6118,7 +6119,7 @@
     <value>Можно ли видеть заказы Migros Yemek на одном экране с другими платформами?</value>
   </data>
   <data name="Marketing.MigrosYemekPage.Faq1Answer" xml:space="preserve">
-    <value>Да. Заказы Migros Yemek, Trendyol GO и Yemeksepeti идут по одним и тем же колонкам одного живого экрана, а на карточке указано название платформы.</value>
+    <value>Да. Заказы Migros Yemek, Trendyol Go by Uber Eats и Yemeksepeti идут по одним и тем же колонкам одного живого экрана, а на карточке указано название платформы.</value>
   </data>
   <data name="Marketing.MigrosYemekPage.Faq2Question" xml:space="preserve">
     <value>Как печатается чек заказа Migros Yemek?</value>
@@ -6145,7 +6146,7 @@
     <value>Интеграция с Tıkla Gelsin: управление заказами и чеки | Wasla</value>
   </data>
   <data name="Marketing.TiklaGelsinPage.MetaDescription" xml:space="preserve">
-    <value>Собирайте заказы Tıkla Gelsin на одном экране с заказами Trendyol GO и Yemeksepeti. Подтверждайте и готовьте их в Wasla Orders и получайте чек на кухонном принтере.</value>
+    <value>Собирайте заказы Tıkla Gelsin на одном экране с заказами Trendyol Go by Uber Eats и Yemeksepeti. Подтверждайте и готовьте их в Wasla Orders и получайте чек на кухонном принтере.</value>
   </data>
   <data name="Marketing.TiklaGelsinPage.Name" xml:space="preserve">
     <value>Интеграция с Tıkla Gelsin</value>
@@ -6181,7 +6182,7 @@
     <value>Если настройка чека включена, чек подтверждённого заказа отправляется на принтер через Print Bridge.</value>
   </data>
   <data name="Marketing.TiklaGelsinPage.Feature1" xml:space="preserve">
-    <value>Видеть заказы Tıkla Gelsin, Trendyol GO и Yemeksepeti на одном экране; на каждой карточке указано, с какой платформы пришёл заказ</value>
+    <value>Видеть заказы Tıkla Gelsin, Trendyol Go by Uber Eats и Yemeksepeti на одном экране; на каждой карточке указано, с какой платформы пришёл заказ</value>
   </data>
   <data name="Marketing.TiklaGelsinPage.Feature2" xml:space="preserve">
     <value>Искать заказы Tıkla Gelsin в общей истории с другими заказами и видеть их в отчётах</value>
@@ -6199,7 +6200,7 @@
     <value>Можно ли видеть заказы Tıkla Gelsin на одном экране с другими платформами?</value>
   </data>
   <data name="Marketing.TiklaGelsinPage.Faq1Answer" xml:space="preserve">
-    <value>Да. Заказы Tıkla Gelsin, Trendyol GO и Yemeksepeti идут по одним и тем же колонкам одного живого экрана, а на карточке указано название платформы.</value>
+    <value>Да. Заказы Tıkla Gelsin, Trendyol Go by Uber Eats и Yemeksepeti идут по одним и тем же колонкам одного живого экрана, а на карточке указано название платформы.</value>
   </data>
   <data name="Marketing.TiklaGelsinPage.Faq2Question" xml:space="preserve">
     <value>Как печатается чек заказа Tıkla Gelsin?</value>
@@ -6570,7 +6571,7 @@
   <data name="Signup.Pilot.SignInInstead" xml:space="preserve"><value>Если панель не откроется, перейдите на страницу входа</value></data>
   <data name="Signup.Pilot.WaitingTitle" xml:space="preserve"><value>Что ждёт вас в панели</value></data>
   <data name="Signup.Pilot.WaitingPlatformsTitle" xml:space="preserve"><value>Подключения платформ</value></data>
-  <data name="Signup.Pilot.WaitingPlatformsBody" xml:space="preserve"><value>Подключите магазины Trendyol GO и Yemeksepeti в панели.</value></data>
+  <data name="Signup.Pilot.WaitingPlatformsBody" xml:space="preserve"><value>Подключите магазины Trendyol Go by Uber Eats и Yemeksepeti в панели.</value></data>
   <data name="Signup.Pilot.WaitingPrinterTitle" xml:space="preserve"><value>Принтер чеков</value></data>
   <data name="Signup.Pilot.WaitingPrinterBody" xml:space="preserve"><value>Установите Wasla Print Bridge на компьютер с Windows и выберите принтер.</value></data>
   <data name="Signup.Pilot.WaitingSetupTitle" xml:space="preserve"><value>Список настройки</value></data>

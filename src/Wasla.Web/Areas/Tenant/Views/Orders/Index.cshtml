@@ -62,11 +62,11 @@
                     {
                         if (f.Platform == p)
                         {
-                            <option value="@p" selected>@p</option>
+                            <option value="@p" selected>@L[Wasla.Web.Models.Reports.ReportFormat.PlatformShortKey(p)]</option>
                         }
                         else
                         {
-                            <option value="@p">@p</option>
+                            <option value="@p">@L[Wasla.Web.Models.Reports.ReportFormat.PlatformShortKey(p)]</option>
                         }
                     }
                 </select>

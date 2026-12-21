@@ -2041,13 +2041,14 @@
     <value>Yemeksepeti</value>
   </data>
   <data name="Orders.PlatformTrendyolYemek" xml:space="preserve">
-    <value>TrendyolYemek</value>
+    <value>Trendyol Go by Uber Eats</value>
   </data>
   <data name="Orders.PlatformTrendyolGo" xml:space="preserve">
-    <value>Trendyol GO</value>
+    <value>Trendyol Go by Uber Eats</value>
   </data>
+  <data name="Orders.PlatformTrendyolGoShort" xml:space="preserve"><value>Trendyol Go</value></data>
   <data name="PlatformConnections.TrendyolStoreIdHelp" xml:space="preserve">
-    <value>The Restoran ID (restaurant ID) in the Trendyol GO panel. Fill in both fields for menu operations. If the supplier account number is left empty, Wasla also uses this value as the supplier id.</value>
+    <value>The Restoran ID (restaurant ID) in the Trendyol Go by Uber Eats panel. Fill in both fields for menu operations. If the supplier account number is left empty, Wasla also uses this value as the supplier id.</value>
   </data>
   <data name="PlatformConnections.Actions" xml:space="preserve">
     <value>Actions</value>
@@ -2128,10 +2129,10 @@
     <value>Enter a valid email address.</value>
   </data>
   <data name="PlatformConnections.SupplierIdHelp" xml:space="preserve">
-    <value>The supplier account number (Cari numarası) in the Trendyol GO panel. It is used to read the branch list.</value>
+    <value>The supplier account number (Cari numarası) in the Trendyol Go by Uber Eats panel. It is used to read the branch list.</value>
   </data>
   <data name="PlatformConnections.ExecutorEmailHelp" xml:space="preserve">
-    <value>Trendyol GO records this address as the person making each change that Wasla sends.</value>
+    <value>Trendyol Go by Uber Eats records this address as the person making each change that Wasla sends.</value>
   </data>
   <data name="PrintBridge.Title" xml:space="preserve">
     <value>Wasla Print Bridge</value>
@@ -3398,7 +3399,7 @@
   <data name="Setup.Restaurant.Incomplete" xml:space="preserve"><value>Business name, phone, or location is missing.</value></data>
   <data name="Setup.Restaurant.Action" xml:space="preserve"><value>Open details</value></data>
   <data name="Setup.Platform.Title" xml:space="preserve"><value>Connect an order platform</value></data>
-  <data name="Setup.Platform.Incomplete" xml:space="preserve"><value>Bring Trendyol GO or Yemeksepeti orders into Wasla.</value></data>
+  <data name="Setup.Platform.Incomplete" xml:space="preserve"><value>Bring Trendyol Go by Uber Eats or Yemeksepeti orders into Wasla.</value></data>
   <data name="Setup.Platform.Action" xml:space="preserve"><value>Connect platform</value></data>
   <data name="Setup.Platform.ConnectedOne" xml:space="preserve"><value>{0} connected</value></data>
   <data name="Setup.Platform.ConnectedMany" xml:space="preserve"><value>{0} platforms connected</value></data>
@@ -3529,7 +3530,7 @@
   <data name="GuidedSetup.Panel.Continue" xml:space="preserve"><value>Continue</value></data>
   <data name="GuidedSetup.Panel.Next" xml:space="preserve"><value>Next: {0}</value></data>
   <data name="GuidedSetup.Platform.Title" xml:space="preserve"><value>Connect your ordering platforms</value></data>
-  <data name="GuidedSetup.Platform.Body" xml:space="preserve"><value>Wasla brings your Trendyol GO and Yemeksepeti orders onto one screen. Real orders only reach Wasla once at least one platform connection is active.</value></data>
+  <data name="GuidedSetup.Platform.Body" xml:space="preserve"><value>Wasla brings your Trendyol Go by Uber Eats and Yemeksepeti orders onto one screen. Real orders only reach Wasla once at least one platform connection is active.</value></data>
   <data name="GuidedSetup.Platform.Where" xml:space="preserve"><value>Add a connection with "{0}" and enter your store ID and the API details from the platform. You can edit, activate or turn off existing connections in the table below.</value></data>
   <data name="GuidedSetup.Platform.Check" xml:space="preserve"><value>You'll know a connection works when its last successful sync time updates as new orders arrive.</value></data>
   <data name="GuidedSetup.Platform.Later" xml:space="preserve"><value>If your store and API details aren't ready yet, you can finish this step later.</value></data>
@@ -3561,11 +3562,11 @@
   <data name="Help.Group.Printing" xml:space="preserve"><value>Printing</value></data>
   <data name="Help.Group.Orders" xml:space="preserve"><value>Orders and the Live Screen</value></data>
   <data name="Help.Group.Support" xml:space="preserve"><value>Troubleshooting and support</value></data>
-  <data name="Help.Trendyol.Title" xml:space="preserve"><value>Connecting Trendyol GO</value></data>
-  <data name="Help.Trendyol.Intro" xml:space="preserve"><value>Before you start, get your store ID and API details (API key and secret) from your Trendyol GO seller panel.</value></data>
-  <data name="Help.Trendyol.Step1" xml:space="preserve"><value>On the Platform connections page, select "{0}" on the Trendyol GO row.</value></data>
+  <data name="Help.Trendyol.Title" xml:space="preserve"><value>Connecting Trendyol Go by Uber Eats</value></data>
+  <data name="Help.Trendyol.Intro" xml:space="preserve"><value>Before you start, get your store ID and API details (API key and secret) from your Trendyol Go by Uber Eats seller panel.</value></data>
+  <data name="Help.Trendyol.Step1" xml:space="preserve"><value>On the Platform connections page, select "{0}" on the Trendyol Go by Uber Eats row.</value></data>
   <data name="Help.Trendyol.Step2" xml:space="preserve"><value>Enter the Store Id, API key and API secret. If the supplier account number is left empty, the Store Id is used.</value></data>
-  <data name="Help.Trendyol.Step3" xml:space="preserve"><value>Enter the email of the person making changes; Trendyol GO records this address with each change. Keep the connection active and save.</value></data>
+  <data name="Help.Trendyol.Step3" xml:space="preserve"><value>Enter the email of the person making changes; Trendyol Go by Uber Eats records this address with each change. Keep the connection active and save.</value></data>
   <data name="Help.Yemeksepeti.Title" xml:space="preserve"><value>Connecting Yemeksepeti</value></data>
   <data name="Help.Yemeksepeti.Intro" xml:space="preserve"><value>Before you start, get your Yemeksepeti partner integration details: chain ID, vendor ID, client ID and client secret.</value></data>
   <data name="Help.Yemeksepeti.Step1" xml:space="preserve"><value>On the Platform connections page, select "{0}" on the Yemeksepeti row.</value></data>
@@ -3644,7 +3645,7 @@
   <data name="GuidedSetup.Next.Open" xml:space="preserve"><value>Open order training</value></data>
   <data name="GuidedSetup.Training.Progress" xml:space="preserve"><value>Step {0} of {1}</value></data>
   <data name="GuidedSetup.Training.Step.Intro.Title" xml:space="preserve"><value>Order training on the Live Screen</value></data>
-  <data name="GuidedSetup.Training.Step.Intro.Body" xml:space="preserve"><value>New orders appear here as cards and move forward as you work on them. Start a practice order to try the flow. It is marked {6} and only you can see it: it is not sent to Trendyol GO or Yemeksepeti, not printed, and not counted in your orders or reports.</value></data>
+  <data name="GuidedSetup.Training.Step.Intro.Body" xml:space="preserve"><value>New orders appear here as cards and move forward as you work on them. Start a practice order to try the flow. It is marked {6} and only you can see it: it is not sent to Trendyol Go by Uber Eats or Yemeksepeti, not printed, and not counted in your orders or reports.</value></data>
   <data name="GuidedSetup.Training.Step.New.Title" xml:space="preserve"><value>A practice order has arrived</value></data>
   <data name="GuidedSetup.Training.Step.New.Body" xml:space="preserve"><value>The practice order marked {6} is waiting as a new order. Accept it with the {1} button on its card; it moves straight to {2}.</value></data>
   <data name="GuidedSetup.Training.Step.Preparing.Title" xml:space="preserve"><value>Mark the order ready</value></data>
@@ -3931,7 +3932,7 @@
   <data name="Marketing.Home.HeroTitleLine1" xml:space="preserve"><value>The order is in.</value></data>
   <data name="Marketing.Home.HeroTitleLine2" xml:space="preserve"><value>The rest is on</value></data>
   <data name="Marketing.Home.HeroLead" xml:space="preserve"><value>Bring your online platform orders together on one screen and track their status. Every order you approve goes to the kitchen printer automatically.</value></data>
-  <data name="Marketing.Home.IntegrationsNote" xml:space="preserve"><value>Trendyol GO, Yemeksepeti, Migros Yemek and Tıkla Gelsin integrations are being rolled out step by step; not every platform connection is live yet.</value></data>
+  <data name="Marketing.Home.IntegrationsNote" xml:space="preserve"><value>Trendyol Go by Uber Eats, Yemeksepeti, Migros Yemek and Tıkla Gelsin integrations are being rolled out step by step; not every platform connection is live yet.</value></data>
   <data name="Marketing.Home.LiveCaption" xml:space="preserve"><value>Simplified product visualization · Sample orders</value></data>
   <data name="Marketing.Home.LiveEyebrow" xml:space="preserve"><value>Wasla Orders · Live Screen</value></data>
   <data name="Marketing.Home.LiveFeature1Text" xml:space="preserve"><value>Three views that fit how your team works.</value></data>
@@ -5275,7 +5276,7 @@
     <value>Create your account, or write to us with your questions.</value>
   </data>
   <data name="Marketing.Home.TrendyolGoLink" xml:space="preserve">
-    <value>How the Trendyol GO integration works</value>
+    <value>How the Trendyol Go by Uber Eats integration works</value>
   </data>
   <data name="Marketing.Home.ReceiptPrintingLink" xml:space="preserve">
     <value>Explore receipt printing</value>
@@ -5284,25 +5285,25 @@
     <value>Explore order management</value>
   </data>
   <data name="Marketing.TrendyolGoPage.MetaTitle" xml:space="preserve">
-    <value>Trendyol GO Yemek Integration: Orders and Receipts | Wasla</value>
+    <value>Trendyol Go by Uber Eats Integration: Orders and Receipts | Wasla</value>
   </data>
   <data name="Marketing.TrendyolGoPage.MetaDescription" xml:space="preserve">
-    <value>See your Trendyol GO Yemek orders in Wasla Orders, approve them or reject them with a reason, mark them ready and send the receipt to the kitchen printer.</value>
+    <value>See your Trendyol Go by Uber Eats orders in Wasla Orders, approve them or reject them with a reason, mark them ready and send the receipt to the kitchen printer.</value>
   </data>
   <data name="Marketing.TrendyolGoPage.Name" xml:space="preserve">
-    <value>Trendyol GO Yemek integration</value>
+    <value>Trendyol Go by Uber Eats integration</value>
   </data>
   <data name="Marketing.TrendyolGoPage.Title" xml:space="preserve">
-    <value>Trendyol GO Yemek orders, on one screen.</value>
+    <value>Trendyol Go by Uber Eats orders, on one screen.</value>
   </data>
   <data name="Marketing.TrendyolGoPage.Lead" xml:space="preserve">
-    <value>Orders from Trendyol GO Yemek land on the Live Screen of Wasla Orders. You approve, reject and mark them ready from the same screen, and Wasla passes these steps on to Trendyol GO. If you like, the receipt of an approved order comes out of the kitchen printer on its own.</value>
+    <value>Orders from Trendyol Go by Uber Eats land on the Live Screen of Wasla Orders. You approve, reject and mark them ready from the same screen, and Wasla passes these steps on to Trendyol Go by Uber Eats. If you like, the receipt of an approved order comes out of the kitchen printer on its own.</value>
   </data>
   <data name="Marketing.TrendyolGoPage.Step1Title" xml:space="preserve">
     <value>Connect</value>
   </data>
   <data name="Marketing.TrendyolGoPage.Step1Text" xml:space="preserve">
-    <value>Enter the supplier ID and API credentials from your Trendyol GO seller panel on the Platform Connections page in Wasla. They are stored encrypted.</value>
+    <value>Enter the supplier ID and API credentials from your Trendyol Go by Uber Eats seller panel on the Platform Connections page in Wasla. They are stored encrypted.</value>
   </data>
   <data name="Marketing.TrendyolGoPage.Step2Title" xml:space="preserve">
     <value>Orders come in</value>
@@ -5314,13 +5315,13 @@
     <value>Approve or reject</value>
   </data>
   <data name="Marketing.TrendyolGoPage.Step3Text" xml:space="preserve">
-    <value>An approved order moves to preparation and Trendyol GO is told. When you reject, you choose one of the reasons Trendyol GO defines for restaurants: a supply problem, the store is closed, the order cannot be prepared, or an order mix-up.</value>
+    <value>An approved order moves to preparation and Trendyol Go by Uber Eats is told. When you reject, you choose one of the reasons Trendyol Go by Uber Eats defines for restaurants: a supply problem, the store is closed, the order cannot be prepared, or an order mix-up.</value>
   </data>
   <data name="Marketing.TrendyolGoPage.Step4Title" xml:space="preserve">
     <value>Mark it ready</value>
   </data>
   <data name="Marketing.TrendyolGoPage.Step4Text" xml:space="preserve">
-    <value>When the order is ready, you press “Mark ready”. The courier’s pickup and the delivery come from Trendyol GO and update on the screen by themselves.</value>
+    <value>When the order is ready, you press “Mark ready”. The courier’s pickup and the delivery come from Trendyol Go by Uber Eats and update on the screen by themselves.</value>
   </data>
   <data name="Marketing.TrendyolGoPage.Feature1" xml:space="preserve">
     <value>Have eligible orders approved automatically (turned on and off in settings)</value>
@@ -5332,31 +5333,31 @@
     <value>If you approve an order on the platform’s panel, Wasla sees it at the next check and follows your receipt setting</value>
   </data>
   <data name="Marketing.TrendyolGoPage.Feature4" xml:space="preserve">
-    <value>Search and report on Trendyol GO orders together with the orders of other days</value>
+    <value>Search and report on Trendyol Go by Uber Eats orders together with the orders of other days</value>
   </data>
   <data name="Marketing.TrendyolGoPage.Setup" xml:space="preserve">
-    <value>One Trendyol GO store connects to one restaurant account. You update the store details later through the same connection. Earlier orders are not moved to a new store.</value>
+    <value>One Trendyol Go by Uber Eats store connects to one restaurant account. You update the store details later through the same connection. Earlier orders are not moved to a new store.</value>
   </data>
   <data name="Marketing.TrendyolGoPage.Faq1Question" xml:space="preserve">
     <value>How quickly do orders come in?</value>
   </data>
   <data name="Marketing.TrendyolGoPage.Faq1Answer" xml:space="preserve">
-    <value>By default Wasla checks the connection every 30 seconds. We do not receive instant notifications (webhooks) from Trendyol GO.</value>
+    <value>By default Wasla checks the connection every 30 seconds. We do not receive instant notifications (webhooks) from Trendyol Go by Uber Eats.</value>
   </data>
   <data name="Marketing.TrendyolGoPage.Faq2Question" xml:space="preserve">
     <value>I deliver with my own couriers. Can I use it?</value>
   </data>
   <data name="Marketing.TrendyolGoPage.Faq2Answer" xml:space="preserve">
-    <value>For now we support only orders delivered by Trendyol GO couriers.</value>
+    <value>For now we support only orders delivered by Trendyol Go by Uber Eats couriers.</value>
   </data>
   <data name="Marketing.TrendyolGoPage.Faq3Question" xml:space="preserve">
-    <value>I have more than one Trendyol GO store.</value>
+    <value>I have more than one Trendyol Go by Uber Eats store.</value>
   </data>
   <data name="Marketing.TrendyolGoPage.Faq3Answer" xml:space="preserve">
     <value>Each restaurant account connects one store. Each branch uses its own Wasla account.</value>
   </data>
   <data name="Marketing.TrendyolGoPage.Faq4Question" xml:space="preserve">
-    <value>Does Trendyol GO receive the reason when I reject an order?</value>
+    <value>Does Trendyol Go by Uber Eats receive the reason when I reject an order?</value>
   </data>
   <data name="Marketing.TrendyolGoPage.Faq4Answer" xml:space="preserve">
     <value>Yes, with the reason you chose. A rejection is not sent without a reason.</value>
@@ -5476,7 +5477,7 @@
     <value>Connect</value>
   </data>
   <data name="Marketing.OrderManagementPage.Step1Text" xml:space="preserve">
-    <value>Set up your platform connection (Trendyol GO Yemek and Yemeksepeti).</value>
+    <value>Set up your platform connection (Trendyol Go by Uber Eats and Yemeksepeti).</value>
   </data>
   <data name="Marketing.OrderManagementPage.Step2Title" xml:space="preserve">
     <value>Follow</value>
@@ -5521,7 +5522,7 @@
     <value>Which platforms connect?</value>
   </data>
   <data name="Marketing.OrderManagementPage.Faq1Answer" xml:space="preserve">
-    <value>Trendyol GO Yemek and Yemeksepeti.</value>
+    <value>Trendyol Go by Uber Eats and Yemeksepeti.</value>
   </data>
   <data name="Marketing.OrderManagementPage.Faq2Question" xml:space="preserve">
     <value>I have more than one branch.</value>
@@ -5590,7 +5591,7 @@
     <value>If your receipt setting is on, the receipt of the approved order is sent to the printer through Print Bridge.</value>
   </data>
   <data name="Marketing.YemeksepetiPage.Feature1" xml:space="preserve">
-    <value>See Yemeksepeti and Trendyol GO orders on the same screen; every card shows which platform the order came from</value>
+    <value>See Yemeksepeti and Trendyol Go by Uber Eats orders on the same screen; every card shows which platform the order came from</value>
   </data>
   <data name="Marketing.YemeksepetiPage.Feature2" xml:space="preserve">
     <value>Search Yemeksepeti orders in the same history as your other orders and see them in reports</value>
@@ -5605,7 +5606,7 @@
     <value>One Yemeksepeti store connects to one restaurant account. You update the store details later through the same connection. If you have more than one branch, each branch uses its own Wasla account.</value>
   </data>
   <data name="Marketing.YemeksepetiPage.Faq1Question" xml:space="preserve">
-    <value>Can I see Yemeksepeti and Trendyol GO orders on the same screen?</value>
+    <value>Can I see Yemeksepeti and Trendyol Go by Uber Eats orders on the same screen?</value>
   </data>
   <data name="Marketing.YemeksepetiPage.Faq1Answer" xml:space="preserve">
     <value>Yes. Orders from both platforms flow through the same columns of the same Live Screen, and each card names its platform.</value>
@@ -5674,7 +5675,7 @@
     <value>If your receipt setting is on, the receipt of the approved order is sent to the printer through Print Bridge.</value>
   </data>
   <data name="Marketing.MigrosYemekPage.Feature1" xml:space="preserve">
-    <value>See Migros Yemek, Trendyol GO and Yemeksepeti orders on the same screen; every card shows which platform the order came from</value>
+    <value>See Migros Yemek, Trendyol Go by Uber Eats and Yemeksepeti orders on the same screen; every card shows which platform the order came from</value>
   </data>
   <data name="Marketing.MigrosYemekPage.Feature2" xml:space="preserve">
     <value>Search Migros Yemek orders in the same history as your other orders and see them in reports</value>
@@ -5692,7 +5693,7 @@
     <value>Can I see Migros Yemek orders on the same screen as my other platforms?</value>
   </data>
   <data name="Marketing.MigrosYemekPage.Faq1Answer" xml:space="preserve">
-    <value>Yes. Migros Yemek, Trendyol GO and Yemeksepeti orders flow through the same columns of the same Live Screen, and each card names its platform.</value>
+    <value>Yes. Migros Yemek, Trendyol Go by Uber Eats and Yemeksepeti orders flow through the same columns of the same Live Screen, and each card names its platform.</value>
   </data>
   <data name="Marketing.MigrosYemekPage.Faq2Question" xml:space="preserve">
     <value>How is a Migros Yemek order’s receipt printed?</value>
@@ -5719,7 +5720,7 @@
     <value>Tıkla Gelsin Integration: Order Management and Receipts | Wasla</value>
   </data>
   <data name="Marketing.TiklaGelsinPage.MetaDescription" xml:space="preserve">
-    <value>Bring your Tıkla Gelsin orders onto the same screen as your Trendyol GO and Yemeksepeti orders. Approve and prepare them with Wasla Orders, and get the receipt from the kitchen printer.</value>
+    <value>Bring your Tıkla Gelsin orders onto the same screen as your Trendyol Go by Uber Eats and Yemeksepeti orders. Approve and prepare them with Wasla Orders, and get the receipt from the kitchen printer.</value>
   </data>
   <data name="Marketing.TiklaGelsinPage.Name" xml:space="preserve">
     <value>Tıkla Gelsin integration</value>
@@ -5755,7 +5756,7 @@
     <value>If your receipt setting is on, the receipt of the approved order is sent to the printer through Print Bridge.</value>
   </data>
   <data name="Marketing.TiklaGelsinPage.Feature1" xml:space="preserve">
-    <value>See Tıkla Gelsin, Trendyol GO and Yemeksepeti orders on the same screen; every card shows which platform the order came from</value>
+    <value>See Tıkla Gelsin, Trendyol Go by Uber Eats and Yemeksepeti orders on the same screen; every card shows which platform the order came from</value>
   </data>
   <data name="Marketing.TiklaGelsinPage.Feature2" xml:space="preserve">
     <value>Search Tıkla Gelsin orders in the same history as your other orders and see them in reports</value>
@@ -5773,7 +5774,7 @@
     <value>Can I see Tıkla Gelsin orders on the same screen as my other platforms?</value>
   </data>
   <data name="Marketing.TiklaGelsinPage.Faq1Answer" xml:space="preserve">
-    <value>Yes. Tıkla Gelsin, Trendyol GO and Yemeksepeti orders flow through the same columns of the same Live Screen, and each card names its platform.</value>
+    <value>Yes. Tıkla Gelsin, Trendyol Go by Uber Eats and Yemeksepeti orders flow through the same columns of the same Live Screen, and each card names its platform.</value>
   </data>
   <data name="Marketing.TiklaGelsinPage.Faq2Question" xml:space="preserve">
     <value>How is a Tıkla Gelsin order’s receipt printed?</value>
@@ -6144,7 +6145,7 @@
   <data name="Signup.Pilot.SignInInstead" xml:space="preserve"><value>If the panel does not open, go to the sign-in page</value></data>
   <data name="Signup.Pilot.WaitingTitle" xml:space="preserve"><value>What awaits you in the panel</value></data>
   <data name="Signup.Pilot.WaitingPlatformsTitle" xml:space="preserve"><value>Platform connections</value></data>
-  <data name="Signup.Pilot.WaitingPlatformsBody" xml:space="preserve"><value>Connect your Trendyol GO and Yemeksepeti stores from the panel.</value></data>
+  <data name="Signup.Pilot.WaitingPlatformsBody" xml:space="preserve"><value>Connect your Trendyol Go by Uber Eats and Yemeksepeti stores from the panel.</value></data>
   <data name="Signup.Pilot.WaitingPrinterTitle" xml:space="preserve"><value>Receipt printer</value></data>
   <data name="Signup.Pilot.WaitingPrinterBody" xml:space="preserve"><value>Install Wasla Print Bridge on your Windows computer and choose your printer.</value></data>
   <data name="Signup.Pilot.WaitingSetupTitle" xml:space="preserve"><value>Setup checklist</value></data>

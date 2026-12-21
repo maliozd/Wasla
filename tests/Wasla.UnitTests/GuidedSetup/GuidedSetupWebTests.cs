@@ -570,7 +570,7 @@ public sealed partial class GuidedSetupWebTests
         }
 
         var english = Load(".en-US");
-        Assert.Contains("Trendyol GO", english["GuidedSetup.Training.Step.Intro.Body"], StringComparison.Ordinal);
+        Assert.Contains("Trendyol Go by Uber Eats", english["GuidedSetup.Training.Step.Intro.Body"], StringComparison.Ordinal);
         Assert.Contains("order history", english["GuidedSetup.Training.Step.Delivered.Body"], StringComparison.Ordinal);
         Assert.Contains("practice order is not saved", english["GuidedSetup.Training.Step.Delivered.Body"], StringComparison.Ordinal);
         Assert.Contains("restaurant's last step", english["GuidedSetup.Training.Step.Preparing.Body"], StringComparison.Ordinal);
