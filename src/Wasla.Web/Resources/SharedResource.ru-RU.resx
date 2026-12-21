@@ -2047,7 +2047,7 @@
     <value>Trendyol GO</value>
   </data>
   <data name="PlatformConnections.TrendyolStoreIdHelp" xml:space="preserve">
-    <value>Restoran ID (идентификатор ресторана) в панели Trendyol GO. Для операций с меню заполните оба поля. Если поле «Идентификатор поставщика» оставить пустым, Wasla также использует это значение как идентификатор поставщика.</value>
+    <value>Restoran ID (идентификатор ресторана) в панели Trendyol GO. Для операций с меню заполните оба поля. Если номер контрагента оставить пустым, Wasla также использует это значение как идентификатор поставщика.</value>
   </data>
   <data name="PlatformConnections.Actions" xml:space="preserve">
     <value>Действия</value>
@@ -2101,10 +2101,10 @@
     <value>В целях безопасности введённые учётные данные API очищены, и ничего не сохранено. Введите их снова.</value>
   </data>
   <data name="PlatformConnections.SupplierId" xml:space="preserve">
-    <value>Идентификатор поставщика</value>
+    <value>Номер контрагента</value>
   </data>
   <data name="PlatformConnections.ExecutorEmail" xml:space="preserve">
-    <value>Электронная почта исполнителя</value>
+    <value>Эл. почта исполнителя</value>
   </data>
   <data name="PlatformConnections.SyncIntervalSeconds" xml:space="preserve">
     <value>Интервал синхронизации (сек)</value>
@@ -2119,19 +2119,19 @@
     <value>Максимальная длина ApiSecret — 500.</value>
   </data>
   <data name="Validation.SupplierIdMaxLength" xml:space="preserve">
-    <value>Максимальная длина идентификатора поставщика — 64 символа.</value>
+    <value>Номер контрагента может содержать не более 64 символов.</value>
   </data>
   <data name="Validation.ExecutorEmailMaxLength" xml:space="preserve">
-    <value>Максимальная длина электронного письма исполнителя — 200.</value>
+    <value>Эл. почта исполнителя может содержать не более 200 символов.</value>
   </data>
   <data name="Validation.ExecutorEmailInvalid" xml:space="preserve">
     <value>Введите действительный адрес электронной почты.</value>
   </data>
   <data name="PlatformConnections.SupplierIdHelp" xml:space="preserve">
-    <value>Cari numarası (номер контрагента) в панели Trendyol GO. Используется для чтения списка филиалов.</value>
+    <value>Номер контрагента (Cari numarası) в панели Trendyol GO. Используется для чтения списка филиалов.</value>
   </data>
   <data name="PlatformConnections.ExecutorEmailHelp" xml:space="preserve">
-    <value>Требуется для реальных запросов Trendyol GO API в качестве заголовка x-executor-user.</value>
+    <value>Trendyol GO записывает этот адрес как исполнителя каждого действия, которое отправляет Wasla.</value>
   </data>
   <data name="PrintBridge.Title" xml:space="preserve">
     <value>Wasla Print Bridge</value>
@@ -3990,12 +3990,12 @@
   <data name="Help.Trendyol.Title" xml:space="preserve"><value>Подключение Trendyol GO</value></data>
   <data name="Help.Trendyol.Intro" xml:space="preserve"><value>Прежде чем начать, получите ID магазина и данные API (ключ и секрет) в панели продавца Trendyol GO.</value></data>
   <data name="Help.Trendyol.Step1" xml:space="preserve"><value>На странице подключений к платформам нажмите «{0}» и выберите платформу Trendyol GO.</value></data>
-  <data name="Help.Trendyol.Step2" xml:space="preserve"><value>Введите Store Id, ключ API и секрет API. Если Supplier Id не указан, используется Store Id.</value></data>
-  <data name="Help.Trendyol.Step3" xml:space="preserve"><value>Укажите email исполнителя (Executor email), который Trendyol GO использует в запросах, оставьте подключение активным и сохраните.</value></data>
+  <data name="Help.Trendyol.Step2" xml:space="preserve"><value>Введите идентификатор магазина, ключ API и секрет API. Если номер контрагента не указан, используется идентификатор магазина.</value></data>
+  <data name="Help.Trendyol.Step3" xml:space="preserve"><value>Укажите адрес в поле «Эл. почта исполнителя»: Trendyol GO записывает его для каждого действия. Оставьте подключение активным и сохраните.</value></data>
   <data name="Help.Yemeksepeti.Title" xml:space="preserve"><value>Подключение Yemeksepeti</value></data>
   <data name="Help.Yemeksepeti.Intro" xml:space="preserve"><value>Прежде чем начать, получите данные партнёрской интеграции Yemeksepeti: ID сети, ID филиала, client ID и client secret.</value></data>
   <data name="Help.Yemeksepeti.Step1" xml:space="preserve"><value>На странице подключений к платформам нажмите «{0}» и выберите платформу Yemeksepeti.</value></data>
-  <data name="Help.Yemeksepeti.Step2" xml:space="preserve"><value>Введите ID сети в поле Supplier Id, а ID филиала — в поле Store Id.</value></data>
+  <data name="Help.Yemeksepeti.Step2" xml:space="preserve"><value>В поле идентификатора магазина введите Remote ID, который Wasla передала Yemeksepeti. Номер контрагента для Yemeksepeti не используется.</value></data>
   <data name="Help.Yemeksepeti.Step3" xml:space="preserve"><value>Введите client ID в поле ключа API, а client secret — в поле секрета API, затем сохраните.</value></data>
   <data name="Help.PlatformManage.Title" xml:space="preserve"><value>Проверка подключений и управление ими</value></data>
   <data name="Help.PlatformManage.Body" xml:space="preserve"><value>В таблице подключений к платформам виден статус каждого подключения. Переключателем подключение включается и отключается, а при редактировании обновляются данные магазина и API. Для каждой платформы можно добавить только одно подключение.</value></data>

@@ -2047,7 +2047,7 @@
     <value>Trendyol GO</value>
   </data>
   <data name="PlatformConnections.TrendyolStoreIdHelp" xml:space="preserve">
-    <value>معرّف المطعم (Restoran ID) في لوحة Trendyol GO. لعمليات قائمة الطعام املأ الحقلين كليهما. إذا تُرك Supplier Id فارغاً، يستخدم Wasla هذه القيمة أيضاً كمعرّف المورّد.</value>
+    <value>معرّف المطعم (Restoran ID) في لوحة Trendyol GO. لعمليات قائمة الطعام املأ الحقلين كليهما. إذا تُرك رقم الحساب الجاري فارغاً، يستخدم Wasla هذه القيمة أيضاً كمعرّف المورّد.</value>
   </data>
   <data name="PlatformConnections.Actions" xml:space="preserve">
     <value>إجراءات</value>
@@ -2101,10 +2101,10 @@
     <value>حفاظًا على أمانك، تم مسح بيانات اعتماد API التي أدخلتها ولم يُحفظ أي تغيير. أدخلها مرة أخرى.</value>
   </data>
   <data name="PlatformConnections.SupplierId" xml:space="preserve">
-    <value>Supplier Id</value>
+    <value>رقم الحساب الجاري</value>
   </data>
   <data name="PlatformConnections.ExecutorEmail" xml:space="preserve">
-    <value>Executor email</value>
+    <value>البريد الإلكتروني للشخص المنفّذ</value>
   </data>
   <data name="PlatformConnections.SyncIntervalSeconds" xml:space="preserve">
     <value>فاصل المزامنة (ث)</value>
@@ -2119,10 +2119,10 @@
     <value>الحد الأقصى لطول ApiSecret هو 500.</value>
   </data>
   <data name="Validation.SupplierIdMaxLength" xml:space="preserve">
-    <value>الحد الأقصى لطول Supplier Id هو 64 حرفًا.</value>
+    <value>الحد الأقصى لطول رقم الحساب الجاري هو 64 حرفًا.</value>
   </data>
   <data name="Validation.ExecutorEmailMaxLength" xml:space="preserve">
-    <value>الحد الأقصى لطول Executor Email هو 200.</value>
+    <value>الحد الأقصى لطول البريد الإلكتروني للشخص المنفّذ هو 200 حرف.</value>
   </data>
   <data name="Validation.ExecutorEmailInvalid" xml:space="preserve">
     <value>أدخل عنوان بريد إلكتروني صالحاً.</value>
@@ -2131,7 +2131,7 @@
     <value>رقم الحساب الجاري في لوحة Trendyol GO. يُستخدم لقراءة قائمة الفروع.</value>
   </data>
   <data name="PlatformConnections.ExecutorEmailHelp" xml:space="preserve">
-    <value>مطلوب لطلبات Trendyol GO الحقيقية كرأس x-executor-user.</value>
+    <value>يُبلَّغ Trendyol GO بهذا العنوان بوصفه الشخص المنفّذ لكل عملية يرسلها Wasla.</value>
   </data>
   <data name="PrintBridge.Title" xml:space="preserve">
     <value>Wasla Print Bridge</value>
@@ -3564,12 +3564,12 @@
   <data name="Help.Trendyol.Title" xml:space="preserve"><value>ربط Trendyol GO</value></data>
   <data name="Help.Trendyol.Intro" xml:space="preserve"><value>قبل البدء، احصل على معرّف المتجر وبيانات API (المفتاح والمفتاح السري) من لوحة البائع في Trendyol GO.</value></data>
   <data name="Help.Trendyol.Step1" xml:space="preserve"><value>في صفحة اتصالات المنصات اضغط "{0}" واختر Trendyol GO منصةً.</value></data>
-  <data name="Help.Trendyol.Step2" xml:space="preserve"><value>أدخل معرّف المتجر (Store Id) ومفتاح API والمفتاح السري. إذا تُرك معرّف المورّد (Supplier Id) فارغًا فسيُستخدم معرّف المتجر.</value></data>
-  <data name="Help.Trendyol.Step3" xml:space="preserve"><value>أدخل البريد الإلكتروني للمستخدم المنفّذ (Executor email) الذي يستخدمه Trendyol GO في الطلبات، وأبقِ الاتصال نشطًا ثم احفظه.</value></data>
+  <data name="Help.Trendyol.Step2" xml:space="preserve"><value>أدخل معرّف المتجر ومفتاح API والمفتاح السري. إذا تُرك رقم الحساب الجاري فارغًا فسيُستخدم معرّف المتجر.</value></data>
+  <data name="Help.Trendyol.Step3" xml:space="preserve"><value>أدخل البريد الإلكتروني للشخص المنفّذ؛ يسجّل Trendyol GO هذا العنوان مع كل عملية. أبقِ الاتصال نشطًا ثم احفظه.</value></data>
   <data name="Help.Yemeksepeti.Title" xml:space="preserve"><value>ربط Yemeksepeti</value></data>
   <data name="Help.Yemeksepeti.Intro" xml:space="preserve"><value>قبل البدء، احصل على بيانات تكامل شريك Yemeksepeti: معرّف السلسلة ومعرّف الفرع ومعرّف العميل والمفتاح السري للعميل.</value></data>
   <data name="Help.Yemeksepeti.Step1" xml:space="preserve"><value>في صفحة اتصالات المنصات اضغط "{0}" واختر Yemeksepeti منصةً.</value></data>
-  <data name="Help.Yemeksepeti.Step2" xml:space="preserve"><value>أدخل معرّف السلسلة في حقل Supplier Id ومعرّف الفرع في حقل Store Id.</value></data>
+  <data name="Help.Yemeksepeti.Step2" xml:space="preserve"><value>في حقل معرّف المتجر أدخل معرّف Remote ID الذي أبلغ به Wasla منصة Yemeksepeti. لا يُستخدم رقم الحساب الجاري مع Yemeksepeti.</value></data>
   <data name="Help.Yemeksepeti.Step3" xml:space="preserve"><value>أدخل معرّف العميل في حقل مفتاح API والمفتاح السري للعميل في حقل المفتاح السري، ثم احفظ.</value></data>
   <data name="Help.PlatformManage.Title" xml:space="preserve"><value>اختبار الاتصالات وإدارتها</value></data>
   <data name="Help.PlatformManage.Body" xml:space="preserve"><value>يعرض جدول اتصالات المنصات حالة كل اتصال. استخدم المفتاح لتشغيل الاتصال أو إيقافه، وعدّله لتحديث بيانات المتجر وAPI. لكل منصة اتصال واحد فقط.</value></data>

@@ -919,10 +919,10 @@
     <value>Mağaza Kodu</value>
   </data>
   <data name="PlatformConnections.ApiKey" xml:space="preserve">
-    <value>API Key</value>
+    <value>API anahtarı</value>
   </data>
   <data name="PlatformConnections.ApiSecret" xml:space="preserve">
-    <value>API Secret</value>
+    <value>API gizli anahtarı</value>
   </data>
   <data name="PlatformConnections.IsActive" xml:space="preserve">
     <value>Aktif</value>
@@ -2047,7 +2047,7 @@
     <value>Trendyol GO</value>
   </data>
   <data name="PlatformConnections.TrendyolStoreIdHelp" xml:space="preserve">
-    <value>Trendyol GO panelindeki Restoran ID’dir. Menü işlemleri için iki alanı da doldurun. Supplier Id boş bırakılırsa Wasla bu değeri satıcı kimliği olarak da kullanır.</value>
+    <value>Trendyol GO panelindeki Restoran ID’dir. Menü işlemleri için iki alanı da doldurun. Cari numarası boş bırakılırsa Wasla bu değeri satıcı kimliği olarak da kullanır.</value>
   </data>
   <data name="PlatformConnections.Actions" xml:space="preserve">
     <value>İşlemler</value>
@@ -2101,10 +2101,10 @@
     <value>Güvenliğiniz için girdiğiniz API bilgileri temizlendi ve hiçbir değişiklik kaydedilmedi. Lütfen yeniden girin.</value>
   </data>
   <data name="PlatformConnections.SupplierId" xml:space="preserve">
-    <value>Supplier Id</value>
+    <value>Cari numarası</value>
   </data>
   <data name="PlatformConnections.ExecutorEmail" xml:space="preserve">
-    <value>Executor Email</value>
+    <value>İşlemi yapan kişinin e-postası</value>
   </data>
   <data name="PlatformConnections.SyncIntervalSeconds" xml:space="preserve">
     <value>Senkron aralığı (sn)</value>
@@ -2119,10 +2119,10 @@
     <value>ApiSecret en fazla 500 karakter olabilir.</value>
   </data>
   <data name="Validation.SupplierIdMaxLength" xml:space="preserve">
-    <value>Supplier Id en fazla 64 karakter olabilir.</value>
+    <value>Cari numarası en fazla 64 karakter olabilir.</value>
   </data>
   <data name="Validation.ExecutorEmailMaxLength" xml:space="preserve">
-    <value>Executor Email en fazla 200 karakter olabilir.</value>
+    <value>İşlemi yapan kişinin e-postası en fazla 200 karakter olabilir.</value>
   </data>
   <data name="Validation.ExecutorEmailInvalid" xml:space="preserve">
     <value>Geçerli bir e-posta adresi girin.</value>
@@ -2131,7 +2131,7 @@
     <value>Trendyol GO panelindeki Cari numarasıdır. Şube listesini okumak için kullanılır.</value>
   </data>
   <data name="PlatformConnections.ExecutorEmailHelp" xml:space="preserve">
-    <value>Trendyol GO gerçek API isteklerinde x-executor-user başlığı için gereklidir.</value>
+    <value>Wasla'nın Trendyol GO'ya gönderdiği işlemlerde işlemi yapan kişi olarak bu adres bildirilir.</value>
   </data>
   <data name="PrintBridge.Title" xml:space="preserve">
     <value>Wasla Print Bridge</value>
@@ -3564,12 +3564,12 @@
   <data name="Help.Trendyol.Title" xml:space="preserve"><value>Trendyol GO'yu bağlama</value></data>
   <data name="Help.Trendyol.Intro" xml:space="preserve"><value>Başlamadan önce Trendyol GO satıcı panelinizden mağaza kimliğinizi ve API bilgilerinizi (API anahtarı ve gizli anahtar) alın.</value></data>
   <data name="Help.Trendyol.Step1" xml:space="preserve"><value>Platform Bağlantıları sayfasında "{0}" düğmesine basın ve platform olarak Trendyol GO'yu seçin.</value></data>
-  <data name="Help.Trendyol.Step2" xml:space="preserve"><value>Mağaza kimliğini (Store Id), API anahtarını ve API gizli anahtarını girin. Tedarikçi kimliği (Supplier Id) boş bırakılırsa mağaza kimliği kullanılır.</value></data>
-  <data name="Help.Trendyol.Step3" xml:space="preserve"><value>Trendyol GO isteklerinde kullanılan işlem yapan kullanıcının e-posta adresini (Executor email) girin, bağlantıyı etkin bırakın ve kaydedin.</value></data>
+  <data name="Help.Trendyol.Step2" xml:space="preserve"><value>Mağaza kodunu, API anahtarını ve API gizli anahtarını girin. Cari numarası boş bırakılırsa mağaza kodu kullanılır.</value></data>
+  <data name="Help.Trendyol.Step3" xml:space="preserve"><value>İşlemi yapan kişinin e-postasını girin; Trendyol GO bu adresi her işlemde kaydeder. Bağlantıyı etkin bırakın ve kaydedin.</value></data>
   <data name="Help.Yemeksepeti.Title" xml:space="preserve"><value>Yemeksepeti'ni bağlama</value></data>
   <data name="Help.Yemeksepeti.Intro" xml:space="preserve"><value>Başlamadan önce Yemeksepeti iş ortağı entegrasyon bilgilerinizi alın: zincir kimliği (chain id), şube kimliği (vendor id), istemci kimliği (client id) ve istemci gizli anahtarı (client secret).</value></data>
   <data name="Help.Yemeksepeti.Step1" xml:space="preserve"><value>Platform Bağlantıları sayfasında "{0}" düğmesine basın ve platform olarak Yemeksepeti'ni seçin.</value></data>
-  <data name="Help.Yemeksepeti.Step2" xml:space="preserve"><value>Zincir kimliğini Supplier Id alanına, şube kimliğini Store Id alanına girin.</value></data>
+  <data name="Help.Yemeksepeti.Step2" xml:space="preserve"><value>Mağaza kodu alanına, Wasla'nın Yemeksepeti'ne bildirdiği Remote ID'yi girin. Cari numarası Yemeksepeti için kullanılmaz.</value></data>
   <data name="Help.Yemeksepeti.Step3" xml:space="preserve"><value>İstemci kimliğini API anahtarı alanına, istemci gizli anahtarını API gizli anahtarı alanına girin ve kaydedin.</value></data>
   <data name="Help.PlatformManage.Title" xml:space="preserve"><value>Bağlantıları test etme ve yönetme</value></data>
   <data name="Help.PlatformManage.Body" xml:space="preserve"><value>Platform Bağlantıları tablosunda her bağlantının durumunu görebilirsiniz. Anahtarla bağlantıyı etkinleştirip kapatabilir, düzenleme ile mağaza ve API bilgilerini güncelleyebilirsiniz. Her platform için yalnızca bir bağlantı eklenebilir.</value></data>
