@@ -3,6 +3,8 @@
 @using Wasla.Web.Models.Ui
 @inject IStringLocalizer<Wasla.Web.SharedResource> L
 @{
+    // The logo area is 88 × 48 px: room for a platform's square logo (_PlatformBadge).
+    var squareLogo = new Microsoft.AspNetCore.Mvc.ViewFeatures.ViewDataDictionary(ViewData) { ["PlatformBadgeSquare"] = true };
     ViewData["Title"] = L["PlatformConnections.Title"];
     var hasConnections = Model.Connections.Count > 0;
 }
@@ -40,7 +42,7 @@
                         var look = PlatformConnectionListPresentation.Look(c.State);
                         var timeLabel = PlatformConnectionListPresentation.TimeLabelKey(c.TimeKind);
                         <li class="wasla-pc-row" data-connection-id="@c.Id" data-pc-state="@c.State">
-                            <span class="wasla-pc-logo" aria-hidden="true">@await Html.PartialAsync("_PlatformBadge", (Platform: (object?)c.Platform, DisplayName: (string?)L[PlatformConnectionListPresentation.NameKey(c.Platform)].Value))</span>
+                            <span class="wasla-pc-logo" aria-hidden="true">@await Html.PartialAsync("_PlatformBadge", (Platform: (object?)c.Platform, DisplayName: (string?)L[PlatformConnectionListPresentation.NameKey(c.Platform)].Value), squareLogo)</span>
                             <div class="wasla-pc-row__text">
                                 <h3 class="wasla-pc-row__name" id="pc-name-@c.Id">@L[PlatformConnectionListPresentation.NameKey(c.Platform)]</h3>
                                 <p class="wasla-pc-row__sentence">@L[look.SentenceKey, c.StoreId]</p>
@@ -85,7 +87,7 @@
                     @foreach (var platform in Model.Connectable)
                     {
                         <li class="wasla-pc-row wasla-pc-row--connectable" data-pc-platform="@platform">
-                            <span class="wasla-pc-logo" aria-hidden="true">@await Html.PartialAsync("_PlatformBadge", (Platform: (object?)platform, DisplayName: (string?)L[PlatformConnectionListPresentation.NameKey(platform)].Value))</span>
+                            <span class="wasla-pc-logo" aria-hidden="true">@await Html.PartialAsync("_PlatformBadge", (Platform: (object?)platform, DisplayName: (string?)L[PlatformConnectionListPresentation.NameKey(platform)].Value), squareLogo)</span>
                             <div class="wasla-pc-row__text">
                                 <h3 class="wasla-pc-row__name" id="pc-name-@platform">@L[PlatformConnectionListPresentation.NameKey(platform)]</h3>
                                 <p class="wasla-pc-row__sentence">@L["PlatformConnections.NotConnected"]</p>

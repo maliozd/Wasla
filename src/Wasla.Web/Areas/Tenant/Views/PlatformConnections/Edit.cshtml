@@ -4,6 +4,8 @@
 @using Microsoft.Extensions.Localization
 @inject IStringLocalizer<Wasla.Web.SharedResource> L
 @{
+    // The logo area is 88 × 48 px: room for a platform's square logo (_PlatformBadge).
+    var squareLogo = new Microsoft.AspNetCore.Mvc.ViewFeatures.ViewDataDictionary(ViewData) { ["PlatformBadgeSquare"] = true };
     var platformName = L[PlatformConnectionListPresentation.NameKey(Model.Platform)].Value;
     ViewData["Title"] = L["PlatformConnections.EditTitle", platformName];
     var isTrendyol = Model.Platform == Wasla.Domain.Enums.FoodPlatform.TrendyolYemek;
@@ -30,7 +32,7 @@
 
     <div class="wasla-tenant-page-header wasla-pc-edit-header">
         <div class="wasla-pc-edit-header__row">
-            <span class="wasla-pc-logo" aria-hidden="true">@await Html.PartialAsync("_PlatformBadge", (Platform: (object?)Model.Platform, DisplayName: (string?)platformName))</span>
+            <span class="wasla-pc-logo" aria-hidden="true">@await Html.PartialAsync("_PlatformBadge", (Platform: (object?)Model.Platform, DisplayName: (string?)platformName), squareLogo)</span>
             <h1 class="wasla-tenant-page-header__title">@L["PlatformConnections.EditTitle", platformName]</h1>
             @if (look is not null)
             {

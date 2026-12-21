@@ -41,7 +41,7 @@ public sealed class PlatformConnectionListWebTests : IAsyncLifetime
         Assert.Contains("data-pc-state=\"Ready\"", html);
         // The platform's logo from the shared badge, decorative beside its written name.
         Assert.Contains("<span class=\"wasla-pc-logo\" aria-hidden=\"true\">", row);
-        Assert.Contains("/images/platforms/trendyolgo.svg", row);
+        Assert.Contains("/images/platforms/uber-eats-trendyol-go-square.svg", row);
         Assert.Contains(Encoded(culture, "PlatformConnections.Status.Ready"), row);
         Assert.Contains(Encoded(culture, "Orders.PlatformTrendyolGo"), row);
         Assert.Contains("TY-STORE-1", row);

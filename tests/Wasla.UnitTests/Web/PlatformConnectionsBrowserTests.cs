@@ -94,12 +94,12 @@ public sealed class PlatformConnectionsBrowserTests
             Assert.Equal(state == "Error", row.GetProperty("primary").GetBoolean());
             Assert.Equal(state == "Error", row.GetProperty("next").GetBoolean());
 
-            // The logo area: the shared badge's logo, 88 × 32, proportional and centred, hidden from screen readers.
+            // The logo area: the shared badge's logo, 88 × 48, proportional and centred, hidden from screen readers.
             var logo = row.GetProperty("logo");
             Assert.True(logo.GetProperty("hidden").GetBoolean(), $"{label}: the {state} logo is not hidden from screen readers.");
             Assert.True(logo.GetProperty("loaded").GetBoolean(), $"{label}: the {state} logo did not load.");
             Assert.Equal(88, logo.GetProperty("width").GetDouble(), 0.5);
-            Assert.Equal(32, logo.GetProperty("height").GetDouble(), 0.5);
+            Assert.Equal(48, logo.GetProperty("height").GetDouble(), 0.5);
             Assert.True(logo.GetProperty("inside").GetBoolean() && logo.GetProperty("centred").GetBoolean() && logo.GetProperty("ratio").GetBoolean(),
                 $"{label}: the {state} logo is not proportional and centred in its area.");
         }
