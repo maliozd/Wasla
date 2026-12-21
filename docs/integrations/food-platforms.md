@@ -106,6 +106,17 @@ Until WAS-97 the Trendyol GO typed client was named after its interface, `IFoodP
 - **Duplicate name.** Registering a provider client name twice throws.
 - **Foreign configuration.** Another registration that configures a provider client (a second `AddHttpClient("<name>", ...)`, or `ConfigureHttpClientDefaults(b => b.ConfigureHttpClient(...))`) fails options validation. The hosts fail at startup (`ValidateOnStart`); without a host, the failure comes when the client is first created. The base address is never silently replaced.
 
+#### Temporary exchange capture
+
+The owner asked on 2026-12-21 to see, for a while, everything the providers answer, as files rather than database rows. `ProviderExchangeCaptureHandler` (`src/Wasla.Integrations/Diagnostics/`) is the outermost handler of every provider client and writes one JSON file per exchange while `ProviderCapture:Directory` and `ProviderCapture:Until` are both set and `Until` has not passed:
+
+- Written: time, client name, method, full address (callback addresses included), request body, status, response content type, response body (as JSON when it parses, else text, at most 1 MiB each), elapsed time, or the error type of a failed request.
+- Never written: request and response headers (the `Authorization` value and the Trendyol GO executor included), the body of a form request (the Yemeksepeti login with the plugin password), and the values of `access_token`, `refresh_token` and `id_token` in a JSON response.
+- Order data is written as it is: the files hold customer names, phones and addresses and order tokens. They stay in the service's folder until the owner fetches and deletes them, and are never committed.
+- It never changes or fails an exchange. A file that cannot be written is logged as a warning with the error type only.
+- Settings: Real mode only. `Until` is required with the folder and may be at most 31 days ahead, or the hosts refuse to start. A relative folder is taken from the working directory; on the VDS that is each service's log folder, the only place a service may write.
+- Incoming orders are not part of it: the receiver already stores each pushed order's body with the order.
+
 **Adding a provider.** A future real provider (for example Migros Yemek or Tıkla Gelsin) must register through `AddProviderHttpClient` with its own constant name:
 
 1. Configure its base address and timeout in that one call.
@@ -412,7 +423,7 @@ Sections (not tenant secrets):
 | Section | Purpose |
 |---------|---------|
 | `Platform:TrendyolGo` | `BaseUrl`, timeouts, agent name (`AgentName`, default `Wasla`) |
-| `Platform:Yemeksepeti` | `BaseUrl` (the Delivery Hero middleware), `TokenPath` (`/v2/login`), timeouts |
+| `Platform:Yemeksepeti` | `BaseUrl` (the Delivery Hero middleware), `CallbackBaseUrl` (the accept and reject host, when it is another one), `TokenPath` (`/v2/login`), timeouts |
 
 Per-tenant API keys live encrypted in TenantDb after UI setup.
 

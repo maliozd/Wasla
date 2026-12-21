@@ -2,9 +2,12 @@ using System.Net;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Wasla.Infrastructure.Platform.Yemeksepeti.Direct;
+using Wasla.Integrations.DependencyInjection;
 using Wasla.Integrations.Diagnostics;
 using Wasla.Integrations.Platform;
 using Wasla.Integrations.Platform.Yemeksepeti;
@@ -233,6 +236,65 @@ public sealed class YemeksepetiDirectUnitTests
     }
 
     [Fact]
+    public async Task ASeparateCallbackHost_GetsAcceptAndReject_WhileTheLoginStaysOnTheMiddleware()
+    {
+        // Yemeksepeti production (WAS-329): orders name a callback host that is not the login host.
+        const string callback = "https://callbacks.example/v2/order/status/tok-7";
+        var middleware = new RecordingHandler();
+        var client = Client(middleware, callbackBaseUrl: "https://callbacks.example");
+
+        await client.AcceptOrderAsync(Connection(), Reference("tok-7", null, accepted: callback), 0, CancellationToken.None);
+        await client.RejectOrderAsync(Connection(), Reference("tok-7", null, rejected: callback + "/rejected"), 3, CancellationToken.None);
+
+        Assert.Equal(["POST /v2/login", "POST /v2/order/status/tok-7", "POST /v2/order/status/tok-7/rejected"], middleware.Lines);
+        Assert.Equal(["middleware.example", "callbacks.example", "callbacks.example"], middleware.Hosts);
+    }
+
+    [Theory]
+    [InlineData("https://attacker.example/v2/order/status/tok-8")]
+    [InlineData("https://middleware.example/v2/order/status/tok-8")]
+    [InlineData("https://sub.callbacks.example/v2/order/status/tok-8")]
+    [InlineData("https://callbacks.example.attacker.example/v2/order/status/tok-8")]
+    [InlineData("https://callbacks.example:8443/v2/order/status/tok-8")]
+    [InlineData("https://callbacks.example@attacker.example/v2/order/status/tok-8")]
+    [InlineData("http://callbacks.example/v2/order/status/tok-8")]
+    public async Task WithASeparateCallbackHost_EveryOtherAddress_FailsBeforeAnyRequestOrCredential(string callback)
+    {
+        var middleware = new RecordingHandler();
+        var credentials = new CountingCredentials();
+        var client = Client(middleware, callbackBaseUrl: "https://callbacks.example");
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            client.AcceptOrderAsync(Connection(credentials), Reference("tok-8", null, accepted: callback), 0, CancellationToken.None));
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            client.RejectOrderAsync(Connection(credentials), Reference("tok-8", null, rejected: callback), 1, CancellationToken.None));
+
+        Assert.Empty(middleware.Lines);
+        Assert.Equal(0, credentials.Calls);
+    }
+
+    [Theory]
+    [InlineData(null, true)]
+    [InlineData("", true)]
+    [InlineData("https://callbacks.example", true)]
+    [InlineData("https://callbacks.example/", true)]
+    [InlineData("https://callbacks.example:8443", true)]
+    [InlineData("http://callbacks.example", false)]
+    [InlineData("callbacks.example", false)]
+    [InlineData("https://callbacks.example/v2", false)]
+    [InlineData("https://callbacks.example/?a=1", false)]
+    [InlineData("https://user:pw@callbacks.example", false)]
+    public void TheCallbackHostSetting_IsCheckedAtStartup_InRealModeOnly(string? value, bool valid)
+    {
+        Assert.Null(StartupFailure("Mock", value));
+        var failure = StartupFailure("Real", value);
+        if (valid)
+            Assert.Null(failure);
+        else
+            Assert.Contains("Platform:Yemeksepeti:CallbackBaseUrl", Assert.IsType<OptionsValidationException>(failure).Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task UnusableStoredOrdersAndReasons_FailBeforeAnyRequest()
     {
         var middleware = new RecordingHandler();
@@ -343,10 +405,25 @@ public sealed class YemeksepetiDirectUnitTests
         return new ProviderOrderReference(token, payload);
     }
 
-    private static YemeksepetiFoodPlatformClient Client(RecordingHandler handler, TimeProvider? time = null) =>
+    private static Exception? StartupFailure(string mode, string? callbackBaseUrl)
+    {
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddWaslaIntegrations(new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["Platforms:ProviderMode"] = mode,
+                ["Platform:Yemeksepeti:CallbackBaseUrl"] = callbackBaseUrl
+            })
+            .Build());
+        using var provider = services.BuildServiceProvider();
+        return Record.Exception(() => provider.GetService<IStartupValidator>()?.Validate());
+    }
+
+    private static YemeksepetiFoodPlatformClient Client(RecordingHandler handler, TimeProvider? time = null, string callbackBaseUrl = "") =>
         new(
             new SingleClientFactory(new HttpClient(handler) { BaseAddress = new Uri("https://middleware.example/") }),
-            Options.Create(new YemeksepetiOptions { BaseUrl = "https://middleware.example/", TokenPath = "/v2/login" }),
+            Options.Create(new YemeksepetiOptions { BaseUrl = "https://middleware.example/", CallbackBaseUrl = callbackBaseUrl, TokenPath = "/v2/login" }),
             NullLogger<YemeksepetiFoodPlatformClient>.Instance,
             time ?? new FixedTime(Now));
 
@@ -381,6 +458,8 @@ public sealed class YemeksepetiDirectUnitTests
 
         public List<string> Lines { get; } = [];
 
+        public List<string> Hosts { get; } = [];
+
         public List<string> Bodies { get; } = [];
 
         public HttpStatusCode StatusAnswer { get; set; } = HttpStatusCode.OK;
@@ -388,6 +467,7 @@ public sealed class YemeksepetiDirectUnitTests
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
             Lines.Add($"{request.Method} {request.RequestUri!.AbsolutePath}");
+            Hosts.Add(request.RequestUri.Host);
             Bodies.Add(request.Content is null ? string.Empty : await request.Content.ReadAsStringAsync(cancellationToken));
             if (request.RequestUri.AbsolutePath == "/v2/login")
             {
