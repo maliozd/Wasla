@@ -257,6 +257,7 @@ DataProtection__KeyPath
 Platforms__ProviderMode
 Platform__TrendyolGo__BaseUrl
 Platform__Yemeksepeti__BaseUrl
+Platform__Yemeksepeti__CallbackBaseUrl         # Real mode, only when orders name another host than BaseUrl for accept and reject
 ProviderCapture__Directory                     # Optional, temporary: folder for one JSON file per provider exchange (relative = the service's own log folder)
 ProviderCapture__Until                         # Required with the folder: when the capture stops, at most 31 days ahead (UTC, ISO 8601)
 Wasla__TenantOnboarding__MarketingBaseDomain   # Web and Api, required outside Development: wasla.tr in production

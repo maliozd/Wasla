@@ -71,6 +71,11 @@ public static class WaslaIntegrationsServiceCollectionExtensions
                     static options => ProviderExchangeCaptureOptions.Problem(options, DateTimeOffset.UtcNow) is null,
                     "ProviderCapture needs both Directory and Until, with Until at most 31 days ahead.")
                 .ValidateOnStart();
+            services.AddOptions<YemeksepetiOptions>()
+                .Validate(
+                    static options => YemeksepetiOptions.IsValidCallbackBaseUrl(options.CallbackBaseUrl),
+                    "Platform:Yemeksepeti:CallbackBaseUrl must be empty or an https origin without a path, query or user info.")
+                .ValidateOnStart();
             services.AddProviderHttpClient(YemeksepetiFoodPlatformClient.YemeksepetiHttpClientName, (sp, client) =>
             {
                 var opts = sp.GetRequiredService<IOptions<YemeksepetiOptions>>().Value;
