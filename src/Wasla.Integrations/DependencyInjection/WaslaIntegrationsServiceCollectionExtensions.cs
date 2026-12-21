@@ -2,6 +2,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
+using Wasla.Integrations.Diagnostics;
 using Wasla.Integrations.Platform;
 using Wasla.Integrations.Platform.Mock;
 using Wasla.Integrations.Platform.StoreMenu;
@@ -62,7 +63,14 @@ public static class WaslaIntegrationsServiceCollectionExtensions
             //   Yemeksepeti → real YemeksepetiFoodPlatformClient (Delivery Hero POS Integration Middleware, Direct flow:
             //                 middleware login + status updates; orders arrive at the plugin endpoints in Wasla.Api)
             //   TrendyolYemek → real TrendyolGoFoodPlatformClient (Basic auth + Trendyol GO API)
-            // Each real provider has its own named HttpClient (see ProviderHttpClientRegistration).
+            // Each real provider has its own named HttpClient (see ProviderHttpClientRegistration). Their temporary
+            // exchange capture is configured only here, so Mock mode never writes a file.
+            services.AddOptions<ProviderExchangeCaptureOptions>()
+                .Bind(configuration.GetSection(ProviderExchangeCaptureOptions.SectionName))
+                .Validate(
+                    static options => ProviderExchangeCaptureOptions.Problem(options, DateTimeOffset.UtcNow) is null,
+                    "ProviderCapture needs both Directory and Until, with Until at most 31 days ahead.")
+                .ValidateOnStart();
             services.AddProviderHttpClient(YemeksepetiFoodPlatformClient.YemeksepetiHttpClientName, (sp, client) =>
             {
                 var opts = sp.GetRequiredService<IOptions<YemeksepetiOptions>>().Value;

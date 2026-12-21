@@ -327,6 +327,7 @@ public sealed partial class WaslaConfigurationKeyTests
             "Wasla:PrintBridgeDownload:PackageFileName", "Wasla:PrintBridgeDownload:PackagePath",
             "DataProtection:KeyPath",
             "Platforms:ProviderMode", "Platform:TrendyolGo:BaseUrl", "Platform:Yemeksepeti:BaseUrl",
+            "ProviderCapture:Directory", "ProviderCapture:Until",
             "TrustedProxies:KnownProxies",
             "AuthenticationRateLimiting:TenantLogin:PermitLimit",
             "TenantResolution:MissCache:Ttl",
