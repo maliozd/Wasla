@@ -421,6 +421,10 @@ public sealed class LiveScreenSnapshotTests : IDisposable
             bool searchCustomerFields = true) =>
             throw new NotSupportedException();
 
+        public Task<IReadOnlyDictionary<OrderStatus, int>> GetStatusCountsAsync(Guid tenantId, FoodPlatform? platform,
+            DateTime? startDateUtc, DateTime? endDateUtc, string? search, CancellationToken ct, bool searchCustomerFields = true) =>
+            throw new NotSupportedException();
+
         public Task<OrderDetailResult?> GetByIdAsync(Guid tenantId, Guid id, CancellationToken ct) =>
             throw new NotSupportedException();
     }

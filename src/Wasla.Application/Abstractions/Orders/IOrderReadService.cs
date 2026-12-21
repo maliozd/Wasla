@@ -29,6 +29,20 @@ public interface IOrderReadService
         bool includeLineItems = false,
         bool searchCustomerFields = true);
 
+    /// <summary>
+    /// The number of orders per status under the same filters as <see cref="GetListAsync"/> (tenant, order-time range,
+    /// platform, search and <paramref name="searchCustomerFields"/>) without its status filter: the counts of the Orders
+    /// list's status chips (WAS-322). One grouped count query; statuses without orders are absent.
+    /// </summary>
+    Task<IReadOnlyDictionary<OrderStatus, int>> GetStatusCountsAsync(
+        Guid tenantId,
+        FoodPlatform? platform,
+        DateTime? startDateUtc,
+        DateTime? endDateUtc,
+        string? search,
+        CancellationToken ct,
+        bool searchCustomerFields = true);
+
     Task<OrderDetailResult?> GetByIdAsync(Guid tenantId, Guid id, CancellationToken ct);
 
     /// <summary>
