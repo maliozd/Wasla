@@ -30,7 +30,6 @@
     var sortColumn = f.SortBy switch
     {
         "platform" => L["Orders.Platform"].Value,
-        "customerName" => L["Orders.Customer"].Value,
         "status" => L["Orders.Status"].Value,
         "totalAmount" => L["Orders.TotalAmount"].Value,
         _ => L["Orders.OrderTime"].Value
@@ -82,15 +81,8 @@
             <th scope="col">@L["Orders.OrderCode"]</th>
             @await Html.PartialAsync("_OrderListSortHeaderLink", new OrderListSortHeaderModel(Model.ListBasePath, Model.Filters, "platform", L["Orders.Platform"].Value))
             @await Html.PartialAsync("_OrderListSortHeaderLink", new OrderListSortHeaderModel(Model.ListBasePath, Model.Filters, "status", L["Orders.Status"].Value))
-            @if (Model.CustomerNameHidden)
-            {
-                @* The receipt template hides the customer's name: no sort by it (the server ignores one too, WAS-322). *@
-                <th scope="col">@L["Orders.Customer"]</th>
-            }
-            else
-            {
-                @await Html.PartialAsync("_OrderListSortHeaderLink", new OrderListSortHeaderModel(Model.ListBasePath, Model.Filters, "customerName", L["Orders.Customer"].Value))
-            }
+            @* The order's contents, not the customer (WAS-322): not sortable. *@
+            <th scope="col">@L["Orders.List.OrderContents"]</th>
             @await Html.PartialAsync("_OrderListSortHeaderLink", new OrderListSortHeaderModel(Model.ListBasePath, Model.Filters, OrderListSort.OrderedAt, L["Orders.OrderTime"].Value, IsNumeric: true))
             @await Html.PartialAsync("_OrderListSortHeaderLink", new OrderListSortHeaderModel(Model.ListBasePath, Model.Filters, "totalAmount", L["Orders.TotalAmount"].Value, IsNumeric: true))
             <th scope="col" class="wasla-table__actions">@L["Orders.Actions"]</th>
@@ -142,16 +134,25 @@
                             <span class="badge text-bg-primary d-none wasla-orders-new-badge" data-new-badge>@L["Orders.StatusNewBadge"]</span>
                         </span>
                     </td>
-                    <td class="wasla-table__truncate wasla-orders-row__customer">
-                        <span class="wasla-table__cell-label" aria-hidden="true">@L["Orders.Customer"]</span>
-                        @if (Model.CustomerNameHidden)
+                    <td class="wasla-orders-row__contents">
+                        <span class="wasla-table__cell-label" aria-hidden="true">@L["Orders.List.OrderContents"]</span>
+                        @* WAS-322: the first line item and how many other lines follow (lines, not quantities). The name may
+                           be cut short on screen; the whole text stays in the tooltip and is read in full. *@
+                        @if (o.ItemCount == 0 || string.IsNullOrWhiteSpace(o.FirstProductName))
                         {
-                            @* The receipt template hides the customer's name; the row carries none (WAS-322). *@
-                            <span class="wasla-orders-row__customer-hidden" title="@L["Orders.List.CustomerHidden"]"><span aria-hidden="true">—</span><span class="visually-hidden">@L["Orders.List.CustomerHidden"]</span></span>
+                            <span class="wasla-orders-contents wasla-orders-contents--empty" title="@L["Orders.List.NoItems"]"><span aria-hidden="true">—</span><span class="visually-hidden">@L["Orders.List.NoItems"]</span></span>
                         }
                         else
                         {
-                            <span dir="auto" title="@o.CustomerName">@o.CustomerName</span>
+                            var more = o.ItemCount > 1 ? L["Orders.List.MoreItems", o.ItemCount - 1].Value : null;
+                            var whole = more is null ? o.FirstProductName : o.FirstProductName + " " + more;
+                            <span class="wasla-orders-contents" title="@whole">
+                                <span class="wasla-orders-contents__item" dir="auto">@o.FirstProductName</span>
+                                @if (more is not null)
+                                {
+                                    <span class="wasla-orders-contents__more">@more</span>
+                                }
+                            </span>
                         }
                     </td>
                     <td class="wasla-table__num wasla-table__muted wasla-table__datetime wasla-orders-row__time">

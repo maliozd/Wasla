@@ -6123,6 +6123,8 @@
   <data name="Orders.List.SortAscending" xml:space="preserve"><value>تصاعدي</value></data>
   <data name="Orders.List.SortDescending" xml:space="preserve"><value>تنازلي</value></data>
   <data name="Orders.List.RangeIndicator" xml:space="preserve"><value>{0}–{1} من {2}</value></data>
-  <data name="Orders.List.CustomerHidden" xml:space="preserve"><value>مخفي في إعدادات الإيصال</value></data>
   <data name="Orders.History.SearchPlaceholderCodeOnly" xml:space="preserve"><value>رمز الطلب</value></data>
+  <data name="Orders.List.OrderContents" xml:space="preserve"><value>محتوى الطلب</value></data>
+  <data name="Orders.List.MoreItems" xml:space="preserve"><value>+{0} أخرى</value></data>
+  <data name="Orders.List.NoItems" xml:space="preserve"><value>لا توجد منتجات</value></data>
 </root>

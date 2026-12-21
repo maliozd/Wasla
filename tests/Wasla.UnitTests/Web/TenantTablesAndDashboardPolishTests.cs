@@ -151,7 +151,8 @@ public sealed class TenantTablesAndDashboardPolishTests
         Assert.Contains("data-order-speaker", table);
         // WAS-322: the details link carries the list it was opened from (OrdersListReturnAndPlatformTests).
         Assert.Contains("href=\"@OrderListUrlHelper.BuildDetailsHref(Model.ListBasePath, f, o.Id)\"", table);
-        Assert.Equal(5, Regex.Matches(table, "_OrderListSortHeaderLink").Count);
+        // Platform, status, order time, total; the order contents (WAS-322) are not sortable.
+        Assert.Equal(4, Regex.Matches(table, "_OrderListSortHeaderLink").Count);
         // Order code and actions are deliberately not sortable.
         Assert.Contains("<th scope=\"col\">@L[\"Orders.OrderCode\"]</th>", table);
         Assert.Contains("<th scope=\"col\" class=\"wasla-table__actions\">@L[\"Orders.Actions\"]</th>", table);
@@ -318,7 +319,8 @@ public sealed class TenantTablesAndDashboardPolishTests
         var table = Read("src", "Wasla.Web", "Areas", "Tenant", "Views", "Orders", "_OrdersTable.cshtml");
 
         Assert.Contains("<span dir=\"auto\" title=\"@o.CustomerName\">", dashboard);
-        Assert.Contains("<span dir=\"auto\" title=\"@o.CustomerName\">", table);
+        // The Orders list shows the order's contents instead (WAS-322); a product name isolates its direction too.
+        Assert.Contains("<span class=\"wasla-orders-contents__item\" dir=\"auto\">", table);
     }
 
     // Browser review at 1366px and on tablets: the Orders actions wrapped and scrolled out of view.

@@ -1702,7 +1702,7 @@ body.wasla-tenant.wasla-app .btn-outline-primary {
 
 /* --- Orders list (WAS-322) ---
    The owner's approved list of 2026-12-20 (Figma page "WAS-322 · Siparişler (taslak)": desktop 2804:507, phone
-   2804:2352). Two filter rows, a result line on the table card, rows in the order code, platform, status, customer,
+   2804:2352). Two filter rows, a result line on the table card, rows in the order code, platform, status, contents,
    time, total, actions order, and cards below 1200 px. Every colour is a foundation token or a mix of two, the same
    mixes as the menu screen's cards and headings; the platform logos are the shared ones. */
 .wasla-orders-page {
@@ -1946,8 +1946,32 @@ body.wasla-tenant.wasla-app .btn-outline-primary {
   color: inherit;
 }
 
-.wasla-orders-row__customer-hidden {
+/* Order contents (WAS-322): the first item, cut short on one line, then "+N" in secondary text, which always shows. */
+.wasla-orders-contents {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.375rem;
+  max-width: 100%;
+  min-width: 0;
+  vertical-align: middle;
+}
+
+.wasla-orders-contents__item {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wasla-orders-contents__more,
+.wasla-orders-contents--empty {
+  flex: 0 0 auto;
   color: var(--wasla-text-secondary);
+  white-space: nowrap;
+}
+
+.wasla-orders-page .wasla-orders-table td.wasla-orders-row__contents {
+  max-width: 18rem;
 }
 
 .wasla-orders-chip:focus-visible {
@@ -2329,7 +2353,7 @@ body.wasla-tenant.wasla-app .btn-outline-primary {
 }
 
 /* Below 1200 px each order is a card (the approved phone card): code and total with the chevron, then platform,
-   status and time, then the customer, then the actions at the end. It overrides the shared stacked layouts; the sort
+   status and time, then the order's contents, then the actions at the end. It overrides the shared stacked layouts; the sort
    bar of .wasla-table--sortable stays above the cards. */
 @media (max-width: 1199.98px) {
   .wasla-orders-page .wasla-orders-table,
@@ -2348,7 +2372,7 @@ body.wasla-tenant.wasla-app .btn-outline-primary {
     grid-template-areas:
       "code code total total"
       "platform status . time"
-      "customer customer customer customer"
+      "contents contents contents contents"
       "actions actions actions actions";
     align-items: center;
     gap: 0.5rem 0.875rem;
@@ -2377,7 +2401,7 @@ body.wasla-tenant.wasla-app .btn-outline-primary {
   .wasla-orders-page .wasla-orders-table .wasla-orders-row__code { grid-area: code; font-size: 0.9375rem; }
   .wasla-orders-page .wasla-orders-table .wasla-orders-row__platform { grid-area: platform; }
   .wasla-orders-page .wasla-orders-table .wasla-orders-row__status { grid-area: status; }
-  .wasla-orders-page .wasla-orders-table .wasla-orders-row__customer { grid-area: customer; }
+  .wasla-orders-page .wasla-orders-table .wasla-orders-row__contents { grid-area: contents; }
 
   .wasla-orders-page .wasla-orders-table tbody tr.wasla-orders-row td.wasla-orders-row__total {
     grid-area: total;
@@ -2397,8 +2421,8 @@ body.wasla-tenant.wasla-app .btn-outline-primary {
     text-align: end;
   }
 
-  .wasla-orders-page .wasla-orders-table .wasla-orders-row__customer > span:not(.wasla-table__cell-label) {
-    max-width: 100%;
+  .wasla-orders-page .wasla-orders-table tbody tr.wasla-orders-row td.wasla-orders-row__contents {
+    max-width: none;
     color: var(--wasla-text-secondary);
     font-size: 0.8125rem;
   }
@@ -2450,7 +2474,7 @@ body.wasla-tenant.wasla-app .btn-outline-primary {
     grid-template-areas:
       "code code total total"
       "platform status . time"
-      "customer customer customer customer";
+      "contents contents contents contents";
   }
 }
 

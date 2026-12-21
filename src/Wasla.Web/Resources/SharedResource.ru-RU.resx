@@ -6549,6 +6549,8 @@
   <data name="Orders.List.SortAscending" xml:space="preserve"><value>по возрастанию</value></data>
   <data name="Orders.List.SortDescending" xml:space="preserve"><value>по убыванию</value></data>
   <data name="Orders.List.RangeIndicator" xml:space="preserve"><value>{0}–{1} из {2}</value></data>
-  <data name="Orders.List.CustomerHidden" xml:space="preserve"><value>Скрыто в настройках чека</value></data>
   <data name="Orders.History.SearchPlaceholderCodeOnly" xml:space="preserve"><value>Код заказа</value></data>
+  <data name="Orders.List.OrderContents" xml:space="preserve"><value>Состав заказа</value></data>
+  <data name="Orders.List.MoreItems" xml:space="preserve"><value>ещё {0}</value></data>
+  <data name="Orders.List.NoItems" xml:space="preserve"><value>Нет позиций</value></data>
 </root>

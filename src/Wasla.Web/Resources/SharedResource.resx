@@ -3763,6 +3763,8 @@
   <data name="Orders.List.SortAscending" xml:space="preserve"><value>artan</value></data>
   <data name="Orders.List.SortDescending" xml:space="preserve"><value>azalan</value></data>
   <data name="Orders.List.RangeIndicator" xml:space="preserve"><value>{0}–{1} / {2} sipariş</value></data>
-  <data name="Orders.List.CustomerHidden" xml:space="preserve"><value>Fiş ayarlarında gizli</value></data>
   <data name="Orders.History.SearchPlaceholderCodeOnly" xml:space="preserve"><value>Sipariş kodu</value></data>
+  <data name="Orders.List.OrderContents" xml:space="preserve"><value>Sipariş içeriği</value></data>
+  <data name="Orders.List.MoreItems" xml:space="preserve"><value>+{0} ürün</value></data>
+  <data name="Orders.List.NoItems" xml:space="preserve"><value>Ürün yok</value></data>
 </root>

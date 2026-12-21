@@ -468,15 +468,16 @@ public sealed class OrdersController : BaseController
                 ModelState.AddModelError("endDate", _localizer["Orders.InvalidDateRange"].Value);
         }
 
-        // WAS-322, the Orders list only: it follows the receipt template's customer fields. While the template hides the
-        // customer's name the list sends no name, the search matches the order code only (never the name or phone) and
-        // the customer sort is ignored, so neither can reveal the hidden name.
+        // WAS-322, the Orders list only. It shows the order's contents, never the customer's name, so it sends no name
+        // and has no customer sort: a requested one falls back to the order time, newest first. The search follows the
+        // receipt template: while it hides the customer's name the search matches the order code only (never the name
+        // or phone), so a search cannot reveal the hidden name.
         var showCustomerName = true;
         if (forOrdersList)
         {
             var template = await _receiptTemplateSettings.GetAsync(tenantId, _currentTenant.CurrentTenant?.Name, null, ct);
             showCustomerName = template.ShowCustomerName;
-            if (!showCustomerName && string.Equals(sortBy?.Trim(), "customerName", StringComparison.OrdinalIgnoreCase))
+            if (string.Equals(sortBy?.Trim(), "customerName", StringComparison.OrdinalIgnoreCase))
             {
                 sortBy = OrderListSort.OrderedAt;
                 sortDirection = "desc";
@@ -528,7 +529,7 @@ public sealed class OrdersController : BaseController
                     && startDateParsed == turkeyToday
                     && endDateParsed == turkeyToday
                     && startDateParsed == endDateParsed,
-            Orders = MapOrderRows(result.Items, tz, showCustomerName),
+            Orders = MapOrderRows(result.Items, tz, includeCustomerName: !forOrdersList),
             CustomerNameHidden = !showCustomerName,
             StatusCounts = statusCounts,
             Filters = new OrderFilterViewModel
@@ -796,7 +797,7 @@ public sealed class OrdersController : BaseController
     private static List<OrderListViewModel.Row> MapOrderRows(
         IReadOnlyList<OrderListResult.Row> items,
         TimeZoneInfo timeZone,
-        bool showCustomerName = true) =>
+        bool includeCustomerName = true) =>
         items.Select(o =>
         {
             var imageSeed = OrderProductImageHelper.BuildImageSeed(o.Id, o.ExternalOrderCode, o.FirstProductName);
@@ -805,7 +806,7 @@ public sealed class OrdersController : BaseController
                 Id = o.Id,
                 Platform = o.Platform,
                 ExternalOrderCode = o.ExternalOrderCode,
-                CustomerName = showCustomerName ? o.CustomerName : string.Empty,
+                CustomerName = includeCustomerName ? o.CustomerName : string.Empty,
                 TotalAmount = o.TotalAmount,
                 Status = o.Status,
                 ReceivedAtUtc = o.ReceivedAtUtc,

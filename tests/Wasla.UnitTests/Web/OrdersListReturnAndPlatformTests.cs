@@ -218,32 +218,61 @@ public sealed partial class OrdersListReturnAndPlatformTests
         Assert.Null(host.ServerErrors);
     }
 
-    [Fact]
-    public async Task OrdersList_HidesTheCustomerName_WhenTheReceiptTemplateHidesIt()
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task OrdersList_ShowsTheOrderContents_NeverTheCustomer(bool nameHiddenOnTheReceipt)
     {
         var ct = TestContext.Current.CancellationToken;
-        await using var host = await TenantVisualWebHost.StartAsync(seed: (db, _) =>
-            db.TenantOperationalSettings.Single().ReceiptTemplateSettingsJson = "{\"showCustomerName\":false,\"showCustomerPhone\":false}");
+        await using var host = await TenantVisualWebHost.StartAsync(seed: (db, now) =>
+        {
+            if (nameHiddenOnTheReceipt)
+                db.TenantOperationalSettings.Single().ReceiptTemplateSettingsJson = "{\"showCustomerName\":false,\"showCustomerPhone\":false}";
+            db.Orders.Add(ContentsOrder("TY-90001", now.AddMinutes(-3), [("Tavuk Pilav", 1)]));
+            db.Orders.Add(ContentsOrder("TY-90002", now.AddMinutes(-4), []));
+            db.Orders.Add(ContentsOrder("TY-90003", now.AddMinutes(-5),
+                [("Çok uzun adlı ev yapımı fırın sütlaç, tarçınlı ve fındıklı, büyük porsiyon", 3), ("Ayran", 1)]));
+        });
         var (start, end) = WideRange();
 
         foreach (var culture in Cultures)
         {
             using var client = await SignedInClientAsync(host, culture, ct);
             var resources = Resources(culture);
+            var more = (int n) => resources["Orders.List.MoreItems"].Replace("{0}", n.ToString(CultureInfo.GetCultureInfo(culture)), StringComparison.Ordinal);
             var list = $"/orders?startDate={start}&endDate={end}";
 
             var page = await PageAsync(client, host, list, ct);
             var fragment = await PageAsync(client, host, $"/orders/table?startDate={start}&endDate={end}", ct);
+            Assert.Contains($"<th scope=\"col\">{resources["Orders.List.OrderContents"]}</th>", page, StringComparison.Ordinal);
 
             foreach (var (path, html) in new[] { (list, page), ("/orders/table", fragment) })
             {
                 var rows = Element(html, "<tbody>", "</tbody>");
-                foreach (var name in new[] { "Zeynep Kaya", "Can Demir", "Elif Şahin", "Burak Yılmaz", "Ece Koç" })
+                foreach (var name in new[] { "Zeynep Kaya", "Can Demir", "Elif Şahin", "Burak Yılmaz", "Ece Koç", "Hidden Person" })
                     Assert.False(rows.Contains(name, StringComparison.Ordinal), $"{culture} {path}: {name} shown");
-                Assert.Equal(8, Regex.Matches(rows, "class=\"wasla-orders-row__customer-hidden\"").Count);
-                Assert.Contains(resources["Orders.List.CustomerHidden"], rows, StringComparison.Ordinal);
-                // The list never shows a phone number.
                 Assert.DoesNotContain("5551112233", rows, StringComparison.Ordinal);
+
+                // Seeded: three lines (Adana Kebap ×2, Ayran ×2, Künefe ×1): the first and "+2", lines not quantities.
+                var seeded = Contents(Row(rows, "YS-48211"));
+                Assert.Equal($"Adana Kebap {more(2)}", seeded.Title);
+                Assert.Equal("Adana Kebap", seeded.Item);
+                Assert.Equal(more(2), seeded.More);
+
+                // One item: its name only.
+                var single = Contents(Row(rows, "TY-90001"));
+                Assert.Equal("Tavuk Pilav", single.Title);
+                Assert.Equal("Tavuk Pilav", single.Item);
+                Assert.Null(single.More);
+
+                // A long name keeps its whole text in the tooltip.
+                var longName = Contents(Row(rows, "TY-90003"));
+                Assert.Equal($"Çok uzun adlı ev yapımı fırın sütlaç, tarçınlı ve fındıklı, büyük porsiyon {more(1)}", longName.Title);
+
+                // No items: a dash, named for screen readers.
+                var empty = Row(rows, "TY-90002");
+                Assert.Contains($"wasla-orders-contents--empty\" title=\"{resources["Orders.List.NoItems"]}\"", empty, StringComparison.Ordinal);
+                Assert.Contains($"<span class=\"visually-hidden\">{resources["Orders.List.NoItems"]}</span>", empty, StringComparison.Ordinal);
             }
         }
 
@@ -251,7 +280,7 @@ public sealed partial class OrdersListReturnAndPlatformTests
     }
 
     [Fact]
-    public async Task WithTheNameHidden_TheSearchMatchesOnlyTheOrderCode_AndTheCustomerSortIsIgnored()
+    public async Task WithTheNameHidden_TheSearchMatchesOnlyTheOrderCode()
     {
         var ct = TestContext.Current.CancellationToken;
         await using var host = await TenantVisualWebHost.StartAsync(seed: (db, _) =>
@@ -290,12 +319,11 @@ public sealed partial class OrdersListReturnAndPlatformTests
         Assert.Equal(RowCodes(byDefault), RowCodes(sorted));
         Assert.DoesNotContain("sortBy=customerName", sorted, StringComparison.Ordinal);
         Assert.Contains("<input type=\"hidden\" name=\"sortBy\" value=\"orderedAt\" />", sorted, StringComparison.Ordinal);
-        Assert.Contains($"<th scope=\"col\">{resources["Orders.Customer"]}</th>", sorted, StringComparison.Ordinal);
         Assert.Null(host.ServerErrors);
     }
 
     [Fact]
-    public async Task WithTheNameShown_SearchAndCustomerSortAreUnchanged()
+    public async Task WithTheNameShown_TheSearchIsUnchanged_AndACustomerSortStillFallsBackToTheOrderTime()
     {
         var ct = TestContext.Current.CancellationToken;
         await using var host = await TenantVisualWebHost.StartAsync();
@@ -308,12 +336,15 @@ public sealed partial class OrdersListReturnAndPlatformTests
         Assert.Equal(["YS-48211"], RowCodes(byName));
         Assert.Equal(8, RowCodes(await PageAsync(client, host, $"{list}&search=5551112233", ct)).Count);
         Assert.Contains($"placeholder=\"{resources["Orders.History.SearchPlaceholder"]}\"", byName, StringComparison.Ordinal);
+        // The search does not look at products.
+        Assert.Empty(RowCodes(await PageAsync(client, host, $"{list}&search=Adana", ct)));
 
+        // The list has no customer column, so a customer sort from an old link is the default order.
         var sorted = await PageAsync(client, host, $"{list}&sortBy=customerName&sortDirection=asc", ct);
-        // Burak, Can, Deniz, Ece, Elif, Okan, Selin, Zeynep.
-        Assert.Equal(["YS-48190", "TY-77310", "TY-10901", "TY-76002", "YS-10944", "YS-48102", "TY-77288", "YS-48211"], RowCodes(sorted));
-        Assert.Contains("<input type=\"hidden\" name=\"sortBy\" value=\"customerName\" />", sorted, StringComparison.Ordinal);
-        Assert.Contains("sortBy=customerName", Element(sorted, "<thead>", "</thead>"), StringComparison.Ordinal);
+        Assert.Equal(RowCodes(await PageAsync(client, host, list, ct)), RowCodes(sorted));
+        Assert.Contains("<input type=\"hidden\" name=\"sortBy\" value=\"orderedAt\" />", sorted, StringComparison.Ordinal);
+        Assert.Contains("<input type=\"hidden\" name=\"sortDirection\" value=\"desc\" />", sorted, StringComparison.Ordinal);
+        Assert.DoesNotContain("sortBy=customerName", sorted, StringComparison.Ordinal);
         Assert.Null(host.ServerErrors);
     }
 
@@ -329,20 +360,48 @@ public sealed partial class OrdersListReturnAndPlatformTests
     [GeneratedRegex("class=\"wasla-table__link wasla-orders-row__link\" href=\"[^\"]*\">([^<]+)</a>")]
     private static partial Regex RowLinks();
 
-    [Fact]
-    public async Task OrdersList_ShowsTheCustomerName_ByDefault()
+    private static string Row(string rows, string code)
     {
-        var ct = TestContext.Current.CancellationToken;
-        await using var host = await TenantVisualWebHost.StartAsync();
-        using var client = await SignedInClientAsync(host, "tr-TR", ct);
-        var (start, end) = WideRange();
-
-        var rows = Element(await PageAsync(client, host, $"/orders?startDate={start}&endDate={end}", ct), "<tbody>", "</tbody>");
-
-        Assert.Contains("<span dir=\"auto\" title=\"Zeynep Kaya\">Zeynep Kaya</span>", rows, StringComparison.Ordinal);
-        Assert.DoesNotContain("wasla-orders-row__customer-hidden", rows, StringComparison.Ordinal);
-        Assert.Null(host.ServerErrors);
+        var at = rows.IndexOf($">{code}</a>", StringComparison.Ordinal);
+        Assert.True(at >= 0, $"{code} not listed");
+        var start = rows.LastIndexOf("<tr ", at, StringComparison.Ordinal);
+        return rows[start..rows.IndexOf("</tr>", at, StringComparison.Ordinal)];
     }
+
+    private static (string Title, string Item, string? More) Contents(string row)
+    {
+        var match = ContentsCell().Match(row);
+        Assert.True(match.Success, "no contents");
+        return (match.Groups[1].Value, match.Groups[2].Value, match.Groups[3].Success ? match.Groups[3].Value : null);
+    }
+
+    [GeneratedRegex("<span class=\"wasla-orders-contents\" title=\"([^\"]+)\">\\s*<span class=\"wasla-orders-contents__item\" dir=\"auto\">([^<]+)</span>\\s*(?:<span class=\"wasla-orders-contents__more\">([^<]+)</span>)?")]
+    private static partial Regex ContentsCell();
+
+    private static Wasla.Domain.Entities.TenantDb.Order ContentsOrder(string code, DateTime placedUtc, (string Name, int Quantity)[] items) => new()
+    {
+        Id = Guid.NewGuid(),
+        Platform = FoodPlatform.TrendyolYemek,
+        ExternalOrderId = code,
+        ExternalOrderCode = code,
+        IdempotencyKey = $"TrendyolYemek:{code}",
+        StoreId = TenantVisualWebHost.StoreIdOf(FoodPlatform.TrendyolYemek),
+        SupplierId = TenantVisualWebHost.SupplierIdOf(FoodPlatform.TrendyolYemek),
+        InternalStatus = OrderStatus.Delivered,
+        PlatformStatus = "Delivered",
+        CustomerName = "Hidden Person",
+        CustomerPhone = "5550000000",
+        CustomerAddress = "Moda Cd. 12",
+        TotalAmount = 100m,
+        CreatedAtPlatform = placedUtc,
+        ReceivedAt = placedUtc,
+        AcceptedAt = placedUtc.AddMinutes(1),
+        RawPayloadJson = "{}",
+        Items = items.Select((item, index) => new Wasla.Domain.Entities.TenantDb.OrderItem
+        {
+            ProductName = item.Name, Quantity = item.Quantity, UnitPrice = 10m, TotalPrice = 10m * item.Quantity, Sequence = index
+        }).ToList()
+    };
 
     [GeneratedRegex("<span class=\"platform-badge [^\"]*\" role=\"img\" aria-label=\"([^\"]+)\" title=\"\\1\">")]
     private static partial Regex PlatformNames();

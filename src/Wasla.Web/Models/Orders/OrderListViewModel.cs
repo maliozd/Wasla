@@ -22,8 +22,8 @@ public sealed class OrderListViewModel
     public int? StatusCount(OrderStatus status) => StatusCounts is null ? null : StatusCounts.GetValueOrDefault(status);
 
     /// <summary>
-    /// Orders list only (WAS-322): the receipt template hides the customer's name, so the list does too; rows then
-    /// carry no name.
+    /// Orders list only (WAS-322): the receipt template hides the customer's name, so the list's search matches the
+    /// order code only. The list itself never shows the name (its rows carry none).
     /// </summary>
     public bool CustomerNameHidden { get; set; }
 

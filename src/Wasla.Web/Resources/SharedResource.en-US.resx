@@ -6123,6 +6123,8 @@
   <data name="Orders.List.SortAscending" xml:space="preserve"><value>ascending</value></data>
   <data name="Orders.List.SortDescending" xml:space="preserve"><value>descending</value></data>
   <data name="Orders.List.RangeIndicator" xml:space="preserve"><value>{0}–{1} of {2}</value></data>
-  <data name="Orders.List.CustomerHidden" xml:space="preserve"><value>Hidden in receipt settings</value></data>
   <data name="Orders.History.SearchPlaceholderCodeOnly" xml:space="preserve"><value>Order code</value></data>
+  <data name="Orders.List.OrderContents" xml:space="preserve"><value>Order contents</value></data>
+  <data name="Orders.List.MoreItems" xml:space="preserve"><value>+{0} more</value></data>
+  <data name="Orders.List.NoItems" xml:space="preserve"><value>No items</value></data>
 </root>
