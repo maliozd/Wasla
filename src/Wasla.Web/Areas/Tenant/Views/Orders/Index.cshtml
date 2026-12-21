@@ -97,14 +97,16 @@
                     </select>
                 </div>
                 <span class="wasla-orders-filters__divider" aria-hidden="true"></span>
-                @* Status chips without counts: the counts come in their own change (WAS-322 follow-up). *@
+                @* Each chip counts its status under the other filters (one grouped count, WAS-322); "All" is their sum. A
+                   lifecycle action's table refresh updates them (orders-table.js, data-status-count). No counts are shown
+                   while the date filter cannot be used. *@
                 <div class="wasla-orders-chips" role="group" aria-label="@L["Orders.Status"]">
                     <a class="wasla-orders-chip@(f.Status is null ? " is-selected" : "")" href="@OrderListUrlHelper.BuildWithStatus(Model.ListBasePath, f, null)"
-                       aria-current="@(f.Status is null ? "true" : null)">@L["Orders.List.AllStatuses"]</a>
+                       aria-current="@(f.Status is null ? "true" : null)"><span>@L["Orders.List.AllStatuses"]</span><span class="wasla-orders-chip__count" data-status-count="All" hidden="@(Model.AllStatusesCount is null)">@Model.AllStatusesCount</span></a>
                     @foreach (var s in Enum.GetValues<OrderStatus>())
                     {
                         <a class="wasla-orders-chip@(f.Status == s ? " is-selected" : "")" href="@OrderListUrlHelper.BuildWithStatus(Model.ListBasePath, f, s)"
-                           aria-current="@(f.Status == s ? "true" : null)">@StatusLabel(s)</a>
+                           aria-current="@(f.Status == s ? "true" : null)"><span>@StatusLabel(s)</span><span class="wasla-orders-chip__count" data-status-count="@s" hidden="@(Model.StatusCount(s) is null)">@Model.StatusCount(s)</span></a>
                     }
                 </div>
             </div>

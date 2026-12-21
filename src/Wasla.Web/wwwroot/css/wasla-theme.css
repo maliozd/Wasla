@@ -1704,7 +1704,7 @@ body.wasla-tenant.wasla-app .btn-outline-primary {
    The owner's approved list of 2026-12-20 (Figma page "WAS-322 · Siparişler (taslak)": desktop 2804:507, phone
    2804:2352). Two filter rows, a result line on the table card, rows in the order code, platform, status, customer,
    time, total, actions order, and cards below 1200 px. Every colour is a foundation token or a mix of two, the same
-   mixes as the menu screen's cards and headings; the platform dots take the Reports platform hues. */
+   mixes as the menu screen's cards and headings; the platform logos are the shared ones. */
 .wasla-orders-page {
   --wasla-orders-card-edge: color-mix(in srgb, var(--wasla-border) 50%, var(--wasla-border-strong));
   --wasla-orders-head-bg: color-mix(in srgb, var(--wasla-border) 45%, var(--wasla-surface-muted));
@@ -1712,8 +1712,6 @@ body.wasla-tenant.wasla-app .btn-outline-primary {
   --wasla-orders-head-text: color-mix(in srgb, var(--wasla-text-secondary) 80%, var(--wasla-text));
   --wasla-orders-chip-text: color-mix(in srgb, var(--wasla-accent-hover) 85%, var(--wasla-text));
   --wasla-orders-row-hover: var(--wasla-surface-muted);
-  --wasla-orders-platform-trendyol: #c4700f;
-  --wasla-orders-platform-yemeksepeti: #b3123f;
   --wasla-orders-focus: var(--wasla-accent-hover);
 }
 
@@ -1722,8 +1720,6 @@ body.wasla-tenant.wasla-app .btn-outline-primary {
   --wasla-orders-head-text: var(--wasla-text-secondary);
   --wasla-orders-chip-text: var(--wasla-accent-hover);
   --wasla-orders-row-hover: color-mix(in srgb, var(--wasla-text) 4%, transparent);
-  --wasla-orders-platform-trendyol: #d07f2e;
-  --wasla-orders-platform-yemeksepeti: #d94b76;
 }
 
 /* Filters: search, dates, Filter and Clear on the first row; platform and the status chips on the second. */
@@ -1901,7 +1897,7 @@ body.wasla-tenant.wasla-app .btn-outline-primary {
   min-width: 0;
 }
 
-/* Status chips: links that keep every other filter; their counts come in a later change. */
+/* Status chips: links that keep every other filter, each with its count (WAS-322). */
 .wasla-orders-chip {
   display: inline-flex;
   align-items: center;
@@ -1934,6 +1930,20 @@ body.wasla-tenant.wasla-app .btn-outline-primary {
   border-color: var(--wasla-accent);
   background: var(--wasla-accent-soft);
   color: var(--wasla-orders-chip-text);
+}
+
+.wasla-orders-chip__count {
+  margin-inline-start: 0.375rem;
+  color: var(--wasla-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.wasla-orders-chip__count[hidden] {
+  display: none;
+}
+
+.wasla-orders-page .wasla-orders-chip.is-selected .wasla-orders-chip__count {
+  color: inherit;
 }
 
 .wasla-orders-row__customer-hidden {
@@ -2146,31 +2156,38 @@ body.wasla-tenant.wasla-app .btn-outline-primary {
   transform: scaleX(-1);
 }
 
-/* Platform: a dot in the platform's colour before its name. */
-.wasla-orders-platform {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.375rem;
-  color: var(--wasla-text);
-  font-size: 0.8125rem;
-  font-weight: 500;
-  white-space: nowrap;
+/* Platform: the shared logo (_PlatformBadge) without its frame, the logos at one visual weight and start-aligned in a
+   26 px line. Low specificity on purpose: the dark theme's light plate behind the black-lettered Trendyol GO wordmark
+   and a logo that brings its own ground (a platform-specific badge rule) keep their own look. The name is the badge's
+   accessible label and tooltip. */
+:where(.wasla-orders-page .wasla-orders-row__platform) {
+  --wasla-ground-logo-height: 26px;
 }
 
-.wasla-orders-platform__dot {
-  flex: 0 0 0.5rem;
-  width: 0.5rem;
-  height: 0.5rem;
-  border-radius: 50%;
-  background: var(--wasla-text-secondary);
+:where(.wasla-orders-page .wasla-orders-row__platform) span.platform-badge {
+  justify-content: flex-start;
+  min-height: 26px;
+  height: 26px;
+  padding: 0;
+  border-color: transparent;
+  border-radius: 0.375rem;
+  background: transparent;
+  vertical-align: middle;
 }
 
-.wasla-orders-platform--trendyol .wasla-orders-platform__dot {
-  background: var(--wasla-orders-platform-trendyol);
+:where(.wasla-orders-page .wasla-orders-row__platform) span.platform-badge .platform-badge__icon {
+  height: 1rem;
+  max-width: 6.5rem;
 }
 
-.wasla-orders-platform--yemeksepeti .wasla-orders-platform__dot {
-  background: var(--wasla-orders-platform-yemeksepeti);
+[data-bs-theme="dark"] :where(.wasla-orders-page .wasla-orders-row__platform) span.platform-badge:not(.platform-badge--trendyol) {
+  border-color: transparent;
+  background: transparent;
+}
+
+/* The dark theme's light plate behind the Trendyol GO wordmark: only as much as the lettering needs. */
+[data-bs-theme="dark"] :where(.wasla-orders-page .wasla-orders-row__platform) span.platform-badge--trendyol {
+  padding: 0 0.375rem;
 }
 
 /* Status on the list: only New and Failed (they ask for action) keep the filled pill; Preparing, Ready and On the way

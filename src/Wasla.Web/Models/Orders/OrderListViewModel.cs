@@ -10,6 +10,18 @@ public sealed class OrderListViewModel
     public int TotalCount { get; set; }
 
     /// <summary>
+    /// Orders list only (WAS-322): orders per status under the list's other filters, for the status chips. Null when no
+    /// counts were read (an unusable date filter, or a caller other than the Orders list).
+    /// </summary>
+    public IReadOnlyDictionary<OrderStatus, int>? StatusCounts { get; set; }
+
+    /// <summary>"All": the sum of <see cref="StatusCounts"/>, or null without counts.</summary>
+    public int? AllStatusesCount => StatusCounts?.Values.Sum();
+
+    /// <summary>A status chip's count: 0 for a status without orders, null without counts.</summary>
+    public int? StatusCount(OrderStatus status) => StatusCounts is null ? null : StatusCounts.GetValueOrDefault(status);
+
+    /// <summary>
     /// Orders list only (WAS-322): the receipt template hides the customer's name, so the list does too; rows then
     /// carry no name.
     /// </summary>

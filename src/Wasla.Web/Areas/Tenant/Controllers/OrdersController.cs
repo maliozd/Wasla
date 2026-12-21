@@ -501,6 +501,12 @@ public sealed class OrdersController : BaseController
                 searchCustomerFields: showCustomerName)
             : new OrderListResult { Items = [], TotalCount = 0, Page = safePage, PageSize = safePageSize };
 
+        // WAS-322, the Orders list only: the status chips' counts, one grouped count under the list's own filters (the
+        // hidden-name search rule included) without the status. Nothing is counted while the date filter is unusable.
+        IReadOnlyDictionary<OrderStatus, int>? statusCounts = forOrdersList && dates.IsValid
+            ? await _orders.GetStatusCountsAsync(tenantId, platform, startUtc, endUtc, trimmedSearch, ct, searchCustomerFields: showCustomerName)
+            : null;
+
         if (logDateFilterAs is not null)
         {
             LogDateFilter(logDateFilterAs, startDate, endDate, startDateParsed, endDateParsed, startUtc, endUtc, result.TotalCount);
@@ -524,6 +530,7 @@ public sealed class OrdersController : BaseController
                     && startDateParsed == endDateParsed,
             Orders = MapOrderRows(result.Items, tz, showCustomerName),
             CustomerNameHidden = !showCustomerName,
+            StatusCounts = statusCounts,
             Filters = new OrderFilterViewModel
             {
                 Platform = platform,

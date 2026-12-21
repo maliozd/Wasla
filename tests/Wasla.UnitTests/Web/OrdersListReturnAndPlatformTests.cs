@@ -169,6 +169,7 @@ public sealed partial class OrdersListReturnAndPlatformTests
             // Never the enum name as the visible text.
             Assert.DoesNotContain(">TrendyolYemek<", select, StringComparison.Ordinal);
 
+            // Rows show the shared platform logo, named by its label (and tooltip) in the page language.
             var rows = PlatformNames().Matches(Element(html, "<tbody>", "</tbody>")).Select(m => m.Groups[1].Value).ToList();
             Assert.NotEmpty(rows);
             Assert.All(rows, name => Assert.Equal(resources["Orders.PlatformTrendyolGo"], name));
@@ -178,7 +179,7 @@ public sealed partial class OrdersListReturnAndPlatformTests
     }
 
     [Fact]
-    public async Task OrdersList_HeadsItsTableWithTheResultCount_AndStatusChipsWithoutCounts()
+    public async Task OrdersList_HeadsItsTableWithTheResultCount_AndCountsEveryStatusChip()
     {
         var ct = TestContext.Current.CancellationToken;
         await using var host = await TenantVisualWebHost.StartAsync();
@@ -193,8 +194,27 @@ public sealed partial class OrdersListReturnAndPlatformTests
         Assert.Equal(1 + Enum.GetValues<OrderStatus>().Length, Regex.Matches(chips, "class=\"wasla-orders-chip[ \"]").Count);
         Assert.Single(Regex.Matches(chips, "aria-current=\"true\""));
         Assert.Contains($"is-selected\" href=\"/orders?status=Delivered&startDate={start}&endDate={end}&page=1", chips, StringComparison.Ordinal);
-        // The counts come in their own change: no chip carries a number yet.
-        Assert.DoesNotMatch(@"wasla-orders-chip[^>]*>[^<]*\d", chips);
+
+        // The seed: New 1, Preparing 2, Ready 1, On the way 1, Delivered 2, Cancelled 1, Failed 0; All is their sum,
+        // whatever the chosen status.
+        Assert.Equal([8, 1, 2, 1, 1, 2, 1, 0], ChipCounts(chips));
+
+        // The refreshed fragment carries the same counts for the chips.
+        var fragment = await PageAsync(client, host, $"/orders/table?startDate={start}&endDate={end}&status=Delivered", ct);
+        Assert.Contains("data-status-counts=\"{\"All\":8,\"New\":1,\"Preparing\":2,\"ReadyForPickup\":1,\"OnTheWay\":1,\"Delivered\":2,\"Cancelled\":1,\"Failed\":0}\"",
+            fragment, StringComparison.Ordinal);
+
+        // The counts follow the other filters: Trendyol GO only.
+        var trendyol = Element(await PageAsync(client, host, $"/orders?startDate={start}&endDate={end}&platform=TrendyolYemek", ct),
+            "<div class=\"wasla-orders-chips\"", "</div>");
+        Assert.Equal([4, 0, 1, 0, 1, 2, 0, 0], ChipCounts(trendyol));
+
+        // An unusable date filter lists nothing and counts nothing.
+        var invalidPage = await PageAsync(client, host, "/orders?startDate=2026-12-20&endDate=2026-12-01", ct);
+        var invalid = Element(invalidPage, "<div class=\"wasla-orders-chips\"", "</div>");
+        Assert.Empty(ChipCounts(invalid));
+        Assert.Equal(1 + Enum.GetValues<OrderStatus>().Length, Regex.Matches(invalid, "data-status-count=\"[A-Za-z]+\" hidden").Count);
+        Assert.DoesNotContain("data-status-counts=\"{", invalidPage, StringComparison.Ordinal);
         Assert.Null(host.ServerErrors);
     }
 
@@ -252,8 +272,13 @@ public sealed partial class OrdersListReturnAndPlatformTests
             }
         }
 
+        // The chips count nothing for a name or phone search either.
+        var byName = Element(await PageAsync(client, host, $"{list}&search=Zeynep", ct), "<div class=\"wasla-orders-chips\"", "</div>");
+        Assert.Equal([0, 0, 0, 0, 0, 0, 0, 0], ChipCounts(byName));
+
         var byCode = await PageAsync(client, host, $"{list}&search=48211", ct);
         Assert.Single(Regex.Matches(byCode, "class=\"wasla-orders-row\""));
+        Assert.Equal([1, 1, 0, 0, 0, 0, 0, 0], ChipCounts(Element(byCode, "<div class=\"wasla-orders-chips\"", "</div>")));
         Assert.Contains("YS-48211", byCode, StringComparison.Ordinal);
 
         // The search box says what it searches.
@@ -292,6 +317,12 @@ public sealed partial class OrdersListReturnAndPlatformTests
         Assert.Null(host.ServerErrors);
     }
 
+    private static List<int> ChipCounts(string chips) =>
+        ChipCount().Matches(chips).Select(m => int.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture)).ToList();
+
+    [GeneratedRegex("<span class=\"wasla-orders-chip__count\" data-status-count=\"[A-Za-z]+\">(\\d+)</span>")]
+    private static partial Regex ChipCount();
+
     private static List<string> RowCodes(string html) =>
         RowLinks().Matches(html).Select(m => m.Groups[1].Value).ToList();
 
@@ -313,7 +344,7 @@ public sealed partial class OrdersListReturnAndPlatformTests
         Assert.Null(host.ServerErrors);
     }
 
-    [GeneratedRegex("class=\"wasla-orders-platform__name\">([^<]+)</span>")]
+    [GeneratedRegex("<span class=\"platform-badge [^\"]*\" role=\"img\" aria-label=\"([^\"]+)\" title=\"\\1\">")]
     private static partial Regex PlatformNames();
 
     [GeneratedRegex("<a class=\"btn btn-sm btn-outline-secondary\" href=\"([^\"]*)\">")]

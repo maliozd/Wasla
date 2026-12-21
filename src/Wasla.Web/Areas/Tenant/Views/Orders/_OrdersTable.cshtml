@@ -41,7 +41,18 @@
         : L[ascending ? "Orders.List.SortAscending" : "Orders.List.SortDescending"].Value;
 }
 
-<div class="orders-table-meta d-none" data-total-count="@Model.TotalCount"></div>
+@{
+    // WAS-322: the status chips' counts travel with the refreshed fragment, so a lifecycle action updates them too.
+    string? statusCountsJson = null;
+    if (Model.StatusCounts is not null)
+    {
+        var chipCounts = new Dictionary<string, int> { ["All"] = Model.AllStatusesCount ?? 0 };
+        foreach (var s in Enum.GetValues<OrderStatus>())
+            chipCounts[s.ToString()] = Model.StatusCount(s) ?? 0;
+        statusCountsJson = System.Text.Json.JsonSerializer.Serialize(chipCounts);
+    }
+}
+<div class="orders-table-meta d-none" data-total-count="@Model.TotalCount" data-status-counts="@statusCountsJson"></div>
 
 <div class="wasla-orders-summary">
     <h2 class="wasla-orders-summary__count">@L["Orders.List.ResultCount", Model.TotalCount]</h2>
@@ -121,7 +132,8 @@
                     </td>
                     <td class="wasla-orders-row__platform">
                         <span class="wasla-table__cell-label" aria-hidden="true">@L["Orders.Platform"]</span>
-                        @await Html.PartialAsync("_OrderPlatformMark", o.Platform)
+                        @* The shared platform logo, frameless on this list (wasla-theme.css, Orders list); its name is the label. *@
+                        @await Html.PartialAsync("_PlatformBadge", (Platform: (object?)o.Platform, DisplayName: (string?)L[ReportFormat.PlatformKey(o.Platform)].Value))
                     </td>
                     <td class="wasla-orders-row__status">
                         <span class="wasla-table__cell-label" aria-hidden="true">@L["Orders.Status"]</span>
