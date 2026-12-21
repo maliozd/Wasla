@@ -328,6 +328,7 @@ public sealed partial class WaslaConfigurationKeyTests
             "DataProtection:KeyPath",
             "Platforms:ProviderMode", "Platform:TrendyolGo:BaseUrl", "Platform:Yemeksepeti:BaseUrl",
             "Platform:Yemeksepeti:CallbackBaseUrl",
+            "ProviderCapture:Directory", "ProviderCapture:Until",
             "TrustedProxies:KnownProxies",
             "AuthenticationRateLimiting:TenantLogin:PermitLimit",
             "TenantResolution:MissCache:Ttl",

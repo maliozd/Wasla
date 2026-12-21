@@ -95,6 +95,32 @@
     }
   }
 
+  /** WAS-322: the Orders page's status chips take their counts from the refreshed fragment's meta element. */
+  function updateStatusCountsFromTmp(tmp) {
+    try {
+      if (!tmp) return;
+      const meta = tmp.querySelector(".orders-table-meta");
+      if (!meta) return;
+      const raw = meta.getAttribute("data-status-counts");
+      const counts = raw ? JSON.parse(raw) : null;
+      document.querySelectorAll("[data-status-count]").forEach(function (el) {
+        const key = el.getAttribute("data-status-count");
+        const value = counts && Object.prototype.hasOwnProperty.call(counts, key) ? counts[key] : null;
+        if (typeof value === "number") {
+          el.textContent = String(value);
+          el.hidden = false;
+        } else {
+          el.textContent = "";
+          el.hidden = true;
+        }
+      });
+    } catch (e) {
+      if (O.isDebugEnabled()) {
+        O.debugWarn("updateStatusCountsFromTmp failed", e);
+      }
+    }
+  }
+
   function detectNewOrderIds(incomingIds) {
     const newIds = [];
     for (let i = 0; i < incomingIds.length; i++) {
@@ -413,6 +439,7 @@
 
       container.innerHTML = html;
       updateTotalCountFromTmp(tmp);
+      updateStatusCountsFromTmp(tmp);
       updateLastUpdatedTimestamps();
       captureKnownOrderIdsFromContainer();
 
@@ -448,5 +475,6 @@
   T.showSpeakerIndicators = showSpeakerIndicators;
   T.hideSpeakerIndicators = hideSpeakerIndicators;
   T.refreshOrdersTable = refreshOrdersTable;
+  T.updateStatusCountsFromTmp = updateStatusCountsFromTmp;
   T.initPolling = initPolling;
 })(window);

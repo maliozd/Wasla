@@ -6152,4 +6152,16 @@
   <data name="Signup.Invitation.NewInviteTitle" xml:space="preserve"><value>New invitation</value></data>
   <data name="Signup.Invitation.NewInviteBody" xml:space="preserve"><value>Write to {0} and we will send you a new invitation link.</value></data>
   <data name="Signup.Invitation.ContactUs" xml:space="preserve"><value>Contact us</value></data>
+  <data name="Orders.List.ResultCount" xml:space="preserve"><value>Orders: {0}</value></data>
+  <data name="Orders.List.AllStatuses" xml:space="preserve"><value>All</value></data>
+  <data name="Orders.List.SortSummary" xml:space="preserve"><value>Sorted by {0}, {1}</value></data>
+  <data name="Orders.List.SortNewestFirst" xml:space="preserve"><value>newest first</value></data>
+  <data name="Orders.List.SortOldestFirst" xml:space="preserve"><value>oldest first</value></data>
+  <data name="Orders.List.SortAscending" xml:space="preserve"><value>ascending</value></data>
+  <data name="Orders.List.SortDescending" xml:space="preserve"><value>descending</value></data>
+  <data name="Orders.List.RangeIndicator" xml:space="preserve"><value>{0}–{1} of {2}</value></data>
+  <data name="Orders.History.SearchPlaceholderCodeOnly" xml:space="preserve"><value>Order code</value></data>
+  <data name="Orders.List.OrderContents" xml:space="preserve"><value>Order contents</value></data>
+  <data name="Orders.List.MoreItems" xml:space="preserve"><value>+{0} more</value></data>
+  <data name="Orders.List.NoItems" xml:space="preserve"><value>No items</value></data>
 </root>

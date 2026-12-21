@@ -365,6 +365,7 @@ public sealed class LiveScreenSnapshotTests : IDisposable
             orderSettings: null!,
             receiptCreation: null!,
             manualPrint: null!,
+            receiptTemplateSettings: null!,
             demos: null!,
             authorization: null!,
             orderSettingsValidator: null!,
@@ -416,7 +417,12 @@ public sealed class LiveScreenSnapshotTests : IDisposable
             int pageSize,
             string? search,
             CancellationToken ct,
-            bool includeLineItems = false) =>
+            bool includeLineItems = false,
+            bool searchCustomerFields = true) =>
+            throw new NotSupportedException();
+
+        public Task<IReadOnlyDictionary<OrderStatus, int>> GetStatusCountsAsync(Guid tenantId, FoodPlatform? platform,
+            DateTime? startDateUtc, DateTime? endDateUtc, string? search, CancellationToken ct, bool searchCustomerFields = true) =>
             throw new NotSupportedException();
 
         public Task<OrderDetailResult?> GetByIdAsync(Guid tenantId, Guid id, CancellationToken ct) =>
