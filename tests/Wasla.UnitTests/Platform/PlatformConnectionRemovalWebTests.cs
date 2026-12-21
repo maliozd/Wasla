@@ -15,8 +15,8 @@ namespace Wasla.UnitTests.Platform;
 /// <summary>
 /// Removing a platform connection through the real tenant application (<see cref="TenantSessionWebHost"/>: real tenant
 /// resolution for two tenant hosts, cookie scheme, role policies and antiforgery, the real controller, Razor views and
-/// Infrastructure services over one SQLite database per tenant). Every row, in every state, has Remove beside Edit and its
-/// own confirmation naming the provider and Store ID; only the confirmation's POST removes, only for an Owner of the
+/// Infrastructure services over one SQLite database per tenant). Every connection, in every state, has Remove on its edit
+/// page and its own confirmation naming the provider and Store ID; only the confirmation's POST removes, only for an Owner of the
 /// tenant that owns the connection, and only with an antiforgery token. A repeated or foreign submission changes nothing
 /// and says so with the same message. Stored credentials never reach the page or the log.
 /// </summary>
@@ -35,7 +35,7 @@ public sealed class PlatformConnectionRemovalWebTests : IAsyncLifetime
     public async ValueTask DisposeAsync() => await _host.DisposeAsync();
 
     [Fact]
-    public async Task EveryRow_HasRemoveBesideEdit_AndAConfirmationNamingItsProviderAndStore()
+    public async Task EveryConnectionsEditPage_HasRemove_AndAConfirmationNamingItsProviderAndStore()
     {
         var active = Seed(_host.AlphaId, FoodPlatform.Yemeksepeti, "YS-STORE-1");
         // An inactive connection whose circuit is still open: neither state hides Remove.
@@ -47,22 +47,29 @@ public sealed class PlatformConnectionRemovalWebTests : IAsyncLifetime
         });
         using var owner = await OwnerAsync(_host.AlphaId, TenantSessionWebHost.AlphaHost);
 
-        var html = await HtmlAsync(owner, "/platform-connections");
+        // The list leads to each connection's page; removal lives there (WAS-321).
+        var list = await HtmlAsync(owner, "/platform-connections");
+        Assert.DoesNotContain("data-connection-remove", list);
+        AssertNoCredential(list);
 
-        foreach (var (id, platform, store) in new[]
+        foreach (var (id, platformName, store) in new[]
                  {
-                     (active, FoodPlatform.Yemeksepeti, "YS-STORE-1"),
-                     (inactive, FoodPlatform.TrendyolYemek, "TY-STORE-2")
+                     (active, "Yemeksepeti", "YS-STORE-1"),
+                     (inactive, "Trendyol Go by Uber Eats", "TY-STORE-2")
                  })
         {
-            var actions = Between(html, $"href=\"/platform-connections/{id}/edit\"", "</td>");
-            Assert.Contains($"data-bs-target=\"#pc-remove-{id}\"", actions);
-            Assert.Contains($">{Resource("en-US", "PlatformConnections.Remove")}</span>", actions);
+            Assert.Contains($"href=\"/platform-connections/{id}/edit\"", list);
+            var html = await HtmlAsync(owner, $"/platform-connections/{id}/edit");
+
+            var remove = Between(html, $"data-bs-target=\"#pc-remove-{id}\"", "</button>");
+            Assert.Contains($"data-connection-remove=\"{id}\"", remove);
+            Assert.Contains($"<span>{Resource("en-US", "PlatformConnections.Remove")}</span>", remove);
 
             var dialog = Between(html, $"id=\"pc-remove-{id}\"", "</form>");
             Assert.Contains($"aria-labelledby=\"pc-remove-{id}-title\"", dialog);
             Assert.Contains(WebUtility.HtmlEncode(Resource("en-US", "PlatformConnections.RemoveConfirmTitle")), dialog);
-            Assert.Contains($"<dd>{platform}</dd>", dialog);
+            // The platform's name, never its enum identifier.
+            Assert.Contains($"<dd>{platformName}</dd>", dialog);
             Assert.Contains($"<dd dir=\"auto\">{store}</dd>", dialog);
             Assert.Contains(WebUtility.HtmlEncode(Resource("en-US", "PlatformConnections.RemoveConfirmStopsSync")), dialog);
             Assert.Contains($">{Resource("en-US", "Common.Cancel")}</button>", dialog);
@@ -70,9 +77,8 @@ public sealed class PlatformConnectionRemovalWebTests : IAsyncLifetime
             Assert.Contains("name=\"__RequestVerificationToken\"", dialog);
             // The dialog posts nothing but its token: the connection is the id in its own action.
             Assert.Single(Regex.Matches(dialog[dialog.IndexOf("<form", StringComparison.Ordinal)..], "<input\\b"));
+            AssertNoCredential(html);
         }
-
-        AssertNoCredential(html);
     }
 
     [Fact]

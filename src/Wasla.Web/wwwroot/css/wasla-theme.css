@@ -2181,13 +2181,8 @@ body.wasla-tenant.wasla-app .btn-outline-primary {
 }
 
 /* Platform: the shared logo (_PlatformBadge) without its frame, the logos at one visual weight and start-aligned in a
-   26 px line. Low specificity on purpose: the dark theme's light plate behind the black-lettered Trendyol GO wordmark
-   and a logo that brings its own ground (a platform-specific badge rule) keep their own look. The name is the badge's
-   accessible label and tooltip. */
-:where(.wasla-orders-page .wasla-orders-row__platform) {
-  --wasla-ground-logo-height: 26px;
-}
-
+   26 px line. Low specificity on purpose: a logo that brings its own ground (the green Trendyol Go by Uber Eats badge,
+   a platform-specific badge rule) keeps its own look. The name is the badge's accessible label and tooltip. */
 :where(.wasla-orders-page .wasla-orders-row__platform) span.platform-badge {
   justify-content: flex-start;
   min-height: 26px;
@@ -2207,11 +2202,6 @@ body.wasla-tenant.wasla-app .btn-outline-primary {
 [data-bs-theme="dark"] :where(.wasla-orders-page .wasla-orders-row__platform) span.platform-badge:not(.platform-badge--trendyol) {
   border-color: transparent;
   background: transparent;
-}
-
-/* The dark theme's light plate behind the Trendyol GO wordmark: only as much as the lettering needs. */
-[data-bs-theme="dark"] :where(.wasla-orders-page .wasla-orders-row__platform) span.platform-badge--trendyol {
-  padding: 0 0.375rem;
 }
 
 /* Status on the list: only New and Failed (they ask for action) keep the filled pill; Preparing, Ready and On the way
@@ -2621,30 +2611,73 @@ body.wasla-tenant.wasla-app .table thead th {
   display: inline;
 }
 
-.platform-badge--yemeksepeti {
-  background: rgba(238, 43, 36, .08);
-  border-color: rgba(238, 43, 36, .18);
+/* The Yemeksepeti logo stands on its own: no ground, edge or padding around it, on every screen and in both themes (the
+   owner's decision of 2026-12-22). Its red keeps at least 3:1 on the night palette's surfaces. */
+.platform-badge.platform-badge--yemeksepeti.platform-badge--wordmark:not(.platform-badge--icon-missing) {
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
 }
 
-.platform-badge--trendyol {
-  background: rgba(247, 124, 0, .10);
-  border-color: rgba(247, 124, 0, .20);
+/* The horizontal Trendyol Go by Uber Eats logo brings its own green ground: the badge is that green, 26 px high, with
+   3 px around the logo and 6 px corners, so the green neither crowds the logo nor clips it, in either theme. Without
+   the image the badge is the neutral one with the platform's name. */
+.platform-badge.platform-badge--trendyol.platform-badge--wordmark:not(.platform-badge--icon-missing) {
+  width: fit-content;
+  height: var(--wasla-trendyol-badge-height, 26px);
+  min-height: 0;
+  padding: 3px 4px;
+  overflow: hidden;
+  border: 0;
+  border-radius: 6px;
+  background: #47bd68;
+  vertical-align: middle;
+}
+
+.platform-badge.platform-badge--trendyol.platform-badge--wordmark:not(.platform-badge--icon-missing) .platform-badge__icon {
+  width: auto;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+}
+
+/* The Live Screen gives the horizontal logo more height where the card's head, the list row or the order detail's head
+   keeps its height with it (measured 2026-12-22), so both of its lines can be read: 32 px on the Board from 768 px (28 px
+   below, where the head is lower), in List from 992 px and in the order detail from 768 px. Focus entries and the On the
+   way and Completed summaries grow with any extra height and keep 26 px. */
+@media (min-width: 768px) {
+  .wasla-live-board .wasla-live-card__head,
+  .wasla-order-detail-modal .wasla-live-detail__head {
+    --wasla-trendyol-badge-height: 32px;
+  }
+}
+
+@media (max-width: 767.98px) {
+  .wasla-live-board .wasla-live-card__head {
+    --wasla-trendyol-badge-height: 28px;
+  }
+}
+
+@media (min-width: 992px) {
+  .wasla-live-screen-host--list .wasla-live-screen-card {
+    --wasla-trendyol-badge-height: 32px;
+  }
+}
+
+/* The square logo, where the logo area is at least 40 × 40 px (ViewData "PlatformBadgeSquare" in _PlatformBadge): 48 px
+   with 8 px corners; its own green fills it. */
+.platform-badge.platform-badge--trendyol.platform-badge--wordmark.platform-badge--square:not(.platform-badge--icon-missing) {
+  height: 48px;
+  padding: 0;
+  border-radius: 8px;
 }
 
 [data-bs-theme="dark"] .platform-badge {
   border-color: color-mix(in srgb, var(--wasla-border) 85%, #fff);
   background: color-mix(in srgb, var(--wasla-surface) 88%, transparent);
-}
-
-[data-bs-theme="dark"] .platform-badge--yemeksepeti {
-  background: rgba(238, 43, 36, .14);
-  border-color: rgba(238, 43, 36, .26);
-}
-
-/* The Trendyol GO wordmark has black lettering, so its badge keeps a light plate in dark mode. */
-[data-bs-theme="dark"] .platform-badge--trendyol {
-  background: #f4efe8;
-  border-color: rgba(247, 124, 0, .45);
 }
 
 .wasla-orders-actions {
@@ -6545,12 +6578,6 @@ body.wasla-orders-live-display .wasla-live-groups .btn.wasla-live-screen-card__d
     background: transparent;
     border-color: transparent;
     box-shadow: none;
-}
-/* The black Trendyol GO wordmark keeps its light plate in dark mode here too. */
-[data-bs-theme="dark"] .wasla-live-list-row__headline .platform-badge--trendyol {
-    padding: .1rem .4rem;
-    background: #f4efe8;
-    border-color: rgba(247, 124, 0, .45);
 }
 @media (max-width: 1199.98px) {
     .wasla-live-screen-host--list .wasla-live-screen-card {

@@ -41,6 +41,14 @@ public sealed class EditPlatformConnectionViewModel
     [BindNever]
     public bool CredentialsNeedReentry { get; set; }
 
+    /// <summary>The connection's state as the list shows it, read on the server; null when it could not be read.</summary>
+    [BindNever]
+    public PlatformConnectionListState? State { get; set; }
+
+    /// <summary>The Store ID as stored, for the removal confirmation; the field above may hold an edit that was refused.</summary>
+    [BindNever]
+    public string StoredStoreId { get; set; } = string.Empty;
+
     [Display(Name = "PlatformConnections.SupplierId")]
     public string? SupplierId { get; set; }
 

@@ -164,7 +164,8 @@ public sealed partial class OrdersListReturnAndPlatformTests
             var html = await PageAsync(client, host, $"/orders?startDate={start}&endDate={end}&platform=TrendyolYemek", ct);
 
             var select = Element(html, "<select id=\"platformSelect\"", "</select>");
-            Assert.Contains($"<option value=\"TrendyolYemek\" selected>{resources["Orders.PlatformTrendyolGo"]}</option>", select, StringComparison.Ordinal);
+            // The filter's list has no room for the full name: the short one ("Trendyol Go").
+            Assert.Contains($"<option value=\"TrendyolYemek\" selected>{resources["Orders.PlatformTrendyolGoShort"]}</option>", select, StringComparison.Ordinal);
             Assert.Contains($"<option value=\"Yemeksepeti\">{resources["Orders.PlatformYemeksepeti"]}</option>", select, StringComparison.Ordinal);
             // Never the enum name as the visible text.
             Assert.DoesNotContain(">TrendyolYemek<", select, StringComparison.Ordinal);

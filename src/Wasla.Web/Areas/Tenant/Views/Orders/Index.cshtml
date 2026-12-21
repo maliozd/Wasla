@@ -16,8 +16,9 @@
     var today = Model.TurkeyLocalToday;
     var navPermissions = await TenantNavigation.GetPermissionsAsync(User);
     string StatusLabel(OrderStatus s) => L[$"OrderStatus.{s}"];
-    // The platform's localized name, as on the rest of the panel; never the raw enum name.
-    string PlatformLabel(FoodPlatform p) => L[ReportFormat.PlatformKey(p)];
+    // The platform's localized short name: the filter's list has no room for a long one ("Trendyol Go", not the full
+    // "Trendyol Go by Uber Eats"); never the raw enum name.
+    string PlatformLabel(FoodPlatform p) => L[ReportFormat.PlatformShortKey(p)];
     // Date inputs carry the invariant Gregorian yyyy-MM-dd value in every UI culture.
     string? DateValue(DateOnly? date) => date.HasValue ? OrdersReceivedAtQueryRange.FormatWebDate(date.Value) : null;
     bool DateInvalid(string key) => ViewData.ModelState.GetFieldValidationState(key) == ModelValidationState.Invalid;

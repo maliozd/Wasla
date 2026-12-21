@@ -1925,12 +1925,10 @@ body.wasla-tenant.wasla-app.wasla-tenant-shell .wasla-user-create {
   max-width: 49rem;
 }
 
-body.wasla-tenant.wasla-app.wasla-tenant-shell .wasla-connection-create {
-  max-width: 52rem;
-}
-
+/* Platform connections take the settings pages' one 920 px column (WAS-321). */
+body.wasla-tenant.wasla-app.wasla-tenant-shell .wasla-connection-create,
 body.wasla-tenant.wasla-app.wasla-tenant-shell .wasla-connections {
-  max-width: 64rem;
+  max-width: 57.5rem;
 }
 
 .wasla-manage-form__surface {
@@ -2003,91 +2001,390 @@ body.wasla-tenant.wasla-app.wasla-tenant-shell .wasla-connections {
   margin-top: var(--wasla-space-5);
 }
 
-.wasla-connections__status {
+/* --- Platform connections (WAS-321) ---
+   After the Figma page "WAS-321 · Platform Bağlantıları" (list v2: desktop 2820:4679, phone 2820:5016, night 2820:5390,
+   Arabic 2831:5520; edit 2814:3047). The groups, cards, rows, switch, scope chip, buttons and fields are the settings
+   pages' own (above and in the WAS-301 block); these are the parts only these pages have. Token colours only, so the
+   night palette applies without a dark block of its own. */
+.wasla-settings-group__header.wasla-pc-group__header {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem 0.625rem;
+}
+
+.wasla-pc-group__hint {
+  flex-basis: 100%;
+}
+
+.wasla-pc-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* One platform: its logo, the name with one sentence, the state with its time, and one action. */
+.wasla-pc-row {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+  padding: 1.375rem 1.5rem;
+}
+
+.wasla-pc-row + .wasla-pc-row {
+  border-top: 1px solid var(--wasla-border);
+}
+
+.wasla-pc-logo {
+  display: inline-flex;
+  /* Pixels, not rem: the same 88 × 48 area at every width (the root is 14 px below 768 px). The logo stands in it with
+     no frame of its own: Trendyol Go by Uber Eats as its 48 px square logo, Yemeksepeti's wordmark, each centred. */
+  flex: 0 0 88px;
+  align-items: center;
+  justify-content: center;
+  width: 88px;
+  height: 48px;
+}
+
+/* A wordmark takes the area's width at its own proportions, at most 20 px high (the Yemeksepeti file has no size of
+   its own, so an automatic width would be zero). The square logo keeps its own rule. */
+.wasla-pc-logo .platform-badge {
+  width: 100%;
+  justify-content: center;
+}
+
+.wasla-pc-logo .platform-badge__icon {
+  width: 100%;
+  height: auto;
+  max-height: 20px;
+  object-fit: contain;
+}
+
+.wasla-pc-row__text {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+.wasla-pc-row__name {
+  margin: 0;
+  color: var(--wasla-text);
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+.wasla-pc-row__sentence {
+  margin: 0;
+  color: var(--wasla-text-secondary);
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  overflow-wrap: break-word;
+}
+
+.wasla-pc-row__status {
+  display: flex;
+  flex: 0 0 10.625rem;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.375rem;
+  min-width: 0;
+}
+
+.wasla-pc-row__time {
+  margin: 0;
+  color: var(--wasla-text-secondary);
+  font-size: 0.75rem;
+  line-height: 1.45;
+}
+
+.wasla-pc-row__action {
+  display: flex;
+  flex: 0 0 9.375rem;
+  justify-content: flex-end;
+}
+
+.wasla-pc-row--connectable .wasla-pc-row__action {
+  margin-inline-start: auto;
+}
+
+/* The state's colour family: ready success, error danger, waiting for the first sync info, paused neutral. */
+[data-tone] {
+  --wasla-pc-tone: var(--wasla-text-secondary);
+  --wasla-pc-tone-soft: var(--wasla-surface-muted);
+}
+
+[data-tone="success"] {
+  --wasla-pc-tone: var(--wasla-success);
+  --wasla-pc-tone-soft: var(--wasla-success-soft);
+}
+
+[data-tone="danger"] {
+  --wasla-pc-tone: var(--wasla-danger);
+  --wasla-pc-tone-soft: var(--wasla-danger-soft);
+}
+
+[data-tone="info"] {
+  --wasla-pc-tone: var(--wasla-info);
+  --wasla-pc-tone-soft: var(--wasla-info-soft);
+}
+
+/* The state: a compact badge on its family's soft tint, the word in the family a step toward the main text (at least
+   4.5:1 on the tint in both palettes) beside its icon; the word carries the meaning, the colour only repeats it. */
+.wasla-pc-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-height: 1.5rem;
+  padding: 0.125rem 0.5rem;
+  border-radius: 0.375rem;
+  background: var(--wasla-pc-tone-soft);
+  color: color-mix(in srgb, var(--wasla-pc-tone) 80%, var(--wasla-text));
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1rem;
+}
+
+.wasla-pc-badge[hidden] {
+  display: none;
+}
+
+.wasla-pc-badge .bi {
+  font-size: 0.875rem;
+  line-height: 1;
+}
+
+/* The next step, inline in the state's colour: a 2 px bar at the reading start, its icon and the words in the main text. */
+.wasla-pc-next {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  padding-top: 0.375rem;
+  color: var(--wasla-text);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  line-height: 1.45;
+}
+
+.wasla-pc-next::before {
+  content: "";
+  flex: 0 0 auto;
+  align-self: stretch;
+  width: 2px;
+  min-height: 1.125rem;
+  border-radius: 1px;
+  background: var(--wasla-pc-tone);
+}
+
+.wasla-pc-next .bi {
+  flex: 0 0 auto;
+  color: color-mix(in srgb, var(--wasla-pc-tone) 80%, var(--wasla-text));
+  font-size: 0.875rem;
+  line-height: 1;
+}
+
+/* Back to the list, above the title; the chevron points to the reading start. */
+.wasla-pc-back {
+  margin: 0 0 1.25rem;
+  margin-inline-start: -1rem;
+}
+
+html[dir="rtl"] .wasla-pc-back__icon {
+  transform: scaleX(-1);
+}
+
+.wasla-pc-edit-header {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  margin-bottom: 2rem;
+}
+
+.wasla-pc-edit-header__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.wasla-pc-edit-header__row .wasla-tenant-page-header__title {
+  margin: 0;
+  color: var(--wasla-text);
+  font-weight: 600;
+}
+
+.wasla-pc-edit-header .wasla-tenant-page-header__subtitle {
+  margin: 0;
+  color: var(--wasla-text-secondary);
+}
+
+.wasla-connection-edit form > .wasla-settings-group:first-of-type,
+.wasla-connection-edit form + .wasla-settings-group {
+  margin-top: 2rem;
+}
+
+.wasla-connection-edit form > .alert + .wasla-settings-group {
+  margin-top: 1rem;
+}
+
+/* The account details: one column of fields inside the card. */
+.wasla-pc-form {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: var(--wasla-space-1);
-  min-width: 0;
-  max-width: 100%;
+  gap: 1.25rem;
+  padding: 1.5rem;
 }
 
-.wasla-connections__status-main {
-  display: flex;
-  align-items: center;
-  gap: var(--wasla-space-2);
-  min-width: 0;
+.wasla-pc-form > .alert {
+  align-self: stretch;
+  margin: 0;
 }
 
-.wasla-connections__switch {
+.wasla-pc-form .form-text {
+  margin: 0;
+  color: var(--wasla-text-secondary);
+  font-size: 0.75rem;
+  line-height: 1.45;
+}
+
+.wasla-pc-form .form-select.wasla-account-input {
+  padding-inline-end: 2.25rem;
+}
+
+/* A credential's reveal button shares the field's height and strong edge. */
+.wasla-pc-secret > .btn {
+  min-width: 2.75rem;
+  border-color: var(--wasla-border-strong);
+  border-radius: 0 0.5rem 0.5rem 0;
+  background: var(--wasla-surface-elevated);
+  color: var(--wasla-text-secondary);
+}
+
+html[dir="rtl"] .wasla-pc-secret > .btn {
+  border-radius: 0.5rem 0 0 0.5rem;
+}
+
+.wasla-pc-secret > .btn:hover {
+  background: var(--wasla-surface-muted);
+  color: var(--wasla-text);
+}
+
+body.wasla-tenant.wasla-app .wasla-settings-page .wasla-pc-secret > .form-control.wasla-account-input {
+  border-start-end-radius: 0;
+  border-end-end-radius: 0;
+}
+
+.wasla-pc-form__check {
   display: flex;
   align-items: center;
-  min-height: 1.25rem;
+  gap: 0.5rem;
   margin: 0;
   padding-inline: 0;
 }
 
-.wasla-connections__switch .form-check-input {
+.wasla-pc-form__check .form-check-input {
   float: none;
   margin: 0;
-  flex: 0 0 auto;
 }
 
-.wasla-connections__status-text {
-  color: var(--wasla-text-secondary);
-  font-size: 0.8125rem;
-  font-weight: 650;
-  line-height: 1.2;
-}
-
-.wasla-connections__status-text.is-active {
-  color: var(--wasla-success);
-}
-
-.wasla-connections__warning {
-  margin: 0;
-  max-width: min(18rem, 100%);
-  color: var(--wasla-warning);
-  font-size: 0.75rem;
-  font-weight: 650;
-  line-height: 1.35;
-  overflow-wrap: break-word;
-}
-
-.wasla-connections__secondary {
-  color: var(--wasla-text-secondary);
-  overflow-wrap: break-word;
-}
-
-.wasla-connections .wasla-table-wrap {
-  min-width: 0;
-  overflow-x: auto;
-}
-
-.wasla-connections .wasla-table th:last-child,
-.wasla-connections .wasla-table td:last-child {
-  text-align: end;
-}
-
-/* Edit and Remove share one aligned group at the row's end. */
-.wasla-connections__actions {
-  display: inline-flex;
+.wasla-pc-form__actions {
+  display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: flex-end;
-  gap: var(--wasla-space-2);
+  gap: 0.5rem;
 }
 
-/* Restrained destructive action: the quiet button with danger text, tinted only on hover and focus. */
-.wasla-connections .wasla-connections__remove {
+/* Remove: the secondary button with the danger text, tinted only on hover. */
+.wasla-settings-action.wasla-pc-remove {
   color: var(--wasla-danger);
 }
 
-.wasla-connections .wasla-connections__remove:hover,
-.wasla-connections .wasla-connections__remove:focus-visible {
+.wasla-settings-action.wasla-pc-remove:hover {
   border-color: color-mix(in srgb, var(--wasla-danger) 45%, var(--wasla-border-strong));
   background: var(--wasla-danger-soft);
   color: var(--wasla-danger);
+}
+
+/* Below 768 px a row is a small card: the logo beside the name and the state, then the sentence, the next step, the
+   time and a full-width action. */
+@media (max-width: 767.98px) {
+  .wasla-pc-row {
+    display: grid;
+    grid-template-columns: 88px minmax(0, 1fr);
+    column-gap: 0.75rem;
+    row-gap: 0;
+    align-items: start;
+    padding: 1rem;
+  }
+
+  .wasla-pc-row__text,
+  .wasla-pc-row__status {
+    display: contents;
+  }
+
+  .wasla-pc-logo {
+    grid-column: 1;
+    grid-row: 1 / span 2;
+    align-self: center;
+  }
+
+  .wasla-pc-row__name {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .wasla-pc-badge {
+    grid-column: 2;
+    grid-row: 2;
+    justify-self: start;
+    margin-top: 0.25rem;
+  }
+
+  .wasla-pc-row__sentence {
+    grid-column: 1 / -1;
+    grid-row: 3;
+    margin-top: 0.75rem;
+  }
+
+  .wasla-pc-row--connectable .wasla-pc-row__sentence {
+    grid-column: 2;
+    grid-row: 2;
+    margin-top: 0;
+  }
+
+  .wasla-pc-next {
+    grid-column: 1 / -1;
+    grid-row: 4;
+  }
+
+  .wasla-pc-row__time {
+    grid-column: 1 / -1;
+    grid-row: 5;
+    margin-top: 0.25rem;
+  }
+
+  .wasla-pc-row__action {
+    grid-column: 1 / -1;
+    grid-row: 6;
+    margin-top: 0.75rem;
+  }
+
+  .wasla-pc-row__action > a {
+    width: 100%;
+  }
+
+  .wasla-pc-form {
+    padding: 1rem;
+  }
+
+  .wasla-pc-form .wasla-account-field {
+    max-width: none;
+  }
 }
 
 .wasla-connections__remove-facts {
@@ -2136,77 +2433,6 @@ body.wasla-tenant.wasla-app.wasla-tenant-shell .wasla-connections {
 
   .wasla-manage-form__actions .wasla-btn {
     width: 100%;
-  }
-
-  .wasla-connections .wasla-table thead {
-    position: absolute;
-    inset-inline-start: 0;
-    width: 1px;
-    max-width: 1px;
-    height: 1px;
-    padding: 0;
-    margin: -1px;
-    overflow: hidden;
-    clip: rect(0, 0, 0, 0);
-    clip-path: inset(50%);
-    white-space: nowrap;
-    border: 0;
-    pointer-events: none;
-  }
-
-  .wasla-connections .wasla-table,
-  .wasla-connections .wasla-table tbody,
-  .wasla-connections .wasla-table tr,
-  .wasla-connections .wasla-table td {
-    display: block;
-    width: 100%;
-  }
-
-  .wasla-connections .wasla-table tr {
-    padding: 0.85rem 1rem;
-    border-bottom: 1px solid var(--wasla-border);
-  }
-
-  .wasla-connections .wasla-table td,
-  .wasla-connections .wasla-table td:last-child {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.45rem 0.75rem;
-    padding: 0.35rem 0;
-    border-bottom: 0;
-    text-align: start;
-  }
-
-  .wasla-connections .wasla-connections__status {
-    flex: 1 1 8rem;
-    min-width: 0;
-  }
-
-  .wasla-connections .wasla-table__cell-label {
-    display: block;
-    color: var(--wasla-text-muted);
-    font-size: 0.72rem;
-    font-weight: 700;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-  }
-
-  .wasla-connections .wasla-btn--quiet {
-    width: 100%;
-  }
-
-  /* On phones the two actions sit side by side and share the row's width. */
-  .wasla-connections .wasla-connections__actions {
-    flex-wrap: nowrap;
-    width: 100%;
-  }
-
-  .wasla-connections .wasla-connections__actions .wasla-btn--quiet {
-    flex: 1 1 0;
-    width: auto;
-    min-width: 0;
   }
 }
 

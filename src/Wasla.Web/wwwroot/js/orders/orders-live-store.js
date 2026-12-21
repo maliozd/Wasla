@@ -846,7 +846,7 @@ function attachBrowser(O, global, api) {
       return { css: "platform-badge--yemeksepeti platform-badge--wordmark", icon: "/images/platforms/yemeksepeti.svg", label: message("platformYemeksepeti") };
     }
     if (platform === "TrendyolYemek") {
-      return { css: "platform-badge--trendyol platform-badge--wordmark", icon: "/images/platforms/trendyolgo.svg", label: message("platformTrendyolYemek") };
+      return { css: "platform-badge--trendyol platform-badge--wordmark", icon: "/images/platforms/uber-eats-trendyol-go.svg", label: message("platformTrendyolYemek") };
     }
     return { css: "", icon: "", label: platform || "" };
   }
@@ -1357,6 +1357,7 @@ function attachBrowser(O, global, api) {
     const spec = platformSpec(platform);
     const badge = document.createElement("span");
     badge.className = "platform-badge " + spec.css;
+    badge.setAttribute("role", "img");
     badge.setAttribute("aria-label", spec.label);
     badge.title = spec.label;
     if (spec.icon) {

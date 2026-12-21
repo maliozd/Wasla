@@ -4,6 +4,9 @@
 @model (object? Platform, string? DisplayName)
 
 @{
+    // ViewData "PlatformBadgeSquare" = true: the logo area is at least 40 × 40 px, so a platform with a square logo shows it
+    // (Trendyol Go by Uber Eats). Every other place keeps the horizontal logo.
+    var square = ViewData["PlatformBadgeSquare"] is true;
     var raw = Model.Platform?.ToString() ?? "";
     var norm = raw.Replace(" ", "").Replace("_", "").Replace("-", "").Trim().ToLowerInvariant();
 
@@ -44,9 +47,7 @@
     var iconPath = mapped switch
     {
         "yemeksepeti" => Url.Content("~/images/platforms/yemeksepeti.svg"),
-        // Prefer Trendyol GO asset if it's the only available one; fall back to trendyolyemek.svg when present later.
-        "trendyolyemek" => Url.Content("~/images/platforms/trendyolgo.svg"),
-        "trendyolgo" => Url.Content("~/images/platforms/trendyolgo.svg"),
+        "trendyolyemek" or "trendyolgo" => Url.Content(square ? "~/images/platforms/uber-eats-trendyol-go-square.svg" : "~/images/platforms/uber-eats-trendyol-go.svg"),
         _ => null
     };
 
@@ -61,7 +62,10 @@
     var label = !string.IsNullOrWhiteSpace(Model.DisplayName) ? Model.DisplayName : localized;
 }
 
-<span class="platform-badge @cssMod @cssVariant" role="img" aria-label="@label" title="@label">
+@{
+    var cssShape = square && cssMod == "platform-badge--trendyol" ? "platform-badge--square" : "";
+}
+<span class="platform-badge @cssMod @cssVariant @cssShape" role="img" aria-label="@label" title="@label">
     @if (badgeVariant != "text-only" && !string.IsNullOrWhiteSpace(iconPath))
     {
         <img class="platform-badge__icon"
