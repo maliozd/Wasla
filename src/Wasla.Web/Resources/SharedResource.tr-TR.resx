@@ -6078,7 +6078,6 @@
   <data name="Signup.Invitation.UnavailableTitle" xml:space="preserve"><value>Bu davet artık geçerli değil</value></data>
   <data name="Signup.Pilot.SlugFixed" xml:space="preserve"><value>Bu adres davetinize bağlıdır ve değiştirilemez.</value></data>
   <data name="Signup.Pilot.PlanValue" xml:space="preserve"><value>Pilot</value></data>
-  <data name="Signup.Pilot.PhoneNote" xml:space="preserve"><value>Cep telefonu numaranız SMS ile doğrulanmadan kaydedilir.</value></data>
   <data name="Signup.Pilot.Submit" xml:space="preserve"><value>Hesabı etkinleştir ve panele geç</value></data>
   <data name="Admin.PendingReg.Status.PilotInvited" xml:space="preserve"><value>Pilot daveti</value></data>
   <data name="PilotInvite.Welcome.MetaTitle" xml:space="preserve">
@@ -6136,7 +6135,6 @@
   <data name="Signup.Pilot.ReviewLeadAfter" xml:space="preserve"><value> paneline oturumunuz açık olarak geçersiniz.</value></data>
   <data name="Signup.Pilot.Package" xml:space="preserve"><value>Paket</value></data>
   <data name="Signup.Pilot.Type" xml:space="preserve"><value>Tür</value></data>
-  <data name="Signup.Pilot.PhoneUnverified" xml:space="preserve"><value>Doğrulanmadı</value></data>
   <data name="Signup.Pilot.OpeningTitle" xml:space="preserve"><value>Paneliniz açılıyor</value></data>
   <data name="Signup.Pilot.OpeningLeadBefore" xml:space="preserve"><value>Hesabınız etkinleşti.</value></data>
   <data name="Signup.Pilot.OpeningLeadAfter" xml:space="preserve"><value> paneline oturumunuz açık olarak yönlendiriliyorsunuz.</value></data>

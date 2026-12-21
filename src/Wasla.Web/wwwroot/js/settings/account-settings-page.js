@@ -1,7 +1,8 @@
 /**
  * Account settings (WAS-301): the theme choice, the phone strip of section links, and the name and password forms.
  *
- * Theme: Light and Dark are explicit choices, "Match device" drops the choice so the system theme applies again. All of
+ * Theme: Light and Dark are explicit choices, "Match device" is stored too and makes the system theme apply; without
+ * any stored choice the panel is light, and Light is shown as the current choice. All of
  * it is theme-preference.js (window.WaslaTheme), the same store as the sidebar's theme button; this only shows the
  * current choice and passes a new one on. A change made elsewhere (the sidebar button, another tab, the system theme)
  * is shown here too.
@@ -24,7 +25,7 @@
     var radios = Array.prototype.slice.call(group.querySelectorAll('input[name="themeChoice"]'));
 
     function show(state) {
-        var value = state.source === 'explicit' ? state.theme : 'system';
+        var value = state.source === 'system' ? 'system' : state.theme;
         radios.forEach(function (radio) { radio.checked = radio.value === value; });
     }
 

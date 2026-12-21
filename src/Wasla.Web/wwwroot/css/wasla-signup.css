@@ -2395,12 +2395,6 @@
 
 /* ---------- Pilot invitation (Figma "Pilot davet · Hardal Burger açılışı", I1–I4, E1) ---------- */
 
-/* The phone of a pilot owner is stored unverified: a neutral badge in the review. */
-.su-badge[data-su-review-unverified] {
-  background: var(--su-surface-muted);
-  color: var(--su-text-body);
-}
-
 /* I4: the panel opens. The aside shows the summary with "session open" instead of the step list. */
 .su-shell[data-su-current="opening"] [data-su-pilot-opened] {
   display: block;

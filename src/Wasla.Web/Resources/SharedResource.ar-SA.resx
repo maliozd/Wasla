@@ -6078,7 +6078,6 @@
   <data name="Signup.Invitation.UnavailableTitle" xml:space="preserve"><value>لم تعد هذه الدعوة صالحة</value></data>
   <data name="Signup.Pilot.SlugFixed" xml:space="preserve"><value>هذا العنوان مرتبط بدعوتك ولا يمكن تغييره.</value></data>
   <data name="Signup.Pilot.PlanValue" xml:space="preserve"><value>تجريبي</value></data>
-  <data name="Signup.Pilot.PhoneNote" xml:space="preserve"><value>يُحفظ رقم هاتفك المحمول دون التحقق منه عبر الرسائل القصيرة.</value></data>
   <data name="Signup.Pilot.Submit" xml:space="preserve"><value>تفعيل الحساب والانتقال إلى اللوحة</value></data>
   <data name="Admin.PendingReg.Status.PilotInvited" xml:space="preserve"><value>دعوة تجريبية</value></data>
   <data name="PilotInvite.Welcome.MetaTitle" xml:space="preserve">
@@ -6136,7 +6135,6 @@
   <data name="Signup.Pilot.ReviewLeadAfter" xml:space="preserve"><value> وأنت مسجّل الدخول.</value></data>
   <data name="Signup.Pilot.Package" xml:space="preserve"><value>الباقة</value></data>
   <data name="Signup.Pilot.Type" xml:space="preserve"><value>النوع</value></data>
-  <data name="Signup.Pilot.PhoneUnverified" xml:space="preserve"><value>غير موثّق</value></data>
   <data name="Signup.Pilot.OpeningTitle" xml:space="preserve"><value>لوحتك قيد الفتح</value></data>
   <data name="Signup.Pilot.OpeningLeadBefore" xml:space="preserve"><value>تم تفعيل حسابك. يجري نقلك إلى لوحة</value></data>
   <data name="Signup.Pilot.OpeningLeadAfter" xml:space="preserve"><value> وأنت مسجّل الدخول.</value></data>
