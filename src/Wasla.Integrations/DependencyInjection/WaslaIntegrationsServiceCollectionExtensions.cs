@@ -63,6 +63,11 @@ public static class WaslaIntegrationsServiceCollectionExtensions
             //                 middleware login + status updates; orders arrive at the plugin endpoints in Wasla.Api)
             //   TrendyolYemek → real TrendyolGoFoodPlatformClient (Basic auth + Trendyol GO API)
             // Each real provider has its own named HttpClient (see ProviderHttpClientRegistration).
+            services.AddOptions<YemeksepetiOptions>()
+                .Validate(
+                    static options => YemeksepetiOptions.IsValidCallbackBaseUrl(options.CallbackBaseUrl),
+                    "Platform:Yemeksepeti:CallbackBaseUrl must be empty or an https origin without a path, query or user info.")
+                .ValidateOnStart();
             services.AddProviderHttpClient(YemeksepetiFoodPlatformClient.YemeksepetiHttpClientName, (sp, client) =>
             {
                 var opts = sp.GetRequiredService<IOptions<YemeksepetiOptions>>().Value;
