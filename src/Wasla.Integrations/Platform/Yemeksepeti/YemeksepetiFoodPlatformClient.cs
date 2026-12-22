@@ -21,7 +21,8 @@ namespace Wasla.Integrations.Platform.Yemeksepeti;
 /// pushed to Wasla (the plugin endpoints in Wasla.Api), so there is nothing to poll: <see cref="FetchOrdersAsync"/>
 /// returns no orders and makes no request. Accept and reject are status updates sent to the callback address the
 /// middleware put into each order, authenticated with a bearer token from the middleware login. The connection's two
-/// credentials are the plugin username and password. Marking an order ready, shipped or delivered is not implemented.
+/// credentials are the plugin username and password. A pickup or vendor-delivery order's handover is reported with
+/// <c>order_picked_up</c> (WAS-320); marking an order ready and shipped are not implemented.
 /// </summary>
 public sealed class YemeksepetiFoodPlatformClient : IFoodPlatformClient
 {
@@ -137,8 +138,27 @@ public sealed class YemeksepetiFoodPlatformClient : IFoodPlatformClient
     public Task MarkShippedAsync(ProviderConnectionContext connection, string externalOrderId, CancellationToken ct)
         => throw new NotSupportedException("Yemeksepeti MarkShipped is not implemented.");
 
+    /// <summary>Not usable for this provider: the handover needs the order's callback address, which only the stored order holds.</summary>
     public Task MarkDeliveredAsync(ProviderConnectionContext connection, string externalOrderId, CancellationToken ct)
-        => throw new NotSupportedException("Yemeksepeti MarkDelivered is not implemented.");
+        => throw new NotSupportedException("Yemeksepeti handovers are reported with their stored order (callback address and order type).");
+
+    /// <summary>
+    /// Sends <c>order_picked_up</c> to the order's <c>callbackUrls.orderPickedUpUrl</c> (Update Order Status, WAS-320). The
+    /// contract allows it "only for vendor delivery and pickup orders", so an Own Delivery Order (a Delivery Hero rider) or
+    /// an order whose type the stored payload does not show fails before any request or credential.
+    /// </summary>
+    public async Task MarkDeliveredAsync(ProviderConnectionContext connection, ProviderOrderReference order, CancellationToken ct)
+    {
+        var stored = StoredOrder.Parse(order);
+        if (stored.FulfillmentMode is not (ProviderFulfillmentMode.CustomerPickup or ProviderFulfillmentMode.RestaurantCourier))
+        {
+            throw new InvalidOperationException(
+                $"The stored Yemeksepeti order {order.ExternalOrderId} is not a pickup or vendor-delivery order; order_picked_up is not allowed for it.");
+        }
+
+        var url = CallbackAddress(stored.PickedUpUrl, "orderPickedUpUrl", order);
+        await SendStatusAsync(connection, url, new StatusUpdate { Status = "order_picked_up" }, "OrderPickedUp", ct);
+    }
 
     private DateTimeOffset AcceptanceTime(StoredOrder order, int preparationMinutes)
     {
@@ -409,7 +429,12 @@ public sealed class YemeksepetiFoodPlatformClient : IFoodPlatformClient
     // ── Stored order ──────────────────────────────────────────────────────────
 
     /// <summary>The parts of a stored middleware order (the dispatch body) that a status update needs.</summary>
-    private sealed record StoredOrder(string? AcceptedUrl, string? RejectedUrl, DateTimeOffset? StatedTime)
+    private sealed record StoredOrder(
+        string? AcceptedUrl,
+        string? RejectedUrl,
+        string? PickedUpUrl,
+        DateTimeOffset? StatedTime,
+        ProviderFulfillmentMode? FulfillmentMode)
     {
         public static StoredOrder Parse(ProviderOrderReference order)
         {
@@ -423,18 +448,19 @@ public sealed class YemeksepetiFoodPlatformClient : IFoodPlatformClient
                 if (Text(root, "token") is { } token && !string.Equals(token, order.ExternalOrderId, StringComparison.Ordinal))
                     throw Unusable(order);
 
-                string? accepted = null, rejected = null;
+                string? accepted = null, rejected = null, pickedUp = null;
                 if (root.TryGetProperty("callbackUrls", out var callbacks) && callbacks.ValueKind == JsonValueKind.Object)
                 {
                     accepted = Text(callbacks, "orderAcceptedUrl");
                     rejected = Text(callbacks, "orderRejectedUrl");
+                    pickedUp = Text(callbacks, "orderPickedUpUrl");
                 }
 
                 var pickup = string.Equals(Text(root, "expeditionType"), "pickup", StringComparison.OrdinalIgnoreCase);
                 var stated = pickup
                     ? Nested(root, "pickup", "pickupTime")
                     : Nested(root, "delivery", "expectedDeliveryTime");
-                return new StoredOrder(accepted, rejected, ParseTime(stated));
+                return new StoredOrder(accepted, rejected, pickedUp, ParseTime(stated), YemeksepetiOrderType.FulfillmentMode(root));
             }
             catch (JsonException)
             {

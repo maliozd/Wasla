@@ -163,6 +163,12 @@ public sealed record LiveScreenOrderDto(
     /// </summary>
     [JsonConverter(typeof(JsonStringEnumConverter))]
     public OrderFulfillmentMode? FulfillmentMode { get; init; }
+
+    /// <summary>
+    /// A customer pickup the restaurant completes on this platform (WAS-320, <c>OrderDeliveryPolicy</c>): when the order is
+    /// ready, the card offers "Picked up by customer". Decided on the server; the Live Screen only shows it.
+    /// </summary>
+    public bool RestaurantCompletesPickup { get; init; }
 }
 
 /// <summary>

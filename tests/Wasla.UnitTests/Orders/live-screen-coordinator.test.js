@@ -631,6 +631,90 @@ test("a pickup order shows the Gel Al marker, and a refresh keeps it in step wit
   }
 });
 
+// WAS-320: a ready pickup the server says the restaurant completes offers "Picked up by customer"; any other ready order
+// offers nothing. A refresh that changes the server's answer redraws the action.
+test("a ready pickup the restaurant completes offers the handover, and only that order", function () {
+  const document = fakeDocument();
+  const previousDocument = globalThis.document;
+  globalThis.document = document;
+  const host = document.createElement("div");
+  host.id = "ordersLiveScreenHost";
+  function order(n, completes, extra) {
+    return Object.assign({
+      id: guid(n),
+      displayNumber: "YS-" + n,
+      platform: "Yemeksepeti",
+      status: "ReadyForPickup",
+      receivedAtUtc: "2026-09-23T07:50:00Z",
+      deliveredAtUtc: null,
+      customerName: "Musteri " + n,
+      totalAmount: 100,
+      fulfillmentMode: "CustomerPickup",
+      restaurantCompletesPickup: completes,
+      items: [{ productName: "Hardal Burger", quantity: 1, notes: null }]
+    }, extra || {});
+  }
+  function snapshot(orders) {
+    return { serverTimeUtc: "2026-09-23T08:00:00Z", orders: orders, todayOrderCount: orders.length, cancelledOrderCount: 0 };
+  }
+  function actions(id) {
+    const card = host.querySelector('[data-order-id="' + id + '"]');
+    assert.ok(card, "card " + id);
+    return card.querySelectorAll("[data-order-action]").map(function (button) {
+      return button.getAttribute("data-order-action") + ":" + button.textContent;
+    });
+  }
+  try {
+    const browser = store.attachBrowser({
+      opts: {
+        displayCulture: "tr-TR",
+        timeZoneId: "Europe/Istanbul",
+        canManageOrders: true,
+        messages: {
+          elapsedMinutes: "{0} dk",
+          viewDetails: "Detay",
+          statusNewBadge: "Yeni",
+          platformYemeksepeti: "Yemeksepeti",
+          ordersFullscreenTotal: "Tutar",
+          ordersActions: "İşlemler",
+          ordersMarkPickedUp: "Müşteriye teslim edildi",
+          fulfillmentPickup: "Gel Al",
+          fulfillmentPickupHint: "Müşteri siparişi restorandan teslim alır"
+        }
+      },
+      state: {},
+      getMessage: function (key) { return this.opts.messages[key] || key; },
+      showMessage: function () {},
+      debugWarn: function () {},
+      table: {},
+      audio: {}
+    }, { document: document, performance: { now: function () { return Date.now(); } } }, store);
+
+    browser.renderSnapshot(snapshot([
+      order(1, true),
+      order(2, false),
+      order(3, true, { status: "Preparing" }),
+      order(4, true, { isDemo: true })
+    ]));
+
+    assert.deepEqual(actions(guid(1)), ["mark-delivered:Müşteriye teslim edildi"]);
+    assert.deepEqual(actions(guid(2)), []);
+    assert.deepEqual(actions(guid(4)), []);
+
+    browser.renderSnapshot(snapshot([
+      order(1, false),
+      order(2, true),
+      order(3, true, { status: "Preparing" }),
+      order(4, true, { isDemo: true })
+    ]));
+
+    assert.deepEqual(actions(guid(1)), []);
+    assert.deepEqual(actions(guid(2)), ["mark-delivered:Müşteriye teslim edildi"]);
+  } finally {
+    globalThis.document = previousDocument;
+  }
+});
+
 test("pending audio cannot delay polling or notify the same order again after a mutation", async function () {
   const time = clock();
   const http = deferredFetch();

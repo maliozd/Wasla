@@ -41,6 +41,14 @@ public interface IFoodPlatformClient
     Task MarkDeliveredAsync(ProviderConnectionContext connection, string externalOrderId, CancellationToken ct);
 
     /// <summary>
+    /// Reports that the order was handed over: for a customer pickup, that the customer collected it (WAS-320). A client
+    /// that needs the stored payload (Yemeksepeti: the callback address and the order type) overrides this; every other
+    /// client reports it by the provider's order id alone.
+    /// </summary>
+    Task MarkDeliveredAsync(ProviderConnectionContext connection, ProviderOrderReference order, CancellationToken ct) =>
+        MarkDeliveredAsync(connection, order.ExternalOrderId, ct);
+
+    /// <summary>
     /// Rejects the whole order on the provider. <paramref name="reasonId"/> is the operator's reason, already checked by
     /// Orders against the platform's <see cref="ProviderRejectReasons"/> (null for a platform without reasons). The client
     /// derives the rest of its request (item ids) from <paramref name="order"/>'s stored payload and throws, before any
