@@ -17,14 +17,15 @@ public static class WaslaIntegrationsServiceCollectionExtensions
     /// Registers one <see cref="IFoodPlatformClient"/> per food platform for the provider mode in
     /// <c>Platforms:ProviderMode</c>, read by <see cref="ProviderModeResolver"/>: a missing or invalid value throws.
     /// <list type="bullet">
-    /// <item>Mock: the two mock clients, and the Trendyol GO mock branch and menu clients
-    /// (<see cref="IPlatformStoreClient"/>, <see cref="IPlatformMenuClient"/>). No real client, provider HTTP client or
-    /// Trendyol GO rate limiter is registered, so no provider host is called.</item>
+    /// <item>Mock: the two mock clients, the Yemeksepeti and Trendyol GO mock branch clients
+    /// (<see cref="IPlatformStoreClient"/>) and the Trendyol GO mock menu client (<see cref="IPlatformMenuClient"/>). No
+    /// real client, provider HTTP client or Trendyol GO rate limiter is registered, so no provider host is called.</item>
     /// <item>Real: the Yemeksepeti and Trendyol GO clients, each with its own named <see cref="HttpClient"/>
     /// (<see cref="ProviderHttpClientRegistration"/>), one Trendyol GO package rate limiter for the process, the
     /// Trendyol GO store and menu request path with its own limiter per endpoint family, and the Trendyol GO branch and
     /// menu clients (<see cref="IPlatformStoreClient"/>, WAS-270; <see cref="IPlatformMenuClient"/>, WAS-271), which send
-    /// through that path.</item>
+    /// through that path, and the Yemeksepeti branch client (WAS-334), which authorizes like the Yemeksepeti order client
+    /// and sends through its HTTP client.</item>
     /// </list>
     /// The options bind <c>Platform:TrendyolGo</c> and <c>Platform:Yemeksepeti</c>. <see cref="TimeProvider.System"/> and
     /// the Trendyol GO API router (<see cref="TrendyolGoDeploymentApiRouter"/>) are added only when the host has not
@@ -49,8 +50,9 @@ public static class WaslaIntegrationsServiceCollectionExtensions
             services.AddSingleton<IFoodPlatformClient, MockYemeksepetiFoodPlatformClient>();
             services.AddSingleton<IFoodPlatformClient, MockTrendyolYemekFoodPlatformClient>();
 
-            // Branch and menu management (WAS-266) covers Trendyol GO only, so only its mocks are registered. Singletons:
-            // each keeps its state in memory for the process.
+            // Branch management (WAS-266, WAS-334) covers Yemeksepeti and Trendyol GO, menu management Trendyol GO only.
+            // Singletons: each keeps its state in memory for the process.
+            services.AddSingleton<IPlatformStoreClient, MockYemeksepetiStoreClient>();
             services.AddSingleton<IPlatformStoreClient, MockTrendyolYemekStoreClient>();
             // One instance is the menu client and the price client (WAS-295), so a menu read shows a written price.
             services.AddSingleton<MockTrendyolYemekMenuClient>();
@@ -82,7 +84,11 @@ public static class WaslaIntegrationsServiceCollectionExtensions
                 client.BaseAddress = new Uri(opts.BaseUrl);
                 client.Timeout = opts.RequestTimeout;
             });
-            services.AddSingleton<IFoodPlatformClient, YemeksepetiFoodPlatformClient>();
+            // One instance is the order client and the source of the middleware token for the branch client (WAS-334), so
+            // both use the same credentials path and token cache.
+            services.AddSingleton<YemeksepetiFoodPlatformClient>();
+            services.AddSingleton<IFoodPlatformClient>(sp => sp.GetRequiredService<YemeksepetiFoodPlatformClient>());
+            services.AddSingleton<IPlatformStoreClient, YemeksepetiStoreClient>();
 
             // One limiter per process: every Trendyol GO client instance (typed clients are transient) and every
             // tenant share its request budget.

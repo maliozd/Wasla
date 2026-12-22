@@ -192,6 +192,7 @@ Setup states (`YemeksepetiLinkStatus`) and who moves them (`YemeksepetiLinkRules
 - This assumes, until WAS-70 confirms it, that one set of plugin credentials serves every restaurant.
 - The bearer token is cached per connection and credentials (an HMAC key, as in WAS-88).
 - A 401 or 403 from a status update discards the token.
+- The store availability calls (WAS-334) authorize through the same login and cache (`AuthorizeAsync`), so a change to where the credentials come from applies to both.
 
 **Callback address:**
 

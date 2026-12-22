@@ -1,5 +1,9 @@
 using Wasla.Domain.Enums;
 using Wasla.Integrations.Platform;
+using AppCloseReason = Wasla.Application.Abstractions.PlatformManagement.PlatformBranchCloseReason;
+using AppClosingKind = Wasla.Application.Abstractions.PlatformManagement.PlatformBranchClosingKind;
+using ProviderCloseReason = Wasla.Integrations.Platform.StoreMenu.PlatformBranchCloseReason;
+using ProviderClosingKind = Wasla.Integrations.Platform.StoreMenu.PlatformBranchClosingKind;
 
 namespace Wasla.Infrastructure.Platform;
 
@@ -9,7 +13,9 @@ namespace Wasla.Infrastructure.Platform;
 /// <see cref="ProviderFulfillmentMode"/>; they mirror <see cref="FoodPlatform"/>, <see cref="PaymentMethod"/>,
 /// <see cref="PaymentStatus"/> and <see cref="OrderFulfillmentMode"/> member for member, with the same
 /// names and numeric values (<c>ProviderEnumParityTests</c>). A conversion keeps the numeric value, so the value Orders
-/// stores and the name it shows or writes to JSON mean the same on both sides of the boundary.
+/// stores and the name it shows or writes to JSON mean the same on both sides of the boundary. The branch closure enums
+/// of WAS-334 (<c>PlatformBranchCloseReason</c>, <c>PlatformBranchClosingKind</c>) are mirrored the same way between
+/// the library and Application.
 /// </summary>
 internal static class ProviderEnumConversions
 {
@@ -24,6 +30,14 @@ internal static class ProviderEnumConversions
     public static PaymentStatus ToPaymentStatus(this ProviderPaymentStatus status) => (PaymentStatus)(int)status;
 
     public static ProviderPaymentStatus ToProviderPaymentStatus(this PaymentStatus status) => (ProviderPaymentStatus)(int)status;
+
+    public static AppCloseReason ToAppCloseReason(this ProviderCloseReason reason) => (AppCloseReason)(int)reason;
+
+    public static ProviderCloseReason ToProviderCloseReason(this AppCloseReason reason) => (ProviderCloseReason)(int)reason;
+
+    public static AppClosingKind ToAppClosingKind(this ProviderClosingKind kind) => (AppClosingKind)(int)kind;
+
+    public static ProviderClosingKind ToProviderClosingKind(this AppClosingKind kind) => (ProviderClosingKind)(int)kind;
 
     public static OrderFulfillmentMode ToOrderFulfillmentMode(this ProviderFulfillmentMode mode) => (OrderFulfillmentMode)(int)mode;
 

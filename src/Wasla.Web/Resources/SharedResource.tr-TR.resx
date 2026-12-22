@@ -6152,6 +6152,28 @@
   <data name="Orders.List.OrderContents" xml:space="preserve"><value>Sipariş içeriği</value></data>
   <data name="Orders.List.MoreItems" xml:space="preserve"><value>+{0} ürün</value></data>
   <data name="Orders.List.NoItems" xml:space="preserve"><value>Ürün yok</value></data>
+  <data name="PlatformManagement.Branch.ReadFailed.NotConfiguredChainCode" xml:space="preserve"><value>Yemeksepeti mağaza durumu okunamadı: bağlantıda Yemeksepeti'nin verdiği zincir kodu kayıtlı değil. Bu kodu Wasla ekibi ekler; Wasla destek ekibine yazın.</value></data>
+  <data name="PlatformManagement.Branch.HintNotChangeable" xml:space="preserve"><value>Platform bu durumu şu an Wasla'dan değiştirmenize izin vermiyor. Platformun kendi panelini kullanın ya da platformun destek ekibine yazın.</value></data>
+  <data name="PlatformManagement.Branch.HintCloseNeedsRead" xml:space="preserve"><value>Kapatma nedenleri ve süreleri platformdan okununca kapatabilirsiniz: Durumu yenile'ye basın.</value></data>
+  <data name="PlatformManagement.Branch.HintCloseNotOffered" xml:space="preserve"><value>Platform bu mağaza için Wasla'dan kapatma seçeneği sunmuyor.</value></data>
+  <data name="PlatformManagement.Branch.CloseReasonLabel" xml:space="preserve"><value>Kapatma nedeni</value></data>
+  <data name="PlatformManagement.Branch.CloseDurationLabel" xml:space="preserve"><value>Ne kadar süre</value></data>
+  <data name="PlatformManagement.Branch.ClosedReason" xml:space="preserve"><value>Neden: {0}</value></data>
+  <data name="PlatformManagement.Branch.ClosedUntil" xml:space="preserve"><value>Yeniden açılış:</value></data>
+  <data name="PlatformManagement.Branch.CloseConfirmDetails" xml:space="preserve"><value>Neden: {0}. Süre: {1}.</value></data>
+  <data name="PlatformManagement.Branch.CloseReason.BusyKitchen" xml:space="preserve"><value>Mutfak çok yoğun</value></data>
+  <data name="PlatformManagement.Branch.CloseReason.NoCouriers" xml:space="preserve"><value>Kurye yok</value></data>
+  <data name="PlatformManagement.Branch.CloseReason.MenuUpdate" xml:space="preserve"><value>Menü güncelleniyor</value></data>
+  <data name="PlatformManagement.Branch.CloseReason.TechnicalProblem" xml:space="preserve"><value>Teknik sorun</value></data>
+  <data name="PlatformManagement.Branch.CloseReason.Closed" xml:space="preserve"><value>Kapalı</value></data>
+  <data name="PlatformManagement.Branch.CloseReason.Other" xml:space="preserve"><value>Diğer</value></data>
+  <data name="PlatformManagement.Branch.CloseReason.Unreachable" xml:space="preserve"><value>Ulaşılamıyor</value></data>
+  <data name="PlatformManagement.Branch.CloseReason.TooManyRejectedOrders" xml:space="preserve"><value>Çok fazla reddedilen sipariş</value></data>
+  <data name="PlatformManagement.Branch.CloseReason.SpecialDay" xml:space="preserve"><value>Tatil veya özel gün</value></data>
+  <data name="PlatformManagement.Branch.CloseReason.Unrecognized" xml:space="preserve"><value>Platformun bildirdiği başka bir neden</value></data>
+  <data name="PlatformManagement.Branch.Closing.UntilReopened" xml:space="preserve"><value>Siz yeniden açana kadar</value></data>
+  <data name="PlatformManagement.Branch.Closing.ForToday" xml:space="preserve"><value>Gün sonuna kadar</value></data>
+  <data name="PlatformManagement.Branch.Closing.ForMinutes" xml:space="preserve"><value>{0} dakika</value></data>
   <data name="PlatformConnections.Yemeksepeti.ConnectsByLink" xml:space="preserve"><value>Yemeksepeti, restoranınızın Yemeksepeti bağlantısı veya koduyla bağlanır; API anahtarı gerekmez.</value></data>
   <data name="PlatformConnections.Status.AwaitingApproval" xml:space="preserve"><value>Onay bekliyor</value></data>
   <data name="PlatformConnections.Status.AwaitingFirstOrder" xml:space="preserve"><value>Sipariş bekleniyor</value></data>
