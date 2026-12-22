@@ -156,7 +156,7 @@ public sealed class AdminYemeksepetiSetupsWebTests : IAsyncLifetime
         var step = await anonymous.PostAsync($"/admin/yemeksepeti/{id}/mapped", null);
 
         Assert.Equal(HttpStatusCode.Redirect, list.Status);
-        Assert.Contains("/admin/auth/login", list.Location!.OriginalString, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("/admin/login", list.Location!.OriginalString, StringComparison.OrdinalIgnoreCase);
         Assert.NotEqual(HttpStatusCode.OK, step.Status);
         using var admin = await _host.SignedInAdminAsync("en-US");
         var noToken = await admin.PostAsync($"/admin/yemeksepeti/{id}/mapped", null);
