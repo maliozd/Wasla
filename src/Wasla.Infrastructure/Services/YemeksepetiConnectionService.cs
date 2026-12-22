@@ -14,9 +14,10 @@ namespace Wasla.Infrastructure.Services;
 /// <summary>
 /// Connects a restaurant to Yemeksepeti by its link or code (WAS-328). The setup and its Remote ID live in CentralDb
 /// (<see cref="YemeksepetiRestaurantLink"/>), where the receiver finds the tenant of an order; the tenant's Yemeksepeti
-/// connection carries the Remote ID as its store id and no credential. CentralDb and the tenant database are written in
-/// that order, without a transaction across them: a setup whose connection could not be created is retired again, and a
-/// setup without a connection routes no order.
+/// connection carries the Remote ID as its store id and no credential. A new setup writes the tenant's connection first
+/// (its platform is unique there, so of concurrent requests only one goes on) and then the setup, without a transaction
+/// across the two databases: a connection whose setup could not be written is removed again, and a setup without a
+/// connection routes no order.
 /// </summary>
 public sealed class YemeksepetiConnectionService(
     CentralDbContext central,
@@ -98,22 +99,17 @@ public sealed class YemeksepetiConnectionService(
         if (connectedRemoteId is not null)
             return await CorrectAsync(link, connectedRemoteId, reference, vendorCode, now, ct);
 
-        // No connection: a setup still open belongs to a connection that was removed (or never created). Retire it, so its
-        // Remote ID is never routed again, and start a new setup with a new Remote ID.
-        if (link is not null)
-            await RetireAsync(link.Id, now, ct);
-
-        var created = await CreateLinkAsync(tenantId, slug, reference, vendorCode, now, ct);
-        if (created is null)
-            return new YemeksepetiRequestResult(YemeksepetiRequestError.Duplicate);
-
+        // No connection. The tenant's Yemeksepeti connection row is the lock: its platform is unique in the tenant database,
+        // so of concurrent requests only the one that creates it goes on to write the setup.
+        var remoteId = await FreeRemoteIdAsync(slug, ct);
+        Guid connectionId;
         try
         {
             await using var db = await tenants.CreateAsync(tenantId, ct);
-            db.PlatformConnections.Add(new PlatformConnection
+            var connection = new PlatformConnection
             {
                 Platform = FoodPlatform.Yemeksepeti,
-                StoreId = created.RemoteId,
+                StoreId = remoteId,
                 // Wasla's plugin credentials are server secrets; the restaurant's connection holds none.
                 EncryptedApiKey = string.Empty,
                 EncryptedApiSecret = string.Empty,
@@ -121,22 +117,33 @@ public sealed class YemeksepetiConnectionService(
                 SyncIntervalSeconds = 30,
                 CreatedAt = now,
                 UpdatedAt = now
-            });
+            };
+            db.PlatformConnections.Add(connection);
             await db.SaveChangesAsync(ct);
+            connectionId = connection.Id;
         }
         catch (DbUpdateException ex) when (PlatformConnectionUniqueViolation.IsPlatformUnique(ex))
         {
-            await RetireAsync(created.Id, now, CancellationToken.None);
             return new YemeksepetiRequestResult(YemeksepetiRequestError.Duplicate);
+        }
+
+        try
+        {
+            // A setup still open belongs to a connection that was removed (its retirement failed) or never created:
+            // retire it, so its Remote ID is never routed again.
+            if (link is not null)
+                await RetireAsync(link.Id, now, ct);
+            var created = await CreateLinkAsync(tenantId, connectionId, remoteId, slug, reference, vendorCode, now, ct);
+            logger.LogInformation("Yemeksepeti setup requested. TenantId={TenantId} SetupId={SetupId}", tenantId, created.Id);
+            return YemeksepetiRequestResult.Success;
         }
         catch
         {
-            await RetireAsync(created.Id, now, CancellationToken.None);
+            // Without its setup the connection would route nothing and could not be corrected: remove it again, so the
+            // restaurant can simply ask again.
+            await RemoveConnectionAsync(tenantId, connectionId);
             throw;
         }
-
-        logger.LogInformation("Yemeksepeti setup requested. TenantId={TenantId} SetupId={SetupId}", tenantId, created.Id);
-        return YemeksepetiRequestResult.Success;
     }
 
     /// <summary>
@@ -179,19 +186,35 @@ public sealed class YemeksepetiConnectionService(
         return YemeksepetiRequestResult.Success;
     }
 
-    /// <summary>
-    /// Inserts a new setup with the first free Remote ID candidate. Null when the tenant got an open setup at the same
-    /// moment (a concurrent request).
-    /// </summary>
-    private async Task<YemeksepetiRestaurantLink?> CreateLinkAsync(
-        Guid tenantId, string slug, string reference, string vendorCode, DateTime now, CancellationToken ct)
+    /// <summary>The first Remote ID candidate for the slug that no setup, retired ones included, holds.</summary>
+    private async Task<string> FreeRemoteIdAsync(string slug, CancellationToken ct)
     {
         for (var attempt = 0; attempt < YemeksepetiRemoteIds.MaxCandidates; attempt++)
         {
-            var remoteId = YemeksepetiRemoteIds.Candidate(slug, attempt);
-            if (await central.YemeksepetiRestaurantLinks.AnyAsync(l => l.RemoteId == remoteId, ct))
-                continue;
+            var candidate = YemeksepetiRemoteIds.Candidate(slug, attempt);
+            if (!await central.YemeksepetiRestaurantLinks.AnyAsync(l => l.RemoteId == candidate, ct))
+                return candidate;
+        }
 
+        throw new InvalidOperationException($"No free Yemeksepeti Remote ID after {YemeksepetiRemoteIds.MaxCandidates} candidates.");
+    }
+
+    /// <summary>
+    /// Inserts the setup for the connection this request created. When another tenant took the Remote ID in the meantime,
+    /// the next free one is used and the connection's store id follows it.
+    /// </summary>
+    private async Task<YemeksepetiRestaurantLink> CreateLinkAsync(
+        Guid tenantId,
+        Guid connectionId,
+        string remoteId,
+        string slug,
+        string reference,
+        string vendorCode,
+        DateTime now,
+        CancellationToken ct)
+    {
+        for (var tries = 0; tries < YemeksepetiRemoteIds.MaxCandidates; tries++)
+        {
             var link = new YemeksepetiRestaurantLink
             {
                 Id = Guid.NewGuid(),
@@ -213,15 +236,31 @@ public sealed class YemeksepetiConnectionService(
             catch (DbUpdateException)
             {
                 central.Entry(link).State = EntityState.Detached;
-                if (await ActiveLinks(tenantId).AnyAsync(ct))
-                    return null;
                 if (!await central.YemeksepetiRestaurantLinks.AnyAsync(l => l.RemoteId == remoteId, ct))
                     throw;
-                // Another tenant took this candidate at the same moment: try the next one.
+
+                remoteId = await FreeRemoteIdAsync(slug, ct);
+                await using var db = await tenants.CreateAsync(tenantId, ct);
+                await db.PlatformConnections
+                    .Where(c => c.Id == connectionId)
+                    .ExecuteUpdateAsync(u => u.SetProperty(c => c.StoreId, remoteId).SetProperty(c => c.UpdatedAt, now), ct);
             }
         }
 
-        throw new InvalidOperationException($"No free Yemeksepeti Remote ID after {YemeksepetiRemoteIds.MaxCandidates} candidates.");
+        throw new InvalidOperationException($"No free Yemeksepeti Remote ID after {YemeksepetiRemoteIds.MaxCandidates} tries.");
+    }
+
+    private async Task RemoveConnectionAsync(Guid tenantId, Guid connectionId)
+    {
+        try
+        {
+            await using var db = await tenants.CreateAsync(tenantId, CancellationToken.None);
+            await db.PlatformConnections.Where(c => c.Id == connectionId).ExecuteDeleteAsync(CancellationToken.None);
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "Yemeksepeti connection without a setup could not be removed. TenantId={TenantId}", tenantId);
+        }
     }
 
     private Task<int> RetireAsync(Guid linkId, DateTime now, CancellationToken ct) =>

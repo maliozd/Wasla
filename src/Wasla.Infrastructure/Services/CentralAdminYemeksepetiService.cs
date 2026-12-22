@@ -25,9 +25,10 @@ public sealed class CentralAdminYemeksepetiService(
 
     public async Task<IReadOnlyList<AdminYemeksepetiSetupRow>> ListAsync(CancellationToken ct)
     {
-        var rows = await Rows(central.YemeksepetiRestaurantLinks.AsNoTracking().Where(l => l.RetiredAtUtc == null))
-            .OrderByDescending(r => r.RequestedAtUtc)
-            .Take(MaxListed)
+        var rows = await Rows(central.YemeksepetiRestaurantLinks.AsNoTracking()
+                .Where(l => l.RetiredAtUtc == null)
+                .OrderByDescending(l => l.RequestedAtUtc)
+                .Take(MaxListed))
             .ToListAsync(ct);
         return rows
             .Select(AsUtc)

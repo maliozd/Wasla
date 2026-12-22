@@ -183,8 +183,9 @@ public sealed class YemeksepetiConnectionServiceTests : IDisposable
 
         Assert.Contains(results, r => r.Succeeded);
         Assert.All(results, r => Assert.True(r.Succeeded || r.Error == YemeksepetiRequestError.Duplicate || r.Error == YemeksepetiRequestError.NotCorrectable, r.Error.ToString()));
-        Assert.Single(Setups().Where(s => s.RetiredAtUtc is null));
-        Assert.Single(Connections(_storage.AlphaId));
+        var open = Assert.Single(Setups().Where(s => s.RetiredAtUtc is null));
+        // The connection names the open setup's Remote ID, so orders reach it.
+        Assert.Equal(open.RemoteId, Assert.Single(Connections(_storage.AlphaId)).StoreId);
     }
 
     [Theory]
