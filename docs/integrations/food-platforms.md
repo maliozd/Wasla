@@ -484,7 +484,7 @@ When Mock clients generate orders:
 
 ## Known gaps
 
-- Yemeksepeti: mark ready, shipped and delivered are not implemented (WAS-284); the Direct flow is not yet verified against the Delivery Hero staging middleware ([yemeksepeti-direct.md](yemeksepeti-direct.md#release-and-verification)).
+- Yemeksepeti: mark ready and shipped are not implemented (WAS-284); the pickup handover (WAS-320) is, but has not been sent to a real middleware; the Direct flow is not yet verified against the Delivery Hero staging middleware ([yemeksepeti-direct.md](yemeksepeti-direct.md#release-and-verification)).
 - A pickup's completion is sent for Yemeksepeti only (`order_picked_up`, WAS-320); Trendyol GO `manual-delivered` is WAS-315. Restaurant-courier steps are WAS-319. The receipt does not print "Gel Al" yet; that needs a Print Bridge release.
 - Trendyol GO date-range limits, retention and the scope of the request limit are undocumented and not yet verified against the Stage API.
 - The Trendyol GO request limiter is per Worker process; several Workers would need a distributed limiter.
