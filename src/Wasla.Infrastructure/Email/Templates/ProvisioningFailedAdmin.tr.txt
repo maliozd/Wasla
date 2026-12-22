@@ -1,4 +1,4 @@
-Restoran kurulumu başarısız oldu.
+İşletme kurulumu başarısız oldu.
 
 Kayıt ID: {{RegistrationId}}
 İşletme: {{BusinessName}}

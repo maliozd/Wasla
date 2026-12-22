@@ -504,10 +504,10 @@ public sealed class WaslaVisualFoundationTests
         };
         var expectedDescriptions = new Dictionary<string, string>(StringComparer.Ordinal)
         {
-            ["tr-TR"] = "Restoran ekibinin rollerini ve erişim durumunu yönetin.",
-            ["en-US"] = "Manage restaurant team roles and access status.",
-            ["ar-SA"] = "أدر أدوار فريق المطعم وحالة الوصول.",
-            ["ru-RU"] = "Управляйте ролями команды ресторана и статусом доступа."
+            ["tr-TR"] = "İşletme ekibinin rollerini ve erişim durumunu yönetin.",
+            ["en-US"] = "Manage business team roles and access status.",
+            ["ar-SA"] = "أدر أدوار فريق النشاط التجاري وحالة الوصول.",
+            ["ru-RU"] = "Управляйте ролями команды заведения и статусом доступа."
         };
         var expectedNav = new Dictionary<string, string>(StringComparer.Ordinal)
         {
@@ -575,10 +575,10 @@ public sealed class WaslaVisualFoundationTests
 
         var expectedDescriptions = new Dictionary<string, string>
         {
-            ["tr-TR"] = "Bu restorana bağlı sipariş platformlarını yönetin.",
-            ["en-US"] = "Manage the ordering platforms connected to this restaurant.",
-            ["ar-SA"] = "أدِر منصات الطلب المتصلة بهذا المطعم.",
-            ["ru-RU"] = "Управляйте платформами заказов, подключёнными к этому ресторану."
+            ["tr-TR"] = "Bu işletmeye bağlı sipariş platformlarını yönetin.",
+            ["en-US"] = "Manage the ordering platforms connected to this business.",
+            ["ar-SA"] = "أدِر منصات الطلب المتصلة بهذا النشاط التجاري.",
+            ["ru-RU"] = "Управляйте платформами заказов, подключёнными к этому заведению."
         };
         foreach (var culture in LocalizedCultures)
         {
