@@ -67,8 +67,6 @@ public sealed class PlatformConnectionCredentialWebTests : IAsyncLifetime
     {
         // Model binding and data annotations: the required StoreId is missing.
         { "missing store id", "StoreId=" },
-        // Data annotations: an invalid executor e-mail.
-        { "invalid executor e-mail", "ExecutorEmail=not-an-email" },
         // The create validator: an API key over its 500 characters, built around the sentinel.
         { "API key too long", "ApiKey=" + TypedKey + new string('k', 500) },
         // The service: the platform is already connected.
@@ -191,8 +189,6 @@ public sealed class PlatformConnectionCredentialWebTests : IAsyncLifetime
     {
         // Data annotations: the required StoreId is missing.
         { "missing store id", "StoreId=" },
-        // Data annotations: an invalid executor e-mail.
-        { "invalid executor e-mail", "ExecutorEmail=not-an-email" },
         // Data annotations: a replacement over the 500 characters the create validator allows.
         { "API secret too long", "ApiSecret=" + TypedSecret + new string('s', 500) },
         // The service: the platform of a connection cannot change.
@@ -418,7 +414,6 @@ public sealed class PlatformConnectionCredentialWebTests : IAsyncLifetime
         ["Platform"] = nameof(FoodPlatform.Yemeksepeti),
         ["StoreId"] = storeId,
         ["SupplierId"] = "5501",
-        ["ExecutorEmail"] = "ops@alpha.test",
         ["ApiKey"] = apiKey,
         ["ApiSecret"] = apiSecret,
         ["IsActive"] = "true"
