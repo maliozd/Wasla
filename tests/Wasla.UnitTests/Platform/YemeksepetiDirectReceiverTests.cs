@@ -8,6 +8,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Wasla.Application.Abstractions.Orders;
 using Wasla.Application.Orders;
+using Wasla.Domain.Entities.Central;
 using Wasla.Domain.Entities.TenantDb;
 using Wasla.Domain.Enums;
 using Wasla.Infrastructure.Persistence.Tenant;
@@ -17,15 +18,19 @@ using Wasla.UnitTests.Auth;
 namespace Wasla.UnitTests.Platform;
 
 /// <summary>
-/// The Yemeksepeti Direct-flow plugin endpoints (WAS-306) through the real Wasla.Api pipeline over SQLite tenant
-/// databases, with the test restaurant's Remote ID <c>wasla-test-hb-54</c>. Accept and reject run Real mode against an
-/// in-memory Delivery Hero middleware. Every value is synthetic; the order follows the documented dispatch schema.
+/// The Yemeksepeti Direct-flow plugin endpoints (WAS-306) through the real Wasla.Api pipeline over a SQLite CentralDb and
+/// SQLite tenant databases, with the test restaurant's Remote ID <c>wasla-test-hb-54</c>. Each Remote ID is routed by its
+/// restaurant setup in CentralDb (WAS-328), read on every request. Accept and reject run Real mode against an in-memory
+/// Delivery Hero middleware, with Wasla's plugin credentials from the server's configuration. Every value is synthetic;
+/// the order follows the documented dispatch schema.
 /// </summary>
 public sealed class YemeksepetiDirectReceiverTests : IAsyncLifetime
 {
     private const string Secret = "synthetic-plugin-secret-for-tests-0123456789";
     private const string RemoteId = "wasla-test-hb-54";
+    // Alpha's earlier setup, retired when its connection was removed: its Remote ID routes nothing any more.
     private const string OtherRemoteId = "wasla-test-hb-99";
+    // Beta's setup, while Beta's connection names Alpha's Remote ID: neither routes an order to Beta.
     private const string BetaRemoteId = "wasla-test-beta-1";
     private const string Middleware = "https://middleware.example";
     private const string NonTenantHost = "api.wasla.test";
@@ -50,7 +55,7 @@ public sealed class YemeksepetiDirectReceiverTests : IAsyncLifetime
         try { _keys.Delete(recursive: true); } catch (IOException) { }
     }
 
-    private async Task StartAsync(bool enabled = true, bool real = false, bool orderSync = true)
+    private async Task StartAsync(bool enabled = true, bool real = false, bool orderSync = true, bool seedSetups = true)
     {
         _web = await TenantSessionWebHost.StartAsync(_keys);
         _web.Tenants.Seed(_web.AlphaId, db =>
@@ -59,27 +64,38 @@ public sealed class YemeksepetiDirectReceiverTests : IAsyncLifetime
             {
                 Platform = FoodPlatform.Yemeksepeti,
                 StoreId = RemoteId,
-                EncryptedApiKey = "fake-encrypted:plugin-user",
-                EncryptedApiSecret = "fake-encrypted:plugin-password",
+                // A connection made before WAS-328 may still hold credentials; Wasla never uses them for Yemeksepeti.
+                EncryptedApiKey = "fake-encrypted:stored-user",
+                EncryptedApiSecret = "fake-encrypted:stored-password",
                 EncryptionKeyVersion = 1,
                 IsActive = true
             });
             if (!orderSync)
                 db.TenantOperationalSettings.Add(new TenantOperationalSettings { Id = Guid.Parse("00000000-0000-0000-0000-000000000001"), OrderSyncEnabled = false });
         });
+        _web.Tenants.Seed(_web.BetaId, db => db.PlatformConnections.Add(new PlatformConnection
+        {
+            Platform = FoodPlatform.Yemeksepeti,
+            StoreId = RemoteId,
+            EncryptedApiKey = string.Empty,
+            EncryptedApiSecret = string.Empty,
+            IsActive = true
+        }));
+        if (seedSetups)
+        {
+            AddSetup(_web.AlphaId, OtherRemoteId, YemeksepetiLinkStatus.Connected, retired: true);
+            AddSetup(_web.AlphaId, RemoteId, YemeksepetiLinkStatus.AwaitingFirstOrder);
+            AddSetup(_web.BetaId, BetaRemoteId, YemeksepetiLinkStatus.AwaitingFirstOrder);
+        }
 
         var configuration = new Dictionary<string, string?>
         {
             ["YemeksepetiDirect:Enabled"] = enabled ? "true" : "false",
             ["YemeksepetiDirect:PluginSecret"] = Secret,
-            ["YemeksepetiDirect:Vendors:0:RemoteId"] = RemoteId,
-            ["YemeksepetiDirect:Vendors:0:TenantId"] = _web.AlphaId.ToString(),
-            // A Remote ID routed to Alpha whose connection carries another store id, and one routed to Beta, which has none.
-            ["YemeksepetiDirect:Vendors:1:RemoteId"] = OtherRemoteId,
-            ["YemeksepetiDirect:Vendors:1:TenantId"] = _web.AlphaId.ToString(),
-            ["YemeksepetiDirect:Vendors:2:RemoteId"] = BetaRemoteId,
-            ["YemeksepetiDirect:Vendors:2:TenantId"] = _web.BetaId.ToString(),
-            ["Platform:Yemeksepeti:BaseUrl"] = Middleware
+            ["Platform:Yemeksepeti:BaseUrl"] = Middleware,
+            // Wasla's plugin credentials: server configuration (secrets in production), one set for every restaurant.
+            ["Platform:Yemeksepeti:PluginUsername"] = "plugin-user",
+            ["Platform:Yemeksepeti:PluginPassword"] = "plugin-password"
         };
         if (real)
             configuration["Platforms:ProviderMode"] = "Real";
@@ -177,6 +193,7 @@ public sealed class YemeksepetiDirectReceiverTests : IAsyncLifetime
 
     [Theory]
     [InlineData("wasla-test-unknown")]
+    [InlineData("WASLA-TEST-HB-54")]
     [InlineData(OtherRemoteId)]
     [InlineData(BetaRemoteId)]
     public async Task ARemoteIdWithoutAMatchingActiveConnection_IsRefused_AndNothingIsStoredAnywhere(string remoteId)
@@ -190,6 +207,89 @@ public sealed class YemeksepetiDirectReceiverTests : IAsyncLifetime
         Assert.Equal("TECHNICAL_PROBLEM", body.RootElement.GetProperty("reason").GetString());
         Assert.Empty(await OrdersAsync(_web.AlphaId));
         Assert.Empty(await OrdersAsync(_web.BetaId));
+        // A refused order completes no setup.
+        Assert.All(Setups().Where(s => s.RetiredAtUtc is null), s => Assert.NotEqual(YemeksepetiLinkStatus.Connected, s.Status));
+    }
+
+    [Fact]
+    public async Task AnOrderNeverReachesATenantWhoseConnectionDoesNotNameIt()
+    {
+        await StartAsync();
+
+        // Beta's setup holds BetaRemoteId, but Beta's connection names Alpha's Remote ID: Beta gets nothing either way.
+        var toBetaSetup = await DispatchAsync(BetaRemoteId, Order("ys-tok-beta"), Token(Secret));
+        var toAlpha = await DispatchAsync(RemoteId, Order("ys-tok-alpha"), Token(Secret));
+
+        Assert.Equal(HttpStatusCode.BadRequest, toBetaSetup.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, toAlpha.StatusCode);
+        Assert.Equal("ys-tok-alpha", Assert.Single(await OrdersAsync(_web.AlphaId)).ExternalOrderId);
+        Assert.Empty(await OrdersAsync(_web.BetaId));
+        // A known Remote ID is not an unknown one: it is not listed for operators as one.
+        Assert.Empty(UnroutedOrders());
+    }
+
+    [Fact]
+    public async Task AnOrderForAnUnknownRemoteId_IsListedForOperators_WithItsIdentifiersOnly_AndRetriesCountOnOneRow()
+    {
+        await StartAsync();
+
+        await DispatchAsync("wasla-test-unknown", Order("ys-tok-lost"), Token(Secret));
+        await DispatchAsync("wasla-test-unknown", Order("ys-tok-lost"), Token(Secret));
+        await Task.WhenAll(Enumerable.Range(0, 3).Select(_ => DispatchAsync("wasla-test-unknown", Order("ys-tok-lost"), Token(Secret))));
+        await DispatchAsync(OtherRemoteId, Order("ys-tok-retired"), Token(Secret));
+        // Unauthenticated requests reach no list.
+        await DispatchAsync("wasla-test-forged", Order("ys-tok-forged"), null);
+
+        var rows = UnroutedOrders().OrderBy(o => o.RemoteId).ToList();
+        Assert.Equal(["wasla-test-hb-99", "wasla-test-unknown"], rows.Select(r => r.RemoteId));
+        var lost = rows.Single(r => r.RemoteId == "wasla-test-unknown");
+        Assert.Equal("ys-tok-lost", lost.ExternalOrderId);
+        Assert.Equal("hb54-a1b2", lost.OrderCode);
+        Assert.Equal("hb54", lost.VendorCode);
+        Assert.True(lost.IsTest);
+        Assert.Equal(5, lost.Attempts);
+
+        // Nothing of the customer, the address or the items is kept in CentralDb.
+        await using var central = _web.Central.CreateContext();
+        var dump = JsonSerializer.Serialize(await central.YemeksepetiUnroutedOrders.AsNoTracking().ToListAsync(TestContext.Current.CancellationToken));
+        Assert.DoesNotContain("Müşteri", dump, StringComparison.Ordinal);
+        Assert.DoesNotContain("5550000000", dump, StringComparison.Ordinal);
+        Assert.DoesNotContain("Atatürk", dump, StringComparison.Ordinal);
+        Assert.DoesNotContain("Hardal Burger", dump, StringComparison.Ordinal);
+        Assert.Empty(await OrdersAsync(_web.AlphaId));
+        Assert.Empty(await OrdersAsync(_web.BetaId));
+    }
+
+    [Fact]
+    public async Task TheFirstStoredOrder_CompletesTheSetup_AndLaterOrdersKeepItsTime()
+    {
+        await StartAsync();
+
+        await DispatchAsync(RemoteId, Order("ys-tok-first"), Token(Secret));
+        var completed = Setups().Single(s => s.RemoteId == RemoteId);
+        await DispatchAsync(RemoteId, Order("ys-tok-second"), Token(Secret));
+        var later = Setups().Single(s => s.RemoteId == RemoteId);
+
+        Assert.Equal(YemeksepetiLinkStatus.Connected, completed.Status);
+        Assert.NotNull(completed.FirstOrderAtUtc);
+        Assert.Equal(completed.FirstOrderAtUtc, later.FirstOrderAtUtc);
+        Assert.Equal(YemeksepetiLinkStatus.AwaitingFirstOrder, Setups().Single(s => s.RemoteId == BetaRemoteId).Status);
+    }
+
+    [Fact]
+    public async Task ASetupAddedWhileTheApiRuns_RoutesTheNextOrder_WithoutARestart()
+    {
+        await StartAsync(seedSetups: false);
+
+        var before = await DispatchAsync(RemoteId, Order("ys-tok-early"), Token(Secret));
+        AddSetup(_web.AlphaId, RemoteId, YemeksepetiLinkStatus.SentToProvider);
+        var after = await DispatchAsync(RemoteId, Order("ys-tok-late"), Token(Secret));
+
+        Assert.Equal(HttpStatusCode.BadRequest, before.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, after.StatusCode);
+        Assert.Equal("ys-tok-late", Assert.Single(await OrdersAsync(_web.AlphaId)).ExternalOrderId);
+        // Even before an operator marked it mapped, the stored order proves the mapping.
+        Assert.Equal(YemeksepetiLinkStatus.Connected, Setups().Single(s => s.RemoteId == RemoteId).Status);
     }
 
     [Fact]
@@ -297,8 +397,10 @@ public sealed class YemeksepetiDirectReceiverTests : IAsyncLifetime
         Assert.Equal(
             ["POST /v2/login", "POST /v2/order/status/ys-tok-accept", "POST /v2/order/status/ys-tok-reject"],
             requests.Select(r => $"{r.Method} {r.Path}"));
+        // Wasla's plugin credentials from the server's configuration, never those the connection row still holds.
         Assert.Contains("username=plugin-user", requests[0].Body, StringComparison.Ordinal);
         Assert.Contains("password=plugin-password", requests[0].Body, StringComparison.Ordinal);
+        Assert.DoesNotContain("stored", requests[0].Body, StringComparison.Ordinal);
         Assert.Contains("grant_type=client_credentials", requests[0].Body, StringComparison.Ordinal);
         Assert.All(requests.Skip(1), r => Assert.Equal("Bearer middleware-token-1", r.Authorization));
 
@@ -377,6 +479,37 @@ public sealed class YemeksepetiDirectReceiverTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         using var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
         return body.RootElement.GetProperty("remoteResponse").GetProperty("remoteOrderId").GetString()!;
+    }
+
+    private void AddSetup(Guid tenantId, string remoteId, YemeksepetiLinkStatus status, bool retired = false)
+    {
+        using var central = _web.Central.CreateContext();
+        var now = DateTime.UtcNow;
+        central.YemeksepetiRestaurantLinks.Add(new YemeksepetiRestaurantLink
+        {
+            Id = Guid.NewGuid(),
+            TenantId = tenantId,
+            RemoteId = remoteId,
+            RestaurantReference = "https://www.yemeksepeti.com/restaurant/hb54/hardal-burger",
+            VendorCode = "hb54",
+            Status = status,
+            RequestedAtUtc = now,
+            RetiredAtUtc = retired ? now : null,
+            UpdatedAtUtc = now
+        });
+        central.SaveChanges();
+    }
+
+    private List<YemeksepetiRestaurantLink> Setups()
+    {
+        using var central = _web.Central.CreateContext();
+        return central.YemeksepetiRestaurantLinks.AsNoTracking().ToList();
+    }
+
+    private List<YemeksepetiUnroutedOrder> UnroutedOrders()
+    {
+        using var central = _web.Central.CreateContext();
+        return central.YemeksepetiUnroutedOrders.AsNoTracking().ToList();
     }
 
     private TenantDbContext Tenant(Guid tenantId) =>

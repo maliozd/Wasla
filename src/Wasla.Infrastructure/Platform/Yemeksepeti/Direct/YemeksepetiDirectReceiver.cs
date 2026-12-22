@@ -12,15 +12,19 @@ namespace Wasla.Infrastructure.Platform.Yemeksepeti.Direct;
 
 /// <summary>
 /// The Yemeksepeti Direct-flow plugin (WAS-306): what Wasla does with the Delivery Hero POS middleware's Dispatch Order
-/// and Update Order Status requests. The Remote ID in the path chooses the tenant from configuration
-/// (<see cref="YemeksepetiDirectOptions.Vendors"/>); the tenant's active Yemeksepeti connection must carry the same
+/// and Update Order Status requests. The Remote ID in the path chooses the tenant from its Yemeksepeti setup in CentralDb
+/// (WAS-328, <see cref="YemeksepetiRestaurantLinkStore"/>), read on every request, so a new restaurant needs no settings
+/// edit and no restart. The tenant must be a Wasla Orders tenant and its active Yemeksepeti connection must carry the same
 /// Remote ID as its store id. A dispatched order is stored before the answer, through the shared order ingestion, so a
 /// repeated dispatch of the same order never creates a second one and always gets the same <c>remoteOrderId</c>: the
-/// Wasla order id. Request bodies, tokens and customer data are never logged.
+/// Wasla order id. The first stored order completes the restaurant's setup. An order for a Remote ID that no setup holds
+/// is refused and listed for operators by its identifiers only. Request bodies, tokens and customer data are never
+/// logged.
 /// </summary>
 public sealed class YemeksepetiDirectReceiver(
     IOptions<YemeksepetiDirectOptions> options,
     ITenantDbContextFactory tenants,
+    YemeksepetiRestaurantLinkStore links,
     OrderSyncService sync,
     TimeProvider time,
     ILogger<YemeksepetiDirectReceiver> logger)
@@ -39,9 +43,13 @@ public sealed class YemeksepetiDirectReceiver(
 
     public async Task<YemeksepetiDispatchResult> DispatchAsync(string remoteId, byte[] body, CancellationToken ct)
     {
-        var vendor = await ResolveVendorAsync(remoteId, ct);
+        var (vendor, unknown) = await ResolveVendorAsync(remoteId, ct);
         if (vendor is null)
+        {
+            if (unknown)
+                await RecordUnroutedAsync(remoteId, body, ct);
             return YemeksepetiDispatchResult.Refused("TECHNICAL_PROBLEM", "unknown-remote-id");
+        }
 
         if (!await sync.IsOrderSyncEnabledAsync(vendor.TenantId, ct))
         {
@@ -86,6 +94,9 @@ public sealed class YemeksepetiDirectReceiver(
         var orderId = await sync.FindOrderIdAsync(vendor.TenantId, FoodPlatform.Yemeksepeti, external.ExternalOrderId, ct)
             ?? throw new InvalidOperationException("The stored Yemeksepeti order could not be read back.");
 
+        if (vendor.Status != YemeksepetiLinkStatus.Connected)
+            await CompleteSetupAsync(vendor, ct);
+
         logger.LogInformation(
             "Yemeksepeti order received. TenantId={TenantId} ConnectionId={ConnectionId} OrderId={OrderId} ExternalOrderId={ExternalOrderId} Inserted={Inserted}",
             vendor.TenantId,
@@ -103,7 +114,7 @@ public sealed class YemeksepetiDirectReceiver(
     /// </summary>
     public async Task<YemeksepetiStatusResult> UpdateStatusAsync(string remoteId, string remoteOrderId, byte[] body, CancellationToken ct)
     {
-        var vendor = await ResolveVendorAsync(remoteId, ct);
+        var (vendor, _) = await ResolveVendorAsync(remoteId, ct);
         if (vendor is null || !Guid.TryParse(remoteOrderId, out var orderId))
             return YemeksepetiStatusResult.NotFound;
 
@@ -159,22 +170,22 @@ public sealed class YemeksepetiDirectReceiver(
 
     /// <summary>
     /// The tenant and connection that serve <paramref name="remoteId"/>, or null. Every miss looks the same to the caller:
-    /// a Remote ID that is not configured, a tenant that is not an active Wasla Orders tenant, or a tenant whose active
-    /// Yemeksepeti connection has another store id.
+    /// a Remote ID that no setup holds (<c>Unknown</c>), a tenant that is not a Wasla Orders tenant, or a tenant whose
+    /// active Yemeksepeti connection has another store id. The setup is read from CentralDb on every request.
     /// </summary>
-    private async Task<Vendor?> ResolveVendorAsync(string remoteId, CancellationToken ct)
+    private async Task<(Vendor? Vendor, bool Unknown)> ResolveVendorAsync(string remoteId, CancellationToken ct)
     {
-        var route = _options.Vendors.FirstOrDefault(v => string.Equals(v.RemoteId, remoteId, StringComparison.Ordinal));
+        var route = await links.FindRouteAsync(remoteId, ct);
         if (route is null)
         {
-            logger.LogWarning("Yemeksepeti request for a Remote ID that is not configured.");
-            return null;
+            logger.LogWarning("Yemeksepeti request for a Remote ID that no restaurant setup holds.");
+            return (null, true);
         }
 
         if (!await sync.ServesTenantAsync(route.TenantId, ct))
         {
             logger.LogWarning("Yemeksepeti request for a tenant that Wasla Orders does not serve. TenantId={TenantId}", route.TenantId);
-            return null;
+            return (null, false);
         }
 
         PlatformConnection? connection;
@@ -184,18 +195,56 @@ public sealed class YemeksepetiDirectReceiver(
                 .SingleOrDefaultAsync(c => c.Platform == FoodPlatform.Yemeksepeti, ct);
         }
 
-        if (connection is not { IsActive: true } || !string.Equals(connection.StoreId?.Trim(), remoteId, StringComparison.Ordinal))
+        if (connection is not { IsActive: true } || !string.Equals(connection.StoreId?.Trim(), route.RemoteId, StringComparison.Ordinal))
         {
             logger.LogWarning(
                 "Yemeksepeti request refused: the tenant has no active Yemeksepeti connection for this Remote ID. TenantId={TenantId}",
                 route.TenantId);
-            return null;
+            return (null, false);
         }
 
-        return new Vendor(route.TenantId, connection.Id);
+        return (new Vendor(route.TenantId, connection.Id, route.LinkId, route.Status), false);
     }
 
-    private sealed record Vendor(Guid TenantId, Guid ConnectionId);
+    /// <summary>
+    /// Lists the order for operators. A failure to record it is logged and does not change the answer: the order is
+    /// refused either way, and the middleware delivers it again.
+    /// </summary>
+    private async Task RecordUnroutedAsync(string remoteId, byte[] body, CancellationToken ct)
+    {
+        try
+        {
+            await links.RecordUnroutedAsync(remoteId, YemeksepetiDispatchMapper.ReadIdentifiers(body), ct);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            logger.LogError(ex, "Yemeksepeti order for an unknown Remote ID could not be recorded for operators.");
+        }
+    }
+
+    /// <summary>
+    /// Completes the restaurant's setup after its first stored order. The order is stored whatever happens here: a failure
+    /// is logged, and the next order completes the setup.
+    /// </summary>
+    private async Task CompleteSetupAsync(Vendor vendor, CancellationToken ct)
+    {
+        try
+        {
+            if (await links.CompleteFirstOrderAsync(vendor.LinkId, ct))
+            {
+                logger.LogInformation(
+                    "Yemeksepeti setup completed by its first order. TenantId={TenantId} ConnectionId={ConnectionId}",
+                    vendor.TenantId,
+                    vendor.ConnectionId);
+            }
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            logger.LogError(ex, "Yemeksepeti setup could not be marked connected. TenantId={TenantId}", vendor.TenantId);
+        }
+    }
+
+    private sealed record Vendor(Guid TenantId, Guid ConnectionId, Guid LinkId, YemeksepetiLinkStatus Status);
 }
 
 /// <summary>The answer to a Dispatch Order request.</summary>

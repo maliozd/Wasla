@@ -129,6 +129,32 @@ internal static class YemeksepetiDispatchMapper
     }
 
     /// <summary>
+    /// The identifiers of a dispatched order that operators may see for an unknown Remote ID (WAS-328): the middleware's
+    /// order id, the order code, the Yemeksepeti restaurant code and the test flag. Never the customer, the address or the
+    /// items. A body that is not a JSON object gives no identifier.
+    /// </summary>
+    public static YemeksepetiOrderIdentifiers ReadIdentifiers(byte[] body)
+    {
+        try
+        {
+            using var document = JsonDocument.Parse(body);
+            var root = document.RootElement;
+            if (root.ValueKind != JsonValueKind.Object)
+                return new YemeksepetiOrderIdentifiers(null, null, null, false);
+
+            var vendorCode = root.TryGetProperty("platformRestaurant", out var restaurant) && restaurant.ValueKind == JsonValueKind.Object
+                ? Text(restaurant, "id")
+                : null;
+            var isTest = root.TryGetProperty("test", out var test) && test.ValueKind == JsonValueKind.True;
+            return new YemeksepetiOrderIdentifiers(Text(root, "token"), Text(root, "code") ?? Text(root, "shortCode"), vendorCode, isTest);
+        }
+        catch (JsonException)
+        {
+            return new YemeksepetiOrderIdentifiers(null, null, null, false);
+        }
+    }
+
+    /// <summary>
     /// The delivery address of a vendor-delivery order. Own-delivery and pickup orders carry none (the platform's rider
     /// or the customer collects the order), so their address stays empty.
     /// </summary>

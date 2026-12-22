@@ -6590,4 +6590,5 @@
   <data name="Orders.List.OrderContents" xml:space="preserve"><value>Состав заказа</value></data>
   <data name="Orders.List.MoreItems" xml:space="preserve"><value>ещё {0}</value></data>
   <data name="Orders.List.NoItems" xml:space="preserve"><value>Нет позиций</value></data>
+  <data name="PlatformConnections.Yemeksepeti.ConnectsByLink" xml:space="preserve"><value>Yemeksepeti подключается по ссылке или коду вашего ресторана на Yemeksepeti; ключ API не нужен.</value></data>
 </root>
