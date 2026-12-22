@@ -48,6 +48,7 @@ public sealed class AdminRtlLayoutBrowserTests : IAsyncLifetime
     private Guid _correctablePriceId;
     private Guid _referencedPriceId;
     private Guid _pilotId;
+    private Guid _yemeksepetiSetupId;
 
     public async ValueTask InitializeAsync()
     {
@@ -64,6 +65,36 @@ public sealed class AdminRtlLayoutBrowserTests : IAsyncLifetime
             db.Cities.AddRange(PilotProvinceSeed.All(idOffset: 1000));
             await db.SaveChangesAsync(TestContext.Current.CancellationToken);
             _pilotId = await PilotRetentionTestData.AddPilotAsync(db, DateTime.UtcNow.AddDays(-3), ct: TestContext.Current.CancellationToken);
+
+            // A Yemeksepeti setup with a problem (the longest step text) and an order for an unknown Remote ID (WAS-328).
+            _yemeksepetiSetupId = Guid.NewGuid();
+            db.YemeksepetiRestaurantLinks.Add(new Wasla.Domain.Entities.Central.YemeksepetiRestaurantLink
+            {
+                Id = _yemeksepetiSetupId,
+                TenantId = tenant.Id,
+                RemoteId = "wasla-rtl-kebap",
+                RestaurantReference = "https://www.yemeksepeti.com/restaurant/ab12/rtl-kebap-with-a-rather-long-restaurant-name-in-its-link",
+                VendorCode = "ab12",
+                Status = Wasla.Domain.Enums.YemeksepetiLinkStatus.Problem,
+                Problem = Wasla.Domain.Enums.YemeksepetiLinkProblem.FirstOrderNotRouted,
+                RequestedAtUtc = DateTime.UtcNow.AddDays(-2),
+                SentAtUtc = DateTime.UtcNow.AddDays(-2),
+                MappedAtUtc = DateTime.UtcNow.AddDays(-1),
+                ProblemAtUtc = DateTime.UtcNow.AddHours(-1),
+                UpdatedAtUtc = DateTime.UtcNow
+            });
+            db.YemeksepetiUnroutedOrders.Add(new Wasla.Domain.Entities.Central.YemeksepetiUnroutedOrder
+            {
+                Id = Guid.NewGuid(),
+                RemoteId = "wasla-unknown-remote-id-of-some-length",
+                ExternalOrderId = "tok-rtl",
+                OrderCode = "c-2001",
+                VendorCode = "ab12",
+                FirstReceivedAtUtc = DateTime.UtcNow.AddMinutes(-10),
+                LastReceivedAtUtc = DateTime.UtcNow,
+                Attempts = 2
+            });
+            await db.SaveChangesAsync(TestContext.Current.CancellationToken);
         }
 
         _host = await AdminWebHost.StartAsync(_central, _tenants);
@@ -120,11 +151,15 @@ public sealed class AdminRtlLayoutBrowserTests : IAsyncLifetime
                          $"/admin/billing/plan-prices/{_referencedPriceId}/supersede",
                          $"/admin/contact-messages/{_pilotId}",
                          $"/admin/contact-messages/{_pilotId}/correct",
-                         "/admin/contact-messages/find"
+                         "/admin/contact-messages/find",
+                         "/admin/yemeksepeti",
+                         $"/admin/yemeksepeti/{_yemeksepetiSetupId}"
                      })
             {
                 var page = $"{path} at {width}px ({culture})";
                 var m = await LoadAsync(browser, path, ct);
+                if (path.StartsWith("/admin/yemeksepeti", StringComparison.Ordinal))
+                    await SaveScreenshotAsync(browser, $"admin{path.Replace('/', '-').Replace("-admin", string.Empty)}-{culture}-{width}", ct);
 
                 Assert.Equal(direction, m.GetProperty("dir").GetString());
                 Assert.Equal(width, m.GetProperty("innerWidth").GetInt32());
@@ -253,6 +288,17 @@ public sealed class AdminRtlLayoutBrowserTests : IAsyncLifetime
             foreach (var cookie in session.Cookies)
                 await started.SetCookieAsync(_host.BaseAddress, cookie.Name, cookie.Value, ct);
         });
+    }
+
+    /// <summary>Saves the viewport as a PNG when WASLA_TEST_SCREENSHOTS names a folder; otherwise does nothing.</summary>
+    private static async Task SaveScreenshotAsync(HeadlessChromium browser, string name, CancellationToken ct)
+    {
+        var folder = Environment.GetEnvironmentVariable("WASLA_TEST_SCREENSHOTS");
+        if (string.IsNullOrWhiteSpace(folder))
+            return;
+
+        Directory.CreateDirectory(folder);
+        await File.WriteAllBytesAsync(Path.Combine(folder, $"{name}.png"), await browser.CaptureScreenshotAsync(ct), ct);
     }
 
     /// <summary>Loads a page, waits for AdminLTE to create its live region, and returns the layout metrics.</summary>
