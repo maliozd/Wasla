@@ -446,7 +446,27 @@ public sealed class TrendyolGoFoodPlatformClient : IFoodPlatformClient
         {
             ProviderSupplierId = package.SupplierId,
             ProviderStoreId = package.StoreId,
-            ProviderCancellationReasonCode = package.CancellationReasonCode
+            ProviderCancellationReasonCode = package.CancellationReasonCode,
+            FulfillmentMode = FulfillmentMode(package)
+        };
+    }
+
+    /// <summary>
+    /// Who takes the package to the customer (WAS-318). An in-store pickup (<c>storePickupSelected</c> true) is the
+    /// customer's, whatever <c>deliveryType</c> says: Trendyol GO shows a pickup as <c>STORE</c>, even for a seller that
+    /// asked for <c>GO</c> (stage check of 2026-12-19, WAS-315). Otherwise <c>deliveryType</c> <c>GO</c> is the platform's
+    /// courier (Model 2) and <c>STORE</c> the restaurant's (Model 1). Any other value, or none, is unknown.
+    /// </summary>
+    private static ProviderFulfillmentMode? FulfillmentMode(TrendyolGoPackage package)
+    {
+        if (package.StorePickupSelected == true)
+            return ProviderFulfillmentMode.CustomerPickup;
+
+        return package.DeliveryType?.Trim().ToUpperInvariant() switch
+        {
+            "GO" => ProviderFulfillmentMode.PlatformCourier,
+            "STORE" => ProviderFulfillmentMode.RestaurantCourier,
+            _ => null
         };
     }
 
@@ -650,6 +670,14 @@ public sealed class TrendyolGoFoodPlatformClient : IFoodPlatformClient
         public List<TrendyolGoLine>? Lines { get; set; }
         public TrendyolGoPayment? Payment { get; set; }
         public string? CustomerNote { get; set; }
+
+        /// <summary><c>deliveryType</c>: <c>GO</c> (the platform's courier) or <c>STORE</c> (the restaurant's), WAS-318.</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public string? DeliveryType { get; set; }
+
+        /// <summary><c>storePickupSelected</c>: true for an in-store pickup ("Gel Al"), WAS-318.</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public bool? StorePickupSelected { get; set; }
 
         /// <summary>
         /// <c>cancelInfo.reasonCode</c>, the only part of that object read. The Meal packages documentation has the field

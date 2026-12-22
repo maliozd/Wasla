@@ -6276,4 +6276,14 @@
   <data name="Admin.Yemeksepeti.Done.Mapped" xml:space="preserve"><value>The restaurant is marked as mapped; the first order is awaited.</value></data>
   <data name="Admin.Yemeksepeti.Done.Problem" xml:space="preserve"><value>The problem is recorded; the restaurant sees it on its page too.</value></data>
   <data name="Admin.Yemeksepeti.NotAllowed" xml:space="preserve"><value>The setup changed in the meantime; see its current state on this page.</value></data>
+  <data name="Orders.Fulfillment.Pickup" xml:space="preserve"><value>Pickup</value></data>
+  <data name="Orders.Fulfillment.PickupHint" xml:space="preserve"><value>The customer collects the order at the restaurant</value></data>
+  <data name="Orders.MarkPickedUp" xml:space="preserve"><value>Picked up by customer</value></data>
+  <data name="Orders.MarkPickedUpConfirmTitle" xml:space="preserve"><value>Did the customer pick up this order?</value></data>
+  <data name="Orders.MarkPickedUpConfirmMessage" xml:space="preserve"><value>The order is completed, and the platform is told the customer picked it up.</value></data>
+  <data name="Orders.MarkPickedUpConfirmAction" xml:space="preserve"><value>Picked up</value></data>
+  <data name="Orders.MarkingPickedUp" xml:space="preserve"><value>Marking picked up…</value></data>
+  <data name="Orders.ProviderStepUnconfirmed" xml:space="preserve"><value>This step was sent to the platform, but its result could not be confirmed. Wasla will not send it again; check the order in the platform's panel.</value></data>
+  <data name="Orders.Details.PickupCode" xml:space="preserve"><value>Pickup code</value></data>
+  <data name="Orders.Details.PickupTime" xml:space="preserve"><value>Pickup time</value></data>
 </root>

@@ -198,18 +198,26 @@ internal static class MockOrders
         decimal serviceFee,
         decimal total,
         string? customerNote,
-        string rawPayload) =>
-        new(
+        string rawPayload)
+    {
+        var fulfillmentMode = FulfillmentModeFor(externalOrderId);
+        var orderCode = CreateOrderCode(platform, rng);
+        // A new mock order was placed moments before this poll, as a live provider order is; the order time drives
+        // Orders, Dashboard and Live Screen since WAS-125. A reused id is an update and sends no creation time, like a
+        // provider that omits it: the stored one is kept, so a mock update never moves an order in time.
+        DateTime? orderedAtUtc = isExisting ? null : DateTime.UtcNow.AddSeconds(-rng.Next(0, 120));
+        var customerName = CreateCustomerName(rng);
+        var phone = CreatePhone(rng);
+        // Drawn for every order, so the random sequence (and every seeded test) stays the same; a pickup has no address.
+        var address = CreateAddress(rng);
+        return new ExternalOrderDto(
             Platform: platform,
             ExternalOrderId: externalOrderId,
-            ExternalOrderCode: CreateOrderCode(platform, rng),
-            // A new mock order was placed moments before this poll, as a live provider order is; the order time drives
-            // Orders, Dashboard and Live Screen since WAS-125. A reused id is an update and sends no creation time, like a
-            // provider that omits it: the stored one is kept, so a mock update never moves an order in time.
-            OrderedAtUtc: isExisting ? null : DateTime.UtcNow.AddSeconds(-rng.Next(0, 120)),
-            CustomerName: CreateCustomerName(rng),
-            CustomerPhone: CreatePhone(rng),
-            CustomerAddress: CreateAddress(rng),
+            ExternalOrderCode: orderCode,
+            OrderedAtUtc: orderedAtUtc,
+            CustomerName: customerName,
+            CustomerPhone: phone,
+            CustomerAddress: fulfillmentMode == ProviderFulfillmentMode.CustomerPickup ? string.Empty : address,
             Subtotal: subtotal,
             DeliveryFee: deliveryFee,
             ServiceFee: serviceFee,
@@ -219,7 +227,30 @@ internal static class MockOrders
             ExternalStatus: externalStatus,
             RawPayloadJson: rawPayload,
             Items: items,
-            CustomerNote: customerNote);
+            CustomerNote: customerNote)
+        {
+            FulfillmentMode = fulfillmentMode
+        };
+    }
+
+    /// <summary>
+    /// The mock's fulfillment mode for an order id (WAS-318): the same for every fetch of the same id, so a mock update
+    /// never changes who delivers an order. About 15 in 100 are pickups ("Gel Al"), 10 in 100 go with the restaurant's
+    /// courier, and the rest with the platform's. Derived from the id, not the shared random source, so seeded tests
+    /// draw the same values as before.
+    /// </summary>
+    internal static ProviderFulfillmentMode FulfillmentModeFor(string externalOrderId)
+    {
+        var hash = 0u;
+        foreach (var ch in externalOrderId)
+            hash = unchecked(hash * 31 + ch);
+        return (hash % 20) switch
+        {
+            < 3 => ProviderFulfillmentMode.CustomerPickup,
+            < 5 => ProviderFulfillmentMode.RestaurantCourier,
+            _ => ProviderFulfillmentMode.PlatformCourier
+        };
+    }
 
     internal static string CreateCustomerName(Random rng) =>
         CustomerNames[rng.Next(CustomerNames.Length)];
