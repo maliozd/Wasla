@@ -199,6 +199,11 @@ public sealed class PlatformConnectionsController : BaseController
             {
                 ModelState.AddModelError(nameof(CreatePlatformConnectionViewModel.Platform), _localizer["PlatformConnections.DuplicateError"].Value);
             }
+            else if (string.Equals(result.ErrorCode, "Validation", StringComparison.Ordinal) && result.ErrorMessage is not null)
+            {
+                // A resource key from the service (WAS-328: Yemeksepeti connects by its link or code, not by this form).
+                ModelState.AddModelError(nameof(CreatePlatformConnectionViewModel.Platform), _localizer[result.ErrorMessage].Value);
+            }
             else
             {
                 ModelState.AddModelError(string.Empty, result.ErrorMessage ?? _localizer["PlatformConnections.CreateFailed"].Value);

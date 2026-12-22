@@ -199,13 +199,13 @@ No operation takes an Orders persistence entity (WAS-231). The inputs are in `sr
 
 - `ProviderConnectionContext`: the connection's id, platform, `StoreId`, `SupplierId`, `ExecutorEmail` and `IsActive`, and `Credentials`, an `IProviderCredentialSource`. It holds no credential and no stored (encrypted) form of one. Its text form names only the connection id and platform.
 - `ProviderOrderReference` (reject, and Yemeksepeti accept and handover): the provider's order id and the provider payload stored for the order at its last sync. Its text form names only the order id. `AcceptOrderAsync` and `MarkDeliveredAsync` have an overload that takes it; its default calls the id-only call, and only Yemeksepeti overrides it.
-- `IProviderCredentialSource.GetCredentialsAsync` returns `ProviderCredentials`: the API key and secret (for Yemeksepeti, the Delivery Hero plugin username and password), resolved again on every call. Its text form shows neither value.
+- `IProviderCredentialSource.GetCredentialsAsync` returns `ProviderCredentials`: the API key and secret (for Yemeksepeti, Wasla's Delivery Hero plugin username and password), resolved again on every call. Its text form shows neither value.
 
-Orders builds the context with `PlatformConnectionProviderContext.ToProviderContext` (`src/Wasla.Infrastructure/Platform/`) from the connection an operation loaded: once per connection in a sync pass, and once per order action. The source decrypts the stored credentials captured at that point through `ISecretManager`, on every call, keeps nothing it decrypted and never reads the database. A credential edit saved while an operation runs is therefore used from the next operation that loads the connection. When the clients resolve credentials:
+Orders builds the context with `PlatformConnectionProviderContext.ToProviderContext` (`src/Wasla.Infrastructure/Platform/`) from the connection an operation loaded: once per connection in a sync pass, and once per order action. The source decrypts the stored credentials captured at that point through `ISecretManager`, on every call, keeps nothing it decrypted and never reads the database. A credential edit saved while an operation runs is therefore used from the next operation that loads the connection. A Yemeksepeti connection is the exception (WAS-328): its source is Wasla's plugin username and password from the server's configuration (`YemeksepetiPluginCredentialSource`, `Platform:Yemeksepeti:PluginUsername` and `PluginPassword`), and its stored columns are never read. When the clients resolve credentials:
 
 - Trendyol GO: for every request, each page of a fetch and each action, after the API routing check (`ITrendyolGoApiRouter`, below).
 - Yemeksepeti: once per accept, reject or handover, after the order type and callback address checks and before the token cache lookup. The client computes the token cache key from the resolved pair. A fetch resolves nothing: orders are pushed.
-- Mock clients: once per completed fetch, discarded. Never for actions.
+- Mock clients: once per completed fetch, discarded. Never for actions. For a Yemeksepeti connection that is the server's plugin credentials, so nothing stored is decrypted.
 
 `ProviderCredentialResolutionTests` and `ProviderConnectionContextTests` cover these rules against loopback fakes; they prove nothing about a real provider.
 
@@ -371,7 +371,7 @@ Implications:
 | Platform | Typical mapping |
 |----------|-----------------|
 | Trendyol GO | `SupplierId` or fallback `StoreId` → supplier id; encrypted API key/secret for Basic auth; optional `StoreId` query filter |
-| Yemeksepeti | `StoreId` → the Remote ID Wasla gave Delivery Hero for the restaurant (the receiver's routing check); encrypted API key/secret → the Delivery Hero plugin username/password. `SupplierId` is not used |
+| Yemeksepeti | `StoreId` → the Remote ID Wasla generated for the restaurant (the receiver's routing check). No credential is stored: the Delivery Hero plugin username and password are Wasla's, in the server's secrets (WAS-328). `SupplierId` is not used. The connection is created by the restaurant's link or code, never by the generic form ([yemeksepeti-direct.md](yemeksepeti-direct.md#connecting-a-restaurant-was-328)) |
 
 `SupplierId` holds at most 64 characters, the length of its column (`CreatePlatformConnectionCommandValidator.MaxSupplierIdLength`). The limit applies to the value as stored: trimmed, with a blank value stored as null. Create, from Web and Api, checks it through the create validator. An edit checks it in `PlatformConnectionService.UpdateAsync` before any field is written, so a refused edit leaves the row unchanged. Both refusals use `Validation.SupplierIdMaxLength`, and the Web create and edit forms limit the input to the same length.
 
@@ -379,7 +379,7 @@ Never log decrypted secrets.
 
 ### Credentials in the tenant Web forms
 
-Source: `PlatformConnectionsController` (Web), `PlatformConnectionService.UpdateAsync`, the `Create` and `Edit` views and `platform-connection-form.js` (WAS-131). Every platform uses the same two credentials, API key and API secret; `SupplierId` is configuration, not a secret.
+Source: `PlatformConnectionsController` (Web), `PlatformConnectionService.UpdateAsync`, the `Create` and `Edit` views and `platform-connection-form.js` (WAS-131). Trendyol GO uses the two credentials, API key and API secret; `SupplierId` is configuration, not a secret. Yemeksepeti has no credential field: `PlatformConnectionService` refuses to create or edit a Yemeksepeti connection (`PlatformConnections.Yemeksepeti.ConnectsByLink`, WAS-328).
 
 The forms do not ask for the Trendyol GO executor e-mail (`x-executor-user`, owner decision of 2026-12-20). Wasla names its own address, `integration@wasla.tr` (`PlatformConnectionService.TrendyolGoExecutorEmail`), and `PlatformConnectionService` stores it in `ExecutorEmail` whenever a Trendyol GO connection is created or edited, from Web and Api alike; other platforms store none. The provider clients still read the stored value, so a connection saved before this rule keeps the address it was given until it is saved again. Whether Trendyol GO requires the executor to be a registered panel user is not verified.
 
@@ -397,7 +397,7 @@ Source: `YemeksepetiFoodPlatformClient` (WAS-88; since WAS-306 the token comes f
 
 - The `PlatformConnection` id.
 - The token endpoint (`Platform:Yemeksepeti:BaseUrl` and `TokenPath`).
-- The decrypted plugin username **and** password.
+- The plugin username **and** password (since WAS-328 Wasla's own, from the server's configuration, the same for every connection).
 
 The cache key is an HMAC-SHA256 of those fields under a random key generated per client instance. It contains no credential text and means nothing outside the process. Consequences:
 
@@ -427,7 +427,7 @@ Sections (not tenant secrets):
 | Section | Purpose |
 |---------|---------|
 | `Platform:TrendyolGo` | `BaseUrl`, timeouts, agent name (`AgentName`, default `Wasla`) |
-| `Platform:Yemeksepeti` | `BaseUrl` (the Delivery Hero middleware), `CallbackBaseUrl` (the accept and reject host, when it is another one), `TokenPath` (`/v2/login`), timeouts |
+| `Platform:Yemeksepeti` | `BaseUrl` (the Delivery Hero middleware), `CallbackBaseUrl` (the accept and reject host, when it is another one), `TokenPath` (`/v2/login`), timeouts, and `PluginUsername` and `PluginPassword` (Wasla's plugin credentials, secrets: `secrets.env` in production, WAS-328) |
 
 Per-tenant API keys live encrypted in TenantDb after UI setup.
 

@@ -2,6 +2,8 @@ using Wasla.Application.Abstractions.Platform;
 using Wasla.Integrations.Platform;
 using Wasla.Application.Abstractions.Security;
 using Wasla.Domain.Entities.TenantDb;
+using Wasla.Domain.Enums;
+using Wasla.Infrastructure.Platform.Yemeksepeti;
 
 namespace Wasla.Infrastructure.Platform;
 
@@ -10,13 +12,28 @@ namespace Wasla.Infrastructure.Platform;
 /// connection's values and its stored, encrypted credentials as they were loaded, so an edit saved while the operation
 /// runs is used only by the next operation that loads the connection. The credentials are decrypted when a client asks
 /// for them, on every ask, and never cached; the database is not read again.
+/// <para>
+/// A Yemeksepeti connection's credentials are Wasla's plugin credentials from the server's configuration (WAS-328,
+/// <c>YemeksepetiPluginCredentialSource</c>), never its stored columns: without that source they resolve as empty, and a
+/// real call fails before any request.
+/// </para>
 /// </summary>
 internal static class PlatformConnectionProviderContext
 {
-    internal static ProviderConnectionContext ToProviderContext(this PlatformConnection connection, ISecretManager secretManager)
+    internal static ProviderConnectionContext ToProviderContext(
+        this PlatformConnection connection,
+        ISecretManager secretManager,
+        IProviderCredentialSource? yemeksepetiPlugin = null)
     {
         ArgumentNullException.ThrowIfNull(connection);
         ArgumentNullException.ThrowIfNull(secretManager);
+        IProviderCredentialSource credentials = connection.Platform == FoodPlatform.Yemeksepeti
+            ? yemeksepetiPlugin ?? YemeksepetiPluginCredentialSource.NotConfigured
+            : new StoredCredentialSource(
+                secretManager,
+                connection.EncryptedApiKey,
+                connection.EncryptedApiSecret,
+                connection.EncryptionKeyVersion);
         return new ProviderConnectionContext(
             connection.Id,
             connection.Platform.ToProviderPlatform(),
@@ -24,11 +41,7 @@ internal static class PlatformConnectionProviderContext
             connection.SupplierId,
             connection.ExecutorEmail,
             connection.IsActive,
-            new StoredCredentialSource(
-                secretManager,
-                connection.EncryptedApiKey,
-                connection.EncryptedApiSecret,
-                connection.EncryptionKeyVersion));
+            credentials);
     }
 
     /// <summary>

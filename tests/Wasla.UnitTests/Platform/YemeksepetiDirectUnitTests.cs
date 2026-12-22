@@ -165,7 +165,7 @@ public sealed class YemeksepetiDirectUnitTests
     // ── Receiver settings ──────────────────────────────────────────────────────
 
     [Fact]
-    public void Options_Off_NeedNothing_On_NeedASecretAndUniqueRoutedVendors()
+    public void Options_Off_NeedNothing_On_NeedASecret_AndNoRestaurantList()
     {
         Assert.Empty(new YemeksepetiDirectOptions().Validate());
 
@@ -173,22 +173,14 @@ public sealed class YemeksepetiDirectUnitTests
         {
             Enabled = true,
             PluginSecret = "short",
-            MaxBodyBytes = 2 * 1024 * 1024,
-            Vendors =
-            [
-                new YemeksepetiDirectVendor { RemoteId = "wasla-test-hb-54", TenantId = Guid.NewGuid() },
-                new YemeksepetiDirectVendor { RemoteId = "wasla-test-hb-54", TenantId = Guid.NewGuid() },
-                new YemeksepetiDirectVendor { RemoteId = " padded ", TenantId = Guid.Empty }
-            ]
+            MaxBodyBytes = 2 * 1024 * 1024
         }.Validate();
 
         Assert.Contains(failures, f => f.Contains("PluginSecret", StringComparison.Ordinal));
         Assert.Contains(failures, f => f.Contains("MaxBodyBytes", StringComparison.Ordinal));
-        Assert.Contains(failures, f => f.Contains("Vendors:1:RemoteId is listed twice", StringComparison.Ordinal));
-        Assert.Contains(failures, f => f.Contains("Vendors:2:RemoteId", StringComparison.Ordinal));
-        Assert.Contains(failures, f => f.Contains("Vendors:2:TenantId", StringComparison.Ordinal));
         Assert.DoesNotContain(failures, f => f.Contains("short", StringComparison.Ordinal));
-        Assert.NotEmpty(new YemeksepetiDirectOptions { Enabled = true, PluginSecret = Secret }.Validate());
+        // WAS-328: which tenant serves a Remote ID is each restaurant's setup in CentralDb, not a configured list.
+        Assert.Empty(new YemeksepetiDirectOptions { Enabled = true, PluginSecret = Secret }.Validate());
     }
 
     // ── Middleware client ───────────────────────────────────────────────────────

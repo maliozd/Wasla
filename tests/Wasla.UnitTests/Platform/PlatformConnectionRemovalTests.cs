@@ -117,7 +117,8 @@ public sealed class PlatformConnectionRemovalTests : IDisposable
     {
         var service = Connections();
         var removed = (await service.CreateAsync(_tenant, Command(FoodPlatform.TrendyolYemek, "TY-STORE-1"), Ct)).Id!.Value;
-        var other = (await service.CreateAsync(_tenant, Command(FoodPlatform.Yemeksepeti, "YS-STORE-1"), Ct)).Id!.Value;
+        // Yemeksepeti connects by its link or code (WAS-328), so its row is written directly here.
+        var other = await AddConnectionAsync(_tenant, FoodPlatform.Yemeksepeti, "YS-STORE-1");
         var foreign = (await service.CreateAsync(_otherTenant, Command(FoodPlatform.TrendyolYemek, "TY-OTHER"), Ct)).Id!.Value;
 
         Assert.True(await service.RemoveAsync(_tenant, removed, Ct));

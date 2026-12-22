@@ -6152,6 +6152,7 @@
   <data name="Orders.List.OrderContents" xml:space="preserve"><value>Order contents</value></data>
   <data name="Orders.List.MoreItems" xml:space="preserve"><value>+{0} more</value></data>
   <data name="Orders.List.NoItems" xml:space="preserve"><value>No items</value></data>
+  <data name="PlatformConnections.Yemeksepeti.ConnectsByLink" xml:space="preserve"><value>Yemeksepeti is connected with your restaurant's Yemeksepeti link or code; no API key is needed.</value></data>
   <data name="Orders.Fulfillment.Pickup" xml:space="preserve"><value>Pickup</value></data>
   <data name="Orders.Fulfillment.PickupHint" xml:space="preserve"><value>The customer collects the order at the restaurant</value></data>
   <data name="Orders.MarkPickedUp" xml:space="preserve"><value>Picked up by customer</value></data>
