@@ -1,0 +1,16 @@
+@model Wasla.Web.Models.Ui.OrderFulfillmentBadgeModel
+@using Microsoft.Extensions.Localization
+@using Wasla.Domain.Enums
+@inject IStringLocalizer<Wasla.Web.SharedResource> L
+
+@* WAS-318: a customer pickup ("Gel Al") is marked on every order surface. Platform-courier and restaurant-courier orders
+   and an unknown mode show nothing, as every order did before. The Live Screen draws the same marker in
+   orders-live-store.js (createFulfillmentBadge). *@
+@if (Model.Mode == OrderFulfillmentMode.CustomerPickup)
+{
+    <span class="wasla-fulfillment-badge wasla-fulfillment-badge--pickup" data-fulfillment-badge="CustomerPickup" title="@L["Orders.Fulfillment.PickupHint"]">
+        <i class="bi bi-bag-check" aria-hidden="true"></i>
+        <span class="wasla-fulfillment-badge__text">@L["Orders.Fulfillment.Pickup"]</span>
+        <span class="visually-hidden">: @L["Orders.Fulfillment.PickupHint"]</span>
+    </span>
+}

@@ -45,6 +45,7 @@ public class OrderConfiguration : IEntityTypeConfiguration<Order>
         builder.Property(o => o.CustomerPhone).HasMaxLength(50);
         builder.Property(o => o.CustomerAddress).HasMaxLength(1000);
         builder.Property(o => o.CustomerNote).HasMaxLength(2000);
+        builder.Property(o => o.PickupCode).HasMaxLength(64);
         builder.Property(o => o.ChangeVersion).IsRequired();
 
         // Stored so the Orders list, Dashboard and Live Screen can sort, filter and count by it through an index.

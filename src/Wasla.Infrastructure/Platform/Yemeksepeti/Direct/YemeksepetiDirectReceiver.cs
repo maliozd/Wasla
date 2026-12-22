@@ -109,8 +109,9 @@ public sealed class YemeksepetiDirectReceiver(
 
     /// <summary>
     /// The middleware's notice about an order Wasla acknowledged. <c>ORDER_CANCELLED</c> cancels it (unless it is already
-    /// final) and <c>ORDER_PICKED_UP</c> moves it on to "on the way"; neither moves an order back. Other statuses are
-    /// acknowledged and change nothing.
+    /// final). <c>ORDER_PICKED_UP</c> means the order left the restaurant: a customer pickup is then complete (Delivered,
+    /// WAS-320), any other order is on the way. Neither moves an order back from a later or final status. Other statuses
+    /// are acknowledged and change nothing.
     /// </summary>
     public async Task<YemeksepetiStatusResult> UpdateStatusAsync(string remoteId, string remoteOrderId, byte[] body, CancellationToken ct)
     {
@@ -136,21 +137,25 @@ public sealed class YemeksepetiDirectReceiver(
         if (string.IsNullOrWhiteSpace(status))
             return YemeksepetiStatusResult.Malformed;
 
-        string? externalOrderId;
+        StoredOrder? stored;
         await using (var db = await tenants.CreateAsync(vendor.TenantId, ct))
         {
-            externalOrderId = await db.Orders.AsNoTracking()
+            stored = await db.Orders.AsNoTracking()
                 .Where(o => o.Id == orderId && o.Platform == FoodPlatform.Yemeksepeti && o.StoreId == remoteId)
-                .Select(o => o.ExternalOrderId)
+                .Select(o => new StoredOrder(o.ExternalOrderId, o.FulfillmentMode))
                 .SingleOrDefaultAsync(ct);
         }
 
-        if (externalOrderId is null)
+        if (stored is null)
             return YemeksepetiStatusResult.NotFound;
 
+        var externalOrderId = stored.ExternalOrderId;
         var observation = status switch
         {
             "ORDER_CANCELLED" => new OrderStatusObservation(FoodPlatform.Yemeksepeti, externalOrderId, OrderStatus.Cancelled, "CANCELLED"),
+            // A customer pickup is complete once the customer has it; no courier carries it on.
+            "ORDER_PICKED_UP" when stored.FulfillmentMode == OrderFulfillmentMode.CustomerPickup =>
+                new OrderStatusObservation(FoodPlatform.Yemeksepeti, externalOrderId, OrderStatus.Delivered, "DELIVERED"),
             "ORDER_PICKED_UP" => new OrderStatusObservation(FoodPlatform.Yemeksepeti, externalOrderId, OrderStatus.OnTheWay, "DISPATCHED"),
             _ => null
         };
@@ -245,6 +250,8 @@ public sealed class YemeksepetiDirectReceiver(
     }
 
     private sealed record Vendor(Guid TenantId, Guid ConnectionId, Guid LinkId, YemeksepetiLinkStatus Status);
+
+    private sealed record StoredOrder(string ExternalOrderId, OrderFulfillmentMode? FulfillmentMode);
 }
 
 /// <summary>The answer to a Dispatch Order request.</summary>
