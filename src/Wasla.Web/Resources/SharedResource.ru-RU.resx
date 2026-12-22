@@ -2104,9 +2104,6 @@
   <data name="PlatformConnections.SupplierId" xml:space="preserve">
     <value>Номер контрагента</value>
   </data>
-  <data name="PlatformConnections.ExecutorEmail" xml:space="preserve">
-    <value>Эл. почта исполнителя</value>
-  </data>
   <data name="PlatformConnections.SyncIntervalSeconds" xml:space="preserve">
     <value>Интервал синхронизации (сек)</value>
   </data>
@@ -2122,17 +2119,8 @@
   <data name="Validation.SupplierIdMaxLength" xml:space="preserve">
     <value>Номер контрагента может содержать не более 64 символов.</value>
   </data>
-  <data name="Validation.ExecutorEmailMaxLength" xml:space="preserve">
-    <value>Эл. почта исполнителя может содержать не более 200 символов.</value>
-  </data>
-  <data name="Validation.ExecutorEmailInvalid" xml:space="preserve">
-    <value>Введите действительный адрес электронной почты.</value>
-  </data>
   <data name="PlatformConnections.SupplierIdHelp" xml:space="preserve">
     <value>Номер контрагента (Cari numarası) в панели Trendyol Go by Uber Eats. Используется для чтения списка филиалов.</value>
-  </data>
-  <data name="PlatformConnections.ExecutorEmailHelp" xml:space="preserve">
-    <value>Trendyol Go by Uber Eats записывает этот адрес как исполнителя каждого действия, которое отправляет Wasla.</value>
   </data>
   <data name="PrintBridge.Title" xml:space="preserve">
     <value>Wasla Print Bridge</value>
@@ -3992,7 +3980,7 @@
   <data name="Help.Trendyol.Intro" xml:space="preserve"><value>Прежде чем начать, получите ID магазина и данные API (ключ и секрет) в панели продавца Trendyol Go by Uber Eats.</value></data>
   <data name="Help.Trendyol.Step1" xml:space="preserve"><value>На странице подключений к платформам нажмите «{0}» в строке Trendyol Go by Uber Eats.</value></data>
   <data name="Help.Trendyol.Step2" xml:space="preserve"><value>Введите идентификатор магазина, ключ API и секрет API. Если номер контрагента не указан, используется идентификатор магазина.</value></data>
-  <data name="Help.Trendyol.Step3" xml:space="preserve"><value>Укажите адрес в поле «Эл. почта исполнителя»: Trendyol Go by Uber Eats записывает его для каждого действия. Оставьте подключение активным и сохраните.</value></data>
+  <data name="Help.Trendyol.Step3" xml:space="preserve"><value>Оставьте подключение активным и сохраните.</value></data>
   <data name="Help.Yemeksepeti.Title" xml:space="preserve"><value>Подключение Yemeksepeti</value></data>
   <data name="Help.Yemeksepeti.Intro" xml:space="preserve"><value>Прежде чем начать, получите данные партнёрской интеграции Yemeksepeti: ID сети, ID филиала, client ID и client secret.</value></data>
   <data name="Help.Yemeksepeti.Step1" xml:space="preserve"><value>На странице подключений к платформам нажмите «{0}» в строке Yemeksepeti.</value></data>

@@ -86,7 +86,6 @@ public sealed class PlatformConnectionsController : BaseController
             Platform = c.Platform,
             StoreId = c.StoreId,
             SupplierId = c.SupplierId,
-            ExecutorEmail = c.ExecutorEmail,
             IsActive = c.IsActive,
             ApiKey = string.Empty,
             ApiSecret = string.Empty,
@@ -114,7 +113,6 @@ public sealed class PlatformConnectionsController : BaseController
             IsActive: model.IsActive,
             SyncIntervalSeconds: null,
             SupplierId: model.SupplierId,
-            ExecutorEmail: model.ExecutorEmail,
             ApiKey: string.IsNullOrWhiteSpace(model.ApiKey) ? null : model.ApiKey,
             ApiSecret: string.IsNullOrWhiteSpace(model.ApiSecret) ? null : model.ApiSecret);
 
@@ -184,8 +182,7 @@ public sealed class PlatformConnectionsController : BaseController
             model.ApiKey,
             model.ApiSecret,
             model.IsActive,
-            model.SupplierId,
-            model.ExecutorEmail);
+            model.SupplierId);
 
         var validation = await _createValidator.ValidateAsync(cmd, ct);
         if (!validation.IsValid)

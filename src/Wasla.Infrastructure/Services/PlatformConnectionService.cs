@@ -12,6 +12,16 @@ namespace Wasla.Infrastructure.Services;
 
 public sealed class PlatformConnectionService : IPlatformConnectionService
 {
+    /// <summary>
+    /// The address Wasla names as the executor (<c>x-executor-user</c>) on every Trendyol GO call. It is Wasla's, not the
+    /// restaurant's: the restaurant is not asked for it. Saving a Trendyol GO connection, on create and on every edit,
+    /// stores this address; other platforms store none.
+    /// </summary>
+    public const string TrendyolGoExecutorEmail = "integration@wasla.tr";
+
+    private static string? ExecutorEmailFor(FoodPlatform platform) =>
+        platform == FoodPlatform.TrendyolYemek ? TrendyolGoExecutorEmail : null;
+
     private readonly ITenantDbContextFactory _dbFactory;
     private readonly ISecretManager _secret;
     private readonly IValidator<CreatePlatformConnectionCommand> _validator;
@@ -85,7 +95,6 @@ public sealed class PlatformConnectionService : IPlatformConnectionService
                 p.IsActive,
                 p.SyncIntervalSeconds,
                 p.SupplierId,
-                p.ExecutorEmail,
                 p.EncryptedApiKey != "",
                 p.EncryptedApiSecret != ""))
             .FirstOrDefaultAsync(ct);
@@ -136,7 +145,7 @@ public sealed class PlatformConnectionService : IPlatformConnectionService
             Platform = command.Platform,
             StoreId = storeId,
             SupplierId = string.IsNullOrWhiteSpace(command.SupplierId) ? null : command.SupplierId.Trim(),
-            ExecutorEmail = string.IsNullOrWhiteSpace(command.ExecutorEmail) ? null : command.ExecutorEmail.Trim(),
+            ExecutorEmail = ExecutorEmailFor(command.Platform),
             EncryptedApiKey = encKey,
             EncryptedApiSecret = encSecret,
             EncryptionKeyVersion = keyVer,
@@ -240,8 +249,7 @@ public sealed class PlatformConnectionService : IPlatformConnectionService
         if (command.SupplierId is not null)
             entity.SupplierId = string.IsNullOrWhiteSpace(command.SupplierId) ? null : command.SupplierId.Trim();
 
-        if (command.ExecutorEmail is not null)
-            entity.ExecutorEmail = string.IsNullOrWhiteSpace(command.ExecutorEmail) ? null : command.ExecutorEmail.Trim();
+        entity.ExecutorEmail = ExecutorEmailFor(entity.Platform);
 
         entity.UpdatedAt = DateTime.UtcNow;
 
