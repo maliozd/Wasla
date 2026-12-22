@@ -620,6 +620,7 @@ internal static class CliCommandTree
             resetAllTenantDbs,
             seedTenantAdmin,
             updateTenantProfile,
+            adoptYemeksepeti,
             listTenants,
             encrypt,
             createUser,
