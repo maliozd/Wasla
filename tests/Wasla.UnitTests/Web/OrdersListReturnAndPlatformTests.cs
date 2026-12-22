@@ -274,8 +274,8 @@ public sealed partial class OrdersListReturnAndPlatformTests
 
     /// <summary>
     /// WAS-320: a ready Yemeksepeti pickup offers "Picked up by customer" on the Orders list and in its details, which
-    /// show the pickup code and time the platform sent. A ready Trendyol GO pickup (its completion is WAS-315) and a ready
-    /// courier order offer nothing, as before.
+    /// show the pickup code and time the platform sent. WAS-315: a ready Trendyol GO pickup offers it too. A ready courier
+    /// order offers nothing, as before.
     /// </summary>
     [Fact]
     public async Task AReadyYemeksepetiPickup_OffersPickedUp_AndItsDetailsShowTheCodeAndTime()
@@ -309,7 +309,8 @@ public sealed partial class OrdersListReturnAndPlatformTests
             var rows = Element(await PageAsync(client, host, $"/orders?startDate={start}&endDate={end}", ct), "<tbody>", "</tbody>");
             Assert.Contains(button, Row(rows, "YS-92001"), StringComparison.Ordinal);
             Assert.Contains(resources["Orders.MarkPickedUp"], Row(rows, "YS-92001"), StringComparison.Ordinal);
-            Assert.DoesNotContain(button, Row(rows, "TY-92002"), StringComparison.Ordinal);
+            // WAS-315: a ready Trendyol GO pickup is completed by the restaurant too.
+            Assert.Contains(button, Row(rows, "TY-92002"), StringComparison.Ordinal);
             Assert.DoesNotContain(button, Row(rows, "YS-92003"), StringComparison.Ordinal);
 
             var panel = await PageAsync(client, host, $"/orders/{pickupId:D}/detail-panel", ct);

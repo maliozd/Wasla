@@ -738,12 +738,12 @@ public sealed class OrderSyncUnchangedShortCircuitTests : IDisposable
     }
 
     /// <summary>
-    /// WAS-318: the delivery policy decides per order, but no platform's pickup completion call exists in Wasla yet, so a
-    /// pickup order keeps today's behavior: Mark ready is the restaurant's last step, and neither courier command reaches
-    /// the provider or changes the order.
+    /// WAS-315: a Trendyol GO pickup ("Gel Al") is completed by the restaurant straight from Ready with the existing
+    /// <c>manual-delivered</c> call, without OnTheWay (the stage check of 2026-12-19). The courier handover is still
+    /// refused, and a second completion finds the order Delivered and calls nothing.
     /// </summary>
     [Fact]
-    public async Task APickupOrder_WithoutItsPlatformsCompletionCall_KeepsTheCourierStepsWithThePlatform()
+    public async Task ATrendyolGoPickup_IsCompletedFromReady_WithOneManualDeliveredCall()
     {
         var sync = await CreateSyncAsync();
         var order = Sample(externalStatus: "Invoiced") with { FulfillmentMode = ProviderFulfillmentMode.CustomerPickup };
@@ -752,18 +752,65 @@ public sealed class OrderSyncUnchangedShortCircuitTests : IDisposable
         Assert.Equal(OrderStatus.ReadyForPickup, ready.InternalStatus);
         var actions = new OrderActionService(_db, [_client], new PassthroughSecrets(), NullTenantChangeNotifier.Instance, NullLogger<OrderActionService>.Instance);
 
-        var completed = await actions.MarkDeliveredAsync(_tenantId, ready.Id, CancellationToken);
         var handedOver = await actions.MarkOnTheWayAsync(_tenantId, ready.Id, CancellationToken);
+        var completed = await actions.MarkDeliveredAsync(_tenantId, ready.Id, CancellationToken);
+        var again = await actions.MarkDeliveredAsync(_tenantId, ready.Id, CancellationToken);
 
-        Assert.False(completed.Succeeded);
-        Assert.Equal("Orders.InvalidStatusForAction", completed.MessageKey);
-        Assert.False(handedOver.Succeeded);
         Assert.Equal(OrderDeliveryPolicy.UserPickupNotAllowedKey, handedOver.MessageKey);
-        Assert.Equal(0, _client.MarkDeliveredCalls);
+        Assert.True(completed.Succeeded, completed.MessageKey);
+        Assert.Equal("Orders.InvalidStatusForAction", again.MessageKey);
+        Assert.Equal(1, _client.MarkDeliveredCalls);
         Assert.Equal(0, _client.MarkShippedCalls);
         var after = await ReadAsync(order.ExternalOrderId);
-        Assert.Equal(OrderStatus.ReadyForPickup, after.InternalStatus);
-        Assert.Equal(ready.UpdatedAt, after.UpdatedAt);
+        Assert.Equal(OrderStatus.Delivered, after.InternalStatus);
+        Assert.NotNull(after.DeliveredAt);
+    }
+
+    /// <summary>
+    /// WAS-315: a <c>manual-delivered</c> call whose answer is lost is never made again; the next poll that reports the
+    /// package Delivered settles the order.
+    /// </summary>
+    [Fact]
+    public async Task ATrendyolGoPickupCompletionWithALostAnswer_IsNeverSentAgain_AndPollingSettlesIt()
+    {
+        var sync = await CreateSyncAsync();
+        var order = Sample(externalStatus: "Invoiced") with { FulfillmentMode = ProviderFulfillmentMode.CustomerPickup };
+        await SyncAsync(sync, order);
+        var ready = await ReadAsync(order.ExternalOrderId);
+        var actions = new OrderActionService(_db, [_client], new PassthroughSecrets(), NullTenantChangeNotifier.Instance, NullLogger<OrderActionService>.Instance);
+        _client.DeliveredFailure = new HttpRequestException("Synthetic timeout after the request was sent.");
+
+        var first = await actions.MarkDeliveredAsync(_tenantId, ready.Id, CancellationToken);
+        _client.DeliveredFailure = null;
+        var retry = await actions.MarkDeliveredAsync(_tenantId, ready.Id, CancellationToken);
+
+        Assert.Equal("Orders.ProviderStepUnconfirmed", first.MessageKey);
+        Assert.Equal("Orders.ProviderStepUnconfirmed", retry.MessageKey);
+        Assert.Equal(1, _client.MarkDeliveredCalls);
+        Assert.Equal(OrderStatus.ReadyForPickup, (await ReadAsync(order.ExternalOrderId)).InternalStatus);
+
+        Assert.Equal(1, (await SyncAsync(sync, order with { ExternalStatus = "Delivered" })).UpdatedCount);
+        Assert.Equal(OrderStatus.Delivered, (await ReadAsync(order.ExternalOrderId)).InternalStatus);
+        Assert.Equal(1, _client.MarkDeliveredCalls);
+    }
+
+    /// <summary>A Trendyol GO courier order (Model 1 or 2) is never completed by the restaurant's Delivered command.</summary>
+    [Theory]
+    [InlineData(ProviderFulfillmentMode.PlatformCourier)]
+    [InlineData(ProviderFulfillmentMode.RestaurantCourier)]
+    public async Task ATrendyolGoCourierOrder_IsNotCompletedByTheRestaurant(ProviderFulfillmentMode mode)
+    {
+        var sync = await CreateSyncAsync();
+        var order = Sample(externalStatus: "Invoiced") with { FulfillmentMode = mode };
+        await SyncAsync(sync, order);
+        var ready = await ReadAsync(order.ExternalOrderId);
+        var actions = new OrderActionService(_db, [_client], new PassthroughSecrets(), NullTenantChangeNotifier.Instance, NullLogger<OrderActionService>.Instance);
+
+        var completed = await actions.MarkDeliveredAsync(_tenantId, ready.Id, CancellationToken);
+
+        Assert.Equal("Orders.InvalidStatusForAction", completed.MessageKey);
+        Assert.Equal(0, _client.MarkDeliveredCalls);
+        Assert.Equal(OrderStatus.ReadyForPickup, (await ReadAsync(order.ExternalOrderId)).InternalStatus);
     }
 
     public void Dispose() => _db.Dispose();
@@ -1016,10 +1063,13 @@ public sealed class OrderSyncUnchangedShortCircuitTests : IDisposable
 
         public int MarkDeliveredCalls { get; private set; }
 
+        /// <summary>Thrown by the next delivered calls after they are counted, as a call that may have reached the provider.</summary>
+        public Exception? DeliveredFailure { get; set; }
+
         public Task MarkDeliveredAsync(ProviderConnectionContext connection, string externalOrderId, CancellationToken ct)
         {
             MarkDeliveredCalls++;
-            return Task.CompletedTask;
+            return DeliveredFailure is null ? Task.CompletedTask : Task.FromException(DeliveredFailure);
         }
 
         public Task RejectOrderAsync(ProviderConnectionContext connection, ProviderOrderReference order, int? reasonId, CancellationToken ct) =>
