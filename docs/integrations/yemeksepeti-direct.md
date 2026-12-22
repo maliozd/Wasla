@@ -290,6 +290,8 @@ When the receiver is on, Wasla.Api refuses to start when the secret is missing o
 - One delivery order with payment on delivery was received (JWT, Remote ID routing, `200`) and stored.
 - Its accept was answered with success. The first attempt failed on the separate callback host (WAS-329); it passed after a settings change that routed the login and the callbacks to their own hosts.
 
+**Moving the test restaurant (WAS-328):** a release with WAS-328 routes by the CentralDb setup and reads the plugin credentials from the server's secrets, not from the `Vendors` setting or the connection row. The test tenant's connection is moved in the release window with `adopt-yemeksepeti-connection` (plan, then `--apply`); the steps and the way back are in the [runbook](../operations/linux-vds-runbook.md#the-release-that-brings-was-328-moving-the-test-restaurant). It keeps Remote ID `wasla-test-hb-54`, so Yemeksepeti's mapping does not change.
+
 **Not yet verified:**
 
 - Reject and cancellation with a real order, and an accept through `CallbackBaseUrl` itself.
@@ -301,5 +303,6 @@ When the receiver is on, Wasla.Api refuses to start when the secret is missing o
 - `YemeksepetiDirectReceiverTests`: the real Api pipeline over SQLite, Real mode against an in-memory middleware for accept and reject.
 - `YemeksepetiDirectUnitTests`: token, mapper, settings, client.
 - `YemeksepetiConnectionWebTests` (the real tenant pipeline: the form in four cultures, every state, correction, roles, antiforgery, another tenant, Help), `YemeksepetiSetupStepsTests` and `YemeksepetiConnectionBrowserTests` (headless Chromium: layouts at 1440 and 390 px, Arabic right to left, both themes, badge contrast) cover the restaurant's page.
+- `YemeksepetiConnectionAdoptionTests` and `CliAdoptYemeksepetiConnectionTests` cover the move of a connection made before WAS-328: plan, apply, a second run, a partial run, refusals, and output without a credential.
 - `AdminYemeksepetiSetupsWebTests` covers the operator's pages over real HTTP: four cultures, the steps, a stale step, the unknown-Remote-ID list, sign-in and antiforgery.
 - `YemeksepetiSetupRulesTests`, `YemeksepetiConnectionServiceTests` and `CentralAdminYemeksepetiServiceTests` (WAS-328): the link or code, the generated Remote IDs, the restaurant's request and correction, two restaurants never sharing a Remote ID, no credential in a restaurant's row, the operator's steps, over SQLite. SQLite does not prove SQL Server locking.
