@@ -282,6 +282,7 @@ public sealed partial class OrdersListReturnAndPlatformTests
     {
         var ct = TestContext.Current.CancellationToken;
         var pickupId = Guid.Parse("81000000-0000-4000-8000-0000000000f3");
+        var courierId = Guid.Parse("81000000-0000-4000-8000-0000000000f4");
         await using var host = await TenantVisualWebHost.StartAsync(seed: (db, now) =>
         {
             var pickup = YemeksepetiOrder(ContentsOrder("YS-92001", now.AddMinutes(-8), [("Hardal Burger", 1)]));
@@ -294,6 +295,7 @@ public sealed partial class OrdersListReturnAndPlatformTests
             trendyolPickup.InternalStatus = OrderStatus.ReadyForPickup;
             trendyolPickup.FulfillmentMode = OrderFulfillmentMode.CustomerPickup;
             var courier = YemeksepetiOrder(ContentsOrder("YS-92003", now.AddMinutes(-10), [("Lahmacun", 1)]));
+            courier.Id = courierId;
             courier.InternalStatus = OrderStatus.ReadyForPickup;
             courier.FulfillmentMode = OrderFulfillmentMode.PlatformCourier;
             db.Orders.AddRange(pickup, trendyolPickup, courier);
@@ -313,16 +315,32 @@ public sealed partial class OrdersListReturnAndPlatformTests
             Assert.Contains(button, Row(rows, "TY-92002"), StringComparison.Ordinal);
             Assert.DoesNotContain(button, Row(rows, "YS-92003"), StringComparison.Ordinal);
 
+            // The panel shows one pickup row (code and time, each with its label) in place of the address row.
             var panel = await PageAsync(client, host, $"/orders/{pickupId:D}/detail-panel", ct);
             Assert.Contains(button, panel, StringComparison.Ordinal);
-            Assert.Contains($"<dt>{resources["Orders.Details.PickupCode"]}</dt>", panel, StringComparison.Ordinal);
+            Assert.Contains($"<dt>{resources["Orders.Details.PickupSection"]}</dt>", panel, StringComparison.Ordinal);
+            Assert.Contains($"{resources["Orders.Details.PickupCode"]}:</span>", panel, StringComparison.Ordinal);
             Assert.Contains("P-4821", panel, StringComparison.Ordinal);
-            Assert.Contains($"<dt>{resources["Orders.Details.PickupTime"]}</dt>", panel, StringComparison.Ordinal);
+            Assert.Contains($"{resources["Orders.Details.PickupTime"]}:</span>", panel, StringComparison.Ordinal);
+            Assert.Equal(1, Occurrences(panel, "wasla-live-detail__fact--pickup\""));
+            Assert.DoesNotContain("wasla-live-detail__fact--address", panel, StringComparison.Ordinal);
 
+            // The details page puts them in the pickup card that replaces the delivery card, and only there.
             var details = await PageAsync(client, host, $"/orders/details/{pickupId:D}", ct);
-            Assert.Contains("data-pickup-code", details, StringComparison.Ordinal);
-            Assert.Contains("data-pickup-time", details, StringComparison.Ordinal);
+            Assert.Contains($"data-pickup>{resources["Orders.Details.PickupSection"]}</h2>", details, StringComparison.Ordinal);
+            Assert.DoesNotContain($">{resources["Orders.Details.Delivery"]}</h2>", details, StringComparison.Ordinal);
+            Assert.DoesNotContain($"<dt>{resources["Orders.Details.Address"]}</dt>", details, StringComparison.Ordinal);
+            Assert.Equal(1, Occurrences(details, "data-pickup-code"));
+            Assert.Equal(1, Occurrences(details, "data-pickup-time"));
             Assert.Contains("P-4821", details, StringComparison.Ordinal);
+
+            // A delivery order keeps its address row and delivery card.
+            var courierDetails = await PageAsync(client, host, $"/orders/details/{courierId:D}", ct);
+            Assert.Contains($">{resources["Orders.Details.Delivery"]}</h2>", courierDetails, StringComparison.Ordinal);
+            Assert.DoesNotContain("data-pickup", courierDetails, StringComparison.Ordinal);
+            var courierPanel = await PageAsync(client, host, $"/orders/{courierId:D}/detail-panel", ct);
+            Assert.Contains("wasla-live-detail__fact--address", courierPanel, StringComparison.Ordinal);
+            Assert.DoesNotContain("data-pickup", courierPanel, StringComparison.Ordinal);
         }
 
         Assert.Null(host.ServerErrors);
@@ -570,6 +588,9 @@ public sealed partial class OrdersListReturnAndPlatformTests
         Assert.True(response.StatusCode == HttpStatusCode.OK, $"{path}: HTTP {(int)response.StatusCode}; {host.ServerErrors}");
         return WebUtility.HtmlDecode(body);
     }
+
+    private static int Occurrences(string text, string value) =>
+        (text.Length - text.Replace(value, string.Empty, StringComparison.Ordinal).Length) / value.Length;
 
     private static Dictionary<string, string> Resources(string culture)
     {

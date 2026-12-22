@@ -6317,4 +6317,5 @@
   <data name="Orders.ProviderStepUnconfirmed" xml:space="preserve"><value>أُرسلت هذه الخطوة إلى المنصة، لكن تعذّر تأكيد نتيجتها. لن يرسلها Wasla مرة أخرى؛ تحقّق من الطلب في لوحة المنصة.</value></data>
   <data name="Orders.Details.PickupCode" xml:space="preserve"><value>رمز الاستلام</value></data>
   <data name="Orders.Details.PickupTime" xml:space="preserve"><value>وقت الاستلام</value></data>
+  <data name="Orders.Details.PickupSection" xml:space="preserve"><value>تفاصيل الاستلام</value></data>
 </root>

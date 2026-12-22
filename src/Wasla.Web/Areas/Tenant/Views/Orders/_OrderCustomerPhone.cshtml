@@ -12,10 +12,11 @@
 }
 @if (Model.PhoneIsPlatformCallLine && (hasPhone || callCode is not null))
 {
+    @* Each label stays with its value; a narrow column breaks the line only at the separator. *@
     <span class="wasla-order-call" data-order-call-line>
         @if (hasPhone)
         {
-            <span class="wasla-order-call__label">@L["Orders.Details.CallNumber"]:</span>
+            <span class="wasla-order-call__part" data-order-call-number><span class="wasla-order-call__label">@L["Orders.Details.CallNumber"]:</span>
             @if (phoneTel is not null)
             {
                 <a href="@phoneTel" class="@linkClass" dir="ltr">@Model.CustomerPhone</a>
@@ -23,7 +24,7 @@
             else
             {
                 <bdi dir="ltr">@Model.CustomerPhone</bdi>
-            }
+            }</span>
         }
         @if (hasPhone && callCode is not null)
         {
@@ -31,8 +32,8 @@
         }
         @if (callCode is not null)
         {
-            <span class="wasla-order-call__label">@L["Orders.Details.CallCode"]:</span>
-            <bdi class="wasla-order-call__code" dir="ltr" data-order-call-code>@callCode</bdi>
+            <span class="wasla-order-call__part"><span class="wasla-order-call__label">@L["Orders.Details.CallCode"]:</span>
+            <bdi class="wasla-order-call__code" dir="ltr" data-order-call-code>@callCode</bdi></span>
         }
     </span>
 }

@@ -4632,9 +4632,17 @@ body.wasla-orders-live-display.wasla-orders-view-table .wasla-orders-table-host 
 }
 
 .wasla-order-directions__label,
-.wasla-order-call__label {
+.wasla-order-call__label,
+.wasla-order-pickup__label {
   color: var(--wasla-muted, #6c757d);
   font-weight: 500;
+}
+
+/* A label stays on the line of its value; a narrow column breaks only at the separator. The pickup row of the Live
+   Screen detail (code and time) follows the same pattern. */
+.wasla-order-call__part,
+.wasla-order-pickup__part {
+  white-space: nowrap;
 }
 
 .wasla-order-call__separator {
@@ -4642,7 +4650,8 @@ body.wasla-orders-live-display.wasla-orders-view-table .wasla-orders-table-host 
   color: var(--wasla-muted, #6c757d);
 }
 
-.wasla-order-call__code {
+.wasla-order-call__code,
+.wasla-order-pickup__code {
   font-variant-numeric: tabular-nums;
   font-weight: 600;
 }
