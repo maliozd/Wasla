@@ -6639,4 +6639,14 @@
   <data name="PlatformConnections.Yemeksepeti.Error.NotCorrectable" xml:space="preserve"><value>Yemeksepeti уже настроил ваш ресторан, поэтому ссылку здесь изменить нельзя.</value></data>
   <data name="Help.PlatformManage.AwaitingApproval" xml:space="preserve"><value>{0}: ваша ссылка на Yemeksepeti получена; Wasla сопоставляет ваш ресторан с Yemeksepeti.</value></data>
   <data name="Help.PlatformManage.AwaitingFirstOrder" xml:space="preserve"><value>{0}: Yemeksepeti настроил ваш ресторан; подключение завершится с первым заказом.</value></data>
+  <data name="Orders.Fulfillment.Pickup" xml:space="preserve"><value>Самовывоз</value></data>
+  <data name="Orders.Fulfillment.PickupHint" xml:space="preserve"><value>Клиент заберёт заказ в ресторане</value></data>
+  <data name="Orders.MarkPickedUp" xml:space="preserve"><value>Выдан клиенту</value></data>
+  <data name="Orders.MarkPickedUpConfirmTitle" xml:space="preserve"><value>Клиент забрал этот заказ?</value></data>
+  <data name="Orders.MarkPickedUpConfirmMessage" xml:space="preserve"><value>Заказ будет завершён, а платформа получит уведомление, что клиент его забрал.</value></data>
+  <data name="Orders.MarkPickedUpConfirmAction" xml:space="preserve"><value>Выдан</value></data>
+  <data name="Orders.MarkingPickedUp" xml:space="preserve"><value>Отмечаем выдачу…</value></data>
+  <data name="Orders.ProviderStepUnconfirmed" xml:space="preserve"><value>Этот шаг отправлен на платформу, но его результат не удалось подтвердить. Wasla не отправит его повторно; проверьте заказ в панели платформы.</value></data>
+  <data name="Orders.Details.PickupCode" xml:space="preserve"><value>Код выдачи</value></data>
+  <data name="Orders.Details.PickupTime" xml:space="preserve"><value>Время выдачи</value></data>
 </root>

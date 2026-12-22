@@ -6213,4 +6213,14 @@
   <data name="PlatformConnections.Yemeksepeti.Error.NotCorrectable" xml:space="preserve"><value>Yemeksepeti has already set up your restaurant, so the link can no longer be changed here.</value></data>
   <data name="Help.PlatformManage.AwaitingApproval" xml:space="preserve"><value>{0}: your Yemeksepeti link was received; Wasla is matching your restaurant with Yemeksepeti.</value></data>
   <data name="Help.PlatformManage.AwaitingFirstOrder" xml:space="preserve"><value>{0}: Yemeksepeti has set up your restaurant; the connection is complete when your first order arrives.</value></data>
+  <data name="Orders.Fulfillment.Pickup" xml:space="preserve"><value>Pickup</value></data>
+  <data name="Orders.Fulfillment.PickupHint" xml:space="preserve"><value>The customer collects the order at the restaurant</value></data>
+  <data name="Orders.MarkPickedUp" xml:space="preserve"><value>Picked up by customer</value></data>
+  <data name="Orders.MarkPickedUpConfirmTitle" xml:space="preserve"><value>Did the customer pick up this order?</value></data>
+  <data name="Orders.MarkPickedUpConfirmMessage" xml:space="preserve"><value>The order is completed, and the platform is told the customer picked it up.</value></data>
+  <data name="Orders.MarkPickedUpConfirmAction" xml:space="preserve"><value>Picked up</value></data>
+  <data name="Orders.MarkingPickedUp" xml:space="preserve"><value>Marking picked up…</value></data>
+  <data name="Orders.ProviderStepUnconfirmed" xml:space="preserve"><value>This step was sent to the platform, but its result could not be confirmed. Wasla will not send it again; check the order in the platform's panel.</value></data>
+  <data name="Orders.Details.PickupCode" xml:space="preserve"><value>Pickup code</value></data>
+  <data name="Orders.Details.PickupTime" xml:space="preserve"><value>Pickup time</value></data>
 </root>

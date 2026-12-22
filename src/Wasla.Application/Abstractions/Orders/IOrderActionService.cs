@@ -41,8 +41,10 @@ public interface IOrderActionService
     Task<OrderActionResult> MarkOnTheWayAsync(Guid tenantId, Guid orderId, CancellationToken ct);
 
     /// <summary>
-    /// User command OnTheWay → Delivered. Refused with <see cref="Wasla.Application.Orders.OrderDeliveryPolicy.UserDeliveryNotAllowedKey"/>
-    /// for platforms whose courier reports delivery (all current platforms); provider sync applies Delivered instead.
+    /// User command → Delivered, decided per order by <see cref="Wasla.Application.Orders.OrderDeliveryPolicy.RestaurantCompletesFrom"/>
+    /// (WAS-318): a customer pickup on a platform whose completion Wasla sends goes from ReadyForPickup; an order whose
+    /// delivery the platform reports is refused with <see cref="Wasla.Application.Orders.OrderDeliveryPolicy.UserDeliveryNotAllowedKey"/>,
+    /// and provider sync applies Delivered instead.
     /// </summary>
     Task<OrderActionResult> MarkDeliveredAsync(Guid tenantId, Guid orderId, CancellationToken ct);
 }
