@@ -104,7 +104,8 @@ public sealed class YemeksepetiDirectReceiver(
             orderId,
             external.ExternalOrderId,
             result.Inserted);
-        return YemeksepetiDispatchResult.Acknowledged(orderId.ToString("D"));
+        // The automatic approval runs after this answer (WAS-339, YemeksepetiDispatchAutomation).
+        return YemeksepetiDispatchResult.Acknowledged(orderId.ToString("D")) with { Order = new YemeksepetiDispatchedOrder(vendor.TenantId, orderId) };
     }
 
     /// <summary>
@@ -259,11 +260,17 @@ public sealed record YemeksepetiDispatchResult(string? RemoteOrderId, string? Re
 {
     public bool IsAcknowledged => RemoteOrderId is not null;
 
+    /// <summary>The stored order of an acknowledged dispatch, whose automation runs after the answer (WAS-339).</summary>
+    public YemeksepetiDispatchedOrder? Order { get; init; }
+
     public static YemeksepetiDispatchResult Acknowledged(string remoteOrderId) => new(remoteOrderId, null, null);
 
     /// <summary>Refused with a documented reason code and a short technical message (never order or customer data).</summary>
     public static YemeksepetiDispatchResult Refused(string reason, string message) => new(null, reason, message);
 }
+
+/// <summary>The tenant and Wasla order a dispatch was stored as.</summary>
+public sealed record YemeksepetiDispatchedOrder(Guid TenantId, Guid OrderId);
 
 public enum YemeksepetiStatusResult
 {

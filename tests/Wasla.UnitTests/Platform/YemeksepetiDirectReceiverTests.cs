@@ -55,7 +55,7 @@ public sealed class YemeksepetiDirectReceiverTests : IAsyncLifetime
         try { _keys.Delete(recursive: true); } catch (IOException) { }
     }
 
-    private async Task StartAsync(bool enabled = true, bool real = false, bool orderSync = true, bool seedSetups = true)
+    private async Task StartAsync(bool enabled = true, bool real = false, bool orderSync = true, bool seedSetups = true, bool autoApprove = false)
     {
         _web = await TenantSessionWebHost.StartAsync(_keys);
         _web.Tenants.Seed(_web.AlphaId, db =>
@@ -70,8 +70,15 @@ public sealed class YemeksepetiDirectReceiverTests : IAsyncLifetime
                 EncryptionKeyVersion = 1,
                 IsActive = true
             });
-            if (!orderSync)
-                db.TenantOperationalSettings.Add(new TenantOperationalSettings { Id = Guid.Parse("00000000-0000-0000-0000-000000000001"), OrderSyncEnabled = false });
+            if (!orderSync || autoApprove)
+            {
+                db.TenantOperationalSettings.Add(new TenantOperationalSettings
+                {
+                    Id = Guid.Parse("00000000-0000-0000-0000-000000000001"),
+                    OrderSyncEnabled = orderSync,
+                    AutoApproveNewOrders = autoApprove
+                });
+            }
         });
         _web.Tenants.Seed(_web.BetaId, db => db.PlatformConnections.Add(new PlatformConnection
         {
@@ -421,6 +428,69 @@ public sealed class YemeksepetiDirectReceiverTests : IAsyncLifetime
         Assert.Equal(OrderStatus.Preparing, orders.Single(o => o.Id == acceptId).InternalStatus);
         Assert.Equal(OrderStatus.Cancelled, orders.Single(o => o.Id == rejectId).InternalStatus);
         Assert.DoesNotContain(_api.Logs.Entries, e => e.Contains("plugin-password", StringComparison.Ordinal) || e.Contains("middleware-token-1", StringComparison.Ordinal));
+    }
+
+    // ── Auto Approve after the answer (WAS-339) ────────────────────────────────
+
+    /// <summary>
+    /// With Auto Approve on, the dispatch is answered before Wasla accepts the order. The middleware's accept is held
+    /// open here: an accept made inside the dispatch request would hold the answer back with it. Once the accept is
+    /// answered, the order is Preparing and was accepted exactly once.
+    /// </summary>
+    [Fact]
+    public async Task AutoApprove_AcceptsTheOrder_OnlyAfterTheDispatchIsAnswered()
+    {
+        await StartAsync(real: true, autoApprove: true);
+        var hold = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        _middleware.HoldStatusUpdates = hold;
+
+        var response = await DispatchAsync(RemoteId, Order("ys-tok-auto"), Token(Secret)).WaitAsync(TimeSpan.FromSeconds(20), TestContext.Current.CancellationToken);
+        var orderId = Guid.Parse(await RemoteOrderIdAsync(response));
+
+        // Answered while no accept has been answered: the order is still New.
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal(OrderStatus.New, (await OrdersAsync(_web.AlphaId)).Single(o => o.Id == orderId).InternalStatus);
+
+        await WaitUntilAsync(() => _middleware.Requests.Any(r => r.Path == "/v2/order/status/ys-tok-auto"));
+        hold.SetResult();
+        await WaitUntilAsync(async () => (await OrdersAsync(_web.AlphaId)).Single(o => o.Id == orderId).InternalStatus == OrderStatus.Preparing);
+
+        var order = (await OrdersAsync(_web.AlphaId)).Single(o => o.Id == orderId);
+        Assert.Null(order.AutoApproveState);
+        var accepts = _middleware.Requests.Where(r => r.Path == "/v2/order/status/ys-tok-auto").ToArray();
+        var accept = Assert.Single(accepts);
+        using var body = JsonDocument.Parse(accept.Body);
+        Assert.Equal("order_accepted", body.RootElement.GetProperty("status").GetString());
+    }
+
+    /// <summary>A repeated dispatch of an order Wasla already accepted sends no second accept.</summary>
+    [Fact]
+    public async Task AutoApprove_RepeatedDispatch_SendsNoSecondAccept()
+    {
+        await StartAsync(real: true, autoApprove: true);
+
+        var orderId = Guid.Parse(await RemoteOrderIdAsync(await DispatchAsync(RemoteId, Order("ys-tok-auto2"), Token(Secret))));
+        await WaitUntilAsync(async () => (await OrdersAsync(_web.AlphaId)).Single(o => o.Id == orderId).InternalStatus == OrderStatus.Preparing);
+        var again = await DispatchAsync(RemoteId, Order("ys-tok-auto2"), Token(Secret));
+        Assert.Equal(orderId.ToString("D"), await RemoteOrderIdAsync(again));
+        // The repeated dispatch's own run, after its answer, finds nothing owed.
+        await Task.Delay(TimeSpan.FromMilliseconds(500), TestContext.Current.CancellationToken);
+
+        Assert.Single(_middleware.Requests, r => r.Path == "/v2/order/status/ys-tok-auto2");
+        Assert.Equal(OrderStatus.Preparing, (await OrdersAsync(_web.AlphaId)).Single(o => o.Id == orderId).InternalStatus);
+    }
+
+    private static async Task WaitUntilAsync(Func<bool> condition) => await WaitUntilAsync(() => Task.FromResult(condition()));
+
+    private static async Task WaitUntilAsync(Func<Task<bool>> condition)
+    {
+        var deadline = DateTime.UtcNow.AddSeconds(20);
+        while (!await condition())
+        {
+            if (DateTime.UtcNow > deadline)
+                throw new TimeoutException("The condition was not met within 20 seconds.");
+            await Task.Delay(50, TestContext.Current.CancellationToken);
+        }
     }
 
     // ── Pickup ("Gel Al", WAS-320) ──────────────────────────────────────────────
@@ -847,6 +917,9 @@ public sealed class YemeksepetiDirectReceiverTests : IAsyncLifetime
 
         /// <summary>The answer to a status update; the documented 200 by default.</summary>
         public HttpStatusCode StatusUpdateAnswer { get; set; } = HttpStatusCode.OK;
+
+        /// <summary>When set, a status update is answered only after this completes.</summary>
+        public TaskCompletionSource? HoldStatusUpdates { get; set; }
     }
 
     private sealed class FakeMiddlewareHandler(FakeMiddleware middleware) : DelegatingHandler
@@ -858,6 +931,8 @@ public sealed class YemeksepetiDirectReceiverTests : IAsyncLifetime
             if (request.RequestUri.Host != "middleware.example")
                 return new HttpResponseMessage(HttpStatusCode.BadGateway);
             var login = request.RequestUri.AbsolutePath == "/v2/login";
+            if (!login && middleware.HoldStatusUpdates is { } hold)
+                await hold.Task.WaitAsync(cancellationToken);
             if (!login && middleware.FailStatusUpdates)
                 throw new HttpRequestException("Synthetic connection reset after the request was sent.");
             if (!login && middleware.StatusUpdateAnswer != HttpStatusCode.OK)
