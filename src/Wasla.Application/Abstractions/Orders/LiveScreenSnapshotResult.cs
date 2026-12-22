@@ -156,6 +156,25 @@ public sealed record LiveScreenOrderDto(
     /// Reject, because Wasla sends nothing more for the order until a provider status settles it.
     /// </summary>
     public bool AutoApproveUnconfirmed { get; init; }
+
+    /// <summary>
+    /// Directions to the delivery address as the platform sent them (WAS-330); null when it sent none. The List card
+    /// shows them under the address.
+    /// </summary>
+    public string? CustomerAddressDirections { get; init; }
+
+    /// <summary>
+    /// Who takes the order to the customer (WAS-318): <c>PlatformCourier</c>, <c>RestaurantCourier</c> or
+    /// <c>CustomerPickup</c>, or null when unknown and for a practice order. The Live Screen marks a pickup ("Gel Al").
+    /// </summary>
+    [JsonConverter(typeof(JsonStringEnumConverter))]
+    public OrderFulfillmentMode? FulfillmentMode { get; init; }
+
+    /// <summary>
+    /// A customer pickup the restaurant completes on this platform (WAS-320, <c>OrderDeliveryPolicy</c>): when the order is
+    /// ready, the card offers "Picked up by customer". Decided on the server; the Live Screen only shows it.
+    /// </summary>
+    public bool RestaurantCompletesPickup { get; init; }
 }
 
 /// <summary>

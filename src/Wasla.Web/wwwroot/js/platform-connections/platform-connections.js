@@ -1,9 +1,10 @@
-// Platform Connections: toggle active switch (Owner/Manager only; server enforced).
+// A platform connection's edit page: the order intake switch saves at once (Owner only; server enforced), and the
+// removal confirmation posts once. The switch's Active/Passive words follow the switch in CSS.
 (function (global) {
   "use strict";
 
   function getCsrfToken() {
-    const f = document.getElementById("platformConnectionsAntiForgery");
+    const f = document.querySelector("form[data-pc-antiforgery]");
     if (!f) return null;
     const el = f.querySelector("input[name=\"__RequestVerificationToken\"]");
     return el ? el.value : null;
@@ -40,15 +41,6 @@
     return { resp: resp, payload: payload };
   }
 
-  function updateStatusText(container, isActive) {
-    const text = container.querySelector(".wasla-connections__status-text");
-    if (!text) return;
-    text.textContent = isActive
-      ? (global.platformConnectionsMessages && global.platformConnectionsMessages.activeText) || text.textContent
-      : (global.platformConnectionsMessages && global.platformConnectionsMessages.inactiveText) || text.textContent;
-    text.classList.toggle("is-active", isActive);
-  }
-
   function initToggles() {
     document.querySelectorAll(".pc-active-toggle").forEach(function (toggle) {
       toggle.addEventListener("change", async function () {
@@ -65,9 +57,9 @@
             return;
           }
 
-          const row = toggle.closest("tr");
-          const statusCell = row ? row.querySelector("td:nth-child(3)") : null;
-          if (statusCell) updateStatusText(statusCell, toggle.checked);
+          // The header's state was derived on the server for the saved switch; it no longer applies until the page is
+          // read again, so it steps aside rather than show a stale state.
+          document.querySelectorAll("[data-pc-state-badge]").forEach(function (badge) { badge.hidden = true; });
           toastSuccess((global.platformConnectionsMessages && global.platformConnectionsMessages.toggled) || "Updated");
         } catch (_) {
           toggle.checked = previous;

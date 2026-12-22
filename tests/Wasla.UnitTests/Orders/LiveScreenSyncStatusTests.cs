@@ -453,6 +453,7 @@ public sealed class LiveScreenSyncStatusTests : IDisposable
             orderSettings: null!,
             receiptCreation: null!,
             manualPrint: null!,
+            receiptTemplateSettings: null!,
             demos: new FakeDemos(),
             authorization: RealPolicies(tenant),
             orderSettingsValidator: null!,

@@ -1,0 +1,62 @@
+@model Wasla.Web.Models.PlatformConnections.PlatformConnectionRemoveModel
+
+<section class="wasla-settings-group" aria-labelledby="pcRemoveGroupTitle">
+    <div class="wasla-settings-group__header">
+        <h2 class="wasla-settings-group__title" id="pcRemoveGroupTitle">@L["PlatformConnections.RemoveGroup"]</h2>
+    </div>
+    <div class="wasla-settings-panel">
+        <div class="wasla-settings-row">
+            <div class="wasla-settings-row__text">
+                <h3 class="wasla-settings-row__title" id="pcRemoveTitle">@L["PlatformConnections.RemoveRowTitle"]</h3>
+                <p class="wasla-settings-row__description">@L["PlatformConnections.RemoveRowBody"]</p>
+            </div>
+            <div class="wasla-settings-row__control">
+                @* Every state (active, paused, failing) can be removed; the dialog below asks first. *@
+                <button type="button"
+                        class="wasla-settings-action wasla-pc-remove"
+                        data-bs-toggle="modal"
+                        data-bs-target="#pc-remove-@Model.ConnectionId"
+                        data-connection-remove="@Model.ConnectionId">
+                    <span>@L["PlatformConnections.Remove"]</span>
+                </button>
+            </div>
+        </div>
+    </div>
+</section>
+
+@* The confirmation posts this connection's id only; Cancel, the close button and Escape send nothing. *@
+<div class="modal fade wasla-connections__remove-dialog" id="pc-remove-@Model.ConnectionId" tabindex="-1"
+     aria-labelledby="pc-remove-@Model.ConnectionId-title" aria-describedby="pc-remove-@Model.ConnectionId-body" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title h6" id="pc-remove-@Model.ConnectionId-title">@L["PlatformConnections.RemoveConfirmTitle"]</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="@L["Common.Cancel"]"></button>
+            </div>
+            <div class="modal-body" id="pc-remove-@Model.ConnectionId-body">
+                <dl class="wasla-connections__remove-facts">
+                    <div>
+                        <dt>@L["PlatformConnections.Platform"]</dt>
+                        <dd>@Model.PlatformName</dd>
+                    </div>
+                    @if (!string.IsNullOrEmpty(Model.FactValue))
+                    {
+                        <div>
+                            <dt>@Model.FactLabel</dt>
+                            <dd dir="auto">@Model.FactValue</dd>
+                        </div>
+                    }
+                </dl>
+                <p class="mb-2">@L["PlatformConnections.RemoveConfirmStopsSync"]</p>
+                <p class="text-muted small mb-0">@L["PlatformConnections.RemoveConfirmKeepsOrders"]</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">@L["Common.Cancel"]</button>
+                <form method="post" action="/platform-connections/@Model.ConnectionId/remove" class="m-0" data-connection-remove-form>
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="btn btn-danger btn-sm" data-connection-remove-confirm>@L["PlatformConnections.Remove"]</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

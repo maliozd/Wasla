@@ -78,7 +78,9 @@ public sealed class PlatformBranchController : BaseController
 
     /// <summary>
     /// Opens or closes the branch. The form carries <c>targetStatus</c> (Open or Closed) and the idempotency key the card
-    /// was rendered with; a repeated post of the same form returns the command the first one recorded.
+    /// was rendered with; a repeated post of the same form returns the command the first one recorded. A close on a
+    /// platform whose close takes a reason and a duration (WAS-334) also carries <c>closeReason</c> and
+    /// <c>closeDuration</c>, which an open ignores; a close without them, or with values that do not parse, is 400.
     /// </summary>
     [HttpPost("status")]
     [ValidateAntiForgeryToken]
@@ -86,6 +88,8 @@ public sealed class PlatformBranchController : BaseController
         Guid connectionId,
         [FromForm] string? targetStatus,
         [FromForm(Name = PlatformCommandIdempotencyKey.FieldName)] string? idempotencyKey,
+        [FromForm(Name = PlatformBranchClosingForm.ReasonField)] string? closeReason,
+        [FromForm(Name = PlatformBranchClosingForm.DurationField)] string? closeDuration,
         CancellationToken ct)
     {
         var tenant = _currentTenant.CurrentTenant;
@@ -100,8 +104,12 @@ public sealed class PlatformBranchController : BaseController
         if (target is null || string.IsNullOrWhiteSpace(idempotencyKey))
             return BadRequest();
 
+        PlatformBranchClosingRequest? closing = null;
+        if (target == PlatformTargetStatus.Closed && !PlatformBranchClosingForm.TryParse(closeReason, closeDuration, out closing))
+            return BadRequest();
+
         var answer = await _commands.SetBranchStatusAsync(
-            new PlatformBranchCommandRequest(tenant.Id, connectionId, CurrentUserId, target.Value, idempotencyKey),
+            new PlatformBranchCommandRequest(tenant.Id, connectionId, CurrentUserId, target.Value, idempotencyKey, closing),
             ct);
         var status = PlatformCommandFeedback.StatusCodeFor(answer.Answer);
         if (status != StatusCodes.Status200OK)

@@ -48,9 +48,21 @@
       resultStatus: "ReadyForPickup",
       fallbackSuccess: "ordersMarkReadySuccess",
       toastKey: "order-mark-ready-success"
+    },
+    // WAS-320: the customer collected a pickup order. The server offers it only for a pickup whose completion Wasla
+    // reports to the platform (OrderDeliveryPolicy). No "hand-to-courier": the platform courier reports OnTheWay.
+    "mark-delivered": {
+      routine: true,
+      confirmTitle: "ordersMarkPickedUpConfirmTitle",
+      confirmMessage: "ordersMarkPickedUpConfirmMessage",
+      confirmAction: "ordersMarkPickedUpConfirmAction",
+      confirmClass: "btn-primary",
+      pending: "ordersMarkingPickedUp",
+      requiredStatus: "ReadyForPickup",
+      resultStatus: "Delivered",
+      fallbackSuccess: "ordersMarkDeliveredSuccess",
+      toastKey: "order-mark-delivered-success"
     }
-    // No "hand-to-courier" or "mark-delivered": the platform courier reports OnTheWay and
-    // Delivered through provider sync.
   };
 
   function getCsrfToken() {
