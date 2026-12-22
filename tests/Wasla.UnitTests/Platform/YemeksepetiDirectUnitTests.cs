@@ -296,6 +296,63 @@ public sealed class YemeksepetiDirectUnitTests
         Assert.Equal("OrderPickedUp", failure.Operation);
     }
 
+    // ── Mark ready (WAS-338) ────────────────────────────────────────────────────
+
+    private const string PreparedUrl = "https://middleware.example/v2/orders/tok-r/preparation-completed";
+
+    /// <summary>
+    /// "Mark an order as prepared" (middlewareExternalApi.yaml): <c>POST</c> without a request body to the order's
+    /// <c>callbackUrls.orderPreparedUrl</c>, only for an Own Delivery Order, which a Delivery Hero rider collects.
+    /// </summary>
+    [Fact]
+    public async Task MarkReady_OfAnOwnDeliveryOrder_PostsPreparationCompleted_WithoutABody()
+    {
+        var middleware = new RecordingHandler();
+        var payload = $$$"""{"token":"tok-r","expeditionType":"delivery","delivery":{"riderPickupTime":"2026-12-18T12:20:00Z"},"callbackUrls":{"orderPreparedUrl":"{{{PreparedUrl}}}"}}""";
+
+        await Client(middleware).MarkInvoicedAsync(Connection(), new ProviderOrderReference("tok-r", payload), CancellationToken.None);
+
+        Assert.Equal(["POST /v2/login", "POST /v2/orders/tok-r/preparation-completed"], middleware.Lines);
+        Assert.Equal(string.Empty, middleware.Bodies[1]);
+    }
+
+    /// <summary>
+    /// No rider waits for a pickup or a vendor-delivery order, and the contract allows the call for rider orders only: Mark
+    /// ready sends nothing for them. An Own Delivery Order without a prepared address skips the event, as the contract says.
+    /// </summary>
+    [Theory]
+    [InlineData($$$"""{"token":"tok-r","expeditionType":"pickup","pickup":{"pickupTime":"2026-12-18T12:30:00Z"},"callbackUrls":{"orderPreparedUrl":"{{{PreparedUrl}}}"}}""")]
+    [InlineData($$$"""{"token":"tok-r","expeditionType":"delivery","delivery":{"riderPickupTime":null},"callbackUrls":{"orderPreparedUrl":"{{{PreparedUrl}}}"}}""")]
+    [InlineData("""{"token":"tok-r","expeditionType":"delivery","delivery":{"riderPickupTime":"2026-12-18T12:20:00Z"},"callbackUrls":{}}""")]
+    public async Task MarkReady_OfOrdersNoRiderWaitsFor_SendsNothing(string payload)
+    {
+        var middleware = new RecordingHandler();
+        var credentials = new CountingCredentials();
+
+        await Client(middleware).MarkInvoicedAsync(Connection(credentials), new ProviderOrderReference("tok-r", payload), CancellationToken.None);
+
+        Assert.Empty(middleware.Lines);
+        Assert.Equal(0, credentials.Calls);
+    }
+
+    [Theory]
+    [InlineData("""{"token":"tok-r","callbackUrls":{"orderPreparedUrl":"https://middleware.example/v2/orders/tok-r/preparation-completed"}}""")]
+    [InlineData("""{"token":"tok-r","expeditionType":"delivery","delivery":{"riderPickupTime":"2026-12-18T12:20:00Z"},"callbackUrls":{"orderPreparedUrl":"https://attacker.example/v2/orders/tok-r/preparation-completed"}}""")]
+    [InlineData("""{"token":"tok-other","expeditionType":"delivery","delivery":{"riderPickupTime":"2026-12-18T12:20:00Z"},"callbackUrls":{"orderPreparedUrl":"https://middleware.example/v2/orders/tok-r/preparation-completed"}}""")]
+    public async Task MarkReady_OfAnUnknownTypeOrAForeignCallback_FailsBeforeAnyRequestOrCredential(string payload)
+    {
+        var middleware = new RecordingHandler();
+        var credentials = new CountingCredentials();
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            Client(middleware).MarkInvoicedAsync(Connection(credentials), new ProviderOrderReference("tok-r", payload), CancellationToken.None));
+        await Assert.ThrowsAsync<NotSupportedException>(() =>
+            Client(middleware).MarkInvoicedAsync(Connection(credentials), "tok-r", CancellationToken.None));
+
+        Assert.Empty(middleware.Lines);
+        Assert.Equal(0, credentials.Calls);
+    }
+
     [Fact]
     public void Mapper_ReadsThePickupCodeAndTime_AndLeavesAnEmptyCodeUnknown()
     {

@@ -37,6 +37,14 @@ public interface IFoodPlatformClient
     Task AcceptOrderAsync(ProviderConnectionContext connection, ProviderOrderReference order, int preparationMinutes, CancellationToken ct) =>
         AcceptOrderAsync(connection, order.ExternalOrderId, preparationMinutes, ct);
     Task MarkInvoicedAsync(ProviderConnectionContext connection, string externalOrderId, CancellationToken ct);
+
+    /// <summary>
+    /// Marks <paramref name="order"/> ready on the provider. A client that needs the stored payload (Yemeksepeti: the order
+    /// type and the prepared callback address) overrides this; every other client marks it by the provider's order id
+    /// alone. A client may complete without a request when the platform has nothing to be told for the order.
+    /// </summary>
+    Task MarkInvoicedAsync(ProviderConnectionContext connection, ProviderOrderReference order, CancellationToken ct) =>
+        MarkInvoicedAsync(connection, order.ExternalOrderId, ct);
     Task MarkShippedAsync(ProviderConnectionContext connection, string externalOrderId, CancellationToken ct);
     Task MarkDeliveredAsync(ProviderConnectionContext connection, string externalOrderId, CancellationToken ct);
 

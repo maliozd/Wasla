@@ -476,6 +476,74 @@ public sealed class YemeksepetiDirectReceiverTests : IAsyncLifetime
         Assert.Equal(OrderStatus.OnTheWay, orders.Single(o => o.Id == Guid.Parse(courier)).InternalStatus);
     }
 
+    // ── Mark ready (WAS-338) ────────────────────────────────────────────────────
+
+    /// <summary>
+    /// "Hazır" tells a Delivery Hero rider that the food is prepared (preparation-completed, an Own Delivery Order only).
+    /// A pickup and a vendor-delivery order become ready in Wasla without a request; the pickup is then handed over.
+    /// </summary>
+    [Fact]
+    public async Task MarkReady_TellsARider_AndSendsNothingForAPickupOrAVendorDelivery()
+    {
+        await StartAsync(real: true);
+        var rider = Guid.Parse(await RemoteOrderIdAsync(await DispatchAsync(RemoteId, OwnDeliveryOrder("ys-tok-rider"), Token(Secret))));
+        var pickup = Guid.Parse(await RemoteOrderIdAsync(await DispatchAsync(RemoteId, PickupOrder("ys-tok-pickup2"), Token(Secret))));
+        var vendor = Guid.Parse(await RemoteOrderIdAsync(await DispatchAsync(RemoteId, Order("ys-tok-vendor2"), Token(Secret))));
+
+        await using var scope = _api.Services.CreateAsyncScope();
+        var actions = scope.ServiceProvider.GetRequiredService<IOrderActionService>();
+        foreach (var id in new[] { rider, pickup, vendor })
+            Assert.True((await actions.TryApproveAsync(_web.AlphaId, id, CancellationToken.None)).Succeeded);
+        var ready = new List<OrderActionResult>();
+        foreach (var id in new[] { rider, pickup, vendor })
+            ready.Add(await actions.MarkReadyForPickupAsync(_web.AlphaId, id, CancellationToken.None));
+        var handedOver = await actions.MarkDeliveredAsync(_web.AlphaId, pickup, CancellationToken.None);
+
+        Assert.All(ready, r => Assert.True(r.Succeeded, r.MessageKey));
+        Assert.True(handedOver.Succeeded, handedOver.MessageKey);
+        var calls = _middleware.Requests.Where(r => r.Path != "/v2/login").Select(r => $"{r.Method} {r.Path}").ToArray();
+        Assert.Equal(
+            [
+                "POST /v2/order/status/ys-tok-rider", "POST /v2/order/status/ys-tok-pickup2", "POST /v2/order/status/ys-tok-vendor2",
+                "POST /v2/orders/ys-tok-rider/preparation-completed",
+                "POST /v2/order/status/ys-tok-pickup2"
+            ],
+            calls);
+        Assert.Equal(string.Empty, _middleware.Requests.Single(r => r.Path.EndsWith("/preparation-completed", StringComparison.Ordinal)).Body);
+        var orders = await OrdersAsync(_web.AlphaId);
+        Assert.Equal(OrderStatus.ReadyForPickup, orders.Single(o => o.Id == rider).InternalStatus);
+        Assert.Equal(OrderStatus.Delivered, orders.Single(o => o.Id == pickup).InternalStatus);
+        Assert.Equal(OrderStatus.ReadyForPickup, orders.Single(o => o.Id == vendor).InternalStatus);
+        Assert.All(orders, o => Assert.Null(o.ProviderCallTarget));
+    }
+
+    /// <summary>
+    /// A preparation-completed call whose answer is lost is never sent again; the rider's pickup (<c>ORDER_PICKED_UP</c>)
+    /// settles the order.
+    /// </summary>
+    [Fact]
+    public async Task AMarkReadyWithALostAnswer_IsNeverSentAgain_AndTheRidersPickupSettlesIt()
+    {
+        await StartAsync(real: true);
+        var orderId = Guid.Parse(await RemoteOrderIdAsync(await DispatchAsync(RemoteId, OwnDeliveryOrder("ys-tok-ready-lost"), Token(Secret))));
+        await SetStatusAsync(orderId, OrderStatus.Preparing);
+        _middleware.FailStatusUpdates = true;
+
+        await using var scope = _api.Services.CreateAsyncScope();
+        var actions = scope.ServiceProvider.GetRequiredService<IOrderActionService>();
+        var first = await actions.MarkReadyForPickupAsync(_web.AlphaId, orderId, CancellationToken.None);
+        _middleware.FailStatusUpdates = false;
+        var retry = await actions.MarkReadyForPickupAsync(_web.AlphaId, orderId, CancellationToken.None);
+
+        Assert.Equal("Orders.ProviderStepUnconfirmed", first.MessageKey);
+        Assert.Equal("Orders.ProviderStepUnconfirmed", retry.MessageKey);
+        Assert.Single(_middleware.Requests, r => r.Path == "/v2/orders/ys-tok-ready-lost/preparation-completed");
+        Assert.Equal(OrderStatus.ReadyForPickup, Assert.Single(await OrdersAsync(_web.AlphaId)).ProviderCallTarget);
+
+        Assert.Equal(HttpStatusCode.OK, (await StatusAsync(RemoteId, orderId.ToString(), "ORDER_PICKED_UP", Token(Secret))).StatusCode);
+        Assert.Equal(OrderStatus.OnTheWay, Assert.Single(await OrdersAsync(_web.AlphaId)).InternalStatus);
+    }
+
     [Fact]
     public async Task AcceptOfAnOrderWhoseCallbackPointsElsewhere_SendsNothing_AndLeavesTheOrderNew()
     {
@@ -628,7 +696,8 @@ public sealed class YemeksepetiDirectReceiverTests : IAsyncLifetime
           "callbackUrls": {
             "orderAcceptedUrl": "{{callbackHost}}/v2/order/status/{{token}}",
             "orderRejectedUrl": "{{callbackHost}}/v2/order/status/{{token}}",
-            "orderPickedUpUrl": "{{callbackHost}}/v2/order/status/{{token}}"
+            "orderPickedUpUrl": "{{callbackHost}}/v2/order/status/{{token}}",
+            "orderPreparedUrl": "{{callbackHost}}/v2/orders/{{token}}/preparation-completed"
           },
           "somePropertyAddedLater": { "pad": "{{new string('x', pad)}}" }
         }

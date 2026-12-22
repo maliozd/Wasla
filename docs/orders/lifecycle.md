@@ -191,7 +191,7 @@ HTTP surface: `Wasla.Web` `OrdersController` under `/orders/{id}/…` (approve, 
 | --- | --- | --- | --- |
 | `New` | Approve | `Preparing` (sets `AcceptedAt`) | `AcceptOrderAsync` |
 | `New` | Reject | `Cancelled` (sets `CancelledAt`, and [how the order ended](#how-an-order-ended-was-200)) | `RejectOrderAsync` |
-| `Preparing` | Mark ready | `ReadyForPickup` | `MarkInvoicedAsync` (shared name; means ready for all platforms) |
+| `Preparing` | Mark ready | `ReadyForPickup` | `MarkInvoicedAsync` with the stored order (shared name; means ready for all platforms). Yemeksepeti sends `preparation-completed` for a Delivery Hero rider's order only, and nothing for a pickup or vendor-delivery order (WAS-338) |
 | `ReadyForPickup`, a customer pickup the restaurant completes (WAS-320) | Picked up by customer | `Delivered` (sets `DeliveredAt`) | `MarkDeliveredAsync` with the stored order (Yemeksepeti `order_picked_up`), [recorded before it is made](#recorded-provider-calls-was-320) |
 | `ReadyForPickup` | — (no restaurant action) | `OnTheWay` via provider sync | — |
 | `OnTheWay` | — (no restaurant action) | `Delivered` via provider sync | — |
@@ -210,13 +210,13 @@ The Delivered command reads the order inside the order action claim and takes it
 
 #### Recorded provider calls (WAS-320)
 
-A lifecycle step whose provider call must never be sent twice is recorded before the call. Today that is the pickup handover (`MarkDeliveredAsync`); the Trendyol GO Mark ready call is not recorded and keeps its behavior. Inside the order action claim:
+A lifecycle step whose provider call must never be sent twice is recorded before the call. Today that is the pickup handover (`MarkDeliveredAsync`) and Yemeksepeti's Mark ready (WAS-338); the Trendyol GO Mark ready call is not recorded and keeps its behavior. A recorded step whose client sends nothing (a Yemeksepeti pickup made ready) records and clears in the same action. Inside the order action claim:
 
 1. A conditional write, committed on its own, sets `Order.ProviderCallTarget` to the step's status and `ProviderCallStartedAt`, while the order is still in the required status. If the record already names this step, the provider is not called and the action answers `Orders.ProviderStepUnconfirmed` (client key `ordersProviderStepUnconfirmed`).
 2. The provider call. Success: the transition's conditional write records the status and clears the record (every transition clears it). A failure that certainly did not change the order on the provider (the client refused before sending, the same rule as the automatic approval's; or a 401 or 403 answer) clears the record and fails with `Orders.OrderActionFailed`, so the operator may try again. Any other failure (no answer, a timeout, another answer) keeps the record and answers `Orders.ProviderStepUnconfirmed`.
 3. If the local write fails after the provider accepted, the record stays: the next press is refused the same way and never calls the provider again.
 
-Only a provider status settles an order with an unconfirmed step (for a Yemeksepeti pickup, the middleware's `ORDER_PICKED_UP` or `ORDER_CANCELLED`). A record left on an order that has since moved on is ignored. The tenant migration `AddOrderPickupAndProviderCall` adds `ProviderCallTarget`, `ProviderCallStartedAt`, `PickupCode` and `PickupAt` as nullable columns and writes no data.
+Only a provider status settles an order with an unconfirmed step (for a Yemeksepeti pickup, the middleware's `ORDER_PICKED_UP` or `ORDER_CANCELLED`; for a rider order made ready, `ORDER_PICKED_UP` moving it on the way, or `ORDER_CANCELLED`). A record left on an order that has since moved on is ignored. The tenant migration `AddOrderPickupAndProviderCall` adds `ProviderCallTarget`, `ProviderCallStartedAt`, `PickupCode` and `PickupAt` as nullable columns and writes no data.
 
 Rules observed in source:
 
