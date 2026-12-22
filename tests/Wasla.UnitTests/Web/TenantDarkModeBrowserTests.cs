@@ -319,22 +319,28 @@ public sealed class TenantDarkModeBrowserTests : IAsyncLifetime
         await Task.Delay(300, ct);
         AssertDark(await AuditAsync(browser, "#tenant-main", ct), direction, page + " user validation");
 
-        // The notification settings modal. It opens once the page has read its content from the server, which on a loaded CI
-        // runner can take longer than the former 10 s wait (WAS-13): wait on that request, then on the modal itself.
+        // The notification settings modal. It opens after two reads from the server, the saved settings (which the page
+        // starts at load) and then the modal's content, each of which can take longer than the former 10 s wait on a loaded
+        // CI runner (WAS-13). Each read gets its own wait: first the page's settings read, then the click and the content.
         await LoadAsync(browser, "/settings/orders", ct);
+        var settingsRead = await browser.WaitForAsync("!!(window.WaslaOrders && WaslaOrders.state && WaslaOrders.state.notificationSettings)",
+            HeadlessChromium.NavigationTimeout, ct);
         await ClickAsync(browser, "#notificationSettingsBtn", ct);
         var contentRead = await browser.WaitForAsync(
             "performance.getEntriesByType('resource').some(e => new URL(e.name).pathname === '/notification-settings')", HeadlessChromium.NavigationTimeout, ct);
         if (!contentRead || !await browser.WaitForAsync("!!document.querySelector('#notificationSettingsModal.show .wasla-color-swatch')", TimeSpan.FromSeconds(5), ct))
         {
-            // Most telling first: the CI annotation keeps only about 300 characters.
+            // Most telling first: the CI annotation keeps only about 300 characters. The page reports a failed or timed-out
+            // settings read in a Wasla toast.
             var state = await browser.EvaluateAsync<string>("""
-                (() => 'modal events [' + (window.__waslaModalEvents || []).join('; ') + '], class "' + document.getElementById('notificationSettingsModal').className
-                  + '", body "' + document.getElementById('notificationSettingsModalBody').textContent.trim().slice(0, 60)
-                  + '", messages "' + [...document.querySelectorAll('.toast, .alert')].map(t => t.textContent.trim()).join(' | ').slice(0, 120) + '"')()
+                (() => 'modal events [' + (window.__waslaModalEvents || []).join('; ') + '], messages "'
+                  + [...document.querySelectorAll('.wasla-toast, .toast, .alert')].map(t => t.textContent.trim()).join(' | ').slice(0, 120)
+                  + '", class "' + document.getElementById('notificationSettingsModal').className
+                  + '", body "' + document.getElementById('notificationSettingsModalBody').textContent.trim().slice(0, 60) + '"')()
                 """, ct);
             Assert.Fail((_host.ServerErrors is { } errors ? errors + " -- " : "")
-                + $"{page}: the notification settings modal did not open ({(contentRead ? "after its content was read" : "its content was not read")}): {state}");
+                + $"{page}: the notification settings modal did not open (settings {(settingsRead ? "read" : "not read")}, "
+                + $"content {(contentRead ? "read" : "not read")}): {state}");
         }
         await Task.Delay(400, ct);
         AssertDark(await AuditAsync(browser, "#notificationSettingsModal .modal-content", ct), direction, page + " notification modal");
