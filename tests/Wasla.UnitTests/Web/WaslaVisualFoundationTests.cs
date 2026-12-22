@@ -556,9 +556,10 @@ public sealed class WaslaVisualFoundationTests
         Assert.Contains("max-width: 57.5rem", foundation, StringComparison.Ordinal);
         Assert.Contains("_TenantPageHeader", connections, StringComparison.Ordinal);
         Assert.Contains("PlatformConnections.ListIntro", connections, StringComparison.Ordinal);
-        Assert.Contains("PlatformConnectionListPresentation.Look(c.State)", connections, StringComparison.Ordinal);
-        Assert.Contains("href=\"/platform-connections/@c.Id/edit\"", connections, StringComparison.Ordinal);
-        Assert.Contains("href=\"/platform-connections/create?platform=@platform\"", connections, StringComparison.Ordinal);
+        // Yemeksepeti's row words its link-or-code setup and leads to its own page (WAS-328); the presentation decides.
+        Assert.Contains("PlatformConnectionListPresentation.Look(c.State, c.Platform, c.YemeksepetiProblem)", connections, StringComparison.Ordinal);
+        Assert.Contains("href=\"@PlatformConnectionListPresentation.PageUrl(c.Platform, c.Id)\"", connections, StringComparison.Ordinal);
+        Assert.Contains("href=\"@PlatformConnectionListPresentation.ConnectUrl(platform)\"", connections, StringComparison.Ordinal);
         Assert.Contains("_ReceivedAtTime", connections, StringComparison.Ordinal);
         Assert.DoesNotContain("pc-active-toggle", connections, StringComparison.Ordinal);
         Assert.DoesNotContain("ToString(\"u\")", connections, StringComparison.Ordinal);
@@ -567,7 +568,9 @@ public sealed class WaslaVisualFoundationTests
         var editConnection = Read("src", "Wasla.Web", "Areas", "Tenant", "Views", "PlatformConnections", "Edit.cshtml");
         Assert.Contains("pc-active-toggle", editConnection, StringComparison.Ordinal);
         Assert.Contains("data-pc-antiforgery", editConnection, StringComparison.Ordinal);
-        Assert.Contains("data-connection-remove-form", editConnection, StringComparison.Ordinal);
+        // Removal and its confirmation are one shared partial, for the edit page and the Yemeksepeti page alike.
+        Assert.Contains("_PlatformConnectionRemove", editConnection, StringComparison.Ordinal);
+        Assert.Contains("data-connection-remove-form", Read("src", "Wasla.Web", "Areas", "Tenant", "Views", "Shared", "_PlatformConnectionRemove.cshtml"), StringComparison.Ordinal);
 
         var toggleJs = Read("src", "Wasla.Web", "wwwroot", "js", "platform-connections", "platform-connections.js");
         Assert.Contains("toggle-active", toggleJs, StringComparison.Ordinal);

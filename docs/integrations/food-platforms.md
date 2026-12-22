@@ -379,7 +379,7 @@ Never log decrypted secrets.
 
 ### Credentials in the tenant Web forms
 
-Source: `PlatformConnectionsController` (Web), `PlatformConnectionService.UpdateAsync`, the `Create` and `Edit` views and `platform-connection-form.js` (WAS-131). Trendyol GO uses the two credentials, API key and API secret; `SupplierId` is configuration, not a secret. Yemeksepeti has no credential field: `PlatformConnectionService` refuses to create or edit a Yemeksepeti connection (`PlatformConnections.Yemeksepeti.ConnectsByLink`, WAS-328).
+Source: `PlatformConnectionsController` (Web), `PlatformConnectionService.UpdateAsync`, the `Create` and `Edit` views and `platform-connection-form.js` (WAS-131). Trendyol GO uses the two credentials, API key and API secret; `SupplierId` is configuration, not a secret. Yemeksepeti has no credential field: `PlatformConnectionService` refuses to create or edit a Yemeksepeti connection (`PlatformConnections.Yemeksepeti.ConnectsByLink`, WAS-328), the create form does not offer it, and its list row leads to the restaurant's Yemeksepeti page ([yemeksepeti-direct.md](yemeksepeti-direct.md#the-restaurants-page)).
 
 The forms do not ask for the Trendyol GO executor e-mail (`x-executor-user`, owner decision of 2026-12-20). Wasla names its own address, `integration@wasla.tr` (`PlatformConnectionService.TrendyolGoExecutorEmail`), and `PlatformConnectionService` stores it in `ExecutorEmail` whenever a Trendyol GO connection is created or edited, from Web and Api alike; other platforms store none. The provider clients still read the stored value, so a connection saved before this rule keeps the address it was given until it is saved again. Whether Trendyol GO requires the executor to be a registered panel user is not verified.
 

@@ -24,6 +24,9 @@ public static class PlatformConnectionListPresentation
         PlatformConnectionListState.AwaitingFirstSync => new(
             "info", "bi-hourglass-split", "PlatformConnections.Status.AwaitingFirstSync", "PlatformConnections.Sentence.AwaitingFirstSync",
             null, null, "PlatformConnections.Edit", PrimaryAction: false),
+        // Only Yemeksepeti has these states (WAS-328); its rows use YemeksepetiSetupPresentation.Look.
+        PlatformConnectionListState.AwaitingApproval or PlatformConnectionListState.AwaitingFirstOrder =>
+            YemeksepetiSetupPresentation.Look(state, problem: null),
         _ => new(
             "success", "bi-check2", "PlatformConnections.Status.Ready", "PlatformConnections.Sentence.Ready",
             null, null, "PlatformConnections.Edit", PrimaryAction: false)
@@ -34,15 +37,32 @@ public static class PlatformConnectionListPresentation
     {
         PlatformConnectionListTime.LastSuccessfulSync => "PlatformConnections.Time.LastSync",
         PlatformConnectionListTime.LastAttempt => "PlatformConnections.Time.LastAttempt",
+        PlatformConnectionListTime.LastOrder => "PlatformConnections.Time.LastOrder",
         _ => null
     };
+
+    /// <summary>A row's look: a Yemeksepeti row words its setup (WAS-328), every other row its sync.</summary>
+    public static PlatformConnectionStateLook Look(PlatformConnectionListState state, FoodPlatform platform, YemeksepetiLinkProblem? problem) =>
+        platform == FoodPlatform.Yemeksepeti ? YemeksepetiSetupPresentation.Look(state, problem) : Look(state);
+
+    /// <summary>Where a connected row's action leads: Yemeksepeti to its setup page (WAS-328), the others to their edit page.</summary>
+    public static string PageUrl(FoodPlatform platform, Guid id) =>
+        platform == FoodPlatform.Yemeksepeti ? YemeksepetiPageUrl : $"/platform-connections/{id}/edit";
+
+    /// <summary>Where a platform not yet connected is connected: Yemeksepeti by its link or code, the others by the form.</summary>
+    public static string ConnectUrl(FoodPlatform platform) =>
+        platform == FoodPlatform.Yemeksepeti ? YemeksepetiPageUrl : $"/platform-connections/create?platform={platform}";
+
+    /// <summary>The restaurant's Yemeksepeti page: its link-or-code form, then its setup (WAS-328).</summary>
+    public const string YemeksepetiPageUrl = "/platform-connections/yemeksepeti";
 
     /// <summary>Every resource key these screens can render for a state, for the culture parity tests.</summary>
     public static IEnumerable<string> StateResourceKeys() =>
         Enum.GetValues<PlatformConnectionListState>()
-            .Select(Look)
+            .Select(state => Look(state))
             .SelectMany(l => new[] { l.LabelKey, l.SentenceKey, l.NextStepKey, l.ActionKey })
             .Concat(Enum.GetValues<PlatformConnectionListTime>().Select(TimeLabelKey))
+            .Concat(YemeksepetiSetupPresentation.ResourceKeys())
             .OfType<string>()
             .Distinct();
 }

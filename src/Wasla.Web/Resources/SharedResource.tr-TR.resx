@@ -3556,10 +3556,10 @@
   <data name="Help.Trendyol.Step2" xml:space="preserve"><value>Mağaza kodunu, API anahtarını ve API gizli anahtarını girin. Cari numarası boş bırakılırsa mağaza kodu kullanılır.</value></data>
   <data name="Help.Trendyol.Step3" xml:space="preserve"><value>Bağlantıyı etkin bırakın ve kaydedin.</value></data>
   <data name="Help.Yemeksepeti.Title" xml:space="preserve"><value>Yemeksepeti'ni bağlama</value></data>
-  <data name="Help.Yemeksepeti.Intro" xml:space="preserve"><value>Başlamadan önce Yemeksepeti iş ortağı entegrasyon bilgilerinizi alın: zincir kimliği (chain id), şube kimliği (vendor id), istemci kimliği (client id) ve istemci gizli anahtarı (client secret).</value></data>
+  <data name="Help.Yemeksepeti.Intro" xml:space="preserve"><value>Yemeksepeti'ni bağlamak için yalnızca restoranınızın Yemeksepeti bağlantısı veya kodu yeterlidir. API anahtarı, Remote ID ya da tablet onayı gerekmez; bağlantıyı Wasla ekibi kurar.</value></data>
   <data name="Help.Yemeksepeti.Step1" xml:space="preserve"><value>Platform bağlantıları sayfasında Yemeksepeti satırındaki "{0}" düğmesine basın.</value></data>
-  <data name="Help.Yemeksepeti.Step2" xml:space="preserve"><value>Mağaza kodu alanına, Wasla'nın Yemeksepeti'ne bildirdiği Remote ID'yi girin. Cari numarası Yemeksepeti için kullanılmaz.</value></data>
-  <data name="Help.Yemeksepeti.Step3" xml:space="preserve"><value>İstemci kimliğini API anahtarı alanına, istemci gizli anahtarını API gizli anahtarı alanına girin ve kaydedin.</value></data>
+  <data name="Help.Yemeksepeti.Step2" xml:space="preserve"><value>Restoranınızın Yemeksepeti sayfasının adresini veya restoran kodunu girip "{0}" düğmesine basın.</value></data>
+  <data name="Help.Yemeksepeti.Step3" xml:space="preserve"><value>Wasla, restoranınızı Yemeksepeti ile eşler. İlk Yemeksepeti siparişiniz Wasla'ya ulaşınca durum "{0}" olur; kurulumu Yemeksepeti bağlantısı sayfasından izleyebilirsiniz.</value></data>
   <data name="Help.PlatformManage.Title" xml:space="preserve"><value>Bağlantıları test etme ve yönetme</value></data>
   <data name="Help.PlatformManage.Body" xml:space="preserve"><value>Platform bağlantıları sayfasında her bağlantının durumunu bir rozet gösterir. Her platform için yalnızca bir bağlantı eklenebilir.</value></data>
   <data name="Help.PlatformManage.Check" xml:space="preserve"><value>Rozetin altındaki saat, "{0}" durumunda son denemenin, "{1}" ve "{2}" durumlarında son başarılı eşitlemenin saatidir. Bağlantının çalıştığını, sayfayı yenilediğinizde bu saatin ilerlemesinden anlarsınız.</value></data>
@@ -6153,6 +6153,66 @@
   <data name="Orders.List.MoreItems" xml:space="preserve"><value>+{0} ürün</value></data>
   <data name="Orders.List.NoItems" xml:space="preserve"><value>Ürün yok</value></data>
   <data name="PlatformConnections.Yemeksepeti.ConnectsByLink" xml:space="preserve"><value>Yemeksepeti, restoranınızın Yemeksepeti bağlantısı veya koduyla bağlanır; API anahtarı gerekmez.</value></data>
+  <data name="PlatformConnections.Status.AwaitingApproval" xml:space="preserve"><value>Onay bekliyor</value></data>
+  <data name="PlatformConnections.Status.AwaitingFirstOrder" xml:space="preserve"><value>Sipariş bekleniyor</value></data>
+  <data name="PlatformConnections.Time.LastOrder" xml:space="preserve"><value>Son sipariş</value></data>
+  <data name="PlatformConnections.Yemeksepeti.ConnectTitle" xml:space="preserve"><value>Yemeksepeti bağla</value></data>
+  <data name="PlatformConnections.Yemeksepeti.ConnectIntro" xml:space="preserve"><value>Restoranınızı bize gösterin; bağlantıyı Wasla ekibi kurar.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.CorrectTitle" xml:space="preserve"><value>Restoran bağlantısını düzelt</value></data>
+  <data name="PlatformConnections.Yemeksepeti.CorrectIntro" xml:space="preserve"><value>Yemeksepeti restoranınızın bağlantısını veya kodunu kontrol edip yeniden gönderin.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.RestaurantGroup" xml:space="preserve"><value>Restoranınız</value></data>
+  <data name="PlatformConnections.Yemeksepeti.ReferenceLabel" xml:space="preserve"><value>Yemeksepeti restoran bağlantısı veya kodu</value></data>
+  <data name="PlatformConnections.Yemeksepeti.ReferenceHelp" xml:space="preserve"><value>Restoranınızın Yemeksepeti sayfasını açıp adresini yapıştırın. Yalnızca kodu da yazabilirsiniz (örnek: ab12).</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Submit" xml:space="preserve"><value>Bağlan</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Resubmit" xml:space="preserve"><value>Yeniden gönder</value></data>
+  <data name="PlatformConnections.Yemeksepeti.WhatNext" xml:space="preserve"><value>Sonra ne olur?</value></data>
+  <data name="PlatformConnections.Yemeksepeti.PageTitle" xml:space="preserve"><value>Yemeksepeti bağlantısı</value></data>
+  <data name="PlatformConnections.Yemeksepeti.SetupGroup" xml:space="preserve"><value>Kurulum durumu</value></data>
+  <data name="PlatformConnections.Yemeksepeti.RequestGroup" xml:space="preserve"><value>Talep</value></data>
+  <data name="PlatformConnections.Yemeksepeti.ConnectionGroup" xml:space="preserve"><value>Bağlantı</value></data>
+  <data name="PlatformConnections.Yemeksepeti.RestaurantRow" xml:space="preserve"><value>Yemeksepeti restoranı</value></data>
+  <data name="PlatformConnections.Yemeksepeti.RequestedAtRow" xml:space="preserve"><value>Talep zamanı</value></data>
+  <data name="PlatformConnections.Yemeksepeti.NoOrderYet" xml:space="preserve"><value>Henüz sipariş yok</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Change" xml:space="preserve"><value>Değiştir</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Fix" xml:space="preserve"><value>Bağlantıyı düzelt</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Tag.WaslaTeam" xml:space="preserve"><value>Wasla ekibi</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Tag.Yemeksepeti" xml:space="preserve"><value>Yemeksepeti</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Tag.Wasla" xml:space="preserve"><value>Wasla</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Step.Requested.Title" xml:space="preserve"><value>Talep alındı</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Step.Requested.Body" xml:space="preserve"><value>Restoran bilginiz bize ulaştı.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Step.Mapping.Title.Open" xml:space="preserve"><value>Yemeksepeti tanımlıyor</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Step.Mapping.Title.Done" xml:space="preserve"><value>Yemeksepeti tanımladı</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Step.Mapping.Body.Open" xml:space="preserve"><value>Wasla, restoranınızı Yemeksepeti ile eşliyor.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Step.Mapping.Body.Done" xml:space="preserve"><value>Wasla, restoranınızı Yemeksepeti ile eşledi.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Step.FirstOrder.Title.Open" xml:space="preserve"><value>İlk sipariş bekleniyor</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Step.FirstOrder.Title.Done" xml:space="preserve"><value>İlk sipariş alındı</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Step.FirstOrder.Body.Open" xml:space="preserve"><value>İlk Yemeksepeti siparişiniz Wasla'ya ulaşınca bağlantı tamamlanır.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Step.FirstOrder.Body.Done" xml:space="preserve"><value>İlk Yemeksepeti siparişiniz Wasla'ya ulaştı.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Step.Connected.Title" xml:space="preserve"><value>Bağlı</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Step.Connected.Body" xml:space="preserve"><value>Yemeksepeti siparişleri Wasla'ya gelir.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.StepState.Pending" xml:space="preserve"><value>Sırada</value></data>
+  <data name="PlatformConnections.Yemeksepeti.StepState.Current" xml:space="preserve"><value>Sürüyor</value></data>
+  <data name="PlatformConnections.Yemeksepeti.StepState.Done" xml:space="preserve"><value>Tamamlandı</value></data>
+  <data name="PlatformConnections.Yemeksepeti.StepState.Problem" xml:space="preserve"><value>Sorun var</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Problem.RestaurantNotFound" xml:space="preserve"><value>Yemeksepeti bu bağlantıyla bir restoran bulamadı.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Problem.RestaurantNotFound.Action" xml:space="preserve"><value>Restoran bağlantısını kontrol edip yeniden gönderin.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Problem.FirstOrderNotRouted" xml:space="preserve"><value>İlk siparişiniz Wasla'ya ulaşamadı.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Problem.FirstOrderNotRouted.Action" xml:space="preserve"><value>Wasla ekibi eşlemeyi Yemeksepeti ile düzeltiyor; sizden bir işlem beklenmiyor.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Subtitle.AwaitingApproval" xml:space="preserve"><value>Kurulum sürüyor. Sizden bir işlem beklenmiyor.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Subtitle.AwaitingFirstOrder" xml:space="preserve"><value>Yemeksepeti restoranınızı tanımladı. İlk siparişiniz gelince bağlantı tamamlanır.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Subtitle.Connected" xml:space="preserve"><value>Yemeksepeti siparişleri Wasla'ya geliyor.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Subtitle.Problem" xml:space="preserve"><value>Kurulum durdu. Bu platformdan henüz sipariş alınmıyor.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Subtitle.Paused" xml:space="preserve"><value>Sipariş alımı kapalı; Wasla bu platformdan sipariş almıyor.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Subtitle.Legacy" xml:space="preserve"><value>Bu bağlantı eski yöntemle kuruldu. Wasla ekibi onu yeni kuruluma taşıyacak; sizden bir işlem beklenmiyor.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Sentence.Paused" xml:space="preserve"><value>Wasla bu platformdan sipariş almıyor.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Requested" xml:space="preserve"><value>Talebiniz alındı. Wasla, restoranınızı Yemeksepeti ile eşliyor.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Corrected" xml:space="preserve"><value>Bağlantınız güncellendi. Wasla ekibi bilgileri Yemeksepeti'ne yeniden gönderecek.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Error.Required" xml:space="preserve"><value>Yemeksepeti restoran bağlantısını veya kodunu girin.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Error.TooLong" xml:space="preserve"><value>Bu bağlantı çok uzun. Restoran sayfanızın adresini yapıştırın.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Error.NotRecognised" xml:space="preserve"><value>Bu bir Yemeksepeti restoran bağlantısı veya kodu değil. Örnek: yemeksepeti.com/restaurant/ab12/... ya da ab12.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Error.NotCorrectable" xml:space="preserve"><value>Yemeksepeti restoranınızı tanımladığı için bağlantı buradan değiştirilemez.</value></data>
+  <data name="Help.PlatformManage.AwaitingApproval" xml:space="preserve"><value>{0}: Yemeksepeti bağlantınız alındı; Wasla, restoranınızı Yemeksepeti ile eşliyor.</value></data>
+  <data name="Help.PlatformManage.AwaitingFirstOrder" xml:space="preserve"><value>{0}: Yemeksepeti restoranınızı tanımladı; ilk siparişiniz gelince bağlantı tamamlanır.</value></data>
   <data name="Orders.Fulfillment.Pickup" xml:space="preserve"><value>Gel Al</value></data>
   <data name="Orders.Fulfillment.PickupHint" xml:space="preserve"><value>Müşteri siparişi restorandan teslim alır</value></data>
   <data name="Orders.MarkPickedUp" xml:space="preserve"><value>Müşteriye teslim edildi</value></data>
