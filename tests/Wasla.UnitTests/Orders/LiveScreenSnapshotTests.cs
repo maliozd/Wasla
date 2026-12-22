@@ -241,7 +241,8 @@ public sealed class LiveScreenSnapshotTests : IDisposable
         var orders = document.RootElement.GetProperty("orders").EnumerateArray().ToDictionary(o => o.GetProperty("id").GetGuid());
 
         Assert.True(orders[yemeksepeti].GetProperty("restaurantCompletesPickup").GetBoolean());
-        Assert.False(orders[trendyol].GetProperty("restaurantCompletesPickup").GetBoolean());
+        // WAS-315: Trendyol GO pickups too.
+        Assert.True(orders[trendyol].GetProperty("restaurantCompletesPickup").GetBoolean());
         Assert.False(orders[courier].GetProperty("restaurantCompletesPickup").GetBoolean());
     }
 

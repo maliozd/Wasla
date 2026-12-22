@@ -192,7 +192,7 @@ HTTP surface: `Wasla.Web` `OrdersController` under `/orders/{id}/…` (approve, 
 | `New` | Approve | `Preparing` (sets `AcceptedAt`) | `AcceptOrderAsync` |
 | `New` | Reject | `Cancelled` (sets `CancelledAt`, and [how the order ended](#how-an-order-ended-was-200)) | `RejectOrderAsync` |
 | `Preparing` | Mark ready | `ReadyForPickup` | `MarkInvoicedAsync` (shared name; means ready for all platforms) |
-| `ReadyForPickup`, a customer pickup the restaurant completes (WAS-320) | Picked up by customer | `Delivered` (sets `DeliveredAt`) | `MarkDeliveredAsync` with the stored order (Yemeksepeti `order_picked_up`), [recorded before it is made](#recorded-provider-calls-was-320) |
+| `ReadyForPickup`, a customer pickup the restaurant completes (WAS-320, WAS-315) | Picked up by customer | `Delivered` (sets `DeliveredAt`) | `MarkDeliveredAsync` with the stored order (Yemeksepeti `order_picked_up`, Trendyol GO `manual-delivered`), [recorded before it is made](#recorded-provider-calls-was-320) |
 | `ReadyForPickup` | — (no restaurant action) | `OnTheWay` via provider sync | — |
 | `OnTheWay` | — (no restaurant action) | `Delivered` via provider sync | — |
 
@@ -204,7 +204,7 @@ Mark ready is the restaurant's last action. The platform courier reports pickup 
 | --- | --- | --- |
 | Platform courier, unknown | Refused on every current platform: the platform reports it | Refused: the platform reports it |
 | Restaurant courier | Refused, as before; its own steps are WAS-319 | Refused, as before (WAS-319) |
-| Customer pickup | Refused: a pickup has no courier | From `ReadyForPickup`, without `OnTheWay`, on a platform whose completion call Wasla sends (`RestaurantCompletesPickup`): Yemeksepeti (WAS-320). Trendyol GO joins with WAS-315; until then refused, as before |
+| Customer pickup | Refused: a pickup has no courier | From `ReadyForPickup`, without `OnTheWay`, on a platform whose completion call Wasla sends (`RestaurantCompletesPickup`): Yemeksepeti `order_picked_up` (WAS-320) and Trendyol GO `manual-delivered` (WAS-315) |
 
 The Delivered command reads the order inside the order action claim and takes its starting status from the policy, so the status check, the single-winner write and the refusals stay as described below. A pickup order on a platform without the call is refused exactly as before: `Orders.InvalidStatusForAction` while it is `ReadyForPickup`, `Orders.DeliveryReportedByPlatform` when the platform has reported it `OnTheWay`. The screens show "Picked up by customer" (`Orders.MarkPickedUp`) only where the policy allows it: the Orders list and detail panel ask `OrderLifecycleActionsModel.CanCompletePickup`, and the Live Screen reads `restaurantCompletesPickup`, which the server sets in the snapshot. Its confirmation follows the employee's preference like Mark ready.
 
@@ -216,7 +216,7 @@ A lifecycle step whose provider call must never be sent twice is recorded before
 2. The provider call. Success: the transition's conditional write records the status and clears the record (every transition clears it). A failure that certainly did not change the order on the provider (the client refused before sending, the same rule as the automatic approval's; or a 401 or 403 answer) clears the record and fails with `Orders.OrderActionFailed`, so the operator may try again. Any other failure (no answer, a timeout, another answer) keeps the record and answers `Orders.ProviderStepUnconfirmed`.
 3. If the local write fails after the provider accepted, the record stays: the next press is refused the same way and never calls the provider again.
 
-Only a provider status settles an order with an unconfirmed step (for a Yemeksepeti pickup, the middleware's `ORDER_PICKED_UP` or `ORDER_CANCELLED`). A record left on an order that has since moved on is ignored. The tenant migration `AddOrderPickupAndProviderCall` adds `ProviderCallTarget`, `ProviderCallStartedAt`, `PickupCode` and `PickupAt` as nullable columns and writes no data.
+Only a provider status settles an order with an unconfirmed step (for a Yemeksepeti pickup, the middleware's `ORDER_PICKED_UP` or `ORDER_CANCELLED`; for a Trendyol GO pickup, the next poll or webhook that reports the package `Delivered` or cancelled). A record left on an order that has since moved on is ignored. The tenant migration `AddOrderPickupAndProviderCall` adds `ProviderCallTarget`, `ProviderCallStartedAt`, `PickupCode` and `PickupAt` as nullable columns and writes no data.
 
 Rules observed in source:
 

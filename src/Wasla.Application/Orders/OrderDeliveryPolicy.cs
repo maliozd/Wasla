@@ -24,9 +24,10 @@ public static class OrderDeliveryPolicy
 
     /// <summary>
     /// Platforms for which Wasla sends the restaurant's completion of a customer-pickup order. A platform joins with its
-    /// completion call: Yemeksepeti <c>order_picked_up</c> (WAS-320); Trendyol GO <c>manual-delivered</c> is WAS-315.
+    /// completion call: Yemeksepeti <c>order_picked_up</c> (WAS-320), Trendyol GO <c>manual-delivered</c> straight from
+    /// <c>Invoiced</c> (WAS-315; accepted on the provider's stage API on 2026-12-19, not yet through Wasla).
     /// </summary>
-    private static readonly FoodPlatform[] PickupCompletionPlatforms = [FoodPlatform.Yemeksepeti];
+    private static readonly FoodPlatform[] PickupCompletionPlatforms = [FoodPlatform.Yemeksepeti, FoodPlatform.TrendyolYemek];
 
     /// <summary>Whether the platform's courier reports the courier steps for an order whose mode is not a pickup.</summary>
     public static bool IsReportedByPlatform(FoodPlatform platform) => platform is
