@@ -83,6 +83,9 @@ public sealed class OrderListViewModel
 
         /// <summary>The automatic accept's result is unknown (WAS-178): the operator notice replaces Approve and Reject.</summary>
         public bool AutoApproveUnconfirmed { get; set; }
+
+        /// <summary>Who takes the order to the customer (WAS-318); a customer pickup is marked "Gel Al".</summary>
+        public OrderFulfillmentMode? FulfillmentMode { get; set; }
     }
 
     public sealed class LineItem

@@ -2104,9 +2104,6 @@
   <data name="PlatformConnections.SupplierId" xml:space="preserve">
     <value>رقم الحساب الجاري</value>
   </data>
-  <data name="PlatformConnections.ExecutorEmail" xml:space="preserve">
-    <value>البريد الإلكتروني للشخص المنفّذ</value>
-  </data>
   <data name="PlatformConnections.SyncIntervalSeconds" xml:space="preserve">
     <value>فاصل المزامنة (ث)</value>
   </data>
@@ -2122,17 +2119,8 @@
   <data name="Validation.SupplierIdMaxLength" xml:space="preserve">
     <value>الحد الأقصى لطول رقم الحساب الجاري هو 64 حرفًا.</value>
   </data>
-  <data name="Validation.ExecutorEmailMaxLength" xml:space="preserve">
-    <value>الحد الأقصى لطول البريد الإلكتروني للشخص المنفّذ هو 200 حرف.</value>
-  </data>
-  <data name="Validation.ExecutorEmailInvalid" xml:space="preserve">
-    <value>أدخل عنوان بريد إلكتروني صالحاً.</value>
-  </data>
   <data name="PlatformConnections.SupplierIdHelp" xml:space="preserve">
     <value>رقم الحساب الجاري في لوحة Trendyol Go by Uber Eats. يُستخدم لقراءة قائمة الفروع.</value>
-  </data>
-  <data name="PlatformConnections.ExecutorEmailHelp" xml:space="preserve">
-    <value>يُبلَّغ Trendyol Go by Uber Eats بهذا العنوان بوصفه الشخص المنفّذ لكل عملية يرسلها Wasla.</value>
   </data>
   <data name="PrintBridge.Title" xml:space="preserve">
     <value>Wasla Print Bridge</value>
@@ -3566,7 +3554,7 @@
   <data name="Help.Trendyol.Intro" xml:space="preserve"><value>قبل البدء، احصل على معرّف المتجر وبيانات API (المفتاح والمفتاح السري) من لوحة البائع في Trendyol Go by Uber Eats.</value></data>
   <data name="Help.Trendyol.Step1" xml:space="preserve"><value>في صفحة اتصالات المنصات اضغط "{0}" في صف Trendyol Go by Uber Eats.</value></data>
   <data name="Help.Trendyol.Step2" xml:space="preserve"><value>أدخل معرّف المتجر ومفتاح API والمفتاح السري. إذا تُرك رقم الحساب الجاري فارغًا فسيُستخدم معرّف المتجر.</value></data>
-  <data name="Help.Trendyol.Step3" xml:space="preserve"><value>أدخل البريد الإلكتروني للشخص المنفّذ؛ يسجّل Trendyol Go by Uber Eats هذا العنوان مع كل عملية. أبقِ الاتصال نشطًا ثم احفظه.</value></data>
+  <data name="Help.Trendyol.Step3" xml:space="preserve"><value>أبقِ الاتصال نشطًا ثم احفظه.</value></data>
   <data name="Help.Yemeksepeti.Title" xml:space="preserve"><value>ربط Yemeksepeti</value></data>
   <data name="Help.Yemeksepeti.Intro" xml:space="preserve"><value>قبل البدء، احصل على بيانات تكامل شريك Yemeksepeti: معرّف السلسلة ومعرّف الفرع ومعرّف العميل والمفتاح السري للعميل.</value></data>
   <data name="Help.Yemeksepeti.Step1" xml:space="preserve"><value>في صفحة اتصالات المنصات اضغط "{0}" في صف Yemeksepeti.</value></data>
@@ -6186,4 +6174,14 @@
   <data name="PlatformManagement.Branch.Closing.UntilReopened" xml:space="preserve"><value>حتى تعيد فتحه</value></data>
   <data name="PlatformManagement.Branch.Closing.ForToday" xml:space="preserve"><value>حتى نهاية اليوم</value></data>
   <data name="PlatformManagement.Branch.Closing.ForMinutes" xml:space="preserve"><value>{0} دقيقة</value></data>
+  <data name="Orders.Fulfillment.Pickup" xml:space="preserve"><value>استلام من المطعم</value></data>
+  <data name="Orders.Fulfillment.PickupHint" xml:space="preserve"><value>يستلم العميل الطلب من المطعم</value></data>
+  <data name="Orders.MarkPickedUp" xml:space="preserve"><value>استلمه العميل</value></data>
+  <data name="Orders.MarkPickedUpConfirmTitle" xml:space="preserve"><value>هل استلم العميل هذا الطلب؟</value></data>
+  <data name="Orders.MarkPickedUpConfirmMessage" xml:space="preserve"><value>سيُكتمل الطلب وتُبلَّغ المنصة بأن العميل استلمه.</value></data>
+  <data name="Orders.MarkPickedUpConfirmAction" xml:space="preserve"><value>تم الاستلام</value></data>
+  <data name="Orders.MarkingPickedUp" xml:space="preserve"><value>جارٍ تسجيل الاستلام…</value></data>
+  <data name="Orders.ProviderStepUnconfirmed" xml:space="preserve"><value>أُرسلت هذه الخطوة إلى المنصة، لكن تعذّر تأكيد نتيجتها. لن يرسلها Wasla مرة أخرى؛ تحقّق من الطلب في لوحة المنصة.</value></data>
+  <data name="Orders.Details.PickupCode" xml:space="preserve"><value>رمز الاستلام</value></data>
+  <data name="Orders.Details.PickupTime" xml:space="preserve"><value>وقت الاستلام</value></data>
 </root>

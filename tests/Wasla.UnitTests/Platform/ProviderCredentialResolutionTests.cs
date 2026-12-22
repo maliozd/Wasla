@@ -105,9 +105,11 @@ public sealed class ProviderCredentialResolutionTests : IDisposable
     public static TheoryData<string, string> UnsupportedYemeksepetiOperations => new()
     {
         { "accept", "Yemeksepeti orders are accepted with their stored order (callback address and times)." },
-        { "invoiced", "Yemeksepeti preparation-completed is not implemented (WAS-284)." },
+        // WAS-338: marking ready is sent with the stored order; by the order id alone it stays unsupported.
+        { "invoiced", "Yemeksepeti orders are marked ready with their stored order (order type and callback address)." },
         { "shipped", "Yemeksepeti MarkShipped is not implemented." },
-        { "delivered", "Yemeksepeti MarkDelivered is not implemented." }
+        // WAS-320: the handover is sent with the stored order; by the order id alone it stays unsupported.
+        { "delivered", "Yemeksepeti handovers are reported with their stored order (callback address and order type)." }
     };
 
     [Theory]

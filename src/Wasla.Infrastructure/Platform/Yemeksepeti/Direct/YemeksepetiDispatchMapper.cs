@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text.Json;
 using Wasla.Integrations.Platform;
 using Wasla.Integrations.Platform.Dtos;
+using Wasla.Integrations.Platform.Yemeksepeti;
 
 namespace Wasla.Infrastructure.Platform.Yemeksepeti.Direct;
 
@@ -103,6 +104,7 @@ internal static class YemeksepetiDispatchMapper
                 : null;
 
             var code = Text(root, "code") ?? Text(root, "shortCode") ?? token;
+            var pickup = root.TryGetProperty("pickup", out var pickupElement) && pickupElement.ValueKind == JsonValueKind.Object ? pickupElement : default;
 
             return new ExternalOrderDto(
                 ProviderPlatform.Yemeksepeti,
@@ -123,7 +125,12 @@ internal static class YemeksepetiDispatchMapper
                 items,
                 Bound(note, 2000))
             {
-                ProviderStoreId = remoteId
+                ProviderStoreId = remoteId,
+                FulfillmentMode = YemeksepetiOrderType.FulfillmentMode(root),
+                // WAS-320: the pickup object (pluginOrder.yaml "Pickup"): an optional code, empty by default, and the time
+                // the order should be ready for the customer (null: as soon as possible).
+                PickupCode = pickup.ValueKind == JsonValueKind.Object && Bound(Text(pickup, "pickupCode"), 64) is { Length: > 0 } pickupCode ? pickupCode : null,
+                PickupAtUtc = pickup.ValueKind == JsonValueKind.Object ? Time(pickup, "pickupTime") : null
             };
         }
     }

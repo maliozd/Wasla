@@ -603,6 +603,9 @@ public sealed class OrdersController : BaseController
             ExternalOrderCode = order.ExternalOrderCode,
             Status = order.Status,
             AutoApproveUnconfirmed = order.AutoApproveUnconfirmed,
+            FulfillmentMode = order.FulfillmentMode,
+            PickupCode = order.PickupCode,
+            PickupAtUtc = order.PickupAtUtc,
             CustomerName = order.CustomerName,
             CustomerPhone = order.CustomerPhone,
             CustomerAddress = order.CustomerAddress,
@@ -781,6 +784,7 @@ public sealed class OrdersController : BaseController
             "Orders.RejectFailed" => "ordersRejectFailed",
             "Orders.StoreNotConfirmed" => "ordersStoreNotConfirmed",
             "Orders.AutoApproveUnconfirmed" => "ordersAutoApproveUnconfirmed",
+            "Orders.ProviderStepUnconfirmed" => "ordersProviderStepUnconfirmed",
             OrderRejectReasons.ReasonRequiredKey => "ordersRejectReasonRequired",
             OrderRejectReasons.ReasonNotSupportedKey => "ordersRejectReasonNotSupported",
             "Orders.ApproveSuccess" => "ordersApproveSuccess",
@@ -830,7 +834,8 @@ public sealed class OrdersController : BaseController
                         Notes = i.Notes
                     })
                     .ToList(),
-                AutoApproveUnconfirmed = o.AutoApproveUnconfirmed
+                AutoApproveUnconfirmed = o.AutoApproveUnconfirmed,
+                FulfillmentMode = o.FulfillmentMode
             };
         }).ToList();
 

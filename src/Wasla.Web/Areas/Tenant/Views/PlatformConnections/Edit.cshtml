@@ -4,7 +4,8 @@
 @using Microsoft.Extensions.Localization
 @inject IStringLocalizer<Wasla.Web.SharedResource> L
 @{
-    // The logo area is 88 × 48 px: room for a platform's square logo (_PlatformBadge).
+    // The logo area is 88 × 48 px: room for a platform's square logo (_PlatformBadge). Here, with no column to line up
+    // with, a square logo's area is only as wide as the logo, so the title follows it at the row's gap.
     var squareLogo = new Microsoft.AspNetCore.Mvc.ViewFeatures.ViewDataDictionary(ViewData) { ["PlatformBadgeSquare"] = true };
     var platformName = L[PlatformConnectionListPresentation.NameKey(Model.Platform)].Value;
     ViewData["Title"] = L["PlatformConnections.EditTitle", platformName];
@@ -32,7 +33,7 @@
 
     <div class="wasla-tenant-page-header wasla-pc-edit-header">
         <div class="wasla-pc-edit-header__row">
-            <span class="wasla-pc-logo" aria-hidden="true">@await Html.PartialAsync("_PlatformBadge", (Platform: (object?)Model.Platform, DisplayName: (string?)platformName), squareLogo)</span>
+            <span class="wasla-pc-logo@(isTrendyol ? " wasla-pc-logo--square" : "")" aria-hidden="true">@await Html.PartialAsync("_PlatformBadge", (Platform: (object?)Model.Platform, DisplayName: (string?)platformName), squareLogo)</span>
             <h1 class="wasla-tenant-page-header__title">@L["PlatformConnections.EditTitle", platformName]</h1>
             @if (look is not null)
             {
@@ -95,13 +96,6 @@
                     <input class="form-control wasla-account-input" asp-for="SupplierId" dir="auto" maxlength="@CreatePlatformConnectionCommandValidator.MaxSupplierIdLength" />
                     <div class="form-text">@L["PlatformConnections.SupplierIdHelp"]</div>
                     <span class="text-danger" asp-validation-for="SupplierId"></span>
-                </div>
-
-                <div class="wasla-account-field trendyol-only @(isTrendyol ? "" : "d-none")">
-                    <label class="wasla-account-field__label" asp-for="ExecutorEmail"></label>
-                    <input class="form-control wasla-account-input" asp-for="ExecutorEmail" type="email" autocomplete="email" dir="ltr" />
-                    <div class="form-text">@L["PlatformConnections.ExecutorEmailHelp"]</div>
-                    <span class="text-danger" asp-validation-for="ExecutorEmail"></span>
                 </div>
 
                 @* Provider credentials: masked and always empty. A stored value never reaches the browser, only whether one
