@@ -3865,4 +3865,67 @@
   <data name="PlatformConnections.Yemeksepeti.Error.NotCorrectable" xml:space="preserve"><value>Yemeksepeti restoranınızı tanımladığı için bağlantı buradan değiştirilemez.</value></data>
   <data name="Help.PlatformManage.AwaitingApproval" xml:space="preserve"><value>{0}: Yemeksepeti bağlantınız alındı; Wasla, restoranınızı Yemeksepeti ile eşliyor.</value></data>
   <data name="Help.PlatformManage.AwaitingFirstOrder" xml:space="preserve"><value>{0}: Yemeksepeti restoranınızı tanımladı; ilk siparişiniz gelince bağlantı tamamlanır.</value></data>
+  <data name="Admin.Yemeksepeti.Title" xml:space="preserve"><value>Yemeksepeti kurulumları</value></data>
+  <data name="Admin.Yemeksepeti.Intro" xml:space="preserve"><value>Restoranları Yemeksepeti'ye bağlayın: bilgileri Yemeksepeti'ye gönderin, eşlendiğinde işaretleyin. Sunucu ayarı veya yeniden başlatma gerekmez.</value></data>
+  <data name="Admin.Yemeksepeti.SetupsTitle" xml:space="preserve"><value>Kurulumlar</value></data>
+  <data name="Admin.Yemeksepeti.NoSetups" xml:space="preserve"><value>Henüz Yemeksepeti kurulum talebi yok.</value></data>
+  <data name="Admin.Yemeksepeti.Restaurant" xml:space="preserve"><value>Restoran</value></data>
+  <data name="Admin.Yemeksepeti.RemoteId" xml:space="preserve"><value>Remote ID</value></data>
+  <data name="Admin.Yemeksepeti.VendorCode" xml:space="preserve"><value>Yemeksepeti kodu</value></data>
+  <data name="Admin.Yemeksepeti.Status" xml:space="preserve"><value>Durum</value></data>
+  <data name="Admin.Yemeksepeti.RequestedAt" xml:space="preserve"><value>Talep zamanı</value></data>
+  <data name="Admin.Yemeksepeti.Open" xml:space="preserve"><value>Aç</value></data>
+  <data name="Admin.Yemeksepeti.UnroutedTitle" xml:space="preserve"><value>Tanınmayan Remote ID ile gelen siparişler</value></data>
+  <data name="Admin.Yemeksepeti.UnroutedIntro" xml:space="preserve"><value>Hiçbir restorana ait olmadığı için alınmayan siparişler. Yalnızca kimlikleri tutulur; müşteri bilgisi tutulmaz.</value></data>
+  <data name="Admin.Yemeksepeti.NoUnrouted" xml:space="preserve"><value>Tanınmayan Remote ID ile gelen sipariş yok.</value></data>
+  <data name="Admin.Yemeksepeti.OrderCode" xml:space="preserve"><value>Sipariş kodu</value></data>
+  <data name="Admin.Yemeksepeti.PossibleRestaurant" xml:space="preserve"><value>Kodu eşleşen restoran</value></data>
+  <data name="Admin.Yemeksepeti.LastReceived" xml:space="preserve"><value>Son geliş</value></data>
+  <data name="Admin.Yemeksepeti.Attempts" xml:space="preserve"><value>Deneme</value></data>
+  <data name="Admin.Yemeksepeti.Test" xml:space="preserve"><value>Test</value></data>
+  <data name="Admin.Yemeksepeti.DetailTitle" xml:space="preserve"><value>Yemeksepeti kurulumu · {0}</value></data>
+  <data name="Admin.Yemeksepeti.Retired" xml:space="preserve"><value>Kaldırıldı</value></data>
+  <data name="Admin.Yemeksepeti.OperatorsOnly" xml:space="preserve"><value>Yalnızca Wasla operatörleri görür.</value></data>
+  <data name="Admin.Yemeksepeti.DetailsToSend" xml:space="preserve"><value>Yemeksepeti'ye gönderilecek bilgiler</value></data>
+  <data name="Admin.Yemeksepeti.SentDetails" xml:space="preserve"><value>Yemeksepeti'ye gönderilen bilgiler</value></data>
+  <data name="Admin.Yemeksepeti.GeneratedByWasla" xml:space="preserve"><value>Wasla oluşturdu</value></data>
+  <data name="Admin.Yemeksepeti.Country" xml:space="preserve"><value>Ülke</value></data>
+  <data name="Admin.Yemeksepeti.CountryTurkey" xml:space="preserve"><value>Türkiye</value></data>
+  <data name="Admin.Yemeksepeti.Flow" xml:space="preserve"><value>Akış</value></data>
+  <data name="Admin.Yemeksepeti.RestaurantLink" xml:space="preserve"><value>Restoranın verdiği bağlantı</value></data>
+  <data name="Admin.Yemeksepeti.StepsTitle" xml:space="preserve"><value>Kurulum</value></data>
+  <data name="Admin.Yemeksepeti.Tag.Operator" xml:space="preserve"><value>Operatör</value></data>
+  <data name="Admin.Yemeksepeti.Tag.Yemeksepeti" xml:space="preserve"><value>Yemeksepeti</value></data>
+  <data name="Admin.Yemeksepeti.Tag.OperatorWatches" xml:space="preserve"><value>Operatör izler</value></data>
+  <data name="Admin.Yemeksepeti.Step.Sent.Title.Open" xml:space="preserve"><value>Bilgileri Yemeksepeti'ye gönderin</value></data>
+  <data name="Admin.Yemeksepeti.Step.Sent.Title.Done" xml:space="preserve"><value>Bilgiler Yemeksepeti'ye gönderildi</value></data>
+  <data name="Admin.Yemeksepeti.Step.Sent.Body.Open" xml:space="preserve"><value>Restoran kodunu, ülkeyi, Remote ID'yi ve akışı Yemeksepeti'ye gönderip gönderildi olarak işaretleyin.</value></data>
+  <data name="Admin.Yemeksepeti.Step.Sent.Body.Done" xml:space="preserve"><value>Operatör işaretledi.</value></data>
+  <data name="Admin.Yemeksepeti.Step.Mapped.Title" xml:space="preserve"><value>Yemeksepeti restoranı eşledi</value></data>
+  <data name="Admin.Yemeksepeti.Step.Mapped.Body.Open" xml:space="preserve"><value>Yemeksepeti'den onay gelince eşlendi olarak işaretleyin.</value></data>
+  <data name="Admin.Yemeksepeti.Step.Mapped.Body.Done" xml:space="preserve"><value>Operatör işaretledi.</value></data>
+  <data name="Admin.Yemeksepeti.Step.FirstOrder.Title.Pending" xml:space="preserve"><value>İlk sipariş</value></data>
+  <data name="Admin.Yemeksepeti.Step.FirstOrder.Body.Pending" xml:space="preserve"><value>Eşleme tamamlanınca ilk sipariş beklenir.</value></data>
+  <data name="Admin.Yemeksepeti.Step.FirstOrder.Title.Awaiting" xml:space="preserve"><value>İlk sipariş bekleniyor</value></data>
+  <data name="Admin.Yemeksepeti.Step.FirstOrder.Body.Awaiting" xml:space="preserve"><value>Henüz sipariş gelmedi. İlk siparişi izleyin; eşleme hatası ancak o zaman görünür.</value></data>
+  <data name="Admin.Yemeksepeti.Step.FirstOrder.Title.Done" xml:space="preserve"><value>İlk sipariş geldi</value></data>
+  <data name="Admin.Yemeksepeti.Step.FirstOrder.Body.Done" xml:space="preserve"><value>Bağlantı kendiliğinden tamamlandı.</value></data>
+  <data name="Admin.Yemeksepeti.Step.FirstOrder.Title.Problem" xml:space="preserve"><value>İlk siparişte sorun</value></data>
+  <data name="Admin.Yemeksepeti.Problem.RestaurantNotFound" xml:space="preserve"><value>Yemeksepeti bu bağlantıyla bir restoran bulamadı.</value></data>
+  <data name="Admin.Yemeksepeti.Problem.RestaurantNotFound.Action" xml:space="preserve"><value>Restoran bağlantısını düzeltince bilgileri yeniden gönderin.</value></data>
+  <data name="Admin.Yemeksepeti.Problem.FirstOrderNotRouted" xml:space="preserve"><value>Sipariş tanınmayan bir Remote ID ile geldi ve alınamadı.</value></data>
+  <data name="Admin.Yemeksepeti.Problem.FirstOrderNotRouted.Action" xml:space="preserve"><value>Eşlemeyi Yemeksepeti ile düzeltip bilgileri yeniden gönderin.</value></data>
+  <data name="Admin.Yemeksepeti.Status.Requested" xml:space="preserve"><value>Gönderilecek</value></data>
+  <data name="Admin.Yemeksepeti.Status.SentToProvider" xml:space="preserve"><value>Onay bekliyor</value></data>
+  <data name="Admin.Yemeksepeti.Status.AwaitingFirstOrder" xml:space="preserve"><value>Sipariş bekleniyor</value></data>
+  <data name="Admin.Yemeksepeti.Status.Connected" xml:space="preserve"><value>Hazır</value></data>
+  <data name="Admin.Yemeksepeti.Status.Problem" xml:space="preserve"><value>Hata</value></data>
+  <data name="Admin.Yemeksepeti.MarkSent" xml:space="preserve"><value>Gönderildi olarak işaretle</value></data>
+  <data name="Admin.Yemeksepeti.Resend" xml:space="preserve"><value>Bilgileri yeniden gönder</value></data>
+  <data name="Admin.Yemeksepeti.MarkMapped" xml:space="preserve"><value>Eşlendi olarak işaretle</value></data>
+  <data name="Admin.Yemeksepeti.ReportProblem" xml:space="preserve"><value>Sorun bildir</value></data>
+  <data name="Admin.Yemeksepeti.Done.Sent" xml:space="preserve"><value>Bilgilerin Yemeksepeti'ye gönderildiği kaydedildi.</value></data>
+  <data name="Admin.Yemeksepeti.Done.Mapped" xml:space="preserve"><value>Restoran eşlendi olarak işaretlendi; ilk sipariş bekleniyor.</value></data>
+  <data name="Admin.Yemeksepeti.Done.Problem" xml:space="preserve"><value>Sorun kaydedildi; restoran sayfasında da görünür.</value></data>
+  <data name="Admin.Yemeksepeti.NotAllowed" xml:space="preserve"><value>Kurulum bu sırada değişti; sayfadaki güncel duruma bakın.</value></data>
 </root>
