@@ -397,9 +397,12 @@ public sealed class OrderActionService : IOrderActionService
             requiredCurrent: OrderStatus.Preparing,
             nextStatus: OrderStatus.ReadyForPickup,
             platformCall: static (client, connection, order, token) =>
-                client.MarkInvoicedAsync(connection, order.ExternalOrderId, token),
+                client.MarkInvoicedAsync(connection, new ProviderOrderReference(order.ExternalOrderId, order.RawPayloadJson), token),
             successKey: "Orders.MarkReadySuccess",
-            ct);
+            ct,
+            // WAS-338: the Yemeksepeti call (preparation-completed) is recorded before it is made, like the pickup handover.
+            // Trendyol GO's invoiced call keeps its behavior: a failure may be tried again, and polling reports the result.
+            recordsCall: static order => order.Platform == FoodPlatform.Yemeksepeti);
 
     // EN: MarkShippedAsync is the shared courier handoff / OnTheWay step despite the method name.
     // TR: MarkShippedAsync, isim Trendyol etkili olsa da burada ortak kurye teslimi / OnTheWay adımıdır.
