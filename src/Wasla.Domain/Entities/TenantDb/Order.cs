@@ -106,6 +106,20 @@ public class Order : BaseEntity
     public string CustomerAddress { get; set; } = string.Empty;
 
     /// <summary>
+    /// Directions to the end customer's delivery address as the platform sent them, such as "back entrance, 3rd floor"
+    /// (Trendyol GO <c>address.addressDescription</c>, Yemeksepeti <c>delivery.address.deliveryInstructions</c>, WAS-330).
+    /// Null when the platform sent none, and for every order stored before Wasla recorded it: never backfilled.
+    /// </summary>
+    public string? CustomerAddressDirections { get; set; }
+
+    /// <summary>
+    /// The code to enter after dialling <see cref="CustomerPhone"/> to reach the end customer (Trendyol GO
+    /// <c>address.pinCode</c>, WAS-330). There <see cref="CustomerPhone"/> is the platform's call-centre or pool number,
+    /// never the customer's own. Null when the platform sent none.
+    /// </summary>
+    public string? CustomerCallCode { get; set; }
+
+    /// <summary>
     /// Order-level instruction from the end customer, such as a delivery or preparation request.
     /// This is not an item note. Item instructions stay on <see cref="OrderItem.Notes"/>.
     /// </summary>

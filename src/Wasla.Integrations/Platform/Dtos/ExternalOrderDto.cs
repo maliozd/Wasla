@@ -45,6 +45,19 @@ public sealed record ExternalOrderDto(
     public int? ProviderCancellationReasonCode { get; init; }
 
     /// <summary>
+    /// Directions to the delivery address as the platform sent them (Trendyol GO <c>address.addressDescription</c>,
+    /// Yemeksepeti <c>delivery.address.deliveryInstructions</c>), when the order has a delivery address. Never a
+    /// provider placeholder text.
+    /// </summary>
+    public string? CustomerAddressDirections { get; init; }
+
+    /// <summary>
+    /// The code to enter after dialling <see cref="CustomerPhone"/> (Trendyol GO <c>address.pinCode</c>), when the
+    /// payload has one.
+    /// </summary>
+    public string? CustomerCallCode { get; init; }
+
+    /// <summary>
     /// Who takes the order to the order customer, as the payload states it (WAS-318). Null when the payload does not say:
     /// ingestion then keeps the mode it has stored, and never replaces a known mode with an unknown one.
     /// </summary>

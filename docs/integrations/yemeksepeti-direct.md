@@ -84,6 +84,7 @@ The Remote ID is unique across every setup, retired ones included, so it is neve
 | Ordered at | `createdAt` |
 | Customer | `customer.firstName` + `lastName`; `customer.mobilePhone`; `comments.customerComment` as the note |
 | Address | `delivery.address` for vendor-delivery orders only (values only, as written). Own-delivery and pickup orders have none |
+| Address directions | `delivery.address.deliveryInstructions`, as `CustomerAddressDirections` (at most 500 characters), apart from the address text (WAS-330; before it, the instructions were appended to the address) |
 | Pickup code and time (WAS-320) | `pickup.pickupCode` when not empty (the plugin API calls it optional, empty by default; at most 64 characters) and `pickup.pickupTime`. Shown on the order detail |
 | Fulfillment mode (WAS-318) | The plugin API's order type (`YemeksepetiOrderType`): `expeditionType` `pickup` → customer pickup; `delivery` with a `delivery.riderPickupTime` (Own Delivery Order, a Delivery Hero rider) → platform courier; `delivery` with `riderPickupTime` null (Vendor Delivery Order) → restaurant courier; any other shape → unknown ([food-platforms.md](food-platforms.md#fulfillment-mode-was-318)) |
 | Money | `price.grandTotal` (total), the sum of `price.deliveryFees`, `price.subTotal` or the sum of the items |

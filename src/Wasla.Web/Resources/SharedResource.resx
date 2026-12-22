@@ -3792,6 +3792,15 @@
   <data name="Signup.Invitation.NewInviteTitle" xml:space="preserve"><value>Yeni davet</value></data>
   <data name="Signup.Invitation.NewInviteBody" xml:space="preserve"><value>{0} adresine yazın; size yeni bir davet bağlantısı gönderelim.</value></data>
   <data name="Signup.Invitation.ContactUs" xml:space="preserve"><value>Bize ulaşın</value></data>
+  <data name="Orders.Details.AddressDirections" xml:space="preserve">
+    <value>Adres tarifi</value>
+  </data>
+  <data name="Orders.Details.CallNumber" xml:space="preserve">
+    <value>Arama</value>
+  </data>
+  <data name="Orders.Details.CallCode" xml:space="preserve">
+    <value>Kod</value>
+  </data>
   <data name="Orders.List.ResultCount" xml:space="preserve"><value>{0} sipariş</value></data>
   <data name="Orders.List.AllStatuses" xml:space="preserve"><value>Tümü</value></data>
   <data name="Orders.List.SortSummary" xml:space="preserve"><value>Sıralama: {0}, {1}</value></data>

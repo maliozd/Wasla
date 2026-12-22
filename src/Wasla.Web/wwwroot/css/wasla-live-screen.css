@@ -1943,6 +1943,8 @@ html[dir="rtl"] .wasla-live-screen-page .wasla-live-board .wasla-live-screen-car
 }
 
 .wasla-order-detail-modal .wasla-live-detail__fact--address dd { unicode-bidi: plaintext; }
+/* The directions are a second description under the address, in the text column beside the pin (WAS-330). */
+.wasla-order-detail-modal .wasla-live-detail__fact--address .wasla-order-directions { grid-column: 2; }
 
 .wasla-order-detail-modal .wasla-live-detail__fact--phone a {
   font-weight: 500;

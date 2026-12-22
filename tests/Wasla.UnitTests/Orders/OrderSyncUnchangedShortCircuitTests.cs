@@ -230,6 +230,86 @@ public sealed class OrderSyncUnchangedShortCircuitTests : IDisposable
         Assert.Equal(paddedBefore.RawPayloadJson, paddedAfter.RawPayloadJson);
     }
 
+    /// <summary>
+    /// WAS-330: the address directions and the call code are stored trimmed; a repeat whose values differ only by
+    /// padding, blankness or the raw payload is unchanged and writes nothing.
+    /// </summary>
+    [Fact]
+    public async Task DirectionsAndCallCode_AreStoredTrimmed_AndAnEquivalentRepeatDoesNotRewrite()
+    {
+        var sync = await CreateSyncAsync();
+        var order = Sample() with { CustomerAddressDirections = "  Arka kapı, 3. kat  ", CustomerCallCode = " 12345678 " };
+
+        Assert.Equal(1, (await SyncAsync(sync, order)).InsertedCount);
+        var before = await ReadAsync(order.ExternalOrderId);
+        var stored = await ReadAddressFieldsAsync(order.ExternalOrderId);
+        Assert.Equal(("Arka kapı, 3. kat", "12345678", 1L), stored);
+
+        _writes.Clear();
+        var result = await SyncAsync(sync, order with
+        {
+            CustomerAddressDirections = "Arka kapı, 3. kat\t",
+            CustomerCallCode = "12345678",
+            RawPayloadJson = "{\"poll\":2}"
+        });
+
+        Assert.Equal(1, result.UnchangedCount);
+        Assert.Equal(0, result.UpdatedCount);
+        Assert.DoesNotContain(_writes.Commands, TouchesOrderTables);
+        var after = await ReadAsync(order.ExternalOrderId);
+        Assert.Equal(before.UpdatedAt, after.UpdatedAt);
+        Assert.Equal(before.RawPayloadJson, after.RawPayloadJson);
+        Assert.Equal(stored, await ReadAddressFieldsAsync(order.ExternalOrderId));
+    }
+
+    /// <summary>
+    /// WAS-330: an order stored without directions (as every order stored before them) gets them when the provider
+    /// sends them, in place: the same row, Id and CreatedAt, one ChangeVersion step. A later payload without them clears
+    /// them. Nothing is filled in without a provider change.
+    /// </summary>
+    [Fact]
+    public async Task DirectionsAndCallCode_Changes_UpdateTheSameOrder()
+    {
+        var sync = await CreateSyncAsync();
+        var order = Sample();
+        await SyncAsync(sync, order);
+        var before = await ReadAsync(order.ExternalOrderId);
+        Assert.Equal((null, null, 1L), await ReadAddressFieldsAsync(order.ExternalOrderId));
+
+        var unchanged = await SyncAsync(sync, order with { CustomerAddressDirections = "   ", CustomerCallCode = "" });
+        Assert.Equal(1, unchanged.UnchangedCount);
+
+        var withDirections = await SyncAsync(sync, order with { CustomerAddressDirections = "Zil bozuk", CustomerCallCode = "87654321" });
+        Assert.Equal(1, withDirections.UpdatedCount);
+        Assert.Equal(0, withDirections.InsertedCount);
+        var after = await ReadAsync(order.ExternalOrderId);
+        Assert.Equal(before.Id, after.Id);
+        Assert.Equal(before.CreatedAt, after.CreatedAt);
+        Assert.Equal(("Zil bozuk", "87654321", 2L), await ReadAddressFieldsAsync(order.ExternalOrderId));
+
+        var codeOnly = await SyncAsync(sync, order with { CustomerAddressDirections = "Zil bozuk", CustomerCallCode = "11112222" });
+        Assert.Equal(1, codeOnly.UpdatedCount);
+        Assert.Equal(("Zil bozuk", "11112222", 3L), await ReadAddressFieldsAsync(order.ExternalOrderId));
+
+        var dropped = await SyncAsync(sync, order);
+        Assert.Equal(1, dropped.UpdatedCount);
+        Assert.Equal((null, null, 4L), await ReadAddressFieldsAsync(order.ExternalOrderId));
+        Assert.Equal(before.Id, (await ReadAsync(order.ExternalOrderId)).Id);
+    }
+
+    /// <summary>WAS-330: values longer than their columns are cut on the way in, and the same long value again is no change.</summary>
+    [Fact]
+    public async Task LongDirectionsAndCallCode_AreCutToTheColumns()
+    {
+        var sync = await CreateSyncAsync();
+        var order = Sample() with { CustomerAddressDirections = new string('d', 700), CustomerCallCode = new string('7', 40) };
+
+        await SyncAsync(sync, order);
+        Assert.Equal((new string('d', 500), new string('7', 32), 1L), await ReadAddressFieldsAsync(order.ExternalOrderId));
+
+        Assert.Equal(1, (await SyncAsync(sync, order)).UnchangedCount);
+    }
+
     [Fact]
     public async Task QuantityChanged_ReplacesItems()
     {
@@ -758,6 +838,13 @@ public sealed class OrderSyncUnchangedShortCircuitTests : IDisposable
         Assert.Equal(1, result.UpdatedCount);
         Assert.Equal(0, result.UnchangedCount);
         assert(await ReadAsync(order.ExternalOrderId));
+    }
+
+    private async Task<(string? Directions, string? CallCode, long ChangeVersion)> ReadAddressFieldsAsync(string externalOrderId)
+    {
+        await using var db = await _db.CreateAsync(_tenantId, CancellationToken);
+        var order = await db.Orders.AsNoTracking().SingleAsync(o => o.ExternalOrderId == externalOrderId, CancellationToken);
+        return (order.CustomerAddressDirections, order.CustomerCallCode, order.ChangeVersion);
     }
 
     private async Task<StoredOrder> ReadAsync(string externalOrderId)
