@@ -32,6 +32,7 @@
             <h3 class="wasla-live-detail__code">@Model.ExternalOrderCode</h3>
             <div class="wasla-live-detail__platform">
                 @await Html.PartialAsync("_PlatformBadge", (Platform: (object?)Model.Platform, DisplayName: (string?)null))
+                @await Html.PartialAsync("_OrderFulfillmentBadge", new OrderFulfillmentBadgeModel(Model.FulfillmentMode))
             </div>
             <div class="wasla-live-detail__meta">
                 @await Html.PartialAsync("_OrderStatusBadge", new OrderStatusBadgeModel(Model.Status))
@@ -141,6 +142,21 @@
                     <dd>@OrderUiHelper.DisplayOrDash(Model.CustomerAddress)</dd>
                     <partial name="_OrderAddressDirections" model="Model" />
                 </div>
+                @* WAS-320: what the customer shows at the counter, and when they come. Only what the platform sent. *@
+                @if (!string.IsNullOrWhiteSpace(Model.PickupCode))
+                {
+                    <div class="wasla-live-detail__fact wasla-live-detail__fact--pickup-code" data-pickup-code>
+                        <dt>@L["Orders.Details.PickupCode"]</dt>
+                        <dd dir="ltr" class="font-monospace">@Model.PickupCode</dd>
+                    </div>
+                }
+                @if (Model.PickupAtUtc is { } pickupAtUtc)
+                {
+                    <div class="wasla-live-detail__fact wasla-live-detail__fact--pickup-time" data-pickup-time>
+                        <dt>@L["Orders.Details.PickupTime"]</dt>
+                        <dd>@OrderUiHelper.FormatReceivedAtUtc(pickupAtUtc, tz, turkeyToday)</dd>
+                    </div>
+                }
                 <div class="wasla-live-detail__fact wasla-live-detail__fact--payment">
                     <dt>@L["Orders.Details.PaymentMethod"]</dt>
                     <dd>@OrderUiHelper.PaymentMethodLabel(Model.PaymentMethod, L)</dd>
@@ -183,6 +199,7 @@
             OrderTotal = OrderUiHelper.FormatMoney(Model.TotalAmount),
             CanManageOrders = canManageOrders,
             AutoApproveUnconfirmed = Model.AutoApproveUnconfirmed,
+            FulfillmentMode = Model.FulfillmentMode,
             ButtonSizeClass = "btn-sm"
         })
         @await Html.PartialAsync("_OrderPrintAction", new OrderPrintActionModel

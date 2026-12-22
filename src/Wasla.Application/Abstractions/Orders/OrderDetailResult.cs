@@ -40,6 +40,15 @@ public sealed class OrderDetailResult
     /// </summary>
     public bool AutoApproveUnconfirmed { get; init; }
 
+    /// <summary>Who takes the order to the customer (WAS-318); null when unknown.</summary>
+    public OrderFulfillmentMode? FulfillmentMode { get; init; }
+
+    /// <summary>The code the customer gives to collect a pickup order (WAS-320); null when none was sent.</summary>
+    public string? PickupCode { get; init; }
+
+    /// <summary>When the customer is expected to collect a pickup order (WAS-320); null when not stated.</summary>
+    public DateTime? PickupAtUtc { get; init; }
+
     /// <summary>The provider's creation time; null when it sent none (WAS-125).</summary>
     public required DateTime? CreatedAtPlatformUtc { get; init; }
 

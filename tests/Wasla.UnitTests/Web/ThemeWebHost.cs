@@ -160,6 +160,7 @@ internal sealed class ThemeWebHost : IAsyncDisposable
         services.AddSingleton(Unused<ITenantOrderSettingsService>.Create());
         services.AddSingleton(Unused<IOrderReceiptCreationService>.Create());
         services.AddSingleton(Unused<IManualOrderPrintService>.Create());
+        services.AddSingleton(Unused<IReceiptTemplateSettingsService>.Create());
         services.AddSingleton(Unused<IGuidedDemoService>.Create());
         services.AddSingleton(Unused<IValidator<UpdateTenantOrderSettingsCommand>>.Create());
         services.AddSingleton(Unused<IGuidedSetupCoordinator>.Create());

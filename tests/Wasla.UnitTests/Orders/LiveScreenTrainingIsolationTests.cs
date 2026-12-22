@@ -334,6 +334,7 @@ public sealed class LiveScreenTrainingIsolationTests : IDisposable
             orderSettings: null!,
             receiptCreation: null!,
             manualPrint: null!,
+            receiptTemplateSettings: null!,
             demos: _demos,
             authorization: new PoliciesOf(permissions),
             orderSettingsValidator: null!,

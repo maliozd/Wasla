@@ -4,6 +4,8 @@ using Microsoft.AspNetCore.Mvc;
 using Wasla.Application.Abstractions.PlatformConnections;
 using Wasla.Application.Abstractions.Tenant;
 using Wasla.Application.GuidedSetup;
+using Wasla.Application.PlatformConnections;
+using Wasla.Web.PlatformManagement;
 using Wasla.Web.Controllers;
 using Wasla.Web.GuidedSetup;
 using Wasla.Web.Models.PlatformConnections;
@@ -46,15 +48,16 @@ public sealed class PlatformConnectionsController : BaseController
         if (tenant is null) return NotFound();
 
         var list = await _connections.GetListAsync(tenant.Id, ct);
-        var rows = list.Select(x => new PlatformConnectionListViewModel.Row
+        // The state, the time under it and the platforms still to connect are derived in Application (WAS-321).
+        var overview = PlatformConnectionListRules.Build(list, DateTime.UtcNow);
+        var rows = overview.Connected.Select(x => new PlatformConnectionListViewModel.Row
         {
-            Id = x.Id,
-            Platform = x.Platform,
-            StoreId = x.StoreId,
-            IsActive = x.IsActive,
-            ConsecutiveFailures = x.ConsecutiveFailures,
-            CircuitOpenUntilUtc = x.CircuitOpenUntilUtc,
-            LastSuccessfulSyncUtc = x.LastSuccessfulSyncUtc
+            Id = x.Connection.Id,
+            Platform = x.Connection.Platform,
+            StoreId = x.Connection.StoreId,
+            State = x.State,
+            TimeKind = x.TimeKind,
+            Time = x.TimeUtc is { } utc ? PlatformBranchCardPresenter.Time(utc) : null
         }).ToList();
 
         var guidedSetup = await _guidedSetup.GetSectionPanelAsync(
@@ -63,6 +66,7 @@ public sealed class PlatformConnectionsController : BaseController
         return View("Index", new PlatformConnectionListViewModel
         {
             Connections = rows,
+            Connectable = overview.Connectable.ToList(),
             GuidedSetup = guidedSetup
         });
     }
@@ -82,12 +86,13 @@ public sealed class PlatformConnectionsController : BaseController
             Platform = c.Platform,
             StoreId = c.StoreId,
             SupplierId = c.SupplierId,
-            ExecutorEmail = c.ExecutorEmail,
             IsActive = c.IsActive,
             ApiKey = string.Empty,
             ApiSecret = string.Empty,
             HasStoredApiKey = c.HasApiKey,
-            HasStoredApiSecret = c.HasApiSecret
+            HasStoredApiSecret = c.HasApiSecret,
+            StoredStoreId = c.StoreId,
+            State = await StateAsync(tenant.Id, id, ct)
         };
 
         return View("Edit", vm);
@@ -108,7 +113,6 @@ public sealed class PlatformConnectionsController : BaseController
             IsActive: model.IsActive,
             SyncIntervalSeconds: null,
             SupplierId: model.SupplierId,
-            ExecutorEmail: model.ExecutorEmail,
             ApiKey: string.IsNullOrWhiteSpace(model.ApiKey) ? null : model.ApiKey,
             ApiSecret: string.IsNullOrWhiteSpace(model.ApiSecret) ? null : model.ApiSecret);
 
@@ -148,11 +152,17 @@ public sealed class PlatformConnectionsController : BaseController
         return Ok(new { succeeded = true });
     }
 
+    /// <summary>
+    /// The create form. A list row's Connect names its platform; it only preselects that choice when the platform exists
+    /// and is not connected yet, and the form and its checks are the same either way.
+    /// </summary>
     [HttpGet("create")]
-    public async Task<IActionResult> Create(CancellationToken ct)
+    public async Task<IActionResult> Create([FromQuery] FoodPlatform? platform, CancellationToken ct)
     {
         var model = new CreatePlatformConnectionViewModel();
         await PopulateConfiguredPlatformsAsync(model, ct);
+        if (platform is { } chosen && Enum.IsDefined(chosen) && !model.ConfiguredPlatforms.Contains(chosen))
+            model.Platform = chosen;
         return View(model);
     }
 
@@ -172,8 +182,7 @@ public sealed class PlatformConnectionsController : BaseController
             model.ApiKey,
             model.ApiSecret,
             model.IsActive,
-            model.SupplierId,
-            model.ExecutorEmail);
+            model.SupplierId);
 
         var validation = await _createValidator.ValidateAsync(cmd, ct);
         if (!validation.IsValid)
@@ -266,6 +275,8 @@ public sealed class PlatformConnectionsController : BaseController
         model.Id = stored.Id;
         model.HasStoredApiKey = stored.HasApiKey;
         model.HasStoredApiSecret = stored.HasApiSecret;
+        model.StoredStoreId = stored.StoreId;
+        model.State = await StateAsync(tenantId, id, ct);
         return View("Edit", model);
     }
 
@@ -298,6 +309,13 @@ public sealed class PlatformConnectionsController : BaseController
 
         var list = await _connections.GetListAsync(tenant.Id, ct);
         model.ConfiguredPlatforms = list.Select(x => x.Platform).Distinct().ToArray();
+    }
+
+    /// <summary>The connection's state as the list derives it, for the edit page's badge (a tenant has at most one per platform).</summary>
+    private async Task<PlatformConnectionListState?> StateAsync(Guid tenantId, Guid id, CancellationToken ct)
+    {
+        var connection = (await _connections.GetListAsync(tenantId, ct)).FirstOrDefault(x => x.Id == id);
+        return connection is null ? null : PlatformConnectionListRules.Describe(connection, DateTime.UtcNow).State;
     }
 
     private async Task<IActionResult> SetActive(Guid id, bool isActive, CancellationToken ct)

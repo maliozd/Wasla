@@ -681,7 +681,98 @@ public sealed class OrderSyncUnchangedShortCircuitTests : IDisposable
         Assert.NotNull(delivered.DeliveredAt);
     }
 
+    /// <summary>
+    /// WAS-318: the mode is stored when the order is first stored, and an observation that does not state it (a webhook
+    /// reconciliation, a provider that omits it) keeps it: a known mode never becomes unknown, and its absence alone is
+    /// not a change. A stated mode is compared like any synchronized field.
+    /// </summary>
+    [Fact]
+    public async Task FulfillmentMode_IsStoredOnCreate_AndNeverReplacedByAnUnknownMode()
+    {
+        var sync = await CreateSyncAsync();
+        var pickup = Sample() with { FulfillmentMode = ProviderFulfillmentMode.CustomerPickup };
+        Assert.Equal(1, (await SyncAsync(sync, pickup)).InsertedCount);
+        var stored = await ReadAsync(pickup.ExternalOrderId);
+        Assert.Equal(OrderFulfillmentMode.CustomerPickup, await ReadFulfillmentModeAsync(pickup.ExternalOrderId));
+
+        var silent = await SyncAsync(sync, pickup with { FulfillmentMode = null });
+        Assert.Equal(1, silent.UnchangedCount);
+        Assert.Equal(stored.UpdatedAt, (await ReadAsync(pickup.ExternalOrderId)).UpdatedAt);
+        Assert.Equal(OrderFulfillmentMode.CustomerPickup, await ReadFulfillmentModeAsync(pickup.ExternalOrderId));
+
+        var silentWithStatus = await SyncAsync(sync, pickup with { FulfillmentMode = null, ExternalStatus = "Picking" });
+        Assert.Equal(1, silentWithStatus.UpdatedCount);
+        Assert.Equal(OrderStatus.Preparing, (await ReadAsync(pickup.ExternalOrderId)).InternalStatus);
+        Assert.Equal(OrderFulfillmentMode.CustomerPickup, await ReadFulfillmentModeAsync(pickup.ExternalOrderId));
+
+        var restated = await SyncAsync(sync, pickup with { ExternalStatus = "Picking", FulfillmentMode = ProviderFulfillmentMode.RestaurantCourier });
+        Assert.Equal(1, restated.UpdatedCount);
+        var after = await ReadAsync(pickup.ExternalOrderId);
+        Assert.Equal(stored.Id, after.Id);
+        Assert.Equal(stored.CreatedAt, after.CreatedAt);
+        Assert.Equal(OrderFulfillmentMode.RestaurantCourier, await ReadFulfillmentModeAsync(pickup.ExternalOrderId));
+    }
+
+    /// <summary>
+    /// WAS-318: an order stored without a mode (every order before the column existed) gets it from the next observation
+    /// that states it: one update, in place, like a provider time a later poll first sends.
+    /// </summary>
+    [Fact]
+    public async Task AnOrderStoredWithoutAMode_GetsItFromTheNextObservationThatStatesIt()
+    {
+        var sync = await CreateSyncAsync();
+        var order = Sample();
+        await SyncAsync(sync, order);
+        var before = await ReadAsync(order.ExternalOrderId);
+        Assert.Null(await ReadFulfillmentModeAsync(order.ExternalOrderId));
+        Assert.Equal(1, (await SyncAsync(sync, order)).UnchangedCount);
+
+        var result = await SyncAsync(sync, order with { FulfillmentMode = ProviderFulfillmentMode.PlatformCourier });
+
+        Assert.Equal(1, result.UpdatedCount);
+        var after = await ReadAsync(order.ExternalOrderId);
+        Assert.Equal(before.Id, after.Id);
+        Assert.Equal(before.CreatedAt, after.CreatedAt);
+        Assert.Equal(OrderFulfillmentMode.PlatformCourier, await ReadFulfillmentModeAsync(order.ExternalOrderId));
+        Assert.Equal(1, (await SyncAsync(sync, order with { FulfillmentMode = ProviderFulfillmentMode.PlatformCourier })).UnchangedCount);
+    }
+
+    /// <summary>
+    /// WAS-318: the delivery policy decides per order, but no platform's pickup completion call exists in Wasla yet, so a
+    /// pickup order keeps today's behavior: Mark ready is the restaurant's last step, and neither courier command reaches
+    /// the provider or changes the order.
+    /// </summary>
+    [Fact]
+    public async Task APickupOrder_WithoutItsPlatformsCompletionCall_KeepsTheCourierStepsWithThePlatform()
+    {
+        var sync = await CreateSyncAsync();
+        var order = Sample(externalStatus: "Invoiced") with { FulfillmentMode = ProviderFulfillmentMode.CustomerPickup };
+        await SyncAsync(sync, order);
+        var ready = await ReadAsync(order.ExternalOrderId);
+        Assert.Equal(OrderStatus.ReadyForPickup, ready.InternalStatus);
+        var actions = new OrderActionService(_db, [_client], new PassthroughSecrets(), NullTenantChangeNotifier.Instance, NullLogger<OrderActionService>.Instance);
+
+        var completed = await actions.MarkDeliveredAsync(_tenantId, ready.Id, CancellationToken);
+        var handedOver = await actions.MarkOnTheWayAsync(_tenantId, ready.Id, CancellationToken);
+
+        Assert.False(completed.Succeeded);
+        Assert.Equal("Orders.InvalidStatusForAction", completed.MessageKey);
+        Assert.False(handedOver.Succeeded);
+        Assert.Equal(OrderDeliveryPolicy.UserPickupNotAllowedKey, handedOver.MessageKey);
+        Assert.Equal(0, _client.MarkDeliveredCalls);
+        Assert.Equal(0, _client.MarkShippedCalls);
+        var after = await ReadAsync(order.ExternalOrderId);
+        Assert.Equal(OrderStatus.ReadyForPickup, after.InternalStatus);
+        Assert.Equal(ready.UpdatedAt, after.UpdatedAt);
+    }
+
     public void Dispose() => _db.Dispose();
+
+    private async Task<OrderFulfillmentMode?> ReadFulfillmentModeAsync(string externalOrderId)
+    {
+        await using var db = await _db.CreateAsync(_tenantId, CancellationToken);
+        return await db.Orders.Where(o => o.ExternalOrderId == externalOrderId).Select(o => o.FulfillmentMode).SingleAsync(CancellationToken);
+    }
 
     private CancellationToken CancellationToken => TestContext.Current.CancellationToken;
 

@@ -12,7 +12,7 @@ using Wasla.Infrastructure.Persistence.Tenant;
 namespace Wasla.Infrastructure.Persistence.Tenant.Migrations
 {
     [DbContext(typeof(TenantDbContext))]
-    [Migration("20261221203959_AddOrderAddressDirectionsAndCallCode")]
+    [Migration("20261222093740_AddOrderAddressDirectionsAndCallCode")]
     partial class AddOrderAddressDirectionsAndCallCode
     {
         /// <inheritdoc />
@@ -295,6 +295,9 @@ namespace Wasla.Infrastructure.Persistence.Tenant.Migrations
                     b.Property<bool>("FirstReceiptDue")
                         .HasColumnType("bit");
 
+                    b.Property<int?>("FulfillmentMode")
+                        .HasColumnType("int");
+
                     b.Property<string>("IdempotencyKey")
                         .IsRequired()
                         .HasMaxLength(88)
@@ -314,6 +317,13 @@ namespace Wasla.Infrastructure.Persistence.Tenant.Migrations
                     b.Property<int>("PaymentStatus")
                         .HasColumnType("int");
 
+                    b.Property<DateTime?>("PickupAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("PickupCode")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
                     b.Property<int>("Platform")
                         .HasColumnType("int");
 
@@ -324,6 +334,12 @@ namespace Wasla.Infrastructure.Persistence.Tenant.Migrations
                         .IsRequired()
                         .HasMaxLength(64)
                         .HasColumnType("nvarchar(64)");
+
+                    b.Property<DateTime?>("ProviderCallStartedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("ProviderCallTarget")
+                        .HasColumnType("int");
 
                     b.Property<string>("RawPayloadJson")
                         .IsRequired()

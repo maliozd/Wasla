@@ -1,72 +1,110 @@
 ﻿@model Wasla.Web.Models.PlatformConnections.EditPlatformConnectionViewModel
+@using System.Text.Json
 @using Wasla.Application.PlatformConnections
 @using Microsoft.Extensions.Localization
 @inject IStringLocalizer<Wasla.Web.SharedResource> L
 @{
-    ViewData["Title"] = L["PlatformConnections.Edit"];
+    // The logo area is 88 × 48 px: room for a platform's square logo (_PlatformBadge). Here, with no column to line up
+    // with, a square logo's area is only as wide as the logo, so the title follows it at the row's gap.
+    var squareLogo = new Microsoft.AspNetCore.Mvc.ViewFeatures.ViewDataDictionary(ViewData) { ["PlatformBadgeSquare"] = true };
+    var platformName = L[PlatformConnectionListPresentation.NameKey(Model.Platform)].Value;
+    ViewData["Title"] = L["PlatformConnections.EditTitle", platformName];
     var isTrendyol = Model.Platform == Wasla.Domain.Enums.FoodPlatform.TrendyolYemek;
+    var look = Model.State is { } state ? PlatformConnectionListPresentation.Look(state) : null;
+
+    var pcMessages = new
+    {
+        toggled = L["PlatformConnections.Updated"].Value,
+        toggleFailed = L["PlatformConnections.ToggleFailed"].Value
+    };
+    var pcMessagesJson = JsonSerializer.Serialize(pcMessages);
 }
 
-<div class="d-flex align-items-center justify-content-between mb-3">
-    <h1 class="h4 mb-0">@L["PlatformConnections.Edit"]</h1>
-    <a class="btn btn-sm btn-outline-primary" href="/platform-connections">@L["PlatformConnections.Back"]</a>
-</div>
+@*
+    A connection's page (WAS-321, Figma "Bağlantıyı düzenle" 2814:3047 and its confirmation 2814:3315): order intake on or
+    off, the account details, and removal. The switch saves at once through the same endpoint the list used; it is also
+    this form's IsActive, so a save with the button keeps what the switch shows. Without script it saves with the form.
+    Stored credentials never reach the page, only whether one is stored.
+*@
+<div class="wasla-connections wasla-connection-edit wasla-settings-page">
+    <a class="wasla-btn wasla-settings-link wasla-pc-back" href="/platform-connections">
+        <i class="bi bi-chevron-left wasla-pc-back__icon" aria-hidden="true"></i><span>@L["PlatformConnections.Title"]</span>
+    </a>
 
-<div class="card wasla-card">
-    <div class="card-body">
-        <form method="post" action="/platform-connections/@Model.Id/edit">
-            @Html.AntiForgeryToken()
-
-            <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
-            @if (Model.CredentialsNeedReentry)
+    <div class="wasla-tenant-page-header wasla-pc-edit-header">
+        <div class="wasla-pc-edit-header__row">
+            <span class="wasla-pc-logo@(isTrendyol ? " wasla-pc-logo--square" : "")" aria-hidden="true">@await Html.PartialAsync("_PlatformBadge", (Platform: (object?)Model.Platform, DisplayName: (string?)platformName), squareLogo)</span>
+            <h1 class="wasla-tenant-page-header__title">@L["PlatformConnections.EditTitle", platformName]</h1>
+            @if (look is not null)
             {
-                <div class="alert alert-warning" role="status">@L["PlatformConnections.CredentialsReenter"]</div>
+                <span class="wasla-pc-badge" data-tone="@look.Tone" data-pc-state-badge><i class="bi @look.Icon" aria-hidden="true"></i>@L[look.LabelKey]</span>
             }
+        </div>
+        <p class="wasla-tenant-page-header__subtitle">@L["PlatformConnections.EditIntro"]</p>
+    </div>
 
-            <div class="row g-3">
-                <div class="col-12 col-md-4">
-                    <label class="form-label" asp-for="Platform"></label>
-                    <input class="form-control" value="@Model.Platform" readonly />
-                    <input type="hidden" asp-for="Platform" />
+    <form id="platformConnectionEditForm" method="post" action="/platform-connections/@Model.Id/edit" data-pc-antiforgery>
+        @Html.AntiForgeryToken()
+        <input type="hidden" asp-for="Platform" />
+
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+        @if (Model.CredentialsNeedReentry)
+        {
+            <div class="alert alert-warning" role="status">@L["PlatformConnections.CredentialsReenter"]</div>
+        }
+
+        <section class="wasla-settings-group" aria-labelledby="pcIntakeGroupTitle">
+            <div class="wasla-settings-group__header">
+                <h2 class="wasla-settings-group__title" id="pcIntakeGroupTitle">@L["PlatformConnections.OrderIntakeGroup"]</h2>
+            </div>
+            <div class="wasla-settings-panel">
+                <div class="wasla-settings-row">
+                    <div class="wasla-settings-row__text">
+                        <h3 class="wasla-settings-row__title" id="pcIntakeTitle">@L["PlatformConnections.OrderIntakeTitle"]</h3>
+                        <p class="wasla-settings-row__description" id="pcIntakeDescription">@L["PlatformConnections.OrderIntakeDescription"]</p>
+                    </div>
+                    <div class="wasla-settings-row__control">
+                        <div class="form-check form-switch wasla-settings-switch">
+                            <input class="form-check-input pc-active-toggle" asp-for="IsActive" role="switch"
+                                   data-connection-id="@Model.Id"
+                                   aria-labelledby="pcIntakeTitle" aria-describedby="pcIntakeDescription" />
+                            <span class="wasla-settings-switch__state wasla-settings-switch__state--on" aria-hidden="true">@L["Settings.Active"]</span>
+                            <span class="wasla-settings-switch__state wasla-settings-switch__state--off" aria-hidden="true">@L["Settings.Passive"]</span>
+                        </div>
+                    </div>
                 </div>
+            </div>
+        </section>
 
-                <div class="col-12 col-md-8">
-                    <label class="form-label" asp-for="StoreId"></label>
-                    <input class="form-control" asp-for="StoreId" />
+        <section class="wasla-settings-group" aria-labelledby="pcAccountGroupTitle">
+            <div class="wasla-settings-group__header">
+                <h2 class="wasla-settings-group__title" id="pcAccountGroupTitle">@L["PlatformConnections.AccountGroup"]</h2>
+                <p class="wasla-settings-group__description">@L["PlatformConnections.AccountGroupDescription"]</p>
+            </div>
+            <div class="wasla-settings-panel wasla-pc-form">
+                <div class="wasla-account-field">
+                    <label class="wasla-account-field__label" asp-for="StoreId"></label>
+                    <input class="form-control wasla-account-input" asp-for="StoreId" dir="auto" />
                     <div id="trendyolStoreIdHelp" class="form-text @(isTrendyol ? "" : "d-none")">
                         @L["PlatformConnections.TrendyolStoreIdHelp"]
                     </div>
                     <span class="text-danger" asp-validation-for="StoreId"></span>
                 </div>
 
-                <div class="col-12 col-md-6 trendyol-only @(isTrendyol ? "" : "d-none")">
-                    <label class="form-label" asp-for="SupplierId"></label>
-                    <input class="form-control" asp-for="SupplierId" maxlength="@CreatePlatformConnectionCommandValidator.MaxSupplierIdLength" />
+                <div class="wasla-account-field trendyol-only @(isTrendyol ? "" : "d-none")">
+                    <label class="wasla-account-field__label" asp-for="SupplierId"></label>
+                    <input class="form-control wasla-account-input" asp-for="SupplierId" dir="auto" maxlength="@CreatePlatformConnectionCommandValidator.MaxSupplierIdLength" />
                     <div class="form-text">@L["PlatformConnections.SupplierIdHelp"]</div>
                     <span class="text-danger" asp-validation-for="SupplierId"></span>
-                </div>
-
-                <div class="col-12 col-md-6 trendyol-only @(isTrendyol ? "" : "d-none")">
-                    <label class="form-label" asp-for="ExecutorEmail"></label>
-                    <input class="form-control" asp-for="ExecutorEmail" type="email" autocomplete="email" />
-                    <div class="form-text">@L["PlatformConnections.ExecutorEmailHelp"]</div>
-                    <span class="text-danger" asp-validation-for="ExecutorEmail"></span>
-                </div>
-
-                <div class="col-12 col-md-8 d-flex align-items-end">
-                    <div class="form-check form-switch">
-                        <input class="form-check-input" asp-for="IsActive" />
-                        <label class="form-check-label" asp-for="IsActive"></label>
-                    </div>
                 </div>
 
                 @* Provider credentials: masked and always empty. A stored value never reaches the browser, only whether one
                    is stored. Empty keeps the stored value; a new value replaces it once the whole edit succeeds. The reveal
                    control only shows what was typed into this form. *@
-                <div class="col-12 col-md-6">
-                    <label class="form-label" asp-for="ApiKey"></label>
-                    <div class="input-group">
-                        <input class="form-control" asp-for="ApiKey" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" dir="ltr"
+                <div class="wasla-account-field">
+                    <label class="wasla-account-field__label" asp-for="ApiKey"></label>
+                    <div class="input-group wasla-pc-secret">
+                        <input class="form-control wasla-account-input" asp-for="ApiKey" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" dir="ltr"
                                aria-describedby="apiKeyStored" />
                         <button class="btn btn-outline-secondary" type="button" data-credential-toggle aria-controls="ApiKey" aria-pressed="false"
                                 aria-label="@L["PlatformConnections.ShowApiKey"]" title="@L["PlatformConnections.ShowApiKey"]" hidden>
@@ -86,10 +124,10 @@
                     <span class="text-danger" asp-validation-for="ApiKey"></span>
                 </div>
 
-                <div class="col-12 col-md-6">
-                    <label class="form-label" asp-for="ApiSecret"></label>
-                    <div class="input-group">
-                        <input class="form-control" asp-for="ApiSecret" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" dir="ltr"
+                <div class="wasla-account-field">
+                    <label class="wasla-account-field__label" asp-for="ApiSecret"></label>
+                    <div class="input-group wasla-pc-secret">
+                        <input class="form-control wasla-account-input" asp-for="ApiSecret" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" dir="ltr"
                                aria-describedby="apiSecretStored" />
                         <button class="btn btn-outline-secondary" type="button" data-credential-toggle aria-controls="ApiSecret" aria-pressed="false"
                                 aria-label="@L["PlatformConnections.ShowApiSecret"]" title="@L["PlatformConnections.ShowApiSecret"]" hidden>
@@ -109,16 +147,78 @@
                     <span class="text-danger" asp-validation-for="ApiSecret"></span>
                 </div>
 
-                <div class="col-12 d-flex gap-2">
-                    <button class="btn btn-primary" type="submit">@L["PlatformConnections.Update"]</button>
-                    <a class="btn btn-outline-secondary" href="/platform-connections">@L["Common.Cancel"]</a>
+                <div class="wasla-pc-form__actions">
+                    <button class="btn btn-primary wasla-settings-primary" type="submit">@L["PlatformConnections.SaveChanges"]</button>
+                    <a class="wasla-btn wasla-settings-link" href="/platform-connections">@L["Common.Cancel"]</a>
                 </div>
             </div>
-        </form>
+        </section>
+    </form>
+
+    <section class="wasla-settings-group" aria-labelledby="pcRemoveGroupTitle">
+        <div class="wasla-settings-group__header">
+            <h2 class="wasla-settings-group__title" id="pcRemoveGroupTitle">@L["PlatformConnections.RemoveGroup"]</h2>
+        </div>
+        <div class="wasla-settings-panel">
+            <div class="wasla-settings-row">
+                <div class="wasla-settings-row__text">
+                    <h3 class="wasla-settings-row__title" id="pcRemoveTitle">@L["PlatformConnections.RemoveRowTitle"]</h3>
+                    <p class="wasla-settings-row__description">@L["PlatformConnections.RemoveRowBody"]</p>
+                </div>
+                <div class="wasla-settings-row__control">
+                    @* Every state (active, paused, failing) can be removed; the dialog below asks first. *@
+                    <button type="button"
+                            class="wasla-settings-action wasla-pc-remove"
+                            data-bs-toggle="modal"
+                            data-bs-target="#pc-remove-@Model.Id"
+                            data-connection-remove="@Model.Id">
+                        <span>@L["PlatformConnections.Remove"]</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    @* The confirmation posts this connection's id only; Cancel, the close button and Escape send nothing. *@
+    <div class="modal fade wasla-connections__remove-dialog" id="pc-remove-@Model.Id" tabindex="-1"
+         aria-labelledby="pc-remove-@Model.Id-title" aria-describedby="pc-remove-@Model.Id-body" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2 class="modal-title h6" id="pc-remove-@Model.Id-title">@L["PlatformConnections.RemoveConfirmTitle"]</h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="@L["Common.Cancel"]"></button>
+                </div>
+                <div class="modal-body" id="pc-remove-@Model.Id-body">
+                    <dl class="wasla-connections__remove-facts">
+                        <div>
+                            <dt>@L["PlatformConnections.Platform"]</dt>
+                            <dd>@platformName</dd>
+                        </div>
+                        <div>
+                            <dt>@L["PlatformConnections.StoreId"]</dt>
+                            <dd dir="auto">@Model.StoredStoreId</dd>
+                        </div>
+                    </dl>
+                    <p class="mb-2">@L["PlatformConnections.RemoveConfirmStopsSync"]</p>
+                    <p class="text-muted small mb-0">@L["PlatformConnections.RemoveConfirmKeepsOrders"]</p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">@L["Common.Cancel"]</button>
+                    <form method="post" action="/platform-connections/@Model.Id/remove" class="m-0" data-connection-remove-form>
+                        @Html.AntiForgeryToken()
+                        <button type="submit" class="btn btn-danger btn-sm" data-connection-remove-confirm>@L["PlatformConnections.Remove"]</button>
+                    </form>
+                </div>
+            </div>
+        </div>
     </div>
 </div>
 
 @section Scripts {
     @await Html.PartialAsync("_ValidationScriptsPartial")
+    <script>
+        window.platformConnectionsMessages = @Html.Raw(pcMessagesJson);
+    </script>
     <script src="~/js/platform-connections/platform-connection-form.js" asp-append-version="true"></script>
+    <script src="~/js/platform-connections/platform-connections.js" asp-append-version="true"></script>
 }

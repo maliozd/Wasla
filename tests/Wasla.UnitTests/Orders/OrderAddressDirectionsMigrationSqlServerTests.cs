@@ -13,8 +13,8 @@ namespace Wasla.UnitTests.Orders;
 /// </summary>
 public sealed class OrderAddressDirectionsMigrationSqlServerTests(SqlServerTenantDatabase database) : IClassFixture<SqlServerTenantDatabase>
 {
-    private const string PreviousMigration = "20261217155912_RemoveGetirYemekPlatformData";
-    private const string DirectionsMigration = "20261221203959_AddOrderAddressDirectionsAndCallCode";
+    private const string PreviousMigration = "20261222060824_AddOrderPickupAndProviderCall";
+    private const string DirectionsMigration = "20261222093740_AddOrderAddressDirectionsAndCallCode";
     private static readonly DateTime Imported = new(2026, 12, 20, 12, 0, 0, DateTimeKind.Utc);
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;

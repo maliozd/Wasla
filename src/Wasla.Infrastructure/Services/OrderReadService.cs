@@ -3,6 +3,7 @@ using Microsoft.Extensions.Logging;
 using Wasla.Application.Abstractions.Orders;
 using Wasla.Application.Orders;
 using Wasla.Application.Time;
+using Wasla.Domain.Entities.TenantDb;
 using Wasla.Domain.Enums;
 using Wasla.Infrastructure.Persistence.Tenant;
 
@@ -39,30 +40,15 @@ public sealed class OrderReadService : IOrderReadService
         int pageSize,
         string? search,
         CancellationToken ct,
-        bool includeLineItems = false)
+        bool includeLineItems = false,
+        bool searchCustomerFields = true)
     {
         page = Math.Max(1, page);
         pageSize = Math.Clamp(pageSize, 1, 200);
 
         await using var db = await _dbFactory.CreateAsync(tenantId, ct);
-        var q = db.Orders.AsNoTracking().AsQueryable();
-
-        if (platform.HasValue) q = q.Where(o => o.Platform == platform.Value);
+        var q = ApplyListFilters(db.Orders.AsNoTracking(), platform, startDateUtc, endDateUtc, search, searchCustomerFields);
         if (status.HasValue) q = q.Where(o => o.InternalStatus == status.Value);
-        // Date filters and the default sort use the operational order time (WAS-125): the provider's creation time,
-        // or the first-import time when the provider sent none.
-        if (startDateUtc.HasValue) q = q.Where(o => o.OrderedAt >= startDateUtc.Value);
-        if (endDateUtc.HasValue) q = q.Where(o => o.OrderedAt < endDateUtc.Value);
-
-        if (!string.IsNullOrWhiteSpace(search))
-        {
-            var term = search.Trim();
-            q = q.Where(o =>
-                o.ExternalOrderCode.Contains(term) ||
-                o.ExternalOrderId.Contains(term) ||
-                o.CustomerName.Contains(term) ||
-                (o.CustomerPhone != null && o.CustomerPhone.Contains(term)));
-        }
 
         var safeSortBy = string.IsNullOrWhiteSpace(sortBy) ? OrderListSort.OrderedAt : sortBy.Trim();
         var safeSortDirection = string.Equals(sortDirection, "asc", StringComparison.OrdinalIgnoreCase) ? "asc" : "desc";
@@ -117,7 +103,8 @@ public sealed class OrderReadService : IOrderReadService
                         .OrderBy(i => i.Sequence).ThenBy(i => i.CreatedAt).ThenBy(i => i.Id)
                         .Select(i => new OrderListResult.LineItem(i.ProductName, i.Quantity, i.Notes))
                         .ToList(),
-                    o.AutoApproveState == OrderAutoApproveState.Unconfirmed))
+                    o.AutoApproveState == OrderAutoApproveState.Unconfirmed,
+                    o.FulfillmentMode))
                 .ToListAsync(ct);
         }
         else
@@ -138,7 +125,8 @@ public sealed class OrderReadService : IOrderReadService
                     o.Items.Count,
                     o.Items.OrderBy(i => i.Sequence).ThenBy(i => i.CreatedAt).ThenBy(i => i.Id).Select(i => i.ProductName).FirstOrDefault(),
                     Array.Empty<OrderListResult.LineItem>(),
-                    o.AutoApproveState == OrderAutoApproveState.Unconfirmed))
+                    o.AutoApproveState == OrderAutoApproveState.Unconfirmed,
+                    o.FulfillmentMode))
                 .ToListAsync(ct);
         }
 
@@ -149,6 +137,55 @@ public sealed class OrderReadService : IOrderReadService
             Page = page,
             PageSize = pageSize
         };
+    }
+
+    public async Task<IReadOnlyDictionary<OrderStatus, int>> GetStatusCountsAsync(
+        Guid tenantId,
+        FoodPlatform? platform,
+        DateTime? startDateUtc,
+        DateTime? endDateUtc,
+        string? search,
+        CancellationToken ct,
+        bool searchCustomerFields = true)
+    {
+        await using var db = await _dbFactory.CreateAsync(tenantId, ct);
+
+        // One grouped COUNT over the list's own filters, without the status filter; no rows are loaded.
+        var counts = await ApplyListFilters(db.Orders.AsNoTracking(), platform, startDateUtc, endDateUtc, search, searchCustomerFields)
+            .GroupBy(o => o.InternalStatus)
+            .Select(g => new { Status = g.Key, Count = g.Count() })
+            .ToListAsync(ct);
+
+        return counts.ToDictionary(c => c.Status, c => c.Count);
+    }
+
+    /// <summary>
+    /// The Orders list's filters other than status, shared by the list and its status counts so the two always agree.
+    /// Date filters use the operational order time (WAS-125): the provider's creation time, or the first-import time
+    /// when the provider sent none. Without <paramref name="searchCustomerFields"/> the search matches the order code
+    /// only: a customer name hidden by the receipt template (WAS-322) is never searched, nor is the phone.
+    /// </summary>
+    private static IQueryable<Order> ApplyListFilters(
+        IQueryable<Order> q, FoodPlatform? platform, DateTime? startDateUtc, DateTime? endDateUtc, string? search,
+        bool searchCustomerFields)
+    {
+        if (platform.HasValue) q = q.Where(o => o.Platform == platform.Value);
+        if (startDateUtc.HasValue) q = q.Where(o => o.OrderedAt >= startDateUtc.Value);
+        if (endDateUtc.HasValue) q = q.Where(o => o.OrderedAt < endDateUtc.Value);
+
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            var term = search.Trim();
+            q = searchCustomerFields
+                ? q.Where(o =>
+                    o.ExternalOrderCode.Contains(term) ||
+                    o.ExternalOrderId.Contains(term) ||
+                    o.CustomerName.Contains(term) ||
+                    (o.CustomerPhone != null && o.CustomerPhone.Contains(term)))
+                : q.Where(o => o.ExternalOrderCode.Contains(term));
+        }
+
+        return q;
     }
 
     public async Task<OrderDetailResult?> GetByIdAsync(Guid tenantId, Guid id, CancellationToken ct)
@@ -180,6 +217,9 @@ public sealed class OrderReadService : IOrderReadService
             Status = order.InternalStatus,
             PlatformStatus = order.PlatformStatus,
             AutoApproveUnconfirmed = order.AutoApproveState == OrderAutoApproveState.Unconfirmed,
+            FulfillmentMode = order.FulfillmentMode,
+            PickupCode = order.PickupCode,
+            PickupAtUtc = order.PickupAt is null ? null : SpecifyUtc(order.PickupAt.Value),
             CreatedAtPlatformUtc = order.CreatedAtPlatform,
             PlatformModifiedAtUtc = order.PlatformModifiedAt,
             OrderedAtUtc = order.OrderedAt,
@@ -239,6 +279,7 @@ public sealed class OrderReadService : IOrderReadService
                 o.TotalAmount,
                 o.ChangeVersion,
                 AutoApproveUnconfirmed = o.AutoApproveState == OrderAutoApproveState.Unconfirmed,
+                o.FulfillmentMode,
                 // OrderItemOrdering's order: provider position, stored time, Id; the same for each item's options.
                 Items = o.Items
                     .OrderBy(i => i.Sequence).ThenBy(i => i.CreatedAt).ThenBy(i => i.Id)
@@ -269,7 +310,9 @@ public sealed class OrderReadService : IOrderReadService
             ChangeVersion = o.ChangeVersion,
             PlacedAtUtc = o.CreatedAtPlatform is null ? null : SpecifyUtc(o.CreatedAtPlatform.Value),
             AutoApproveUnconfirmed = o.AutoApproveUnconfirmed,
-            CustomerAddressDirections = TrimmedOrNull(o.CustomerAddressDirections)
+            CustomerAddressDirections = TrimmedOrNull(o.CustomerAddressDirections),
+            FulfillmentMode = o.FulfillmentMode,
+            RestaurantCompletesPickup = OrderDeliveryPolicy.RestaurantCompletesFrom(o.Platform, o.FulfillmentMode) == OrderStatus.ReadyForPickup
         }).ToList();
 
         var utcServer = SpecifyUtc(serverTimeUtc);

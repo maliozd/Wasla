@@ -52,7 +52,7 @@ public sealed class TenantDarkModeBrowserTests : IAsyncLifetime
           return true;
         };
         const describe = e => e.tagName.toLowerCase() + (e.id ? '#' + e.id : '') + [...e.classList].slice(0, 3).map(c => '.' + c).join('');
-        // Light on purpose in dark mode: the printed-receipt preview, the logo plate of the black Trendyol GO wordmark, the
+        // Light on purpose in dark mode: the printed-receipt preview, the green ground of the Trendyol Go by Uber Eats logo, the
         // Account Settings preview tile of the restaurant's own logo, the light surface the Owner may choose behind it
         // (Theme-aware or Light) and the light-theme Live Screen preview beside the dark one, and the dots of the highlight
         // colour chips and the custom colour input (they show the colours themselves; the chips around them are checked).
@@ -85,9 +85,9 @@ public sealed class TenantDarkModeBrowserTests : IAsyncLifetime
               const r = ratio(fg, b);
               if (r < need) low.push(describe(el) + ' "' + el.textContent.trim().slice(0, 30) + '" ' + r.toFixed(2) + ':1 < ' + need);
             }
-          // The black Trendyol GO wordmark must sit on its light plate wherever it is shown.
+          // The Trendyol Go by Uber Eats logo sits on its own green wherever it is shown, never on a second plate.
           const unplated = [...document.querySelectorAll(scope)].flatMap(root => [...root.querySelectorAll('.platform-badge--trendyol img')])
-            .filter(shown).filter(img => { const b = behind(img); return !b || lum(b) < 0.6; }).map(img => describe(img.closest('[class*="wasla-live"], tr, .card, body')));
+            .filter(shown).filter(img => { const b = behind(img); return !b || b.slice(0, 3).map(Math.round).join() !== '71,189,104'; }).map(img => describe(img.closest('[class*="wasla-live"], tr, .card, body')));
           return { unplated, theme: document.documentElement.getAttribute('data-bs-theme'), bodyTheme: document.body.getAttribute('data-bs-theme'),
                    dir: document.documentElement.getAttribute('dir'), bodyLum: lum(behind(document.body)), surfaces, texts,
                    light: light.slice(0, 12), lowContrast: low.slice(0, 12),
@@ -571,7 +571,7 @@ public sealed class TenantDarkModeBrowserTests : IAsyncLifetime
         Assert.False(result.GetProperty("overflow").GetBoolean(), $"{page}: the page scrolls sideways");
         Assert.True(result.GetProperty("light").GetArrayLength() == 0, $"{page}: light surfaces in dark mode: {result.GetProperty("light")}");
         Assert.True(result.GetProperty("lowContrast").GetArrayLength() == 0, $"{page}: text below WCAG AA contrast: {result.GetProperty("lowContrast")}");
-        Assert.True(result.GetProperty("unplated").GetArrayLength() == 0, $"{page}: Trendyol GO wordmark without its light plate: {result.GetProperty("unplated")}");
+        Assert.True(result.GetProperty("unplated").GetArrayLength() == 0, $"{page}: Trendyol Go by Uber Eats logo not on its own green: {result.GetProperty("unplated")}");
     }
 
     private static Task<JsonElement> AuditAsync(HeadlessChromium browser, string scope, CancellationToken ct) =>
@@ -580,7 +580,7 @@ public sealed class TenantDarkModeBrowserTests : IAsyncLifetime
     private static Task<JsonElement> SurfacesAsync(HeadlessChromium browser, CancellationToken ct) =>
         browser.EvaluateAsync<JsonElement>($$"""
             (() => {
-              const card = document.querySelector('#tenant-main .card, #tenant-main .wasla-card, #tenant-main .wasla-surface');
+              const card = document.querySelector('#tenant-main .card, #tenant-main .wasla-card, #tenant-main .wasla-surface, #tenant-main .wasla-settings-panel');
               let stored = null; try { stored = localStorage.getItem('{{TenantKey}}'); } catch (e) { }
               return { theme: document.documentElement.getAttribute('data-bs-theme'), stored,
                        body: getComputedStyle(document.body).backgroundColor,

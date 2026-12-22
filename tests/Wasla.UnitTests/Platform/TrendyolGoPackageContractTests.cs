@@ -330,6 +330,46 @@ public sealed class TrendyolGoPackageContractTests
             Assert.Contains("\"pinCode\":\"01234567\"", order.RawPayloadJson, StringComparison.Ordinal);
     }
 
+    /// <summary>
+    /// WAS-318: who takes the package to the customer. An in-store pickup is the customer's whatever <c>deliveryType</c>
+    /// says (stage check, 2026-12-19: a pickup shows <c>STORE</c>); otherwise <c>GO</c> is the platform's courier and
+    /// <c>STORE</c> the restaurant's. Anything else is unknown. The stored raw payload keeps both fields.
+    /// </summary>
+    [Theory]
+    [InlineData("\"GO\"", "false", ProviderFulfillmentMode.PlatformCourier)]
+    [InlineData("\"STORE\"", "false", ProviderFulfillmentMode.RestaurantCourier)]
+    [InlineData("\"STORE\"", "true", ProviderFulfillmentMode.CustomerPickup)]
+    [InlineData("\"GO\"", "true", ProviderFulfillmentMode.CustomerPickup)]
+    [InlineData("\" go \"", "null", ProviderFulfillmentMode.PlatformCourier)]
+    [InlineData("\"DRONE\"", "false", null)]
+    [InlineData("null", "null", null)]
+    public async Task Fetch_ReadsWhoDeliversThePackage(string deliveryTypeJson, string storePickupJson, ProviderFulfillmentMode? expected)
+    {
+        var page = Page
+            .Replace("\"deliveryType\": \"STORE\"", $"\"deliveryType\": {deliveryTypeJson}", StringComparison.Ordinal)
+            .Replace("\"storePickupSelected\": false", $"\"storePickupSelected\": {storePickupJson}", StringComparison.Ordinal);
+
+        var order = Assert.Single(await FetchAsync(page));
+
+        Assert.Equal(expected, order.FulfillmentMode);
+        Assert.Equal(storePickupJson == "true", order.RawPayloadJson.Contains("\"storePickupSelected\":true", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task Fetch_PackageWithoutDeliveryFields_LeavesTheModeUnknown()
+    {
+        var page = Page
+            .Replace("\"deliveryType\": \"STORE\",", string.Empty, StringComparison.Ordinal)
+            .Replace("\"storePickupSelected\": false,", string.Empty, StringComparison.Ordinal);
+        Assert.DoesNotContain("deliveryType", page, StringComparison.Ordinal);
+
+        var order = Assert.Single(await FetchAsync(page));
+
+        Assert.Null(order.FulfillmentMode);
+        Assert.DoesNotContain("deliveryType", order.RawPayloadJson, StringComparison.Ordinal);
+        Assert.DoesNotContain("storePickupSelected", order.RawPayloadJson, StringComparison.Ordinal);
+    }
+
     [Fact]
     public async Task Fetch_ReadsTheReportedSupplierAndStoreAsText()
     {

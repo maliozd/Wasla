@@ -56,5 +56,20 @@ public sealed record ExternalOrderDto(
     /// payload has one.
     /// </summary>
     public string? CustomerCallCode { get; init; }
+
+    /// <summary>
+    /// Who takes the order to the order customer, as the payload states it (WAS-318). Null when the payload does not say:
+    /// ingestion then keeps the mode it has stored, and never replaces a known mode with an unknown one.
+    /// </summary>
+    public ProviderFulfillmentMode? FulfillmentMode { get; init; }
+
+    /// <summary>
+    /// The code the customer gives to collect a pickup order (WAS-320), when the payload has a non-empty one; at most 64
+    /// characters. Null keeps the stored code.
+    /// </summary>
+    public string? PickupCode { get; init; }
+
+    /// <summary>When the customer is expected to collect a pickup order, in UTC, when the payload states it. Null keeps the stored time.</summary>
+    public DateTime? PickupAtUtc { get; init; }
 }
 

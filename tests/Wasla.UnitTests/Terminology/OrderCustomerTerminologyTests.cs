@@ -17,11 +17,13 @@ public sealed class OrderCustomerTerminologyTests
     private const BindingFlags Declared =
         BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly;
 
-    /// <summary>Every public name that says Customer: the order's end customer, its receipt visibility and demo name.</summary>
+    /// <summary>Every public name that says Customer: the order's end customer, its receipt and Orders list visibility and demo name.</summary>
     private static readonly string[] OrderCustomerNames =
     [
         "Wasla.Application.Abstractions.Dashboard.DashboardResult+RecentOrderRow.CustomerName",
         "Wasla.Application.Abstractions.Dashboard.DashboardResult+RecentOrderRow.ctor(CustomerName)",
+        "Wasla.Application.Abstractions.Orders.IOrderReadService.GetListAsync(searchCustomerFields)",
+        "Wasla.Application.Abstractions.Orders.IOrderReadService.GetStatusCountsAsync(searchCustomerFields)",
         "Wasla.Application.Abstractions.Orders.LiveScreenOrderDto.CustomerAddress",
         "Wasla.Application.Abstractions.Orders.LiveScreenOrderDto.CustomerAddressDirections",
         "Wasla.Application.Abstractions.Orders.LiveScreenOrderDto.CustomerName",
@@ -63,6 +65,8 @@ public sealed class OrderCustomerTerminologyTests
         "Wasla.Domain.Entities.TenantDb.Order.CustomerPhone",
         // WAS-200: a cancellation not from the restaurant may be the order's customer, the courier or the provider.
         "Wasla.Domain.Enums.OrderCancellationOrigin.ProviderOrCustomer",
+        // WAS-318: the order's customer collects the order at the restaurant ("Gel Al").
+        "Wasla.Domain.Enums.OrderFulfillmentMode.CustomerPickup",
         "Wasla.Infrastructure.Persistence.Tenant.Migrations.AddOrderCustomerNote",
         "Wasla.Integrations.Platform.Dtos.ExternalOrderDto.CustomerAddress",
         "Wasla.Integrations.Platform.Dtos.ExternalOrderDto.CustomerAddressDirections",
@@ -74,6 +78,9 @@ public sealed class OrderCustomerTerminologyTests
         "Wasla.Integrations.Platform.Dtos.ExternalOrderDto.ctor(CustomerName)",
         "Wasla.Integrations.Platform.Dtos.ExternalOrderDto.ctor(CustomerNote)",
         "Wasla.Integrations.Platform.Dtos.ExternalOrderDto.ctor(CustomerPhone)",
+        "Wasla.Integrations.Platform.ProviderFulfillmentMode.CustomerPickup",
+        "Wasla.Infrastructure.Services.OrderReadService.GetListAsync(searchCustomerFields)",
+        "Wasla.Infrastructure.Services.OrderReadService.GetStatusCountsAsync(searchCustomerFields)",
         "Wasla.Web.Models.Dashboard.DashboardViewModel+RecentOrderRow.CustomerName",
         "Wasla.Web.Models.Orders.OrderDetailViewModel.CustomerAddress",
         "Wasla.Web.Models.Orders.OrderDetailViewModel.CustomerAddressDirections",
@@ -82,6 +89,7 @@ public sealed class OrderCustomerTerminologyTests
         "Wasla.Web.Models.Orders.OrderDetailViewModel.CustomerNote",
         "Wasla.Web.Models.Orders.OrderDetailViewModel.CustomerPhone",
         "Wasla.Web.Models.Orders.OrderListViewModel+Row.CustomerName",
+        "Wasla.Web.Models.Orders.OrderListViewModel.CustomerNameHidden",
         "Wasla.Web.Models.PrintBridge.PrintJobHistoryRowViewModel.OrderCustomerName",
     ];
 
