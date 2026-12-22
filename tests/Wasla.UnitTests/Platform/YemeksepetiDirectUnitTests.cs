@@ -308,7 +308,7 @@ public sealed class YemeksepetiDirectUnitTests
     public async Task MarkReady_OfAnOwnDeliveryOrder_PostsPreparationCompleted_WithoutABody()
     {
         var middleware = new RecordingHandler();
-        var payload = $$"""{"token":"tok-r","expeditionType":"delivery","delivery":{"riderPickupTime":"2026-12-18T12:20:00Z"},"callbackUrls":{"orderPreparedUrl":"{{PreparedUrl}}"}}""";
+        var payload = $$$"""{"token":"tok-r","expeditionType":"delivery","delivery":{"riderPickupTime":"2026-12-18T12:20:00Z"},"callbackUrls":{"orderPreparedUrl":"{{{PreparedUrl}}}"}}""";
 
         await Client(middleware).MarkInvoicedAsync(Connection(), new ProviderOrderReference("tok-r", payload), CancellationToken.None);
 
@@ -321,8 +321,8 @@ public sealed class YemeksepetiDirectUnitTests
     /// ready sends nothing for them. An Own Delivery Order without a prepared address skips the event, as the contract says.
     /// </summary>
     [Theory]
-    [InlineData($$"""{"token":"tok-r","expeditionType":"pickup","pickup":{"pickupTime":"2026-12-18T12:30:00Z"},"callbackUrls":{"orderPreparedUrl":"{{PreparedUrl}}"}}""")]
-    [InlineData($$"""{"token":"tok-r","expeditionType":"delivery","delivery":{"riderPickupTime":null},"callbackUrls":{"orderPreparedUrl":"{{PreparedUrl}}"}}""")]
+    [InlineData($$$"""{"token":"tok-r","expeditionType":"pickup","pickup":{"pickupTime":"2026-12-18T12:30:00Z"},"callbackUrls":{"orderPreparedUrl":"{{{PreparedUrl}}}"}}""")]
+    [InlineData($$$"""{"token":"tok-r","expeditionType":"delivery","delivery":{"riderPickupTime":null},"callbackUrls":{"orderPreparedUrl":"{{{PreparedUrl}}}"}}""")]
     [InlineData("""{"token":"tok-r","expeditionType":"delivery","delivery":{"riderPickupTime":"2026-12-18T12:20:00Z"},"callbackUrls":{}}""")]
     public async Task MarkReady_OfOrdersNoRiderWaitsFor_SendsNothing(string payload)
     {
