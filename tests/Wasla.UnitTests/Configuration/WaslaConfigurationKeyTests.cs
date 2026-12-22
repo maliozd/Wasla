@@ -327,6 +327,10 @@ public sealed partial class WaslaConfigurationKeyTests
             "Wasla:PrintBridgeDownload:PackageFileName", "Wasla:PrintBridgeDownload:PackagePath",
             "DataProtection:KeyPath",
             "Platforms:ProviderMode", "Platform:TrendyolGo:BaseUrl", "Platform:Yemeksepeti:BaseUrl",
+            "Platform:Yemeksepeti:CallbackBaseUrl",
+            // WAS-328: Wasla's Yemeksepeti plugin credentials, in the secrets file.
+            "Platform:Yemeksepeti:PluginUsername", "Platform:Yemeksepeti:PluginPassword",
+            "ProviderCapture:Directory", "ProviderCapture:Until",
             "TrustedProxies:KnownProxies",
             "AuthenticationRateLimiting:TenantLogin:PermitLimit",
             "TenantResolution:MissCache:Ttl",

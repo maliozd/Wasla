@@ -14,7 +14,7 @@
     // WAS-125: the order time is the provider's creation time; without one the import time stands in under its own label.
     var orderTimeLabel = OrderUiHelper.FormatReceivedAtUtc(Model.OrderedAtUtc, tz, turkeyToday);
     var orderTimeCaption = Model.OrderedAtIsFromPlatform ? L["Orders.OrderTime"] : L["Orders.Details.Received"];
-    var phoneTel = OrderUiHelper.PhoneTelHref(Model.CustomerPhone);
+    var isPickup = Model.FulfillmentMode == Wasla.Domain.Enums.OrderFulfillmentMode.CustomerPickup;
 }
 
 <div class="wasla-order-details">
@@ -23,6 +23,7 @@
             <h1 class="wasla-tenant-page-header__title wasla-order-details__title h4 mb-2">@L["Orders.Details.Title"]</h1>
             <div class="d-flex flex-wrap align-items-center gap-2">
                 @await Html.PartialAsync("_PlatformBadge", (Platform: (object?)Model.Platform, DisplayName: (string?)null))
+                @await Html.PartialAsync("_OrderFulfillmentBadge", new OrderFulfillmentBadgeModel(Model.FulfillmentMode))
                 <span class="wasla-order-details__code font-monospace">@Model.ExternalOrderCode</span>
                 <span class="text-muted" aria-hidden="true">·</span>
                 <span class="text-muted small">@orderTimeCaption @orderTimeLabel</span>
@@ -89,14 +90,7 @@
                         <div class="wasla-order-details-dl__row">
                             <dt>@L["Orders.Details.Phone"]</dt>
                             <dd>
-                                @if (phoneTel is not null)
-                                {
-                                    <a href="@phoneTel" class="wasla-order-details-phone">@Model.CustomerPhone</a>
-                                }
-                                else
-                                {
-                                    @OrderUiHelper.DisplayOrDash(Model.CustomerPhone)
-                                }
+                                <partial name="_OrderCustomerPhone" model="Model" view-data="@(new ViewDataDictionary(ViewData) { ["PhoneLinkClass"] = "wasla-order-details-phone" })" />
                             </dd>
                         </div>
                     </dl>
@@ -105,13 +99,40 @@
 
             <div class="card wasla-card wasla-order-details-card">
                 <div class="card-body">
-                    <h2 class="wasla-order-details-card__title h6 mb-3">@L["Orders.Details.Delivery"]</h2>
-                    <dl class="wasla-order-details-dl mb-0">
-                        <div class="wasla-order-details-dl__row">
-                            <dt>@L["Orders.Details.Address"]</dt>
-                            <dd class="wasla-order-details-address">@OrderUiHelper.DisplayOrDash(Model.CustomerAddress)</dd>
-                        </div>
-                    </dl>
+                    @if (isPickup)
+                    {
+                        @* A pickup has no delivery address: the card shows what the customer gives at the counter, and when
+                           they come (WAS-320), only what the platform sent. *@
+                        <h2 class="wasla-order-details-card__title h6 mb-3" data-pickup>@L["Orders.Details.PickupSection"]</h2>
+                        <dl class="wasla-order-details-dl mb-0">
+                            <div class="wasla-order-details-dl__row" data-pickup-code>
+                                <dt>@L["Orders.Details.PickupCode"]</dt>
+                                @if (!string.IsNullOrWhiteSpace(Model.PickupCode))
+                                {
+                                    <dd class="font-monospace" dir="ltr">@Model.PickupCode.Trim()</dd>
+                                }
+                                else
+                                {
+                                    <dd>@L["Orders.Details.NotProvidedByPlatform"]</dd>
+                                }
+                            </div>
+                            <div class="wasla-order-details-dl__row" data-pickup-time>
+                                <dt>@L["Orders.Details.PickupTime"]</dt>
+                                <dd>@(Model.PickupAtUtc is { } pickupAtUtc ? OrderUiHelper.FormatReceivedAtUtc(pickupAtUtc, tz, turkeyToday) : L["Orders.Details.NotProvidedByPlatform"].Value)</dd>
+                            </div>
+                        </dl>
+                    }
+                    else
+                    {
+                        <h2 class="wasla-order-details-card__title h6 mb-3">@L["Orders.Details.Delivery"]</h2>
+                        <dl class="wasla-order-details-dl mb-0">
+                            <div class="wasla-order-details-dl__row">
+                                <dt>@L["Orders.Details.Address"]</dt>
+                                <dd class="wasla-order-details-address">@OrderUiHelper.DisplayOrDash(Model.CustomerAddress)</dd>
+                                <partial name="_OrderAddressDirections" model="Model" />
+                            </div>
+                        </dl>
+                    }
                 </div>
             </div>
 

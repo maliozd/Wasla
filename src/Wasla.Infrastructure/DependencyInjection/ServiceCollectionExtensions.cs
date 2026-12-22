@@ -36,6 +36,7 @@ using Wasla.Infrastructure.Persistence.Central;
 using Wasla.Infrastructure.Persistence.Tenant;
 using Wasla.Infrastructure.Platform.Mapping;
 using Wasla.Infrastructure.Platform.TrendyolGo.Webhooks;
+using Wasla.Infrastructure.Platform.Yemeksepeti;
 using Wasla.Infrastructure.PlatformManagement;
 using Wasla.Infrastructure.Realtime;
 using Wasla.Infrastructure.Security;
@@ -147,6 +148,13 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IOrderReceiptCreationService, OrderReceiptCreationService>();
         services.AddScoped<IReceiptPrintJobService, ReceiptPrintJobService>();
         services.AddScoped<IPlatformConnectionService, PlatformConnectionService>();
+        // Yemeksepeti by link or code (WAS-328): the restaurant's setup, the operator's steps, and retiring a setup whose
+        // connection is removed. The setups live in CentralDb.
+        services.AddScoped<IYemeksepetiConnectionService, YemeksepetiConnectionService>();
+        // Wasla's Yemeksepeti plugin credentials, which every Yemeksepeti connection uses (WAS-328).
+        services.AddSingleton<YemeksepetiPluginCredentialSource>();
+        services.AddScoped<IYemeksepetiSetupRetirement, YemeksepetiSetupRetirement>();
+        services.AddScoped<ICentralAdminYemeksepetiService, CentralAdminYemeksepetiService>();
         services.AddScoped<IBranchService, BranchService>();
         services.AddScoped<IUserNotificationSettingsService, UserNotificationSettingsService>();
         services.AddScoped<IUserOrderActionPreferenceService, UserOrderActionPreferenceService>();

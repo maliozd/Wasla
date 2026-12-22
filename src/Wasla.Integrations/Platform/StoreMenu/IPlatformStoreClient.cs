@@ -31,4 +31,18 @@ public interface IPlatformStoreClient
     /// so an aborted caller cannot leave it half-sent.
     /// </summary>
     Task<PlatformCallResult> SetBranchStatusAsync(ProviderConnectionContext connection, PlatformBranchStatus status, CancellationToken ct);
+
+    /// <summary>
+    /// Whether a close takes a reason and a duration from the platform's read (WAS-334, Yemeksepeti). Such a platform's
+    /// reads carry <see cref="PlatformBranch.Availability"/>, and a close goes through <see cref="CloseBranchAsync"/>.
+    /// </summary>
+    bool ClosingTakesDetails => false;
+
+    /// <summary>
+    /// Sends one request that closes the branch with <paramref name="close"/>'s reason and duration, under the same rules
+    /// as <see cref="SetBranchStatusAsync"/>. A platform whose close takes neither (<see cref="ClosingTakesDetails"/>
+    /// false) sends its plain close and ignores them.
+    /// </summary>
+    Task<PlatformCallResult> CloseBranchAsync(ProviderConnectionContext connection, PlatformBranchClose close, CancellationToken ct) =>
+        SetBranchStatusAsync(connection, PlatformBranchStatus.Closed, ct);
 }

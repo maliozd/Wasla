@@ -8,6 +8,5 @@ public sealed record CreatePlatformConnectionCommand(
     string ApiKey,
     string ApiSecret,
     bool IsActive,
-    string? SupplierId = null,
-    string? ExecutorEmail = null);
+    string? SupplierId = null);
 
