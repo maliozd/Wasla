@@ -405,8 +405,16 @@ public sealed class TrendyolGoFoodPlatformClient : IFoodPlatformClient
         var customerName = $"{package.Customer?.FirstName} {package.Customer?.LastName}".Trim();
         if (string.IsNullOrWhiteSpace(customerName)) customerName = "Customer";
 
-        var phone = package.Address?.Phone ?? string.Empty;
-        var address = BuildAddress(package.Address);
+        // The phone is Trendyol GO's call-centre or pool number, never the customer's own: the customer is reached by
+        // dialling it and entering the pin code (Uber Eats transition, WAS-330).
+        var phone = WithoutPlaceholder(package.Address?.Phone) ?? string.Empty;
+        var callCode = WithoutPlaceholder(package.Address?.PinCode);
+        // A Model 2 package (deliveryType GO) is delivered by the platform's courier and carries no delivery address:
+        // nothing from its address fields is stored, whatever text they hold.
+        var platformCourier = string.Equals(package.DeliveryType?.Trim(), PlatformCourierDeliveryType, StringComparison.OrdinalIgnoreCase);
+        var address = platformCourier ? string.Empty : BuildAddress(package.Address);
+        // Directions belong to an address: a package without one has none to show.
+        var directions = address.Length == 0 ? null : WithoutPlaceholder(package.Address?.AddressDescription);
 
         // packageCreationDate and packageModificationDate: epoch milliseconds in the official package model. A missing
         // or non-positive value stays null; Wasla does not substitute its own clock (WAS-125).
@@ -446,7 +454,29 @@ public sealed class TrendyolGoFoodPlatformClient : IFoodPlatformClient
         {
             ProviderSupplierId = package.SupplierId,
             ProviderStoreId = package.StoreId,
-            ProviderCancellationReasonCode = package.CancellationReasonCode
+            ProviderCancellationReasonCode = package.CancellationReasonCode,
+            CustomerAddressDirections = directions,
+            CustomerCallCode = callCode,
+            FulfillmentMode = FulfillmentMode(package)
+        };
+    }
+
+    /// <summary>
+    /// Who takes the package to the customer (WAS-318). An in-store pickup (<c>storePickupSelected</c> true) is the
+    /// customer's, whatever <c>deliveryType</c> says: Trendyol GO shows a pickup as <c>STORE</c>, even for a seller that
+    /// asked for <c>GO</c> (stage check of 2026-12-19, WAS-315). Otherwise <c>deliveryType</c> <c>GO</c> is the platform's
+    /// courier (Model 2) and <c>STORE</c> the restaurant's (Model 1). Any other value, or none, is unknown.
+    /// </summary>
+    private static ProviderFulfillmentMode? FulfillmentMode(TrendyolGoPackage package)
+    {
+        if (package.StorePickupSelected == true)
+            return ProviderFulfillmentMode.CustomerPickup;
+
+        return package.DeliveryType?.Trim().ToUpperInvariant() switch
+        {
+            "GO" => ProviderFulfillmentMode.PlatformCourier,
+            "STORE" => ProviderFulfillmentMode.RestaurantCourier,
+            _ => null
         };
     }
 
@@ -556,9 +586,18 @@ public sealed class TrendyolGoFoodPlatformClient : IFoodPlatformClient
     /// Texts Trendyol GO writes into the address fields instead of a delivery address (Get Order Packages, checked
     /// 2026-12-07): a Model 2 package (<c>deliveryType</c> <c>GO</c>, the platform's courier) carries "TGO Yemek", an
     /// in-store pickup (<c>storePickupSelected</c>) "Uber Eats Trendyol Go - Yemek"; "Trendyol Yemek" is the earlier
-    /// text. A Model 1 package has a real street, with "TGO Yemek" only in fields Wasla does not read (WAS-313).
+    /// text. A Model 1 package has a real street, with "TGO Yemek" only in fields Wasla does not read (WAS-313). The
+    /// documentation's text calls the Model 2 value "Uber Eats Trendyol Go - Meal" (checked 2026-12-21, WAS-330).
     /// </summary>
-    private static readonly string[] AddressPlaceholders = ["Trendyol Yemek", "TGO Yemek", "Uber Eats Trendyol Go - Yemek"];
+    private static readonly string[] AddressPlaceholders =
+        ["Trendyol Yemek", "TGO Yemek", "Uber Eats Trendyol Go - Yemek", "Uber Eats Trendyol Go - Meal"];
+
+    /// <summary><c>deliveryType</c> of a Model 2 package, delivered by the platform's courier; Model 1 is <c>STORE</c>.</summary>
+    private const string PlatformCourierDeliveryType = "GO";
+
+    /// <summary>The trimmed value, or null when it is blank or a provider placeholder text.</summary>
+    private static string? WithoutPlaceholder(string? value) =>
+        string.IsNullOrWhiteSpace(value) || IsAddressPlaceholder(value) ? null : value.Trim();
 
     private static bool IsAddressPlaceholder(string value) =>
         AddressPlaceholders.Any(placeholder => string.Equals(value.Trim(), placeholder, StringComparison.OrdinalIgnoreCase));
@@ -651,6 +690,14 @@ public sealed class TrendyolGoFoodPlatformClient : IFoodPlatformClient
         public TrendyolGoPayment? Payment { get; set; }
         public string? CustomerNote { get; set; }
 
+        /// <summary><c>deliveryType</c>: <c>GO</c> (the platform's courier) or <c>STORE</c> (the restaurant's), WAS-318.</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public string? DeliveryType { get; set; }
+
+        /// <summary><c>storePickupSelected</c>: true for an in-store pickup ("Gel Al"), WAS-318.</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public bool? StorePickupSelected { get; set; }
+
         /// <summary>
         /// <c>cancelInfo.reasonCode</c>, the only part of that object read. The Meal packages documentation has the field
         /// and shows it as <c>null</c>; the object's contents are documented on the Meal webhook payloads. Only this code
@@ -726,6 +773,47 @@ public sealed class TrendyolGoFoodPlatformClient : IFoodPlatformClient
         public string? Address1 { get; set; }
         public string? City { get; set; }
         public string? Neighborhood { get; set; }
+
+        /// <summary>Directions to the address, such as "Kadıköy - ISA2"; a placeholder text on Model 2 packages.</summary>
+        public string? AddressDescription { get; set; }
+
+        /// <summary>
+        /// The code the caller enters after dialling <see cref="Phone"/>: the Uber pin code for Uber orders, the TGO
+        /// order number for TGO orders. A string in the documented examples; a number is read as its digits.
+        /// </summary>
+        [JsonConverter(typeof(TextOrNumberConverter))]
+        public string? PinCode { get; set; }
+    }
+
+    /// <summary>
+    /// Reads a JSON string or number as text, anything else as null, and writes the text back as a JSON string, so a
+    /// code with a leading zero keeps its digits in the stored raw payload.
+    /// </summary>
+    private sealed class TextOrNumberConverter : JsonConverter<string?>
+    {
+        public override bool HandleNull => true;
+
+        public override string? Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+        {
+            switch (reader.TokenType)
+            {
+                case JsonTokenType.Number:
+                    return Encoding.UTF8.GetString(reader.HasValueSequence ? System.Buffers.BuffersExtensions.ToArray(reader.ValueSequence) : reader.ValueSpan);
+                case JsonTokenType.String:
+                    return reader.GetString();
+                default:
+                    reader.Skip();
+                    return null;
+            }
+        }
+
+        public override void Write(Utf8JsonWriter writer, string? value, JsonSerializerOptions options)
+        {
+            if (value is null)
+                writer.WriteNullValue();
+            else
+                writer.WriteStringValue(value);
+        }
     }
 
     private sealed class TrendyolGoLine

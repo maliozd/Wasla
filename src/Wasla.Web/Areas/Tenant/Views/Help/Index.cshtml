@@ -78,28 +78,38 @@
                     <h3 id="help-trendyol-title">@L["Help.Trendyol.Title"]</h3>
                     <p>@L["Help.Trendyol.Intro"]</p>
                     <ol>
-                        <li>@L["Help.Trendyol.Step1", L["PlatformConnections.Create"].Value]</li>
+                        <li>@L["Help.Trendyol.Step1", L["PlatformConnections.Connect"].Value]</li>
                         <li>@L["Help.Trendyol.Step2"]</li>
                         <li>@L["Help.Trendyol.Step3"]</li>
                     </ol>
-                    <partial name="_HelpAction" model="@(Model.CanOpenPlatformConnections, "/platform-connections/create", "PlatformConnections.Create")" />
+                    <partial name="_HelpAction" model="@(Model.CanOpenPlatformConnections, "/platform-connections", "Help.Action.OpenPlatformConnections")" />
                 </article>
 
                 <article id="help-yemeksepeti" class="wasla-help__topic" aria-labelledby="help-yemeksepeti-title">
                     <h3 id="help-yemeksepeti-title">@L["Help.Yemeksepeti.Title"]</h3>
                     <p>@L["Help.Yemeksepeti.Intro"]</p>
                     <ol>
-                        <li>@L["Help.Yemeksepeti.Step1", L["PlatformConnections.Create"].Value]</li>
-                        <li>@L["Help.Yemeksepeti.Step2"]</li>
-                        <li>@L["Help.Yemeksepeti.Step3"]</li>
+                        <li>@L["Help.Yemeksepeti.Step1", L["PlatformConnections.Connect"].Value]</li>
+                        <li>@L["Help.Yemeksepeti.Step2", L["PlatformConnections.Yemeksepeti.Submit"].Value]</li>
+                        <li>@L["Help.Yemeksepeti.Step3", L["PlatformConnections.Status.Ready"].Value]</li>
                     </ol>
-                    <partial name="_HelpAction" model="@(Model.CanOpenPlatformConnections, "/platform-connections/create", "PlatformConnections.Create")" />
+                    <partial name="_HelpAction" model="@(Model.CanOpenPlatformConnections, "/platform-connections", "Help.Action.OpenPlatformConnections")" />
                 </article>
 
                 <article id="help-platform-manage" class="wasla-help__topic" aria-labelledby="help-platform-manage-title">
                     <h3 id="help-platform-manage-title">@L["Help.PlatformManage.Title"]</h3>
                     <p>@L["Help.PlatformManage.Body"]</p>
-                    <p>@L["Help.PlatformManage.Check", L["PlatformConnections.LastSuccessfulSync"].Value]</p>
+                    <ul>
+                        <li>@L["Help.PlatformManage.Ready", L["PlatformConnections.Status.Ready"].Value]</li>
+                        <li>@L["Help.PlatformManage.Error", L["PlatformConnections.Status.Error"].Value, L["PlatformConnections.FixDetails"].Value]</li>
+                        <li>@L["Help.PlatformManage.Paused", L["PlatformConnections.Status.Paused"].Value]</li>
+                        <li>@L["Help.PlatformManage.AwaitingFirstSync", L["PlatformConnections.Status.AwaitingFirstSync"].Value]</li>
+                        <li>@L["Help.PlatformManage.AwaitingApproval", L["PlatformConnections.Status.AwaitingApproval"].Value]</li>
+                        <li>@L["Help.PlatformManage.AwaitingFirstOrder", L["PlatformConnections.Status.AwaitingFirstOrder"].Value]</li>
+                    </ul>
+                    <p>@L["Help.PlatformManage.Check", L["PlatformConnections.Status.Error"].Value, L["PlatformConnections.Status.Ready"].Value, L["PlatformConnections.Status.Paused"].Value]</p>
+                    <p>@L["Help.PlatformManage.Edit", L["PlatformConnections.Edit"].Value, L["PlatformConnections.OrderIntakeTitle"].Value]</p>
+                    <p>@L["Help.PlatformManage.Remove", L["PlatformConnections.Remove"].Value]</p>
                     <partial name="_HelpAction" model="@(Model.CanOpenPlatformConnections, "/platform-connections", "Help.Action.OpenPlatformConnections")" />
                 </article>
             </section>

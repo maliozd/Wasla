@@ -10,8 +10,9 @@ public static class YemeksepetiDirectRegistration
 {
     /// <summary>
     /// The Yemeksepeti Direct-flow receiver for Wasla.Api (WAS-306): its options, validated at startup (an enabled
-    /// receiver with an incomplete configuration stops the host), and the receiver, which stores orders through
-    /// <see cref="OrderSyncService"/>. Needs <c>AddWaslaInfrastructure</c>.
+    /// receiver with an incomplete configuration stops the host), and the receiver, which routes each order by the
+    /// restaurant setups in CentralDb (WAS-328) and stores it through <see cref="OrderSyncService"/>. Needs
+    /// <c>AddWaslaInfrastructure</c>.
     /// </summary>
     public static IServiceCollection AddYemeksepetiDirect(this IServiceCollection services, IConfiguration configuration)
     {
@@ -21,6 +22,7 @@ public static class YemeksepetiDirectRegistration
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IValidateOptions<YemeksepetiDirectOptions>, YemeksepetiDirectOptionsValidator>());
         services.TryAddSingleton(TimeProvider.System);
         services.TryAddScoped<OrderSyncService>();
+        services.TryAddScoped<YemeksepetiRestaurantLinkStore>();
         services.TryAddScoped<YemeksepetiDirectReceiver>();
         return services;
     }

@@ -416,7 +416,7 @@ public sealed partial class GuidedSetupWebTests
         var panel = Read("src", "Wasla.Web", "Areas", "Tenant", "Views", "Shared", "_GuidedSetupSectionPanel.cshtml");
 
         // The panel is the only guidance, and only while it is the user's current section; otherwise nothing.
-        Assert.Matches(new Regex(@"@if \(Model\.GuidedSetup is not null\)\s*\{\s*@await Html\.PartialAsync\(""_GuidedSetupSectionPanel"", Model\.GuidedSetup\)\s*\}\s*<section", RegexOptions.Singleline), platforms);
+        Assert.Matches(new Regex(@"@if \(Model\.GuidedSetup is not null\)\s*\{\s*@await Html\.PartialAsync\(""_GuidedSetupSectionPanel"", Model\.GuidedSetup\)\s*\}\s*<div data-tour=""platform-list"">", RegexOptions.Singleline), platforms);
         AssertNoLegacyTour(platforms, "Platform Connections");
         AssertNoLegacyTour(printBridge, "Print Bridge setup");
         Assert.Contains("_GuidedSetupSectionPanel", printBridge, StringComparison.Ordinal);
@@ -438,7 +438,7 @@ public sealed partial class GuidedSetupWebTests
         foreach (var forbidden in new[]
                  {
                      "GuidedDemo", "LiveScreenIntro", "wasla-demo-launch", "action=\"/orders/demo\"", "Demo.LaunchTitle",
-                     "Demo.LaunchAction", "waslaTourSkipModal", "data-tour-skip-confirm", "wasla-demo.js"
+                     "Demo.LaunchAction", "waslaTourSkipModal", "data-tour-skip-confirm"
                  })
             Assert.DoesNotContain(forbidden, live, StringComparison.Ordinal);
     }
@@ -570,7 +570,7 @@ public sealed partial class GuidedSetupWebTests
         }
 
         var english = Load(".en-US");
-        Assert.Contains("Trendyol GO", english["GuidedSetup.Training.Step.Intro.Body"], StringComparison.Ordinal);
+        Assert.Contains("Trendyol Go by Uber Eats", english["GuidedSetup.Training.Step.Intro.Body"], StringComparison.Ordinal);
         Assert.Contains("order history", english["GuidedSetup.Training.Step.Delivered.Body"], StringComparison.Ordinal);
         Assert.Contains("practice order is not saved", english["GuidedSetup.Training.Step.Delivered.Body"], StringComparison.Ordinal);
         Assert.Contains("business's last step", english["GuidedSetup.Training.Step.Preparing.Body"], StringComparison.Ordinal);

@@ -30,7 +30,8 @@ It does not own:
 - the `PlatformCommandWorker` of C5 (WAS-272), a hosted service of its own that Wasla.Worker runs and that only reads: attempts 2 to 5 of the [Unknown resolution window](#unknown-resolution-window) under a claim on `LockedUntil`, the C4 takeover, and the [branch observation](#branch-observation). `IPlatformTargetObservationRecorder` (Application) records an observation and [drift](#changes-made-outside-wasla) on a target row, for the Worker, the branch card and the menu screen. Its choices are in [C5 implementation notes](#c5-implementation-notes-was-272). It is tested against fakes only;
 - the Web branch card of A2 (WAS-273): the entry page `/platform-management` with its sidebar link, the branch status card with manual open and close through `IPlatformCommandService`, and the shared Web command pieces the menu screen uses. Choices this record leaves open are listed in [A2 implementation notes](#a2-implementation-notes-was-273). It is tested against fakes and in a headless browser only; A3 (WAS-275) is the Stage proof;
 - the menu screen (B2, WAS-274): the live menu by section with search, each product's sale status as the provider reports it, Put on sale and Take off sale through the C4 command path, the 0 TL warning and the short menu read cache. See [Menu screen (B2, WAS-274)](#menu-screen-b2-was-274). It is tested against fakes only;
-- the first slice of M2's product price (WAS-295): one product's selling price on the connection's own Trendyol GO branch, through `IPlatformProductPriceCommandService` and the Worker's verification, with no screen yet. See [Product price (WAS-295)](#product-price-was-295). It is tested against fakes, loopback and SQL Server LocalDB only.
+- the first slice of M2's product price (WAS-295): one product's selling price on the connection's own Trendyol GO branch, through `IPlatformProductPriceCommandService` and the Worker's verification, with no screen yet. See [Product price (WAS-295)](#product-price-was-295). It is tested against fakes, loopback and SQL Server LocalDB only;
+- the Yemeksepeti branch lane (WAS-334): the restaurant's availability read, a close with a reason and a duration, and a reopen, on the same command path, lock, Worker and branch card. See [Yemeksepeti branch lane (WAS-334)](#yemeksepeti-branch-lane-was-334). It is tested against fakes, loopback and the mock only; nothing has been sent to Delivery Hero.
 
 Code references describe `dev` at `395762f7` (2026-11-30) and name existing behaviour that M1 reuses or must stay away from. Provider facts come from the Trendyol GO documentation as read on 2026-11-29 (sources in WAS-260). On 2026-11-30, E1 (WAS-262) verified the branch read and the menu read on the Stage API with one read-only request each. On 2026-12-06 and 2026-12-07, A3 (WAS-275), B3 (WAS-276) and the WAS-280 runs exercised the branch status and product status writes on the Stage seller ([Stage results](#stage-results-a3-b3-was-280)). No write has been verified in production. See [Open evidence](#open-evidence).
 
@@ -504,6 +505,33 @@ Every provider statement in this section comes from a Stage run recorded on the 
 - **Branches moved by the Uber Eats migration.**
 - **Production.**
 
+## Yemeksepeti branch lane (WAS-334)
+
+The branch lane for Yemeksepeti restaurants, through the Delivery Hero POS middleware's availability calls. The contract research is WAS-284 (comment of 2026-12-22) and `docs/integrations/yemeksepeti-store-menu.md`; the client is described in [food-platforms.md](food-platforms.md#branch-and-menu-capability-was-266). Everything above holds unless this section says otherwise: the policy and the gate, the Orders assignment, the connection checks, the idempotency key, the [connection lock](#connection-lock), the store snapshot, one write per command sent with `CancellationToken.None`, the read-back, the [Unknown window](#unknown-resolution-window), the Worker's verification and its 5-minute [branch observation](#branch-observation), drift, and no automatic resend.
+
+**Identity.** The middleware addresses a restaurant by chain code and Remote ID. The chain code is the connection's `SupplierId`, the Remote ID its `StoreId`, so the store snapshot of every command and target row covers both: a command whose chain or Remote ID changed is cancelled, as for a Trendyol GO store change.
+
+- A connection without a chain code is "not configured": the card says the Wasla team adds it, and nothing is sent. The restaurant's connection form does not show the field for Yemeksepeti; the operator flow of WAS-328 sets it.
+- Setting or changing the chain code later changes the store identity of [order actions](../orders/lifecycle.md#the-store-an-order-was-imported-under-was-241) too: open orders imported before the change are refused until they end, as after any store change.
+
+**Close takes a reason and a duration.** The platform's read lists the reasons, states and minutes a close may use, and whether the restaurant may change the state at all (`changeable`).
+
+- A close needs a reason and a duration (`PlatformBranchCommandRequest.Closing`). Without them the request is `InvalidRequest` and nothing is recorded or sent. An open takes neither; a closing with an open is `InvalidRequest`.
+- The service checks only their shape. The client checks them against the fresh read it makes before the write, and sends nothing when the read does not offer them or the state is not changeable: the command becomes `Cancelled` (`PlatformCommand.NotSent`).
+- The reason and duration are sent, not stored: the command records `TargetStatus` `Closed` as for every platform. Storing them needs a TenantDb column, an owner decision. The card shows the reason and end of a closure from the platform's read.
+- **Verified** means a read shows the store closed (or open); the reason is not compared.
+- **A timed close ends by itself.** When a closure for a number of minutes, or for the rest of the day, ends, the platform opens the store again. The next observation records it as a change made outside Wasla ([Changes made outside Wasla](#changes-made-outside-wasla) names changes "from the platform itself"), and Wasla never re-applies the close.
+
+**The card** (`PlatformBranchCardPresenter`, `_BranchStatus.cshtml`, `PlatformBranchClosingForm`, `platform-branch.js`).
+
+- Under a closed status it shows the closure's reason ("Neden: Mutfak çok yoğun") and, for a timed closure, when it opens again, both from the read of that response only.
+- Close offers two choices beside the button, the reason and "Ne kadar süre", with exactly the values the read offered: "Siz yeniden açana kadar" (`CLOSED`), "Gün sonuna kadar" (`CLOSED_TODAY`) and one entry per offered number of minutes (`CLOSED_UNTIL`). A reason Wasla has no name for is not offered. The confirmation names the chosen reason and duration. The form posts `closeReason` and `closeDuration`; a close without them, or with values that do not parse, is 400 and records nothing.
+- A state the platform does not let the restaurant change (for example a closure Yemeksepeti made, `UNREACHABLE`) offers no action and says so.
+- Close is offered only with a fresh read: the status region a command answer or a follow-up check renders reads no provider, so it says to press Refresh status before closing. Open needs no read.
+- Yemeksepeti reports no working hours (WAS-337), so the hours card shows none, and it has no menu lane (WAS-336).
+
+**Release prerequisites** (none met on 2026-12-22, each needs the owner): Delivery Hero enables the availability calls for Wasla's integration; the test connection gets its chain code; the production host of these calls is confirmed (WAS-333); the tenant is inside the rollout gate. The first real read, and the first close and reopen on the test restaurant, need the owner's approval.
+
 ## Not in M1
 
 - A timed pause (E2, WAS-263). The status call has no duration field.
@@ -511,7 +539,7 @@ Every provider statement in this section comes from a Stage run recorded on the 
 - Price updates and cross-platform product mapping (M2). M2's first slice, one Trendyol GO product's price without a screen, is in [Product price (WAS-295)](#product-price-was-295).
 - Writing the status of categories, ingredients or modifiers. They are read only.
 - Delivery settings. The documented delivery-time call is for sellers with their own couriers, which Wasla does not support.
-- Other platforms. Yemeksepeti waits for WAS-70.
+- Other platforms. Yemeksepeti has the branch lane only ([WAS-334](#yemeksepeti-branch-lane-was-334)); its product sale status and opening hours wait for a usable call (WAS-336, WAS-337).
 - Central Admin write access. Central Admin stays read-only ([../operations/tenant-operations-center.md](../operations/tenant-operations-center.md)).
 - Api endpoints and new SignalR notifications. Timer-based screen checks exist only while a command is under way, and they read Wasla's database (WAS-280).
 - Automatic resending.

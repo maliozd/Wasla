@@ -78,12 +78,17 @@ public sealed record PlatformBranchReadResult(PlatformBranchReadAnswer Answer, P
 /// for the current store, which can be older, or newer when a command finished during the read. <see cref="Request"/> is the user's last request and the latest command,
 /// never the provider's state.
 /// </summary>
+/// <param name="ClosingTakesDetails">
+/// The platform's close takes a reason and a duration from its read (WAS-334): a close is offered only with a successful
+/// <see cref="ProviderRead"/> whose <see cref="PlatformBranchProviderRead.Availability"/> offers them.
+/// </param>
 public sealed record PlatformBranchView(
     Guid ConnectionId,
     FoodPlatform Platform,
     PlatformBranchProviderRead? ProviderRead,
     PlatformTargetObservation? LastObservation,
-    PlatformTargetRequestView Request);
+    PlatformTargetRequestView Request,
+    bool ClosingTakesDetails = false);
 
 /// <summary>
 /// One read of the branch from the provider. When <see cref="Outcome"/> is <see cref="PlatformBranchReadOutcome.Succeeded"/>,
@@ -92,11 +97,16 @@ public sealed record PlatformBranchView(
 /// </summary>
 /// <param name="BranchName">The name the platform shows for the branch, or null.</param>
 /// <param name="WorkingHours">The weekly working hours as the platform reports them, read only; null when it reports none.</param>
+/// <param name="Availability">
+/// The closure details a platform such as Yemeksepeti reports with the state (WAS-334); null when it reports none or the
+/// read failed.
+/// </param>
 public sealed record PlatformBranchProviderRead(
     PlatformBranchReadOutcome Outcome,
     PlatformTargetObservation? Observed,
     string? BranchName,
-    IReadOnlyList<PlatformWorkingPeriodView>? WorkingHours);
+    IReadOnlyList<PlatformWorkingPeriodView>? WorkingHours,
+    PlatformBranchAvailabilityView? Availability = null);
 
 /// <summary>How a provider read of the branch ended. The default value is a read that gave no usable answer.</summary>
 public enum PlatformBranchReadOutcome

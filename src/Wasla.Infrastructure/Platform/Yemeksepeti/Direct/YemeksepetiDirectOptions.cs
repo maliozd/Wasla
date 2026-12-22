@@ -2,7 +2,8 @@ namespace Wasla.Infrastructure.Platform.Yemeksepeti.Direct;
 
 /// <summary>
 /// The Yemeksepeti Direct-flow receiver (WAS-306): the plugin endpoints the Delivery Hero POS middleware calls. Section
-/// <c>YemeksepetiDirect</c>, read by Wasla.Api. While <see cref="Enabled"/> is false the endpoints answer 404.
+/// <c>YemeksepetiDirect</c>, read by Wasla.Api. While <see cref="Enabled"/> is false the endpoints answer 404. Which
+/// tenant serves a Remote ID is not configuration: it is each restaurant's Yemeksepeti setup in CentralDb (WAS-328).
 /// </summary>
 public sealed class YemeksepetiDirectOptions
 {
@@ -21,12 +22,6 @@ public sealed class YemeksepetiDirectOptions
 
     public int MaxBodyBytes { get; set; } = MaxBodyBytesLimit;
 
-    /// <summary>
-    /// Which tenant serves each Remote ID: the vendor id Wasla gave Delivery Hero for a restaurant. The tenant's active
-    /// Yemeksepeti connection must have the same Remote ID as its store id, or the request is refused.
-    /// </summary>
-    public List<YemeksepetiDirectVendor> Vendors { get; set; } = [];
-
     /// <summary>The problems that stop the processes from starting; empty when the settings can be used.</summary>
     public IReadOnlyList<string> Validate()
     {
@@ -39,29 +34,7 @@ public sealed class YemeksepetiDirectOptions
             failures.Add($"{section}:PluginSecret must be set (at least 16 characters) when the receiver is enabled.");
         if (MaxBodyBytes is < 1024 or > MaxBodyBytesLimit)
             failures.Add($"{section}:MaxBodyBytes must be between 1024 and {MaxBodyBytesLimit}.");
-        if (Vendors.Count == 0)
-            failures.Add($"{section}:Vendors must name at least one Remote ID when the receiver is enabled.");
-
-        var seen = new HashSet<string>(StringComparer.Ordinal);
-        for (var i = 0; i < Vendors.Count; i++)
-        {
-            var vendor = Vendors[i];
-            if (string.IsNullOrWhiteSpace(vendor.RemoteId) || vendor.RemoteId.Length > 128 || vendor.RemoteId != vendor.RemoteId.Trim())
-                failures.Add($"{section}:Vendors:{i}:RemoteId must be set, at most 128 characters, without surrounding spaces.");
-            else if (!seen.Add(vendor.RemoteId))
-                failures.Add($"{section}:Vendors:{i}:RemoteId is listed twice.");
-            if (vendor.TenantId == Guid.Empty)
-                failures.Add($"{section}:Vendors:{i}:TenantId must be set.");
-        }
 
         return failures;
     }
-}
-
-/// <summary>One restaurant of the Direct flow: its Remote ID and the tenant that serves it.</summary>
-public sealed class YemeksepetiDirectVendor
-{
-    public string RemoteId { get; set; } = string.Empty;
-
-    public Guid TenantId { get; set; }
 }

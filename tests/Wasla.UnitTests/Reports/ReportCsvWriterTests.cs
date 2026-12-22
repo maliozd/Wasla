@@ -36,7 +36,7 @@ public sealed class ReportCsvWriterTests
             platforms[0]);
         // Most orders first.
         Assert.Equal(["Yemeksepeti", "6", "3", "1", "0", "1", "1", "0.0000", "1644.76", "548.25", "1787.26"], platforms[1]);
-        Assert.Equal(["Trendyol GO", "5", "4", "0", "1", "0", "0", "0.2000", "1000.29", "250.07", "1120.29"], platforms[2]);
+        Assert.Equal(["Trendyol Go by Uber Eats", "5", "4", "0", "1", "0", "0", "0.2000", "1000.29", "250.07", "1120.29"], platforms[2]);
         Assert.Equal(3, platforms.Count);
 
         // Every local day, oldest first; a day without orders has no rate and no average, never 0.
@@ -60,7 +60,7 @@ public sealed class ReportCsvWriterTests
         Assert.Equal("2026-10-08", Detail("Last day"));
         Assert.Equal("3", Detail("Days"));
         Assert.Equal("Complete period", Detail("Period status"));
-        Assert.Equal("Trendyol GO", Detail("Platform"));
+        Assert.Equal("Trendyol Go by Uber Eats", Detail("Platform"));
         Assert.Equal("TRY", Detail("Currency"));
         Assert.Equal("Europe/Istanbul", Detail("Time zone"));
         Assert.Equal("2026-11-10T14:10:05+03:00", Detail("Created"));

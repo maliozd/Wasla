@@ -576,7 +576,7 @@ public sealed class TrendyolGoStoreClientTests
         await using var provider = RealModeServices("https://stageapi.tgoapis.com", request =>
             request.Method == HttpMethod.Get ? Json(DocumentedPage()) : new HttpResponseMessage(HttpStatusCode.OK));
 
-        var client = Assert.Single(provider.GetServices<IPlatformStoreClient>());
+        var client = Assert.Single(provider.GetServices<IPlatformStoreClient>(), c => c.Platform == ProviderPlatform.TrendyolYemek);
         Assert.IsType<TrendyolGoStoreClient>(client);
         Assert.Same(client, provider.GetRequiredService<IPlatformStoreClient>());
 

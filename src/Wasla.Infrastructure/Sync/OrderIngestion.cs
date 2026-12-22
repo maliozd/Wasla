@@ -15,6 +15,7 @@ using Wasla.Integrations.Platform.Dtos;
 using Wasla.Domain.Entities.TenantDb;
 using Wasla.Domain.Enums;
 using Wasla.Infrastructure.Persistence.Tenant;
+using Wasla.Infrastructure.Persistence.Tenant.Configurations;
 using Wasla.Infrastructure.Platform;
 using Wasla.Infrastructure.Realtime;
 using Wasla.Infrastructure.Services;
@@ -220,6 +221,13 @@ internal sealed class OrderIngestion
         existing.CustomerPhone = external.CustomerPhone;
         existing.CustomerAddress = external.CustomerAddress;
         existing.CustomerNote = NormalizeCustomerNote(external.CustomerNote);
+        existing.CustomerAddressDirections = NormalizeOptionalText(external.CustomerAddressDirections, OrderFieldLimits.AddressDirections);
+        existing.CustomerCallCode = NormalizeOptionalText(external.CustomerCallCode, OrderFieldLimits.CallCode);
+        // WAS-318: a payload that does not state the mode keeps the stored one; a known mode never becomes unknown.
+        existing.FulfillmentMode = external.FulfillmentMode?.ToOrderFulfillmentMode() ?? existing.FulfillmentMode;
+        // WAS-320: the same for the pickup code and time.
+        existing.PickupCode = external.PickupCode ?? existing.PickupCode;
+        existing.PickupAt = external.PickupAtUtc ?? existing.PickupAt;
         existing.UpdatedAt = nowUtc;
 
         ApplyStatusTransitionTimestamps(
@@ -712,6 +720,16 @@ internal sealed class OrderIngestion
         return trimmed.Length <= maxLength ? trimmed : trimmed[..maxLength];
     }
 
+    /// <summary>Trimmed, null when blank, and cut to the column's length.</summary>
+    private static string? NormalizeOptionalText(string? value, int maxLength)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+            return null;
+
+        var trimmed = value.Trim();
+        return trimmed.Length <= maxLength ? trimmed : trimmed[..maxLength];
+    }
+
     // Accepting an order starts its preparation (WAS-185): the provider accepted it when a new or inserted order reaches
     // preparation.
     private static bool ShouldCreateReceiptForAcceptedProviderStatus(OrderStatus? oldStatus, OrderStatus newStatus) =>
@@ -778,6 +796,9 @@ internal sealed class OrderIngestion
             StoreId = connection.StoreId,
             SupplierId = connection.SupplierId,
             InternalStatus = internalStatus,
+            FulfillmentMode = external.FulfillmentMode?.ToOrderFulfillmentMode(),
+            PickupCode = external.PickupCode,
+            PickupAt = external.PickupAtUtc,
             PlatformStatus = external.ExternalStatus,
             CustomerName = external.CustomerName,
             TotalAmount = external.Total,
@@ -792,7 +813,9 @@ internal sealed class OrderIngestion
             ExternalOrderCode = external.ExternalOrderCode,
             CustomerPhone = external.CustomerPhone,
             CustomerAddress = external.CustomerAddress,
-            CustomerNote = NormalizeCustomerNote(external.CustomerNote)
+            CustomerNote = NormalizeCustomerNote(external.CustomerNote),
+            CustomerAddressDirections = NormalizeOptionalText(external.CustomerAddressDirections, OrderFieldLimits.AddressDirections),
+            CustomerCallCode = NormalizeOptionalText(external.CustomerCallCode, OrderFieldLimits.CallCode)
         };
 
         // An order first seen already accepted (Preparing), Delivered or Cancelled gets those times only from a live window.
@@ -935,6 +958,7 @@ internal sealed class OrderIngestion
     /// Subtotal and ExternalItemId are not persisted, so they are not compared.
     /// Money columns are decimal(18,2); values are compared at that scale.
     /// Item and modifier order is not stored, so collections are compared as multisets.
+    /// FulfillmentMode, PickupCode and PickupAt are compared only when the payload states them (WAS-318, WAS-320).
     /// InternalStatus is compared after <see cref="MergeInternalStatusForSync"/>, so a
     /// stale provider status cannot look like a change when the merge keeps operator state.
     /// </remarks>
@@ -969,6 +993,20 @@ internal sealed class OrderIngestion
                 StringComparison.Ordinal))
             return false;
 
+        // WAS-330: a payload that now sends directions or a call code (or drops them) is a change; orders stored
+        // before these fields existed get them on their next change, never from a backfill.
+        if (!string.Equals(
+                NormalizeOptionalText(existing.CustomerAddressDirections, OrderFieldLimits.AddressDirections),
+                NormalizeOptionalText(external.CustomerAddressDirections, OrderFieldLimits.AddressDirections),
+                StringComparison.Ordinal))
+            return false;
+
+        if (!string.Equals(
+                NormalizeOptionalText(existing.CustomerCallCode, OrderFieldLimits.CallCode),
+                NormalizeOptionalText(external.CustomerCallCode, OrderFieldLimits.CallCode),
+                StringComparison.Ordinal))
+            return false;
+
         if (!MoneyEquals(existing.TotalAmount, external.Total))
             return false;
 
@@ -989,6 +1027,17 @@ internal sealed class OrderIngestion
             return false;
 
         if (external.ModifiedAtUtc is { } modifiedAt && existing.PlatformModifiedAt != modifiedAt)
+            return false;
+
+        // Like the provider times: only a stated mode can differ, so an order stored without one gets it from the next
+        // observation that states it (WAS-318).
+        if (external.FulfillmentMode is { } fulfillmentMode && existing.FulfillmentMode != fulfillmentMode.ToOrderFulfillmentMode())
+            return false;
+
+        if (external.PickupCode is { } pickupCode && !string.Equals(existing.PickupCode, pickupCode, StringComparison.Ordinal))
+            return false;
+
+        if (external.PickupAtUtc is { } pickupAt && existing.PickupAt != pickupAt)
             return false;
 
         return ItemsSemanticallyEqual(persistedItems, external.Items);

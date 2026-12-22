@@ -19,6 +19,7 @@
     string AdminPendingRegs() => requestPath.StartsWith("/admin/pending-registrations", StringComparison.OrdinalIgnoreCase) ? "active" : "";
     string AdminPlanPrices() => requestPath.StartsWith("/admin/billing/plan-prices", StringComparison.OrdinalIgnoreCase) ? "active" : "";
     string AdminContactMessages() => requestPath.StartsWith("/admin/contact-messages", StringComparison.OrdinalIgnoreCase) ? "active" : "";
+    string AdminYemeksepeti() => requestPath.StartsWith("/admin/yemeksepeti", StringComparison.OrdinalIgnoreCase) ? "active" : "";
 }
 <!DOCTYPE html>
 <html lang="@culture" dir="@(isRtl ? "rtl" : "ltr")" data-wasla-theme-scope="admin">
@@ -128,6 +129,11 @@
                     <li class="nav-item">
                         <a class="nav-link @AdminContactMessages()" href="/admin/contact-messages">
                             <i class="bi bi-envelope me-2"></i>@L["Admin.ContactMessages.Title"]
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link @AdminYemeksepeti()" href="/admin/yemeksepeti">
+                            <i class="bi bi-link-45deg me-2"></i>@L["Admin.Yemeksepeti.Title"]
                         </a>
                     </li>
                     <li class="nav-item">

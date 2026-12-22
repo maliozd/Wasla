@@ -212,6 +212,56 @@ public sealed partial class WaslaHostRoutingTests : IClassFixture<WaslaHostRouti
         Assert.Equal("/tenant-not-found?host=nobody.app.wasla.tr", unknown.Location);
     }
 
+    // --- Search indexing ---------------------------------------------------------------------------------
+
+    [Theory]
+    [InlineData(Application, "/", HttpStatusCode.Redirect)]
+    [InlineData(Application, "/robots.txt", HttpStatusCode.Redirect)]
+    [InlineData(Application, "/tenant-address-required", HttpStatusCode.OK)]
+    [InlineData(Application, "/tenant-address-required?returnUrl=%2Forders", HttpStatusCode.OK)]
+    [InlineData("nobody.app.wasla.tr", "/", HttpStatusCode.Redirect)]
+    [InlineData("nobody.app.wasla.tr", "/tenant-not-found", HttpStatusCode.NotFound)]
+    [InlineData("evil.example", "/", HttpStatusCode.Redirect)]
+    [InlineData(Marketing, "/tenant-address-required", HttpStatusCode.OK)]
+    [InlineData(Marketing, "/tenant-address-required?returnUrl=%2Fauth%2Flogin", HttpStatusCode.OK)]
+    public async Task HostsOtherThanTheMarketingSite_AndTheTenantAddressPage_AreKeptOutOfSearchResults(string host, string path, HttpStatusCode status)
+    {
+        using var browser = _host.Web.NewBrowser();
+
+        var response = await browser.GetAsync(path, host);
+
+        Assert.Equal(status, response.Status);
+        Assert.Equal("noindex", response.RobotsTag);
+    }
+
+    [Fact]
+    public async Task ATenantHost_IsKeptOutOfSearchResults()
+    {
+        await SeedTenantAsync("known", isActive: true);
+        using var browser = _host.Web.NewBrowser();
+
+        // A resolved tenant's own answer; this host does not register the tenant sign-in services.
+        var response = await browser.GetAsync("/robots.txt", "known.app.wasla.tr");
+
+        Assert.Equal(HttpStatusCode.NotFound, response.Status);
+        Assert.Equal("noindex", response.RobotsTag);
+    }
+
+    [Theory]
+    [InlineData(Marketing, "/")]
+    [InlineData("www.wasla.tr", "/")]
+    [InlineData(Marketing, "/robots.txt")]
+    [InlineData(Marketing, "/sitemap.xml")]
+    public async Task TheMarketingSite_StaysIndexable(string host, string path)
+    {
+        using var browser = _host.Web.NewBrowser();
+
+        var response = await browser.GetAsync(path, host);
+
+        Assert.Equal(HttpStatusCode.OK, response.Status);
+        Assert.Null(response.RobotsTag);
+    }
+
     // --- Host × path policy ----------------------------------------------------------------------------
 
     [Theory]

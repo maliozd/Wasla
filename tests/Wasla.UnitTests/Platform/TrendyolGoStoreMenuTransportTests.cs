@@ -627,7 +627,9 @@ public sealed class TrendyolGoStoreMenuTransportTests
         Assert.DoesNotContain(services, d => d.ServiceType == typeof(TrendyolRequestRateLimiter));
         await using var provider = services.BuildServiceProvider();
         Assert.Null(provider.GetService<TrendyolGoStoreMenuTransport>());
-        Assert.IsType<Wasla.Integrations.Platform.Mock.MockTrendyolYemekStoreClient>(Assert.Single(provider.GetServices<IPlatformStoreClient>()));
+        Assert.Equal(
+            [typeof(Wasla.Integrations.Platform.Mock.MockYemeksepetiStoreClient), typeof(Wasla.Integrations.Platform.Mock.MockTrendyolYemekStoreClient)],
+            provider.GetServices<IPlatformStoreClient>().Select(c => c.GetType()));
         Assert.IsType<Wasla.Integrations.Platform.Mock.MockTrendyolYemekMenuClient>(Assert.Single(provider.GetServices<IPlatformMenuClient>()));
     }
 

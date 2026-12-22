@@ -43,7 +43,7 @@ On an order, **Customer** means the restaurant’s end customer (food orderer / 
 
 Keep these order-customer names as Customer:
 
-- `CustomerName`, `CustomerPhone`, `CustomerAddress`, `CustomerNote` on the `Order` entity, its DTOs, view models and API contracts
+- `CustomerName`, `CustomerPhone`, `CustomerAddress`, `CustomerNote`, `CustomerAddressDirections`, `CustomerCallCode` on the `Order` entity, its DTOs, view models and API contracts
 - `GuidedDemoSession.CustomerNameKey` (demo order data)
 - Receipt settings `ShowCustomerName` / `ShowCustomerPhone` and the receipt "customer & delivery" content
 - Resource keys and UI text that describe the person who placed the order (for example the order details and dashboard customer columns)

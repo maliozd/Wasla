@@ -10,37 +10,64 @@
     var currentPage = f.Page;
     var hasPrevious = currentPage > 1;
     var hasNext = currentPage < totalPages;
+    var firstShown = Model.TotalCount == 0 ? 0 : Math.Min(Model.TotalCount, (currentPage - 1) * f.PageSize + 1);
+    var lastShown = Math.Min(Model.TotalCount, currentPage * f.PageSize);
 }
 
 @if (Model.TotalCount > 0)
 {
-    <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 px-0 px-md-1 pt-3 wasla-order-history-pagination">
-        <div class="small text-muted">
-            @L["Orders.History.PageIndicator", currentPage, totalPages]
+    <div class="wasla-order-history-pagination">
+        <div class="wasla-order-history-pagination__range">
+            @L["Orders.List.RangeIndicator", firstShown, lastShown, Model.TotalCount]
+        </div>
+        @* WAS-322: the page size sits with the pages. It belongs to the filter form and applies on change (orders-page.js). *@
+        <div class="wasla-order-history-pagination__size">
+            <label class="wasla-order-history-pagination__size-label" for="ordersPageSize">@L["Orders.History.PageSize"]</label>
+            <select id="ordersPageSize" class="form-select form-select-sm" name="pageSize" form="ordersFilterForm">
+                @foreach (var size in new[] { 25, 50, 100 })
+                {
+                    if (f.PageSize == size)
+                    {
+                        <option value="@size" selected>@size</option>
+                    }
+                    else
+                    {
+                        <option value="@size">@size</option>
+                    }
+                }
+            </select>
         </div>
         <nav aria-label="@L["Orders.History.PaginationLabel"]">
             <ul class="pagination pagination-sm mb-0">
                 <li class="page-item @(hasPrevious ? "" : "disabled")">
                     @if (hasPrevious)
                     {
-                        <a class="page-link" href="@OrderListUrlHelper.Build(basePath, f, page: currentPage - 1)">@L["Orders.History.Previous"]</a>
+                        <a class="page-link" href="@OrderListUrlHelper.Build(basePath, f, page: currentPage - 1)"><i class="bi bi-chevron-left wasla-order-history-pagination__arrow" aria-hidden="true"></i>@L["Orders.History.Previous"]</a>
                     }
                     else
                     {
-                        <span class="page-link">@L["Orders.History.Previous"]</span>
+                        <span class="page-link"><i class="bi bi-chevron-left wasla-order-history-pagination__arrow" aria-hidden="true"></i>@L["Orders.History.Previous"]</span>
                     }
+                </li>
+                <li class="page-item active" aria-current="page">
+                    <span class="page-link">@L["Orders.History.PageIndicator", currentPage, totalPages]</span>
                 </li>
                 <li class="page-item @(hasNext ? "" : "disabled")">
                     @if (hasNext)
                     {
-                        <a class="page-link" href="@OrderListUrlHelper.Build(basePath, f, page: currentPage + 1)">@L["Orders.History.Next"]</a>
+                        <a class="page-link" href="@OrderListUrlHelper.Build(basePath, f, page: currentPage + 1)">@L["Orders.History.Next"]<i class="bi bi-chevron-right wasla-order-history-pagination__arrow" aria-hidden="true"></i></a>
                     }
                     else
                     {
-                        <span class="page-link">@L["Orders.History.Next"]</span>
+                        <span class="page-link">@L["Orders.History.Next"]<i class="bi bi-chevron-right wasla-order-history-pagination__arrow" aria-hidden="true"></i></span>
                     }
                 </li>
             </ul>
         </nav>
     </div>
+}
+else
+{
+    @* No rows, no page controls: the filter form still keeps the chosen page size. *@
+    <input type="hidden" name="pageSize" value="@f.PageSize" form="ordersFilterForm" />
 }

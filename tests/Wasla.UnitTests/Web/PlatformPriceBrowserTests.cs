@@ -66,7 +66,7 @@ public sealed class PlatformPriceBrowserTests
         var dialog = await DialogAsync(browser, ct);
         Assert.Equal("Pilav (1,5 porsiyon)", dialog.GetProperty("product").GetString());
         Assert.Equal(
-            Format(culture, "PlatformMenu.Price.DialogBranchValue", "Trendyol GO", Resource(culture, "PlatformMenu.Price.DialogBranchConnected")),
+            Format(culture, "PlatformMenu.Price.DialogBranchValue", "Trendyol Go by Uber Eats", Resource(culture, "PlatformMenu.Price.DialogBranchConnected")),
             dialog.GetProperty("branch").GetString());
         // Opening the menu and the dialog made no branch call.
         Assert.Equal(0, store.Reads);

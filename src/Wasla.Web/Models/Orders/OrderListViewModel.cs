@@ -9,6 +9,24 @@ public sealed class OrderListViewModel
 
     public int TotalCount { get; set; }
 
+    /// <summary>
+    /// Orders list only (WAS-322): orders per status under the list's other filters, for the status chips. Null when no
+    /// counts were read (an unusable date filter, or a caller other than the Orders list).
+    /// </summary>
+    public IReadOnlyDictionary<OrderStatus, int>? StatusCounts { get; set; }
+
+    /// <summary>"All": the sum of <see cref="StatusCounts"/>, or null without counts.</summary>
+    public int? AllStatusesCount => StatusCounts?.Values.Sum();
+
+    /// <summary>A status chip's count: 0 for a status without orders, null without counts.</summary>
+    public int? StatusCount(OrderStatus status) => StatusCounts is null ? null : StatusCounts.GetValueOrDefault(status);
+
+    /// <summary>
+    /// Orders list only (WAS-322): the receipt template hides the customer's name, so the list's search matches the
+    /// order code only. The list itself never shows the name (its rows carry none).
+    /// </summary>
+    public bool CustomerNameHidden { get; set; }
+
     /// <summary>Live Screen only: the guided-setup decision or order training, when it applies to this user.</summary>
     public Wasla.Web.Models.GuidedSetup.GuidedTrainingViewModel? GuidedTraining { get; set; }
 
@@ -65,6 +83,9 @@ public sealed class OrderListViewModel
 
         /// <summary>The automatic accept's result is unknown (WAS-178): the operator notice replaces Approve and Reject.</summary>
         public bool AutoApproveUnconfirmed { get; set; }
+
+        /// <summary>Who takes the order to the customer (WAS-318); a customer pickup is marked "Gel Al".</summary>
+        public OrderFulfillmentMode? FulfillmentMode { get; set; }
     }
 
     public sealed class LineItem

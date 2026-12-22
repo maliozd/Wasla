@@ -205,7 +205,7 @@
     <value>Live Screen</value>
   </data>
   <data name="Layout.PlatformConnections" xml:space="preserve">
-    <value>Platform Connections</value>
+    <value>Platform connections</value>
   </data>
   <data name="Layout.Branches" xml:space="preserve">
     <value>Branch details</value>
@@ -753,6 +753,15 @@
   <data name="Orders.Details.Address" xml:space="preserve">
     <value>Address</value>
   </data>
+  <data name="Orders.Details.AddressDirections" xml:space="preserve">
+    <value>Address directions</value>
+  </data>
+  <data name="Orders.Details.CallNumber" xml:space="preserve">
+    <value>Call</value>
+  </data>
+  <data name="Orders.Details.CallCode" xml:space="preserve">
+    <value>Code</value>
+  </data>
   <data name="Orders.Details.Delivery" xml:space="preserve">
     <value>Delivery</value>
   </data>
@@ -907,7 +916,7 @@
     <value>Default live view</value>
   </data>
   <data name="PlatformConnections.Title" xml:space="preserve">
-    <value>Platform Connections</value>
+    <value>Platform connections</value>
   </data>
   <data name="PlatformConnections.Create" xml:space="preserve">
     <value>New Connection</value>
@@ -916,7 +925,7 @@
     <value>Platform</value>
   </data>
   <data name="PlatformConnections.StoreId" xml:space="preserve">
-    <value>Store Id</value>
+    <value>Store ID</value>
   </data>
   <data name="PlatformConnections.ApiKey" xml:space="preserve">
     <value>API Key</value>
@@ -2041,13 +2050,14 @@
     <value>Yemeksepeti</value>
   </data>
   <data name="Orders.PlatformTrendyolYemek" xml:space="preserve">
-    <value>TrendyolYemek</value>
+    <value>Trendyol Go by Uber Eats</value>
   </data>
   <data name="Orders.PlatformTrendyolGo" xml:space="preserve">
-    <value>Trendyol GO</value>
+    <value>Trendyol Go by Uber Eats</value>
   </data>
+  <data name="Orders.PlatformTrendyolGoShort" xml:space="preserve"><value>Trendyol Go</value></data>
   <data name="PlatformConnections.TrendyolStoreIdHelp" xml:space="preserve">
-    <value>The Restoran ID (restaurant ID) in the Trendyol GO panel. Fill in both fields for menu operations. If Supplier Id is left empty, Wasla also uses this value as the supplier id.</value>
+    <value>The Restoran ID (restaurant ID) in the Trendyol Go by Uber Eats panel. Fill in both fields for menu operations. If the supplier account number is left empty, Wasla also uses this value as the supplier id.</value>
   </data>
   <data name="PlatformConnections.Actions" xml:space="preserve">
     <value>Actions</value>
@@ -2101,10 +2111,7 @@
     <value>For your security, the API credentials you entered were cleared, and nothing was saved. Enter them again.</value>
   </data>
   <data name="PlatformConnections.SupplierId" xml:space="preserve">
-    <value>Supplier Id</value>
-  </data>
-  <data name="PlatformConnections.ExecutorEmail" xml:space="preserve">
-    <value>Executor email</value>
+    <value>Supplier account number</value>
   </data>
   <data name="PlatformConnections.SyncIntervalSeconds" xml:space="preserve">
     <value>Sync interval (sec)</value>
@@ -2119,19 +2126,10 @@
     <value>ApiSecret max length is 500.</value>
   </data>
   <data name="Validation.SupplierIdMaxLength" xml:space="preserve">
-    <value>Supplier Id can be at most 64 characters.</value>
-  </data>
-  <data name="Validation.ExecutorEmailMaxLength" xml:space="preserve">
-    <value>Executor Email max length is 200.</value>
-  </data>
-  <data name="Validation.ExecutorEmailInvalid" xml:space="preserve">
-    <value>Enter a valid email address.</value>
+    <value>The supplier account number can be at most 64 characters.</value>
   </data>
   <data name="PlatformConnections.SupplierIdHelp" xml:space="preserve">
-    <value>The Cari numarası (account number) in the Trendyol GO panel. It is used to read the branch list.</value>
-  </data>
-  <data name="PlatformConnections.ExecutorEmailHelp" xml:space="preserve">
-    <value>Required for Trendyol GO real API requests as the x-executor-user header.</value>
+    <value>The supplier account number (Cari numarası) in the Trendyol Go by Uber Eats panel. It is used to read the branch list.</value>
   </data>
   <data name="PrintBridge.Title" xml:space="preserve">
     <value>Wasla Print Bridge</value>
@@ -3398,7 +3396,7 @@
   <data name="Setup.Restaurant.Incomplete" xml:space="preserve"><value>Business name, phone, or location is missing.</value></data>
   <data name="Setup.Restaurant.Action" xml:space="preserve"><value>Open details</value></data>
   <data name="Setup.Platform.Title" xml:space="preserve"><value>Connect an order platform</value></data>
-  <data name="Setup.Platform.Incomplete" xml:space="preserve"><value>Bring Trendyol GO or Yemeksepeti orders into Wasla.</value></data>
+  <data name="Setup.Platform.Incomplete" xml:space="preserve"><value>Bring Trendyol Go by Uber Eats or Yemeksepeti orders into Wasla.</value></data>
   <data name="Setup.Platform.Action" xml:space="preserve"><value>Connect platform</value></data>
   <data name="Setup.Platform.ConnectedOne" xml:space="preserve"><value>{0} connected</value></data>
   <data name="Setup.Platform.ConnectedMany" xml:space="preserve"><value>{0} platforms connected</value></data>
@@ -3529,7 +3527,7 @@
   <data name="GuidedSetup.Panel.Continue" xml:space="preserve"><value>Continue</value></data>
   <data name="GuidedSetup.Panel.Next" xml:space="preserve"><value>Next: {0}</value></data>
   <data name="GuidedSetup.Platform.Title" xml:space="preserve"><value>Connect your ordering platforms</value></data>
-  <data name="GuidedSetup.Platform.Body" xml:space="preserve"><value>Wasla brings your Trendyol GO and Yemeksepeti orders onto one screen. Real orders only reach Wasla once at least one platform connection is active.</value></data>
+  <data name="GuidedSetup.Platform.Body" xml:space="preserve"><value>Wasla brings your Trendyol Go by Uber Eats and Yemeksepeti orders onto one screen. Real orders only reach Wasla once at least one platform connection is active.</value></data>
   <data name="GuidedSetup.Platform.Where" xml:space="preserve"><value>Add a connection with "{0}" and enter your store ID and the API details from the platform. You can edit, activate or turn off existing connections in the table below.</value></data>
   <data name="GuidedSetup.Platform.Check" xml:space="preserve"><value>You'll know a connection works when its last successful sync time updates as new orders arrive.</value></data>
   <data name="GuidedSetup.Platform.Later" xml:space="preserve"><value>If your store and API details aren't ready yet, you can finish this step later.</value></data>
@@ -3561,19 +3559,25 @@
   <data name="Help.Group.Printing" xml:space="preserve"><value>Printing</value></data>
   <data name="Help.Group.Orders" xml:space="preserve"><value>Orders and the Live Screen</value></data>
   <data name="Help.Group.Support" xml:space="preserve"><value>Troubleshooting and support</value></data>
-  <data name="Help.Trendyol.Title" xml:space="preserve"><value>Connecting Trendyol GO</value></data>
-  <data name="Help.Trendyol.Intro" xml:space="preserve"><value>Before you start, get your store ID and API details (API key and secret) from your Trendyol GO seller panel.</value></data>
-  <data name="Help.Trendyol.Step1" xml:space="preserve"><value>On the Platform Connections page, select "{0}" and choose Trendyol GO as the platform.</value></data>
-  <data name="Help.Trendyol.Step2" xml:space="preserve"><value>Enter the Store Id, API key and API secret. If Supplier Id is left empty, the Store Id is used.</value></data>
-  <data name="Help.Trendyol.Step3" xml:space="preserve"><value>Enter the executor email Trendyol GO uses for requests, keep the connection active and save.</value></data>
+  <data name="Help.Trendyol.Title" xml:space="preserve"><value>Connecting Trendyol Go by Uber Eats</value></data>
+  <data name="Help.Trendyol.Intro" xml:space="preserve"><value>Before you start, get your store ID and API details (API key and secret) from your Trendyol Go by Uber Eats seller panel.</value></data>
+  <data name="Help.Trendyol.Step1" xml:space="preserve"><value>On the Platform connections page, select "{0}" on the Trendyol Go by Uber Eats row.</value></data>
+  <data name="Help.Trendyol.Step2" xml:space="preserve"><value>Enter the Store Id, API key and API secret. If the supplier account number is left empty, the Store Id is used.</value></data>
+  <data name="Help.Trendyol.Step3" xml:space="preserve"><value>Keep the connection active and save.</value></data>
   <data name="Help.Yemeksepeti.Title" xml:space="preserve"><value>Connecting Yemeksepeti</value></data>
-  <data name="Help.Yemeksepeti.Intro" xml:space="preserve"><value>Before you start, get your Yemeksepeti partner integration details: chain ID, vendor ID, client ID and client secret.</value></data>
-  <data name="Help.Yemeksepeti.Step1" xml:space="preserve"><value>On the Platform Connections page, select "{0}" and choose Yemeksepeti as the platform.</value></data>
-  <data name="Help.Yemeksepeti.Step2" xml:space="preserve"><value>Enter the chain ID in the Supplier Id field and the vendor ID in the Store Id field.</value></data>
-  <data name="Help.Yemeksepeti.Step3" xml:space="preserve"><value>Enter the client ID in the API key field and the client secret in the API secret field, then save.</value></data>
+  <data name="Help.Yemeksepeti.Intro" xml:space="preserve"><value>To connect Yemeksepeti, your restaurant's Yemeksepeti link or code is all you need. No API key, Remote ID or tablet confirmation is needed; the Wasla team sets up the connection.</value></data>
+  <data name="Help.Yemeksepeti.Step1" xml:space="preserve"><value>On the Platform connections page, select "{0}" on the Yemeksepeti row.</value></data>
+  <data name="Help.Yemeksepeti.Step2" xml:space="preserve"><value>Enter your restaurant's Yemeksepeti page address or its code, then select "{0}".</value></data>
+  <data name="Help.Yemeksepeti.Step3" xml:space="preserve"><value>Wasla matches your restaurant with Yemeksepeti. When your first Yemeksepeti order reaches Wasla, the status becomes "{0}"; you can follow the setup on the Yemeksepeti connection page.</value></data>
   <data name="Help.PlatformManage.Title" xml:space="preserve"><value>Testing and managing connections</value></data>
-  <data name="Help.PlatformManage.Body" xml:space="preserve"><value>The Platform Connections table shows each connection's status. Use the switch to turn a connection on or off, and edit it to update store and API details. Each platform can have only one connection.</value></data>
-  <data name="Help.PlatformManage.Check" xml:space="preserve"><value>To test a connection, check the "{0}" column: it updates as new orders sync. If you see an error count or a temporary pause warning, check your API details.</value></data>
+  <data name="Help.PlatformManage.Body" xml:space="preserve"><value>On the Platform connections page, a badge shows each connection's status. Each platform can have only one connection.</value></data>
+  <data name="Help.PlatformManage.Check" xml:space="preserve"><value>The time under the badge is the last attempt for "{0}", and the last successful sync for "{1}" and "{2}". A connection is working when this time moves forward after you reload the page.</value></data>
+  <data name="Help.PlatformManage.Ready" xml:space="preserve"><value>{0}: the connection is on and its latest sync succeeded.</value></data>
+  <data name="Help.PlatformManage.Error" xml:space="preserve"><value>{0}: the latest attempts failed. Select "{1}" and check your store and API details.</value></data>
+  <data name="Help.PlatformManage.Paused" xml:space="preserve"><value>{0}: order intake is off; Wasla does not fetch orders from this platform.</value></data>
+  <data name="Help.PlatformManage.AwaitingFirstSync" xml:space="preserve"><value>{0}: the connection is saved and the first sync has not run yet. No time is shown in this state.</value></data>
+  <data name="Help.PlatformManage.Edit" xml:space="preserve"><value>Open a connection's edit page with "{0}". The "{1}" switch there turns order intake on or off, and you update the store and API details on the same page.</value></data>
+  <data name="Help.PlatformManage.Remove" xml:space="preserve"><value>"{0}" on the same page deletes the connection and its saved details after you confirm. Orders already received stay in Wasla.</value></data>
   <data name="Help.PrintBridge.Title" xml:space="preserve"><value>Installing and connecting Print Bridge</value></data>
   <data name="Help.PrintBridge.Intro" xml:space="preserve"><value>Wasla Print Bridge is the Windows app that sends receipts to your printer. Install it on the computer the printer is connected to.</value></data>
   <data name="Help.PrintBridge.Step1" xml:space="preserve"><value>On the Windows computer your receipt printer is connected to, open the Print Bridge setup page and download Print Bridge setup.</value></data>
@@ -3638,7 +3642,7 @@
   <data name="GuidedSetup.Next.Open" xml:space="preserve"><value>Open order training</value></data>
   <data name="GuidedSetup.Training.Progress" xml:space="preserve"><value>Step {0} of {1}</value></data>
   <data name="GuidedSetup.Training.Step.Intro.Title" xml:space="preserve"><value>Order training on the Live Screen</value></data>
-  <data name="GuidedSetup.Training.Step.Intro.Body" xml:space="preserve"><value>New orders appear here as cards and move forward as you work on them. Start a practice order to try the flow. It is marked {6} and only you can see it: it is not sent to Trendyol GO or Yemeksepeti, not printed, and not counted in your orders or reports.</value></data>
+  <data name="GuidedSetup.Training.Step.Intro.Body" xml:space="preserve"><value>New orders appear here as cards and move forward as you work on them. Start a practice order to try the flow. It is marked {6} and only you can see it: it is not sent to Trendyol Go by Uber Eats or Yemeksepeti, not printed, and not counted in your orders or reports.</value></data>
   <data name="GuidedSetup.Training.Step.New.Title" xml:space="preserve"><value>A practice order has arrived</value></data>
   <data name="GuidedSetup.Training.Step.New.Body" xml:space="preserve"><value>The practice order marked {6} is waiting as a new order. Accept it with the {1} button on its card; it moves straight to {2}.</value></data>
   <data name="GuidedSetup.Training.Step.Preparing.Title" xml:space="preserve"><value>Mark the order ready</value></data>
@@ -3925,7 +3929,7 @@
   <data name="Marketing.Home.HeroTitleLine1" xml:space="preserve"><value>The order is in.</value></data>
   <data name="Marketing.Home.HeroTitleLine2" xml:space="preserve"><value>The rest is on</value></data>
   <data name="Marketing.Home.HeroLead" xml:space="preserve"><value>Bring your online platform orders together on one screen and track their status. Every order you approve goes to the kitchen printer automatically.</value></data>
-  <data name="Marketing.Home.IntegrationsNote" xml:space="preserve"><value>Trendyol GO, Yemeksepeti, Migros Yemek and Tıkla Gelsin integrations are being rolled out step by step; not every platform connection is live yet.</value></data>
+  <data name="Marketing.Home.IntegrationsNote" xml:space="preserve"><value>Trendyol Go by Uber Eats, Yemeksepeti, Migros Yemek and Tıkla Gelsin integrations are being rolled out step by step; not every platform connection is live yet.</value></data>
   <data name="Marketing.Home.LiveCaption" xml:space="preserve"><value>Simplified product visualization · Sample orders</value></data>
   <data name="Marketing.Home.LiveEyebrow" xml:space="preserve"><value>Wasla Orders · Live Screen</value></data>
   <data name="Marketing.Home.LiveFeature1Text" xml:space="preserve"><value>Three views that fit how your team works.</value></data>
@@ -4309,6 +4313,36 @@
   <data name="PlatformConnections.AlreadyRemoved" xml:space="preserve">
     <value>This platform connection no longer exists. Nothing was changed.</value>
   </data>
+  <data name="PlatformConnections.ListIntro" xml:space="preserve"><value>The platforms you take orders from. Each platform connects to one store of your restaurant.</value></data>
+  <data name="PlatformConnections.ConnectedGroup" xml:space="preserve"><value>Connected platforms</value></data>
+  <data name="PlatformConnections.ConnectableGroup" xml:space="preserve"><value>Platforms you can connect</value></data>
+  <data name="PlatformConnections.ConnectableEmptyHint" xml:space="preserve"><value>No platform is connected yet. Connect the platform you want to take orders from.</value></data>
+  <data name="PlatformConnections.NotConnected" xml:space="preserve"><value>Not connected yet.</value></data>
+  <data name="PlatformConnections.Connect" xml:space="preserve"><value>Connect</value></data>
+  <data name="PlatformConnections.SecurityNote" xml:space="preserve"><value>Account details are stored encrypted and never shown here. When you remove a connection, earlier orders stay in Wasla.</value></data>
+  <data name="PlatformConnections.Status.Ready" xml:space="preserve"><value>Ready</value></data>
+  <data name="PlatformConnections.Status.Error" xml:space="preserve"><value>Error</value></data>
+  <data name="PlatformConnections.Status.Paused" xml:space="preserve"><value>Paused</value></data>
+  <data name="PlatformConnections.Status.AwaitingFirstSync" xml:space="preserve"><value>Waiting for first sync</value></data>
+  <data name="PlatformConnections.Sentence.Ready" xml:space="preserve"><value>Orders come from this store: {0}</value></data>
+  <data name="PlatformConnections.Sentence.Error" xml:space="preserve"><value>The latest attempts failed.</value></data>
+  <data name="PlatformConnections.NextStep.Error" xml:space="preserve"><value>Check the connection details.</value></data>
+  <data name="PlatformConnections.Sentence.Paused" xml:space="preserve"><value>Wasla is not fetching orders from this platform.</value></data>
+  <data name="PlatformConnections.Sentence.AwaitingFirstSync" xml:space="preserve"><value>The connection is saved; the first sync has not run yet.</value></data>
+  <data name="PlatformConnections.Time.LastSync" xml:space="preserve"><value>Last sync</value></data>
+  <data name="PlatformConnections.Time.LastAttempt" xml:space="preserve"><value>Last attempt</value></data>
+  <data name="PlatformConnections.FixDetails" xml:space="preserve"><value>Fix details</value></data>
+  <data name="PlatformConnections.EditTitle" xml:space="preserve"><value>{0} connection</value></data>
+  <data name="PlatformConnections.EditIntro" xml:space="preserve"><value>Manage the account details and order intake here. A platform takes no second store; a store change is made through this connection.</value></data>
+  <data name="PlatformConnections.OrderIntakeGroup" xml:space="preserve"><value>Order intake</value></data>
+  <data name="PlatformConnections.OrderIntakeTitle" xml:space="preserve"><value>Take orders from this platform</value></data>
+  <data name="PlatformConnections.OrderIntakeDescription" xml:space="preserve"><value>When it is passive, Wasla fetches no orders from this platform. The connection and its saved details are kept.</value></data>
+  <data name="PlatformConnections.AccountGroup" xml:space="preserve"><value>Account details</value></data>
+  <data name="PlatformConnections.AccountGroupDescription" xml:space="preserve"><value>Saved API details are never shown. Leave blank any field you do not want to change.</value></data>
+  <data name="PlatformConnections.SaveChanges" xml:space="preserve"><value>Save changes</value></data>
+  <data name="PlatformConnections.RemoveGroup" xml:space="preserve"><value>Remove the connection</value></data>
+  <data name="PlatformConnections.RemoveRowTitle" xml:space="preserve"><value>Remove this connection</value></data>
+  <data name="PlatformConnections.RemoveRowBody" xml:space="preserve"><value>Wasla will no longer fetch this store's orders. Orders already imported stay in Wasla; you can connect this platform again later.</value></data>
   <data name="Orders.LiveScreen.BoardItemsHidden" xml:space="preserve">
     <value>+{0} more</value>
   </data>
@@ -5239,7 +5273,7 @@
     <value>Create your account, or write to us with your questions.</value>
   </data>
   <data name="Marketing.Home.TrendyolGoLink" xml:space="preserve">
-    <value>How the Trendyol GO integration works</value>
+    <value>How the Trendyol Go by Uber Eats integration works</value>
   </data>
   <data name="Marketing.Home.ReceiptPrintingLink" xml:space="preserve">
     <value>Explore receipt printing</value>
@@ -5248,25 +5282,25 @@
     <value>Explore order management</value>
   </data>
   <data name="Marketing.TrendyolGoPage.MetaTitle" xml:space="preserve">
-    <value>Trendyol GO Yemek Integration: Orders and Receipts | Wasla</value>
+    <value>Trendyol Go by Uber Eats Integration: Orders and Receipts | Wasla</value>
   </data>
   <data name="Marketing.TrendyolGoPage.MetaDescription" xml:space="preserve">
-    <value>See your Trendyol GO Yemek orders in Wasla Orders, approve them or reject them with a reason, mark them ready and send the receipt to the kitchen printer.</value>
+    <value>See your Trendyol Go by Uber Eats orders in Wasla Orders, approve them or reject them with a reason, mark them ready and send the receipt to the kitchen printer.</value>
   </data>
   <data name="Marketing.TrendyolGoPage.Name" xml:space="preserve">
-    <value>Trendyol GO Yemek integration</value>
+    <value>Trendyol Go by Uber Eats integration</value>
   </data>
   <data name="Marketing.TrendyolGoPage.Title" xml:space="preserve">
-    <value>Trendyol GO Yemek orders, on one screen.</value>
+    <value>Trendyol Go by Uber Eats orders, on one screen.</value>
   </data>
   <data name="Marketing.TrendyolGoPage.Lead" xml:space="preserve">
-    <value>Orders from Trendyol GO Yemek land on the Live Screen of Wasla Orders. You approve, reject and mark them ready from the same screen, and Wasla passes these steps on to Trendyol GO. If you like, the receipt of an approved order comes out of the kitchen printer on its own.</value>
+    <value>Orders from Trendyol Go by Uber Eats land on the Live Screen of Wasla Orders. You approve, reject and mark them ready from the same screen, and Wasla passes these steps on to Trendyol Go by Uber Eats. If you like, the receipt of an approved order comes out of the kitchen printer on its own.</value>
   </data>
   <data name="Marketing.TrendyolGoPage.Step1Title" xml:space="preserve">
     <value>Connect</value>
   </data>
   <data name="Marketing.TrendyolGoPage.Step1Text" xml:space="preserve">
-    <value>Enter the supplier ID and API credentials from your Trendyol GO seller panel on the Platform Connections page in Wasla. They are stored encrypted.</value>
+    <value>Enter the supplier ID and API credentials from your Trendyol Go by Uber Eats seller panel on the Platform Connections page in Wasla. They are stored encrypted.</value>
   </data>
   <data name="Marketing.TrendyolGoPage.Step2Title" xml:space="preserve">
     <value>Orders come in</value>
@@ -5278,13 +5312,13 @@
     <value>Approve or reject</value>
   </data>
   <data name="Marketing.TrendyolGoPage.Step3Text" xml:space="preserve">
-    <value>An approved order moves to preparation and Trendyol GO is told. When you reject, you choose one of the reasons Trendyol GO defines for restaurants: a supply problem, the store is closed, the order cannot be prepared, or an order mix-up.</value>
+    <value>An approved order moves to preparation and Trendyol Go by Uber Eats is told. When you reject, you choose one of the reasons Trendyol Go by Uber Eats defines for restaurants: a supply problem, the store is closed, the order cannot be prepared, or an order mix-up.</value>
   </data>
   <data name="Marketing.TrendyolGoPage.Step4Title" xml:space="preserve">
     <value>Mark it ready</value>
   </data>
   <data name="Marketing.TrendyolGoPage.Step4Text" xml:space="preserve">
-    <value>When the order is ready, you press “Mark ready”. The courier’s pickup and the delivery come from Trendyol GO and update on the screen by themselves.</value>
+    <value>When the order is ready, you press “Mark ready”. The courier’s pickup and the delivery come from Trendyol Go by Uber Eats and update on the screen by themselves.</value>
   </data>
   <data name="Marketing.TrendyolGoPage.Feature1" xml:space="preserve">
     <value>Have eligible orders approved automatically (turned on and off in settings)</value>
@@ -5296,31 +5330,31 @@
     <value>If you approve an order on the platform’s panel, Wasla sees it at the next check and follows your receipt setting</value>
   </data>
   <data name="Marketing.TrendyolGoPage.Feature4" xml:space="preserve">
-    <value>Search and report on Trendyol GO orders together with the orders of other days</value>
+    <value>Search and report on Trendyol Go by Uber Eats orders together with the orders of other days</value>
   </data>
   <data name="Marketing.TrendyolGoPage.Setup" xml:space="preserve">
-    <value>One Trendyol GO store connects to one restaurant account. You update the store details later through the same connection. Earlier orders are not moved to a new store.</value>
+    <value>One Trendyol Go by Uber Eats store connects to one restaurant account. You update the store details later through the same connection. Earlier orders are not moved to a new store.</value>
   </data>
   <data name="Marketing.TrendyolGoPage.Faq1Question" xml:space="preserve">
     <value>How quickly do orders come in?</value>
   </data>
   <data name="Marketing.TrendyolGoPage.Faq1Answer" xml:space="preserve">
-    <value>By default Wasla checks the connection every 30 seconds. We do not receive instant notifications (webhooks) from Trendyol GO.</value>
+    <value>By default Wasla checks the connection every 30 seconds. We do not receive instant notifications (webhooks) from Trendyol Go by Uber Eats.</value>
   </data>
   <data name="Marketing.TrendyolGoPage.Faq2Question" xml:space="preserve">
     <value>I deliver with my own couriers. Can I use it?</value>
   </data>
   <data name="Marketing.TrendyolGoPage.Faq2Answer" xml:space="preserve">
-    <value>For now we support only orders delivered by Trendyol GO couriers.</value>
+    <value>For now we support only orders delivered by Trendyol Go by Uber Eats couriers.</value>
   </data>
   <data name="Marketing.TrendyolGoPage.Faq3Question" xml:space="preserve">
-    <value>I have more than one Trendyol GO store.</value>
+    <value>I have more than one Trendyol Go by Uber Eats store.</value>
   </data>
   <data name="Marketing.TrendyolGoPage.Faq3Answer" xml:space="preserve">
     <value>Each restaurant account connects one store. Each branch uses its own Wasla account.</value>
   </data>
   <data name="Marketing.TrendyolGoPage.Faq4Question" xml:space="preserve">
-    <value>Does Trendyol GO receive the reason when I reject an order?</value>
+    <value>Does Trendyol Go by Uber Eats receive the reason when I reject an order?</value>
   </data>
   <data name="Marketing.TrendyolGoPage.Faq4Answer" xml:space="preserve">
     <value>Yes, with the reason you chose. A rejection is not sent without a reason.</value>
@@ -5440,7 +5474,7 @@
     <value>Connect</value>
   </data>
   <data name="Marketing.OrderManagementPage.Step1Text" xml:space="preserve">
-    <value>Set up your platform connection (Trendyol GO Yemek and Yemeksepeti).</value>
+    <value>Set up your platform connection (Trendyol Go by Uber Eats and Yemeksepeti).</value>
   </data>
   <data name="Marketing.OrderManagementPage.Step2Title" xml:space="preserve">
     <value>Follow</value>
@@ -5485,7 +5519,7 @@
     <value>Which platforms connect?</value>
   </data>
   <data name="Marketing.OrderManagementPage.Faq1Answer" xml:space="preserve">
-    <value>Trendyol GO Yemek and Yemeksepeti.</value>
+    <value>Trendyol Go by Uber Eats and Yemeksepeti.</value>
   </data>
   <data name="Marketing.OrderManagementPage.Faq2Question" xml:space="preserve">
     <value>I have more than one branch.</value>
@@ -5554,7 +5588,7 @@
     <value>If your receipt setting is on, the receipt of the approved order is sent to the printer through Print Bridge.</value>
   </data>
   <data name="Marketing.YemeksepetiPage.Feature1" xml:space="preserve">
-    <value>See Yemeksepeti and Trendyol GO orders on the same screen; every card shows which platform the order came from</value>
+    <value>See Yemeksepeti and Trendyol Go by Uber Eats orders on the same screen; every card shows which platform the order came from</value>
   </data>
   <data name="Marketing.YemeksepetiPage.Feature2" xml:space="preserve">
     <value>Search Yemeksepeti orders in the same history as your other orders and see them in reports</value>
@@ -5569,7 +5603,7 @@
     <value>One Yemeksepeti store connects to one restaurant account. You update the store details later through the same connection. If you have more than one branch, each branch uses its own Wasla account.</value>
   </data>
   <data name="Marketing.YemeksepetiPage.Faq1Question" xml:space="preserve">
-    <value>Can I see Yemeksepeti and Trendyol GO orders on the same screen?</value>
+    <value>Can I see Yemeksepeti and Trendyol Go by Uber Eats orders on the same screen?</value>
   </data>
   <data name="Marketing.YemeksepetiPage.Faq1Answer" xml:space="preserve">
     <value>Yes. Orders from both platforms flow through the same columns of the same Live Screen, and each card names its platform.</value>
@@ -5638,7 +5672,7 @@
     <value>If your receipt setting is on, the receipt of the approved order is sent to the printer through Print Bridge.</value>
   </data>
   <data name="Marketing.MigrosYemekPage.Feature1" xml:space="preserve">
-    <value>See Migros Yemek, Trendyol GO and Yemeksepeti orders on the same screen; every card shows which platform the order came from</value>
+    <value>See Migros Yemek, Trendyol Go by Uber Eats and Yemeksepeti orders on the same screen; every card shows which platform the order came from</value>
   </data>
   <data name="Marketing.MigrosYemekPage.Feature2" xml:space="preserve">
     <value>Search Migros Yemek orders in the same history as your other orders and see them in reports</value>
@@ -5656,7 +5690,7 @@
     <value>Can I see Migros Yemek orders on the same screen as my other platforms?</value>
   </data>
   <data name="Marketing.MigrosYemekPage.Faq1Answer" xml:space="preserve">
-    <value>Yes. Migros Yemek, Trendyol GO and Yemeksepeti orders flow through the same columns of the same Live Screen, and each card names its platform.</value>
+    <value>Yes. Migros Yemek, Trendyol Go by Uber Eats and Yemeksepeti orders flow through the same columns of the same Live Screen, and each card names its platform.</value>
   </data>
   <data name="Marketing.MigrosYemekPage.Faq2Question" xml:space="preserve">
     <value>How is a Migros Yemek order’s receipt printed?</value>
@@ -5683,7 +5717,7 @@
     <value>Tıkla Gelsin Integration: Order Management and Receipts | Wasla</value>
   </data>
   <data name="Marketing.TiklaGelsinPage.MetaDescription" xml:space="preserve">
-    <value>Bring your Tıkla Gelsin orders onto the same screen as your Trendyol GO and Yemeksepeti orders. Approve and prepare them with Wasla Orders, and get the receipt from the kitchen printer.</value>
+    <value>Bring your Tıkla Gelsin orders onto the same screen as your Trendyol Go by Uber Eats and Yemeksepeti orders. Approve and prepare them with Wasla Orders, and get the receipt from the kitchen printer.</value>
   </data>
   <data name="Marketing.TiklaGelsinPage.Name" xml:space="preserve">
     <value>Tıkla Gelsin integration</value>
@@ -5719,7 +5753,7 @@
     <value>If your receipt setting is on, the receipt of the approved order is sent to the printer through Print Bridge.</value>
   </data>
   <data name="Marketing.TiklaGelsinPage.Feature1" xml:space="preserve">
-    <value>See Tıkla Gelsin, Trendyol GO and Yemeksepeti orders on the same screen; every card shows which platform the order came from</value>
+    <value>See Tıkla Gelsin, Trendyol Go by Uber Eats and Yemeksepeti orders on the same screen; every card shows which platform the order came from</value>
   </data>
   <data name="Marketing.TiklaGelsinPage.Feature2" xml:space="preserve">
     <value>Search Tıkla Gelsin orders in the same history as your other orders and see them in reports</value>
@@ -5737,7 +5771,7 @@
     <value>Can I see Tıkla Gelsin orders on the same screen as my other platforms?</value>
   </data>
   <data name="Marketing.TiklaGelsinPage.Faq1Answer" xml:space="preserve">
-    <value>Yes. Tıkla Gelsin, Trendyol GO and Yemeksepeti orders flow through the same columns of the same Live Screen, and each card names its platform.</value>
+    <value>Yes. Tıkla Gelsin, Trendyol Go by Uber Eats and Yemeksepeti orders flow through the same columns of the same Live Screen, and each card names its platform.</value>
   </data>
   <data name="Marketing.TiklaGelsinPage.Faq2Question" xml:space="preserve">
     <value>How is a Tıkla Gelsin order’s receipt printed?</value>
@@ -6106,7 +6140,7 @@
   <data name="Signup.Pilot.SignInInstead" xml:space="preserve"><value>If the panel does not open, go to the sign-in page</value></data>
   <data name="Signup.Pilot.WaitingTitle" xml:space="preserve"><value>What awaits you in the panel</value></data>
   <data name="Signup.Pilot.WaitingPlatformsTitle" xml:space="preserve"><value>Platform connections</value></data>
-  <data name="Signup.Pilot.WaitingPlatformsBody" xml:space="preserve"><value>Connect your Trendyol GO and Yemeksepeti stores from the panel.</value></data>
+  <data name="Signup.Pilot.WaitingPlatformsBody" xml:space="preserve"><value>Connect your Trendyol Go by Uber Eats and Yemeksepeti stores from the panel.</value></data>
   <data name="Signup.Pilot.WaitingPrinterTitle" xml:space="preserve"><value>Receipt printer</value></data>
   <data name="Signup.Pilot.WaitingPrinterBody" xml:space="preserve"><value>Install Wasla Print Bridge on your Windows computer and choose your printer.</value></data>
   <data name="Signup.Pilot.WaitingSetupTitle" xml:space="preserve"><value>Setup checklist</value></data>
@@ -6115,4 +6149,172 @@
   <data name="Signup.Invitation.NewInviteTitle" xml:space="preserve"><value>New invitation</value></data>
   <data name="Signup.Invitation.NewInviteBody" xml:space="preserve"><value>Write to {0} and we will send you a new invitation link.</value></data>
   <data name="Signup.Invitation.ContactUs" xml:space="preserve"><value>Contact us</value></data>
+  <data name="Orders.List.ResultCount" xml:space="preserve"><value>Orders: {0}</value></data>
+  <data name="Orders.List.AllStatuses" xml:space="preserve"><value>All</value></data>
+  <data name="Orders.List.SortSummary" xml:space="preserve"><value>Sorted by {0}, {1}</value></data>
+  <data name="Orders.List.SortNewestFirst" xml:space="preserve"><value>newest first</value></data>
+  <data name="Orders.List.SortOldestFirst" xml:space="preserve"><value>oldest first</value></data>
+  <data name="Orders.List.SortAscending" xml:space="preserve"><value>ascending</value></data>
+  <data name="Orders.List.SortDescending" xml:space="preserve"><value>descending</value></data>
+  <data name="Orders.List.RangeIndicator" xml:space="preserve"><value>{0}–{1} of {2}</value></data>
+  <data name="Orders.History.SearchPlaceholderCodeOnly" xml:space="preserve"><value>Order code</value></data>
+  <data name="Orders.List.OrderContents" xml:space="preserve"><value>Order contents</value></data>
+  <data name="Orders.List.MoreItems" xml:space="preserve"><value>+{0} more</value></data>
+  <data name="Orders.List.NoItems" xml:space="preserve"><value>No items</value></data>
+  <data name="PlatformManagement.Branch.ReadFailed.NotConfiguredChainCode" xml:space="preserve"><value>The Yemeksepeti store status could not be read: the connection has no chain code from Yemeksepeti. The Wasla team adds it; contact Wasla support.</value></data>
+  <data name="PlatformManagement.Branch.HintNotChangeable" xml:space="preserve"><value>The platform does not let you change this status from Wasla right now. Use the platform's own panel or contact its support.</value></data>
+  <data name="PlatformManagement.Branch.HintCloseNeedsRead" xml:space="preserve"><value>You can close once the platform's reasons and durations are read: press Refresh status.</value></data>
+  <data name="PlatformManagement.Branch.HintCloseNotOffered" xml:space="preserve"><value>The platform offers no way to close this store from Wasla.</value></data>
+  <data name="PlatformManagement.Branch.CloseReasonLabel" xml:space="preserve"><value>Reason for closing</value></data>
+  <data name="PlatformManagement.Branch.CloseDurationLabel" xml:space="preserve"><value>For how long</value></data>
+  <data name="PlatformManagement.Branch.ClosedReason" xml:space="preserve"><value>Reason: {0}</value></data>
+  <data name="PlatformManagement.Branch.ClosedUntil" xml:space="preserve"><value>Opens again:</value></data>
+  <data name="PlatformManagement.Branch.CloseConfirmDetails" xml:space="preserve"><value>Reason: {0}. Duration: {1}.</value></data>
+  <data name="PlatformManagement.Branch.CloseReason.BusyKitchen" xml:space="preserve"><value>Kitchen too busy</value></data>
+  <data name="PlatformManagement.Branch.CloseReason.NoCouriers" xml:space="preserve"><value>No couriers</value></data>
+  <data name="PlatformManagement.Branch.CloseReason.MenuUpdate" xml:space="preserve"><value>Menu being updated</value></data>
+  <data name="PlatformManagement.Branch.CloseReason.TechnicalProblem" xml:space="preserve"><value>Technical problem</value></data>
+  <data name="PlatformManagement.Branch.CloseReason.Closed" xml:space="preserve"><value>Closed</value></data>
+  <data name="PlatformManagement.Branch.CloseReason.Other" xml:space="preserve"><value>Other</value></data>
+  <data name="PlatformManagement.Branch.CloseReason.Unreachable" xml:space="preserve"><value>Unreachable</value></data>
+  <data name="PlatformManagement.Branch.CloseReason.TooManyRejectedOrders" xml:space="preserve"><value>Too many rejected orders</value></data>
+  <data name="PlatformManagement.Branch.CloseReason.SpecialDay" xml:space="preserve"><value>Holiday or special day</value></data>
+  <data name="PlatformManagement.Branch.CloseReason.Unrecognized" xml:space="preserve"><value>Another reason the platform reported</value></data>
+  <data name="PlatformManagement.Branch.Closing.UntilReopened" xml:space="preserve"><value>Until you reopen it</value></data>
+  <data name="PlatformManagement.Branch.Closing.ForToday" xml:space="preserve"><value>For the rest of the day</value></data>
+  <data name="PlatformManagement.Branch.Closing.ForMinutes" xml:space="preserve"><value>{0} minutes</value></data>
+  <data name="PlatformConnections.Yemeksepeti.ConnectsByLink" xml:space="preserve"><value>Yemeksepeti is connected with your restaurant's Yemeksepeti link or code; no API key is needed.</value></data>
+  <data name="PlatformConnections.Status.AwaitingApproval" xml:space="preserve"><value>Awaiting approval</value></data>
+  <data name="PlatformConnections.Status.AwaitingFirstOrder" xml:space="preserve"><value>Awaiting first order</value></data>
+  <data name="PlatformConnections.Time.LastOrder" xml:space="preserve"><value>Last order</value></data>
+  <data name="PlatformConnections.Yemeksepeti.ConnectTitle" xml:space="preserve"><value>Connect Yemeksepeti</value></data>
+  <data name="PlatformConnections.Yemeksepeti.ConnectIntro" xml:space="preserve"><value>Show us your restaurant; the Wasla team sets up the connection.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.CorrectTitle" xml:space="preserve"><value>Correct your restaurant link</value></data>
+  <data name="PlatformConnections.Yemeksepeti.CorrectIntro" xml:space="preserve"><value>Check your Yemeksepeti restaurant link or code and send it again.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.RestaurantGroup" xml:space="preserve"><value>Your restaurant</value></data>
+  <data name="PlatformConnections.Yemeksepeti.ReferenceLabel" xml:space="preserve"><value>Yemeksepeti restaurant link or code</value></data>
+  <data name="PlatformConnections.Yemeksepeti.ReferenceHelp" xml:space="preserve"><value>Open your restaurant's Yemeksepeti page and paste its address. You can also type just the code (for example ab12).</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Submit" xml:space="preserve"><value>Connect</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Resubmit" xml:space="preserve"><value>Send again</value></data>
+  <data name="PlatformConnections.Yemeksepeti.WhatNext" xml:space="preserve"><value>What happens next?</value></data>
+  <data name="PlatformConnections.Yemeksepeti.PageTitle" xml:space="preserve"><value>Yemeksepeti connection</value></data>
+  <data name="PlatformConnections.Yemeksepeti.SetupGroup" xml:space="preserve"><value>Setup status</value></data>
+  <data name="PlatformConnections.Yemeksepeti.RequestGroup" xml:space="preserve"><value>Request</value></data>
+  <data name="PlatformConnections.Yemeksepeti.ConnectionGroup" xml:space="preserve"><value>Connection</value></data>
+  <data name="PlatformConnections.Yemeksepeti.RestaurantRow" xml:space="preserve"><value>Yemeksepeti restaurant</value></data>
+  <data name="PlatformConnections.Yemeksepeti.RequestedAtRow" xml:space="preserve"><value>Requested</value></data>
+  <data name="PlatformConnections.Yemeksepeti.NoOrderYet" xml:space="preserve"><value>No order yet</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Change" xml:space="preserve"><value>Change</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Fix" xml:space="preserve"><value>Correct the link</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Tag.WaslaTeam" xml:space="preserve"><value>Wasla team</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Tag.Yemeksepeti" xml:space="preserve"><value>Yemeksepeti</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Tag.Wasla" xml:space="preserve"><value>Wasla</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Step.Requested.Title" xml:space="preserve"><value>Request received</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Step.Requested.Body" xml:space="preserve"><value>Your restaurant's details reached us.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Step.Mapping.Title.Open" xml:space="preserve"><value>Yemeksepeti is setting it up</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Step.Mapping.Title.Done" xml:space="preserve"><value>Yemeksepeti set it up</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Step.Mapping.Body.Open" xml:space="preserve"><value>Wasla is matching your restaurant with Yemeksepeti.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Step.Mapping.Body.Done" xml:space="preserve"><value>Wasla matched your restaurant with Yemeksepeti.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Step.FirstOrder.Title.Open" xml:space="preserve"><value>Awaiting the first order</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Step.FirstOrder.Title.Done" xml:space="preserve"><value>First order received</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Step.FirstOrder.Body.Open" xml:space="preserve"><value>The connection is complete once your first Yemeksepeti order reaches Wasla.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Step.FirstOrder.Body.Done" xml:space="preserve"><value>Your first Yemeksepeti order reached Wasla.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Step.Connected.Title" xml:space="preserve"><value>Connected</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Step.Connected.Body" xml:space="preserve"><value>Yemeksepeti orders come to Wasla.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.StepState.Pending" xml:space="preserve"><value>Not started</value></data>
+  <data name="PlatformConnections.Yemeksepeti.StepState.Current" xml:space="preserve"><value>In progress</value></data>
+  <data name="PlatformConnections.Yemeksepeti.StepState.Done" xml:space="preserve"><value>Done</value></data>
+  <data name="PlatformConnections.Yemeksepeti.StepState.Problem" xml:space="preserve"><value>Problem</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Problem.RestaurantNotFound" xml:space="preserve"><value>Yemeksepeti found no restaurant with this link.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Problem.RestaurantNotFound.Action" xml:space="preserve"><value>Check the restaurant link and send it again.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Problem.FirstOrderNotRouted" xml:space="preserve"><value>Your first order could not reach Wasla.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Problem.FirstOrderNotRouted.Action" xml:space="preserve"><value>The Wasla team is correcting the match with Yemeksepeti; nothing is needed from you.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Subtitle.AwaitingApproval" xml:space="preserve"><value>Setup is in progress. Nothing is needed from you.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Subtitle.AwaitingFirstOrder" xml:space="preserve"><value>Yemeksepeti has set up your restaurant. The connection is complete when your first order arrives.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Subtitle.Connected" xml:space="preserve"><value>Yemeksepeti orders are coming to Wasla.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Subtitle.Problem" xml:space="preserve"><value>Setup has stopped. No orders are received from this platform yet.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Subtitle.Paused" xml:space="preserve"><value>Order intake is off; Wasla takes no orders from this platform.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Subtitle.Legacy" xml:space="preserve"><value>This connection was set up the earlier way. The Wasla team will move it to the new setup; nothing is needed from you.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Sentence.Paused" xml:space="preserve"><value>Wasla takes no orders from this platform.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Requested" xml:space="preserve"><value>Your request was received. Wasla is matching your restaurant with Yemeksepeti.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Corrected" xml:space="preserve"><value>Your link was updated. The Wasla team will send the details to Yemeksepeti again.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Error.Required" xml:space="preserve"><value>Enter your Yemeksepeti restaurant link or code.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Error.TooLong" xml:space="preserve"><value>This link is too long. Paste your restaurant page's address.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Error.NotRecognised" xml:space="preserve"><value>This is not a Yemeksepeti restaurant link or code. For example: yemeksepeti.com/restaurant/ab12/... or ab12.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Error.NotCorrectable" xml:space="preserve"><value>Yemeksepeti has already set up your restaurant, so the link can no longer be changed here.</value></data>
+  <data name="Help.PlatformManage.AwaitingApproval" xml:space="preserve"><value>{0}: your Yemeksepeti link was received; Wasla is matching your restaurant with Yemeksepeti.</value></data>
+  <data name="Help.PlatformManage.AwaitingFirstOrder" xml:space="preserve"><value>{0}: Yemeksepeti has set up your restaurant; the connection is complete when your first order arrives.</value></data>
+  <data name="Admin.Yemeksepeti.Title" xml:space="preserve"><value>Yemeksepeti setups</value></data>
+  <data name="Admin.Yemeksepeti.Intro" xml:space="preserve"><value>Connect restaurants to Yemeksepeti: send the details to Yemeksepeti and mark each restaurant once it is mapped. No server setting or restart is needed.</value></data>
+  <data name="Admin.Yemeksepeti.SetupsTitle" xml:space="preserve"><value>Setups</value></data>
+  <data name="Admin.Yemeksepeti.NoSetups" xml:space="preserve"><value>No Yemeksepeti setup request yet.</value></data>
+  <data name="Admin.Yemeksepeti.Restaurant" xml:space="preserve"><value>Restaurant</value></data>
+  <data name="Admin.Yemeksepeti.RemoteId" xml:space="preserve"><value>Remote ID</value></data>
+  <data name="Admin.Yemeksepeti.VendorCode" xml:space="preserve"><value>Yemeksepeti code</value></data>
+  <data name="Admin.Yemeksepeti.Status" xml:space="preserve"><value>Status</value></data>
+  <data name="Admin.Yemeksepeti.RequestedAt" xml:space="preserve"><value>Requested</value></data>
+  <data name="Admin.Yemeksepeti.Open" xml:space="preserve"><value>Open</value></data>
+  <data name="Admin.Yemeksepeti.UnroutedTitle" xml:space="preserve"><value>Orders with an unknown Remote ID</value></data>
+  <data name="Admin.Yemeksepeti.UnroutedIntro" xml:space="preserve"><value>Orders refused because they belong to no restaurant. Only their identifiers are kept, never customer details.</value></data>
+  <data name="Admin.Yemeksepeti.NoUnrouted" xml:space="preserve"><value>No order with an unknown Remote ID.</value></data>
+  <data name="Admin.Yemeksepeti.OrderCode" xml:space="preserve"><value>Order code</value></data>
+  <data name="Admin.Yemeksepeti.PossibleRestaurant" xml:space="preserve"><value>Restaurant with this code</value></data>
+  <data name="Admin.Yemeksepeti.LastReceived" xml:space="preserve"><value>Last received</value></data>
+  <data name="Admin.Yemeksepeti.Attempts" xml:space="preserve"><value>Attempts</value></data>
+  <data name="Admin.Yemeksepeti.Test" xml:space="preserve"><value>Test</value></data>
+  <data name="Admin.Yemeksepeti.DetailTitle" xml:space="preserve"><value>Yemeksepeti setup · {0}</value></data>
+  <data name="Admin.Yemeksepeti.Retired" xml:space="preserve"><value>Removed</value></data>
+  <data name="Admin.Yemeksepeti.OperatorsOnly" xml:space="preserve"><value>Only Wasla operators see this.</value></data>
+  <data name="Admin.Yemeksepeti.DetailsToSend" xml:space="preserve"><value>Details to send to Yemeksepeti</value></data>
+  <data name="Admin.Yemeksepeti.SentDetails" xml:space="preserve"><value>Details sent to Yemeksepeti</value></data>
+  <data name="Admin.Yemeksepeti.GeneratedByWasla" xml:space="preserve"><value>generated by Wasla</value></data>
+  <data name="Admin.Yemeksepeti.Country" xml:space="preserve"><value>Country</value></data>
+  <data name="Admin.Yemeksepeti.CountryTurkey" xml:space="preserve"><value>Türkiye</value></data>
+  <data name="Admin.Yemeksepeti.Flow" xml:space="preserve"><value>Flow</value></data>
+  <data name="Admin.Yemeksepeti.RestaurantLink" xml:space="preserve"><value>Link the restaurant gave</value></data>
+  <data name="Admin.Yemeksepeti.StepsTitle" xml:space="preserve"><value>Setup</value></data>
+  <data name="Admin.Yemeksepeti.Tag.Operator" xml:space="preserve"><value>Operator</value></data>
+  <data name="Admin.Yemeksepeti.Tag.Yemeksepeti" xml:space="preserve"><value>Yemeksepeti</value></data>
+  <data name="Admin.Yemeksepeti.Tag.OperatorWatches" xml:space="preserve"><value>Operator watches</value></data>
+  <data name="Admin.Yemeksepeti.Step.Sent.Title.Open" xml:space="preserve"><value>Send the details to Yemeksepeti</value></data>
+  <data name="Admin.Yemeksepeti.Step.Sent.Title.Done" xml:space="preserve"><value>Details sent to Yemeksepeti</value></data>
+  <data name="Admin.Yemeksepeti.Step.Sent.Body.Open" xml:space="preserve"><value>Send the restaurant code, country, Remote ID and flow to Yemeksepeti, then mark them sent.</value></data>
+  <data name="Admin.Yemeksepeti.Step.Sent.Body.Done" xml:space="preserve"><value>Marked by an operator.</value></data>
+  <data name="Admin.Yemeksepeti.Step.Mapped.Title" xml:space="preserve"><value>Yemeksepeti mapped the restaurant</value></data>
+  <data name="Admin.Yemeksepeti.Step.Mapped.Body.Open" xml:space="preserve"><value>Mark it mapped once Yemeksepeti confirms.</value></data>
+  <data name="Admin.Yemeksepeti.Step.Mapped.Body.Done" xml:space="preserve"><value>Marked by an operator.</value></data>
+  <data name="Admin.Yemeksepeti.Step.FirstOrder.Title.Pending" xml:space="preserve"><value>First order</value></data>
+  <data name="Admin.Yemeksepeti.Step.FirstOrder.Body.Pending" xml:space="preserve"><value>Once mapped, the first order is awaited.</value></data>
+  <data name="Admin.Yemeksepeti.Step.FirstOrder.Title.Awaiting" xml:space="preserve"><value>Awaiting the first order</value></data>
+  <data name="Admin.Yemeksepeti.Step.FirstOrder.Body.Awaiting" xml:space="preserve"><value>No order yet. Watch for the first one; a mapping error only shows then.</value></data>
+  <data name="Admin.Yemeksepeti.Step.FirstOrder.Title.Done" xml:space="preserve"><value>First order arrived</value></data>
+  <data name="Admin.Yemeksepeti.Step.FirstOrder.Body.Done" xml:space="preserve"><value>The connection completed by itself.</value></data>
+  <data name="Admin.Yemeksepeti.Step.FirstOrder.Title.Problem" xml:space="preserve"><value>Problem with the first order</value></data>
+  <data name="Admin.Yemeksepeti.Problem.RestaurantNotFound" xml:space="preserve"><value>Yemeksepeti found no restaurant with this link.</value></data>
+  <data name="Admin.Yemeksepeti.Problem.RestaurantNotFound.Action" xml:space="preserve"><value>Send the details again once the restaurant corrects its link.</value></data>
+  <data name="Admin.Yemeksepeti.Problem.FirstOrderNotRouted" xml:space="preserve"><value>The order came with an unknown Remote ID and could not be taken.</value></data>
+  <data name="Admin.Yemeksepeti.Problem.FirstOrderNotRouted.Action" xml:space="preserve"><value>Correct the mapping with Yemeksepeti and send the details again.</value></data>
+  <data name="Admin.Yemeksepeti.Status.Requested" xml:space="preserve"><value>To send</value></data>
+  <data name="Admin.Yemeksepeti.Status.SentToProvider" xml:space="preserve"><value>Awaiting approval</value></data>
+  <data name="Admin.Yemeksepeti.Status.AwaitingFirstOrder" xml:space="preserve"><value>Awaiting first order</value></data>
+  <data name="Admin.Yemeksepeti.Status.Connected" xml:space="preserve"><value>Ready</value></data>
+  <data name="Admin.Yemeksepeti.Status.Problem" xml:space="preserve"><value>Error</value></data>
+  <data name="Admin.Yemeksepeti.MarkSent" xml:space="preserve"><value>Mark as sent</value></data>
+  <data name="Admin.Yemeksepeti.Resend" xml:space="preserve"><value>Send the details again</value></data>
+  <data name="Admin.Yemeksepeti.MarkMapped" xml:space="preserve"><value>Mark as mapped</value></data>
+  <data name="Admin.Yemeksepeti.ReportProblem" xml:space="preserve"><value>Report a problem</value></data>
+  <data name="Admin.Yemeksepeti.Done.Sent" xml:space="preserve"><value>Recorded that the details were sent to Yemeksepeti.</value></data>
+  <data name="Admin.Yemeksepeti.Done.Mapped" xml:space="preserve"><value>The restaurant is marked as mapped; the first order is awaited.</value></data>
+  <data name="Admin.Yemeksepeti.Done.Problem" xml:space="preserve"><value>The problem is recorded; the restaurant sees it on its page too.</value></data>
+  <data name="Admin.Yemeksepeti.NotAllowed" xml:space="preserve"><value>The setup changed in the meantime; see its current state on this page.</value></data>
+  <data name="Orders.Fulfillment.Pickup" xml:space="preserve"><value>Pickup</value></data>
+  <data name="Orders.Fulfillment.PickupHint" xml:space="preserve"><value>The customer collects the order at the restaurant</value></data>
+  <data name="Orders.MarkPickedUp" xml:space="preserve"><value>Picked up by customer</value></data>
+  <data name="Orders.MarkPickedUpConfirmTitle" xml:space="preserve"><value>Did the customer pick up this order?</value></data>
+  <data name="Orders.MarkPickedUpConfirmMessage" xml:space="preserve"><value>The order is completed, and the platform is told the customer picked it up.</value></data>
+  <data name="Orders.MarkPickedUpConfirmAction" xml:space="preserve"><value>Picked up</value></data>
+  <data name="Orders.MarkingPickedUp" xml:space="preserve"><value>Marking picked up…</value></data>
+  <data name="Orders.ProviderStepUnconfirmed" xml:space="preserve"><value>This step was sent to the platform, but its result could not be confirmed. Wasla will not send it again; check the order in the platform's panel.</value></data>
+  <data name="Orders.Details.PickupCode" xml:space="preserve"><value>Pickup code</value></data>
+  <data name="Orders.Details.PickupTime" xml:space="preserve"><value>Pickup time</value></data>
 </root>
