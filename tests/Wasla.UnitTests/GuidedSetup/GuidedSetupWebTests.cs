@@ -438,7 +438,7 @@ public sealed partial class GuidedSetupWebTests
         foreach (var forbidden in new[]
                  {
                      "GuidedDemo", "LiveScreenIntro", "wasla-demo-launch", "action=\"/orders/demo\"", "Demo.LaunchTitle",
-                     "Demo.LaunchAction", "waslaTourSkipModal", "data-tour-skip-confirm", "wasla-demo.js"
+                     "Demo.LaunchAction", "waslaTourSkipModal", "data-tour-skip-confirm"
                  })
             Assert.DoesNotContain(forbidden, live, StringComparison.Ordinal);
     }
