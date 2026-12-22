@@ -144,7 +144,7 @@ public sealed class PlatformConnectionListWebTests : IAsyncLifetime
     [InlineData("en-US")]
     [InlineData("ar-SA")]
     [InlineData("ru-RU")]
-    public async Task TheTrendyolEditPage_UsesLocalizedLabels_KeepsTheExecutorField_AndHasTheSwitchAndRemove(string culture)
+    public async Task TheTrendyolEditPage_UsesLocalizedLabels_AsksOnlyForTheStoreAndApiDetails_AndHasTheSwitchAndRemove(string culture)
     {
         var id = Seed(FoodPlatform.TrendyolYemek, "TY-STORE-1", c =>
         {
@@ -157,9 +157,10 @@ public sealed class PlatformConnectionListWebTests : IAsyncLifetime
         var html = await HtmlAsync(owner, $"/platform-connections/{id}/edit");
 
         Assert.Contains(Encoded(culture, "PlatformConnections.SupplierId"), html);
-        Assert.Contains(Encoded(culture, "PlatformConnections.ExecutorEmail"), html);
-        Assert.Contains("name=\"ExecutorEmail\"", html);
-        Assert.Contains("value=\"ops@alpha.test\"", html);
+        // The restaurant enters the store and API details only: Wasla names its own executor address to Trendyol.
+        var fields = Regex.Matches(Between(html, "id=\"platformConnectionEditForm\"", "</form>"), "name=\"([^\"]+)\"")
+            .Select(m => m.Groups[1].Value).Distinct().Order(StringComparer.Ordinal).ToArray();
+        Assert.Equal(new[] { "ApiKey", "ApiSecret", "IsActive", "Platform", "StoreId", "SupplierId", "__RequestVerificationToken" }, fields);
         Assert.DoesNotContain("x-executor-user", html, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("Supplier Id", html, StringComparison.Ordinal);
         Assert.DoesNotContain("Executor Email", html, StringComparison.OrdinalIgnoreCase);
@@ -216,8 +217,7 @@ public sealed class PlatformConnectionListWebTests : IAsyncLifetime
         Assert.DoesNotContain(Encoded(culture, "PlatformConnections.Create") + "&quot;", platforms);
         // The steps name the fields as the form labels them.
         var text = WebUtility.HtmlDecode(platforms);
-        foreach (var label in new[] { "PlatformConnections.SupplierId", "PlatformConnections.ExecutorEmail" })
-            Assert.Contains(WebUtility.HtmlDecode(Encoded(culture, label)), text, StringComparison.CurrentCultureIgnoreCase);
+        Assert.Contains(WebUtility.HtmlDecode(Encoded(culture, "PlatformConnections.SupplierId")), text, StringComparison.CurrentCultureIgnoreCase);
     }
 
     [Theory]

@@ -50,20 +50,19 @@ public sealed class PlatformConnectionListPresentationTests
     [Fact]
     public void TheTrendyolFormLabels_AreLocalized_AndNoHelpTextNamesAHeader()
     {
-        var expected = new Dictionary<string, (string Supplier, string Executor)>
+        var expected = new Dictionary<string, string>
         {
-            ["tr-TR"] = ("Cari numarası", "İşlemi yapan kişinin e-postası"),
-            ["en-US"] = ("Supplier account number", "Email of the person making changes"),
-            ["ar-SA"] = ("رقم الحساب الجاري", "البريد الإلكتروني للشخص المنفّذ"),
-            ["ru-RU"] = ("Номер контрагента", "Эл. почта исполнителя")
+            ["tr-TR"] = "Cari numarası",
+            ["en-US"] = "Supplier account number",
+            ["ar-SA"] = "رقم الحساب الجاري",
+            ["ru-RU"] = "Номер контрагента"
         };
 
         foreach (var culture in Cultures)
         {
             var values = Values(culture);
-            Assert.Equal(expected[culture].Supplier, values["PlatformConnections.SupplierId"]);
-            Assert.Equal(expected[culture].Executor, values["PlatformConnections.ExecutorEmail"]);
-            foreach (var help in new[] { "PlatformConnections.ExecutorEmailHelp", "PlatformConnections.SupplierIdHelp", "PlatformConnections.TrendyolStoreIdHelp" })
+            Assert.Equal(expected[culture], values["PlatformConnections.SupplierId"]);
+            foreach (var help in new[] { "PlatformConnections.SupplierIdHelp", "PlatformConnections.TrendyolStoreIdHelp" })
             {
                 Assert.DoesNotContain("x-executor-user", values[help], StringComparison.OrdinalIgnoreCase);
                 Assert.DoesNotContain("Supplier Id", values[help], StringComparison.Ordinal);
