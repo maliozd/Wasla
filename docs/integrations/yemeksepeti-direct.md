@@ -8,7 +8,7 @@ How Wasla works as a Yemeksepeti restaurant's POS through the Delivery Hero POS 
 - The restaurant accepts or rejects it in Wasla.
 - The middleware reports cancellations.
 
-This page covers the plugin endpoints in Wasla.Api, the Remote ID routing, the middleware client in `Wasla.Integrations`, pickup orders (WAS-320), marking an order ready (WAS-338), the settings and what is not verified. Store and menu management are WAS-284. The public host is WAS-305.
+This page covers the plugin endpoints in Wasla.Api, the Remote ID routing, the middleware client in `Wasla.Integrations`, pickup orders (WAS-320), marking an order ready (WAS-338), the settings and what is not verified. Store availability, product sale status and opening hours are WAS-284: what the middleware offers for them, and what Wasla builds, is in [yemeksepeti-store-menu.md](yemeksepeti-store-menu.md). The public host is WAS-305.
 
 Sources (read 2026-12-18):
 
