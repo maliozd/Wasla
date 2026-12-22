@@ -93,6 +93,10 @@ public sealed class PlatformMenuBrowserTests
             },
             configureServices: services =>
             {
+                // Trendyol GO's branch client only: these tests follow the Trendyol GO card and menu, and the Mock
+                // Yemeksepeti branch client (WAS-334) would add a second card to the entry page.
+                services.RemoveAll<IPlatformStoreClient>();
+                services.AddSingleton<IPlatformStoreClient, Wasla.Integrations.Platform.Mock.MockTrendyolYemekStoreClient>();
                 services.RemoveAll<IPlatformMenuClient>();
                 services.AddSingleton<IPlatformMenuClient>(menu);
             });
@@ -471,6 +475,10 @@ public sealed class PlatformMenuBrowserTests
             },
             configureServices: services =>
             {
+                // Trendyol GO's branch client only: these tests follow the Trendyol GO card and menu, and the Mock
+                // Yemeksepeti branch client (WAS-334) would add a second card to the entry page.
+                services.RemoveAll<IPlatformStoreClient>();
+                services.AddSingleton<IPlatformStoreClient, Wasla.Integrations.Platform.Mock.MockTrendyolYemekStoreClient>();
                 services.RemoveAll<IPlatformMenuClient>();
                 services.AddSingleton<IPlatformMenuClient>(menu);
             });
@@ -632,6 +640,10 @@ public sealed class PlatformMenuBrowserTests
             },
             configureServices: services =>
             {
+                // Trendyol GO's branch client only: these tests follow the Trendyol GO card and menu, and the Mock
+                // Yemeksepeti branch client (WAS-334) would add a second card to the entry page.
+                services.RemoveAll<IPlatformStoreClient>();
+                services.AddSingleton<IPlatformStoreClient, Wasla.Integrations.Platform.Mock.MockTrendyolYemekStoreClient>();
                 services.RemoveAll<IPlatformMenuClient>();
                 services.AddSingleton<IPlatformMenuClient>(menu);
             });
@@ -2240,6 +2252,10 @@ public sealed class PlatformMenuBrowserTests
             },
             configureServices: services =>
             {
+                // Trendyol GO's branch client only: these tests follow the Trendyol GO card and menu, and the Mock
+                // Yemeksepeti branch client (WAS-334) would add a second card to the entry page.
+                services.RemoveAll<IPlatformStoreClient>();
+                services.AddSingleton<IPlatformStoreClient, Wasla.Integrations.Platform.Mock.MockTrendyolYemekStoreClient>();
                 services.RemoveAll<IPlatformMenuClient>();
                 services.AddSingleton<IPlatformMenuClient>(menu);
                 if (other is not null)

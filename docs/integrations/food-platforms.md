@@ -71,7 +71,7 @@ Source: `AddWaslaIntegrations` in `src/Wasla.Integrations/DependencyInjection/Wa
 | Yemeksepeti | `MockYemeksepetiFoodPlatformClient` |
 | TrendyolYemek | `MockTrendyolYemekFoodPlatformClient` |
 
-Branch and menu (WAS-266), Trendyol GO only: `MockTrendyolYemekStoreClient` (`IPlatformStoreClient`) and `MockTrendyolYemekMenuClient` (`IPlatformMenuClient`).
+Branch and menu (WAS-266): `MockYemeksepetiStoreClient` (WAS-334) and `MockTrendyolYemekStoreClient` (`IPlatformStoreClient`), and `MockTrendyolYemekMenuClient` (`IPlatformMenuClient`, Trendyol GO only).
 
 No `HttpClient` is registered against tgoapis.com or Yemeksepeti partner hosts in Mock mode.
 
@@ -82,7 +82,7 @@ No `HttpClient` is registered against tgoapis.com or Yemeksepeti partner hosts i
 | TrendyolYemek | `TrendyolGoFoodPlatformClient` | Real HTTP (Basic auth + Trendyol GO meal packages API) |
 | Yemeksepeti | `YemeksepetiFoodPlatformClient` | Real HTTP: Delivery Hero POS middleware login and order status updates (Direct flow, WAS-306; [yemeksepeti-direct.md](yemeksepeti-direct.md)). Orders are pushed, not fetched |
 
-Branch and menu: Trendyol GO offers the branch capability through `TrendyolGoStoreClient` (`IPlatformStoreClient`, WAS-270), the menu capability through `TrendyolGoMenuClient` (`IPlatformMenuClient`, WAS-271) and the product price capability through `TrendyolGoPriceClient` (`IPlatformProductPriceClient`, WAS-295), each a singleton. All three send through `TrendyolGoStoreMenuTransport`, a singleton.
+Branch and menu: Trendyol GO offers the branch capability through `TrendyolGoStoreClient` (`IPlatformStoreClient`, WAS-270), the menu capability through `TrendyolGoMenuClient` (`IPlatformMenuClient`, WAS-271) and the product price capability through `TrendyolGoPriceClient` (`IPlatformProductPriceClient`, WAS-295), each a singleton. All three send through `TrendyolGoStoreMenuTransport`, a singleton. Yemeksepeti offers the branch capability through `YemeksepetiStoreClient` (WAS-334), a singleton that authorizes through the one `YemeksepetiFoodPlatformClient` instance and sends through its named HTTP client ([below](#branch-and-menu-capability-was-266)). Yemeksepeti has no menu or price client.
 
 ### Provider HTTP clients
 
@@ -244,7 +244,7 @@ The provider side of branch and menu management. The decision record, [platform-
 
 **Contracts.** Two optional capabilities, separate from `IFoodPlatformClient`, which is unchanged. A platform supports one when a client for it is registered. Both take a `ProviderConnectionContext` and work only on the connection's own store.
 
-- `IPlatformStoreClient`: `ReadBranchAsync` (status and weekly working hours) and `SetBranchStatusAsync` (`Open` or `Closed`).
+- `IPlatformStoreClient`: `ReadBranchAsync` (status and weekly working hours) and `SetBranchStatusAsync` (`Open` or `Closed`). Since WAS-334 also `ClosingTakesDetails` and `CloseBranchAsync`, both with a default: a platform whose close takes a reason and a duration (Yemeksepeti) reports them in `PlatformBranch.Availability` and closes through `CloseBranchAsync`; every other platform keeps its plain close.
 - `IPlatformMenuClient`: `ReadMenuAsync` (sections, products, ingredients and modifier groups with their status) and `SetProductSaleStatusAsync` (`Active` or `Passive`, by the product id a menu read returned).
 
 The DTOs (`PlatformBranch`, `PlatformWeeklyHours`, `PlatformMenu` and its entries) are product-neutral and name no platform field. Entries refer to each other by id. Sections, ingredients and modifiers are read only. A status the client does not recognize reads as `Unknown`, never as open, closed, active or passive.
@@ -335,7 +335,18 @@ A write is sent once. Its cancellation token stops only the wait before sending;
 - **Report.** `GET /integrator/product/meal/suppliers/{supplierId}/batch-requests/{batchRequestId}`, readable for four hours. The client maps `status` (`COMPLETED`, `IN_PROGRESS`, anything else `Unknown`) and the item of this product on this store (`items[].requestItem` names the product and restaurant directly or under `request`; an item without a restaurant counts as this store's): `SUCCESS` is `Succeeded`, `FAILED` is `Failed`, no item is `Missing`, anything else `Unknown`. `failureReasons` is counted, never kept or logged. An unrecognized value is logged as one warning.
 - **Limiter.** Both calls take a permit from the `/product/meal` family limiter.
 
-**Mock clients.** `MockTrendyolYemekStoreClient` and `MockTrendyolYemekMenuClient` keep branch and product state in memory per connection and store. `MockTrendyolYemekMenuClient` is also the mock price client: one instance serves both interfaces, a price write for a product of the menu is accepted with a new request id and applied at once (its report reads completed and succeeded), and one for any other id is accepted and its report reads the item failed. A read after a write returns the written value. A branch starts open. The menu is the mock order generator's demo menu: the offal soups start passive, every other entry active. The mock menu leaves the WAS-271 fields null. The mocks send nothing and resolve no credentials. Their state lives in one process only, so Web and Worker each keep their own, and a restart resets it.
+**Yemeksepeti branch client (WAS-334).** `YemeksepetiStoreClient` (`src/Wasla.Integrations/Platform/Yemeksepeti/`) reads and sets the restaurant's availability at the Delivery Hero POS middleware (`middlewareExternalApi.yaml`, "Availability Status GET/PUT", read 2026-12-22; the contract research is WAS-284 and `docs/integrations/yemeksepeti-store-menu.md`). Real mode registers it as a singleton.
+
+- **Ids.** `chainCode` is the connection's `SupplierId`, `posVendorId` its `StoreId` (the Remote ID). A connection without either throws before anything is sent. The ids are escaped into the path.
+- **Credentials and token.** Every call authorizes through `YemeksepetiFoodPlatformClient.AuthorizeAsync`, the path order status updates use ([Yemeksepeti middleware tokens](#yemeksepeti-middleware-tokens)), so a store call and an accept share one login and one cached token. A 401 or 403 discards the token. A refused login is `AuthFailed` (400, 401, 403) or `Unknown`, and nothing else is sent.
+- **Read.** `GET /v2/chains/{chainCode}/remoteVendors/{posVendorId}/availability`. The answer must be an array with exactly one platform entry: none is `StoreNotFound`, several or another shape `UnreadableResponse`, each logged as a warning. A `204` ("not yet available") is read again at most twice, two seconds apart, inside the same read; still `204` is `Unknown`.
+- **Status.** `OPEN` is open; `CLOSED`, `CLOSED_UNTIL` and `CLOSED_TODAY` are closed. `INACTIVE`, `UNKNOWN` and any other value are `Unknown`, logged as a warning that names the value only when it is a short enum-like token.
+- **Availability.** `PlatformBranch.Availability` carries `changeable`, the closure's reason (`closedReason`, mapped to `PlatformBranchCloseReason`; a code Wasla has no name for is `Unrecognized`) and end (`closedUntil`), and what a close may use: the named reasons of `closingReasons`, and the durations `availabilityStates` and `closingMinutes` offer (`CLOSED` until reopened, `CLOSED_TODAY` for the day, `CLOSED_UNTIL` for each offered number of minutes, in ascending order). No name and no working hours are reported.
+- **Write.** `PUT` on the same path, sent once with `CancellationToken.None`. A write reads first, for `platformKey` and `platformRestaurantId`. When that read fails, no `PUT` is sent and its result is returned, as the Trendyol GO client returns a failed lookup. When the read says `changeable` is not true, or does not offer the requested state, reason or minutes, the client throws and sends nothing. Open sends `availabilityState` `OPEN`; a close sends `CLOSED`, `CLOSED_TODAY` or `CLOSED_UNTIL` with `closedReason` and, for `CLOSED_UNTIL`, `closingMinutes`. A plain `SetBranchStatusAsync(Closed)` throws before anything is sent.
+- **Classification.** 2xx succeeds, 401 and 403 are `AuthFailed`, 409 `Conflict`, 429 `Throttled` (its limiter defers by `Retry-After`), every other 4xx `Rejected`, 5xx and anything else `Unknown`. A response body is read only for a successful read and never logged.
+- **Limiter.** Its own instance of the rolling-window limiter (`TrendyolRequestRateLimiter`, 40 requests per 10 seconds), so it never shares a budget with Trendyol GO. The middleware documents no limit.
+
+**Mock clients.** `MockYemeksepetiStoreClient` (WAS-334) starts open, offers six reasons and five durations on every read, applies a close or an open at once, needs no chain code, and opens a timed close again once its time has passed. A plain close, or a close it did not offer, throws. `MockTrendyolYemekStoreClient` and `MockTrendyolYemekMenuClient` keep branch and product state in memory per connection and store. `MockTrendyolYemekMenuClient` is also the mock price client: one instance serves both interfaces, a price write for a product of the menu is accepted with a new request id and applied at once (its report reads completed and succeeded), and one for any other id is accepted and its report reads the item failed. A read after a write returns the written value. A branch starts open. The menu is the mock order generator's demo menu: the offal soups start passive, every other entry active. The mock menu leaves the WAS-271 fields null. The mocks send nothing and resolve no credentials. Their state lives in one process only, so Web and Worker each keep their own, and a restart resets it.
 
 **Tests.** All of these use fake handlers and loopback servers only, and prove nothing about the provider contract:
 - `TrendyolGoStoreMenuTransportTests`: classification, the path guard, write timeouts and dropped connections, plain-text 404, one attempt, family limiters, and the production Real-mode registration.
@@ -343,6 +354,7 @@ A write is sent once. Its cancellation token stops only the wait before sending;
 - `TrendyolGoMenuClientTests` (WAS-271): the documented request over loopback, the documented answer, statuses, ids, ordering, null prices, classification, the product-family limiter, and the refusals before sending.
 - `TrendyolGoPriceClientTests` (WAS-295): the single-item body with the connection's store as `restaurantId` over loopback, two-decimal prices, the refusals before sending (store, supplier, product id, price), answers without a usable request id, classification, the report's mapping in both `requestItem` shapes, and the Mock composition.
 - `TrendyolGoPilotApiRoutingCompositionTests`: the branch and menu calls follow the webhook pilot's routing, and a configured stage base URL is used as is for menu calls.
+- `YemeksepetiStoreClientTests` (WAS-334): over loopback, the path with the chain code and Remote ID, the bearer token, the entry's mapping, the `204` retries, zero or several entries, classification of the read and the write, the read before the write and its body, the refusals before sending (not changeable, not offered, plain close, no chain code), and the production Real-mode registration sharing one login and token with an accept.
 - `MockStoreMenuClientTests`.
 - `ProviderHttpLoggingTests.StoreAndMenuLogs_AtTrace_ContainNoCredentialCookieOrBody`.
 - The consumer tests.
@@ -468,6 +480,7 @@ When Mock clients generate orders:
 ## Known gaps
 
 - Yemeksepeti: mark ready, shipped and delivered are not implemented (WAS-284); the Direct flow is not yet verified against the Delivery Hero staging middleware ([yemeksepeti-direct.md](yemeksepeti-direct.md#release-and-verification)).
+- Yemeksepeti store availability (WAS-334) is tested against a loopback stand-in only. No request has been sent to the middleware: Delivery Hero must first enable the availability calls for the integration, the connection needs the chain code, and which host serves them in production is not confirmed (WAS-333). Product sale status and opening hours have no usable call (WAS-336, WAS-337).
 - Trendyol GO date-range limits, retention and the scope of the request limit are undocumented and not yet verified against the Stage API.
 - The Trendyol GO request limiter is per Worker process; several Workers would need a distributed limiter.
 - The [Trendyol GO reject](#trendyol-go-reject) body is not yet verified against the Stage API, including how it treats an item id that is already cancelled.

@@ -122,6 +122,7 @@ A repeated or concurrent dispatch of the same order updates or leaves the existi
 - The connection's two credentials are the plugin username and password; on the connection form they go in the API key and API secret fields.
 - The bearer token is cached per connection and credentials (an HMAC key, as in WAS-88).
 - A 401 or 403 from a status update discards the token.
+- The store availability calls (WAS-334) authorize through the same login and cache (`AuthorizeAsync`), so a change to where the credentials come from applies to both.
 
 **Callback address:**
 

@@ -176,21 +176,13 @@ public sealed class YemeksepetiFoodPlatformClient : IFoodPlatformClient
     private async Task SendStatusAsync(
         ProviderConnectionContext connection, Uri url, StatusUpdate body, string operation, CancellationToken ct)
     {
-        var credentials = await connection.Credentials.GetCredentialsAsync(ct);
-        var username = credentials.ApiKey;
-        var password = credentials.ApiSecret;
-        if (string.IsNullOrWhiteSpace(username) || string.IsNullOrWhiteSpace(password))
-            throw new InvalidOperationException(
-                $"Yemeksepeti plugin credentials (username/password) are missing for PlatformConnection {connection.ConnectionId}.");
-
-        var cacheKey = TokenCacheKey(connection.ConnectionId, username, password);
-        var token = await GetOrRefreshTokenAsync(connection.ConnectionId, cacheKey, username, password, ct);
+        var access = await AuthorizeAsync(connection, ct);
 
         using var request = new HttpRequestMessage(HttpMethod.Post, url)
         {
             Content = JsonContent.Create(body, options: JsonOptions)
         };
-        request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", token.AccessToken);
+        request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", access.Token.AccessToken);
 
         var sw = Stopwatch.StartNew();
         using var response = await _httpClient.SendAsync(request, ct);
@@ -201,7 +193,7 @@ public sealed class YemeksepetiFoodPlatformClient : IFoodPlatformClient
         if (response.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
         {
             // A rejected token is not reused: the next action asks for a new one.
-            EvictToken(cacheKey, token);
+            Discard(access);
         }
 
         _logger.LogWarning(
@@ -215,6 +207,29 @@ public sealed class YemeksepetiFoodPlatformClient : IFoodPlatformClient
     }
 
     // ── Token handling ────────────────────────────────────────────────────────
+
+    /// <summary>
+    /// The connection's middleware bearer token, from its credentials and the token cache. Order status updates and the
+    /// store calls (<see cref="YemeksepetiStoreClient"/>, WAS-334) both authorize here, so every change to where the
+    /// plugin credentials come from applies to both. Throws <see cref="InvalidOperationException"/> before any request
+    /// when the credentials are missing, and <see cref="ProviderRequestException"/> when the login is refused.
+    /// </summary>
+    internal async Task<MiddlewareAccess> AuthorizeAsync(ProviderConnectionContext connection, CancellationToken ct)
+    {
+        var credentials = await connection.Credentials.GetCredentialsAsync(ct);
+        var username = credentials.ApiKey;
+        var password = credentials.ApiSecret;
+        if (string.IsNullOrWhiteSpace(username) || string.IsNullOrWhiteSpace(password))
+            throw new InvalidOperationException(
+                $"Yemeksepeti plugin credentials (username/password) are missing for PlatformConnection {connection.ConnectionId}.");
+
+        var cacheKey = TokenCacheKey(connection.ConnectionId, username, password);
+        var token = await GetOrRefreshTokenAsync(connection.ConnectionId, cacheKey, username, password, ct);
+        return new MiddlewareAccess(cacheKey, token);
+    }
+
+    /// <summary>Drops a token the middleware refused (401 or 403), so the next request logs in again.</summary>
+    internal void Discard(MiddlewareAccess access) => EvictToken(access.CacheKey, access.Token);
 
     /// <summary>
     /// Isolation key of a cached token: HMAC-SHA256 over the platform connection id, the login endpoint, the username
@@ -457,7 +472,13 @@ public sealed class YemeksepetiFoodPlatformClient : IFoodPlatformClient
 
     // ── Token cache entry ─────────────────────────────────────────────────────
 
-    private sealed record CachedToken(string AccessToken, DateTimeOffset ExpiresAt);
+    internal sealed record CachedToken(string AccessToken, DateTimeOffset ExpiresAt);
+
+    /// <summary>A token and the cache entry it came from; it names no credential.</summary>
+    internal readonly record struct MiddlewareAccess(string CacheKey, CachedToken Token)
+    {
+        public override string ToString() => "MiddlewareAccess { [redacted] }";
+    }
 
     private sealed class TokenSlot
     {

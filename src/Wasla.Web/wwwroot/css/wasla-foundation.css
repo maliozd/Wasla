@@ -2807,6 +2807,29 @@ body.wasla-tenant.wasla-app .wasla-settings-page .wasla-pc-secret > .form-contro
   margin: 0;
 }
 
+/* The close's reason and duration, from the platform's read (WAS-334, Yemeksepeti). */
+.wasla-branch-status__field {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.wasla-branch-status__field-label {
+  margin: 0;
+  color: var(--wasla-text-secondary);
+  font-size: 0.8125rem;
+}
+
+.wasla-branch-status__closure {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--wasla-space-1) 0.4rem;
+  margin: var(--wasla-space-1) 0 0;
+  color: var(--wasla-text);
+  font-size: 0.875rem;
+  overflow-wrap: break-word;
+}
+
 .wasla-branch-status__actions .wasla-btn {
   width: 100%;
   min-height: 2.9rem;
