@@ -21,6 +21,10 @@ public sealed class PlatformConnectionListViewModel
         public FoodPlatform Platform { get; set; }
         public string StoreId { get; set; } = string.Empty;
         public PlatformConnectionListState State { get; set; }
+
+        /// <summary>Yemeksepeti only (WAS-328): why its setup stopped, which decides its sentence and next step.</summary>
+        public YemeksepetiLinkProblem? YemeksepetiProblem { get; set; }
+
         public PlatformConnectionListTime TimeKind { get; set; }
 
         /// <summary>The time under the state, in Turkey local time as the other tenant pages show it; null for none.</summary>

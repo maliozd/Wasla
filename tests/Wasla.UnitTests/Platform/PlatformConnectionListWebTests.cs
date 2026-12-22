@@ -58,8 +58,9 @@ public sealed class PlatformConnectionListWebTests : IAsyncLifetime
         Assert.DoesNotContain("role=\"switch\"", html);
         Assert.DoesNotContain(Encoded(culture, "PlatformConnections.ErrorCount"), html);
 
-        // Connect for the platform this tenant has not connected, never for the connected one.
-        Assert.Contains("href=\"/platform-connections/create?platform=Yemeksepeti\"", html);
+        // Connect for the platform this tenant has not connected, never for the connected one. Yemeksepeti connects by its
+        // link or code on its own page (WAS-328).
+        Assert.Contains("href=\"/platform-connections/yemeksepeti\"", html);
         Assert.Contains("/images/platforms/yemeksepeti.svg", html);
         Assert.DoesNotContain("create?platform=TrendyolYemek", html);
         // Platforms Wasla has no code for are never offered.
@@ -111,7 +112,7 @@ public sealed class PlatformConnectionListWebTests : IAsyncLifetime
     [Fact]
     public async Task ANewConnection_AwaitsItsFirstSync_WithNoTime()
     {
-        var id = Seed(FoodPlatform.Yemeksepeti, "YS-STORE-1");
+        var id = Seed(FoodPlatform.TrendyolYemek, "TY-STORE-1");
         using var owner = await OwnerAsync("en-US");
 
         var row = Between(await HtmlAsync(owner, "/platform-connections"), $"data-connection-id=\"{id}\"", "</li>");
@@ -130,13 +131,20 @@ public sealed class PlatformConnectionListWebTests : IAsyncLifetime
 
         Assert.Contains(Encoded("tr-TR", "PlatformConnections.ConnectableEmptyHint"), html);
         Assert.Contains("href=\"/platform-connections/create?platform=TrendyolYemek\"", html);
-        Assert.Contains("href=\"/platform-connections/create?platform=Yemeksepeti\"", html);
+        Assert.Contains("href=\"/platform-connections/yemeksepeti\"", html);
         Assert.Contains("data-tour=\"platform-list\"", html);
         Assert.Contains("data-tour=\"platform-connect\"", html);
 
-        var create = await HtmlAsync(owner, "/platform-connections/create?platform=Yemeksepeti");
-        Assert.Matches(new Regex("<option[^>]*selected=\"selected\"[^>]*value=\"Yemeksepeti\"|<option[^>]*value=\"Yemeksepeti\"[^>]*selected=\"selected\""), create);
+        var create = await HtmlAsync(owner, "/platform-connections/create?platform=TrendyolYemek");
+        Assert.Matches(new Regex("<option[^>]*selected=\"selected\"[^>]*value=\"TrendyolYemek\"|<option[^>]*value=\"TrendyolYemek\"[^>]*selected=\"selected\""), create);
         Assert.Contains(">Trendyol Go by Uber Eats</option>", create);
+        // The form never offers Yemeksepeti (WAS-328): it points to the link-or-code page instead.
+        Assert.DoesNotContain("value=\"Yemeksepeti\"", create);
+        Assert.Contains("href=\"/platform-connections/yemeksepeti\"", create);
+
+        var yemeksepeti = await owner.GetAsync("/platform-connections/create?platform=Yemeksepeti");
+        Assert.Equal(HttpStatusCode.Redirect, yemeksepeti.StatusCode);
+        Assert.Equal("/platform-connections/yemeksepeti", yemeksepeti.Headers.Location?.OriginalString);
     }
 
     [Theory]
@@ -181,7 +189,7 @@ public sealed class PlatformConnectionListWebTests : IAsyncLifetime
     [InlineData("ru-RU", "Подключения к платформам")]
     public async Task ThePageTitle_IsInSentenceCase_OnTheListAndTheEditPagesBackLink(string culture, string title)
     {
-        var id = Seed(FoodPlatform.Yemeksepeti, "YS-STORE-1");
+        var id = Seed(FoodPlatform.TrendyolYemek, "TY-STORE-1");
         using var owner = await OwnerAsync(culture);
         var encoded = System.Text.Encodings.Web.HtmlEncoder.Default.Encode(title);
 
@@ -235,6 +243,7 @@ public sealed class PlatformConnectionListWebTests : IAsyncLifetime
                  {
                      "PlatformConnections.Status.Ready", "PlatformConnections.Status.Error", "PlatformConnections.Status.Paused",
                      "PlatformConnections.Status.AwaitingFirstSync", "PlatformConnections.FixDetails", "PlatformConnections.Edit",
+                     "PlatformConnections.Status.AwaitingApproval", "PlatformConnections.Status.AwaitingFirstOrder",
                      "PlatformConnections.OrderIntakeTitle", "PlatformConnections.Remove"
                  })
             Assert.Contains(Encoded(culture, key), section);

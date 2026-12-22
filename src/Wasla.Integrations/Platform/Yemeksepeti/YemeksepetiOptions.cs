@@ -2,8 +2,8 @@
 
 /// <summary>
 /// Configuration for the Delivery Hero POS Integration Middleware, which Yemeksepeti restaurants use (WAS-306, Direct
-/// flow). Bind from appsettings: Platform:Yemeksepeti. The plugin username and password are each connection's two
-/// credentials, not configuration.
+/// flow). Bind from appsettings: Platform:Yemeksepeti. The plugin username and password Yemeksepeti issued to Wasla as
+/// the integrator are server secrets here (WAS-328), never a restaurant's connection credentials.
 /// </summary>
 public sealed class YemeksepetiOptions
 {
@@ -24,6 +24,17 @@ public sealed class YemeksepetiOptions
 
     /// <summary>Path of the middleware login, which issues the bearer token for status updates.</summary>
     public string TokenPath { get; set; } = "/v2/login";
+
+    /// <summary>
+    /// The plugin username Yemeksepeti issued to Wasla, for the middleware login. A server secret
+    /// (<c>Platform__Yemeksepeti__PluginUsername</c> in the secrets file), one for every restaurant: it is never stored
+    /// with a restaurant's connection, shown on a screen or logged. Assumes, until WAS-70 confirms it, that one set of
+    /// plugin credentials serves all restaurants.
+    /// </summary>
+    public string PluginUsername { get; set; } = string.Empty;
+
+    /// <summary>The plugin password that goes with <see cref="PluginUsername"/>. A server secret; never logged.</summary>
+    public string PluginPassword { get; set; } = string.Empty;
 
     /// <summary>HTTP request timeout for API calls.</summary>
     public TimeSpan RequestTimeout { get; set; } = TimeSpan.FromSeconds(30);

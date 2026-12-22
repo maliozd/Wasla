@@ -1651,6 +1651,129 @@ namespace Wasla.Infrastructure.Persistence.Central.Migrations
                     b.ToTable("TenantMemberships", (string)null);
                 });
 
+            modelBuilder.Entity("Wasla.Domain.Entities.Central.YemeksepetiRestaurantLink", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("CountryCode")
+                        .IsRequired()
+                        .HasMaxLength(2)
+                        .IsUnicode(false)
+                        .HasColumnType("char(2)")
+                        .IsFixedLength();
+
+                    b.Property<DateTime?>("FirstOrderAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("MappedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("Problem")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("ProblemAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("RemoteId")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(64)");
+
+                    b.Property<DateTime>("RequestedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("RestaurantReference")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<DateTime?>("RetiredAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("SentAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("UpdatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("VendorCode")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(32)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RemoteId")
+                        .IsUnique()
+                        .HasDatabaseName("IX_YemeksepetiRestaurantLinks_RemoteId");
+
+                    b.HasIndex("TenantId")
+                        .IsUnique()
+                        .HasDatabaseName("IX_YemeksepetiRestaurantLinks_TenantId_Active")
+                        .HasFilter("[RetiredAtUtc] IS NULL");
+
+                    b.HasIndex("VendorCode")
+                        .HasDatabaseName("IX_YemeksepetiRestaurantLinks_VendorCode");
+
+                    b.ToTable("YemeksepetiRestaurantLinks", (string)null);
+                });
+
+            modelBuilder.Entity("Wasla.Domain.Entities.Central.YemeksepetiUnroutedOrder", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("Attempts")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ExternalOrderId")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<DateTime>("FirstReceivedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsTest")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime>("LastReceivedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("OrderCode")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<string>("RemoteId")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<string>("VendorCode")
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("LastReceivedAtUtc")
+                        .HasDatabaseName("IX_YemeksepetiUnroutedOrders_LastReceivedAtUtc");
+
+                    b.HasIndex("RemoteId", "ExternalOrderId")
+                        .IsUnique()
+                        .HasDatabaseName("IX_YemeksepetiUnroutedOrders_RemoteId_ExternalOrderId");
+
+                    b.ToTable("YemeksepetiUnroutedOrders", (string)null);
+                });
+
             modelBuilder.Entity("Wasla.Domain.Entities.Central.BillingPayment", b =>
                 {
                     b.HasOne("Wasla.Domain.Entities.Central.BillingSubscription", null)

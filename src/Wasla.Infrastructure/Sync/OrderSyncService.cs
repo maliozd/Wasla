@@ -17,6 +17,7 @@ using Wasla.Domain.Entities.TenantDb;
 using Wasla.Domain.Enums;
 using Wasla.Infrastructure.Persistence.Tenant;
 using Wasla.Infrastructure.Platform;
+using Wasla.Infrastructure.Platform.Yemeksepeti;
 using Wasla.Integrations.Platform.Mock;
 using Wasla.Infrastructure.Realtime;
 using Polly;
@@ -42,6 +43,9 @@ public sealed class OrderSyncService : IOrderSyncService
     private readonly ITenantBusinessSubtypeReader? _businessSubtypeReader;
     private readonly TimeProvider _time;
     private readonly ITenantProductReader? _products;
+
+    /// <summary>Wasla's Yemeksepeti plugin credentials (WAS-328); a Yemeksepeti connection stores none.</summary>
+    private readonly YemeksepetiPluginCredentialSource? _yemeksepetiPlugin;
 
     private static readonly ResiliencePipeline<IReadOnlyCollection<ExternalOrderDto>> _fetchPipeline =
         new ResiliencePipelineBuilder<IReadOnlyCollection<ExternalOrderDto>>()
@@ -86,7 +90,8 @@ public sealed class OrderSyncService : IOrderSyncService
         ILogger<OrderSyncService> logger,
         ITenantBusinessSubtypeReader? businessSubtypeReader = null,
         TimeProvider? time = null,
-        ITenantProductReader? products = null)
+        ITenantProductReader? products = null,
+        YemeksepetiPluginCredentialSource? yemeksepetiPlugin = null)
     {
         _tenantDbFactory = tenantDbFactory;
         _platformClients = platformClients;
@@ -96,6 +101,7 @@ public sealed class OrderSyncService : IOrderSyncService
         _businessSubtypeReader = businessSubtypeReader;
         _time = time ?? TimeProvider.System;
         _products = products;
+        _yemeksepetiPlugin = yemeksepetiPlugin;
     }
 
     /// <summary>
@@ -321,7 +327,7 @@ public sealed class OrderSyncService : IOrderSyncService
             start = nowUtc - OrderFetchWindowPlanner.CheckpointOverlap;
         var window = new OrderFetchWindow(start, nowUtc);
 
-        var providerConnection = connection.ToProviderContext(_secretManager);
+        var providerConnection = connection.ToProviderContext(_secretManager, _yemeksepetiPlugin);
         var orders = await _windowedFetchPipeline.ExecuteAsync(
                 async token => await client.FetchOrdersAsync(providerConnection, window, token).ConfigureAwait(false),
                 ct)
@@ -664,7 +670,7 @@ public sealed class OrderSyncService : IOrderSyncService
             var fetchPipeline = client.MaxFetchWindow is null ? _fetchPipeline : _windowedFetchPipeline;
             // The connection as this pass loaded it: every window and retry of the pass uses these values and
             // credentials, and an edit saved meanwhile is used from the next pass on.
-            var providerConnection = connection.ToProviderContext(_secretManager);
+            var providerConnection = connection.ToProviderContext(_secretManager, _yemeksepetiPlugin);
             var connFetched = 0;
             var connInserted = 0;
             var connUpdated = 0;

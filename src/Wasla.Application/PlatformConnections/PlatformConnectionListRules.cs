@@ -18,7 +18,13 @@ public enum PlatformConnectionListState
     Paused = 2,
 
     /// <summary>Active, with no failure on record and no successful sync yet: a new connection.</summary>
-    AwaitingFirstSync = 3
+    AwaitingFirstSync = 3,
+
+    /// <summary>Yemeksepeti (WAS-328): the restaurant asked; Wasla maps it with Yemeksepeti ("Onay bekliyor").</summary>
+    AwaitingApproval = 4,
+
+    /// <summary>Yemeksepeti (WAS-328): mapped; the first order completes the connection ("Sipariş bekleniyor").</summary>
+    AwaitingFirstOrder = 5
 }
 
 /// <summary>Which stored time the list shows under a connection's state.</summary>
@@ -30,7 +36,10 @@ public enum PlatformConnectionListTime
     LastSuccessfulSync = 1,
 
     /// <summary>The last sync attempt, successful or not.</summary>
-    LastAttempt = 2
+    LastAttempt = 2,
+
+    /// <summary>When Wasla stored the connection's latest order: a platform that pushes its orders (Yemeksepeti).</summary>
+    LastOrder = 3
 }
 
 /// <summary>One connected platform as the list shows it.</summary>
@@ -102,12 +111,42 @@ public static class PlatformConnectionListRules
         return new PlatformConnectionListItem(connection, state, kind, time is { } utc ? DateTime.SpecifyKind(utc, DateTimeKind.Utc) : null);
     }
 
-    public static PlatformConnectionOverview Build(IEnumerable<PlatformConnectionResult> connections, DateTime nowUtc)
+    /// <summary>
+    /// A Yemeksepeti connection (WAS-328): orders are pushed, so a sync pass says nothing about it. Its state is its setup's,
+    /// and its time is that of its latest order. A connection made before the setup flow has no setup: it is Ready once an
+    /// order arrived and waits for the first one until then.
+    /// </summary>
+    public static PlatformConnectionListItem DescribeYemeksepeti(PlatformConnectionResult connection, YemeksepetiSetupView? setup)
+    {
+        var lastOrder = setup?.LastOrderAtUtc;
+        var state = !connection.IsActive
+            ? PlatformConnectionListState.Paused
+            : setup?.Setup?.Status switch
+            {
+                YemeksepetiLinkStatus.Requested or YemeksepetiLinkStatus.SentToProvider => PlatformConnectionListState.AwaitingApproval,
+                YemeksepetiLinkStatus.AwaitingFirstOrder => PlatformConnectionListState.AwaitingFirstOrder,
+                YemeksepetiLinkStatus.Problem => PlatformConnectionListState.Error,
+                YemeksepetiLinkStatus.Connected => PlatformConnectionListState.Ready,
+                _ => lastOrder is null ? PlatformConnectionListState.AwaitingFirstOrder : PlatformConnectionListState.Ready
+            };
+        var showTime = (state is PlatformConnectionListState.Ready or PlatformConnectionListState.Paused) && lastOrder is not null;
+        return new PlatformConnectionListItem(
+            connection,
+            state,
+            showTime ? PlatformConnectionListTime.LastOrder : PlatformConnectionListTime.None,
+            showTime ? DateTime.SpecifyKind(lastOrder!.Value, DateTimeKind.Utc) : null);
+    }
+
+    /// <param name="yemeksepeti">The tenant's Yemeksepeti setup, which decides its connection's state (WAS-328).</param>
+    public static PlatformConnectionOverview Build(
+        IEnumerable<PlatformConnectionResult> connections,
+        DateTime nowUtc,
+        YemeksepetiSetupView? yemeksepeti = null)
     {
         var list = connections.ToList();
         var connected = list
             .OrderBy(c => Rank(c.Platform))
-            .Select(c => Describe(c, nowUtc))
+            .Select(c => c.Platform == FoodPlatform.Yemeksepeti ? DescribeYemeksepeti(c, yemeksepeti) : Describe(c, nowUtc))
             .ToList();
         var taken = list.Select(c => c.Platform).ToHashSet();
         var connectable = DisplayOrder.Where(p => !taken.Contains(p)).ToList();

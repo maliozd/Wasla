@@ -10,6 +10,7 @@ using Wasla.Domain.Entities.TenantDb;
 using Wasla.Domain.Enums;
 using Wasla.Infrastructure.Persistence.Tenant;
 using Wasla.Infrastructure.Platform;
+using Wasla.Infrastructure.Platform.Yemeksepeti;
 using Wasla.Infrastructure.Realtime;
 using Wasla.Application.Abstractions.Tenant;
 
@@ -24,13 +25,17 @@ public sealed class OrderActionService : IOrderActionService
     private readonly ITenantChangeNotifier _notifier;
     private readonly ITenantProductReader? _products;
 
+    /// <summary>Wasla's Yemeksepeti plugin credentials (WAS-328); a Yemeksepeti connection stores none.</summary>
+    private readonly YemeksepetiPluginCredentialSource? _yemeksepetiPlugin;
+
     public OrderActionService(
         ITenantDbContextFactory dbFactory,
         IEnumerable<IFoodPlatformClient> clients,
         ISecretManager secretManager,
         ITenantChangeNotifier notifier,
         ILogger<OrderActionService> logger,
-        ITenantProductReader? products = null)
+        ITenantProductReader? products = null,
+        YemeksepetiPluginCredentialSource? yemeksepetiPlugin = null)
     {
         _dbFactory = dbFactory;
         _clients = clients;
@@ -38,6 +43,7 @@ public sealed class OrderActionService : IOrderActionService
         _notifier = notifier;
         _logger = logger;
         _products = products;
+        _yemeksepetiPlugin = yemeksepetiPlugin;
     }
 
     /// <summary>
@@ -135,7 +141,7 @@ public sealed class OrderActionService : IOrderActionService
         if (providerRefusal is not null)
             return providerRefusal;
 
-        var providerConnection = connection!.ToProviderContext(_secretManager);
+        var providerConnection = connection!.ToProviderContext(_secretManager, _yemeksepetiPlugin);
 
         // WAS-178: the operator decides this order now, so a pending automatic approval ends before the provider call,
         // under the same claim, whatever the call's outcome. A failed accept or reject is then never followed by an
@@ -225,7 +231,7 @@ public sealed class OrderActionService : IOrderActionService
             return refusal;
         }
 
-        var providerConnection = connection!.ToProviderContext(_secretManager);
+        var providerConnection = connection!.ToProviderContext(_secretManager, _yemeksepetiPlugin);
 
         // Recorded before the call and committed on its own. A stop from here on leaves Calling, never Due, so nothing
         // calls the provider again for this order. A stop before it leaves Due, which is safe to run again.
@@ -495,7 +501,7 @@ public sealed class OrderActionService : IOrderActionService
         if (RefuseUnconfirmedStore(order, connection, nextStatus) is { } storeRefusal)
             return storeRefusal;
 
-        var providerConnection = connection.ToProviderContext(_secretManager);
+        var providerConnection = connection.ToProviderContext(_secretManager, _yemeksepetiPlugin);
 
         // WAS-320: a recorded step is written as started, on its own, before the call. A step whose earlier call has an
         // unknown result is never sent again: a retry after a lost answer or a failed local save would call the provider
