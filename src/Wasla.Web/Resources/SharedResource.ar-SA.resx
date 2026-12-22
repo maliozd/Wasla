@@ -753,6 +753,15 @@
   <data name="Orders.Details.Address" xml:space="preserve">
     <value>العنوان</value>
   </data>
+  <data name="Orders.Details.AddressDirections" xml:space="preserve">
+    <value>إرشادات العنوان</value>
+  </data>
+  <data name="Orders.Details.CallNumber" xml:space="preserve">
+    <value>اتصال</value>
+  </data>
+  <data name="Orders.Details.CallCode" xml:space="preserve">
+    <value>الرمز</value>
+  </data>
   <data name="Orders.Details.Delivery" xml:space="preserve">
     <value>التوصيل</value>
   </data>

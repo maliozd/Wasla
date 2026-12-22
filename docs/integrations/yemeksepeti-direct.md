@@ -88,6 +88,7 @@ There is no CentralDb index from Remote ID to tenant (no schema change in WAS-30
 | Ordered at | `createdAt` |
 | Customer | `customer.firstName` + `lastName`; `customer.mobilePhone`; `comments.customerComment` as the note |
 | Address | `delivery.address` for vendor-delivery orders only (values only, as written). Own-delivery and pickup orders have none |
+| Address directions | `delivery.address.deliveryInstructions`, as `CustomerAddressDirections` (at most 500 characters), apart from the address text (WAS-330; before it, the instructions were appended to the address) |
 | Money | `price.grandTotal` (total), the sum of `price.deliveryFees`, `price.subTotal` or the sum of the items |
 | Payment | `payment.status` `paid` → Paid and online payment; otherwise `pending`, and the method from clear words in the free-text `payment.type` (cash/nakit, card/kart, online), else Unknown |
 | Items | `products`: `name`, `quantity`, `unitPrice`, `paidPrice`, `comment`; `selectedToppings` and their `children` as options |

@@ -86,30 +86,21 @@ public sealed class RemoveGetirYemekMigrationSqlServerTests(SqlServerTenantDatab
             CreatedAt = At,
             UpdatedAt = At
         };
-        var order = new Order
-        {
-            Id = Guid.NewGuid(),
-            Platform = platform,
-            ExternalOrderId = code + "-1",
-            ExternalOrderCode = code + "-1",
-            IdempotencyKey = $"{(int)platform}:{code}-1",
-            InternalStatus = OrderStatus.Delivered,
-            PlatformStatus = "DELIVERED",
-            CustomerName = "Test",
-            CustomerPhone = "5000000000",
-            CustomerAddress = "Test",
-            TotalAmount = 100m,
-            CreatedAtPlatform = At,
-            ReceivedAt = At,
-            CreatedAt = At,
-            UpdatedAt = At,
-            RawPayloadJson = "{}",
-            ChangeVersion = 1
-        };
+        // The order row is written with SQL in the schema of PreviousMigration: the current model may have Order columns
+        // that later migrations add (WAS-330), which an EF insert would name.
+        var order = new { Id = Guid.NewGuid(), ExternalOrderId = code + "-1" };
+        var idempotencyKey = $"{(int)platform}:{code}-1";
+        const string emptyPayload = "{}";
+        await db.Database.ExecuteSqlInterpolatedAsync($"""
+            INSERT INTO [Orders] ([Id], [Platform], [ExternalOrderId], [ExternalOrderCode], [IdempotencyKey], [InternalStatus],
+                [PlatformStatus], [CustomerName], [CustomerPhone], [CustomerAddress], [TotalAmount], [DeliveryFee], [ServiceFee],
+                [PaymentMethod], [PaymentStatus], [CreatedAtPlatform], [ReceivedAt], [RawPayloadJson], [CreatedAt], [UpdatedAt], [ChangeVersion])
+            VALUES ({order.Id}, {(int)platform}, {order.ExternalOrderId}, {order.ExternalOrderId}, {idempotencyKey},
+                {(int)OrderStatus.Delivered}, 'DELIVERED', 'Test', '5000000000', 'Test', 100, 0, 0, 0, 0, {At}, {At}, {emptyPayload}, {At}, {At}, 1);
+            """, Ct);
         var item = new OrderItem { OrderId = order.Id, ProductName = "Ayran", Quantity = 1, UnitPrice = 100m, TotalPrice = 100m };
         item.Options.Add(new OrderItemOption { Name = "Büyük", Price = 0m });
         db.PlatformConnections.Add(connection);
-        db.Orders.Add(order);
         db.OrderItems.Add(item);
         db.PrintJobs.Add(new PrintJob { OrderId = order.Id, Type = PrintJobType.Receipt, Status = PrintJobStatus.Printed, PayloadJson = "{}", PrintedAt = At });
         await db.SaveChangesAsync(Ct);

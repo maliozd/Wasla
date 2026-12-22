@@ -166,6 +166,9 @@ public sealed class TrendyolGoPackageContractTests
         Assert.Equal("5000000000", order.CustomerPhone);
         Assert.Equal("Kontrat Sokak 1, 9 kat 2 daire, Moda, İstanbul", order.CustomerAddress);
         Assert.Equal("Zile basmayın", order.CustomerNote);
+        // An empty addressDescription is no directions; the pin code is the TGO order number's 11 digits (WAS-330).
+        Assert.Null(order.CustomerAddressDirections);
+        Assert.Equal("19876543210", order.CustomerCallCode);
         Assert.Equal(ProviderPaymentMethod.Cash, order.PaymentMethod);
         Assert.Equal(ProviderPaymentStatus.Pending, order.PaymentStatus);
         Assert.Equal(320m, order.Total);
@@ -228,6 +231,103 @@ public sealed class TrendyolGoPackageContractTests
         Assert.Equal(expected, order.CustomerAddress);
         Assert.Equal("Deneme Musteri", order.CustomerName);
         Assert.Equal(PackageId, order.ExternalOrderId);
+    }
+
+    /// <summary>
+    /// The documented Model 1 example (deliveryType STORE, the restaurant's courier; Get Order Packages, checked
+    /// 2026-12-21): <c>addressDescription</c> holds the directions and <c>pinCode</c> the code to enter after dialling the
+    /// call-centre number in <c>phone</c> (WAS-330).
+    /// </summary>
+    [Fact]
+    public async Task Fetch_Model1_StoresTheDirectionsAndTheCallCode()
+    {
+        var page = Page
+            .Replace("\"addressDescription\": \"\"", "\"addressDescription\": \"Kadıköy - ISA2\"", StringComparison.Ordinal)
+            .Replace("\"pinCode\": \"19876543210\"", "\"pinCode\": \"673985557\"", StringComparison.Ordinal)
+            .Replace("\"phone\": \"5000000000\"", "\"phone\": \"0212 365 34 03\"", StringComparison.Ordinal);
+        Assert.Contains("Kadıköy - ISA2", page, StringComparison.Ordinal);
+
+        var order = Assert.Single(await FetchAsync(page));
+
+        Assert.Equal("Kontrat Sokak 1, 9 kat 2 daire, Moda, İstanbul", order.CustomerAddress);
+        Assert.Equal("Kadıköy - ISA2", order.CustomerAddressDirections);
+        Assert.Equal("673985557", order.CustomerCallCode);
+        Assert.Equal("0212 365 34 03", order.CustomerPhone);
+    }
+
+    /// <summary>
+    /// The documented Model 2 example (deliveryType GO, the platform's courier): every address field holds "TGO Yemek",
+    /// the phone is the call centre and there is no pin code. No placeholder text reaches any field.
+    /// </summary>
+    [Fact]
+    public async Task Fetch_Model2_StoresNoAddressNoDirectionsAndNoPlaceholder()
+    {
+        var page = Page
+            .Replace("\"deliveryType\": \"STORE\"", "\"deliveryType\": \"GO\"", StringComparison.Ordinal)
+            .Replace("\"address1\": \"Kontrat Sokak 1, 9 kat 2 daire\"", "\"address1\": \"TGO Yemek\"", StringComparison.Ordinal)
+            .Replace("\"neighborhood\": \"Moda\"", "\"neighborhood\": \"TGO Yemek\"", StringComparison.Ordinal)
+            .Replace("\"city\": \"İstanbul\"", "\"city\": \"TGO Yemek\"", StringComparison.Ordinal)
+            .Replace("\"addressDescription\": \"\"", "\"addressDescription\": \"TGO Yemek\"", StringComparison.Ordinal)
+            .Replace("\"phone\": \"5000000000\"", "\"phone\": \"0212 365 34 03\"", StringComparison.Ordinal)
+            .Replace("\"pinCode\": \"19876543210\"", "\"pinCodeAbsent\": null", StringComparison.Ordinal);
+        Assert.DoesNotContain("\"pinCode\"", page, StringComparison.Ordinal);
+
+        var order = Assert.Single(await FetchAsync(page));
+
+        Assert.Equal(string.Empty, order.CustomerAddress);
+        Assert.Null(order.CustomerAddressDirections);
+        Assert.Null(order.CustomerCallCode);
+        Assert.Equal("0212 365 34 03", order.CustomerPhone);
+        Assert.DoesNotContain("TGO Yemek", order.CustomerName, StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>
+    /// deliveryType GO decides by itself: even real-looking address text is not stored for a platform-courier package,
+    /// and its directions go with it. A placeholder directions text on a Model 1 package is no directions; the Model 2
+    /// text the documentation names "Uber Eats Trendyol Go - Meal" is a placeholder too.
+    /// </summary>
+    [Theory]
+    [InlineData("GO", "Kontrat Sokak 1, 9 kat 2 daire", "Arka kapı, 3. kat", "", null)]
+    [InlineData("go", "Kontrat Sokak 1, 9 kat 2 daire", "Arka kapı, 3. kat", "", null)]
+    [InlineData("STORE", "Kontrat Sokak 1, 9 kat 2 daire", "TGO Yemek", "Kontrat Sokak 1, 9 kat 2 daire, Moda, İstanbul", null)]
+    [InlineData("STORE", "Kontrat Sokak 1, 9 kat 2 daire", " Uber Eats Trendyol Go - Meal ", "Kontrat Sokak 1, 9 kat 2 daire, Moda, İstanbul", null)]
+    [InlineData("STORE", "Uber Eats Trendyol Go - Meal", "Arka kapı, 3. kat", "", null)]
+    [InlineData("STORE", "Kontrat Sokak 1, 9 kat 2 daire", "  Arka kapı, 3. kat  ", "Kontrat Sokak 1, 9 kat 2 daire, Moda, İstanbul", "Arka kapı, 3. kat")]
+    public async Task Fetch_DirectionsFollowTheAddress(
+        string deliveryType, string address1, string addressDescription, string expectedAddress, string? expectedDirections)
+    {
+        var page = Page
+            .Replace("\"deliveryType\": \"STORE\"", $"\"deliveryType\": \"{deliveryType}\"", StringComparison.Ordinal)
+            .Replace("\"address1\": \"Kontrat Sokak 1, 9 kat 2 daire\"", $"\"address1\": \"{address1}\"", StringComparison.Ordinal)
+            .Replace("\"addressDescription\": \"\"", $"\"addressDescription\": \"{addressDescription}\"", StringComparison.Ordinal);
+
+        var order = Assert.Single(await FetchAsync(page));
+
+        Assert.Equal(expectedAddress, order.CustomerAddress);
+        Assert.Equal(expectedDirections, order.CustomerAddressDirections);
+    }
+
+    /// <summary>
+    /// The pin code is a string in the documented examples. A number is read as its digits; a code with a leading zero
+    /// keeps it, in the order and in the stored raw payload; a placeholder or blank value is no code.
+    /// </summary>
+    [Theory]
+    [InlineData("\"01234567\"", "01234567")]
+    [InlineData("12345678", "12345678")]
+    [InlineData("\" 12345678 \"", "12345678")]
+    [InlineData("\"\"", null)]
+    [InlineData("null", null)]
+    [InlineData("\"TGO Yemek\"", null)]
+    [InlineData("{ \"value\": 1 }", null)]
+    public async Task Fetch_PinCode_IsReadAsText(string json, string? expected)
+    {
+        var page = Page.Replace("\"pinCode\": \"19876543210\"", $"\"pinCode\": {json}", StringComparison.Ordinal);
+
+        var order = Assert.Single(await FetchAsync(page));
+
+        Assert.Equal(expected, order.CustomerCallCode);
+        if (expected == "01234567")
+            Assert.Contains("\"pinCode\":\"01234567\"", order.RawPayloadJson, StringComparison.Ordinal);
     }
 
     [Fact]

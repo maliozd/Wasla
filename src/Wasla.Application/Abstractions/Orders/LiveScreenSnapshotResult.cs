@@ -156,6 +156,12 @@ public sealed record LiveScreenOrderDto(
     /// Reject, because Wasla sends nothing more for the order until a provider status settles it.
     /// </summary>
     public bool AutoApproveUnconfirmed { get; init; }
+
+    /// <summary>
+    /// Directions to the delivery address as the platform sent them (WAS-330); null when it sent none. The List card
+    /// shows them under the address.
+    /// </summary>
+    public string? CustomerAddressDirections { get; init; }
 }
 
 /// <summary>

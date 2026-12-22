@@ -34,6 +34,8 @@ internal static class ReceiptPayloadBuilder
             CustomerName = NullIfEmpty(order.CustomerName),
             CustomerPhone = NullIfEmpty(order.CustomerPhone),
             DeliveryAddress = NullIfEmpty(order.CustomerAddress),
+            DeliveryAddressDirections = NullIfEmpty(order.CustomerAddressDirections),
+            CustomerCallCode = NullIfEmpty(order.CustomerCallCode),
             Subtotal = subtotal > 0 ? subtotal : null,
             DeliveryFee = order.DeliveryFee > 0 ? order.DeliveryFee : null,
             TotalAmount = order.TotalAmount,
@@ -95,6 +97,19 @@ internal static class ReceiptPayloadBuilder
         public string? CustomerName { get; init; }
         public string? CustomerPhone { get; init; }
         public string? DeliveryAddress { get; init; }
+
+        /// <summary>
+        /// WAS-330: the address directions. Like the address, a formatter prints them only while the template's
+        /// <c>ShowDeliveryAddress</c> is on. Print Bridge before WAS-327 ignores this property (unknown JSON properties are skipped).
+        /// </summary>
+        public string? DeliveryAddressDirections { get; init; }
+
+        /// <summary>
+        /// WAS-330: the code to enter after dialling <see cref="CustomerPhone"/> (Trendyol GO). Follows
+        /// <c>ShowCustomerPhone</c>, like the phone. Print Bridge before WAS-327 ignores it.
+        /// </summary>
+        public string? CustomerCallCode { get; init; }
+
         public decimal? Subtotal { get; init; }
         public decimal? DeliveryFee { get; init; }
         public decimal TotalAmount { get; init; }

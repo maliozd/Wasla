@@ -15,6 +15,7 @@ using Wasla.Integrations.Platform.Dtos;
 using Wasla.Domain.Entities.TenantDb;
 using Wasla.Domain.Enums;
 using Wasla.Infrastructure.Persistence.Tenant;
+using Wasla.Infrastructure.Persistence.Tenant.Configurations;
 using Wasla.Infrastructure.Platform;
 using Wasla.Infrastructure.Realtime;
 using Wasla.Infrastructure.Services;
@@ -220,6 +221,8 @@ internal sealed class OrderIngestion
         existing.CustomerPhone = external.CustomerPhone;
         existing.CustomerAddress = external.CustomerAddress;
         existing.CustomerNote = NormalizeCustomerNote(external.CustomerNote);
+        existing.CustomerAddressDirections = NormalizeOptionalText(external.CustomerAddressDirections, OrderFieldLimits.AddressDirections);
+        existing.CustomerCallCode = NormalizeOptionalText(external.CustomerCallCode, OrderFieldLimits.CallCode);
         existing.UpdatedAt = nowUtc;
 
         ApplyStatusTransitionTimestamps(
@@ -712,6 +715,16 @@ internal sealed class OrderIngestion
         return trimmed.Length <= maxLength ? trimmed : trimmed[..maxLength];
     }
 
+    /// <summary>Trimmed, null when blank, and cut to the column's length.</summary>
+    private static string? NormalizeOptionalText(string? value, int maxLength)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+            return null;
+
+        var trimmed = value.Trim();
+        return trimmed.Length <= maxLength ? trimmed : trimmed[..maxLength];
+    }
+
     // Accepting an order starts its preparation (WAS-185): the provider accepted it when a new or inserted order reaches
     // preparation.
     private static bool ShouldCreateReceiptForAcceptedProviderStatus(OrderStatus? oldStatus, OrderStatus newStatus) =>
@@ -792,7 +805,9 @@ internal sealed class OrderIngestion
             ExternalOrderCode = external.ExternalOrderCode,
             CustomerPhone = external.CustomerPhone,
             CustomerAddress = external.CustomerAddress,
-            CustomerNote = NormalizeCustomerNote(external.CustomerNote)
+            CustomerNote = NormalizeCustomerNote(external.CustomerNote),
+            CustomerAddressDirections = NormalizeOptionalText(external.CustomerAddressDirections, OrderFieldLimits.AddressDirections),
+            CustomerCallCode = NormalizeOptionalText(external.CustomerCallCode, OrderFieldLimits.CallCode)
         };
 
         // An order first seen already accepted (Preparing), Delivered or Cancelled gets those times only from a live window.
@@ -966,6 +981,20 @@ internal sealed class OrderIngestion
         if (!string.Equals(
                 NormalizeCustomerNote(existing.CustomerNote),
                 NormalizeCustomerNote(external.CustomerNote),
+                StringComparison.Ordinal))
+            return false;
+
+        // WAS-330: a payload that now sends directions or a call code (or drops them) is a change; orders stored
+        // before these fields existed get them on their next change, never from a backfill.
+        if (!string.Equals(
+                NormalizeOptionalText(existing.CustomerAddressDirections, OrderFieldLimits.AddressDirections),
+                NormalizeOptionalText(external.CustomerAddressDirections, OrderFieldLimits.AddressDirections),
+                StringComparison.Ordinal))
+            return false;
+
+        if (!string.Equals(
+                NormalizeOptionalText(existing.CustomerCallCode, OrderFieldLimits.CallCode),
+                NormalizeOptionalText(external.CustomerCallCode, OrderFieldLimits.CallCode),
                 StringComparison.Ordinal))
             return false;
 

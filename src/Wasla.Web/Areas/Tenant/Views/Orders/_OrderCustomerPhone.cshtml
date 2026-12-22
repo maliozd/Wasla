@@ -1,0 +1,46 @@
+@model Wasla.Web.Models.Orders.OrderDetailViewModel
+@using Microsoft.Extensions.Localization
+@using Wasla.Web.Ui
+@inject IStringLocalizer<Wasla.Web.SharedResource> L
+@{
+    // The phone value of the order details page and the Live Screen detail (WAS-330). Trendyol GO sends its call-centre
+    // or pool number and a code to enter after dialling, never the customer's own number: "Call: … · Code: …".
+    var phoneTel = OrderUiHelper.PhoneTelHref(Model.CustomerPhone);
+    var hasPhone = !string.IsNullOrWhiteSpace(Model.CustomerPhone);
+    var callCode = string.IsNullOrWhiteSpace(Model.CustomerCallCode) ? null : Model.CustomerCallCode.Trim();
+    var linkClass = ViewData["PhoneLinkClass"] as string;
+}
+@if (Model.PhoneIsPlatformCallLine && (hasPhone || callCode is not null))
+{
+    <span class="wasla-order-call" data-order-call-line>
+        @if (hasPhone)
+        {
+            <span class="wasla-order-call__label">@L["Orders.Details.CallNumber"]:</span>
+            @if (phoneTel is not null)
+            {
+                <a href="@phoneTel" class="@linkClass" dir="ltr">@Model.CustomerPhone</a>
+            }
+            else
+            {
+                <bdi dir="ltr">@Model.CustomerPhone</bdi>
+            }
+        }
+        @if (hasPhone && callCode is not null)
+        {
+            <span class="wasla-order-call__separator" aria-hidden="true">·</span>
+        }
+        @if (callCode is not null)
+        {
+            <span class="wasla-order-call__label">@L["Orders.Details.CallCode"]:</span>
+            <bdi class="wasla-order-call__code" dir="ltr" data-order-call-code>@callCode</bdi>
+        }
+    </span>
+}
+else if (phoneTel is not null)
+{
+    <a href="@phoneTel" class="@linkClass">@Model.CustomerPhone</a>
+}
+else
+{
+    @OrderUiHelper.DisplayOrDash(Model.CustomerPhone)
+}

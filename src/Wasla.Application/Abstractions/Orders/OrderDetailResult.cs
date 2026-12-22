@@ -12,6 +12,16 @@ public sealed class OrderDetailResult
     public required string CustomerName { get; init; }
     public required string CustomerPhone { get; init; }
     public required string CustomerAddress { get; init; }
+
+    /// <summary>Directions to the delivery address as the platform sent them; null when it sent none (WAS-330).</summary>
+    public string? CustomerAddressDirections { get; init; }
+
+    /// <summary>
+    /// The code to enter after dialling <see cref="CustomerPhone"/> (Trendyol GO pin code); null when the platform sent
+    /// none (WAS-330).
+    /// </summary>
+    public string? CustomerCallCode { get; init; }
+
     public string? CustomerNote { get; init; }
 
     public required decimal TotalAmount { get; init; }

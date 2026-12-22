@@ -753,6 +753,15 @@
   <data name="Orders.Details.Address" xml:space="preserve">
     <value>Адрес</value>
   </data>
+  <data name="Orders.Details.AddressDirections" xml:space="preserve">
+    <value>Указания к адресу</value>
+  </data>
+  <data name="Orders.Details.CallNumber" xml:space="preserve">
+    <value>Звонок</value>
+  </data>
+  <data name="Orders.Details.CallCode" xml:space="preserve">
+    <value>Код</value>
+  </data>
   <data name="Orders.Details.Delivery" xml:space="preserve">
     <value>Доставка</value>
   </data>

@@ -571,6 +571,8 @@ public sealed class OrdersController : BaseController
             CustomerName = order.CustomerName,
             CustomerPhone = order.CustomerPhone,
             CustomerAddress = order.CustomerAddress,
+            CustomerAddressDirections = order.CustomerAddressDirections,
+            CustomerCallCode = order.CustomerCallCode,
             CustomerNote = order.CustomerNote,
             TotalAmount = order.TotalAmount,
             DeliveryFee = order.DeliveryFee,

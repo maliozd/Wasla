@@ -46,6 +46,9 @@ Accepting an order means starting to prepare it. The restaurant's workflow is Ne
 
 - `CustomerNote` — order-level instruction from the end customer (delivery/prep request). Normalized and capped at 2000 characters on sync.
 - Item instructions use `OrderItem.Notes` (`src/Wasla.Domain/Entities/TenantDb/OrderItem.cs`), not `CustomerNote`.
+- `CustomerAddressDirections` (nullable, 500 characters) — directions to the delivery address as the platform sent them (WAS-330): Trendyol GO `address.addressDescription`, Yemeksepeti `delivery.address.deliveryInstructions`. Never a provider placeholder text, and none for an order without a delivery address.
+- `CustomerCallCode` (nullable, 32 characters) — the code to enter after dialling `CustomerPhone` (Trendyol GO `address.pinCode`, WAS-330). For Trendyol GO, `CustomerPhone` is the platform's call-centre or pool number, never the customer's own; see [food-platforms.md](../integrations/food-platforms.md#trendyol-go-customer-address).
+- Both are trimmed, blank becomes null and longer values are cut to the column on sync. Orders stored before WAS-330 have neither; they are never backfilled, and an order gets them only when a sync stores a provider change of it.
 
 End-customer fields (`CustomerName`, `CustomerPhone`, `CustomerAddress`) refer to the restaurant’s buyer, not the SaaS tenant.
 
@@ -258,7 +261,7 @@ Behavior when `IsSemanticallyUnchanged` returns true:
 
 Real field/item changes still take the existing update path above (which does rewrite `RawPayloadJson`).
 
-Compared fields include merged internal status, platform status, order code, customer fields, note, money, payment fields, `CreatedAtPlatform` and `PlatformModifiedAt` (when the payload sends them; a missing one keeps the stored value), and item/option multisets (not `Subtotal` / `ExternalItemId`, which are not persisted).
+Compared fields include merged internal status, platform status, order code, customer fields (with the address directions and call code, compared as stored: trimmed, blank as null, cut to their columns), note, money, payment fields, `CreatedAtPlatform` and `PlatformModifiedAt` (when the payload sends them; a missing one keeps the stored value), and item/option multisets (not `Subtotal` / `ExternalItemId`, which are not persisted).
 
 ### Platform connections
 

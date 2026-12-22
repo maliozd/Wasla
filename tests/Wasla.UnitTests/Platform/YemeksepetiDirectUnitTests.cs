@@ -76,7 +76,10 @@ public sealed class YemeksepetiDirectUnitTests
         Assert.Equal("Ayşe Yılmaz", order.CustomerName);
         Assert.Equal("+905551112233", order.CustomerPhone);
         Assert.Equal("Kapıda arayın", order.CustomerNote);
-        Assert.Equal("Cumhuriyet Cd. 5 / B, 2, 4 / Merkez, Akyazı / Siteye girişte sağ", order.CustomerAddress);
+        // WAS-330: deliveryInstructions are the address directions, kept apart from the address text.
+        Assert.Equal("Cumhuriyet Cd. 5 / B, 2, 4 / Merkez, Akyazı", order.CustomerAddress);
+        Assert.Equal("Siteye girişte sağ", order.CustomerAddressDirections);
+        Assert.Null(order.CustomerCallCode);
         Assert.Equal(120m, order.Subtotal);
         Assert.Equal(12.5m, order.DeliveryFee);
         Assert.Equal(132.5m, order.Total);
@@ -101,6 +104,39 @@ public sealed class YemeksepetiDirectUnitTests
 
         Assert.Equal(string.Empty, pickup!.CustomerAddress);
         Assert.Equal(string.Empty, ownDelivery!.CustomerAddress);
+        Assert.Null(pickup.CustomerAddressDirections);
+        Assert.Null(ownDelivery.CustomerAddressDirections);
+    }
+
+    /// <summary>
+    /// WAS-330: blank delivery instructions are no directions, a value that is not a string is ignored, and a long one is
+    /// cut to the column's 500 characters, so it never fails the save.
+    /// </summary>
+    [Theory]
+    [InlineData("\"   \"", null)]
+    [InlineData("null", null)]
+    [InlineData("42", null)]
+    [InlineData("\"  Zil bozuk, arayın  \"", "Zil bozuk, arayın")]
+    public void Mapper_DeliveryInstructions_AreTheDirections(string instructions, string? expected)
+    {
+        var json = DispatchBody("tok-d", expedition: "delivery", withAddress: true)
+            .Replace("\"deliveryInstructions\":\"Siteye girişte sağ\"", "\"deliveryInstructions\":" + instructions, StringComparison.Ordinal);
+
+        var order = YemeksepetiDispatchMapper.TryMap("r", json, out _);
+
+        Assert.Equal(expected, order!.CustomerAddressDirections);
+        Assert.Equal("Cumhuriyet Cd. 5 / B, 2, 4 / Merkez, Akyazı", order.CustomerAddress);
+    }
+
+    [Fact]
+    public void Mapper_LongDeliveryInstructions_AreCutToTheColumn()
+    {
+        var json = DispatchBody("tok-l", expedition: "delivery", withAddress: true)
+            .Replace("Siteye girişte sağ", new string('y', 700), StringComparison.Ordinal);
+
+        var order = YemeksepetiDispatchMapper.TryMap("r", json, out _);
+
+        Assert.Equal(new string('y', 500), order!.CustomerAddressDirections);
     }
 
     [Theory]

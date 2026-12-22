@@ -753,6 +753,15 @@
   <data name="Orders.Details.Address" xml:space="preserve">
     <value>Adres</value>
   </data>
+  <data name="Orders.Details.AddressDirections" xml:space="preserve">
+    <value>Adres tarifi</value>
+  </data>
+  <data name="Orders.Details.CallNumber" xml:space="preserve">
+    <value>Arama</value>
+  </data>
+  <data name="Orders.Details.CallCode" xml:space="preserve">
+    <value>Kod</value>
+  </data>
   <data name="Orders.Details.Delivery" xml:space="preserve">
     <value>Teslimat</value>
   </data>

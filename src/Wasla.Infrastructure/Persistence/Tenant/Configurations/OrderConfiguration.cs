@@ -45,6 +45,9 @@ public class OrderConfiguration : IEntityTypeConfiguration<Order>
         builder.Property(o => o.CustomerPhone).HasMaxLength(50);
         builder.Property(o => o.CustomerAddress).HasMaxLength(1000);
         builder.Property(o => o.CustomerNote).HasMaxLength(2000);
+        // WAS-330: optional; ingestion trims, drops blanks and cuts longer values to these lengths.
+        builder.Property(o => o.CustomerAddressDirections).HasMaxLength(OrderFieldLimits.AddressDirections);
+        builder.Property(o => o.CustomerCallCode).HasMaxLength(OrderFieldLimits.CallCode);
         builder.Property(o => o.ChangeVersion).IsRequired();
 
         // Stored so the Orders list, Dashboard and Live Screen can sort, filter and count by it through an index.

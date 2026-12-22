@@ -123,9 +123,26 @@ internal static class YemeksepetiDispatchMapper
                 items,
                 Bound(note, 2000))
             {
-                ProviderStoreId = remoteId
+                ProviderStoreId = remoteId,
+                CustomerAddressDirections = Bound(Directions(root), 500)
             };
         }
+    }
+
+    /// <summary>
+    /// <c>delivery.address.deliveryInstructions</c>, the directions to a vendor-delivery order's address (WAS-330). Kept
+    /// apart from the address text; an order without a delivery address has none.
+    /// </summary>
+    private static string? Directions(JsonElement root)
+    {
+        if (!root.TryGetProperty("delivery", out var delivery) || delivery.ValueKind != JsonValueKind.Object
+            || !delivery.TryGetProperty("address", out var address) || address.ValueKind != JsonValueKind.Object)
+        {
+            return null;
+        }
+
+        var text = Text(address, "deliveryInstructions");
+        return string.IsNullOrWhiteSpace(text) ? null : text.Trim();
     }
 
     /// <summary>
@@ -156,7 +173,8 @@ internal static class YemeksepetiDispatchMapper
             Text(address, "city"),
             Text(address, "postcode")
         }.Where(s => !string.IsNullOrWhiteSpace(s)));
-        var parts = new[] { street, unit, area, Text(address, "deliveryInstructions") }.Where(s => !string.IsNullOrWhiteSpace(s));
+        // The delivery instructions are the address directions, stored on their own (Directions), not in this text.
+        var parts = new[] { street, unit, area }.Where(s => !string.IsNullOrWhiteSpace(s));
         var text = string.Join(" / ", parts);
         return text.Length == 0 ? null : text;
     }

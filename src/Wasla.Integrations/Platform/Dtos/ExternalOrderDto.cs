@@ -43,5 +43,18 @@ public sealed record ExternalOrderDto(
     /// Ingestion decides whether it can be recorded.
     /// </summary>
     public int? ProviderCancellationReasonCode { get; init; }
+
+    /// <summary>
+    /// Directions to the delivery address as the platform sent them (Trendyol GO <c>address.addressDescription</c>,
+    /// Yemeksepeti <c>delivery.address.deliveryInstructions</c>), when the order has a delivery address. Never a
+    /// provider placeholder text.
+    /// </summary>
+    public string? CustomerAddressDirections { get; init; }
+
+    /// <summary>
+    /// The code to enter after dialling <see cref="CustomerPhone"/> (Trendyol GO <c>address.pinCode</c>), when the
+    /// payload has one.
+    /// </summary>
+    public string? CustomerCallCode { get; init; }
 }
 
