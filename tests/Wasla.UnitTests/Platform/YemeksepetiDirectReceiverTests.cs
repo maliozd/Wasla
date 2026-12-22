@@ -6,12 +6,15 @@ using System.Text;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Wasla.Application.Abstractions.Orders;
 using Wasla.Application.Orders;
 using Wasla.Domain.Entities.Central;
 using Wasla.Domain.Entities.TenantDb;
 using Wasla.Domain.Enums;
 using Wasla.Infrastructure.Persistence.Tenant;
+using Wasla.Infrastructure.Platform.Yemeksepeti.Direct;
+using Wasla.Infrastructure.Sync;
 using Wasla.Integrations.Platform.Yemeksepeti;
 using Wasla.UnitTests.Auth;
 
@@ -55,7 +58,13 @@ public sealed class YemeksepetiDirectReceiverTests : IAsyncLifetime
         try { _keys.Delete(recursive: true); } catch (IOException) { }
     }
 
-    private async Task StartAsync(bool enabled = true, bool real = false, bool orderSync = true, bool seedSetups = true, bool autoApprove = false)
+    private async Task StartAsync(
+        bool enabled = true,
+        bool real = false,
+        bool orderSync = true,
+        bool seedSetups = true,
+        bool autoApprove = false,
+        bool apiStopsBeforeTheApproval = false)
     {
         _web = await TenantSessionWebHost.StartAsync(_keys);
         _web.Tenants.Seed(_web.AlphaId, db =>
@@ -111,6 +120,13 @@ public sealed class YemeksepetiDirectReceiverTests : IAsyncLifetime
         {
             if (real)
                 services.AddHttpClient(YemeksepetiFoodPlatformClient.YemeksepetiHttpClientName).AddHttpMessageHandler(() => new FakeMiddlewareHandler(_middleware));
+            // Wasla.Api answers the dispatch, then cannot run the approval: as when it stops right after the answer.
+            if (apiStopsBeforeTheApproval)
+            {
+                services.AddSingleton(sp => new YemeksepetiDispatchAutomation(
+                    new StoppedScopeFactory(),
+                    sp.GetRequiredService<ILogger<YemeksepetiDispatchAutomation>>()));
+            }
         });
     }
 
@@ -478,6 +494,41 @@ public sealed class YemeksepetiDirectReceiverTests : IAsyncLifetime
 
         Assert.Single(_middleware.Requests, r => r.Path == "/v2/order/status/ys-tok-auto2");
         Assert.Equal(OrderStatus.Preparing, (await OrdersAsync(_web.AlphaId)).Single(o => o.Id == orderId).InternalStatus);
+    }
+
+    /// <summary>
+    /// Wasla.Api answers the dispatch but does not get to the approval, as when it stops right after the answer. The
+    /// order keeps its approval owed. The Worker's next pass for the restaurant (the same <see cref="OrderSyncService"/>
+    /// pass the Worker runs) fetches nothing from Yemeksepeti, then its recovery accepts the order once.
+    /// </summary>
+    [Fact]
+    public async Task AutoApprove_LeftByAnApiThatStopped_IsAcceptedOnceByTheWorkersNextPass()
+    {
+        await StartAsync(real: true, autoApprove: true, apiStopsBeforeTheApproval: true);
+
+        var orderId = Guid.Parse(await RemoteOrderIdAsync(await DispatchAsync(RemoteId, Order("ys-tok-recover"), Token(Secret))));
+        await WaitUntilAsync(() => _api.Logs.Entries.Any(e => e.Contains("automation after the answer failed", StringComparison.Ordinal)));
+
+        var left = (await OrdersAsync(_web.AlphaId)).Single(o => o.Id == orderId);
+        Assert.Equal(OrderStatus.New, left.InternalStatus);
+        Assert.Equal(OrderAutoApproveState.Due, left.AutoApproveState);
+        Assert.Empty(_middleware.Requests);
+
+        await using (var scope = _api.Services.CreateAsyncScope())
+            await scope.ServiceProvider.GetRequiredService<OrderSyncService>().SyncTenantWithResultAsync(_web.AlphaId, TestContext.Current.CancellationToken);
+
+        var order = (await OrdersAsync(_web.AlphaId)).Single(o => o.Id == orderId);
+        Assert.Equal(OrderStatus.Preparing, order.InternalStatus);
+        Assert.Null(order.AutoApproveState);
+        // The pass asked Yemeksepeti for nothing else: the middleware saw only the login and the one accept.
+        Assert.Equal(
+            ["POST /v2/login", "POST /v2/order/status/ys-tok-recover"],
+            _middleware.Requests.Select(r => $"{r.Method} {r.Path}"));
+
+        // A second pass finds nothing owed.
+        await using (var scope = _api.Services.CreateAsyncScope())
+            await scope.ServiceProvider.GetRequiredService<OrderSyncService>().SyncTenantWithResultAsync(_web.AlphaId, TestContext.Current.CancellationToken);
+        Assert.Single(_middleware.Requests, r => r.Path == "/v2/order/status/ys-tok-recover");
     }
 
     private static async Task WaitUntilAsync(Func<bool> condition) => await WaitUntilAsync(() => Task.FromResult(condition()));
@@ -920,6 +971,12 @@ public sealed class YemeksepetiDirectReceiverTests : IAsyncLifetime
 
         /// <summary>When set, a status update is answered only after this completes.</summary>
         public TaskCompletionSource? HoldStatusUpdates { get; set; }
+    }
+
+    /// <summary>A scope factory of a process that has stopped: every scope fails.</summary>
+    private sealed class StoppedScopeFactory : IServiceScopeFactory
+    {
+        public IServiceScope CreateScope() => throw new InvalidOperationException("Synthetic stop before the approval.");
     }
 
     private sealed class FakeMiddlewareHandler(FakeMiddleware middleware) : DelegatingHandler
