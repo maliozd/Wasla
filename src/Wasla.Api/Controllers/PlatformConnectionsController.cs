@@ -37,8 +37,7 @@ public sealed class PlatformConnectionsController : ControllerBase
         string ApiKey,
         string ApiSecret,
         bool IsActive = true,
-        string? SupplierId = null,
-        string? ExecutorEmail = null);
+        string? SupplierId = null);
 
     [HttpGet]
     public async Task<ActionResult<IReadOnlyList<ContractPlatformConnectionDto>>> GetList(CancellationToken ct)
@@ -73,8 +72,7 @@ public sealed class PlatformConnectionsController : ControllerBase
             request.ApiKey,
             request.ApiSecret,
             request.IsActive,
-            request.SupplierId,
-            request.ExecutorEmail);
+            request.SupplierId);
 
         var validation = await _createValidator.ValidateAsync(cmd, ct);
         if (!validation.IsValid)

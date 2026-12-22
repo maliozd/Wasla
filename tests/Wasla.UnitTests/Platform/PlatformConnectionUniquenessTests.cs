@@ -148,7 +148,6 @@ public sealed class PlatformConnectionUniquenessTests : IAsyncLifetime
                 false,
                 99,
                 "supplier",
-                "exec@example.com",
                 "new-key",
                 "new-secret"),
             ct);
@@ -164,7 +163,48 @@ public sealed class PlatformConnectionUniquenessTests : IAsyncLifetime
         Assert.Equal("api-key", row.EncryptedApiKey);
         Assert.Equal("api-secret", row.EncryptedApiSecret);
         Assert.Null(row.SupplierId);
-        Assert.Null(row.ExecutorEmail);
+        Assert.Equal("integration@wasla.tr", row.ExecutorEmail);
+    }
+
+    [Fact]
+    public async Task SavingATrendyolConnection_StoresWaslasExecutorAddress_OnCreateAndOnEveryEdit()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var created = await _service.CreateAsync(_tenantId, Command(FoodPlatform.TrendyolYemek, "ty"), ct);
+        Assert.True(created.Succeeded);
+        Assert.Equal("integration@wasla.tr", await ExecutorEmailAsync(created.Id!.Value, ct));
+
+        // A connection saved while the restaurant still entered an address gets Wasla's at its next save.
+        await using (var db = CreateContext())
+        {
+            var row = await db.PlatformConnections.SingleAsync(x => x.Id == created.Id, ct);
+            row.ExecutorEmail = "ops@example.com";
+            await db.SaveChangesAsync(ct);
+        }
+
+        var updated = await _service.UpdateAsync(_tenantId, created.Id.Value, Update(FoodPlatform.TrendyolYemek, "ty"), ct);
+
+        Assert.True(updated.Succeeded);
+        Assert.Equal("integration@wasla.tr", await ExecutorEmailAsync(created.Id.Value, ct));
+    }
+
+    [Fact]
+    public async Task SavingAYemeksepetiConnection_StoresNoExecutorAddress()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var created = await _service.CreateAsync(_tenantId, Command(FoodPlatform.Yemeksepeti, "vendor-1"), ct);
+        Assert.Null(await ExecutorEmailAsync(created.Id!.Value, ct));
+
+        var updated = await _service.UpdateAsync(_tenantId, created.Id.Value, Update(FoodPlatform.Yemeksepeti, "vendor-1"), ct);
+
+        Assert.True(updated.Succeeded);
+        Assert.Null(await ExecutorEmailAsync(created.Id.Value, ct));
+    }
+
+    private async Task<string?> ExecutorEmailAsync(Guid id, CancellationToken ct)
+    {
+        await using var db = CreateContext();
+        return (await db.PlatformConnections.AsNoTracking().SingleAsync(x => x.Id == id, ct)).ExecutorEmail;
     }
 
     [Theory]
@@ -184,7 +224,6 @@ public sealed class PlatformConnectionUniquenessTests : IAsyncLifetime
                 false,
                 99,
                 "supplier",
-                "exec@example.com",
                 "new-key",
                 "new-secret"),
             ct);
@@ -277,7 +316,7 @@ public sealed class PlatformConnectionUniquenessTests : IAsyncLifetime
         var ct = TestContext.Current.CancellationToken;
         var created = await _service.CreateAsync(
             _tenantId,
-            Command(FoodPlatform.TrendyolYemek, "ty") with { SupplierId = "5501", ExecutorEmail = "ops@example.com" },
+            Command(FoodPlatform.TrendyolYemek, "ty") with { SupplierId = "5501" },
             ct);
         PlatformConnection before;
         await using (var db = CreateContext())
@@ -293,7 +332,6 @@ public sealed class PlatformConnectionUniquenessTests : IAsyncLifetime
                 false,
                 99,
                 supplierId,
-                "new@example.com",
                 "new-key",
                 "new-secret"),
             ct);
@@ -365,7 +403,7 @@ public sealed class PlatformConnectionUniquenessTests : IAsyncLifetime
         new(platform, storeId, "api-key", "api-secret", true);
 
     private static UpdatePlatformConnectionCommand Update(FoodPlatform platform, string storeId) =>
-        new(platform, storeId, true, null, null, null, null, null);
+        new(platform, storeId, true, null, null, null, null);
 
     private static PlatformConnection Connection(FoodPlatform platform, string storeId) =>
         new()

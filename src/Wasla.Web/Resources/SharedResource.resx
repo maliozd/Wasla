@@ -1270,7 +1270,7 @@
   <data name="Help.Trendyol.Intro" xml:space="preserve"><value>Başlamadan önce Trendyol Go by Uber Eats satıcı panelinizden mağaza kimliğinizi ve API bilgilerinizi (API anahtarı ve gizli anahtar) alın.</value></data>
   <data name="Help.Trendyol.Step1" xml:space="preserve"><value>Platform bağlantıları sayfasında Trendyol Go by Uber Eats satırındaki "{0}" düğmesine basın.</value></data>
   <data name="Help.Trendyol.Step2" xml:space="preserve"><value>Mağaza kodunu, API anahtarını ve API gizli anahtarını girin. Cari numarası boş bırakılırsa mağaza kodu kullanılır.</value></data>
-  <data name="Help.Trendyol.Step3" xml:space="preserve"><value>İşlemi yapan kişinin e-postasını girin; Trendyol Go by Uber Eats bu adresi her işlemde kaydeder. Bağlantıyı etkin bırakın ve kaydedin.</value></data>
+  <data name="Help.Trendyol.Step3" xml:space="preserve"><value>Bağlantıyı etkin bırakın ve kaydedin.</value></data>
   <data name="Help.Yemeksepeti.Title" xml:space="preserve"><value>Yemeksepeti'ni bağlama</value></data>
   <data name="Help.Yemeksepeti.Intro" xml:space="preserve"><value>Başlamadan önce Yemeksepeti iş ortağı entegrasyon bilgilerinizi alın: zincir kimliği (chain id), şube kimliği (vendor id), istemci kimliği (client id) ve istemci gizli anahtarı (client secret).</value></data>
   <data name="Help.Yemeksepeti.Step1" xml:space="preserve"><value>Platform bağlantıları sayfasında Yemeksepeti satırındaki "{0}" düğmesine basın.</value></data>

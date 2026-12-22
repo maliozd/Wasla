@@ -60,13 +60,6 @@
                 <span class="text-danger" asp-validation-for="SupplierId"></span>
             </div>
 
-            <div class="wasla-account-field trendyol-only d-none">
-                <label class="wasla-account-field__label" asp-for="ExecutorEmail"></label>
-                <input class="form-control wasla-account-input" asp-for="ExecutorEmail" type="email" autocomplete="email" dir="ltr" />
-                <div class="form-text">@L["PlatformConnections.ExecutorEmailHelp"]</div>
-                <span class="text-danger" asp-validation-for="ExecutorEmail"></span>
-            </div>
-
             @* Provider credentials: masked, never pre-filled (a failed submission clears them in the controller) and not
                autocompleted as a Wasla login. The reveal control only shows what was typed into this form. *@
             <div class="wasla-account-field">
