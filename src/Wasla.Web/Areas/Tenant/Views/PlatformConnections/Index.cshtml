@@ -12,7 +12,7 @@
 @*
     Platform connections (WAS-321, Figma "WAS-321 · Platform Bağlantıları" list v2: desktop 2820:4679, phone 2820:5016).
     One row per connected platform: its logo (the shared platform badge, decorative beside the written name), name and one sentence, the state the server derived with the time under it,
-    and one action. Turning a connection on or off and removing it are on its edit page. A platform that is connected is
+    and one action. Yemeksepeti's row words its link-or-code setup and leads to its own page (WAS-328). Turning a connection on or off and removing it are on its edit page. A platform that is connected is
     never offered again (one connection per platform); only platforms Wasla has code for are offered.
 *@
 <div class="wasla-connections wasla-settings-page">
@@ -39,7 +39,7 @@
                 <ul class="wasla-settings-panel wasla-pc-list" data-tour="@(Model.Connectable.Count == 0 ? "platform-connect" : null)">
                     @foreach (var c in Model.Connections)
                     {
-                        var look = PlatformConnectionListPresentation.Look(c.State);
+                        var look = PlatformConnectionListPresentation.Look(c.State, c.Platform, c.YemeksepetiProblem);
                         var timeLabel = PlatformConnectionListPresentation.TimeLabelKey(c.TimeKind);
                         <li class="wasla-pc-row" data-connection-id="@c.Id" data-pc-state="@c.State">
                             <span class="wasla-pc-logo" aria-hidden="true">@await Html.PartialAsync("_PlatformBadge", (Platform: (object?)c.Platform, DisplayName: (string?)L[PlatformConnectionListPresentation.NameKey(c.Platform)].Value), squareLogo)</span>
@@ -62,7 +62,7 @@
                             </div>
                             <div class="wasla-pc-row__action">
                                 <a class="@(look.PrimaryAction ? "btn btn-primary wasla-settings-primary" : "wasla-btn wasla-settings-action")"
-                                   href="/platform-connections/@c.Id/edit"
+                                   href="@PlatformConnectionListPresentation.PageUrl(c.Platform, c.Id)"
                                    aria-describedby="pc-name-@c.Id">@L[look.ActionKey]</a>
                             </div>
                         </li>
@@ -93,7 +93,7 @@
                                 <p class="wasla-pc-row__sentence">@L["PlatformConnections.NotConnected"]</p>
                             </div>
                             <div class="wasla-pc-row__action">
-                                <a class="wasla-btn wasla-settings-action" href="/platform-connections/create?platform=@platform"
+                                <a class="wasla-btn wasla-settings-action" href="@PlatformConnectionListPresentation.ConnectUrl(platform)"
                                    aria-describedby="pc-name-@platform">@L["PlatformConnections.Connect"]</a>
                             </div>
                         </li>
