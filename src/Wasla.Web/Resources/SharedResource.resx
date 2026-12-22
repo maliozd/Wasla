@@ -1270,7 +1270,7 @@
   <data name="Help.Trendyol.Intro" xml:space="preserve"><value>Başlamadan önce Trendyol Go by Uber Eats satıcı panelinizden mağaza kimliğinizi ve API bilgilerinizi (API anahtarı ve gizli anahtar) alın.</value></data>
   <data name="Help.Trendyol.Step1" xml:space="preserve"><value>Platform bağlantıları sayfasında Trendyol Go by Uber Eats satırındaki "{0}" düğmesine basın.</value></data>
   <data name="Help.Trendyol.Step2" xml:space="preserve"><value>Mağaza kodunu, API anahtarını ve API gizli anahtarını girin. Cari numarası boş bırakılırsa mağaza kodu kullanılır.</value></data>
-  <data name="Help.Trendyol.Step3" xml:space="preserve"><value>İşlemi yapan kişinin e-postasını girin; Trendyol Go by Uber Eats bu adresi her işlemde kaydeder. Bağlantıyı etkin bırakın ve kaydedin.</value></data>
+  <data name="Help.Trendyol.Step3" xml:space="preserve"><value>Bağlantıyı etkin bırakın ve kaydedin.</value></data>
   <data name="Help.Yemeksepeti.Title" xml:space="preserve"><value>Yemeksepeti'ni bağlama</value></data>
   <data name="Help.Yemeksepeti.Intro" xml:space="preserve"><value>Başlamadan önce Yemeksepeti iş ortağı entegrasyon bilgilerinizi alın: zincir kimliği (chain id), şube kimliği (vendor id), istemci kimliği (client id) ve istemci gizli anahtarı (client secret).</value></data>
   <data name="Help.Yemeksepeti.Step1" xml:space="preserve"><value>Platform bağlantıları sayfasında Yemeksepeti satırındaki "{0}" düğmesine basın.</value></data>
@@ -3804,4 +3804,14 @@
   <data name="Orders.List.OrderContents" xml:space="preserve"><value>Sipariş içeriği</value></data>
   <data name="Orders.List.MoreItems" xml:space="preserve"><value>+{0} ürün</value></data>
   <data name="Orders.List.NoItems" xml:space="preserve"><value>Ürün yok</value></data>
+  <data name="Orders.Fulfillment.Pickup" xml:space="preserve"><value>Gel Al</value></data>
+  <data name="Orders.Fulfillment.PickupHint" xml:space="preserve"><value>Müşteri siparişi restorandan teslim alır</value></data>
+  <data name="Orders.MarkPickedUp" xml:space="preserve"><value>Müşteriye teslim edildi</value></data>
+  <data name="Orders.MarkPickedUpConfirmTitle" xml:space="preserve"><value>Sipariş müşteriye teslim edildi mi?</value></data>
+  <data name="Orders.MarkPickedUpConfirmMessage" xml:space="preserve"><value>Sipariş tamamlanır ve platforma müşterinin siparişi teslim aldığı bildirilir.</value></data>
+  <data name="Orders.MarkPickedUpConfirmAction" xml:space="preserve"><value>Teslim edildi</value></data>
+  <data name="Orders.MarkingPickedUp" xml:space="preserve"><value>Teslim ediliyor…</value></data>
+  <data name="Orders.ProviderStepUnconfirmed" xml:space="preserve"><value>Bu adım platforma gönderildi ancak sonucu doğrulanamadı. Wasla adımı tekrar göndermeyecek; siparişi platformun panelinden kontrol edin.</value></data>
+  <data name="Orders.Details.PickupCode" xml:space="preserve"><value>Teslim alma kodu</value></data>
+  <data name="Orders.Details.PickupTime" xml:space="preserve"><value>Teslim alma zamanı</value></data>
 </root>

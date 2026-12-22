@@ -48,6 +48,37 @@ public class Order : BaseEntity
     public OrderStatus InternalStatus { get; set; } = OrderStatus.New;
 
     /// <summary>
+    /// Who takes the order to the order customer, as the provider stated it (WAS-318): the platform's courier, the
+    /// restaurant's courier, or the customer at the restaurant ("Gel Al"). Set when the order is stored and from every
+    /// later full observation that states it; an observation that does not state it keeps the stored value, so a known
+    /// mode is never replaced by an unknown one. Null means unknown, as for every order stored before it was recorded.
+    /// </summary>
+    public OrderFulfillmentMode? FulfillmentMode { get; set; }
+
+    /// <summary>
+    /// The code the customer gives at the restaurant to collect a pickup order, as the provider sent it (WAS-320,
+    /// Yemeksepeti <c>pickup.pickupCode</c>). Null when the provider sent none or an empty one. Shown on the order detail.
+    /// </summary>
+    public string? PickupCode { get; set; }
+
+    /// <summary>
+    /// When the customer is expected to collect a pickup order, as the provider stated it (WAS-320, Yemeksepeti
+    /// <c>pickup.pickupTime</c>). Null when none was sent: the order is then to be prepared as soon as possible.
+    /// </summary>
+    public DateTime? PickupAt { get; set; }
+
+    /// <summary>
+    /// The status an operator's lifecycle step was moving the order to when its provider call started, while the call's
+    /// result is not recorded (WAS-320). Written, and committed on its own, before the call; cleared by the write that
+    /// records the step, and when the call certainly did not reach the provider. While it names the step the order is
+    /// waiting for, the step is never sent again: its result is unknown, and only a provider status settles the order.
+    /// </summary>
+    public OrderStatus? ProviderCallTarget { get; set; }
+
+    /// <summary>When the provider call of <see cref="ProviderCallTarget"/> started.</summary>
+    public DateTime? ProviderCallStartedAt { get; set; }
+
+    /// <summary>
     /// Raw status string from the platform, kept for debugging and audit.
     /// </summary>
     public string PlatformStatus { get; set; } = string.Empty;

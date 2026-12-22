@@ -8,7 +8,7 @@ How Wasla works as a Yemeksepeti restaurant's POS through the Delivery Hero POS 
 - The restaurant accepts or rejects it in Wasla.
 - The middleware reports cancellations.
 
-This page covers the plugin endpoints in Wasla.Api, the Remote ID routing, the middleware client in `Wasla.Integrations`, the settings and what is not verified. Marking an order ready and picked up are WAS-318 to WAS-320. Store availability, product sale status and opening hours are WAS-284: what the middleware offers for them, and what Wasla builds, is in [yemeksepeti-store-menu.md](yemeksepeti-store-menu.md). The public host is WAS-305.
+This page covers the plugin endpoints in Wasla.Api, the Remote ID routing, the middleware client in `Wasla.Integrations`, pickup orders (WAS-320), marking an order ready (WAS-338), the settings and what is not verified. Store availability, product sale status and opening hours are WAS-284: what the middleware offers for them, and what Wasla builds, is in [yemeksepeti-store-menu.md](yemeksepeti-store-menu.md). The public host is WAS-305.
 
 Sources (read 2026-12-18):
 
@@ -88,6 +88,8 @@ There is no CentralDb index from Remote ID to tenant (no schema change in WAS-30
 | Ordered at | `createdAt` |
 | Customer | `customer.firstName` + `lastName`; `customer.mobilePhone`; `comments.customerComment` as the note |
 | Address | `delivery.address` for vendor-delivery orders only (values only, as written). Own-delivery and pickup orders have none |
+| Pickup code and time (WAS-320) | `pickup.pickupCode` when not empty (the plugin API calls it optional, empty by default; at most 64 characters) and `pickup.pickupTime`. Shown on the order detail |
+| Fulfillment mode (WAS-318) | The plugin API's order type (`YemeksepetiOrderType`): `expeditionType` `pickup` → customer pickup; `delivery` with a `delivery.riderPickupTime` (Own Delivery Order, a Delivery Hero rider) → platform courier; `delivery` with `riderPickupTime` null (Vendor Delivery Order) → restaurant courier; any other shape → unknown ([food-platforms.md](food-platforms.md#fulfillment-mode-was-318)) |
 | Money | `price.grandTotal` (total), the sum of `price.deliveryFees`, `price.subTotal` or the sum of the items |
 | Payment | `payment.status` `paid` → Paid and online payment; otherwise `pending`, and the method from clear words in the free-text `payment.type` (cash/nakit, card/kart, online), else Unknown |
 | Items | `products`: `name`, `quantity`, `unitPrice`, `paidPrice`, `comment`; `selectedToppings` and their `children` as options |
@@ -107,7 +109,7 @@ A repeated or concurrent dispatch of the same order updates or leaves the existi
 ### Status updates
 
 - `ORDER_CANCELLED` applies a Cancelled observation.
-- `ORDER_PICKED_UP` applies an on-the-way observation (`DISPATCHED`).
+- `ORDER_PICKED_UP` means the order left the restaurant. On a customer pickup it applies a Delivered observation (`DELIVERED`, with `DeliveredAt`): the customer has the order (WAS-320). On any other order, an unknown mode included, it applies an on-the-way observation (`DISPATCHED`), as before.
 - Neither moves an order back from a later or final status.
 - Other statuses (modification results, rider warnings) are acknowledged and change nothing.
 - Cancellations are applied even while Order Sync is off: the order already exists.
@@ -145,8 +147,52 @@ A repeated or concurrent dispatch of the same order updates or leaves the existi
 **Not implemented:**
 
 - `FetchOrdersAsync` returns no orders and sends nothing, because orders are pushed. The Worker's pass over a Yemeksepeti connection does nothing.
-- Mark ready (`preparation-completed`), shipped and delivered are not implemented.
+- Marking an order shipped is not implemented. Mark ready ([Mark ready](#mark-ready-was-338)) and the handover of a pickup ([Pickup orders](#pickup-orders-was-320)) are.
 - A `409` on accept (for example an order already cancelled) is reported as a failed action. The contract's retry for `ASSIGNED_TO_TRANSPORT`/`WAITING_FOR_ACKNOWLEDGEMENT` is not implemented.
+
+## Pickup orders (WAS-320)
+
+A pickup order (`expeditionType` `pickup`) is collected by the customer at the restaurant. Wasla stores it as a customer pickup ("Gel Al"), with its pickup code and time ([Storing an order](#storing-an-order)).
+
+**Handover.** When the customer has collected a ready pickup order, the restaurant presses "Picked up by customer" (Orders list, Live Screen, detail panel). `OrderDeliveryPolicy` allows it for a Yemeksepeti customer pickup from `ReadyForPickup` only, and the order goes to `Delivered` without `OnTheWay`. Wasla sends Update Order Status with `{"status":"order_picked_up"}` (`shared-components.yaml`, `OrderStatusUpdateRequest`, title `order_picked_up`: the status is the only field) to the order's `callbackUrls.orderPickedUpUrl`:
+
+- The contract: "Status `order_picked_up` is only allowed to be used for vendor delivery and pickup orders" (`middlewareExternalApi.yaml`, Update Order Status). The client refuses an Own Delivery Order (a Delivery Hero rider) and an order whose stored payload shows no order type, before any request or credential. Wasla offers the handover for pickups only; a vendor-delivery order's steps are WAS-319.
+- The callback address passes the same check as accept and reject (`Platform:Yemeksepeti:CallbackBaseUrl`, else the login host; `https` only, no user info), and the stored payload's `token` must be the order's id. The bearer token is the same middleware login.
+- Answers: the contract lists 200, 400 (`INVALID_ORDER_STATUS`, `ORDER_NOT_FOUND`, `INVALID_REQUEST`), 401, 403, 409 and 500. A 2xx is success; anything else fails the action.
+
+**Never sent twice (recorded call).** Before the call, under the order action claim, Wasla writes and commits `Order.ProviderCallTarget = Delivered` with `ProviderCallStartedAt`. Then:
+
+| Outcome | What Wasla does |
+| --- | --- |
+| 2xx | Records `Delivered` and clears the record in one conditional write; one `ChangeVersion`, one notification |
+| Failed before sending (the client refused the order or its callback, missing credentials) or refused for its authentication (401, 403) | Clears the record; the action fails with `Orders.OrderActionFailed` and may be tried again |
+| Anything else: no answer, a timeout, another HTTP answer | Keeps the record; the action answers `Orders.ProviderStepUnconfirmed` ("the result could not be confirmed; Wasla will not send it again; check the platform's panel") |
+| A later press while the record names `Delivered` and the order is still `ReadyForPickup` | Refused with `Orders.ProviderStepUnconfirmed` before any request |
+| Provider success, then the local write fails | The record stays, so a retry is refused the same way |
+
+An order left with an unconfirmed handover waits for the middleware: `ORDER_PICKED_UP` makes it `Delivered`, `ORDER_CANCELLED` makes it `Cancelled`. Wasla shows no special state for it beyond the refusal message. Whether Delivery Hero sends `ORDER_PICKED_UP` after a vendor's own `order_picked_up`, and whether it closes an uncollected pickup order by itself, is not documented (the second is asked in WAS-70).
+
+**Mark ready.** "Ready" on a pickup sends nothing to the middleware ([Mark ready](#mark-ready-was-338)), so a pickup goes New → Preparing → ReadyForPickup → Delivered with two provider calls: `order_accepted` and `order_picked_up`.
+
+**Not verified:** no handover has been sent to the staging or production middleware. The tests use an in-memory middleware (`YemeksepetiDirectReceiverTests`) and a recording handler (`YemeksepetiDirectUnitTests`).
+
+## Mark ready (WAS-338)
+
+"Ready" (Preparing → ReadyForPickup) depends on the order type the stored dispatch body shows (`YemeksepetiOrderType`):
+
+| Order type | What Wasla sends | Why |
+| --- | --- | --- |
+| Own Delivery Order (`delivery.riderPickupTime` set, a Delivery Hero rider) | `POST` to the order's `callbackUrls.orderPreparedUrl` (`/v2/orders/{token}/preparation-completed`), without a body; nothing when the order has no such address | "Mark an order as prepared": "The endpoint should only be used when the order is delivered by Delivery Hero riders"; "In cases when the URL is not present, you should skip this event" (`middlewareExternalApi.yaml`). The contract defines no request body |
+| Pickup, Vendor Delivery Order | Nothing; the order becomes ready in Wasla only | `orderPreparedUrl`: "Only applicable for orders that are being handled by Delivery Hero riders" (`pluginOrder.yaml`). No rider waits for them |
+| No order type in the stored body | Nothing; the action fails before any request | Not a documented shape, so no guess |
+
+- The prepared address passes the same callback check as accept, reject and the handover, with the same login token.
+- Answers: 200 `{"code":"OK"}`, 401, 404, 409 `INVALID_ORDER_STATUS` (for example an order already cancelled), 500. A 2xx is success; anything else fails the action and the order stays Preparing.
+- The call is [recorded before it is made](../orders/lifecycle.md#recorded-provider-calls-was-320): an answer that is lost is never followed by a second call, and the rider's pickup (`ORDER_PICKED_UP`, which moves the order on the way) or a cancellation settles the order. Trendyol GO's Mark ready is not recorded and keeps its behavior.
+- Before WAS-338 the button failed on every Yemeksepeti order (`NotSupportedException`); production logged that on 2026-12-22.
+- **Open:** the contract asks integrators to check with their local contact whether the endpoint applies (asked to Yemeksepeti). The test restaurant's first delivery order had `riderPickupTime` null and an address, the shape of a Vendor Delivery Order, so "Ready" sends nothing for such an order. If Yemeksepeti's own rider orders arrive in that shape in Türkiye, their riders are never told the food is prepared; this needs Yemeksepeti's confirmation.
+- A Vendor Delivery Order then waits in Ready: its own courier's steps (`order_picked_up` for vendor delivery) are WAS-319.
+- **Not verified:** no `preparation-completed` has been sent to the staging or production middleware. The tests use an in-memory middleware and a recording handler.
 
 ## Settings
 

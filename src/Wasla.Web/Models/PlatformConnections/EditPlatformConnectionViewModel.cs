@@ -51,9 +51,5 @@ public sealed class EditPlatformConnectionViewModel
 
     [Display(Name = "PlatformConnections.SupplierId")]
     public string? SupplierId { get; set; }
-
-    [Display(Name = "PlatformConnections.ExecutorEmail")]
-    [EmailAddress(ErrorMessage = "Validation.ExecutorEmailInvalid")]
-    public string? ExecutorEmail { get; set; }
 }
 

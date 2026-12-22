@@ -2211,6 +2211,13 @@ html[dir="rtl"] .wasla-pc-back__icon {
   gap: 0.75rem;
 }
 
+/* A connection's page header lines up with nothing below it, so the square logo takes only its own 48 px and the title
+   follows at the row gap. A wordmark keeps the 88 px area, which it fills. */
+.wasla-pc-edit-header .wasla-pc-logo--square {
+  flex-basis: 48px;
+  width: 48px;
+}
+
 .wasla-pc-edit-header__row .wasla-tenant-page-header__title {
   margin: 0;
   color: var(--wasla-text);

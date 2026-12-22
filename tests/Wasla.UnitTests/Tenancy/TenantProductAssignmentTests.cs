@@ -230,9 +230,9 @@ public sealed class TenantProductAssignmentTests : IDisposable
         var tenant = Guid.NewGuid();
 
         var created = await connections.CreateAsync(
-            tenant, new CreatePlatformConnectionCommand(FoodPlatform.TrendyolYemek, "1331", "key", "secret", true, "107385", "ops@example.invalid"), Ct);
+            tenant, new CreatePlatformConnectionCommand(FoodPlatform.TrendyolYemek, "1331", "key", "secret", true, "107385"), Ct);
         var updated = await connections.UpdateAsync(
-            tenant, Guid.NewGuid(), new UpdatePlatformConnectionCommand(FoodPlatform.TrendyolYemek, "1331", true, 60, "107385", "ops@example.invalid", null, null), Ct);
+            tenant, Guid.NewGuid(), new UpdatePlatformConnectionCommand(FoodPlatform.TrendyolYemek, "1331", true, 60, "107385", null, null), Ct);
 
         Assert.Equal((false, "NotFound"), (created.Succeeded, created.ErrorCode));
         Assert.Equal((false, "NotFound"), (updated.Succeeded, updated.ErrorCode));

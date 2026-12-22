@@ -28,10 +28,6 @@ public sealed class CreatePlatformConnectionViewModel
     [Display(Name = "PlatformConnections.SupplierId")]
     public string? SupplierId { get; set; }
 
-    [Display(Name = "PlatformConnections.ExecutorEmail")]
-    [EmailAddress(ErrorMessage = "Validation.ExecutorEmailInvalid")]
-    public string? ExecutorEmail { get; set; }
-
     public IReadOnlyList<FoodPlatform> ConfiguredPlatforms { get; set; } = [];
 
     /// <summary>The submission failed after credentials were typed; they were cleared and must be entered again.</summary>
