@@ -74,6 +74,7 @@
       order.platform || "",
       order.customerName || "",
       order.customerAddress || "",
+      order.customerAddressDirections || "",
       order.customerNote || "",
       order.totalAmount,
       order.receivedAtUtc || "",
@@ -263,6 +264,7 @@
       if (order.deliveredAtUtc != null && !isTimestamp(order.deliveredAtUtc)) return { ok: false, reason: "delivered" };
       if (typeof order.customerName !== "string") return { ok: false, reason: "customer" };
       if (order.customerAddress != null && typeof order.customerAddress !== "string") return { ok: false, reason: "address" };
+      if (order.customerAddressDirections != null && typeof order.customerAddressDirections !== "string") return { ok: false, reason: "addressDirections" };
       if (order.customerNote != null && typeof order.customerNote !== "string") return { ok: false, reason: "orderNote" };
       if (typeof order.totalAmount !== "number" || !isFinite(order.totalAmount)) return { ok: false, reason: "amount" };
       if (order.changeVersion != null && !isWholeNumber(order.changeVersion)) return { ok: false, reason: "changeVersion" };
@@ -1660,7 +1662,35 @@ function attachBrowser(O, global, api) {
       addressEl.hidden = !address;
       addressEl.title = address;
     }
+    syncListAddressDirections(customer, addressEl, order);
     syncListOrderNote(customer, order);
+  }
+
+  // WAS-330: the address directions, as the platform sent them, right under the address.
+  function syncListAddressDirections(customer, addressEl, order) {
+    const directions = order.customerAddressDirections == null ? "" : String(order.customerAddressDirections).trim();
+    let block = customer.querySelector("[data-customer-address-directions]");
+    if (!directions || !addressEl) {
+      if (block) block.remove();
+      return;
+    }
+    if (!block) {
+      block = document.createElement("p");
+      block.className = "wasla-live-list-row__customer-directions";
+      block.setAttribute("data-customer-address-directions", "");
+      const label = document.createElement("span");
+      label.className = "wasla-live-list-row__customer-directions-label";
+      label.textContent = message("addressDirections") + ": ";
+      const text = document.createElement("span");
+      text.setAttribute("data-customer-address-directions-text", "");
+      text.dir = "auto";
+      block.appendChild(label);
+      block.appendChild(text);
+    }
+    if (block.previousElementSibling !== addressEl) addressEl.insertAdjacentElement("afterend", block);
+    const textEl = block.querySelector("[data-customer-address-directions-text]");
+    if (textEl && textEl.textContent !== directions) textEl.textContent = directions;
+    block.title = directions;
   }
 
   const ORDER_NOTE_ATTENTION_MS = 10000;

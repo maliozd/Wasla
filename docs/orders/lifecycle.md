@@ -46,6 +46,9 @@ Accepting an order means starting to prepare it. The restaurant's workflow is Ne
 
 - `CustomerNote` — order-level instruction from the end customer (delivery/prep request). Normalized and capped at 2000 characters on sync.
 - Item instructions use `OrderItem.Notes` (`src/Wasla.Domain/Entities/TenantDb/OrderItem.cs`), not `CustomerNote`.
+- `CustomerAddressDirections` (nullable, 500 characters) — directions to the delivery address as the platform sent them (WAS-330): Trendyol GO `address.addressDescription`, Yemeksepeti `delivery.address.deliveryInstructions`. Never a provider placeholder text, and none for an order without a delivery address.
+- `CustomerCallCode` (nullable, 32 characters) — the code to enter after dialling `CustomerPhone` (Trendyol GO `address.pinCode`, WAS-330). For Trendyol GO, `CustomerPhone` is the platform's call-centre or pool number, never the customer's own; see [food-platforms.md](../integrations/food-platforms.md#trendyol-go-customer-address).
+- Both are trimmed, blank becomes null and longer values are cut to the column on sync. Orders stored before WAS-330 have neither; they are never backfilled, and an order gets them only when a sync stores a provider change of it.
 
 End-customer fields (`CustomerName`, `CustomerPhone`, `CustomerAddress`) refer to the restaurant’s buyer, not the SaaS tenant.
 
@@ -191,7 +194,7 @@ HTTP surface: `Wasla.Web` `OrdersController` under `/orders/{id}/…` (approve, 
 | --- | --- | --- | --- |
 | `New` | Approve | `Preparing` (sets `AcceptedAt`) | `AcceptOrderAsync` |
 | `New` | Reject | `Cancelled` (sets `CancelledAt`, and [how the order ended](#how-an-order-ended-was-200)) | `RejectOrderAsync` |
-| `Preparing` | Mark ready | `ReadyForPickup` | `MarkInvoicedAsync` (shared name; means ready for all platforms) |
+| `Preparing` | Mark ready | `ReadyForPickup` | `MarkInvoicedAsync` with the stored order (shared name; means ready for all platforms). Yemeksepeti sends `preparation-completed` for a Delivery Hero rider's order only, and nothing for a pickup or vendor-delivery order (WAS-338) |
 | `ReadyForPickup`, a customer pickup the restaurant completes (WAS-320, WAS-315) | Picked up by customer | `Delivered` (sets `DeliveredAt`) | `MarkDeliveredAsync` with the stored order (Yemeksepeti `order_picked_up`, Trendyol GO `manual-delivered`), [recorded before it is made](#recorded-provider-calls-was-320) |
 | `ReadyForPickup` | — (no restaurant action) | `OnTheWay` via provider sync | — |
 | `OnTheWay` | — (no restaurant action) | `Delivered` via provider sync | — |
@@ -210,13 +213,13 @@ The Delivered command reads the order inside the order action claim and takes it
 
 #### Recorded provider calls (WAS-320)
 
-A lifecycle step whose provider call must never be sent twice is recorded before the call. Today that is the pickup handover (`MarkDeliveredAsync`); the Trendyol GO Mark ready call is not recorded and keeps its behavior. Inside the order action claim:
+A lifecycle step whose provider call must never be sent twice is recorded before the call. Today that is the pickup handover (`MarkDeliveredAsync`) and Yemeksepeti's Mark ready (WAS-338); the Trendyol GO Mark ready call is not recorded and keeps its behavior. A recorded step whose client sends nothing (a Yemeksepeti pickup made ready) records and clears in the same action. Inside the order action claim:
 
 1. A conditional write, committed on its own, sets `Order.ProviderCallTarget` to the step's status and `ProviderCallStartedAt`, while the order is still in the required status. If the record already names this step, the provider is not called and the action answers `Orders.ProviderStepUnconfirmed` (client key `ordersProviderStepUnconfirmed`).
 2. The provider call. Success: the transition's conditional write records the status and clears the record (every transition clears it). A failure that certainly did not change the order on the provider (the client refused before sending, the same rule as the automatic approval's; or a 401 or 403 answer) clears the record and fails with `Orders.OrderActionFailed`, so the operator may try again. Any other failure (no answer, a timeout, another answer) keeps the record and answers `Orders.ProviderStepUnconfirmed`.
 3. If the local write fails after the provider accepted, the record stays: the next press is refused the same way and never calls the provider again.
 
-Only a provider status settles an order with an unconfirmed step (for a Yemeksepeti pickup, the middleware's `ORDER_PICKED_UP` or `ORDER_CANCELLED`; for a Trendyol GO pickup, the next poll or webhook that reports the package `Delivered` or cancelled). A record left on an order that has since moved on is ignored. The tenant migration `AddOrderPickupAndProviderCall` adds `ProviderCallTarget`, `ProviderCallStartedAt`, `PickupCode` and `PickupAt` as nullable columns and writes no data.
+Only a provider status settles an order with an unconfirmed step (for a Yemeksepeti pickup, the middleware's `ORDER_PICKED_UP` or `ORDER_CANCELLED`; for a rider order made ready, `ORDER_PICKED_UP` moving it on the way, or `ORDER_CANCELLED`; for a Trendyol GO pickup, the next poll or webhook that reports the package `Delivered` or cancelled). A record left on an order that has since moved on is ignored. The tenant migration `AddOrderPickupAndProviderCall` adds `ProviderCallTarget`, `ProviderCallStartedAt`, `PickupCode` and `PickupAt` as nullable columns and writes no data.
 
 Rules observed in source:
 
@@ -298,7 +301,7 @@ Behavior when `IsSemanticallyUnchanged` returns true:
 
 Real field/item changes still take the existing update path above (which does rewrite `RawPayloadJson`).
 
-Compared fields include merged internal status, platform status, order code, customer fields, note, money, payment fields, `CreatedAtPlatform`, `PlatformModifiedAt` and `FulfillmentMode` (when the payload sends them; a missing one keeps the stored value), and item/option multisets (not `Subtotal` / `ExternalItemId`, which are not persisted).
+Compared fields include merged internal status, platform status, order code, customer fields (with the address directions and call code, compared as stored: trimmed, blank as null, cut to their columns), note, money, payment fields, `CreatedAtPlatform`, `PlatformModifiedAt` and `FulfillmentMode` (when the payload sends them; a missing one keeps the stored value), and item/option multisets (not `Subtotal` / `ExternalItemId`, which are not persisted).
 
 ### Platform connections
 

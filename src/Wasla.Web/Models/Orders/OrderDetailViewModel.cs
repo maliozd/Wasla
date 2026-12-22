@@ -25,6 +25,19 @@ public sealed class OrderDetailViewModel
     public string CustomerName { get; set; } = string.Empty;
     public string CustomerPhone { get; set; } = string.Empty;
     public string CustomerAddress { get; set; } = string.Empty;
+
+    /// <summary>Directions to the delivery address; shown under the address when the platform sent them (WAS-330).</summary>
+    public string? CustomerAddressDirections { get; set; }
+
+    /// <summary>The code to enter after dialling <see cref="CustomerPhone"/>; null when the platform sent none (WAS-330).</summary>
+    public string? CustomerCallCode { get; set; }
+
+    /// <summary>
+    /// Trendyol GO never sends the customer's own number: <see cref="CustomerPhone"/> is its call-centre or pool number,
+    /// reached with <see cref="CustomerCallCode"/>, so the screens show it as "Call: … · Code: …" (WAS-330).
+    /// </summary>
+    public bool PhoneIsPlatformCallLine => Platform == FoodPlatform.TrendyolYemek;
+
     public string? CustomerNote { get; set; }
 
     public decimal TotalAmount { get; set; }

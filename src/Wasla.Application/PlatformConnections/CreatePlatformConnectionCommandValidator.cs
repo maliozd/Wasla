@@ -1,10 +1,14 @@
 ﻿using FluentValidation;
 using Wasla.Application.Abstractions.PlatformConnections;
+using Wasla.Domain.Enums;
 
 namespace Wasla.Application.PlatformConnections;
 
 public sealed class CreatePlatformConnectionCommandValidator : AbstractValidator<CreatePlatformConnectionCommand>
 {
+    /// <summary>The resource key of the refusal of a Yemeksepeti connection on this path (WAS-328).</summary>
+    public const string YemeksepetiConnectsByLinkKey = "PlatformConnections.Yemeksepeti.ConnectsByLink";
+
     /// <summary>The longest API key or secret accepted, on create and when an edit replaces one.</summary>
     public const int MaxCredentialLength = 500;
 
@@ -22,6 +26,11 @@ public sealed class CreatePlatformConnectionCommandValidator : AbstractValidator
     {
         RuleFor(x => x.Platform)
             .IsInEnum();
+
+        // WAS-328: Yemeksepeti is connected by the restaurant's link or code, with a Remote ID Wasla generates and Wasla's
+        // plugin credentials on the server; this command never creates one.
+        RuleFor(x => x.Platform)
+            .NotEqual(FoodPlatform.Yemeksepeti).WithMessage(YemeksepetiConnectsByLinkKey);
 
         RuleFor(x => x.StoreId)
             .NotEmpty().WithMessage("Validation.StoreIdRequired")

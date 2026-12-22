@@ -753,6 +753,15 @@
   <data name="Orders.Details.Address" xml:space="preserve">
     <value>Адрес</value>
   </data>
+  <data name="Orders.Details.AddressDirections" xml:space="preserve">
+    <value>Указания к адресу</value>
+  </data>
+  <data name="Orders.Details.CallNumber" xml:space="preserve">
+    <value>Звонок</value>
+  </data>
+  <data name="Orders.Details.CallCode" xml:space="preserve">
+    <value>Код</value>
+  </data>
   <data name="Orders.Details.Delivery" xml:space="preserve">
     <value>Доставка</value>
   </data>
@@ -3982,10 +3991,10 @@
   <data name="Help.Trendyol.Step2" xml:space="preserve"><value>Введите идентификатор магазина, ключ API и секрет API. Если номер контрагента не указан, используется идентификатор магазина.</value></data>
   <data name="Help.Trendyol.Step3" xml:space="preserve"><value>Оставьте подключение активным и сохраните.</value></data>
   <data name="Help.Yemeksepeti.Title" xml:space="preserve"><value>Подключение Yemeksepeti</value></data>
-  <data name="Help.Yemeksepeti.Intro" xml:space="preserve"><value>Прежде чем начать, получите данные партнёрской интеграции Yemeksepeti: ID сети, ID филиала, client ID и client secret.</value></data>
+  <data name="Help.Yemeksepeti.Intro" xml:space="preserve"><value>Чтобы подключить Yemeksepeti, достаточно ссылки или кода вашего ресторана на Yemeksepeti. Ключ API, Remote ID и подтверждение на планшете не нужны — подключение настроит команда Wasla.</value></data>
   <data name="Help.Yemeksepeti.Step1" xml:space="preserve"><value>На странице подключений к платформам нажмите «{0}» в строке Yemeksepeti.</value></data>
-  <data name="Help.Yemeksepeti.Step2" xml:space="preserve"><value>В поле идентификатора магазина введите Remote ID, который Wasla передала Yemeksepeti. Номер контрагента для Yemeksepeti не используется.</value></data>
-  <data name="Help.Yemeksepeti.Step3" xml:space="preserve"><value>Введите client ID в поле ключа API, а client secret — в поле секрета API, затем сохраните.</value></data>
+  <data name="Help.Yemeksepeti.Step2" xml:space="preserve"><value>Введите адрес страницы вашего ресторана на Yemeksepeti или его код и нажмите «{0}».</value></data>
+  <data name="Help.Yemeksepeti.Step3" xml:space="preserve"><value>Wasla сопоставит ваш ресторан с Yemeksepeti. Когда первый заказ с Yemeksepeti поступит в Wasla, статус станет «{0}»; ход настройки виден на странице подключения Yemeksepeti.</value></data>
   <data name="Help.PlatformManage.Title" xml:space="preserve"><value>Проверка подключений и управление ими</value></data>
   <data name="Help.PlatformManage.Body" xml:space="preserve"><value>На странице подключений к платформам статус каждого подключения показывает значок. Для каждой платформы можно добавить только одно подключение.</value></data>
   <data name="Help.PlatformManage.Check" xml:space="preserve"><value>Время под значком — это последняя попытка для статуса «{0}» и последняя успешная синхронизация для статусов «{1}» и «{2}». Подключение работает, если после обновления страницы это время меняется на более позднее.</value></data>
@@ -6578,6 +6587,152 @@
   <data name="Orders.List.OrderContents" xml:space="preserve"><value>Состав заказа</value></data>
   <data name="Orders.List.MoreItems" xml:space="preserve"><value>ещё {0}</value></data>
   <data name="Orders.List.NoItems" xml:space="preserve"><value>Нет позиций</value></data>
+  <data name="PlatformManagement.Branch.ReadFailed.NotConfiguredChainCode" xml:space="preserve"><value>Не удалось прочитать статус магазина Yemeksepeti: в подключении нет кода сети, выданного Yemeksepeti. Его добавляет команда Wasla; обратитесь в поддержку Wasla.</value></data>
+  <data name="PlatformManagement.Branch.HintNotChangeable" xml:space="preserve"><value>Сейчас платформа не позволяет изменить этот статус из Wasla. Воспользуйтесь панелью самой платформы или обратитесь в её поддержку.</value></data>
+  <data name="PlatformManagement.Branch.HintCloseNeedsRead" xml:space="preserve"><value>Закрыть можно, когда причины и сроки закрытия прочитаны с платформы: нажмите «Обновить статус».</value></data>
+  <data name="PlatformManagement.Branch.HintCloseNotOffered" xml:space="preserve"><value>Платформа не позволяет закрыть этот магазин из Wasla.</value></data>
+  <data name="PlatformManagement.Branch.CloseReasonLabel" xml:space="preserve"><value>Причина закрытия</value></data>
+  <data name="PlatformManagement.Branch.CloseDurationLabel" xml:space="preserve"><value>На какой срок</value></data>
+  <data name="PlatformManagement.Branch.ClosedReason" xml:space="preserve"><value>Причина: {0}</value></data>
+  <data name="PlatformManagement.Branch.ClosedUntil" xml:space="preserve"><value>Откроется снова:</value></data>
+  <data name="PlatformManagement.Branch.CloseConfirmDetails" xml:space="preserve"><value>Причина: {0}. Срок: {1}.</value></data>
+  <data name="PlatformManagement.Branch.CloseReason.BusyKitchen" xml:space="preserve"><value>Кухня перегружена</value></data>
+  <data name="PlatformManagement.Branch.CloseReason.NoCouriers" xml:space="preserve"><value>Нет курьеров</value></data>
+  <data name="PlatformManagement.Branch.CloseReason.MenuUpdate" xml:space="preserve"><value>Обновление меню</value></data>
+  <data name="PlatformManagement.Branch.CloseReason.TechnicalProblem" xml:space="preserve"><value>Техническая проблема</value></data>
+  <data name="PlatformManagement.Branch.CloseReason.Closed" xml:space="preserve"><value>Закрыто</value></data>
+  <data name="PlatformManagement.Branch.CloseReason.Other" xml:space="preserve"><value>Другое</value></data>
+  <data name="PlatformManagement.Branch.CloseReason.Unreachable" xml:space="preserve"><value>Недоступен</value></data>
+  <data name="PlatformManagement.Branch.CloseReason.TooManyRejectedOrders" xml:space="preserve"><value>Слишком много отклонённых заказов</value></data>
+  <data name="PlatformManagement.Branch.CloseReason.SpecialDay" xml:space="preserve"><value>Праздник или особый день</value></data>
+  <data name="PlatformManagement.Branch.CloseReason.Unrecognized" xml:space="preserve"><value>Другая причина, указанная платформой</value></data>
+  <data name="PlatformManagement.Branch.Closing.UntilReopened" xml:space="preserve"><value>Пока вы не откроете снова</value></data>
+  <data name="PlatformManagement.Branch.Closing.ForToday" xml:space="preserve"><value>До конца дня</value></data>
+  <data name="PlatformManagement.Branch.Closing.ForMinutes" xml:space="preserve"><value>{0} мин.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.ConnectsByLink" xml:space="preserve"><value>Yemeksepeti подключается по ссылке или коду вашего ресторана на Yemeksepeti; ключ API не нужен.</value></data>
+  <data name="PlatformConnections.Status.AwaitingApproval" xml:space="preserve"><value>Ожидает подтверждения</value></data>
+  <data name="PlatformConnections.Status.AwaitingFirstOrder" xml:space="preserve"><value>Ожидается первый заказ</value></data>
+  <data name="PlatformConnections.Time.LastOrder" xml:space="preserve"><value>Последний заказ</value></data>
+  <data name="PlatformConnections.Yemeksepeti.ConnectTitle" xml:space="preserve"><value>Подключить Yemeksepeti</value></data>
+  <data name="PlatformConnections.Yemeksepeti.ConnectIntro" xml:space="preserve"><value>Покажите нам свой ресторан — подключение настроит команда Wasla.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.CorrectTitle" xml:space="preserve"><value>Исправить ссылку на ресторан</value></data>
+  <data name="PlatformConnections.Yemeksepeti.CorrectIntro" xml:space="preserve"><value>Проверьте ссылку или код вашего ресторана на Yemeksepeti и отправьте ещё раз.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.RestaurantGroup" xml:space="preserve"><value>Ваш ресторан</value></data>
+  <data name="PlatformConnections.Yemeksepeti.ReferenceLabel" xml:space="preserve"><value>Ссылка или код ресторана на Yemeksepeti</value></data>
+  <data name="PlatformConnections.Yemeksepeti.ReferenceHelp" xml:space="preserve"><value>Откройте страницу вашего ресторана на Yemeksepeti и вставьте её адрес. Можно ввести и только код (например, ab12).</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Submit" xml:space="preserve"><value>Подключить</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Resubmit" xml:space="preserve"><value>Отправить ещё раз</value></data>
+  <data name="PlatformConnections.Yemeksepeti.WhatNext" xml:space="preserve"><value>Что будет дальше?</value></data>
+  <data name="PlatformConnections.Yemeksepeti.PageTitle" xml:space="preserve"><value>Подключение Yemeksepeti</value></data>
+  <data name="PlatformConnections.Yemeksepeti.SetupGroup" xml:space="preserve"><value>Ход настройки</value></data>
+  <data name="PlatformConnections.Yemeksepeti.RequestGroup" xml:space="preserve"><value>Заявка</value></data>
+  <data name="PlatformConnections.Yemeksepeti.ConnectionGroup" xml:space="preserve"><value>Подключение</value></data>
+  <data name="PlatformConnections.Yemeksepeti.RestaurantRow" xml:space="preserve"><value>Ресторан на Yemeksepeti</value></data>
+  <data name="PlatformConnections.Yemeksepeti.RequestedAtRow" xml:space="preserve"><value>Время заявки</value></data>
+  <data name="PlatformConnections.Yemeksepeti.NoOrderYet" xml:space="preserve"><value>Заказов пока нет</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Change" xml:space="preserve"><value>Изменить</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Fix" xml:space="preserve"><value>Исправить ссылку</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Tag.WaslaTeam" xml:space="preserve"><value>Команда Wasla</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Tag.Yemeksepeti" xml:space="preserve"><value>Yemeksepeti</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Tag.Wasla" xml:space="preserve"><value>Wasla</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Step.Requested.Title" xml:space="preserve"><value>Заявка получена</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Step.Requested.Body" xml:space="preserve"><value>Данные вашего ресторана получены.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Step.Mapping.Title.Open" xml:space="preserve"><value>Yemeksepeti выполняет настройку</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Step.Mapping.Title.Done" xml:space="preserve"><value>Yemeksepeti выполнил настройку</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Step.Mapping.Body.Open" xml:space="preserve"><value>Wasla сопоставляет ваш ресторан с Yemeksepeti.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Step.Mapping.Body.Done" xml:space="preserve"><value>Wasla сопоставила ваш ресторан с Yemeksepeti.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Step.FirstOrder.Title.Open" xml:space="preserve"><value>Ожидается первый заказ</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Step.FirstOrder.Title.Done" xml:space="preserve"><value>Первый заказ получен</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Step.FirstOrder.Body.Open" xml:space="preserve"><value>Подключение завершится, когда ваш первый заказ с Yemeksepeti поступит в Wasla.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Step.FirstOrder.Body.Done" xml:space="preserve"><value>Ваш первый заказ с Yemeksepeti поступил в Wasla.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Step.Connected.Title" xml:space="preserve"><value>Подключено</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Step.Connected.Body" xml:space="preserve"><value>Заказы с Yemeksepeti поступают в Wasla.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.StepState.Pending" xml:space="preserve"><value>Не начато</value></data>
+  <data name="PlatformConnections.Yemeksepeti.StepState.Current" xml:space="preserve"><value>Выполняется</value></data>
+  <data name="PlatformConnections.Yemeksepeti.StepState.Done" xml:space="preserve"><value>Выполнено</value></data>
+  <data name="PlatformConnections.Yemeksepeti.StepState.Problem" xml:space="preserve"><value>Есть проблема</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Problem.RestaurantNotFound" xml:space="preserve"><value>Yemeksepeti не нашёл ресторан по этой ссылке.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Problem.RestaurantNotFound.Action" xml:space="preserve"><value>Проверьте ссылку на ресторан и отправьте её ещё раз.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Problem.FirstOrderNotRouted" xml:space="preserve"><value>Ваш первый заказ не смог поступить в Wasla.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Problem.FirstOrderNotRouted.Action" xml:space="preserve"><value>Команда Wasla исправляет сопоставление с Yemeksepeti; от вас ничего не требуется.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Subtitle.AwaitingApproval" xml:space="preserve"><value>Идёт настройка. От вас ничего не требуется.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Subtitle.AwaitingFirstOrder" xml:space="preserve"><value>Yemeksepeti настроил ваш ресторан. Подключение завершится с первым заказом.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Subtitle.Connected" xml:space="preserve"><value>Заказы с Yemeksepeti поступают в Wasla.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Subtitle.Problem" xml:space="preserve"><value>Настройка остановлена. Заказы с этой платформы пока не принимаются.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Subtitle.Paused" xml:space="preserve"><value>Приём заказов выключен; Wasla не принимает заказы с этой платформы.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Subtitle.Legacy" xml:space="preserve"><value>Это подключение настроено прежним способом. Команда Wasla перенесёт его на новую настройку; от вас ничего не требуется.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Sentence.Paused" xml:space="preserve"><value>Wasla не принимает заказы с этой платформы.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Requested" xml:space="preserve"><value>Заявка получена. Wasla сопоставляет ваш ресторан с Yemeksepeti.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Corrected" xml:space="preserve"><value>Ссылка обновлена. Команда Wasla снова отправит данные в Yemeksepeti.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Error.Required" xml:space="preserve"><value>Введите ссылку или код ресторана на Yemeksepeti.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Error.TooLong" xml:space="preserve"><value>Ссылка слишком длинная. Вставьте адрес страницы вашего ресторана.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Error.NotRecognised" xml:space="preserve"><value>Это не ссылка и не код ресторана на Yemeksepeti. Например: yemeksepeti.com/restaurant/ab12/... или ab12.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Error.NotCorrectable" xml:space="preserve"><value>Yemeksepeti уже настроил ваш ресторан, поэтому ссылку здесь изменить нельзя.</value></data>
+  <data name="Help.PlatformManage.AwaitingApproval" xml:space="preserve"><value>{0}: ваша ссылка на Yemeksepeti получена; Wasla сопоставляет ваш ресторан с Yemeksepeti.</value></data>
+  <data name="Help.PlatformManage.AwaitingFirstOrder" xml:space="preserve"><value>{0}: Yemeksepeti настроил ваш ресторан; подключение завершится с первым заказом.</value></data>
+  <data name="Admin.Yemeksepeti.Title" xml:space="preserve"><value>Настройки Yemeksepeti</value></data>
+  <data name="Admin.Yemeksepeti.Intro" xml:space="preserve"><value>Подключайте рестораны к Yemeksepeti: отправьте данные в Yemeksepeti и отметьте ресторан после сопоставления. Настройки сервера и перезапуск не нужны.</value></data>
+  <data name="Admin.Yemeksepeti.SetupsTitle" xml:space="preserve"><value>Настройки</value></data>
+  <data name="Admin.Yemeksepeti.NoSetups" xml:space="preserve"><value>Заявок на настройку Yemeksepeti пока нет.</value></data>
+  <data name="Admin.Yemeksepeti.Restaurant" xml:space="preserve"><value>Ресторан</value></data>
+  <data name="Admin.Yemeksepeti.RemoteId" xml:space="preserve"><value>Remote ID</value></data>
+  <data name="Admin.Yemeksepeti.VendorCode" xml:space="preserve"><value>Код Yemeksepeti</value></data>
+  <data name="Admin.Yemeksepeti.Status" xml:space="preserve"><value>Статус</value></data>
+  <data name="Admin.Yemeksepeti.RequestedAt" xml:space="preserve"><value>Время заявки</value></data>
+  <data name="Admin.Yemeksepeti.Open" xml:space="preserve"><value>Открыть</value></data>
+  <data name="Admin.Yemeksepeti.UnroutedTitle" xml:space="preserve"><value>Заказы с неизвестным Remote ID</value></data>
+  <data name="Admin.Yemeksepeti.UnroutedIntro" xml:space="preserve"><value>Заказы, отклонённые, так как не относятся ни к одному ресторану. Хранятся только идентификаторы, без данных клиентов.</value></data>
+  <data name="Admin.Yemeksepeti.NoUnrouted" xml:space="preserve"><value>Заказов с неизвестным Remote ID нет.</value></data>
+  <data name="Admin.Yemeksepeti.OrderCode" xml:space="preserve"><value>Код заказа</value></data>
+  <data name="Admin.Yemeksepeti.PossibleRestaurant" xml:space="preserve"><value>Ресторан с этим кодом</value></data>
+  <data name="Admin.Yemeksepeti.LastReceived" xml:space="preserve"><value>Последнее поступление</value></data>
+  <data name="Admin.Yemeksepeti.Attempts" xml:space="preserve"><value>Попытки</value></data>
+  <data name="Admin.Yemeksepeti.Test" xml:space="preserve"><value>Тест</value></data>
+  <data name="Admin.Yemeksepeti.DetailTitle" xml:space="preserve"><value>Настройка Yemeksepeti · {0}</value></data>
+  <data name="Admin.Yemeksepeti.Retired" xml:space="preserve"><value>Удалено</value></data>
+  <data name="Admin.Yemeksepeti.OperatorsOnly" xml:space="preserve"><value>Видят только операторы Wasla.</value></data>
+  <data name="Admin.Yemeksepeti.DetailsToSend" xml:space="preserve"><value>Данные для отправки в Yemeksepeti</value></data>
+  <data name="Admin.Yemeksepeti.SentDetails" xml:space="preserve"><value>Данные, отправленные в Yemeksepeti</value></data>
+  <data name="Admin.Yemeksepeti.GeneratedByWasla" xml:space="preserve"><value>создан Wasla</value></data>
+  <data name="Admin.Yemeksepeti.Country" xml:space="preserve"><value>Страна</value></data>
+  <data name="Admin.Yemeksepeti.CountryTurkey" xml:space="preserve"><value>Турция</value></data>
+  <data name="Admin.Yemeksepeti.Flow" xml:space="preserve"><value>Схема</value></data>
+  <data name="Admin.Yemeksepeti.RestaurantLink" xml:space="preserve"><value>Ссылка от ресторана</value></data>
+  <data name="Admin.Yemeksepeti.StepsTitle" xml:space="preserve"><value>Настройка</value></data>
+  <data name="Admin.Yemeksepeti.Tag.Operator" xml:space="preserve"><value>Оператор</value></data>
+  <data name="Admin.Yemeksepeti.Tag.Yemeksepeti" xml:space="preserve"><value>Yemeksepeti</value></data>
+  <data name="Admin.Yemeksepeti.Tag.OperatorWatches" xml:space="preserve"><value>Следит оператор</value></data>
+  <data name="Admin.Yemeksepeti.Step.Sent.Title.Open" xml:space="preserve"><value>Отправьте данные в Yemeksepeti</value></data>
+  <data name="Admin.Yemeksepeti.Step.Sent.Title.Done" xml:space="preserve"><value>Данные отправлены в Yemeksepeti</value></data>
+  <data name="Admin.Yemeksepeti.Step.Sent.Body.Open" xml:space="preserve"><value>Отправьте в Yemeksepeti код ресторана, страну, Remote ID и схему, затем отметьте как отправленные.</value></data>
+  <data name="Admin.Yemeksepeti.Step.Sent.Body.Done" xml:space="preserve"><value>Отмечено оператором.</value></data>
+  <data name="Admin.Yemeksepeti.Step.Mapped.Title" xml:space="preserve"><value>Yemeksepeti сопоставил ресторан</value></data>
+  <data name="Admin.Yemeksepeti.Step.Mapped.Body.Open" xml:space="preserve"><value>Отметьте сопоставление, когда Yemeksepeti подтвердит.</value></data>
+  <data name="Admin.Yemeksepeti.Step.Mapped.Body.Done" xml:space="preserve"><value>Отмечено оператором.</value></data>
+  <data name="Admin.Yemeksepeti.Step.FirstOrder.Title.Pending" xml:space="preserve"><value>Первый заказ</value></data>
+  <data name="Admin.Yemeksepeti.Step.FirstOrder.Body.Pending" xml:space="preserve"><value>После сопоставления ожидается первый заказ.</value></data>
+  <data name="Admin.Yemeksepeti.Step.FirstOrder.Title.Awaiting" xml:space="preserve"><value>Ожидается первый заказ</value></data>
+  <data name="Admin.Yemeksepeti.Step.FirstOrder.Body.Awaiting" xml:space="preserve"><value>Заказов пока нет. Следите за первым: ошибка сопоставления проявится только тогда.</value></data>
+  <data name="Admin.Yemeksepeti.Step.FirstOrder.Title.Done" xml:space="preserve"><value>Первый заказ поступил</value></data>
+  <data name="Admin.Yemeksepeti.Step.FirstOrder.Body.Done" xml:space="preserve"><value>Подключение завершилось автоматически.</value></data>
+  <data name="Admin.Yemeksepeti.Step.FirstOrder.Title.Problem" xml:space="preserve"><value>Проблема с первым заказом</value></data>
+  <data name="Admin.Yemeksepeti.Problem.RestaurantNotFound" xml:space="preserve"><value>Yemeksepeti не нашёл ресторан по этой ссылке.</value></data>
+  <data name="Admin.Yemeksepeti.Problem.RestaurantNotFound.Action" xml:space="preserve"><value>Отправьте данные ещё раз, когда ресторан исправит ссылку.</value></data>
+  <data name="Admin.Yemeksepeti.Problem.FirstOrderNotRouted" xml:space="preserve"><value>Заказ пришёл с неизвестным Remote ID и не был принят.</value></data>
+  <data name="Admin.Yemeksepeti.Problem.FirstOrderNotRouted.Action" xml:space="preserve"><value>Исправьте сопоставление с Yemeksepeti и отправьте данные ещё раз.</value></data>
+  <data name="Admin.Yemeksepeti.Status.Requested" xml:space="preserve"><value>К отправке</value></data>
+  <data name="Admin.Yemeksepeti.Status.SentToProvider" xml:space="preserve"><value>Ожидает подтверждения</value></data>
+  <data name="Admin.Yemeksepeti.Status.AwaitingFirstOrder" xml:space="preserve"><value>Ожидается первый заказ</value></data>
+  <data name="Admin.Yemeksepeti.Status.Connected" xml:space="preserve"><value>Готово</value></data>
+  <data name="Admin.Yemeksepeti.Status.Problem" xml:space="preserve"><value>Ошибка</value></data>
+  <data name="Admin.Yemeksepeti.MarkSent" xml:space="preserve"><value>Отметить как отправленное</value></data>
+  <data name="Admin.Yemeksepeti.Resend" xml:space="preserve"><value>Отправить данные ещё раз</value></data>
+  <data name="Admin.Yemeksepeti.MarkMapped" xml:space="preserve"><value>Отметить как сопоставленное</value></data>
+  <data name="Admin.Yemeksepeti.ReportProblem" xml:space="preserve"><value>Сообщить о проблеме</value></data>
+  <data name="Admin.Yemeksepeti.Done.Sent" xml:space="preserve"><value>Отправка данных в Yemeksepeti записана.</value></data>
+  <data name="Admin.Yemeksepeti.Done.Mapped" xml:space="preserve"><value>Ресторан отмечен как сопоставленный; ожидается первый заказ.</value></data>
+  <data name="Admin.Yemeksepeti.Done.Problem" xml:space="preserve"><value>Проблема записана; ресторан увидит её на своей странице.</value></data>
+  <data name="Admin.Yemeksepeti.NotAllowed" xml:space="preserve"><value>Настройка тем временем изменилась; посмотрите её текущее состояние на этой странице.</value></data>
   <data name="Orders.Fulfillment.Pickup" xml:space="preserve"><value>Самовывоз</value></data>
   <data name="Orders.Fulfillment.PickupHint" xml:space="preserve"><value>Клиент заберёт заказ в ресторане</value></data>
   <data name="Orders.MarkPickedUp" xml:space="preserve"><value>Выдан клиенту</value></data>

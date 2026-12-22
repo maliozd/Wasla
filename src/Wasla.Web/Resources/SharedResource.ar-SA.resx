@@ -753,6 +753,15 @@
   <data name="Orders.Details.Address" xml:space="preserve">
     <value>العنوان</value>
   </data>
+  <data name="Orders.Details.AddressDirections" xml:space="preserve">
+    <value>إرشادات العنوان</value>
+  </data>
+  <data name="Orders.Details.CallNumber" xml:space="preserve">
+    <value>اتصال</value>
+  </data>
+  <data name="Orders.Details.CallCode" xml:space="preserve">
+    <value>الرمز</value>
+  </data>
   <data name="Orders.Details.Delivery" xml:space="preserve">
     <value>التوصيل</value>
   </data>
@@ -3556,10 +3565,10 @@
   <data name="Help.Trendyol.Step2" xml:space="preserve"><value>أدخل معرّف المتجر ومفتاح API والمفتاح السري. إذا تُرك رقم الحساب الجاري فارغًا فسيُستخدم معرّف المتجر.</value></data>
   <data name="Help.Trendyol.Step3" xml:space="preserve"><value>أبقِ الاتصال نشطًا ثم احفظه.</value></data>
   <data name="Help.Yemeksepeti.Title" xml:space="preserve"><value>ربط Yemeksepeti</value></data>
-  <data name="Help.Yemeksepeti.Intro" xml:space="preserve"><value>قبل البدء، احصل على بيانات تكامل شريك Yemeksepeti: معرّف السلسلة ومعرّف الفرع ومعرّف العميل والمفتاح السري للعميل.</value></data>
+  <data name="Help.Yemeksepeti.Intro" xml:space="preserve"><value>لربط Yemeksepeti يكفي رابط مطعمك أو رمزه على Yemeksepeti. لا حاجة إلى مفتاح API أو Remote ID أو تأكيد من الجهاز اللوحي؛ يتولى فريق Wasla إعداد الاتصال.</value></data>
   <data name="Help.Yemeksepeti.Step1" xml:space="preserve"><value>في صفحة اتصالات المنصات اضغط "{0}" في صف Yemeksepeti.</value></data>
-  <data name="Help.Yemeksepeti.Step2" xml:space="preserve"><value>في حقل معرّف المتجر أدخل معرّف Remote ID الذي أبلغ به Wasla منصة Yemeksepeti. لا يُستخدم رقم الحساب الجاري مع Yemeksepeti.</value></data>
-  <data name="Help.Yemeksepeti.Step3" xml:space="preserve"><value>أدخل معرّف العميل في حقل مفتاح API والمفتاح السري للعميل في حقل المفتاح السري، ثم احفظ.</value></data>
+  <data name="Help.Yemeksepeti.Step2" xml:space="preserve"><value>أدخل عنوان صفحة مطعمك على Yemeksepeti أو رمزه، ثم اضغط "{0}".</value></data>
+  <data name="Help.Yemeksepeti.Step3" xml:space="preserve"><value>يربط Wasla مطعمك مع Yemeksepeti. عندما يصل أول طلب لك من Yemeksepeti إلى Wasla تصبح الحالة "{0}"، ويمكنك متابعة الإعداد من صفحة اتصال Yemeksepeti.</value></data>
   <data name="Help.PlatformManage.Title" xml:space="preserve"><value>اختبار الاتصالات وإدارتها</value></data>
   <data name="Help.PlatformManage.Body" xml:space="preserve"><value>في صفحة اتصالات المنصات تعرض شارةٌ حالةَ كل اتصال. لكل منصة اتصال واحد فقط.</value></data>
   <data name="Help.PlatformManage.Check" xml:space="preserve"><value>الوقت أسفل الشارة هو وقت آخر محاولة في حالة "{0}"، ووقت آخر مزامنة ناجحة في حالتي "{1}" و"{2}". يعمل الاتصال إذا تقدّم هذا الوقت بعد تحديث الصفحة.</value></data>
@@ -6152,6 +6161,152 @@
   <data name="Orders.List.OrderContents" xml:space="preserve"><value>محتوى الطلب</value></data>
   <data name="Orders.List.MoreItems" xml:space="preserve"><value>+{0} أخرى</value></data>
   <data name="Orders.List.NoItems" xml:space="preserve"><value>لا توجد منتجات</value></data>
+  <data name="PlatformManagement.Branch.ReadFailed.NotConfiguredChainCode" xml:space="preserve"><value>تعذّرت قراءة حالة متجر Yemeksepeti: لا يوجد في الاتصال رمز السلسلة الذي قدّمته Yemeksepeti. يضيفه فريق Wasla؛ تواصل مع دعم Wasla.</value></data>
+  <data name="PlatformManagement.Branch.HintNotChangeable" xml:space="preserve"><value>لا تسمح المنصة حاليًا بتغيير هذه الحالة من Wasla. استخدم لوحة المنصة نفسها أو تواصل مع دعمها.</value></data>
+  <data name="PlatformManagement.Branch.HintCloseNeedsRead" xml:space="preserve"><value>يمكنك الإغلاق بعد قراءة أسباب الإغلاق ومدده من المنصة: اضغط تحديث الحالة.</value></data>
+  <data name="PlatformManagement.Branch.HintCloseNotOffered" xml:space="preserve"><value>لا تتيح المنصة إغلاق هذا المتجر من Wasla.</value></data>
+  <data name="PlatformManagement.Branch.CloseReasonLabel" xml:space="preserve"><value>سبب الإغلاق</value></data>
+  <data name="PlatformManagement.Branch.CloseDurationLabel" xml:space="preserve"><value>المدة</value></data>
+  <data name="PlatformManagement.Branch.ClosedReason" xml:space="preserve"><value>السبب: {0}</value></data>
+  <data name="PlatformManagement.Branch.ClosedUntil" xml:space="preserve"><value>يُعاد الفتح:</value></data>
+  <data name="PlatformManagement.Branch.CloseConfirmDetails" xml:space="preserve"><value>السبب: {0}. المدة: {1}.</value></data>
+  <data name="PlatformManagement.Branch.CloseReason.BusyKitchen" xml:space="preserve"><value>المطبخ مشغول جدًا</value></data>
+  <data name="PlatformManagement.Branch.CloseReason.NoCouriers" xml:space="preserve"><value>لا يوجد مندوبو توصيل</value></data>
+  <data name="PlatformManagement.Branch.CloseReason.MenuUpdate" xml:space="preserve"><value>يجري تحديث القائمة</value></data>
+  <data name="PlatformManagement.Branch.CloseReason.TechnicalProblem" xml:space="preserve"><value>مشكلة تقنية</value></data>
+  <data name="PlatformManagement.Branch.CloseReason.Closed" xml:space="preserve"><value>مغلق</value></data>
+  <data name="PlatformManagement.Branch.CloseReason.Other" xml:space="preserve"><value>أخرى</value></data>
+  <data name="PlatformManagement.Branch.CloseReason.Unreachable" xml:space="preserve"><value>يتعذّر الوصول</value></data>
+  <data name="PlatformManagement.Branch.CloseReason.TooManyRejectedOrders" xml:space="preserve"><value>طلبات مرفوضة كثيرة</value></data>
+  <data name="PlatformManagement.Branch.CloseReason.SpecialDay" xml:space="preserve"><value>عطلة أو يوم خاص</value></data>
+  <data name="PlatformManagement.Branch.CloseReason.Unrecognized" xml:space="preserve"><value>سبب آخر أبلغت عنه المنصة</value></data>
+  <data name="PlatformManagement.Branch.Closing.UntilReopened" xml:space="preserve"><value>حتى تعيد فتحه</value></data>
+  <data name="PlatformManagement.Branch.Closing.ForToday" xml:space="preserve"><value>حتى نهاية اليوم</value></data>
+  <data name="PlatformManagement.Branch.Closing.ForMinutes" xml:space="preserve"><value>{0} دقيقة</value></data>
+  <data name="PlatformConnections.Yemeksepeti.ConnectsByLink" xml:space="preserve"><value>يتم ربط Yemeksepeti برابط مطعمك أو رمزه على Yemeksepeti، ولا حاجة إلى مفتاح API.</value></data>
+  <data name="PlatformConnections.Status.AwaitingApproval" xml:space="preserve"><value>بانتظار الموافقة</value></data>
+  <data name="PlatformConnections.Status.AwaitingFirstOrder" xml:space="preserve"><value>بانتظار أول طلب</value></data>
+  <data name="PlatformConnections.Time.LastOrder" xml:space="preserve"><value>آخر طلب</value></data>
+  <data name="PlatformConnections.Yemeksepeti.ConnectTitle" xml:space="preserve"><value>ربط Yemeksepeti</value></data>
+  <data name="PlatformConnections.Yemeksepeti.ConnectIntro" xml:space="preserve"><value>أرنا مطعمك، وسيتولى فريق Wasla إعداد الاتصال.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.CorrectTitle" xml:space="preserve"><value>تصحيح رابط المطعم</value></data>
+  <data name="PlatformConnections.Yemeksepeti.CorrectIntro" xml:space="preserve"><value>تحقق من رابط مطعمك أو رمزه على Yemeksepeti ثم أرسله مجددًا.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.RestaurantGroup" xml:space="preserve"><value>مطعمك</value></data>
+  <data name="PlatformConnections.Yemeksepeti.ReferenceLabel" xml:space="preserve"><value>رابط المطعم أو رمزه على Yemeksepeti</value></data>
+  <data name="PlatformConnections.Yemeksepeti.ReferenceHelp" xml:space="preserve"><value>افتح صفحة مطعمك على Yemeksepeti والصق عنوانها. يمكنك أيضًا كتابة الرمز فقط (مثال: ab12).</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Submit" xml:space="preserve"><value>ربط</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Resubmit" xml:space="preserve"><value>إعادة الإرسال</value></data>
+  <data name="PlatformConnections.Yemeksepeti.WhatNext" xml:space="preserve"><value>ماذا يحدث بعد ذلك؟</value></data>
+  <data name="PlatformConnections.Yemeksepeti.PageTitle" xml:space="preserve"><value>اتصال Yemeksepeti</value></data>
+  <data name="PlatformConnections.Yemeksepeti.SetupGroup" xml:space="preserve"><value>حالة الإعداد</value></data>
+  <data name="PlatformConnections.Yemeksepeti.RequestGroup" xml:space="preserve"><value>الطلب</value></data>
+  <data name="PlatformConnections.Yemeksepeti.ConnectionGroup" xml:space="preserve"><value>الاتصال</value></data>
+  <data name="PlatformConnections.Yemeksepeti.RestaurantRow" xml:space="preserve"><value>مطعم Yemeksepeti</value></data>
+  <data name="PlatformConnections.Yemeksepeti.RequestedAtRow" xml:space="preserve"><value>وقت الطلب</value></data>
+  <data name="PlatformConnections.Yemeksepeti.NoOrderYet" xml:space="preserve"><value>لا توجد طلبات بعد</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Change" xml:space="preserve"><value>تغيير</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Fix" xml:space="preserve"><value>تصحيح الرابط</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Tag.WaslaTeam" xml:space="preserve"><value>فريق Wasla</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Tag.Yemeksepeti" xml:space="preserve"><value>Yemeksepeti</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Tag.Wasla" xml:space="preserve"><value>Wasla</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Step.Requested.Title" xml:space="preserve"><value>تم استلام الطلب</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Step.Requested.Body" xml:space="preserve"><value>وصلتنا بيانات مطعمك.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Step.Mapping.Title.Open" xml:space="preserve"><value>Yemeksepeti يُجري الإعداد</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Step.Mapping.Title.Done" xml:space="preserve"><value>أكمل Yemeksepeti الإعداد</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Step.Mapping.Body.Open" xml:space="preserve"><value>يربط Wasla مطعمك مع Yemeksepeti.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Step.Mapping.Body.Done" xml:space="preserve"><value>ربط Wasla مطعمك مع Yemeksepeti.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Step.FirstOrder.Title.Open" xml:space="preserve"><value>بانتظار أول طلب</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Step.FirstOrder.Title.Done" xml:space="preserve"><value>تم استلام أول طلب</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Step.FirstOrder.Body.Open" xml:space="preserve"><value>يكتمل الاتصال عندما يصل أول طلب لك من Yemeksepeti إلى Wasla.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Step.FirstOrder.Body.Done" xml:space="preserve"><value>وصل أول طلب لك من Yemeksepeti إلى Wasla.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Step.Connected.Title" xml:space="preserve"><value>متصل</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Step.Connected.Body" xml:space="preserve"><value>تصل طلبات Yemeksepeti إلى Wasla.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.StepState.Pending" xml:space="preserve"><value>لم يبدأ</value></data>
+  <data name="PlatformConnections.Yemeksepeti.StepState.Current" xml:space="preserve"><value>قيد التنفيذ</value></data>
+  <data name="PlatformConnections.Yemeksepeti.StepState.Done" xml:space="preserve"><value>مكتمل</value></data>
+  <data name="PlatformConnections.Yemeksepeti.StepState.Problem" xml:space="preserve"><value>توجد مشكلة</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Problem.RestaurantNotFound" xml:space="preserve"><value>لم يجد Yemeksepeti مطعمًا بهذا الرابط.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Problem.RestaurantNotFound.Action" xml:space="preserve"><value>تحقق من رابط المطعم ثم أرسله مجددًا.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Problem.FirstOrderNotRouted" xml:space="preserve"><value>تعذّر وصول طلبك الأول إلى Wasla.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Problem.FirstOrderNotRouted.Action" xml:space="preserve"><value>يصحّح فريق Wasla الربط مع Yemeksepeti، ولا يلزمك أي إجراء.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Subtitle.AwaitingApproval" xml:space="preserve"><value>الإعداد جارٍ. لا يلزمك أي إجراء.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Subtitle.AwaitingFirstOrder" xml:space="preserve"><value>أعدّ Yemeksepeti مطعمك. يكتمل الاتصال عند وصول طلبك الأول.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Subtitle.Connected" xml:space="preserve"><value>طلبات Yemeksepeti تصل إلى Wasla.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Subtitle.Problem" xml:space="preserve"><value>توقف الإعداد. لا تُستقبل طلبات من هذه المنصة بعد.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Subtitle.Paused" xml:space="preserve"><value>استقبال الطلبات متوقف؛ لا يستقبل Wasla طلبات من هذه المنصة.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Subtitle.Legacy" xml:space="preserve"><value>تم إعداد هذا الاتصال بالطريقة السابقة. سينقله فريق Wasla إلى الإعداد الجديد، ولا يلزمك أي إجراء.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Sentence.Paused" xml:space="preserve"><value>لا يستقبل Wasla طلبات من هذه المنصة.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Requested" xml:space="preserve"><value>تم استلام طلبك. يربط Wasla مطعمك مع Yemeksepeti.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Corrected" xml:space="preserve"><value>تم تحديث الرابط. سيعيد فريق Wasla إرسال البيانات إلى Yemeksepeti.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Error.Required" xml:space="preserve"><value>أدخل رابط مطعمك أو رمزه على Yemeksepeti.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Error.TooLong" xml:space="preserve"><value>هذا الرابط طويل جدًا. الصق عنوان صفحة مطعمك.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Error.NotRecognised" xml:space="preserve"><value>هذا ليس رابط مطعم أو رمزه على Yemeksepeti. مثال: yemeksepeti.com/restaurant/ab12/... أو ab12.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Error.NotCorrectable" xml:space="preserve"><value>أعدّ Yemeksepeti مطعمك بالفعل، لذلك لا يمكن تغيير الرابط من هنا.</value></data>
+  <data name="Help.PlatformManage.AwaitingApproval" xml:space="preserve"><value>{0}: تم استلام رابط Yemeksepeti الخاص بك؛ يربط Wasla مطعمك مع Yemeksepeti.</value></data>
+  <data name="Help.PlatformManage.AwaitingFirstOrder" xml:space="preserve"><value>{0}: أعدّ Yemeksepeti مطعمك؛ يكتمل الاتصال عند وصول طلبك الأول.</value></data>
+  <data name="Admin.Yemeksepeti.Title" xml:space="preserve"><value>إعدادات Yemeksepeti</value></data>
+  <data name="Admin.Yemeksepeti.Intro" xml:space="preserve"><value>اربط المطاعم مع Yemeksepeti: أرسل البيانات إلى Yemeksepeti وحدّد المطعم بعد ربطه. لا حاجة إلى إعداد على الخادم أو إعادة تشغيل.</value></data>
+  <data name="Admin.Yemeksepeti.SetupsTitle" xml:space="preserve"><value>الإعدادات</value></data>
+  <data name="Admin.Yemeksepeti.NoSetups" xml:space="preserve"><value>لا توجد طلبات إعداد Yemeksepeti بعد.</value></data>
+  <data name="Admin.Yemeksepeti.Restaurant" xml:space="preserve"><value>المطعم</value></data>
+  <data name="Admin.Yemeksepeti.RemoteId" xml:space="preserve"><value>Remote ID</value></data>
+  <data name="Admin.Yemeksepeti.VendorCode" xml:space="preserve"><value>رمز Yemeksepeti</value></data>
+  <data name="Admin.Yemeksepeti.Status" xml:space="preserve"><value>الحالة</value></data>
+  <data name="Admin.Yemeksepeti.RequestedAt" xml:space="preserve"><value>وقت الطلب</value></data>
+  <data name="Admin.Yemeksepeti.Open" xml:space="preserve"><value>فتح</value></data>
+  <data name="Admin.Yemeksepeti.UnroutedTitle" xml:space="preserve"><value>طلبات وصلت بمعرّف Remote ID غير معروف</value></data>
+  <data name="Admin.Yemeksepeti.UnroutedIntro" xml:space="preserve"><value>طلبات رُفضت لأنها لا تخص أي مطعم. تُحفظ معرّفاتها فقط، دون بيانات العملاء.</value></data>
+  <data name="Admin.Yemeksepeti.NoUnrouted" xml:space="preserve"><value>لا توجد طلبات بمعرّف Remote ID غير معروف.</value></data>
+  <data name="Admin.Yemeksepeti.OrderCode" xml:space="preserve"><value>رمز الطلب</value></data>
+  <data name="Admin.Yemeksepeti.PossibleRestaurant" xml:space="preserve"><value>المطعم صاحب هذا الرمز</value></data>
+  <data name="Admin.Yemeksepeti.LastReceived" xml:space="preserve"><value>آخر وصول</value></data>
+  <data name="Admin.Yemeksepeti.Attempts" xml:space="preserve"><value>المحاولات</value></data>
+  <data name="Admin.Yemeksepeti.Test" xml:space="preserve"><value>اختبار</value></data>
+  <data name="Admin.Yemeksepeti.DetailTitle" xml:space="preserve"><value>إعداد Yemeksepeti · {0}</value></data>
+  <data name="Admin.Yemeksepeti.Retired" xml:space="preserve"><value>أُزيل</value></data>
+  <data name="Admin.Yemeksepeti.OperatorsOnly" xml:space="preserve"><value>يراه مشغّلو Wasla فقط.</value></data>
+  <data name="Admin.Yemeksepeti.DetailsToSend" xml:space="preserve"><value>البيانات المطلوب إرسالها إلى Yemeksepeti</value></data>
+  <data name="Admin.Yemeksepeti.SentDetails" xml:space="preserve"><value>البيانات المرسلة إلى Yemeksepeti</value></data>
+  <data name="Admin.Yemeksepeti.GeneratedByWasla" xml:space="preserve"><value>أنشأه Wasla</value></data>
+  <data name="Admin.Yemeksepeti.Country" xml:space="preserve"><value>الدولة</value></data>
+  <data name="Admin.Yemeksepeti.CountryTurkey" xml:space="preserve"><value>تركيا</value></data>
+  <data name="Admin.Yemeksepeti.Flow" xml:space="preserve"><value>التدفق</value></data>
+  <data name="Admin.Yemeksepeti.RestaurantLink" xml:space="preserve"><value>الرابط الذي قدّمه المطعم</value></data>
+  <data name="Admin.Yemeksepeti.StepsTitle" xml:space="preserve"><value>الإعداد</value></data>
+  <data name="Admin.Yemeksepeti.Tag.Operator" xml:space="preserve"><value>المشغّل</value></data>
+  <data name="Admin.Yemeksepeti.Tag.Yemeksepeti" xml:space="preserve"><value>Yemeksepeti</value></data>
+  <data name="Admin.Yemeksepeti.Tag.OperatorWatches" xml:space="preserve"><value>يتابعه المشغّل</value></data>
+  <data name="Admin.Yemeksepeti.Step.Sent.Title.Open" xml:space="preserve"><value>أرسل البيانات إلى Yemeksepeti</value></data>
+  <data name="Admin.Yemeksepeti.Step.Sent.Title.Done" xml:space="preserve"><value>أُرسلت البيانات إلى Yemeksepeti</value></data>
+  <data name="Admin.Yemeksepeti.Step.Sent.Body.Open" xml:space="preserve"><value>أرسل رمز المطعم والدولة وRemote ID والتدفق إلى Yemeksepeti، ثم حدّدها كمُرسلة.</value></data>
+  <data name="Admin.Yemeksepeti.Step.Sent.Body.Done" xml:space="preserve"><value>حدّده المشغّل.</value></data>
+  <data name="Admin.Yemeksepeti.Step.Mapped.Title" xml:space="preserve"><value>ربط Yemeksepeti المطعم</value></data>
+  <data name="Admin.Yemeksepeti.Step.Mapped.Body.Open" xml:space="preserve"><value>حدّده كمربوط عند وصول تأكيد Yemeksepeti.</value></data>
+  <data name="Admin.Yemeksepeti.Step.Mapped.Body.Done" xml:space="preserve"><value>حدّده المشغّل.</value></data>
+  <data name="Admin.Yemeksepeti.Step.FirstOrder.Title.Pending" xml:space="preserve"><value>الطلب الأول</value></data>
+  <data name="Admin.Yemeksepeti.Step.FirstOrder.Body.Pending" xml:space="preserve"><value>بعد الربط يُنتظر الطلب الأول.</value></data>
+  <data name="Admin.Yemeksepeti.Step.FirstOrder.Title.Awaiting" xml:space="preserve"><value>بانتظار الطلب الأول</value></data>
+  <data name="Admin.Yemeksepeti.Step.FirstOrder.Body.Awaiting" xml:space="preserve"><value>لم يصل أي طلب بعد. تابع الطلب الأول؛ لا يظهر خطأ الربط إلا عندها.</value></data>
+  <data name="Admin.Yemeksepeti.Step.FirstOrder.Title.Done" xml:space="preserve"><value>وصل الطلب الأول</value></data>
+  <data name="Admin.Yemeksepeti.Step.FirstOrder.Body.Done" xml:space="preserve"><value>اكتمل الاتصال تلقائيًا.</value></data>
+  <data name="Admin.Yemeksepeti.Step.FirstOrder.Title.Problem" xml:space="preserve"><value>مشكلة في الطلب الأول</value></data>
+  <data name="Admin.Yemeksepeti.Problem.RestaurantNotFound" xml:space="preserve"><value>لم يجد Yemeksepeti مطعمًا بهذا الرابط.</value></data>
+  <data name="Admin.Yemeksepeti.Problem.RestaurantNotFound.Action" xml:space="preserve"><value>أعد إرسال البيانات بعد أن يصحّح المطعم رابطه.</value></data>
+  <data name="Admin.Yemeksepeti.Problem.FirstOrderNotRouted" xml:space="preserve"><value>وصل الطلب بمعرّف Remote ID غير معروف وتعذّر استلامه.</value></data>
+  <data name="Admin.Yemeksepeti.Problem.FirstOrderNotRouted.Action" xml:space="preserve"><value>صحّح الربط مع Yemeksepeti وأعد إرسال البيانات.</value></data>
+  <data name="Admin.Yemeksepeti.Status.Requested" xml:space="preserve"><value>بانتظار الإرسال</value></data>
+  <data name="Admin.Yemeksepeti.Status.SentToProvider" xml:space="preserve"><value>بانتظار الموافقة</value></data>
+  <data name="Admin.Yemeksepeti.Status.AwaitingFirstOrder" xml:space="preserve"><value>بانتظار أول طلب</value></data>
+  <data name="Admin.Yemeksepeti.Status.Connected" xml:space="preserve"><value>جاهز</value></data>
+  <data name="Admin.Yemeksepeti.Status.Problem" xml:space="preserve"><value>خطأ</value></data>
+  <data name="Admin.Yemeksepeti.MarkSent" xml:space="preserve"><value>تحديد كمُرسل</value></data>
+  <data name="Admin.Yemeksepeti.Resend" xml:space="preserve"><value>إعادة إرسال البيانات</value></data>
+  <data name="Admin.Yemeksepeti.MarkMapped" xml:space="preserve"><value>تحديد كمربوط</value></data>
+  <data name="Admin.Yemeksepeti.ReportProblem" xml:space="preserve"><value>الإبلاغ عن مشكلة</value></data>
+  <data name="Admin.Yemeksepeti.Done.Sent" xml:space="preserve"><value>تم تسجيل إرسال البيانات إلى Yemeksepeti.</value></data>
+  <data name="Admin.Yemeksepeti.Done.Mapped" xml:space="preserve"><value>تم تحديد المطعم كمربوط؛ بانتظار الطلب الأول.</value></data>
+  <data name="Admin.Yemeksepeti.Done.Problem" xml:space="preserve"><value>تم تسجيل المشكلة، وتظهر للمطعم في صفحته أيضًا.</value></data>
+  <data name="Admin.Yemeksepeti.NotAllowed" xml:space="preserve"><value>تغيّر الإعداد في هذه الأثناء؛ راجع حالته الحالية في هذه الصفحة.</value></data>
   <data name="Orders.Fulfillment.Pickup" xml:space="preserve"><value>استلام من المطعم</value></data>
   <data name="Orders.Fulfillment.PickupHint" xml:space="preserve"><value>يستلم العميل الطلب من المطعم</value></data>
   <data name="Orders.MarkPickedUp" xml:space="preserve"><value>استلمه العميل</value></data>

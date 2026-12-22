@@ -11,6 +11,7 @@ using Wasla.Web.GuidedSetup;
 using Wasla.Web.Models.PlatformConnections;
 using Wasla.Web.Routing;
 using Wasla.Web.Security;
+using Wasla.Web.Ui;
 using Microsoft.Extensions.Localization;
 using Wasla.Domain.Enums;
 
@@ -26,19 +27,22 @@ public sealed class PlatformConnectionsController : BaseController
     private readonly IValidator<CreatePlatformConnectionCommand> _createValidator;
     private readonly IStringLocalizer<Wasla.Web.SharedResource> _localizer;
     private readonly IGuidedSetupCoordinator _guidedSetup;
+    private readonly IYemeksepetiConnectionService _yemeksepeti;
 
     public PlatformConnectionsController(
         ICurrentTenantService currentTenant,
         IPlatformConnectionService connections,
         IValidator<CreatePlatformConnectionCommand> createValidator,
         IStringLocalizer<Wasla.Web.SharedResource> localizer,
-        IGuidedSetupCoordinator guidedSetup)
+        IGuidedSetupCoordinator guidedSetup,
+        IYemeksepetiConnectionService yemeksepeti)
     {
         _currentTenant = currentTenant;
         _connections = connections;
         _createValidator = createValidator;
         _localizer = localizer;
         _guidedSetup = guidedSetup;
+        _yemeksepeti = yemeksepeti;
     }
 
     [HttpGet("")]
@@ -48,14 +52,20 @@ public sealed class PlatformConnectionsController : BaseController
         if (tenant is null) return NotFound();
 
         var list = await _connections.GetListAsync(tenant.Id, ct);
+        // A Yemeksepeti connection's state is its setup's (WAS-328): read only when the tenant has one.
+        var yemeksepeti = list.Any(c => c.Platform == FoodPlatform.Yemeksepeti) ? await _yemeksepeti.GetAsync(tenant.Id, ct) : null;
         // The state, the time under it and the platforms still to connect are derived in Application (WAS-321).
-        var overview = PlatformConnectionListRules.Build(list, DateTime.UtcNow);
+        var overview = PlatformConnectionListRules.Build(list, DateTime.UtcNow, yemeksepeti);
         var rows = overview.Connected.Select(x => new PlatformConnectionListViewModel.Row
         {
             Id = x.Connection.Id,
             Platform = x.Connection.Platform,
-            StoreId = x.Connection.StoreId,
+            // The Remote ID Wasla generated is not the restaurant's to see.
+            StoreId = x.Connection.Platform == FoodPlatform.Yemeksepeti ? string.Empty : x.Connection.StoreId,
             State = x.State,
+            YemeksepetiProblem = x.Connection.Platform == FoodPlatform.Yemeksepeti && x.State == PlatformConnectionListState.Error
+                ? yemeksepeti?.Setup?.Problem
+                : null,
             TimeKind = x.TimeKind,
             Time = x.TimeUtc is { } utc ? PlatformBranchCardPresenter.Time(utc) : null
         }).ToList();
@@ -79,6 +89,10 @@ public sealed class PlatformConnectionsController : BaseController
 
         var c = await _connections.GetByIdAsync(tenant.Id, id, ct);
         if (c is null) return NotFound();
+
+        // Yemeksepeti has its own page: its setup, never a store id or credential field (WAS-328).
+        if (c.Platform == FoodPlatform.Yemeksepeti)
+            return Redirect(PlatformConnectionListPresentation.YemeksepetiPageUrl);
 
         var vm = new EditPlatformConnectionViewModel
         {
@@ -159,6 +173,10 @@ public sealed class PlatformConnectionsController : BaseController
     [HttpGet("create")]
     public async Task<IActionResult> Create([FromQuery] FoodPlatform? platform, CancellationToken ct)
     {
+        // Yemeksepeti connects by the restaurant's link or code on its own page (WAS-328).
+        if (platform == FoodPlatform.Yemeksepeti)
+            return Redirect(PlatformConnectionListPresentation.YemeksepetiPageUrl);
+
         var model = new CreatePlatformConnectionViewModel();
         await PopulateConfiguredPlatformsAsync(model, ct);
         if (platform is { } chosen && Enum.IsDefined(chosen) && !model.ConfiguredPlatforms.Contains(chosen))
@@ -198,6 +216,11 @@ public sealed class PlatformConnectionsController : BaseController
             if (string.Equals(result.ErrorCode, "Duplicate", StringComparison.OrdinalIgnoreCase))
             {
                 ModelState.AddModelError(nameof(CreatePlatformConnectionViewModel.Platform), _localizer["PlatformConnections.DuplicateError"].Value);
+            }
+            else if (string.Equals(result.ErrorCode, "Validation", StringComparison.Ordinal) && result.ErrorMessage is not null)
+            {
+                // A resource key from the service (WAS-328: Yemeksepeti connects by its link or code, not by this form).
+                ModelState.AddModelError(nameof(CreatePlatformConnectionViewModel.Platform), _localizer[result.ErrorMessage].Value);
             }
             else
             {

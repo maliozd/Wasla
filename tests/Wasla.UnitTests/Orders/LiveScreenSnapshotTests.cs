@@ -246,6 +246,41 @@ public sealed class LiveScreenSnapshotTests : IDisposable
         Assert.False(orders[courier].GetProperty("restaurantCompletesPickup").GetBoolean());
     }
 
+    /// <summary>
+    /// WAS-330: the List card shows the address directions under the address, so the snapshot carries them; like the
+    /// phone, the call code stays off the Live Screen snapshot. The order detail reads both.
+    /// </summary>
+    [Fact]
+    public async Task Snapshot_CarriesTheDirections_NotTheCallCode_AndTheDetailReadsBoth()
+    {
+        var withDirections = await SeedAsync(
+            _tenantId, OrderStatus.New, NowUtc.AddMinutes(-3), code: "TY-D", phone: "0212 365 34 03",
+            address: "Kontrat Sokak 1", directions: "  Arka kapı, 3. kat ", callCode: "673985557");
+        var without = await SeedAsync(_tenantId, OrderStatus.New, NowUtc.AddMinutes(-4), code: "TY-N");
+
+        var snapshot = await ReadAsync(_tenantId);
+        Assert.Equal("Arka kapı, 3. kat", snapshot.Orders.Single(o => o.Id == withDirections).CustomerAddressDirections);
+        Assert.Null(snapshot.Orders.Single(o => o.Id == without).CustomerAddressDirections);
+
+        var json = JsonSerializer.Serialize(snapshot, new JsonSerializerOptions(JsonSerializerDefaults.Web));
+        using var document = JsonDocument.Parse(json);
+        var order = document.RootElement.GetProperty("orders").EnumerateArray()
+            .Single(o => o.GetProperty("displayNumber").GetString() == "TY-D");
+        Assert.Equal("Arka kapı, 3. kat", order.GetProperty("customerAddressDirections").GetString());
+        Assert.False(order.TryGetProperty("customerCallCode", out _));
+        Assert.DoesNotContain("673985557", json, StringComparison.Ordinal);
+
+        var reader = new OrderReadService(_databases, _clock, NullLogger<OrderReadService>.Instance);
+        var detail = await reader.GetByIdAsync(_tenantId, withDirections, CancellationToken.None);
+        Assert.NotNull(detail);
+        Assert.Equal("Arka kapı, 3. kat", detail.CustomerAddressDirections);
+        Assert.Equal("673985557", detail.CustomerCallCode);
+        Assert.Equal("0212 365 34 03", detail.CustomerPhone);
+        var plain = await reader.GetByIdAsync(_tenantId, without, CancellationToken.None);
+        Assert.Null(plain!.CustomerAddressDirections);
+        Assert.Null(plain.CustomerCallCode);
+    }
+
     [Fact]
     public async Task DayCounts_UseTurkeyLocalReceivedAtAndStayOutOfTheActiveList()
     {
@@ -342,6 +377,8 @@ public sealed class LiveScreenSnapshotTests : IDisposable
         string rawPayload = "{}",
         string? customerNote = null,
         IReadOnlyList<ItemSeed>? items = null,
+        string? directions = null,
+        string? callCode = null,
         OrderFulfillmentMode? fulfillmentMode = null,
         FoodPlatform platform = FoodPlatform.TrendyolYemek)
     {
@@ -361,6 +398,8 @@ public sealed class LiveScreenSnapshotTests : IDisposable
             CustomerPhone = phone,
             CustomerAddress = address,
             CustomerNote = customerNote,
+            CustomerAddressDirections = directions,
+            CustomerCallCode = callCode,
             TotalAmount = 100m,
             PaymentMethod = PaymentMethod.CreditCard,
             PaymentStatus = PaymentStatus.Paid,

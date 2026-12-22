@@ -126,12 +126,55 @@ internal static class YemeksepetiDispatchMapper
                 Bound(note, 2000))
             {
                 ProviderStoreId = remoteId,
+                CustomerAddressDirections = Bound(Directions(root), 500),
                 FulfillmentMode = YemeksepetiOrderType.FulfillmentMode(root),
                 // WAS-320: the pickup object (pluginOrder.yaml "Pickup"): an optional code, empty by default, and the time
                 // the order should be ready for the customer (null: as soon as possible).
                 PickupCode = pickup.ValueKind == JsonValueKind.Object && Bound(Text(pickup, "pickupCode"), 64) is { Length: > 0 } pickupCode ? pickupCode : null,
                 PickupAtUtc = pickup.ValueKind == JsonValueKind.Object ? Time(pickup, "pickupTime") : null
             };
+        }
+    }
+
+    /// <summary>
+    /// <c>delivery.address.deliveryInstructions</c>, the directions to a vendor-delivery order's address (WAS-330). Kept
+    /// apart from the address text; an order without a delivery address has none.
+    /// </summary>
+    private static string? Directions(JsonElement root)
+    {
+        if (!root.TryGetProperty("delivery", out var delivery) || delivery.ValueKind != JsonValueKind.Object
+            || !delivery.TryGetProperty("address", out var address) || address.ValueKind != JsonValueKind.Object)
+        {
+            return null;
+        }
+
+        var text = Text(address, "deliveryInstructions");
+        return string.IsNullOrWhiteSpace(text) ? null : text.Trim();
+    }
+
+    /// <summary>
+    /// The identifiers of a dispatched order that operators may see for an unknown Remote ID (WAS-328): the middleware's
+    /// order id, the order code, the Yemeksepeti restaurant code and the test flag. Never the customer, the address or the
+    /// items. A body that is not a JSON object gives no identifier.
+    /// </summary>
+    public static YemeksepetiOrderIdentifiers ReadIdentifiers(byte[] body)
+    {
+        try
+        {
+            using var document = JsonDocument.Parse(body);
+            var root = document.RootElement;
+            if (root.ValueKind != JsonValueKind.Object)
+                return new YemeksepetiOrderIdentifiers(null, null, null, false);
+
+            var vendorCode = root.TryGetProperty("platformRestaurant", out var restaurant) && restaurant.ValueKind == JsonValueKind.Object
+                ? Text(restaurant, "id")
+                : null;
+            var isTest = root.TryGetProperty("test", out var test) && test.ValueKind == JsonValueKind.True;
+            return new YemeksepetiOrderIdentifiers(Text(root, "token"), Text(root, "code") ?? Text(root, "shortCode"), vendorCode, isTest);
+        }
+        catch (JsonException)
+        {
+            return new YemeksepetiOrderIdentifiers(null, null, null, false);
         }
     }
 
@@ -163,7 +206,8 @@ internal static class YemeksepetiDispatchMapper
             Text(address, "city"),
             Text(address, "postcode")
         }.Where(s => !string.IsNullOrWhiteSpace(s)));
-        var parts = new[] { street, unit, area, Text(address, "deliveryInstructions") }.Where(s => !string.IsNullOrWhiteSpace(s));
+        // The delivery instructions are the address directions, stored on their own (Directions), not in this text.
+        var parts = new[] { street, unit, area }.Where(s => !string.IsNullOrWhiteSpace(s));
         var text = string.Join(" / ", parts);
         return text.Length == 0 ? null : text;
     }

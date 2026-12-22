@@ -4623,6 +4623,30 @@ body.wasla-orders-live-display.wasla-orders-view-table .wasla-orders-table-host 
   text-decoration: none;
 }
 
+/* WAS-330: the address directions under the address, and Trendyol GO's "Call: … · Code: …" phone line. */
+.wasla-order-directions {
+  margin: 0;
+  font-size: 0.85rem;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.wasla-order-directions__label,
+.wasla-order-call__label {
+  color: var(--wasla-muted, #6c757d);
+  font-weight: 500;
+}
+
+.wasla-order-call__separator {
+  margin-inline: 0.25rem;
+  color: var(--wasla-muted, #6c757d);
+}
+
+.wasla-order-call__code {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
 .wasla-order-details-phone:hover {
   text-decoration: underline;
 }
@@ -6462,6 +6486,21 @@ body.wasla-orders-live-display .wasla-live-board .btn.wasla-live-screen-card__de
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
     overflow: hidden;
+}
+.wasla-live-list-row__customer-directions {
+    margin: 0;
+    max-width: 100%;
+    font-size: .75rem;
+    line-height: 1.3;
+    color: var(--wasla-muted, #6c757d);
+    overflow-wrap: anywhere;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+}
+.wasla-live-list-row__customer-directions-label {
+    font-weight: 600;
 }
 .wasla-live-list-row__order-note {
     min-width: 0;

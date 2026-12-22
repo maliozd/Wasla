@@ -206,6 +206,8 @@ public sealed class OrderReadService : IOrderReadService
             CustomerName = order.CustomerName,
             CustomerPhone = order.CustomerPhone,
             CustomerAddress = order.CustomerAddress,
+            CustomerAddressDirections = TrimmedOrNull(order.CustomerAddressDirections),
+            CustomerCallCode = TrimmedOrNull(order.CustomerCallCode),
             CustomerNote = string.IsNullOrWhiteSpace(order.CustomerNote) ? null : order.CustomerNote.Trim(),
             TotalAmount = order.TotalAmount,
             DeliveryFee = order.DeliveryFee,
@@ -238,6 +240,9 @@ public sealed class OrderReadService : IOrderReadService
         };
     }
 
+    private static string? TrimmedOrNull(string? value) =>
+        string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+
     public async Task<LiveScreenSnapshotResult> GetLiveScreenSnapshotAsync(Guid tenantId, CancellationToken ct)
     {
         var serverTimeUtc = _timeProvider.GetUtcNow().UtcDateTime;
@@ -269,6 +274,7 @@ public sealed class OrderReadService : IOrderReadService
                 o.DeliveredAt,
                 o.CustomerName,
                 o.CustomerAddress,
+                o.CustomerAddressDirections,
                 o.CustomerNote,
                 o.TotalAmount,
                 o.ChangeVersion,
@@ -304,6 +310,7 @@ public sealed class OrderReadService : IOrderReadService
             ChangeVersion = o.ChangeVersion,
             PlacedAtUtc = o.CreatedAtPlatform is null ? null : SpecifyUtc(o.CreatedAtPlatform.Value),
             AutoApproveUnconfirmed = o.AutoApproveUnconfirmed,
+            CustomerAddressDirections = TrimmedOrNull(o.CustomerAddressDirections),
             FulfillmentMode = o.FulfillmentMode,
             RestaurantCompletesPickup = OrderDeliveryPolicy.RestaurantCompletesFrom(o.Platform, o.FulfillmentMode) == OrderStatus.ReadyForPickup
         }).ToList();

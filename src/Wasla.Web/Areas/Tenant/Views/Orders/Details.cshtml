@@ -14,7 +14,6 @@
     // WAS-125: the order time is the provider's creation time; without one the import time stands in under its own label.
     var orderTimeLabel = OrderUiHelper.FormatReceivedAtUtc(Model.OrderedAtUtc, tz, turkeyToday);
     var orderTimeCaption = Model.OrderedAtIsFromPlatform ? L["Orders.OrderTime"] : L["Orders.Details.Received"];
-    var phoneTel = OrderUiHelper.PhoneTelHref(Model.CustomerPhone);
 }
 
 <div class="wasla-order-details">
@@ -90,14 +89,7 @@
                         <div class="wasla-order-details-dl__row">
                             <dt>@L["Orders.Details.Phone"]</dt>
                             <dd>
-                                @if (phoneTel is not null)
-                                {
-                                    <a href="@phoneTel" class="wasla-order-details-phone">@Model.CustomerPhone</a>
-                                }
-                                else
-                                {
-                                    @OrderUiHelper.DisplayOrDash(Model.CustomerPhone)
-                                }
+                                <partial name="_OrderCustomerPhone" model="Model" view-data="@(new ViewDataDictionary(ViewData) { ["PhoneLinkClass"] = "wasla-order-details-phone" })" />
                             </dd>
                         </div>
                     </dl>
@@ -111,6 +103,7 @@
                         <div class="wasla-order-details-dl__row">
                             <dt>@L["Orders.Details.Address"]</dt>
                             <dd class="wasla-order-details-address">@OrderUiHelper.DisplayOrDash(Model.CustomerAddress)</dd>
+                            <partial name="_OrderAddressDirections" model="Model" />
                         </div>
                     </dl>
                 </div>

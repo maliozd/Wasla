@@ -22,7 +22,9 @@ namespace Wasla.Integrations.Platform.Yemeksepeti;
 /// returns no orders and makes no request. Accept and reject are status updates sent to the callback address the
 /// middleware put into each order, authenticated with a bearer token from the middleware login. The connection's two
 /// credentials are the plugin username and password. A pickup or vendor-delivery order's handover is reported with
-/// <c>order_picked_up</c> (WAS-320); marking an order ready and shipped are not implemented.
+/// <c>order_picked_up</c> (WAS-320). Marking an order ready tells a Delivery Hero rider the food is prepared
+/// (<c>preparation-completed</c>, WAS-338) and sends nothing for any other order. Marking an order shipped is not
+/// implemented.
 /// </summary>
 public sealed class YemeksepetiFoodPlatformClient : IFoodPlatformClient
 {
@@ -132,8 +134,38 @@ public sealed class YemeksepetiFoodPlatformClient : IFoodPlatformClient
         await SendStatusAsync(connection, url, new StatusUpdate { Status = "order_rejected", Reason = code }, "RejectOrder", ct);
     }
 
+    /// <summary>Not usable for this provider: marking ready needs the order's type and callback address, which only the stored order holds.</summary>
     public Task MarkInvoicedAsync(ProviderConnectionContext connection, string externalOrderId, CancellationToken ct)
-        => throw new NotSupportedException("Yemeksepeti preparation-completed is not implemented (WAS-284).");
+        => throw new NotSupportedException("Yemeksepeti orders are marked ready with their stored order (order type and callback address).");
+
+    /// <summary>
+    /// Marks the order ready (WAS-338). The middleware's "Mark an order as prepared" "should only be used when the order is
+    /// delivered by Delivery Hero riders", so only an Own Delivery Order gets <c>POST</c> without a body to its
+    /// <c>callbackUrls.orderPreparedUrl</c>, and none when the order carries no such address ("you should skip this event").
+    /// A pickup and a vendor-delivery order send nothing: no rider is waiting. An order whose type the stored payload does
+    /// not show fails before any request or credential.
+    /// </summary>
+    public async Task MarkInvoicedAsync(ProviderConnectionContext connection, ProviderOrderReference order, CancellationToken ct)
+    {
+        var stored = StoredOrder.Parse(order);
+        switch (stored.FulfillmentMode)
+        {
+            case ProviderFulfillmentMode.CustomerPickup or ProviderFulfillmentMode.RestaurantCourier:
+                return;
+            case ProviderFulfillmentMode.PlatformCourier when string.IsNullOrWhiteSpace(stored.PreparedUrl):
+                _logger.LogInformation(
+                    "Yemeksepeti order has no prepared callback; preparation-completed is skipped. ConnectionId={ConnectionId}",
+                    connection.ConnectionId);
+                return;
+            case ProviderFulfillmentMode.PlatformCourier:
+                var url = CallbackAddress(stored.PreparedUrl, "orderPreparedUrl", order);
+                await SendStatusAsync(connection, url, body: null, "PreparationCompleted", ct);
+                return;
+            default:
+                throw new InvalidOperationException(
+                    $"The stored Yemeksepeti order {order.ExternalOrderId} shows no order type; it is not marked ready on the middleware.");
+        }
+    }
 
     public Task MarkShippedAsync(ProviderConnectionContext connection, string externalOrderId, CancellationToken ct)
         => throw new NotSupportedException("Yemeksepeti MarkShipped is not implemented.");
@@ -193,24 +225,20 @@ public sealed class YemeksepetiFoodPlatformClient : IFoodPlatformClient
         return url;
     }
 
+    /// <summary>
+    /// Sends one authenticated <c>POST</c> to <paramref name="url"/>: an order status update with <paramref name="body"/>,
+    /// or, without one, a call whose contract has no request body (preparation-completed).
+    /// </summary>
     private async Task SendStatusAsync(
-        ProviderConnectionContext connection, Uri url, StatusUpdate body, string operation, CancellationToken ct)
+        ProviderConnectionContext connection, Uri url, StatusUpdate? body, string operation, CancellationToken ct)
     {
-        var credentials = await connection.Credentials.GetCredentialsAsync(ct);
-        var username = credentials.ApiKey;
-        var password = credentials.ApiSecret;
-        if (string.IsNullOrWhiteSpace(username) || string.IsNullOrWhiteSpace(password))
-            throw new InvalidOperationException(
-                $"Yemeksepeti plugin credentials (username/password) are missing for PlatformConnection {connection.ConnectionId}.");
-
-        var cacheKey = TokenCacheKey(connection.ConnectionId, username, password);
-        var token = await GetOrRefreshTokenAsync(connection.ConnectionId, cacheKey, username, password, ct);
+        var access = await AuthorizeAsync(connection, ct);
 
         using var request = new HttpRequestMessage(HttpMethod.Post, url)
         {
-            Content = JsonContent.Create(body, options: JsonOptions)
+            Content = body is null ? null : JsonContent.Create(body, options: JsonOptions)
         };
-        request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", token.AccessToken);
+        request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", access.Token.AccessToken);
 
         var sw = Stopwatch.StartNew();
         using var response = await _httpClient.SendAsync(request, ct);
@@ -221,7 +249,7 @@ public sealed class YemeksepetiFoodPlatformClient : IFoodPlatformClient
         if (response.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
         {
             // A rejected token is not reused: the next action asks for a new one.
-            EvictToken(cacheKey, token);
+            Discard(access);
         }
 
         _logger.LogWarning(
@@ -235,6 +263,29 @@ public sealed class YemeksepetiFoodPlatformClient : IFoodPlatformClient
     }
 
     // ── Token handling ────────────────────────────────────────────────────────
+
+    /// <summary>
+    /// The connection's middleware bearer token, from its credentials and the token cache. Order status updates and the
+    /// store calls (<see cref="YemeksepetiStoreClient"/>, WAS-334) both authorize here, so every change to where the
+    /// plugin credentials come from applies to both. Throws <see cref="InvalidOperationException"/> before any request
+    /// when the credentials are missing, and <see cref="ProviderRequestException"/> when the login is refused.
+    /// </summary>
+    internal async Task<MiddlewareAccess> AuthorizeAsync(ProviderConnectionContext connection, CancellationToken ct)
+    {
+        var credentials = await connection.Credentials.GetCredentialsAsync(ct);
+        var username = credentials.ApiKey;
+        var password = credentials.ApiSecret;
+        if (string.IsNullOrWhiteSpace(username) || string.IsNullOrWhiteSpace(password))
+            throw new InvalidOperationException(
+                $"Yemeksepeti plugin credentials (username/password) are missing for PlatformConnection {connection.ConnectionId}.");
+
+        var cacheKey = TokenCacheKey(connection.ConnectionId, username, password);
+        var token = await GetOrRefreshTokenAsync(connection.ConnectionId, cacheKey, username, password, ct);
+        return new MiddlewareAccess(cacheKey, token);
+    }
+
+    /// <summary>Drops a token the middleware refused (401 or 403), so the next request logs in again.</summary>
+    internal void Discard(MiddlewareAccess access) => EvictToken(access.CacheKey, access.Token);
 
     /// <summary>
     /// Isolation key of a cached token: HMAC-SHA256 over the platform connection id, the login endpoint, the username
@@ -433,6 +484,7 @@ public sealed class YemeksepetiFoodPlatformClient : IFoodPlatformClient
         string? AcceptedUrl,
         string? RejectedUrl,
         string? PickedUpUrl,
+        string? PreparedUrl,
         DateTimeOffset? StatedTime,
         ProviderFulfillmentMode? FulfillmentMode)
     {
@@ -448,19 +500,20 @@ public sealed class YemeksepetiFoodPlatformClient : IFoodPlatformClient
                 if (Text(root, "token") is { } token && !string.Equals(token, order.ExternalOrderId, StringComparison.Ordinal))
                     throw Unusable(order);
 
-                string? accepted = null, rejected = null, pickedUp = null;
+                string? accepted = null, rejected = null, pickedUp = null, prepared = null;
                 if (root.TryGetProperty("callbackUrls", out var callbacks) && callbacks.ValueKind == JsonValueKind.Object)
                 {
                     accepted = Text(callbacks, "orderAcceptedUrl");
                     rejected = Text(callbacks, "orderRejectedUrl");
                     pickedUp = Text(callbacks, "orderPickedUpUrl");
+                    prepared = Text(callbacks, "orderPreparedUrl");
                 }
 
                 var pickup = string.Equals(Text(root, "expeditionType"), "pickup", StringComparison.OrdinalIgnoreCase);
                 var stated = pickup
                     ? Nested(root, "pickup", "pickupTime")
                     : Nested(root, "delivery", "expectedDeliveryTime");
-                return new StoredOrder(accepted, rejected, pickedUp, ParseTime(stated), YemeksepetiOrderType.FulfillmentMode(root));
+                return new StoredOrder(accepted, rejected, pickedUp, prepared, ParseTime(stated), YemeksepetiOrderType.FulfillmentMode(root));
             }
             catch (JsonException)
             {
@@ -483,7 +536,13 @@ public sealed class YemeksepetiFoodPlatformClient : IFoodPlatformClient
 
     // ── Token cache entry ─────────────────────────────────────────────────────
 
-    private sealed record CachedToken(string AccessToken, DateTimeOffset ExpiresAt);
+    internal sealed record CachedToken(string AccessToken, DateTimeOffset ExpiresAt);
+
+    /// <summary>A token and the cache entry it came from; it names no credential.</summary>
+    internal readonly record struct MiddlewareAccess(string CacheKey, CachedToken Token)
+    {
+        public override string ToString() => "MiddlewareAccess { [redacted] }";
+    }
 
     private sealed class TokenSlot
     {

@@ -30,7 +30,8 @@
             <div class="wasla-account-field">
                 <label class="wasla-account-field__label" asp-for="Platform"></label>
                 <select class="form-select wasla-account-input" asp-for="Platform" id="platformSelect">
-                    @foreach (var p in PlatformConnectionListRules.DisplayOrder)
+                    @* Yemeksepeti connects by its link or code on its own page (WAS-328), never with this form. *@
+                    @foreach (var p in PlatformConnectionListRules.DisplayOrder.Where(p => p != FoodPlatform.Yemeksepeti))
                     {
                         var name = L[PlatformConnectionListPresentation.NameKey(p)].Value;
                         if (Model.ConfiguredPlatforms.Contains(p))
@@ -44,6 +45,10 @@
                     }
                 </select>
                 <span class="text-danger" asp-validation-for="Platform"></span>
+                <div class="form-text" data-pc-yemeksepeti-hint>
+                    @L["PlatformConnections.Yemeksepeti.ConnectsByLink"]
+                    <a href="@PlatformConnectionListPresentation.YemeksepetiPageUrl">@L["PlatformConnections.Yemeksepeti.ConnectTitle"]</a>
+                </div>
             </div>
 
             <div class="wasla-account-field">

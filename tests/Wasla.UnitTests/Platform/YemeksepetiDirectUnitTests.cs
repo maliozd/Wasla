@@ -79,7 +79,10 @@ public sealed class YemeksepetiDirectUnitTests
         Assert.Equal("Ayşe Yılmaz", order.CustomerName);
         Assert.Equal("+905551112233", order.CustomerPhone);
         Assert.Equal("Kapıda arayın", order.CustomerNote);
-        Assert.Equal("Cumhuriyet Cd. 5 / B, 2, 4 / Merkez, Akyazı / Siteye girişte sağ", order.CustomerAddress);
+        // WAS-330: deliveryInstructions are the address directions, kept apart from the address text.
+        Assert.Equal("Cumhuriyet Cd. 5 / B, 2, 4 / Merkez, Akyazı", order.CustomerAddress);
+        Assert.Equal("Siteye girişte sağ", order.CustomerAddressDirections);
+        Assert.Null(order.CustomerCallCode);
         Assert.Equal(120m, order.Subtotal);
         Assert.Equal(12.5m, order.DeliveryFee);
         Assert.Equal(132.5m, order.Total);
@@ -104,6 +107,39 @@ public sealed class YemeksepetiDirectUnitTests
 
         Assert.Equal(string.Empty, pickup!.CustomerAddress);
         Assert.Equal(string.Empty, ownDelivery!.CustomerAddress);
+        Assert.Null(pickup.CustomerAddressDirections);
+        Assert.Null(ownDelivery.CustomerAddressDirections);
+    }
+
+    /// <summary>
+    /// WAS-330: blank delivery instructions are no directions, a value that is not a string is ignored, and a long one is
+    /// cut to the column's 500 characters, so it never fails the save.
+    /// </summary>
+    [Theory]
+    [InlineData("\"   \"", null)]
+    [InlineData("null", null)]
+    [InlineData("42", null)]
+    [InlineData("\"  Zil bozuk, arayın  \"", "Zil bozuk, arayın")]
+    public void Mapper_DeliveryInstructions_AreTheDirections(string instructions, string? expected)
+    {
+        var json = DispatchBody("tok-d", expedition: "delivery", withAddress: true)
+            .Replace("\"deliveryInstructions\":\"Siteye girişte sağ\"", "\"deliveryInstructions\":" + instructions, StringComparison.Ordinal);
+
+        var order = YemeksepetiDispatchMapper.TryMap("r", json, out _);
+
+        Assert.Equal(expected, order!.CustomerAddressDirections);
+        Assert.Equal("Cumhuriyet Cd. 5 / B, 2, 4 / Merkez, Akyazı", order.CustomerAddress);
+    }
+
+    [Fact]
+    public void Mapper_LongDeliveryInstructions_AreCutToTheColumn()
+    {
+        var json = DispatchBody("tok-l", expedition: "delivery", withAddress: true)
+            .Replace("Siteye girişte sağ", new string('y', 700), StringComparison.Ordinal);
+
+        var order = YemeksepetiDispatchMapper.TryMap("r", json, out _);
+
+        Assert.Equal(new string('y', 500), order!.CustomerAddressDirections);
     }
 
     /// <summary>
@@ -165,7 +201,7 @@ public sealed class YemeksepetiDirectUnitTests
     // ── Receiver settings ──────────────────────────────────────────────────────
 
     [Fact]
-    public void Options_Off_NeedNothing_On_NeedASecretAndUniqueRoutedVendors()
+    public void Options_Off_NeedNothing_On_NeedASecret_AndNoRestaurantList()
     {
         Assert.Empty(new YemeksepetiDirectOptions().Validate());
 
@@ -173,22 +209,14 @@ public sealed class YemeksepetiDirectUnitTests
         {
             Enabled = true,
             PluginSecret = "short",
-            MaxBodyBytes = 2 * 1024 * 1024,
-            Vendors =
-            [
-                new YemeksepetiDirectVendor { RemoteId = "wasla-test-hb-54", TenantId = Guid.NewGuid() },
-                new YemeksepetiDirectVendor { RemoteId = "wasla-test-hb-54", TenantId = Guid.NewGuid() },
-                new YemeksepetiDirectVendor { RemoteId = " padded ", TenantId = Guid.Empty }
-            ]
+            MaxBodyBytes = 2 * 1024 * 1024
         }.Validate();
 
         Assert.Contains(failures, f => f.Contains("PluginSecret", StringComparison.Ordinal));
         Assert.Contains(failures, f => f.Contains("MaxBodyBytes", StringComparison.Ordinal));
-        Assert.Contains(failures, f => f.Contains("Vendors:1:RemoteId is listed twice", StringComparison.Ordinal));
-        Assert.Contains(failures, f => f.Contains("Vendors:2:RemoteId", StringComparison.Ordinal));
-        Assert.Contains(failures, f => f.Contains("Vendors:2:TenantId", StringComparison.Ordinal));
         Assert.DoesNotContain(failures, f => f.Contains("short", StringComparison.Ordinal));
-        Assert.NotEmpty(new YemeksepetiDirectOptions { Enabled = true, PluginSecret = Secret }.Validate());
+        // WAS-328: which tenant serves a Remote ID is each restaurant's setup in CentralDb, not a configured list.
+        Assert.Empty(new YemeksepetiDirectOptions { Enabled = true, PluginSecret = Secret }.Validate());
     }
 
     // ── Middleware client ───────────────────────────────────────────────────────
@@ -294,6 +322,63 @@ public sealed class YemeksepetiDirectUnitTests
 
         Assert.Equal(HttpStatusCode.Conflict, failure.StatusCode);
         Assert.Equal("OrderPickedUp", failure.Operation);
+    }
+
+    // ── Mark ready (WAS-338) ────────────────────────────────────────────────────
+
+    private const string PreparedUrl = "https://middleware.example/v2/orders/tok-r/preparation-completed";
+
+    /// <summary>
+    /// "Mark an order as prepared" (middlewareExternalApi.yaml): <c>POST</c> without a request body to the order's
+    /// <c>callbackUrls.orderPreparedUrl</c>, only for an Own Delivery Order, which a Delivery Hero rider collects.
+    /// </summary>
+    [Fact]
+    public async Task MarkReady_OfAnOwnDeliveryOrder_PostsPreparationCompleted_WithoutABody()
+    {
+        var middleware = new RecordingHandler();
+        var payload = $$$"""{"token":"tok-r","expeditionType":"delivery","delivery":{"riderPickupTime":"2026-12-18T12:20:00Z"},"callbackUrls":{"orderPreparedUrl":"{{{PreparedUrl}}}"}}""";
+
+        await Client(middleware).MarkInvoicedAsync(Connection(), new ProviderOrderReference("tok-r", payload), CancellationToken.None);
+
+        Assert.Equal(["POST /v2/login", "POST /v2/orders/tok-r/preparation-completed"], middleware.Lines);
+        Assert.Equal(string.Empty, middleware.Bodies[1]);
+    }
+
+    /// <summary>
+    /// No rider waits for a pickup or a vendor-delivery order, and the contract allows the call for rider orders only: Mark
+    /// ready sends nothing for them. An Own Delivery Order without a prepared address skips the event, as the contract says.
+    /// </summary>
+    [Theory]
+    [InlineData($$$"""{"token":"tok-r","expeditionType":"pickup","pickup":{"pickupTime":"2026-12-18T12:30:00Z"},"callbackUrls":{"orderPreparedUrl":"{{{PreparedUrl}}}"}}""")]
+    [InlineData($$$"""{"token":"tok-r","expeditionType":"delivery","delivery":{"riderPickupTime":null},"callbackUrls":{"orderPreparedUrl":"{{{PreparedUrl}}}"}}""")]
+    [InlineData("""{"token":"tok-r","expeditionType":"delivery","delivery":{"riderPickupTime":"2026-12-18T12:20:00Z"},"callbackUrls":{}}""")]
+    public async Task MarkReady_OfOrdersNoRiderWaitsFor_SendsNothing(string payload)
+    {
+        var middleware = new RecordingHandler();
+        var credentials = new CountingCredentials();
+
+        await Client(middleware).MarkInvoicedAsync(Connection(credentials), new ProviderOrderReference("tok-r", payload), CancellationToken.None);
+
+        Assert.Empty(middleware.Lines);
+        Assert.Equal(0, credentials.Calls);
+    }
+
+    [Theory]
+    [InlineData("""{"token":"tok-r","callbackUrls":{"orderPreparedUrl":"https://middleware.example/v2/orders/tok-r/preparation-completed"}}""")]
+    [InlineData("""{"token":"tok-r","expeditionType":"delivery","delivery":{"riderPickupTime":"2026-12-18T12:20:00Z"},"callbackUrls":{"orderPreparedUrl":"https://attacker.example/v2/orders/tok-r/preparation-completed"}}""")]
+    [InlineData("""{"token":"tok-other","expeditionType":"delivery","delivery":{"riderPickupTime":"2026-12-18T12:20:00Z"},"callbackUrls":{"orderPreparedUrl":"https://middleware.example/v2/orders/tok-r/preparation-completed"}}""")]
+    public async Task MarkReady_OfAnUnknownTypeOrAForeignCallback_FailsBeforeAnyRequestOrCredential(string payload)
+    {
+        var middleware = new RecordingHandler();
+        var credentials = new CountingCredentials();
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            Client(middleware).MarkInvoicedAsync(Connection(credentials), new ProviderOrderReference("tok-r", payload), CancellationToken.None));
+        await Assert.ThrowsAsync<NotSupportedException>(() =>
+            Client(middleware).MarkInvoicedAsync(Connection(credentials), "tok-r", CancellationToken.None));
+
+        Assert.Empty(middleware.Lines);
+        Assert.Equal(0, credentials.Calls);
     }
 
     [Fact]

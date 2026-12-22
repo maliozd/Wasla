@@ -158,6 +158,12 @@ public sealed record LiveScreenOrderDto(
     public bool AutoApproveUnconfirmed { get; init; }
 
     /// <summary>
+    /// Directions to the delivery address as the platform sent them (WAS-330); null when it sent none. The List card
+    /// shows them under the address.
+    /// </summary>
+    public string? CustomerAddressDirections { get; init; }
+
+    /// <summary>
     /// Who takes the order to the customer (WAS-318): <c>PlatformCourier</c>, <c>RestaurantCourier</c> or
     /// <c>CustomerPickup</c>, or null when unknown and for a practice order. The Live Screen marks a pickup ("Gel Al").
     /// </summary>
