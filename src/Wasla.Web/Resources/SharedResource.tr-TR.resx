@@ -6166,4 +6166,12 @@
   <data name="Orders.List.NoItems" xml:space="preserve"><value>Ürün yok</value></data>
   <data name="Orders.Fulfillment.Pickup" xml:space="preserve"><value>Gel Al</value></data>
   <data name="Orders.Fulfillment.PickupHint" xml:space="preserve"><value>Müşteri siparişi restorandan teslim alır</value></data>
+  <data name="Orders.MarkPickedUp" xml:space="preserve"><value>Müşteriye teslim edildi</value></data>
+  <data name="Orders.MarkPickedUpConfirmTitle" xml:space="preserve"><value>Sipariş müşteriye teslim edildi mi?</value></data>
+  <data name="Orders.MarkPickedUpConfirmMessage" xml:space="preserve"><value>Sipariş tamamlanır ve platforma müşterinin siparişi teslim aldığı bildirilir.</value></data>
+  <data name="Orders.MarkPickedUpConfirmAction" xml:space="preserve"><value>Teslim edildi</value></data>
+  <data name="Orders.MarkingPickedUp" xml:space="preserve"><value>Teslim ediliyor…</value></data>
+  <data name="Orders.ProviderStepUnconfirmed" xml:space="preserve"><value>Bu adım platforma gönderildi ancak sonucu doğrulanamadı. Wasla adımı tekrar göndermeyecek; siparişi platformun panelinden kontrol edin.</value></data>
+  <data name="Orders.Details.PickupCode" xml:space="preserve"><value>Teslim alma kodu</value></data>
+  <data name="Orders.Details.PickupTime" xml:space="preserve"><value>Teslim alma zamanı</value></data>
 </root>

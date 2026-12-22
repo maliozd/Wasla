@@ -216,6 +216,8 @@ public sealed class OrderReadService : IOrderReadService
             PlatformStatus = order.PlatformStatus,
             AutoApproveUnconfirmed = order.AutoApproveState == OrderAutoApproveState.Unconfirmed,
             FulfillmentMode = order.FulfillmentMode,
+            PickupCode = order.PickupCode,
+            PickupAtUtc = order.PickupAt is null ? null : SpecifyUtc(order.PickupAt.Value),
             CreatedAtPlatformUtc = order.CreatedAtPlatform,
             PlatformModifiedAtUtc = order.PlatformModifiedAt,
             OrderedAtUtc = order.OrderedAt,
@@ -302,7 +304,8 @@ public sealed class OrderReadService : IOrderReadService
             ChangeVersion = o.ChangeVersion,
             PlacedAtUtc = o.CreatedAtPlatform is null ? null : SpecifyUtc(o.CreatedAtPlatform.Value),
             AutoApproveUnconfirmed = o.AutoApproveUnconfirmed,
-            FulfillmentMode = o.FulfillmentMode
+            FulfillmentMode = o.FulfillmentMode,
+            RestaurantCompletesPickup = OrderDeliveryPolicy.RestaurantCompletesFrom(o.Platform, o.FulfillmentMode) == OrderStatus.ReadyForPickup
         }).ToList();
 
         var utcServer = SpecifyUtc(serverTimeUtc);

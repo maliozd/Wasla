@@ -81,6 +81,7 @@
       order.deliveredAtUtc || "",
       order.autoApproveUnconfirmed === true ? "unconfirmed" : "",
       order.fulfillmentMode || "",
+      order.restaurantCompletesPickup === true ? "completes-pickup" : "",
       itemPart
     ].join("\u001d");
   }
@@ -267,6 +268,7 @@
       if (order.changeVersion != null && !isWholeNumber(order.changeVersion)) return { ok: false, reason: "changeVersion" };
       if (order.autoApproveUnconfirmed != null && typeof order.autoApproveUnconfirmed !== "boolean") return { ok: false, reason: "autoApproveUnconfirmed" };
       if (order.fulfillmentMode != null && typeof order.fulfillmentMode !== "string") return { ok: false, reason: "fulfillmentMode" };
+      if (order.restaurantCompletesPickup != null && typeof order.restaurantCompletesPickup !== "boolean") return { ok: false, reason: "restaurantCompletesPickup" };
       if (!Array.isArray(order.items)) return { ok: false, reason: "items" };
       for (let n = 0; n < order.items.length; n++) {
         const item = order.items[n];
@@ -868,7 +870,9 @@ function attachBrowser(O, global, api) {
     return message("status" + status) || status;
   }
 
-  function actionButtons(status, isDemo) {
+  function actionButtons(order) {
+    const status = order.status;
+    const isDemo = !!order.isDemo;
     if (!O.opts.canManageOrders) return [];
     if (status === "New") {
       const approve = { action: "approve", className: "btn btn-success btn-lg", label: message("ordersApprove") };
@@ -881,8 +885,12 @@ function attachBrowser(O, global, api) {
     }
     // Approve starts preparation (WAS-185), so a preparing order is marked ready directly.
     if (status === "Preparing") return [{ action: "mark-ready", className: "btn btn-primary btn-lg", label: message("ordersMarkReady") }];
-    // Mark ready is the restaurant's last action: the platform courier reports OnTheWay and
-    // Delivered through provider sync, so ReadyForPickup and OnTheWay have no action.
+    // WAS-320: a customer pickup the restaurant completes (the server decides, OrderDeliveryPolicy) is handed over from
+    // Ready. Otherwise Mark ready is the restaurant's last action: the platform courier reports OnTheWay and Delivered
+    // through provider sync, so ReadyForPickup and OnTheWay have no action.
+    if (status === "ReadyForPickup" && order.restaurantCompletesPickup === true && !isDemo) {
+      return [{ action: "mark-delivered", className: "btn btn-primary btn-lg", label: message("ordersMarkPickedUp") }];
+    }
     return [];
   }
 
@@ -917,7 +925,8 @@ function attachBrowser(O, global, api) {
       fillAutoApproveNotice(container);
       return;
     }
-    const buttons = actionButtons(order.status, !!order.isDemo);
+    container.setAttribute("data-completes-pickup", order.restaurantCompletesPickup === true ? "true" : "false");
+    const buttons = actionButtons(order);
     if (!buttons.length) {
       container.hidden = true;
       container.removeAttribute("data-tour");
@@ -1907,7 +1916,8 @@ function attachBrowser(O, global, api) {
     syncLate(card, order, serverTimeUtc);
     const actions = card.querySelector("[data-order-actions]");
     const noticeChanged = !!actions
-      && (actions.getAttribute("data-auto-approve-unconfirmed") === "true") !== isAutoApproveUnconfirmed(order);
+      && ((actions.getAttribute("data-auto-approve-unconfirmed") === "true") !== isAutoApproveUnconfirmed(order)
+        || (actions.getAttribute("data-completes-pickup") === "true") !== (order.restaurantCompletesPickup === true));
     if (statusChanged || noticeChanged) {
       if (actions) fillActions(actions, order);
     } else {
