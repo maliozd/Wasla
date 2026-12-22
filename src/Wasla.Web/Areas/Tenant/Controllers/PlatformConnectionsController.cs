@@ -4,11 +4,14 @@ using Microsoft.AspNetCore.Mvc;
 using Wasla.Application.Abstractions.PlatformConnections;
 using Wasla.Application.Abstractions.Tenant;
 using Wasla.Application.GuidedSetup;
+using Wasla.Application.PlatformConnections;
+using Wasla.Web.PlatformManagement;
 using Wasla.Web.Controllers;
 using Wasla.Web.GuidedSetup;
 using Wasla.Web.Models.PlatformConnections;
 using Wasla.Web.Routing;
 using Wasla.Web.Security;
+using Wasla.Web.Ui;
 using Microsoft.Extensions.Localization;
 using Wasla.Domain.Enums;
 
@@ -24,19 +27,22 @@ public sealed class PlatformConnectionsController : BaseController
     private readonly IValidator<CreatePlatformConnectionCommand> _createValidator;
     private readonly IStringLocalizer<Wasla.Web.SharedResource> _localizer;
     private readonly IGuidedSetupCoordinator _guidedSetup;
+    private readonly IYemeksepetiConnectionService _yemeksepeti;
 
     public PlatformConnectionsController(
         ICurrentTenantService currentTenant,
         IPlatformConnectionService connections,
         IValidator<CreatePlatformConnectionCommand> createValidator,
         IStringLocalizer<Wasla.Web.SharedResource> localizer,
-        IGuidedSetupCoordinator guidedSetup)
+        IGuidedSetupCoordinator guidedSetup,
+        IYemeksepetiConnectionService yemeksepeti)
     {
         _currentTenant = currentTenant;
         _connections = connections;
         _createValidator = createValidator;
         _localizer = localizer;
         _guidedSetup = guidedSetup;
+        _yemeksepeti = yemeksepeti;
     }
 
     [HttpGet("")]
@@ -46,15 +52,22 @@ public sealed class PlatformConnectionsController : BaseController
         if (tenant is null) return NotFound();
 
         var list = await _connections.GetListAsync(tenant.Id, ct);
-        var rows = list.Select(x => new PlatformConnectionListViewModel.Row
+        // A Yemeksepeti connection's state is its setup's (WAS-328): read only when the tenant has one.
+        var yemeksepeti = list.Any(c => c.Platform == FoodPlatform.Yemeksepeti) ? await _yemeksepeti.GetAsync(tenant.Id, ct) : null;
+        // The state, the time under it and the platforms still to connect are derived in Application (WAS-321).
+        var overview = PlatformConnectionListRules.Build(list, DateTime.UtcNow, yemeksepeti);
+        var rows = overview.Connected.Select(x => new PlatformConnectionListViewModel.Row
         {
-            Id = x.Id,
-            Platform = x.Platform,
-            StoreId = x.StoreId,
-            IsActive = x.IsActive,
-            ConsecutiveFailures = x.ConsecutiveFailures,
-            CircuitOpenUntilUtc = x.CircuitOpenUntilUtc,
-            LastSuccessfulSyncUtc = x.LastSuccessfulSyncUtc
+            Id = x.Connection.Id,
+            Platform = x.Connection.Platform,
+            // The Remote ID Wasla generated is not the restaurant's to see.
+            StoreId = x.Connection.Platform == FoodPlatform.Yemeksepeti ? string.Empty : x.Connection.StoreId,
+            State = x.State,
+            YemeksepetiProblem = x.Connection.Platform == FoodPlatform.Yemeksepeti && x.State == PlatformConnectionListState.Error
+                ? yemeksepeti?.Setup?.Problem
+                : null,
+            TimeKind = x.TimeKind,
+            Time = x.TimeUtc is { } utc ? PlatformBranchCardPresenter.Time(utc) : null
         }).ToList();
 
         var guidedSetup = await _guidedSetup.GetSectionPanelAsync(
@@ -63,6 +76,7 @@ public sealed class PlatformConnectionsController : BaseController
         return View("Index", new PlatformConnectionListViewModel
         {
             Connections = rows,
+            Connectable = overview.Connectable.ToList(),
             GuidedSetup = guidedSetup
         });
     }
@@ -76,18 +90,23 @@ public sealed class PlatformConnectionsController : BaseController
         var c = await _connections.GetByIdAsync(tenant.Id, id, ct);
         if (c is null) return NotFound();
 
+        // Yemeksepeti has its own page: its setup, never a store id or credential field (WAS-328).
+        if (c.Platform == FoodPlatform.Yemeksepeti)
+            return Redirect(PlatformConnectionListPresentation.YemeksepetiPageUrl);
+
         var vm = new EditPlatformConnectionViewModel
         {
             Id = c.Id,
             Platform = c.Platform,
             StoreId = c.StoreId,
             SupplierId = c.SupplierId,
-            ExecutorEmail = c.ExecutorEmail,
             IsActive = c.IsActive,
             ApiKey = string.Empty,
             ApiSecret = string.Empty,
             HasStoredApiKey = c.HasApiKey,
-            HasStoredApiSecret = c.HasApiSecret
+            HasStoredApiSecret = c.HasApiSecret,
+            StoredStoreId = c.StoreId,
+            State = await StateAsync(tenant.Id, id, ct)
         };
 
         return View("Edit", vm);
@@ -108,7 +127,6 @@ public sealed class PlatformConnectionsController : BaseController
             IsActive: model.IsActive,
             SyncIntervalSeconds: null,
             SupplierId: model.SupplierId,
-            ExecutorEmail: model.ExecutorEmail,
             ApiKey: string.IsNullOrWhiteSpace(model.ApiKey) ? null : model.ApiKey,
             ApiSecret: string.IsNullOrWhiteSpace(model.ApiSecret) ? null : model.ApiSecret);
 
@@ -148,11 +166,21 @@ public sealed class PlatformConnectionsController : BaseController
         return Ok(new { succeeded = true });
     }
 
+    /// <summary>
+    /// The create form. A list row's Connect names its platform; it only preselects that choice when the platform exists
+    /// and is not connected yet, and the form and its checks are the same either way.
+    /// </summary>
     [HttpGet("create")]
-    public async Task<IActionResult> Create(CancellationToken ct)
+    public async Task<IActionResult> Create([FromQuery] FoodPlatform? platform, CancellationToken ct)
     {
+        // Yemeksepeti connects by the restaurant's link or code on its own page (WAS-328).
+        if (platform == FoodPlatform.Yemeksepeti)
+            return Redirect(PlatformConnectionListPresentation.YemeksepetiPageUrl);
+
         var model = new CreatePlatformConnectionViewModel();
         await PopulateConfiguredPlatformsAsync(model, ct);
+        if (platform is { } chosen && Enum.IsDefined(chosen) && !model.ConfiguredPlatforms.Contains(chosen))
+            model.Platform = chosen;
         return View(model);
     }
 
@@ -172,8 +200,7 @@ public sealed class PlatformConnectionsController : BaseController
             model.ApiKey,
             model.ApiSecret,
             model.IsActive,
-            model.SupplierId,
-            model.ExecutorEmail);
+            model.SupplierId);
 
         var validation = await _createValidator.ValidateAsync(cmd, ct);
         if (!validation.IsValid)
@@ -189,6 +216,11 @@ public sealed class PlatformConnectionsController : BaseController
             if (string.Equals(result.ErrorCode, "Duplicate", StringComparison.OrdinalIgnoreCase))
             {
                 ModelState.AddModelError(nameof(CreatePlatformConnectionViewModel.Platform), _localizer["PlatformConnections.DuplicateError"].Value);
+            }
+            else if (string.Equals(result.ErrorCode, "Validation", StringComparison.Ordinal) && result.ErrorMessage is not null)
+            {
+                // A resource key from the service (WAS-328: Yemeksepeti connects by its link or code, not by this form).
+                ModelState.AddModelError(nameof(CreatePlatformConnectionViewModel.Platform), _localizer[result.ErrorMessage].Value);
             }
             else
             {
@@ -266,6 +298,8 @@ public sealed class PlatformConnectionsController : BaseController
         model.Id = stored.Id;
         model.HasStoredApiKey = stored.HasApiKey;
         model.HasStoredApiSecret = stored.HasApiSecret;
+        model.StoredStoreId = stored.StoreId;
+        model.State = await StateAsync(tenantId, id, ct);
         return View("Edit", model);
     }
 
@@ -298,6 +332,13 @@ public sealed class PlatformConnectionsController : BaseController
 
         var list = await _connections.GetListAsync(tenant.Id, ct);
         model.ConfiguredPlatforms = list.Select(x => x.Platform).Distinct().ToArray();
+    }
+
+    /// <summary>The connection's state as the list derives it, for the edit page's badge (a tenant has at most one per platform).</summary>
+    private async Task<PlatformConnectionListState?> StateAsync(Guid tenantId, Guid id, CancellationToken ct)
+    {
+        var connection = (await _connections.GetListAsync(tenantId, ct)).FirstOrDefault(x => x.Id == id);
+        return connection is null ? null : PlatformConnectionListRules.Describe(connection, DateTime.UtcNow).State;
     }
 
     private async Task<IActionResult> SetActive(Guid id, bool isActive, CancellationToken ct)

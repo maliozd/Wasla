@@ -51,7 +51,10 @@ public sealed partial class PlatformCommandService : IPlatformCommandService, IP
     {
         ArgumentNullException.ThrowIfNull(request);
         return ExecuteAsync(
-            new CommandInput(request.TenantId, request.ConnectionId, request.UserId, PlatformTargetKind.Store, null, request.TargetStatus, request.IdempotencyKey),
+            new CommandInput(request.TenantId, request.ConnectionId, request.UserId, PlatformTargetKind.Store, null, request.TargetStatus, request.IdempotencyKey)
+            {
+                Closing = request.Closing
+            },
             ct);
     }
 
@@ -97,6 +100,16 @@ public sealed partial class PlatformCommandService : IPlatformCommandService, IP
                 input.ConnectionId,
                 connection.Platform);
             return new PlatformCommandResult(PlatformCommandAnswer.CapabilityNotSupported);
+        }
+
+        // A close on a platform whose close takes a reason and a duration (WAS-334) cannot be sent without them.
+        if (target.ClosingRequired && input.Closing is null)
+        {
+            _logger.LogInformation(
+                "Platform command refused: the platform's close needs a reason and a duration. ConnectionId={ConnectionId} Platform={Platform}",
+                input.ConnectionId,
+                connection.Platform);
+            return new PlatformCommandResult(PlatformCommandAnswer.InvalidRequest);
         }
 
         // 2. Idempotency: a repeated request returns its command and does nothing else.
@@ -157,6 +170,12 @@ public sealed partial class PlatformCommandService : IPlatformCommandService, IP
             || input.IdempotencyKey.Any(char.IsControl))
             return false;
 
+        // A closing goes only with a close, and only well formed (WAS-334).
+        if (input.Closing is { } closing && (input.Kind != PlatformTargetKind.Store
+                                             || input.TargetStatus != PlatformTargetStatus.Closed
+                                             || !closing.IsWellFormed))
+            return false;
+
         return input.Kind switch
         {
             PlatformTargetKind.Store => input.TargetStatus is PlatformTargetStatus.Open or PlatformTargetStatus.Closed,
@@ -196,12 +215,23 @@ public sealed partial class PlatformCommandService : IPlatformCommandService, IP
                 return null;
 
             var branchStatus = input.TargetStatus == PlatformTargetStatus.Open ? PlatformBranchStatus.Open : PlatformBranchStatus.Closed;
+            // A close with its reason and duration (WAS-334); a platform whose close takes neither sends its plain close.
+            var close = branchStatus == PlatformBranchStatus.Closed && input.Closing is { } closing
+                ? new PlatformBranchClose(
+                    closing.Reason.ToProviderCloseReason(),
+                    new PlatformBranchClosing(closing.Closing.Kind.ToProviderClosingKind(), closing.Closing.Minutes))
+                : null;
             return new CommandTarget(
                 platform.ToFoodPlatform(),
                 PlatformTargetKind.Store,
                 input.TargetStatus,
-                (connection, ct) => store.SetBranchStatusAsync(connection, branchStatus, ct),
-                (connection, ct) => PlatformTargetReader.ReadBranchAsync(store, connection, ct));
+                close is null
+                    ? (connection, ct) => store.SetBranchStatusAsync(connection, branchStatus, ct)
+                    : (connection, ct) => store.CloseBranchAsync(connection, close, ct),
+                (connection, ct) => PlatformTargetReader.ReadBranchAsync(store, connection, ct))
+            {
+                ClosingRequired = branchStatus == PlatformBranchStatus.Closed && store.ClosingTakesDetails
+            };
         }
 
         var menu = _reader.MenuClient(platform);
@@ -730,14 +760,22 @@ public sealed partial class PlatformCommandService : IPlatformCommandService, IP
         PlatformTargetKind Kind,
         string? ProductId,
         PlatformTargetStatus TargetStatus,
-        string IdempotencyKey);
+        string IdempotencyKey)
+    {
+        /// <summary>The reason and duration of a close (WAS-334); not part of the stored key or the command.</summary>
+        public PlatformBranchClosingRequest? Closing { get; init; }
+    }
 
     private sealed record CommandTarget(
         FoodPlatform Platform,
         PlatformTargetKind Kind,
         PlatformTargetStatus Status,
         Func<ProviderConnectionContext, CancellationToken, Task<PlatformCallResult>> Write,
-        Func<ProviderConnectionContext, CancellationToken, Task<PlatformTargetRead>> Read);
+        Func<ProviderConnectionContext, CancellationToken, Task<PlatformTargetRead>> Read)
+    {
+        /// <summary>The write is a close whose platform needs a reason and a duration (WAS-334).</summary>
+        public bool ClosingRequired { get; init; }
+    }
 
     private readonly record struct Observation(PlatformTargetStatus Status, DateTime At);
 

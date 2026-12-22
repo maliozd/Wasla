@@ -8,7 +8,6 @@ public sealed record UpdatePlatformConnectionCommand(
     bool IsActive,
     int? SyncIntervalSeconds,
     string? SupplierId,
-    string? ExecutorEmail,
     string? ApiKey,
     string? ApiSecret);
 
