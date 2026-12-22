@@ -350,8 +350,9 @@ public sealed class LiveScreenBoardBrowserTests : IAsyncLifetime
     }
 
     /// <summary>
-    /// WAS-318: the pickup's "Gel Al" marker sits beside the platform inside the card head, in every culture, in both
-    /// reading directions and on a phone, with the order code still visible. No other card carries it.
+    /// WAS-318: the pickup's "Gel Al" marker has its own line under the Board card's head (a narrow column has no room for
+    /// a word beside the platform), in every culture, in both reading directions and on a phone. The order code keeps its
+    /// width, and the marker stays inside the card. No other card carries it.
     /// </summary>
     [Theory]
     [InlineData("tr-TR", 1440, 900, "light")]
@@ -359,11 +360,14 @@ public sealed class LiveScreenBoardBrowserTests : IAsyncLifetime
     [InlineData("ru-RU", 1024, 768, "dark")]
     [InlineData("ar-SA", 1440, 900, "light")]
     [InlineData("ar-SA", 390, 844, "dark")]
-    public async Task APickupCard_ShowsItsMarker_InsideTheCardHead(string culture, int width, int height, string theme)
+    public async Task APickupCard_ShowsItsMarker_OnItsOwnLineUnderTheHead(string culture, int width, int height, string theme)
     {
         var ct = TestContext.Current.CancellationToken;
         await using var browser = await BrowserAsync(culture, width, height, theme, ct);
         await LoadAsync(browser, ct);
+        await browser.EvaluateAsync<bool>(
+            $"(() => {{ document.querySelector('#ordersLiveScreenHost [data-order-id=\"{LiveScreenBoardSeed.PickupPreparingId}\"]').scrollIntoView({{ block: 'center' }}); return true; }})()", ct);
+        await Task.Delay(200, ct);
         await SaveScreenshotAsync(browser, $"pickup-{width}-{theme}-{culture}", ct);
 
         var marker = await browser.EvaluateAsync<JsonElement>($$"""
@@ -372,16 +376,19 @@ public sealed class LiveScreenBoardBrowserTests : IAsyncLifetime
               const badge = card && card.querySelector('[data-fulfillment-badge]');
               const head = card && card.querySelector('.wasla-live-card__head');
               const code = card && card.querySelector('.wasla-live-screen-card__code');
-              const platform = card && card.querySelector('.platform-badge');
               if (!badge) return { found: false, cards: document.querySelectorAll('[data-fulfillment-badge]').length };
-              const b = badge.getBoundingClientRect(), h = head.getBoundingClientRect(), c = code.getBoundingClientRect(), p = platform.getBoundingClientRect();
+              const b = badge.getBoundingClientRect(), h = head.getBoundingClientRect(), c = code.getBoundingClientRect(), k = card.getBoundingClientRect();
               return {
                 found: true,
                 cards: document.querySelectorAll('#ordersLiveScreenHost [data-fulfillment-badge]').length,
                 text: badge.querySelector('.wasla-fulfillment-badge__text').textContent,
-                inside: b.left >= h.left - 0.5 && b.right <= h.right + 0.5 && b.top >= h.top - 0.5 && b.bottom <= h.bottom + 0.5,
+                visible: b.width > 0 && b.height > 0,
+                insideCard: b.left >= k.left - 0.5 && b.right <= k.right + 0.5,
+                underHead: b.top >= h.bottom - 0.5,
                 codeWidth: c.width,
-                besidePlatform: Math.abs((b.top + b.bottom) / 2 - (p.top + p.bottom) / 2) < 6,
+                codeCut: code.scrollWidth > code.clientWidth + 1,
+                emptyLines: [...document.querySelectorAll('#ordersLiveScreenHost [data-fulfillment-host]')]
+                  .filter(e => !e.querySelector('[data-fulfillment-badge]') && e.getBoundingClientRect().height > 0).length,
                 rtl: getComputedStyle(card).direction === 'rtl'
               };
             })()
@@ -390,9 +397,12 @@ public sealed class LiveScreenBoardBrowserTests : IAsyncLifetime
         Assert.True(marker.GetProperty("found").GetBoolean(), $"{culture} {width}px: the pickup card has no marker: {marker}");
         Assert.Equal(1, marker.GetProperty("cards").GetInt32());
         Assert.False(string.IsNullOrWhiteSpace(marker.GetProperty("text").GetString()));
-        Assert.True(marker.GetProperty("inside").GetBoolean(), $"{culture} {width}px {theme}: the marker leaves the card head: {marker}");
-        Assert.True(marker.GetProperty("besidePlatform").GetBoolean(), $"{culture} {width}px: the marker is not beside the platform: {marker}");
+        Assert.True(marker.GetProperty("visible").GetBoolean(), $"{culture} {width}px: the marker is not visible: {marker}");
+        Assert.True(marker.GetProperty("insideCard").GetBoolean(), $"{culture} {width}px {theme}: the marker leaves the card: {marker}");
+        Assert.True(marker.GetProperty("underHead").GetBoolean(), $"{culture} {width}px: the marker is not under the head: {marker}");
         Assert.True(marker.GetProperty("codeWidth").GetDouble() > 0, $"{culture} {width}px: the order code is squeezed out: {marker}");
+        Assert.False(marker.GetProperty("codeCut").GetBoolean(), $"{culture} {width}px: the pickup's order code is cut: {marker}");
+        Assert.Equal(0, marker.GetProperty("emptyLines").GetInt32());
         Assert.Equal(culture == "ar-SA", marker.GetProperty("rtl").GetBoolean());
     }
 
@@ -671,6 +681,9 @@ internal static class LiveScreenBoardSeed
     /// <summary>A customer pickup ("Gel Al", WAS-318) in Preparing, with a long product name.</summary>
     public static readonly Guid PickupPreparingId = Guid.Parse("83000000-0000-4000-8000-0000000000c3");
 
+    /// <summary>A Yemeksepeti courier order in Preparing, beside the pickup: the same platform logo in its head.</summary>
+    public static readonly Guid YemeksepetiPreparingId = Guid.Parse("83000000-0000-4000-8000-0000000000c1");
+
     private const string LongNote = "Kapıda zil çalmayın, bebek uyuyor. Lütfen telefonla arayın; 3. kattayız, asansör çalışmıyor. Poşetleri kapının önüne bırakabilirsiniz.";
     private const string LongDish = "Karışık Izgara Tabağı (Adana, Kuzu Şiş, Tavuk Kanat)";
 
@@ -689,7 +702,7 @@ internal static class LiveScreenBoardSeed
             Order(Guid.Parse("83000000-0000-4000-8000-0000000000b5"), FoodPlatform.Yemeksepeti, "YS-50938", OrderStatus.New, now.AddMinutes(-11), null, 24980.50m,
                 Item("Kuzu Tandır Porsiyon", 12), Item("Pirinç Pilavı", 12), Item("Ayran", 12)),
 
-            Order(Guid.Parse("83000000-0000-4000-8000-0000000000c1"), FoodPlatform.Yemeksepeti, "YS-77448", OrderStatus.Preparing, now.AddMinutes(-7), "Zile basmayın, telefonla arayın.", 320m,
+            Order(YemeksepetiPreparingId, FoodPlatform.Yemeksepeti, "YS-77448", OrderStatus.Preparing, now.AddMinutes(-7), "Zile basmayın, telefonla arayın.", 320m,
                 Item("Tavuk Haşlama", 1), Item("Bulgur Pilavı", 1)),
             Order(ManyItemsPreparingId, FoodPlatform.TrendyolYemek, "TG-48219", OrderStatus.Preparing, now.AddMinutes(-10), null, 1865m,
                 Item("Izgara Köfte Porsiyon", 2, "Az pişmiş"), Item(LongDish, 1), Item("Lahmacun", 2, "Bol limonlu, maydanoz ayrı"),

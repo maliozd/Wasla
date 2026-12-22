@@ -608,7 +608,8 @@ test("a pickup order shows the Gel Al marker, and a refresh keeps it in step wit
     assert.ok(pickup);
     assert.equal(pickup.querySelector(".wasla-fulfillment-badge__text").textContent, "Gel Al");
     assert.equal(pickup.title, "Müşteri siparişi restorandan teslim alır");
-    assert.equal(pickup.parentElement.className.indexOf("orders-card-platform") >= 0, true);
+    // The Board card gives the marker its own line under the head; the List row keeps it beside the platform.
+    assert.ok(/wasla-live-card__fulfillment|orders-card-platform/.test(pickup.parentElement.className), pickup.parentElement.className);
     assert.equal(marker(guid(2)), null);
     assert.equal(marker(guid(3)), null);
     assert.equal(marker(guid(4)), null);
