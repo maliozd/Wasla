@@ -6152,4 +6152,6 @@
   <data name="Orders.List.OrderContents" xml:space="preserve"><value>Order contents</value></data>
   <data name="Orders.List.MoreItems" xml:space="preserve"><value>+{0} more</value></data>
   <data name="Orders.List.NoItems" xml:space="preserve"><value>No items</value></data>
+  <data name="Orders.Fulfillment.Pickup" xml:space="preserve"><value>Pickup</value></data>
+  <data name="Orders.Fulfillment.PickupHint" xml:space="preserve"><value>The customer collects the order at the restaurant</value></data>
 </root>

@@ -448,7 +448,22 @@ Trendyol GO package requests share one process-wide limit of 40 requests per rol
 
 ### Trendyol GO customer address
 
-Wasla builds the order customer's address from the package's `address1`, `neighborhood` and `city`. Trendyol GO writes placeholder texts into the address fields when it has no delivery address to show: "TGO Yemek" for Model 2 sellers (`deliveryType` `GO`, the platform's courier), "Uber Eats Trendyol Go - Yemek" for an in-store pickup (`storePickupSelected`), and the earlier "Trendyol Yemek". A placeholder in `address1` leaves the address empty; a placeholder in another part is left out and the real parts stay. Matching ignores case and surrounding spaces (WAS-313, `TrendyolGoPackageContractTests`). An empty address shows no address on the order detail and prints no address line on the receipt. A stored order changes only when a sync fetches it again. Pickup orders themselves are not identified yet: Wasla reads neither `storePickupSelected` nor `deliveryType`.
+Wasla builds the order customer's address from the package's `address1`, `neighborhood` and `city`. Trendyol GO writes placeholder texts into the address fields when it has no delivery address to show: "TGO Yemek" for Model 2 sellers (`deliveryType` `GO`, the platform's courier), "Uber Eats Trendyol Go - Yemek" for an in-store pickup (`storePickupSelected`), and the earlier "Trendyol Yemek". A placeholder in `address1` leaves the address empty; a placeholder in another part is left out and the real parts stay. Matching ignores case and surrounding spaces (WAS-313, `TrendyolGoPackageContractTests`). An empty address shows no address on the order detail and prints no address line on the receipt. A stored order changes only when a sync fetches it again. Pickup orders are identified by their fulfillment mode (next section).
+
+## Fulfillment mode (WAS-318)
+
+Every order records who takes it to the order customer: the platform's courier, the restaurant's courier, or the customer at the restaurant ("Gel Al"). The provider library states it on `ExternalOrderDto.FulfillmentMode` (`ProviderFulfillmentMode`, which mirrors the Orders `OrderFulfillmentMode` member for member; `ProviderEnumParityTests`), and ingestion stores it on `Order.FulfillmentMode`. Null means the payload did not say. How Orders stores, shows and uses it: [../orders/lifecycle.md](../orders/lifecycle.md#fulfillment-mode-was-318).
+
+| Provider | Platform courier | Restaurant courier | Customer pickup | Anything else | Source |
+| --- | --- | --- | --- | --- | --- |
+| Trendyol GO | `deliveryType` `GO` | `deliveryType` `STORE` | `storePickupSelected` `true`, whatever `deliveryType` says | Unknown | Meal "Paket Modelleri"; the stage check of 2026-12-19 (WAS-315) saw a pickup shown as `STORE` although `GO` was requested |
+| Yemeksepeti (Delivery Hero POS middleware) | `expeditionType` `delivery` with a `delivery.riderPickupTime` (Own Delivery Order) | `expeditionType` `delivery` with `delivery.riderPickupTime` null or empty (Vendor Delivery Order) | `expeditionType` `pickup` | Unknown, a delivery order without a `riderPickupTime` property included | POS Plugin API, "Order Types" and `pluginOrder.yaml` (`ExpeditionType`, `riderPickupTime`) |
+| Mock clients | About 75 in 100 | About 10 in 100 | About 15 in 100, with no address | — | `MockOrders.FulfillmentModeFor`: derived from the order id, so every fetch of an order states the same mode |
+
+- `TrendyolGoFoodPlatformClient` reads `deliveryType` and `storePickupSelected` and keeps them in the stored raw payload when the package sends them. Values compare without case or surrounding spaces.
+- `YemeksepetiOrderType.FulfillmentMode` (`Wasla.Integrations`) reads the stored dispatch body; the Direct-flow mapper sets the mode from it ([yemeksepeti-direct.md](yemeksepeti-direct.md#storing-an-order)).
+- Everything here is documented or stage-observed shape with synthetic test data. No real Trendyol GO pickup has passed through Wasla. The first real Yemeksepeti orders (2026-12-21 and 2026-12-22) had the shapes of a Vendor Delivery Order and a pickup order.
+- Which steps each mode lets the restaurant report, and on which platforms Wasla sends a pickup's completion, is decided in Orders (`OrderDeliveryPolicy`).
 
 ## Webhooks
 
@@ -470,6 +485,7 @@ When Mock clients generate orders:
 ## Known gaps
 
 - Yemeksepeti: mark ready, shipped and delivered are not implemented (WAS-284); the Direct flow is not yet verified against the Delivery Hero staging middleware ([yemeksepeti-direct.md](yemeksepeti-direct.md#release-and-verification)).
+- A pickup's completion is not sent to any platform yet: Yemeksepeti `order_picked_up` is WAS-320, Trendyol GO `manual-delivered` is WAS-315. Restaurant-courier steps are WAS-319. The receipt does not print "Gel Al" yet; that needs a Print Bridge release.
 - Trendyol GO date-range limits, retention and the scope of the request limit are undocumented and not yet verified against the Stage API.
 - The Trendyol GO request limiter is per Worker process; several Workers would need a distributed limiter.
 - The [Trendyol GO reject](#trendyol-go-reject) body is not yet verified against the Stage API, including how it treats an item id that is already cancelled.

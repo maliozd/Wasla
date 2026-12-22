@@ -33,6 +33,7 @@
             <h3 class="wasla-live-detail__code">@Model.ExternalOrderCode</h3>
             <div class="wasla-live-detail__platform">
                 @await Html.PartialAsync("_PlatformBadge", (Platform: (object?)Model.Platform, DisplayName: (string?)null))
+                @await Html.PartialAsync("_OrderFulfillmentBadge", new OrderFulfillmentBadgeModel(Model.FulfillmentMode))
             </div>
             <div class="wasla-live-detail__meta">
                 @await Html.PartialAsync("_OrderStatusBadge", new OrderStatusBadgeModel(Model.Status))

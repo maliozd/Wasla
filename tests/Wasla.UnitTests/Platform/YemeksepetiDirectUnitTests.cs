@@ -106,6 +106,50 @@ public sealed class YemeksepetiDirectUnitTests
         Assert.Equal(string.Empty, ownDelivery!.CustomerAddress);
     }
 
+    /// <summary>
+    /// WAS-318: the plugin API's three order types ("Identify order type"): <c>expeditionType</c> pickup is a pickup;
+    /// delivery with a <c>riderPickupTime</c> is an Own Delivery Order (a Delivery Hero rider); delivery with it null is a
+    /// Vendor Delivery Order (the restaurant's courier).
+    /// </summary>
+    [Theory]
+    [InlineData("pickup", false, ProviderFulfillmentMode.CustomerPickup)]
+    [InlineData("delivery", false, ProviderFulfillmentMode.PlatformCourier)]
+    [InlineData("delivery", true, ProviderFulfillmentMode.RestaurantCourier)]
+    public void Mapper_ReadsTheOrderType_AsTheFulfillmentMode(string expedition, bool vendorDelivery, ProviderFulfillmentMode expected)
+    {
+        var order = YemeksepetiDispatchMapper.TryMap("r", DispatchBody("tok-t", expedition, withAddress: vendorDelivery), out var problem);
+
+        Assert.Null(problem);
+        Assert.Equal(expected, order!.FulfillmentMode);
+    }
+
+    /// <summary>Shapes the plugin API does not document are unknown, never a guess, and never refuse the order.</summary>
+    [Theory]
+    [InlineData("""{"token":"t"}""")]
+    [InlineData("""{"expeditionType":null}""")]
+    [InlineData("""{"expeditionType":"dinein"}""")]
+    [InlineData("""{"expeditionType":"delivery"}""")]
+    [InlineData("""{"expeditionType":"delivery","delivery":null}""")]
+    [InlineData("""{"expeditionType":"delivery","delivery":{"expectedDeliveryTime":"2026-12-18T12:45:00Z"}}""")]
+    [InlineData("""{"expeditionType":"delivery","delivery":{"riderPickupTime":1766059200}}""")]
+    public void OrderType_UndocumentedShapes_AreUnknown(string json)
+    {
+        using var document = JsonDocument.Parse(json);
+
+        Assert.Null(YemeksepetiOrderType.FulfillmentMode(document.RootElement));
+    }
+
+    [Theory]
+    [InlineData("""{"expeditionType":"PICKUP"}""", ProviderFulfillmentMode.CustomerPickup)]
+    [InlineData("""{"expeditionType":"delivery","delivery":{"riderPickupTime":""}}""", ProviderFulfillmentMode.RestaurantCourier)]
+    [InlineData("""{"expeditionType":"delivery","delivery":{"riderPickupTime":"2026-12-18T12:20:00Z"}}""", ProviderFulfillmentMode.PlatformCourier)]
+    public void OrderType_DocumentedShapes_AreRead(string json, ProviderFulfillmentMode expected)
+    {
+        using var document = JsonDocument.Parse(json);
+
+        Assert.Equal(expected, YemeksepetiOrderType.FulfillmentMode(document.RootElement));
+    }
+
     [Theory]
     [InlineData("{not json", "json-not-readable")]
     [InlineData("[]", "order-validation-error")]

@@ -49,6 +49,24 @@ Accepting an order means starting to prepare it. The restaurant's workflow is Ne
 
 End-customer fields (`CustomerName`, `CustomerPhone`, `CustomerAddress`) refer to the restaurant’s buyer, not the SaaS tenant.
 
+### Fulfillment mode (WAS-318)
+
+`Order.FulfillmentMode` (`OrderFulfillmentMode`, `src/Wasla.Domain/Enums/OrderFulfillmentMode.cs`) records who takes the order to the order customer:
+
+| Value | Enum | Meaning |
+| --- | --- | --- |
+| null | — | Unknown: every order stored before the column existed, practice orders, and orders whose payload does not say |
+| 1 | `PlatformCourier` | The platform's courier collects the order at the restaurant and delivers it |
+| 2 | `RestaurantCourier` | The restaurant delivers it with its own courier |
+| 3 | `CustomerPickup` | The customer collects it at the restaurant ("Gel Al"); no courier is involved |
+
+- **Source.** Each provider client reads it from the payload ([food-platforms.md](../integrations/food-platforms.md#fulfillment-mode-was-318)).
+- **Written by ingestion** (`OrderIngestion`): on insert from the payload, and on every later full observation (polling, the Trendyol GO webhook pilot's reconciliation, a repeated Yemeksepeti dispatch) that states one. An observation that does not state it keeps the stored value, so a known mode never becomes unknown, and the absence of a mode is not a change. A stated mode that differs from the stored one is a change like any synchronized field (one update, one `ChangeVersion`, one live notification). Status-only observations never touch it.
+- **Orders stored before WAS-318** keep null until an observation states their mode. For Trendyol GO that is the next poll that returns the package: each such order is updated once, as after `PlatformModifiedAt` arrived. Yemeksepeti orders are pushed once, so an older one stays unknown. Nothing is backfilled from stored payloads.
+- **Shown.** A `CustomerPickup` order carries a "Gel Al" marker (`Orders.Fulfillment.Pickup`, with `Orders.Fulfillment.PickupHint` as its tooltip and spoken text) beside its platform on the Orders list, the order details page, the details the Live Screen loads, and every Live Screen layout (Board card and summary line, List, Focus queue). The server pages use `_OrderFulfillmentBadge`; the Live Screen draws the same marker from the snapshot's `fulfillmentMode` (`orders-live-store.js`). Courier orders, unknown modes and practice orders show nothing. The receipt does not print it yet: that changes the receipt payload and Print Bridge's formatter and needs a Print Bridge release.
+- **Delivery steps.** `OrderDeliveryPolicy` decides per order (see [Operator transitions](#operator-transitions-orderactionservice)).
+- **Rollout.** The tenant migration `AddOrderFulfillmentMode` only adds the nullable column `Orders.FulfillmentMode` (`int`) and writes no data; reverting it drops the column and every recorded mode. Apply it only with the owner's approval.
+
 ### Order times (WAS-125)
 
 Every time is stored as a UTC instant and converted only for display.
@@ -178,6 +196,16 @@ HTTP surface: `Wasla.Web` `OrdersController` under `/orders/{id}/…` (approve, 
 
 Mark ready is the restaurant's last action. The platform courier reports pickup (`OnTheWay`, e.g. Yemeksepeti `DISPATCHED`) and delivery (`Delivered`). For every current platform (Trendyol GO, Yemeksepeti) both arrive through provider synchronization (and later webhooks), and the status merge below applies them. No Live Screen, detail panel or Orders view renders a Hand to courier or Delivered action. `POST /orders/{id}/hand-to-courier` and `POST /orders/{id}/mark-delivered` still exist but refuse these orders with `Orders.PickupReportedByPlatform` / `Orders.DeliveryReportedByPlatform` (HTTP 400, client key `ordersInvalidStatusForAction`) before any provider call or status change; see `OrderDeliveryPolicy`. The Trendyol GO manual shipped/delivered client calls are kept for a future restaurant-courier fulfillment mode.
 
+**Per order (WAS-318).** `OrderDeliveryPolicy` (`src/Wasla.Application/Orders/OrderDeliveryPolicy.cs`) decides from the order's platform and its [fulfillment mode](#fulfillment-mode-was-318):
+
+| Mode | Hand to courier (`RefuseCourierPickup`) | Delivered (`RestaurantCompletesFrom`) |
+| --- | --- | --- |
+| Platform courier, unknown | Refused on every current platform: the platform reports it | Refused: the platform reports it |
+| Restaurant courier | Refused, as before; its own steps are WAS-319 | Refused, as before (WAS-319) |
+| Customer pickup | Refused: a pickup has no courier | From `ReadyForPickup`, without `OnTheWay`, on a platform whose completion call Wasla sends (`RestaurantCompletesPickup`). No platform sends it yet: Yemeksepeti joins with WAS-320, Trendyol GO with WAS-315. Until then refused, as before |
+
+The Delivered command reads the order inside the order action claim and takes its starting status from the policy, so the status check, the single-winner write and the refusals stay as described below. A pickup order on a platform without the call is refused exactly as before: `Orders.InvalidStatusForAction` while it is `ReadyForPickup`, `Orders.DeliveryReportedByPlatform` when the platform has reported it `OnTheWay`.
+
 Rules observed in source:
 
 - Wrong current status → fail (`Orders.InvalidStatusForAction`).
@@ -258,7 +286,7 @@ Behavior when `IsSemanticallyUnchanged` returns true:
 
 Real field/item changes still take the existing update path above (which does rewrite `RawPayloadJson`).
 
-Compared fields include merged internal status, platform status, order code, customer fields, note, money, payment fields, `CreatedAtPlatform` and `PlatformModifiedAt` (when the payload sends them; a missing one keeps the stored value), and item/option multisets (not `Subtotal` / `ExternalItemId`, which are not persisted).
+Compared fields include merged internal status, platform status, order code, customer fields, note, money, payment fields, `CreatedAtPlatform`, `PlatformModifiedAt` and `FulfillmentMode` (when the payload sends them; a missing one keeps the stored value), and item/option multisets (not `Subtotal` / `ExternalItemId`, which are not persisted).
 
 ### Platform connections
 
@@ -292,6 +320,7 @@ An order action reaches the provider only with the store the order belongs to. B
 | How an order ended | `src/Wasla.Domain/Enums/OrderCancellationOrigin.cs`, `src/Wasla.Application/Orders/OrderCancellationOrigins.cs`, `src/Wasla.Application/Orders/ProviderCancellationReasons.cs` |
 | Order / notes | `src/Wasla.Domain/Entities/TenantDb/Order.cs`, `OrderItem.cs` |
 | Operator actions | `src/Wasla.Infrastructure/Services/OrderActionService.cs` |
+| Fulfillment mode and the per-order delivery policy | `src/Wasla.Domain/Enums/OrderFulfillmentMode.cs`, `src/Wasla.Application/Orders/OrderDeliveryPolicy.cs` |
 | The store an order was imported under | `src/Wasla.Infrastructure/Platform/OrderStoreIdentity.cs`, recorded in `src/Wasla.Infrastructure/Sync/OrderIngestion.cs` |
 | HTTP actions | `src/Wasla.Web/Areas/Tenant/Controllers/OrdersController.cs` |
 | Status mapping | `src/Wasla.Infrastructure/Platform/Mapping/DefaultOrderStatusMapper.cs` |

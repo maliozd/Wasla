@@ -80,6 +80,7 @@
       order.placedAtUtc || "",
       order.deliveredAtUtc || "",
       order.autoApproveUnconfirmed === true ? "unconfirmed" : "",
+      order.fulfillmentMode || "",
       itemPart
     ].join("\u001d");
   }
@@ -265,6 +266,7 @@
       if (typeof order.totalAmount !== "number" || !isFinite(order.totalAmount)) return { ok: false, reason: "amount" };
       if (order.changeVersion != null && !isWholeNumber(order.changeVersion)) return { ok: false, reason: "changeVersion" };
       if (order.autoApproveUnconfirmed != null && typeof order.autoApproveUnconfirmed !== "boolean") return { ok: false, reason: "autoApproveUnconfirmed" };
+      if (order.fulfillmentMode != null && typeof order.fulfillmentMode !== "string") return { ok: false, reason: "fulfillmentMode" };
       if (!Array.isArray(order.items)) return { ok: false, reason: "items" };
       for (let n = 0; n < order.items.length; n++) {
         const item = order.items[n];
@@ -1075,6 +1077,7 @@ function attachBrowser(O, global, api) {
     const platform = document.createElement("span");
     platform.className = "orders-card-platform";
     platform.appendChild(createPlatformBadge(order.platform, order));
+    syncFulfillmentBadge(platform, order, true);
     const code = document.createElement("span");
     code.className = "wasla-live-summary-row__code";
     code.textContent = order.displayNumber || "";
@@ -1130,6 +1133,11 @@ function attachBrowser(O, global, api) {
     const platformHost = document.createElement("div");
     platformHost.className = "orders-card-platform";
     platformHost.appendChild(createPlatformBadge(order.platform, order));
+    // The head has no room for a word beside the platform on a narrow column: the marker has its own line under it.
+    const fulfillmentHost = document.createElement("div");
+    fulfillmentHost.className = "wasla-live-card__fulfillment";
+    fulfillmentHost.setAttribute("data-fulfillment-host", "");
+    syncFulfillmentBadge(fulfillmentHost, order);
     const status = document.createElement("span");
     status.className = statusClass(order.status);
     status.setAttribute("data-status-badge", "");
@@ -1158,6 +1166,7 @@ function attachBrowser(O, global, api) {
     const identity = document.createElement("div");
     identity.className = "wasla-live-card__identity";
     identity.appendChild(head);
+    identity.appendChild(fulfillmentHost);
 
     const itemsShell = document.createElement("div");
     itemsShell.className = "wasla-live-board-items";
@@ -1231,6 +1240,7 @@ function attachBrowser(O, global, api) {
     const platformHost = document.createElement("div");
     platformHost.className = "orders-card-platform";
     platformHost.appendChild(createPlatformBadge(order.platform, order));
+    syncFulfillmentBadge(platformHost, order);
     const code = document.createElement("div");
     code.className = "orders-card-code wasla-live-screen-card__code";
     const link = document.createElement(order.isDemo ? "span" : "a");
@@ -1373,6 +1383,51 @@ function attachBrowser(O, global, api) {
     text.textContent = spec.label;
     badge.appendChild(text);
     return badge;
+  }
+
+  /**
+   * WAS-318: the "Gel Al" marker of a customer pickup, beside the platform badge; the same marker the server pages draw
+   * (_OrderFulfillmentBadge). Platform and restaurant courier orders, an unknown mode and practice orders have none.
+   */
+  function createFulfillmentBadge(order, compact) {
+    if (!order || order.isDemo || order.fulfillmentMode !== "CustomerPickup") return null;
+    const label = message("fulfillmentPickup");
+    if (!label) return null;
+    const hint = message("fulfillmentPickupHint") || "";
+    const badge = document.createElement("span");
+    // Compact (summary and Focus lines, which hold only the platform, the code and the time): the icon alone, with the
+    // word read aloud and in the tooltip.
+    badge.className = "wasla-fulfillment-badge wasla-fulfillment-badge--pickup" + (compact ? " wasla-fulfillment-badge--compact" : "");
+    badge.setAttribute("data-fulfillment-badge", "CustomerPickup");
+    badge.title = compact ? (hint ? label + ": " + hint : label) : hint;
+    const icon = document.createElement("i");
+    icon.className = "bi bi-bag-check";
+    icon.setAttribute("aria-hidden", "true");
+    const text = document.createElement("span");
+    text.className = "wasla-fulfillment-badge__text" + (compact ? " visually-hidden" : "");
+    text.textContent = label;
+    badge.appendChild(icon);
+    badge.appendChild(text);
+    if (hint) {
+      const spoken = document.createElement("span");
+      spoken.className = "visually-hidden";
+      spoken.textContent = ": " + hint;
+      badge.appendChild(spoken);
+    }
+    return badge;
+  }
+
+  /** Adds, keeps or removes the fulfillment marker in its host so it matches the order. */
+  function syncFulfillmentBadge(host, order, compact) {
+    if (!host) return;
+    const current = host.querySelector("[data-fulfillment-badge]");
+    const wanted = createFulfillmentBadge(order, compact);
+    if (!wanted) {
+      if (current) current.remove();
+      return;
+    }
+    if (current) return;
+    host.appendChild(wanted);
   }
 
   function metaRow(label, value, valueAttr) {
@@ -1831,6 +1886,7 @@ function attachBrowser(O, global, api) {
     if (link) link.textContent = order.displayNumber || "";
     const boardCode = card.getAttribute("data-live-layout") === "board" ? card.querySelector(".wasla-live-screen-card__code > *") : null;
     if (boardCode) boardCode.title = order.displayNumber || "";
+    syncFulfillmentBadge(card.querySelector("[data-fulfillment-host]") || card.querySelector(".orders-card-platform"), order);
     if (card.getAttribute("data-live-layout") === "list") {
       syncListCustomer(card, order);
       const fresh = card.querySelector("[data-new-badge]");
@@ -2143,7 +2199,7 @@ function attachBrowser(O, global, api) {
     const itemPart = items.map(function (item) {
       return String(item.quantity) + "\u001f" + (item.productName || "");
     }).join("\u001e");
-    return [order.status || "", order.displayNumber || "", order.platform || "", itemPart].join("\u001d");
+    return [order.status || "", order.displayNumber || "", order.platform || "", order.fulfillmentMode || "", itemPart].join("\u001d");
   }
 
   function createBrandedEmpty(kind) {
@@ -2335,6 +2391,7 @@ function attachBrowser(O, global, api) {
     const platformHost = document.createElement("span");
     platformHost.setAttribute("data-platform-host", "");
     platformHost.appendChild(createPlatformBadge(order.platform, order));
+    syncFulfillmentBadge(platformHost, order, true);
     const status = document.createElement("span");
     status.className = statusClass(order.status);
     status.setAttribute("data-status-badge", "");
@@ -2390,6 +2447,7 @@ function attachBrowser(O, global, api) {
       }
       entry.setAttribute("data-platform", order.platform || "");
     }
+    syncFulfillmentBadge(entry.querySelector("[data-platform-host]"), order, true);
     const summary = entry.querySelector("[data-product-summary]");
     const summaryText = productSummary(order.items);
     if (summary && summary.textContent !== summaryText) {

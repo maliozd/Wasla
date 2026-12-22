@@ -60,6 +60,8 @@ public sealed class OrderCustomerTerminologyTests
         "Wasla.Domain.Entities.TenantDb.Order.CustomerPhone",
         // WAS-200: a cancellation not from the restaurant may be the order's customer, the courier or the provider.
         "Wasla.Domain.Enums.OrderCancellationOrigin.ProviderOrCustomer",
+        // WAS-318: the order's customer collects the order at the restaurant ("Gel Al").
+        "Wasla.Domain.Enums.OrderFulfillmentMode.CustomerPickup",
         "Wasla.Infrastructure.Persistence.Tenant.Migrations.AddOrderCustomerNote",
         "Wasla.Integrations.Platform.Dtos.ExternalOrderDto.CustomerAddress",
         "Wasla.Integrations.Platform.Dtos.ExternalOrderDto.CustomerName",
@@ -69,6 +71,7 @@ public sealed class OrderCustomerTerminologyTests
         "Wasla.Integrations.Platform.Dtos.ExternalOrderDto.ctor(CustomerName)",
         "Wasla.Integrations.Platform.Dtos.ExternalOrderDto.ctor(CustomerNote)",
         "Wasla.Integrations.Platform.Dtos.ExternalOrderDto.ctor(CustomerPhone)",
+        "Wasla.Integrations.Platform.ProviderFulfillmentMode.CustomerPickup",
         "Wasla.Infrastructure.Services.OrderReadService.GetListAsync(searchCustomerFields)",
         "Wasla.Infrastructure.Services.OrderReadService.GetStatusCountsAsync(searchCustomerFields)",
         "Wasla.Web.Models.Dashboard.DashboardViewModel+RecentOrderRow.CustomerName",

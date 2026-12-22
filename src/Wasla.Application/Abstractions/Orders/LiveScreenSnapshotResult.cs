@@ -156,6 +156,13 @@ public sealed record LiveScreenOrderDto(
     /// Reject, because Wasla sends nothing more for the order until a provider status settles it.
     /// </summary>
     public bool AutoApproveUnconfirmed { get; init; }
+
+    /// <summary>
+    /// Who takes the order to the customer (WAS-318): <c>PlatformCourier</c>, <c>RestaurantCourier</c> or
+    /// <c>CustomerPickup</c>, or null when unknown and for a practice order. The Live Screen marks a pickup ("Gel Al").
+    /// </summary>
+    [JsonConverter(typeof(JsonStringEnumConverter))]
+    public OrderFulfillmentMode? FulfillmentMode { get; init; }
 }
 
 /// <summary>
