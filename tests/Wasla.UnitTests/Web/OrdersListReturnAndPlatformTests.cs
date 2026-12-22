@@ -272,6 +272,70 @@ public sealed partial class OrdersListReturnAndPlatformTests
         Assert.Null(host.ServerErrors);
     }
 
+    /// <summary>
+    /// WAS-320: a ready Yemeksepeti pickup offers "Picked up by customer" on the Orders list and in its details, which
+    /// show the pickup code and time the platform sent. A ready Trendyol GO pickup (its completion is WAS-315) and a ready
+    /// courier order offer nothing, as before.
+    /// </summary>
+    [Fact]
+    public async Task AReadyYemeksepetiPickup_OffersPickedUp_AndItsDetailsShowTheCodeAndTime()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var pickupId = Guid.Parse("81000000-0000-4000-8000-0000000000f3");
+        await using var host = await TenantVisualWebHost.StartAsync(seed: (db, now) =>
+        {
+            var pickup = YemeksepetiOrder(ContentsOrder("YS-92001", now.AddMinutes(-8), [("Hardal Burger", 1)]));
+            pickup.Id = pickupId;
+            pickup.InternalStatus = OrderStatus.ReadyForPickup;
+            pickup.FulfillmentMode = OrderFulfillmentMode.CustomerPickup;
+            pickup.PickupCode = "P-4821";
+            pickup.PickupAt = now.AddMinutes(12);
+            var trendyolPickup = ContentsOrder("TY-92002", now.AddMinutes(-9), [("Ayran", 1)]);
+            trendyolPickup.InternalStatus = OrderStatus.ReadyForPickup;
+            trendyolPickup.FulfillmentMode = OrderFulfillmentMode.CustomerPickup;
+            var courier = YemeksepetiOrder(ContentsOrder("YS-92003", now.AddMinutes(-10), [("Lahmacun", 1)]));
+            courier.InternalStatus = OrderStatus.ReadyForPickup;
+            courier.FulfillmentMode = OrderFulfillmentMode.PlatformCourier;
+            db.Orders.AddRange(pickup, trendyolPickup, courier);
+        });
+        var (start, end) = WideRange();
+
+        foreach (var culture in Cultures)
+        {
+            using var client = await SignedInClientAsync(host, culture, ct);
+            var resources = Resources(culture);
+            var button = $"data-order-action=\"mark-delivered\"";
+
+            var rows = Element(await PageAsync(client, host, $"/orders?startDate={start}&endDate={end}", ct), "<tbody>", "</tbody>");
+            Assert.Contains(button, Row(rows, "YS-92001"), StringComparison.Ordinal);
+            Assert.Contains(resources["Orders.MarkPickedUp"], Row(rows, "YS-92001"), StringComparison.Ordinal);
+            Assert.DoesNotContain(button, Row(rows, "TY-92002"), StringComparison.Ordinal);
+            Assert.DoesNotContain(button, Row(rows, "YS-92003"), StringComparison.Ordinal);
+
+            var panel = await PageAsync(client, host, $"/orders/{pickupId:D}/detail-panel", ct);
+            Assert.Contains(button, panel, StringComparison.Ordinal);
+            Assert.Contains($"<dt>{resources["Orders.Details.PickupCode"]}</dt>", panel, StringComparison.Ordinal);
+            Assert.Contains("P-4821", panel, StringComparison.Ordinal);
+            Assert.Contains($"<dt>{resources["Orders.Details.PickupTime"]}</dt>", panel, StringComparison.Ordinal);
+
+            var details = await PageAsync(client, host, $"/orders/details/{pickupId:D}", ct);
+            Assert.Contains("data-pickup-code", details, StringComparison.Ordinal);
+            Assert.Contains("data-pickup-time", details, StringComparison.Ordinal);
+            Assert.Contains("P-4821", details, StringComparison.Ordinal);
+        }
+
+        Assert.Null(host.ServerErrors);
+    }
+
+    private static Wasla.Domain.Entities.TenantDb.Order YemeksepetiOrder(Wasla.Domain.Entities.TenantDb.Order order)
+    {
+        order.Platform = FoodPlatform.Yemeksepeti;
+        order.IdempotencyKey = $"Yemeksepeti:{order.ExternalOrderId}";
+        order.StoreId = TenantVisualWebHost.StoreIdOf(FoodPlatform.Yemeksepeti);
+        order.SupplierId = TenantVisualWebHost.SupplierIdOf(FoodPlatform.Yemeksepeti);
+        return order;
+    }
+
     [Theory]
     [InlineData(true)]
     [InlineData(false)]

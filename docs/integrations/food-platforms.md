@@ -191,20 +191,20 @@ Capabilities on the interface:
 
 - `FetchOrdersAsync(connection, window, ct)` — used by Worker sync; returns every page of one fetch or throws
 - `MaxFetchWindow` — the longest window the client requests in one fetch (Trendyol GO: 1 hour), or null when the client ignores the window (Yemeksepeti, mock clients)
-- Lifecycle: `AcceptOrderAsync`, `MarkInvoicedAsync`, `MarkShippedAsync`, `MarkDeliveredAsync` (each with the order's external id), `RejectOrderAsync` (with the order's `ProviderOrderReference`, so each client derives its own item ids from the stored payload, and the operator's reason already checked by Orders against the platform's `ProviderRejectReasons`; null for a platform without reasons)
+- Lifecycle: `AcceptOrderAsync`, `MarkInvoicedAsync`, `MarkShippedAsync`, `MarkDeliveredAsync` (each with the order's external id), `RejectOrderAsync` (with the order's `ProviderOrderReference`, so each client derives its own item ids from the stored payload, and the operator's reason already checked by Orders against the platform's `ProviderRejectReasons`; null for a platform without reasons). `MarkDeliveredAsync` also has a `ProviderOrderReference` overload (WAS-320), which Orders uses; its default calls the id-only one, and only Yemeksepeti overrides it
 
 ### Client inputs and credentials
 
 No operation takes an Orders persistence entity (WAS-231). The inputs are in `src/Wasla.Integrations/Platform/`:
 
 - `ProviderConnectionContext`: the connection's id, platform, `StoreId`, `SupplierId`, `ExecutorEmail` and `IsActive`, and `Credentials`, an `IProviderCredentialSource`. It holds no credential and no stored (encrypted) form of one. Its text form names only the connection id and platform.
-- `ProviderOrderReference` (reject, and Yemeksepeti accept): the provider's order id and the provider payload stored for the order at its last sync. Its text form names only the order id. `AcceptOrderAsync` has an overload that takes it; its default calls the id-only accept, and only Yemeksepeti overrides it.
+- `ProviderOrderReference` (reject, and Yemeksepeti accept and handover): the provider's order id and the provider payload stored for the order at its last sync. Its text form names only the order id. `AcceptOrderAsync` and `MarkDeliveredAsync` have an overload that takes it; its default calls the id-only call, and only Yemeksepeti overrides it.
 - `IProviderCredentialSource.GetCredentialsAsync` returns `ProviderCredentials`: the API key and secret (for Yemeksepeti, the Delivery Hero plugin username and password), resolved again on every call. Its text form shows neither value.
 
 Orders builds the context with `PlatformConnectionProviderContext.ToProviderContext` (`src/Wasla.Infrastructure/Platform/`) from the connection an operation loaded: once per connection in a sync pass, and once per order action. The source decrypts the stored credentials captured at that point through `ISecretManager`, on every call, keeps nothing it decrypted and never reads the database. A credential edit saved while an operation runs is therefore used from the next operation that loads the connection. When the clients resolve credentials:
 
 - Trendyol GO: for every request, each page of a fetch and each action, after the API routing check (`ITrendyolGoApiRouter`, below).
-- Yemeksepeti: once per accept or reject, after the callback address check and before the token cache lookup. The client computes the token cache key from the resolved pair. A fetch resolves nothing: orders are pushed.
+- Yemeksepeti: once per accept, reject or handover, after the order type and callback address checks and before the token cache lookup. The client computes the token cache key from the resolved pair. A fetch resolves nothing: orders are pushed.
 - Mock clients: once per completed fetch, discarded. Never for actions.
 
 `ProviderCredentialResolutionTests` and `ProviderConnectionContextTests` cover these rules against loopback fakes; they prove nothing about a real provider.
@@ -223,7 +223,7 @@ Provider code is the `Wasla.Integrations` library ([Provider library](#provider-
 - **Identifiers.** Seller, supplier and store ids are compared by one helper, `ProviderIdentifier` (`src/Wasla.Infrastructure/Platform/`). Ingestion's connection check and the webhook pilot both use it.
 - **Mock clients.** They implement `IMockFoodPlatformClient`, which tenant operational health uses to report a platform's client as Mock.
 
-Yemeksepeti's real client accepts and rejects through the Delivery Hero middleware's order status update, at the callback address stored with each order ([yemeksepeti-direct.md](yemeksepeti-direct.md#accept-and-reject-waslaintegrations)); mark ready, shipped and delivered are not implemented. A Yemeksepeti reject needs one of Wasla's five documented reasons. The mock clients set the provider's cancelled status on reject (Trendyol GO `UnSupplied`, Yemeksepeti `CANCELLED`) and read nothing else from the order or the reason.
+Yemeksepeti's real client accepts, rejects and reports a pickup's handover (`order_picked_up`, WAS-320) through the Delivery Hero middleware's order status update, at the callback address stored with each order ([yemeksepeti-direct.md](yemeksepeti-direct.md#accept-and-reject-waslaintegrations)); mark ready and shipped are not implemented. A Yemeksepeti reject needs one of Wasla's five documented reasons. The mock clients set the provider's cancelled status on reject (Trendyol GO `UnSupplied`, Yemeksepeti `CANCELLED`) and read nothing else from the order or the reason.
 
 ### Trendyol GO reject
 
@@ -483,7 +483,7 @@ When Mock clients generate orders:
 ## Known gaps
 
 - Yemeksepeti: mark ready, shipped and delivered are not implemented (WAS-284); the Direct flow is not yet verified against the Delivery Hero staging middleware ([yemeksepeti-direct.md](yemeksepeti-direct.md#release-and-verification)).
-- A pickup's completion is not sent to any platform yet: Yemeksepeti `order_picked_up` is WAS-320, Trendyol GO `manual-delivered` is WAS-315. Restaurant-courier steps are WAS-319. The receipt does not print "Gel Al" yet; that needs a Print Bridge release.
+- A pickup's completion is sent for Yemeksepeti only (`order_picked_up`, WAS-320); Trendyol GO `manual-delivered` is WAS-315. Restaurant-courier steps are WAS-319. The receipt does not print "Gel Al" yet; that needs a Print Bridge release.
 - Trendyol GO date-range limits, retention and the scope of the request limit are undocumented and not yet verified against the Stage API.
 - The Trendyol GO request limiter is per Worker process; several Workers would need a distributed limiter.
 - The [Trendyol GO reject](#trendyol-go-reject) body is not yet verified against the Stage API, including how it treats an item id that is already cancelled.

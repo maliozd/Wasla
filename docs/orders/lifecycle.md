@@ -65,6 +65,7 @@ End-customer fields (`CustomerName`, `CustomerPhone`, `CustomerAddress`) refer t
 - **Orders stored before WAS-318** keep null until an observation states their mode. For Trendyol GO that is the next poll that returns the package: each such order is updated once, as after `PlatformModifiedAt` arrived. Yemeksepeti orders are pushed once, so an older one stays unknown. Nothing is backfilled from stored payloads.
 - **Shown.** A `CustomerPickup` order carries a "Gel Al" marker (`Orders.Fulfillment.Pickup`, with `Orders.Fulfillment.PickupHint` as its tooltip and spoken text) beside its platform on the Orders list, the order details page, the details the Live Screen loads, and every Live Screen layout (Board card and summary line, List, Focus queue). The server pages use `_OrderFulfillmentBadge`; the Live Screen draws the same marker from the snapshot's `fulfillmentMode` (`orders-live-store.js`). Courier orders, unknown modes and practice orders show nothing. The receipt does not print it yet: that changes the receipt payload and Print Bridge's formatter and needs a Print Bridge release.
 - **Delivery steps.** `OrderDeliveryPolicy` decides per order (see [Operator transitions](#operator-transitions-orderactionservice)).
+- **Pickup code and time (WAS-320).** `Order.PickupCode` (at most 64 characters) and `Order.PickupAt` hold what the provider sent for a pickup (Yemeksepeti `pickup.pickupCode` when not empty, `pickup.pickupTime`). They follow the same rule as the mode: set on insert, updated by an observation that states them, never cleared by one that does not. The order details page and the detail panel show them when present.
 - **Rollout.** The tenant migration `AddOrderFulfillmentMode` only adds the nullable column `Orders.FulfillmentMode` (`int`) and writes no data; reverting it drops the column and every recorded mode. Apply it only with the owner's approval.
 
 ### Order times (WAS-125)
@@ -191,6 +192,7 @@ HTTP surface: `Wasla.Web` `OrdersController` under `/orders/{id}/…` (approve, 
 | `New` | Approve | `Preparing` (sets `AcceptedAt`) | `AcceptOrderAsync` |
 | `New` | Reject | `Cancelled` (sets `CancelledAt`, and [how the order ended](#how-an-order-ended-was-200)) | `RejectOrderAsync` |
 | `Preparing` | Mark ready | `ReadyForPickup` | `MarkInvoicedAsync` (shared name; means ready for all platforms) |
+| `ReadyForPickup`, a customer pickup the restaurant completes (WAS-320) | Picked up by customer | `Delivered` (sets `DeliveredAt`) | `MarkDeliveredAsync` with the stored order (Yemeksepeti `order_picked_up`), [recorded before it is made](#recorded-provider-calls-was-320) |
 | `ReadyForPickup` | — (no restaurant action) | `OnTheWay` via provider sync | — |
 | `OnTheWay` | — (no restaurant action) | `Delivered` via provider sync | — |
 
@@ -202,9 +204,19 @@ Mark ready is the restaurant's last action. The platform courier reports pickup 
 | --- | --- | --- |
 | Platform courier, unknown | Refused on every current platform: the platform reports it | Refused: the platform reports it |
 | Restaurant courier | Refused, as before; its own steps are WAS-319 | Refused, as before (WAS-319) |
-| Customer pickup | Refused: a pickup has no courier | From `ReadyForPickup`, without `OnTheWay`, on a platform whose completion call Wasla sends (`RestaurantCompletesPickup`). No platform sends it yet: Yemeksepeti joins with WAS-320, Trendyol GO with WAS-315. Until then refused, as before |
+| Customer pickup | Refused: a pickup has no courier | From `ReadyForPickup`, without `OnTheWay`, on a platform whose completion call Wasla sends (`RestaurantCompletesPickup`): Yemeksepeti (WAS-320). Trendyol GO joins with WAS-315; until then refused, as before |
 
-The Delivered command reads the order inside the order action claim and takes its starting status from the policy, so the status check, the single-winner write and the refusals stay as described below. A pickup order on a platform without the call is refused exactly as before: `Orders.InvalidStatusForAction` while it is `ReadyForPickup`, `Orders.DeliveryReportedByPlatform` when the platform has reported it `OnTheWay`.
+The Delivered command reads the order inside the order action claim and takes its starting status from the policy, so the status check, the single-winner write and the refusals stay as described below. A pickup order on a platform without the call is refused exactly as before: `Orders.InvalidStatusForAction` while it is `ReadyForPickup`, `Orders.DeliveryReportedByPlatform` when the platform has reported it `OnTheWay`. The screens show "Picked up by customer" (`Orders.MarkPickedUp`) only where the policy allows it: the Orders list and detail panel ask `OrderLifecycleActionsModel.CanCompletePickup`, and the Live Screen reads `restaurantCompletesPickup`, which the server sets in the snapshot. Its confirmation follows the employee's preference like Mark ready.
+
+#### Recorded provider calls (WAS-320)
+
+A lifecycle step whose provider call must never be sent twice is recorded before the call. Today that is the pickup handover (`MarkDeliveredAsync`); the Trendyol GO Mark ready call is not recorded and keeps its behavior. Inside the order action claim:
+
+1. A conditional write, committed on its own, sets `Order.ProviderCallTarget` to the step's status and `ProviderCallStartedAt`, while the order is still in the required status. If the record already names this step, the provider is not called and the action answers `Orders.ProviderStepUnconfirmed` (client key `ordersProviderStepUnconfirmed`).
+2. The provider call. Success: the transition's conditional write records the status and clears the record (every transition clears it). A failure that certainly did not change the order on the provider (the client refused before sending, the same rule as the automatic approval's; or a 401 or 403 answer) clears the record and fails with `Orders.OrderActionFailed`, so the operator may try again. Any other failure (no answer, a timeout, another answer) keeps the record and answers `Orders.ProviderStepUnconfirmed`.
+3. If the local write fails after the provider accepted, the record stays: the next press is refused the same way and never calls the provider again.
+
+Only a provider status settles an order with an unconfirmed step (for a Yemeksepeti pickup, the middleware's `ORDER_PICKED_UP` or `ORDER_CANCELLED`). A record left on an order that has since moved on is ignored. The tenant migration `AddOrderPickupAndProviderCall` adds `ProviderCallTarget`, `ProviderCallStartedAt`, `PickupCode` and `PickupAt` as nullable columns and writes no data.
 
 Rules observed in source:
 
@@ -254,7 +266,7 @@ Failure handling:
 
 - **Provider failure:** nothing is written or published and the claim is released; a retry is a new attempt.
 - **Process stops while holding the claim:** the lock ends with the database session, so the order is not left claimed. A release that fails discards the pooled connection, which ends the session.
-- **Provider succeeded, local write failed** (for example the tenant database is unreachable right after the call): the order keeps its old status, and a later retry calls the provider again. No current provider call carries an idempotency key (Trendyol GO lifecycle calls are plain `PUT`s; the Yemeksepeti lifecycle calls are not implemented and fail). For the automatic approval, WAS-178 records the call on the order before making it (`AutoApproveState` `Calling`), so it is never made again and the order is shown as unconfirmed instead ([synchronization.md](synchronization.md#new-order-automation-after-a-stop-was-178)). Operator actions still record nothing before their call.
+- **Provider succeeded, local write failed** (for example the tenant database is unreachable right after the call): the order keeps its old status, and a later retry calls the provider again. No current provider call carries an idempotency key (Trendyol GO lifecycle calls are plain `PUT`s). For the automatic approval, WAS-178 records the call on the order before making it (`AutoApproveState` `Calling`), so it is never made again and the order is shown as unconfirmed instead ([synchronization.md](synchronization.md#new-order-automation-after-a-stop-was-178)). The pickup handover is recorded the same way ([Recorded provider calls](#recorded-provider-calls-was-320)). Other operator actions still record nothing before their call.
 - **Worker sync upsert** is not claimed. The conditional write keeps an action from overwriting sync, and sync merges into the status committed when its update transaction locks the order row, so it never overwrites an action committed meanwhile (WAS-123, see [Child replace on real updates](#child-replace-on-real-updates)).
 
 The claim needs SQL Server. SQLite-backed unit tests run without it (the conditional write still applies); any other provider is refused. Tests: `tests/Wasla.UnitTests/Orders/OrderActionConcurrencySqlServerTests.cs` ([../operations/testing.md](../operations/testing.md#sql-server-concurrency-tests)).

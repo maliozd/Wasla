@@ -5,8 +5,8 @@ namespace Wasla.UnitTests.Orders;
 
 /// <summary>
 /// WAS-318: who reports an order's steps after it is ready is decided per order, from its platform and its fulfillment
-/// mode. Until a platform's pickup completion call exists in Wasla (Yemeksepeti WAS-320, Trendyol GO WAS-315), every
-/// order keeps the behavior it had: the platform reports the courier's pickup and the delivery.
+/// mode. WAS-320: Yemeksepeti is the first platform whose pickup completion Wasla sends (<c>order_picked_up</c>); every
+/// other order keeps the behavior it had, the platform reporting the courier's pickup and the delivery.
 /// </summary>
 public sealed class OrderDeliveryPolicyTests
 {
@@ -33,9 +33,11 @@ public sealed class OrderDeliveryPolicyTests
 
     [Theory]
     [MemberData(nameof(EveryPlatformAndMode))]
-    public void NoPlatform_CompletesAPickupYet_SoTheRestaurantCompletesNothing(FoodPlatform platform, OrderFulfillmentMode? mode)
+    public void OnlyAYemeksepetiPickup_IsCompletedByTheRestaurant_FromReady(FoodPlatform platform, OrderFulfillmentMode? mode)
     {
-        Assert.False(OrderDeliveryPolicy.RestaurantCompletesPickup(platform));
-        Assert.Null(OrderDeliveryPolicy.RestaurantCompletesFrom(platform, mode));
+        var completes = platform == FoodPlatform.Yemeksepeti && mode == OrderFulfillmentMode.CustomerPickup;
+
+        Assert.Equal(platform == FoodPlatform.Yemeksepeti, OrderDeliveryPolicy.RestaurantCompletesPickup(platform));
+        Assert.Equal(completes ? OrderStatus.ReadyForPickup : (OrderStatus?)null, OrderDeliveryPolicy.RestaurantCompletesFrom(platform, mode));
     }
 }
