@@ -423,6 +423,229 @@ public sealed class YemeksepetiDirectReceiverTests : IAsyncLifetime
         Assert.DoesNotContain(_api.Logs.Entries, e => e.Contains("plugin-password", StringComparison.Ordinal) || e.Contains("middleware-token-1", StringComparison.Ordinal));
     }
 
+    // ── Pickup ("Gel Al", WAS-320) ──────────────────────────────────────────────
+
+    /// <summary>
+    /// A pickup order is stored as a customer pickup with its code and time, and the restaurant completes it from Ready:
+    /// Wasla sends <c>order_picked_up</c> to the order's picked-up callback, then records Delivered once.
+    /// </summary>
+    [Fact]
+    public async Task APickupOrder_IsCompletedFromReady_AndTheMiddlewareGetsOrderPickedUp()
+    {
+        await StartAsync(real: true);
+        var orderId = Guid.Parse(await RemoteOrderIdAsync(await DispatchAsync(RemoteId, PickupOrder("ys-tok-gelal"), Token(Secret))));
+        var stored = Assert.Single(await OrdersAsync(_web.AlphaId));
+        Assert.Equal(OrderFulfillmentMode.CustomerPickup, stored.FulfillmentMode);
+        Assert.Equal("P-4821", stored.PickupCode);
+        Assert.Equal(new DateTime(2026, 12, 18, 12, 40, 0, DateTimeKind.Utc), stored.PickupAt);
+        await SetStatusAsync(orderId, OrderStatus.ReadyForPickup);
+
+        await using var scope = _api.Services.CreateAsyncScope();
+        var actions = scope.ServiceProvider.GetRequiredService<IOrderActionService>();
+        var completed = await actions.MarkDeliveredAsync(_web.AlphaId, orderId, CancellationToken.None);
+        var again = await actions.MarkDeliveredAsync(_web.AlphaId, orderId, CancellationToken.None);
+
+        Assert.True(completed.Succeeded, completed.MessageKey);
+        Assert.Equal("Orders.InvalidStatusForAction", again.MessageKey);
+        var requests = _middleware.Requests.ToArray();
+        Assert.Equal(["POST /v2/login", "POST /v2/order/status/ys-tok-gelal"], requests.Select(r => $"{r.Method} {r.Path}"));
+        Assert.Equal("Bearer middleware-token-1", requests[1].Authorization);
+        using (var body = JsonDocument.Parse(requests[1].Body))
+            Assert.Equal("""{"status":"order_picked_up"}""", JsonSerializer.Serialize(body.RootElement));
+
+        var order = Assert.Single(await OrdersAsync(_web.AlphaId));
+        Assert.Equal(OrderStatus.Delivered, order.InternalStatus);
+        Assert.NotNull(order.DeliveredAt);
+        Assert.Null(order.ProviderCallTarget);
+        Assert.Null(order.ProviderCallStartedAt);
+    }
+
+    /// <summary>
+    /// A handover whose answer is lost may have reached Delivery Hero: Wasla never sends it again. The order waits, and a
+    /// later <c>ORDER_PICKED_UP</c> from the middleware settles it.
+    /// </summary>
+    [Fact]
+    public async Task AHandoverWithALostAnswer_IsNeverSentAgain_AndTheMiddlewaresPickedUpSettlesIt()
+    {
+        await StartAsync(real: true);
+        var orderId = Guid.Parse(await RemoteOrderIdAsync(await DispatchAsync(RemoteId, PickupOrder("ys-tok-lost"), Token(Secret))));
+        await SetStatusAsync(orderId, OrderStatus.ReadyForPickup);
+        _middleware.FailStatusUpdates = true;
+
+        await using var scope = _api.Services.CreateAsyncScope();
+        var actions = scope.ServiceProvider.GetRequiredService<IOrderActionService>();
+        var first = await actions.MarkDeliveredAsync(_web.AlphaId, orderId, CancellationToken.None);
+        _middleware.FailStatusUpdates = false;
+        var retry = await actions.MarkDeliveredAsync(_web.AlphaId, orderId, CancellationToken.None);
+
+        Assert.Equal("Orders.ProviderStepUnconfirmed", first.MessageKey);
+        Assert.Equal("Orders.ProviderStepUnconfirmed", retry.MessageKey);
+        Assert.Single(_middleware.Requests, r => r.Path == "/v2/order/status/ys-tok-lost");
+        var waiting = Assert.Single(await OrdersAsync(_web.AlphaId));
+        Assert.Equal(OrderStatus.ReadyForPickup, waiting.InternalStatus);
+        Assert.Equal(OrderStatus.Delivered, waiting.ProviderCallTarget);
+
+        Assert.Equal(HttpStatusCode.OK, (await StatusAsync(RemoteId, orderId.ToString(), "ORDER_PICKED_UP", Token(Secret))).StatusCode);
+
+        var settled = Assert.Single(await OrdersAsync(_web.AlphaId));
+        Assert.Equal(OrderStatus.Delivered, settled.InternalStatus);
+        Assert.NotNull(settled.DeliveredAt);
+        Assert.Single(_middleware.Requests, r => r.Path == "/v2/order/status/ys-tok-lost");
+    }
+
+    /// <summary>
+    /// A refused authentication (401) did not change the order on Delivery Hero: the step is cleared and the operator may
+    /// try again, which sends it once more with a new token.
+    /// </summary>
+    [Fact]
+    public async Task AHandoverRefusedForItsToken_CanBeTriedAgain()
+    {
+        await StartAsync(real: true);
+        var orderId = Guid.Parse(await RemoteOrderIdAsync(await DispatchAsync(RemoteId, PickupOrder("ys-tok-401"), Token(Secret))));
+        await SetStatusAsync(orderId, OrderStatus.ReadyForPickup);
+        _middleware.StatusUpdateAnswer = HttpStatusCode.Unauthorized;
+
+        await using var scope = _api.Services.CreateAsyncScope();
+        var actions = scope.ServiceProvider.GetRequiredService<IOrderActionService>();
+        var refused = await actions.MarkDeliveredAsync(_web.AlphaId, orderId, CancellationToken.None);
+        Assert.Null(Assert.Single(await OrdersAsync(_web.AlphaId)).ProviderCallTarget);
+        _middleware.StatusUpdateAnswer = HttpStatusCode.OK;
+        var retried = await actions.MarkDeliveredAsync(_web.AlphaId, orderId, CancellationToken.None);
+
+        Assert.Equal("Orders.OrderActionFailed", refused.MessageKey);
+        Assert.True(retried.Succeeded, retried.MessageKey);
+        Assert.Equal(2, _middleware.Requests.Count(r => r.Path == "/v2/order/status/ys-tok-401"));
+        Assert.Equal(2, _middleware.Requests.Count(r => r.Path == "/v2/login"));
+        Assert.Equal(OrderStatus.Delivered, Assert.Single(await OrdersAsync(_web.AlphaId)).InternalStatus);
+    }
+
+    /// <summary>
+    /// The restaurant completes only a pickup. A vendor-delivery order (restaurant courier, WAS-319) and an Own Delivery
+    /// order (a Delivery Hero rider) are refused before any request, whatever their status.
+    /// </summary>
+    [Fact]
+    public async Task CourierOrders_AreNotCompletedByTheRestaurant()
+    {
+        await StartAsync(real: true);
+        var vendorDelivery = Guid.Parse(await RemoteOrderIdAsync(await DispatchAsync(RemoteId, Order("ys-tok-vendor"), Token(Secret))));
+        var ownDelivery = Guid.Parse(await RemoteOrderIdAsync(await DispatchAsync(RemoteId, OwnDeliveryOrder("ys-tok-rider"), Token(Secret))));
+
+        await using var scope = _api.Services.CreateAsyncScope();
+        var actions = scope.ServiceProvider.GetRequiredService<IOrderActionService>();
+        var results = new List<OrderActionResult>();
+        foreach (var status in new[] { OrderStatus.ReadyForPickup, OrderStatus.OnTheWay })
+        {
+            foreach (var id in new[] { vendorDelivery, ownDelivery })
+            {
+                await SetStatusAsync(id, status);
+                results.Add(await actions.MarkDeliveredAsync(_web.AlphaId, id, CancellationToken.None));
+            }
+        }
+
+        Assert.All(results, r => Assert.False(r.Succeeded));
+        Assert.Equal(
+            ["Orders.InvalidStatusForAction", "Orders.InvalidStatusForAction", OrderDeliveryPolicy.UserDeliveryNotAllowedKey, OrderDeliveryPolicy.UserDeliveryNotAllowedKey],
+            results.Select(r => r.MessageKey));
+        Assert.Empty(_middleware.Requests);
+        var orders = await OrdersAsync(_web.AlphaId);
+        Assert.Equal(OrderFulfillmentMode.RestaurantCourier, orders.Single(o => o.Id == vendorDelivery).FulfillmentMode);
+        Assert.Equal(OrderFulfillmentMode.PlatformCourier, orders.Single(o => o.Id == ownDelivery).FulfillmentMode);
+        Assert.All(orders, o => Assert.Equal(OrderStatus.OnTheWay, o.InternalStatus));
+    }
+
+    /// <summary>
+    /// <c>ORDER_PICKED_UP</c> means the order left the restaurant: a pickup is then Delivered, every other order on the way.
+    /// It never moves an order back from a later or final status.
+    /// </summary>
+    [Fact]
+    public async Task PickedUpFromTheMiddleware_CompletesAPickup_AndNeverMovesAnOrderBack()
+    {
+        await StartAsync();
+        var pickup = await RemoteOrderIdAsync(await DispatchAsync(RemoteId, PickupOrder("ys-tok-p1"), Token(Secret)));
+        var cancelledPickup = await RemoteOrderIdAsync(await DispatchAsync(RemoteId, PickupOrder("ys-tok-p2"), Token(Secret)));
+        var courier = await RemoteOrderIdAsync(await DispatchAsync(RemoteId, Order("ys-tok-c1"), Token(Secret)));
+        Assert.Equal(HttpStatusCode.OK, (await StatusAsync(RemoteId, cancelledPickup, "ORDER_CANCELLED", Token(Secret))).StatusCode);
+
+        foreach (var id in new[] { pickup, cancelledPickup, courier, pickup })
+            Assert.Equal(HttpStatusCode.OK, (await StatusAsync(RemoteId, id, "ORDER_PICKED_UP", Token(Secret))).StatusCode);
+
+        var orders = await OrdersAsync(_web.AlphaId);
+        var delivered = orders.Single(o => o.Id == Guid.Parse(pickup));
+        Assert.Equal(OrderStatus.Delivered, delivered.InternalStatus);
+        Assert.Equal("DELIVERED", delivered.PlatformStatus);
+        Assert.NotNull(delivered.DeliveredAt);
+        Assert.Equal(OrderStatus.Cancelled, orders.Single(o => o.Id == Guid.Parse(cancelledPickup)).InternalStatus);
+        Assert.Equal(OrderStatus.OnTheWay, orders.Single(o => o.Id == Guid.Parse(courier)).InternalStatus);
+    }
+
+    // ── Mark ready (WAS-338) ────────────────────────────────────────────────────
+
+    /// <summary>
+    /// "Hazır" tells a Delivery Hero rider that the food is prepared (preparation-completed, an Own Delivery Order only).
+    /// A pickup and a vendor-delivery order become ready in Wasla without a request; the pickup is then handed over.
+    /// </summary>
+    [Fact]
+    public async Task MarkReady_TellsARider_AndSendsNothingForAPickupOrAVendorDelivery()
+    {
+        await StartAsync(real: true);
+        var rider = Guid.Parse(await RemoteOrderIdAsync(await DispatchAsync(RemoteId, OwnDeliveryOrder("ys-tok-rider"), Token(Secret))));
+        var pickup = Guid.Parse(await RemoteOrderIdAsync(await DispatchAsync(RemoteId, PickupOrder("ys-tok-pickup2"), Token(Secret))));
+        var vendor = Guid.Parse(await RemoteOrderIdAsync(await DispatchAsync(RemoteId, Order("ys-tok-vendor2"), Token(Secret))));
+
+        await using var scope = _api.Services.CreateAsyncScope();
+        var actions = scope.ServiceProvider.GetRequiredService<IOrderActionService>();
+        foreach (var id in new[] { rider, pickup, vendor })
+            Assert.True((await actions.TryApproveAsync(_web.AlphaId, id, CancellationToken.None)).Succeeded);
+        var ready = new List<OrderActionResult>();
+        foreach (var id in new[] { rider, pickup, vendor })
+            ready.Add(await actions.MarkReadyForPickupAsync(_web.AlphaId, id, CancellationToken.None));
+        var handedOver = await actions.MarkDeliveredAsync(_web.AlphaId, pickup, CancellationToken.None);
+
+        Assert.All(ready, r => Assert.True(r.Succeeded, r.MessageKey));
+        Assert.True(handedOver.Succeeded, handedOver.MessageKey);
+        var calls = _middleware.Requests.Where(r => r.Path != "/v2/login").Select(r => $"{r.Method} {r.Path}").ToArray();
+        Assert.Equal(
+            [
+                "POST /v2/order/status/ys-tok-rider", "POST /v2/order/status/ys-tok-pickup2", "POST /v2/order/status/ys-tok-vendor2",
+                "POST /v2/orders/ys-tok-rider/preparation-completed",
+                "POST /v2/order/status/ys-tok-pickup2"
+            ],
+            calls);
+        Assert.Equal(string.Empty, _middleware.Requests.Single(r => r.Path.EndsWith("/preparation-completed", StringComparison.Ordinal)).Body);
+        var orders = await OrdersAsync(_web.AlphaId);
+        Assert.Equal(OrderStatus.ReadyForPickup, orders.Single(o => o.Id == rider).InternalStatus);
+        Assert.Equal(OrderStatus.Delivered, orders.Single(o => o.Id == pickup).InternalStatus);
+        Assert.Equal(OrderStatus.ReadyForPickup, orders.Single(o => o.Id == vendor).InternalStatus);
+        Assert.All(orders, o => Assert.Null(o.ProviderCallTarget));
+    }
+
+    /// <summary>
+    /// A preparation-completed call whose answer is lost is never sent again; the rider's pickup (<c>ORDER_PICKED_UP</c>)
+    /// settles the order.
+    /// </summary>
+    [Fact]
+    public async Task AMarkReadyWithALostAnswer_IsNeverSentAgain_AndTheRidersPickupSettlesIt()
+    {
+        await StartAsync(real: true);
+        var orderId = Guid.Parse(await RemoteOrderIdAsync(await DispatchAsync(RemoteId, OwnDeliveryOrder("ys-tok-ready-lost"), Token(Secret))));
+        await SetStatusAsync(orderId, OrderStatus.Preparing);
+        _middleware.FailStatusUpdates = true;
+
+        await using var scope = _api.Services.CreateAsyncScope();
+        var actions = scope.ServiceProvider.GetRequiredService<IOrderActionService>();
+        var first = await actions.MarkReadyForPickupAsync(_web.AlphaId, orderId, CancellationToken.None);
+        _middleware.FailStatusUpdates = false;
+        var retry = await actions.MarkReadyForPickupAsync(_web.AlphaId, orderId, CancellationToken.None);
+
+        Assert.Equal("Orders.ProviderStepUnconfirmed", first.MessageKey);
+        Assert.Equal("Orders.ProviderStepUnconfirmed", retry.MessageKey);
+        Assert.Single(_middleware.Requests, r => r.Path == "/v2/orders/ys-tok-ready-lost/preparation-completed");
+        Assert.Equal(OrderStatus.ReadyForPickup, Assert.Single(await OrdersAsync(_web.AlphaId)).ProviderCallTarget);
+
+        Assert.Equal(HttpStatusCode.OK, (await StatusAsync(RemoteId, orderId.ToString(), "ORDER_PICKED_UP", Token(Secret))).StatusCode);
+        Assert.Equal(OrderStatus.OnTheWay, Assert.Single(await OrdersAsync(_web.AlphaId)).InternalStatus);
+    }
+
     [Fact]
     public async Task AcceptOfAnOrderWhoseCallbackPointsElsewhere_SendsNothing_AndLeavesTheOrderNew()
     {
@@ -511,6 +734,28 @@ public sealed class YemeksepetiDirectReceiverTests : IAsyncLifetime
         using var central = _web.Central.CreateContext();
         return central.YemeksepetiUnroutedOrders.AsNoTracking().ToList();
     }
+    private async Task SetStatusAsync(Guid orderId, OrderStatus status)
+    {
+        await using var db = Tenant(_web.AlphaId);
+        await db.Orders.Where(o => o.Id == orderId).ExecuteUpdateAsync(s => s.SetProperty(o => o.InternalStatus, status));
+    }
+
+    /// <summary>A synthetic pickup order (expeditionType pickup, no delivery object), as the plugin API documents it.</summary>
+    private static string PickupOrder(string token) => Order(token)
+        .Replace("\"expeditionType\": \"delivery\"", "\"expeditionType\": \"pickup\", \"pickup\": { \"pickupTime\": \"2026-12-18T12:40:00.000Z\", \"pickupCode\": \"P-4821\", \"pickupCity\": \"\", \"pickupAddress\": \"\" }", StringComparison.Ordinal)
+        .Replace(DeliveryObject, "\"delivery\": null", StringComparison.Ordinal);
+
+    /// <summary>A synthetic Own Delivery Order: a Delivery Hero rider collects it at <c>riderPickupTime</c>; no address.</summary>
+    private static string OwnDeliveryOrder(string token) => Order(token)
+        .Replace(DeliveryObject, "\"delivery\": { \"address\": null, \"expectedDeliveryTime\": \"2026-12-18T12:45:00.000Z\", \"riderPickupTime\": \"2026-12-18T12:25:00.000Z\" }", StringComparison.Ordinal);
+
+    private const string DeliveryObject = """
+          "delivery": {
+            "address": { "street": "Atatürk Cd.", "number": "12", "building": "A", "floor": "3", "flatNumber": "7", "city": "Akyazı", "deliveryArea": "Merkez" },
+            "expectedDeliveryTime": "2026-12-18T12:45:00.000Z",
+            "riderPickupTime": null
+          }
+        """;
 
     private TenantDbContext Tenant(Guid tenantId) =>
         new(new DbContextOptionsBuilder<TenantDbContext>().UseSqlite(_web.Tenants.ConnectionStringFor(tenantId)).Options);
@@ -583,7 +828,8 @@ public sealed class YemeksepetiDirectReceiverTests : IAsyncLifetime
           "callbackUrls": {
             "orderAcceptedUrl": "{{callbackHost}}/v2/order/status/{{token}}",
             "orderRejectedUrl": "{{callbackHost}}/v2/order/status/{{token}}",
-            "orderPickedUpUrl": "{{callbackHost}}/v2/order/status/{{token}}"
+            "orderPickedUpUrl": "{{callbackHost}}/v2/order/status/{{token}}",
+            "orderPreparedUrl": "{{callbackHost}}/v2/orders/{{token}}/preparation-completed"
           },
           "somePropertyAddedLater": { "pad": "{{new string('x', pad)}}" }
         }
@@ -595,6 +841,12 @@ public sealed class YemeksepetiDirectReceiverTests : IAsyncLifetime
     private sealed class FakeMiddleware
     {
         public ConcurrentQueue<MiddlewareRequest> Requests { get; } = new();
+
+        /// <summary>Status updates fail like a lost connection: the request may or may not have reached the middleware.</summary>
+        public bool FailStatusUpdates { get; set; }
+
+        /// <summary>The answer to a status update; the documented 200 by default.</summary>
+        public HttpStatusCode StatusUpdateAnswer { get; set; } = HttpStatusCode.OK;
     }
 
     private sealed class FakeMiddlewareHandler(FakeMiddleware middleware) : DelegatingHandler
@@ -605,8 +857,14 @@ public sealed class YemeksepetiDirectReceiverTests : IAsyncLifetime
             middleware.Requests.Enqueue(new MiddlewareRequest(request.Method.Method, request.RequestUri!.AbsolutePath, request.Headers.Authorization?.ToString(), body));
             if (request.RequestUri.Host != "middleware.example")
                 return new HttpResponseMessage(HttpStatusCode.BadGateway);
-            var json = request.RequestUri.AbsolutePath == "/v2/login"
-                ? """{"access_token":"middleware-token-1","expires_in":1800,"token_type":"bearer"}"""
+            var login = request.RequestUri.AbsolutePath == "/v2/login";
+            if (!login && middleware.FailStatusUpdates)
+                throw new HttpRequestException("Synthetic connection reset after the request was sent.");
+            if (!login && middleware.StatusUpdateAnswer != HttpStatusCode.OK)
+                return new HttpResponseMessage(middleware.StatusUpdateAnswer) { Content = new StringContent("""{"code":"POS_ERROR","message":"synthetic"}""", Encoding.UTF8, "application/json") };
+            var logins = middleware.Requests.Count(r => r.Path == "/v2/login");
+            var json = login
+                ? $$"""{"access_token":"middleware-token-{{logins}}","expires_in":1800,"token_type":"bearer"}"""
                 : """{"message":"Order status successfully changed."}""";
             return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(json, Encoding.UTF8, "application/json") };
         }

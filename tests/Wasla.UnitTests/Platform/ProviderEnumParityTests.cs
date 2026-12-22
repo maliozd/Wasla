@@ -18,7 +18,8 @@ public sealed class ProviderEnumParityTests
     {
         { typeof(ProviderPlatform), typeof(FoodPlatform) },
         { typeof(ProviderPaymentMethod), typeof(PaymentMethod) },
-        { typeof(ProviderPaymentStatus), typeof(PaymentStatus) }
+        { typeof(ProviderPaymentStatus), typeof(PaymentStatus) },
+        { typeof(ProviderFulfillmentMode), typeof(OrderFulfillmentMode) }
     };
 
     [Theory]
@@ -61,6 +62,20 @@ public sealed class ProviderEnumParityTests
             Assert.Equal((int)status, (int)status.ToPaymentStatus());
             Assert.Equal(status, status.ToPaymentStatus().ToProviderPaymentStatus());
         }
+    }
+
+    [Fact]
+    public void FulfillmentModeConversions_KeepEveryMember()
+    {
+        foreach (var mode in Enum.GetValues<ProviderFulfillmentMode>())
+        {
+            Assert.Equal(mode.ToString(), mode.ToOrderFulfillmentMode().ToString());
+            Assert.Equal((int)mode, (int)mode.ToOrderFulfillmentMode());
+            Assert.Equal(mode, mode.ToOrderFulfillmentMode().ToProviderFulfillmentMode());
+        }
+
+        foreach (var mode in Enum.GetValues<OrderFulfillmentMode>())
+            Assert.Equal(mode, mode.ToProviderFulfillmentMode().ToOrderFulfillmentMode());
     }
 
     /// <summary>

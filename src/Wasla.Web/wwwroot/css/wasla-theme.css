@@ -2892,6 +2892,56 @@ body.wasla-orders-live-display.wasla-orders-view-kitchen .wasla-live-display-car
   max-width: 100%;
 }
 
+/* WAS-318: a customer pickup ("Gel Al") beside the platform on the Orders list, order details and Live Screen. A short
+   word with an icon in the info tone; the full sentence is its tooltip and is read after it. */
+.wasla-fulfillment-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-height: 1.5rem;
+  padding: 0.125rem 0.5rem;
+  border: 1px solid var(--wasla-info, #3b6ea5);
+  border-radius: 0.375rem;
+  background: var(--wasla-info-soft, rgba(59, 110, 165, 0.12));
+  color: var(--wasla-info, #3b6ea5);
+  font-size: 0.75rem;
+  font-weight: 650;
+  line-height: 1.2;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
+.wasla-fulfillment-badge .bi {
+  font-size: 0.875rem;
+  line-height: 1;
+}
+
+.orders-card-platform .wasla-fulfillment-badge,
+[data-platform-host] .wasla-fulfillment-badge,
+.wasla-orders-row__platform .wasla-fulfillment-badge,
+.wasla-live-detail__platform .wasla-fulfillment-badge {
+  margin-inline-start: 0.375rem;
+}
+
+.orders-card-platform:has(.wasla-fulfillment-badge) {
+  align-items: center;
+}
+
+/* Summary and Focus lines: the icon alone; the word is read aloud and in the tooltip. */
+.wasla-fulfillment-badge--compact {
+  padding: 0.125rem 0.3125rem;
+}
+
+/* Board card: the marker's own line under the head, empty for every other order. */
+.wasla-live-card__fulfillment {
+  display: flex;
+  margin-top: 0.375rem;
+}
+
+.wasla-live-card__fulfillment:empty {
+  display: none;
+}
+
 .orders-card-status {
   flex-shrink: 0;
 }

@@ -6153,4 +6153,14 @@
   <data name="Orders.List.MoreItems" xml:space="preserve"><value>+{0} أخرى</value></data>
   <data name="Orders.List.NoItems" xml:space="preserve"><value>لا توجد منتجات</value></data>
   <data name="PlatformConnections.Yemeksepeti.ConnectsByLink" xml:space="preserve"><value>يتم ربط Yemeksepeti برابط مطعمك أو رمزه على Yemeksepeti، ولا حاجة إلى مفتاح API.</value></data>
+  <data name="Orders.Fulfillment.Pickup" xml:space="preserve"><value>استلام من المطعم</value></data>
+  <data name="Orders.Fulfillment.PickupHint" xml:space="preserve"><value>يستلم العميل الطلب من المطعم</value></data>
+  <data name="Orders.MarkPickedUp" xml:space="preserve"><value>استلمه العميل</value></data>
+  <data name="Orders.MarkPickedUpConfirmTitle" xml:space="preserve"><value>هل استلم العميل هذا الطلب؟</value></data>
+  <data name="Orders.MarkPickedUpConfirmMessage" xml:space="preserve"><value>سيُكتمل الطلب وتُبلَّغ المنصة بأن العميل استلمه.</value></data>
+  <data name="Orders.MarkPickedUpConfirmAction" xml:space="preserve"><value>تم الاستلام</value></data>
+  <data name="Orders.MarkingPickedUp" xml:space="preserve"><value>جارٍ تسجيل الاستلام…</value></data>
+  <data name="Orders.ProviderStepUnconfirmed" xml:space="preserve"><value>أُرسلت هذه الخطوة إلى المنصة، لكن تعذّر تأكيد نتيجتها. لن يرسلها Wasla مرة أخرى؛ تحقّق من الطلب في لوحة المنصة.</value></data>
+  <data name="Orders.Details.PickupCode" xml:space="preserve"><value>رمز الاستلام</value></data>
+  <data name="Orders.Details.PickupTime" xml:space="preserve"><value>وقت الاستلام</value></data>
 </root>

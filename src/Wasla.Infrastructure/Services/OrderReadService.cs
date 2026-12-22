@@ -103,7 +103,8 @@ public sealed class OrderReadService : IOrderReadService
                         .OrderBy(i => i.Sequence).ThenBy(i => i.CreatedAt).ThenBy(i => i.Id)
                         .Select(i => new OrderListResult.LineItem(i.ProductName, i.Quantity, i.Notes))
                         .ToList(),
-                    o.AutoApproveState == OrderAutoApproveState.Unconfirmed))
+                    o.AutoApproveState == OrderAutoApproveState.Unconfirmed,
+                    o.FulfillmentMode))
                 .ToListAsync(ct);
         }
         else
@@ -124,7 +125,8 @@ public sealed class OrderReadService : IOrderReadService
                     o.Items.Count,
                     o.Items.OrderBy(i => i.Sequence).ThenBy(i => i.CreatedAt).ThenBy(i => i.Id).Select(i => i.ProductName).FirstOrDefault(),
                     Array.Empty<OrderListResult.LineItem>(),
-                    o.AutoApproveState == OrderAutoApproveState.Unconfirmed))
+                    o.AutoApproveState == OrderAutoApproveState.Unconfirmed,
+                    o.FulfillmentMode))
                 .ToListAsync(ct);
         }
 
@@ -213,6 +215,9 @@ public sealed class OrderReadService : IOrderReadService
             Status = order.InternalStatus,
             PlatformStatus = order.PlatformStatus,
             AutoApproveUnconfirmed = order.AutoApproveState == OrderAutoApproveState.Unconfirmed,
+            FulfillmentMode = order.FulfillmentMode,
+            PickupCode = order.PickupCode,
+            PickupAtUtc = order.PickupAt is null ? null : SpecifyUtc(order.PickupAt.Value),
             CreatedAtPlatformUtc = order.CreatedAtPlatform,
             PlatformModifiedAtUtc = order.PlatformModifiedAt,
             OrderedAtUtc = order.OrderedAt,
@@ -268,6 +273,7 @@ public sealed class OrderReadService : IOrderReadService
                 o.TotalAmount,
                 o.ChangeVersion,
                 AutoApproveUnconfirmed = o.AutoApproveState == OrderAutoApproveState.Unconfirmed,
+                o.FulfillmentMode,
                 // OrderItemOrdering's order: provider position, stored time, Id; the same for each item's options.
                 Items = o.Items
                     .OrderBy(i => i.Sequence).ThenBy(i => i.CreatedAt).ThenBy(i => i.Id)
@@ -297,7 +303,9 @@ public sealed class OrderReadService : IOrderReadService
         {
             ChangeVersion = o.ChangeVersion,
             PlacedAtUtc = o.CreatedAtPlatform is null ? null : SpecifyUtc(o.CreatedAtPlatform.Value),
-            AutoApproveUnconfirmed = o.AutoApproveUnconfirmed
+            AutoApproveUnconfirmed = o.AutoApproveUnconfirmed,
+            FulfillmentMode = o.FulfillmentMode,
+            RestaurantCompletesPickup = OrderDeliveryPolicy.RestaurantCompletesFrom(o.Platform, o.FulfillmentMode) == OrderStatus.ReadyForPickup
         }).ToList();
 
         var utcServer = SpecifyUtc(serverTimeUtc);
