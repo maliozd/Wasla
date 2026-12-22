@@ -107,7 +107,8 @@ public sealed class ProviderCredentialResolutionTests : IDisposable
         { "accept", "Yemeksepeti orders are accepted with their stored order (callback address and times)." },
         { "invoiced", "Yemeksepeti preparation-completed is not implemented (WAS-284)." },
         { "shipped", "Yemeksepeti MarkShipped is not implemented." },
-        { "delivered", "Yemeksepeti MarkDelivered is not implemented." }
+        // WAS-320: the handover is sent with the stored order; by the order id alone it stays unsupported.
+        { "delivered", "Yemeksepeti handovers are reported with their stored order (callback address and order type)." }
     };
 
     [Theory]
