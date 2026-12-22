@@ -148,6 +148,20 @@ Setup states (`YemeksepetiLinkStatus`) and who moves them (`YemeksepetiLinkRules
 - The generic connection path (the platform connection form and `POST /api/platform-connections`) neither creates nor edits a Yemeksepeti connection. It answers `PlatformConnections.Yemeksepeti.ConnectsByLink`. Activating, deactivating and removing work as for any connection.
 - The services are `IYemeksepetiConnectionService` (the restaurant's side) and `ICentralAdminYemeksepetiService` (the operator's side, with the list of [orders for an unknown Remote ID](#orders-for-an-unknown-remote-id)).
 
+### The restaurant's page
+
+`/platform-connections/yemeksepeti` (`YemeksepetiConnectionController`, Owners only, Figma 2812:5535):
+
+- Without a Yemeksepeti connection it is the form: one field, the restaurant's link or code. It has no credential, store id, Remote ID or password field, and the browser is told not to fill it in.
+- With one it shows the four steps (`YemeksepetiSetupSteps`): "Talep alındı", "Yemeksepeti tanımlıyor", "İlk sipariş bekleniyor", "Bağlı".
+  - The badge says "Onay bekliyor", "Sipariş bekleniyor", "Hazır" or "Hata".
+  - Under the steps: the link the restaurant gave and the request time, or once connected, the time of the last order.
+  - A problem names its reason and what to do. When the restaurant fixes it ("Yemeksepeti bu bağlantıyla bir restoran bulamadı"), "Bağlantıyı düzelt" opens the form again with the same Remote ID. While the setup can still be corrected, a "Değiştir" link does the same.
+  - Order intake on or off, and removal, as on every connection's page. The removal dialog names the link, never the Remote ID.
+- The Remote ID and the plugin credentials never reach the page.
+- On the Platform connections list the Yemeksepeti row words its setup and leads to this page. The generic create form no longer offers Yemeksepeti; `create?platform=Yemeksepeti` and a Yemeksepeti connection's edit page redirect here.
+- The Help topic describes this flow.
+
 ## Accept and reject (Wasla.Integrations)
 
 `YemeksepetiFoodPlatformClient` is the middleware client.
@@ -223,4 +237,5 @@ When the receiver is on, Wasla.Api refuses to start when the secret is missing o
 
 - `YemeksepetiDirectReceiverTests`: the real Api pipeline over SQLite, Real mode against an in-memory middleware for accept and reject.
 - `YemeksepetiDirectUnitTests`: token, mapper, settings, client.
+- `YemeksepetiConnectionWebTests` (the real tenant pipeline: the form in four cultures, every state, correction, roles, antiforgery, another tenant, Help), `YemeksepetiSetupStepsTests` and `YemeksepetiConnectionBrowserTests` (headless Chromium: layouts at 1440 and 390 px, Arabic right to left, both themes, badge contrast) cover the restaurant's page.
 - `YemeksepetiSetupRulesTests`, `YemeksepetiConnectionServiceTests` and `CentralAdminYemeksepetiServiceTests` (WAS-328): the link or code, the generated Remote IDs, the restaurant's request and correction, two restaurants never sharing a Remote ID, no credential in a restaurant's row, the operator's steps, over SQLite. SQLite does not prove SQL Server locking.

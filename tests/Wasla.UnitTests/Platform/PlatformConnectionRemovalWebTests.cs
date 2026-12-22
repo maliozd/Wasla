@@ -52,14 +52,15 @@ public sealed class PlatformConnectionRemovalWebTests : IAsyncLifetime
         Assert.DoesNotContain("data-connection-remove", list);
         AssertNoCredential(list);
 
-        foreach (var (id, platformName, store) in new[]
+        // Yemeksepeti's page is its setup page (WAS-328); its dialog never names the Remote ID, which is its store id.
+        foreach (var (id, platformName, store, page) in new[]
                  {
-                     (active, "Yemeksepeti", "YS-STORE-1"),
-                     (inactive, "Trendyol Go by Uber Eats", "TY-STORE-2")
+                     (active, "Yemeksepeti", (string?)null, "/platform-connections/yemeksepeti"),
+                     (inactive, "Trendyol Go by Uber Eats", "TY-STORE-2", $"/platform-connections/{inactive}/edit")
                  })
         {
-            Assert.Contains($"href=\"/platform-connections/{id}/edit\"", list);
-            var html = await HtmlAsync(owner, $"/platform-connections/{id}/edit");
+            Assert.Contains($"href=\"{page}\"", list);
+            var html = await HtmlAsync(owner, page);
 
             var remove = Between(html, $"data-bs-target=\"#pc-remove-{id}\"", "</button>");
             Assert.Contains($"data-connection-remove=\"{id}\"", remove);
@@ -70,7 +71,10 @@ public sealed class PlatformConnectionRemovalWebTests : IAsyncLifetime
             Assert.Contains(WebUtility.HtmlEncode(Resource("en-US", "PlatformConnections.RemoveConfirmTitle")), dialog);
             // The platform's name, never its enum identifier.
             Assert.Contains($"<dd>{platformName}</dd>", dialog);
-            Assert.Contains($"<dd dir=\"auto\">{store}</dd>", dialog);
+            if (store is null)
+                Assert.DoesNotContain("YS-STORE-1", html);
+            else
+                Assert.Contains($"<dd dir=\"auto\">{store}</dd>", dialog);
             Assert.Contains(WebUtility.HtmlEncode(Resource("en-US", "PlatformConnections.RemoveConfirmStopsSync")), dialog);
             Assert.Contains($">{Resource("en-US", "Common.Cancel")}</button>", dialog);
             Assert.Contains($"action=\"/platform-connections/{id}/remove\"", dialog);

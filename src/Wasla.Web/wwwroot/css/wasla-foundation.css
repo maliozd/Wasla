@@ -2132,6 +2132,17 @@ body.wasla-tenant.wasla-app.wasla-tenant-shell .wasla-connections {
   --wasla-pc-tone-soft: var(--wasla-info-soft);
 }
 
+/* Waiting on Wasla or the platform (Yemeksepeti "Onay bekliyor", "Sipariş bekleniyor", WAS-328). The warning colour is a
+   light amber, so its words take more of the main text to keep at least 4.5:1 on the tint in both palettes. */
+[data-tone="warning"] {
+  --wasla-pc-tone: var(--wasla-warning);
+  --wasla-pc-tone-soft: var(--wasla-warning-soft);
+}
+
+.wasla-pc-badge[data-tone="warning"] {
+  color: color-mix(in srgb, var(--wasla-warning) 35%, var(--wasla-text));
+}
+
 /* The state: a compact badge on its family's soft tint, the word in the family a step toward the main text (at least
    4.5:1 on the tint in both palettes) beside its icon; the word carries the meaning, the colour only repeats it. */
 .wasla-pc-badge {
@@ -2304,6 +2315,183 @@ body.wasla-tenant.wasla-app .wasla-settings-page .wasla-pc-secret > .form-contro
   flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem;
+}
+
+/* Yemeksepeti by link or code (WAS-328, Figma 2812:5535): the four setup steps, what the restaurant asked with, and the
+   actions under them. */
+.wasla-ys-reference {
+  align-self: stretch;
+  max-width: 37.5rem;
+}
+
+.wasla-ys-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 2rem;
+}
+
+.wasla-ys-actions + .wasla-settings-group {
+  margin-top: 2rem;
+}
+
+.wasla-ys-steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow: hidden;
+}
+
+.wasla-ys-step {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.875rem;
+  padding: 1.125rem 1.5rem;
+}
+
+.wasla-ys-step + .wasla-ys-step {
+  border-top: 1px solid var(--wasla-border);
+}
+
+/* The step in progress, on the selection tint with the accent edge at the reading start. */
+.wasla-ys-step[data-ys-step-state="Current"] {
+  background: var(--wasla-selected-bg);
+  box-shadow: inset 3px 0 0 var(--wasla-accent);
+}
+
+html[dir="rtl"] .wasla-ys-step[data-ys-step-state="Current"] {
+  box-shadow: inset -3px 0 0 var(--wasla-accent);
+}
+
+.wasla-ys-step__marker {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  margin-top: 0.0625rem;
+  border: 1px solid var(--wasla-border-strong, var(--wasla-border));
+  border-radius: 50%;
+  color: var(--wasla-text-secondary);
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.wasla-ys-step[data-ys-step-state="Done"] .wasla-ys-step__marker {
+  border-color: var(--wasla-success);
+  background: var(--wasla-success);
+  color: #ffffff;
+}
+
+.wasla-ys-step[data-ys-step-state="Current"] .wasla-ys-step__marker {
+  border-color: transparent;
+  background: var(--wasla-warning-soft);
+  color: color-mix(in srgb, var(--wasla-warning) 35%, var(--wasla-text));
+}
+
+.wasla-ys-step[data-ys-step-state="Problem"] .wasla-ys-step__marker {
+  border-color: transparent;
+  background: var(--wasla-danger-soft);
+  color: var(--wasla-danger);
+}
+
+.wasla-ys-step__text {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+.wasla-ys-step__title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  color: var(--wasla-text);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.375rem;
+}
+
+.wasla-ys-step[data-ys-step-state="Pending"] .wasla-ys-step__title {
+  color: var(--wasla-text-secondary);
+  font-weight: 500;
+}
+
+.wasla-ys-step__tag {
+  padding: 0.0625rem 0.5rem;
+  border-radius: 0.625rem;
+  background: var(--wasla-surface-muted);
+  color: var(--wasla-text-secondary);
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1.125rem;
+}
+
+.wasla-ys-step__body {
+  margin: 0;
+  color: var(--wasla-text-secondary);
+  font-size: 0.8125rem;
+  line-height: 1.1875rem;
+}
+
+.wasla-ys-facts {
+  margin: 0;
+}
+
+.wasla-ys-facts__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.5rem 1.5rem;
+  padding: 0.875rem 1.5rem;
+}
+
+.wasla-ys-facts__row + .wasla-ys-facts__row {
+  border-top: 1px solid var(--wasla-border);
+}
+
+.wasla-ys-facts__row dt {
+  flex: 0 0 13.75rem;
+  color: var(--wasla-text-secondary);
+  font-size: 0.8125rem;
+  font-weight: 400;
+}
+
+.wasla-ys-facts__row dd {
+  display: flex;
+  flex: 1 1 12rem;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.75rem;
+  min-width: 0;
+  margin: 0;
+  color: var(--wasla-text);
+  font-size: 0.9375rem;
+  overflow-wrap: anywhere;
+}
+
+.wasla-ys-facts__action {
+  font-size: 0.8125rem;
+}
+
+@media (max-width: 575.98px) {
+  .wasla-ys-step {
+    padding: 1rem;
+  }
+
+  .wasla-ys-facts__row {
+    padding: 0.75rem 1rem;
+  }
+
+  .wasla-ys-facts__row dt {
+    flex-basis: 100%;
+  }
 }
 
 /* Remove: the secondary button with the danger text, tinted only on hover. */

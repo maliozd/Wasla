@@ -3556,10 +3556,10 @@
   <data name="Help.Trendyol.Step2" xml:space="preserve"><value>Enter the Store Id, API key and API secret. If the supplier account number is left empty, the Store Id is used.</value></data>
   <data name="Help.Trendyol.Step3" xml:space="preserve"><value>Keep the connection active and save.</value></data>
   <data name="Help.Yemeksepeti.Title" xml:space="preserve"><value>Connecting Yemeksepeti</value></data>
-  <data name="Help.Yemeksepeti.Intro" xml:space="preserve"><value>Before you start, get your Yemeksepeti partner integration details: chain ID, vendor ID, client ID and client secret.</value></data>
+  <data name="Help.Yemeksepeti.Intro" xml:space="preserve"><value>To connect Yemeksepeti, your restaurant's Yemeksepeti link or code is all you need. No API key, Remote ID or tablet confirmation is needed; the Wasla team sets up the connection.</value></data>
   <data name="Help.Yemeksepeti.Step1" xml:space="preserve"><value>On the Platform connections page, select "{0}" on the Yemeksepeti row.</value></data>
-  <data name="Help.Yemeksepeti.Step2" xml:space="preserve"><value>In the Store Id field, enter the Remote ID that Wasla gave Yemeksepeti. The supplier account number is not used for Yemeksepeti.</value></data>
-  <data name="Help.Yemeksepeti.Step3" xml:space="preserve"><value>Enter the client ID in the API key field and the client secret in the API secret field, then save.</value></data>
+  <data name="Help.Yemeksepeti.Step2" xml:space="preserve"><value>Enter your restaurant's Yemeksepeti page address or its code, then select "{0}".</value></data>
+  <data name="Help.Yemeksepeti.Step3" xml:space="preserve"><value>Wasla matches your restaurant with Yemeksepeti. When your first Yemeksepeti order reaches Wasla, the status becomes "{0}"; you can follow the setup on the Yemeksepeti connection page.</value></data>
   <data name="Help.PlatformManage.Title" xml:space="preserve"><value>Testing and managing connections</value></data>
   <data name="Help.PlatformManage.Body" xml:space="preserve"><value>On the Platform connections page, a badge shows each connection's status. Each platform can have only one connection.</value></data>
   <data name="Help.PlatformManage.Check" xml:space="preserve"><value>The time under the badge is the last attempt for "{0}", and the last successful sync for "{1}" and "{2}". A connection is working when this time moves forward after you reload the page.</value></data>
@@ -6153,4 +6153,64 @@
   <data name="Orders.List.MoreItems" xml:space="preserve"><value>+{0} more</value></data>
   <data name="Orders.List.NoItems" xml:space="preserve"><value>No items</value></data>
   <data name="PlatformConnections.Yemeksepeti.ConnectsByLink" xml:space="preserve"><value>Yemeksepeti is connected with your restaurant's Yemeksepeti link or code; no API key is needed.</value></data>
+  <data name="PlatformConnections.Status.AwaitingApproval" xml:space="preserve"><value>Awaiting approval</value></data>
+  <data name="PlatformConnections.Status.AwaitingFirstOrder" xml:space="preserve"><value>Awaiting first order</value></data>
+  <data name="PlatformConnections.Time.LastOrder" xml:space="preserve"><value>Last order</value></data>
+  <data name="PlatformConnections.Yemeksepeti.ConnectTitle" xml:space="preserve"><value>Connect Yemeksepeti</value></data>
+  <data name="PlatformConnections.Yemeksepeti.ConnectIntro" xml:space="preserve"><value>Show us your restaurant; the Wasla team sets up the connection.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.CorrectTitle" xml:space="preserve"><value>Correct your restaurant link</value></data>
+  <data name="PlatformConnections.Yemeksepeti.CorrectIntro" xml:space="preserve"><value>Check your Yemeksepeti restaurant link or code and send it again.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.RestaurantGroup" xml:space="preserve"><value>Your restaurant</value></data>
+  <data name="PlatformConnections.Yemeksepeti.ReferenceLabel" xml:space="preserve"><value>Yemeksepeti restaurant link or code</value></data>
+  <data name="PlatformConnections.Yemeksepeti.ReferenceHelp" xml:space="preserve"><value>Open your restaurant's Yemeksepeti page and paste its address. You can also type just the code (for example ab12).</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Submit" xml:space="preserve"><value>Connect</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Resubmit" xml:space="preserve"><value>Send again</value></data>
+  <data name="PlatformConnections.Yemeksepeti.WhatNext" xml:space="preserve"><value>What happens next?</value></data>
+  <data name="PlatformConnections.Yemeksepeti.PageTitle" xml:space="preserve"><value>Yemeksepeti connection</value></data>
+  <data name="PlatformConnections.Yemeksepeti.SetupGroup" xml:space="preserve"><value>Setup status</value></data>
+  <data name="PlatformConnections.Yemeksepeti.RequestGroup" xml:space="preserve"><value>Request</value></data>
+  <data name="PlatformConnections.Yemeksepeti.ConnectionGroup" xml:space="preserve"><value>Connection</value></data>
+  <data name="PlatformConnections.Yemeksepeti.RestaurantRow" xml:space="preserve"><value>Yemeksepeti restaurant</value></data>
+  <data name="PlatformConnections.Yemeksepeti.RequestedAtRow" xml:space="preserve"><value>Requested</value></data>
+  <data name="PlatformConnections.Yemeksepeti.NoOrderYet" xml:space="preserve"><value>No order yet</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Change" xml:space="preserve"><value>Change</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Fix" xml:space="preserve"><value>Correct the link</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Tag.WaslaTeam" xml:space="preserve"><value>Wasla team</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Tag.Yemeksepeti" xml:space="preserve"><value>Yemeksepeti</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Tag.Wasla" xml:space="preserve"><value>Wasla</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Step.Requested.Title" xml:space="preserve"><value>Request received</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Step.Requested.Body" xml:space="preserve"><value>Your restaurant's details reached us.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Step.Mapping.Title.Open" xml:space="preserve"><value>Yemeksepeti is setting it up</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Step.Mapping.Title.Done" xml:space="preserve"><value>Yemeksepeti set it up</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Step.Mapping.Body.Open" xml:space="preserve"><value>Wasla is matching your restaurant with Yemeksepeti.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Step.Mapping.Body.Done" xml:space="preserve"><value>Wasla matched your restaurant with Yemeksepeti.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Step.FirstOrder.Title.Open" xml:space="preserve"><value>Awaiting the first order</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Step.FirstOrder.Title.Done" xml:space="preserve"><value>First order received</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Step.FirstOrder.Body.Open" xml:space="preserve"><value>The connection is complete once your first Yemeksepeti order reaches Wasla.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Step.FirstOrder.Body.Done" xml:space="preserve"><value>Your first Yemeksepeti order reached Wasla.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Step.Connected.Title" xml:space="preserve"><value>Connected</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Step.Connected.Body" xml:space="preserve"><value>Yemeksepeti orders come to Wasla.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.StepState.Pending" xml:space="preserve"><value>Not started</value></data>
+  <data name="PlatformConnections.Yemeksepeti.StepState.Current" xml:space="preserve"><value>In progress</value></data>
+  <data name="PlatformConnections.Yemeksepeti.StepState.Done" xml:space="preserve"><value>Done</value></data>
+  <data name="PlatformConnections.Yemeksepeti.StepState.Problem" xml:space="preserve"><value>Problem</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Problem.RestaurantNotFound" xml:space="preserve"><value>Yemeksepeti found no restaurant with this link.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Problem.RestaurantNotFound.Action" xml:space="preserve"><value>Check the restaurant link and send it again.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Problem.FirstOrderNotRouted" xml:space="preserve"><value>Your first order could not reach Wasla.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Problem.FirstOrderNotRouted.Action" xml:space="preserve"><value>The Wasla team is correcting the match with Yemeksepeti; nothing is needed from you.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Subtitle.AwaitingApproval" xml:space="preserve"><value>Setup is in progress. Nothing is needed from you.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Subtitle.AwaitingFirstOrder" xml:space="preserve"><value>Yemeksepeti has set up your restaurant. The connection is complete when your first order arrives.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Subtitle.Connected" xml:space="preserve"><value>Yemeksepeti orders are coming to Wasla.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Subtitle.Problem" xml:space="preserve"><value>Setup has stopped. No orders are received from this platform yet.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Subtitle.Paused" xml:space="preserve"><value>Order intake is off; Wasla takes no orders from this platform.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Subtitle.Legacy" xml:space="preserve"><value>This connection was set up the earlier way. The Wasla team will move it to the new setup; nothing is needed from you.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Sentence.Paused" xml:space="preserve"><value>Wasla takes no orders from this platform.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Requested" xml:space="preserve"><value>Your request was received. Wasla is matching your restaurant with Yemeksepeti.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Corrected" xml:space="preserve"><value>Your link was updated. The Wasla team will send the details to Yemeksepeti again.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Error.Required" xml:space="preserve"><value>Enter your Yemeksepeti restaurant link or code.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Error.TooLong" xml:space="preserve"><value>This link is too long. Paste your restaurant page's address.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Error.NotRecognised" xml:space="preserve"><value>This is not a Yemeksepeti restaurant link or code. For example: yemeksepeti.com/restaurant/ab12/... or ab12.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Error.NotCorrectable" xml:space="preserve"><value>Yemeksepeti has already set up your restaurant, so the link can no longer be changed here.</value></data>
+  <data name="Help.PlatformManage.AwaitingApproval" xml:space="preserve"><value>{0}: your Yemeksepeti link was received; Wasla is matching your restaurant with Yemeksepeti.</value></data>
+  <data name="Help.PlatformManage.AwaitingFirstOrder" xml:space="preserve"><value>{0}: Yemeksepeti has set up your restaurant; the connection is complete when your first order arrives.</value></data>
 </root>
