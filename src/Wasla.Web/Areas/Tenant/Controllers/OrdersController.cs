@@ -603,6 +603,7 @@ public sealed class OrdersController : BaseController
             ExternalOrderCode = order.ExternalOrderCode,
             Status = order.Status,
             AutoApproveUnconfirmed = order.AutoApproveUnconfirmed,
+            FulfillmentMode = order.FulfillmentMode,
             CustomerName = order.CustomerName,
             CustomerPhone = order.CustomerPhone,
             CustomerAddress = order.CustomerAddress,
@@ -830,7 +831,8 @@ public sealed class OrdersController : BaseController
                         Notes = i.Notes
                     })
                     .ToList(),
-                AutoApproveUnconfirmed = o.AutoApproveUnconfirmed
+                AutoApproveUnconfirmed = o.AutoApproveUnconfirmed,
+                FulfillmentMode = o.FulfillmentMode
             };
         }).ToList();
 

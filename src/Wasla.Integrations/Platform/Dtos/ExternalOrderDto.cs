@@ -43,5 +43,11 @@ public sealed record ExternalOrderDto(
     /// Ingestion decides whether it can be recorded.
     /// </summary>
     public int? ProviderCancellationReasonCode { get; init; }
+
+    /// <summary>
+    /// Who takes the order to the order customer, as the payload states it (WAS-318). Null when the payload does not say:
+    /// ingestion then keeps the mode it has stored, and never replaces a known mode with an unknown one.
+    /// </summary>
+    public ProviderFulfillmentMode? FulfillmentMode { get; init; }
 }
 

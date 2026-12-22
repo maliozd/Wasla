@@ -349,6 +349,53 @@ public sealed class LiveScreenBoardBrowserTests : IAsyncLifetime
         Assert.Equal("lvNewOrderFade", effects.GetProperty("preview").GetString());
     }
 
+    /// <summary>
+    /// WAS-318: the pickup's "Gel Al" marker sits beside the platform inside the card head, in every culture, in both
+    /// reading directions and on a phone, with the order code still visible. No other card carries it.
+    /// </summary>
+    [Theory]
+    [InlineData("tr-TR", 1440, 900, "light")]
+    [InlineData("en-US", 1440, 900, "light")]
+    [InlineData("ru-RU", 1024, 768, "dark")]
+    [InlineData("ar-SA", 1440, 900, "light")]
+    [InlineData("ar-SA", 390, 844, "dark")]
+    public async Task APickupCard_ShowsItsMarker_InsideTheCardHead(string culture, int width, int height, string theme)
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var browser = await BrowserAsync(culture, width, height, theme, ct);
+        await LoadAsync(browser, ct);
+        await SaveScreenshotAsync(browser, $"pickup-{width}-{theme}-{culture}", ct);
+
+        var marker = await browser.EvaluateAsync<JsonElement>($$"""
+            (() => {
+              const card = document.querySelector('#ordersLiveScreenHost .wasla-live-screen-card[data-order-id="{{LiveScreenBoardSeed.PickupPreparingId}}"]');
+              const badge = card && card.querySelector('[data-fulfillment-badge]');
+              const head = card && card.querySelector('.wasla-live-card__head');
+              const code = card && card.querySelector('.wasla-live-screen-card__code');
+              const platform = card && card.querySelector('.platform-badge');
+              if (!badge) return { found: false, cards: document.querySelectorAll('[data-fulfillment-badge]').length };
+              const b = badge.getBoundingClientRect(), h = head.getBoundingClientRect(), c = code.getBoundingClientRect(), p = platform.getBoundingClientRect();
+              return {
+                found: true,
+                cards: document.querySelectorAll('#ordersLiveScreenHost [data-fulfillment-badge]').length,
+                text: badge.querySelector('.wasla-fulfillment-badge__text').textContent,
+                inside: b.left >= h.left - 0.5 && b.right <= h.right + 0.5 && b.top >= h.top - 0.5 && b.bottom <= h.bottom + 0.5,
+                codeWidth: c.width,
+                besidePlatform: Math.abs((b.top + b.bottom) / 2 - (p.top + p.bottom) / 2) < 6,
+                rtl: getComputedStyle(card).direction === 'rtl'
+              };
+            })()
+            """, ct);
+
+        Assert.True(marker.GetProperty("found").GetBoolean(), $"{culture} {width}px: the pickup card has no marker: {marker}");
+        Assert.Equal(1, marker.GetProperty("cards").GetInt32());
+        Assert.False(string.IsNullOrWhiteSpace(marker.GetProperty("text").GetString()));
+        Assert.True(marker.GetProperty("inside").GetBoolean(), $"{culture} {width}px {theme}: the marker leaves the card head: {marker}");
+        Assert.True(marker.GetProperty("besidePlatform").GetBoolean(), $"{culture} {width}px: the marker is not beside the platform: {marker}");
+        Assert.True(marker.GetProperty("codeWidth").GetDouble() > 0, $"{culture} {width}px: the order code is squeezed out: {marker}");
+        Assert.Equal(culture == "ar-SA", marker.GetProperty("rtl").GetBoolean());
+    }
+
     [Theory]
     [InlineData("ar-SA", 1440, 900, "light")]
     [InlineData("tr-TR", 1440, 900, "dark")]
@@ -621,6 +668,9 @@ internal static class LiveScreenBoardSeed
     public static readonly Guid OnTheWayId = Guid.Parse("83000000-0000-4000-8000-0000000000e2");
     public static readonly Guid OnTheWaySecondId = Guid.Parse("83000000-0000-4000-8000-0000000000e1");
 
+    /// <summary>A customer pickup ("Gel Al", WAS-318) in Preparing, with a long product name.</summary>
+    public static readonly Guid PickupPreparingId = Guid.Parse("83000000-0000-4000-8000-0000000000c3");
+
     private const string LongNote = "Kapıda zil çalmayın, bebek uyuyor. Lütfen telefonla arayın; 3. kattayız, asansör çalışmıyor. Poşetleri kapının önüne bırakabilirsiniz.";
     private const string LongDish = "Karışık Izgara Tabağı (Adana, Kuzu Şiş, Tavuk Kanat)";
 
@@ -644,8 +694,8 @@ internal static class LiveScreenBoardSeed
             Order(ManyItemsPreparingId, FoodPlatform.TrendyolYemek, "TG-48219", OrderStatus.Preparing, now.AddMinutes(-10), null, 1865m,
                 Item("Izgara Köfte Porsiyon", 2, "Az pişmiş"), Item(LongDish, 1), Item("Lahmacun", 2, "Bol limonlu, maydanoz ayrı"),
                 Item("Közlenmiş Biber", 1), Item("Çoban Salata", 1, null, "Soğansız"), Item("Ayran", 3), Item("Fırın Sütlaç", 1)),
-            Order(Guid.Parse("83000000-0000-4000-8000-0000000000c3"), FoodPlatform.Yemeksepeti, "YS-50927", OrderStatus.Preparing, now.AddMinutes(-13), null, 705m,
-                Item("Mengen Kuzu Güveç", 1, "Et biraz iyi pişsin."), Item("Fırın Sütlaç", 1), Item("Kola", 1)),
+            Pickup(Order(PickupPreparingId, FoodPlatform.Yemeksepeti, "YS-50927", OrderStatus.Preparing, now.AddMinutes(-13), null, 705m,
+                Item("Mengen Kuzu Güveç", 1, "Et biraz iyi pişsin."), Item("Fırın Sütlaç", 1), Item("Kola", 1))),
             Order(Guid.Parse("83000000-0000-4000-8000-0000000000c4"), FoodPlatform.TrendyolYemek, "TG-48211", OrderStatus.Preparing, now.AddMinutes(-16), null, 455m,
                 Item("Hünkâr Beğendi", 1), Item("Ayran", 1)),
 
@@ -667,6 +717,13 @@ internal static class LiveScreenBoardSeed
                 Item("Etli Ekmek", 1), deliveredAt: now.AddMinutes(-1)),
             Order(Guid.Parse("83000000-0000-4000-8000-0000000000f2"), FoodPlatform.TrendyolYemek, "TG-48160", OrderStatus.Delivered, now.AddMinutes(-52), null, 240m,
                 Item("Lahmacun", 2), deliveredAt: now.AddMinutes(-1)));
+    }
+
+    private static Order Pickup(Order order)
+    {
+        order.FulfillmentMode = OrderFulfillmentMode.CustomerPickup;
+        order.CustomerAddress = string.Empty;
+        return order;
     }
 
     public static Order Order(Guid id, FoodPlatform platform, string code, OrderStatus status, DateTime orderedAt, string? note, decimal total,

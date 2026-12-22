@@ -48,6 +48,14 @@ public class Order : BaseEntity
     public OrderStatus InternalStatus { get; set; } = OrderStatus.New;
 
     /// <summary>
+    /// Who takes the order to the order customer, as the provider stated it (WAS-318): the platform's courier, the
+    /// restaurant's courier, or the customer at the restaurant ("Gel Al"). Set when the order is stored and from every
+    /// later full observation that states it; an observation that does not state it keeps the stored value, so a known
+    /// mode is never replaced by an unknown one. Null means unknown, as for every order stored before it was recorded.
+    /// </summary>
+    public OrderFulfillmentMode? FulfillmentMode { get; set; }
+
+    /// <summary>
     /// Raw status string from the platform, kept for debugging and audit.
     /// </summary>
     public string PlatformStatus { get; set; } = string.Empty;

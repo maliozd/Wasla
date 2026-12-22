@@ -23,6 +23,7 @@
             <h1 class="wasla-tenant-page-header__title wasla-order-details__title h4 mb-2">@L["Orders.Details.Title"]</h1>
             <div class="d-flex flex-wrap align-items-center gap-2">
                 @await Html.PartialAsync("_PlatformBadge", (Platform: (object?)Model.Platform, DisplayName: (string?)null))
+                @await Html.PartialAsync("_OrderFulfillmentBadge", new OrderFulfillmentBadgeModel(Model.FulfillmentMode))
                 <span class="wasla-order-details__code font-monospace">@Model.ExternalOrderCode</span>
                 <span class="text-muted" aria-hidden="true">·</span>
                 <span class="text-muted small">@orderTimeCaption @orderTimeLabel</span>

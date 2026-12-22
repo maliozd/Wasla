@@ -205,6 +205,24 @@ public sealed class LiveScreenSnapshotTests : IDisposable
         Assert.False(order.TryGetProperty("printJob", out _));
         Assert.DoesNotContain("+905551112233", json, StringComparison.Ordinal);
         Assert.DoesNotContain("platform-payload", json, StringComparison.Ordinal);
+        Assert.Equal(JsonValueKind.Null, order.GetProperty("fulfillmentMode").ValueKind);
+    }
+
+    /// <summary>WAS-318: the Live Screen marks a pickup from the snapshot's mode, sent by name.</summary>
+    [Fact]
+    public async Task SnapshotJson_SendsTheFulfillmentModeByName()
+    {
+        var pickupId = await SeedAsync(_tenantId, OrderStatus.Preparing, NowUtc.AddMinutes(-5), code: "TY-P", fulfillmentMode: OrderFulfillmentMode.CustomerPickup);
+        var courierId = await SeedAsync(_tenantId, OrderStatus.Preparing, NowUtc.AddMinutes(-4), code: "TY-C", fulfillmentMode: OrderFulfillmentMode.PlatformCourier);
+
+        var snapshot = await ReadAsync(_tenantId);
+        Assert.Equal(OrderFulfillmentMode.CustomerPickup, snapshot.Orders.Single(o => o.Id == pickupId).FulfillmentMode);
+        var json = JsonSerializer.Serialize(snapshot, new JsonSerializerOptions(JsonSerializerDefaults.Web));
+        using var document = JsonDocument.Parse(json);
+        var orders = document.RootElement.GetProperty("orders").EnumerateArray().ToDictionary(o => o.GetProperty("id").GetGuid());
+
+        Assert.Equal("CustomerPickup", orders[pickupId].GetProperty("fulfillmentMode").GetString());
+        Assert.Equal("PlatformCourier", orders[courierId].GetProperty("fulfillmentMode").GetString());
     }
 
     [Fact]
@@ -302,7 +320,8 @@ public sealed class LiveScreenSnapshotTests : IDisposable
         string address = "Test Address",
         string rawPayload = "{}",
         string? customerNote = null,
-        IReadOnlyList<ItemSeed>? items = null)
+        IReadOnlyList<ItemSeed>? items = null,
+        OrderFulfillmentMode? fulfillmentMode = null)
     {
         var orderId = id ?? Guid.NewGuid();
         await using var db = await _databases.CreateAsync(tenantId, CancellationToken.None);
@@ -314,6 +333,7 @@ public sealed class LiveScreenSnapshotTests : IDisposable
             ExternalOrderCode = code,
             IdempotencyKey = $"{code}:{tenantId:N}",
             InternalStatus = status,
+            FulfillmentMode = fulfillmentMode,
             PlatformStatus = "Created",
             CustomerName = "Test Customer",
             CustomerPhone = phone,

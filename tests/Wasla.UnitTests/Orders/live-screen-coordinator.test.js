@@ -540,6 +540,96 @@ test("a minute boundary updates elapsed labels without rebuilding item nodes", f
   }
 });
 
+// WAS-318: a customer pickup carries the "Gel Al" marker beside its platform on the Live Screen; other modes, an unknown
+// mode and practice orders do not, and a refresh that changes the mode adds or removes the marker in place.
+test("a pickup order shows the Gel Al marker, and a refresh keeps it in step with the order's mode", function () {
+  const document = fakeDocument();
+  const previousDocument = globalThis.document;
+  globalThis.document = document;
+  const host = document.createElement("div");
+  host.id = "ordersLiveScreenHost";
+  function order(n, mode, extra) {
+    return Object.assign({
+      id: guid(n),
+      displayNumber: "YS-" + n,
+      platform: "Yemeksepeti",
+      status: "Preparing",
+      receivedAtUtc: "2026-09-23T07:50:00Z",
+      deliveredAtUtc: null,
+      customerName: "Musteri " + n,
+      totalAmount: 100,
+      fulfillmentMode: mode,
+      items: [{ productName: "Lahmacun", quantity: 1, notes: null }]
+    }, extra || {});
+  }
+  function snapshot(orders) {
+    return { serverTimeUtc: "2026-09-23T08:00:00Z", orders: orders, todayOrderCount: orders.length, cancelledOrderCount: 0 };
+  }
+  function marker(id) {
+    const card = host.querySelector('[data-order-id="' + id + '"]');
+    assert.ok(card, "card " + id);
+    return card.querySelector("[data-fulfillment-badge]");
+  }
+  try {
+    const browser = store.attachBrowser({
+      opts: {
+        displayCulture: "tr-TR",
+        timeZoneId: "Europe/Istanbul",
+        canManageOrders: true,
+        messages: {
+          elapsedMinutes: "{0} dk",
+          viewDetails: "Detay",
+          statusNewBadge: "Yeni",
+          platformYemeksepeti: "Yemeksepeti",
+          ordersFullscreenTotal: "Tutar",
+          ordersActions: "İşlemler",
+          demoBadge: "Deneme",
+          fulfillmentPickup: "Gel Al",
+          fulfillmentPickupHint: "Müşteri siparişi restorandan teslim alır"
+        }
+      },
+      state: {},
+      getMessage: function (key) { return this.opts.messages[key] || key; },
+      showMessage: function () {},
+      debugWarn: function () {},
+      table: {},
+      audio: {}
+    }, { document: document, performance: { now: function () { return Date.now(); } } }, store);
+
+    browser.renderSnapshot(snapshot([
+      order(1, "CustomerPickup"),
+      order(2, "PlatformCourier"),
+      order(3, "RestaurantCourier"),
+      order(4, null),
+      order(5, "CustomerPickup", { isDemo: true })
+    ]));
+
+    const pickup = marker(guid(1));
+    assert.ok(pickup);
+    assert.equal(pickup.querySelector(".wasla-fulfillment-badge__text").textContent, "Gel Al");
+    assert.equal(pickup.title, "Müşteri siparişi restorandan teslim alır");
+    assert.equal(pickup.parentElement.className.indexOf("orders-card-platform") >= 0, true);
+    assert.equal(marker(guid(2)), null);
+    assert.equal(marker(guid(3)), null);
+    assert.equal(marker(guid(4)), null);
+    assert.equal(marker(guid(5)), null);
+
+    browser.renderSnapshot(snapshot([
+      order(1, "PlatformCourier"),
+      order(2, "CustomerPickup"),
+      order(3, "RestaurantCourier"),
+      order(4, null),
+      order(5, "CustomerPickup", { isDemo: true })
+    ]));
+
+    assert.equal(marker(guid(1)), null);
+    assert.ok(marker(guid(2)));
+    assert.equal(host.querySelectorAll("[data-fulfillment-badge]").length, 1);
+  } finally {
+    globalThis.document = previousDocument;
+  }
+});
+
 test("pending audio cannot delay polling or notify the same order again after a mutation", async function () {
   const time = clock();
   const http = deferredFetch();

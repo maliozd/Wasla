@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text.Json;
 using Wasla.Integrations.Platform;
 using Wasla.Integrations.Platform.Dtos;
+using Wasla.Integrations.Platform.Yemeksepeti;
 
 namespace Wasla.Infrastructure.Platform.Yemeksepeti.Direct;
 
@@ -123,7 +124,8 @@ internal static class YemeksepetiDispatchMapper
                 items,
                 Bound(note, 2000))
             {
-                ProviderStoreId = remoteId
+                ProviderStoreId = remoteId,
+                FulfillmentMode = YemeksepetiOrderType.FulfillmentMode(root)
             };
         }
     }

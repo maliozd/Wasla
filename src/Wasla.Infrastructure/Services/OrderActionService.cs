@@ -416,11 +416,11 @@ public sealed class OrderActionService : IOrderActionService
                 client.MarkShippedAsync(connection, order.ExternalOrderId, token),
             successKey: "Orders.HandToCourierSuccess",
             ct,
-            refuseUserCommand: static order => OrderDeliveryPolicy.IsReportedByPlatform(order.Platform)
-                ? OrderDeliveryPolicy.UserPickupNotAllowedKey
-                : null);
+            refuseUserCommand: static order => OrderDeliveryPolicy.RefuseCourierPickup(order.Platform, order.FulfillmentMode));
 
-    // User command only. Provider sync applies Delivered through its own merge, which this guard does not touch.
+    // User command only. Provider sync applies Delivered through its own merge, which this guard does not touch. The
+    // policy decides per order (WAS-318): a customer pickup the restaurant completes starts from ReadyForPickup, with no
+    // OnTheWay; an order whose delivery the platform reports is refused.
     public Task<OrderActionResult> MarkDeliveredAsync(Guid tenantId, Guid orderId, CancellationToken ct) =>
         TransitionLifecycleAsync(
             tenantId,
@@ -431,9 +431,10 @@ public sealed class OrderActionService : IOrderActionService
                 client.MarkDeliveredAsync(connection, order.ExternalOrderId, token),
             successKey: "Orders.MarkDeliveredSuccess",
             ct,
-            refuseUserCommand: static order => OrderDeliveryPolicy.IsReportedByPlatform(order.Platform)
+            refuseUserCommand: static order => OrderDeliveryPolicy.RestaurantCompletesFrom(order.Platform, order.FulfillmentMode) is null
                 ? OrderDeliveryPolicy.UserDeliveryNotAllowedKey
-                : null);
+                : null,
+            requiredCurrentFor: static order => OrderDeliveryPolicy.RestaurantCompletesFrom(order.Platform, order.FulfillmentMode));
 
     private delegate Task LifecyclePlatformCall(
         IFoodPlatformClient client,
@@ -449,7 +450,8 @@ public sealed class OrderActionService : IOrderActionService
         LifecyclePlatformCall? platformCall,
         string successKey,
         CancellationToken ct,
-        Func<Order, string?>? refuseUserCommand = null)
+        Func<Order, string?>? refuseUserCommand = null,
+        Func<Order, OrderStatus?>? requiredCurrentFor = null)
     {
         if (await RefusesTenantAsync(tenantId, orderId, ct))
             return new OrderActionResult(false, "Orders.ActionFailed");
@@ -463,6 +465,8 @@ public sealed class OrderActionService : IOrderActionService
         var order = await db.Orders.AsNoTracking().FirstOrDefaultAsync(o => o.Id == orderId, ct);
         if (order is null) return new OrderActionResult(false, "Orders.ActionFailed");
 
+        // The order's own starting status when the step depends on the order (WAS-318), otherwise the step's.
+        requiredCurrent = requiredCurrentFor?.Invoke(order) ?? requiredCurrent;
         if (order.InternalStatus != requiredCurrent)
             return new OrderActionResult(false, "Orders.InvalidStatusForAction");
 

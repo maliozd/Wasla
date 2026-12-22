@@ -284,6 +284,9 @@ namespace Wasla.Infrastructure.Persistence.Tenant.Migrations
                     b.Property<bool>("FirstReceiptDue")
                         .HasColumnType("bit");
 
+                    b.Property<int?>("FulfillmentMode")
+                        .HasColumnType("int");
+
                     b.Property<string>("IdempotencyKey")
                         .IsRequired()
                         .HasMaxLength(88)

@@ -126,6 +126,7 @@
                         <span class="wasla-table__cell-label" aria-hidden="true">@L["Orders.Platform"]</span>
                         @* The shared platform logo, frameless on this list (wasla-theme.css, Orders list); its name is the label. *@
                         @await Html.PartialAsync("_PlatformBadge", (Platform: (object?)o.Platform, DisplayName: (string?)L[ReportFormat.PlatformKey(o.Platform)].Value))
+                        @await Html.PartialAsync("_OrderFulfillmentBadge", new OrderFulfillmentBadgeModel(o.FulfillmentMode))
                     </td>
                     <td class="wasla-orders-row__status">
                         <span class="wasla-table__cell-label" aria-hidden="true">@L["Orders.Status"]</span>
