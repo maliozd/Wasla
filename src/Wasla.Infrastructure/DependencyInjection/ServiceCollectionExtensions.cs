@@ -138,6 +138,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IGuidedSetupService, GuidedSetupService>();
         services.AddScoped<ITenantOperationalModeService, TenantOperationalModeService>();
         services.AddScoped<IOrderReadService, OrderReadService>();
+        services.AddScoped<ILiveScreenPrintStatusReader, LiveScreenPrintStatusReader>();
         services.AddScoped<IOrderActionService, OrderActionService>();
         services.AddScoped<IOrderSyncSettingsService, OrderSyncSettingsService>();
         services.AddScoped<ITenantOrderSettingsService, TenantOrderSettingsService>();

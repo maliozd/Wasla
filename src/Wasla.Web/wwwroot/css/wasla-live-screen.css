@@ -128,6 +128,11 @@ body.wasla-orders-live-display .wasla-live-screen-page .wasla-live-display-heade
   gap: .15rem .45rem;
 }
 
+/* WAS-340: while receipts are not printing, the warning may take a second line rather than cut the restaurant name. */
+.wasla-live-screen-page .wasla-live-display-identity__heading:has([data-print-state="problem"]) {
+  flex-wrap: wrap;
+}
+
 /* Controls: F11 hint, view switch, gear and the Wasla logo, all on one centre line. */
 body.wasla-orders-live-display .wasla-live-screen-page .wasla-live-display-header__actions.wasla-fs-header__actions {
   display: flex;
