@@ -24,4 +24,15 @@ public interface IPrintBridgeJobService
         Guid jobId,
         string errorMessage,
         CancellationToken ct);
+
+    /// <summary>
+    /// WAS-342: Print Bridge did not receive the answer to its claim of this job and handed nothing to the printer. The
+    /// job becomes Failed, so it can be printed by hand, only while it is Printing for the same installation; otherwise
+    /// nothing changes and the answer is <see cref="PrintJobClaimResult.Skipped"/>.
+    /// </summary>
+    Task<PrintJobClaimResponse> TryMarkClaimLostAsync(
+        Guid tenantId,
+        Guid jobId,
+        Guid? installationId,
+        CancellationToken ct);
 }

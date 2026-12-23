@@ -14,6 +14,18 @@ public sealed class PrintBridgeJobService : IPrintBridgeJobService
     private const string JobNotFoundKey = "PrintBridge.JobNotFound";
     private const string JobNotPrintingKey = "PrintBridge.JobNotPrinting";
 
+    /// <summary>
+    /// WAS-342: how long after its claim a job still counts as claimed again by the installation that holds it. Print
+    /// Bridge repeats a claim whose answer was lost only while it still holds the job and has handed nothing to Windows:
+    /// after 1 and 3 seconds, each request bounded by its 30-second timeout. The window covers that and refuses a late
+    /// repeat, so a job this installation may already have sent to the printer is never answered "claimed" again.
+    /// </summary>
+    internal static readonly TimeSpan RepeatedClaimWindow = TimeSpan.FromMinutes(2);
+
+    /// <summary>WAS-342: stored as the failure of a job whose claim answer Print Bridge did not receive (shown in the jobs list).</summary>
+    internal const string ClaimLostErrorMessage =
+        "Print Bridge did not receive the answer to its claim; nothing was sent to the printer.";
+
     private readonly ITenantDbContextFactory _dbFactory;
     private readonly ITenantChangeNotifier _notifier;
     private readonly ILogger<PrintBridgeJobService> _logger;
@@ -102,6 +114,15 @@ public sealed class PrintBridgeJobService : IPrintBridgeJobService
             return new PrintJobClaimResponse(PrintJobClaimResult.Claimed, "PrintBridge.JobClaimed");
         }
 
+        if (await IsHeldByAsync(db, jobId, lockedByInstallationId, now, ct).ConfigureAwait(false))
+        {
+            _logger.LogInformation(
+                "Print job claim repeated by the installation that holds it; answered claimed without a change. TenantId={TenantId}, JobId={JobId}",
+                tenantId,
+                jobId);
+            return new PrintJobClaimResponse(PrintJobClaimResult.Claimed, "PrintBridge.JobAlreadyClaimed");
+        }
+
         _logger.LogInformation(
             "Print job claim skipped because status is no longer Pending. TenantId={TenantId}, JobId={JobId}",
             tenantId,
@@ -182,6 +203,77 @@ public sealed class PrintBridgeJobService : IPrintBridgeJobService
         }
 
         return JobNotPrinting();
+    }
+
+    public async Task<PrintJobClaimResponse> TryMarkClaimLostAsync(
+        Guid tenantId,
+        Guid jobId,
+        Guid? installationId,
+        CancellationToken ct)
+    {
+        await using var db = await _dbFactory.CreateAsync(tenantId, ct).ConfigureAwait(false);
+
+        if (!await JobExistsAsync(db, jobId, ct).ConfigureAwait(false))
+            return JobNotFound();
+
+        // Only the installation that holds the job may give it up. The claim whose answer was lost may have been refused
+        // because another device claimed the job first; failing that device's job would let it be printed twice.
+        if (installationId is not { } holder || holder == Guid.Empty)
+            return JobNotPrinting();
+
+        var now = DateTime.UtcNow;
+        var rows = await db.PrintJobs
+            .Where(j => j.Id == jobId && j.Status == PrintJobStatus.Printing && j.LockedByInstallationId == holder)
+            .ExecuteUpdateAsync(
+                s => s
+                    .SetProperty(j => j.Status, PrintJobStatus.Failed)
+                    .SetProperty(j => j.ErrorMessage, ClaimLostErrorMessage)
+                    .SetProperty(j => j.StatusVersion, j => j.StatusVersion + 1)
+                    .SetProperty(j => j.UpdatedAt, now),
+                ct)
+            .ConfigureAwait(false);
+
+        if (rows > 0)
+        {
+            _logger.LogWarning(
+                "Print job marked failed because Print Bridge did not receive its claim answer; nothing was sent to the printer. TenantId={TenantId}, JobId={JobId}",
+                tenantId,
+                jobId);
+            await PublishCurrentStateAsync(db, tenantId, jobId).ConfigureAwait(false);
+            return new PrintJobClaimResponse(PrintJobClaimResult.Claimed, "PrintBridge.JobClaimLost");
+        }
+
+        _logger.LogInformation(
+            "Lost claim report skipped because the job is not Printing for this installation. TenantId={TenantId}, JobId={JobId}",
+            tenantId,
+            jobId);
+        return JobNotPrinting();
+    }
+
+    /// <summary>
+    /// WAS-342: the job is Printing for <paramref name="installationId"/>, claimed within <see cref="RepeatedClaimWindow"/>.
+    /// A repeated claim of such a job changes nothing; it only tells Print Bridge that the job is still its own.
+    /// </summary>
+    private static async Task<bool> IsHeldByAsync(
+        TenantDbContext db,
+        Guid jobId,
+        Guid? installationId,
+        DateTime now,
+        CancellationToken ct)
+    {
+        if (installationId is not { } holder || holder == Guid.Empty)
+            return false;
+
+        var claimedSince = now - RepeatedClaimWindow;
+        return await db.PrintJobs
+            .AsNoTracking()
+            .AnyAsync(
+                j => j.Id == jobId
+                    && j.Status == PrintJobStatus.Printing
+                    && j.LockedByInstallationId == holder
+                    && j.LockedAt >= claimedSince,
+                ct)
+            .ConfigureAwait(false);
     }
 
     private static async Task<bool> JobExistsAsync(TenantDbContext db, Guid jobId, CancellationToken ct) =>

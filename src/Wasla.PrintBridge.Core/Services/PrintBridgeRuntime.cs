@@ -80,6 +80,9 @@ public sealed class PrintBridgeRuntime : IDisposable, IPrintBridgeStatusSource, 
     /// <summary>Waits before repeating mark-printed after a server or network failure; one attempt more than delays.</summary>
     internal IReadOnlyList<TimeSpan> PrintedReportRetryDelays { get; set; } = [TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(3)];
 
+    /// <summary>WAS-342: waits before repeating a claim that got no answer; one attempt more than delays.</summary>
+    internal IReadOnlyList<TimeSpan> ClaimRetryDelays { get; set; } = [TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(3)];
+
     /// <summary>
     /// WAS-216: how long a job's own cycle watches its Windows jobs leave the queue before it hands them to the journal,
     /// which keeps watching on every later cycle. Bounded so a printer that holds a job does not hold the engine.
@@ -725,7 +728,45 @@ public sealed class PrintBridgeRuntime : IDisposable, IPrintBridgeStatusSource, 
                 _journal.Remove(entry.JobId);
                 break;
             }
+
+            case PrintJournalStage.Claiming:
+                await SettleLostClaimAsync(entry.JobId, connection).ConfigureAwait(false);
+                break;
         }
+    }
+
+    /// <summary>
+    /// WAS-342: a claim whose answer never arrived (every repeat failed, or the process ended right after sending it).
+    /// Nothing of the receipt was handed to Windows. <c>mark-claim-lost</c> fails the job only while the server has it in
+    /// Printing for this installation, so the restaurant can print it by hand; a job still Pending is answered skipped and
+    /// is offered again by a later poll, and a job another device holds is left alone. A server without this report (404)
+    /// or one that refuses it leaves the job as it is, as before WAS-342; the entry is dropped either way, so it never
+    /// stops polling. A network or server failure keeps it for a later cycle (<see cref="ResumeJournalAsync"/>).
+    /// </summary>
+    private async Task SettleLostClaimAsync(Guid jobId, WaslaOptions connection)
+    {
+        WaslaPrintBridgeClient.PrintJobActionResult reported;
+        try
+        {
+            reported = await _client.MarkClaimLostAsync(jobId, CancellationToken.None, connection).ConfigureAwait(false);
+        }
+        catch (PrintBridgeConnectionException ex) when (!IsTransient(ex) && !ex.IsTokenAuthFailure)
+        {
+            _logger.LogWarning(
+                ex,
+                "A claim whose answer was lost could not be reported; the server keeps the job as it is. JobId={JobId}",
+                jobId);
+            _journal.Remove(jobId);
+            return;
+        }
+
+        _logger.LogInformation(
+            "Claim whose answer was lost reported. JobId={JobId}, FailedOnServer={FailedOnServer}, Skipped={Skipped}, Result={Result}",
+            jobId,
+            reported.Success,
+            reported.Skipped,
+            reported.Result);
+        _journal.Remove(jobId);
     }
 
     /// <summary>The job is shown in history as needing a check; it was claimed and possibly printed before an interruption.</summary>
@@ -1143,20 +1184,36 @@ public sealed class PrintBridgeRuntime : IDisposable, IPrintBridgeStatusSource, 
         var ct = CancellationToken.None;
         _logger.LogInformation("Job claim attempted. JobId={JobId}, OrderId={OrderId}", job.Id, job.OrderId);
 
-        WaslaPrintBridgeClient.PrintJobActionResult claim;
-        try
+        // WAS-342: recorded before the claim is sent, so a claim whose answer never arrives, or a crash right after it, is
+        // still known and settled later (SettleLostClaimAsync). Nothing is handed to Windows at this stage.
+        _journal.Record(job.Id, PrintJournalStage.Claiming, connection);
+
+        var (claim, claimFailure, mayHaveClaimed) = await ClaimAsync(job.Id, connection).ConfigureAwait(false);
+        if (claimFailure is not null || claim is null)
         {
-            claim = await _client.MarkPrintingAsync(job.Id, ct, connection).ConfigureAwait(false);
-        }
-        catch (Exception ex)
-        {
-            UpdateRecentJob(job.Id, LocalPrintJobStatus.Failed, ex.Message);
-            _logger.LogWarning(ex, "Job claim request failed. JobId={JobId}", job.Id);
-            throw;
+            var claimError = claimFailure ?? new InvalidOperationException("The claim returned no result.");
+            // A refused claim did not claim the job; an unanswered one may have, so the journal keeps it as Claiming.
+            if (!mayHaveClaimed)
+                _journal.Remove(job.Id);
+
+            UpdateRecentJob(job.Id, LocalPrintJobStatus.Failed, claimError.Message);
+            _logger.LogWarning(
+                claimError,
+                "Job claim request failed. JobId={JobId}, AnswerMayBeLost={AnswerMayBeLost}",
+                job.Id,
+                mayHaveClaimed);
+            System.Runtime.ExceptionServices.ExceptionDispatchInfo.Throw(claimError);
+            return;
         }
 
         if (claim.Skipped)
         {
+            // Not this engine's job (another device holds it, or it is no longer Pending). After an unanswered attempt a
+            // server without WAS-342 also answers skipped for a job that attempt claimed: the journal then keeps it, and
+            // the lost-claim report decides (it changes nothing unless this installation holds the job).
+            if (!mayHaveClaimed)
+                _journal.Remove(job.Id);
+
             UpdateRecentJob(job.Id, LocalPrintJobStatus.Skipped, "Job is no longer pending.");
             _logger.LogInformation("Job claim skipped because job is no longer Pending. JobId={JobId}", job.Id);
             return;
@@ -1164,6 +1221,7 @@ public sealed class PrintBridgeRuntime : IDisposable, IPrintBridgeStatusSource, 
 
         if (!claim.Success)
         {
+            _journal.Remove(job.Id);
             UpdateRecentJob(job.Id, LocalPrintJobStatus.Failed, $"Claim failed: {claim.Result}");
             _logger.LogWarning("Job claim failed. JobId={JobId}, Result={Result}", job.Id, claim.Result);
             return;
@@ -1568,6 +1626,47 @@ public sealed class PrintBridgeRuntime : IDisposable, IPrintBridgeStatusSource, 
                 _logger.LogWarning(
                     ex,
                     "mark-printed failed; the printed job is reported again. JobId={JobId}, Attempt={Attempt}",
+                    jobId,
+                    attempt + 1);
+                await Task.Delay(delays[attempt]).ConfigureAwait(false);
+            }
+        }
+    }
+
+    /// <summary>
+    /// WAS-342: sends the claim, repeating it while it gets no answer (unreachable, timed out, 5xx or a redirect, which is
+    /// never followed) after <see cref="ClaimRetryDelays"/>, still holding the job and before anything is handed to Windows.
+    /// The server answers a repeat "claimed" when it already holds the job for this installation, so a claim whose first
+    /// answer was lost is printed once. <c>MayHaveClaimed</c> is true when any attempt got no answer: the server may hold
+    /// the job even if a later attempt was refused or skipped.
+    /// </summary>
+    private async Task<(WaslaPrintBridgeClient.PrintJobActionResult? Result, Exception? Failure, bool MayHaveClaimed)> ClaimAsync(
+        Guid jobId,
+        WaslaOptions connection)
+    {
+        var delays = ClaimRetryDelays;
+        var unanswered = false;
+        for (var attempt = 0; ; attempt++)
+        {
+            try
+            {
+                var result = await _client.MarkPrintingAsync(jobId, CancellationToken.None, connection).ConfigureAwait(false);
+                return (result, null, unanswered);
+            }
+            catch (PrintBridgeConnectionException ex) when (!IsTransient(ex))
+            {
+                // Refused (rejected token, 4xx) or never sent (certificate): this attempt claimed nothing.
+                return (null, ex, unanswered);
+            }
+            catch (Exception ex)
+            {
+                unanswered = true;
+                if (ex is not PrintBridgeConnectionException || attempt >= delays.Count)
+                    return (null, ex, unanswered);
+
+                _logger.LogWarning(
+                    ex,
+                    "Job claim got no answer; the claim is repeated. JobId={JobId}, Attempt={Attempt}",
                     jobId,
                     attempt + 1);
                 await Task.Delay(delays[attempt]).ConfigureAwait(false);
