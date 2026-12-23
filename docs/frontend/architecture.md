@@ -68,6 +68,7 @@ Other pages may use other option bags; Orders/Live Screen are the densest exampl
 | `orders-live-view.js` | Board/List/Focus selection |
 | `orders-live-store.js` | Snapshot coordinator + incremental render |
 | `orders-live-detail-modal.js` | Lazy detail fetch |
+| `orders-detail-page.js` | The order details page (WAS-348): collapsible sections below xl, the history panel's filter and its re-read after a receipt change, and the page's re-read after a lifecycle action (`O.detailPage`, used by `orders-actions.js`) |
 | `orders-live-display-page.js` | Live Display bootstrap |
 
 ### Fetch and antiforgery

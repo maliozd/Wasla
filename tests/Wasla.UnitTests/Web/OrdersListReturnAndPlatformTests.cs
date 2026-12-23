@@ -325,18 +325,21 @@ public sealed partial class OrdersListReturnAndPlatformTests
             Assert.Equal(1, Occurrences(panel, "wasla-live-detail__fact--pickup\""));
             Assert.DoesNotContain("wasla-live-detail__fact--address", panel, StringComparison.Ordinal);
 
-            // The details page puts them in the pickup card that replaces the delivery card, and only there.
+            // The details page (WAS-348) puts them in the pickup box above the side cards, and only there; its customer
+            // card has no address.
             var details = await PageAsync(client, host, $"/orders/details/{pickupId:D}", ct);
-            Assert.Contains($"data-pickup>{resources["Orders.Details.PickupSection"]}</h2>", details, StringComparison.Ordinal);
-            Assert.DoesNotContain($">{resources["Orders.Details.Delivery"]}</h2>", details, StringComparison.Ordinal);
-            Assert.DoesNotContain($"<dt>{resources["Orders.Details.Address"]}</dt>", details, StringComparison.Ordinal);
+            Assert.Contains($"id=\"orderDetailsPickupTitle\">{resources["Orders.Details.PickupCode"]}</h2>", details, StringComparison.Ordinal);
+            Assert.Equal(1, Occurrences(details, "data-pickup "));
             Assert.Equal(1, Occurrences(details, "data-pickup-code"));
             Assert.Equal(1, Occurrences(details, "data-pickup-time"));
             Assert.Contains("P-4821", details, StringComparison.Ordinal);
+            Assert.Contains($"<span class=\"wasla-od-section__static\">{resources["Orders.Details.Customer"]}</span>", details, StringComparison.Ordinal);
+            Assert.DoesNotContain("data-order-address", details, StringComparison.Ordinal);
 
-            // A delivery order keeps its address row and delivery card.
+            // A delivery order keeps its address under the customer and delivery card.
             var courierDetails = await PageAsync(client, host, $"/orders/details/{courierId:D}", ct);
-            Assert.Contains($">{resources["Orders.Details.Delivery"]}</h2>", courierDetails, StringComparison.Ordinal);
+            Assert.Contains($"<span class=\"wasla-od-section__static\">{resources["Orders.Details.CustomerAndDelivery"]}</span>", courierDetails, StringComparison.Ordinal);
+            Assert.Contains("data-order-address", courierDetails, StringComparison.Ordinal);
             Assert.DoesNotContain("data-pickup", courierDetails, StringComparison.Ordinal);
             var courierPanel = await PageAsync(client, host, $"/orders/{courierId:D}/detail-panel", ct);
             Assert.Contains("wasla-live-detail__fact--address", courierPanel, StringComparison.Ordinal);
@@ -543,7 +546,7 @@ public sealed partial class OrdersListReturnAndPlatformTests
     [GeneratedRegex("<span class=\"platform-badge [^\"]*\" role=\"img\" aria-label=\"([^\"]+)\" title=\"\\1\">")]
     private static partial Regex PlatformNames();
 
-    [GeneratedRegex("<a class=\"btn btn-sm btn-outline-secondary\" href=\"([^\"]*)\">")]
+    [GeneratedRegex("<a class=\"wasla-od__back\" href=\"([^\"]*)\" data-order-details-back>")]
     private static partial Regex BackLink();
 
     private static string BackHref(string detailsHtml)

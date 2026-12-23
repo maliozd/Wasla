@@ -657,9 +657,6 @@
   <data name="Orders.Print.Status.Failed" xml:space="preserve">
     <value>تعذّرت طباعة الإيصال</value>
   </data>
-  <data name="Orders.Print.Status.Cancelled" xml:space="preserve">
-    <value>لم يُطبع الإيصال: أُلغي الطلب</value>
-  </data>
   <data name="Orders.Details.OpenFullOrder" xml:space="preserve">
     <value>فتح الطلب</value>
   </data>
@@ -762,35 +759,11 @@
   <data name="Orders.Details.CallCode" xml:space="preserve">
     <value>الرمز</value>
   </data>
-  <data name="Orders.Details.Delivery" xml:space="preserve">
-    <value>التوصيل</value>
-  </data>
-  <data name="Orders.Details.Summary" xml:space="preserve">
-    <value>الملخص</value>
-  </data>
   <data name="Orders.Details.Items" xml:space="preserve">
     <value>المنتجات</value>
   </data>
-  <data name="Orders.Details.Product" xml:space="preserve">
-    <value>المنتج</value>
-  </data>
-  <data name="Orders.Details.Quantity" xml:space="preserve">
-    <value>الكمية</value>
-  </data>
-  <data name="Orders.Details.Unit" xml:space="preserve">
-    <value>الوحدة</value>
-  </data>
   <data name="Orders.Details.Total" xml:space="preserve">
     <value>الإجمالي</value>
-  </data>
-  <data name="Orders.Details.Platform" xml:space="preserve">
-    <value>المنصة</value>
-  </data>
-  <data name="Orders.Details.Code" xml:space="preserve">
-    <value>رمز الطلب</value>
-  </data>
-  <data name="Orders.Details.Status" xml:space="preserve">
-    <value>الحالة</value>
   </data>
   <data name="Orders.Details.Received" xml:space="preserve">
     <value>وصل إلى Wasla</value>
@@ -800,9 +773,6 @@
   </data>
   <data name="Orders.Details.PaymentMethod" xml:space="preserve">
     <value>طريقة الدفع</value>
-  </data>
-  <data name="Orders.Details.OrderMetadata" xml:space="preserve">
-    <value>معلومات الطلب</value>
   </data>
   <data name="Orders.Details.NoItemsFound" xml:space="preserve">
     <value>لم يتم العثور على منتجات لهذا الطلب.</value>
@@ -6255,4 +6225,37 @@
   <data name="Orders.Details.PickupCode" xml:space="preserve"><value>رمز الاستلام</value></data>
   <data name="Orders.Details.PickupTime" xml:space="preserve"><value>وقت الاستلام</value></data>
   <data name="Orders.Details.PickupSection" xml:space="preserve"><value>تفاصيل الاستلام</value></data>
+  <data name="Orders.Details.Step.AwaitingApproval" xml:space="preserve"><value>بانتظار الموافقة</value></data>
+  <data name="Orders.Details.Step.HandedToCourier" xml:space="preserve"><value>التسليم إلى المندوب</value></data>
+  <data name="Orders.Details.Step.HandedToCustomer" xml:space="preserve"><value>التسليم إلى العميل</value></data>
+  <data name="Orders.Details.Step.Now" xml:space="preserve"><value>الآن</value></data>
+  <data name="Orders.Details.Step.PlatformReports" xml:space="preserve"><value>تُبلغ عنه المنصة</value></data>
+  <data name="Orders.Details.Step.PlatformReported" xml:space="preserve"><value>أبلغت عنه المنصة</value></data>
+  <data name="Orders.Details.Step.YouMark" xml:space="preserve"><value>تحدده أنت</value></data>
+  <data name="Orders.Details.Step.WaitingForCustomer" xml:space="preserve"><value>بانتظار العميل</value></data>
+  <data name="Orders.Details.Step.StateDone" xml:space="preserve"><value>تم</value></data>
+  <data name="Orders.Details.Step.StateUpcoming" xml:space="preserve"><value>لم يحن بعد</value></data>
+  <data name="Orders.Details.StepsTitle" xml:space="preserve"><value>حالة الطلب</value></data>
+  <data name="Orders.Details.CustomerAndDelivery" xml:space="preserve"><value>العميل والتوصيل</value></data>
+  <data name="Orders.Details.OpenReceiptHistory" xml:space="preserve"><value>فتح سجل الإيصالات</value></data>
+  <data name="Orders.Details.OpenHistory" xml:space="preserve"><value>فتح السجل</value></data>
+  <data name="Orders.Details.ReceiptNone" xml:space="preserve"><value>لم تتم طباعة إيصال بعد</value></data>
+  <data name="Orders.Details.HistoryTitle" xml:space="preserve"><value>السجل</value></data>
+  <data name="Orders.Details.HistorySubtitle" xml:space="preserve"><value>{0} · الأحدث أولًا</value></data>
+  <data name="Orders.Details.HistoryFilterLabel" xml:space="preserve"><value>تصفية السجل</value></data>
+  <data name="Orders.Details.HistoryFilter.All" xml:space="preserve"><value>الكل</value></data>
+  <data name="Orders.Details.HistoryFilter.Order" xml:space="preserve"><value>الطلب</value></data>
+  <data name="Orders.Details.HistoryFilter.Receipt" xml:space="preserve"><value>الإيصال</value></data>
+  <data name="Orders.Details.HistoryCount" xml:space="preserve"><value>عدد السجلات: {0}</value></data>
+  <data name="Orders.Details.HistoryReceiptNote" xml:space="preserve"><value>تعرض سجلات الإيصالات ما أبلغ عنه Print Bridge. الإرسال إلى الطابعة لا يضمن خروج الورقة.</value></data>
+  <data name="Orders.Details.ElapsedAgo" xml:space="preserve"><value>منذ {0}</value></data>
+  <data name="Orders.Details.CancelledAtCaption" xml:space="preserve"><value>أُلغي {0}</value></data>
+  <data name="Orders.Details.DeliveredAtCaption" xml:space="preserve"><value>سُلّم {0}</value></data>
+  <data name="Orders.Details.CancelledBanner" xml:space="preserve"><value>أُلغي الطلب · {0}</value></data>
+  <data name="Orders.Details.CancelledBannerNoTime" xml:space="preserve"><value>أُلغي الطلب</value></data>
+  <data name="Orders.Details.NoAction.Cancelled" xml:space="preserve"><value>لا يوجد إجراء · أُلغي الطلب</value></data>
+  <data name="Orders.Details.NoAction.Delivered" xml:space="preserve"><value>لا يوجد إجراء · سُلّم الطلب</value></data>
+  <data name="Orders.Details.NoAction.PlatformCourier" xml:space="preserve"><value>لا إجراء على المطعم · تُبلغ المنصة عن خطوات المندوب</value></data>
+  <data name="Orders.Details.NoAction.PlatformPickup" xml:space="preserve"><value>لا إجراء على المطعم · تُبلغ المنصة عن التسليم</value></data>
+  <data name="Orders.Details.RefreshFailed" xml:space="preserve"><value>تعذّر تحديث الطلب. أعد تحميل الصفحة.</value></data>
 </root>

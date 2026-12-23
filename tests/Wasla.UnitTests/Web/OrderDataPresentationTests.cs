@@ -42,14 +42,15 @@ public sealed partial class OrderDataPresentationTests
             var orders = await PageAsync(client, host, $"/orders?startDate={startDate}&endDate={endDate}", ct);
             var details = await PageAsync(client, host, $"/orders/details/{TenantVisualWebHost.DetailOrderId}", ct);
 
-            // The newest seeded order (412.50) is on all three pages; its details add the fee and the line amounts.
+            // The newest seeded order (412.50) is on all three pages; its details add the fee and the line totals (the
+            // ticket layout of WAS-348 shows no unit price).
             foreach (var (path, html) in new[] { ("/dashboard", dashboard), ("/orders", orders), ("details", details) })
             {
                 Assert.True(html.Contains(Lira(412.50m, culture), StringComparison.Ordinal), $"{name} {path}: no {Lira(412.50m, culture)}");
                 AssertNoCultureCurrency(name, path, html);
             }
 
-            foreach (var amount in new[] { 19.90m, 140m, 280m, 25m, 50m, 82.50m })
+            foreach (var amount in new[] { 19.90m, 280m, 50m, 82.50m })
                 Assert.True(details.Contains(Lira(amount, culture), StringComparison.Ordinal), $"{name} details: no {Lira(amount, culture)}");
         }
 

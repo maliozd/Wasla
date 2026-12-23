@@ -657,9 +657,6 @@
   <data name="Orders.Print.Status.Failed" xml:space="preserve">
     <value>Не удалось напечатать чек</value>
   </data>
-  <data name="Orders.Print.Status.Cancelled" xml:space="preserve">
-    <value>Чек не напечатан: заказ отменён</value>
-  </data>
   <data name="Orders.Details.OpenFullOrder" xml:space="preserve">
     <value>Открыть заказ</value>
   </data>
@@ -762,35 +759,11 @@
   <data name="Orders.Details.CallCode" xml:space="preserve">
     <value>Код</value>
   </data>
-  <data name="Orders.Details.Delivery" xml:space="preserve">
-    <value>Доставка</value>
-  </data>
-  <data name="Orders.Details.Summary" xml:space="preserve">
-    <value>Краткое содержание</value>
-  </data>
   <data name="Orders.Details.Items" xml:space="preserve">
     <value>Предметы</value>
   </data>
-  <data name="Orders.Details.Product" xml:space="preserve">
-    <value>Продукт</value>
-  </data>
-  <data name="Orders.Details.Quantity" xml:space="preserve">
-    <value>Кол-во</value>
-  </data>
-  <data name="Orders.Details.Unit" xml:space="preserve">
-    <value>Единица</value>
-  </data>
   <data name="Orders.Details.Total" xml:space="preserve">
     <value>Общий</value>
-  </data>
-  <data name="Orders.Details.Platform" xml:space="preserve">
-    <value>Платформа</value>
-  </data>
-  <data name="Orders.Details.Code" xml:space="preserve">
-    <value>Код заказа</value>
-  </data>
-  <data name="Orders.Details.Status" xml:space="preserve">
-    <value>Статус</value>
   </data>
   <data name="Orders.Details.Received" xml:space="preserve">
     <value>Получен в Wasla</value>
@@ -801,9 +774,6 @@
   <data name="Orders.Details.PaymentMethod" xml:space="preserve">
     <value>Способ оплаты</value>
   </data>
-  <data name="Orders.Details.OrderMetadata" xml:space="preserve">
-    <value>Информация о заказе</value>
-  </data>
   <data name="Orders.Details.NoItemsFound" xml:space="preserve">
     <value>Для этого заказа товаров не найдено.</value>
   </data>
@@ -811,7 +781,7 @@
     <value>Вернуться к заказам</value>
   </data>
   <data name="Orders.Details.AcceptedAt" xml:space="preserve">
-    <value>Принял</value>
+    <value>Принят</value>
   </data>
   <data name="Orders.Details.DeliveryFee" xml:space="preserve">
     <value>Стоимость доставки</value>
@@ -6681,4 +6651,37 @@
   <data name="Orders.Details.PickupCode" xml:space="preserve"><value>Код выдачи</value></data>
   <data name="Orders.Details.PickupTime" xml:space="preserve"><value>Время выдачи</value></data>
   <data name="Orders.Details.PickupSection" xml:space="preserve"><value>Выдача заказа</value></data>
+  <data name="Orders.Details.Step.AwaitingApproval" xml:space="preserve"><value>Ожидает подтверждения</value></data>
+  <data name="Orders.Details.Step.HandedToCourier" xml:space="preserve"><value>Передача курьеру</value></data>
+  <data name="Orders.Details.Step.HandedToCustomer" xml:space="preserve"><value>Выдача клиенту</value></data>
+  <data name="Orders.Details.Step.Now" xml:space="preserve"><value>Сейчас</value></data>
+  <data name="Orders.Details.Step.PlatformReports" xml:space="preserve"><value>Сообщает платформа</value></data>
+  <data name="Orders.Details.Step.PlatformReported" xml:space="preserve"><value>Сообщила платформа</value></data>
+  <data name="Orders.Details.Step.YouMark" xml:space="preserve"><value>Отмечаете вы</value></data>
+  <data name="Orders.Details.Step.WaitingForCustomer" xml:space="preserve"><value>Ждём клиента</value></data>
+  <data name="Orders.Details.Step.StateDone" xml:space="preserve"><value>Выполнено</value></data>
+  <data name="Orders.Details.Step.StateUpcoming" xml:space="preserve"><value>Ещё впереди</value></data>
+  <data name="Orders.Details.StepsTitle" xml:space="preserve"><value>Статус заказа</value></data>
+  <data name="Orders.Details.CustomerAndDelivery" xml:space="preserve"><value>Клиент и доставка</value></data>
+  <data name="Orders.Details.OpenReceiptHistory" xml:space="preserve"><value>Открыть историю чеков</value></data>
+  <data name="Orders.Details.OpenHistory" xml:space="preserve"><value>Открыть историю</value></data>
+  <data name="Orders.Details.ReceiptNone" xml:space="preserve"><value>Чек ещё не напечатан</value></data>
+  <data name="Orders.Details.HistoryTitle" xml:space="preserve"><value>История</value></data>
+  <data name="Orders.Details.HistorySubtitle" xml:space="preserve"><value>{0} · сначала новые</value></data>
+  <data name="Orders.Details.HistoryFilterLabel" xml:space="preserve"><value>Фильтр истории</value></data>
+  <data name="Orders.Details.HistoryFilter.All" xml:space="preserve"><value>Все</value></data>
+  <data name="Orders.Details.HistoryFilter.Order" xml:space="preserve"><value>Заказ</value></data>
+  <data name="Orders.Details.HistoryFilter.Receipt" xml:space="preserve"><value>Чек</value></data>
+  <data name="Orders.Details.HistoryCount" xml:space="preserve"><value>Записей: {0}</value></data>
+  <data name="Orders.Details.HistoryReceiptNote" xml:space="preserve"><value>Записи о чеках показывают то, что сообщил Print Bridge. Отправка на принтер не гарантирует, что бумага вышла.</value></data>
+  <data name="Orders.Details.ElapsedAgo" xml:space="preserve"><value>{0} назад</value></data>
+  <data name="Orders.Details.CancelledAtCaption" xml:space="preserve"><value>Отменён {0}</value></data>
+  <data name="Orders.Details.DeliveredAtCaption" xml:space="preserve"><value>Выдан {0}</value></data>
+  <data name="Orders.Details.CancelledBanner" xml:space="preserve"><value>Заказ отменён · {0}</value></data>
+  <data name="Orders.Details.CancelledBannerNoTime" xml:space="preserve"><value>Заказ отменён</value></data>
+  <data name="Orders.Details.NoAction.Cancelled" xml:space="preserve"><value>Действий нет · заказ отменён</value></data>
+  <data name="Orders.Details.NoAction.Delivered" xml:space="preserve"><value>Действий нет · заказ выдан</value></data>
+  <data name="Orders.Details.NoAction.PlatformCourier" xml:space="preserve"><value>Ресторану ничего делать не нужно · шаги курьера сообщает платформа</value></data>
+  <data name="Orders.Details.NoAction.PlatformPickup" xml:space="preserve"><value>Ресторану ничего делать не нужно · выдачу сообщает платформа</value></data>
+  <data name="Orders.Details.RefreshFailed" xml:space="preserve"><value>Не удалось обновить заказ. Перезагрузите страницу.</value></data>
 </root>

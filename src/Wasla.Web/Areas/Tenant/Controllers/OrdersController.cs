@@ -543,12 +543,25 @@ public sealed class OrdersController : BaseController
     /// else leads back to <c>/orders</c> (<see cref="OrderListUrlHelper.ResolveReturnUrl"/>).
     /// </param>
     [HttpGet("details/{id:guid}")]
-    public async Task<IActionResult> Details(Guid id, [FromQuery] string? returnUrl, CancellationToken ct)
+    public async Task<IActionResult> Details(
+        Guid id,
+        [FromQuery] string? returnUrl,
+        [FromServices] IPrintJobHistoryService printJobHistory,
+        CancellationToken ct)
     {
         var vm = await BuildOrderDetailViewModelAsync(id, ct);
         if (vm is null) return NotFound();
 
         vm.BackUrl = OrderListUrlHelper.ResolveReturnUrl(returnUrl);
+
+        // WAS-348: the history panel lists the order's receipts beside its steps. Receipt history is the print
+        // permission's (as on the Print Bridge page), so a user who may not print sees the steps only.
+        if ((await _authorization.AuthorizeAsync(User, TenantPolicies.CanManualPrint)).Succeeded)
+        {
+            var tenant = _currentTenant.CurrentTenant;
+            if (tenant is not null)
+                vm.ReceiptJobs = await printJobHistory.GetOrderReceiptJobsAsync(tenant.Id, id, PrintJobHistoryLimits.PerOrder, ct);
+        }
 
         return View("Details", vm);
     }
@@ -615,6 +628,8 @@ public sealed class OrdersController : BaseController
             LastChangedAtUtc = order.LastChangedAtUtc,
             AcceptedAtUtc = order.AcceptedAtUtc,
             AcceptedAtLocal = acceptedLocal,
+            DeliveredAtUtc = order.DeliveredAtUtc,
+            CancelledAtUtc = order.CancelledAtUtc,
             BackUrl = OrderListUrlHelper.ListPath,
             ReceiptPrintInProgress = printState.HasActiveJob,
             ReceiptCanReprint = printState.CanReprint,

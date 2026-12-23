@@ -66,6 +66,18 @@ public sealed class OrderDetailViewModel
     public DateTime? AcceptedAtUtc { get; set; }
     public DateTime? AcceptedAtLocal { get; set; }
 
+    /// <summary>When the order was delivered or collected, as stored on the order; null otherwise.</summary>
+    public DateTime? DeliveredAtUtc { get; set; }
+
+    /// <summary>When the order was cancelled, as stored on the order; null otherwise.</summary>
+    public DateTime? CancelledAtUtc { get; set; }
+
+    /// <summary>
+    /// The order's newest receipt jobs, newest first, for the details page's history (WAS-348). Empty on the Live Screen
+    /// panel and for a user who may not print, who does not see receipt history.
+    /// </summary>
+    public IReadOnlyList<Wasla.Application.Abstractions.Printing.OrderReceiptJobDto> ReceiptJobs { get; set; } = [];
+
     public string BackUrl { get; set; } = "/orders";
 
     /// <summary>A receipt job for this order is Pending or Printing, so manual printing is blocked.</summary>
