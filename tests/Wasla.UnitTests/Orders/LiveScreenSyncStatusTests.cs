@@ -470,6 +470,7 @@ public sealed class LiveScreenSyncStatusTests : IDisposable
             coordinator,
             modes ?? new TenantOperationalModeService(_tenants),
             connections ?? new PlatformConnectionService(_tenants, null!, null!),
+            new FakeLiveScreenPrintStatus(),
             Ct));
         return Assert.IsType<LiveScreenSnapshotResult>(ok.Value);
     }
