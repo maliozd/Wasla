@@ -6,7 +6,7 @@ namespace Wasla.Web.Models.Settings;
 /// </summary>
 /// <param name="ShowTitle">False where the surrounding group already carries the title (a connection's page).</param>
 /// <param name="OfferStoreStatus">
-/// Whether the row may lead to Store status. The link is shown only when the user may open it as well (the rollout gate
-/// and the store and menu policy, as the sidebar decides); a platform Wasla cannot close a store on passes false.
+/// Whether the row may lead to Store status. The link is shown only when the user may open it as well (the store and
+/// menu policy, as the sidebar decides); a platform Wasla cannot close a store on passes false.
 /// </param>
 public sealed record OrderIntakeRowModel(bool ShowTitle, bool OfferStoreStatus);

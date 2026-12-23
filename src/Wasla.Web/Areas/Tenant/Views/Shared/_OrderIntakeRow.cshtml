@@ -2,7 +2,7 @@
 @using Wasla.Web.Security
 @inject ITenantNavigationAuthorizationService TenantNavigation
 @{
-    // The same decision as the sidebar's Store status link: the store and menu policy and the rollout gate, on the server.
+    // The same decision as the sidebar's Store status link: the store and menu policy in a resolved tenant, on the server.
     var showStoreStatus = Model.OfferStoreStatus && (await TenantNavigation.GetPermissionsAsync(User)).CanManagePlatformStoreAndMenu;
 }
 @*

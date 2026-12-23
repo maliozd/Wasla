@@ -58,7 +58,8 @@ public sealed class OrderSettingsBrowserTests
                 groups, switchSize: [Math.round(sw.width), Math.round(sw.height)],
                 intakeFirst: intake === document.querySelector('.wasla-settings-group .wasla-settings-row'),
                 intakeText: intake.querySelector('.wasla-settings-row__description').textContent,
-                intakeControls: intake.querySelectorAll('input, button, a').length,
+                intakeControls: intake.querySelectorAll('input, button').length,
+                intakeLinks: [...intake.querySelectorAll('a')].map(a => a.getAttribute('href')),
                 overflow: document.documentElement.scrollWidth > document.documentElement.clientWidth };
             })()
             """, ct);
@@ -72,10 +73,12 @@ public sealed class OrderSettingsBrowserTests
         Assert.Equal(3, groups[0].GetProperty("rows").GetInt32());
         Assert.Equal(2, groups[1].GetProperty("rows").GetInt32());
         Assert.Equal("[40,24]", layout.GetProperty("switchSize").GetRawText());
-        // Order intake is the first row of the order flow, with no switch: the Store status gate is closed here.
+        // Order intake is the first row of the order flow, with no switch; its one control is the link to Store status,
+        // which every Orders restaurant has.
         Assert.True(layout.GetProperty("intakeFirst").GetBoolean());
         Assert.Equal(Resource("tr-TR", "Settings.OrderIntake.Description"), layout.GetProperty("intakeText").GetString());
         Assert.Equal(0, layout.GetProperty("intakeControls").GetInt32());
+        Assert.Equal("[\"/platform-management\"]", layout.GetProperty("intakeLinks").GetRawText());
         Assert.False(layout.GetProperty("overflow").GetBoolean());
         Assert.Equal(0, await browser.EvaluateAsync<int>("window.__posts.length", ct));
         await SaveScreenshotAsync(browser, "tr-light-1440", ct);
@@ -344,12 +347,9 @@ public sealed class OrderSettingsBrowserTests
     public async Task EveryLanguageAndTheme_KeepsTheColumn_MirrorsRightToLeft_AndStacksOnPhones(string culture, string theme, int width)
     {
         var ct = TestContext.Current.CancellationToken;
-        // Store status is open, so the order intake row has its link (WAS-343): it mirrors like the receipt link.
-        await using var host = await TenantVisualWebHost.StartAsync(configuration: new Dictionary<string, string?>
-        {
-            ["Wasla:PlatformManagement:Enabled"] = "true",
-            ["Wasla:PlatformManagement:TenantIds:0"] = TenantVisualWebHost.TenantId.ToString()
-        });
+        // Every Orders restaurant has Store status, so the order intake row has its link (WAS-343): it mirrors like the
+        // receipt link.
+        await using var host = await TenantVisualWebHost.StartAsync();
         await using var browser = await OpenAsync(host, culture, width, width < 992 ? 1800 : 980, theme, ct);
 
         var result = await browser.EvaluateAsync<JsonElement>("""

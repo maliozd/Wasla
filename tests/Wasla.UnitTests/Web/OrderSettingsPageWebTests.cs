@@ -33,11 +33,12 @@ public sealed class OrderSettingsPageWebTests
         Assert.Matches("<a class=\"wasla-btn wasla-settings-link\" href=\"/settings/receipt-printer\">", html);
         Assert.DoesNotContain(Resource("tr-TR", "Settings.AutomaticReceipt.OwnerOnly"), WebUtility.HtmlDecode(html), StringComparison.Ordinal);
 
-        // Order intake has no switch: the row says how to stop orders. The Store status gate is closed here, so no link.
+        // Order intake has no switch: the row says how to stop orders, and leads the Owner to Store status, which every
+        // Orders restaurant has.
         var text = WebUtility.HtmlDecode(html);
         Assert.Contains("data-order-intake-row", html, StringComparison.Ordinal);
         Assert.Contains(Resource("tr-TR", "Settings.OrderIntake.Description"), text, StringComparison.Ordinal);
-        Assert.DoesNotContain("data-order-intake-store-status", html, StringComparison.Ordinal);
+        Assert.Contains("data-order-intake-store-status", html, StringComparison.Ordinal);
         Assert.DoesNotContain("sync-settings", html, StringComparison.Ordinal);
         // The scope of each group is named.
         Assert.Contains(Resource("tr-TR", "Settings.Scope.Restaurant"), text, StringComparison.Ordinal);
@@ -63,14 +64,10 @@ public sealed class OrderSettingsPageWebTests
     [Theory]
     [InlineData(null)]
     [InlineData("manager")]
-    public async Task WhereStoreStatusIsOpen_TheOrderIntakeRowLeadsToIt(string? signInAs)
+    public async Task TheOrderIntakeRow_LeadsOwnerAndManagerToStoreStatus(string? signInAs)
     {
         var ct = TestContext.Current.CancellationToken;
-        await using var host = await TenantVisualWebHost.StartAsync(configuration: new Dictionary<string, string?>
-        {
-            ["Wasla:PlatformManagement:Enabled"] = "true",
-            ["Wasla:PlatformManagement:TenantIds:0"] = TenantVisualWebHost.TenantId.ToString()
-        });
+        await using var host = await TenantVisualWebHost.StartAsync();
         var html = await PageAsync(host, signInAs, ct);
 
         var row = Regex.Match(html, "<div class=\"wasla-settings-row\" data-order-intake-row>[\\s\\S]*?</a>").Value;
