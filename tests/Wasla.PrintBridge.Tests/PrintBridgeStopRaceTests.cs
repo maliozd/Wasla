@@ -608,7 +608,8 @@ public sealed class PrintBridgeStopRaceTests : IDisposable
         Pending,
         Printing,
         Printed,
-        Failed
+        Failed,
+        Cancelled
     }
 
     /// <summary>
@@ -618,7 +619,9 @@ public sealed class PrintBridgeStopRaceTests : IDisposable
     /// request whose cancellation was requested before it was sent, or while it was held, is not processed.
     /// <para>
     /// WAS-342: the claim stores the caller's installation; a repeated claim by that installation is answered "claimed"
-    /// and changes nothing, and <c>mark-claim-lost</c> fails a job only while that installation holds it.
+    /// and changes nothing, and <c>mark-claim-lost</c> fails a job only while that installation holds it. With
+    /// <see cref="CancelOrdersOnClaim"/>, as for an order cancelled after the claim (WAS-341), the repeat is answered
+    /// "skipped" and <c>mark-claim-lost</c> cancels the job instead.
     /// </para>
     /// </summary>
     internal sealed class FakePrintServer : HttpMessageHandler
@@ -626,6 +629,7 @@ public sealed class PrintBridgeStopRaceTests : IDisposable
         private readonly object _sync = new();
         private readonly Dictionary<Guid, (JobState State, int Copies)> _jobs = [];
         private readonly Dictionary<Guid, string?> _lockedBy = [];
+        private readonly HashSet<Guid> _cancelledOrders = [];
         private readonly ConcurrentQueue<(Guid JobId, string Report)> _attempted = new();
         private readonly ConcurrentQueue<(Guid JobId, string Report)> _received = new();
         private TaskCompletionSource<IReadOnlyDictionary<Guid, JobState>>? _nextPoll;
@@ -655,6 +659,12 @@ public sealed class PrintBridgeStopRaceTests : IDisposable
 
         /// <summary>WAS-342: a server that answers a repeated claim by the holding installation "skipped", as before WAS-342.</summary>
         public bool WithoutRepeatedClaim { get; init; }
+
+        /// <summary>
+        /// WAS-342 with WAS-341: each job's order is cancelled right after the server claims the job. A repeated claim is then
+        /// answered "skipped", and <c>mark-claim-lost</c> moves the job to Cancelled.
+        /// </summary>
+        public bool CancelOrdersOnClaim { get; init; }
 
         /// <summary>Holds the pending poll before it is answered.</summary>
         public Gate? HoldPendingPoll { get; init; }
@@ -813,7 +823,8 @@ public sealed class PrintBridgeStopRaceTests : IDisposable
                     && _jobs.TryGetValue(jobId, out var job)
                     && job.State == JobState.Printing
                     && installation is not null
-                    && _lockedBy.GetValueOrDefault(jobId) == installation)
+                    && _lockedBy.GetValueOrDefault(jobId) == installation
+                    && !_cancelledOrders.Contains(jobId))
                 {
                     _received.Enqueue((jobId, "mark-printing"));
                     return Json(HttpStatusCode.OK, new { success = true, skipped = false, result = "claimed" });
@@ -822,13 +833,20 @@ public sealed class PrintBridgeStopRaceTests : IDisposable
                 var wasPending = _jobs.TryGetValue(jobId, out var before) && before.State == JobState.Pending;
                 var answer = Transition(jobId, "mark-printing", JobState.Pending, JobState.Printing);
                 if (wasPending)
+                {
                     _lockedBy[jobId] = installation;
+                    if (CancelOrdersOnClaim)
+                        _cancelledOrders.Add(jobId);
+                }
 
                 return answer;
             }
         }
 
-        /// <summary>Printing → Failed only while <paramref name="installation"/> holds the job; otherwise skipped.</summary>
+        /// <summary>
+        /// Printing → Failed (Cancelled when its order was cancelled) only while <paramref name="installation"/> holds the job;
+        /// otherwise skipped.
+        /// </summary>
         private HttpResponseMessage ClaimLost(Guid jobId, string? installation)
         {
             lock (_sync)
@@ -840,7 +858,7 @@ public sealed class PrintBridgeStopRaceTests : IDisposable
                 if (installation is null || job.State != JobState.Printing || _lockedBy.GetValueOrDefault(jobId) != installation)
                     return Json(HttpStatusCode.OK, new { success = false, skipped = true, result = "skipped" });
 
-                _jobs[jobId] = (JobState.Failed, job.Copies);
+                _jobs[jobId] = (_cancelledOrders.Contains(jobId) ? JobState.Cancelled : JobState.Failed, job.Copies);
                 return Json(HttpStatusCode.OK, new { success = true, skipped = false, result = "claimed" });
             }
         }

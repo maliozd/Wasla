@@ -195,11 +195,11 @@ public sealed class PrintBridgeLostClaimTests : IDisposable
     }
 
     [Fact]
-    public async Task ARepeatedClaimTheServerRefuses_IsReportedLost_AndTheJobFailsWithoutBeingPrinted()
+    public async Task AClaimWhoseOrderIsCancelledBeforeItsRepeat_IsReportedLost_AndTheJobIsCancelledWithoutBeingPrinted()
     {
-        // The server refuses the repeat of a claim whose answer was lost, as it does once the job's order has been
-        // cancelled (WAS-341). Print Bridge prints nothing and reports the claim lost, so the job does not stay Printing.
-        var server = new FakePrintServer { DropClaimAnswers = 1, WithoutRepeatedClaim = true };
+        // The claim's answer is lost and the order is cancelled before Print Bridge asks again (WAS-341). The server refuses
+        // the repeat; Print Bridge prints nothing and reports the claim lost, and the job ends Cancelled.
+        var server = new FakePrintServer { DropClaimAnswers = 1, CancelOrdersOnClaim = true };
         var jobId = server.AddJob(copies: 1);
         var printer = new RecordingPrinter();
         using var bridge = Bridge.Create(server, printer);
@@ -207,14 +207,15 @@ public sealed class PrintBridgeLostClaimTests : IDisposable
         bridge.Runtime.JournalRetryInterval = TimeSpan.Zero;
 
         bridge.Runtime.Start();
-        await WaitUntilAsync(() => server.State(jobId) == JobState.Failed);
+        await WaitUntilAsync(() => server.State(jobId) == JobState.Cancelled);
         await server.NextPoll().WaitAsync(Wait, Ct);
         await bridge.Runtime.StopAsync().WaitAsync(Wait, Ct);
 
         Assert.Equal(0, printer.Copies);
         Assert.Equal(["mark-printing", "mark-printing", "mark-claim-lost"], server.Received(jobId));
         Assert.DoesNotContain("mark-printed", server.Attempted(jobId));
-        Assert.Equal(JobState.Failed, server.State(jobId));
+        Assert.DoesNotContain("mark-failed", server.Attempted(jobId));
+        Assert.Equal(JobState.Cancelled, server.State(jobId));
         Assert.Empty(Journal().Entries);
     }
 

@@ -238,13 +238,29 @@ public sealed class PrintBridgeJobService : IPrintBridgeJobService
         if (installationId is not { } holder || holder == Guid.Empty)
             return JobNotPrinting();
 
+        // One conditional update decides the outcome. When the order is cancelled by the rule of WAS-341 (the job was
+        // created no later than the cancellation), the job ends Cancelled like a receipt that was still waiting: Print
+        // Bridge itself reports that it printed nothing. This is the only move from Printing to Cancelled. Otherwise the
+        // job ends Failed with the claim-lost message, so it can be printed by hand.
         var now = DateTime.UtcNow;
         var rows = await db.PrintJobs
             .Where(j => j.Id == jobId && j.Status == PrintJobStatus.Printing && j.LockedByInstallationId == holder)
             .ExecuteUpdateAsync(
                 s => s
-                    .SetProperty(j => j.Status, PrintJobStatus.Failed)
-                    .SetProperty(j => j.ErrorMessage, ClaimLostErrorMessage)
+                    .SetProperty(
+                        j => j.Status,
+                        j => db.Orders.Any(o => o.Id == j.OrderId
+                                && o.InternalStatus == OrderStatus.Cancelled
+                                && j.CreatedAt <= (o.CancelledAt ?? o.UpdatedAt))
+                            ? PrintJobStatus.Cancelled
+                            : PrintJobStatus.Failed)
+                    .SetProperty(
+                        j => j.ErrorMessage,
+                        j => db.Orders.Any(o => o.Id == j.OrderId
+                                && o.InternalStatus == OrderStatus.Cancelled
+                                && j.CreatedAt <= (o.CancelledAt ?? o.UpdatedAt))
+                            ? j.ErrorMessage
+                            : ClaimLostErrorMessage)
                     .SetProperty(j => j.StatusVersion, j => j.StatusVersion + 1)
                     .SetProperty(j => j.UpdatedAt, now),
                 ct)
@@ -252,11 +268,21 @@ public sealed class PrintBridgeJobService : IPrintBridgeJobService
 
         if (rows > 0)
         {
+            var settled = await PublishCurrentStateAsync(db, tenantId, jobId).ConfigureAwait(false);
+            if (settled == PrintJobStatus.Cancelled)
+            {
+                _logger.LogInformation(
+                    "Print job cancelled because Print Bridge did not receive its claim answer and its order was cancelled; nothing was sent to the printer. TenantId={TenantId}, JobId={JobId}",
+                    tenantId,
+                    jobId);
+                return new PrintJobClaimResponse(PrintJobClaimResult.Claimed, JobOrderCancelledKey);
+            }
+
             _logger.LogWarning(
-                "Print job marked failed because Print Bridge did not receive its claim answer; nothing was sent to the printer. TenantId={TenantId}, JobId={JobId}",
+                "Print job settled because Print Bridge did not receive its claim answer; nothing was sent to the printer. TenantId={TenantId}, JobId={JobId}, Status={Status}",
                 tenantId,
-                jobId);
-            await PublishCurrentStateAsync(db, tenantId, jobId).ConfigureAwait(false);
+                jobId,
+                settled?.ToString() ?? "unread");
             return new PrintJobClaimResponse(PrintJobClaimResult.Claimed, "PrintBridge.JobClaimLost");
         }
 
@@ -272,7 +298,8 @@ public sealed class PrintBridgeJobService : IPrintBridgeJobService
     /// A repeated claim of such a job changes nothing; it only tells Print Bridge that the job is still its own.
     /// Not while its order is cancelled by the rule of WAS-341 (<see cref="TryCancelForCancelledOrderAsync"/>): the
     /// installation asking again never received its claim and has printed nothing, so the receipt is not handed out
-    /// after the cancellation; the refused repeat leaves the job to Print Bridge's <c>mark-claim-lost</c> report.
+    /// after the cancellation; the refused repeat leaves the job to Print Bridge's <c>mark-claim-lost</c> report, which
+    /// cancels it.
     /// </summary>
     private static async Task<bool> IsHeldByAsync(
         TenantDbContext db,
@@ -332,7 +359,8 @@ public sealed class PrintBridgeJobService : IPrintBridgeJobService
     /// consistent, and the version tells screens which notification is newest. Nothing here can change the response
     /// the Bridge gets for its report.
     /// </summary>
-    private async Task PublishCurrentStateAsync(TenantDbContext db, Guid tenantId, Guid jobId)
+    /// <summary>Announces the job's committed state and returns its status, or null when it could not be read.</summary>
+    private async Task<PrintJobStatus?> PublishCurrentStateAsync(TenantDbContext db, Guid tenantId, Guid jobId)
     {
         PrintJobChanged? change;
         try
@@ -353,11 +381,12 @@ public sealed class PrintBridgeJobService : IPrintBridgeJobService
                 ex.GetType().Name,
                 tenantId,
                 jobId);
-            return;
+            return null;
         }
 
         if (change is not null)
             await TenantChangePublisher.PublishAsync(_notifier, tenantId, change, _logger).ConfigureAwait(false);
+        return change?.Status;
     }
 
     private static PrintJobClaimResponse JobNotFound() =>

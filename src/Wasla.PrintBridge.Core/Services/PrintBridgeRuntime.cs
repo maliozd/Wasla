@@ -761,7 +761,7 @@ public sealed class PrintBridgeRuntime : IDisposable, IPrintBridgeStatusSource, 
         }
 
         _logger.LogInformation(
-            "Claim whose answer was lost reported. JobId={JobId}, FailedOnServer={FailedOnServer}, Skipped={Skipped}, Result={Result}",
+            "Claim whose answer was lost reported. JobId={JobId}, SettledOnServer={SettledOnServer}, Skipped={Skipped}, Result={Result}",
             jobId,
             reported.Success,
             reported.Skipped,
