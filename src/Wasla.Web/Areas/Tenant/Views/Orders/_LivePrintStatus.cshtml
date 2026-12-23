@@ -1,0 +1,25 @@
+@model bool
+@using Microsoft.Extensions.Localization
+@inject IStringLocalizer<Wasla.Web.SharedResource> L
+@* The Live Screen's receipt printing warning (WAS-340), beside the connection state. The model says whether the user may
+   manage Print Bridge devices (the Owner). The warning shows the problems the server reports on each snapshot
+   (orders-live-print-status.js), for every Live Screen role, and is hidden while receipts print. The polite region stays
+   in the page so a new problem is announced; the words carry the state and the icon is decorative. The Owner's warning
+   opens the Print Bridge devices page, the only print page of that role alone. *@
+<span id="ordersLiveDisplayPrintStatus" class="wasla-live-print-status" data-print-state="pending" role="status">
+    @if (Model)
+    {
+        <a class="wasla-live-print-status__chip" href="/print-bridge/devices" target="_blank" rel="noopener noreferrer"
+           title="@L["Help.Action.OpenPrintBridgeDevices"]" data-print-status-chip hidden>
+            <i class="bi bi-printer-fill" aria-hidden="true"></i>
+            <span data-print-status-text></span>
+        </a>
+    }
+    else
+    {
+        <span class="wasla-live-print-status__chip" data-print-status-chip hidden>
+            <i class="bi bi-printer-fill" aria-hidden="true"></i>
+            <span data-print-status-text></span>
+        </span>
+    }
+</span>

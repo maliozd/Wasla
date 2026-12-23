@@ -2932,9 +2932,106 @@ body.wasla-orders-live-display.wasla-orders-view-kitchen .wasla-live-display-car
   padding: 0.125rem 0.3125rem;
 }
 
-/* Board card: the marker's own line under the head, empty for every other order. */
+/* WAS-340: an order whose receipt is not printing, on the Live Screen. Waiting and stuck receipts in the warning tone of
+   the header's connection issue, a failed one in the danger tone; the words always say which. */
+.wasla-receipt-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-height: 1.5rem;
+  padding: 0.125rem 0.5rem;
+  border: 1px solid #e3c27a;
+  border-radius: 0.375rem;
+  background: #fdf0d5;
+  color: #8a5a00;
+  font-size: 0.75rem;
+  font-weight: 650;
+  line-height: 1.2;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
+.wasla-receipt-badge--failed {
+  border-color: var(--wasla-danger, #b4232c);
+  background: var(--wasla-danger-soft, rgba(180, 35, 44, 0.12));
+  color: var(--wasla-danger, #b4232c);
+}
+
+.wasla-receipt-badge .bi {
+  font-size: 0.875rem;
+  line-height: 1;
+}
+
+.orders-card-platform .wasla-receipt-badge,
+[data-platform-host] .wasla-receipt-badge {
+  margin-inline-start: 0.375rem;
+}
+
+.wasla-receipt-badge--compact {
+  padding: 0.125rem 0.3125rem;
+}
+
+[data-bs-theme="dark"] .wasla-receipt-badge:not(.wasla-receipt-badge--failed) {
+  border-color: var(--color-warning);
+  background: var(--color-warning-soft);
+  color: var(--color-warning);
+}
+
+/* WAS-340: receipts are not printing (orders-live-print-status.js). In the Live Screen header beside the connection
+   state, in the danger tone, hidden while receipts print. The Owner's is a link to the Print Bridge devices. */
+.wasla-live-print-status {
+  display: inline-flex;
+  min-width: 0;
+}
+
+.wasla-live-print-status__chip:not([hidden]) {
+  display: inline-flex;
+  align-items: center;
+  gap: .3rem;
+  max-width: 100%;
+  padding-block: .14rem;
+  padding-inline: .45rem .6rem;
+  border: 1px solid var(--wasla-danger, #b4232c);
+  /* A pill on one line, and still tidy when a narrow screen wraps the words. */
+  border-radius: .75rem;
+  background: var(--wasla-danger-soft, rgba(180, 35, 44, .12));
+  color: var(--wasla-danger, #b4232c);
+  font-size: .75rem;
+  font-weight: 700;
+  line-height: 1.2;
+  text-decoration: none;
+}
+
+a.wasla-live-print-status__chip:hover,
+a.wasla-live-print-status__chip:focus-visible {
+  color: var(--wasla-danger, #b4232c);
+  text-decoration: underline;
+}
+
+.wasla-live-print-status__chip .bi {
+  font-size: .8rem;
+  line-height: 1;
+}
+
+/* The night palette's danger tone, as the connection issue uses its warning tone: the light page's dark red would sit on
+   a dark card (2.3:1). */
+[data-bs-theme="dark"] .wasla-receipt-badge--failed,
+[data-bs-theme="dark"] .wasla-live-print-status__chip:not([hidden]) {
+  border-color: var(--color-danger);
+  background: var(--color-danger-soft);
+  color: var(--color-danger);
+}
+
+[data-bs-theme="dark"] a.wasla-live-print-status__chip:hover,
+[data-bs-theme="dark"] a.wasla-live-print-status__chip:focus-visible {
+  color: var(--color-danger);
+}
+
+/* Board card: the markers' own line under the head (pickup, receipt problem), empty for every other order. */
 .wasla-live-card__fulfillment {
   display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
   margin-top: 0.375rem;
 }
 
