@@ -983,6 +983,7 @@
   <data name="Orders.Print.Printing" xml:space="preserve"><value>Yazdırılıyor…</value></data>
   <data name="Orders.Print.Status.Printed" xml:space="preserve"><value>Fiş yazıcıya gönderildi</value></data>
   <data name="Orders.Print.Status.Failed" xml:space="preserve"><value>Fiş yazdırılamadı</value></data>
+  <data name="Orders.Print.Status.Cancelled" xml:space="preserve"><value>Fiş basılmadı: sipariş iptal edildi</value></data>
   <data name="TenantUsers.SummaryRegion" xml:space="preserve"><value>Kullanıcı özeti</value></data>
   <data name="TenantUsers.SummaryTotal" xml:space="preserve"><value>Toplam</value></data>
   <data name="TenantUsers.SummaryActive" xml:space="preserve"><value>Aktif</value></data>

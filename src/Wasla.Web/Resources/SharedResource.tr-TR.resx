@@ -657,6 +657,9 @@
   <data name="Orders.Print.Status.Failed" xml:space="preserve">
     <value>Fiş yazdırılamadı</value>
   </data>
+  <data name="Orders.Print.Status.Cancelled" xml:space="preserve">
+    <value>Fiş basılmadı: sipariş iptal edildi</value>
+  </data>
   <data name="Orders.Details.OpenFullOrder" xml:space="preserve">
     <value>Siparişi aç</value>
   </data>
@@ -2723,7 +2726,7 @@
     <value>Başarısız</value>
   </data>
   <data name="PrintBridge.PrintJobStatusCancelled" xml:space="preserve">
-    <value>İptal</value>
+    <value>Basılmadı (sipariş iptal)</value>
   </data>
   <data name="PrintBridge.PrintedAt" xml:space="preserve">
     <value>Gönderilme</value>
