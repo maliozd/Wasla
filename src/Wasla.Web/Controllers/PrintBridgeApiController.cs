@@ -172,6 +172,21 @@ public sealed class PrintBridgeApiController : ControllerBase
         return Ok(MapClaimResult(result));
     }
 
+    /// <summary>
+    /// WAS-342: Print Bridge did not receive the answer to its claim and sent nothing to the printer. Fails the job only
+    /// while it is Printing for this device's installation; otherwise answers skipped.
+    /// </summary>
+    [HttpPost("jobs/{jobId:guid}/mark-claim-lost")]
+    public async Task<ActionResult<PrintJobActionResponse>> MarkClaimLost(Guid jobId, CancellationToken ct = default)
+    {
+        var auth = PrintBridgeContext.Get(HttpContext);
+        if (auth is null)
+            return Unauthorized();
+
+        var result = await _jobs.TryMarkClaimLostAsync(auth.TenantId, jobId, auth.InstallationId, ct).ConfigureAwait(false);
+        return Ok(MapClaimResult(result));
+    }
+
     private static PrintJobActionResponse MapClaimResult(PrintJobClaimResponse result) =>
         result.Result switch
         {

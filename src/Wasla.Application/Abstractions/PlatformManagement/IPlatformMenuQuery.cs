@@ -10,7 +10,7 @@ namespace Wasla.Application.Abstractions.PlatformManagement;
 /// </summary>
 /// <remarks>
 /// <para>
-/// Every read is checked first, before any provider call: the rollout gate and the tenant's Orders assignment
+/// Every read is checked first, before any provider call: the tenant's Orders assignment
 /// (<see cref="IPlatformManagementGate"/>), the connection (this tenant's, active) and the platform's menu capability.
 /// The caller has already applied the <c>CanManagePlatformStoreAndMenu</c> policy.
 /// </para>
@@ -93,7 +93,7 @@ public sealed record PlatformStoredProductResult(
 public enum PlatformMenuReadAnswer
 {
     /// <summary>
-    /// The tenant is outside the rollout gate or not an active Wasla Orders tenant. The default value, so an unset answer
+    /// The tenant is not an active Wasla Orders tenant. The default value, so an unset answer
     /// refuses. Web answers it as not found.
     /// </summary>
     NotAvailable = 0,

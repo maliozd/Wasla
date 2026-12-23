@@ -17,7 +17,7 @@ namespace Wasla.UnitTests.PlatformManagement;
 /// <summary>
 /// One simulated Wasla.Worker process for the platform command worker tests (WAS-272): its own service provider, built
 /// with the Worker's own registration (<see cref="PlatformCommandWorkerServiceCollectionExtensions.AddPlatformCommandWorker"/>)
-/// over the given tenant databases, rollout gate, clock and scripted store and menu clients. No package client, sync
+/// over the given tenant databases, tenant check, clock and scripted store and menu clients. No package client, sync
 /// service or real provider is registered, so a Worker path that reached for one would fail.
 /// </summary>
 internal sealed class WorkerProcess : IAsyncDisposable

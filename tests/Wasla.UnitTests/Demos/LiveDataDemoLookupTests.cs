@@ -29,7 +29,7 @@ public sealed class LiveDataDemoLookupTests
         var demos = new CountingDemos();
         var controller = CreateController(demos, isOwner: false);
 
-        var result = await controller.LiveData(NoTraining(), new FakeTenantModes(), new FakePlatformConnections(), CancellationToken.None);
+        var result = await controller.LiveData(NoTraining(), new FakeTenantModes(), new FakePlatformConnections(), new FakeLiveScreenPrintStatus(), CancellationToken.None);
 
         Assert.IsType<OkObjectResult>(result);
         Assert.Equal(0, demos.LookupCount);
@@ -42,7 +42,7 @@ public sealed class LiveDataDemoLookupTests
         var userId = Guid.NewGuid();
         var controller = CreateController(demos, isOwner: true, userId);
 
-        var result = await controller.LiveData(NoTraining(), new FakeTenantModes(), new FakePlatformConnections(), CancellationToken.None);
+        var result = await controller.LiveData(NoTraining(), new FakeTenantModes(), new FakePlatformConnections(), new FakeLiveScreenPrintStatus(), CancellationToken.None);
 
         Assert.IsType<OkObjectResult>(result);
         Assert.Equal(1, demos.LookupCount);
@@ -60,10 +60,10 @@ public sealed class LiveDataDemoLookupTests
             new FixedTenant(),
             new EmptySnapshot(),
             actions: null!,
-            orderSyncSettings: null!,
             orderSettings: null!,
             receiptCreation: null!,
             manualPrint: null!,
+            receiptTemplateSettings: null!,
             demos: demos,
             authorization: new PolicyResult(isOwner),
             orderSettingsValidator: null!,
@@ -91,7 +91,11 @@ public sealed class LiveDataDemoLookupTests
 
         public Task<OrderListResult> GetListAsync(Guid tenantId, FoodPlatform? platform, OrderStatus? status,
             DateTime? startDateUtc, DateTime? endDateUtc, string? sortBy, string? sortDirection, int page, int pageSize,
-            string? search, CancellationToken ct, bool includeLineItems = false) =>
+            string? search, CancellationToken ct, bool includeLineItems = false, bool searchCustomerFields = true) =>
+            throw new NotSupportedException();
+
+        public Task<IReadOnlyDictionary<OrderStatus, int>> GetStatusCountsAsync(Guid tenantId, FoodPlatform? platform,
+            DateTime? startDateUtc, DateTime? endDateUtc, string? search, CancellationToken ct, bool searchCustomerFields = true) =>
             throw new NotSupportedException();
 
         public Task<OrderDetailResult?> GetByIdAsync(Guid tenantId, Guid id, CancellationToken ct) =>

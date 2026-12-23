@@ -550,48 +550,43 @@ public sealed class WaslaVisualFoundationTests
         Assert.Contains("asp-for=\"Password\"", createUser, StringComparison.Ordinal);
         Assert.Contains("[Authorize(AuthenticationSchemes = AuthSchemes.Tenant, Policy = TenantPolicies.CanManageTenantUsers)]", controller, StringComparison.Ordinal);
 
-        Assert.Contains("class=\"wasla-connections\"", connections, StringComparison.Ordinal);
-        Assert.Contains("max-width: 64rem", foundation, StringComparison.Ordinal);
-        Assert.Contains("_WaslaPageHeader", connections, StringComparison.Ordinal);
-        Assert.Contains("PlatformConnections.NoteRole", connections, StringComparison.Ordinal);
-        Assert.Contains("ActionUrl = \"/platform-connections/create\"", connections, StringComparison.Ordinal);
-        Assert.Contains("pc-active-toggle", connections, StringComparison.Ordinal);
-        Assert.Contains("aria-labelledby=\"pc-status-@c.Id\"", connections, StringComparison.Ordinal);
-        Assert.Contains("wasla-connections__status-text", connections, StringComparison.Ordinal);
-        Assert.Contains("ShowConsecutiveErrors", connections, StringComparison.Ordinal);
-        Assert.Contains("ShowCircuitOpen", connections, StringComparison.Ordinal);
-        Assert.Contains("id=\"platformConnectionsAntiForgery\"", connections, StringComparison.Ordinal);
-        Assert.Contains("href=\"/platform-connections/@c.Id/edit\"", connections, StringComparison.Ordinal);
-        Assert.Contains("PlatformConnections.NoConnectionsFound", connections, StringComparison.Ordinal);
+        // Platform connections (WAS-321): the settings pages' one column, groups and cards; each row's state comes from
+        // the server, and turning a connection on or off and removing it live on its edit page.
+        Assert.Contains("class=\"wasla-connections wasla-settings-page\"", connections, StringComparison.Ordinal);
+        Assert.Contains("max-width: 57.5rem", foundation, StringComparison.Ordinal);
+        Assert.Contains("_TenantPageHeader", connections, StringComparison.Ordinal);
+        Assert.Contains("PlatformConnections.ListIntro", connections, StringComparison.Ordinal);
+        // Yemeksepeti's row words its link-or-code setup and leads to its own page (WAS-328); the presentation decides.
+        Assert.Contains("PlatformConnectionListPresentation.Look(c.State, c.Platform, c.YemeksepetiProblem)", connections, StringComparison.Ordinal);
+        Assert.Contains("href=\"@PlatformConnectionListPresentation.PageUrl(c.Platform, c.Id)\"", connections, StringComparison.Ordinal);
+        Assert.Contains("href=\"@PlatformConnectionListPresentation.ConnectUrl(platform)\"", connections, StringComparison.Ordinal);
+        Assert.Contains("_ReceivedAtTime", connections, StringComparison.Ordinal);
+        Assert.DoesNotContain("pc-active-toggle", connections, StringComparison.Ordinal);
+        Assert.DoesNotContain("ToString(\"u\")", connections, StringComparison.Ordinal);
         Assert.DoesNotContain("class=\"badge", connections, StringComparison.Ordinal);
-        Assert.DoesNotContain("PlatformConnections.ErrorCount\"]</th>", connections, StringComparison.Ordinal);
-        Assert.DoesNotContain("PlatformConnections.CircuitOpenUntil\"]</th>", connections, StringComparison.Ordinal);
 
-        var toggleJs = Read("src", "Wasla.Web", "wwwroot", "js", "platform-connections", "platform-connections.js");
-        Assert.Contains("toggle-active", toggleJs, StringComparison.Ordinal);
-        Assert.Contains("td:nth-child(3)", toggleJs, StringComparison.Ordinal);
-        Assert.Contains("wasla-connections__status-text", toggleJs, StringComparison.Ordinal);
-        Assert.Contains("WaslaToast", toggleJs, StringComparison.Ordinal);
+        var editConnection = Read("src", "Wasla.Web", "Areas", "Tenant", "Views", "PlatformConnections", "Edit.cshtml");
+        // Order intake has no switch (WAS-343): the shared row says how to stop orders.
+        Assert.Contains("_OrderIntakeRow", editConnection, StringComparison.Ordinal);
+        // Removal and its confirmation are one shared partial, for the edit page and the Yemeksepeti page alike.
+        Assert.Contains("_PlatformConnectionRemove", editConnection, StringComparison.Ordinal);
+        Assert.Contains("data-connection-remove-form", Read("src", "Wasla.Web", "Areas", "Tenant", "Views", "Shared", "_PlatformConnectionRemove.cshtml"), StringComparison.Ordinal);
 
-        var expectedDescriptions = new Dictionary<string, string>
-        {
-            ["tr-TR"] = "Bu restorana bağlı sipariş platformlarını yönetin.",
-            ["en-US"] = "Manage the ordering platforms connected to this restaurant.",
-            ["ar-SA"] = "أدِر منصات الطلب المتصلة بهذا المطعم.",
-            ["ru-RU"] = "Управляйте платформами заказов, подключёнными к этому ресторану."
-        };
+        // The page script only guards the removal dialog; it sends no request of its own.
+        var connectionJs = Read("src", "Wasla.Web", "wwwroot", "js", "platform-connections", "platform-connections.js");
+        Assert.Contains("data-connection-remove-form", connectionJs, StringComparison.Ordinal);
+        Assert.DoesNotContain("fetch(", connectionJs, StringComparison.Ordinal);
+
         foreach (var culture in LocalizedCultures)
         {
             var resources = ReadResourceValues(culture);
-            Assert.Equal(expectedDescriptions[culture], resources["PlatformConnections.NoteRole"]);
-            Assert.False(string.IsNullOrWhiteSpace(resources["PlatformConnections.Active"]));
-            Assert.False(string.IsNullOrWhiteSpace(resources["PlatformConnections.Inactive"]));
-            Assert.False(string.IsNullOrWhiteSpace(resources["PlatformConnections.ErrorCount"]));
-            Assert.False(string.IsNullOrWhiteSpace(resources["PlatformConnections.CircuitOpenUntil"]));
+            Assert.False(string.IsNullOrWhiteSpace(resources["PlatformConnections.ListIntro"]));
+            Assert.False(string.IsNullOrWhiteSpace(resources["PlatformConnections.ConnectedGroup"]));
+            Assert.False(string.IsNullOrWhiteSpace(resources["PlatformConnections.ConnectableGroup"]));
+            Assert.False(string.IsNullOrWhiteSpace(resources["PlatformConnections.SecurityNote"]));
         }
 
-        Assert.Contains("class=\"wasla-connection-create\"", createConnection, StringComparison.Ordinal);
-        Assert.Contains("max-width: 52rem", foundation, StringComparison.Ordinal);
+        Assert.Contains("class=\"wasla-connection-create wasla-settings-page\"", createConnection, StringComparison.Ordinal);
         Assert.Contains("id=\"platformSelect\"", createConnection, StringComparison.Ordinal);
         Assert.Contains("trendyol-only", createConnection, StringComparison.Ordinal);
         Assert.Contains("id=\"trendyolStoreIdHelp\"", createConnection, StringComparison.Ordinal);
@@ -600,7 +595,6 @@ public sealed class WaslaVisualFoundationTests
         Assert.Contains("asp-for=\"StoreId\"", createConnection, StringComparison.Ordinal);
         Assert.Contains("asp-for=\"ApiKey\"", createConnection, StringComparison.Ordinal);
         Assert.Contains("asp-for=\"ApiSecret\"", createConnection, StringComparison.Ordinal);
-        Assert.Contains("wasla-manage-form__field--wide", createConnection, StringComparison.Ordinal);
 
         Assert.Contains("grid-template-columns: repeat(2, minmax(0, 1fr))", foundation, StringComparison.Ordinal);
         Assert.Contains("grid-template-columns: minmax(0, 1fr)", foundation, StringComparison.Ordinal);

@@ -18,8 +18,9 @@
     var orderTimeCaption = Model.OrderedAtIsFromPlatform ? L["Orders.OrderTime"] : L["Orders.Details.Received"];
     var showReceivedSeparately = OrderUiHelper.ShowReceivedSeparately(Model.CreatedAtPlatformUtc, Model.ReceivedAtUtc);
     var elapsedLabel = OrderUiHelper.FormatElapsed(Model.OrderedAtUtc, DateTime.UtcNow, L);
-    var phoneTel = OrderUiHelper.PhoneTelHref(Model.CustomerPhone);
     string InvariantAmount(decimal amount) => amount.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture);
+    var isPickup = Model.FulfillmentMode == Wasla.Domain.Enums.OrderFulfillmentMode.CustomerPickup;
+    var hasPickupCode = !string.IsNullOrWhiteSpace(Model.PickupCode);
 }
 
 @* The Live Screen modal and the Focus view load this same markup. The modal shows only the provider's order time and
@@ -33,6 +34,7 @@
             <h3 class="wasla-live-detail__code">@Model.ExternalOrderCode</h3>
             <div class="wasla-live-detail__platform">
                 @await Html.PartialAsync("_PlatformBadge", (Platform: (object?)Model.Platform, DisplayName: (string?)null))
+                @await Html.PartialAsync("_OrderFulfillmentBadge", new OrderFulfillmentBadgeModel(Model.FulfillmentMode))
             </div>
             <div class="wasla-live-detail__meta">
                 @await Html.PartialAsync("_OrderStatusBadge", new OrderStatusBadgeModel(Model.Status))
@@ -132,21 +134,48 @@
             <dl class="wasla-live-detail__fact-list">
                 <div class="wasla-live-detail__fact wasla-live-detail__fact--phone">
                     <dt>@L["Orders.Details.Phone"]</dt>
-                    <dd dir="ltr">
-                        @if (phoneTel is not null)
-                        {
-                            <a href="@phoneTel">@Model.CustomerPhone</a>
-                        }
-                        else
-                        {
-                            @OrderUiHelper.DisplayOrDash(Model.CustomerPhone)
-                        }
+                    @* A plain number reads left to right; Trendyol GO's "Call: … · Code: …" follows the page, its digits stay left to right. *@
+                    <dd dir="@(Model.PhoneIsPlatformCallLine ? "auto" : "ltr")">
+                        <partial name="_OrderCustomerPhone" model="Model" />
                     </dd>
                 </div>
-                <div class="wasla-live-detail__fact wasla-live-detail__fact--address">
-                    <dt>@L["Orders.Details.Address"]</dt>
-                    <dd>@OrderUiHelper.DisplayOrDash(Model.CustomerAddress)</dd>
-                </div>
+                @if (isPickup)
+                {
+                    @* A pickup has no delivery address: the row shows what the customer gives at the counter, and when they
+                       come (WAS-320), only what the platform sent. Without either there is no row. *@
+                    @if (hasPickupCode || Model.PickupAtUtc is not null)
+                    {
+                        <div class="wasla-live-detail__fact wasla-live-detail__fact--pickup" data-pickup>
+                            <dt>@L["Orders.Details.PickupSection"]</dt>
+                            <dd>
+                                <span class="wasla-order-pickup">
+                                    @if (hasPickupCode)
+                                    {
+                                        <span class="wasla-order-pickup__part" data-pickup-code><span class="wasla-order-pickup__label">@L["Orders.Details.PickupCode"]:</span>
+                                        <bdi class="wasla-order-pickup__code" dir="ltr">@Model.PickupCode!.Trim()</bdi></span>
+                                    }
+                                    @if (hasPickupCode && Model.PickupAtUtc is not null)
+                                    {
+                                        <span class="wasla-order-call__separator" aria-hidden="true">·</span>
+                                    }
+                                    @if (Model.PickupAtUtc is { } pickupAtUtc)
+                                    {
+                                        <span class="wasla-order-pickup__part" data-pickup-time><span class="wasla-order-pickup__label">@L["Orders.Details.PickupTime"]:</span>
+                                        @OrderUiHelper.FormatReceivedAtUtc(pickupAtUtc, tz, turkeyToday)</span>
+                                    }
+                                </span>
+                            </dd>
+                        </div>
+                    }
+                }
+                else
+                {
+                    <div class="wasla-live-detail__fact wasla-live-detail__fact--address">
+                        <dt>@L["Orders.Details.Address"]</dt>
+                        <dd>@OrderUiHelper.DisplayOrDash(Model.CustomerAddress)</dd>
+                        <partial name="_OrderAddressDirections" model="Model" />
+                    </div>
+                }
                 <div class="wasla-live-detail__fact wasla-live-detail__fact--payment">
                     <dt>@L["Orders.Details.PaymentMethod"]</dt>
                     <dd>@OrderUiHelper.PaymentMethodLabel(Model.PaymentMethod, L)</dd>
@@ -189,6 +218,7 @@
             OrderTotal = OrderUiHelper.FormatMoney(Model.TotalAmount),
             CanManageOrders = canManageOrders,
             AutoApproveUnconfirmed = Model.AutoApproveUnconfirmed,
+            FulfillmentMode = Model.FulfillmentMode,
             ButtonSizeClass = "btn-sm"
         })
         @await Html.PartialAsync("_OrderPrintAction", new OrderPrintActionModel

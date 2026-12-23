@@ -28,10 +28,10 @@ public sealed class OrdersController : BaseController
     private readonly ICurrentTenantService _currentTenant;
     private readonly IOrderReadService _orders;
     private readonly IOrderActionService _actions;
-    private readonly IOrderSyncSettingsService _orderSyncSettings;
     private readonly ITenantOrderSettingsService _orderSettings;
     private readonly IOrderReceiptCreationService _receiptCreation;
     private readonly IManualOrderPrintService _manualPrint;
+    private readonly IReceiptTemplateSettingsService _receiptTemplateSettings;
     private readonly IGuidedDemoService _demos;
     private readonly IAuthorizationService _authorization;
     private readonly IValidator<UpdateTenantOrderSettingsCommand> _orderSettingsValidator;
@@ -42,10 +42,10 @@ public sealed class OrdersController : BaseController
         ICurrentTenantService currentTenant,
         IOrderReadService orders,
         IOrderActionService actions,
-        IOrderSyncSettingsService orderSyncSettings,
         ITenantOrderSettingsService orderSettings,
         IOrderReceiptCreationService receiptCreation,
         IManualOrderPrintService manualPrint,
+        IReceiptTemplateSettingsService receiptTemplateSettings,
         IGuidedDemoService demos,
         IAuthorizationService authorization,
         IValidator<UpdateTenantOrderSettingsCommand> orderSettingsValidator,
@@ -55,10 +55,10 @@ public sealed class OrdersController : BaseController
         _currentTenant = currentTenant;
         _orders = orders;
         _actions = actions;
-        _orderSyncSettings = orderSyncSettings;
         _orderSettings = orderSettings;
         _receiptCreation = receiptCreation;
         _manualPrint = manualPrint;
+        _receiptTemplateSettings = receiptTemplateSettings;
         _demos = demos;
         _authorization = authorization;
         _orderSettingsValidator = orderSettingsValidator;
@@ -94,7 +94,7 @@ public sealed class OrdersController : BaseController
             sortBy, sortDirection, page, pageSize,
             useHistoryDefaults: false,
             addDateValidationErrors: true, logDateFilterAs: "Index", ct,
-            includeLineItems: false);
+            includeLineItems: false, forOrdersList: true);
 
         return View("Index", vm);
     }
@@ -131,29 +131,6 @@ public sealed class OrdersController : BaseController
             .ToList();
 
         return Redirect(query.Count == 0 ? "/orders" : "/orders?" + string.Join("&", query));
-    }
-
-    [HttpGet("sync-settings")]
-    [Authorize(Policy = TenantPolicies.TenantManagerOrOwner)]
-    public async Task<IActionResult> GetOrderSyncSettings(CancellationToken ct = default)
-    {
-        var tenant = _currentTenant.CurrentTenant;
-        if (tenant is null) return NotFound();
-
-        var r = await _orderSyncSettings.GetAsync(tenant.Id, ct);
-        return Ok(new { orderSyncEnabled = r.OrderSyncEnabled });
-    }
-
-    [ValidateAntiForgeryToken]
-    [HttpPost("sync-settings")]
-    [Authorize(Policy = TenantPolicies.TenantManagerOrOwner)]
-    public async Task<IActionResult> UpdateOrderSyncSettings([FromForm] bool enabled, CancellationToken ct = default)
-    {
-        var tenant = _currentTenant.CurrentTenant;
-        if (tenant is null) return NotFound();
-
-        var r = await _orderSyncSettings.UpdateAsync(tenant.Id, enabled, ct);
-        return Ok(new { orderSyncEnabled = r.OrderSyncEnabled });
     }
 
     /// <summary>
@@ -254,7 +231,7 @@ public sealed class OrdersController : BaseController
             sortBy, sortDirection, page, pageSize,
             useHistoryDefaults: false,
             addDateValidationErrors: false, logDateFilterAs: null, ct,
-            includeLineItems: false);
+            includeLineItems: false, forOrdersList: true);
 
         return PartialView("_OrdersTable", vm);
     }
@@ -315,6 +292,28 @@ public sealed class OrdersController : BaseController
         return View("LiveDisplay", vm);
     }
 
+    /// <summary>
+    /// The receipt printing warning of the Live Screen snapshot (WAS-340), for every Live Screen user: the tenant's receipt
+    /// problems and Print Bridge presence on every poll, and a marker on each order on the screen whose receipt has a
+    /// problem. Read before order training takes the real orders off the board. A failed read leaves it null and the page
+    /// keeps what it showed; the orders are unaffected.
+    /// </summary>
+    private async Task<LiveScreenSnapshotResult> WithPrintingStatusAsync(
+        ILiveScreenPrintStatusReader printStatus, Guid tenantId, LiveScreenSnapshotResult snapshot, CancellationToken ct)
+    {
+        try
+        {
+            var reading = await printStatus.ReadAsync(
+                tenantId, snapshot.Orders.Select(order => order.Id).ToList(), snapshot.ServerTimeUtc, ct);
+            return LiveScreenPrintRules.Apply(snapshot, reading);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _logger.LogWarning("Receipt printing status could not be read: {ExceptionType}", ex.GetType().Name);
+            return snapshot;
+        }
+    }
+
     // The logo is decoration: a failed read shows the storefront icon and never breaks the Live Screen.
     private async Task<RestaurantLogoSummary?> ReadRestaurantLogoAsync(IRestaurantLogoService logos, Guid tenantId, CancellationToken ct)
     {
@@ -345,20 +344,21 @@ public sealed class OrdersController : BaseController
         [FromServices] IGuidedSetupCoordinator guidedSetup,
         [FromServices] ITenantOperationalModeService operationalModes,
         [FromServices] IPlatformConnectionService platformConnections,
+        [FromServices] ILiveScreenPrintStatusReader printStatus,
         CancellationToken ct = default)
     {
         var tenant = _currentTenant.CurrentTenant;
         if (tenant is null) return NotFound();
 
         var snapshot = await _orders.GetLiveScreenSnapshotAsync(tenant.Id, ct);
+        snapshot = await WithPrintingStatusAsync(printStatus, tenant.Id, snapshot, ct);
 
         // The settings menu's automation indicators, for everyone who may view the Live Screen: read-only effective
         // states (Active, Off, PendingSetup), never the settings themselves. From the server on every poll, so
         // Setup → Live shows up without a reload. The settings endpoints keep their own Manager/Owner policy.
-        TenantAutomationStatus? automation = null;
         try
         {
-            automation = await operationalModes.GetAutomationStatusAsync(tenant.Id, ct);
+            var automation = await operationalModes.GetAutomationStatusAsync(tenant.Id, ct);
             snapshot = snapshot with { Automation = LiveScreenAutomationStatus.From(automation) };
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
@@ -368,22 +368,16 @@ public sealed class OrdersController : BaseController
         }
 
         // The header's connection indicator, for the same users: from this tenant's platform connection records on
-        // every poll, never from the page or this request succeeding. Without the Order Sync setting it cannot be told,
-        // so it stays null and the page shows a connection issue; the orders are unaffected.
-        if (automation is not null)
+        // every poll, never from the page or this request succeeding. When they cannot be read it stays null and the
+        // page shows a connection issue; the orders are unaffected.
+        try
         {
-            try
-            {
-                var connections = await platformConnections.GetListAsync(tenant.Id, ct);
-                snapshot = snapshot with
-                {
-                    Sync = LiveScreenSyncRules.Evaluate(connections, automation.OrderSyncConfigured, snapshot.ServerTimeUtc)
-                };
-            }
-            catch (Exception ex) when (ex is not OperationCanceledException)
-            {
-                _logger.LogWarning("Platform sync status could not be read: {ExceptionType}", ex.GetType().Name);
-            }
+            var connections = await platformConnections.GetListAsync(tenant.Id, ct);
+            snapshot = snapshot with { Sync = LiveScreenSyncRules.Evaluate(connections, snapshot.ServerTimeUtc) };
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _logger.LogWarning("Platform sync status could not be read: {ExceptionType}", ex.GetType().Name);
         }
 
         var userIdValue = User?.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value
@@ -445,7 +439,8 @@ public sealed class OrdersController : BaseController
         bool addDateValidationErrors,
         string? logDateFilterAs,
         CancellationToken ct,
-        bool includeLineItems = false)
+        bool includeLineItems = false,
+        bool forOrdersList = false)
     {
         var (safePage, safePageSize) = NormalizePaging(page, pageSize);
         DefaultDateRangeIfNoDates(ref startDate, ref endDate, useHistoryDefaults);
@@ -464,6 +459,22 @@ public sealed class OrdersController : BaseController
                 ModelState.AddModelError("endDate", _localizer["Orders.InvalidDateRange"].Value);
         }
 
+        // WAS-322, the Orders list only. It shows the order's contents, never the customer's name, so it sends no name
+        // and has no customer sort: a requested one falls back to the order time, newest first. The search follows the
+        // receipt template: while it hides the customer's name the search matches the order code only (never the name
+        // or phone), so a search cannot reveal the hidden name.
+        var showCustomerName = true;
+        if (forOrdersList)
+        {
+            var template = await _receiptTemplateSettings.GetAsync(tenantId, _currentTenant.CurrentTenant?.Name, null, ct);
+            showCustomerName = template.ShowCustomerName;
+            if (string.Equals(sortBy?.Trim(), "customerName", StringComparison.OrdinalIgnoreCase))
+            {
+                sortBy = OrderListSort.OrderedAt;
+                sortDirection = "desc";
+            }
+        }
+
         // A supplied date that cannot be used never widens the query: nothing is listed until the filter is corrected.
         var result = dates.IsValid
             ? await _orders.GetListAsync(
@@ -478,8 +489,15 @@ public sealed class OrdersController : BaseController
                 safePageSize,
                 trimmedSearch,
                 ct,
-                includeLineItems)
+                includeLineItems,
+                searchCustomerFields: showCustomerName)
             : new OrderListResult { Items = [], TotalCount = 0, Page = safePage, PageSize = safePageSize };
+
+        // WAS-322, the Orders list only: the status chips' counts, one grouped count under the list's own filters (the
+        // hidden-name search rule included) without the status. Nothing is counted while the date filter is unusable.
+        IReadOnlyDictionary<OrderStatus, int>? statusCounts = forOrdersList && dates.IsValid
+            ? await _orders.GetStatusCountsAsync(tenantId, platform, startUtc, endUtc, trimmedSearch, ct, searchCustomerFields: showCustomerName)
+            : null;
 
         if (logDateFilterAs is not null)
         {
@@ -502,7 +520,9 @@ public sealed class OrdersController : BaseController
                     && startDateParsed == turkeyToday
                     && endDateParsed == turkeyToday
                     && startDateParsed == endDateParsed,
-            Orders = MapOrderRows(result.Items, tz),
+            Orders = MapOrderRows(result.Items, tz, includeCustomerName: !forOrdersList),
+            CustomerNameHidden = !showCustomerName,
+            StatusCounts = statusCounts,
             Filters = new OrderFilterViewModel
             {
                 Platform = platform,
@@ -518,11 +538,17 @@ public sealed class OrdersController : BaseController
         };
     }
 
+    /// <param name="returnUrl">
+    /// The list the order was opened from (its filters, page and row). Only the local Orders list is accepted; anything
+    /// else leads back to <c>/orders</c> (<see cref="OrderListUrlHelper.ResolveReturnUrl"/>).
+    /// </param>
     [HttpGet("details/{id:guid}")]
-    public async Task<IActionResult> Details(Guid id, CancellationToken ct)
+    public async Task<IActionResult> Details(Guid id, [FromQuery] string? returnUrl, CancellationToken ct)
     {
         var vm = await BuildOrderDetailViewModelAsync(id, ct);
         if (vm is null) return NotFound();
+
+        vm.BackUrl = OrderListUrlHelper.ResolveReturnUrl(returnUrl);
 
         return View("Details", vm);
     }
@@ -568,9 +594,14 @@ public sealed class OrdersController : BaseController
             ExternalOrderCode = order.ExternalOrderCode,
             Status = order.Status,
             AutoApproveUnconfirmed = order.AutoApproveUnconfirmed,
+            FulfillmentMode = order.FulfillmentMode,
+            PickupCode = order.PickupCode,
+            PickupAtUtc = order.PickupAtUtc,
             CustomerName = order.CustomerName,
             CustomerPhone = order.CustomerPhone,
             CustomerAddress = order.CustomerAddress,
+            CustomerAddressDirections = order.CustomerAddressDirections,
+            CustomerCallCode = order.CustomerCallCode,
             CustomerNote = order.CustomerNote,
             TotalAmount = order.TotalAmount,
             DeliveryFee = order.DeliveryFee,
@@ -584,7 +615,7 @@ public sealed class OrdersController : BaseController
             LastChangedAtUtc = order.LastChangedAtUtc,
             AcceptedAtUtc = order.AcceptedAtUtc,
             AcceptedAtLocal = acceptedLocal,
-            BackUrl = "/orders",
+            BackUrl = OrderListUrlHelper.ListPath,
             ReceiptPrintInProgress = printState.HasActiveJob,
             ReceiptCanReprint = printState.CanReprint,
             ReceiptLatestStatus = printState.LatestStatus,
@@ -746,6 +777,7 @@ public sealed class OrdersController : BaseController
             "Orders.RejectFailed" => "ordersRejectFailed",
             "Orders.StoreNotConfirmed" => "ordersStoreNotConfirmed",
             "Orders.AutoApproveUnconfirmed" => "ordersAutoApproveUnconfirmed",
+            "Orders.ProviderStepUnconfirmed" => "ordersProviderStepUnconfirmed",
             OrderRejectReasons.ReasonRequiredKey => "ordersRejectReasonRequired",
             OrderRejectReasons.ReasonNotSupportedKey => "ordersRejectReasonNotSupported",
             "Orders.ApproveSuccess" => "ordersApproveSuccess",
@@ -761,7 +793,8 @@ public sealed class OrdersController : BaseController
 
     private static List<OrderListViewModel.Row> MapOrderRows(
         IReadOnlyList<OrderListResult.Row> items,
-        TimeZoneInfo timeZone) =>
+        TimeZoneInfo timeZone,
+        bool includeCustomerName = true) =>
         items.Select(o =>
         {
             var imageSeed = OrderProductImageHelper.BuildImageSeed(o.Id, o.ExternalOrderCode, o.FirstProductName);
@@ -770,7 +803,7 @@ public sealed class OrdersController : BaseController
                 Id = o.Id,
                 Platform = o.Platform,
                 ExternalOrderCode = o.ExternalOrderCode,
-                CustomerName = o.CustomerName,
+                CustomerName = includeCustomerName ? o.CustomerName : string.Empty,
                 TotalAmount = o.TotalAmount,
                 Status = o.Status,
                 ReceivedAtUtc = o.ReceivedAtUtc,
@@ -794,7 +827,8 @@ public sealed class OrdersController : BaseController
                         Notes = i.Notes
                     })
                     .ToList(),
-                AutoApproveUnconfirmed = o.AutoApproveUnconfirmed
+                AutoApproveUnconfirmed = o.AutoApproveUnconfirmed,
+                FulfillmentMode = o.FulfillmentMode
             };
         }).ToList();
 

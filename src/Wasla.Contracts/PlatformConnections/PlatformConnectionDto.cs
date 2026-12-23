@@ -13,8 +13,3 @@ public record PlatformConnectionDto(
     DateTime? CircuitOpenUntil,
     int SyncIntervalSeconds);
 
-public class UpdatePlatformConnectionActiveRequest
-{
-    public bool IsActive { get; set; }
-}
-

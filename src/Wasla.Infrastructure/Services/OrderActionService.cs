@@ -10,6 +10,7 @@ using Wasla.Domain.Entities.TenantDb;
 using Wasla.Domain.Enums;
 using Wasla.Infrastructure.Persistence.Tenant;
 using Wasla.Infrastructure.Platform;
+using Wasla.Infrastructure.Platform.Yemeksepeti;
 using Wasla.Infrastructure.Realtime;
 using Wasla.Application.Abstractions.Tenant;
 
@@ -24,13 +25,17 @@ public sealed class OrderActionService : IOrderActionService
     private readonly ITenantChangeNotifier _notifier;
     private readonly ITenantProductReader? _products;
 
+    /// <summary>Wasla's Yemeksepeti plugin credentials (WAS-328); a Yemeksepeti connection stores none.</summary>
+    private readonly YemeksepetiPluginCredentialSource? _yemeksepetiPlugin;
+
     public OrderActionService(
         ITenantDbContextFactory dbFactory,
         IEnumerable<IFoodPlatformClient> clients,
         ISecretManager secretManager,
         ITenantChangeNotifier notifier,
         ILogger<OrderActionService> logger,
-        ITenantProductReader? products = null)
+        ITenantProductReader? products = null,
+        YemeksepetiPluginCredentialSource? yemeksepetiPlugin = null)
     {
         _dbFactory = dbFactory;
         _clients = clients;
@@ -38,6 +43,7 @@ public sealed class OrderActionService : IOrderActionService
         _notifier = notifier;
         _logger = logger;
         _products = products;
+        _yemeksepetiPlugin = yemeksepetiPlugin;
     }
 
     /// <summary>
@@ -135,7 +141,7 @@ public sealed class OrderActionService : IOrderActionService
         if (providerRefusal is not null)
             return providerRefusal;
 
-        var providerConnection = connection!.ToProviderContext(_secretManager);
+        var providerConnection = connection!.ToProviderContext(_secretManager, _yemeksepetiPlugin);
 
         // WAS-178: the operator decides this order now, so a pending automatic approval ends before the provider call,
         // under the same claim, whatever the call's outcome. A failed accept or reject is then never followed by an
@@ -225,7 +231,7 @@ public sealed class OrderActionService : IOrderActionService
             return refusal;
         }
 
-        var providerConnection = connection!.ToProviderContext(_secretManager);
+        var providerConnection = connection!.ToProviderContext(_secretManager, _yemeksepetiPlugin);
 
         // Recorded before the call and committed on its own. A stop from here on leaves Calling, never Due, so nothing
         // calls the provider again for this order. A stop before it leaves Due, which is safe to run again.
@@ -397,9 +403,12 @@ public sealed class OrderActionService : IOrderActionService
             requiredCurrent: OrderStatus.Preparing,
             nextStatus: OrderStatus.ReadyForPickup,
             platformCall: static (client, connection, order, token) =>
-                client.MarkInvoicedAsync(connection, order.ExternalOrderId, token),
+                client.MarkInvoicedAsync(connection, new ProviderOrderReference(order.ExternalOrderId, order.RawPayloadJson), token),
             successKey: "Orders.MarkReadySuccess",
-            ct);
+            ct,
+            // WAS-338: the Yemeksepeti call (preparation-completed) is recorded before it is made, like the pickup handover.
+            // Trendyol GO's invoiced call keeps its behavior: a failure may be tried again, and polling reports the result.
+            recordsCall: static order => order.Platform == FoodPlatform.Yemeksepeti);
 
     // EN: MarkShippedAsync is the shared courier handoff / OnTheWay step despite the method name.
     // TR: MarkShippedAsync, isim Trendyol etkili olsa da burada ortak kurye teslimi / OnTheWay adımıdır.
@@ -416,11 +425,12 @@ public sealed class OrderActionService : IOrderActionService
                 client.MarkShippedAsync(connection, order.ExternalOrderId, token),
             successKey: "Orders.HandToCourierSuccess",
             ct,
-            refuseUserCommand: static order => OrderDeliveryPolicy.IsReportedByPlatform(order.Platform)
-                ? OrderDeliveryPolicy.UserPickupNotAllowedKey
-                : null);
+            refuseUserCommand: static order => OrderDeliveryPolicy.RefuseCourierPickup(order.Platform, order.FulfillmentMode));
 
-    // User command only. Provider sync applies Delivered through its own merge, which this guard does not touch.
+    // User command only. Provider sync applies Delivered through its own merge, which this guard does not touch. The
+    // policy decides per order (WAS-318): a customer pickup the restaurant completes starts from ReadyForPickup, with no
+    // OnTheWay; an order whose delivery the platform reports is refused. The client gets the stored order (Yemeksepeti
+    // reads its callback address and order type), and the call is recorded before it is made (WAS-320).
     public Task<OrderActionResult> MarkDeliveredAsync(Guid tenantId, Guid orderId, CancellationToken ct) =>
         TransitionLifecycleAsync(
             tenantId,
@@ -428,12 +438,14 @@ public sealed class OrderActionService : IOrderActionService
             requiredCurrent: OrderStatus.OnTheWay,
             nextStatus: OrderStatus.Delivered,
             platformCall: static (client, connection, order, token) =>
-                client.MarkDeliveredAsync(connection, order.ExternalOrderId, token),
+                client.MarkDeliveredAsync(connection, new ProviderOrderReference(order.ExternalOrderId, order.RawPayloadJson), token),
             successKey: "Orders.MarkDeliveredSuccess",
             ct,
-            refuseUserCommand: static order => OrderDeliveryPolicy.IsReportedByPlatform(order.Platform)
+            refuseUserCommand: static order => OrderDeliveryPolicy.RestaurantCompletesFrom(order.Platform, order.FulfillmentMode) is null
                 ? OrderDeliveryPolicy.UserDeliveryNotAllowedKey
-                : null);
+                : null,
+            requiredCurrentFor: static order => OrderDeliveryPolicy.RestaurantCompletesFrom(order.Platform, order.FulfillmentMode),
+            recordsCall: static _ => true);
 
     private delegate Task LifecyclePlatformCall(
         IFoodPlatformClient client,
@@ -449,7 +461,9 @@ public sealed class OrderActionService : IOrderActionService
         LifecyclePlatformCall? platformCall,
         string successKey,
         CancellationToken ct,
-        Func<Order, string?>? refuseUserCommand = null)
+        Func<Order, string?>? refuseUserCommand = null,
+        Func<Order, OrderStatus?>? requiredCurrentFor = null,
+        Func<Order, bool>? recordsCall = null)
     {
         if (await RefusesTenantAsync(tenantId, orderId, ct))
             return new OrderActionResult(false, "Orders.ActionFailed");
@@ -463,6 +477,8 @@ public sealed class OrderActionService : IOrderActionService
         var order = await db.Orders.AsNoTracking().FirstOrDefaultAsync(o => o.Id == orderId, ct);
         if (order is null) return new OrderActionResult(false, "Orders.ActionFailed");
 
+        // The order's own starting status when the step depends on the order (WAS-318), otherwise the step's.
+        requiredCurrent = requiredCurrentFor?.Invoke(order) ?? requiredCurrent;
         if (order.InternalStatus != requiredCurrent)
             return new OrderActionResult(false, "Orders.InvalidStatusForAction");
 
@@ -485,7 +501,28 @@ public sealed class OrderActionService : IOrderActionService
         if (RefuseUnconfirmedStore(order, connection, nextStatus) is { } storeRefusal)
             return storeRefusal;
 
-        var providerConnection = connection.ToProviderContext(_secretManager);
+        var providerConnection = connection.ToProviderContext(_secretManager, _yemeksepetiPlugin);
+
+        // WAS-320: a recorded step is written as started, on its own, before the call. A step whose earlier call has an
+        // unknown result is never sent again: a retry after a lost answer or a failed local save would call the provider
+        // a second time. Only a provider status settles that order.
+        var recorded = platformCall is not null && recordsCall?.Invoke(order) == true;
+        if (recorded)
+        {
+            if (order.ProviderCallTarget == nextStatus)
+                return RefuseUnconfirmedStep(order, nextStatus);
+
+            var startedAtUtc = DateTime.UtcNow;
+            var marked = await db.Orders
+                .Where(o => o.Id == orderId
+                            && o.InternalStatus == requiredCurrent
+                            && (o.ProviderCallTarget == null || o.ProviderCallTarget != nextStatus))
+                .ExecuteUpdateAsync(s => s
+                    .SetProperty(o => o.ProviderCallTarget, (OrderStatus?)nextStatus)
+                    .SetProperty(o => o.ProviderCallStartedAt, (DateTime?)startedAtUtc), ct);
+            if (marked <= 0)
+                return new OrderActionResult(false, "Orders.InvalidStatusForAction");
+        }
 
         // The action owns the transition: as in ExecuteAsync, the provider call and its local write ignore the request token.
         try
@@ -493,8 +530,21 @@ public sealed class OrderActionService : IOrderActionService
             if (platformCall is not null)
                 await platformCall(client, providerConnection, order, CancellationToken.None);
         }
+        catch (Exception ex) when (recorded && !ProviderStepCertainlyNotApplied(ex))
+        {
+            _logger.LogWarning(
+                ex,
+                "Lifecycle provider call result is unknown; Wasla does not send the step again for the order. OrderId={OrderId} Platform={Platform} {From}->{To}",
+                orderId,
+                order.Platform,
+                requiredCurrent,
+                nextStatus);
+            return new OrderActionResult(false, ProviderStepUnconfirmedKey);
+        }
         catch (Exception ex)
         {
+            if (recorded)
+                await ClearProviderCallAsync(db, orderId, nextStatus);
             _logger.LogWarning(
                 ex,
                 "Lifecycle provider action failed. OrderId={OrderId} Platform={Platform} {From}->{To}",
@@ -513,13 +563,49 @@ public sealed class OrderActionService : IOrderActionService
     }
 
     /// <summary>
+    /// The action result for a lifecycle step whose provider call has an unknown result (WAS-320). Wasla does not send the
+    /// step again; the operator checks the order on the provider's panel, and a provider status settles it.
+    /// </summary>
+    internal const string ProviderStepUnconfirmedKey = "Orders.ProviderStepUnconfirmed";
+
+    /// <summary>
+    /// True only when a failed lifecycle call certainly did not change the order on the provider: the client refused it
+    /// before sending (as for the automatic approval, <see cref="OrderAutoApprovePolicy.CertainlyNotSent"/>), or the
+    /// provider refused the request's authentication (401, 403), so it did not process it. A timeout, a network failure
+    /// and every other answer are unknown.
+    /// </summary>
+    internal static bool ProviderStepCertainlyNotApplied(Exception exception) =>
+        OrderAutoApprovePolicy.CertainlyNotSent(exception)
+        || exception is HttpRequestException { StatusCode: System.Net.HttpStatusCode.Unauthorized or System.Net.HttpStatusCode.Forbidden };
+
+    private OrderActionResult RefuseUnconfirmedStep(Order order, OrderStatus nextStatus)
+    {
+        _logger.LogInformation(
+            "Order action refused: the step's earlier provider call has an unknown result, so the provider was not called again. OrderId={OrderId} Platform={Platform} Target={Target} CallStartedAtUtc={CallStartedAtUtc}",
+            order.Id,
+            order.Platform,
+            nextStatus,
+            order.ProviderCallStartedAt);
+        return new OrderActionResult(false, ProviderStepUnconfirmedKey);
+    }
+
+    /// <summary>Clears a recorded step whose call certainly did not change the order, so the operator may try again.</summary>
+    private static Task<int> ClearProviderCallAsync(TenantDbContext db, Guid orderId, OrderStatus target) =>
+        db.Orders
+            .Where(o => o.Id == orderId && o.ProviderCallTarget == target)
+            .ExecuteUpdateAsync(s => s
+                .SetProperty(o => o.ProviderCallTarget, (OrderStatus?)null)
+                .SetProperty(o => o.ProviderCallStartedAt, (DateTime?)null), CancellationToken.None);
+
+    /// <summary>
     /// Moves the order from <paramref name="requiredCurrent"/> to <paramref name="nextStatus"/> and raises its
     /// <c>ChangeVersion</c> in one short transaction (provider calls happen before it), and returns the new version.
     /// The update only applies while the order is still in <paramref name="requiredCurrent"/>, so of simultaneous
     /// writers exactly one changes it, and a status Worker sync applied meanwhile is never overwritten. Null when the
     /// order was no longer in that status; then nothing is committed. The transition's timestamp is set only if empty;
     /// entering Preparing is the acceptance and sets <c>AcceptedAt</c>. <paramref name="cancellation"/> is written by the
-    /// same statement as a Cancelled status, so the two cannot differ; without it the origin stays unknown.
+    /// same statement as a Cancelled status, so the two cannot differ; without it the origin stays unknown. Every
+    /// transition clears a recorded provider call (WAS-320): the step it recorded is now settled.
     /// </summary>
     private static async Task<long?> CommitTransitionAsync(
         TenantDbContext db,
@@ -543,6 +629,8 @@ public sealed class OrderActionService : IOrderActionService
                 .SetProperty(o => o.AcceptedAt, o => o.AcceptedAt ?? nowUtc)
                 .SetProperty(o => o.AutoApproveState, (OrderAutoApproveState?)null)
                 .SetProperty(o => o.AutoApproveCallStartedAt, (DateTime?)null)
+                .SetProperty(o => o.ProviderCallTarget, (OrderStatus?)null)
+                .SetProperty(o => o.ProviderCallStartedAt, (DateTime?)null)
                 .SetProperty(o => o.UpdatedAt, nowUtc), ct),
             OrderStatus.Cancelled => await claimed.ExecuteUpdateAsync(s => s
                 .SetProperty(o => o.InternalStatus, nextStatus)
@@ -552,17 +640,23 @@ public sealed class OrderActionService : IOrderActionService
                 .SetProperty(o => o.CancellationReasonCode, reasonCode)
                 .SetProperty(o => o.AutoApproveState, (OrderAutoApproveState?)null)
                 .SetProperty(o => o.AutoApproveCallStartedAt, (DateTime?)null)
+                .SetProperty(o => o.ProviderCallTarget, (OrderStatus?)null)
+                .SetProperty(o => o.ProviderCallStartedAt, (DateTime?)null)
                 .SetProperty(o => o.UpdatedAt, nowUtc), ct),
             OrderStatus.Delivered => await claimed.ExecuteUpdateAsync(s => s
                 .SetProperty(o => o.InternalStatus, nextStatus)
                 .SetProperty(o => o.DeliveredAt, o => o.DeliveredAt ?? nowUtc)
                 .SetProperty(o => o.AutoApproveState, (OrderAutoApproveState?)null)
                 .SetProperty(o => o.AutoApproveCallStartedAt, (DateTime?)null)
+                .SetProperty(o => o.ProviderCallTarget, (OrderStatus?)null)
+                .SetProperty(o => o.ProviderCallStartedAt, (DateTime?)null)
                 .SetProperty(o => o.UpdatedAt, nowUtc), ct),
             _ => await claimed.ExecuteUpdateAsync(s => s
                 .SetProperty(o => o.InternalStatus, nextStatus)
                 .SetProperty(o => o.AutoApproveState, (OrderAutoApproveState?)null)
                 .SetProperty(o => o.AutoApproveCallStartedAt, (DateTime?)null)
+                .SetProperty(o => o.ProviderCallTarget, (OrderStatus?)null)
+                .SetProperty(o => o.ProviderCallStartedAt, (DateTime?)null)
                 .SetProperty(o => o.UpdatedAt, nowUtc), ct)
         };
         if (rows <= 0)

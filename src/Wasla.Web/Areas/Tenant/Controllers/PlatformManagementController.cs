@@ -11,7 +11,7 @@ namespace Wasla.Web.Areas.Tenant.Controllers;
 
 /// <summary>
 /// The entry point to platform branch and menu management (WAS-273): one section per platform connection of the tenant.
-/// Owner and Manager only, and only for a tenant inside the rollout gate; the server checks both on every request. The
+/// Owner and Manager only, and only for an active Orders tenant; the server checks both on every request. The
 /// page itself calls no provider: each branch card reads its branch over HTTP when the page opens and when the operator
 /// refreshes it (<see cref="PlatformBranchController"/>). The menu screen (WAS-274) links from here.
 /// </summary>

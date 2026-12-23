@@ -5,7 +5,7 @@ using Wasla.Domain.Enums;
 
 namespace Wasla.Application.Abstractions.Orders;
 
-public sealed record LiveScreenSnapshotResult(
+public sealed partial record LiveScreenSnapshotResult(
     DateTime ServerTimeUtc,
     IReadOnlyList<LiveScreenOrderDto> Orders,
     int TodayOrderCount,
@@ -41,18 +41,13 @@ public enum LiveScreenSyncState
     /// <summary>The tenant has no platform connection.</summary>
     NotConnected = 0,
 
-    /// <summary>
-    /// Synchronization is switched off: the tenant's Order Sync setting is off, or every connection is deactivated. For
-    /// one platform: that connection is deactivated, or the tenant's Order Sync setting is off.
-    /// </summary>
-    SyncDisabled = 1,
-
     /// <summary>Every active connection completed a sync recently enough, and none failed its last attempt.</summary>
     Live = 2,
 
     /// <summary>
-    /// An active connection failed its last attempt, is paused after repeated failures, has never completed a sync, or
-    /// has not completed one for too long. One such connection is enough: other healthy platforms do not hide it.
+    /// A connection is inactive (an internal state no restaurant switch sets, WAS-343), or an active connection failed
+    /// its last attempt, is paused after repeated failures, has never completed a sync, or has not completed one for too
+    /// long. One such connection is enough: other healthy platforms do not hide it.
     /// </summary>
     Issue = 3
 }
@@ -73,15 +68,14 @@ public sealed record LiveScreenPlatformSync(
 
 /// <summary>
 /// What each automation does right now: Active, Off, or PendingSetup (configured on, waiting for the tenant to leave
-/// Setup). Order synchronization is never PendingSetup. Only effective states are sent, not the settings themselves.
+/// Setup). Only effective states are sent, not the settings themselves.
 /// </summary>
 public sealed record LiveScreenAutomationStatus(
-    [property: JsonConverter(typeof(JsonStringEnumConverter))] AutomationState OrderSync,
     [property: JsonConverter(typeof(JsonStringEnumConverter))] AutomationState AutoApprove,
     [property: JsonConverter(typeof(JsonStringEnumConverter))] AutomationState AutoReceipt)
 {
     public static LiveScreenAutomationStatus From(TenantAutomationStatus status) =>
-        new(status.OrderSync, status.AutoApprove, status.AutoReceipt);
+        new(status.AutoApprove, status.AutoReceipt);
 }
 
 /// <summary>
@@ -114,7 +108,7 @@ public sealed record LiveScreenTrainingIsolation(int WaitingRealOrders, IReadOnl
     }
 }
 
-public sealed record LiveScreenOrderDto(
+public sealed partial record LiveScreenOrderDto(
     Guid Id,
     string DisplayNumber,
     [property: JsonConverter(typeof(JsonStringEnumConverter))] FoodPlatform Platform,
@@ -156,6 +150,25 @@ public sealed record LiveScreenOrderDto(
     /// Reject, because Wasla sends nothing more for the order until a provider status settles it.
     /// </summary>
     public bool AutoApproveUnconfirmed { get; init; }
+
+    /// <summary>
+    /// Directions to the delivery address as the platform sent them (WAS-330); null when it sent none. The List card
+    /// shows them under the address.
+    /// </summary>
+    public string? CustomerAddressDirections { get; init; }
+
+    /// <summary>
+    /// Who takes the order to the customer (WAS-318): <c>PlatformCourier</c>, <c>RestaurantCourier</c> or
+    /// <c>CustomerPickup</c>, or null when unknown and for a practice order. The Live Screen marks a pickup ("Gel Al").
+    /// </summary>
+    [JsonConverter(typeof(JsonStringEnumConverter))]
+    public OrderFulfillmentMode? FulfillmentMode { get; init; }
+
+    /// <summary>
+    /// A customer pickup the restaurant completes on this platform (WAS-320, <c>OrderDeliveryPolicy</c>): when the order is
+    /// ready, the card offers "Picked up by customer". Decided on the server; the Live Screen only shows it.
+    /// </summary>
+    public bool RestaurantCompletesPickup { get; init; }
 }
 
 /// <summary>

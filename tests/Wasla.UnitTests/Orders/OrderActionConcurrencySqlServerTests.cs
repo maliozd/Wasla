@@ -361,7 +361,6 @@ public sealed class OrderActionConcurrencySqlServerTests : IClassFixture<SqlServ
             db.TenantOperationalSettings.Add(new TenantOperationalSettings
             {
                 Id = SettingsId,
-                OrderSyncEnabled = true,
                 AutoApproveNewOrders = false,
                 AutoPrintReceiptOnAutoApprove = false,
                 ReceiptPrintCopyCount = 1,

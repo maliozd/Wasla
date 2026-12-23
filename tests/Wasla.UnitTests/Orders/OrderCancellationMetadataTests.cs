@@ -644,7 +644,6 @@ public sealed class OrderCancellationMetadataTests : IDisposable
             db.TenantOperationalSettings.Add(new TenantOperationalSettings
             {
                 Id = SettingsId,
-                OrderSyncEnabled = true,
                 OperationalMode = TenantOperationalMode.Live,
                 CreatedAt = DateTime.UtcNow,
                 UpdatedAt = DateTime.UtcNow

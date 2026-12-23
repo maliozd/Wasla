@@ -472,6 +472,27 @@ internal static class CliCommandTree
                 context.GetCancellationToken());
         });
 
+        // --- adopt-yemeksepeti-connection (WAS-328) ---
+        var adoptYemeksepeti = new Command(
+            "adopt-yemeksepeti-connection",
+            "Move a tenant's Yemeksepeti connection made before WAS-328 to a setup in CentralDb and clear its stored credentials; prints the plan unless --apply.");
+        var optYsSlug = new Option<string>("--slug", "Tenant slug in CentralDb") { IsRequired = true };
+        var optYsRestaurant = new Option<string?>("--restaurant", "The restaurant's Yemeksepeti link or code (needed unless the setup exists already)");
+        var optYsApply = new Option<bool>("--apply", "Write the change; without it only the plan is printed");
+        adoptYemeksepeti.AddOption(optYsSlug);
+        adoptYemeksepeti.AddOption(optYsRestaurant);
+        adoptYemeksepeti.AddOption(optYsApply);
+        adoptYemeksepeti.SetHandler(async (InvocationContext context) =>
+        {
+            var p = context.ParseResult;
+            context.ExitCode = await CliYemeksepetiCommands.AdoptAsync(
+                host,
+                p.GetValueForOption(optYsSlug)!,
+                p.GetValueForOption(optYsRestaurant),
+                p.GetValueForOption(optYsApply),
+                context.GetCancellationToken());
+        });
+
         // --- generate-print-bridge-token ---
         var generatePrintBridgeToken = new Command("generate-print-bridge-token", "Register a Print Bridge device and print a one-time agent token.");
         var optPbTenantId = new Option<Guid?>("--tenant-id", "Tenant id in CentralDb");
@@ -599,6 +620,7 @@ internal static class CliCommandTree
             resetAllTenantDbs,
             seedTenantAdmin,
             updateTenantProfile,
+            adoptYemeksepeti,
             listTenants,
             encrypt,
             createUser,

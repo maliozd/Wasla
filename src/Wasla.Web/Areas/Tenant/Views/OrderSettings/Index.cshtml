@@ -11,8 +11,9 @@
 
 @*
     Order settings (WAS-301, Figma "Ayarlar · Sipariş ve hesap ayarları" 2749:7): one column of groups, each with its title,
-    description and scope above a card of rows. Order Sync, Auto Approve and automatic receipts stay separate settings; the
-    receipt row only reports the saved choice and leads to Receipt and printer settings. Notifications open the one shared
+    description and scope above a card of rows. Order intake is not a setting (WAS-343): its row says that a connected
+    platform always delivers its orders and leads to Store status. Auto Approve and automatic receipts stay separate
+    settings; the receipt row only reports the saved choice and leads to Receipt and printer settings. Notifications open the one shared
     modal, and the confirmation preference is the same per-user record as the Live Screen's (WAS-119).
 *@
 <div class="wasla-order-settings-page wasla-settings-page">
@@ -24,21 +25,9 @@
 
     <div id="ordersMessageHost"></div>
 
-    <form id="orderSyncSettingsForm" method="post" action="/orders/sync-settings" class="d-none">
-        @Html.AntiForgeryToken()
-    </form>
     <form id="orderSettingsForm" method="post" action="/orders/order-settings" class="d-none">
         @Html.AntiForgeryToken()
     </form>
-
-    @* What turning Order Sync off means, for as long as it is off. The script shows and hides it with the switch's saved state. *@
-    <div id="orderSyncOffNotice" class="wasla-settings-notice" role="note" aria-labelledby="orderSyncOffNoticeTitle" hidden="@(Model.OrderSyncEnabled ? "hidden" : null)">
-        <i class="bi bi-exclamation-triangle wasla-settings-notice__icon" aria-hidden="true"></i>
-        <div class="wasla-settings-notice__text">
-            <p class="wasla-settings-notice__title" id="orderSyncOffNoticeTitle">@L["Settings.OrderSynchronization.OffNotice.Title"]</p>
-            <p class="wasla-settings-notice__body">@L["Settings.OrderSynchronization.OffNotice.Body"]</p>
-        </div>
-    </div>
 
     <section class="wasla-settings-group" aria-labelledby="orderFlowGroupTitle">
         <div class="wasla-settings-group__header">
@@ -48,28 +37,7 @@
         </div>
 
         <div class="wasla-settings-panel">
-            <div class="wasla-settings-row" data-settings-row>
-                <div class="wasla-settings-row__text">
-                    <h3 class="wasla-settings-row__title" id="orderSyncTitle">@L["Settings.OrderSynchronization.Title"]</h3>
-                    <p class="wasla-settings-row__description" id="orderSyncDescription">@L["Settings.OrderSynchronization.Description"]</p>
-                    <p class="wasla-settings-row__hint" id="orderSyncHint">@L["Settings.OrderSynchronization.Hint"]</p>
-                </div>
-                <div class="wasla-settings-row__control">
-                    <span class="wasla-settings-row__feedback" role="status" hidden data-settings-feedback
-                          data-label-saving="@L["Orders.ActionPreference.Saving"]"
-                          data-label-saved="@L["Common.Saved"]"
-                          data-label-failed="@L["Orders.ActionPreference.SaveFailed"]"></span>
-                    <div class="form-check form-switch wasla-settings-switch">
-                        <input class="form-check-input" type="checkbox" role="switch" id="orderSyncToggle"
-                               checked="@Model.OrderSyncEnabled"
-                               aria-labelledby="orderSyncTitle"
-                               aria-describedby="orderSyncDescription orderSyncHint"
-                               data-confirm-off />
-                        <span class="wasla-settings-switch__state wasla-settings-switch__state--on" aria-hidden="true">@L["Settings.Active"]</span>
-                        <span class="wasla-settings-switch__state wasla-settings-switch__state--off" aria-hidden="true">@L["Settings.Passive"]</span>
-                    </div>
-                </div>
-            </div>
+            @await Html.PartialAsync("_OrderIntakeRow", new Wasla.Web.Models.Settings.OrderIntakeRowModel(ShowTitle: true, OfferStoreStatus: true))
 
             <div class="wasla-settings-row" data-settings-row>
                 <div class="wasla-settings-row__text">
@@ -187,7 +155,6 @@
         window.waslaOrdersOptions = {
             notificationSettingsUrl: "/notification-settings",
             notificationSettingsJsonUrl: "/notification-settings/current",
-            orderSyncSettingsUrl: "/orders/sync-settings",
             orderSettingsUrl: "/orders/order-settings",
             orderActionPreferenceUrl: "/order-action-preference",
             messages: @Html.Raw(JsonSerializer.Serialize(new Dictionary<string, string>
@@ -218,13 +185,6 @@
                 ["notificationSettingsSaveException"] = L["Orders.NotificationSettingsSaveException"].Value,
                 ["ordersActive"] = L["Settings.Active"].Value,
                 ["ordersPassive"] = L["Settings.Passive"].Value,
-                ["orderSyncEnabledMessage"] = L["Orders.OrderSyncEnabledMessage"].Value,
-                ["orderSyncDisabledMessage"] = L["Orders.OrderSyncDisabledMessage"].Value,
-                ["orderSyncUpdateFailed"] = L["Orders.OrderSyncUpdateFailed"].Value,
-                ["orderSyncConfirmOffTitle"] = L["Settings.OrderSynchronization.ConfirmOff.Title"].Value,
-                ["orderSyncConfirmOffBody"] = L["Settings.OrderSynchronization.ConfirmOff.Body"].Value,
-                ["orderSyncConfirmOffHint"] = L["Settings.OrderSynchronization.ConfirmOff.Hint"].Value,
-                ["orderSyncConfirmOffAccept"] = L["Settings.OrderSynchronization.ConfirmOff.Confirm"].Value,
                 ["orderSettingsSaved"] = L["Settings.SavedSuccessfully"].Value,
                 ["orderSettingsUpdateFailed"] = L["Settings.SaveFailed"].Value,
                 ["settingsSaving"] = L["Settings.Saving"].Value,
@@ -256,7 +216,6 @@
     <script src="~/js/orders/orders-new-order-tones.js" asp-append-version="true"></script>
     <script src="~/js/orders/orders-notification-settings.js" asp-append-version="true"></script>
     <script src="~/js/settings/order-settings-page.js" asp-append-version="true"></script>
-    <script src="~/js/orders/orders-sync-settings.js" asp-append-version="true"></script>
     <script src="~/js/orders/orders-order-settings.js" asp-append-version="true"></script>
     <script src="~/js/orders/orders-action-preference.js" asp-append-version="true"></script>
 }
