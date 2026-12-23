@@ -387,8 +387,9 @@ public sealed class LiveScreenBoardBrowserTests : IAsyncLifetime
                 underHead: b.top >= h.bottom - 0.5,
                 codeWidth: c.width,
                 codeCut: code.scrollWidth > code.clientWidth + 1,
+                // The marker line also holds a receipt problem's marker (WAS-340); a line with neither takes no space.
                 emptyLines: [...document.querySelectorAll('#ordersLiveScreenHost [data-fulfillment-host]')]
-                  .filter(e => !e.querySelector('[data-fulfillment-badge]') && e.getBoundingClientRect().height > 0).length,
+                  .filter(e => !e.querySelector('[data-fulfillment-badge], [data-receipt-badge]') && e.getBoundingClientRect().height > 0).length,
                 rtl: getComputedStyle(card).direction === 'rtl'
               };
             })()

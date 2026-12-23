@@ -292,6 +292,28 @@ public sealed class OrdersController : BaseController
         return View("LiveDisplay", vm);
     }
 
+    /// <summary>
+    /// The receipt printing warning of the Live Screen snapshot (WAS-340), for every Live Screen user: the tenant's receipt
+    /// problems and Print Bridge presence on every poll, and a marker on each order on the screen whose receipt has a
+    /// problem. Read before order training takes the real orders off the board. A failed read leaves it null and the page
+    /// keeps what it showed; the orders are unaffected.
+    /// </summary>
+    private async Task<LiveScreenSnapshotResult> WithPrintingStatusAsync(
+        ILiveScreenPrintStatusReader printStatus, Guid tenantId, LiveScreenSnapshotResult snapshot, CancellationToken ct)
+    {
+        try
+        {
+            var reading = await printStatus.ReadAsync(
+                tenantId, snapshot.Orders.Select(order => order.Id).ToList(), snapshot.ServerTimeUtc, ct);
+            return LiveScreenPrintRules.Apply(snapshot, reading);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _logger.LogWarning("Receipt printing status could not be read: {ExceptionType}", ex.GetType().Name);
+            return snapshot;
+        }
+    }
+
     // The logo is decoration: a failed read shows the storefront icon and never breaks the Live Screen.
     private async Task<RestaurantLogoSummary?> ReadRestaurantLogoAsync(IRestaurantLogoService logos, Guid tenantId, CancellationToken ct)
     {
@@ -322,12 +344,14 @@ public sealed class OrdersController : BaseController
         [FromServices] IGuidedSetupCoordinator guidedSetup,
         [FromServices] ITenantOperationalModeService operationalModes,
         [FromServices] IPlatformConnectionService platformConnections,
+        [FromServices] ILiveScreenPrintStatusReader printStatus,
         CancellationToken ct = default)
     {
         var tenant = _currentTenant.CurrentTenant;
         if (tenant is null) return NotFound();
 
         var snapshot = await _orders.GetLiveScreenSnapshotAsync(tenant.Id, ct);
+        snapshot = await WithPrintingStatusAsync(printStatus, tenant.Id, snapshot, ct);
 
         // The settings menu's automation indicators, for everyone who may view the Live Screen: read-only effective
         // states (Active, Off, PendingSetup), never the settings themselves. From the server on every poll, so

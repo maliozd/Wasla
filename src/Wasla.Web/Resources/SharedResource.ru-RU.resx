@@ -657,6 +657,9 @@
   <data name="Orders.Print.Status.Failed" xml:space="preserve">
     <value>Не удалось напечатать чек</value>
   </data>
+  <data name="Orders.Print.Status.Cancelled" xml:space="preserve">
+    <value>Чек не напечатан: заказ отменён</value>
+  </data>
   <data name="Orders.Details.OpenFullOrder" xml:space="preserve">
     <value>Открыть заказ</value>
   </data>
@@ -2675,7 +2678,7 @@
     <value>Неуспешный</value>
   </data>
   <data name="PrintBridge.PrintJobStatusCancelled" xml:space="preserve">
-    <value>Отменено</value>
+    <value>Не напечатано (заказ отменён)</value>
   </data>
   <data name="PrintBridge.PrintedAt" xml:space="preserve">
     <value>Отправлено</value>
@@ -5162,6 +5165,13 @@
   <data name="Orders.ActionStillWaiting" xml:space="preserve"><value>Не удалось подтвердить результат. Заказ всё ещё ожидает; перед повторной попыткой проверьте панель платформы.</value></data>
   <data name="Orders.ActionUnverified" xml:space="preserve"><value>Не удалось подтвердить результат. Проверьте статус заказа.</value></data>
   <data name="Orders.Print.Unverified" xml:space="preserve"><value>Не удалось подтвердить запрос на печать. Проверьте статус чека, прежде чем повторить попытку.</value></data>
+  <data name="Orders.LiveDisplay.PrintStatus.PrintBridgeNotSeen" xml:space="preserve"><value>Print Bridge не подключён</value></data>
+  <data name="Orders.LiveDisplay.PrintStatus.Failed" xml:space="preserve"><value>Ненапечатанные чеки: {0}</value></data>
+  <data name="Orders.LiveDisplay.PrintStatus.Stuck" xml:space="preserve"><value>Чеки, зависшие при печати: {0}</value></data>
+  <data name="Orders.LiveDisplay.PrintStatus.Waiting" xml:space="preserve"><value>Чеки в ожидании печати: {0}</value></data>
+  <data name="Orders.LiveScreen.ReceiptProblem.Waiting" xml:space="preserve"><value>Чек ожидает печати</value></data>
+  <data name="Orders.LiveScreen.ReceiptProblem.Stuck" xml:space="preserve"><value>Чек завис</value></data>
+  <data name="Orders.LiveScreen.ReceiptProblem.Failed" xml:space="preserve"><value>Чек не напечатан</value></data>
   <data name="Orders.Print.ReprintConfirmationRequired" xml:space="preserve"><value>Статус чека этого заказа изменился, новый чек не создан. Чтобы запросить ещё одну копию, используйте «Перепечатка».</value></data>
   <data name="Orders.ConfirmStale" xml:space="preserve"><value>Заказ обновлён другим действием и теперь имеет статус «{0}». Это действие больше недоступно.</value></data>
   <data name="Orders.ConfirmGone" xml:space="preserve"><value>Этого заказа больше нет на экране. Это действие больше недоступно.</value></data>

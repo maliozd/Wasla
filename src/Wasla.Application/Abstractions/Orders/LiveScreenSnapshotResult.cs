@@ -5,7 +5,7 @@ using Wasla.Domain.Enums;
 
 namespace Wasla.Application.Abstractions.Orders;
 
-public sealed record LiveScreenSnapshotResult(
+public sealed partial record LiveScreenSnapshotResult(
     DateTime ServerTimeUtc,
     IReadOnlyList<LiveScreenOrderDto> Orders,
     int TodayOrderCount,
@@ -108,7 +108,7 @@ public sealed record LiveScreenTrainingIsolation(int WaitingRealOrders, IReadOnl
     }
 }
 
-public sealed record LiveScreenOrderDto(
+public sealed partial record LiveScreenOrderDto(
     Guid Id,
     string DisplayNumber,
     [property: JsonConverter(typeof(JsonStringEnumConverter))] FoodPlatform Platform,

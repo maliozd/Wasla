@@ -271,6 +271,7 @@
       if (order.autoApproveUnconfirmed != null && typeof order.autoApproveUnconfirmed !== "boolean") return { ok: false, reason: "autoApproveUnconfirmed" };
       if (order.fulfillmentMode != null && typeof order.fulfillmentMode !== "string") return { ok: false, reason: "fulfillmentMode" };
       if (order.restaurantCompletesPickup != null && typeof order.restaurantCompletesPickup !== "boolean") return { ok: false, reason: "restaurantCompletesPickup" };
+      if (order.receiptProblem != null && typeof order.receiptProblem !== "string") return { ok: false, reason: "receiptProblem" };
       if (!Array.isArray(order.items)) return { ok: false, reason: "items" };
       for (let n = 0; n < order.items.length; n++) {
         const item = order.items[n];
@@ -1439,6 +1440,65 @@ function attachBrowser(O, global, api) {
     }
     if (current) return;
     host.appendChild(wanted);
+  }
+
+  // WAS-340: the words of each receipt problem the server can set on an order. Any other value shows nothing.
+  const RECEIPT_PROBLEM_MESSAGES = {
+    Waiting: "receiptProblemWaiting",
+    Stuck: "receiptProblemStuck",
+    Failed: "receiptProblemFailed"
+  };
+
+  function receiptProblemOf(order) {
+    if (!order || order.isDemo || typeof order.receiptProblem !== "string") return null;
+    return Object.prototype.hasOwnProperty.call(RECEIPT_PROBLEM_MESSAGES, order.receiptProblem) ? order.receiptProblem : null;
+  }
+
+  /**
+   * WAS-340: the receipt marker of an order whose receipt has a problem (waiting for Print Bridge, stuck while printing,
+   * or failed), from the snapshot's receiptProblem. Orders whose receipt is fine, or that have none, show nothing.
+   * Compact (summary and Focus lines): the icon alone, with the words read aloud and in the tooltip.
+   */
+  function createReceiptBadge(order, compact) {
+    const problem = receiptProblemOf(order);
+    if (!problem) return null;
+    const label = message(RECEIPT_PROBLEM_MESSAGES[problem]);
+    const badge = document.createElement("span");
+    badge.className = "wasla-receipt-badge wasla-receipt-badge--" + problem.toLowerCase()
+      + (compact ? " wasla-receipt-badge--compact" : "");
+    badge.setAttribute("data-receipt-badge", problem);
+    if (compact) badge.title = label;
+    const icon = document.createElement("i");
+    icon.className = problem === "Failed" ? "bi bi-printer-fill" : "bi bi-printer";
+    icon.setAttribute("aria-hidden", "true");
+    const text = document.createElement("span");
+    text.className = "wasla-receipt-badge__text" + (compact ? " visually-hidden" : "");
+    text.textContent = label;
+    badge.appendChild(icon);
+    badge.appendChild(text);
+    return badge;
+  }
+
+  /** Adds, replaces or removes the receipt marker in its host so it matches the order's receipt problem. */
+  function syncReceiptBadge(host, order, compact) {
+    if (!host) return;
+    const current = host.querySelector("[data-receipt-badge]");
+    const wanted = receiptProblemOf(order);
+    if (current && current.getAttribute("data-receipt-badge") === wanted) return;
+    if (current) current.remove();
+    const badge = wanted ? createReceiptBadge(order, compact) : null;
+    if (badge) host.appendChild(badge);
+  }
+
+  /**
+   * The receipt marker of a rendered Board card, Board summary line or List row. It is not part of the card's content
+   * signature, so a change of the receipt alone neither rebuilds the card nor reloads an open order detail.
+   */
+  function syncCardReceipt(card, order) {
+    const layout = card.getAttribute("data-live-layout");
+    if (layout === "board") syncReceiptBadge(card.querySelector("[data-fulfillment-host]"), order, false);
+    else if (layout === "board-summary") syncReceiptBadge(card.querySelector(".orders-card-platform"), order, true);
+    else if (layout === "list") syncReceiptBadge(card.querySelector(".orders-card-platform"), order, false);
   }
 
   function metaRow(label, value, valueAttr) {
@@ -2879,6 +2939,7 @@ function attachBrowser(O, global, api) {
         else if (result === "time") timeUpdates += 1;
         else unchanged += 1;
       }
+      syncReceiptBadge(entry.querySelector("[data-platform-host]"), order, true);
       const list = lists[key];
       const anchor = anchors[key];
       const expected = anchor ? anchor.nextElementSibling : list.firstElementChild;
@@ -3037,6 +3098,7 @@ function attachBrowser(O, global, api) {
       } else {
         unchanged += 1;
       }
+      syncCardReceipt(card, order);
       const list = lists[key];
       const anchor = anchors[key];
       const expected = anchor ? anchor.nextElementSibling : list.firstElementChild;
@@ -3125,6 +3187,7 @@ function attachBrowser(O, global, api) {
     document.dispatchEvent(new CustomEvent("wasla:live-rendered", {
       detail: {
         orders: snapshot.orders,
+        printing: snapshot.printing || null,
         training: snapshot.training || null,
         automation: snapshot.automation || null,
         sync: snapshot.sync || null,
