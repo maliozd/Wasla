@@ -27,7 +27,14 @@
     {
         "printed" => L["Orders.Print.Status.Printed"].Value,
         "failed" => L["Orders.Print.Status.Failed"].Value,
+        "cancelled" => L["Orders.Print.Status.Cancelled"].Value,
         _ => ""
+    };
+    var outcomeClass = Model.Outcome switch
+    {
+        "failed" => "text-danger-emphasis",
+        "cancelled" => "text-body-secondary",
+        _ => "text-success-emphasis"
     };
 
     <span class="wasla-order-print d-inline-flex flex-wrap align-items-center gap-2"
@@ -49,10 +56,11 @@
                 title="@L["Orders.Print.Hint"]">
             <i class="bi bi-printer me-1" aria-hidden="true"></i><span data-print-label aria-live="polite">@label</span>
         </button>
-        <span class="wasla-order-print__outcome small @(Model.Outcome == "failed" ? "text-danger-emphasis" : "text-success-emphasis")"
+        <span class="wasla-order-print__outcome small @outcomeClass"
               role="status"
               data-print-outcome="@Model.Outcome"
               data-label-printed="@L["Orders.Print.Status.Printed"].Value"
-              data-label-failed="@L["Orders.Print.Status.Failed"].Value">@outcomeText</span>
+              data-label-failed="@L["Orders.Print.Status.Failed"].Value"
+              data-label-cancelled="@L["Orders.Print.Status.Cancelled"].Value">@outcomeText</span>
     </span>
 }

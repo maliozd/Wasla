@@ -657,6 +657,9 @@
   <data name="Orders.Print.Status.Failed" xml:space="preserve">
     <value>تعذّرت طباعة الإيصال</value>
   </data>
+  <data name="Orders.Print.Status.Cancelled" xml:space="preserve">
+    <value>لم يُطبع الإيصال: أُلغي الطلب</value>
+  </data>
   <data name="Orders.Details.OpenFullOrder" xml:space="preserve">
     <value>فتح الطلب</value>
   </data>
@@ -2723,7 +2726,7 @@
     <value>فشل</value>
   </data>
   <data name="PrintBridge.PrintJobStatusCancelled" xml:space="preserve">
-    <value>ملغى</value>
+    <value>لم يُطبع (الطلب ملغى)</value>
   </data>
   <data name="PrintBridge.PrintedAt" xml:space="preserve">
     <value>وقت الإرسال</value>
