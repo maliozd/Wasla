@@ -670,13 +670,14 @@ body.wasla-orders-live-display .wasla-live-screen-page .wasla-live-display-heade
   -webkit-line-clamp: 2;
   line-clamp: 2;
 }
+/* Options and item notes are 13 px, and never under 12 px on phones, where the root is 14 px (owner, 2026-12-24). */
 .wasla-live-screen-page .wasla-live-board .wasla-live-screen-card__options,
 .wasla-live-screen-page .wasla-live-board .wasla-live-screen-card__note {
   display: -webkit-box;
   overflow: hidden;
   margin: 0;
   color: var(--lv-ink-soft);
-  font-size: .8125rem;
+  font-size: max(.8125rem, 12px);
   font-style: normal;
   font-weight: 500;
   line-height: 1.125rem;
