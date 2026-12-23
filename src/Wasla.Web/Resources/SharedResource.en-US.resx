@@ -1438,7 +1438,7 @@
     <value>Acceptance not confirmed</value>
   </data>
   <data name="Orders.AutoApproveUnconfirmed" xml:space="preserve">
-    <value>The result of the automatic acceptance is unknown. Wasla sends no further request to the platform for this order. Check the order on the platform's own panel; Wasla picks up its status at the next sync.</value>
+    <value>The result of the automatic acceptance is unknown. Wasla sends no further request to the platform for this order. Check the order on the platform's own panel or with its support. When the platform reports the order's new status to Wasla, the order is updated here too.</value>
   </data>
   <data name="Orders.MarkReady" xml:space="preserve">
     <value>Mark ready</value>
