@@ -262,6 +262,18 @@ public sealed class WaslaPrintBridgeClient
         return await ReadActionResultAsync(response, ct).ConfigureAwait(false);
     }
 
+    /// <summary>
+    /// WAS-342: the answer to this engine's claim of the job never arrived and nothing was handed to Windows. The server
+    /// fails the job (so it can be printed by hand) only while it is Printing for this installation; otherwise it answers
+    /// skipped. A server without this report answers 404.
+    /// </summary>
+    public async Task<PrintJobActionResult> MarkClaimLostAsync(Guid jobId, CancellationToken ct, WaslaOptions? connection = null)
+    {
+        var path = $"api/print-bridge/jobs/{jobId:D}/mark-claim-lost";
+        using var response = await SendAsync(HttpMethod.Post, path, ct, connection).ConfigureAwait(false);
+        return await ReadActionResultAsync(response, ct).ConfigureAwait(false);
+    }
+
     public async Task<PrintJobActionResult> UpdateDeviceNameAsync(string deviceName, CancellationToken ct)
     {
         const string path = "api/print-bridge/device/name";
