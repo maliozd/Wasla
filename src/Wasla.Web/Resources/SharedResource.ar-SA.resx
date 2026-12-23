@@ -4790,6 +4790,13 @@
   <data name="Orders.ActionStillWaiting" xml:space="preserve"><value>تعذر تأكيد النتيجة. لا يزال الطلب بانتظار الإجراء؛ تحقق من لوحة المنصة قبل المحاولة مرة أخرى.</value></data>
   <data name="Orders.ActionUnverified" xml:space="preserve"><value>تعذر تأكيد النتيجة. تحقق من حالة الطلب.</value></data>
   <data name="Orders.Print.Unverified" xml:space="preserve"><value>تعذّر التأكد من طلب الطباعة. تحقق من حالة الإيصال قبل المحاولة مرة أخرى.</value></data>
+  <data name="Orders.LiveDisplay.PrintStatus.PrintBridgeNotSeen" xml:space="preserve"><value>Print Bridge غير متصل</value></data>
+  <data name="Orders.LiveDisplay.PrintStatus.Failed" xml:space="preserve"><value>إيصالات لم تُطبع: {0}</value></data>
+  <data name="Orders.LiveDisplay.PrintStatus.Stuck" xml:space="preserve"><value>إيصالات عالقة أثناء الطباعة: {0}</value></data>
+  <data name="Orders.LiveDisplay.PrintStatus.Waiting" xml:space="preserve"><value>إيصالات بانتظار الطباعة: {0}</value></data>
+  <data name="Orders.LiveScreen.ReceiptProblem.Waiting" xml:space="preserve"><value>الإيصال بانتظار الطباعة</value></data>
+  <data name="Orders.LiveScreen.ReceiptProblem.Stuck" xml:space="preserve"><value>الإيصال عالق</value></data>
+  <data name="Orders.LiveScreen.ReceiptProblem.Failed" xml:space="preserve"><value>لم يُطبع الإيصال</value></data>
   <data name="Orders.Print.ReprintConfirmationRequired" xml:space="preserve"><value>تغيّرت حالة إيصال هذا الطلب، ولم يُنشأ إيصال جديد. استخدم «إعادة الطباعة» لطلب نسخة أخرى.</value></data>
   <data name="Orders.ConfirmStale" xml:space="preserve"><value>تم تحديث هذا الطلب بإجراء آخر وهو الآن {0}. لم يعد هذا الإجراء متاحًا.</value></data>
   <data name="Orders.ConfirmGone" xml:space="preserve"><value>لم يعد هذا الطلب معروضًا. لم يعد هذا الإجراء متاحًا.</value></data>

@@ -54,6 +54,7 @@
                             <i class="wasla-live-display-status__icon bi" aria-hidden="true" hidden></i>
                             <span data-sync-status-text>@L["Common.Loading"]</span>
                         </span>
+                        <partial name="_LivePrintStatus" model="navPermissions.CanManagePrintBridgeDevices" />
                     </div>
                     <p class="wasla-live-display-header__meta wasla-fs-header__meta mb-0">
                         <span>@L["Orders.Today"] @today.ToString("m", System.Globalization.CultureInfo.CurrentCulture)</span>
@@ -382,6 +383,13 @@
                 ["orderPrintConfirmReprint"] = L["Orders.Print.ConfirmReprint"].Value,
                 ["orderPrintFailed"] = L["Orders.Print.Failed"].Value,
                 ["orderPrintUnverified"] = L["Orders.Print.Unverified"].Value,
+                ["printStatusPrintBridgeNotSeen"] = L["Orders.LiveDisplay.PrintStatus.PrintBridgeNotSeen"].Value,
+                ["printStatusFailed"] = L["Orders.LiveDisplay.PrintStatus.Failed"].Value,
+                ["printStatusStuck"] = L["Orders.LiveDisplay.PrintStatus.Stuck"].Value,
+                ["printStatusWaiting"] = L["Orders.LiveDisplay.PrintStatus.Waiting"].Value,
+                ["receiptProblemWaiting"] = L["Orders.LiveScreen.ReceiptProblem.Waiting"].Value,
+                ["receiptProblemStuck"] = L["Orders.LiveScreen.ReceiptProblem.Stuck"].Value,
+                ["receiptProblemFailed"] = L["Orders.LiveScreen.ReceiptProblem.Failed"].Value,
                 ["tableRefreshFailed"] = L["Orders.TableRefreshFailed"].Value,
                 ["tableReturnedFullPage"] = L["Orders.TableReturnedFullPage"].Value,
                 ["tableRefreshException"] = L["Orders.TableRefreshException"].Value,
@@ -499,6 +507,7 @@
     <script src="~/js/orders/orders-action-preference.js" asp-append-version="true"></script>
     <script src="~/js/orders/orders-actions.js" asp-append-version="true"></script>
     <script src="~/js/orders/orders-print.js" asp-append-version="true"></script>
+    <script src="~/js/orders/orders-live-print-status.js" asp-append-version="true"></script>
     <partial name="_LiveConnectionScripts" />
     @if (navPermissions.CanManualPrint)
     {
