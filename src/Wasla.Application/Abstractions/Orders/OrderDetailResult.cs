@@ -12,6 +12,16 @@ public sealed class OrderDetailResult
     public required string CustomerName { get; init; }
     public required string CustomerPhone { get; init; }
     public required string CustomerAddress { get; init; }
+
+    /// <summary>Directions to the delivery address as the platform sent them; null when it sent none (WAS-330).</summary>
+    public string? CustomerAddressDirections { get; init; }
+
+    /// <summary>
+    /// The code to enter after dialling <see cref="CustomerPhone"/> (Trendyol GO pin code); null when the platform sent
+    /// none (WAS-330).
+    /// </summary>
+    public string? CustomerCallCode { get; init; }
+
     public string? CustomerNote { get; init; }
 
     public required decimal TotalAmount { get; init; }
@@ -29,6 +39,15 @@ public sealed class OrderDetailResult
     /// operator checks it on the provider's panel.
     /// </summary>
     public bool AutoApproveUnconfirmed { get; init; }
+
+    /// <summary>Who takes the order to the customer (WAS-318); null when unknown.</summary>
+    public OrderFulfillmentMode? FulfillmentMode { get; init; }
+
+    /// <summary>The code the customer gives to collect a pickup order (WAS-320); null when none was sent.</summary>
+    public string? PickupCode { get; init; }
+
+    /// <summary>When the customer is expected to collect a pickup order (WAS-320); null when not stated.</summary>
+    public DateTime? PickupAtUtc { get; init; }
 
     /// <summary>The provider's creation time; null when it sent none (WAS-125).</summary>
     public required DateTime? CreatedAtPlatformUtc { get; init; }

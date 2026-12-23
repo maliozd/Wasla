@@ -1,0 +1,28 @@
+@model Wasla.Web.Models.Settings.OrderIntakeRowModel
+@using Wasla.Web.Security
+@inject ITenantNavigationAuthorizationService TenantNavigation
+@{
+    // The same decision as the sidebar's Store status link: the store and menu policy in a resolved tenant, on the server.
+    var showStoreStatus = Model.OfferStoreStatus && (await TenantNavigation.GetPermissionsAsync(User)).CanManagePlatformStoreAndMenu;
+}
+@*
+    WAS-343: no switch stops order intake. A connected platform always delivers its orders; a restaurant that does not
+    want orders closes its store on the platform, from Store status where it has it.
+*@
+<div class="wasla-settings-row" data-order-intake-row>
+    <div class="wasla-settings-row__text">
+        @if (Model.ShowTitle)
+        {
+            <h3 class="wasla-settings-row__title" id="orderIntakeTitle">@L["Settings.OrderIntake.Title"]</h3>
+        }
+        <p class="wasla-settings-row__description" id="orderIntakeDescription">@L["Settings.OrderIntake.Description"]</p>
+    </div>
+    @if (showStoreStatus)
+    {
+        <div class="wasla-settings-row__control">
+            <a class="wasla-btn wasla-settings-link" asp-area="Tenant" asp-controller="PlatformManagement" asp-action="Index" data-order-intake-store-status>
+                <span>@L["Layout.PlatformManagement"]</span><i class="bi bi-arrow-right wasla-settings-link__arrow" aria-hidden="true"></i>
+            </a>
+        </div>
+    }
+</div>

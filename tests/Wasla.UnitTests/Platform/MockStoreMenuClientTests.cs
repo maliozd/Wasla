@@ -5,8 +5,8 @@ using Wasla.Integrations.Platform.StoreMenu;
 namespace Wasla.UnitTests.Platform;
 
 /// <summary>
-/// The Trendyol GO mock branch and menu clients (WAS-266): state per connection and store, so a read after a write
-/// returns the written value, without any provider call or credential read. Mock behaviour only; it proves nothing about
+/// The Trendyol GO mock branch and menu clients (WAS-266) and the Yemeksepeti mock branch client (WAS-334): state per
+/// connection and store, so a read after a write returns the written value, without any provider call or credential read. Mock behaviour only; it proves nothing about
 /// the provider contract.
 /// </summary>
 public sealed class MockStoreMenuClientTests
@@ -124,6 +124,56 @@ public sealed class MockStoreMenuClientTests
             client.SetProductSaleStatusAsync(connection, before[0].Id, PlatformSaleStatus.Unknown, Ct));
         await Assert.ThrowsAsync<ArgumentException>(() =>
             client.ReadMenuAsync(Connection(platform: ProviderPlatform.Yemeksepeti), Ct));
+    }
+
+    // ---- Yemeksepeti (WAS-334) ------------------------------------------------------------------------------------------
+
+    [Fact]
+    public async Task YemeksepetiBranch_StartsOpen_OffersReasonsAndDurations_AndATimedCloseEndsByItself()
+    {
+        var clock = new LimiterClock();
+        var client = new MockYemeksepetiStoreClient(clock);
+        var credentials = new CountingCredentials();
+        var connection = Connection(credentials, platform: ProviderPlatform.Yemeksepeti);
+
+        var first = await client.ReadBranchAsync(connection, Ct);
+        Assert.Equal(PlatformBranchStatus.Open, first.Value!.Status);
+        Assert.True(first.Value.Availability!.Changeable);
+        Assert.Null(first.Value.Availability.ClosedReason);
+        Assert.Equal(MockYemeksepetiStoreClient.OfferedReasons, first.Value.Availability.CloseReasons);
+        Assert.Equal(MockYemeksepetiStoreClient.OfferedClosings, first.Value.Availability.Closings);
+
+        var close = new PlatformBranchClose(PlatformBranchCloseReason.BusyKitchen, new PlatformBranchClosing(PlatformBranchClosingKind.ForMinutes, 30));
+        Assert.True((await client.CloseBranchAsync(connection, close, Ct)).IsSuccess);
+        var closed = (await client.ReadBranchAsync(connection, Ct)).Value!;
+        Assert.Equal(PlatformBranchStatus.Closed, closed.Status);
+        Assert.Equal(PlatformBranchCloseReason.BusyKitchen, closed.Availability!.ClosedReason);
+        Assert.Equal(clock.Now.AddMinutes(30), closed.Availability.ClosedUntil);
+
+        clock.Now = clock.Now.AddMinutes(30);
+        Assert.Equal(PlatformBranchStatus.Open, (await client.ReadBranchAsync(connection, Ct)).Value!.Status);
+        Assert.Equal(0, credentials.Calls);
+    }
+
+    [Fact]
+    public async Task YemeksepetiBranch_APlainCloseOrACloseNotOffered_IsRefused_AndOpenWorks()
+    {
+        var client = new MockYemeksepetiStoreClient();
+        var connection = Connection(platform: ProviderPlatform.Yemeksepeti);
+
+        await Assert.ThrowsAsync<ArgumentException>(() => client.SetBranchStatusAsync(connection, PlatformBranchStatus.Closed, Ct));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => client.CloseBranchAsync(
+            connection,
+            new PlatformBranchClose(PlatformBranchCloseReason.Unreachable, new PlatformBranchClosing(PlatformBranchClosingKind.UntilReopened)),
+            Ct));
+        await Assert.ThrowsAsync<ArgumentException>(() => client.ReadBranchAsync(Connection(), Ct));
+
+        Assert.True((await client.CloseBranchAsync(
+            connection,
+            new PlatformBranchClose(PlatformBranchCloseReason.Other, new PlatformBranchClosing(PlatformBranchClosingKind.UntilReopened)),
+            Ct)).IsSuccess);
+        Assert.True((await client.SetBranchStatusAsync(connection, PlatformBranchStatus.Open, Ct)).IsSuccess);
+        Assert.Equal(PlatformBranchStatus.Open, (await client.ReadBranchAsync(connection, Ct)).Value!.Status);
     }
 
     private static PlatformSaleStatus StatusOf(PlatformCallResult<PlatformMenu> menu, string productId) =>

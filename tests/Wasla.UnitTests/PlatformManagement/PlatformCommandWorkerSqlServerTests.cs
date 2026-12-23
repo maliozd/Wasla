@@ -187,7 +187,7 @@ public sealed class PlatformCommandWorkerSqlServerTests : IClassFixture<SqlServe
     // ---- Helpers ------------------------------------------------------------------------------------------------------
 
     private WorkerProcess Process(string instance) =>
-        WorkerProcess.Create(_database.Instance(instance), Gate(enabled: true, [Tenant], [Tenant]), _clock, [], [_menu]);
+        WorkerProcess.Create(_database.Instance(instance), Gate([Tenant]), _clock, [], [_menu]);
 
     /// <summary>An Unknown product command due at <see cref="PlatformCommandTestKit.Start"/>.</summary>
     private PlatformCommand SeedUnknown(string productId)

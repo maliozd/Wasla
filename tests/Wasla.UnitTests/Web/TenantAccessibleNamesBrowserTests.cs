@@ -147,8 +147,7 @@ public sealed class TenantAccessibleNamesBrowserTests : IAsyncLifetime
         Assert.Equal("button", setup.Role);
         Assert.Equal("false", await browser.EvaluateAsync<string>("document.getElementById('tenantSetupNavToggle').getAttribute('aria-expanded')", ct));
 
-        // Each group heading names its list (Store status and Menu and products have none, and need the rollout gate,
-        // which this host leaves closed).
+        // Each group heading names its list (Store status and Menu and products sit in a plain group without a heading).
         foreach (var (id, key) in new[] { ("tenantNavGroupOperations", "Navigation.Group.Operations"), ("tenantNavGroupReceiptPrinting", "Navigation.Group.ReceiptPrinting") })
         {
             var list = (await browser.AccessibleNodesAsync($"ul[aria-labelledby=\"{id}\"]", ct)).Single();

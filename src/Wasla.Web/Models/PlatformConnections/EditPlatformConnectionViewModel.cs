@@ -16,9 +16,6 @@ public sealed class EditPlatformConnectionViewModel
     [Display(Name = "PlatformConnections.StoreId")]
     public string StoreId { get; set; } = string.Empty;
 
-    [Display(Name = "Common.Active")]
-    public bool IsActive { get; set; } = true;
-
     // A replacement typed into this form only: stored credentials are never put here, and a failed submission clears
     // it before the form is shown again. Empty keeps the stored value.
     [Display(Name = "PlatformConnections.ApiKey")]
@@ -41,11 +38,15 @@ public sealed class EditPlatformConnectionViewModel
     [BindNever]
     public bool CredentialsNeedReentry { get; set; }
 
+    /// <summary>The connection's state as the list shows it, read on the server; null when it could not be read.</summary>
+    [BindNever]
+    public PlatformConnectionListState? State { get; set; }
+
+    /// <summary>The Store ID as stored, for the removal confirmation; the field above may hold an edit that was refused.</summary>
+    [BindNever]
+    public string StoredStoreId { get; set; } = string.Empty;
+
     [Display(Name = "PlatformConnections.SupplierId")]
     public string? SupplierId { get; set; }
-
-    [Display(Name = "PlatformConnections.ExecutorEmail")]
-    [EmailAddress(ErrorMessage = "Validation.ExecutorEmailInvalid")]
-    public string? ExecutorEmail { get; set; }
 }
 

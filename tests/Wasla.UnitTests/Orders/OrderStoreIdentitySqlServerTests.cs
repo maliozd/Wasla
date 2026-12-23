@@ -118,7 +118,6 @@ public sealed class OrderStoreIdentitySqlServerTests(SqlServerTenantDatabase dat
             db.TenantOperationalSettings.Add(new TenantOperationalSettings
             {
                 Id = SettingsId,
-                OrderSyncEnabled = true,
                 OperationalMode = TenantOperationalMode.Live,
                 ReceiptPrintCopyCount = 1,
                 CreatedAt = DateTime.UtcNow,

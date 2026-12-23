@@ -13,9 +13,31 @@ public sealed class OrderDetailViewModel
     /// <summary>The automatic accept's result is unknown (WAS-178): the operator notice replaces Approve and Reject.</summary>
     public bool AutoApproveUnconfirmed { get; set; }
 
+    /// <summary>Who takes the order to the customer (WAS-318); a customer pickup is marked "Gel Al".</summary>
+    public OrderFulfillmentMode? FulfillmentMode { get; set; }
+
+    /// <summary>The code the customer gives to collect a pickup order (WAS-320), when the platform sent one.</summary>
+    public string? PickupCode { get; set; }
+
+    /// <summary>When the customer is expected to collect a pickup order (UTC), when the platform stated it.</summary>
+    public DateTime? PickupAtUtc { get; set; }
+
     public string CustomerName { get; set; } = string.Empty;
     public string CustomerPhone { get; set; } = string.Empty;
     public string CustomerAddress { get; set; } = string.Empty;
+
+    /// <summary>Directions to the delivery address; shown under the address when the platform sent them (WAS-330).</summary>
+    public string? CustomerAddressDirections { get; set; }
+
+    /// <summary>The code to enter after dialling <see cref="CustomerPhone"/>; null when the platform sent none (WAS-330).</summary>
+    public string? CustomerCallCode { get; set; }
+
+    /// <summary>
+    /// Trendyol GO never sends the customer's own number: <see cref="CustomerPhone"/> is its call-centre or pool number,
+    /// reached with <see cref="CustomerCallCode"/>, so the screens show it as "Call: … · Code: …" (WAS-330).
+    /// </summary>
+    public bool PhoneIsPlatformCallLine => Platform == FoodPlatform.TrendyolYemek;
+
     public string? CustomerNote { get; set; }
 
     public decimal TotalAmount { get; set; }

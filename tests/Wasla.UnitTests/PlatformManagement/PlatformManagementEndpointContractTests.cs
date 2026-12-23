@@ -16,7 +16,7 @@ namespace Wasla.UnitTests.PlatformManagement;
 /// <list type="bullet">
 /// <item>it is in the tenant area and admits exactly <c>CanManagePlatformStoreAndMenu</c> (Owner and Manager), with no other
 /// policy, role list or anonymous access;</item>
-/// <item>it carries the server-side rollout gate (<see cref="PlatformManagementRequiredAttribute"/>), and the gate is
+/// <item>it carries the server-side tenant check (<see cref="PlatformManagementRequiredAttribute"/>), and the check is
 /// never used without that policy;</item>
 /// <item>a write (any method other than GET or HEAD) validates the antiforgery token and never ignores it.</item>
 /// </list>
@@ -46,7 +46,7 @@ public sealed class PlatformManagementEndpointContractTests : IAsyncLifetime
                 "GateWithoutPolicy.Read: carries the gate without the CanManagePlatformStoreAndMenu policy",
                 "InCentralAdmin.Read: is outside the tenant area",
                 "StackedOnAnotherPolicy.Read: requires another policy or role as well (CanManageTenantSettings)",
-                "WithoutGate.Read: lacks the rollout gate (PlatformManagementRequired)",
+                "WithoutGate.Read: lacks the tenant check (PlatformManagementRequired)",
                 "WriteWithoutAntiforgery.AnyMethod: accepts a write without validating the antiforgery token",
                 "WriteWithoutAntiforgery.Write: accepts a write without validating the antiforgery token",
                 "WriteWithoutAntiforgery.WriteIgnoringToken: ignores the antiforgery token"
@@ -66,8 +66,8 @@ public sealed class PlatformManagementEndpointContractTests : IAsyncLifetime
 
     /// <summary>
     /// The HTTP matrix (<see cref="PlatformManagementWebAccessTests"/>) runs every case on the entry probe and on each
-    /// entry point listed in <see cref="PlatformManagementWebAccessTests.RealEntries"/>: every role, antiforgery, the gate
-    /// off, the gate on for another tenant, and a tenant that has left Orders or has been deactivated. Each real endpoint
+    /// entry point listed in <see cref="PlatformManagementWebAccessTests.RealEntries"/>: every role, antiforgery, another
+    /// tenant's session, and a tenant that has left Orders or has been deactivated. Each real endpoint
     /// that A2 and B2 add must be listed there, and listing it is what runs it.
     /// </summary>
     [Fact]
@@ -122,7 +122,7 @@ public sealed class PlatformManagementEndpointContractTests : IAsyncLifetime
             if (others.Count > 0 || e.HasRoleList)
                 yield return $"{e.Name}: requires another policy or role as well ({string.Join(", ", others)})";
             if (!e.HasGate)
-                yield return $"{e.Name}: lacks the rollout gate (PlatformManagementRequired)";
+                yield return $"{e.Name}: lacks the tenant check (PlatformManagementRequired)";
             if (e.IgnoresAntiforgery)
                 yield return $"{e.Name}: ignores the antiforgery token";
             else if (e.IsWrite && !e.ValidatesAntiforgery)

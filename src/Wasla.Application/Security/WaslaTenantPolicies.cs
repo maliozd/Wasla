@@ -25,8 +25,8 @@ public static class WaslaTenantPolicies
     /// <summary>
     /// The platform branch and menu screens and every branch status or product sale status write (WAS-268). Owner and
     /// Manager (owner decision 2026-11-29). It is not <see cref="ManagePlatformConnections"/>: connections and their
-    /// credentials stay with <see cref="CanManageTenantSettings"/>. An entry point also checks the rollout gate and the
-    /// tenant's Orders assignment on the server (<c>IPlatformManagementGate</c>); this policy does not.
+    /// credentials stay with <see cref="CanManageTenantSettings"/>. An entry point also checks the tenant's Orders
+    /// assignment on the server (<c>IPlatformManagementGate</c>); this policy does not.
     /// </summary>
     public const string CanManagePlatformStoreAndMenu = nameof(CanManagePlatformStoreAndMenu);
 

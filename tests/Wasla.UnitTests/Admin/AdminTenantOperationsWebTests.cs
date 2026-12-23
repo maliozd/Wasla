@@ -470,6 +470,12 @@ public sealed partial class AdminTenantOperationsWebTests : IAsyncLifetime
                 "admin/restaurants/{id:guid}",
                 "admin/restaurants/{id:guid}/activate",
                 "admin/restaurants/{id:guid}/deactivate",
+                // Yemeksepeti setups (WAS-328): the operator's own pages, not a second home for restaurant pages.
+                "admin/yemeksepeti",
+                "admin/yemeksepeti/{id:guid}",
+                "admin/yemeksepeti/{id:guid}/mapped",
+                "admin/yemeksepeti/{id:guid}/problem",
+                "admin/yemeksepeti/{id:guid}/sent",
             ],
             templates);
     }

@@ -34,7 +34,8 @@ public sealed class OrderPrintActionModel
 
     /// <summary>
     /// What became of the newest finished receipt: <c>printed</c> (Print Bridge reported it sent to the printer),
-    /// <c>failed</c>, or <c>none</c> while a job is active or when there is none.
+    /// <c>failed</c>, <c>cancelled</c> (not printed because the order was cancelled while it waited, WAS-341), or
+    /// <c>none</c> while a job is active or when there is none.
     /// </summary>
     public string Outcome => InProgress
         ? "none"
@@ -42,6 +43,7 @@ public sealed class OrderPrintActionModel
         {
             PrintJobStatus.Printed => "printed",
             PrintJobStatus.Failed => "failed",
+            PrintJobStatus.Cancelled => "cancelled",
             _ => "none"
         };
 

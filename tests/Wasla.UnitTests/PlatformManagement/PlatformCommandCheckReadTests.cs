@@ -125,7 +125,7 @@ public abstract class PlatformCommandCheckReadScenarios
     /// <summary>One round of a separate Worker process, on its own contexts, with no interceptor.</summary>
     private async Task RunWorkerRoundAsync()
     {
-        await using var worker = WorkerProcess.Create(Databases("worker"), Gate(enabled: true, [Tenant], [Tenant]), _clock, [_store], [_menu]);
+        await using var worker = WorkerProcess.Create(Databases("worker"), Gate([Tenant]), _clock, [_store], [_menu]);
         await worker.RunRoundAsync(Ct);
         Assert.Empty(worker.Logs.AtLeast(LogLevel.Error));
     }
@@ -144,7 +144,7 @@ public abstract class PlatformCommandCheckReadScenarios
     {
         var databases = Databases(instance, interceptor);
         return new PlatformBranchQuery(
-            Gate(enabled: true, [Tenant], [Tenant]),
+            Gate([Tenant]),
             databases,
             [_store],
             [_menu],
@@ -158,7 +158,7 @@ public abstract class PlatformCommandCheckReadScenarios
     {
         var databases = Databases(instance, interceptor);
         return new PlatformMenuQuery(
-            Gate(enabled: true, [Tenant], [Tenant]),
+            Gate([Tenant]),
             databases,
             [_menu],
             new PlatformTargetObservationRecorder(databases, _clock, NullLogger<PlatformTargetObservationRecorder>.Instance),

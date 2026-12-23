@@ -1,0 +1,156 @@
+@model Wasla.Web.Models.PlatformConnections.YemeksepetiConnectionPageViewModel
+@using Microsoft.Extensions.Localization
+@using Wasla.Application.PlatformConnections.Yemeksepeti
+@using Wasla.Domain.Enums
+@inject IStringLocalizer<Wasla.Web.SharedResource> L
+@{
+    var squareLogo = new Microsoft.AspNetCore.Mvc.ViewFeatures.ViewDataDictionary(ViewData) { ["PlatformBadgeSquare"] = true };
+    var platformName = L[PlatformConnectionListPresentation.NameKey(FoodPlatform.Yemeksepeti)].Value;
+    var title = L["PlatformConnections.Yemeksepeti.PageTitle"].Value;
+    ViewData["Title"] = title;
+    var look = YemeksepetiSetupPresentation.Look(Model.State, Model.Problem);
+    var subtitleKey = Model.IsLegacy && Model.State != Wasla.Application.PlatformConnections.PlatformConnectionListState.Paused
+        ? "PlatformConnections.Yemeksepeti.Subtitle.Legacy"
+        : YemeksepetiSetupPresentation.SubtitleKey(Model.State);
+    var problemText = Model.Problem is { } problem ? YemeksepetiSetupPresentation.Problem(problem) : default;
+    var showFix = Model.MayCorrect && Model.Problem == YemeksepetiLinkProblem.RestaurantNotFound;
+}
+
+@*
+    The restaurant's Yemeksepeti setup (WAS-328, Figma 2812:5794 "Yemeksepeti tanımlıyor", 2838:5763 "İlk sipariş
+    bekleniyor", 2812:6148 "Bağlı", 2838:5774 "sorun var"): the steps, what the restaurant asked with (or, once connected,
+    its last order), and below them order intake (no switch, WAS-343) and removal, as on every connection's page. The Remote ID and the
+    plugin credentials never reach this page.
+*@
+<div class="wasla-connections wasla-connection-edit wasla-ys-setup wasla-settings-page" data-ys-state="@Model.State">
+    <a class="wasla-btn wasla-settings-link wasla-pc-back" href="/platform-connections">
+        <i class="bi bi-chevron-left wasla-pc-back__icon" aria-hidden="true"></i><span>@L["PlatformConnections.Title"]</span>
+    </a>
+
+    <div class="wasla-tenant-page-header wasla-pc-edit-header">
+        <div class="wasla-pc-edit-header__row">
+            <span class="wasla-pc-logo" aria-hidden="true">@await Html.PartialAsync("_PlatformBadge", (Platform: (object?)FoodPlatform.Yemeksepeti, DisplayName: (string?)platformName), squareLogo)</span>
+            <h1 class="wasla-tenant-page-header__title">@title</h1>
+            <span class="wasla-pc-badge" data-tone="@look.Tone" data-pc-state-badge><i class="bi @look.Icon" aria-hidden="true"></i>@L[look.LabelKey]</span>
+        </div>
+        <p class="wasla-tenant-page-header__subtitle">@L[subtitleKey]</p>
+    </div>
+
+    @if (!Model.IsLegacy)
+    {
+        <section class="wasla-settings-group" aria-labelledby="ysSetupTitle">
+            <div class="wasla-settings-group__header">
+                <h2 class="wasla-settings-group__title" id="ysSetupTitle">@L["PlatformConnections.Yemeksepeti.SetupGroup"]</h2>
+            </div>
+            <ol class="wasla-settings-panel wasla-ys-steps">
+                @foreach (var (step, state) in Model.Steps)
+                {
+                    var text = YemeksepetiSetupPresentation.Step(step, state);
+                    var isProblem = state == YemeksepetiStepState.Problem;
+                    <li class="wasla-ys-step" data-ys-step="@step" data-ys-step-state="@state"
+                        aria-current="@(state is YemeksepetiStepState.Current or YemeksepetiStepState.Problem ? "step" : null)">
+                        <span class="wasla-ys-step__marker" aria-hidden="true">
+                            @switch (state)
+                            {
+                                case YemeksepetiStepState.Done:
+                                    <i class="bi bi-check-lg"></i>
+                                    break;
+                                case YemeksepetiStepState.Current:
+                                    <i class="bi bi-clock"></i>
+                                    break;
+                                case YemeksepetiStepState.Problem:
+                                    <i class="bi bi-exclamation-triangle"></i>
+                                    break;
+                                default:
+                                    @((int)step + 1)
+                                    break;
+                            }
+                        </span>
+                        <div class="wasla-ys-step__text">
+                            <p class="wasla-ys-step__title"><span>@L[text.TitleKey]</span><span class="wasla-ys-step__tag">@L[text.TagKey]</span></p>
+                            <p class="wasla-ys-step__body">@L[isProblem ? problemText.ReasonKey : text.BodyKey]</p>
+                            @if (isProblem)
+                            {
+                                <p class="wasla-pc-next" data-tone="danger">
+                                    <i class="bi bi-exclamation-triangle" aria-hidden="true"></i><span>@L[problemText.ActionKey]</span>
+                                </p>
+                            }
+                        </div>
+                        <span class="visually-hidden">@L["PlatformConnections.Yemeksepeti.StepState." + state]</span>
+                    </li>
+                }
+            </ol>
+        </section>
+
+        <section class="wasla-settings-group" aria-labelledby="ysFactsTitle">
+            <div class="wasla-settings-group__header">
+                <h2 class="wasla-settings-group__title" id="ysFactsTitle">@L[Model.IsConnected ? "PlatformConnections.Yemeksepeti.ConnectionGroup" : "PlatformConnections.Yemeksepeti.RequestGroup"]</h2>
+            </div>
+            <dl class="wasla-settings-panel wasla-ys-facts">
+                <div class="wasla-ys-facts__row">
+                    <dt>@L["PlatformConnections.Yemeksepeti.RestaurantRow"]</dt>
+                    <dd>
+                        <span dir="ltr">@Model.RestaurantReference</span>
+                        @if (Model.MayCorrect && !showFix)
+                        {
+                            <a class="wasla-ys-facts__action" href="@PlatformConnectionListPresentation.YemeksepetiPageUrl/correct">@L["PlatformConnections.Yemeksepeti.Change"]</a>
+                        }
+                    </dd>
+                </div>
+                <div class="wasla-ys-facts__row">
+                    @if (Model.IsConnected)
+                    {
+                        <dt>@L["PlatformConnections.Time.LastOrder"]</dt>
+                        <dd>@if (Model.LastOrderAt is not null) { @await Html.PartialAsync("_ReceivedAtTime", Model.LastOrderAt) } else { @L["PlatformConnections.Yemeksepeti.NoOrderYet"] }</dd>
+                    }
+                    else
+                    {
+                        <dt>@L["PlatformConnections.Yemeksepeti.RequestedAtRow"]</dt>
+                        <dd>@await Html.PartialAsync("_ReceivedAtTime", Model.RequestedAt)</dd>
+                    }
+                </div>
+            </dl>
+        </section>
+
+        @if (showFix)
+        {
+            <div class="wasla-ys-actions">
+                <a class="btn btn-primary wasla-settings-primary" href="@PlatformConnectionListPresentation.YemeksepetiPageUrl/correct">@L["PlatformConnections.Yemeksepeti.Fix"]</a>
+            </div>
+        }
+    }
+    else if (Model.LastOrderAt is not null)
+    {
+        <section class="wasla-settings-group" aria-labelledby="ysFactsTitle">
+            <div class="wasla-settings-group__header">
+                <h2 class="wasla-settings-group__title" id="ysFactsTitle">@L["PlatformConnections.Yemeksepeti.ConnectionGroup"]</h2>
+            </div>
+            <dl class="wasla-settings-panel wasla-ys-facts">
+                <div class="wasla-ys-facts__row">
+                    <dt>@L["PlatformConnections.Time.LastOrder"]</dt>
+                    <dd>@await Html.PartialAsync("_ReceivedAtTime", Model.LastOrderAt)</dd>
+                </div>
+            </dl>
+        </section>
+    }
+
+    @* Order intake has no switch (WAS-343). Wasla cannot close a Yemeksepeti store yet (WAS-333, WAS-334): no Store status link. *@
+    <section class="wasla-settings-group" aria-labelledby="pcIntakeGroupTitle">
+        <div class="wasla-settings-group__header">
+            <h2 class="wasla-settings-group__title" id="pcIntakeGroupTitle">@L["Settings.OrderIntake.Title"]</h2>
+        </div>
+        <div class="wasla-settings-panel">
+            @await Html.PartialAsync("_OrderIntakeRow", new Wasla.Web.Models.Settings.OrderIntakeRowModel(ShowTitle: false, OfferStoreStatus: false))
+        </div>
+    </section>
+
+    @await Html.PartialAsync("_PlatformConnectionRemove", new Wasla.Web.Models.PlatformConnections.PlatformConnectionRemoveModel(
+        Model.ConnectionId,
+        platformName,
+        L["PlatformConnections.Yemeksepeti.RestaurantRow"].Value,
+        Model.RestaurantReference))
+</div>
+
+@section Scripts {
+    <script src="~/js/platform-connections/platform-connections.js" asp-append-version="true"></script>
+}

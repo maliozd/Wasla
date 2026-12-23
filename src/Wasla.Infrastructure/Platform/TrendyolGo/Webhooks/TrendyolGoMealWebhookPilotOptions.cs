@@ -85,6 +85,14 @@ public sealed class TrendyolGoMealWebhookPilotOptions
         connection is not null
         && IsPilotConnection(connection.Id, connection.Platform, connection.IsActive, connection.SupplierId, connection.StoreId);
 
+    /// <summary>
+    /// Whether <paramref name="connection"/> is the configured pilot connection by identity (connection, seller and store),
+    /// active or not (WAS-343): an inactive pilot connection still gets the cancellation of an order Wasla already has.
+    /// Fetching and API routing keep <see cref="IsPilotConnection(PlatformConnection?)"/>, which needs it active.
+    /// </summary>
+    public bool IdentifiesPilotConnection(PlatformConnection connection) =>
+        IsPilotConnection(connection.Id, connection.Platform, isActive: true, connection.SupplierId, connection.StoreId);
+
     /// <summary>The one rule behind <see cref="IsPilotConnection(PlatformConnection?)"/> and <see cref="ProviderApiFor"/>.</summary>
     private bool IsPilotConnection(Guid connectionId, FoodPlatform platform, bool isActive, string? supplierId, string? storeId) =>
         isActive && platform == FoodPlatform.TrendyolYemek
