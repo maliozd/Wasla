@@ -158,7 +158,6 @@ internal sealed class ThemeWebHost : IAsyncDisposable
         // The Live Screen page is rendered with no orders; its live-data polling and order actions are not served.
         services.AddSingleton(NoOrders.Create());
         services.AddSingleton(Unused<IOrderActionService>.Create());
-        services.AddSingleton(Unused<IOrderSyncSettingsService>.Create());
         services.AddSingleton(Unused<ITenantOrderSettingsService>.Create());
         services.AddSingleton(Unused<IOrderReceiptCreationService>.Create());
         services.AddSingleton(Unused<IManualOrderPrintService>.Create());

@@ -145,8 +145,7 @@ public sealed class PlatformConnectionSupplierIdWebTests : IAsyncLifetime
         ["StoreId"] = "TY-STORE-1",
         ["SupplierId"] = supplierId,
         ["ApiKey"] = "typed-key",
-        ["ApiSecret"] = "typed-secret",
-        ["IsActive"] = "true"
+        ["ApiSecret"] = "typed-secret"
     };
 
     private static Dictionary<string, string> EditForm(string supplierId) => new()
@@ -155,8 +154,7 @@ public sealed class PlatformConnectionSupplierIdWebTests : IAsyncLifetime
         ["StoreId"] = "TY-STORE-2",
         ["SupplierId"] = supplierId,
         ["ApiKey"] = "typed-key",
-        ["ApiSecret"] = "typed-secret",
-        ["IsActive"] = "false"
+        ["ApiSecret"] = "typed-secret"
     };
 
     private PlatformConnection Read()

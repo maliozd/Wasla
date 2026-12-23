@@ -1,4 +1,4 @@
-// Live Screen automation status (settings menu): order synchronization, automatic approval and automatic receipts.
+// Live Screen automation status (settings menu): automatic approval and automatic receipts.
 // Each Live Screen snapshot carries their effective state from the server (Active, Off, or PendingSetup while the
 // tenant is still in setup); this script only shows it. Nothing is inferred from the page, and no request is sent.
 (function (root, factory) {
@@ -17,7 +17,6 @@
   var HINT_ID = "automationPendingSetupHint";
 
   var INDICATORS = [
-    { id: "automationStatusSync", key: "orderSync", active: "automationStatusSyncActive", off: "automationStatusSyncDisabled" },
     { id: "automationStatusAutoApprove", key: "autoApprove", active: "automationStatusAutoApproveActive", off: "automationStatusAutoApproveDisabled" },
     { id: "automationStatusReceipt", key: "autoReceipt", active: "automationStatusReceiptPrintingActive", off: "automationStatusReceiptPrintingDisabled" }
   ];

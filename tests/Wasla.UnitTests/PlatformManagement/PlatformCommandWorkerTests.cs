@@ -713,22 +713,6 @@ public sealed class PlatformCommandWorkerTests : IAsyncDisposable
     }
 
     [Fact]
-    public async Task BranchObservation_RunsWhileTheTenantsOrderSyncIsOff()
-    {
-        _databases.Seed(Tenant, db => db.TenantOperationalSettings.Add(new TenantOperationalSettings
-        {
-            OrderSyncEnabled = false,
-            CreatedAt = Start.AddDays(-1),
-            UpdatedAt = Start.AddDays(-1)
-        }));
-
-        await RoundAtAsync(TimeSpan.Zero);
-
-        Assert.Equal(1, _store.Reads);
-        Assert.Equal(PlatformTargetStatus.Open, State(PlatformTargetKind.Store, "STORE-1")!.ObservedStatus);
-    }
-
-    [Fact]
     public async Task AFailedBranchObservation_IsLoggedAsAWarning_RecordsNothing_AndWaitsForTheNextInterval()
     {
         _store.OnRead = _ => Task.FromResult(PlatformCallResult<PlatformBranch>.Failed(Throttled));

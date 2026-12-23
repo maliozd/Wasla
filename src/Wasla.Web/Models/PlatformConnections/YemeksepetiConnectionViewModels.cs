@@ -26,8 +26,6 @@ public sealed class YemeksepetiConnectionPageViewModel
 {
     public Guid ConnectionId { get; init; }
 
-    public bool ConnectionIsActive { get; init; }
-
     /// <summary>The state the list shows, which decides the badge and the sentence under the title.</summary>
     public PlatformConnectionListState State { get; init; }
 

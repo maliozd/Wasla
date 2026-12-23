@@ -140,7 +140,6 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IOrderReadService, OrderReadService>();
         services.AddScoped<ILiveScreenPrintStatusReader, LiveScreenPrintStatusReader>();
         services.AddScoped<IOrderActionService, OrderActionService>();
-        services.AddScoped<IOrderSyncSettingsService, OrderSyncSettingsService>();
         services.AddScoped<ITenantOrderSettingsService, TenantOrderSettingsService>();
         services.AddScoped<IReceiptTemplateSettingsService, ReceiptTemplateSettingsService>();
         services.AddScoped<IRestaurantLogoService, RestaurantLogoService>();

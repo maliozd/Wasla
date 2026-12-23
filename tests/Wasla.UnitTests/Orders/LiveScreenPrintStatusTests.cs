@@ -488,7 +488,6 @@ public sealed class LiveScreenPrintStatusTests : IDisposable
             new FixedTenant(_tenant),
             new OrderReadService(_tenants, new FixedTime(Now), NullLogger<OrderReadService>.Instance),
             actions: null!,
-            orderSyncSettings: null!,
             orderSettings: null!,
             receiptCreation: null!,
             manualPrint: null!,

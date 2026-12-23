@@ -28,7 +28,6 @@ public sealed class OrdersController : BaseController
     private readonly ICurrentTenantService _currentTenant;
     private readonly IOrderReadService _orders;
     private readonly IOrderActionService _actions;
-    private readonly IOrderSyncSettingsService _orderSyncSettings;
     private readonly ITenantOrderSettingsService _orderSettings;
     private readonly IOrderReceiptCreationService _receiptCreation;
     private readonly IManualOrderPrintService _manualPrint;
@@ -43,7 +42,6 @@ public sealed class OrdersController : BaseController
         ICurrentTenantService currentTenant,
         IOrderReadService orders,
         IOrderActionService actions,
-        IOrderSyncSettingsService orderSyncSettings,
         ITenantOrderSettingsService orderSettings,
         IOrderReceiptCreationService receiptCreation,
         IManualOrderPrintService manualPrint,
@@ -57,7 +55,6 @@ public sealed class OrdersController : BaseController
         _currentTenant = currentTenant;
         _orders = orders;
         _actions = actions;
-        _orderSyncSettings = orderSyncSettings;
         _orderSettings = orderSettings;
         _receiptCreation = receiptCreation;
         _manualPrint = manualPrint;
@@ -134,29 +131,6 @@ public sealed class OrdersController : BaseController
             .ToList();
 
         return Redirect(query.Count == 0 ? "/orders" : "/orders?" + string.Join("&", query));
-    }
-
-    [HttpGet("sync-settings")]
-    [Authorize(Policy = TenantPolicies.TenantManagerOrOwner)]
-    public async Task<IActionResult> GetOrderSyncSettings(CancellationToken ct = default)
-    {
-        var tenant = _currentTenant.CurrentTenant;
-        if (tenant is null) return NotFound();
-
-        var r = await _orderSyncSettings.GetAsync(tenant.Id, ct);
-        return Ok(new { orderSyncEnabled = r.OrderSyncEnabled });
-    }
-
-    [ValidateAntiForgeryToken]
-    [HttpPost("sync-settings")]
-    [Authorize(Policy = TenantPolicies.TenantManagerOrOwner)]
-    public async Task<IActionResult> UpdateOrderSyncSettings([FromForm] bool enabled, CancellationToken ct = default)
-    {
-        var tenant = _currentTenant.CurrentTenant;
-        if (tenant is null) return NotFound();
-
-        var r = await _orderSyncSettings.UpdateAsync(tenant.Id, enabled, ct);
-        return Ok(new { orderSyncEnabled = r.OrderSyncEnabled });
     }
 
     /// <summary>
@@ -382,10 +356,9 @@ public sealed class OrdersController : BaseController
         // The settings menu's automation indicators, for everyone who may view the Live Screen: read-only effective
         // states (Active, Off, PendingSetup), never the settings themselves. From the server on every poll, so
         // Setup → Live shows up without a reload. The settings endpoints keep their own Manager/Owner policy.
-        TenantAutomationStatus? automation = null;
         try
         {
-            automation = await operationalModes.GetAutomationStatusAsync(tenant.Id, ct);
+            var automation = await operationalModes.GetAutomationStatusAsync(tenant.Id, ct);
             snapshot = snapshot with { Automation = LiveScreenAutomationStatus.From(automation) };
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
@@ -395,22 +368,16 @@ public sealed class OrdersController : BaseController
         }
 
         // The header's connection indicator, for the same users: from this tenant's platform connection records on
-        // every poll, never from the page or this request succeeding. Without the Order Sync setting it cannot be told,
-        // so it stays null and the page shows a connection issue; the orders are unaffected.
-        if (automation is not null)
+        // every poll, never from the page or this request succeeding. When they cannot be read it stays null and the
+        // page shows a connection issue; the orders are unaffected.
+        try
         {
-            try
-            {
-                var connections = await platformConnections.GetListAsync(tenant.Id, ct);
-                snapshot = snapshot with
-                {
-                    Sync = LiveScreenSyncRules.Evaluate(connections, automation.OrderSyncConfigured, snapshot.ServerTimeUtc)
-                };
-            }
-            catch (Exception ex) when (ex is not OperationCanceledException)
-            {
-                _logger.LogWarning("Platform sync status could not be read: {ExceptionType}", ex.GetType().Name);
-            }
+            var connections = await platformConnections.GetListAsync(tenant.Id, ct);
+            snapshot = snapshot with { Sync = LiveScreenSyncRules.Evaluate(connections, snapshot.ServerTimeUtc) };
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _logger.LogWarning("Platform sync status could not be read: {ExceptionType}", ex.GetType().Name);
         }
 
         var userIdValue = User?.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value
