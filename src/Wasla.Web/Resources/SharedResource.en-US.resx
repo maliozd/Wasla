@@ -657,6 +657,9 @@
   <data name="Orders.Print.Status.Failed" xml:space="preserve">
     <value>Receipt could not be printed</value>
   </data>
+  <data name="Orders.Print.Status.Cancelled" xml:space="preserve">
+    <value>Receipt not printed: the order was cancelled</value>
+  </data>
   <data name="Orders.Details.OpenFullOrder" xml:space="preserve">
     <value>Open order</value>
   </data>
@@ -2723,7 +2726,7 @@
     <value>Failed</value>
   </data>
   <data name="PrintBridge.PrintJobStatusCancelled" xml:space="preserve">
-    <value>Cancelled</value>
+    <value>Not printed (order cancelled)</value>
   </data>
   <data name="PrintBridge.PrintedAt" xml:space="preserve">
     <value>Sent at</value>

@@ -289,10 +289,14 @@ What the action shows (`_OrderPrintAction.cshtml`, text from SharedResource in t
 | Printing | Printing… (`Orders.Print.Printing`), disabled | — |
 | Printed | Reprint (`PrintBridge.Reprint`) | Receipt sent to the printer (`Orders.Print.Status.Printed`) |
 | Failed | Reprint | Receipt could not be printed (`Orders.Print.Status.Failed`) |
+| Cancelled | Print, or Reprint when an earlier receipt was printed or failed | Receipt not printed: the order was cancelled (`Orders.Print.Status.Cancelled`) |
 
 "Sent to the printer" is what Print Bridge's `mark-printed` means: the Windows spooler accepted the receipt; it is not
-proof of paper output. The status text uses Bootstrap's theme-aware `text-success-emphasis` / `text-danger-emphasis`
-colours, is written only when it changes (so it is announced once), and follows the page direction in Arabic.
+proof of paper output. A receipt is Cancelled only when it was waiting while its order was cancelled (WAS-341,
+[../integrations/print-bridge.md](../integrations/print-bridge.md#job-flow)); the operator may still print the order on
+purpose. The status text uses Bootstrap's theme-aware `text-success-emphasis` / `text-danger-emphasis` colours, and
+`text-body-secondary` for a cancelled receipt, is written only when it changes (so it is announced once), and follows
+the page direction in Arabic.
 
 ### Live Screen invalidation (WAS-24)
 
