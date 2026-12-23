@@ -351,7 +351,7 @@ public sealed partial class WaslaConfigurationKeyTests
             .Select(p => $"{SignupOptions.SectionName}:{nameof(SignupOptions.Draft)}:{p.Name}"));
         approved.UnionWith(typeof(PhoneVerificationOptions).GetProperties()
             .Select(p => $"{SignupOptions.SectionName}:{nameof(SignupOptions.PhoneVerification)}:{p.Name}"));
-        // The rollout gate of platform branch and menu management (WAS-268): Enabled and the TenantIds allowlist.
+        // Platform branch and menu management (WAS-268, WAS-297): the menu refresh interval.
         approved.UnionWith(typeof(PlatformManagementOptions).GetProperties()
             .Select(p => $"{PlatformManagementOptions.SectionName}:{p.Name}"));
         // The failure limit of the password checks and the account backoff (WAS-99).

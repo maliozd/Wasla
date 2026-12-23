@@ -163,8 +163,6 @@ public sealed partial class YemeksepetiBranchCardWebTests
                 sharedDataProtectionKeys: storage.Keys,
                 configuration: new Dictionary<string, string?>
                 {
-                    ["Wasla:PlatformManagement:Enabled"] = "true",
-                    ["Wasla:PlatformManagement:TenantIds:0"] = storage.AlphaId.ToString(),
                     ["AuthenticationRateLimiting:TenantLogin:PermitLimit"] = "10000"
                 },
                 configureServices: services =>

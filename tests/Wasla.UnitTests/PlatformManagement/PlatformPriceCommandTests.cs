@@ -191,9 +191,9 @@ public sealed class PlatformPriceCommandTests : IDisposable
     }
 
     [Fact]
-    public async Task OutsideTheGate_NothingIsOpenedOrSent()
+    public async Task ATenantNotOnOrders_NothingIsOpenedOrSent()
     {
-        var result = await Service(Gate(enabled: false, [Tenant], [Tenant])).SetProductPriceAsync(Request(261m, "key-1"), Ct);
+        var result = await Service(Gate([])).SetProductPriceAsync(Request(261m, "key-1"), Ct);
 
         Assert.Equal(PlatformCommandAnswer.NotAvailable, result.Answer);
         Assert.Empty(_databases.Opened);
@@ -747,7 +747,7 @@ public sealed class PlatformPriceCommandTests : IDisposable
     {
         await Price(261m);
         var menuQuery = new PlatformMenuQuery(
-            Gate(enabled: true, [Tenant], [Tenant]),
+            Gate([Tenant]),
             _databases,
             [_shop],
             new PlatformTargetObservationRecorder(_databases, _clock, NullLogger<PlatformTargetObservationRecorder>.Instance),
@@ -773,7 +773,7 @@ public sealed class PlatformPriceCommandTests : IDisposable
 
     private PlatformCommandService Service(IPlatformManagementGate? gate = null) =>
         new(
-            gate ?? Gate(enabled: true, [Tenant], [Tenant]),
+            gate ?? Gate([Tenant]),
             _databases,
             [_store],
             [_shop],
@@ -783,7 +783,7 @@ public sealed class PlatformPriceCommandTests : IDisposable
             [_shop]);
 
     private WorkerProcess Worker() =>
-        WorkerProcess.Create(_databases, Gate(enabled: true, [Tenant], [Tenant]), _clock, [_store], [_shop], [_shop]);
+        WorkerProcess.Create(_databases, Gate([Tenant]), _clock, [_store], [_shop], [_shop]);
 
     private List<string> AllCalls() =>
         _store.Calls.Select(c => c.Kind).Concat(_shop.Calls.Select(c => c.Kind)).ToList();

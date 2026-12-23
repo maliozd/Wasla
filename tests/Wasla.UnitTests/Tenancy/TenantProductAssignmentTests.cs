@@ -545,6 +545,9 @@ public sealed class TenantProductAssignmentTests : IDisposable
         public Task<bool> IsOrdersTenantAsync(Guid tenantId, CancellationToken ct) => Task.FromResult(served);
 
         public Task<bool> IsActiveOrdersTenantAsync(Guid tenantId, CancellationToken ct) => Task.FromResult(served);
+
+        public Task<IReadOnlyList<Guid>> ListActiveOrdersTenantIdsAsync(CancellationToken ct) =>
+            throw new InvalidOperationException("Order sync reads its tenant list from CentralDb, not from this reader.");
     }
 
     /// <summary>Fails the test if a tenant database is opened.</summary>

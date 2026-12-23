@@ -173,13 +173,13 @@ public sealed class PlatformConnectionListWebTests : IAsyncLifetime
         Assert.DoesNotContain("Supplier Id", html, StringComparison.Ordinal);
         Assert.DoesNotContain("Executor Email", html, StringComparison.OrdinalIgnoreCase);
 
-        // Order intake has no switch (WAS-343): its group says that the platform's orders always arrive. Store status is
-        // closed for this tenant, so the row offers no link.
+        // Order intake has no switch (WAS-343): its group says that the platform's orders always arrive, and the row leads
+        // to Store status, which every Orders restaurant has for Trendyol GO.
         var form = Between(html, "id=\"platformConnectionEditForm\"", "</form>");
         Assert.Contains(Encoded(culture, "Settings.OrderIntake.Title"), form);
         Assert.Contains(Encoded(culture, "Settings.OrderIntake.Description"), form);
         Assert.DoesNotContain("role=\"switch\"", html);
-        Assert.DoesNotContain("data-order-intake-store-status", html);
+        Assert.Contains("data-order-intake-store-status", html);
         Assert.Contains("name=\"__RequestVerificationToken\"", form);
         Assert.Contains(Encoded(culture, "PlatformConnections.Status.Ready"), html);
         Assert.Contains($"data-connection-remove=\"{id}\"", html);

@@ -99,7 +99,8 @@ public sealed class IntegrationsConsumerTests
 
     /// <summary>
     /// WAS-270: Real mode registers the Trendyol GO branch client, one for the process, which reads the consumer's branch
-    /// through the Trendyol GO HTTP client with the consumer's credentials.
+    /// through the Trendyol GO HTTP client with the consumer's credentials. It is the only branch client in Real mode: the
+    /// Yemeksepeti one (WAS-334) waits for Delivery Hero's permission (WAS-333).
     /// </summary>
     [Fact]
     public async Task RealMode_RegistersTheTrendyolGoBranchClient_WhichReadsThroughItsOwnHttpClient()
@@ -110,7 +111,7 @@ public sealed class IntegrationsConsumerTests
                 .AddHttpMessageHandler(() => new StubHandler(requests, StoreList)));
 
         var stores = provider.GetServices<IPlatformStoreClient>().ToList();
-        Assert.Equal([ProviderPlatform.Yemeksepeti, ProviderPlatform.TrendyolYemek], stores.Select(s => s.Platform));
+        Assert.Equal([ProviderPlatform.TrendyolYemek], stores.Select(s => s.Platform));
         var store = stores.Single(s => s.Platform == ProviderPlatform.TrendyolYemek);
         Assert.IsNotType<MockTrendyolYemekStoreClient>(store);
         Assert.Equal(ProviderPlatform.TrendyolYemek, store.Platform);

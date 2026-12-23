@@ -17,8 +17,8 @@ namespace Wasla.UnitTests.PlatformManagement;
 
 /// <summary>
 /// WAS-273: the branch card over HTTP, through the real tenant pipeline (<see cref="TenantSessionWebHost"/>: tenant
-/// resolution, the session cookie, the policies, antiforgery, the gate filter, the real Application services over SQLite)
-/// with scripted provider clients. The browser behaviour is in <c>PlatformBranchCardBrowserTests</c>; the role and gate
+/// resolution, the session cookie, the policies, antiforgery, the tenant check, the real Application services over SQLite)
+/// with scripted provider clients. The browser behaviour is in <c>PlatformBranchCardBrowserTests</c>; the role and tenant
 /// matrix in <see cref="PlatformManagementWebAccessTests"/>.
 /// </summary>
 public sealed partial class PlatformBranchCardWebTests
@@ -184,7 +184,7 @@ public sealed partial class PlatformBranchCardWebTests
     }
 
     [Fact]
-    public async Task TheCheck_AnswersOnlyTheTenantsOwnConnection_AndOutsideTheGateNothing()
+    public async Task TheCheck_AnswersOnlyTheTenantsOwnConnection()
     {
         var store = new ScriptedStoreClient();
         await using var web = await StartAsync(store);
@@ -195,10 +195,6 @@ public sealed partial class PlatformBranchCardWebTests
         var plain = await AssertOkAsync(web, await owner.GetAsync($"{CardPath(ConnectionId)}/status"));
         Assert.DoesNotMatch(FollowUrl(), plain);
         Assert.Empty(store.Calls);
-
-        await using var closed = await StartAsync(new ScriptedStoreClient(), gateOpen: false);
-        using var outside = await SignInAsync(closed, UserRole.Owner);
-        Assert.Equal(HttpStatusCode.NotFound, (await outside.GetAsync($"{CardPath(ConnectionId)}/status")).StatusCode);
     }
 
     [Fact]
@@ -317,7 +313,7 @@ public sealed partial class PlatformBranchCardWebTests
     }
 
     [Fact]
-    public async Task TheEntryPage_ListsEachConnection_AndTheNavigationLinksToIt_ForOwnerAndManagerInsideTheGate()
+    public async Task TheEntryPage_ListsEachConnection_AndTheNavigationLinksToIt_ForOwnerAndManager()
     {
         var store = new ScriptedStoreClient();
         await using var web = await StartAsync(store);
@@ -368,19 +364,6 @@ public sealed partial class PlatformBranchCardWebTests
         Assert.Equal(heading, WebUtility.HtmlDecode(OthersHeading().Match(page).Groups[1].Value));
     }
 
-    [Fact]
-    public async Task OutsideTheGate_TheNavigationHasNoLink()
-    {
-        var store = new ScriptedStoreClient();
-        await using var web = await StartAsync(store, gateOpen: false);
-        using var owner = await SignInAsync(web, UserRole.Owner);
-
-        var orders = await AssertOkAsync(web, await owner.GetAsync("/orders"));
-
-        Assert.DoesNotContain("href=\"/platform-management\"", orders, StringComparison.Ordinal);
-        Assert.Equal(HttpStatusCode.NotFound, (await owner.GetAsync("/platform-management")).StatusCode);
-    }
-
     // ---- Helpers -------------------------------------------------------------------------------------------------------
 
     private static string CardPath(Guid connectionId) => $"/platform-management/connections/{connectionId}/branch";
@@ -397,13 +380,12 @@ public sealed partial class PlatformBranchCardWebTests
     ];
 
     /// <summary>
-    /// A host whose gate admits alpha and beta (unless <paramref name="gateOpen"/> is false), with one active connection
-    /// in each, the scripted <paramref name="store"/> as the only branch client and the Mock menu client.
+    /// A host with one active connection in alpha and in beta, the scripted <paramref name="store"/> as the only branch
+    /// client and the Mock menu client.
     /// </summary>
     private static async Task<Host> StartAsync(
         ScriptedStoreClient store,
-        Action<IServiceCollection>? configure = null,
-        bool gateOpen = true)
+        Action<IServiceCollection>? configure = null)
     {
         var storage = new TenantSessionStorage();
         try
@@ -412,9 +394,6 @@ public sealed partial class PlatformBranchCardWebTests
                 sharedDataProtectionKeys: storage.Keys,
                 configuration: new Dictionary<string, string?>
                 {
-                    ["Wasla:PlatformManagement:Enabled"] = gateOpen ? "true" : "false",
-                    ["Wasla:PlatformManagement:TenantIds:0"] = storage.AlphaId.ToString(),
-                    ["Wasla:PlatformManagement:TenantIds:1"] = storage.BetaId.ToString(),
                     // Several sign-ins from one client network in one test.
                     ["AuthenticationRateLimiting:TenantLogin:PermitLimit"] = "10000"
                 },

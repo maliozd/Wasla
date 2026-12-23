@@ -136,7 +136,7 @@ public sealed class PlatformBranchClosingCommandTests : IDisposable
     }
 
     private Task<PlatformCommandResult> Branch(Guid connectionId, PlatformTargetStatus status, PlatformBranchClosingRequest? closing = null) =>
-        NewService(_databases, Gate(enabled: true, [Tenant], [Tenant]), _clock, [_yemeksepeti, _trendyol], [])
+        NewService(_databases, Gate([Tenant]), _clock, [_yemeksepeti, _trendyol], [])
             .SetBranchStatusAsync(new PlatformBranchCommandRequest(Tenant, connectionId, User, status, "press-1", closing), Ct);
 
     private List<PlatformCommand> Commands()
