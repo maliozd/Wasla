@@ -45,6 +45,7 @@ Authorization: Live Screen actions use `CanViewLiveScreen` where applied on thos
 - Order-level `CustomerNote` (trimmed; whitespace → null)
 - `customerAddressDirections` (trimmed; null when none, WAS-330). The call code and the phone are not in the snapshot
 - Header counters: today’s orders and today’s cancelled orders by order time (`OrderedAt`, Turkey local day; WAS-125), so a recovery import of yesterday's orders is not counted as today's
+- A cancellation is not announced: a cancelled order leaves the snapshot (it is not an active status), so its card disappears and only the cancelled counter changes, with no sound or banner. Its receipt, if it was still waiting for Print Bridge, is not printed (WAS-341, [../integrations/print-bridge.md](../integrations/print-bridge.md#job-flow)); a receipt already printed is not recalled. An alert for a cancellation, on screen or on paper, is an open product decision (WAS-341)
 - Each order carries `placedAtUtc` (the provider's creation time, or null) beside `receivedAtUtc`. Cards show, time (elapsed) and sort by the order time: `placedAtUtc`, otherwise `receivedAtUtc` under the "Received in Wasla" label (`ordersFullscreenReceived`) instead of "Order time" (`ordersFullscreenOrderTime`). See [lifecycle.md](lifecycle.md#order-times-was-125)
 
 ### Views: Board, List, Focus
