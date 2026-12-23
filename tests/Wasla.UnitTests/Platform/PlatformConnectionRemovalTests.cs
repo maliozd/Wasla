@@ -221,7 +221,7 @@ public sealed class PlatformConnectionRemovalTests : IDisposable
     }
 
     private static CreatePlatformConnectionCommand Command(FoodPlatform platform, string storeId) =>
-        new(platform, storeId, "api-key", "api-secret", true);
+        new(platform, storeId, "api-key", "api-secret");
 
     private static ExternalOrderDto Order(string externalOrderId, FoodPlatform platform = FoodPlatform.TrendyolYemek, string status = "Created") =>
         new(

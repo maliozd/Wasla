@@ -303,7 +303,6 @@ public sealed class OrderAutomationRecoverySqlServerTests(SqlServerTenantDatabas
             db.TenantOperationalSettings.Add(new TenantOperationalSettings
             {
                 Id = SettingsId,
-                OrderSyncEnabled = true,
                 AutoApproveNewOrders = true,
                 AutoPrintReceiptOnAutoApprove = true,
                 ReceiptPrintCopyCount = 1,

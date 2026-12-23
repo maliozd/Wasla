@@ -2297,19 +2297,6 @@ body.wasla-tenant.wasla-app .wasla-settings-page .wasla-pc-secret > .form-contro
   border-end-end-radius: 0;
 }
 
-.wasla-pc-form__check {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  margin: 0;
-  padding-inline: 0;
-}
-
-.wasla-pc-form__check .form-check-input {
-  float: none;
-  margin: 0;
-}
-
 .wasla-pc-form__actions {
   display: flex;
   flex-wrap: wrap;

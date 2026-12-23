@@ -151,7 +151,7 @@ public sealed class PlatformConnectionCredentialWebTests : IAsyncLifetime
         using var owner = await OwnerAsync(_host.AlphaId, TenantSessionWebHost.AlphaHost);
         var before = Read(_host.AlphaId, FoodPlatform.TrendyolYemek);
 
-        // One credential posted empty, the other not posted at all.
+        // One credential posted empty, the other not posted at all. A posted IsActive is not a field any more (WAS-343).
         var form = EditForm(FoodPlatform.TrendyolYemek, "TY-STORE-2", apiKey: "", apiSecret: null);
         form["IsActive"] = "false";
         form["SupplierId"] = "7700";
@@ -162,7 +162,7 @@ public sealed class PlatformConnectionCredentialWebTests : IAsyncLifetime
         var after = Read(_host.AlphaId, FoodPlatform.TrendyolYemek);
         Assert.Equal("TY-STORE-2", after.StoreId);
         Assert.Equal("7700", after.SupplierId);
-        Assert.False(after.IsActive);
+        Assert.True(after.IsActive);
         Assert.Equal(StoredKey, after.EncryptedApiKey);
         Assert.Equal(StoredSecret, after.EncryptedApiSecret);
         Assert.Equal(before.EncryptionKeyVersion, after.EncryptionKeyVersion);
@@ -417,8 +417,7 @@ public sealed class PlatformConnectionCredentialWebTests : IAsyncLifetime
         ["StoreId"] = storeId,
         ["SupplierId"] = "5501",
         ["ApiKey"] = apiKey,
-        ["ApiSecret"] = apiSecret,
-        ["IsActive"] = "true"
+        ["ApiSecret"] = apiSecret
     };
 
     private static Dictionary<string, string> EditForm(FoodPlatform platform, string storeId, string? apiKey, string? apiSecret)
@@ -426,8 +425,7 @@ public sealed class PlatformConnectionCredentialWebTests : IAsyncLifetime
         var form = new Dictionary<string, string>
         {
             ["Platform"] = platform.ToString(),
-            ["StoreId"] = storeId,
-            ["IsActive"] = "true"
+            ["StoreId"] = storeId
         };
         if (apiKey is not null)
             form["ApiKey"] = apiKey;

@@ -330,7 +330,6 @@ public sealed class LiveScreenTrainingIsolationTests : IDisposable
             new FixedTenant(tenantId ?? _tenant),
             Orders(),
             actions: null!,
-            orderSyncSettings: null!,
             orderSettings: null!,
             receiptCreation: null!,
             manualPrint: null!,

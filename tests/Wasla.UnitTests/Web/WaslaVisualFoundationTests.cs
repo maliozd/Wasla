@@ -566,16 +566,16 @@ public sealed class WaslaVisualFoundationTests
         Assert.DoesNotContain("class=\"badge", connections, StringComparison.Ordinal);
 
         var editConnection = Read("src", "Wasla.Web", "Areas", "Tenant", "Views", "PlatformConnections", "Edit.cshtml");
-        Assert.Contains("pc-active-toggle", editConnection, StringComparison.Ordinal);
-        Assert.Contains("data-pc-antiforgery", editConnection, StringComparison.Ordinal);
+        // Order intake has no switch (WAS-343): the shared row says how to stop orders.
+        Assert.Contains("_OrderIntakeRow", editConnection, StringComparison.Ordinal);
         // Removal and its confirmation are one shared partial, for the edit page and the Yemeksepeti page alike.
         Assert.Contains("_PlatformConnectionRemove", editConnection, StringComparison.Ordinal);
         Assert.Contains("data-connection-remove-form", Read("src", "Wasla.Web", "Areas", "Tenant", "Views", "Shared", "_PlatformConnectionRemove.cshtml"), StringComparison.Ordinal);
 
-        var toggleJs = Read("src", "Wasla.Web", "wwwroot", "js", "platform-connections", "platform-connections.js");
-        Assert.Contains("toggle-active", toggleJs, StringComparison.Ordinal);
-        Assert.Contains("form[data-pc-antiforgery]", toggleJs, StringComparison.Ordinal);
-        Assert.Contains("WaslaToast", toggleJs, StringComparison.Ordinal);
+        // The page script only guards the removal dialog; it sends no request of its own.
+        var connectionJs = Read("src", "Wasla.Web", "wwwroot", "js", "platform-connections", "platform-connections.js");
+        Assert.Contains("data-connection-remove-form", connectionJs, StringComparison.Ordinal);
+        Assert.DoesNotContain("fetch(", connectionJs, StringComparison.Ordinal);
 
         foreach (var culture in LocalizedCultures)
         {

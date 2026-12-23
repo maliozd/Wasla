@@ -262,7 +262,7 @@ Choices C4 made where the sections above leave room. Code: `src/Wasla.Infrastruc
 Choices C5 made where the sections above leave room. Code: `PlatformCommandWorker.cs`, `PlatformCommandRound.cs`, `PlatformCommandVerifier.cs` and `PlatformTargetObservationRecorder.cs` in `src/Wasla.Infrastructure/PlatformManagement/`.
 
 - **Where it runs.** The hosted service lives in Infrastructure, like `GuidedDemoScheduler`, and only Wasla.Worker registers it (`AddPlatformCommandWorker`). The unit tests run it there; a test reference to the Worker host would put its `appsettings.json` beside Web's in the test output.
-- **Rounds.** One every 5 seconds. The gate's tenant list is configuration read at startup, and while it is empty the worker exits at once. Each round asks `CheckTenantAsync` for every listed tenant before it opens the tenant's database, and runs up to four tenants at a time. Order Sync's setting is not read.
+- **Rounds.** One every 5 seconds. The gate's tenant list is configuration read at startup, and while it is empty the worker exits at once. Each round asks `CheckTenantAsync` for every listed tenant before it opens the tenant's database, and runs up to four tenants at a time. No tenant setting is read.
 - **Code shared with C4.** The read of a target (`PlatformTargetReader`) and the way a result reaches the target row (`PlatformCommandTargets`) moved out of `PlatformCommandService`, which uses them as before. Its tests are unchanged.
 - **Claim.** A due `Unknown` command is claimed for 2 minutes with one conditional update of `LockedUntil`. A round leaves a command alone while its claim runs and takes it up once the claim expired. An attempt is recorded only while the claim and the attempt count are still as the Worker read them, so a read that outlasted its claim cannot record a second result. Host shutdown during a read records nothing and leaves the claim to expire.
 - **Takeover.** Up to 20 candidates per tenant and round go to `IPlatformCommandTakeover`. A command it makes `Unknown` is read in the same round.
@@ -290,7 +290,7 @@ Choices C5 made where the sections above leave room. Code: `PlatformCommandWorke
 
 - `PlatformCommandWorker` (C5, WAS-272), a hosted service of its own, reads the branch status of each gated connection every **5 minutes**: one [branch lookup](#branch-lookup) per connection, usually one store-list page. The same service runs the window's verification attempts.
 - **Why 5 minutes.** A branch's open or closed state matters at the scale of minutes. One lookup per gated connection every 5 minutes is negligible against a 40-per-10-seconds family limit. The interval matches the end of the Unknown window.
-- **Skipped:** tenants outside the gate, tenants not assigned to Orders and inactive connections. `OrderSyncEnabled` does not apply, because branch status is a separate concept.
+- **Skipped:** tenants outside the gate, tenants not assigned to Orders and inactive connections.
 - **The Worker only reads.** No Worker path sends a write.
 
 ## Screens and live updates
@@ -438,7 +438,7 @@ The menu screen's product details offer "Edit price" when the connection's platf
 | Store and menu calls use their own limiter instances, one per endpoint family (`/store/meal`, `/product/meal`). Each is the existing `TrendyolRequestRateLimiter` at 40 requests per 10 seconds until WAS-239 is answered. A 429 on them defers only their own family | The package limiter is process-wide, and a 429 on it defers all package polling ([request limiter](../orders/synchronization.md#trendyol-go-request-limiter)) |
 | Store and menu failures never change `ConsecutiveFailures`, `CircuitOpenUntil` or `SyncLog`. They are written as `IntegrationError` rows with dotted keys | Five sync failures open a connection's circuit for 5 minutes ([circuit breaker](../orders/synchronization.md#fetch-resilience-and-circuit-breaker)) |
 | A separate hosted service, `PlatformCommandWorker`. `OrderSyncWorker`, `OrderSyncCycleRunner` and their constants stay unchanged | Branch and menu work must not take the sync cycle's time or tenant slots |
-| Branch status is not `OrderSyncEnabled`, `IsActive` or Auto Approve, and never changes them (AGENTS.md 5.3). Closing a branch leaves order sync running | Orders can still arrive or change while a branch is closed and must be processed |
+| Branch status is not `IsActive` or Auto Approve, and never changes them (AGENTS.md 5.3). Closing a branch leaves order sync running. Since WAS-343 closing the store on the platform is how a restaurant stops orders: no Wasla switch stops order intake | Orders can still arrive or change while a branch is closed and must be processed |
 
 **Open risk.** If Trendyol GO applies its limit per integrator rather than per endpoint (WAS-239), store and menu calls share a provider-side limit with package polling even though Wasla's limiters are separate. M1's request volume is small, but it has not been measured.
 
@@ -451,7 +451,7 @@ The menu screen's product details offer "Edit price" when the connection's platf
 ## Stage acceptance and release
 
 - **Stage acceptance** (A3 WAS-275, B3 WAS-276) runs in a non-production local Wasla environment against the Trendyol GO Stage API, with the stage seller only (E1, WAS-262). It does not depend on a production deploy.
-- **Order Sync is off** for the local test tenant, because the existing deployment may already poll the same stage seller. Order Sync is a tenant setting ([Tenant Order Sync gate](../orders/synchronization.md#tenant-order-sync-gate)), so the test tenant holds only this connection.
+- **Polling of the stage seller.** During A3 and B3 the local test tenant's Order Sync setting was off, because the existing deployment might already poll the same stage seller. That setting no longer exists ([no order intake switch](../orders/synchronization.md#no-order-intake-switch), WAS-343): a later Stage test keeps the local tenant from polling the stage seller another way, and the test tenant holds only this connection.
 - **Every Stage write needs owner approval.** A write test first records the starting branch status, product status and any working hours it touches. At the end it restores them and reads them again to confirm.
 - **Release steps** stay in WAS-260, and each needs owner approval: R0 releases `86f3028d` independently of M1; R1 deploys M1 with the gate off; R2 opens the gate for chosen pilot tenants.
 - **Mock tests do not prove the provider contract.** The mock clients keep branch and product state per connection, so a read after a write returns the written value (WAS-266).

@@ -168,15 +168,18 @@ public sealed class PlatformConnectionListWebTests : IAsyncLifetime
         // The restaurant enters the store and API details only: Wasla names its own executor address to Trendyol.
         var fields = Regex.Matches(Between(html, "id=\"platformConnectionEditForm\"", "</form>"), "name=\"([^\"]+)\"")
             .Select(m => m.Groups[1].Value).Distinct().Order(StringComparer.Ordinal).ToArray();
-        Assert.Equal(new[] { "ApiKey", "ApiSecret", "IsActive", "Platform", "StoreId", "SupplierId", "__RequestVerificationToken" }, fields);
+        Assert.Equal(new[] { "ApiKey", "ApiSecret", "Platform", "StoreId", "SupplierId", "__RequestVerificationToken" }, fields);
         Assert.DoesNotContain("x-executor-user", html, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("Supplier Id", html, StringComparison.Ordinal);
         Assert.DoesNotContain("Executor Email", html, StringComparison.OrdinalIgnoreCase);
 
-        // The order intake switch moved here, inside the edit form, and posts as IsActive.
+        // Order intake has no switch (WAS-343): its group says that the platform's orders always arrive. Store status is
+        // closed for this tenant, so the row offers no link.
         var form = Between(html, "id=\"platformConnectionEditForm\"", "</form>");
-        Assert.Matches(new Regex("<input[^>]*class=\"form-check-input pc-active-toggle\"[^>]*name=\"IsActive\""), form);
-        Assert.Contains($"data-connection-id=\"{id}\"", form);
+        Assert.Contains(Encoded(culture, "Settings.OrderIntake.Title"), form);
+        Assert.Contains(Encoded(culture, "Settings.OrderIntake.Description"), form);
+        Assert.DoesNotContain("role=\"switch\"", html);
+        Assert.DoesNotContain("data-order-intake-store-status", html);
         Assert.Contains("name=\"__RequestVerificationToken\"", form);
         Assert.Contains(Encoded(culture, "PlatformConnections.Status.Ready"), html);
         Assert.Contains($"data-connection-remove=\"{id}\"", html);
@@ -233,7 +236,7 @@ public sealed class PlatformConnectionListWebTests : IAsyncLifetime
     [InlineData("en-US")]
     [InlineData("ar-SA")]
     [InlineData("ru-RU")]
-    public async Task TheHelpPagesManageSection_ExplainsTheStates_TheSwitchAndRemove_AsTheScreensNameThem(string culture)
+    public async Task TheHelpPagesManageSection_ExplainsTheStates_EditAndRemove_AsTheScreensNameThem(string culture)
     {
         using var owner = await OwnerAsync(culture);
 
@@ -244,7 +247,7 @@ public sealed class PlatformConnectionListWebTests : IAsyncLifetime
                      "PlatformConnections.Status.Ready", "PlatformConnections.Status.Error", "PlatformConnections.Status.Paused",
                      "PlatformConnections.Status.AwaitingFirstSync", "PlatformConnections.FixDetails", "PlatformConnections.Edit",
                      "PlatformConnections.Status.AwaitingApproval", "PlatformConnections.Status.AwaitingFirstOrder",
-                     "PlatformConnections.OrderIntakeTitle", "PlatformConnections.Remove"
+                     "PlatformConnections.Remove"
                  })
             Assert.Contains(Encoded(culture, key), section);
         // The old table's column is gone, and every placeholder is filled.

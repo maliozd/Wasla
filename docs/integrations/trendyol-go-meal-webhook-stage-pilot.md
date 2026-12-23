@@ -99,8 +99,8 @@ Bodies and headers are never logged; logs carry the event type, package id, stat
 `TrendyolGoMealWebhookWorker` in Wasla.Worker runs `TrendyolGoMealWebhookProcessor` every 2 seconds while the pilot is on. It runs separately from the order sync cycle, and checkpointed polling is unchanged.
 
 1. **Claim.** One conditional update moves an event to Processing, so only one processor (or Worker process) takes it. The claim lasts 2 minutes; a stopped processor's event is taken up again after that.
-2. **Connection.** It must be the configured, active Trendyol GO connection of the configured seller and store. Otherwise the event becomes Rejected (`ConnectionMismatch`) and nothing changes.
-3. **Order Sync gate.** If the tenant's Order Sync setting is off, the event is Processed (`OrderSyncDisabled`) and nothing is fetched.
+2. **Connection.** It must be the configured Trendyol GO connection of the configured seller and store. Otherwise the event becomes Rejected (`ConnectionMismatch`) and nothing changes. No tenant setting stops an event (WAS-343).
+3. **Inactive connection.** An inactive pilot connection (internal state; no restaurant switch sets it) still gets the documented cancellation of an order Wasla already has (step 4). Every other event is Processed (`ConnectionInactive`) and nothing is fetched. Fetching and the stage API routing keep needing the connection active.
 4. **Event:**
    - `created`, `shipped`, `delivered`:
      - A **targeted reconciliation** (`OrderSyncService.ReconcileConnectionAsync`) fetches the connection's window from the event's timestamp minus 5 minutes to now, at most one hour, with the connection's own credentials.

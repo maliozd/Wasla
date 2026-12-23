@@ -6,7 +6,6 @@ public interface IPlatformConnectionService
     Task<PlatformConnectionDetailResult?> GetByIdAsync(Guid tenantId, Guid id, CancellationToken ct);
     Task<CreatePlatformConnectionResult> CreateAsync(Guid tenantId, CreatePlatformConnectionCommand command, CancellationToken ct);
     Task<CreatePlatformConnectionResult> UpdateAsync(Guid tenantId, Guid id, UpdatePlatformConnectionCommand command, CancellationToken ct);
-    Task<bool> SetActiveAsync(Guid tenantId, Guid id, bool isActive, CancellationToken ct);
 
     /// <summary>
     /// Deletes the tenant's connection row with its stored credentials, so the Worker never loads it again and the

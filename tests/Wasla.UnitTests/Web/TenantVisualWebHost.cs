@@ -500,7 +500,6 @@ internal sealed class TenantVisualWebHost : IAsyncDisposable
         {
             Id = TenantOperationalModes.SettingsId,
             OperationalMode = tenantInSetup ? TenantOperationalMode.Setup : TenantOperationalMode.Live,
-            OrderSyncEnabled = true,
             AutoApproveNewOrders = false,
             AutoPrintReceiptOnAutoApprove = true,
             SetupGuidanceCompletedAtUtc = tenantInSetup ? null : now.AddDays(-20)

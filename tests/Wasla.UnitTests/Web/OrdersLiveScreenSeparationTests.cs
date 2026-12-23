@@ -69,7 +69,7 @@ public sealed class OrdersLiveScreenSeparationTests
         var historyIndex = controller.IndexOf("public IActionResult History(", StringComparison.Ordinal);
         Assert.True(historyIndex > 0, "History redirect action was not found.");
 
-        var block = controller.Substring(historyIndex, controller.IndexOf("[HttpGet(\"sync-settings\")]", StringComparison.Ordinal) - historyIndex);
+        var block = controller.Substring(historyIndex, controller.IndexOf("[HttpGet(\"order-settings\")]", StringComparison.Ordinal) - historyIndex);
         foreach (var key in new[] { "platform", "status", "startDate", "endDate", "search", "sortBy", "sortDirection", "page", "pageSize" })
         {
             Assert.Contains($"new(\"{key}\"", block, StringComparison.Ordinal);
@@ -112,7 +112,7 @@ public sealed class OrdersLiveScreenSeparationTests
         // Live operational behaviour is gone from the management page.
         Assert.DoesNotContain("pollingIntervalMs", ordersView, StringComparison.Ordinal);
         Assert.DoesNotContain("orders-automation-status.js", ordersView, StringComparison.Ordinal);
-        Assert.DoesNotContain("automationStatusSync", ordersView, StringComparison.Ordinal);
+        Assert.DoesNotContain("automationStatusAutoApprove", ordersView, StringComparison.Ordinal);
         Assert.DoesNotContain("Orders.ManageSettings", ordersView, StringComparison.Ordinal);
         Assert.DoesNotContain("initPolling", pageJs, StringComparison.Ordinal);
     }
@@ -228,7 +228,6 @@ public sealed class OrdersLiveScreenSeparationTests
     {
         var liveView = Read("src", "Wasla.Web", "Areas", "Tenant", "Views", "Orders", "LiveDisplay.cshtml");
 
-        Assert.Contains("automationStatusSync", liveView, StringComparison.Ordinal);
         Assert.Contains("automationStatusAutoApprove", liveView, StringComparison.Ordinal);
         Assert.Contains("automationStatusReceipt", liveView, StringComparison.Ordinal);
         Assert.Contains("orders-automation-status.js", liveView, StringComparison.Ordinal);

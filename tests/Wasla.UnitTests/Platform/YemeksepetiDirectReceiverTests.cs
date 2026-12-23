@@ -55,7 +55,7 @@ public sealed class YemeksepetiDirectReceiverTests : IAsyncLifetime
         try { _keys.Delete(recursive: true); } catch (IOException) { }
     }
 
-    private async Task StartAsync(bool enabled = true, bool real = false, bool orderSync = true, bool seedSetups = true)
+    private async Task StartAsync(bool enabled = true, bool real = false, bool settingsRow = false, bool seedSetups = true)
     {
         _web = await TenantSessionWebHost.StartAsync(_keys);
         _web.Tenants.Seed(_web.AlphaId, db =>
@@ -70,8 +70,8 @@ public sealed class YemeksepetiDirectReceiverTests : IAsyncLifetime
                 EncryptionKeyVersion = 1,
                 IsActive = true
             });
-            if (!orderSync)
-                db.TenantOperationalSettings.Add(new TenantOperationalSettings { Id = Guid.Parse("00000000-0000-0000-0000-000000000001"), OrderSyncEnabled = false });
+            if (settingsRow)
+                db.TenantOperationalSettings.Add(new TenantOperationalSettings { Id = Guid.Parse("00000000-0000-0000-0000-000000000001"), OperationalMode = TenantOperationalMode.Live });
         });
         _web.Tenants.Seed(_web.BetaId, db => db.PlatformConnections.Add(new PlatformConnection
         {
@@ -304,17 +304,43 @@ public sealed class YemeksepetiDirectReceiverTests : IAsyncLifetime
         Assert.Empty(await OrdersAsync(_web.AlphaId));
     }
 
+    /// <summary>WAS-343: no tenant setting stops order intake; a tenant with its settings row gets every order.</summary>
     [Fact]
-    public async Task OrderSyncOff_RefusesTheOrderAsClosed()
+    public async Task NoSettingRefusesAnOrder()
     {
-        await StartAsync(orderSync: false);
+        await StartAsync(settingsRow: true);
 
-        var response = await DispatchAsync(RemoteId, Order("ys-tok-sync-off"), Token(Secret));
+        var response = await DispatchAsync(RemoteId, Order("ys-tok-settings"), Token(Secret));
 
-        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-        using var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
-        Assert.Equal("CLOSED", body.RootElement.GetProperty("reason").GetString());
-        Assert.Empty(await OrdersAsync(_web.AlphaId));
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Single(await OrdersAsync(_web.AlphaId));
+    }
+
+    /// <summary>
+    /// WAS-343, finding 4: on an inactive connection (internal state; no restaurant switch sets it) a new order is
+    /// refused, but the cancellation and the pickup of orders Wasla already has are applied, not answered 404 and lost.
+    /// </summary>
+    [Fact]
+    public async Task AnInactiveConnection_StillAppliesTheStatusOfItsStoredOrders_AndRefusesNewOnes()
+    {
+        await StartAsync();
+        var cancelId = await RemoteOrderIdAsync(await DispatchAsync(RemoteId, Order("ys-tok-open-1"), Token(Secret)));
+        var pickupId = await RemoteOrderIdAsync(await DispatchAsync(RemoteId, Order("ys-tok-open-2"), Token(Secret)));
+        _web.Tenants.Execute(_web.AlphaId, "UPDATE \"PlatformConnections\" SET \"IsActive\" = 0");
+
+        var cancelled = await StatusAsync(RemoteId, cancelId, "ORDER_CANCELLED", Token(Secret));
+        var pickedUp = await StatusAsync(RemoteId, pickupId, "ORDER_PICKED_UP", Token(Secret));
+        var unknownOrder = await StatusAsync(RemoteId, Guid.NewGuid().ToString("D"), "ORDER_CANCELLED", Token(Secret));
+        var newOrder = await DispatchAsync(RemoteId, Order("ys-tok-new"), Token(Secret));
+
+        Assert.Equal(HttpStatusCode.OK, cancelled.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, pickedUp.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, unknownOrder.StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, newOrder.StatusCode);
+        var orders = await OrdersAsync(_web.AlphaId);
+        Assert.Equal(2, orders.Count);
+        Assert.Equal(OrderStatus.Cancelled, Assert.Single(orders, o => o.Id == Guid.Parse(cancelId)).InternalStatus);
+        Assert.Equal(OrderStatus.OnTheWay, Assert.Single(orders, o => o.Id == Guid.Parse(pickupId)).InternalStatus);
     }
 
     [Fact]

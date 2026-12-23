@@ -60,7 +60,6 @@ public sealed class LiveDataDemoLookupTests
             new FixedTenant(),
             new EmptySnapshot(),
             actions: null!,
-            orderSyncSettings: null!,
             orderSettings: null!,
             receiptCreation: null!,
             manualPrint: null!,

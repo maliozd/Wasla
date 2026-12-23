@@ -43,8 +43,6 @@ These rules add detail for provider clients and order synchronization to
 - The Worker process keeps running. Each tenant and each connection is
   isolated, and a failing connection opens its own circuit breaker; keep that
   isolation when changing the sync loop.
-- When a tenant's Order Sync is off, the sync skips that tenant and logs the
-  skip.
 - The Worker syncs only active tenants assigned to Wasla Orders
   (`OrdersTenantQueries.ActiveOrdersTenants`). `OrderSyncService` reads the
   assignment again before each tenant and connection pass (WAS-235); keep

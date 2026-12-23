@@ -111,13 +111,12 @@ public sealed class PlatformConnectionsBrowserTests
         var edit = await browser.EvaluateAsync<JsonElement>("""
             (() => {
               const width = document.documentElement.clientWidth;
-              const toggle = document.querySelector('.pc-active-toggle');
-              const words = [...toggle.parentElement.querySelectorAll('.wasla-settings-switch__state')].filter(e => getComputedStyle(e).display !== 'none');
+              const intake = document.querySelector('[data-order-intake-row]');
               const remove = document.querySelector('[data-connection-remove]').getBoundingClientRect();
               return {
                 overflow: document.documentElement.scrollWidth > width,
-                checked: toggle.checked,
-                words: words.length,
+                intake: !!intake && intake.getBoundingClientRect().width > 0,
+                switches: document.querySelectorAll('[role=switch]').length,
                 removeOnScreen: remove.width > 0 && remove.left >= 0 && remove.right <= width,
                 labels: [...document.querySelectorAll('.wasla-account-field__label')].map(l => l.textContent.trim())
               };
@@ -125,8 +124,9 @@ public sealed class PlatformConnectionsBrowserTests
             """, ct);
 
         Assert.False(edit.GetProperty("overflow").GetBoolean(), $"{label}: the edit page scrolls sideways.");
-        Assert.True(edit.GetProperty("checked").GetBoolean());
-        Assert.Equal(1, edit.GetProperty("words").GetInt32());
+        // Order intake has no switch (WAS-343): its row says how to stop orders.
+        Assert.True(edit.GetProperty("intake").GetBoolean(), $"{label}: the order intake row is missing.");
+        Assert.Equal(0, edit.GetProperty("switches").GetInt32());
         Assert.True(edit.GetProperty("removeOnScreen").GetBoolean(), $"{label}: Remove is off screen.");
         Assert.DoesNotContain(edit.GetProperty("labels").EnumerateArray(), l => l.GetString() is "Supplier Id" or "Executor Email" or "Executor email");
         Assert.Null(host.ServerErrors);

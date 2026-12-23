@@ -40,11 +40,10 @@ In the Direct flow there is no Delivery Hero tablet. An order that is not accept
 | Receiver off (`YemeksepetiDirect:Enabled=false`) | `404` |
 | No valid middleware JWT | `401` |
 | Body that is not JSON, not an order, or larger than `MaxBodyBytes` | `400` with `{"reason":"TECHNICAL_PROBLEM","message":"json-not-readable" / "order-validation-error…" / "payload-limit-exceeded"}` |
-| Remote ID without a matching active connection | `400` with reason `TECHNICAL_PROBLEM`, message `unknown-remote-id`. A Remote ID that no setup holds is also listed for operators ([below](#orders-for-an-unknown-remote-id)) |
-| The restaurant's Order Sync is off | `400` with reason `CLOSED`, message `order-intake-off` |
+| Order for a Remote ID without a matching active connection | `400` with reason `TECHNICAL_PROBLEM`, message `unknown-remote-id`. A Remote ID that no setup holds is also listed for operators ([below](#orders-for-an-unknown-remote-id)). No tenant setting refuses an order (WAS-343) |
 | Order stored (new or repeated) | `200` with the `remoteOrderId` |
 | Storing failed (database) | `500`; the middleware retries up to 10 times |
-| Status update for an order Wasla does not have under that Remote ID | `404` |
+| Status update for an order Wasla does not have under that Remote ID | `404`. An inactive connection is no reason: its stored orders still get their status (WAS-343) |
 | Status update without a `status` | `400` |
 | Status update applied or acknowledged | `200` |
 | Any other method or path under the prefix that reaches the Api | `401`, from the Api's default authorization policy. No redirect and no `200`. The public base URL itself is answered by Nginx (above) |
@@ -123,7 +122,7 @@ Never the customer, the address, the items or the body. The middleware retries, 
 - `ORDER_PICKED_UP` means the order left the restaurant. On a customer pickup it applies a Delivered observation (`DELIVERED`, with `DeliveredAt`): the customer has the order (WAS-320). On any other order, an unknown mode included, it applies an on-the-way observation (`DISPATCHED`), as before.
 - Neither moves an order back from a later or final status.
 - Other statuses (modification results, rider warnings) are acknowledged and change nothing.
-- Cancellations are applied even while Order Sync is off: the order already exists.
+- They are applied even when the tenant's Yemeksepeti connection is inactive (an internal state; no restaurant switch sets it, WAS-343): the order already exists, so a cancellation or a pickup is never answered `404` and lost. A new order on an inactive connection is refused.
 
 ## Connecting a restaurant (WAS-328)
 
@@ -160,7 +159,7 @@ Setup states (`YemeksepetiLinkStatus`) and who moves them (`YemeksepetiLinkRules
   - The badge says "Onay bekliyor", "Sipariş bekleniyor", "Hazır" or "Hata".
   - Under the steps: the link the restaurant gave and the request time, or once connected, the time of the last order.
   - A problem names its reason and what to do. When the restaurant fixes it ("Yemeksepeti bu bağlantıyla bir restoran bulamadı"), "Bağlantıyı düzelt" opens the form again with the same Remote ID. While the setup can still be corrected, a "Değiştir" link does the same.
-  - Order intake on or off, and removal, as on every connection's page. The removal dialog names the link, never the Remote ID.
+  - Order intake, and removal, as on every connection's page. Order intake has no switch (WAS-343): its row says that the orders always reach Wasla and that a restaurant that does not want orders closes its store on the platform. It offers no Store status link, because Wasla cannot close a Yemeksepeti store yet (WAS-333, WAS-334). The removal dialog names the link, never the Remote ID.
 - The Remote ID and the plugin credentials never reach the page.
 - On the Platform connections list the Yemeksepeti row words its setup and leads to this page. The generic create form no longer offers Yemeksepeti; `create?platform=Yemeksepeti` and a Yemeksepeti connection's edit page redirect here.
 - The Help topic describes this flow.

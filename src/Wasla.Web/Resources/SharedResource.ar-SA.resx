@@ -681,9 +681,6 @@
   <data name="Orders.LiveDisplay.SyncStatus.NotConnected" xml:space="preserve">
     <value>لا توجد منصة متصلة</value>
   </data>
-  <data name="Orders.LiveDisplay.SyncStatus.SyncDisabled" xml:space="preserve">
-    <value>المزامنة متوقفة</value>
-  </data>
   <data name="Orders.LiveDisplay.SyncStatus.Issue" xml:space="preserve">
     <value>مشكلة في الاتصال</value>
   </data>
@@ -944,12 +941,6 @@
   </data>
   <data name="PlatformConnections.Back" xml:space="preserve">
     <value>رجوع</value>
-  </data>
-  <data name="PlatformConnections.Deactivate" xml:space="preserve">
-    <value>تعطيل</value>
-  </data>
-  <data name="PlatformConnections.Activate" xml:space="preserve">
-    <value>تفعيل</value>
   </data>
   <data name="PlatformConnections.NoteRole" xml:space="preserve">
     <value>أدِر منصات الطلب المتصلة بهذا المطعم.</value>
@@ -1512,9 +1503,6 @@
   <data name="Orders.OrderSettingsUpdateFailed" xml:space="preserve">
     <value>تعذر حفظ إعدادات الطلبات.</value>
   </data>
-  <data name="Orders.OrderSync" xml:space="preserve">
-    <value>مزامنة الطلبات</value>
-  </data>
   <data name="Orders.OrderSyncActive" xml:space="preserve">
     <value>نشط</value>
   </data>
@@ -1526,24 +1514,6 @@
   </data>
   <data name="Orders.Passive" xml:space="preserve">
     <value>متوقف</value>
-  </data>
-  <data name="Orders.OrderSyncEnabledMessage" xml:space="preserve">
-    <value>تم تفعيل مزامنة الطلبات.</value>
-  </data>
-  <data name="Orders.OrderSyncDisabledMessage" xml:space="preserve">
-    <value>تم إيقاف مزامنة الطلبات.</value>
-  </data>
-  <data name="Orders.OrderSyncUpdateFailed" xml:space="preserve">
-    <value>تعذر تحديث إعداد مزامنة الطلبات.</value>
-  </data>
-  <data name="Orders.OrderSyncToggleAriaLabel" xml:space="preserve">
-    <value>تبديل مزامنة الطلبات</value>
-  </data>
-  <data name="Orders.AutomationStatus.SyncActive" xml:space="preserve">
-    <value>المزامنة نشطة</value>
-  </data>
-  <data name="Orders.AutomationStatus.SyncDisabled" xml:space="preserve">
-    <value>المزامنة معطلة</value>
   </data>
   <data name="Orders.AutomationStatus.AutoApproveActive" xml:space="preserve">
     <value>الموافقة التلقائية نشطة</value>
@@ -1564,16 +1534,7 @@
     <value>إعدادات الطلبات</value>
   </data>
   <data name="Settings.OrderSettings.Subtitle" xml:space="preserve">
-    <value>إدارة مزامنة الطلبات والموافقة التلقائية والإشعارات.</value>
-  </data>
-  <data name="Settings.OrderSynchronization.Title" xml:space="preserve">
-    <value>مزامنة الطلبات</value>
-  </data>
-  <data name="Settings.OrderSynchronization.Description" xml:space="preserve">
-    <value>تحكم فيما إذا كان Wasla يستقبل ويزامن الطلبات من المنصات المتصلة.</value>
-  </data>
-  <data name="Settings.OrderSynchronization.EnableOrderSync" xml:space="preserve">
-    <value>تفعيل مزامنة الطلبات</value>
+    <value>إدارة الموافقة التلقائية والإشعارات.</value>
   </data>
   <data name="Settings.AutoApproval.Title" xml:space="preserve">
     <value>الموافقة التلقائية</value>
@@ -2079,15 +2040,6 @@
   </data>
   <data name="PlatformConnections.Inactive" xml:space="preserve">
     <value>غير نشط</value>
-  </data>
-  <data name="PlatformConnections.Activated" xml:space="preserve">
-    <value>تم تفعيل اتصال المنصة.</value>
-  </data>
-  <data name="PlatformConnections.Deactivated" xml:space="preserve">
-    <value>تم إلغاء تفعيل اتصال المنصة.</value>
-  </data>
-  <data name="PlatformConnections.ToggleFailed" xml:space="preserve">
-    <value>تعذر تغيير حالة اتصال المنصة.</value>
   </data>
   <data name="PlatformConnections.ManagePermissionRequired" xml:space="preserve">
     <value>يلزم دور Owner أو Manager لإدارة اتصالات المنصة.</value>
@@ -3574,9 +3526,9 @@
   <data name="Help.PlatformManage.Check" xml:space="preserve"><value>الوقت أسفل الشارة هو وقت آخر محاولة في حالة "{0}"، ووقت آخر مزامنة ناجحة في حالتي "{1}" و"{2}". يعمل الاتصال إذا تقدّم هذا الوقت بعد تحديث الصفحة.</value></data>
   <data name="Help.PlatformManage.Ready" xml:space="preserve"><value>{0}: الاتصال مفعّل وآخر مزامنة ناجحة.</value></data>
   <data name="Help.PlatformManage.Error" xml:space="preserve"><value>{0}: فشلت المحاولات الأخيرة. اضغط "{1}" وتحقّق من بيانات المتجر وAPI.</value></data>
-  <data name="Help.PlatformManage.Paused" xml:space="preserve"><value>{0}: استقبال الطلبات متوقف؛ لا يجلب Wasla الطلبات من هذه المنصة.</value></data>
+  <data name="Help.PlatformManage.Paused" xml:space="preserve"><value>{0}: الاتصال متوقف؛ لا يستقبل Wasla طلبات جديدة من هذه المنصة.</value></data>
   <data name="Help.PlatformManage.AwaitingFirstSync" xml:space="preserve"><value>{0}: تم حفظ الاتصال ولم تتم أول مزامنة بعد. لا يظهر وقت في هذه الحالة.</value></data>
-  <data name="Help.PlatformManage.Edit" xml:space="preserve"><value>افتح صفحة التعديل بالزر "{0}". يشغّل المفتاح "{1}" هناك استقبال الطلبات أو يوقفه، وتحدّث بيانات المتجر وAPI من الصفحة نفسها.</value></data>
+  <data name="Help.PlatformManage.Edit" xml:space="preserve"><value>افتح صفحة التعديل بالزر "{0}" لتحديث بيانات المتجر وAPI. تصل طلبات المنصة المتصلة إلى Wasla دائمًا. إذا كنت لا تريد استقبال الطلبات، فأغلق متجرك على المنصة.</value></data>
   <data name="Help.PlatformManage.Remove" xml:space="preserve"><value>يحذف الزر "{0}" في الصفحة نفسها الاتصال وبياناته المحفوظة بعد تأكيدك. تبقى الطلبات المستلمة سابقًا في Wasla.</value></data>
   <data name="Help.PrintBridge.Title" xml:space="preserve"><value>تثبيت Print Bridge وربطه</value></data>
   <data name="Help.PrintBridge.Intro" xml:space="preserve"><value>Wasla Print Bridge هو تطبيق Windows الذي يرسل الإيصالات إلى الطابعة. ثبّته على الحاسوب المتصل بالطابعة.</value></data>
@@ -3757,7 +3709,6 @@
   <data name="Admin.Ops.Product.MovingToPos" xml:space="preserve"><value>قيد الانتقال إلى POS</value></data>
   <data name="Admin.Ops.Product.MovingToOrders" xml:space="preserve"><value>قيد العودة إلى Orders</value></data>
   <data name="Admin.Ops.Mode.Setup" xml:space="preserve"><value>الإعداد</value></data>
-  <data name="Admin.Ops.Automation.OrderSync" xml:space="preserve"><value>مزامنة الطلبات</value></data>
   <data name="Admin.Ops.Automation.AutoApprove" xml:space="preserve"><value>القبول التلقائي</value></data>
   <data name="Admin.Ops.Automation.AutoReceipt" xml:space="preserve"><value>الإيصالات التلقائية</value></data>
   <data name="Admin.Ops.Automation.Active" xml:space="preserve"><value>مفعّل</value></data>
@@ -3810,7 +3761,6 @@
   <data name="Admin.Ops.Providers.Note" xml:space="preserve"><value>لا تُعرض بيانات الاعتماد ونصوص الأخطاء. يدير مالك المطعم الاتصالات من لوحته.</value></data>
   <data name="Admin.Ops.Connection.Healthy" xml:space="preserve"><value>سليم</value></data>
   <data name="Admin.Ops.Connection.Disabled" xml:space="preserve"><value>معطّل</value></data>
-  <data name="Admin.Ops.Connection.SyncOff" xml:space="preserve"><value>المزامنة متوقفة</value></data>
   <data name="Admin.Ops.Connection.CircuitOpen" xml:space="preserve"><value>متوقف بعد إخفاقات متكررة</value></data>
   <data name="Admin.Ops.Connection.Failing" xml:space="preserve"><value>يفشل</value></data>
   <data name="Admin.Ops.Connection.NeverSynced" xml:space="preserve"><value>لم تتم المزامنة بعد</value></data>
@@ -3847,7 +3797,6 @@
   <data name="Admin.Ops.Guidance.NoActiveOwner" xml:space="preserve"><value>لا يوجد مالك نشط للمطعم. المالك وحده يمكنه إدارة الإعدادات والاتصالات والأجهزة؛ أضف مالكًا عبر CLI ‏(seed-tenant-admin) عند الحاجة.</value></data>
   <data name="Admin.Ops.Guidance.NoPlatformConnections" xml:space="preserve"><value>لا توجد منصة توصيل متصلة، لذلك لا يمكن وصول طلبات. يضيف المالك اتصالًا من قسم اتصالات المنصات.</value></data>
   <data name="Admin.Ops.Guidance.AllConnectionsDisabled" xml:space="preserve"><value>جميع اتصالات المنصات معطّلة، لذلك لا يتم جلب أي طلبات. تأكد مع المالك مما إذا كان ذلك مقصودًا.</value></data>
-  <data name="Admin.Ops.Guidance.OrderSyncDisabled" xml:space="preserve"><value>مزامنة الطلبات متوقفة في إعدادات المطعم؛ يتخطاه Worker. تبقى الطلبات الحالية ظاهرة.</value></data>
   <data name="Admin.Ops.Guidance.ConnectionCircuitOpen" xml:space="preserve"><value>تم إيقاف اتصال منصة مؤقتًا بعد إخفاقات متكررة. تحقق من حالة المنصة واطلب من المالك التحقق من بيانات اعتماد الاتصال.</value></data>
   <data name="Admin.Ops.Guidance.ConnectionFailing" xml:space="preserve"><value>فشلت آخر محاولات مزامنة لاتصال منصة. إذا استمر ذلك، فتحقق من حالة المنصة وبيانات اعتماد الاتصال.</value></data>
   <data name="Admin.Ops.Guidance.ConnectionStale" xml:space="preserve"><value>لم تنجح مزامنة اتصال منصة منذ أكثر من 10 دقائق. تحقق من أن Worker يعمل.</value></data>
@@ -4333,10 +4282,7 @@
   <data name="PlatformConnections.Time.LastAttempt" xml:space="preserve"><value>آخر محاولة</value></data>
   <data name="PlatformConnections.FixDetails" xml:space="preserve"><value>تصحيح البيانات</value></data>
   <data name="PlatformConnections.EditTitle" xml:space="preserve"><value>اتصال {0}</value></data>
-  <data name="PlatformConnections.EditIntro" xml:space="preserve"><value>أدِر من هنا بيانات الحساب واستقبال الطلبات. لا يُضاف متجر ثانٍ إلى المنصة نفسها؛ يتم تغيير المتجر عبر هذا الاتصال.</value></data>
-  <data name="PlatformConnections.OrderIntakeGroup" xml:space="preserve"><value>استقبال الطلبات</value></data>
-  <data name="PlatformConnections.OrderIntakeTitle" xml:space="preserve"><value>استقبل الطلبات من هذه المنصة</value></data>
-  <data name="PlatformConnections.OrderIntakeDescription" xml:space="preserve"><value>عند إيقافه لا يجلب Wasla الطلبات من هذه المنصة. لا يُحذف الاتصال ولا البيانات المحفوظة.</value></data>
+  <data name="PlatformConnections.EditIntro" xml:space="preserve"><value>أدِر من هنا بيانات الحساب. لا يُضاف متجر ثانٍ إلى المنصة نفسها؛ يتم تغيير المتجر عبر هذا الاتصال.</value></data>
   <data name="PlatformConnections.AccountGroup" xml:space="preserve"><value>بيانات الحساب</value></data>
   <data name="PlatformConnections.AccountGroupDescription" xml:space="preserve"><value>لا تُعرض بيانات API المحفوظة أبدًا. اترك فارغًا أي حقل لا تريد تغييره.</value></data>
   <data name="PlatformConnections.SaveChanges" xml:space="preserve"><value>حفظ التغييرات</value></data>
@@ -5179,6 +5125,8 @@
   <data name="PlatformManagement.Command.Badge.Failed" xml:space="preserve"><value>فشل</value></data>
   <data name="PlatformManagement.Command.Badge.NotSupported" xml:space="preserve"><value>غير مدعوم</value></data>
   <data name="Layout.PlatformManagement" xml:space="preserve"><value>حالة المتجر</value></data>
+  <data name="Settings.OrderIntake.Title" xml:space="preserve"><value>استقبال الطلبات</value></data>
+  <data name="Settings.OrderIntake.Description" xml:space="preserve"><value>تصل طلبات المنصات المتصلة إلى Wasla دائمًا. إذا كنت لا تريد استقبال الطلبات، فأغلق متجرك على المنصة.</value></data>
   <data name="PlatformManagement.Title" xml:space="preserve"><value>حالة المتجر</value></data>
   <data name="PlatformManagement.Description" xml:space="preserve"><value>افتح فرعك على المنصة أو أغلقه واطّلع على حالته. يتحقق Wasla من كل تغيير بقراءة المنصة مرة أخرى؛ ولا يُعرض أي تغيير لم يُؤكَّد على أنه تم.</value></data>
   <data name="PlatformManagement.NoConnections" xml:space="preserve"><value>لا يوجد اتصال بمنصة بعد. يمكن لمالك المطعم إضافته من صفحة اتصالات المنصات.</value></data>
@@ -5507,7 +5455,7 @@
     <value>منح الفريق أدوارًا: المالك، المدير، المطبخ، الكاشير، العارض</value>
   </data>
   <data name="Marketing.OrderManagementPage.Feature5" xml:space="preserve">
-    <value>تفعيل مزامنة الطلبات والقبول التلقائي والإيصال التلقائي أو تعطيلها كلٌّ على حدة</value>
+    <value>تفعيل القبول التلقائي والإيصال التلقائي أو تعطيلهما كلٌّ على حدة</value>
   </data>
   <data name="Marketing.OrderManagementPage.Feature6" xml:space="preserve">
     <value>استخدام الواجهة بالتركية أو الإنجليزية أو العربية أو الروسية</value>
@@ -5864,27 +5812,6 @@
   <data name="Settings.Scope.OnlyYou" xml:space="preserve">
     <value>أنت فقط</value>
   </data>
-  <data name="Settings.OrderSynchronization.Hint" xml:space="preserve">
-    <value>عند إيقافها لا تصل طلبات جديدة، وتبقى الطلبات الحالية في القائمة.</value>
-  </data>
-  <data name="Settings.OrderSynchronization.OffNotice.Title" xml:space="preserve">
-    <value>مزامنة الطلبات متوقفة</value>
-  </data>
-  <data name="Settings.OrderSynchronization.OffNotice.Body" xml:space="preserve">
-    <value>لا تصل الطلبات الجديدة من المنصات إلى Wasla. تبقى الطلبات الحالية ظاهرة في الطلبات والشاشة المباشرة. يبقى متجرك على المنصات مفتوحًا.</value>
-  </data>
-  <data name="Settings.OrderSynchronization.ConfirmOff.Title" xml:space="preserve">
-    <value>هل تريد إيقاف مزامنة الطلبات؟</value>
-  </data>
-  <data name="Settings.OrderSynchronization.ConfirmOff.Body" xml:space="preserve">
-    <value>عند الإيقاف لن تصل طلبات جديدة إلى Wasla من المنصات المتصلة، ولن يعمل التنبيه الصوتي ولا الموافقة التلقائية.</value>
-  </data>
-  <data name="Settings.OrderSynchronization.ConfirmOff.Hint" xml:space="preserve">
-    <value>يبقى متجرك على المنصة مفتوحًا ويمكن للعملاء الاستمرار في الطلب. عليك متابعة هذه الطلبات من لوحة المنصة نفسها. تبقى الطلبات الحالية ظاهرة في Wasla.</value>
-  </data>
-  <data name="Settings.OrderSynchronization.ConfirmOff.Confirm" xml:space="preserve">
-    <value>إيقاف المزامنة</value>
-  </data>
   <data name="Settings.AutomaticReceipt.Title" xml:space="preserve">
     <value>الإيصال التلقائي</value>
   </data>
@@ -6233,7 +6160,7 @@
   <data name="PlatformConnections.Yemeksepeti.Subtitle.AwaitingFirstOrder" xml:space="preserve"><value>أعدّ Yemeksepeti مطعمك. يكتمل الاتصال عند وصول طلبك الأول.</value></data>
   <data name="PlatformConnections.Yemeksepeti.Subtitle.Connected" xml:space="preserve"><value>طلبات Yemeksepeti تصل إلى Wasla.</value></data>
   <data name="PlatformConnections.Yemeksepeti.Subtitle.Problem" xml:space="preserve"><value>توقف الإعداد. لا تُستقبل طلبات من هذه المنصة بعد.</value></data>
-  <data name="PlatformConnections.Yemeksepeti.Subtitle.Paused" xml:space="preserve"><value>استقبال الطلبات متوقف؛ لا يستقبل Wasla طلبات من هذه المنصة.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Subtitle.Paused" xml:space="preserve"><value>الاتصال متوقف؛ لا يستقبل Wasla طلبات جديدة من هذه المنصة.</value></data>
   <data name="PlatformConnections.Yemeksepeti.Subtitle.Legacy" xml:space="preserve"><value>تم إعداد هذا الاتصال بالطريقة السابقة. سينقله فريق Wasla إلى الإعداد الجديد، ولا يلزمك أي إجراء.</value></data>
   <data name="PlatformConnections.Yemeksepeti.Sentence.Paused" xml:space="preserve"><value>لا يستقبل Wasla طلبات من هذه المنصة.</value></data>
   <data name="PlatformConnections.Yemeksepeti.Requested" xml:space="preserve"><value>تم استلام طلبك. يربط Wasla مطعمك مع Yemeksepeti.</value></data>

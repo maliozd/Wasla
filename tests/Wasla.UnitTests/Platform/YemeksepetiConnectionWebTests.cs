@@ -196,7 +196,6 @@ public sealed class YemeksepetiConnectionWebTests : IAsyncLifetime
             ["StoreId"] = "wasla-other",
             ["ApiKey"] = "plugin-user",
             ["ApiSecret"] = "plugin-password",
-            ["IsActive"] = "true",
             ["__RequestVerificationToken"] = token
         });
 
@@ -205,15 +204,44 @@ public sealed class YemeksepetiConnectionWebTests : IAsyncLifetime
         Assert.Equal((Assert.Single(Setups()).RemoteId, string.Empty, string.Empty), (row.StoreId, row.EncryptedApiKey, row.EncryptedApiSecret));
     }
 
+    /// <summary>
+    /// WAS-343: no restaurant-facing way to stop order intake remains. The page has no intake switch, only the row that
+    /// says how to stop orders (with no Store status link: Wasla cannot close a Yemeksepeti store yet), and the switch's
+    /// endpoints are gone, so the connection stays active.
+    /// </summary>
     [Fact]
-    public async Task TheOrderIntakeSwitchAndRemove_WorkOnThePage_AndRemovalRetiresTheSetup()
+    public async Task ThereIsNoOrderIntakeSwitch_OnThePageOrBehindIt()
     {
         using var owner = await OwnerAsync("en-US");
         await PostAsync(owner, Link);
         var id = Assert.Single(Connections(_host.AlphaId)).Id;
 
         var html = await HtmlAsync(owner, Page);
-        Assert.Matches(new Regex("<input[^>]*class=\"form-check-input pc-active-toggle\"[^>]*data-connection-id=\"" + id + "\""), html);
+        Assert.Contains(Encoded("en-US", "Settings.OrderIntake.Description"), html);
+        Assert.DoesNotContain("role=\"switch\"", html);
+        Assert.DoesNotContain("data-order-intake-store-status", html);
+
+        var token = await owner.AntiforgeryTokenAsync(Page);
+        foreach (var path in new[] { "deactivate", "activate", "toggle-active" })
+        {
+            var response = await owner.PostFormAsync($"/platform-connections/{id}/{path}", new Dictionary<string, string>
+            {
+                ["isActive"] = "false",
+                ["__RequestVerificationToken"] = token
+            });
+            Assert.True(response.StatusCode is HttpStatusCode.NotFound or HttpStatusCode.MethodNotAllowed, $"{path}: HTTP {(int)response.StatusCode}");
+        }
+        Assert.True(Assert.Single(Connections(_host.AlphaId)).IsActive);
+    }
+
+    [Fact]
+    public async Task RemoveWorksOnThePage_AndRemovalRetiresTheSetup()
+    {
+        using var owner = await OwnerAsync("en-US");
+        await PostAsync(owner, Link);
+        var id = Assert.Single(Connections(_host.AlphaId)).Id;
+
+        var html = await HtmlAsync(owner, Page);
         var dialog = Between(html, $"id=\"pc-remove-{id}\"", "</form>");
         Assert.Contains(Link, dialog);
         Assert.DoesNotContain(Assert.Single(Setups()).RemoteId, dialog);

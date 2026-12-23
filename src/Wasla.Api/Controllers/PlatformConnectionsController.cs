@@ -11,7 +11,8 @@ using ContractPlatformConnectionDto = Wasla.Contracts.PlatformConnections.Platfo
 
 namespace Wasla.Api.Controllers;
 
-// Platform connection settings, as on Web (PlatformConnectionsController, CanManageTenantSettings).
+// Platform connection settings, as on Web (PlatformConnectionsController, CanManageTenantSettings). A connection is
+// always active: no endpoint stops order intake (WAS-343).
 [ApiController]
 [Route("api/platform-connections")]
 [Authorize(Policy = WaslaTenantPolicies.CanManageTenantSettings)]
@@ -36,7 +37,6 @@ public sealed class PlatformConnectionsController : ControllerBase
         string StoreId,
         string ApiKey,
         string ApiSecret,
-        bool IsActive = true,
         string? SupplierId = null);
 
     [HttpGet]
@@ -71,7 +71,6 @@ public sealed class PlatformConnectionsController : ControllerBase
             request.StoreId,
             request.ApiKey,
             request.ApiSecret,
-            request.IsActive,
             request.SupplierId);
 
         var validation = await _createValidator.ValidateAsync(cmd, ct);
@@ -94,16 +93,6 @@ public sealed class PlatformConnectionsController : ControllerBase
         }
 
         return Created($"/api/platform-connections/{result.Id}", new { id = result.Id });
-    }
-
-    [HttpPatch("{id:guid}/active")]
-    public async Task<IActionResult> SetActive([FromRoute] Guid id, [FromBody] UpdatePlatformConnectionActiveRequest request, CancellationToken ct)
-    {
-        var tenant = _currentTenant.CurrentTenant;
-        if (tenant is null) return NotFound("Tenant not found");
-
-        var ok = await _connections.SetActiveAsync(tenant.Id, id, request.IsActive, ct);
-        return ok ? Ok() : NotFound();
     }
 }
 
