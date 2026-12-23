@@ -12,7 +12,7 @@ public static class PlatformPriceFeedback
 {
     /// <summary>
     /// The HTTP status of an answer, as for the status presses (<see cref="PlatformCommandFeedback.StatusCodeFor"/>): 404 for
-    /// outside the gate and a connection that is not the tenant's, 400 for an invalid request, 200 for every answer the
+    /// a tenant not on Orders and a connection that is not the tenant's, 400 for an invalid request, 200 for every answer the
     /// screen shows.
     /// </summary>
     public static int StatusCodeFor(PlatformCommandAnswer answer) => answer switch

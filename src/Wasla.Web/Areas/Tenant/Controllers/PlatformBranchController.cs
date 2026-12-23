@@ -20,7 +20,7 @@ namespace Wasla.Web.Areas.Tenant.Controllers;
 /// (decision record <c>docs/integrations/platform-store-management.md</c>, "Screens and live updates").
 /// </summary>
 /// <remarks>
-/// Outside the gate, for an unknown connection and for another tenant's connection, both answer 404 without a body. The
+/// A tenant that is not on Orders, an unknown connection and another tenant's connection all answer 404 without a body. The
 /// connection is always the tenant's own: no store or supplier id is taken from the request.
 /// </remarks>
 [Area(AreaNames.Tenant)]

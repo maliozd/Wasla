@@ -326,17 +326,31 @@ public sealed class YemeksepetiStoreClientTests : IAsyncLifetime
     // ---- Composition ---------------------------------------------------------------------------------------------------
 
     /// <summary>
-    /// The production Real-mode registration: the Yemeksepeti branch client is registered beside Trendyol GO's, and it
-    /// authorizes through the order client, so a store read and an order accept share one middleware login and token.
+    /// The production Real-mode registration offers Trendyol GO's branch client only: the Yemeksepeti branch client stays
+    /// unregistered until Delivery Hero allows availability calls and the owner approves (WAS-333), so Real mode sends
+    /// Yemeksepeti no store request.
     /// </summary>
     [Fact]
-    public async Task RealMode_RegistersTheBranchClient_WhichSharesTheOrderClientsLoginAndToken()
+    public async Task RealMode_RegistersOnlyTrendyolGosBranchClient()
+    {
+        await using var provider = ProviderCookieIsolationTests.ProductionServices(_origin.BaseAddress);
+
+        var store = Assert.Single(provider.GetServices<IPlatformStoreClient>());
+
+        Assert.Equal(ProviderPlatform.TrendyolYemek, store.Platform);
+        Assert.Empty(_origin.Requests);
+    }
+
+    /// <summary>
+    /// The branch client built from the production Real-mode services, as registering it would: it authorizes through the
+    /// order client, so a store read and an order accept share one middleware login and token.
+    /// </summary>
+    [Fact]
+    public async Task TheBranchClient_SharesTheOrderClientsLoginAndToken()
     {
         Answer(get: _ => (200, Entries(Entry("OPEN"))));
         await using var provider = ProviderCookieIsolationTests.ProductionServices(_origin.BaseAddress);
-        var stores = provider.GetServices<IPlatformStoreClient>().ToList();
-        var store = Assert.IsType<YemeksepetiStoreClient>(Assert.Single(stores, s => s.Platform == ProviderPlatform.Yemeksepeti));
-        Assert.Single(stores, s => s.Platform == ProviderPlatform.TrendyolYemek);
+        var store = ActivatorUtilities.CreateInstance<YemeksepetiStoreClient>(provider);
         Assert.True(store.ClosingTakesDetails);
         var orders = provider.GetServices<IFoodPlatformClient>().Single(c => c.Platform == ProviderPlatform.Yemeksepeti);
         Assert.Same(provider.GetRequiredService<YemeksepetiFoodPlatformClient>(), orders);

@@ -24,8 +24,8 @@ public static class WaslaIntegrationsServiceCollectionExtensions
     /// (<see cref="ProviderHttpClientRegistration"/>), one Trendyol GO package rate limiter for the process, the
     /// Trendyol GO store and menu request path with its own limiter per endpoint family, and the Trendyol GO branch and
     /// menu clients (<see cref="IPlatformStoreClient"/>, WAS-270; <see cref="IPlatformMenuClient"/>, WAS-271), which send
-    /// through that path, and the Yemeksepeti branch client (WAS-334), which authorizes like the Yemeksepeti order client
-    /// and sends through its HTTP client.</item>
+    /// through that path. The Yemeksepeti branch client (WAS-334) is not registered: Delivery Hero has not yet allowed
+    /// availability calls (WAS-333), so Real mode offers no Yemeksepeti branch capability and sends it no store request.</item>
     /// </list>
     /// The options bind <c>Platform:TrendyolGo</c> and <c>Platform:Yemeksepeti</c>. <see cref="TimeProvider.System"/> and
     /// the Trendyol GO API router (<see cref="TrendyolGoDeploymentApiRouter"/>) are added only when the host has not
@@ -88,7 +88,9 @@ public static class WaslaIntegrationsServiceCollectionExtensions
             // both use the same credentials path and token cache.
             services.AddSingleton<YemeksepetiFoodPlatformClient>();
             services.AddSingleton<IFoodPlatformClient>(sp => sp.GetRequiredService<YemeksepetiFoodPlatformClient>());
-            services.AddSingleton<IPlatformStoreClient, YemeksepetiStoreClient>();
+            // The Yemeksepeti branch client (YemeksepetiStoreClient, WAS-334) stays unregistered until Delivery Hero allows
+            // availability calls and the owner approves the first real read, close and reopen (WAS-333). Registering it
+            // here as an IPlatformStoreClient singleton is all it takes; until then no Yemeksepeti store request is sent.
 
             // One limiter per process: every Trendyol GO client instance (typed clients are transient) and every
             // tenant share its request budget.

@@ -766,6 +766,9 @@ public sealed class TrendyolGoMealWebhookProcessorTests : IDisposable
 
         public Task<bool> IsActiveOrdersTenantAsync(Guid tenantId, CancellationToken ct) =>
             throw new InvalidOperationException("The webhook processor reads only the product assignment.");
+
+        public Task<IReadOnlyList<Guid>> ListActiveOrdersTenantIdsAsync(CancellationToken ct) =>
+            throw new InvalidOperationException("The webhook processor reads only the product assignment.");
     }
 
     /// <summary>Runs an action once, when the first read of the webhook events has been read to its end.</summary>

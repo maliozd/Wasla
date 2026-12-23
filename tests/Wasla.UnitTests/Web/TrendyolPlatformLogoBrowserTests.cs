@@ -48,11 +48,6 @@ public sealed class TrendyolPlatformLogoBrowserTests
     {
         var ct = TestContext.Current.CancellationToken;
         await using var host = await TenantVisualWebHost.StartAsync(
-            configuration: new Dictionary<string, string?>
-            {
-                ["Wasla:PlatformManagement:Enabled"] = "true",
-                ["Wasla:PlatformManagement:TenantIds:0"] = TenantVisualWebHost.TenantId.ToString()
-            },
             configureServices: services =>
             {
                 services.RemoveAll<IPlatformStoreClient>();

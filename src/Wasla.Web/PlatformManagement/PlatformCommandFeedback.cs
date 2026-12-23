@@ -35,7 +35,7 @@ public sealed record PlatformCommandMessage(PlatformCommandTone Tone, string Res
 public static class PlatformCommandFeedback
 {
     /// <summary>
-    /// The HTTP status an answer gets. Outside the gate, another tenant's connection and an unknown connection all get
+    /// The HTTP status an answer gets. A tenant not on Orders, another tenant's connection and an unknown connection all get
     /// 404, as a page that does not exist; an invalid request 400; every other answer is shown on the screen.
     /// </summary>
     public static int StatusCodeFor(PlatformCommandAnswer answer) => answer switch

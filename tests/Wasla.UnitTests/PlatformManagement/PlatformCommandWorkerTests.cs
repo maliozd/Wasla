@@ -102,7 +102,7 @@ public sealed class PlatformCommandWorkerTests : IAsyncDisposable
             _ => PlatformCallResult<PlatformMenu>.Success(_menu.Current(connection))
         });
 
-        await using var process = WorkerProcess.Create(_databases, Gate(enabled: true, [Tenant], [Tenant]), _clock, [_store, yemeksepetiStore], [_menu]);
+        await using var process = WorkerProcess.Create(_databases, Gate([Tenant]), _clock, [_store, yemeksepetiStore], [_menu]);
         for (var second = 0; second <= 7 * 60; second += 5)
         {
             _clock.UtcNow = Start.AddSeconds(second);
@@ -389,10 +389,10 @@ public sealed class PlatformCommandWorkerTests : IAsyncDisposable
     [Fact]
     public async Task OneTenantsFailure_DoesNotStopTheOtherTenants()
     {
-        // The other tenant is inside the gate and on Orders, but its database cannot be read.
+        // The other tenant is on Orders, but its database cannot be read.
         var command = SeedUnknown(Start.AddSeconds(-15));
         _menu.AddProduct("STORE-1", "P-1", PlatformSaleStatus.Passive);
-        await using var process = NewProcess(listed: [OtherTenant, Tenant], orders: [OtherTenant, Tenant]);
+        await using var process = NewProcess(orders: [OtherTenant, Tenant]);
 
         await process.RunRoundAsync(Ct);
 
@@ -430,7 +430,7 @@ public sealed class PlatformCommandWorkerTests : IAsyncDisposable
     {
         var command = SeedUnknown(Start.AddSeconds(-15));
         var held = new HeldMenuClient();
-        var process = WorkerProcess.Create(_databases, Gate(enabled: true, [Tenant], [Tenant]), _clock, [_store], [held]);
+        var process = WorkerProcess.Create(_databases, Gate([Tenant]), _clock, [_store], [held]);
 
         await process.Worker.StartAsync(Ct);
         await held.Entered.Task.WaitAsync(Deadline, Ct);
@@ -474,38 +474,39 @@ public sealed class PlatformCommandWorkerTests : IAsyncDisposable
         Assert.Equal((2, (DateTime?)null), (read.VerificationAttempts, read.LockedUntil));
     }
 
+    /// <summary>
+    /// No setting or list turns the worker off: with no Orders tenant it keeps running empty rounds, so a tenant that
+    /// joins Orders later is visited without a restart.
+    /// </summary>
     [Fact]
-    public async Task TheWorker_ExitsAtOnce_WhileNoTenantIsInsideTheGate()
+    public async Task TheWorker_KeepsRunning_WhileNoTenantIsOnOrders()
     {
         SeedUnknown(Start.AddSeconds(-15));
-        await using var process = NewProcess(enabled: false);
+        await using var process = NewProcess(orders: []);
 
         await process.Worker.StartAsync(Ct);
-        await process.Worker.ExecuteTask!.WaitAsync(Deadline, Ct);
+        await WaitForAsync(() => process.Logs.Containing("Platform command worker started").Count == 1);
+        Assert.False(process.Worker.ExecuteTask!.IsCompleted);
         await process.Worker.StopAsync(Ct);
 
-        Assert.Single(process.Logs.Containing("Platform command worker idle"));
+        Assert.Single(process.Logs.Containing("Platform command worker stopped"));
         Assert.Empty(_databases.Opened);
         Assert.Equal(0, _menu.Reads + _store.Reads);
     }
 
-    // ---- Acceptance 7: a tenant outside the gate or not assigned to Orders is skipped ---------------------------------
+    // ---- Acceptance 7: a tenant not assigned to Orders is skipped ----------------------------------------------------
 
     [Theory]
-    [InlineData("gate off")]
-    [InlineData("not listed")]
     [InlineData("not on Orders")]
-    public async Task ATenantOutsideTheGateOrNotAssignedToOrders_IsSkipped(string reason)
+    [InlineData("left Orders after the list was read")]
+    public async Task ATenantNotAssignedToOrders_IsSkipped(string reason)
     {
         var command = SeedUnknown(Start.AddSeconds(-15));
         _databases.Seed(Tenant, db => db.PlatformCommands.Add(
             WorkerSeed.Command(_connectionId, PlatformTargetKind.Product, "P-2", PlatformTargetStatus.Passive, PlatformCommandStatus.Sending, Start.AddMinutes(-3))));
-        await using var process = reason switch
-        {
-            "gate off" => NewProcess(enabled: false),
-            "not listed" => NewProcess(listed: [OtherTenant], orders: [Tenant, OtherTenant]),
-            _ => NewProcess(orders: [])
-        };
+        await using var process = reason == "not on Orders"
+            ? NewProcess(orders: [])
+            : NewProcess(orders: [], listed: [Tenant]);
 
         await process.RunRoundAsync(Ct);
 
@@ -557,7 +558,7 @@ public sealed class PlatformCommandWorkerTests : IAsyncDisposable
         WorkerSeed.TrapWrites(yemeksepetiStore);
         _databases.Seed(Tenant, db => db.PlatformConnections.AddRange(
             Connection(FoodPlatform.Yemeksepeti, "VENDOR-1", supplierId: null, isActive: false)));
-        await using var process = WorkerProcess.Create(_databases, Gate(enabled: true, [Tenant], [Tenant]), _clock, [_store, yemeksepetiStore], [_menu]);
+        await using var process = WorkerProcess.Create(_databases, Gate([Tenant]), _clock, [_store, yemeksepetiStore], [_menu]);
 
         await process.RunRoundAsync(Ct);
 
@@ -640,7 +641,7 @@ public sealed class PlatformCommandWorkerTests : IAsyncDisposable
         // Meanwhile an operator closes the branch, and the platform confirms it.
         _clock.Advance(TimeSpan.FromSeconds(2));
         var verifiedAt = _clock.UtcNow;
-        var closed = await NewService(_databases, Gate(enabled: true, [Tenant], [Tenant]), _clock, [_store], [_menu])
+        var closed = await NewService(_databases, Gate([Tenant]), _clock, [_store], [_menu])
             .SetBranchStatusAsync(new(Tenant, _connectionId, WorkerSeed.User, PlatformTargetStatus.Closed, "press-1"), Ct);
         Assert.Equal(PlatformCommandStatus.Verified, closed.Command!.Status);
 
@@ -766,7 +767,7 @@ public sealed class PlatformCommandWorkerTests : IAsyncDisposable
     }
 
     [Fact]
-    public async Task TheWorkersRegistration_ResolvesInTheRealInfrastructureComposition_AndIdlesWhileTheGateIsOff()
+    public void TheWorkersRegistration_ResolvesInTheRealInfrastructureComposition()
     {
         var builder = Microsoft.Extensions.Hosting.Host.CreateApplicationBuilder(new HostApplicationBuilderSettings
         {
@@ -785,23 +786,26 @@ public sealed class PlatformCommandWorkerTests : IAsyncDisposable
         builder.Services.AddPlatformCommandWorker();
         using var host = builder.Build();
 
-        var worker = Assert.Single(host.Services.GetServices<IHostedService>().OfType<PlatformCommandWorker>());
-        await using (var scope = host.Services.CreateAsyncScope())
-        {
-            Assert.NotNull(scope.ServiceProvider.GetRequiredService<PlatformCommandRound>());
-            Assert.IsType<PlatformTargetObservationRecorder>(scope.ServiceProvider.GetRequiredService<IPlatformTargetObservationRecorder>());
-        }
-
-        // Wasla:PlatformManagement is off by default: the worker ends at once, before any round.
-        await worker.StartAsync(Ct);
-        await worker.ExecuteTask!.WaitAsync(Deadline, Ct);
-        await worker.StopAsync(Ct);
+        Assert.Single(host.Services.GetServices<IHostedService>().OfType<PlatformCommandWorker>());
+        using var scope = host.Services.CreateScope();
+        Assert.NotNull(scope.ServiceProvider.GetRequiredService<PlatformCommandRound>());
+        Assert.IsType<PlatformTargetObservationRecorder>(scope.ServiceProvider.GetRequiredService<IPlatformTargetObservationRecorder>());
+        // Its tenant list and check: every active Orders tenant, from CentralDb, with no setting in front of it.
+        Assert.IsType<PlatformManagementGate>(scope.ServiceProvider.GetRequiredService<IPlatformManagementGate>());
     }
 
     // ---- Helpers ------------------------------------------------------------------------------------------------------
 
-    private WorkerProcess NewProcess(bool enabled = true, Guid[]? listed = null, Guid[]? orders = null) =>
-        WorkerProcess.Create(_databases, Gate(enabled, listed ?? [Tenant], orders ?? [Tenant]), _clock, [_store], [_menu]);
+    private WorkerProcess NewProcess(Guid[]? orders = null, Guid[]? listed = null) =>
+        WorkerProcess.Create(_databases, Gate(orders ?? [Tenant], listed), _clock, [_store], [_menu]);
+
+    private static async Task WaitForAsync(Func<bool> condition)
+    {
+        using var deadline = CancellationTokenSource.CreateLinkedTokenSource(Ct);
+        deadline.CancelAfter(Deadline);
+        while (!condition())
+            await Task.Delay(TimeSpan.FromMilliseconds(10), deadline.Token);
+    }
 
     private async Task RoundAtAsync(TimeSpan sinceStart)
     {

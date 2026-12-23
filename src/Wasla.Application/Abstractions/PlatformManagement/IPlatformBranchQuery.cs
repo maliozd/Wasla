@@ -10,7 +10,7 @@ namespace Wasla.Application.Abstractions.PlatformManagement;
 /// <see cref="IPlatformTargetObservationRecorder"/>.
 /// </summary>
 /// <remarks>
-/// Every call checks the rollout gate and the tenant's Orders assignment first (<see cref="IPlatformManagementGate"/>),
+/// Every call checks the tenant's Orders assignment first (<see cref="IPlatformManagementGate"/>),
 /// then the connection (this tenant's, active) and the platform's capability, before any provider call. Another tenant's
 /// connection id gets the answer of an unknown one. No store or supplier id is taken from the caller: the read uses the
 /// tenant's own connection.
@@ -34,7 +34,7 @@ public interface IPlatformBranchQuery
     Task<PlatformBranchReadResult> ReadStoredAsync(Guid tenantId, Guid connectionId, CancellationToken ct);
 }
 
-/// <summary>The tenant's connections, or <see cref="Available"/> false when the tenant is outside the gate or not on Orders.</summary>
+/// <summary>The tenant's connections, or <see cref="Available"/> false when the tenant is not an active Orders tenant.</summary>
 public sealed record PlatformManagedConnectionList(bool Available, IReadOnlyList<PlatformManagedConnection> Connections)
 {
     public static PlatformManagedConnectionList NotAvailable { get; } = new(false, []);
@@ -53,7 +53,7 @@ public sealed record PlatformManagedConnection(
 /// <summary>What became of a branch read.</summary>
 public enum PlatformBranchReadAnswer
 {
-    /// <summary>Outside the rollout gate or not an active Wasla Orders tenant. The default value; Web answers 404.</summary>
+    /// <summary>Not an active Wasla Orders tenant. The default value; Web answers 404.</summary>
     NotAvailable = 0,
 
     /// <summary>No such connection for this tenant; another tenant's connection id gets this same answer.</summary>
