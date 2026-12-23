@@ -3466,7 +3466,7 @@ test("a page knows no ids before its first snapshot, so it cannot hand over an e
 
 /** The snapshot as a Manager or Owner receives it: the orders plus the automation section. */
 function withAutomation(body, autoApprove, autoReceipt) {
-  body.automation = { orderSync: "Active", autoApprove: autoApprove, autoReceipt: autoReceipt };
+  body.automation = { autoApprove: autoApprove, autoReceipt: autoReceipt };
   return body;
 }
 

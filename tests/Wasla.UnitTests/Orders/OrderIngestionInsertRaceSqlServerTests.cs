@@ -279,7 +279,6 @@ public sealed class OrderIngestionInsertRaceSqlServerTests : IClassFixture<SqlSe
             db.TenantOperationalSettings.Add(new TenantOperationalSettings
             {
                 Id = SettingsId,
-                OrderSyncEnabled = true,
                 AutoApproveNewOrders = false,
                 AutoPrintReceiptOnAutoApprove = false,
                 ReceiptPrintCopyCount = 1,

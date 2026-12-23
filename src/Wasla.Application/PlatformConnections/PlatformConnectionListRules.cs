@@ -74,11 +74,9 @@ public static class PlatformConnectionListRules
         int consecutiveFailures,
         DateTime? circuitOpenUntilUtc,
         DateTime nowUtc) =>
-        // The tenant's Order Sync setting is its own screen; the list speaks for the connection, so it passes "on". With no
-        // stale threshold a connection is never Stale here.
+        // With no stale threshold a connection is never Stale here.
         ProviderConnectionHealthRules.Classify(
                 isActive,
-                tenantOrderSyncEnabled: true,
                 lastSuccessfulSyncUtc,
                 consecutiveFailures,
                 circuitOpenUntilUtc,

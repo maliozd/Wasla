@@ -24,10 +24,11 @@ namespace Wasla.UnitTests.Orders;
 
 /// <summary>
 /// WAS-12: the Live Screen's connection indicator comes from the tenant's platform connection records, never from an
-/// open page or a working poll. No connection: NotConnected. Order Sync off or every connection deactivated:
-/// SyncDisabled. Live only when every active connection completed a sync within the threshold derived from its own
-/// schedule and did not fail its last attempt. Otherwise Issue, also when one platform is healthy and another is not,
-/// and when a connection has no failure on record but no successful sync either. Each tenant reads only its own records.
+/// open page or a working poll. No connection: NotConnected. Live only when every connection is active, completed a
+/// sync within the threshold derived from its own schedule and did not fail its last attempt. Otherwise Issue, also when
+/// one platform is healthy and another is not, when a connection has no failure on record but no successful sync
+/// either, and when a connection is inactive: no restaurant switch stops order intake (WAS-343), so an inactive
+/// connection is a problem, not "off". Each tenant reads only its own records.
 /// </summary>
 public sealed class LiveScreenSyncStatusTests : IDisposable
 {
@@ -65,39 +66,23 @@ public sealed class LiveScreenSyncStatusTests : IDisposable
     }
 
     [Fact]
-    public void NoConnection_IsNotConnected_WhateverTheOrderSyncSetting()
+    public void NoConnection_IsNotConnected()
     {
-        foreach (var syncOn in new[] { true, false })
-        {
-            var status = LiveScreenSyncRules.Evaluate([], syncOn, Now);
-            Assert.Equal(LiveScreenSyncState.NotConnected, status.State);
-            Assert.Null(status.LastSuccessfulSyncUtc);
-            Assert.Empty(status.Platforms);
-        }
+        var status = LiveScreenSyncRules.Evaluate([], Now);
+
+        Assert.Equal(LiveScreenSyncState.NotConnected, status.State);
+        Assert.Null(status.LastSuccessfulSyncUtc);
+        Assert.Empty(status.Platforms);
     }
 
     [Fact]
-    public void ADeactivatedConnection_IsSyncDisabled_NotLive()
+    public void AnInactiveConnection_IsAnIssue_NeverLiveOrOff()
     {
         var status = Evaluate(Connection(FoodPlatform.TrendyolYemek, lastSuccess: Now.AddSeconds(-10), isActive: false));
 
-        Assert.Equal(LiveScreenSyncState.SyncDisabled, status.State);
-        Assert.Equal([new LiveScreenPlatformSync(FoodPlatform.TrendyolYemek, LiveScreenSyncState.SyncDisabled)], status.Platforms);
+        Assert.Equal(LiveScreenSyncState.Issue, status.State);
+        Assert.Equal([new LiveScreenPlatformSync(FoodPlatform.TrendyolYemek, LiveScreenSyncState.Issue)], status.Platforms);
         Assert.Null(status.LastSuccessfulSyncUtc);
-    }
-
-    [Fact]
-    public void OrderSyncOff_IsSyncDisabled_EvenWhenTheConnectionsSyncedRecently()
-    {
-        var status = LiveScreenSyncRules.Evaluate(
-            [Connection(FoodPlatform.Yemeksepeti, lastSuccess: Now.AddSeconds(-20))],
-            orderSyncEnabled: false,
-            Now);
-
-        Assert.Equal(LiveScreenSyncState.SyncDisabled, status.State);
-        Assert.All(status.Platforms, platform => Assert.Equal(LiveScreenSyncState.SyncDisabled, platform.State));
-        // Still the last time orders were synchronized.
-        Assert.Equal(Now.AddSeconds(-20), status.LastSuccessfulSyncUtc);
     }
 
     [Fact]
@@ -159,18 +144,21 @@ public sealed class LiveScreenSyncStatusTests : IDisposable
     }
 
     [Fact]
-    public void ADeactivatedConnection_NeitherHidesNorSpoilsTheActiveOnes()
+    public void AnInactiveConnection_IsNamedAsTheIssue_WhileTheActiveOnesStayLive()
     {
-        var live = Evaluate(
+        var status = Evaluate(
             Connection(FoodPlatform.Yemeksepeti, lastSuccess: Now.AddSeconds(-20)),
             Connection(FoodPlatform.TrendyolYemek, lastSuccess: null, isActive: false));
-        Assert.Equal(LiveScreenSyncState.Live, live.State);
-        Assert.Equal(Now.AddSeconds(-20), live.LastSuccessfulSyncUtc);
 
-        var issue = Evaluate(
-            Connection(FoodPlatform.Yemeksepeti, lastSuccess: Now.AddSeconds(-20), failures: 2),
-            Connection(FoodPlatform.TrendyolYemek, lastSuccess: Now.AddSeconds(-20), isActive: false));
-        Assert.Equal(LiveScreenSyncState.Issue, issue.State);
+        Assert.Equal(LiveScreenSyncState.Issue, status.State);
+        Assert.Equal(
+            [
+                new LiveScreenPlatformSync(FoodPlatform.Yemeksepeti, LiveScreenSyncState.Live),
+                new LiveScreenPlatformSync(FoodPlatform.TrendyolYemek, LiveScreenSyncState.Issue)
+            ],
+            status.Platforms);
+        // The last successful sync is that of the active connections.
+        Assert.Equal(Now.AddSeconds(-20), status.LastSuccessfulSyncUtc);
     }
 
     [Fact]
@@ -215,23 +203,8 @@ public sealed class LiveScreenSyncStatusTests : IDisposable
         await UpdateConnectionAsync(_tenant, id, c => { c.ConsecutiveFailures = 1; c.LastSyncAttempt = Now.AddSeconds(-2); });
         Assert.Equal(LiveScreenSyncState.Issue, (await LiveDataAsync(UserRole.Kitchen)).Sync!.State);
 
-        await UpdateConnectionAsync(_tenant, id, c => c.IsActive = false);
-        Assert.Equal(LiveScreenSyncState.SyncDisabled, (await LiveDataAsync(UserRole.Kitchen)).Sync!.State);
-    }
-
-    [Fact]
-    public async Task OrderSyncSwitchedOff_IsSyncDisabled()
-    {
-        await _tenants.SeedSettingsAsync(_tenant, TenantOperationalMode.Live);
-        await SeedConnectionAsync(_tenant, FoodPlatform.Yemeksepeti, lastSuccess: Now.AddSeconds(-10));
-        await using (var db = await _tenants.CreateAsync(_tenant, Ct))
-        {
-            var settings = await db.TenantOperationalSettings.SingleAsync(Ct);
-            settings.OrderSyncEnabled = false;
-            await db.SaveChangesAsync(Ct);
-        }
-
-        Assert.Equal(LiveScreenSyncState.SyncDisabled, (await LiveDataAsync(UserRole.Kitchen)).Sync!.State);
+        await UpdateConnectionAsync(_tenant, id, c => { c.ConsecutiveFailures = 0; c.LastSuccessfulSync = Now.AddSeconds(-5); c.IsActive = false; });
+        Assert.Equal(LiveScreenSyncState.Issue, (await LiveDataAsync(UserRole.Kitchen)).Sync!.State);
     }
 
     /// <summary>
@@ -304,11 +277,13 @@ public sealed class LiveScreenSyncStatusTests : IDisposable
         Assert.NotNull(failingConnections.Automation);
         Assert.Contains(failingConnections.Orders, o => o.Id == order);
 
-        // Without the Order Sync setting the state cannot be told, so the connections are not even read.
+        // The connection indicator does not depend on the settings row (WAS-343): it is read even when the automation
+        // status cannot be.
         var connections = new FakePlatformConnections();
         var failingSettings = await LiveDataAsync(UserRole.Kitchen, connections: connections, modes: new FakeTenantModes { FailReads = true });
-        Assert.Null(failingSettings.Sync);
-        Assert.Empty(connections.ReadTenants);
+        Assert.Null(failingSettings.Automation);
+        Assert.NotNull(failingSettings.Sync);
+        Assert.Equal([_tenant], connections.ReadTenants);
         Assert.Contains(failingSettings.Orders, o => o.Id == order);
     }
 
@@ -321,7 +296,6 @@ public sealed class LiveScreenSyncStatusTests : IDisposable
         {
             "Orders.LiveDisplay.LiveStatus",
             "Orders.LiveDisplay.SyncStatus.NotConnected",
-            "Orders.LiveDisplay.SyncStatus.SyncDisabled",
             "Orders.LiveDisplay.SyncStatus.Issue",
             "Orders.LiveDisplay.SyncStatus.IssueWithPlatforms",
             "Orders.LiveDisplay.LastSync"
@@ -331,8 +305,8 @@ public sealed class LiveScreenSyncStatusTests : IDisposable
             var values = Resources(culture);
             foreach (var key in keys)
                 Assert.False(string.IsNullOrWhiteSpace(values.GetValueOrDefault(key)), $"{key} is missing in SharedResource{culture}.resx");
-            // Four states, four different phrases: the meaning never depends on the color.
-            Assert.Equal(4, keys.Take(4).Select(key => values[key]).Distinct(StringComparer.Ordinal).Count());
+            // Three states, three different phrases: the meaning never depends on the color.
+            Assert.Equal(3, keys.Take(3).Select(key => values[key]).Distinct(StringComparer.Ordinal).Count());
             Assert.Contains("{0}", values["Orders.LiveDisplay.SyncStatus.IssueWithPlatforms"], StringComparison.Ordinal);
             Assert.StartsWith(values["Orders.LiveDisplay.SyncStatus.Issue"], values["Orders.LiveDisplay.SyncStatus.IssueWithPlatforms"], StringComparison.Ordinal);
         }
@@ -350,7 +324,6 @@ public sealed class LiveScreenSyncStatusTests : IDisposable
                  {
                      ("syncStatusLive", "Orders.LiveDisplay.LiveStatus"),
                      ("syncStatusNotConnected", "Orders.LiveDisplay.SyncStatus.NotConnected"),
-                     ("syncStatusSyncDisabled", "Orders.LiveDisplay.SyncStatus.SyncDisabled"),
                      ("syncStatusIssue", "Orders.LiveDisplay.SyncStatus.Issue"),
                      ("syncStatusIssueWithPlatforms", "Orders.LiveDisplay.SyncStatus.IssueWithPlatforms")
                  })
@@ -363,7 +336,7 @@ public sealed class LiveScreenSyncStatusTests : IDisposable
     // Helpers --------------------------------------------------------------------------------------------------------
 
     private static LiveScreenSyncStatus Evaluate(params PlatformConnectionResult[] connections) =>
-        LiveScreenSyncRules.Evaluate(connections, orderSyncEnabled: true, Now);
+        LiveScreenSyncRules.Evaluate(connections, Now);
 
     private static PlatformConnectionResult Connection(
         FoodPlatform platform,
@@ -449,7 +422,6 @@ public sealed class LiveScreenSyncStatusTests : IDisposable
             new FixedTenant(tenant),
             new OrderReadService(_tenants, new FixedTime(Now), NullLogger<OrderReadService>.Instance),
             actions: null!,
-            orderSyncSettings: null!,
             orderSettings: null!,
             receiptCreation: null!,
             manualPrint: null!,
@@ -517,8 +489,6 @@ internal sealed class FakePlatformConnections : IPlatformConnectionService
     public Task<CreatePlatformConnectionResult> CreateAsync(Guid tenantId, CreatePlatformConnectionCommand command, CancellationToken ct) => throw new NotSupportedException();
 
     public Task<CreatePlatformConnectionResult> UpdateAsync(Guid tenantId, Guid id, UpdatePlatformConnectionCommand command, CancellationToken ct) => throw new NotSupportedException();
-
-    public Task<bool> SetActiveAsync(Guid tenantId, Guid id, bool isActive, CancellationToken ct) => throw new NotSupportedException();
 
     public Task<bool> RemoveAsync(Guid tenantId, Guid id, CancellationToken ct) => throw new NotSupportedException();
 }

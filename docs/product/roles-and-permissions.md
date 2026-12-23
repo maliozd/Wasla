@@ -70,7 +70,7 @@ These are the primary Web surfaces that apply the policies (not an exhaustive ac
 | Manual print / reprint | `CanManualPrint` | Orders print actions; some Print Bridge job actions |
 | Live receipt print status | `CanManualPrint` | `GET /orders/{id}/print-state`; the hub's `print-status` group ([../architecture/realtime.md](../architecture/realtime.md#the-hub)) |
 | Live Screen invalidation | `CanViewLiveScreen` | The hub's `live-screen` group; the hub itself admits the roles of either stream (`CanReceiveLiveTenantUpdates`) |
-| Order sync / order automation settings | `TenantManagerOrOwner` | Orders sync/order-settings endpoints; `OrderSettingsController`; nav `CanManageOrderSettings` |
+| Order automation settings (order intake has no setting, WAS-343) | `TenantManagerOrOwner` | Orders order-settings endpoints; `OrderSettingsController`; nav `CanManageOrderSettings` |
 | Platform, receipt printer and branch settings pages, and Account settings' Restaurant section (the restaurant logo upload, background style and removal) | `CanManageTenantSettings` | `PlatformConnectionsController`, `ReceiptPrinterSettingsController`, `BranchesController`; on `AccountSettingsController` the Restaurant section and the `logo`, `logo/remove` and `logo/background` actions |
 | The signed-in user's own Account settings: profile, name, password, email language (WAS-300) and the browser's panel language and theme (WAS-301) | `AuthenticatedTenantUser` (every role) | `AccountSettingsController` class-level; nav `CanOpenAccountSettings` |
 | Team / users | `CanManageTenantUsers` | `TenantUsersController` |
@@ -198,7 +198,7 @@ Wasla.Api uses the same policies as Web, registered from the same table, after t
 | `GET /api/orders`, `GET /api/orders/{id}` | `CanViewOrders` | ✓ | ✓ | ✓ | ✓ | ✓ | `OrdersController` |
 | `GET /api/dashboard/summary`, `GET /api/dashboard/today`, `GET /api/dashboard/report` | `CanViewReports` | ✓ | ✓ | | | ✓ | `DashboardController` |
 | `GET /api/branches`, `POST /api/branches` | `CanManageTenantSettings` | ✓ | | | | | `BranchesController` |
-| `GET /api/platform-connections`, `POST /api/platform-connections`, `PATCH /api/platform-connections/{id}/active` | `CanManageTenantSettings` | ✓ | | | | | `PlatformConnectionsController` |
+| `GET /api/platform-connections`, `POST /api/platform-connections` (a new connection is always active; no endpoint stops order intake, WAS-343) | `CanManageTenantSettings` | ✓ | | | | | `PlatformConnectionsController` |
 | `POST /api/auth/validate` | Anonymous: credential check for API clients, issues no session; rate limited per tenant and client network and cooled down per account ([authentication.md](../architecture/authentication.md#credential-rate-limiting)) | | | | | | |
 | `/api/print-bridge/*` | Anonymous to the cookie scheme: authenticated by the `X-PrintBridge-Token` device token (`PrintBridgeAuthMiddleware`) | | | | | | Print Bridge device API |
 | `GET /`, `/health/live`, `/health/ready` | Anonymous: service banner and probes | | | | | | |

@@ -149,16 +149,8 @@ public sealed class OrderSyncService : IOrderSyncService
         if (!await ServesTenantAsync(tenantId, ct).ConfigureAwait(false))
             return NotServed(tenantId, "sync");
 
+        // No tenant setting stops order intake (WAS-343): every Orders tenant's active connections are synchronized.
         await using var db = await _tenantDbFactory.CreateAsync(tenantId, ct).ConfigureAwait(false);
-
-        if (!await IsOrderSyncEnabledAsync(db, ct).ConfigureAwait(false))
-        {
-            _logger.LogDebug(
-                "Order sync skipped — tenant sync is disabled. TenantId={TenantId}",
-                tenantId);
-
-            return new OrderSyncTenantResult(tenantId, 0, 0, 0, 0, 0, 0, 0) { WasSyncDisabled = true };
-        }
 
         // Same clock as LastSyncAttempt and the fetch windows, so "behind" (checkpoint older than the last attempt) is exact.
         var now = _time.GetUtcNow().UtcDateTime;
@@ -266,9 +258,6 @@ public sealed class OrderSyncService : IOrderSyncService
 
         await using var db = await _tenantDbFactory.CreateAsync(tenantId, ct).ConfigureAwait(false);
 
-        if (!await IsOrderSyncEnabledAsync(db, ct).ConfigureAwait(false))
-            return new OrderSyncTenantResult(tenantId, 0, 0, 0, 0, 0, 0, 0) { WasSyncDisabled = true };
-
         var now = _time.GetUtcNow().UtcDateTime;
         var connections = await db.PlatformConnections
             .Where(c => c.IsActive && c.ConsecutiveFailures == 0)
@@ -365,7 +354,9 @@ public sealed class OrderSyncService : IOrderSyncService
 
     /// <summary>
     /// Applies a status-only observation for one connection of the tenant (see
-    /// <see cref="OrderIngestion.ApplyStatusObservationAsync"/>): never creates an order or changes its contents.
+    /// <see cref="OrderIngestion.ApplyStatusObservationAsync"/>): never creates an order or changes its contents. An
+    /// inactive connection is accepted (WAS-343): it brings no new orders, but a provider's cancellation or pickup of an
+    /// order Wasla already has from it is still applied.
     /// </summary>
     internal async Task<OrderUpsertResult> ApplyStatusObservationAsync(
         Guid tenantId,
@@ -377,9 +368,8 @@ public sealed class OrderSyncService : IOrderSyncService
         await using var db = await _tenantDbFactory.CreateAsync(tenantId, ct).ConfigureAwait(false);
         var connection = await db.PlatformConnections.AsNoTracking()
             .SingleOrDefaultAsync(c => c.Id == connectionId, ct)
-            .ConfigureAwait(false);
-        if (connection is not { IsActive: true })
-            throw new InvalidOperationException("The platform connection is missing or inactive.");
+            .ConfigureAwait(false)
+            ?? throw new InvalidOperationException("The platform connection is missing.");
 
         return await _ingestion.ApplyStatusObservationAsync(tenantId, db, connection, observation, milestonesObservedLive, ct)
             .ConfigureAwait(false);
@@ -430,13 +420,6 @@ public sealed class OrderSyncService : IOrderSyncService
             .Select(o => (Guid?)o.Id)
             .SingleOrDefaultAsync(ct)
             .ConfigureAwait(false);
-    }
-
-    /// <summary>Whether the tenant's Order Sync setting allows fetching orders; the same gate the polling pass uses.</summary>
-    internal async Task<bool> IsOrderSyncEnabledAsync(Guid tenantId, CancellationToken ct)
-    {
-        await using var db = await _tenantDbFactory.CreateAsync(tenantId, ct).ConfigureAwait(false);
-        return await IsOrderSyncEnabledAsync(db, ct).ConfigureAwait(false);
     }
 
     private IFoodPlatformClient? ClientFor(PlatformConnection connection) =>
@@ -504,17 +487,6 @@ public sealed class OrderSyncService : IOrderSyncService
 
     private static readonly Guid TenantOperationalSettingsSingletonId =
         Guid.Parse("00000000-0000-0000-0000-000000000001");
-
-    private static async Task<bool> IsOrderSyncEnabledAsync(TenantDbContext db, CancellationToken ct)
-    {
-        // When no settings row exists (e.g. older tenant DB), preserve existing behavior: sync enabled.
-        var row = await db.TenantOperationalSettings
-            .AsNoTracking()
-            .FirstOrDefaultAsync(x => x.Id == TenantOperationalSettingsSingletonId, ct)
-            .ConfigureAwait(false);
-
-        return row?.OrderSyncEnabled ?? true;
-    }
 
     private async Task<IDisposable?> BeginMockGenerationScopeAsync(
         Guid tenantId,

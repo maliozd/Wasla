@@ -1003,7 +1003,6 @@
   <data name="PlatformConnections.NoteRole" xml:space="preserve"><value>Bu restorana bağlı sipariş platformlarını yönetin.</value></data>
   <data name="Orders.LiveDisplay.LiveStatus" xml:space="preserve"><value>Canlı</value></data>
   <data name="Orders.LiveDisplay.SyncStatus.NotConnected" xml:space="preserve"><value>Platform bağlı değil</value></data>
-  <data name="Orders.LiveDisplay.SyncStatus.SyncDisabled" xml:space="preserve"><value>Senkronizasyon kapalı</value></data>
   <data name="Orders.LiveDisplay.SyncStatus.Issue" xml:space="preserve"><value>Bağlantı sorunu</value></data>
   <data name="Orders.LiveDisplay.SyncStatus.IssueWithPlatforms" xml:space="preserve"><value>Bağlantı sorunu: {0}</value></data>
   <data name="Orders.LiveDisplay.LastSync" xml:space="preserve"><value>Son başarılı senkronizasyon</value></data>
@@ -1282,9 +1281,9 @@
   <data name="Help.PlatformManage.Check" xml:space="preserve"><value>Rozetin altındaki saat, "{0}" durumunda son denemenin, "{1}" ve "{2}" durumlarında son başarılı eşitlemenin saatidir. Bağlantının çalıştığını, sayfayı yenilediğinizde bu saatin ilerlemesinden anlarsınız.</value></data>
   <data name="Help.PlatformManage.Ready" xml:space="preserve"><value>{0}: bağlantı açık ve son eşitleme başarılı.</value></data>
   <data name="Help.PlatformManage.Error" xml:space="preserve"><value>{0}: son denemeler başarısız oldu. "{1}" düğmesine basıp mağaza ve API bilgilerinizi kontrol edin.</value></data>
-  <data name="Help.PlatformManage.Paused" xml:space="preserve"><value>{0}: sipariş alma kapalı; Wasla bu platformdan sipariş çekmez.</value></data>
+  <data name="Help.PlatformManage.Paused" xml:space="preserve"><value>{0}: bağlantı durduruldu; Wasla bu platformdan yeni sipariş almıyor.</value></data>
   <data name="Help.PlatformManage.AwaitingFirstSync" xml:space="preserve"><value>{0}: bağlantı kaydedildi, ilk eşitleme henüz yapılmadı. Bu durumda saat görünmez.</value></data>
-  <data name="Help.PlatformManage.Edit" xml:space="preserve"><value>Düzenleme ekranını "{0}" düğmesiyle açın. Oradaki "{1}" anahtarı sipariş almayı açar veya kapatır; mağaza ve API bilgilerini de aynı ekrandan güncellersiniz.</value></data>
+  <data name="Help.PlatformManage.Edit" xml:space="preserve"><value>Düzenleme ekranını "{0}" düğmesiyle açın; mağaza ve API bilgilerini oradan güncellersiniz. Bağlı bir platformun siparişleri her zaman Wasla'ya gelir. Sipariş almak istemiyorsanız mağazanızı platformda kapatın.</value></data>
   <data name="Help.PlatformManage.Remove" xml:space="preserve"><value>Aynı ekrandaki "{0}" düğmesi, onayınızdan sonra bağlantıyı ve kayıtlı bilgilerini siler. Daha önce alınan siparişler Wasla'da kalır.</value></data>
   <data name="Help.PrintBridge.Title" xml:space="preserve"><value>Print Bridge'i kurma ve bağlama</value></data>
   <data name="Help.PrintBridge.Intro" xml:space="preserve"><value>Wasla Print Bridge, fişleri yazıcınıza gönderen Windows uygulamasıdır. Kurulumu yazıcının bağlı olduğu bilgisayarda yapın.</value></data>
@@ -1471,7 +1470,6 @@
   <data name="Admin.Ops.Product.MovingToPos" xml:space="preserve"><value>POS'a geçiyor</value></data>
   <data name="Admin.Ops.Product.MovingToOrders" xml:space="preserve"><value>Orders'a dönüyor</value></data>
   <data name="Admin.Ops.Mode.Setup" xml:space="preserve"><value>Kurulum</value></data>
-  <data name="Admin.Ops.Automation.OrderSync" xml:space="preserve"><value>Sipariş senkronizasyonu</value></data>
   <data name="Admin.Ops.Automation.AutoApprove" xml:space="preserve"><value>Otomatik onay</value></data>
   <data name="Admin.Ops.Automation.AutoReceipt" xml:space="preserve"><value>Otomatik fiş</value></data>
   <data name="Admin.Ops.Automation.Active" xml:space="preserve"><value>Etkin</value></data>
@@ -1524,7 +1522,6 @@
   <data name="Admin.Ops.Providers.Note" xml:space="preserve"><value>Kimlik bilgileri ve hata metinleri gösterilmez. Bağlantıları restoran sahibi kendi panelinden yönetir.</value></data>
   <data name="Admin.Ops.Connection.Healthy" xml:space="preserve"><value>Sağlıklı</value></data>
   <data name="Admin.Ops.Connection.Disabled" xml:space="preserve"><value>Devre dışı</value></data>
-  <data name="Admin.Ops.Connection.SyncOff" xml:space="preserve"><value>Senkronizasyon kapalı</value></data>
   <data name="Admin.Ops.Connection.CircuitOpen" xml:space="preserve"><value>Tekrarlanan hatalar nedeniyle duraklatıldı</value></data>
   <data name="Admin.Ops.Connection.Failing" xml:space="preserve"><value>Hata veriyor</value></data>
   <data name="Admin.Ops.Connection.NeverSynced" xml:space="preserve"><value>Henüz senkronize edilmedi</value></data>
@@ -1561,7 +1558,6 @@
   <data name="Admin.Ops.Guidance.NoActiveOwner" xml:space="preserve"><value>Restoranın aktif sahibi yok. Ayarları, bağlantıları ve cihazları yalnızca sahip yönetebilir; gerekirse CLI ile (seed-tenant-admin) bir sahip ekleyin.</value></data>
   <data name="Admin.Ops.Guidance.NoPlatformConnections" xml:space="preserve"><value>Bağlı teslimat platformu yok, bu nedenle sipariş gelemez. Sahip, Platform bağlantıları bölümünden bağlantı ekler.</value></data>
   <data name="Admin.Ops.Guidance.AllConnectionsDisabled" xml:space="preserve"><value>Tüm platform bağlantıları devre dışı, bu nedenle sipariş alınmıyor. Bunun bilinçli olup olmadığını sahiple teyit edin.</value></data>
-  <data name="Admin.Ops.Guidance.OrderSyncDisabled" xml:space="preserve"><value>Restoran ayarlarında sipariş senkronizasyonu kapalı; Worker bu restoranı atlar. Mevcut siparişler görünür kalır.</value></data>
   <data name="Admin.Ops.Guidance.ConnectionCircuitOpen" xml:space="preserve"><value>Bir platform bağlantısı tekrarlanan hatalardan sonra duraklatıldı. Platformun durumunu kontrol edin ve sahipten bağlantı bilgilerini doğrulamasını isteyin.</value></data>
   <data name="Admin.Ops.Guidance.ConnectionFailing" xml:space="preserve"><value>Bir platform bağlantısının son senkronizasyon denemeleri başarısız oldu. Sürerse platform durumunu ve bağlantı bilgilerini kontrol edin.</value></data>
   <data name="Admin.Ops.Guidance.ConnectionStale" xml:space="preserve"><value>Bir platform bağlantısı 10 dakikadan uzun süredir başarılı senkronize olmadı. Worker&apos;ın çalıştığını kontrol edin.</value></data>
@@ -1938,10 +1934,7 @@
   <data name="PlatformConnections.Time.LastAttempt" xml:space="preserve"><value>Son deneme</value></data>
   <data name="PlatformConnections.FixDetails" xml:space="preserve"><value>Bilgileri düzelt</value></data>
   <data name="PlatformConnections.EditTitle" xml:space="preserve"><value>{0} bağlantısı</value></data>
-  <data name="PlatformConnections.EditIntro" xml:space="preserve"><value>Hesap bilgilerini ve sipariş almayı buradan yönetin. Aynı platforma ikinci mağaza eklenmez; mağaza değişikliği bu bağlantı üzerinden yapılır.</value></data>
-  <data name="PlatformConnections.OrderIntakeGroup" xml:space="preserve"><value>Sipariş alma</value></data>
-  <data name="PlatformConnections.OrderIntakeTitle" xml:space="preserve"><value>Bu platformdan sipariş al</value></data>
-  <data name="PlatformConnections.OrderIntakeDescription" xml:space="preserve"><value>Pasif ettiğinizde Wasla bu platformdan sipariş çekmez. Bağlantı ve kayıtlı bilgiler silinmez.</value></data>
+  <data name="PlatformConnections.EditIntro" xml:space="preserve"><value>Hesap bilgilerini buradan yönetin. Aynı platforma ikinci mağaza eklenmez; mağaza değişikliği bu bağlantı üzerinden yapılır.</value></data>
   <data name="PlatformConnections.AccountGroup" xml:space="preserve"><value>Hesap bilgileri</value></data>
   <data name="PlatformConnections.AccountGroupDescription" xml:space="preserve"><value>Kayıtlı API bilgileri hiçbir zaman gösterilmez. Değiştirmek istemediğiniz alanı boş bırakın.</value></data>
   <data name="PlatformConnections.SaveChanges" xml:space="preserve"><value>Değişiklikleri kaydet</value></data>
@@ -2791,6 +2784,8 @@
   <data name="PlatformManagement.Command.Badge.Failed" xml:space="preserve"><value>Başarısız</value></data>
   <data name="PlatformManagement.Command.Badge.NotSupported" xml:space="preserve"><value>Desteklenmiyor</value></data>
   <data name="Layout.PlatformManagement" xml:space="preserve"><value>Mağaza durumu</value></data>
+  <data name="Settings.OrderIntake.Title" xml:space="preserve"><value>Sipariş alma</value></data>
+  <data name="Settings.OrderIntake.Description" xml:space="preserve"><value>Bağlı platformların siparişleri her zaman Wasla'ya gelir. Sipariş almak istemiyorsanız mağazanızı platformda kapatın.</value></data>
   <data name="PlatformManagement.Title" xml:space="preserve"><value>Mağaza durumu</value></data>
   <data name="PlatformManagement.Description" xml:space="preserve"><value>Platformdaki şubenizi açıp kapatın ve durumunu görün. Wasla her değişikliği platformdan geri okuyarak doğrular; doğrulanmayan bir değişiklik yapılmış gibi gösterilmez.</value></data>
   <data name="PlatformManagement.NoConnections" xml:space="preserve"><value>Henüz bir platform bağlantısı yok. Restoran sahibi platform bağlantısını Platform Bağlantıları sayfasından ekleyebilir.</value></data>
@@ -3119,7 +3114,7 @@
     <value>Ekibe rol vermek: Sahip, Yönetici, Mutfak, Kasiyer, Görüntüleyici</value>
   </data>
   <data name="Marketing.OrderManagementPage.Feature5" xml:space="preserve">
-    <value>Sipariş senkronizasyonunu, otomatik onayı ve otomatik fişi birbirinden bağımsız açıp kapatmak</value>
+    <value>Otomatik onayı ve otomatik fişi birbirinden bağımsız açıp kapatmak</value>
   </data>
   <data name="Marketing.OrderManagementPage.Feature6" xml:space="preserve">
     <value>Arayüzü Türkçe, İngilizce, Arapça ya da Rusça kullanmak</value>
@@ -3515,27 +3510,6 @@
   <data name="Settings.Scope.OnlyYou" xml:space="preserve">
     <value>Yalnızca siz</value>
   </data>
-  <data name="Settings.OrderSynchronization.Hint" xml:space="preserve">
-    <value>Kapalıyken yeni siparişler alınmaz; mevcut siparişler listede kalır.</value>
-  </data>
-  <data name="Settings.OrderSynchronization.OffNotice.Title" xml:space="preserve">
-    <value>Sipariş senkronizasyonu kapalı</value>
-  </data>
-  <data name="Settings.OrderSynchronization.OffNotice.Body" xml:space="preserve">
-    <value>Yeni siparişler platformlardan Wasla'ya gelmiyor. Mevcut siparişler Siparişler ve Canlı Ekran'da görünmeye devam eder. Platformdaki mağazanız açık kalır.</value>
-  </data>
-  <data name="Settings.OrderSynchronization.ConfirmOff.Title" xml:space="preserve">
-    <value>Sipariş senkronizasyonu kapatılsın mı?</value>
-  </data>
-  <data name="Settings.OrderSynchronization.ConfirmOff.Body" xml:space="preserve">
-    <value>Kapattığınızda bağlı platformlardan Wasla'ya yeni sipariş gelmez; sesli uyarı ve otomatik onay da çalışmaz.</value>
-  </data>
-  <data name="Settings.OrderSynchronization.ConfirmOff.Hint" xml:space="preserve">
-    <value>Platformdaki mağazanız açık kalır ve müşteriler sipariş vermeye devam edebilir. Bu siparişleri platformun kendi panelinden takip etmeniz gerekir. Mevcut siparişler Wasla'da görünmeye devam eder.</value>
-  </data>
-  <data name="Settings.OrderSynchronization.ConfirmOff.Confirm" xml:space="preserve">
-    <value>Senkronizasyonu kapat</value>
-  </data>
   <data name="Settings.AutomaticReceipt.Title" xml:space="preserve">
     <value>Otomatik fiş</value>
   </data>
@@ -3893,7 +3867,7 @@
   <data name="PlatformConnections.Yemeksepeti.Subtitle.AwaitingFirstOrder" xml:space="preserve"><value>Yemeksepeti restoranınızı tanımladı. İlk siparişiniz gelince bağlantı tamamlanır.</value></data>
   <data name="PlatformConnections.Yemeksepeti.Subtitle.Connected" xml:space="preserve"><value>Yemeksepeti siparişleri Wasla'ya geliyor.</value></data>
   <data name="PlatformConnections.Yemeksepeti.Subtitle.Problem" xml:space="preserve"><value>Kurulum durdu. Bu platformdan henüz sipariş alınmıyor.</value></data>
-  <data name="PlatformConnections.Yemeksepeti.Subtitle.Paused" xml:space="preserve"><value>Sipariş alımı kapalı; Wasla bu platformdan sipariş almıyor.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Subtitle.Paused" xml:space="preserve"><value>Bağlantı durduruldu; Wasla bu platformdan yeni sipariş almıyor.</value></data>
   <data name="PlatformConnections.Yemeksepeti.Subtitle.Legacy" xml:space="preserve"><value>Bu bağlantı eski yöntemle kuruldu. Wasla ekibi onu yeni kuruluma taşıyacak; sizden bir işlem beklenmiyor.</value></data>
   <data name="PlatformConnections.Yemeksepeti.Sentence.Paused" xml:space="preserve"><value>Wasla bu platformdan sipariş almıyor.</value></data>
   <data name="PlatformConnections.Yemeksepeti.Requested" xml:space="preserve"><value>Talebiniz alındı. Wasla, restoranınızı Yemeksepeti ile eşliyor.</value></data>

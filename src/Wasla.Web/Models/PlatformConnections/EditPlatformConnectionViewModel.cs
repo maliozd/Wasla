@@ -16,9 +16,6 @@ public sealed class EditPlatformConnectionViewModel
     [Display(Name = "PlatformConnections.StoreId")]
     public string StoreId { get; set; } = string.Empty;
 
-    [Display(Name = "Common.Active")]
-    public bool IsActive { get; set; } = true;
-
     // A replacement typed into this form only: stored credentials are never put here, and a failed submission clears
     // it before the form is shown again. Empty keeps the stored value.
     [Display(Name = "PlatformConnections.ApiKey")]

@@ -38,7 +38,6 @@ public sealed class ApiAuthorizationContractTests : IAsyncLifetime
         ["GET api/orders/{id:guid}"] = Expected.Policy(TenantPolicies.CanViewOrders),
         ["GET api/platform-connections"] = Expected.Policy(TenantPolicies.CanManageTenantSettings),
         ["POST api/platform-connections"] = Expected.Policy(TenantPolicies.CanManageTenantSettings),
-        ["PATCH api/platform-connections/{id:guid}/active"] = Expected.Policy(TenantPolicies.CanManageTenantSettings),
         ["GET api/print-bridge/health"] = Expected.Anonymous(PrintBridgeDeviceToken),
         ["GET api/print-bridge/jobs/pending"] = Expected.Anonymous(PrintBridgeDeviceToken),
         ["POST api/print-bridge/jobs/{jobId:guid}/mark-printing"] = Expected.Anonymous(PrintBridgeDeviceToken),

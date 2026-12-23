@@ -402,7 +402,6 @@ internal static class TenantSeed
         {
             Id = TenantOperationalModes.SettingsId,
             OperationalMode = mode,
-            OrderSyncEnabled = true,
             AutoApproveNewOrders = true,
             AutoPrintReceiptOnAutoApprove = true
         });

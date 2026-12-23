@@ -8,7 +8,6 @@ const status = require("../../../src/Wasla.Web/wwwroot/js/orders/orders-platform
 const MESSAGES = {
   syncStatusLive: "[live]",
   syncStatusNotConnected: "[not connected]",
-  syncStatusSyncDisabled: "[sync off]",
   syncStatusIssue: "[issue]",
   syncStatusIssueWithPlatforms: "[issue: {0}]",
   platformYemeksepeti: "[Yemeksepeti]",
@@ -100,10 +99,9 @@ test("Live only when the server says so: the green look with the dot, and its ow
   assert.match(doc.time.textContent, /12:29/, "the time in the restaurant's time zone");
 });
 
-test("not connected and sync off: muted, each with its own words and icon, never Live", () => {
+test("not connected: muted, with its own words and icon, never Live", () => {
   const cases = [
-    [{ state: "NotConnected", lastSuccessfulSyncUtc: null, platforms: [] }, "[not connected]", "not-connected", "bi-plug"],
-    [{ state: "SyncDisabled", lastSuccessfulSyncUtc: null, platforms: [{ platform: "Yemeksepeti", state: "SyncDisabled" }] }, "[sync off]", "sync-disabled", "bi-pause-circle"]
+    [{ state: "NotConnected", lastSuccessfulSyncUtc: null, platforms: [] }, "[not connected]", "not-connected", "bi-plug"]
   ];
   for (const [sync, text, key, icon] of cases) {
     const doc = header();

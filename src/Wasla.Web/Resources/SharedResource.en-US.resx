@@ -684,9 +684,6 @@
   <data name="Orders.LiveDisplay.SyncStatus.NotConnected" xml:space="preserve">
     <value>No platform connected</value>
   </data>
-  <data name="Orders.LiveDisplay.SyncStatus.SyncDisabled" xml:space="preserve">
-    <value>Sync off</value>
-  </data>
   <data name="Orders.LiveDisplay.SyncStatus.Issue" xml:space="preserve">
     <value>Connection issue</value>
   </data>
@@ -947,12 +944,6 @@
   </data>
   <data name="PlatformConnections.Back" xml:space="preserve">
     <value>Back</value>
-  </data>
-  <data name="PlatformConnections.Deactivate" xml:space="preserve">
-    <value>Deactivate</value>
-  </data>
-  <data name="PlatformConnections.Activate" xml:space="preserve">
-    <value>Activate</value>
   </data>
   <data name="PlatformConnections.NoteRole" xml:space="preserve">
     <value>Manage the ordering platforms connected to this restaurant.</value>
@@ -1515,9 +1506,6 @@
   <data name="Orders.OrderSettingsUpdateFailed" xml:space="preserve">
     <value>Could not save order settings.</value>
   </data>
-  <data name="Orders.OrderSync" xml:space="preserve">
-    <value>Order Sync</value>
-  </data>
   <data name="Orders.OrderSyncActive" xml:space="preserve">
     <value>Active</value>
   </data>
@@ -1529,24 +1517,6 @@
   </data>
   <data name="Orders.Passive" xml:space="preserve">
     <value>Passive</value>
-  </data>
-  <data name="Orders.OrderSyncEnabledMessage" xml:space="preserve">
-    <value>Order sync enabled.</value>
-  </data>
-  <data name="Orders.OrderSyncDisabledMessage" xml:space="preserve">
-    <value>Order sync disabled.</value>
-  </data>
-  <data name="Orders.OrderSyncUpdateFailed" xml:space="preserve">
-    <value>Order sync setting could not be updated.</value>
-  </data>
-  <data name="Orders.OrderSyncToggleAriaLabel" xml:space="preserve">
-    <value>Toggle order sync</value>
-  </data>
-  <data name="Orders.AutomationStatus.SyncActive" xml:space="preserve">
-    <value>Sync Active</value>
-  </data>
-  <data name="Orders.AutomationStatus.SyncDisabled" xml:space="preserve">
-    <value>Sync Disabled</value>
   </data>
   <data name="Orders.AutomationStatus.AutoApproveActive" xml:space="preserve">
     <value>Auto Approve Active</value>
@@ -1567,16 +1537,7 @@
     <value>Order settings</value>
   </data>
   <data name="Settings.OrderSettings.Subtitle" xml:space="preserve">
-    <value>Manage order synchronization, automatic approval, and notifications.</value>
-  </data>
-  <data name="Settings.OrderSynchronization.Title" xml:space="preserve">
-    <value>Order synchronization</value>
-  </data>
-  <data name="Settings.OrderSynchronization.Description" xml:space="preserve">
-    <value>Control whether Wasla should receive and sync orders from connected platforms.</value>
-  </data>
-  <data name="Settings.OrderSynchronization.EnableOrderSync" xml:space="preserve">
-    <value>Enable Order Sync</value>
+    <value>Manage automatic approval and notifications.</value>
   </data>
   <data name="Settings.AutoApproval.Title" xml:space="preserve">
     <value>Auto approval</value>
@@ -2082,15 +2043,6 @@
   </data>
   <data name="PlatformConnections.Inactive" xml:space="preserve">
     <value>Inactive</value>
-  </data>
-  <data name="PlatformConnections.Activated" xml:space="preserve">
-    <value>Platform connection activated.</value>
-  </data>
-  <data name="PlatformConnections.Deactivated" xml:space="preserve">
-    <value>Platform connection deactivated.</value>
-  </data>
-  <data name="PlatformConnections.ToggleFailed" xml:space="preserve">
-    <value>Platform connection status could not be changed.</value>
   </data>
   <data name="PlatformConnections.ManagePermissionRequired" xml:space="preserve">
     <value>Owner or Manager role is required to manage platform connections.</value>
@@ -3577,9 +3529,9 @@
   <data name="Help.PlatformManage.Check" xml:space="preserve"><value>The time under the badge is the last attempt for "{0}", and the last successful sync for "{1}" and "{2}". A connection is working when this time moves forward after you reload the page.</value></data>
   <data name="Help.PlatformManage.Ready" xml:space="preserve"><value>{0}: the connection is on and its latest sync succeeded.</value></data>
   <data name="Help.PlatformManage.Error" xml:space="preserve"><value>{0}: the latest attempts failed. Select "{1}" and check your store and API details.</value></data>
-  <data name="Help.PlatformManage.Paused" xml:space="preserve"><value>{0}: order intake is off; Wasla does not fetch orders from this platform.</value></data>
+  <data name="Help.PlatformManage.Paused" xml:space="preserve"><value>{0}: the connection is stopped; Wasla takes no new orders from this platform.</value></data>
   <data name="Help.PlatformManage.AwaitingFirstSync" xml:space="preserve"><value>{0}: the connection is saved and the first sync has not run yet. No time is shown in this state.</value></data>
-  <data name="Help.PlatformManage.Edit" xml:space="preserve"><value>Open a connection's edit page with "{0}". The "{1}" switch there turns order intake on or off, and you update the store and API details on the same page.</value></data>
+  <data name="Help.PlatformManage.Edit" xml:space="preserve"><value>Open a connection's edit page with "{0}" to update the store and API details. A connected platform's orders always reach Wasla. If you don't want to receive orders, close your store on the platform.</value></data>
   <data name="Help.PlatformManage.Remove" xml:space="preserve"><value>"{0}" on the same page deletes the connection and its saved details after you confirm. Orders already received stay in Wasla.</value></data>
   <data name="Help.PrintBridge.Title" xml:space="preserve"><value>Installing and connecting Print Bridge</value></data>
   <data name="Help.PrintBridge.Intro" xml:space="preserve"><value>Wasla Print Bridge is the Windows app that sends receipts to your printer. Install it on the computer the printer is connected to.</value></data>
@@ -3760,7 +3712,6 @@
   <data name="Admin.Ops.Product.MovingToPos" xml:space="preserve"><value>Moving to POS</value></data>
   <data name="Admin.Ops.Product.MovingToOrders" xml:space="preserve"><value>Moving back to Orders</value></data>
   <data name="Admin.Ops.Mode.Setup" xml:space="preserve"><value>Setup</value></data>
-  <data name="Admin.Ops.Automation.OrderSync" xml:space="preserve"><value>Order sync</value></data>
   <data name="Admin.Ops.Automation.AutoApprove" xml:space="preserve"><value>Auto-approve</value></data>
   <data name="Admin.Ops.Automation.AutoReceipt" xml:space="preserve"><value>Automatic receipts</value></data>
   <data name="Admin.Ops.Automation.Active" xml:space="preserve"><value>Active</value></data>
@@ -3813,7 +3764,6 @@
   <data name="Admin.Ops.Providers.Note" xml:space="preserve"><value>Credentials and error text are not shown. The restaurant owner manages connections in their own panel.</value></data>
   <data name="Admin.Ops.Connection.Healthy" xml:space="preserve"><value>Healthy</value></data>
   <data name="Admin.Ops.Connection.Disabled" xml:space="preserve"><value>Disabled</value></data>
-  <data name="Admin.Ops.Connection.SyncOff" xml:space="preserve"><value>Sync off</value></data>
   <data name="Admin.Ops.Connection.CircuitOpen" xml:space="preserve"><value>Paused after repeated failures</value></data>
   <data name="Admin.Ops.Connection.Failing" xml:space="preserve"><value>Failing</value></data>
   <data name="Admin.Ops.Connection.NeverSynced" xml:space="preserve"><value>Not synced yet</value></data>
@@ -3850,7 +3800,6 @@
   <data name="Admin.Ops.Guidance.NoActiveOwner" xml:space="preserve"><value>The restaurant has no active owner. Only an owner can manage settings, connections and devices; add an owner with the CLI (seed-tenant-admin) if needed.</value></data>
   <data name="Admin.Ops.Guidance.NoPlatformConnections" xml:space="preserve"><value>No delivery platform is connected, so no orders can arrive. The owner adds a connection under Platform connections.</value></data>
   <data name="Admin.Ops.Guidance.AllConnectionsDisabled" xml:space="preserve"><value>Every platform connection is disabled, so no orders are fetched. Confirm with the owner whether this is intended.</value></data>
-  <data name="Admin.Ops.Guidance.OrderSyncDisabled" xml:space="preserve"><value>Order sync is turned off in the restaurant&apos;s settings; the Worker skips it. Existing orders stay visible.</value></data>
   <data name="Admin.Ops.Guidance.ConnectionCircuitOpen" xml:space="preserve"><value>A platform connection is paused after repeated failures. Check the platform&apos;s status and ask the owner to verify the connection&apos;s credentials.</value></data>
   <data name="Admin.Ops.Guidance.ConnectionFailing" xml:space="preserve"><value>A platform connection&apos;s last sync attempts failed. If it continues, check the platform&apos;s status and the connection&apos;s credentials.</value></data>
   <data name="Admin.Ops.Guidance.ConnectionStale" xml:space="preserve"><value>A platform connection has not synced successfully for more than 10 minutes. Check that the Worker is running.</value></data>
@@ -4336,10 +4285,7 @@
   <data name="PlatformConnections.Time.LastAttempt" xml:space="preserve"><value>Last attempt</value></data>
   <data name="PlatformConnections.FixDetails" xml:space="preserve"><value>Fix details</value></data>
   <data name="PlatformConnections.EditTitle" xml:space="preserve"><value>{0} connection</value></data>
-  <data name="PlatformConnections.EditIntro" xml:space="preserve"><value>Manage the account details and order intake here. A platform takes no second store; a store change is made through this connection.</value></data>
-  <data name="PlatformConnections.OrderIntakeGroup" xml:space="preserve"><value>Order intake</value></data>
-  <data name="PlatformConnections.OrderIntakeTitle" xml:space="preserve"><value>Take orders from this platform</value></data>
-  <data name="PlatformConnections.OrderIntakeDescription" xml:space="preserve"><value>When it is passive, Wasla fetches no orders from this platform. The connection and its saved details are kept.</value></data>
+  <data name="PlatformConnections.EditIntro" xml:space="preserve"><value>Manage the account details here. A platform takes no second store; a store change is made through this connection.</value></data>
   <data name="PlatformConnections.AccountGroup" xml:space="preserve"><value>Account details</value></data>
   <data name="PlatformConnections.AccountGroupDescription" xml:space="preserve"><value>Saved API details are never shown. Leave blank any field you do not want to change.</value></data>
   <data name="PlatformConnections.SaveChanges" xml:space="preserve"><value>Save changes</value></data>
@@ -5189,6 +5135,8 @@
   <data name="PlatformManagement.Command.Badge.Failed" xml:space="preserve"><value>Failed</value></data>
   <data name="PlatformManagement.Command.Badge.NotSupported" xml:space="preserve"><value>Not supported</value></data>
   <data name="Layout.PlatformManagement" xml:space="preserve"><value>Store status</value></data>
+  <data name="Settings.OrderIntake.Title" xml:space="preserve"><value>Order intake</value></data>
+  <data name="Settings.OrderIntake.Description" xml:space="preserve"><value>Orders from your connected platforms always reach Wasla. If you don't want to receive orders, close your store on the platform.</value></data>
   <data name="PlatformManagement.Title" xml:space="preserve"><value>Store status</value></data>
   <data name="PlatformManagement.Description" xml:space="preserve"><value>Open or close your branch on the platform and see its status. Wasla checks every change by reading the platform back; a change it could not confirm is never shown as done.</value></data>
   <data name="PlatformManagement.NoConnections" xml:space="preserve"><value>There is no platform connection yet. The restaurant owner can add one on the Platform Connections page.</value></data>
@@ -5517,7 +5465,7 @@
     <value>Give the team roles: Owner, Manager, Kitchen, Cashier, Viewer</value>
   </data>
   <data name="Marketing.OrderManagementPage.Feature5" xml:space="preserve">
-    <value>Turn order sync, automatic approval and automatic receipts on and off independently</value>
+    <value>Turn automatic approval and automatic receipts on and off independently</value>
   </data>
   <data name="Marketing.OrderManagementPage.Feature6" xml:space="preserve">
     <value>Use the interface in Turkish, English, Arabic or Russian</value>
@@ -5874,27 +5822,6 @@
   <data name="Settings.Scope.OnlyYou" xml:space="preserve">
     <value>Only you</value>
   </data>
-  <data name="Settings.OrderSynchronization.Hint" xml:space="preserve">
-    <value>While it is off, no new orders come in; existing orders stay in the list.</value>
-  </data>
-  <data name="Settings.OrderSynchronization.OffNotice.Title" xml:space="preserve">
-    <value>Order synchronization is off</value>
-  </data>
-  <data name="Settings.OrderSynchronization.OffNotice.Body" xml:space="preserve">
-    <value>New orders are not coming into Wasla from the platforms. Existing orders stay visible on Orders and the Live Screen. Your store on the platforms stays open.</value>
-  </data>
-  <data name="Settings.OrderSynchronization.ConfirmOff.Title" xml:space="preserve">
-    <value>Turn off order synchronization?</value>
-  </data>
-  <data name="Settings.OrderSynchronization.ConfirmOff.Body" xml:space="preserve">
-    <value>Once it is off, no new orders come into Wasla from the connected platforms, so sound alerts and auto approval do not run either.</value>
-  </data>
-  <data name="Settings.OrderSynchronization.ConfirmOff.Hint" xml:space="preserve">
-    <value>Your store on the platform stays open and customers can keep ordering. You need to follow those orders in the platform's own panel. Existing orders stay visible in Wasla.</value>
-  </data>
-  <data name="Settings.OrderSynchronization.ConfirmOff.Confirm" xml:space="preserve">
-    <value>Turn off synchronization</value>
-  </data>
   <data name="Settings.AutomaticReceipt.Title" xml:space="preserve">
     <value>Automatic receipt</value>
   </data>
@@ -6243,7 +6170,7 @@
   <data name="PlatformConnections.Yemeksepeti.Subtitle.AwaitingFirstOrder" xml:space="preserve"><value>Yemeksepeti has set up your restaurant. The connection is complete when your first order arrives.</value></data>
   <data name="PlatformConnections.Yemeksepeti.Subtitle.Connected" xml:space="preserve"><value>Yemeksepeti orders are coming to Wasla.</value></data>
   <data name="PlatformConnections.Yemeksepeti.Subtitle.Problem" xml:space="preserve"><value>Setup has stopped. No orders are received from this platform yet.</value></data>
-  <data name="PlatformConnections.Yemeksepeti.Subtitle.Paused" xml:space="preserve"><value>Order intake is off; Wasla takes no orders from this platform.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Subtitle.Paused" xml:space="preserve"><value>The connection is stopped; Wasla takes no new orders from this platform.</value></data>
   <data name="PlatformConnections.Yemeksepeti.Subtitle.Legacy" xml:space="preserve"><value>This connection was set up the earlier way. The Wasla team will move it to the new setup; nothing is needed from you.</value></data>
   <data name="PlatformConnections.Yemeksepeti.Sentence.Paused" xml:space="preserve"><value>Wasla takes no orders from this platform.</value></data>
   <data name="PlatformConnections.Yemeksepeti.Requested" xml:space="preserve"><value>Your request was received. Wasla is matching your restaurant with Yemeksepeti.</value></data>

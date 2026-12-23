@@ -428,7 +428,7 @@ Cache size (`MaxCachedTokens` = 4,096):
 - Past 4,096, a new token is used for its own fetch only and a warning is logged. Further fetches of that connection then request a token each time until older entries are pruned.
 - An entry whose token was discarded after a 401 or 403 is removed as soon as no fetch is using it. An entry whose token has expired is removed the next time any connection acquires a token. A rotated credential or a connection that is no longer synced therefore keeps its entry until its token has expired and another token has been acquired.
 
-Inactive connections: the Worker does not sync an inactive connection (`IsActive` false), so its cached token is not sent. An Owner can remove a connection, and the temporary Development reset tool deletes all of a tenant's connections; a deleted connection is never loaded again, so its token is not sent either. A connection's entry ends when its token expires and is pruned.
+Inactive connections: the Worker does not sync an inactive connection (`IsActive` false, an internal state that no restaurant switch sets since WAS-343), so its cached token is not sent. An Owner can remove a connection, and the temporary Development reset tool deletes all of a tenant's connections; a deleted connection is never loaded again, so its token is not sent either. A connection's entry ends when its token expires and is pruned.
 
 The real provider's token scope (chain, vendor or integrator), token lifetime, behavior after a secret rotation, and token-endpoint limits are not confirmed yet (WAS-70). These rules are verified against a fake provider only.
 

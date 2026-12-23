@@ -1,5 +1,4 @@
 @model Wasla.Web.Models.PlatformConnections.YemeksepetiConnectionPageViewModel
-@using System.Text.Json
 @using Microsoft.Extensions.Localization
 @using Wasla.Application.PlatformConnections.Yemeksepeti
 @using Wasla.Domain.Enums
@@ -15,18 +14,12 @@
         : YemeksepetiSetupPresentation.SubtitleKey(Model.State);
     var problemText = Model.Problem is { } problem ? YemeksepetiSetupPresentation.Problem(problem) : default;
     var showFix = Model.MayCorrect && Model.Problem == YemeksepetiLinkProblem.RestaurantNotFound;
-
-    var pcMessagesJson = JsonSerializer.Serialize(new
-    {
-        toggled = L["PlatformConnections.Updated"].Value,
-        toggleFailed = L["PlatformConnections.ToggleFailed"].Value
-    });
 }
 
 @*
     The restaurant's Yemeksepeti setup (WAS-328, Figma 2812:5794 "Yemeksepeti tanımlıyor", 2838:5763 "İlk sipariş
     bekleniyor", 2812:6148 "Bağlı", 2838:5774 "sorun var"): the steps, what the restaurant asked with (or, once connected,
-    its last order), and below them order intake and removal, as on every connection's page. The Remote ID and the
+    its last order), and below them order intake (no switch, WAS-343) and removal, as on every connection's page. The Remote ID and the
     plugin credentials never reach this page.
 *@
 <div class="wasla-connections wasla-connection-edit wasla-ys-setup wasla-settings-page" data-ys-state="@Model.State">
@@ -141,34 +134,15 @@
         </section>
     }
 
-    @* Order intake and removal, as on every connection's page (the switch saves at once through the shared endpoint). *@
-    <form class="wasla-settings-group" aria-labelledby="pcIntakeGroupTitle" method="post"
-          action="/platform-connections/@Model.ConnectionId/@(Model.ConnectionIsActive ? "deactivate" : "activate")" data-pc-antiforgery>
-        @Html.AntiForgeryToken()
+    @* Order intake has no switch (WAS-343). Wasla cannot close a Yemeksepeti store yet (WAS-333, WAS-334): no Store status link. *@
+    <section class="wasla-settings-group" aria-labelledby="pcIntakeGroupTitle">
         <div class="wasla-settings-group__header">
-            <h2 class="wasla-settings-group__title" id="pcIntakeGroupTitle">@L["PlatformConnections.OrderIntakeGroup"]</h2>
+            <h2 class="wasla-settings-group__title" id="pcIntakeGroupTitle">@L["Settings.OrderIntake.Title"]</h2>
         </div>
         <div class="wasla-settings-panel">
-            <div class="wasla-settings-row">
-                <div class="wasla-settings-row__text">
-                    <h3 class="wasla-settings-row__title" id="pcIntakeTitle">@L["PlatformConnections.OrderIntakeTitle"]</h3>
-                    <p class="wasla-settings-row__description" id="pcIntakeDescription">@L["PlatformConnections.OrderIntakeDescription"]</p>
-                </div>
-                <div class="wasla-settings-row__control">
-                    <div class="form-check form-switch wasla-settings-switch">
-                        <input class="form-check-input pc-active-toggle" type="checkbox" role="switch" id="ysIntake"
-                               checked="@Model.ConnectionIsActive" data-connection-id="@Model.ConnectionId"
-                               aria-labelledby="pcIntakeTitle" aria-describedby="pcIntakeDescription" />
-                        <span class="wasla-settings-switch__state wasla-settings-switch__state--on" aria-hidden="true">@L["Settings.Active"]</span>
-                        <span class="wasla-settings-switch__state wasla-settings-switch__state--off" aria-hidden="true">@L["Settings.Passive"]</span>
-                    </div>
-                    <noscript>
-                        <button class="wasla-settings-action" type="submit">@L[Model.ConnectionIsActive ? "PlatformConnections.Deactivate" : "PlatformConnections.Activate"]</button>
-                    </noscript>
-                </div>
-            </div>
+            @await Html.PartialAsync("_OrderIntakeRow", new Wasla.Web.Models.Settings.OrderIntakeRowModel(ShowTitle: false, OfferStoreStatus: false))
         </div>
-    </form>
+    </section>
 
     @await Html.PartialAsync("_PlatformConnectionRemove", new Wasla.Web.Models.PlatformConnections.PlatformConnectionRemoveModel(
         Model.ConnectionId,
@@ -178,8 +152,5 @@
 </div>
 
 @section Scripts {
-    <script>
-        window.platformConnectionsMessages = @Html.Raw(pcMessagesJson);
-    </script>
     <script src="~/js/platform-connections/platform-connections.js" asp-append-version="true"></script>
 }

@@ -96,7 +96,6 @@ public sealed class YemeksepetiConnectionController(
         return new YemeksepetiConnectionPageViewModel
         {
             ConnectionId = connectionId,
-            ConnectionIsActive = view.ConnectionIsActive,
             State = item.State,
             Problem = setup?.Status == YemeksepetiLinkStatus.Problem ? setup.Problem : null,
             Steps = progress?.Steps ?? [],

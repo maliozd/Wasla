@@ -466,7 +466,6 @@ public sealed class LiveScreenOperationalRegressionTests : IDisposable
             db.TenantOperationalSettings.Add(new TenantOperationalSettings
             {
                 Id = Guid.Parse("00000000-0000-0000-0000-000000000001"),
-                OrderSyncEnabled = true,
                 AutoApproveNewOrders = false,
                 AutoPrintReceiptOnAutoApprove = autoPrintOnAccepted,
                 ReceiptPrintCopyCount = copyCount,

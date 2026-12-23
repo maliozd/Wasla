@@ -316,8 +316,7 @@ public sealed class OrderItemSequenceTests : IDisposable
             db.TenantOperationalSettings.Add(new TenantOperationalSettings
             {
                 Id = TenantOperationalModes.SettingsId,
-                OperationalMode = TenantOperationalMode.Live,
-                OrderSyncEnabled = true
+                OperationalMode = TenantOperationalMode.Live
             });
             await db.SaveChangesAsync(Ct);
         }

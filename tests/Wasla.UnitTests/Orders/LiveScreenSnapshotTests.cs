@@ -442,7 +442,6 @@ public sealed class LiveScreenSnapshotTests : IDisposable
             tenant,
             orders,
             actions: null!,
-            orderSyncSettings: null!,
             orderSettings: null!,
             receiptCreation: null!,
             manualPrint: null!,

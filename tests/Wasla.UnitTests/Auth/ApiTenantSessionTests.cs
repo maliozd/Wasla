@@ -603,14 +603,14 @@ public sealed class ApiTenantSessionTests : IAsyncLifetime
         await Expect("POST /api/platform-connections",
             PostJsonAsync(api, "/api/platform-connections", new { platform = (int)FoodPlatform.TrendyolYemek, storeId = "STORE-2", apiKey = "fake-key", apiSecret = "fake-secret" }),
             HttpStatusCode.Created, isOwner);
-        await Expect("PATCH /api/platform-connections/{id}/active",
-            api.SendAsync(HttpMethod.Patch, $"/api/platform-connections/{_connectionId}/active", JsonContent.Create(new { isActive = false })),
-            HttpStatusCode.OK, isOwner);
+        // No endpoint stops order intake (WAS-343): the former PATCH .../active is gone for every role.
+        using var deactivate = await api.SendAsync(HttpMethod.Patch, $"/api/platform-connections/{_connectionId}/active", JsonContent.Create(new { isActive = false }));
+        Assert.False(deactivate.IsSuccessStatusCode, $"{role}: PATCH .../active answered {(int)deactivate.StatusCode}");
 
         Assert.True(failures.Count == 0, $"{role}: " + string.Join("; ", failures));
         Assert.Equal(isOwner ? branches + 1 : branches, CountBranches());
         Assert.Equal(isOwner ? connections + 1 : connections, CountConnections());
-        Assert.Equal(!isOwner, IsConnectionActive(_connectionId));
+        Assert.True(IsConnectionActive(_connectionId));
         // A session that lacks a role is still a current session: it is refused, not signed out.
         Assert.NotNull(api.AuthCookie);
     }

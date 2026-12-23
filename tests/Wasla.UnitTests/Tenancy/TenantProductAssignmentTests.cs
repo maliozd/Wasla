@@ -230,13 +230,12 @@ public sealed class TenantProductAssignmentTests : IDisposable
         var tenant = Guid.NewGuid();
 
         var created = await connections.CreateAsync(
-            tenant, new CreatePlatformConnectionCommand(FoodPlatform.TrendyolYemek, "1331", "key", "secret", true, "107385"), Ct);
+            tenant, new CreatePlatformConnectionCommand(FoodPlatform.TrendyolYemek, "1331", "key", "secret", "107385"), Ct);
         var updated = await connections.UpdateAsync(
-            tenant, Guid.NewGuid(), new UpdatePlatformConnectionCommand(FoodPlatform.TrendyolYemek, "1331", true, 60, "107385", null, null), Ct);
+            tenant, Guid.NewGuid(), new UpdatePlatformConnectionCommand(FoodPlatform.TrendyolYemek, "1331", 60, "107385", null, null), Ct);
 
         Assert.Equal((false, "NotFound"), (created.Succeeded, created.ErrorCode));
         Assert.Equal((false, "NotFound"), (updated.Succeeded, updated.ErrorCode));
-        Assert.False(await connections.SetActiveAsync(tenant, Guid.NewGuid(), true, Ct));
         Assert.False(await connections.RemoveAsync(tenant, Guid.NewGuid(), Ct));
     }
 
@@ -319,7 +318,7 @@ public sealed class TenantProductAssignmentTests : IDisposable
 
         Assert.True((await composed.ServiceProvider.GetRequiredService<OrderSyncService>().SyncTenantWithResultAsync(tenant, Ct)).WasNotOrdersTenant);
         Assert.Equal("Orders.ActionFailed", (await composed.ServiceProvider.GetRequiredService<IOrderActionService>().TryApproveAsync(tenant, Guid.NewGuid(), Ct)).MessageKey);
-        Assert.False(await composed.ServiceProvider.GetRequiredService<IPlatformConnectionService>().SetActiveAsync(tenant, Guid.NewGuid(), true, Ct));
+        Assert.False(await composed.ServiceProvider.GetRequiredService<IPlatformConnectionService>().RemoveAsync(tenant, Guid.NewGuid(), Ct));
     }
 
     // ---- Migration tooling --------------------------------------------------------------------------------------
