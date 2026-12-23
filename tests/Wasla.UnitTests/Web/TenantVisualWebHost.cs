@@ -552,7 +552,11 @@ internal sealed class TenantVisualWebHost : IAsyncDisposable
 
         db.PrintJobs.Add(new PrintJob { OrderId = orders[1].Id, Type = PrintJobType.Receipt, Status = PrintJobStatus.Printed, PayloadJson = "{}", AttemptCount = 1, PrintedAt = now.AddMinutes(-5) });
         db.PrintJobs.Add(new PrintJob { OrderId = orders[2].Id, Type = PrintJobType.Receipt, Status = PrintJobStatus.Failed, PayloadJson = "{}", AttemptCount = 3, ErrorMessage = "Printer offline", LastAttemptAt = now.AddMinutes(-9) });
-        db.PrintJobs.Add(new PrintJob { OrderId = orders[3].Id, Type = PrintJobType.Receipt, Status = PrintJobStatus.Pending, PayloadJson = "{}" });
+        // The Live Screen calls a receipt still Pending one minute after it was created a waiting receipt (WAS-340). Created
+        // with the host, this one would turn into a waiting receipt part-way through a class that shares the host, and an
+        // unchanged snapshot would suddenly add its marker (LiveScreenLargeSnapshotBrowserTests). It has waited five
+        // minutes already, so every snapshot in the host's life shows the same marker (TenantVisualWebHostReceiptTests).
+        db.PrintJobs.Add(new PrintJob { OrderId = orders[3].Id, Type = PrintJobType.Receipt, Status = PrintJobStatus.Pending, PayloadJson = "{}", CreatedAt = now.AddMinutes(-5), UpdatedAt = now.AddMinutes(-5) });
     }
 
     internal const string YemeksepetiStoreId = "YS-1001";
