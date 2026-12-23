@@ -541,7 +541,7 @@ body.wasla-orders-live-display .wasla-live-screen-page .wasla-live-display-heade
   background: var(--lv-chip);
   color: var(--wasla-text, #212529);
 }
-.wasla-live-screen-page .wasla-live-board .wasla-live-card__wait-icon { font-size: 1.125rem; line-height: 1; }
+.wasla-live-screen-page .wasla-live-board .wasla-live-card__wait-icon { font-size: 1rem; line-height: 1; }
 .wasla-live-screen-page .wasla-live-board .wasla-live-card__wait-text {
   display: inline-flex;
   flex-direction: column;
@@ -550,7 +550,7 @@ body.wasla-orders-live-display .wasla-live-screen-page .wasla-live-display-heade
 .wasla-live-screen-page .wasla-live-board .wasla-live-card__wait .wasla-live-screen-card__elapsed {
   margin: 0;
   color: inherit;
-  font-size: 1.0625rem;
+  font-size: .9375rem;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -573,7 +573,7 @@ body.wasla-orders-live-display .wasla-live-screen-page .wasla-live-display-heade
   flex: 1 1 auto;
   min-width: 0;
   margin: 0;
-  font-size: 1.125rem;
+  font-size: 1rem;
   font-weight: 700;
   line-height: 1.25;
   letter-spacing: -.005em;
@@ -635,7 +635,7 @@ body.wasla-orders-live-display .wasla-live-screen-page .wasla-live-display-heade
   column-gap: .625rem;
   align-items: start;
   margin: 0;
-  font-size: 1.125rem;
+  font-size: 1rem;
   line-height: 1.4375rem;
 }
 .wasla-live-screen-page .wasla-live-board .wasla-live-screen-card__qty {
@@ -646,7 +646,7 @@ body.wasla-orders-live-display .wasla-live-screen-page .wasla-live-display-heade
   margin: 0;
   border-radius: .375rem;
   color: var(--wasla-text, #212529);
-  font-size: 1.0625rem;
+  font-size: .9375rem;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
@@ -663,7 +663,7 @@ body.wasla-orders-live-display .wasla-live-screen-page .wasla-live-display-heade
 .wasla-live-screen-page .wasla-live-board .wasla-live-screen-card[data-live-layout="board"] .wasla-live-screen-card__product {
   display: -webkit-box;
   overflow: hidden;
-  font-size: 1.125rem;
+  font-size: 1rem;
   font-weight: 600;
   line-height: 1.4375rem;
   -webkit-box-orient: vertical;
@@ -676,7 +676,7 @@ body.wasla-orders-live-display .wasla-live-screen-page .wasla-live-display-heade
   overflow: hidden;
   margin: 0;
   color: var(--lv-ink-soft);
-  font-size: .875rem;
+  font-size: .8125rem;
   font-style: normal;
   font-weight: 500;
   line-height: 1.125rem;
