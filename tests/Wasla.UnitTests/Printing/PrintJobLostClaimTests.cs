@@ -103,6 +103,75 @@ public sealed class PrintJobLostClaimTests : IDisposable
     }
 
     [Fact]
+    public async Task ARepeatedClaim_AfterTheClaimCancelledAWaitingReceiptOfACancelledOrder_IsSkipped_AndTheReceiptStaysCancelled()
+    {
+        // WAS-341: the order was cancelled while its receipt waited, so the claim cancelled the receipt. That answer was
+        // lost, and Print Bridge asks again and then reports the claim lost.
+        var jobId = await SeedJobAsync(PrintJobStatus.Pending);
+        await CancelOrderOfAsync(jobId, cancelledAt: DateTime.UtcNow);
+
+        var first = await Service.TryMarkPrintingAsync(_tenant, jobId, "Kasa 1", ThisInstallation, Ct);
+        var cancelled = await JobAsync(jobId);
+        var repeat = await Service.TryMarkPrintingAsync(_tenant, jobId, "Kasa 1", ThisInstallation, Ct);
+        var reported = await Service.TryMarkClaimLostAsync(_tenant, jobId, ThisInstallation, Ct);
+
+        Assert.Equal((PrintJobClaimResult.Skipped, "PrintBridge.JobOrderCancelled"), (first.Result, first.MessageKey));
+        Assert.Equal(PrintJobClaimResult.Skipped, repeat.Result);
+        Assert.Equal(PrintJobClaimResult.Skipped, reported.Result);
+        var job = await JobAsync(jobId);
+        Assert.Equal(PrintJobStatus.Cancelled, job.Status);
+        Assert.Equal((cancelled.StatusVersion, cancelled.UpdatedAt), (job.StatusVersion, job.UpdatedAt));
+        Assert.Null(job.LockedByInstallationId);
+        Assert.Null(job.ErrorMessage);
+        Assert.Equal([(jobId, PrintJobStatus.Cancelled)], _notifier.Changes);
+    }
+
+    [Fact]
+    public async Task ARepeatedClaim_OfAJobWhoseOrderWasCancelledAfterTheClaim_IsSkipped_AndTheLostClaimReportFailsIt()
+    {
+        // The claim went through, its answer was lost, and the order was cancelled before Print Bridge asked again.
+        // Print Bridge has printed nothing, so the receipt is not handed out after the cancellation.
+        var jobId = await SeedJobAsync(PrintJobStatus.Pending);
+        await Service.TryMarkPrintingAsync(_tenant, jobId, "Kasa 1", ThisInstallation, Ct);
+        var claimed = await JobAsync(jobId);
+        await CancelOrderOfAsync(jobId, cancelledAt: DateTime.UtcNow);
+
+        var repeat = await Service.TryMarkPrintingAsync(_tenant, jobId, "Kasa 1", ThisInstallation, Ct);
+
+        Assert.Equal(PrintJobClaimResult.Skipped, repeat.Result);
+        var held = await JobAsync(jobId);
+        Assert.Equal(PrintJobStatus.Printing, held.Status);
+        Assert.Equal(
+            (claimed.StatusVersion, claimed.LockedAt, claimed.AttemptCount, claimed.LockedByInstallationId),
+            (held.StatusVersion, held.LockedAt, held.AttemptCount, held.LockedByInstallationId));
+
+        var reported = await Service.TryMarkClaimLostAsync(_tenant, jobId, ThisInstallation, Ct);
+
+        Assert.Equal(PrintJobClaimResult.Claimed, reported.Result);
+        var job = await JobAsync(jobId);
+        Assert.Equal(PrintJobStatus.Failed, job.Status);
+        Assert.Equal(PrintBridgeJobService.ClaimLostErrorMessage, job.ErrorMessage);
+        Assert.Null(job.PrintedAt);
+        Assert.Equal([(jobId, PrintJobStatus.Printing), (jobId, PrintJobStatus.Failed)], _notifier.Changes);
+    }
+
+    [Fact]
+    public async Task ARepeatedClaim_OfAReceiptQueuedAfterTheCancellation_IsStillAnsweredClaimed()
+    {
+        // WAS-341 prints a receipt created after the cancellation (an operator's own print of the cancelled order), so its
+        // repeated claim is answered like any other.
+        var jobId = await SeedJobAsync(PrintJobStatus.Pending);
+        await CancelOrderOfAsync(jobId, cancelledAt: DateTime.UtcNow.AddMinutes(-10));
+
+        var first = await Service.TryMarkPrintingAsync(_tenant, jobId, "Kasa 1", ThisInstallation, Ct);
+        var repeat = await Service.TryMarkPrintingAsync(_tenant, jobId, "Kasa 1", ThisInstallation, Ct);
+
+        Assert.Equal(PrintJobClaimResult.Claimed, first.Result);
+        Assert.Equal((PrintJobClaimResult.Claimed, "PrintBridge.JobAlreadyClaimed"), (repeat.Result, repeat.MessageKey));
+        Assert.Equal(PrintJobStatus.Printing, (await JobAsync(jobId)).Status);
+    }
+
+    [Fact]
     public async Task ALostClaim_OfAJobThisInstallationHolds_FailsIt_SoItCanBePrintedByHand()
     {
         var jobId = await SeedJobAsync(PrintJobStatus.Pending);
@@ -255,6 +324,17 @@ public sealed class PrintJobLostClaimTests : IDisposable
     {
         await using var db = await _tenants.CreateAsync(_tenant, Ct);
         return await db.PrintJobs.AsNoTracking().SingleAsync(j => j.Id == id, Ct);
+    }
+
+    /// <summary>Cancels the job's order the way every cancellation path writes it: the status, its time and the change time.</summary>
+    private async Task CancelOrderOfAsync(Guid jobId, DateTime cancelledAt)
+    {
+        await using var db = await _tenants.CreateAsync(_tenant, Ct);
+        var orderId = await db.PrintJobs.Where(j => j.Id == jobId).Select(j => j.OrderId).SingleAsync(Ct);
+        await db.Orders.Where(o => o.Id == orderId).ExecuteUpdateAsync(s => s
+            .SetProperty(o => o.InternalStatus, OrderStatus.Cancelled)
+            .SetProperty(o => o.CancelledAt, cancelledAt)
+            .SetProperty(o => o.UpdatedAt, cancelledAt), Ct);
     }
 
     private async Task<Guid> SeedJobAsync(

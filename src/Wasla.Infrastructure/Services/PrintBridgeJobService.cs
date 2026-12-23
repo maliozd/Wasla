@@ -270,6 +270,9 @@ public sealed class PrintBridgeJobService : IPrintBridgeJobService
     /// <summary>
     /// WAS-342: the job is Printing for <paramref name="installationId"/>, claimed within <see cref="RepeatedClaimWindow"/>.
     /// A repeated claim of such a job changes nothing; it only tells Print Bridge that the job is still its own.
+    /// Not while its order is cancelled by the rule of WAS-341 (<see cref="TryCancelForCancelledOrderAsync"/>): the
+    /// installation asking again never received its claim and has printed nothing, so the receipt is not handed out
+    /// after the cancellation; the refused repeat leaves the job to Print Bridge's <c>mark-claim-lost</c> report.
     /// </summary>
     private static async Task<bool> IsHeldByAsync(
         TenantDbContext db,
@@ -288,7 +291,10 @@ public sealed class PrintBridgeJobService : IPrintBridgeJobService
                 j => j.Id == jobId
                     && j.Status == PrintJobStatus.Printing
                     && j.LockedByInstallationId == holder
-                    && j.LockedAt >= claimedSince,
+                    && j.LockedAt >= claimedSince
+                    && !db.Orders.Any(o => o.Id == j.OrderId
+                        && o.InternalStatus == OrderStatus.Cancelled
+                        && j.CreatedAt <= (o.CancelledAt ?? o.UpdatedAt)),
                 ct)
             .ConfigureAwait(false);
     }

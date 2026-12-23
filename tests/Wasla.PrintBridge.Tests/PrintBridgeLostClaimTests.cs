@@ -195,6 +195,30 @@ public sealed class PrintBridgeLostClaimTests : IDisposable
     }
 
     [Fact]
+    public async Task ARepeatedClaimTheServerRefuses_IsReportedLost_AndTheJobFailsWithoutBeingPrinted()
+    {
+        // The server refuses the repeat of a claim whose answer was lost, as it does once the job's order has been
+        // cancelled (WAS-341). Print Bridge prints nothing and reports the claim lost, so the job does not stay Printing.
+        var server = new FakePrintServer { DropClaimAnswers = 1, WithoutRepeatedClaim = true };
+        var jobId = server.AddJob(copies: 1);
+        var printer = new RecordingPrinter();
+        using var bridge = Bridge.Create(server, printer);
+        bridge.Runtime.ClaimRetryDelays = [TimeSpan.Zero, TimeSpan.Zero];
+        bridge.Runtime.JournalRetryInterval = TimeSpan.Zero;
+
+        bridge.Runtime.Start();
+        await WaitUntilAsync(() => server.State(jobId) == JobState.Failed);
+        await server.NextPoll().WaitAsync(Wait, Ct);
+        await bridge.Runtime.StopAsync().WaitAsync(Wait, Ct);
+
+        Assert.Equal(0, printer.Copies);
+        Assert.Equal(["mark-printing", "mark-printing", "mark-claim-lost"], server.Received(jobId));
+        Assert.DoesNotContain("mark-printed", server.Attempted(jobId));
+        Assert.Equal(JobState.Failed, server.State(jobId));
+        Assert.Empty(Journal().Entries);
+    }
+
+    [Fact]
     public async Task ALostClaimOfAReplacedConnection_IsNeverReportedWithTheNewToken()
     {
         var server = new FakePrintServer();
