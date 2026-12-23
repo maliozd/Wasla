@@ -55,6 +55,9 @@ internal sealed class OrderIngestion
     /// Applies one full package observation (every order field, items and options) to the tenant database behind
     /// <paramref name="db"/>: inserts it when the order is new, otherwise updates it through the locked re-read and the
     /// status merge. <paramref name="connection"/> is the tenant's connection the observation was fetched for.
+    /// With <paramref name="deferNewOrderAutomation"/>, a new order's automatic approval is stored as owed (Due) but not
+    /// run: the caller runs it once it has answered the provider (WAS-339), and the Worker's recovery runs it if the
+    /// caller stops first.
     /// </summary>
     internal async Task<OrderUpsertResult> IngestPackageAsync(
         Guid tenantId,
@@ -62,7 +65,8 @@ internal sealed class OrderIngestion
         PlatformConnection connection,
         ExternalOrderDto external,
         bool milestonesObservedLive,
-        CancellationToken ct)
+        CancellationToken ct,
+        bool deferNewOrderAutomation = false)
     {
         if (string.IsNullOrWhiteSpace(external.ExternalOrderId))
         {
@@ -130,23 +134,27 @@ internal sealed class OrderIngestion
                     order.InternalStatus,
                     order.ReceivedAt);
 
-                // A stop requested now (the Worker is shutting down) ends the pass; what the order still owes stays
-                // stored with it, and the recovery after the restart runs it (WAS-178).
-                try
+                // A pushed order is answered first; its caller runs the approval after the answer (WAS-339).
+                if (!deferNewOrderAutomation)
                 {
-                    await _autoApprove.ProcessNewlyInsertedOrderAsync(
-                        tenantId,
-                        order.Id,
-                        order.InternalStatus,
-                        ct).ConfigureAwait(false);
-                }
-                catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
-                {
-                    _logger.LogWarning(
-                        ex,
-                        "Auto-approve processing failed but sync continued. TenantId={TenantId}, OrderId={OrderId}",
-                        tenantId,
-                        order.Id);
+                    // A stop requested now (the Worker is shutting down) ends the pass; what the order still owes stays
+                    // stored with it, and the recovery after the restart runs it (WAS-178).
+                    try
+                    {
+                        await _autoApprove.ProcessNewlyInsertedOrderAsync(
+                            tenantId,
+                            order.Id,
+                            order.InternalStatus,
+                            ct).ConfigureAwait(false);
+                    }
+                    catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
+                    {
+                        _logger.LogWarning(
+                            ex,
+                            "Auto-approve processing failed but sync continued. TenantId={TenantId}, OrderId={OrderId}",
+                            tenantId,
+                            order.Id);
+                    }
                 }
 
                 await TryCreateReceiptIfProviderAcceptedAsync(

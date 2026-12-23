@@ -165,6 +165,34 @@ public sealed class OrderAutomationRecoverySqlServerTests(SqlServerTenantDatabas
     }
 
     /// <summary>
+    /// WAS-339: a pushed order's approval runs in Wasla.Api right after its answer, and the Worker's recovery may find the
+    /// same order owing it at that moment. The two race; the provider is called once.
+    /// </summary>
+    [Fact]
+    public async Task TheApprovalAfterAPushedOrdersAnswer_RacingAWorkerRecovery_CallsTheProviderOnce()
+    {
+        for (var round = 0; round < Rounds; round++)
+        {
+            var orderId = await SeedOrderAsync(OrderStatus.New, OrderAutoApproveState.Due, receiptDue: true);
+            _provider.Reset(delay: TimeSpan.FromMilliseconds(150));
+
+            await RaceAsync(
+                () => Worker("api").RunPushedOrderAutomationAsync(_tenant, orderId, Ct),
+                () => Worker("worker").RecoverPendingAutomationAsync(_tenant, Ct));
+            // A loser that found the approval still running tries again on its next pass; it calls nothing more.
+            await Worker("worker").RecoverPendingAutomationAsync(_tenant, Ct);
+            await Worker("api").RunPushedOrderAutomationAsync(_tenant, orderId, Ct);
+
+            Assert.Equal(1, _provider.AcceptCount(orderId));
+            var order = await ReadAsync(orderId);
+            Assert.Equal(OrderStatus.Preparing, order.InternalStatus);
+            Assert.Null(order.AutoApproveState);
+            Assert.False(order.FirstReceiptDue);
+            Assert.Equal([PrintJobStatus.Pending], await ReceiptStatusesAsync(orderId));
+        }
+    }
+
+    /// <summary>
     /// A call still running holds the order's action lock: a recovery leaves it alone. Once that process is gone (its
     /// session, and so its lock, ended without a recorded result), the recovery marks the order Unconfirmed without
     /// calling the provider, and the operator's Approve and Reject send nothing either.

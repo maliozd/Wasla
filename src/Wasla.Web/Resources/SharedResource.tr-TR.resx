@@ -1426,7 +1426,7 @@
     <value>Kabul doğrulanamadı</value>
   </data>
   <data name="Orders.AutoApproveUnconfirmed" xml:space="preserve">
-    <value>Otomatik kabulün sonucu belli değil. Wasla bu sipariş için platforma yeni istek göndermez. Siparişin durumunu platformun kendi panelinden kontrol edin; Wasla platformdaki durumu bir sonraki senkronda alır.</value>
+    <value>Otomatik kabulün sonucu belli değil. Wasla bu sipariş için platforma yeni istek göndermez. Siparişin durumunu platformun kendi panelinden ya da destek hattından kontrol edin. Platform siparişin yeni durumunu Wasla'ya bildirdiğinde sipariş burada da güncellenir.</value>
   </data>
   <data name="Orders.MarkReady" xml:space="preserve">
     <value>Hazır</value>

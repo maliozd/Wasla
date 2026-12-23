@@ -39,6 +39,7 @@ public sealed class OrderSyncService : IOrderSyncService
     private readonly IEnumerable<IFoodPlatformClient> _platformClients;
     private readonly ISecretManager _secretManager;
     private readonly OrderIngestion _ingestion;
+    private readonly IOrderAutoApproveService _autoApprove;
     private readonly ILogger<OrderSyncService> _logger;
     private readonly ITenantBusinessSubtypeReader? _businessSubtypeReader;
     private readonly TimeProvider _time;
@@ -97,6 +98,7 @@ public sealed class OrderSyncService : IOrderSyncService
         _platformClients = platformClients;
         _secretManager = secretManager;
         _ingestion = new OrderIngestion(statusMapper, autoApprove, receiptCreation, notifier, logger);
+        _autoApprove = autoApprove;
         _logger = logger;
         _businessSubtypeReader = businessSubtypeReader;
         _time = time ?? TimeProvider.System;
@@ -376,7 +378,9 @@ public sealed class OrderSyncService : IOrderSyncService
     /// <summary>
     /// Stores one order a provider pushed to Wasla (Yemeksepeti Direct flow, WAS-306) through the same ingestion as
     /// polling: the Platform + ExternalOrderId idempotency, the connection check, automation and receipts. A repeated
-    /// delivery of the same order updates or leaves the existing order; it never creates a second one.
+    /// delivery of the same order updates or leaves the existing order; it never creates a second one. A new order's
+    /// automatic approval is stored as owed but not run, because the provider waits for this request's answer: the
+    /// caller runs it with <see cref="RunPushedOrderAutomationAsync"/> after answering (WAS-339).
     /// </summary>
     internal async Task<OrderUpsertResult> IngestPushedOrderAsync(
         Guid tenantId,
@@ -392,9 +396,19 @@ public sealed class OrderSyncService : IOrderSyncService
             throw new InvalidOperationException("The platform connection is missing or inactive.");
 
         // Pushed the moment the order exists: its times are observed live, as a prompt poll would see them.
-        return await _ingestion.IngestPackageAsync(tenantId, db, connection, external, milestonesObservedLive: true, ct)
+        return await _ingestion.IngestPackageAsync(tenantId, db, connection, external, milestonesObservedLive: true, ct, deferNewOrderAutomation: true)
             .ConfigureAwait(false);
     }
+
+    /// <summary>
+    /// The new-order automation a pushed order owes, run after the provider has its answer (WAS-339): the automatic
+    /// approval through the same service and rules as a polled order's, then the first receipt it owes. It does nothing
+    /// for an order that owes no approval, one already approved, or one whose approval another process holds (the
+    /// order action claim). If it does not run, the order keeps its approval Due and the Worker's recovery runs it
+    /// (WAS-178).
+    /// </summary>
+    internal Task RunPushedOrderAutomationAsync(Guid tenantId, Guid orderId, CancellationToken ct) =>
+        _autoApprove.ProcessNewlyInsertedOrderAsync(tenantId, orderId, OrderStatus.New, ct);
 
     /// <summary>The id of the tenant's order for a provider order id, or null when Wasla has not stored it.</summary>
     internal async Task<Guid?> FindOrderIdAsync(Guid tenantId, FoodPlatform platform, string externalOrderId, CancellationToken ct)
