@@ -38,6 +38,9 @@ public sealed class ProviderCaptureFileWriter(
 
     private const string DayFormat = "yyyy-MM-dd";
 
+    /// <summary>Added to a file's name while it is being written; it is renamed to <c>.json</c> when complete.</summary>
+    internal const string PartialSuffix = ".partial";
+
     private static readonly HashSet<string> TokenProperties = new(StringComparer.OrdinalIgnoreCase)
     {
         "access_token", "refresh_token", "id_token"
@@ -83,7 +86,8 @@ public sealed class ProviderCaptureFileWriter(
 
     /// <summary>
     /// Writes <paramref name="record"/> as one file in the folder of <paramref name="at"/>'s UTC day. The name starts with
-    /// the time, then <paramref name="source"/>, the method and the status, so a folder listing reads like a log.
+    /// the time, then <paramref name="source"/>, the method and the status, so a folder listing reads like a log. The
+    /// file is written under a temporary name and renamed once complete, so a <c>.json</c> file is never half written.
     /// </summary>
     public async Task WriteAsync(DateTimeOffset at, string source, string method, string status, JsonObject record)
     {
@@ -91,18 +95,28 @@ public sealed class ProviderCaptureFileWriter(
         if (!settings.IsActive)
             return;
 
+        string? partial = null;
         try
         {
             var day = Path.Combine(Path.GetFullPath(settings.Directory), at.UtcDateTime.ToString(DayFormat, CultureInfo.InvariantCulture));
             Directory.CreateDirectory(day);
             var stamp = at.UtcDateTime.ToString("yyyyMMdd-HHmmss-fff", CultureInfo.InvariantCulture);
-            var name = $"{stamp}-{Safe(source)}-{Safe(method)}-{Safe(status)}-{Guid.NewGuid().ToString("N")[..8]}.json";
-            await using var file = new FileStream(Path.Combine(day, name), FileMode.CreateNew, FileAccess.Write, FileShare.None);
-            await file.WriteAsync(Encoding.UTF8.GetBytes(record.ToJsonString(FileJson) + "\n"));
+            var path = Path.Combine(day, $"{stamp}-{Safe(source)}-{Safe(method)}-{Safe(status)}-{Guid.NewGuid().ToString("N")[..8]}.json");
+            partial = path + PartialSuffix;
+            await using (var file = new FileStream(partial, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+                await file.WriteAsync(Encoding.UTF8.GetBytes(record.ToJsonString(FileJson) + "\n"));
+
+            File.Move(partial, path);
+            partial = null;
         }
         catch (Exception ex)
         {
             logger.LogWarning("Provider capture could not write a file. Source={Source} Error={Error}", source, ex.GetType().Name);
+        }
+        finally
+        {
+            if (partial is not null)
+                TryDelete(partial);
         }
 
         var now = time.GetUtcNow();
@@ -190,5 +204,17 @@ public sealed class ProviderCaptureFileWriter(
     {
         var chars = value.Select(c => char.IsAsciiLetterOrDigit(c) || c is '.' or '-' or '_' ? c : '-').ToArray();
         return chars.Length == 0 ? "none" : new string(chars);
+    }
+
+    private static void TryDelete(string path)
+    {
+        try
+        {
+            File.Delete(path);
+        }
+        catch (Exception)
+        {
+            // The day folder is deleted with the retention; a left-over partial file goes with it.
+        }
     }
 }

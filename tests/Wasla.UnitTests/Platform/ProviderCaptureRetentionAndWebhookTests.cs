@@ -76,6 +76,8 @@ public sealed class ProviderCaptureRetentionAndWebhookTests : IDisposable
 
         var file = Assert.Single(Directory.GetFiles(Path.Combine(_folder, "2026-12-24")));
         Assert.StartsWith("20261224-153000-000-Yemeksepeti-POST-200-", Path.GetFileName(file));
+        Assert.EndsWith(".json", file);
+        Assert.Equal("outgoing", System.Text.Json.Nodes.JsonNode.Parse(await File.ReadAllTextAsync(file, TestContext.Current.CancellationToken))!["direction"]!.GetValue<string>());
         Assert.False(Directory.Exists(Path.Combine(_folder, "2026-10-01")));
     }
 
@@ -115,11 +117,11 @@ public sealed class ProviderCaptureRetentionAndWebhookTests : IDisposable
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", MiddlewareToken);
         request.Headers.Add("X-Webhook-Secret", WebhookSecret);
 
-        using var response = await host.Client.SendAsync(request);
+        using var response = await host.Client.SendAsync(request, TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         // The answer reaches the provider unchanged.
-        Assert.Equal("""{"remoteResponse":{"remoteOrderId":"order-1"}}""", await response.Content.ReadAsStringAsync());
+        Assert.Equal("""{"remoteResponse":{"remoteOrderId":"order-1"}}""", await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
         Assert.Equal("""{"token":"order-1","comments":{"customerComment":"zil çalmayın"}}""", host.ReceivedBody);
 
         var text = await SingleFileAsync();
@@ -143,7 +145,7 @@ public sealed class ProviderCaptureRetentionAndWebhookTests : IDisposable
 
         using var response = await host.Client.PostAsync(
             "/webhooks/yemeksepeti/order/remote-1",
-            new StringContent($$"""{"secret":"{{RefusedBodyCanary}}"}""", Encoding.UTF8, "application/json"));
+            new StringContent($$"""{"secret":"{{RefusedBodyCanary}}"}""", Encoding.UTF8, "application/json"), TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
         var text = await SingleFileAsync();
@@ -158,7 +160,7 @@ public sealed class ProviderCaptureRetentionAndWebhookTests : IDisposable
     {
         await using (var host = await WebhookHost.StartAsync(_folder))
         {
-            using var other = await host.Client.PostAsync("/api/orders", new StringContent("{}", Encoding.UTF8, "application/json"));
+            using var other = await host.Client.PostAsync("/api/orders", new StringContent("{}", Encoding.UTF8, "application/json"), TestContext.Current.CancellationToken);
             Assert.Equal(HttpStatusCode.NoContent, other.StatusCode);
         }
 
@@ -169,13 +171,13 @@ public sealed class ProviderCaptureRetentionAndWebhookTests : IDisposable
                 Content = new StringContent("""{"token":"order-2"}""", Encoding.UTF8, "application/json")
             };
             request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", MiddlewareToken);
-            using var response = await off.Client.SendAsync(request);
+            using var response = await off.Client.SendAsync(request, TestContext.Current.CancellationToken);
 
             Assert.Equal(HttpStatusCode.OK, response.StatusCode);
             Assert.Equal("""{"token":"order-2"}""", off.ReceivedBody);
         }
 
-        await Task.Delay(200);
+        await Task.Delay(200, TestContext.Current.CancellationToken);
         Assert.False(Directory.Exists(_folder) && Directory.EnumerateFiles(_folder, "*", SearchOption.AllDirectories).Any());
     }
 

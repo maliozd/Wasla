@@ -837,7 +837,7 @@ public sealed class YemeksepetiDirectReceiverTests : IAsyncLifetime
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var order = Assert.Single(await OrdersAsync(_web.AlphaId));
-        using var answer = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        using var answer = JsonDocument.Parse(await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
         Assert.Equal(order.Id.ToString(), answer.RootElement.GetProperty("remoteResponse").GetProperty("remoteOrderId").GetString());
 
         var text = await SingleCaptureFileAsync();
