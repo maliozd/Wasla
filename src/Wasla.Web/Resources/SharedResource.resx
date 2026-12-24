@@ -3981,8 +3981,8 @@
   <data name="Orders.Details.CancelledBannerNoTime" xml:space="preserve"><value>Sipariş iptal edildi</value></data>
   <data name="Orders.Details.NoAction.Cancelled" xml:space="preserve"><value>İşlem yok · sipariş iptal edildi</value></data>
   <data name="Orders.Details.NoAction.Delivered" xml:space="preserve"><value>İşlem yok · sipariş teslim edildi</value></data>
-  <data name="Orders.Details.NoAction.PlatformCourier" xml:space="preserve"><value>Restoranın işlemi yok · kurye adımlarını platform bildirir</value></data>
-  <data name="Orders.Details.NoAction.PlatformPickup" xml:space="preserve"><value>Restoranın işlemi yok · teslimi platform bildirir</value></data>
+  <data name="Orders.Details.NoAction.PlatformCourier" xml:space="preserve"><value>İşletmenin işlemi yok · kurye adımlarını platform bildirir</value></data>
+  <data name="Orders.Details.NoAction.PlatformPickup" xml:space="preserve"><value>İşletmenin işlemi yok · teslimi platform bildirir</value></data>
   <data name="PrintBridge.PrintJobStatusCancelled" xml:space="preserve"><value>Basılmadı (sipariş iptal)</value></data>
   <data name="Orders.Details.RefreshFailed" xml:space="preserve"><value>Sipariş bilgisi yenilenemedi. Sayfayı yenileyin.</value></data>
 </root>

@@ -6255,7 +6255,7 @@
   <data name="Orders.Details.CancelledBannerNoTime" xml:space="preserve"><value>Order cancelled</value></data>
   <data name="Orders.Details.NoAction.Cancelled" xml:space="preserve"><value>No action · the order was cancelled</value></data>
   <data name="Orders.Details.NoAction.Delivered" xml:space="preserve"><value>No action · the order was delivered</value></data>
-  <data name="Orders.Details.NoAction.PlatformCourier" xml:space="preserve"><value>Nothing for the restaurant to do · the platform reports the courier's steps</value></data>
-  <data name="Orders.Details.NoAction.PlatformPickup" xml:space="preserve"><value>Nothing for the restaurant to do · the platform reports the handover</value></data>
+  <data name="Orders.Details.NoAction.PlatformCourier" xml:space="preserve"><value>Nothing for the business to do · the platform reports the courier's steps</value></data>
+  <data name="Orders.Details.NoAction.PlatformPickup" xml:space="preserve"><value>Nothing for the business to do · the platform reports the handover</value></data>
   <data name="Orders.Details.RefreshFailed" xml:space="preserve"><value>The order could not be refreshed. Reload the page.</value></data>
 </root>

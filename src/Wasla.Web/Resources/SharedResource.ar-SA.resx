@@ -6255,7 +6255,7 @@
   <data name="Orders.Details.CancelledBannerNoTime" xml:space="preserve"><value>أُلغي الطلب</value></data>
   <data name="Orders.Details.NoAction.Cancelled" xml:space="preserve"><value>لا يوجد إجراء · أُلغي الطلب</value></data>
   <data name="Orders.Details.NoAction.Delivered" xml:space="preserve"><value>لا يوجد إجراء · سُلّم الطلب</value></data>
-  <data name="Orders.Details.NoAction.PlatformCourier" xml:space="preserve"><value>لا إجراء على المطعم · تُبلغ المنصة عن خطوات المندوب</value></data>
-  <data name="Orders.Details.NoAction.PlatformPickup" xml:space="preserve"><value>لا إجراء على المطعم · تُبلغ المنصة عن التسليم</value></data>
+  <data name="Orders.Details.NoAction.PlatformCourier" xml:space="preserve"><value>لا إجراء على النشاط التجاري · تُبلغ المنصة عن خطوات المندوب</value></data>
+  <data name="Orders.Details.NoAction.PlatformPickup" xml:space="preserve"><value>لا إجراء على النشاط التجاري · تُبلغ المنصة عن التسليم</value></data>
   <data name="Orders.Details.RefreshFailed" xml:space="preserve"><value>تعذّر تحديث الطلب. أعد تحميل الصفحة.</value></data>
 </root>

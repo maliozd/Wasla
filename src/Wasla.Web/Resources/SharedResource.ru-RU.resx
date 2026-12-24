@@ -6681,7 +6681,7 @@
   <data name="Orders.Details.CancelledBannerNoTime" xml:space="preserve"><value>Заказ отменён</value></data>
   <data name="Orders.Details.NoAction.Cancelled" xml:space="preserve"><value>Действий нет · заказ отменён</value></data>
   <data name="Orders.Details.NoAction.Delivered" xml:space="preserve"><value>Действий нет · заказ выдан</value></data>
-  <data name="Orders.Details.NoAction.PlatformCourier" xml:space="preserve"><value>Ресторану ничего делать не нужно · шаги курьера сообщает платформа</value></data>
-  <data name="Orders.Details.NoAction.PlatformPickup" xml:space="preserve"><value>Ресторану ничего делать не нужно · выдачу сообщает платформа</value></data>
+  <data name="Orders.Details.NoAction.PlatformCourier" xml:space="preserve"><value>Заведению ничего делать не нужно · шаги курьера сообщает платформа</value></data>
+  <data name="Orders.Details.NoAction.PlatformPickup" xml:space="preserve"><value>Заведению ничего делать не нужно · выдачу сообщает платформа</value></data>
   <data name="Orders.Details.RefreshFailed" xml:space="preserve"><value>Не удалось обновить заказ. Перезагрузите страницу.</value></data>
 </root>
