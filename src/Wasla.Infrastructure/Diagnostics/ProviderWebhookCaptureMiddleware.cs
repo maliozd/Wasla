@@ -32,6 +32,12 @@ namespace Wasla.Infrastructure.Diagnostics;
 /// </remarks>
 public sealed class ProviderWebhookCaptureMiddleware(RequestDelegate next, ProviderCaptureFileWriter writer, TimeProvider time)
 {
+    /// <summary>
+    /// A webhook body is buffered in memory up to this size, so a request with order data is never spilled to a
+    /// temporary file; the receivers' own limits are below it.
+    /// </summary>
+    internal const int InMemoryBufferBytes = 1024 * 1024;
+
     private static readonly PathString[] WebhookRoots = [new("/webhooks"), new("/api/webhooks")];
 
     public async Task InvokeAsync(HttpContext context, ILogger<ProviderWebhookCaptureMiddleware> logger)
@@ -47,7 +53,7 @@ public sealed class ProviderWebhookCaptureMiddleware(RequestDelegate next, Provi
         var request = context.Request;
         var method = request.Method;
         var url = request.GetDisplayUrl();
-        request.EnableBuffering();
+        request.EnableBuffering(bufferThreshold: InMemoryBufferBytes);
 
         var original = context.Response.Body;
         using var answer = new MemoryStream();
