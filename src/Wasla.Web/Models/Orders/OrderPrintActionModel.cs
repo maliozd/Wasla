@@ -22,6 +22,12 @@ public sealed class OrderPrintActionModel
 
     public string ButtonSizeClass { get; set; } = "btn-sm";
 
+    /// <summary>
+    /// Which part this rendering shows. The Live Screen shows both together; the order's details page puts the button in
+    /// its action bar and the outcome in its receipt line (WAS-348).
+    /// </summary>
+    public OrderPrintActionPart Part { get; set; } = OrderPrintActionPart.Both;
+
     /// <summary>Order code and formatted total, shown in the reprint confirmation.</summary>
     public string OrderCode { get; set; } = string.Empty;
 
@@ -55,4 +61,16 @@ public sealed class OrderPrintActionModel
         LatestStatus = state.LatestStatus,
         Version = state.Version
     };
+}
+
+public enum OrderPrintActionPart
+{
+    /// <summary>The print button and the newest receipt's outcome together.</summary>
+    Both,
+
+    /// <summary>The print button only.</summary>
+    Button,
+
+    /// <summary>The newest receipt's outcome only.</summary>
+    Outcome
 }

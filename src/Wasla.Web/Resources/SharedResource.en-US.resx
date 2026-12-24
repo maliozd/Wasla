@@ -657,9 +657,6 @@
   <data name="Orders.Print.Status.Failed" xml:space="preserve">
     <value>Receipt could not be printed</value>
   </data>
-  <data name="Orders.Print.Status.Cancelled" xml:space="preserve">
-    <value>Receipt not printed: the order was cancelled</value>
-  </data>
   <data name="Orders.Details.OpenFullOrder" xml:space="preserve">
     <value>Open order</value>
   </data>
@@ -762,35 +759,11 @@
   <data name="Orders.Details.CallCode" xml:space="preserve">
     <value>Code</value>
   </data>
-  <data name="Orders.Details.Delivery" xml:space="preserve">
-    <value>Delivery</value>
-  </data>
-  <data name="Orders.Details.Summary" xml:space="preserve">
-    <value>Summary</value>
-  </data>
   <data name="Orders.Details.Items" xml:space="preserve">
     <value>Items</value>
   </data>
-  <data name="Orders.Details.Product" xml:space="preserve">
-    <value>Product</value>
-  </data>
-  <data name="Orders.Details.Quantity" xml:space="preserve">
-    <value>Qty</value>
-  </data>
-  <data name="Orders.Details.Unit" xml:space="preserve">
-    <value>Unit</value>
-  </data>
   <data name="Orders.Details.Total" xml:space="preserve">
     <value>Total</value>
-  </data>
-  <data name="Orders.Details.Platform" xml:space="preserve">
-    <value>Platform</value>
-  </data>
-  <data name="Orders.Details.Code" xml:space="preserve">
-    <value>Order Code</value>
-  </data>
-  <data name="Orders.Details.Status" xml:space="preserve">
-    <value>Status</value>
   </data>
   <data name="Orders.Details.Received" xml:space="preserve">
     <value>Received in Wasla</value>
@@ -800,9 +773,6 @@
   </data>
   <data name="Orders.Details.PaymentMethod" xml:space="preserve">
     <value>Payment Method</value>
-  </data>
-  <data name="Orders.Details.OrderMetadata" xml:space="preserve">
-    <value>Order Information</value>
   </data>
   <data name="Orders.Details.NoItemsFound" xml:space="preserve">
     <value>No items found for this order.</value>
@@ -6255,4 +6225,37 @@
   <data name="Orders.Details.PickupCode" xml:space="preserve"><value>Pickup code</value></data>
   <data name="Orders.Details.PickupTime" xml:space="preserve"><value>Pickup time</value></data>
   <data name="Orders.Details.PickupSection" xml:space="preserve"><value>Pickup details</value></data>
+  <data name="Orders.Details.Step.AwaitingApproval" xml:space="preserve"><value>Awaiting approval</value></data>
+  <data name="Orders.Details.Step.HandedToCourier" xml:space="preserve"><value>Handed to the courier</value></data>
+  <data name="Orders.Details.Step.HandedToCustomer" xml:space="preserve"><value>Handed to the customer</value></data>
+  <data name="Orders.Details.Step.Now" xml:space="preserve"><value>Now</value></data>
+  <data name="Orders.Details.Step.PlatformReports" xml:space="preserve"><value>Platform reports</value></data>
+  <data name="Orders.Details.Step.PlatformReported" xml:space="preserve"><value>Platform reported</value></data>
+  <data name="Orders.Details.Step.YouMark" xml:space="preserve"><value>You mark this</value></data>
+  <data name="Orders.Details.Step.WaitingForCustomer" xml:space="preserve"><value>Waiting for the customer</value></data>
+  <data name="Orders.Details.Step.StateDone" xml:space="preserve"><value>Done</value></data>
+  <data name="Orders.Details.Step.StateUpcoming" xml:space="preserve"><value>Not yet</value></data>
+  <data name="Orders.Details.StepsTitle" xml:space="preserve"><value>Order status</value></data>
+  <data name="Orders.Details.CustomerAndDelivery" xml:space="preserve"><value>Customer and delivery</value></data>
+  <data name="Orders.Details.OpenReceiptHistory" xml:space="preserve"><value>Open receipt history</value></data>
+  <data name="Orders.Details.OpenHistory" xml:space="preserve"><value>Open history</value></data>
+  <data name="Orders.Details.ReceiptNone" xml:space="preserve"><value>No receipt printed yet</value></data>
+  <data name="Orders.Details.HistoryTitle" xml:space="preserve"><value>History</value></data>
+  <data name="Orders.Details.HistorySubtitle" xml:space="preserve"><value>{0} · newest first</value></data>
+  <data name="Orders.Details.HistoryFilterLabel" xml:space="preserve"><value>Filter the history</value></data>
+  <data name="Orders.Details.HistoryFilter.All" xml:space="preserve"><value>All</value></data>
+  <data name="Orders.Details.HistoryFilter.Order" xml:space="preserve"><value>Order</value></data>
+  <data name="Orders.Details.HistoryFilter.Receipt" xml:space="preserve"><value>Receipt</value></data>
+  <data name="Orders.Details.HistoryCount" xml:space="preserve"><value>Entries: {0}</value></data>
+  <data name="Orders.Details.HistoryReceiptNote" xml:space="preserve"><value>Receipt entries show what Print Bridge reported. Being sent to the printer does not guarantee that the paper came out.</value></data>
+  <data name="Orders.Details.ElapsedAgo" xml:space="preserve"><value>{0} ago</value></data>
+  <data name="Orders.Details.CancelledAtCaption" xml:space="preserve"><value>Cancelled {0}</value></data>
+  <data name="Orders.Details.DeliveredAtCaption" xml:space="preserve"><value>Delivered {0}</value></data>
+  <data name="Orders.Details.CancelledBanner" xml:space="preserve"><value>Order cancelled · {0}</value></data>
+  <data name="Orders.Details.CancelledBannerNoTime" xml:space="preserve"><value>Order cancelled</value></data>
+  <data name="Orders.Details.NoAction.Cancelled" xml:space="preserve"><value>No action · the order was cancelled</value></data>
+  <data name="Orders.Details.NoAction.Delivered" xml:space="preserve"><value>No action · the order was delivered</value></data>
+  <data name="Orders.Details.NoAction.PlatformCourier" xml:space="preserve"><value>Nothing for the restaurant to do · the platform reports the courier's steps</value></data>
+  <data name="Orders.Details.NoAction.PlatformPickup" xml:space="preserve"><value>Nothing for the restaurant to do · the platform reports the handover</value></data>
+  <data name="Orders.Details.RefreshFailed" xml:space="preserve"><value>The order could not be refreshed. Reload the page.</value></data>
 </root>

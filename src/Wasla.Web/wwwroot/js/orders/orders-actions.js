@@ -3,7 +3,11 @@
   "use strict";
 
   const O = global.WaslaOrders;
-  if (!O || !O.table || typeof O.table.refreshOrdersTable !== "function") return;
+  // The Orders list and the Live Screen read orders again through O.table; an order's details page reads itself again
+  // (WAS-348, orders-detail-page.js).
+  const detailPage = O && O.opts && O.opts.pageMode === "orderDetails" && O.detailPage
+    && typeof O.detailPage.refresh === "function" ? O.detailPage : null;
+  if (!O || (!detailPage && (!O.table || typeof O.table.refreshOrdersTable !== "function"))) return;
 
   /**
    * @type {Record<string, { routine: boolean, confirmTitle: string, confirmMessage: string, confirmAction: string,
@@ -405,6 +409,11 @@
       const order = Array.isArray(orders) ? orders.filter(function (o) { return String(o.id) === String(orderId); })[0] : null;
       return order ? order.status : null;
     }
+    if (detailPage) {
+      if (await detailPage.refresh() === false) return null;
+      const page = document.querySelector("[data-order-details-root][data-order-id=\"" + orderId + "\"]");
+      return page ? page.getAttribute("data-order-status") : null;
+    }
     if (await O.table.refreshOrdersTable() === false) return null;
     const row = document.querySelector("[data-order-status][data-order-id=\"" + orderId + "\"]");
     return row ? row.getAttribute("data-order-status") : null;
@@ -461,7 +470,10 @@
         toastSuccess(msgKey, spec.fallbackSuccess, spec.toastKey);
         announceCompleted(orderId, action, btn.hasAttribute("data-wasla-demo"));
 
-        if (!liveStore) {
+        if (detailPage) {
+          // Reports its own failure.
+          await detailPage.refresh();
+        } else if (!liveStore) {
           try {
             await O.table.refreshOrdersTable();
           } catch (e2) {
@@ -508,7 +520,7 @@
       const t = ev.target;
       const btn = t && t.closest ? t.closest("[data-order-action][data-order-id]") : null;
       if (!btn) return;
-      if (!btn.closest("#ordersTableHost") && !btn.closest("#ordersCardsHost") && !btn.closest("#ordersLiveDisplayCardsHost") && !btn.closest("#ordersLiveScreenHost") && !btn.closest("#ordersLiveDetailModal")) return;
+      if (!btn.closest("#ordersTableHost") && !btn.closest("#ordersCardsHost") && !btn.closest("#ordersLiveDisplayCardsHost") && !btn.closest("#ordersLiveScreenHost") && !btn.closest("#ordersLiveDetailModal") && !btn.closest("[data-order-details-actions]")) return;
       ev.preventDefault();
       handleActionClick(btn);
     });

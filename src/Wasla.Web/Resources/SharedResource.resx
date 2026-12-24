@@ -983,7 +983,6 @@
   <data name="Orders.Print.Printing" xml:space="preserve"><value>Yazdırılıyor…</value></data>
   <data name="Orders.Print.Status.Printed" xml:space="preserve"><value>Fiş yazıcıya gönderildi</value></data>
   <data name="Orders.Print.Status.Failed" xml:space="preserve"><value>Fiş yazdırılamadı</value></data>
-  <data name="Orders.Print.Status.Cancelled" xml:space="preserve"><value>Fiş basılmadı: sipariş iptal edildi</value></data>
   <data name="TenantUsers.SummaryRegion" xml:space="preserve"><value>Kullanıcı özeti</value></data>
   <data name="TenantUsers.SummaryTotal" xml:space="preserve"><value>Toplam</value></data>
   <data name="TenantUsers.SummaryActive" xml:space="preserve"><value>Aktif</value></data>
@@ -3952,4 +3951,38 @@
   <data name="Orders.Details.PickupCode" xml:space="preserve"><value>Teslim alma kodu</value></data>
   <data name="Orders.Details.PickupTime" xml:space="preserve"><value>Teslim alma zamanı</value></data>
   <data name="Orders.Details.PickupSection" xml:space="preserve"><value>Teslim alma</value></data>
+  <data name="Orders.Details.Step.AwaitingApproval" xml:space="preserve"><value>Onay bekleniyor</value></data>
+  <data name="Orders.Details.Step.HandedToCourier" xml:space="preserve"><value>Kuryeye teslim</value></data>
+  <data name="Orders.Details.Step.HandedToCustomer" xml:space="preserve"><value>Müşteriye teslim</value></data>
+  <data name="Orders.Details.Step.Now" xml:space="preserve"><value>Şu an</value></data>
+  <data name="Orders.Details.Step.PlatformReports" xml:space="preserve"><value>Platform bildirir</value></data>
+  <data name="Orders.Details.Step.PlatformReported" xml:space="preserve"><value>Platform bildirdi</value></data>
+  <data name="Orders.Details.Step.YouMark" xml:space="preserve"><value>Siz işaretlersiniz</value></data>
+  <data name="Orders.Details.Step.WaitingForCustomer" xml:space="preserve"><value>Müşteri bekleniyor</value></data>
+  <data name="Orders.Details.Step.StateDone" xml:space="preserve"><value>Tamamlandı</value></data>
+  <data name="Orders.Details.Step.StateUpcoming" xml:space="preserve"><value>Sırada</value></data>
+  <data name="Orders.Details.StepsTitle" xml:space="preserve"><value>Sipariş durumu</value></data>
+  <data name="Orders.Details.CustomerAndDelivery" xml:space="preserve"><value>Müşteri ve teslimat</value></data>
+  <data name="Orders.Details.OpenReceiptHistory" xml:space="preserve"><value>Fiş geçmişini aç</value></data>
+  <data name="Orders.Details.OpenHistory" xml:space="preserve"><value>Geçmişi aç</value></data>
+  <data name="Orders.Details.ReceiptNone" xml:space="preserve"><value>Henüz fiş yazdırılmadı</value></data>
+  <data name="Orders.Details.HistoryTitle" xml:space="preserve"><value>Geçmiş</value></data>
+  <data name="Orders.Details.HistorySubtitle" xml:space="preserve"><value>{0} · en yeni üstte</value></data>
+  <data name="Orders.Details.HistoryFilterLabel" xml:space="preserve"><value>Geçmişi süz</value></data>
+  <data name="Orders.Details.HistoryFilter.All" xml:space="preserve"><value>Tümü</value></data>
+  <data name="Orders.Details.HistoryFilter.Order" xml:space="preserve"><value>Sipariş</value></data>
+  <data name="Orders.Details.HistoryFilter.Receipt" xml:space="preserve"><value>Fiş</value></data>
+  <data name="Orders.Details.HistoryCount" xml:space="preserve"><value>{0} kayıt</value></data>
+  <data name="Orders.Details.HistoryReceiptNote" xml:space="preserve"><value>Fiş satırları Print Bridge'in bildirdiği durumu gösterir. Yazıcıya gönderilmesi, kâğıdın çıktığını garanti etmez.</value></data>
+  <data name="Orders.Details.ElapsedAgo" xml:space="preserve"><value>{0} önce</value></data>
+  <data name="Orders.Details.CancelledAtCaption" xml:space="preserve"><value>İptal {0}</value></data>
+  <data name="Orders.Details.DeliveredAtCaption" xml:space="preserve"><value>Teslim {0}</value></data>
+  <data name="Orders.Details.CancelledBanner" xml:space="preserve"><value>Sipariş iptal edildi · {0}</value></data>
+  <data name="Orders.Details.CancelledBannerNoTime" xml:space="preserve"><value>Sipariş iptal edildi</value></data>
+  <data name="Orders.Details.NoAction.Cancelled" xml:space="preserve"><value>İşlem yok · sipariş iptal edildi</value></data>
+  <data name="Orders.Details.NoAction.Delivered" xml:space="preserve"><value>İşlem yok · sipariş teslim edildi</value></data>
+  <data name="Orders.Details.NoAction.PlatformCourier" xml:space="preserve"><value>Restoranın işlemi yok · kurye adımlarını platform bildirir</value></data>
+  <data name="Orders.Details.NoAction.PlatformPickup" xml:space="preserve"><value>Restoranın işlemi yok · teslimi platform bildirir</value></data>
+  <data name="PrintBridge.PrintJobStatusCancelled" xml:space="preserve"><value>Basılmadı (sipariş iptal)</value></data>
+  <data name="Orders.Details.RefreshFailed" xml:space="preserve"><value>Sipariş bilgisi yenilenemedi. Sayfayı yenileyin.</value></data>
 </root>

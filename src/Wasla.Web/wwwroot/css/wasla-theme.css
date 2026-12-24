@@ -4203,8 +4203,7 @@ body.wasla-orders-live-display.wasla-orders-view-table .wasla-orders-table-host 
 
 /* --- Tenant: shared tenant page patterns --- */
 .wasla-tenant-page-header__title,
-.wasla-dash-header__title,
-.wasla-order-details__title {
+.wasla-dash-header__title {
   font-weight: 600;
   letter-spacing: -0.02em;
 }
@@ -4632,84 +4631,7 @@ body.wasla-orders-live-display.wasla-orders-view-table .wasla-orders-table-host 
   border-color: var(--color-danger-border);
 }
 
-/* --- Tenant: Order Details --- */
-.wasla-order-details__code {
-  font-size: 0.95rem;
-  color: var(--wasla-text);
-}
-
-.wasla-order-details-stat {
-  height: 100%;
-  padding: 0.75rem 0.9rem;
-  background: var(--wasla-surface);
-  border: 1px solid color-mix(in srgb, var(--wasla-border) 80%, transparent);
-  border-radius: 0.65rem;
-  box-shadow: var(--wasla-shadow);
-}
-
-.wasla-order-details-stat__label {
-  font-size: 0.72rem;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--wasla-muted);
-  margin-bottom: 0.35rem;
-}
-
-.wasla-order-details-stat__value {
-  min-height: 1.5rem;
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 0.35rem;
-}
-
-.wasla-order-details-stat__value--amount {
-  font-size: 1.05rem;
-  font-weight: 700;
-  color: var(--wasla-text);
-}
-
-.wasla-order-details-stat__value--time {
-  font-size: 0.88rem;
-  font-weight: 500;
-  color: var(--wasla-text);
-}
-
-.wasla-order-details-card__title {
-  font-weight: 600;
-  letter-spacing: -0.01em;
-}
-
-.wasla-order-details-dl__row {
-  display: flex;
-  flex-direction: column;
-  gap: 0.15rem;
-  padding: 0.55rem 0;
-  border-top: 1px solid color-mix(in srgb, var(--wasla-border) 55%, transparent);
-}
-
-.wasla-order-details-dl__row:first-child {
-  border-top: 0;
-  padding-top: 0;
-}
-
-.wasla-order-details-dl__row:last-child {
-  padding-bottom: 0;
-}
-
-.wasla-order-details-dl dt {
-  font-size: 0.75rem;
-  font-weight: 600;
-  color: var(--wasla-muted);
-  margin: 0;
-}
-
-.wasla-order-details-dl dd {
-  margin: 0;
-  font-size: 0.92rem;
-  color: var(--wasla-text);
-}
+/* --- Tenant: order details (the page itself is wasla-order-details.css, WAS-348); shared with the Live Screen detail --- */
 
 .wasla-order-details-address {
   line-height: 1.45;
@@ -4755,90 +4677,6 @@ body.wasla-orders-live-display.wasla-orders-view-table .wasla-orders-table-host 
 
 .wasla-order-details-phone:hover {
   text-decoration: underline;
-}
-
-.wasla-order-details-items thead th {
-  font-size: 0.75rem;
-  font-weight: 600;
-  color: var(--wasla-muted);
-  border-bottom-width: 1px;
-  white-space: nowrap;
-}
-
-.wasla-order-details-items tbody tr + tr td {
-  border-top: 1px solid color-mix(in srgb, var(--wasla-border) 55%, transparent);
-}
-
-.wasla-order-details-item-name {
-  color: var(--wasla-text);
-}
-
-.wasla-order-details-item-options li + li {
-  margin-top: 0.1rem;
-}
-
-.wasla-order-details-qty {
-  display: inline-block;
-  min-width: 1.5rem;
-  text-align: center;
-}
-
-.wasla-order-details-qty--highlight {
-  font-weight: 700;
-  padding: 0.1rem 0.45rem;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--wasla-primary) 12%, var(--wasla-surface));
-  border: 1px solid color-mix(in srgb, var(--wasla-primary) 25%, transparent);
-}
-
-.wasla-order-details-totals-dl__row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  padding: 0.45rem 0;
-}
-
-.wasla-order-details-totals-dl__row + .wasla-order-details-totals-dl__row {
-  border-top: 1px solid color-mix(in srgb, var(--wasla-border) 55%, transparent);
-}
-
-.wasla-order-details-totals-dl dt {
-  margin: 0;
-  font-size: 0.875rem;
-  color: var(--wasla-muted);
-}
-
-.wasla-order-details-totals-dl dd {
-  margin: 0;
-  font-size: 0.92rem;
-  font-weight: 500;
-  color: var(--wasla-text);
-}
-
-.wasla-order-details-totals-dl__row--grand {
-  margin-top: 0.35rem;
-  padding-top: 0.75rem;
-  border-top: 2px solid color-mix(in srgb, var(--wasla-border) 80%, transparent) !important;
-}
-
-.wasla-order-details-totals-dl__row--grand dt {
-  font-size: 0.95rem;
-  font-weight: 600;
-  color: var(--wasla-text);
-}
-
-.wasla-order-details-totals-dl__row--grand dd {
-  font-size: 1.15rem;
-  font-weight: 700;
-  color: var(--wasla-text);
-}
-
-@media (max-width: 575.98px) {
-  .wasla-order-details__header-actions {
-    width: 100%;
-    justify-content: space-between;
-  }
 }
 
 /* Print Bridge device management */
@@ -5213,7 +5051,6 @@ body.wasla-orders-live-display.wasla-orders-view-table .wasla-orders-table-host 
 [data-bs-theme="dark"] body.wasla-tenant.wasla-app .card,
 [data-bs-theme="dark"] body.wasla-tenant.wasla-app .wasla-card,
 [data-bs-theme="dark"] body.wasla-tenant.wasla-app .wasla-dash-kpi,
-[data-bs-theme="dark"] body.wasla-tenant.wasla-app .wasla-order-details-stat,
 [data-bs-theme="dark"] body.wasla-tenant.wasla-app .wasla-fs-stat,
 [data-bs-theme="dark"] body.wasla-tenant.wasla-app .wasla-print-bridge-page .wasla-print-bridge-stat,
 [data-bs-theme="dark"] body.wasla-tenant.wasla-app .orders-page-header__metric.orders-total-card,
