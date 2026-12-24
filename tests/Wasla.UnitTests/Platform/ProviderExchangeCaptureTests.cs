@@ -19,9 +19,9 @@ using Wasla.Integrations.Platform.Yemeksepeti;
 namespace Wasla.UnitTests.Platform;
 
 /// <summary>
-/// The temporary provider exchange capture: from the production Real-mode registration against a fake provider on
-/// 127.0.0.1, each exchange becomes one JSON file with its bodies, and no credential, header value or token reaches a
-/// file. Every value is synthetic.
+/// The provider capture, outgoing half: from the production Real-mode registration against a fake provider on
+/// 127.0.0.1, each exchange becomes one JSON file with its bodies in today's UTC folder, and no credential, header value
+/// or token reaches a file. Every value is synthetic.
 /// </summary>
 public sealed class ProviderExchangeCaptureTests : IDisposable
 {
@@ -48,7 +48,7 @@ public sealed class ProviderExchangeCaptureTests : IDisposable
         await using var origin = await LoopbackProviderOrigin.StartAsync();
         origin.AccessToken = YemeksepetiAccessToken;
         origin.AnswerAsMiddleware();
-        await using var services = Services(origin.BaseAddress, _folder, DateTimeOffset.UtcNow.AddHours(1));
+        await using var services = Services(origin.BaseAddress, _folder);
 
         await using (var scope = services.CreateAsyncScope())
         {
@@ -63,8 +63,10 @@ public sealed class ProviderExchangeCaptureTests : IDisposable
         Assert.Contains(origin.Requests, r => r.Path == YemeksepetiTestOrders.LoginPath && r.Body.Contains(YemeksepetiPassword, StringComparison.Ordinal));
         Assert.Contains(origin.Requests, r => r.Header("Authorization") == $"Bearer {YemeksepetiAccessToken}");
 
-        var files = Directory.GetFiles(_folder, "*.json");
+        var files = Directory.GetFiles(_folder, "*.json", SearchOption.AllDirectories);
         Assert.Equal(origin.Requests.Count, files.Length);
+        // One folder per UTC day; a test that runs across midnight may also use the next day's folder.
+        Assert.All(files, f => Assert.Matches(@"^\d{4}-\d{2}-\d{2}$", Path.GetFileName(Path.GetDirectoryName(f))));
         var records = files.Select(f => (Text: File.ReadAllText(f), Json: JsonDocument.Parse(File.ReadAllText(f)).RootElement)).ToArray();
 
         var login = records.Single(r => r.Json.GetProperty("url").GetString()!.EndsWith(YemeksepetiTestOrders.LoginPath, StringComparison.Ordinal));
@@ -74,6 +76,7 @@ public sealed class ProviderExchangeCaptureTests : IDisposable
 
         var accept = records.Single(r => r.Json.GetProperty("url").GetString()!.Contains("/v2/order/status/", StringComparison.Ordinal));
         Assert.Equal("Yemeksepeti", accept.Json.GetProperty("client").GetString());
+        Assert.Equal("outgoing", accept.Json.GetProperty("direction").GetString());
         Assert.Equal("POST", accept.Json.GetProperty("method").GetString());
         Assert.StartsWith("https://", accept.Json.GetProperty("url").GetString());
         Assert.Equal("order_accepted", accept.Json.GetProperty("requestBody").GetProperty("status").GetString());
@@ -91,15 +94,12 @@ public sealed class ProviderExchangeCaptureTests : IDisposable
         Assert.True(leaks.Length == 0, "Capture files contain: " + string.Join(", ", leaks));
     }
 
-    [Theory]
-    [InlineData(false, 1)]
-    [InlineData(true, -1)]
-    public async Task WithoutAFolder_OrAfterUntil_NothingIsWritten(bool withFolder, int hours)
+    [Fact]
+    public async Task WithoutAFolder_NothingIsWritten()
     {
         await using var origin = await LoopbackProviderOrigin.StartAsync();
         origin.AnswerAsMiddleware();
-        // A past Until is valid: the capture has simply ended.
-        await using var services = Services(origin.BaseAddress, withFolder ? _folder : null, DateTimeOffset.UtcNow.AddHours(hours));
+        await using var services = Services(origin.BaseAddress, folder: null);
 
         await using (var scope = services.CreateAsyncScope())
         {
@@ -119,7 +119,7 @@ public sealed class ProviderExchangeCaptureTests : IDisposable
         Directory.CreateDirectory(_folder);
         var blocker = Path.Combine(_folder, "not-a-folder");
         await File.WriteAllTextAsync(blocker, "x");
-        await using var services = Services(origin.BaseAddress, blocker, DateTimeOffset.UtcNow.AddHours(1));
+        await using var services = Services(origin.BaseAddress, blocker);
 
         await using (var scope = services.CreateAsyncScope())
         {
@@ -132,16 +132,18 @@ public sealed class ProviderExchangeCaptureTests : IDisposable
     }
 
     [Theory]
-    [InlineData("Real", "capture", null, false)]
-    [InlineData("Real", "capture", 32 * 24, false)]
-    [InlineData("Real", "capture", 24, true)]
+    [InlineData("Real", "capture", null, true)]
+    [InlineData("Real", "capture", 30, true)]
+    [InlineData("Real", "capture", 1, true)]
+    [InlineData("Real", "capture", 0, false)]
+    [InlineData("Real", "capture", 31, false)]
     [InlineData("Real", null, null, true)]
-    [InlineData("Mock", "capture", null, true)]
-    public void TheSettings_AreCheckedAtStartup_InRealModeOnly(string mode, string? folder, int? hoursAhead, bool valid)
+    [InlineData("Mock", "capture", 31, true)]
+    public void TheSettings_AreCheckedAtStartup_InRealModeOnly(string mode, string? folder, int? retentionDays, bool valid)
     {
         var services = new ServiceCollection();
         services.AddLogging();
-        services.AddWaslaInfrastructure(Configuration(mode, new Uri("https://provider.example/"), folder, hoursAhead is { } h ? DateTimeOffset.UtcNow.AddHours(h) : null));
+        services.AddWaslaInfrastructure(Configuration(mode, new Uri("https://provider.example/"), folder, retentionDays));
         using var provider = services.BuildServiceProvider();
 
         var failure = Record.Exception(() => provider.GetService<IStartupValidator>()?.Validate());
@@ -152,17 +154,28 @@ public sealed class ProviderExchangeCaptureTests : IDisposable
             Assert.Contains("ProviderCapture", Assert.IsType<OptionsValidationException>(failure).Message, StringComparison.Ordinal);
     }
 
-    private static ServiceProvider Services(Uri baseAddress, string? folder, DateTimeOffset until)
+    [Fact]
+    public void WithoutRetentionDays_FilesAreKeptForThirtyDays()
+    {
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddWaslaInfrastructure(Configuration("Real", new Uri("https://provider.example/"), "capture", retentionDays: null));
+        using var provider = services.BuildServiceProvider();
+
+        Assert.Equal(30, provider.GetRequiredService<IOptions<ProviderExchangeCaptureOptions>>().Value.RetentionDays);
+    }
+
+    private static ServiceProvider Services(Uri baseAddress, string? folder)
     {
         var services = new ServiceCollection();
         services.AddLogging(builder => builder.ClearProviders());
-        services.AddWaslaInfrastructure(Configuration("Real", baseAddress, folder, until));
+        services.AddWaslaInfrastructure(Configuration("Real", baseAddress, folder, retentionDays: null));
         services.AddSingleton<ISecretManager, PassthroughSecrets>();
         services.AddYemeksepetiLoopbackCallbacks();
         return services.BuildServiceProvider();
     }
 
-    private static IConfiguration Configuration(string mode, Uri baseAddress, string? folder, DateTimeOffset? until) =>
+    private static IConfiguration Configuration(string mode, Uri baseAddress, string? folder, int? retentionDays) =>
         new ConfigurationBuilder()
             .AddInMemoryCollection(new Dictionary<string, string?>
             {
@@ -172,7 +185,7 @@ public sealed class ProviderExchangeCaptureTests : IDisposable
                 ["Platform:Yemeksepeti:BaseUrl"] = baseAddress.AbsoluteUri,
                 ["Platform:Yemeksepeti:TokenPath"] = YemeksepetiTestOrders.LoginPath,
                 ["ProviderCapture:Directory"] = folder,
-                ["ProviderCapture:Until"] = until?.ToString("O")
+                ["ProviderCapture:RetentionDays"] = retentionDays?.ToString(System.Globalization.CultureInfo.InvariantCulture)
             })
             .Build();
 

@@ -104,6 +104,8 @@ app.UseSerilogRequestLogging(options =>
     };
 });
 app.UseMiddleware<RequestDiagnosticsMiddleware>();
+// The incoming half of the provider capture: provider webhook requests and Wasla's answers, while ProviderCapture is on.
+app.UseMiddleware<ProviderWebhookCaptureMiddleware>();
 
 if (app.Environment.IsDevelopment())
 {

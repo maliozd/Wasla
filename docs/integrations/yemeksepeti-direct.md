@@ -34,7 +34,7 @@ In the Direct flow there is no Delivery Hero tablet. An order that is not accept
 - The public address is `https://api.wasla.tr/webhooks/yemeksepeti`, with the same path inside Wasla.Api.
 - Exactly that base URL never reaches Wasla.Api: the [webhook site](../operations/linux-vds-runbook.md#provider-webhook-site) answers `GET` and `HEAD` with 200 `OK` and any other method with 405, for a reachability check. The routes below it, the trailing-slash `/webhooks/yemeksepeti/` included, go to Wasla.Api. The table below lists the Api's answers.
 - The endpoints are anonymous for cookie authentication. `TenantResolutionMiddleware` skips the prefix, because the receiver chooses the tenant itself.
-- Bodies, tokens and customer data are never logged.
+- Bodies, tokens and customer data are never logged. While the [provider exchange capture](food-platforms.md#provider-exchange-capture) is on, each request and Wasla's answer are also written to its own files, without headers and for at most 30 days.
 
 | Request | Answer |
 | --- | --- |

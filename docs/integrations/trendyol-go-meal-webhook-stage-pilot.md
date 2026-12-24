@@ -88,7 +88,7 @@ The secret authenticates the integrator, not a seller.
 - **Stored as Rejected, never processed:** a `created` event whose `supplierId` or `storeId` names another seller or store.
 - **Stored as Ignored, never processed:** `courierNearby`, `pickupEtaCalculated` and undocumented types.
 
-Bodies and headers are never logged; logs carry the event type, package id, status and outcome.
+Bodies and headers are never logged; logs carry the event type, package id, status and outcome. While the [provider exchange capture](food-platforms.md#provider-exchange-capture) is on, each request's body and Wasla's answer are also written to its own files, without headers and for at most 30 days.
 
 **Deduplication.** The unique key is SHA-256 of the platform, the event type, the package id and the provider's `timestamp` as sent. An event without an integer `timestamp` uses the body's SHA-256 instead. A repeated delivery returns 200 and raises the stored event's `DeliveryCount`.
 

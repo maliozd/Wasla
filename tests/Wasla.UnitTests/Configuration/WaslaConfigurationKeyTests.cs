@@ -330,7 +330,7 @@ public sealed partial class WaslaConfigurationKeyTests
             "Platform:Yemeksepeti:CallbackBaseUrl",
             // WAS-328: Wasla's Yemeksepeti plugin credentials, in the secrets file.
             "Platform:Yemeksepeti:PluginUsername", "Platform:Yemeksepeti:PluginPassword",
-            "ProviderCapture:Directory", "ProviderCapture:Until",
+            "ProviderCapture:Directory", "ProviderCapture:RetentionDays",
             "TrustedProxies:KnownProxies",
             "AuthenticationRateLimiting:TenantLogin:PermitLimit",
             "TenantResolution:MissCache:Ttl",

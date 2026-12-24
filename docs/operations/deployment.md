@@ -258,8 +258,8 @@ Platform__Yemeksepeti__BaseUrl
 Platform__Yemeksepeti__CallbackBaseUrl         # Real mode, only when orders name another host than BaseUrl for accept and reject
 Platform__Yemeksepeti__PluginUsername          # Real mode, secrets file: Wasla's Yemeksepeti plugin username for accept and reject (Web, Api, Worker); see yemeksepeti-direct.md
 Platform__Yemeksepeti__PluginPassword          # Real mode, secrets file: its password
-ProviderCapture__Directory                     # Optional, temporary: folder for one JSON file per provider exchange (relative = the service's own log folder)
-ProviderCapture__Until                         # Required with the folder: when the capture stops, at most 31 days ahead (UTC, ISO 8601)
+ProviderCapture__Directory                     # Optional, Real mode: folder for one JSON file per provider exchange, sent and received (relative = the service's own log folder); see food-platforms.md
+ProviderCapture__RetentionDays                 # Optional: days of files kept, 1 to 30 (default 30); older days are deleted by themselves
 Wasla__TenantOnboarding__MarketingBaseDomain   # Web and Api, required outside Development: wasla.tr in production
 Wasla__TenantOnboarding__ApplicationBaseDomain # Web and Api, required outside Development: app.wasla.tr; tenants are {slug}.app.wasla.tr
 Wasla__TenantOnboarding__SqlAuth
