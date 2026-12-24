@@ -148,6 +148,7 @@ Setup states (`YemeksepetiLinkStatus`) and who moves them (`YemeksepetiLinkRules
 - The restaurant may correct its link or code while the setup is `Requested`, `SentToProvider` or `Problem` with `RestaurantNotFound`. The Remote ID stays, and the setup starts again from `Requested`.
 - Each step is one conditional update on the states it is allowed from, so two operators, or an operator and the restaurant, acting at once never both succeed.
 - Removing the restaurant's Yemeksepeti connection retires its setup: the Remote ID then routes nothing and is never given again. Connecting again starts a new setup with a new Remote ID, so a later store never takes over the earlier orders' Remote ID.
+- Once the setup is mapped the store is locked (WAS-347): another restaurant on Yemeksepeti is a [store change request](store-change-requests.md). Applying it retires the setup and starts a new one for the new link or code with a new Remote ID, which the connection takes as its store id; the operator then sends and maps it as for a new restaurant.
 - The generic connection path (the platform connection form and `POST /api/platform-connections`) neither creates nor edits a Yemeksepeti connection. It answers `PlatformConnections.Yemeksepeti.ConnectsByLink`. Activating, deactivating and removing work as for any connection.
 - The services are `IYemeksepetiConnectionService` (the restaurant's side) and `ICentralAdminYemeksepetiService` (the operator's side, with the list of [orders for an unknown Remote ID](#orders-for-an-unknown-remote-id)).
 
@@ -159,8 +160,9 @@ Setup states (`YemeksepetiLinkStatus`) and who moves them (`YemeksepetiLinkRules
 - With one it shows the four steps (`YemeksepetiSetupSteps`): "Talep alındı", "Yemeksepeti tanımlıyor", "İlk sipariş bekleniyor", "Bağlı".
   - The badge says "Onay bekliyor", "Sipariş bekleniyor", "Hazır" or "Hata".
   - Under the steps: the link the restaurant gave and the request time, or once connected, the time of the last order.
-  - A problem names its reason and what to do. When the restaurant fixes it ("Yemeksepeti bu bağlantıyla bir restoran bulamadı"), "Bağlantıyı düzelt" opens the form again with the same Remote ID. While the setup can still be corrected, a "Değiştir" link does the same.
+  - A problem names its reason and what to do. When the restaurant fixes it ("Yemeksepeti bu bağlantıyla bir işletme bulamadı"), "Bağlantıyı düzelt" opens the form again with the same Remote ID. While the setup can still be corrected, a "Değiştir" link does the same.
   - Order intake, and removal, as on every connection's page. Order intake has no switch (WAS-343): its row says that the orders always reach Wasla and that a restaurant that does not want orders closes its store on the platform. It offers no Store status link, because Wasla cannot close a Yemeksepeti store yet (WAS-333, WAS-334). The removal dialog names the link, never the Remote ID.
+- Once the setup is mapped, a "Mağaza değişikliği" card offers the [store change request](store-change-requests.md) with the new link or code, and shows the latest request's status.
 - The Remote ID and the plugin credentials never reach the page.
 - On the Platform connections list the Yemeksepeti row words its setup and leads to this page. The generic create form no longer offers Yemeksepeti; `create?platform=Yemeksepeti` and a Yemeksepeti connection's edit page redirect here.
 - The Help topic describes this flow.
@@ -178,7 +180,7 @@ Setup states (`YemeksepetiLinkStatus`) and who moves them (`YemeksepetiLinkRules
 - The actions the state allows:
   - "Gönderildi olarak işaretle" or "Bilgileri yeniden gönder";
   - "Eşlendi olarak işaretle";
-  - "Sorun bildir": before mapping "Yemeksepeti bu bağlantıyla bir restoran bulamadı", after it "Sipariş tanınmayan bir Remote ID ile geldi".
+  - "Sorun bildir": before mapping "Yemeksepeti bu bağlantıyla bir işletme bulamadı", after it "Sipariş tanınmayan bir Remote ID ile geldi".
 - The server checks each step against the current state. A step another operator or the restaurant made stale is refused and says so.
 - Sending happens outside Wasla (Yemeksepeti has no API for it): the operator records it. No plugin credential is shown.
 

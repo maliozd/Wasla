@@ -256,7 +256,7 @@
     <value>Wasla Admin Panel</value>
   </data>
   <data name="Layout.Restaurants" xml:space="preserve">
-    <value>Restaurants</value>
+    <value>Businesses</value>
   </data>
   <data name="Layout.PublicSite" xml:space="preserve">
     <value>Public site</value>
@@ -277,7 +277,7 @@
     <value>Close menu</value>
   </data>
   <data name="Layout.TenantNavigation" xml:space="preserve">
-    <value>Restaurant menu</value>
+    <value>Business menu</value>
   </data>
   <data name="Brand.LogoAlt" xml:space="preserve">
     <value>Wasla</value>
@@ -316,7 +316,7 @@
     <value>Please check your details.</value>
   </data>
   <data name="Auth.TenantContextMissing" xml:space="preserve">
-    <value>Restaurant context is missing. Open your login link on the restaurant domain you were given.</value>
+    <value>Business context is missing. Open your login link on the business domain you were given.</value>
   </data>
   <data name="Auth.Logout" xml:space="preserve">
     <value>Log out</value>
@@ -916,7 +916,7 @@
     <value>Back</value>
   </data>
   <data name="PlatformConnections.NoteRole" xml:space="preserve">
-    <value>Manage the ordering platforms connected to this restaurant.</value>
+    <value>Manage the ordering platforms connected to this business.</value>
   </data>
   <data name="Branches.Title" xml:space="preserve">
     <value>Branches</value>
@@ -1213,22 +1213,22 @@
     <value>Central Management</value>
   </data>
   <data name="Admin.Restaurants" xml:space="preserve">
-    <value>Restaurants</value>
+    <value>Businesses</value>
   </data>
   <data name="Admin.TotalRestaurants" xml:space="preserve">
-    <value>Total restaurants</value>
+    <value>Total businesses</value>
   </data>
   <data name="Admin.ActiveRestaurants" xml:space="preserve">
-    <value>Active restaurants</value>
+    <value>Active businesses</value>
   </data>
   <data name="Admin.InactiveRestaurants" xml:space="preserve">
-    <value>Inactive restaurants</value>
+    <value>Inactive businesses</value>
   </data>
   <data name="Admin.RecentRestaurants" xml:space="preserve">
-    <value>Recent restaurants</value>
+    <value>Recent businesses</value>
   </data>
   <data name="Admin.ViewAllRestaurants" xml:space="preserve">
-    <value>View all restaurants</value>
+    <value>View all businesses</value>
   </data>
   <data name="Admin.GeneralInfo" xml:space="preserve">
     <value>General information</value>
@@ -1237,7 +1237,7 @@
     <value>System information</value>
   </data>
   <data name="Admin.RestaurantDetails" xml:space="preserve">
-    <value>Restaurant details</value>
+    <value>Business details</value>
   </data>
   <data name="Admin.Name" xml:space="preserve">
     <value>Name</value>
@@ -1282,7 +1282,7 @@
     <value>Invalid email or password.</value>
   </data>
   <data name="Admin.BackToDashboard" xml:space="preserve">
-    <value>Back to restaurant list</value>
+    <value>Back to business list</value>
   </data>
   <data name="Admin.PublicSite" xml:space="preserve">
     <value>Public site</value>
@@ -1291,13 +1291,13 @@
     <value>Wasla Admin Panel</value>
   </data>
   <data name="Admin.RestaurantNotFound" xml:space="preserve">
-    <value>Restaurant not found.</value>
+    <value>Business not found.</value>
   </data>
   <data name="Admin.NoRestaurants" xml:space="preserve">
     <value>No data yet</value>
   </data>
   <data name="Admin.NoRestaurantsHint" xml:space="preserve">
-    <value>No restaurants have been registered yet.</value>
+    <value>No businesses have been registered yet.</value>
   </data>
   <data name="Admin.StatusActive" xml:space="preserve">
     <value>Active</value>
@@ -1306,7 +1306,7 @@
     <value>Inactive</value>
   </data>
   <data name="Admin.InactiveWarning" xml:space="preserve">
-    <value>This restaurant is inactive. Its panel will not be accessible until reactivated.</value>
+    <value>This business is inactive. Its panel will not be accessible until reactivated.</value>
   </data>
   <data name="Admin.UpdatedAt" xml:space="preserve">
     <value>Last updated</value>
@@ -1639,7 +1639,7 @@
     <value>Order information</value>
   </data>
   <data name="Settings.ReceiptContent.OrderInformationDescription" xml:space="preserve">
-    <value>Restaurant, platform, and order time fields.</value>
+    <value>Business, platform, and order time fields.</value>
   </data>
   <data name="Settings.ReceiptContent.CustomerDelivery" xml:space="preserve">
     <value>Customer &amp; delivery</value>
@@ -1669,7 +1669,7 @@
     <value>This field will be supported later.</value>
   </data>
   <data name="Settings.ReceiptContent.ShowRestaurantNameHint" xml:space="preserve">
-    <value>Shows the restaurant name at the top of the receipt.</value>
+    <value>Shows the business name at the top of the receipt.</value>
   </data>
   <data name="Settings.ReceiptContent.ShowPlatformNameHint" xml:space="preserve">
     <value>Shows which platform the order came from.</value>
@@ -1726,7 +1726,7 @@
     <value>Grand total</value>
   </data>
   <data name="Settings.ReceiptContent.ShowRestaurantName" xml:space="preserve">
-    <value>Restaurant name</value>
+    <value>Business name</value>
   </data>
   <data name="Settings.ReceiptContent.ShowPlatformName" xml:space="preserve">
     <value>Platform name</value>
@@ -1780,7 +1780,7 @@
     <value>Receipt Header</value>
   </data>
   <data name="Settings.ReceiptMessages.HeaderHint" xml:space="preserve">
-    <value>Optional custom title. When empty, the restaurant name setting is used.</value>
+    <value>Optional custom title. When empty, the business name setting is used.</value>
   </data>
   <data name="Settings.ReceiptMessages.Footer" xml:space="preserve">
     <value>Footer Message</value>
@@ -1808,9 +1808,6 @@
   </data>
   <data name="Settings.ReceiptPreview.PreviewLabel" xml:space="preserve">
     <value>Preview</value>
-  </data>
-  <data name="Settings.ReceiptPreview.SamplePlatform" xml:space="preserve">
-    <value>Trendyol Yemek</value>
   </data>
   <data name="Settings.ReceiptPreview.SampleOrder" xml:space="preserve">
     <value>TY-45821</value>
@@ -1849,7 +1846,7 @@
     <value>Notifications</value>
   </data>
   <data name="Settings.Notifications.Description" xml:space="preserve">
-    <value>Configure how the restaurant web panel alerts the user about new orders.</value>
+    <value>Configure how the business web panel alerts the user about new orders.</value>
   </data>
   <data name="Settings.Notifications.ManageNotificationSettings" xml:space="preserve">
     <value>Manage notification settings</value>
@@ -1876,10 +1873,10 @@
     <value>Manage account and profile settings.</value>
   </data>
   <data name="Settings.RestaurantLogo.Title" xml:space="preserve">
-    <value>Restaurant logo</value>
+    <value>Business logo</value>
   </data>
   <data name="Settings.RestaurantLogo.Description" xml:space="preserve">
-    <value>Your logo appears next to the restaurant name in the Live Screen header. Without a logo, the default storefront icon is shown.</value>
+    <value>Your logo appears next to the business name in the Live Screen header. Without a logo, the default storefront icon is shown.</value>
   </data>
   <data name="Settings.RestaurantLogo.Current" xml:space="preserve">
     <value>Current logo</value>
@@ -1891,7 +1888,7 @@
     <value>Preview — not saved yet</value>
   </data>
   <data name="Settings.RestaurantLogo.CurrentAlt" xml:space="preserve">
-    <value>Current restaurant logo</value>
+    <value>Current business logo</value>
   </data>
   <data name="Settings.RestaurantLogo.PreviewAlt" xml:space="preserve">
     <value>Preview of the selected logo</value>
@@ -2060,7 +2057,7 @@
     <value>Wasla Print Bridge</value>
   </data>
   <data name="PrintBridge.Intro" xml:space="preserve">
-    <value>Wasla Print Bridge is a local Windows app on the restaurant PC. It polls Wasla API for receipt print jobs and sends them to a USB thermal printer.</value>
+    <value>Wasla Print Bridge is a local Windows app on the PC at your business. It polls Wasla API for receipt print jobs and sends them to a USB thermal printer.</value>
   </data>
   <data name="PrintBridge.RequirementsTitle" xml:space="preserve">
     <value>Installation requirements</value>
@@ -2072,7 +2069,7 @@
     <value>USB thermal receipt printer installed in Windows (e.g. Zilang 80mm)</value>
   </data>
   <data name="PrintBridge.RequirementLocalApp" xml:space="preserve">
-    <value>Wasla Print Bridge tray app running on the restaurant PC</value>
+    <value>Wasla Print Bridge tray app running on the PC at your business</value>
   </data>
   <data name="PrintBridge.SetupTitle" xml:space="preserve">
     <value>Setup steps</value>
@@ -2108,10 +2105,10 @@
     <value>Could not generate Print Bridge token.</value>
   </data>
   <data name="PrintBridge.ApiHint" xml:space="preserve">
-    <value>Print Bridge calls Wasla API endpoints with the X-PrintBridge-Token header. Restaurant id is not sent in requests.</value>
+    <value>Print Bridge calls Wasla API endpoints with the X-PrintBridge-Token header. Business id is not sent in requests.</value>
   </data>
   <data name="PrintBridge.Description" xml:space="preserve">
-    <value>Manage the local Print Bridge app on your restaurant PC for automatic USB receipt printing.</value>
+    <value>Manage the local Print Bridge app on the PC at your business for automatic USB receipt printing.</value>
   </data>
   <data name="PrintBridge.OverviewTitle" xml:space="preserve">
     <value>Status overview</value>
@@ -2144,7 +2141,7 @@
     <value>Devices and token</value>
   </data>
   <data name="PrintBridge.DevicesHelp" xml:space="preserve">
-    <value>Create one device per restaurant PC. The token is shown only when created or regenerated.</value>
+    <value>Create one device for each PC at your business. The token is shown only when created or regenerated.</value>
   </data>
   <data name="PrintBridge.CreateDevice" xml:space="preserve">
     <value>Create device</value>
@@ -2552,7 +2549,7 @@
     <value>Wasla Print Bridge Setup</value>
   </data>
   <data name="PrintBridge.DownloadDescription" xml:space="preserve">
-    <value>Wasla Print Bridge is a Windows tray application on your restaurant PC for automatic USB receipt printing.</value>
+    <value>Wasla Print Bridge is a Windows tray application on the PC at your business for automatic USB receipt printing.</value>
   </data>
   <data name="PrintBridge.DownloadRunsOnWindowsPc" xml:space="preserve">
     <value>It runs in the system tray in the background. Open the window from the tray icon. The browser does not need to stay open.</value>
@@ -2606,7 +2603,7 @@
     <value>Recent receipt print jobs</value>
   </data>
   <data name="PrintBridge.PrintJobsDescription" xml:space="preserve">
-    <value>Recent receipt print attempts for this restaurant. Use reprint to queue a new print job.</value>
+    <value>Recent receipt print attempts for this business. Use reprint to queue a new print job.</value>
   </data>
   <data name="PrintBridge.NoPrintJobs" xml:space="preserve">
     <value>No receipt print jobs yet.</value>
@@ -2723,7 +2720,7 @@
     <value>Device Token</value>
   </data>
   <data name="PrintBridge.ServerUrlUnavailable" xml:space="preserve">
-    <value>Server URL could not be determined. Open this page from your restaurant domain or contact your administrator.</value>
+    <value>Server URL could not be determined. Open this page from your business domain or contact your administrator.</value>
   </data>
   <data name="PrintBridge.TokenPendingHint" xml:space="preserve">
     <value>Add a device above or regenerate an existing device token to view the device token here.</value>
@@ -2812,18 +2809,18 @@
   <data name="Pricing.Plan.Enterprise.Feature4" xml:space="preserve"><value>Custom setup and support</value></data>
   <data name="Pricing.Plan.Enterprise.Feature5" xml:space="preserve"><value>Custom agreement and limits</value></data>
   <data name="Signup.Title" xml:space="preserve"><value>Create your Wasla account</value></data>
-  <data name="Signup.Subtitle" xml:space="preserve"><value>Connect your restaurant to online order platforms and manage everything in one place.</value></data>
+  <data name="Signup.Subtitle" xml:space="preserve"><value>Connect your business to online order platforms and manage everything in one place.</value></data>
   <data name="Signup.StepPlan" xml:space="preserve"><value>Plan</value></data>
   <data name="Signup.SelectedPlanPackageLabel" xml:space="preserve"><value>{0} package</value></data>
-  <data name="Signup.StepBusiness" xml:space="preserve"><value>Restaurant</value></data>
+  <data name="Signup.StepBusiness" xml:space="preserve"><value>Business</value></data>
   <data name="Signup.StepOwner" xml:space="preserve"><value>Owner account</value></data>
   <data name="Signup.Plan" xml:space="preserve"><value>Plan</value></data>
   <data name="Signup.BillingPeriod" xml:space="preserve"><value>Billing period</value></data>
   <data name="Signup.BillingMonthly" xml:space="preserve"><value>Monthly</value></data>
   <data name="Signup.BillingYearly" xml:space="preserve"><value>Yearly</value></data>
   <data name="Signup.BillingNote" xml:space="preserve"><value>Payment integration is not active yet. The payment flow will be simulated on the next screen.</value></data>
-  <data name="Signup.BillingNoteAwaitingPayment" xml:space="preserve"><value>Payment is not taken during online signup. After you submit, your registration awaits payment, and your restaurant panel is prepared only after payment is received.</value></data>
-  <data name="Signup.BusinessName" xml:space="preserve"><value>Business / restaurant name</value></data>
+  <data name="Signup.BillingNoteAwaitingPayment" xml:space="preserve"><value>Payment is not taken during online signup. After you submit, your registration awaits payment, and your business panel is prepared only after payment is received.</value></data>
+  <data name="Signup.BusinessName" xml:space="preserve"><value>Business name</value></data>
   <data name="Signup.BusinessType" xml:space="preserve"><value>Business type</value></data>
   <data name="Signup.BusinessTypePlaceholder" xml:space="preserve"><value>e.g. Restaurant, café</value></data>
   <data name="Signup.CityLabel" xml:space="preserve"><value>City / Province</value></data>
@@ -2837,8 +2834,8 @@
   <data name="Signup.MobilePhoneHint" xml:space="preserve"><value>Example: +90 531 324 12 45</value></data>
   <data name="Signup.BusinessPhone" xml:space="preserve"><value>Business phone</value></data>
   <data name="Signup.BusinessEmail" xml:space="preserve"><value>Business email</value></data>
-  <data name="Signup.BusinessEmailPlaceholder" xml:space="preserve"><value>info@yourrestaurant.com</value></data>
-  <data name="Signup.BusinessEmailHelp" xml:space="preserve"><value>If available, you can add your restaurant's general contact email.</value></data>
+  <data name="Signup.BusinessEmailPlaceholder" xml:space="preserve"><value>info@yourbusiness.com</value></data>
+  <data name="Signup.BusinessEmailHelp" xml:space="preserve"><value>If available, you can add your business's general contact email.</value></data>
   <data name="Signup.Phone" xml:space="preserve"><value>Phone</value></data>
   <data name="Signup.City" xml:space="preserve"><value>City / Province</value></data>
   <data name="Signup.Country" xml:space="preserve"><value>Country</value></data>
@@ -2853,7 +2850,7 @@
   <data name="Signup.AddressNote" xml:space="preserve"><value>Address note</value></data>
   <data name="Signup.LocationUrl" xml:space="preserve"><value>Map location link</value></data>
   <data name="Signup.LocationUrlPlaceholder" xml:space="preserve"><value>https://maps.app.goo.gl/...</value></data>
-  <data name="Signup.LocationUrlHelp" xml:space="preserve"><value>If available, you can add your restaurant's Google Maps location link.</value></data>
+  <data name="Signup.LocationUrlHelp" xml:space="preserve"><value>If available, you can add your business's Google Maps location link.</value></data>
   <data name="Signup.NeighborhoodManualHint" xml:space="preserve"><value>If not listed, you can type the neighborhood name manually.</value></data>
   <data name="Signup.StreetManualHint" xml:space="preserve"><value>If not listed, you can type the street name manually.</value></data>
   <data name="Signup.PostalCode" xml:space="preserve"><value>Postal code</value></data>
@@ -2871,17 +2868,17 @@
   <data name="Signup.CreateAccount" xml:space="preserve"><value>Create account</value></data>
   <data name="Signup.PendingTitle" xml:space="preserve"><value>Your registration was received</value></data>
   <data name="Signup.PendingSubtitle" xml:space="preserve"><value>We received your details. Complete the payment step to continue.</value></data>
-  <data name="Signup.PendingSubtitleAwaitingPayment" xml:space="preserve"><value>Your details are saved. The payment step must be completed before your restaurant panel can be prepared.</value></data>
+  <data name="Signup.PendingSubtitleAwaitingPayment" xml:space="preserve"><value>Your details are saved. The payment step must be completed before your business panel can be prepared.</value></data>
   <data name="Signup.PendingBackHome" xml:space="preserve"><value>Back to homepage</value></data>
   <data name="Signup.ContinueToCheckout" xml:space="preserve"><value>Continue to payment</value></data>
   <data name="Signup.ViewRegistrationSummary" xml:space="preserve"><value>View registration summary</value></data>
   <data name="Signup.OpenTenantAddressTitle" xml:space="preserve"><value>Open {0}</value></data>
   <data name="Signup.PendingTestNote" xml:space="preserve"><value>In the test environment, the payment step will be simulated.</value></data>
   <data name="Signup.PanelReadyTitle" xml:space="preserve"><value>Your panel is ready</value></data>
-  <data name="Signup.PanelReadyBody" xml:space="preserve"><value>Your restaurant panel has been created. You can now sign in from your dedicated Wasla address.</value></data>
+  <data name="Signup.PanelReadyBody" xml:space="preserve"><value>Your business panel has been created. You can now sign in from your dedicated Wasla address.</value></data>
   <data name="Signup.GoToPanel" xml:space="preserve"><value>Go to panel</value></data>
   <data name="Signup.PaymentReceivedPreparingTitle" xml:space="preserve"><value>Payment received</value></data>
-  <data name="Signup.PaymentReceivedPreparingMessage" xml:space="preserve"><value>Your payment was received. Your restaurant panel is being prepared.</value></data>
+  <data name="Signup.PaymentReceivedPreparingMessage" xml:space="preserve"><value>Your payment was received. Your business panel is being prepared.</value></data>
   <data name="Signup.PendingLabelBusinessPhone" xml:space="preserve"><value>Business phone</value></data>
   <data name="Signup.PendingLabelBusinessEmail" xml:space="preserve"><value>Business email</value></data>
   <data name="Signup.PendingLabelOwnerName" xml:space="preserve"><value>Account owner</value></data>
@@ -2895,10 +2892,10 @@
   <data name="Signup.PaymentStatusExpired" xml:space="preserve"><value>Expired</value></data>
   <data name="Checkout.ReviewTitle" xml:space="preserve"><value>Payment summary</value></data>
   <data name="Checkout.RegistrationSummaryTitle" xml:space="preserve"><value>Registration summary</value></data>
-  <data name="Checkout.ReviewSubtitle" xml:space="preserve"><value>Review your selected package and restaurant details. In this test environment, the payment outcome will be simulated.</value></data>
+  <data name="Checkout.ReviewSubtitle" xml:space="preserve"><value>Review your selected package and business details. In this test environment, the payment outcome will be simulated.</value></data>
   <data name="Checkout.ReviewSubtitleAwaitingPayment" xml:space="preserve"><value>Check your business and account details. Your chosen plan and its current price are part of the registration summary.</value></data>
   <data name="Checkout.SimulationNotice" xml:space="preserve"><value>Real payment integration is not active yet. Payment outcome is simulated on this screen.</value></data>
-  <data name="Checkout.SectionRestaurantInfo" xml:space="preserve"><value>Restaurant details</value></data>
+  <data name="Checkout.SectionRestaurantInfo" xml:space="preserve"><value>Business details</value></data>
   <data name="Checkout.SectionAccountOwner" xml:space="preserve"><value>Account owner</value></data>
   <data name="Checkout.SectionRegistration" xml:space="preserve"><value>Registration summary</value></data>
   <data name="Checkout.SectionPricing" xml:space="preserve"><value>Pricing summary</value></data>
@@ -2912,15 +2909,15 @@
   <data name="Checkout.CancelRegistration" xml:space="preserve"><value>Cancel registration</value></data>
   <data name="Checkout.SuccessTitle" xml:space="preserve"><value>Payment simulated as successful</value></data>
   <data name="Checkout.SuccessMessage" xml:space="preserve"><value>Payment was simulated as successful.</value></data>
-  <data name="Checkout.SuccessNextPhase" xml:space="preserve"><value>Your restaurant panel will be prepared in the next step.</value></data>
-  <data name="Checkout.PanelReadyMessage" xml:space="preserve"><value>Your payment is complete and your restaurant panel has been created.</value></data>
-  <data name="Checkout.GoToPanel" xml:space="preserve"><value>Go to restaurant panel</value></data>
-  <data name="Checkout.PaymentReceivedPreparingMessage" xml:space="preserve"><value>Your payment was received. Your restaurant panel is being prepared.</value></data>
+  <data name="Checkout.SuccessNextPhase" xml:space="preserve"><value>Your business panel will be prepared in the next step.</value></data>
+  <data name="Checkout.PanelReadyMessage" xml:space="preserve"><value>Your payment is complete and your business panel has been created.</value></data>
+  <data name="Checkout.GoToPanel" xml:space="preserve"><value>Go to business panel</value></data>
+  <data name="Checkout.PaymentReceivedPreparingMessage" xml:space="preserve"><value>Your payment was received. Your business panel is being prepared.</value></data>
   <data name="Checkout.FailedTitle" xml:space="preserve"><value>Payment simulated as failed</value></data>
   <data name="Checkout.FailedMessage" xml:space="preserve"><value>Payment was simulated as failed.</value></data>
-  <data name="Checkout.FailedNoWorkspace" xml:space="preserve"><value>Your restaurant panel was not created. You can try the payment step again if you wish.</value></data>
+  <data name="Checkout.FailedNoWorkspace" xml:space="preserve"><value>Your business panel was not created. You can try the payment step again if you wish.</value></data>
   <data name="Checkout.PaymentNotCompletedTitle" xml:space="preserve"><value>Payment not completed</value></data>
-  <data name="Checkout.PaymentNotCompletedMessage" xml:space="preserve"><value>Payment for this registration was not completed, so your restaurant panel was not created.</value></data>
+  <data name="Checkout.PaymentNotCompletedMessage" xml:space="preserve"><value>Payment for this registration was not completed, so your business panel was not created.</value></data>
   <data name="Checkout.CancelledTitle" xml:space="preserve"><value>Your registration was cancelled</value></data>
   <data name="Checkout.CancelledMessage" xml:space="preserve"><value>If you want to continue, you can start a new registration.</value></data>
   <data name="Checkout.TryAgain" xml:space="preserve"><value>Return to payment step</value></data>
@@ -2929,7 +2926,7 @@
   <data name="Checkout.StatusAlreadyPaid" xml:space="preserve"><value>Payment has already been simulated as successful for this registration.</value></data>
   <data name="Checkout.StatusPaymentReceived" xml:space="preserve"><value>Payment for this registration has been received.</value></data>
   <data name="Checkout.StatusCancelled" xml:space="preserve"><value>This registration has been cancelled.</value></data>
-  <data name="Checkout.StatusProvisioned" xml:space="preserve"><value>The restaurant panel for this registration is already prepared.</value></data>
+  <data name="Checkout.StatusProvisioned" xml:space="preserve"><value>The business panel for this registration is already prepared.</value></data>
   <data name="Checkout.StatusExpired" xml:space="preserve"><value>This registration has expired. Please register again.</value></data>
   <data name="Signup.AlreadyHaveAccount" xml:space="preserve"><value>Already have an account?</value></data>
   <data name="Signup.SlugUnavailable" xml:space="preserve"><value>This subdomain is already taken.</value></data>
@@ -2972,20 +2969,20 @@
   <data name="Onboarding.GoToOrders" xml:space="preserve"><value>Go to orders</value></data>
   <data name="TenantNotFound.PageTitle" xml:space="preserve"><value>This Wasla address is not active</value></data>
   <data name="TenantNotFound.Title" xml:space="preserve"><value>This Wasla address is not active yet</value></data>
-  <data name="TenantNotFound.Description" xml:space="preserve"><value>No active restaurant panel was found for this address. If you have not completed registration, you can return to the signup page.</value></data>
+  <data name="TenantNotFound.Description" xml:space="preserve"><value>No active business panel was found for this address. If you have not completed registration, you can return to the signup page.</value></data>
   <data name="TenantNotFound.InfoLine1" xml:space="preserve"><value>This Wasla address is not active yet.</value></data>
-  <data name="TenantNotFound.InfoLine2" xml:space="preserve"><value>No active restaurant panel was found for this domain.</value></data>
-  <data name="TenantNotFound.InfoLine3" xml:space="preserve"><value>Your restaurant panel will open after payment and account setup are completed.</value></data>
+  <data name="TenantNotFound.InfoLine2" xml:space="preserve"><value>No active business panel was found for this domain.</value></data>
+  <data name="TenantNotFound.InfoLine3" xml:space="preserve"><value>Your business panel will open after payment and account setup are completed.</value></data>
   <data name="TenantNotFound.HostLabel" xml:space="preserve"><value>Address checked: {0}</value></data>
   <data name="TenantNotFound.BackToSignup" xml:space="preserve"><value>Back to signup</value></data>
-  <data name="TenantAddressRequired.PageTitle" xml:space="preserve"><value>Restaurant panel address required</value></data>
-  <data name="TenantAddressRequired.Title" xml:space="preserve"><value>Restaurant panel address required</value></data>
-  <data name="TenantAddressRequired.Description" xml:space="preserve"><value>To sign in to your panel, use your restaurant's dedicated Wasla address.</value></data>
+  <data name="TenantAddressRequired.PageTitle" xml:space="preserve"><value>Business panel address required</value></data>
+  <data name="TenantAddressRequired.Title" xml:space="preserve"><value>Business panel address required</value></data>
+  <data name="TenantAddressRequired.Description" xml:space="preserve"><value>To sign in to your panel, use your business's dedicated Wasla address.</value></data>
   <data name="TenantAddressRequired.Example" xml:space="preserve"><value>Example: {0}</value></data>
   <data name="TenantAddressRequired.BackToSignup" xml:space="preserve"><value>Back to signup</value></data>
   <data name="PrintBridge.Auto.SectionTitle" xml:space="preserve"><value>Wasla Print Bridge Setup</value></data>
   <data name="PrintBridge.Auto.RecommendedBadge" xml:space="preserve"><value>Recommended</value></data>
-  <data name="PrintBridge.Auto.Intro" xml:space="preserve"><value>Connect Print Bridge to this restaurant automatically.</value></data>
+  <data name="PrintBridge.Auto.Intro" xml:space="preserve"><value>Connect Print Bridge to this business automatically.</value></data>
   <data name="PrintBridge.Auto.OpenButton" xml:space="preserve"><value>Open and connect Wasla Print Bridge</value></data>
   <data name="PrintBridge.Auto.ReconnectOpenButton" xml:space="preserve"><value>Reconnect Wasla Print Bridge</value></data>
   <data name="PrintBridge.Auto.Starting" xml:space="preserve"><value>Opening Wasla Print Bridge…</value></data>
@@ -2994,7 +2991,7 @@
   <data name="PrintBridge.Auto.SavedUnverified" xml:space="preserve"><value>Settings saved, but the connection could not be verified yet.</value></data>
   <data name="PrintBridge.Auto.Failed" xml:space="preserve"><value>Setup could not be completed. Please try again or use manual setup.</value></data>
   <data name="PrintBridge.Auto.InstallationAlreadyRegistered" xml:space="preserve"><value>Print Bridge on this computer is already registered as an active device. Use "Reconnect existing device" instead of setting up a new device, or remove the old device record first.</value></data>
-  <data name="PrintBridge.Auto.InstallationRegisteredToAnotherTenant" xml:space="preserve"><value>Print Bridge on this computer is still connected to another restaurant. To move it here, open this setup link on that computer while Print Bridge is still connected, and confirm the change in Print Bridge. If its connection to the other restaurant no longer works, that restaurant must first remove the device on its Print Bridge devices page.</value></data>
+  <data name="PrintBridge.Auto.InstallationRegisteredToAnotherTenant" xml:space="preserve"><value>Print Bridge on this computer is still connected to another business. To move it here, open this setup link on that computer while Print Bridge is still connected, and confirm the change in Print Bridge. If its connection to the other business no longer works, that business must first remove the device on its Print Bridge devices page.</value></data>
   <data name="PrintBridge.Auto.Expired" xml:space="preserve"><value>This setup link expired. Generate a new one.</value></data>
   <data name="PrintBridge.Auto.SessionError" xml:space="preserve"><value>Could not start setup. Please try again.</value></data>
   <data name="PrintBridge.Auto.TryAgain" xml:space="preserve"><value>Try opening again</value></data>
@@ -3067,7 +3064,7 @@
   <data name="PrintBridge.Auto.ReconnectTokenWarning" xml:space="preserve"><value>Reconnect creates a new token for the selected device and invalidates that device's previous token.</value></data>
   <data name="PrintBridge.Auto.SelectReconnectDevice" xml:space="preserve"><value>Select the device to reconnect before continuing.</value></data>
   <data name="PrintBridge.Auto.DeviceSelectionRequired" xml:space="preserve"><value>Selecting a device is required to reconnect an existing device.</value></data>
-  <data name="PrintBridge.Auto.SelectedDeviceInvalid" xml:space="preserve"><value>The selected device was not found for this restaurant.</value></data>
+  <data name="PrintBridge.Auto.SelectedDeviceInvalid" xml:space="preserve"><value>The selected device was not found for this business.</value></data>
   <data name="PrintBridge.Auto.SetupModeRequired" xml:space="preserve"><value>Select a valid setup mode.</value></data>
   <data name="PrintBridge.SetupNewDeviceAction" xml:space="preserve"><value>Set up a new device</value></data>
   <data name="PrintBridge.DeviceDetailsTitle" xml:space="preserve"><value>Device details</value></data>
@@ -3160,7 +3157,7 @@
   <data name="Auth.Login.TooManyAttempts" xml:space="preserve"><value>Too many sign-in attempts. Please wait a few minutes and try again.</value></data>
   <data name="Signup.TooManyAttempts" xml:space="preserve"><value>Too many signup attempts. Please try again later, or complete a signup you have already started.</value></data>
   <data name="Signup.UnavailableTitle" xml:space="preserve"><value>Online signup is not open yet</value></data>
-  <data name="Signup.UnavailableBody" xml:space="preserve"><value>You can't sign up for Wasla on this page at the moment. If you'd like to start using Wasla in your restaurant, contact us and we'll help you get started.</value></data>
+  <data name="Signup.UnavailableBody" xml:space="preserve"><value>You can't sign up for Wasla on this page at the moment. If you'd like to start using Wasla in your business, contact us and we'll help you get started.</value></data>
   <data name="Checkout.TooManyAttempts" xml:space="preserve"><value>Too many requests for this signup. Please wait a few minutes and try again.</value></data>
   <data name="Auth.ResetPassword.Title" xml:space="preserve"><value>Reset password</value></data>
   <data name="Auth.ResetPassword.NewPassword" xml:space="preserve"><value>New password</value></data>
@@ -3176,7 +3173,7 @@
   <data name="Auth.Logout.TryAgain" xml:space="preserve"><value>Try again</value></data>
   <data name="Navigation.UserSettings" xml:space="preserve"><value>Users</value></data>
   <data name="TenantUsers.Title" xml:space="preserve"><value>Team &amp; Permissions</value></data>
-  <data name="TenantUsers.Subtitle" xml:space="preserve"><value>Manage restaurant team roles and access status.</value></data>
+  <data name="TenantUsers.Subtitle" xml:space="preserve"><value>Manage business team roles and access status.</value></data>
   <data name="TenantUsers.AddUser" xml:space="preserve"><value>Add user</value></data>
   <data name="TenantUsers.CreationDeferred" xml:space="preserve"><value>Creating new users is disabled until a secure invite/password setup flow is added.</value></data>
   <data name="TenantUsers.Details" xml:space="preserve"><value>Details</value></data>
@@ -3184,7 +3181,7 @@
   <data name="TenantUsers.Edit" xml:space="preserve"><value>Edit</value></data>
   <data name="TenantUsers.EditTitle" xml:space="preserve"><value>Edit user</value></data>
   <data name="TenantUsers.CreateTitle" xml:space="preserve"><value>Create user</value></data>
-  <data name="TenantUsers.CreateSubtitle" xml:space="preserve"><value>Create a new user for this restaurant.</value></data>
+  <data name="TenantUsers.CreateSubtitle" xml:space="preserve"><value>Create a new user for this business.</value></data>
   <data name="TenantUsers.CreateUser" xml:space="preserve"><value>Create user</value></data>
   <data name="TenantUsers.BackToUsers" xml:space="preserve"><value>Back to users</value></data>
   <data name="TenantUsers.Name" xml:space="preserve"><value>Name</value></data>
@@ -3229,7 +3226,7 @@
   <data name="TenantUsers.FilterPlaceholder" xml:space="preserve"><value>Name or email</value></data>
   <data name="TenantUsers.AllRoles" xml:space="preserve"><value>All roles</value></data>
   <data name="TenantUsers.EmptyTitle" xml:space="preserve"><value>No users yet</value></data>
-  <data name="TenantUsers.EmptyDescription" xml:space="preserve"><value>Start by adding the first restaurant user.</value></data>
+  <data name="TenantUsers.EmptyDescription" xml:space="preserve"><value>Start by adding the first business user.</value></data>
   <data name="TenantUsers.NoResultsTitle" xml:space="preserve"><value>No matching users</value></data>
   <data name="TenantUsers.NoResultsDescription" xml:space="preserve"><value>Try a different search or filter.</value></data>
   <data name="TenantUsers.LastLoginNotRecorded" xml:space="preserve"><value>Not recorded</value></data>
@@ -3317,7 +3314,7 @@
   <data name="Setup.StartSetup" xml:space="preserve"><value>Start setup</value></data>
   <data name="Setup.BrowsePanel" xml:space="preserve"><value>Browse the panel</value></data>
   <data name="Setup.ChecklistSummary" xml:space="preserve"><value>Show setup steps</value></data>
-  <data name="Setup.Restaurant.Title" xml:space="preserve"><value>Review restaurant information</value></data>
+  <data name="Setup.Restaurant.Title" xml:space="preserve"><value>Review business information</value></data>
   <data name="Setup.Restaurant.Incomplete" xml:space="preserve"><value>Business name, phone, or location is missing.</value></data>
   <data name="Setup.Restaurant.Action" xml:space="preserve"><value>Open details</value></data>
   <data name="Setup.Platform.Title" xml:space="preserve"><value>Connect an order platform</value></data>
@@ -3490,10 +3487,10 @@
   <data name="Help.Trendyol.Step2" xml:space="preserve"><value>Enter the Store Id, API key and API secret. If the supplier account number is left empty, the Store Id is used.</value></data>
   <data name="Help.Trendyol.Step3" xml:space="preserve"><value>Keep the connection active and save.</value></data>
   <data name="Help.Yemeksepeti.Title" xml:space="preserve"><value>Connecting Yemeksepeti</value></data>
-  <data name="Help.Yemeksepeti.Intro" xml:space="preserve"><value>To connect Yemeksepeti, your restaurant's Yemeksepeti link or code is all you need. No API key, Remote ID or tablet confirmation is needed; the Wasla team sets up the connection.</value></data>
+  <data name="Help.Yemeksepeti.Intro" xml:space="preserve"><value>To connect Yemeksepeti, your business's Yemeksepeti link or code is all you need. No API key, Remote ID or tablet confirmation is needed; the Wasla team sets up the connection.</value></data>
   <data name="Help.Yemeksepeti.Step1" xml:space="preserve"><value>On the Platform connections page, select "{0}" on the Yemeksepeti row.</value></data>
-  <data name="Help.Yemeksepeti.Step2" xml:space="preserve"><value>Enter your restaurant's Yemeksepeti page address or its code, then select "{0}".</value></data>
-  <data name="Help.Yemeksepeti.Step3" xml:space="preserve"><value>Wasla matches your restaurant with Yemeksepeti. When your first Yemeksepeti order reaches Wasla, the status becomes "{0}"; you can follow the setup on the Yemeksepeti connection page.</value></data>
+  <data name="Help.Yemeksepeti.Step2" xml:space="preserve"><value>Enter your business's Yemeksepeti page address or its code, then select "{0}".</value></data>
+  <data name="Help.Yemeksepeti.Step3" xml:space="preserve"><value>Wasla matches your business with Yemeksepeti. When your first Yemeksepeti order reaches Wasla, the status becomes "{0}"; you can follow the setup on the Yemeksepeti connection page.</value></data>
   <data name="Help.PlatformManage.Title" xml:space="preserve"><value>Testing and managing connections</value></data>
   <data name="Help.PlatformManage.Body" xml:space="preserve"><value>On the Platform connections page, a badge shows each connection's status. Each platform can have only one connection.</value></data>
   <data name="Help.PlatformManage.Check" xml:space="preserve"><value>The time under the badge is the last attempt for "{0}", and the last successful sync for "{1}" and "{2}". A connection is working when this time moves forward after you reload the page.</value></data>
@@ -3542,7 +3539,7 @@
   <data name="Help.Prepare.Title" xml:space="preserve"><value>Preparation</value></data>
   <data name="Help.Prepare.Body" xml:space="preserve"><value>An approved order is shown as "{0}" while your team prepares it. There is no separate step to start preparation; when the order is ready, select "{1}".</value></data>
   <data name="Help.Ready.Title" xml:space="preserve"><value>Marking an order ready</value></data>
-  <data name="Help.Ready.Body" xml:space="preserve"><value>When the order is ready, select "{0}". This is the restaurant's last action on the order; the platform is notified.</value></data>
+  <data name="Help.Ready.Body" xml:space="preserve"><value>When the order is ready, select "{0}". This is the business's last action on the order; the platform is notified.</value></data>
   <data name="Help.CourierPickup.Title" xml:space="preserve"><value>Courier pickup</value></data>
   <data name="Help.CourierPickup.Body" xml:space="preserve"><value>The platform's courier collects the order. When the courier picks it up, the platform reports it and Wasla moves the order to "{0}" automatically. You don't need to do anything in Wasla.</value></data>
   <data name="Help.Delivered.Title" xml:space="preserve"><value>Delivery completion</value></data>
@@ -3555,9 +3552,9 @@
   <data name="Help.Troubleshooting.NoOrders" xml:space="preserve"><value>Orders aren't arriving: check on Platform Connections that the connection is active and look at its last successful sync time.</value></data>
   <data name="Help.Troubleshooting.NoPrint" xml:space="preserve"><value>Receipts aren't printing: check that the Print Bridge device shows as connected and the right printer is selected in the app, then look at recent print jobs on the Print Bridge page.</value></data>
   <data name="Help.Troubleshooting.NoSound" xml:space="preserve"><value>The new-order sound doesn't play: check that sound is on for the Live Screen and that the browser allows audio.</value></data>
-  <data name="Help.Troubleshooting.MissingPage" xml:space="preserve"><value>If you can't see a page or button, your role may not have permission for it; ask the restaurant owner for help.</value></data>
+  <data name="Help.Troubleshooting.MissingPage" xml:space="preserve"><value>If you can't see a page or button, your role may not have permission for it; ask the business owner for help.</value></data>
   <data name="Help.Troubleshooting.Support" xml:space="preserve"><value>If the problem continues, contact support. If you saw an error page, sharing its reference code helps find the problem faster.</value></data>
-  <data name="Help.NeedsPermission" xml:space="preserve"><value>You don't have permission to open this page; ask the restaurant owner if you need it.</value></data>
+  <data name="Help.NeedsPermission" xml:space="preserve"><value>You don't have permission to open this page; ask the business owner if you need it.</value></data>
   <data name="Help.Action.OpenPlatformConnections" xml:space="preserve"><value>Open platform connections</value></data>
   <data name="Help.Action.OpenPrintBridgeSetup" xml:space="preserve"><value>Open Print Bridge setup</value></data>
   <data name="Help.Action.OpenPrintBridgeDevices" xml:space="preserve"><value>Open Print Bridge devices</value></data>
@@ -3571,7 +3568,7 @@
   <data name="GuidedSetup.Training.Step.New.Title" xml:space="preserve"><value>A practice order has arrived</value></data>
   <data name="GuidedSetup.Training.Step.New.Body" xml:space="preserve"><value>The practice order marked {6} is waiting as a new order. Accept it with the {1} button on its card; it moves straight to {2}.</value></data>
   <data name="GuidedSetup.Training.Step.Preparing.Title" xml:space="preserve"><value>Mark the order ready</value></data>
-  <data name="GuidedSetup.Training.Step.Preparing.Body" xml:space="preserve"><value>The order is accepted and in {2}. When it is packed, press {3}. This is the restaurant's last step.</value></data>
+  <data name="GuidedSetup.Training.Step.Preparing.Body" xml:space="preserve"><value>The order is accepted and in {2}. When it is packed, press {3}. This is the business's last step.</value></data>
   <data name="GuidedSetup.Training.Step.Ready.Title" xml:space="preserve"><value>The courier collects the order</value></data>
   <data name="GuidedSetup.Training.Step.Ready.Body" xml:space="preserve"><value>You don't need to press anything else. The platform's courier collects the order, and its status changes to {4} automatically.</value></data>
   <data name="GuidedSetup.Training.Step.OnTheWay.Title" xml:space="preserve"><value>The order is on the way</value></data>
@@ -3584,7 +3581,7 @@
   <data name="GuidedSetup.Training.Hide" xml:space="preserve"><value>Hide guide</value></data>
   <data name="GuidedSetup.Training.Reopen" xml:space="preserve"><value>Show order training</value></data>
   <data name="GuidedSetup.Training.Waiting" xml:space="preserve"><value>Still waiting? Courier updates come from Wasla's background service. If it is paused, the practice order stays safely at this step until the service runs again.</value></data>
-  <data name="GuidedSetup.Training.CourierNote" xml:space="preserve"><value>Once the order is ready, the restaurant doesn't update it any more: the platform's courier reports collection and delivery automatically.</value></data>
+  <data name="GuidedSetup.Training.CourierNote" xml:space="preserve"><value>Once the order is ready, the business doesn't update it any more: the platform's courier reports collection and delivery automatically.</value></data>
   <data name="GuidedSetup.Training.HelpNote" xml:space="preserve"><value>How-to guides are always available in</value></data>
   <data name="GuidedSetup.Training.Completed" xml:space="preserve"><value>Order training is complete, and guided setup is finished. How-to guides stay available in Help and Guides.</value></data>
   <data name="GuidedSetup.Training.PracticeFailed" xml:space="preserve"><value>The practice order couldn't be started. Please try again.</value></data>
@@ -3614,10 +3611,10 @@
   <data name="DevelopmentTools.Reset.Partial" xml:space="preserve"><value>The reset only partly finished: the Print Bridge devices were removed, but the rest was rolled back. Run the reset again to complete it.</value></data>
   <data name="Orders.LiveSettings.AutomationGroup" xml:space="preserve"><value>Automation</value></data>
   <data name="Admin.Ops.OverviewTitle" xml:space="preserve"><value>Operations overview</value></data>
-  <data name="Admin.Ops.OverviewSubtitle" xml:space="preserve"><value>Restaurant, signup and Print Bridge status from the central registry.</value></data>
-  <data name="Admin.Ops.OverviewCentralOnlyNote" xml:space="preserve"><value>This page reads only the central database. A restaurant&apos;s database, synchronization and order status are checked only on that restaurant&apos;s operations page.</value></data>
+  <data name="Admin.Ops.OverviewSubtitle" xml:space="preserve"><value>Business, signup and Print Bridge status from the central registry.</value></data>
+  <data name="Admin.Ops.OverviewCentralOnlyNote" xml:space="preserve"><value>This page reads only the central database. A business&apos;s database, synchronization and order status are checked only on that business&apos;s operations page.</value></data>
   <data name="Admin.Ops.ReadAt" xml:space="preserve"><value>Read at</value></data>
-  <data name="Admin.Ops.Section.Tenants" xml:space="preserve"><value>Restaurants</value></data>
+  <data name="Admin.Ops.Section.Tenants" xml:space="preserve"><value>Businesses</value></data>
   <data name="Admin.Ops.Section.Signup" xml:space="preserve"><value>Signup and provisioning</value></data>
   <data name="Admin.Ops.Section.PrintBridgeFleet" xml:space="preserve"><value>Print Bridge devices</value></data>
   <data name="Admin.Ops.Metric.MigrationFailed" xml:space="preserve"><value>Last migration failed</value></data>
@@ -3632,11 +3629,11 @@
   <data name="Admin.Ops.PrintBridge.NeverConnected" xml:space="preserve"><value>Never connected</value></data>
   <data name="Admin.Ops.PrintBridge.Disabled" xml:space="preserve"><value>Disabled</value></data>
   <data name="Admin.Ops.PrintBridge.ThresholdNote" xml:space="preserve"><value>Online: last heartbeat at most 60 seconds ago. Stale: at most 5 minutes ago. Offline: older.</value></data>
-  <data name="Admin.Ops.RecentTenants" xml:space="preserve"><value>Recently added restaurants</value></data>
+  <data name="Admin.Ops.RecentTenants" xml:space="preserve"><value>Recently added businesses</value></data>
   <data name="Admin.Ops.LoadError.Title" xml:space="preserve"><value>Central data could not be read</value></data>
   <data name="Admin.Ops.LoadError.Body" xml:space="preserve"><value>The central database cannot be reached right now. Reload the page in a few minutes; if it continues, check the server logs.</value></data>
-  <data name="Admin.Ops.List.Subtitle" xml:space="preserve"><value>Restaurants in the central registry. Database health is read only on a restaurant&apos;s operations page.</value></data>
-  <data name="Admin.Ops.List.FiltersLabel" xml:space="preserve"><value>Search and filter restaurants</value></data>
+  <data name="Admin.Ops.List.Subtitle" xml:space="preserve"><value>Businesses in the central registry. Database health is read only on a business&apos;s operations page.</value></data>
+  <data name="Admin.Ops.List.FiltersLabel" xml:space="preserve"><value>Search and filter businesses</value></data>
   <data name="Admin.Ops.List.SearchPlaceholder" xml:space="preserve"><value>Name, slug or domain</value></data>
   <data name="Admin.Ops.List.MigrationRecord" xml:space="preserve"><value>Migration record</value></data>
   <data name="Admin.Ops.List.AnyMigrationRecord" xml:space="preserve"><value>Any record</value></data>
@@ -3644,13 +3641,13 @@
   <data name="Admin.Ops.List.NoPlan" xml:space="preserve"><value>No membership</value></data>
   <data name="Admin.Ops.List.PageSize" xml:space="preserve"><value>Per page</value></data>
   <data name="Admin.Ops.List.ClearFilters" xml:space="preserve"><value>Clear filters</value></data>
-  <data name="Admin.Ops.List.NoMatches" xml:space="preserve"><value>No restaurants match these filters.</value></data>
-  <data name="Admin.Ops.List.Showing" xml:space="preserve"><value>Showing {0}–{1} of {2} restaurants</value></data>
+  <data name="Admin.Ops.List.NoMatches" xml:space="preserve"><value>No businesses match these filters.</value></data>
+  <data name="Admin.Ops.List.Showing" xml:space="preserve"><value>Showing {0}–{1} of {2} businesses</value></data>
   <data name="Admin.Ops.List.PrintBridge" xml:space="preserve"><value>Print Bridge</value></data>
   <data name="Admin.Ops.List.NoDevices" xml:space="preserve"><value>No devices</value></data>
   <data name="Admin.Ops.List.DevicesOnline" xml:space="preserve"><value>{0} of {1} online</value></data>
   <data name="Admin.Ops.List.Operations" xml:space="preserve"><value>Operations</value></data>
-  <data name="Admin.Ops.List.Pagination" xml:space="preserve"><value>Restaurant list pages</value></data>
+  <data name="Admin.Ops.List.Pagination" xml:space="preserve"><value>Business list pages</value></data>
   <data name="Admin.Ops.List.PreviousPage" xml:space="preserve"><value>Previous page</value></data>
   <data name="Admin.Ops.List.NextPage" xml:space="preserve"><value>Next page</value></data>
   <data name="Admin.Ops.List.PageNumber" xml:space="preserve"><value>Page {0}</value></data>
@@ -3664,7 +3661,7 @@
   <data name="Admin.Ops.Database.TimedOut" xml:space="preserve"><value>Timed out</value></data>
   <data name="Admin.Ops.Database.ConfigurationUnreadable" xml:space="preserve"><value>Connection details unreadable</value></data>
   <data name="Admin.Ops.Database.Connection" xml:space="preserve"><value>Database</value></data>
-  <data name="Admin.Ops.Database.UnavailablePanelTitle" xml:space="preserve"><value>The restaurant database could not be read</value></data>
+  <data name="Admin.Ops.Database.UnavailablePanelTitle" xml:space="preserve"><value>The business database could not be read</value></data>
   <data name="Admin.Ops.Database.UnavailablePanelBody" xml:space="preserve"><value>Database, migration, mode, connection and order details cannot be shown. Identity, provisioning and Print Bridge details come from the central registry and are shown on this page. Details are in the server logs.</value></data>
   <data name="Admin.Ops.Migrations.Title" xml:space="preserve"><value>Migrations</value></data>
   <data name="Admin.Ops.Migrations.Current" xml:space="preserve"><value>Up to date</value></data>
@@ -3693,7 +3690,7 @@
   <data name="Admin.Ops.Users.Counts" xml:space="preserve"><value>Active users: {0} · Active owners: {1}</value></data>
   <data name="Admin.Ops.SectionUnavailable" xml:space="preserve"><value>This section could not be read.</value></data>
   <data name="Admin.Ops.Section.Guidance" xml:space="preserve"><value>Next steps</value></data>
-  <data name="Admin.Ops.Section.Identity" xml:space="preserve"><value>Restaurant</value></data>
+  <data name="Admin.Ops.Section.Identity" xml:space="preserve"><value>Business</value></data>
   <data name="Admin.Ops.Section.Provisioning" xml:space="preserve"><value>Provisioning</value></data>
   <data name="Admin.Ops.Section.Database" xml:space="preserve"><value>Database and migrations</value></data>
   <data name="Admin.Ops.Section.OperationalMode" xml:space="preserve"><value>Operational mode and automation</value></data>
@@ -3731,7 +3728,7 @@
   <data name="Admin.Ops.Providers.PausedUntil" xml:space="preserve"><value>Paused until</value></data>
   <data name="Admin.Ops.Providers.Enabled" xml:space="preserve"><value>Enabled</value></data>
   <data name="Admin.Ops.Providers.DisabledLabel" xml:space="preserve"><value>Disabled</value></data>
-  <data name="Admin.Ops.Providers.Note" xml:space="preserve"><value>Credentials and error text are not shown. The restaurant owner manages connections in their own panel.</value></data>
+  <data name="Admin.Ops.Providers.Note" xml:space="preserve"><value>Credentials and error text are not shown. The business owner manages connections in their own panel.</value></data>
   <data name="Admin.Ops.Connection.Healthy" xml:space="preserve"><value>Healthy</value></data>
   <data name="Admin.Ops.Connection.Disabled" xml:space="preserve"><value>Disabled</value></data>
   <data name="Admin.Ops.Connection.CircuitOpen" xml:space="preserve"><value>Paused after repeated failures</value></data>
@@ -3755,19 +3752,19 @@
   <data name="Admin.Ops.Age.Minutes" xml:space="preserve"><value>{0} min ago</value></data>
   <data name="Admin.Ops.Age.Hours" xml:space="preserve"><value>{0} h ago</value></data>
   <data name="Admin.Ops.Age.Days" xml:space="preserve"><value>{0} d ago</value></data>
-  <data name="Admin.Ops.BackToTenants" xml:space="preserve"><value>Back to restaurants</value></data>
-  <data name="Admin.Ops.Guidance.TenantInactive" xml:space="preserve"><value>The restaurant is inactive: users cannot sign in and the Worker does not sync its orders. If this was not intended, confirm with the owner before activating it.</value></data>
-  <data name="Admin.Ops.Guidance.DatabaseNotConfigured" xml:space="preserve"><value>No connection details are stored for this restaurant&apos;s database. Provisioning probably did not finish; check the registration and the provisioning CLI output.</value></data>
-  <data name="Admin.Ops.Guidance.DatabaseUnreachable" xml:space="preserve"><value>The restaurant database could not be reached. Check that SQL Server is running and that the database exists, then run migration-status from the CLI.</value></data>
-  <data name="Admin.Ops.Guidance.DatabaseTimedOut" xml:space="preserve"><value>The restaurant database did not answer within a few seconds. Check that SQL Server is running and that this database exists and accepts the configured login, then reload this page.</value></data>
-  <data name="Admin.Ops.Guidance.DatabaseConfigurationUnreadable" xml:space="preserve"><value>The stored connection details could not be decrypted. Check that this server uses the same ENCRYPTION_MASTER_KEY that provisioned the restaurant.</value></data>
-  <data name="Admin.Ops.Guidance.DatabaseReadFailed" xml:space="preserve"><value>The restaurant database could not be checked because of an unexpected error. See the server logs for this restaurant.</value></data>
-  <data name="Admin.Ops.Guidance.MigrationsPending" xml:space="preserve"><value>The restaurant database is missing migrations this version needs. Apply them with the CLI (migrate-tenant or migrate-all-tenants) following the release procedure; features that use new columns may fail until then.</value></data>
-  <data name="Admin.Ops.Guidance.DatabaseAheadOfApplication" xml:space="preserve"><value>The restaurant database has migrations this application version does not know. A newer version may have migrated it; check which version is deployed.</value></data>
-  <data name="Admin.Ops.Guidance.LastMigrationFailed" xml:space="preserve"><value>The last recorded migration for this restaurant failed. Run migration-status with the CLI and retry the migration for this restaurant.</value></data>
+  <data name="Admin.Ops.BackToTenants" xml:space="preserve"><value>Back to businesses</value></data>
+  <data name="Admin.Ops.Guidance.TenantInactive" xml:space="preserve"><value>The business is inactive: users cannot sign in and the Worker does not sync its orders. If this was not intended, confirm with the owner before activating it.</value></data>
+  <data name="Admin.Ops.Guidance.DatabaseNotConfigured" xml:space="preserve"><value>No connection details are stored for this business&apos;s database. Provisioning probably did not finish; check the registration and the provisioning CLI output.</value></data>
+  <data name="Admin.Ops.Guidance.DatabaseUnreachable" xml:space="preserve"><value>The business database could not be reached. Check that SQL Server is running and that the database exists, then run migration-status from the CLI.</value></data>
+  <data name="Admin.Ops.Guidance.DatabaseTimedOut" xml:space="preserve"><value>The business database did not answer within a few seconds. Check that SQL Server is running and that this database exists and accepts the configured login, then reload this page.</value></data>
+  <data name="Admin.Ops.Guidance.DatabaseConfigurationUnreadable" xml:space="preserve"><value>The stored connection details could not be decrypted. Check that this server uses the same ENCRYPTION_MASTER_KEY that provisioned the business.</value></data>
+  <data name="Admin.Ops.Guidance.DatabaseReadFailed" xml:space="preserve"><value>The business database could not be checked because of an unexpected error. See the server logs for this business.</value></data>
+  <data name="Admin.Ops.Guidance.MigrationsPending" xml:space="preserve"><value>The business database is missing migrations this version needs. Apply them with the CLI (migrate-tenant or migrate-all-tenants) following the release procedure; features that use new columns may fail until then.</value></data>
+  <data name="Admin.Ops.Guidance.DatabaseAheadOfApplication" xml:space="preserve"><value>The business database has migrations this application version does not know. A newer version may have migrated it; check which version is deployed.</value></data>
+  <data name="Admin.Ops.Guidance.LastMigrationFailed" xml:space="preserve"><value>The last recorded migration for this business failed. Run migration-status with the CLI and retry the migration for this business.</value></data>
   <data name="Admin.Ops.Guidance.HealthReadIncomplete" xml:space="preserve"><value>Some sections could not be read. A pending migration is the usual cause; see the server logs.</value></data>
-  <data name="Admin.Ops.Guidance.TenantInSetup" xml:space="preserve"><value>The restaurant is still in Setup: orders are synchronized, but nothing is accepted or printed automatically until an owner completes or skips guided setup.</value></data>
-  <data name="Admin.Ops.Guidance.NoActiveOwner" xml:space="preserve"><value>The restaurant has no active owner. Only an owner can manage settings, connections and devices; add an owner with the CLI (seed-tenant-admin) if needed.</value></data>
+  <data name="Admin.Ops.Guidance.TenantInSetup" xml:space="preserve"><value>The business is still in Setup: orders are synchronized, but nothing is accepted or printed automatically until an owner completes or skips guided setup.</value></data>
+  <data name="Admin.Ops.Guidance.NoActiveOwner" xml:space="preserve"><value>The business has no active owner. Only an owner can manage settings, connections and devices; add an owner with the CLI (seed-tenant-admin) if needed.</value></data>
   <data name="Admin.Ops.Guidance.NoPlatformConnections" xml:space="preserve"><value>No delivery platform is connected, so no orders can arrive. The owner adds a connection under Platform connections.</value></data>
   <data name="Admin.Ops.Guidance.AllConnectionsDisabled" xml:space="preserve"><value>Every platform connection is disabled, so no orders are fetched. Confirm with the owner whether this is intended.</value></data>
   <data name="Admin.Ops.Guidance.ConnectionCircuitOpen" xml:space="preserve"><value>A platform connection is paused after repeated failures. Check the platform&apos;s status and ask the owner to verify the connection&apos;s credentials.</value></data>
@@ -3777,7 +3774,7 @@
   <data name="Admin.Ops.Guidance.NoRecentOrders" xml:space="preserve"><value>Connections are syncing, but no order has arrived in the last 7 days. Confirm with the owner that the store is open on the platforms.</value></data>
   <data name="Admin.Ops.Guidance.NoPrintBridgeDevice" xml:space="preserve"><value>No Print Bridge device is registered; receipts can be printed only once a device is set up.</value></data>
   <data name="Admin.Ops.Guidance.AutoReceiptWithoutDevice" xml:space="preserve"><value>Automatic receipts are active, but no Print Bridge device is registered. Receipts wait in the queue until the owner sets up a device.</value></data>
-  <data name="Admin.Ops.Guidance.PrintBridgeOffline" xml:space="preserve"><value>No active Print Bridge device is online. Ask the restaurant to check that the Print Bridge computer is on and connected.</value></data>
+  <data name="Admin.Ops.Guidance.PrintBridgeOffline" xml:space="preserve"><value>No active Print Bridge device is online. Ask the business to check that the Print Bridge computer is on and connected.</value></data>
   <data name="Admin.Ops.Guidance.PrintJobsQueuedWithoutOnlineDevice" xml:space="preserve"><value>Print jobs are waiting while no device is online; a device picks them up when it reconnects.</value></data>
   <data name="Admin.Ops.Guidance.PrintJobsFailed" xml:space="preserve"><value>Some print jobs failed in the last 24 hours. The owner can check the printer on the Print Bridge computer.</value></data>
   <data name="Admin.Ops.Guidance.RegistrationNotProvisioned" xml:space="preserve"><value>The linked signup registration is not marked provisioned. Open it to review its state; do not change it by hand.</value></data>
@@ -4180,7 +4177,10 @@
   <data name="PlatformMenu.Empty" xml:space="preserve"><value>The platform reported no products.</value></data>
   <data name="PlatformMenu.PlatformChoice" xml:space="preserve"><value>Platform whose menu is shown</value></data>
   <data name="PlatformMenu.NoConnection.Title" xml:space="preserve"><value>There is no platform connection whose menu can be opened</value></data>
-  <data name="PlatformMenu.NoConnection.Body" xml:space="preserve"><value>Menu and products are shown for an active connection to a platform that offers menu management. The restaurant owner manages connections on the Platform Connections page.</value></data>
+  <data name="PlatformMenu.NoConnection.Body" xml:space="preserve"><value>Menu and products are shown for an active connection to a platform that offers menu management. The business owner manages connections on the Platform Connections page.</value></data>
+  <data name="PlatformMenu.YemeksepetiPartnerPanel.Title" xml:space="preserve"><value>Your Yemeksepeti menu is in the Partner panel</value></data>
+  <data name="PlatformMenu.YemeksepetiPartnerPanel.Body" xml:space="preserve"><value>On Yemeksepeti, menu and product changes are made in the Yemeksepeti Partner panel. You can use the Partner panel to put a product on or off sale, update a price or add a new product. Your Yemeksepeti orders keep coming to Wasla as usual.</value></data>
+  <data name="PlatformMenu.YemeksepetiPartnerPanel.Note" xml:space="preserve"><value>You can edit your Yemeksepeti menu in the Yemeksepeti Partner panel.</value></data>
   <data name="PlatformMenu.OtherProducts" xml:space="preserve"><value>Other products</value></data>
   <data name="PlatformMenu.SectionUnnamed" xml:space="preserve"><value>Unnamed section</value></data>
   <data name="PlatformMenu.ProductUnnamed" xml:space="preserve"><value>Unnamed product</value></data>
@@ -4235,7 +4235,7 @@
   <data name="PlatformConnections.AlreadyRemoved" xml:space="preserve">
     <value>This platform connection no longer exists. Nothing was changed.</value>
   </data>
-  <data name="PlatformConnections.ListIntro" xml:space="preserve"><value>The platforms you take orders from. Each platform connects to one store of your restaurant.</value></data>
+  <data name="PlatformConnections.ListIntro" xml:space="preserve"><value>The platforms you take orders from. Each platform connects to one store of your business.</value></data>
   <data name="PlatformConnections.ConnectedGroup" xml:space="preserve"><value>Connected platforms</value></data>
   <data name="PlatformConnections.ConnectableGroup" xml:space="preserve"><value>Platforms you can connect</value></data>
   <data name="PlatformConnections.ConnectableEmptyHint" xml:space="preserve"><value>No platform is connected yet. Connect the platform you want to take orders from.</value></data>
@@ -4315,7 +4315,7 @@
   <data name="Admin.ContactMessages.Empty" xml:space="preserve"><value>No messages yet.</value></data>
   <data name="Admin.ContactMessages.Received" xml:space="preserve"><value>Received</value></data>
   <data name="Admin.ContactMessages.Sender" xml:space="preserve"><value>Sender</value></data>
-  <data name="Admin.ContactMessages.Restaurant" xml:space="preserve"><value>Restaurant</value></data>
+  <data name="Admin.ContactMessages.Restaurant" xml:space="preserve"><value>Business</value></data>
   <data name="Admin.ContactMessages.Topic" xml:space="preserve"><value>Topic</value></data>
   <data name="Admin.ContactMessages.EmailNotification" xml:space="preserve"><value>Email notification</value></data>
   <data name="Admin.ContactMessages.Status.Pending" xml:space="preserve"><value>Pending</value></data>
@@ -4348,17 +4348,17 @@
   <data name="Signup.Flow.EnterpriseQuestion" xml:space="preserve"><value>Need several locations or a custom integration?</value></data>
   <data name="Signup.Flow.EnterpriseLink" xml:space="preserve"><value>Request an Enterprise quote</value></data>
   <data name="Signup.Flow.ToRestaurant" xml:space="preserve"><value>Continue to business details</value></data>
-  <data name="Signup.Flow.RestaurantTitle" xml:space="preserve"><value>Your restaurant</value></data>
+  <data name="Signup.Flow.RestaurantTitle" xml:space="preserve"><value>Your business</value></data>
   <data name="Signup.Flow.RestaurantLead" xml:space="preserve"><value>Let's create your panel address and note how to reach your business. You set up platform connections in the panel after payment.</value></data>
   <data name="Signup.Flow.SectionBusiness" xml:space="preserve"><value>Business</value></data>
   <data name="Signup.Flow.SubtypesFor" xml:space="preserve"><value>Subtypes for {0}</value></data>
   <data name="Signup.Flow.SectionPanelAddress" xml:space="preserve"><value>Panel address</value></data>
-  <data name="Signup.Flow.PanelAddressHint" xml:space="preserve"><value>You will sign in to your restaurant panel at this address.</value></data>
+  <data name="Signup.Flow.PanelAddressHint" xml:space="preserve"><value>You will sign in to your business panel at this address.</value></data>
   <data name="Signup.Flow.SlugRules" xml:space="preserve"><value>Use lowercase letters (a-z), digits, hyphens (-) and underscores (_).</value></data>
   <data name="Signup.Flow.AddressHint" xml:space="preserve"><value>For now, only businesses in Türkiye can register.</value></data>
   <data name="Signup.Flow.AddressMore" xml:space="preserve"><value>Add an address note and a map link</value></data>
   <data name="Signup.Flow.ToOwner" xml:space="preserve"><value>Continue to the owner account</value></data>
-  <data name="Signup.Flow.OwnerLead" xml:space="preserve"><value>You will be the first person to sign in to your restaurant panel. We verify your mobile phone by SMS in the next step; you can add your staff in the panel after setup.</value></data>
+  <data name="Signup.Flow.OwnerLead" xml:space="preserve"><value>You will be the first person to sign in to your business panel. We verify your mobile phone by SMS in the next step; you can add your staff in the panel after setup.</value></data>
   <data name="Signup.Flow.SectionPerson" xml:space="preserve"><value>Your details</value></data>
   <data name="Signup.Flow.OwnerEmailHelp" xml:space="preserve"><value>You will sign in to the panel with this email address. When the panel is ready, we also send the notice here.</value></data>
   <data name="Signup.Flow.OwnerMobile" xml:space="preserve"><value>Mobile phone</value></data>
@@ -4569,12 +4569,12 @@
   <data name="Reports.Ending.KnownRejected" xml:space="preserve"><value>Known rejections</value></data>
   <data name="Reports.Ending.KnownRejectedHint" xml:space="preserve"><value>Rejected through Wasla.</value></data>
   <data name="Reports.Ending.KnownCancelled" xml:space="preserve"><value>Known cancellations</value></data>
-  <data name="Reports.Ending.KnownCancelledHint" xml:space="preserve"><value>Cancelled through Wasla, or reported by the platform as not coming from the restaurant.</value></data>
+  <data name="Reports.Ending.KnownCancelledHint" xml:space="preserve"><value>Cancelled through Wasla, or reported by the platform as not coming from the business.</value></data>
   <data name="Reports.Ending.Unknown" xml:space="preserve"><value>Rejection or cancellation not known</value></data>
   <data name="Reports.Ending.UnknownHint" xml:space="preserve"><value>Wasla cannot tell which of the two these orders were.</value></data>
-  <data name="Reports.Ending.RestaurantOrigin" xml:space="preserve"><value>Restaurant ended it on the platform</value></data>
+  <data name="Reports.Ending.RestaurantOrigin" xml:space="preserve"><value>Business ended it on the platform</value></data>
   <data name="Reports.Ending.NoOrigin" xml:space="preserve"><value>No origin recorded</value></data>
-  <data name="Reports.Ending.OriginNote" xml:space="preserve"><value>A known origin is not always a known action: an order the restaurant ended on the platform may have been rejected or cancelled.</value></data>
+  <data name="Reports.Ending.OriginNote" xml:space="preserve"><value>A known origin is not always a known action: an order the business ended on the platform may have been rejected or cancelled.</value></data>
   <data name="Reports.Ending.ShareNote" xml:space="preserve"><value>Percentages are of all cancelled or rejected orders in this selection.</value></data>
   <data name="Reports.Ending.ByPlatform" xml:space="preserve"><value>By platform</value></data>
   <data name="Reports.Reasons.Title" xml:space="preserve"><value>Reasons</value></data>
@@ -4652,7 +4652,7 @@
   <data name="Reports.Export.UnknownFormat" xml:space="preserve"><value>Choose CSV, PDF or Excel (.xlsx).</value></data>
   <data name="Reports.Export.Unavailable" xml:space="preserve"><value>Export is available once the report has loaded.</value></data>
   <data name="Reports.Export.DocumentTitle" xml:space="preserve"><value>Orders report</value></data>
-  <data name="Reports.Export.Restaurant" xml:space="preserve"><value>Restaurant</value></data>
+  <data name="Reports.Export.Restaurant" xml:space="preserve"><value>Business</value></data>
   <data name="Reports.Export.Selection" xml:space="preserve"><value>Period selected</value></data>
   <data name="Reports.Export.FirstDay" xml:space="preserve"><value>First day</value></data>
   <data name="Reports.Export.LastDay" xml:space="preserve"><value>Last day</value></data>
@@ -4828,13 +4828,13 @@
     <value>Waiting for panel setup</value>
   </data>
   <data name="RegistrationStatus.StepPanelWaitingBody" xml:space="preserve">
-    <value>Your restaurant panel is not ready yet.</value>
+    <value>Your business panel is not ready yet.</value>
   </data>
   <data name="RegistrationStatus.StepPanelReadyBody" xml:space="preserve">
     <value>The sign-in button appears once setup is complete.</value>
   </data>
   <data name="RegistrationStatus.StepPaymentNotCompletedBody" xml:space="preserve">
-    <value>No restaurant panel was created.</value>
+    <value>No business panel was created.</value>
   </data>
   <data name="RegistrationStatus.StateNotCompleted" xml:space="preserve">
     <value>not completed</value>
@@ -4849,7 +4849,7 @@
     <value>Status</value>
   </data>
   <data name="RegistrationStatus.PaymentReceivedLead" xml:space="preserve">
-    <value>Your restaurant panel is waiting to be set up.</value>
+    <value>Your business panel is waiting to be set up.</value>
   </data>
   <data name="RegistrationStatus.LoginAddress" xml:space="preserve">
     <value>Your sign-in address</value>
@@ -4885,7 +4885,7 @@
     <value>Contact details</value>
   </data>
   <data name="RegistrationStatus.CardRestaurant" xml:space="preserve">
-    <value>Restaurant</value>
+    <value>Business</value>
   </data>
   <data name="RegistrationStatus.BusinessLabel" xml:space="preserve">
     <value>Business</value>
@@ -4894,7 +4894,7 @@
     <value>Once your panel is ready, you can sign in at this address.</value>
   </data>
   <data name="RegistrationStatus.AddressHelpReady" xml:space="preserve">
-    <value>Your restaurant panel's sign-in address.</value>
+    <value>Your business panel's sign-in address.</value>
   </data>
   <data name="RegistrationStatus.ExpiredTitle" xml:space="preserve">
     <value>Registration expired</value>
@@ -4934,29 +4934,29 @@
   <data name="Admin.Ops.PrintBridge.Showing" xml:space="preserve"><value>Showing {0}–{1} of {2} devices</value></data>
   <data name="Marketing.ComingSoonPage.BecomePilot" xml:space="preserve"><value>Become a pilot restaurant</value></data>
   <data name="Marketing.ComingSoonPage.ContactUs" xml:space="preserve"><value>Contact us</value></data>
-  <data name="Pilot.MetaTitle" xml:space="preserve"><value>Become a pilot restaurant · Wasla</value></data>
-  <data name="Pilot.MetaTitleWithErrors" xml:space="preserve"><value>Error: Pilot restaurant application · Wasla</value></data>
+  <data name="Pilot.MetaTitle" xml:space="preserve"><value>Become a pilot business · Wasla</value></data>
+  <data name="Pilot.MetaTitleWithErrors" xml:space="preserve"><value>Error: Pilot application · Wasla</value></data>
   <data name="Pilot.MetaTitleSent" xml:space="preserve"><value>Application received · Wasla</value></data>
-  <data name="Pilot.MetaDescription" xml:space="preserve"><value>Apply to be one of the first restaurants to use Wasla.</value></data>
+  <data name="Pilot.MetaDescription" xml:space="preserve"><value>Apply to be one of the first businesses to use Wasla.</value></data>
   <data name="Pilot.Eyebrow" xml:space="preserve"><value>Pilot application</value></data>
-  <data name="Pilot.Title" xml:space="preserve"><value>Become a pilot restaurant.</value></data>
-  <data name="Pilot.Lead" xml:space="preserve"><value>Apply to be one of the first restaurants to use Wasla. Our team reviews your application and contacts you to arrange a call.</value></data>
+  <data name="Pilot.Title" xml:space="preserve"><value>Become a pilot business.</value></data>
+  <data name="Pilot.Lead" xml:space="preserve"><value>Apply to be one of the first businesses to use Wasla. Our team reviews your application and contacts you to arrange a call.</value></data>
   <data name="Pilot.StepsHeading" xml:space="preserve"><value>How it works</value></data>
   <data name="Pilot.NextStepsHeading" xml:space="preserve"><value>Next steps</value></data>
   <data name="Pilot.Step1.Title" xml:space="preserve"><value>Send your application</value></data>
-  <data name="Pilot.Step1.Text" xml:space="preserve"><value>Tell us about your restaurant and how to reach you.</value></data>
+  <data name="Pilot.Step1.Text" xml:space="preserve"><value>Tell us about your business and how to reach you.</value></data>
   <data name="Pilot.Step1.DoneTitle" xml:space="preserve"><value>Application received</value></data>
   <data name="Pilot.Step1.DoneText" xml:space="preserve"><value>Our team will review your application.</value></data>
   <data name="Pilot.Step2.Title" xml:space="preserve"><value>We talk with you</value></data>
-  <data name="Pilot.Step2.Text" xml:space="preserve"><value>Our team reaches out by phone or email to talk about how your restaurant works.</value></data>
+  <data name="Pilot.Step2.Text" xml:space="preserve"><value>Our team reaches out by phone or email to talk about how your business works.</value></data>
   <data name="Pilot.Step3.Title" xml:space="preserve"><value>We plan the pilot together</value></data>
   <data name="Pilot.Step3.Text" xml:space="preserve"><value>Taking part in the pilot is agreed together after the call.</value></data>
   <data name="Pilot.Home" xml:space="preserve"><value>Home</value></data>
   <data name="Pilot.Form.Title" xml:space="preserve"><value>Application form</value></data>
   <data name="Pilot.Form.RequiredHint" xml:space="preserve"><value>All fields except the note are required.</value></data>
-  <data name="Pilot.Form.RestaurantLegend" xml:space="preserve"><value>Restaurant</value></data>
+  <data name="Pilot.Form.RestaurantLegend" xml:space="preserve"><value>Business</value></data>
   <data name="Pilot.Form.ContactLegend" xml:space="preserve"><value>Contact</value></data>
-  <data name="Pilot.Form.RestaurantName" xml:space="preserve"><value>Restaurant name</value></data>
+  <data name="Pilot.Form.RestaurantName" xml:space="preserve"><value>Business name</value></data>
   <data name="Pilot.Form.RestaurantNamePlaceholder" xml:space="preserve"><value>e.g. Lezzet Ocakbaşı</value></data>
   <data name="Pilot.Form.City" xml:space="preserve"><value>City</value></data>
   <data name="Pilot.Form.CityPlaceholder" xml:space="preserve"><value>Choose a city</value></data>
@@ -4965,7 +4965,7 @@
   <data name="Pilot.Form.Phone" xml:space="preserve"><value>Phone</value></data>
   <data name="Pilot.Form.PhoneHint" xml:space="preserve"><value>The number we can call you on to arrange the call.</value></data>
   <data name="Pilot.Form.Email" xml:space="preserve"><value>Email</value></data>
-  <data name="Pilot.Form.EmailPlaceholder" xml:space="preserve"><value>name@yourrestaurant.com</value></data>
+  <data name="Pilot.Form.EmailPlaceholder" xml:space="preserve"><value>name@yourbusiness.com</value></data>
   <data name="Pilot.Form.Note" xml:space="preserve"><value>Note (optional)</value></data>
   <data name="Pilot.Form.NotePlaceholder" xml:space="preserve"><value>For example, the ordering platforms you use or good times to call you.</value></data>
   <data name="Pilot.Form.PrivacyTitle" xml:space="preserve"><value>Your personal data</value></data>
@@ -4998,7 +4998,7 @@
   <data name="PilotPrivacy.ControllerAddress" xml:space="preserve"><value>Address</value></data>
   <data name="PilotPrivacy.ControllerContact" xml:space="preserve"><value>Contact</value></data>
   <data name="PilotPrivacy.DataHeading" xml:space="preserve"><value>2. Which personal data we process</value></data>
-  <data name="PilotPrivacy.DataText" xml:space="preserve"><value>The restaurant name and city, the contact person’s full name, phone number and email address, and your optional note, as you enter them in the pilot application form. The date of the application and the language of the form are also recorded.</value></data>
+  <data name="PilotPrivacy.DataText" xml:space="preserve"><value>The business name and city, the contact person’s full name, phone number and email address, and your optional note, as you enter them in the pilot application form. The date of the application and the language of the form are also recorded.</value></data>
   <data name="PilotPrivacy.PurposesHeading" xml:space="preserve"><value>3. Why we process it</value></data>
   <data name="PilotPrivacy.Purpose1" xml:space="preserve"><value>To review your pilot application.</value></data>
   <data name="PilotPrivacy.Purpose2" xml:space="preserve"><value>To contact you by phone or email to arrange a call.</value></data>
@@ -5040,7 +5040,7 @@
   <data name="Admin.Pilot.RetentionHelp" xml:space="preserve"><value>The retention period ends {0} days after the last activity (receipt, a status change or a recorded contact); the next scheduled retention cleanup after that deletes the personal data.</value></data>
   <data name="Admin.Pilot.SetStatus" xml:space="preserve"><value>Save status</value></data>
   <data name="Admin.Pilot.RecordContact" xml:space="preserve"><value>Record a contact</value></data>
-  <data name="Admin.Pilot.RecordContactHelp" xml:space="preserve"><value>Use it after a call or an email with the restaurant: the {0}-day period starts again from now.</value></data>
+  <data name="Admin.Pilot.RecordContactHelp" xml:space="preserve"><value>Use it after a call or an email with the business: the {0}-day period starts again from now.</value></data>
   <data name="Admin.Pilot.StatusSaved" xml:space="preserve"><value>Status saved. The retention period starts again from now.</value></data>
   <data name="Admin.Pilot.StatusUnchanged" xml:space="preserve"><value>The application already has this status.</value></data>
   <data name="Admin.Pilot.ContactRecorded" xml:space="preserve"><value>Contact recorded. The retention period starts again from now.</value></data>
@@ -5067,7 +5067,7 @@
   <data name="Admin.Pilot.FindLink" xml:space="preserve"><value>Find a person’s application</value></data>
   <data name="Admin.Pilot.Save" xml:space="preserve"><value>Save</value></data>
   <data name="Admin.Pilot.Cancel" xml:space="preserve"><value>Cancel</value></data>
-  <data name="PilotPrivacy.RetentionText" xml:space="preserve"><value>The retention period of your application ends {0} days after our last meaningful contact with you or the last change of its status; the application is then deleted by the next scheduled cleanup. If your restaurant takes part in the pilot, the data needed from then on is handled under the separate customer process and its own retention rules.</value></data>
+  <data name="PilotPrivacy.RetentionText" xml:space="preserve"><value>The retention period of your application ends {0} days after our last meaningful contact with you or the last change of its status; the application is then deleted by the next scheduled cleanup. If your business takes part in the pilot, the data needed from then on is handled under the separate customer process and its own retention rules.</value></data>
   <data name="PlatformManagement.Command.Busy" xml:space="preserve"><value>Another operation is running on this branch. Try again shortly.</value></data>
   <data name="PlatformManagement.Command.ConnectionInactive" xml:space="preserve"><value>This platform connection is inactive; no change was sent.</value></data>
   <data name="PlatformManagement.Command.CapabilityNotSupported" xml:space="preserve"><value>Wasla does not offer this operation for this platform yet.</value></data>
@@ -5109,7 +5109,7 @@
   <data name="Settings.OrderIntake.Description" xml:space="preserve"><value>Orders from your connected platforms always reach Wasla. If you don't want to receive orders, close your store on the platform.</value></data>
   <data name="PlatformManagement.Title" xml:space="preserve"><value>Store status</value></data>
   <data name="PlatformManagement.Description" xml:space="preserve"><value>Open or close your branch on the platform and see its status. Wasla checks every change by reading the platform back; a change it could not confirm is never shown as done.</value></data>
-  <data name="PlatformManagement.NoConnections" xml:space="preserve"><value>There is no platform connection yet. The restaurant owner can add one on the Platform Connections page.</value></data>
+  <data name="PlatformManagement.NoConnections" xml:space="preserve"><value>There is no platform connection yet. The business owner can add one on the Platform Connections page.</value></data>
   <data name="PlatformManagement.Unavailable" xml:space="preserve"><value>Branch management cannot be reached right now. Reload the page.</value></data>
   <data name="PlatformManagement.Branch.ConnectionInactive" xml:space="preserve"><value>This platform connection is inactive. Branch management needs an active connection.</value></data>
   <data name="PlatformManagement.Branch.NotOffered" xml:space="preserve"><value>Wasla does not offer branch management for this platform yet.</value></data>
@@ -5132,7 +5132,7 @@
   <data name="PlatformManagement.Branch.ReadFailed.NotSupported" xml:space="preserve"><value>The branch's current status could not be read: the platform does not offer the status of this branch.</value></data>
   <data name="PlatformManagement.Branch.ReadFailed.Throttled" xml:space="preserve"><value>The branch's current status could not be read: the platform is receiving too many requests. Refresh in a moment.</value></data>
   <data name="PlatformManagement.Branch.ReadFailed.Rejected" xml:space="preserve"><value>The branch's current status could not be read: the platform refused the read.</value></data>
-  <data name="PlatformManagement.Branch.ReadFailed.NotConfigured" xml:space="preserve"><value>The branch's current status could not be read: the platform connection lacks a setting the branch calls need, such as the supplier id. The restaurant owner can complete it on the Platform Connections page.</value></data>
+  <data name="PlatformManagement.Branch.ReadFailed.NotConfigured" xml:space="preserve"><value>The branch's current status could not be read: the platform connection lacks a setting the branch calls need, such as the supplier id. The business owner can complete it on the Platform Connections page.</value></data>
   <data name="PlatformManagement.Branch.LastRequest" xml:space="preserve"><value>Last request</value></data>
   <data name="PlatformManagement.Branch.RequestOpen" xml:space="preserve"><value>Asked to open</value></data>
   <data name="PlatformManagement.Branch.RequestClose" xml:space="preserve"><value>Asked to close</value></data>
@@ -5784,10 +5784,10 @@
     <value>Order flow</value>
   </data>
   <data name="Settings.OrderSettings.OrderFlow.Description" xml:space="preserve">
-    <value>Decides how orders arrive from the platforms and how they are approved. It applies to everyone in the restaurant.</value>
+    <value>Decides how orders arrive from the platforms and how they are approved. It applies to everyone in the business.</value>
   </data>
   <data name="Settings.Scope.Restaurant" xml:space="preserve">
-    <value>Whole restaurant</value>
+    <value>Whole business</value>
   </data>
   <data name="Settings.Scope.OnlyYou" xml:space="preserve">
     <value>Only you</value>
@@ -5802,7 +5802,7 @@
     <value>Now: {0}</value>
   </data>
   <data name="Settings.AutomaticReceipt.OwnerOnly" xml:space="preserve">
-    <value>Receipt &amp; Printer Settings are changed by the restaurant owner.</value>
+    <value>Receipt &amp; Printer Settings are changed by the business owner.</value>
   </data>
   <data name="Settings.Notifications.GroupDescription" xml:space="preserve">
     <value>How you are alerted when a new order arrives. Saved to your user account.</value>
@@ -5841,7 +5841,7 @@
     <value>Preferences</value>
   </data>
   <data name="Settings.AccountSettings.Section.Restaurant" xml:space="preserve">
-    <value>Restaurant</value>
+    <value>Business</value>
   </data>
   <data name="Settings.Profile.Title" xml:space="preserve">
     <value>Your profile</value>
@@ -5895,13 +5895,13 @@
     <value>Go to Order settings</value>
   </data>
   <data name="Settings.Restaurant.Title" xml:space="preserve">
-    <value>Restaurant</value>
+    <value>Business</value>
   </data>
   <data name="Settings.Restaurant.Description" xml:space="preserve">
-    <value>The restaurant identity shown on the Live Screen. Only the restaurant owner can change it.</value>
+    <value>The business identity shown on the Live Screen. Only the business owner can change it.</value>
   </data>
   <data name="Settings.Restaurant.Name.Title" xml:space="preserve">
-    <value>Restaurant name</value>
+    <value>Business name</value>
   </data>
   <data name="Settings.Restaurant.Name.Description" xml:space="preserve">
     <value>The name given at signup. It cannot be changed from the panel.</value>
@@ -5978,7 +5978,7 @@
   <data name="Signup.Invitation.Invalid" xml:space="preserve"><value>This invitation link is not valid. Make sure you copied the whole link.</value></data>
   <data name="Signup.Invitation.Expired" xml:space="preserve"><value>This invitation link has expired.</value></data>
   <data name="Signup.Invitation.Used" xml:space="preserve"><value>This invitation link has already been used. If you created your account, you can sign in to your panel.</value></data>
-  <data name="Signup.Invitation.NotReady" xml:space="preserve"><value>Your restaurant panel is not ready yet. Please try again a little later.</value></data>
+  <data name="Signup.Invitation.NotReady" xml:space="preserve"><value>Your business panel is not ready yet. Please try again a little later.</value></data>
   <data name="Signup.Invitation.UnavailableTitle" xml:space="preserve"><value>This invitation is no longer valid</value></data>
   <data name="Signup.Pilot.SlugFixed" xml:space="preserve"><value>This address is bound to your invitation and cannot be changed.</value></data>
   <data name="Signup.Pilot.PlanValue" xml:space="preserve"><value>Pilot</value></data>
@@ -6012,7 +6012,7 @@
     <value>Pilot invitation</value>
   </data>
   <data name="PilotInvite.Welcome.Ticket.Restaurant" xml:space="preserve">
-    <value>Restaurant</value>
+    <value>Business</value>
   </data>
   <data name="PilotInvite.Welcome.Ticket.Location" xml:space="preserve">
     <value>Location</value>
@@ -6032,7 +6032,7 @@
   <data name="Signup.Pilot.SummaryTitle" xml:space="preserve"><value>Registration summary</value></data>
   <data name="Signup.Pilot.ToReview" xml:space="preserve"><value>Go to review</value></data>
   <data name="Signup.Pilot.RestaurantLead" xml:space="preserve"><value>Check the details from your invitation and correct any field you want to change. Your panel address is bound to your invitation.</value></data>
-  <data name="Signup.Pilot.OwnerLead" xml:space="preserve"><value>You are the first person to sign in to your restaurant panel. You can add your staff from the panel after setup.</value></data>
+  <data name="Signup.Pilot.OwnerLead" xml:space="preserve"><value>You are the first person to sign in to your business panel. You can add your staff from the panel after setup.</value></data>
   <data name="Signup.Pilot.OwnerPhoneHelp" xml:space="preserve"><value>We save your number to your panel account. This invitation needs no SMS verification.</value></data>
   <data name="Signup.Pilot.ReviewTitle" xml:space="preserve"><value>Review and open your panel</value></data>
   <data name="Signup.Pilot.ReviewLeadBefore" xml:space="preserve"><value>If your details are correct, activate your account. You go straight to the</value></data>
@@ -6090,17 +6090,17 @@
   <data name="PlatformManagement.Branch.Closing.UntilReopened" xml:space="preserve"><value>Until you reopen it</value></data>
   <data name="PlatformManagement.Branch.Closing.ForToday" xml:space="preserve"><value>For the rest of the day</value></data>
   <data name="PlatformManagement.Branch.Closing.ForMinutes" xml:space="preserve"><value>{0} minutes</value></data>
-  <data name="PlatformConnections.Yemeksepeti.ConnectsByLink" xml:space="preserve"><value>Yemeksepeti is connected with your restaurant's Yemeksepeti link or code; no API key is needed.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.ConnectsByLink" xml:space="preserve"><value>Yemeksepeti is connected with your business's Yemeksepeti link or code; no API key is needed.</value></data>
   <data name="PlatformConnections.Status.AwaitingApproval" xml:space="preserve"><value>Awaiting approval</value></data>
   <data name="PlatformConnections.Status.AwaitingFirstOrder" xml:space="preserve"><value>Awaiting first order</value></data>
   <data name="PlatformConnections.Time.LastOrder" xml:space="preserve"><value>Last order</value></data>
   <data name="PlatformConnections.Yemeksepeti.ConnectTitle" xml:space="preserve"><value>Connect Yemeksepeti</value></data>
-  <data name="PlatformConnections.Yemeksepeti.ConnectIntro" xml:space="preserve"><value>Show us your restaurant; the Wasla team sets up the connection.</value></data>
-  <data name="PlatformConnections.Yemeksepeti.CorrectTitle" xml:space="preserve"><value>Correct your restaurant link</value></data>
-  <data name="PlatformConnections.Yemeksepeti.CorrectIntro" xml:space="preserve"><value>Check your Yemeksepeti restaurant link or code and send it again.</value></data>
-  <data name="PlatformConnections.Yemeksepeti.RestaurantGroup" xml:space="preserve"><value>Your restaurant</value></data>
-  <data name="PlatformConnections.Yemeksepeti.ReferenceLabel" xml:space="preserve"><value>Yemeksepeti restaurant link or code</value></data>
-  <data name="PlatformConnections.Yemeksepeti.ReferenceHelp" xml:space="preserve"><value>Open your restaurant's Yemeksepeti page and paste its address. You can also type just the code (for example ab12).</value></data>
+  <data name="PlatformConnections.Yemeksepeti.ConnectIntro" xml:space="preserve"><value>Show us your business; the Wasla team sets up the connection.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.CorrectTitle" xml:space="preserve"><value>Correct your Yemeksepeti link</value></data>
+  <data name="PlatformConnections.Yemeksepeti.CorrectIntro" xml:space="preserve"><value>Check your business's Yemeksepeti link or code and send it again.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.RestaurantGroup" xml:space="preserve"><value>Your business</value></data>
+  <data name="PlatformConnections.Yemeksepeti.ReferenceLabel" xml:space="preserve"><value>Your business's Yemeksepeti link or code</value></data>
+  <data name="PlatformConnections.Yemeksepeti.ReferenceHelp" xml:space="preserve"><value>Open your business's Yemeksepeti page and paste its address. You can also type just the code (for example ab12).</value></data>
   <data name="PlatformConnections.Yemeksepeti.Submit" xml:space="preserve"><value>Connect</value></data>
   <data name="PlatformConnections.Yemeksepeti.Resubmit" xml:space="preserve"><value>Send again</value></data>
   <data name="PlatformConnections.Yemeksepeti.WhatNext" xml:space="preserve"><value>What happens next?</value></data>
@@ -6108,7 +6108,7 @@
   <data name="PlatformConnections.Yemeksepeti.SetupGroup" xml:space="preserve"><value>Setup status</value></data>
   <data name="PlatformConnections.Yemeksepeti.RequestGroup" xml:space="preserve"><value>Request</value></data>
   <data name="PlatformConnections.Yemeksepeti.ConnectionGroup" xml:space="preserve"><value>Connection</value></data>
-  <data name="PlatformConnections.Yemeksepeti.RestaurantRow" xml:space="preserve"><value>Yemeksepeti restaurant</value></data>
+  <data name="PlatformConnections.Yemeksepeti.RestaurantRow" xml:space="preserve"><value>Yemeksepeti link or code</value></data>
   <data name="PlatformConnections.Yemeksepeti.RequestedAtRow" xml:space="preserve"><value>Requested</value></data>
   <data name="PlatformConnections.Yemeksepeti.NoOrderYet" xml:space="preserve"><value>No order yet</value></data>
   <data name="PlatformConnections.Yemeksepeti.Change" xml:space="preserve"><value>Change</value></data>
@@ -6117,11 +6117,11 @@
   <data name="PlatformConnections.Yemeksepeti.Tag.Yemeksepeti" xml:space="preserve"><value>Yemeksepeti</value></data>
   <data name="PlatformConnections.Yemeksepeti.Tag.Wasla" xml:space="preserve"><value>Wasla</value></data>
   <data name="PlatformConnections.Yemeksepeti.Step.Requested.Title" xml:space="preserve"><value>Request received</value></data>
-  <data name="PlatformConnections.Yemeksepeti.Step.Requested.Body" xml:space="preserve"><value>Your restaurant's details reached us.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Step.Requested.Body" xml:space="preserve"><value>Your business's details reached us.</value></data>
   <data name="PlatformConnections.Yemeksepeti.Step.Mapping.Title.Open" xml:space="preserve"><value>Yemeksepeti is setting it up</value></data>
   <data name="PlatformConnections.Yemeksepeti.Step.Mapping.Title.Done" xml:space="preserve"><value>Yemeksepeti set it up</value></data>
-  <data name="PlatformConnections.Yemeksepeti.Step.Mapping.Body.Open" xml:space="preserve"><value>Wasla is matching your restaurant with Yemeksepeti.</value></data>
-  <data name="PlatformConnections.Yemeksepeti.Step.Mapping.Body.Done" xml:space="preserve"><value>Wasla matched your restaurant with Yemeksepeti.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Step.Mapping.Body.Open" xml:space="preserve"><value>Wasla is matching your business with Yemeksepeti.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Step.Mapping.Body.Done" xml:space="preserve"><value>Wasla matched your business with Yemeksepeti.</value></data>
   <data name="PlatformConnections.Yemeksepeti.Step.FirstOrder.Title.Open" xml:space="preserve"><value>Awaiting the first order</value></data>
   <data name="PlatformConnections.Yemeksepeti.Step.FirstOrder.Title.Done" xml:space="preserve"><value>First order received</value></data>
   <data name="PlatformConnections.Yemeksepeti.Step.FirstOrder.Body.Open" xml:space="preserve"><value>The connection is complete once your first Yemeksepeti order reaches Wasla.</value></data>
@@ -6132,40 +6132,40 @@
   <data name="PlatformConnections.Yemeksepeti.StepState.Current" xml:space="preserve"><value>In progress</value></data>
   <data name="PlatformConnections.Yemeksepeti.StepState.Done" xml:space="preserve"><value>Done</value></data>
   <data name="PlatformConnections.Yemeksepeti.StepState.Problem" xml:space="preserve"><value>Problem</value></data>
-  <data name="PlatformConnections.Yemeksepeti.Problem.RestaurantNotFound" xml:space="preserve"><value>Yemeksepeti found no restaurant with this link.</value></data>
-  <data name="PlatformConnections.Yemeksepeti.Problem.RestaurantNotFound.Action" xml:space="preserve"><value>Check the restaurant link and send it again.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Problem.RestaurantNotFound" xml:space="preserve"><value>Yemeksepeti found no business with this link.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Problem.RestaurantNotFound.Action" xml:space="preserve"><value>Check the Yemeksepeti link and send it again.</value></data>
   <data name="PlatformConnections.Yemeksepeti.Problem.FirstOrderNotRouted" xml:space="preserve"><value>Your first order could not reach Wasla.</value></data>
   <data name="PlatformConnections.Yemeksepeti.Problem.FirstOrderNotRouted.Action" xml:space="preserve"><value>The Wasla team is correcting the match with Yemeksepeti; nothing is needed from you.</value></data>
   <data name="PlatformConnections.Yemeksepeti.Subtitle.AwaitingApproval" xml:space="preserve"><value>Setup is in progress. Nothing is needed from you.</value></data>
-  <data name="PlatformConnections.Yemeksepeti.Subtitle.AwaitingFirstOrder" xml:space="preserve"><value>Yemeksepeti has set up your restaurant. The connection is complete when your first order arrives.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Subtitle.AwaitingFirstOrder" xml:space="preserve"><value>Yemeksepeti has set up your business. The connection is complete when your first order arrives.</value></data>
   <data name="PlatformConnections.Yemeksepeti.Subtitle.Connected" xml:space="preserve"><value>Yemeksepeti orders are coming to Wasla.</value></data>
   <data name="PlatformConnections.Yemeksepeti.Subtitle.Problem" xml:space="preserve"><value>Setup has stopped. No orders are received from this platform yet.</value></data>
   <data name="PlatformConnections.Yemeksepeti.Subtitle.Paused" xml:space="preserve"><value>The connection is stopped; Wasla takes no new orders from this platform.</value></data>
   <data name="PlatformConnections.Yemeksepeti.Subtitle.Legacy" xml:space="preserve"><value>This connection was set up the earlier way. The Wasla team will move it to the new setup; nothing is needed from you.</value></data>
   <data name="PlatformConnections.Yemeksepeti.Sentence.Paused" xml:space="preserve"><value>Wasla takes no orders from this platform.</value></data>
-  <data name="PlatformConnections.Yemeksepeti.Requested" xml:space="preserve"><value>Your request was received. Wasla is matching your restaurant with Yemeksepeti.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Requested" xml:space="preserve"><value>Your request was received. Wasla is matching your business with Yemeksepeti.</value></data>
   <data name="PlatformConnections.Yemeksepeti.Corrected" xml:space="preserve"><value>Your link was updated. The Wasla team will send the details to Yemeksepeti again.</value></data>
-  <data name="PlatformConnections.Yemeksepeti.Error.Required" xml:space="preserve"><value>Enter your Yemeksepeti restaurant link or code.</value></data>
-  <data name="PlatformConnections.Yemeksepeti.Error.TooLong" xml:space="preserve"><value>This link is too long. Paste your restaurant page's address.</value></data>
-  <data name="PlatformConnections.Yemeksepeti.Error.NotRecognised" xml:space="preserve"><value>This is not a Yemeksepeti restaurant link or code. For example: yemeksepeti.com/restaurant/ab12/... or ab12.</value></data>
-  <data name="PlatformConnections.Yemeksepeti.Error.NotCorrectable" xml:space="preserve"><value>Yemeksepeti has already set up your restaurant, so the link can no longer be changed here.</value></data>
-  <data name="Help.PlatformManage.AwaitingApproval" xml:space="preserve"><value>{0}: your Yemeksepeti link was received; Wasla is matching your restaurant with Yemeksepeti.</value></data>
-  <data name="Help.PlatformManage.AwaitingFirstOrder" xml:space="preserve"><value>{0}: Yemeksepeti has set up your restaurant; the connection is complete when your first order arrives.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Error.Required" xml:space="preserve"><value>Enter your business's Yemeksepeti link or code.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Error.TooLong" xml:space="preserve"><value>This link is too long. Paste your business's Yemeksepeti page address.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Error.NotRecognised" xml:space="preserve"><value>This is not a Yemeksepeti business link or code. For example: yemeksepeti.com/restaurant/ab12/... or ab12.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Error.NotCorrectable" xml:space="preserve"><value>Yemeksepeti has already set up your business, so the link can no longer be changed here.</value></data>
+  <data name="Help.PlatformManage.AwaitingApproval" xml:space="preserve"><value>{0}: your Yemeksepeti link was received; Wasla is matching your business with Yemeksepeti.</value></data>
+  <data name="Help.PlatformManage.AwaitingFirstOrder" xml:space="preserve"><value>{0}: Yemeksepeti has set up your business; the connection is complete when your first order arrives.</value></data>
   <data name="Admin.Yemeksepeti.Title" xml:space="preserve"><value>Yemeksepeti setups</value></data>
-  <data name="Admin.Yemeksepeti.Intro" xml:space="preserve"><value>Connect restaurants to Yemeksepeti: send the details to Yemeksepeti and mark each restaurant once it is mapped. No server setting or restart is needed.</value></data>
+  <data name="Admin.Yemeksepeti.Intro" xml:space="preserve"><value>Connect businesses to Yemeksepeti: send the details to Yemeksepeti and mark each business once it is mapped. No server setting or restart is needed.</value></data>
   <data name="Admin.Yemeksepeti.SetupsTitle" xml:space="preserve"><value>Setups</value></data>
   <data name="Admin.Yemeksepeti.NoSetups" xml:space="preserve"><value>No Yemeksepeti setup request yet.</value></data>
-  <data name="Admin.Yemeksepeti.Restaurant" xml:space="preserve"><value>Restaurant</value></data>
+  <data name="Admin.Yemeksepeti.Restaurant" xml:space="preserve"><value>Business</value></data>
   <data name="Admin.Yemeksepeti.RemoteId" xml:space="preserve"><value>Remote ID</value></data>
   <data name="Admin.Yemeksepeti.VendorCode" xml:space="preserve"><value>Yemeksepeti code</value></data>
   <data name="Admin.Yemeksepeti.Status" xml:space="preserve"><value>Status</value></data>
   <data name="Admin.Yemeksepeti.RequestedAt" xml:space="preserve"><value>Requested</value></data>
   <data name="Admin.Yemeksepeti.Open" xml:space="preserve"><value>Open</value></data>
   <data name="Admin.Yemeksepeti.UnroutedTitle" xml:space="preserve"><value>Orders with an unknown Remote ID</value></data>
-  <data name="Admin.Yemeksepeti.UnroutedIntro" xml:space="preserve"><value>Orders refused because they belong to no restaurant. Only their identifiers are kept, never customer details.</value></data>
+  <data name="Admin.Yemeksepeti.UnroutedIntro" xml:space="preserve"><value>Orders refused because they belong to no business. Only their identifiers are kept, never customer details.</value></data>
   <data name="Admin.Yemeksepeti.NoUnrouted" xml:space="preserve"><value>No order with an unknown Remote ID.</value></data>
   <data name="Admin.Yemeksepeti.OrderCode" xml:space="preserve"><value>Order code</value></data>
-  <data name="Admin.Yemeksepeti.PossibleRestaurant" xml:space="preserve"><value>Restaurant with this code</value></data>
+  <data name="Admin.Yemeksepeti.PossibleRestaurant" xml:space="preserve"><value>Business with this code</value></data>
   <data name="Admin.Yemeksepeti.LastReceived" xml:space="preserve"><value>Last received</value></data>
   <data name="Admin.Yemeksepeti.Attempts" xml:space="preserve"><value>Attempts</value></data>
   <data name="Admin.Yemeksepeti.Test" xml:space="preserve"><value>Test</value></data>
@@ -6178,16 +6178,16 @@
   <data name="Admin.Yemeksepeti.Country" xml:space="preserve"><value>Country</value></data>
   <data name="Admin.Yemeksepeti.CountryTurkey" xml:space="preserve"><value>Türkiye</value></data>
   <data name="Admin.Yemeksepeti.Flow" xml:space="preserve"><value>Flow</value></data>
-  <data name="Admin.Yemeksepeti.RestaurantLink" xml:space="preserve"><value>Link the restaurant gave</value></data>
+  <data name="Admin.Yemeksepeti.RestaurantLink" xml:space="preserve"><value>Link the business gave</value></data>
   <data name="Admin.Yemeksepeti.StepsTitle" xml:space="preserve"><value>Setup</value></data>
   <data name="Admin.Yemeksepeti.Tag.Operator" xml:space="preserve"><value>Operator</value></data>
   <data name="Admin.Yemeksepeti.Tag.Yemeksepeti" xml:space="preserve"><value>Yemeksepeti</value></data>
   <data name="Admin.Yemeksepeti.Tag.OperatorWatches" xml:space="preserve"><value>Operator watches</value></data>
   <data name="Admin.Yemeksepeti.Step.Sent.Title.Open" xml:space="preserve"><value>Send the details to Yemeksepeti</value></data>
   <data name="Admin.Yemeksepeti.Step.Sent.Title.Done" xml:space="preserve"><value>Details sent to Yemeksepeti</value></data>
-  <data name="Admin.Yemeksepeti.Step.Sent.Body.Open" xml:space="preserve"><value>Send the restaurant code, country, Remote ID and flow to Yemeksepeti, then mark them sent.</value></data>
+  <data name="Admin.Yemeksepeti.Step.Sent.Body.Open" xml:space="preserve"><value>Send the business's Yemeksepeti code, country, Remote ID and flow to Yemeksepeti, then mark them sent.</value></data>
   <data name="Admin.Yemeksepeti.Step.Sent.Body.Done" xml:space="preserve"><value>Marked by an operator.</value></data>
-  <data name="Admin.Yemeksepeti.Step.Mapped.Title" xml:space="preserve"><value>Yemeksepeti mapped the restaurant</value></data>
+  <data name="Admin.Yemeksepeti.Step.Mapped.Title" xml:space="preserve"><value>Yemeksepeti mapped the business</value></data>
   <data name="Admin.Yemeksepeti.Step.Mapped.Body.Open" xml:space="preserve"><value>Mark it mapped once Yemeksepeti confirms.</value></data>
   <data name="Admin.Yemeksepeti.Step.Mapped.Body.Done" xml:space="preserve"><value>Marked by an operator.</value></data>
   <data name="Admin.Yemeksepeti.Step.FirstOrder.Title.Pending" xml:space="preserve"><value>First order</value></data>
@@ -6197,8 +6197,8 @@
   <data name="Admin.Yemeksepeti.Step.FirstOrder.Title.Done" xml:space="preserve"><value>First order arrived</value></data>
   <data name="Admin.Yemeksepeti.Step.FirstOrder.Body.Done" xml:space="preserve"><value>The connection completed by itself.</value></data>
   <data name="Admin.Yemeksepeti.Step.FirstOrder.Title.Problem" xml:space="preserve"><value>Problem with the first order</value></data>
-  <data name="Admin.Yemeksepeti.Problem.RestaurantNotFound" xml:space="preserve"><value>Yemeksepeti found no restaurant with this link.</value></data>
-  <data name="Admin.Yemeksepeti.Problem.RestaurantNotFound.Action" xml:space="preserve"><value>Send the details again once the restaurant corrects its link.</value></data>
+  <data name="Admin.Yemeksepeti.Problem.RestaurantNotFound" xml:space="preserve"><value>Yemeksepeti found no business with this link.</value></data>
+  <data name="Admin.Yemeksepeti.Problem.RestaurantNotFound.Action" xml:space="preserve"><value>Send the details again once the business corrects its link.</value></data>
   <data name="Admin.Yemeksepeti.Problem.FirstOrderNotRouted" xml:space="preserve"><value>The order came with an unknown Remote ID and could not be taken.</value></data>
   <data name="Admin.Yemeksepeti.Problem.FirstOrderNotRouted.Action" xml:space="preserve"><value>Correct the mapping with Yemeksepeti and send the details again.</value></data>
   <data name="Admin.Yemeksepeti.Status.Requested" xml:space="preserve"><value>To send</value></data>
@@ -6211,11 +6211,11 @@
   <data name="Admin.Yemeksepeti.MarkMapped" xml:space="preserve"><value>Mark as mapped</value></data>
   <data name="Admin.Yemeksepeti.ReportProblem" xml:space="preserve"><value>Report a problem</value></data>
   <data name="Admin.Yemeksepeti.Done.Sent" xml:space="preserve"><value>Recorded that the details were sent to Yemeksepeti.</value></data>
-  <data name="Admin.Yemeksepeti.Done.Mapped" xml:space="preserve"><value>The restaurant is marked as mapped; the first order is awaited.</value></data>
-  <data name="Admin.Yemeksepeti.Done.Problem" xml:space="preserve"><value>The problem is recorded; the restaurant sees it on its page too.</value></data>
+  <data name="Admin.Yemeksepeti.Done.Mapped" xml:space="preserve"><value>The business is marked as mapped; the first order is awaited.</value></data>
+  <data name="Admin.Yemeksepeti.Done.Problem" xml:space="preserve"><value>The problem is recorded; the business sees it on its page too.</value></data>
   <data name="Admin.Yemeksepeti.NotAllowed" xml:space="preserve"><value>The setup changed in the meantime; see its current state on this page.</value></data>
   <data name="Orders.Fulfillment.Pickup" xml:space="preserve"><value>Pickup</value></data>
-  <data name="Orders.Fulfillment.PickupHint" xml:space="preserve"><value>The customer collects the order at the restaurant</value></data>
+  <data name="Orders.Fulfillment.PickupHint" xml:space="preserve"><value>The customer collects the order from the business</value></data>
   <data name="Orders.MarkPickedUp" xml:space="preserve"><value>Picked up by customer</value></data>
   <data name="Orders.MarkPickedUpConfirmTitle" xml:space="preserve"><value>Did the customer pick up this order?</value></data>
   <data name="Orders.MarkPickedUpConfirmMessage" xml:space="preserve"><value>The order is completed, and the platform is told the customer picked it up.</value></data>
@@ -6255,7 +6255,78 @@
   <data name="Orders.Details.CancelledBannerNoTime" xml:space="preserve"><value>Order cancelled</value></data>
   <data name="Orders.Details.NoAction.Cancelled" xml:space="preserve"><value>No action · the order was cancelled</value></data>
   <data name="Orders.Details.NoAction.Delivered" xml:space="preserve"><value>No action · the order was delivered</value></data>
-  <data name="Orders.Details.NoAction.PlatformCourier" xml:space="preserve"><value>Nothing for the restaurant to do · the platform reports the courier's steps</value></data>
-  <data name="Orders.Details.NoAction.PlatformPickup" xml:space="preserve"><value>Nothing for the restaurant to do · the platform reports the handover</value></data>
+  <data name="Orders.Details.NoAction.PlatformCourier" xml:space="preserve"><value>Nothing for the business to do · the platform reports the courier's steps</value></data>
+  <data name="Orders.Details.NoAction.PlatformPickup" xml:space="preserve"><value>Nothing for the business to do · the platform reports the handover</value></data>
   <data name="Orders.Details.RefreshFailed" xml:space="preserve"><value>The order could not be refreshed. Reload the page.</value></data>
+  <data name="PlatformConnections.StoreLocked" xml:space="preserve"><value>After the connection has worked for the first time, the store ID and supplier account number cannot be changed. Send a request to the Wasla team for another store.</value></data>
+  <data name="PlatformConnections.StoreLockedHelp" xml:space="preserve"><value>The store is locked after the first connection. To change it, send a request to the Wasla team below.</value></data>
+  <data name="PlatformConnections.StoreChange.Group" xml:space="preserve"><value>Store change</value></data>
+  <data name="PlatformConnections.StoreChange.Description" xml:space="preserve"><value>The connected store is locked after the first connection. To move to another store, send a request to the Wasla team.</value></data>
+  <data name="PlatformConnections.StoreChange.RequestTitle" xml:space="preserve"><value>Request a store change</value></data>
+  <data name="PlatformConnections.StoreChange.RequestBody" xml:space="preserve"><value>Enter the new store and a short reason. The Wasla team reviews it and applies it or replies with a note.</value></data>
+  <data name="PlatformConnections.StoreChange.RequestAction" xml:space="preserve"><value>Request</value></data>
+  <data name="PlatformConnections.StoreChange.OpenTitle" xml:space="preserve"><value>Your request is with the Wasla team</value></data>
+  <data name="PlatformConnections.StoreChange.RequestedStore" xml:space="preserve"><value>Requested store</value></data>
+  <data name="PlatformConnections.StoreChange.SentAt" xml:space="preserve"><value>Sent</value></data>
+  <data name="PlatformConnections.StoreChange.Withdraw" xml:space="preserve"><value>Withdraw request</value></data>
+  <data name="PlatformConnections.StoreChange.Last.Applied" xml:space="preserve"><value>Your last request was applied.</value></data>
+  <data name="PlatformConnections.StoreChange.Last.Declined" xml:space="preserve"><value>Your last request was turned down. Note from the Wasla team: {0}</value></data>
+  <data name="PlatformConnections.StoreChange.Last.Withdrawn" xml:space="preserve"><value>You withdrew your last request.</value></data>
+  <data name="PlatformConnections.StoreChange.FormTitle" xml:space="preserve"><value>Store change request</value></data>
+  <data name="PlatformConnections.StoreChange.FormIntro" xml:space="preserve"><value>The Wasla team reviews your request. Until it is applied, the connection keeps working with the current store.</value></data>
+  <data name="PlatformConnections.StoreChange.CurrentStore" xml:space="preserve"><value>Current store</value></data>
+  <data name="PlatformConnections.StoreChange.NewStoreGroup" xml:space="preserve"><value>Requested store</value></data>
+  <data name="PlatformConnections.StoreChange.NewStoreId" xml:space="preserve"><value>New store ID</value></data>
+  <data name="PlatformConnections.StoreChange.NewSupplierId" xml:space="preserve"><value>New supplier account number</value></data>
+  <data name="PlatformConnections.StoreChange.SupplierHelp" xml:space="preserve"><value>Leave empty if it stays the same.</value></data>
+  <data name="PlatformConnections.StoreChange.NewReference" xml:space="preserve"><value>New Yemeksepeti business link or code</value></data>
+  <data name="PlatformConnections.StoreChange.Reason" xml:space="preserve"><value>Reason</value></data>
+  <data name="PlatformConnections.StoreChange.ReasonHelp" xml:space="preserve"><value>Keep it short, for example: our branch moved.</value></data>
+  <data name="PlatformConnections.StoreChange.Submit" xml:space="preserve"><value>Send request</value></data>
+  <data name="PlatformConnections.StoreChange.Sent" xml:space="preserve"><value>Your request was sent to the Wasla team.</value></data>
+  <data name="PlatformConnections.StoreChange.Withdrawn" xml:space="preserve"><value>Your request was withdrawn.</value></data>
+  <data name="PlatformConnections.StoreChange.Error.NotOpen" xml:space="preserve"><value>This connection has no open request. The Wasla team may have answered it meanwhile.</value></data>
+  <data name="PlatformConnections.StoreChange.Error.AlreadyOpen" xml:space="preserve"><value>This connection already has an open request.</value></data>
+  <data name="PlatformConnections.StoreChange.Error.SameStore" xml:space="preserve"><value>This store is already connected. Enter a different store.</value></data>
+  <data name="PlatformConnections.StoreChange.Error.NotLocked" xml:space="preserve"><value>This connection's store is not locked yet; you can change it yourself on the connection's page.</value></data>
+  <data name="PlatformConnections.StoreChange.Error.ReasonRequired" xml:space="preserve"><value>Enter a short reason.</value></data>
+  <data name="PlatformConnections.StoreChange.Error.ReasonTooLong" xml:space="preserve"><value>The reason can be at most 500 characters.</value></data>
+  <data name="Admin.StoreChanges.Title" xml:space="preserve"><value>Store changes</value></data>
+  <data name="Admin.StoreChanges.Intro" xml:space="preserve"><value>Businesses' requests to change a connection's store, open ones first. Before applying, check that the new store belongs to the business.</value></data>
+  <data name="Admin.StoreChanges.Empty" xml:space="preserve"><value>No requests yet.</value></data>
+  <data name="Admin.StoreChanges.Restaurant" xml:space="preserve"><value>Business</value></data>
+  <data name="Admin.StoreChanges.Platform" xml:space="preserve"><value>Platform</value></data>
+  <data name="Admin.StoreChanges.RequestedStore" xml:space="preserve"><value>Requested store</value></data>
+  <data name="Admin.StoreChanges.CurrentStore" xml:space="preserve"><value>Current store</value></data>
+  <data name="Admin.StoreChanges.Status" xml:space="preserve"><value>Status</value></data>
+  <data name="Admin.StoreChanges.RequestedAt" xml:space="preserve"><value>Sent</value></data>
+  <data name="Admin.StoreChanges.DecidedAt" xml:space="preserve"><value>Decided</value></data>
+  <data name="Admin.StoreChanges.WithdrawnAt" xml:space="preserve"><value>Withdrawn</value></data>
+  <data name="Admin.StoreChanges.Open" xml:space="preserve"><value>Open</value></data>
+  <data name="Admin.StoreChanges.DetailTitle" xml:space="preserve"><value>{0}: store change</value></data>
+  <data name="Admin.StoreChanges.RequestTitle" xml:space="preserve"><value>Request</value></data>
+  <data name="Admin.StoreChanges.Reason" xml:space="preserve"><value>Reason</value></data>
+  <data name="Admin.StoreChanges.Note" xml:space="preserve"><value>Note to the business</value></data>
+  <data name="Admin.StoreChanges.SupplierKept" xml:space="preserve"><value>unchanged</value></data>
+  <data name="Admin.StoreChanges.ApplyTitle" xml:space="preserve"><value>Apply</value></data>
+  <data name="Admin.StoreChanges.ApplyBody" xml:space="preserve"><value>The connection's store ID (and supplier account number, if one was asked for) becomes the requested store. Its API details and history stay. Earlier orders keep their own store: Wasla sends no platform action for them, and the business finishes them in the platform's panel.</value></data>
+  <data name="Admin.StoreChanges.ApplyBodyYemeksepeti" xml:space="preserve"><value>The setup starts again for the new link or code with a new Remote ID; the old Remote ID no longer receives orders. Then send the details to Yemeksepeti and mark it mapped on the Yemeksepeti setups page. Earlier orders keep their own store.</value></data>
+  <data name="Admin.StoreChanges.Apply" xml:space="preserve"><value>Apply the change</value></data>
+  <data name="Admin.StoreChanges.DeclineTitle" xml:space="preserve"><value>Turn down</value></data>
+  <data name="Admin.StoreChanges.DeclineNote" xml:space="preserve"><value>Note to the business</value></data>
+  <data name="Admin.StoreChanges.DeclineNoteHelp" xml:space="preserve"><value>The business sees this note on the connection's page. At most 500 characters.</value></data>
+  <data name="Admin.StoreChanges.Decline" xml:space="preserve"><value>Turn down the request</value></data>
+  <data name="Admin.StoreChanges.OpenYemeksepetiSetups" xml:space="preserve"><value>Open Yemeksepeti setups</value></data>
+  <data name="Admin.StoreChanges.Status.Open" xml:space="preserve"><value>Open</value></data>
+  <data name="Admin.StoreChanges.Status.Applied" xml:space="preserve"><value>Applied</value></data>
+  <data name="Admin.StoreChanges.Status.Declined" xml:space="preserve"><value>Turned down</value></data>
+  <data name="Admin.StoreChanges.Status.Withdrawn" xml:space="preserve"><value>Withdrawn</value></data>
+  <data name="Admin.StoreChanges.Done.Applied" xml:space="preserve"><value>The change was applied.</value></data>
+  <data name="Admin.StoreChanges.Done.AppliedYemeksepeti" xml:space="preserve"><value>The change was applied. Finish the new setup on the Yemeksepeti setups page.</value></data>
+  <data name="Admin.StoreChanges.Done.Declined" xml:space="preserve"><value>The request was turned down.</value></data>
+  <data name="Admin.StoreChanges.Error.NotOpen" xml:space="preserve"><value>The request is no longer open; it was answered or withdrawn meanwhile.</value></data>
+  <data name="Admin.StoreChanges.Error.ConnectionGone" xml:space="preserve"><value>The business no longer has this connection (removed or connected again). Turn the request down.</value></data>
+  <data name="Admin.StoreChanges.Error.StoreMoved" xml:space="preserve"><value>The connection's store changed after the request was sent. Turn the request down or talk to the business.</value></data>
+  <data name="Admin.StoreChanges.Error.NoteRequired" xml:space="preserve"><value>Write a note to the business to turn the request down.</value></data>
+  <data name="Admin.StoreChanges.Error.NoteTooLong" xml:space="preserve"><value>The note can be at most 500 characters.</value></data>
 </root>

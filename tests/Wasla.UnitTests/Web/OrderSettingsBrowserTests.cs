@@ -400,6 +400,68 @@ public sealed class OrderSettingsBrowserTests
         Assert.Null(host.ServerErrors);
     }
 
+    /// <summary>
+    /// WAS-327 on Receipt and printer settings: the preview shows the platform's name alone, centred on its own line,
+    /// without a label, as Print Bridge prints it, in Latin letters on an Arabic receipt too.
+    /// </summary>
+    [Theory]
+    [InlineData("tr-TR", "tr")]
+    [InlineData("ar-SA", "ar")]
+    public async Task TheReceiptPreview_ShowsThePlatformsName_CentredOnItsOwnLine(string culture, string language)
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var host = await TenantVisualWebHost.StartAsync();
+        await using var browser = await OpenAsync(host, culture, 1440, 980, "light", ct, path: "/settings/receipt-printer");
+        Assert.True(await browser.WaitForAsync("!!document.querySelector('#receiptPreviewPanel .wasla-receipt-preview-platform')", Wait, ct),
+            $"The preview did not render its platform line. {host.ServerErrors}");
+
+        var selected = await browser.EvaluateAsync<JsonElement>("""
+            (() => {
+              const select = document.getElementById('receiptLanguageSelect');
+              return { language: select ? select.value : '' };
+            })()
+            """, ct);
+        if (selected.GetProperty("language").GetString() != language)
+        {
+            await browser.EvaluateAsync<bool>($$"""
+                (() => {
+                  const select = document.getElementById('receiptLanguageSelect');
+                  select.value = {{JsonSerializer.Serialize(language)}};
+                  select.dispatchEvent(new Event('change', { bubbles: true }));
+                  return true;
+                })()
+                """, ct);
+        }
+
+        var platform = await browser.EvaluateAsync<JsonElement>("""
+            (() => {
+              const el = document.querySelector('#receiptPreviewPanel .wasla-receipt-preview-platform');
+              const paper = document.querySelector('#receiptPreviewPanel .wasla-receipt-preview-paper');
+              const range = document.createRange();
+              range.selectNodeContents(el);
+              const text = range.getBoundingClientRect();
+              const box = paper.getBoundingClientRect();
+              const style = getComputedStyle(paper);
+              const inner = (box.left + parseFloat(style.paddingLeft) + box.right - parseFloat(style.paddingRight)) / 2;
+              return {
+                text: el.textContent,
+                labels: el.querySelectorAll('.wasla-receipt-preview-label').length,
+                offset: Math.abs((text.left + text.right) / 2 - inner),
+                next: el.nextElementSibling ? el.nextElementSibling.className : '',
+                rtl: paper.getAttribute('dir') === 'rtl'
+              };
+            })()
+            """, ct);
+
+        Assert.Equal("Trendyol Go by Uber Eats", platform.GetProperty("text").GetString());
+        Assert.Equal(0, platform.GetProperty("labels").GetInt32());
+        Assert.True(platform.GetProperty("offset").GetDouble() < 2, $"The name is {platform.GetProperty("offset").GetDouble()} px off the centre.");
+        Assert.Equal("wasla-receipt-preview-line", platform.GetProperty("next").GetString());
+        Assert.Equal(language == "ar", platform.GetProperty("rtl").GetBoolean());
+        await SaveScreenshotAsync(browser, $"receipt-preview-{culture}", ct);
+        Assert.Null(host.ServerErrors);
+    }
+
     private static async Task<HeadlessChromium> OpenAsync(
         TenantVisualWebHost host, string culture, int width, int height, string theme, CancellationToken ct, string? signInAs = null,
         bool holdFirstRead = false, string path = "/settings/orders")

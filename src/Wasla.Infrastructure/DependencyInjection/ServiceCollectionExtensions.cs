@@ -157,6 +157,11 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<YemeksepetiPluginCredentialSource>();
         services.AddScoped<IYemeksepetiSetupRetirement, YemeksepetiSetupRetirement>();
         services.AddScoped<ICentralAdminYemeksepetiService, CentralAdminYemeksepetiService>();
+        // Store change requests (WAS-347): the restaurant asks once its connection's store is locked, the Wasla team
+        // applies or turns it down in Central Admin. The requests live in CentralDb.
+        services.AddScoped<IStoreChangeRequestService, StoreChangeRequestService>();
+        services.AddScoped<IStoreChangeRequestClosure, StoreChangeRequestClosure>();
+        services.AddScoped<ICentralAdminStoreChangeRequestService, CentralAdminStoreChangeRequestService>();
         services.AddScoped<IBranchService, BranchService>();
         services.AddScoped<IUserNotificationSettingsService, UserNotificationSettingsService>();
         services.AddScoped<IUserOrderActionPreferenceService, UserOrderActionPreferenceService>();

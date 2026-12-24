@@ -1,6 +1,7 @@
 using System.Net;
 using System.Xml.Linq;
 using Microsoft.AspNetCore.Localization;
+using Wasla.Application.Printing;
 using Wasla.Domain.Enums;
 using Wasla.UnitTests.Admin;
 using Wasla.UnitTests.Auth;
@@ -10,8 +11,8 @@ namespace Wasla.UnitTests.Web;
 /// <summary>
 /// The name users read for the Trendyol platform (owner decision, 2026-12-20): "Trendyol Go by Uber Eats", spelled the same
 /// in every culture. Where that does not fit, the short name "Trendyol Go" comes from one resource key; the Orders page's
-/// platform filter uses it. Receipts are outside this name: they print the platform value of their payload (the enum name), the Print Bridge
-/// app has its own text, and the receipt settings' sample keeps that text.
+/// platform filter uses it. Receipts use the full name too (WAS-327): the receipt settings' preview shows the name the
+/// receipt prints (<see cref="ReceiptPlatformNames"/>), and Print Bridge prints and lists the same name.
 /// </summary>
 public sealed class TrendyolPlatformNameTests
 {
@@ -32,7 +33,6 @@ public sealed class TrendyolPlatformNameTests
         Assert.Equal(Name, values["Orders.PlatformTrendyolGo"]);
         Assert.Equal(Name, values["Orders.PlatformTrendyolYemek"]);
         var others = values
-            .Where(v => v.Key != "Settings.ReceiptPreview.SamplePlatform")
             .Where(v => v.Value.Replace(Name, string.Empty, StringComparison.Ordinal).Contains("Trendyol", StringComparison.OrdinalIgnoreCase))
             .Select(v => v.Key);
         Assert.Equal([ShortNameKey], others);
@@ -68,13 +68,25 @@ public sealed class TrendyolPlatformNameTests
     }
 
     [Fact]
-    public void TheReceiptSettingsSample_KeepsThePrintBridgeAppsOwnText()
+    public async Task TheReceiptSettingsPreview_ShowsTheNameTheReceiptPrints_InEveryCulture()
     {
+        Assert.Equal(Name, ReceiptPlatformNames.TrendyolGo);
+        await using var host = await TenantSessionWebHost.StartAsync();
+        host.SeedUser(host.AlphaId, "owner@alpha.test", UserRole.Owner);
+        using var owner = host.Client(TenantSessionWebHost.AlphaHost);
+        await owner.LoginAsync("owner@alpha.test");
+
         foreach (var culture in new[] { "tr-TR", "en-US", "ar-SA", "ru-RU" })
         {
-            var app = XDocument.Load(TenantOperationsRulesTests.RepoFile("src", "Wasla.PrintBridge", "Resources", $"PrintBridgeResources.{culture}.resx"))
-                .Root!.Elements("data").Single(e => e.Attribute("name")!.Value == "Platform.TrendyolYemek").Element("value")!.Value;
-            Assert.Equal(app, Values($"SharedResource.{culture}.resx")["Settings.ReceiptPreview.SamplePlatform"]);
+            owner.Cookies[CookieRequestCultureProvider.DefaultCookieName] =
+                Uri.EscapeDataString(CookieRequestCultureProvider.MakeCookieValue(new RequestCulture(culture)));
+
+            var response = await owner.GetAsync("/settings/receipt-printer");
+
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            var html = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+            Assert.Contains($"<html lang=\"{culture}\"", html);
+            Assert.Contains($"platform: \"{Name}\"", html);
         }
     }
 

@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using Wasla.Application.Printing;
 using Wasla.PrintBridge.Localization;
 using Wasla.PrintBridge.Models;
 using Wasla.PrintBridge.WebShell;
@@ -192,6 +193,28 @@ public sealed partial class ShellHistoryTests : IDisposable
         Assert.Equal(job.ShortJobId, item.Order);
         Assert.Equal(_localizer["Common.Dash"], item.Printer);
         Assert.Equal(_localizer.GetPlatform(null), item.Platform);
+    }
+
+    /// <summary>
+    /// WAS-327: the history shows the name the receipt prints, the same in every language, looked up by the payload's
+    /// enum name; rows recorded before WAS-327 hold the same enum name.
+    /// </summary>
+    [Theory]
+    [InlineData(SupportedCultures.Turkish)]
+    [InlineData(SupportedCultures.English)]
+    [InlineData(SupportedCultures.Arabic)]
+    [InlineData(SupportedCultures.Russian)]
+    public async Task PlatformNames_AreTheReceiptsNames_InEveryLanguage(string culture)
+    {
+        _rig.Culture.Initialize(culture);
+        _rig.Engine.History = Jobs(2);
+        _rig.Engine.History[0].Platform = "TrendyolYemek";
+
+        var items = (await _rig.History.QueryAsync(PrintHistoryDateFilter.Today, 0, null, TestContext.Current.CancellationToken)).Items;
+
+        Assert.Equal(
+            [ReceiptPlatformNames.TrendyolGo, ReceiptPlatformNames.Yemeksepeti],
+            items.Select(i => i.Platform).Order(StringComparer.Ordinal));
     }
 
     [Fact]

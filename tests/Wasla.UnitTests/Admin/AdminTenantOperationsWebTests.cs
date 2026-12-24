@@ -470,6 +470,11 @@ public sealed partial class AdminTenantOperationsWebTests : IAsyncLifetime
                 "admin/restaurants/{id:guid}",
                 "admin/restaurants/{id:guid}/activate",
                 "admin/restaurants/{id:guid}/deactivate",
+                // Store change requests (WAS-347): the Wasla team's decisions, not a second home for restaurant pages.
+                "admin/store-change-requests",
+                "admin/store-change-requests/{id:guid}",
+                "admin/store-change-requests/{id:guid}/apply",
+                "admin/store-change-requests/{id:guid}/decline",
                 // Yemeksepeti setups (WAS-328): the operator's own pages, not a second home for restaurant pages.
                 "admin/yemeksepeti",
                 "admin/yemeksepeti/{id:guid}",

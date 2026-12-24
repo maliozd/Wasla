@@ -8,7 +8,7 @@ namespace Wasla.UnitTests.Orders;
 
 /// <summary>
 /// WAS-330: the receipt payload carries the address directions and the call code beside the address and phone, with
-/// the template's visibility settings that the WAS-327 layout applies to them (directions follow
+/// the template's visibility settings that layout D2 (WAS-332) is to apply to them (directions follow
 /// <c>showDeliveryAddress</c>, the code follows <c>showCustomerPhone</c>). Blank values are left out, as for the other
 /// customer fields. Synthetic order data only.
 /// </summary>

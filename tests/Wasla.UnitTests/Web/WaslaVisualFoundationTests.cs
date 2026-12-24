@@ -504,10 +504,10 @@ public sealed class WaslaVisualFoundationTests
         };
         var expectedDescriptions = new Dictionary<string, string>(StringComparer.Ordinal)
         {
-            ["tr-TR"] = "Restoran ekibinin rollerini ve erişim durumunu yönetin.",
-            ["en-US"] = "Manage restaurant team roles and access status.",
-            ["ar-SA"] = "أدر أدوار فريق المطعم وحالة الوصول.",
-            ["ru-RU"] = "Управляйте ролями команды ресторана и статусом доступа."
+            ["tr-TR"] = "İşletme ekibinin rollerini ve erişim durumunu yönetin.",
+            ["en-US"] = "Manage business team roles and access status.",
+            ["ar-SA"] = "أدر أدوار فريق النشاط التجاري وحالة الوصول.",
+            ["ru-RU"] = "Управляйте ролями команды заведения и статусом доступа."
         };
         var expectedNav = new Dictionary<string, string>(StringComparer.Ordinal)
         {

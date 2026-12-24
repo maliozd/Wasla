@@ -27,7 +27,9 @@ A business that operates several restaurants uses a separate tenant for each loc
 Naming by audience:
 
 - **Internally** (code, configuration keys, CLI commands and options, logs, developer docs) the concept is **Tenant**: `TenantId`, `TenantDb`, tenant commands.
-- **In the restaurant-facing and Central Admin UI** the concept is **Restaurant**, in the localized form of the current culture (for example *Restoran* in `tr-TR`). `/admin/restaurants` is the only Central Admin route for tenant pages (moved there by WAS-138).
+- **In the tenant-facing and Central Admin UI, signup, checkout, the pilot pages and the account emails** the concept is **Business**, because cafés and similar places use Wasla too (decision of 2026-12-21): *İşletme* in `tr-TR`, *Business* in `en-US`, *النشاط التجاري* in `ar-SA`, *заведение* in `ru-RU`.
+- **"Restaurant" stays in the UI only where it means a restaurant:** the marketing site and its contact form (restaurants and cafés, the words people search for), the business category and subtype names, and a provider's own wording (Trendyol GO's *Restoran ID*, Yemeksepeti's reject reasons). The Print Bridge app still says Restaurant until its own wording change.
+- Resource keys, routes and code keep their `Restaurant` names. `/admin/restaurants` is the only Central Admin route for tenant pages (moved there by WAS-138).
 
 Do not call the person who ordered food a Tenant.
 
@@ -47,7 +49,7 @@ Keep these order-customer names as Customer:
 - Resource keys and UI text that describe the person who placed the order (for example the order details and dashboard customer columns)
 - Customer fields in provider payload mapping and mock provider fixtures
 
-Do not rename these to Tenant. Conversely, a member that holds a tenant id or a restaurant name is a tenant concept even when its current name says Customer; it uses Tenant naming in code and Restaurant in the UI.
+Do not rename these to Tenant. Conversely, a member that holds a tenant id or a restaurant name is a tenant concept even when its current name says Customer; it uses Tenant naming in code and Business in the UI.
 
 ## CentralDb
 

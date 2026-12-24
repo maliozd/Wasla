@@ -54,7 +54,7 @@ public sealed class ReportCsvWriterTests
 
         Assert.Equal(["Orders report"], records[0]);
         string Detail(string label) => records.Single(r => r.Count == 2 && r[0] == label)[1];
-        Assert.Equal(Restaurant, Detail("Restaurant"));
+        Assert.Equal(Restaurant, Detail("Business"));
         Assert.Equal("Custom range", Detail("Period selected"));
         Assert.Equal("2026-10-06", Detail("First day"));
         Assert.Equal("2026-10-08", Detail("Last day"));
@@ -164,8 +164,8 @@ public sealed class ReportCsvWriterTests
         var csv = CsvText(ReportCsvWriter.Write(Document(Known(), restaurant: name)));
 
         // One line, quoted, the formula neutralised, quotes doubled, the line break turned into a space.
-        Assert.Contains("Restaurant,\"'=cmd|' /C calc'!A0, \"\"Best\"\"  Kebap\"\r\n", csv, StringComparison.Ordinal);
-        var detail = ParseCsv(csv).Single(r => r.Count == 2 && r[0] == "Restaurant");
+        Assert.Contains("Business,\"'=cmd|' /C calc'!A0, \"\"Best\"\"  Kebap\"\r\n", csv, StringComparison.Ordinal);
+        var detail = ParseCsv(csv).Single(r => r.Count == 2 && r[0] == "Business");
         Assert.Equal("'=cmd|' /C calc'!A0, \"Best\"  Kebap", detail[1]);
     }
 

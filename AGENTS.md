@@ -155,7 +155,16 @@ Additional rules:
 - A different StoreId does not make a second connection valid.
 - StoreId is provider configuration, not part of connection uniqueness.
 - Deactivating a connection does not permit creating a second connection.
-- Store and credential changes are managed through the existing connection.
+- After a connection's first connection its store is locked: the restaurant
+  cannot change the store itself (Trendyol GO from the first successful order
+  check, Yemeksepeti once its setup is mapped). A store change is a request the
+  Wasla team applies or turns down in Central Admin. The server refuses a store
+  change from the restaurant; a read-only field is not the protection.
+- Credentials stay editable by the restaurant through the existing connection.
+- Removing a connection and connecting the platform again stays the
+  restaurant's own step, with any store.
+- The lock and the request are described in
+  `docs/integrations/store-change-requests.md`.
 - This rule does not prevent connections to different platforms.
 - The rule is tenant-scoped; different tenants have their own connections.
 - Changing a store must preserve the meaning and operational safety of historical orders.
@@ -191,8 +200,9 @@ CustomerAddress to Tenant terminology.
 `docs/product/terminology.md` owns the canonical names and the clean-break policy.
 
 - New code, configuration, documentation, and tests use `Wasla` product naming
-  and `Tenant` for tenant concepts. Restaurant-facing and Central Admin UI says
-  "Restaurant" in the localized form of the current culture.
+  and `Tenant` for tenant concepts. Tenant-facing and Central Admin UI,
+  signup, checkout, pilot and account emails say "Business" in the localized
+  form of the current culture; the marketing site says restaurant or café.
 - `Customer` names only the person who places an order (section 5.2).
 - Settings and options use the current canonical property names.
 - Do not reintroduce the former product name or tenant-meaning Customer names

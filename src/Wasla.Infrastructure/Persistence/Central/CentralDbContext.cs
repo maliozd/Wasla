@@ -26,6 +26,7 @@ using AuthenticationFailureCounter = Wasla.Domain.Entities.Central.Authenticatio
 using AuthenticationKnownNetwork = Wasla.Domain.Entities.Central.AuthenticationKnownNetwork;
 using YemeksepetiRestaurantLink = Wasla.Domain.Entities.Central.YemeksepetiRestaurantLink;
 using YemeksepetiUnroutedOrder = Wasla.Domain.Entities.Central.YemeksepetiUnroutedOrder;
+using StoreChangeRequest = Wasla.Domain.Entities.Central.StoreChangeRequest;
 using Wasla.Infrastructure.Persistence.Central.Configurations;
 
 namespace Wasla.Infrastructure.Persistence.Central;
@@ -64,6 +65,7 @@ public class CentralDbContext : DbContext
     public DbSet<AuthenticationKnownNetwork> AuthenticationKnownNetworks => Set<AuthenticationKnownNetwork>();
     public DbSet<YemeksepetiRestaurantLink> YemeksepetiRestaurantLinks => Set<YemeksepetiRestaurantLink>();
     public DbSet<YemeksepetiUnroutedOrder> YemeksepetiUnroutedOrders => Set<YemeksepetiUnroutedOrder>();
+    public DbSet<StoreChangeRequest> StoreChangeRequests => Set<StoreChangeRequest>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -94,5 +96,6 @@ public class CentralDbContext : DbContext
         modelBuilder.ApplyConfiguration(new AuthenticationKnownNetworkConfiguration());
         modelBuilder.ApplyConfiguration(new YemeksepetiRestaurantLinkConfiguration());
         modelBuilder.ApplyConfiguration(new YemeksepetiUnroutedOrderConfiguration());
+        modelBuilder.ApplyConfiguration(new StoreChangeRequestConfiguration());
     }
 }

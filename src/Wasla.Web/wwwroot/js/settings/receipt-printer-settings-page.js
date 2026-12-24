@@ -331,7 +331,10 @@
       html += "<div class=\"wasla-receipt-preview-sep\"></div>";
     }
 
-    if (template.showPlatformName) html += previewLine(L("platform", "Platform"), sample.platform);
+    // The platform's name alone, centred, with no label: as Print Bridge prints it (WAS-327).
+    if (template.showPlatformName && sample.platform) {
+      html += "<div class=\"wasla-receipt-preview-platform\">" + escapeHtml(sample.platform) + "</div>";
+    }
     html += previewLine(L("order", "Order"), sample.orderCode);
     if (template.showReceivedTime) html += previewLine(L("received", "Received"), sample.receivedAt);
 
