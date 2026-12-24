@@ -54,6 +54,7 @@
                             <i class="wasla-live-display-status__icon bi" aria-hidden="true" hidden></i>
                             <span data-sync-status-text>@L["Common.Loading"]</span>
                         </span>
+                        <partial name="_LivePrintStatus" model="navPermissions.CanManagePrintBridgeDevices" />
                     </div>
                     <p class="wasla-live-display-header__meta wasla-fs-header__meta mb-0">
                         <span>@L["Orders.Today"] @today.ToString("m", System.Globalization.CultureInfo.CurrentCulture)</span>
@@ -134,10 +135,6 @@
                                         <span id="ordersLiveDisplayAutomationSettingsLabel">@L["Layout.Settings"]</span>
                                     </a>
                                 }
-                            </div>
-                            <div class="wasla-live-settings-menu__row">
-                                <span class="wasla-live-settings-menu__label">@L["Settings.OrderSynchronization.Title"]</span>
-                                <span id="automationStatusSync" class="wasla-live-settings-menu__value wasla-orders-status-chip--muted">…</span>
                             </div>
                             <div class="wasla-live-settings-menu__row">
                                 <span class="wasla-live-settings-menu__label">@L["Settings.AutoApproval.Title"]</span>
@@ -353,8 +350,6 @@
                 ["waitingForAudioHelp"] = L["Notification.NotificationsHelp"].Value,
                 ["notificationsOn"] = L["Notification.Enabled"].Value,
                 ["notificationsOnHelp"] = L["Notification.NotificationsHelp"].Value,
-                ["automationStatusSyncActive"] = L["Common.Active"].Value,
-                ["automationStatusSyncDisabled"] = L["Notification.Disabled"].Value,
                 ["automationStatusAutoApproveActive"] = L["Common.Active"].Value,
                 ["automationStatusAutoApproveDisabled"] = L["Notification.Disabled"].Value,
                 ["automationStatusReceiptPrintingActive"] = L["Common.Active"].Value,
@@ -362,7 +357,6 @@
                 ["automationStatusPendingSetup"] = L["Orders.Automation.PendingSetup"].Value,
                 ["syncStatusLive"] = L["Orders.LiveDisplay.LiveStatus"].Value,
                 ["syncStatusNotConnected"] = L["Orders.LiveDisplay.SyncStatus.NotConnected"].Value,
-                ["syncStatusSyncDisabled"] = L["Orders.LiveDisplay.SyncStatus.SyncDisabled"].Value,
                 ["syncStatusIssue"] = L["Orders.LiveDisplay.SyncStatus.Issue"].Value,
                 ["syncStatusIssueWithPlatforms"] = L["Orders.LiveDisplay.SyncStatus.IssueWithPlatforms"].Value,
                 ["demoCountdownPickUp"] = L["Orders.DemoCountdown.PickUp"].Value,
@@ -382,6 +376,13 @@
                 ["orderPrintConfirmReprint"] = L["Orders.Print.ConfirmReprint"].Value,
                 ["orderPrintFailed"] = L["Orders.Print.Failed"].Value,
                 ["orderPrintUnverified"] = L["Orders.Print.Unverified"].Value,
+                ["printStatusPrintBridgeNotSeen"] = L["Orders.LiveDisplay.PrintStatus.PrintBridgeNotSeen"].Value,
+                ["printStatusFailed"] = L["Orders.LiveDisplay.PrintStatus.Failed"].Value,
+                ["printStatusStuck"] = L["Orders.LiveDisplay.PrintStatus.Stuck"].Value,
+                ["printStatusWaiting"] = L["Orders.LiveDisplay.PrintStatus.Waiting"].Value,
+                ["receiptProblemWaiting"] = L["Orders.LiveScreen.ReceiptProblem.Waiting"].Value,
+                ["receiptProblemStuck"] = L["Orders.LiveScreen.ReceiptProblem.Stuck"].Value,
+                ["receiptProblemFailed"] = L["Orders.LiveScreen.ReceiptProblem.Failed"].Value,
                 ["tableRefreshFailed"] = L["Orders.TableRefreshFailed"].Value,
                 ["tableReturnedFullPage"] = L["Orders.TableReturnedFullPage"].Value,
                 ["tableRefreshException"] = L["Orders.TableRefreshException"].Value,
@@ -417,8 +418,17 @@
                 ["ordersConfirmStale"] = L["Orders.ConfirmStale"].Value,
                 ["ordersConfirmGone"] = L["Orders.ConfirmGone"].Value,
                 ["ordersMarkReadySuccess"] = L["Orders.MarkReadySuccess"].Value,
+                ["ordersMarkPickedUp"] = L["Orders.MarkPickedUp"].Value,
+                ["ordersMarkPickedUpConfirmTitle"] = L["Orders.MarkPickedUpConfirmTitle"].Value,
+                ["ordersMarkPickedUpConfirmMessage"] = L["Orders.MarkPickedUpConfirmMessage"].Value,
+                ["ordersMarkPickedUpConfirmAction"] = L["Orders.MarkPickedUpConfirmAction"].Value,
+                ["ordersMarkingPickedUp"] = L["Orders.MarkingPickedUp"].Value,
+                ["ordersMarkDeliveredSuccess"] = L["Orders.MarkDeliveredSuccess"].Value,
+                ["ordersProviderStepUnconfirmed"] = L["Orders.ProviderStepUnconfirmed"].Value,
                 ["noLiveOrders"] = L["Orders.NoLiveOrders"].Value,
                 ["demoBadge"] = L["Demo.Badge"].Value,
+                ["fulfillmentPickup"] = L["Orders.Fulfillment.Pickup"].Value,
+                ["fulfillmentPickupHint"] = L["Orders.Fulfillment.PickupHint"].Value,
                 ["boardCompleted"] = L["Orders.LiveScreen.Completed"].Value,
                 ["boardEmpty"] = L["Orders.LiveScreen.EmptyColumn"].Value,
                 ["groupShowing"] = L["Orders.LiveScreen.GroupShowing"].Value,
@@ -436,6 +446,7 @@
                 ["listTotal"] = L["Orders.LiveScreen.ListTotal"].Value,
                 ["itemNote"] = L["Orders.LiveScreen.ItemNote"].Value,
                 ["orderNote"] = L["Orders.LiveScreen.OrderNote"].Value,
+                ["addressDirections"] = L["Orders.Details.AddressDirections"].Value,
                 ["lateLabel"] = L["Orders.LiveScreen.Late"].Value,
                 ["elapsedMinutes"] = L["Orders.LiveScreen.ElapsedMinutes"].Value,
                 ["elapsedHoursMinutes"] = L["Orders.LiveScreen.ElapsedHoursMinutes"].Value,
@@ -489,6 +500,7 @@
     <script src="~/js/orders/orders-action-preference.js" asp-append-version="true"></script>
     <script src="~/js/orders/orders-actions.js" asp-append-version="true"></script>
     <script src="~/js/orders/orders-print.js" asp-append-version="true"></script>
+    <script src="~/js/orders/orders-live-print-status.js" asp-append-version="true"></script>
     <partial name="_LiveConnectionScripts" />
     @if (navPermissions.CanManualPrint)
     {

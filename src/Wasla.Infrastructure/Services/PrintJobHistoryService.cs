@@ -84,6 +84,28 @@ public sealed class PrintJobHistoryService : IPrintJobHistoryService
             .ToList();
     }
 
+    public async Task<IReadOnlyList<OrderReceiptJobDto>> GetOrderReceiptJobsAsync(
+        Guid tenantId,
+        Guid orderId,
+        int limit,
+        CancellationToken ct)
+    {
+        var safeLimit = Math.Clamp(limit, 1, PrintJobHistoryLimits.Max);
+
+        // The tenant's own database: an order of another tenant is not in it, so its id finds nothing.
+        await using var db = await _dbFactory.CreateAsync(tenantId, ct).ConfigureAwait(false);
+
+        return await db.PrintJobs
+            .AsNoTracking()
+            .Where(j => j.OrderId == orderId && j.Type == PrintJobType.Receipt)
+            .OrderByDescending(j => j.CreatedAt)
+            .ThenByDescending(j => j.StatusVersion)
+            .Take(safeLimit)
+            .Select(j => new OrderReceiptJobDto(j.Id, j.Status, j.CreatedAt, j.UpdatedAt, j.PrintedAt))
+            .ToListAsync(ct)
+            .ConfigureAwait(false);
+    }
+
     public async Task<ReprintReceiptResult> CreateReprintAsync(
         Guid tenantId,
         Guid printJobId,

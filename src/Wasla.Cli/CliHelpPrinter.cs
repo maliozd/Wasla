@@ -13,7 +13,8 @@ internal static class CliHelpPrinter
         "reset-tenant-db",
         "reset-all-tenant-dbs",
         "seed-tenant-admin",
-        "update-tenant-profile"
+        "update-tenant-profile",
+        "adopt-yemeksepeti-connection"
     ];
 
     private static readonly string[] MigrationCommands =
@@ -84,6 +85,7 @@ internal static class CliHelpPrinter
         Console.WriteLine("  reset-all-tenant-dbs      Drop/recreate all active tenant databases. Requires --confirm.");
         Console.WriteLine("  seed-tenant-admin         Create an Owner admin user for a tenant DB if missing.");
         Console.WriteLine("  update-tenant-profile     Set the restaurant phone, city or country used by the setup checklist.");
+        Console.WriteLine("  adopt-yemeksepeti-connection Move a Yemeksepeti connection made before WAS-328 to a setup; plan unless --apply.");
         Console.WriteLine();
 
         Console.WriteLine("Migration commands:");
@@ -179,6 +181,23 @@ internal static class CliHelpPrinter
                 Console.WriteLine();
                 Console.WriteLine("Example:");
                 Console.WriteLine("  dotnet run --project src\\Wasla.Cli -- update-tenant-profile --tenant ahmet --business-phone \"+90 212 000 00 00\" --city Istanbul");
+                return;
+
+            case "adopt-yemeksepeti-connection":
+                Console.WriteLine("adopt-yemeksepeti-connection");
+                Console.WriteLine();
+                Console.WriteLine("Moves a tenant's Yemeksepeti connection made before WAS-328 to a setup in CentralDb. The connection keeps");
+                Console.WriteLine("its store id as the setup's Remote ID, so Yemeksepeti's mapping and the stored orders stay as they are.");
+                Console.WriteLine("The setup is Connected when Wasla already stored an order for it, otherwise it awaits the first order.");
+                Console.WriteLine("The connection's stored credentials are cleared: Wasla's plugin credentials are server secrets.");
+                Console.WriteLine("Without --apply it prints the plan and writes nothing; running it again changes nothing more.");
+                Console.WriteLine("It prints no credential. Needs the CentralDb migration AddYemeksepetiRestaurantLinks.");
+                Console.WriteLine();
+                Console.WriteLine("Usage:");
+                Console.WriteLine("  adopt-yemeksepeti-connection --slug <tenant-slug> --restaurant <yemeksepeti-link-or-code> [--apply]");
+                Console.WriteLine();
+                Console.WriteLine("Example (fake values):");
+                Console.WriteLine("  dotnet run --project src\\Wasla.Cli -- adopt-yemeksepeti-connection --slug demo-burger --restaurant ab12");
                 return;
 
             case "create-pilot-invitation":

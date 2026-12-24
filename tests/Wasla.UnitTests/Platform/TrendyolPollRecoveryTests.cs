@@ -518,6 +518,34 @@ public sealed class TrendyolPollRecoveryTests : IDisposable
         Assert.Equal(Noon, await CheckpointAsync(other));
     }
 
+    /// <summary>
+    /// WAS-343: no tenant setting stops order intake. A Worker cycle synchronizes every Orders tenant with an active
+    /// connection, whatever its settings row holds: here one tenant still in Setup and one Live with every automation off.
+    /// </summary>
+    [Fact]
+    public async Task EveryOrdersTenant_IsSynchronized_NoSettingSkipsOne()
+    {
+        var other = Guid.NewGuid();
+        await SeedConnectionAsync(_tenant, Noon.AddMinutes(-10), "supplier-a");
+        await SeedConnectionAsync(other, Noon.AddMinutes(-10), "supplier-b", "fake-api-key-b", "fake-api-secret-b");
+        await using (var db = await _tenants.CreateAsync(_tenant, Ct))
+        {
+            (await db.TenantOperationalSettings.SingleAsync(Ct)).OperationalMode = TenantOperationalMode.Setup;
+            await db.SaveChangesAsync(Ct);
+        }
+        _api.Put("order-a", "Created", Noon.AddMinutes(-2), "supplier-a");
+        _api.Put("order-b", "Created", Noon.AddMinutes(-2), "supplier-b");
+
+        var cycle = await RunCycleAsync(_tenant, other);
+
+        Assert.Equal(2, cycle.Current.Count);
+        Assert.All(cycle.Current, r => Assert.Equal((1, 1, 0, false), (r.ConnectionCount, r.InsertedCount, r.FailedConnections, r.WasNotOrdersTenant)));
+        Assert.Equal(["order-a"], await OrderIdsAsync());
+        Assert.Equal(["order-b"], await OrderIdsAsync(other));
+        Assert.Equal(Noon, await CheckpointAsync());
+        Assert.Equal(Noon, await CheckpointAsync(other));
+    }
+
     [Fact]
     public async Task TenantWithALargeBackfill_DoesNotDelayAnotherTenantsCurrentWindow()
     {

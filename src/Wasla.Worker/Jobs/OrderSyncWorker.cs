@@ -183,7 +183,7 @@ public sealed class OrderSyncWorker : BackgroundService
             result = r;
 
             if (_env.IsDevelopment())
-                WorkerConsole.WriteTenantResult(tenant.Name, r.WasSyncDisabled, r.Connections);
+                WorkerConsole.WriteTenantResult(tenant.Name, r.Connections);
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {

@@ -1348,6 +1348,19 @@
   block-size: auto;
 }
 
+/* A logo that brings its own ground (Trendyol Go by Uber Eats): the ground's green fills the plate. */
+.wm-plate--filled {
+  overflow: hidden;
+  background: #47bd68;
+}
+
+.wm-plate--filled img {
+  inline-size: 100%;
+  max-inline-size: none;
+  block-size: 100%;
+  object-fit: contain;
+}
+
 /* A platform named in text where no approved logo exists yet (Tıkla Gelsin): plates and the homepage logo grid. */
 .wm-wordmark {
   color: var(--wm-ink);
@@ -1468,6 +1481,8 @@
 .wm-flowstrip__order-text {
   display: grid;
   gap: 2px;
+  /* The platform's long name wraps here, so the strip stays on one line at 1440 px. */
+  max-inline-size: 176px;
 }
 
 .wm-flowstrip__order .wm-mk-btn {
@@ -1843,6 +1858,14 @@
   block-size: auto;
   max-block-size: 42px;
   object-fit: contain;
+}
+
+/* The grid's tiles have room for the square logo, which brings its own green ground. */
+.wm-platforms__logos .wm-platforms__logo--square {
+  inline-size: 72px;
+  block-size: 72px;
+  max-block-size: none;
+  border-radius: 12px;
 }
 
 @media (min-width: 992px) {

@@ -251,10 +251,6 @@ public class TenantOperationalSettingsConfiguration : IEntityTypeConfiguration<T
         builder.ToTable("TenantOperationalSettings");
         builder.HasKey(x => x.Id);
 
-        builder.Property(x => x.OrderSyncEnabled)
-            .IsRequired()
-            .HasDefaultValue(true);
-
         builder.Property(x => x.AutoApproveNewOrders)
             .IsRequired()
             .HasDefaultValue(false);

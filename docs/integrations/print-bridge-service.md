@@ -220,26 +220,28 @@ The app connects at start and again after any disconnect: after 0.5 s, then doub
 
 ## Print journal and crash recovery
 
-A job claimed by the engine but not yet reported is in `print-journal.json` (atomic writes, in the protected folder). Each entry has the job id, the stage, the server URL and a SHA-256 fingerprint of the token that claimed it (never the token).
+A job the engine is claiming (since WAS-342) or has claimed but not yet reported is in `print-journal.json` (atomic writes, in the protected folder). Each entry has the job id, the stage, the server URL and a SHA-256 fingerprint of the token that claimed it (never the token).
 
 | Stage | Written | Means |
 |-------|---------|-------|
+| `Claiming` (WAS-342) | right before `mark-printing` is sent; kept when no attempt of the claim was answered | The server may or may not have claimed the job; nothing was handed to Windows |
 | `NotPrinted` | after `mark-printing` succeeded, and again when none of the receipt's data reached a Windows job | The receipt was not printed |
 | `Submitting` | right before each copy is handed to Windows (or the test-mode file write), again as soon as Windows returns the copy's job id (before any byte is written), after the copy's submission ends, and whenever a queued job's state changes | Being handed over, or (WAS-216) handed over and still in the Windows queue; it may print |
 | `Uncertain` | when a later start finds a `Submitting` entry interrupted mid-copy, or (WAS-216) when Windows' evidence leaves the outcome unknown | Waiting for the user's check (never removed on its own) |
 | `Printed` | (WAS-216) when every copy's job left the queue normally or was marked printed or complete; before WAS-216, as soon as the spooler accepted the receipt | Sent to the printer; `mark-printed` not yet confirmed |
-| (removed) | after `mark-printed` or `mark-failed` was answered | Finished |
+| (removed) | after `mark-printed`, `mark-failed` or `mark-claim-lost` was answered, and after a claim was refused or answered skipped | Finished |
 
 Since WAS-216 a `Submitting` or `Uncertain` entry also carries the submission:
 - the printer and a random submission id;
 - per copy: its unique document name (`Wasla Receipt <id> <copy>/<copies>`), the Windows job id once known, whether the job was finished in the spooler, what Windows reported while it waited (printing, a problem, deleting), and the copy's outcome (sent, not submitted, may have printed).
 
-The stage names are unchanged on purpose: a version without WAS-216 (an update rolled back) ignores the submission and reads `Submitting` as an interrupted submission, which it makes `Uncertain` and never prints again.
+The stage names are unchanged on purpose: a version without WAS-216 (an update rolled back) ignores the submission and reads `Submitting` as an interrupted submission, which it makes `Uncertain` and never prints again. `Claiming` is new in WAS-342: a version without it cannot read a journal that holds one and sets the whole journal aside (as for unreadable content), so the jobs it named stay as the server has them; nothing is printed because of it.
 
 At the next engine start (after a crash, a kill, a stop that outlasted its 10-second grace, or a power loss after the write), before the first poll:
 
 | Stage found | Action | Why |
 |-------------|--------|-----|
+| `Claiming` (WAS-342) | `mark-claim-lost` to the server that was asked. The server fails the job, or cancels it when its order is cancelled (WAS-341), only while it is Printing for this installation; a job still Pending is answered `skipped` and printed once by a later poll; a job another device holds is left alone. A server without the report (404) or one that refuses it leaves the job as it is, and the entry is dropped | Nothing was handed to Windows, so failing it (printable by hand) or cancelling it cannot print it twice; checking the installation keeps another device's receipt from being failed while it prints |
 | `NotPrinted` | `mark-failed` ("Print Bridge stopped before printing this receipt") to the server that claimed it | Nothing was printed; the job becomes Failed and can be printed again from Wasla |
 | `Submitting` with a submission (WAS-216) | A copy interrupted mid-submission may have printed: its job is looked for by its document name (the process may have ended between creating it and recording its id) and the receipt becomes `Uncertain`. Copies still in the queue keep being watched: when all have left normally it is reported printed, and when Windows' evidence leaves it unknown it becomes `Uncertain`. Never submitted again | Windows keeps queued jobs across a restart of the service or the computer; the journal finds them by id and document name |
 | `Submitting` (older entry) | Becomes `Uncertain`: never printed again, never reported on its own. The app counts it on Overview ("Receipts to check") and shows it in History as "Needs checking" with **It printed** / **It did not print** (each confirmed inline). The answer is reported with the claiming connection: printed → `mark-printed`; not printed → `mark-failed`, so Wasla can print it again | Whether paper came out is unknown: printing it again could print it twice, and either report would be a guess. Only the person at the printer knows |

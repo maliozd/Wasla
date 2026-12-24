@@ -120,7 +120,7 @@
   .wasla-tour[data-tour-kind="waiting"] .wasla-tour__body::after { animation: none; background-position: 50% 0, 0 0; }
 }
 .wasla-tour[data-tour-kind="success"] .wasla-tour__progress { display: none; }
-.wasla-tour [hidden], .wasla-demo-launch[hidden] { display: none !important; }
+.wasla-tour [hidden] { display: none !important; }
 
 .wasla-tour::before {
   content: "";
@@ -177,20 +177,6 @@
 .wasla-demo-focus-card .orders-card-body { display: flex; flex-direction: column; gap: 0.75rem; padding: 1rem; }
 .wasla-demo-focus-card .wasla-live-card__head { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; }
 .wasla-demo-focus-card [data-order-actions] { display: flex; gap: 0.5rem; flex-wrap: wrap; }
-
-.wasla-demo-launch {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.6rem 1rem;
-  margin-block: 0.75rem;
-  padding: 0.75rem 0.9rem;
-  border: 1px solid var(--wasla-border, #e3ddd3);
-  border-inline-start: 3px solid var(--color-accent, #ff6b35);
-  border-radius: 0.65rem;
-  background: var(--wasla-surface, #fffefa);
-}
 
 .wasla-tour[hidden],
 .wasla-tour-backdrop[hidden],

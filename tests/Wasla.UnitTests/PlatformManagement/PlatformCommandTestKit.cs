@@ -3,12 +3,10 @@ using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Logging.Abstractions;
-using Microsoft.Extensions.Options;
 using Wasla.Application.Abstractions.PlatformManagement;
 using Wasla.Application.Abstractions.Tenant;
 using Wasla.Domain.Entities.TenantDb;
 using Wasla.Domain.Enums;
-using Wasla.Infrastructure.Options;
 using Wasla.Infrastructure.Persistence.Tenant;
 using Wasla.Infrastructure.PlatformManagement;
 using Wasla.Integrations.Platform;
@@ -63,11 +61,16 @@ internal static class PlatformCommandTestKit
         UpdatedAt = Start.AddDays(-1)
     };
 
-    /// <summary>The real rollout gate over the given configuration and a fake Orders assignment.</summary>
-    public static IPlatformManagementGate Gate(bool enabled, IEnumerable<Guid> listed, IEnumerable<Guid> ordersTenants) =>
-        new PlatformManagementGate(
-            Options.Create(new PlatformManagementOptions { Enabled = enabled, TenantIds = listed.Select(id => id.ToString()).ToList() }),
-            new FakeProducts(ordersTenants));
+    /// <summary>
+    /// The real tenant check over a fake registry: <paramref name="ordersTenants"/> are the active Orders tenants. The
+    /// Worker's tenant list is <paramref name="listed"/> when given, otherwise the same tenants, so a test can list a
+    /// tenant that has left Orders by the time it is checked.
+    /// </summary>
+    public static IPlatformManagementGate Gate(IEnumerable<Guid> ordersTenants, IEnumerable<Guid>? listed = null)
+    {
+        var orders = ordersTenants.ToList();
+        return new PlatformManagementGate(new FakeProducts(orders, listed?.ToList() ?? orders));
+    }
 
     public static PlatformCommandService NewService(
         ITenantDbContextFactory databases,
@@ -80,13 +83,15 @@ internal static class PlatformCommandTestKit
     public static PlatformCommandTakeover NewTakeover(ITenantDbContextFactory databases, TimeProvider clock) =>
         new(databases, clock, NullLogger<PlatformCommandTakeover>.Instance);
 
-    private sealed class FakeProducts(IEnumerable<Guid> ordersTenants) : ITenantProductReader
+    private sealed class FakeProducts(IReadOnlyList<Guid> ordersTenants, IReadOnlyList<Guid> listed) : ITenantProductReader
     {
         private readonly HashSet<Guid> _orders = [.. ordersTenants];
 
         public Task<bool> IsOrdersTenantAsync(Guid tenantId, CancellationToken ct) => Task.FromResult(_orders.Contains(tenantId));
 
         public Task<bool> IsActiveOrdersTenantAsync(Guid tenantId, CancellationToken ct) => Task.FromResult(_orders.Contains(tenantId));
+
+        public Task<IReadOnlyList<Guid>> ListActiveOrdersTenantIdsAsync(CancellationToken ct) => Task.FromResult(listed);
     }
 }
 

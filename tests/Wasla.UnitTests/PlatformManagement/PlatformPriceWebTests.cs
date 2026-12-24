@@ -42,7 +42,7 @@ public sealed class PlatformPriceWebTests
         Assert.Equal(0, fixture.Store.Reads);
         Assert.Contains("data-detail-price-edit", html);
         Assert.Contains("id=\"platformMenuPriceDialog\"", html);
-        Assert.Contains("<bdi data-price-dialog-branch>Trendyol GO · Connected branch</bdi>", html);
+        Assert.Contains("<bdi data-price-dialog-branch>Trendyol Go by Uber Eats · Connected branch</bdi>", html);
         Assert.Contains($"\"priceUrl\":\"{fixture.PricePath}\"", html);
         // The field takes the price as the page's language writes it.
         Assert.Contains("data-price-input=\"260.00\"", RowHtml(html, Product));
@@ -325,9 +325,6 @@ public sealed class PlatformPriceWebTests
                 sharedDataProtectionKeys: storage.Keys,
                 configuration: new Dictionary<string, string?>
                 {
-                    ["Wasla:PlatformManagement:Enabled"] = "true",
-                    ["Wasla:PlatformManagement:TenantIds:0"] = storage.AlphaId.ToString(),
-                    ["Wasla:PlatformManagement:TenantIds:1"] = storage.BetaId.ToString(),
                     ["AuthenticationRateLimiting:TenantLogin:PermitLimit"] = "10000"
                 },
                 configureServices: services =>

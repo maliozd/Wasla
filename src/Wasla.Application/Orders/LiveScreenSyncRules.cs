@@ -6,8 +6,8 @@ using Wasla.Application.Admin;
 namespace Wasla.Application.Orders;
 
 /// <summary>
-/// The Live Screen's connection indicator, from the tenant's platform connection records only: the Order Sync setting,
-/// and each connection's <c>IsActive</c>, last successful sync (the Worker's checkpoint, moved only after a fetch window
+/// The Live Screen's connection indicator, from the tenant's platform connection records only: each connection's
+/// <c>IsActive</c>, last successful sync (the Worker's checkpoint, moved only after a fetch window
 /// was fetched and stored completely), consecutive failures and circuit breaker. A sync attempt
 /// (<c>LastSyncAttempt</c>) is not evidence of success, and neither is the absence of a recorded failure.
 /// </summary>
@@ -30,28 +30,24 @@ public static class LiveScreenSyncRules
         TimeSpan.FromSeconds(ExpectedSyncsBeforeStale * ((long)Math.Max(syncIntervalSeconds, 0) + OrderSyncSchedule.WorkerCycleSeconds));
 
     /// <summary>
-    /// The indicator for one tenant. No connection: NotConnected. Order Sync off, or no active connection: SyncDisabled.
-    /// Otherwise Issue when any active connection is not healthy (one healthy platform never hides another's problem),
-    /// and Live only when every active connection is. Deactivated connections are reported as SyncDisabled and do not
-    /// affect the overall state of active ones.
+    /// The indicator for one tenant. No connection: NotConnected. Otherwise Issue when any connection is not healthy (one
+    /// healthy platform never hides another's problem), and Live only when every connection is. No restaurant switch
+    /// stops order intake (WAS-343), so an inactive connection is not "off" but a problem: it is reported as Issue.
     /// </summary>
     public static LiveScreenSyncStatus Evaluate(
         IReadOnlyCollection<PlatformConnectionResult> connections,
-        bool orderSyncEnabled,
         DateTime nowUtc)
     {
         var platforms = connections
-            .Select(connection => new LiveScreenPlatformSync(connection.Platform, PlatformState(connection, orderSyncEnabled, nowUtc)))
+            .Select(connection => new LiveScreenPlatformSync(connection.Platform, PlatformState(connection, nowUtc)))
             .ToList();
 
         var active = connections.Where(connection => connection.IsActive).ToList();
         var state = connections.Count == 0
             ? LiveScreenSyncState.NotConnected
-            : !orderSyncEnabled || active.Count == 0
-                ? LiveScreenSyncState.SyncDisabled
-                : platforms.Any(platform => platform.State == LiveScreenSyncState.Issue)
-                    ? LiveScreenSyncState.Issue
-                    : LiveScreenSyncState.Live;
+            : platforms.Any(platform => platform.State == LiveScreenSyncState.Issue)
+                ? LiveScreenSyncState.Issue
+                : LiveScreenSyncState.Live;
 
         // Everything up to this instant has been synchronized from every active platform. Unknown when one has never
         // completed a sync.
@@ -62,10 +58,9 @@ public static class LiveScreenSyncRules
         return new LiveScreenSyncStatus(state, lastSuccessfulSync, platforms);
     }
 
-    private static LiveScreenSyncState PlatformState(PlatformConnectionResult connection, bool orderSyncEnabled, DateTime nowUtc) =>
+    private static LiveScreenSyncState PlatformState(PlatformConnectionResult connection, DateTime nowUtc) =>
         ProviderConnectionHealthRules.Classify(
                 connection.IsActive,
-                orderSyncEnabled,
                 connection.LastSuccessfulSyncUtc,
                 connection.ConsecutiveFailures,
                 connection.CircuitOpenUntilUtc,
@@ -73,7 +68,6 @@ public static class LiveScreenSyncRules
                 StaleAfter(connection.SyncIntervalSeconds)) switch
             {
                 ProviderConnectionHealthState.Healthy => LiveScreenSyncState.Live,
-                ProviderConnectionHealthState.Disabled or ProviderConnectionHealthState.SyncOff => LiveScreenSyncState.SyncDisabled,
                 _ => LiveScreenSyncState.Issue
             };
 }

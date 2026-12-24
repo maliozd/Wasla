@@ -18,7 +18,7 @@ namespace Wasla.Web.Areas.Tenant.Controllers;
 /// <summary>
 /// The menu screen of a platform connection (WAS-274): the live menu grouped by section, each product's sale status as
 /// the provider reports it, and one product's sale status change at a time through <see cref="IPlatformCommandService"/>.
-/// Owner and Manager only, inside the rollout gate (WAS-268); every write also validates the antiforgery token. The
+/// Owner and Manager only, for an active Orders tenant (WAS-268); every write also validates the antiforgery token. The
 /// connection is the route's, looked up in the tenant's own database; another tenant's id is answered as not found.
 /// Answers and badges use the shared pieces of WAS-273 (<see cref="PlatformCommandFeedback"/>,
 /// <see cref="PlatformCommandBadges"/>), so a command reads the same as on the branch card. While a product's command is
@@ -143,7 +143,7 @@ public sealed class PlatformMenuController : BaseController
     private async Task<IActionResult> MenuAsync(
         Guid tenantId, Guid connectionId, bool refresh, string pagePath, IReadOnlyList<PlatformManagedConnection>? menus, CancellationToken ct)
     {
-        // The menu read checks the gate, the connection (this tenant's, active) and the platform's menu capability before
+        // The menu read checks the tenant, the connection (this tenant's, active) and the platform's menu capability before
         // any provider call.
         var result = await _menu.ReadMenuAsync(new PlatformMenuReadRequest(tenantId, connectionId, refresh), ct);
         if (result.Answer is PlatformMenuReadAnswer.NotAvailable or PlatformMenuReadAnswer.ConnectionNotFound)

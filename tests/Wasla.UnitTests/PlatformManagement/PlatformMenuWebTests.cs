@@ -224,7 +224,7 @@ public sealed class PlatformMenuWebTests
         var entry = await (await owner.GetAsync(EntryPath)).Content.ReadAsStringAsync(Ct);
 
         // Yemeksepeti comes before Trendyol GO in the platforms' order.
-        Assert.Equal([(yemeksepetiPath, "Yemeksepeti", true), (fixture.MenuPath, "Trendyol GO", false)], Choices(entry));
+        Assert.Equal([(yemeksepetiPath, "Yemeksepeti", true), (fixture.MenuPath, "Trendyol Go by Uber Eats", false)], Choices(entry));
         Assert.Equal("active", Row(entry, "201").Status);
         Assert.DoesNotContain("data-product-id=\"101\"", entry);
         Assert.Contains($"action=\"{yemeksepetiPath}/product-status\"", entry);
@@ -232,7 +232,7 @@ public sealed class PlatformMenuWebTests
 
         // Each platform's link opens its own menu, marked as the current one.
         var trendyol = await (await owner.GetAsync(fixture.MenuPath)).Content.ReadAsStringAsync(Ct);
-        Assert.Equal([(yemeksepetiPath, "Yemeksepeti", false), (fixture.MenuPath, "Trendyol GO", true)], Choices(trendyol));
+        Assert.Equal([(yemeksepetiPath, "Yemeksepeti", false), (fixture.MenuPath, "Trendyol Go by Uber Eats", true)], Choices(trendyol));
         Assert.Equal("active", Row(trendyol, "101").Status);
         Assert.DoesNotContain("data-product-id=\"201\"", trendyol);
         Assert.Equal((1, 1), (other.Reads, fixture.Menu.Reads));
@@ -643,9 +643,6 @@ public sealed class PlatformMenuWebTests
                 sharedDataProtectionKeys: storage.Keys,
                 configuration: new Dictionary<string, string?>
                 {
-                    ["Wasla:PlatformManagement:Enabled"] = "true",
-                    ["Wasla:PlatformManagement:TenantIds:0"] = storage.AlphaId.ToString(),
-                    ["Wasla:PlatformManagement:TenantIds:1"] = storage.BetaId.ToString(),
                     ["AuthenticationRateLimiting:TenantLogin:PermitLimit"] = "10000"
                 },
                 configureServices: services =>

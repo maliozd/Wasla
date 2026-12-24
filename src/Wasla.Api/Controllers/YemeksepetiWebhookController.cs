@@ -12,13 +12,16 @@ namespace Wasla.Api.Controllers;
 /// this route is the same path inside Wasla.Api. Answers 404 while the receiver is off and 401 without a valid
 /// middleware JWT. The middleware accepts only 200, 201, 202, 400, 401, 429, 450, 500 and 502 from Dispatch Order, so a
 /// refused order is a 400 with a documented reason, and a failure to store it is a 500, which the middleware retries.
-/// Bodies and headers are never logged.
+/// A stored order's automatic approval runs only after the answer has been sent (WAS-339). Bodies and headers are never
+/// logged.
 /// </summary>
 [ApiController]
 [AllowAnonymous]
 [Route("webhooks/yemeksepeti")]
 public sealed class YemeksepetiWebhookController(
     YemeksepetiDirectReceiver receiver,
+    YemeksepetiDispatchAutomation automation,
+    IHostApplicationLifetime lifetime,
     ILogger<YemeksepetiWebhookController> logger) : ControllerBase
 {
     [HttpPost("order/{remoteId}")]
@@ -45,9 +48,13 @@ public sealed class YemeksepetiWebhookController(
             return StatusCode(StatusCodes.Status500InternalServerError);
         }
 
-        return result.IsAcknowledged
-            ? Ok(new { remoteResponse = new { remoteOrderId = result.RemoteOrderId } })
-            : BadRequest(new { reason = result.Reason, message = result.Message });
+        if (!result.IsAcknowledged)
+            return BadRequest(new { reason = result.Reason, message = result.Message });
+
+        // The middleware gets its answer first; accepting before it has one can fail (WAS-339).
+        var stopping = lifetime.ApplicationStopping;
+        Response.OnCompleted(() => automation.RunAsync(result, stopping));
+        return Ok(new { remoteResponse = new { remoteOrderId = result.RemoteOrderId } });
     }
 
     [HttpPut("remoteId/{remoteId}/remoteOrder/{remoteOrderId}/posOrderStatus")]

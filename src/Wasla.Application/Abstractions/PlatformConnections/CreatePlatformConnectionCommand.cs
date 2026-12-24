@@ -2,12 +2,11 @@
 
 namespace Wasla.Application.Abstractions.PlatformConnections;
 
+/// <summary>A new connection is always active: no restaurant switch stops order intake (WAS-343).</summary>
 public sealed record CreatePlatformConnectionCommand(
     FoodPlatform Platform,
     string StoreId,
     string ApiKey,
     string ApiSecret,
-    bool IsActive,
-    string? SupplierId = null,
-    string? ExecutorEmail = null);
+    string? SupplierId = null);
 
