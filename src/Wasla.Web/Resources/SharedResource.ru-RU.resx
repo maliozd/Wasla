@@ -681,9 +681,6 @@
   <data name="Orders.LiveDisplay.SyncStatus.NotConnected" xml:space="preserve">
     <value>Платформа не подключена</value>
   </data>
-  <data name="Orders.LiveDisplay.SyncStatus.SyncDisabled" xml:space="preserve">
-    <value>Синхронизация выключена</value>
-  </data>
   <data name="Orders.LiveDisplay.SyncStatus.Issue" xml:space="preserve">
     <value>Проблема с подключением</value>
   </data>
@@ -762,35 +759,11 @@
   <data name="Orders.Details.CallCode" xml:space="preserve">
     <value>Код</value>
   </data>
-  <data name="Orders.Details.Delivery" xml:space="preserve">
-    <value>Доставка</value>
-  </data>
-  <data name="Orders.Details.Summary" xml:space="preserve">
-    <value>Краткое содержание</value>
-  </data>
   <data name="Orders.Details.Items" xml:space="preserve">
     <value>Предметы</value>
   </data>
-  <data name="Orders.Details.Product" xml:space="preserve">
-    <value>Продукт</value>
-  </data>
-  <data name="Orders.Details.Quantity" xml:space="preserve">
-    <value>Кол-во</value>
-  </data>
-  <data name="Orders.Details.Unit" xml:space="preserve">
-    <value>Единица</value>
-  </data>
   <data name="Orders.Details.Total" xml:space="preserve">
     <value>Общий</value>
-  </data>
-  <data name="Orders.Details.Platform" xml:space="preserve">
-    <value>Платформа</value>
-  </data>
-  <data name="Orders.Details.Code" xml:space="preserve">
-    <value>Код заказа</value>
-  </data>
-  <data name="Orders.Details.Status" xml:space="preserve">
-    <value>Статус</value>
   </data>
   <data name="Orders.Details.Received" xml:space="preserve">
     <value>Получен в Wasla</value>
@@ -801,9 +774,6 @@
   <data name="Orders.Details.PaymentMethod" xml:space="preserve">
     <value>Способ оплаты</value>
   </data>
-  <data name="Orders.Details.OrderMetadata" xml:space="preserve">
-    <value>Информация о заказе</value>
-  </data>
   <data name="Orders.Details.NoItemsFound" xml:space="preserve">
     <value>Для этого заказа товаров не найдено.</value>
   </data>
@@ -811,7 +781,7 @@
     <value>Вернуться к заказам</value>
   </data>
   <data name="Orders.Details.AcceptedAt" xml:space="preserve">
-    <value>Принял</value>
+    <value>Принят</value>
   </data>
   <data name="Orders.Details.DeliveryFee" xml:space="preserve">
     <value>Стоимость доставки</value>
@@ -944,12 +914,6 @@
   </data>
   <data name="PlatformConnections.Back" xml:space="preserve">
     <value>Назад</value>
-  </data>
-  <data name="PlatformConnections.Deactivate" xml:space="preserve">
-    <value>Деактивировать</value>
-  </data>
-  <data name="PlatformConnections.Activate" xml:space="preserve">
-    <value>Активировать</value>
   </data>
   <data name="PlatformConnections.NoteRole" xml:space="preserve">
     <value>Управляйте платформами заказов, подключёнными к этому заведению.</value>
@@ -1435,7 +1399,7 @@
     <value>Принятие не подтверждено</value>
   </data>
   <data name="Orders.AutoApproveUnconfirmed" xml:space="preserve">
-    <value>Результат автоматического принятия неизвестен. Wasla больше не отправляет платформе запросы по этому заказу. Проверьте статус заказа в панели самой платформы; Wasla получит его при следующей синхронизации.</value>
+    <value>Результат автоматического принятия неизвестен. Wasla больше не отправляет платформе запросы по этому заказу. Проверьте статус заказа в панели самой платформы или в её службе поддержки. Когда платформа сообщит Wasla новый статус заказа, он обновится и здесь.</value>
   </data>
   <data name="Orders.MarkReady" xml:space="preserve">
     <value>Отметить готовность</value>
@@ -1512,9 +1476,6 @@
   <data name="Orders.OrderSettingsUpdateFailed" xml:space="preserve">
     <value>Не удалось сохранить настройки заказа.</value>
   </data>
-  <data name="Orders.OrderSync" xml:space="preserve">
-    <value>Синхронизация заказов</value>
-  </data>
   <data name="Orders.OrderSyncActive" xml:space="preserve">
     <value>Активный</value>
   </data>
@@ -1526,24 +1487,6 @@
   </data>
   <data name="Orders.Passive" xml:space="preserve">
     <value>Пассивный</value>
-  </data>
-  <data name="Orders.OrderSyncEnabledMessage" xml:space="preserve">
-    <value>Синхронизация заказов включена.</value>
-  </data>
-  <data name="Orders.OrderSyncDisabledMessage" xml:space="preserve">
-    <value>Синхронизация заказов отключена.</value>
-  </data>
-  <data name="Orders.OrderSyncUpdateFailed" xml:space="preserve">
-    <value>Не удалось обновить настройки синхронизации заказов.</value>
-  </data>
-  <data name="Orders.OrderSyncToggleAriaLabel" xml:space="preserve">
-    <value>Переключить синхронизацию заказов</value>
-  </data>
-  <data name="Orders.AutomationStatus.SyncActive" xml:space="preserve">
-    <value>Синхронизация активна</value>
-  </data>
-  <data name="Orders.AutomationStatus.SyncDisabled" xml:space="preserve">
-    <value>Синхронизация отключена</value>
   </data>
   <data name="Orders.AutomationStatus.AutoApproveActive" xml:space="preserve">
     <value>Автоматическое одобрение активно</value>
@@ -1564,16 +1507,7 @@
     <value>Настройки заказа</value>
   </data>
   <data name="Settings.OrderSettings.Subtitle" xml:space="preserve">
-    <value>Управляйте синхронизацией заказов, автоматическим утверждением и уведомлениями.</value>
-  </data>
-  <data name="Settings.OrderSynchronization.Title" xml:space="preserve">
-    <value>Синхронизация заказов</value>
-  </data>
-  <data name="Settings.OrderSynchronization.Description" xml:space="preserve">
-    <value>Контролируйте, должен ли Wasla получать и синхронизировать заказы с подключенных платформ.</value>
-  </data>
-  <data name="Settings.OrderSynchronization.EnableOrderSync" xml:space="preserve">
-    <value>Включить синхронизацию заказов</value>
+    <value>Управляйте автоматическим утверждением и уведомлениями.</value>
   </data>
   <data name="Settings.AutoApproval.Title" xml:space="preserve">
     <value>Автоматическое одобрение</value>
@@ -2079,15 +2013,6 @@
   </data>
   <data name="PlatformConnections.Inactive" xml:space="preserve">
     <value>Неактивный</value>
-  </data>
-  <data name="PlatformConnections.Activated" xml:space="preserve">
-    <value>Соединение с платформой активировано.</value>
-  </data>
-  <data name="PlatformConnections.Deactivated" xml:space="preserve">
-    <value>Соединение с платформой деактивировано.</value>
-  </data>
-  <data name="PlatformConnections.ToggleFailed" xml:space="preserve">
-    <value>Статус подключения платформы не удалось изменить.</value>
   </data>
   <data name="PlatformConnections.ManagePermissionRequired" xml:space="preserve">
     <value>Для управления подключениями к платформе необходима роль владельца или менеджера.</value>
@@ -2723,7 +2648,7 @@
     <value>Неуспешный</value>
   </data>
   <data name="PrintBridge.PrintJobStatusCancelled" xml:space="preserve">
-    <value>Отменено</value>
+    <value>Не напечатано (заказ отменён)</value>
   </data>
   <data name="PrintBridge.PrintedAt" xml:space="preserve">
     <value>Отправлено</value>
@@ -4000,9 +3925,9 @@
   <data name="Help.PlatformManage.Check" xml:space="preserve"><value>Время под значком — это последняя попытка для статуса «{0}» и последняя успешная синхронизация для статусов «{1}» и «{2}». Подключение работает, если после обновления страницы это время меняется на более позднее.</value></data>
   <data name="Help.PlatformManage.Ready" xml:space="preserve"><value>{0}: подключение включено, последняя синхронизация прошла успешно.</value></data>
   <data name="Help.PlatformManage.Error" xml:space="preserve"><value>{0}: последние попытки не удались. Нажмите «{1}» и проверьте данные магазина и API.</value></data>
-  <data name="Help.PlatformManage.Paused" xml:space="preserve"><value>{0}: приём заказов выключен; Wasla не получает заказы с этой платформы.</value></data>
+  <data name="Help.PlatformManage.Paused" xml:space="preserve"><value>{0}: подключение остановлено; Wasla не принимает новые заказы с этой платформы.</value></data>
   <data name="Help.PlatformManage.AwaitingFirstSync" xml:space="preserve"><value>{0}: подключение сохранено, первая синхронизация ещё не выполнялась. Время в этом статусе не показывается.</value></data>
-  <data name="Help.PlatformManage.Edit" xml:space="preserve"><value>Откройте страницу изменения кнопкой «{0}». Переключатель «{1}» на ней включает и выключает приём заказов; там же обновляются данные магазина и API.</value></data>
+  <data name="Help.PlatformManage.Edit" xml:space="preserve"><value>Откройте страницу изменения кнопкой «{0}», чтобы обновить данные магазина и API. Заказы с подключённой платформы всегда поступают в Wasla. Если вы не хотите принимать заказы, закройте магазин на платформе.</value></data>
   <data name="Help.PlatformManage.Remove" xml:space="preserve"><value>Кнопка «{0}» на той же странице удаляет подключение и его сохранённые данные после вашего подтверждения. Ранее полученные заказы остаются в Wasla.</value></data>
   <data name="Help.PrintBridge.Title" xml:space="preserve"><value>Установка и подключение Print Bridge</value></data>
   <data name="Help.PrintBridge.Intro" xml:space="preserve"><value>Wasla Print Bridge — приложение Windows, которое отправляет чеки на принтер. Установите его на компьютер, к которому подключён принтер.</value></data>
@@ -4183,7 +4108,6 @@
   <data name="Admin.Ops.Product.MovingToPos" xml:space="preserve"><value>Переход на POS</value></data>
   <data name="Admin.Ops.Product.MovingToOrders" xml:space="preserve"><value>Возврат в Orders</value></data>
   <data name="Admin.Ops.Mode.Setup" xml:space="preserve"><value>Настройка</value></data>
-  <data name="Admin.Ops.Automation.OrderSync" xml:space="preserve"><value>Синхронизация заказов</value></data>
   <data name="Admin.Ops.Automation.AutoApprove" xml:space="preserve"><value>Автопринятие</value></data>
   <data name="Admin.Ops.Automation.AutoReceipt" xml:space="preserve"><value>Автоматические чеки</value></data>
   <data name="Admin.Ops.Automation.Active" xml:space="preserve"><value>Активно</value></data>
@@ -4236,7 +4160,6 @@
   <data name="Admin.Ops.Providers.Note" xml:space="preserve"><value>Учётные данные и тексты ошибок не показываются. Подключениями управляет владелец заведения в своей панели.</value></data>
   <data name="Admin.Ops.Connection.Healthy" xml:space="preserve"><value>Исправно</value></data>
   <data name="Admin.Ops.Connection.Disabled" xml:space="preserve"><value>Отключено</value></data>
-  <data name="Admin.Ops.Connection.SyncOff" xml:space="preserve"><value>Синхронизация выключена</value></data>
   <data name="Admin.Ops.Connection.CircuitOpen" xml:space="preserve"><value>Приостановлено после повторных ошибок</value></data>
   <data name="Admin.Ops.Connection.Failing" xml:space="preserve"><value>Ошибки</value></data>
   <data name="Admin.Ops.Connection.NeverSynced" xml:space="preserve"><value>Ещё не синхронизировано</value></data>
@@ -4273,7 +4196,6 @@
   <data name="Admin.Ops.Guidance.NoActiveOwner" xml:space="preserve"><value>У заведения нет активного владельца. Только владелец управляет настройками, подключениями и устройствами; при необходимости добавьте владельца через CLI (seed-tenant-admin).</value></data>
   <data name="Admin.Ops.Guidance.NoPlatformConnections" xml:space="preserve"><value>Не подключена ни одна платформа доставки, поэтому заказы не поступают. Владелец добавляет подключение в разделе «Подключения к платформам».</value></data>
   <data name="Admin.Ops.Guidance.AllConnectionsDisabled" xml:space="preserve"><value>Все подключения к платформам отключены, поэтому заказы не загружаются. Уточните у владельца, задумано ли это.</value></data>
-  <data name="Admin.Ops.Guidance.OrderSyncDisabled" xml:space="preserve"><value>Синхронизация заказов выключена в настройках заведения; Worker его пропускает. Существующие заказы остаются видимыми.</value></data>
   <data name="Admin.Ops.Guidance.ConnectionCircuitOpen" xml:space="preserve"><value>Подключение к платформе приостановлено после повторных ошибок. Проверьте состояние платформы и попросите владельца проверить учётные данные подключения.</value></data>
   <data name="Admin.Ops.Guidance.ConnectionFailing" xml:space="preserve"><value>Последние попытки синхронизации подключения к платформе не удались. Если это продолжится, проверьте состояние платформы и учётные данные.</value></data>
   <data name="Admin.Ops.Guidance.ConnectionStale" xml:space="preserve"><value>Подключение к платформе не синхронизировалось успешно более 10 минут. Проверьте, что Worker запущен.</value></data>
@@ -4759,10 +4681,7 @@
   <data name="PlatformConnections.Time.LastAttempt" xml:space="preserve"><value>Последняя попытка</value></data>
   <data name="PlatformConnections.FixDetails" xml:space="preserve"><value>Исправить данные</value></data>
   <data name="PlatformConnections.EditTitle" xml:space="preserve"><value>Подключение {0}</value></data>
-  <data name="PlatformConnections.EditIntro" xml:space="preserve"><value>Здесь можно управлять данными учётной записи и приёмом заказов. Второй магазин к той же платформе не добавляется; магазин меняется в этом подключении.</value></data>
-  <data name="PlatformConnections.OrderIntakeGroup" xml:space="preserve"><value>Приём заказов</value></data>
-  <data name="PlatformConnections.OrderIntakeTitle" xml:space="preserve"><value>Принимать заказы с этой платформы</value></data>
-  <data name="PlatformConnections.OrderIntakeDescription" xml:space="preserve"><value>Когда приём выключен, Wasla не получает заказы с этой платформы. Подключение и сохранённые данные не удаляются.</value></data>
+  <data name="PlatformConnections.EditIntro" xml:space="preserve"><value>Здесь можно управлять данными учётной записи. Второй магазин к той же платформе не добавляется; магазин меняется в этом подключении.</value></data>
   <data name="PlatformConnections.AccountGroup" xml:space="preserve"><value>Данные учётной записи</value></data>
   <data name="PlatformConnections.AccountGroupDescription" xml:space="preserve"><value>Сохранённые данные API никогда не показываются. Оставьте пустым поле, которое не хотите менять.</value></data>
   <data name="PlatformConnections.SaveChanges" xml:space="preserve"><value>Сохранить изменения</value></data>
@@ -5216,6 +5135,13 @@
   <data name="Orders.ActionStillWaiting" xml:space="preserve"><value>Не удалось подтвердить результат. Заказ всё ещё ожидает; перед повторной попыткой проверьте панель платформы.</value></data>
   <data name="Orders.ActionUnverified" xml:space="preserve"><value>Не удалось подтвердить результат. Проверьте статус заказа.</value></data>
   <data name="Orders.Print.Unverified" xml:space="preserve"><value>Не удалось подтвердить запрос на печать. Проверьте статус чека, прежде чем повторить попытку.</value></data>
+  <data name="Orders.LiveDisplay.PrintStatus.PrintBridgeNotSeen" xml:space="preserve"><value>Print Bridge не подключён</value></data>
+  <data name="Orders.LiveDisplay.PrintStatus.Failed" xml:space="preserve"><value>Ненапечатанные чеки: {0}</value></data>
+  <data name="Orders.LiveDisplay.PrintStatus.Stuck" xml:space="preserve"><value>Чеки, зависшие при печати: {0}</value></data>
+  <data name="Orders.LiveDisplay.PrintStatus.Waiting" xml:space="preserve"><value>Чеки в ожидании печати: {0}</value></data>
+  <data name="Orders.LiveScreen.ReceiptProblem.Waiting" xml:space="preserve"><value>Чек ожидает печати</value></data>
+  <data name="Orders.LiveScreen.ReceiptProblem.Stuck" xml:space="preserve"><value>Чек завис</value></data>
+  <data name="Orders.LiveScreen.ReceiptProblem.Failed" xml:space="preserve"><value>Чек не напечатан</value></data>
   <data name="Orders.Print.ReprintConfirmationRequired" xml:space="preserve"><value>Статус чека этого заказа изменился, новый чек не создан. Чтобы запросить ещё одну копию, используйте «Перепечатка».</value></data>
   <data name="Orders.ConfirmStale" xml:space="preserve"><value>Заказ обновлён другим действием и теперь имеет статус «{0}». Это действие больше недоступно.</value></data>
   <data name="Orders.ConfirmGone" xml:space="preserve"><value>Этого заказа больше нет на экране. Это действие больше недоступно.</value></data>
@@ -5605,6 +5531,8 @@
   <data name="PlatformManagement.Command.Badge.Failed" xml:space="preserve"><value>Не выполнено</value></data>
   <data name="PlatformManagement.Command.Badge.NotSupported" xml:space="preserve"><value>Не поддерживается</value></data>
   <data name="Layout.PlatformManagement" xml:space="preserve"><value>Статус магазина</value></data>
+  <data name="Settings.OrderIntake.Title" xml:space="preserve"><value>Приём заказов</value></data>
+  <data name="Settings.OrderIntake.Description" xml:space="preserve"><value>Заказы с подключённых платформ всегда поступают в Wasla. Если вы не хотите принимать заказы, закройте магазин на платформе.</value></data>
   <data name="PlatformManagement.Title" xml:space="preserve"><value>Статус магазина</value></data>
   <data name="PlatformManagement.Description" xml:space="preserve"><value>Открывайте и закрывайте филиал на платформе и следите за его статусом. Wasla проверяет каждое изменение, повторно читая данные платформы; неподтверждённое изменение никогда не показывается как выполненное.</value></data>
   <data name="PlatformManagement.NoConnections" xml:space="preserve"><value>Подключений к платформам пока нет. Владелец заведения может добавить подключение на странице «Подключения к платформам».</value></data>
@@ -5933,7 +5861,7 @@
     <value>Назначать команде роли: владелец, менеджер, кухня, кассир, наблюдатель</value>
   </data>
   <data name="Marketing.OrderManagementPage.Feature5" xml:space="preserve">
-    <value>Включать и выключать синхронизацию заказов, автоподтверждение и автоматический чек независимо друг от друга</value>
+    <value>Включать и выключать автоподтверждение и автоматический чек независимо друг от друга</value>
   </data>
   <data name="Marketing.OrderManagementPage.Feature6" xml:space="preserve">
     <value>Пользоваться интерфейсом на турецком, английском, арабском или русском</value>
@@ -6290,27 +6218,6 @@
   <data name="Settings.Scope.OnlyYou" xml:space="preserve">
     <value>Только вы</value>
   </data>
-  <data name="Settings.OrderSynchronization.Hint" xml:space="preserve">
-    <value>Пока она выключена, новые заказы не поступают; имеющиеся заказы остаются в списке.</value>
-  </data>
-  <data name="Settings.OrderSynchronization.OffNotice.Title" xml:space="preserve">
-    <value>Синхронизация заказов выключена</value>
-  </data>
-  <data name="Settings.OrderSynchronization.OffNotice.Body" xml:space="preserve">
-    <value>Новые заказы с платформ в Wasla не поступают. Имеющиеся заказы остаются видны в разделе «Заказы» и на «Живом экране». Ваш магазин на платформах остаётся открытым.</value>
-  </data>
-  <data name="Settings.OrderSynchronization.ConfirmOff.Title" xml:space="preserve">
-    <value>Выключить синхронизацию заказов?</value>
-  </data>
-  <data name="Settings.OrderSynchronization.ConfirmOff.Body" xml:space="preserve">
-    <value>После выключения новые заказы с подключённых платформ в Wasla не поступают, поэтому звуковые оповещения и автоматическое одобрение тоже не работают.</value>
-  </data>
-  <data name="Settings.OrderSynchronization.ConfirmOff.Hint" xml:space="preserve">
-    <value>Ваш магазин на платформе остаётся открытым, и покупатели могут продолжать заказывать. Эти заказы нужно отслеживать в собственной панели платформы. Имеющиеся заказы остаются видны в Wasla.</value>
-  </data>
-  <data name="Settings.OrderSynchronization.ConfirmOff.Confirm" xml:space="preserve">
-    <value>Выключить синхронизацию</value>
-  </data>
   <data name="Settings.AutomaticReceipt.Title" xml:space="preserve">
     <value>Автоматическая квитанция</value>
   </data>
@@ -6659,7 +6566,7 @@
   <data name="PlatformConnections.Yemeksepeti.Subtitle.AwaitingFirstOrder" xml:space="preserve"><value>Yemeksepeti настроил ваше заведение. Подключение завершится с первым заказом.</value></data>
   <data name="PlatformConnections.Yemeksepeti.Subtitle.Connected" xml:space="preserve"><value>Заказы с Yemeksepeti поступают в Wasla.</value></data>
   <data name="PlatformConnections.Yemeksepeti.Subtitle.Problem" xml:space="preserve"><value>Настройка остановлена. Заказы с этой платформы пока не принимаются.</value></data>
-  <data name="PlatformConnections.Yemeksepeti.Subtitle.Paused" xml:space="preserve"><value>Приём заказов выключен; Wasla не принимает заказы с этой платформы.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Subtitle.Paused" xml:space="preserve"><value>Подключение остановлено; Wasla не принимает новые заказы с этой платформы.</value></data>
   <data name="PlatformConnections.Yemeksepeti.Subtitle.Legacy" xml:space="preserve"><value>Это подключение настроено прежним способом. Команда Wasla перенесёт его на новую настройку; от вас ничего не требуется.</value></data>
   <data name="PlatformConnections.Yemeksepeti.Sentence.Paused" xml:space="preserve"><value>Wasla не принимает заказы с этой платформы.</value></data>
   <data name="PlatformConnections.Yemeksepeti.Requested" xml:space="preserve"><value>Заявка получена. Wasla сопоставляет ваше заведение с Yemeksepeti.</value></data>
@@ -6743,4 +6650,38 @@
   <data name="Orders.ProviderStepUnconfirmed" xml:space="preserve"><value>Этот шаг отправлен на платформу, но его результат не удалось подтвердить. Wasla не отправит его повторно; проверьте заказ в панели платформы.</value></data>
   <data name="Orders.Details.PickupCode" xml:space="preserve"><value>Код выдачи</value></data>
   <data name="Orders.Details.PickupTime" xml:space="preserve"><value>Время выдачи</value></data>
+  <data name="Orders.Details.PickupSection" xml:space="preserve"><value>Выдача заказа</value></data>
+  <data name="Orders.Details.Step.AwaitingApproval" xml:space="preserve"><value>Ожидает подтверждения</value></data>
+  <data name="Orders.Details.Step.HandedToCourier" xml:space="preserve"><value>Передача курьеру</value></data>
+  <data name="Orders.Details.Step.HandedToCustomer" xml:space="preserve"><value>Выдача клиенту</value></data>
+  <data name="Orders.Details.Step.Now" xml:space="preserve"><value>Сейчас</value></data>
+  <data name="Orders.Details.Step.PlatformReports" xml:space="preserve"><value>Сообщает платформа</value></data>
+  <data name="Orders.Details.Step.PlatformReported" xml:space="preserve"><value>Сообщила платформа</value></data>
+  <data name="Orders.Details.Step.YouMark" xml:space="preserve"><value>Отмечаете вы</value></data>
+  <data name="Orders.Details.Step.WaitingForCustomer" xml:space="preserve"><value>Ждём клиента</value></data>
+  <data name="Orders.Details.Step.StateDone" xml:space="preserve"><value>Выполнено</value></data>
+  <data name="Orders.Details.Step.StateUpcoming" xml:space="preserve"><value>Ещё впереди</value></data>
+  <data name="Orders.Details.StepsTitle" xml:space="preserve"><value>Статус заказа</value></data>
+  <data name="Orders.Details.CustomerAndDelivery" xml:space="preserve"><value>Клиент и доставка</value></data>
+  <data name="Orders.Details.OpenReceiptHistory" xml:space="preserve"><value>Открыть историю чеков</value></data>
+  <data name="Orders.Details.OpenHistory" xml:space="preserve"><value>Открыть историю</value></data>
+  <data name="Orders.Details.ReceiptNone" xml:space="preserve"><value>Чек ещё не напечатан</value></data>
+  <data name="Orders.Details.HistoryTitle" xml:space="preserve"><value>История</value></data>
+  <data name="Orders.Details.HistorySubtitle" xml:space="preserve"><value>{0} · сначала новые</value></data>
+  <data name="Orders.Details.HistoryFilterLabel" xml:space="preserve"><value>Фильтр истории</value></data>
+  <data name="Orders.Details.HistoryFilter.All" xml:space="preserve"><value>Все</value></data>
+  <data name="Orders.Details.HistoryFilter.Order" xml:space="preserve"><value>Заказ</value></data>
+  <data name="Orders.Details.HistoryFilter.Receipt" xml:space="preserve"><value>Чек</value></data>
+  <data name="Orders.Details.HistoryCount" xml:space="preserve"><value>Записей: {0}</value></data>
+  <data name="Orders.Details.HistoryReceiptNote" xml:space="preserve"><value>Записи о чеках показывают то, что сообщил Print Bridge. Отправка на принтер не гарантирует, что бумага вышла.</value></data>
+  <data name="Orders.Details.ElapsedAgo" xml:space="preserve"><value>{0} назад</value></data>
+  <data name="Orders.Details.CancelledAtCaption" xml:space="preserve"><value>Отменён {0}</value></data>
+  <data name="Orders.Details.DeliveredAtCaption" xml:space="preserve"><value>Выдан {0}</value></data>
+  <data name="Orders.Details.CancelledBanner" xml:space="preserve"><value>Заказ отменён · {0}</value></data>
+  <data name="Orders.Details.CancelledBannerNoTime" xml:space="preserve"><value>Заказ отменён</value></data>
+  <data name="Orders.Details.NoAction.Cancelled" xml:space="preserve"><value>Действий нет · заказ отменён</value></data>
+  <data name="Orders.Details.NoAction.Delivered" xml:space="preserve"><value>Действий нет · заказ выдан</value></data>
+  <data name="Orders.Details.NoAction.PlatformCourier" xml:space="preserve"><value>Ресторану ничего делать не нужно · шаги курьера сообщает платформа</value></data>
+  <data name="Orders.Details.NoAction.PlatformPickup" xml:space="preserve"><value>Ресторану ничего делать не нужно · выдачу сообщает платформа</value></data>
+  <data name="Orders.Details.RefreshFailed" xml:space="preserve"><value>Не удалось обновить заказ. Перезагрузите страницу.</value></data>
 </root>

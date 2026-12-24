@@ -1,5 +1,4 @@
 ﻿@model Wasla.Web.Models.PlatformConnections.EditPlatformConnectionViewModel
-@using System.Text.Json
 @using Wasla.Application.PlatformConnections
 @using Microsoft.Extensions.Localization
 @inject IStringLocalizer<Wasla.Web.SharedResource> L
@@ -11,20 +10,12 @@
     ViewData["Title"] = L["PlatformConnections.EditTitle", platformName];
     var isTrendyol = Model.Platform == Wasla.Domain.Enums.FoodPlatform.TrendyolYemek;
     var look = Model.State is { } state ? PlatformConnectionListPresentation.Look(state) : null;
-
-    var pcMessages = new
-    {
-        toggled = L["PlatformConnections.Updated"].Value,
-        toggleFailed = L["PlatformConnections.ToggleFailed"].Value
-    };
-    var pcMessagesJson = JsonSerializer.Serialize(pcMessages);
 }
 
 @*
-    A connection's page (WAS-321, Figma "Bağlantıyı düzenle" 2814:3047 and its confirmation 2814:3315): order intake on or
-    off, the account details, and removal. The switch saves at once through the same endpoint the list used; it is also
-    this form's IsActive, so a save with the button keeps what the switch shows. Without script it saves with the form.
-    Stored credentials never reach the page, only whether one is stored.
+    A connection's page (WAS-321, Figma "Bağlantıyı düzenle" 2814:3047 and its confirmation 2814:3315): order intake, the
+    account details, and removal. Order intake has no switch (WAS-343): its row says that the platform's orders always
+    reach Wasla and leads to Store status. Stored credentials never reach the page, only whether one is stored.
 *@
 <div class="wasla-connections wasla-connection-edit wasla-settings-page">
     <a class="wasla-btn wasla-settings-link wasla-pc-back" href="/platform-connections">
@@ -43,7 +34,7 @@
         <p class="wasla-tenant-page-header__subtitle">@L["PlatformConnections.EditIntro"]</p>
     </div>
 
-    <form id="platformConnectionEditForm" method="post" action="/platform-connections/@Model.Id/edit" data-pc-antiforgery>
+    <form id="platformConnectionEditForm" method="post" action="/platform-connections/@Model.Id/edit">
         @Html.AntiForgeryToken()
         <input type="hidden" asp-for="Platform" />
 
@@ -55,24 +46,11 @@
 
         <section class="wasla-settings-group" aria-labelledby="pcIntakeGroupTitle">
             <div class="wasla-settings-group__header">
-                <h2 class="wasla-settings-group__title" id="pcIntakeGroupTitle">@L["PlatformConnections.OrderIntakeGroup"]</h2>
+                <h2 class="wasla-settings-group__title" id="pcIntakeGroupTitle">@L["Settings.OrderIntake.Title"]</h2>
             </div>
             <div class="wasla-settings-panel">
-                <div class="wasla-settings-row">
-                    <div class="wasla-settings-row__text">
-                        <h3 class="wasla-settings-row__title" id="pcIntakeTitle">@L["PlatformConnections.OrderIntakeTitle"]</h3>
-                        <p class="wasla-settings-row__description" id="pcIntakeDescription">@L["PlatformConnections.OrderIntakeDescription"]</p>
-                    </div>
-                    <div class="wasla-settings-row__control">
-                        <div class="form-check form-switch wasla-settings-switch">
-                            <input class="form-check-input pc-active-toggle" asp-for="IsActive" role="switch"
-                                   data-connection-id="@Model.Id"
-                                   aria-labelledby="pcIntakeTitle" aria-describedby="pcIntakeDescription" />
-                            <span class="wasla-settings-switch__state wasla-settings-switch__state--on" aria-hidden="true">@L["Settings.Active"]</span>
-                            <span class="wasla-settings-switch__state wasla-settings-switch__state--off" aria-hidden="true">@L["Settings.Passive"]</span>
-                        </div>
-                    </div>
-                </div>
+                @* Store status manages Trendyol GO stores (WAS-261); it is offered only there. *@
+                @await Html.PartialAsync("_OrderIntakeRow", new Wasla.Web.Models.Settings.OrderIntakeRowModel(ShowTitle: false, OfferStoreStatus: isTrendyol))
             </div>
         </section>
 
@@ -161,9 +139,6 @@
 
 @section Scripts {
     @await Html.PartialAsync("_ValidationScriptsPartial")
-    <script>
-        window.platformConnectionsMessages = @Html.Raw(pcMessagesJson);
-    </script>
     <script src="~/js/platform-connections/platform-connection-form.js" asp-append-version="true"></script>
     <script src="~/js/platform-connections/platform-connections.js" asp-append-version="true"></script>
 }

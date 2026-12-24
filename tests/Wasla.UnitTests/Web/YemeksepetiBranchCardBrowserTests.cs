@@ -39,11 +39,6 @@ public sealed class YemeksepetiBranchCardBrowserTests : IAsyncLifetime
 
     public async ValueTask InitializeAsync() =>
         _host = await TenantVisualWebHost.StartAsync(
-            configuration: new Dictionary<string, string?>
-            {
-                ["Wasla:PlatformManagement:Enabled"] = "true",
-                ["Wasla:PlatformManagement:TenantIds:0"] = TenantVisualWebHost.TenantId.ToString()
-            },
             configureServices: services =>
             {
                 services.RemoveAll<IPlatformStoreClient>();

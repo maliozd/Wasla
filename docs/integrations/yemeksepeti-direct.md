@@ -22,9 +22,10 @@ Everything below is checked against those documents and against tests with synth
 
 1. **Order.** The middleware sends `POST {base}/order/{remoteId}`. Wasla checks the request, stores the order and answers `200` with `{"remoteResponse":{"remoteOrderId":"<Wasla order id>"}}`.
 2. **Decision.** The restaurant accepts or rejects in Wasla, by hand or through Auto Approve. Wasla sends `order_accepted` or `order_rejected` to the order's `callbackUrls.orderAcceptedUrl` or `orderRejectedUrl`.
+   Auto Approve runs only after Wasla has answered the order (WAS-339). The order is stored with its approval owed, and Wasla accepts it right after the answer has been sent. If Wasla.Api stops in between, the Worker's recovery accepts it (WAS-178). An accept made while the middleware still waits for the answer could fail, and an approval whose result is unknown is never sent again.
 3. **Status updates.** The middleware sends `PUT {base}/remoteId/{remoteId}/remoteOrder/{remoteOrderId}/posOrderStatus` for later changes, cancellations included.
 
-In the Direct flow there is no Delivery Hero tablet. An order that is not accepted or rejected in time is cancelled by Delivery Hero. Delivery Hero also cancels an order after its retries when Wasla does not answer. Planned downtime needs a 24-hour notice to Delivery Hero (integration guide).
+In the Direct flow there is no Delivery Hero tablet. An order that is not accepted within 10 minutes is cancelled by Delivery Hero with the reason `NO_RESPONSE`; whether such cancellations close the restaurant, and for how long, differs per restaurant (Yemeksepeti, 2026-12-24, [yemeksepeti-store-menu.md](yemeksepeti-store-menu.md#answers-from-yemeksepeti-2026-12-24)). Delivery Hero also cancels an order after its retries when Wasla does not answer. Planned downtime needs a 24-hour notice to Delivery Hero (integration guide).
 
 ## Endpoints (Wasla.Api)
 
@@ -40,11 +41,10 @@ In the Direct flow there is no Delivery Hero tablet. An order that is not accept
 | Receiver off (`YemeksepetiDirect:Enabled=false`) | `404` |
 | No valid middleware JWT | `401` |
 | Body that is not JSON, not an order, or larger than `MaxBodyBytes` | `400` with `{"reason":"TECHNICAL_PROBLEM","message":"json-not-readable" / "order-validation-error…" / "payload-limit-exceeded"}` |
-| Remote ID without a matching active connection | `400` with reason `TECHNICAL_PROBLEM`, message `unknown-remote-id`. A Remote ID that no setup holds is also listed for operators ([below](#orders-for-an-unknown-remote-id)) |
-| The restaurant's Order Sync is off | `400` with reason `CLOSED`, message `order-intake-off` |
+| Order for a Remote ID without a matching active connection | `400` with reason `TECHNICAL_PROBLEM`, message `unknown-remote-id`. A Remote ID that no setup holds is also listed for operators ([below](#orders-for-an-unknown-remote-id)). No tenant setting refuses an order (WAS-343) |
 | Order stored (new or repeated) | `200` with the `remoteOrderId` |
 | Storing failed (database) | `500`; the middleware retries up to 10 times |
-| Status update for an order Wasla does not have under that Remote ID | `404` |
+| Status update for an order Wasla does not have under that Remote ID | `404`. An inactive connection is no reason: its stored orders still get their status (WAS-343) |
 | Status update without a `status` | `400` |
 | Status update applied or acknowledged | `200` |
 | Any other method or path under the prefix that reaches the Api | `401`, from the Api's default authorization policy. No redirect and no `200`. The public base URL itself is answered by Nginx (above) |
@@ -123,7 +123,7 @@ Never the customer, the address, the items or the body. The middleware retries, 
 - `ORDER_PICKED_UP` means the order left the restaurant. On a customer pickup it applies a Delivered observation (`DELIVERED`, with `DeliveredAt`): the customer has the order (WAS-320). On any other order, an unknown mode included, it applies an on-the-way observation (`DISPATCHED`), as before.
 - Neither moves an order back from a later or final status.
 - Other statuses (modification results, rider warnings) are acknowledged and change nothing.
-- Cancellations are applied even while Order Sync is off: the order already exists.
+- They are applied even when the tenant's Yemeksepeti connection is inactive (an internal state; no restaurant switch sets it, WAS-343): the order already exists, so a cancellation or a pickup is never answered `404` and lost. A new order on an inactive connection is refused.
 
 ## Connecting a restaurant (WAS-328)
 
@@ -160,7 +160,7 @@ Setup states (`YemeksepetiLinkStatus`) and who moves them (`YemeksepetiLinkRules
   - The badge says "Onay bekliyor", "Sipariş bekleniyor", "Hazır" or "Hata".
   - Under the steps: the link the restaurant gave and the request time, or once connected, the time of the last order.
   - A problem names its reason and what to do. When the restaurant fixes it ("Yemeksepeti bu bağlantıyla bir restoran bulamadı"), "Bağlantıyı düzelt" opens the form again with the same Remote ID. While the setup can still be corrected, a "Değiştir" link does the same.
-  - Order intake on or off, and removal, as on every connection's page. The removal dialog names the link, never the Remote ID.
+  - Order intake, and removal, as on every connection's page. Order intake has no switch (WAS-343): its row says that the orders always reach Wasla and that a restaurant that does not want orders closes its store on the platform. It offers no Store status link, because Wasla cannot close a Yemeksepeti store yet (WAS-333, WAS-334). The removal dialog names the link, never the Remote ID.
 - The Remote ID and the plugin credentials never reach the page.
 - On the Platform connections list the Yemeksepeti row words its setup and leads to this page. The generic create form no longer offers Yemeksepeti; `create?platform=Yemeksepeti` and a Yemeksepeti connection's edit page redirect here.
 - The Help topic describes this flow.

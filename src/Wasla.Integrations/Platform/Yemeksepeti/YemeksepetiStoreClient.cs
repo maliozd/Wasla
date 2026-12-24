@@ -31,7 +31,10 @@ namespace Wasla.Integrations.Platform.Yemeksepeti;
 /// limiter, so they never share a budget with another provider. A response body is read only for a successful read, and
 /// is never logged.
 /// </summary>
-/// <remarks>A singleton that keeps no provider data. Real mode only: Mock mode never creates it.</remarks>
+/// <remarks>
+/// A singleton that keeps no provider data. Not registered yet: Real mode adds it only once Delivery Hero allows
+/// availability calls and the owner approves (WAS-333). Mock mode never creates it.
+/// </remarks>
 internal sealed class YemeksepetiStoreClient : IPlatformStoreClient
 {
     internal const string ReadOperation = "ReadAvailability";

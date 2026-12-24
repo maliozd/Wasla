@@ -41,7 +41,6 @@ public static class TenantOperationalModes
             .Where(settings => settings.Id == SettingsId)
             .Select(settings => new TenantAutomationStatus(
                 settings.OperationalMode,
-                settings.OrderSyncEnabled,
                 settings.AutoApproveNewOrders,
                 settings.AutoPrintReceiptOnAutoApprove))
             .FirstOrDefaultAsync(ct)

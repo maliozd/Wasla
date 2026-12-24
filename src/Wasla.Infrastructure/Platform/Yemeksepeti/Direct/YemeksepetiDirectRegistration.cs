@@ -24,6 +24,7 @@ public static class YemeksepetiDirectRegistration
         services.TryAddScoped<OrderSyncService>();
         services.TryAddScoped<YemeksepetiRestaurantLinkStore>();
         services.TryAddScoped<YemeksepetiDirectReceiver>();
+        services.TryAddSingleton<YemeksepetiDispatchAutomation>();
         return services;
     }
 

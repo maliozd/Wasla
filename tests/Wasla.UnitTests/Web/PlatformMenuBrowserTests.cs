@@ -86,11 +86,6 @@ public sealed class PlatformMenuBrowserTests
         var label = $"{culture} {theme} {width}px";
         var menu = Menu();
         await using var host = await TenantVisualWebHost.StartAsync(
-            configuration: new Dictionary<string, string?>
-            {
-                ["Wasla:PlatformManagement:Enabled"] = "true",
-                ["Wasla:PlatformManagement:TenantIds:0"] = TenantVisualWebHost.TenantId.ToString()
-            },
             configureServices: services =>
             {
                 // Trendyol GO's branch client only: these tests follow the Trendyol GO card and menu, and the Mock
@@ -468,11 +463,6 @@ public sealed class PlatformMenuBrowserTests
         var menu = Menu();
         menu.OnWrite = (_, _, _) => Task.FromResult(PlatformCommandTestKit.TimedOut);
         await using var host = await TenantVisualWebHost.StartAsync(
-            configuration: new Dictionary<string, string?>
-            {
-                ["Wasla:PlatformManagement:Enabled"] = "true",
-                ["Wasla:PlatformManagement:TenantIds:0"] = TenantVisualWebHost.TenantId.ToString()
-            },
             configureServices: services =>
             {
                 // Trendyol GO's branch client only: these tests follow the Trendyol GO card and menu, and the Mock
@@ -633,11 +623,6 @@ public sealed class PlatformMenuBrowserTests
         var menu = Menu();
         menu.OnWrite = (_, _, _) => Task.FromResult(PlatformCommandTestKit.TimedOut);
         await using var host = await TenantVisualWebHost.StartAsync(
-            configuration: new Dictionary<string, string?>
-            {
-                ["Wasla:PlatformManagement:Enabled"] = "true",
-                ["Wasla:PlatformManagement:TenantIds:0"] = TenantVisualWebHost.TenantId.ToString()
-            },
             configureServices: services =>
             {
                 // Trendyol GO's branch client only: these tests follow the Trendyol GO card and menu, and the Mock
@@ -2245,11 +2230,6 @@ public sealed class PlatformMenuBrowserTests
     /// <param name="other">A second platform's menu client, for a tenant with several menus.</param>
     private static Task<TenantVisualWebHost> StartHostAsync(ScriptedMenuClient menu, CancellationToken ct, ScriptedMenuClient? other = null) =>
         TenantVisualWebHost.StartAsync(
-            configuration: new Dictionary<string, string?>
-            {
-                ["Wasla:PlatformManagement:Enabled"] = "true",
-                ["Wasla:PlatformManagement:TenantIds:0"] = TenantVisualWebHost.TenantId.ToString()
-            },
             configureServices: services =>
             {
                 // Trendyol GO's branch client only: these tests follow the Trendyol GO card and menu, and the Mock

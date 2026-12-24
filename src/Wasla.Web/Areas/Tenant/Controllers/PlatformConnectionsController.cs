@@ -100,7 +100,6 @@ public sealed class PlatformConnectionsController : BaseController
             Platform = c.Platform,
             StoreId = c.StoreId,
             SupplierId = c.SupplierId,
-            IsActive = c.IsActive,
             ApiKey = string.Empty,
             ApiSecret = string.Empty,
             HasStoredApiKey = c.HasApiKey,
@@ -124,7 +123,6 @@ public sealed class PlatformConnectionsController : BaseController
         var cmd = new UpdatePlatformConnectionCommand(
             Platform: model.Platform,
             StoreId: model.StoreId,
-            IsActive: model.IsActive,
             SyncIntervalSeconds: null,
             SupplierId: model.SupplierId,
             ApiKey: string.IsNullOrWhiteSpace(model.ApiKey) ? null : model.ApiKey,
@@ -151,19 +149,6 @@ public sealed class PlatformConnectionsController : BaseController
 
         TempData["Success"] = _localizer["PlatformConnections.Updated"].Value;
         return RedirectToAction("Index");
-    }
-
-    [ValidateAntiForgeryToken]
-    [HttpPost("{id:guid}/toggle-active")]
-    public async Task<IActionResult> ToggleActive(Guid id, [FromForm] bool isActive, CancellationToken ct)
-    {
-        var tenant = _currentTenant.CurrentTenant;
-        if (tenant is null) return NotFound();
-
-        var ok = await _connections.SetActiveAsync(tenant.Id, id, isActive, ct);
-        if (!ok) return NotFound(new { succeeded = false });
-
-        return Ok(new { succeeded = true });
     }
 
     /// <summary>
@@ -199,7 +184,6 @@ public sealed class PlatformConnectionsController : BaseController
             model.StoreId,
             model.ApiKey,
             model.ApiSecret,
-            model.IsActive,
             model.SupplierId);
 
         var validation = await _createValidator.ValidateAsync(cmd, ct);
@@ -250,20 +234,6 @@ public sealed class PlatformConnectionsController : BaseController
             TempData["Error"] = _localizer["PlatformConnections.AlreadyRemoved"].Value;
 
         return RedirectToAction("Index");
-    }
-
-    [ValidateAntiForgeryToken]
-    [HttpPost("{id:guid}/activate")]
-    public async Task<IActionResult> Activate(Guid id, CancellationToken ct)
-    {
-        return await SetActive(id, true, ct);
-    }
-
-    [ValidateAntiForgeryToken]
-    [HttpPost("{id:guid}/deactivate")]
-    public async Task<IActionResult> Deactivate(Guid id, CancellationToken ct)
-    {
-        return await SetActive(id, false, ct);
     }
 
     /// <summary>
@@ -339,20 +309,6 @@ public sealed class PlatformConnectionsController : BaseController
     {
         var connection = (await _connections.GetListAsync(tenantId, ct)).FirstOrDefault(x => x.Id == id);
         return connection is null ? null : PlatformConnectionListRules.Describe(connection, DateTime.UtcNow).State;
-    }
-
-    private async Task<IActionResult> SetActive(Guid id, bool isActive, CancellationToken ct)
-    {
-        var tenant = _currentTenant.CurrentTenant;
-        if (tenant is null) return NotFound();
-
-        var ok = await _connections.SetActiveAsync(tenant.Id, id, isActive, ct);
-        if (!ok) return NotFound();
-
-        TempData["Success"] = isActive
-            ? _localizer["PlatformConnections.Activated"].Value
-            : _localizer["PlatformConnections.Deactivated"].Value;
-        return RedirectToAction("Index");
     }
 }
 

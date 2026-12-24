@@ -17,8 +17,14 @@ public interface ITenantProductReader
     /// <summary>
     /// Whether Wasla Orders may work for the tenant now: it exists, is active and is assigned to Orders, the same rule
     /// as the Worker's tenant list (<c>OrdersTenantQueries.ActiveOrdersTenants</c>). For a check that cannot rely on
-    /// tenant resolution having refused an inactive tenant, such as the rollout gate of platform branch and menu
+    /// tenant resolution having refused an inactive tenant, such as the tenant check of platform branch and menu
     /// management (WAS-268), which Web asks inside the resolution cache window and the Worker asks without resolution.
     /// </summary>
     Task<bool> IsActiveOrdersTenantAsync(Guid tenantId, CancellationToken ct);
+
+    /// <summary>
+    /// The ids of every tenant Wasla Orders may work for now, by the same rule as <see cref="IsActiveOrdersTenantAsync"/>:
+    /// the platform command worker's tenant list. Read again on every call.
+    /// </summary>
+    Task<IReadOnlyList<Guid>> ListActiveOrdersTenantIdsAsync(CancellationToken ct);
 }

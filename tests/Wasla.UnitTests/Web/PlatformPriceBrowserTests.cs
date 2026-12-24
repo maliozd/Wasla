@@ -246,11 +246,6 @@ public sealed class PlatformPriceBrowserTests
     /// <param name="store">A counting branch client in place of the Mock one; null keeps the Mock.</param>
     private static Task<TenantVisualWebHost> StartHostAsync(QueuedPriceShop shop, CancellationToken ct, ScriptedStoreClient? store = null) =>
         TenantVisualWebHost.StartAsync(
-            configuration: new Dictionary<string, string?>
-            {
-                ["Wasla:PlatformManagement:Enabled"] = "true",
-                ["Wasla:PlatformManagement:TenantIds:0"] = TenantVisualWebHost.TenantId.ToString()
-            },
             configureServices: services =>
             {
                 services.RemoveAll<IPlatformMenuClient>();

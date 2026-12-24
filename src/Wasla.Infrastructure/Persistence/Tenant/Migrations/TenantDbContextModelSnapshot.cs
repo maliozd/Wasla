@@ -1047,11 +1047,6 @@ namespace Wasla.Infrastructure.Persistence.Tenant.Migrations
                     b.Property<int>("OperationalMode")
                         .HasColumnType("int");
 
-                    b.Property<bool>("OrderSyncEnabled")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("bit")
-                        .HasDefaultValue(true);
-
                     b.Property<int>("ReceiptPrintCopyCount")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("int")

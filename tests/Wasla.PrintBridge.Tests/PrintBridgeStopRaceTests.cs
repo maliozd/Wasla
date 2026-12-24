@@ -608,7 +608,8 @@ public sealed class PrintBridgeStopRaceTests : IDisposable
         Pending,
         Printing,
         Printed,
-        Failed
+        Failed,
+        Cancelled
     }
 
     /// <summary>
@@ -616,15 +617,54 @@ public sealed class PrintBridgeStopRaceTests : IDisposable
     /// is a conditional transition (Pending → Printing → Printed or Failed) answered "skipped" when the job is not in the
     /// expected state. There is no lease: a job left in Printing is never offered again. As on a real connection, a
     /// request whose cancellation was requested before it was sent, or while it was held, is not processed.
+    /// <para>
+    /// WAS-342: the claim stores the caller's installation; a repeated claim by that installation is answered "claimed"
+    /// and changes nothing, and <c>mark-claim-lost</c> fails a job only while that installation holds it. With
+    /// <see cref="CancelOrdersOnClaim"/>, as for an order cancelled after the claim (WAS-341), the repeat is answered
+    /// "skipped" and <c>mark-claim-lost</c> cancels the job instead.
+    /// </para>
     /// </summary>
     internal sealed class FakePrintServer : HttpMessageHandler
     {
         private readonly object _sync = new();
         private readonly Dictionary<Guid, (JobState State, int Copies)> _jobs = [];
+        private readonly Dictionary<Guid, string?> _lockedBy = [];
+        private readonly HashSet<Guid> _cancelledOrders = [];
         private readonly ConcurrentQueue<(Guid JobId, string Report)> _attempted = new();
         private readonly ConcurrentQueue<(Guid JobId, string Report)> _received = new();
         private TaskCompletionSource<IReadOnlyDictionary<Guid, JobState>>? _nextPoll;
         private int _failPrintedReports;
+        private int _dropClaimAnswers;
+        private int _loseClaimsBeforeTheServer;
+
+        /// <summary>WAS-342: how many claims the server processes and then loses the answer to (the client sees a network error).</summary>
+        public int DropClaimAnswers
+        {
+            get => Volatile.Read(ref _dropClaimAnswers);
+            init => _dropClaimAnswers = value;
+        }
+
+        /// <summary>WAS-342: how many claims fail with a network error before they reach the server.</summary>
+        public int LoseClaimsBeforeTheServer
+        {
+            get => Volatile.Read(ref _loseClaimsBeforeTheServer);
+            init => _loseClaimsBeforeTheServer = value;
+        }
+
+        /// <summary>WAS-342: answers every claim with this status, unprocessed (a refusal).</summary>
+        public HttpStatusCode? RefuseClaimsWith { get; init; }
+
+        /// <summary>WAS-342: a server without <c>mark-claim-lost</c>, which answers it 404.</summary>
+        public bool WithoutClaimLostReport { get; init; }
+
+        /// <summary>WAS-342: a server that answers a repeated claim by the holding installation "skipped", as before WAS-342.</summary>
+        public bool WithoutRepeatedClaim { get; init; }
+
+        /// <summary>
+        /// WAS-342 with WAS-341: each job's order is cancelled right after the server claims the job. A repeated claim is then
+        /// answered "skipped", and <c>mark-claim-lost</c> moves the job to Cancelled.
+        /// </summary>
+        public bool CancelOrdersOnClaim { get; init; }
 
         /// <summary>Holds the pending poll before it is answered.</summary>
         public Gate? HoldPendingPoll { get; init; }
@@ -653,12 +693,19 @@ public sealed class PrintBridgeStopRaceTests : IDisposable
             return jobId;
         }
 
-        /// <summary>A job this device claimed before it was interrupted: the server has it in Printing.</summary>
-        public Guid AddClaimedJob()
+        /// <summary>
+        /// A job claimed before the engine was interrupted: the server has it in Printing, held by
+        /// <paramref name="installationId"/> (this device's, or another device's).
+        /// </summary>
+        public Guid AddClaimedJob(string? installationId = null)
         {
             var jobId = Guid.NewGuid();
             lock (_sync)
+            {
                 _jobs[jobId] = (JobState.Printing, 1);
+                _lockedBy[jobId] = installationId;
+            }
+
             return jobId;
         }
 
@@ -724,8 +771,26 @@ public sealed class PrintBridgeStopRaceTests : IDisposable
                 }
 
                 case "mark-printing":
+                {
                     await HoldAsync(HoldClaim, cancellationToken);
-                    return Transition(jobId, action, JobState.Pending, JobState.Printing);
+                    if (RefuseClaimsWith is { } refusal)
+                        return Json(refusal, new { error = "refused" });
+
+                    if (Interlocked.Decrement(ref _loseClaimsBeforeTheServer) >= 0)
+                        throw new HttpRequestException("The test network dropped the claim before the server.");
+
+                    var answer = Claim(jobId, InstallationOf(request));
+                    if (Interlocked.Decrement(ref _dropClaimAnswers) >= 0)
+                        throw new HttpRequestException("The test network lost the claim's answer.");
+
+                    return answer;
+                }
+
+                case "mark-claim-lost":
+                    if (WithoutClaimLostReport)
+                        return new HttpResponseMessage(HttpStatusCode.NotFound);
+
+                    return ClaimLost(jobId, InstallationOf(request));
 
                 case "mark-printed":
                 {
@@ -743,6 +808,58 @@ public sealed class PrintBridgeStopRaceTests : IDisposable
 
                 default:
                     return new HttpResponseMessage(HttpStatusCode.NotFound);
+            }
+        }
+
+        private static string? InstallationOf(HttpRequestMessage request) =>
+            request.Headers.TryGetValues("X-PrintBridge-Installation-Id", out var values) ? values.FirstOrDefault() : null;
+
+        /// <summary>Pending → Printing for <paramref name="installation"/>; a repeat by the installation that holds it is "claimed" and changes nothing.</summary>
+        private HttpResponseMessage Claim(Guid jobId, string? installation)
+        {
+            lock (_sync)
+            {
+                if (!WithoutRepeatedClaim
+                    && _jobs.TryGetValue(jobId, out var job)
+                    && job.State == JobState.Printing
+                    && installation is not null
+                    && _lockedBy.GetValueOrDefault(jobId) == installation
+                    && !_cancelledOrders.Contains(jobId))
+                {
+                    _received.Enqueue((jobId, "mark-printing"));
+                    return Json(HttpStatusCode.OK, new { success = true, skipped = false, result = "claimed" });
+                }
+
+                var wasPending = _jobs.TryGetValue(jobId, out var before) && before.State == JobState.Pending;
+                var answer = Transition(jobId, "mark-printing", JobState.Pending, JobState.Printing);
+                if (wasPending)
+                {
+                    _lockedBy[jobId] = installation;
+                    if (CancelOrdersOnClaim)
+                        _cancelledOrders.Add(jobId);
+                }
+
+                return answer;
+            }
+        }
+
+        /// <summary>
+        /// Printing → Failed (Cancelled when its order was cancelled) only while <paramref name="installation"/> holds the job;
+        /// otherwise skipped.
+        /// </summary>
+        private HttpResponseMessage ClaimLost(Guid jobId, string? installation)
+        {
+            lock (_sync)
+            {
+                _received.Enqueue((jobId, "mark-claim-lost"));
+                if (!_jobs.TryGetValue(jobId, out var job))
+                    return Json(HttpStatusCode.OK, new { success = false, skipped = false, result = "not_found" });
+
+                if (installation is null || job.State != JobState.Printing || _lockedBy.GetValueOrDefault(jobId) != installation)
+                    return Json(HttpStatusCode.OK, new { success = false, skipped = true, result = "skipped" });
+
+                _jobs[jobId] = (_cancelledOrders.Contains(jobId) ? JobState.Cancelled : JobState.Failed, job.Copies);
+                return Json(HttpStatusCode.OK, new { success = true, skipped = false, result = "claimed" });
             }
         }
 

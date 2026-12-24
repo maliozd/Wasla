@@ -5,12 +5,11 @@ namespace Wasla.Domain.Entities.TenantDb;
 
 /// <summary>
 /// Per-tenant operational settings stored in the tenant database (singleton row).
-/// When the row does not exist, services return safe defaults (sync enabled; auto-approve off).
+/// When the row does not exist, services return safe defaults (auto-approve off). There is no order intake setting:
+/// a connected platform always delivers its orders (WAS-343).
 /// </summary>
 public sealed class TenantOperationalSettings : BaseEntity
 {
-    public bool OrderSyncEnabled { get; set; } = true;
-
     public bool AutoApproveNewOrders { get; set; }
 
     public bool AutoPrintReceiptOnAutoApprove { get; set; }

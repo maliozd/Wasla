@@ -29,7 +29,7 @@ public sealed class LiveDataDemoLookupTests
         var demos = new CountingDemos();
         var controller = CreateController(demos, isOwner: false);
 
-        var result = await controller.LiveData(NoTraining(), new FakeTenantModes(), new FakePlatformConnections(), CancellationToken.None);
+        var result = await controller.LiveData(NoTraining(), new FakeTenantModes(), new FakePlatformConnections(), new FakeLiveScreenPrintStatus(), CancellationToken.None);
 
         Assert.IsType<OkObjectResult>(result);
         Assert.Equal(0, demos.LookupCount);
@@ -42,7 +42,7 @@ public sealed class LiveDataDemoLookupTests
         var userId = Guid.NewGuid();
         var controller = CreateController(demos, isOwner: true, userId);
 
-        var result = await controller.LiveData(NoTraining(), new FakeTenantModes(), new FakePlatformConnections(), CancellationToken.None);
+        var result = await controller.LiveData(NoTraining(), new FakeTenantModes(), new FakePlatformConnections(), new FakeLiveScreenPrintStatus(), CancellationToken.None);
 
         Assert.IsType<OkObjectResult>(result);
         Assert.Equal(1, demos.LookupCount);
@@ -60,7 +60,6 @@ public sealed class LiveDataDemoLookupTests
             new FixedTenant(),
             new EmptySnapshot(),
             actions: null!,
-            orderSyncSettings: null!,
             orderSettings: null!,
             receiptCreation: null!,
             manualPrint: null!,

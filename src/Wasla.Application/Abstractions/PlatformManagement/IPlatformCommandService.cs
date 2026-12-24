@@ -9,7 +9,7 @@ namespace Wasla.Application.Abstractions.PlatformManagement;
 /// </summary>
 /// <remarks>
 /// <para>
-/// Every request is checked before any provider call: the rollout gate and the tenant's Orders assignment
+/// Every request is checked before any provider call: the tenant's Orders assignment
 /// (<see cref="IPlatformManagementGate"/>), the connection (this tenant's, active) and the platform's capability. The
 /// caller has already applied the <c>CanManagePlatformStoreAndMenu</c> policy and antiforgery.
 /// </para>
@@ -92,7 +92,7 @@ public static class PlatformCommandRequestLimits
 public enum PlatformCommandAnswer
 {
     /// <summary>
-    /// The tenant is outside the rollout gate or not an active Wasla Orders tenant. The default value, so an unset
+    /// The tenant is not an active Wasla Orders tenant. The default value, so an unset
     /// answer refuses. Web answers it as not found.
     /// </summary>
     NotAvailable = 0,

@@ -14,9 +14,11 @@ namespace Wasla.Infrastructure.Platform.Yemeksepeti.Direct;
 /// The Yemeksepeti Direct-flow plugin (WAS-306): what Wasla does with the Delivery Hero POS middleware's Dispatch Order
 /// and Update Order Status requests. The Remote ID in the path chooses the tenant from its Yemeksepeti setup in CentralDb
 /// (WAS-328, <see cref="YemeksepetiRestaurantLinkStore"/>), read on every request, so a new restaurant needs no settings
-/// edit and no restart. The tenant must be a Wasla Orders tenant and its active Yemeksepeti connection must carry the same
-/// Remote ID as its store id. A dispatched order is stored before the answer, through the shared order ingestion, so a
-/// repeated dispatch of the same order never creates a second one and always gets the same <c>remoteOrderId</c>: the
+/// edit and no restart. The tenant must be a Wasla Orders tenant and its Yemeksepeti connection must carry the same
+/// Remote ID as its store id. No tenant setting stops order intake (WAS-343). A new order needs the connection to be
+/// active; a status update of an order Wasla already has is applied on an inactive connection too. A dispatched order
+/// is stored before the answer, through the shared order ingestion, so a repeated dispatch of the same order never
+/// creates a second one and always gets the same <c>remoteOrderId</c>: the
 /// Wasla order id. The first stored order completes the restaurant's setup. An order for a Remote ID that no setup holds
 /// is refused and listed for operators by its identifiers only. Request bodies, tokens and customer data are never
 /// logged.
@@ -43,21 +45,12 @@ public sealed class YemeksepetiDirectReceiver(
 
     public async Task<YemeksepetiDispatchResult> DispatchAsync(string remoteId, byte[] body, CancellationToken ct)
     {
-        var (vendor, unknown) = await ResolveVendorAsync(remoteId, ct);
+        var (vendor, unknown) = await ResolveVendorAsync(remoteId, requireActive: true, ct);
         if (vendor is null)
         {
             if (unknown)
                 await RecordUnroutedAsync(remoteId, body, ct);
             return YemeksepetiDispatchResult.Refused("TECHNICAL_PROBLEM", "unknown-remote-id");
-        }
-
-        if (!await sync.IsOrderSyncEnabledAsync(vendor.TenantId, ct))
-        {
-            logger.LogWarning(
-                "Yemeksepeti order refused: the restaurant's order sync is off. TenantId={TenantId} ConnectionId={ConnectionId}",
-                vendor.TenantId,
-                vendor.ConnectionId);
-            return YemeksepetiDispatchResult.Refused("CLOSED", "order-intake-off");
         }
 
         string json;
@@ -104,18 +97,20 @@ public sealed class YemeksepetiDirectReceiver(
             orderId,
             external.ExternalOrderId,
             result.Inserted);
-        return YemeksepetiDispatchResult.Acknowledged(orderId.ToString("D"));
+        // The automatic approval runs after this answer (WAS-339, YemeksepetiDispatchAutomation).
+        return YemeksepetiDispatchResult.Acknowledged(orderId.ToString("D")) with { Order = new YemeksepetiDispatchedOrder(vendor.TenantId, orderId) };
     }
 
     /// <summary>
     /// The middleware's notice about an order Wasla acknowledged. <c>ORDER_CANCELLED</c> cancels it (unless it is already
     /// final). <c>ORDER_PICKED_UP</c> means the order left the restaurant: a customer pickup is then complete (Delivered,
     /// WAS-320), any other order is on the way. Neither moves an order back from a later or final status. Other statuses
-    /// are acknowledged and change nothing.
+    /// are acknowledged and change nothing. An inactive connection still gets them (WAS-343): its open orders follow
+    /// the platform.
     /// </summary>
     public async Task<YemeksepetiStatusResult> UpdateStatusAsync(string remoteId, string remoteOrderId, byte[] body, CancellationToken ct)
     {
-        var (vendor, _) = await ResolveVendorAsync(remoteId, ct);
+        var (vendor, _) = await ResolveVendorAsync(remoteId, requireActive: false, ct);
         if (vendor is null || !Guid.TryParse(remoteOrderId, out var orderId))
             return YemeksepetiStatusResult.NotFound;
 
@@ -175,10 +170,11 @@ public sealed class YemeksepetiDirectReceiver(
 
     /// <summary>
     /// The tenant and connection that serve <paramref name="remoteId"/>, or null. Every miss looks the same to the caller:
-    /// a Remote ID that no setup holds (<c>Unknown</c>), a tenant that is not a Wasla Orders tenant, or a tenant whose
-    /// active Yemeksepeti connection has another store id. The setup is read from CentralDb on every request.
+    /// a Remote ID that no setup holds (<c>Unknown</c>), a tenant that is not a Wasla Orders tenant, a tenant whose
+    /// Yemeksepeti connection has another store id, or, when <paramref name="requireActive"/> (a new order), an inactive
+    /// connection. The setup is read from CentralDb on every request.
     /// </summary>
-    private async Task<(Vendor? Vendor, bool Unknown)> ResolveVendorAsync(string remoteId, CancellationToken ct)
+    private async Task<(Vendor? Vendor, bool Unknown)> ResolveVendorAsync(string remoteId, bool requireActive, CancellationToken ct)
     {
         var route = await links.FindRouteAsync(remoteId, ct);
         if (route is null)
@@ -200,11 +196,20 @@ public sealed class YemeksepetiDirectReceiver(
                 .SingleOrDefaultAsync(c => c.Platform == FoodPlatform.Yemeksepeti, ct);
         }
 
-        if (connection is not { IsActive: true } || !string.Equals(connection.StoreId?.Trim(), route.RemoteId, StringComparison.Ordinal))
+        if (connection is null || !string.Equals(connection.StoreId?.Trim(), route.RemoteId, StringComparison.Ordinal))
         {
             logger.LogWarning(
-                "Yemeksepeti request refused: the tenant has no active Yemeksepeti connection for this Remote ID. TenantId={TenantId}",
+                "Yemeksepeti request refused: the tenant has no Yemeksepeti connection for this Remote ID. TenantId={TenantId}",
                 route.TenantId);
+            return (null, false);
+        }
+
+        if (requireActive && !connection.IsActive)
+        {
+            logger.LogWarning(
+                "Yemeksepeti order refused: the tenant's Yemeksepeti connection is inactive. TenantId={TenantId} ConnectionId={ConnectionId}",
+                route.TenantId,
+                connection.Id);
             return (null, false);
         }
 
@@ -259,11 +264,17 @@ public sealed record YemeksepetiDispatchResult(string? RemoteOrderId, string? Re
 {
     public bool IsAcknowledged => RemoteOrderId is not null;
 
+    /// <summary>The stored order of an acknowledged dispatch, whose automation runs after the answer (WAS-339).</summary>
+    public YemeksepetiDispatchedOrder? Order { get; init; }
+
     public static YemeksepetiDispatchResult Acknowledged(string remoteOrderId) => new(remoteOrderId, null, null);
 
     /// <summary>Refused with a documented reason code and a short technical message (never order or customer data).</summary>
     public static YemeksepetiDispatchResult Refused(string reason, string message) => new(null, reason, message);
 }
+
+/// <summary>The tenant and Wasla order a dispatch was stored as.</summary>
+public sealed record YemeksepetiDispatchedOrder(Guid TenantId, Guid OrderId);
 
 public enum YemeksepetiStatusResult
 {

@@ -28,7 +28,6 @@ public sealed class OrdersController : BaseController
     private readonly ICurrentTenantService _currentTenant;
     private readonly IOrderReadService _orders;
     private readonly IOrderActionService _actions;
-    private readonly IOrderSyncSettingsService _orderSyncSettings;
     private readonly ITenantOrderSettingsService _orderSettings;
     private readonly IOrderReceiptCreationService _receiptCreation;
     private readonly IManualOrderPrintService _manualPrint;
@@ -43,7 +42,6 @@ public sealed class OrdersController : BaseController
         ICurrentTenantService currentTenant,
         IOrderReadService orders,
         IOrderActionService actions,
-        IOrderSyncSettingsService orderSyncSettings,
         ITenantOrderSettingsService orderSettings,
         IOrderReceiptCreationService receiptCreation,
         IManualOrderPrintService manualPrint,
@@ -57,7 +55,6 @@ public sealed class OrdersController : BaseController
         _currentTenant = currentTenant;
         _orders = orders;
         _actions = actions;
-        _orderSyncSettings = orderSyncSettings;
         _orderSettings = orderSettings;
         _receiptCreation = receiptCreation;
         _manualPrint = manualPrint;
@@ -134,29 +131,6 @@ public sealed class OrdersController : BaseController
             .ToList();
 
         return Redirect(query.Count == 0 ? "/orders" : "/orders?" + string.Join("&", query));
-    }
-
-    [HttpGet("sync-settings")]
-    [Authorize(Policy = TenantPolicies.TenantManagerOrOwner)]
-    public async Task<IActionResult> GetOrderSyncSettings(CancellationToken ct = default)
-    {
-        var tenant = _currentTenant.CurrentTenant;
-        if (tenant is null) return NotFound();
-
-        var r = await _orderSyncSettings.GetAsync(tenant.Id, ct);
-        return Ok(new { orderSyncEnabled = r.OrderSyncEnabled });
-    }
-
-    [ValidateAntiForgeryToken]
-    [HttpPost("sync-settings")]
-    [Authorize(Policy = TenantPolicies.TenantManagerOrOwner)]
-    public async Task<IActionResult> UpdateOrderSyncSettings([FromForm] bool enabled, CancellationToken ct = default)
-    {
-        var tenant = _currentTenant.CurrentTenant;
-        if (tenant is null) return NotFound();
-
-        var r = await _orderSyncSettings.UpdateAsync(tenant.Id, enabled, ct);
-        return Ok(new { orderSyncEnabled = r.OrderSyncEnabled });
     }
 
     /// <summary>
@@ -318,6 +292,28 @@ public sealed class OrdersController : BaseController
         return View("LiveDisplay", vm);
     }
 
+    /// <summary>
+    /// The receipt printing warning of the Live Screen snapshot (WAS-340), for every Live Screen user: the tenant's receipt
+    /// problems and Print Bridge presence on every poll, and a marker on each order on the screen whose receipt has a
+    /// problem. Read before order training takes the real orders off the board. A failed read leaves it null and the page
+    /// keeps what it showed; the orders are unaffected.
+    /// </summary>
+    private async Task<LiveScreenSnapshotResult> WithPrintingStatusAsync(
+        ILiveScreenPrintStatusReader printStatus, Guid tenantId, LiveScreenSnapshotResult snapshot, CancellationToken ct)
+    {
+        try
+        {
+            var reading = await printStatus.ReadAsync(
+                tenantId, snapshot.Orders.Select(order => order.Id).ToList(), snapshot.ServerTimeUtc, ct);
+            return LiveScreenPrintRules.Apply(snapshot, reading);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _logger.LogWarning("Receipt printing status could not be read: {ExceptionType}", ex.GetType().Name);
+            return snapshot;
+        }
+    }
+
     // The logo is decoration: a failed read shows the storefront icon and never breaks the Live Screen.
     private async Task<RestaurantLogoSummary?> ReadRestaurantLogoAsync(IRestaurantLogoService logos, Guid tenantId, CancellationToken ct)
     {
@@ -348,20 +344,21 @@ public sealed class OrdersController : BaseController
         [FromServices] IGuidedSetupCoordinator guidedSetup,
         [FromServices] ITenantOperationalModeService operationalModes,
         [FromServices] IPlatformConnectionService platformConnections,
+        [FromServices] ILiveScreenPrintStatusReader printStatus,
         CancellationToken ct = default)
     {
         var tenant = _currentTenant.CurrentTenant;
         if (tenant is null) return NotFound();
 
         var snapshot = await _orders.GetLiveScreenSnapshotAsync(tenant.Id, ct);
+        snapshot = await WithPrintingStatusAsync(printStatus, tenant.Id, snapshot, ct);
 
         // The settings menu's automation indicators, for everyone who may view the Live Screen: read-only effective
         // states (Active, Off, PendingSetup), never the settings themselves. From the server on every poll, so
         // Setup → Live shows up without a reload. The settings endpoints keep their own Manager/Owner policy.
-        TenantAutomationStatus? automation = null;
         try
         {
-            automation = await operationalModes.GetAutomationStatusAsync(tenant.Id, ct);
+            var automation = await operationalModes.GetAutomationStatusAsync(tenant.Id, ct);
             snapshot = snapshot with { Automation = LiveScreenAutomationStatus.From(automation) };
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
@@ -371,22 +368,16 @@ public sealed class OrdersController : BaseController
         }
 
         // The header's connection indicator, for the same users: from this tenant's platform connection records on
-        // every poll, never from the page or this request succeeding. Without the Order Sync setting it cannot be told,
-        // so it stays null and the page shows a connection issue; the orders are unaffected.
-        if (automation is not null)
+        // every poll, never from the page or this request succeeding. When they cannot be read it stays null and the
+        // page shows a connection issue; the orders are unaffected.
+        try
         {
-            try
-            {
-                var connections = await platformConnections.GetListAsync(tenant.Id, ct);
-                snapshot = snapshot with
-                {
-                    Sync = LiveScreenSyncRules.Evaluate(connections, automation.OrderSyncConfigured, snapshot.ServerTimeUtc)
-                };
-            }
-            catch (Exception ex) when (ex is not OperationCanceledException)
-            {
-                _logger.LogWarning("Platform sync status could not be read: {ExceptionType}", ex.GetType().Name);
-            }
+            var connections = await platformConnections.GetListAsync(tenant.Id, ct);
+            snapshot = snapshot with { Sync = LiveScreenSyncRules.Evaluate(connections, snapshot.ServerTimeUtc) };
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _logger.LogWarning("Platform sync status could not be read: {ExceptionType}", ex.GetType().Name);
         }
 
         var userIdValue = User?.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value
@@ -552,12 +543,25 @@ public sealed class OrdersController : BaseController
     /// else leads back to <c>/orders</c> (<see cref="OrderListUrlHelper.ResolveReturnUrl"/>).
     /// </param>
     [HttpGet("details/{id:guid}")]
-    public async Task<IActionResult> Details(Guid id, [FromQuery] string? returnUrl, CancellationToken ct)
+    public async Task<IActionResult> Details(
+        Guid id,
+        [FromQuery] string? returnUrl,
+        [FromServices] IPrintJobHistoryService printJobHistory,
+        CancellationToken ct)
     {
         var vm = await BuildOrderDetailViewModelAsync(id, ct);
         if (vm is null) return NotFound();
 
         vm.BackUrl = OrderListUrlHelper.ResolveReturnUrl(returnUrl);
+
+        // WAS-348: the history panel lists the order's receipts beside its steps. Receipt history is the print
+        // permission's (as on the Print Bridge page), so a user who may not print sees the steps only.
+        if ((await _authorization.AuthorizeAsync(User, TenantPolicies.CanManualPrint)).Succeeded)
+        {
+            var tenant = _currentTenant.CurrentTenant;
+            if (tenant is not null)
+                vm.ReceiptJobs = await printJobHistory.GetOrderReceiptJobsAsync(tenant.Id, id, PrintJobHistoryLimits.PerOrder, ct);
+        }
 
         return View("Details", vm);
     }
@@ -624,6 +628,8 @@ public sealed class OrdersController : BaseController
             LastChangedAtUtc = order.LastChangedAtUtc,
             AcceptedAtUtc = order.AcceptedAtUtc,
             AcceptedAtLocal = acceptedLocal,
+            DeliveredAtUtc = order.DeliveredAtUtc,
+            CancelledAtUtc = order.CancelledAtUtc,
             BackUrl = OrderListUrlHelper.ListPath,
             ReceiptPrintInProgress = printState.HasActiveJob,
             ReceiptCanReprint = printState.CanReprint,

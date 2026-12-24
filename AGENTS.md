@@ -176,7 +176,10 @@ CustomerAddress to Tenant terminology.
 
 ### 5.3 Automation settings
 
-- Order Sync controls whether orders are fetched from platforms.
+- A connected platform always delivers its orders to Wasla. No tenant setting
+  and no connection switch stops order intake; a restaurant that does not want
+  orders closes its store on the platform (Wasla's Store status where
+  available, otherwise the platform's own panel).
 - Auto Approve controls automatic acceptance of eligible orders.
 - Automatic receipt creation is governed by its corresponding printing setting.
 - Manual printing is an explicit operator action and does not depend on the
@@ -402,8 +405,11 @@ Provider and Worker implementation detail is in `.claude/rules/providers-worker.
 ### Synchronization
 
 - One tenant's failure must not stop synchronization for other tenants.
-- Worker must skip a tenant whose sync setting is disabled.
-- Existing orders must remain visible when sync is disabled.
+- Worker syncs every active connection of every active Orders tenant; no
+  tenant setting skips one.
+- An inactive connection (internal state, never a restaurant switch) is not
+  polled and refuses new pushed orders; status updates for orders Wasla
+  already has from it still apply, and its orders stay visible.
 - Web never starts or stops OS processes, Windows services, systemd units, or
   containers, the Worker's included.
 - Do not delete and recreate the parent Order row.

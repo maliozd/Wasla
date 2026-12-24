@@ -643,9 +643,6 @@ public sealed class PlatformMenuWebTests
                 sharedDataProtectionKeys: storage.Keys,
                 configuration: new Dictionary<string, string?>
                 {
-                    ["Wasla:PlatformManagement:Enabled"] = "true",
-                    ["Wasla:PlatformManagement:TenantIds:0"] = storage.AlphaId.ToString(),
-                    ["Wasla:PlatformManagement:TenantIds:1"] = storage.BetaId.ToString(),
                     ["AuthenticationRateLimiting:TenantLogin:PermitLimit"] = "10000"
                 },
                 configureServices: services =>

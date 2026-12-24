@@ -149,7 +149,8 @@ public sealed class PlatformConnectionService : IPlatformConnectionService
             EncryptedApiKey = encKey,
             EncryptedApiSecret = encSecret,
             EncryptionKeyVersion = keyVer,
-            IsActive = command.IsActive,
+            // Always active: a connected platform always delivers its orders (WAS-343).
+            IsActive = true,
             // Internal default: tenant UI must not control sync interval.
             // TODO: Move SyncIntervalSeconds management to central admin/internal configuration if needed.
             SyncIntervalSeconds = 30,
@@ -240,7 +241,6 @@ public sealed class PlatformConnectionService : IPlatformConnectionService
         var storeId = (command.StoreId ?? string.Empty).Trim();
 
         entity.StoreId = storeId;
-        entity.IsActive = command.IsActive;
 
         // Tenant UI must not be able to change provider/internal knobs. API/internal callers can still opt-in by sending values.
         if (command.SyncIntervalSeconds.HasValue)
@@ -305,21 +305,6 @@ public sealed class PlatformConnectionService : IPlatformConnectionService
                 ErrorMessage = null
             };
         }
-    }
-
-    public async Task<bool> SetActiveAsync(Guid tenantId, Guid id, bool isActive, CancellationToken ct)
-    {
-        if (await RefusesTenantAsync(tenantId, ct))
-            return false;
-
-        await using var db = await _dbFactory.CreateAsync(tenantId, ct);
-        var entity = await db.PlatformConnections.FirstOrDefaultAsync(p => p.Id == id, ct);
-        if (entity is null) return false;
-
-        entity.IsActive = isActive;
-        entity.UpdatedAt = DateTime.UtcNow;
-        await db.SaveChangesAsync(ct);
-        return true;
     }
 
     public async Task<bool> RemoveAsync(Guid tenantId, Guid id, CancellationToken ct)

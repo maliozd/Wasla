@@ -330,7 +330,6 @@ public sealed class LiveScreenTrainingIsolationTests : IDisposable
             new FixedTenant(tenantId ?? _tenant),
             Orders(),
             actions: null!,
-            orderSyncSettings: null!,
             orderSettings: null!,
             receiptCreation: null!,
             manualPrint: null!,
@@ -354,7 +353,7 @@ public sealed class LiveScreenTrainingIsolationTests : IDisposable
             }
         };
 
-        var ok = Assert.IsType<OkObjectResult>(await controller.LiveData(coordinator ?? Coordinator(permissions), new TenantOperationalModeService(_tenants), new PlatformConnectionService(_tenants, null!, null!), Ct));
+        var ok = Assert.IsType<OkObjectResult>(await controller.LiveData(coordinator ?? Coordinator(permissions), new TenantOperationalModeService(_tenants), new PlatformConnectionService(_tenants, null!, null!), new FakeLiveScreenPrintStatus(), Ct));
         return Assert.IsType<LiveScreenSnapshotResult>(ok.Value);
     }
 

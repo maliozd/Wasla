@@ -82,6 +82,9 @@ public sealed class OrderCustomerTerminologyTests
         "Wasla.Infrastructure.Services.OrderReadService.GetListAsync(searchCustomerFields)",
         "Wasla.Infrastructure.Services.OrderReadService.GetStatusCountsAsync(searchCustomerFields)",
         "Wasla.Web.Models.Dashboard.DashboardViewModel+RecentOrderRow.CustomerName",
+        // WAS-348: the order details page's step where the order customer collects a pickup, and the wait for them.
+        "Wasla.Web.Models.Orders.OrderDetailStepKind.HandedToCustomer",
+        "Wasla.Web.Models.Orders.OrderDetailStepNote.WaitingForCustomer",
         "Wasla.Web.Models.Orders.OrderDetailViewModel.CustomerAddress",
         "Wasla.Web.Models.Orders.OrderDetailViewModel.CustomerAddressDirections",
         "Wasla.Web.Models.Orders.OrderDetailViewModel.CustomerCallCode",

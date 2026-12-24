@@ -10,7 +10,7 @@ What the Delivery Hero POS Integration Middleware offers for WAS-284 items 2 to 
 
 It also records what the documentation says about an unreachable POS, the risk WAS-284 names. Accept and reject are WAS-306 ([yemeksepeti-direct.md](yemeksepeti-direct.md)). Marking an order ready and picked up are WAS-318 to WAS-320. The command model every write follows is M1 ([platform-store-management.md](platform-store-management.md)).
 
-Nothing in this research was sent to Delivery Hero or Yemeksepeti. Every statement below comes from the sources in the table, read on 2026-12-22, unless it says otherwise.
+This research sent no request to Delivery Hero or Yemeksepeti. Every statement below comes from the sources in the table: S1 to S6 read on 2026-12-22, S7 received on 2026-12-24, unless it says otherwise.
 
 | # | Source | Version |
 |---|---|---|
@@ -20,17 +20,36 @@ Nothing in this research was sent to Delivery Hero or Yemeksepeti. Every stateme
 | S4 | Integration guide, `https://integration.foodpanda.com/en/documentation/` (client-rendered; read in a browser) | — |
 | S5 | Restaurant Integration API, `https://developers.deliveryhero.com/documentation/pos.html` ("Direct Flow", "Update Availability", "Post-production agreement") | — |
 | S6 | The two real orders of the test restaurant (2026-12-21 and 2026-12-22), key names only | — |
+| S7 | Yemeksepeti's e-mail answer to three WAS-333 questions | 2026-12-24 |
 
 ## Summary
 
 | WAS-284 item | What the contract has | Verdict | Issue |
 |---|---|---|---|
-| 2. Close with a reason, reopen | A read and a write of the restaurant's availability, with reasons and durations (S1, S2) | Supported. Built on the M1 branch lane | WAS-334 |
-| 3. Product on or off sale | A per-item write. No menu read; the read of unavailable items is "in development" (S1) | Stopped: Wasla can neither list the products nor verify a write | WAS-336 |
-| 4. Opening hours, read-only | No read. Schedules exist only inside a full catalog push, a write (S1) | Stopped: no API | WAS-337 |
+| 2. Close with a reason, reopen | A read and a write of the restaurant's availability, with reasons and durations (S1, S2) | Supported. Built on the M1 branch lane. A test restaurant's status cannot be changed; the first real test is on a pilot restaurant (S7) | WAS-334 |
+| 3. Product on or off sale | A per-item write. No menu read; the read of unavailable items is "in development" (S1). Catalog Import and Item Availability are not used in Türkiye (S7) | Not built: not offered in Türkiye | WAS-336 (cancelled) |
+| 4. Opening hours, read-only | No read. Schedules exist only inside a full catalog push, a write (S1), and Catalog Import is not used in Türkiye (S7) | Stopped: no API | WAS-337 |
 | Risk: "unreachable" | No heartbeat. The reachability call is deprecated. The middleware notifies the plugin of availability changes (S1, S3, S5) | Notifications planned; questions open | WAS-335, WAS-333 |
 
-The questions for Yemeksepeti are in WAS-333.
+The questions for Yemeksepeti are in WAS-333. The answers received so far are in [Answers from Yemeksepeti](#answers-from-yemeksepeti-2026-12-24).
+
+## Answers from Yemeksepeti (2026-12-24)
+
+The owner sent Yemeksepeti three of the WAS-333 questions on 2026-12-24: whether the availability calls can be enabled for Wasla and where to send them; whether there is a way to read the menu and the products currently off sale; and how long a restaurant has to accept an order, whether an unaccepted order is cancelled, and whether repeated misses close the restaurant.
+
+Yemeksepeti answered the same day (S7):
+
+1. **Store status.** Test restaurants are open in production but hidden from customers, so their status cannot be changed. Store status is to be tested on the first pilot restaurant once Wasla is live. The answer does not say whether the availability calls are enabled for Wasla, nor which host serves them.
+2. **Menu.** Catalog Import and Item Availability are not used in Türkiye, for legal reasons. Restaurants manage their menus in Yemeksepeti's Partner panel.
+3. **Time to accept.** An order not accepted within 10 minutes is cancelled with `NO_RESPONSE`. Whether such cancellations then close the restaurant, and for how long, differs per restaurant; the restaurant's Yemeksepeti team or sales representative can tell.
+
+What follows for Wasla:
+
+- **Store availability (WAS-334).** The test restaurant cannot verify the branch lane. The first real read, close and reopen move to the first pilot restaurant, still with the owner's approval and the other [release prerequisites](platform-store-management.md#yemeksepeti-branch-lane-was-334).
+- **Product sale status (WAS-336).** Not built, and WAS-336 is cancelled. Wasla has no Yemeksepeti menu lane, and pushing a menu with Submit Catalog is not an option either.
+- **Opening hours (WAS-337).** Still no read. Schedules exist only inside a catalog push, which is not used in Türkiye.
+- **Accepting orders.** A restaurant has 10 minutes to accept a Yemeksepeti order in Wasla, by hand or through Auto Approve. The middleware's cancellation reaches Wasla as `ORDER_CANCELLED` ([yemeksepeti-direct.md](yemeksepeti-direct.md#flow)); one with the reason `NO_RESPONSE` has not been observed yet.
+- **Still open in WAS-333:** the chain code (one value or one per restaurant), the host of the availability calls, the close options a Yemeksepeti restaurant gets, what sets `UNREACHABLE`, whether the middleware sends availability notifications, and which address takes the maintenance notice.
 
 ## Store availability (item 2)
 
@@ -65,9 +84,9 @@ Other answers:
 
 **Close reasons.** The examples offer a restaurant `TOO_BUSY_KITCHEN`, `TOO_BUSY_NO_DRIVERS`, `UPDATES_IN_MENU`, `TECHNICAL_PROBLEM`, `CLOSED` and `OTHER`. The full list also has reasons the platform sets, such as `UNREACHABLE`, `TOO_MANY_REJECTED_ORDERS`, `ORDER_FAILURE`, `CHECK_IN_REQUIRED` and `HOLIDAY_SPECIAL_DAY` (S1, `VendorClosedReason`).
 
-**Durations differ by platform.** The three examples in S1 offer `CLOSED_UNTIL`, `CLOSED` and `OPEN`; `CLOSED_UNTIL` and `OPEN`; and `CLOSED_UNTIL`, `CLOSED_TODAY` and `OPEN`. What a Yemeksepeti restaurant is offered is not documented. Only a read of the test restaurant, or Yemeksepeti, can tell (WAS-333).
+**Durations differ by platform.** The three examples in S1 offer `CLOSED_UNTIL`, `CLOSED` and `OPEN`; `CLOSED_UNTIL` and `OPEN`; and `CLOSED_UNTIL`, `CLOSED_TODAY` and `OPEN`. What a Yemeksepeti restaurant is offered is not documented. Only a read of a live restaurant, or Yemeksepeti, can tell (WAS-333).
 
-**Enablement.** The tag of these calls says: "Please contact your point of contact on Ops side to enable this feature for your integration" (S1). Until Delivery Hero confirms it, the calls may be refused for Wasla.
+**Enablement.** The tag of these calls says: "Please contact your point of contact on Ops side to enable this feature for your integration" (S1). Until Delivery Hero confirms it, the calls may be refused for Wasla. Yemeksepeti's answer (S7) does not confirm it: it says a test restaurant's status cannot be changed and that store status is to be tested on the first pilot restaurant.
 
 **Identifiers.**
 
@@ -96,7 +115,9 @@ What WAS-334 builds, and the choices it makes, is described in [platform-store-m
 - **Reason not stored.** The requested reason is sent but not stored on the command: that needs a TenantDb column, an owner decision. The card shows the reason from the platform's read.
 - **Credentials.** The same credential and token path as order status updates, so the WAS-328 move of the plugin credentials applies to store calls too.
 
-## Product sale status (item 3): stopped
+## Product sale status (item 3): not offered in Türkiye
+
+**Yemeksepeti's answer** (S7): Catalog Import and Item Availability are not used in Türkiye, for legal reasons, and restaurants manage their menus in the Partner panel. The per-item write below is therefore not usable for Yemeksepeti, and WAS-336 is cancelled. The findings below stay as the record of the contract.
 
 **What exists.**
 
@@ -118,7 +139,7 @@ This corrects the earlier note that Yemeksepeti supports a full-catalog push onl
 
 **Why it stops.** Under M1 a screen lists the platform's products and never shows a write as done without a read. Wasla could list only the products seen in past orders, and could not verify any write. Building it would mean guessing.
 
-**Unblocked when** (WAS-333, WAS-336): Delivery Hero confirms a production-grade availability read for Yemeksepeti, and there is a source for the product list (a catalog read, or Wasla pushing its own catalog, which is a separate product decision).
+**Not reopened** unless Yemeksepeti offers Catalog Import or Item Availability in Türkiye. Wasla pushing its own catalog is not an option while Catalog Import is not used there (S7).
 
 ## Opening hours and special days (item 4): stopped
 
@@ -126,7 +147,7 @@ This corrects the earlier note that Yemeksepeti supports a full-catalog push onl
 - Schedules exist only as `ScheduleEntry` items of a full catalog sent with Submit Catalog, a write. For "Pandora related platforms like Yemek and Foodpanda" an entry may not cross midnight (S1).
 - The availability read carries `closedUntil` and `nextOpeningAt`, not a schedule. Special days appear only as the closure reason `HOLIDAY_SPECIAL_DAY` (S1, S3).
 
-There is no API for read-only hours, so WAS-337 waits for one (WAS-333). The Yemeksepeti branch card shows no working hours.
+There is no API for read-only hours, so WAS-337 waits for one (WAS-333). Catalog Import, the only place schedules appear, is not used in Türkiye (S7). The Yemeksepeti branch card shows no working hours.
 
 ## Unreachable POS and Wasla outages (the WAS-284 risk)
 
@@ -143,7 +164,7 @@ There is no API for read-only hours, so WAS-337 waits for one (WAS-333). The Yem
 **What makes Delivery Hero set `UNREACHABLE` is not documented,** nor whether it reopens the restaurant by itself. What is documented about a plugin outage:
 
 - Order dispatch: on `429` or a `5xx` the middleware retries up to 10 times, at least 30 seconds apart, from 35 seconds up to 240 seconds with jitter (S3).
-- After the retries, and for an order nobody accepts or rejects in time, Delivery Hero cancels the order ([yemeksepeti-direct.md](yemeksepeti-direct.md#flow)).
+- After the retries, and for an order nobody accepts or rejects in time, Delivery Hero cancels the order ([yemeksepeti-direct.md](yemeksepeti-direct.md#flow)). For Yemeksepeti the time is 10 minutes and the reason `NO_RESPONSE`; whether such cancellations close the restaurant, and for how long, differs per restaurant (S7).
 - The integration may be disabled while a technical issue lasts and the plugin's contact does not respond (S4).
 - Planned maintenance needs a notice at least 24 hours ahead, compulsory for the Direct flow (S4, S5). S4 names `log_vendor_pos_integrations@deliveryhero.com` and S5 `log-vendor-pos@deliveryhero.com`; WAS-333 asks which applies.
 

@@ -222,7 +222,7 @@ public sealed class YemeksepetiConnectionServiceTests : IDisposable
 
         var created = await generic.CreateAsync(
             _storage.AlphaId,
-            new CreatePlatformConnectionCommand(FoodPlatform.Yemeksepeti, "wasla-alpha", "plugin-user", "plugin-password", true),
+            new CreatePlatformConnectionCommand(FoodPlatform.Yemeksepeti, "wasla-alpha", "plugin-user", "plugin-password"),
             Ct);
         Assert.False(created.Succeeded);
         Assert.Equal(PlatformConnectionService.YemeksepetiConnectsByLinkKey, created.ErrorMessage);
@@ -233,7 +233,7 @@ public sealed class YemeksepetiConnectionServiceTests : IDisposable
         var edited = await generic.UpdateAsync(
             _storage.AlphaId,
             id,
-            new UpdatePlatformConnectionCommand(FoodPlatform.Yemeksepeti, "wasla-other", true, null, null, "plugin-user", "plugin-password"),
+            new UpdatePlatformConnectionCommand(FoodPlatform.Yemeksepeti, "wasla-other", null, null, "plugin-user", "plugin-password"),
             Ct);
 
         Assert.False(edited.Succeeded);

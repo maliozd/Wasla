@@ -39,6 +39,7 @@ public sealed class OrderSyncService : IOrderSyncService
     private readonly IEnumerable<IFoodPlatformClient> _platformClients;
     private readonly ISecretManager _secretManager;
     private readonly OrderIngestion _ingestion;
+    private readonly IOrderAutoApproveService _autoApprove;
     private readonly ILogger<OrderSyncService> _logger;
     private readonly ITenantBusinessSubtypeReader? _businessSubtypeReader;
     private readonly TimeProvider _time;
@@ -97,6 +98,7 @@ public sealed class OrderSyncService : IOrderSyncService
         _platformClients = platformClients;
         _secretManager = secretManager;
         _ingestion = new OrderIngestion(statusMapper, autoApprove, receiptCreation, notifier, logger);
+        _autoApprove = autoApprove;
         _logger = logger;
         _businessSubtypeReader = businessSubtypeReader;
         _time = time ?? TimeProvider.System;
@@ -147,16 +149,8 @@ public sealed class OrderSyncService : IOrderSyncService
         if (!await ServesTenantAsync(tenantId, ct).ConfigureAwait(false))
             return NotServed(tenantId, "sync");
 
+        // No tenant setting stops order intake (WAS-343): every Orders tenant's active connections are synchronized.
         await using var db = await _tenantDbFactory.CreateAsync(tenantId, ct).ConfigureAwait(false);
-
-        if (!await IsOrderSyncEnabledAsync(db, ct).ConfigureAwait(false))
-        {
-            _logger.LogDebug(
-                "Order sync skipped — tenant sync is disabled. TenantId={TenantId}",
-                tenantId);
-
-            return new OrderSyncTenantResult(tenantId, 0, 0, 0, 0, 0, 0, 0) { WasSyncDisabled = true };
-        }
 
         // Same clock as LastSyncAttempt and the fetch windows, so "behind" (checkpoint older than the last attempt) is exact.
         var now = _time.GetUtcNow().UtcDateTime;
@@ -264,9 +258,6 @@ public sealed class OrderSyncService : IOrderSyncService
 
         await using var db = await _tenantDbFactory.CreateAsync(tenantId, ct).ConfigureAwait(false);
 
-        if (!await IsOrderSyncEnabledAsync(db, ct).ConfigureAwait(false))
-            return new OrderSyncTenantResult(tenantId, 0, 0, 0, 0, 0, 0, 0) { WasSyncDisabled = true };
-
         var now = _time.GetUtcNow().UtcDateTime;
         var connections = await db.PlatformConnections
             .Where(c => c.IsActive && c.ConsecutiveFailures == 0)
@@ -363,7 +354,9 @@ public sealed class OrderSyncService : IOrderSyncService
 
     /// <summary>
     /// Applies a status-only observation for one connection of the tenant (see
-    /// <see cref="OrderIngestion.ApplyStatusObservationAsync"/>): never creates an order or changes its contents.
+    /// <see cref="OrderIngestion.ApplyStatusObservationAsync"/>): never creates an order or changes its contents. An
+    /// inactive connection is accepted (WAS-343): it brings no new orders, but a provider's cancellation or pickup of an
+    /// order Wasla already has from it is still applied.
     /// </summary>
     internal async Task<OrderUpsertResult> ApplyStatusObservationAsync(
         Guid tenantId,
@@ -375,9 +368,8 @@ public sealed class OrderSyncService : IOrderSyncService
         await using var db = await _tenantDbFactory.CreateAsync(tenantId, ct).ConfigureAwait(false);
         var connection = await db.PlatformConnections.AsNoTracking()
             .SingleOrDefaultAsync(c => c.Id == connectionId, ct)
-            .ConfigureAwait(false);
-        if (connection is not { IsActive: true })
-            throw new InvalidOperationException("The platform connection is missing or inactive.");
+            .ConfigureAwait(false)
+            ?? throw new InvalidOperationException("The platform connection is missing.");
 
         return await _ingestion.ApplyStatusObservationAsync(tenantId, db, connection, observation, milestonesObservedLive, ct)
             .ConfigureAwait(false);
@@ -386,7 +378,9 @@ public sealed class OrderSyncService : IOrderSyncService
     /// <summary>
     /// Stores one order a provider pushed to Wasla (Yemeksepeti Direct flow, WAS-306) through the same ingestion as
     /// polling: the Platform + ExternalOrderId idempotency, the connection check, automation and receipts. A repeated
-    /// delivery of the same order updates or leaves the existing order; it never creates a second one.
+    /// delivery of the same order updates or leaves the existing order; it never creates a second one. A new order's
+    /// automatic approval is stored as owed but not run, because the provider waits for this request's answer: the
+    /// caller runs it with <see cref="RunPushedOrderAutomationAsync"/> after answering (WAS-339).
     /// </summary>
     internal async Task<OrderUpsertResult> IngestPushedOrderAsync(
         Guid tenantId,
@@ -402,9 +396,19 @@ public sealed class OrderSyncService : IOrderSyncService
             throw new InvalidOperationException("The platform connection is missing or inactive.");
 
         // Pushed the moment the order exists: its times are observed live, as a prompt poll would see them.
-        return await _ingestion.IngestPackageAsync(tenantId, db, connection, external, milestonesObservedLive: true, ct)
+        return await _ingestion.IngestPackageAsync(tenantId, db, connection, external, milestonesObservedLive: true, ct, deferNewOrderAutomation: true)
             .ConfigureAwait(false);
     }
+
+    /// <summary>
+    /// The new-order automation a pushed order owes, run after the provider has its answer (WAS-339): the automatic
+    /// approval through the same service and rules as a polled order's, then the first receipt it owes. It does nothing
+    /// for an order that owes no approval, one already approved, or one whose approval another process holds (the
+    /// order action claim). If it does not run, the order keeps its approval Due and the Worker's recovery runs it
+    /// (WAS-178).
+    /// </summary>
+    internal Task RunPushedOrderAutomationAsync(Guid tenantId, Guid orderId, CancellationToken ct) =>
+        _autoApprove.ProcessNewlyInsertedOrderAsync(tenantId, orderId, OrderStatus.New, ct);
 
     /// <summary>The id of the tenant's order for a provider order id, or null when Wasla has not stored it.</summary>
     internal async Task<Guid?> FindOrderIdAsync(Guid tenantId, FoodPlatform platform, string externalOrderId, CancellationToken ct)
@@ -416,13 +420,6 @@ public sealed class OrderSyncService : IOrderSyncService
             .Select(o => (Guid?)o.Id)
             .SingleOrDefaultAsync(ct)
             .ConfigureAwait(false);
-    }
-
-    /// <summary>Whether the tenant's Order Sync setting allows fetching orders; the same gate the polling pass uses.</summary>
-    internal async Task<bool> IsOrderSyncEnabledAsync(Guid tenantId, CancellationToken ct)
-    {
-        await using var db = await _tenantDbFactory.CreateAsync(tenantId, ct).ConfigureAwait(false);
-        return await IsOrderSyncEnabledAsync(db, ct).ConfigureAwait(false);
     }
 
     private IFoodPlatformClient? ClientFor(PlatformConnection connection) =>
@@ -490,17 +487,6 @@ public sealed class OrderSyncService : IOrderSyncService
 
     private static readonly Guid TenantOperationalSettingsSingletonId =
         Guid.Parse("00000000-0000-0000-0000-000000000001");
-
-    private static async Task<bool> IsOrderSyncEnabledAsync(TenantDbContext db, CancellationToken ct)
-    {
-        // When no settings row exists (e.g. older tenant DB), preserve existing behavior: sync enabled.
-        var row = await db.TenantOperationalSettings
-            .AsNoTracking()
-            .FirstOrDefaultAsync(x => x.Id == TenantOperationalSettingsSingletonId, ct)
-            .ConfigureAwait(false);
-
-        return row?.OrderSyncEnabled ?? true;
-    }
 
     private async Task<IDisposable?> BeginMockGenerationScopeAsync(
         Guid tenantId,

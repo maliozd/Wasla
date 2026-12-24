@@ -86,9 +86,8 @@ public static class ServiceCollectionExtensions
         services.AddScoped<ITenantResolver, TenantResolver>();
         services.AddScoped<ITenantProductReader, TenantProductReader>();
 
-        // The rollout gate of platform branch and menu management (WAS-268): every host binds and validates the same
-        // section, so Web and Worker agree on which tenants are inside it. An allowlist entry that is not a tenant id
-        // stops startup.
+        // Platform branch and menu management (WAS-268): open to every active Orders tenant (the gate checks that); its
+        // settings section holds only the menu refresh interval, which startup validates.
         services.AddOptions<PlatformManagementOptions>()
             .Bind(configuration.GetSection(PlatformManagementOptions.SectionName))
             .ValidateOnStart();
@@ -139,8 +138,8 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IGuidedSetupService, GuidedSetupService>();
         services.AddScoped<ITenantOperationalModeService, TenantOperationalModeService>();
         services.AddScoped<IOrderReadService, OrderReadService>();
+        services.AddScoped<ILiveScreenPrintStatusReader, LiveScreenPrintStatusReader>();
         services.AddScoped<IOrderActionService, OrderActionService>();
-        services.AddScoped<IOrderSyncSettingsService, OrderSyncSettingsService>();
         services.AddScoped<ITenantOrderSettingsService, TenantOrderSettingsService>();
         services.AddScoped<IReceiptTemplateSettingsService, ReceiptTemplateSettingsService>();
         services.AddScoped<IRestaurantLogoService, RestaurantLogoService>();
