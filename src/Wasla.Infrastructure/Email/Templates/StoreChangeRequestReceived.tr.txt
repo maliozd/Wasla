@@ -1,8 +1,8 @@
 Mağaza değişikliği talebi
 
-Bir restoran, platform bağlantısının mağazasını değiştirmek istiyor. Bağlantının mağazası ilk bağlantıdan sonra kilitlidir; değişikliği Wasla ekibi uygular ya da bir notla reddeder.
+Bir işletme, platform bağlantısının mağazasını değiştirmek istiyor. Bağlantının mağazası ilk bağlantıdan sonra kilitlidir; değişikliği Wasla ekibi uygular ya da bir notla reddeder.
 
-Restoran: {{TenantName}} ({{TenantSlug}})
+İşletme: {{TenantName}} ({{TenantSlug}})
 Platform: {{Platform}}
 Şimdiki mağaza: {{CurrentStore}}
 İstenen mağaza: {{RequestedStore}}
@@ -10,6 +10,6 @@ Neden: {{Reason}}
 Talep: {{RequestId}}
 Gönderildi: {{RequestedAtUtc}}
 
-Talebi Central Admin'de Mağaza değişiklikleri sayfasında açın (/admin/store-change-requests/{{RequestId}}). Uygulamadan önce yeni mağazanın bu restorana ait olduğunu doğrulayın.
+Talebi Central Admin'de Mağaza değişiklikleri sayfasında açın (/admin/store-change-requests/{{RequestId}}). Uygulamadan önce yeni mağazanın bu işletmeye ait olduğunu doğrulayın.
 
 {{FromName}}

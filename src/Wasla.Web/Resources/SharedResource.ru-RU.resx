@@ -6705,7 +6705,7 @@
   <data name="PlatformConnections.StoreChange.NewStoreId" xml:space="preserve"><value>Новый идентификатор магазина</value></data>
   <data name="PlatformConnections.StoreChange.NewSupplierId" xml:space="preserve"><value>Новый номер контрагента</value></data>
   <data name="PlatformConnections.StoreChange.SupplierHelp" xml:space="preserve"><value>Оставьте пустым, если он не меняется.</value></data>
-  <data name="PlatformConnections.StoreChange.NewReference" xml:space="preserve"><value>Новая ссылка или код ресторана на Yemeksepeti</value></data>
+  <data name="PlatformConnections.StoreChange.NewReference" xml:space="preserve"><value>Новая ссылка или код заведения на Yemeksepeti</value></data>
   <data name="PlatformConnections.StoreChange.Reason" xml:space="preserve"><value>Причина</value></data>
   <data name="PlatformConnections.StoreChange.ReasonHelp" xml:space="preserve"><value>Коротко, например: наш филиал переехал.</value></data>
   <data name="PlatformConnections.StoreChange.Submit" xml:space="preserve"><value>Отправить запрос</value></data>
@@ -6718,9 +6718,9 @@
   <data name="PlatformConnections.StoreChange.Error.ReasonRequired" xml:space="preserve"><value>Укажите краткую причину.</value></data>
   <data name="PlatformConnections.StoreChange.Error.ReasonTooLong" xml:space="preserve"><value>Причина может содержать не более 500 символов.</value></data>
   <data name="Admin.StoreChanges.Title" xml:space="preserve"><value>Смены магазинов</value></data>
-  <data name="Admin.StoreChanges.Intro" xml:space="preserve"><value>Запросы ресторанов на смену магазина подключения, открытые — первыми. Перед применением убедитесь, что новый магазин принадлежит ресторану.</value></data>
+  <data name="Admin.StoreChanges.Intro" xml:space="preserve"><value>Запросы заведений на смену магазина подключения, открытые — первыми. Перед применением убедитесь, что новый магазин принадлежит заведению.</value></data>
   <data name="Admin.StoreChanges.Empty" xml:space="preserve"><value>Запросов пока нет.</value></data>
-  <data name="Admin.StoreChanges.Restaurant" xml:space="preserve"><value>Ресторан</value></data>
+  <data name="Admin.StoreChanges.Restaurant" xml:space="preserve"><value>Заведение</value></data>
   <data name="Admin.StoreChanges.Platform" xml:space="preserve"><value>Платформа</value></data>
   <data name="Admin.StoreChanges.RequestedStore" xml:space="preserve"><value>Запрошенный магазин</value></data>
   <data name="Admin.StoreChanges.CurrentStore" xml:space="preserve"><value>Текущий магазин</value></data>
@@ -6732,15 +6732,15 @@
   <data name="Admin.StoreChanges.DetailTitle" xml:space="preserve"><value>{0}: смена магазина</value></data>
   <data name="Admin.StoreChanges.RequestTitle" xml:space="preserve"><value>Запрос</value></data>
   <data name="Admin.StoreChanges.Reason" xml:space="preserve"><value>Причина</value></data>
-  <data name="Admin.StoreChanges.Note" xml:space="preserve"><value>Комментарий для ресторана</value></data>
+  <data name="Admin.StoreChanges.Note" xml:space="preserve"><value>Комментарий для заведения</value></data>
   <data name="Admin.StoreChanges.SupplierKept" xml:space="preserve"><value>без изменений</value></data>
   <data name="Admin.StoreChanges.ApplyTitle" xml:space="preserve"><value>Применить</value></data>
-  <data name="Admin.StoreChanges.ApplyBody" xml:space="preserve"><value>Идентификатор магазина подключения (и номер контрагента, если он запрошен) меняется на запрошенный. Данные API и история сохраняются. Прежние заказы остаются за своим магазином: Wasla не отправляет по ним действий на платформу, и ресторан завершает их в панели платформы.</value></data>
+  <data name="Admin.StoreChanges.ApplyBody" xml:space="preserve"><value>Идентификатор магазина подключения (и номер контрагента, если он запрошен) меняется на запрошенный. Данные API и история сохраняются. Прежние заказы остаются за своим магазином: Wasla не отправляет по ним действий на платформу, и заведение завершает их в панели платформы.</value></data>
   <data name="Admin.StoreChanges.ApplyBodyYemeksepeti" xml:space="preserve"><value>Настройка начинается заново для новой ссылки или кода с новым Remote ID; старый Remote ID больше не получает заказы. Затем отправьте данные в Yemeksepeti и отметьте сопоставление на странице настроек Yemeksepeti. Прежние заказы остаются за своим магазином.</value></data>
   <data name="Admin.StoreChanges.Apply" xml:space="preserve"><value>Применить изменение</value></data>
   <data name="Admin.StoreChanges.DeclineTitle" xml:space="preserve"><value>Отклонить</value></data>
-  <data name="Admin.StoreChanges.DeclineNote" xml:space="preserve"><value>Комментарий для ресторана</value></data>
-  <data name="Admin.StoreChanges.DeclineNoteHelp" xml:space="preserve"><value>Ресторан увидит этот комментарий на странице подключения. Не более 500 символов.</value></data>
+  <data name="Admin.StoreChanges.DeclineNote" xml:space="preserve"><value>Комментарий для заведения</value></data>
+  <data name="Admin.StoreChanges.DeclineNoteHelp" xml:space="preserve"><value>Заведение увидит этот комментарий на странице подключения. Не более 500 символов.</value></data>
   <data name="Admin.StoreChanges.Decline" xml:space="preserve"><value>Отклонить запрос</value></data>
   <data name="Admin.StoreChanges.OpenYemeksepetiSetups" xml:space="preserve"><value>Открыть настройки Yemeksepeti</value></data>
   <data name="Admin.StoreChanges.Status.Open" xml:space="preserve"><value>Открыт</value></data>
@@ -6751,8 +6751,8 @@
   <data name="Admin.StoreChanges.Done.AppliedYemeksepeti" xml:space="preserve"><value>Изменение применено. Завершите новую настройку на странице настроек Yemeksepeti.</value></data>
   <data name="Admin.StoreChanges.Done.Declined" xml:space="preserve"><value>Запрос отклонён.</value></data>
   <data name="Admin.StoreChanges.Error.NotOpen" xml:space="preserve"><value>Запрос больше не открыт: на него уже ответили или его отозвали.</value></data>
-  <data name="Admin.StoreChanges.Error.ConnectionGone" xml:space="preserve"><value>У ресторана больше нет этого подключения (удалено или создано заново). Отклоните запрос.</value></data>
-  <data name="Admin.StoreChanges.Error.StoreMoved" xml:space="preserve"><value>Магазин подключения изменился после отправки запроса. Отклоните запрос или свяжитесь с рестораном.</value></data>
-  <data name="Admin.StoreChanges.Error.NoteRequired" xml:space="preserve"><value>Чтобы отклонить запрос, напишите комментарий для ресторана.</value></data>
+  <data name="Admin.StoreChanges.Error.ConnectionGone" xml:space="preserve"><value>У заведения больше нет этого подключения (удалено или создано заново). Отклоните запрос.</value></data>
+  <data name="Admin.StoreChanges.Error.StoreMoved" xml:space="preserve"><value>Магазин подключения изменился после отправки запроса. Отклоните запрос или свяжитесь с заведением.</value></data>
+  <data name="Admin.StoreChanges.Error.NoteRequired" xml:space="preserve"><value>Чтобы отклонить запрос, напишите комментарий для заведения.</value></data>
   <data name="Admin.StoreChanges.Error.NoteTooLong" xml:space="preserve"><value>Комментарий может содержать не более 500 символов.</value></data>
 </root>

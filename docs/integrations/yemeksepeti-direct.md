@@ -160,7 +160,7 @@ Setup states (`YemeksepetiLinkStatus`) and who moves them (`YemeksepetiLinkRules
 - With one it shows the four steps (`YemeksepetiSetupSteps`): "Talep alındı", "Yemeksepeti tanımlıyor", "İlk sipariş bekleniyor", "Bağlı".
   - The badge says "Onay bekliyor", "Sipariş bekleniyor", "Hazır" or "Hata".
   - Under the steps: the link the restaurant gave and the request time, or once connected, the time of the last order.
-  - A problem names its reason and what to do. When the restaurant fixes it ("Yemeksepeti bu bağlantıyla bir restoran bulamadı"), "Bağlantıyı düzelt" opens the form again with the same Remote ID. While the setup can still be corrected, a "Değiştir" link does the same.
+  - A problem names its reason and what to do. When the restaurant fixes it ("Yemeksepeti bu bağlantıyla bir işletme bulamadı"), "Bağlantıyı düzelt" opens the form again with the same Remote ID. While the setup can still be corrected, a "Değiştir" link does the same.
   - Order intake, and removal, as on every connection's page. Order intake has no switch (WAS-343): its row says that the orders always reach Wasla and that a restaurant that does not want orders closes its store on the platform. It offers no Store status link, because Wasla cannot close a Yemeksepeti store yet (WAS-333, WAS-334). The removal dialog names the link, never the Remote ID.
 - Once the setup is mapped, a "Mağaza değişikliği" card offers the [store change request](store-change-requests.md) with the new link or code, and shows the latest request's status.
 - The Remote ID and the plugin credentials never reach the page.
@@ -180,7 +180,7 @@ Setup states (`YemeksepetiLinkStatus`) and who moves them (`YemeksepetiLinkRules
 - The actions the state allows:
   - "Gönderildi olarak işaretle" or "Bilgileri yeniden gönder";
   - "Eşlendi olarak işaretle";
-  - "Sorun bildir": before mapping "Yemeksepeti bu bağlantıyla bir restoran bulamadı", after it "Sipariş tanınmayan bir Remote ID ile geldi".
+  - "Sorun bildir": before mapping "Yemeksepeti bu bağlantıyla bir işletme bulamadı", after it "Sipariş tanınmayan bir Remote ID ile geldi".
 - The server checks each step against the current state. A step another operator or the restaurant made stale is refused and says so.
 - Sending happens outside Wasla (Yemeksepeti has no API for it): the operator records it. No plugin credential is shown.
 
