@@ -1,6 +1,7 @@
 using System.Net;
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using Microsoft.AspNetCore.Localization;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -161,11 +162,12 @@ public sealed class PlatformMenuWebTests
         Assert.DoesNotContain(fixture.Menu.Calls, call => call.ConnectionId == fixture.BetaConnectionId);
     }
 
-    public static TheoryData<string> WithoutAMenuConnection => new() { "no connection", "inactive", "no menu management" };
+    public static TheoryData<string> WithoutAMenuConnection => new() { "no connection", "inactive", "inactive Yemeksepeti" };
 
     /// <summary>
-    /// Without an active connection whose platform offers menu management, the entry shows a localized empty state and reads
-    /// no menu. Only the Owner, whom the Platform Connections page admits, gets its link.
+    /// Without an active connection whose platform offers menu management, and without an active Yemeksepeti connection,
+    /// the entry shows a localized empty state and reads no menu. Only the Owner, whom the Platform Connections page admits,
+    /// gets its link. An inactive Yemeksepeti connection changes nothing (WAS-349).
     /// </summary>
     [Theory]
     [MemberData(nameof(WithoutAMenuConnection))]
@@ -179,8 +181,8 @@ public sealed class PlatformMenuWebTests
         else
         {
             fixture.Deactivate(fixture.ConnectionId);
-            if (tenantHas == "no menu management")
-                fixture.AddConnection(FoodPlatform.Yemeksepeti, "YS-1");
+            if (tenantHas == "inactive Yemeksepeti")
+                fixture.Deactivate(fixture.AddConnection(FoodPlatform.Yemeksepeti, "YS-1"));
         }
 
         using var owner = await fixture.SignInAsync(UserRole.Owner);
@@ -200,10 +202,124 @@ public sealed class PlatformMenuWebTests
             Assert.DoesNotContain("data-menu-product", html);
             Assert.DoesNotContain("platformMenuAntiForgery", html);
             Assert.DoesNotContain("platform-menu.js", html);
+            Assert.DoesNotContain("data-menu-partner-panel", html);
+            Assert.DoesNotContain("data-menu-partner-note", html);
+            Assert.DoesNotContain("Partner panel", html);
             Assert.Empty(Choices(html));
         }
 
         Assert.Empty(fixture.Menu.Calls);
+    }
+
+    public static TheoryData<string, string> PartnerPanelTitles => new()
+    {
+        { "en-US", "Your Yemeksepeti menu is in the Partner panel" },
+        { "tr-TR", "Yemeksepeti menünüz Partner panelinde" },
+        { "ar-SA", "قائمتك على Yemeksepeti في لوحة Partner" },
+        { "ru-RU", "Ваше меню Yemeksepeti — в панели Partner" }
+    };
+
+    /// <summary>
+    /// WAS-349 (A): with no connection whose menu opens but an active Yemeksepeti connection, the entry says that the
+    /// Yemeksepeti menu is edited in the Yemeksepeti Partner panel, in place of the generic empty state, in every culture,
+    /// for the Owner and the Manager alike. The Partner panel is named, not linked, and nothing is read from a platform.
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(PartnerPanelTitles))]
+    public async Task TheEntry_WithOnlyAYemeksepetiConnection_SaysItsMenuIsEditedInThePartnerPanel_AndReadsNoMenu(string culture, string title)
+    {
+        await using var fixture = await Fixture.StartAsync();
+        fixture.Deactivate(fixture.ConnectionId);
+        fixture.AddConnection(FoodPlatform.Yemeksepeti, "YS-1");
+
+        foreach (var role in new[] { UserRole.Owner, UserRole.Manager })
+        {
+            using var client = await fixture.SignInAsync(role);
+            client.Cookies[CookieRequestCultureProvider.DefaultCookieName] =
+                Uri.EscapeDataString(CookieRequestCultureProvider.MakeCookieValue(new RequestCulture(culture)));
+
+            var response = await client.GetAsync(EntryPath);
+            var html = await response.Content.ReadAsStringAsync(Ct);
+            var state = Regex.Match(html, "<section[^>]*data-menu-partner-panel[^>]*>.*?</section>", RegexOptions.Singleline);
+
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            Assert.True(state.Success, $"{culture} {role}: no Partner panel state.");
+            Assert.Equal(title, WebUtility.HtmlDecode(Regex.Match(state.Value, "<h2[^>]*>([^<]*)</h2>").Groups[1].Value));
+            if (culture == "en-US")
+            {
+                Assert.Contains(
+                    "On Yemeksepeti, menu and product changes are made in the Yemeksepeti Partner panel. You can use the Partner panel to put a product on or off sale, update a price or add a new product. Your Yemeksepeti orders keep coming to Wasla as usual.",
+                    state.Value);
+            }
+
+            // In place of the generic empty state, with no link at all: neither to the Partner panel nor to the connections.
+            Assert.DoesNotContain("data-menu-no-connection", html);
+            Assert.DoesNotContain("<a", state.Value);
+            Assert.DoesNotContain("data-menu-partner-note", html);
+            Assert.DoesNotContain("data-menu-product", html);
+            Assert.DoesNotContain("platformMenuAntiForgery", html);
+            Assert.DoesNotContain("platform-menu.js", html);
+            Assert.Empty(Choices(html));
+        }
+
+        Assert.Empty(fixture.Menu.Calls);
+    }
+
+    public static TheoryData<string> MenuPages => new() { "entry", "connection" };
+
+    /// <summary>
+    /// WAS-349 (B): a menu shown, and an active Yemeksepeti connection besides: a short note above the menu says where the
+    /// Yemeksepeti menu is edited, on the entry and at the connection's own address alike. The menu itself, its one provider
+    /// read and its press address stay as they are.
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(MenuPages))]
+    public async Task AMenuShown_WithAnActiveYemeksepetiConnection_HasTheShortNoteAboveIt(string page)
+    {
+        await using var fixture = await Fixture.StartAsync();
+        fixture.AddConnection(FoodPlatform.Yemeksepeti, "YS-1");
+        using var manager = await fixture.SignInAsync(UserRole.Manager);
+
+        var html = await (await manager.GetAsync(page == "entry" ? EntryPath : fixture.MenuPath)).Content.ReadAsStringAsync(Ct);
+
+        var note = Regex.Match(html, "<p class=\"wasla-menu__partner-note\" data-menu-partner-note>.*?</p>", RegexOptions.Singleline);
+        Assert.True(note.Success, $"{page}: no note.");
+        Assert.Contains("<span>You can edit your Yemeksepeti menu in the Yemeksepeti Partner panel.</span>", note.Value);
+        Assert.DoesNotContain("<a", note.Value);
+        // Above the menu: before its first product.
+        Assert.True(note.Index < html.IndexOf("data-product-id=\"101\"", StringComparison.Ordinal), $"{page}: the note is not above the menu.");
+        Assert.Equal(("active", "none"), Row(html, "101"));
+        Assert.Contains($"action=\"{fixture.StatusPath}\"", html);
+        Assert.DoesNotContain("data-menu-partner-panel", html);
+        Assert.DoesNotContain("data-menu-no-connection", html);
+        Assert.Empty(Choices(html));
+        Assert.Equal(1, fixture.Menu.Reads);
+        Assert.All(fixture.Menu.Calls, call => Assert.Equal(fixture.ConnectionId, call.ConnectionId));
+    }
+
+    /// <summary>
+    /// WAS-349: a menu shown without an active Yemeksepeti connection (none, or an inactive one) has no note: the page is
+    /// what it was before.
+    /// </summary>
+    [Theory]
+    [InlineData("no Yemeksepeti")]
+    [InlineData("inactive Yemeksepeti")]
+    public async Task AMenuShown_WithoutAnActiveYemeksepetiConnection_HasNoNote(string tenantHas)
+    {
+        await using var fixture = await Fixture.StartAsync();
+        if (tenantHas == "inactive Yemeksepeti")
+            fixture.Deactivate(fixture.AddConnection(FoodPlatform.Yemeksepeti, "YS-1"));
+        using var owner = await fixture.SignInAsync(UserRole.Owner);
+
+        foreach (var path in new[] { EntryPath, fixture.MenuPath })
+        {
+            var html = await (await owner.GetAsync(path)).Content.ReadAsStringAsync(Ct);
+
+            Assert.Equal(("active", "none"), Row(html, "101"));
+            Assert.DoesNotContain("data-menu-partner-note", html);
+            Assert.DoesNotContain("data-menu-partner-panel", html);
+            Assert.DoesNotContain("Partner panel", html);
+        }
     }
 
     /// <summary>
@@ -229,6 +345,8 @@ public sealed class PlatformMenuWebTests
         Assert.DoesNotContain("data-product-id=\"101\"", entry);
         Assert.Contains($"action=\"{yemeksepetiPath}/product-status\"", entry);
         Assert.Equal((1, 0), (other.Reads, fixture.Menu.Reads));
+        // A Yemeksepeti connection whose menu Wasla opens is not sent to the Partner panel (WAS-349).
+        Assert.DoesNotContain("data-menu-partner-note", entry);
 
         // Each platform's link opens its own menu, marked as the current one.
         var trendyol = await (await owner.GetAsync(fixture.MenuPath)).Content.ReadAsStringAsync(Ct);
