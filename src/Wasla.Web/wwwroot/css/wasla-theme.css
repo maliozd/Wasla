@@ -1115,6 +1115,7 @@ label.receipt-timing-option:hover:not(:has(.receipt-timing-option__radio:disable
 }
 
 .wasla-receipt-preview-paper--rtl .wasla-receipt-preview-header,
+.wasla-receipt-preview-paper--rtl .wasla-receipt-preview-platform,
 .wasla-receipt-preview-paper--rtl .wasla-receipt-preview-footer {
   text-align: center;
 }
@@ -1464,6 +1465,10 @@ label.receipt-timing-option:hover:not(:has(.receipt-timing-option__radio:disable
 .wasla-receipt-preview-footer {
   text-align: center;
   font-weight: 600;
+}
+
+.wasla-receipt-preview-platform {
+  text-align: center;
 }
 
 .wasla-receipt-preview-sep {

@@ -1809,9 +1809,6 @@
   <data name="Settings.ReceiptPreview.PreviewLabel" xml:space="preserve">
     <value>Предварительный просмотр</value>
   </data>
-  <data name="Settings.ReceiptPreview.SamplePlatform" xml:space="preserve">
-    <value>Трендьол Йемек</value>
-  </data>
   <data name="Settings.ReceiptPreview.SampleOrder" xml:space="preserve">
     <value>TY-45821</value>
   </data>

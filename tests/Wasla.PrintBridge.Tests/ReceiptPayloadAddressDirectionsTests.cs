@@ -5,7 +5,7 @@ namespace Wasla.PrintBridge.Tests;
 
 /// <summary>
 /// WAS-330 adds <c>deliveryAddressDirections</c> and <c>customerCallCode</c> to the receipt payload. This Print Bridge
-/// formatter, the one installed devices run until the WAS-327 layout, skips unknown payload properties: a payload with
+/// formatter, the text receipt until layout D2 (WAS-332) prints them, skips unknown payload properties: a payload with
 /// the new properties prints exactly what the same payload without them prints, whatever the visibility settings say.
 /// The payload is synthetic and shaped like <c>ReceiptPayloadBuilder</c>'s camelCase output.
 /// </summary>
