@@ -37,6 +37,12 @@ public sealed class PlatformManagementConnectionViewModel
     /// <summary>The menu screen of the connection (WAS-274); null when it opens no menu (inactive, or not offered).</summary>
     public string? MenuUrl { get; init; }
 
+    /// <summary>
+    /// An active Yemeksepeti connection whose menu Wasla does not open (WAS-349, <see cref="YemeksepetiPartnerPanel"/>): its
+    /// "Menu and products" text says the menu is edited in the Yemeksepeti Partner panel, with no link.
+    /// </summary>
+    public bool MenuInPartnerPanel { get; init; }
+
     /// <summary>Where the card reads the branch; null when it does not read (inactive, or not offered).</summary>
     public string? BranchReadUrl { get; init; }
 }

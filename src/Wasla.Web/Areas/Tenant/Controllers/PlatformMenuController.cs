@@ -31,7 +31,9 @@ namespace Wasla.Web.Areas.Tenant.Controllers;
 /// menu of the tenant's active connection whose platform offers menu management, or an empty state when there is none.
 /// With several such connections the screen offers each one's menu, at its own connection address; the connection a
 /// menu read uses is always checked as the tenant's and as offering menu management before any provider call
-/// (<see cref="IPlatformMenuQuery"/>).
+/// (<see cref="IPlatformMenuQuery"/>). A tenant with an active Yemeksepeti connection is told that its Yemeksepeti menu is
+/// edited in the Yemeksepeti Partner panel (<see cref="YemeksepetiPartnerPanel"/>, WAS-349): in place of the empty state, or
+/// as a short note above a menu shown.
 /// </remarks>
 [Area(AreaNames.Tenant)]
 [Authorize(AuthenticationSchemes = AuthSchemes.Tenant, Policy = TenantPolicies.CanManagePlatformStoreAndMenu)]
@@ -116,12 +118,14 @@ public sealed class PlatformMenuController : BaseController
             return View("Index", new PlatformMenuViewModel
             {
                 NoMenuConnection = true,
+                // An active Yemeksepeti connection gets where its menu is edited in place of the generic empty state (WAS-349).
+                YemeksepetiMenuInPartnerPanel = YemeksepetiPartnerPanel.AppliesToAny(list),
                 // The link to the connections page is offered only to whom that page admits (Owner), as on the branch page.
                 CanManagePlatformConnections = (await _authorization.AuthorizeAsync(User, TenantPolicies.CanManageTenantSettings)).Succeeded
             });
         }
 
-        return await MenuAsync(tenant.Id, menus[0].ConnectionId, refresh, EntryPath, menus, ct);
+        return await MenuAsync(tenant.Id, menus[0].ConnectionId, refresh, EntryPath, list, ct);
     }
 
     [HttpGet("")]
@@ -131,7 +135,7 @@ public sealed class PlatformMenuController : BaseController
         if (tenant is null)
             return NotFound();
 
-        return await MenuAsync(tenant.Id, connectionId, refresh, MenuPath(connectionId), menus: null, ct);
+        return await MenuAsync(tenant.Id, connectionId, refresh, MenuPath(connectionId), connections: null, ct);
     }
 
     /// <summary>The tenant's active connections whose platform offers menu management, in the list's (the platforms') order.</summary>
@@ -139,9 +143,9 @@ public sealed class PlatformMenuController : BaseController
         list.Available ? list.Connections.Where(c => c.IsActive && c.SupportsMenu).ToList() : [];
 
     /// <param name="pagePath">The page's own address, which Refresh opens again.</param>
-    /// <param name="menus">The connections for the platform choice when the caller has read them; null reads them here.</param>
+    /// <param name="connections">The tenant's connections when the caller has read them; null reads them here.</param>
     private async Task<IActionResult> MenuAsync(
-        Guid tenantId, Guid connectionId, bool refresh, string pagePath, IReadOnlyList<PlatformManagedConnection>? menus, CancellationToken ct)
+        Guid tenantId, Guid connectionId, bool refresh, string pagePath, PlatformManagedConnectionList? connections, CancellationToken ct)
     {
         // The menu read checks the tenant, the connection (this tenant's, active) and the platform's menu capability before
         // any provider call.
@@ -149,8 +153,10 @@ public sealed class PlatformMenuController : BaseController
         if (result.Answer is PlatformMenuReadAnswer.NotAvailable or PlatformMenuReadAnswer.ConnectionNotFound)
             return NotFound();
 
-        // The choice of platform, from the tenant's own database only, for a page that is shown.
-        menus ??= MenuConnections(await _connections.ListConnectionsAsync(tenantId, ct));
+        // The choice of platform and the Yemeksepeti note (WAS-349), from the tenant's own database only, for a page that
+        // is shown: one list for both.
+        connections ??= await _connections.ListConnectionsAsync(tenantId, ct);
+        var menus = MenuConnections(connections);
 
         var notice = result.Answer switch
         {
@@ -192,6 +198,7 @@ public sealed class PlatformMenuController : BaseController
             PriceExample = PlatformPriceInput.Format(ExamplePrice, CultureInfo.CurrentCulture),
             Notice = notice,
             HasMenu = menu is not null,
+            YemeksepetiMenuInPartnerPanel = YemeksepetiPartnerPanel.AppliesToAny(connections),
             ReadAtIso = menu is null ? null : UtcTimestampPresentation.ToIso(menu.ReadAt),
             ReadAtText = menu is null
                 ? null

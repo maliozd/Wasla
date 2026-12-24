@@ -1858,6 +1858,9 @@
   <data name="PlatformMenu.PlatformChoice" xml:space="preserve"><value>Menüsü gösterilen platform</value></data>
   <data name="PlatformMenu.NoConnection.Title" xml:space="preserve"><value>Menüsü açılabilecek bir platform bağlantısı yok</value></data>
   <data name="PlatformMenu.NoConnection.Body" xml:space="preserve"><value>Menü ve ürünler, menü yönetimi sunan bir platformun etkin bağlantısı için gösterilir. İşletme sahibi bağlantıları Platform Bağlantıları sayfasından yönetir.</value></data>
+  <data name="PlatformMenu.YemeksepetiPartnerPanel.Title" xml:space="preserve"><value>Yemeksepeti menünüz Partner panelinde</value></data>
+  <data name="PlatformMenu.YemeksepetiPartnerPanel.Body" xml:space="preserve"><value>Yemeksepeti'de menü ve ürün değişiklikleri Yemeksepeti Partner paneli üzerinden yapılıyor. Ürünü satışa açıp kapatmak, fiyat güncellemek ya da yeni ürün eklemek için Partner panelini kullanabilirsiniz. Yemeksepeti siparişleriniz her zamanki gibi Wasla'ya gelmeye devam eder.</value></data>
+  <data name="PlatformMenu.YemeksepetiPartnerPanel.Note" xml:space="preserve"><value>Yemeksepeti menünüzü Yemeksepeti Partner panelinden düzenleyebilirsiniz.</value></data>
   <data name="PlatformMenu.OtherProducts" xml:space="preserve"><value>Diğer ürünler</value></data>
   <data name="PlatformMenu.SectionUnnamed" xml:space="preserve"><value>Adsız bölüm</value></data>
   <data name="PlatformMenu.ProductUnnamed" xml:space="preserve"><value>Adsız ürün</value></data>
@@ -3985,4 +3988,75 @@
   <data name="Orders.Details.NoAction.PlatformPickup" xml:space="preserve"><value>İşletmenin işlemi yok · teslimi platform bildirir</value></data>
   <data name="PrintBridge.PrintJobStatusCancelled" xml:space="preserve"><value>Basılmadı (sipariş iptal)</value></data>
   <data name="Orders.Details.RefreshFailed" xml:space="preserve"><value>Sipariş bilgisi yenilenemedi. Sayfayı yenileyin.</value></data>
+  <data name="PlatformConnections.StoreLocked" xml:space="preserve"><value>Bağlantı ilk kez çalıştıktan sonra mağaza kodu ve cari numarası değiştirilemez. Başka bir mağaza için Wasla ekibine talep gönderin.</value></data>
+  <data name="PlatformConnections.StoreLockedHelp" xml:space="preserve"><value>Mağaza ilk bağlantıdan sonra kilitlenir. Değiştirmek için aşağıdan Wasla ekibine talep gönderin.</value></data>
+  <data name="PlatformConnections.StoreChange.Group" xml:space="preserve"><value>Mağaza değişikliği</value></data>
+  <data name="PlatformConnections.StoreChange.Description" xml:space="preserve"><value>Bağlı mağaza ilk bağlantıdan sonra kilitlenir. Başka bir mağazaya geçmek için Wasla ekibine talep gönderin.</value></data>
+  <data name="PlatformConnections.StoreChange.RequestTitle" xml:space="preserve"><value>Mağaza değişikliği talep et</value></data>
+  <data name="PlatformConnections.StoreChange.RequestBody" xml:space="preserve"><value>Yeni mağazayı ve kısa bir neden yazın. Wasla ekibi inceler; uygular ya da bir notla yanıtlar.</value></data>
+  <data name="PlatformConnections.StoreChange.RequestAction" xml:space="preserve"><value>Talep et</value></data>
+  <data name="PlatformConnections.StoreChange.OpenTitle" xml:space="preserve"><value>Talebiniz Wasla ekibinde</value></data>
+  <data name="PlatformConnections.StoreChange.RequestedStore" xml:space="preserve"><value>İstenen mağaza</value></data>
+  <data name="PlatformConnections.StoreChange.SentAt" xml:space="preserve"><value>Gönderildi</value></data>
+  <data name="PlatformConnections.StoreChange.Withdraw" xml:space="preserve"><value>Talebi geri çek</value></data>
+  <data name="PlatformConnections.StoreChange.Last.Applied" xml:space="preserve"><value>Son talebiniz uygulandı.</value></data>
+  <data name="PlatformConnections.StoreChange.Last.Declined" xml:space="preserve"><value>Son talebiniz reddedildi. Wasla ekibinin notu: {0}</value></data>
+  <data name="PlatformConnections.StoreChange.Last.Withdrawn" xml:space="preserve"><value>Son talebinizi geri çektiniz.</value></data>
+  <data name="PlatformConnections.StoreChange.FormTitle" xml:space="preserve"><value>Mağaza değişikliği talebi</value></data>
+  <data name="PlatformConnections.StoreChange.FormIntro" xml:space="preserve"><value>Wasla ekibi talebinizi inceler. Uygulanana kadar bağlantı şimdiki mağazayla çalışmaya devam eder.</value></data>
+  <data name="PlatformConnections.StoreChange.CurrentStore" xml:space="preserve"><value>Şimdiki mağaza</value></data>
+  <data name="PlatformConnections.StoreChange.NewStoreGroup" xml:space="preserve"><value>İstenen mağaza</value></data>
+  <data name="PlatformConnections.StoreChange.NewStoreId" xml:space="preserve"><value>Yeni mağaza kodu</value></data>
+  <data name="PlatformConnections.StoreChange.NewSupplierId" xml:space="preserve"><value>Yeni cari numarası</value></data>
+  <data name="PlatformConnections.StoreChange.SupplierHelp" xml:space="preserve"><value>Değişmeyecekse boş bırakın.</value></data>
+  <data name="PlatformConnections.StoreChange.NewReference" xml:space="preserve"><value>Yeni Yemeksepeti restoran bağlantısı veya kodu</value></data>
+  <data name="PlatformConnections.StoreChange.Reason" xml:space="preserve"><value>Neden</value></data>
+  <data name="PlatformConnections.StoreChange.ReasonHelp" xml:space="preserve"><value>Kısaca yazın, örneğin: şubemiz taşındı.</value></data>
+  <data name="PlatformConnections.StoreChange.Submit" xml:space="preserve"><value>Talebi gönder</value></data>
+  <data name="PlatformConnections.StoreChange.Sent" xml:space="preserve"><value>Talebiniz Wasla ekibine gönderildi.</value></data>
+  <data name="PlatformConnections.StoreChange.Withdrawn" xml:space="preserve"><value>Talebiniz geri çekildi.</value></data>
+  <data name="PlatformConnections.StoreChange.Error.NotOpen" xml:space="preserve"><value>Bu bağlantının açık talebi yok. Wasla ekibi bu arada yanıtlamış olabilir.</value></data>
+  <data name="PlatformConnections.StoreChange.Error.AlreadyOpen" xml:space="preserve"><value>Bu bağlantının zaten açık bir talebi var.</value></data>
+  <data name="PlatformConnections.StoreChange.Error.SameStore" xml:space="preserve"><value>Bu mağaza zaten bağlı. Farklı bir mağaza yazın.</value></data>
+  <data name="PlatformConnections.StoreChange.Error.NotLocked" xml:space="preserve"><value>Bu bağlantının mağazası henüz kilitli değil; bağlantı sayfasında kendiniz değiştirebilirsiniz.</value></data>
+  <data name="PlatformConnections.StoreChange.Error.ReasonRequired" xml:space="preserve"><value>Kısa bir neden yazın.</value></data>
+  <data name="PlatformConnections.StoreChange.Error.ReasonTooLong" xml:space="preserve"><value>Neden en fazla 500 karakter olabilir.</value></data>
+  <data name="Admin.StoreChanges.Title" xml:space="preserve"><value>Mağaza değişiklikleri</value></data>
+  <data name="Admin.StoreChanges.Intro" xml:space="preserve"><value>Restoranların bağlantı mağazası değişikliği talepleri; açık olanlar en üstte. Uygulamadan önce yeni mağazanın restorana ait olduğunu doğrulayın.</value></data>
+  <data name="Admin.StoreChanges.Empty" xml:space="preserve"><value>Henüz talep yok.</value></data>
+  <data name="Admin.StoreChanges.Restaurant" xml:space="preserve"><value>Restoran</value></data>
+  <data name="Admin.StoreChanges.Platform" xml:space="preserve"><value>Platform</value></data>
+  <data name="Admin.StoreChanges.RequestedStore" xml:space="preserve"><value>İstenen mağaza</value></data>
+  <data name="Admin.StoreChanges.CurrentStore" xml:space="preserve"><value>Şimdiki mağaza</value></data>
+  <data name="Admin.StoreChanges.Status" xml:space="preserve"><value>Durum</value></data>
+  <data name="Admin.StoreChanges.RequestedAt" xml:space="preserve"><value>Gönderildi</value></data>
+  <data name="Admin.StoreChanges.DecidedAt" xml:space="preserve"><value>Karar</value></data>
+  <data name="Admin.StoreChanges.WithdrawnAt" xml:space="preserve"><value>Geri çekildi</value></data>
+  <data name="Admin.StoreChanges.Open" xml:space="preserve"><value>Aç</value></data>
+  <data name="Admin.StoreChanges.DetailTitle" xml:space="preserve"><value>{0}: mağaza değişikliği</value></data>
+  <data name="Admin.StoreChanges.RequestTitle" xml:space="preserve"><value>Talep</value></data>
+  <data name="Admin.StoreChanges.Reason" xml:space="preserve"><value>Neden</value></data>
+  <data name="Admin.StoreChanges.Note" xml:space="preserve"><value>Restorana not</value></data>
+  <data name="Admin.StoreChanges.SupplierKept" xml:space="preserve"><value>değişmez</value></data>
+  <data name="Admin.StoreChanges.ApplyTitle" xml:space="preserve"><value>Uygula</value></data>
+  <data name="Admin.StoreChanges.ApplyBody" xml:space="preserve"><value>Bağlantının mağaza kodu (ve istendiyse cari numarası) istenen mağazayla değişir. Bağlantının API bilgileri ve geçmişi kalır. Önceki siparişler kendi mağazasında kalır; Wasla onlar için platforma işlem göndermez, restoran onları platformun panelinden bitirir.</value></data>
+  <data name="Admin.StoreChanges.ApplyBodyYemeksepeti" xml:space="preserve"><value>Kurulum yeni bağlantı veya kod için yeni bir Remote ID ile yeniden başlar; eski Remote ID artık sipariş almaz. Sonra Yemeksepeti kurulumları sayfasında bilgileri Yemeksepeti'ye gönderip eşleşti olarak işaretleyin. Önceki siparişler kendi mağazasında kalır.</value></data>
+  <data name="Admin.StoreChanges.Apply" xml:space="preserve"><value>Değişikliği uygula</value></data>
+  <data name="Admin.StoreChanges.DeclineTitle" xml:space="preserve"><value>Reddet</value></data>
+  <data name="Admin.StoreChanges.DeclineNote" xml:space="preserve"><value>Restorana not</value></data>
+  <data name="Admin.StoreChanges.DeclineNoteHelp" xml:space="preserve"><value>Restoran bu notu bağlantı sayfasında görür. En fazla 500 karakter.</value></data>
+  <data name="Admin.StoreChanges.Decline" xml:space="preserve"><value>Talebi reddet</value></data>
+  <data name="Admin.StoreChanges.OpenYemeksepetiSetups" xml:space="preserve"><value>Yemeksepeti kurulumlarını aç</value></data>
+  <data name="Admin.StoreChanges.Status.Open" xml:space="preserve"><value>Açık</value></data>
+  <data name="Admin.StoreChanges.Status.Applied" xml:space="preserve"><value>Uygulandı</value></data>
+  <data name="Admin.StoreChanges.Status.Declined" xml:space="preserve"><value>Reddedildi</value></data>
+  <data name="Admin.StoreChanges.Status.Withdrawn" xml:space="preserve"><value>Geri çekildi</value></data>
+  <data name="Admin.StoreChanges.Done.Applied" xml:space="preserve"><value>Değişiklik uygulandı.</value></data>
+  <data name="Admin.StoreChanges.Done.AppliedYemeksepeti" xml:space="preserve"><value>Değişiklik uygulandı. Yeni kurulumu Yemeksepeti kurulumları sayfasından tamamlayın.</value></data>
+  <data name="Admin.StoreChanges.Done.Declined" xml:space="preserve"><value>Talep reddedildi.</value></data>
+  <data name="Admin.StoreChanges.Error.NotOpen" xml:space="preserve"><value>Talep artık açık değil; bu arada yanıtlanmış ya da geri çekilmiş.</value></data>
+  <data name="Admin.StoreChanges.Error.ConnectionGone" xml:space="preserve"><value>Restoranın bu bağlantısı artık yok (kaldırılmış ya da yeniden kurulmuş). Talebi reddedin.</value></data>
+  <data name="Admin.StoreChanges.Error.StoreMoved" xml:space="preserve"><value>Bağlantının mağazası talep gönderildikten sonra değişmiş. Talebi reddedin ya da restoranla görüşün.</value></data>
+  <data name="Admin.StoreChanges.Error.NoteRequired" xml:space="preserve"><value>Reddetmek için restorana bir not yazın.</value></data>
+  <data name="Admin.StoreChanges.Error.NoteTooLong" xml:space="preserve"><value>Not en fazla 500 karakter olabilir.</value></data>
 </root>

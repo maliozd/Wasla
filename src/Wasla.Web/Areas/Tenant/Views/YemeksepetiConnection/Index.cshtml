@@ -134,6 +134,11 @@
         </section>
     }
 
+    @if (Model.StoreChange is not null)
+    {
+        @await Html.PartialAsync("_StoreChangeCard", Model.StoreChange)
+    }
+
     @* Order intake has no switch (WAS-343). Wasla cannot close a Yemeksepeti store yet (WAS-333, WAS-334): no Store status link. *@
     <section class="wasla-settings-group" aria-labelledby="pcIntakeGroupTitle">
         <div class="wasla-settings-group__header">

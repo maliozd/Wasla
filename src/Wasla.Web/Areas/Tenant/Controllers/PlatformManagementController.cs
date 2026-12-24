@@ -4,6 +4,7 @@ using Wasla.Application.Abstractions.PlatformManagement;
 using Wasla.Application.Abstractions.Tenant;
 using Wasla.Web.Controllers;
 using Wasla.Web.Models.PlatformManagement;
+using Wasla.Web.PlatformManagement;
 using Wasla.Web.Routing;
 using Wasla.Web.Security;
 
@@ -57,6 +58,7 @@ public sealed class PlatformManagementController : BaseController
                     SupportsBranch = c.SupportsBranch,
                     SupportsMenu = c.SupportsMenu,
                     MenuUrl = c.IsActive && c.SupportsMenu ? PlatformMenuController.MenuPath(c.ConnectionId) : null,
+                    MenuInPartnerPanel = YemeksepetiPartnerPanel.AppliesTo(c),
                     BranchReadUrl = c.IsActive && c.SupportsBranch ? PlatformBranchController.CardPath(c.ConnectionId) : null
                 })
                 .ToList()

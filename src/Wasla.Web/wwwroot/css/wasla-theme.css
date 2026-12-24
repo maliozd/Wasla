@@ -1115,6 +1115,7 @@ label.receipt-timing-option:hover:not(:has(.receipt-timing-option__radio:disable
 }
 
 .wasla-receipt-preview-paper--rtl .wasla-receipt-preview-header,
+.wasla-receipt-preview-paper--rtl .wasla-receipt-preview-platform,
 .wasla-receipt-preview-paper--rtl .wasla-receipt-preview-footer {
   text-align: center;
 }
@@ -1464,6 +1465,10 @@ label.receipt-timing-option:hover:not(:has(.receipt-timing-option__radio:disable
 .wasla-receipt-preview-footer {
   text-align: center;
   font-weight: 600;
+}
+
+.wasla-receipt-preview-platform {
+  text-align: center;
 }
 
 .wasla-receipt-preview-sep {
@@ -7394,6 +7399,22 @@ body.wasla-orders-live-display .wasla-live-groups .btn.wasla-live-screen-card__d
 
 .wasla-menu__notice {
   margin-bottom: var(--wasla-space-4);
+}
+
+/* WAS-349: where the Yemeksepeti menu is edited, a quiet line above the menu shown. */
+.wasla-menu__partner-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.45rem;
+  margin: 0 0 var(--wasla-space-4);
+  color: var(--wasla-text-secondary);
+  font-size: 0.875rem;
+  line-height: 1.45;
+}
+
+.wasla-menu__partner-note i {
+  flex: none;
+  margin-block-start: 0.1rem;
 }
 
 /* The choice of platform when several connections offer menu management: one link per platform's menu. The current one
