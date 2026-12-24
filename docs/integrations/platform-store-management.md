@@ -526,9 +526,9 @@ The branch lane for Yemeksepeti restaurants, through the Delivery Hero POS middl
 - Close offers two choices beside the button, the reason and "Ne kadar süre", with exactly the values the read offered: "Siz yeniden açana kadar" (`CLOSED`), "Gün sonuna kadar" (`CLOSED_TODAY`) and one entry per offered number of minutes (`CLOSED_UNTIL`). A reason Wasla has no name for is not offered. The confirmation names the chosen reason and duration. The form posts `closeReason` and `closeDuration`; a close without them, or with values that do not parse, is 400 and records nothing.
 - A state the platform does not let the restaurant change (for example a closure Yemeksepeti made, `UNREACHABLE`) offers no action and says so.
 - Close is offered only with a fresh read: the status region a command answer or a follow-up check renders reads no provider, so it says to press Refresh status before closing. Open needs no read.
-- Yemeksepeti reports no working hours (WAS-337), so the hours card shows none, and it has no menu lane (WAS-336).
+- Yemeksepeti reports no working hours (WAS-337), so the hours card shows none. It has no menu lane: Catalog Import and Item Availability are not used in Türkiye (Yemeksepeti, 2026-12-24; WAS-336 cancelled).
 
-**Release prerequisites** (none met on 2026-12-22, each needs the owner): Delivery Hero enables the availability calls for Wasla's integration; the test connection gets its chain code; the production host of these calls is confirmed (WAS-333); Real mode registers `YemeksepetiStoreClient` again. Since 2026-12-23 `AddWaslaIntegrations` leaves it out of Real mode, so that opening the screens to every restaurant sends Delivery Hero no availability call; until then a Yemeksepeti connection is listed under "Other platforms" in Real mode and the Worker skips it. Mock mode keeps its mock client. The first real read, and the first close and reopen on the test restaurant, need the owner's approval.
+**Release prerequisites** (none met on 2026-12-24, each needs the owner): Delivery Hero enables the availability calls for Wasla's integration; the first pilot restaurant's connection gets its chain code; the production host of these calls is confirmed (WAS-333); Real mode registers `YemeksepetiStoreClient` again. A test restaurant cannot be used: Yemeksepeti keeps it hidden from customers, and its status cannot be changed ([answer of 2026-12-24](yemeksepeti-store-menu.md#answers-from-yemeksepeti-2026-12-24)). Since 2026-12-23 `AddWaslaIntegrations` leaves it out of Real mode, so that opening the screens to every restaurant sends Delivery Hero no availability call; until then a Yemeksepeti connection is listed under "Other platforms" in Real mode and the Worker skips it. Mock mode keeps its mock client. The first real read, and the first close and reopen on the first pilot restaurant, need the owner's approval.
 
 ## Not in M1
 
@@ -537,7 +537,7 @@ The branch lane for Yemeksepeti restaurants, through the Delivery Hero POS middl
 - Price updates and cross-platform product mapping (M2). M2's first slice, one Trendyol GO product's price without a screen, is in [Product price (WAS-295)](#product-price-was-295).
 - Writing the status of categories, ingredients or modifiers. They are read only.
 - Delivery settings. The documented delivery-time call is for sellers with their own couriers, which Wasla does not support.
-- Other platforms. Yemeksepeti has the branch lane only ([WAS-334](#yemeksepeti-branch-lane-was-334)); its product sale status and opening hours wait for a usable call (WAS-336, WAS-337).
+- Other platforms. Yemeksepeti has the branch lane only ([WAS-334](#yemeksepeti-branch-lane-was-334)); its product sale status is not offered in Türkiye (WAS-336, cancelled), and its opening hours wait for a usable call (WAS-337).
 - Central Admin write access. Central Admin stays read-only ([../operations/tenant-operations-center.md](../operations/tenant-operations-center.md)).
 - Api endpoints and new SignalR notifications. Timer-based screen checks exist only while a command is under way, and they read Wasla's database (WAS-280).
 - Automatic resending.

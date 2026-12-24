@@ -25,7 +25,7 @@ Everything below is checked against those documents and against tests with synth
    Auto Approve runs only after Wasla has answered the order (WAS-339). The order is stored with its approval owed, and Wasla accepts it right after the answer has been sent. If Wasla.Api stops in between, the Worker's recovery accepts it (WAS-178). An accept made while the middleware still waits for the answer could fail, and an approval whose result is unknown is never sent again.
 3. **Status updates.** The middleware sends `PUT {base}/remoteId/{remoteId}/remoteOrder/{remoteOrderId}/posOrderStatus` for later changes, cancellations included.
 
-In the Direct flow there is no Delivery Hero tablet. An order that is not accepted or rejected in time is cancelled by Delivery Hero. Delivery Hero also cancels an order after its retries when Wasla does not answer. Planned downtime needs a 24-hour notice to Delivery Hero (integration guide).
+In the Direct flow there is no Delivery Hero tablet. An order that is not accepted within 10 minutes is cancelled by Delivery Hero with the reason `NO_RESPONSE`; whether such cancellations close the restaurant, and for how long, differs per restaurant (Yemeksepeti, 2026-12-24, [yemeksepeti-store-menu.md](yemeksepeti-store-menu.md#answers-from-yemeksepeti-2026-12-24)). Delivery Hero also cancels an order after its retries when Wasla does not answer. Planned downtime needs a 24-hour notice to Delivery Hero (integration guide).
 
 ## Endpoints (Wasla.Api)
 
