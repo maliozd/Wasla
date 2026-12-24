@@ -197,7 +197,7 @@ public sealed class PlatformMenuWebTests
             Assert.Equal(HttpStatusCode.OK, response.StatusCode);
             Assert.True(empty.Success, $"{tenantHas}: no empty state.");
             Assert.Contains("There is no platform connection whose menu can be opened", empty.Value);
-            Assert.Contains("The restaurant owner manages connections on the Platform Connections page.", empty.Value);
+            Assert.Contains("The business owner manages connections on the Platform Connections page.", empty.Value);
             Assert.Equal(connectionsLink, empty.Value.Contains("href=\"/platform-connections\"", StringComparison.Ordinal));
             Assert.DoesNotContain("data-menu-product", html);
             Assert.DoesNotContain("platformMenuAntiForgery", html);

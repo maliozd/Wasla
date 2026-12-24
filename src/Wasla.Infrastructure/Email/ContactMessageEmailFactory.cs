@@ -88,7 +88,7 @@ public sealed class ContactMessageEmailFactory
         return new EmailMessage
         {
             ToEmail = recipient.Trim(),
-            Subject = "Wasla: yeni pilot restoran başvurusu",
+            Subject = "Wasla: yeni pilot işletme başvurusu",
             HtmlBody = _renderer.Render("PilotApplicationReceived.tr.html", tokens, htmlEncodeValues: true),
             TextBody = _renderer.Render("PilotApplicationReceived.tr.txt", tokens, htmlEncodeValues: false),
             SenderProfile = NotificationProfile,

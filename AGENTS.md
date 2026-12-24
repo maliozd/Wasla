@@ -200,8 +200,9 @@ CustomerAddress to Tenant terminology.
 `docs/product/terminology.md` owns the canonical names and the clean-break policy.
 
 - New code, configuration, documentation, and tests use `Wasla` product naming
-  and `Tenant` for tenant concepts. Restaurant-facing and Central Admin UI says
-  "Restaurant" in the localized form of the current culture.
+  and `Tenant` for tenant concepts. Tenant-facing and Central Admin UI,
+  signup, checkout, pilot and account emails say "Business" in the localized
+  form of the current culture; the marketing site says restaurant or café.
 - `Customer` names only the person who places an order (section 5.2).
 - Settings and options use the current canonical property names.
 - Do not reintroduce the former product name or tenant-meaning Customer names

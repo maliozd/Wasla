@@ -105,10 +105,10 @@ public sealed class EmailLanguageTests
     }
 
     [Theory]
-    [InlineData(null, "Wasla restoran paneliniz hazır", "<html lang=\"tr\">", EmailSenderProfile.Info)]
-    [InlineData(EmailLanguage.Turkish, "Wasla restoran paneliniz hazır", "<html lang=\"tr\">", EmailSenderProfile.Info)]
-    [InlineData(EmailLanguage.English, "Your Wasla restaurant panel is ready", "<html lang=\"en\">", EmailSenderProfile.International)]
-    [InlineData(EmailLanguage.Arabic, "لوحة مطعمك في Wasla جاهزة", "<html lang=\"ar\" dir=\"rtl\">", EmailSenderProfile.International)]
+    [InlineData(null, "Wasla işletme paneliniz hazır", "<html lang=\"tr\">", EmailSenderProfile.Info)]
+    [InlineData(EmailLanguage.Turkish, "Wasla işletme paneliniz hazır", "<html lang=\"tr\">", EmailSenderProfile.Info)]
+    [InlineData(EmailLanguage.English, "Your Wasla business panel is ready", "<html lang=\"en\">", EmailSenderProfile.International)]
+    [InlineData(EmailLanguage.Arabic, "لوحة نشاطك التجاري في Wasla جاهزة", "<html lang=\"ar\" dir=\"rtl\">", EmailSenderProfile.International)]
     public void PanelReady_IsWrittenInTheRegistrationsLanguage_ElseTurkish(
         EmailLanguage? registrationLanguage, string subject, string htmlTag, EmailSenderProfile profile)
     {

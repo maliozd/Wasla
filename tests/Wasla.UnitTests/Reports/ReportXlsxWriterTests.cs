@@ -169,7 +169,7 @@ public sealed class ReportXlsxWriterTests
     {
         using var workbook = Open(Document(Known(), restaurant: name));
 
-        var cell = Rows(workbook.Sheet(0)).Single(r => r.Count == 2 && Text(r[0]) == "Restaurant")[1];
+        var cell = Rows(workbook.Sheet(0)).Single(r => r.Count == 2 && Text(r[0]) == "Business")[1];
         Assert.Equal(name, Text(cell));
         Assert.Equal("@", workbook.NumberFormat(cell));
         Assert.Null(cell.CellFormula);
