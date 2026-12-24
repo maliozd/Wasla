@@ -4181,6 +4181,9 @@
   <data name="PlatformMenu.PlatformChoice" xml:space="preserve"><value>Menüsü gösterilen platform</value></data>
   <data name="PlatformMenu.NoConnection.Title" xml:space="preserve"><value>Menüsü açılabilecek bir platform bağlantısı yok</value></data>
   <data name="PlatformMenu.NoConnection.Body" xml:space="preserve"><value>Menü ve ürünler, menü yönetimi sunan bir platformun etkin bağlantısı için gösterilir. Restoran sahibi bağlantıları Platform Bağlantıları sayfasından yönetir.</value></data>
+  <data name="PlatformMenu.YemeksepetiPartnerPanel.Title" xml:space="preserve"><value>Yemeksepeti menünüz Partner panelinde</value></data>
+  <data name="PlatformMenu.YemeksepetiPartnerPanel.Body" xml:space="preserve"><value>Yemeksepeti'de menü ve ürün değişiklikleri Yemeksepeti Partner paneli üzerinden yapılıyor. Ürünü satışa açıp kapatmak, fiyat güncellemek ya da yeni ürün eklemek için Partner panelini kullanabilirsiniz. Yemeksepeti siparişleriniz her zamanki gibi Wasla'ya gelmeye devam eder.</value></data>
+  <data name="PlatformMenu.YemeksepetiPartnerPanel.Note" xml:space="preserve"><value>Yemeksepeti menünüzü Yemeksepeti Partner panelinden düzenleyebilirsiniz.</value></data>
   <data name="PlatformMenu.OtherProducts" xml:space="preserve"><value>Diğer ürünler</value></data>
   <data name="PlatformMenu.SectionUnnamed" xml:space="preserve"><value>Adsız bölüm</value></data>
   <data name="PlatformMenu.ProductUnnamed" xml:space="preserve"><value>Adsız ürün</value></data>

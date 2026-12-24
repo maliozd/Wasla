@@ -4181,6 +4181,9 @@
   <data name="PlatformMenu.PlatformChoice" xml:space="preserve"><value>Platform whose menu is shown</value></data>
   <data name="PlatformMenu.NoConnection.Title" xml:space="preserve"><value>There is no platform connection whose menu can be opened</value></data>
   <data name="PlatformMenu.NoConnection.Body" xml:space="preserve"><value>Menu and products are shown for an active connection to a platform that offers menu management. The restaurant owner manages connections on the Platform Connections page.</value></data>
+  <data name="PlatformMenu.YemeksepetiPartnerPanel.Title" xml:space="preserve"><value>Your Yemeksepeti menu is in the Partner panel</value></data>
+  <data name="PlatformMenu.YemeksepetiPartnerPanel.Body" xml:space="preserve"><value>On Yemeksepeti, menu and product changes are made in the Yemeksepeti Partner panel. You can use the Partner panel to put a product on or off sale, update a price or add a new product. Your Yemeksepeti orders keep coming to Wasla as usual.</value></data>
+  <data name="PlatformMenu.YemeksepetiPartnerPanel.Note" xml:space="preserve"><value>You can edit your Yemeksepeti menu in the Yemeksepeti Partner panel.</value></data>
   <data name="PlatformMenu.OtherProducts" xml:space="preserve"><value>Other products</value></data>
   <data name="PlatformMenu.SectionUnnamed" xml:space="preserve"><value>Unnamed section</value></data>
   <data name="PlatformMenu.ProductUnnamed" xml:space="preserve"><value>Unnamed product</value></data>

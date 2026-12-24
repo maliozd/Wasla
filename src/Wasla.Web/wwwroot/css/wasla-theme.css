@@ -7396,6 +7396,22 @@ body.wasla-orders-live-display .wasla-live-groups .btn.wasla-live-screen-card__d
   margin-bottom: var(--wasla-space-4);
 }
 
+/* WAS-349: where the Yemeksepeti menu is edited, a quiet line above the menu shown. */
+.wasla-menu__partner-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.45rem;
+  margin: 0 0 var(--wasla-space-4);
+  color: var(--wasla-text-secondary);
+  font-size: 0.875rem;
+  line-height: 1.45;
+}
+
+.wasla-menu__partner-note i {
+  flex: none;
+  margin-block-start: 0.1rem;
+}
+
 /* The choice of platform when several connections offer menu management: one link per platform's menu. The current one
    is bold with the accent line under it, so colour is not the only cue; a narrow page scrolls the row sideways. */
 .wasla-menu__platforms {

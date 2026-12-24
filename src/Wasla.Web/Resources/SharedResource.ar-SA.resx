@@ -4181,6 +4181,9 @@
   <data name="PlatformMenu.PlatformChoice" xml:space="preserve"><value>المنصة التي تُعرض قائمتها</value></data>
   <data name="PlatformMenu.NoConnection.Title" xml:space="preserve"><value>لا يوجد اتصال بمنصة يمكن فتح قائمتها</value></data>
   <data name="PlatformMenu.NoConnection.Body" xml:space="preserve"><value>تُعرض القائمة والمنتجات لاتصال نشط بمنصة تتيح إدارة القائمة. يدير مالك المطعم الاتصالات من صفحة اتصالات المنصات.</value></data>
+  <data name="PlatformMenu.YemeksepetiPartnerPanel.Title" xml:space="preserve"><value>قائمتك على Yemeksepeti في لوحة Partner</value></data>
+  <data name="PlatformMenu.YemeksepetiPartnerPanel.Body" xml:space="preserve"><value>تُجرى تغييرات القائمة والمنتجات على Yemeksepeti من خلال لوحة Yemeksepeti Partner. يمكنك استخدام لوحة Partner لإتاحة منتج للبيع أو إيقاف بيعه، أو تحديث سعر، أو إضافة منتج جديد. وتستمر طلباتك من Yemeksepeti في الوصول إلى Wasla كالمعتاد.</value></data>
+  <data name="PlatformMenu.YemeksepetiPartnerPanel.Note" xml:space="preserve"><value>يمكنك تعديل قائمتك على Yemeksepeti من لوحة Yemeksepeti Partner.</value></data>
   <data name="PlatformMenu.OtherProducts" xml:space="preserve"><value>منتجات أخرى</value></data>
   <data name="PlatformMenu.SectionUnnamed" xml:space="preserve"><value>قسم بلا اسم</value></data>
   <data name="PlatformMenu.ProductUnnamed" xml:space="preserve"><value>منتج بلا اسم</value></data>

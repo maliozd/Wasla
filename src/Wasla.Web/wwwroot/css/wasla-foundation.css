@@ -3401,6 +3401,18 @@ html[dir="rtl"] .wasla-ys-step[data-ys-step-state="Current"] {
   min-width: 0;
 }
 
+/* WAS-349: a listed Yemeksepeti connection's "Menu and products", on a line of its own under its notice. */
+.wasla-branch-others__menu {
+  flex-basis: 100%;
+  margin-block-start: var(--wasla-space-1);
+}
+
+.wasla-branch-others__menu-title {
+  margin: 0;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
 /* On a phone a menu link of a listed connection takes its own row. */
 @media (max-width: 575.98px) {
   .wasla-branch-others__item {
