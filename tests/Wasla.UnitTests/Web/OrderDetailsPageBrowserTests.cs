@@ -26,6 +26,12 @@ public sealed class OrderDetailsPageBrowserTests : IAsyncLifetime
 
     public async ValueTask DisposeAsync() => await _host.DisposeAsync();
 
+    /// <summary>
+    /// A step's time as the page writes it: "HH:mm" for a time of Türkiye's today, the short date before it for an
+    /// earlier day. The seed is minutes before now, so a run just after Türkiye midnight sees yesterday's date.
+    /// </summary>
+    private const string StepTime = @"^(\d{1,2}\.\d{2}\.\d{4} )?\d{2}:\d{2}$";
+
     public static TheoryData<string> States => new() { "new", "preparing", "pickup-ready", "on-the-way", "cancelled" };
 
     [Theory]
@@ -66,7 +72,7 @@ public sealed class OrderDetailsPageBrowserTests : IAsyncLifetime
                 Assert.Contains(("Preparing", "current", "Şu an"), steps);
                 Assert.Contains(("Ready", "upcoming", "Siz işaretlersiniz"), steps);
                 // Option A: Accepted has its stored time; Preparing has none of its own.
-                Assert.Matches(@"^\d{2}:\d{2}$", steps.Single(s => s.Kind == "Approval").Note);
+                Assert.Matches(StepTime, steps.Single(s => s.Kind == "Approval").Note);
                 break;
             case "pickup-ready":
                 Assert.Equal(["mark-delivered"], actions);
@@ -89,7 +95,7 @@ public sealed class OrderDetailsPageBrowserTests : IAsyncLifetime
                 Assert.Equal("Cancelled", idle);
                 Assert.Equal("Cancelled", steps[^1].Kind);
                 Assert.Equal("ended", steps[^1].State);
-                Assert.Matches(@"^\d{2}:\d{2}$", steps[^1].Note);
+                Assert.Matches(StepTime, steps[^1].Note);
                 Assert.DoesNotContain(steps, s => s.Kind is "Preparing" or "Ready");
                 Assert.StartsWith("Sipariş iptal edildi · ", page.GetProperty("banner").GetString());
                 // The owner's wording of 2026-12-24, the same as the receipt history's (WAS-341).
