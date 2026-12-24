@@ -67,26 +67,27 @@ public sealed class TrendyolPlatformNameTests
         }
     }
 
-    [Theory]
-    [InlineData("tr-TR")]
-    [InlineData("en-US")]
-    [InlineData("ar-SA")]
-    [InlineData("ru-RU")]
-    public async Task TheReceiptSettingsPreview_ShowsTheNameTheReceiptPrints(string culture)
+    [Fact]
+    public async Task TheReceiptSettingsPreview_ShowsTheNameTheReceiptPrints_InEveryCulture()
     {
+        Assert.Equal(Name, ReceiptPlatformNames.TrendyolGo);
         await using var host = await TenantSessionWebHost.StartAsync();
         host.SeedUser(host.AlphaId, "owner@alpha.test", UserRole.Owner);
         using var owner = host.Client(TenantSessionWebHost.AlphaHost);
-        owner.Cookies[CookieRequestCultureProvider.DefaultCookieName] =
-            Uri.EscapeDataString(CookieRequestCultureProvider.MakeCookieValue(new RequestCulture(culture)));
         await owner.LoginAsync("owner@alpha.test");
 
-        var response = await owner.GetAsync("/settings/receipt-printer");
+        foreach (var culture in new[] { "tr-TR", "en-US", "ar-SA", "ru-RU" })
+        {
+            owner.Cookies[CookieRequestCultureProvider.DefaultCookieName] =
+                Uri.EscapeDataString(CookieRequestCultureProvider.MakeCookieValue(new RequestCulture(culture)));
 
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        var html = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
-        Assert.Equal(Name, ReceiptPlatformNames.TrendyolGo);
-        Assert.Contains($"platform: \"{Name}\"", html);
+            var response = await owner.GetAsync("/settings/receipt-printer");
+
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            var html = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+            Assert.Contains($"<html lang=\"{culture}\"", html);
+            Assert.Contains($"platform: \"{Name}\"", html);
+        }
     }
 
     private static Dictionary<string, string> Values(string file) =>
