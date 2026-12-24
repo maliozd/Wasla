@@ -186,18 +186,7 @@ public sealed class YemeksepetiConnectionService(
         return YemeksepetiRequestResult.Success;
     }
 
-    /// <summary>The first Remote ID candidate for the slug that no setup, retired ones included, holds.</summary>
-    private async Task<string> FreeRemoteIdAsync(string slug, CancellationToken ct)
-    {
-        for (var attempt = 0; attempt < YemeksepetiRemoteIds.MaxCandidates; attempt++)
-        {
-            var candidate = YemeksepetiRemoteIds.Candidate(slug, attempt);
-            if (!await central.YemeksepetiRestaurantLinks.AnyAsync(l => l.RemoteId == candidate, ct))
-                return candidate;
-        }
-
-        throw new InvalidOperationException($"No free Yemeksepeti Remote ID after {YemeksepetiRemoteIds.MaxCandidates} candidates.");
-    }
+    private Task<string> FreeRemoteIdAsync(string slug, CancellationToken ct) => YemeksepetiRemoteIdAllocator.FreeAsync(central, slug, ct);
 
     /// <summary>
     /// Inserts the setup for the connection this request created. When another tenant took the Remote ID in the meantime,

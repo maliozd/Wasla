@@ -6258,4 +6258,75 @@
   <data name="Orders.Details.NoAction.PlatformCourier" xml:space="preserve"><value>لا إجراء على المطعم · تُبلغ المنصة عن خطوات المندوب</value></data>
   <data name="Orders.Details.NoAction.PlatformPickup" xml:space="preserve"><value>لا إجراء على المطعم · تُبلغ المنصة عن التسليم</value></data>
   <data name="Orders.Details.RefreshFailed" xml:space="preserve"><value>تعذّر تحديث الطلب. أعد تحميل الصفحة.</value></data>
+  <data name="PlatformConnections.StoreLocked" xml:space="preserve"><value>بعد أن يعمل الربط لأول مرة لا يمكن تغيير معرّف المتجر ورقم الحساب الجاري. أرسل طلبًا إلى فريق Wasla لاختيار متجر آخر.</value></data>
+  <data name="PlatformConnections.StoreLockedHelp" xml:space="preserve"><value>يُقفل المتجر بعد أول ربط. لتغييره أرسل طلبًا إلى فريق Wasla من الأسفل.</value></data>
+  <data name="PlatformConnections.StoreChange.Group" xml:space="preserve"><value>تغيير المتجر</value></data>
+  <data name="PlatformConnections.StoreChange.Description" xml:space="preserve"><value>يُقفل المتجر المربوط بعد أول ربط. للانتقال إلى متجر آخر أرسل طلبًا إلى فريق Wasla.</value></data>
+  <data name="PlatformConnections.StoreChange.RequestTitle" xml:space="preserve"><value>طلب تغيير المتجر</value></data>
+  <data name="PlatformConnections.StoreChange.RequestBody" xml:space="preserve"><value>أدخل المتجر الجديد وسببًا قصيرًا. يراجع فريق Wasla الطلب ثم يطبّقه أو يردّ بملاحظة.</value></data>
+  <data name="PlatformConnections.StoreChange.RequestAction" xml:space="preserve"><value>إرسال طلب</value></data>
+  <data name="PlatformConnections.StoreChange.OpenTitle" xml:space="preserve"><value>طلبك لدى فريق Wasla</value></data>
+  <data name="PlatformConnections.StoreChange.RequestedStore" xml:space="preserve"><value>المتجر المطلوب</value></data>
+  <data name="PlatformConnections.StoreChange.SentAt" xml:space="preserve"><value>أُرسل</value></data>
+  <data name="PlatformConnections.StoreChange.Withdraw" xml:space="preserve"><value>سحب الطلب</value></data>
+  <data name="PlatformConnections.StoreChange.Last.Applied" xml:space="preserve"><value>تم تطبيق طلبك الأخير.</value></data>
+  <data name="PlatformConnections.StoreChange.Last.Declined" xml:space="preserve"><value>تم رفض طلبك الأخير. ملاحظة فريق Wasla: {0}</value></data>
+  <data name="PlatformConnections.StoreChange.Last.Withdrawn" xml:space="preserve"><value>لقد سحبت طلبك الأخير.</value></data>
+  <data name="PlatformConnections.StoreChange.FormTitle" xml:space="preserve"><value>طلب تغيير المتجر</value></data>
+  <data name="PlatformConnections.StoreChange.FormIntro" xml:space="preserve"><value>يراجع فريق Wasla طلبك. يستمر الربط في العمل مع المتجر الحالي حتى يُطبَّق الطلب.</value></data>
+  <data name="PlatformConnections.StoreChange.CurrentStore" xml:space="preserve"><value>المتجر الحالي</value></data>
+  <data name="PlatformConnections.StoreChange.NewStoreGroup" xml:space="preserve"><value>المتجر المطلوب</value></data>
+  <data name="PlatformConnections.StoreChange.NewStoreId" xml:space="preserve"><value>معرّف المتجر الجديد</value></data>
+  <data name="PlatformConnections.StoreChange.NewSupplierId" xml:space="preserve"><value>رقم الحساب الجاري الجديد</value></data>
+  <data name="PlatformConnections.StoreChange.SupplierHelp" xml:space="preserve"><value>اتركه فارغًا إذا لم يتغيّر.</value></data>
+  <data name="PlatformConnections.StoreChange.NewReference" xml:space="preserve"><value>رابط المطعم الجديد أو رمزه على Yemeksepeti</value></data>
+  <data name="PlatformConnections.StoreChange.Reason" xml:space="preserve"><value>السبب</value></data>
+  <data name="PlatformConnections.StoreChange.ReasonHelp" xml:space="preserve"><value>اكتبه باختصار، مثلًا: انتقل فرعنا.</value></data>
+  <data name="PlatformConnections.StoreChange.Submit" xml:space="preserve"><value>إرسال الطلب</value></data>
+  <data name="PlatformConnections.StoreChange.Sent" xml:space="preserve"><value>تم إرسال طلبك إلى فريق Wasla.</value></data>
+  <data name="PlatformConnections.StoreChange.Withdrawn" xml:space="preserve"><value>تم سحب طلبك.</value></data>
+  <data name="PlatformConnections.StoreChange.Error.NotOpen" xml:space="preserve"><value>لا يوجد طلب مفتوح لهذا الربط. ربما ردّ فريق Wasla عليه في هذه الأثناء.</value></data>
+  <data name="PlatformConnections.StoreChange.Error.AlreadyOpen" xml:space="preserve"><value>لهذا الربط طلب مفتوح بالفعل.</value></data>
+  <data name="PlatformConnections.StoreChange.Error.SameStore" xml:space="preserve"><value>هذا المتجر مربوط بالفعل. أدخل متجرًا مختلفًا.</value></data>
+  <data name="PlatformConnections.StoreChange.Error.NotLocked" xml:space="preserve"><value>متجر هذا الربط غير مقفل بعد؛ يمكنك تغييره بنفسك من صفحة الربط.</value></data>
+  <data name="PlatformConnections.StoreChange.Error.ReasonRequired" xml:space="preserve"><value>اكتب سببًا قصيرًا.</value></data>
+  <data name="PlatformConnections.StoreChange.Error.ReasonTooLong" xml:space="preserve"><value>يمكن أن يتكوّن السبب من 500 حرف كحد أقصى.</value></data>
+  <data name="Admin.StoreChanges.Title" xml:space="preserve"><value>تغييرات المتاجر</value></data>
+  <data name="Admin.StoreChanges.Intro" xml:space="preserve"><value>طلبات المطاعم لتغيير متجر الربط، والمفتوحة أولًا. قبل التطبيق تحقّق من أن المتجر الجديد يخص المطعم.</value></data>
+  <data name="Admin.StoreChanges.Empty" xml:space="preserve"><value>لا توجد طلبات بعد.</value></data>
+  <data name="Admin.StoreChanges.Restaurant" xml:space="preserve"><value>المطعم</value></data>
+  <data name="Admin.StoreChanges.Platform" xml:space="preserve"><value>المنصة</value></data>
+  <data name="Admin.StoreChanges.RequestedStore" xml:space="preserve"><value>المتجر المطلوب</value></data>
+  <data name="Admin.StoreChanges.CurrentStore" xml:space="preserve"><value>المتجر الحالي</value></data>
+  <data name="Admin.StoreChanges.Status" xml:space="preserve"><value>الحالة</value></data>
+  <data name="Admin.StoreChanges.RequestedAt" xml:space="preserve"><value>أُرسل</value></data>
+  <data name="Admin.StoreChanges.DecidedAt" xml:space="preserve"><value>القرار</value></data>
+  <data name="Admin.StoreChanges.WithdrawnAt" xml:space="preserve"><value>سُحب</value></data>
+  <data name="Admin.StoreChanges.Open" xml:space="preserve"><value>فتح</value></data>
+  <data name="Admin.StoreChanges.DetailTitle" xml:space="preserve"><value>{0}: تغيير المتجر</value></data>
+  <data name="Admin.StoreChanges.RequestTitle" xml:space="preserve"><value>الطلب</value></data>
+  <data name="Admin.StoreChanges.Reason" xml:space="preserve"><value>السبب</value></data>
+  <data name="Admin.StoreChanges.Note" xml:space="preserve"><value>ملاحظة للمطعم</value></data>
+  <data name="Admin.StoreChanges.SupplierKept" xml:space="preserve"><value>بلا تغيير</value></data>
+  <data name="Admin.StoreChanges.ApplyTitle" xml:space="preserve"><value>تطبيق</value></data>
+  <data name="Admin.StoreChanges.ApplyBody" xml:space="preserve"><value>يصبح معرّف متجر الربط (ورقم الحساب الجاري إن طُلب) هو المتجر المطلوب. تبقى بيانات API والسجل كما هي. تبقى الطلبات السابقة على متجرها: لا يرسل Wasla أي إجراء إلى المنصة بشأنها، ويُنهيها المطعم من لوحة المنصة.</value></data>
+  <data name="Admin.StoreChanges.ApplyBodyYemeksepeti" xml:space="preserve"><value>يبدأ الإعداد من جديد للرابط أو الرمز الجديد بمعرّف Remote ID جديد؛ ولا يستقبل معرّف Remote ID القديم طلبات بعد ذلك. ثم أرسل البيانات إلى Yemeksepeti وعلّمه كمربوط من صفحة إعدادات Yemeksepeti. تبقى الطلبات السابقة على متجرها.</value></data>
+  <data name="Admin.StoreChanges.Apply" xml:space="preserve"><value>تطبيق التغيير</value></data>
+  <data name="Admin.StoreChanges.DeclineTitle" xml:space="preserve"><value>رفض</value></data>
+  <data name="Admin.StoreChanges.DeclineNote" xml:space="preserve"><value>ملاحظة للمطعم</value></data>
+  <data name="Admin.StoreChanges.DeclineNoteHelp" xml:space="preserve"><value>يرى المطعم هذه الملاحظة في صفحة الربط. 500 حرف كحد أقصى.</value></data>
+  <data name="Admin.StoreChanges.Decline" xml:space="preserve"><value>رفض الطلب</value></data>
+  <data name="Admin.StoreChanges.OpenYemeksepetiSetups" xml:space="preserve"><value>فتح إعدادات Yemeksepeti</value></data>
+  <data name="Admin.StoreChanges.Status.Open" xml:space="preserve"><value>مفتوح</value></data>
+  <data name="Admin.StoreChanges.Status.Applied" xml:space="preserve"><value>مُطبَّق</value></data>
+  <data name="Admin.StoreChanges.Status.Declined" xml:space="preserve"><value>مرفوض</value></data>
+  <data name="Admin.StoreChanges.Status.Withdrawn" xml:space="preserve"><value>مسحوب</value></data>
+  <data name="Admin.StoreChanges.Done.Applied" xml:space="preserve"><value>تم تطبيق التغيير.</value></data>
+  <data name="Admin.StoreChanges.Done.AppliedYemeksepeti" xml:space="preserve"><value>تم تطبيق التغيير. أكمل الإعداد الجديد من صفحة إعدادات Yemeksepeti.</value></data>
+  <data name="Admin.StoreChanges.Done.Declined" xml:space="preserve"><value>تم رفض الطلب.</value></data>
+  <data name="Admin.StoreChanges.Error.NotOpen" xml:space="preserve"><value>لم يعد الطلب مفتوحًا؛ فقد تم الرد عليه أو سحبه في هذه الأثناء.</value></data>
+  <data name="Admin.StoreChanges.Error.ConnectionGone" xml:space="preserve"><value>لم يعد لدى المطعم هذا الربط (أُزيل أو رُبط من جديد). ارفض الطلب.</value></data>
+  <data name="Admin.StoreChanges.Error.StoreMoved" xml:space="preserve"><value>تغيّر متجر الربط بعد إرسال الطلب. ارفض الطلب أو تواصل مع المطعم.</value></data>
+  <data name="Admin.StoreChanges.Error.NoteRequired" xml:space="preserve"><value>اكتب ملاحظة للمطعم لرفض الطلب.</value></data>
+  <data name="Admin.StoreChanges.Error.NoteTooLong" xml:space="preserve"><value>يمكن أن تتكوّن الملاحظة من 500 حرف كحد أقصى.</value></data>
 </root>

@@ -28,6 +28,7 @@ public sealed class PlatformConnectionsController : BaseController
     private readonly IStringLocalizer<Wasla.Web.SharedResource> _localizer;
     private readonly IGuidedSetupCoordinator _guidedSetup;
     private readonly IYemeksepetiConnectionService _yemeksepeti;
+    private readonly IStoreChangeRequestService _storeChanges;
 
     public PlatformConnectionsController(
         ICurrentTenantService currentTenant,
@@ -35,7 +36,8 @@ public sealed class PlatformConnectionsController : BaseController
         IValidator<CreatePlatformConnectionCommand> createValidator,
         IStringLocalizer<Wasla.Web.SharedResource> localizer,
         IGuidedSetupCoordinator guidedSetup,
-        IYemeksepetiConnectionService yemeksepeti)
+        IYemeksepetiConnectionService yemeksepeti,
+        IStoreChangeRequestService storeChanges)
     {
         _currentTenant = currentTenant;
         _connections = connections;
@@ -43,6 +45,7 @@ public sealed class PlatformConnectionsController : BaseController
         _localizer = localizer;
         _guidedSetup = guidedSetup;
         _yemeksepeti = yemeksepeti;
+        _storeChanges = storeChanges;
     }
 
     [HttpGet("")]
@@ -105,7 +108,9 @@ public sealed class PlatformConnectionsController : BaseController
             HasStoredApiKey = c.HasApiKey,
             HasStoredApiSecret = c.HasApiSecret,
             StoredStoreId = c.StoreId,
-            State = await StateAsync(tenant.Id, id, ct)
+            State = await StateAsync(tenant.Id, id, ct),
+            StoreLocked = c.StoreLocked,
+            StoreChange = await StoreChangeCardAsync(tenant.Id, c, ct)
         };
 
         return View("Edit", vm);
@@ -139,6 +144,11 @@ public sealed class PlatformConnectionsController : BaseController
             {
                 // A resource key from the service's validation (store id, credentials); it names the problem, never the value.
                 ModelState.AddModelError(string.Empty, _localizer[result.ErrorMessage].Value);
+            }
+            else if (string.Equals(result.ErrorCode, "StoreLocked", StringComparison.Ordinal))
+            {
+                // WAS-347: the store is locked after the first connection; nothing was written.
+                ModelState.AddModelError(string.Empty, _localizer[PlatformStoreLockRules.StoreLockedKey].Value);
             }
             else
             {
@@ -270,7 +280,30 @@ public sealed class PlatformConnectionsController : BaseController
         model.HasStoredApiSecret = stored.HasApiSecret;
         model.StoredStoreId = stored.StoreId;
         model.State = await StateAsync(tenantId, id, ct);
+        model.StoreLocked = stored.StoreLocked;
+        model.StoreChange = await StoreChangeCardAsync(tenantId, stored, ct);
+        if (stored.StoreLocked)
+        {
+            // A locked store is shown as stored, never as a refused value that was posted.
+            model.StoreId = stored.StoreId;
+            model.SupplierId = stored.SupplierId;
+            ModelState.Remove(nameof(EditPlatformConnectionViewModel.StoreId));
+            ModelState.Remove(nameof(EditPlatformConnectionViewModel.SupplierId));
+        }
         return View("Edit", model);
+    }
+
+    /// <summary>The store change card (WAS-347): only while the connection's store is locked.</summary>
+    private async Task<StoreChangeCardModel?> StoreChangeCardAsync(Guid tenantId, PlatformConnectionDetailResult connection, CancellationToken ct)
+    {
+        if (!connection.StoreLocked)
+            return null;
+
+        var latest = await _storeChanges.GetLatestAsync(tenantId, connection.Id, ct);
+        return new StoreChangeCardModel(
+            connection.Id,
+            latest,
+            latest is null ? null : PlatformBranchCardPresenter.Time(latest.RequestedAtUtc));
     }
 
     private void ForgetSubmittedCredentials()

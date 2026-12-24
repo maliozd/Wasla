@@ -23,12 +23,13 @@ field can name a sender or a From address.
 | Panel ready (welcome) | `ProvisioningEmailFactory` | `PendingRegistrationProvisioningService` and the CLI `provision-signup-request` | the registration's email language | Information | the registration's owner email |
 | Contact form notification | `ContactMessageEmailFactory` | `ContactMessageService` (form submit and the Central Admin resend) | Turkish | Support | `Wasla:Contact:RecipientEmail` |
 | Pilot application notification | `ContactMessageEmailFactory` | `ContactMessageService` | Turkish | Support | `Wasla:Contact:PilotRecipientEmail`, else `Wasla:Contact:RecipientEmail` |
+| Store change request notification (WAS-347) | `StoreChangeRequestEmailFactory` | `StoreChangeRequestService` | Turkish | Support | the Support sender's own address and `mehmetaliozdemir@wasla.tr` (owner decision, 2026-12-24; no setting), one message each; see [../integrations/store-change-requests.md](../integrations/store-change-requests.md#e-mail-to-the-team) |
 
 `EmailSenderSelection` is the one place that turns an email's language and purpose into its profile (WAS-300):
 
 | Language and purpose | Profile | Sender in production |
 |---|---|---|
-| Turkish, Support: password reset, contact and pilot notifications | `Support` | `Wasla Destek <destek@wasla.tr>` |
+| Turkish, Support: password reset, contact, pilot and store change notifications | `Support` | `Wasla Destek <destek@wasla.tr>` |
 | Turkish, Information: panel ready (welcome) and general information | `Info` | `Wasla <info@wasla.tr>` |
 | English or Arabic, either purpose | `International` | `Wasla Support <support@wasla.tr>` |
 
