@@ -6258,4 +6258,75 @@
   <data name="Orders.Details.NoAction.PlatformCourier" xml:space="preserve"><value>Nothing for the restaurant to do · the platform reports the courier's steps</value></data>
   <data name="Orders.Details.NoAction.PlatformPickup" xml:space="preserve"><value>Nothing for the restaurant to do · the platform reports the handover</value></data>
   <data name="Orders.Details.RefreshFailed" xml:space="preserve"><value>The order could not be refreshed. Reload the page.</value></data>
+  <data name="PlatformConnections.StoreLocked" xml:space="preserve"><value>After the connection has worked for the first time, the store ID and supplier account number cannot be changed. Send a request to the Wasla team for another store.</value></data>
+  <data name="PlatformConnections.StoreLockedHelp" xml:space="preserve"><value>The store is locked after the first connection. To change it, send a request to the Wasla team below.</value></data>
+  <data name="PlatformConnections.StoreChange.Group" xml:space="preserve"><value>Store change</value></data>
+  <data name="PlatformConnections.StoreChange.Description" xml:space="preserve"><value>The connected store is locked after the first connection. To move to another store, send a request to the Wasla team.</value></data>
+  <data name="PlatformConnections.StoreChange.RequestTitle" xml:space="preserve"><value>Request a store change</value></data>
+  <data name="PlatformConnections.StoreChange.RequestBody" xml:space="preserve"><value>Enter the new store and a short reason. The Wasla team reviews it and applies it or replies with a note.</value></data>
+  <data name="PlatformConnections.StoreChange.RequestAction" xml:space="preserve"><value>Request</value></data>
+  <data name="PlatformConnections.StoreChange.OpenTitle" xml:space="preserve"><value>Your request is with the Wasla team</value></data>
+  <data name="PlatformConnections.StoreChange.RequestedStore" xml:space="preserve"><value>Requested store</value></data>
+  <data name="PlatformConnections.StoreChange.SentAt" xml:space="preserve"><value>Sent</value></data>
+  <data name="PlatformConnections.StoreChange.Withdraw" xml:space="preserve"><value>Withdraw request</value></data>
+  <data name="PlatformConnections.StoreChange.Last.Applied" xml:space="preserve"><value>Your last request was applied.</value></data>
+  <data name="PlatformConnections.StoreChange.Last.Declined" xml:space="preserve"><value>Your last request was turned down. Note from the Wasla team: {0}</value></data>
+  <data name="PlatformConnections.StoreChange.Last.Withdrawn" xml:space="preserve"><value>You withdrew your last request.</value></data>
+  <data name="PlatformConnections.StoreChange.FormTitle" xml:space="preserve"><value>Store change request</value></data>
+  <data name="PlatformConnections.StoreChange.FormIntro" xml:space="preserve"><value>The Wasla team reviews your request. Until it is applied, the connection keeps working with the current store.</value></data>
+  <data name="PlatformConnections.StoreChange.CurrentStore" xml:space="preserve"><value>Current store</value></data>
+  <data name="PlatformConnections.StoreChange.NewStoreGroup" xml:space="preserve"><value>Requested store</value></data>
+  <data name="PlatformConnections.StoreChange.NewStoreId" xml:space="preserve"><value>New store ID</value></data>
+  <data name="PlatformConnections.StoreChange.NewSupplierId" xml:space="preserve"><value>New supplier account number</value></data>
+  <data name="PlatformConnections.StoreChange.SupplierHelp" xml:space="preserve"><value>Leave empty if it stays the same.</value></data>
+  <data name="PlatformConnections.StoreChange.NewReference" xml:space="preserve"><value>New Yemeksepeti restaurant link or code</value></data>
+  <data name="PlatformConnections.StoreChange.Reason" xml:space="preserve"><value>Reason</value></data>
+  <data name="PlatformConnections.StoreChange.ReasonHelp" xml:space="preserve"><value>Keep it short, for example: our branch moved.</value></data>
+  <data name="PlatformConnections.StoreChange.Submit" xml:space="preserve"><value>Send request</value></data>
+  <data name="PlatformConnections.StoreChange.Sent" xml:space="preserve"><value>Your request was sent to the Wasla team.</value></data>
+  <data name="PlatformConnections.StoreChange.Withdrawn" xml:space="preserve"><value>Your request was withdrawn.</value></data>
+  <data name="PlatformConnections.StoreChange.Error.NotOpen" xml:space="preserve"><value>This connection has no open request. The Wasla team may have answered it meanwhile.</value></data>
+  <data name="PlatformConnections.StoreChange.Error.AlreadyOpen" xml:space="preserve"><value>This connection already has an open request.</value></data>
+  <data name="PlatformConnections.StoreChange.Error.SameStore" xml:space="preserve"><value>This store is already connected. Enter a different store.</value></data>
+  <data name="PlatformConnections.StoreChange.Error.NotLocked" xml:space="preserve"><value>This connection's store is not locked yet; you can change it yourself on the connection's page.</value></data>
+  <data name="PlatformConnections.StoreChange.Error.ReasonRequired" xml:space="preserve"><value>Enter a short reason.</value></data>
+  <data name="PlatformConnections.StoreChange.Error.ReasonTooLong" xml:space="preserve"><value>The reason can be at most 500 characters.</value></data>
+  <data name="Admin.StoreChanges.Title" xml:space="preserve"><value>Store changes</value></data>
+  <data name="Admin.StoreChanges.Intro" xml:space="preserve"><value>Restaurants' requests to change a connection's store, open ones first. Before applying, check that the new store belongs to the restaurant.</value></data>
+  <data name="Admin.StoreChanges.Empty" xml:space="preserve"><value>No requests yet.</value></data>
+  <data name="Admin.StoreChanges.Restaurant" xml:space="preserve"><value>Restaurant</value></data>
+  <data name="Admin.StoreChanges.Platform" xml:space="preserve"><value>Platform</value></data>
+  <data name="Admin.StoreChanges.RequestedStore" xml:space="preserve"><value>Requested store</value></data>
+  <data name="Admin.StoreChanges.CurrentStore" xml:space="preserve"><value>Current store</value></data>
+  <data name="Admin.StoreChanges.Status" xml:space="preserve"><value>Status</value></data>
+  <data name="Admin.StoreChanges.RequestedAt" xml:space="preserve"><value>Sent</value></data>
+  <data name="Admin.StoreChanges.DecidedAt" xml:space="preserve"><value>Decided</value></data>
+  <data name="Admin.StoreChanges.WithdrawnAt" xml:space="preserve"><value>Withdrawn</value></data>
+  <data name="Admin.StoreChanges.Open" xml:space="preserve"><value>Open</value></data>
+  <data name="Admin.StoreChanges.DetailTitle" xml:space="preserve"><value>{0}: store change</value></data>
+  <data name="Admin.StoreChanges.RequestTitle" xml:space="preserve"><value>Request</value></data>
+  <data name="Admin.StoreChanges.Reason" xml:space="preserve"><value>Reason</value></data>
+  <data name="Admin.StoreChanges.Note" xml:space="preserve"><value>Note to the restaurant</value></data>
+  <data name="Admin.StoreChanges.SupplierKept" xml:space="preserve"><value>unchanged</value></data>
+  <data name="Admin.StoreChanges.ApplyTitle" xml:space="preserve"><value>Apply</value></data>
+  <data name="Admin.StoreChanges.ApplyBody" xml:space="preserve"><value>The connection's store ID (and supplier account number, if one was asked for) becomes the requested store. Its API details and history stay. Earlier orders keep their own store: Wasla sends no platform action for them, and the restaurant finishes them in the platform's panel.</value></data>
+  <data name="Admin.StoreChanges.ApplyBodyYemeksepeti" xml:space="preserve"><value>The setup starts again for the new link or code with a new Remote ID; the old Remote ID no longer receives orders. Then send the details to Yemeksepeti and mark it mapped on the Yemeksepeti setups page. Earlier orders keep their own store.</value></data>
+  <data name="Admin.StoreChanges.Apply" xml:space="preserve"><value>Apply the change</value></data>
+  <data name="Admin.StoreChanges.DeclineTitle" xml:space="preserve"><value>Turn down</value></data>
+  <data name="Admin.StoreChanges.DeclineNote" xml:space="preserve"><value>Note to the restaurant</value></data>
+  <data name="Admin.StoreChanges.DeclineNoteHelp" xml:space="preserve"><value>The restaurant sees this note on the connection's page. At most 500 characters.</value></data>
+  <data name="Admin.StoreChanges.Decline" xml:space="preserve"><value>Turn down the request</value></data>
+  <data name="Admin.StoreChanges.OpenYemeksepetiSetups" xml:space="preserve"><value>Open Yemeksepeti setups</value></data>
+  <data name="Admin.StoreChanges.Status.Open" xml:space="preserve"><value>Open</value></data>
+  <data name="Admin.StoreChanges.Status.Applied" xml:space="preserve"><value>Applied</value></data>
+  <data name="Admin.StoreChanges.Status.Declined" xml:space="preserve"><value>Turned down</value></data>
+  <data name="Admin.StoreChanges.Status.Withdrawn" xml:space="preserve"><value>Withdrawn</value></data>
+  <data name="Admin.StoreChanges.Done.Applied" xml:space="preserve"><value>The change was applied.</value></data>
+  <data name="Admin.StoreChanges.Done.AppliedYemeksepeti" xml:space="preserve"><value>The change was applied. Finish the new setup on the Yemeksepeti setups page.</value></data>
+  <data name="Admin.StoreChanges.Done.Declined" xml:space="preserve"><value>The request was turned down.</value></data>
+  <data name="Admin.StoreChanges.Error.NotOpen" xml:space="preserve"><value>The request is no longer open; it was answered or withdrawn meanwhile.</value></data>
+  <data name="Admin.StoreChanges.Error.ConnectionGone" xml:space="preserve"><value>The restaurant no longer has this connection (removed or connected again). Turn the request down.</value></data>
+  <data name="Admin.StoreChanges.Error.StoreMoved" xml:space="preserve"><value>The connection's store changed after the request was sent. Turn the request down or talk to the restaurant.</value></data>
+  <data name="Admin.StoreChanges.Error.NoteRequired" xml:space="preserve"><value>Write a note to the restaurant to turn the request down.</value></data>
+  <data name="Admin.StoreChanges.Error.NoteTooLong" xml:space="preserve"><value>The note can be at most 500 characters.</value></data>
 </root>

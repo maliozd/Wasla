@@ -60,18 +60,38 @@
                 <p class="wasla-settings-group__description">@L["PlatformConnections.AccountGroupDescription"]</p>
             </div>
             <div class="wasla-settings-panel wasla-pc-form">
+                @* WAS-347: after the first successful order check the store is locked. The fields stay in the form, read-only,
+                   so the same store is sent back; the server refuses any other value. *@
                 <div class="wasla-account-field">
                     <label class="wasla-account-field__label" asp-for="StoreId"></label>
-                    <input class="form-control wasla-account-input" asp-for="StoreId" dir="auto" />
-                    <div id="trendyolStoreIdHelp" class="form-text @(isTrendyol ? "" : "d-none")">
+                    @if (Model.StoreLocked)
+                    {
+                        <input class="form-control wasla-account-input" asp-for="StoreId" dir="auto" readonly aria-describedby="pcStoreLockedHelp" data-store-locked />
+                    }
+                    else
+                    {
+                        <input class="form-control wasla-account-input" asp-for="StoreId" dir="auto" />
+                    }
+                    <div id="trendyolStoreIdHelp" class="form-text @(isTrendyol && !Model.StoreLocked ? "" : "d-none")">
                         @L["PlatformConnections.TrendyolStoreIdHelp"]
                     </div>
+                    @if (Model.StoreLocked)
+                    {
+                        <div id="pcStoreLockedHelp" class="form-text"><i class="bi bi-lock" aria-hidden="true"></i> @L["PlatformConnections.StoreLockedHelp"]</div>
+                    }
                     <span class="text-danger" asp-validation-for="StoreId"></span>
                 </div>
 
                 <div class="wasla-account-field trendyol-only @(isTrendyol ? "" : "d-none")">
                     <label class="wasla-account-field__label" asp-for="SupplierId"></label>
-                    <input class="form-control wasla-account-input" asp-for="SupplierId" dir="auto" maxlength="@CreatePlatformConnectionCommandValidator.MaxSupplierIdLength" />
+                    @if (Model.StoreLocked)
+                    {
+                        <input class="form-control wasla-account-input" asp-for="SupplierId" dir="auto" readonly aria-describedby="pcStoreLockedHelp" data-store-locked />
+                    }
+                    else
+                    {
+                        <input class="form-control wasla-account-input" asp-for="SupplierId" dir="auto" maxlength="@CreatePlatformConnectionCommandValidator.MaxSupplierIdLength" />
+                    }
                     <div class="form-text">@L["PlatformConnections.SupplierIdHelp"]</div>
                     <span class="text-danger" asp-validation-for="SupplierId"></span>
                 </div>
@@ -132,6 +152,11 @@
             </div>
         </section>
     </form>
+
+    @if (Model.StoreChange is not null)
+    {
+        @await Html.PartialAsync("_StoreChangeCard", Model.StoreChange)
+    }
 
     @await Html.PartialAsync("_PlatformConnectionRemove", new Wasla.Web.Models.PlatformConnections.PlatformConnectionRemoveModel(
         Model.Id, platformName, L["PlatformConnections.StoreId"].Value, Model.StoredStoreId))

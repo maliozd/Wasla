@@ -48,5 +48,16 @@ public sealed class EditPlatformConnectionViewModel
 
     [Display(Name = "PlatformConnections.SupplierId")]
     public string? SupplierId { get; set; }
+
+    /// <summary>
+    /// WAS-347: after the first successful order check the store id and supplier id are read-only; the restaurant asks
+    /// the Wasla team for a store change. Read on the server, never posted.
+    /// </summary>
+    [BindNever]
+    public bool StoreLocked { get; set; }
+
+    /// <summary>The store change card, shown while the store is locked; null otherwise.</summary>
+    [BindNever]
+    public StoreChangeCardModel? StoreChange { get; set; }
 }
 

@@ -375,7 +375,7 @@ Implications:
 - `Platform` cannot be changed on an existing connection. An edit that posts a different platform is rejected and leaves the stored row unchanged.
 - Different platforms may coexist on one tenant (one Trendyol connection and one Yemeksepeti connection).
 - `StoreId` identifies this tenant's location in the provider. It is stored and sent to the provider. It does not model a second restaurant inside the tenant.
-- Each order records the `StoreId` and `SupplierId` of the connection it was imported under (WAS-241). Editing them, or connecting another store after a removal, does not move earlier orders to the new store: Wasla sends no action for those orders (`Orders.StoreNotConfirmed`). Replacing the credentials or the executor e-mail changes nothing for them. See [../orders/lifecycle.md](../orders/lifecycle.md#the-store-an-order-was-imported-under-was-241).
+- Each order records the `StoreId` and `SupplierId` of the connection it was imported under (WAS-241). Changing them (after the first connection only by the Wasla team from a [store change request](store-change-requests.md), WAS-347), or connecting another store after a removal, does not move earlier orders to the new store: Wasla sends no action for those orders (`Orders.StoreNotConfirmed`). Replacing the credentials or the executor e-mail changes nothing for them. See [../orders/lifecycle.md](../orders/lifecycle.md#the-store-an-order-was-imported-under-was-241).
 - A business with several restaurants uses a separate tenant per location. See [../architecture/tenancy.md](../architecture/tenancy.md).
 
 ### Credential field mapping (high level)

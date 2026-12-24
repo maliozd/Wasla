@@ -1,0 +1,116 @@
+@model Wasla.Web.Models.PlatformConnections.StoreChangeRequestFormViewModel
+@using Microsoft.Extensions.Localization
+@using Wasla.Application.PlatformConnections
+@using Wasla.Domain.Enums
+@inject IStringLocalizer<Wasla.Web.SharedResource> L
+@{
+    var squareLogo = new Microsoft.AspNetCore.Mvc.ViewFeatures.ViewDataDictionary(ViewData) { ["PlatformBadgeSquare"] = true };
+    var platformName = L[PlatformConnectionListPresentation.NameKey(Model.Platform)].Value;
+    var title = L["PlatformConnections.StoreChange.FormTitle"].Value;
+    ViewData["Title"] = title;
+    var pageUrl = PlatformConnectionListPresentation.PageUrl(Model.Platform, Model.ConnectionId);
+    var isTrendyol = Model.Platform == FoodPlatform.TrendyolYemek;
+}
+
+@*
+    The restaurant's store change request (WAS-347). After the first connection the store is locked; the restaurant names
+    the store it wants and why, and the Wasla team applies it or turns it down in Central Admin. Until then the connection
+    keeps working with its current store. A Yemeksepeti Remote ID never reaches this page.
+*@
+<div class="wasla-connections wasla-connection-edit wasla-store-change wasla-settings-page">
+    <a class="wasla-btn wasla-settings-link wasla-pc-back" href="@pageUrl">
+        <i class="bi bi-chevron-left wasla-pc-back__icon" aria-hidden="true"></i><span>@platformName</span>
+    </a>
+
+    <div class="wasla-tenant-page-header wasla-pc-edit-header">
+        <div class="wasla-pc-edit-header__row">
+            <span class="wasla-pc-logo@(isTrendyol ? " wasla-pc-logo--square" : "")" aria-hidden="true">@await Html.PartialAsync("_PlatformBadge", (Platform: (object?)Model.Platform, DisplayName: (string?)platformName), squareLogo)</span>
+            <h1 class="wasla-tenant-page-header__title">@title</h1>
+        </div>
+        <p class="wasla-tenant-page-header__subtitle">@L["PlatformConnections.StoreChange.FormIntro"]</p>
+    </div>
+
+    <form method="post" action="@StoreChangePresentation.RequestUrl(Model.ConnectionId)" novalidate data-store-change-form>
+        @Html.AntiForgeryToken()
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+
+        <section class="wasla-settings-group" aria-labelledby="scCurrentTitle">
+            <div class="wasla-settings-group__header">
+                <h2 class="wasla-settings-group__title" id="scCurrentTitle">@L["PlatformConnections.StoreChange.CurrentStore"]</h2>
+            </div>
+            <dl class="wasla-settings-panel wasla-ys-facts" data-store-change-current>
+                @if (Model.IsYemeksepeti)
+                {
+                    <div class="wasla-ys-facts__row">
+                        <dt>@L["PlatformConnections.Yemeksepeti.RestaurantRow"]</dt>
+                        <dd><span dir="ltr">@Model.CurrentReference</span></dd>
+                    </div>
+                }
+                else
+                {
+                    <div class="wasla-ys-facts__row">
+                        <dt>@L["PlatformConnections.StoreId"]</dt>
+                        <dd><span dir="ltr">@Model.CurrentStoreId</span></dd>
+                    </div>
+                    @if (!string.IsNullOrEmpty(Model.CurrentSupplierId))
+                    {
+                        <div class="wasla-ys-facts__row">
+                            <dt>@L["PlatformConnections.SupplierId"]</dt>
+                            <dd><span dir="ltr">@Model.CurrentSupplierId</span></dd>
+                        </div>
+                    }
+                }
+            </dl>
+        </section>
+
+        <section class="wasla-settings-group" aria-labelledby="scNewTitle">
+            <div class="wasla-settings-group__header">
+                <h2 class="wasla-settings-group__title" id="scNewTitle">@L["PlatformConnections.StoreChange.NewStoreGroup"]</h2>
+            </div>
+            <div class="wasla-settings-panel wasla-pc-form">
+                @if (Model.IsYemeksepeti)
+                {
+                    <div class="wasla-account-field">
+                        <label class="wasla-account-field__label" asp-for="RestaurantReference"></label>
+                        <input class="form-control wasla-account-input" asp-for="RestaurantReference" type="text" dir="ltr"
+                               inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false"
+                               maxlength="@StoreChangeRequestRules.ReferenceMaxLength"
+                               placeholder="yemeksepeti.com/restaurant/ab12/..." aria-describedby="scReferenceHelp" />
+                        <div class="form-text" id="scReferenceHelp">@L["PlatformConnections.Yemeksepeti.ReferenceHelp"]</div>
+                        <span class="text-danger" asp-validation-for="RestaurantReference"></span>
+                    </div>
+                }
+                else
+                {
+                    <div class="wasla-account-field">
+                        <label class="wasla-account-field__label" asp-for="StoreId"></label>
+                        <input class="form-control wasla-account-input" asp-for="StoreId" type="text" dir="ltr" autocomplete="off"
+                               maxlength="@StoreChangeRequestRules.StoreIdMaxLength" aria-describedby="scStoreIdHelp" />
+                        <div class="form-text" id="scStoreIdHelp">@L["PlatformConnections.TrendyolStoreIdHelp"]</div>
+                        <span class="text-danger" asp-validation-for="StoreId"></span>
+                    </div>
+                    <div class="wasla-account-field">
+                        <label class="wasla-account-field__label" asp-for="SupplierId"></label>
+                        <input class="form-control wasla-account-input" asp-for="SupplierId" type="text" dir="ltr" autocomplete="off"
+                               maxlength="@StoreChangeRequestRules.SupplierIdMaxLength" aria-describedby="scSupplierIdHelp" />
+                        <div class="form-text" id="scSupplierIdHelp">@L["PlatformConnections.StoreChange.SupplierHelp"]</div>
+                        <span class="text-danger" asp-validation-for="SupplierId"></span>
+                    </div>
+                }
+
+                <div class="wasla-account-field">
+                    <label class="wasla-account-field__label" asp-for="Reason"></label>
+                    <textarea class="form-control wasla-account-input" asp-for="Reason" rows="3" dir="auto"
+                              maxlength="@StoreChangeRequestRules.ReasonMaxLength" aria-describedby="scReasonHelp"></textarea>
+                    <div class="form-text" id="scReasonHelp">@L["PlatformConnections.StoreChange.ReasonHelp"]</div>
+                    <span class="text-danger" asp-validation-for="Reason"></span>
+                </div>
+
+                <div class="wasla-pc-form__actions">
+                    <button class="btn btn-primary wasla-settings-primary" type="submit">@L["PlatformConnections.StoreChange.Submit"]</button>
+                    <a class="wasla-btn wasla-settings-link" href="@pageUrl">@L["Common.Cancel"]</a>
+                </div>
+            </div>
+        </section>
+    </form>
+</div>

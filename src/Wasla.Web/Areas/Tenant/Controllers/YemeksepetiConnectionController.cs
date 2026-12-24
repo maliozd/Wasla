@@ -29,6 +29,7 @@ public sealed class YemeksepetiConnectionController(
     ICurrentTenantService currentTenant,
     IYemeksepetiConnectionService yemeksepeti,
     IPlatformConnectionService connections,
+    IStoreChangeRequestService storeChanges,
     IStringLocalizer<Wasla.Web.SharedResource> localizer) : BaseController
 {
     [HttpGet("")]
@@ -93,6 +94,16 @@ public sealed class YemeksepetiConnectionController(
         var setup = view.Setup;
         var progress = setup is null ? null : YemeksepetiSetupSteps.ForRestaurant(setup.Status, setup.Problem);
 
+        // WAS-347: once mapped, the restaurant can no longer correct its link or code; another store is a request to the
+        // Wasla team.
+        StoreChangeCardModel? storeChange = null;
+        if (PlatformStoreLockRules.IsYemeksepetiLocked(setup))
+        {
+            var latest = await storeChanges.GetLatestAsync(tenantId, connectionId, ct);
+            storeChange = new StoreChangeCardModel(
+                connectionId, latest, latest is null ? null : PlatformBranchCardPresenter.Time(latest.RequestedAtUtc));
+        }
+
         return new YemeksepetiConnectionPageViewModel
         {
             ConnectionId = connectionId,
@@ -102,7 +113,8 @@ public sealed class YemeksepetiConnectionController(
             RestaurantReference = setup?.RestaurantReference,
             RequestedAt = setup is null ? null : PlatformBranchCardPresenter.Time(setup.RequestedAtUtc),
             LastOrderAt = view.LastOrderAtUtc is { } last ? PlatformBranchCardPresenter.Time(last) : null,
-            MayCorrect = setup?.RestaurantMayCorrect ?? false
+            MayCorrect = setup?.RestaurantMayCorrect ?? false,
+            StoreChange = storeChange
         };
     }
 }

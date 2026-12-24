@@ -44,6 +44,9 @@ public sealed class YemeksepetiConnectionPageViewModel
     /// <summary>Whether the restaurant may correct its link or code now.</summary>
     public bool MayCorrect { get; init; }
 
+    /// <summary>The store change card (WAS-347), once the setup is mapped; null before.</summary>
+    public StoreChangeCardModel? StoreChange { get; init; }
+
     /// <summary>A connection made before WAS-328 that has not been moved to a setup yet.</summary>
     public bool IsLegacy => Steps.Count == 0;
 

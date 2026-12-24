@@ -4,6 +4,7 @@ using Wasla.Application.Abstractions.PlatformConnections;
 using Wasla.Application.Abstractions.Security;
 using Wasla.Application.PlatformConnections;
 using Wasla.Infrastructure.Persistence.Tenant;
+using Wasla.Infrastructure.Platform;
 using Wasla.Domain.Entities.TenantDb;
 using Wasla.Domain.Enums;
 using Wasla.Application.Abstractions.Tenant;
@@ -27,19 +28,22 @@ public sealed class PlatformConnectionService : IPlatformConnectionService
     private readonly IValidator<CreatePlatformConnectionCommand> _validator;
     private readonly ITenantProductReader? _products;
     private readonly IYemeksepetiSetupRetirement? _yemeksepetiSetups;
+    private readonly IStoreChangeRequestClosure? _storeChanges;
 
     public PlatformConnectionService(
         ITenantDbContextFactory dbFactory,
         ISecretManager secret,
         IValidator<CreatePlatformConnectionCommand> validator,
         ITenantProductReader? products = null,
-        IYemeksepetiSetupRetirement? yemeksepetiSetups = null)
+        IYemeksepetiSetupRetirement? yemeksepetiSetups = null,
+        IStoreChangeRequestClosure? storeChanges = null)
     {
         _dbFactory = dbFactory;
         _secret = secret;
         _validator = validator;
         _products = products;
         _yemeksepetiSetups = yemeksepetiSetups;
+        _storeChanges = storeChanges;
     }
 
     /// <summary>
@@ -86,18 +90,33 @@ public sealed class PlatformConnectionService : IPlatformConnectionService
     public async Task<PlatformConnectionDetailResult?> GetByIdAsync(Guid tenantId, Guid id, CancellationToken ct)
     {
         await using var db = await _dbFactory.CreateAsync(tenantId, ct);
-        return await db.PlatformConnections.AsNoTracking()
+        var row = await db.PlatformConnections.AsNoTracking()
             .Where(p => p.Id == id)
-            .Select(p => new PlatformConnectionDetailResult(
-                p.Id,
-                p.Platform,
-                p.StoreId,
-                p.IsActive,
-                p.SyncIntervalSeconds,
-                p.SupplierId,
-                p.EncryptedApiKey != "",
-                p.EncryptedApiSecret != ""))
+            .Select(p => new
+            {
+                Detail = new PlatformConnectionDetailResult(
+                    p.Id,
+                    p.Platform,
+                    p.StoreId,
+                    p.IsActive,
+                    p.SyncIntervalSeconds,
+                    p.SupplierId,
+                    p.EncryptedApiKey != "",
+                    p.EncryptedApiSecret != "",
+                    false),
+                p.LastSuccessfulSync
+            })
             .FirstOrDefaultAsync(ct);
+        if (row is null)
+            return null;
+
+        // A Yemeksepeti connection's lock is its setup's (WAS-347), which this path does not read: its page asks the
+        // Yemeksepeti service. Every other platform locks at its first successful order check.
+        return row.Detail with
+        {
+            StoreLocked = row.Detail.Platform != FoodPlatform.Yemeksepeti
+                          && PlatformStoreLockRules.IsPolledConnectionLocked(row.LastSuccessfulSync)
+        };
     }
 
     public async Task<CreatePlatformConnectionResult> CreateAsync(Guid tenantId, CreatePlatformConnectionCommand command, CancellationToken ct)
@@ -223,6 +242,24 @@ public sealed class PlatformConnectionService : IPlatformConnectionService
             };
         }
 
+        // WAS-347: once the connection has connected for the first time, its store is locked. An edit that would change
+        // the store id or the supplier id is refused before any field is written, credentials included; the restaurant
+        // asks the Wasla team for a store change instead. The same store sent back (the page's read-only fields) is no
+        // change, and the stored values are kept as they are.
+        var storeLocked = PlatformStoreLockRules.IsPolledConnectionLocked(entity.LastSuccessfulSync);
+        var postedStoreId = command.StoreId.Trim();
+        var postedSupplierId = command.SupplierId is null ? entity.SupplierId : (string.IsNullOrWhiteSpace(command.SupplierId) ? null : command.SupplierId.Trim());
+        var sameStore = OrderStoreIdentity.SameStore(postedStoreId, postedSupplierId, entity);
+        if (storeLocked && !sameStore)
+        {
+            return new CreatePlatformConnectionResult
+            {
+                Succeeded = false,
+                ErrorCode = "StoreLocked",
+                ErrorMessage = PlatformStoreLockRules.StoreLockedKey
+            };
+        }
+
         var newApiKey = string.IsNullOrWhiteSpace(command.ApiKey) ? null : command.ApiKey;
         var newApiSecret = string.IsNullOrWhiteSpace(command.ApiSecret) ? null : command.ApiSecret;
         var credentialError =
@@ -238,16 +275,15 @@ public sealed class PlatformConnectionService : IPlatformConnectionService
             };
         }
 
-        var storeId = (command.StoreId ?? string.Empty).Trim();
-
-        entity.StoreId = storeId;
+        if (!storeLocked)
+        {
+            entity.StoreId = postedStoreId;
+            entity.SupplierId = postedSupplierId;
+        }
 
         // Tenant UI must not be able to change provider/internal knobs. API/internal callers can still opt-in by sending values.
         if (command.SyncIntervalSeconds.HasValue)
             entity.SyncIntervalSeconds = command.SyncIntervalSeconds.Value;
-
-        if (command.SupplierId is not null)
-            entity.SupplierId = string.IsNullOrWhiteSpace(command.SupplierId) ? null : command.SupplierId.Trim();
 
         entity.ExecutorEmail = ExecutorEmailFor(entity.Platform);
 
@@ -328,6 +364,11 @@ public sealed class PlatformConnectionService : IPlatformConnectionService
         // next request retires it.
         if (platform == FoodPlatform.Yemeksepeti && _yemeksepetiSetups is not null)
             await _yemeksepetiSetups.RetireAsync(tenantId, CancellationToken.None);
+
+        // WAS-347: an open store change request is about this connection, which is gone: it is withdrawn. Removing and
+        // connecting again stays the restaurant's own step, with any store (owner decision, 2026-12-24).
+        if (_storeChanges is not null)
+            await _storeChanges.WithdrawForRemovedConnectionAsync(tenantId, id, CancellationToken.None);
 
         return true;
     }
