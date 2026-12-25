@@ -715,7 +715,9 @@ public sealed class OrdersController : BaseController
         var result = await _actions.TryApproveAsync(tenant.Id, id, ct);
         if (!result.Succeeded) return BadRequest(new { message = MapOrderActionClientMessageKey(result.MessageKey, isApprove: true) });
 
-        await _receiptCreation.TryCreateOnOrderAcceptedAsync(tenant.Id, id, ct).ConfigureAwait(false);
+        // The order is already accepted here, so its receipt no longer follows the request: a page closed or reloaded
+        // during the approval must not lose it.
+        await _receiptCreation.TryCreateOnOrderAcceptedAsync(tenant.Id, id, CancellationToken.None).ConfigureAwait(false);
 
         return Ok(new { message = MapOrderActionClientMessageKey(result.MessageKey, isApprove: true) });
     }
