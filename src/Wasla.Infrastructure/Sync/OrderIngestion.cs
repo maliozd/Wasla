@@ -35,20 +35,24 @@ internal sealed class OrderIngestion
     private readonly IOrderReceiptCreationService _receiptCreation;
     private readonly ITenantChangeNotifier _notifier;
     private readonly ILogger _logger;
+    private readonly TimeProvider _time;
 
     /// <param name="logger">The caller's logger, so ingestion messages keep the caller's category.</param>
+    /// <param name="time">The caller's clock; an order's age for its automation is measured with it (WAS-345).</param>
     public OrderIngestion(
         IOrderStatusMapper statusMapper,
         IOrderAutoApproveService autoApprove,
         IOrderReceiptCreationService receiptCreation,
         ITenantChangeNotifier notifier,
-        ILogger logger)
+        ILogger logger,
+        TimeProvider time)
     {
         _statusMapper = statusMapper;
         _autoApprove = autoApprove;
         _receiptCreation = receiptCreation;
         _notifier = notifier;
         _logger = logger;
+        _time = time;
     }
 
     /// <summary>
@@ -119,7 +123,8 @@ internal sealed class OrderIngestion
                 milestonesObservedLive: milestonesObservedLive);
 
             order.ChangeVersion = OrderChangeVersions.Initial;
-            await SetNewOrderAutomationAsync(db, order, ct).ConfigureAwait(false);
+            var tooOldForAutomation = IsTooOldForAutomation(order.Platform, order.CreatedAtPlatform, order.ReceivedAt);
+            await SetNewOrderAutomationAsync(tenantId, db, order, tooOldForAutomation, ct).ConfigureAwait(false);
             if (await TryInsertNewOrderAsync(db, order, ct).ConfigureAwait(false))
             {
                 // The new order is committed: open Live Screens read their snapshot again.
@@ -157,12 +162,15 @@ internal sealed class OrderIngestion
                     }
                 }
 
-                await TryCreateReceiptIfProviderAcceptedAsync(
-                    tenantId,
-                    order.Id,
-                    oldStatus: null,
-                    newStatus: order.InternalStatus,
-                    ct).ConfigureAwait(false);
+                if (!tooOldForAutomation)
+                {
+                    await TryCreateReceiptIfProviderAcceptedAsync(
+                        tenantId,
+                        order.Id,
+                        oldStatus: null,
+                        newStatus: order.InternalStatus,
+                        ct).ConfigureAwait(false);
+                }
 
                 return new OrderUpsertResult(true, false, false, false, order.ExternalOrderId);
             }
@@ -245,7 +253,8 @@ internal sealed class OrderIngestion
             nowUtc,
             milestonesObservedLive);
         ApplyProviderCancellation(existing, oldStatus, mergedStatus, external.ExternalStatus, external.ProviderCancellationReasonCode);
-        await ApplyTransitionAutomationAsync(db, existing, oldStatus, mergedStatus, ct).ConfigureAwait(false);
+        var lateAcceptance = IsLateAcceptance(existing, milestonesObservedLive);
+        await ApplyTransitionAutomationAsync(tenantId, db, existing, oldStatus, mergedStatus, lateAcceptance, ct).ConfigureAwait(false);
 
         await db.OrderItemOptions
             .Where(o => db.OrderItems
@@ -299,12 +308,15 @@ internal sealed class OrderIngestion
         await TenantChangePublisher.PublishAsync(_notifier, tenantId, new OrderChanged(existing.Id, changeVersion), _logger)
             .ConfigureAwait(false);
 
-        await TryCreateReceiptIfProviderAcceptedAsync(
-            tenantId,
-            existing.Id,
-            oldStatus,
-            mergedStatus,
-            ct).ConfigureAwait(false);
+        if (!lateAcceptance)
+        {
+            await TryCreateReceiptIfProviderAcceptedAsync(
+                tenantId,
+                existing.Id,
+                oldStatus,
+                mergedStatus,
+                ct).ConfigureAwait(false);
+        }
 
         _logger.LogDebug(
             "Updated order {ExternalOrderId}. Status {OldStatus} -> {MergedStatus} (external mapped {ExternalMappedStatus}), Total {OldTotal} -> {NewTotal}, PlatformStatus {OldPlatformStatus} -> {NewPlatformStatus}",
@@ -391,7 +403,8 @@ internal sealed class OrderIngestion
         existing.UpdatedAt = nowUtc;
         ApplyStatusTransitionTimestamps(existing, oldStatus, mergedStatus, nowUtc, milestonesObservedLive);
         ApplyProviderCancellation(existing, oldStatus, mergedStatus, observation.PlatformStatus, observation.CancellationReasonCode);
-        await ApplyTransitionAutomationAsync(db, existing, oldStatus, mergedStatus, ct).ConfigureAwait(false);
+        var lateAcceptance = IsLateAcceptance(existing, milestonesObservedLive);
+        await ApplyTransitionAutomationAsync(tenantId, db, existing, oldStatus, mergedStatus, lateAcceptance, ct).ConfigureAwait(false);
 
         await db.SaveChangesAsync(ct).ConfigureAwait(false);
         var changeVersion = await OrderChangeVersions.NextAsync(db, existing.Id, ct).ConfigureAwait(false);
@@ -399,7 +412,8 @@ internal sealed class OrderIngestion
         await TenantChangePublisher.PublishAsync(_notifier, tenantId, new OrderChanged(existing.Id, changeVersion), _logger)
             .ConfigureAwait(false);
 
-        await TryCreateReceiptIfProviderAcceptedAsync(tenantId, existing.Id, oldStatus, mergedStatus, ct).ConfigureAwait(false);
+        if (!lateAcceptance)
+            await TryCreateReceiptIfProviderAcceptedAsync(tenantId, existing.Id, oldStatus, mergedStatus, ct).ConfigureAwait(false);
 
         _logger.LogDebug(
             "Applied status observation to order {ExternalOrderId}. Status {OldStatus} -> {MergedStatus} (observed {ObservedStatus})",
@@ -557,33 +571,77 @@ internal sealed class OrderIngestion
     internal const int RecoveryBatchSize = 50;
 
     /// <summary>
+    /// The oldest an order may be for Wasla to approve it or print its first receipt without a person (WAS-345, owner's
+    /// decision of 2026-12-25). After a gap in the synchronization, an older order is stored and shown like any other,
+    /// and the operator decides. At most the length of a current fetch window
+    /// (<see cref="OrderFetchWindowPlanner"/>): an approval that was pending when a longer gap began is then always past
+    /// this limit, so the recovery never sends it before backfill has read what happened to the order meanwhile.
+    /// </summary>
+    internal static readonly TimeSpan AutomationAgeLimit = TimeSpan.FromHours(1);
+
+    /// <summary>
+    /// Whether an order is older than <see cref="AutomationAgeLimit"/>. A polled order's age counts from the provider's
+    /// order time, or from its import when the provider sent none. A Yemeksepeti order is pushed when the restaurant has
+    /// to act on it and may have been placed long before (an advance order), so its age counts from its arrival.
+    /// </summary>
+    private bool IsTooOldForAutomation(FoodPlatform platform, DateTime? createdAtPlatform, DateTime receivedAt) =>
+        IsPastAutomationAgeLimit(platform == FoodPlatform.Yemeksepeti ? receivedAt : createdAtPlatform ?? receivedAt);
+
+    private bool IsPastAutomationAgeLimit(DateTime sinceUtc) =>
+        _time.GetUtcNow().UtcDateTime - sinceUtc > AutomationAgeLimit;
+
+    /// <summary>
+    /// Whether an acceptance a provider status shows is too late for the automatic receipt: the order is past the age
+    /// limit and the acceptance was not seen live, so it may be as old as the order. One seen live has just happened,
+    /// for example on the platform's own panel, and the kitchen needs its receipt whatever the order's age.
+    /// </summary>
+    private bool IsLateAcceptance(Order order, bool milestonesObservedLive) =>
+        !milestonesObservedLive && IsTooOldForAutomation(order.Platform, order.CreatedAtPlatform, order.ReceivedAt);
+
+    /// <summary>
     /// WAS-178: decides what a new order still owes, from the settings at its arrival, and stores it on the order before
     /// the insert, so it commits with the order or not at all. An automatic approval is owed only by a New order of a
     /// Live tenant with Auto Approve on; the first automatic receipt only when the tenant is Live with automatic receipts
     /// on and the order is accepted already or will be by that approval. An order that arrives during Setup owes
-    /// nothing, so going live later never replays it.
+    /// nothing, so going live later never replays it; nor does one past <see cref="AutomationAgeLimit"/> (WAS-345).
     /// </summary>
-    private static async Task SetNewOrderAutomationAsync(TenantDbContext db, Order order, CancellationToken ct)
+    private async Task SetNewOrderAutomationAsync(Guid tenantId, TenantDbContext db, Order order, bool tooOldForAutomation, CancellationToken ct)
     {
         var automation = await TenantOperationalModes.ReadAutomationStatusAsync(db, ct).ConfigureAwait(false);
         var approvalDue = automation.AutoApprove == AutomationState.Active && order.InternalStatus == OrderStatus.New;
-
-        order.AutoApproveState = approvalDue ? OrderAutoApproveState.Due : null;
-        order.FirstReceiptDue = automation.AutoReceipt == AutomationState.Active
+        var receiptDue = automation.AutoReceipt == AutomationState.Active
             && (approvalDue || ShouldCreateReceiptForAcceptedProviderStatus(null, order.InternalStatus));
+
+        if (tooOldForAutomation && (approvalDue || receiptDue))
+        {
+            _logger.LogInformation(
+                "New order is too old for automation: no automatic approval or receipt. TenantId={TenantId}, OrderId={OrderId}, ExternalOrderId={ExternalOrderId}, Platform={Platform}, Status={Status}, CreatedAtPlatformUtc={CreatedAtPlatformUtc:O}",
+                tenantId,
+                order.Id,
+                order.ExternalOrderId,
+                order.Platform,
+                order.InternalStatus,
+                order.CreatedAtPlatform);
+        }
+
+        order.AutoApproveState = approvalDue && !tooOldForAutomation ? OrderAutoApproveState.Due : null;
+        order.FirstReceiptDue = receiptDue && !tooOldForAutomation;
     }
 
     /// <summary>
     /// WAS-178, inside the transaction that writes a merged status. Leaving New ends any pending automatic approval: a
     /// provider status that shows the order accepted or ended settles an unconfirmed one without another call. An
     /// acceptance owes the first automatic receipt when the tenant is Live with automatic receipts on, written with the
-    /// status so a stop after the commit does not lose it.
+    /// status so a stop after the commit does not lose it. A <paramref name="lateAcceptance"/> owes none, and ends one
+    /// the order was stored with (WAS-345).
     /// </summary>
     private async Task ApplyTransitionAutomationAsync(
+        Guid tenantId,
         TenantDbContext db,
         Order order,
         OrderStatus oldStatus,
         OrderStatus mergedStatus,
+        bool lateAcceptance,
         CancellationToken ct)
     {
         if (oldStatus == OrderStatus.New && mergedStatus != OrderStatus.New && order.AutoApproveState is { } pending)
@@ -604,7 +662,16 @@ internal sealed class OrderIngestion
         if (ShouldCreateReceiptForAcceptedProviderStatus(oldStatus, mergedStatus)
             && (await TenantOperationalModes.ReadAutomationStatusAsync(db, ct).ConfigureAwait(false)).AutoReceipt == AutomationState.Active)
         {
-            order.FirstReceiptDue = true;
+            order.FirstReceiptDue = !lateAcceptance;
+            if (lateAcceptance)
+            {
+                _logger.LogInformation(
+                    "Order was accepted on the platform during a gap and is too old for an automatic receipt. TenantId={TenantId}, OrderId={OrderId}, Platform={Platform}, CreatedAtPlatformUtc={CreatedAtPlatformUtc:O}",
+                    tenantId,
+                    order.Id,
+                    order.Platform,
+                    order.CreatedAtPlatform);
+            }
         }
     }
 
@@ -613,7 +680,9 @@ internal sealed class OrderIngestion
     /// the normal flow calls right after the insert or the acceptance, with the same rules. Called after the tenant's
     /// connection passes, so a provider status fetched in this pass has already settled what it could. Unconfirmed
     /// approvals are not read: only a provider status settles them. A failure is logged and left for the next pass;
-    /// a stop requested by the host ends the recovery.
+    /// a stop requested by the host ends the recovery. Work past <see cref="AutomationAgeLimit"/> is ended without a
+    /// provider call or a receipt (WAS-345): a Due approval by the order's age, a pending receipt by the time since the
+    /// acceptance, or by the order's age when that time is unknown. A Calling approval is still resolved.
     /// </summary>
     internal async Task RecoverPendingAutomationAsync(Guid tenantId, TenantDbContext db, CancellationToken ct)
     {
@@ -624,7 +693,7 @@ internal sealed class OrderIngestion
                 .Where(o => o.AutoApproveState == OrderAutoApproveState.Due || o.AutoApproveState == OrderAutoApproveState.Calling)
                 .OrderBy(o => o.ReceivedAt)
                 .ThenBy(o => o.Id)
-                .Select(o => new { o.Id, o.InternalStatus })
+                .Select(o => new { o.Id, o.InternalStatus, o.AutoApproveState, o.Platform, o.CreatedAtPlatform, o.ReceivedAt })
                 .Take(RecoveryBatchSize)
                 .ToListAsync(ct)
                 .ConfigureAwait(false);
@@ -633,7 +702,11 @@ internal sealed class OrderIngestion
             {
                 await RecoverOrderAsync(tenantId, order.Id, async () =>
                 {
-                    if (order.InternalStatus == OrderStatus.New)
+                    if (order.InternalStatus == OrderStatus.New
+                        && order.AutoApproveState == OrderAutoApproveState.Due
+                        && IsTooOldForAutomation(order.Platform, order.CreatedAtPlatform, order.ReceivedAt))
+                        await EndLateApprovalAsync(db, tenantId, order.Id, order.Platform, ct).ConfigureAwait(false);
+                    else if (order.InternalStatus == OrderStatus.New)
                         await _autoApprove.ProcessNewlyInsertedOrderAsync(tenantId, order.Id, OrderStatus.New, ct).ConfigureAwait(false);
                     else
                         await EndApprovalOfOrderPastNewAsync(db, order.Id, ct).ConfigureAwait(false);
@@ -646,7 +719,7 @@ internal sealed class OrderIngestion
                 .Where(o => o.FirstReceiptDue && o.InternalStatus != OrderStatus.New)
                 .OrderBy(o => o.ReceivedAt)
                 .ThenBy(o => o.Id)
-                .Select(o => new { o.Id, o.InternalStatus })
+                .Select(o => new { o.Id, o.InternalStatus, o.AcceptedAt, o.Platform, o.CreatedAtPlatform, o.ReceivedAt })
                 .Take(RecoveryBatchSize)
                 .ToListAsync(ct)
                 .ConfigureAwait(false);
@@ -657,7 +730,12 @@ internal sealed class OrderIngestion
                 {
                     // The receipt the acceptance owed, as the acceptance would have created it. An order that ended or
                     // moved past preparation meanwhile gets no late receipt.
-                    if (order.InternalStatus == OrderStatus.Preparing)
+                    var late = order.AcceptedAt is { } acceptedAt
+                        ? IsPastAutomationAgeLimit(acceptedAt)
+                        : IsTooOldForAutomation(order.Platform, order.CreatedAtPlatform, order.ReceivedAt);
+                    if (order.InternalStatus == OrderStatus.Preparing && late)
+                        await EndLateReceiptAsync(db, tenantId, order.Id, order.Platform, ct).ConfigureAwait(false);
+                    else if (order.InternalStatus == OrderStatus.Preparing)
                         await _receiptCreation.TryCreateOnOrderAcceptedAsync(tenantId, order.Id, ct).ConfigureAwait(false);
                     else
                         await SettleReceiptOfOrderPastPreparationAsync(db, tenantId, order.Id, order.InternalStatus, ct).ConfigureAwait(false);
@@ -696,6 +774,45 @@ internal sealed class OrderIngestion
             .ExecuteUpdateAsync(s => s
                 .SetProperty(o => o.AutoApproveState, (OrderAutoApproveState?)null)
                 .SetProperty(o => o.AutoApproveCallStartedAt, (DateTime?)null), ct);
+
+    /// <summary>
+    /// Ends a Due approval past the age limit (WAS-345). The order stays New for the operator. Its pending receipt stays
+    /// too, as when the operator decides first: it follows a later acceptance, which applies its own age rule.
+    /// </summary>
+    private async Task EndLateApprovalAsync(TenantDbContext db, Guid tenantId, Guid orderId, FoodPlatform platform, CancellationToken ct)
+    {
+        var ended = await db.Orders
+            .Where(o => o.Id == orderId && o.AutoApproveState == OrderAutoApproveState.Due)
+            .ExecuteUpdateAsync(s => s
+                .SetProperty(o => o.AutoApproveState, (OrderAutoApproveState?)null)
+                .SetProperty(o => o.AutoApproveCallStartedAt, (DateTime?)null), ct)
+            .ConfigureAwait(false);
+        if (ended > 0)
+        {
+            _logger.LogInformation(
+                "Pending automatic approval dropped: the order is too old for automation and stays New. TenantId={TenantId}, OrderId={OrderId}, Platform={Platform}",
+                tenantId,
+                orderId,
+                platform);
+        }
+    }
+
+    /// <summary>Ends the pending first receipt of an acceptance past the age limit (WAS-345); the operator can print it.</summary>
+    private async Task EndLateReceiptAsync(TenantDbContext db, Guid tenantId, Guid orderId, FoodPlatform platform, CancellationToken ct)
+    {
+        var ended = await db.Orders
+            .Where(o => o.Id == orderId && o.FirstReceiptDue && o.InternalStatus != OrderStatus.New)
+            .ExecuteUpdateAsync(s => s.SetProperty(o => o.FirstReceiptDue, false), ct)
+            .ConfigureAwait(false);
+        if (ended > 0)
+        {
+            _logger.LogInformation(
+                "Pending automatic receipt dropped: the acceptance is too old for automation. TenantId={TenantId}, OrderId={OrderId}, Platform={Platform}",
+                tenantId,
+                orderId,
+                platform);
+        }
+    }
 
     private async Task SettleReceiptOfOrderPastPreparationAsync(
         TenantDbContext db,
