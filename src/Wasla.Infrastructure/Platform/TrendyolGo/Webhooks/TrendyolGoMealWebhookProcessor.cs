@@ -209,13 +209,12 @@ public sealed class TrendyolGoMealWebhookProcessor
 
     private async Task<Decision> DecideAsync(ProviderWebhookEvent stored, CancellationToken ct)
     {
-        var connectionCheck = await CheckConnectionAsync(ct).ConfigureAwait(false);
+        var (connectionCheck, connectionActive) = await CheckConnectionAsync(ct).ConfigureAwait(false);
         if (connectionCheck is not null)
             return connectionCheck;
 
-        if (!await _sync.IsOrderSyncEnabledAsync(_options.TenantId, ct).ConfigureAwait(false))
-            return new Decision(ProviderWebhookEventStatus.Processed, "OrderSyncDisabled", null);
-
+        // No tenant setting stops order intake (WAS-343). An inactive connection brings no new orders, but a documented
+        // cancellation of an order Wasla already has from it is still applied.
         var expectedStatus = TrendyolGoMealWebhookEvents.DocumentedCancellationStatus(stored.EventType);
         var (reportedStatus, reasonCode) = ReadCancellation(stored.PayloadJson);
         if (expectedStatus is not null && reportedStatus == expectedStatus)
@@ -240,6 +239,9 @@ public sealed class TrendyolGoMealWebhookProcessor
             }
         }
 
+        if (!connectionActive)
+            return new Decision(ProviderWebhookEventStatus.Processed, "ConnectionInactive", null);
+
         if (stored.EventType is TrendyolGoMealWebhookEvents.Created
             or TrendyolGoMealWebhookEvents.Shipped
             or TrendyolGoMealWebhookEvents.Delivered
@@ -262,25 +264,24 @@ public sealed class TrendyolGoMealWebhookProcessor
     }
 
     /// <summary>
-    /// Null when the configured connection is the pilot's: the tenant's active Trendyol GO connection with the configured
-    /// seller and store. Otherwise the event is refused and nothing is changed.
+    /// No decision when the configured connection is the pilot's: the tenant's Trendyol GO connection with the configured
+    /// seller and store, with whether it is active. Otherwise the event is refused and nothing is changed.
     /// </summary>
-    private async Task<Decision?> CheckConnectionAsync(CancellationToken ct)
+    private async Task<(Decision? Refusal, bool Active)> CheckConnectionAsync(CancellationToken ct)
     {
         await using var db = await _tenants.CreateAsync(_options.TenantId, ct).ConfigureAwait(false);
         var connection = await db.PlatformConnections.AsNoTracking()
             .SingleOrDefaultAsync(c => c.Id == _options.PlatformConnectionId, ct)
-            .ConfigureAwait(false);
-        if (connection is null || !connection.IsActive)
-            throw new InvalidOperationException("The configured platform connection is missing or inactive.");
+            .ConfigureAwait(false)
+            ?? throw new InvalidOperationException("The configured platform connection is missing.");
 
-        if (_options.IsPilotConnection(connection))
-            return null;
+        if (_options.IdentifiesPilotConnection(connection))
+            return (null, connection.IsActive);
 
         _logger.LogError(
             "Trendyol GO Meal webhook pilot: the configured connection does not match the configured seller and store; the event was refused. ConnectionId={ConnectionId}",
             _options.PlatformConnectionId);
-        return new Decision(ProviderWebhookEventStatus.Rejected, "ConnectionMismatch", null);
+        return (new Decision(ProviderWebhookEventStatus.Rejected, "ConnectionMismatch", null), connection.IsActive);
     }
 
     private bool IsRecent(ProviderWebhookEvent stored) =>

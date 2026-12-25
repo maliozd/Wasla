@@ -30,12 +30,14 @@ using Wasla.Application.Abstractions.GuidedSetup;
 using Wasla.Application.Abstractions.Signup;
 using Wasla.Application.Abstractions.Plans;
 using Wasla.Application.Abstractions.Tenant;
+using Wasla.Infrastructure.Diagnostics;
 using Wasla.Infrastructure.Options;
 using Wasla.Infrastructure.Plans;
 using Wasla.Infrastructure.Persistence.Central;
 using Wasla.Infrastructure.Persistence.Tenant;
 using Wasla.Infrastructure.Platform.Mapping;
 using Wasla.Infrastructure.Platform.TrendyolGo.Webhooks;
+using Wasla.Infrastructure.Platform.Yemeksepeti;
 using Wasla.Infrastructure.PlatformManagement;
 using Wasla.Infrastructure.Realtime;
 using Wasla.Infrastructure.Security;
@@ -81,13 +83,14 @@ public static class ServiceCollectionExtensions
         // The food-platform provider clients, Mock or Real by Platforms:ProviderMode, with their options and provider HTTP
         // clients: the provider library's own registration (WAS-233).
         services.AddWaslaIntegrations(configuration);
+        // Deletes the provider capture's expired days hourly in every host that writes them (Web, Api, Worker).
+        services.AddHostedService<ProviderCaptureCleanupService>();
 
         services.AddScoped<ITenantResolver, TenantResolver>();
         services.AddScoped<ITenantProductReader, TenantProductReader>();
 
-        // The rollout gate of platform branch and menu management (WAS-268): every host binds and validates the same
-        // section, so Web and Worker agree on which tenants are inside it. An allowlist entry that is not a tenant id
-        // stops startup.
+        // Platform branch and menu management (WAS-268): open to every active Orders tenant (the gate checks that); its
+        // settings section holds only the menu refresh interval, which startup validates.
         services.AddOptions<PlatformManagementOptions>()
             .Bind(configuration.GetSection(PlatformManagementOptions.SectionName))
             .ValidateOnStart();
@@ -138,8 +141,8 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IGuidedSetupService, GuidedSetupService>();
         services.AddScoped<ITenantOperationalModeService, TenantOperationalModeService>();
         services.AddScoped<IOrderReadService, OrderReadService>();
+        services.AddScoped<ILiveScreenPrintStatusReader, LiveScreenPrintStatusReader>();
         services.AddScoped<IOrderActionService, OrderActionService>();
-        services.AddScoped<IOrderSyncSettingsService, OrderSyncSettingsService>();
         services.AddScoped<ITenantOrderSettingsService, TenantOrderSettingsService>();
         services.AddScoped<IReceiptTemplateSettingsService, ReceiptTemplateSettingsService>();
         services.AddScoped<IRestaurantLogoService, RestaurantLogoService>();
@@ -147,6 +150,18 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IOrderReceiptCreationService, OrderReceiptCreationService>();
         services.AddScoped<IReceiptPrintJobService, ReceiptPrintJobService>();
         services.AddScoped<IPlatformConnectionService, PlatformConnectionService>();
+        // Yemeksepeti by link or code (WAS-328): the restaurant's setup, the operator's steps, and retiring a setup whose
+        // connection is removed. The setups live in CentralDb.
+        services.AddScoped<IYemeksepetiConnectionService, YemeksepetiConnectionService>();
+        // Wasla's Yemeksepeti plugin credentials, which every Yemeksepeti connection uses (WAS-328).
+        services.AddSingleton<YemeksepetiPluginCredentialSource>();
+        services.AddScoped<IYemeksepetiSetupRetirement, YemeksepetiSetupRetirement>();
+        services.AddScoped<ICentralAdminYemeksepetiService, CentralAdminYemeksepetiService>();
+        // Store change requests (WAS-347): the restaurant asks once its connection's store is locked, the Wasla team
+        // applies or turns it down in Central Admin. The requests live in CentralDb.
+        services.AddScoped<IStoreChangeRequestService, StoreChangeRequestService>();
+        services.AddScoped<IStoreChangeRequestClosure, StoreChangeRequestClosure>();
+        services.AddScoped<ICentralAdminStoreChangeRequestService, CentralAdminStoreChangeRequestService>();
         services.AddScoped<IBranchService, BranchService>();
         services.AddScoped<IUserNotificationSettingsService, UserNotificationSettingsService>();
         services.AddScoped<IUserOrderActionPreferenceService, UserOrderActionPreferenceService>();

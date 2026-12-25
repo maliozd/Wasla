@@ -22,15 +22,8 @@ public sealed class CreatePlatformConnectionViewModel
     [Display(Name = "PlatformConnections.ApiSecret")]
     public string ApiSecret { get; set; } = string.Empty;
 
-    [Display(Name = "Common.Active")]
-    public bool IsActive { get; set; } = true;
-
     [Display(Name = "PlatformConnections.SupplierId")]
     public string? SupplierId { get; set; }
-
-    [Display(Name = "PlatformConnections.ExecutorEmail")]
-    [EmailAddress(ErrorMessage = "Validation.ExecutorEmailInvalid")]
-    public string? ExecutorEmail { get; set; }
 
     public IReadOnlyList<FoodPlatform> ConfiguredPlatforms { get; set; } = [];
 

@@ -2,7 +2,7 @@ Hello {{OwnerFullName}},
 
 Your panel is ready.
 
-Your restaurant panel is now ready. Use the link below to sign in and start managing your orders.
+Your business panel is now ready. Use the link below to sign in and start managing your orders.
 
 {{LoginUrl}}
 

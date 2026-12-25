@@ -29,5 +29,6 @@ public sealed class OrderListResult
         int ItemCount,
         string? FirstProductName,
         IReadOnlyList<LineItem> LineItems,
-        bool AutoApproveUnconfirmed = false);
+        bool AutoApproveUnconfirmed = false,
+        OrderFulfillmentMode? FulfillmentMode = null);
 }

@@ -55,7 +55,7 @@ public sealed class AdminPilotCorrectionViewModel
     [BindNever]
     public Guid Id { get; set; }
 
-    [Required(ErrorMessage = "Validation.RestaurantNameRequired")]
+    [Required(ErrorMessage = "Validation.BusinessNameRequired")]
     [StringLength(ContactMessageLimits.RestaurantNameMaxLength, ErrorMessage = "Validation.TooLong")]
     public string RestaurantName { get; set; } = string.Empty;
 

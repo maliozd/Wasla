@@ -15,9 +15,11 @@ namespace Wasla.UnitTests.Web;
 /// 2692:11351) in a real headless browser, served by <see cref="TenantVisualWebHost"/> with the fictional busy shift of
 /// <see cref="LiveScreenBoardSeed"/>: three working columns and the On the way and Completed summaries at 1,440 and
 /// 1,920 px, the card's reading order (products with options and notes, the order note after them, the 1 px line when
-/// there is none), the bottom row (a one-line total, Details at 14 px and 44 px, Approve before Reject, a compact Mark
-/// ready), the summaries opening and closing and their lines opening the order's details, the New cards' amber tint and
-/// a custom highlight colour, the white headings with their status line, the outlined Reject and the summary chevrons
+/// there is none), the card's text one step smaller than the first B2 build (owner, 2026-12-24: product name and order
+/// code 16 px, quantity and waiting time 15 px, options and item notes 13 px and never under 12 px on a phone), the
+/// bottom row (a one-line total, Details at 14 px and 44 px, Approve before Reject, a compact Mark ready), the summaries
+/// opening and closing and their lines opening the order's details, the New cards' amber tint and a custom highlight
+/// colour, the white headings with their status line, the outlined Reject and the summary chevrons
 /// (dark mode keeping its bands and soft red Reject), and Arabic, dark and phone widths without sideways overflow. With
 /// <c>WASLA_TEST_SCREENSHOTS</c> set to a folder the screens are saved as PNG files. Same browser and CDN prerequisites
 /// as the other headless-browser tests.
@@ -92,7 +94,8 @@ public sealed class LiveScreenBoardBrowserTests : IAsyncLifetime
         Assert.Equal(7, capped.GetProperty("items").GetInt32());
         Assert.False(string.IsNullOrWhiteSpace(capped.GetProperty("more").GetString()), $"The capped card does not say how many are left: {capped}");
 
-        // Every card: the total on one line, Details at 14 px and at least 44 px, nothing outside the card.
+        // Every card: the approved text sizes, the total on one line, Details at 14 px and at least 44 px, nothing outside
+        // the card.
         var all = await browser.EvaluateAsync<JsonElement>("""
             [...document.querySelectorAll('#ordersLiveScreenHost .wasla-live-screen-card[data-live-layout="board"]')].map(card => {
               const total = card.querySelector('[data-total]');
@@ -100,8 +103,14 @@ public sealed class LiveScreenBoardBrowserTests : IAsyncLifetime
               const c = card.getBoundingClientRect();
               const overflow = [...card.querySelectorAll('.btn, [data-total], .wasla-live-screen-card__product')]
                 .filter(e => e.getClientRects().length && e.getBoundingClientRect().right > c.right + 0.5).map(e => e.className);
+              const sizes = selector => [...new Set([...card.querySelectorAll(selector)].map(e => getComputedStyle(e).fontSize))].join(' ');
               return {
                 code: card.querySelector('.wasla-live-screen-card__code').textContent.trim(),
+                codeSize: sizes('.wasla-live-screen-card__code'),
+                waitSize: sizes('.wasla-live-card__wait .wasla-live-screen-card__elapsed'),
+                productSize: sizes('.wasla-live-screen-card__product'),
+                qtySize: sizes('.wasla-live-screen-card__qty'),
+                optionSize: sizes('.wasla-live-screen-card__options, .wasla-live-screen-card__note'),
                 totalLines: Math.round(total.getBoundingClientRect().height / parseFloat(getComputedStyle(total).lineHeight)),
                 detailsSize: details.hidden ? null : getComputedStyle(details).fontSize,
                 detailsHeight: details.hidden ? null : details.getBoundingClientRect().height,
@@ -112,12 +121,33 @@ public sealed class LiveScreenBoardBrowserTests : IAsyncLifetime
         foreach (var entry in all.EnumerateArray())
         {
             Assert.True(entry.GetProperty("totalLines").GetInt32() == 1, $"{culture} {width}px: the total wraps: {entry}");
+            Assert.True(entry.GetProperty("codeSize").GetString() == "16px", $"{culture} {width}px: the order code is not 16 px: {entry}");
+            Assert.True(entry.GetProperty("waitSize").GetString() == "15px", $"{culture} {width}px: the waiting time is not 15 px: {entry}");
+            Assert.True(entry.GetProperty("productSize").GetString() == "16px", $"{culture} {width}px: a product name is not 16 px: {entry}");
+            Assert.True(entry.GetProperty("qtySize").GetString() == "15px", $"{culture} {width}px: a quantity is not 15 px: {entry}");
+            Assert.True(entry.GetProperty("optionSize").GetString() is "" or "13px", $"{culture} {width}px: an option or item note is not 13 px: {entry}");
             Assert.True(entry.GetProperty("overflow").GetArrayLength() == 0, $"{culture} {width}px: content outside the card: {entry}");
             if (entry.GetProperty("detailsSize").ValueKind == JsonValueKind.Null) continue;
             Assert.Equal("14px", entry.GetProperty("detailsSize").GetString());
             Assert.True(entry.GetProperty("detailsHeight").GetDouble() >= 44, $"Details is under 44 px: {entry}");
         }
         await SaveScreenshotAsync(browser, $"cards-{width}-{culture}", ct);
+
+        // On a phone the root is 14 px and the card's text scales down with it, but options and item notes keep 12 px.
+        await browser.SetViewportAsync(390, 844, mobile: true, ct);
+        await Task.Delay(300, ct);
+        var phone = await browser.EvaluateAsync<JsonElement>("""
+            (() => {
+              const notes = [...document.querySelectorAll('#ordersLiveScreenHost .wasla-live-screen-card[data-live-layout="board"] :is(.wasla-live-screen-card__options, .wasla-live-screen-card__note)')];
+              return {
+                root: getComputedStyle(document.documentElement).fontSize,
+                count: notes.length,
+                sizes: [...new Set(notes.map(e => getComputedStyle(e).fontSize))].join(' ')
+              };
+            })()
+            """, ct);
+        Assert.True(phone.GetProperty("count").GetInt32() > 0, $"{culture} 390px: no option or item note on the Board: {phone}");
+        Assert.True(phone.GetProperty("sizes").GetString() == "12px", $"{culture} 390px: an option or item note is not 12 px: {phone}");
     }
 
     [Fact]
@@ -347,6 +377,64 @@ public sealed class LiveScreenBoardBrowserTests : IAsyncLifetime
             """, ct);
         Assert.Equal("lvNewOrderFade", effects.GetProperty("board").GetString());
         Assert.Equal("lvNewOrderFade", effects.GetProperty("preview").GetString());
+    }
+
+    /// <summary>
+    /// WAS-318: the pickup's "Gel Al" marker has its own line under the Board card's head (a narrow column has no room for
+    /// a word beside the platform), in every culture, in both reading directions and on a phone. The order code keeps its
+    /// width, and the marker stays inside the card. No other card carries it.
+    /// </summary>
+    [Theory]
+    [InlineData("tr-TR", 1440, 900, "light")]
+    [InlineData("en-US", 1440, 900, "light")]
+    [InlineData("ru-RU", 1024, 768, "dark")]
+    [InlineData("ar-SA", 1440, 900, "light")]
+    [InlineData("ar-SA", 390, 844, "dark")]
+    public async Task APickupCard_ShowsItsMarker_OnItsOwnLineUnderTheHead(string culture, int width, int height, string theme)
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var browser = await BrowserAsync(culture, width, height, theme, ct);
+        await LoadAsync(browser, ct);
+        await browser.EvaluateAsync<bool>(
+            $"(() => {{ document.querySelector('#ordersLiveScreenHost [data-order-id=\"{LiveScreenBoardSeed.PickupPreparingId}\"]').scrollIntoView({{ block: 'center' }}); return true; }})()", ct);
+        await Task.Delay(200, ct);
+        await SaveScreenshotAsync(browser, $"pickup-{width}-{theme}-{culture}", ct);
+
+        var marker = await browser.EvaluateAsync<JsonElement>($$"""
+            (() => {
+              const card = document.querySelector('#ordersLiveScreenHost .wasla-live-screen-card[data-order-id="{{LiveScreenBoardSeed.PickupPreparingId}}"]');
+              const badge = card && card.querySelector('[data-fulfillment-badge]');
+              const head = card && card.querySelector('.wasla-live-card__head');
+              const code = card && card.querySelector('.wasla-live-screen-card__code');
+              if (!badge) return { found: false, cards: document.querySelectorAll('[data-fulfillment-badge]').length };
+              const b = badge.getBoundingClientRect(), h = head.getBoundingClientRect(), c = code.getBoundingClientRect(), k = card.getBoundingClientRect();
+              return {
+                found: true,
+                cards: document.querySelectorAll('#ordersLiveScreenHost [data-fulfillment-badge]').length,
+                text: badge.querySelector('.wasla-fulfillment-badge__text').textContent,
+                visible: b.width > 0 && b.height > 0,
+                insideCard: b.left >= k.left - 0.5 && b.right <= k.right + 0.5,
+                underHead: b.top >= h.bottom - 0.5,
+                codeWidth: c.width,
+                codeCut: code.scrollWidth > code.clientWidth + 1,
+                // The marker line also holds a receipt problem's marker (WAS-340); a line with neither takes no space.
+                emptyLines: [...document.querySelectorAll('#ordersLiveScreenHost [data-fulfillment-host]')]
+                  .filter(e => !e.querySelector('[data-fulfillment-badge], [data-receipt-badge]') && e.getBoundingClientRect().height > 0).length,
+                rtl: getComputedStyle(card).direction === 'rtl'
+              };
+            })()
+            """, ct);
+
+        Assert.True(marker.GetProperty("found").GetBoolean(), $"{culture} {width}px: the pickup card has no marker: {marker}");
+        Assert.Equal(1, marker.GetProperty("cards").GetInt32());
+        Assert.False(string.IsNullOrWhiteSpace(marker.GetProperty("text").GetString()));
+        Assert.True(marker.GetProperty("visible").GetBoolean(), $"{culture} {width}px: the marker is not visible: {marker}");
+        Assert.True(marker.GetProperty("insideCard").GetBoolean(), $"{culture} {width}px {theme}: the marker leaves the card: {marker}");
+        Assert.True(marker.GetProperty("underHead").GetBoolean(), $"{culture} {width}px: the marker is not under the head: {marker}");
+        Assert.True(marker.GetProperty("codeWidth").GetDouble() > 0, $"{culture} {width}px: the order code is squeezed out: {marker}");
+        Assert.False(marker.GetProperty("codeCut").GetBoolean(), $"{culture} {width}px: the pickup's order code is cut: {marker}");
+        Assert.Equal(0, marker.GetProperty("emptyLines").GetInt32());
+        Assert.Equal(culture == "ar-SA", marker.GetProperty("rtl").GetBoolean());
     }
 
     [Theory]
@@ -621,6 +709,12 @@ internal static class LiveScreenBoardSeed
     public static readonly Guid OnTheWayId = Guid.Parse("83000000-0000-4000-8000-0000000000e2");
     public static readonly Guid OnTheWaySecondId = Guid.Parse("83000000-0000-4000-8000-0000000000e1");
 
+    /// <summary>A customer pickup ("Gel Al", WAS-318) in Preparing, with a long product name.</summary>
+    public static readonly Guid PickupPreparingId = Guid.Parse("83000000-0000-4000-8000-0000000000c3");
+
+    /// <summary>A Yemeksepeti courier order in Preparing, beside the pickup: the same platform logo in its head.</summary>
+    public static readonly Guid YemeksepetiPreparingId = Guid.Parse("83000000-0000-4000-8000-0000000000c1");
+
     private const string LongNote = "Kapıda zil çalmayın, bebek uyuyor. Lütfen telefonla arayın; 3. kattayız, asansör çalışmıyor. Poşetleri kapının önüne bırakabilirsiniz.";
     private const string LongDish = "Karışık Izgara Tabağı (Adana, Kuzu Şiş, Tavuk Kanat)";
 
@@ -639,13 +733,13 @@ internal static class LiveScreenBoardSeed
             Order(Guid.Parse("83000000-0000-4000-8000-0000000000b5"), FoodPlatform.Yemeksepeti, "YS-50938", OrderStatus.New, now.AddMinutes(-11), null, 24980.50m,
                 Item("Kuzu Tandır Porsiyon", 12), Item("Pirinç Pilavı", 12), Item("Ayran", 12)),
 
-            Order(Guid.Parse("83000000-0000-4000-8000-0000000000c1"), FoodPlatform.Yemeksepeti, "YS-77448", OrderStatus.Preparing, now.AddMinutes(-7), "Zile basmayın, telefonla arayın.", 320m,
+            Order(YemeksepetiPreparingId, FoodPlatform.Yemeksepeti, "YS-77448", OrderStatus.Preparing, now.AddMinutes(-7), "Zile basmayın, telefonla arayın.", 320m,
                 Item("Tavuk Haşlama", 1), Item("Bulgur Pilavı", 1)),
             Order(ManyItemsPreparingId, FoodPlatform.TrendyolYemek, "TG-48219", OrderStatus.Preparing, now.AddMinutes(-10), null, 1865m,
                 Item("Izgara Köfte Porsiyon", 2, "Az pişmiş"), Item(LongDish, 1), Item("Lahmacun", 2, "Bol limonlu, maydanoz ayrı"),
                 Item("Közlenmiş Biber", 1), Item("Çoban Salata", 1, null, "Soğansız"), Item("Ayran", 3), Item("Fırın Sütlaç", 1)),
-            Order(Guid.Parse("83000000-0000-4000-8000-0000000000c3"), FoodPlatform.Yemeksepeti, "YS-50927", OrderStatus.Preparing, now.AddMinutes(-13), null, 705m,
-                Item("Mengen Kuzu Güveç", 1, "Et biraz iyi pişsin."), Item("Fırın Sütlaç", 1), Item("Kola", 1)),
+            Pickup(Order(PickupPreparingId, FoodPlatform.Yemeksepeti, "YS-50927", OrderStatus.Preparing, now.AddMinutes(-13), null, 705m,
+                Item("Mengen Kuzu Güveç", 1, "Et biraz iyi pişsin."), Item("Fırın Sütlaç", 1), Item("Kola", 1))),
             Order(Guid.Parse("83000000-0000-4000-8000-0000000000c4"), FoodPlatform.TrendyolYemek, "TG-48211", OrderStatus.Preparing, now.AddMinutes(-16), null, 455m,
                 Item("Hünkâr Beğendi", 1), Item("Ayran", 1)),
 
@@ -667,6 +761,13 @@ internal static class LiveScreenBoardSeed
                 Item("Etli Ekmek", 1), deliveredAt: now.AddMinutes(-1)),
             Order(Guid.Parse("83000000-0000-4000-8000-0000000000f2"), FoodPlatform.TrendyolYemek, "TG-48160", OrderStatus.Delivered, now.AddMinutes(-52), null, 240m,
                 Item("Lahmacun", 2), deliveredAt: now.AddMinutes(-1)));
+    }
+
+    private static Order Pickup(Order order)
+    {
+        order.FulfillmentMode = OrderFulfillmentMode.CustomerPickup;
+        order.CustomerAddress = string.Empty;
+        return order;
     }
 
     public static Order Order(Guid id, FoodPlatform platform, string code, OrderStatus status, DateTime orderedAt, string? note, decimal total,

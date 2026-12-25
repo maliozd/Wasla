@@ -337,7 +337,96 @@ public sealed class PlatformBranchCardPresenterTests
         Assert.Equal("09:05", PlatformBranchHours.Format(new TimeOnly(9, 5)));
     }
 
+    // ---- A close that takes a reason and a duration (WAS-334, Yemeksepeti) ------------------------------------------------
+
+    [Fact]
+    public void AClosureTheReadReported_ShowsItsReasonAndEnd_AndOpenOnly()
+    {
+        var until = ReadAt.AddMinutes(45);
+        var status = Status(YemeksepetiView(Read(PlatformTargetStatus.Closed, availability: Availability(
+            closedReason: PlatformBranchCloseReason.BusyKitchen,
+            closedUntil: until))));
+
+        Assert.Equal(PlatformBranchShownState.Closed, status.State);
+        Assert.Equal("PlatformManagement.Branch.CloseReason.BusyKitchen", status.ClosedReasonKey);
+        Assert.Equal(until, status.ClosedUntil!.Utc);
+        Assert.Equal((true, false), (status.CanOpen, status.CanClose));
+        Assert.Empty(status.CloseReasons);
+    }
+
+    [Fact]
+    public void AnOpenStore_OffersExactlyTheReasonsAndDurationsTheReadOffered()
+    {
+        var status = Status(YemeksepetiView(Read(PlatformTargetStatus.Open, availability: Availability())));
+
+        Assert.Equal((false, true), (status.CanOpen, status.CanClose));
+        Assert.Null(status.ClosedReasonKey);
+        Assert.Equal(["BusyKitchen", "Other"], status.CloseReasons.Select(r => r.Value));
+        Assert.Equal(
+            ["PlatformManagement.Branch.CloseReason.BusyKitchen", "PlatformManagement.Branch.CloseReason.Other"],
+            status.CloseReasons.Select(r => r.LabelKey));
+        Assert.Equal(["until-reopened", "minutes-30"], status.CloseDurations.Select(d => d.Value));
+        Assert.Equal([null, 30], status.CloseDurations.Select(d => d.Minutes));
+        Assert.Equal([PlatformBranchText.HintClose], status.ActionHintKeys);
+    }
+
+    [Fact]
+    public void AStateThePlatformDoesNotLetTheRestaurantChange_OffersNothing_AndSaysWhy()
+    {
+        var status = Status(YemeksepetiView(Read(PlatformTargetStatus.Closed, availability: Availability(
+            changeable: false,
+            closedReason: PlatformBranchCloseReason.Unreachable))));
+
+        Assert.Equal((false, false), (status.CanOpen, status.CanClose));
+        Assert.Equal("PlatformManagement.Branch.CloseReason.Unreachable", status.ClosedReasonKey);
+        Assert.Equal([PlatformBranchText.HintNotChangeable], status.ActionHintKeys);
+    }
+
+    [Fact]
+    public void WithoutAFreshRead_CloseWaitsForOne_SinceOnlyAReadOffersTheReasons()
+    {
+        // The status region after a command shows what was stored, without a provider read.
+        var status = Status(YemeksepetiView(read: null, stored: Observed(PlatformTargetStatus.Open, ReadAt)));
+
+        Assert.Equal((false, false), (status.CanOpen, status.CanClose));
+        Assert.Equal([PlatformBranchText.HintCloseNeedsRead], status.ActionHintKeys);
+        Assert.Empty(status.CloseReasons);
+    }
+
+    [Fact]
+    public void AReadThatOffersNoReason_DoesNotOfferClose()
+    {
+        var status = Status(YemeksepetiView(Read(PlatformTargetStatus.Unrecognized, availability: Availability(reasons: []))));
+
+        Assert.Equal((true, false), (status.CanOpen, status.CanClose));
+        Assert.Equal([PlatformBranchText.HintOpen, PlatformBranchText.HintCloseNotOffered], status.ActionHintKeys);
+    }
+
+    [Fact]
+    public void AYemeksepetiConnectionWithoutItsChainCode_GetsItsOwnSentence()
+    {
+        var status = Status(YemeksepetiView(Failed(PlatformBranchReadOutcome.NotConfigured)));
+
+        Assert.Equal(PlatformBranchText.ReadFailedNotConfiguredChainCode, status.ReadProblemKey);
+        Assert.Equal(PlatformBranchText.ReadFailedNotConfigured, Status(View(Failed(PlatformBranchReadOutcome.NotConfigured))).ReadProblemKey);
+    }
+
     // ---- Helpers ----------------------------------------------------------------------------------------------------------
+
+    private static PlatformBranchView YemeksepetiView(PlatformBranchProviderRead? read, PlatformTargetObservation? stored = null) =>
+        new(Connection, FoodPlatform.Yemeksepeti, read, stored, PlatformTargetRequestView.None, ClosingTakesDetails: true);
+
+    private static PlatformBranchAvailabilityView Availability(
+        bool changeable = true,
+        PlatformBranchCloseReason? closedReason = null,
+        DateTime? closedUntil = null,
+        IReadOnlyList<PlatformBranchCloseReason>? reasons = null) =>
+        new(
+            changeable,
+            closedReason,
+            closedUntil,
+            reasons ?? [PlatformBranchCloseReason.BusyKitchen, PlatformBranchCloseReason.Other],
+            [new PlatformBranchClosingOption(PlatformBranchClosingKind.UntilReopened), new PlatformBranchClosingOption(PlatformBranchClosingKind.ForMinutes, 30)]);
 
     private static IReadOnlyList<PlatformBranchShift> Day(IReadOnlyList<PlatformBranchHoursDay> week, DayOfWeek day) =>
         week.Single(d => d.Day == day).Shifts;
@@ -354,8 +443,9 @@ public sealed class PlatformBranchCardPresenterTests
     private static PlatformBranchProviderRead Read(
         PlatformTargetStatus status,
         IReadOnlyList<PlatformWorkingPeriodView>? hours = null,
-        string? name = null) =>
-        new(PlatformBranchReadOutcome.Succeeded, Observed(status, ReadAt), name, hours);
+        string? name = null,
+        PlatformBranchAvailabilityView? availability = null) =>
+        new(PlatformBranchReadOutcome.Succeeded, Observed(status, ReadAt), name, hours, availability);
 
     private static PlatformBranchProviderRead Failed(PlatformBranchReadOutcome outcome) => new(outcome, null, null, null);
 

@@ -250,6 +250,14 @@ namespace Wasla.Infrastructure.Persistence.Tenant.Migrations
                         .HasMaxLength(1000)
                         .HasColumnType("nvarchar(1000)");
 
+                    b.Property<string>("CustomerAddressDirections")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("CustomerCallCode")
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
                     b.Property<string>("CustomerName")
                         .IsRequired()
                         .HasMaxLength(200)
@@ -284,6 +292,9 @@ namespace Wasla.Infrastructure.Persistence.Tenant.Migrations
                     b.Property<bool>("FirstReceiptDue")
                         .HasColumnType("bit");
 
+                    b.Property<int?>("FulfillmentMode")
+                        .HasColumnType("int");
+
                     b.Property<string>("IdempotencyKey")
                         .IsRequired()
                         .HasMaxLength(88)
@@ -303,6 +314,13 @@ namespace Wasla.Infrastructure.Persistence.Tenant.Migrations
                     b.Property<int>("PaymentStatus")
                         .HasColumnType("int");
 
+                    b.Property<DateTime?>("PickupAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("PickupCode")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
                     b.Property<int>("Platform")
                         .HasColumnType("int");
 
@@ -313,6 +331,12 @@ namespace Wasla.Infrastructure.Persistence.Tenant.Migrations
                         .IsRequired()
                         .HasMaxLength(64)
                         .HasColumnType("nvarchar(64)");
+
+                    b.Property<DateTime?>("ProviderCallStartedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("ProviderCallTarget")
+                        .HasColumnType("int");
 
                     b.Property<string>("RawPayloadJson")
                         .IsRequired()
@@ -1022,11 +1046,6 @@ namespace Wasla.Infrastructure.Persistence.Tenant.Migrations
 
                     b.Property<int>("OperationalMode")
                         .HasColumnType("int");
-
-                    b.Property<bool>("OrderSyncEnabled")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("bit")
-                        .HasDefaultValue(true);
 
                     b.Property<int>("ReceiptPrintCopyCount")
                         .ValueGeneratedOnAdd()

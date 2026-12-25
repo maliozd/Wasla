@@ -13,10 +13,31 @@ internal static class WaslaAppIcon
 {
     internal static readonly int[] Sizes = [16, 20, 24, 32, 40, 48, 64, 256];
 
-    private static readonly Lazy<Icon?> Shared = new(CreateOrNull);
+    private static readonly object Gate = new();
+    private static Icon? _shared;
+    private static bool _built;
 
-    /// <summary>The shared icon, or null if the logo could not be read (the window then keeps the default icon).</summary>
-    public static Icon? Instance => Shared.Value;
+    /// <summary>
+    /// The shared icon, or null if the logo could not be read (the window then keeps the default icon). It is built
+    /// once; an unexpected failure is not kept, so the next call builds it again (a <see cref="Lazy{T}"/> would keep the
+    /// exception for the life of the process).
+    /// </summary>
+    public static Icon? Instance
+    {
+        get
+        {
+            lock (Gate)
+            {
+                if (!_built)
+                {
+                    _shared = CreateOrNull();
+                    _built = true;
+                }
+
+                return _shared;
+            }
+        }
+    }
 
     /// <summary>Writes the icon file: a standard .ico with one PNG image per size in <see cref="Sizes"/>.</summary>
     internal static byte[] CreateIconFile(WaslaLogoShape shape)
@@ -53,7 +74,8 @@ internal static class WaslaAppIcon
     /// <summary>One PNG image of the icon at <paramref name="size"/> × <paramref name="size"/> pixels.</summary>
     internal static byte[] Render(WaslaLogoShape shape, int size)
     {
-        var letter = shape.Parts.MinBy(part => part.Path.GetBounds().Left)!;
+        var letter = shape.Parts.MinBy(part => part.Bounds.Left)!;
+        using var letterPath = letter.CreatePath();
         using var bitmap = new Bitmap(size, size, PixelFormat.Format32bppArgb);
         using (var g = Graphics.FromImage(bitmap))
         {
@@ -67,12 +89,12 @@ internal static class WaslaAppIcon
                 g.FillPath(fill, tile);
 
             // The letter fills 64 % of the tile's width and sits on its optical centre.
-            var bounds = letter.Path.GetBounds();
+            var bounds = letter.Bounds;
             var scale = Math.Min(size * 0.64F / bounds.Width, size * 0.64F / bounds.Height);
             g.TranslateTransform((size - bounds.Width * scale) / 2, (size - bounds.Height * scale) / 2);
             g.ScaleTransform(scale, scale);
             g.TranslateTransform(-bounds.X, -bounds.Y);
-            g.FillPath(Brushes.White, letter.Path);
+            g.FillPath(Brushes.White, letterPath);
         }
 
         using var png = new MemoryStream();

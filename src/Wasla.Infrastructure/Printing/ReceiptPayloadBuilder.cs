@@ -1,6 +1,7 @@
 ﻿using System.Text.Json;
 using System.Text.Json.Serialization;
 using Wasla.Application.Abstractions.Printing;
+using Wasla.Application.Printing;
 using Wasla.Domain.Entities.TenantDb;
 
 namespace Wasla.Infrastructure.Printing;
@@ -28,12 +29,15 @@ internal static class ReceiptPayloadBuilder
         {
             TenantDisplayName = string.IsNullOrWhiteSpace(tenantDisplayName) ? null : tenantDisplayName.Trim(),
             Platform = order.Platform.ToString(),
+            PlatformDisplayName = ReceiptPlatformNames.Get(order.Platform),
             ExternalOrderId = NullIfEmpty(order.ExternalOrderId),
             ExternalOrderCode = NullIfEmpty(order.ExternalOrderCode),
             ReceivedAtUtc = order.ReceivedAt,
             CustomerName = NullIfEmpty(order.CustomerName),
             CustomerPhone = NullIfEmpty(order.CustomerPhone),
             DeliveryAddress = NullIfEmpty(order.CustomerAddress),
+            DeliveryAddressDirections = NullIfEmpty(order.CustomerAddressDirections),
+            CustomerCallCode = NullIfEmpty(order.CustomerCallCode),
             Subtotal = subtotal > 0 ? subtotal : null,
             DeliveryFee = order.DeliveryFee > 0 ? order.DeliveryFee : null,
             TotalAmount = order.TotalAmount,
@@ -88,13 +92,38 @@ internal static class ReceiptPayloadBuilder
     private sealed class ReceiptPayloadSnapshot
     {
         public string? TenantDisplayName { get; init; }
+        /// <summary>
+        /// The enum name. Print Bridge's job history looks its own text up by it, and Print Bridge before WAS-327 prints
+        /// it on the receipt, so it keeps this value.
+        /// </summary>
         public string Platform { get; init; } = string.Empty;
+
+        /// <summary>
+        /// WAS-327: the name the receipt prints (<see cref="ReceiptPlatformNames"/>). Print Bridge before WAS-327 ignores
+        /// this property (unknown JSON properties are skipped) and prints <see cref="Platform"/> as before.
+        /// </summary>
+        public string PlatformDisplayName { get; init; } = string.Empty;
+
         public string? ExternalOrderId { get; init; }
         public string? ExternalOrderCode { get; init; }
         public DateTime ReceivedAtUtc { get; init; }
         public string? CustomerName { get; init; }
         public string? CustomerPhone { get; init; }
         public string? DeliveryAddress { get; init; }
+
+        /// <summary>
+        /// WAS-330: the address directions. Like the address, a formatter prints them only while the template's
+        /// <c>ShowDeliveryAddress</c> is on. Print Bridge does not print them yet (layout D2, WAS-332): it ignores this
+        /// property (unknown JSON properties are skipped).
+        /// </summary>
+        public string? DeliveryAddressDirections { get; init; }
+
+        /// <summary>
+        /// WAS-330: the code to enter after dialling <see cref="CustomerPhone"/> (Trendyol GO). Follows
+        /// <c>ShowCustomerPhone</c>, like the phone. Print Bridge does not print it yet (WAS-332) and ignores it.
+        /// </summary>
+        public string? CustomerCallCode { get; init; }
+
         public decimal? Subtotal { get; init; }
         public decimal? DeliveryFee { get; init; }
         public decimal TotalAmount { get; init; }

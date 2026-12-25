@@ -1,0 +1,1098 @@
+/*
+  An order's details page (WAS-348), the owner's chosen design of 2026-12-23: F2-a from xl up (the ticket at about
+  7/12 beside the side cards at 5/12) and F below it (a compact sticky header, the ticket, collapsible sections). One
+  action bar sticks to the bottom in both. Colours come from the foundation tokens, so the night palette (warm
+  graphite) paints the page; the few fixed colours below carry their dark value beside them. Directions are logical,
+  so Arabic mirrors.
+*/
+
+.wasla-od {
+  --wasla-od-gap: 0.75rem;
+  --wasla-od-note-bg: #F6ECDA;
+  --wasla-od-note-label: #7A5300;
+  --wasla-od-dash: var(--wasla-border-strong);
+  --wasla-od-bar-shadow: 0 -6px 16px rgba(40, 35, 31, 0.06);
+  display: flex;
+  flex-direction: column;
+  gap: var(--wasla-od-gap);
+  /* The window below the container's top padding, so the action bar ends at the window's bottom; the page also reaches
+     down over the container's 1rem and the main area's 0.75rem below it. */
+  min-height: calc(100dvh - 1rem);
+  margin-bottom: -1.75rem;
+  color: var(--wasla-text);
+}
+
+/* site.css gives html and body overflow-x: hidden, which makes the body a scroll container that never scrolls, and a
+   sticky element inside it never sticks. On this page the body clips sideways instead (clip makes no scroll container),
+   so the action bar and the compact header stick to the window. The open mobile menu's lock still wins. */
+body.wasla-tenant-shell:has(.wasla-od) {
+  overflow-x: clip;
+  overflow-y: visible;
+}
+
+[data-bs-theme="dark"] .wasla-od {
+  --wasla-od-note-bg: color-mix(in srgb, #E2AE2E 14%, var(--wasla-surface));
+  --wasla-od-note-label: #F1CB6B;
+  --wasla-od-bar-shadow: 0 -6px 16px rgba(0, 0, 0, 0.35);
+}
+
+.wasla-od :is(button, a):focus-visible {
+  outline: 2px solid var(--wasla-accent);
+  outline-offset: 2px;
+}
+
+/* Back to the list. */
+.wasla-od__top {
+  display: flex;
+  align-items: center;
+}
+
+.wasla-od__back {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 2.25rem;
+  padding: 0.25rem 0.35rem;
+  border-radius: 0.4rem;
+  color: var(--wasla-text);
+  font-weight: 650;
+  text-decoration: none;
+}
+
+.wasla-od__back:hover {
+  text-decoration: underline;
+}
+
+html[dir="rtl"] .wasla-od__back-icon,
+html[dir="rtl"] .wasla-od-receipt__chevron,
+html[dir="rtl"] .wasla-od-section-row__chevron {
+  transform: scaleX(-1);
+}
+
+.wasla-od__layout {
+  display: flex;
+  flex-direction: column;
+  gap: var(--wasla-od-gap);
+}
+
+.wasla-od__side,
+.wasla-od__sections {
+  display: flex;
+  flex-direction: column;
+  gap: var(--wasla-od-gap);
+  min-width: 0;
+}
+
+.wasla-od-card {
+  background: var(--wasla-surface);
+  border: 1px solid var(--wasla-border);
+  border-radius: var(--wasla-radius-md);
+}
+
+/* ---- The ticket: reads like the printed kitchen ticket (receipt layout D2). ---- */
+
+.wasla-od-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+}
+
+.wasla-od-head__id {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+/* Headings: above the theme's body.wasla-tenant.wasla-app h1–h6 weight and colour. */
+body.wasla-tenant.wasla-app .wasla-od-head__code {
+  margin: 0;
+  font-size: 2rem;
+  font-weight: 750;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+
+.wasla-od-head__code:focus {
+  outline: none;
+}
+
+.wasla-od-head__code:focus-visible {
+  outline: 2px solid var(--wasla-accent);
+  outline-offset: 2px;
+}
+
+.wasla-od-head__badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.wasla-od-head__chip {
+  display: none;
+  align-items: center;
+  gap: 0.3rem;
+  flex: none;
+  padding: 0.15rem 0.6rem;
+  border: 1px solid var(--wasla-border);
+  border-radius: 999px;
+  background: var(--wasla-surface-muted);
+  color: var(--wasla-text);
+  font-size: 0.85rem;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.wasla-od-head__time {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  margin-inline-start: auto;
+  text-align: end;
+}
+
+.wasla-od-head__time-value {
+  font-size: 1.6rem;
+  font-weight: 750;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.wasla-od-head__time-note {
+  color: var(--wasla-text-secondary);
+  font-size: 0.82rem;
+}
+
+.wasla-od-ticket__ordered {
+  display: none;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  margin: 0;
+  padding-bottom: 0.75rem;
+  border-bottom: 2px dashed var(--wasla-od-dash);
+}
+
+.wasla-od-ticket__ordered-label {
+  color: var(--wasla-text-secondary);
+}
+
+.wasla-od-ticket__ordered-value {
+  font-size: 1.4rem;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+}
+
+.wasla-od-banner {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 1rem 0 0;
+  padding: 0.65rem 0.9rem;
+  border-radius: 0.5rem;
+  font-weight: 650;
+}
+
+.wasla-od-banner--cancelled {
+  background: var(--wasla-danger-soft);
+  color: color-mix(in srgb, var(--wasla-danger) 85%, var(--wasla-text));
+}
+
+.wasla-od-note {
+  margin: 1rem 0 0;
+  padding: 0.7rem 0.95rem;
+  border-radius: 0.5rem;
+  background: var(--wasla-od-note-bg);
+  color: var(--wasla-text);
+  font-size: 1.05rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.wasla-od-note__label {
+  margin-inline-end: 0.35rem;
+  color: var(--wasla-od-note-label);
+  font-weight: 750;
+}
+
+.wasla-od-items {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  margin: 1rem 0 0;
+  padding: 0 0 1rem;
+  border-bottom: 2px dashed var(--wasla-od-dash);
+  list-style: none;
+}
+
+.wasla-od-items__empty {
+  margin: 1rem 0 0;
+  padding-bottom: 1rem;
+  border-bottom: 2px dashed var(--wasla-od-dash);
+  color: var(--wasla-text-secondary);
+}
+
+.wasla-od-item {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: baseline;
+  column-gap: 0.75rem;
+}
+
+.wasla-od-item__qty {
+  min-width: 2.3ch;
+  font-size: 1.4rem;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+}
+
+.wasla-od-item__main {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 0.75rem;
+  min-width: 0;
+}
+
+.wasla-od-item__name {
+  font-size: 1.4rem;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.wasla-od-item__options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.6rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--wasla-text-secondary);
+  font-size: 0.95rem;
+}
+
+.wasla-od-item__note {
+  flex-basis: 100%;
+  margin: 0.15rem 0 0;
+  color: var(--wasla-text-secondary);
+  font-size: 0.9rem;
+}
+
+.wasla-od-item__amount {
+  font-size: 1.15rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.wasla-od-totals {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.35rem 1.5rem;
+  margin: 1rem 0 0;
+}
+
+.wasla-od-totals > div {
+  display: flex;
+  align-items: baseline;
+  gap: 1.5rem;
+}
+
+.wasla-od-totals dt {
+  font-weight: 400;
+}
+
+.wasla-od-totals dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.wasla-od-totals__fee {
+  color: var(--wasla-text-secondary);
+}
+
+.wasla-od-totals__grand {
+  margin-inline-start: auto;
+}
+
+.wasla-od-totals__grand dt {
+  font-size: 1.15rem;
+  font-weight: 750;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.wasla-od-totals__grand dd {
+  font-size: 1.8rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+/* A cancelled order's lines step back. */
+.wasla-od--ended .wasla-od-item,
+.wasla-od--ended .wasla-od-totals__grand {
+  color: var(--wasla-text-secondary);
+}
+
+/* ---- Side cards. ---- */
+
+.wasla-od-pickup {
+  padding: 0.9rem 1.1rem;
+  border: 1px solid color-mix(in srgb, var(--wasla-info) 25%, transparent);
+  border-radius: var(--wasla-radius-md);
+  background: var(--wasla-info-soft);
+}
+
+body.wasla-tenant.wasla-app .wasla-od-pickup__label {
+  margin: 0 0 0.15rem;
+  color: color-mix(in srgb, var(--wasla-info) 80%, var(--wasla-text));
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.wasla-od-pickup__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+}
+
+.wasla-od-pickup__code {
+  margin: 0;
+  font-size: 2.1rem;
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: 0.02em;
+}
+
+.wasla-od-pickup__code--missing {
+  font-size: 1rem;
+  font-weight: 650;
+  letter-spacing: 0;
+}
+
+.wasla-od-pickup__time {
+  display: flex;
+  gap: 0.35rem;
+  margin: 0;
+  font-weight: 700;
+}
+
+.wasla-od-section {
+  padding: 0.9rem 1.1rem;
+}
+
+body.wasla-tenant.wasla-app .wasla-od-section__title {
+  margin: 0 0 0.5rem;
+  color: var(--wasla-text-secondary);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.wasla-od-section__toggle,
+.wasla-od-section-row {
+  display: none;
+}
+
+.wasla-od-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.wasla-od-step {
+  display: grid;
+  grid-template-columns: 0.75rem minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 0.6rem;
+  font-size: 0.95rem;
+}
+
+.wasla-od-step__dot {
+  width: 0.62rem;
+  height: 0.62rem;
+  border-radius: 50%;
+  background: var(--wasla-success);
+}
+
+.wasla-od-step__note {
+  color: var(--wasla-text-secondary);
+  font-size: 0.8rem;
+  text-align: end;
+  white-space: nowrap;
+}
+
+.wasla-od-step--current .wasla-od-step__dot {
+  background: var(--wasla-accent);
+}
+
+.wasla-od-step--current .wasla-od-step__label {
+  font-weight: 700;
+}
+
+.wasla-od-step--current .wasla-od-step__note {
+  color: var(--wasla-accent-hover);
+  font-weight: 650;
+}
+
+.wasla-od-step--upcoming .wasla-od-step__dot {
+  border: 1.5px solid var(--wasla-border-strong);
+  background: transparent;
+}
+
+.wasla-od-step--upcoming .wasla-od-step__label {
+  color: var(--wasla-text-secondary);
+}
+
+.wasla-od-step--ended .wasla-od-step__dot {
+  background: var(--wasla-danger);
+}
+
+.wasla-od-step--ended .wasla-od-step__label,
+.wasla-od-step--ended .wasla-od-step__note {
+  color: color-mix(in srgb, var(--wasla-danger) 85%, var(--wasla-text));
+  font-weight: 650;
+}
+
+.wasla-od-customer__name {
+  margin: 0 0 0.35rem;
+  font-size: 1.05rem;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.wasla-od-customer__facts {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin: 0;
+}
+
+.wasla-od-customer__facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.wasla-od-customer__phone {
+  text-align: start;
+}
+
+.wasla-od-payment {
+  margin: 0;
+  font-weight: 600;
+}
+
+.wasla-od-receipt {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.65rem 1.1rem;
+}
+
+/* One line of text that wraps as text, so the time stays with the outcome. */
+.wasla-od-receipt__status {
+  min-width: 0;
+  margin: 0;
+  font-size: 0.9rem;
+}
+
+.wasla-od-receipt__icon {
+  margin-inline-end: 0.4rem;
+  color: var(--wasla-text-secondary);
+}
+
+.wasla-od-receipt .wasla-order-print__outcome {
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+/* Without a finished receipt the outcome is empty: say so instead. */
+.wasla-od-receipt__none {
+  display: none;
+  color: var(--wasla-text-secondary);
+}
+
+.wasla-od-receipt__status:has([data-print-outcome="none"]) .wasla-od-receipt__none {
+  display: inline;
+}
+
+.wasla-od-receipt__status:has([data-print-outcome="none"]) .wasla-order-print,
+.wasla-od-receipt__status:has([data-print-outcome="none"]) .wasla-od-receipt__time {
+  display: none !important;
+}
+
+.wasla-od-receipt__time {
+  color: var(--wasla-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.wasla-od-receipt__open {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 2.25rem;
+  margin-inline-start: auto;
+  padding: 0.25rem 0.35rem;
+  border: 0;
+  border-radius: 0.4rem;
+  background: none;
+  color: var(--wasla-accent-hover);
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.wasla-od-receipt__open:hover {
+  text-decoration: underline;
+}
+
+/* ---- The action bar: the next action at the start, Print at the end. ---- */
+
+.wasla-od-bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 20;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+  /* Edge to edge of the content area: the container's 0.75rem and AdminLTE's 0.5rem beside it. */
+  margin: auto -1.25rem 0;
+  padding: 0.85rem 1.75rem;
+  border-top: 1px solid var(--wasla-border);
+  background: var(--wasla-surface);
+  box-shadow: var(--wasla-od-bar-shadow);
+}
+
+.wasla-od-bar__lead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.wasla-od-bar .wasla-orders-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+/* Above the theme's body.wasla-tenant.wasla-app .btn padding, radius and weight. */
+body.wasla-tenant.wasla-app .wasla-od-bar .wasla-od-bar__btn {
+  min-height: 3rem;
+  padding: 0.5rem 1.5rem;
+  border-radius: 0.5rem;
+  font-size: 1rem;
+  font-weight: 650;
+}
+
+body.wasla-tenant.wasla-app .wasla-od-bar .wasla-od-bar__btn:is(.btn-success, .btn-primary) {
+  min-width: 15rem;
+}
+
+body.wasla-tenant.wasla-app .wasla-od-bar .wasla-od-bar__btn.btn-outline-danger {
+  min-width: 5.75rem;
+}
+
+.wasla-od-bar__idle {
+  margin: 0;
+  color: var(--wasla-text-secondary);
+  font-size: 0.95rem;
+}
+
+.wasla-od-bar__trail {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-inline-start: auto;
+}
+
+.wasla-od-bar__summary {
+  color: var(--wasla-text-secondary);
+  font-size: 0.9rem;
+  white-space: nowrap;
+}
+
+body.wasla-tenant.wasla-app .wasla-od-bar .wasla-od-bar__print {
+  min-height: 3rem;
+  padding: 0.5rem 1.1rem;
+  border-radius: 0.5rem;
+  font-size: 1rem;
+  font-weight: 650;
+}
+
+/* ---- History panel: steps and receipts together, newest first. ---- */
+
+.wasla-od-history {
+  --bs-offcanvas-width: min(28rem, 100vw);
+  --bs-offcanvas-zindex: 1075;
+  --bs-offcanvas-bg: var(--wasla-surface);
+  --bs-offcanvas-color: var(--wasla-text);
+  --bs-offcanvas-border-color: var(--wasla-border);
+}
+
+/* Bootstrap focuses the panel itself when it opens; its controls show their own focus ring. */
+.wasla-od-history:focus {
+  outline: none;
+}
+
+/* The sidebar sits at 1060; the panel and its backdrop cover it. */
+body:has(.wasla-od-history.show, .wasla-od-history.showing) > .offcanvas-backdrop {
+  z-index: 1070;
+}
+
+html[dir="rtl"] .wasla-od-history.offcanvas-end {
+  right: auto;
+  left: 0;
+  border-left: 0;
+  border-right: var(--bs-offcanvas-border-width) solid var(--bs-offcanvas-border-color);
+  transform: translateX(-100%);
+}
+
+html[dir="rtl"] .wasla-od-history.offcanvas-end.showing,
+html[dir="rtl"] .wasla-od-history.offcanvas-end.show:not(.hiding) {
+  transform: none;
+}
+
+.wasla-od-history__header {
+  align-items: flex-start;
+  gap: 1rem;
+  padding: 1.5rem 1.75rem 1rem;
+}
+
+.wasla-od-history__header .btn-close {
+  margin: 0;
+}
+
+body.wasla-tenant.wasla-app .wasla-od-history__title {
+  margin: 0;
+  font-size: 1.4rem;
+  font-weight: 750;
+}
+
+.wasla-od-history__subtitle {
+  margin: 0.25rem 0 0;
+  color: var(--wasla-text-secondary);
+  font-size: 0.85rem;
+}
+
+.wasla-od-history__body {
+  padding: 0 1.75rem 1.5rem;
+}
+
+.wasla-od-history__filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 0.25rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--wasla-border);
+}
+
+.wasla-od-chip {
+  min-height: 2.25rem;
+  padding: 0.3rem 0.85rem;
+  border: 1px solid var(--wasla-border);
+  border-radius: 999px;
+  background: var(--wasla-surface-muted);
+  color: var(--wasla-text);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.wasla-od-chip[aria-pressed="true"] {
+  border-color: var(--wasla-accent);
+  background: var(--wasla-accent-soft);
+  color: var(--wasla-accent-hover);
+}
+
+.wasla-od-history__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.wasla-od-history__entry {
+  display: grid;
+  grid-template-columns: 2rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.85rem;
+  padding: 0.85rem 0;
+  border-bottom: 1px solid var(--wasla-border);
+}
+
+.wasla-od-history__entry[hidden] {
+  display: none;
+}
+
+.wasla-od-history__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  background: var(--wasla-surface-muted);
+  color: var(--wasla-text-secondary);
+}
+
+.wasla-od-history__entry--printed .wasla-od-history__icon {
+  background: var(--wasla-success-soft);
+  color: var(--wasla-success);
+}
+
+.wasla-od-history__entry--failed .wasla-od-history__icon,
+.wasla-od-history__entry--cancelled .wasla-od-history__icon {
+  background: var(--wasla-danger-soft);
+  color: var(--wasla-danger);
+}
+
+.wasla-od-history__what {
+  font-weight: 650;
+}
+
+.wasla-od-history__time {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.wasla-od-history__note {
+  margin: 1rem 0 0;
+  color: var(--wasla-text-secondary);
+  font-size: 0.8rem;
+}
+
+.wasla-od-history__meta {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0.75rem 0 0;
+  color: var(--wasla-text-secondary);
+  font-size: 0.8rem;
+}
+
+.wasla-od-history__meta > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.wasla-od-history__meta dt {
+  font-weight: 400;
+}
+
+.wasla-od-history__meta dd {
+  margin: 0;
+}
+
+/* ---- F2-a: from xl up, two columns. ---- */
+
+@media (min-width: 1200px) {
+  .wasla-od__layout {
+    display: grid;
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    align-items: start;
+    gap: 1.25rem;
+  }
+
+  .wasla-od-ticket {
+    padding: 1.75rem 2rem 1.5rem;
+    border: 1px solid var(--wasla-border);
+    border-radius: var(--wasla-radius-md);
+    background: var(--wasla-surface);
+  }
+
+  .wasla-od-head {
+    padding-bottom: 1rem;
+    border-bottom: 2px dashed var(--wasla-od-dash);
+  }
+
+  .wasla-od-section__static {
+    display: inline;
+  }
+
+  .wasla-od-section--inline {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+
+  .wasla-od-section--inline .wasla-od-section__title {
+    margin: 0;
+  }
+}
+
+/* ---- F: below xl, one column with a sticky header and collapsible sections. ---- */
+
+@media (max-width: 1199.98px) {
+  .wasla-od {
+    width: 100%;
+    max-width: 48rem;
+    margin-inline: auto;
+  }
+
+  .wasla-od__main,
+  .wasla-od-ticket,
+  .wasla-od__side {
+    display: contents;
+  }
+
+  .wasla-od-head {
+    position: sticky;
+    top: 0;
+    z-index: 15;
+    order: 1;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.45rem;
+    padding: 0.75rem 1rem;
+    border: 1px solid var(--wasla-border);
+    border-radius: var(--wasla-radius-md);
+    background: var(--wasla-surface);
+  }
+
+  .wasla-od-head__id {
+    justify-content: space-between;
+  }
+
+  body.wasla-tenant.wasla-app .wasla-od-head__code {
+    font-size: 1.25rem;
+  }
+
+  .wasla-od-head__chip {
+    display: inline-flex;
+  }
+
+  .wasla-od-head__time {
+    display: none;
+  }
+
+  .wasla-od-pickup {
+    order: 2;
+  }
+
+  .wasla-od-pickup__code {
+    font-size: 1.9rem;
+  }
+
+  .wasla-od-ticket__body {
+    order: 3;
+    padding: 1rem;
+    border: 1px solid var(--wasla-border);
+    border-bottom: 0;
+    border-radius: var(--wasla-radius-md) var(--wasla-radius-md) 0 0;
+    background: var(--wasla-surface);
+  }
+
+  .wasla-od-ticket__ordered {
+    display: flex;
+  }
+
+  .wasla-od-receipt {
+    order: 4;
+    margin-top: calc(-1 * var(--wasla-od-gap));
+    padding: 0.65rem 1rem;
+    border-top: 2px dashed var(--wasla-od-dash);
+    border-radius: 0 0 var(--wasla-radius-md) var(--wasla-radius-md);
+  }
+
+  .wasla-od-items {
+    gap: 0.75rem;
+  }
+
+  .wasla-od-item__qty,
+  .wasla-od-item__name {
+    font-size: 1.15rem;
+  }
+
+  .wasla-od-item__amount {
+    font-size: 1rem;
+  }
+
+  .wasla-od-item__main {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .wasla-od-item__options {
+    flex-direction: column;
+    font-size: 0.9rem;
+  }
+
+  .wasla-od-totals {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .wasla-od-totals > div {
+    justify-content: space-between;
+  }
+
+  .wasla-od-totals__grand dd {
+    font-size: 1.4rem;
+  }
+
+  .wasla-od__sections {
+    order: 5;
+    gap: 0;
+    overflow: hidden;
+    border: 1px solid var(--wasla-border);
+    border-radius: var(--wasla-radius-md);
+    background: var(--wasla-surface);
+  }
+
+  .wasla-od__sections > .wasla-od-card {
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+  }
+
+  .wasla-od__sections > * + * {
+    border-top: 1px solid var(--wasla-border) !important;
+  }
+
+  .wasla-od-section {
+    padding: 0;
+  }
+
+  body.wasla-tenant.wasla-app .wasla-od-section__title {
+    margin: 0;
+    color: var(--wasla-text);
+    font-size: 1rem;
+  }
+
+  .wasla-od-section__static {
+    display: none;
+  }
+
+  .wasla-od-section__toggle,
+  .wasla-od-section-row {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    width: 100%;
+    min-height: 3rem;
+    padding: 0.8rem 1rem;
+    border: 0;
+    background: none;
+    color: var(--wasla-text);
+    font-size: 1rem;
+    font-weight: 650;
+    text-align: start;
+  }
+
+  .wasla-od-section__name {
+    flex: none;
+  }
+
+  .wasla-od-section__summary {
+    min-width: 0;
+    margin-inline-start: auto;
+    overflow: hidden;
+    color: var(--wasla-text-secondary);
+    font-size: 0.9rem;
+    font-weight: 400;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .wasla-od-section__name + .wasla-od-section__chevron,
+  .wasla-od-section__name + .wasla-od-section-row__chevron {
+    margin-inline-start: auto;
+  }
+
+  .wasla-od-section__chevron {
+    flex: none;
+    transition: transform 0.15s ease;
+  }
+
+  .wasla-od-section__toggle[aria-expanded="true"] .wasla-od-section__chevron {
+    transform: rotate(180deg);
+  }
+
+  .wasla-od-section__toggle[aria-expanded="true"] .wasla-od-section__summary {
+    display: none;
+  }
+
+  .wasla-od-section__toggle[aria-expanded="true"] .wasla-od-section__chevron {
+    margin-inline-start: auto;
+  }
+
+  .wasla-od-section__body {
+    padding: 0 1rem 0.9rem;
+  }
+
+  .wasla-od-section.is-collapsed .wasla-od-section__body {
+    display: none;
+  }
+
+  .wasla-od-receipt__open-text {
+    font-size: 0.9rem;
+  }
+
+  .wasla-od-bar {
+    padding: 0.75rem 1rem;
+  }
+
+  .wasla-od-bar__lead {
+    flex: 1 1 0;
+  }
+
+  .wasla-od-bar .wasla-orders-actions {
+    flex: 1 1 auto;
+    flex-wrap: nowrap;
+  }
+
+  body.wasla-tenant.wasla-app .wasla-od-bar .wasla-od-bar__btn:is(.btn-success, .btn-primary) {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .wasla-od-bar__summary {
+    display: none;
+  }
+
+  /* Print is the printer icon here; its label stays the button's name and live status. */
+  body.wasla-tenant.wasla-app .wasla-od-bar .wasla-od-bar__print {
+    width: 3rem;
+    padding: 0;
+  }
+
+  .wasla-od-bar .wasla-od-bar__print .bi-printer {
+    margin: 0 !important;
+  }
+
+  .wasla-od-bar .wasla-od-bar__print [data-print-label] {
+    position: absolute !important;
+    width: 1px !important;
+    height: 1px !important;
+    overflow: hidden !important;
+    clip: rect(0, 0, 0, 0) !important;
+    white-space: nowrap !important;
+  }
+}
+
+/* Below lg the menu button's bar (3.75rem) sits above the page. */
+@media (max-width: 991.98px) {
+  .wasla-od {
+    min-height: calc(100dvh - 4.75rem);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wasla-od-section__chevron {
+    transition: none;
+  }
+}

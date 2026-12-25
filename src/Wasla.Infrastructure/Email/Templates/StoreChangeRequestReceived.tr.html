@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mağaza değişikliği talebi</title>
+</head>
+<body style="margin:0; padding:0; background-color:#F7F3EE; font-family:Arial, Helvetica, sans-serif; color:#1F1F1F;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="width:100%; background-color:#F7F3EE;">
+    <tr>
+      <td align="center" style="padding:28px 14px;">
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="width:100%; max-width:600px; background-color:#FFFFFF; border:1px solid #E8DED2; border-radius:20px; overflow:hidden;">
+          <tr>
+            <td style="padding:26px 30px 8px 30px;">
+              <p style="margin:0; font-size:22px; line-height:28px; font-weight:700; color:#D96B3B;">Wasla</p>
+              <p style="margin:4px 0 0 0; font-size:13px; line-height:18px; font-weight:700; letter-spacing:0.6px; text-transform:uppercase; color:#C4572C;">Platform bağlantısı</p>
+              <h1 style="margin:12px 0 0 0; font-size:24px; line-height:32px; font-weight:700; color:#1F1F1F;">Mağaza değişikliği talebi</h1>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:12px 30px 0 30px; font-size:15px; line-height:22px; color:#1F1F1F;">
+              <p style="margin:0;">Bir işletme, platform bağlantısının mağazasını değiştirmek istiyor. Bağlantının mağazası ilk bağlantıdan sonra kilitlidir; değişikliği Wasla ekibi uygular ya da bir notla reddeder.</p>
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin-top:12px; font-size:15px; line-height:22px; color:#1F1F1F;">
+                <tr><td style="padding:4px 12px 4px 0; color:#5F5F5F; white-space:nowrap; vertical-align:top;">İşletme</td><td style="padding:4px 0;">{{TenantName}} ({{TenantSlug}})</td></tr>
+                <tr><td style="padding:4px 12px 4px 0; color:#5F5F5F; white-space:nowrap; vertical-align:top;">Platform</td><td style="padding:4px 0;">{{Platform}}</td></tr>
+                <tr><td style="padding:4px 12px 4px 0; color:#5F5F5F; white-space:nowrap; vertical-align:top;">Şimdiki mağaza</td><td style="padding:4px 0; word-break:break-all;">{{CurrentStore}}</td></tr>
+                <tr><td style="padding:4px 12px 4px 0; color:#5F5F5F; white-space:nowrap; vertical-align:top;">İstenen mağaza</td><td style="padding:4px 0; word-break:break-all;">{{RequestedStore}}</td></tr>
+                <tr><td style="padding:4px 12px 4px 0; color:#5F5F5F; white-space:nowrap; vertical-align:top;">Neden</td><td style="padding:4px 0;">{{Reason}}</td></tr>
+                <tr><td style="padding:4px 12px 4px 0; color:#5F5F5F; white-space:nowrap; vertical-align:top;">Talep</td><td style="padding:4px 0;">{{RequestId}}</td></tr>
+                <tr><td style="padding:4px 12px 4px 0; color:#5F5F5F; white-space:nowrap; vertical-align:top;">Gönderildi</td><td style="padding:4px 0;">{{RequestedAtUtc}}</td></tr>
+              </table>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:18px 30px 26px 30px; font-size:12px; line-height:18px; color:#888888;">
+              <p style="margin:0;">Talebi Central Admin’de Mağaza değişiklikleri sayfasında açın (/admin/store-change-requests/{{RequestId}}). Uygulamadan önce yeni mağazanın bu işletmeye ait olduğunu doğrulayın.</p>
+              <p style="margin:8px 0 0 0;">{{FromName}}</p>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>

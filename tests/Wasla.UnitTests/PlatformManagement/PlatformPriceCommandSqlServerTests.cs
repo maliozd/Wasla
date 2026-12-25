@@ -108,7 +108,7 @@ public sealed class PlatformPriceCommandSqlServerTests : IClassFixture<SqlServer
 
         await using var worker = WorkerProcess.Create(
             _database.Instance("worker"),
-            Gate(enabled: true, [Tenant], [Tenant]),
+            Gate([Tenant]),
             _clock,
             [_store],
             [_shop],
@@ -131,7 +131,7 @@ public sealed class PlatformPriceCommandSqlServerTests : IClassFixture<SqlServer
         _shop.ItemFails = true;
         await using var worker = WorkerProcess.Create(
             _database.Instance("worker"),
-            Gate(enabled: true, [Tenant], [Tenant]),
+            Gate([Tenant]),
             _clock,
             [_store],
             [_shop],
@@ -192,7 +192,7 @@ public sealed class PlatformPriceCommandSqlServerTests : IClassFixture<SqlServer
 
     private PlatformCommandService Service(string instance) =>
         new(
-            Gate(enabled: true, [Tenant], [Tenant]),
+            Gate([Tenant]),
             _database.Instance(instance),
             [_store],
             [_shop],

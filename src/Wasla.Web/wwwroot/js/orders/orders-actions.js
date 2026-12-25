@@ -3,13 +3,19 @@
   "use strict";
 
   const O = global.WaslaOrders;
-  if (!O || !O.table || typeof O.table.refreshOrdersTable !== "function") return;
+  // The Orders list and the Live Screen read orders again through O.table; an order's details page reads itself again
+  // (WAS-348, orders-detail-page.js).
+  const detailPage = O && O.opts && O.opts.pageMode === "orderDetails" && O.detailPage
+    && typeof O.detailPage.refresh === "function" ? O.detailPage : null;
+  if (!O || (!detailPage && (!O.table || typeof O.table.refreshOrdersTable !== "function"))) return;
 
   /**
    * @type {Record<string, { routine: boolean, confirmTitle: string, confirmMessage: string, confirmAction: string,
    *   confirmClass: string, pending: string, requiredStatus: string, resultStatus: string, fallbackSuccess: string,
-   *   toastKey: string }>}
+   *   toastKey: string, toastIcon: string, toastTone?: string }>}
    */
+  // toastIcon and toastTone pick the success toast's icon and colour (WAS-351): a rejected order's confirmation is a
+  // success in the danger tone.
   // Approve starts preparation (WAS-185), so Mark ready is the only lifecycle action after it. Approve and Mark ready
   // follow the employee's confirmation preference (WAS-119); Reject always confirms.
   const actionSpecs = {
@@ -23,7 +29,8 @@
       requiredStatus: "New",
       resultStatus: "Preparing",
       fallbackSuccess: "ordersApproveSuccess",
-      toastKey: "order-approve-success"
+      toastKey: "order-approve-success",
+      toastIcon: "approve"
     },
     reject: {
       routine: false,
@@ -35,7 +42,9 @@
       requiredStatus: "New",
       resultStatus: "Cancelled",
       fallbackSuccess: "ordersRejectSuccess",
-      toastKey: "order-reject-success"
+      toastKey: "order-reject-success",
+      toastIcon: "reject",
+      toastTone: "danger"
     },
     "mark-ready": {
       routine: true,
@@ -47,10 +56,24 @@
       requiredStatus: "Preparing",
       resultStatus: "ReadyForPickup",
       fallbackSuccess: "ordersMarkReadySuccess",
-      toastKey: "order-mark-ready-success"
+      toastKey: "order-mark-ready-success",
+      toastIcon: "ready"
+    },
+    // WAS-320: the customer collected a pickup order. The server offers it only for a pickup whose completion Wasla
+    // reports to the platform (OrderDeliveryPolicy). No "hand-to-courier": the platform courier reports OnTheWay.
+    "mark-delivered": {
+      routine: true,
+      confirmTitle: "ordersMarkPickedUpConfirmTitle",
+      confirmMessage: "ordersMarkPickedUpConfirmMessage",
+      confirmAction: "ordersMarkPickedUpConfirmAction",
+      confirmClass: "btn-primary",
+      pending: "ordersMarkingPickedUp",
+      requiredStatus: "ReadyForPickup",
+      resultStatus: "Delivered",
+      fallbackSuccess: "ordersMarkDeliveredSuccess",
+      toastKey: "order-mark-delivered-success",
+      toastIcon: "delivered"
     }
-    // No "hand-to-courier" or "mark-delivered": the platform courier reports OnTheWay and
-    // Delivered through provider sync.
   };
 
   function getCsrfToken() {
@@ -87,17 +110,17 @@
     return { resp: resp, payload: payload };
   }
 
-  function toastSuccess(key, fallbackMessageKey, toastKey) {
-    const message = localize(key || fallbackMessageKey);
+  function toastSuccess(key, spec) {
+    const message = localize(key || spec.fallbackSuccess);
     if (global.WaslaToast && typeof global.WaslaToast.success === "function") {
-      global.WaslaToast.success(message, { key: toastKey });
+      global.WaslaToast.success(message, { key: spec.toastKey, icon: spec.toastIcon, tone: spec.toastTone });
     }
   }
 
-  function toastError(messageKey, toastKey) {
+  function toastError(messageKey, toastKey, icon) {
     const message = localize(messageKey);
     if (global.WaslaToast && typeof global.WaslaToast.error === "function") {
-      global.WaslaToast.error(message, { key: toastKey });
+      global.WaslaToast.error(message, { key: toastKey, icon: icon });
     }
   }
 
@@ -393,6 +416,11 @@
       const order = Array.isArray(orders) ? orders.filter(function (o) { return String(o.id) === String(orderId); })[0] : null;
       return order ? order.status : null;
     }
+    if (detailPage) {
+      if (await detailPage.refresh() === false) return null;
+      const page = document.querySelector("[data-order-details-root][data-order-id=\"" + orderId + "\"]");
+      return page ? page.getAttribute("data-order-status") : null;
+    }
     if (await O.table.refreshOrdersTable() === false) return null;
     const row = document.querySelector("[data-order-status][data-order-id=\"" + orderId + "\"]");
     return row ? row.getAttribute("data-order-status") : null;
@@ -409,7 +437,7 @@
     toastWarning("ordersActionChecking", "order-action-error");
     const status = await readOrderStatus(orderId);
     if (status === spec.resultStatus) {
-      toastSuccess(null, spec.fallbackSuccess, spec.toastKey);
+      toastSuccess(null, spec);
       announceCompleted(orderId, action, false);
     } else if (status === spec.requiredStatus) {
       toastWarning("ordersActionStillWaiting", "order-action-error");
@@ -446,14 +474,17 @@
         }
       } else {
         const msgKey = (result.payload && result.payload.message) ? String(result.payload.message) : null;
-        toastSuccess(msgKey, spec.fallbackSuccess, spec.toastKey);
+        toastSuccess(msgKey, spec);
         announceCompleted(orderId, action, btn.hasAttribute("data-wasla-demo"));
 
-        if (!liveStore) {
+        if (detailPage) {
+          // Reports its own failure.
+          await detailPage.refresh();
+        } else if (!liveStore) {
           try {
             await O.table.refreshOrdersTable();
           } catch (e2) {
-            toastError("tableRefreshFailed", "orders-table-refresh-error");
+            toastError("tableRefreshFailed", "orders-table-refresh-error", "refresh");
             if (O.isDebugEnabled()) O.debugWarn("orders table refresh failed after order action", e2);
           }
         }
@@ -496,7 +527,7 @@
       const t = ev.target;
       const btn = t && t.closest ? t.closest("[data-order-action][data-order-id]") : null;
       if (!btn) return;
-      if (!btn.closest("#ordersTableHost") && !btn.closest("#ordersCardsHost") && !btn.closest("#ordersLiveDisplayCardsHost") && !btn.closest("#ordersLiveScreenHost") && !btn.closest("#ordersLiveDetailModal")) return;
+      if (!btn.closest("#ordersTableHost") && !btn.closest("#ordersCardsHost") && !btn.closest("#ordersLiveDisplayCardsHost") && !btn.closest("#ordersLiveScreenHost") && !btn.closest("#ordersLiveDetailModal") && !btn.closest("[data-order-details-actions]")) return;
       ev.preventDefault();
       handleActionClick(btn);
     });

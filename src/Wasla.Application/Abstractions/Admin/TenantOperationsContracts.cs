@@ -421,10 +421,9 @@ public enum ProviderClientKind
 public enum ProviderConnectionHealthState
 {
     Healthy = 0,
-    Disabled = 1,
 
-    /// <summary>The tenant's Order Sync setting is off; the Worker skips the tenant.</summary>
-    SyncOff = 2,
+    /// <summary>The connection is inactive, an internal state no restaurant switch sets (WAS-343); the Worker skips it.</summary>
+    Disabled = 1,
 
     /// <summary>Repeated failures opened the circuit breaker; the Worker skips the connection until it closes.</summary>
     CircuitOpen = 3,

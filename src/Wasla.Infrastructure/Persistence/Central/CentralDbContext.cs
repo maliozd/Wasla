@@ -24,6 +24,9 @@ using RegistrationPhoneVerification = Wasla.Domain.Entities.Central.Registration
 using RegistrationPhoneVerificationSend = Wasla.Domain.Entities.Central.RegistrationPhoneVerificationSend;
 using AuthenticationFailureCounter = Wasla.Domain.Entities.Central.AuthenticationFailureCounter;
 using AuthenticationKnownNetwork = Wasla.Domain.Entities.Central.AuthenticationKnownNetwork;
+using YemeksepetiRestaurantLink = Wasla.Domain.Entities.Central.YemeksepetiRestaurantLink;
+using YemeksepetiUnroutedOrder = Wasla.Domain.Entities.Central.YemeksepetiUnroutedOrder;
+using StoreChangeRequest = Wasla.Domain.Entities.Central.StoreChangeRequest;
 using Wasla.Infrastructure.Persistence.Central.Configurations;
 
 namespace Wasla.Infrastructure.Persistence.Central;
@@ -60,6 +63,9 @@ public class CentralDbContext : DbContext
     public DbSet<RegistrationPhoneVerificationSend> RegistrationPhoneVerificationSends => Set<RegistrationPhoneVerificationSend>();
     public DbSet<AuthenticationFailureCounter> AuthenticationFailureCounters => Set<AuthenticationFailureCounter>();
     public DbSet<AuthenticationKnownNetwork> AuthenticationKnownNetworks => Set<AuthenticationKnownNetwork>();
+    public DbSet<YemeksepetiRestaurantLink> YemeksepetiRestaurantLinks => Set<YemeksepetiRestaurantLink>();
+    public DbSet<YemeksepetiUnroutedOrder> YemeksepetiUnroutedOrders => Set<YemeksepetiUnroutedOrder>();
+    public DbSet<StoreChangeRequest> StoreChangeRequests => Set<StoreChangeRequest>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -88,5 +94,8 @@ public class CentralDbContext : DbContext
         modelBuilder.ApplyConfiguration(new RegistrationPhoneVerificationSendConfiguration());
         modelBuilder.ApplyConfiguration(new AuthenticationFailureCounterConfiguration());
         modelBuilder.ApplyConfiguration(new AuthenticationKnownNetworkConfiguration());
+        modelBuilder.ApplyConfiguration(new YemeksepetiRestaurantLinkConfiguration());
+        modelBuilder.ApplyConfiguration(new YemeksepetiUnroutedOrderConfiguration());
+        modelBuilder.ApplyConfiguration(new StoreChangeRequestConfiguration());
     }
 }

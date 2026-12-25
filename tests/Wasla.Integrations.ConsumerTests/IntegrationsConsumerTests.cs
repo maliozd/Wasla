@@ -64,7 +64,8 @@ public sealed class IntegrationsConsumerTests
 
     /// <summary>
     /// WAS-266: in Mock mode the consumer gets the Trendyol GO mock branch and menu clients, which keep their state per
-    /// connection and make no HTTP call: no HTTP client factory exists to make one.
+    /// connection and make no HTTP call: no HTTP client factory exists to make one. WAS-334 adds the Yemeksepeti mock
+    /// branch client beside them.
     /// </summary>
     [Fact]
     public async Task MockMode_ServesBranchAndMenuMocks_AndAReadAfterAWriteReturnsTheWrittenValue()
@@ -72,7 +73,9 @@ public sealed class IntegrationsConsumerTests
         await using var provider = Compose("Mock");
 
         Assert.Null(provider.GetService<IHttpClientFactory>());
-        var store = Assert.Single(provider.GetServices<IPlatformStoreClient>());
+        var stores = provider.GetServices<IPlatformStoreClient>().ToList();
+        Assert.Equal([ProviderPlatform.Yemeksepeti, ProviderPlatform.TrendyolYemek], stores.Select(s => s.Platform));
+        var store = stores.Single(s => s.Platform == ProviderPlatform.TrendyolYemek);
         var menu = Assert.Single(provider.GetServices<IPlatformMenuClient>());
         Assert.Equal(ProviderPlatform.TrendyolYemek, store.Platform);
         Assert.Equal(ProviderPlatform.TrendyolYemek, menu.Platform);
@@ -96,7 +99,8 @@ public sealed class IntegrationsConsumerTests
 
     /// <summary>
     /// WAS-270: Real mode registers the Trendyol GO branch client, one for the process, which reads the consumer's branch
-    /// through the Trendyol GO HTTP client with the consumer's credentials.
+    /// through the Trendyol GO HTTP client with the consumer's credentials. It is the only branch client in Real mode: the
+    /// Yemeksepeti one (WAS-334) waits for Delivery Hero's permission (WAS-333).
     /// </summary>
     [Fact]
     public async Task RealMode_RegistersTheTrendyolGoBranchClient_WhichReadsThroughItsOwnHttpClient()
@@ -106,7 +110,9 @@ public sealed class IntegrationsConsumerTests
             services.AddHttpClient(TrendyolGoFoodPlatformClient.TrendyolGoHttpClientName)
                 .AddHttpMessageHandler(() => new StubHandler(requests, StoreList)));
 
-        var store = Assert.Single(provider.GetServices<IPlatformStoreClient>());
+        var stores = provider.GetServices<IPlatformStoreClient>().ToList();
+        Assert.Equal([ProviderPlatform.TrendyolYemek], stores.Select(s => s.Platform));
+        var store = stores.Single(s => s.Platform == ProviderPlatform.TrendyolYemek);
         Assert.IsNotType<MockTrendyolYemekStoreClient>(store);
         Assert.Equal(ProviderPlatform.TrendyolYemek, store.Platform);
         Assert.Same(store, provider.GetRequiredService<IPlatformStoreClient>());

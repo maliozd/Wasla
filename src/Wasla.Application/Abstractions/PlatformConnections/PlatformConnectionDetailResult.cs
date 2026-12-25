@@ -9,8 +9,9 @@ public sealed record PlatformConnectionDetailResult(
     bool IsActive,
     int SyncIntervalSeconds,
     string? SupplierId,
-    string? ExecutorEmail,
     // Whether each credential is stored. The credentials themselves are never returned.
     bool HasApiKey,
-    bool HasApiSecret);
+    bool HasApiSecret,
+    // WAS-347: after the first successful order check the restaurant can no longer change the store itself.
+    bool StoreLocked = false);
 
