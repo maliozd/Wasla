@@ -19,7 +19,7 @@ Describe the **current** frontend stack so contributors extend the existing ASP.
 - ASP.NET Core MVC / Razor views and partials
 - Bootstrap 5.3.3 + Bootstrap Icons 1.11.3: from jsDelivr, except on the public marketing pages, which serve pinned copies from `wwwroot/lib/` (see [Bootstrap files: CDN and pinned copies](#bootstrap-files-cdn-and-pinned-copies))
 - Vanilla JavaScript IIFEs under `src/Wasla.Web/wwwroot/js/`
-- Shared toast helper `wasla-toast.js`. The layout that loads it names the toast region and the close button in the current culture with `data-label-region` and `data-label-close` on its script tag; the script holds no UI text
+- Shared toast helper `wasla-toast.js`. The layout that loads it names the toast region and the close button in the current culture with `data-label-region` and `data-label-close` on its script tag; the script holds no UI text. Besides `key` and `durationMs`, a caller may pass `icon` and `tone` ([Toast](design-system.md#toast) lists them)
 - No frontend bundler requirement for orders JS (asp-append-version script tags)
 
 ### Bootstrap files: CDN and pinned copies

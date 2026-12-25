@@ -325,7 +325,18 @@ Tests: `Web/NotificationSettingsModalBrowserTests` (Turkish light and dark at 1,
 
 ## Toast
 
-The one shared toast (`wasla-toast.js`, `wasla-toast.css`) of the tenant pages and the Live Screen, from the Figma toast `2778:2791` (WAS-301): the raised surface inside a 1 px edge with a 14 px radius and a soft shadow, a 5 px bar in the status colour (`--wasla-success`, `--wasla-danger`, `--wasla-warning` or `--wasla-info`, the shared theme colours on the Live Screen), the message at 14 px 500 in the main text colour, and a 32 px close button with the 16 px cross as an inline SVG. It stays in the top right corner. It replaced a translucent glass look; the Live Screen's approve and reject confirmations keep their larger tinted variants. Tests: `Web/NotificationSettingsModalBrowserTests` (on Order settings and the Live Screen) and `Web/ToastAccessibleNamesBrowserTests`.
+The one shared toast (`wasla-toast.js`, `wasla-toast.css`) of the tenant pages and the Live Screen, from the Claude Design canvas "Wasla toast tasarımı" (WAS-351, the owner's choice of 2026-12-25). It replaced the WAS-301 toast with a 5 px status bar and the Live Screen's tinted glass variants of the approve and reject confirmations, which now use the same card.
+
+- **Card.** The raised surface inside a 1 px edge with a 14 px radius and a soft shadow, at most 408 px wide. One row holds a 32 px icon, the message at 14 px 600 in the main text colour and a 36 px close button with the 16 px cross as an inline SVG. An error has a danger-tinted edge. It stays in the top right corner, on the Live Screen too (the owner's choice of 2026-12-25). The toasts take the document's direction, so in Arabic the row runs right to left on every page, the tenant shell included (its body is laid out left to right). Durations, keys, the limit of three and the texts are unchanged.
+- **Time bar.** A 3 px bar in the status colour (`--wasla-success`, `--wasla-danger`, `--wasla-warning` or `--wasla-info`, the shared theme colours on the Live Screen) along the bottom edge. It shrinks toward the reading direction's start over the toast's time and is hidden under reduced motion.
+- **Icons.** Wasla's own drawings in the tenant sidebar's selected-icon style: the drawing in the main text colour, its inner parts in the tone (`#46B37B` success, `#E5646B` danger, `#E2AE2E` warning, `#5E9CEB` info, the same in both palettes). Lines without an inner part get a band of the tone under them. Each type has its icon (a check in a circle, an octagon, a triangle, an "i"). A caller may name another icon (`icon`) and tone (`tone`):
+  - order actions: approved, rejected (in the danger tone), ready (a serving cloche) and delivered (a bag with a check);
+  - receipt printing: a receipt, crossed out when nothing was queued, in the info tone while a receipt waits in the queue (queued is never "printed");
+  - sound: a bell for the sound hint, a crossed-out speaker when the sound could not play;
+  - a failed list refresh: the refresh arrows.
+
+  The icon is decorative (`aria-hidden`); the message carries the meaning.
+- **Tests.** `Web/ToastLookBrowserTests` (the card, icons, tones and time bar in light, dark and Arabic, and under reduced motion), `Web/NotificationSettingsModalBrowserTests` (on Order settings and the Live Screen) and `Web/ToastAccessibleNamesBrowserTests`.
 
 ## Typography
 
