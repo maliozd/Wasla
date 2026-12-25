@@ -230,6 +230,86 @@ public sealed class OrderSyncUnchangedShortCircuitTests : IDisposable
         Assert.Equal(paddedBefore.RawPayloadJson, paddedAfter.RawPayloadJson);
     }
 
+    /// <summary>
+    /// WAS-330: the address directions and the call code are stored trimmed; a repeat whose values differ only by
+    /// padding, blankness or the raw payload is unchanged and writes nothing.
+    /// </summary>
+    [Fact]
+    public async Task DirectionsAndCallCode_AreStoredTrimmed_AndAnEquivalentRepeatDoesNotRewrite()
+    {
+        var sync = await CreateSyncAsync();
+        var order = Sample() with { CustomerAddressDirections = "  Arka kapı, 3. kat  ", CustomerCallCode = " 12345678 " };
+
+        Assert.Equal(1, (await SyncAsync(sync, order)).InsertedCount);
+        var before = await ReadAsync(order.ExternalOrderId);
+        var stored = await ReadAddressFieldsAsync(order.ExternalOrderId);
+        Assert.Equal(("Arka kapı, 3. kat", "12345678", 1L), stored);
+
+        _writes.Clear();
+        var result = await SyncAsync(sync, order with
+        {
+            CustomerAddressDirections = "Arka kapı, 3. kat\t",
+            CustomerCallCode = "12345678",
+            RawPayloadJson = "{\"poll\":2}"
+        });
+
+        Assert.Equal(1, result.UnchangedCount);
+        Assert.Equal(0, result.UpdatedCount);
+        Assert.DoesNotContain(_writes.Commands, TouchesOrderTables);
+        var after = await ReadAsync(order.ExternalOrderId);
+        Assert.Equal(before.UpdatedAt, after.UpdatedAt);
+        Assert.Equal(before.RawPayloadJson, after.RawPayloadJson);
+        Assert.Equal(stored, await ReadAddressFieldsAsync(order.ExternalOrderId));
+    }
+
+    /// <summary>
+    /// WAS-330: an order stored without directions (as every order stored before them) gets them when the provider
+    /// sends them, in place: the same row, Id and CreatedAt, one ChangeVersion step. A later payload without them clears
+    /// them. Nothing is filled in without a provider change.
+    /// </summary>
+    [Fact]
+    public async Task DirectionsAndCallCode_Changes_UpdateTheSameOrder()
+    {
+        var sync = await CreateSyncAsync();
+        var order = Sample();
+        await SyncAsync(sync, order);
+        var before = await ReadAsync(order.ExternalOrderId);
+        Assert.Equal((null, null, 1L), await ReadAddressFieldsAsync(order.ExternalOrderId));
+
+        var unchanged = await SyncAsync(sync, order with { CustomerAddressDirections = "   ", CustomerCallCode = "" });
+        Assert.Equal(1, unchanged.UnchangedCount);
+
+        var withDirections = await SyncAsync(sync, order with { CustomerAddressDirections = "Zil bozuk", CustomerCallCode = "87654321" });
+        Assert.Equal(1, withDirections.UpdatedCount);
+        Assert.Equal(0, withDirections.InsertedCount);
+        var after = await ReadAsync(order.ExternalOrderId);
+        Assert.Equal(before.Id, after.Id);
+        Assert.Equal(before.CreatedAt, after.CreatedAt);
+        Assert.Equal(("Zil bozuk", "87654321", 2L), await ReadAddressFieldsAsync(order.ExternalOrderId));
+
+        var codeOnly = await SyncAsync(sync, order with { CustomerAddressDirections = "Zil bozuk", CustomerCallCode = "11112222" });
+        Assert.Equal(1, codeOnly.UpdatedCount);
+        Assert.Equal(("Zil bozuk", "11112222", 3L), await ReadAddressFieldsAsync(order.ExternalOrderId));
+
+        var dropped = await SyncAsync(sync, order);
+        Assert.Equal(1, dropped.UpdatedCount);
+        Assert.Equal((null, null, 4L), await ReadAddressFieldsAsync(order.ExternalOrderId));
+        Assert.Equal(before.Id, (await ReadAsync(order.ExternalOrderId)).Id);
+    }
+
+    /// <summary>WAS-330: values longer than their columns are cut on the way in, and the same long value again is no change.</summary>
+    [Fact]
+    public async Task LongDirectionsAndCallCode_AreCutToTheColumns()
+    {
+        var sync = await CreateSyncAsync();
+        var order = Sample() with { CustomerAddressDirections = new string('d', 700), CustomerCallCode = new string('7', 40) };
+
+        await SyncAsync(sync, order);
+        Assert.Equal((new string('d', 500), new string('7', 32), 1L), await ReadAddressFieldsAsync(order.ExternalOrderId));
+
+        Assert.Equal(1, (await SyncAsync(sync, order)).UnchangedCount);
+    }
+
     [Fact]
     public async Task QuantityChanged_ReplacesItems()
     {
@@ -601,7 +681,145 @@ public sealed class OrderSyncUnchangedShortCircuitTests : IDisposable
         Assert.NotNull(delivered.DeliveredAt);
     }
 
+    /// <summary>
+    /// WAS-318: the mode is stored when the order is first stored, and an observation that does not state it (a webhook
+    /// reconciliation, a provider that omits it) keeps it: a known mode never becomes unknown, and its absence alone is
+    /// not a change. A stated mode is compared like any synchronized field.
+    /// </summary>
+    [Fact]
+    public async Task FulfillmentMode_IsStoredOnCreate_AndNeverReplacedByAnUnknownMode()
+    {
+        var sync = await CreateSyncAsync();
+        var pickup = Sample() with { FulfillmentMode = ProviderFulfillmentMode.CustomerPickup };
+        Assert.Equal(1, (await SyncAsync(sync, pickup)).InsertedCount);
+        var stored = await ReadAsync(pickup.ExternalOrderId);
+        Assert.Equal(OrderFulfillmentMode.CustomerPickup, await ReadFulfillmentModeAsync(pickup.ExternalOrderId));
+
+        var silent = await SyncAsync(sync, pickup with { FulfillmentMode = null });
+        Assert.Equal(1, silent.UnchangedCount);
+        Assert.Equal(stored.UpdatedAt, (await ReadAsync(pickup.ExternalOrderId)).UpdatedAt);
+        Assert.Equal(OrderFulfillmentMode.CustomerPickup, await ReadFulfillmentModeAsync(pickup.ExternalOrderId));
+
+        var silentWithStatus = await SyncAsync(sync, pickup with { FulfillmentMode = null, ExternalStatus = "Picking" });
+        Assert.Equal(1, silentWithStatus.UpdatedCount);
+        Assert.Equal(OrderStatus.Preparing, (await ReadAsync(pickup.ExternalOrderId)).InternalStatus);
+        Assert.Equal(OrderFulfillmentMode.CustomerPickup, await ReadFulfillmentModeAsync(pickup.ExternalOrderId));
+
+        var restated = await SyncAsync(sync, pickup with { ExternalStatus = "Picking", FulfillmentMode = ProviderFulfillmentMode.RestaurantCourier });
+        Assert.Equal(1, restated.UpdatedCount);
+        var after = await ReadAsync(pickup.ExternalOrderId);
+        Assert.Equal(stored.Id, after.Id);
+        Assert.Equal(stored.CreatedAt, after.CreatedAt);
+        Assert.Equal(OrderFulfillmentMode.RestaurantCourier, await ReadFulfillmentModeAsync(pickup.ExternalOrderId));
+    }
+
+    /// <summary>
+    /// WAS-318: an order stored without a mode (every order before the column existed) gets it from the next observation
+    /// that states it: one update, in place, like a provider time a later poll first sends.
+    /// </summary>
+    [Fact]
+    public async Task AnOrderStoredWithoutAMode_GetsItFromTheNextObservationThatStatesIt()
+    {
+        var sync = await CreateSyncAsync();
+        var order = Sample();
+        await SyncAsync(sync, order);
+        var before = await ReadAsync(order.ExternalOrderId);
+        Assert.Null(await ReadFulfillmentModeAsync(order.ExternalOrderId));
+        Assert.Equal(1, (await SyncAsync(sync, order)).UnchangedCount);
+
+        var result = await SyncAsync(sync, order with { FulfillmentMode = ProviderFulfillmentMode.PlatformCourier });
+
+        Assert.Equal(1, result.UpdatedCount);
+        var after = await ReadAsync(order.ExternalOrderId);
+        Assert.Equal(before.Id, after.Id);
+        Assert.Equal(before.CreatedAt, after.CreatedAt);
+        Assert.Equal(OrderFulfillmentMode.PlatformCourier, await ReadFulfillmentModeAsync(order.ExternalOrderId));
+        Assert.Equal(1, (await SyncAsync(sync, order with { FulfillmentMode = ProviderFulfillmentMode.PlatformCourier })).UnchangedCount);
+    }
+
+    /// <summary>
+    /// WAS-315: a Trendyol GO pickup ("Gel Al") is completed by the restaurant straight from Ready with the existing
+    /// <c>manual-delivered</c> call, without OnTheWay (the stage check of 2026-12-19). The courier handover is still
+    /// refused, and a second completion finds the order Delivered and calls nothing.
+    /// </summary>
+    [Fact]
+    public async Task ATrendyolGoPickup_IsCompletedFromReady_WithOneManualDeliveredCall()
+    {
+        var sync = await CreateSyncAsync();
+        var order = Sample(externalStatus: "Invoiced") with { FulfillmentMode = ProviderFulfillmentMode.CustomerPickup };
+        await SyncAsync(sync, order);
+        var ready = await ReadAsync(order.ExternalOrderId);
+        Assert.Equal(OrderStatus.ReadyForPickup, ready.InternalStatus);
+        var actions = new OrderActionService(_db, [_client], new PassthroughSecrets(), NullTenantChangeNotifier.Instance, NullLogger<OrderActionService>.Instance);
+
+        var handedOver = await actions.MarkOnTheWayAsync(_tenantId, ready.Id, CancellationToken);
+        var completed = await actions.MarkDeliveredAsync(_tenantId, ready.Id, CancellationToken);
+        var again = await actions.MarkDeliveredAsync(_tenantId, ready.Id, CancellationToken);
+
+        Assert.Equal(OrderDeliveryPolicy.UserPickupNotAllowedKey, handedOver.MessageKey);
+        Assert.True(completed.Succeeded, completed.MessageKey);
+        Assert.Equal("Orders.InvalidStatusForAction", again.MessageKey);
+        Assert.Equal(1, _client.MarkDeliveredCalls);
+        Assert.Equal(0, _client.MarkShippedCalls);
+        var after = await ReadAsync(order.ExternalOrderId);
+        Assert.Equal(OrderStatus.Delivered, after.InternalStatus);
+        Assert.NotNull(after.DeliveredAt);
+    }
+
+    /// <summary>
+    /// WAS-315: a <c>manual-delivered</c> call whose answer is lost is never made again; the next poll that reports the
+    /// package Delivered settles the order.
+    /// </summary>
+    [Fact]
+    public async Task ATrendyolGoPickupCompletionWithALostAnswer_IsNeverSentAgain_AndPollingSettlesIt()
+    {
+        var sync = await CreateSyncAsync();
+        var order = Sample(externalStatus: "Invoiced") with { FulfillmentMode = ProviderFulfillmentMode.CustomerPickup };
+        await SyncAsync(sync, order);
+        var ready = await ReadAsync(order.ExternalOrderId);
+        var actions = new OrderActionService(_db, [_client], new PassthroughSecrets(), NullTenantChangeNotifier.Instance, NullLogger<OrderActionService>.Instance);
+        _client.DeliveredFailure = new HttpRequestException("Synthetic timeout after the request was sent.");
+
+        var first = await actions.MarkDeliveredAsync(_tenantId, ready.Id, CancellationToken);
+        _client.DeliveredFailure = null;
+        var retry = await actions.MarkDeliveredAsync(_tenantId, ready.Id, CancellationToken);
+
+        Assert.Equal("Orders.ProviderStepUnconfirmed", first.MessageKey);
+        Assert.Equal("Orders.ProviderStepUnconfirmed", retry.MessageKey);
+        Assert.Equal(1, _client.MarkDeliveredCalls);
+        Assert.Equal(OrderStatus.ReadyForPickup, (await ReadAsync(order.ExternalOrderId)).InternalStatus);
+
+        Assert.Equal(1, (await SyncAsync(sync, order with { ExternalStatus = "Delivered" })).UpdatedCount);
+        Assert.Equal(OrderStatus.Delivered, (await ReadAsync(order.ExternalOrderId)).InternalStatus);
+        Assert.Equal(1, _client.MarkDeliveredCalls);
+    }
+
+    /// <summary>A Trendyol GO courier order (Model 1 or 2) is never completed by the restaurant's Delivered command.</summary>
+    [Theory]
+    [InlineData(ProviderFulfillmentMode.PlatformCourier)]
+    [InlineData(ProviderFulfillmentMode.RestaurantCourier)]
+    public async Task ATrendyolGoCourierOrder_IsNotCompletedByTheRestaurant(ProviderFulfillmentMode mode)
+    {
+        var sync = await CreateSyncAsync();
+        var order = Sample(externalStatus: "Invoiced") with { FulfillmentMode = mode };
+        await SyncAsync(sync, order);
+        var ready = await ReadAsync(order.ExternalOrderId);
+        var actions = new OrderActionService(_db, [_client], new PassthroughSecrets(), NullTenantChangeNotifier.Instance, NullLogger<OrderActionService>.Instance);
+
+        var completed = await actions.MarkDeliveredAsync(_tenantId, ready.Id, CancellationToken);
+
+        Assert.Equal("Orders.InvalidStatusForAction", completed.MessageKey);
+        Assert.Equal(0, _client.MarkDeliveredCalls);
+        Assert.Equal(OrderStatus.ReadyForPickup, (await ReadAsync(order.ExternalOrderId)).InternalStatus);
+    }
+
     public void Dispose() => _db.Dispose();
+
+    private async Task<OrderFulfillmentMode?> ReadFulfillmentModeAsync(string externalOrderId)
+    {
+        await using var db = await _db.CreateAsync(_tenantId, CancellationToken);
+        return await db.Orders.Where(o => o.ExternalOrderId == externalOrderId).Select(o => o.FulfillmentMode).SingleAsync(CancellationToken);
+    }
 
     private CancellationToken CancellationToken => TestContext.Current.CancellationToken;
 
@@ -620,8 +838,7 @@ public sealed class OrderSyncUnchangedShortCircuitTests : IDisposable
         });
         db.TenantOperationalSettings.Add(new TenantOperationalSettings
         {
-            Id = Guid.Parse("00000000-0000-0000-0000-000000000001"),
-            OrderSyncEnabled = true
+            Id = Guid.Parse("00000000-0000-0000-0000-000000000001")
         });
         await db.SaveChangesAsync(ct);
 
@@ -667,6 +884,13 @@ public sealed class OrderSyncUnchangedShortCircuitTests : IDisposable
         Assert.Equal(1, result.UpdatedCount);
         Assert.Equal(0, result.UnchangedCount);
         assert(await ReadAsync(order.ExternalOrderId));
+    }
+
+    private async Task<(string? Directions, string? CallCode, long ChangeVersion)> ReadAddressFieldsAsync(string externalOrderId)
+    {
+        await using var db = await _db.CreateAsync(_tenantId, CancellationToken);
+        var order = await db.Orders.AsNoTracking().SingleAsync(o => o.ExternalOrderId == externalOrderId, CancellationToken);
+        return (order.CustomerAddressDirections, order.CustomerCallCode, order.ChangeVersion);
     }
 
     private async Task<StoredOrder> ReadAsync(string externalOrderId)
@@ -838,10 +1062,13 @@ public sealed class OrderSyncUnchangedShortCircuitTests : IDisposable
 
         public int MarkDeliveredCalls { get; private set; }
 
+        /// <summary>Thrown by the next delivered calls after they are counted, as a call that may have reached the provider.</summary>
+        public Exception? DeliveredFailure { get; set; }
+
         public Task MarkDeliveredAsync(ProviderConnectionContext connection, string externalOrderId, CancellationToken ct)
         {
             MarkDeliveredCalls++;
-            return Task.CompletedTask;
+            return DeliveredFailure is null ? Task.CompletedTask : Task.FromException(DeliveredFailure);
         }
 
         public Task RejectOrderAsync(ProviderConnectionContext connection, ProviderOrderReference order, int? reasonId, CancellationToken ct) =>

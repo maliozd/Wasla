@@ -62,7 +62,19 @@
         Description = L["PlatformMenu.Description"].Value
     })
 
-    @if (Model.NoMenuConnection)
+    @if (Model.NoMenuConnection && Model.YemeksepetiMenuInPartnerPanel)
+    {
+        @* WAS-349: no menu to show, but an active Yemeksepeti connection, whose menu is edited in the Yemeksepeti Partner
+           panel. It replaces the generic empty state; the Partner panel is named, not linked. *@
+        <section class="wasla-surface wasla-menu__no-connection" aria-labelledby="platformMenuPartnerPanel" data-menu-partner-panel>
+            <div class="wasla-empty">
+                <i class="bi bi-journal-text wasla-menu__no-connection-icon" aria-hidden="true"></i>
+                <h2 class="wasla-empty__title" id="platformMenuPartnerPanel">@L[YemeksepetiPartnerPanel.TitleKey]</h2>
+                <p class="wasla-empty__copy">@L[YemeksepetiPartnerPanel.BodyKey]</p>
+            </div>
+        </section>
+    }
+    else if (Model.NoMenuConnection)
     {
         @* The sidebar's entry, when the tenant has no active connection whose platform offers menu management. *@
         <section class="wasla-surface wasla-menu__no-connection" aria-labelledby="platformMenuNoConnection" data-menu-no-connection>
@@ -129,6 +141,15 @@
 
     @if (Model.HasMenu)
     {
+        @if (Model.YemeksepetiMenuInPartnerPanel)
+        {
+            @* WAS-349: the tenant also has an active Yemeksepeti connection, whose menu is edited in the Partner panel. *@
+            <p class="wasla-menu__partner-note" data-menu-partner-note>
+                <i class="bi bi-info-circle" aria-hidden="true"></i>
+                <span>@L[YemeksepetiPartnerPanel.NoteKey]</span>
+            </p>
+        }
+
         @* Figma Ö1: the requests being followed, closed at first so the first products stay on a phone's first screen. Its
            count is the real number of requests still followed; the platform's name and each request show when it opens.
            A request that ends while the page is open stays listed with its result, so what the operator followed does

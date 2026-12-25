@@ -1,6 +1,8 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Http;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using Wasla.Integrations.Diagnostics;
 
 namespace Wasla.Integrations.Platform;
 
@@ -32,6 +34,8 @@ internal static class ProviderHttpClientRegistration
     /// that configures the same client (a second <c>AddHttpClient</c> with this name, or
     /// <c>ConfigureHttpClientDefaults</c>) fails validation, at startup in the hosts and otherwise when the client is
     /// first created, instead of silently overriding the base address.</item>
+    /// <item><see cref="ProviderExchangeCaptureHandler"/> is the outermost handler: while the capture is on it writes each
+    /// exchange to a file through <see cref="ProviderCaptureFileWriter"/>, otherwise it only passes the request on.</item>
     /// </list>
     /// </summary>
     public static IHttpClientBuilder AddProviderHttpClient(
@@ -68,6 +72,11 @@ internal static class ProviderHttpClientRegistration
             .ValidateOnStart();
 
         return services.AddHttpClient(name, configureClient)
+            .AddHttpMessageHandler(sp => new ProviderExchangeCaptureHandler(
+                name,
+                sp.GetRequiredService<ProviderCaptureFileWriter>(),
+                sp.GetService<TimeProvider>() ?? TimeProvider.System,
+                sp.GetRequiredService<ILogger<ProviderExchangeCaptureHandler>>()))
             .ConfigurePrimaryHttpMessageHandler(static () => CreatePrimaryHandler());
     }
 

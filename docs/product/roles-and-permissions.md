@@ -66,19 +66,20 @@ These are the primary Web surfaces that apply the policies (not an exhaustive ac
 | View orders / history | `CanViewOrders` | `OrdersController` class-level |
 | Mutate order lifecycle | `CanManageOrders` | Order action endpoints on `OrdersController` |
 | Confirm before Approve and Mark ready (own choice) | `CanManageOrders` | `OrderActionPreferenceController` |
-| Live Screen view / poll, including the read-only effective automation states and the restaurant logo image | `CanViewLiveScreen` | `/orders/live-display`, `/orders/live-screen`, `/orders/live-data`, `GET /restaurant-logo` |
+| Live Screen view / poll, including the read-only effective automation states, the receipt printing warning (counts and a problem per order only, WAS-340) and the restaurant logo image | `CanViewLiveScreen` | `/orders/live-display`, `/orders/live-screen`, `/orders/live-data`, `GET /restaurant-logo` |
 | Manual print / reprint | `CanManualPrint` | Orders print actions; some Print Bridge job actions |
 | Live receipt print status | `CanManualPrint` | `GET /orders/{id}/print-state`; the hub's `print-status` group ([../architecture/realtime.md](../architecture/realtime.md#the-hub)) |
 | Live Screen invalidation | `CanViewLiveScreen` | The hub's `live-screen` group; the hub itself admits the roles of either stream (`CanReceiveLiveTenantUpdates`) |
-| Order sync / order automation settings | `TenantManagerOrOwner` | Orders sync/order-settings endpoints; `OrderSettingsController`; nav `CanManageOrderSettings` |
+| Order automation settings (order intake has no setting, WAS-343) | `TenantManagerOrOwner` | Orders order-settings endpoints; `OrderSettingsController`; nav `CanManageOrderSettings` |
 | Platform, receipt printer and branch settings pages, and Account settings' Restaurant section (the restaurant logo upload, background style and removal) | `CanManageTenantSettings` | `PlatformConnectionsController`, `ReceiptPrinterSettingsController`, `BranchesController`; on `AccountSettingsController` the Restaurant section and the `logo`, `logo/remove` and `logo/background` actions |
+| A connection's store change request and its withdrawal (WAS-347); the Wasla team decides in Central Admin (`StoreChangesController`, Central Admins only) | `CanManageTenantSettings` | `StoreChangeRequestsController`; see [../integrations/store-change-requests.md](../integrations/store-change-requests.md) |
 | The signed-in user's own Account settings: profile, name, password, email language (WAS-300) and the browser's panel language and theme (WAS-301) | `AuthenticatedTenantUser` (every role) | `AccountSettingsController` class-level; nav `CanOpenAccountSettings` |
 | Team / users | `CanManageTenantUsers` | `TenantUsersController` |
 | Print Bridge devices | `CanManagePrintBridgeDevices` | Device management actions on `PrintBridgeController` |
 | Print Bridge device security (tokens, etc.) | `CanManageDeviceSecurity` | Security-sensitive Print Bridge actions |
 | Dashboard / reports and their CSV, PDF and Excel export (`GET /reports/export`, WAS-184) | `CanViewReports` | `DashboardController`, `ReportsController` |
 | Guided setup and order training (card, section panels, commands, practice order) | `TenantOwner` | `GuidedSetupController` and `GuidedDemoController` class-level; nav `CanUseGuidedSetup`. See [onboarding.md](onboarding.md) |
-| Platform branch status, product sale status and one product's price (WAS-295): the branch and menu screens and every branch, product or price write | `CanManagePlatformStoreAndMenu`, plus the rollout gate | `PlatformManagementController` (the entry page), `PlatformBranchController` (the branch card, A2 WAS-273) and `PlatformMenuController` (the menu screen, B2 WAS-274); nav `CanManagePlatformStoreAndMenu`. See [Platform branch and menu management](#platform-branch-and-menu-management-was-268) |
+| Platform branch status, product sale status and one product's price (WAS-295): the branch and menu screens and every branch, product or price write | `CanManagePlatformStoreAndMenu`, plus an active Orders tenant | `PlatformManagementController` (the entry page), `PlatformBranchController` (the branch card, A2 WAS-273) and `PlatformMenuController` (the menu screen, B2 WAS-274); nav `CanManagePlatformStoreAndMenu`. See [Platform branch and menu management](#platform-branch-and-menu-management-was-268) |
 
 `PrintBridgeController` is authenticated under the tenant scheme; individual actions apply device vs security vs manual-print policies as above.
 
@@ -88,34 +89,31 @@ Central admin uses scheme `WaslaCentralAdmin` and is outside this tenant role ma
 
 ## Platform branch and menu management (WAS-268)
 
-**Source:** `WaslaTenantPolicies.CanManagePlatformStoreAndMenu`, `PlatformManagementOptions` (`src/Wasla.Infrastructure/Options/PlatformManagementOptions.cs`), `IPlatformManagementGate` (`src/Wasla.Application/Abstractions/PlatformManagement/`) and `PlatformManagementRequiredAttribute` (`src/Wasla.Web/Security/`). The rules come from the decision record, [platform-store-management.md](../integrations/platform-store-management.md#roles-and-rollout-gate).
+**Source:** `WaslaTenantPolicies.CanManagePlatformStoreAndMenu`, `IPlatformManagementGate` (`src/Wasla.Application/Abstractions/PlatformManagement/`) and `PlatformManagementRequiredAttribute` (`src/Wasla.Web/Security/`). The rules come from the decision record, [platform-store-management.md](../integrations/platform-store-management.md#roles-and-tenant-check).
 
 - **Policy.** `CanManagePlatformStoreAndMenu` admits Owner and Manager (owner decision 2026-11-29). Kitchen, Cashier and Viewer are refused.
   - It is not `ManagePlatformConnections`. That policy stays Owner-only, means connection and credential management, and no controller uses it.
   - Platform connections and their credentials keep `CanManageTenantSettings`.
-- **Rollout gate.** Configuration section `Wasla:PlatformManagement`: `Enabled` (default `false`) and `TenantIds`, the allowlist.
-  - A tenant is inside the gate only when `Enabled` is true and its tenant id is listed. A missing section means off.
-  - An entry that is not a tenant id (empty, not a GUID, or the empty GUID) stops startup, whether the gate is enabled or not.
-  - Web, Api and Worker bind and validate the section through `AddWaslaInfrastructure` and read it once at startup. Web and Worker must get the same values; a change takes effect when they restart.
-- **Server-side check.** `IPlatformManagementGate.CheckTenantAsync` checks the gate first. Then it reads CentralDb again and requires the tenant to be active and assigned to Orders (`ITenantProductReader.IsActiveOrdersTenantAsync`, the rule of the Worker's tenant list). A tenant outside the gate costs no read. A tenant that is missing, inactive, on POS or between the products is refused, also while tenant resolution still holds it in its cache.
+- **Every restaurant.** Every active tenant assigned to Wasla Orders may use it (owner decision 2026-12-23); no setting or list narrows it.
+- **Server-side check.** `IPlatformManagementGate.CheckTenantAsync` reads CentralDb again and requires the tenant to be active and assigned to Orders (`ITenantProductReader.IsActiveOrdersTenantAsync`, the rule of the Worker's tenant list). A tenant that is missing, inactive, on POS or between the products is refused, also while tenant resolution still holds it in its cache.
 - **Web entry points** carry three attributes:
   - `[Authorize(Policy = CanManagePlatformStoreAndMenu)]` in the tenant area;
-  - `[PlatformManagementRequired]`, the gate check;
+  - `[PlatformManagementRequired]`, the tenant check;
   - on every write, `[ValidateAntiForgeryToken]`.
 - **Order of the answers.**
   1. No session, or another tenant's session: sign-in.
   2. A role outside the policy: the access-denied page.
   3. A write without a valid antiforgery token: 400.
-  4. Outside the gate, inactive, or not on Orders: 404 without a body. The action, its service and the provider are not reached.
-- **Not covered here.** The gate does not check the platform connection or the platform's capability. The Application service (C4, WAS-269) checks that the connection is this tenant's and active, and answers another tenant's connection or product as "not found".
-- **Worker.** A Worker round visits only `IPlatformManagementGate.OpenTenantIds`, which is empty while the gate is off, and checks each tenant with `CheckTenantAsync` before any provider call, so a deactivated tenant or one that has left Orders is skipped (C5, WAS-272).
+  4. A tenant that is inactive or not on Orders: 404 without a body. The action, its service and the provider are not reached.
+- **Not covered here.** The tenant check does not check the platform connection or the platform's capability. The Application service (C4, WAS-269) checks that the connection is this tenant's and active, and answers another tenant's connection or product as "not found".
+- **Worker.** A Worker round visits every active Orders tenant (`IPlatformManagementGate.ListTenantsAsync`, read from CentralDb every round) and checks each with `CheckTenantAsync` before any provider call, so a tenant deactivated or moved off Orders after the list was read is skipped (C5, WAS-272).
 - **Web only in M1.** No Api endpoint exists. A later one uses the same Application service and policy.
 - **Central Admin** is unchanged and stays read-only.
 - **Tests.**
-  - `PlatformManagementEndpointContractTests` reads every endpoint Web maps. A platform management endpoint must be in the tenant area, admit exactly this policy, carry the gate and validate antiforgery on writes. Every real one must also be in the HTTP matrix.
-  - `PlatformManagementWebAccessTests` runs that matrix through the real tenant pipeline: every role, another tenant's session, the gate off, the gate on for other tenants only, and a tenant that has left Orders or has been deactivated. Every case runs on each listed entry point.
+  - `PlatformManagementEndpointContractTests` reads every endpoint Web maps. A platform management endpoint must be in the tenant area, admit exactly this policy, carry the tenant check and validate antiforgery on writes. Every real one must also be in the HTTP matrix.
+  - `PlatformManagementWebAccessTests` runs that matrix through the real tenant pipeline: every role, another tenant's session, and a tenant that has left Orders or has been deactivated. Every case runs on each listed entry point.
   - The matrix runs on a test-only probe endpoint and on every entry point listed in `PlatformManagementWebAccessTests.RealEntries`: the entry page, the branch card read and the branch status write of A2 (WAS-273), the menu read and the product status write of B2 (WAS-274), the two checks the screens make while a command is under way (WAS-280), and the product price write and its check (WAS-295), against one seeded Trendyol GO connection.
-- **Navigation.** The sidebar link to the entry page (`TenantNavigationPermissions.CanManagePlatformStoreAndMenu`) needs the policy and the tenant on the gate's allowlist. It reads only the configuration; hiding it is not the check.
+- **Navigation.** The sidebar links (`TenantNavigationPermissions.CanManagePlatformStoreAndMenu`) need the policy in a resolved tenant. Drawing them reads no database; hiding them is not the check.
 
 ## Sidebar navigation
 
@@ -129,8 +127,8 @@ The tenant sidebar groups its links. Store status and Menu and products follow O
 | | Orders | `/orders` | `CanViewOrders` |
 | | Live Screen (new tab) | `/orders/live-display` | `CanViewLiveScreen` |
 | | Reports | `/reports` | `CanViewReports` |
-| (no heading) | Store status | `/platform-management` | `CanManagePlatformStoreAndMenu` and the rollout gate |
-| | Menu and products | `/platform-management/menu` | `CanManagePlatformStoreAndMenu` and the rollout gate |
+| (no heading) | Store status | `/platform-management` | `CanManagePlatformStoreAndMenu` |
+| | Menu and products | `/platform-management/menu` | `CanManagePlatformStoreAndMenu` |
 | Receipt printing | Devices | `/print-bridge/devices` | `CanManagePrintBridgeDevices` |
 | | Printing setup | `/print-bridge/setup` | `CanManageDeviceSecurity` |
 | | Receipt and printer settings | `/settings/receipt-printer` | `CanManageTenantSettings` |
@@ -142,15 +140,15 @@ The tenant sidebar groups its links. Store status and Menu and products follow O
 | | Logout | `POST /auth/logout` | a signed-in user |
 | Foot | Help and guides | `/help` | `CanViewOrders` |
 
-- **Menu and products** is the current link on its entry and on a connection's menu (`/platform-management/connections/{id}/menu`, which the branch card's "Open the product menu" opens); **Store status** on the rest of `/platform-management`. **Platform connections** is current on its list and on a connection's pages (`/platform-connections/...`), and stays open to the Owner while the rollout gate is closed.
+- **Menu and products** is the current link on its entry and on a connection's menu (`/platform-management/connections/{id}/menu`, which the branch card's "Open the product menu" opens); **Store status** on the rest of `/platform-management`. **Platform connections** is current on its list and on a connection's pages (`/platform-connections/...`).
 - **Setup and settings** is a disclosure button with its links. It is closed unless the current page is one of them, and the choice is not stored. Logout is its last item.
 - Every role reaches its own Account settings through this group's link, the same entry as the Owner's (owner decision of 2026-12-17, WAS-301), so every signed-in user has the group. A session without any of its links would get the Logout button in the foot instead, so every signed-in user has exactly one Logout.
 - What each role sees today:
   - Owner: every group.
-  - Manager: Operations, Store status and Menu and products (inside the gate), and Setup and settings with Order settings, Account settings and Logout.
+  - Manager: Operations, Store status and Menu and products, and Setup and settings with Order settings, Account settings and Logout.
   - Kitchen and Cashier: Orders and Live Screen, and Setup and settings with Account settings and Logout.
   - Viewer: the four Operations links, and Setup and settings with Account settings and Logout.
-- `TenantSidebarNavigationWebTests` renders the sidebar for every role, with the gate open and closed, through the real tenant pipeline.
+- `TenantSidebarNavigationWebTests` renders the sidebar for every role through the real tenant pipeline.
 
 ## Landing page after sign-in
 
@@ -198,7 +196,7 @@ Wasla.Api uses the same policies as Web, registered from the same table, after t
 | `GET /api/orders`, `GET /api/orders/{id}` | `CanViewOrders` | ✓ | ✓ | ✓ | ✓ | ✓ | `OrdersController` |
 | `GET /api/dashboard/summary`, `GET /api/dashboard/today`, `GET /api/dashboard/report` | `CanViewReports` | ✓ | ✓ | | | ✓ | `DashboardController` |
 | `GET /api/branches`, `POST /api/branches` | `CanManageTenantSettings` | ✓ | | | | | `BranchesController` |
-| `GET /api/platform-connections`, `POST /api/platform-connections`, `PATCH /api/platform-connections/{id}/active` | `CanManageTenantSettings` | ✓ | | | | | `PlatformConnectionsController` |
+| `GET /api/platform-connections`, `POST /api/platform-connections` (a new connection is always active; no endpoint stops order intake, WAS-343) | `CanManageTenantSettings` | ✓ | | | | | `PlatformConnectionsController` |
 | `POST /api/auth/validate` | Anonymous: credential check for API clients, issues no session; rate limited per tenant and client network and cooled down per account ([authentication.md](../architecture/authentication.md#credential-rate-limiting)) | | | | | | |
 | `/api/print-bridge/*` | Anonymous to the cookie scheme: authenticated by the `X-PrintBridge-Token` device token (`PrintBridgeAuthMiddleware`) | | | | | | Print Bridge device API |
 | `GET /`, `/health/live`, `/health/ready` | Anonymous: service banner and probes | | | | | | |

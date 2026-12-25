@@ -1,6 +1,6 @@
-Yeni pilot restoran başvurusu
+Yeni pilot işletme başvurusu
 
-Yeni bir pilot restoran başvurusu alındı. Başvuranın yazdıkları bu e-postada yer almaz; yalnızca Central Admin'de saklanır ve saklama süresi dolunca oradan silinir.
+Yeni bir pilot işletme başvurusu alındı. Başvuranın yazdıkları bu e-postada yer almaz; yalnızca Central Admin'de saklanır ve saklama süresi dolunca oradan silinir.
 
 Kayıt: {{MessageId}}
 Alındı: {{CreatedAtUtc}}

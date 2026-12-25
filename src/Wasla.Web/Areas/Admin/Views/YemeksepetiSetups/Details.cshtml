@@ -1,0 +1,155 @@
+@model AdminYemeksepetiDetailViewModel
+@using System.Globalization
+@using Wasla.Application.Abstractions.Admin
+@using Wasla.Application.PlatformConnections.Yemeksepeti
+@using Wasla.Web.Areas.Admin.Controllers
+@{
+    var s = Model.Setup;
+    var title = L["Admin.Yemeksepeti.DetailTitle", s.TenantName].Value;
+    ViewData["Title"] = title;
+    var status = AdminYemeksepetiPresentation.Status(s.Status);
+    static string Utc(DateTime value) => value.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) + " UTC";
+    static string Iso(DateTime value) => value.ToString("O", CultureInfo.InvariantCulture);
+}
+
+@*
+    One restaurant's Yemeksepeti setup for the Wasla operator (WAS-328, Figma 2812:6043 "eşleme bekleniyor", 2840:6054
+    "ilk sipariş bekleniyor", 2838:6378 "ilk sipariş geldi", 2840:6125 "ilk siparişte sorun"): what to send to
+    Yemeksepeti, then the steps. Only the actions the setup's state allows are offered, and the server checks again.
+*@
+<nav aria-label="breadcrumb" class="mb-2">
+    <ol class="breadcrumb small mb-0">
+        <li class="breadcrumb-item"><a href="/admin/yemeksepeti">@L["Admin.Yemeksepeti.Title"]</a></li>
+        <li class="breadcrumb-item active" aria-current="page">@s.TenantName</li>
+    </ol>
+</nav>
+
+<div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+    <h1 class="h4 mb-0">@title</h1>
+    <span class="badge @status.BadgeCss" data-ys-status="@s.Status"><i class="bi @status.Icon me-1" aria-hidden="true"></i>@L[status.LabelKey]</span>
+    @if (Model.IsRetired)
+    {
+        <span class="badge text-bg-secondary">@L["Admin.Yemeksepeti.Retired"]</span>
+    }
+</div>
+<p class="text-muted small mb-4">@L["Admin.Yemeksepeti.OperatorsOnly"]</p>
+
+@if (TempData[YemeksepetiSetupsController.SuccessKey] is string success)
+{
+    <div class="alert alert-success" role="status">@success</div>
+}
+@if (TempData[YemeksepetiSetupsController.ErrorKey] is string error)
+{
+    <div class="alert alert-warning" role="alert">@error</div>
+}
+
+<section class="mb-4" aria-labelledby="ysSendTitle">
+    <h2 class="h6 mb-2" id="ysSendTitle">@L[Model.WasSent ? "Admin.Yemeksepeti.SentDetails" : "Admin.Yemeksepeti.DetailsToSend"]</h2>
+    <div class="card border-0 shadow-sm">
+        <dl class="card-body mb-0 row gy-2" data-ys-send>
+            <dt class="col-sm-4 text-muted fw-normal">@L["Admin.Yemeksepeti.Restaurant"]</dt>
+            <dd class="col-sm-8 mb-0">@s.TenantName <span class="text-muted small" dir="ltr">(@s.TenantSlug)</span></dd>
+
+            <dt class="col-sm-4 text-muted fw-normal">@L["Admin.Yemeksepeti.RemoteId"]</dt>
+            <dd class="col-sm-8 mb-0"><code dir="ltr">@s.RemoteId</code> <span class="text-muted small">· @L["Admin.Yemeksepeti.GeneratedByWasla"]</span></dd>
+
+            <dt class="col-sm-4 text-muted fw-normal">@L["Admin.Yemeksepeti.VendorCode"]</dt>
+            <dd class="col-sm-8 mb-0"><code dir="ltr">@s.VendorCode</code></dd>
+
+            <dt class="col-sm-4 text-muted fw-normal">@L["Admin.Yemeksepeti.Country"]</dt>
+            <dd class="col-sm-8 mb-0">@L["Admin.Yemeksepeti.CountryTurkey"] (<span dir="ltr">@s.CountryCode</span>)</dd>
+
+            <dt class="col-sm-4 text-muted fw-normal">@L["Admin.Yemeksepeti.Flow"]</dt>
+            <dd class="col-sm-8 mb-0" dir="ltr">@AdminYemeksepetiSetupRow.Flow</dd>
+
+            <dt class="col-sm-4 text-muted fw-normal">@L["Admin.Yemeksepeti.RestaurantLink"]</dt>
+            <dd class="col-sm-8 mb-0 text-break" dir="ltr">@s.RestaurantReference</dd>
+        </dl>
+    </div>
+</section>
+
+<section class="mb-4" aria-labelledby="ysStepsTitle">
+    <h2 class="h6 mb-2" id="ysStepsTitle">@L["Admin.Yemeksepeti.StepsTitle"]</h2>
+    <ol class="list-group shadow-sm" data-ys-steps>
+        @foreach (var step in Model.Steps)
+        {
+            var css = step.State switch
+            {
+                YemeksepetiStepState.Current => "list-group-item-warning",
+                YemeksepetiStepState.Problem => "list-group-item-danger",
+                _ => string.Empty
+            };
+            <li class="list-group-item d-flex gap-3 align-items-start @css" data-ys-step="@step.Key" data-ys-step-state="@step.State"
+                aria-current="@(step.State is YemeksepetiStepState.Current or YemeksepetiStepState.Problem ? "step" : null)">
+                <span aria-hidden="true" class="pt-1">
+                    @switch (step.State)
+                    {
+                        case YemeksepetiStepState.Done:
+                            <i class="bi bi-check-circle-fill text-success"></i>
+                            break;
+                        case YemeksepetiStepState.Current:
+                            <i class="bi bi-clock"></i>
+                            break;
+                        case YemeksepetiStepState.Problem:
+                            <i class="bi bi-exclamation-triangle-fill text-danger"></i>
+                            break;
+                        default:
+                            <i class="bi bi-circle text-muted"></i>
+                            break;
+                    }
+                </span>
+                <div class="flex-grow-1">
+                    <div class="fw-semibold">@L[step.TitleKey] <span class="badge text-bg-light border fw-normal ms-1">@L[step.TagKey]</span></div>
+                    <div class="small text-muted">
+                        @if (step.AtUtc is { } at)
+                        {
+                            <time datetime="@Iso(at)">@Utc(at)</time><text> · </text>
+                        }
+                        @L[step.BodyKey]
+                    </div>
+                    @if (step.ActionKey is not null)
+                    {
+                        <div class="small fw-semibold mt-1"><i class="bi bi-exclamation-triangle me-1 text-danger" aria-hidden="true"></i>@L[step.ActionKey]</div>
+                    }
+                </div>
+                <span class="visually-hidden">@L["PlatformConnections.Yemeksepeti.StepState." + step.State]</span>
+            </li>
+        }
+    </ol>
+</section>
+
+@if (Model.MayMarkMapped || Model.MaySend || Model.MayReportProblem)
+{
+    <div class="d-flex flex-wrap gap-2" data-ys-actions>
+        @if (Model.MayMarkMapped && s.Status == Wasla.Domain.Enums.YemeksepetiLinkStatus.SentToProvider)
+        {
+            <form method="post" action="/admin/yemeksepeti/@s.Id/mapped" class="m-0">
+                @Html.AntiForgeryToken()
+                <button type="submit" class="btn btn-primary">@L["Admin.Yemeksepeti.MarkMapped"]</button>
+            </form>
+        }
+        @if (Model.MaySend)
+        {
+            <form method="post" action="/admin/yemeksepeti/@s.Id/sent" class="m-0">
+                @Html.AntiForgeryToken()
+                <button type="submit" class="btn @(s.Status == Wasla.Domain.Enums.YemeksepetiLinkStatus.SentToProvider ? "btn-outline-secondary" : "btn-primary")">
+                    @L[Model.WasSent ? "Admin.Yemeksepeti.Resend" : "Admin.Yemeksepeti.MarkSent"]
+                </button>
+            </form>
+        }
+        @if (Model.MayMarkMapped && s.Status == Wasla.Domain.Enums.YemeksepetiLinkStatus.Requested)
+        {
+            <form method="post" action="/admin/yemeksepeti/@s.Id/mapped" class="m-0">
+                @Html.AntiForgeryToken()
+                <button type="submit" class="btn btn-outline-secondary">@L["Admin.Yemeksepeti.MarkMapped"]</button>
+            </form>
+        }
+        @if (Model.MayReportProblem)
+        {
+            <form method="post" action="/admin/yemeksepeti/@s.Id/problem" class="m-0">
+                @Html.AntiForgeryToken()
+                <button type="submit" class="btn btn-outline-danger">@L["Admin.Yemeksepeti.ReportProblem"]</button>
+            </form>
+        }
+    </div>
+}

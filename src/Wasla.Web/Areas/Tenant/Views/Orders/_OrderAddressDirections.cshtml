@@ -1,0 +1,13 @@
+@model Wasla.Web.Models.Orders.OrderDetailViewModel
+@using Microsoft.Extensions.Localization
+@inject IStringLocalizer<Wasla.Web.SharedResource> L
+@* A second description of the address term, under the address: the directions as the platform sent them (WAS-330).
+   The screens show the customer's name, phone and address without the receipt's visibility settings, and the
+   directions follow the address. *@
+@if (!string.IsNullOrWhiteSpace(Model.CustomerAddressDirections))
+{
+    <dd class="wasla-order-directions" data-order-address-directions>
+        <span class="wasla-order-directions__label">@L["Orders.Details.AddressDirections"]:</span>
+        <span class="wasla-order-directions__text" dir="auto">@Model.CustomerAddressDirections.Trim()</span>
+    </dd>
+}

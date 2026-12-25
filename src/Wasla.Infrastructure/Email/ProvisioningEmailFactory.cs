@@ -57,8 +57,8 @@ public sealed class ProvisioningEmailFactory
 
     private static string PanelReadySubject(EmailLanguage language) => language switch
     {
-        EmailLanguage.English => "Your Wasla restaurant panel is ready",
-        EmailLanguage.Arabic => "لوحة مطعمك في Wasla جاهزة",
-        _ => "Wasla restoran paneliniz hazır"
+        EmailLanguage.English => "Your Wasla business panel is ready",
+        EmailLanguage.Arabic => "لوحة نشاطك التجاري في Wasla جاهزة",
+        _ => "Wasla işletme paneliniz hazır"
     };
 }

@@ -133,6 +133,8 @@ internal sealed class AdminWebHost : IAsyncDisposable
         services.AddScoped<ICentralAdminPendingRegistrationService, CentralAdminPendingRegistrationService>();
         services.AddScoped<IBillingPlanPriceAdminService, BillingPlanPriceAdminService>();
         services.AddScoped<ICentralAdminContactMessageService, CentralAdminContactMessageService>();
+        services.AddScoped<ICentralAdminYemeksepetiService, CentralAdminYemeksepetiService>();
+        services.AddScoped<ICentralAdminStoreChangeRequestService, CentralAdminStoreChangeRequestService>();
         // The contact and pilot notification resend (WAS-217) as Program.cs registers it; Email:Provider stays Log here.
         builder.Configuration["Wasla:Contact:RecipientEmail"] = "contact-inbox@wasla.test";
         services.AddWaslaEmail(builder.Configuration);

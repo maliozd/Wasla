@@ -9,7 +9,7 @@ namespace Wasla.Application.Abstractions.PlatformManagement;
 /// </summary>
 /// <remarks>
 /// <para>
-/// Every request is checked before any provider call: the rollout gate and the tenant's Orders assignment
+/// Every request is checked before any provider call: the tenant's Orders assignment
 /// (<see cref="IPlatformManagementGate"/>), the connection (this tenant's, active) and the platform's capability. The
 /// caller has already applied the <c>CanManagePlatformStoreAndMenu</c> policy and antiforgery.
 /// </para>
@@ -40,12 +40,18 @@ public interface IPlatformCommandService
 /// <see cref="PlatformCommandRequestLimits.IdempotencyKeyMaxLength"/> characters. A request repeated with the same key,
 /// user, connection, target and status returns the command the first one recorded and does nothing else.
 /// </param>
+/// <param name="Closing">
+/// The reason and duration of a close (WAS-334). Required for a close on a platform whose close takes them
+/// (<see cref="PlatformBranchView.ClosingTakesDetails"/>), ignored on other platforms, and refused with an open. It is
+/// sent with the write, not stored on the command.
+/// </param>
 public sealed record PlatformBranchCommandRequest(
     Guid TenantId,
     Guid ConnectionId,
     Guid UserId,
     PlatformTargetStatus TargetStatus,
-    string IdempotencyKey);
+    string IdempotencyKey,
+    PlatformBranchClosingRequest? Closing = null);
 
 /// <summary>
 /// A request to set the sale status of product <paramref name="ProductId"/> (an id from the connection's menu read)
@@ -86,7 +92,7 @@ public static class PlatformCommandRequestLimits
 public enum PlatformCommandAnswer
 {
     /// <summary>
-    /// The tenant is outside the rollout gate or not an active Wasla Orders tenant. The default value, so an unset
+    /// The tenant is not an active Wasla Orders tenant. The default value, so an unset
     /// answer refuses. Web answers it as not found.
     /// </summary>
     NotAvailable = 0,
@@ -100,7 +106,10 @@ public enum PlatformCommandAnswer
     /// <summary>The connection's platform does not offer branch (or menu) management.</summary>
     CapabilityNotSupported = 3,
 
-    /// <summary>A target status of the wrong kind, an empty or oversized key, or a product id that cannot be a provider id.</summary>
+    /// <summary>
+    /// A target status of the wrong kind, an empty or oversized key, a product id that cannot be a provider id, or a close
+    /// without the reason and duration its platform needs (WAS-334).
+    /// </summary>
     InvalidRequest = 4,
 
     /// <summary>Another operation is running on this connection. Nothing was recorded or queued.</summary>
