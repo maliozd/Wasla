@@ -591,7 +591,8 @@ public sealed class OrderCancellationMetadataTests : IDisposable
             new NoAutoApprove(),
             new NoReceipts(),
             new NoNotifier(),
-            NullLogger<OrderCancellationMetadataTests>.Instance);
+            NullLogger<OrderCancellationMetadataTests>.Instance,
+            TimeProvider.System);
 
     private async Task<OrderUpsertResult> ApplyObservationAsync(string externalOrderId, string? providerStatus, int? reasonCode = null)
     {

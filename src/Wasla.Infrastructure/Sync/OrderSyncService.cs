@@ -97,11 +97,11 @@ public sealed class OrderSyncService : IOrderSyncService
         _tenantDbFactory = tenantDbFactory;
         _platformClients = platformClients;
         _secretManager = secretManager;
-        _ingestion = new OrderIngestion(statusMapper, autoApprove, receiptCreation, notifier, logger);
+        _time = time ?? TimeProvider.System;
+        _ingestion = new OrderIngestion(statusMapper, autoApprove, receiptCreation, notifier, logger, _time);
         _autoApprove = autoApprove;
         _logger = logger;
         _businessSubtypeReader = businessSubtypeReader;
-        _time = time ?? TimeProvider.System;
         _products = products;
         _yemeksepetiPlugin = yemeksepetiPlugin;
     }

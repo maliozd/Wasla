@@ -252,9 +252,8 @@ public sealed class TrendyolPollRecoveryTests : IDisposable
 
         var orders = await OrdersAsync();
         Assert.Equal(orders.Values.Select(o => o.Id).Order(), _effects.AutoApproved.Order());
-        Assert.Equal(
-            new[] { orders["in-backfill-overlap"].Id, orders["in-hot-and-history"].Id }.Order(),
-            _effects.Receipts.Order());
+        // The other accepted order is older than an hour when it is found, so it gets no late receipt (WAS-345).
+        Assert.Equal([orders["in-hot-and-history"].Id], _effects.Receipts);
     }
 
     [Fact]
