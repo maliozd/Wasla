@@ -41,6 +41,10 @@ public static class WaslaIntegrationsServiceCollectionExtensions
         services.Configure<TrendyolGoOptions>(configuration.GetSection(TrendyolGoOptions.SectionName));
         services.Configure<YemeksepetiOptions>(configuration.GetSection(YemeksepetiOptions.SectionName));
         services.TryAddSingleton<ITrendyolGoApiRouter, TrendyolGoDeploymentApiRouter>();
+        // The provider capture's writer exists in both modes, so its users (the provider clients and the Api's webhook
+        // capture) need no mode check. Its options are bound only in Real mode below: in Mock mode the folder stays empty
+        // and nothing is written.
+        services.TryAddSingleton<ProviderCaptureFileWriter>();
 
         var providerMode = ProviderModeResolver.Resolve(configuration);
 
@@ -65,13 +69,13 @@ public static class WaslaIntegrationsServiceCollectionExtensions
             //   Yemeksepeti → real YemeksepetiFoodPlatformClient (Delivery Hero POS Integration Middleware, Direct flow:
             //                 middleware login + status updates; orders arrive at the plugin endpoints in Wasla.Api)
             //   TrendyolYemek → real TrendyolGoFoodPlatformClient (Basic auth + Trendyol GO API)
-            // Each real provider has its own named HttpClient (see ProviderHttpClientRegistration). Their temporary
-            // exchange capture is configured only here, so Mock mode never writes a file.
+            // Each real provider has its own named HttpClient (see ProviderHttpClientRegistration). The provider capture
+            // is bound only here, so Mock mode never writes a file.
             services.AddOptions<ProviderExchangeCaptureOptions>()
                 .Bind(configuration.GetSection(ProviderExchangeCaptureOptions.SectionName))
                 .Validate(
-                    static options => ProviderExchangeCaptureOptions.Problem(options, DateTimeOffset.UtcNow) is null,
-                    "ProviderCapture needs both Directory and Until, with Until at most 31 days ahead.")
+                    static options => ProviderExchangeCaptureOptions.Problem(options) is null,
+                    $"ProviderCapture:RetentionDays must be from 1 to {ProviderExchangeCaptureOptions.MaximumRetentionDays}, and ProviderCapture:Directory a valid path.")
                 .ValidateOnStart();
             services.AddOptions<YemeksepetiOptions>()
                 .Validate(

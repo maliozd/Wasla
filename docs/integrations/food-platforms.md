@@ -108,16 +108,21 @@ Until WAS-97 the Trendyol GO typed client was named after its interface, `IFoodP
 - **Duplicate name.** Registering a provider client name twice throws.
 - **Foreign configuration.** Another registration that configures a provider client (a second `AddHttpClient("<name>", ...)`, or `ConfigureHttpClientDefaults(b => b.ConfigureHttpClient(...))`) fails options validation. The hosts fail at startup (`ValidateOnStart`); without a host, the failure comes when the client is first created. The base address is never silently replaced.
 
-#### Temporary exchange capture
+#### Provider exchange capture
 
-The owner asked on 2026-12-21 to see, for a while, everything the providers answer, as files rather than database rows. `ProviderExchangeCaptureHandler` (`src/Wasla.Integrations/Diagnostics/`) is the outermost handler of every provider client and writes one JSON file per exchange while `ProviderCapture:Directory` and `ProviderCapture:Until` are both set and `Until` has not passed:
+The owner asked on 2026-12-21 to see everything the providers answer, as files rather than database rows, and on 2026-12-24 to keep it like a log: every provider's exchanges, sent and received, kept for 30 days. `ProviderCaptureFileWriter` (`src/Wasla.Integrations/Diagnostics/`) writes one JSON file per exchange while `ProviderCapture:Directory` is set, in one subfolder per UTC day:
 
-- Written: time, client name, method, full address (callback addresses included), request body, status, response content type, response body (as JSON when it parses, else text, at most 1 MiB each), elapsed time, or the error type of a failed request.
-- Never written: request and response headers (the `Authorization` value and the Trendyol GO executor included), the body of a form request (the Yemeksepeti login with the plugin password), and the values of `access_token`, `refresh_token` and `id_token` in a JSON response.
-- Order data is written as it is: the files hold customer names, phones and addresses and order tokens. They stay in the service's folder until the owner fetches and deletes them, and are never committed.
-- It never changes or fails an exchange. A file that cannot be written is logged as a warning with the error type only.
-- Settings: Real mode only. `Until` is required with the folder and may be at most 31 days ahead, or the hosts refuse to start. A relative folder is taken from the working directory; on the VDS that is each service's log folder, the only place a service may write.
-- Incoming orders are not part of it: the receiver already stores each pushed order's body with the order.
+- Two sources:
+  - Outgoing (`"direction": "outgoing"`): `ProviderExchangeCaptureHandler`, the outermost handler of every provider client, for each request Wasla sends to a provider.
+  - Incoming (`"direction": "incoming"`): `ProviderWebhookCaptureMiddleware` in Wasla.Api, for each request to a provider webhook path (`/webhooks/...`, and the older `/api/webhooks/...`), with Wasla's answer. Its source is `webhook-` plus the provider's path segment, for example `webhook-yemeksepeti`.
+- Written: time, direction, source, method, full address (callback addresses included), request body, status, response content type, response body (as JSON when it parses, else text, at most 1 MiB each), elapsed time, or the error type of a failed request.
+- Never written: request and response headers (the `Authorization` value, the middleware JWT, the webhook secrets and the Trendyol GO executor included), the body of a form request (the Yemeksepeti login with the plugin password), and the values of `access_token`, `refresh_token` and `id_token` in a JSON body.
+- A refused webhook request (switch off, wrong token or secret, too large) is written without its body: the body is written only when the endpoint read it itself, so an anonymous caller cannot store data through the capture, and the endpoint's own size limit still applies.
+- Order data is written as it is: the files hold order customers' names, phones and addresses and order tokens, and are never committed.
+- Retention: `ProviderCapture:RetentionDays`, 1 to 30, default 30 (the owner's choice). Today's folder and the days before it up to that count are kept; older day folders are deleted by `ProviderCaptureCleanupService` (Web, Api and Worker, at start and hourly) and at most hourly while writing. Nothing else in the folder is touched.
+- It never changes or fails an exchange. A webhook request body is buffered in memory (up to 1 MiB, above the receivers' own limits), so order data is not spilled to a temporary file; the answer is collected in memory and sent on unchanged, and the file is written after the answer has been sent. Each file is written under a temporary `.partial` name and renamed to `.json` once complete, so a `.json` file in the folder is never half written. The capture runs first in the Api pipeline (`WaslaApiPipeline`), so the in-process test host runs it in the same place. A file that cannot be written is logged as a warning with the error type only.
+- Settings: Real mode only; in Mock mode nothing is written. A retention outside 1 to 30 or an invalid folder stops the hosts at startup. A relative folder is taken from the working directory; on the VDS that is each service's log folder, the only place a service may write.
+- Volume: every Worker poll of Trendyol GO is one file, so a day's folder can hold many files; the day folders keep it navigable. File counts and sizes on the VDS are not measured yet.
 
 **Adding a provider.** A future real provider (for example Migros Yemek or Tıkla Gelsin) must register through `AddProviderHttpClient` with its own constant name:
 

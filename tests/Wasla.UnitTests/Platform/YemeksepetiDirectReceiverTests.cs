@@ -42,6 +42,7 @@ public sealed class YemeksepetiDirectReceiverTests : IAsyncLifetime
     private TenantSessionWebHost _web = null!;
     private TenantSessionApiHost _api = null!;
     private readonly FakeMiddleware _middleware = new();
+    private readonly string _captureFolder = Path.Combine(Path.GetTempPath(), "wasla-ys-capture-" + Guid.NewGuid().ToString("N"));
 
     public ValueTask InitializeAsync()
     {
@@ -56,6 +57,7 @@ public sealed class YemeksepetiDirectReceiverTests : IAsyncLifetime
         if (_web is not null)
             await _web.DisposeAsync();
         try { _keys.Delete(recursive: true); } catch (IOException) { }
+        try { if (Directory.Exists(_captureFolder)) Directory.Delete(_captureFolder, recursive: true); } catch (IOException) { }
     }
 
     private async Task StartAsync(
@@ -64,7 +66,8 @@ public sealed class YemeksepetiDirectReceiverTests : IAsyncLifetime
         bool settingsRow = false,
         bool seedSetups = true,
         bool autoApprove = false,
-        bool apiStopsBeforeTheApproval = false)
+        bool apiStopsBeforeTheApproval = false,
+        bool capture = false)
     {
         _web = await TenantSessionWebHost.StartAsync(_keys);
         _web.Tenants.Seed(_web.AlphaId, db =>
@@ -115,6 +118,9 @@ public sealed class YemeksepetiDirectReceiverTests : IAsyncLifetime
         };
         if (real)
             configuration["Platforms:ProviderMode"] = "Real";
+        // The provider capture, as production would set it (Real mode only).
+        if (capture)
+            configuration["ProviderCapture:Directory"] = _captureFolder;
 
         _api = await TenantSessionApiHost.StartAsync(_web, _keys, configuration, services =>
         {
@@ -821,7 +827,61 @@ public sealed class YemeksepetiDirectReceiverTests : IAsyncLifetime
         Assert.Empty(await OrdersAsync(_web.AlphaId));
     }
 
+    [Fact]
+    public async Task WithTheProviderCaptureOn_ADispatchIsStoredAsBefore_AndWrittenWithItsBodyAndAnswer_WithoutTheToken()
+    {
+        await StartAsync(real: true, capture: true);
+        var token = Token(Secret);
+
+        var response = await DispatchAsync(RemoteId, Order("ys-capture-1"), token);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var order = Assert.Single(await OrdersAsync(_web.AlphaId));
+        using var answer = JsonDocument.Parse(await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+        Assert.Equal(order.Id.ToString(), answer.RootElement.GetProperty("remoteResponse").GetProperty("remoteOrderId").GetString());
+
+        var text = await SingleCaptureFileAsync();
+        using var record = JsonDocument.Parse(text);
+        var json = record.RootElement;
+        Assert.Equal("incoming", json.GetProperty("direction").GetString());
+        Assert.Equal("webhook-yemeksepeti", json.GetProperty("client").GetString());
+        Assert.Equal(200, json.GetProperty("status").GetInt32());
+        Assert.Equal("ys-capture-1", json.GetProperty("requestBody").GetProperty("token").GetString());
+        Assert.Equal(order.Id.ToString(), json.GetProperty("responseBody").GetProperty("remoteResponse").GetProperty("remoteOrderId").GetString());
+        foreach (var canary in new[] { token["Bearer ".Length..], Secret, "Authorization" })
+            Assert.DoesNotContain(canary, text, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task WithTheProviderCaptureOn_ARefusedDispatchIsWrittenWithoutItsBody()
+    {
+        await StartAsync(real: true, capture: true);
+
+        var response = await DispatchAsync(RemoteId, Order("ys-capture-refused"), Token("another-secret-that-is-long-enough"));
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+        Assert.Empty(await OrdersAsync(_web.AlphaId));
+        var text = await SingleCaptureFileAsync();
+        using var record = JsonDocument.Parse(text);
+        Assert.Equal(401, record.RootElement.GetProperty("status").GetInt32());
+        Assert.Equal("[not captured: not read by the endpoint]", record.RootElement.GetProperty("requestBody").GetString());
+        Assert.DoesNotContain("ys-capture-refused", text, StringComparison.Ordinal);
+    }
+
     // ── Helpers ───────────────────────────────────────────────────────────────
+
+    /// <summary>The single capture file; it is written after the answer has been sent, so it may appear a moment later.</summary>
+    private async Task<string> SingleCaptureFileAsync()
+    {
+        for (var attempt = 0; attempt < 50; attempt++)
+        {
+            if (Directory.Exists(_captureFolder) && Directory.GetFiles(_captureFolder, "*.json", SearchOption.AllDirectories) is [var file])
+                return await File.ReadAllTextAsync(file);
+            await Task.Delay(100);
+        }
+
+        throw new Xunit.Sdk.XunitException("No single capture file was written.");
+    }
 
     private Task<HttpResponseMessage> DispatchAsync(string remoteId, string body, string? authorization, string contentType = "application/json") =>
         SendAsync(HttpMethod.Post, $"/webhooks/yemeksepeti/order/{remoteId}", body, authorization, contentType);
