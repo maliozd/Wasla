@@ -25,6 +25,17 @@ public sealed record ExternalOrderDto(
     string? CustomerNote = null,
     DateTime? ModifiedAtUtc = null)
 {
+    /// <summary>The longest <see cref="ShortOrderCode"/> a client passes on; a longer one is treated as absent.</summary>
+    public const int ShortOrderCodeMaxLength = 32;
+
+    /// <summary>
+    /// The platform's short code for the order beside <see cref="ExternalOrderCode"/> (WAS-353, Trendyol GO
+    /// <c>orderCode</c>): trimmed text with its leading zeros, never blank and at most
+    /// <see cref="ShortOrderCodeMaxLength"/> characters. Null when the payload has none; ingestion then keeps the stored
+    /// one. Codes repeat over time, so it never identifies an order.
+    /// </summary>
+    public string? ShortOrderCode { get; init; }
+
     /// <summary>
     /// The provider account (Trendyol GO <c>supplierId</c>) the payload says the order belongs to, as text, when the
     /// payload has one. Ingestion compares it with the connection the order was fetched for and refuses a confirmed

@@ -331,6 +331,30 @@ public sealed class TrendyolGoPackageContractTests
     }
 
     /// <summary>
+    /// WAS-353: the short <c>orderCode</c> is kept as text beside the order number, leading zeros included. A blank code
+    /// is none, and one too long to be a short code is left out and logged by its length, never cut.
+    /// </summary>
+    [Theory]
+    [InlineData("\"1E1\"", "1E1")]
+    [InlineData("\"047\"", "047")]
+    [InlineData("\"4D5AC\"", "4D5AC")]
+    [InlineData("\"00a1b\"", "00a1b")]
+    [InlineData("\" 1E1 \"", "1E1")]
+    [InlineData("\"  \"", null)]
+    [InlineData("null", null)]
+    [InlineData("\"123456789012345678901234567890123\"", null)]
+    public async Task Fetch_ShortOrderCode_IsKeptAsTextBesideTheNumber(string json, string? expected)
+    {
+        var page = Page.Replace("\"orderCode\": \"4D5AC\"", $"\"orderCode\": {json}", StringComparison.Ordinal);
+
+        var order = Assert.Single(await FetchAsync(page));
+
+        Assert.Equal(expected, order.ShortOrderCode);
+        Assert.Equal("9876543210", order.ExternalOrderCode);
+        Assert.Equal(json.Length > 32, _clientLog.Entries.Any(e => e.Message.Contains("order code ignored", StringComparison.Ordinal)));
+    }
+
+    /// <summary>
     /// WAS-318: who takes the package to the customer. An in-store pickup is the customer's whatever <c>deliveryType</c>
     /// says (stage check, 2026-12-19: a pickup shows <c>STORE</c>); otherwise <c>GO</c> is the platform's courier and
     /// <c>STORE</c> the restaurant's. Anything else is unknown. The stored raw payload keeps both fields.

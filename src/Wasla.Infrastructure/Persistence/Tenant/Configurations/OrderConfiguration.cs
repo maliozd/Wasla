@@ -33,6 +33,8 @@ public class OrderConfiguration : IEntityTypeConfiguration<Order>
 
         builder.Property(o => o.ExternalOrderId).IsRequired().HasMaxLength(128);
         builder.Property(o => o.ExternalOrderCode).HasMaxLength(128);
+        // WAS-353: no index and no uniqueness. Codes repeat over time, and the only search by it is the Orders list's.
+        builder.Property(o => o.ShortOrderCode).HasMaxLength(OrderFieldLimits.ShortOrderCode);
         builder.Property(o => o.IdempotencyKey).IsRequired().HasMaxLength(88); // base64 of sha256
         builder.Property(o => o.PlatformStatus).HasMaxLength(64);
 

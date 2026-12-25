@@ -234,6 +234,8 @@ internal sealed class OrderIngestion
         existing.CreatedAtPlatform = external.OrderedAtUtc ?? existing.CreatedAtPlatform;
         existing.PlatformModifiedAt = external.ModifiedAtUtc ?? existing.PlatformModifiedAt;
         existing.ExternalOrderCode = external.ExternalOrderCode;
+        // WAS-353: a payload without the short code keeps the stored one.
+        existing.ShortOrderCode = external.ShortOrderCode ?? existing.ShortOrderCode;
         existing.CustomerPhone = external.CustomerPhone;
         existing.CustomerAddress = external.CustomerAddress;
         existing.CustomerNote = NormalizeCustomerNote(external.CustomerNote);
@@ -936,6 +938,7 @@ internal sealed class OrderIngestion
             ReceivedAt = receivedAtUtc,
             RawPayloadJson = external.RawPayloadJson,
             ExternalOrderCode = external.ExternalOrderCode,
+            ShortOrderCode = external.ShortOrderCode,
             CustomerPhone = external.CustomerPhone,
             CustomerAddress = external.CustomerAddress,
             CustomerNote = NormalizeCustomerNote(external.CustomerNote),
@@ -1083,7 +1086,8 @@ internal sealed class OrderIngestion
     /// Subtotal and ExternalItemId are not persisted, so they are not compared.
     /// Money columns are decimal(18,2); values are compared at that scale.
     /// Item and modifier order is not stored, so collections are compared as multisets.
-    /// FulfillmentMode, PickupCode and PickupAt are compared only when the payload states them (WAS-318, WAS-320).
+    /// ShortOrderCode, FulfillmentMode, PickupCode and PickupAt are compared only when the payload states them
+    /// (WAS-353, WAS-318, WAS-320).
     /// InternalStatus is compared after <see cref="MergeInternalStatusForSync"/>, so a
     /// stale provider status cannot look like a change when the merge keeps operator state.
     /// </remarks>
@@ -1101,6 +1105,11 @@ internal sealed class OrderIngestion
             return false;
 
         if (!SameStoredText(existing.ExternalOrderCode, external.ExternalOrderCode))
+            return false;
+
+        // WAS-353: only a stated short code can differ. An order stored without one gets it from the first observation
+        // that states it, once; the unchanged status then starts no approval and no receipt.
+        if (external.ShortOrderCode is { } shortOrderCode && !string.Equals(existing.ShortOrderCode, shortOrderCode, StringComparison.Ordinal))
             return false;
 
         if (!SameStoredText(existing.CustomerName, external.CustomerName))

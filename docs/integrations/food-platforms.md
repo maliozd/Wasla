@@ -475,6 +475,15 @@ Wasla builds the order customer's address from the package's `address1`, `neighb
 - The receipt payload carries `deliveryAddressDirections` and `customerCallCode`. The current Print Bridge formatter ignores both (unknown properties are skipped); receipt layout D2 (WAS-332) is to print them, the directions under the address's `ShowDeliveryAddress` setting and the code under `ShowCustomerPhone`.
 - Not yet verified with a Stage order of either model.
 
+### Trendyol GO order number and short code (WAS-353)
+
+Every package carries a long `orderNumber` and a short `orderCode`. Checked against Get Order Packages and the Uber Eats transition's Meal changes on 2026-12-25: the code is an alphanumeric string that grows from 3 to 5 characters after the transition.
+
+- The client sends the number as `ExternalOrderDto.ExternalOrderCode` and the code as `ShortOrderCode`: trimmed text, leading zeros kept, blank as null. A code longer than 32 characters is not a short code: it is logged by its length and left out, never cut.
+- The package `id` stays the order's identity. The code repeats over time and is never one. How Wasla stores, searches and shows both: [../orders/lifecycle.md](../orders/lifecycle.md#order-number-and-short-code-was-353).
+- The mock Trendyol GO client derives a code of 3 or 5 characters from the order id, so every fetch of an order repeats it. Yemeksepeti orders have no short code apart from their order code.
+- The seller panel's past-orders list ("Geçmiş Siparişler") shows the 11-digit number and no short code (the owner's screenshot, 2026-12-25). The documentation does not say what the code is for. Not verified: which of the two the panel's active orders and the couriers use.
+
 ## Fulfillment mode (WAS-318)
 
 Every order records who takes it to the order customer: the platform's courier, the restaurant's courier, or the customer at the restaurant ("Gel Al"). The provider library states it on `ExternalOrderDto.FulfillmentMode` (`ProviderFulfillmentMode`, which mirrors the Orders `OrderFulfillmentMode` member for member; `ProviderEnumParityTests`), and ingestion stores it on `Order.FulfillmentMode`. Null means the payload did not say. How Orders stores, shows and uses it: [../orders/lifecycle.md](../orders/lifecycle.md#fulfillment-mode-was-318).

@@ -435,6 +435,27 @@ public sealed class OrderReportSqlServerTests : IClassFixture<SqlServerTenantDat
         Assert.DoesNotContain(today.RecentOrders, o => o.ExternalOrderId == "YS-5");
     }
 
+    /// <summary>WAS-353: a recent order carries its short code beside the number, unless the code already stands in for it.</summary>
+    [Fact]
+    public async Task Dashboard_RecentOrders_CarryTheShortCode_OnlyApartFromTheNumber()
+    {
+        var coded = O("1199521762", FoodPlatform.TrendyolYemek, OrderStatus.New, 10m, Now);
+        coded.ShortOrderCode = "047";
+        var numberless = O("4D5AC", FoodPlatform.TrendyolYemek, OrderStatus.New, 10m, Now);
+        numberless.ShortOrderCode = "4D5AC";
+        var older = O("1199521700", FoodPlatform.TrendyolYemek, OrderStatus.New, 10m, Now);
+        await ResetAsync();
+        await SeedAsync(coded, numberless, older);
+        var time = new FixedTime(Now);
+        var factory = _database.Instance("dashboard");
+
+        var today = await new DashboardService(factory, new OrderReportService(factory, time), time).GetTodayAsync(_tenantId, Ct);
+
+        Assert.Equal(
+            new Dictionary<Guid, string?> { [coded.Id] = "047", [numberless.Id] = null, [older.Id] = null },
+            today.RecentOrders.ToDictionary(o => o.Id, o => o.ShortOrderCode));
+    }
+
     [Fact]
     public async Task ApiReport_MapsTheSameFigures_WithPeriodTimeZoneAndCurrency()
     {

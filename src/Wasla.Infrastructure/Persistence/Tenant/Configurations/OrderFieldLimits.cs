@@ -11,4 +11,10 @@ internal static class OrderFieldLimits
 
     /// <summary><see cref="Wasla.Domain.Entities.TenantDb.Order.CustomerCallCode"/>: 8 digits for Uber Eats orders, 11 for TGO orders today.</summary>
     public const int CallCode = 32;
+
+    /// <summary>
+    /// <see cref="Wasla.Domain.Entities.TenantDb.Order.ShortOrderCode"/> (WAS-353): 3 or 5 characters today. A longer code
+    /// is treated as absent, never cut, because a cut code would name another order.
+    /// </summary>
+    public const int ShortOrderCode = Wasla.Integrations.Platform.Dtos.ExternalOrderDto.ShortOrderCodeMaxLength;
 }
