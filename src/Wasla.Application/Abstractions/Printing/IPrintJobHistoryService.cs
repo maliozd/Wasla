@@ -18,6 +18,11 @@ public sealed record PrintJobHistoryItemDto(
     string? OrderCustomerName,
     decimal? TotalAmount)
 {
+    /// <summary>
+    /// The order's short platform code (WAS-353); null when there is none apart from <see cref="ExternalOrderCode"/>.
+    /// </summary>
+    public string? ShortOrderCode { get; init; }
+
     public string StatusLabelKey => PrintJobStatusLabelKeys.Get(Status);
 
     public bool CanReprint =>

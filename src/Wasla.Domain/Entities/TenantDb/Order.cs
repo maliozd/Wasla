@@ -23,6 +23,13 @@ public class Order : BaseEntity
     public string ExternalOrderCode { get; set; } = string.Empty;
 
     /// <summary>
+    /// The platform's short code for the order (WAS-353, Trendyol GO <c>orderCode</c>, e.g. "1E1" or "047"), kept as text
+    /// exactly as sent, beside the long number in <see cref="ExternalOrderCode"/>. Null when the platform sends none and
+    /// for orders stored before Wasla recorded it. Codes repeat over time: never an identity or an idempotency key.
+    /// </summary>
+    public string? ShortOrderCode { get; set; }
+
+    /// <summary>
     /// SHA-256 hash of "{Platform}:{ExternalOrderId}".
     /// Enforces idempotency on upsert.
     /// </summary>

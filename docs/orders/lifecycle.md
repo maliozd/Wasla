@@ -71,6 +71,23 @@ End-customer fields (`CustomerName`, `CustomerPhone`, `CustomerAddress`) refer t
 - **Pickup code and time (WAS-320).** `Order.PickupCode` (at most 64 characters) and `Order.PickupAt` hold what the provider sent for a pickup (Yemeksepeti `pickup.pickupCode` when not empty, `pickup.pickupTime`). They follow the same rule as the mode: set on insert, updated by an observation that states them, never cleared by one that does not. A pickup has no delivery address, so the screens show these in its place: the order details page under a "Pickup details" card instead of "Delivery", and the Live Screen detail as one row beside the bag icon of the "Gel Al" marker. The panel row is left out when the provider sent neither.
 - **Rollout.** The tenant migration `AddOrderFulfillmentMode` only adds the nullable column `Orders.FulfillmentMode` (`int`) and writes no data; reverting it drops the column and every recorded mode. Apply it only with the owner's approval.
 
+### Order number and short code (WAS-353)
+
+An order can have two codes for people, and neither of them identifies it. The identity is `ExternalOrderId` ([Idempotency and parent row](#idempotency-and-parent-row)).
+
+| Field | Trendyol GO | Yemeksepeti |
+| --- | --- | --- |
+| `Order.ExternalOrderCode` | The long `orderNumber`; the short code, then the package id, only when the package has no number | `code`, or `shortCode` ([../integrations/yemeksepeti-direct.md](../integrations/yemeksepeti-direct.md#storing-an-order)) |
+| `Order.ShortOrderCode` | The short `orderCode`, for example `1E1`, `047` or `4D5AC` | Always null |
+
+- **Text, unchanged.** The code keeps its leading zeros and letter case. Codes repeat over time, so the column has no unique index and nothing looks an order up by it to change it.
+- **Stored orders.** An order stored before the column existed has none; the migration backfills nothing. If a sync fetches the order again and the package states the code, the order is updated once like any changed order: one new `ChangeVersion`, so one refresh of open Live Screens, and no approval or receipt, because its status does not change. An order no sync fetches again keeps only its number. A package without the code keeps the stored one.
+- **Search.** The Orders search finds an order by its number as before (any part of it) and by its whole short code, in any letter case. Orders with exactly the searched code come first, whatever the sort, because three characters also occur inside numbers, package ids and phone numbers. Both hold when the receipt template hides the customer's name.
+- **Reads.** The Orders list, the order details, the Live Screen snapshot (`shortOrderCode`, beside `displayNumber`, which stays the number), the Dashboard's recent orders and the receipt history carry the code. `ShortOrderCodes.ApartFrom` leaves it out when it equals the order code, so an order without a number does not carry the same code twice. The Api responses are unchanged.
+- **Receipt.** The payload carries `shortOrderCode` beside `externalOrderCode`, which stays the number. Print Bridge does not print it: it skips the unknown property and prints the number.
+
+The screens and the printed receipt still show only the number. Showing the short code on them is WAS-358.
+
 ### Order times (WAS-125)
 
 Every time is stored as a UTC instant and converted only for display.
@@ -302,7 +319,7 @@ Behavior when `IsSemanticallyUnchanged` returns true:
 
 Real field/item changes still take the existing update path above (which does rewrite `RawPayloadJson`).
 
-Compared fields include merged internal status, platform status, order code, customer fields (with the address directions and call code, compared as stored: trimmed, blank as null, cut to their columns), note, money, payment fields, `CreatedAtPlatform`, `PlatformModifiedAt` and `FulfillmentMode` (when the payload sends them; a missing one keeps the stored value), and item/option multisets (not `Subtotal` / `ExternalItemId`, which are not persisted).
+Compared fields include merged internal status, platform status, order code, the short order code (when the payload states it), customer fields (with the address directions and call code, compared as stored: trimmed, blank as null, cut to their columns), note, money, payment fields, `CreatedAtPlatform`, `PlatformModifiedAt` and `FulfillmentMode` (when the payload sends them; a missing one keeps the stored value), and item/option multisets (not `Subtotal` / `ExternalItemId`, which are not persisted).
 
 ### Platform connections
 

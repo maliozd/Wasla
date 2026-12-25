@@ -9,6 +9,11 @@ public sealed class OrderDetailResult
     public required string ExternalOrderId { get; init; }
     public required string ExternalOrderCode { get; init; }
 
+    /// <summary>
+    /// The platform's short order code (WAS-353); null when there is none apart from <see cref="ExternalOrderCode"/>.
+    /// </summary>
+    public string? ShortOrderCode { get; init; }
+
     public required string CustomerName { get; init; }
     public required string CustomerPhone { get; init; }
     public required string CustomerAddress { get; init; }

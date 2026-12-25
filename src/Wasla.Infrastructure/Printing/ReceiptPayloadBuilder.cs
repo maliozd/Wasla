@@ -1,6 +1,7 @@
 ﻿using System.Text.Json;
 using System.Text.Json.Serialization;
 using Wasla.Application.Abstractions.Printing;
+using Wasla.Application.Orders;
 using Wasla.Application.Printing;
 using Wasla.Domain.Entities.TenantDb;
 
@@ -32,6 +33,7 @@ internal static class ReceiptPayloadBuilder
             PlatformDisplayName = ReceiptPlatformNames.Get(order.Platform),
             ExternalOrderId = NullIfEmpty(order.ExternalOrderId),
             ExternalOrderCode = NullIfEmpty(order.ExternalOrderCode),
+            ShortOrderCode = ShortOrderCodes.ApartFrom(order.ExternalOrderCode, order.ShortOrderCode),
             ReceivedAtUtc = order.ReceivedAt,
             CustomerName = NullIfEmpty(order.CustomerName),
             CustomerPhone = NullIfEmpty(order.CustomerPhone),
@@ -106,6 +108,14 @@ internal static class ReceiptPayloadBuilder
 
         public string? ExternalOrderId { get; init; }
         public string? ExternalOrderCode { get; init; }
+
+        /// <summary>
+        /// WAS-353: the platform's short order code, left out when there is none apart from <see cref="ExternalOrderCode"/>,
+        /// which stays the order number. A Print Bridge that does not know this property skips it (unknown JSON properties
+        /// are skipped) and prints the number as before.
+        /// </summary>
+        public string? ShortOrderCode { get; init; }
+
         public DateTime ReceivedAtUtc { get; init; }
         public string? CustomerName { get; init; }
         public string? CustomerPhone { get; init; }

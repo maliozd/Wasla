@@ -229,8 +229,31 @@ internal static class MockOrders
             Items: items,
             CustomerNote: customerNote)
         {
-            FulfillmentMode = fulfillmentMode
+            FulfillmentMode = fulfillmentMode,
+            ShortOrderCode = platform == ProviderPlatform.TrendyolYemek ? ShortOrderCodeFor(externalOrderId) : null
         };
+    }
+
+    /// <summary>
+    /// The mock Trendyol GO short order code of an order id (WAS-353): the same for every fetch of the same id, 3 or 5
+    /// letters and digits like the platform's codes before and after the Uber Eats transition. Derived from the id like
+    /// <see cref="FulfillmentModeFor"/>, so seeded tests draw the same values as before.
+    /// </summary>
+    internal static string ShortOrderCodeFor(string externalOrderId)
+    {
+        const string alphabet = "0123456789ABCDEFGHJKLMNPQRSTUVWXYZ";
+        var hash = 17u;
+        foreach (var ch in externalOrderId)
+            hash = unchecked(hash * 31 + ch);
+
+        var code = new char[hash % 2 == 0 ? 3 : 5];
+        for (var i = 0; i < code.Length; i++)
+        {
+            code[i] = alphabet[(int)(hash % (uint)alphabet.Length)];
+            hash /= (uint)alphabet.Length;
+        }
+
+        return new string(code);
     }
 
     /// <summary>

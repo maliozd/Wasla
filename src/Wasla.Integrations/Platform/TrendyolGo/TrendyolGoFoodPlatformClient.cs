@@ -452,6 +452,7 @@ public sealed class TrendyolGoFoodPlatformClient : IFoodPlatformClient
             CustomerNote: package.CustomerNote,
             ModifiedAtUtc: modifiedAtUtc)
         {
+            ShortOrderCode = ShortOrderCode(package),
             ProviderSupplierId = package.SupplierId,
             ProviderStoreId = package.StoreId,
             ProviderCancellationReasonCode = package.CancellationReasonCode,
@@ -459,6 +460,25 @@ public sealed class TrendyolGoFoodPlatformClient : IFoodPlatformClient
             CustomerCallCode = callCode,
             FulfillmentMode = FulfillmentMode(package)
         };
+    }
+
+    /// <summary>
+    /// The package's short <c>orderCode</c> (WAS-353: 3 characters, 5 after the Uber Eats transition), as sent apart from
+    /// surrounding spaces. A code too long to be one is logged and left out, never cut.
+    /// </summary>
+    private string? ShortOrderCode(TrendyolGoPackage package)
+    {
+        var code = package.OrderCode?.Trim();
+        if (string.IsNullOrEmpty(code))
+            return null;
+        if (code.Length <= ExternalOrderDto.ShortOrderCodeMaxLength)
+            return code;
+
+        _logger.LogWarning(
+            "Trendyol order code ignored: it is longer than a short code. ExternalOrderId={ExternalOrderId}, Length={Length}",
+            package.Id,
+            code.Length);
+        return null;
     }
 
     /// <summary>

@@ -2,6 +2,7 @@
 using Microsoft.Extensions.Logging;
 using Wasla.Application.Abstractions.Printing;
 using Wasla.Application.Abstractions.Realtime;
+using Wasla.Application.Orders;
 using Wasla.Domain.Entities.TenantDb;
 using Wasla.Domain.Enums;
 using Wasla.Infrastructure.Persistence;
@@ -58,6 +59,7 @@ public sealed class PrintJobHistoryService : IPrintJobHistoryService
                     j.LockedBy,
                     OrderExternalOrderId = o != null ? o.ExternalOrderId : null,
                     OrderExternalOrderCode = o != null ? o.ExternalOrderCode : null,
+                    OrderShortOrderCode = o != null ? o.ShortOrderCode : null,
                     OrderPlatform = o != null ? (FoodPlatform?)o.Platform : null,
                     OrderCustomerName = o != null ? o.CustomerName : null,
                     OrderTotalAmount = o != null ? (decimal?)o.TotalAmount : null
@@ -80,7 +82,10 @@ public sealed class PrintJobHistoryService : IPrintJobHistoryService
             NullIfEmpty(r.ErrorMessage),
             NullIfEmpty(r.LockedBy),
             NullIfEmpty(r.OrderCustomerName),
-            r.OrderTotalAmount))
+            r.OrderTotalAmount)
+            {
+                ShortOrderCode = ShortOrderCodes.ApartFrom(r.OrderExternalOrderCode, r.OrderShortOrderCode)
+            })
             .ToList();
     }
 

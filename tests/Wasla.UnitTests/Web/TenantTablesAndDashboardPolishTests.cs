@@ -114,8 +114,8 @@ public sealed class TenantTablesAndDashboardPolishTests
         var service = Read("src", "Wasla.Infrastructure", "Services", "OrderReadService.cs");
 
         Assert.Contains("OrderListSort.OrderedAt or OrderListSort.ReceivedAt or \"platform\" or \"status\" or \"customerName\" or \"totalAmount\" => s,", controller);
-        Assert.Contains("OrderListSort.ReceivedAt => ascending ? q.OrderBy(o => o.ReceivedAt) : q.OrderByDescending(o => o.ReceivedAt),", service);
-        Assert.Contains("_ => ascending ? q.OrderBy(o => o.OrderedAt) : q.OrderByDescending(o => o.OrderedAt)", service);
+        Assert.Contains("OrderListSort.ReceivedAt => SortBy(o => o.ReceivedAt),", service);
+        Assert.Contains("_ => SortBy(o => o.OrderedAt)", service);
         Assert.Contains("q = ordered.ThenByDescending(o => o.OrderedAt).ThenBy(o => o.Id);", service);
         Assert.DoesNotContain("EF.Property", service);
         Assert.DoesNotContain("FromSql", service);

@@ -33,6 +33,8 @@ public sealed class OrderSyncUnchangedShortCircuitTests : IDisposable
     private readonly SqliteTenantFactory _db;
     private readonly Guid _tenantId = Guid.NewGuid();
     private readonly FakeClient _client = new();
+    private readonly CountingAutoApprove _autoApprove = new();
+    private readonly CountingReceipts _receipts = new();
 
     public OrderSyncUnchangedShortCircuitTests()
     {
@@ -738,6 +740,66 @@ public sealed class OrderSyncUnchangedShortCircuitTests : IDisposable
     }
 
     /// <summary>
+    /// WAS-353: an order stored before the short code was recorded gets it from the first poll that states it: one update
+    /// in place (one new version, so one live refresh), with no approval and no receipt, whatever step the order is at.
+    /// The next polls write nothing.
+    /// </summary>
+    [Theory]
+    [InlineData(OrderStatus.New)]
+    [InlineData(OrderStatus.Preparing)]
+    [InlineData(OrderStatus.Delivered)]
+    public async Task AnOrderStoredWithoutAShortCode_IsUpdatedOnce_WithoutApprovalOrReceipt(OrderStatus status)
+    {
+        var sync = await CreateSyncAsync();
+        var order = Sample();
+        await SyncAsync(sync, order);
+        await SetStatusAsync(order.ExternalOrderId, status);
+        var before = await ReadAsync(order.ExternalOrderId);
+        var (noCode, versionBefore) = await ReadShortCodeAsync(order.ExternalOrderId);
+        Assert.Null(noCode);
+        var approvals = _autoApprove.Calls;
+
+        var coded = order with { ShortOrderCode = "047" };
+        Assert.Equal(1, (await SyncAsync(sync, coded)).UpdatedCount);
+
+        var after = await ReadAsync(order.ExternalOrderId);
+        Assert.Equal(("047", versionBefore + 1), await ReadShortCodeAsync(order.ExternalOrderId));
+        Assert.Equal(before.Id, after.Id);
+        Assert.Equal(before.CreatedAt, after.CreatedAt);
+        Assert.Equal(status, after.InternalStatus);
+        Assert.Equal(before.ExternalOrderCode, after.ExternalOrderCode);
+        Assert.Equal(approvals, _autoApprove.Calls);
+        Assert.Equal(0, _receipts.Calls);
+
+        for (var i = 0; i < 3; i++)
+            Assert.Equal(1, (await SyncAsync(sync, coded)).UnchangedCount);
+        Assert.Equal(("047", versionBefore + 1), await ReadShortCodeAsync(order.ExternalOrderId));
+    }
+
+    /// <summary>
+    /// WAS-353: a poll without the code keeps the stored one and is no change; another code is one. Two orders with the
+    /// same code stay two orders, because the code never identifies one.
+    /// </summary>
+    [Fact]
+    public async Task ShortCode_IsStoredOnCreate_KeptWhenMissing_AndNeverAnIdentity()
+    {
+        var sync = await CreateSyncAsync();
+        var first = Sample("ext-a") with { ShortOrderCode = "1E1" };
+        var second = Sample("ext-b") with { ShortOrderCode = "1E1" };
+        Assert.Equal(2, (await SyncAsync(sync, first, second)).InsertedCount);
+        Assert.Equal("1E1", (await ReadShortCodeAsync("ext-a")).Code);
+        Assert.Equal("1E1", (await ReadShortCodeAsync("ext-b")).Code);
+
+        Assert.Equal(1, (await SyncAsync(sync, first with { ShortOrderCode = null })).UnchangedCount);
+        Assert.Equal(1, (await SyncAsync(sync, first with { ShortOrderCode = null, ExternalStatus = "Picking" })).UpdatedCount);
+        Assert.Equal("1E1", (await ReadShortCodeAsync("ext-a")).Code);
+
+        Assert.Equal(1, (await SyncAsync(sync, first with { ShortOrderCode = "4D5AC", ExternalStatus = "Picking" })).UpdatedCount);
+        Assert.Equal("4D5AC", (await ReadShortCodeAsync("ext-a")).Code);
+        Assert.Equal("1E1", (await ReadShortCodeAsync("ext-b")).Code);
+    }
+
+    /// <summary>
     /// WAS-315: a Trendyol GO pickup ("Gel Al") is completed by the restaurant straight from Ready with the existing
     /// <c>manual-delivered</c> call, without OnTheWay (the stage check of 2026-12-19). The courier handover is still
     /// refused, and a second completion finds the order Delivered and calls nothing.
@@ -847,8 +909,8 @@ public sealed class OrderSyncUnchangedShortCircuitTests : IDisposable
             [_client],
             new PassthroughSecrets(),
             new DefaultOrderStatusMapper(NullLogger<DefaultOrderStatusMapper>.Instance),
-            new NoAutoApprove(),
-            new NoReceipts(),
+            _autoApprove,
+            _receipts,
             NullTenantChangeNotifier.Instance,
             NullLogger<OrderSyncService>.Instance);
     }
@@ -891,6 +953,13 @@ public sealed class OrderSyncUnchangedShortCircuitTests : IDisposable
         await using var db = await _db.CreateAsync(_tenantId, CancellationToken);
         var order = await db.Orders.AsNoTracking().SingleAsync(o => o.ExternalOrderId == externalOrderId, CancellationToken);
         return (order.CustomerAddressDirections, order.CustomerCallCode, order.ChangeVersion);
+    }
+
+    private async Task<(string? Code, long ChangeVersion)> ReadShortCodeAsync(string externalOrderId)
+    {
+        await using var db = await _db.CreateAsync(_tenantId, CancellationToken);
+        var order = await db.Orders.AsNoTracking().SingleAsync(o => o.ExternalOrderId == externalOrderId, CancellationToken);
+        return (order.ShortOrderCode, order.ChangeVersion);
     }
 
     private async Task<StoredOrder> ReadAsync(string externalOrderId)
@@ -1075,16 +1144,26 @@ public sealed class OrderSyncUnchangedShortCircuitTests : IDisposable
             Task.CompletedTask;
     }
 
-    private sealed class NoAutoApprove : IOrderAutoApproveService
+    private sealed class CountingAutoApprove : IOrderAutoApproveService
     {
-        public Task ProcessNewlyInsertedOrderAsync(Guid tenantId, Guid orderId, OrderStatus insertedStatus, CancellationToken ct) =>
-            Task.CompletedTask;
+        public int Calls { get; private set; }
+
+        public Task ProcessNewlyInsertedOrderAsync(Guid tenantId, Guid orderId, OrderStatus insertedStatus, CancellationToken ct)
+        {
+            Calls++;
+            return Task.CompletedTask;
+        }
     }
 
-    private sealed class NoReceipts : IOrderReceiptCreationService
+    private sealed class CountingReceipts : IOrderReceiptCreationService
     {
-        public Task TryCreateOnOrderAcceptedAsync(Guid tenantId, Guid orderId, CancellationToken ct) =>
-            Task.CompletedTask;
+        public int Calls { get; private set; }
+
+        public Task TryCreateOnOrderAcceptedAsync(Guid tenantId, Guid orderId, CancellationToken ct)
+        {
+            Calls++;
+            return Task.CompletedTask;
+        }
     }
 
     private sealed class WriteCommandCollector : DbCommandInterceptor
