@@ -190,7 +190,7 @@ public sealed class OrdersManualPrintContractTests
         var autoService = Read("src", "Wasla.Infrastructure", "Services", "OrderReceiptCreationService.cs");
 
         // Approval still runs the automatic path, and the manual path never calls it.
-        Assert.Contains("_receiptCreation.TryCreateOnOrderAcceptedAsync(tenant.Id, id, ct)", automatic, StringComparison.Ordinal);
+        Assert.Contains("_receiptCreation.TryCreateOnOrderAcceptedAsync(tenant.Id, id, CancellationToken.None)", automatic, StringComparison.Ordinal);
         Assert.DoesNotContain("IOrderReceiptCreationService", manual, StringComparison.Ordinal);
         Assert.DoesNotContain("TryCreateOnOrderAcceptedAsync", manual, StringComparison.Ordinal);
         Assert.Contains("AutoPrintReceiptOnAutoApprove", autoService, StringComparison.Ordinal);
