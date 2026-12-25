@@ -16,6 +16,7 @@ using Wasla.Infrastructure.Platform.Mapping;
 using Wasla.Infrastructure.Realtime;
 using Wasla.Infrastructure.Sync;
 using Wasla.UnitTests.Platform;
+using Wasla.UnitTests.Setup;
 
 namespace Wasla.UnitTests.Orders;
 
@@ -36,6 +37,11 @@ public sealed class OrderIngestionTests : IDisposable
     private readonly RecordingNotifier _notifier = new();
     private readonly RecordingReceipts _receipts = new();
     private readonly RecordingAutoApprove _autoApprove = new();
+
+    private static readonly DateTime Placed = new(2026, 10, 26, 9, 0, 0, DateTimeKind.Utc);
+
+    /// <summary>Five minutes after the packages were placed, so they are new orders (WAS-345).</summary>
+    private readonly OperationalModeTestClock _clock = new() { Now = Placed.AddMinutes(5) };
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
@@ -405,7 +411,8 @@ public sealed class OrderIngestionTests : IDisposable
             _autoApprove,
             _receipts,
             _notifier,
-            NullLogger<OrderSyncService>.Instance);
+            NullLogger<OrderSyncService>.Instance,
+            time: _clock);
 
     private OrderIngestion Ingestion() =>
         new(
@@ -413,14 +420,15 @@ public sealed class OrderIngestionTests : IDisposable
             _autoApprove,
             _receipts,
             _notifier,
-            NullLogger<OrderIngestionTests>.Instance);
+            NullLogger<OrderIngestionTests>.Instance,
+            _clock);
 
     private static ExternalOrderDto Package(string externalOrderId, string providerStatus) =>
         new(
             ProviderPlatform.TrendyolYemek,
             externalOrderId,
             "TY-" + externalOrderId,
-            new DateTime(2026, 10, 26, 9, 0, 0, DateTimeKind.Utc),
+            Placed,
             "Ingestion Customer",
             "5000000000",
             "Synthetic Street 1",
