@@ -55,6 +55,8 @@ public sealed class OrderCustomerTerminologyTests
         "Wasla.Application.Demos.GuidedDemoSessionState.ctor(CustomerNameKey)",
         "Wasla.Application.Orders.OrderRequestedTimeKind.CustomerPickup",
         "Wasla.Application.Printing.ReceiptLabelLocalizer.Customer",
+        // The receipt's label for the time the order's customer collects a pre-order.
+        "Wasla.Application.Printing.ReceiptLabelLocalizer.RequestedCustomerPickup",
         "Wasla.Contracts.Orders.OrderDetailDto.CustomerName",
         "Wasla.Contracts.Orders.OrderDetailDto.ctor(CustomerName)",
         "Wasla.Contracts.Orders.OrderListItemDto.CustomerName",

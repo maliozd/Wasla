@@ -1654,7 +1654,7 @@
     <value>Подробности о продукте</value>
   </data>
   <data name="Settings.ReceiptContent.ProductDetailsDescription" xml:space="preserve">
-    <value>Управляйте примечаниями и опциями продукта.</value>
+    <value>Управляйте примечанием к заказу, примечаниями и опциями продукта.</value>
   </data>
   <data name="Settings.ReceiptContent.AmountDetails" xml:space="preserve">
     <value>Детали суммы</value>
@@ -1687,19 +1687,19 @@
     <value>Показывает имя клиента в чеке.</value>
   </data>
   <data name="Settings.ReceiptContent.ShowCustomerPhoneHint" xml:space="preserve">
-    <value>Показывает телефон клиента на чеке.</value>
+    <value>Показывает на чеке телефон клиента и код для звонка, если он есть.</value>
   </data>
   <data name="Settings.ReceiptContent.ShowDeliveryAddressHint" xml:space="preserve">
-    <value>На квитанции указан адрес доставки.</value>
+    <value>Показывает на чеке адрес доставки, а также код домофона и указания к адресу, если они есть.</value>
   </data>
   <data name="Settings.ReceiptContent.ShowProductNotesHint" xml:space="preserve">
-    <value>Показывает заметки клиентов о продуктах.</value>
+    <value>Показывает примечание клиента к заказу и примечания к продуктам.</value>
   </data>
   <data name="Settings.ReceiptContent.ShowProductOptionsHint" xml:space="preserve">
     <value>Показывает соусы, добавки и модификаторы.</value>
   </data>
   <data name="Settings.ReceiptContent.ShowSubtotalHint" xml:space="preserve">
-    <value>Показывает строку промежуточного итога в чеке.</value>
+    <value>Показывает в чеке строку промежуточного итога и строку НДС, если она есть.</value>
   </data>
   <data name="Settings.ReceiptContent.ShowDeliveryFeeHint" xml:space="preserve">
     <value>Показывает строку платы за доставку в квитанции.</value>
@@ -1747,7 +1747,7 @@
     <value>Адрес доставки</value>
   </data>
   <data name="Settings.ReceiptContent.ShowProductNotes" xml:space="preserve">
-    <value>Примечания к продукту</value>
+    <value>Примечания к заказу и продукту</value>
   </data>
   <data name="Settings.ReceiptContent.ShowProductOptions" xml:space="preserve">
     <value>Опции продукта/дополнения</value>
@@ -1823,6 +1823,15 @@
   </data>
   <data name="Settings.ReceiptPreview.SampleAddress" xml:space="preserve">
     <value>Мэйн-стрит, 12</value>
+  </data>
+  <data name="Settings.ReceiptPreview.SampleAddressDirections" xml:space="preserve">
+    <value>Звонок не работает, позвоните</value>
+  </data>
+  <data name="Settings.ReceiptPreview.SampleOrderNote" xml:space="preserve">
+    <value>Без приборов, пожалуйста</value>
+  </data>
+  <data name="Settings.ReceiptPreview.PreOrderHint" xml:space="preserve">
+    <value>У предзаказа этот блок всегда печатается вверху чека, и настройками его не скрыть. Если заказ на другой день, печатается и дата.</value>
   </data>
   <data name="Settings.ReceiptPreview.SampleItem" xml:space="preserve">
     <value>Курица с рисом</value>
