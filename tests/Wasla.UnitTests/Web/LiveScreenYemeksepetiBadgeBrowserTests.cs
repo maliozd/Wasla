@@ -90,9 +90,10 @@ public sealed class LiveScreenYemeksepetiBadgeBrowserTests
         Assert.Equal("issue", issue.GetProperty("state").GetString());
         await SaveScreenshotAsync(browser, "3-adres-calismiyor", ct);
 
-        // It answers again, and the last order was hours ago: live, not an issue.
-        check.Record(answered: true, DateTime.UtcNow);
+        // It answers again, and the last order was hours ago: live, not an issue. The orders move while the badge shows the
+        // issue, which names no time: the page also polls by itself, and would write the earlier time in between.
         await MoveOrdersBackAsync(host, TimeSpan.FromHours(3), ct);
+        check.Record(answered: true, DateTime.UtcNow);
         await RefreshAsync(browser, ct);
         var quietText = Expected("tr-TR", "Orders.LiveDisplay.LiveStatusWithLastOrder", TurkishTime(await LastOrderAsync(host, ct)));
         var quiet = await WaitForTextAsync(browser, host, quietText, ct);

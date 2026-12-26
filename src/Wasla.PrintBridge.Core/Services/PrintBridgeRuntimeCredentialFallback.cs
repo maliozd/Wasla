@@ -8,10 +8,12 @@ public static class PrintBridgeRuntimeCredentialFallback
     {
         var changed = !string.IsNullOrWhiteSpace(connection.AgentToken)
             || !string.IsNullOrWhiteSpace(bridge.DisplayName)
+            || !string.IsNullOrWhiteSpace(bridge.TenantName)
             || bridge.ServerDeviceNameResolved;
 
         connection.AgentToken = string.Empty;
         bridge.DisplayName = string.Empty;
+        bridge.TenantName = string.Empty;
         bridge.ServerDeviceNameResolved = false;
 
         return changed;

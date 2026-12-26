@@ -769,7 +769,7 @@
   <data name="PrintBridge.FirstInstall.Connect.Manual.Body" xml:space="preserve"><value>Wasla Web Panel Linki ile bir cihaz tokenını Print Bridge'in Ayarlar ekranına kendiniz girersiniz. Uygulama otomatik açılmazsa bunu kullanın.</value></data>
   <data name="PrintBridge.FirstInstall.Connect.Title" xml:space="preserve"><value>Bağlantı yöntemini seçin</value></data>
   <data name="PrintBridge.FirstInstall.Printer.Title" xml:space="preserve"><value>Yazıcınızı seçin ve test edin</value></data>
-  <data name="PrintBridge.FirstInstall.Printer.Body" xml:space="preserve"><value>Print Bridge'de Yazıcı sekmesini açın, fiş yazıcınızı seçin, "Yazıcıyı kaydet" ve ardından "Yazıcıyı test et" düğmesine tıklayın.</value></data>
+  <data name="PrintBridge.FirstInstall.Printer.Body" xml:space="preserve"><value>Print Bridge'de Ayarlar'ı açın ve "Fiş yazıcısı" listesinden yazıcınızı seçin; seçtiğiniz anda kaydedilir. Ardından "Test fişi bas" düğmesine tıklayın.</value></data>
   <data name="PrintBridge.FirstInstall.Continue.Body" xml:space="preserve"><value>Wasla bağlantıyı doğruladığında bu sayfanın üstündeki rehberli kurulum paneli "{0}" seçeneğini gösterir. Sırada cihaz rehberi, ardından sipariş eğitimi var.</value></data>
   <data name="PrintBridge.Manual.Title" xml:space="preserve"><value>Wasla Web Panel Linki ve cihaz tokenı</value></data>
   <data name="PrintBridge.Manual.Intro" xml:space="preserve"><value>Print Bridge bu sayfadan açılmıyorsa bunu kullanın. Print Bridge'in Ayarlar ekranı tam olarak bu iki bilgiyi ister.</value></data>
@@ -1245,7 +1245,7 @@
   <data name="GuidedSetup.PrintBridge.Body" xml:space="preserve"><value>Wasla Print Bridge, yazıcıya bağlı bilgisayarınıza kurulan Windows uygulamasıdır. Wasla'da oluşan sipariş fişlerini seçtiğiniz yazıcıdan yazdırır.</value></data>
   <data name="GuidedSetup.PrintBridge.Install" xml:space="preserve"><value>Aşağıdan Print Bridge kurulumunu indirin, çalıştırın ve Print Bridge'i açın; ardından "{0}" ile otomatik ya da manuel bağlanın.</value></data>
   <data name="GuidedSetup.PrintBridge.Secure" xml:space="preserve"><value>Print Bridge'i bu sayfadan açtığınızda bu hesaba otomatik ve güvenli şekilde bağlanır. Açılmazsa manuel bağlanın: burada bir cihaz tokenı oluşturup Wasla Web Panel Linki ile birlikte Print Bridge Ayarlar'ına yapıştırın.</value></data>
-  <data name="GuidedSetup.PrintBridge.Printer" xml:space="preserve"><value>Ardından Print Bridge ayarlarından yazıcınızı seçin ve "Yazıcıyı test et" ile deneme fişi yazdırın.</value></data>
+  <data name="GuidedSetup.PrintBridge.Printer" xml:space="preserve"><value>Ardından Print Bridge ayarlarından yazıcınızı seçin ve "Test fişi bas" ile deneme fişi yazdırın.</value></data>
   <data name="GuidedSetup.PrintBridge.Later" xml:space="preserve"><value>Yazıcınız veya bilgisayarınız hazır değilse bu adımı daha sonra tamamlayabilirsiniz.</value></data>
   <data name="GuidedSetup.PrintBridge.Ready" xml:space="preserve"><value>Bağlı bir Print Bridge cihazınız var.</value></data>
   <data name="GuidedSetup.PrintBridge.NotReady" xml:space="preserve"><value>Henüz bağlı bir Print Bridge cihazı yok.</value></data>
@@ -1291,7 +1291,7 @@
   <data name="Help.PrintBridge.Step2" xml:space="preserve"><value>Kurulum dosyasını çalıştırın. Windows yönetici izni ister; kurulum Print Bridge'i ve yazdırma hizmetini, eksikse Microsoft Edge WebView2 Runtime'ı da yükler.</value></data>
   <data name="Help.PrintBridge.Step3" xml:space="preserve"><value>Kurulum bitince Wasla Print Bridge'i açın (kurulumun son ekranındaki "Launch" düğmesi ya da Başlat menüsü). Windows'ta her oturum açıldığında kendiliğinden başlar.</value></data>
   <data name="Help.PrintBridge.Step4" xml:space="preserve"><value>Kurulum sayfasında bağlantı yöntemini seçin: "{0}" uygulamayı açıp otomatik bağlar (önerilir); ya da manuel bağlanıp bir cihaz tokenını Wasla Web Panel Linki ile birlikte Print Bridge Ayarlar'ına yapıştırın. Cihaz tokenını kimseyle paylaşmayın.</value></data>
-  <data name="Help.PrintBridge.Step5" xml:space="preserve"><value>Print Bridge'de Yazıcı sekmesini açın, fiş yazıcınızı seçin, "Yazıcıyı kaydet" ve ardından "Yazıcıyı test et" düğmesine tıklayın.</value></data>
+  <data name="Help.PrintBridge.Step5" xml:space="preserve"><value>Print Bridge'de Ayarlar'ı açın ve "Fiş yazıcısı" listesinden yazıcınızı seçin; seçtiğiniz anda kaydedilir. Ardından "Test fişi bas" düğmesine tıklayın.</value></data>
   <data name="Help.PrintBridge.Step6" xml:space="preserve"><value>Wasla bağlantıyı doğruladıktan sonra cihazınızı tanıyın: cihaz sayfası bağlantıyı gösterir; tokenı yenilemek veya cihazı kaldırmak da oradan yapılır. Ayrıntılar için "{0}" bölümüne bakın.</value></data>
   <data name="Help.PrintBridgeDevices.Title" xml:space="preserve"><value>Print Bridge cihazlarını yönetme</value></data>
   <data name="Help.PrintBridgeDevices.Intro" xml:space="preserve"><value>Her Print Bridge kurulumu, Print Bridge Cihazları listesinde bir cihaz olarak görünür. Cihazı yeniden adlandırmak, bağlantısını kontrol etmek, tokenını yenilemek veya cihazı kaldırmak için cihazın detaylarını açın.</value></data>
@@ -1305,7 +1305,7 @@
   <data name="Help.PrintBridgeDevices.Regenerate.Title" xml:space="preserve"><value>Token yenile</value></data>
   <data name="Help.PrintBridgeDevices.Regenerate.New" xml:space="preserve"><value>Bu cihaz için yeni bir cihaz tokenı oluşturur.</value></data>
   <data name="Help.PrintBridgeDevices.Regenerate.OldStops" xml:space="preserve"><value>Eski token hemen geçersiz olur; bu kurulum yeni tokenı alana kadar yazdıramaz.</value></data>
-  <data name="Help.PrintBridgeDevices.Regenerate.EnterAgain" xml:space="preserve"><value>Print Bridge uygulamasında Ayarlar'ı açın, Wasla bağlantısı bölümünde yeni tokenı girin ve "Bağlan ve kaydet" düğmesine tıklayın.</value></data>
+  <data name="Help.PrintBridgeDevices.Regenerate.EnterAgain" xml:space="preserve"><value>Print Bridge uygulamasında Ayarlar'ı açın, Bağlantı bölümünde yeni tokenı girin ve "Bağlan ve kaydet" düğmesine tıklayın.</value></data>
   <data name="Help.PrintBridgeDevices.Regenerate.ShownOnce" xml:space="preserve"><value>Yeni token yalnızca bir kez gösterilir.</value></data>
   <data name="Help.PrintBridgeDevices.Remove.Title" xml:space="preserve"><value>Cihazı kaldır</value></data>
   <data name="Help.PrintBridgeDevices.Remove.Access" xml:space="preserve"><value>Bu cihazın Wasla erişimini sonlandırır; tokenı artık çalışmaz.</value></data>
@@ -1315,7 +1315,7 @@
   <data name="Help.Printer.Body" xml:space="preserve"><value>Print Bridge uygulamasında Ayarlar bölümünü açın, "Yazıcı adı" listesinden fiş yazıcınızı seçin ve ayarları kaydedin.</value></data>
   <data name="Help.Printer.Template" xml:space="preserve"><value>Fişin içeriği ve görünümü Wasla'daki "{0}" sayfasından ayarlanır.</value></data>
   <data name="Help.TestPrint.Title" xml:space="preserve"><value>Test fişi yazdırma</value></data>
-  <data name="Help.TestPrint.Body" xml:space="preserve"><value>Yazıcıyı seçtikten sonra Print Bridge uygulamasında "Yazıcıyı test et" düğmesine basın. Yazıcıdan deneme fişi çıkmalıdır.</value></data>
+  <data name="Help.TestPrint.Body" xml:space="preserve"><value>Yazıcıyı seçtikten sonra Print Bridge uygulamasında "Test fişi bas" düğmesine basın. Yazıcıdan deneme fişi çıkmalıdır.</value></data>
   <data name="Help.TestPrint.Check" xml:space="preserve"><value>Çıktı gelmezse yazıcının açık ve kağıdının takılı olduğunu, Windows'ta doğru yazıcının seçildiğini kontrol edin. Print Bridge cihazları sayfasında cihazın bağlantı durumunu ve son yazdırma işlerini görebilirsiniz.</value></data>
   <data name="Help.LiveScreen.Title" xml:space="preserve"><value>Canlı Ekran'a genel bakış</value></data>
   <data name="Help.LiveScreen.Body" xml:space="preserve"><value>Canlı Ekran, gelen siparişleri mutfakta ve kasada anlık takip etmeniz içindir. Siparişleri {0}, {1} veya {2} görünümünde izleyebilir; yeni siparişlerde sesli ve tarayıcı bildirimi alabilirsiniz.</value></data>
@@ -4083,4 +4083,7 @@
   <data name="Settings.OrderNumbering.Pending" xml:space="preserve"><value>Yeni seçiminiz {0} itibarıyla geçerli olacak. O zamana kadar numaralar eskisi gibi devam eder.</value></data>
   <data name="Orders.LiveScreen.Step.Placed" xml:space="preserve"><value>Sipariş geldi</value></data>
   <data name="Orders.LiveScreen.NextStep" xml:space="preserve"><value>Sonra: {0}</value></data>
+  <data name="Settings.ReceiptPreview.SampleAddressDirections" xml:space="preserve"><value>Zil bozuk, gelince arayın</value></data>
+  <data name="Settings.ReceiptPreview.SampleOrderNote" xml:space="preserve"><value>Çatal bıçak koymayın</value></data>
+  <data name="Settings.ReceiptPreview.PreOrderHint" xml:space="preserve"><value>Ön siparişte fişin üst kısmına bu bölüm her zaman yazılır; ayarlardan kapatılamaz. Sipariş başka bir gün içinse tarih de yazılır.</value></data>
 </root>

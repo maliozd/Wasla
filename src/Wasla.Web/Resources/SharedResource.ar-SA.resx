@@ -1654,7 +1654,7 @@
     <value>تفاصيل المنتج</value>
   </data>
   <data name="Settings.ReceiptContent.ProductDetailsDescription" xml:space="preserve">
-    <value>إدارة ملاحظات وخيارات المنتج.</value>
+    <value>إدارة ملاحظة الطلب وملاحظات وخيارات المنتج.</value>
   </data>
   <data name="Settings.ReceiptContent.AmountDetails" xml:space="preserve">
     <value>تفاصيل المبالغ</value>
@@ -1687,19 +1687,19 @@
     <value>يعرض اسم العميل على الإيصال.</value>
   </data>
   <data name="Settings.ReceiptContent.ShowCustomerPhoneHint" xml:space="preserve">
-    <value>يعرض هاتف العميل على الإيصال.</value>
+    <value>يعرض هاتف العميل ورمز الاتصال، إن وُجد، على الإيصال.</value>
   </data>
   <data name="Settings.ReceiptContent.ShowDeliveryAddressHint" xml:space="preserve">
-    <value>يعرض عنوان التسليم على الإيصال.</value>
+    <value>يعرض عنوان التسليم ورمز الباب والإرشادات، إن وُجدت، على الإيصال.</value>
   </data>
   <data name="Settings.ReceiptContent.ShowProductNotesHint" xml:space="preserve">
-    <value>يعرض ملاحظات العميل على المنتجات.</value>
+    <value>يعرض ملاحظة العميل على الطلب وملاحظاته على المنتجات.</value>
   </data>
   <data name="Settings.ReceiptContent.ShowProductOptionsHint" xml:space="preserve">
     <value>يعرض الصلصات والإضافات والخيارات.</value>
   </data>
   <data name="Settings.ReceiptContent.ShowSubtotalHint" xml:space="preserve">
-    <value>يعرض سطر المجموع الفرعي على الإيصال.</value>
+    <value>يعرض سطر المجموع الفرعي وسطر ضريبة القيمة المضافة، إن وُجد، على الإيصال.</value>
   </data>
   <data name="Settings.ReceiptContent.ShowDeliveryFeeHint" xml:space="preserve">
     <value>يعرض سطر رسوم التسليم على الإيصال.</value>
@@ -1747,7 +1747,7 @@
     <value>عنوان التسليم</value>
   </data>
   <data name="Settings.ReceiptContent.ShowProductNotes" xml:space="preserve">
-    <value>ملاحظات المنتج</value>
+    <value>ملاحظات الطلب والمنتج</value>
   </data>
   <data name="Settings.ReceiptContent.ShowProductOptions" xml:space="preserve">
     <value>خيارات / إضافات المنتج</value>
@@ -1823,6 +1823,15 @@
   </data>
   <data name="Settings.ReceiptPreview.SampleAddress" xml:space="preserve">
     <value>شارع أتاتورك رقم 12</value>
+  </data>
+  <data name="Settings.ReceiptPreview.SampleAddressDirections" xml:space="preserve">
+    <value>الجرس معطل، يرجى الاتصال</value>
+  </data>
+  <data name="Settings.ReceiptPreview.SampleOrderNote" xml:space="preserve">
+    <value>بدون أدوات مائدة</value>
+  </data>
+  <data name="Settings.ReceiptPreview.PreOrderHint" xml:space="preserve">
+    <value>في الطلب المسبق يُطبع هذا القسم دائماً في أعلى الإيصال، ولا يمكن إخفاؤه من الإعدادات. وإذا كان الطلب ليوم آخر يُطبع التاريخ أيضاً.</value>
   </data>
   <data name="Settings.ReceiptPreview.SampleItem" xml:space="preserve">
     <value>أرز بالدجاج</value>
@@ -3031,7 +3040,7 @@
   <data name="PrintBridge.FirstInstall.Connect.Manual.Body" xml:space="preserve"><value>تُدخل بنفسك رابط لوحة Wasla Web ورمز جهاز في الإعدادات في Print Bridge. استخدم هذا إذا لم يُفتح التطبيق تلقائيًا.</value></data>
   <data name="PrintBridge.FirstInstall.Connect.Title" xml:space="preserve"><value>اختر طريقة الاتصال</value></data>
   <data name="PrintBridge.FirstInstall.Printer.Title" xml:space="preserve"><value>اختر طابعتك واختبرها</value></data>
-  <data name="PrintBridge.FirstInstall.Printer.Body" xml:space="preserve"><value>في Print Bridge افتح تبويب الطابعة، واختر طابعة الإيصالات، ثم انقر على "حفظ الطابعة" وبعدها "طباعة إيصال تجريبي".</value></data>
+  <data name="PrintBridge.FirstInstall.Printer.Body" xml:space="preserve"><value>في Print Bridge افتح الإعدادات واختر طابعتك من قائمة "طابعة الإيصالات"، وتُحفظ فور اختيارها. ثم انقر على "طباعة إيصال تجريبي".</value></data>
   <data name="PrintBridge.FirstInstall.Continue.Body" xml:space="preserve"><value>عندما يتحقق Wasla من الاتصال، تعرض لوحة الإعداد الموجّه أعلى هذه الصفحة "{0}". يلي ذلك دليل الجهاز ثم التدريب على الطلبات.</value></data>
   <data name="PrintBridge.Manual.Title" xml:space="preserve"><value>رابط لوحة Wasla Web ورمز الجهاز</value></data>
   <data name="PrintBridge.Manual.Intro" xml:space="preserve"><value>استخدم هذا إذا لم يُفتح Print Bridge من هذه الصفحة. تطلب شاشة الإعدادات في Print Bridge هاتين القيمتين تحديدًا.</value></data>
@@ -3509,7 +3518,7 @@
   <data name="Help.PrintBridge.Step2" xml:space="preserve"><value>شغّل ملف الإعداد. يطلب Windows إذن المسؤول، ويثبّت برنامج الإعداد Print Bridge وخدمة الطباعة الخاصة به، وMicrosoft Edge WebView2 Runtime إذا لم يكن موجودًا.</value></data>
   <data name="Help.PrintBridge.Step3" xml:space="preserve"><value>عند انتهاء الإعداد، افتح Wasla Print Bridge (زر «Launch» في الشاشة الأخيرة للإعداد أو قائمة ابدأ). يبدأ تلقائيًا كلما سجّل أحد الدخول إلى Windows.</value></data>
   <data name="Help.PrintBridge.Step4" xml:space="preserve"><value>في صفحة الإعداد اختر طريقة الاتصال: "{0}" يفتح التطبيق ويربطه تلقائيًا (موصى به)، أو اتصل يدويًا بلصق رمز جهاز ورابط لوحة Wasla Web في الإعدادات في Print Bridge. لا تشارك رمز الجهاز مع أحد.</value></data>
-  <data name="Help.PrintBridge.Step5" xml:space="preserve"><value>في Print Bridge افتح تبويب الطابعة، واختر طابعة الإيصالات، ثم انقر على "حفظ الطابعة" وبعدها "طباعة إيصال تجريبي".</value></data>
+  <data name="Help.PrintBridge.Step5" xml:space="preserve"><value>في Print Bridge افتح الإعدادات واختر طابعتك من قائمة "طابعة الإيصالات"، وتُحفظ فور اختيارها. ثم انقر على "طباعة إيصال تجريبي".</value></data>
   <data name="Help.PrintBridge.Step6" xml:space="preserve"><value>بعد أن يتحقق Wasla من الاتصال، تعرّف على جهازك: تعرض صفحته الاتصال، ومنها تُعيد توليد رمزه أو تزيله. راجع "{0}" أدناه.</value></data>
   <data name="Help.PrintBridgeDevices.Title" xml:space="preserve"><value>إدارة أجهزة Print Bridge</value></data>
   <data name="Help.PrintBridgeDevices.Intro" xml:space="preserve"><value>يظهر كل تثبيت لـ Print Bridge كجهاز في قائمة أجهزة Print Bridge. افتح تفاصيل الجهاز لإعادة تسميته أو التحقق من اتصاله أو إعادة توليد رمزه أو إزالته.</value></data>
@@ -3523,7 +3532,7 @@
   <data name="Help.PrintBridgeDevices.Regenerate.Title" xml:space="preserve"><value>إعادة توليد الرمز</value></data>
   <data name="Help.PrintBridgeDevices.Regenerate.New" xml:space="preserve"><value>يُنشئ رمز جهاز جديدًا لهذا الجهاز.</value></data>
   <data name="Help.PrintBridgeDevices.Regenerate.OldStops" xml:space="preserve"><value>يتوقف الرمز القديم عن العمل فورًا، فلا يستطيع هذا التثبيت الطباعة حتى يحصل على الرمز الجديد.</value></data>
-  <data name="Help.PrintBridgeDevices.Regenerate.EnterAgain" xml:space="preserve"><value>في تطبيق Print Bridge افتح الإعدادات، وأدخل الرمز الجديد ضمن اتصال Wasla، ثم انقر على "الاتصال والحفظ".</value></data>
+  <data name="Help.PrintBridgeDevices.Regenerate.EnterAgain" xml:space="preserve"><value>في تطبيق Print Bridge افتح الإعدادات، وأدخل الرمز الجديد ضمن الاتصال، ثم انقر على "الاتصال والحفظ".</value></data>
   <data name="Help.PrintBridgeDevices.Regenerate.ShownOnce" xml:space="preserve"><value>يُعرض الرمز الجديد مرة واحدة فقط.</value></data>
   <data name="Help.PrintBridgeDevices.Remove.Title" xml:space="preserve"><value>إزالة الجهاز</value></data>
   <data name="Help.PrintBridgeDevices.Remove.Access" xml:space="preserve"><value>يُنهي وصول هذا الجهاز إلى Wasla ويتوقف رمزه عن العمل.</value></data>

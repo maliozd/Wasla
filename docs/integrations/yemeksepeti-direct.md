@@ -84,9 +84,9 @@ The Remote ID is unique across every setup, retired ones included, so it is neve
 | Order code | `code`, or `shortCode` when `code` is missing |
 | Short code | `shortCode`, as `ShortOrderCode` (at most 32 characters; a longer one is left out, never cut) |
 | Ordered at | `createdAt` |
-| Customer | `customer.firstName` + `lastName`; `customer.mobilePhone`; `comments.customerComment` as the note |
+| Customer | `customer.firstName` + `lastName`; `customer.mobilePhone`; `comments.customerComment` as the note (printed on the receipt above the products) |
 | Address | `delivery.address` for vendor-delivery orders only (values only, as written). Own-delivery and pickup orders have none |
-| Address directions | `delivery.address.deliveryInstructions`, as `CustomerAddressDirections` (at most 500 characters), apart from the address text (WAS-330; before it, the instructions were appended to the address) |
+| Address directions | `delivery.address.deliveryInstructions`, as `CustomerAddressDirections` (at most 500 characters), apart from the address text (WAS-330; before it, the instructions were appended to the address). The receipt prints them under the address; for an older Print Bridge the receipt payload keeps them in the address text ([print-bridge.md](print-bridge.md#dates-theme-and-accessibility)) |
 | Pickup code and time (WAS-320) | `pickup.pickupCode` when not empty (the plugin API calls it optional, empty by default; at most 64 characters) and `pickup.pickupTime`. Shown on the order detail |
 | Pre-order | `preOrder`, only when it is a JSON `true` or `false` |
 | Planned times | `delivery.expectedDeliveryTime` and `delivery.riderPickupTime`, as `ExpectedDeliveryAt` and `CourierPickupAt`. A year outside 2000 to 2099 is a placeholder and reads as absent |

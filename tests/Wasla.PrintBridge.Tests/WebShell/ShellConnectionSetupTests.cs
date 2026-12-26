@@ -59,7 +59,7 @@ public sealed class ShellConnectionSetupTests : IDisposable
         var root = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(PrintBridgePaths.ProgramDataConfigPath))!.AsObject();
         Assert.Equal(["Wasla", "PrintBridge", "Ui"], root.Select(p => p.Key));
         Assert.Equal((NewUrl, NewToken), ((string?)root["Wasla"]!["ServerUrl"], (string?)root["Wasla"]!["AgentToken"]));
-        Assert.Equal("Kasa 2", saved.PrintBridge.DisplayName);
+        Assert.Equal(("Kasa 2", "QA"), (saved.PrintBridge.DisplayName, saved.PrintBridge.TenantName));
         Assert.True(saved.PrintBridge.ServerDeviceNameResolved);
         Assert.Equal(MissingPrinter, saved.PrintBridge.PrinterName);
         Assert.Equal(harness.InstallationId, saved.PrintBridge.InstallationId);
@@ -462,6 +462,8 @@ public sealed class ShellConnectionSetupTests : IDisposable
         document.PrintBridge.DryRun = dryRun;
         document.PrintBridge.DisplayName = displayName;
         document.PrintBridge.ServerDeviceNameResolved = displayName.Length > 0;
+        // An app that was connected before already knows the restaurant, so its next contact changes nothing in the file.
+        document.PrintBridge.TenantName = token.Length > 0 ? "QA" : string.Empty;
         if (fastPolling)
         {
             document.PrintBridge.IdlePollIntervalSeconds = 1;

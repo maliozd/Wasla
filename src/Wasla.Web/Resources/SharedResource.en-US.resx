@@ -1654,7 +1654,7 @@
     <value>Product details</value>
   </data>
   <data name="Settings.ReceiptContent.ProductDetailsDescription" xml:space="preserve">
-    <value>Manage product notes and options.</value>
+    <value>Manage the order note, product notes and options.</value>
   </data>
   <data name="Settings.ReceiptContent.AmountDetails" xml:space="preserve">
     <value>Amount details</value>
@@ -1687,19 +1687,19 @@
     <value>Shows the customer name on the receipt.</value>
   </data>
   <data name="Settings.ReceiptContent.ShowCustomerPhoneHint" xml:space="preserve">
-    <value>Shows the customer phone on the receipt.</value>
+    <value>Shows the customer phone and, if there is one, the call code on the receipt.</value>
   </data>
   <data name="Settings.ReceiptContent.ShowDeliveryAddressHint" xml:space="preserve">
-    <value>Shows the delivery address on the receipt.</value>
+    <value>Shows the delivery address and, if there are any, the door code and directions on the receipt.</value>
   </data>
   <data name="Settings.ReceiptContent.ShowProductNotesHint" xml:space="preserve">
-    <value>Shows customer notes for products.</value>
+    <value>Shows the customer's order note and product notes.</value>
   </data>
   <data name="Settings.ReceiptContent.ShowProductOptionsHint" xml:space="preserve">
     <value>Shows sauces, extras, and modifiers.</value>
   </data>
   <data name="Settings.ReceiptContent.ShowSubtotalHint" xml:space="preserve">
-    <value>Shows the subtotal line on the receipt.</value>
+    <value>Shows the subtotal line and, if there is one, the VAT line on the receipt.</value>
   </data>
   <data name="Settings.ReceiptContent.ShowDeliveryFeeHint" xml:space="preserve">
     <value>Shows the delivery fee line on the receipt.</value>
@@ -1747,7 +1747,7 @@
     <value>Delivery address</value>
   </data>
   <data name="Settings.ReceiptContent.ShowProductNotes" xml:space="preserve">
-    <value>Product notes</value>
+    <value>Order and product notes</value>
   </data>
   <data name="Settings.ReceiptContent.ShowProductOptions" xml:space="preserve">
     <value>Product options / extras</value>
@@ -1823,6 +1823,15 @@
   </data>
   <data name="Settings.ReceiptPreview.SampleAddress" xml:space="preserve">
     <value>12 Main Street</value>
+  </data>
+  <data name="Settings.ReceiptPreview.SampleAddressDirections" xml:space="preserve">
+    <value>Doorbell is broken, please call</value>
+  </data>
+  <data name="Settings.ReceiptPreview.SampleOrderNote" xml:space="preserve">
+    <value>No cutlery, please</value>
+  </data>
+  <data name="Settings.ReceiptPreview.PreOrderHint" xml:space="preserve">
+    <value>A pre-order always gets this block at the top of the receipt; no setting hides it. When it is for another day, the date is printed too.</value>
   </data>
   <data name="Settings.ReceiptPreview.SampleItem" xml:space="preserve">
     <value>Chicken Rice</value>
@@ -3031,7 +3040,7 @@
   <data name="PrintBridge.FirstInstall.Connect.Manual.Body" xml:space="preserve"><value>You enter the Wasla Web Panel URL and a device token in Print Bridge's Settings yourself. Use this if the app doesn't open automatically.</value></data>
   <data name="PrintBridge.FirstInstall.Connect.Title" xml:space="preserve"><value>Choose how to connect</value></data>
   <data name="PrintBridge.FirstInstall.Printer.Title" xml:space="preserve"><value>Choose and test your printer</value></data>
-  <data name="PrintBridge.FirstInstall.Printer.Body" xml:space="preserve"><value>In Print Bridge, open the Printer tab, choose your receipt printer, click "Save printer", then "Print test receipt".</value></data>
+  <data name="PrintBridge.FirstInstall.Printer.Body" xml:space="preserve"><value>In Print Bridge, open Settings and choose your printer in the "Receipt printer" list; it is saved as soon as you choose it. Then click "Print test receipt".</value></data>
   <data name="PrintBridge.FirstInstall.Continue.Body" xml:space="preserve"><value>When Wasla verifies the connection, the guided setup panel at the top of this page shows "{0}". The device guide comes next, then order training.</value></data>
   <data name="PrintBridge.Manual.Title" xml:space="preserve"><value>Wasla Web Panel URL and device token</value></data>
   <data name="PrintBridge.Manual.Intro" xml:space="preserve"><value>Use this if Print Bridge doesn't open from this page. Print Bridge's Settings screen asks for exactly these two values.</value></data>
@@ -3509,7 +3518,7 @@
   <data name="Help.PrintBridge.Step2" xml:space="preserve"><value>Run the setup file. Windows asks for administrator permission; setup installs Print Bridge and its printing service, and the Microsoft Edge WebView2 Runtime if it is missing.</value></data>
   <data name="Help.PrintBridge.Step3" xml:space="preserve"><value>When setup has finished, open Wasla Print Bridge ("Launch" on setup's last page, or the Start menu). It starts by itself whenever someone signs in to Windows.</value></data>
   <data name="Help.PrintBridge.Step4" xml:space="preserve"><value>On the setup page, choose how to connect: "{0}" opens the app and connects it automatically (recommended), or connect manually by pasting a device token and the Wasla Web Panel URL into Print Bridge's Settings. Never share the device token.</value></data>
-  <data name="Help.PrintBridge.Step5" xml:space="preserve"><value>In Print Bridge, open the Printer tab, choose your receipt printer, click "Save printer", then "Print test receipt".</value></data>
+  <data name="Help.PrintBridge.Step5" xml:space="preserve"><value>In Print Bridge, open Settings and choose your printer in the "Receipt printer" list; it is saved as soon as you choose it. Then click "Print test receipt".</value></data>
   <data name="Help.PrintBridge.Step6" xml:space="preserve"><value>Once Wasla verifies the connection, get to know your device: its page shows the connection, and it's where you regenerate its token or remove it. See "{0}" below.</value></data>
   <data name="Help.PrintBridgeDevices.Title" xml:space="preserve"><value>Managing Print Bridge devices</value></data>
   <data name="Help.PrintBridgeDevices.Intro" xml:space="preserve"><value>Each Print Bridge installation appears as a device under Print Bridge Devices. Open a device's details to rename it, check its connection, regenerate its token or remove it.</value></data>
@@ -3523,7 +3532,7 @@
   <data name="Help.PrintBridgeDevices.Regenerate.Title" xml:space="preserve"><value>Regenerate token</value></data>
   <data name="Help.PrintBridgeDevices.Regenerate.New" xml:space="preserve"><value>Creates a new device token for this device.</value></data>
   <data name="Help.PrintBridgeDevices.Regenerate.OldStops" xml:space="preserve"><value>The old token stops working immediately, so this installation can't print until it has the new one.</value></data>
-  <data name="Help.PrintBridgeDevices.Regenerate.EnterAgain" xml:space="preserve"><value>In the Print Bridge app, open Settings, enter the new token under Wasla connection, then click "Connect and save".</value></data>
+  <data name="Help.PrintBridgeDevices.Regenerate.EnterAgain" xml:space="preserve"><value>In the Print Bridge app, open Settings, enter the new token under Connection, then click "Connect and save".</value></data>
   <data name="Help.PrintBridgeDevices.Regenerate.ShownOnce" xml:space="preserve"><value>The new token is shown only once.</value></data>
   <data name="Help.PrintBridgeDevices.Remove.Title" xml:space="preserve"><value>Remove device</value></data>
   <data name="Help.PrintBridgeDevices.Remove.Access" xml:space="preserve"><value>Ends this device's access to Wasla; its token stops working.</value></data>

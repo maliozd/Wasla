@@ -10,11 +10,16 @@ namespace Wasla.PrintBridge.Printing;
 
 public sealed class ReceiptFormatter
 {
-    private const int LineWidth = 32;
+    private const int LineWidth = ReceiptPreOrderBlock.ReceiptWidth;
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
         PropertyNameCaseInsensitive = true
     };
+
+    private readonly TimeProvider _time;
+
+    /// <param name="timeProvider">Whose current time decides whether a pre-order's time is today's; the system's when null.</param>
+    public ReceiptFormatter(TimeProvider? timeProvider = null) => _time = timeProvider ?? TimeProvider.System;
 
     public string Format(string payloadJson, bool normalizeTurkishChars = true)
     {
@@ -42,7 +47,13 @@ public sealed class ReceiptFormatter
         var header = ResolveHeader(payload, template, useTemplate);
         AppendCentered(sb, header);
 
-        if (!string.IsNullOrWhiteSpace(header))
+        // A pre-order is marked before anything else of the order, and no setting hides it. Its frame is the separator here.
+        if (payload.PreOrder is { } preOrder)
+        {
+            foreach (var line in ReceiptPreOrderBlock.Lines(language, preOrder.RequestedAtUtc, RequestedTimeKind(preOrder.Kind), _time.GetUtcNow()))
+                sb.AppendLine(line);
+        }
+        else if (!string.IsNullOrWhiteSpace(header))
             AppendSeparator(sb);
 
         // WAS-327: the platform's name alone, centred on its own line, with no label (owner decision 2026-12-24).
@@ -66,9 +77,16 @@ public sealed class ReceiptFormatter
         if (ShouldShow(template, useTemplate, t => t.ShowReceivedTime) && payload.ReceivedAtUtc != default)
             AppendLine(sb, L(ReceiptLabelLocalizer.Received), payload.ReceivedAtUtc.ToLocalTime().ToString("g", culture));
 
+        // The server sends the address and its directions apart, and in deliveryAddress joined for a Print Bridge that knows
+        // only that property. Without the address on its own (no directions, or an older payload) deliveryAddress is it.
+        var address = payload.DeliveryAddressWithoutDirections ?? payload.DeliveryAddress;
+        var directions = PrintableLines(payload.DeliveryAddressDirections);
+        var callCode = string.Join(' ', PrintableLines(payload.CustomerCallCode));
+        var doorCode = string.Join(' ', PrintableLines(payload.CustomerDoorCode));
+
         var hasCustomerBlock = (ShouldShow(template, useTemplate, t => t.ShowCustomerName) && !string.IsNullOrWhiteSpace(payload.CustomerName))
-            || (ShouldShow(template, useTemplate, t => t.ShowCustomerPhone) && !string.IsNullOrWhiteSpace(payload.CustomerPhone))
-            || (ShouldShow(template, useTemplate, t => t.ShowDeliveryAddress) && !string.IsNullOrWhiteSpace(payload.DeliveryAddress));
+            || (ShouldShow(template, useTemplate, t => t.ShowCustomerPhone) && (!string.IsNullOrWhiteSpace(payload.CustomerPhone) || callCode.Length > 0))
+            || (ShouldShow(template, useTemplate, t => t.ShowDeliveryAddress) && (!string.IsNullOrWhiteSpace(address) || doorCode.Length > 0 || directions.Length > 0));
 
         if (hasCustomerBlock)
             AppendSeparator(sb);
@@ -77,8 +95,27 @@ public sealed class ReceiptFormatter
             AppendLine(sb, L(ReceiptLabelLocalizer.Customer), payload.CustomerName);
         if (ShouldShow(template, useTemplate, t => t.ShowCustomerPhone) && !string.IsNullOrWhiteSpace(payload.CustomerPhone))
             AppendLine(sb, L(ReceiptLabelLocalizer.Phone), payload.CustomerPhone);
-        if (ShouldShow(template, useTemplate, t => t.ShowDeliveryAddress) && !string.IsNullOrWhiteSpace(payload.DeliveryAddress))
-            AppendWrapped(sb, L(ReceiptLabelLocalizer.Address), payload.DeliveryAddress);
+        // Trendyol GO's number reaches the customer only with this code, so it is wrapped and never cut. Like on the order
+        // screens, it is shown without a phone too.
+        if (ShouldShow(template, useTemplate, t => t.ShowCustomerPhone) && callCode.Length > 0)
+            AppendWrapped(sb, null, $"{L(ReceiptLabelLocalizer.CallCode)}: {callCode}");
+        if (ShouldShow(template, useTemplate, t => t.ShowDeliveryAddress) && !string.IsNullOrWhiteSpace(address))
+            AppendWrapped(sb, L(ReceiptLabelLocalizer.Address), address);
+        if (ShouldShow(template, useTemplate, t => t.ShowDeliveryAddress) && doorCode.Length > 0)
+            AppendWrapped(sb, null, $"{L(ReceiptLabelLocalizer.DoorCode)}: {doorCode}");
+        if (ShouldShow(template, useTemplate, t => t.ShowDeliveryAddress) && directions.Length > 0)
+            AppendWrapped(sb, L(ReceiptLabelLocalizer.AddressDirections) + ":", string.Join(' ', directions));
+
+        // The note for the whole order stands in a block of its own right above the products, so it is not taken for one
+        // product's note. Never cut: it may name an allergy.
+        var orderNote = PrintableLines(payload.CustomerNote);
+        if (ShouldShow(template, useTemplate, t => t.ShowProductNotes) && orderNote.Length > 0)
+        {
+            AppendSeparator(sb);
+            AppendWrapped(sb, null, L(ReceiptLabelLocalizer.OrderNote) + ":");
+            foreach (var line in orderNote)
+                AppendWrapped(sb, null, line);
+        }
 
         if (payload.Items is { Count: > 0 })
         {
@@ -113,6 +150,10 @@ public sealed class ReceiptFormatter
 
         if (ShouldShow(template, useTemplate, t => t.ShowDeliveryFee) && payload.DeliveryFee is > 0)
             AppendLine(sb, L(ReceiptLabelLocalizer.Delivery), payload.DeliveryFee.Value.ToString("0.00", CultureInfo.InvariantCulture));
+
+        // Only when it explains why the lines above do not add up to the total (OrderVat), so it goes with the subtotal.
+        if (ShouldShow(template, useTemplate, t => t.ShowSubtotal) && payload.VatAmount is > 0)
+            AppendLine(sb, L(ReceiptLabelLocalizer.Vat), payload.VatAmount.Value.ToString("0.00", CultureInfo.InvariantCulture));
 
         if (payload.TotalAmount > 0)
             AppendLine(sb, L(ReceiptLabelLocalizer.Total), payload.TotalAmount.ToString("0.00", CultureInfo.InvariantCulture));
@@ -281,6 +322,23 @@ public sealed class ReceiptFormatter
         }
     }
 
+    /// <summary>
+    /// The lines of a customer's own text, without empty ones. The receipt goes to the printer as RAW data, so every other
+    /// control character becomes a space: it could be read as a printer command.
+    /// </summary>
+    private static string[] PrintableLines(string? value) =>
+        string.IsNullOrWhiteSpace(value)
+            ? []
+            : value.ReplaceLineEndings("\n")
+                .Split('\n')
+                .Select(line => string.Concat(line.Select(c => char.IsControl(c) ? ' ' : c)).Trim())
+                .Where(line => line.Length > 0)
+                .ToArray();
+
+    /// <summary>Null for a kind this version does not know, so the receipt still prints the time.</summary>
+    private static OrderRequestedTimeKind? RequestedTimeKind(string? kind) =>
+        Enum.TryParse<OrderRequestedTimeKind>(kind, out var known) && Enum.IsDefined(known) ? known : null;
+
     private static string Truncate(string value, int max = LineWidth) =>
         value.Length <= max ? value : value[..max];
 
@@ -306,15 +364,28 @@ public sealed class ReceiptFormatter
         public string? ShortOrderCode { get; set; }
         public int? WaslaOrderNumber { get; set; }
         public DateTime ReceivedAtUtc { get; set; }
+        public PreOrderPayload? PreOrder { get; set; }
         public string? CustomerName { get; set; }
         public string? CustomerPhone { get; set; }
+        public string? CustomerCallCode { get; set; }
         public string? DeliveryAddress { get; set; }
+        public string? DeliveryAddressWithoutDirections { get; set; }
+        public string? DeliveryAddressDirections { get; set; }
+        public string? CustomerDoorCode { get; set; }
+        public string? CustomerNote { get; set; }
         public decimal? Subtotal { get; set; }
         public decimal? DeliveryFee { get; set; }
+        public decimal? VatAmount { get; set; }
         public decimal TotalAmount { get; set; }
         public string? PaymentMethod { get; set; }
         public ReceiptTemplatePayload? Template { get; set; }
         public List<ReceiptItem>? Items { get; set; }
+    }
+
+    private sealed class PreOrderPayload
+    {
+        public DateTimeOffset? RequestedAtUtc { get; set; }
+        public string? Kind { get; set; }
     }
 
     private sealed class ReceiptTemplatePayload

@@ -22,9 +22,8 @@
     <value>Yenile</value>
   </data>
   <data name="Button.SaveSettings" xml:space="preserve">
-    <value>Ayarları kaydet</value>
+    <value>Kaydet</value>
   </data>
-  <data name="Button.SavePrinter" xml:space="preserve"><value>Yazıcıyı kaydet</value></data>
   <data name="Button.SaveDeviceName" xml:space="preserve"><value>Cihaz adını kaydet</value></data>
   <data name="Button.ShowToken" xml:space="preserve">
     <value>Göster</value>
@@ -39,7 +38,7 @@
     <value>Bağlantıyı test et</value>
   </data>
   <data name="Button.TestPrinter" xml:space="preserve">
-    <value>Yazıcıyı test et</value>
+    <value>Test fişi bas</value>
   </data>
   <data name="Common.AppTitle" xml:space="preserve">
     <value>Wasla Print Bridge</value>
@@ -235,9 +234,6 @@
   <data name="Settings.Language" xml:space="preserve">
     <value>Dil</value>
   </data>
-  <data name="Settings.PrinterName" xml:space="preserve">
-    <value>Yazıcı adı</value>
-  </data>
   <data name="Settings.ServerUrl" xml:space="preserve">
     <value>Wasla Web Panel Linki</value>
   </data>
@@ -317,9 +313,6 @@
   </data>
   <data name="Dashboard.LastSuccessfulPoll" xml:space="preserve">
     <value>Son Başarılı Kontrol</value>
-  </data>
-  <data name="Dashboard.PrinterStatus" xml:space="preserve">
-    <value>Yazıcı Durumu</value>
   </data>
   <data name="Dashboard.ServerStatus" xml:space="preserve">
     <value>Sunucu Bağlantısı</value>
@@ -463,7 +456,7 @@
   <data name="Button.ResetConnectionCancel" xml:space="preserve"><value>Vazgeç</value></data>
   <data name="Message.ResetConnectionConfirmTitle" xml:space="preserve"><value>Bağlantıyı sıfırla?</value></data>
   <data name="Message.ResetConnectionConfirm" xml:space="preserve"><value>Bu işlem bu bilgisayardaki bağlantı anahtarını temizler. Sunucu adresi, cihaz kimliği, dil ve geçmiş kayıtlar korunur. Devam etmek için Print Bridge'i tekrar bağlamanız gerekir.</value></data>
-  <data name="Settings.ResetConnectionHelp" xml:space="preserve"><value>Yanlış bağlantı veya geçersiz token durumunda tekrar bağlanmak için kullanın.</value></data>
+  <data name="Settings.ResetConnectionHelp" xml:space="preserve"><value>Yalnızca yanlış bağlantıda ya da token geçersizse kullanın. Sonra yeniden bağlanmanız gerekir.</value></data>
   <data name="Message.ReconnectFromWebToContinue" xml:space="preserve"><value>Devam etmek için Web panelden Print Bridge'i tekrar bağlayın.</value></data>
   <data name="RuntimeIssue.ManualReset.Detail" xml:space="preserve"><value>Bağlantı sıfırlandı. Wasla Web panelindeki Print Bridge kurulum sayfasından bu cihazı yeniden bağlayın.</value></data>
   <data name="Settings.SetupCode" xml:space="preserve"><value>Kurulum kodu</value></data>
@@ -525,7 +518,7 @@
     <value>Bu cihaz henüz Wasla'ya bağlı değil. Kurmak için Wasla'ya bağlan'ı seçin.</value>
   </data>
   <data name="Shell.Detail.UnexpectedError" xml:space="preserve">
-    <value>Beklenmeyen bir hata oluştu. Ayrıntılar log dosyasında: Ayarlar → Tanılama → Log klasörünü aç.</value>
+    <value>Beklenmeyen bir hata oluştu. Ayrıntılar log dosyasında: Ayarlar → Gelişmiş → Log klasörünü aç.</value>
   </data>
   <data name="Shell.LastJob.Title" xml:space="preserve">
     <value>Son yazdırma işi</value>
@@ -538,9 +531,6 @@
   </data>
   <data name="Shell.Tab.Overview" xml:space="preserve">
     <value>Genel bakış</value>
-  </data>
-  <data name="Shell.Tab.Printer" xml:space="preserve">
-    <value>Yazıcı</value>
   </data>
   <data name="Shell.Tile.Printer" xml:space="preserve">
     <value>Yazıcı</value>
@@ -572,9 +562,6 @@
   <data name="Shell.Printer.Title" xml:space="preserve">
     <value>Fiş yazıcısı</value>
   </data>
-  <data name="Shell.Printer.Help" xml:space="preserve">
-    <value>Fişlerin gönderileceği Windows yazıcısını seçip kaydedin. Yazdırılmakta olan bir iş, kaydettiğiniz anda kesilmez.</value>
-  </data>
   <data name="Shell.Printer.Placeholder" xml:space="preserve">
     <value>Yazıcı seçin</value>
   </data>
@@ -584,14 +571,11 @@
   <data name="Shell.Printer.SavedNotInstalled" xml:space="preserve">
     <value>Kayıtlı yazıcı bu bilgisayarda bulunamadı. Başka bir yazıcı seçin veya yazıcıyı Windows'a yeniden ekleyin.</value>
   </data>
-  <data name="Shell.Printer.TestHelp" xml:space="preserve">
-    <value>Test fişi kayıtlı yazıcıya gönderilir. Windows'un işi kabul etmesi kağıdın basıldığını garanti etmez.</value>
-  </data>
   <data name="Shell.Printer.AutoCut" xml:space="preserve">
     <value>Otomatik kes</value>
   </data>
   <data name="Shell.Printer.AutoCutHelp" xml:space="preserve">
-    <value>Her fişin sonunda kağıdı keser; test fişi de bu ayarı kullanır. Otomatik kesicisi olan, ESC/POS uyumlu bir yazıcı gerekir. Ayar yalnızca seçili yazıcı için geçerlidir; başka bir yazıcı seçilince kapalı başlar.</value>
+    <value>Her fişin sonunda kâğıdı keser. Otomatik kesicisi olan bir yazıcı gerekir.</value>
   </data>
   <data name="Shell.Printer.NotInstalled" xml:space="preserve">
     <value>Seçilen yazıcı bu bilgisayarda bulunamadı.</value>
@@ -629,41 +613,11 @@
   <data name="Shell.Settings.Connection" xml:space="preserve">
     <value>Wasla bağlantısı</value>
   </data>
-  <data name="Shell.Settings.ConnectionHelp" xml:space="preserve">
-    <value>Panel adresi ve cihaz tokenı güvenli bir yerel pencerede girilir ve kaydedilmeden önce denetlenir. Bu ekran onları görmez; kaydedilen token bir daha gösterilmez.</value>
-  </data>
-  <data name="Shell.Settings.Appearance" xml:space="preserve">
-    <value>Dil ve görünüm</value>
-  </data>
-  <data name="Shell.Settings.ThemeFollowsWindows" xml:space="preserve">
-    <value>Açık veya koyu görünüm Windows uygulama temasını izler.</value>
-  </data>
   <data name="Shell.Settings.TestMode" xml:space="preserve">
     <value>Test modu</value>
   </data>
-  <data name="Shell.Settings.TestModeOn" xml:space="preserve">
-    <value>Açık — fişler kağıda basılmaz</value>
-  </data>
-  <data name="Shell.Settings.TestModeOff" xml:space="preserve">
-    <value>Kapalı</value>
-  </data>
   <data name="Shell.Diagnostics.Title" xml:space="preserve">
     <value>Tanılama</value>
-  </data>
-  <data name="Shell.Diagnostics.AppVersion" xml:space="preserve">
-    <value>Uygulama sürümü</value>
-  </data>
-  <data name="Shell.Diagnostics.WebView2" xml:space="preserve">
-    <value>WebView2 çalışma zamanı</value>
-  </data>
-  <data name="Shell.Diagnostics.Engine" xml:space="preserve">
-    <value>Dinleme durumu</value>
-  </data>
-  <data name="Shell.Diagnostics.LastError" xml:space="preserve">
-    <value>Son hata</value>
-  </data>
-  <data name="Shell.Diagnostics.None" xml:space="preserve">
-    <value>Yok</value>
   </data>
   <data name="Shell.Diagnostics.Unavailable" xml:space="preserve">
     <value>Bilinmiyor</value>
@@ -710,32 +664,23 @@
   <data name="Shell.Action.ChangeConnection" xml:space="preserve">
     <value>Bağlantıyı değiştir</value>
   </data>
-  <data name="Shell.Settings.Printing" xml:space="preserve">
-    <value>Yazdırma davranışı</value>
-  </data>
-  <data name="Shell.Settings.PrintingHelp" xml:space="preserve">
-    <value>Kaydedilen değerler sunucunun bir sonraki denetiminden itibaren kullanılır; yeniden başlatma gerekmez. Süren bir bekleme önce tamamlanır.</value>
-  </data>
   <data name="Shell.Settings.TestModeHelp" xml:space="preserve">
-    <value>Açıkken yeni fiş işleri kâğıda basılmaz ama Wasla'ya basıldı olarak bildirilir. Yalnızca deneme için kullanın; açmadan önce onay istenir.</value>
+    <value>Açıkken fiş kâğıda basılmaz ama Wasla'ya basıldı olarak bildirilir. Yalnızca deneme için.</value>
   </data>
   <data name="Shell.Settings.IdlePoll" xml:space="preserve">
-    <value>Boştayken denetim aralığı</value>
+    <value>Boştayken</value>
   </data>
   <data name="Shell.Settings.BusyPoll" xml:space="preserve">
-    <value>İş gelince denetim aralığı</value>
+    <value>İş gelince</value>
   </data>
   <data name="Shell.Settings.ErrorPoll" xml:space="preserve">
-    <value>Bağlantı hatasından sonra bekleme</value>
+    <value>Hatadan sonra</value>
   </data>
   <data name="Shell.Settings.Unsaved" xml:space="preserve">
     <value>Kaydedilmemiş değişiklikler var.</value>
   </data>
   <data name="Shell.Settings.Invalid" xml:space="preserve">
     <value>Her süreyi izin verilen aralıkta tam sayı olarak girin.</value>
-  </data>
-  <data name="Shell.Settings.Discard" xml:space="preserve">
-    <value>Değişiklikleri geri al</value>
   </data>
   <data name="Shell.Settings.Range" xml:space="preserve">
     <value>{0}–{1} sn</value>
@@ -900,10 +845,7 @@
     <value>Bu yazıcı yalnızca Windows hesabınıza kurulu, bu yüzden Print Bridge hizmeti onu kullanamıyor. Bir yöneticinin yazıcıyı tüm kullanıcılar için kurması gerekir.</value>
   </data>
   <data name="Shell.Update.Title" xml:space="preserve">
-    <value>Güncellemeler</value>
-  </data>
-  <data name="Shell.Update.Help" xml:space="preserve">
-    <value>Yeni sürüm yalnızca siz başlatınca kurulur. Kurulurken yazdırma duraklatılır ve Windows yönetici izni ister.</value>
+    <value>Güncelleme</value>
   </data>
   <data name="Shell.Update.Installed" xml:space="preserve">
     <value>Kurulu sürüm</value>
@@ -921,76 +863,7 @@
     <value>Tekrar dene</value>
   </data>
   <data name="Shell.Update.Cancel" xml:space="preserve">
-    <value>Güncellemeyi iptal et</value>
-  </data>
-  <data name="Shell.Update.Status.Unavailable" xml:space="preserve">
-    <value>Güncellemeler, Print Bridge hizmetine ulaşılınca denetlenebilir.</value>
-  </data>
-  <data name="Shell.Update.Status.Unsupported" xml:space="preserve">
-    <value>Güncellemeler imzalı Print Bridge sürümleriyle gelir. Bu kopya bir geliştirme derlemesi olduğu için kendini güncelleyemez.</value>
-  </data>
-  <data name="Shell.Update.Status.Checking" xml:space="preserve">
-    <value>Güncellemeler denetleniyor…</value>
-  </data>
-  <data name="Shell.Update.Status.UpToDate" xml:space="preserve">
-    <value>Print Bridge güncel.</value>
-  </data>
-  <data name="Shell.Update.Status.Available" xml:space="preserve">
-    <value>{0} sürümü kullanılabilir.</value>
-  </data>
-  <data name="Shell.Update.Status.Downloading" xml:space="preserve">
-    <value>{0} sürümü indiriliyor. Bu sırada yazdırma sürüyor.</value>
-  </data>
-  <data name="Shell.Update.Status.Verifying" xml:space="preserve">
-    <value>İndirilen dosya denetleniyor. Bu sırada yazdırma sürüyor.</value>
-  </data>
-  <data name="Shell.Update.Status.WaitingForPrinting" xml:space="preserve">
-    <value>Süren yazdırmanın bitmesi bekleniyor. Ardından yazdırma, kurulum bitene kadar duraklatılır.</value>
-  </data>
-  <data name="Shell.Update.Status.Ready" xml:space="preserve">
-    <value>{0} sürümü kurulmaya hazır. Yazdırma, kurulum çalışana veya güncelleme iptal edilene kadar duraklatıldı.</value>
-  </data>
-  <data name="Shell.Update.Status.Opening" xml:space="preserve">
-    <value>Kurulum açılıyor. Yazdırma, kurulum bitene kadar duraklatıldı.</value>
-  </data>
-  <data name="Shell.Update.Status.SetupOpen" xml:space="preserve">
-    <value>Kurulum açık: adımlarını izleyin, Windows yönetici izni ister. Vazgeçmek için kurulum penceresini kapatın.</value>
-  </data>
-  <data name="Shell.Update.Status.Installing" xml:space="preserve">
-    <value>{0} sürümü kuruluyor; artık iptal edilemez. Kurulum bitince yazdırma kendiliğinden sürer.</value>
-  </data>
-  <data name="Shell.Update.Status.Succeeded" xml:space="preserve">
-    <value>{0} sürümüne güncellendi.</value>
-  </data>
-  <data name="Shell.Update.Status.NotApplied" xml:space="preserve">
-    <value>Güncelleme kurulmadı. {0} sürümü kurulu kalmaya devam ediyor ve yazdırma sürüyor.</value>
-  </data>
-  <data name="Shell.Update.Status.Cancelled" xml:space="preserve">
-    <value>Güncelleme iptal edildi. Hiçbir şey kurulmadı ve yazdırma sürüyor.</value>
-  </data>
-  <data name="Shell.Update.Failure.Download" xml:space="preserve">
-    <value>Güncelleme indirilemedi. İnternet bağlantısını kontrol edip tekrar deneyin.</value>
-  </data>
-  <data name="Shell.Update.Failure.Verification" xml:space="preserve">
-    <value>İndirilen dosya doğrulanamadı ve silindi. Hiçbir şey kurulmadı.</value>
-  </data>
-  <data name="Shell.Update.Failure.PrintingInProgress" xml:space="preserve">
-    <value>Bir fiş hâlâ yazdırılıyordu, bu yüzden güncelleme başlamadı. Biraz sonra tekrar deneyin.</value>
-  </data>
-  <data name="Shell.Update.Failure.Interrupted" xml:space="preserve">
-    <value>Güncelleme yarıda kaldı, çünkü Print Bridge yeniden başladı. Hiçbir şey kurulmadı; tekrar deneyin.</value>
-  </data>
-  <data name="Shell.Update.Failure.Expired" xml:space="preserve">
-    <value>Kurulum zamanında çalıştırılmadı. Güncelleme iptal edildi ve yazdırma sürüyor.</value>
-  </data>
-  <data name="Shell.Update.Failure.Storage" xml:space="preserve">
-    <value>Güncelleme bu bilgisayara kaydedilemedi. Hiçbir şey kurulmadı; tekrar deneyin.</value>
-  </data>
-  <data name="Shell.Update.Failure.UnexpectedVersion" xml:space="preserve">
-    <value>Güncellemeden sonra beklenmeyen bir sürüm çalışıyor. Wasla destek ekibine başvurun.</value>
-  </data>
-  <data name="Shell.Update.Failure.Setup" xml:space="preserve">
-    <value>Kurulum açılamadı. Hiçbir şey kurulmadı ve yazdırma sürüyor.</value>
+    <value>İptal et</value>
   </data>
   <data name="Shell.Update.Started" xml:space="preserve">
     <value>{0} sürümüne güncelleme başladı.</value>
@@ -1048,5 +921,179 @@
   </data>
   <data name="Shell.History.InWindowsQueue" xml:space="preserve">
     <value>Windows yazdırma kuyruğunda bekliyor; yazıcı hazır olduğunda yazdırılabilir.</value>
+  </data>
+  <data name="Shell.Printer.SavedOnChoice" xml:space="preserve">
+    <value>Seçtiğiniz anda kaydedilir.</value>
+  </data>
+  <data name="Shell.Printer.Saved" xml:space="preserve">
+    <value>Kaydedildi.</value>
+  </data>
+  <data name="Shell.Settings.ConnectionSection" xml:space="preserve">
+    <value>Bağlantı</value>
+  </data>
+  <data name="Shell.Settings.Connected" xml:space="preserve">
+    <value>Wasla'ya bağlı.</value>
+  </data>
+  <data name="Shell.Settings.ConnectedAs" xml:space="preserve">
+    <value>Wasla'ya bağlı. Bu bilgisayar panelde “{0}” adıyla görünür.</value>
+  </data>
+  <data name="Shell.Settings.Application" xml:space="preserve">
+    <value>Uygulama</value>
+  </data>
+  <data name="Shell.Settings.Advanced" xml:space="preserve">
+    <value>Gelişmiş</value>
+  </data>
+  <data name="Shell.Settings.AdvancedHelp" xml:space="preserve">
+    <value>Test modu, denetim aralıkları, tanılama ve bağlantıyı sıfırlama.</value>
+  </data>
+  <data name="Shell.Settings.On" xml:space="preserve">
+    <value>Açık</value>
+  </data>
+  <data name="Shell.Settings.Off" xml:space="preserve">
+    <value>Kapalı</value>
+  </data>
+  <data name="Shell.Settings.Intervals" xml:space="preserve">
+    <value>Denetim aralıkları</value>
+  </data>
+  <data name="Shell.Settings.IntervalsHelp" xml:space="preserve">
+    <value>Yeni fiş olup olmadığına ne sıklıkla bakılacağı.</value>
+  </data>
+  <data name="Shell.Settings.Seconds" xml:space="preserve">
+    <value>sn</value>
+  </data>
+  <data name="Shell.Diagnostics.Summary" xml:space="preserve">
+    <value>Son iletişim {0} · Son hata yok · WebView2 {1}</value>
+  </data>
+  <data name="Shell.Diagnostics.SummaryWithError" xml:space="preserve">
+    <value>Son iletişim {0} · WebView2 {1} · Son hata: {2}</value>
+  </data>
+  <data name="Shell.Update.CheckAgain" xml:space="preserve">
+    <value>Yeniden denetle</value>
+  </data>
+  <data name="Shell.Update.Unavailable.Detail" xml:space="preserve">
+    <value>Sürüm {0}. Güncellemeler, Print Bridge hizmetine ulaşılınca denetlenebilir.</value>
+  </data>
+  <data name="Shell.Update.Unsupported.Detail" xml:space="preserve">
+    <value>Sürüm {0}. Bu kopya bir geliştirme derlemesi olduğu için kendini güncelleyemez.</value>
+  </data>
+  <data name="Shell.Update.Idle.Detail" xml:space="preserve">
+    <value>Sürüm {0}. Yeni sürüm yalnızca siz başlatınca kurulur.</value>
+  </data>
+  <data name="Shell.Update.UpToDate.Detail" xml:space="preserve">
+    <value>Sürüm {0}. Print Bridge güncel.</value>
+  </data>
+  <data name="Shell.Update.Checking.Title" xml:space="preserve">
+    <value>Güncellemeler denetleniyor…</value>
+  </data>
+  <data name="Shell.Update.Checking.Detail" xml:space="preserve">
+    <value>Sürüm {0} kurulu.</value>
+  </data>
+  <data name="Shell.Update.Available.Title" xml:space="preserve">
+    <value>{0} sürümü kullanılabilir</value>
+  </data>
+  <data name="Shell.Update.Available.Detail" xml:space="preserve">
+    <value>Kurulu sürüm {0}. Yalnızca siz başlatınca kurulur.</value>
+  </data>
+  <data name="Shell.Update.Downloading.Title" xml:space="preserve">
+    <value>{0} sürümü indiriliyor</value>
+  </data>
+  <data name="Shell.Update.PrintingContinues" xml:space="preserve">
+    <value>Bu sırada yazdırma sürüyor.</value>
+  </data>
+  <data name="Shell.Update.Verifying.Title" xml:space="preserve">
+    <value>İndirilen dosya denetleniyor</value>
+  </data>
+  <data name="Shell.Update.WaitingForPrinting.Title" xml:space="preserve">
+    <value>Süren yazdırmanın bitmesi bekleniyor</value>
+  </data>
+  <data name="Shell.Update.WaitingForPrinting.Detail" xml:space="preserve">
+    <value>Ardından yazdırma, kurulum bitene kadar duraklatılır.</value>
+  </data>
+  <data name="Shell.Update.Ready.Title" xml:space="preserve">
+    <value>{0} sürümü kurulmaya hazır</value>
+  </data>
+  <data name="Shell.Update.Ready.Detail" xml:space="preserve">
+    <value>Kurulum çalışana ya da iptal edilene kadar yazdırma duraklatıldı.</value>
+  </data>
+  <data name="Shell.Update.Opening.Title" xml:space="preserve">
+    <value>Kurulum açılıyor</value>
+  </data>
+  <data name="Shell.Update.Opening.Detail" xml:space="preserve">
+    <value>Yazdırma, kurulum bitene kadar duraklatıldı.</value>
+  </data>
+  <data name="Shell.Update.SetupOpen.Title" xml:space="preserve">
+    <value>Kurulum penceresi açık</value>
+  </data>
+  <data name="Shell.Update.SetupOpen.Detail" xml:space="preserve">
+    <value>Adımlarını izleyin; Windows yönetici izni ister. Vazgeçmek için o pencereyi kapatın.</value>
+  </data>
+  <data name="Shell.Update.Installing.Title" xml:space="preserve">
+    <value>{0} sürümü kuruluyor</value>
+  </data>
+  <data name="Shell.Update.Installing.Detail" xml:space="preserve">
+    <value>Artık iptal edilemez. Kurulum bitince yazdırma kendiliğinden sürer.</value>
+  </data>
+  <data name="Shell.Update.Succeeded.Title" xml:space="preserve">
+    <value>{0} sürümüne güncellendi</value>
+  </data>
+  <data name="Shell.Update.Succeeded.Detail" xml:space="preserve">
+    <value>Yazdırma sürüyor.</value>
+  </data>
+  <data name="Shell.Update.NotApplied.Title" xml:space="preserve">
+    <value>Güncelleme kurulmadı</value>
+  </data>
+  <data name="Shell.Update.NotApplied.Detail" xml:space="preserve">
+    <value>{0} sürümü çalışmaya devam ediyor ve yazdırma sürüyor.</value>
+  </data>
+  <data name="Shell.Update.Cancelled.Title" xml:space="preserve">
+    <value>Güncelleme iptal edildi</value>
+  </data>
+  <data name="Shell.Update.NothingInstalled" xml:space="preserve">
+    <value>Hiçbir şey kurulmadı. Yazdırma sürüyor.</value>
+  </data>
+  <data name="Shell.Update.Failed.Download.Title" xml:space="preserve">
+    <value>Güncelleme indirilemedi</value>
+  </data>
+  <data name="Shell.Update.Failed.Download.Detail" xml:space="preserve">
+    <value>İnternet bağlantısını kontrol edip tekrar deneyin.</value>
+  </data>
+  <data name="Shell.Update.Failed.Verification.Title" xml:space="preserve">
+    <value>İndirilen dosya doğrulanamadı</value>
+  </data>
+  <data name="Shell.Update.Failed.Verification.Detail" xml:space="preserve">
+    <value>Dosya silindi. Hiçbir şey kurulmadı.</value>
+  </data>
+  <data name="Shell.Update.Failed.PrintingInProgress.Title" xml:space="preserve">
+    <value>Güncelleme başlamadı</value>
+  </data>
+  <data name="Shell.Update.Failed.PrintingInProgress.Detail" xml:space="preserve">
+    <value>Bir fiş hâlâ yazdırılıyordu. Biraz sonra tekrar deneyin.</value>
+  </data>
+  <data name="Shell.Update.Failed.Interrupted.Title" xml:space="preserve">
+    <value>Güncelleme yarıda kaldı</value>
+  </data>
+  <data name="Shell.Update.Failed.Interrupted.Detail" xml:space="preserve">
+    <value>Print Bridge yeniden başladı. Hiçbir şey kurulmadı; tekrar deneyin.</value>
+  </data>
+  <data name="Shell.Update.Failed.Expired.Title" xml:space="preserve">
+    <value>Kurulum zamanında çalıştırılmadı</value>
+  </data>
+  <data name="Shell.Update.Failed.Expired.Detail" xml:space="preserve">
+    <value>Güncelleme iptal edildi ve yazdırma sürüyor.</value>
+  </data>
+  <data name="Shell.Update.Failed.Storage.Title" xml:space="preserve">
+    <value>Güncelleme bu bilgisayara kaydedilemedi</value>
+  </data>
+  <data name="Shell.Update.Failed.Storage.Detail" xml:space="preserve">
+    <value>Hiçbir şey kurulmadı. Tekrar deneyin.</value>
+  </data>
+  <data name="Shell.Update.Failed.UnexpectedVersion.Title" xml:space="preserve">
+    <value>Beklenmeyen bir sürüm çalışıyor</value>
+  </data>
+  <data name="Shell.Update.Failed.UnexpectedVersion.Detail" xml:space="preserve">
+    <value>Wasla destek ekibine başvurun.</value>
+  </data>
+  <data name="Shell.Update.Failed.Setup.Title" xml:space="preserve">
+    <value>Kurulum açılamadı</value>
   </data>
 </root>

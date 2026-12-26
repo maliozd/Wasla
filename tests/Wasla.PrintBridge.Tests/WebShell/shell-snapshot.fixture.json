@@ -1,5 +1,5 @@
 {
-  "version": 5,
+  "version": 6,
   "type": "snapshot.updated",
   "sequence": 1,
   "payload": {
@@ -8,7 +8,9 @@
     "connection": {
       "state": "online",
       "label": "Çevrimiçi",
-      "detail": "Wasla'ya bağlı. Yeni fiş işleri bekleniyor."
+      "detail": "Wasla'ya bağlı. Yeni fiş işleri bekleniyor.",
+      "title": "Lale Lokantası",
+      "summary": "Wasla'ya bağlı. Bu bilgisayar panelde “Kasa 1” adıyla görünür."
     },
     "engine": {
       "state": "running",
@@ -25,14 +27,15 @@
         "Microsoft Print to PDF",
         "POS-58"
       ],
-      "autoCut": false
+      "autoCut": false,
+      "userOnly": false
     },
     "activity": {
       "lastContact": "04.10.2026 20:20",
       "lastPrint": "04.10.2026 20:23",
       "jobsToday": 0,
       "failedToday": 0,
-    "needsCheck": 0
+      "needsCheck": 0
     },
     "lastJob": {
       "status": "printed",
@@ -62,14 +65,7 @@
       "settingsSave": false
     },
     "diagnostics": {
-      "appVersion": "v1.0.0",
-      "webView2Version": "154.0.4258.53",
-      "engineLabel": "Çalışıyor",
-      "lastContact": "04.10.2026 20:20",
-      "lastIssue": null,
-      "printerName": "POS-58",
-      "printerLabel": "Hazır",
-      "testModeLabel": "Kapalı"
+      "summary": "Son iletişim 04.10.2026 20:20 · Son hata yok · WebView2 154.0.4258.53"
     },
     "dryRun": false,
     "operational": {
@@ -97,7 +93,8 @@
       "installedVersion": "1.0.0",
       "supported": true,
       "stage": "idle",
-      "label": "",
+      "title": "Güncelleme",
+      "detail": "Sürüm 1.0.0. Yeni sürüm yalnızca siz başlatınca kurulur.",
       "availableVersion": null,
       "targetVersion": null,
       "downloadPercent": null,
@@ -138,7 +135,6 @@
       "Settings.Language": "Dil",
       "Shell.Nav.Label": "Bölümler",
       "Shell.Tab.Overview": "Genel bakış",
-      "Shell.Tab.Printer": "Yazıcı",
       "Tab.PrintHistory": "Yazdırma Geçmişi",
       "Tab.Settings": "Ayarlar",
       "Dashboard.ServerStatus": "Sunucu Bağlantısı",
@@ -146,7 +142,6 @@
       "Dashboard.LastPrint": "Son Yazdırma",
       "Dashboard.JobsToday": "Bugünkü İşler",
       "Dashboard.FailedToday": "Bugün Başarısız",
-      "Dashboard.PrinterStatus": "Yazıcı Durumu",
       "Shell.Tile.Printer": "Yazıcı",
       "Shell.Tile.Engine": "Dinleme",
       "Shell.LastJob.Title": "Son yazdırma işi",
@@ -156,12 +151,12 @@
       "Settings.DryRunEnabledWarning": "Test modu açık. Fişler yazdırılmaz; işler yalnızca loglanır.",
       "Button.StartListening": "Başlat",
       "Button.StopListening": "Durdur",
-      "Button.TestPrinter": "Yazıcıyı test et",
+      "Button.TestPrinter": "Test fişi bas",
       "Button.TestConnection": "Bağlantıyı test et",
       "Button.Refresh": "Yenile",
-      "Button.SavePrinter": "Yazıcıyı kaydet",
       "Button.OpenLogsFolder": "Log klasörünü aç",
       "Button.ResetConnection": "Bağlantıyı sıfırla",
+      "Button.ResetConnectionConfirm": "Sıfırla",
       "Reprint.Button": "Yeniden yazdır",
       "Shell.Activity.NeedsCheck": "Kontrol gereken fişler",
       "Shell.Printer.ServiceScope": "Yalnızca bu bilgisayarın tüm kullanıcıları için kurulu yazıcılar listelenir. Yalnızca kendi Windows hesabınıza eklenen bir yazıcıyı bir yöneticinin tüm kullanıcılar için kurması gerekir.",
@@ -178,14 +173,13 @@
       "Shell.Action.Confirm": "Onayla",
       "Shell.Action.Cancel": "Vazgeç",
       "Shell.Printer.Title": "Fiş yazıcısı",
-      "Shell.Printer.Help": "Fişlerin gönderileceği Windows yazıcısını seçip kaydedin. Yazdırılmakta olan bir iş, kaydettiğiniz anda kesilmez.",
+      "Shell.Printer.SavedOnChoice": "Seçtiğiniz anda kaydedilir.",
+      "Shell.Printer.Saved": "Kaydedildi.",
       "Shell.Printer.Placeholder": "Yazıcı seçin",
       "Shell.Printer.NoneInstalled": "Bu bilgisayarda yüklü yazıcı bulunamadı. Yazıcıyı Windows'a ekleyip Yenile'ye basın.",
       "Shell.Printer.SavedNotInstalled": "Kayıtlı yazıcı bu bilgisayarda bulunamadı. Başka bir yazıcı seçin veya yazıcıyı Windows'a yeniden ekleyin.",
-      "Shell.Printer.TestHelp": "Test fişi kayıtlı yazıcıya gönderilir. Windows'un işi kabul etmesi kağıdın basıldığını garanti etmez.",
       "Shell.Printer.AutoCut": "Otomatik kes",
-      "Shell.Printer.AutoCutHelp": "Her fişin sonunda kağıdı keser; test fişi de bu ayarı kullanır. Otomatik kesicisi olan, ESC/POS uyumlu bir yazıcı gerekir. Ayar yalnızca seçili yazıcı için geçerlidir; başka bir yazıcı seçilince kapalı başlar.",
-      "Settings.PrinterName": "Yazıcı adı",
+      "Shell.Printer.AutoCutHelp": "Her fişin sonunda kâğıdı keser. Otomatik kesicisi olan bir yazıcı gerekir.",
       "Shell.History.Range": "Zaman aralığı",
       "PrintHistory.Filter.Today": "Bugün",
       "PrintHistory.Filter.Last7Days": "Son 7 Gün",
@@ -203,37 +197,32 @@
       "Shell.History.Previous": "Önceki",
       "Shell.History.Next": "Sonraki",
       "Shell.History.Loading": "Geçmiş yükleniyor…",
-      "Shell.Settings.Connection": "Wasla bağlantısı",
-      "Shell.Settings.ConnectionHelp": "Panel adresi ve cihaz tokenı güvenli bir yerel pencerede girilir ve kaydedilmeden önce denetlenir. Bu ekran onları görmez; kaydedilen token bir daha gösterilmez.",
-      "Settings.ResetConnectionHelp": "Yanlış bağlantı veya geçersiz token durumunda tekrar bağlanmak için kullanın.",
-      "Shell.Settings.Appearance": "Dil ve görünüm",
-      "Shell.Settings.ThemeFollowsWindows": "Açık veya koyu görünüm Windows uygulama temasını izler.",
-      "Shell.Settings.Printing": "Yazdırma davranışı",
-      "Shell.Settings.PrintingHelp": "Kaydedilen değerler sunucunun bir sonraki denetiminden itibaren kullanılır; yeniden başlatma gerekmez. Süren bir bekleme önce tamamlanır.",
+      "Shell.Settings.ConnectionSection": "Bağlantı",
+      "Shell.Settings.Application": "Uygulama",
+      "Shell.Settings.Advanced": "Gelişmiş",
+      "Shell.Settings.AdvancedHelp": "Test modu, denetim aralıkları, tanılama ve bağlantıyı sıfırlama.",
+      "Settings.ResetConnectionHelp": "Yalnızca yanlış bağlantıda ya da token geçersizse kullanın. Sonra yeniden bağlanmanız gerekir.",
+      "Shell.Settings.On": "Açık",
+      "Shell.Settings.Off": "Kapalı",
       "Shell.Settings.TestMode": "Test modu",
-      "Shell.Settings.TestModeHelp": "Açıkken yeni fiş işleri kâğıda basılmaz ama Wasla'ya basıldı olarak bildirilir. Yalnızca deneme için kullanın; açmadan önce onay istenir.",
-      "Shell.Settings.IdlePoll": "Boştayken denetim aralığı",
-      "Shell.Settings.BusyPoll": "İş gelince denetim aralığı",
-      "Shell.Settings.ErrorPoll": "Bağlantı hatasından sonra bekleme",
+      "Shell.Settings.TestModeHelp": "Açıkken fiş kâğıda basılmaz ama Wasla'ya basıldı olarak bildirilir. Yalnızca deneme için.",
+      "Shell.Settings.Intervals": "Denetim aralıkları",
+      "Shell.Settings.IntervalsHelp": "Yeni fiş olup olmadığına ne sıklıkla bakılacağı.",
+      "Shell.Settings.Seconds": "sn",
+      "Shell.Settings.IdlePoll": "Boştayken",
+      "Shell.Settings.BusyPoll": "İş gelince",
+      "Shell.Settings.ErrorPoll": "Hatadan sonra",
       "Shell.Settings.Unsaved": "Kaydedilmemiş değişiklikler var.",
       "Shell.Settings.Invalid": "Her süreyi izin verilen aralıkta tam sayı olarak girin.",
-      "Shell.Settings.Discard": "Değişiklikleri geri al",
-      "Button.SaveSettings": "Ayarları kaydet",
+      "Button.SaveSettings": "Kaydet",
       "Shell.Diagnostics.Title": "Tanılama",
-      "Shell.Diagnostics.AppVersion": "Uygulama sürümü",
-      "Shell.Diagnostics.WebView2": "WebView2 çalışma zamanı",
-      "Shell.Diagnostics.Engine": "Dinleme durumu",
-      "Shell.Diagnostics.LastError": "Son hata",
-      "Shell.Diagnostics.None": "Yok",
       "Shell.Toast.Dismiss": "Kapat",
-      "Shell.Update.Title": "Güncellemeler",
-      "Shell.Update.Help": "Yeni sürüm yalnızca siz başlatınca kurulur. Kurulurken yazdırma duraklatılır ve Windows yönetici izni ister.",
-      "Shell.Update.Installed": "Kurulu sürüm",
       "Shell.Update.Progress": "İndirme ilerlemesi",
       "Shell.Update.Check": "Güncellemeleri denetle",
+      "Shell.Update.CheckAgain": "Yeniden denetle",
       "Shell.Update.Start": "Güncelle",
       "Shell.Update.Retry": "Tekrar dene",
-      "Shell.Update.Cancel": "Güncellemeyi iptal et"
+      "Shell.Update.Cancel": "İptal et"
     }
   }
 }
