@@ -127,7 +127,7 @@ Approved values are product decisions; change them only with one. The host refus
 
 Conventions:
 
-- Base path `/signup` on the marketing host (other hosts redirect there, [tenancy.md](tenancy.md#host-and-path-policy)). JSON with camelCase names; enumerations are strings.
+- Base path `/signup` on the marketing host (the application entry redirects there, tenant hosts answer 404, [tenancy.md](tenancy.md#host-and-path-policy)). JSON with camelCase names; enumerations are strings.
 - Writes validate the antiforgery token from the header `RequestVerificationToken` (the page renders the token; the antiforgery cookie comes with the page). A failed check is `400` without a JSON body.
 - Every route, the Development fake outbox included, is closed with public signup (`Wasla:TenantOnboarding:PublicSignupEnabled`): `404` without a body.
 - Answers are `Cache-Control: no-store`. Request bodies are limited to 16 KB.
