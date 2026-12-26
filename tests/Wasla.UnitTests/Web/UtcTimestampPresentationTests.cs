@@ -5,8 +5,9 @@ namespace Wasla.UnitTests.Web;
 
 public sealed class UtcTimestampPresentationTests
 {
-    // How SQL Server datetime2 values arrive: the stored UTC value with DateTimeKind.Unspecified.
-    private static readonly DateTime Stored = new(2026, 10, 6, 9, 15, 30, DateTimeKind.Unspecified);
+    // How SQL Server datetime2 values arrive: the stored UTC value with DateTimeKind.Unspecified. The stored evening is
+    // already the next day in Turkey.
+    private static readonly DateTime Stored = new(2026, 10, 6, 21, 30, 15, DateTimeKind.Unspecified);
     private static readonly DateTime StoredUtc = DateTime.SpecifyKind(Stored, DateTimeKind.Utc);
 
     [Theory]
@@ -14,85 +15,55 @@ public sealed class UtcTimestampPresentationTests
     [InlineData("en-US")]
     [InlineData("ar-SA")]
     [InlineData("ru-RU")]
-    public void Display_UsesTheCultureFormat_KeepsTheUtcClockTime_AndMarksUtc(string cultureName)
-    {
-        var culture = CultureInfo.GetCultureInfo(cultureName);
+    public void TurkeyDisplay_IsThreeHoursAheadOfTheStoredTime_InTheCurrentCulturesFormat(string cultureName) =>
+        InCulture(cultureName, () =>
+        {
+            var expected = new DateTime(2026, 10, 7, 0, 30, 15).ToString("g", CultureInfo.CurrentCulture);
 
-        var text = UtcTimestampPresentation.ToDisplay(Stored, culture);
+            Assert.Equal(expected, UtcTimestampPresentation.ToTurkeyDisplay(Stored));
+            Assert.Equal(expected, UtcTimestampPresentation.ToTurkeyDisplay(StoredUtc));
+        });
 
-        Assert.Equal(StoredUtc.ToString("g", culture) + " UTC", text);
-        Assert.Contains(StoredUtc.ToString("t", culture), text, StringComparison.Ordinal);
-        Assert.EndsWith(" UTC", text, StringComparison.Ordinal);
-    }
-
-    // Exact short patterns differ between ICU versions (for example "6.10.2026" or "06.10.2026"), so these
-    // check the culture's day/month order and the unshifted UTC clock time rather than one pattern.
+    // Exact short patterns differ between ICU versions (for example "7.10.2026" or "07.10.2026"), so these check the
+    // culture's day/month order and the Turkey clock time rather than one pattern.
     [Theory]
-    [InlineData("tr-TR", "6.10.2026", "09:15")]
-    [InlineData("en-US", "10/6/2026", "9:15")]
-    [InlineData("ru-RU", "6.10.2026", "9:15")]
-    public void Display_ShowsTheCultureDateOrderAndTheUtcClockTime(string cultureName, string date, string time)
-    {
-        var text = UtcTimestampPresentation.ToDisplay(Stored, CultureInfo.GetCultureInfo(cultureName));
-
-        Assert.Contains(date, text, StringComparison.Ordinal);
-        Assert.Contains(time, text, StringComparison.Ordinal);
-        Assert.EndsWith(" UTC", text, StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public void Display_InArabic_UsesTheArabicCultureCalendar_LikeTheRestOfTheTenantUsersPage()
-    {
-        var arabic = CultureInfo.GetCultureInfo("ar-SA");
-
-        var text = UtcTimestampPresentation.ToDisplay(Stored, arabic);
-
-        // ar-SA formats with its default calendar, the same as the neighbouring "Created" column.
-        Assert.StartsWith(StoredUtc.ToString("d", arabic), text, StringComparison.Ordinal);
-        Assert.DoesNotContain("2026", text, StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public void Display_DefaultsToTheCurrentCulture()
-    {
-        var previous = CultureInfo.CurrentCulture;
-        var previousUi = CultureInfo.CurrentUICulture;
-        try
+    [InlineData("tr-TR", "7.10.2026", "00:30")]
+    [InlineData("en-US", "10/7/2026", "12:30")]
+    [InlineData("ru-RU", "7.10.2026", "0:30")]
+    public void TurkeyDisplay_ShowsTheCultureDateOrderAndTheTurkeyClockTime(string cultureName, string date, string time) =>
+        InCulture(cultureName, () =>
         {
-            var turkish = CultureInfo.GetCultureInfo("tr-TR");
-            CultureInfo.CurrentCulture = turkish;
-            CultureInfo.CurrentUICulture = turkish;
+            var text = UtcTimestampPresentation.ToTurkeyDisplay(Stored);
 
-            Assert.Equal(UtcTimestampPresentation.ToDisplay(Stored, turkish), UtcTimestampPresentation.ToDisplay(Stored));
-            Assert.Contains("6.10.2026 09:15", UtcTimestampPresentation.ToDisplay(Stored), StringComparison.Ordinal);
-        }
-        finally
+            Assert.Contains(date, text, StringComparison.Ordinal);
+            Assert.Contains(time, text, StringComparison.Ordinal);
+        });
+
+    [Fact]
+    public void LocalKindValue_IsConverted_NeverShownAsServerLocalTime() =>
+        InCulture("en-US", () =>
         {
-            CultureInfo.CurrentCulture = previous;
-            CultureInfo.CurrentUICulture = previousUi;
-        }
-    }
+            var local = StoredUtc.ToLocalTime();
+
+            Assert.Equal(UtcTimestampPresentation.ToTurkeyDisplay(StoredUtc), UtcTimestampPresentation.ToTurkeyDisplay(local));
+            Assert.Equal("2026-10-06T21:30:15.0000000Z", UtcTimestampPresentation.ToIso(local));
+        });
 
     [Fact]
-    public void LocalKindValue_IsConvertedToUtc_NeverShownAsServerLocalTime()
-    {
-        var local = StoredUtc.ToLocalTime();
-        var culture = CultureInfo.GetCultureInfo("en-US");
+    public void Iso_IsInvariantRoundTripUtc_ForTimeDatetimeAndSorting() =>
+        InCulture("ar-SA", () =>
+        {
+            Assert.Equal("2026-10-06T21:30:15.0000000Z", UtcTimestampPresentation.ToIso(Stored));
+            Assert.Equal("2026-10-06T21:30:15.0000000Z", UtcTimestampPresentation.ToIso(StoredUtc));
+        });
 
-        Assert.Equal(UtcTimestampPresentation.ToDisplay(StoredUtc, culture), UtcTimestampPresentation.ToDisplay(local, culture));
-        Assert.Equal("2026-10-06T09:15:30.0000000Z", UtcTimestampPresentation.ToIso(local));
-    }
-
-    [Fact]
-    public void Iso_IsInvariantRoundTripUtc_ForTimeDatetimeAndSorting()
+    private static void InCulture(string cultureName, Action check)
     {
         var previous = CultureInfo.CurrentCulture;
         try
         {
-            CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("ar-SA");
-
-            Assert.Equal("2026-10-06T09:15:30.0000000Z", UtcTimestampPresentation.ToIso(Stored));
-            Assert.Equal("2026-10-06T09:15:30.0000000Z", UtcTimestampPresentation.ToIso(StoredUtc));
+            CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo(cultureName);
+            check();
         }
         finally
         {

@@ -1,5 +1,4 @@
 ﻿@model Wasla.Web.Models.PrintBridge.PrintJobHistoryListViewModel
-@using System.Globalization
 @using Microsoft.AspNetCore.Authorization
 @using Microsoft.Extensions.Localization
 @using Wasla.Web.Models.PrintBridge
@@ -52,10 +51,10 @@ else
                         <td>
                             <span class="badge @badge.BadgeClass">@L[job.StatusLabelKey]</span>
                         </td>
-                        <td class="text-muted small">@job.CreatedAtUtc.ToLocalTime().ToString("g", CultureInfo.CurrentCulture)</td>
+                        <td class="text-muted small">@UtcTimestampPresentation.ToTurkeyDisplay(job.CreatedAtUtc)</td>
                         <td class="text-muted small">
                             @(job.PrintedAtUtc.HasValue
-                                ? job.PrintedAtUtc.Value.ToLocalTime().ToString("g", CultureInfo.CurrentCulture)
+                                ? UtcTimestampPresentation.ToTurkeyDisplay(job.PrintedAtUtc.Value)
                                 : emptyValue)
                         </td>
                         <td class="text-muted small">@job.AttemptCount</td>

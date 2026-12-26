@@ -29,7 +29,7 @@ public sealed class AccountSettingsPageWebTests
         Assert.Equal("owner@visual.test", Inner(html, "data-profile-email"));
         Assert.Matches("<span class=\"wasla-account-avatar\" aria-hidden=\"true\">AO</span>", html);
         Assert.Contains($"{Resource("tr-TR", "TenantUsers.Role")}: </span>{Resource("tr-TR", "TenantUsers.Role.Owner")}</span>", text, StringComparison.Ordinal);
-        Assert.Matches("data-profile-last-login>[\\s\\S]*?<time datetime=\"\\d{4}-\\d{2}-\\d{2}T[^\"]+Z\">[^<]+ UTC</time>", html);
+        Assert.Matches("data-profile-last-login>[\\s\\S]*?<time datetime=\"\\d{4}-\\d{2}-\\d{2}T[^\"]+Z\">[^<]+</time>", html);
         Assert.Contains(Resource("tr-TR", "Settings.Profile.EmailHint"), text, StringComparison.Ordinal);
         Assert.DoesNotContain("manager@visual.test", html, StringComparison.Ordinal);
         Assert.DoesNotContain("Selim Manager", text, StringComparison.Ordinal);

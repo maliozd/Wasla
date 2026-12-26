@@ -3309,7 +3309,7 @@
   <data name="Setup.ProgressCaption" xml:space="preserve"><value>يحتسب التقدم خطوتين مطلوبتين: منصة طلبات و Wasla Print Bridge. الخطوات الأخرى اختيارية.</value></data>
   <data name="Setup.ReadyTitle" xml:space="preserve"><value>Wasla جاهزة</value></data>
   <data name="Setup.ReadyBody" xml:space="preserve"><value>منصة الطلبات و Wasla Print Bridge متصلان، وشاشة العمليات جاهزة للاستخدام.</value></data>
-  <data name="Setup.OpenLiveScreen" xml:space="preserve"><value>افتح Live Screen</value></data>
+  <data name="Setup.OpenLiveScreen" xml:space="preserve"><value>افتح الشاشة المباشرة</value></data>
   <data name="Setup.AddTeamMember" xml:space="preserve"><value>أضف عضو فريق</value></data>
   <data name="Setup.FinishSetup" xml:space="preserve"><value>إنهاء الإعداد</value></data>
   <data name="Setup.GuidanceCompleted" xml:space="preserve"><value>تم إنهاء إرشاد الإعداد.</value></data>
@@ -3346,9 +3346,9 @@
   <data name="Setup.Printing.Title" xml:space="preserve"><value>اربط طابعة الإيصالات</value></data>
   <data name="Setup.Printing.Complete" xml:space="preserve"><value>الطابعة متصلة</value></data>
   <data name="Setup.Printing.Action" xml:space="preserve"><value>ربط الطابعة</value></data>
-  <data name="Setup.LiveScreen.Title" xml:space="preserve"><value>راجع Live Screen</value></data>
+  <data name="Setup.LiveScreen.Title" xml:space="preserve"><value>راجع الشاشة المباشرة</value></data>
   <data name="Setup.LiveScreen.Detail" xml:space="preserve"><value>افتح شاشة العمليات وراجع عرض الطلبات الجديدة.</value></data>
-  <data name="Setup.LiveScreen.Action" xml:space="preserve"><value>افتح Live Screen</value></data>
+  <data name="Setup.LiveScreen.Action" xml:space="preserve"><value>افتح الشاشة المباشرة</value></data>
   <data name="Setup.LiveScreen.Status" xml:space="preserve"><value>لا يُحفظ سجل الفتح</value></data>
   <data name="Orders.LiveScreen.BoardItemsMore" xml:space="preserve"><value>المزيد من العناصر في التفاصيل</value></data>
   <data name="Tour.Skip" xml:space="preserve"><value>تخطي</value></data>
