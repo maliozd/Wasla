@@ -433,6 +433,57 @@ public sealed class OrderWindowBrowserTests : IAsyncLifetime
             "A failed refresh took the order away or said nothing.");
     }
 
+    /// <summary>A retry cannot help without a session: the window offers the sign-in, which leads back to the order.</summary>
+    [Fact]
+    public async Task AnEndedSession_OffersTheSignIn_NotARetry()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var browser = await BrowserAsync("tr-TR", 1440, 900, ct);
+        await LoadListAsync(browser, ct);
+        await browser.EvaluateAsync<bool>("(window.__failReads = 401, true)", ct);
+        await ClickAsync(browser, $"#order-{OrderDetailsPageSeed.NewOrderId} a.wasla-orders-row__link", ct);
+
+        Assert.True(await browser.WaitForAsync("document.activeElement?.textContent.trim() === 'Giriş Yap' && !!document.querySelector('[data-order-window].show:not(.showing)')", Wait, ct), "The window does not offer the sign-in.");
+        var state = await browser.EvaluateAsync<JsonElement>("""
+            (() => {
+              const shown = [...document.querySelectorAll('[data-order-window-part]')].filter(e => !e.hidden);
+              return { text: shown.map(e => e.innerText).join(), href: document.activeElement.pathname, retry: shown.some(e => e.querySelector('[data-order-window-retry]')) };
+            })()
+            """, ct);
+        Assert.StartsWith("Oturum süresi doldu.", state.GetProperty("text").GetString(), StringComparison.Ordinal);
+        Assert.Equal($"/orders/details/{OrderDetailsPageSeed.NewOrderId}", state.GetProperty("href").GetString());
+        Assert.False(state.GetProperty("retry").GetBoolean());
+
+        // An order that is on screen stays, with the same reason.
+        await browser.EvaluateAsync<bool>("(window.__failReads = false, true)", ct);
+        await browser.PressKeyAsync("Escape", shift: false, ct);
+        await WaitClosedAsync(browser, ct);
+        await OpenAsync(browser, OrderDetailsPageSeed.NewOrderId, ct);
+        await browser.EvaluateAsync<bool>($"(async () => {{ window.__failReads = 401; await window.WaslaOrders.orderWindow.refresh('{OrderDetailsPageSeed.NewOrderId}'); return true; }})()", ct);
+        Assert.Contains("Oturum süresi doldu.", await browser.EvaluateAsync<string>("document.querySelector('.wasla-toast--warning')?.textContent ?? ''", ct), StringComparison.Ordinal);
+        Assert.True(await browser.EvaluateAsync<bool>("document.querySelector('[data-order-window] [data-order-action=\"approve\"]').getClientRects().length > 0", ct), "The order left the screen.");
+    }
+
+    /// <summary>Another order clicked while the window still closes opens after it.</summary>
+    [Fact]
+    public async Task AClickOnAnotherOrderWhileItCloses_OpensThatOrder()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var browser = await BrowserAsync("tr-TR", 1440, 900, ct);
+        await LoadListAsync(browser, ct);
+        var at = await browser.EvaluateAsync<double[]>(
+            $"(() => {{ const r = {RowLink(OrderDetailsPageSeed.PreparingOrderId)}.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }})()", ct);
+        await OpenAsync(browser, OrderDetailsPageSeed.NewOrderId, ct);
+
+        await browser.PressKeyAsync("Escape", shift: false, ct);
+        await browser.ClickAtAsync(at[0], at[1], ct);
+
+        await WaitOpenAsync(browser, OrderDetailsPageSeed.PreparingOrderId, ct);
+        Assert.Equal($"/orders/details/{OrderDetailsPageSeed.PreparingOrderId}", await browser.EvaluateAsync<string>("location.pathname", ct));
+        await browser.PressKeyAsync("Escape", shift: false, ct);
+        await WaitClosedAsync(browser, ct);
+    }
+
     /// <summary>Tab stays inside the window, also after a confirmation on top of it took Bootstrap's focus trap away.</summary>
     [Fact]
     public async Task TheFocusStaysInTheWindow_AlsoAfterAConfirmation()
@@ -592,7 +643,7 @@ public sealed class OrderWindowBrowserTests : IAsyncLifetime
         window.fetch = async (url, options) => {
           const text = String((url && url.url) || url);
           if (options && options.method === 'POST' && !text.includes('/hubs/')) window.__posts.push(new URL(text, location.href).pathname);
-          if (window.__failReads && text.includes('/detail-panel')) return new Response('', { status: 503 });
+          if (window.__failReads && text.includes('/detail-panel')) return new Response('', { status: window.__failReads === true ? 503 : window.__failReads });
           const held = window.__hold.findIndex(part => text.includes(part));
           if (held < 0) return realFetch(url, options);
           window.__hold.splice(held, 1);

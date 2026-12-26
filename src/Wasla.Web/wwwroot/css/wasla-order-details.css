@@ -753,6 +753,8 @@ body:has(.wasla-od-window:is(.show, .showing)) > .modal-backdrop { z-index: 1080
 body:has(.wasla-od-window:is(.show, .showing)) .modal { z-index: 1085; }
 
 .wasla-od-window ~ .offcanvas-backdrop.show { opacity: 0.38; }
+/* While the window closes, a click already belongs to the list. */
+.wasla-od-window.hiding ~ .offcanvas-backdrop { pointer-events: none; }
 
 /* The page scrolls on <html>, which Bootstrap's own lock on <body> does not reach: the list stays where it is, and the
    scrollbar's room that Bootstrap keeps free is really free. */

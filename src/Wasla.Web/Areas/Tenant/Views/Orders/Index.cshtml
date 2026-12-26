@@ -161,6 +161,10 @@
                 <a class="btn btn-outline-secondary" href="/orders" data-order-window-page>@L["Orders.Details.OpenFullOrder"]</a>
             </div>
         </div>
+        <div class="wasla-od-window__state" data-order-window-part="session" role="alert" hidden>
+            <p class="mb-0">@L["Orders.LiveScreen.SessionExpired"]</p>
+            <a class="btn btn-primary" href="/orders" data-order-window-page>@L["Auth.LoginButton"]</a>
+        </div>
         <div class="wasla-od-window__content" data-order-window-part="content" hidden></div>
     </div>
 </div>
@@ -192,6 +196,7 @@
                 ["tableRefreshException"] = L["Orders.TableRefreshException"].Value,
                 ["pageInitFailed"] = L["Orders.PageInitFailed"].Value,
                 ["orderDetailsRefreshFailed"] = L["Orders.Details.RefreshFailed"].Value,
+                ["liveScreenSessionExpired"] = L["Orders.LiveScreen.SessionExpired"].Value,
                 ["elapsedMinutes"] = L["Orders.LiveScreen.ElapsedMinutes"].Value,
                 ["elapsedHoursMinutes"] = L["Orders.LiveScreen.ElapsedHoursMinutes"].Value,
                 ["orderPrintAction"] = L["Orders.Print.Action"].Value,

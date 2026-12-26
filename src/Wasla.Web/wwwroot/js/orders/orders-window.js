@@ -187,7 +187,8 @@
     shown = order;
     content.textContent = "";
     showPart("loading");
-    panel.querySelector("[data-order-window-page]").setAttribute("href", order.href);
+    const links = panel.querySelectorAll("[data-order-window-page]");
+    for (let i = 0; i < links.length; i++) links[i].setAttribute("href", order.href);
     markRow();
     read();
   }
@@ -206,13 +207,15 @@
       document: doc,
       onReplacing: keepPlace,
       onLoaded: onLoaded,
-      failWindow: function () {
+      failWindow: function (status) {
+        const sessionEnded = status === 401;
         // An order that is on screen stays there; its buttons still ask the server.
         if (content.firstElementChild) {
-          O.showOrdersWarning("order-details-refresh", O.getMessage("orderDetailsRefreshFailed"));
+          O.showOrdersWarning("order-details-refresh", O.getMessage(sessionEnded ? "liveScreenSessionExpired" : "orderDetailsRefreshFailed"));
           return;
         }
-        showPart("failed");
+        // Without a session a retry cannot help: the order's page asks for the sign-in and then shows the order.
+        showPart(sessionEnded ? "session" : "failed");
         focusInside();
       },
       onError: function (status) {
@@ -300,8 +303,8 @@
     const active = doc.activeElement;
     if (dialogIsOpen() || (active && active !== panel && panel.contains(active) && view.isUsable(active))) return;
     const headings = content.querySelectorAll("[data-od-heading]");
-    const retry = panel.querySelector("[data-order-window-retry]");
-    const target = view.isUsable(headings[0]) ? headings[0] : view.isUsable(retry) ? retry : panel;
+    const next = Array.prototype.find.call(panel.querySelectorAll("[data-order-window-retry], [data-order-window-page]"), view.isUsable);
+    const target = view.isUsable(headings[0]) ? headings[0] : next || panel;
     target.focus({ preventScroll: true });
   }
 

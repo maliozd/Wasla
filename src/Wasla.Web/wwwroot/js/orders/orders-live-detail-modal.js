@@ -248,7 +248,8 @@
           signal: request.controller.signal
         });
         if (!isCurrent(request)) return false;
-        if (!resp.ok) {
+        // A redirect was followed to another page, which is not this order's details.
+        if (!resp.ok || resp.redirected) {
           fail(container, consumer, resp.status);
           return false;
         }

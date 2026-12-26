@@ -1975,6 +1975,12 @@ test("the Orders side window reads its own view, keeps the order on screen when 
   assert.equal(container.innerHTML, "<p>PREPARING</p>");
   assert.equal(events.filter(function (e) { return e.indexOf("failed") === 0; }).length, 1);
   assert.equal(events.indexOf("replacing <p>NEW</p>") < events.indexOf("loaded <p>PREPARING</p>"), true);
+
+  // A followed redirect answers 200 with another page: never shown as the order.
+  const redirected = client.load(container, guid(1), "window");
+  pending[4].resolve({ ok: true, status: 200, redirected: true, text: async () => "<html>other page</html>" });
+  assert.equal(await redirected, false);
+  assert.equal(container.innerHTML, "<p>PREPARING</p>");
 });
 
 test("detail failure renders a retry control for the current Focus selection", async () => {
