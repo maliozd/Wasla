@@ -59,9 +59,8 @@
     return root.bootstrap.Modal.getOrCreateInstance(el);
   }
 
-  function buildDetailUrl(orderId) {
-    const template = O.opts.orderDetailPanelUrl || "/orders/{id}/detail-panel";
-    return template.replace("{id}", encodeURIComponent(orderId));
+  function buildDetailUrl(orderId, consumer) {
+    return api.detailUrl(O.opts.orderDetailPanelUrl || "/orders/{id}/detail-panel", orderId, consumer);
   }
 
   function renderMessage(message) {
@@ -179,6 +178,11 @@
 })(typeof window !== "undefined" ? window : globalThis, function () {
   "use strict";
 
+  /** Focus has its own panel (_OrderFocusPanel); the modal gets _OrderDetailPanel. */
+  function detailUrl(template, orderId, consumer) {
+    return template.replace("{id}", encodeURIComponent(orderId)) + (consumer === "focus" ? "?view=focus" : "");
+  }
+
   function createDetailClient(deps) {
     const requests = { modal: null, focus: null };
     let nextId = 0;
@@ -231,7 +235,7 @@
       if (!container || !orderId || (consumer !== "modal" && consumer !== "focus")) return false;
       const request = begin(container, orderId, consumer);
       try {
-        const resp = await deps.fetch(deps.urlFor(orderId), {
+        const resp = await deps.fetch(deps.urlFor(orderId, consumer), {
           headers: { "X-Requested-With": "XMLHttpRequest" },
           signal: request.controller.signal
         });
@@ -267,5 +271,5 @@
     };
   }
 
-  return { createDetailClient: createDetailClient };
+  return { createDetailClient: createDetailClient, detailUrl: detailUrl };
 });

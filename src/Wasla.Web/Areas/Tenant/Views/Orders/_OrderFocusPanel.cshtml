@@ -1,0 +1,321 @@
+@model Wasla.Web.Models.Orders.OrderDetailViewModel
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.Extensions.Localization
+@using Wasla.Application.Orders
+@using Wasla.Domain.Enums
+@using Wasla.Web.Models.Orders
+@using Wasla.Web.Models.Ui
+@using Wasla.Web.Security
+@using Wasla.Web.Ui
+@inject IStringLocalizer<Wasla.Web.SharedResource> L
+@inject IAuthorizationService AuthorizationService
+
+@* The selected order of the Live Screen Focus view (Figma 3031:2008), read by GET /orders/{id}/detail-panel?view=focus.
+   The actions stay at the top end, or at the bottom of a phone; only the products scroll on a wide screen. Its styles
+   are in wasla-live-screen.css. orders-live-store.js keeps the elapsed time, the total and the order note in step with
+   the snapshot. The Live Screen modal has its own markup (_OrderDetailPanel). *@
+@{
+    var canManageOrders = (await AuthorizationService.AuthorizeAsync(User, TenantPolicies.CanManageOrders)).Succeeded;
+    // Receipts belong to the print permission, as on the order details page.
+    var canManualPrint = (await AuthorizationService.AuthorizeAsync(User, TenantPolicies.CanManualPrint)).Succeeded;
+    var (tz, turkeyToday) = OrderUiHelper.GetTurkeyDisplayContext();
+    string Time(DateTime utc) => OrderUiHelper.FormatReceivedAtUtc(utc, tz, turkeyToday);
+    string InvariantAmount(decimal amount) => amount.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture);
+    string FormatText(string key, params object[] args) => string.Format(System.Globalization.CultureInfo.CurrentCulture, L[key].Value, args);
+
+    var isPickup = Model.FulfillmentMode == OrderFulfillmentMode.CustomerPickup;
+    var pickupCode = isPickup && !string.IsNullOrWhiteSpace(Model.PickupCode) ? Model.PickupCode.Trim() : null;
+    var hasPreOrderRow = Model.IsPreOrder;
+    var hasRequestedRow = !Model.IsPreOrder && Model.RequestedTimeLine is not null;
+    var hasNote = !string.IsNullOrWhiteSpace(Model.CustomerNote);
+    var hasInfo = hasPreOrderRow || hasRequestedRow || isPickup || hasNote;
+
+    var steps = OrderDetailTimeline.LiveSteps(Model);
+    var currentStep = OrderDetailTimeline.Current(steps) ?? steps[^1];
+    var nextStep = steps.FirstOrDefault(s => s.State == OrderDetailStepState.Upcoming);
+    string StepLabel(OrderDetailStep step) => step.Kind == OrderDetailStepKind.Placed
+        ? L["Orders.LiveScreen.Step.Placed"].Value
+        : OrderStepText.Label(step, L);
+
+    // The receipt line shows the newest finished receipt's time only while it still describes that receipt.
+    var newestReceipt = Model.ReceiptJobs.Count > 0 ? Model.ReceiptJobs[0] : null;
+    var newestReceiptFinished = newestReceipt is not null && !Model.ReceiptPrintInProgress
+        && newestReceipt.Status is PrintJobStatus.Printed or PrintJobStatus.Failed or PrintJobStatus.Cancelled;
+
+    OrderPrintActionModel PrintAction(OrderPrintActionPart part) => new()
+    {
+        OrderId = Model.Id,
+        InProgress = Model.ReceiptPrintInProgress,
+        CanReprint = Model.ReceiptCanReprint,
+        LatestStatus = Model.ReceiptLatestStatus,
+        Version = Model.ReceiptPrintVersion,
+        OrderCode = Model.Codes.Main,
+        OrderPlatformCodes = Model.Codes.PlatformLine,
+        OrderTotal = OrderUiHelper.FormatMoney(Model.TotalAmount),
+        ButtonSizeClass = "",
+        Part = part
+    };
+}
+
+<div class="wasla-live-detail wasla-focus-order" data-order-id="@Model.Id" data-order-status="@Model.Status"
+     data-order-time-source="@(Model.OrderedAtIsFromPlatform ? "platform" : "received")">
+    <header class="wasla-focus-order__head">
+        <h3 class="wasla-focus-order__code@(Model.Codes.Main.Length > 6 ? " wasla-focus-order__code--long" : "")"><bdi dir="ltr">@Model.Codes.Main</bdi></h3>
+        <span class="wasla-focus-order__platform">@await Html.PartialAsync("_PlatformBadge", (Platform: (object?)Model.Platform, DisplayName: (string?)null))</span>
+        <span class="wasla-focus-order__status">@await Html.PartialAsync("_OrderStatusBadge", new OrderStatusBadgeModel(Model.Status))</span>
+        <span class="wasla-focus-order__elapsed" data-elapsed>@OrderUiHelper.FormatElapsed(Model.OrderedAtUtc, DateTime.UtcNow, L)</span>
+        <div class="wasla-focus-order__origin">
+            @* WAS-125: the order time. Without a provider time the import time stands in under its own label, and a much
+               later import is named beside the order time. *@
+            @if (Model.OrderedAtIsFromPlatform)
+            {
+                <span data-received><span class="visually-hidden">@L["Orders.OrderTime"] </span>@Time(Model.OrderedAtUtc)</span>
+            }
+            else
+            {
+                <span data-received>@L["Orders.Details.Received"] @Time(Model.OrderedAtUtc)</span>
+            }
+            @if (OrderUiHelper.ShowReceivedSeparately(Model.CreatedAtPlatformUtc, Model.ReceivedAtUtc))
+            {
+                <span data-received-in-wasla>@L["Orders.Details.Received"] @Time(Model.ReceivedAtUtc)</span>
+            }
+            @await Html.PartialAsync("_OrderPlatformCodes", Model.Codes)
+        </div>
+        <a class="wasla-live-detail__open wasla-focus-order__open" href="/orders/details/@Model.Id" target="_blank" rel="noopener noreferrer">
+            <span>@L["Orders.Details.OpenFullOrder"]</span>
+            <i class="bi bi-chevron-right" aria-hidden="true"></i>
+        </a>
+    </header>
+
+    @* The next action first, then reject and print; wasla-live-screen.css puts it at the panel's end on a wide screen. *@
+    <div class="wasla-live-detail__actions wasla-focus-order__actions">
+        @await Html.PartialAsync("_OrderLifecycleActions", new OrderLifecycleActionsModel
+        {
+            OrderId = Model.Id,
+            Status = Model.Status,
+            Platform = Model.Platform,
+            OrderCode = Model.Codes.Main,
+            OrderPlatformCodes = Model.Codes.PlatformLine,
+            OrderTotal = OrderUiHelper.FormatMoney(Model.TotalAmount),
+            CanManageOrders = canManageOrders,
+            AutoApproveUnconfirmed = Model.AutoApproveUnconfirmed,
+            FulfillmentMode = Model.FulfillmentMode,
+            ButtonSizeClass = "btn-md"
+        })
+        @await Html.PartialAsync("_OrderPrintAction", PrintAction(OrderPrintActionPart.Button))
+    </div>
+
+    <div class="wasla-focus-order__steps">
+        <ol class="wasla-focus-steps" aria-label="@L["Orders.Details.StepsTitle"]">
+            @foreach (var step in steps)
+            {
+                var note = OrderStepText.Note(step, L, Time);
+                <li class="wasla-focus-step wasla-focus-step--@step.State.ToString().ToLowerInvariant()" data-focus-step="@step.Kind"
+                    aria-current="@(step == currentStep && step.State == OrderDetailStepState.Current ? "step" : null)">
+                    <span class="wasla-focus-step__text">
+                        <span class="wasla-focus-step__label">@StepLabel(step)@if (step.State == OrderDetailStepState.Done)
+                        {<span class="visually-hidden"> (@L["Orders.Details.Step.StateDone"])</span>}
+                        else if (step.State == OrderDetailStepState.Upcoming)
+                        {<span class="visually-hidden"> (@L["Orders.Details.Step.StateUpcoming"])</span>}</span>
+                        @if (note is not null)
+                        {
+                            <span class="wasla-focus-step__note">@note</span>
+                        }
+                    </span>
+                </li>
+            }
+        </ol>
+        @* A narrow panel has no room for the words of every step: it names the current and the next one. The list above
+           keeps all of them for a screen reader. *@
+        <p class="wasla-focus-steps__short" aria-hidden="true">
+            <span class="wasla-focus-steps__current">@StepLabel(currentStep)</span>
+            @if (nextStep is not null)
+            {
+                <span class="wasla-focus-steps__next">@FormatText("Orders.LiveScreen.NextStep", StepLabel(nextStep))</span>
+            }
+        </p>
+    </div>
+
+    <div class="wasla-focus-order__info" data-focus-info hidden="@(hasInfo ? null : "hidden")">
+        @if (hasPreOrderRow)
+        {
+            <div class="wasla-focus-info" data-focus-preorder>
+                <span class="wasla-focus-info__label">@L["Orders.PreOrder.Badge"]</span>
+                <div class="wasla-focus-info__value">
+                    @if (isPickup && Model.PickupAtUtc is { } preOrderPickupAt)
+                    {
+                        <p class="wasla-order-requested wasla-order-requested--preorder" data-pickup-time>
+                            <span class="wasla-order-requested__label">@L["Orders.Details.PickupTime"]</span>
+                            <bdi class="wasla-order-requested__time">@Time(preOrderPickupAt)</bdi>
+                        </p>
+                    }
+                    else
+                    {
+                        <partial name="_OrderRequestedTime" model="Model" />
+                    }
+                </div>
+            </div>
+        }
+        else if (hasRequestedRow)
+        {
+            <div class="wasla-focus-info">
+                <partial name="_OrderRequestedTime" model="Model" />
+            </div>
+        }
+        @if (isPickup)
+        {
+            @* What the customer gives at the counter and when they come (WAS-320), only what the platform sent. *@
+            <div class="wasla-focus-info wasla-focus-info--pickup" data-pickup>
+                <span class="wasla-focus-info__label">@L["Orders.Fulfillment.Pickup"]</span>
+                <div class="wasla-focus-info__value">
+                    @if (pickupCode is not null)
+                    {
+                        <span class="wasla-focus-info__part" data-pickup-code>
+                            <span class="wasla-order-requested__label">@L["Orders.Details.PickupCode"]</span>
+                            <bdi class="wasla-focus-info__strong" dir="ltr">@pickupCode</bdi>
+                        </span>
+                    }
+                    @if (!Model.IsPreOrder && Model.PickupAtUtc is { } pickupAt)
+                    {
+                        <span class="wasla-focus-info__part wasla-focus-info__part--end" data-pickup-time>
+                            <span class="wasla-order-requested__label">@L["Orders.Details.PickupTime"]</span>
+                            <bdi class="wasla-order-requested__time">@Time(pickupAt)</bdi>
+                        </span>
+                    }
+                    @if (pickupCode is null && (Model.IsPreOrder || Model.PickupAtUtc is null))
+                    {
+                        <span class="wasla-order-requested__label">@L["Orders.Fulfillment.PickupHint"]</span>
+                    }
+                </div>
+            </div>
+        }
+        @if (hasNote)
+        {
+            <div class="wasla-live-focus-order-note" data-order-note>
+                <span class="wasla-live-focus-order-note__label">@L["Orders.LiveScreen.OrderNote"]</span>
+                <p class="wasla-live-focus-order-note__text" data-order-note-text>@Model.CustomerNote!.Trim()</p>
+            </div>
+        }
+    </div>
+
+    <section class="wasla-focus-order__products" aria-labelledby="focus-items-@Model.Id" data-detail-scroll>
+        <h4 class="visually-hidden" id="focus-items-@Model.Id">@L["Orders.Details.Items"]</h4>
+        @if (Model.Items.Count == 0)
+        {
+            <p class="wasla-focus-order__empty">@L["Orders.Details.NoItemsFound"]</p>
+        }
+        else
+        {
+            <ul class="wasla-focus-items">
+                @foreach (var i in Model.Items)
+                {
+                    var added = i.Options.Where(o => !OrderItemOptionText.IsRemoved(o.Name)).ToList();
+                    var removed = i.Options.Where(o => OrderItemOptionText.IsRemoved(o.Name)).ToList();
+                    <li class="wasla-focus-item">
+                        <span class="wasla-focus-item__qty@(i.Quantity > 1 ? " wasla-focus-item__qty--multiple" : "")"><bdi dir="ltr">@i.Quantity×</bdi></span>
+                        <div class="wasla-focus-item__body">
+                            <span class="wasla-focus-item__name">@i.ProductName</span>
+                            @if (added.Count > 0)
+                            {
+                                <ul class="wasla-focus-item__options">
+                                    @foreach (var o in added)
+                                    {
+                                        <li>@OrderItemOptionText.Sign(o.Name) @o.Name@if (o.Price > 0)
+                                            {
+                                                <text> </text><span class="wasla-focus-item__surcharge" data-money="@InvariantAmount(o.Price)" data-money-wrap="surcharge">(+@OrderUiHelper.FormatAmount(o.Price))</span>
+                                            }</li>
+                                    }
+                                </ul>
+                            }
+                            @if (removed.Count > 0)
+                            {
+                                <ul class="wasla-focus-item__options wasla-focus-item__options--removed">
+                                    @foreach (var o in removed)
+                                    {
+                                        <li>@OrderItemOptionText.Sign(o.Name) @o.Name</li>
+                                    }
+                                </ul>
+                            }
+                            @if (!string.IsNullOrWhiteSpace(i.Notes))
+                            {
+                                <p class="wasla-focus-item__note">@i.Notes</p>
+                            }
+                            @if (Model.SharedUnavailabilityHandling is null)
+                            {
+                                <partial name="_OrderItemUnavailability" model="i.UnavailabilityHandling" />
+                            }
+                        </div>
+                        <span class="wasla-focus-item__amount" data-money="@InvariantAmount(i.TotalPrice)">@OrderUiHelper.FormatAmount(i.TotalPrice)</span>
+                    </li>
+                }
+            </ul>
+            <partial name="_OrderItemUnavailability" model="Model.SharedUnavailabilityHandling" />
+        }
+    </section>
+
+    <dl class="wasla-focus-order__totals">
+        @if (Model.DeliveryFee != 0)
+        {
+            <div>
+                <dt>@L["Orders.Details.DeliveryFee"]</dt>
+                <dd data-money="@InvariantAmount(Model.DeliveryFee)">@OrderUiHelper.FormatAmount(Model.DeliveryFee)</dd>
+            </div>
+        }
+        @if (Model.ServiceFee != 0)
+        {
+            <div>
+                <dt>@L["Orders.Details.ServiceFee"]</dt>
+                <dd data-money="@InvariantAmount(Model.ServiceFee)">@OrderUiHelper.FormatAmount(Model.ServiceFee)</dd>
+            </div>
+        }
+        @if (Model.VatRowAmount is { } vat)
+        {
+            <div data-order-vat>
+                <dt>@L["Orders.Details.Vat"]</dt>
+                <dd data-money="@InvariantAmount(vat)">@OrderUiHelper.FormatAmount(vat)</dd>
+            </div>
+        }
+        <div class="wasla-live-detail__grand">
+            <dt>@L["Orders.Details.Total"]</dt>
+            <dd data-money="@InvariantAmount(Model.TotalAmount)">@OrderUiHelper.FormatAmount(Model.TotalAmount)</dd>
+        </div>
+    </dl>
+
+    <div class="wasla-focus-order__facts">
+        <section class="wasla-focus-order__fact wasla-focus-order__fact--customer" aria-labelledby="focus-customer-@Model.Id">
+            <h4 class="wasla-focus-order__fact-title" id="focus-customer-@Model.Id">@(isPickup ? L["Orders.Details.Customer"] : L["Orders.Details.CustomerAndDelivery"])</h4>
+            <p class="wasla-focus-order__customer">
+                <span class="wasla-focus-order__customer-name">@OrderUiHelper.DisplayOrDash(Model.CustomerName)</span>
+                @* A plain number reads left to right; Trendyol GO's "Call: … · Code: …" follows the page. *@
+                <span class="wasla-focus-order__phone" dir="@(Model.PhoneIsPlatformCallLine ? "auto" : "ltr")"><span class="visually-hidden">@L["Orders.Details.Phone"]: </span><partial name="_OrderCustomerPhone" model="Model" /></span>
+            </p>
+            @if (!isPickup)
+            {
+                <dl class="wasla-focus-order__address">
+                    <dt class="visually-hidden">@L["Orders.Details.Address"]</dt>
+                    <dd class="wasla-focus-order__address-text">@OrderUiHelper.DisplayOrDash(Model.CustomerAddress)</dd>
+                    <partial name="_OrderDoorCode" model="Model" />
+                    <partial name="_OrderAddressDirections" model="Model" />
+                </dl>
+            }
+        </section>
+        <section class="wasla-focus-order__fact wasla-focus-order__fact--payment" aria-labelledby="focus-payment-@Model.Id">
+            <h4 class="wasla-focus-order__fact-title" id="focus-payment-@Model.Id">@L["Orders.Details.PaymentMethod"]</h4>
+            <p class="wasla-focus-order__fact-text">@OrderUiHelper.PaymentMethodLabel(Model.PaymentMethod, L)</p>
+        </section>
+        @if (canManualPrint)
+        {
+            <section class="wasla-focus-order__fact wasla-focus-order__fact--receipt" aria-labelledby="focus-receipt-@Model.Id">
+                <h4 class="wasla-focus-order__fact-title" id="focus-receipt-@Model.Id">@L["Orders.Details.HistoryFilter.Receipt"]</h4>
+                <p class="wasla-focus-order__fact-text wasla-focus-order__receipt">
+                    @await Html.PartialAsync("_OrderPrintAction", PrintAction(OrderPrintActionPart.Outcome))
+                    <span class="wasla-focus-order__receipt-none">@L["Orders.Details.ReceiptNone"]</span>
+                    @if (newestReceiptFinished)
+                    {
+                        <span class="wasla-focus-order__receipt-time" data-receipt-time-for="@Model.Id" data-receipt-version="@Model.ReceiptPrintVersion"><span aria-hidden="true">· </span>@Time(OrderDetailTimeline.ReceiptTime(newestReceipt!))</span>
+                    }
+                </p>
+            </section>
+        }
+    </div>
+</div>

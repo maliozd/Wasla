@@ -6353,4 +6353,6 @@
   <data name="Settings.OrderNumbering.RestartDailyDescription" xml:space="preserve"><value>Numbers stay short, but the same number is used again the next day.</value></data>
   <data name="Settings.OrderNumbering.ChangeNote" xml:space="preserve"><value>A day starts at 05:00 Turkey time. If you change your choice, it applies from the next 05:00; numbers already given do not change.</value></data>
   <data name="Settings.OrderNumbering.Pending" xml:space="preserve"><value>Your new choice applies from {0}. Until then, numbers continue as before.</value></data>
+  <data name="Orders.LiveScreen.Step.Placed" xml:space="preserve"><value>Order placed</value></data>
+  <data name="Orders.LiveScreen.NextStep" xml:space="preserve"><value>Next: {0}</value></data>
 </root>

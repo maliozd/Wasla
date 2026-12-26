@@ -6779,4 +6779,6 @@
   <data name="Settings.OrderNumbering.RestartDailyDescription" xml:space="preserve"><value>Номера остаются короткими, но на следующий день тот же номер используется снова.</value></data>
   <data name="Settings.OrderNumbering.ChangeNote" xml:space="preserve"><value>День начинается в 05:00 по турецкому времени. Если вы измените выбор, он начнёт действовать со следующих 05:00; уже присвоенные номера не меняются.</value></data>
   <data name="Settings.OrderNumbering.Pending" xml:space="preserve"><value>Новый выбор начнёт действовать {0}. До этого номера продолжаются как раньше.</value></data>
+  <data name="Orders.LiveScreen.Step.Placed" xml:space="preserve"><value>Заказ поступил</value></data>
+  <data name="Orders.LiveScreen.NextStep" xml:space="preserve"><value>Далее: {0}</value></data>
 </root>

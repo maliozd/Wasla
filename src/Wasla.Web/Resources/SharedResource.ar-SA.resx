@@ -6353,4 +6353,6 @@
   <data name="Settings.OrderNumbering.RestartDailyDescription" xml:space="preserve"><value>تبقى الأرقام قصيرة، لكن الرقم نفسه يُستخدم مجددًا في اليوم التالي.</value></data>
   <data name="Settings.OrderNumbering.ChangeNote" xml:space="preserve"><value>يبدأ اليوم الساعة 05:00 بتوقيت تركيا. إذا غيّرت اختيارك، يُطبَّق من الساعة 05:00 التالية، ولا تتغير الأرقام الممنوحة سابقًا.</value></data>
   <data name="Settings.OrderNumbering.Pending" xml:space="preserve"><value>يُطبَّق اختيارك الجديد اعتبارًا من {0}. وحتى ذلك الحين تستمر الأرقام كما كانت.</value></data>
+  <data name="Orders.LiveScreen.Step.Placed" xml:space="preserve"><value>ورد الطلب</value></data>
+  <data name="Orders.LiveScreen.NextStep" xml:space="preserve"><value>التالي: {0}</value></data>
 </root>

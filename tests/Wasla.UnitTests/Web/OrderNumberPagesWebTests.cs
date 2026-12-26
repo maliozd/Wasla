@@ -43,6 +43,7 @@ public sealed class OrderNumberPagesWebTests
     [Theory]
     [InlineData("/orders/details/{0}")]
     [InlineData("/orders/{0}/detail-panel")]
+    [InlineData("/orders/{0}/detail-panel?view=focus")]
     public async Task TheDetails_NameBothInTheirTitleAndTheirDialogs(string path)
     {
         var ct = TestContext.Current.CancellationToken;

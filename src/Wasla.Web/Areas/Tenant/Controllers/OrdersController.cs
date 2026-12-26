@@ -577,29 +577,45 @@ public sealed class OrdersController : BaseController
 
         vm.BackUrl = OrderListUrlHelper.ResolveReturnUrl(returnUrl);
 
-        // WAS-348: the history panel lists the order's receipts beside its steps. Receipt history is the print
-        // permission's (as on the Print Bridge page), so a user who may not print sees the steps only.
-        if ((await _authorization.AuthorizeAsync(User, TenantPolicies.CanManualPrint)).Succeeded)
-        {
-            var tenant = _currentTenant.CurrentTenant;
-            if (tenant is not null)
-                vm.ReceiptJobs = await printJobHistory.GetOrderReceiptJobsAsync(tenant.Id, id, PrintJobHistoryLimits.PerOrder, ct);
-        }
+        // WAS-348: the history panel lists the order's receipts beside its steps.
+        await LoadReceiptJobsAsync(vm, printJobHistory, PrintJobHistoryLimits.PerOrder, ct);
 
         return View("Details", vm);
     }
 
     /// <summary>
-    /// Lazy detail markup for the Live Screen modal. Same tenant-scoped read and authorization as
-    /// <see cref="Details" />; only the shell differs, so lifecycle rules are not duplicated.
+    /// Lazy detail markup for the Live Screen: the modal's, or the Focus view's panel with <c>view=focus</c>. Same
+    /// tenant-scoped read and authorization as <see cref="Details" />; only the shell differs, so lifecycle rules are not
+    /// duplicated.
     /// </summary>
     [HttpGet("{id:guid}/detail-panel")]
-    public async Task<IActionResult> DetailPanel(Guid id, CancellationToken ct)
+    public async Task<IActionResult> DetailPanel(
+        Guid id,
+        [FromQuery] string? view,
+        [FromServices] IPrintJobHistoryService printJobHistory,
+        CancellationToken ct)
     {
         var vm = await BuildOrderDetailViewModelAsync(id, ct);
         if (vm is null) return NotFound();
 
-        return PartialView("_OrderDetailPanel", vm);
+        if (!string.Equals(view, "focus", StringComparison.OrdinalIgnoreCase))
+            return PartialView("_OrderDetailPanel", vm);
+
+        // The Focus panel names the newest receipt and its time.
+        await LoadReceiptJobsAsync(vm, printJobHistory, 1, ct);
+        return PartialView("_OrderFocusPanel", vm);
+    }
+
+    /// <summary>
+    /// Fills the order's newest receipts. Receipt history is the print permission's (as on the Print Bridge page), so for a
+    /// user who may not print it stays empty.
+    /// </summary>
+    private async Task LoadReceiptJobsAsync(OrderDetailViewModel vm, IPrintJobHistoryService printJobHistory, int limit, CancellationToken ct)
+    {
+        var tenant = _currentTenant.CurrentTenant;
+        if (tenant is null || !(await _authorization.AuthorizeAsync(User, TenantPolicies.CanManualPrint)).Succeeded) return;
+
+        vm.ReceiptJobs = await printJobHistory.GetOrderReceiptJobsAsync(tenant.Id, vm.Id, limit, ct);
     }
 
     private async Task<OrderDetailViewModel?> BuildOrderDetailViewModelAsync(Guid id, CancellationToken ct)

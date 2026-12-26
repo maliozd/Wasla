@@ -148,6 +148,22 @@ public sealed class OrderDetailTimelineTests
         Assert.Equal(Placed.AddMinutes(minutes), OrderDetailTimeline.ReceiptTime(job));
     }
 
+    /// <summary>The Focus panel has room for one arrival: the platform's order time, or Wasla's when there is none.</summary>
+    [Fact]
+    public void TheLiveSteps_NameTheArrivalOnce_WithTheTimeThatIsKnown()
+    {
+        var order = Order(OrderStatus.Preparing);
+        Assert.Equal(
+            [OrderDetailStepKind.Placed, OrderDetailStepKind.Approval, OrderDetailStepKind.Preparing, OrderDetailStepKind.Ready, OrderDetailStepKind.HandedToCourier],
+            OrderDetailTimeline.LiveSteps(order).Take(5).Select(s => s.Kind));
+        Assert.Equal(Placed, OrderDetailTimeline.LiveSteps(order)[0].AtUtc);
+
+        order.CreatedAtPlatformUtc = null;
+        var received = OrderDetailTimeline.LiveSteps(order);
+        Assert.Equal((OrderDetailStepKind.Received, order.ReceivedAtUtc), (received[0].Kind, received[0].AtUtc));
+        Assert.DoesNotContain(received, s => s.Kind == OrderDetailStepKind.Placed);
+    }
+
     private static OrderDetailViewModel Order(OrderStatus status, FoodPlatform platform = FoodPlatform.TrendyolYemek) => new()
     {
         Id = Guid.NewGuid(),
