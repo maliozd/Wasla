@@ -3232,6 +3232,7 @@
   <data name="TenantUsers.UserNotFound" xml:space="preserve"><value>User not found.</value></data>
   <data name="TenantUsers.LastOwnerBlocked" xml:space="preserve"><value>The last Owner cannot be deactivated or demoted.</value></data>
   <data name="TenantUsers.SelfChangeBlocked" xml:space="preserve"><value>You cannot change your own role or active status. Another Owner can do this.</value></data>
+  <data name="TenantUsers.UserChanged" xml:space="preserve"><value>This user was changed after you opened this page. Your change was not saved. The current details are below; check them, and make your change again if it is still needed.</value></data>
   <data name="TenantUsers.UpdateFailed" xml:space="preserve"><value>User could not be updated.</value></data>
   <data name="TenantUsers.SummaryRegion" xml:space="preserve"><value>User summary</value></data>
   <data name="TenantUsers.SummaryTotal" xml:space="preserve"><value>Total</value></data>
@@ -5156,6 +5157,7 @@
   <data name="PlatformManagement.Branch.CloseConfirmTitle" xml:space="preserve"><value>Close {1} to orders on {0}?</value></data>
   <data name="PlatformManagement.Branch.CloseConfirmBody" xml:space="preserve"><value>While the branch is closed, this platform sends no new orders. The status on other platforms does not change. Orders already received and order sync keep working.</value></data>
   <data name="PlatformManagement.Branch.ConfirmStale" xml:space="preserve"><value>The branch card changed while this dialog was open. Close it and check the current status.</value></data>
+  <data name="PlatformManagement.Branch.ConfirmChoiceGone" xml:space="preserve"><value>The reason or duration you chose is no longer offered. The branch was not closed; choose again.</value></data>
   <data name="PlatformManagement.Branch.Hours" xml:space="preserve"><value>Weekly working hours</value></data>
   <data name="PlatformManagement.Branch.HoursReadOnly" xml:space="preserve"><value>Read from the platform; they cannot be changed here.</value></data>
   <data name="PlatformManagement.Branch.HoursDay" xml:space="preserve"><value>Day</value></data>

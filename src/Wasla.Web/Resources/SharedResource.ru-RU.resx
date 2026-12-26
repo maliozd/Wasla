@@ -3658,6 +3658,7 @@
   <data name="TenantUsers.UserNotFound" xml:space="preserve"><value>Пользователь не найден.</value></data>
   <data name="TenantUsers.LastOwnerBlocked" xml:space="preserve"><value>Последнего Owner нельзя деактивировать или понизить.</value></data>
   <data name="TenantUsers.SelfChangeBlocked" xml:space="preserve"><value>Нельзя изменить собственную роль или статус активности. Это может сделать другой Owner.</value></data>
+  <data name="TenantUsers.UserChanged" xml:space="preserve"><value>Данные этого пользователя изменились после того, как вы открыли эту страницу. Ваше изменение не сохранено. Ниже показаны текущие данные: проверьте их и при необходимости внесите изменение ещё раз.</value></data>
   <data name="TenantUsers.UpdateFailed" xml:space="preserve"><value>Не удалось обновить пользователя.</value></data>
   <data name="TenantUsers.SummaryRegion" xml:space="preserve"><value>Сводка по пользователям</value></data>
   <data name="TenantUsers.SummaryTotal" xml:space="preserve"><value>Всего</value></data>
@@ -5582,6 +5583,7 @@
   <data name="PlatformManagement.Branch.CloseConfirmTitle" xml:space="preserve"><value>Закрыть {1} для заказов на {0}?</value></data>
   <data name="PlatformManagement.Branch.CloseConfirmBody" xml:space="preserve"><value>Пока филиал закрыт, с этой платформы не будут поступать новые заказы. Статус на других платформах не меняется. Уже полученные заказы и синхронизация заказов продолжают работать.</value></data>
   <data name="PlatformManagement.Branch.ConfirmStale" xml:space="preserve"><value>Карточка филиала изменилась, пока это окно было открыто. Закройте его и проверьте текущий статус.</value></data>
+  <data name="PlatformManagement.Branch.ConfirmChoiceGone" xml:space="preserve"><value>Выбранная причина или срок больше недоступны. Филиал не закрыт; выберите заново.</value></data>
   <data name="PlatformManagement.Branch.Hours" xml:space="preserve"><value>Часы работы на неделе</value></data>
   <data name="PlatformManagement.Branch.HoursReadOnly" xml:space="preserve"><value>Читаются с платформы; изменить их здесь нельзя.</value></data>
   <data name="PlatformManagement.Branch.HoursDay" xml:space="preserve"><value>День</value></data>

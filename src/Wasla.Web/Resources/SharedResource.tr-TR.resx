@@ -3232,6 +3232,7 @@
   <data name="TenantUsers.UserNotFound" xml:space="preserve"><value>Kullanıcı bulunamadı.</value></data>
   <data name="TenantUsers.LastOwnerBlocked" xml:space="preserve"><value>Son Owner devre dışı bırakılamaz veya rolü değiştirilemez.</value></data>
   <data name="TenantUsers.SelfChangeBlocked" xml:space="preserve"><value>Kendi rolünüzü veya aktiflik durumunuzu değiştiremezsiniz. Bunu başka bir Owner yapabilir.</value></data>
+  <data name="TenantUsers.UserChanged" xml:space="preserve"><value>Bu kullanıcı, siz bu sayfayı açtıktan sonra değiştirildi. Yaptığınız değişiklik kaydedilmedi. Aşağıda güncel bilgiler var; kontrol edin, gerekirse değişikliği yeniden yapıp kaydedin.</value></data>
   <data name="TenantUsers.UpdateFailed" xml:space="preserve"><value>Kullanıcı güncellenemedi.</value></data>
   <data name="TenantUsers.SummaryRegion" xml:space="preserve"><value>Kullanıcı özeti</value></data>
   <data name="TenantUsers.SummaryTotal" xml:space="preserve"><value>Toplam</value></data>
@@ -5156,6 +5157,7 @@
   <data name="PlatformManagement.Branch.CloseConfirmTitle" xml:space="preserve"><value>{0} üzerinde {1} siparişe kapatılsın mı?</value></data>
   <data name="PlatformManagement.Branch.CloseConfirmBody" xml:space="preserve"><value>Şube kapalıyken bu platformdan yeni sipariş gelmez. Diğer platformların durumu değişmez. Gelmiş siparişler ve sipariş senkronizasyonu çalışmaya devam eder.</value></data>
   <data name="PlatformManagement.Branch.ConfirmStale" xml:space="preserve"><value>Şube kartı bu pencere açıkken değişti. Pencereyi kapatıp güncel durumu kontrol edin.</value></data>
+  <data name="PlatformManagement.Branch.ConfirmChoiceGone" xml:space="preserve"><value>Seçtiğiniz neden veya süre artık sunulmuyor. Şube kapatılmadı; yeniden seçin.</value></data>
   <data name="PlatformManagement.Branch.Hours" xml:space="preserve"><value>Haftalık çalışma saatleri</value></data>
   <data name="PlatformManagement.Branch.HoursReadOnly" xml:space="preserve"><value>Platformdan okunur; burada değiştirilemez.</value></data>
   <data name="PlatformManagement.Branch.HoursDay" xml:space="preserve"><value>Gün</value></data>

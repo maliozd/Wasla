@@ -8,7 +8,9 @@
 //   becomes visible again, or the browser is back online, a card still showing a command under way asks at once, also
 //   after its following stopped at followMaxMs while the tab was hidden or the network was down.
 //   Open posts the card's form at once; Close asks first in the shared confirmation dialog (wasla-confirm.js). The form
-//   carries the idempotency key the server rendered, so a repeated post of the same form is one command.
+//   carries the idempotency key the server rendered, so a repeated post of the same form is one command. A close sends
+//   the reason and duration its confirmation named, with the key of the form the card shows by then. The ones chosen on
+//   the card stay chosen when a read replaces it.
 //   The server answers HTML: a read replaces the card's body, a command its status region. The working hours that come
 //   with a body move into their own card below the platforms list, and the list's row is copied from the card, as text,
 //   after every change (Figma Ö1-D1). The listeners live on the page root and are added once, so replacing a card's
@@ -27,14 +29,15 @@
   const followMaxMs = Number(options.followMaxMs) > 0 ? Number(options.followMaxMs) : 600000;
 
   // Per card: the number of the newest request (an older answer is dropped), whether a command is out, whether the
-  // Close confirmation is open, who wants to hear that the card's content changed, and the command it follows (WAS-280).
+  // Close confirmation is open, who wants to hear that the card's content changed, the close's reason and duration the
+  // operator picked, and the command it follows (WAS-280).
   const states = new Map();
 
   function stateOf(card) {
     const id = card.getAttribute("data-connection-id") || "";
     let state = states.get(id);
     if (!state) {
-      state = { seq: 0, writing: false, confirming: false, watchers: new Set(), followUrl: null, followSince: 0, followTimer: null };
+      state = { seq: 0, writing: false, confirming: false, watchers: new Set(), picked: {}, followUrl: null, followSince: 0, followTimer: null };
       states.set(id, state);
     }
     return state;
@@ -78,7 +81,30 @@
     if (target && document.activeElement !== target) target.focus({ preventScroll: true });
   }
 
+  function closeSelects(card) {
+    return {
+      reason: card.querySelector("[data-branch-close-reason]"),
+      duration: card.querySelector("[data-branch-close-duration]")
+    };
+  }
+
+  function offers(select, value) {
+    return Array.from(select.options).some(function (option) { return option.value === value; });
+  }
+
+  // The new content starts at its first reason and duration: what the operator picked before is chosen again, when it is
+  // still offered.
+  function restorePicked(card) {
+    const picked = stateOf(card).picked;
+    const selects = closeSelects(card);
+    Object.keys(picked).forEach(function (name) {
+      const select = selects[name];
+      if (select && offers(select, picked[name])) select.value = picked[name];
+    });
+  }
+
   function contentChanged(card) {
+    restorePicked(card);
     syncRow(card);
     stateOf(card).watchers.forEach(function (watcher) { watcher(); });
   }
@@ -337,7 +363,8 @@
     }
   }
 
-  async function send(card, button) {
+  // closing: the reason and duration a confirmed close named, for a platform whose close takes them (WAS-334).
+  async function send(card, button, closing) {
     const state = stateOf(card);
     const region = card.querySelector("[data-branch-status]");
     const form = region && region.querySelector("[data-branch-command-form]");
@@ -350,6 +377,9 @@
     if (targetStatus !== "Closed") {
       fields.delete("closeReason");
       fields.delete("closeDuration");
+    } else if (closing && closing.reason !== null) {
+      fields.set("closeReason", closing.reason);
+      fields.set("closeDuration", closing.duration);
     }
     state.writing = true;
     // A read that is still out was started before this command; its answer is no longer shown, so it ends here.
@@ -389,6 +419,8 @@
       return;
     }
 
+    // The command was answered: the next close starts from its own choice.
+    state.picked = {};
     const focused = focusedAction(card) || (document.activeElement === document.body ? button.getAttribute("data-branch-action") : null);
     if (part.hasAttribute("data-branch-status")) {
       region.replaceWith(part);
@@ -429,11 +461,30 @@
     return messages.closeBody + " " + format(messages.closeDetails, [reason, duration]);
   }
 
+  // The reason and duration chosen on the card now; both null on a platform whose close takes none.
+  function chosenClosing(card) {
+    const selects = closeSelects(card);
+    return {
+      reason: selects.reason ? selects.reason.value : null,
+      duration: selects.duration ? selects.duration.value : null
+    };
+  }
+
+  // Whether the card, as it is now, still takes a close with this reason and duration.
+  function takesClosing(card, closing) {
+    const selects = closeSelects(card);
+    return ["reason", "duration"].every(function (name) {
+      return closing[name] === null ? !selects[name] : !!selects[name] && offers(selects[name], closing[name]);
+    });
+  }
+
   async function confirmClose(card) {
     const state = stateOf(card);
     const confirm = global.WaslaConfirm;
     if (state.writing || state.confirming || !confirm || typeof confirm.ask !== "function") return;
 
+    // What the dialog names is what is sent, whatever the card behind it is replaced with.
+    const closing = chosenClosing(card);
     state.confirming = true;
     let confirmed = false;
     try {
@@ -447,11 +498,12 @@
         focusFallback: function () {
           return card.querySelector("[data-branch-action=\"close\"]") || card.querySelector("[data-branch-title]");
         },
-        // A read that lands while the dialog is open replaces the card behind it. If Close is no longer offered, the
-        // dialog says so instead of sending.
+        // A read that lands while the dialog is open replaces the card behind it. If Close, or the reason or duration
+        // the dialog names, is no longer offered, the dialog says so instead of sending.
         watch: function (handle) {
           const watcher = function () {
             if (!card.querySelector("[data-branch-action=\"close\"]")) handle.invalidate(messages.confirmStale);
+            else if (!takesClosing(card, closing)) handle.invalidate(messages.confirmChoiceGone);
           };
           state.watchers.add(watcher);
           return function () { state.watchers.delete(watcher); };
@@ -461,9 +513,17 @@
       state.confirming = false;
     }
 
-    // The card may have been read again meanwhile: send with its current form (and key), never an old one.
+    // The card may have been read again meanwhile: send with its current form (and key), never an old one, and with the
+    // reason and duration that were confirmed.
     const current = card.querySelector("[data-branch-action=\"close\"]");
-    if (confirmed && current) send(card, current);
+    if (!confirmed || !current) return;
+    if (!takesClosing(card, closing)) {
+      // Replaced after the press, while the dialog was closing.
+      showProblem(card.querySelector("[data-branch-status]"), messages.confirmChoiceGone);
+      announce(messages.confirmChoiceGone);
+      return;
+    }
+    send(card, current, closing);
   }
 
   root.addEventListener("click", function (event) {
@@ -485,6 +545,15 @@
         confirmClose(card);
         break;
     }
+  });
+
+  root.addEventListener("change", function (event) {
+    const select = event.target;
+    const card = select && select.closest ? select.closest("[data-branch-card]") : null;
+    if (!card) return;
+    const picked = stateOf(card).picked;
+    if (select.hasAttribute("data-branch-close-reason")) picked.reason = select.value;
+    else if (select.hasAttribute("data-branch-close-duration")) picked.duration = select.value;
   });
 
   function readAll() {
