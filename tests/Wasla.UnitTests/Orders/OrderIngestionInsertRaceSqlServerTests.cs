@@ -368,10 +368,12 @@ public sealed class OrderIngestionInsertRaceSqlServerTests : IClassFixture<SqlSe
             [new ExternalOrderItemDto(externalOrderId + "-item", "Lahmacun", 1, 100m, 100m, null, [])],
             null);
 
-    private static bool IsOrderInsert(DbCommand command) =>
-        command.CommandText.Contains("INSERT INTO [Orders]", StringComparison.Ordinal);
+    // The insert's transaction starts with the write that takes the restaurant's number lock (WAS-358). A pass held later
+    // would hold that lock, so the other pass could not store its order: the read of the missing order lies before it.
+    private static bool StartsOrderInsert(DbCommand command) =>
+        command.CommandText.Contains("[OrderNumberCounters]", StringComparison.Ordinal);
 
-    /// <summary>Holds one pass once, right before it sends its order INSERT (after it read that the order is missing).</summary>
+    /// <summary>Holds one pass once, right before it starts to insert its order (after it read that the order is missing).</summary>
     private sealed class HoldBeforeOrderInsert : DbCommandInterceptor
     {
         private readonly TaskCompletionSource _reached = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -382,13 +384,13 @@ public sealed class OrderIngestionInsertRaceSqlServerTests : IClassFixture<SqlSe
 
         public void Resume() => _resume.TrySetResult();
 
-        public override async ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(
+        public override async ValueTask<InterceptionResult<int>> NonQueryExecutingAsync(
             DbCommand command,
             CommandEventData eventData,
-            InterceptionResult<DbDataReader> result,
+            InterceptionResult<int> result,
             CancellationToken cancellationToken = default)
         {
-            if (IsOrderInsert(command) && Interlocked.Exchange(ref _held, 1) == 0)
+            if (StartsOrderInsert(command) && Interlocked.Exchange(ref _held, 1) == 0)
             {
                 _reached.TrySetResult();
                 await _resume.Task.WaitAsync(Deadline, cancellationToken).ConfigureAwait(false);
@@ -399,7 +401,7 @@ public sealed class OrderIngestionInsertRaceSqlServerTests : IClassFixture<SqlSe
     }
 
     /// <summary>
-    /// Lets the order INSERT of each pass go only when every pass has reached its own: each has read that the order is
+    /// Lets each pass start its order insert only when every pass has reached its own: each has read that the order is
     /// missing, so both inserts are real first observations and SQL Server alone decides the winner.
     /// </summary>
     private sealed class OrderInsertBarrier(int parties) : DbCommandInterceptor
@@ -409,13 +411,13 @@ public sealed class OrderIngestionInsertRaceSqlServerTests : IClassFixture<SqlSe
 
         public bool Released => _all.Task.IsCompletedSuccessfully;
 
-        public override async ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(
+        public override async ValueTask<InterceptionResult<int>> NonQueryExecutingAsync(
             DbCommand command,
             CommandEventData eventData,
-            InterceptionResult<DbDataReader> result,
+            InterceptionResult<int> result,
             CancellationToken cancellationToken = default)
         {
-            if (IsOrderInsert(command) && !_all.Task.IsCompleted)
+            if (StartsOrderInsert(command) && !_all.Task.IsCompleted)
             {
                 if (Interlocked.Increment(ref _arrived) >= parties)
                     _all.TrySetResult();

@@ -46,6 +46,9 @@ public sealed class DashboardResult
         /// <summary>The platform's short order code (WAS-353); null when there is none apart from <see cref="ExternalOrderCode"/>.</summary>
         public string? ShortOrderCode { get; init; }
 
+        /// <summary>The restaurant's own number (WAS-358); null for an order stored without one.</summary>
+        public int? WaslaOrderNumber { get; init; }
+
         public string PlatformStatus { get; init; } = string.Empty;
         public DateTime? CreatedAtPlatformUtc { get; init; }
         public DateTime ReceivedAtUtc { get; init; }

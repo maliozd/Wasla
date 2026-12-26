@@ -590,6 +590,11 @@ body.wasla-orders-live-display .wasla-live-screen-page .wasla-live-display-heade
 }
 
 .wasla-live-screen-page .wasla-live-board .wasla-live-screen-card__code a:hover { text-decoration: underline; }
+/* The platform's codes under the restaurant's own number (WAS-358) keep their own colour and left-to-right order. */
+.wasla-live-screen-page .wasla-live-board .wasla-live-screen-card__code > .wasla-order-codes {
+  color: var(--lv-ink-soft);
+  unicode-bidi: isolate;
+}
 
 /* Platform wordmarks at the Focus queue's size, so every platform gives the head the same height. */
 .wasla-live-screen-page .wasla-live-board .platform-badge {
@@ -961,13 +966,19 @@ body.wasla-orders-live-display .wasla-live-screen-page .wasla-live-display-heade
 .wasla-live-screen-page .wasla-live-summary-row__code {
   flex: 1 1 auto;
   min-width: 0;
-  overflow: hidden;
   font-size: .875rem;
   font-weight: 700;
+}
+.wasla-live-screen-page .wasla-live-summary-row__main {
+  display: block;
+  overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
   unicode-bidi: plaintext;
 }
+.wasla-live-screen-page .wasla-live-summary-row .wasla-order-codes { color: var(--lv-ink-soft); font-size: 12px; }
+/* The own number over the platform's codes is digits only: it follows the page's direction and starts where they do. */
+.wasla-live-screen-page .wasla-live-summary-row__main:not(:last-child) { unicode-bidi: normal; }
 .wasla-live-screen-page .wasla-live-summary-row__elapsed {
   flex: 0 0 auto;
   margin: 0;
@@ -1219,6 +1230,8 @@ html[dir="rtl"] .wasla-live-screen-page .wasla-live-summary-row__chevron { trans
   gap: .4rem;
   min-width: 0;
 }
+
+.wasla-live-screen-page .wasla-live-detail__id { min-width: 0; max-width: 100%; }
 
 .wasla-live-screen-page .wasla-live-detail__code {
   font-size: 1.5rem;
@@ -1592,8 +1605,9 @@ html[dir="rtl"] .wasla-live-screen-page .wasla-live-board .wasla-live-screen-car
 .wasla-order-detail-modal .wasla-live-detail__platform { order: 1; display: flex; }
 .wasla-order-detail-modal .wasla-live-detail__meta { display: contents; }
 
+.wasla-order-detail-modal .wasla-live-detail__id { order: 2; min-width: 0; }
+
 .wasla-order-detail-modal .wasla-live-detail__code {
-  order: 2;
   margin: 0;
   font-size: 1.5rem;
   font-weight: 700;

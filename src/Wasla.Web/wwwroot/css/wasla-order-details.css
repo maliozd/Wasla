@@ -105,6 +105,14 @@ html[dir="rtl"] .wasla-od-section-row__chevron {
   min-width: 0;
 }
 
+.wasla-od-head__codes {
+  min-width: 0;
+}
+
+.wasla-od-head__codes .wasla-order-codes {
+  font-size: 0.9375rem;
+}
+
 /* Headings: above the theme's body.wasla-tenant.wasla-app h1–h6 weight and colour. */
 body.wasla-tenant.wasla-app .wasla-od-head__code {
   margin: 0;

@@ -25,6 +25,7 @@ else if (Model.CanManageOrders && Model.Status == OrderStatus.New)
                 data-order-action="approve"
                 data-order-id="@Model.OrderId"
                 data-order-code="@Model.OrderCode"
+                data-order-platform-codes="@Model.OrderPlatformCodes"
                 data-order-total="@Model.OrderTotal">
             @L["Orders.Approve"]
         </button>
@@ -34,6 +35,7 @@ else if (Model.CanManageOrders && Model.Status == OrderStatus.New)
                 data-order-id="@Model.OrderId"
                 data-order-platform="@Model.Platform"
                 data-order-code="@Model.OrderCode"
+                data-order-platform-codes="@Model.OrderPlatformCodes"
                 data-order-total="@Model.OrderTotal">
             @L["Orders.Reject"]
         </button>
@@ -48,6 +50,7 @@ else if (Model.CanManageOrders && Model.Status == OrderStatus.Preparing)
                 data-order-action="mark-ready"
                 data-order-id="@Model.OrderId"
                 data-order-code="@Model.OrderCode"
+                data-order-platform-codes="@Model.OrderPlatformCodes"
                 data-order-total="@Model.OrderTotal">
             @L["Orders.MarkReady"]
         </button>
@@ -63,6 +66,7 @@ else if (Model.CanManageOrders && Model.Status == OrderStatus.ReadyForPickup && 
                 data-order-action="mark-delivered"
                 data-order-id="@Model.OrderId"
                 data-order-code="@Model.OrderCode"
+                data-order-platform-codes="@Model.OrderPlatformCodes"
                 data-order-total="@Model.OrderTotal">
             @L["Orders.MarkPickedUp"]
         </button>

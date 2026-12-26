@@ -273,6 +273,12 @@ public class TenantOperationalSettingsConfiguration : IEntityTypeConfiguration<T
         builder.Property(x => x.OperationalMode)
             .IsRequired();
 
+        // WAS-358: the same for the numbering; the migration filled existing rows with 0 (keep counting).
+        builder.Property(x => x.OrderNumbering)
+            .IsRequired();
+        builder.Property(x => x.OrderNumberingUntilChange)
+            .IsRequired();
+
         // Single-row table pattern (enforced by always updating a known row id in the service).
         builder.HasIndex(x => x.Id)
             .IsUnique()

@@ -144,16 +144,21 @@ public sealed class OrdersController : BaseController
         var tenant = _currentTenant.CurrentTenant;
         if (tenant is null) return NotFound();
 
-        var r = await _orderSettings.GetAsync(tenant.Id, ct);
-        return Ok(new
+        return Ok(OrderSettingsAnswer(await _orderSettings.GetAsync(tenant.Id, ct)));
+    }
+
+    /// <summary>Every order setting as saved: the answer of the read and of each save.</summary>
+    private object OrderSettingsAnswer(TenantOrderSettingsResult r) =>
+        new
         {
             autoApproveNewOrders = r.AutoApproveNewOrders,
             autoPrintReceiptOnAutoApprove = r.AutoPrintReceiptOnAutoApprove,
             receiptCreationTiming = ReceiptCreationTimingCodes.FromAutoPrintReceiptSetting(r.AutoPrintReceiptOnAutoApprove),
             receiptPrintCopyCount = r.ReceiptPrintCopyCount,
+            orderNumbering = r.OrderNumbering.ToString(),
+            orderNumberingPending = OrderNumberingText.Pending(r, _localizer),
             effective = EffectiveAutomation(r)
-        });
-    }
+        };
 
     private static object EffectiveAutomation(TenantOrderSettingsResult settings) =>
         new
@@ -190,20 +195,33 @@ public sealed class OrdersController : BaseController
 
         try
         {
-            var r = await _orderSettings.UpdateAsync(tenant.Id, command, ct);
-            return Ok(new
-            {
-                autoApproveNewOrders = r.AutoApproveNewOrders,
-                autoPrintReceiptOnAutoApprove = r.AutoPrintReceiptOnAutoApprove,
-                receiptCreationTiming = ReceiptCreationTimingCodes.FromAutoPrintReceiptSetting(r.AutoPrintReceiptOnAutoApprove),
-                receiptPrintCopyCount = r.ReceiptPrintCopyCount,
-                effective = EffectiveAutomation(r)
-            });
+            return Ok(OrderSettingsAnswer(await _orderSettings.UpdateAsync(tenant.Id, command, ct)));
         }
         catch (ValidationException)
         {
             return BadRequest(new { message = _localizer["Orders.OrderSettingsUpdateFailed"].Value });
         }
+    }
+
+    /// <summary>
+    /// Saves how the order numbers run and nothing else (WAS-358), so a page that shows older values of the other
+    /// settings cannot write them back.
+    /// </summary>
+    [ValidateAntiForgeryToken]
+    [HttpPost("order-settings/numbering")]
+    [Authorize(Policy = TenantPolicies.TenantManagerOrOwner)]
+    public async Task<IActionResult> UpdateOrderNumbering(
+        [FromForm] OrderNumberingMode? orderNumbering,
+        CancellationToken ct = default)
+    {
+        var tenant = _currentTenant.CurrentTenant;
+        if (tenant is null) return NotFound();
+
+        // Missing, empty and unknown values are all refused: none of them names a choice.
+        if (orderNumbering is not { } numbering || !Enum.IsDefined(numbering))
+            return BadRequest(new { message = _localizer["Orders.OrderNumberingInvalid"].Value });
+
+        return Ok(OrderSettingsAnswer(await _orderSettings.UpdateOrderNumberingAsync(tenant.Id, numbering, ct)));
     }
 
     /// <summary>
@@ -605,6 +623,8 @@ public sealed class OrdersController : BaseController
             Platform = order.Platform,
             ExternalOrderId = order.ExternalOrderId,
             ExternalOrderCode = order.ExternalOrderCode,
+            WaslaOrderNumber = order.WaslaOrderNumber,
+            ShortOrderCode = order.ShortOrderCode,
             Status = order.Status,
             AutoApproveUnconfirmed = order.AutoApproveUnconfirmed,
             FulfillmentMode = order.FulfillmentMode,
@@ -820,6 +840,8 @@ public sealed class OrdersController : BaseController
                 Id = o.Id,
                 Platform = o.Platform,
                 ExternalOrderCode = o.ExternalOrderCode,
+                WaslaOrderNumber = o.WaslaOrderNumber,
+                ShortOrderCode = o.ShortOrderCode,
                 CustomerName = includeCustomerName ? o.CustomerName : string.Empty,
                 TotalAmount = o.TotalAmount,
                 Status = o.Status,

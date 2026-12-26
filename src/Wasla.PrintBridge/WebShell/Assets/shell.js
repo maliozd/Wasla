@@ -655,7 +655,12 @@
       var row = document.createElement('tr');
       row.setAttribute('data-status', item.status);
       cell(row, item.time, 'pb-number pb-nowrap');
-      var order = cell(row, item.order, 'pb-strong');
+      // The restaurant's number and the platform's codes in one text (WAS-358): left to right in every language.
+      var order = cell(row, '', 'pb-strong');
+      var code = document.createElement('bdi');
+      code.dir = 'ltr';
+      code.textContent = item.order;
+      order.appendChild(code);
       if (item.detail) {
         var detail = document.createElement('span');
         detail.className = 'pb-row-detail';

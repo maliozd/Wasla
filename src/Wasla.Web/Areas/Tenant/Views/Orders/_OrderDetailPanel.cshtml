@@ -32,7 +32,10 @@
     <header class="wasla-live-detail__head">
         @* Code first, the platform on its own line below it, then status, elapsed time and order time together. *@
         <div class="wasla-live-detail__headline">
-            <h3 class="wasla-live-detail__code">@Model.ExternalOrderCode</h3>
+            <div class="wasla-live-detail__id">
+                <h3 class="wasla-live-detail__code">@Model.Codes.Main</h3>
+                @await Html.PartialAsync("_OrderPlatformCodes", Model.Codes)
+            </div>
             <div class="wasla-live-detail__platform">
                 @await Html.PartialAsync("_PlatformBadge", (Platform: (object?)Model.Platform, DisplayName: (string?)null))
                 @await Html.PartialAsync("_OrderFulfillmentBadge", new OrderFulfillmentBadgeModel(Model.FulfillmentMode))
@@ -215,7 +218,8 @@
             OrderId = Model.Id,
             Status = Model.Status,
             Platform = Model.Platform,
-            OrderCode = Model.ExternalOrderCode,
+            OrderCode = Model.Codes.Main,
+            OrderPlatformCodes = Model.Codes.PlatformLine,
             OrderTotal = OrderUiHelper.FormatMoney(Model.TotalAmount),
             CanManageOrders = canManageOrders,
             AutoApproveUnconfirmed = Model.AutoApproveUnconfirmed,
@@ -229,7 +233,8 @@
             CanReprint = Model.ReceiptCanReprint,
             LatestStatus = Model.ReceiptLatestStatus,
             Version = Model.ReceiptPrintVersion,
-            OrderCode = Model.ExternalOrderCode,
+            OrderCode = Model.Codes.Main,
+            OrderPlatformCodes = Model.Codes.PlatformLine,
             OrderTotal = OrderUiHelper.FormatMoney(Model.TotalAmount),
             ButtonSizeClass = "btn-sm"
         })

@@ -479,31 +479,38 @@ internal sealed class OrderIngestion
     }
 
     /// <summary>
-    /// Inserts a new order graph (order, items, options) and returns true, or returns false when the database refused it
-    /// because an order with the same identity (<c>Platform</c> + <c>ExternalOrderId</c>, see
-    /// <see cref="IsOrderIdentityConflict"/>) was committed by a concurrent insert. Every other failure is thrown.
+    /// Gives a new order its Wasla number (WAS-358), inserts its graph (order, items, options) and returns true, or
+    /// returns false when the database refused it because an order with the same identity (<c>Platform</c> +
+    /// <c>ExternalOrderId</c>, see <see cref="IsOrderIdentityConflict"/>) was committed by a concurrent insert. Every
+    /// other failure is thrown, a clash of the Wasla number included.
     /// </summary>
     /// <remarks>
-    /// The insert is <c>SaveChanges</c> in its own transaction, never one the caller opened: SQL Server holds the second
-    /// insert on the first one's key lock until that transaction ends, and reports the duplicate key only when the first
-    /// one committed (a rollback lets the second insert succeed). So a refused insert means the winner's order is
-    /// committed and readable. EF Core rolls its own transaction back before it throws and leaves the refused graph
-    /// tracked as Added; detaching that graph returns the context to the state it had before the insert, with no
-    /// transaction open, so the caller can read the winner's order and update it on the same context.
+    /// The number and the insert share one transaction of their own, never one the caller opened. The second of two
+    /// inserts waits for the first one's number lock (<see cref="OrderNumberAssigner"/>) until that transaction ends, and
+    /// SQL Server reports the duplicate key only when the first one committed (a rollback lets the second insert
+    /// succeed). So a refused insert means the winner's order is committed and readable. The rollback gives the refused
+    /// order's number back; EF Core leaves its graph tracked as Added, and detaching that graph returns the context to
+    /// the state it had before the insert, with no transaction open, so the caller can read the winner's order and
+    /// update it on the same context.
     /// </remarks>
-    private static async Task<bool> TryInsertNewOrderAsync(TenantDbContext db, Order order, CancellationToken ct)
+    private async Task<bool> TryInsertNewOrderAsync(TenantDbContext db, Order order, CancellationToken ct)
     {
         if (db.Database.CurrentTransaction is not null)
             throw new InvalidOperationException("A new order is inserted in its own transaction, not inside the caller's.");
 
+        await using var tx = await db.Database.BeginTransactionAsync(ct).ConfigureAwait(false);
+        await OrderNumberAssigner.AssignAsync(db, order, _time, ct).ConfigureAwait(false);
         db.Orders.Add(order);
         try
         {
             await db.SaveChangesAsync(ct).ConfigureAwait(false);
+            await tx.CommitAsync(ct).ConfigureAwait(false);
             return true;
         }
         catch (DbUpdateException ex) when (IsOrderIdentityConflict(ex))
         {
+            await tx.RollbackAsync(ct).ConfigureAwait(false);
+
             // Snapshot the graph first: detaching an entity fixes up the navigations it is listed in.
             object[] graph = [order, .. order.Items, .. order.Items.SelectMany(i => i.Options)];
             foreach (var entity in graph)
@@ -543,6 +550,27 @@ internal sealed class OrderIngestion
 
         return false;
     }
+
+    /// <summary>
+    /// SQL Server errors that refuse the values of one order: NULL (515), a constraint (547), a duplicate key (2601, 2627),
+    /// a text too long for its column (2628, 8152), and a number or date outside its column's range or not convertible to
+    /// its type (220, 241, 242, 245, 8114, 8115).
+    /// </summary>
+    private static readonly int[] RefusedValueErrors = [220, 241, 242, 245, 515, 547, 2601, 2627, 2628, 8114, 8115, 8152];
+
+    /// <summary>
+    /// Why the database refuses this order whenever it is saved, as a text without any of its values: the SQL Server error
+    /// number, or the exception type when the driver already rejected a value (an amount too large for its column). Null
+    /// for every failure that is not about the order's values (a timeout, a deadlock, a lost connection, a row that
+    /// another writer removed, an unknown error): the next order would meet it too.
+    /// </summary>
+    internal static string? RefusedValueReason(DbUpdateException exception) => exception switch
+    {
+        DbUpdateConcurrencyException => null,
+        { InnerException: SqlException sql } => RefusedValueErrors.Contains(sql.Number) ? $"SQL error {sql.Number}" : null,
+        { InnerException: ArgumentException or OverflowException } => exception.InnerException.GetType().Name,
+        _ => null
+    };
 
     private async Task TryCreateReceiptIfProviderAcceptedAsync(
         Guid tenantId,
@@ -884,6 +912,14 @@ internal sealed class OrderIngestion
         var utc = time.Kind == DateTimeKind.Local ? time.ToUniversalTime() : DateTime.SpecifyKind(time, DateTimeKind.Utc);
         return utc < EarliestProviderTimeUtc || utc > nowUtc + ProviderClockTolerance ? null : utc;
     }
+
+    /// <summary>
+    /// One fetch's orders in the order in which they are stored, and so numbered (WAS-358): oldest first by the
+    /// platform's order time, because a provider may list them newest first. Equal times keep the provider's order. An
+    /// order without a plausible time comes last, as its order time becomes the moment Wasla stores it.
+    /// </summary>
+    internal static IEnumerable<ExternalOrderDto> OldestFirst(IEnumerable<ExternalOrderDto> orders, DateTime nowUtc) =>
+        orders.OrderBy(o => PlausibleProviderTime(o.OrderedAtUtc, nowUtc) ?? DateTime.MaxValue);
 
     private ExternalOrderDto WithPlausibleProviderTimes(ExternalOrderDto external, DateTime nowUtc)
     {

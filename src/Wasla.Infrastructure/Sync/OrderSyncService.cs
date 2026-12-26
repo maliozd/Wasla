@@ -327,14 +327,13 @@ public sealed class OrderSyncService : IOrderSyncService
         // The window ends now and, for an event processed promptly, is short: its changes are dated like normal polling's.
         var milestonesObservedLive = window.EndUtc - window.StartUtc <= MilestoneObservationLimit;
         int inserted = 0, updated = 0, unchanged = 0, skipped = 0;
-        foreach (var external in orders)
+        await IngestFetchedOrdersAsync(tenantId, db, connection, orders, nowUtc, milestonesObservedLive, r =>
         {
-            var r = await _ingestion.IngestPackageAsync(tenantId, db, connection, external, milestonesObservedLive, ct).ConfigureAwait(false);
             if (r.Inserted) inserted++;
             if (r.Updated) updated++;
             if (r.Unchanged) unchanged++;
             if (r.Skipped) skipped++;
-        }
+        }, ct).ConfigureAwait(false);
 
         _logger.LogInformation(
             "Targeted reconciliation completed. TenantId={TenantId}, ConnectionId={ConnectionId}, Platform={Platform}, WindowStartUtc={WindowStartUtc:O}, WindowEndUtc={WindowEndUtc:O}, Fetched={FetchedCount}, Inserted={InsertedCount}, Updated={UpdatedCount}, Unchanged={UnchangedCount}, Skipped={SkippedCount}",
@@ -350,6 +349,59 @@ public sealed class OrderSyncService : IOrderSyncService
             skipped);
 
         return new OrderReconcileResult(orders.Count, inserted, updated, unchanged, skipped);
+    }
+
+    /// <summary>
+    /// Stores one fetch's orders, oldest first. An order whose values the database refuses
+    /// (<see cref="OrderIngestion.RefusedValueReason"/>) is left out and the others are still stored; after the last one the
+    /// fetch fails, so its window is fetched again. Without this, one such order would keep every newer order out for as
+    /// long as its window is fetched. Every other failure ends the fetch at once.
+    /// </summary>
+    /// <param name="stored">Called for each order that was handled, before the next one is saved.</param>
+    /// <exception cref="DbUpdateException">
+    /// At least one order was refused. The message has the first reason and the number of refused orders. The database's
+    /// own exception is not passed on, because its text can hold a customer's data (SQL error 2628 quotes the value).
+    /// </exception>
+    private async Task IngestFetchedOrdersAsync(
+        Guid tenantId,
+        TenantDbContext db,
+        PlatformConnection connection,
+        IReadOnlyCollection<ExternalOrderDto> orders,
+        DateTime nowUtc,
+        bool milestonesObservedLive,
+        Action<OrderUpsertResult> stored,
+        CancellationToken ct)
+    {
+        var refused = 0;
+        string? firstReason = null;
+        foreach (var external in OrderIngestion.OldestFirst(orders, nowUtc))
+        {
+            OrderUpsertResult result;
+            try
+            {
+                result = await _ingestion.IngestPackageAsync(tenantId, db, connection, external, milestonesObservedLive, ct).ConfigureAwait(false);
+            }
+            catch (DbUpdateException ex) when (OrderIngestion.RefusedValueReason(ex) is { } reason)
+            {
+                // Its transaction is rolled back, but its changes are still tracked: the next order's save would write them.
+                DiscardUnsavedChanges(db);
+                refused++;
+                firstReason ??= reason;
+                _logger.LogError(
+                    "Order could not be saved; the other orders of the fetch are still stored. TenantId={TenantId}, ConnectionId={ConnectionId}, Platform={Platform}, ExternalOrderId={ExternalOrderId}, Reason={Reason}",
+                    tenantId,
+                    connection.Id,
+                    connection.Platform,
+                    external.ExternalOrderId,
+                    reason);
+                continue;
+            }
+
+            stored(result);
+        }
+
+        if (refused > 0)
+            throw new DbUpdateException($"{refused} of {orders.Count} fetched orders could not be saved. First: {firstReason}.");
     }
 
     /// <summary>
@@ -702,15 +754,13 @@ public sealed class OrderSyncService : IOrderSyncService
                     && advancesCheckpoint
                     && window.EndUtc - window.StartUtc <= MilestoneObservationLimit;
 
-                foreach (var external in externalOrders)
+                await IngestFetchedOrdersAsync(tenantId, db, connection, externalOrders, nowUtc, milestonesObservedLive, r =>
                 {
-                    var r = await _ingestion.IngestPackageAsync(tenantId, db, connection, external, milestonesObservedLive, ct).ConfigureAwait(false);
-
                     if (r.Inserted) { syncLog.OrdersInserted++; connInserted++; }
                     if (r.Updated) { syncLog.OrdersUpdated++; connUpdated++; }
                     if (r.Skipped) { connSkipped++; }
                     if (r.Unchanged) { connUnchanged++; }
-                }
+                }, ct).ConfigureAwait(false);
                 swUpsert.Stop();
 
                 if (advancesCheckpoint)

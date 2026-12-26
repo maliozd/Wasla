@@ -233,7 +233,7 @@ public sealed class LiveScreenAutomationStatusTests : IDisposable
     [InlineData(UserRole.Viewer, false, false)]
     public async Task OnlyManagersAndOwners_MayOpenOrChangeTheSettings(UserRole role, bool orderSettings, bool receiptPrinterSettings)
     {
-        foreach (var action in new[] { nameof(OrdersController.GetOrderSettings), nameof(OrdersController.UpdateOrderSettings) })
+        foreach (var action in new[] { nameof(OrdersController.GetOrderSettings), nameof(OrdersController.UpdateOrderSettings), nameof(OrdersController.UpdateOrderNumbering) })
             Assert.Equal(orderSettings, await AllowedAsync(role, typeof(OrdersController), action));
         Assert.Equal(orderSettings, await AllowedAsync(role, typeof(OrderSettingsController), nameof(OrderSettingsController.Index)));
         foreach (var action in new[]
@@ -252,7 +252,7 @@ public sealed class LiveScreenAutomationStatusTests : IDisposable
     public void TheLiveScreenKeepsItsPolicy_AndTheSettingsKeepTheirs()
     {
         Assert.Equal([TenantPolicies.CanViewOrders, TenantPolicies.CanViewLiveScreen], PoliciesOf(typeof(OrdersController), nameof(OrdersController.LiveData)));
-        foreach (var action in new[] { nameof(OrdersController.GetOrderSettings), nameof(OrdersController.UpdateOrderSettings) })
+        foreach (var action in new[] { nameof(OrdersController.GetOrderSettings), nameof(OrdersController.UpdateOrderSettings), nameof(OrdersController.UpdateOrderNumbering) })
             Assert.Equal([TenantPolicies.CanViewOrders, TenantPolicies.TenantManagerOrOwner], PoliciesOf(typeof(OrdersController), action));
     }
 
@@ -338,7 +338,7 @@ public sealed class LiveScreenAutomationStatusTests : IDisposable
             new FixedTenant(tenantId),
             new OrderReadService(_tenants, TimeProvider.System, NullLogger<OrderReadService>.Instance),
             actions: null!,
-            orderSettings: new TenantOrderSettingsService(_tenants, null!, NullLogger<TenantOrderSettingsService>.Instance),
+            orderSettings: new TenantOrderSettingsService(_tenants, null!, TimeProvider.System, NullLogger<TenantOrderSettingsService>.Instance),
             receiptCreation: null!,
             manualPrint: null!,
             receiptTemplateSettings: null!,
