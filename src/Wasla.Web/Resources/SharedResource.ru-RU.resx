@@ -3735,7 +3735,7 @@
   <data name="Setup.ProgressCaption" xml:space="preserve"><value>Прогресс считает два обязательных шага: платформу заказов и Wasla Print Bridge. Остальные шаги необязательны.</value></data>
   <data name="Setup.ReadyTitle" xml:space="preserve"><value>Wasla готова</value></data>
   <data name="Setup.ReadyBody" xml:space="preserve"><value>Платформа заказов и Wasla Print Bridge подключены, операционный экран готов к работе.</value></data>
-  <data name="Setup.OpenLiveScreen" xml:space="preserve"><value>Открыть Live Screen</value></data>
+  <data name="Setup.OpenLiveScreen" xml:space="preserve"><value>Открыть живой экран</value></data>
   <data name="Setup.AddTeamMember" xml:space="preserve"><value>Добавить сотрудника</value></data>
   <data name="Setup.FinishSetup" xml:space="preserve"><value>Завершить настройку</value></data>
   <data name="Setup.GuidanceCompleted" xml:space="preserve"><value>Подсказка по настройке завершена.</value></data>
@@ -3772,9 +3772,9 @@
   <data name="Setup.Printing.Title" xml:space="preserve"><value>Подключите принтер чеков</value></data>
   <data name="Setup.Printing.Complete" xml:space="preserve"><value>Принтер подключён</value></data>
   <data name="Setup.Printing.Action" xml:space="preserve"><value>Подключить принтер</value></data>
-  <data name="Setup.LiveScreen.Title" xml:space="preserve"><value>Проверьте Live Screen</value></data>
+  <data name="Setup.LiveScreen.Title" xml:space="preserve"><value>Проверьте живой экран</value></data>
   <data name="Setup.LiveScreen.Detail" xml:space="preserve"><value>Откройте операционный экран и проверьте вид новых заказов.</value></data>
-  <data name="Setup.LiveScreen.Action" xml:space="preserve"><value>Открыть Live Screen</value></data>
+  <data name="Setup.LiveScreen.Action" xml:space="preserve"><value>Открыть живой экран</value></data>
   <data name="Setup.LiveScreen.Status" xml:space="preserve"><value>Открытие не сохраняется</value></data>
   <data name="Orders.LiveScreen.BoardItemsMore" xml:space="preserve"><value>Ещё позиции в деталях</value></data>
   <data name="Tour.Skip" xml:space="preserve"><value>Пропустить</value></data>

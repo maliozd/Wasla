@@ -392,6 +392,8 @@ Implications:
 
 `SupplierId` holds at most 64 characters, the length of its column (`CreatePlatformConnectionCommandValidator.MaxSupplierIdLength`). The limit applies to the value as stored: trimmed, with a blank value stored as null. Create, from Web and Api, checks it through the create validator. An edit checks it in `PlatformConnectionService.UpdateAsync` before any field is written, so a refused edit leaves the row unchanged. Both refusals use `Validation.SupplierIdMaxLength`, and the Web create and edit forms limit the input to the same length.
 
+`StoreId` holds at most 100 characters on create and edit; its column holds 128. An edit measures the value trimmed (`StoreChangeRequestRules.StoreIdMaxLength`): `UpdateAsync` refuses a longer one with `Validation.StoreIdMaxLength` before any field is written, and the Web edit form limits the input. A longer number stored earlier can be sent back unchanged, so its credentials stay editable. A locked store answers with the store lock first ([store-change-requests.md](store-change-requests.md)).
+
 Never log decrypted secrets.
 
 ### Credentials in the tenant Web forms
