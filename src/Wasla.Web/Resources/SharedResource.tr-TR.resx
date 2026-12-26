@@ -1122,9 +1122,6 @@
   <data name="Notification.PreviewCustomer" xml:space="preserve">
     <value>Demo müşteri</value>
   </data>
-  <data name="Notification.CustomColor" xml:space="preserve">
-    <value>Özel renk</value>
-  </data>
   <data name="Notification.HighlightColorCustom" xml:space="preserve">
     <value>Özel</value>
   </data>
