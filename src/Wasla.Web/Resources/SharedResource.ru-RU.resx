@@ -3466,7 +3466,7 @@
   <data name="PrintBridge.FirstInstall.Connect.Manual.Body" xml:space="preserve"><value>Вы сами вводите Wasla Веб-панель URL и токен устройства в «Настройках» Print Bridge. Используйте этот способ, если приложение не открывается автоматически.</value></data>
   <data name="PrintBridge.FirstInstall.Connect.Title" xml:space="preserve"><value>Выберите способ подключения</value></data>
   <data name="PrintBridge.FirstInstall.Printer.Title" xml:space="preserve"><value>Выберите и проверьте принтер</value></data>
-  <data name="PrintBridge.FirstInstall.Printer.Body" xml:space="preserve"><value>В Print Bridge откройте вкладку «Принтер», выберите принтер чеков, нажмите «Сохранить принтер», а затем «Распечатать тестовую квитанцию».</value></data>
+  <data name="PrintBridge.FirstInstall.Printer.Body" xml:space="preserve"><value>В Print Bridge откройте «Настройки» и выберите свой принтер в списке «Принтер чеков»: он сохраняется сразу после выбора. Затем нажмите «Распечатать тестовую квитанцию».</value></data>
   <data name="PrintBridge.FirstInstall.Continue.Body" xml:space="preserve"><value>Когда Wasla подтвердит подключение, панель пошаговой настройки вверху страницы покажет «{0}». Дальше — знакомство с устройством, затем обучение работе с заказами.</value></data>
   <data name="PrintBridge.Manual.Title" xml:space="preserve"><value>Wasla Веб-панель URL и токен устройства</value></data>
   <data name="PrintBridge.Manual.Intro" xml:space="preserve"><value>Используйте этот способ, если Print Bridge не открывается с этой страницы. На экране «Настройки» Print Bridge нужны именно эти два значения.</value></data>
@@ -3944,7 +3944,7 @@
   <data name="Help.PrintBridge.Step2" xml:space="preserve"><value>Запустите файл установки. Windows запросит права администратора; программа установки установит Print Bridge и его службу печати, а также Microsoft Edge WebView2 Runtime, если его нет.</value></data>
   <data name="Help.PrintBridge.Step3" xml:space="preserve"><value>Когда установка завершится, откройте Wasla Print Bridge (кнопка «Launch» на последнем экране установки или меню «Пуск»). Он запускается сам при каждом входе в Windows.</value></data>
   <data name="Help.PrintBridge.Step4" xml:space="preserve"><value>На странице настройки выберите способ подключения: «{0}» откроет приложение и подключит его автоматически (рекомендуется), или подключите вручную, вставив токен устройства и Wasla Веб-панель URL в «Настройки» Print Bridge. Никому не сообщайте токен устройства.</value></data>
-  <data name="Help.PrintBridge.Step5" xml:space="preserve"><value>В Print Bridge откройте вкладку «Принтер», выберите принтер чеков, нажмите «Сохранить принтер», а затем «Распечатать тестовую квитанцию».</value></data>
+  <data name="Help.PrintBridge.Step5" xml:space="preserve"><value>В Print Bridge откройте «Настройки» и выберите свой принтер в списке «Принтер чеков»: он сохраняется сразу после выбора. Затем нажмите «Распечатать тестовую квитанцию».</value></data>
   <data name="Help.PrintBridge.Step6" xml:space="preserve"><value>Когда Wasla подтвердит подключение, познакомьтесь с устройством: на его странице видно подключение, там же можно восстановить токен или удалить устройство. Подробнее — в разделе «{0}» ниже.</value></data>
   <data name="Help.PrintBridgeDevices.Title" xml:space="preserve"><value>Управление устройствами Print Bridge</value></data>
   <data name="Help.PrintBridgeDevices.Intro" xml:space="preserve"><value>Каждая установка Print Bridge отображается как устройство в списке устройств Print Bridge. Откройте сведения об устройстве, чтобы переименовать его, проверить подключение, восстановить токен или удалить устройство.</value></data>
@@ -3958,7 +3958,7 @@
   <data name="Help.PrintBridgeDevices.Regenerate.Title" xml:space="preserve"><value>Восстановить токен</value></data>
   <data name="Help.PrintBridgeDevices.Regenerate.New" xml:space="preserve"><value>Создаёт новый токен для этого устройства.</value></data>
   <data name="Help.PrintBridgeDevices.Regenerate.OldStops" xml:space="preserve"><value>Старый токен сразу перестаёт работать, и эта установка не сможет печатать, пока не получит новый.</value></data>
-  <data name="Help.PrintBridgeDevices.Regenerate.EnterAgain" xml:space="preserve"><value>В приложении Print Bridge откройте «Настройки», введите новый токен в разделе «Подключение к Wasla» и нажмите «Подключить и сохранить».</value></data>
+  <data name="Help.PrintBridgeDevices.Regenerate.EnterAgain" xml:space="preserve"><value>В приложении Print Bridge откройте «Настройки», введите новый токен в разделе «Подключение» и нажмите «Подключить и сохранить».</value></data>
   <data name="Help.PrintBridgeDevices.Regenerate.ShownOnce" xml:space="preserve"><value>Новый токен показывается только один раз.</value></data>
   <data name="Help.PrintBridgeDevices.Remove.Title" xml:space="preserve"><value>Удалить устройство</value></data>
   <data name="Help.PrintBridgeDevices.Remove.Access" xml:space="preserve"><value>Прекращает доступ этого устройства к Wasla; его токен перестаёт работать.</value></data>

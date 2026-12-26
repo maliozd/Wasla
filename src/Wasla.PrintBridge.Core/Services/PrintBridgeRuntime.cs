@@ -145,6 +145,7 @@ public sealed class PrintBridgeRuntime : IDisposable, IPrintBridgeStatusSource, 
                 LocalDeviceName = bridge.DisplayName?.Trim() ?? string.Empty,
                 DisplayName = bridge.DisplayName?.Trim() ?? string.Empty,
                 ServerDeviceNameResolved = bridge.ServerDeviceNameResolved,
+                TenantName = bridge.TenantName?.Trim() ?? string.Empty,
                 MachineName = string.IsNullOrWhiteSpace(bridge.MachineName)
                     ? Environment.MachineName
                     : bridge.MachineName,
@@ -333,28 +334,34 @@ public sealed class PrintBridgeRuntime : IDisposable, IPrintBridgeStatusSource, 
         if (abandon.IsCancellationRequested)
             return PrintBridgeConnectionChange.Abandoned;
 
-        var (current, bridge, ui) = _holder.Snapshot();
-        var connection = new WaslaOptions
-        {
-            ServerUrl = verified.ServerUrl,
-            AgentToken = verified.AgentToken
-        };
-        var updatedBridge = bridge.Clone();
-        var tokenChanged = !string.Equals(current.AgentToken?.Trim(), connection.AgentToken, StringComparison.Ordinal);
-        if (tokenChanged)
-        {
-            updatedBridge.DisplayName = string.Empty;
-            updatedBridge.ServerDeviceNameResolved = false;
-        }
-
+        bool tokenChanged;
         try
         {
-            _store.Save(new PrintBridgeSettingsStore.AppSettingsDocument
+            lock (_holder.ChangeLock)
             {
-                Wasla = connection,
-                PrintBridge = updatedBridge,
-                Ui = ui
-            });
+                var (current, bridge, ui) = _holder.Snapshot();
+                var connection = new WaslaOptions
+                {
+                    ServerUrl = verified.ServerUrl,
+                    AgentToken = verified.AgentToken
+                };
+                var updatedBridge = bridge.Clone();
+                tokenChanged = !string.Equals(current.AgentToken?.Trim(), connection.AgentToken, StringComparison.Ordinal);
+                if (tokenChanged)
+                {
+                    updatedBridge.DisplayName = string.Empty;
+                    updatedBridge.TenantName = string.Empty;
+                    updatedBridge.ServerDeviceNameResolved = false;
+                }
+
+                _store.Save(new PrintBridgeSettingsStore.AppSettingsDocument
+                {
+                    Wasla = connection,
+                    PrintBridge = updatedBridge,
+                    Ui = ui
+                });
+                _holder.Replace(connection, updatedBridge, ui);
+            }
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
@@ -365,7 +372,6 @@ public sealed class PrintBridgeRuntime : IDisposable, IPrintBridgeStatusSource, 
             return PrintBridgeConnectionChange.SaveFailed;
         }
 
-        _holder.Replace(connection, updatedBridge, ui);
         _logger.LogInformation("Print Bridge connection settings saved after verification. TokenChanged={TokenChanged}", tokenChanged);
         RecordVerifiedContact(health);
         change.Dispose();
@@ -1835,15 +1841,19 @@ public sealed class PrintBridgeRuntime : IDisposable, IPrintBridgeStatusSource, 
     {
         try
         {
-            var (current, bridge, ui) = _holder.Snapshot();
-            PrintBridgeRuntimeCredentialFallback.ClearTokenForReconnectRequired(current, bridge);
-            _holder.Replace(current, bridge, ui);
-            _store.Save(new PrintBridgeSettingsStore.AppSettingsDocument
+            lock (_holder.ChangeLock)
             {
-                Wasla = current,
-                PrintBridge = bridge,
-                Ui = ui
-            });
+                var (current, bridge, ui) = _holder.Snapshot();
+                PrintBridgeRuntimeCredentialFallback.ClearTokenForReconnectRequired(current, bridge);
+                _holder.Replace(current, bridge, ui);
+                _store.Save(new PrintBridgeSettingsStore.AppSettingsDocument
+                {
+                    Wasla = current,
+                    PrintBridge = bridge,
+                    Ui = ui
+                });
+            }
+
             _logger.LogInformation("Print Bridge local token cleared after reconnect-required authentication failure.");
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)

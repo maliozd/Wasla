@@ -67,7 +67,8 @@ public sealed class PrintBridgeIpcTests : IAsyncDisposable
     [InlineData(1)] // WAS-61's protocol: an app from before WAS-63 is told that the versions do not match
     [InlineData(2)] // WAS-63's protocol: an app from before the device-limit outcome was removed
     [InlineData(3)] // an app from before automatic cutting: its printer.save has no autoCut
-    [InlineData(5)]
+    [InlineData(4)] // an app from before the restaurant's name: its strict reader would reject the state
+    [InlineData(6)]
     [InlineData(99)]
     public async Task AnotherProtocolVersion_IsRefused_WithTheSupportedRange_AndTheConnectionCloses(int protocol)
     {
@@ -252,6 +253,8 @@ public sealed class PrintBridgeIpcTests : IAsyncDisposable
         await StartServerAsync();
         var client = CreateClient();
         await client.Connected.WaitAsync(Wait, Ct);
+        // The names the server gave arrive with the state.
+        Assert.Equal((_engine.GetStatus().DisplayName, WebShellTestSupport.TenantName), (client.GetStatus().DisplayName, client.GetStatus().TenantName));
 
         await _server!.StopAsync();
         await WaitUntilAsync(() => client.ConnectionState == PrintBridgeServiceConnectionState.Unavailable);

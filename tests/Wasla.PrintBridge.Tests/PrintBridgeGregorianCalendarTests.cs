@@ -136,7 +136,7 @@ public sealed class PrintBridgeGregorianCalendarTests : IDisposable
         Assert.Equal("04/10/2026 20:23", Plain(snapshot.Activity.LastContact));
         Assert.Equal("04/10/2026 20:23", Plain(snapshot.Activity.LastPrint));
         Assert.Equal("04/10/2026 20:23", Plain(snapshot.LastJob!.Time));
-        Assert.Equal("04/10/2026 20:23", Plain(snapshot.Diagnostics.LastContact));
+        Assert.Contains("04/10/2026 20:23", Plain(snapshot.Diagnostics.Summary), StringComparison.Ordinal);
     }
 
     [Fact]

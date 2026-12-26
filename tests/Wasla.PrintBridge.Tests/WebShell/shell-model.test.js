@@ -26,7 +26,7 @@ function snapshot(overrides) {
 
 function operationMessage(payload, sequence) {
   return {
-    version: 5,
+    version: 6,
     type: 'operation.result',
     sequence: sequence || 2,
     payload: Object.assign({ requestId: REQUEST_ID, operation: 'printer.testPrint', outcome: 'succeeded', message: 'Test çıktısı gönderildi.' }, payload)
@@ -35,7 +35,7 @@ function operationMessage(payload, sequence) {
 
 function historyMessage(history, sequence) {
   return {
-    version: 5,
+    version: 6,
     type: 'history.result',
     sequence: sequence || 3,
     payload: {
@@ -105,8 +105,10 @@ test('rejects other versions, types and envelopes', () => {
     message((m) => { m.version = 3; }),
     // Version 4 had no automatic-cut choice in printer.save or the snapshot (raised to 5).
     message((m) => { m.version = 4; }),
-    message((m) => { m.version = 6; }),
-    message((m) => { m.version = '5'; }),
+    // Version 5 had a Printer tab, no restaurant name, one text per update stage and a diagnostics table (raised to 6).
+    message((m) => { m.version = 5; }),
+    message((m) => { m.version = 7; }),
+    message((m) => { m.version = '6'; }),
     message((m) => { m.type = 'snapshot.request'; }),
     message((m) => { m.type = 'eval'; }),
     message((m) => { m.sequence = '2'; }),
@@ -139,8 +141,11 @@ test('rejects snapshots the page cannot render truthfully', () => {
     (p) => { p.actions.start = 'true'; },
     (p) => { delete p.actions.testPrint; },
     (p) => { delete p.busy.testPrint; },
-    (p) => { p.diagnostics.lastIssue = 42; },
-    (p) => { delete p.diagnostics.webView2Version; },
+    (p) => { p.printer.userOnly = 'false'; },
+    (p) => { delete p.connection.title; },
+    (p) => { p.connection.summary = null; },
+    (p) => { p.diagnostics.summary = 42; },
+    (p) => { delete p.diagnostics; },
     (p) => { p.dryRun = 'false'; },
     (p) => { delete p.operational; },
     (p) => { p.operational.testMode = 'false'; },
@@ -189,23 +194,23 @@ test('accepts every connection state the host can send and an empty last job', (
 });
 
 test('creates only allowlisted, versioned commands with their allowed fields', () => {
-  assert.deepEqual(JSON.parse(model.createCommand('ui.ready')), { version: 5, type: 'ui.ready', payload: {} });
-  assert.deepEqual(JSON.parse(model.createCommand('snapshot.request', { tab: 'settings' })), { version: 5, type: 'snapshot.request', payload: {} });
+  assert.deepEqual(JSON.parse(model.createCommand('ui.ready')), { version: 6, type: 'ui.ready', payload: {} });
+  assert.deepEqual(JSON.parse(model.createCommand('snapshot.request', { tab: 'settings' })), { version: 6, type: 'snapshot.request', payload: {} });
   assert.deepEqual(
     JSON.parse(model.createCommand('language.change', { culture: 'ar-SA', extra: 'ignored' })),
-    { version: 5, type: 'language.change', payload: { culture: 'ar-SA' } });
+    { version: 6, type: 'language.change', payload: { culture: 'ar-SA' } });
   assert.deepEqual(
     JSON.parse(model.createCommand('printer.save', { requestId: REQUEST_ID, name: 'POS-58', autoCut: true, path: 'C:\\x' })),
-    { version: 5, type: 'printer.save', payload: { requestId: REQUEST_ID, name: 'POS-58', autoCut: true } });
+    { version: 6, type: 'printer.save', payload: { requestId: REQUEST_ID, name: 'POS-58', autoCut: true } });
   assert.deepEqual(
     JSON.parse(model.createCommand('printer.save', { requestId: REQUEST_ID, name: 'POS-58', autoCut: false })),
-    { version: 5, type: 'printer.save', payload: { requestId: REQUEST_ID, name: 'POS-58', autoCut: false } });
+    { version: 6, type: 'printer.save', payload: { requestId: REQUEST_ID, name: 'POS-58', autoCut: false } });
   assert.deepEqual(
     JSON.parse(model.createCommand('history.query', { requestId: REQUEST_ID, range: 'last7Days', page: 2, search: '' })),
-    { version: 5, type: 'history.query', payload: { requestId: REQUEST_ID, range: 'last7Days', page: 2 } });
+    { version: 6, type: 'history.query', payload: { requestId: REQUEST_ID, range: 'last7Days', page: 2 } });
   assert.deepEqual(
     JSON.parse(model.createCommand('history.reprint', { requestId: REQUEST_ID, itemRef: 'h0123456789abcdef', jobId: 'x' })),
-    { version: 5, type: 'history.reprint', payload: { requestId: REQUEST_ID, itemRef: 'h0123456789abcdef' } });
+    { version: 6, type: 'history.reprint', payload: { requestId: REQUEST_ID, itemRef: 'h0123456789abcdef' } });
   assert.deepEqual(model.COMMANDS, [
     'ui.ready', 'snapshot.request', 'language.change',
     'engine.start', 'engine.stop', 'connection.test', 'connection.openSetup', 'connection.reset',
@@ -215,17 +220,17 @@ test('creates only allowlisted, versioned commands with their allowed fields', (
   // WAS-61: the user's check of a receipt whose paper outcome is unknown; printed must be a boolean, false included.
   assert.deepEqual(
     JSON.parse(model.createCommand('history.resolve', { requestId: REQUEST_ID, itemRef: 'h0123456789abcdef', printed: false, jobId: 'x' })),
-    { version: 5, type: 'history.resolve', payload: { requestId: REQUEST_ID, itemRef: 'h0123456789abcdef', printed: false } });
+    { version: 6, type: 'history.resolve', payload: { requestId: REQUEST_ID, itemRef: 'h0123456789abcdef', printed: false } });
   assert.throws(() => model.createCommand('history.resolve', { requestId: REQUEST_ID, itemRef: 'h0123456789abcdef', printed: 'yes' }), /invalid printed/);
   assert.throws(() => model.createCommand('history.resolve', { requestId: REQUEST_ID, itemRef: 'h0123456789abcdef' }), /requires printed/);
   assert.deepEqual(
     JSON.parse(model.createCommand('connection.openSetup', { requestId: REQUEST_ID, serverUrl: 'https://x.test' })),
-    { version: 5, type: 'connection.openSetup', payload: { requestId: REQUEST_ID } });
+    { version: 6, type: 'connection.openSetup', payload: { requestId: REQUEST_ID } });
   assert.deepEqual(
     JSON.parse(model.createCommand('settings.save', {
       requestId: REQUEST_ID, testMode: false, idlePollSeconds: 5, busyPollSeconds: 1, errorPollSeconds: 15, maxJobsPerPoll: 10
     })),
-    { version: 5, type: 'settings.save', payload: { requestId: REQUEST_ID, testMode: false, idlePollSeconds: 5, busyPollSeconds: 1, errorPollSeconds: 15 } });
+    { version: 6, type: 'settings.save', payload: { requestId: REQUEST_ID, testMode: false, idlePollSeconds: 5, busyPollSeconds: 1, errorPollSeconds: 15 } });
 });
 
 test('settings.save carries only typed whole numbers and a boolean', () => {
@@ -246,13 +251,13 @@ test('settings.save carries only typed whole numbers and a boolean', () => {
 });
 
 test('accepts tab requests from the host only for known tabs', () => {
-  const navigate = (tab, sequence) => ({ version: 5, type: 'ui.navigate', sequence: sequence || 4, payload: { tab } });
+  const navigate = (tab, sequence) => ({ version: 6, type: 'ui.navigate', sequence: sequence || 4, payload: { tab } });
 
   assert.deepEqual(model.readHostMessage(navigate('history'), 1), { kind: 'navigate', sequence: 4, payload: { tab: 'history' } });
-  for (const tab of ['overview', 'printer', 'settings']) {
+  for (const tab of ['overview', 'settings']) {
     assert.notEqual(model.readHostMessage(navigate(tab), 1), null, tab);
   }
-  for (const tab of ['logs', 'Settings', '', '../history', null, 3]) {
+  for (const tab of ['logs', 'printer', 'Settings', '', '../history', null, 3]) {
     assert.equal(model.readHostMessage(navigate(tab), 1), null, String(tab));
   }
   assert.equal(model.readHostMessage(navigate('history', 2), 2), null);
@@ -265,20 +270,48 @@ test('the connection button says what the native dialog will do', () => {
   assert.equal(model.setupLabelKey(snapshot((p) => { p.connection.state = 'error'; p.actions.reconnect = true; })), 'Shell.Action.Reconnect');
 });
 
-test('operational drafts are checked against the ranges the host sent', () => {
+test('check intervals are checked against the ranges the host sent, and saved together with test mode', () => {
   const s = snapshot();
-  const saved = model.savedOperational(s);
+  const saved = model.savedIntervals(s);
 
-  assert.deepEqual(saved, { testMode: false, idle: '5', busy: '1', error: '15' });
-  assert.equal(model.sameOperational(saved, { testMode: false, idle: '5', busy: '1', error: '15' }), true);
-  assert.equal(model.sameOperational(saved, Object.assign({}, saved, { testMode: true })), false);
-  assert.deepEqual(model.invalidOperationalFields(saved, s.operational), []);
-  assert.deepEqual(model.invalidOperationalFields({ testMode: false, idle: '0', busy: '61', error: '300' }, s.operational), ['idle', 'busy']);
-  assert.deepEqual(model.invalidOperationalFields({ testMode: false, idle: '', busy: '1.5', error: '1e2' }, s.operational), ['idle', 'busy', 'error']);
-  assert.deepEqual(model.invalidOperationalFields({ testMode: false, idle: ' 30 ', busy: '60', error: '1' }, s.operational), []);
+  assert.deepEqual(saved, { idle: '5', busy: '1', error: '15' });
+  assert.equal(model.sameIntervals(saved, { idle: '5', busy: '1', error: '15' }), true);
+  assert.equal(model.sameIntervals(saved, Object.assign({}, saved, { error: '16' })), false);
+  assert.deepEqual(model.invalidIntervals(saved, s.operational), []);
+  assert.deepEqual(model.invalidIntervals({ idle: '0', busy: '61', error: '300' }, s.operational), ['idle', 'busy']);
+  assert.deepEqual(model.invalidIntervals({ idle: '', busy: '1.5', error: '1e2' }, s.operational), ['idle', 'busy', 'error']);
+  assert.deepEqual(model.invalidIntervals({ idle: ' 30 ', busy: '60', error: '1' }, s.operational), []);
   assert.deepEqual(
-    model.operationalPayload({ testMode: true, idle: ' 30 ', busy: '2', error: '45' }),
+    model.operationalPayload(true, { idle: ' 30 ', busy: '2', error: '45' }),
     { testMode: true, idlePollSeconds: 30, busyPollSeconds: 2, errorPollSeconds: 45 });
+  // The test-mode switch saves the intervals already in use.
+  assert.deepEqual(
+    model.operationalPayload(false, saved),
+    { testMode: false, idlePollSeconds: 5, busyPollSeconds: 1, errorPollSeconds: 15 });
+});
+
+test('the line under the printer says the one thing that matters now', () => {
+  const s = snapshot();
+  const line = (candidate, justSaved, refreshing) => model.printerHelp(candidate, justSaved === undefined ? null : justSaved, refreshing === true);
+
+  assert.deepEqual(line(s), { text: s.strings['Shell.Printer.SavedOnChoice'], tone: null });
+  assert.deepEqual(line(s, 'POS-58'), { text: s.strings['Shell.Printer.Saved'], tone: 'success' });
+  // "Saved" belongs to the printer the host saved, never to another one.
+  assert.deepEqual(line(s, 'Microsoft Print to PDF'), { text: s.strings['Shell.Printer.SavedOnChoice'], tone: null });
+
+  const missing = snapshot((p) => { p.printer.name = 'Gone'; p.printer.state = 'notFound'; });
+  assert.deepEqual(line(missing, 'Gone'), { text: s.strings['Shell.Printer.SavedNotInstalled'], tone: 'warning' });
+  const userOnly = snapshot((p) => { p.printer.name = 'Mine'; p.printer.state = 'notFound'; p.printer.userOnly = true; p.printer.label = 'Only for you'; });
+  assert.deepEqual(line(userOnly), { text: 'Only for you', tone: 'warning' });
+  const none = snapshot((p) => { p.printer.installed = []; });
+  assert.deepEqual(line(none), { text: s.strings['Shell.Printer.NoneInstalled'], tone: 'warning' });
+  // While Windows is asked for the list, an empty one means nothing yet.
+  assert.deepEqual(line(none, null, true), { text: s.strings['Shell.Printer.SavedOnChoice'], tone: null });
+
+  assert.equal(model.printerListHelp(s), false);
+  for (const candidate of [missing, userOnly, none, snapshot((p) => { p.printer.name = null; })]) {
+    assert.equal(model.printerListHelp(candidate), true);
+  }
 });
 
 test('refuses commands or fields outside the contract', () => {
@@ -333,16 +366,16 @@ test('the engine toggle follows host state and permissions', () => {
 });
 
 test('tab keyboard navigation follows the reading direction', () => {
-  assert.deepEqual(model.TABS, ['overview', 'printer', 'history', 'settings']);
-  assert.equal(model.nextTabIndex(0, 'ArrowRight', 4, false), 1);
-  assert.equal(model.nextTabIndex(3, 'ArrowRight', 4, false), 0);
-  assert.equal(model.nextTabIndex(0, 'ArrowLeft', 4, false), 3);
-  assert.equal(model.nextTabIndex(0, 'ArrowLeft', 4, true), 1);
-  assert.equal(model.nextTabIndex(1, 'ArrowRight', 4, true), 0);
-  assert.equal(model.nextTabIndex(2, 'Home', 4, false), 0);
-  assert.equal(model.nextTabIndex(1, 'End', 4, true), 3);
-  assert.equal(model.nextTabIndex(1, 'Tab', 4, false), -1);
-  assert.equal(model.nextTabIndex(1, 'Enter', 4, false), -1);
+  assert.deepEqual(model.TABS, ['overview', 'history', 'settings']);
+  assert.equal(model.nextTabIndex(0, 'ArrowRight', 3, false), 1);
+  assert.equal(model.nextTabIndex(2, 'ArrowRight', 3, false), 0);
+  assert.equal(model.nextTabIndex(0, 'ArrowLeft', 3, false), 2);
+  assert.equal(model.nextTabIndex(0, 'ArrowLeft', 3, true), 1);
+  assert.equal(model.nextTabIndex(1, 'ArrowRight', 3, true), 0);
+  assert.equal(model.nextTabIndex(2, 'Home', 3, false), 0);
+  assert.equal(model.nextTabIndex(1, 'End', 3, true), 2);
+  assert.equal(model.nextTabIndex(1, 'Tab', 3, false), -1);
+  assert.equal(model.nextTabIndex(1, 'Enter', 3, false), -1);
 });
 
 test('announces only real connection changes', () => {
@@ -410,10 +443,10 @@ test('accepts every update stage the host can send, and a failure group only wit
     'waitingForPrinting', 'ready', 'opening', 'setupOpen', 'installing', 'succeeded', 'notApplied', 'cancelled', 'failed'
   ]);
   for (const stage of model.UPDATE_STAGES.filter((s) => s !== 'failed')) {
-    assert.notEqual(model.readHostMessage(message((m) => { m.payload.update.stage = stage; m.payload.update.label = 'x'; }), 0), null, stage);
+    assert.notEqual(model.readHostMessage(message((m) => { m.payload.update.stage = stage; }), 0), null, stage);
   }
   for (const failure of model.UPDATE_FAILURES) {
-    assert.notEqual(model.readHostMessage(message((m) => { Object.assign(m.payload.update, { stage: 'failed', failure, label: 'x' }); }), 0), null, failure);
+    assert.notEqual(model.readHostMessage(message((m) => { Object.assign(m.payload.update, { stage: 'failed', failure }); }), 0), null, failure);
   }
   assert.notEqual(model.readHostMessage(message((m) => {
     Object.assign(m.payload.update, { stage: 'downloading', downloadPercent: 100, progress: '100%', targetVersion: '1.0.1', availableVersion: '1.0.1' });
@@ -426,7 +459,9 @@ test('rejects update sections the page cannot render truthfully', () => {
     (u) => { u.supported = 'true'; },
     (u) => { u.stage = 'installed'; },
     (u) => { u.stage = 'Downloading'; },
-    (u) => { u.label = null; },
+    (u) => { u.title = null; },
+    (u) => { u.title = ''; },
+    (u) => { delete u.detail; },
     (u) => { u.availableVersion = 101; },
     (u) => { u.downloadPercent = 101; },
     (u) => { u.downloadPercent = -1; },
@@ -453,7 +488,7 @@ test('update commands carry only a request id: the page never names a version, a
   for (const type of ['update.check', 'update.start', 'update.cancel']) {
     assert.deepEqual(
       JSON.parse(model.createCommand(type, { requestId: REQUEST_ID, version: '9.9.9', path: 'C:\\setup.exe', attemptId: 'x', arguments: '/quiet' })),
-      { version: 5, type, payload: { requestId: REQUEST_ID } });
+      { version: 6, type, payload: { requestId: REQUEST_ID } });
     assert.throws(() => model.createCommand(type), /requires requestId/);
     assert.throws(() => model.createCommand(type, { requestId: 'x' }), /invalid requestId/);
   }
@@ -473,7 +508,7 @@ test('update buttons are shown when the host offers them, and stay while their r
 
   // Clicked: the page waits for the host's answer; the host then reports its own busy flag.
   assert.deepEqual(model.updateControl(idle, 'check', true), { hidden: false, disabled: true, busy: true });
-  const checking = withUpdate({ stage: 'checking', label: 'Checking', actions: { check: false, start: false, cancel: false }, busy: { check: true, start: false, cancel: false } });
+  const checking = withUpdate({ stage: 'checking', actions: { check: false, start: false, cancel: false }, busy: { check: true, start: false, cancel: false } });
   assert.deepEqual(model.updateControl(checking, 'check', false), { hidden: false, disabled: true, busy: true });
   assert.equal(model.hostBusy(checking, 'updateCheck'), true);
   assert.equal(model.hostBusy(checking, 'updateStart'), false);
@@ -499,28 +534,54 @@ test('after a failed or unapplied attempt the start button says try again', () =
   }
 });
 
-test('update stages have a tone, and the text always says the same', () => {
-  assert.equal(model.updateTone('failed'), 'danger');
-  assert.equal(model.updateTone('succeeded'), 'success');
-  assert.equal(model.updateTone('upToDate'), 'success');
-  assert.equal(model.updateTone('notApplied'), 'warning');
-  assert.equal(model.updateTone('installing'), 'warning');
-  assert.equal(model.updateTone('downloading'), 'info');
-  assert.equal(model.updateTone('idle'), 'neutral');
-  assert.equal(model.updateTone('unsupported'), 'neutral');
+test('the check button says check again once a check was made', () => {
+  assert.equal(model.updateCheckLabelKey(snapshot()), 'Shell.Update.Check');
+  for (const stage of ['upToDate', 'succeeded', 'cancelled', 'notApplied']) {
+    assert.equal(model.updateCheckLabelKey(withUpdate({ stage })), 'Shell.Update.CheckAgain', stage);
+  }
+});
+
+test('a newer version offers one button; after a failure a new check stays possible', () => {
+  const shown = (candidate, pending) => {
+    const buttons = model.updateButtons(candidate, pending || {});
+    return ['start', 'check', 'cancel'].filter((name) => !buttons[name].hidden);
+  };
+  const both = { check: true, start: true, cancel: false };
+
+  assert.deepEqual(shown(snapshot()), ['check']);
+  assert.deepEqual(shown(withUpdate({ stage: 'available', actions: both })), ['start']);
+  assert.deepEqual(shown(withUpdate({ stage: 'available', actions: both }), { check: true }), ['start', 'check']);
+  assert.deepEqual(shown(withUpdate({ stage: 'failed', failure: 'download', actions: both })), ['start', 'check']);
+  assert.deepEqual(shown(withUpdate({ stage: 'downloading', actions: { check: false, start: false, cancel: true } })), ['cancel']);
+  assert.deepEqual(shown(withUpdate({ stage: 'installing', actions: { check: false, start: false, cancel: false } })), []);
+});
+
+test('the update dot marks only what needs the user or ended an update', () => {
+  assert.equal(model.updateTone({ stage: 'failed', failure: 'download' }), 'warning');
+  assert.equal(model.updateTone({ stage: 'failed', failure: 'unexpectedVersion' }), 'danger');
+  assert.equal(model.updateTone({ stage: 'succeeded', failure: null }), 'success');
+  for (const stage of ['setupOpen', 'ready', 'notApplied']) {
+    assert.equal(model.updateTone({ stage, failure: null }), 'warning', stage);
+  }
+  for (const stage of ['idle', 'upToDate', 'available', 'checking', 'downloading', 'verifying', 'waitingForPrinting', 'opening', 'installing', 'cancelled', 'unsupported', 'unavailable']) {
+    assert.equal(model.updateTone({ stage, failure: null }), null, stage);
+  }
 });
 
 test('update changes are announced politely, failures as an alert, never each percent', () => {
   const idle = snapshot();
-  const downloading = withUpdate({ stage: 'downloading', label: 'Downloading version 1.0.1.', downloadPercent: 10, progress: '10%' });
-  const further = withUpdate({ stage: 'downloading', label: 'Downloading version 1.0.1.', downloadPercent: 55, progress: '55%' });
-  const failed = withUpdate({ stage: 'failed', failure: 'verification', label: 'The download could not be verified and was deleted.' });
-  const arabic = snapshot((p) => { p.culture = 'ar-SA'; Object.assign(p.update, { stage: 'failed', failure: 'download', label: 'x' }); });
+  const checking = withUpdate({ stage: 'checking', title: 'Checking for updates…', detail: 'Version 1.0.0 is installed.' });
+  const texts = { stage: 'downloading', title: 'Downloading version 1.0.1', detail: 'Printing continues meanwhile.' };
+  const downloading = withUpdate(Object.assign({ downloadPercent: 10, progress: '10%' }, texts));
+  const further = withUpdate(Object.assign({ downloadPercent: 55, progress: '55%' }, texts));
+  const failed = withUpdate({ stage: 'failed', failure: 'verification', title: 'The download could not be verified', detail: 'The file was deleted. Nothing was installed.' });
+  const arabic = snapshot((p) => { p.culture = 'ar-SA'; Object.assign(p.update, { stage: 'failed', failure: 'download', title: 'x' }); });
 
   assert.equal(model.updateAnnouncement(null, idle), null);
-  assert.deepEqual(model.updateAnnouncement(idle, downloading), { text: 'Downloading version 1.0.1.', assertive: false });
+  assert.deepEqual(model.updateAnnouncement(idle, checking), { text: 'Checking for updates… Version 1.0.0 is installed.', assertive: false });
+  assert.deepEqual(model.updateAnnouncement(idle, downloading), { text: 'Downloading version 1.0.1. Printing continues meanwhile.', assertive: false });
   assert.equal(model.updateAnnouncement(downloading, further), null);
-  assert.deepEqual(model.updateAnnouncement(further, failed), { text: 'The download could not be verified and was deleted.', assertive: true });
+  assert.deepEqual(model.updateAnnouncement(further, failed), { text: 'The download could not be verified. The file was deleted. Nothing was installed.', assertive: true });
   assert.equal(model.updateAnnouncement(failed, idle), null);
   assert.equal(model.updateAnnouncement(idle, arabic), null);
 });

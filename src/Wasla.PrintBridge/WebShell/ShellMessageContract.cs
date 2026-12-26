@@ -6,16 +6,17 @@ using Wasla.PrintBridge.Models;
 namespace Wasla.PrintBridge.WebShell;
 
 /// <summary>
-/// Version 5 of the message contract between the WebView2 page and the desktop host (automatic cutting added
-/// <c>printer.save</c>'s <c>autoCut</c> and the snapshot's <c>printer.autoCut</c>; version 4 was WAS-63, version 3 WAS-57,
-/// version 2 WAS-54). Every message is a JSON object <c>{ "version": 5, "type": "...", "payload": { ... } }</c>.
+/// Version 6 of the message contract between the WebView2 page and the desktop host (the one Settings page: the Printer tab
+/// is gone, and the snapshot carries the restaurant's name, a title and a detail for the update row and one diagnostics
+/// line; version 5 was automatic cutting, version 4 WAS-63, version 3 WAS-57, version 2 WAS-54). Every message is a JSON
+/// object <c>{ "version": 6, "type": "...", "payload": { ... } }</c>.
 /// The page may only send the commands in <see cref="CommandTypes"/>; the host only sends
 /// <see cref="SnapshotUpdated"/>, <see cref="OperationResult"/>, <see cref="HistoryResult"/> and
 /// <see cref="UiNavigate"/>.
 /// </summary>
 public static partial class ShellMessageContract
 {
-    public const int Version = 5;
+    public const int Version = 6;
 
     /// <summary>Upper bound for one inbound message, in UTF-16 characters, checked before parsing.</summary>
     public const int MaxInboundMessageLength = 1024;
@@ -60,7 +61,7 @@ public static partial class ShellMessageContract
     public const string UiNavigate = "ui.navigate";
 
     /// <summary>The page's tabs, in order. <see cref="UiNavigate"/> names one of them.</summary>
-    public static readonly IReadOnlyList<string> Tabs = ["overview", "printer", "history", "settings"];
+    public static readonly IReadOnlyList<string> Tabs = ["overview", "history", "settings"];
 
     internal enum FieldKind
     {

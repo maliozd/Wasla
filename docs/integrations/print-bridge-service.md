@@ -15,7 +15,7 @@ Wasla.PrintBridge.exe (per Windows user, per session; WinExe)
   tray, WebView2 app window, native dialogs (connection, confirmations), runtime notice,
   wasla-printbridge:// handler, per-user single instance and setup-link forwarding (WAS-92),
   localization (TR, EN, AR, RU)
-        │  named pipe \\.\pipe\WaslaPrintBridge.Service, protocol version 4
+        │  named pipe \\.\pipe\WaslaPrintBridge.Service, protocol version 5
         │  (PrintBridgeServiceClient → PrintBridgeIpcServer)
         ▼
 Wasla.PrintBridge.Service.exe (Windows Service "WaslaPrintBridge", NT SERVICE\WaslaPrintBridge)
@@ -61,7 +61,7 @@ The service prints as `NT SERVICE\WaslaPrintBridge` in session 0. `Everyone` has
 
 It does **not** see a printer connection a user added in their own profile (for example a shared `\\server\queue` added from Windows Settings by that user): per-user connections live in that user's registry hive, which the service never loads. Before WAS-61 the app printed as the signed-in user, so such a printer worked; after it, it does not. What the user sees:
 
-- The Printer tab lists only the printers the service can use and says, permanently, "Only printers installed for all users of this computer are listed…" (`Shell.Printer.ServiceScope`). Saving any other name is refused (`Shell.Printer.NotInstalled`).
+- The printer list in Settings has only the printers the service can use. When no printer is chosen, none is listed or the saved one is not available, it says "Only printers installed for all users of this computer are listed…" (`Shell.Printer.ServiceScope`). Saving any other name is refused (`Shell.Printer.NotInstalled`).
 - When the saved printer is missing for the service but this user's Windows lists it (an installation that used a per-user printer before WAS-61), the printer state reads "This printer is installed only for your Windows account, so the Print Bridge service cannot use it. An administrator must install it for all users." (`Shell.Printer.UserOnly`) instead of "not found". Printing does not start until a printer the service sees is chosen.
 
 Verified on the GitHub-hosted runner by `PrintBridgeWindowsServiceTests.TheRealService_PrintsToAMachinePrinterInSession0_AndNeverToAPrinterItCannotSee`, with test mode off:
@@ -80,7 +80,7 @@ Before WAS-61 the folder inherited the ProgramData defaults: every local user co
 | Path | Owner | Access |
 |------|-------|--------|
 | `C:\ProgramData\Wasla\PrintBridge` (and everything below, inherited) | `BUILTIN\Administrators` | `SYSTEM` Full, `BUILTIN\Administrators` Full, `NT SERVICE\WaslaPrintBridge` Modify; inheritance from ProgramData removed |
-| `...\logs` | `BUILTIN\Administrators` | as above, plus `BUILTIN\Users` Read & execute (Settings → Diagnostics → **Open log folder**) |
+| `...\logs` | `BUILTIN\Administrators` | as above, plus `BUILTIN\Users` Read & execute (Settings → Advanced → **Open log folder**) |
 | `...\updates` (WAS-63) | `BUILTIN\Administrators` | as above, plus `BUILTIN\Users` Read & execute: the app starts the setup the service verified there ([print-bridge-updates.md](print-bridge-updates.md)) |
 
 `Wasla.PrintBridge.Service.exe secure-data` applies exactly this (as an administrator): it creates the folders, sets the owner, replaces the folder's access rules, and resets every existing file and subfolder to inherit them, so access a user had through `CREATOR OWNER` is removed. It is idempotent.
@@ -131,7 +131,7 @@ Exactly one engine may poll and print per computer:
 
 A process that holds `Global\WaslaPrintBridge` without being Print Bridge keeps the service from printing (denial of service), never from being safe: no second engine runs. That needs a local logon, and the service log names the condition.
 
-## IPC contract (protocol version 4)
+## IPC contract (protocol version 5)
 
 Transport: one named pipe, `\\.\pipe\WaslaPrintBridge.Service`, byte mode, overlapped, up to 8 simultaneous clients. Each message is a frame: a 4-byte little-endian length followed by that many bytes of UTF-8 JSON.
 
@@ -157,7 +157,7 @@ This replaces WAS-92's "not prevented" case for the engine: a squatter can no lo
 
 ### Handshake and version
 
-The first frame from the app is `{"type":"hello","protocol":4,"client":"<app version>"}`. The service answers `{"type":"welcome","protocol":4,"service":"<service version>"}` and then a `state` event, or `{"type":"error","code":"incompatible_protocol","min":4,"max":4}` and closes the pipe. Protocol 1 (WAS-61, WAS-62) had no update commands or state; WAS-63 made it 2. Protocol 3 removed the device-limit outcome from `setup.apply` and `setup.background` (`PrintBridgeAutoSetupOutcome`, packaging decision of 2026-11-17): a version 2 service could still send it, and a version 3 app reads enum names strictly, so it would reject that message. Protocol 4 added automatic cutting ([print-bridge.md](print-bridge.md#automatic-cut)): `printer.save` carries `autoCut` and the state's settings carry `autoCut`, which either side of version 3 would reject. A change to any message's meaning raises the version, and the service accepts only its own, because the parser rejects unknown fields and values. The setup closes every Print Bridge app and installs the app and the service together, and a rollback restores both ([print-bridge-updates.md](print-bridge-updates.md#ipc-protocol)), so an installed pair always matches; a mismatch needs an app the setup did not install, such as a portable copy. The app then shows "Print Bridge app and service versions do not match" (`RuntimeIssue.ServiceIncompatible`) and asks again every 30 seconds, so an update of either side is picked up. A future protocol version may change any message; a service that supports several versions announces its range in `min` and `max`.
+The first frame from the app is `{"type":"hello","protocol":5,"client":"<app version>"}`. The service answers `{"type":"welcome","protocol":5,"service":"<service version>"}` and then a `state` event, or `{"type":"error","code":"incompatible_protocol","min":5,"max":5}` and closes the pipe. Protocol 1 (WAS-61, WAS-62) had no update commands or state; WAS-63 made it 2. Protocol 3 removed the device-limit outcome from `setup.apply` and `setup.background` (`PrintBridgeAutoSetupOutcome`, packaging decision of 2026-11-17): a version 2 service could still send it, and a version 3 app reads enum names strictly, so it would reject that message. Protocol 4 added automatic cutting ([print-bridge.md](print-bridge.md#automatic-cut)): `printer.save` carries `autoCut` and the state's settings carry `autoCut`, which either side of version 3 would reject. Protocol 5 added the connected restaurant's name to the state's status (`tenantName`, empty while it is not known; [print-bridge.md](print-bridge.md#settings)), which a version 4 app would reject. A change to any message's meaning raises the version, and the service accepts only its own, because the parser rejects unknown fields and values. The setup closes every Print Bridge app and installs the app and the service together, and a rollback restores both ([print-bridge-updates.md](print-bridge-updates.md#ipc-protocol)), so an installed pair always matches; a mismatch needs an app the setup did not install, such as a portable copy. The app then shows "Print Bridge app and service versions do not match" (`RuntimeIssue.ServiceIncompatible`) and asks again every 30 seconds, so an update of either side is picked up. A future protocol version may change any message; a service that supports several versions announces its range in `min` and `max`.
 
 ### Messages
 

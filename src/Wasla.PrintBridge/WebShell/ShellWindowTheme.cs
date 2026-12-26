@@ -41,20 +41,20 @@ internal sealed record ShellPalette(
         Info: Color.FromArgb(0x3B, 0x6E, 0xA5));
 
     public static readonly ShellPalette Dark = new(
-        Canvas: Color.FromArgb(0x1B, 0x18, 0x16),
-        Surface: Color.FromArgb(0x24, 0x20, 0x1D),
-        SurfaceMuted: Color.FromArgb(0x2C, 0x27, 0x24),
-        Border: Color.FromArgb(0x3A, 0x33, 0x2E),
-        BorderStrong: Color.FromArgb(0x4A, 0x42, 0x3B),
-        Text: Color.FromArgb(0xF2, 0xED, 0xE6),
-        TextSecondary: Color.FromArgb(0xB8, 0xAF, 0xA5),
+        Canvas: Color.FromArgb(0x1B, 0x19, 0x16),
+        Surface: Color.FromArgb(0x23, 0x20, 0x1C),
+        SurfaceMuted: Color.FromArgb(0x1F, 0x1C, 0x19),
+        Border: Color.FromArgb(0x3A, 0x35, 0x2F),
+        BorderStrong: Color.FromArgb(0x78, 0x70, 0x66),
+        Text: Color.FromArgb(0xE6, 0xDF, 0xD4),
+        TextSecondary: Color.FromArgb(0xB1, 0xA8, 0x9C),
         Accent: Color.FromArgb(0xE8, 0x73, 0x42),
-        AccentHover: Color.FromArgb(0xF0, 0x91, 0x5F),
+        AccentHover: Color.FromArgb(0xF0, 0x89, 0x5C),
         AccentText: Color.White,
-        Danger: Color.FromArgb(0xF2, 0x87, 0x8C),
-        DangerSoft: Color.FromArgb(0x3E, 0x26, 0x27),
-        Success: Color.FromArgb(0x7C, 0xC4, 0x9B),
-        Info: Color.FromArgb(0x93, 0xB9, 0xE6));
+        Danger: Color.FromArgb(0xF2, 0x95, 0x95),
+        DangerSoft: Color.FromArgb(0x40, 0x30, 0x29),
+        Success: Color.FromArgb(0x7F, 0xCB, 0x9A),
+        Info: Color.FromArgb(0x92, 0xB9, 0xEE));
 
     public static ShellPalette For(bool dark) => dark ? Dark : Light;
 }

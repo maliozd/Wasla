@@ -141,6 +141,7 @@ public sealed class PrintBridgeUiCompositionTests : IDisposable
 
             Assert.Equal(localizer["Shell.Printer.UserOnly"], userOnly.Printer.Label);
             Assert.Equal("notFound", userOnly.Printer.State);
+            Assert.Equal((true, false, false), (userOnly.Printer.UserOnly, missing.Printer.UserOnly, ready.Printer.UserOnly));
             Assert.Equal(localizer.GetPrinterHealthStatus(PrinterHealthStatus.NotFound), missing.Printer.Label);
             Assert.Equal(localizer.GetPrinterHealthStatus(PrinterHealthStatus.Ready), ready.Printer.Label);
             Assert.DoesNotContain("Shell.Printer.", userOnly.Printer.Label, StringComparison.Ordinal);

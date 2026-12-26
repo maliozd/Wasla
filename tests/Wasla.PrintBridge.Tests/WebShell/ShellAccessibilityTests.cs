@@ -18,7 +18,7 @@ public sealed partial class ShellAccessibilityTests
     {
         var tabs = TabRegex().Matches(Html).Select(m => m.Value).ToArray();
 
-        Assert.Equal(4, tabs.Length);
+        Assert.Equal(3, tabs.Length);
         Assert.Contains("role=\"tablist\"", Html, StringComparison.Ordinal);
         for (var i = 0; i < tabs.Length; i++)
         {
@@ -57,6 +57,7 @@ public sealed partial class ShellAccessibilityTests
         {
             var tag = button.Value;
             var named = tag.Contains("data-i18n=", StringComparison.Ordinal) || tag.Contains("data-i18n-label=", StringComparison.Ordinal)
+                        || Attribute(tag, "aria-labelledby") is not null
                         // The engine toggle's label is set from host state on every render.
                         || Attribute(tag, "id") == "action-engine";
             Assert.True(named, tag);
