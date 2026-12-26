@@ -32,6 +32,18 @@ public sealed class OrderDetailViewModel
     /// <summary>When the customer is expected to collect a pickup order (UTC), when the platform stated it.</summary>
     public DateTime? PickupAtUtc { get; set; }
 
+    /// <summary>The customer ordered for a later time; the order is marked with <see cref="RequestedTime"/>.</summary>
+    public bool IsPreOrder { get; set; }
+
+    /// <summary>The time the platform stated for the order, of a pre-order and a normal order alike; null when none.</summary>
+    public OrderRequestedTime? RequestedTime { get; set; }
+
+    /// <summary>
+    /// <see cref="RequestedTime"/> where it has its own line: a customer pickup's time stands beside the pickup code
+    /// instead.
+    /// </summary>
+    public OrderRequestedTime? RequestedTimeLine => RequestedTime is { Kind: not OrderRequestedTimeKind.CustomerPickup } ? RequestedTime : null;
+
     public string CustomerName { get; set; } = string.Empty;
     public string CustomerPhone { get; set; } = string.Empty;
     public string CustomerAddress { get; set; } = string.Empty;
@@ -41,6 +53,9 @@ public sealed class OrderDetailViewModel
 
     /// <summary>The code to enter after dialling <see cref="CustomerPhone"/>; null when the platform sent none (WAS-330).</summary>
     public string? CustomerCallCode { get; set; }
+
+    /// <summary>The code to type or the name to ring at the customer's door; shown under the address when the platform sent one.</summary>
+    public string? CustomerDoorCode { get; set; }
 
     /// <summary>
     /// Trendyol GO never sends the customer's own number: <see cref="CustomerPhone"/> is its call-centre or pool number,
@@ -53,6 +68,9 @@ public sealed class OrderDetailViewModel
     public decimal TotalAmount { get; set; }
     public decimal DeliveryFee { get; set; }
     public decimal ServiceFee { get; set; }
+
+    /// <summary>The VAT row above the total, or null when there is none to show (<see cref="OrderVat"/>).</summary>
+    public decimal? VatRowAmount { get; set; }
 
     public PaymentMethod PaymentMethod { get; set; }
 
@@ -104,6 +122,13 @@ public sealed class OrderDetailViewModel
 
     public List<ItemRow> Items { get; set; } = new();
 
+    /// <summary>
+    /// What the customer wants when an item is not available, when it is the same for every item; null when no item states
+    /// it, or not all of them alike: each item then shows its own.
+    /// </summary>
+    public OrderItemUnavailabilityHandling? SharedUnavailabilityHandling =>
+        Items.Count > 0 && Items.All(i => i.UnavailabilityHandling == Items[0].UnavailabilityHandling) ? Items[0].UnavailabilityHandling : null;
+
     public sealed class ItemRow
     {
         public string ProductName { get; set; } = string.Empty;
@@ -111,6 +136,7 @@ public sealed class OrderDetailViewModel
         public decimal UnitPrice { get; set; }
         public decimal TotalPrice { get; set; }
         public string? Notes { get; set; }
+        public OrderItemUnavailabilityHandling? UnavailabilityHandling { get; set; }
         public List<OptionRow> Options { get; set; } = new();
     }
 

@@ -194,6 +194,15 @@ public sealed partial record LiveScreenOrderDto(
     /// ready, the card offers "Picked up by customer". Decided on the server; the Live Screen only shows it.
     /// </summary>
     public bool RestaurantCompletesPickup { get; init; }
+
+    /// <summary>The customer ordered for a later time; the Live Screen marks the order with <see cref="RequestedTime"/>.</summary>
+    public bool IsPreOrder { get; init; }
+
+    /// <summary>The time the platform stated for the order, of a pre-order and a normal order alike; null when none.</summary>
+    public OrderRequestedTime? RequestedTime { get; init; }
+
+    /// <summary>The code to type or the name to ring at the customer's door; null when none. The List card shows it under the address.</summary>
+    public string? CustomerDoorCode { get; init; }
 }
 
 /// <summary>

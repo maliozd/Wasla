@@ -124,7 +124,9 @@ public sealed class OrderReadService : IOrderReadService
                     o.AutoApproveState == OrderAutoApproveState.Unconfirmed,
                     o.FulfillmentMode,
                     ShortOrderCodes.ApartFrom(o.ExternalOrderCode, o.ShortOrderCode),
-                    o.WaslaOrderNumber))
+                    o.WaslaOrderNumber,
+                    o.IsPreOrder,
+                    OrderRequestedTime.For(o.FulfillmentMode, o.ExpectedDeliveryAt, o.CourierPickupAt, o.PickupAt)))
                 .ToListAsync(ct);
         }
         else
@@ -148,7 +150,9 @@ public sealed class OrderReadService : IOrderReadService
                     o.AutoApproveState == OrderAutoApproveState.Unconfirmed,
                     o.FulfillmentMode,
                     ShortOrderCodes.ApartFrom(o.ExternalOrderCode, o.ShortOrderCode),
-                    o.WaslaOrderNumber))
+                    o.WaslaOrderNumber,
+                    o.IsPreOrder,
+                    OrderRequestedTime.For(o.FulfillmentMode, o.ExpectedDeliveryAt, o.CourierPickupAt, o.PickupAt)))
                 .ToListAsync(ct);
         }
 
@@ -241,10 +245,13 @@ public sealed class OrderReadService : IOrderReadService
             CustomerAddress = order.CustomerAddress,
             CustomerAddressDirections = TrimmedOrNull(order.CustomerAddressDirections),
             CustomerCallCode = TrimmedOrNull(order.CustomerCallCode),
+            CustomerDoorCode = TrimmedOrNull(order.CustomerDoorCode),
             CustomerNote = string.IsNullOrWhiteSpace(order.CustomerNote) ? null : order.CustomerNote.Trim(),
             TotalAmount = order.TotalAmount,
             DeliveryFee = order.DeliveryFee,
             ServiceFee = order.ServiceFee,
+            VatRowAmount = OrderVat.Row(
+                order.VatAmount, order.TotalAmount, order.DeliveryFee, order.ServiceFee, order.Items.Select(i => i.TotalPrice).ToList()),
             PaymentMethod = order.PaymentMethod,
             PaymentStatus = order.PaymentStatus,
             Status = order.InternalStatus,
@@ -253,6 +260,8 @@ public sealed class OrderReadService : IOrderReadService
             FulfillmentMode = order.FulfillmentMode,
             PickupCode = order.PickupCode,
             PickupAtUtc = order.PickupAt is null ? null : SpecifyUtc(order.PickupAt.Value),
+            IsPreOrder = order.IsPreOrder,
+            RequestedTime = OrderRequestedTime.For(order.FulfillmentMode, order.ExpectedDeliveryAt, order.CourierPickupAt, order.PickupAt),
             CreatedAtPlatformUtc = order.CreatedAtPlatform,
             PlatformModifiedAtUtc = order.PlatformModifiedAt,
             OrderedAtUtc = order.OrderedAt,
@@ -268,7 +277,8 @@ public sealed class OrderReadService : IOrderReadService
                 i.UnitPrice,
                 i.TotalPrice,
                 i.Notes,
-                i.Options.Select(o => new OrderDetailResult.OptionResult(o.Id, o.Name, o.Price)).ToList()
+                i.Options.Select(o => new OrderDetailResult.OptionResult(o.Id, o.Name, o.Price)).ToList(),
+                i.UnavailabilityHandling
             )).ToList()
         };
     }
@@ -315,6 +325,11 @@ public sealed class OrderReadService : IOrderReadService
                 o.ChangeVersion,
                 AutoApproveUnconfirmed = o.AutoApproveState == OrderAutoApproveState.Unconfirmed,
                 o.FulfillmentMode,
+                o.IsPreOrder,
+                o.ExpectedDeliveryAt,
+                o.CourierPickupAt,
+                o.PickupAt,
+                o.CustomerDoorCode,
                 // OrderItemOrdering's order: provider position, stored time, Id; the same for each item's options.
                 Items = o.Items
                     .OrderBy(i => i.Sequence).ThenBy(i => i.CreatedAt).ThenBy(i => i.Id)
@@ -349,7 +364,10 @@ public sealed class OrderReadService : IOrderReadService
             AutoApproveUnconfirmed = o.AutoApproveUnconfirmed,
             CustomerAddressDirections = TrimmedOrNull(o.CustomerAddressDirections),
             FulfillmentMode = o.FulfillmentMode,
-            RestaurantCompletesPickup = OrderDeliveryPolicy.RestaurantCompletesFrom(o.Platform, o.FulfillmentMode) == OrderStatus.ReadyForPickup
+            RestaurantCompletesPickup = OrderDeliveryPolicy.RestaurantCompletesFrom(o.Platform, o.FulfillmentMode) == OrderStatus.ReadyForPickup,
+            IsPreOrder = o.IsPreOrder,
+            RequestedTime = OrderRequestedTime.For(o.FulfillmentMode, o.ExpectedDeliveryAt, o.CourierPickupAt, o.PickupAt),
+            CustomerDoorCode = TrimmedOrNull(o.CustomerDoorCode)
         }).ToList();
 
         var utcServer = SpecifyUtc(serverTimeUtc);

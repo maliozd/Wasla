@@ -2937,6 +2937,109 @@ body.wasla-orders-live-display.wasla-orders-view-kitchen .wasla-live-display-car
   padding: 0.125rem 0.3125rem;
 }
 
+/* A pre-order beside the platform, with the time it is wanted. The page's own text and surface colours swapped, so it
+   stands out in both themes and is never read as a status, a pickup or a receipt problem. */
+.wasla-preorder-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-height: 1.5rem;
+  max-width: 100%;
+  padding: 0.125rem 0.5rem;
+  border: 1px solid var(--wasla-text, #212529);
+  border-radius: 0.375rem;
+  background: var(--wasla-text, #212529);
+  color: var(--color-surface, #fff);
+  /* The root is 14px on phones: a rem alone would go under 12px there. */
+  font-size: max(0.75rem, 12px);
+  font-weight: 650;
+  line-height: 1.2;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
+.wasla-preorder-badge .bi {
+  font-size: 0.875rem;
+  line-height: 1;
+}
+
+.wasla-preorder-badge__time {
+  font-variant-numeric: tabular-nums;
+}
+
+.wasla-preorder-badge__time:not(.visually-hidden)::before {
+  content: "\00B7";
+  margin-inline-end: 0.25rem;
+}
+
+[data-platform-host] .wasla-preorder-badge,
+.wasla-live-detail__platform .wasla-preorder-badge {
+  margin-inline-start: 0.375rem;
+}
+
+/* Summary lines: the icon alone; the words and the time are read aloud and in the tooltip. */
+.wasla-preorder-badge--compact {
+  padding: 0.125rem 0.3125rem;
+}
+
+/* The List row and the Focus queue give the marker a line of its own; empty for every other order. */
+.wasla-live-list-row__preorder:empty,
+.wasla-live-focus-entry__preorder:empty {
+  display: none;
+}
+
+/* Under the platform and the code both: the time of another day needs the width. */
+.wasla-live-list-row__preorder {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+
+/* A phone's row gives the platform what a long status leaves: the time then goes to a second line of the marker. */
+.wasla-orders-row__platform .wasla-preorder-badge {
+  flex-wrap: wrap;
+  row-gap: 0;
+  margin-block: 0.125rem;
+}
+
+/* The time the platform stated for the order, under its own label, on the order details page and the Live Screen
+   detail. */
+.wasla-order-requested {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.1rem 0.4rem;
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.35;
+}
+
+.wasla-order-requested__label {
+  color: var(--wasla-muted, #5c6570);
+}
+
+.wasla-order-requested__time {
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+
+/* What the customer wants when an item is not available. */
+.wasla-order-unavailable {
+  margin: 0.25rem 0 0;
+  font-size: max(0.85rem, 12px);
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+/* The shared wish belongs to every item, not to the last one: apart from the list. */
+.wasla-live-detail__items + .wasla-order-unavailable {
+  margin-top: 0.75rem;
+}
+
+.wasla-order-unavailable__label {
+  color: var(--wasla-muted, #6c757d);
+  font-weight: 500;
+}
+
 /* WAS-340: an order whose receipt is not printing, on the Live Screen. Waiting and stuck receipts in the warning tone of
    the header's connection issue, a failed one in the danger tone; the words always say which. */
 .wasla-receipt-badge {

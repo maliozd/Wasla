@@ -24,6 +24,7 @@ public sealed class ProviderEnumParityTests
         { typeof(ProviderPaymentMethod), typeof(PaymentMethod) },
         { typeof(ProviderPaymentStatus), typeof(PaymentStatus) },
         { typeof(ProviderFulfillmentMode), typeof(OrderFulfillmentMode) },
+        { typeof(ProviderItemUnavailabilityHandling), typeof(OrderItemUnavailabilityHandling) },
         // WAS-334: the branch closure enums, mirrored between the library and Application.
         { typeof(ProviderCloseReason), typeof(AppCloseReason) },
         { typeof(ProviderClosingKind), typeof(AppClosingKind) }
@@ -99,6 +100,13 @@ public sealed class ProviderEnumParityTests
 
         foreach (var mode in Enum.GetValues<OrderFulfillmentMode>())
             Assert.Equal(mode, mode.ToProviderFulfillmentMode().ToOrderFulfillmentMode());
+    }
+
+    [Fact]
+    public void ItemUnavailabilityConversion_KeepsEveryMember()
+    {
+        foreach (var handling in Enum.GetValues<ProviderItemUnavailabilityHandling>())
+            Assert.Equal(handling.ToString(), handling.ToOrderItemUnavailabilityHandling().ToString());
     }
 
     /// <summary>

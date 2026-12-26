@@ -82,17 +82,25 @@ The Remote ID is unique across every setup, retired ones included, so it is neve
 | --- | --- |
 | `ExternalOrderId` | `token`, the middleware's order id (at most 128 characters) |
 | Order code | `code`, or `shortCode` when `code` is missing |
+| Short code | `shortCode`, as `ShortOrderCode` (at most 32 characters; a longer one is left out, never cut) |
 | Ordered at | `createdAt` |
 | Customer | `customer.firstName` + `lastName`; `customer.mobilePhone`; `comments.customerComment` as the note |
 | Address | `delivery.address` for vendor-delivery orders only (values only, as written). Own-delivery and pickup orders have none |
 | Address directions | `delivery.address.deliveryInstructions`, as `CustomerAddressDirections` (at most 500 characters), apart from the address text (WAS-330; before it, the instructions were appended to the address) |
 | Pickup code and time (WAS-320) | `pickup.pickupCode` when not empty (the plugin API calls it optional, empty by default; at most 64 characters) and `pickup.pickupTime`. Shown on the order detail |
+| Pre-order | `preOrder`, only when it is a JSON `true` or `false` |
+| Planned times | `delivery.expectedDeliveryTime` and `delivery.riderPickupTime`, as `ExpectedDeliveryAt` and `CourierPickupAt`. A year outside 2000 to 2099 is a placeholder and reads as absent |
+| Door code | `delivery.address.intercom`, as `CustomerDoorCode`, apart from the address text (at most 255 characters; a longer one is left out) |
+| VAT | `price.vatTotal`, as `VatAmount`. `grandTotal` stays the total |
+| Unavailable item | `products[].itemUnavailabilityHandling`: `REMOVE`, `REDUCE_QUANTITY`, `CALL_CUSTOMER_AND_REPLACE` or `CANCEL_ORDER`. The contract expects more values; an unknown one is left out |
 | Fulfillment mode (WAS-318) | The plugin API's order type (`YemeksepetiOrderType`): `expeditionType` `pickup` → customer pickup; `delivery` with a `delivery.riderPickupTime` (Own Delivery Order, a Delivery Hero rider) → platform courier; `delivery` with `riderPickupTime` null (Vendor Delivery Order) → restaurant courier; any other shape → unknown ([food-platforms.md](food-platforms.md#fulfillment-mode-was-318)) |
 | Money | `price.grandTotal` (total), the sum of `price.deliveryFees`, `price.subTotal` or the sum of the items |
 | Payment | `payment.status` `paid` → Paid and online payment; otherwise `pending`, and the method from clear words in the free-text `payment.type` (cash/nakit, card/kart, online), else Unknown |
 | Items | `products`: `name`, `quantity`, `unitPrice`, `paidPrice`, `comment`; `selectedToppings` and their `children` as options |
 | Status | `RECEIVED` (New) |
 | Raw payload | the whole body; accept and reject read the callback addresses and times from it |
+
+The short code, the pre-order flag, the planned times, the door code, the VAT and the unavailable-item wish are information: a missing, blank or unreadable value leaves the order without it and never refuses the order. How they are stored and shown: [../orders/lifecycle.md](../orders/lifecycle.md#pre-orders-requested-time-door-code-vat-and-unavailable-items). Not read: a removed-ingredient marker, because the contract has none, and discounts, so an order with a discount shows no VAT row.
 
 After the order is stored, the receiver completes the restaurant's setup if it is not yet connected ([Connecting a restaurant](#connecting-a-restaurant-was-328)). A failure to record that is logged; the order stays stored and acknowledged.
 

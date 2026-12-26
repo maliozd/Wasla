@@ -6228,6 +6228,17 @@
   <data name="Orders.Details.PickupCode" xml:space="preserve"><value>رمز الاستلام</value></data>
   <data name="Orders.Details.PickupTime" xml:space="preserve"><value>وقت الاستلام</value></data>
   <data name="Orders.Details.PickupSection" xml:space="preserve"><value>تفاصيل الاستلام</value></data>
+  <data name="Orders.PreOrder.Badge" xml:space="preserve"><value>طلب مسبق</value></data>
+  <data name="Orders.RequestedTime.Delivery" xml:space="preserve"><value>التسليم المتوقع</value></data>
+  <data name="Orders.RequestedTime.CourierPickup" xml:space="preserve"><value>موعد استلام المندوب</value></data>
+  <data name="Orders.RequestedTime.CustomerPickup" xml:space="preserve"><value>موعد استلام العميل</value></data>
+  <data name="Orders.Details.DoorCode" xml:space="preserve"><value>رمز الباب / الجرس</value></data>
+  <data name="Orders.Details.Vat" xml:space="preserve"><value>ضريبة القيمة المضافة</value></data>
+  <data name="Orders.Details.IfUnavailable" xml:space="preserve"><value>إذا لم يتوفر منتج</value></data>
+  <data name="Orders.Details.IfUnavailable.Remove" xml:space="preserve"><value>احذفه من الطلب</value></data>
+  <data name="Orders.Details.IfUnavailable.ReduceQuantity" xml:space="preserve"><value>أرسل الكمية المتوفرة</value></data>
+  <data name="Orders.Details.IfUnavailable.CallCustomerAndReplace" xml:space="preserve"><value>اتصل بالعميل واتفق معه على بديل</value></data>
+  <data name="Orders.Details.IfUnavailable.CancelOrder" xml:space="preserve"><value>ألغِ الطلب</value></data>
   <data name="Orders.Details.Step.AwaitingApproval" xml:space="preserve"><value>بانتظار الموافقة</value></data>
   <data name="Orders.Details.Step.HandedToCourier" xml:space="preserve"><value>التسليم إلى المندوب</value></data>
   <data name="Orders.Details.Step.HandedToCustomer" xml:space="preserve"><value>التسليم إلى العميل</value></data>

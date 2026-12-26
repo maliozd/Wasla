@@ -246,6 +246,12 @@ internal sealed class OrderIngestion
         // WAS-320: the same for the pickup code and time.
         existing.PickupCode = external.PickupCode ?? existing.PickupCode;
         existing.PickupAt = external.PickupAtUtc ?? existing.PickupAt;
+        // The same for the pre-order flag, the planned times, the door code and the VAT: only a stated value is written.
+        existing.IsPreOrder = external.IsPreOrder ?? existing.IsPreOrder;
+        existing.ExpectedDeliveryAt = external.ExpectedDeliveryAtUtc ?? existing.ExpectedDeliveryAt;
+        existing.CourierPickupAt = external.CourierPickupAtUtc ?? existing.CourierPickupAt;
+        existing.CustomerDoorCode = external.CustomerDoorCode ?? existing.CustomerDoorCode;
+        existing.VatAmount = external.VatAmount ?? existing.VatAmount;
         existing.UpdatedAt = nowUtc;
 
         ApplyStatusTransitionTimestamps(
@@ -283,6 +289,7 @@ internal sealed class OrderIngestion
                 UnitPrice = itemDto.UnitPrice,
                 TotalPrice = itemDto.TotalPrice,
                 Notes = itemDto.Notes,
+                UnavailabilityHandling = itemDto.UnavailabilityHandling?.ToOrderItemUnavailabilityHandling(),
                 Sequence = itemSequence++,
                 CreatedAt = nowUtc,
                 UpdatedAt = nowUtc
@@ -962,11 +969,15 @@ internal sealed class OrderIngestion
             FulfillmentMode = external.FulfillmentMode?.ToOrderFulfillmentMode(),
             PickupCode = external.PickupCode,
             PickupAt = external.PickupAtUtc,
+            IsPreOrder = external.IsPreOrder ?? false,
+            ExpectedDeliveryAt = external.ExpectedDeliveryAtUtc,
+            CourierPickupAt = external.CourierPickupAtUtc,
             PlatformStatus = external.ExternalStatus,
             CustomerName = external.CustomerName,
             TotalAmount = external.Total,
             DeliveryFee = external.DeliveryFee,
             ServiceFee = external.ServiceFee,
+            VatAmount = external.VatAmount,
             PaymentMethod = external.PaymentMethod.ToPaymentMethod(),
             PaymentStatus = external.PaymentStatus.ToPaymentStatus(),
             CreatedAtPlatform = external.OrderedAtUtc,
@@ -979,7 +990,8 @@ internal sealed class OrderIngestion
             CustomerAddress = external.CustomerAddress,
             CustomerNote = NormalizeCustomerNote(external.CustomerNote),
             CustomerAddressDirections = NormalizeOptionalText(external.CustomerAddressDirections, OrderFieldLimits.AddressDirections),
-            CustomerCallCode = NormalizeOptionalText(external.CustomerCallCode, OrderFieldLimits.CallCode)
+            CustomerCallCode = NormalizeOptionalText(external.CustomerCallCode, OrderFieldLimits.CallCode),
+            CustomerDoorCode = external.CustomerDoorCode
         };
 
         // An order first seen already accepted (Preparing), Delivered or Cancelled gets those times only from a live window.
@@ -998,6 +1010,7 @@ internal sealed class OrderIngestion
                 UnitPrice = itemDto.UnitPrice,
                 TotalPrice = itemDto.TotalPrice,
                 Notes = itemDto.Notes,
+                UnavailabilityHandling = itemDto.UnavailabilityHandling?.ToOrderItemUnavailabilityHandling(),
                 Sequence = itemSequence++,
             };
 
@@ -1122,7 +1135,8 @@ internal sealed class OrderIngestion
     /// Subtotal and ExternalItemId are not persisted, so they are not compared.
     /// Money columns are decimal(18,2); values are compared at that scale.
     /// Item and modifier order is not stored, so collections are compared as multisets.
-    /// ShortOrderCode, FulfillmentMode, PickupCode and PickupAt are compared only when the payload states them
+    /// ShortOrderCode, FulfillmentMode, PickupCode, PickupAt, IsPreOrder, ExpectedDeliveryAt, CourierPickupAt,
+    /// CustomerDoorCode, VatAmount and an item's UnavailabilityHandling are compared only when the payload states them
     /// (WAS-353, WAS-318, WAS-320).
     /// InternalStatus is compared after <see cref="MergeInternalStatusForSync"/>, so a
     /// stale provider status cannot look like a change when the merge keeps operator state.
@@ -1210,6 +1224,21 @@ internal sealed class OrderIngestion
         if (external.PickupAtUtc is { } pickupAt && existing.PickupAt != pickupAt)
             return false;
 
+        if (external.IsPreOrder is { } isPreOrder && existing.IsPreOrder != isPreOrder)
+            return false;
+
+        if (external.ExpectedDeliveryAtUtc is { } expectedDeliveryAt && existing.ExpectedDeliveryAt != expectedDeliveryAt)
+            return false;
+
+        if (external.CourierPickupAtUtc is { } courierPickupAt && existing.CourierPickupAt != courierPickupAt)
+            return false;
+
+        if (external.CustomerDoorCode is { } doorCode && !string.Equals(existing.CustomerDoorCode, doorCode, StringComparison.Ordinal))
+            return false;
+
+        if (external.VatAmount is { } vatAmount && (existing.VatAmount is not { } storedVat || !MoneyEquals(storedVat, vatAmount)))
+            return false;
+
         return ItemsSemanticallyEqual(persistedItems, external.Items);
     }
 
@@ -1230,7 +1259,8 @@ internal sealed class OrderIngestion
                 i.Quantity,
                 i.UnitPrice,
                 i.TotalPrice,
-                i.Notes
+                i.Notes,
+                i.UnavailabilityHandling
             })
             .ToListAsync(ct)
             .ConfigureAwait(false);
@@ -1262,7 +1292,8 @@ internal sealed class OrderIngestion
                 r.Notes,
                 optionsByItem[r.Id]
                     .Select(o => new PersistedOptionSnapshot(o.Name, o.Price))
-                    .ToArray()))
+                    .ToArray(),
+                r.UnavailabilityHandling))
             .ToList();
     }
 
@@ -1274,7 +1305,7 @@ internal sealed class OrderIngestion
         IReadOnlyList<PersistedOrderItemSnapshot> persistedItems,
         IReadOnlyCollection<ExternalOrderItemDto>? incomingItems)
     {
-        var incoming = incomingItems ?? [];
+        var incoming = (incomingItems ?? []).ToList();
         if (persistedItems.Count != incoming.Count)
             return false;
 
@@ -1285,6 +1316,13 @@ internal sealed class OrderIngestion
         {
             if (CompareItems(left[i], right[i]) != 0)
                 return false;
+
+            // Only a stated wish can differ, as for the order's own optional fields.
+            if (incoming[i].UnavailabilityHandling is { } handling
+                && persistedItems[i].UnavailabilityHandling != handling.ToOrderItemUnavailabilityHandling())
+            {
+                return false;
+            }
         }
 
         return true;
@@ -1379,7 +1417,8 @@ internal sealed class OrderIngestion
         decimal UnitPrice,
         decimal TotalPrice,
         string? Notes,
-        PersistedOptionSnapshot[] Options);
+        PersistedOptionSnapshot[] Options,
+        OrderItemUnavailabilityHandling? UnavailabilityHandling);
 
     private readonly record struct PersistedOptionSnapshot(string Name, decimal Price);
 

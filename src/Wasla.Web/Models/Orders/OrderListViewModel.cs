@@ -96,6 +96,12 @@ public sealed class OrderListViewModel
 
         /// <summary>Who takes the order to the customer (WAS-318); a customer pickup is marked "Gel Al".</summary>
         public OrderFulfillmentMode? FulfillmentMode { get; set; }
+
+        /// <summary>The customer ordered for a later time; the row is marked with <see cref="RequestedTime"/>.</summary>
+        public bool IsPreOrder { get; set; }
+
+        /// <summary>The time the platform stated for the order; null when none.</summary>
+        public OrderRequestedTime? RequestedTime { get; set; }
     }
 
     public sealed class LineItem
