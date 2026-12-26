@@ -13,8 +13,9 @@ namespace Wasla.UnitTests.Web;
 /// WAS-319: the steps after Ready on the Orders list, in a real headless browser against <see cref="TenantVisualWebHost"/>
 /// with the mock platforms and fictional orders. "On its way" is offered for the restaurant's own courier only, and
 /// "Delivered" for that courier and for a Yemeksepeti delivery, whose confirmation says that nothing is sent. The Live
-/// Screen and the order details do not offer them yet. With <c>WASLA_TEST_SCREENSHOTS</c> set to a folder the screens are
-/// saved as PNG. Same browser and CDN prerequisites as the other headless-browser tests.
+/// Screen has its own tests (<see cref="LiveScreenCourierStepsBrowserTests"/>); the order details page does not offer the
+/// steps yet. With <c>WASLA_TEST_SCREENSHOTS</c> set to a folder the screens are saved as PNG. Same browser and CDN
+/// prerequisites as the other headless-browser tests.
 /// </summary>
 [Trait("Category", "Browser")]
 public sealed class OrderCourierStepsBrowserTests : IAsyncLifetime
@@ -168,25 +169,17 @@ public sealed class OrderCourierStepsBrowserTests : IAsyncLifetime
         Assert.Null(order.DeliveredAt);
     }
 
-    /// <summary>The Live Screen, its detail window and the details page keep their buttons: these steps come to them later.</summary>
+    /// <summary>The order details page keeps its buttons: these steps come to it later.</summary>
     [Fact]
-    public async Task TheLiveScreenAndTheOrderDetails_DoNotOfferTheStepsYet()
+    public async Task TheOrderDetailsPage_DoesNotOfferTheStepsYet()
     {
         var ct = TestContext.Current.CancellationToken;
         await using var browser = await BrowserAsync("tr-TR", 1440, 900, "light", ct);
-        await browser.NavigateAsync(new Uri(_host.BaseAddress, "/orders/live-display"), ct);
-        Assert.True(await browser.WaitForAsync(
-            $"!!document.querySelector('#ordersLiveScreenHost [data-order-action=\"mark-ready\"][data-order-id=\"{Preparing}\"]') && !!document.querySelector('#ordersLiveScreenHost [data-order-id=\"{YemeksepetiReady}\"]')",
-            TimeSpan.FromSeconds(15), ct), (_host.ServerErrors ?? "") + " The Live Screen did not render the seeded orders.");
-        const string steps = "document.querySelectorAll('[data-order-action=\"hand-to-courier\"], [data-order-action=\"mark-delivered\"]').length";
-        Assert.Equal(0, await browser.EvaluateAsync<int>(steps, ct));
-
         foreach (var id in new[] { YemeksepetiReady, YemeksepetiOnTheWay, TrendyolOnTheWay })
         {
             await browser.NavigateAsync(new Uri(_host.BaseAddress, $"/orders/details/{id:D}"), ct);
-            Assert.Equal(0, await browser.EvaluateAsync<int>(steps, ct));
-            await browser.NavigateAsync(new Uri(_host.BaseAddress, $"/orders/{id:D}/detail-panel"), ct);
-            Assert.Equal(0, await browser.EvaluateAsync<int>(steps, ct));
+            Assert.True(await browser.WaitForAsync("!!document.querySelector('[data-order-details-root]')", TimeSpan.FromSeconds(15), ct), _host.ServerErrors ?? "The page did not open.");
+            Assert.Equal(0, await browser.EvaluateAsync<int>("document.querySelectorAll('[data-order-action=\"hand-to-courier\"], [data-order-action=\"mark-delivered\"]').length", ct));
         }
 
         Assert.Null(_host.ServerErrors);

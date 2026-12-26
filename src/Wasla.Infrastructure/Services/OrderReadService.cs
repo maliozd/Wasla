@@ -365,6 +365,9 @@ public sealed class OrderReadService : IOrderReadService
             CustomerAddressDirections = TrimmedOrNull(o.CustomerAddressDirections),
             FulfillmentMode = o.FulfillmentMode,
             RestaurantCompletesPickup = OrderDeliveryPolicy.RestaurantCompletesFrom(o.Platform, o.FulfillmentMode) == OrderStatus.ReadyForPickup,
+            RestaurantReportsCourierSteps = OrderDeliveryPolicy.RestaurantReportsCourierSteps(o.Platform, o.FulfillmentMode),
+            RestaurantCompletesDelivery = OrderDeliveryPolicy.RestaurantCompletesFrom(o.Platform, o.FulfillmentMode) == OrderStatus.OnTheWay,
+            DeliveryIsKnownOnlyToWasla = OrderDeliveryPolicy.DeliveryIsKnownOnlyToWasla(o.Platform, o.FulfillmentMode),
             IsPreOrder = o.IsPreOrder,
             RequestedTime = OrderRequestedTime.For(o.FulfillmentMode, o.ExpectedDeliveryAt, o.CourierPickupAt, o.PickupAt),
             CustomerDoorCode = TrimmedOrNull(o.CustomerDoorCode)

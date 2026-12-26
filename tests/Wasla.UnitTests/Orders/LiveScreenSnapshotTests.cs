@@ -247,6 +247,32 @@ public sealed class LiveScreenSnapshotTests : IDisposable
     }
 
     /// <summary>
+    /// WAS-319: who reports the courier's departure and the delivery is decided on the server for each order, and the Live
+    /// Screen only shows it. An unknown mode never counts as the restaurant's own courier.
+    /// </summary>
+    [Theory]
+    [InlineData(FoodPlatform.Yemeksepeti, OrderFulfillmentMode.RestaurantCourier, true, true, true)]
+    [InlineData(FoodPlatform.TrendyolYemek, OrderFulfillmentMode.RestaurantCourier, true, true, false)]
+    [InlineData(FoodPlatform.Yemeksepeti, OrderFulfillmentMode.PlatformCourier, false, true, true)]
+    [InlineData(FoodPlatform.TrendyolYemek, OrderFulfillmentMode.PlatformCourier, false, false, false)]
+    [InlineData(FoodPlatform.Yemeksepeti, null, false, true, true)]
+    [InlineData(FoodPlatform.TrendyolYemek, null, false, false, false)]
+    [InlineData(FoodPlatform.Yemeksepeti, OrderFulfillmentMode.CustomerPickup, false, false, false)]
+    [InlineData(FoodPlatform.TrendyolYemek, OrderFulfillmentMode.CustomerPickup, false, false, false)]
+    public async Task Snapshot_SaysWhichCourierStepsTheRestaurantReports(FoodPlatform platform, OrderFulfillmentMode? mode, bool departure, bool delivery, bool onlyInWasla)
+    {
+        var id = await SeedAsync(_tenantId, OrderStatus.ReadyForPickup, NowUtc.AddMinutes(-5), code: "K-1", fulfillmentMode: mode, platform: platform);
+
+        var snapshot = await ReadAsync(_tenantId);
+        using var document = JsonDocument.Parse(JsonSerializer.Serialize(snapshot, new JsonSerializerOptions(JsonSerializerDefaults.Web)));
+        var order = document.RootElement.GetProperty("orders").EnumerateArray().Single(o => o.GetProperty("id").GetGuid() == id);
+
+        Assert.Equal(
+            (departure, delivery, onlyInWasla),
+            (order.GetProperty("restaurantReportsCourierSteps").GetBoolean(), order.GetProperty("restaurantCompletesDelivery").GetBoolean(), order.GetProperty("deliveryIsKnownOnlyToWasla").GetBoolean()));
+    }
+
+    /// <summary>
     /// WAS-330: the List card shows the address directions under the address, so the snapshot carries them; like the
     /// phone, the call code stays off the Live Screen snapshot. The order detail reads both.
     /// </summary>

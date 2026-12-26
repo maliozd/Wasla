@@ -92,7 +92,12 @@ public sealed record OrderDetailHistoryEntry(
 /// </summary>
 public static class OrderDetailTimeline
 {
-    public static IReadOnlyList<OrderDetailStep> Steps(OrderDetailViewModel order)
+    /// <param name="order">The order.</param>
+    /// <param name="offersCourierSteps">
+    /// The screen shows the restaurant's own steps after Ready (<see cref="OrderLifecycleActionsModel.OffersCourierSteps"/>,
+    /// WAS-319), so a step the restaurant reports says that instead of naming the platform.
+    /// </param>
+    public static IReadOnlyList<OrderDetailStep> Steps(OrderDetailViewModel order, bool offersCourierSteps = false)
     {
         ArgumentNullException.ThrowIfNull(order);
 
@@ -137,12 +142,17 @@ public static class OrderDetailTimeline
             return steps;
         }
 
+        var ownCourier = offersCourierSteps && OrderDeliveryPolicy.RestaurantReportsCourierSteps(order.Platform, order.FulfillmentMode);
+        var completesDelivery = offersCourierSteps
+            && OrderDeliveryPolicy.RestaurantCompletesFrom(order.Platform, order.FulfillmentMode) == OrderStatus.OnTheWay;
         steps.Add(Step(OrderDetailStepKind.HandedToCourier, 3, rank, null,
-            upcoming: OrderDetailStepNote.PlatformReports,
-            current: OrderDetailStepNote.PlatformReported));
+            upcoming: !ownCourier ? OrderDetailStepNote.PlatformReports
+                : rank == 2 ? OrderDetailStepNote.YouMark : OrderDetailStepNote.None,
+            current: ownCourier ? OrderDetailStepNote.Now : OrderDetailStepNote.PlatformReported));
         // Delivery is listed once the courier has the order; before that the courier's pickup is the last step shown.
         if (rank >= 3)
-            steps.Add(Step(OrderDetailStepKind.Delivered, 4, rank, order.DeliveredAtUtc, upcoming: OrderDetailStepNote.PlatformReports));
+            steps.Add(Step(OrderDetailStepKind.Delivered, 4, rank, order.DeliveredAtUtc,
+                upcoming: completesDelivery ? OrderDetailStepNote.YouMark : OrderDetailStepNote.PlatformReports));
 
         return steps;
     }
@@ -151,12 +161,12 @@ public static class OrderDetailTimeline
     /// The steps of the Live Screen Focus panel: the same steps with one arrival instead of two, the platform's creation
     /// time, or the import when the platform sent none (WAS-125). A much later import is named beside the order time.
     /// </summary>
-    public static IReadOnlyList<OrderDetailStep> LiveSteps(OrderDetailViewModel order)
+    public static IReadOnlyList<OrderDetailStep> LiveSteps(OrderDetailViewModel order, bool offersCourierSteps = false)
     {
         ArgumentNullException.ThrowIfNull(order);
 
         var left = order.CreatedAtPlatformUtc is null ? OrderDetailStepKind.Placed : OrderDetailStepKind.Received;
-        return Steps(order).Where(step => step.Kind != left).ToList();
+        return Steps(order, offersCourierSteps).Where(step => step.Kind != left).ToList();
     }
 
     /// <summary>

@@ -3551,11 +3551,11 @@
   <data name="Help.Prepare.Title" xml:space="preserve"><value>التحضير</value></data>
   <data name="Help.Prepare.Body" xml:space="preserve"><value>يظهر الطلب المقبول بحالة "{0}" أثناء تحضير فريقك له. لا توجد خطوة منفصلة لبدء التحضير؛ عندما يجهز الطلب اضغط "{1}".</value></data>
   <data name="Help.Ready.Title" xml:space="preserve"><value>وضع علامة جاهز على الطلب</value></data>
-  <data name="Help.Ready.Body" xml:space="preserve"><value>عندما يصبح الطلب جاهزًا اضغط "{0}". هذا آخر إجراء يقوم به النشاط التجاري على الطلب، ويتم إبلاغ المنصة.</value></data>
+  <data name="Help.Ready.Body" xml:space="preserve"><value>عندما يصبح الطلب جاهزًا اضغط "{0}"، ويتم إبلاغ المنصة.</value></data>
   <data name="Help.CourierPickup.Title" xml:space="preserve"><value>استلام المندوب للطلب</value></data>
-  <data name="Help.CourierPickup.Body" xml:space="preserve"><value>عندما يستلم مندوب المنصة الطلب تُبلغ المنصة بذلك وينقل Wasla الطلب تلقائيًا إلى حالة "{0}"، ولا حاجة لأي إجراء منك. وإذا كان مندوبك أنت من يوصل الطلب فاضغط "{1}" في صفحة "{2}" عند خروجه.</value></data>
+  <data name="Help.CourierPickup.Body" xml:space="preserve"><value>عندما يستلم مندوب المنصة الطلب تُبلغ المنصة بذلك وينقل Wasla الطلب تلقائيًا إلى حالة "{0}"، ولا حاجة لأي إجراء منك. وإذا كان مندوبك أنت من يوصل الطلب فاضغط "{1}" في صفحة "{2}" أو "{3}" عند خروجه.</value></data>
   <data name="Help.Delivered.Title" xml:space="preserve"><value>اكتمال التسليم</value></data>
-  <data name="Help.Delivered.Body" xml:space="preserve"><value>تُبلغ Trendyol Go by Uber Eats عن تسليم مندوبها وينقل Wasla الطلب تلقائيًا إلى حالة "{0}". وإذا سلّم مندوبك أنت الطلب فاضغط "{1}" في صفحة "{2}". لا تُبلغ Yemeksepeti عن التسليم: يمكنك الضغط على "{1}"، وإن لم تفعل يكتمل الطلب تلقائيًا بعد ساعة واحدة من خروجه.</value></data>
+  <data name="Help.Delivered.Body" xml:space="preserve"><value>تُبلغ Trendyol Go by Uber Eats عن تسليم مندوبها وينقل Wasla الطلب تلقائيًا إلى حالة "{0}". وإذا سلّم مندوبك أنت الطلب فاضغط "{1}" في صفحة "{2}" أو "{3}". لا تُبلغ Yemeksepeti عن التسليم: يمكنك الضغط على "{1}"، وإن لم تفعل يكتمل الطلب تلقائيًا بعد ساعة واحدة من خروجه.</value></data>
   <data name="Help.DeliveredWindow.Title" xml:space="preserve"><value>مدة بقاء الطلبات المسلَّمة على الشاشة المباشرة</value></data>
   <data name="Help.DeliveredWindow.Body" xml:space="preserve"><value>يبقى الطلب المكتمل ظاهرًا مؤقتًا قبل انتقاله إلى سجل الطلبات. المدة بالدقائق: {0}.</value></data>
   <data name="Help.OrderHistory.Title" xml:space="preserve"><value>العثور على الطلبات المكتملة</value></data>

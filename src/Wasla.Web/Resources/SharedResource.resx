@@ -1324,11 +1324,11 @@
   <data name="Help.Prepare.Title" xml:space="preserve"><value>Hazırlık</value></data>
   <data name="Help.Prepare.Body" xml:space="preserve"><value>Onaylanan sipariş, ekibiniz hazırlarken "{0}" olarak görünür. Hazırlığı başlatmak için ayrı bir adım yoktur; sipariş hazır olduğunda "{1}" düğmesine basın.</value></data>
   <data name="Help.Ready.Title" xml:space="preserve"><value>Siparişi hazır işaretleme</value></data>
-  <data name="Help.Ready.Body" xml:space="preserve"><value>Sipariş hazır olduğunda "{0}" düğmesine basın. Bu, işletmenin siparişte yaptığı son işlemdir; bilgi platforma iletilir.</value></data>
+  <data name="Help.Ready.Body" xml:space="preserve"><value>Sipariş hazır olduğunda "{0}" düğmesine basın; bilgi platforma iletilir.</value></data>
   <data name="Help.CourierPickup.Title" xml:space="preserve"><value>Kuryenin siparişi alması</value></data>
-  <data name="Help.CourierPickup.Body" xml:space="preserve"><value>Siparişi platformun kuryesi alırsa platform bunu bildirir ve Wasla siparişi otomatik olarak "{0}" durumuna geçirir; bir işlem yapmanız gerekmez. Siparişi kendi kuryeniz götürüyorsa kurye çıkınca "{2}" sayfasında "{1}" düğmesine basın.</value></data>
+  <data name="Help.CourierPickup.Body" xml:space="preserve"><value>Siparişi platformun kuryesi alırsa platform bunu bildirir ve Wasla siparişi otomatik olarak "{0}" durumuna geçirir; bir işlem yapmanız gerekmez. Siparişi kendi kuryeniz götürüyorsa kurye çıkınca "{2}" sayfasında veya {3}'da "{1}" düğmesine basın.</value></data>
   <data name="Help.Delivered.Title" xml:space="preserve"><value>Teslimatın tamamlanması</value></data>
-  <data name="Help.Delivered.Body" xml:space="preserve"><value>Trendyol Go by Uber Eats kuryesinin teslimatını platform bildirir ve Wasla siparişi otomatik olarak "{0}" durumuna geçirir. Siparişi kendi kuryeniz götürdüyse teslim edince "{2}" sayfasında "{1}" düğmesine basın. Yemeksepeti teslimatı bildirmez: "{1}" düğmesine basabilirsiniz; basmazsanız sipariş yola çıktıktan 1 saat sonra kendiliğinden tamamlanır.</value></data>
+  <data name="Help.Delivered.Body" xml:space="preserve"><value>Trendyol Go by Uber Eats kuryesinin teslimatını platform bildirir ve Wasla siparişi otomatik olarak "{0}" durumuna geçirir. Siparişi kendi kuryeniz götürdüyse teslim edince "{2}" sayfasında veya {3}'da "{1}" düğmesine basın. Yemeksepeti teslimatı bildirmez: "{1}" düğmesine basabilirsiniz; basmazsanız sipariş yola çıktıktan 1 saat sonra kendiliğinden tamamlanır.</value></data>
   <data name="Help.DeliveredWindow.Title" xml:space="preserve"><value>Teslim edilen siparişler Canlı Ekran'da ne kadar kalır?</value></data>
   <data name="Help.DeliveredWindow.Body" xml:space="preserve"><value>Teslim edilen siparişler Canlı Ekran'da {0} dakika görünür, ardından yalnızca bu ekrandan kaldırılır. Siparişler silinmez.</value></data>
   <data name="Help.OrderHistory.Title" xml:space="preserve"><value>Tamamlanan siparişleri bulma</value></data>
