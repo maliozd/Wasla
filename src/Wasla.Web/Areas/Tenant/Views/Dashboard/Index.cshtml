@@ -114,7 +114,10 @@
                                         </td>
                                         <td class="wasla-table__primary">
                                             <span class="wasla-table__cell-label" aria-hidden="true">@L["Dashboard.Code"]</span>
-                                            <a href="/orders/details/@o.Id" class="wasla-table__link wasla-dash-order-code">@o.ExternalOrderCode</a>
+                                            <span>
+                                                <a href="/orders/details/@o.Id" class="wasla-table__link wasla-dash-order-code" aria-label="@(o.Codes.PlatformLine is null ? null : o.Codes.Line)">@o.Codes.Main</a>
+                                                @await Html.PartialAsync("_OrderPlatformCodes", o.Codes)
+                                            </span>
                                         </td>
                                         <td class="wasla-table__truncate wasla-dash-customer">
                                             <span class="wasla-table__cell-label" aria-hidden="true">@L["Dashboard.Customer"]</span>

@@ -32,5 +32,17 @@ public sealed class TenantOperationalSettings : BaseEntity
     /// created lazily for an existing tenant; only provisioning (and the Development tenant reset) writes Setup.
     /// </summary>
     public TenantOperationalMode OperationalMode { get; set; } = TenantOperationalMode.Live;
+
+    /// <summary>
+    /// How the restaurant chose its own order numbers to run (WAS-358). A new choice applies from
+    /// <see cref="OrderNumberingChangesAtUtc"/>; until then <see cref="OrderNumberingUntilChange"/> does.
+    /// </summary>
+    public OrderNumberingMode OrderNumbering { get; set; } = OrderNumberingMode.KeepCounting;
+
+    /// <summary>What applied when <see cref="OrderNumbering"/> was last changed.</summary>
+    public OrderNumberingMode OrderNumberingUntilChange { get; set; } = OrderNumberingMode.KeepCounting;
+
+    /// <summary>The 05:00 (Turkey time) at which the last change applies; null when the choice was never changed.</summary>
+    public DateTime? OrderNumberingChangesAtUtc { get; set; }
 }
 

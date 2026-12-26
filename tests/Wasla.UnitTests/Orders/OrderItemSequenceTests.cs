@@ -1,7 +1,10 @@
+using System.Net;
+using System.Text;
 using System.Text.Json;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
 using Wasla.Application.Abstractions.Orders;
 using Wasla.Application.Abstractions.Orders.Services;
 using Wasla.Application.Abstractions.Platform;
@@ -9,6 +12,7 @@ using Wasla.Integrations.Platform;
 using Wasla.Application.Abstractions.Printing;
 using Wasla.Application.Abstractions.Realtime;
 using Wasla.Integrations.Platform.Dtos;
+using Wasla.Integrations.Platform.TrendyolGo;
 using Wasla.Domain.Entities.TenantDb;
 using Wasla.Domain.Enums;
 using Wasla.Infrastructure.Persistence.Tenant;
@@ -130,6 +134,72 @@ public sealed class OrderItemSequenceTests : IDisposable
         var again = await SyncAsync(sync, Sample("ext-4", reordered));
         Assert.Equal(1, again.UnchangedCount);
         Assert.Single(OrderChangesSince(mark, orderId));
+    }
+
+    /// <summary>
+    /// WAS-352: ingredients Trendyol GO puts on the line itself, mapped by the real client, reach the order details, the
+    /// Live Screen and the receipt before the modifier choice. An order stored without them gets them once from the next
+    /// poll; after that the same package writes and announces nothing.
+    /// </summary>
+    [Fact]
+    public async Task TrendyolGoLineIngredients_ReachEverySurface_AndAreStoredAndAnnouncedOnce()
+    {
+        var package = await FetchFromTrendyolGoAsync("""
+            { "totalPages": 1, "content": [ {
+              "id": "ext-5", "orderNumber": "5", "packageStatus": "Created", "totalPrice": 100,
+              "customer": { "firstName": "Deneme", "lastName": "Musteri" },
+              "lines": [ {
+                "name": "Dürüm", "unitSellingPrice": 100, "items": [ { "packageItemId": "1", "isCancelled": false } ],
+                "modifierProducts": [ { "name": "Ayran", "price": 0 } ],
+                "extraIngredients": [ { "id": 1, "name": "Kaşar", "price": 15 } ],
+                "removedIngredients": [ { "id": 2, "name": "Soğan" } ] } ] } ] }
+            """);
+        string[] expected = ["Kaşar", "Soğan (çıkarıldı)", "Ayran"];
+
+        // As stored before the client read the line's own lists.
+        var sync = await CreateSyncAsync();
+        var item = package.Items.Single();
+        await SyncAsync(sync, package with { Items = [item with { Options = [new ExternalOrderItemOptionDto("Ayran", 0m)] }] });
+        var orderId = await OrderIdAsync("ext-5");
+        var mark = _notifier.Sent.Count;
+
+        Assert.Equal(1, (await SyncAsync(sync, package)).UpdatedCount);
+        Assert.Equal(1, (await SyncAsync(sync, package)).UnchangedCount);
+        Assert.Single(OrderChangesSince(mark, orderId));
+
+        var surfaces = await ReadSurfacesAsync(orderId, "Dürüm");
+        Assert.Equal(expected, surfaces.DetailsOptions);
+        Assert.Equal(expected, surfaces.ReceiptOptions);
+        Assert.Equal(expected, surfaces.ReprintOptions);
+
+        var reads = new OrderReadService(_databases, TimeProvider.System, NullLogger<OrderReadService>.Instance);
+        var snapshot = await reads.GetLiveScreenSnapshotAsync(_tenantId, Ct);
+        Assert.Equal(expected, Assert.Single(Assert.Single(snapshot.Orders).Items).Options);
+
+        var details = await reads.GetByIdAsync(_tenantId, orderId, Ct);
+        Assert.Equal([15m, 0m, 0m], details!.Items.Single().Options.Select(o => o.Price));
+        Assert.Equal(100m, details.TotalAmount);
+
+        await using var db = await _databases.CreateAsync(_tenantId, Ct);
+        using var receipt = JsonDocument.Parse((await db.PrintJobs.AsNoTracking().FirstAsync(j => j.OrderId == orderId, Ct)).PayloadJson);
+        var extra = receipt.RootElement.GetProperty("items")[0].GetProperty("options")[0];
+        Assert.Equal(15m, extra.GetProperty("price").GetDecimal());
+    }
+
+    /// <summary>
+    /// The client's limits for a line ingredient are the ones of the option columns; SQLite does not enforce them, so the
+    /// tests above would not show a difference.
+    /// </summary>
+    [Fact]
+    public async Task TrendyolGoLineIngredientLimits_AreTheOptionColumnsLimits()
+    {
+        await using var db = await _databases.CreateAsync(_tenantId, Ct);
+        var option = db.Model.FindEntityType(typeof(OrderItemOption))!;
+
+        Assert.Equal(option.FindProperty(nameof(OrderItemOption.Name))!.GetMaxLength(), TrendyolGoFoodPlatformClient.MaxOptionNameLength);
+        var price = option.FindProperty(nameof(OrderItemOption.Price))!;
+        Assert.Equal((18, 2), (price.GetPrecision(), price.GetScale()));
+        Assert.Equal(9999999999999999.99m, TrendyolGoFoodPlatformClient.MaxOptionPrice);
     }
 
     [Fact]
@@ -338,6 +408,35 @@ public sealed class OrderItemSequenceTests : IDisposable
         var result = await sync.SyncTenantWithResultAsync(_tenantId, Ct);
         Assert.Equal(0, result.FailedConnections);
         return result;
+    }
+
+    /// <summary>The one order the real Trendyol GO client maps from <paramref name="page"/>; no request leaves the process.</summary>
+    private static async Task<ExternalOrderDto> FetchFromTrendyolGoAsync(string page)
+    {
+        var options = new TrendyolGoOptions { AgentName = "WaslaTest", BaseUrl = "https://stageapi.tgoapis.com" };
+        var handler = new DelegateHandler(_ => new HttpResponseMessage(HttpStatusCode.OK)
+        {
+            Content = new StringContent(page, Encoding.UTF8, "application/json")
+        });
+        var client = new TrendyolGoFoodPlatformClient(
+            new HttpClient(handler) { BaseAddress = new Uri(options.BaseUrl) },
+            Options.Create(options),
+            new TrendyolGoDeploymentApiRouter(),
+            NullLogger<TrendyolGoFoodPlatformClient>.Instance,
+            new LimiterClock().Limiter(),
+            TimeProvider.System);
+        var connection = new PlatformConnection
+        {
+            Platform = FoodPlatform.TrendyolYemek,
+            SupplierId = "900001",
+            StoreId = "store-1",
+            ExecutorEmail = "executor@example.invalid",
+            EncryptedApiKey = "fake",
+            EncryptedApiSecret = "fake"
+        };
+
+        return Assert.Single(await client.FetchOrdersAsync(
+            connection.AsProviderContext(), new OrderFetchWindow(OrderedAt.AddHours(-1), OrderedAt), Ct));
     }
 
     /// <summary>The provider's order with <paramref name="lines"/> in that order, each under its own stable id.</summary>

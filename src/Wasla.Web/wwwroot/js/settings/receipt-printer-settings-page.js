@@ -335,7 +335,9 @@
     if (template.showPlatformName && sample.platform) {
       html += "<div class=\"wasla-receipt-preview-platform\">" + escapeHtml(sample.platform) + "</div>";
     }
-    html += previewLine(L("order", "Order"), sample.orderCode);
+    // The restaurant's own number, then the platform's codes below it, as Print Bridge prints them (WAS-358).
+    html += previewLine(L("order", "Order"), sample.orderNumber);
+    html += previewLine(L("platformCodes", "Platform"), sample.platformCodes);
     if (template.showReceivedTime) html += previewLine(L("received", "Received"), sample.receivedAt);
 
     const hasCustomer = template.showCustomerName || template.showCustomerPhone || template.showDeliveryAddress;

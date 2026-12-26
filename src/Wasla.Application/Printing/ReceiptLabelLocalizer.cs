@@ -9,6 +9,8 @@ namespace Wasla.Application.Printing;
 public static class ReceiptLabelLocalizer
 {
     public const string Order = "order";
+    /// <summary>The platform's own codes for the order, below the restaurant's number (WAS-358).</summary>
+    public const string PlatformCodes = "platformCodes";
     public const string Received = "received";
     public const string Customer = "customer";
     public const string Phone = "phone";
@@ -27,6 +29,7 @@ public static class ReceiptLabelLocalizer
             [ReceiptLanguageCodes.Turkish] = new Dictionary<string, string>(StringComparer.Ordinal)
             {
                 [Order] = "Sipariş",
+                [PlatformCodes] = "Platform",
                 [Received] = "Alınma",
                 [Customer] = "Müşteri",
                 [Phone] = "Telefon",
@@ -42,6 +45,7 @@ public static class ReceiptLabelLocalizer
             [ReceiptLanguageCodes.English] = new Dictionary<string, string>(StringComparer.Ordinal)
             {
                 [Order] = "Order",
+                [PlatformCodes] = "Platform",
                 [Received] = "Received",
                 [Customer] = "Customer",
                 [Phone] = "Phone",
@@ -57,6 +61,7 @@ public static class ReceiptLabelLocalizer
             [ReceiptLanguageCodes.Arabic] = new Dictionary<string, string>(StringComparer.Ordinal)
             {
                 [Order] = "الطلب",
+                [PlatformCodes] = "المنصة",
                 [Received] = "وقت الاستلام",
                 [Customer] = "العميل",
                 [Phone] = "الهاتف",
@@ -72,6 +77,7 @@ public static class ReceiptLabelLocalizer
             [ReceiptLanguageCodes.Russian] = new Dictionary<string, string>(StringComparer.Ordinal)
             {
                 [Order] = "Заказ",
+                [PlatformCodes] = "Платформа",
                 [Received] = "Получен",
                 [Customer] = "Клиент",
                 [Phone] = "Телефон",

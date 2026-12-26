@@ -14,6 +14,9 @@ public sealed class OrderDetailResult
     /// </summary>
     public string? ShortOrderCode { get; init; }
 
+    /// <summary>The restaurant's own number (WAS-358); null for an order stored without one.</summary>
+    public int? WaslaOrderNumber { get; init; }
+
     public required string CustomerName { get; init; }
     public required string CustomerPhone { get; init; }
     public required string CustomerAddress { get; init; }
