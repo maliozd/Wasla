@@ -1,9 +1,12 @@
+using System.Globalization;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Wasla.Application.Orders;
 using Wasla.Infrastructure.Persistence.Tenant;
 using Wasla.Domain.Enums;
 using Wasla.UnitTests.Admin;
+using Wasla.Web.Ui;
 
 namespace Wasla.UnitTests.Web;
 
@@ -132,6 +135,13 @@ public sealed class LiveScreenFocusBrowserTests : IAsyncLifetime
     public async Task ThePanel_NamesWhatTheOrderHas_AndGivesATimeOnlyToKnownSteps()
     {
         var ct = TestContext.Current.CancellationToken;
+        var startDay = OrdersReceivedAtQueryRange.GetTurkeyLocalToday();
+        DateTime placedAt, printedAt;
+        await using (var db = await _host.Services.GetRequiredService<ITenantDbContextFactory>().CreateAsync(TenantVisualWebHost.TenantId, ct))
+        {
+            placedAt = await db.Orders.Where(o => o.Id == LiveScreenFocusSeed.PreOrderId).Select(o => o.CreatedAtPlatform!.Value).SingleAsync(ct);
+            printedAt = await db.PrintJobs.Where(j => j.OrderId == LiveScreenFocusSeed.PickupId).Select(j => j.PrintedAt!.Value).SingleAsync(ct);
+        }
         await using var browser = await BrowserAsync("tr-TR", 1440, 900, "light", ct);
         await LoadAsync(browser, ct);
 
@@ -141,7 +151,7 @@ public sealed class LiveScreenFocusBrowserTests : IAsyncLifetime
         Assert.Contains("a1b2-2652-x7k9", preOrder.GetProperty("origin").GetString());
         Assert.Matches("Ön sipariş.*Beklenen teslimat.*[0-9]{2}:[0-9]{2}.*Sipariş notu.*Kapıda zil çalmayın", preOrder.GetProperty("info").GetString());
         Assert.Equal(["Placed", "Approval", "Preparing", "Ready", "HandedToCourier"], Steps(preOrder).Select(s => s.Kind));
-        Assert.Matches("^[0-9]{2}:[0-9]{2}$", Steps(preOrder)[0].Note);
+        Assert.Contains(Steps(preOrder)[0].Note, TimeTexts(placedAt, startDay));
         Assert.All(Steps(preOrder).Skip(1), step => Assert.DoesNotMatch("[0-9]{2}:[0-9]{2}", step.Note));
         Assert.Equal("Henüz fiş yazdırılmadı", preOrder.GetProperty("receipt").GetString());
         Assert.Equal("Print,Reject,Approve", preOrder.GetProperty("buttons").GetString());
@@ -151,7 +161,7 @@ public sealed class LiveScreenFocusBrowserTests : IAsyncLifetime
         Assert.Matches("Gel Al.*Q-7314.*[0-9]{2}:[0-9]{2}", pickup.GetProperty("info").GetString());
         Assert.Contains(Steps(pickup), step => step.Kind == "Approval" && System.Text.RegularExpressions.Regex.IsMatch(step.Note, "[0-9]{2}:[0-9]{2}"));
         Assert.All(Steps(pickup).Where(s => s.Kind is "Preparing" or "Ready"), step => Assert.DoesNotMatch("[0-9]{2}:[0-9]{2}", step.Note));
-        Assert.Matches("^Fiş yazıcıya gönderildi · [0-9]{2}:[0-9]{2}$", pickup.GetProperty("receipt").GetString());
+        Assert.Contains(pickup.GetProperty("receipt").GetString(), TimeTexts(printedAt, startDay).Select(time => $"Fiş yazıcıya gönderildi · {time}"));
 
         // Nothing to say, no empty box.
         await SelectAsync(browser, LiveScreenFocusSeed.OnTheWayId, ct);
@@ -349,6 +359,26 @@ public sealed class LiveScreenFocusBrowserTests : IAsyncLifetime
         foreach (var query in new[] { "", "?view=board", "?view=" })
             Assert.DoesNotContain("wasla-focus-order", await PanelHtmlAsync(null, query), StringComparison.Ordinal);
         Assert.Null(_host.ServerErrors);
+    }
+
+    /// <summary>
+    /// What the Turkish page writes for a stored time: "HH:mm" on Türkiye's today, the date before it on another day. The
+    /// seed is minutes before now, so a run just after Türkiye midnight shows times of yesterday. One text, or two when
+    /// that midnight passed since <paramref name="startDay"/>: the panel may have been read on either side of it.
+    /// </summary>
+    private static IReadOnlyList<string> TimeTexts(DateTime storedUtc, DateOnly startDay)
+    {
+        var previous = CultureInfo.CurrentCulture;
+        try
+        {
+            CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("tr-TR");
+            var (timeZone, today) = OrderUiHelper.GetTurkeyDisplayContext();
+            return new[] { startDay, today }.Distinct().Select(day => OrderUiHelper.FormatReceivedAtUtc(storedUtc, timeZone, day)).ToList();
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = previous;
+        }
     }
 
     private sealed record Step(string Kind, string Note);
