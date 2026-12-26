@@ -149,16 +149,15 @@ public sealed class OrderDetailFieldsBrowserTests : IAsyncLifetime
     }
 
     /// <summary>
-    /// Every shown marker: its words and time are whole and inside their card, readable (12 px, contrast 4.5), and the page
+    /// Every shown marker: its words and time are whole and inside their card, readable (12 px, contrast 4.5 against what is
+    /// behind them: a Focus line shows them as plain words, without a ground of their own), and the page
     /// does not scroll sideways. The order for another day shows its date.
     /// </summary>
     private static async Task AssertBadgesAsync(HeadlessChromium browser, string root, string context, CancellationToken ct, int expected = 2)
     {
         var measured = await browser.EvaluateAsync<JsonElement>($$"""
             (() => {
-              const rgb = value => value.match(/[\d.]+/g).map(Number);
-              const luminance = value => { const c = rgb(value).slice(0, 3).map(v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }); return .2126 * c[0] + .7152 * c[1] + .0722 * c[2]; };
-              const contrast = (a, b) => { const l = [luminance(a), luminance(b)].sort((x, y) => y - x); return (l[0] + .05) / (l[1] + .05); };
+              const { parse, ratio, behind } = (() => { {{TenantDarkModeBrowserTests.Library}} return { parse, ratio, behind }; })();
               const shown = [...document.querySelectorAll('{{root}} [data-preorder-badge]')].filter(e => e.getClientRects().length);
               return {
                 sideways: document.documentElement.scrollWidth - document.documentElement.clientWidth,
@@ -175,7 +174,7 @@ public sealed class OrderDetailFieldsBrowserTests : IAsyncLifetime
                     if (rect.left < box.left - 1 || rect.right > box.right + 1) clipped = true;
                   }
                   const style = getComputedStyle(badge);
-                  return { text: badge.textContent, inside, clipped, size: parseFloat(style.fontSize), contrast: contrast(style.color, style.backgroundColor) };
+                  return { text: badge.textContent, inside, clipped, size: parseFloat(style.fontSize), contrast: ratio(parse(style.color), behind(badge)) };
                 })
               };
             })()

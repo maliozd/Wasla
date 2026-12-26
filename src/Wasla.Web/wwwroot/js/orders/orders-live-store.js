@@ -741,6 +741,7 @@ function attachBrowser(O, global, api) {
   let narrowDetail = false;
   let focusOpener = null;
   let queueScrollTop = 0;
+  let pageScrollTop = 0;
   let loadedOrderId = null;
   let loadedSignature = null;
   let failedOrderId = null;
@@ -2286,7 +2287,8 @@ function attachBrowser(O, global, api) {
     const summaries = board ? document.createElement("div") : null;
     if (summaries) summaries.className = "wasla-live-board__summaries";
     boardColumns.forEach(function (spec) {
-      const summary = board && SUMMARY_COLUMNS[spec.key];
+      // The Focus queue closes Completed only, with the state the Board remembers.
+      const summary = SUMMARY_COLUMNS[spec.key] && (board || (focus && spec.key === "completed"));
       const column = document.createElement("section");
       column.className = board
         ? "wasla-live-board__column" + (summary ? " wasla-live-board__summary" : "")
@@ -2297,7 +2299,7 @@ function attachBrowser(O, global, api) {
       heading.className = board ? "wasla-live-board__heading" : (focus ? "wasla-live-focus__heading" : "wasla-live-group__heading");
       column.setAttribute("aria-labelledby", heading.id);
       const title = document.createElement("span");
-      title.className = board ? "wasla-live-board__title" : "";
+      title.className = board ? "wasla-live-board__title" : (focus ? "wasla-live-focus__title" : "");
       title.textContent = message(spec.label);
       const count = document.createElement("span");
       count.className = board ? "wasla-live-board__count" : (focus ? "wasla-live-focus__count" : "wasla-live-group__count");
@@ -2311,12 +2313,12 @@ function attachBrowser(O, global, api) {
       if (summary) {
         const toggle = document.createElement("button");
         toggle.type = "button";
-        toggle.className = "wasla-live-board__toggle";
+        toggle.className = board ? "wasla-live-board__toggle" : "wasla-live-focus__toggle";
         toggle.setAttribute("data-board-summary-toggle", spec.key);
         toggle.setAttribute("aria-controls", list.id);
         toggle.setAttribute("aria-expanded", String(!!readSummaryOpen()[spec.key]));
         const chevron = document.createElement("span");
-        chevron.className = "wasla-live-board__chevron bi bi-chevron-down";
+        chevron.className = board ? "wasla-live-board__chevron bi bi-chevron-down" : "wasla-live-focus__chevron bi bi-chevron-right";
         chevron.setAttribute("aria-hidden", "true");
         toggle.appendChild(title);
         toggle.appendChild(count);
@@ -2333,7 +2335,7 @@ function attachBrowser(O, global, api) {
       column.appendChild(heading);
       column.appendChild(list);
       column.appendChild(empty);
-      (summary ? summaries : root).appendChild(column);
+      (summary && summaries ? summaries : root).appendChild(column);
       if (summary) applySummaryState(column, spec.key);
     });
     if (summaries) root.appendChild(summaries);
@@ -2492,12 +2494,19 @@ function attachBrowser(O, global, api) {
     return parts.join(", ");
   }
 
+  /** When the customer collects a pickup order ("Gel Al"), when the platform stated it. */
+  function pickupTimeUtc(order) {
+    if (!order || order.fulfillmentMode !== "CustomerPickup") return "";
+    const requested = order.requestedTime;
+    return requested && requested.kind === "CustomerPickup" ? requested.atUtc || "" : "";
+  }
+
   function queueSignature(order) {
     const items = order.items || [];
     const itemPart = items.map(function (item) {
       return String(item.quantity) + "\u001f" + (item.productName || "");
     }).join("\u001e");
-    return [order.status || "", api.orderCodes(order).line, order.platform || "", order.fulfillmentMode || "", api.preOrderSignature(order), itemPart].join("\u001d");
+    return [order.status || "", api.orderCodes(order).line, order.platform || "", order.fulfillmentMode || "", api.preOrderSignature(order), pickupTimeUtc(order), itemPart].join("\u001d");
   }
 
   function createBrandedEmpty(kind) {
@@ -2652,10 +2661,16 @@ function attachBrowser(O, global, api) {
     panel.setAttribute("role", "region");
     panel.setAttribute("aria-labelledby", panelHeading.id);
     const back = document.createElement("button");
-    back.className = "btn btn-link btn-sm px-0 wasla-live-focus__back";
+    back.className = "wasla-live-focus__back";
     back.setAttribute("type", "button");
     back.setAttribute("data-focus-back", "");
-    back.textContent = message("backToQueue");
+    const backIcon = document.createElement("span");
+    backIcon.className = "wasla-live-focus__back-icon bi bi-chevron-left";
+    backIcon.setAttribute("aria-hidden", "true");
+    const backText = document.createElement("span");
+    backText.textContent = message("backToQueue");
+    back.appendChild(backIcon);
+    back.appendChild(backText);
     const detail = document.createElement("div");
     detail.id = "ordersLiveFocusDetail";
     detail.className = "wasla-live-focus__detail";
@@ -2666,6 +2681,34 @@ function attachBrowser(O, global, api) {
     root.appendChild(queue);
     root.appendChild(panel);
     return root;
+  }
+
+  /** A queue line shows the restaurant's number alone: the platform's codes are in its tooltip and read aloud. */
+  function syncEntryCodes(host, main, order) {
+    syncCodes(host, main, order);
+    host.title = api.orderCodes(order).line;
+  }
+
+  /** "Pre-order · 19:30" and "Pickup · 14:45" under a queue line; a pre-order's pickup does not repeat the time. */
+  function syncEntryExtra(entry, order, serverTimeUtc) {
+    syncPreOrderBadge(entry, order, serverTimeUtc);
+    const host = entry.querySelector("[data-pickup-host]");
+    if (!host) return;
+    syncFulfillmentBadge(host, order, false);
+    const badge = host.querySelector("[data-fulfillment-badge]");
+    const atUtc = badge && !api.preOrderSignature(order) ? pickupTimeUtc(order) : "";
+    let time = host.querySelector("[data-pickup-line-time]");
+    if (!atUtc) {
+      if (time) time.remove();
+      return;
+    }
+    if (!time) {
+      time = document.createElement("bdi");
+      time.className = "wasla-live-focus-entry__pickup-time";
+      time.setAttribute("data-pickup-line-time", "");
+      host.appendChild(time);
+    }
+    setText(time, formatReceived(atUtc, serverTimeUtc));
   }
 
   function createFocusEntry(order, serverTimeUtc) {
@@ -2684,26 +2727,17 @@ function attachBrowser(O, global, api) {
     const mainCode = document.createElement("span");
     mainCode.setAttribute("data-order-code", "");
     code.appendChild(mainCode);
-    syncCodes(code, mainCode, order);
+    syncEntryCodes(code, mainCode, order);
 
-    const meta = document.createElement("span");
-    meta.className = "wasla-live-focus-entry__meta";
     const platformHost = document.createElement("span");
+    platformHost.className = "wasla-live-focus-entry__platform";
     platformHost.setAttribute("data-platform-host", "");
     platformHost.appendChild(createPlatformBadge(order.platform, order));
-    syncFulfillmentBadge(platformHost, order, true);
-    const status = document.createElement("span");
-    status.className = statusClass(order.status);
-    status.setAttribute("data-status-badge", "");
-    status.textContent = statusLabel(order.status);
     const elapsed = document.createElement("span");
     elapsed.className = "wasla-live-focus-entry__elapsed";
     elapsed.setAttribute("data-elapsed", "");
     elapsed.setAttribute("data-tour", "live-timer");
     elapsed.textContent = formatElapsed(serverTimeUtc, orderTimeUtc(order));
-    meta.appendChild(platformHost);
-    meta.appendChild(status);
-    meta.appendChild(elapsed);
 
     const summary = document.createElement("span");
     summary.className = "wasla-live-focus-entry__summary";
@@ -2711,15 +2745,31 @@ function attachBrowser(O, global, api) {
     summary.textContent = productSummary(order.items);
     summary.title = summary.textContent;
 
+    // A line of its own, only for a pre-order or a customer pickup.
+    const extra = document.createElement("span");
+    extra.className = "wasla-live-focus-entry__extra";
     const preOrderHost = document.createElement("span");
     preOrderHost.className = "wasla-live-focus-entry__preorder";
     preOrderHost.setAttribute("data-preorder-host", "");
-    syncPreOrderBadge(preOrderHost, order, serverTimeUtc);
+    const pickupHost = document.createElement("span");
+    pickupHost.className = "wasla-live-focus-entry__pickup";
+    pickupHost.setAttribute("data-pickup-host", "");
+    extra.appendChild(preOrderHost);
+    extra.appendChild(pickupHost);
+
+    // The group's heading, line and colour say the status; the words stay for a screen reader.
+    const status = document.createElement("span");
+    status.className = "visually-hidden";
+    status.setAttribute("data-status-badge", "");
+    status.textContent = statusLabel(order.status);
 
     button.appendChild(code);
-    button.appendChild(meta);
-    button.appendChild(preOrderHost);
+    button.appendChild(platformHost);
+    button.appendChild(elapsed);
     button.appendChild(summary);
+    button.appendChild(extra);
+    button.appendChild(status);
+    syncEntryExtra(button, order, serverTimeUtc);
     button.setAttribute("data-live-signature", queueSignature(order));
     button.setAttribute("data-platform", order.platform || "");
     return button;
@@ -2728,7 +2778,7 @@ function attachBrowser(O, global, api) {
   function updateFocusEntry(entry, order, serverTimeUtc) {
     const signature = queueSignature(order);
     const elapsed = formatElapsed(serverTimeUtc, orderTimeUtc(order));
-    syncPreOrderBadge(entry, order, serverTimeUtc);
+    syncEntryExtra(entry, order, serverTimeUtc);
     if (entry.getAttribute("data-live-signature") === signature) {
       const elapsedEl = entry.querySelector("[data-elapsed]");
       if (elapsedEl && elapsedEl.textContent !== elapsed) {
@@ -2740,12 +2790,9 @@ function attachBrowser(O, global, api) {
     entry.setAttribute("data-order-status", order.status || "");
     entry.setAttribute("data-received-at", order.receivedAtUtc || "");
     const code = entry.querySelector("[data-order-code]");
-    if (code) syncCodes(code.parentElement, code, order);
+    if (code) syncEntryCodes(code.parentElement, code, order);
     const status = entry.querySelector("[data-status-badge]");
-    if (status) {
-      status.className = statusClass(order.status);
-      status.textContent = statusLabel(order.status);
-    }
+    if (status) status.textContent = statusLabel(order.status);
     if (entry.getAttribute("data-platform") !== (order.platform || "")) {
       const platformHost = entry.querySelector("[data-platform-host]");
       if (platformHost) {
@@ -2754,7 +2801,6 @@ function attachBrowser(O, global, api) {
       }
       entry.setAttribute("data-platform", order.platform || "");
     }
-    syncFulfillmentBadge(entry.querySelector("[data-platform-host]"), order, true);
     const summary = entry.querySelector("[data-product-summary]");
     const summaryText = productSummary(order.items);
     if (summary && summary.textContent !== summaryText) {
@@ -2804,48 +2850,33 @@ function attachBrowser(O, global, api) {
     if (panelId && panelId !== id) return;
     if (!panelId) panel.setAttribute("data-order-id", id);
     const note = orderNoteText(order);
+    const info = panel.querySelector("[data-focus-info]");
     let block = panel.querySelector("[data-order-note]");
     if (!note) {
       if (block) block.remove();
-      return;
-    }
-    if (!block) {
-      block = document.createElement("div");
-      block.className = "wasla-live-focus-order-note";
-      block.setAttribute("data-order-note", "");
-      const label = document.createElement("span");
-      label.className = "wasla-live-focus-order-note__label";
-      label.textContent = message("orderNote");
-      const text = document.createElement("p");
-      text.className = "wasla-live-focus-order-note__text";
-      text.setAttribute("data-order-note-text", "");
-      block.appendChild(label);
-      block.appendChild(text);
-      placeFocusOrderNote(panel, block);
     } else {
-      placeFocusOrderNote(panel, block);
+      if (!block) {
+        block = document.createElement("div");
+        block.className = "wasla-live-focus-order-note";
+        block.setAttribute("data-order-note", "");
+        const label = document.createElement("span");
+        label.className = "wasla-live-focus-order-note__label";
+        label.textContent = message("orderNote");
+        const text = document.createElement("p");
+        text.className = "wasla-live-focus-order-note__text";
+        text.setAttribute("data-order-note-text", "");
+        block.appendChild(label);
+        block.appendChild(text);
+        (info || panel).appendChild(block);
+      }
+      const textEl = block.querySelector("[data-order-note-text]");
+      if (textEl && textEl.textContent !== note) textEl.textContent = note;
     }
-    const textEl = block.querySelector("[data-order-note-text]");
-    if (textEl && textEl.textContent !== note) textEl.textContent = note;
-    if (textEl) textEl.title = note;
-  }
-
-  function placeFocusOrderNote(panel, block) {
-    const facts = panel.querySelector(".wasla-live-detail__facts");
-    const list = facts && facts.querySelector(".wasla-live-detail__fact-list");
-    if (facts && list && list.parentElement === facts) {
-      if (list.nextElementSibling !== block) facts.insertBefore(block, list.nextSibling);
-      return;
+    // The soft area holds the pre-order, the pickup and the note: without any of them there is no area.
+    if (info) {
+      const empty = info.children.length === 0;
+      if (info.hidden !== empty) info.hidden = empty;
     }
-    if (facts) {
-      if (block.parentElement !== facts) facts.appendChild(block);
-      return;
-    }
-    const body = panel.querySelector(".wasla-live-detail__body");
-    const actions = panel.querySelector(".wasla-live-detail__actions");
-    if (body) body.appendChild(block);
-    else if (actions && actions.parentElement === panel) panel.insertBefore(block, actions);
-    else panel.appendChild(block);
   }
 
   function syncFocusOrderNoteFromSnapshot() {
@@ -2930,6 +2961,12 @@ function attachBrowser(O, global, api) {
     if (!detail || !loader) return;
     const replaceAll = loadedOrderId !== id || !detail.querySelector(".wasla-live-detail");
     prepareDetail(detail, replaceAll);
+    const shownProducts = replaceAll ? null : detail.querySelector("[data-detail-scroll]");
+    let scrolledTo = 0;
+    if (shownProducts) {
+      scrolledTo = shownProducts.scrollTop || 0;
+      shownProducts.addEventListener("scroll", function () { scrolledTo = shownProducts.scrollTop; }, { passive: true });
+    }
     const generation = ++detailGeneration;
     loadingOrderId = id;
     loadingSignature = signature;
@@ -2946,6 +2983,9 @@ function attachBrowser(O, global, api) {
           loadedSignature = signature;
           failedOrderId = null;
           failedSignature = null;
+          // The same order read again: its products stay where the operator scrolled them.
+          const products = detail.querySelector("[data-detail-scroll]");
+          if (products && scrolledTo) products.scrollTop = scrolledTo;
           const refreshed = findOrder(id);
           if (refreshed && renderedSnapshot) syncFocusedDetailPresentation(refreshed, renderedSnapshot.serverTimeUtc, detail);
         } else {
@@ -2974,6 +3014,47 @@ function attachBrowser(O, global, api) {
     return null;
   }
 
+  /**
+   * What takes keyboard focus in the queue: the wanted line, or the heading button of its closed group; without one the
+   * first line on the page.
+   */
+  function queueFocusTarget(host, wanted) {
+    if (!host) return null;
+    const closedToggle = function (entry) {
+      const list = entry.closest ? entry.closest("[data-board-list]") : null;
+      if (!list || !list.hidden) return null;
+      return host.querySelector('[data-board-summary-toggle="' + list.getAttribute("data-board-list") + '"]');
+    };
+    if (wanted) return closedToggle(wanted) || wanted;
+    const entries = host.querySelectorAll("[data-focus-select]");
+    for (let i = 0; i < entries.length; i++) {
+      if (!closedToggle(entries[i])) return entries[i];
+    }
+    return entries.length ? closedToggle(entries[0]) : host;
+  }
+
+  /** At once: Bootstrap makes page scrolling smooth, and the queue would slide back into place. */
+  function scrollPage(top) {
+    if (typeof global.scrollTo === "function") global.scrollTo({ left: 0, top: top, behavior: "instant" });
+  }
+
+  /**
+   * On a phone the opened order takes the whole screen (wasla-live-screen.css hides the bar, the counters and the
+   * queue): it opens at its top with focus on "Back to orders", and the queue comes back where it was.
+   */
+  function showNarrowDetail(host) {
+    const root = host.querySelector(".wasla-live-focus");
+    if (!root || root.classList.contains("wasla-live-focus--show-detail")) return;
+    pageScrollTop = global.scrollY || 0;
+    narrowDetail = true;
+    root.classList.add("wasla-live-focus--show-detail");
+    scrollPage(0);
+    const detail = root.querySelector("[data-focus-detail]");
+    if (detail) detail.scrollTop = 0;
+    const back = root.querySelector("[data-focus-back]");
+    if (back && typeof back.focus === "function") back.focus({ preventScroll: true });
+  }
+
   function selectOrder(id, fromUser) {
     if (!id || !findOrder(id)) return;
     const next = String(id);
@@ -2985,7 +3066,7 @@ function attachBrowser(O, global, api) {
       focusOpener = selectedEntry(host);
       const queue = host.querySelector(".wasla-live-focus__queue");
       if (queue) queueScrollTop = queue.scrollTop || 0;
-      if (isNarrow()) narrowDetail = true;
+      if (isNarrow()) showNarrowDetail(host);
     }
     const root = host && host.querySelector(".wasla-live-focus");
     if (root) root.classList.toggle("wasla-live-focus--show-detail", !!(narrowDetail && isNarrow()));
@@ -3009,7 +3090,8 @@ function attachBrowser(O, global, api) {
     if (root) root.classList.toggle("wasla-live-focus--show-detail", false);
     const queue = host.querySelector(".wasla-live-focus__queue");
     if (queue) queue.scrollTop = queueScrollTop;
-    const target = (focusOpener && focusOpener.parentElement && focusOpener) || selectedEntry(host) || host.querySelector("[data-focus-select]") || host;
+    if (isNarrow()) scrollPage(pageScrollTop);
+    const target = queueFocusTarget(host, (focusOpener && focusOpener.parentElement && focusOpener) || selectedEntry(host));
     if (target && typeof target.focus === "function") target.focus({ preventScroll: true });
   }
 
@@ -3042,7 +3124,7 @@ function attachBrowser(O, global, api) {
     const stuck = (panelHidden && panel && panel.contains(active)) || (backHidden && active === back);
     if (!stuck) return;
     const host = document.getElementById(hostId);
-    const target = selectedEntry(host) || root.querySelector("[data-focus-select]") || host;
+    const target = queueFocusTarget(host, selectedEntry(host));
     if (target && typeof target.focus === "function") target.focus({ preventScroll: true });
   }
 
@@ -3172,6 +3254,7 @@ function attachBrowser(O, global, api) {
       var hasCard = !!column.querySelector("[data-order-id]");
       column.querySelector("[data-board-empty]").hidden = counts[spec.key] !== 0 || hasCard;
       syncGroupMore(column, spec.key, pager);
+      if (column.querySelector("[data-board-summary-toggle]")) applySummaryState(column, spec.key);
     });
     markPressed();
 
@@ -3195,8 +3278,7 @@ function attachBrowser(O, global, api) {
       const panel = root.querySelector(".wasla-live-focus__panel");
       const focusInPanel = panel && panel.contains(document.activeElement) && document.activeElement !== document.body;
       if (!focusInPanel) {
-        const entry = seen.has(focusedId) ? byId.get(focusedId) : null;
-        const target = entry || root.querySelector("[data-focus-select]") || host;
+        const target = queueFocusTarget(host, seen.has(focusedId) ? byId.get(focusedId) : null);
         if (target && typeof target.focus === "function") target.focus({ preventScroll: true });
       }
     }

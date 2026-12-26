@@ -148,6 +148,18 @@ public static class OrderDetailTimeline
     }
 
     /// <summary>
+    /// The steps of the Live Screen Focus panel: the same steps with one arrival instead of two, the platform's creation
+    /// time, or the import when the platform sent none (WAS-125). A much later import is named beside the order time.
+    /// </summary>
+    public static IReadOnlyList<OrderDetailStep> LiveSteps(OrderDetailViewModel order)
+    {
+        ArgumentNullException.ThrowIfNull(order);
+
+        var left = order.CreatedAtPlatformUtc is null ? OrderDetailStepKind.Placed : OrderDetailStepKind.Received;
+        return Steps(order).Where(step => step.Kind != left).ToList();
+    }
+
+    /// <summary>
     /// Why the action bar offers no lifecycle action for this order whoever looks at it, or
     /// <see cref="OrderDetailIdleReason.None"/> while the order still waits for the restaurant (the bar then holds
     /// <c>_OrderLifecycleActions</c>, which shows the action to a user who may act on orders).
