@@ -116,5 +116,12 @@ public sealed record ExternalOrderDto(
     /// about whether the item prices include it. Null keeps the stored amount.
     /// </summary>
     public decimal? VatAmount { get; init; }
+
+    /// <summary>
+    /// The sum of the discounts on the whole order (Yemeksepeti <c>discounts</c>), always positive: an order without one
+    /// has null, never 0. It says nothing about whether the item prices already have it taken off. Null keeps the stored
+    /// amount.
+    /// </summary>
+    public decimal? DiscountAmount { get; init; }
 }
 

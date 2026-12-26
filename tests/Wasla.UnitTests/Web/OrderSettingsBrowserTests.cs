@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.Json;
+using Wasla.Application.Printing;
 using System.Xml.Linq;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -611,8 +612,8 @@ public sealed class OrderSettingsBrowserTests
     }
 
     /// <summary>
-    /// The preview shows the door code under the address and the VAT row above the total, under the address and the subtotal
-    /// switch. The pre-order block has a paper of its own below, in the receipt's language, and stays with every switch off.
+    /// The preview shows the door code under the address and the discount and the VAT rows above the total, under the address,
+    /// the discount and the subtotal switch. The pre-order block has a paper of its own below, in the receipt's language, and stays with every switch off.
     /// </summary>
     [Theory]
     [InlineData("tr-TR", "tr", "Kapı kodu / zil", "KDV", "ÖN SİPARİŞ", "Beklenen teslimat: 20:30", "kapı kodunu", "KDV satırını")]
@@ -649,6 +650,8 @@ public sealed class OrderSettingsBrowserTests
                 address: text.indexOf(sample.address),
                 doorCode: text.indexOf(sample.customerDoorCode),
                 directions: text.indexOf(sample.addressDirections),
+                discount: text.indexOf(sample.discount),
+                discountSwitch: document.getElementById('tplShowDiscount').checked,
                 vat: text.indexOf(sample.vat),
                 total: text.indexOf(sample.total),
                 addressHint: hint('tplShowDeliveryAddress'),
@@ -664,7 +667,9 @@ public sealed class OrderSettingsBrowserTests
         var labels = shown.GetProperty("labels").EnumerateArray().Select(l => l.GetString()).ToArray();
         Assert.Contains(doorCodeLabel, labels);
         Assert.Contains(vatLabel, labels);
-        int[] order = [.. new[] { "address", "doorCode", "directions", "vat", "total" }.Select(name => shown.GetProperty(name).GetInt32())];
+        Assert.Contains(ReceiptLabelLocalizer.GetLabel(language, ReceiptLabelLocalizer.Discount), labels);
+        Assert.True(shown.GetProperty("discountSwitch").GetBoolean(), "The discount line is not on by itself.");
+        int[] order = [.. new[] { "address", "doorCode", "directions", "discount", "vat", "total" }.Select(name => shown.GetProperty(name).GetInt32())];
         Assert.DoesNotContain(-1, order);
         Assert.Equal(order.Order(), order);
         Assert.Contains(addressHint, shown.GetProperty("addressHint").GetString(), StringComparison.Ordinal);
@@ -684,7 +689,7 @@ public sealed class OrderSettingsBrowserTests
             })()
             """, ct);
         var off = await browser.EvaluateAsync<JsonElement>(Read, ct);
-        Assert.Equal((-1, -1), (off.GetProperty("doorCode").GetInt32(), off.GetProperty("vat").GetInt32()));
+        Assert.Equal((-1, -1, -1), (off.GetProperty("doorCode").GetInt32(), off.GetProperty("discount").GetInt32(), off.GetProperty("vat").GetInt32()));
         Assert.True(off.GetProperty("total").GetInt32() >= 0);
         Assert.Equal(block, off.GetProperty("block").GetString());
         Assert.Null(host.ServerErrors);

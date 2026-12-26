@@ -142,7 +142,7 @@ public sealed class ReceiptTemplateSettingsService : IReceiptTemplateSettingsSer
             ShowProductNotes = command.ShowProductNotes,
             ShowProductOptions = command.ShowProductOptions,
             ShowSubtotal = command.ShowSubtotal,
-            ShowDiscount = false,
+            ShowDiscount = command.ShowDiscount,
             ShowDeliveryFee = command.ShowDeliveryFee,
             ShowPaymentMethod = command.ShowPaymentMethod,
             ShowFooterMessage = command.ShowFooterMessage,

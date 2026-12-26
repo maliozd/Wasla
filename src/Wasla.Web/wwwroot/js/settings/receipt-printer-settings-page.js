@@ -46,7 +46,7 @@
       showProductNotes: true,
       showProductOptions: true,
       showSubtotal: true,
-      showDiscount: false,
+      showDiscount: true,
       showDeliveryFee: true,
       showPaymentMethod: false,
       showFooterMessage: true,
@@ -282,7 +282,7 @@
           showProductNotes: next.showProductNotes,
           showProductOptions: next.showProductOptions,
           showSubtotal: next.showSubtotal,
-          showDiscount: false,
+          showDiscount: next.showDiscount,
           showDeliveryFee: next.showDeliveryFee,
           showPaymentMethod: next.showPaymentMethod,
           showFooterMessage: next.showFooterMessage,
@@ -370,6 +370,7 @@
     html += "<div class=\"wasla-receipt-preview-sep\"></div>";
     if (template.showSubtotal) html += previewLine(L("subtotal", "Subtotal"), sample.subtotal);
     if (template.showDeliveryFee) html += previewLine(L("delivery", "Delivery"), sample.deliveryFee);
+    if (template.showDiscount) html += previewLine(L("discount", "Discount"), sample.discount);
     // The VAT row goes with the subtotal: it explains why the lines above do not add up to the total.
     if (template.showSubtotal) html += previewLine(L("vat", "VAT"), sample.vat);
     html += previewLine(L("total", "TOTAL"), sample.total);
