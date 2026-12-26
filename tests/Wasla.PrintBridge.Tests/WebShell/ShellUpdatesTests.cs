@@ -46,15 +46,16 @@ public sealed class ShellUpdatesTests : IDisposable
     public async Task Check_RemembersTheNewerVersion_AndOffersTheUpdate()
     {
         var before = View();
-        Assert.Equal((ShellUpdateStages.Idle, string.Empty, FakeUpdates.Installed), (before.Stage, before.Label, before.InstalledVersion));
+        Assert.Equal((ShellUpdateStages.Idle, _localizer["Shell.Update.Title"], _localizer.GetString("Shell.Update.Idle.Detail", FakeUpdates.Installed)), (before.Stage, before.Title, before.Detail));
         Assert.Equal(new ShellUpdateActionsView(true, false, false), before.Actions);
 
         var result = await RunAsync(ShellCommandType.UpdateCheck);
 
-        var available = _localizer.GetString("Shell.Update.Status.Available", FakeUpdates.Newer);
-        Assert.Equal((ShellOperationOutcome.Succeeded, available), (result.Outcome, result.Message));
+        var title = _localizer.GetString("Shell.Update.Available.Title", FakeUpdates.Newer);
+        var detail = _localizer.GetString("Shell.Update.Available.Detail", FakeUpdates.Installed);
+        Assert.Equal((ShellOperationOutcome.Succeeded, $"{title}. {detail}"), (result.Outcome, result.Message));
         var after = View();
-        Assert.Equal((ShellUpdateStages.Available, available, FakeUpdates.Newer), (after.Stage, after.Label, after.AvailableVersion));
+        Assert.Equal((ShellUpdateStages.Available, title, detail, FakeUpdates.Newer), (after.Stage, after.Title, after.Detail, after.AvailableVersion));
         Assert.Equal(new ShellUpdateActionsView(true, true, false), after.Actions);
         Assert.Equal(1, Updates.CheckCalls);
     }
@@ -66,7 +67,9 @@ public sealed class ShellUpdatesTests : IDisposable
 
         var result = await RunAsync(ShellCommandType.UpdateCheck);
 
-        Assert.Equal((ShellOperationOutcome.Succeeded, _localizer["Shell.Update.Status.UpToDate"]), (result.Outcome, result.Message));
+        var upToDate = _localizer.GetString("Shell.Update.UpToDate.Detail", FakeUpdates.Installed);
+        Assert.Equal((ShellOperationOutcome.Succeeded, upToDate), (result.Outcome, result.Message));
+        Assert.Equal((_localizer["Shell.Update.Title"], upToDate), (View().Title, View().Detail));
         Assert.Equal(ShellUpdateStages.UpToDate, View().Stage);
         Assert.Null(View().AvailableVersion);
         Assert.False(View().Actions.Start);
@@ -134,7 +137,7 @@ public sealed class ShellUpdatesTests : IDisposable
         Assert.Equal(ShellUpdateActionsView.None, View().Actions);
 
         var cancel = await RunAsync(ShellCommandType.UpdateCancel);
-        Assert.Equal((ShellOperationOutcome.Rejected, _localizer["Shell.Update.Status.SetupOpen"]), (cancel.Outcome, cancel.Message));
+        Assert.Equal((ShellOperationOutcome.Rejected, Sentence("Shell.Update.SetupOpen.Title", "Shell.Update.SetupOpen.Detail")), (cancel.Outcome, cancel.Message));
         Assert.Empty(Updates.CancelledSoFar());
     }
 
@@ -152,7 +155,9 @@ public sealed class ShellUpdatesTests : IDisposable
         Assert.Equal([AttemptId], Updates.CancelledSoFar());
         var view = View();
         Assert.Equal(ShellUpdateStages.NotApplied, view.Stage);
-        Assert.Equal(_localizer.GetString("Shell.Update.Status.NotApplied", FakeUpdates.Installed), view.Label);
+        Assert.Equal(
+            (_localizer["Shell.Update.NotApplied.Title"], _localizer.GetString("Shell.Update.NotApplied.Detail", FakeUpdates.Installed)),
+            (view.Title, view.Detail));
         // The version the last check found can be tried again.
         Assert.Equal(new ShellUpdateActionsView(true, true, false), view.Actions);
     }
@@ -321,7 +326,7 @@ public sealed class ShellUpdatesTests : IDisposable
         _rig.Verifier.Gate.Set();
         await _rig.ShellUpdates.SetupFlowForTests.WaitAsync(Wait, TestContext.Current.CancellationToken);
 
-        Assert.Equal((ShellOperationOutcome.Succeeded, _localizer["Shell.Update.Status.Cancelled"]), (result.Outcome, result.Message));
+        Assert.Equal((ShellOperationOutcome.Succeeded, Sentence("Shell.Update.Cancelled.Title", "Shell.Update.NothingInstalled")), (result.Outcome, result.Message));
         Assert.Equal([AttemptId], Updates.CancelledSoFar());
         Assert.Empty(_rig.Launcher.Started());
     }
@@ -355,7 +360,7 @@ public sealed class ShellUpdatesTests : IDisposable
         var installing = await RunAsync(ShellCommandType.UpdateCancel);
 
         Assert.Equal(ShellOperationOutcome.Rejected, installing.Outcome);
-        Assert.Equal(_localizer.GetString("Shell.Update.Status.Installing", FakeUpdates.Newer), installing.Message);
+        Assert.Equal(Sentence("Shell.Update.Installing.Title", "Shell.Update.Installing.Detail", FakeUpdates.Newer), installing.Message);
         Assert.Empty(Updates.CancelledSoFar());
     }
 
@@ -404,13 +409,14 @@ public sealed class ShellUpdatesTests : IDisposable
         Updates.Current = FakeUpdates.Idle(supported: false);
 
         var view = View();
-        Assert.Equal((ShellUpdateStages.Unsupported, _localizer["Shell.Update.Status.Unsupported"], false), (view.Stage, view.Label, view.Supported));
+        var unsupported = _localizer.GetString("Shell.Update.Unsupported.Detail", FakeUpdates.Installed);
+        Assert.Equal((ShellUpdateStages.Unsupported, _localizer["Shell.Update.Title"], unsupported, false), (view.Stage, view.Title, view.Detail, view.Supported));
         Assert.Equal(ShellUpdateActionsView.None, view.Actions);
 
         var check = await RunAsync(ShellCommandType.UpdateCheck);
         var start = await RunAsync(ShellCommandType.UpdateStart);
-        Assert.Equal((ShellOperationOutcome.Rejected, _localizer["Shell.Update.Status.Unsupported"]), ToTuple(check));
-        Assert.Equal((ShellOperationOutcome.Rejected, _localizer["Shell.Update.Status.Unsupported"]), ToTuple(start));
+        Assert.Equal((ShellOperationOutcome.Rejected, unsupported), ToTuple(check));
+        Assert.Equal((ShellOperationOutcome.Rejected, unsupported), ToTuple(start));
         Assert.Equal(0, Updates.CheckCalls);
         Assert.Empty(_rig.Native.UpdateConfirmations);
     }
@@ -422,9 +428,10 @@ public sealed class ShellUpdatesTests : IDisposable
 
         var view = View();
         Assert.Equal(ShellUpdateStages.Unavailable, view.Stage);
-        Assert.Equal(_localizer["Shell.Update.Status.Unavailable"], view.Label);
+        var unavailable = _localizer.GetString("Shell.Update.Unavailable.Detail", view.InstalledVersion);
+        Assert.Equal((_localizer["Shell.Update.Title"], unavailable), (view.Title, view.Detail));
         Assert.Equal(ShellUpdateActionsView.None, view.Actions);
-        Assert.Equal((ShellOperationOutcome.Failed, _localizer["Shell.Update.Status.Unavailable"]), ToTuple(await RunAsync(ShellCommandType.UpdateStart)));
+        Assert.Equal((ShellOperationOutcome.Failed, unavailable), ToTuple(await RunAsync(ShellCommandType.UpdateStart)));
         Assert.Null(ShellUpdates.None.CurrentUpdate);
         var none = await Assert.ThrowsAsync<LocalizedApplicationException>(() => ShellUpdates.None.CheckForUpdateAsync(CancellationToken.None));
         Assert.Equal(new PrintBridgeRuntimeIssue(PrintBridgeRuntimeIssueCode.ServiceUnavailable).EffectiveDetailResourceKey, none.ResourceKey);
@@ -465,27 +472,27 @@ public sealed class ShellUpdatesTests : IDisposable
             result.Message);
     }
 
-    public static TheoryData<PrintBridgeUpdateStage, PrintBridgeUpdateFailure?, string, string?, string> Stages => new()
+    public static TheoryData<PrintBridgeUpdateStage, PrintBridgeUpdateFailure?, string, string?, string, string> Stages => new()
     {
-        { PrintBridgeUpdateStage.Verifying, null, ShellUpdateStages.Verifying, null, "Shell.Update.Status.Verifying" },
-        { PrintBridgeUpdateStage.WaitingForPrinting, null, ShellUpdateStages.WaitingForPrinting, null, "Shell.Update.Status.WaitingForPrinting" },
-        { PrintBridgeUpdateStage.Ready, null, ShellUpdateStages.Ready, null, "Shell.Update.Status.Ready" },
-        { PrintBridgeUpdateStage.Succeeded, null, ShellUpdateStages.Succeeded, null, "Shell.Update.Status.Succeeded" },
-        { PrintBridgeUpdateStage.NotApplied, null, ShellUpdateStages.NotApplied, null, "Shell.Update.Status.NotApplied" },
-        { PrintBridgeUpdateStage.Cancelled, null, ShellUpdateStages.Cancelled, null, "Shell.Update.Status.Cancelled" },
-        { PrintBridgeUpdateStage.Cancelled, PrintBridgeUpdateFailure.Expired, ShellUpdateStages.Failed, ShellUpdateFailures.Expired, "Shell.Update.Failure.Expired" },
-        { PrintBridgeUpdateStage.Failed, PrintBridgeUpdateFailure.Interrupted, ShellUpdateStages.Failed, ShellUpdateFailures.Interrupted, "Shell.Update.Failure.Interrupted" },
-        { PrintBridgeUpdateStage.Failed, PrintBridgeUpdateFailure.Download, ShellUpdateStages.Failed, ShellUpdateFailures.Download, "Shell.Update.Failure.Download" },
-        { PrintBridgeUpdateStage.Failed, PrintBridgeUpdateFailure.SizeMismatch, ShellUpdateStages.Failed, ShellUpdateFailures.Verification, "Shell.Update.Failure.Verification" },
-        { PrintBridgeUpdateStage.Failed, PrintBridgeUpdateFailure.HashMismatch, ShellUpdateStages.Failed, ShellUpdateFailures.Verification, "Shell.Update.Failure.Verification" },
-        { PrintBridgeUpdateStage.Failed, PrintBridgeUpdateFailure.NotSigned, ShellUpdateStages.Failed, ShellUpdateFailures.Verification, "Shell.Update.Failure.Verification" },
-        { PrintBridgeUpdateStage.Failed, PrintBridgeUpdateFailure.SignatureInvalid, ShellUpdateStages.Failed, ShellUpdateFailures.Verification, "Shell.Update.Failure.Verification" },
-        { PrintBridgeUpdateStage.Failed, PrintBridgeUpdateFailure.PublisherMismatch, ShellUpdateStages.Failed, ShellUpdateFailures.Verification, "Shell.Update.Failure.Verification" },
-        { PrintBridgeUpdateStage.Failed, PrintBridgeUpdateFailure.VersionMismatch, ShellUpdateStages.Failed, ShellUpdateFailures.Verification, "Shell.Update.Failure.Verification" },
-        { PrintBridgeUpdateStage.Failed, PrintBridgeUpdateFailure.PrintingInProgress, ShellUpdateStages.Failed, ShellUpdateFailures.PrintingInProgress, "Shell.Update.Failure.PrintingInProgress" },
-        { PrintBridgeUpdateStage.Failed, PrintBridgeUpdateFailure.UnexpectedVersion, ShellUpdateStages.Failed, ShellUpdateFailures.UnexpectedVersion, "Shell.Update.Failure.UnexpectedVersion" },
-        { PrintBridgeUpdateStage.Failed, PrintBridgeUpdateFailure.Expired, ShellUpdateStages.Failed, ShellUpdateFailures.Expired, "Shell.Update.Failure.Expired" },
-        { PrintBridgeUpdateStage.Failed, PrintBridgeUpdateFailure.Storage, ShellUpdateStages.Failed, ShellUpdateFailures.Storage, "Shell.Update.Failure.Storage" }
+        { PrintBridgeUpdateStage.Verifying, null, ShellUpdateStages.Verifying, null, "Shell.Update.Verifying.Title", "Shell.Update.PrintingContinues" },
+        { PrintBridgeUpdateStage.WaitingForPrinting, null, ShellUpdateStages.WaitingForPrinting, null, "Shell.Update.WaitingForPrinting.Title", "Shell.Update.WaitingForPrinting.Detail" },
+        { PrintBridgeUpdateStage.Ready, null, ShellUpdateStages.Ready, null, "Shell.Update.Ready.Title", "Shell.Update.Ready.Detail" },
+        { PrintBridgeUpdateStage.Succeeded, null, ShellUpdateStages.Succeeded, null, "Shell.Update.Succeeded.Title", "Shell.Update.Succeeded.Detail" },
+        { PrintBridgeUpdateStage.NotApplied, null, ShellUpdateStages.NotApplied, null, "Shell.Update.NotApplied.Title", "Shell.Update.NotApplied.Detail" },
+        { PrintBridgeUpdateStage.Cancelled, null, ShellUpdateStages.Cancelled, null, "Shell.Update.Cancelled.Title", "Shell.Update.NothingInstalled" },
+        { PrintBridgeUpdateStage.Cancelled, PrintBridgeUpdateFailure.Expired, ShellUpdateStages.Failed, ShellUpdateFailures.Expired, "Shell.Update.Failed.Expired.Title", "Shell.Update.Failed.Expired.Detail" },
+        { PrintBridgeUpdateStage.Failed, PrintBridgeUpdateFailure.Interrupted, ShellUpdateStages.Failed, ShellUpdateFailures.Interrupted, "Shell.Update.Failed.Interrupted.Title", "Shell.Update.Failed.Interrupted.Detail" },
+        { PrintBridgeUpdateStage.Failed, PrintBridgeUpdateFailure.Download, ShellUpdateStages.Failed, ShellUpdateFailures.Download, "Shell.Update.Failed.Download.Title", "Shell.Update.Failed.Download.Detail" },
+        { PrintBridgeUpdateStage.Failed, PrintBridgeUpdateFailure.SizeMismatch, ShellUpdateStages.Failed, ShellUpdateFailures.Verification, "Shell.Update.Failed.Verification.Title", "Shell.Update.Failed.Verification.Detail" },
+        { PrintBridgeUpdateStage.Failed, PrintBridgeUpdateFailure.HashMismatch, ShellUpdateStages.Failed, ShellUpdateFailures.Verification, "Shell.Update.Failed.Verification.Title", "Shell.Update.Failed.Verification.Detail" },
+        { PrintBridgeUpdateStage.Failed, PrintBridgeUpdateFailure.NotSigned, ShellUpdateStages.Failed, ShellUpdateFailures.Verification, "Shell.Update.Failed.Verification.Title", "Shell.Update.Failed.Verification.Detail" },
+        { PrintBridgeUpdateStage.Failed, PrintBridgeUpdateFailure.SignatureInvalid, ShellUpdateStages.Failed, ShellUpdateFailures.Verification, "Shell.Update.Failed.Verification.Title", "Shell.Update.Failed.Verification.Detail" },
+        { PrintBridgeUpdateStage.Failed, PrintBridgeUpdateFailure.PublisherMismatch, ShellUpdateStages.Failed, ShellUpdateFailures.Verification, "Shell.Update.Failed.Verification.Title", "Shell.Update.Failed.Verification.Detail" },
+        { PrintBridgeUpdateStage.Failed, PrintBridgeUpdateFailure.VersionMismatch, ShellUpdateStages.Failed, ShellUpdateFailures.Verification, "Shell.Update.Failed.Verification.Title", "Shell.Update.Failed.Verification.Detail" },
+        { PrintBridgeUpdateStage.Failed, PrintBridgeUpdateFailure.PrintingInProgress, ShellUpdateStages.Failed, ShellUpdateFailures.PrintingInProgress, "Shell.Update.Failed.PrintingInProgress.Title", "Shell.Update.Failed.PrintingInProgress.Detail" },
+        { PrintBridgeUpdateStage.Failed, PrintBridgeUpdateFailure.UnexpectedVersion, ShellUpdateStages.Failed, ShellUpdateFailures.UnexpectedVersion, "Shell.Update.Failed.UnexpectedVersion.Title", "Shell.Update.Failed.UnexpectedVersion.Detail" },
+        { PrintBridgeUpdateStage.Failed, PrintBridgeUpdateFailure.Expired, ShellUpdateStages.Failed, ShellUpdateFailures.Expired, "Shell.Update.Failed.Expired.Title", "Shell.Update.Failed.Expired.Detail" },
+        { PrintBridgeUpdateStage.Failed, PrintBridgeUpdateFailure.Storage, ShellUpdateStages.Failed, ShellUpdateFailures.Storage, "Shell.Update.Failed.Storage.Title", "Shell.Update.Failed.Storage.Detail" }
     };
 
     [Theory]
@@ -495,7 +502,8 @@ public sealed class ShellUpdatesTests : IDisposable
         PrintBridgeUpdateFailure? failure,
         string expectedStage,
         string? expectedFailure,
-        string key)
+        string titleKey,
+        string detailKey)
     {
         foreach (var culture in SupportedCultures.All)
         {
@@ -506,8 +514,12 @@ public sealed class ShellUpdatesTests : IDisposable
 
             Assert.Equal((expectedStage, expectedFailure), (view.Stage, view.Failure));
             var version = stage == PrintBridgeUpdateStage.NotApplied ? FakeUpdates.Installed : FakeUpdates.Newer;
-            Assert.Equal(_localizer.GetString(key, version), view.Label);
-            Assert.False(string.IsNullOrWhiteSpace(view.Label));
+            Assert.Equal((_localizer.GetString(titleKey, version), _localizer.GetString(detailKey, version)), (view.Title, view.Detail));
+            Assert.False(string.IsNullOrWhiteSpace(view.Title));
+            Assert.False(string.IsNullOrWhiteSpace(view.Detail));
+            // A title is a few words, so it never ends a sentence; the detail always does.
+            Assert.DoesNotMatch(@"[.!]$", view.Title);
+            Assert.EndsWith(".", view.Detail, StringComparison.Ordinal);
             Assert.Equal(FakeUpdates.Newer, view.TargetVersion);
             Assert.Equal(stage is PrintBridgeUpdateStage.Verifying or PrintBridgeUpdateStage.WaitingForPrinting or PrintBridgeUpdateStage.Ready, view.Actions.Cancel);
             // The section as the page receives it: no failure code, no hash, no path.
@@ -534,7 +546,7 @@ public sealed class ShellUpdatesTests : IDisposable
             Assert.Equal((0.4).ToString("P0", System.Globalization.CultureInfo.GetCultureInfo(culture)), view.Progress);
             if (culture == SupportedCultures.English)
                 Assert.Equal("40%", view.Progress);
-            Assert.Equal(_localizer.GetString("Shell.Update.Status.Downloading", FakeUpdates.Newer), view.Label);
+            Assert.Equal((_localizer.GetString("Shell.Update.Downloading.Title", FakeUpdates.Newer), _localizer["Shell.Update.PrintingContinues"]), (view.Title, view.Detail));
             Assert.Equal(new ShellUpdateActionsView(false, false, true), view.Actions);
         }
 
@@ -551,7 +563,7 @@ public sealed class ShellUpdatesTests : IDisposable
         var view = View();
 
         Assert.Equal(ShellUpdateStages.Installing, view.Stage);
-        Assert.Equal(_localizer.GetString("Shell.Update.Status.Installing", FakeUpdates.Newer), view.Label);
+        Assert.Equal((_localizer.GetString("Shell.Update.Installing.Title", FakeUpdates.Newer), _localizer["Shell.Update.Installing.Detail"]), (view.Title, view.Detail));
         Assert.Equal(ShellUpdateActionsView.None, view.Actions);
     }
 
@@ -638,9 +650,14 @@ public sealed class ShellUpdatesTests : IDisposable
     private void AssertFailed(ShellUpdateView view, string group)
     {
         Assert.Equal((ShellUpdateStages.Failed, group), (view.Stage, view.Failure));
-        Assert.Equal(_localizer[ShellUpdates.FailureKey(group)], view.Label);
+        var (titleKey, detailKey) = ShellUpdates.FailureKeys(group);
+        Assert.Equal((_localizer[titleKey], _localizer[detailKey]), (view.Title, view.Detail));
         Assert.False(view.Actions.Cancel);
     }
+
+    /// <summary>A title and its detail as the one message an answer outside the row shows.</summary>
+    private string Sentence(string titleKey, string detailKey, params object[] titleArgs) =>
+        $"{_localizer.GetString(titleKey, titleArgs)}. {_localizer[detailKey]}";
 
     private static (ShellOperationOutcome, string) ToTuple(ShellOperationResult result) => (result.Outcome, result.Message);
 

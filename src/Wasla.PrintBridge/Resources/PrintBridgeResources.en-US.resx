@@ -22,10 +22,7 @@
     <value>Refresh</value>
   </data>
   <data name="Button.SaveSettings" xml:space="preserve">
-    <value>Save settings</value>
-  </data>
-  <data name="Button.SavePrinter" xml:space="preserve">
-    <value>Save printer</value>
+    <value>Save</value>
   </data>
   <data name="Button.SaveDeviceName" xml:space="preserve">
     <value>Save device name</value>
@@ -243,9 +240,6 @@
   <data name="Settings.Language" xml:space="preserve">
     <value>Language</value>
   </data>
-  <data name="Settings.PrinterName" xml:space="preserve">
-    <value>Printer name</value>
-  </data>
   <data name="Settings.ServerUrl" xml:space="preserve">
     <value>Wasla Web Panel URL</value>
   </data>
@@ -329,9 +323,6 @@
   </data>
   <data name="Dashboard.LastSuccessfulPoll" xml:space="preserve">
     <value>Last Successful Poll</value>
-  </data>
-  <data name="Dashboard.PrinterStatus" xml:space="preserve">
-    <value>Printer Status</value>
   </data>
   <data name="Dashboard.ServerStatus" xml:space="preserve">
     <value>Server Connection</value>
@@ -475,7 +466,7 @@
   <data name="Button.ResetConnectionCancel" xml:space="preserve"><value>Cancel</value></data>
   <data name="Message.ResetConnectionConfirmTitle" xml:space="preserve"><value>Reset connection?</value></data>
   <data name="Message.ResetConnectionConfirm" xml:space="preserve"><value>This clears the connection token on this computer. Server URL, device identity, language, and local history are kept. You will need to reconnect Print Bridge to continue.</value></data>
-  <data name="Settings.ResetConnectionHelp" xml:space="preserve"><value>Use this when the connection or token is no longer valid.</value></data>
+  <data name="Settings.ResetConnectionHelp" xml:space="preserve"><value>Use only for a wrong connection or an invalid token. You will need to connect again.</value></data>
   <data name="Message.ReconnectFromWebToContinue" xml:space="preserve"><value>Reconnect Print Bridge from the Web panel to continue.</value></data>
   <data name="RuntimeIssue.ManualReset.Detail" xml:space="preserve"><value>Connection was reset. Reconnect this device from the Print Bridge setup page in the Wasla Web panel.</value></data>
   <data name="Settings.SetupCode" xml:space="preserve"><value>Setup code</value></data>
@@ -539,7 +530,7 @@
     <value>This device is not connected to Wasla yet. Select Connect to Wasla to set it up.</value>
   </data>
   <data name="Shell.Detail.UnexpectedError" xml:space="preserve">
-    <value>An unexpected error occurred. Details are in the log file: Settings → Diagnostics → Open logs folder.</value>
+    <value>An unexpected error occurred. Details are in the log file: Settings → Advanced → Open logs folder.</value>
   </data>
   <data name="Shell.LastJob.Title" xml:space="preserve">
     <value>Latest print job</value>
@@ -552,9 +543,6 @@
   </data>
   <data name="Shell.Tab.Overview" xml:space="preserve">
     <value>Overview</value>
-  </data>
-  <data name="Shell.Tab.Printer" xml:space="preserve">
-    <value>Printer</value>
   </data>
   <data name="Shell.Tile.Printer" xml:space="preserve">
     <value>Printer</value>
@@ -586,9 +574,6 @@
   <data name="Shell.Printer.Title" xml:space="preserve">
     <value>Receipt printer</value>
   </data>
-  <data name="Shell.Printer.Help" xml:space="preserve">
-    <value>Choose and save the Windows printer that receives receipts. A job that is already printing is not interrupted when you save.</value>
-  </data>
   <data name="Shell.Printer.Placeholder" xml:space="preserve">
     <value>Choose a printer</value>
   </data>
@@ -598,14 +583,11 @@
   <data name="Shell.Printer.SavedNotInstalled" xml:space="preserve">
     <value>The saved printer is not installed on this computer. Choose another printer or add it to Windows again.</value>
   </data>
-  <data name="Shell.Printer.TestHelp" xml:space="preserve">
-    <value>The test receipt goes to the saved printer. Windows accepting the job does not guarantee that paper was printed.</value>
-  </data>
   <data name="Shell.Printer.AutoCut" xml:space="preserve">
     <value>Automatic cut</value>
   </data>
   <data name="Shell.Printer.AutoCutHelp" xml:space="preserve">
-    <value>Cuts the paper at the end of every receipt; the test receipt uses this setting too. Needs an ESC/POS-compatible printer with an automatic cutter. The setting applies only to the selected printer; another printer starts with it off.</value>
+    <value>Cuts the paper at the end of every receipt. Needs a printer with an automatic cutter.</value>
   </data>
   <data name="Shell.Printer.NotInstalled" xml:space="preserve">
     <value>The selected printer is not installed on this computer.</value>
@@ -643,41 +625,11 @@
   <data name="Shell.Settings.Connection" xml:space="preserve">
     <value>Wasla connection</value>
   </data>
-  <data name="Shell.Settings.ConnectionHelp" xml:space="preserve">
-    <value>The panel address and device token are entered in a secure local window and checked before they are saved. This screen never sees them, and a saved token is never shown again.</value>
-  </data>
-  <data name="Shell.Settings.Appearance" xml:space="preserve">
-    <value>Language and appearance</value>
-  </data>
-  <data name="Shell.Settings.ThemeFollowsWindows" xml:space="preserve">
-    <value>Light or dark appearance follows the Windows app theme.</value>
-  </data>
   <data name="Shell.Settings.TestMode" xml:space="preserve">
     <value>Test mode</value>
   </data>
-  <data name="Shell.Settings.TestModeOn" xml:space="preserve">
-    <value>On — receipts are not printed</value>
-  </data>
-  <data name="Shell.Settings.TestModeOff" xml:space="preserve">
-    <value>Off</value>
-  </data>
   <data name="Shell.Diagnostics.Title" xml:space="preserve">
     <value>Diagnostics</value>
-  </data>
-  <data name="Shell.Diagnostics.AppVersion" xml:space="preserve">
-    <value>App version</value>
-  </data>
-  <data name="Shell.Diagnostics.WebView2" xml:space="preserve">
-    <value>WebView2 Runtime</value>
-  </data>
-  <data name="Shell.Diagnostics.Engine" xml:space="preserve">
-    <value>Listening status</value>
-  </data>
-  <data name="Shell.Diagnostics.LastError" xml:space="preserve">
-    <value>Last error</value>
-  </data>
-  <data name="Shell.Diagnostics.None" xml:space="preserve">
-    <value>None</value>
   </data>
   <data name="Shell.Diagnostics.Unavailable" xml:space="preserve">
     <value>Unknown</value>
@@ -724,32 +676,23 @@
   <data name="Shell.Action.ChangeConnection" xml:space="preserve">
     <value>Change connection</value>
   </data>
-  <data name="Shell.Settings.Printing" xml:space="preserve">
-    <value>Printing behavior</value>
-  </data>
-  <data name="Shell.Settings.PrintingHelp" xml:space="preserve">
-    <value>Saved values are used from the next check with the server; no restart is needed. A wait already in progress finishes first.</value>
-  </data>
   <data name="Shell.Settings.TestModeHelp" xml:space="preserve">
-    <value>While on, new receipt jobs are not printed on paper but are reported to Wasla as printed. Use it only for trials; turning it on asks for confirmation.</value>
+    <value>While on, receipts are not printed on paper but are reported to Wasla as printed. For trials only.</value>
   </data>
   <data name="Shell.Settings.IdlePoll" xml:space="preserve">
-    <value>Check interval when idle</value>
+    <value>When idle</value>
   </data>
   <data name="Shell.Settings.BusyPoll" xml:space="preserve">
-    <value>Check interval after jobs arrive</value>
+    <value>After a job</value>
   </data>
   <data name="Shell.Settings.ErrorPoll" xml:space="preserve">
-    <value>Wait after a connection error</value>
+    <value>After an error</value>
   </data>
   <data name="Shell.Settings.Unsaved" xml:space="preserve">
     <value>You have unsaved changes.</value>
   </data>
   <data name="Shell.Settings.Invalid" xml:space="preserve">
     <value>Enter each interval as a whole number within its allowed range.</value>
-  </data>
-  <data name="Shell.Settings.Discard" xml:space="preserve">
-    <value>Discard changes</value>
   </data>
   <data name="Shell.Settings.Range" xml:space="preserve">
     <value>{0}–{1} s</value>
@@ -916,9 +859,6 @@
   <data name="Shell.Update.Title" xml:space="preserve">
     <value>Updates</value>
   </data>
-  <data name="Shell.Update.Help" xml:space="preserve">
-    <value>A new version is installed only when you start it. Printing pauses while it installs, and Windows asks for administrator permission.</value>
-  </data>
   <data name="Shell.Update.Installed" xml:space="preserve">
     <value>Installed version</value>
   </data>
@@ -935,76 +875,7 @@
     <value>Try again</value>
   </data>
   <data name="Shell.Update.Cancel" xml:space="preserve">
-    <value>Cancel update</value>
-  </data>
-  <data name="Shell.Update.Status.Unavailable" xml:space="preserve">
-    <value>Updates can be checked once the Print Bridge service can be reached.</value>
-  </data>
-  <data name="Shell.Update.Status.Unsupported" xml:space="preserve">
-    <value>Updates come with signed Print Bridge releases. This copy is a development build, so it cannot update itself.</value>
-  </data>
-  <data name="Shell.Update.Status.Checking" xml:space="preserve">
-    <value>Checking for updates…</value>
-  </data>
-  <data name="Shell.Update.Status.UpToDate" xml:space="preserve">
-    <value>Print Bridge is up to date.</value>
-  </data>
-  <data name="Shell.Update.Status.Available" xml:space="preserve">
-    <value>Version {0} is available.</value>
-  </data>
-  <data name="Shell.Update.Status.Downloading" xml:space="preserve">
-    <value>Downloading version {0}. Printing continues meanwhile.</value>
-  </data>
-  <data name="Shell.Update.Status.Verifying" xml:space="preserve">
-    <value>Checking the download. Printing continues meanwhile.</value>
-  </data>
-  <data name="Shell.Update.Status.WaitingForPrinting" xml:space="preserve">
-    <value>Waiting for printing to finish. Then printing pauses until the setup is done.</value>
-  </data>
-  <data name="Shell.Update.Status.Ready" xml:space="preserve">
-    <value>Version {0} is ready to install. Printing is paused until the setup runs or the update is cancelled.</value>
-  </data>
-  <data name="Shell.Update.Status.Opening" xml:space="preserve">
-    <value>Opening the setup. Printing is paused until the setup is done.</value>
-  </data>
-  <data name="Shell.Update.Status.SetupOpen" xml:space="preserve">
-    <value>The setup is open: follow its steps; Windows asks for administrator permission. To cancel, close the setup window.</value>
-  </data>
-  <data name="Shell.Update.Status.Installing" xml:space="preserve">
-    <value>Installing version {0}; it can no longer be cancelled. Printing resumes on its own when the setup is done.</value>
-  </data>
-  <data name="Shell.Update.Status.Succeeded" xml:space="preserve">
-    <value>Updated to version {0}.</value>
-  </data>
-  <data name="Shell.Update.Status.NotApplied" xml:space="preserve">
-    <value>The update was not installed. Version {0} is still installed and printing continues.</value>
-  </data>
-  <data name="Shell.Update.Status.Cancelled" xml:space="preserve">
-    <value>The update was cancelled. Nothing was installed and printing continues.</value>
-  </data>
-  <data name="Shell.Update.Failure.Download" xml:space="preserve">
-    <value>The update could not be downloaded. Check the internet connection and try again.</value>
-  </data>
-  <data name="Shell.Update.Failure.Verification" xml:space="preserve">
-    <value>The download could not be verified and was deleted. Nothing was installed.</value>
-  </data>
-  <data name="Shell.Update.Failure.PrintingInProgress" xml:space="preserve">
-    <value>A receipt was still printing, so the update did not start. Try again shortly.</value>
-  </data>
-  <data name="Shell.Update.Failure.Interrupted" xml:space="preserve">
-    <value>The update was interrupted because Print Bridge restarted. Nothing was installed; try again.</value>
-  </data>
-  <data name="Shell.Update.Failure.Expired" xml:space="preserve">
-    <value>The setup was not run in time. The update was cancelled and printing continues.</value>
-  </data>
-  <data name="Shell.Update.Failure.Storage" xml:space="preserve">
-    <value>The update could not be saved on this computer. Nothing was installed; try again.</value>
-  </data>
-  <data name="Shell.Update.Failure.UnexpectedVersion" xml:space="preserve">
-    <value>An unexpected version is running after the update. Contact Wasla support.</value>
-  </data>
-  <data name="Shell.Update.Failure.Setup" xml:space="preserve">
-    <value>The setup could not be opened. Nothing was installed and printing continues.</value>
+    <value>Cancel</value>
   </data>
   <data name="Shell.Update.Started" xml:space="preserve">
     <value>The update to version {0} has started.</value>
@@ -1062,5 +933,179 @@
   </data>
   <data name="Shell.History.InWindowsQueue" xml:space="preserve">
     <value>Waiting in the Windows print queue; it can still print when the printer is ready.</value>
+  </data>
+  <data name="Shell.Printer.SavedOnChoice" xml:space="preserve">
+    <value>Saved as soon as you choose it.</value>
+  </data>
+  <data name="Shell.Printer.Saved" xml:space="preserve">
+    <value>Saved.</value>
+  </data>
+  <data name="Shell.Settings.ConnectionSection" xml:space="preserve">
+    <value>Connection</value>
+  </data>
+  <data name="Shell.Settings.Connected" xml:space="preserve">
+    <value>Connected to Wasla.</value>
+  </data>
+  <data name="Shell.Settings.ConnectedAs" xml:space="preserve">
+    <value>Connected to Wasla. This computer appears as “{0}” in the panel.</value>
+  </data>
+  <data name="Shell.Settings.Application" xml:space="preserve">
+    <value>App</value>
+  </data>
+  <data name="Shell.Settings.Advanced" xml:space="preserve">
+    <value>Advanced</value>
+  </data>
+  <data name="Shell.Settings.AdvancedHelp" xml:space="preserve">
+    <value>Test mode, check intervals, diagnostics and connection reset.</value>
+  </data>
+  <data name="Shell.Settings.On" xml:space="preserve">
+    <value>On</value>
+  </data>
+  <data name="Shell.Settings.Off" xml:space="preserve">
+    <value>Off</value>
+  </data>
+  <data name="Shell.Settings.Intervals" xml:space="preserve">
+    <value>Check intervals</value>
+  </data>
+  <data name="Shell.Settings.IntervalsHelp" xml:space="preserve">
+    <value>How often to look for new receipts.</value>
+  </data>
+  <data name="Shell.Settings.Seconds" xml:space="preserve">
+    <value>s</value>
+  </data>
+  <data name="Shell.Diagnostics.Summary" xml:space="preserve">
+    <value>Last contact {0} · No errors · WebView2 {1}</value>
+  </data>
+  <data name="Shell.Diagnostics.SummaryWithError" xml:space="preserve">
+    <value>Last contact {0} · WebView2 {1} · Last error: {2}</value>
+  </data>
+  <data name="Shell.Update.CheckAgain" xml:space="preserve">
+    <value>Check again</value>
+  </data>
+  <data name="Shell.Update.Unavailable.Detail" xml:space="preserve">
+    <value>Version {0}. Updates can be checked once the Print Bridge service can be reached.</value>
+  </data>
+  <data name="Shell.Update.Unsupported.Detail" xml:space="preserve">
+    <value>Version {0}. This copy is a development build, so it cannot update itself.</value>
+  </data>
+  <data name="Shell.Update.Idle.Detail" xml:space="preserve">
+    <value>Version {0}. A new version is installed only when you start it.</value>
+  </data>
+  <data name="Shell.Update.UpToDate.Detail" xml:space="preserve">
+    <value>Version {0}. Print Bridge is up to date.</value>
+  </data>
+  <data name="Shell.Update.Checking.Title" xml:space="preserve">
+    <value>Checking for updates…</value>
+  </data>
+  <data name="Shell.Update.Checking.Detail" xml:space="preserve">
+    <value>Version {0} is installed.</value>
+  </data>
+  <data name="Shell.Update.Available.Title" xml:space="preserve">
+    <value>Version {0} is available</value>
+  </data>
+  <data name="Shell.Update.Available.Detail" xml:space="preserve">
+    <value>Installed version: {0}. The new one is installed only when you start it.</value>
+  </data>
+  <data name="Shell.Update.Downloading.Title" xml:space="preserve">
+    <value>Downloading version {0}</value>
+  </data>
+  <data name="Shell.Update.PrintingContinues" xml:space="preserve">
+    <value>Printing continues meanwhile.</value>
+  </data>
+  <data name="Shell.Update.Verifying.Title" xml:space="preserve">
+    <value>Checking the download</value>
+  </data>
+  <data name="Shell.Update.WaitingForPrinting.Title" xml:space="preserve">
+    <value>Waiting for printing to finish</value>
+  </data>
+  <data name="Shell.Update.WaitingForPrinting.Detail" xml:space="preserve">
+    <value>Then printing pauses until the setup is done.</value>
+  </data>
+  <data name="Shell.Update.Ready.Title" xml:space="preserve">
+    <value>Version {0} is ready to install</value>
+  </data>
+  <data name="Shell.Update.Ready.Detail" xml:space="preserve">
+    <value>Printing is paused until the setup runs or the update is cancelled.</value>
+  </data>
+  <data name="Shell.Update.Opening.Title" xml:space="preserve">
+    <value>Opening the setup</value>
+  </data>
+  <data name="Shell.Update.Opening.Detail" xml:space="preserve">
+    <value>Printing is paused until the setup is done.</value>
+  </data>
+  <data name="Shell.Update.SetupOpen.Title" xml:space="preserve">
+    <value>The setup window is open</value>
+  </data>
+  <data name="Shell.Update.SetupOpen.Detail" xml:space="preserve">
+    <value>Follow its steps; Windows asks for administrator permission. To cancel, close that window.</value>
+  </data>
+  <data name="Shell.Update.Installing.Title" xml:space="preserve">
+    <value>Installing version {0}</value>
+  </data>
+  <data name="Shell.Update.Installing.Detail" xml:space="preserve">
+    <value>It can no longer be cancelled. Printing resumes on its own when the setup is done.</value>
+  </data>
+  <data name="Shell.Update.Succeeded.Title" xml:space="preserve">
+    <value>Updated to version {0}</value>
+  </data>
+  <data name="Shell.Update.Succeeded.Detail" xml:space="preserve">
+    <value>Printing continues.</value>
+  </data>
+  <data name="Shell.Update.NotApplied.Title" xml:space="preserve">
+    <value>The update was not installed</value>
+  </data>
+  <data name="Shell.Update.NotApplied.Detail" xml:space="preserve">
+    <value>Version {0} keeps running and printing continues.</value>
+  </data>
+  <data name="Shell.Update.Cancelled.Title" xml:space="preserve">
+    <value>The update was cancelled</value>
+  </data>
+  <data name="Shell.Update.NothingInstalled" xml:space="preserve">
+    <value>Nothing was installed. Printing continues.</value>
+  </data>
+  <data name="Shell.Update.Failed.Download.Title" xml:space="preserve">
+    <value>The update could not be downloaded</value>
+  </data>
+  <data name="Shell.Update.Failed.Download.Detail" xml:space="preserve">
+    <value>Check the internet connection and try again.</value>
+  </data>
+  <data name="Shell.Update.Failed.Verification.Title" xml:space="preserve">
+    <value>The download could not be verified</value>
+  </data>
+  <data name="Shell.Update.Failed.Verification.Detail" xml:space="preserve">
+    <value>The file was deleted. Nothing was installed.</value>
+  </data>
+  <data name="Shell.Update.Failed.PrintingInProgress.Title" xml:space="preserve">
+    <value>The update did not start</value>
+  </data>
+  <data name="Shell.Update.Failed.PrintingInProgress.Detail" xml:space="preserve">
+    <value>A receipt was still printing. Try again shortly.</value>
+  </data>
+  <data name="Shell.Update.Failed.Interrupted.Title" xml:space="preserve">
+    <value>The update was interrupted</value>
+  </data>
+  <data name="Shell.Update.Failed.Interrupted.Detail" xml:space="preserve">
+    <value>Print Bridge restarted. Nothing was installed; try again.</value>
+  </data>
+  <data name="Shell.Update.Failed.Expired.Title" xml:space="preserve">
+    <value>The setup was not run in time</value>
+  </data>
+  <data name="Shell.Update.Failed.Expired.Detail" xml:space="preserve">
+    <value>The update was cancelled and printing continues.</value>
+  </data>
+  <data name="Shell.Update.Failed.Storage.Title" xml:space="preserve">
+    <value>The update could not be saved on this computer</value>
+  </data>
+  <data name="Shell.Update.Failed.Storage.Detail" xml:space="preserve">
+    <value>Nothing was installed. Try again.</value>
+  </data>
+  <data name="Shell.Update.Failed.UnexpectedVersion.Title" xml:space="preserve">
+    <value>An unexpected version is running</value>
+  </data>
+  <data name="Shell.Update.Failed.UnexpectedVersion.Detail" xml:space="preserve">
+    <value>Contact Wasla support.</value>
+  </data>
+  <data name="Shell.Update.Failed.Setup.Title" xml:space="preserve">
+    <value>The setup could not be opened</value>
   </data>
 </root>

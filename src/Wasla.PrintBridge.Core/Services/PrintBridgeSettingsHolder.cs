@@ -9,6 +9,13 @@ public sealed class PrintBridgeSettingsHolder : IPrintBridgeSettingsView
     private PrintBridgeOptions _bridge = new();
     private UiOptions _ui = new();
 
+    /// <summary>
+    /// Held by whoever reads the settings, changes them and saves them, from the read until the file and this holder have the
+    /// new values. The restaurant's and device's names arrive while the user changes settings; without one lock for all of
+    /// them, the later save would silently bring the other's old values back (a Stop, a printer, a new connection).
+    /// </summary>
+    internal object ChangeLock { get; } = new();
+
     public WaslaOptions Connection
     {
         get { lock (_sync) return _connection; }

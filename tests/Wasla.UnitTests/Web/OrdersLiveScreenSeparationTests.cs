@@ -451,7 +451,6 @@ public sealed class OrdersLiveScreenSeparationTests
         Assert.Contains("formatAmount(raw, culture)", storeJs, StringComparison.Ordinal);
         Assert.Contains("String(raw).trim() === \"\"", storeJs, StringComparison.Ordinal);
         Assert.Contains("overflow-wrap: anywhere", theme.Substring(theme.IndexOf(".wasla-live-detail-order-note__text", StringComparison.Ordinal), 280), StringComparison.Ordinal);
-        Assert.Contains(".wasla-live-focus .wasla-live-detail-order-note { display: none; }", theme, StringComparison.Ordinal);
     }
 
     private static int CountOccurrences(string source, string value)

@@ -527,6 +527,169 @@ public sealed class OrderSettingsBrowserTests
         Assert.Null(host.ServerErrors);
     }
 
+    /// <summary>
+    /// The preview shows the call code under the phone, the address directions under the address and the order note above
+    /// the products, as Print Bridge prints them, and the page's own switches hide them: the phone switch the call code,
+    /// the address switch the directions, the notes switch the order note with the products' notes.
+    /// </summary>
+    [Theory]
+    [InlineData("tr-TR", "tr", "Kod", "arama kodunu", "Adres tarifi", "Sipariş notu:", "Sipariş ve ürün notları")]
+    [InlineData("en-US", "en", "Code", "call code", "Address directions", "Order note:", "Order and product notes")]
+    [InlineData("ar-SA", "ar", "الرمز", "رمز الاتصال", "إرشادات العنوان", "ملاحظة الطلب:", "ملاحظات الطلب والمنتج")]
+    [InlineData("ru-RU", "ru", "Код", "код для звонка", "Указания к адресу", "Примечание к заказу:", "Примечания к заказу и продукту")]
+    public async Task TheReceiptPreview_ShowsTheCallCodeTheDirectionsAndTheOrderNote_UnderTheirSwitches(
+        string culture, string language, string codeLabel, string phoneHint, string directionsLabel, string noteLabel, string switchLabel)
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var host = await TenantVisualWebHost.StartAsync();
+        await using var browser = await OpenAsync(host, culture, 1440, 980, "light", ct, path: "/settings/receipt-printer");
+        Assert.True(await browser.WaitForAsync("!!document.querySelector('#receiptPreviewPanel .wasla-receipt-preview-paper')", Wait, ct),
+            $"The preview did not render. {host.ServerErrors}");
+        await browser.EvaluateAsync<bool>($$"""
+            (() => {
+              const select = document.getElementById('receiptLanguageSelect');
+              select.value = {{JsonSerializer.Serialize(language)}};
+              select.dispatchEvent(new Event('change', { bubbles: true }));
+              return true;
+            })()
+            """, ct);
+
+        const string Read = """
+            (() => {
+              const sample = window.waslaReceiptTemplateOptions.sample;
+              const paper = document.querySelector('#receiptPreviewPanel .wasla-receipt-preview-paper');
+              const text = paper.textContent;
+              const edge = paper.getBoundingClientRect();
+              const noteLabel = paper.querySelector('.wasla-receipt-preview-order-note > :first-child');
+              return {
+                phone: text.indexOf(sample.customerPhone),
+                code: text.indexOf(sample.customerCallCode),
+                phoneHint: document.getElementById('tplShowCustomerPhone').closest('li').querySelector('.wasla-receipt-field-row__hint').textContent,
+                address: text.indexOf(sample.address),
+                labels: [...paper.querySelectorAll('.wasla-receipt-preview-label')].map(l => l.textContent),
+                directions: text.indexOf(sample.addressDirections),
+                noteLabel: noteLabel ? noteLabel.textContent : '',
+                note: text.indexOf(sample.orderNote),
+                item: text.indexOf(sample.itemName),
+                itemNote: text.indexOf(sample.itemNote),
+                inside: [...paper.querySelectorAll('*')].every(el => { const r = el.getBoundingClientRect(); return r.left >= edge.left - 1 && r.right <= edge.right + 1; }),
+                switchLabel: document.getElementById('tplShowProductNotes').closest('li').querySelector('.wasla-receipt-field-row__label').textContent
+              };
+            })()
+            """;
+
+        var shown = await browser.EvaluateAsync<JsonElement>(Read, ct);
+        var labels = shown.GetProperty("labels").EnumerateArray().Select(l => l.GetString()).ToArray();
+        Assert.Contains(codeLabel, labels);
+        Assert.Contains(directionsLabel, labels);
+        Assert.Contains(phoneHint, shown.GetProperty("phoneHint").GetString(), StringComparison.Ordinal);
+        Assert.Equal(noteLabel, shown.GetProperty("noteLabel").GetString());
+        Assert.Equal(switchLabel, shown.GetProperty("switchLabel").GetString());
+        Assert.True(shown.GetProperty("inside").GetBoolean(), "A line leaves the paper.");
+        int[] order = [.. new[] { "phone", "code", "address", "directions", "note", "item", "itemNote" }.Select(name => shown.GetProperty(name).GetInt32())];
+        Assert.DoesNotContain(-1, order);
+        Assert.Equal(order.Order(), order);
+        await SaveScreenshotAsync(browser, $"receipt-preview-customer-texts-{culture}", ct);
+
+        await ToggleAsync("tplShowCustomerPhone");
+        var noPhone = await browser.EvaluateAsync<JsonElement>(Read, ct);
+        Assert.Equal((-1, -1), (noPhone.GetProperty("phone").GetInt32(), noPhone.GetProperty("code").GetInt32()));
+        Assert.True(noPhone.GetProperty("directions").GetInt32() >= 0);
+
+        await ToggleAsync("tplShowDeliveryAddress");
+        var noAddress = await browser.EvaluateAsync<JsonElement>(Read, ct);
+        Assert.Equal((-1, -1), (noAddress.GetProperty("address").GetInt32(), noAddress.GetProperty("directions").GetInt32()));
+        Assert.True(noAddress.GetProperty("note").GetInt32() >= 0);
+
+        await ToggleAsync("tplShowProductNotes");
+        var noNotes = await browser.EvaluateAsync<JsonElement>(Read, ct);
+        Assert.Equal((-1, -1), (noNotes.GetProperty("note").GetInt32(), noNotes.GetProperty("itemNote").GetInt32()));
+        Assert.Null(host.ServerErrors);
+
+        Task ToggleAsync(string id) =>
+            browser.EvaluateAsync<bool>($"(() => {{ document.getElementById('{id}').click(); return true; }})()", ct);
+    }
+
+    /// <summary>
+    /// The preview shows the door code under the address and the VAT row above the total, under the address and the subtotal
+    /// switch. The pre-order block has a paper of its own below, in the receipt's language, and stays with every switch off.
+    /// </summary>
+    [Theory]
+    [InlineData("tr-TR", "tr", "Kapı kodu / zil", "KDV", "ÖN SİPARİŞ", "Beklenen teslimat: 20:30", "kapı kodunu", "KDV satırını")]
+    [InlineData("en-US", "en", "Door code / bell", "VAT", "PRE-ORDER", "Expected delivery: 20:30", "door code", "VAT line")]
+    [InlineData("ar-SA", "ar", "رمز الباب / الجرس", "ضريبة القيمة المضافة", "طلب مسبق", "التسليم المتوقع: 20:30", "رمز الباب", "سطر ضريبة")]
+    [InlineData("ru-RU", "ru", "Домофон / звонок", "НДС", "ПРЕДЗАКАЗ", "Ожидаемая доставка: 20:30", "код домофона", "строку НДС")]
+    public async Task TheReceiptPreview_ShowsTheDoorCodeAndTheVatUnderTheirSwitches_AndThePreOrderBlockAlways(
+        string culture, string language, string doorCodeLabel, string vatLabel, string preOrder, string time, string addressHint, string subtotalHint)
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var host = await TenantVisualWebHost.StartAsync();
+        await using var browser = await OpenAsync(host, culture, 1440, 980, "light", ct, path: "/settings/receipt-printer");
+        Assert.True(await browser.WaitForAsync("!!document.querySelector('#receiptPreviewPanel .wasla-receipt-preview-paper')", Wait, ct),
+            $"The preview did not render. {host.ServerErrors}");
+        await browser.EvaluateAsync<bool>($$"""
+            (() => {
+              const select = document.getElementById('receiptLanguageSelect');
+              select.value = {{JsonSerializer.Serialize(language)}};
+              select.dispatchEvent(new Event('change', { bubbles: true }));
+              return true;
+            })()
+            """, ct);
+
+        const string Read = """
+            (() => {
+              const sample = window.waslaReceiptTemplateOptions.sample;
+              const paper = document.querySelector('#receiptPreviewPanel .wasla-receipt-preview-paper');
+              const text = paper.textContent;
+              const block = document.getElementById('receiptPreOrderPreview');
+              const box = block.getBoundingClientRect();
+              const hint = id => document.getElementById(id).closest('li').querySelector('.wasla-receipt-field-row__hint').textContent;
+              return {
+                labels: [...paper.querySelectorAll('.wasla-receipt-preview-label')].map(l => l.textContent),
+                address: text.indexOf(sample.address),
+                doorCode: text.indexOf(sample.customerDoorCode),
+                directions: text.indexOf(sample.addressDirections),
+                vat: text.indexOf(sample.vat),
+                total: text.indexOf(sample.total),
+                addressHint: hint('tplShowDeliveryAddress'),
+                subtotalHint: hint('tplShowSubtotal'),
+                block: block.textContent,
+                blockHint: document.getElementById(block.getAttribute('aria-labelledby')).textContent.trim(),
+                blockFits: box.height > 0 && block.scrollWidth <= block.clientWidth && block.scrollHeight <= block.clientHeight
+              };
+            })()
+            """;
+
+        var shown = await browser.EvaluateAsync<JsonElement>(Read, ct);
+        var labels = shown.GetProperty("labels").EnumerateArray().Select(l => l.GetString()).ToArray();
+        Assert.Contains(doorCodeLabel, labels);
+        Assert.Contains(vatLabel, labels);
+        int[] order = [.. new[] { "address", "doorCode", "directions", "vat", "total" }.Select(name => shown.GetProperty(name).GetInt32())];
+        Assert.DoesNotContain(-1, order);
+        Assert.Equal(order.Order(), order);
+        Assert.Contains(addressHint, shown.GetProperty("addressHint").GetString(), StringComparison.Ordinal);
+        Assert.Contains(subtotalHint, shown.GetProperty("subtotalHint").GetString(), StringComparison.Ordinal);
+        var block = shown.GetProperty("block").GetString()!;
+        Assert.Contains($"  {preOrder}  ", block, StringComparison.Ordinal);
+        Assert.Contains(time, block, StringComparison.Ordinal);
+        Assert.NotEmpty(shown.GetProperty("blockHint").GetString()!);
+        Assert.True(shown.GetProperty("blockFits").GetBoolean(), "The pre-order block is cut or scrolls.");
+        await browser.EvaluateAsync<bool>("(() => { document.getElementById('receiptPreOrderPreview').scrollIntoView({ block: 'end', behavior: 'instant' }); return true; })()", ct);
+        await SaveScreenshotAsync(browser, $"receipt-preview-pre-order-{culture}", ct);
+
+        await browser.EvaluateAsync<bool>("""
+            (() => {
+              document.querySelectorAll('.wasla-receipt-template-toggle').forEach(toggle => { if (toggle.checked) toggle.click(); });
+              return true;
+            })()
+            """, ct);
+        var off = await browser.EvaluateAsync<JsonElement>(Read, ct);
+        Assert.Equal((-1, -1), (off.GetProperty("doorCode").GetInt32(), off.GetProperty("vat").GetInt32()));
+        Assert.True(off.GetProperty("total").GetInt32() >= 0);
+        Assert.Equal(block, off.GetProperty("block").GetString());
+        Assert.Null(host.ServerErrors);
+    }
+
     private static async Task<HeadlessChromium> OpenAsync(
         TenantVisualWebHost host, string culture, int width, int height, string theme, CancellationToken ct, string? signInAs = null,
         bool holdFirstRead = false, string path = "/settings/orders")

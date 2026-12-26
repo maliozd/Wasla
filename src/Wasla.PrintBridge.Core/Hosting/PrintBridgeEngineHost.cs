@@ -34,7 +34,6 @@ public sealed class PrintBridgeEngineHost : IPrintBridgeEngine, IAsyncDisposable
     private readonly ILogger<PrintBridgeEngineHost> _logger;
     private readonly Func<IReadOnlyList<string>> _listPrinters;
     private readonly ConcurrentDictionary<string, PendingVerification> _verifications = new(StringComparer.Ordinal);
-    private readonly object _settingsWrite = new();
     private readonly SemaphoreSlim _setupGate = new(1, 1);
     private readonly CancellationTokenSource _lifetime = new();
     private int _pendingChangeLoopRunning;
@@ -137,6 +136,7 @@ public sealed class PrintBridgeEngineHost : IPrintBridgeEngine, IAsyncDisposable
             LocalDeviceName = status.LocalDeviceName,
             DisplayName = status.DisplayName,
             ServerDeviceNameResolved = status.ServerDeviceNameResolved,
+            TenantName = status.TenantName,
             MachineName = status.MachineName,
             AppVersion = status.AppVersion,
             DryRun = status.DryRun,
@@ -288,7 +288,7 @@ public sealed class PrintBridgeEngineHost : IPrintBridgeEngine, IAsyncDisposable
         if (culture is not ("tr-TR" or "en-US" or "ar-SA" or "ru-RU"))
             throw new LocalizedApplicationException("Shell.Op.Failed");
 
-        lock (_settingsWrite)
+        lock (_holder.ChangeLock)
         {
             _store.SaveLanguage(culture);
             var ui = _holder.Ui.Clone();
@@ -504,7 +504,7 @@ public sealed class PrintBridgeEngineHost : IPrintBridgeEngine, IAsyncDisposable
     /// <summary>Changes a copy of the printing options and saves it, file first; returns false when the copy is refused.</summary>
     private bool UpdateBridge(Func<PrintBridgeOptions, bool> change)
     {
-        lock (_settingsWrite)
+        lock (_holder.ChangeLock)
         {
             var (connection, bridge, ui) = _holder.Snapshot();
             var updated = bridge.Clone();

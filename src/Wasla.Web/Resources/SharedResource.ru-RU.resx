@@ -1654,7 +1654,7 @@
     <value>Подробности о продукте</value>
   </data>
   <data name="Settings.ReceiptContent.ProductDetailsDescription" xml:space="preserve">
-    <value>Управляйте примечаниями и опциями продукта.</value>
+    <value>Управляйте примечанием к заказу, примечаниями и опциями продукта.</value>
   </data>
   <data name="Settings.ReceiptContent.AmountDetails" xml:space="preserve">
     <value>Детали суммы</value>
@@ -1687,19 +1687,19 @@
     <value>Показывает имя клиента в чеке.</value>
   </data>
   <data name="Settings.ReceiptContent.ShowCustomerPhoneHint" xml:space="preserve">
-    <value>Показывает телефон клиента на чеке.</value>
+    <value>Показывает на чеке телефон клиента и код для звонка, если он есть.</value>
   </data>
   <data name="Settings.ReceiptContent.ShowDeliveryAddressHint" xml:space="preserve">
-    <value>На квитанции указан адрес доставки.</value>
+    <value>Показывает на чеке адрес доставки, а также код домофона и указания к адресу, если они есть.</value>
   </data>
   <data name="Settings.ReceiptContent.ShowProductNotesHint" xml:space="preserve">
-    <value>Показывает заметки клиентов о продуктах.</value>
+    <value>Показывает примечание клиента к заказу и примечания к продуктам.</value>
   </data>
   <data name="Settings.ReceiptContent.ShowProductOptionsHint" xml:space="preserve">
     <value>Показывает соусы, добавки и модификаторы.</value>
   </data>
   <data name="Settings.ReceiptContent.ShowSubtotalHint" xml:space="preserve">
-    <value>Показывает строку промежуточного итога в чеке.</value>
+    <value>Показывает в чеке строку промежуточного итога и строку НДС, если она есть.</value>
   </data>
   <data name="Settings.ReceiptContent.ShowDeliveryFeeHint" xml:space="preserve">
     <value>Показывает строку платы за доставку в квитанции.</value>
@@ -1747,7 +1747,7 @@
     <value>Адрес доставки</value>
   </data>
   <data name="Settings.ReceiptContent.ShowProductNotes" xml:space="preserve">
-    <value>Примечания к продукту</value>
+    <value>Примечания к заказу и продукту</value>
   </data>
   <data name="Settings.ReceiptContent.ShowProductOptions" xml:space="preserve">
     <value>Опции продукта/дополнения</value>
@@ -1823,6 +1823,15 @@
   </data>
   <data name="Settings.ReceiptPreview.SampleAddress" xml:space="preserve">
     <value>Мэйн-стрит, 12</value>
+  </data>
+  <data name="Settings.ReceiptPreview.SampleAddressDirections" xml:space="preserve">
+    <value>Звонок не работает, позвоните</value>
+  </data>
+  <data name="Settings.ReceiptPreview.SampleOrderNote" xml:space="preserve">
+    <value>Без приборов, пожалуйста</value>
+  </data>
+  <data name="Settings.ReceiptPreview.PreOrderHint" xml:space="preserve">
+    <value>У предзаказа этот блок всегда печатается вверху чека, и настройками его не скрыть. Если заказ на другой день, печатается и дата.</value>
   </data>
   <data name="Settings.ReceiptPreview.SampleItem" xml:space="preserve">
     <value>Курица с рисом</value>
@@ -3457,7 +3466,7 @@
   <data name="PrintBridge.FirstInstall.Connect.Manual.Body" xml:space="preserve"><value>Вы сами вводите Wasla Веб-панель URL и токен устройства в «Настройках» Print Bridge. Используйте этот способ, если приложение не открывается автоматически.</value></data>
   <data name="PrintBridge.FirstInstall.Connect.Title" xml:space="preserve"><value>Выберите способ подключения</value></data>
   <data name="PrintBridge.FirstInstall.Printer.Title" xml:space="preserve"><value>Выберите и проверьте принтер</value></data>
-  <data name="PrintBridge.FirstInstall.Printer.Body" xml:space="preserve"><value>В Print Bridge откройте вкладку «Принтер», выберите принтер чеков, нажмите «Сохранить принтер», а затем «Распечатать тестовую квитанцию».</value></data>
+  <data name="PrintBridge.FirstInstall.Printer.Body" xml:space="preserve"><value>В Print Bridge откройте «Настройки» и выберите свой принтер в списке «Принтер чеков»: он сохраняется сразу после выбора. Затем нажмите «Распечатать тестовую квитанцию».</value></data>
   <data name="PrintBridge.FirstInstall.Continue.Body" xml:space="preserve"><value>Когда Wasla подтвердит подключение, панель пошаговой настройки вверху страницы покажет «{0}». Дальше — знакомство с устройством, затем обучение работе с заказами.</value></data>
   <data name="PrintBridge.Manual.Title" xml:space="preserve"><value>Wasla Веб-панель URL и токен устройства</value></data>
   <data name="PrintBridge.Manual.Intro" xml:space="preserve"><value>Используйте этот способ, если Print Bridge не открывается с этой страницы. На экране «Настройки» Print Bridge нужны именно эти два значения.</value></data>
@@ -3935,7 +3944,7 @@
   <data name="Help.PrintBridge.Step2" xml:space="preserve"><value>Запустите файл установки. Windows запросит права администратора; программа установки установит Print Bridge и его службу печати, а также Microsoft Edge WebView2 Runtime, если его нет.</value></data>
   <data name="Help.PrintBridge.Step3" xml:space="preserve"><value>Когда установка завершится, откройте Wasla Print Bridge (кнопка «Launch» на последнем экране установки или меню «Пуск»). Он запускается сам при каждом входе в Windows.</value></data>
   <data name="Help.PrintBridge.Step4" xml:space="preserve"><value>На странице настройки выберите способ подключения: «{0}» откроет приложение и подключит его автоматически (рекомендуется), или подключите вручную, вставив токен устройства и Wasla Веб-панель URL в «Настройки» Print Bridge. Никому не сообщайте токен устройства.</value></data>
-  <data name="Help.PrintBridge.Step5" xml:space="preserve"><value>В Print Bridge откройте вкладку «Принтер», выберите принтер чеков, нажмите «Сохранить принтер», а затем «Распечатать тестовую квитанцию».</value></data>
+  <data name="Help.PrintBridge.Step5" xml:space="preserve"><value>В Print Bridge откройте «Настройки» и выберите свой принтер в списке «Принтер чеков»: он сохраняется сразу после выбора. Затем нажмите «Распечатать тестовую квитанцию».</value></data>
   <data name="Help.PrintBridge.Step6" xml:space="preserve"><value>Когда Wasla подтвердит подключение, познакомьтесь с устройством: на его странице видно подключение, там же можно восстановить токен или удалить устройство. Подробнее — в разделе «{0}» ниже.</value></data>
   <data name="Help.PrintBridgeDevices.Title" xml:space="preserve"><value>Управление устройствами Print Bridge</value></data>
   <data name="Help.PrintBridgeDevices.Intro" xml:space="preserve"><value>Каждая установка Print Bridge отображается как устройство в списке устройств Print Bridge. Откройте сведения об устройстве, чтобы переименовать его, проверить подключение, восстановить токен или удалить устройство.</value></data>
@@ -3949,7 +3958,7 @@
   <data name="Help.PrintBridgeDevices.Regenerate.Title" xml:space="preserve"><value>Восстановить токен</value></data>
   <data name="Help.PrintBridgeDevices.Regenerate.New" xml:space="preserve"><value>Создаёт новый токен для этого устройства.</value></data>
   <data name="Help.PrintBridgeDevices.Regenerate.OldStops" xml:space="preserve"><value>Старый токен сразу перестаёт работать, и эта установка не сможет печатать, пока не получит новый.</value></data>
-  <data name="Help.PrintBridgeDevices.Regenerate.EnterAgain" xml:space="preserve"><value>В приложении Print Bridge откройте «Настройки», введите новый токен в разделе «Подключение к Wasla» и нажмите «Подключить и сохранить».</value></data>
+  <data name="Help.PrintBridgeDevices.Regenerate.EnterAgain" xml:space="preserve"><value>В приложении Print Bridge откройте «Настройки», введите новый токен в разделе «Подключение» и нажмите «Подключить и сохранить».</value></data>
   <data name="Help.PrintBridgeDevices.Regenerate.ShownOnce" xml:space="preserve"><value>Новый токен показывается только один раз.</value></data>
   <data name="Help.PrintBridgeDevices.Remove.Title" xml:space="preserve"><value>Удалить устройство</value></data>
   <data name="Help.PrintBridgeDevices.Remove.Access" xml:space="preserve"><value>Прекращает доступ этого устройства к Wasla; его токен перестаёт работать.</value></data>
@@ -6784,4 +6793,6 @@
   <data name="Settings.OrderNumbering.RestartDailyDescription" xml:space="preserve"><value>Номера остаются короткими, но на следующий день тот же номер используется снова.</value></data>
   <data name="Settings.OrderNumbering.ChangeNote" xml:space="preserve"><value>День начинается в 05:00 по турецкому времени. Если вы измените выбор, он начнёт действовать со следующих 05:00; уже присвоенные номера не меняются.</value></data>
   <data name="Settings.OrderNumbering.Pending" xml:space="preserve"><value>Новый выбор начнёт действовать {0}. До этого номера продолжаются как раньше.</value></data>
+  <data name="Orders.LiveScreen.Step.Placed" xml:space="preserve"><value>Заказ поступил</value></data>
+  <data name="Orders.LiveScreen.NextStep" xml:space="preserve"><value>Далее: {0}</value></data>
 </root>

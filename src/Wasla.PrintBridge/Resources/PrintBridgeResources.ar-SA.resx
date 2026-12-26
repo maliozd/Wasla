@@ -22,9 +22,8 @@
     <value>تحديث</value>
   </data>
   <data name="Button.SaveSettings" xml:space="preserve">
-    <value>حفظ الإعدادات</value>
+    <value>حفظ</value>
   </data>
-  <data name="Button.SavePrinter" xml:space="preserve"><value>حفظ الطابعة</value></data>
   <data name="Button.SaveDeviceName" xml:space="preserve"><value>حفظ اسم الجهاز</value></data>
   <data name="Button.ShowToken" xml:space="preserve">
     <value>إظهار</value>
@@ -235,9 +234,6 @@
   <data name="Settings.Language" xml:space="preserve">
     <value>اللغة</value>
   </data>
-  <data name="Settings.PrinterName" xml:space="preserve">
-    <value>اسم الطابعة</value>
-  </data>
   <data name="Settings.ServerUrl" xml:space="preserve">
     <value>رابط لوحة Wasla Web</value>
   </data>
@@ -317,9 +313,6 @@
   </data>
   <data name="Dashboard.LastSuccessfulPoll" xml:space="preserve">
     <value>آخر استطلاع ناجح</value>
-  </data>
-  <data name="Dashboard.PrinterStatus" xml:space="preserve">
-    <value>حالة الطابعة</value>
   </data>
   <data name="Dashboard.ServerStatus" xml:space="preserve">
     <value>اتصال الخادم</value>
@@ -463,7 +456,7 @@
   <data name="Button.ResetConnectionCancel" xml:space="preserve"><value>إلغاء</value></data>
   <data name="Message.ResetConnectionConfirmTitle" xml:space="preserve"><value>إعادة تعيين الاتصال؟</value></data>
   <data name="Message.ResetConnectionConfirm" xml:space="preserve"><value>يمسح هذا رمز الاتصال على هذا الجهاز. يتم الاحتفاظ بعنوان الخادم وهوية الجهاز واللغة وسجل الطباعة المحلي. ستحتاج إلى إعادة توصيل Print Bridge للمتابعة.</value></data>
-  <data name="Settings.ResetConnectionHelp" xml:space="preserve"><value>استخدم هذا عندما لم يعد الاتصال أو الرمز صالحًا.</value></data>
+  <data name="Settings.ResetConnectionHelp" xml:space="preserve"><value>استخدمه فقط عند الاتصال الخاطئ أو إذا كان الرمز غير صالح. ستحتاج بعدها إلى الاتصال مرة أخرى.</value></data>
   <data name="Message.ReconnectFromWebToContinue" xml:space="preserve"><value>أعد توصيل Print Bridge من لوحة الويب للمتابعة.</value></data>
   <data name="RuntimeIssue.ManualReset.Detail" xml:space="preserve"><value>تمت إعادة تعيين الاتصال. أعد توصيل هذا الجهاز من صفحة إعداد Print Bridge في لوحة Wasla Web.</value></data>
   <data name="Settings.SetupCode" xml:space="preserve"><value>رمز الإعداد</value></data>
@@ -525,7 +518,7 @@
     <value>هذا الجهاز غير متصل بـ Wasla بعد. اختر «الاتصال بـ Wasla» لإعداده.</value>
   </data>
   <data name="Shell.Detail.UnexpectedError" xml:space="preserve">
-    <value>حدث خطأ غير متوقع. التفاصيل في ملف السجل: الإعدادات ← التشخيص ← فتح مجلد السجلات.</value>
+    <value>حدث خطأ غير متوقع. التفاصيل في ملف السجل: الإعدادات ← إعدادات متقدمة ← فتح مجلد السجلات.</value>
   </data>
   <data name="Shell.LastJob.Title" xml:space="preserve">
     <value>آخر مهمة طباعة</value>
@@ -538,9 +531,6 @@
   </data>
   <data name="Shell.Tab.Overview" xml:space="preserve">
     <value>نظرة عامة</value>
-  </data>
-  <data name="Shell.Tab.Printer" xml:space="preserve">
-    <value>الطابعة</value>
   </data>
   <data name="Shell.Tile.Printer" xml:space="preserve">
     <value>الطابعة</value>
@@ -572,9 +562,6 @@
   <data name="Shell.Printer.Title" xml:space="preserve">
     <value>طابعة الإيصالات</value>
   </data>
-  <data name="Shell.Printer.Help" xml:space="preserve">
-    <value>اختر طابعة Windows التي تستقبل الإيصالات واحفظها. لا تتم مقاطعة المهمة الجاري طباعتها عند الحفظ.</value>
-  </data>
   <data name="Shell.Printer.Placeholder" xml:space="preserve">
     <value>اختر طابعة</value>
   </data>
@@ -584,14 +571,11 @@
   <data name="Shell.Printer.SavedNotInstalled" xml:space="preserve">
     <value>الطابعة المحفوظة غير مثبتة على هذا الكمبيوتر. اختر طابعة أخرى أو أضفها إلى Windows مرة أخرى.</value>
   </data>
-  <data name="Shell.Printer.TestHelp" xml:space="preserve">
-    <value>يُرسل إيصال الاختبار إلى الطابعة المحفوظة. قبول Windows للمهمة لا يضمن طباعة الورق.</value>
-  </data>
   <data name="Shell.Printer.AutoCut" xml:space="preserve">
     <value>قص تلقائي</value>
   </data>
   <data name="Shell.Printer.AutoCutHelp" xml:space="preserve">
-    <value>يقص الورق في نهاية كل إيصال، ويستخدم إيصال الاختبار هذا الإعداد أيضًا. يتطلب طابعة متوافقة مع ESC/POS ومزودة بقاطع تلقائي. ينطبق الإعداد على الطابعة المحددة فقط، وتبدأ أي طابعة أخرى والإعداد متوقف.</value>
+    <value>يقص الورق في نهاية كل إيصال. يتطلب طابعة مزودة بقاطع تلقائي.</value>
   </data>
   <data name="Shell.Printer.NotInstalled" xml:space="preserve">
     <value>الطابعة المحددة غير مثبتة على هذا الكمبيوتر.</value>
@@ -629,41 +613,11 @@
   <data name="Shell.Settings.Connection" xml:space="preserve">
     <value>اتصال Wasla</value>
   </data>
-  <data name="Shell.Settings.ConnectionHelp" xml:space="preserve">
-    <value>يُدخل عنوان اللوحة ورمز الجهاز في نافذة محلية آمنة ويُفحصان قبل الحفظ. لا تطّلع هذه الشاشة عليهما، ولا يُعرض الرمز المحفوظ مرة أخرى.</value>
-  </data>
-  <data name="Shell.Settings.Appearance" xml:space="preserve">
-    <value>اللغة والمظهر</value>
-  </data>
-  <data name="Shell.Settings.ThemeFollowsWindows" xml:space="preserve">
-    <value>يتبع المظهر الفاتح أو الداكن سمة تطبيقات Windows.</value>
-  </data>
   <data name="Shell.Settings.TestMode" xml:space="preserve">
     <value>وضع الاختبار</value>
   </data>
-  <data name="Shell.Settings.TestModeOn" xml:space="preserve">
-    <value>مفعّل — لا تُطبع الإيصالات</value>
-  </data>
-  <data name="Shell.Settings.TestModeOff" xml:space="preserve">
-    <value>متوقف</value>
-  </data>
   <data name="Shell.Diagnostics.Title" xml:space="preserve">
     <value>التشخيص</value>
-  </data>
-  <data name="Shell.Diagnostics.AppVersion" xml:space="preserve">
-    <value>إصدار التطبيق</value>
-  </data>
-  <data name="Shell.Diagnostics.WebView2" xml:space="preserve">
-    <value>بيئة تشغيل WebView2</value>
-  </data>
-  <data name="Shell.Diagnostics.Engine" xml:space="preserve">
-    <value>حالة الاستماع</value>
-  </data>
-  <data name="Shell.Diagnostics.LastError" xml:space="preserve">
-    <value>آخر خطأ</value>
-  </data>
-  <data name="Shell.Diagnostics.None" xml:space="preserve">
-    <value>لا يوجد</value>
   </data>
   <data name="Shell.Diagnostics.Unavailable" xml:space="preserve">
     <value>غير معروف</value>
@@ -710,32 +664,23 @@
   <data name="Shell.Action.ChangeConnection" xml:space="preserve">
     <value>تغيير الاتصال</value>
   </data>
-  <data name="Shell.Settings.Printing" xml:space="preserve">
-    <value>سلوك الطباعة</value>
-  </data>
-  <data name="Shell.Settings.PrintingHelp" xml:space="preserve">
-    <value>تُستخدم القيم المحفوظة بدءًا من الفحص التالي للخادم، ولا حاجة إلى إعادة التشغيل. يكتمل أي انتظار جارٍ أولًا.</value>
-  </data>
   <data name="Shell.Settings.TestModeHelp" xml:space="preserve">
-    <value>عند تفعيله لا تُطبع مهام الإيصالات الجديدة على الورق، لكن يُبلَّغ Wasla بأنها طُبعت. استخدمه للتجربة فقط؛ يُطلب تأكيد قبل تفعيله.</value>
+    <value>عند تفعيله لا تُطبع الإيصالات على الورق، لكن يُبلَّغ Wasla بأنها طُبعت. للتجربة فقط.</value>
   </data>
   <data name="Shell.Settings.IdlePoll" xml:space="preserve">
-    <value>فترة الفحص في وضع الخمول</value>
+    <value>في وضع الخمول</value>
   </data>
   <data name="Shell.Settings.BusyPoll" xml:space="preserve">
-    <value>فترة الفحص بعد وصول المهام</value>
+    <value>بعد وصول مهمة</value>
   </data>
   <data name="Shell.Settings.ErrorPoll" xml:space="preserve">
-    <value>الانتظار بعد خطأ في الاتصال</value>
+    <value>بعد خطأ</value>
   </data>
   <data name="Shell.Settings.Unsaved" xml:space="preserve">
     <value>لديك تغييرات غير محفوظة.</value>
   </data>
   <data name="Shell.Settings.Invalid" xml:space="preserve">
     <value>أدخل كل فترة كعدد صحيح ضمن النطاق المسموح به.</value>
-  </data>
-  <data name="Shell.Settings.Discard" xml:space="preserve">
-    <value>تجاهل التغييرات</value>
   </data>
   <data name="Shell.Settings.Range" xml:space="preserve">
     <value>{0}–{1} ث</value>
@@ -900,10 +845,7 @@
     <value>هذه الطابعة مثبتة لحساب Windows الخاص بك فقط، لذلك لا تستطيع خدمة Print Bridge استخدامها. يجب أن يثبّتها المسؤول لجميع المستخدمين.</value>
   </data>
   <data name="Shell.Update.Title" xml:space="preserve">
-    <value>التحديثات</value>
-  </data>
-  <data name="Shell.Update.Help" xml:space="preserve">
-    <value>لا يُثبَّت الإصدار الجديد إلا عندما تبدأه أنت. تتوقف الطباعة مؤقتًا أثناء التثبيت، ويطلب Windows إذن المسؤول.</value>
+    <value>التحديث</value>
   </data>
   <data name="Shell.Update.Installed" xml:space="preserve">
     <value>الإصدار المثبّت</value>
@@ -921,76 +863,7 @@
     <value>حاول مرة أخرى</value>
   </data>
   <data name="Shell.Update.Cancel" xml:space="preserve">
-    <value>إلغاء التحديث</value>
-  </data>
-  <data name="Shell.Update.Status.Unavailable" xml:space="preserve">
-    <value>يمكن التحقق من التحديثات عند الوصول إلى خدمة Print Bridge.</value>
-  </data>
-  <data name="Shell.Update.Status.Unsupported" xml:space="preserve">
-    <value>تأتي التحديثات مع إصدارات Print Bridge الموقّعة. هذه النسخة إصدار تطوير، لذلك لا يمكنها تحديث نفسها.</value>
-  </data>
-  <data name="Shell.Update.Status.Checking" xml:space="preserve">
-    <value>جارٍ التحقق من التحديثات…</value>
-  </data>
-  <data name="Shell.Update.Status.UpToDate" xml:space="preserve">
-    <value>Print Bridge محدّث.</value>
-  </data>
-  <data name="Shell.Update.Status.Available" xml:space="preserve">
-    <value>الإصدار {0} متاح.</value>
-  </data>
-  <data name="Shell.Update.Status.Downloading" xml:space="preserve">
-    <value>جارٍ تنزيل الإصدار {0}. تستمر الطباعة في أثناء ذلك.</value>
-  </data>
-  <data name="Shell.Update.Status.Verifying" xml:space="preserve">
-    <value>جارٍ فحص الملف الذي تم تنزيله. تستمر الطباعة في أثناء ذلك.</value>
-  </data>
-  <data name="Shell.Update.Status.WaitingForPrinting" xml:space="preserve">
-    <value>بانتظار انتهاء الطباعة الجارية. بعدها تتوقف الطباعة مؤقتًا حتى ينتهي الإعداد.</value>
-  </data>
-  <data name="Shell.Update.Status.Ready" xml:space="preserve">
-    <value>الإصدار {0} جاهز للتثبيت. الطباعة متوقفة مؤقتًا حتى يعمل الإعداد أو يُلغى التحديث.</value>
-  </data>
-  <data name="Shell.Update.Status.Opening" xml:space="preserve">
-    <value>جارٍ فتح الإعداد. الطباعة متوقفة مؤقتًا حتى ينتهي الإعداد.</value>
-  </data>
-  <data name="Shell.Update.Status.SetupOpen" xml:space="preserve">
-    <value>الإعداد مفتوح: اتبع خطواته، وسيطلب Windows إذن المسؤول. للإلغاء أغلق نافذة الإعداد.</value>
-  </data>
-  <data name="Shell.Update.Status.Installing" xml:space="preserve">
-    <value>جارٍ تثبيت الإصدار {0}؛ لم يعد بالإمكان إلغاؤه. تُستأنف الطباعة تلقائيًا عند انتهاء الإعداد.</value>
-  </data>
-  <data name="Shell.Update.Status.Succeeded" xml:space="preserve">
-    <value>تم التحديث إلى الإصدار {0}.</value>
-  </data>
-  <data name="Shell.Update.Status.NotApplied" xml:space="preserve">
-    <value>لم يُثبَّت التحديث. لا يزال الإصدار {0} مثبّتًا والطباعة مستمرة.</value>
-  </data>
-  <data name="Shell.Update.Status.Cancelled" xml:space="preserve">
-    <value>أُلغي التحديث. لم يُثبَّت أي شيء والطباعة مستمرة.</value>
-  </data>
-  <data name="Shell.Update.Failure.Download" xml:space="preserve">
-    <value>تعذر تنزيل التحديث. تحقق من الاتصال بالإنترنت وحاول مرة أخرى.</value>
-  </data>
-  <data name="Shell.Update.Failure.Verification" xml:space="preserve">
-    <value>تعذر التحقق من الملف الذي تم تنزيله فحُذف. لم يُثبَّت أي شيء.</value>
-  </data>
-  <data name="Shell.Update.Failure.PrintingInProgress" xml:space="preserve">
-    <value>كان إيصال لا يزال قيد الطباعة، لذلك لم يبدأ التحديث. حاول مرة أخرى بعد قليل.</value>
-  </data>
-  <data name="Shell.Update.Failure.Interrupted" xml:space="preserve">
-    <value>توقف التحديث لأن Print Bridge أُعيد تشغيله. لم يُثبَّت أي شيء؛ حاول مرة أخرى.</value>
-  </data>
-  <data name="Shell.Update.Failure.Expired" xml:space="preserve">
-    <value>لم يُشغَّل الإعداد في الوقت المحدد. أُلغي التحديث والطباعة مستمرة.</value>
-  </data>
-  <data name="Shell.Update.Failure.Storage" xml:space="preserve">
-    <value>تعذر حفظ التحديث على هذا الكمبيوتر. لم يُثبَّت أي شيء؛ حاول مرة أخرى.</value>
-  </data>
-  <data name="Shell.Update.Failure.UnexpectedVersion" xml:space="preserve">
-    <value>يعمل إصدار غير متوقع بعد التحديث. تواصل مع دعم Wasla.</value>
-  </data>
-  <data name="Shell.Update.Failure.Setup" xml:space="preserve">
-    <value>تعذر فتح الإعداد. لم يُثبَّت أي شيء والطباعة مستمرة.</value>
+    <value>إلغاء</value>
   </data>
   <data name="Shell.Update.Started" xml:space="preserve">
     <value>بدأ التحديث إلى الإصدار {0}.</value>
@@ -1048,5 +921,179 @@
   </data>
   <data name="Shell.History.InWindowsQueue" xml:space="preserve">
     <value>ينتظر في قائمة انتظار الطباعة في Windows؛ قد تتم طباعته عندما تصبح الطابعة جاهزة.</value>
+  </data>
+  <data name="Shell.Printer.SavedOnChoice" xml:space="preserve">
+    <value>يُحفظ فور الاختيار.</value>
+  </data>
+  <data name="Shell.Printer.Saved" xml:space="preserve">
+    <value>تم الحفظ.</value>
+  </data>
+  <data name="Shell.Settings.ConnectionSection" xml:space="preserve">
+    <value>الاتصال</value>
+  </data>
+  <data name="Shell.Settings.Connected" xml:space="preserve">
+    <value>متصل بـ Wasla.</value>
+  </data>
+  <data name="Shell.Settings.ConnectedAs" xml:space="preserve">
+    <value>متصل بـ Wasla. يظهر هذا الكمبيوتر في اللوحة باسم «{0}».</value>
+  </data>
+  <data name="Shell.Settings.Application" xml:space="preserve">
+    <value>التطبيق</value>
+  </data>
+  <data name="Shell.Settings.Advanced" xml:space="preserve">
+    <value>إعدادات متقدمة</value>
+  </data>
+  <data name="Shell.Settings.AdvancedHelp" xml:space="preserve">
+    <value>وضع الاختبار وفترات الفحص والتشخيص وإعادة ضبط الاتصال.</value>
+  </data>
+  <data name="Shell.Settings.On" xml:space="preserve">
+    <value>مفعّل</value>
+  </data>
+  <data name="Shell.Settings.Off" xml:space="preserve">
+    <value>متوقف</value>
+  </data>
+  <data name="Shell.Settings.Intervals" xml:space="preserve">
+    <value>فترات الفحص</value>
+  </data>
+  <data name="Shell.Settings.IntervalsHelp" xml:space="preserve">
+    <value>كم مرة يُبحث عن إيصالات جديدة.</value>
+  </data>
+  <data name="Shell.Settings.Seconds" xml:space="preserve">
+    <value>ث</value>
+  </data>
+  <data name="Shell.Diagnostics.Summary" xml:space="preserve">
+    <value>آخر اتصال {0} · لا توجد أخطاء · WebView2 {1}</value>
+  </data>
+  <data name="Shell.Diagnostics.SummaryWithError" xml:space="preserve">
+    <value>آخر اتصال {0} · WebView2 {1} · آخر خطأ: {2}</value>
+  </data>
+  <data name="Shell.Update.CheckAgain" xml:space="preserve">
+    <value>التحقق مجددًا</value>
+  </data>
+  <data name="Shell.Update.Unavailable.Detail" xml:space="preserve">
+    <value>الإصدار {0}. يمكن التحقق من التحديثات عند الوصول إلى خدمة Print Bridge.</value>
+  </data>
+  <data name="Shell.Update.Unsupported.Detail" xml:space="preserve">
+    <value>الإصدار {0}. هذه النسخة إصدار تطوير، لذلك لا يمكنها تحديث نفسها.</value>
+  </data>
+  <data name="Shell.Update.Idle.Detail" xml:space="preserve">
+    <value>الإصدار {0}. لا يُثبَّت الإصدار الجديد إلا عندما تبدأه أنت.</value>
+  </data>
+  <data name="Shell.Update.UpToDate.Detail" xml:space="preserve">
+    <value>الإصدار {0}. Print Bridge محدّث.</value>
+  </data>
+  <data name="Shell.Update.Checking.Title" xml:space="preserve">
+    <value>جارٍ التحقق من التحديثات…</value>
+  </data>
+  <data name="Shell.Update.Checking.Detail" xml:space="preserve">
+    <value>الإصدار {0} مثبّت.</value>
+  </data>
+  <data name="Shell.Update.Available.Title" xml:space="preserve">
+    <value>الإصدار {0} متاح</value>
+  </data>
+  <data name="Shell.Update.Available.Detail" xml:space="preserve">
+    <value>الإصدار المثبّت {0}. لا يُثبَّت الجديد إلا عندما تبدأه أنت.</value>
+  </data>
+  <data name="Shell.Update.Downloading.Title" xml:space="preserve">
+    <value>جارٍ تنزيل الإصدار {0}</value>
+  </data>
+  <data name="Shell.Update.PrintingContinues" xml:space="preserve">
+    <value>تستمر الطباعة في أثناء ذلك.</value>
+  </data>
+  <data name="Shell.Update.Verifying.Title" xml:space="preserve">
+    <value>جارٍ فحص الملف الذي تم تنزيله</value>
+  </data>
+  <data name="Shell.Update.WaitingForPrinting.Title" xml:space="preserve">
+    <value>بانتظار انتهاء الطباعة الجارية</value>
+  </data>
+  <data name="Shell.Update.WaitingForPrinting.Detail" xml:space="preserve">
+    <value>بعدها تتوقف الطباعة مؤقتًا حتى ينتهي الإعداد.</value>
+  </data>
+  <data name="Shell.Update.Ready.Title" xml:space="preserve">
+    <value>الإصدار {0} جاهز للتثبيت</value>
+  </data>
+  <data name="Shell.Update.Ready.Detail" xml:space="preserve">
+    <value>الطباعة متوقفة مؤقتًا حتى يعمل الإعداد أو يُلغى التحديث.</value>
+  </data>
+  <data name="Shell.Update.Opening.Title" xml:space="preserve">
+    <value>جارٍ فتح الإعداد</value>
+  </data>
+  <data name="Shell.Update.Opening.Detail" xml:space="preserve">
+    <value>الطباعة متوقفة مؤقتًا حتى ينتهي الإعداد.</value>
+  </data>
+  <data name="Shell.Update.SetupOpen.Title" xml:space="preserve">
+    <value>نافذة الإعداد مفتوحة</value>
+  </data>
+  <data name="Shell.Update.SetupOpen.Detail" xml:space="preserve">
+    <value>اتبع خطواتها، وسيطلب Windows إذن المسؤول. للإلغاء أغلق تلك النافذة.</value>
+  </data>
+  <data name="Shell.Update.Installing.Title" xml:space="preserve">
+    <value>جارٍ تثبيت الإصدار {0}</value>
+  </data>
+  <data name="Shell.Update.Installing.Detail" xml:space="preserve">
+    <value>لم يعد بالإمكان إلغاؤه. تُستأنف الطباعة تلقائيًا عند انتهاء الإعداد.</value>
+  </data>
+  <data name="Shell.Update.Succeeded.Title" xml:space="preserve">
+    <value>تم التحديث إلى الإصدار {0}</value>
+  </data>
+  <data name="Shell.Update.Succeeded.Detail" xml:space="preserve">
+    <value>الطباعة مستمرة.</value>
+  </data>
+  <data name="Shell.Update.NotApplied.Title" xml:space="preserve">
+    <value>لم يُثبَّت التحديث</value>
+  </data>
+  <data name="Shell.Update.NotApplied.Detail" xml:space="preserve">
+    <value>لا يزال الإصدار {0} يعمل والطباعة مستمرة.</value>
+  </data>
+  <data name="Shell.Update.Cancelled.Title" xml:space="preserve">
+    <value>أُلغي التحديث</value>
+  </data>
+  <data name="Shell.Update.NothingInstalled" xml:space="preserve">
+    <value>لم يُثبَّت أي شيء. الطباعة مستمرة.</value>
+  </data>
+  <data name="Shell.Update.Failed.Download.Title" xml:space="preserve">
+    <value>تعذر تنزيل التحديث</value>
+  </data>
+  <data name="Shell.Update.Failed.Download.Detail" xml:space="preserve">
+    <value>تحقق من الاتصال بالإنترنت وحاول مرة أخرى.</value>
+  </data>
+  <data name="Shell.Update.Failed.Verification.Title" xml:space="preserve">
+    <value>تعذر التحقق من الملف الذي تم تنزيله</value>
+  </data>
+  <data name="Shell.Update.Failed.Verification.Detail" xml:space="preserve">
+    <value>حُذف الملف. لم يُثبَّت أي شيء.</value>
+  </data>
+  <data name="Shell.Update.Failed.PrintingInProgress.Title" xml:space="preserve">
+    <value>لم يبدأ التحديث</value>
+  </data>
+  <data name="Shell.Update.Failed.PrintingInProgress.Detail" xml:space="preserve">
+    <value>كان إيصال لا يزال قيد الطباعة. حاول مرة أخرى بعد قليل.</value>
+  </data>
+  <data name="Shell.Update.Failed.Interrupted.Title" xml:space="preserve">
+    <value>توقف التحديث قبل اكتماله</value>
+  </data>
+  <data name="Shell.Update.Failed.Interrupted.Detail" xml:space="preserve">
+    <value>أُعيد تشغيل Print Bridge. لم يُثبَّت أي شيء؛ حاول مرة أخرى.</value>
+  </data>
+  <data name="Shell.Update.Failed.Expired.Title" xml:space="preserve">
+    <value>لم يُشغَّل الإعداد في الوقت المحدد</value>
+  </data>
+  <data name="Shell.Update.Failed.Expired.Detail" xml:space="preserve">
+    <value>أُلغي التحديث والطباعة مستمرة.</value>
+  </data>
+  <data name="Shell.Update.Failed.Storage.Title" xml:space="preserve">
+    <value>تعذر حفظ التحديث على هذا الكمبيوتر</value>
+  </data>
+  <data name="Shell.Update.Failed.Storage.Detail" xml:space="preserve">
+    <value>لم يُثبَّت أي شيء. حاول مرة أخرى.</value>
+  </data>
+  <data name="Shell.Update.Failed.UnexpectedVersion.Title" xml:space="preserve">
+    <value>يعمل إصدار غير متوقع</value>
+  </data>
+  <data name="Shell.Update.Failed.UnexpectedVersion.Detail" xml:space="preserve">
+    <value>تواصل مع دعم Wasla.</value>
+  </data>
+  <data name="Shell.Update.Failed.Setup.Title" xml:space="preserve">
+    <value>تعذر فتح الإعداد</value>
   </data>
 </root>

@@ -49,36 +49,8 @@
     var newestReceiptFinished = newestReceipt is not null && !Model.ReceiptPrintInProgress
         && newestReceipt.Status is PrintJobStatus.Printed or PrintJobStatus.Failed or PrintJobStatus.Cancelled;
 
-    string StepLabel(OrderDetailStep step) => step.Kind switch
-    {
-        OrderDetailStepKind.Placed => L["Orders.Details.PlacedOnPlatform"].Value,
-        OrderDetailStepKind.Received => L["Orders.Details.Received"].Value,
-        OrderDetailStepKind.Approval => step.State == OrderDetailStepState.Current
-            ? L["Orders.Details.Step.AwaitingApproval"].Value
-            : L["Orders.Details.AcceptedAt"].Value,
-        OrderDetailStepKind.Preparing => L["OrderStatus.Preparing"].Value,
-        OrderDetailStepKind.Ready => L["OrderStatus.ReadyForPickup"].Value,
-        OrderDetailStepKind.HandedToCourier => step.State == OrderDetailStepState.Current
-            ? L["Orders.Details.Step.HandedToCourier"].Value + " · " + L["OrderStatus.OnTheWay"].Value
-            : L["Orders.Details.Step.HandedToCourier"].Value,
-        OrderDetailStepKind.Delivered => L["OrderStatus.Delivered"].Value,
-        OrderDetailStepKind.HandedToCustomer => L["Orders.Details.Step.HandedToCustomer"].Value,
-        OrderDetailStepKind.Cancelled => L["OrderStatus.Cancelled"].Value,
-        _ => L["OrderStatus.Failed"].Value
-    };
-
-    string? StepNote(OrderDetailStep step) => step.AtUtc is { } at
-        ? Time(at)
-        : step.Note switch
-        {
-            OrderDetailStepNote.Now => L["Orders.Details.Step.Now"].Value,
-            OrderDetailStepNote.PlatformReports => L["Orders.Details.Step.PlatformReports"].Value,
-            OrderDetailStepNote.PlatformReported => L["Orders.Details.Step.PlatformReported"].Value,
-            OrderDetailStepNote.YouMark => L["Orders.Details.Step.YouMark"].Value,
-            OrderDetailStepNote.WaitingForCustomer => L["Orders.Details.Step.WaitingForCustomer"].Value,
-            OrderDetailStepNote.NotProvidedByPlatform => L["Orders.Details.NotProvidedByPlatform"].Value,
-            _ => null
-        };
+    string StepLabel(OrderDetailStep step) => OrderStepText.Label(step, L);
+    string? StepNote(OrderDetailStep step) => OrderStepText.Note(step, L, Time);
 
     string ReceiptLabel(PrintJobStatus status) => status switch
     {

@@ -13,6 +13,9 @@ public sealed class PrintBridgeRuntimeStatus
     public string LocalDeviceName { get; init; } = string.Empty;
     public string DisplayName { get; init; } = string.Empty;
     public bool ServerDeviceNameResolved { get; init; }
+
+    /// <summary>The connected restaurant's name from the server, or empty while it is not known.</summary>
+    public string TenantName { get; init; } = string.Empty;
     public string MachineName { get; init; } = string.Empty;
     public string AppVersion { get; init; } = string.Empty;
     public bool DryRun { get; init; }

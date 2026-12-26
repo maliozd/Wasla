@@ -19,7 +19,6 @@ public sealed class ShellSnapshotFactory
         "Settings.Language",
         "Shell.Nav.Label",
         "Shell.Tab.Overview",
-        "Shell.Tab.Printer",
         "Tab.PrintHistory",
         "Tab.Settings",
         "Dashboard.ServerStatus",
@@ -27,7 +26,6 @@ public sealed class ShellSnapshotFactory
         "Dashboard.LastPrint",
         "Dashboard.JobsToday",
         "Dashboard.FailedToday",
-        "Dashboard.PrinterStatus",
         "Shell.Tile.Printer",
         "Shell.Tile.Engine",
         "Shell.LastJob.Title",
@@ -40,9 +38,9 @@ public sealed class ShellSnapshotFactory
         "Button.TestPrinter",
         "Button.TestConnection",
         "Button.Refresh",
-        "Button.SavePrinter",
         "Button.OpenLogsFolder",
         "Button.ResetConnection",
+        "Button.ResetConnectionConfirm",
         "Reprint.Button",
         "Shell.Activity.NeedsCheck",
         "Shell.Printer.ServiceScope",
@@ -59,14 +57,13 @@ public sealed class ShellSnapshotFactory
         "Shell.Action.Confirm",
         "Shell.Action.Cancel",
         "Shell.Printer.Title",
-        "Shell.Printer.Help",
+        "Shell.Printer.SavedOnChoice",
+        "Shell.Printer.Saved",
         "Shell.Printer.Placeholder",
         "Shell.Printer.NoneInstalled",
         "Shell.Printer.SavedNotInstalled",
-        "Shell.Printer.TestHelp",
         "Shell.Printer.AutoCut",
         "Shell.Printer.AutoCutHelp",
-        "Settings.PrinterName",
         "Shell.History.Range",
         "PrintHistory.Filter.Today",
         "PrintHistory.Filter.Last7Days",
@@ -84,34 +81,29 @@ public sealed class ShellSnapshotFactory
         "Shell.History.Previous",
         "Shell.History.Next",
         "Shell.History.Loading",
-        "Shell.Settings.Connection",
-        "Shell.Settings.ConnectionHelp",
+        "Shell.Settings.ConnectionSection",
+        "Shell.Settings.Application",
+        "Shell.Settings.Advanced",
+        "Shell.Settings.AdvancedHelp",
         "Settings.ResetConnectionHelp",
-        "Shell.Settings.Appearance",
-        "Shell.Settings.ThemeFollowsWindows",
-        "Shell.Settings.Printing",
-        "Shell.Settings.PrintingHelp",
+        "Shell.Settings.On",
+        "Shell.Settings.Off",
         "Shell.Settings.TestMode",
         "Shell.Settings.TestModeHelp",
+        "Shell.Settings.Intervals",
+        "Shell.Settings.IntervalsHelp",
+        "Shell.Settings.Seconds",
         "Shell.Settings.IdlePoll",
         "Shell.Settings.BusyPoll",
         "Shell.Settings.ErrorPoll",
         "Shell.Settings.Unsaved",
         "Shell.Settings.Invalid",
-        "Shell.Settings.Discard",
         "Button.SaveSettings",
         "Shell.Diagnostics.Title",
-        "Shell.Diagnostics.AppVersion",
-        "Shell.Diagnostics.WebView2",
-        "Shell.Diagnostics.Engine",
-        "Shell.Diagnostics.LastError",
-        "Shell.Diagnostics.None",
         "Shell.Toast.Dismiss",
-        "Shell.Update.Title",
-        "Shell.Update.Help",
-        "Shell.Update.Installed",
         "Shell.Update.Progress",
         "Shell.Update.Check",
+        "Shell.Update.CheckAgain",
         "Shell.Update.Start",
         "Shell.Update.Retry",
         "Shell.Update.Cancel"
@@ -133,9 +125,12 @@ public sealed class ShellSnapshotFactory
         "Shell.Detail.Stopped",
         "Shell.Detail.NotConfigured",
         "Shell.Detail.UnexpectedError",
-        "Shell.Settings.TestModeOn",
-        "Shell.Settings.TestModeOff",
+        "Shell.Settings.Connection",
+        "Shell.Settings.Connected",
+        "Shell.Settings.ConnectedAs",
         "Shell.Settings.Range",
+        "Shell.Diagnostics.Summary",
+        "Shell.Diagnostics.SummaryWithError",
         "Shell.Diagnostics.Unavailable",
         "Shell.Device.Unknown",
         .. ShellUpdates.ResourceKeys
@@ -180,7 +175,8 @@ public sealed class ShellSnapshotFactory
             _localizer[status.IsRunning ? "Status.Running" : "Status.Stopped"]);
         var printerName = string.IsNullOrWhiteSpace(status.PrinterName) ? null : status.PrinterName.Trim();
         // WAS-61: the service cannot see a printer installed only in this user's profile; say so, with the fix.
-        var printerLabel = status.PrinterHealthStatus == PrinterHealthStatus.NotFound && _installedForThisUserOnly(status.PrinterName)
+        var userOnlyPrinter = status.PrinterHealthStatus == PrinterHealthStatus.NotFound && _installedForThisUserOnly(status.PrinterName);
+        var printerLabel = userOnlyPrinter
             ? _localizer["Shell.Printer.UserOnly"]
             : _localizer.GetPrinterHealthStatus(status.PrinterHealthStatus);
         var lastContact = FormatUtc(status.LastSuccessfulContactUtc);
@@ -199,7 +195,8 @@ public sealed class ShellSnapshotFactory
                 ToPrinterState(status.PrinterHealthStatus),
                 printerLabel,
                 _printers?.Installed ?? Array.Empty<string>(),
-                _settings?.Bridge is { } saved && saved.CutsAfterEachCopy(printerName)),
+                _settings?.Bridge is { } saved && saved.CutsAfterEachCopy(printerName),
+                userOnlyPrinter),
             Activity: new ShellActivityView(
                 lastContact,
                 FormatUtc(status.LastPrintTimeUtc),
@@ -209,15 +206,7 @@ public sealed class ShellSnapshotFactory
             LastJob: CreateLastJob(status.RecentJobs),
             Actions: CreateActions(status, connection.State),
             Busy: _busy(),
-            Diagnostics: new ShellDiagnosticsView(
-                AppVersion: status.AppVersion,
-                WebView2Version: string.IsNullOrWhiteSpace(_webView2Version) ? _localizer["Shell.Diagnostics.Unavailable"] : _webView2Version,
-                EngineLabel: engine.Label,
-                LastContact: lastContact,
-                LastIssue: status.LastIssue is null ? null : DescribeIssue(status.LastIssue),
-                PrinterName: printerName ?? _localizer["Common.Dash"],
-                PrinterLabel: printerLabel,
-                TestModeLabel: _localizer[status.DryRun ? "Shell.Settings.TestModeOn" : "Shell.Settings.TestModeOff"]),
+            Diagnostics: new ShellDiagnosticsView(DescribeDiagnostics(status, lastContact)),
             DryRun: status.DryRun,
             Operational: CreateOperational(status),
             Update: _update(),
@@ -299,7 +288,26 @@ public sealed class ShellSnapshotFactory
             _ => DescribeIssue(issue)
         };
 
-        return new ShellConnectionView(state, label, detail);
+        // The restaurant's name and the name this computer has in the panel, both from the server. No other tenant data.
+        var title = string.IsNullOrWhiteSpace(status.TenantName) || state == ShellConnectionStates.NotConfigured
+            ? _localizer["Shell.Settings.Connection"]
+            : status.TenantName.Trim();
+        var summary = state != ShellConnectionStates.Online
+            ? detail
+            : string.IsNullOrWhiteSpace(status.DisplayName)
+                ? _localizer["Shell.Settings.Connected"]
+                : _localizer.GetString("Shell.Settings.ConnectedAs", status.DisplayName.Trim());
+
+        return new ShellConnectionView(state, label, detail, title, summary);
+    }
+
+    private string DescribeDiagnostics(PrintBridgeRuntimeStatus status, string? lastContact)
+    {
+        var contact = lastContact ?? _localizer["Common.Dash"];
+        var webView2 = string.IsNullOrWhiteSpace(_webView2Version) ? _localizer["Shell.Diagnostics.Unavailable"] : _webView2Version;
+        return status.LastIssue is null
+            ? _localizer.GetString("Shell.Diagnostics.Summary", contact, webView2)
+            : _localizer.GetString("Shell.Diagnostics.SummaryWithError", contact, webView2, DescribeIssue(status.LastIssue));
     }
 
     // Raw exception text is never shown: it is technical and may echo request details.
