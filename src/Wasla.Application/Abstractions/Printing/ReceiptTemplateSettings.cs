@@ -1,5 +1,6 @@
 ﻿namespace Wasla.Application.Abstractions.Printing;
 
+using System.Text.Json.Serialization;
 using Wasla.Application.Printing;
 
 public static class ReceiptTemplateLimits
@@ -23,7 +24,14 @@ public sealed class ReceiptTemplateSettings
     public bool ShowProductNotes { get; set; } = true;
     public bool ShowProductOptions { get; set; } = true;
     public bool ShowSubtotal { get; set; } = true;
-    public bool ShowDiscount { get; set; }
+
+    /// <summary>
+    /// Stored under a name of its own: every template saved before the discount row existed holds <c>showDiscount: false</c>
+    /// without anyone having chosen it, so that value is not read.
+    /// </summary>
+    [JsonPropertyName("showDiscountRow")]
+    public bool ShowDiscount { get; set; } = true;
+
     public bool ShowDeliveryFee { get; set; } = true;
     public bool ShowPaymentMethod { get; set; }
     public bool ShowFooterMessage { get; set; } = true;

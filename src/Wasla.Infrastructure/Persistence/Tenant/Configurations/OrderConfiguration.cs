@@ -73,6 +73,7 @@ public class OrderConfiguration : IEntityTypeConfiguration<Order>
         builder.Property(o => o.DeliveryFee).HasPrecision(18, 2);
         builder.Property(o => o.ServiceFee).HasPrecision(18, 2);
         builder.Property(o => o.VatAmount).HasPrecision(18, 2);
+        builder.Property(o => o.DiscountAmount).HasPrecision(18, 2);
 
         // RawPayloadJson can be large - no max length constraint, let it be nvarchar(max).
         builder.Property(o => o.RawPayloadJson).HasColumnType("nvarchar(max)");
