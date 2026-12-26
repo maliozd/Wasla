@@ -156,6 +156,41 @@ public sealed class OrdersDateFilterBrowserTests : IAsyncLifetime
         Assert.Null(_host.ServerErrors);
     }
 
+    /// <summary>WAS-325: every chosen filter chip's text keeps 4.5:1 on its painted ground in both themes.</summary>
+    [Theory]
+    [InlineData("tr-TR", 1440, "light")]
+    [InlineData("tr-TR", 390, "dark")]
+    [InlineData("ar-SA", 390, "light")]
+    [InlineData("ru-RU", 1280, "dark")]
+    public async Task ChosenChips_KeepTheirTextContrast_InBothThemes(string culture, int width, string theme)
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var browser = await _host.BrowserAsync(culture, width, 860, mobile: width < 992, ct);
+        if (browser is null)
+            Assert.Skip($"No Chromium browser found; set {HeadlessChromium.BrowserVariable} to run the real-browser Orders checks.");
+        await browser.SetSystemColorSchemeAsync(theme, ct);
+        await browser.NavigateAsync(new Uri(_host.BaseAddress, "/css/site.css"), ct);
+        await browser.EvaluateAsync<bool>($"(() => {{ localStorage.setItem('Wasla.tenant.theme', '{theme}'); return true; }})()", ct);
+        await LoadAsync(browser, "/orders?status=New", ct);
+
+        var chips = await browser.EvaluateAsync<JsonElement>($$"""
+            (() => {
+              {{TenantDarkModeBrowserTests.Library}}
+              const chosen = [...document.querySelectorAll('.wasla-orders-chip.is-selected')];
+              return {
+                theme: document.documentElement.getAttribute('data-bs-theme') || 'light',
+                chosen: chosen.length,
+                contrast: Math.min(...chosen.map(c => ratio(parse(getComputedStyle(c).color), behind(c))))
+              };
+            })()
+            """, ct);
+        Assert.Equal(theme, chips.GetProperty("theme").GetString());
+        Assert.True(chips.GetProperty("chosen").GetInt32() >= 1, $"{culture}: no chosen chip");
+        Assert.True(chips.GetProperty("contrast").GetDouble() >= 4.5, $"{culture} {theme}: a chosen chip's text is below 4.5:1: {chips}");
+        TestContext.Current.TestOutputHelper?.WriteLine($"{culture} {width}px {theme}: chosen chip contrast {chips.GetProperty("contrast").GetDouble():0.00}:1");
+        Assert.Null(_host.ServerErrors);
+    }
+
     private static async Task<JsonElement> FilterStateAsync(HeadlessChromium browser, CancellationToken ct) =>
         await browser.EvaluateAsync<JsonElement>("""
             (() => {
