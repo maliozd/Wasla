@@ -75,6 +75,26 @@
     return { main: String(own), platform: platform, line: [String(own), platform].filter(Boolean).join(" · ") };
   }
 
+  /**
+   * The lines a Board card shows an item's options on, in the provider's order: a removed ingredient (its name ends with
+   * removedMark) has a line of its own with a minus, so it is never read as an addition; the others share a line.
+   */
+  function itemOptionLines(item, removedMark) {
+    const lines = [];
+    let shared = null;
+    itemOptions(item).forEach(function (name) {
+      if (removedMark && name.endsWith(removedMark)) {
+        lines.push("- " + name);
+        shared = null;
+      } else if (shared === null) {
+        shared = lines.push(name) - 1;
+      } else {
+        lines[shared] += " · " + name;
+      }
+    });
+    return lines;
+  }
+
   function orderContentSignature(order) {
     const items = order.items || [];
     const itemPart = items.map(function (item) {
@@ -667,6 +687,7 @@
     contrastRatio: contrastRatio,
     applyNewOrderTone: applyNewOrderTone,
     itemOptions: itemOptions,
+    itemOptionLines: itemOptionLines,
     demoImageUrl: demoImageUrl,
     orderCodes: orderCodes,
     orderContentSignature: orderContentSignature,
@@ -1598,13 +1619,12 @@ function attachBrowser(O, global, api) {
       product.className = "wasla-live-screen-card__product";
       product.textContent = item.productName || "";
       line.appendChild(product);
-      const options = api.itemOptions(item);
-      if (options.length) {
+      api.itemOptionLines(item, O.opts.removedOptionMark).forEach(function (text) {
         const optionText = document.createElement("span");
         optionText.className = "wasla-live-screen-card__options";
-        optionText.textContent = options.join(" · ");
+        optionText.textContent = text;
         line.appendChild(optionText);
-      }
+      });
       const noteText = item.notes == null ? "" : String(item.notes).trim();
       if (noteText) {
         const label = document.createElement("span");

@@ -3613,6 +3613,25 @@ test("Board cards grow with their content: no fixed height, no clipping preview 
   assert.equal(/wasla-board-details-nudge/.test(boardCss()), false, "Details no longer pulses for hidden products");
 });
 
+test("a removed ingredient has a line of its own with a minus on a Board card", () => {
+  const mark = " (çıkarıldı)";
+  const item = options => ({ productName: "Burger", quantity: 1, options });
+  assert.deepEqual(store.itemOptionLines(item(["Cheddar", "Mantar", "Soğan (çıkarıldı)", "Turşu (çıkarıldı)", "Kola", "Patates"]), mark),
+    ["Cheddar · Mantar", "- Soğan (çıkarıldı)", "- Turşu (çıkarıldı)", "Kola · Patates"]);
+  assert.deepEqual(store.itemOptionLines(item(["Soğan (çıkarıldı)"]), mark), ["- Soğan (çıkarıldı)"]);
+  assert.deepEqual(store.itemOptionLines(item(["Cheddar", " ", "Kola"]), mark), ["Cheddar · Kola"]);
+  assert.deepEqual(store.itemOptionLines(item([]), mark), []);
+  assert.deepEqual(store.itemOptionLines(item(["Cheddar", "Soğan (çıkarıldı)"]), undefined), ["Cheddar · Soğan (çıkarıldı)"], "nothing is lost without the mark");
+
+  const h = boardHarness(true, { opts: { removedOptionMark: mark } });
+  try {
+    const body = snapshot([guid(1)]);
+    body.orders[0].items = [item(["Cheddar", "Soğan (çıkarıldı)"])];
+    h.browser.renderSnapshot(body);
+    assert.deepEqual(h.card(guid(1)).querySelectorAll(".wasla-live-screen-card__options").map(el => el.textContent), ["Cheddar", "- Soğan (çıkarıldı)"]);
+  } finally { h.restore(); }
+});
+
 test("a Board card lists up to eight products with their options and notes; a longer order shows seven and +N", () => {
   const h = boardHarness(true, { getMessage: key => ({ boardItemsHidden: "+{0} more", itemNote: "Note" })[key] || key });
   try {

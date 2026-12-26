@@ -2,6 +2,7 @@
 @using System.Collections.Generic
 @using System.Globalization
 @using System.Text.Json
+@using Wasla.Application.Orders
 @using Wasla.Domain.Enums
 @using Wasla.Web.Ui
 @using Wasla.Web.Models.Orders
@@ -188,7 +189,7 @@
                                             <ul class="wasla-od-item__options">
                                                 @foreach (var o in i.Options)
                                                 {
-                                                    <li><span dir="auto">+ @o.Name</span>@if (o.Price > 0)
+                                                    <li class="@(OrderItemOptionText.IsRemoved(o.Name) ? "wasla-od-item__option--removed" : null)"><span dir="auto">@OrderItemOptionText.Sign(o.Name) @o.Name</span>@if (o.Price > 0)
                                                         {
                                                             <span class="wasla-od-item__surcharge"> (+@OrderUiHelper.FormatMoney(o.Price))</span>
                                                         }</li>

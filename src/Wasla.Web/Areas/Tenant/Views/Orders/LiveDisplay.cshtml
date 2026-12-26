@@ -320,6 +320,8 @@
             todayYmd: "@Wasla.Application.Orders.OrdersReceivedAtQueryRange.FormatWebDate(today)",
             liveDisplayPageSize: 100,
             defaultFoodImage: "/images/demo-food/chicken-rice-01.svg",
+            // What a removed ingredient's stored name ends with; the Board gives it a line of its own (WAS-352).
+            removedOptionMark: @Html.Raw(JsonSerializer.Serialize(Wasla.Application.Orders.OrderItemOptionText.RemovedMark)),
             messages: @Html.Raw(JsonSerializer.Serialize(new Dictionary<string, string>
             {
                 ["genericError"] = L["Orders.GenericError"].Value,
