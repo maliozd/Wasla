@@ -223,6 +223,7 @@
       "Shell.ReceiptSettings.Field.ProductNotes": "Sipariş ve ürün notları",
       "Shell.ReceiptSettings.Field.ProductOptions": "Ürün seçenekleri ve ekstralar",
       "Shell.ReceiptSettings.Field.Subtotal": "Ara toplam",
+      "Shell.ReceiptSettings.Field.Discount": "İndirim",
       "Shell.ReceiptSettings.Field.DeliveryFee": "Teslimat ücreti",
       "Shell.Settings.Application": "Uygulama",
       "Shell.Settings.Theme": "Görünüm",

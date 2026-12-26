@@ -853,6 +853,9 @@
   <data name="Shell.ReceiptSettings.Field.Subtotal" xml:space="preserve">
     <value>المجموع الفرعي</value>
   </data>
+  <data name="Shell.ReceiptSettings.Field.Discount" xml:space="preserve">
+    <value>الخصم</value>
+  </data>
   <data name="Shell.ReceiptSettings.Field.DeliveryFee" xml:space="preserve">
     <value>رسوم التوصيل</value>
   </data>

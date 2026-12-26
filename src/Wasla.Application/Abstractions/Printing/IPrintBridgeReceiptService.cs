@@ -59,6 +59,7 @@ public static class ReceiptFieldNames
     public const string ProductNotes = "productNotes";
     public const string ProductOptions = "productOptions";
     public const string Subtotal = "subtotal";
+    public const string Discount = "discount";
     public const string DeliveryFee = "deliveryFee";
     public const string FooterMessage = "footerMessage";
 
@@ -67,7 +68,7 @@ public static class ReceiptFieldNames
         RestaurantName, PlatformName, ReceivedTime, PaymentMethod,
         CustomerName, CustomerPhone, DeliveryAddress,
         ProductNotes, ProductOptions,
-        Subtotal, DeliveryFee,
+        Subtotal, Discount, DeliveryFee,
         FooterMessage
     ];
 }

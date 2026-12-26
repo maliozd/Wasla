@@ -853,6 +853,9 @@
   <data name="Shell.ReceiptSettings.Field.Subtotal" xml:space="preserve">
     <value>Промежуточный итог</value>
   </data>
+  <data name="Shell.ReceiptSettings.Field.Discount" xml:space="preserve">
+    <value>Скидка</value>
+  </data>
   <data name="Shell.ReceiptSettings.Field.DeliveryFee" xml:space="preserve">
     <value>Стоимость доставки</value>
   </data>

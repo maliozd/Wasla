@@ -86,6 +86,7 @@ public sealed class ShellSnapshotFactory
         "Shell.ReceiptSettings.Field.ProductNotes",
         "Shell.ReceiptSettings.Field.ProductOptions",
         "Shell.ReceiptSettings.Field.Subtotal",
+        "Shell.ReceiptSettings.Field.Discount",
         "Shell.ReceiptSettings.Field.DeliveryFee",
         "Shell.Settings.Application",
         "Shell.Settings.Theme",

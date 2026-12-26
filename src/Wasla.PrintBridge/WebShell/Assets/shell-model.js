@@ -68,7 +68,7 @@
   var THEMES = ['system', 'light', 'dark'];
   // Mirrors ReceiptFieldNames, ReceiptLanguageCodes, ReceiptTemplateLimits and ShellReceiptSettingsOutcomes on the host.
   var RECEIPT_FIELDS = ['restaurantName', 'platformName', 'receivedTime', 'paymentMethod', 'customerName', 'customerPhone',
-    'deliveryAddress', 'productNotes', 'productOptions', 'subtotal', 'deliveryFee', 'footerMessage'];
+    'deliveryAddress', 'productNotes', 'productOptions', 'subtotal', 'discount', 'deliveryFee', 'footerMessage'];
   var RECEIPT_LANGUAGES = ['tr', 'en', 'ar', 'ru'];
   var RECEIPT_TEXT_LIMITS = { header: 60, footer: 160 };
   var RECEIPT_SETTINGS_OUTCOMES = ['loaded', 'saved', 'changed', 'failed'];

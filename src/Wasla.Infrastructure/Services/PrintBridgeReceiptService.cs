@@ -33,8 +33,7 @@ public sealed class PrintBridgeReceiptService(ITenantDbContextFactory dbFactory,
         CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(change);
-        var stored = await settings.GetAsync(tenantId, tenantDisplayName, null, ct).ConfigureAwait(false);
-        var current = Map(stored);
+        var current = Map(await settings.GetAsync(tenantId, tenantDisplayName, null, ct).ConfigureAwait(false));
         if (!string.Equals(change.Version, current.Version, StringComparison.Ordinal))
             return new PrintBridgeReceiptSettingsUpdate(false, current);
 
@@ -54,8 +53,7 @@ public sealed class PrintBridgeReceiptService(ITenantDbContextFactory dbFactory,
                 ShowProductNotes: Shown(ReceiptFieldNames.ProductNotes),
                 ShowProductOptions: Shown(ReceiptFieldNames.ProductOptions),
                 ShowSubtotal: Shown(ReceiptFieldNames.Subtotal),
-                // Not one of the device's fields: whatever the panel has stays.
-                ShowDiscount: stored.ShowDiscount,
+                ShowDiscount: Shown(ReceiptFieldNames.Discount),
                 ShowDeliveryFee: Shown(ReceiptFieldNames.DeliveryFee),
                 ShowPaymentMethod: Shown(ReceiptFieldNames.PaymentMethod),
                 ShowFooterMessage: Shown(ReceiptFieldNames.FooterMessage),
@@ -81,13 +79,13 @@ public sealed class PrintBridgeReceiptService(ITenantDbContextFactory dbFactory,
             [ReceiptFieldNames.ProductNotes] = s.ShowProductNotes,
             [ReceiptFieldNames.ProductOptions] = s.ShowProductOptions,
             [ReceiptFieldNames.Subtotal] = s.ShowSubtotal,
+            [ReceiptFieldNames.Discount] = s.ShowDiscount,
             [ReceiptFieldNames.DeliveryFee] = s.ShowDeliveryFee,
             [ReceiptFieldNames.FooterMessage] = s.ShowFooterMessage
         };
         var content = JsonSerializer.Serialize(new
         {
             shown = ReceiptFieldNames.All.Where(f => fields[f]),
-            s.ShowDiscount,
             s.ReceiptLanguage,
             s.ReceiptHeaderText,
             s.ReceiptFooterText

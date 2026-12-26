@@ -865,6 +865,9 @@
   <data name="Shell.ReceiptSettings.Field.Subtotal" xml:space="preserve">
     <value>Subtotal</value>
   </data>
+  <data name="Shell.ReceiptSettings.Field.Discount" xml:space="preserve">
+    <value>Discount</value>
+  </data>
   <data name="Shell.ReceiptSettings.Field.DeliveryFee" xml:space="preserve">
     <value>Delivery fee</value>
   </data>

@@ -853,6 +853,9 @@
   <data name="Shell.ReceiptSettings.Field.Subtotal" xml:space="preserve">
     <value>Ara toplam</value>
   </data>
+  <data name="Shell.ReceiptSettings.Field.Discount" xml:space="preserve">
+    <value>İndirim</value>
+  </data>
   <data name="Shell.ReceiptSettings.Field.DeliveryFee" xml:space="preserve">
     <value>Teslimat ücreti</value>
   </data>

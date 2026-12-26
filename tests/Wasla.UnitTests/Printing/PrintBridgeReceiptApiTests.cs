@@ -80,7 +80,7 @@ public sealed class PrintBridgeReceiptApiTests : IDisposable
         Assert.Equal(saved.Settings.Version, (await ReadAsync(_tenant, api)).Version);
         var panel = await _panel.GetAsync(_tenant, "QA", null, Ct);
         Assert.Equal(("ru", "Bridge", "Son"), (panel.ReceiptLanguage, panel.ReceiptHeaderText, panel.ReceiptFooterText));
-        Assert.Equal((false, true, true, false), (panel.ShowCustomerName, panel.ShowCustomerPhone, panel.ShowPaymentMethod, panel.ShowDiscount));
+        Assert.Equal((false, true, true, true), (panel.ShowCustomerName, panel.ShowCustomerPhone, panel.ShowPaymentMethod, panel.ShowDiscount));
 
         var other = await _panel.GetAsync(_otherTenant, "Other", null, Ct);
         Assert.Equal(("tr", true), (other.ReceiptLanguage, other.ShowCustomerName));
@@ -104,9 +104,9 @@ public sealed class PrintBridgeReceiptApiTests : IDisposable
         Assert.Equal("ar", (await _panel.GetAsync(_tenant, "QA", null, Ct)).ReceiptLanguage);
     }
 
-    /// <summary>The panel's discount choice is not one of the device's fields: a save from the app never touches it.</summary>
+    /// <summary>The discount row, on in the panel, stays on after a save from an app that does not know it, and is part of the version.</summary>
     [Fact]
-    public async Task TheDiscountChoice_IsHandedBackAsItIsStored()
+    public async Task TheDiscountChoice_StaysOn_WhenTheAppDoesNotSendIt()
     {
         var panel = new StoredSettings { Current = { ShowDiscount = true } };
         var service = new PrintBridgeReceiptService(_tenants, panel);
