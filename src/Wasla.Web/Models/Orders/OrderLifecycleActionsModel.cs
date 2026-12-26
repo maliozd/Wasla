@@ -23,6 +23,25 @@ public sealed class OrderLifecycleActionsModel
     /// <see cref="OrderDeliveryPolicy.RestaurantCompletesFrom"/>): a ready order shows "Picked up by customer".
     /// </summary>
     public bool CanCompletePickup => OrderDeliveryPolicy.RestaurantCompletesFrom(Platform, FulfillmentMode) == OrderStatus.ReadyForPickup;
+
+    /// <summary>
+    /// Whether this screen offers the steps after Ready of an order a courier carries (WAS-319). The Orders list does; the
+    /// Live Screen and the order details do not yet.
+    /// </summary>
+    public bool OffersCourierSteps { get; init; }
+
+    /// <summary>The restaurant's own courier takes this order: a ready order shows "on its way".</summary>
+    public bool CanReportOnTheWay => OffersCourierSteps && OrderDeliveryPolicy.RestaurantReportsCourierSteps(Platform, FulfillmentMode);
+
+    /// <summary>The restaurant completes this order once it is on the way: an order on the way shows "Delivered".</summary>
+    public bool CanCompleteDelivery => OffersCourierSteps && OrderDeliveryPolicy.RestaurantCompletesFrom(Platform, FulfillmentMode) == OrderStatus.OnTheWay;
+
+    /// <summary>
+    /// Which text the confirmation of "Delivered" uses (orders-actions.js): the platform is told, or the order ends in Wasla
+    /// alone because the platform takes no delivered report.
+    /// </summary>
+    public string DeliveryVariant => OrderDeliveryPolicy.DeliveryIsKnownOnlyToWasla(Platform, FulfillmentMode) ? "delivery-in-wasla" : "delivery";
+
     /// <summary>Order code and formatted total, shown in the confirmation dialog.</summary>
     public string OrderCode { get; init; } = string.Empty;
     /// <summary>The platform's codes below the restaurant's own number (WAS-358); null when the code is the platform's own.</summary>

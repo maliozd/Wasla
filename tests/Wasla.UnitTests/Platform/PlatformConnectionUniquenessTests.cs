@@ -357,6 +357,123 @@ public sealed class PlatformConnectionUniquenessTests : IAsyncLifetime
             Assert.Equivalent(before, await db.PlatformConnections.AsNoTracking().SingleAsync(ct), strict: true);
     }
 
+    [Theory]
+    [InlineData(0)]
+    [InlineData(2)]
+    public async Task Edit_StoresTheStoreIdTrimmed_UpTo100Characters(int padding)
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var created = await _service.CreateAsync(_tenantId, Command(FoodPlatform.TrendyolYemek, "ty"), ct);
+        var spaces = new string(' ', padding);
+
+        var updated = await _service.UpdateAsync(
+            _tenantId,
+            created.Id!.Value,
+            Update(FoodPlatform.TrendyolYemek, spaces + new string('7', 100) + spaces),
+            ct);
+
+        Assert.True(updated.Succeeded, updated.ErrorMessage);
+        await using var db = CreateContext();
+        Assert.Equal(new string('7', 100), (await db.PlatformConnections.SingleAsync(ct)).StoreId);
+    }
+
+    // The column holds 128 characters: 101 would still fit, 129 would fail while saving on SQL Server.
+    [Theory]
+    [InlineData(101)]
+    [InlineData(129)]
+    [InlineData(500)]
+    public async Task Edit_RefusesAStoreIdOver100Characters_AndChangesNoField(int length)
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var created = await _service.CreateAsync(
+            _tenantId,
+            Command(FoodPlatform.TrendyolYemek, "ty") with { SupplierId = "5501" },
+            ct);
+        PlatformConnection before;
+        await using (var db = CreateContext())
+            before = await db.PlatformConnections.AsNoTracking().SingleAsync(ct);
+
+        // Every other field changes too, so a partial write would show.
+        var updated = await _service.UpdateAsync(
+            _tenantId,
+            created.Id!.Value,
+            new UpdatePlatformConnectionCommand(
+                FoodPlatform.TrendyolYemek,
+                new string('7', length),
+                99,
+                "5502",
+                "new-key",
+                "new-secret"),
+            ct);
+
+        Assert.False(updated.Succeeded);
+        Assert.Equal("Validation", updated.ErrorCode);
+        Assert.Equal("Validation.StoreIdMaxLength", updated.ErrorMessage);
+        await using (var db = CreateContext())
+            Assert.Equivalent(before, await db.PlatformConnections.AsNoTracking().SingleAsync(ct), strict: true);
+    }
+
+    [Fact]
+    public async Task Edit_WithAStoredStoreIdOver100Characters_ReplacesCredentialsWhenItIsUnchanged_AndRefusesAnotherLongOne()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var stored = new string('7', 110);
+        var connection = Connection(FoodPlatform.TrendyolYemek, stored);
+        await SeedAsync(connection, ct);
+
+        var unchanged = await _service.UpdateAsync(
+            _tenantId,
+            connection.Id,
+            Update(FoodPlatform.TrendyolYemek, stored) with { ApiKey = "new-key", ApiSecret = "new-secret" },
+            ct);
+        var another = await _service.UpdateAsync(
+            _tenantId,
+            connection.Id,
+            Update(FoodPlatform.TrendyolYemek, new string('8', 110)) with { ApiKey = "refused-key" },
+            ct);
+
+        Assert.True(unchanged.Succeeded, unchanged.ErrorMessage);
+        Assert.Equal("Validation.StoreIdMaxLength", another.ErrorMessage);
+        await using (var db = CreateContext())
+        {
+            var row = await db.PlatformConnections.AsNoTracking().SingleAsync(ct);
+            Assert.Equal((stored, "new-key", "new-secret"), (row.StoreId, row.EncryptedApiKey, row.EncryptedApiSecret));
+        }
+
+        // The restaurant can still correct it to a number within the limit.
+        Assert.True((await _service.UpdateAsync(_tenantId, connection.Id, Update(FoodPlatform.TrendyolYemek, "ty"), ct)).Succeeded);
+        await using (var db = CreateContext())
+            Assert.Equal("ty", (await db.PlatformConnections.AsNoTracking().SingleAsync(ct)).StoreId);
+    }
+
+    // WAS-347: the length check never answers in place of the store lock, and a locked long number keeps its credentials editable.
+    [Fact]
+    public async Task Edit_OfALockedStoreIdOver100Characters_KeepsTheLock_AndReplacesCredentials()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var stored = new string('7', 110);
+        var connection = Connection(FoodPlatform.TrendyolYemek, stored);
+        connection.LastSuccessfulSync = DateTime.UtcNow;
+        await SeedAsync(connection, ct);
+
+        var changed = await _service.UpdateAsync(
+            _tenantId,
+            connection.Id,
+            Update(FoodPlatform.TrendyolYemek, new string('8', 110)) with { ApiKey = "refused-key" },
+            ct);
+        var unchanged = await _service.UpdateAsync(
+            _tenantId,
+            connection.Id,
+            Update(FoodPlatform.TrendyolYemek, stored) with { ApiSecret = "new-secret" },
+            ct);
+
+        Assert.Equal("StoreLocked", changed.ErrorCode);
+        Assert.True(unchanged.Succeeded, unchanged.ErrorMessage);
+        await using var db = CreateContext();
+        var row = await db.PlatformConnections.AsNoTracking().SingleAsync(ct);
+        Assert.Equal((stored, "key", "new-secret"), (row.StoreId, row.EncryptedApiKey, row.EncryptedApiSecret));
+    }
+
     [Fact]
     public async Task ANewConnection_IsAlwaysActive_AndAnEditNeverChangesWhetherItIsActive()
     {

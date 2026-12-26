@@ -16,8 +16,9 @@
    */
   // toastIcon and toastTone pick the success toast's icon and colour (WAS-351): a rejected order's confirmation is a
   // success in the danger tone.
-  // Approve starts preparation (WAS-185), so Mark ready is the only lifecycle action after it. Approve and Mark ready
-  // follow the employee's confirmation preference (WAS-119); Reject always confirms.
+  // Approve starts preparation (WAS-185), so Mark ready follows it. Every step but Reject follows the employee's
+  // confirmation preference (WAS-119); Reject always confirms. "action:variant" is a step whose texts or starting status
+  // depend on the order; the server puts the variant on the button (data-order-variant).
   const actionSpecs = {
     approve: {
       routine: true,
@@ -60,7 +61,7 @@
       toastIcon: "ready"
     },
     // WAS-320: the customer collected a pickup order. The server offers it only for a pickup whose completion Wasla
-    // reports to the platform (OrderDeliveryPolicy). No "hand-to-courier": the platform courier reports OnTheWay.
+    // reports to the platform (OrderDeliveryPolicy).
     "mark-delivered": {
       routine: true,
       confirmTitle: "ordersMarkPickedUpConfirmTitle",
@@ -73,8 +74,55 @@
       fallbackSuccess: "ordersMarkDeliveredSuccess",
       toastKey: "order-mark-delivered-success",
       toastIcon: "delivered"
+    },
+    // WAS-319: the restaurant's own courier left. The server offers it only for such an order.
+    "hand-to-courier": {
+      routine: true,
+      confirmTitle: "ordersHandToCourierConfirmTitle",
+      confirmMessage: "ordersHandToCourierConfirmMessage",
+      confirmAction: "ordersHandToCourierConfirmAction",
+      confirmClass: "btn-primary",
+      pending: "ordersHandingToCourier",
+      requiredStatus: "ReadyForPickup",
+      resultStatus: "OnTheWay",
+      fallbackSuccess: "ordersHandToCourierSuccess",
+      toastKey: "order-hand-to-courier-success",
+      toastIcon: "delivered"
+    },
+    // WAS-319: an order on the way was delivered. "delivery" tells the platform; "delivery-in-wasla" ends the order in
+    // Wasla alone, because the platform (Yemeksepeti) takes no delivered report.
+    "mark-delivered:delivery": {
+      routine: true,
+      confirmTitle: "ordersMarkDeliveredConfirmTitle",
+      confirmMessage: "ordersMarkDeliveredConfirmMessage",
+      confirmAction: "ordersMarkDeliveredConfirmAction",
+      confirmClass: "btn-primary",
+      pending: "ordersMarkingDelivered",
+      requiredStatus: "OnTheWay",
+      resultStatus: "Delivered",
+      fallbackSuccess: "ordersMarkDeliveredSuccess",
+      toastKey: "order-mark-delivered-success",
+      toastIcon: "delivered"
+    },
+    "mark-delivered:delivery-in-wasla": {
+      routine: true,
+      confirmTitle: "ordersMarkDeliveredConfirmTitle",
+      confirmMessage: "ordersMarkDeliveredInWaslaConfirmMessage",
+      confirmAction: "ordersMarkDeliveredConfirmAction",
+      confirmClass: "btn-primary",
+      pending: "ordersMarkingDelivered",
+      requiredStatus: "OnTheWay",
+      resultStatus: "Delivered",
+      fallbackSuccess: "ordersMarkDeliveredSuccess",
+      toastKey: "order-mark-delivered-success",
+      toastIcon: "delivered"
     }
   };
+
+  function specFor(btn, action) {
+    const variant = btn.getAttribute("data-order-variant");
+    return (variant ? actionSpecs[action + ":" + variant] : null) || actionSpecs[action];
+  }
 
   function getCsrfToken() {
     const tokenInput =
@@ -510,7 +558,7 @@
     const orderId = btn.getAttribute("data-order-id");
     const action = btn.getAttribute("data-order-action");
     if (!orderId || !action) return;
-    const spec = actionSpecs[action];
+    const spec = specFor(btn, action);
     if (!spec) return;
 
     if (busyOrders.has(orderId) || rejectDialogOpen || (global.WaslaConfirm && global.WaslaConfirm.isOpen())) return;

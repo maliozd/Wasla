@@ -10,6 +10,7 @@ using Wasla.Integrations.Platform.Dtos;
 using Wasla.Domain.Entities.TenantDb;
 using Wasla.Domain.Enums;
 using Wasla.Infrastructure.Services;
+using Wasla.Infrastructure.Sync;
 using Wasla.UnitTests.Platform;
 
 namespace Wasla.UnitTests.Orders;
@@ -184,6 +185,63 @@ public sealed class OrderActionConcurrencySqlServerTests : IClassFixture<SqlServ
             }
 
             Assert.False(after.AcceptedAt is not null && after.CancelledAt is not null, "Both AcceptedAt and CancelledAt are set.");
+            Assert.Equal(before.ChangeVersion + 1, after.ChangeVersion);
+            Assert.Equal([after.ChangeVersion], _notifier.VersionsFor(orderId));
+        }
+    }
+
+    /// <summary>WAS-319: the restaurant's own courier leaves once, however many operators press at the same time.</summary>
+    [Fact]
+    public async Task SimultaneousOnTheWay_OfAnOwnCourierOrder_HasOneWinner_AndOneProviderCall()
+    {
+        for (var round = 0; round < 4; round++)
+        {
+            var orderId = await SeedOrderAsync(OrderStatus.ReadyForPickup, mode: OrderFulfillmentMode.RestaurantCourier);
+            var before = await ReadAsync(orderId);
+            _provider.Reset(delay: TimeSpan.FromMilliseconds(150));
+            _notifier.Reset();
+
+            var results = await RaceAsync(6, i => Instance($"left-{i}").MarkOnTheWayAsync(_tenantId, orderId, Ct));
+
+            AssertSingleWinner(results, "Orders.HandToCourierSuccess");
+            Assert.Equal(["shipped"], _provider.CallsFor(orderId));
+            var after = await ReadAsync(orderId);
+            Assert.Equal(OrderStatus.OnTheWay, after.InternalStatus);
+            Assert.Null(after.ProviderCallTarget);
+            Assert.Equal(before.ChangeVersion + 1, after.ChangeVersion);
+            Assert.Equal([after.ChangeVersion], _notifier.VersionsFor(orderId));
+        }
+    }
+
+    /// <summary>
+    /// WAS-319: a Yemeksepeti delivery that is due to close on its own ends once when operators press Delivered while two
+    /// Workers close it: one version, one notification, no provider call.
+    /// </summary>
+    [Fact]
+    public async Task OperatorsRacingTheWorkersOwnClosing_EndTheOrderOnce()
+    {
+        for (var round = 0; round < 6; round++)
+        {
+            var orderId = await SeedOrderAsync(OrderStatus.OnTheWay, FoodPlatform.Yemeksepeti, OrderFulfillmentMode.RestaurantCourier, DateTime.UtcNow.AddHours(-2));
+            var before = await ReadAsync(orderId);
+            _provider.Reset();
+            _notifier.Reset();
+
+            var results = await RaceAsync(6, async i =>
+            {
+                if (i % 3 != 0)
+                    return await Instance($"delivered-{i}").MarkDeliveredAsync(_tenantId, orderId, Ct);
+                await using var db = await _database.Instance($"worker-{i}").CreateAsync(_tenantId, Ct);
+                var closed = await UnreportedDeliveryCloser.CloseDueAsync(_tenantId, db, DateTime.UtcNow, _notifier, NullLogger.Instance, Ct);
+                return new OrderActionResult(closed > 0, closed > 0 ? "closed" : InvalidStatus);
+            });
+
+            var winner = Assert.Single(results, r => r.Succeeded);
+            Assert.All(results.Where(r => !r.Succeeded), r => Assert.Equal(InvalidStatus, r.MessageKey));
+            Assert.Empty(_provider.CallsFor(orderId));
+            var after = await ReadAsync(orderId);
+            Assert.Equal(OrderStatus.Delivered, after.InternalStatus);
+            Assert.Equal(winner.MessageKey != "closed", after.DeliveredAt is not null);
             Assert.Equal(before.ChangeVersion + 1, after.ChangeVersion);
             Assert.Equal([after.ChangeVersion], _notifier.VersionsFor(orderId));
         }
@@ -388,7 +446,11 @@ public sealed class OrderActionConcurrencySqlServerTests : IClassFixture<SqlServ
         await db.SaveChangesAsync(Ct);
     }
 
-    private async Task<Guid> SeedOrderAsync(OrderStatus status)
+    private async Task<Guid> SeedOrderAsync(
+        OrderStatus status,
+        FoodPlatform platform = FoodPlatform.TrendyolYemek,
+        OrderFulfillmentMode? mode = null,
+        DateTime? updatedAt = null)
     {
         await EnsureTenantRowsAsync();
         await using var db = _database.Open();
@@ -397,10 +459,11 @@ public sealed class OrderActionConcurrencySqlServerTests : IClassFixture<SqlServ
         db.Orders.Add(new Order
         {
             Id = orderId,
-            Platform = FoodPlatform.TrendyolYemek,
+            Platform = platform,
+            FulfillmentMode = mode,
             ExternalOrderId = externalId,
             ExternalOrderCode = $"TY-{externalId[..13]}",
-            IdempotencyKey = $"TrendyolYemek:{externalId}",
+            IdempotencyKey = $"{platform}:{externalId}",
             // Imported under the connection EnsureTenantRowsAsync adds (WAS-241).
             StoreId = "store-concurrency",
             InternalStatus = status,
@@ -417,7 +480,7 @@ public sealed class OrderActionConcurrencySqlServerTests : IClassFixture<SqlServ
             RawPayloadJson = "{}",
             ChangeVersion = 1,
             CreatedAt = DateTime.UtcNow,
-            UpdatedAt = DateTime.UtcNow,
+            UpdatedAt = updatedAt ?? DateTime.UtcNow,
             Items =
             [
                 new OrderItem

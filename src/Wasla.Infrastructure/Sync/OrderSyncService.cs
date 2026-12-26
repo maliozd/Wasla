@@ -40,6 +40,7 @@ public sealed class OrderSyncService : IOrderSyncService
     private readonly ISecretManager _secretManager;
     private readonly OrderIngestion _ingestion;
     private readonly IOrderAutoApproveService _autoApprove;
+    private readonly ITenantChangeNotifier _notifier;
     private readonly ILogger<OrderSyncService> _logger;
     private readonly ITenantBusinessSubtypeReader? _businessSubtypeReader;
     private readonly TimeProvider _time;
@@ -100,6 +101,7 @@ public sealed class OrderSyncService : IOrderSyncService
         _time = time ?? TimeProvider.System;
         _ingestion = new OrderIngestion(statusMapper, autoApprove, receiptCreation, notifier, logger, _time);
         _autoApprove = autoApprove;
+        _notifier = notifier;
         _logger = logger;
         _businessSubtypeReader = businessSubtypeReader;
         _products = products;
@@ -151,6 +153,9 @@ public sealed class OrderSyncService : IOrderSyncService
 
         // No tenant setting stops order intake (WAS-343): every Orders tenant's active connections are synchronized.
         await using var db = await _tenantDbFactory.CreateAsync(tenantId, ct).ConfigureAwait(false);
+
+        // WAS-319: before anything that depends on a connection, because an order that left is ended without one.
+        await UnreportedDeliveryCloser.CloseDueAsync(tenantId, db, _time.GetUtcNow().UtcDateTime, _notifier, _logger, ct).ConfigureAwait(false);
 
         // Same clock as LastSyncAttempt and the fetch windows, so "behind" (checkpoint older than the last attempt) is exact.
         var now = _time.GetUtcNow().UtcDateTime;

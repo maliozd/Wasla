@@ -202,10 +202,10 @@ public sealed class TenantTablesAndDashboardPolishTests
         Assert.Contains("data-sort-last-login=\"@(user.LastLoginAt is { } lastLoginAt ? UtcTimestampPresentation.ToIso(lastLoginAt) : string.Empty)\"", index);
         Assert.Contains("lastLogin: row.getAttribute(\"data-sort-last-login\")", js);
 
-        // List and details render the same partial: <time datetime> with the UTC value, or "Not recorded".
+        // List and details render the same partial: <time datetime> with the UTC value and Turkey time as its text, or "Not recorded".
         Assert.Contains("<partial name=\"_LastLogin\" model=\"user.LastLoginAt\" />", index);
         Assert.Contains("<partial name=\"_LastLogin\" model=\"Model.LastLoginAt\" />", details);
-        Assert.Contains("<time datetime=\"@UtcTimestampPresentation.ToIso(lastLoginAt)\">@UtcTimestampPresentation.ToDisplay(lastLoginAt)</time>", lastLogin);
+        Assert.Contains("<time datetime=\"@UtcTimestampPresentation.ToIso(lastLoginAt)\">@UtcTimestampPresentation.ToTurkeyDisplay(lastLoginAt)</time>", lastLogin);
         Assert.Contains("@L[\"TenantUsers.LastLoginNotRecorded\"]", lastLogin);
         foreach (var view in new[] { index, details })
         {

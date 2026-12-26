@@ -7,7 +7,7 @@
     ViewData["Title"] = L["PrintBridge.DeviceDetailsTitle"];
 
     string Display(string? value) => string.IsNullOrWhiteSpace(value) ? "—" : value.Trim();
-    string FormatDate(DateTime? value) => value.HasValue ? value.Value.ToLocalTime().ToString("g") : L["PrintBridge.LastSeenNever"].Value;
+    string FormatDate(DateTime? value) => value.HasValue ? UtcTimestampPresentation.ToTurkeyDisplay(value.Value) : L["PrintBridge.LastSeenNever"].Value;
     var connectionBadgeClass = Model.ConnectionStatus switch
     {
         PrintBridgeConnectionStatus.Connected => "text-bg-success",
@@ -144,7 +144,7 @@
                     <dd class="col-sm-7">@Display(Model.PrinterName)</dd>
 
                     <dt class="col-sm-5">@L["PrintBridge.CreatedAt"]</dt>
-                    <dd class="col-sm-7">@Model.CreatedAtUtc.ToLocalTime().ToString("g")</dd>
+                    <dd class="col-sm-7">@FormatDate(Model.CreatedAtUtc)</dd>
 
                     <dt class="col-sm-5">@L["PrintBridge.TokenStatus"]</dt>
                     <dd class="col-sm-7">@(Model.HasToken ? L["PrintBridge.TokenConfigured"] : L["PrintBridge.TokenMissing"])</dd>

@@ -5,6 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Wasla.Application.Abstractions.Reports;
 using Wasla.Application.Reports;
+using Wasla.Domain.Entities.TenantDb;
 using Wasla.Domain.Enums;
 using Wasla.Infrastructure.Services;
 using Wasla.UnitTests.Auth;
@@ -167,6 +168,9 @@ public sealed class OrderReportApiFilterTests(OrderReportApiFilterTests.ApiHosts
         internal TenantSessionClient Api { get; private set; } = null!;
 
         public Guid TenantId => _web.AlphaId;
+
+        /// <summary>Stores the tenant's orders, for <see cref="ApiOrderNumberTests"/>.</summary>
+        internal void SeedOrders(params Order[] orders) => _web.Tenants.Seed(_web.AlphaId, db => db.Orders.AddRange(orders));
 
         public async ValueTask InitializeAsync()
         {

@@ -21,10 +21,10 @@ namespace Wasla.Integrations.Platform.Yemeksepeti;
 /// pushed to Wasla (the plugin endpoints in Wasla.Api), so there is nothing to poll: <see cref="FetchOrdersAsync"/>
 /// returns no orders and makes no request. Accept and reject are status updates sent to the callback address the
 /// middleware put into each order, authenticated with a bearer token from the middleware login. The connection's two
-/// credentials are the plugin username and password. A pickup or vendor-delivery order's handover is reported with
-/// <c>order_picked_up</c> (WAS-320). Marking an order ready tells a Delivery Hero rider the food is prepared
-/// (<c>preparation-completed</c>, WAS-338) and sends nothing for any other order. Marking an order shipped is not
-/// implemented.
+/// credentials are the plugin username and password. <c>order_picked_up</c> reports that the customer collected a pickup
+/// order (WAS-320) or that the restaurant's own courier left with a vendor-delivery order (WAS-319); there is no
+/// delivered report. Marking an order ready tells a Delivery Hero rider the food is prepared
+/// (<c>preparation-completed</c>, WAS-338) and sends nothing for any other order.
 /// </summary>
 public sealed class YemeksepetiFoodPlatformClient : IFoodPlatformClient
 {
@@ -167,25 +167,58 @@ public sealed class YemeksepetiFoodPlatformClient : IFoodPlatformClient
         }
     }
 
+    /// <summary>Not usable for this provider: the step needs the order's callback address and type, which only the stored order holds.</summary>
     public Task MarkShippedAsync(ProviderConnectionContext connection, string externalOrderId, CancellationToken ct)
-        => throw new NotSupportedException("Yemeksepeti MarkShipped is not implemented.");
+        => throw new NotSupportedException("Yemeksepeti courier steps are reported with their stored order (callback address and order type).");
+
+    /// <summary>
+    /// Reports that the restaurant's own courier left with a vendor-delivery order (WAS-319): <c>order_picked_up</c>, sent
+    /// when the courier takes the order (Yemeksepeti's answer of 2026-12-26). An order without the callback address sends
+    /// nothing, because the contract says to skip the status then. Any other order fails before any request or credential:
+    /// a Delivery Hero rider's pickup comes from the middleware, and a pickup order has no courier.
+    /// </summary>
+    public Task MarkShippedAsync(ProviderConnectionContext connection, ProviderOrderReference order, CancellationToken ct)
+    {
+        var stored = StoredOrder.Parse(order);
+        if (stored.FulfillmentMode == ProviderFulfillmentMode.RestaurantCourier && string.IsNullOrWhiteSpace(stored.PickedUpUrl))
+        {
+            _logger.LogInformation(
+                "Yemeksepeti order has no picked-up callback; order_picked_up is skipped. ConnectionId={ConnectionId}",
+                connection.ConnectionId);
+            return Task.CompletedTask;
+        }
+
+        return SendPickedUpAsync(connection, order, stored, ProviderFulfillmentMode.RestaurantCourier, "vendor-delivery", ct);
+    }
 
     /// <summary>Not usable for this provider: the handover needs the order's callback address, which only the stored order holds.</summary>
     public Task MarkDeliveredAsync(ProviderConnectionContext connection, string externalOrderId, CancellationToken ct)
         => throw new NotSupportedException("Yemeksepeti handovers are reported with their stored order (callback address and order type).");
 
     /// <summary>
-    /// Sends <c>order_picked_up</c> to the order's <c>callbackUrls.orderPickedUpUrl</c> (Update Order Status, WAS-320). The
-    /// contract allows it "only for vendor delivery and pickup orders", so an Own Delivery Order (a Delivery Hero rider) or
-    /// an order whose type the stored payload does not show fails before any request or credential.
+    /// Reports that the customer collected a pickup order (WAS-320): <c>order_picked_up</c>. Yemeksepeti has no delivered
+    /// report, so a delivery order fails before any request or credential; Wasla completes it on its own (WAS-319).
     /// </summary>
-    public async Task MarkDeliveredAsync(ProviderConnectionContext connection, ProviderOrderReference order, CancellationToken ct)
+    public Task MarkDeliveredAsync(ProviderConnectionContext connection, ProviderOrderReference order, CancellationToken ct) =>
+        SendPickedUpAsync(connection, order, StoredOrder.Parse(order), ProviderFulfillmentMode.CustomerPickup, "pickup", ct);
+
+    /// <summary>
+    /// Sends <c>order_picked_up</c> to the order's <c>callbackUrls.orderPickedUpUrl</c> (Update Order Status). The contract
+    /// allows it "only for vendor delivery and pickup orders", and each caller means one of them: an order of another type,
+    /// or one whose type the stored payload does not show, fails before any request or credential.
+    /// </summary>
+    private async Task SendPickedUpAsync(
+        ProviderConnectionContext connection,
+        ProviderOrderReference order,
+        StoredOrder stored,
+        ProviderFulfillmentMode mode,
+        string typeName,
+        CancellationToken ct)
     {
-        var stored = StoredOrder.Parse(order);
-        if (stored.FulfillmentMode is not (ProviderFulfillmentMode.CustomerPickup or ProviderFulfillmentMode.RestaurantCourier))
+        if (stored.FulfillmentMode != mode)
         {
             throw new InvalidOperationException(
-                $"The stored Yemeksepeti order {order.ExternalOrderId} is not a pickup or vendor-delivery order; order_picked_up is not allowed for it.");
+                $"The stored Yemeksepeti order {order.ExternalOrderId} is not a {typeName} order; order_picked_up is not sent for this step.");
         }
 
         var url = CallbackAddress(stored.PickedUpUrl, "orderPickedUpUrl", order);
