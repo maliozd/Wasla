@@ -181,10 +181,17 @@ public class Order : BaseEntity
 
     /// <summary>
     /// The order's VAT as the platform stated it (Yemeksepeti <c>price.vatTotal</c>). Whether the item prices include it
-    /// differs by order, so it is shown only where it explains the total (<c>OrderVat</c>) and never added to
+    /// differs by order, so it is shown only where it explains the total (<c>OrderTotalRows</c>) and never added to
     /// <see cref="TotalAmount"/>, which stays the platform's amount. Null when the platform sent none.
     /// </summary>
     public decimal? VatAmount { get; set; }
+
+    /// <summary>
+    /// The discounts on the whole order as the platform stated them (Yemeksepeti <c>discounts</c>), as a positive sum.
+    /// Shown like <see cref="VatAmount"/>, only where it explains the total, and never taken off <see cref="TotalAmount"/>.
+    /// Null when the platform stated none.
+    /// </summary>
+    public decimal? DiscountAmount { get; set; }
 
     public PaymentMethod PaymentMethod { get; set; } = PaymentMethod.Unknown;
     public PaymentStatus PaymentStatus { get; set; } = PaymentStatus.Unknown;

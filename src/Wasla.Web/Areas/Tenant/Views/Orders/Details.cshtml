@@ -187,7 +187,7 @@
                     <partial name="_OrderItemUnavailability" model="Model.SharedUnavailabilityHandling" />
 
                     @* The authoritative fees and total. No subtotal: the model has no authoritative one, and adding up lines
-                       would ignore provider discounts. The VAT row appears only when the lines are net and it explains the total. *@
+                       would ignore provider discounts. The discount and VAT rows appear only when they explain the total. *@
                     <dl class="wasla-od-totals">
                         @if (Model.DeliveryFee != 0)
                         {
@@ -201,6 +201,13 @@
                             <div class="wasla-od-totals__fee">
                                 <dt>@L["Orders.Details.ServiceFee"]</dt>
                                 <dd>@OrderUiHelper.FormatMoney(Model.ServiceFee)</dd>
+                            </div>
+                        }
+                        @if (Model.DiscountRowAmount is { } discount)
+                        {
+                            <div class="wasla-od-totals__fee" data-order-discount>
+                                <dt>@L["Orders.Details.Discount"]</dt>
+                                <dd>@OrderUiHelper.FormatMoney(-discount)</dd>
                             </div>
                         }
                         @if (Model.VatRowAmount is { } vat)

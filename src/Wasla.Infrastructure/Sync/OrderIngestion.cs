@@ -246,12 +246,13 @@ internal sealed class OrderIngestion
         // WAS-320: the same for the pickup code and time.
         existing.PickupCode = external.PickupCode ?? existing.PickupCode;
         existing.PickupAt = external.PickupAtUtc ?? existing.PickupAt;
-        // The same for the pre-order flag, the planned times, the door code and the VAT: only a stated value is written.
+        // The same for the pre-order flag, the planned times, the door code, the VAT and the discount: only a stated value is written.
         existing.IsPreOrder = external.IsPreOrder ?? existing.IsPreOrder;
         existing.ExpectedDeliveryAt = external.ExpectedDeliveryAtUtc ?? existing.ExpectedDeliveryAt;
         existing.CourierPickupAt = external.CourierPickupAtUtc ?? existing.CourierPickupAt;
         existing.CustomerDoorCode = external.CustomerDoorCode ?? existing.CustomerDoorCode;
         existing.VatAmount = external.VatAmount ?? existing.VatAmount;
+        existing.DiscountAmount = external.DiscountAmount ?? existing.DiscountAmount;
         existing.UpdatedAt = nowUtc;
 
         ApplyStatusTransitionTimestamps(
@@ -980,6 +981,7 @@ internal sealed class OrderIngestion
             DeliveryFee = external.DeliveryFee,
             ServiceFee = external.ServiceFee,
             VatAmount = external.VatAmount,
+            DiscountAmount = external.DiscountAmount,
             PaymentMethod = external.PaymentMethod.ToPaymentMethod(),
             PaymentStatus = external.PaymentStatus.ToPaymentStatus(),
             CreatedAtPlatform = external.OrderedAtUtc,
@@ -1156,7 +1158,7 @@ internal sealed class OrderIngestion
     /// Money columns are decimal(18,2); values are compared at that scale.
     /// Item and modifier order is not stored, so collections are compared as multisets.
     /// ShortOrderCode, FulfillmentMode, PickupCode, PickupAt, IsPreOrder, ExpectedDeliveryAt, CourierPickupAt,
-    /// CustomerDoorCode, VatAmount and an item's UnavailabilityHandling are compared only when the payload states them
+    /// CustomerDoorCode, VatAmount, DiscountAmount and an item's UnavailabilityHandling are compared only when the payload states them
     /// (WAS-353, WAS-318, WAS-320).
     /// InternalStatus is compared after <see cref="MergeInternalStatusForSync"/>, so a
     /// stale provider status cannot look like a change when the merge keeps operator state.
@@ -1257,6 +1259,9 @@ internal sealed class OrderIngestion
             return false;
 
         if (external.VatAmount is { } vatAmount && (existing.VatAmount is not { } storedVat || !MoneyEquals(storedVat, vatAmount)))
+            return false;
+
+        if (external.DiscountAmount is { } discount && (existing.DiscountAmount is not { } storedDiscount || !MoneyEquals(storedDiscount, discount)))
             return false;
 
         return ItemsSemanticallyEqual(persistedItems, external.Items);

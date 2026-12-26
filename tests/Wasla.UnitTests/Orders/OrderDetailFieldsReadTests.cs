@@ -9,7 +9,7 @@ using Wasla.UnitTests.Admin;
 namespace Wasla.UnitTests.Orders;
 
 /// <summary>
-/// The pre-order flag, the requested time, the door code, the VAT row and the items' wishes in the reads of the Orders
+/// The pre-order flag, the requested time, the door code, the discount and VAT rows and the items' wishes in the reads of the Orders
 /// list, the order details and the Live Screen; an order without them reads as before. The tenant model on SQLite.
 /// </summary>
 public sealed class OrderDetailFieldsReadTests : IDisposable
@@ -53,6 +53,7 @@ public sealed class OrderDetailFieldsReadTests : IDisposable
         Assert.Null(bare.RequestedTime);
         Assert.Null(bare.CustomerDoorCode);
         Assert.Null(bare.VatRowAmount);
+        Assert.Null(bare.DiscountRowAmount);
         Assert.Null(bare.Items.Single().UnavailabilityHandling);
 
         foreach (var includeLineItems in new[] { true, false })
@@ -76,6 +77,25 @@ public sealed class OrderDetailFieldsReadTests : IDisposable
         Assert.False(orders[plain.Id].GetProperty("isPreOrder").GetBoolean());
         Assert.Equal(JsonValueKind.Null, orders[plain.Id].GetProperty("requestedTime").ValueKind);
         Assert.Equal(JsonValueKind.Null, orders[plain.Id].GetProperty("customerDoorCode").ValueKind);
+    }
+
+    /// <summary>100 for the line, 20 off and 8 VAT are 88; a discount that does not explain the total has no row.</summary>
+    [Theory]
+    [InlineData(88.0, 20.0, 8.0)]
+    [InlineData(80.0, 20.0, null)]
+    [InlineData(108.0, null, 8.0)]
+    [InlineData(70.0, null, null)]
+    public async Task ADiscountedOrder_HasTheRowsThatExplainItsTotal(double total, double? discountRow, double? vatRow)
+    {
+        var order = NewOrder("discounted");
+        order.TotalAmount = (decimal)total;
+        order.DiscountAmount = 20m;
+        order.VatAmount = 8m;
+        await SeedAsync(order);
+
+        var detail = (await Reader().GetByIdAsync(_tenantId, order.Id, Ct))!;
+
+        Assert.Equal(((decimal?)discountRow, (decimal?)vatRow, (decimal)total), (detail.DiscountRowAmount, detail.VatRowAmount, detail.TotalAmount));
     }
 
     /// <summary>A pickup keeps its one time in PickupAt (WAS-320): the marker reads it there, whatever else is stored.</summary>

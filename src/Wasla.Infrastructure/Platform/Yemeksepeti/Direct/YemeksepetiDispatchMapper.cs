@@ -142,7 +142,8 @@ internal static class YemeksepetiDispatchMapper
                 ExpectedDeliveryAtUtc = PlannedTime(delivery, "expectedDeliveryTime"),
                 CourierPickupAtUtc = PlannedTime(delivery, "riderPickupTime"),
                 CustomerDoorCode = Whole(Child(delivery, "address"), "intercom", ExternalOrderDto.CustomerDoorCodeMaxLength),
-                VatAmount = Vat(price)
+                VatAmount = Amount(price, "vatTotal"),
+                DiscountAmount = Discount(root, price)
             };
         }
     }
@@ -177,10 +178,37 @@ internal static class YemeksepetiDispatchMapper
             _ => null
         };
 
-    /// <summary><c>price.vatTotal</c>, the sum of all taxes. Negative or impossibly large amounts read as absent.</summary>
-    private static decimal? Vat(JsonElement price) =>
-        decimal.TryParse(Readable(price, "vatTotal"), NumberStyles.Number, CultureInfo.InvariantCulture, out var vat) && vat is >= 0m and < 1_000_000_000m
-            ? vat
+    /// <summary>
+    /// The sum of the order's own <c>discounts</c>, or the deprecated <c>price.discountAmountTotal</c> when that list is
+    /// missing or empty. The <c>discounts</c> of products and toppings are not added: they are not further discounts. A sum
+    /// of 0 is no discount. When one entry has no readable amount the sum would be wrong, so there is none.
+    /// </summary>
+    private static decimal? Discount(JsonElement root, JsonElement price)
+    {
+        var sum = 0m;
+        if (root.TryGetProperty("discounts", out var discounts) && discounts.ValueKind == JsonValueKind.Array && discounts.GetArrayLength() > 0)
+        {
+            foreach (var discount in discounts.EnumerateArray())
+            {
+                if (Amount(discount, "amount") is not { } amount)
+                    return null;
+                sum += amount;
+            }
+        }
+        else
+        {
+            sum = Amount(price, "discountAmountTotal") ?? 0m;
+        }
+
+        return sum is > 0m and < MaxAmount ? sum : null;
+    }
+
+    private const decimal MaxAmount = 1_000_000_000m;
+
+    /// <summary>An amount that is only shown. A negative or impossibly large one reads as absent.</summary>
+    private static decimal? Amount(JsonElement element, string name) =>
+        decimal.TryParse(Readable(element, name), NumberStyles.Number, CultureInfo.InvariantCulture, out var amount) && amount is >= 0m and < MaxAmount
+            ? amount
             : null;
 
     /// <summary>
@@ -279,11 +307,22 @@ internal static class YemeksepetiDispatchMapper
             Text(address, "city"),
             Text(address, "postcode")
         }.Where(s => !string.IsNullOrWhiteSpace(s)));
+        // The workplace the customer named, unless another part already says it (often as the building).
+        var company = Readable(address, "company")?.Trim();
+        if (AddressNames.Any(name => SameText(Text(address, name), company)))
+            company = null;
         // The delivery instructions are the address directions, stored on their own (Directions), not in this text.
-        var parts = new[] { street, unit, area }.Where(s => !string.IsNullOrWhiteSpace(s));
+        var parts = new[] { street, company, unit, area }.Where(s => !string.IsNullOrWhiteSpace(s));
         var text = string.Join(" / ", parts);
         return text.Length == 0 ? null : text;
     }
+
+    private static readonly string[] AddressNames =
+        ["street", "number", "building", "entrance", "floor", "flatNumber", "deliveryArea", "deliveryMainArea", "city", "postcode"];
+
+    /// <summary>The same words whatever their case, with the Turkish i and ı.</summary>
+    private static bool SameText(string? left, string? right) =>
+        string.Compare(left?.Trim(), right, CultureInfo.GetCultureInfo("tr-TR"), CompareOptions.IgnoreCase) == 0;
 
     private static void AddToppings(JsonElement parent, List<ExternalOrderItemOptionDto> options)
     {

@@ -40,7 +40,11 @@ public sealed class OrderDetailResult
     public required decimal DeliveryFee { get; init; }
     public required decimal ServiceFee { get; init; }
 
-    /// <summary>The VAT to show as its own row above the total, or null when there is none to show (<see cref="OrderVat"/>).</summary>
+    /// <summary>
+    /// The discount and the VAT to show as rows of their own above the total, each null when there is none to show
+    /// (<see cref="OrderTotalRows"/>). The discount is positive and stands with a minus.
+    /// </summary>
+    public decimal? DiscountRowAmount { get; init; }
     public decimal? VatRowAmount { get; init; }
 
     public required PaymentMethod PaymentMethod { get; init; }

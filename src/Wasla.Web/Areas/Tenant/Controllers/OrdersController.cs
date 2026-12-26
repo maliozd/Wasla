@@ -663,6 +663,7 @@ public sealed class OrdersController : BaseController
             TotalAmount = order.TotalAmount,
             DeliveryFee = order.DeliveryFee,
             ServiceFee = order.ServiceFee,
+            DiscountRowAmount = order.DiscountRowAmount,
             VatRowAmount = order.VatRowAmount,
             PaymentMethod = order.PaymentMethod,
             CreatedAtPlatformUtc = order.CreatedAtPlatformUtc,

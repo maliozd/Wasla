@@ -9,7 +9,7 @@ using Wasla.Infrastructure.Printing;
 namespace Wasla.UnitTests.Orders;
 
 /// <summary>
-/// The receipt payload carries a pre-order's mark and time, the door code and the VAT row, each only when the order has it:
+/// The receipt payload carries a pre-order's mark and time, the door code and the discount and VAT rows, each only when the order has it:
 /// the payload of any other order stays as it was, for every version of Print Bridge. Synthetic order data only.
 /// </summary>
 public sealed class ReceiptPayloadPreOrderTests
@@ -52,7 +52,7 @@ public sealed class ReceiptPayloadPreOrderTests
 
         var payload = Payload(order);
 
-        Assert.DoesNotContain(payload.EnumerateObject(), p => p.Name is "preOrder" or "customerDoorCode" or "vatAmount");
+        Assert.DoesNotContain(payload.EnumerateObject(), p => p.Name is "preOrder" or "customerDoorCode" or "vatAmount" or "discountAmount");
     }
 
     [Fact]
@@ -67,7 +67,30 @@ public sealed class ReceiptPayloadPreOrderTests
         Assert.Equal("Deneme Sokak 1", payload.GetProperty("deliveryAddress").GetString());
     }
 
-    /// <summary>The screens' rule (<c>OrderVat.Row</c>): the row only when it is what the lines lack to the total.</summary>
+    /// <summary>
+    /// The same rule for the discount, sent as a positive amount beside the order's own total. Its setting is on for every
+    /// restaurant until it is switched off, and the payload says so to Print Bridge.
+    /// </summary>
+    [Theory]
+    [InlineData("335.00", null)]
+    [InlineData("368.50", "33.5")]
+    [InlineData("385.00", null)]
+    public void TheDiscountRow_IsCarriedOnlyWhenItExplainsTheTotal(string total, string? vat)
+    {
+        var order = Order();
+        order.DiscountAmount = 50m;
+        order.VatAmount = 33.5m;
+        order.TotalAmount = decimal.Parse(total, CultureInfo.InvariantCulture);
+
+        var payload = Payload(order);
+
+        Assert.Equal(total == "385.00" ? null : "50", payload.TryGetProperty("discountAmount", out var sent) ? sent.GetRawText() : null);
+        Assert.Equal(vat, payload.TryGetProperty("vatAmount", out var sentVat) ? sentVat.GetRawText() : null);
+        Assert.Equal((385m, order.TotalAmount), (payload.GetProperty("subtotal").GetDecimal(), payload.GetProperty("totalAmount").GetDecimal()));
+        Assert.True(payload.GetProperty("template").GetProperty("showDiscount").GetBoolean());
+    }
+
+    /// <summary>The screens' rule (<c>OrderTotalRows</c>): the row only when it is what the lines lack to the total.</summary>
     [Theory]
     [InlineData("38.50", "423.50", "38.50")]
     [InlineData("38.50", "385.00", null)]
@@ -102,6 +125,7 @@ public sealed class ReceiptPayloadPreOrderTests
         Assert.Equal(Screen("Orders.RequestedTime.CustomerPickup"), Receipt(ReceiptLabelLocalizer.RequestedCustomerPickup));
         Assert.Equal(Screen("Orders.Details.DoorCode"), Receipt(ReceiptLabelLocalizer.DoorCode));
         Assert.Equal(Screen("Orders.Details.Vat"), Receipt(ReceiptLabelLocalizer.Vat));
+        Assert.Equal(Screen("Orders.Details.Discount"), Receipt(ReceiptLabelLocalizer.Discount));
     }
 
     private static JsonElement Payload(Order order)

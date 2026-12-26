@@ -8,7 +8,8 @@ namespace Wasla.PrintBridge.Tests;
 
 /// <summary>
 /// The pre-order block near the top of the text receipt, which no setting hides, the door code under the address, while
-/// <c>showDeliveryAddress</c> is on, and the VAT row above the total, while <c>showSubtotal</c> is on. The time is Turkey
+/// <c>showDeliveryAddress</c> is on, and above the total the discount row, while <c>showDiscount</c> is on, and the VAT row,
+/// while <c>showSubtotal</c> is on. The time is Turkey
 /// time and "today" is the day the receipt is printed. The payloads are synthetic and shaped like
 /// <c>ReceiptPayloadBuilder</c>'s output (<c>ReceiptPayloadPreOrderTests</c> in Wasla.UnitTests).
 /// </summary>
@@ -215,6 +216,41 @@ public sealed class ReceiptPreOrderTests
         Assert.Contains("TOPLAM: 159.50", hidden, StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData("tr", "İndirim: -50.00", "KDV: 9.50")]
+    [InlineData("en", "Discount: -50.00", "VAT: 9.50")]
+    [InlineData("ar", "الخصم: -50.00", "ضريبة القيمة المضافة: 9.50")]
+    [InlineData("ru", "Скидка: -50.00", "НДС: 9.50")]
+    public void TheDiscountStandsBeforeTheVatRow(string language, string discount, string vat)
+    {
+        var both = Lines(Payload(preOrder: false, vat: 9.5m, discount: 50m, language: language), Afternoon);
+        var row = Array.IndexOf(both, discount);
+        Assert.EndsWith(": 145.00", both[row - 1], StringComparison.Ordinal);
+        Assert.Equal(vat, both[row + 1]);
+        Assert.EndsWith(": 104.50", both[row + 2], StringComparison.Ordinal);
+
+        var alone = Lines(Payload(preOrder: false, discount: 50m, language: language), Afternoon);
+        Assert.EndsWith(": 95.00", alone[Array.IndexOf(alone, discount) + 1], StringComparison.Ordinal);
+    }
+
+    /// <summary>It does not go with the subtotal like the VAT row. A template that does not name the setting prints it.</summary>
+    [Theory]
+    [InlineData(null, true)]
+    [InlineData(true, true)]
+    [InlineData(false, false)]
+    public void OnlyItsOwnSettingHidesTheDiscount(bool? setting, bool printed)
+    {
+        var payload = JsonNode.Parse(Payload(preOrder: false, vat: 9.5m, discount: 50m, showSubtotal: false))!;
+        if (setting is not null)
+            payload["template"]!["showDiscount"] = setting;
+
+        var receipt = Format(payload.ToJsonString(), Afternoon);
+
+        Assert.Equal(printed, receipt.Contains("İndirim: -50.00", StringComparison.Ordinal));
+        Assert.DoesNotContain("KDV", receipt, StringComparison.Ordinal);
+        Assert.Contains("TOPLAM: 104.50", receipt, StringComparison.Ordinal);
+    }
+
     /// <summary>The order screens show a door code without an address too.</summary>
     [Fact]
     public void ADoorCodeWithoutAnAddress_IsPrinted_EvenAsTheOnlyCustomerLine()
@@ -243,7 +279,7 @@ public sealed class ReceiptPreOrderTests
         Assert.DoesNotContain(receipt, c => char.IsControl(c) && c is not ('\r' or '\n'));
     }
 
-    /// <summary>Line for line the receipt printed before the three were added.</summary>
+    /// <summary>Line for line the receipt printed before any of them was added.</summary>
     [Fact]
     public void WithoutTheData_TheReceiptIsUnchanged()
     {
@@ -268,7 +304,7 @@ public sealed class ReceiptPreOrderTests
         Payload(preOrder: true, requestedAtUtc, kind, language: language);
 
     private static string Payload(
-        bool preOrder, string? requestedAtUtc = null, string? kind = null, string? doorCode = null, decimal? vat = null, string? directions = null,
+        bool preOrder, string? requestedAtUtc = null, string? kind = null, string? doorCode = null, decimal? vat = null, string? directions = null, decimal? discount = null,
         bool showAddress = true, bool showSubtotal = true, string language = "tr")
     {
         var payload = new JsonObject
@@ -281,7 +317,7 @@ public sealed class ReceiptPreOrderTests
             ["customerName"] = "Deneme Müşteri",
             ["deliveryAddress"] = "Deneme Sokak 1",
             ["subtotal"] = 145.0m,
-            ["totalAmount"] = 145.0m + (vat ?? 0),
+            ["totalAmount"] = 145.0m + (vat ?? 0) - (discount ?? 0),
             ["template"] = new JsonObject { ["showDeliveryAddress"] = showAddress, ["showSubtotal"] = showSubtotal, ["language"] = language },
             ["items"] = new JsonArray
             {
@@ -302,6 +338,8 @@ public sealed class ReceiptPreOrderTests
             payload["customerDoorCode"] = doorCode;
         if (vat is not null)
             payload["vatAmount"] = vat;
+        if (discount is not null)
+            payload["discountAmount"] = discount;
         if (directions is not null)
             payload["deliveryAddressDirections"] = directions;
         return payload.ToJsonString();
