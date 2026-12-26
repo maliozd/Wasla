@@ -41,8 +41,9 @@ canonical documents are `docs/frontend/architecture.md`,
 - Browser notification permission is requested only when the user turns
   browser notifications on. Opening the modal, testing the sound and saving
   never request it.
-- The Orders page is search and history: it starts no live polling, sound or
-  browser notifications. Platform and status filters apply on change; date
+- The Orders page is search and history: its list starts no live polling, sound
+  or browser notifications. Only the open side window follows its order's
+  receipt, and it stops when it closes. Platform and status filters apply on change; date
   filters keep their explicit Filter and Clear buttons.
 - Turkish phone inputs (signup and contact) show a fixed `+90` prefix and group
   the national number as `532 123 45 67`. What is stored follows each field's
