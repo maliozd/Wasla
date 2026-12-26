@@ -3972,6 +3972,8 @@
   <data name="Orders.RequestedTime.CourierPickup" xml:space="preserve"><value>Kuryenin alacağı saat</value></data>
   <data name="Orders.RequestedTime.CustomerPickup" xml:space="preserve"><value>Müşterinin alacağı saat</value></data>
   <data name="Orders.Details.DoorCode" xml:space="preserve"><value>Kapı kodu / zil</value></data>
+  <data name="Orders.Details.Discount" xml:space="preserve"><value>İndirim</value></data>
+  <data name="Settings.ReceiptContent.ShowDiscountHint" xml:space="preserve"><value>İndirimli siparişte indirim satırını fişte gösterir.</value></data>
   <data name="Orders.Details.Vat" xml:space="preserve"><value>KDV</value></data>
   <data name="Orders.Details.IfUnavailable" xml:space="preserve"><value>Ürün yoksa</value></data>
   <data name="Orders.Details.IfUnavailable.Remove" xml:space="preserve"><value>siparişten çıkarın</value></data>

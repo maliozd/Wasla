@@ -232,6 +232,7 @@ public sealed class OrderReadService : IOrderReadService
 
         if (order is null) return null;
 
+        var totalRows = OrderTotalRows.For(order);
         return new OrderDetailResult
         {
             Id = order.Id,
@@ -250,8 +251,8 @@ public sealed class OrderReadService : IOrderReadService
             TotalAmount = order.TotalAmount,
             DeliveryFee = order.DeliveryFee,
             ServiceFee = order.ServiceFee,
-            VatRowAmount = OrderVat.Row(
-                order.VatAmount, order.TotalAmount, order.DeliveryFee, order.ServiceFee, order.Items.Select(i => i.TotalPrice).ToList()),
+            DiscountRowAmount = totalRows.Discount,
+            VatRowAmount = totalRows.Vat,
             PaymentMethod = order.PaymentMethod,
             PaymentStatus = order.PaymentStatus,
             Status = order.InternalStatus,

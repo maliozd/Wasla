@@ -131,6 +131,13 @@
                             <dd data-money="@InvariantAmount(Model.ServiceFee)">@OrderUiHelper.FormatAmount(Model.ServiceFee)</dd>
                         </div>
                     }
+                    @if (Model.DiscountRowAmount is { } discount)
+                    {
+                        <div data-order-discount>
+                            <dt>@L["Orders.Details.Discount"]</dt>
+                            <dd data-money="@InvariantAmount(-discount)">@OrderUiHelper.FormatAmount(-discount)</dd>
+                        </div>
+                    }
                     @if (Model.VatRowAmount is { } vat)
                     {
                         <div data-order-vat>
@@ -216,6 +223,13 @@
                     <div class="wasla-live-detail__summary-row">
                         <dt>@L["Orders.Details.ServiceFee"]</dt>
                         <dd data-money="@InvariantAmount(Model.ServiceFee)">@OrderUiHelper.FormatAmount(Model.ServiceFee)</dd>
+                    </div>
+                }
+                @if (Model.DiscountRowAmount is { } summaryDiscount)
+                {
+                    <div class="wasla-live-detail__summary-row" data-order-discount>
+                        <dt>@L["Orders.Details.Discount"]</dt>
+                        <dd data-money="@InvariantAmount(-summaryDiscount)">@OrderUiHelper.FormatAmount(-summaryDiscount)</dd>
                     </div>
                 }
                 @if (Model.VatRowAmount is { } summaryVat)

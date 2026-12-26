@@ -6247,6 +6247,8 @@
   <data name="Orders.RequestedTime.CourierPickup" xml:space="preserve"><value>Courier pickup</value></data>
   <data name="Orders.RequestedTime.CustomerPickup" xml:space="preserve"><value>Customer pickup</value></data>
   <data name="Orders.Details.DoorCode" xml:space="preserve"><value>Door code / bell</value></data>
+  <data name="Orders.Details.Discount" xml:space="preserve"><value>Discount</value></data>
+  <data name="Settings.ReceiptContent.ShowDiscountHint" xml:space="preserve"><value>Shows the discount line on the receipt of a discounted order.</value></data>
   <data name="Orders.Details.Vat" xml:space="preserve"><value>VAT</value></data>
   <data name="Orders.Details.IfUnavailable" xml:space="preserve"><value>If an item is unavailable</value></data>
   <data name="Orders.Details.IfUnavailable.Remove" xml:space="preserve"><value>leave it out</value></data>

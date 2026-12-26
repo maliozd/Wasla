@@ -2,7 +2,7 @@
 // prints it; hidden while the template's platform switch is off. WAS-358: the restaurant's own order number, then the
 // platform's codes on the line below it. The call code stands under the phone, the address directions under the address
 // and the order note above the products, each under the switch Print Bridge reads for it. The door code stands under the
-// address and the VAT row above the total. The pre-order block is on a paper of its own, which no switch hides.
+// address and the discount and VAT rows above the total. The pre-order block is on a paper of its own, which no switch hides.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
@@ -17,12 +17,12 @@ const labels = {
   tr: {
     order: "Sipariş", platformCodes: "Platform", received: "Alınma", total: "TOPLAM",
     phone: "Telefon", callCode: "Kod", address: "Adres", addressDirections: "Adres tarifi", orderNote: "Sipariş notu", note: "Not",
-    doorCode: "Kapı kodu / zil", subtotal: "Ara Toplam", vat: "KDV"
+    doorCode: "Kapı kodu / zil", subtotal: "Ara Toplam", discount: "İndirim", vat: "KDV"
   },
   ar: {
     order: "الطلب", platformCodes: "المنصة", received: "وقت الاستلام", total: "الإجمالي",
     phone: "الهاتف", callCode: "الرمز", address: "العنوان", addressDirections: "إرشادات العنوان", orderNote: "ملاحظة الطلب", note: "ملاحظة",
-    doorCode: "رمز الباب / الجرس", subtotal: "المجموع الفرعي", vat: "ضريبة القيمة المضافة"
+    doorCode: "رمز الباب / الجرس", subtotal: "المجموع الفرعي", discount: "الخصم", vat: "ضريبة القيمة المضافة"
   }
 };
 
@@ -141,6 +141,23 @@ test("the door code stands under the address and the VAT row between the subtota
   assert.ok(!noAddress.includes("4512") && noAddress.includes("KDV"), noAddress);
   const noSubtotal = await renderedPreview({ showSubtotal: false, receiptLanguage: "tr" }, sample);
   assert.ok(!noSubtotal.includes("KDV") && !noSubtotal.includes("12.00<") && noSubtotal.includes("4512"), noSubtotal);
+});
+
+test("the discount row stands between the subtotal and the VAT row, under its own switch, which is on by itself", async function () {
+  const sample = { subtotal: "120.00", discount: "-10.00", vat: "12.00" };
+  for (const language of ["tr", "ar"]) {
+    const html = await renderedPreview({ receiptLanguage: language }, sample);
+    const order = [
+      ">120.00</", ">" + labels[language].discount + "<", ">-10.00<", ">" + labels[language].vat + "<", ">" + labels[language].total + "<"
+    ].map(function (text) { return html.lastIndexOf(text); });
+    assert.ok(order.every(function (at) { return at >= 0; }), language + ": " + html);
+    assert.deepEqual(order, order.slice().sort(function (a, b) { return a - b; }), language + ": " + html);
+  }
+
+  const noSubtotal = await renderedPreview({ showSubtotal: false, receiptLanguage: "tr" }, sample);
+  assert.ok(noSubtotal.includes("İndirim") && !noSubtotal.includes("KDV"), noSubtotal);
+  const noDiscount = await renderedPreview({ showDiscount: false, receiptLanguage: "tr" }, sample);
+  assert.ok(!noDiscount.includes("İndirim") && !noDiscount.includes("-10.00") && noDiscount.includes("KDV"), noDiscount);
 });
 
 test("the pre-order block is the server's lines in the receipt's language, as text, whatever the switches say", async function () {
