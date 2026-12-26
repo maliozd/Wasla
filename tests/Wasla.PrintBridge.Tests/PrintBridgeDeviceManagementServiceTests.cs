@@ -55,10 +55,64 @@ public sealed class PrintBridgeDeviceManagementServiceTests : IDisposable
         Assert.True(details.HasToken);
     }
 
+    /// <summary>
+    /// The answer with the token was lost and the button is pressed again: the same device, with a new token. The token
+    /// nobody received stops working.
+    /// </summary>
+    [Fact]
+    public async Task ARepeatedSetupAttempt_GivesBackTheSameDevice_WithANewToken()
+    {
+        var attempt = Guid.NewGuid();
+        var lost = await _service.CreateDeviceAsync(_tenantId, string.Empty, attempt, CancellationToken.None);
+
+        var repeated = await _service.CreateDeviceAsync(_tenantId, string.Empty, attempt, CancellationToken.None);
+
+        Assert.Equal((lost.DeviceId, lost.DeviceName), (repeated.DeviceId, repeated.DeviceName));
+        Assert.NotEqual(lost.RawToken, repeated.RawToken);
+        var device = Assert.Single(await _service.ListDevicesAsync(_tenantId, CancellationToken.None));
+        Assert.Equal(PrintBridgeTokenHasher.HashToken(repeated.RawToken), await StoredHashAsync(device.Id));
+
+        // Another attempt is another computer, and the same attempt id in another tenant is another device.
+        var other = await _service.CreateDeviceAsync(_tenantId, string.Empty, Guid.NewGuid(), CancellationToken.None);
+        var foreign = await _service.CreateDeviceAsync(SeedTenant("bahce", "bahce.wasla.local"), string.Empty, attempt, CancellationToken.None);
+        Assert.Equal(3, new[] { lost.DeviceId, other.DeviceId, foreign.DeviceId }.Distinct().Count());
+        Assert.Equal(PrintBridgeTokenHasher.HashToken(repeated.RawToken), await StoredHashAsync(device.Id));
+
+        // Read past the context: the renewal writes the row directly.
+        Task<string> StoredHashAsync(Guid id) => _db.PrintBridgeDevices.Where(d => d.Id == id).Select(d => d.TokenHash).SingleAsync();
+    }
+
+    /// <summary>Repeating an attempt never takes the token from a device that is in use, and never brings a device back.</summary>
+    [Theory]
+    [InlineData("seen")]
+    [InlineData("bound")]
+    [InlineData("removed")]
+    [InlineData("off")]
+    public async Task ASetupAttempt_WhoseDeviceIsNoLongerUnused_IsClosed_AndChangesNothing(string state)
+    {
+        var attempt = Guid.NewGuid();
+        var created = await _service.CreateDeviceAsync(_tenantId, string.Empty, attempt, CancellationToken.None);
+        DateTime? seenAt = state == "seen" ? DateTime.UtcNow : null;
+        Guid? installation = state == "bound" ? Guid.NewGuid() : null;
+        DateTime? removedAt = state == "removed" ? DateTime.UtcNow : null;
+        var isActive = state is not ("removed" or "off");
+        await _db.PrintBridgeDevices.Where(d => d.Id == created.DeviceId).ExecuteUpdateAsync(set => set
+            .SetProperty(d => d.LastSeenAt, seenAt)
+            .SetProperty(d => d.InstallationId, installation)
+            .SetProperty(d => d.RemovedAtUtc, removedAt)
+            .SetProperty(d => d.IsActive, isActive));
+
+        await Assert.ThrowsAsync<PrintBridgeSetupAttemptClosedException>(() =>
+            _service.CreateDeviceAsync(_tenantId, string.Empty, attempt, CancellationToken.None));
+
+        var stored = await _db.PrintBridgeDevices.AsNoTracking().SingleAsync();
+        Assert.Equal(PrintBridgeTokenHasher.HashToken(created.RawToken), stored.TokenHash);
+    }
+
     [Fact]
     public async Task IssuedTokens_AreStoredOnlyAsHashes_AndNoReadReturnsThemAgain()
     {
-        var created = await _service.CreateDeviceAsync(_tenantId, string.Empty, CancellationToken.None);
+        var created = await _service.CreateDeviceAsync(_tenantId, string.Empty, Guid.NewGuid(), CancellationToken.None);
         var stored = await LoadDeviceAsync(created.DeviceId);
 
         Assert.Equal("Print Bridge", created.DeviceName);
@@ -91,7 +145,7 @@ public sealed class PrintBridgeDeviceManagementServiceTests : IDisposable
         var auth = new PrintBridgeAuthService(_db, NullLogger<PrintBridgeAuthService>.Instance);
         var created = new List<GeneratePrintBridgeTokenResult>();
         for (var i = 1; i <= 6; i++)
-            created.Add(await _service.CreateDeviceAsync(_tenantId, $"Station {i}", CancellationToken.None));
+            created.Add(await _service.CreateDeviceAsync(_tenantId, $"Station {i}", Guid.NewGuid(), CancellationToken.None));
 
         var list = await _service.ListDevicesAsync(_tenantId, CancellationToken.None);
         Assert.Equal(6, list.Count(d => d.IsActive));
@@ -140,7 +194,7 @@ public sealed class PrintBridgeDeviceManagementServiceTests : IDisposable
         var auth = new PrintBridgeAuthService(_db, NullLogger<PrintBridgeAuthService>.Instance);
         var devices = new List<GeneratePrintBridgeTokenResult>();
         for (var i = 1; i <= 5; i++)
-            devices.Add(await _service.CreateDeviceAsync(_tenantId, $"Station {i}", CancellationToken.None));
+            devices.Add(await _service.CreateDeviceAsync(_tenantId, $"Station {i}", Guid.NewGuid(), CancellationToken.None));
 
         var regenerated = await _service.RegenerateTokenAsync(_tenantId, devices[0].DeviceId, CancellationToken.None);
         await _service.RemoveDeviceAsync(_tenantId, devices[1].DeviceId, CancellationToken.None);
@@ -413,7 +467,7 @@ public sealed class PrintBridgeDeviceManagementServiceTests : IDisposable
 
     private async Task<Guid> SeedDeviceAsync(string name, Guid? tenantId = null, Guid? installationId = null)
     {
-        var result = await _service.CreateDeviceAsync(tenantId ?? _tenantId, name, CancellationToken.None);
+        var result = await _service.CreateDeviceAsync(tenantId ?? _tenantId, name, Guid.NewGuid(), CancellationToken.None);
         var device = await LoadDeviceAsync(result.DeviceId);
         device.InstallationId = installationId;
         device.MachineName = "DESKTOP-CTFGHRE";

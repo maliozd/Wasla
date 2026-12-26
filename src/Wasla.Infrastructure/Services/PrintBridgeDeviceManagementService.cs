@@ -1,4 +1,5 @@
-﻿using Microsoft.EntityFrameworkCore;
+﻿using System.Security.Cryptography;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Wasla.Application.Abstractions.Printing;
 using Wasla.Domain.Entities.Central;
@@ -111,11 +112,6 @@ public sealed class PrintBridgeDeviceManagementService : IPrintBridgeDeviceManag
             device.HasToken);
     }
 
-    public Task<GeneratePrintBridgeTokenResult> CreateDeviceAsync(
-        Guid tenantId,
-        string deviceName,
-        CancellationToken ct) =>
-        CreateDeviceInternalAsync(tenantId, deviceName, ct);
 
     public async Task<GeneratePrintBridgeTokenResult> RegenerateTokenAsync(
         Guid tenantId,
@@ -252,12 +248,17 @@ public sealed class PrintBridgeDeviceManagementService : IPrintBridgeDeviceManag
         return new RenamePrintBridgeDeviceResult(true);
     }
 
-    private async Task<GeneratePrintBridgeTokenResult> CreateDeviceInternalAsync(
+    public async Task<GeneratePrintBridgeTokenResult> CreateDeviceAsync(
         Guid tenantId,
         string deviceName,
+        Guid setupAttemptId,
         CancellationToken ct)
     {
+        if (setupAttemptId == Guid.Empty)
+            throw new ArgumentException("A setup attempt id is required.", nameof(setupAttemptId));
+
         var name = NormalizeName(deviceName);
+        var deviceId = DeviceIdOf(tenantId, setupAttemptId);
 
         var tenantExists = await _centralDb.Tenants
             .AsNoTracking()
@@ -275,8 +276,39 @@ public sealed class PrintBridgeDeviceManagementService : IPrintBridgeDeviceManag
         var tokenHash = PrintBridgeTokenHasher.HashToken(rawToken);
         var now = DateTime.UtcNow;
 
+        // The attempt is repeated: under the lock, its device is either there or not. The conditions are part of the
+        // write, so a device that connects at this moment keeps the token it connected with.
+        var existingName = await _centralDb.PrintBridgeDevices
+            .AsNoTracking()
+            .Where(d => d.Id == deviceId)
+            .Select(d => d.Name)
+            .FirstOrDefaultAsync(ct)
+            .ConfigureAwait(false);
+        if (existingName is not null)
+        {
+            var renewed = await _centralDb.PrintBridgeDevices
+                .WhereManageable(tenantId)
+                .Where(d => d.Id == deviceId && d.IsActive && d.LastSeenAt == null && d.InstallationId == null)
+                .ExecuteUpdateAsync(
+                    set => set
+                        .SetProperty(d => d.TokenHash, tokenHash)
+                        .SetProperty(d => d.UpdatedAt, now),
+                    ct)
+                .ConfigureAwait(false);
+            if (renewed != 1)
+                throw new PrintBridgeSetupAttemptClosedException();
+            await tx.CommitAsync(ct).ConfigureAwait(false);
+
+            _logger.LogInformation(
+                "Print Bridge setup attempt repeated; its unused device got a new token. DeviceId={DeviceId}, TenantId={TenantId}",
+                deviceId,
+                tenantId);
+            return new GeneratePrintBridgeTokenResult(deviceId, rawToken, existingName);
+        }
+
         var device = new PrintBridgeDevice
         {
+            Id = deviceId,
             TenantId = tenantId,
             Name = name,
             TokenHash = tokenHash,
@@ -314,6 +346,18 @@ public sealed class PrintBridgeDeviceManagementService : IPrintBridgeDeviceManag
                 lockResult);
             throw new InvalidOperationException("The Print Bridge device setup lock was not granted.");
         }
+    }
+
+    /// <summary>
+    /// The one device id a setup attempt can have. It is derived together with the tenant, so an attempt id from a request
+    /// can neither name nor collide with a device of another tenant.
+    /// </summary>
+    private static Guid DeviceIdOf(Guid tenantId, Guid setupAttemptId)
+    {
+        Span<byte> source = stackalloc byte[32];
+        tenantId.TryWriteBytes(source);
+        setupAttemptId.TryWriteBytes(source[16..]);
+        return new Guid(SHA256.HashData(source).AsSpan(0, 16));
     }
 
     private static string NormalizeName(string deviceName)

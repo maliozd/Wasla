@@ -32,6 +32,7 @@
             copied = L["PrintBridge.Copied"].Value,
             copyFailed = L["PrintBridge.CopyFailed"].Value,
             manualTokenFailed = L["PrintBridge.Auto.ManualTokenFailed"].Value,
+            manualTokenNoAnswer = L["PrintBridge.Manual.NoAnswer"].Value,
             autoReplaceTokenConfirm = L["PrintBridge.Auto.ReplaceTokenConfirm", Model.ActiveDeviceName ?? ""].Value,
             reconnectTokenWarning = L["PrintBridge.Auto.ReconnectTokenWarning"].Value,
             reconnectConfirmTitle = L["PrintBridge.Auto.ReconnectConfirmTitle"].Value,
@@ -280,6 +281,7 @@
                             <button type="button" class="btn btn-outline-primary btn-sm" id="pbManualTokenActionBtn">
                                 <i class="bi bi-key me-1" aria-hidden="true"></i><span id="pbManualTokenActionText">@L["PrintBridge.Manual.CreateNewDeviceToken"]</span>
                             </button>
+                            <p class="small text-danger mt-2 mb-0" id="pbManualTokenError" role="alert"></p>
 
                             <div id="pbManualTokenResult" class="wasla-print-bridge-manual-token-result mt-3 d-none">
                                 <h4 class="small fw-semibold mb-1" id="pbManualTokenTitle" tabindex="-1"></h4>

@@ -57,6 +57,33 @@ public sealed class PrintBridgeDeviceConcurrencySqlServerTests : IAsyncLifetime
         RefusedAsRegisteredToAnotherRestaurant
     }
 
+    /// <summary>One setup attempt sent several times at once: one device, and only the token given last still works.</summary>
+    [Fact]
+    public async Task OneSetupAttempt_SentSeveralTimesAtOnce_HasOneDevice()
+    {
+        for (var round = 0; round < Rounds; round++)
+        {
+            var tenant = await TenantAsync();
+            var attempt = Guid.NewGuid();
+            using var together = new Barrier(4);
+
+            var results = await Task.WhenAll(Enumerable.Range(0, 4).Select(i => Task.Run(async () =>
+            {
+                await using var db = _database.Open($"Attempt-{i}");
+                await db.PrintBridgeDevices.AnyAsync(Ct);
+                together.SignalAndWait(TimeSpan.FromSeconds(30), Ct);
+                return await Devices(db).CreateDeviceAsync(tenant, string.Empty, attempt, Ct);
+            }, Ct)));
+
+            await using var inspector = _database.Open("Inspector");
+            var device = Assert.Single(await inspector.PrintBridgeDevices.AsNoTracking().Where(d => d.TenantId == tenant).ToListAsync(Ct));
+            Assert.All(results, r => Assert.Equal(device.Id, r.DeviceId));
+            Assert.Single(results, r => PrintBridgeTokenHasher.HashToken(r.RawToken) == device.TokenHash);
+        }
+
+        _log.AssertNoErrors();
+    }
+
     [Fact]
     public async Task NewDeviceExchangesOfDifferentRestaurants_AtOnce_AllSucceed()
     {
@@ -202,7 +229,7 @@ public sealed class PrintBridgeDeviceConcurrencySqlServerTests : IAsyncLifetime
             case "create":
                 return async db =>
                 {
-                    await Devices(db).CreateDeviceAsync(tenantId, "Web", CancellationToken.None);
+                    await Devices(db).CreateDeviceAsync(tenantId, "Web", Guid.NewGuid(), CancellationToken.None);
                     return Outcome.Added;
                 };
             case "reactivate":

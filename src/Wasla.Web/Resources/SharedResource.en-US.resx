@@ -3020,6 +3020,7 @@
   <data name="PrintBridge.Auto.ReplaceTokenConfirmationRequired" xml:space="preserve"><value>Confirmation is required before replacing the current active device token.</value></data>
   <data name="PrintBridge.Auto.TokenRotationNotice" xml:space="preserve"><value>Automatic setup creates a new token for {0}; the old token will stop working.</value></data>
   <data name="PrintBridge.Auto.ManualTokenFailed" xml:space="preserve"><value>The token action could not be completed.</value></data>
+  <data name="PrintBridge.Manual.NoAnswer" xml:space="preserve"><value>No answer was received. Try again; no second device will be created.</value></data>
   <data name="PrintBridge.FirstInstall.Download.Title" xml:space="preserve"><value>Download Print Bridge setup</value></data>
   <data name="PrintBridge.FirstInstall.Download.Requirement" xml:space="preserve"><value>Print Bridge is an application for 64-bit Windows 10 and 11. You'll run its setup on the computer your receipt printer is connected to; installing it needs administrator permission.</value></data>
   <data name="PrintBridge.FirstInstall.Download.File" xml:space="preserve"><value>File: {0}</value></data>
