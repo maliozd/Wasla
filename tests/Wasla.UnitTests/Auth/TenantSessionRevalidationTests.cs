@@ -408,9 +408,9 @@ public sealed class TenantSessionRevalidationTests : IAsyncLifetime
     public async Task Owner_CannotChangeOwnRoleOrActiveState_AndSeesALocalizedReason(UserRole role, bool isActive)
     {
         using var owner = await SignedInAsync(_attacker);
-        var token = await owner.AntiforgeryTokenAsync($"/settings/users/{_attacker.Id}/edit");
+        var (token, version) = await owner.OpenUserEditAsync(_attacker.Id);
 
-        var response = await owner.PostFormAsync($"/settings/users/{_attacker.Id}/edit", EditForm(_attacker, role, isActive, token));
+        var response = await owner.PostFormAsync($"/settings/users/{_attacker.Id}/edit", EditForm(_attacker, role, isActive, token, version: version));
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var body = WebUtility.HtmlDecode(await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
@@ -448,14 +448,50 @@ public sealed class TenantSessionRevalidationTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.OK, (await owner.GetAsync("/settings/users")).StatusCode);
     }
 
+    /// <summary>
+    /// Two Owners have the same employee's edit page open. One gives them another role and switches the account off; the
+    /// other corrects only the name in the old tab. The old tab's role and active state must not come back.
+    /// </summary>
+    [Fact]
+    public async Task AnOldEditTab_DoesNotGiveADismissedEmployeeAccessAgain_AndShowsTheCurrentValues()
+    {
+        var employee = _host.SeedUser(_host.AlphaId, "employee@alpha.test", UserRole.Manager);
+        using var first = await SignedInAsync(_attacker);
+        using var second = await SignedInAsync(_victim);
+        var (oldToken, oldVersion) = await first.OpenUserEditAsync(employee.Id);
+
+        await EditAsync(second, employee, UserRole.Viewer, isActive: false);
+        var dismissed = _host.ReadUser(_host.AlphaId, employee.Id)!;
+
+        var response = await first.PostFormAsync($"/settings/users/{employee.Id}/edit",
+            EditForm(employee, UserRole.Manager, isActive: true, oldToken, version: oldVersion, fullName: "Corrected Name"));
+
+        var row = _host.ReadUser(_host.AlphaId, employee.Id)!;
+        Assert.Equal((UserRole.Viewer, false, employee.FullName, dismissed.UpdatedAt), (row.Role, row.IsActive, row.FullName, row.UpdatedAt));
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var body = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+        Assert.Contains("data-user-changed", body, StringComparison.Ordinal);
+        Assert.Contains("This user was changed after you opened this page", WebUtility.HtmlDecode(body), StringComparison.Ordinal);
+        Assert.Matches("<option[^>]*selected[^>]*value=\"Viewer\"|<option[^>]*value=\"Viewer\"[^>]*selected", body);
+        Assert.DoesNotMatch("<input[^>]*checked[^>]*name=\"IsActive\"", body);
+        Assert.DoesNotContain("Corrected Name", body, StringComparison.Ordinal);
+
+        // The page now shows the current values, so saving it again is a decision about them.
+        var again = await first.PostFormAsync($"/settings/users/{employee.Id}/edit",
+            EditForm(employee, UserRole.Viewer, isActive: false, oldToken, version: TenantSessionClient.UserVersion(body), fullName: "Corrected Name"));
+        Assert.Equal(HttpStatusCode.Redirect, again.StatusCode);
+        row = _host.ReadUser(_host.AlphaId, employee.Id)!;
+        Assert.Equal((UserRole.Viewer, false, "Corrected Name"), (row.Role, row.IsActive, row.FullName));
+    }
+
     [Fact]
     public async Task SoleOwner_RemainsTheActiveOwner()
     {
         _host.DeleteUser(_host.AlphaId, _victim.Id);
         using var owner = await SignedInAsync(_attacker);
-        var token = await owner.AntiforgeryTokenAsync($"/settings/users/{_attacker.Id}/edit");
+        var (token, version) = await owner.OpenUserEditAsync(_attacker.Id);
 
-        await owner.PostFormAsync($"/settings/users/{_attacker.Id}/edit", EditForm(_attacker, UserRole.Manager, isActive: true, token));
+        await owner.PostFormAsync($"/settings/users/{_attacker.Id}/edit", EditForm(_attacker, UserRole.Manager, isActive: true, token, version: version));
         await ToggleAsync(owner, _attacker.Id, "deactivate");
 
         var row = _host.ReadUser(_host.AlphaId, _attacker.Id)!;
@@ -519,9 +555,9 @@ public sealed class TenantSessionRevalidationTests : IAsyncLifetime
 
     private static async Task EditAsync(TenantSessionClient owner, AppUser target, UserRole role, bool isActive, string? newPassword = null)
     {
-        var token = await owner.AntiforgeryTokenAsync($"/settings/users/{target.Id}/edit");
+        var (token, version) = await owner.OpenUserEditAsync(target.Id);
         var response = await owner.PostFormAsync($"/settings/users/{target.Id}/edit",
-            EditForm(target, role, isActive, token, newPassword));
+            EditForm(target, role, isActive, token, newPassword, version));
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
         Assert.Equal($"/settings/users/{target.Id}", response.Headers.Location!.OriginalString);
     }
@@ -538,11 +574,19 @@ public sealed class TenantSessionRevalidationTests : IAsyncLifetime
         Assert.Equal($"/settings/users/{targetId}", response.Headers.Location!.OriginalString);
     }
 
-    private static List<KeyValuePair<string, string>> EditForm(AppUser user, UserRole role, bool isActive, string token, string? newPassword = null) =>
+    private static List<KeyValuePair<string, string>> EditForm(
+        AppUser user,
+        UserRole role,
+        bool isActive,
+        string token,
+        string? newPassword = null,
+        string? version = null,
+        string? fullName = null) =>
     [
         new("Id", user.Id.ToString()),
+        new("Version", version ?? string.Empty),
         new("Email", user.Email),
-        new("FullName", user.FullName),
+        new("FullName", fullName ?? user.FullName),
         new("Role", role.ToString()),
         new("IsActive", isActive ? "true" : "false"),
         new("NewPassword", newPassword ?? string.Empty),
