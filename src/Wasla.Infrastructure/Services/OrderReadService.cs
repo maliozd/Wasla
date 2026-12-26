@@ -57,10 +57,16 @@ public sealed class OrderReadService : IOrderReadService
         var ascending = safeSortDirection == "asc";
 
         // WAS-353: a search for a short order code lists the orders that have exactly that code first, whatever the sort:
-        // three characters also match parts of numbers, package ids and phones, which would bury them.
+        // three characters also match parts of numbers, package ids and phones, which would bury them. The orders with
+        // exactly that own number come before them, newest first, because a daily number comes back every day (WAS-358).
         IOrderedQueryable<Order>? exactCodeFirst = null;
+        if (OrderCodeDisplay.SearchNumber(search) is { } ownNumber)
+            exactCodeFirst = q.OrderByDescending(o => o.WaslaOrderNumber == ownNumber ? o.OrderedAt : (DateTime?)null);
         if (ShortOrderCodes.SearchTerm(search) is { } shortCode)
-            exactCodeFirst = q.OrderByDescending(o => o.ShortOrderCode != null && o.ShortOrderCode.ToUpper() == shortCode);
+        {
+            Expression<Func<Order, bool>> hasShortCode = o => o.ShortOrderCode != null && o.ShortOrderCode.ToUpper() == shortCode;
+            exactCodeFirst = exactCodeFirst?.ThenByDescending(hasShortCode) ?? q.OrderByDescending(hasShortCode);
+        }
 
         IOrderedQueryable<Order> SortBy<TKey>(Expression<Func<Order, TKey>> key) => exactCodeFirst is null
             ? ascending ? q.OrderBy(key) : q.OrderByDescending(key)
@@ -117,7 +123,8 @@ public sealed class OrderReadService : IOrderReadService
                         .ToList(),
                     o.AutoApproveState == OrderAutoApproveState.Unconfirmed,
                     o.FulfillmentMode,
-                    ShortOrderCodes.ApartFrom(o.ExternalOrderCode, o.ShortOrderCode)))
+                    ShortOrderCodes.ApartFrom(o.ExternalOrderCode, o.ShortOrderCode),
+                    o.WaslaOrderNumber))
                 .ToListAsync(ct);
         }
         else
@@ -140,7 +147,8 @@ public sealed class OrderReadService : IOrderReadService
                     Array.Empty<OrderListResult.LineItem>(),
                     o.AutoApproveState == OrderAutoApproveState.Unconfirmed,
                     o.FulfillmentMode,
-                    ShortOrderCodes.ApartFrom(o.ExternalOrderCode, o.ShortOrderCode)))
+                    ShortOrderCodes.ApartFrom(o.ExternalOrderCode, o.ShortOrderCode),
+                    o.WaslaOrderNumber))
                 .ToListAsync(ct);
         }
 
@@ -177,7 +185,7 @@ public sealed class OrderReadService : IOrderReadService
     /// The Orders list's filters other than status, shared by the list and its status counts so the two always agree.
     /// Date filters use the operational order time (WAS-125): the provider's creation time, or the first-import time
     /// when the provider sent none. Without <paramref name="searchCustomerFields"/> the search matches the order codes
-    /// (the number and the short code) only: a customer name hidden by the receipt template (WAS-322) is never searched, nor is the phone.
+    /// (the own number, the platform's number and the short code) only: a customer name hidden by the receipt template (WAS-322) is never searched, nor is the phone.
     /// </summary>
     private static IQueryable<Order> ApplyListFilters(
         IQueryable<Order> q, FoodPlatform? platform, DateTime? startDateUtc, DateTime? endDateUtc, string? search,
@@ -192,14 +200,18 @@ public sealed class OrderReadService : IOrderReadService
             var term = search.Trim();
             // The short code matches whole and in any letter case (WAS-353), never in part.
             var shortCode = ShortOrderCodes.SearchTerm(search);
+            // The own number matches whole too (WAS-358); null finds nothing, as an order without a number must not.
+            var ownNumber = OrderCodeDisplay.SearchNumber(search);
             q = searchCustomerFields
                 ? q.Where(o =>
+                    (ownNumber != null && o.WaslaOrderNumber == ownNumber) ||
                     o.ExternalOrderCode.Contains(term) ||
                     (o.ShortOrderCode != null && o.ShortOrderCode.ToUpper() == shortCode) ||
                     o.ExternalOrderId.Contains(term) ||
                     o.CustomerName.Contains(term) ||
                     (o.CustomerPhone != null && o.CustomerPhone.Contains(term)))
                 : q.Where(o =>
+                    (ownNumber != null && o.WaslaOrderNumber == ownNumber) ||
                     o.ExternalOrderCode.Contains(term) ||
                     (o.ShortOrderCode != null && o.ShortOrderCode.ToUpper() == shortCode));
         }
@@ -223,6 +235,7 @@ public sealed class OrderReadService : IOrderReadService
             ExternalOrderId = order.ExternalOrderId,
             ExternalOrderCode = order.ExternalOrderCode,
             ShortOrderCode = ShortOrderCodes.ApartFrom(order.ExternalOrderCode, order.ShortOrderCode),
+            WaslaOrderNumber = order.WaslaOrderNumber,
             CustomerName = order.CustomerName,
             CustomerPhone = order.CustomerPhone,
             CustomerAddress = order.CustomerAddress,
@@ -288,6 +301,7 @@ public sealed class OrderReadService : IOrderReadService
                 o.Id,
                 o.ExternalOrderCode,
                 o.ShortOrderCode,
+                o.WaslaOrderNumber,
                 o.Platform,
                 o.InternalStatus,
                 o.CreatedAtPlatform,
@@ -330,6 +344,7 @@ public sealed class OrderReadService : IOrderReadService
         {
             ChangeVersion = o.ChangeVersion,
             ShortOrderCode = ShortOrderCodes.ApartFrom(o.ExternalOrderCode, o.ShortOrderCode),
+            WaslaOrderNumber = o.WaslaOrderNumber,
             PlacedAtUtc = o.CreatedAtPlatform is null ? null : SpecifyUtc(o.CreatedAtPlatform.Value),
             AutoApproveUnconfirmed = o.AutoApproveUnconfirmed,
             CustomerAddressDirections = TrimmedOrNull(o.CustomerAddressDirections),

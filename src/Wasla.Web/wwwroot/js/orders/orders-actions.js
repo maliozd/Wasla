@@ -172,6 +172,7 @@
     return {
       platform: scope ? scope.querySelector(".platform-badge") : null,
       primary: btn.getAttribute("data-order-code") || "",
+      codes: btn.getAttribute("data-order-platform-codes") || "",
       detail: btn.getAttribute("data-order-total") || ""
     };
   }
@@ -455,7 +456,9 @@
     const endMutation = liveStore && typeof liveStore.beginMutation === "function"
       ? liveStore.beginMutation(btn)
       : null;
-    const clearPending = demo ? null : setPending(orderId, action, spec.pending, btn.getAttribute("data-order-code"));
+    // The restaurant's own number is never named without the platform's codes (WAS-358).
+    const code = [btn.getAttribute("data-order-code"), btn.getAttribute("data-order-platform-codes")].filter(Boolean).join(" · ");
+    const clearPending = demo ? null : setPending(orderId, action, spec.pending, code);
     btn.disabled = true;
     let uncertain = false;
     try {

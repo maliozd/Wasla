@@ -6329,4 +6329,14 @@
   <data name="Admin.StoreChanges.Error.StoreMoved" xml:space="preserve"><value>Bağlantının mağazası talep gönderildikten sonra değişmiş. Talebi reddedin ya da işletmeyle görüşün.</value></data>
   <data name="Admin.StoreChanges.Error.NoteRequired" xml:space="preserve"><value>Reddetmek için işletmeye bir not yazın.</value></data>
   <data name="Admin.StoreChanges.Error.NoteTooLong" xml:space="preserve"><value>Not en fazla 500 karakter olabilir.</value></data>
+  <data name="Orders.PlatformCodes" xml:space="preserve"><value>Platform kodu</value></data>
+  <data name="Orders.OrderNumberingInvalid" xml:space="preserve"><value>Sipariş numarası seçeneği geçersiz.</value></data>
+  <data name="Settings.OrderNumbering.Title" xml:space="preserve"><value>Sipariş numarası</value></data>
+  <data name="Settings.OrderNumbering.Description" xml:space="preserve"><value>Wasla gelen her siparişe sizin numaranızı verir. Platformun sipariş numarası ve kısa kodu bu numaranın altında görünür.</value></data>
+  <data name="Settings.OrderNumbering.KeepCounting" xml:space="preserve"><value>Saymaya devam et</value></data>
+  <data name="Settings.OrderNumbering.KeepCountingDescription" xml:space="preserve"><value>Numaralar sıfırlanmaz; her numara yalnızca bir siparişe aittir.</value></data>
+  <data name="Settings.OrderNumbering.RestartDaily" xml:space="preserve"><value>Her gün 1'den başla</value></data>
+  <data name="Settings.OrderNumbering.RestartDailyDescription" xml:space="preserve"><value>Numaralar kısa kalır, ancak aynı numara ertesi gün yeniden kullanılır.</value></data>
+  <data name="Settings.OrderNumbering.ChangeNote" xml:space="preserve"><value>Gün, Türkiye saatiyle 05:00'te başlar. Seçiminizi değiştirirseniz bir sonraki 05:00'te geçerli olur; verilmiş numaralar değişmez.</value></data>
+  <data name="Settings.OrderNumbering.Pending" xml:space="preserve"><value>Yeni seçiminiz {0} itibarıyla geçerli olacak. O zamana kadar numaralar eskisi gibi devam eder.</value></data>
 </root>

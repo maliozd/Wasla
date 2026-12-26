@@ -34,6 +34,7 @@ internal static class ReceiptPayloadBuilder
             ExternalOrderId = NullIfEmpty(order.ExternalOrderId),
             ExternalOrderCode = NullIfEmpty(order.ExternalOrderCode),
             ShortOrderCode = ShortOrderCodes.ApartFrom(order.ExternalOrderCode, order.ShortOrderCode),
+            WaslaOrderNumber = order.WaslaOrderNumber,
             ReceivedAtUtc = order.ReceivedAt,
             CustomerName = NullIfEmpty(order.CustomerName),
             CustomerPhone = NullIfEmpty(order.CustomerPhone),
@@ -115,6 +116,13 @@ internal static class ReceiptPayloadBuilder
         /// are skipped) and prints the number as before.
         /// </summary>
         public string? ShortOrderCode { get; init; }
+
+        /// <summary>
+        /// WAS-358: the restaurant's own number, left out for an order without one. Print Bridge prints it as the order
+        /// line with the platform's codes below. A Print Bridge that does not know this property skips it and prints
+        /// <see cref="ExternalOrderCode"/> as before.
+        /// </summary>
+        public int? WaslaOrderNumber { get; init; }
 
         public DateTime ReceivedAtUtc { get; init; }
         public string? CustomerName { get; init; }

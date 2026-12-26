@@ -1,4 +1,5 @@
-﻿using Wasla.Domain.Enums;
+﻿using Wasla.Application.Orders;
+using Wasla.Domain.Enums;
 
 namespace Wasla.Web.Models.Orders;
 
@@ -8,6 +9,15 @@ public sealed class OrderDetailViewModel
     public FoodPlatform Platform { get; set; }
     public string ExternalOrderId { get; set; } = string.Empty;
     public string ExternalOrderCode { get; set; } = string.Empty;
+
+    /// <summary>The restaurant's own number for the order (WAS-358); null for an order stored without one.</summary>
+    public int? WaslaOrderNumber { get; set; }
+
+    /// <summary>The platform's short code for the order (WAS-353), when it sent one.</summary>
+    public string? ShortOrderCode { get; set; }
+
+    public OrderCodeDisplay Codes => OrderCodeDisplay.For(WaslaOrderNumber, ExternalOrderCode, ShortOrderCode);
+
     public OrderStatus Status { get; set; }
 
     /// <summary>The automatic accept's result is unknown (WAS-178): the operator notice replaces Approve and Reject.</summary>

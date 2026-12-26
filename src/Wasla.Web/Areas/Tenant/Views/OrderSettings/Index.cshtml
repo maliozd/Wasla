@@ -3,6 +3,7 @@
 @using System.Text.Json
 @using Microsoft.Extensions.Localization
 @inject IStringLocalizer<Wasla.Web.SharedResource> L
+@using Wasla.Domain.Enums
 @using Wasla.Web.Models.Ui
 @{
     ViewData["Title"] = L["Settings.OrderSettings.Title"];
@@ -62,6 +63,40 @@
                         <span class="wasla-settings-switch__state wasla-settings-switch__state--on" aria-hidden="true">@L["Settings.Active"]</span>
                         <span class="wasla-settings-switch__state wasla-settings-switch__state--off" aria-hidden="true">@L["Settings.Passive"]</span>
                     </div>
+                </div>
+            </div>
+
+            @* The restaurant's own order numbers (WAS-358). A change waits for the next 05:00: the note says so before a
+               choice, and the pending line names the time while a changed choice waits. *@
+            <div class="wasla-settings-row wasla-settings-row--stacked" data-settings-row data-order-numbering>
+                <div class="wasla-settings-row__text">
+                    <div class="wasla-order-numbering__head">
+                        <h3 class="wasla-settings-row__title" id="orderNumberingTitle">@L["Settings.OrderNumbering.Title"]</h3>
+                        <span class="wasla-settings-row__feedback" role="status" hidden data-settings-feedback
+                              data-label-saving="@L["Orders.ActionPreference.Saving"]"
+                              data-label-saved="@L["Common.Saved"]"
+                              data-label-failed="@L["Orders.ActionPreference.SaveFailed"]"></span>
+                    </div>
+                    <p class="wasla-settings-row__description" id="orderNumberingDescription">@L["Settings.OrderNumbering.Description"]</p>
+                </div>
+                <fieldset class="wasla-settings-choices" id="orderNumberingChoices" aria-labelledby="orderNumberingTitle" aria-describedby="orderNumberingDescription orderNumberingNote">
+                    @foreach (var mode in new[] { OrderNumberingMode.KeepCounting, OrderNumberingMode.RestartDaily })
+                    {
+                        <div class="wasla-settings-choice">
+                            <input class="form-check-input wasla-settings-choice__input" type="radio" name="orderNumbering"
+                                   id="orderNumbering-@mode" value="@mode"
+                                   aria-describedby="orderNumbering-@(mode)-description"
+                                   checked="@(mode == Model.OrderNumbering)" />
+                            <div class="wasla-settings-choice__text">
+                                <label class="wasla-settings-choice__label" for="orderNumbering-@mode">@L[$"Settings.OrderNumbering.{mode}"]</label>
+                                <p id="orderNumbering-@(mode)-description" class="wasla-settings-choice__description">@L[$"Settings.OrderNumbering.{mode}Description"]</p>
+                            </div>
+                        </div>
+                    }
+                </fieldset>
+                <div class="wasla-order-numbering__notes">
+                    <p class="wasla-settings-row__hint" id="orderNumberingNote">@L["Settings.OrderNumbering.ChangeNote"]</p>
+                    <p id="orderNumberingPending" class="wasla-settings-pending" role="status" hidden="@(Model.OrderNumberingPending is null ? "hidden" : null)"><i class="bi bi-clock-history" aria-hidden="true"></i><span>@Model.OrderNumberingPending</span></p>
                 </div>
             </div>
 
@@ -156,6 +191,7 @@
             notificationSettingsUrl: "/notification-settings",
             notificationSettingsJsonUrl: "/notification-settings/current",
             orderSettingsUrl: "/orders/order-settings",
+            orderNumberingUrl: "/orders/order-settings/numbering",
             orderActionPreferenceUrl: "/order-action-preference",
             messages: @Html.Raw(JsonSerializer.Serialize(new Dictionary<string, string>
             {

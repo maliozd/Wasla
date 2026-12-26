@@ -47,6 +47,7 @@ public sealed class DashboardService : IDashboardService
                 o.ExternalOrderId,
                 o.ExternalOrderCode,
                 o.ShortOrderCode,
+                o.WaslaOrderNumber,
                 o.InternalStatus,
                 o.PlatformStatus,
                 o.CustomerName,
@@ -81,6 +82,7 @@ public sealed class DashboardService : IDashboardService
                 {
                     ExternalOrderId = o.ExternalOrderId,
                     ShortOrderCode = ShortOrderCodes.ApartFrom(o.ExternalOrderCode, o.ShortOrderCode),
+                    WaslaOrderNumber = o.WaslaOrderNumber,
                     PlatformStatus = o.PlatformStatus,
                     CreatedAtPlatformUtc = o.CreatedAtPlatform,
                     ReceivedAtUtc = o.ReceivedAt
