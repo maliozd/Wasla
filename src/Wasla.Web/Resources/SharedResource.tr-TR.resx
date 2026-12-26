@@ -1654,7 +1654,7 @@
     <value>Ürün Detayları</value>
   </data>
   <data name="Settings.ReceiptContent.ProductDetailsDescription" xml:space="preserve">
-    <value>Ürün notları ve seçeneklerini yönetin.</value>
+    <value>Sipariş notu, ürün notları ve seçeneklerini yönetin.</value>
   </data>
   <data name="Settings.ReceiptContent.AmountDetails" xml:space="preserve">
     <value>Tutar Detayları</value>
@@ -1687,19 +1687,19 @@
     <value>Müşteri adını fişte gösterir.</value>
   </data>
   <data name="Settings.ReceiptContent.ShowCustomerPhoneHint" xml:space="preserve">
-    <value>Müşteri telefonunu fişte gösterir.</value>
+    <value>Müşteri telefonunu ve varsa arama kodunu fişte gösterir.</value>
   </data>
   <data name="Settings.ReceiptContent.ShowDeliveryAddressHint" xml:space="preserve">
-    <value>Teslimat adresini fişte gösterir.</value>
+    <value>Teslimat adresini, varsa kapı kodunu ve adres tarifini fişte gösterir.</value>
   </data>
   <data name="Settings.ReceiptContent.ShowProductNotesHint" xml:space="preserve">
-    <value>Müşterinin ürüne özel notlarını gösterir.</value>
+    <value>Müşterinin sipariş notunu ve ürüne özel notlarını gösterir.</value>
   </data>
   <data name="Settings.ReceiptContent.ShowProductOptionsHint" xml:space="preserve">
     <value>Sos, ekstra ürün ve seçenekleri gösterir.</value>
   </data>
   <data name="Settings.ReceiptContent.ShowSubtotalHint" xml:space="preserve">
-    <value>Ara toplam satırını fişte gösterir.</value>
+    <value>Ara toplam satırını ve varsa KDV satırını fişte gösterir.</value>
   </data>
   <data name="Settings.ReceiptContent.ShowDeliveryFeeHint" xml:space="preserve">
     <value>Teslimat ücreti satırını fişte gösterir.</value>
@@ -1747,7 +1747,7 @@
     <value>Teslimat adresi</value>
   </data>
   <data name="Settings.ReceiptContent.ShowProductNotes" xml:space="preserve">
-    <value>Ürün notları</value>
+    <value>Sipariş ve ürün notları</value>
   </data>
   <data name="Settings.ReceiptContent.ShowProductOptions" xml:space="preserve">
     <value>Ürün seçenekleri / ekstralar</value>
@@ -1823,6 +1823,15 @@
   </data>
   <data name="Settings.ReceiptPreview.SampleAddress" xml:space="preserve">
     <value>Atatürk Cad. No:12 Kadıköy</value>
+  </data>
+  <data name="Settings.ReceiptPreview.SampleAddressDirections" xml:space="preserve">
+    <value>Zil bozuk, gelince arayın</value>
+  </data>
+  <data name="Settings.ReceiptPreview.SampleOrderNote" xml:space="preserve">
+    <value>Çatal bıçak koymayın</value>
+  </data>
+  <data name="Settings.ReceiptPreview.PreOrderHint" xml:space="preserve">
+    <value>Ön siparişte fişin üst kısmına bu bölüm her zaman yazılır; ayarlardan kapatılamaz. Sipariş başka bir gün içinse tarih de yazılır.</value>
   </data>
   <data name="Settings.ReceiptPreview.SampleItem" xml:space="preserve">
     <value>Tavuk Pilav</value>
