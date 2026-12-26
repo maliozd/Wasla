@@ -590,17 +590,23 @@ public sealed class ShellWebViewRuntimeTests : IDisposable
                 """);
             Assert.Equal("pb-settle pb-appear pb-appear", await EvalAsync(core, "window.opening.map(a => a.animationName).join(' ')"));
             Assert.InRange(int.Parse((await EvalAsync(core, fromTheMiddle))!), 0, 2);
-            Assert.Equal("0", await EvalAsync(core, "getComputedStyle(document.querySelector('.pb-main')).opacity"));
+            Assert.Equal("0.01", await EvalAsync(core, "getComputedStyle(document.querySelector('.pb-main')).opacity"));
+
+            // The state is there before the window paints for the first time, so the logo rests in the middle long enough to
+            // be seen; a page that cannot be seen yet takes no clicks.
+            await EvalAsync(core, "window.opening.forEach(a => { a.currentTime = 800; }); 'resting'");
+            Assert.InRange(int.Parse((await EvalAsync(core, fromTheMiddle))!), 0, 2);
+            Assert.Equal("0.01 none", await EvalAsync(core, "(s => s.opacity + ' ' + s.pointerEvents)(getComputedStyle(document.querySelector('.pb-main')))"));
 
             await EvalAsync(core, "window.opening.forEach(a => a.finish()); 'finished'");
             Assert.Equal(
-                "none 1 true",
+                "none 1 auto true",
                 await EvalAsync(core, """
                     (() => {
                       const logo = document.querySelector('.pb-brand-logo'), r = logo.getBoundingClientRect(), h = document.querySelector('.pb-header');
                       const gutter = parseFloat(getComputedStyle(h).paddingInlineStart);
                       const start = document.documentElement.dir === 'rtl' ? innerWidth - r.right : r.left;
-                      return [getComputedStyle(logo).transform, getComputedStyle(document.querySelector('.pb-main')).opacity, Math.abs(start - gutter) < 1].join(' ');
+                      return [getComputedStyle(logo).transform, getComputedStyle(document.querySelector('.pb-main')).opacity, getComputedStyle(document.querySelector('.pb-main')).pointerEvents, Math.abs(start - gutter) < 1].join(' ');
                     })()
                     """));
 

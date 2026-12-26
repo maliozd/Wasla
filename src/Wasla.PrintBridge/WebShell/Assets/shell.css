@@ -145,8 +145,10 @@ dd {
 
 /* Opening: until the host's first state the logo waits alone in the middle of the window; then it moves to its place in the
    header while the sections and the content fade in. The page turns right-to-left only with that first state, so the way
-   back is an animation, which starts at the middle in both reading directions, and not a transition. With reduced
-   motion (below) nothing moves: the finished page takes the logo's place. */
+   back is an animation, which starts at the middle in both reading directions, and not a transition. That state arrives
+   before the window has painted for the first time, so the logo rests in the middle first; without the rest it is never
+   seen there. The content is drawn (nearly transparent) during the rest, so that drawing it does not stop the movement.
+   With reduced motion (below) nothing moves: the finished page takes the logo's place. */
 .pb-app[aria-busy="true"] > * {
   visibility: hidden;
 }
@@ -157,12 +159,12 @@ dd {
 }
 
 .pb-app[aria-busy="false"] .pb-brand-logo {
-  animation: pb-settle 480ms cubic-bezier(0.3, 0, 0.12, 1);
+  animation: pb-settle 650ms cubic-bezier(0.5, 0, 0.2, 1) 850ms backwards;
 }
 
 .pb-app[aria-busy="false"] .pb-tabs,
 .pb-app[aria-busy="false"] .pb-main {
-  animation: pb-appear 300ms ease-out 240ms backwards;
+  animation: pb-appear 300ms ease-out 1200ms backwards;
 }
 
 @keyframes pb-settle {
@@ -173,7 +175,8 @@ dd {
 
 @keyframes pb-appear {
   from {
-    opacity: 0;
+    opacity: 0.01;
+    pointer-events: none;
   }
 }
 
