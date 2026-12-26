@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Http;
+using Wasla.Infrastructure.Platform.Yemeksepeti.Direct;
 
 namespace Wasla.Infrastructure.Diagnostics;
 
@@ -7,6 +8,8 @@ public static class RequestDiagnosticPaths
     private static readonly string[] QuietPrefixes =
     [
         "/health",
+        // Wasla's own check of its public webhook address, once a minute (WAS-344).
+        YemeksepetiWebhookRoutes.ReadyPath,
         "/css",
         "/js",
         "/lib",

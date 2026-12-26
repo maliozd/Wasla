@@ -36,7 +36,7 @@ Worker per-tenant sync scopes `TraceId` and `TenantId` around `Activity("Wasla.O
 | Host | Behavior |
 |------|----------|
 | **Web** | `RequestDiagnosticsMiddleware` logs completion by default (`RequestDiagnosticsOptions.LogRequestCompletion` default `true`). Path only (no query string in the template). 5xx → Warning; selected noisy paths → Debug. |
-| **API** | Serilog request logging enabled with `IncludeQueryInRequestPath = false`. Middleware completion logging is **disabled** (`LogRequestCompletion = false`) to avoid double lines. Template includes `TraceId` and `TenantId`. |
+| **API** | Serilog request logging enabled with `IncludeQueryInRequestPath = false`. Middleware completion logging is **disabled** (`LogRequestCompletion = false`) to avoid double lines. Template includes `TraceId` and `TenantId`. Web's check of the Yemeksepeti webhook address, once a minute, is logged at Debug below 500 (WAS-344). |
 
 ### Serilog file sinks
 

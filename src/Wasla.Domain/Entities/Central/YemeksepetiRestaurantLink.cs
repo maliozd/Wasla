@@ -56,6 +56,12 @@ public class YemeksepetiRestaurantLink
     /// <summary>When an operator reported the current <see cref="Problem"/>.</summary>
     public DateTime? ProblemAtUtc { get; set; }
 
+    /// <summary>
+    /// When Wasla last failed to take an order for this Remote ID (WAS-344), or null while the latest one was taken. The
+    /// next order Wasla takes clears it. Only a time: the reason is in the Api's log.
+    /// </summary>
+    public DateTime? LastOrderFailureAtUtc { get; set; }
+
     /// <summary>When the restaurant's Yemeksepeti connection was removed. A retired link routes no order.</summary>
     public DateTime? RetiredAtUtc { get; set; }
 

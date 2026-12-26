@@ -344,6 +344,7 @@ public sealed class OrdersController : BaseController
         [FromServices] IGuidedSetupCoordinator guidedSetup,
         [FromServices] ITenantOperationalModeService operationalModes,
         [FromServices] IPlatformConnectionService platformConnections,
+        [FromServices] IYemeksepetiOrderIntakeReader yemeksepetiIntake,
         [FromServices] ILiveScreenPrintStatusReader printStatus,
         CancellationToken ct = default)
     {
@@ -368,12 +369,16 @@ public sealed class OrdersController : BaseController
         }
 
         // The header's connection indicator, for the same users: from this tenant's platform connection records on
-        // every poll, never from the page or this request succeeding. When they cannot be read it stays null and the
-        // page shows a connection issue; the orders are unaffected.
+        // every poll, never from the page or this request succeeding. Yemeksepeti pushes its orders, so its state comes
+        // from the evidence that they arrive (WAS-344). When a record cannot be read it stays null and the page shows a
+        // connection issue; the orders are unaffected.
         try
         {
             var connections = await platformConnections.GetListAsync(tenant.Id, ct);
-            snapshot = snapshot with { Sync = LiveScreenSyncRules.Evaluate(connections, snapshot.ServerTimeUtc) };
+            var intake = connections.Any(connection => connection.Platform == FoodPlatform.Yemeksepeti)
+                ? await yemeksepetiIntake.GetAsync(tenant.Id, ct)
+                : null;
+            snapshot = snapshot with { Sync = LiveScreenSyncRules.Evaluate(connections, intake, snapshot.ServerTimeUtc) };
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {

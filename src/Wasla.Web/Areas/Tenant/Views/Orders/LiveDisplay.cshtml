@@ -47,8 +47,9 @@
                         {
                             <h1 class="wasla-live-display-header__title wasla-fs-header__title mb-0">@tenantName</h1>
                         }
-                        @* Platform synchronization as the server reports it on each snapshot (orders-platform-sync-status.js);
-                           never "Live" until the backend says so. The words carry the state; the dot and icon are decorative. *@
+                        @* Platform synchronization as the server reports it on each snapshot (orders-platform-sync-status.js), with the
+                           last order's time for a restaurant with Yemeksepeti; never "Live" until the backend says so. The words
+                           carry the state; the dot and icon are decorative. *@
                         <span id="ordersLiveDisplaySyncStatus" class="wasla-live-display-status wasla-live-display-status--pending" data-sync-state="pending" role="status">
                             <span class="wasla-live-display-status__dot" aria-hidden="true"></span>
                             <i class="wasla-live-display-status__icon bi" aria-hidden="true" hidden></i>
@@ -356,6 +357,7 @@
                 ["automationStatusReceiptPrintingDisabled"] = L["Notification.Disabled"].Value,
                 ["automationStatusPendingSetup"] = L["Orders.Automation.PendingSetup"].Value,
                 ["syncStatusLive"] = L["Orders.LiveDisplay.LiveStatus"].Value,
+                ["syncStatusLiveWithLastOrder"] = L["Orders.LiveDisplay.LiveStatusWithLastOrder"].Value,
                 ["syncStatusNotConnected"] = L["Orders.LiveDisplay.SyncStatus.NotConnected"].Value,
                 ["syncStatusIssue"] = L["Orders.LiveDisplay.SyncStatus.Issue"].Value,
                 ["syncStatusIssueWithPlatforms"] = L["Orders.LiveDisplay.SyncStatus.IssueWithPlatforms"].Value,

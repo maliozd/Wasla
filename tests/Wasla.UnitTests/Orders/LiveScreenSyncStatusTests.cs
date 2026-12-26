@@ -28,7 +28,8 @@ namespace Wasla.UnitTests.Orders;
 /// sync within the threshold derived from its own schedule and did not fail its last attempt. Otherwise Issue, also when
 /// one platform is healthy and another is not, when a connection has no failure on record but no successful sync
 /// either, and when a connection is inactive: no restaurant switch stops order intake (WAS-343), so an inactive
-/// connection is a problem, not "off". Each tenant reads only its own records.
+/// connection is a problem, not "off". Each tenant reads only its own records. A Yemeksepeti connection is judged by
+/// whether its pushed orders reach Wasla instead (WAS-344, <see cref="YemeksepetiOrderIntakeTests"/>).
 /// </summary>
 public sealed class LiveScreenSyncStatusTests : IDisposable
 {
@@ -58,8 +59,8 @@ public sealed class LiveScreenSyncStatusTests : IDisposable
 
         // The same age is still live for a connection that is scheduled less often.
         var age = TimeSpan.FromSeconds(200);
-        Assert.Equal(LiveScreenSyncState.Issue, Evaluate(Connection(FoodPlatform.Yemeksepeti, lastSuccess: Now - age)).State);
-        Assert.Equal(LiveScreenSyncState.Live, Evaluate(Connection(FoodPlatform.Yemeksepeti, lastSuccess: Now - age, intervalSeconds: 60)).State);
+        Assert.Equal(LiveScreenSyncState.Issue, Evaluate(Connection(FoodPlatform.TrendyolYemek, lastSuccess: Now - age)).State);
+        Assert.Equal(LiveScreenSyncState.Live, Evaluate(Connection(FoodPlatform.TrendyolYemek, lastSuccess: Now - age, intervalSeconds: 60)).State);
 
         // The Central Admin view keeps its own, longer presentation threshold.
         Assert.Equal(TimeSpan.FromMinutes(10), Wasla.Application.Admin.ProviderConnectionHealthRules.StaleAfter);
@@ -68,7 +69,7 @@ public sealed class LiveScreenSyncStatusTests : IDisposable
     [Fact]
     public void NoConnection_IsNotConnected()
     {
-        var status = LiveScreenSyncRules.Evaluate([], Now);
+        var status = LiveScreenSyncRules.Evaluate([], null, Now);
 
         Assert.Equal(LiveScreenSyncState.NotConnected, status.State);
         Assert.Null(status.LastSuccessfulSyncUtc);
@@ -89,28 +90,28 @@ public sealed class LiveScreenSyncStatusTests : IDisposable
     public void AConnectionThatSyncedWithinTheThreshold_IsLive_WithItsLastSuccessfulSync()
     {
         var lastSuccess = DateTime.SpecifyKind(Now.AddSeconds(-40), DateTimeKind.Unspecified);
-        var status = Evaluate(Connection(FoodPlatform.Yemeksepeti, lastSuccess: lastSuccess, lastAttempt: lastSuccess));
+        var status = Evaluate(Connection(FoodPlatform.TrendyolYemek, lastSuccess: lastSuccess, lastAttempt: lastSuccess));
 
         Assert.Equal(LiveScreenSyncState.Live, status.State);
         Assert.Equal(Now.AddSeconds(-40), status.LastSuccessfulSyncUtc);
         // Read from SQL Server the kind is Unspecified; the page must receive UTC.
         Assert.Equal(DateTimeKind.Utc, status.LastSuccessfulSyncUtc!.Value.Kind);
 
-        Assert.Equal(LiveScreenSyncState.Live, Evaluate(Connection(FoodPlatform.Yemeksepeti, lastSuccess: Now - DefaultStaleAfter)).State);
+        Assert.Equal(LiveScreenSyncState.Live, Evaluate(Connection(FoodPlatform.TrendyolYemek, lastSuccess: Now - DefaultStaleAfter)).State);
     }
 
     public static TheoryData<string, PlatformConnectionResult> Unhealthy => new()
     {
         // The last attempt failed (after the Worker's own retries), although the previous sync was recent.
-        { "failing", Connection(FoodPlatform.Yemeksepeti, lastSuccess: Now.AddSeconds(-40), lastAttempt: Now.AddSeconds(-5), failures: 1) },
-        { "paused by the circuit breaker", Connection(FoodPlatform.Yemeksepeti, lastSuccess: Now.AddMinutes(-3), failures: 5, circuitOpenUntil: Now.AddMinutes(4)) },
+        { "failing", Connection(FoodPlatform.TrendyolYemek, lastSuccess: Now.AddSeconds(-40), lastAttempt: Now.AddSeconds(-5), failures: 1) },
+        { "paused by the circuit breaker", Connection(FoodPlatform.TrendyolYemek, lastSuccess: Now.AddMinutes(-3), failures: 5, circuitOpenUntil: Now.AddMinutes(4)) },
         // Attempts are recorded and no failure is, but nothing was ever synchronized: an attempt is not a success.
-        { "attempted, never synced", Connection(FoodPlatform.Yemeksepeti, lastSuccess: null, lastAttempt: Now.AddSeconds(-5)) },
-        { "no history at all", Connection(FoodPlatform.Yemeksepeti, lastSuccess: null, lastAttempt: null) },
+        { "attempted, never synced", Connection(FoodPlatform.TrendyolYemek, lastSuccess: null, lastAttempt: Now.AddSeconds(-5)) },
+        { "no history at all", Connection(FoodPlatform.TrendyolYemek, lastSuccess: null, lastAttempt: null) },
         // Attempts keep starting but none completes (for example a fetch that never returns): no failure on record.
-        { "stale with recent attempts", Connection(FoodPlatform.Yemeksepeti, lastSuccess: Now - DefaultStaleAfter - TimeSpan.FromSeconds(1), lastAttempt: Now.AddSeconds(-5)) },
+        { "stale with recent attempts", Connection(FoodPlatform.TrendyolYemek, lastSuccess: Now - DefaultStaleAfter - TimeSpan.FromSeconds(1), lastAttempt: Now.AddSeconds(-5)) },
         // The Worker is not running: nothing is attempted and nothing fails.
-        { "worker stopped", Connection(FoodPlatform.Yemeksepeti, lastSuccess: Now.AddHours(-2), lastAttempt: Now.AddHours(-2)) },
+        { "worker stopped", Connection(FoodPlatform.TrendyolYemek, lastSuccess: Now.AddHours(-2), lastAttempt: Now.AddHours(-2)) },
         // History is still being recovered after an outage: the checkpoint is behind.
         { "history behind", Connection(FoodPlatform.TrendyolYemek, lastSuccess: Now.AddHours(-5), lastAttempt: Now.AddSeconds(-10)) }
     };
@@ -139,7 +140,7 @@ public sealed class LiveScreenSyncStatusTests : IDisposable
                 new LiveScreenPlatformSync(FoodPlatform.TrendyolYemek, LiveScreenSyncState.Issue)
             ],
             status.Platforms);
-        // Everything up to this instant came in from every active platform: the oldest, not the newest.
+        // Everything up to this instant came in from the platform Wasla fetches from; Yemeksepeti pushes its orders.
         Assert.Equal(Now.AddHours(-3), status.LastSuccessfulSyncUtc);
     }
 
@@ -157,8 +158,8 @@ public sealed class LiveScreenSyncStatusTests : IDisposable
                 new LiveScreenPlatformSync(FoodPlatform.TrendyolYemek, LiveScreenSyncState.Issue)
             ],
             status.Platforms);
-        // The last successful sync is that of the active connections.
-        Assert.Equal(Now.AddSeconds(-20), status.LastSuccessfulSyncUtc);
+        // No active platform is fetched, so there is no sync to speak of.
+        Assert.Null(status.LastSuccessfulSyncUtc);
     }
 
     [Fact]
@@ -190,7 +191,7 @@ public sealed class LiveScreenSyncStatusTests : IDisposable
     public async Task TheSnapshotFollowsTheStoredConnectionRecords_OnEveryPoll()
     {
         await _tenants.SeedSettingsAsync(_tenant, TenantOperationalMode.Live);
-        var id = await SeedConnectionAsync(_tenant, FoodPlatform.Yemeksepeti, lastSuccess: null, lastAttempt: Now.AddSeconds(-5));
+        var id = await SeedConnectionAsync(_tenant, FoodPlatform.TrendyolYemek, lastSuccess: null, lastAttempt: Now.AddSeconds(-5));
 
         // Attempted but never synchronized: not live.
         Assert.Equal(LiveScreenSyncState.Issue, (await LiveDataAsync(UserRole.Kitchen)).Sync!.State);
@@ -208,8 +209,9 @@ public sealed class LiveScreenSyncStatusTests : IDisposable
     }
 
     /// <summary>
-    /// Every Live Screen role sees the same read-only status, and only the state, the oldest last successful sync and
-    /// each platform's state travel: no store id, credential, failure count, attempt time or error text.
+    /// Every Live Screen role sees the same read-only status, and only the state, the last order's time, the oldest last
+    /// successful sync and each platform's state travel: no store id, Remote ID, credential, failure count, attempt or
+    /// check time, or error text.
     /// </summary>
     [Theory]
     [InlineData(UserRole.Owner)]
@@ -224,21 +226,21 @@ public sealed class LiveScreenSyncStatusTests : IDisposable
         await SeedConnectionAsync(_tenant, FoodPlatform.Yemeksepeti, lastSuccess: Now.AddSeconds(-20), storeId: "YS-STORE-4471");
         await SeedConnectionAsync(_tenant, FoodPlatform.TrendyolYemek, lastSuccess: Now.AddHours(-1), failures: 3, storeId: "TY-STORE-9902");
 
-        var snapshot = await LiveDataAsync(role);
+        var snapshot = await LiveDataAsync(role, intake: new FakeYemeksepetiOrderIntake { Intake = Arriving with { RoutedRemoteId = "YS-STORE-4471" } });
         var json = JsonSerializer.Serialize(snapshot, Web);
         using var document = JsonDocument.Parse(json);
         var sync = document.RootElement.GetProperty("sync");
 
         Assert.Equal("Issue", sync.GetProperty("state").GetString());
         Assert.Equal("2026-10-13T08:30:00Z", sync.GetProperty("lastSuccessfulSyncUtc").GetString());
-        Assert.Equal(["lastSuccessfulSyncUtc", "platforms", "state"], sync.EnumerateObject().Select(p => p.Name).Order(StringComparer.Ordinal));
+        Assert.Equal(["lastOrderUtc", "lastSuccessfulSyncUtc", "platforms", "state"], sync.EnumerateObject().Select(p => p.Name).Order(StringComparer.Ordinal));
         Assert.Equal(
             ["Yemeksepeti:Live", "TrendyolYemek:Issue"],
             sync.GetProperty("platforms").EnumerateArray()
                 .Select(p => p.GetProperty("platform").GetString() + ":" + p.GetProperty("state").GetString()));
         Assert.All(sync.GetProperty("platforms").EnumerateArray(),
             platform => Assert.Equal(["platform", "state"], platform.EnumerateObject().Select(p => p.Name).Order(StringComparer.Ordinal)));
-        foreach (var forbidden in new[] { "STORE-", "storeId", "consecutiveFailures", "circuit", "lastSyncAttempt", "secret", "apiKey", "token", "connection" })
+        foreach (var forbidden in new[] { "STORE-", "storeId", "remoteId", "webhook", "failure", "circuit", "lastSyncAttempt", "secret", "apiKey", "token", "connection" })
             Assert.DoesNotContain(forbidden, json, StringComparison.OrdinalIgnoreCase);
     }
 
@@ -250,13 +252,17 @@ public sealed class LiveScreenSyncStatusTests : IDisposable
         await SeedConnectionAsync(_tenant, FoodPlatform.Yemeksepeti, lastSuccess: Now.AddSeconds(-20));
         await SeedConnectionAsync(_otherTenant, FoodPlatform.TrendyolYemek, lastSuccess: Now.AddHours(-1), failures: 5, circuitOpenUntil: Now.AddMinutes(5));
 
-        var mine = (await LiveDataAsync(UserRole.Kitchen, _tenant)).Sync!;
-        var theirs = (await LiveDataAsync(UserRole.Kitchen, _otherTenant)).Sync!;
+        var intake = new FakeYemeksepetiOrderIntake { Intake = Arriving };
+        var mine = (await LiveDataAsync(UserRole.Kitchen, _tenant, intake: intake)).Sync!;
+        var theirs = (await LiveDataAsync(UserRole.Kitchen, _otherTenant, intake: intake)).Sync!;
 
         Assert.Equal(LiveScreenSyncState.Live, mine.State);
         Assert.Equal([new LiveScreenPlatformSync(FoodPlatform.Yemeksepeti, LiveScreenSyncState.Live)], mine.Platforms);
         Assert.Equal(LiveScreenSyncState.Issue, theirs.State);
         Assert.Equal([new LiveScreenPlatformSync(FoodPlatform.TrendyolYemek, LiveScreenSyncState.Issue)], theirs.Platforms);
+
+        // Only the tenant with a Yemeksepeti connection needs to know whether pushed orders arrive.
+        Assert.Equal([_tenant], intake.ReadTenants);
 
         // The connections are read for the resolved tenant only; the action takes no tenant from the request.
         var connections = new FakePlatformConnections();
@@ -276,6 +282,13 @@ public sealed class LiveScreenSyncStatusTests : IDisposable
         Assert.Null(failingConnections.Sync);
         Assert.NotNull(failingConnections.Automation);
         Assert.Contains(failingConnections.Orders, o => o.Id == order);
+
+        // Whether Yemeksepeti's orders arrive is unknown while its record cannot be read: no state, never Live.
+        await SeedConnectionAsync(_tenant, FoodPlatform.Yemeksepeti, lastSuccess: Now.AddSeconds(-20));
+        var failingIntake = await LiveDataAsync(UserRole.Kitchen, intake: new FakeYemeksepetiOrderIntake { FailReads = true });
+        Assert.Null(failingIntake.Sync);
+        Assert.NotNull(failingIntake.Automation);
+        Assert.Contains(failingIntake.Orders, o => o.Id == order);
 
         // The connection indicator does not depend on the settings row (WAS-343): it is read even when the automation
         // status cannot be.
@@ -298,7 +311,8 @@ public sealed class LiveScreenSyncStatusTests : IDisposable
             "Orders.LiveDisplay.SyncStatus.NotConnected",
             "Orders.LiveDisplay.SyncStatus.Issue",
             "Orders.LiveDisplay.SyncStatus.IssueWithPlatforms",
-            "Orders.LiveDisplay.LastSync"
+            "Orders.LiveDisplay.LastSync",
+            "Orders.LiveDisplay.LiveStatusWithLastOrder"
         };
         foreach (var culture in new[] { "", ".tr-TR", ".en-US", ".ar-SA", ".ru-RU" })
         {
@@ -309,6 +323,8 @@ public sealed class LiveScreenSyncStatusTests : IDisposable
             Assert.Equal(3, keys.Take(3).Select(key => values[key]).Distinct(StringComparer.Ordinal).Count());
             Assert.Contains("{0}", values["Orders.LiveDisplay.SyncStatus.IssueWithPlatforms"], StringComparison.Ordinal);
             Assert.StartsWith(values["Orders.LiveDisplay.SyncStatus.Issue"], values["Orders.LiveDisplay.SyncStatus.IssueWithPlatforms"], StringComparison.Ordinal);
+            Assert.Contains("{0}", values["Orders.LiveDisplay.LiveStatusWithLastOrder"], StringComparison.Ordinal);
+            Assert.StartsWith(values["Orders.LiveDisplay.LiveStatus"], values["Orders.LiveDisplay.LiveStatusWithLastOrder"], StringComparison.Ordinal);
         }
         foreach (var culture in new[] { ".en-US", ".ar-SA", ".ru-RU" })
             Assert.NotEqual(Resources(".tr-TR")["Orders.LiveDisplay.SyncStatus.Issue"], Resources(culture)["Orders.LiveDisplay.SyncStatus.Issue"]);
@@ -323,6 +339,7 @@ public sealed class LiveScreenSyncStatusTests : IDisposable
         foreach (var (message, key) in new[]
                  {
                      ("syncStatusLive", "Orders.LiveDisplay.LiveStatus"),
+                     ("syncStatusLiveWithLastOrder", "Orders.LiveDisplay.LiveStatusWithLastOrder"),
                      ("syncStatusNotConnected", "Orders.LiveDisplay.SyncStatus.NotConnected"),
                      ("syncStatusIssue", "Orders.LiveDisplay.SyncStatus.Issue"),
                      ("syncStatusIssueWithPlatforms", "Orders.LiveDisplay.SyncStatus.IssueWithPlatforms")
@@ -335,8 +352,16 @@ public sealed class LiveScreenSyncStatusTests : IDisposable
 
     // Helpers --------------------------------------------------------------------------------------------------------
 
+    /// <summary>Yemeksepeti's orders reach Wasla for the store <c>store</c>; these tests are about the fetched platforms.</summary>
+    private static readonly YemeksepetiOrderIntake Arriving = new()
+    {
+        OrdersArePushed = true,
+        WebhookCheck = new YemeksepetiWebhookCheck(Now.AddSeconds(-20), 0),
+        RoutedRemoteId = "store"
+    };
+
     private static LiveScreenSyncStatus Evaluate(params PlatformConnectionResult[] connections) =>
-        LiveScreenSyncRules.Evaluate(connections, Now);
+        LiveScreenSyncRules.Evaluate(connections, Arriving, Now);
 
     private static PlatformConnectionResult Connection(
         FoodPlatform platform,
@@ -412,7 +437,8 @@ public sealed class LiveScreenSyncStatusTests : IDisposable
         UserRole role,
         Guid? tenantId = null,
         IPlatformConnectionService? connections = null,
-        ITenantOperationalModeService? modes = null)
+        ITenantOperationalModeService? modes = null,
+        IYemeksepetiOrderIntakeReader? intake = null)
     {
         var tenant = tenantId ?? _tenant;
         var coordinator = new GuidedSetupCoordinator(new GuidedSetupService(_tenants, TimeProvider.System),
@@ -442,6 +468,7 @@ public sealed class LiveScreenSyncStatusTests : IDisposable
             coordinator,
             modes ?? new TenantOperationalModeService(_tenants),
             connections ?? new PlatformConnectionService(_tenants, null!, null!),
+            intake ?? new FakeYemeksepetiOrderIntake(),
             new FakeLiveScreenPrintStatus(),
             Ct));
         return Assert.IsType<LiveScreenSnapshotResult>(ok.Value);
@@ -491,4 +518,20 @@ internal sealed class FakePlatformConnections : IPlatformConnectionService
     public Task<CreatePlatformConnectionResult> UpdateAsync(Guid tenantId, Guid id, UpdatePlatformConnectionCommand command, CancellationToken ct) => throw new NotSupportedException();
 
     public Task<bool> RemoveAsync(Guid tenantId, Guid id, CancellationToken ct) => throw new NotSupportedException();
+}
+
+/// <summary>What Wasla knows about pushed Yemeksepeti orders, as a test sets it; by default nothing that shows they arrive.</summary>
+internal sealed class FakeYemeksepetiOrderIntake : IYemeksepetiOrderIntakeReader
+{
+    public YemeksepetiOrderIntake Intake { get; set; } = new() { OrdersArePushed = true };
+
+    public bool FailReads { get; set; }
+
+    public List<Guid> ReadTenants { get; } = new();
+
+    public Task<YemeksepetiOrderIntake> GetAsync(Guid tenantId, CancellationToken ct)
+    {
+        ReadTenants.Add(tenantId);
+        return FailReads ? throw new InvalidOperationException("database unavailable") : Task.FromResult(Intake);
+    }
 }

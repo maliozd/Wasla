@@ -25,8 +25,8 @@ public sealed partial record LiveScreenSnapshotResult(
     public LiveScreenAutomationStatus? Automation { get; init; }
 
     /// <summary>
-    /// Whether platform orders are actually being synchronized, from the tenant's platform connection records (see
-    /// <see cref="LiveScreenSyncStatus"/>), for every Live Screen user. Null, and serialized as null, only when the
+    /// Whether platform orders actually reach Wasla, from the tenant's platform connection records and, for Yemeksepeti,
+    /// the evidence that its pushed orders arrive (see <see cref="LiveScreenSyncStatus"/>), for every Live Screen user. Null, and serialized as null, only when the
     /// status could not be read; the page then shows a connection issue rather than a "Live" it cannot back up.
     /// </summary>
     public LiveScreenSyncStatus? Sync { get; init; }
@@ -34,33 +34,45 @@ public sealed partial record LiveScreenSnapshotResult(
 
 /// <summary>
 /// The Live Screen's connection indicator. An open page, a working poll or a successful request is never evidence: every
-/// state comes from the tenant's platform connection records (see <c>LiveScreenSyncRules</c>).
+/// state comes from the tenant's platform connection records and, for Yemeksepeti, from the evidence that its pushed
+/// orders arrive (see <c>LiveScreenSyncRules</c>).
 /// </summary>
 public enum LiveScreenSyncState
 {
     /// <summary>The tenant has no platform connection.</summary>
     NotConnected = 0,
 
-    /// <summary>Every active connection completed a sync recently enough, and none failed its last attempt.</summary>
+    /// <summary>
+    /// Every connection's orders reach Wasla: a fetched platform completed a sync recently enough and did not fail its
+    /// last attempt; Yemeksepeti's orders can arrive (WAS-344).
+    /// </summary>
     Live = 2,
 
     /// <summary>
     /// A connection is inactive (an internal state no restaurant switch sets, WAS-343), or an active connection failed
     /// its last attempt, is paused after repeated failures, has never completed a sync, or has not completed one for too
-    /// long. One such connection is enough: other healthy platforms do not hide it.
+    /// long; for Yemeksepeti, orders cannot arrive or the last one was not taken (WAS-344). One such connection is
+    /// enough: other healthy platforms do not hide it.
     /// </summary>
     Issue = 3
 }
 
 /// <summary>
-/// The connection indicator: the overall state, the oldest last successful sync of the active connections (null when
-/// one has never completed a sync, or none is active), and each platform's own state. Read-only status: no store id,
-/// credential, failure count or error text.
+/// The connection indicator: the overall state, the oldest last successful sync of the active connections Wasla fetches
+/// orders from (null when one has never completed a sync, or there is none; Yemeksepeti's orders are never fetched), and
+/// each platform's own state. Read-only status: no store id, credential, failure count or error text.
 /// </summary>
 public sealed record LiveScreenSyncStatus(
     [property: JsonConverter(typeof(JsonStringEnumConverter))] LiveScreenSyncState State,
     DateTime? LastSuccessfulSyncUtc,
-    IReadOnlyList<LiveScreenPlatformSync> Platforms);
+    IReadOnlyList<LiveScreenPlatformSync> Platforms)
+{
+    /// <summary>
+    /// The time of the tenant's latest order from any platform, shown beside Live (WAS-344). Only for a tenant with a
+    /// Yemeksepeti connection, and only while the state is Live; otherwise null.
+    /// </summary>
+    public DateTime? LastOrderUtc { get; init; }
+}
 
 public sealed record LiveScreenPlatformSync(
     [property: JsonConverter(typeof(JsonStringEnumConverter))] FoodPlatform Platform,

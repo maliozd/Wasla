@@ -678,6 +678,9 @@
   <data name="Orders.LiveDisplay.LiveStatus" xml:space="preserve">
     <value>مباشر</value>
   </data>
+  <data name="Orders.LiveDisplay.LiveStatusWithLastOrder" xml:space="preserve">
+    <value>مباشر، آخر طلب {0}</value>
+  </data>
   <data name="Orders.LiveDisplay.SyncStatus.NotConnected" xml:space="preserve">
     <value>لا توجد منصة متصلة</value>
   </data>
