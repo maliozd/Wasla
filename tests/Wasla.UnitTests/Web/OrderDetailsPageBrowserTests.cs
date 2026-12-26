@@ -238,7 +238,7 @@ public sealed class OrderDetailsPageBrowserTests : IAsyncLifetime
               const s = document.querySelector('[data-od-section="customer"]');
               return s.querySelector('[data-od-section-toggle]').getAttribute('aria-expanded') === 'true'
                 && s.querySelector('.wasla-od-section__body').getClientRects().length > 0
-                && s.querySelector('[data-order-call-code]').textContent.trim() === '673985557'
+                && s.querySelector('[data-order-call-code]').textContent.trim() === '900000557'
                 && s.querySelector('[data-order-address-directions]') !== null;
             })()
             """, ct), "The customer section did not open with the call code and the directions.");
@@ -469,7 +469,7 @@ internal static class OrderDetailsPageSeed
         FulfillmentMode = OrderFulfillmentMode.PlatformCourier,
         CustomerName = "Selin Okur",
         CustomerPhone = "0850 000 00 00",
-        CustomerCallCode = "673985557",
+        CustomerCallCode = "900000557",
         CustomerAddress = "Kontrat Sokak 1, Moda, Kadıköy / İstanbul",
         CustomerAddressDirections = "Arka kapı, 3. kat",
         CustomerNote = "Soğansız olsun; ekstra ketçap ve peçete lütfen.",

@@ -6,7 +6,7 @@ namespace Wasla.PrintBridge.Tests;
 public sealed class ReceiptRemovedIngredientTests
 {
     private const string Payload = """
-        {"platform":"TrendyolYemek","externalOrderCode":"1575440960","totalAmount":275,
+        {"platform":"TrendyolYemek","externalOrderCode":"1000040960","totalAmount":275,
          "items":[{"productName":"Tavuk Burger","quantity":1,"lineTotal":275,"options":[
            {"name":"Cheddar","price":25},{"name":"Soğan (çıkarıldı)","price":0},{"name":"Menü > Turşu (çıkarıldı)","price":0},{"name":"Kola","price":0}]}]}
         """;
