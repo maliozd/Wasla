@@ -2,7 +2,9 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Wasla.Application.Abstractions.Orders;
+using Wasla.Application.Orders;
 using Wasla.Domain.Entities.TenantDb;
+using Wasla.Domain.Enums;
 using Wasla.Infrastructure.Persistence.Tenant;
 
 namespace Wasla.Infrastructure.Services;
@@ -13,15 +15,18 @@ public sealed class TenantOrderSettingsService : ITenantOrderSettingsService
 
     private readonly ITenantDbContextFactory _dbFactory;
     private readonly IValidator<UpdateTenantOrderSettingsCommand> _validator;
+    private readonly TimeProvider _time;
     private readonly ILogger<TenantOrderSettingsService> _logger;
 
     public TenantOrderSettingsService(
         ITenantDbContextFactory dbFactory,
         IValidator<UpdateTenantOrderSettingsCommand> validator,
+        TimeProvider time,
         ILogger<TenantOrderSettingsService> logger)
     {
         _dbFactory = dbFactory;
         _validator = validator;
+        _time = time;
         _logger = logger;
     }
 
@@ -98,9 +103,55 @@ public sealed class TenantOrderSettingsService : ITenantOrderSettingsService
         return Map(row);
     }
 
+    public async Task<TenantOrderSettingsResult> UpdateOrderNumberingAsync(
+        Guid tenantId,
+        OrderNumberingMode numbering,
+        CancellationToken ct)
+    {
+        if (!Enum.IsDefined(numbering))
+            throw new ArgumentOutOfRangeException(nameof(numbering), numbering, "Unknown order numbering.");
+
+        await using var db = await _dbFactory.CreateAsync(tenantId, ct).ConfigureAwait(false);
+
+        var row = await db.TenantOperationalSettings
+            .FirstOrDefaultAsync(x => x.Id == SingletonId, ct)
+            .ConfigureAwait(false);
+
+        if (row is null)
+        {
+            // Every other setting starts with its default, which is what GetAsync reports for a missing row.
+            row = new TenantOperationalSettings { Id = SingletonId, CreatedAt = DateTime.UtcNow };
+            db.TenantOperationalSettings.Add(row);
+        }
+
+        // For a stored row, EF writes the changed columns only: a setting saved elsewhere after this read stays as saved.
+        var choice = Numbering(row).Choose(numbering, _time.GetUtcNow().UtcDateTime);
+        row.OrderNumbering = choice.Mode;
+        row.OrderNumberingUntilChange = choice.UntilChange;
+        row.OrderNumberingChangesAtUtc = choice.ChangesAtUtc;
+        row.UpdatedAt = DateTime.UtcNow;
+
+        await db.SaveChangesAsync(ct).ConfigureAwait(false);
+
+        _logger.LogInformation(
+            "Order numbering updated. TenantId={TenantId}, OrderNumbering={OrderNumbering}, OrderNumberingChangesAtUtc={OrderNumberingChangesAtUtc:O}",
+            tenantId,
+            row.OrderNumbering,
+            row.OrderNumberingChangesAtUtc);
+
+        return Map(row);
+    }
+
     private static TenantOrderSettingsResult DefaultResult() =>
         new(AutoApproveNewOrders: false, AutoPrintReceiptOnAutoApprove: false, ReceiptPrintCopyCount: 1);
 
-    private static TenantOrderSettingsResult Map(TenantOperationalSettings row) =>
-        new(row.AutoApproveNewOrders, row.AutoPrintReceiptOnAutoApprove, row.ReceiptPrintCopyCount, row.OperationalMode);
+    private TenantOrderSettingsResult Map(TenantOperationalSettings row) =>
+        new(row.AutoApproveNewOrders, row.AutoPrintReceiptOnAutoApprove, row.ReceiptPrintCopyCount, row.OperationalMode)
+        {
+            OrderNumbering = row.OrderNumbering,
+            OrderNumberingChangesAtUtc = Numbering(row).PendingChangeAt(_time.GetUtcNow().UtcDateTime)
+        };
+
+    private static OrderNumberingChoice Numbering(TenantOperationalSettings row) =>
+        new(row.OrderNumbering, row.OrderNumberingUntilChange, row.OrderNumberingChangesAtUtc);
 }

@@ -97,6 +97,8 @@
         OrderDetailIdleReason.PlatformReportsPickup => "Orders.Details.NoAction.PlatformPickup",
         _ => null
     };
+    // One text in a sentence: isolated, so the codes keep their left-to-right order in Arabic.
+    var codesInText = Model.Codes.PlatformLine is null ? Model.Codes.Main : $"\u2066{Model.Codes.Line}\u2069";
     var customerSummary = string.IsNullOrWhiteSpace(Model.CustomerName) ? null : Model.CustomerName.Trim();
 }
 
@@ -115,7 +117,10 @@
             <article class="wasla-od-ticket" aria-labelledby="orderDetailsCode">
                 <header class="wasla-od-head">
                     <div class="wasla-od-head__id">
-                        <h1 class="wasla-od-head__code" id="orderDetailsCode" tabindex="-1"><span class="visually-hidden">@L["Orders.Details.Title"]: </span><bdi>@Model.ExternalOrderCode</bdi></h1>
+                        <div class="wasla-od-head__codes">
+                            <h1 class="wasla-od-head__code" id="orderDetailsCode" tabindex="-1"><span class="visually-hidden">@L["Orders.Details.Title"]: </span><bdi>@Model.Codes.Main</bdi></h1>
+                            @await Html.PartialAsync("_OrderPlatformCodes", Model.Codes)
+                        </div>
                         @if (!string.IsNullOrEmpty(headChip))
                         {
                             <span class="wasla-od-head__chip" data-od-head-chip><i class="bi bi-stopwatch" aria-hidden="true"></i>@headChip</span>
@@ -354,7 +359,8 @@
                             CanReprint = Model.ReceiptCanReprint,
                             LatestStatus = Model.ReceiptLatestStatus,
                             Version = Model.ReceiptPrintVersion,
-                            OrderCode = Model.ExternalOrderCode,
+                            OrderCode = Model.Codes.Main,
+                            OrderPlatformCodes = Model.Codes.PlatformLine,
                             OrderTotal = totalLabel,
                             Part = OrderPrintActionPart.Outcome
                         })
@@ -380,7 +386,8 @@
                 OrderId = Model.Id,
                 Status = Model.Status,
                 Platform = Model.Platform,
-                OrderCode = Model.ExternalOrderCode,
+                OrderCode = Model.Codes.Main,
+                OrderPlatformCodes = Model.Codes.PlatformLine,
                 OrderTotal = totalLabel,
                 CanManageOrders = canManageOrders,
                 AutoApproveUnconfirmed = Model.AutoApproveUnconfirmed,
@@ -393,7 +400,7 @@
             }
         </div>
         <div class="wasla-od-bar__trail">
-            <span class="wasla-od-bar__summary"><bdi>@Model.ExternalOrderCode</bdi> · @totalLabel</span>
+            <span class="wasla-od-bar__summary"><bdi dir="ltr">@Model.Codes.Line</bdi> · @totalLabel</span>
             @await Html.PartialAsync("_OrderPrintAction", new OrderPrintActionModel
             {
                 OrderId = Model.Id,
@@ -401,7 +408,8 @@
                 CanReprint = Model.ReceiptCanReprint,
                 LatestStatus = Model.ReceiptLatestStatus,
                 Version = Model.ReceiptPrintVersion,
-                OrderCode = Model.ExternalOrderCode,
+                OrderCode = Model.Codes.Main,
+                OrderPlatformCodes = Model.Codes.PlatformLine,
                 OrderTotal = totalLabel,
                 ButtonSizeClass = "wasla-od-bar__print",
                 Part = OrderPrintActionPart.Button
@@ -415,7 +423,7 @@
         <div class="offcanvas-header wasla-od-history__header">
             <div class="wasla-od-history__heading">
                 <h2 class="offcanvas-title wasla-od-history__title" id="orderHistoryTitle">@L["Orders.Details.HistoryTitle"]</h2>
-                <p class="wasla-od-history__subtitle">@Format("Orders.Details.HistorySubtitle", Model.ExternalOrderCode)</p>
+                <p class="wasla-od-history__subtitle">@Format("Orders.Details.HistorySubtitle", codesInText)</p>
             </div>
             <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="@L["Common.Close"]"></button>
         </div>

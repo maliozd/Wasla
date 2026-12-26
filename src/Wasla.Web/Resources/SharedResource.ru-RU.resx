@@ -6755,4 +6755,14 @@
   <data name="Admin.StoreChanges.Error.StoreMoved" xml:space="preserve"><value>Магазин подключения изменился после отправки запроса. Отклоните запрос или свяжитесь с заведением.</value></data>
   <data name="Admin.StoreChanges.Error.NoteRequired" xml:space="preserve"><value>Чтобы отклонить запрос, напишите комментарий для заведения.</value></data>
   <data name="Admin.StoreChanges.Error.NoteTooLong" xml:space="preserve"><value>Комментарий может содержать не более 500 символов.</value></data>
+  <data name="Orders.PlatformCodes" xml:space="preserve"><value>Код платформы</value></data>
+  <data name="Orders.OrderNumberingInvalid" xml:space="preserve"><value>Недопустимый вариант номера заказа.</value></data>
+  <data name="Settings.OrderNumbering.Title" xml:space="preserve"><value>Номер заказа</value></data>
+  <data name="Settings.OrderNumbering.Description" xml:space="preserve"><value>Wasla присваивает каждому новому заказу ваш собственный номер. Номер заказа на платформе и короткий код показаны под ним.</value></data>
+  <data name="Settings.OrderNumbering.KeepCounting" xml:space="preserve"><value>Продолжать счёт</value></data>
+  <data name="Settings.OrderNumbering.KeepCountingDescription" xml:space="preserve"><value>Нумерация не начинается заново; каждый номер принадлежит только одному заказу.</value></data>
+  <data name="Settings.OrderNumbering.RestartDaily" xml:space="preserve"><value>Начинать с 1 каждый день</value></data>
+  <data name="Settings.OrderNumbering.RestartDailyDescription" xml:space="preserve"><value>Номера остаются короткими, но на следующий день тот же номер используется снова.</value></data>
+  <data name="Settings.OrderNumbering.ChangeNote" xml:space="preserve"><value>День начинается в 05:00 по турецкому времени. Если вы измените выбор, он начнёт действовать со следующих 05:00; уже присвоенные номера не меняются.</value></data>
+  <data name="Settings.OrderNumbering.Pending" xml:space="preserve"><value>Новый выбор начнёт действовать {0}. До этого номера продолжаются как раньше.</value></data>
 </root>

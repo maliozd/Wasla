@@ -3048,6 +3048,30 @@ a.wasla-live-print-status__chip:focus-visible {
   flex-shrink: 0;
 }
 
+/* The platform's codes below the restaurant's own order number (WAS-358, _OrderPlatformCodes.cshtml). One line, left to
+   right in every language: the platform's order number comes first, so a short code is cut before it. */
+.wasla-order-codes {
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  color: var(--wasla-text-secondary);
+  direction: ltr;
+  font-size: max(0.8125rem, 12px);
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+  letter-spacing: 0;
+  line-height: 1.35;
+  text-align: left;
+  text-overflow: ellipsis;
+  unicode-bidi: isolate;
+  white-space: nowrap;
+}
+
+[dir="rtl"] .wasla-order-codes {
+  text-align: right;
+}
+
 .orders-card-code,
 .wasla-orders-card__code {
   font-size: 0.98rem;
@@ -7367,6 +7391,20 @@ body.wasla-orders-live-display .wasla-live-groups .btn.wasla-live-screen-card__d
 
 .wasla-confirm-identity__primary {
   font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+/* The platform's codes below the restaurant's own order number (WAS-358). */
+.wasla-confirm-identity__stack {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+}
+
+.wasla-confirm-identity__codes {
+  color: var(--bs-secondary-color);
+  font-size: 0.8125rem;
   overflow-wrap: anywhere;
 }
 

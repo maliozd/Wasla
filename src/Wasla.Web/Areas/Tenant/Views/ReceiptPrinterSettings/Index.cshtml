@@ -242,7 +242,8 @@
             defaultFooters: @Html.Raw(JsonSerializer.Serialize(ReceiptLabelLocalizer.GetDefaultFooters())),
             sample: {
                 platform: @Html.Raw(JsonSerializer.Serialize(ReceiptPlatformNames.TrendyolGo)),
-                orderCode: @Html.Raw(JsonSerializer.Serialize(L["Settings.ReceiptPreview.SampleOrder"].Value)),
+                orderNumber: "47",
+                platformCodes: @Html.Raw(JsonSerializer.Serialize(L["Settings.ReceiptPreview.SampleOrder"].Value + " / 1E1")),
                 customerName: @Html.Raw(JsonSerializer.Serialize(L["Settings.ReceiptPreview.SampleCustomer"].Value)),
                 customerPhone: @Html.Raw(JsonSerializer.Serialize(L["Settings.ReceiptPreview.SamplePhone"].Value)),
                 address: @Html.Raw(JsonSerializer.Serialize(L["Settings.ReceiptPreview.SampleAddress"].Value)),

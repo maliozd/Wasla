@@ -75,7 +75,8 @@ else
                     </div>
 
                     <div class="orders-card-code wasla-live-screen-card__code">
-                        <a href="/orders/details/@o.Id">@o.ExternalOrderCode</a>
+                        <a href="/orders/details/@o.Id" aria-label="@(o.Codes.PlatformLine is null ? null : o.Codes.Line)">@o.Codes.Main</a>
+                        @await Html.PartialAsync("_OrderPlatformCodes", o.Codes)
                     </div>
 
                     <div class="orders-card-customer">
