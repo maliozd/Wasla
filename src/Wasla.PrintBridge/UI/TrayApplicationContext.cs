@@ -535,7 +535,7 @@ public sealed class TrayApplicationContext : ApplicationContext
                 : outcome == PrintBridgeAutoSetupOutcome.Cancelled ? ShellOperationOutcome.Cancelled : ShellOperationOutcome.Failed,
             _localizer[result.MessageKey],
             result.Icon,
-            outcome == PrintBridgeAutoSetupOutcome.ConnectedPrinterMissing ? "printer" : null);
+            outcome == PrintBridgeAutoSetupOutcome.ConnectedPrinterMissing ? "settings" : null);
     }
 
     /// <summary>

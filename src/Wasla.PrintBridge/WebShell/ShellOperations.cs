@@ -314,7 +314,7 @@ public sealed class ShellOperations
 
             // WAS-63. The confirmation of a start has no time limit (like the connection dialog); the service calls do.
             case ShellCommandType.UpdateCheck or ShellCommandType.UpdateStart or ShellCommandType.UpdateCancel when _updates is null:
-                return (ShellOperationOutcome.Rejected, _localizer["Shell.Update.Status.Unavailable"]);
+                return (ShellOperationOutcome.Rejected, ShellUpdates.UnavailableMessage(_localizer));
 
             case ShellCommandType.UpdateCheck:
             {
@@ -338,7 +338,7 @@ public sealed class ShellOperations
 
     /// <summary>
     /// Waits for the native connection dialog. Only its localized message reaches the page; when the bridge is
-    /// connected but has no usable printer yet, the page is asked to show the Printer tab.
+    /// connected but has no usable printer yet, the page is asked to show Settings, where the printer is chosen.
     /// </summary>
     private async Task<ShellOperationResult> RunConnectionSetupAsync(ShellCommand command)
     {
@@ -349,7 +349,7 @@ public sealed class ShellOperations
             ShellConnectionSetupOutcome.Connected =>
                 new ShellOperationResult(operation, command.RequestId, ShellOperationOutcome.Succeeded, result.Message),
             ShellConnectionSetupOutcome.ConnectedChoosePrinter =>
-                new ShellOperationResult(operation, command.RequestId, ShellOperationOutcome.Succeeded, result.Message, NavigateTo: "printer"),
+                new ShellOperationResult(operation, command.RequestId, ShellOperationOutcome.Succeeded, result.Message, NavigateTo: "settings"),
             ShellConnectionSetupOutcome.Cancelled =>
                 new ShellOperationResult(operation, command.RequestId, ShellOperationOutcome.Cancelled, result.Message),
             _ => new ShellOperationResult(operation, command.RequestId, ShellOperationOutcome.Failed, result.Message)

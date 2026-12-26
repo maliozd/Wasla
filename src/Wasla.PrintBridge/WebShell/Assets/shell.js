@@ -14,6 +14,8 @@
 
   var TOAST_MS = 6000;
   var SEARCH_DEBOUNCE_MS = 300;
+  // Arrow keys on a closed list choose every printer they pass; only the one the user stops at is saved.
+  var PRINTER_SAVE_DELAY_MS = 400;
   var BUSY_FOR_COMMAND = {
     'engine.start': 'engine',
     'engine.stop': 'engine',
@@ -38,12 +40,16 @@
   var activeTab = 'overview';
   var languageRequestPending = false;
   var pending = {};           // busy group -> request id awaiting the host's answer
-  var printerDraft = null;     // the user's unsaved printer choice
-  var autoCutDraft = null;     // the user's unsaved automatic-cut choice, { printer, cut }; null shows the saved one
-  var opsDraft = null;         // the user's unsaved operational settings; null shows the saved values
+  var quiet = {};              // request id -> true: the page's own refresh, answered without a message
+  var printerWanted = null;    // the printer choice on its way to the host, { name, cut }; null shows the saved one
+  var printerSent = null;      // the part of it the running request carries
+  var printerJustSaved = null; // the printer the host confirmed while Settings is open
+  var testModeWanted = null;   // the test mode on its way to the host; null shows the saved one
+  var opsDraft = null;         // the user's unsaved check intervals; null shows the saved values
   var history = { range: 'today', page: 0, search: '', requestId: null, result: null, confirming: null };
   var toastTimer = null;
   var searchTimer = null;
+  var printerTimer = null;
 
   function byId(id) {
     return document.getElementById(id);
@@ -73,12 +79,25 @@
       setTimeout(function () {
         if (pending[group] === requestId) {
           delete pending[group];
+          forgetChoice(type);
           renderButtons();
         }
       }, 45000);
     }
     renderButtons();
     return requestId;
+  }
+
+  /** A choice the host did not save is taken back: the control shows the saved value again. */
+  function forgetChoice(type) {
+    if (type === 'printer.save') {
+      printerWanted = null;
+      printerSent = null;
+      renderPrinter(current);
+    } else if (type === 'settings.save') {
+      testModeWanted = null;
+      renderOperational(current);
+    }
   }
 
   function isBusy(group) {
@@ -146,11 +165,18 @@
   var HERO_ACTIONS = {
     connect: { labelKey: 'Shell.Action.Connect', primary: true, command: 'connection.openSetup', busy: 'connectionSetup' },
     reconnect: { labelKey: 'Shell.Action.Reconnect', primary: true, command: 'connection.openSetup', busy: 'connectionSetup' },
-    configurePrinter: { labelKey: 'Shell.Action.ConfigurePrinter', primary: true, run: function () { activateTab('printer', true); byId('printer-select').focus(); } },
+    configurePrinter: { labelKey: 'Shell.Action.ConfigurePrinter', primary: true, run: function () { activateTab('settings', true); byId('printer-select').focus(); } },
     checkConnection: { labelKey: 'Button.TestConnection', primary: true, command: 'connection.test', busy: 'connectionTest' },
     start: { labelKey: 'Button.StartListening', primary: true, command: 'engine.start', busy: 'engine' },
-    showDiagnostics: { labelKey: 'Shell.Action.ShowDiagnostics', primary: false, run: function () { activateTab('settings', true); byId('diagnostics-title').scrollIntoView({ block: 'start' }); } }
+    showDiagnostics: { labelKey: 'Shell.Action.ShowDiagnostics', primary: false, run: showDiagnostics }
   };
+
+  function showDiagnostics() {
+    activateTab('settings', true);
+    setAdvancedOpen(true);
+    byId('diagnostics-title').scrollIntoView({ block: 'center' });
+    byId('diagnostics-title').focus({ preventScroll: true });
+  }
 
   function renderHeroActions(snapshot) {
     var container = byId('hero-actions');
@@ -226,101 +252,157 @@
     setText(byId('last-job-time'), job ? job.typeLabel + ' · ' + job.time : '');
   }
 
+  function renderHelp(element, help) {
+    setText(element, help.text);
+    if (help.tone) {
+      element.setAttribute('data-tone', help.tone);
+    } else {
+      element.removeAttribute('data-tone');
+    }
+  }
+
+  function renderSwitchState(id, on) {
+    var state = byId(id);
+    state.setAttribute('data-on', on ? 'true' : 'false');
+    setText(state, model.text(current, on ? 'Shell.Settings.On' : 'Shell.Settings.Off'));
+  }
+
   function renderPrinter(snapshot) {
     var select = byId('printer-select');
     var saved = snapshot.printer.name;
-    var installed = snapshot.printer.installed;
     var entries = [{ value: '', label: model.text(snapshot, 'Shell.Printer.Placeholder') }];
-    installed.forEach(function (name) { entries.push({ value: name, label: name }); });
-    var savedMissing = saved !== null && installed.length > 0 && installed.indexOf(saved) < 0;
-    if (savedMissing) {
+    snapshot.printer.installed.forEach(function (name) { entries.push({ value: name, label: name }); });
+    if (saved !== null && snapshot.printer.installed.indexOf(saved) < 0) {
+      // Listed even when Windows does not report it, so the list never shows another printer as the saved one.
       entries.push({ value: saved, label: saved });
     }
     fillOptions(select, entries, entries.map(function (e) { return e.value; }).join('|') + '#' + entries[0].label);
-    if (printerDraft !== null && printerDraft === saved) {
-      printerDraft = null;
-    }
-    select.value = printerDraft !== null ? printerDraft : (saved || '');
-    renderAutoCut(snapshot, select.value);
-    byId('printer-none').hidden = installed.length > 0 || model.flag(snapshot, 'busy', 'printersRefresh');
-    byId('printer-missing').hidden = !savedMissing;
-    byId('printer-panel-state').setAttribute('data-tone', model.printerTone(snapshot.printer.state));
-    setText(byId('printer-panel-state'), snapshot.printer.label);
-    byId('printer-dry-run').hidden = !snapshot.dryRun;
+    select.value = printerWanted !== null ? printerWanted.name : (saved || '');
+    renderHelp(byId('printer-help'), model.printerHelp(snapshot, printerJustSaved, isBusy('printersRefresh')));
+    byId('printer-scope').hidden = !model.printerListHelp(snapshot);
+    byId('printers-refresh').hidden = !model.printerListHelp(snapshot);
+    byId('printer-test').hidden = printerJustSaved === null || printerJustSaved !== saved || snapshot.dryRun;
+    renderAutoCut(snapshot);
   }
 
   /**
-   * Automatic cutting belongs to one printer queue: only the saved printer can show a saved choice, so selecting
-   * another printer shows it off (the default) and never carries the old queue's choice over.
+   * Automatic cutting belongs to one printer queue: only the saved printer can show a saved choice, so choosing another
+   * printer starts with it off and never carries the old queue's choice over.
    */
   function savedAutoCut(snapshot, printerName) {
     return printerName !== '' && printerName === snapshot.printer.name && snapshot.printer.autoCut === true;
   }
 
-  // Like every control here it is never disabled (keyboard focus stays); Save stays off until a printer is selected.
-  function renderAutoCut(snapshot, printerName) {
-    // An unsaved choice belongs to the printer it was made for. When the printer shown changes under it (another
-    // window saved a different printer), the choice is dropped rather than shown, or saved, for that printer.
-    if (autoCutDraft !== null && autoCutDraft.printer !== printerName) {
-      autoCutDraft = null;
+  // Like every control here it is never disabled (keyboard focus stays); without a printer it cannot be turned on.
+  function renderAutoCut(snapshot) {
+    var on = printerWanted !== null ? printerWanted.cut : savedAutoCut(snapshot, snapshot.printer.name || '');
+    var input = byId('printer-auto-cut');
+    input.checked = on;
+    input.setAttribute('aria-disabled', printerWanted === null && snapshot.printer.name === null ? 'true' : 'false');
+    renderSwitchState('printer-auto-cut-state', on);
+  }
+
+  /** Sends the newest printer choice, unless a save is running: its answer then sends what was chosen meanwhile. */
+  function savePrinter() {
+    clearTimeout(printerTimer);
+    printerTimer = null;
+    if (!current || printerWanted === null || pending.printerSave) {
+      return;
     }
-    byId('printer-auto-cut').checked = autoCutDraft !== null ? autoCutDraft.cut : savedAutoCut(snapshot, printerName);
+    if (printerWanted.name === current.printer.name && printerWanted.cut === savedAutoCut(current, printerWanted.name)) {
+      printerWanted = null;
+      renderPrinter(current);
+      return;
+    }
+    sendPrinter(printerWanted.name !== current.printer.name);
+  }
+
+  function sendPrinter(changesPrinter) {
+    printerSent = { choice: printerWanted, changesPrinter: changesPrinter };
+    sendTracked('printer.save', { name: printerWanted.name, autoCut: printerWanted.cut });
+  }
+
+  function onPrinterAnswered(succeeded) {
+    var sent = printerSent;
+    printerSent = null;
+    if (sent && printerWanted !== null && printerWanted !== sent.choice) {
+      // Chosen while the save was running. The snapshot shown may be older than that save, so it is not compared with it.
+      clearTimeout(printerTimer);
+      sendPrinter(sent.changesPrinter || printerWanted.name !== sent.choice.name);
+      return;
+    }
+    if (!succeeded) {
+      forgetChoice('printer.save');
+      return;
+    }
+    if (sent && sent.changesPrinter) {
+      printerJustSaved = sent.choice.name;
+    }
+    // The host's snapshot with the saved values follows its answer.
+    printerWanted = null;
   }
 
   function renderSettings(snapshot) {
-    var d = snapshot.diagnostics;
-    setText(byId('settings-connection-state'), snapshot.connection.label);
-    byId('settings-open-setup').setAttribute('data-i18n', model.setupLabelKey(snapshot));
-    setText(byId('settings-open-setup'), model.text(snapshot, model.setupLabelKey(snapshot)));
+    setText(byId('connection-title'), snapshot.connection.title);
+    setText(byId('connection-summary'), snapshot.connection.summary);
+    var setup = byId('settings-open-setup');
+    setup.setAttribute('data-i18n', model.setupLabelKey(snapshot));
+    setText(setup, model.text(snapshot, model.setupLabelKey(snapshot)));
     renderOperational(snapshot);
-    setText(byId('diag-app-version'), d.appVersion);
-    setText(byId('diag-webview2'), d.webView2Version);
-    setText(byId('diag-engine'), d.engineLabel);
-    setText(byId('diag-last-contact'), model.orDash(snapshot, d.lastContact));
-    setText(byId('diag-last-error'), d.lastIssue || model.text(snapshot, 'Shell.Diagnostics.None'));
-    setText(byId('diag-printer'), d.printerName + ' · ' + d.printerLabel);
-    setText(byId('diag-test-mode'), d.testModeLabel);
+    setText(byId('diagnostics-summary'), snapshot.diagnostics.summary);
     renderUpdate(snapshot);
+  }
+
+  function setAdvancedOpen(open) {
+    byId('advanced-toggle').setAttribute('aria-expanded', open ? 'true' : 'false');
+    byId('advanced-panel').hidden = !open;
   }
 
   // ---- updates (WAS-63) ----------------------------------------------------------------------------------
 
-  /** The update section: host text and progress; the buttons follow in renderUpdateButtons. */
+  /** The update row: host text and progress; the buttons follow in renderUpdateButtons. */
   function renderUpdate(snapshot) {
     var u = snapshot.update;
     byId('update-card').setAttribute('data-stage', u.stage);
-    setText(byId('update-installed'), u.installedVersion);
-    var status = byId('update-status');
-    setText(status, u.label);
-    status.hidden = u.label === '';
-    status.setAttribute('data-tone', model.updateTone(u.stage));
+    setText(byId('update-title-text'), u.title);
+    setText(byId('update-detail'), u.detail);
+    var tone = model.updateTone(u);
+    var dot = byId('update-dot');
+    dot.hidden = tone === null;
+    dot.setAttribute('data-tone', tone || '');
 
     var downloading = u.stage === 'downloading' && u.downloadPercent !== null;
-    byId('update-progress-row').hidden = !downloading;
     var progress = byId('update-progress');
+    progress.hidden = !downloading;
+    byId('update-percent').hidden = !downloading;
     if (downloading) {
       progress.value = u.downloadPercent;
       progress.setAttribute('aria-valuetext', u.progress || '');
       setText(byId('update-percent'), u.progress || '');
     }
 
-    var start = byId(UPDATE_BUTTONS.start);
-    var startKey = model.updateStartLabelKey(snapshot);
-    start.setAttribute('data-i18n', startKey);
-    setText(start, model.text(snapshot, startKey));
+    [['start', model.updateStartLabelKey(snapshot)], ['check', model.updateCheckLabelKey(snapshot)]].forEach(function (label) {
+      var button = byId(UPDATE_BUTTONS[label[0]]);
+      button.setAttribute('data-i18n', label[1]);
+      setText(button, model.text(snapshot, label[1]));
+    });
   }
 
   /**
    * Shows only the update buttons the host offers (plus one whose request is still running) and keeps keyboard focus in
-   * the section when the focused button goes away: on the next button shown, otherwise on the status text.
+   * the row when the focused button goes away: on the next button shown, otherwise on the title.
    */
   function renderUpdateButtons() {
     var focused = document.activeElement;
     var lostFocus = false;
+    var waiting = {};
+    Object.keys(UPDATE_BUTTONS).forEach(function (name) {
+      waiting[name] = Boolean(pending[BUSY_FOR_COMMAND['update.' + name]]);
+    });
+    var controls = model.updateButtons(current, waiting);
     Object.keys(UPDATE_BUTTONS).forEach(function (name) {
       var button = byId(UPDATE_BUTTONS[name]);
-      var group = BUSY_FOR_COMMAND['update.' + name];
-      var control = model.updateControl(current, name, Boolean(pending[group]));
+      var control = controls[name];
       if (control.hidden && button === focused) {
         lostFocus = true;
       }
@@ -335,17 +417,14 @@
       }
     });
     if (lostFocus) {
-      var next = document.querySelector('#update-actions button:not([hidden])');
-      var status = byId('update-status');
-      (next || (status.hidden ? byId('update-title') : status)).focus();
+      (document.querySelector('#update-actions button:not([hidden])') || byId('update-title')).focus();
     }
   }
 
   // ---- operational settings ------------------------------------------------------------------------------
 
-  function readOpsForm() {
+  function readIntervals() {
     return {
-      testMode: byId('ops-test-mode').checked,
       idle: byId(OPS_INPUTS.idle).value,
       busy: byId(OPS_INPUTS.busy).value,
       error: byId(OPS_INPUTS.error).value
@@ -353,13 +432,14 @@
   }
 
   /**
-   * Shows the saved values (what the engine uses) unless the user is editing. A draft is dropped as soon as the
-   * host reports exactly those values as saved, so the form never claims a value the host did not confirm.
+   * Shows the saved values (what the engine uses) unless the user is editing the intervals or just switched test mode.
+   * A draft is dropped as soon as the host reports exactly those values as saved, so the form never claims a value the
+   * host did not confirm.
    */
   function renderOperational(snapshot) {
     var o = snapshot.operational;
-    var saved = model.savedOperational(snapshot);
-    if (opsDraft !== null && model.sameOperational(opsDraft, saved)) {
+    var saved = model.savedIntervals(snapshot);
+    if (opsDraft !== null && model.sameIntervals(opsDraft, saved)) {
       opsDraft = null;
     }
     var shown = opsDraft !== null ? opsDraft : saved;
@@ -373,7 +453,9 @@
         input.value = shown[name];
       }
     });
-    byId('ops-test-mode').checked = shown.testMode;
+    var testMode = testModeWanted !== null ? testModeWanted : o.testMode;
+    byId('ops-test-mode').checked = testMode;
+    renderSwitchState('ops-test-mode-state', testMode);
     renderOpsState();
   }
 
@@ -381,28 +463,28 @@
     if (!current) {
       return;
     }
-    var draft = opsDraft !== null ? opsDraft : model.savedOperational(current);
-    var invalid = model.invalidOperationalFields(draft, current.operational);
+    var draft = opsDraft !== null ? opsDraft : model.savedIntervals(current);
+    var invalid = model.invalidIntervals(draft, current.operational);
     Object.keys(OPS_INPUTS).forEach(function (name) {
       var input = byId(OPS_INPUTS[name]);
       var bad = invalid.indexOf(name) >= 0;
       input.setAttribute('aria-invalid', bad ? 'true' : 'false');
-      // The error text is part of the description only while it applies.
+      // The allowed range is always part of the description; it is shown, with the error text, only while it is broken.
+      byId(OPS_INPUTS[name] + '-range').setAttribute('data-shown', bad ? 'true' : 'false');
       input.setAttribute('aria-describedby', OPS_INPUTS[name] + '-range' + (bad ? ' ops-invalid' : ''));
     });
     var dirty = opsDraft !== null;
     byId('ops-invalid').hidden = invalid.length === 0;
-    byId('ops-unsaved').hidden = !dirty;
+    byId('ops-unsaved').hidden = !dirty || invalid.length > 0;
     byId('ops-save').setAttribute('data-enabled', dirty && invalid.length === 0 ? 'true' : 'false');
-    byId('ops-discard').setAttribute('data-enabled', dirty ? 'true' : 'false');
   }
 
-  function onOpsEdited() {
+  function onIntervalsEdited() {
     if (!current) {
       return;
     }
-    var draft = readOpsForm();
-    opsDraft = model.sameOperational(draft, model.savedOperational(current)) ? null : draft;
+    var draft = readIntervals();
+    opsDraft = model.sameIntervals(draft, model.savedIntervals(current)) ? null : draft;
     renderOpsState();
     renderButtons();
   }
@@ -419,12 +501,7 @@
     setText(engineButton, model.text(current, engine.labelKey));
     engineButton.setAttribute('data-enabled', engine.enabled ? 'true' : 'false');
 
-    var selectedPrinter = byId('printer-select').value;
-    var autoCutChanged = byId('printer-auto-cut').checked !== savedAutoCut(current, selectedPrinter);
-    var saveEnabled = selectedPrinter !== '' && (selectedPrinter !== (current.printer.name || '') || autoCutChanged);
-    byId('printer-save').setAttribute('data-enabled', saveEnabled ? 'true' : 'false');
-
-    var buttons = document.querySelectorAll('button[data-command], #printer-save, #ops-save, #ops-discard');
+    var buttons = document.querySelectorAll('button[data-command], #ops-save');
     for (var i = 0; i < buttons.length; i += 1) {
       var button = buttons[i];
       var action = button.getAttribute('data-action');
@@ -721,9 +798,15 @@
         delete pending[group];
       }
     });
-    if (result.operation === 'printer.save' && result.outcome === 'succeeded') {
-      printerDraft = null;
-      autoCutDraft = null;
+    var succeeded = result.outcome === 'succeeded';
+    if (result.operation === 'printer.save') {
+      onPrinterAnswered(succeeded);
+    } else if (result.operation === 'settings.save') {
+      if (succeeded) {
+        testModeWanted = null;
+      } else {
+        forgetChoice('settings.save');
+      }
     }
     if ((result.operation === 'history.reprint' || result.operation === 'history.resolve') && activeTab === 'history') {
       queryHistory();
@@ -731,6 +814,20 @@
     renderButtons();
     if (history.result) {
       renderHistory(history.result);
+    }
+    if (result.requestId !== null && quiet[result.requestId]) {
+      delete quiet[result.requestId];
+      return;
+    }
+    if (succeeded && result.operation === 'printer.save') {
+      // The row itself says "Saved", so nothing covers the page; it is still announced.
+      byId('toast').hidden = true;
+      setText(byId('announcer'), result.message);
+      return;
+    }
+    if (succeeded && result.operation.indexOf('update.') === 0) {
+      // The update row shows and announces the result (renderSnapshot).
+      return;
     }
     showToast(result.message, model.outcomeTone(result.outcome));
   }
@@ -742,6 +839,10 @@
   }
 
   function activateTab(name, moveFocus) {
+    var opened = activeTab !== name;
+    if (opened && activeTab === 'settings') {
+      leaveSettings();
+    }
     activeTab = name;
     model.TABS.forEach(function (tab) {
       var selected = tab === name;
@@ -755,6 +856,21 @@
     }
     if (name === 'history') {
       queryHistory();
+    }
+    if (name === 'settings' && opened && current && !isBusy('printersRefresh')) {
+      // A printer added in Windows since the last look is listed without a button.
+      quiet[sendTracked('printers.refresh')] = true;
+    }
+  }
+
+  /** Unsaved intervals are not kept for a later visit, and "Saved" belongs to this one. */
+  function leaveSettings() {
+    printerJustSaved = null;
+    opsDraft = null;
+    if (current) {
+      renderPrinter(current);
+      renderOperational(current);
+      renderButtons();
     }
   }
 
@@ -786,45 +902,58 @@
       })(buttons[i]);
     }
 
-    byId('printer-save').addEventListener('click', function (event) {
-      if (event.currentTarget.getAttribute('aria-disabled') === 'true') {
+    byId('printer-select').addEventListener('change', function (event) {
+      if (!current) {
         return;
       }
-      sendTracked('printer.save', { name: byId('printer-select').value, autoCut: byId('printer-auto-cut').checked });
-    });
-    byId('printer-select').addEventListener('change', function (event) {
-      printerDraft = event.target.value;
-      // Another queue starts from its own saved choice (off unless it is the saved printer with cutting on).
-      autoCutDraft = null;
-      if (current) {
-        renderAutoCut(current, printerDraft);
+      clearTimeout(printerTimer);
+      var name = event.target.value;
+      if (name === '') {
+        // The placeholder is not a printer: the saved one stays.
+        printerWanted = null;
+        renderPrinter(current);
+        return;
       }
-      renderButtons();
+      // Another queue starts from its own saved choice (off unless it is the saved printer with cutting on).
+      printerWanted = { name: name, cut: savedAutoCut(current, name) };
+      printerJustSaved = null;
+      renderPrinter(current);
+      printerTimer = setTimeout(savePrinter, PRINTER_SAVE_DELAY_MS);
+    });
+    byId('printer-auto-cut').addEventListener('click', function (event) {
+      if (!current || event.currentTarget.getAttribute('aria-disabled') === 'true') {
+        event.preventDefault();
+      }
     });
     byId('printer-auto-cut').addEventListener('change', function (event) {
-      autoCutDraft = { printer: byId('printer-select').value, cut: event.target.checked };
-      renderButtons();
+      printerWanted = { name: printerWanted !== null ? printerWanted.name : current.printer.name, cut: event.target.checked };
+      renderAutoCut(current);
+      savePrinter();
     });
 
-    ['ops-test-mode', OPS_INPUTS.idle, OPS_INPUTS.busy, OPS_INPUTS.error].forEach(function (id) {
-      byId(id).addEventListener('input', onOpsEdited);
-      byId(id).addEventListener('change', onOpsEdited);
+    byId('ops-test-mode').addEventListener('click', function (event) {
+      if (!current || isBusy('settingsSave')) {
+        event.preventDefault();
+      }
+    });
+    byId('ops-test-mode').addEventListener('change', function (event) {
+      // Turning test mode on is confirmed by the host in a native dialog; the page cannot confirm it.
+      testModeWanted = event.target.checked;
+      renderSwitchState('ops-test-mode-state', testModeWanted);
+      sendTracked('settings.save', model.operationalPayload(testModeWanted, model.savedIntervals(current)));
+    });
+    Object.keys(OPS_INPUTS).forEach(function (name) {
+      byId(OPS_INPUTS[name]).addEventListener('input', onIntervalsEdited);
+      byId(OPS_INPUTS[name]).addEventListener('change', onIntervalsEdited);
     });
     byId('ops-save').addEventListener('click', function (event) {
       if (event.currentTarget.getAttribute('aria-disabled') === 'true' || opsDraft === null) {
         return;
       }
-      // Turning test mode on is confirmed by the host in a native dialog; the page cannot confirm it.
-      sendTracked('settings.save', model.operationalPayload(opsDraft));
+      sendTracked('settings.save', model.operationalPayload(current.operational.testMode, opsDraft));
     });
-    byId('ops-discard').addEventListener('click', function (event) {
-      if (event.currentTarget.getAttribute('aria-disabled') === 'true') {
-        return;
-      }
-      opsDraft = null;
-      renderOperational(current);
-      renderButtons();
-      byId('ops-test-mode').focus();
+    byId('advanced-toggle').addEventListener('click', function (event) {
+      setAdvancedOpen(event.currentTarget.getAttribute('aria-expanded') !== 'true');
     });
     byId('toast-close').addEventListener('click', function () { byId('toast').hidden = true; });
 
@@ -899,8 +1028,11 @@
       history.page = message.payload.history.page;
       renderHistory(history.result);
     } else if (message.kind === 'navigate') {
-      // The tray's Print history and Settings, or the Printer tab after connecting without a printer.
+      // The tray's Print history and Settings, or Settings after connecting without a printer.
       activateTab(message.payload.tab, true);
+      if (message.payload.tab === 'settings' && model.flag(current, 'actions', 'configurePrinter')) {
+        byId('printer-select').focus();
+      }
     }
   });
 

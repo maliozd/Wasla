@@ -173,7 +173,8 @@ public sealed class ShellUpdates : IDisposable
             PrintBridgeReleaseVersion.Format(AppVersion),
             false,
             ShellUpdateStages.Unavailable,
-            localizer["Shell.Update.Status.Unavailable"],
+            localizer["Shell.Update.Title"],
+            UnavailableMessage(localizer),
             null,
             null,
             null,
@@ -182,14 +183,22 @@ public sealed class ShellUpdates : IDisposable
             ShellUpdateActionsView.None,
             busy);
 
+    /// <summary>Why nothing can be checked or installed while the service cannot be reached.</summary>
+    internal static string UnavailableMessage(PrintBridgeLocalizer localizer, Version? appVersion = null) =>
+        localizer.GetString("Shell.Update.Unavailable.Detail", PrintBridgeReleaseVersion.Format(appVersion ?? AppVersion));
+
     public ShellUpdateView CreateView(ShellUpdateBusyView busy)
     {
         var update = _updates.CurrentUpdate;
         if (update is null)
-            return Unavailable(_localizer, busy) with { InstalledVersion = PrintBridgeReleaseVersion.Format(_appVersion) };
+            return Unavailable(_localizer, busy) with
+            {
+                InstalledVersion = PrintBridgeReleaseVersion.Format(_appVersion),
+                Detail = UnavailableMessage(_localizer, _appVersion)
+            };
 
         if (!update.Supported)
-            return View(update, ShellUpdateStages.Unsupported, _localizer["Shell.Update.Status.Unsupported"], busy, ShellUpdateActionsView.None);
+            return View(update, ShellUpdateStages.Unsupported, UnsupportedText(update), busy, ShellUpdateActionsView.None);
 
         bool hasChecked;
         string? available;
@@ -216,7 +225,7 @@ public sealed class ShellUpdates : IDisposable
             case PrintBridgeUpdateStage.Downloading:
             {
                 int? percent = update.DownloadPercent is { } p ? Math.Clamp(p, 0, 100) : null;
-                return View(update, ShellUpdateStages.Downloading, _localizer.GetString("Shell.Update.Status.Downloading", target), busy, cancel) with
+                return View(update, ShellUpdateStages.Downloading, new StageText(_localizer.GetString("Shell.Update.Downloading.Title", target), _localizer["Shell.Update.PrintingContinues"]), busy, cancel) with
                 {
                     DownloadPercent = percent,
                     Progress = percent is { } value ? (value / 100.0).ToString("P0", _culture.CurrentCulture) : null
@@ -224,37 +233,37 @@ public sealed class ShellUpdates : IDisposable
             }
 
             case PrintBridgeUpdateStage.Verifying:
-                return View(update, ShellUpdateStages.Verifying, _localizer["Shell.Update.Status.Verifying"], busy, cancel);
+                return View(update, ShellUpdateStages.Verifying, Text("Shell.Update.Verifying.Title", "Shell.Update.PrintingContinues"), busy, cancel);
 
             case PrintBridgeUpdateStage.WaitingForPrinting:
-                return View(update, ShellUpdateStages.WaitingForPrinting, _localizer["Shell.Update.Status.WaitingForPrinting"], busy, cancel);
+                return View(update, ShellUpdateStages.WaitingForPrinting, Text("Shell.Update.WaitingForPrinting.Title", "Shell.Update.WaitingForPrinting.Detail"), busy, cancel);
 
             case PrintBridgeUpdateStage.Ready when update.StagedSetupPath is null:
                 // The new version runs and waits for Windows Installer's commit: nothing can be cancelled any more.
-                return View(update, ShellUpdateStages.Installing, _localizer.GetString("Shell.Update.Status.Installing", target), busy, ShellUpdateActionsView.None);
+                return View(update, ShellUpdateStages.Installing, InstallingText(target), busy, ShellUpdateActionsView.None);
 
             case PrintBridgeUpdateStage.Ready when owned && step is SetupStep.None or SetupStep.Opening:
-                return View(update, ShellUpdateStages.Opening, _localizer["Shell.Update.Status.Opening"], busy, cancel);
+                return View(update, ShellUpdateStages.Opening, Text("Shell.Update.Opening.Title", "Shell.Update.Opening.Detail"), busy, cancel);
 
             case PrintBridgeUpdateStage.Ready when owned && step == SetupStep.Open:
-                return View(update, ShellUpdateStages.SetupOpen, _localizer["Shell.Update.Status.SetupOpen"], busy, ShellUpdateActionsView.None);
+                return View(update, ShellUpdateStages.SetupOpen, SetupOpenText, busy, ShellUpdateActionsView.None);
 
             case PrintBridgeUpdateStage.Ready:
-                return View(update, ShellUpdateStages.Ready, _localizer.GetString("Shell.Update.Status.Ready", target), busy, cancel);
+                return View(update, ShellUpdateStages.Ready, new StageText(_localizer.GetString("Shell.Update.Ready.Title", target), _localizer["Shell.Update.Ready.Detail"]), busy, cancel);
         }
 
         // No attempt is in progress: a check, or the result of the last attempt, or nothing yet.
         var idle = !busy.Check && !busy.Start;
         var canStart = idle && available is not null && IsNewer(available, update.InstalledVersion);
         if (busy.Check)
-            return View(update, ShellUpdateStages.Checking, _localizer["Shell.Update.Status.Checking"], busy, ShellUpdateActionsView.None);
+            return View(update, ShellUpdateStages.Checking, new StageText(_localizer["Shell.Update.Checking.Title"], _localizer.GetString("Shell.Update.Checking.Detail", update.InstalledVersion)), busy, ShellUpdateActionsView.None);
 
         // A check made after the attempt ended is newer than its result.
         var checkIsNewer = hasChecked && checkedAgainst == update.AttemptId;
         if (update.Stage is { } stage && !checkIsNewer)
         {
-            var (resultStage, failure, label) = Result(update, stage, outcome);
-            return View(update, resultStage, label, busy, new ShellUpdateActionsView(idle, canStart && resultStage != ShellUpdateStages.Succeeded, false)) with
+            var (resultStage, failure, text) = Result(update, stage, outcome);
+            return View(update, resultStage, text, busy, new ShellUpdateActionsView(idle, canStart && resultStage != ShellUpdateStages.Succeeded, false)) with
             {
                 Failure = failure
             };
@@ -263,18 +272,18 @@ public sealed class ShellUpdates : IDisposable
         if (hasChecked)
         {
             return available is not null && canStart
-                ? View(update, ShellUpdateStages.Available, _localizer.GetString("Shell.Update.Status.Available", available), busy, new ShellUpdateActionsView(idle, true, false))
-                : View(update, ShellUpdateStages.UpToDate, _localizer["Shell.Update.Status.UpToDate"], busy, new ShellUpdateActionsView(idle, false, false));
+                ? View(update, ShellUpdateStages.Available, AvailableText(available, update.InstalledVersion), busy, new ShellUpdateActionsView(idle, true, false))
+                : View(update, ShellUpdateStages.UpToDate, UpToDateText(update.InstalledVersion), busy, new ShellUpdateActionsView(idle, false, false));
         }
 
-        return View(update, ShellUpdateStages.Idle, string.Empty, busy, new ShellUpdateActionsView(idle, false, false));
+        return View(update, ShellUpdateStages.Idle, Versioned("Shell.Update.Idle.Detail", update.InstalledVersion), busy, new ShellUpdateActionsView(idle, false, false));
     }
 
     /// <summary><c>update.check</c>: asks the service for the newer release and remembers it for this session.</summary>
     internal async Task<(ShellOperationOutcome Outcome, string Message)> CheckAsync(CancellationToken ct)
     {
-        if (_updates.CurrentUpdate is { Supported: false })
-            return (ShellOperationOutcome.Rejected, _localizer["Shell.Update.Status.Unsupported"]);
+        if (_updates.CurrentUpdate is { Supported: false } unsupported)
+            return (ShellOperationOutcome.Rejected, UnsupportedText(unsupported).Detail);
 
         var result = await _updates.CheckForUpdateAsync(ct).ConfigureAwait(true);
         string? available = null;
@@ -296,8 +305,8 @@ public sealed class ShellUpdates : IDisposable
         _logger.LogInformation("Update check: {Installed} is installed; newer release: {Available}.", result.Installed, available ?? "none");
         RaiseChanged();
         return available is null
-            ? (ShellOperationOutcome.Succeeded, _localizer["Shell.Update.Status.UpToDate"])
-            : (ShellOperationOutcome.Succeeded, _localizer.GetString("Shell.Update.Status.Available", available));
+            ? (ShellOperationOutcome.Succeeded, UpToDateText(result.Installed).Detail)
+            : (ShellOperationOutcome.Succeeded, AvailableText(available, result.Installed).Sentence);
     }
 
     /// <summary>
@@ -308,9 +317,9 @@ public sealed class ShellUpdates : IDisposable
     {
         var update = _updates.CurrentUpdate;
         if (update is null)
-            return (ShellOperationOutcome.Failed, _localizer["Shell.Update.Status.Unavailable"]);
+            return (ShellOperationOutcome.Failed, UnavailableMessage(_localizer, _appVersion));
         if (!update.Supported)
-            return (ShellOperationOutcome.Rejected, _localizer["Shell.Update.Status.Unsupported"]);
+            return (ShellOperationOutcome.Rejected, UnsupportedText(update).Detail);
         if (update.Stage is PrintBridgeUpdateStage.Downloading or PrintBridgeUpdateStage.Verifying
             or PrintBridgeUpdateStage.WaitingForPrinting or PrintBridgeUpdateStage.Ready)
             return (ShellOperationOutcome.Busy, _localizer["Update.Error.InProgress"]);
@@ -363,12 +372,12 @@ public sealed class ShellUpdates : IDisposable
             return (ShellOperationOutcome.Rejected, _localizer["Shell.Update.NothingToCancel"]);
 
         if (update.StagedSetupPath is null && update.Stage == PrintBridgeUpdateStage.Ready)
-            return (ShellOperationOutcome.Rejected, _localizer.GetString("Shell.Update.Status.Installing", update.ToVersion ?? string.Empty));
+            return (ShellOperationOutcome.Rejected, InstallingText(update.ToVersion ?? string.Empty).Sentence);
 
         lock (_sync)
         {
             if (_owned == attemptId && _step == SetupStep.Open)
-                return (ShellOperationOutcome.Rejected, _localizer["Shell.Update.Status.SetupOpen"]);
+                return (ShellOperationOutcome.Rejected, SetupOpenText.Sentence);
 
             // From here on the setup of this attempt is never opened.
             _cancelRequested = attemptId;
@@ -392,7 +401,7 @@ public sealed class ShellUpdates : IDisposable
         }
 
         _logger.LogInformation("The update attempt {AttemptId} was cancelled from the app.", attemptId);
-        return (ShellOperationOutcome.Succeeded, _localizer["Shell.Update.Status.Cancelled"]);
+        return (ShellOperationOutcome.Succeeded, CancelledText.Sentence);
     }
 
     public void Dispose()
@@ -606,13 +615,40 @@ public sealed class ShellUpdates : IDisposable
         }
     }
 
-    private (string Stage, string? Failure, string Label) Result(IpcUpdate update, PrintBridgeUpdateStage stage, AppOutcome outcome)
+    /// <summary>What the update row says: a short title and the line under it.</summary>
+    private readonly record struct StageText(string Title, string Detail)
+    {
+        /// <summary>Both as one message, for an answer shown outside the row.</summary>
+        public string Sentence => $"{Title}. {Detail}";
+    }
+
+    private StageText Text(string titleKey, string detailKey) => new(_localizer[titleKey], _localizer[detailKey]);
+
+    /// <summary>Nothing is happening: the plain row title, and a detail that starts with the installed version.</summary>
+    private StageText Versioned(string detailKey, string installed) =>
+        new(_localizer["Shell.Update.Title"], _localizer.GetString(detailKey, installed));
+
+    private StageText UnsupportedText(IpcUpdate update) => Versioned("Shell.Update.Unsupported.Detail", update.InstalledVersion);
+
+    private StageText UpToDateText(string installed) => Versioned("Shell.Update.UpToDate.Detail", installed);
+
+    private StageText AvailableText(string available, string installed) =>
+        new(_localizer.GetString("Shell.Update.Available.Title", available), _localizer.GetString("Shell.Update.Available.Detail", installed));
+
+    private StageText InstallingText(string target) =>
+        new(_localizer.GetString("Shell.Update.Installing.Title", target), _localizer["Shell.Update.Installing.Detail"]);
+
+    private StageText SetupOpenText => Text("Shell.Update.SetupOpen.Title", "Shell.Update.SetupOpen.Detail");
+
+    private StageText CancelledText => Text("Shell.Update.Cancelled.Title", "Shell.Update.NothingInstalled");
+
+    private (string Stage, string? Failure, StageText Text) Result(IpcUpdate update, PrintBridgeUpdateStage stage, AppOutcome outcome)
     {
         var target = update.ToVersion ?? string.Empty;
         switch (stage)
         {
             case PrintBridgeUpdateStage.Succeeded:
-                return (ShellUpdateStages.Succeeded, null, _localizer.GetString("Shell.Update.Status.Succeeded", target));
+                return (ShellUpdateStages.Succeeded, null, new StageText(_localizer.GetString("Shell.Update.Succeeded.Title", target), _localizer["Shell.Update.Succeeded.Detail"]));
 
             case PrintBridgeUpdateStage.NotApplied:
                 return NotApplied(update);
@@ -631,18 +667,23 @@ public sealed class ShellUpdates : IDisposable
                 return NotApplied(update);
 
             case PrintBridgeUpdateStage.Cancelled:
-                return (ShellUpdateStages.Cancelled, null, _localizer["Shell.Update.Status.Cancelled"]);
+                return (ShellUpdateStages.Cancelled, null, CancelledText);
 
             default:
                 return Failed(update.Failure is { } failure ? FailureGroup(failure) : ShellUpdateFailures.Interrupted);
         }
 
-        (string, string?, string) Failed(string group) =>
-            (ShellUpdateStages.Failed, group, _localizer[FailureKey(group)]);
+        (string, string?, StageText) Failed(string group)
+        {
+            var (titleKey, detailKey) = FailureKeys(group);
+            return (ShellUpdateStages.Failed, group, Text(titleKey, detailKey));
+        }
     }
 
-    private (string Stage, string? Failure, string Label) NotApplied(IpcUpdate update) =>
-        (ShellUpdateStages.NotApplied, null, _localizer.GetString("Shell.Update.Status.NotApplied", update.InstalledVersion));
+    private (string Stage, string? Failure, StageText Text) NotApplied(IpcUpdate update) =>
+        (ShellUpdateStages.NotApplied, null, new StageText(
+            _localizer["Shell.Update.NotApplied.Title"],
+            _localizer.GetString("Shell.Update.NotApplied.Detail", update.InstalledVersion)));
 
     internal static string FailureGroup(PrintBridgeUpdateFailure failure) => failure switch
     {
@@ -657,45 +698,65 @@ public sealed class ShellUpdates : IDisposable
         _ => ShellUpdateFailures.Interrupted
     };
 
-    /// <summary>The resource key of a failure group's text.</summary>
-    internal static string FailureKey(string group) => group switch
+    /// <summary>The resource keys of a failure group's title and detail.</summary>
+    internal static (string Title, string Detail) FailureKeys(string group) => group switch
     {
-        ShellUpdateFailures.Download => "Shell.Update.Failure.Download",
-        ShellUpdateFailures.Verification => "Shell.Update.Failure.Verification",
-        ShellUpdateFailures.PrintingInProgress => "Shell.Update.Failure.PrintingInProgress",
-        ShellUpdateFailures.Expired => "Shell.Update.Failure.Expired",
-        ShellUpdateFailures.Storage => "Shell.Update.Failure.Storage",
-        ShellUpdateFailures.UnexpectedVersion => "Shell.Update.Failure.UnexpectedVersion",
-        ShellUpdateFailures.Setup => "Shell.Update.Failure.Setup",
-        _ => "Shell.Update.Failure.Interrupted"
+        ShellUpdateFailures.Download => ("Shell.Update.Failed.Download.Title", "Shell.Update.Failed.Download.Detail"),
+        ShellUpdateFailures.Verification => ("Shell.Update.Failed.Verification.Title", "Shell.Update.Failed.Verification.Detail"),
+        ShellUpdateFailures.PrintingInProgress => ("Shell.Update.Failed.PrintingInProgress.Title", "Shell.Update.Failed.PrintingInProgress.Detail"),
+        ShellUpdateFailures.Expired => ("Shell.Update.Failed.Expired.Title", "Shell.Update.Failed.Expired.Detail"),
+        ShellUpdateFailures.Storage => ("Shell.Update.Failed.Storage.Title", "Shell.Update.Failed.Storage.Detail"),
+        ShellUpdateFailures.UnexpectedVersion => ("Shell.Update.Failed.UnexpectedVersion.Title", "Shell.Update.Failed.UnexpectedVersion.Detail"),
+        ShellUpdateFailures.Setup => ("Shell.Update.Failed.Setup.Title", "Shell.Update.NothingInstalled"),
+        _ => ("Shell.Update.Failed.Interrupted.Title", "Shell.Update.Failed.Interrupted.Detail")
     };
 
     /// <summary>The resource keys this class may show, in addition to the page's static strings.</summary>
     public static readonly IReadOnlyList<string> ResourceKeys =
     [
-        "Shell.Update.Status.Unavailable",
-        "Shell.Update.Status.Unsupported",
-        "Shell.Update.Status.Checking",
-        "Shell.Update.Status.UpToDate",
-        "Shell.Update.Status.Available",
-        "Shell.Update.Status.Downloading",
-        "Shell.Update.Status.Verifying",
-        "Shell.Update.Status.WaitingForPrinting",
-        "Shell.Update.Status.Ready",
-        "Shell.Update.Status.Opening",
-        "Shell.Update.Status.SetupOpen",
-        "Shell.Update.Status.Installing",
-        "Shell.Update.Status.Succeeded",
-        "Shell.Update.Status.NotApplied",
-        "Shell.Update.Status.Cancelled",
-        "Shell.Update.Failure.Download",
-        "Shell.Update.Failure.Verification",
-        "Shell.Update.Failure.PrintingInProgress",
-        "Shell.Update.Failure.Interrupted",
-        "Shell.Update.Failure.Expired",
-        "Shell.Update.Failure.Storage",
-        "Shell.Update.Failure.UnexpectedVersion",
-        "Shell.Update.Failure.Setup",
+        "Shell.Update.Title",
+        "Shell.Update.Unavailable.Detail",
+        "Shell.Update.Unsupported.Detail",
+        "Shell.Update.Idle.Detail",
+        "Shell.Update.UpToDate.Detail",
+        "Shell.Update.Checking.Title",
+        "Shell.Update.Checking.Detail",
+        "Shell.Update.Available.Title",
+        "Shell.Update.Available.Detail",
+        "Shell.Update.Downloading.Title",
+        "Shell.Update.PrintingContinues",
+        "Shell.Update.Verifying.Title",
+        "Shell.Update.WaitingForPrinting.Title",
+        "Shell.Update.WaitingForPrinting.Detail",
+        "Shell.Update.Ready.Title",
+        "Shell.Update.Ready.Detail",
+        "Shell.Update.Opening.Title",
+        "Shell.Update.Opening.Detail",
+        "Shell.Update.SetupOpen.Title",
+        "Shell.Update.SetupOpen.Detail",
+        "Shell.Update.Installing.Title",
+        "Shell.Update.Installing.Detail",
+        "Shell.Update.Succeeded.Title",
+        "Shell.Update.Succeeded.Detail",
+        "Shell.Update.NotApplied.Title",
+        "Shell.Update.NotApplied.Detail",
+        "Shell.Update.Cancelled.Title",
+        "Shell.Update.NothingInstalled",
+        "Shell.Update.Failed.Download.Title",
+        "Shell.Update.Failed.Download.Detail",
+        "Shell.Update.Failed.Verification.Title",
+        "Shell.Update.Failed.Verification.Detail",
+        "Shell.Update.Failed.PrintingInProgress.Title",
+        "Shell.Update.Failed.PrintingInProgress.Detail",
+        "Shell.Update.Failed.Interrupted.Title",
+        "Shell.Update.Failed.Interrupted.Detail",
+        "Shell.Update.Failed.Expired.Title",
+        "Shell.Update.Failed.Expired.Detail",
+        "Shell.Update.Failed.Storage.Title",
+        "Shell.Update.Failed.Storage.Detail",
+        "Shell.Update.Failed.UnexpectedVersion.Title",
+        "Shell.Update.Failed.UnexpectedVersion.Detail",
+        "Shell.Update.Failed.Setup.Title",
         "Shell.Update.Started",
         "Shell.Update.CheckFirst",
         "Shell.Update.NothingToCancel",
@@ -711,7 +772,7 @@ public sealed class ShellUpdates : IDisposable
         "Update.Error.InProgress"
     ];
 
-    private ShellUpdateView View(IpcUpdate update, string stage, string label, ShellUpdateBusyView busy, ShellUpdateActionsView actions)
+    private ShellUpdateView View(IpcUpdate update, string stage, StageText text, ShellUpdateBusyView busy, ShellUpdateActionsView actions)
     {
         string? available;
         lock (_sync)
@@ -721,7 +782,8 @@ public sealed class ShellUpdates : IDisposable
             update.InstalledVersion,
             update.Supported,
             stage,
-            label,
+            text.Title,
+            text.Detail,
             available is not null && IsNewer(available, update.InstalledVersion) ? available : null,
             update.ToVersion,
             null,

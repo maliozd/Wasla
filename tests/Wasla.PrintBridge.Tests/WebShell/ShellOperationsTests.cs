@@ -457,7 +457,7 @@ public sealed class ShellOperationsTests : IDisposable
 
     [Theory]
     [InlineData(ShellConnectionSetupOutcome.Connected, ShellOperationOutcome.Succeeded, null)]
-    [InlineData(ShellConnectionSetupOutcome.ConnectedChoosePrinter, ShellOperationOutcome.Succeeded, "printer")]
+    [InlineData(ShellConnectionSetupOutcome.ConnectedChoosePrinter, ShellOperationOutcome.Succeeded, "settings")]
     [InlineData(ShellConnectionSetupOutcome.Cancelled, ShellOperationOutcome.Cancelled, null)]
     [InlineData(ShellConnectionSetupOutcome.SaveFailed, ShellOperationOutcome.Failed, null)]
     public async Task ConnectionSetup_ReportsOnlyTheDialogsLocalizedMessage(

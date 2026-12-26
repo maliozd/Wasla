@@ -79,6 +79,44 @@ public sealed class PrintBridgeEngineHostTests : IAsyncDisposable
         Assert.False(new PrintBridgeSettingsStore().Load().PrintBridge.PrintingStoppedByUser);
     }
 
+    /// <summary>
+    /// The restaurant's name is saved when the server first answers, which can be the moment the user changes a setting.
+    /// Both are read, changed and saved as a whole file, so without one lock the later save drops the other's change.
+    /// </summary>
+    [Fact]
+    public async Task ASettingSavedWhileTheServersNamesArrive_KeepsBoth()
+    {
+        var store = new PrintBridgeSettingsStore();
+        var document = store.Load();
+        var holder = new PrintBridgeSettingsHolder();
+        holder.Replace(document.Wasla, document.PrintBridge, document.Ui);
+        await using var engine = TestEngineHost.Create(store, holder);
+        var names = new PrintBridgeDeviceMetadataSync(store, holder, NullLogger<PrintBridgeDeviceMetadataSync>.Instance);
+        using var together = new Barrier(2);
+
+        for (var round = 1; round <= 60; round++)
+        {
+            var seconds = round;
+            var name = $"Restaurant {round}";
+            var setting = Task.Run(async () =>
+            {
+                together.SignalAndWait(Ct);
+                return await engine.SaveOperationalSettingsAsync(new PrintBridgeOperationalSettings(true, seconds, 1, 15), Ct);
+            }, Ct);
+            var answer = Task.Run(() =>
+            {
+                together.SignalAndWait(Ct);
+                names.ApplyFromHealth(new WaslaPrintBridgeClient.PrintBridgeHealthResult(name, "Kasa", DateTime.UtcNow));
+            }, Ct);
+            await Task.WhenAll(setting, answer).WaitAsync(Wait, Ct);
+
+            Assert.Null(await setting);
+            var saved = store.Load().PrintBridge;
+            Assert.Equal((seconds, name), (saved.IdlePollIntervalSeconds, saved.TenantName));
+            Assert.Equal((seconds, name), (holder.Bridge.IdlePollIntervalSeconds, holder.Bridge.TenantName));
+        }
+    }
+
     [Fact]
     public async Task ClosingTheApp_IsNotAStop()
     {
