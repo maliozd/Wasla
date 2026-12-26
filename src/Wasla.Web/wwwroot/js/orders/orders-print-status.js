@@ -206,6 +206,16 @@
       return matches;
     }
 
+    // The Focus panel's receipt line names the time of the receipt it was rendered with: a newer state has no time here.
+    function hideOldReceiptTime(orderId, version) {
+      const times = doc.querySelectorAll("[data-receipt-time-for]");
+      const wanted = String(orderId).toLowerCase();
+      for (let i = 0; i < times.length; i++) {
+        if (String(times[i].getAttribute("data-receipt-time-for")).toLowerCase() !== wanted) continue;
+        if (times[i].getAttribute("data-receipt-version") !== String(version)) times[i].hidden = true;
+      }
+    }
+
     return {
       displayedOrderIds: function () {
         const seen = {};
@@ -232,6 +242,7 @@
       },
       apply: function (orderId, state) {
         rootsFor(orderId).forEach(function (rootEl) { applyToRoot(rootEl, state); });
+        hideOldReceiptTime(orderId, state.version);
       },
       isBusy: function (orderId) { return !!(page.isBusy && page.isBusy(orderId)); },
       submitGeneration: function (orderId) { return page.submitGeneration ? page.submitGeneration(orderId) : 0; }

@@ -360,3 +360,20 @@ test("a receipt not printed because its order was cancelled is shown in a neutra
   assert.equal(outcome.textContent, "");
   assert.equal(outcome.classes.has("text-body-secondary"), false);
 });
+
+test("the Focus panel's receipt time goes once another receipt state is shown, and only for that order", function () {
+  function time(orderId, version) {
+    const attrs = { "data-receipt-time-for": orderId, "data-receipt-version": String(version) };
+    return { hidden: false, getAttribute: function (name) { return attrs[name]; } };
+  }
+  const shown = time(ORDER, 2);
+  const other = time(OTHER, 2);
+  const view = printStatus.createDomView({
+    querySelectorAll: function (selector) { return selector === "[data-receipt-time-for]" ? [shown, other] : []; }
+  });
+  view.apply(ORDER, { orderId: ORDER, version: 2, mode: "reprint", outcome: "printed" });
+  assert.equal(shown.hidden, false);
+  view.apply(ORDER, { orderId: ORDER, version: 3, mode: "queued", outcome: "none" });
+  assert.equal(shown.hidden, true);
+  assert.equal(other.hidden, false);
+});
