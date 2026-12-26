@@ -45,7 +45,11 @@ internal static class WebShellTestSupport
     }
 
     public static ShellSnapshotFactory Factory(PrintBridgeCultureService culture) =>
-        new(new PrintBridgeLocalizer(culture), culture);
+        new(new PrintBridgeLocalizer(culture), culture, Receipts(culture));
+
+    /// <summary>Projects receipts with handles made from the job id, so a test can tell them apart.</summary>
+    public static ShellReceipts Receipts(PrintBridgeCultureService culture, Func<DateTime>? localNow = null) =>
+        new(new PrintBridgeLocalizer(culture), culture, jobId => "h" + jobId.ToString("N")[..16], localNow);
 
     /// <summary>The name of the connected restaurant in <see cref="Status"/>.</summary>
     public const string TenantName = "Lale Lokantası";
@@ -61,7 +65,9 @@ internal static class WebShellTestSupport
         bool dryRun = false,
         DateTime? lastPrintUtc = null,
         PrinterHealthStatus printerHealth = PrinterHealthStatus.Ready,
-        string tenantName = TenantName) =>
+        string tenantName = TenantName,
+        LocalPrintJobRecord? lastReceipt = null,
+        LocalPrintJobRecord? receiptToCheck = null) =>
         new()
         {
             IsRunning = isRunning,
@@ -78,6 +84,8 @@ internal static class WebShellTestSupport
             DryRun = dryRun,
             LastPrintTimeUtc = lastPrintUtc,
             RecentJobs = jobs ?? Array.Empty<LocalPrintJobRecord>(),
+            LastReceipt = lastReceipt,
+            ReceiptToCheck = receiptToCheck,
             ServerConnectionStatus = connection,
             PrinterHealthStatus = printerHealth
         };
@@ -320,11 +328,15 @@ internal sealed class FakeStatusSource : IPrintBridgeEngine
 
     public Exception? ResolveFailure { get; set; }
 
+    /// <summary>Runs after an answer was taken, like the real engine reporting its new state.</summary>
+    public Action? OnResolved { get; set; }
+
     public Task ResolveUncertainJobAsync(Guid jobId, bool printed, CancellationToken ct)
     {
         if (ResolveFailure is not null)
             throw ResolveFailure;
         Resolved.Add((jobId, printed));
+        OnResolved?.Invoke();
         return Task.CompletedTask;
     }
 
@@ -768,7 +780,7 @@ internal sealed class ShellTestRig : IDisposable
             Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance,
             TimeSpan.FromSeconds(10),
             ShellUpdates);
-        Factory = new ShellSnapshotFactory(localizer, culture, Settings, Catalog, () => Operations.Busy, "154.0.4258.53", update: Operations.UpdateView);
+        Factory = new ShellSnapshotFactory(localizer, culture, History.Receipts, Settings, Catalog, () => Operations.Busy, "154.0.4258.53", update: Operations.UpdateView);
         Bridge = new ShellBridge(
             Engine,
             Factory,

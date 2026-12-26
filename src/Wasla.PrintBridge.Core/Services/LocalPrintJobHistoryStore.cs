@@ -75,6 +75,18 @@ public sealed class LocalPrintJobHistoryStore
         }
     }
 
+    /// <summary>The newest kept record that <paramref name="match"/> accepts, or null.</summary>
+    public LocalPrintJobRecord? FindLatest(Func<LocalPrintJobRecord, bool>? match = null)
+    {
+        lock (_sync)
+        {
+            var latest = _entries
+                .Where(e => match is null || match(e))
+                .MaxBy(e => e.DisplayTimeUtc);
+            return latest is null ? null : CloneRecord(latest);
+        }
+    }
+
     public DateTime? GetLastPrintTimeUtc()
     {
         lock (_sync)

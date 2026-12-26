@@ -191,6 +191,58 @@ public sealed class PrintBridgeEngineHostTests : IAsyncDisposable
         Assert.Equal(LocalPrintJobFailureCategory.Printer, failed.FailureCategory);
     }
 
+    /// <summary>
+    /// The latest receipt and the newest one that waits for the user's check come with the state, also after a restart
+    /// (they are read from the history, not from this run) and without the raw error text.
+    /// </summary>
+    [Fact]
+    public async Task TheLatestReceipt_AndTheOneToCheck_ArriveWithTheState()
+    {
+        Configure();
+        var history = new LocalPrintJobHistoryStore(NullLogger<LocalPrintJobHistoryStore>.Instance);
+        LocalPrintJobRecord Add(string display, LocalPrintJobStatus status, int minutesAgo, string? error = null, string? note = null)
+        {
+            var job = new LocalPrintJobRecord
+            {
+                JobId = Guid.NewGuid(),
+                OrderDisplay = display,
+                Status = status,
+                ErrorMessage = error,
+                StatusNote = note,
+                CreatedAtUtc = DateTime.UtcNow.AddMinutes(-minutesAgo),
+                LastAttemptAtUtc = DateTime.UtcNow.AddMinutes(-minutesAgo)
+            };
+            history.Record(job);
+            return job;
+        }
+
+        Add("44 · A", LocalPrintJobStatus.Uncertain, 40);
+        var toCheck = Add("45 · B", LocalPrintJobStatus.Uncertain, 30);
+        // Settled in Wasla, because the connection that claimed it is gone: nothing to ask here.
+        Add("46 · C", LocalPrintJobStatus.Uncertain, 20, note: PrintBridgeRuntime.UncertainResolveInWaslaNote);
+        var latest = Add("47 · D", LocalPrintJobStatus.Failed, 10, error: "mark-printed: HttpRequestException secret-host.internal");
+
+        var service = await StartServiceAsync();
+        var app = await ConnectAsync(service);
+        var status = app.GetStatus();
+
+        Assert.Equal((latest.JobId, "47 · D", LocalPrintJobStatus.Failed), (status.LastReceipt!.JobId, status.LastReceipt.OrderDisplay, status.LastReceipt.Status));
+        Assert.Equal(LocalPrintJobFailureCategory.Report, status.LastReceipt.FailureCategory);
+        Assert.Null(status.LastReceipt.ErrorMessage);
+        Assert.Equal((toCheck.JobId, LocalPrintJobStatus.Uncertain), (status.ReceiptToCheck!.JobId, status.ReceiptToCheck.Status));
+    }
+
+    [Fact]
+    public async Task WithoutAnyReceipt_TheStateHasNone()
+    {
+        Configure();
+        var service = await StartServiceAsync();
+        var app = await ConnectAsync(service);
+
+        Assert.Null(app.GetStatus().LastReceipt);
+        Assert.Null(app.GetStatus().ReceiptToCheck);
+    }
+
     [Fact]
     public async Task ASetupLinkOfAnUntrustedServer_IsRefusedByTheService_BeforeAnyRequest()
     {

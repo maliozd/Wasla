@@ -67,16 +67,6 @@ public sealed record PrintBridgeRuntimeIssue(
             _ => string.Empty
         };
 
-    public string EffectiveConnectionSummaryResourceKey =>
-        Code switch
-        {
-            PrintBridgeRuntimeIssueCode.DisabledByAdmin => "ConnectionSummary.Disabled",
-            PrintBridgeRuntimeIssueCode.ReconnectRequired
-                or PrintBridgeRuntimeIssueCode.DuplicateInstallation => "ConnectionSummary.NotConnected",
-            _ when IsServiceIssue => "ConnectionSummary.ServiceUnavailable",
-            _ => string.Empty
-        };
-
     public string EffectiveDetailResourceKey =>
         ResourceKey ?? Code switch
         {

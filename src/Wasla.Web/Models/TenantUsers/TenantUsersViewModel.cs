@@ -80,6 +80,12 @@ public sealed class TenantUserEditViewModel
 {
     public Guid Id { get; set; }
 
+    /// <summary>
+    /// The ticks of the user's UpdatedAt when the page was made. The form sends it back, and a user changed since then
+    /// is not overwritten.
+    /// </summary>
+    public long? Version { get; set; }
+
     public string Email { get; set; } = string.Empty;
 
     [Required(ErrorMessage = "TenantUsers.NameRequired")]
@@ -103,6 +109,9 @@ public sealed class TenantUserEditViewModel
     public string? ConfirmPassword { get; set; }
 
     public IReadOnlyList<UserRole> RoleOptions { get; init; } = TenantUserRoleOptions.All;
+
+    /// <summary>The save was refused because the user had changed; the form shows the current values.</summary>
+    public bool ChangedSinceOpened { get; init; }
 }
 
 public static class TenantUserRoleOptions

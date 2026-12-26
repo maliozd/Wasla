@@ -151,7 +151,11 @@ public sealed class ReceiptFormatter
         if (ShouldShow(template, useTemplate, t => t.ShowDeliveryFee) && payload.DeliveryFee is > 0)
             AppendLine(sb, L(ReceiptLabelLocalizer.Delivery), payload.DeliveryFee.Value.ToString("0.00", CultureInfo.InvariantCulture));
 
-        // Only when it explains why the lines above do not add up to the total (OrderVat), so it goes with the subtotal.
+        // The discount and the VAT come only when they explain why the lines above do not add up to the total
+        // (OrderTotalRows). The discount has a setting of its own; the VAT goes with the subtotal.
+        if (ShouldShow(template, useTemplate, t => t.ShowDiscount) && payload.DiscountAmount is > 0)
+            AppendLine(sb, L(ReceiptLabelLocalizer.Discount), (-payload.DiscountAmount.Value).ToString("0.00", CultureInfo.InvariantCulture));
+
         if (ShouldShow(template, useTemplate, t => t.ShowSubtotal) && payload.VatAmount is > 0)
             AppendLine(sb, L(ReceiptLabelLocalizer.Vat), payload.VatAmount.Value.ToString("0.00", CultureInfo.InvariantCulture));
 
@@ -375,6 +379,7 @@ public sealed class ReceiptFormatter
         public string? CustomerNote { get; set; }
         public decimal? Subtotal { get; set; }
         public decimal? DeliveryFee { get; set; }
+        public decimal? DiscountAmount { get; set; }
         public decimal? VatAmount { get; set; }
         public decimal TotalAmount { get; set; }
         public string? PaymentMethod { get; set; }
@@ -402,7 +407,7 @@ public sealed class ReceiptFormatter
         public bool ShowProductNotes { get; set; } = true;
         public bool ShowProductOptions { get; set; } = true;
         public bool ShowSubtotal { get; set; } = true;
-        public bool ShowDiscount { get; set; }
+        public bool ShowDiscount { get; set; } = true;
         public bool ShowDeliveryFee { get; set; } = true;
         public bool ShowPaymentMethod { get; set; }
         public bool ShowFooterMessage { get; set; } = true;

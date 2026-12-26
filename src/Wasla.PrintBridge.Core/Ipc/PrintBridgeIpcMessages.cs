@@ -98,7 +98,9 @@ public sealed record IpcStatus(
     BridgeServerConnectionStatus ServerConnectionStatus,
     PrinterHealthStatus PrinterHealthStatus,
     TrayIconState TrayIconState,
-    int UncertainJobsCount);
+    int UncertainJobsCount,
+    IpcJob? LastReceipt,
+    IpcJob? ReceiptToCheck);
 
 /// <summary>The saved settings without secrets: the token is only <see cref="HasSavedToken"/>.</summary>
 public sealed record IpcSettings(
@@ -319,7 +321,9 @@ public static class PrintBridgeIpcMapping
             status.ServerConnectionStatus,
             status.PrinterHealthStatus,
             status.TrayIconState,
-            status.UncertainJobsCount);
+            status.UncertainJobsCount,
+            status.LastReceipt is null ? null : ToWire(status.LastReceipt),
+            status.ReceiptToCheck is null ? null : ToWire(status.ReceiptToCheck));
 
     public static PrintBridgeRuntimeStatus FromWire(IpcStatus status)
     {
@@ -346,7 +350,9 @@ public static class PrintBridgeIpcMapping
             ServerConnectionStatus = status.ServerConnectionStatus,
             PrinterHealthStatus = status.PrinterHealthStatus,
             TrayIconState = status.TrayIconState,
-            UncertainJobsCount = status.UncertainJobsCount
+            UncertainJobsCount = status.UncertainJobsCount,
+            LastReceipt = status.LastReceipt is null ? null : FromWire(status.LastReceipt),
+            ReceiptToCheck = status.ReceiptToCheck is null ? null : FromWire(status.ReceiptToCheck)
         };
     }
 

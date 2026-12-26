@@ -62,20 +62,23 @@ public sealed class ShellSnapshotTests : IDisposable
         var localizer = new PrintBridgeLocalizer(culture);
 
         Assert.Equal(ShellConnectionStates.Error, snapshot.Connection.State);
-        Assert.Equal(localizer["RuntimeIssue.DisabledByAdmin.Title"], snapshot.Connection.Label);
-        Assert.Equal(localizer["RuntimeIssue.DisabledByAdmin.Detail"], snapshot.Connection.Detail);
+        Assert.Equal(localizer["RuntimeIssue.DisabledByAdmin.Title"], snapshot.Printing.Title);
+        Assert.Equal(localizer["RuntimeIssue.DisabledByAdmin.Detail"], snapshot.Printing.Message);
+        Assert.Equal(localizer["RuntimeIssue.DisabledByAdmin.Detail"], snapshot.Connection.Summary);
     }
 
     [Fact]
     public void UnexpectedErrors_NeverExposeRawExceptionText()
     {
         const string raw = "System.Net.Http.HttpRequestException: secret-host.internal:4431 refused, X-PrintBridge-Token=abc";
-        var culture = Culture();
-        var snapshot = Factory(culture).Create(Status(BridgeServerConnectionStatus.Error, PrintBridgeRuntimeIssue.FromRaw(raw)));
+        using var rig = new ShellTestRig(Culture());
+        var snapshot = rig.Factory.Create(Status(BridgeServerConnectionStatus.Error, PrintBridgeRuntimeIssue.FromRaw(raw)));
 
         var json = ShellMessageSerializer.SerializePayload(snapshot);
 
-        Assert.Equal(new PrintBridgeLocalizer(culture)["Shell.Detail.UnexpectedError"], snapshot.Connection.Detail);
+        var expected = new PrintBridgeLocalizer(rig.Culture)["Shell.Detail.UnexpectedError"];
+        Assert.Equal((ShellPrintingStates.Problem, expected), (snapshot.Printing.State, snapshot.Printing.Message));
+        Assert.Equal(expected, snapshot.Connection.Summary);
         Assert.DoesNotContain("secret-host", json, StringComparison.Ordinal);
         Assert.DoesNotContain("HttpRequestException", json, StringComparison.Ordinal);
     }
@@ -108,10 +111,10 @@ public sealed class ShellSnapshotTests : IDisposable
         var forbidden = new[] { "token", "secret", "password", "serverurl", "url", "installation", "tenant", "credential", "machine", "path" };
         var types = new[]
         {
-            typeof(ShellSnapshot), typeof(ShellConnectionView), typeof(ShellDeviceView), typeof(ShellPrinterView),
-            typeof(ShellActivityView), typeof(ShellJobView), typeof(ShellLanguageOption), typeof(ShellHostMessage<ShellSnapshot>),
-            typeof(ShellEngineView), typeof(ShellActionsView), typeof(ShellBusyState), typeof(ShellDiagnosticsView),
-            typeof(ShellHistoryPage), typeof(ShellHistoryItem), typeof(ShellHistoryResult), typeof(ShellOperationResultView),
+            typeof(ShellSnapshot), typeof(ShellConnectionView), typeof(ShellPrintingView), typeof(ShellPrintingAction),
+            typeof(ShellPrinterView), typeof(ShellReceipt), typeof(ShellLanguageOption), typeof(ShellHostMessage<ShellSnapshot>),
+            typeof(ShellActionsView), typeof(ShellBusyState), typeof(ShellDiagnosticsView),
+            typeof(ShellHistoryPage), typeof(ShellHistoryResult), typeof(ShellOperationResultView),
             typeof(ShellOperationalView), typeof(ShellSecondsSetting), typeof(ShellNavigateView), typeof(ShellUpdateView),
             typeof(ShellUpdateActionsView), typeof(ShellUpdateBusyView)
         };
@@ -141,19 +144,31 @@ public sealed class ShellSnapshotTests : IDisposable
     {
         var fixturePath = Path.Combine(FindRepositoryRoot(), "tests", "Wasla.PrintBridge.Tests", "WebShell", "shell-snapshot.fixture.json");
         var fixture = JsonNode.Parse(File.ReadAllText(fixturePath))!;
-        var job = new LocalPrintJobRecord
+        var printed = new LocalPrintJobRecord
         {
             JobId = Guid.NewGuid(),
-            OrderDisplay = "GTR-1001",
-            JobType = "Receipt",
+            OrderDisplay = "47 · 10482213907 · 2K7",
+            Platform = "TrendyolYemek",
             Status = LocalPrintJobStatus.Printed,
             CreatedAtUtc = DateTime.UtcNow,
             PrintedAtUtc = DateTime.UtcNow
         };
-        // A configured, discovered printer list so every optional value and array in the shape is populated.
+        var toCheck = new LocalPrintJobRecord
+        {
+            JobId = Guid.NewGuid(),
+            OrderDisplay = "45 · 10482209355 · 8F1",
+            Platform = "TrendyolYemek",
+            Status = LocalPrintJobStatus.Uncertain,
+            CreatedAtUtc = DateTime.UtcNow
+        };
+        // A problem, a receipt to check and a discovered printer list, so every optional value and array is populated.
         using var rig = new ShellTestRig(Culture());
         await rig.Catalog.RefreshAsync(TestContext.Current.CancellationToken);
-        var snapshot = rig.Factory.Create(Status(jobs: [job], lastPrintUtc: DateTime.UtcNow));
+        var snapshot = rig.Factory.Create(Status(
+            BridgeServerConnectionStatus.Error,
+            new PrintBridgeRuntimeIssue(PrintBridgeRuntimeIssueCode.ServerUnreachable),
+            lastReceipt: printed,
+            receiptToCheck: toCheck));
         var actual = JsonNode.Parse(ShellMessageSerializer.SerializeSnapshotMessage(snapshot, 1))!;
 
         Assert.Equal(Shape(fixture), Shape(actual));
@@ -188,18 +203,51 @@ public sealed class ShellSnapshotTests : IDisposable
     }
 
     [Fact]
-    public void LastJob_IsTheMostRecentSessionJobWithLocalizedStatus()
+    public void LastReceipt_IsShownOnlyOnItsOwnDay()
     {
-        var culture = Culture(SupportedCultures.English);
-        var newest = new LocalPrintJobRecord { JobId = Guid.NewGuid(), OrderDisplay = "NEW-2", Status = LocalPrintJobStatus.Failed, CreatedAtUtc = DateTime.UtcNow };
-        var older = new LocalPrintJobRecord { JobId = Guid.NewGuid(), OrderDisplay = "OLD-1", Status = LocalPrintJobStatus.Printed, CreatedAtUtc = DateTime.UtcNow.AddMinutes(-5) };
+        var factory = Factory(Culture());
+        LocalPrintJobRecord Printed(DateTime localTime) => new()
+        {
+            JobId = Guid.NewGuid(),
+            OrderDisplay = "47 · 10482213907 · 2K7",
+            Status = LocalPrintJobStatus.Printed,
+            CreatedAtUtc = localTime.ToUniversalTime(),
+            PrintedAtUtc = localTime.ToUniversalTime()
+        };
 
-        var snapshot = Factory(culture).Create(Status(jobs: [newest, older]));
+        // A few seconds before midnight on either side of the call would still be today or yesterday for both.
+        Assert.Equal("47", factory.Create(Status(lastReceipt: Printed(DateTime.Now))).LastReceipt!.Number);
+        Assert.Null(factory.Create(Status(lastReceipt: Printed(DateTime.Now.AddDays(-2)))).LastReceipt);
+        Assert.Null(factory.Create(Status()).LastReceipt);
+    }
 
-        Assert.Equal("NEW-2", snapshot.LastJob!.Order);
-        Assert.Equal("failed", snapshot.LastJob.Status);
-        Assert.Equal(new PrintBridgeLocalizer(culture).GetJobStatusBadge(LocalPrintJobStatus.Failed), snapshot.LastJob.StatusLabel);
-        Assert.Null(Factory(culture).Create(Status()).LastJob);
+    [Fact]
+    public void ReceiptsVersion_ChangesWithTheReceipts_AndWithNothingElse()
+    {
+        var factory = Factory(Culture());
+        var job = new LocalPrintJobRecord { JobId = Guid.NewGuid(), Status = LocalPrintJobStatus.Printing, CreatedAtUtc = DateTime.UtcNow };
+        string Version(PrintBridgeRuntimeStatus status) => factory.Create(status).ReceiptsVersion;
+
+        var before = Version(Status(jobs: [job]));
+
+        Assert.Equal(before, Version(Status(jobs: [job])));
+        Assert.Equal(before, Version(Status(
+            BridgeServerConnectionStatus.Error,
+            new PrintBridgeRuntimeIssue(PrintBridgeRuntimeIssueCode.ServerUnreachable),
+            jobs: [job],
+            printerHealth: PrinterHealthStatus.Offline,
+            lastContactUtc: DateTime.UtcNow)));
+
+        Assert.NotEqual(before, Version(Status(jobs: [])));
+        Assert.NotEqual(before, Version(Status(jobs: [job], lastReceipt: job)));
+        Assert.NotEqual(before, Version(Status(jobs: [job], receiptToCheck: job)));
+        // The user's answer to a check changes only the note and the status of an older job.
+        job.StatusNote = "checked";
+        var noted = Version(Status(jobs: [job]));
+        Assert.NotEqual(before, noted);
+        job.Status = LocalPrintJobStatus.Printed;
+        Assert.NotEqual(noted, Version(Status(jobs: [job])));
+        Assert.DoesNotContain(job.JobId.ToString("N"), before, StringComparison.OrdinalIgnoreCase);
     }
 
     private static string Shape(JsonNode? node) => node switch

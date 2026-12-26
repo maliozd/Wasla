@@ -6,55 +6,44 @@ namespace Wasla.PrintBridge.Tests;
 public sealed class PrintBridgeRuntimeIssueTextTests
 {
     [Fact]
-    public void ReconnectRequiredIssue_UsesLifecycleTitleAndGenericConnectionSummary()
+    public void ReconnectRequiredIssue_HasAShortTitleAndADetailWithTheReason()
     {
         var issue = new PrintBridgeRuntimeIssue(PrintBridgeRuntimeIssueCode.ReconnectRequired);
         var root = PrintBridgeRuntimeLifecycleTestsHelpers.FindRepositoryRoot();
 
         Assert.Equal("RuntimeIssue.ReconnectRequired.Title", issue.EffectiveTitleResourceKey);
-        Assert.Equal("ConnectionSummary.NotConnected", issue.EffectiveConnectionSummaryResourceKey);
         Assert.Equal("RuntimeIssue.ReconnectRequired.Detail", issue.EffectiveDetailResourceKey);
 
         var title = PrintBridgeRuntimeLifecycleTestsHelpers.ReadResourceValue(
             root,
             "PrintBridgeResources.tr-TR.resx",
             issue.EffectiveTitleResourceKey);
-        var summary = PrintBridgeRuntimeLifecycleTestsHelpers.ReadResourceValue(
-            root,
-            "PrintBridgeResources.tr-TR.resx",
-            issue.EffectiveConnectionSummaryResourceKey);
         var detail = PrintBridgeRuntimeLifecycleTestsHelpers.ReadResourceValue(
             root,
             "PrintBridgeResources.tr-TR.resx",
             issue.EffectiveDetailResourceKey);
 
         Assert.Equal("Yeniden bağlantı gerekli", title);
-        Assert.Equal("Bağlı değil", summary);
         Assert.Contains("Geçersiz token", detail, StringComparison.Ordinal);
-        Assert.NotEqual(title, summary);
-        Assert.DoesNotContain("Bu Print Bridge", summary, StringComparison.Ordinal);
     }
 
     [Fact]
-    public void DisabledByAdminIssue_UsesDisabledSummary_NotLifecycleDetail()
+    public void DisabledByAdminIssue_HasAShortTitleAndADetailThatNamesThePanel()
     {
         var issue = new PrintBridgeRuntimeIssue(PrintBridgeRuntimeIssueCode.DisabledByAdmin);
         var root = PrintBridgeRuntimeLifecycleTestsHelpers.FindRepositoryRoot();
 
-        Assert.Equal("ConnectionSummary.Disabled", issue.EffectiveConnectionSummaryResourceKey);
-
-        var summary = PrintBridgeRuntimeLifecycleTestsHelpers.ReadResourceValue(
+        var title = PrintBridgeRuntimeLifecycleTestsHelpers.ReadResourceValue(
             root,
             "PrintBridgeResources.tr-TR.resx",
-            issue.EffectiveConnectionSummaryResourceKey);
+            issue.EffectiveTitleResourceKey);
         var detail = PrintBridgeRuntimeLifecycleTestsHelpers.ReadResourceValue(
             root,
             "PrintBridgeResources.tr-TR.resx",
             issue.EffectiveDetailResourceKey);
 
-        Assert.Equal("Devre dışı", summary);
         Assert.Contains("Wasla Web", detail, StringComparison.Ordinal);
-        Assert.True(detail.Length > summary.Length);
+        Assert.True(detail.Length > title.Length);
     }
 
     [Fact]

@@ -445,6 +445,24 @@ internal sealed class TenantSessionClient : IDisposable
         return WebUtility.HtmlDecode(match.Groups[1].Value);
     }
 
+    /// <summary>The edit page of a tenant user: its antiforgery token and the version of the user it was made from.</summary>
+    public async Task<(string Token, string? Version)> OpenUserEditAsync(Guid userId)
+    {
+        var response = await GetAsync($"/settings/users/{userId}/edit");
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var html = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+        var token = AntiforgeryInput.Match(html);
+        Assert.True(token.Success, "No antiforgery token on the user's edit page.");
+        return (WebUtility.HtmlDecode(token.Groups[1].Value), UserVersion(html));
+    }
+
+    /// <summary>The user version a rendered edit form carries; null when it has none.</summary>
+    public static string? UserVersion(string html)
+    {
+        var match = Regex.Match(html, "name=\"Version\" value=\"(\\d+)\"");
+        return match.Success ? match.Groups[1].Value : null;
+    }
+
     /// <summary>The same cookies, sent to another host: a manual replay, which a browser would not do.</summary>
     public TenantSessionClient ReplayTo(Uri baseAddress, string host)
     {

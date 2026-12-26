@@ -3061,7 +3061,7 @@
   <data name="PrintBridge.Manual.Next" xml:space="preserve"><value>افتح الآن Print Bridge وانقر على "الاتصال بـ Wasla" (في الإعدادات، ضمن اتصال Wasla)، والصق القيمتين في الحقلين اللذين يحملان الاسم نفسه، ثم انقر على "الاتصال والحفظ".</value></data>
   <data name="PrintBridge.Manual.NotConnectedYet" xml:space="preserve"><value>إنشاء الرمز أو نسخه لا يربط Print Bridge. لا يُعدّ متصلًا إلا بعد أن يتحقق Wasla من الاتصال القادم من Print Bridge.</value></data>
   <data name="PrintBridge.Manual.Verified" xml:space="preserve"><value>تحقق Wasla من اتصال Print Bridge. يمكنك المتابعة من لوحة الإعداد الموجّه أعلى هذه الصفحة.</value></data>
-  <data name="PrintBridge.Manual.StillWaiting" xml:space="preserve"><value>لم يتحقق Wasla من الاتصال بعد. انقر على "اختبار الاتصال" في Print Bridge، ثم أعد تحميل هذه الصفحة للتحقق مرة أخرى.</value></data>
+  <data name="PrintBridge.Manual.StillWaiting" xml:space="preserve"><value>لم يتحقق Wasla من الاتصال بعد. افتح Print Bridge، وإذا ظهرت مشكلة في شاشة الإيصالات فاتبع الخطوة المذكورة هناك. ثم أعد تحميل هذه الصفحة للتحقق مرة أخرى.</value></data>
   <data name="PrintBridge.Manual.ManageDevice" xml:space="preserve"><value>إدارة هذا الجهاز: تجديد رمزه أو إزالته</value></data>
   <data name="PrintBridge.Auto.SetupModeTitle" xml:space="preserve"><value>وضع الإعداد</value></data>
   <data name="PrintBridge.Auto.NewDeviceModeTitle" xml:space="preserve"><value>إعداد جهاز جديد</value></data>
@@ -3230,6 +3230,7 @@
   <data name="TenantUsers.UserNotFound" xml:space="preserve"><value>لم يتم العثور على المستخدم.</value></data>
   <data name="TenantUsers.LastOwnerBlocked" xml:space="preserve"><value>لا يمكن تعطيل آخر Owner أو خفض دوره.</value></data>
   <data name="TenantUsers.SelfChangeBlocked" xml:space="preserve"><value>لا يمكنك تغيير دورك أو حالة تفعيل حسابك. يمكن لـ Owner آخر القيام بذلك.</value></data>
+  <data name="TenantUsers.UserChanged" xml:space="preserve"><value>تم تغيير بيانات هذا المستخدم بعد أن فتحت هذه الصفحة. لم يُحفظ تغييرك. البيانات الحالية معروضة أدناه؛ راجعها وأعد إجراء التغيير إذا كان لا يزال مطلوبًا.</value></data>
   <data name="TenantUsers.UpdateFailed" xml:space="preserve"><value>تعذر تحديث المستخدم.</value></data>
   <data name="TenantUsers.SummaryRegion" xml:space="preserve"><value>ملخص المستخدمين</value></data>
   <data name="TenantUsers.SummaryTotal" xml:space="preserve"><value>الإجمالي</value></data>
@@ -5154,6 +5155,7 @@
   <data name="PlatformManagement.Branch.CloseConfirmTitle" xml:space="preserve"><value>هل تريد إغلاق {1} أمام الطلبات على {0}؟</value></data>
   <data name="PlatformManagement.Branch.CloseConfirmBody" xml:space="preserve"><value>أثناء إغلاق الفرع لا تُرسل هذه المنصة طلبات جديدة. لا تتغير الحالة على المنصات الأخرى. تستمر الطلبات المستلمة ومزامنة الطلبات في العمل.</value></data>
   <data name="PlatformManagement.Branch.ConfirmStale" xml:space="preserve"><value>تغيّرت بطاقة الفرع أثناء فتح هذه النافذة. أغلقها وتحقّق من الحالة الحالية.</value></data>
+  <data name="PlatformManagement.Branch.ConfirmChoiceGone" xml:space="preserve"><value>السبب أو المدة التي اخترتها لم تعد متاحة. لم يُغلق الفرع؛ اختر من جديد.</value></data>
   <data name="PlatformManagement.Branch.Hours" xml:space="preserve"><value>ساعات العمل الأسبوعية</value></data>
   <data name="PlatformManagement.Branch.HoursReadOnly" xml:space="preserve"><value>تُقرأ من المنصة؛ لا يمكن تغييرها هنا.</value></data>
   <data name="PlatformManagement.Branch.HoursDay" xml:space="preserve"><value>اليوم</value></data>
@@ -6247,6 +6249,8 @@
   <data name="Orders.RequestedTime.CourierPickup" xml:space="preserve"><value>موعد استلام المندوب</value></data>
   <data name="Orders.RequestedTime.CustomerPickup" xml:space="preserve"><value>موعد استلام العميل</value></data>
   <data name="Orders.Details.DoorCode" xml:space="preserve"><value>رمز الباب / الجرس</value></data>
+  <data name="Orders.Details.Discount" xml:space="preserve"><value>الخصم</value></data>
+  <data name="Settings.ReceiptContent.ShowDiscountHint" xml:space="preserve"><value>يعرض سطر الخصم على إيصال الطلب الذي عليه خصم.</value></data>
   <data name="Orders.Details.Vat" xml:space="preserve"><value>ضريبة القيمة المضافة</value></data>
   <data name="Orders.Details.IfUnavailable" xml:space="preserve"><value>إذا لم يتوفر منتج</value></data>
   <data name="Orders.Details.IfUnavailable.Remove" xml:space="preserve"><value>احذفه من الطلب</value></data>

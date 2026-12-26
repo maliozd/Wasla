@@ -477,16 +477,16 @@ public sealed class TrendyolGoPackageContractTests
     {
         var page = Page
             .Replace("\"addressDescription\": \"\"", "\"addressDescription\": \"Kadıköy - ISA2\"", StringComparison.Ordinal)
-            .Replace("\"pinCode\": \"19876543210\"", "\"pinCode\": \"673985557\"", StringComparison.Ordinal)
-            .Replace("\"phone\": \"5000000000\"", "\"phone\": \"0212 365 34 03\"", StringComparison.Ordinal);
+            .Replace("\"pinCode\": \"19876543210\"", "\"pinCode\": \"900000557\"", StringComparison.Ordinal)
+            .Replace("\"phone\": \"5000000000\"", "\"phone\": \"0212 000 00 00\"", StringComparison.Ordinal);
         Assert.Contains("Kadıköy - ISA2", page, StringComparison.Ordinal);
 
         var order = Assert.Single(await FetchAsync(page));
 
         Assert.Equal("Kontrat Sokak 1, 9 kat 2 daire, Moda, İstanbul", order.CustomerAddress);
         Assert.Equal("Kadıköy - ISA2", order.CustomerAddressDirections);
-        Assert.Equal("673985557", order.CustomerCallCode);
-        Assert.Equal("0212 365 34 03", order.CustomerPhone);
+        Assert.Equal("900000557", order.CustomerCallCode);
+        Assert.Equal("0212 000 00 00", order.CustomerPhone);
     }
 
     /// <summary>
@@ -502,7 +502,7 @@ public sealed class TrendyolGoPackageContractTests
             .Replace("\"neighborhood\": \"Moda\"", "\"neighborhood\": \"TGO Yemek\"", StringComparison.Ordinal)
             .Replace("\"city\": \"İstanbul\"", "\"city\": \"TGO Yemek\"", StringComparison.Ordinal)
             .Replace("\"addressDescription\": \"\"", "\"addressDescription\": \"TGO Yemek\"", StringComparison.Ordinal)
-            .Replace("\"phone\": \"5000000000\"", "\"phone\": \"0212 365 34 03\"", StringComparison.Ordinal)
+            .Replace("\"phone\": \"5000000000\"", "\"phone\": \"0212 000 00 00\"", StringComparison.Ordinal)
             .Replace("\"pinCode\": \"19876543210\"", "\"pinCodeAbsent\": null", StringComparison.Ordinal);
         Assert.DoesNotContain("\"pinCode\"", page, StringComparison.Ordinal);
 
@@ -511,7 +511,7 @@ public sealed class TrendyolGoPackageContractTests
         Assert.Equal(string.Empty, order.CustomerAddress);
         Assert.Null(order.CustomerAddressDirections);
         Assert.Null(order.CustomerCallCode);
-        Assert.Equal("0212 365 34 03", order.CustomerPhone);
+        Assert.Equal("0212 000 00 00", order.CustomerPhone);
         Assert.DoesNotContain("TGO Yemek", order.CustomerName, StringComparison.OrdinalIgnoreCase);
     }
 

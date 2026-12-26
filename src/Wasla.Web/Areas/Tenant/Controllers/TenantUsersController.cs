@@ -152,15 +152,7 @@ public sealed class TenantUsersController : BaseController
         if (user is null)
             return NotFound();
 
-        return View(new TenantUserEditViewModel
-        {
-            Id = user.Id,
-            Email = user.Email,
-            FullName = user.FullName,
-            Role = user.Role.ToString(),
-            IsActive = user.IsActive,
-            RoleOptions = TenantUserRoleOptions.All
-        });
+        return View(ToEditViewModel(user));
     }
 
     [ValidateAntiForgeryToken]
@@ -193,11 +185,23 @@ public sealed class TenantUsersController : BaseController
                 model.FullName,
                 parsedRole,
                 model.IsActive,
-                string.IsNullOrWhiteSpace(model.NewPassword) ? null : model.NewPassword),
+                string.IsNullOrWhiteSpace(model.NewPassword) ? null : model.NewPassword,
+                ReadUpdatedAt(model.Version)),
             ct).ConfigureAwait(false);
 
         if (result.Outcome == TenantUserRoleUpdateOutcome.ActorNotAuthorized)
             return Forbid();
+
+        if (result.Outcome == TenantUserRoleUpdateOutcome.UserChanged)
+        {
+            var current = await _users.GetUserAsync(tenant.Id, id, ct).ConfigureAwait(false);
+            if (current is null)
+                return NotFound();
+
+            // The form shows the user as they are now, not the values that were sent.
+            ModelState.Clear();
+            return View(ToEditViewModel(current, changedSinceOpened: true));
+        }
 
         if (!result.Succeeded)
         {
@@ -313,6 +317,24 @@ public sealed class TenantUsersController : BaseController
 
         return AllowedRoles.Contains(parsedRole);
     }
+
+    // The value comes back from the form, so it may be missing or no date at all; both count as "changed".
+    private static DateTime? ReadUpdatedAt(long? version) =>
+        version is { } ticks && ticks >= DateTime.MinValue.Ticks && ticks <= DateTime.MaxValue.Ticks
+            ? new DateTime(ticks, DateTimeKind.Utc)
+            : null;
+
+    private static TenantUserEditViewModel ToEditViewModel(TenantUserSummaryDto user, bool changedSinceOpened = false) => new()
+    {
+        Id = user.Id,
+        Version = user.UpdatedAt.Ticks,
+        Email = user.Email,
+        FullName = user.FullName,
+        Role = user.Role.ToString(),
+        IsActive = user.IsActive,
+        RoleOptions = TenantUserRoleOptions.All,
+        ChangedSinceOpened = changedSinceOpened
+    };
 
     private static TenantUserDetailsViewModel ToDetailsViewModel(TenantUserSummaryDto user) => new()
     {

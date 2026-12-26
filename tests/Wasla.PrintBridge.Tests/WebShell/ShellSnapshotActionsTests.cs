@@ -6,7 +6,7 @@ using static Wasla.PrintBridge.Tests.WebShell.WebShellTestSupport;
 
 namespace Wasla.PrintBridge.Tests.WebShell;
 
-/// <summary>Which actions the app offers, and what Overview, Printer and Diagnostics show, all from host truth.</summary>
+/// <summary>Which actions the app offers, and what the printer, the connection and Diagnostics show, all from host truth.</summary>
 [Collection(ProcessCultureCollection.Name)]
 public sealed class ShellSnapshotActionsTests : IDisposable
 {
@@ -48,7 +48,8 @@ public sealed class ShellSnapshotActionsTests : IDisposable
 
         Assert.True(snapshot.Actions.Start);
         Assert.False(snapshot.Actions.Stop);
-        Assert.Equal(new ShellEngineView("stopped", _localizer["Status.Stopped"]), snapshot.Engine);
+        Assert.Equal(ShellPrintingStates.Stopped, snapshot.Printing.State);
+        Assert.Equal((ShellPrintingActions.Start, true), (snapshot.Printing.Action!.Id, snapshot.Printing.Action.Primary));
     }
 
     [Theory]
@@ -107,11 +108,11 @@ public sealed class ShellSnapshotActionsTests : IDisposable
     [Theory]
     [InlineData("")]
     [InlineData("   ")]
-    public void WithoutAServerDeviceName_TheDeviceIsUnknown_NeverTheMachineName(string displayName)
+    public void WithoutAServerDeviceName_TheConnectionNamesNoComputer_NeverTheMachineName(string displayName)
     {
         var snapshot = _rig.Factory.Create(Status(displayName: displayName));
 
-        Assert.Equal(_localizer["Shell.Device.Unknown"], snapshot.Device.Name);
+        Assert.Equal(_localizer["Shell.Settings.Connected"], snapshot.Connection.Summary);
         Assert.DoesNotContain("QA-MACHINE", ShellMessageSerializer.SerializePayload(snapshot), StringComparison.Ordinal);
     }
 
@@ -141,9 +142,10 @@ public sealed class ShellSnapshotActionsTests : IDisposable
         var none = _rig.Factory.Create(Status(BridgeServerConnectionStatus.NotConfigured, isRunning: false)).Connection;
 
         // The restaurant stays named while its connection is interrupted; without a connection there is no restaurant.
-        Assert.Equal((TenantName, offline.Detail), (offline.Title, offline.Summary));
-        Assert.Equal((TenantName, stopped.Detail), (stopped.Title, stopped.Summary));
-        Assert.Equal((_localizer["Shell.Settings.Connection"], none.Detail), (none.Title, none.Summary));
+        var unreachable = _localizer.GetRuntimeIssueDetail(new PrintBridgeRuntimeIssue(PrintBridgeRuntimeIssueCode.ServerUnreachable));
+        Assert.Equal((TenantName, unreachable), (offline.Title, offline.Summary));
+        Assert.Equal((TenantName, _localizer["Shell.Detail.Stopped"]), (stopped.Title, stopped.Summary));
+        Assert.Equal((_localizer["Shell.Settings.Connection"], _localizer["Shell.Detail.NotConfigured"]), (none.Title, none.Summary));
         foreach (var connection in new[] { offline, stopped, none })
         {
             Assert.NotEqual(_localizer.GetString("Shell.Settings.ConnectedAs", "Kasa 1"), connection.Summary);
@@ -154,17 +156,19 @@ public sealed class ShellSnapshotActionsTests : IDisposable
     [Fact]
     public void Diagnostics_AreOneLine_WithTheLastContactTheLastErrorAndTheWebView2Version()
     {
-        var snapshot = _rig.Factory.Create(Status());
+        var contactUtc = new DateTime(2026, 10, 4, 17, 20, 0, DateTimeKind.Utc);
+        var snapshot = _rig.Factory.Create(Status(lastContactUtc: contactUtc));
 
+        var contact = PrintBridgeDateTimeFormatter.FormatDashboardUtc(_rig.Culture.CurrentCulture, contactUtc);
         Assert.Equal(
-            _localizer.GetString("Shell.Diagnostics.Summary", snapshot.Activity.LastContact!, "154.0.4258.53"),
+            _localizer.GetString("Shell.Diagnostics.Summary", contact, "154.0.4258.53"),
             snapshot.Diagnostics.Summary);
     }
 
     [Fact]
     public void Diagnostics_WithoutAWebView2Version_SaysUnavailable()
     {
-        var factory = new ShellSnapshotFactory(_localizer, _rig.Culture, _rig.Settings, _rig.Catalog, () => ShellBusyState.Idle, webView2Version: null);
+        var factory = new ShellSnapshotFactory(_localizer, _rig.Culture, _rig.History.Receipts, _rig.Settings, _rig.Catalog, () => ShellBusyState.Idle, webView2Version: null);
 
         Assert.EndsWith("WebView2 " + _localizer["Shell.Diagnostics.Unavailable"], factory.Create(Status()).Diagnostics.Summary, StringComparison.Ordinal);
     }
@@ -190,7 +194,7 @@ public sealed class ShellSnapshotActionsTests : IDisposable
         var busy = new ShellBusyState(
             Engine: false, ConnectionTest: true, ConnectionReset: false, PrintersRefresh: false, PrinterSave: false,
             TestPrint: true, Reprint: false, ConnectionSetup: true, SettingsSave: false);
-        var factory = new ShellSnapshotFactory(_localizer, _rig.Culture, _rig.Settings, _rig.Catalog, () => busy, "154.0.4258.53");
+        var factory = new ShellSnapshotFactory(_localizer, _rig.Culture, _rig.History.Receipts, _rig.Settings, _rig.Catalog, () => busy, "154.0.4258.53");
 
         Assert.Same(busy, factory.Create(Status()).Busy);
         Assert.Equal(ShellBusyState.Idle, _rig.Factory.Create(Status()).Busy);

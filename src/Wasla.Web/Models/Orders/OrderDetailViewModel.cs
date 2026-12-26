@@ -69,7 +69,8 @@ public sealed class OrderDetailViewModel
     public decimal DeliveryFee { get; set; }
     public decimal ServiceFee { get; set; }
 
-    /// <summary>The VAT row above the total, or null when there is none to show (<see cref="OrderVat"/>).</summary>
+    /// <summary>The discount and VAT rows above the total, each null when there is none to show (<see cref="OrderTotalRows"/>).</summary>
+    public decimal? DiscountRowAmount { get; set; }
     public decimal? VatRowAmount { get; set; }
 
     public PaymentMethod PaymentMethod { get; set; }
