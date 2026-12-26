@@ -26,7 +26,7 @@ public sealed class OrderLifecycleActionsModel
 
     /// <summary>
     /// Whether this screen offers the steps after Ready of an order a courier carries (WAS-319). The Orders list, its
-    /// side window and the order page do; the Live Screen does not yet.
+    /// side window, the order page and the Live Screen do; the Live Screen's legacy card partial does not.
     /// </summary>
     public bool OffersCourierSteps { get; init; }
 

@@ -195,6 +195,21 @@ public sealed partial record LiveScreenOrderDto(
     /// </summary>
     public bool RestaurantCompletesPickup { get; init; }
 
+    /// <summary>
+    /// The restaurant's own courier takes the order (WAS-319, <c>OrderDeliveryPolicy</c>): when the order is ready, the
+    /// screen offers "Courier left". Decided on the server, like the two below.
+    /// </summary>
+    public bool RestaurantReportsCourierSteps { get; init; }
+
+    /// <summary>The restaurant completes the order once it is on the way (WAS-319): the screen then offers "Mark delivered".</summary>
+    public bool RestaurantCompletesDelivery { get; init; }
+
+    /// <summary>
+    /// The platform takes no delivered report for this order (WAS-319): completing it ends it in Wasla alone, and the
+    /// confirmation says so.
+    /// </summary>
+    public bool DeliveryIsKnownOnlyToWasla { get; init; }
+
     /// <summary>The customer ordered for a later time; the Live Screen marks the order with <see cref="RequestedTime"/>.</summary>
     public bool IsPreOrder { get; init; }
 

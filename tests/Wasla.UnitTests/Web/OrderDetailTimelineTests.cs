@@ -200,6 +200,37 @@ public sealed class OrderDetailTimelineTests
         Assert.DoesNotContain(received, s => s.Kind == OrderDetailStepKind.Placed);
     }
 
+    /// <summary>
+    /// WAS-319: the restaurant's own steps are named as the restaurant's; an order the platform's courier carries keeps the
+    /// platform's.
+    /// </summary>
+    [Theory]
+    [InlineData(FoodPlatform.TrendyolYemek, OrderFulfillmentMode.RestaurantCourier, OrderDetailStepNote.YouMark, OrderDetailStepNote.Now, OrderDetailStepNote.YouMark)]
+    [InlineData(FoodPlatform.Yemeksepeti, OrderFulfillmentMode.RestaurantCourier, OrderDetailStepNote.YouMark, OrderDetailStepNote.Now, OrderDetailStepNote.YouMark)]
+    [InlineData(FoodPlatform.Yemeksepeti, OrderFulfillmentMode.PlatformCourier, OrderDetailStepNote.PlatformReports, OrderDetailStepNote.PlatformReported, OrderDetailStepNote.YouMark)]
+    [InlineData(FoodPlatform.TrendyolYemek, OrderFulfillmentMode.PlatformCourier, OrderDetailStepNote.PlatformReports, OrderDetailStepNote.PlatformReported, OrderDetailStepNote.PlatformReports)]
+    public void TheCourierSteps_NameWhoReportsThem(FoodPlatform platform, OrderFulfillmentMode mode, OrderDetailStepNote next, OrderDetailStepNote left, OrderDetailStepNote delivery)
+    {
+        var ready = Order(OrderStatus.ReadyForPickup, platform);
+        var onTheWay = Order(OrderStatus.OnTheWay, platform);
+        ready.FulfillmentMode = onTheWay.FulfillmentMode = mode;
+
+        Assert.Equal(next, OrderDetailTimeline.LiveSteps(ready)[^1].Note);
+        Assert.Equal([left, delivery], OrderDetailTimeline.LiveSteps(onTheWay).TakeLast(2).Select(s => s.Note));
+    }
+
+    /// <summary>The own courier's departure is the restaurant's next step only once the order is ready.</summary>
+    [Fact]
+    public void APreparingOwnCourierOrder_NamesNobodyForTheDeparture()
+    {
+        var order = Order(OrderStatus.Preparing);
+        order.FulfillmentMode = OrderFulfillmentMode.RestaurantCourier;
+        var steps = OrderDetailTimeline.LiveSteps(order);
+
+        Assert.Equal((OrderDetailStepKind.HandedToCourier, OrderDetailStepNote.None), (steps[^1].Kind, steps[^1].Note));
+        Assert.Equal(OrderDetailStepNote.YouMark, steps[^2].Note);
+    }
+
     private static OrderDetailViewModel Order(OrderStatus status, FoodPlatform platform = FoodPlatform.TrendyolYemek) => new()
     {
         Id = Guid.NewGuid(),

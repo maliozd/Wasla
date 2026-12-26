@@ -137,12 +137,18 @@ public static class OrderDetailTimeline
             return steps;
         }
 
+        // A step the restaurant reports itself (WAS-319) says that instead of naming the platform.
+        var ownCourier = OrderDeliveryPolicy.RestaurantReportsCourierSteps(order.Platform, order.FulfillmentMode);
+        var completesDelivery =
+            OrderDeliveryPolicy.RestaurantCompletesFrom(order.Platform, order.FulfillmentMode) == OrderStatus.OnTheWay;
         steps.Add(Step(OrderDetailStepKind.HandedToCourier, 3, rank, null,
-            upcoming: OrderDetailStepNote.PlatformReports,
-            current: OrderDetailStepNote.PlatformReported));
+            upcoming: !ownCourier ? OrderDetailStepNote.PlatformReports
+                : rank == 2 ? OrderDetailStepNote.YouMark : OrderDetailStepNote.None,
+            current: ownCourier ? OrderDetailStepNote.Now : OrderDetailStepNote.PlatformReported));
         // Delivery is listed once the courier has the order; before that the courier's pickup is the last step shown.
         if (rank >= 3)
-            steps.Add(Step(OrderDetailStepKind.Delivered, 4, rank, order.DeliveredAtUtc, upcoming: OrderDetailStepNote.PlatformReports));
+            steps.Add(Step(OrderDetailStepKind.Delivered, 4, rank, order.DeliveredAtUtc,
+                upcoming: completesDelivery ? OrderDetailStepNote.YouMark : OrderDetailStepNote.PlatformReports));
 
         return steps;
     }

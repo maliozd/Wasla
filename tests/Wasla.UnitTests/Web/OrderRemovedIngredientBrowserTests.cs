@@ -67,19 +67,7 @@ public sealed class OrderRemovedIngredientBrowserTests : IAsyncLifetime
         Assert.StartsWith("+ Cheddar (+", texts[0], StringComparison.Ordinal);
         Assert.Equal(["- Soğan (çıkarıldı)", "- Turşu (çıkarıldı)", "+ Kola"], texts[1..]);
         AssertLayout(details, $"details {culture} {width}px");
-        // Red in both themes, and only what was removed (owner, 2026-12-26).
-        foreach (var (theme, red) in new[] { ("light", "rgb(163, 48, 43)"), ("dark", await DangerInkAsync(browser, ct)) })
-        {
-            var colours = await browser.EvaluateAsync<string[]>($$"""
-                (() => {
-                  document.documentElement.setAttribute('data-bs-theme', '{{theme}}');
-                  return [...document.querySelectorAll('.wasla-od-item__options > li')].filter(e => e.getClientRects().length).map(e => getComputedStyle(e).color);
-                })()
-                """, ct);
-            Assert.Equal([false, true, true, false], colours.Select(c => c == red));
-        }
-
-        await browser.EvaluateAsync<bool>("(document.documentElement.setAttribute('data-bs-theme', 'light'), true)", ct);
+        await AssertRedAsync(browser, ".wasla-od-item__options > li", [false, true, true, false], ct);
         await SaveScreenshotAsync(browser, $"removed-details-{width}-{culture}", ct);
 
         await browser.NavigateAsync(new Uri(_host.BaseAddress, "/orders/live-display"), ct);
@@ -90,6 +78,7 @@ public sealed class OrderRemovedIngredientBrowserTests : IAsyncLifetime
         var card = await browser.EvaluateAsync<JsonElement>(Lines($"#ordersLiveScreenHost [data-order-id=\"{OrderId}\"] .wasla-live-screen-card__options"), ct);
         Assert.Equal(["Cheddar", "- Soğan (çıkarıldı)", "- Turşu (çıkarıldı)", "Kola"], Texts(card));
         AssertLayout(card, $"board {culture} {width}px");
+        await AssertRedAsync(browser, $"#ordersLiveScreenHost [data-order-id=\"{OrderId}\"] .wasla-live-screen-card__options", [false, true, true, false], ct);
         await SaveScreenshotAsync(browser, $"removed-board-{width}-{culture}", ct);
 
         await browser.EvaluateAsync<bool>($"(() => {{ window.WaslaOrders.liveDetailModal.open('{OrderId}', null); return true; }})()", ct);
@@ -100,21 +89,61 @@ public sealed class OrderRemovedIngredientBrowserTests : IAsyncLifetime
         var panel = await browser.EvaluateAsync<JsonElement>(Lines("#ordersLiveDetailModal .wasla-live-detail__options > li"), ct);
         Assert.Equal(["- Soğan (çıkarıldı)", "- Turşu (çıkarıldı)", "Kola"], Texts(panel)[1..]);
         AssertLayout(panel, $"panel {culture} {width}px");
+        await AssertRedAsync(browser, "#ordersLiveDetailModal .wasla-live-detail__options > li", [false, true, true, false], ct);
         await SaveScreenshotAsync(browser, $"removed-panel-{width}-{culture}", ct);
+
+        await browser.EvaluateAsync<bool>("(() => { localStorage.setItem('Wasla.liveScreen.viewMode', 'focus'); return true; })()", ct);
+        await browser.NavigateAsync(new Uri(_host.BaseAddress, "/orders/live-display"), ct);
+        Assert.True(await browser.WaitForAsync($"!!document.querySelector('[data-focus-select][data-order-id=\"{OrderId}\"]')", TimeSpan.FromSeconds(15), ct), "Focus did not list the order.");
+        await browser.EvaluateAsync<bool>($"(() => {{ document.querySelector('[data-focus-select][data-order-id=\"{OrderId}\"]').click(); return true; }})()", ct);
+        Assert.True(await browser.WaitForAsync("!!document.querySelector('#ordersLiveFocusDetail .wasla-focus-item__options--removed > li')", HeadlessChromium.NavigationTimeout, ct), "The Focus panel did not show the removed ingredients.");
+        await AssertRedAsync(browser, "#ordersLiveFocusDetail .wasla-focus-item__options > li", [false, false, true, true], ct);
+        await SaveScreenshotAsync(browser, $"removed-focus-{width}-{culture}", ct);
         Assert.Null(_host.ServerErrors);
     }
 
-    /// <summary>The night palette's danger colour, as the browser reports it.</summary>
-    private static Task<string> DangerInkAsync(HeadlessChromium browser, CancellationToken ct) => browser.EvaluateAsync<string>("""
-        (() => {
-          document.documentElement.setAttribute('data-bs-theme', 'dark');
-          const probe = document.body.appendChild(document.createElement('i'));
-          probe.style.color = 'var(--color-danger)';
-          const colour = getComputedStyle(probe).color;
-          probe.remove();
-          return colour;
-        })()
-        """, ct)!;
+    /// <summary>
+    /// What was removed, and only that, is red in both themes (owner, 2026-12-27), readable on what is behind it: the
+    /// nearest ground, or the tint of a New order's Board card.
+    /// </summary>
+    private static async Task AssertRedAsync(HeadlessChromium browser, string selector, bool[] removed, CancellationToken ct)
+    {
+        foreach (var theme in new[] { "light", "dark" })
+        {
+            var state = await browser.EvaluateAsync<JsonElement>($$"""
+                (async () => {
+                  document.documentElement.setAttribute('data-bs-theme', '{{theme}}');
+                  document.documentElement.getAnimations({ subtree: true }).forEach(a => { try { a.finish(); } catch { a.cancel(); } });
+                  await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+                  const context = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext('2d', { willReadFrequently: true });
+                  const rgba = c => { context.clearRect(0, 0, 1, 1); context.fillStyle = c; context.fillRect(0, 0, 1, 1); return [...context.getImageData(0, 0, 1, 1).data]; };
+                  const probe = document.body.appendChild(document.createElement('i'));
+                  probe.style.color = '{{theme}}' === 'dark' ? 'var(--color-danger)' : '#a3302b';
+                  const red = getComputedStyle(probe).color;
+                  probe.remove();
+                  const ground = el => {
+                    for (let at = el; at; at = at.parentElement) {
+                      const tint = getComputedStyle(at, '::before');
+                      const layers = tint.content !== 'none' && tint.position === 'absolute' && tint.zIndex === '-1' ? [tint, getComputedStyle(at)] : [getComputedStyle(at)];
+                      const colour = layers.map(l => rgba(l.backgroundColor)).find(c => c[3] === 255);
+                      if (colour) return colour;
+                    }
+                    return [255, 255, 255, 255];
+                  };
+                  const lum = c => c.slice(0, 3).map(v => v / 255).map(v => v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4).reduce((s, v, i) => s + v * [.2126, .7152, .0722][i], 0);
+                  const contrast = el => { const [a, b] = [lum(rgba(getComputedStyle(el).color)), lum(ground(el))].sort((x, y) => y - x); return (a + .05) / (b + .05); };
+                  const all = [...document.querySelectorAll('{{selector}}')].filter(e => e.getClientRects().length);
+                  return { red: all.map(e => getComputedStyle(e).color === red), contrast: all.filter(e => getComputedStyle(e).color === red).map(contrast), grounds: all.map(e => ground(e).join()) };
+                })()
+                """, ct);
+            Assert.Equal(removed, state.GetProperty("red").EnumerateArray().Select(r => r.GetBoolean()));
+            Assert.All(state.GetProperty("contrast").EnumerateArray(), c => Assert.True(c.GetDouble() >= 4.5, $"{selector} {theme}: {state}"));
+            await SaveScreenshotAsync(browser, $"red-{theme}-{(selector.Contains("Host", StringComparison.Ordinal) ? "board" : selector.Contains("Modal", StringComparison.Ordinal) ? "dialog" : selector.Contains("Focus", StringComparison.Ordinal) ? "focus" : "details")}-{await browser.EvaluateAsync<int>("window.innerWidth", ct)}-{await browser.EvaluateAsync<string>("document.documentElement.dir || 'ltr'", ct)}", ct);
+            TestContext.Current.SendDiagnosticMessage($"{selector} {theme}: {state}");
+        }
+
+        await browser.EvaluateAsync<bool>("(document.documentElement.setAttribute('data-bs-theme', 'light'), true)", ct);
+    }
 
     private static string[] Texts(JsonElement state) => [.. state.GetProperty("texts").EnumerateArray().Select(t => t.GetString()!)];
 

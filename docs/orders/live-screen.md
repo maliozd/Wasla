@@ -29,7 +29,7 @@ Current implementation must keep that split. The Live Screen reads one canonical
 | `GET /orders/live-data` | JSON snapshot polled by Live Screen |
 | `GET /orders/live-screen` | Legacy HTML card partial; **not** what the Live Screen coordinator polls today |
 | `GET /orders/{id}/detail-panel` | Lazy HTML detail for the modal; with `?view=focus` the Focus panel |
-| `POST /orders/{id}/approve` … `mark-ready` | Lifecycle actions (shared with Orders). Approve moves the order straight to Preparing (WAS-185); Mark ready is the last restaurant action on this screen: `OnTheWay` and `Delivered` come from provider sync, and the restaurant's own steps after Ready (WAS-319) are offered on the Orders list, in its side window and on the order page only for now (see [lifecycle.md](lifecycle.md)) |
+| `POST /orders/{id}/approve` … `mark-ready` | Lifecycle actions (shared with Orders). Approve moves the order straight to Preparing (WAS-185); after Mark ready the restaurant has a step only where it reports one itself: a pickup's handover (WAS-320), its own courier's departure and the delivery (WAS-319), see [below](#lifecycle-actions-on-live-screen). Otherwise `OnTheWay` and `Delivered` come from provider sync ([lifecycle.md](lifecycle.md)) |
 
 Controller comments that say the UI “still polls the HTML partial” are **stale relative to JS**: `orders-live-store.js` fetches `liveDataUrl` (`/orders/live-data`).
 
@@ -92,12 +92,12 @@ Approved design: Figma "Odak görünümü" (page `2651:7`, section `3031:2008`),
 - **The list has no cards.** Each status group has a tinted heading (icon, name, count) and one 4 px line in its status colour down the whole group. A line shows the order number, the platform and the waiting time, then the products on one line, then a pre-order or a "Gel Al" with its time only when the order is one. The platform's codes are in the tooltip and the accessible name, and the panel shows them. On the way and Completed show one line per order, without the products. The selected line has the panel's surface and touches it; in the night palette both are `--color-surface-elevated`.
 - **Completed is closed until it is opened** from its heading (`data-board-summary-toggle`). The browser remembers it together with the Board's Completed box. On the way is always open in Focus.
 - **The panel** (`_OrderFocusPanel.cshtml`): number, platform, status and waiting time; the order time, the platform's codes and "Siparişi aç"; the actions at the top end (print, reject, then the next step; the DOM order, and so the tab order, has the next step first); the order's steps; one soft area for the pre-order, the pickup and the order note, left out when there is none of them; the products; the fees, discount, VAT and total; the customer, the payment and, for users who may print, the receipt. The list and the panel fill the screen below the counters and **only the products scroll** (below 28rem of height the page scrolls).
-- **Steps** are those of Order Detail (`OrderDetailTimeline`), with one arrival step instead of two (`LiveSteps`). Only the arrival, the approval, the delivery and a cancellation have a time; the other steps say who reports them and never show a made-up time. Finished steps are green, the current step's dot and its "Now" line are orange in both themes (owner, 2026-12-26), and the later steps are empty circles.
+- **Steps** are those of Order Detail (`OrderDetailTimeline`), with one arrival step instead of two (`LiveSteps`). Only the arrival, the approval, the delivery and a cancellation have a time; the other steps say who reports them, the platform or the restaurant ("Siz işaretlersiniz", WAS-319), and never show a made-up time. Finished steps are green, the current step's dot and its "Now" line are orange in both themes (owner, 2026-12-26), and the later steps are empty circles.
 - **Widths.** From 1400 px (and more than 820 px of height) the list is 364 px; on smaller laptops 320 px with tighter spacing; below 992 px 280 px. Below 1200 px the actions take a line of their own; below 1024 px the steps are dots with the current and the next step in words.
 - **Phone (below 768 px).** The list first. An opened order fills the screen: "Siparişlere dön" and "Siparişi aç" at the top, the actions fixed at the bottom, and the restaurant bar and the counters hidden until the list is back. Opening moves focus to "Siparişlere dön"; going back restores the list's scroll position and the focus on the order.
 - The order note, the waiting time and the receipt's outcome are kept in step with the snapshot in the open panel (`orders-live-store.js`, `orders-print-status.js`). The receipt's time belongs to the receipt it was rendered with and goes when a newer one is shown.
 - Arabic mirrors the layout; codes, phone numbers and amounts keep their own direction.
-- Browser checks: `LiveScreenActionColourBrowserTests` (the action and step colours) and `LiveScreenFocusBrowserTests` (it also saves the screens of the approved frames when `WASLA_TEST_SCREENSHOTS` is set).
+- Browser checks: `LiveScreenActionColourBrowserTests` (the action and step colours), `LiveScreenCourierStepsBrowserTests` (the steps after Ready in every view) and `LiveScreenFocusBrowserTests` (it also saves the screens of the approved frames when `WASLA_TEST_SCREENSHOTS` is set).
 
 ### Large active-order sets (WAS-5)
 
@@ -136,6 +136,17 @@ The modal follows the approved Figma section "Wasla Orders · Order Detail Modal
 ### Lifecycle actions on Live Screen
 
 Same `orders-actions.js` POST + antiforgery path as Orders. A New order whose automatic acceptance has an unknown result (`autoApproveUnconfirmed` in the snapshot, WAS-178) shows a note to check the order on the platform's panel instead of Approve and Reject, on the card, in the detail and in the Orders table (`_OrderLifecycleActions.cshtml`, `fillActions` in `orders-live-store.js`); the server refuses both for it ([lifecycle.md](lifecycle.md#operator-transitions-orderactionservice)). On Live Screen, `liveStore.beginMutation` pauses/invalidates polling until the action completes, then refreshes. Event `wasla:order-action-completed` refreshes open detail UIs. Confirmations and the employee's preference are described in [lifecycle.md](lifecycle.md#confirmations-was-119). The preference is the “Sipariş işlemleri” group of the settings menu, shown to roles with `CanManageOrders`; it saves as it is toggled and shows only stored values.
+
+**The steps after Ready (WAS-320, WAS-319).** The server decides them for each order (`OrderDeliveryPolicy`) and sends the answer in the snapshot; the page only shows it, and a card draws its action again when the answer changes. A practice order never has them.
+
+| Snapshot field | Order | Action |
+| --- | --- | --- |
+| `restaurantCompletesPickup` | Ready pickup | "Picked up by customer" |
+| `restaurantReportsCourierSteps` | Ready, the restaurant's own courier | "Courier left" ("Yola çıktı") |
+| `restaurantCompletesDelivery` | On the way: the restaurant's own courier, or any Yemeksepeti delivery | "Mark delivered" ("Teslim edildi") |
+| `deliveryIsKnownOnlyToWasla` | The same action when the platform takes no delivered report | Its question says that nothing is sent (`data-order-variant`, [lifecycle.md](lifecycle.md#operator-transitions-orderactionservice)) |
+
+List rows and the Focus panel show both steps. The Board shows "Courier left" on the Ready card; an order on the way is one line there, so "Mark delivered" is in the detail modal that line opens. All of them have the colours of Mark ready: black in light mode, the night orange in dark mode (owner, 2026-12-26).
 
 ### Order training (guided setup)
 

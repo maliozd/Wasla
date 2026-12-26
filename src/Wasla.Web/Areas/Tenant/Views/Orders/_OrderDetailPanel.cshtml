@@ -92,7 +92,7 @@
                                     <ul class="wasla-live-detail__options">
                                         @foreach (var o in i.Options)
                                         {
-                                            <li>
+                                            <li class="@(OrderItemOptionText.IsRemoved(o.Name) ? "is-removed" : null)">
                                                 @(OrderItemOptionText.IsRemoved(o.Name) ? $"{OrderItemOptionText.Sign(o.Name)} {o.Name}" : o.Name)
                                                 @if (o.Price > 0)
                                                 {
@@ -260,6 +260,7 @@
             CanManageOrders = canManageOrders,
             AutoApproveUnconfirmed = Model.AutoApproveUnconfirmed,
             FulfillmentMode = Model.FulfillmentMode,
+            OffersCourierSteps = true,
             ButtonSizeClass = "btn-sm"
         })
         @await Html.PartialAsync("_OrderPrintAction", new OrderPrintActionModel
