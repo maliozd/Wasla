@@ -89,7 +89,7 @@ public sealed class ShellBridgeCommandTests : IDisposable
     }
 
     [Fact]
-    public void HistoryQuery_IsAnsweredWithABoundedPageOfOpaqueRows()
+    public void HistoryQuery_IsAnsweredWithOpaqueRowsUpToTheAskedBlock()
     {
         var jobs = Enumerable.Range(1, 25)
             .Select(i => new LocalPrintJobRecord { JobId = Guid.NewGuid(), OrderDisplay = $"GTR-{i}", Status = LocalPrintJobStatus.Printed, CreatedAtUtc = DateTime.UtcNow })
@@ -104,7 +104,7 @@ public sealed class ShellBridgeCommandTests : IDisposable
         Assert.Equal(requestId, result.GetProperty("requestId").GetString());
         Assert.Equal("last7Days", history.GetProperty("range").GetString());
         Assert.Equal(1, history.GetProperty("page").GetInt32());
-        Assert.Equal(5, history.GetProperty("items").GetArrayLength());
+        Assert.Equal(25, history.GetProperty("items").GetArrayLength());
         Assert.Equal((PrintHistoryDateFilter.Last7Days, "GTR"), _rig.Engine.LastHistoryQuery);
         var everything = string.Concat(_rig.Host.Sent);
         Assert.All(jobs, job => Assert.DoesNotContain(job.JobId.ToString("D"), everything, StringComparison.OrdinalIgnoreCase));
@@ -188,15 +188,16 @@ public sealed class ShellBridgeCommandTests : IDisposable
     {
         using var rig = new ShellTestRig(Culture(), ShellTestRig.NewSettings(SentinelToken));
 
-        rig.Bridge.Navigate("history");
+        rig.Bridge.Navigate("receipts");
         rig.Bridge.Navigate("../settings");
         rig.Bridge.Navigate("printer");
+        rig.Bridge.Navigate("history");
         Assert.Empty(rig.Messages(ShellMessageContract.UiNavigate));
 
         rig.Bridge.HandleWebMessage(ShellDocument, Command("ui.ready"));
 
         var navigation = Assert.Single(rig.Messages(ShellMessageContract.UiNavigate));
-        Assert.Equal("history", navigation.GetProperty("payload").GetProperty("tab").GetString());
+        Assert.Equal("receipts", navigation.GetProperty("payload").GetProperty("tab").GetString());
         // The page first receives state, then the tab request.
         Assert.Equal(ShellMessageContract.SnapshotUpdated, JsonDocument.Parse(rig.Host.SentSoFar()[0]).RootElement.GetProperty("type").GetString());
 
@@ -240,18 +241,18 @@ public sealed class ShellBridgeCommandTests : IDisposable
     }
 
     [Theory]
-    [InlineData("""{"version":6,"type":"logs.openFolder","payload":{"requestId":"a1b2c3d4-0000-4000-8000-000000000001","path":"C:\\Windows"}}""")]
-    [InlineData("""{"version":6,"type":"logs.openFolder","payload":{"path":"C:\\Windows"}}""")]
-    [InlineData("""{"version":6,"type":"connection.openSetup","payload":{"serverUrl":"https://evil.example"}}""")]
-    [InlineData("""{"version":6,"type":"connection.openSetup","payload":{"requestId":"a1b2c3d4-0000-4000-8000-000000000001","token":"pb_x"}}""")]
+    [InlineData("""{"version":7,"type":"logs.openFolder","payload":{"requestId":"a1b2c3d4-0000-4000-8000-000000000001","path":"C:\\Windows"}}""")]
+    [InlineData("""{"version":7,"type":"logs.openFolder","payload":{"path":"C:\\Windows"}}""")]
+    [InlineData("""{"version":7,"type":"connection.openSetup","payload":{"serverUrl":"https://evil.example"}}""")]
+    [InlineData("""{"version":7,"type":"connection.openSetup","payload":{"requestId":"a1b2c3d4-0000-4000-8000-000000000001","token":"pb_x"}}""")]
     [InlineData("""{"version":2,"type":"connection.openSetup","payload":{}}""")]
-    [InlineData("""{"version":6,"type":"settings.save","payload":{"requestId":"a1b2c3d4-0000-4000-8000-000000000001","key":"Wasla:AgentToken","value":"pb_x"}}""")]
-    [InlineData("""{"version":6,"type":"connection.reset","payload":{"requestId":"a1b2c3d4-0000-4000-8000-000000000001","token":"pb_x"}}""")]
-    [InlineData("""{"version":6,"type":"history.reprint","payload":{"requestId":"a1b2c3d4-0000-4000-8000-000000000001","itemRef":"4b6f0c8e-1f8a-4f5e-9d9e-0f3a9c000001"}}""")]
-    [InlineData("""{"version":6,"type":"history.reprint","payload":{"requestId":"a1b2c3d4-0000-4000-8000-000000000001","jobId":"4b6f0c8e-1f8a-4f5e-9d9e-0f3a9c000001"}}""")]
-    [InlineData("""{"version":6,"type":"printer.save","payload":{"requestId":"a1b2c3d4-0000-4000-8000-000000000001","name":"POS-58","port":"LPT1"}}""")]
-    [InlineData("""{"version":6,"type":"printer.testPrint","payload":{}}""")]
-    [InlineData("""{"version":6,"type":"engine.start","payload":{"requestId":"short"}}""")]
+    [InlineData("""{"version":7,"type":"settings.save","payload":{"requestId":"a1b2c3d4-0000-4000-8000-000000000001","key":"Wasla:AgentToken","value":"pb_x"}}""")]
+    [InlineData("""{"version":7,"type":"connection.reset","payload":{"requestId":"a1b2c3d4-0000-4000-8000-000000000001","token":"pb_x"}}""")]
+    [InlineData("""{"version":7,"type":"history.reprint","payload":{"requestId":"a1b2c3d4-0000-4000-8000-000000000001","itemRef":"4b6f0c8e-1f8a-4f5e-9d9e-0f3a9c000001"}}""")]
+    [InlineData("""{"version":7,"type":"history.reprint","payload":{"requestId":"a1b2c3d4-0000-4000-8000-000000000001","jobId":"4b6f0c8e-1f8a-4f5e-9d9e-0f3a9c000001"}}""")]
+    [InlineData("""{"version":7,"type":"printer.save","payload":{"requestId":"a1b2c3d4-0000-4000-8000-000000000001","name":"POS-58","port":"LPT1"}}""")]
+    [InlineData("""{"version":7,"type":"printer.testPrint","payload":{}}""")]
+    [InlineData("""{"version":7,"type":"engine.start","payload":{"requestId":"short"}}""")]
     public void CommandsCarryingPathsUrlsCredentialsOrRawIds_AreRejectedWithoutEffect(string raw)
     {
         var sentBefore = _rig.Host.Sent.Count;

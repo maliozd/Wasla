@@ -3063,7 +3063,7 @@
   <data name="PrintBridge.Manual.Next" xml:space="preserve"><value>Now open Print Bridge and click "Connect to Wasla" (in Settings, under Wasla connection), paste both values into the fields with the same names, then click "Connect and save".</value></data>
   <data name="PrintBridge.Manual.NotConnectedYet" xml:space="preserve"><value>Creating or copying the token doesn't connect Print Bridge. It counts as connected only after Wasla verifies the connection from Print Bridge.</value></data>
   <data name="PrintBridge.Manual.Verified" xml:space="preserve"><value>Wasla verified the Print Bridge connection. You can continue from the guided setup panel at the top of this page.</value></data>
-  <data name="PrintBridge.Manual.StillWaiting" xml:space="preserve"><value>Wasla hasn't verified the connection yet. Click "Test connection" in Print Bridge, then reload this page to check again.</value></data>
+  <data name="PrintBridge.Manual.StillWaiting" xml:space="preserve"><value>Wasla hasn't verified the connection yet. Open Print Bridge and, if the Receipts screen shows a problem, follow the step there. Then reload this page to check again.</value></data>
   <data name="PrintBridge.Manual.ManageDevice" xml:space="preserve"><value>Manage this device: regenerate its token or remove it</value></data>
   <data name="PrintBridge.Auto.SetupModeTitle" xml:space="preserve"><value>Setup mode</value></data>
   <data name="PrintBridge.Auto.NewDeviceModeTitle" xml:space="preserve"><value>Set up a new device</value></data>

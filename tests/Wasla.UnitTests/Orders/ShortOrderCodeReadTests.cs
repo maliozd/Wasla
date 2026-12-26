@@ -37,12 +37,12 @@ public sealed class ShortOrderCodeReadTests : IDisposable
     {
         // Newer than the coded orders, and its number contains the code: the default sort alone would list it first.
         await SeedAsync("90001E1777", "pkg-1", null, Placed.AddHours(3));
-        await SeedAsync("1199521762", "pkg-2", "1E1", Placed);
-        await SeedAsync("1199521763", "pkg-3", "1E1", Placed.AddHours(1));
-        await SeedAsync("1199521764", "pkg-4", "1E1AB", Placed.AddHours(2));
+        await SeedAsync("1000032762", "pkg-2", "1E1", Placed);
+        await SeedAsync("1000032763", "pkg-3", "1E1", Placed.AddHours(1));
+        await SeedAsync("1000032764", "pkg-4", "1E1AB", Placed.AddHours(2));
 
-        Assert.Equal(["1199521763", "1199521762", "90001E1777"], await SearchAsync(term, searchCustomerFields));
-        Assert.Equal(["1199521762", "1199521763", "90001E1777"], await SearchAsync(term, searchCustomerFields, OrderListSort.OrderedAt, "asc"));
+        Assert.Equal(["1000032763", "1000032762", "90001E1777"], await SearchAsync(term, searchCustomerFields));
+        Assert.Equal(["1000032762", "1000032763", "90001E1777"], await SearchAsync(term, searchCustomerFields, OrderListSort.OrderedAt, "asc"));
 
         var counts = await Reader().GetStatusCountsAsync(_tenantId, null, null, null, term, Ct, searchCustomerFields);
         Assert.Equal(3, counts[OrderStatus.New]);
@@ -57,11 +57,11 @@ public sealed class ShortOrderCodeReadTests : IDisposable
     [InlineData(false)]
     public async Task TheShortCode_IsFoundInAnyLetterCase(bool searchCustomerFields)
     {
-        await SeedAsync("1199521762", "pkg-2", "1E1", Placed);
-        await SeedAsync("1199521764", "pkg-4", "1E1AB", Placed);
+        await SeedAsync("1000032762", "pkg-2", "1E1", Placed);
+        await SeedAsync("1000032764", "pkg-4", "1E1AB", Placed);
 
-        Assert.Equal(["1199521762"], await SearchAsync("1e1", searchCustomerFields));
-        Assert.Equal(["1199521764"], await SearchAsync("1e1Ab", searchCustomerFields));
+        Assert.Equal(["1000032762"], await SearchAsync("1e1", searchCustomerFields));
+        Assert.Equal(["1000032764"], await SearchAsync("1e1Ab", searchCustomerFields));
     }
 
     [Theory]
@@ -69,11 +69,11 @@ public sealed class ShortOrderCodeReadTests : IDisposable
     [InlineData(false)]
     public async Task TheNumberStillFindsTheOrder_AndPartOfAShortCodeDoesNot(bool searchCustomerFields)
     {
-        await SeedAsync("1199521762", "pkg-2", "047", Placed);
+        await SeedAsync("1000032762", "pkg-2", "047", Placed);
 
-        Assert.Equal(["1199521762"], await SearchAsync("1199521762", searchCustomerFields));
-        Assert.Equal(["1199521762"], await SearchAsync("21762", searchCustomerFields));
-        Assert.Equal(["1199521762"], await SearchAsync("047", searchCustomerFields));
+        Assert.Equal(["1000032762"], await SearchAsync("1000032762", searchCustomerFields));
+        Assert.Equal(["1000032762"], await SearchAsync("32762", searchCustomerFields));
+        Assert.Equal(["1000032762"], await SearchAsync("047", searchCustomerFields));
         Assert.Empty(await SearchAsync("04", searchCustomerFields));
         Assert.Empty(await SearchAsync("47", searchCustomerFields));
     }
@@ -81,9 +81,9 @@ public sealed class ShortOrderCodeReadTests : IDisposable
     [Fact]
     public async Task AShortSearch_StillFindsTheLastDigitsOfAPhone()
     {
-        await SeedAsync("1199521762", "pkg-2", "1E1", Placed, phone: "5551110123");
+        await SeedAsync("1000032762", "pkg-2", "1E1", Placed, phone: "5551110123");
 
-        Assert.Equal(["1199521762"], await SearchAsync("123", searchCustomerFields: true));
+        Assert.Equal(["1000032762"], await SearchAsync("123", searchCustomerFields: true));
         Assert.Empty(await SearchAsync("123", searchCustomerFields: false));
     }
 
@@ -94,8 +94,8 @@ public sealed class ShortOrderCodeReadTests : IDisposable
     [Fact]
     public async Task EveryRead_CarriesTheShortCode_OnlyApartFromTheNumber()
     {
-        var coded = await SeedAsync("1199521762", "pkg-1", "047", Placed);
-        var older = await SeedAsync("1199521700", "pkg-2", null, Placed);
+        var coded = await SeedAsync("1000032762", "pkg-1", "047", Placed);
+        var older = await SeedAsync("1000032700", "pkg-2", null, Placed);
         var numberless = await SeedAsync("4D5AC", "pkg-3", "4D5AC", Placed);
         var expected = new Dictionary<Guid, string?> { [coded] = "047", [older] = null, [numberless] = null };
 
@@ -107,7 +107,7 @@ public sealed class ShortOrderCodeReadTests : IDisposable
 
         var live = await Reader().GetLiveScreenSnapshotAsync(_tenantId, Ct);
         Assert.Equal(expected, live.Orders.ToDictionary(o => o.Id, o => o.ShortOrderCode));
-        Assert.Equal("1199521762", live.Orders.Single(o => o.Id == coded).DisplayNumber);
+        Assert.Equal("1000032762", live.Orders.Single(o => o.Id == coded).DisplayNumber);
         using var json = JsonDocument.Parse(JsonSerializer.Serialize(live, new JsonSerializerOptions(JsonSerializerDefaults.Web)));
         var orders = json.RootElement.GetProperty("orders").EnumerateArray().ToDictionary(o => o.GetProperty("id").GetGuid());
         Assert.Equal("047", orders[coded].GetProperty("shortOrderCode").GetString());
@@ -127,9 +127,9 @@ public sealed class ShortOrderCodeReadTests : IDisposable
     /// property prints the number as before (<c>ReceiptShortOrderCodeTests</c> in the Print Bridge tests).
     /// </summary>
     [Theory]
-    [InlineData("1199521762", "047", "047")]
-    [InlineData("1199521762", null, null)]
-    [InlineData("1199521762", "  ", null)]
+    [InlineData("1000032762", "047", "047")]
+    [InlineData("1000032762", null, null)]
+    [InlineData("1000032762", "  ", null)]
     [InlineData("4D5AC", "4D5AC", null)]
     public void ReceiptPayload_AddsTheShortCode_AndKeepsTheNumber(string number, string? shortCode, string? expected)
     {

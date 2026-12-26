@@ -3,8 +3,15 @@ namespace Wasla.PrintBridge.Models;
 /// <summary>What the app may say about a failed job: never its error text, which can be technical or echo a server.</summary>
 public enum LocalPrintJobFailureCategory
 {
+    /// <summary>The printer did not take the receipt.</summary>
     Printer,
+
+    /// <summary>Wasla did not give the job to this computer, so nothing was printed.</summary>
     Server,
+
+    /// <summary>The receipt was sent to the printer, but Wasla refused the report of it.</summary>
+    Report,
+
     Other
 }
 
@@ -23,7 +30,9 @@ public static class LocalPrintJobFailure
         "PrinterName is required"
     ];
 
-    private static readonly string[] ServerErrorPrefixes = ["Claim failed:", "mark-printed:"];
+    private static readonly string[] ServerErrorPrefixes = ["Claim failed:"];
+
+    private const string ReportErrorPrefix = "mark-printed:";
 
     public static LocalPrintJobFailureCategory Classify(string? errorMessage)
     {
@@ -32,6 +41,8 @@ public static class LocalPrintJobFailure
             return LocalPrintJobFailureCategory.Printer;
         if (ServerErrorPrefixes.Any(p => error.StartsWith(p, StringComparison.Ordinal)))
             return LocalPrintJobFailureCategory.Server;
+        if (error.StartsWith(ReportErrorPrefix, StringComparison.Ordinal))
+            return LocalPrintJobFailureCategory.Report;
         return LocalPrintJobFailureCategory.Other;
     }
 

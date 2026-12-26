@@ -47,8 +47,8 @@ public sealed class OrderAddressDirectionsWebTests
         var call = Regex.Match(text, "<span class=\"wasla-order-call\" data-order-call-line>([\\s\\S]*?)</span>\\s*</(?:dd|span)>\\s*(?:<|$)");
         Assert.True(call.Success, "The Trendyol GO call line is missing.");
         var line = Regex.Replace(Regex.Replace(call.Groups[1].Value, "<[^>]+>", " "), "\\s+", " ").Trim();
-        Assert.Equal($"{Resource(culture, "Orders.Details.CallNumber")}: 0212 365 34 03 · {Resource(culture, "Orders.Details.CallCode")}: 673985557", line);
-        Assert.Contains("href=\"tel:02123653403\"", html, StringComparison.Ordinal);
+        Assert.Equal($"{Resource(culture, "Orders.Details.CallNumber")}: 0212 000 00 00 · {Resource(culture, "Orders.Details.CallCode")}: 900000557", line);
+        Assert.Contains("href=\"tel:02120000000\"", html, StringComparison.Ordinal);
         Assert.Null(host.ServerErrors);
     }
 
@@ -128,11 +128,11 @@ public sealed class OrderAddressDirectionsWebTests
             """{"showCustomerName":false,"showCustomerPhone":false,"showDeliveryAddress":false,"receiptLanguage":"tr"}""";
 
         db.Orders.AddRange(
-            Order(TrendyolOrderId, FoodPlatform.TrendyolYemek, "1199521762", now.AddMinutes(-5), "Oms M", "0212 365 34 03",
-                "Kontrat Sokak 1, Moda, İstanbul", "Arka kapı, 3. kat, zil bozuk", "673985557"),
+            Order(TrendyolOrderId, FoodPlatform.TrendyolYemek, "1000032762", now.AddMinutes(-5), "Oms M", "0212 000 00 00",
+                "Kontrat Sokak 1, Moda, İstanbul", "Arka kapı, 3. kat, zil bozuk", "900000557"),
             Order(YemeksepetiOrderId, FoodPlatform.Yemeksepeti, "YS-33001", now.AddMinutes(-4), "Ayşe Yılmaz", "+905551112233",
                 "Cumhuriyet Cd. 5 / Merkez, Akyazı", "Siteye girişte sağ", null),
-            Order(PlainOrderId, FoodPlatform.TrendyolYemek, "1381323394", now.AddMinutes(-3), "Oms M", "0212 365 34 03",
+            Order(PlainOrderId, FoodPlatform.TrendyolYemek, "1000041394", now.AddMinutes(-3), "Oms M", "0212 000 00 00",
                 string.Empty, null, null));
     }
 

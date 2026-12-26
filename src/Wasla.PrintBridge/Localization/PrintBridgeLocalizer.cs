@@ -30,39 +30,6 @@ public sealed class PrintBridgeLocalizer
             : format;
     }
 
-    public string GetJobType(string? jobType)
-    {
-        if (string.IsNullOrWhiteSpace(jobType))
-            return GetString("Common.Dash");
-
-        var key = $"JobType.{jobType}";
-        var localized = ResourceManager.GetString(key, _cultureService.CurrentCulture)
-            ?? ResourceManager.GetString(key, CultureInfo.GetCultureInfo(SupportedCultures.Default));
-        return localized ?? jobType;
-    }
-
-    public string GetJobStatus(LocalPrintJobStatus status) => status switch
-    {
-        LocalPrintJobStatus.Received => GetString("JobStatus.Pending"),
-        LocalPrintJobStatus.Printing => GetString("JobStatus.Printing"),
-        LocalPrintJobStatus.Printed => GetString("JobStatus.Printed"),
-        LocalPrintJobStatus.Failed => GetString("JobStatus.Failed"),
-        LocalPrintJobStatus.Skipped => GetString("JobStatus.Skipped"),
-        LocalPrintJobStatus.Uncertain => GetString("JobStatus.Uncertain"),
-        _ => status.ToString()
-    };
-
-    public string GetJobStatusBadge(LocalPrintJobStatus status) => status switch
-    {
-        LocalPrintJobStatus.Printed => GetString("JobStatusBadge.Printed"),
-        LocalPrintJobStatus.Printing => GetString("JobStatusBadge.Printing"),
-        LocalPrintJobStatus.Received => GetString("JobStatusBadge.Pending"),
-        LocalPrintJobStatus.Failed => GetString("JobStatusBadge.Failed"),
-        LocalPrintJobStatus.Skipped => GetString("JobStatusBadge.Skipped"),
-        LocalPrintJobStatus.Uncertain => GetString("JobStatusBadge.Uncertain"),
-        _ => GetJobStatus(status)
-    };
-
     public string GetTrayIconState(TrayIconState state) => state switch
     {
         TrayIconState.Printing => GetString("Status.Printing"),
@@ -92,31 +59,39 @@ public sealed class PrintBridgeLocalizer
         return localized ?? platform;
     }
 
-    public string GetServerConnectionStatus(BridgeServerConnectionStatus status) => status switch
+    /// <summary>The platform's short name where the full one does not fit, or empty when the platform is not known.</summary>
+    public string GetShortPlatform(string? platform)
     {
-        BridgeServerConnectionStatus.NotConfigured => GetString("ConnectionStatus.NotConfigured"),
-        BridgeServerConnectionStatus.Connected => GetString("ConnectionStatus.Connected"),
-        BridgeServerConnectionStatus.Disconnected => GetString("ConnectionStatus.Disconnected"),
-        BridgeServerConnectionStatus.Error => GetString("ConnectionStatus.Error"),
-        BridgeServerConnectionStatus.Stopped => GetString("ConnectionStatus.Stopped"),
-        _ => GetString("ConnectionStatus.Stopped")
-    };
+        if (string.IsNullOrWhiteSpace(platform))
+            return string.Empty;
 
-    public string GetServerConnectionStatus(PrintBridgeRuntimeStatus status) =>
-        status.LastIssue is { IsBlockingLifecycleIssue: true } issue
-            ? GetRuntimeIssueConnectionSummary(issue)
-            : GetServerConnectionStatus(status.ServerConnectionStatus);
+        return ResourceManager.GetString($"Platform.{platform}.Short", _cultureService.CurrentCulture) ?? GetPlatform(platform);
+    }
 
-    public string GetRuntimeIssueConnectionSummary(PrintBridgeRuntimeIssue issue)
+    /// <summary>
+    /// <paramref name="count"/> with its noun in the language's own plural form (the CLDR rules for whole numbers), from
+    /// <c>{key}.One</c>, <c>.Few</c>, <c>.Many</c> and <c>.Other</c>. A language without a form repeats another one.
+    /// </summary>
+    public string GetPlural(string key, int count) =>
+        GetString($"{key}.{PluralForm(_cultureService.CurrentCulture.Name, count)}", count);
+
+    private static string PluralForm(string culture, int count)
     {
-        if (issue.Code == PrintBridgeRuntimeIssueCode.Unexpected)
-            return GetString("ConnectionStatus.Error");
-
-        var key = issue.EffectiveConnectionSummaryResourceKey;
-        if (!string.IsNullOrWhiteSpace(key))
-            return GetString(key, issue.Args ?? []);
-
-        return GetServerConnectionStatus(BridgeServerConnectionStatus.Error);
+        var tens = count % 100;
+        var ones = count % 10;
+        return culture switch
+        {
+            SupportedCultures.English => count == 1 ? "One" : "Other",
+            SupportedCultures.Russian => tens is >= 11 and <= 14 ? "Many"
+                : ones == 1 ? "One"
+                : ones is >= 2 and <= 4 ? "Few"
+                : "Many",
+            SupportedCultures.Arabic => count == 1 ? "One"
+                : tens is >= 3 and <= 10 ? "Few"
+                : tens >= 11 ? "Many"
+                : "Other",
+            _ => "Other"
+        };
     }
 
     public string GetRuntimeIssueTitle(PrintBridgeRuntimeIssue issue)
@@ -177,12 +152,6 @@ public sealed class PrintBridgeLocalizer
         "PrintBridge.ReprintNotAllowed" or "Reprint.NotAllowed" => GetString("Reprint.NotAllowed"),
         _ => GetString("Reprint.Failed")
     };
-
-    public string GetTrayConnectionLabel(PrintBridgeRuntimeStatus status)
-    {
-        var state = GetServerConnectionStatus(status);
-        return GetString("Tray.ConnectionStatus", state);
-    }
 
     public static string GetStringForCulture(string key, string cultureName, params object[] args)
     {

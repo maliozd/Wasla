@@ -20,7 +20,7 @@ public sealed class ShellMessageParserTests
     [Fact]
     public void AcceptsCommandWithoutPayload()
     {
-        Assert.True(ShellMessageParser.TryParse("""{"version":6,"type":"ui.ready"}""", out var command, out _));
+        Assert.True(ShellMessageParser.TryParse("""{"version":7,"type":"ui.ready"}""", out var command, out _));
         Assert.Equal(ShellCommandType.UiReady, command!.Type);
     }
 
@@ -256,8 +256,8 @@ public sealed class ShellMessageParserTests
     }
 
     [Theory]
-    [InlineData("""{"version":6,"type":42}""", ShellMessageRejection.UnknownType)]
-    [InlineData("""{"version":6}""", ShellMessageRejection.UnknownType)]
+    [InlineData("""{"version":7,"type":42}""", ShellMessageRejection.UnknownType)]
+    [InlineData("""{"version":7}""", ShellMessageRejection.UnknownType)]
     [InlineData("""{"type":"ui.ready"}""", ShellMessageRejection.UnsupportedVersion)]
     // Version 2 (WAS-54) is no longer accepted: its connection.openSetup had no request id and no settings.save.
     [InlineData("""{"version":2,"type":"ui.ready"}""", ShellMessageRejection.UnsupportedVersion)]
@@ -268,18 +268,20 @@ public sealed class ShellMessageParserTests
     [InlineData("""{"version":4,"type":"printer.save","payload":{"requestId":"a1b2c3d4-0000-4000-8000-000000000001","name":"POS-58"}}""", ShellMessageRejection.UnsupportedVersion)]
     // Version 5 had a Printer tab, no restaurant name and one text per update stage.
     [InlineData("""{"version":5,"type":"ui.ready"}""", ShellMessageRejection.UnsupportedVersion)]
-    [InlineData("""{"version":7,"type":"ui.ready"}""", ShellMessageRejection.UnsupportedVersion)]
+    // Version 6 had an overview, a history of separate pages and an action bar.
+    [InlineData("""{"version":6,"type":"ui.ready"}""", ShellMessageRejection.UnsupportedVersion)]
+    [InlineData("""{"version":8,"type":"ui.ready"}""", ShellMessageRejection.UnsupportedVersion)]
     [InlineData("""{"version":1,"type":"ui.ready","payload":{}}""", ShellMessageRejection.UnsupportedVersion)]
     [InlineData("""{"version":"1","type":"ui.ready"}""", ShellMessageRejection.UnsupportedVersion)]
     [InlineData("""{"version":1.5,"type":"ui.ready"}""", ShellMessageRejection.UnsupportedVersion)]
-    [InlineData("""{"version":6,"type":"ui.ready","method":"Exit"}""", ShellMessageRejection.UnexpectedProperty)]
-    [InlineData("""{"version":6,"type":"ui.ready","Type":"x"}""", ShellMessageRejection.UnexpectedProperty)]
-    [InlineData("""{"version":6,"type":"ui.ready","type":"snapshot.request"}""", ShellMessageRejection.DuplicateProperty)]
-    [InlineData("""{"version":6,"version":6,"type":"ui.ready"}""", ShellMessageRejection.DuplicateProperty)]
-    [InlineData("""{"version":6,"type":"ui.ready","payload":[]}""", ShellMessageRejection.InvalidPayload)]
-    [InlineData("""{"version":6,"type":"ui.ready","payload":"x"}""", ShellMessageRejection.InvalidPayload)]
-    [InlineData("""{"version":6,"type":"ui.ready","payload":{"force":true}}""", ShellMessageRejection.InvalidPayload)]
-    [InlineData("""{"version":6,"type":"snapshot.request","payload":{"tab":"settings"}}""", ShellMessageRejection.InvalidPayload)]
+    [InlineData("""{"version":7,"type":"ui.ready","method":"Exit"}""", ShellMessageRejection.UnexpectedProperty)]
+    [InlineData("""{"version":7,"type":"ui.ready","Type":"x"}""", ShellMessageRejection.UnexpectedProperty)]
+    [InlineData("""{"version":7,"type":"ui.ready","type":"snapshot.request"}""", ShellMessageRejection.DuplicateProperty)]
+    [InlineData("""{"version":7,"version":7,"type":"ui.ready"}""", ShellMessageRejection.DuplicateProperty)]
+    [InlineData("""{"version":7,"type":"ui.ready","payload":[]}""", ShellMessageRejection.InvalidPayload)]
+    [InlineData("""{"version":7,"type":"ui.ready","payload":"x"}""", ShellMessageRejection.InvalidPayload)]
+    [InlineData("""{"version":7,"type":"ui.ready","payload":{"force":true}}""", ShellMessageRejection.InvalidPayload)]
+    [InlineData("""{"version":7,"type":"snapshot.request","payload":{"tab":"settings"}}""", ShellMessageRejection.InvalidPayload)]
     public void RejectsMalformedEnvelopes(string raw, ShellMessageRejection expected)
     {
         Assert.False(ShellMessageParser.TryParse(raw, out var command, out var rejection));
@@ -308,16 +310,16 @@ public sealed class ShellMessageParserTests
     [Fact]
     public void RejectsLanguageChangeWithoutPayload()
     {
-        Assert.False(ShellMessageParser.TryParse("""{"version":6,"type":"language.change"}""", out _, out var rejection));
+        Assert.False(ShellMessageParser.TryParse("""{"version":7,"type":"language.change"}""", out _, out var rejection));
         Assert.Equal(ShellMessageRejection.InvalidPayload, rejection);
     }
 
     [Theory]
     [InlineData("not json")]
     [InlineData("{")]
-    [InlineData("""{"version":6,"type":"ui.ready",}""")]
+    [InlineData("""{"version":7,"type":"ui.ready",}""")]
     [InlineData("""{"version":1 /* c */,"type":"ui.ready"}""")]
-    [InlineData("""{"version":6,"type":"ui.ready"} trailing""")]
+    [InlineData("""{"version":7,"type":"ui.ready"} trailing""")]
     [InlineData("""{'version':1,'type':'ui.ready'}""")]
     public void RejectsMalformedJson(string raw)
     {
@@ -328,7 +330,7 @@ public sealed class ShellMessageParserTests
     [Fact]
     public void RejectsDeeplyNestedPayloadsAsMalformed()
     {
-        var raw = """{"version":6,"type":"ui.ready","payload":{"a":{"b":{"c":{"d":1}}}}}""";
+        var raw = """{"version":7,"type":"ui.ready","payload":{"a":{"b":{"c":{"d":1}}}}}""";
 
         Assert.False(ShellMessageParser.TryParse(raw, out _, out var rejection));
         Assert.Equal(ShellMessageRejection.MalformedJson, rejection);

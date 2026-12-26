@@ -30,18 +30,6 @@
   <data name="Button.ShowToken" xml:space="preserve">
     <value>Show</value>
   </data>
-  <data name="Button.StartListening" xml:space="preserve">
-    <value>Start</value>
-  </data>
-  <data name="Button.StopListening" xml:space="preserve">
-    <value>Stop</value>
-  </data>
-  <data name="Button.TestConnection" xml:space="preserve">
-    <value>Test connection</value>
-  </data>
-  <data name="Button.TestPrinter" xml:space="preserve">
-    <value>Print test receipt</value>
-  </data>
   <data name="Common.AppTitle" xml:space="preserve">
     <value>Wasla Print Bridge</value>
   </data>
@@ -111,12 +99,6 @@
   <data name="Dashboard.DeviceStatus" xml:space="preserve">
     <value>Device Status</value>
   </data>
-  <data name="Dashboard.FailedToday" xml:space="preserve">
-    <value>Failed Today</value>
-  </data>
-  <data name="Dashboard.JobsToday" xml:space="preserve">
-    <value>Jobs Today</value>
-  </data>
   <data name="Dashboard.LastPoll" xml:space="preserve">
     <value>Last Poll</value>
   </data>
@@ -133,7 +115,7 @@
     <value>Test print failed.</value>
   </data>
   <data name="JobStatus.Failed" xml:space="preserve">
-    <value>Failed</value>
+    <value>Not printed</value>
   </data>
   <data name="JobStatus.Pending" xml:space="preserve">
     <value>Pending</value>
@@ -146,21 +128,6 @@
   </data>
   <data name="JobStatus.Skipped" xml:space="preserve">
     <value>Skipped</value>
-  </data>
-  <data name="JobStatusBadge.Failed" xml:space="preserve">
-    <value>⚠ Failed</value>
-  </data>
-  <data name="JobStatusBadge.Pending" xml:space="preserve">
-    <value>○ Pending</value>
-  </data>
-  <data name="JobStatusBadge.Printed" xml:space="preserve">
-    <value>✓ Sent to printer</value>
-  </data>
-  <data name="JobStatusBadge.Printing" xml:space="preserve">
-    <value>⏳ Printing</value>
-  </data>
-  <data name="JobStatusBadge.Skipped" xml:space="preserve">
-    <value>– Skipped</value>
   </data>
   <data name="Language.Arabic" xml:space="preserve">
     <value>العربية</value>
@@ -213,9 +180,6 @@
   <data name="Printing.Started" xml:space="preserve">
     <value>Printing started</value>
   </data>
-  <data name="RecentJobs.Empty" xml:space="preserve">
-    <value>No print jobs have been processed in this session yet.</value>
-  </data>
   <data name="Settings.AgentToken" xml:space="preserve">
     <value>Device token</value>
   </data>
@@ -258,9 +222,6 @@
   <data name="Settings.Section.DeviceHelp" xml:space="preserve">
     <value>Manage local display information for this Print Bridge installation.</value>
   </data>
-  <data name="Settings.DryRunEnabledWarning" xml:space="preserve">
-    <value>Test mode is enabled. Receipts will not be printed; jobs will only be logged.</value>
-  </data>
   <data name="Status.Connected" xml:space="preserve">
     <value>Connected</value>
   </data>
@@ -269,12 +230,6 @@
   </data>
   <data name="Status.Disconnected" xml:space="preserve">
     <value>Disconnected</value>
-  </data>
-  <data name="Status.Offline" xml:space="preserve">
-    <value>Offline</value>
-  </data>
-  <data name="Status.Online" xml:space="preserve">
-    <value>Online</value>
   </data>
   <data name="Status.Polling" xml:space="preserve">
     <value>Running</value>
@@ -285,47 +240,14 @@
   <data name="Status.Ready" xml:space="preserve">
     <value>Ready</value>
   </data>
-  <data name="Status.Running" xml:space="preserve">
-    <value>Running</value>
-  </data>
-  <data name="Status.Stopped" xml:space="preserve">
-    <value>Stopped</value>
-  </data>
-  <data name="ConnectionStatus.Connected" xml:space="preserve">
-    <value>Connected</value>
-  </data>
-  <data name="ConnectionStatus.NotConfigured" xml:space="preserve">
-    <value>Not configured</value>
-  </data>
-  <data name="ConnectionStatus.Disconnected" xml:space="preserve">
-    <value>Disconnected</value>
-  </data>
   <data name="ConnectionStatus.Error" xml:space="preserve">
     <value>Error</value>
-  </data>
-  <data name="ConnectionStatus.Stopped" xml:space="preserve">
-    <value>Stopped</value>
-  </data>
-  <data name="ConnectionSummary.NotConnected" xml:space="preserve">
-    <value>Not connected</value>
-  </data>
-  <data name="ConnectionSummary.Disabled" xml:space="preserve">
-    <value>Disabled</value>
   </data>
   <data name="Dashboard.DeviceName" xml:space="preserve">
     <value>Device Name</value>
   </data>
-  <data name="Dashboard.LastContact" xml:space="preserve">
-    <value>Last Contact</value>
-  </data>
-  <data name="Dashboard.LastPrint" xml:space="preserve">
-    <value>Last Print</value>
-  </data>
   <data name="Dashboard.LastSuccessfulPoll" xml:space="preserve">
     <value>Last Successful Poll</value>
-  </data>
-  <data name="Dashboard.ServerStatus" xml:space="preserve">
-    <value>Server Connection</value>
   </data>
   <data name="Dashboard.Version" xml:space="preserve">
     <value>Version</value>
@@ -336,32 +258,17 @@
   <data name="Platform.Yemeksepeti" xml:space="preserve">
     <value>Yemeksepeti</value>
   </data>
-  <data name="PrintHistory.Column.Order" xml:space="preserve">
-    <value>Order Number</value>
-  </data>
-  <data name="PrintHistory.Column.Platform" xml:space="preserve">
-    <value>Platform</value>
-  </data>
-  <data name="PrintHistory.Column.Printer" xml:space="preserve">
-    <value>Printer</value>
-  </data>
-  <data name="PrintHistory.Column.Status" xml:space="preserve">
-    <value>Status</value>
-  </data>
-  <data name="PrintHistory.Column.Time" xml:space="preserve">
-    <value>Date/Time</value>
-  </data>
   <data name="PrintHistory.Empty" xml:space="preserve">
-    <value>No print history records found.</value>
+    <value>No receipts in this range.</value>
   </data>
   <data name="PrintHistory.EmptyFiltered" xml:space="preserve">
-    <value>No records match the selected filter or search.</value>
+    <value>No receipts match your search.</value>
   </data>
   <data name="PrintHistory.Filter.Last30Days" xml:space="preserve">
-    <value>Last 30 Days</value>
+    <value>Last 30 days</value>
   </data>
   <data name="PrintHistory.Filter.Last7Days" xml:space="preserve">
-    <value>Last 7 Days</value>
+    <value>Last 7 days</value>
   </data>
   <data name="PrintHistory.Filter.Today" xml:space="preserve">
     <value>Today</value>
@@ -390,9 +297,6 @@
   <data name="Reprint.AlreadyPending" xml:space="preserve">
     <value>An active print job already exists for this order.</value>
   </data>
-  <data name="Reprint.Button" xml:space="preserve">
-    <value>Reprint</value>
-  </data>
   <data name="Reprint.Created" xml:space="preserve">
     <value>Reprint job created. Print Bridge will pick it up shortly.</value>
   </data>
@@ -408,23 +312,11 @@
   <data name="Reprint.OrderNotFound" xml:space="preserve">
     <value>Order not found.</value>
   </data>
-  <data name="Tab.PrintHistory" xml:space="preserve">
-    <value>Print History</value>
-  </data>
   <data name="Tab.Settings" xml:space="preserve">
     <value>Settings</value>
   </data>
-  <data name="Tray.ConnectionStatus" xml:space="preserve">
-    <value>● {0}</value>
-  </data>
   <data name="Tray.Exit" xml:space="preserve">
     <value>Close app (printing continues)</value>
-  </data>
-  <data name="Tray.PrintHistory" xml:space="preserve">
-    <value>Print History</value>
-  </data>
-  <data name="Tray.PrinterTest" xml:space="preserve">
-    <value>Printer Test</value>
   </data>
   <data name="Tray.Logs" xml:space="preserve">
     <value>Logs</value>
@@ -488,9 +380,6 @@
   <data name="Validation.PrinterRequired" xml:space="preserve">
     <value>Select a printer before starting receipt printing.</value>
   </data>
-  <data name="JobType.Receipt" xml:space="preserve">
-    <value>Receipt</value>
-  </data>
   <data name="Auto.InvalidLink" xml:space="preserve"><value>The setup link is invalid or malformed.</value></data>
   <data name="Auto.Connected" xml:space="preserve"><value>Print Bridge connected successfully.</value></data>
   <data name="Auto.ConnectedPrinterMissing" xml:space="preserve"><value>Wasla connection completed. Select a printer before starting receipt printing.</value></data>
@@ -514,12 +403,6 @@
   <data name="Auto.ChangePending" xml:space="preserve"><value>Moving Print Bridge to the new restaurant could not be confirmed yet. Print Bridge finishes the change automatically as soon as the Wasla server can be reached. Meanwhile it never prints orders for a restaurant it no longer belongs to.</value></data>
   <data name="Auto.DestinationDeviceDisabled" xml:space="preserve"><value>The device the new restaurant chose in Wasla is turned off (passive), so Print Bridge was not moved there. Nothing was changed. Turn the device on in Wasla, or create a setup link for a new device.</value></data>
   <data name="Auto.PreviousChangeCompleted" xml:space="preserve"><value>The restaurant change you approved earlier was finished first; Print Bridge is now connected to that restaurant. The setup link you just opened was not applied; open it again if you still need it.</value></data>
-  <data name="Shell.Connection.Connecting" xml:space="preserve">
-    <value>Connecting</value>
-  </data>
-  <data name="Shell.Detail.Online" xml:space="preserve">
-    <value>Connected to Wasla. Waiting for new receipt jobs.</value>
-  </data>
   <data name="Shell.Detail.Connecting" xml:space="preserve">
     <value>Contacting the Wasla server…</value>
   </data>
@@ -532,26 +415,11 @@
   <data name="Shell.Detail.UnexpectedError" xml:space="preserve">
     <value>An unexpected error occurred. Details are in the log file: Settings → Advanced → Open logs folder.</value>
   </data>
-  <data name="Shell.LastJob.Title" xml:space="preserve">
-    <value>Latest print job</value>
-  </data>
-  <data name="Shell.Today.Title" xml:space="preserve">
-    <value>Today</value>
-  </data>
   <data name="Shell.Nav.Label" xml:space="preserve">
     <value>Sections</value>
   </data>
-  <data name="Shell.Tab.Overview" xml:space="preserve">
-    <value>Overview</value>
-  </data>
   <data name="Shell.Tile.Printer" xml:space="preserve">
     <value>Printer</value>
-  </data>
-  <data name="Shell.Tile.Engine" xml:space="preserve">
-    <value>Listening</value>
-  </data>
-  <data name="Shell.Overview.Actions" xml:space="preserve">
-    <value>Quick actions</value>
   </data>
   <data name="Shell.Action.Reconnect" xml:space="preserve">
     <value>Reconnect</value>
@@ -559,14 +427,8 @@
   <data name="Shell.Action.ConfigurePrinter" xml:space="preserve">
     <value>Choose printer</value>
   </data>
-  <data name="Shell.Action.ShowDiagnostics" xml:space="preserve">
-    <value>Show diagnostics</value>
-  </data>
   <data name="Shell.Action.Working" xml:space="preserve">
     <value>Working…</value>
-  </data>
-  <data name="Shell.Action.Confirm" xml:space="preserve">
-    <value>Confirm</value>
   </data>
   <data name="Shell.Action.Cancel" xml:space="preserve">
     <value>Cancel</value>
@@ -596,28 +458,22 @@
     <value>Time range</value>
   </data>
   <data name="Shell.History.ConfirmReprint" xml:space="preserve">
-    <value>Reprint this receipt?</value>
-  </data>
-  <data name="Shell.History.Previous" xml:space="preserve">
-    <value>Previous</value>
-  </data>
-  <data name="Shell.History.Next" xml:space="preserve">
-    <value>Next</value>
+    <value>Print this receipt once more?</value>
   </data>
   <data name="Shell.History.Loading" xml:space="preserve">
-    <value>Loading history…</value>
+    <value>Loading receipts…</value>
   </data>
   <data name="Shell.History.Error.Printer" xml:space="preserve">
-    <value>The printer could not be reached.</value>
+    <value>The printer did not take the receipt. Print it again from the Wasla panel.</value>
   </data>
   <data name="Shell.History.Error.Server" xml:space="preserve">
-    <value>The server did not confirm the job.</value>
+    <value>Wasla did not hand this receipt to this computer, so it was not printed. Print it again from the Wasla panel.</value>
   </data>
   <data name="Shell.History.Error.Generic" xml:space="preserve">
-    <value>Could not print. Details are in the log file.</value>
+    <value>The receipt could not be printed. Print it again from the Wasla panel.</value>
   </data>
   <data name="Shell.History.Skipped" xml:space="preserve">
-    <value>The job was handled elsewhere or was no longer waiting.</value>
+    <value>This receipt was handled elsewhere or was no longer waiting.</value>
   </data>
   <data name="Shell.History.DryRun" xml:space="preserve">
     <value>Test mode: not printed on paper.</value>
@@ -637,11 +493,8 @@
   <data name="Shell.Toast.Dismiss" xml:space="preserve">
     <value>Dismiss</value>
   </data>
-  <data name="Shell.Device.Unknown" xml:space="preserve">
-    <value>Device name not received yet</value>
-  </data>
   <data name="Shell.Op.Started" xml:space="preserve">
-    <value>Listening started.</value>
+    <value>Printing started.</value>
   </data>
   <data name="Shell.Op.Stopped" xml:space="preserve">
     <value>Printing stopped. It stays stopped until you select Start.</value>
@@ -808,38 +661,23 @@
   <data name="RuntimeIssue.DataFolderNotSecured.Detail" xml:space="preserve">
     <value>The Print Bridge service did not start printing because the permissions of its data folder are not safe. Reinstall Print Bridge or contact your computer administrator.</value>
   </data>
-  <data name="ConnectionSummary.ServiceUnavailable" xml:space="preserve">
-    <value>Service unavailable</value>
-  </data>
   <data name="Shell.Setup.CheckExpired" xml:space="preserve">
     <value>The connection check expired; nothing was saved. Try connecting again.</value>
   </data>
   <data name="JobStatus.Uncertain" xml:space="preserve">
     <value>Needs checking</value>
   </data>
-  <data name="JobStatusBadge.Uncertain" xml:space="preserve">
-    <value>Needs checking</value>
-  </data>
   <data name="Shell.History.Uncertain" xml:space="preserve">
-    <value>It is not known whether this receipt printed: Print Bridge stopped while sending it, or Windows did not finish it normally. Check the printer and choose what happened. If it did not print, Wasla can print it again.</value>
+    <value>Check the printer and choose.</value>
   </data>
   <data name="Shell.History.UncertainInWasla" xml:space="preserve">
-    <value>It is not known whether this receipt printed, and the connection has changed since. Check this order's receipt in the Wasla panel.</value>
+    <value>The connection has changed since. Check this receipt in the Wasla panel.</value>
   </data>
   <data name="Shell.History.Printed" xml:space="preserve">
     <value>It printed</value>
   </data>
   <data name="Shell.History.NotPrinted" xml:space="preserve">
     <value>It did not print</value>
-  </data>
-  <data name="Shell.History.ConfirmPrinted" xml:space="preserve">
-    <value>Did the receipt come out on paper? It is reported to Wasla as printed.</value>
-  </data>
-  <data name="Shell.History.ConfirmNotPrinted" xml:space="preserve">
-    <value>The receipt did not print? It is reported to Wasla as not printed, so you can print it again from Wasla.</value>
-  </data>
-  <data name="Shell.Activity.NeedsCheck" xml:space="preserve">
-    <value>Receipts to check</value>
   </data>
   <data name="Shell.Op.ResolvedPrinted" xml:space="preserve">
     <value>Reported as printed.</value>
@@ -1107,5 +945,170 @@
   </data>
   <data name="Shell.Update.Failed.Setup.Title" xml:space="preserve">
     <value>The setup could not be opened</value>
+  </data>
+  <data name="Shell.Tab.Receipts" xml:space="preserve">
+    <value>Receipts</value>
+  </data>
+  <data name="Shell.Receipts.List" xml:space="preserve">
+    <value>Receipt list</value>
+  </data>
+  <data name="Shell.Receipts.Last" xml:space="preserve">
+    <value>Latest receipt</value>
+  </data>
+  <data name="Shell.Receipts.Chosen" xml:space="preserve">
+    <value>Selected receipt</value>
+  </data>
+  <data name="Shell.Receipts.BackToLast" xml:space="preserve">
+    <value>Back to latest</value>
+  </data>
+  <data name="Shell.Receipts.Back" xml:space="preserve">
+    <value>Back</value>
+  </data>
+  <data name="Shell.Receipts.DidItPrint" xml:space="preserve">
+    <value>Did it print on paper?</value>
+  </data>
+  <data name="Shell.Receipts.SearchClose" xml:space="preserve">
+    <value>Close search</value>
+  </data>
+  <data name="Shell.Action.Start" xml:space="preserve">
+    <value>Start</value>
+  </data>
+  <data name="Shell.Action.Stop" xml:space="preserve">
+    <value>Stop</value>
+  </data>
+  <data name="Shell.Action.TestReceipt" xml:space="preserve">
+    <value>Print test receipt</value>
+  </data>
+  <data name="Shell.Action.Reprint" xml:space="preserve">
+    <value>Reprint</value>
+  </data>
+  <data name="Shell.Action.Print" xml:space="preserve">
+    <value>Print</value>
+  </data>
+  <data name="Shell.Action.ChooseOtherPrinter" xml:space="preserve">
+    <value>Choose another printer</value>
+  </data>
+  <data name="Shell.Action.Retry" xml:space="preserve">
+    <value>Try now</value>
+  </data>
+  <data name="Shell.Action.TestModeOff" xml:space="preserve">
+    <value>Turn off test mode</value>
+  </data>
+  <data name="Shell.Action.ShowUpdate" xml:space="preserve">
+    <value>Show update</value>
+  </data>
+  <data name="JobStatus.Unreported" xml:space="preserve">
+    <value>Not reported</value>
+  </data>
+  <data name="Platform.TrendyolYemek.Short" xml:space="preserve">
+    <value>Trendyol Go</value>
+  </data>
+  <data name="Shell.History.Yesterday" xml:space="preserve">
+    <value>Yesterday</value>
+  </data>
+  <data name="Shell.History.EmptyToday" xml:space="preserve">
+    <value>For earlier receipts, select “Today” and change the range.</value>
+  </data>
+  <data name="Shell.History.Count.One" xml:space="preserve">
+    <value>{0} receipt</value>
+  </data>
+  <data name="Shell.History.Count.Few" xml:space="preserve">
+    <value>{0} receipts</value>
+  </data>
+  <data name="Shell.History.Count.Many" xml:space="preserve">
+    <value>{0} receipts</value>
+  </data>
+  <data name="Shell.History.Count.Other" xml:space="preserve">
+    <value>{0} receipts</value>
+  </data>
+  <data name="Shell.History.Error.CheckedByUser" xml:space="preserve">
+    <value>Reported as not printed. You can print it again from the Wasla panel.</value>
+  </data>
+  <data name="Shell.History.Error.Unreported" xml:space="preserve">
+    <value>The receipt was sent to the printer, but Wasla could not be told. Its status in the panel may be wrong.</value>
+  </data>
+  <data name="Shell.Printing.On.Title" xml:space="preserve">
+    <value>Printing is on</value>
+  </data>
+  <data name="Shell.Printing.On.NoReceiptToday" xml:space="preserve">
+    <value>No receipts yet today. The first one appears here once it is sent to the printer.</value>
+  </data>
+  <data name="Shell.Printing.Connecting.Title" xml:space="preserve">
+    <value>Connecting…</value>
+  </data>
+  <data name="Shell.Printing.Connecting.Message" xml:space="preserve">
+    <value>Connecting to Wasla.</value>
+  </data>
+  <data name="Shell.Printing.Stopped.Title" xml:space="preserve">
+    <value>Printing is stopped</value>
+  </data>
+  <data name="Shell.Printing.Stopped.Message" xml:space="preserve">
+    <value>No receipts are printed until you start it. It stays stopped even after the computer restarts.</value>
+  </data>
+  <data name="Shell.Printing.Stopped.NotStarted" xml:space="preserve">
+    <value>No receipts are printed until you start it.</value>
+  </data>
+  <data name="Shell.Printing.TestMode.Title" xml:space="preserve">
+    <value>Test mode is on</value>
+  </data>
+  <data name="Shell.Printing.TestMode.Message" xml:space="preserve">
+    <value>Receipts are not printed on paper, but Wasla is told they printed.</value>
+  </data>
+  <data name="Shell.Printing.Unreachable.Title" xml:space="preserve">
+    <value>Wasla can't be reached</value>
+  </data>
+  <data name="Shell.Printing.Unreachable.Message" xml:space="preserve">
+    <value>Check your internet connection. It keeps trying on its own; waiting receipts print once the connection is back.</value>
+  </data>
+  <data name="Shell.Printing.Problem.Title" xml:space="preserve">
+    <value>There is a problem</value>
+  </data>
+  <data name="Shell.Printing.NotConnected.Title" xml:space="preserve">
+    <value>Not connected to Wasla</value>
+  </data>
+  <data name="Shell.Printing.NotConnected.Message" xml:space="preserve">
+    <value>This computer is not connected to a restaurant. Connect to Wasla to print receipts.</value>
+  </data>
+  <data name="Shell.Printing.Reconnect.Title" xml:space="preserve">
+    <value>Connection is no longer valid</value>
+  </data>
+  <data name="Shell.Printing.Reconnect.Message" xml:space="preserve">
+    <value>This computer's connection was removed or renewed in the Wasla panel. Reconnect to print receipts.</value>
+  </data>
+  <data name="Shell.Printing.PrinterNotChosen.Title" xml:space="preserve">
+    <value>No printer chosen</value>
+  </data>
+  <data name="Shell.Printing.PrinterNotChosen.Message" xml:space="preserve">
+    <value>Choose the printer for your receipts.</value>
+  </data>
+  <data name="Shell.Printing.PrinterNotFound.Title" xml:space="preserve">
+    <value>Printer not found</value>
+  </data>
+  <data name="Shell.Printing.PrinterNotFound.Message" xml:space="preserve">
+    <value>This printer was not found on this computer. Check that it is plugged in and added in Windows, or choose another printer.</value>
+  </data>
+  <data name="Shell.Printing.PrinterOffline.Title" xml:space="preserve">
+    <value>Printer is offline</value>
+  </data>
+  <data name="Shell.Printing.PrinterOffline.Message" xml:space="preserve">
+    <value>New receipts print once the printer is ready. Check that it is on, and check its cable and paper.</value>
+  </data>
+  <data name="Shell.Printing.PrinterPaused.Title" xml:space="preserve">
+    <value>Printer is paused in Windows</value>
+  </data>
+  <data name="Shell.Printing.PrinterPaused.Message" xml:space="preserve">
+    <value>New receipts print once the printer is resumed. Resume printing in the printer's queue in Windows.</value>
+  </data>
+  <data name="Shell.Printing.PrinterError.Title" xml:space="preserve">
+    <value>Printer reports a problem</value>
+  </data>
+  <data name="Shell.Printing.PrinterError.Message" xml:space="preserve">
+    <value>New receipts print once the printer is ready. Check its paper, cover and cable.</value>
+  </data>
+  <data name="Shell.Printing.Updating.Title" xml:space="preserve">
+    <value>Printing is paused</value>
+  </data>
+  <data name="Shell.Printing.Updating.Message" xml:space="preserve">
+    <value>Version {0} is being installed. Printing continues on its own when it is done.</value>
   </data>
 </root>

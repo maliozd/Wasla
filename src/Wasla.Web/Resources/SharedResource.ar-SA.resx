@@ -3063,7 +3063,7 @@
   <data name="PrintBridge.Manual.Next" xml:space="preserve"><value>افتح الآن Print Bridge وانقر على "الاتصال بـ Wasla" (في الإعدادات، ضمن اتصال Wasla)، والصق القيمتين في الحقلين اللذين يحملان الاسم نفسه، ثم انقر على "الاتصال والحفظ".</value></data>
   <data name="PrintBridge.Manual.NotConnectedYet" xml:space="preserve"><value>إنشاء الرمز أو نسخه لا يربط Print Bridge. لا يُعدّ متصلًا إلا بعد أن يتحقق Wasla من الاتصال القادم من Print Bridge.</value></data>
   <data name="PrintBridge.Manual.Verified" xml:space="preserve"><value>تحقق Wasla من اتصال Print Bridge. يمكنك المتابعة من لوحة الإعداد الموجّه أعلى هذه الصفحة.</value></data>
-  <data name="PrintBridge.Manual.StillWaiting" xml:space="preserve"><value>لم يتحقق Wasla من الاتصال بعد. انقر على "اختبار الاتصال" في Print Bridge، ثم أعد تحميل هذه الصفحة للتحقق مرة أخرى.</value></data>
+  <data name="PrintBridge.Manual.StillWaiting" xml:space="preserve"><value>لم يتحقق Wasla من الاتصال بعد. افتح Print Bridge، وإذا ظهرت مشكلة في شاشة الإيصالات فاتبع الخطوة المذكورة هناك. ثم أعد تحميل هذه الصفحة للتحقق مرة أخرى.</value></data>
   <data name="PrintBridge.Manual.ManageDevice" xml:space="preserve"><value>إدارة هذا الجهاز: تجديد رمزه أو إزالته</value></data>
   <data name="PrintBridge.Auto.SetupModeTitle" xml:space="preserve"><value>وضع الإعداد</value></data>
   <data name="PrintBridge.Auto.NewDeviceModeTitle" xml:space="preserve"><value>إعداد جهاز جديد</value></data>

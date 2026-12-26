@@ -24,9 +24,32 @@ function snapshot(overrides) {
   return message((m) => { if (overrides) { overrides(m.payload); } }).payload;
 }
 
+/** The fixture shows a problem, so that every field has a value; here printing works. */
+function printing(overrides) {
+  return snapshot((p) => {
+    p.connection.state = 'online';
+    Object.assign(p.printing, { state: 'on', tone: 'ok', message: null, action: null });
+    p.receiptToCheck = null;
+    if (overrides) { overrides(p); }
+  });
+}
+
+function receipt(overrides) {
+  return Object.assign(JSON.parse(JSON.stringify(fixture.payload.lastReceipt)), overrides);
+}
+
+const REF = 'h00000000000000';
+
+/** Receipts 1, 2, 3… of the list, each with its own handle. */
+function receipts(count, overrides) {
+  return Array.from({ length: count }, (_, i) => receipt(Object.assign({
+    ref: REF + String(i + 1).padStart(2, '0'), number: String(40 - i), codes: 'x7kd-26' + String(i + 10)
+  }, overrides)));
+}
+
 function operationMessage(payload, sequence) {
   return {
-    version: 6,
+    version: 7,
     type: 'operation.result',
     sequence: sequence || 2,
     payload: Object.assign({ requestId: REQUEST_ID, operation: 'printer.testPrint', outcome: 'succeeded', message: 'Test çıktısı gönderildi.' }, payload)
@@ -35,7 +58,7 @@ function operationMessage(payload, sequence) {
 
 function historyMessage(history, sequence) {
   return {
-    version: 6,
+    version: 7,
     type: 'history.result',
     sequence: sequence || 3,
     payload: {
@@ -45,22 +68,11 @@ function historyMessage(history, sequence) {
         page: 0,
         pageSize: 20,
         total: 1,
-        hasPrevious: false,
         hasNext: false,
         filtered: false,
-        pageLabel: '1–1 / 1',
-        items: [{
-          ref: 'h0123456789abcdef',
-          time: '04.10.2026 20:23',
-          order: 'GTR-1001',
-          platform: 'Yemeksepeti',
-          printer: 'POS-58',
-          status: 'printed',
-          statusLabel: '✓ Yazdırıldı',
-          detail: null,
-          canReprint: true,
-          canResolve: false
-        }]
+        countLabel: '1 fiş',
+        empty: null,
+        items: [receipt()]
       }, history)
     }
   };
@@ -71,9 +83,10 @@ test('accepts a well-formed host snapshot', () => {
 
   assert.equal(result.kind, 'snapshot');
   assert.equal(result.sequence, 1);
-  assert.equal(result.payload.connection.state, 'online');
-  assert.equal(result.payload.engine.state, 'running');
-  assert.equal(result.payload.device.name, 'Kasa 1');
+  assert.equal(result.payload.connection.state, 'offline');
+  assert.equal(result.payload.printing.state, 'unreachable');
+  assert.equal(result.payload.lastReceipt.number, '47');
+  assert.equal(result.payload.receiptToCheck.status, 'uncertain');
   assert.deepEqual(result.payload.printer.installed, ['Microsoft Print to PDF', 'POS-58']);
 });
 
@@ -83,7 +96,7 @@ test('accepts operation and history results', () => {
   for (const outcome of ['succeeded', 'failed', 'busy', 'duplicate', 'rejected', 'cancelled']) {
     assert.notEqual(model.readHostMessage(operationMessage({ outcome }), 1), null, outcome);
   }
-  assert.notEqual(model.readHostMessage(historyMessage({ items: [], total: 0, pageLabel: '0 / 0' }), 1), null);
+  assert.notEqual(model.readHostMessage(historyMessage({ items: [], total: 0, countLabel: '0 fiş', empty: 'Fiş yok.' }), 1), null);
 });
 
 test('drops stale and repeated sequences for every host message type', () => {
@@ -107,8 +120,10 @@ test('rejects other versions, types and envelopes', () => {
     message((m) => { m.version = 4; }),
     // Version 5 had a Printer tab, no restaurant name, one text per update stage and a diagnostics table (raised to 6).
     message((m) => { m.version = 5; }),
-    message((m) => { m.version = 7; }),
-    message((m) => { m.version = '6'; }),
+    // Version 6 had an overview, history pages one at a time and an action bar (raised to 7).
+    message((m) => { m.version = 6; }),
+    message((m) => { m.version = 8; }),
+    message((m) => { m.version = '7'; }),
     message((m) => { m.type = 'snapshot.request'; }),
     message((m) => { m.type = 'eval'; }),
     message((m) => { m.sequence = '2'; }),
@@ -125,9 +140,20 @@ test('rejects snapshots the page cannot render truthfully', () => {
   const cases = [
     (p) => { p.connection.state = 'printing'; },
     (p) => { p.connection.state = 'ONLINE'; },
-    (p) => { delete p.connection.label; },
-    (p) => { p.engine.state = 'paused'; },
-    (p) => { delete p.engine; },
+    (p) => { delete p.printing; },
+    (p) => { p.printing.state = 'paused'; },
+    (p) => { p.printing.tone = 'red'; },
+    (p) => { p.printing.title = ''; },
+    (p) => { p.printing.title = null; },
+    (p) => { delete p.printing.line; },
+    (p) => { p.printing.message = 7; },
+    (p) => { p.printing.action = 'retry'; },
+    (p) => { p.printing.action.id = 'reboot'; },
+    (p) => { p.printing.action.label = null; },
+    (p) => { p.printing.action.primary = 'yes'; },
+    (p) => { p.printing.paperEdge = null; },
+    (p) => { delete p.printing.showTest; },
+    (p) => { p.printing.showStop = 1; },
     (p) => { p.direction = 'auto'; },
     (p) => { p.printer.state = 'busy'; },
     (p) => { p.printer.name = 42; },
@@ -135,9 +161,13 @@ test('rejects snapshots the page cannot render truthfully', () => {
     (p) => { p.printer.installed = [1]; },
     (p) => { delete p.printer.autoCut; },
     (p) => { p.printer.autoCut = 'false'; },
-    (p) => { p.activity.jobsToday = -1; },
-    (p) => { p.activity.failedToday = '0'; },
-    (p) => { p.lastJob.status = 'queued'; },
+    (p) => { delete p.lastReceipt; },
+    (p) => { p.lastReceipt.status = 'queued'; },
+    (p) => { p.lastReceipt.ref = '4b6f0c8e-1f8a-4f5e-9d9e-0f3a9c000001'; },
+    (p) => { p.lastReceipt.number = 47; },
+    (p) => { p.receiptToCheck.canResolve = 'true'; },
+    (p) => { delete p.receiptToCheck; },
+    (p) => { p.receiptsVersion = 3; },
     (p) => { p.actions.start = 'true'; },
     (p) => { delete p.actions.testPrint; },
     (p) => { delete p.busy.testPrint; },
@@ -174,8 +204,16 @@ test('rejects malformed operation and history results', () => {
     historyMessage({ page: -1 }),
     historyMessage({ pageSize: 0 }),
     historyMessage({ hasNext: 'true' }),
-    historyMessage({ items: [{ ref: '../etc', time: '', order: '', platform: '', printer: '', status: 'printed', statusLabel: '', detail: null, canReprint: true }] }),
-    historyMessage({ items: [{ ref: 'h0123456789abcdef', time: '', order: '', platform: '', printer: '', status: 'printed', statusLabel: '', detail: null, canReprint: 'yes' }] })
+    historyMessage({ countLabel: 1 }),
+    historyMessage({ empty: undefined }),
+    historyMessage({ items: [receipt({ ref: '../etc' })] }),
+    historyMessage({ items: [receipt({ canReprint: 'yes' })] }),
+    historyMessage({ items: [receipt({ logo: '../evil' })] }),
+    historyMessage({ items: [receipt({ logo: 'toString' })] }),
+    historyMessage({ items: [receipt({ today: 'yes' })] }),
+    historyMessage({ items: [receipt({ detail: 5 })] }),
+    // More rows than the blocks asked for.
+    historyMessage({ pageSize: 2, total: 3, items: receipts(3) })
   ];
 
   for (const candidate of cases) {
@@ -183,34 +221,44 @@ test('rejects malformed operation and history results', () => {
   }
 });
 
-test('accepts every connection state the host can send and an empty last job', () => {
+test('a list holds every block up to the one it was asked for', () => {
+  assert.notEqual(model.readHostMessage(historyMessage({ page: 1, pageSize: 2, total: 3, items: receipts(3) }), 1), null);
+});
+
+test('accepts every state the host can send and a day without receipts', () => {
   for (const state of ['online', 'connecting', 'offline', 'error', 'notConfigured', 'stopped']) {
     assert.notEqual(model.readHostMessage(message((m) => { m.payload.connection.state = state; }), 0), null, state);
   }
-  assert.notEqual(model.readHostMessage(message((m) => { m.payload.lastJob = null; m.payload.printer.name = null; m.payload.printer.installed = []; }), 0), null);
+  assert.notEqual(model.readHostMessage(message((m) => { m.payload.lastReceipt = null; m.payload.receiptToCheck = null; m.payload.printing.line = null; m.payload.printer.name = null; m.payload.printer.installed = []; }), 0), null);
   // WAS-216: an offline, paused or failing printer as Windows reports it.
   assert.notEqual(model.readHostMessage(message((m) => { m.payload.printer.state = 'unavailable'; }), 0), null);
   assert.deepEqual(model.CONNECTION_STATES, ['online', 'connecting', 'offline', 'error', 'notConfigured', 'stopped']);
+  for (const state of model.PRINTING_STATES) {
+    assert.notEqual(model.readHostMessage(message((m) => { Object.assign(m.payload.printing, { state, message: null, action: null }); }), 0), null, state);
+  }
+  for (const status of model.RECEIPT_STATUSES) {
+    assert.notEqual(model.readHostMessage(message((m) => { m.payload.lastReceipt.status = status; }), 0), null, status);
+  }
 });
 
 test('creates only allowlisted, versioned commands with their allowed fields', () => {
-  assert.deepEqual(JSON.parse(model.createCommand('ui.ready')), { version: 6, type: 'ui.ready', payload: {} });
-  assert.deepEqual(JSON.parse(model.createCommand('snapshot.request', { tab: 'settings' })), { version: 6, type: 'snapshot.request', payload: {} });
+  assert.deepEqual(JSON.parse(model.createCommand('ui.ready')), { version: 7, type: 'ui.ready', payload: {} });
+  assert.deepEqual(JSON.parse(model.createCommand('snapshot.request', { tab: 'settings' })), { version: 7, type: 'snapshot.request', payload: {} });
   assert.deepEqual(
     JSON.parse(model.createCommand('language.change', { culture: 'ar-SA', extra: 'ignored' })),
-    { version: 6, type: 'language.change', payload: { culture: 'ar-SA' } });
+    { version: 7, type: 'language.change', payload: { culture: 'ar-SA' } });
   assert.deepEqual(
     JSON.parse(model.createCommand('printer.save', { requestId: REQUEST_ID, name: 'POS-58', autoCut: true, path: 'C:\\x' })),
-    { version: 6, type: 'printer.save', payload: { requestId: REQUEST_ID, name: 'POS-58', autoCut: true } });
+    { version: 7, type: 'printer.save', payload: { requestId: REQUEST_ID, name: 'POS-58', autoCut: true } });
   assert.deepEqual(
     JSON.parse(model.createCommand('printer.save', { requestId: REQUEST_ID, name: 'POS-58', autoCut: false })),
-    { version: 6, type: 'printer.save', payload: { requestId: REQUEST_ID, name: 'POS-58', autoCut: false } });
+    { version: 7, type: 'printer.save', payload: { requestId: REQUEST_ID, name: 'POS-58', autoCut: false } });
   assert.deepEqual(
     JSON.parse(model.createCommand('history.query', { requestId: REQUEST_ID, range: 'last7Days', page: 2, search: '' })),
-    { version: 6, type: 'history.query', payload: { requestId: REQUEST_ID, range: 'last7Days', page: 2 } });
+    { version: 7, type: 'history.query', payload: { requestId: REQUEST_ID, range: 'last7Days', page: 2 } });
   assert.deepEqual(
     JSON.parse(model.createCommand('history.reprint', { requestId: REQUEST_ID, itemRef: 'h0123456789abcdef', jobId: 'x' })),
-    { version: 6, type: 'history.reprint', payload: { requestId: REQUEST_ID, itemRef: 'h0123456789abcdef' } });
+    { version: 7, type: 'history.reprint', payload: { requestId: REQUEST_ID, itemRef: 'h0123456789abcdef' } });
   assert.deepEqual(model.COMMANDS, [
     'ui.ready', 'snapshot.request', 'language.change',
     'engine.start', 'engine.stop', 'connection.test', 'connection.openSetup', 'connection.reset',
@@ -220,17 +268,17 @@ test('creates only allowlisted, versioned commands with their allowed fields', (
   // WAS-61: the user's check of a receipt whose paper outcome is unknown; printed must be a boolean, false included.
   assert.deepEqual(
     JSON.parse(model.createCommand('history.resolve', { requestId: REQUEST_ID, itemRef: 'h0123456789abcdef', printed: false, jobId: 'x' })),
-    { version: 6, type: 'history.resolve', payload: { requestId: REQUEST_ID, itemRef: 'h0123456789abcdef', printed: false } });
+    { version: 7, type: 'history.resolve', payload: { requestId: REQUEST_ID, itemRef: 'h0123456789abcdef', printed: false } });
   assert.throws(() => model.createCommand('history.resolve', { requestId: REQUEST_ID, itemRef: 'h0123456789abcdef', printed: 'yes' }), /invalid printed/);
   assert.throws(() => model.createCommand('history.resolve', { requestId: REQUEST_ID, itemRef: 'h0123456789abcdef' }), /requires printed/);
   assert.deepEqual(
     JSON.parse(model.createCommand('connection.openSetup', { requestId: REQUEST_ID, serverUrl: 'https://x.test' })),
-    { version: 6, type: 'connection.openSetup', payload: { requestId: REQUEST_ID } });
+    { version: 7, type: 'connection.openSetup', payload: { requestId: REQUEST_ID } });
   assert.deepEqual(
     JSON.parse(model.createCommand('settings.save', {
       requestId: REQUEST_ID, testMode: false, idlePollSeconds: 5, busyPollSeconds: 1, errorPollSeconds: 15, maxJobsPerPoll: 10
     })),
-    { version: 6, type: 'settings.save', payload: { requestId: REQUEST_ID, testMode: false, idlePollSeconds: 5, busyPollSeconds: 1, errorPollSeconds: 15 } });
+    { version: 7, type: 'settings.save', payload: { requestId: REQUEST_ID, testMode: false, idlePollSeconds: 5, busyPollSeconds: 1, errorPollSeconds: 15 } });
 });
 
 test('settings.save carries only typed whole numbers and a boolean', () => {
@@ -251,16 +299,14 @@ test('settings.save carries only typed whole numbers and a boolean', () => {
 });
 
 test('accepts tab requests from the host only for known tabs', () => {
-  const navigate = (tab, sequence) => ({ version: 6, type: 'ui.navigate', sequence: sequence || 4, payload: { tab } });
+  const navigate = (tab, sequence) => ({ version: 7, type: 'ui.navigate', sequence: sequence || 4, payload: { tab } });
 
-  assert.deepEqual(model.readHostMessage(navigate('history'), 1), { kind: 'navigate', sequence: 4, payload: { tab: 'history' } });
-  for (const tab of ['overview', 'settings']) {
-    assert.notEqual(model.readHostMessage(navigate(tab), 1), null, tab);
-  }
-  for (const tab of ['logs', 'printer', 'Settings', '', '../history', null, 3]) {
+  assert.deepEqual(model.readHostMessage(navigate('receipts'), 1), { kind: 'navigate', sequence: 4, payload: { tab: 'receipts' } });
+  assert.notEqual(model.readHostMessage(navigate('settings'), 1), null);
+  for (const tab of ['overview', 'history', 'logs', 'printer', 'Settings', '', '../receipts', null, 3]) {
     assert.equal(model.readHostMessage(navigate(tab), 1), null, String(tab));
   }
-  assert.equal(model.readHostMessage(navigate('history', 2), 2), null);
+  assert.equal(model.readHostMessage(navigate('receipts', 2), 2), null);
   assert.notEqual(model.readHostMessage(operationMessage({ requestId: null, operation: 'connection.openSetup' }), 1), null);
 });
 
@@ -348,25 +394,170 @@ test('request ids come from the secure random source', () => {
   assert.match(model.newRequestId(), /^[0-9a-f-]{36}$/);
 });
 
-test('hero actions always offer a next step for errors', () => {
-  assert.deepEqual(model.heroActions(snapshot()), []);
-  assert.deepEqual(model.heroActions(snapshot((p) => { p.engine.state = 'stopped'; p.connection.state = 'stopped'; p.actions.start = true; })), ['start']);
-  assert.deepEqual(model.heroActions(snapshot((p) => { p.connection.state = 'error'; p.actions.reconnect = true; })), ['reconnect', 'showDiagnostics']);
-  assert.deepEqual(model.heroActions(snapshot((p) => { p.connection.state = 'notConfigured'; p.actions.reconnect = true; })), ['connect']);
-  assert.deepEqual(model.heroActions(snapshot((p) => { p.actions.configurePrinter = true; })), ['configurePrinter']);
-  assert.deepEqual(model.heroActions(snapshot((p) => { p.connection.state = 'offline'; })), ['checkConnection', 'showDiagnostics']);
-  assert.deepEqual(model.heroActions(snapshot((p) => { p.connection.state = 'error'; p.actions.checkConnection = false; })), ['showDiagnostics']);
+// ---- the printer, the paper under it and the list ---------------------------------------------------------
+
+const ids = (view) => view.buttons.map((b) => b.id);
+const primary = (view) => view.buttons.filter((b) => b.primary).map((b) => b.id);
+
+test('while printing works the paper shows the latest receipt, and it can be printed again', () => {
+  const s = printing();
+  const view = model.nowView(s, [], null, null);
+
+  assert.equal(view.receipt.ref, s.lastReceipt.ref);
+  assert.equal(view.picked, false);
+  assert.equal(view.heading, s.strings['Shell.Receipts.Last']);
+  assert.equal(view.status, s.lastReceipt.statusLabel);
+  assert.equal(view.message, '');
+  assert.deepEqual(ids(view), ['reprint']);
+  // Nothing on a working screen asks for attention.
+  assert.deepEqual(primary(view), []);
 });
 
-test('the engine toggle follows host state and permissions', () => {
-  assert.deepEqual(model.engineToggle(snapshot()), { command: 'engine.stop', labelKey: 'Button.StopListening', enabled: true, busy: false });
-  assert.deepEqual(
-    model.engineToggle(snapshot((p) => { p.engine.state = 'stopped'; p.actions.stop = false; p.actions.start = false; p.busy.engine = true; })),
-    { command: 'engine.start', labelKey: 'Button.StartListening', enabled: false, busy: true });
+test('a day without receipts and every problem show the message of the host with its one step', () => {
+  const quiet = model.nowView(printing((p) => { p.lastReceipt = null; p.printing.message = 'Bugün henüz fiş yok.'; }), [], null, null);
+  assert.deepEqual([quiet.receipt, quiet.edge, quiet.message, ids(quiet)], [null, false, 'Bugün henüz fiş yok.', []]);
+
+  const steps = {
+    start: ['engine.start', 'start'], connect: ['connection.openSetup', null], reconnect: ['connection.openSetup', null],
+    choosePrinter: [null, null], retry: ['connection.test', 'checkConnection'], testModeOff: ['settings.save', null], showUpdate: [null, null]
+  };
+  assert.deepEqual(Object.keys(steps).sort(), model.PRINTING_ACTIONS.slice().sort());
+  for (const [id, [command, action]] of Object.entries(steps)) {
+    // The latest receipt and one to check exist, but what stops printing matters more.
+    const view = model.nowView(snapshot((p) => { p.printing.action = { id, label: 'Do it', primary: id === 'start' }; }), [], null, null);
+
+    assert.equal(view.receipt, null, id);
+    assert.equal(view.message, fixture.payload.printing.message, id);
+    assert.deepEqual(view.buttons, [{ id, label: 'Do it', primary: id === 'start', quiet: false, command, action }], id);
+    if (command !== null) {
+      assert.ok(model.COMMANDS.includes(command), command);
+    }
+  }
+
+  assert.equal(model.nowView(snapshot((p) => { p.printing.paperEdge = true; }), [], null, null).edge, true);
+});
+
+test('a receipt that needs a check comes before the latest one and asks one question', () => {
+  const s = printing((p) => { p.receiptToCheck = snapshot().receiptToCheck; });
+  const view = model.nowView(s, [], null, null);
+
+  assert.equal(view.receipt.ref, s.receiptToCheck.ref);
+  assert.equal(view.heading, s.strings['JobStatus.Uncertain']);
+  assert.equal(view.status, s.strings['Shell.Receipts.DidItPrint']);
+  assert.equal(view.tone, 'attention');
+  assert.equal(view.message, s.receiptToCheck.detail);
+  assert.deepEqual(view.buttons.map((b) => [b.id, b.command]), [['notPrinted', 'history.resolve'], ['printed', 'history.resolve']]);
+  // Neither answer is suggested.
+  assert.deepEqual(primary(view), []);
+});
+
+test('a receipt chosen in the list stays on the paper, with the way back', () => {
+  const s = printing();
+  const items = receipts(3);
+  const view = model.nowView(s, items, items[1].ref, null);
+
+  assert.deepEqual([view.receipt.ref, view.picked, view.heading], [items[1].ref, true, s.strings['Shell.Receipts.Chosen']]);
+  assert.deepEqual(ids(view), ['back', 'reprint']);
+  assert.equal(view.buttons[0].label, s.strings['Shell.Receipts.BackToLast']);
+  assert.equal(view.buttons[0].quiet, true);
+
+  // Choosing the receipt that is on the paper anyway changes nothing.
+  assert.equal(model.nowView(s, items, s.lastReceipt.ref, null).picked, false);
+  // A choice that is not in the list any more falls back to the printer's own receipt.
+  assert.equal(model.nowView(s, items, 'hffffffffffffffff', null).receipt.ref, s.lastReceipt.ref);
+  // From a problem, or from a receipt to check, the way back does not promise the latest receipt.
+  for (const other of [snapshot(), printing((p) => { p.receiptToCheck = snapshot().receiptToCheck; })]) {
+    assert.equal(model.nowView(other, items, items[1].ref, null).buttons[0].label, s.strings['Shell.Receipts.Back']);
+  }
+});
+
+test('a receipt that did not print says why and is not printed again from here', () => {
+  const s = printing();
+  const failed = receipt({ ref: REF + '09', status: 'failed', statusLabel: 'Basılmadı', detail: 'Yazıcı fişi almadı.', canReprint: false });
+  const view = model.nowView(s, [failed], failed.ref, null);
+
+  assert.deepEqual([view.status, view.tone, view.message, ids(view)], ['Basılmadı', 'danger', 'Yazıcı fişi almadı.', ['back']]);
+});
+
+test('printing again is asked once more, on the same receipt even when a newer one arrives', () => {
+  const s = printing();
+  const items = receipts(2);
+  const asked = model.nowView(s, items, items[0].ref, items[0].ref);
+
+  assert.equal(asked.message, s.strings['Shell.History.ConfirmReprint']);
+  assert.deepEqual(ids(asked), ['cancelReprint', 'confirmReprint']);
+  assert.deepEqual(primary(asked), ['confirmReprint']);
+  assert.equal(asked.buttons[1].command, 'history.reprint');
+
+  const newer = printing((p) => { p.lastReceipt = receipt({ ref: 'haaaaaaaaaaaaaaaa', number: '48' }); });
+  assert.equal(model.nowView(newer, items, items[0].ref, items[0].ref).receipt.ref, items[0].ref);
+  // The question belongs to one receipt only, and never to one that cannot be printed again.
+  assert.deepEqual(ids(model.nowView(s, items, items[1].ref, items[0].ref)), ['back', 'reprint']);
+  const waiting = printing((p) => { Object.assign(p.lastReceipt, { status: 'pending', canReprint: false }); });
+  assert.deepEqual(ids(model.nowView(waiting, [], null, waiting.lastReceipt.ref)), []);
+});
+
+test('every page label the printer needs arrives from the host', () => {
+  for (const key of ['Shell.Receipts.Last', 'Shell.Receipts.Chosen', 'Shell.Receipts.BackToLast', 'Shell.Receipts.Back', 'Shell.Receipts.DidItPrint',
+    'JobStatus.Uncertain', 'Shell.Action.Reprint', 'Shell.Action.Print', 'Shell.Action.Cancel', 'Shell.History.Printed',
+    'Shell.History.NotPrinted', 'Shell.History.ConfirmReprint']) {
+    assert.notEqual(model.text(snapshot(), key), '', key);
+  }
+});
+
+test('a row shows the codes, or what is wrong; assistive technology always hears both', () => {
+  assert.equal(model.rowText(receipt()), '10482213907 · 2K7');
+  assert.equal(model.rowText(receipt({ status: 'failed', statusLabel: 'Basılmadı' })), 'Basılmadı');
+  assert.equal(model.rowText(receipt({ status: 'pending', statusLabel: 'Bekliyor' })), 'Bekliyor');
+  assert.equal(model.rowLabel(receipt({ statusLabel: 'Yazıcıya gönderildi' })), '47, Trendyol Go, 10482213907 · 2K7, Yazıcıya gönderildi, 14:31');
+  assert.equal(model.rowLabel(receipt({ number: '', codes: 'x7kd-2614', statusLabel: 'Basılmadı' })), 'Trendyol Go, x7kd-2614, Basılmadı, 14:31');
+
+  // Colour only where the user has to look.
+  const tones = Object.fromEntries(model.RECEIPT_STATUSES.map((status) => [status, model.receiptTone(status)]));
+  assert.deepEqual(tones, {
+    printed: '', printing: '', pending: 'attention', failed: 'danger', unreported: 'attention', skipped: '', uncertain: 'attention'
+  });
+});
+
+test('a row has the logo of a platform the app knows, and otherwise its name', () => {
+  assert.equal(model.platformLogo(receipt()), 'platforms/uber-eats-trendyol-go.svg');
+  assert.equal(model.platformLogo(receipt({ logo: 'yemeksepeti' })), 'platforms/yemeksepeti.svg');
+  assert.equal(model.platformLogo(receipt({ logo: null })), null);
+});
+
+test('the large text on the paper is the own order number, or the first code of an order without one', () => {
+  assert.deepEqual([model.mainCode(receipt()), model.otherCodes(receipt()), model.mainCodeSize(receipt())], ['47', '10482213907 · 2K7', 'xl']);
+  const old = receipt({ number: '' });
+  assert.deepEqual([model.mainCode(old), model.otherCodes(old), model.mainCodeSize(old)], ['10482213907', '2K7', 's']);
+  const single = receipt({ number: '', codes: 'x7kd-2614' });
+  assert.deepEqual([model.mainCode(single), model.otherCodes(single)], ['x7kd-2614', '']);
+  for (const [number, size] of [['999', 'xl'], ['1000', 'l'], ['10483', 'm'], ['104831', 'm'], ['1048312', 's']]) {
+    assert.equal(model.mainCodeSize(receipt({ number })), size, number);
+  }
+});
+
+test('longer ranges are grouped by day; today needs no heading', () => {
+  const items = [receipt({ day: 'Bugün' }), receipt({ day: 'Bugün' }), receipt({ day: 'Dün · 25 Aralık' }), receipt({ day: '24 Aralık' })];
+
+  assert.deepEqual(model.dayGroups(items, 'last7Days').map((g) => [g.day, g.items.length]), [['Bugün', 2], ['Dün · 25 Aralık', 1], ['24 Aralık', 1]]);
+  assert.deepEqual(model.dayGroups(items.slice(0, 2), 'today').map((g) => [g.day, g.items.length]), [['', 2]]);
+  assert.deepEqual(model.dayGroups([], 'today'), []);
+});
+
+test('the arrow keys move through the list and stop at its ends', () => {
+  assert.equal(model.nextRowIndex(0, 'ArrowDown', 3), 1);
+  assert.equal(model.nextRowIndex(2, 'ArrowDown', 3), -1);
+  assert.equal(model.nextRowIndex(0, 'ArrowUp', 3), -1);
+  assert.equal(model.nextRowIndex(1, 'Home', 3), 0);
+  assert.equal(model.nextRowIndex(1, 'End', 3), 2);
+  for (const key of ['ArrowRight', 'Enter', ' ', 'Tab']) {
+    assert.equal(model.nextRowIndex(1, key, 3), -1, key);
+  }
+  assert.equal(model.nextRowIndex(-1, 'End', 0), -1);
 });
 
 test('tab keyboard navigation follows the reading direction', () => {
-  assert.deepEqual(model.TABS, ['overview', 'history', 'settings']);
+  assert.deepEqual(model.TABS, ['receipts', 'settings']);
   assert.equal(model.nextTabIndex(0, 'ArrowRight', 3, false), 1);
   assert.equal(model.nextTabIndex(2, 'ArrowRight', 3, false), 0);
   assert.equal(model.nextTabIndex(0, 'ArrowLeft', 3, false), 2);
@@ -378,42 +569,40 @@ test('tab keyboard navigation follows the reading direction', () => {
   assert.equal(model.nextTabIndex(1, 'Enter', 3, false), -1);
 });
 
-test('announces only real connection changes', () => {
-  const first = snapshot();
-  const refreshed = snapshot((p) => { p.activity.jobsToday = 9; p.busy.testPrint = true; });
-  const offline = snapshot((p) => { p.connection.state = 'offline'; p.connection.label = 'Çevrimdışı'; });
-  const arabic = snapshot((p) => { p.culture = 'ar-SA'; });
+test('announces what changed at the printer, not each refresh or receipt', () => {
+  const first = printing();
+  const offline = snapshot((p) => { p.receiptToCheck = null; });
+  const check = printing((p) => { p.receiptToCheck = snapshot().receiptToCheck; });
 
-  assert.equal(model.shouldAnnounce(null, first), true);
-  assert.equal(model.shouldAnnounce(first, refreshed), false);
-  assert.equal(model.shouldAnnounce(first, offline), true);
-  assert.equal(model.shouldAnnounce(first, arabic), true);
-  assert.equal(model.shouldAnnounce(first, null), false);
-  assert.equal(model.announcement(first), 'Çevrimiçi. Wasla\'ya bağlı. Yeni fiş işleri bekleniyor.');
+  assert.equal(model.printingAnnouncement(null, first), first.printing.title + '.');
+  assert.equal(model.printingAnnouncement(first, printing((p) => { p.lastReceipt.ref = REF + '77'; p.busy.testPrint = true; })), null);
+  // The first receipt of the day replaces the hint without a word.
+  assert.equal(model.printingAnnouncement(printing((p) => { p.printing.message = 'Bugün henüz fiş yok.'; }), first), null);
+  assert.equal(model.printingAnnouncement(first, offline), offline.printing.title + '. ' + offline.printing.message);
+  assert.equal(model.printingAnnouncement(offline, offline), null);
+  assert.equal(
+    model.printingAnnouncement(offline, snapshot((p) => { p.receiptToCheck = null; p.printing.message = 'Another reason'; })),
+    offline.printing.title + '. Another reason.');
+  assert.equal(model.printingAnnouncement(offline, first), first.printing.title + '.');
+  assert.equal(model.printingAnnouncement(first, printing((p) => { p.culture = 'ar-SA'; })), first.printing.title + '.');
+
+  assert.equal(
+    model.printingAnnouncement(first, check),
+    check.strings['JobStatus.Uncertain'] + ': 45. ' + check.strings['Shell.Receipts.DidItPrint']);
+  assert.equal(model.printingAnnouncement(check, check), null);
+  assert.equal(model.printingAnnouncement(check, first), null);
 });
 
-test('history is re-queried only when print activity changed', () => {
+test('the list is read again only when a receipt, the day or the language changed', () => {
   const first = snapshot();
 
-  assert.equal(model.historyChanged(null, first), true);
-  assert.equal(model.historyChanged(first, snapshot((p) => { p.activity.lastContact = 'later'; p.busy.engine = true; })), false);
-  assert.equal(model.historyChanged(first, snapshot((p) => { p.activity.jobsToday = 1; })), true);
-  assert.equal(model.historyChanged(first, snapshot((p) => { p.lastJob.status = 'failed'; })), true);
-  assert.equal(model.historyChanged(first, snapshot((p) => { p.lastJob = null; })), true);
-  assert.equal(model.historyChanged(first, snapshot((p) => { p.culture = 'en-US'; })), true);
+  assert.equal(model.receiptsChanged(null, first), true);
+  assert.equal(model.receiptsChanged(first, snapshot((p) => { p.busy.engine = true; p.printing.state = 'on'; })), false);
+  assert.equal(model.receiptsChanged(first, snapshot((p) => { p.receiptsVersion = 'FFFFFFFFFFFFFFFF'; })), true);
+  assert.equal(model.receiptsChanged(first, snapshot((p) => { p.culture = 'en-US'; })), true);
 });
 
-test('status tones fall back to neutral and never stand alone', () => {
-  assert.equal(model.printerTone('ready'), 'success');
-  assert.equal(model.printerTone('notFound'), 'danger');
-  assert.equal(model.printerTone('notConfigured'), 'warning');
-  assert.equal(model.printerTone('dryRun'), 'info');
-  assert.equal(model.printerTone('unavailable'), 'warning');
-  assert.equal(model.printerTone('unknown'), 'neutral');
-  assert.equal(model.jobTone('failed'), 'danger');
-  assert.equal(model.jobTone('pending'), 'warning');
-  assert.equal(model.jobTone('skipped'), 'neutral');
-  assert.equal(model.jobTone('uncertain'), 'warning');
+test('the outcome of a command decides the tone of its message', () => {
   assert.equal(model.outcomeTone('succeeded'), 'success');
   assert.equal(model.outcomeTone('rejected'), 'error');
   assert.equal(model.outcomeTone('failed'), 'error');
@@ -421,12 +610,9 @@ test('status tones fall back to neutral and never stand alone', () => {
   assert.equal(model.outcomeTone('cancelled'), 'info');
 });
 
-test('falls back to the localized dash, never to a raw key', () => {
+test('a missing text is empty, never a raw key', () => {
   const s = snapshot();
 
-  assert.equal(model.orDash(s, null), '-');
-  assert.equal(model.orDash(s, ''), '-');
-  assert.equal(model.orDash(s, 'POS-58'), 'POS-58');
   assert.equal(model.text(s, 'Missing.Key'), '');
   assert.equal(model.text(s, 'Settings.Language'), 'Dil');
 });
@@ -488,7 +674,7 @@ test('update commands carry only a request id: the page never names a version, a
   for (const type of ['update.check', 'update.start', 'update.cancel']) {
     assert.deepEqual(
       JSON.parse(model.createCommand(type, { requestId: REQUEST_ID, version: '9.9.9', path: 'C:\\setup.exe', attemptId: 'x', arguments: '/quiet' })),
-      { version: 6, type, payload: { requestId: REQUEST_ID } });
+      { version: 7, type, payload: { requestId: REQUEST_ID } });
     assert.throws(() => model.createCommand(type), /requires requestId/);
     assert.throws(() => model.createCommand(type, { requestId: 'x' }), /invalid requestId/);
   }

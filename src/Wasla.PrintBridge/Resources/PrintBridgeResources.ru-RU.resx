@@ -28,18 +28,6 @@
   <data name="Button.ShowToken" xml:space="preserve">
     <value>Показывать</value>
   </data>
-  <data name="Button.StartListening" xml:space="preserve">
-    <value>Начинать</value>
-  </data>
-  <data name="Button.StopListening" xml:space="preserve">
-    <value>Останавливаться</value>
-  </data>
-  <data name="Button.TestConnection" xml:space="preserve">
-    <value>Тестовое соединение</value>
-  </data>
-  <data name="Button.TestPrinter" xml:space="preserve">
-    <value>Распечатать тестовую квитанцию</value>
-  </data>
   <data name="Common.AppTitle" xml:space="preserve">
     <value>Wasla Print Bridge</value>
   </data>
@@ -109,12 +97,6 @@
   <data name="Dashboard.DeviceStatus" xml:space="preserve">
     <value>Статус устройства</value>
   </data>
-  <data name="Dashboard.FailedToday" xml:space="preserve">
-    <value>Не удалось сегодня</value>
-  </data>
-  <data name="Dashboard.JobsToday" xml:space="preserve">
-    <value>Вакансии сегодня</value>
-  </data>
   <data name="Dashboard.LastPoll" xml:space="preserve">
     <value>Последний опрос</value>
   </data>
@@ -129,7 +111,7 @@
     <value>Тестовая печать не удалась.</value>
   </data>
   <data name="JobStatus.Failed" xml:space="preserve">
-    <value>Неуспешный</value>
+    <value>Не напечатан</value>
   </data>
   <data name="JobStatus.Pending" xml:space="preserve">
     <value>В ожидании</value>
@@ -138,25 +120,10 @@
     <value>Отправлено на принтер</value>
   </data>
   <data name="JobStatus.Printing" xml:space="preserve">
-    <value>Печать</value>
+    <value>Печатается</value>
   </data>
   <data name="JobStatus.Skipped" xml:space="preserve">
     <value>Пропущено</value>
-  </data>
-  <data name="JobStatusBadge.Failed" xml:space="preserve">
-    <value>⚠ Не удалось</value>
-  </data>
-  <data name="JobStatusBadge.Pending" xml:space="preserve">
-    <value>○ Ожидается</value>
-  </data>
-  <data name="JobStatusBadge.Printed" xml:space="preserve">
-    <value>✓ Отправлено на принтер</value>
-  </data>
-  <data name="JobStatusBadge.Printing" xml:space="preserve">
-    <value>⏳ Печать</value>
-  </data>
-  <data name="JobStatusBadge.Skipped" xml:space="preserve">
-    <value>– Пропущено</value>
   </data>
   <data name="Language.Arabic" xml:space="preserve">
     <value>عربية</value>
@@ -209,9 +176,6 @@
   <data name="Printing.Started" xml:space="preserve">
     <value>Печать началась</value>
   </data>
-  <data name="RecentJobs.Empty" xml:space="preserve">
-    <value>В этом сеансе еще не было обработано ни одного задания печати.</value>
-  </data>
   <data name="Settings.AgentToken" xml:space="preserve">
     <value>Токен устройства</value>
   </data>
@@ -248,9 +212,6 @@
   </data>
   <data name="Settings.Section.Device" xml:space="preserve"><value>Идентификация устройства</value></data>
   <data name="Settings.Section.DeviceHelp" xml:space="preserve"><value>Управляйте локальной отображаемой информацией этой установки Print Bridge.</value></data>
-  <data name="Settings.DryRunEnabledWarning" xml:space="preserve">
-    <value>Тестовый режим включен. Чеки не будут распечатаны; задания будут только регистрироваться.</value>
-  </data>
   <data name="Status.Connected" xml:space="preserve">
     <value>Подключено</value>
   </data>
@@ -259,12 +220,6 @@
   </data>
   <data name="Status.Disconnected" xml:space="preserve">
     <value>Отключено</value>
-  </data>
-  <data name="Status.Offline" xml:space="preserve">
-    <value>Оффлайн</value>
-  </data>
-  <data name="Status.Online" xml:space="preserve">
-    <value>Онлайн</value>
   </data>
   <data name="Status.Polling" xml:space="preserve">
     <value>Бег</value>
@@ -275,47 +230,14 @@
   <data name="Status.Ready" xml:space="preserve">
     <value>Готовый</value>
   </data>
-  <data name="Status.Running" xml:space="preserve">
-    <value>Бег</value>
-  </data>
-  <data name="Status.Stopped" xml:space="preserve">
-    <value>Остановлено</value>
-  </data>
-  <data name="ConnectionStatus.Connected" xml:space="preserve">
-    <value>Подключено</value>
-  </data>
-  <data name="ConnectionStatus.NotConfigured" xml:space="preserve">
-    <value>Не настроено</value>
-  </data>
-  <data name="ConnectionStatus.Disconnected" xml:space="preserve">
-    <value>Отключено</value>
-  </data>
   <data name="ConnectionStatus.Error" xml:space="preserve">
     <value>Ошибка</value>
-  </data>
-  <data name="ConnectionStatus.Stopped" xml:space="preserve">
-    <value>Остановлено</value>
-  </data>
-  <data name="ConnectionSummary.NotConnected" xml:space="preserve">
-    <value>Не подключено</value>
-  </data>
-  <data name="ConnectionSummary.Disabled" xml:space="preserve">
-    <value>Отключено</value>
   </data>
   <data name="Dashboard.DeviceName" xml:space="preserve">
     <value>Имя устройства</value>
   </data>
-  <data name="Dashboard.LastContact" xml:space="preserve">
-    <value>Последний контакт</value>
-  </data>
-  <data name="Dashboard.LastPrint" xml:space="preserve">
-    <value>Последняя печать</value>
-  </data>
   <data name="Dashboard.LastSuccessfulPoll" xml:space="preserve">
     <value>Последний успешный опрос</value>
-  </data>
-  <data name="Dashboard.ServerStatus" xml:space="preserve">
-    <value>Подключение к серверу</value>
   </data>
   <data name="Dashboard.Version" xml:space="preserve">
     <value>Версия</value>
@@ -326,26 +248,11 @@
   <data name="Platform.Yemeksepeti" xml:space="preserve">
     <value>Yemeksepeti</value>
   </data>
-  <data name="PrintHistory.Column.Order" xml:space="preserve">
-    <value>Номер заказа</value>
-  </data>
-  <data name="PrintHistory.Column.Platform" xml:space="preserve">
-    <value>Платформа</value>
-  </data>
-  <data name="PrintHistory.Column.Printer" xml:space="preserve">
-    <value>Принтер</value>
-  </data>
-  <data name="PrintHistory.Column.Status" xml:space="preserve">
-    <value>Статус</value>
-  </data>
-  <data name="PrintHistory.Column.Time" xml:space="preserve">
-    <value>Дата/Time</value>
-  </data>
   <data name="PrintHistory.Empty" xml:space="preserve">
-    <value>Записи истории печати не найдены.</value>
+    <value>За этот период чеков нет.</value>
   </data>
   <data name="PrintHistory.EmptyFiltered" xml:space="preserve">
-    <value>Нет записей, соответствующих выбранному фильтру или поиску.</value>
+    <value>По вашему запросу чеков не найдено.</value>
   </data>
   <data name="PrintHistory.Filter.Last30Days" xml:space="preserve">
     <value>Последние 30 дней</value>
@@ -380,9 +287,6 @@
   <data name="Reprint.AlreadyPending" xml:space="preserve">
     <value>Для этого заказа уже существует активное задание печати.</value>
   </data>
-  <data name="Reprint.Button" xml:space="preserve">
-    <value>Перепечатка</value>
-  </data>
   <data name="Reprint.Created" xml:space="preserve">
     <value>Задание повторной печати создано. Print Bridge заберет его в ближайшее время.</value>
   </data>
@@ -398,23 +302,11 @@
   <data name="Reprint.OrderNotFound" xml:space="preserve">
     <value>Заказ не найден.</value>
   </data>
-  <data name="Tab.PrintHistory" xml:space="preserve">
-    <value>Распечатать историю</value>
-  </data>
   <data name="Tab.Settings" xml:space="preserve">
     <value>Настройки</value>
   </data>
-  <data name="Tray.ConnectionStatus" xml:space="preserve">
-    <value>● {0}</value>
-  </data>
   <data name="Tray.Exit" xml:space="preserve">
     <value>Закрыть приложение (печать продолжится)</value>
-  </data>
-  <data name="Tray.PrintHistory" xml:space="preserve">
-    <value>Распечатать историю</value>
-  </data>
-  <data name="Tray.PrinterTest" xml:space="preserve">
-    <value>Тест принтера</value>
   </data>
   <data name="Tray.Logs" xml:space="preserve">
     <value>Журналы</value>
@@ -476,9 +368,6 @@
   <data name="Validation.PrinterRequired" xml:space="preserve">
     <value>Выберите принтер перед запуском печати чеков.</value>
   </data>
-  <data name="JobType.Receipt" xml:space="preserve">
-    <value>Квитанция</value>
-  </data>
   <data name="Auto.InvalidLink" xml:space="preserve"><value>Ссылка настройки недействительна или повреждена.</value></data>
   <data name="Auto.Connected" xml:space="preserve"><value>Print Bridge успешно подключён.</value></data>
   <data name="Auto.ConnectedPrinterMissing" xml:space="preserve"><value>Подключение Wasla выполнено. Выберите принтер перед запуском печати чеков.</value></data>
@@ -502,17 +391,11 @@
   <data name="Auto.ChangePending" xml:space="preserve"><value>Перенос Print Bridge в новый ресторан пока не подтверждён. Print Bridge завершит изменение автоматически, как только сервер Wasla станет доступен. До этого он никогда не печатает заказы ресторана, к которому больше не относится.</value></data>
   <data name="Auto.DestinationDeviceDisabled" xml:space="preserve"><value>Устройство, выбранное новым рестораном в Wasla, отключено (неактивно), поэтому Print Bridge не был перенесён туда. Ничего не изменено. Включите устройство в Wasla или создайте ссылку настройки для нового устройства.</value></data>
   <data name="Auto.PreviousChangeCompleted" xml:space="preserve"><value>Смена ресторана, которую вы подтвердили ранее, завершена первой; теперь Print Bridge подключён к тому ресторану. Только что открытая ссылка настройки не применена; откройте её ещё раз, если она всё ещё нужна.</value></data>
-  <data name="Shell.Connection.Connecting" xml:space="preserve">
-    <value>Подключение</value>
-  </data>
-  <data name="Shell.Detail.Online" xml:space="preserve">
-    <value>Подключено к Wasla. Ожидание новых заданий печати чеков.</value>
-  </data>
   <data name="Shell.Detail.Connecting" xml:space="preserve">
     <value>Подключение к серверу Wasla…</value>
   </data>
   <data name="Shell.Detail.Stopped" xml:space="preserve">
-    <value>Печать остановлена. Новые задания не принимаются; печать остаётся остановленной и после перезагрузки, пока вы не нажмёте «Начинать».</value>
+    <value>Печать остановлена. Новые задания не принимаются; печать остаётся остановленной и после перезагрузки, пока вы не нажмёте «Запустить».</value>
   </data>
   <data name="Shell.Detail.NotConfigured" xml:space="preserve">
     <value>Это устройство ещё не подключено к Wasla. Выберите «Подключить к Wasla», чтобы настроить его.</value>
@@ -520,26 +403,11 @@
   <data name="Shell.Detail.UnexpectedError" xml:space="preserve">
     <value>Произошла непредвиденная ошибка. Подробности в журнале: «Настройки» → «Дополнительно» → «Открыть папку журналов».</value>
   </data>
-  <data name="Shell.LastJob.Title" xml:space="preserve">
-    <value>Последнее задание печати</value>
-  </data>
-  <data name="Shell.Today.Title" xml:space="preserve">
-    <value>Сегодня</value>
-  </data>
   <data name="Shell.Nav.Label" xml:space="preserve">
     <value>Разделы</value>
   </data>
-  <data name="Shell.Tab.Overview" xml:space="preserve">
-    <value>Обзор</value>
-  </data>
   <data name="Shell.Tile.Printer" xml:space="preserve">
     <value>Принтер</value>
-  </data>
-  <data name="Shell.Tile.Engine" xml:space="preserve">
-    <value>Прослушивание</value>
-  </data>
-  <data name="Shell.Overview.Actions" xml:space="preserve">
-    <value>Быстрые действия</value>
   </data>
   <data name="Shell.Action.Reconnect" xml:space="preserve">
     <value>Переподключить</value>
@@ -547,14 +415,8 @@
   <data name="Shell.Action.ConfigurePrinter" xml:space="preserve">
     <value>Выбрать принтер</value>
   </data>
-  <data name="Shell.Action.ShowDiagnostics" xml:space="preserve">
-    <value>Показать диагностику</value>
-  </data>
   <data name="Shell.Action.Working" xml:space="preserve">
     <value>Выполняется…</value>
-  </data>
-  <data name="Shell.Action.Confirm" xml:space="preserve">
-    <value>Подтвердить</value>
   </data>
   <data name="Shell.Action.Cancel" xml:space="preserve">
     <value>Отмена</value>
@@ -584,28 +446,22 @@
     <value>Период</value>
   </data>
   <data name="Shell.History.ConfirmReprint" xml:space="preserve">
-    <value>Напечатать этот чек повторно?</value>
-  </data>
-  <data name="Shell.History.Previous" xml:space="preserve">
-    <value>Назад</value>
-  </data>
-  <data name="Shell.History.Next" xml:space="preserve">
-    <value>Далее</value>
+    <value>Напечатать этот чек ещё раз?</value>
   </data>
   <data name="Shell.History.Loading" xml:space="preserve">
-    <value>Загрузка истории…</value>
+    <value>Загрузка чеков…</value>
   </data>
   <data name="Shell.History.Error.Printer" xml:space="preserve">
-    <value>Не удалось связаться с принтером.</value>
+    <value>Принтер не принял чек. Напечатайте его снова в панели Wasla.</value>
   </data>
   <data name="Shell.History.Error.Server" xml:space="preserve">
-    <value>Сервер не подтвердил задание.</value>
+    <value>Wasla не передала этот чек на этот компьютер, поэтому он не напечатан. Напечатайте его снова в панели Wasla.</value>
   </data>
   <data name="Shell.History.Error.Generic" xml:space="preserve">
-    <value>Не удалось напечатать. Подробности в журнале.</value>
+    <value>Не удалось напечатать чек. Напечатайте его снова в панели Wasla.</value>
   </data>
   <data name="Shell.History.Skipped" xml:space="preserve">
-    <value>Задание обработано в другом месте или больше не ожидало.</value>
+    <value>Этот чек обработан в другом месте или больше не ожидал печати.</value>
   </data>
   <data name="Shell.History.DryRun" xml:space="preserve">
     <value>Тестовый режим: на бумаге не напечатано.</value>
@@ -625,14 +481,11 @@
   <data name="Shell.Toast.Dismiss" xml:space="preserve">
     <value>Закрыть</value>
   </data>
-  <data name="Shell.Device.Unknown" xml:space="preserve">
-    <value>Имя устройства ещё не получено</value>
-  </data>
   <data name="Shell.Op.Started" xml:space="preserve">
-    <value>Прослушивание запущено.</value>
+    <value>Печать запущена.</value>
   </data>
   <data name="Shell.Op.Stopped" xml:space="preserve">
-    <value>Печать остановлена и останется остановленной, пока вы не нажмёте «Начинать».</value>
+    <value>Печать остановлена и останется остановленной, пока вы не нажмёте «Запустить».</value>
   </data>
   <data name="Shell.Op.Busy" xml:space="preserve">
     <value>Эта операция уже выполняется.</value>
@@ -796,38 +649,23 @@
   <data name="RuntimeIssue.DataFolderNotSecured.Detail" xml:space="preserve">
     <value>Служба Print Bridge не начала печать, потому что права доступа к её папке данных небезопасны. Переустановите Print Bridge или обратитесь к администратору компьютера.</value>
   </data>
-  <data name="ConnectionSummary.ServiceUnavailable" xml:space="preserve">
-    <value>Служба недоступна</value>
-  </data>
   <data name="Shell.Setup.CheckExpired" xml:space="preserve">
     <value>Срок проверки подключения истёк, ничего не сохранено. Попробуйте подключиться ещё раз.</value>
   </data>
   <data name="JobStatus.Uncertain" xml:space="preserve">
     <value>Требует проверки</value>
   </data>
-  <data name="JobStatusBadge.Uncertain" xml:space="preserve">
-    <value>Требует проверки</value>
-  </data>
   <data name="Shell.History.Uncertain" xml:space="preserve">
-    <value>Неизвестно, напечатан ли этот чек: Print Bridge остановился во время его отправки, или Windows не завершила задание обычным образом. Проверьте принтер и выберите, что произошло. Если чек не напечатан, Wasla сможет напечатать его снова.</value>
+    <value>Посмотрите на принтер и выберите.</value>
   </data>
   <data name="Shell.History.UncertainInWasla" xml:space="preserve">
-    <value>Неизвестно, напечатан ли этот чек, а подключение с тех пор изменилось. Проверьте чек этого заказа в панели Wasla.</value>
+    <value>Подключение с тех пор изменилось. Проверьте этот чек в панели Wasla.</value>
   </data>
   <data name="Shell.History.Printed" xml:space="preserve">
     <value>Напечатан</value>
   </data>
   <data name="Shell.History.NotPrinted" xml:space="preserve">
     <value>Не напечатан</value>
-  </data>
-  <data name="Shell.History.ConfirmPrinted" xml:space="preserve">
-    <value>Чек вышел на бумаге? Wasla получит отметку «напечатан».</value>
-  </data>
-  <data name="Shell.History.ConfirmNotPrinted" xml:space="preserve">
-    <value>Чек не напечатан? Wasla получит отметку «не напечатан», и вы сможете напечатать его снова из Wasla.</value>
-  </data>
-  <data name="Shell.Activity.NeedsCheck" xml:space="preserve">
-    <value>Чеки для проверки</value>
   </data>
   <data name="Shell.Op.ResolvedPrinted" xml:space="preserve">
     <value>Отмечен как напечатанный.</value>
@@ -1095,5 +933,170 @@
   </data>
   <data name="Shell.Update.Failed.Setup.Title" xml:space="preserve">
     <value>Не удалось открыть установщик</value>
+  </data>
+  <data name="Shell.Tab.Receipts" xml:space="preserve">
+    <value>Чеки</value>
+  </data>
+  <data name="Shell.Receipts.List" xml:space="preserve">
+    <value>Список чеков</value>
+  </data>
+  <data name="Shell.Receipts.Last" xml:space="preserve">
+    <value>Последний чек</value>
+  </data>
+  <data name="Shell.Receipts.Chosen" xml:space="preserve">
+    <value>Выбранный чек</value>
+  </data>
+  <data name="Shell.Receipts.BackToLast" xml:space="preserve">
+    <value>К последнему чеку</value>
+  </data>
+  <data name="Shell.Receipts.Back" xml:space="preserve">
+    <value>Назад</value>
+  </data>
+  <data name="Shell.Receipts.DidItPrint" xml:space="preserve">
+    <value>Он напечатан на бумаге?</value>
+  </data>
+  <data name="Shell.Receipts.SearchClose" xml:space="preserve">
+    <value>Закрыть поиск</value>
+  </data>
+  <data name="Shell.Action.Start" xml:space="preserve">
+    <value>Запустить</value>
+  </data>
+  <data name="Shell.Action.Stop" xml:space="preserve">
+    <value>Остановить</value>
+  </data>
+  <data name="Shell.Action.TestReceipt" xml:space="preserve">
+    <value>Тестовый чек</value>
+  </data>
+  <data name="Shell.Action.Reprint" xml:space="preserve">
+    <value>Напечатать ещё раз</value>
+  </data>
+  <data name="Shell.Action.Print" xml:space="preserve">
+    <value>Напечатать</value>
+  </data>
+  <data name="Shell.Action.ChooseOtherPrinter" xml:space="preserve">
+    <value>Выбрать другой принтер</value>
+  </data>
+  <data name="Shell.Action.Retry" xml:space="preserve">
+    <value>Повторить сейчас</value>
+  </data>
+  <data name="Shell.Action.TestModeOff" xml:space="preserve">
+    <value>Выключить тестовый режим</value>
+  </data>
+  <data name="Shell.Action.ShowUpdate" xml:space="preserve">
+    <value>Показать обновление</value>
+  </data>
+  <data name="JobStatus.Unreported" xml:space="preserve">
+    <value>Не передано</value>
+  </data>
+  <data name="Platform.TrendyolYemek.Short" xml:space="preserve">
+    <value>Trendyol Go</value>
+  </data>
+  <data name="Shell.History.Yesterday" xml:space="preserve">
+    <value>Вчера</value>
+  </data>
+  <data name="Shell.History.EmptyToday" xml:space="preserve">
+    <value>Чтобы увидеть прошлые чеки, нажмите «Сегодня» и измените период.</value>
+  </data>
+  <data name="Shell.History.Count.One" xml:space="preserve">
+    <value>{0} чек</value>
+  </data>
+  <data name="Shell.History.Count.Few" xml:space="preserve">
+    <value>{0} чека</value>
+  </data>
+  <data name="Shell.History.Count.Many" xml:space="preserve">
+    <value>{0} чеков</value>
+  </data>
+  <data name="Shell.History.Count.Other" xml:space="preserve">
+    <value>{0} чека</value>
+  </data>
+  <data name="Shell.History.Error.CheckedByUser" xml:space="preserve">
+    <value>Отмечен как ненапечатанный. Его можно напечатать снова в панели Wasla.</value>
+  </data>
+  <data name="Shell.History.Error.Unreported" xml:space="preserve">
+    <value>Чек отправлен на принтер, но сообщить об этом Wasla не удалось. Его статус в панели может быть неверным.</value>
+  </data>
+  <data name="Shell.Printing.On.Title" xml:space="preserve">
+    <value>Печать включена</value>
+  </data>
+  <data name="Shell.Printing.On.NoReceiptToday" xml:space="preserve">
+    <value>Сегодня чеков ещё не было. Первый появится здесь, когда будет отправлен на принтер.</value>
+  </data>
+  <data name="Shell.Printing.Connecting.Title" xml:space="preserve">
+    <value>Подключение…</value>
+  </data>
+  <data name="Shell.Printing.Connecting.Message" xml:space="preserve">
+    <value>Выполняется подключение к Wasla.</value>
+  </data>
+  <data name="Shell.Printing.Stopped.Title" xml:space="preserve">
+    <value>Печать остановлена</value>
+  </data>
+  <data name="Shell.Printing.Stopped.Message" xml:space="preserve">
+    <value>Чеки не печатаются, пока вы не запустите печать. Она останется остановленной и после перезагрузки компьютера.</value>
+  </data>
+  <data name="Shell.Printing.Stopped.NotStarted" xml:space="preserve">
+    <value>Чеки не печатаются, пока вы не запустите печать.</value>
+  </data>
+  <data name="Shell.Printing.TestMode.Title" xml:space="preserve">
+    <value>Тестовый режим включён</value>
+  </data>
+  <data name="Shell.Printing.TestMode.Message" xml:space="preserve">
+    <value>Чеки не печатаются на бумаге, но Wasla получает отметку «напечатан».</value>
+  </data>
+  <data name="Shell.Printing.Unreachable.Title" xml:space="preserve">
+    <value>Нет связи с Wasla</value>
+  </data>
+  <data name="Shell.Printing.Unreachable.Message" xml:space="preserve">
+    <value>Проверьте подключение к интернету. Попытки повторяются автоматически; ожидающие чеки напечатаются, когда связь восстановится.</value>
+  </data>
+  <data name="Shell.Printing.Problem.Title" xml:space="preserve">
+    <value>Возникла проблема</value>
+  </data>
+  <data name="Shell.Printing.NotConnected.Title" xml:space="preserve">
+    <value>Нет подключения к Wasla</value>
+  </data>
+  <data name="Shell.Printing.NotConnected.Message" xml:space="preserve">
+    <value>Этот компьютер не подключён к ресторану. Подключитесь к Wasla, чтобы печатать чеки.</value>
+  </data>
+  <data name="Shell.Printing.Reconnect.Title" xml:space="preserve">
+    <value>Подключение недействительно</value>
+  </data>
+  <data name="Shell.Printing.Reconnect.Message" xml:space="preserve">
+    <value>Подключение этого компьютера удалено или обновлено в панели Wasla. Подключитесь заново, чтобы печатать чеки.</value>
+  </data>
+  <data name="Shell.Printing.PrinterNotChosen.Title" xml:space="preserve">
+    <value>Принтер не выбран</value>
+  </data>
+  <data name="Shell.Printing.PrinterNotChosen.Message" xml:space="preserve">
+    <value>Выберите принтер для печати чеков.</value>
+  </data>
+  <data name="Shell.Printing.PrinterNotFound.Title" xml:space="preserve">
+    <value>Принтер не найден</value>
+  </data>
+  <data name="Shell.Printing.PrinterNotFound.Message" xml:space="preserve">
+    <value>Этот принтер не найден на компьютере. Проверьте, что он подключён и добавлен в Windows, или выберите другой принтер.</value>
+  </data>
+  <data name="Shell.Printing.PrinterOffline.Title" xml:space="preserve">
+    <value>Принтер не в сети</value>
+  </data>
+  <data name="Shell.Printing.PrinterOffline.Message" xml:space="preserve">
+    <value>Новые чеки напечатаются, когда принтер будет готов. Проверьте, что он включён, а также кабель и бумагу.</value>
+  </data>
+  <data name="Shell.Printing.PrinterPaused.Title" xml:space="preserve">
+    <value>Принтер приостановлен в Windows</value>
+  </data>
+  <data name="Shell.Printing.PrinterPaused.Message" xml:space="preserve">
+    <value>Новые чеки напечатаются, когда печать будет возобновлена. Возобновите её в очереди принтера в Windows.</value>
+  </data>
+  <data name="Shell.Printing.PrinterError.Title" xml:space="preserve">
+    <value>Принтер сообщает о проблеме</value>
+  </data>
+  <data name="Shell.Printing.PrinterError.Message" xml:space="preserve">
+    <value>Новые чеки напечатаются, когда принтер будет готов. Проверьте бумагу, крышку и кабель.</value>
+  </data>
+  <data name="Shell.Printing.Updating.Title" xml:space="preserve">
+    <value>Печать приостановлена</value>
+  </data>
+  <data name="Shell.Printing.Updating.Message" xml:space="preserve">
+    <value>Устанавливается версия {0}. После установки печать продолжится автоматически.</value>
   </data>
 </root>

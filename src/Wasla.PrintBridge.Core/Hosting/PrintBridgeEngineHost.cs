@@ -147,7 +147,9 @@ public sealed class PrintBridgeEngineHost : IPrintBridgeEngine, IAsyncDisposable
             ServerConnectionStatus = status.ServerConnectionStatus,
             PrinterHealthStatus = status.PrinterHealthStatus,
             TrayIconState = status.TrayIconState,
-            UncertainJobsCount = status.UncertainJobsCount
+            UncertainJobsCount = status.UncertainJobsCount,
+            LastReceipt = status.LastReceipt is null ? null : LocalPrintJobFailure.ForClient(status.LastReceipt),
+            ReceiptToCheck = status.ReceiptToCheck is null ? null : LocalPrintJobFailure.ForClient(status.ReceiptToCheck)
         };
     }
 
