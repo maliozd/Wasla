@@ -18,7 +18,7 @@ public sealed partial class ShellAccessibilityTests
     {
         var tabs = TabRegex().Matches(Html).Select(m => m.Value).ToArray();
 
-        Assert.Equal(3, tabs.Length);
+        Assert.Equal(2, tabs.Length);
         Assert.Contains("role=\"tablist\"", Html, StringComparison.Ordinal);
         for (var i = 0; i < tabs.Length; i++)
         {
@@ -57,9 +57,7 @@ public sealed partial class ShellAccessibilityTests
         {
             var tag = button.Value;
             var named = tag.Contains("data-i18n=", StringComparison.Ordinal) || tag.Contains("data-i18n-label=", StringComparison.Ordinal)
-                        || Attribute(tag, "aria-labelledby") is not null
-                        // The engine toggle's label is set from host state on every render.
-                        || Attribute(tag, "id") == "action-engine";
+                        || Attribute(tag, "aria-labelledby") is not null;
             Assert.True(named, tag);
         }
 
@@ -74,13 +72,22 @@ public sealed partial class ShellAccessibilityTests
     [Fact]
     public void ColourIsNeverTheOnlySignal()
     {
-        // Status dots are decorative; every state also has a visible text label next to it.
+        // Status dots are decorative; every state also has a visible text next to it.
         foreach (Match dot in DotRegex().Matches(Html))
             Assert.Contains("aria-hidden=\"true\"", dot.Value, StringComparison.Ordinal);
 
-        Assert.Contains("id=\"connection-label\"", Html, StringComparison.Ordinal);
-        Assert.Contains("id=\"status-pill-label\"", Html, StringComparison.Ordinal);
-        Assert.Contains("id=\"printer-state\"", Html, StringComparison.Ordinal);
+        Assert.Contains("id=\"printing-title\"", Html, StringComparison.Ordinal);
+        Assert.Contains("id=\"paper-status\"", Html, StringComparison.Ordinal);
+        Assert.Contains("id=\"update-title\"", Html, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void TheReceiptList_IsANamedListOfOptions_WithOneTabStop()
+    {
+        Assert.Matches("<div[^>]*id=\"receipts-rows\"[^>]*role=\"listbox\"[^>]*data-i18n-label=\"Shell\\.Receipts\\.List\"", Html);
+        Assert.Contains("'option'", Script, StringComparison.Ordinal);
+        Assert.Contains("'aria-selected'", Script, StringComparison.Ordinal);
+        Assert.Contains("aria-label", Script, StringComparison.Ordinal);
     }
 
     [Fact]

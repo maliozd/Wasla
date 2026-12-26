@@ -24,9 +24,9 @@
     var hasPickupCode = !string.IsNullOrWhiteSpace(Model.PickupCode);
 }
 
-@* The Live Screen modal and the Focus view load this same markup. The modal shows only the provider's order time and
-   the summary in its side panel (data-detail-modal-only); the Focus view keeps the import-time lines and the totals
-   under the products. wasla-live-screen.css decides which one each surface shows. *@
+@* The Live Screen modal's detail; the Focus view has its own (_OrderFocusPanel). The modal shows only the provider's order
+   time and the summary in its side panel (data-detail-modal-only): wasla-live-screen.css hides the import-time lines and
+   the totals under the products. *@
 <div class="wasla-live-detail" data-order-id="@Model.Id" data-order-status="@Model.Status"
      data-order-time-source="@(Model.OrderedAtIsFromPlatform ? "platform" : "received")">
     <header class="wasla-live-detail__head">
@@ -131,6 +131,13 @@
                             <dd data-money="@InvariantAmount(Model.ServiceFee)">@OrderUiHelper.FormatAmount(Model.ServiceFee)</dd>
                         </div>
                     }
+                    @if (Model.DiscountRowAmount is { } discount)
+                    {
+                        <div data-order-discount>
+                            <dt>@L["Orders.Details.Discount"]</dt>
+                            <dd data-money="@InvariantAmount(-discount)">@OrderUiHelper.FormatAmount(-discount)</dd>
+                        </div>
+                    }
                     @if (Model.VatRowAmount is { } vat)
                     {
                         <div data-order-vat>
@@ -216,6 +223,13 @@
                     <div class="wasla-live-detail__summary-row">
                         <dt>@L["Orders.Details.ServiceFee"]</dt>
                         <dd data-money="@InvariantAmount(Model.ServiceFee)">@OrderUiHelper.FormatAmount(Model.ServiceFee)</dd>
+                    </div>
+                }
+                @if (Model.DiscountRowAmount is { } summaryDiscount)
+                {
+                    <div class="wasla-live-detail__summary-row" data-order-discount>
+                        <dt>@L["Orders.Details.Discount"]</dt>
+                        <dd data-money="@InvariantAmount(-summaryDiscount)">@OrderUiHelper.FormatAmount(-summaryDiscount)</dd>
                     </div>
                 }
                 @if (Model.VatRowAmount is { } summaryVat)

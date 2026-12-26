@@ -2,10 +2,11 @@
    Design values follow src/Wasla.Web/wwwroot/css/wasla-foundation.css (warm operational minimalism:
    paper/ink, restrained orange, border-first); the dark ones are its warm graphite night colours (wasla-theme.css).
    Dark follows the Windows app theme through prefers-color-scheme; the desktop app has no theme setting of its own. Logical properties keep RTL correct.
-   Layout: header, tabs and the action bar stay fixed; only the content area scrolls.
-   Top band: the header and the tabs share one surface (--pb-chrome) that the host also gives the native title bar
-   (ShellWindowTheme.TitleBarColorsFor), so title bar and toolbar read as one quiet band above the content.
-   Orange only marks the selected tab, focus and primary actions. */
+   Layout: one band with the logo and the two sections stays fixed; the content below it scrolls. The band has the canvas
+   colour, which the host also gives the native title bar (ShellWindowTheme.TitleBarColorsFor), so the window reads as one
+   sheet. On Receipts the printer stands at the start and the list of receipts beside it; the list scrolls by itself.
+   Colour means something: a yellow printer or receipt waits for the user, a grey printer rests on purpose, and orange only
+   marks focus and the next step. */
 
 :root {
   color-scheme: light;
@@ -24,17 +25,13 @@
   --wasla-text: #28231F;
   --wasla-text-secondary: #746D66;
   --wasla-success: #2f6f4e;
-  --wasla-success-soft: rgba(47, 111, 78, 0.12);
   /* Darker than the foundation amber (#b7791f) so small warning text keeps AA contrast on the surface. */
   --wasla-warning: #8a5a12;
   --wasla-warning-soft: rgba(183, 121, 31, 0.16);
   --wasla-danger: #b4232c;
   --wasla-danger-soft: rgba(180, 35, 44, 0.12);
   --wasla-info: #3b6ea5;
-  --wasla-info-soft: rgba(59, 110, 165, 0.12);
   --wasla-neutral: #6b645d;
-  --wasla-neutral-soft: rgba(116, 109, 102, 0.14);
-  --wasla-shadow-sm: 0 1px 2px rgba(42, 36, 31, 0.05);
   --wasla-shadow-md: 0 6px 18px rgba(42, 36, 31, 0.12);
   --wasla-radius-sm: 0.4rem;
   --wasla-radius-md: 0.65rem;
@@ -45,11 +42,14 @@
   --wasla-space-4: 1rem;
   --wasla-space-5: 1.25rem;
   --wasla-transition: 140ms ease;
-  --pb-state: var(--wasla-neutral);
-  --pb-state-soft: var(--wasla-neutral-soft);
-  --pb-gutter: var(--wasla-space-4);
-  --pb-chrome: var(--wasla-surface);
-  --pb-control-height: 2rem;
+  --pb-gutter: 2rem;
+  /* The section shown and the receipt on the paper. */
+  --pb-selected: #EAE5DE;
+  --pb-slot: #28231F;
+  --pb-paper: #FFFFFF;
+  --pb-paper-shadow: drop-shadow(0 0 1px rgba(41, 36, 31, 0.16)) drop-shadow(0 5px 8px rgba(41, 36, 31, 0.13));
+  /* Waiting for the user: the printer, or a receipt to check. */
+  --pb-attention: #F6ECDC;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -67,17 +67,18 @@
     --wasla-text: #E6DFD4;
     --wasla-text-secondary: #B1A89C;
     --wasla-success: #7FCB9A;
-    --wasla-success-soft: rgba(127, 203, 154, 0.14);
     --wasla-warning: #E8BA4E;
     --wasla-warning-soft: rgba(232, 186, 78, 0.14);
     --wasla-danger: #F29595;
     --wasla-danger-soft: rgba(242, 149, 149, 0.14);
     --wasla-info: #92B9EE;
-    --wasla-info-soft: rgba(146, 185, 238, 0.14);
     --wasla-neutral: #B1A89C;
-    --wasla-neutral-soft: rgba(177, 168, 156, 0.14);
-    --wasla-shadow-sm: none;
     --wasla-shadow-md: 0 6px 18px rgba(0, 0, 0, 0.45);
+    --pb-selected: #36312B;
+    --pb-slot: #1B1916;
+    --pb-paper: #2C2824;
+    --pb-paper-shadow: drop-shadow(0 5px 8px rgba(0, 0, 0, 0.35));
+    --pb-attention: #3F3623;
   }
 }
 
@@ -134,11 +135,11 @@ dd {
 /* Shell grid */
 
 /* The one column never grows past the window. An implicit (auto) column takes the widest band's minimum width, so a
-   header that does not fit would widen the header, tabs, content and action bar together and scroll the page. */
+   header that does not fit would widen the header and the content together and scroll the page. */
 .pb-app {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  grid-template-rows: auto minmax(0, 1fr);
   block-size: 100vh;
 }
 
@@ -148,104 +149,70 @@ dd {
 
 /* Header */
 
-/* When the connection status and the language list do not fit beside the logo (a long status label in a narrow
-   window), they move to a second row at the end instead of widening the page or being cut. */
+/* The sections move to a second row at the end instead of widening the page when they do not fit beside the logo. */
 .pb-header {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: flex-end;
-  gap: var(--wasla-space-2) var(--wasla-space-3);
-  padding: var(--wasla-space-2) var(--pb-gutter);
-  background: var(--pb-chrome);
+  gap: var(--wasla-space-1) var(--wasla-space-4);
+  min-block-size: 3.75rem;
+  padding-block: var(--wasla-space-2);
+  padding-inline: var(--pb-gutter);
 }
 
-.pb-brand {
-  display: flex;
-  align-items: center;
-  gap: var(--wasla-space-2);
-  min-inline-size: 0;
-  margin-inline-end: auto;
-}
-
-/* Title: the canonical Wasla logo alone (wasla-logo.svg, the same file as Wasla Web). The window title already
-   names the product. The heading's accessible name is the full app title, so the decorative logo is not
-   announced twice. */
+/* The canonical Wasla logo alone (wasla-logo.svg, the same file as Wasla Web). The window title already names the
+   product. The heading's accessible name is the full app title, so the decorative logo is not announced twice. */
 .pb-title {
   display: flex;
   align-items: center;
   min-inline-size: 0;
+  margin-inline-end: auto;
 }
 
 .pb-brand-logo {
   display: block;
   inline-size: auto;
-  block-size: 1.375rem;
+  block-size: 1.625rem;
   flex-shrink: 0;
 }
 
-.pb-pill {
-  --pb-state: var(--wasla-neutral);
-  --pb-state-soft: var(--wasla-neutral-soft);
-  display: inline-flex;
-  align-items: center;
-  gap: var(--wasla-space-2);
-  max-inline-size: 14rem;
-  min-block-size: var(--pb-control-height);
+.pb-tabs {
+  display: flex;
+  gap: var(--wasla-space-1);
+}
+
+.pb-tab {
+  min-block-size: 2.25rem;
   padding-block: 0;
-  padding-inline: 0.7rem;
-  border: 1px solid var(--wasla-border);
-  border-radius: 999px;
-  background: var(--wasla-canvas);
-  color: var(--pb-state);
-  font-size: 0.8rem;
+  padding-inline: 0.875rem;
+  border: 0;
+  border-radius: 0.5rem;
+  background: transparent;
+  color: var(--wasla-text-secondary);
+  font: inherit;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color var(--wasla-transition), background-color var(--wasla-transition);
+}
+
+.pb-tab:hover {
+  color: var(--wasla-text);
+}
+
+.pb-tab[aria-selected="true"] {
+  background: var(--pb-selected);
+  color: var(--wasla-text);
   font-weight: 600;
 }
 
-.pb-pill span:last-child {
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
-[data-state="online"] {
-  --pb-state: var(--wasla-success);
-  --pb-state-soft: var(--wasla-success-soft);
-}
-
-[data-state="connecting"] {
-  --pb-state: var(--wasla-info);
-  --pb-state-soft: var(--wasla-info-soft);
-}
-
-[data-state="offline"],
-[data-state="notConfigured"] {
-  --pb-state: var(--wasla-warning);
-  --pb-state-soft: var(--wasla-warning-soft);
-}
-
-[data-state="error"] {
-  --pb-state: var(--wasla-danger);
-  --pb-state-soft: var(--wasla-danger-soft);
-}
-
 .pb-dot {
-  inline-size: 0.6rem;
-  block-size: 0.6rem;
+  inline-size: 0.625rem;
+  block-size: 0.625rem;
   flex-shrink: 0;
   border-radius: 50%;
-  background: var(--pb-state);
-}
-
-.pb-dot--hero {
-  inline-size: 0.8rem;
-  block-size: 0.8rem;
-  margin-block-start: 0.35rem;
-  box-shadow: 0 0 0 0.3rem var(--pb-state-soft);
-}
-
-[data-state="connecting"] .pb-dot {
-  animation: pb-pulse 1.6s ease-in-out infinite;
+  background: var(--wasla-neutral);
 }
 
 @keyframes pb-pulse {
@@ -267,27 +234,6 @@ dd {
   color: var(--wasla-text);
   font: inherit;
   user-select: text;
-}
-
-.pb-language {
-  max-inline-size: 9rem;
-  min-block-size: var(--pb-control-height);
-  background: var(--wasla-canvas);
-  cursor: pointer;
-  transition: border-color var(--wasla-transition), background-color var(--wasla-transition);
-}
-
-.pb-language:hover {
-  border-color: var(--wasla-text-secondary);
-}
-
-.pb-language:active {
-  background: var(--wasla-surface-muted);
-}
-
-.pb-grow {
-  flex: 1 1 10rem;
-  min-inline-size: 0;
 }
 
 .pb-button {
@@ -327,9 +273,45 @@ dd {
 }
 
 .pb-button--small {
-  min-block-size: 1.8rem;
+  min-block-size: 2rem;
   padding-inline: var(--wasla-space-3);
-  font-size: 0.8rem;
+  font-size: 0.8125rem;
+}
+
+/* A way back: words only, next to the button that does something. */
+.pb-button--quiet {
+  border-color: transparent;
+  background: transparent;
+  color: var(--wasla-accent-hover);
+}
+
+.pb-button--quiet:hover {
+  border-color: transparent;
+}
+
+.pb-icon-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  inline-size: 2rem;
+  block-size: 2.25rem;
+  padding: 0;
+  border: 0;
+  border-radius: 0.5rem;
+  background: transparent;
+  color: var(--wasla-text-secondary);
+  cursor: pointer;
+  transition: color var(--wasla-transition), background-color var(--wasla-transition);
+}
+
+.pb-icon-button:hover {
+  background: var(--pb-selected);
+  color: var(--wasla-text);
+}
+
+.pb-icon {
+  display: block;
 }
 
 /* aria-disabled keeps the control focusable and announced; it only looks and acts inactive. */
@@ -364,277 +346,490 @@ dd {
   }
 }
 
-/* Tabs */
-
-/* Quiet text on the top band. Hover and press only tint the tab; the selected tab alone gets full-strength
-   text and the orange underline, which sits just above the band's border because the scrolling strip clips
-   anything drawn outside it. */
-.pb-tabs {
-  display: flex;
-  gap: var(--wasla-space-1);
-  /* The first tab's label lines up with the logo above it. */
-  padding-inline: calc(var(--pb-gutter) - var(--wasla-space-3));
-  border-block-end: 1px solid var(--wasla-border);
-  background: var(--pb-chrome);
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-
-.pb-tab {
-  position: relative;
-  min-block-size: 2.25rem;
-  padding-block: 0;
-  padding-inline: var(--wasla-space-3);
-  border: 0;
-  border-radius: var(--wasla-radius-sm) var(--wasla-radius-sm) 0 0;
-  background: transparent;
-  color: var(--wasla-text-secondary);
-  font: inherit;
-  font-weight: 600;
-  white-space: nowrap;
-  cursor: pointer;
-  transition: color var(--wasla-transition), background-color var(--wasla-transition);
-}
-
-.pb-tab:hover {
-  background: var(--wasla-surface-muted);
-  color: var(--wasla-text);
-}
-
-.pb-tab:active {
-  background: var(--wasla-border);
-}
-
-/* The tab strip scrolls horizontally and would clip a focus ring drawn outside the tab. */
-.pb-tab:focus-visible {
-  outline-offset: -2px;
-  border-radius: var(--wasla-radius-sm);
-}
-
-.pb-tab[aria-selected="true"] {
-  color: var(--wasla-text);
-}
-
-.pb-tab[aria-selected="true"]::after {
-  content: "";
-  position: absolute;
-  inset-inline: var(--wasla-space-3);
-  inset-block-end: 0;
-  block-size: 2px;
-  border-radius: 2px 2px 0 0;
-  background: var(--wasla-accent);
-}
-
 /* Content */
 
 .pb-main {
   overflow-y: auto;
-  padding: var(--wasla-space-3) var(--pb-gutter);
-}
-
-.pb-panel {
-  display: flex;
-  flex-direction: column;
-  gap: var(--wasla-space-3);
-  max-inline-size: 60rem;
-  margin-inline: auto;
+  padding-block: var(--wasla-space-2) 0;
+  padding-inline: var(--pb-gutter);
 }
 
 .pb-panel:focus-visible {
   outline-offset: 4px;
 }
 
-.pb-hero {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  gap: var(--wasla-space-3);
-  padding: var(--wasla-space-3) var(--wasla-space-4);
-  border: 1px solid var(--wasla-border);
-  border-inline-start: 4px solid var(--pb-state);
-  border-radius: var(--wasla-radius-md);
-  background: var(--wasla-surface);
-  box-shadow: var(--wasla-shadow-sm);
+/* Receipts: the printer at the start, the list beside it. The list never makes the page taller: it takes the height of
+   the window (or of the printer's column, when that needs more) and scrolls inside. */
+
+.pb-receipts {
+  display: grid;
+  grid-template-columns: 18.75rem minmax(0, 1fr);
+  gap: var(--pb-gutter);
+  min-block-size: 100%;
 }
 
-.pb-hero-text {
-  flex: 1 1 14rem;
+.pb-now {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-inline-size: 0;
+  padding-block-end: 1.5rem;
+}
+
+.pb-printer {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  inline-size: 100%;
+  min-block-size: 5.75rem;
+  /* The slot takes the last 18 px. */
+  padding-block: 0.75rem 1.75rem;
+  padding-inline: 1.25rem;
+  border: 1px solid var(--wasla-border-strong);
+  border-radius: 0.875rem;
+  background: var(--wasla-surface);
+}
+
+.pb-printer[data-tone="attention"] {
+  background: var(--pb-attention);
+}
+
+.pb-printer[data-tone="paused"] {
+  background: var(--wasla-surface-muted);
+}
+
+.pb-printer[data-tone="ok"] .pb-dot {
+  background: var(--wasla-success);
+}
+
+.pb-printer[data-tone="attention"] .pb-dot {
+  background: var(--wasla-warning);
+}
+
+.pb-printer[data-state="connecting"] .pb-dot {
+  animation: pb-pulse 1.6s ease-in-out infinite;
+}
+
+.pb-printer-text {
+  flex: 1;
   min-inline-size: 0;
 }
 
-.pb-eyebrow {
-  color: var(--wasla-text-secondary);
-  font-size: 0.75rem;
+.pb-printer-title {
+  font-size: 1.0625rem;
   font-weight: 600;
-  letter-spacing: 0.03em;
-}
-
-.pb-hero-label {
-  color: var(--pb-state);
-  font-size: 1.3rem;
-  font-weight: 700;
-  line-height: 1.25;
-}
-
-.pb-hero-detail {
+  line-height: 1.5625rem;
   overflow-wrap: anywhere;
 }
 
-.pb-hero-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--wasla-space-2);
-  align-self: center;
+.pb-printer-title:focus {
+  outline: none;
 }
 
-.pb-hero-actions:empty {
+.pb-printer-line {
+  color: var(--wasla-text-secondary);
+  font-size: 0.8125rem;
+  line-height: 1.1875rem;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+
+.pb-slot {
+  position: absolute;
+  inset-block-end: 0.6875rem;
+  inset-inline: 1.1875rem;
+  block-size: 0.375rem;
+  border-radius: 999px;
+  background: var(--pb-slot);
+}
+
+/* The paper comes out of the slot, over the printer's lower edge, and ends in a torn edge. */
+.pb-paper {
+  position: relative;
+  inline-size: 15rem;
+  margin-block-start: -0.9375rem;
+  filter: var(--pb-paper-shadow);
+}
+
+.pb-sheet {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  padding-block: 1rem 1.625rem;
+  padding-inline: 1.25rem;
+  background: var(--pb-paper);
+  mask:
+    linear-gradient(#000 0 0) top / 100% calc(100% - 0.25rem) no-repeat,
+    conic-gradient(from -45deg at bottom, #000 90deg, transparent 0) bottom / 0.5rem 0.25rem repeat-x;
+}
+
+.pb-paper[data-tone="attention"] .pb-sheet {
+  background: var(--pb-attention);
+}
+
+.pb-paper--edge .pb-sheet {
+  block-size: 2.125rem;
+  padding: 0;
+}
+
+.pb-paper-heading,
+.pb-paper-status {
+  grid-column: 1 / -1;
+  color: var(--wasla-text-secondary);
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.25rem;
+  text-align: center;
+}
+
+.pb-paper-heading {
+  padding-block-end: 0.625rem;
+  border-block-end: 1px dashed var(--wasla-border-strong);
+}
+
+.pb-paper-status {
+  margin-block-start: 0.625rem;
+  padding-block-start: 0.625rem;
+  border-block-start: 1px dashed var(--wasla-border-strong);
+}
+
+.pb-paper-status-heading {
   display: none;
 }
 
-.pb-notice {
-  padding: var(--wasla-space-2) var(--wasla-space-3);
-  border: 1px solid var(--wasla-border-strong);
-  border-radius: var(--wasla-radius-sm);
+.pb-paper[data-tone="danger"] #paper-status {
+  color: var(--wasla-danger);
+}
+
+.pb-paper[data-tone="attention"] #paper-status {
+  color: var(--wasla-text);
   font-weight: 600;
 }
 
-.pb-notice--info {
-  border-color: var(--wasla-info);
-  background: var(--wasla-info-soft);
-}
-
-.pb-tiles {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(11.5rem, 1fr));
-  gap: var(--wasla-space-2);
-}
-
-.pb-tile {
-  display: flex;
-  flex-direction: column;
-  gap: var(--wasla-space-1);
-  min-inline-size: 0;
-  padding: var(--wasla-space-3);
-  border: 1px solid var(--wasla-border);
-  border-radius: var(--wasla-radius-md);
-  background: var(--wasla-surface);
-}
-
-.pb-tile--wide {
-  grid-column: 1 / -1;
-}
-
-/* Default window and larger: three columns, and Today fills the row next to the latest job. */
-@media (min-width: 40rem) {
-  .pb-tiles {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-
-  .pb-tile--wide {
-    grid-column: span 2;
-  }
-}
-
-.pb-tile-title {
-  color: var(--wasla-text-secondary);
-  font-size: 0.75rem;
+.pb-paper-number {
+  margin-block-start: 0.625rem;
+  font-size: 4.25rem;
   font-weight: 600;
-  letter-spacing: 0.03em;
-}
-
-.pb-tile-value {
-  overflow-wrap: anywhere;
-  font-size: 0.95rem;
-  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  text-align: start;
   user-select: text;
 }
 
-.pb-tile-meta,
-.pb-tile-empty {
-  color: var(--wasla-text-secondary);
-  font-size: 0.8rem;
+.pb-paper-number[data-size="l"] {
+  font-size: 3.25rem;
+}
+
+.pb-paper-number[data-size="m"] {
+  font-size: 2.375rem;
+}
+
+.pb-paper-number[data-size="s"] {
+  grid-column: 1 / -1;
+  font-size: 1.5rem;
+  line-height: 1.75rem;
+  letter-spacing: 0;
   overflow-wrap: anywhere;
 }
 
-#tile-engine[data-state="running"] .pb-tile-value {
-  color: var(--wasla-success);
+[dir="rtl"] .pb-paper-number {
+  text-align: end;
 }
 
-.pb-job-line {
+.pb-paper-time {
+  font-size: 1.25rem;
+  font-weight: 500;
+  line-height: 1.8125rem;
+}
+
+.pb-paper-platform {
+  grid-column: 1 / -1;
+  margin-block-start: 0.625rem;
+  font-size: 1.0625rem;
+  font-weight: 600;
+  line-height: 1.5625rem;
+  overflow-wrap: anywhere;
+}
+
+/* An order without an own number has its long code alone on the first line and the time beside the platform. */
+.pb-paper-number[data-size="s"] ~ .pb-paper-platform {
+  grid-column: 1;
+  grid-row: 3;
+}
+
+.pb-paper-number[data-size="s"] ~ .pb-paper-time {
+  grid-column: 2;
+  grid-row: 3;
+}
+
+.pb-paper-codes {
+  grid-column: 1 / -1;
+  color: var(--wasla-text-secondary);
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+
+.pb-now-message {
+  margin-block-start: 1rem;
+  text-align: center;
+  text-wrap: pretty;
+  line-height: 1.25rem;
+  overflow-wrap: anywhere;
+}
+
+.pb-now-actions {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
+  justify-content: center;
   gap: var(--wasla-space-2);
+  margin-block-start: 1rem;
+}
+
+.pb-now .pb-button {
+  border-radius: 0.5rem;
+}
+
+.pb-now-actions .pb-button {
+  min-block-size: 2.25rem;
+}
+
+.pb-tools {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--wasla-space-2);
+  margin-block-start: auto;
+  padding-block-start: 1.5rem;
+}
+
+/* The list */
+
+.pb-log {
+  position: relative;
+  min-inline-size: 0;
+}
+
+.pb-log-head {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  block-size: 2.25rem;
+  padding-inline: 0.75rem 0.25rem;
+}
+
+.pb-log-body {
+  position: absolute;
+  inset-block: 2.5rem 0;
+  inset-inline: 0;
+  overflow-y: auto;
+  padding-block-end: var(--wasla-space-3);
+}
+
+/* The range reads as the list's heading; it is the browser's own list box, with the page's arrow. */
+.pb-range {
+  position: relative;
+  display: flex;
+  flex: none;
+}
+
+.pb-range-select {
+  field-sizing: content;
+  margin: 0;
+  padding-block: 0.25rem;
+  padding-inline: 0 1.25rem;
+  border: 0;
+  border-radius: var(--wasla-radius-sm);
+  background: transparent;
+  color: var(--wasla-text);
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.4375rem;
+  appearance: none;
+  cursor: pointer;
+}
+
+.pb-range-select option {
+  background: var(--wasla-surface);
+  font-size: 0.875rem;
+  font-weight: 400;
+}
+
+.pb-range::after {
+  content: "";
+  position: absolute;
+  inset-block-start: calc(50% - 0.3125rem);
+  inset-inline-end: 0.25rem;
+  inline-size: 0.4375rem;
+  block-size: 0.4375rem;
+  border: solid var(--wasla-text-secondary);
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(45deg);
+  pointer-events: none;
+}
+
+.pb-log-count {
+  flex: 1;
+  min-inline-size: 0;
+  color: var(--wasla-text-secondary);
+  font-size: 0.8125rem;
+}
+
+.pb-log-search {
+  flex: 1;
+  min-inline-size: 0;
+  inline-size: 100%;
+  min-block-size: 2rem;
+  border-radius: 0.5rem;
+}
+
+.pb-log-search::-webkit-search-cancel-button {
+  appearance: none;
+}
+
+.pb-log[data-searching="true"] .pb-log-count,
+.pb-log[data-searching="true"] .pb-icon--search,
+.pb-log[data-searching="false"] .pb-icon--close {
+  display: none;
+}
+
+.pb-day {
+  padding-block: 0.5rem;
+  padding-inline: 0.75rem;
+  color: var(--wasla-text-secondary);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  line-height: 1.25rem;
+}
+
+.pb-receipt {
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+  min-block-size: 3rem;
+  padding-inline: 0.75rem;
+  border-block-end: 1px solid var(--wasla-border);
+  cursor: pointer;
+}
+
+.pb-receipt:hover {
+  background: var(--wasla-surface-muted);
+}
+
+.pb-receipt:focus-visible {
+  outline-offset: -2px;
+  border-radius: 0.5rem;
+}
+
+.pb-receipt[aria-selected="true"] {
+  border-color: transparent;
+  border-radius: 0.5rem;
+  background: var(--pb-selected);
+}
+
+.pb-receipt-number {
+  flex: none;
+  min-inline-size: 2.25rem;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.pb-receipt-platform {
+  flex: none;
+  inline-size: 5.75rem;
+  overflow: hidden;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The platform logos as Wasla Web's order list shows them: Yemeksepeti's wordmark on its own, Trendyol Go by Uber Eats on
+   its own green, the same in both themes. */
+.pb-platform-logo {
+  display: block;
+  inline-size: auto;
+  block-size: 1rem;
+}
+
+.pb-platform-logo[data-logo="trendyol-go"] {
+  block-size: 1.625rem;
+  padding-block: 0.1875rem;
+  padding-inline: 0.25rem;
+  border-radius: 0.375rem;
+  background: #47bd68;
+}
+
+.pb-receipt-text {
+  flex: 1;
+  min-inline-size: 0;
+  overflow: hidden;
+  color: var(--wasla-text-secondary);
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pb-receipt[data-tone="attention"] .pb-receipt-text {
+  color: var(--wasla-warning);
+  font-weight: 500;
+}
+
+.pb-receipt[data-tone="danger"] .pb-receipt-text {
+  color: var(--wasla-danger);
+  font-weight: 500;
+}
+
+.pb-receipt-time {
+  flex: none;
+  color: var(--wasla-text-secondary);
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.pb-log-empty {
+  padding-block: 0.5rem;
+  padding-inline: 0.75rem;
+  color: var(--wasla-text-secondary);
 }
 
 .pb-number {
   font-variant-numeric: tabular-nums;
 }
 
-.pb-stats {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--wasla-space-1) var(--wasla-space-5);
-}
-
-.pb-stat {
-  display: flex;
-  align-items: baseline;
-  gap: var(--wasla-space-2);
-}
-
-.pb-stat dt {
-  color: var(--wasla-text-secondary);
-  font-size: 0.8rem;
-}
-
-.pb-stat dd {
-  font-weight: 600;
-}
-
-.pb-stat[data-alert="true"] dd {
-  color: var(--wasla-danger);
-}
-
-.pb-badge {
-  --pb-tone: var(--wasla-neutral);
-  --pb-tone-soft: var(--wasla-neutral-soft);
-  display: inline-block;
-  padding: 0.05rem 0.5rem;
-  border-radius: var(--wasla-radius-sm);
-  background: var(--pb-tone-soft);
-  color: var(--pb-tone);
-  font-size: 0.75rem;
-  font-weight: 600;
-  white-space: nowrap;
-}
-
 [data-tone="success"] {
   --pb-tone: var(--wasla-success);
-  --pb-tone-soft: var(--wasla-success-soft);
 }
 
 [data-tone="info"] {
   --pb-tone: var(--wasla-info);
-  --pb-tone-soft: var(--wasla-info-soft);
 }
 
 [data-tone="warning"] {
   --pb-tone: var(--wasla-warning);
-  --pb-tone-soft: var(--wasla-warning-soft);
 }
 
 [data-tone="danger"],
 [data-tone="error"] {
   --pb-tone: var(--wasla-danger);
-  --pb-tone-soft: var(--wasla-danger-soft);
 }
 
 /* Settings: groups of rows. A row is a title with one line of help and its control at the end; it wraps when narrow. */
 
 .pb-settings {
+  display: flex;
+  flex-direction: column;
   gap: 1.5rem;
-  padding-block-end: var(--wasla-space-3);
+  max-inline-size: 60rem;
+  margin-inline: auto;
+  padding-block-end: 1.5rem;
 }
 
 .pb-group {
@@ -1020,112 +1215,13 @@ dd {
   font-size: 0.75rem;
 }
 
-/* History */
-
-.pb-toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--wasla-space-2);
-}
-
-.pb-table-wrap {
-  overflow-x: auto;
-  border: 1px solid var(--wasla-border);
-  border-radius: var(--wasla-radius-md);
-  background: var(--wasla-surface);
-}
-
-.pb-table {
-  inline-size: 100%;
-  border-collapse: collapse;
-}
-
-.pb-table th,
-.pb-table td {
-  padding: var(--wasla-space-2) var(--wasla-space-3);
-  border-block-end: 1px solid var(--wasla-border);
-  text-align: start;
-  vertical-align: top;
-}
-
-.pb-table th {
-  color: var(--wasla-text-secondary);
-  font-size: 0.72rem;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-
-.pb-table tbody tr:last-child td {
-  border-block-end: 0;
-}
-
-.pb-nowrap {
-  white-space: nowrap;
-}
-
-.pb-strong {
-  font-weight: 600;
-  user-select: text;
-}
-
-.pb-row-detail {
-  display: block;
-  color: var(--wasla-danger);
-  font-size: 0.75rem;
-  font-weight: 400;
-}
-
-tr[data-status="printed"] .pb-row-detail,
-tr[data-status="skipped"] .pb-row-detail {
-  color: var(--wasla-text-secondary);
-}
-
-.pb-row-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--wasla-space-1);
-  margin-block-start: var(--wasla-space-1);
-}
-
-.pb-row-question {
-  font-size: 0.75rem;
-  font-weight: 600;
-}
-
-.pb-empty {
-  padding: var(--wasla-space-5);
-  color: var(--wasla-text-secondary);
-  text-align: center;
-}
-
-.pb-pager {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: var(--wasla-space-3);
-}
-
-/* Action bar */
-
-.pb-actionbar {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--wasla-space-2);
-  padding: var(--wasla-space-2) var(--pb-gutter);
-  border-block-start: 1px solid var(--wasla-border);
-  background: var(--wasla-surface);
-}
-
 /* Toast */
 
 .pb-toast {
   --pb-tone: var(--wasla-info);
   position: fixed;
   inset-inline-end: var(--pb-gutter);
-  inset-block-end: 3.6rem;
+  inset-block-end: 1.5rem;
   display: flex;
   align-items: flex-start;
   gap: var(--wasla-space-2);
@@ -1157,22 +1253,149 @@ tr[data-status="skipped"] .pb-row-detail {
   cursor: pointer;
 }
 
-/* Small windows (down to 420 × 420) */
+/* Narrow windows (down to 420 × 420): the printer above, the list below it, and the whole page scrolls. The paper gets
+   shorter, and its tools stay in reach at the bottom of the window. */
+
+@media (max-width: 43.99rem) {
+  :root {
+    --pb-gutter: 1.5rem;
+  }
+
+  .pb-main[data-tools="true"]:has(> .pb-receipts:not([hidden])) {
+    padding-block-end: 3.5rem;
+  }
+
+  .pb-receipts {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    gap: 1.25rem;
+    min-block-size: 0;
+  }
+
+  .pb-now {
+    padding-block-end: 0;
+  }
+
+  .pb-paper {
+    inline-size: calc(100% - 3.75rem);
+  }
+
+  .pb-paper:not(.pb-paper--edge) .pb-sheet {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    column-gap: 0.875rem;
+    align-items: center;
+    padding-block-start: 1rem;
+  }
+
+  .pb-paper-heading {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .pb-paper-status-heading {
+    display: inline;
+  }
+
+  .pb-paper .pb-paper-number {
+    grid-row: 1 / span 2;
+    grid-column: 1;
+    margin-block-start: 0;
+    font-size: 3.25rem;
+  }
+
+  .pb-paper .pb-paper-number[data-size="l"] {
+    font-size: 2.75rem;
+  }
+
+  .pb-paper .pb-paper-number[data-size="m"] {
+    font-size: 2rem;
+  }
+
+  .pb-paper .pb-paper-platform {
+    grid-row: 1;
+    grid-column: 2;
+    align-self: end;
+    margin-block-start: 0;
+    font-size: 1rem;
+    line-height: 1.4375rem;
+  }
+
+  .pb-paper .pb-paper-platform:has(+ .pb-paper-codes[hidden]) {
+    grid-row: 1 / span 2;
+    align-self: center;
+  }
+
+  .pb-paper .pb-paper-codes {
+    grid-row: 2;
+    grid-column: 2;
+    align-self: start;
+    font-size: 0.8125rem;
+    line-height: 1.1875rem;
+  }
+
+  .pb-paper .pb-paper-time {
+    grid-row: 1 / span 2;
+    grid-column: 3;
+    font-size: 1.0625rem;
+    line-height: 1.5625rem;
+  }
+
+  .pb-paper .pb-paper-number[data-size="s"] {
+    grid-row: 1;
+    grid-column: 1 / -1;
+    font-size: 1.375rem;
+  }
+
+  .pb-paper .pb-paper-number[data-size="s"] ~ .pb-paper-platform {
+    grid-row: 2;
+    grid-column: 1 / span 2;
+    align-self: center;
+  }
+
+  .pb-paper .pb-paper-number[data-size="s"] ~ .pb-paper-time {
+    grid-row: 2;
+    grid-column: 3;
+  }
+
+  .pb-paper .pb-paper-number[data-size="s"] ~ .pb-paper-codes {
+    grid-row: 3;
+    grid-column: 1 / -1;
+  }
+
+  .pb-tools {
+    position: fixed;
+    z-index: 1;
+    inset-block-end: 0;
+    inset-inline: 0;
+    align-items: center;
+    min-block-size: 3.5rem;
+    padding-block: 0.5rem;
+    padding-inline: var(--pb-gutter);
+    border-block-start: 1px solid var(--wasla-border);
+    background: var(--wasla-canvas);
+  }
+
+  .pb-log-head,
+  .pb-log-body {
+    position: static;
+  }
+
+  .pb-log-body {
+    margin-block-start: 0.25rem;
+    overflow: visible;
+  }
+
+  .pb-toast {
+    z-index: 2;
+    inset-block-end: 4rem;
+  }
+}
 
 @media (max-width: 36rem) {
-  :root {
-    --pb-gutter: var(--wasla-space-3);
-  }
-
-  /* Keeps the logo, the online status and the language list on one row at 320 CSS px in every language. */
-  .pb-header {
-    column-gap: var(--wasla-space-2);
-  }
-
-  .pb-col-optional {
-    display: none;
-  }
-
   .pb-row,
   .pb-advanced-toggle {
     padding-inline: var(--wasla-space-4);
@@ -1196,10 +1419,6 @@ tr[data-status="skipped"] .pb-row-detail {
   .pb-interval-input {
     inline-size: 100%;
   }
-
-  .pb-hero-label {
-    font-size: 1.1rem;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1217,12 +1436,24 @@ tr[data-status="skipped"] .pb-row-detail {
     border: 1px solid CanvasText;
   }
 
-  .pb-tab[aria-selected="true"]::after {
+  .pb-tab[aria-selected="true"],
+  .pb-receipt[aria-selected="true"] {
+    forced-color-adjust: none;
     background: Highlight;
+    color: HighlightText;
   }
 
-  .pb-badge {
-    border: 1px solid CanvasText;
+  .pb-receipt[aria-selected="true"] span {
+    color: inherit;
+  }
+
+  .pb-slot {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
+
+  .pb-sheet {
+    border-inline: 1px solid CanvasText;
   }
 
   .pb-switch {
@@ -1240,7 +1471,8 @@ tr[data-status="skipped"] .pb-row-detail {
   }
 
   .pb-chevron,
-  .pb-list::after {
+  .pb-list::after,
+  .pb-range::after {
     border-color: ButtonText;
   }
 

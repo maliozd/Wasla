@@ -396,7 +396,7 @@ Source: `OrderIngestion.IsSemanticallyUnchanged`.
 Before opening a mutation transaction:
 
 1. Load persisted item snapshots.
-2. Semantically compare parent fields and items/options to the inbound external order (including mapped internal status). Optional fields that the order does not state, such as the fulfillment mode, the short code, or the [pre-order, time, door code, VAT and unavailable-item fields](lifecycle.md#pre-orders-requested-time-door-code-vat-and-unavailable-items), are not compared.
+2. Semantically compare parent fields and items/options to the inbound external order (including mapped internal status). Optional fields that the order does not state, such as the fulfillment mode, the short code, or the [pre-order, time, door code, VAT, discount and unavailable-item fields](lifecycle.md#pre-orders-requested-time-door-code-vat-discount-and-unavailable-items), are not compared.
 3. If unchanged: return immediately with `Unchanged = true`.
 
 For an unchanged order the sync path does **not**:
@@ -418,7 +418,7 @@ The checkpoint overlap, the hot window and the history windows that cover the sa
 - The upsert finds the existing row by `IdempotencyKey`. No second `Order` row is inserted, also when two callers insert at the same moment ([Concurrent first observations](#concurrent-first-observations)).
 - A repeated result with no change takes the unchanged short circuit: nothing is written.
 - An automatic approval is pending only on an order whose insert stored it. The provider-accepted receipt is owed only when a New or inserted order's merged status reaches preparation (`Preparing`; acceptance starts preparation, WAS-185), and is created only while the order has no receipt at all. A repeated result triggers neither, so recovery overlap alone prints no extra receipt.
-- The status merge keeps a terminal (`Delivered`, `Cancelled`, `Failed`) or further-progressed status when older provider data arrives. This is the same `MergeInternalStatusForSync` rule used for every sync; the client has no status rules of its own.
+- The status merge keeps a terminal (`Delivered`, `Cancelled`, `Failed`) or further-progressed status when older provider data arrives. One exception (WAS-319): a cancellation wins over a Yemeksepeti delivery only Wasla recorded ([lifecycle.md](lifecycle.md#sync-status-merge)). This is the same `MergeInternalStatusForSync` rule used for every sync; the client has no status rules of its own.
 
 `PlatformStatus` is the raw provider string and is still overwritten by the provider's latest value on a real update, even when the merge keeps the internal status.
 

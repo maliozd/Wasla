@@ -75,7 +75,7 @@ public sealed class ReceiptPayloadPlatformNameTests
     {
         Platform = platform,
         ExternalOrderId = "pkg-1",
-        ExternalOrderCode = "1199521762",
+        ExternalOrderCode = "1000032762",
         TotalAmount = 145m,
         ReceivedAt = new DateTime(2026, 12, 24, 10, 0, 0, DateTimeKind.Utc),
         Items =

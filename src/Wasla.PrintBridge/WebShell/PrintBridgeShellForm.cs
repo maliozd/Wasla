@@ -100,6 +100,7 @@ internal sealed class PrintBridgeShellForm : Form, IShellHost, IShellNativeActio
             new ShellSnapshotFactory(
                 localizer,
                 cultureService,
+                history.Receipts,
                 settings,
                 printers,
                 () => operations.Busy,
@@ -544,7 +545,7 @@ internal sealed class PrintBridgeShellForm : Form, IShellHost, IShellNativeActio
     private void ApplyTitleBarTheme()
     {
         if (IsHandleCreated)
-            ShellWindowTheme.TryApplyTitleBar(Handle, _useDarkPalette, _windowActive);
+            ShellWindowTheme.TryApplyTitleBar(Handle, _useDarkPalette, _windowActive, appWindow: true);
     }
 
     private void RaiseUnavailable()

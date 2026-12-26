@@ -1426,10 +1426,10 @@
     <value>Отметить готовность</value>
   </data>
   <data name="Orders.HandToCourier" xml:space="preserve">
-    <value>В руки курьеру</value>
+    <value>Курьер выехал</value>
   </data>
   <data name="Orders.MarkDelivered" xml:space="preserve">
-    <value>Отметить, что доставлено</value>
+    <value>Доставлен</value>
   </data>
   <data name="Orders.MarkReadyConfirmTitle" xml:space="preserve">
     <value>Отметить этот заказ как готовый?</value>
@@ -1438,22 +1438,22 @@
     <value>Заказ будет отмечен на платформе как готовый.</value>
   </data>
   <data name="Orders.HandToCourierConfirmTitle" xml:space="preserve">
-    <value>Передать этот заказ курьеру?</value>
+    <value>Курьер выехал с этим заказом?</value>
   </data>
   <data name="Orders.HandToCourierConfirmMessage" xml:space="preserve">
-    <value>Это маркирует заказ как находящийся на пути к покупателю.</value>
+    <value>Заказ будет отмечен как «В пути», а платформа получит уведомление, что он выехал.</value>
   </data>
   <data name="Orders.MarkDeliveredConfirmTitle" xml:space="preserve">
-    <value>Отметить этот заказ как доставленный?</value>
+    <value>Этот заказ доставлен клиенту?</value>
   </data>
   <data name="Orders.MarkDeliveredConfirmMessage" xml:space="preserve">
-    <value>Это пометит заказ как выполненный.</value>
+    <value>Заказ будет завершён, а платформа получит уведомление о доставке.</value>
   </data>
   <data name="Orders.MarkReadySuccess" xml:space="preserve">
     <value>Заказ отмечен как готовый.</value>
   </data>
   <data name="Orders.HandToCourierSuccess" xml:space="preserve">
-    <value>Заказ передан курьеру.</value>
+    <value>Заказ отмечен как «В пути».</value>
   </data>
   <data name="Orders.MarkDeliveredSuccess" xml:space="preserve">
     <value>Заказ отмечен как доставленный.</value>
@@ -3484,7 +3484,7 @@
   <data name="PrintBridge.FirstInstall.Connect.Manual.Body" xml:space="preserve"><value>Вы сами вводите Wasla Веб-панель URL и токен устройства в «Настройках» Print Bridge. Используйте этот способ, если приложение не открывается автоматически.</value></data>
   <data name="PrintBridge.FirstInstall.Connect.Title" xml:space="preserve"><value>Выберите способ подключения</value></data>
   <data name="PrintBridge.FirstInstall.Printer.Title" xml:space="preserve"><value>Выберите и проверьте принтер</value></data>
-  <data name="PrintBridge.FirstInstall.Printer.Body" xml:space="preserve"><value>В Print Bridge откройте «Настройки» и выберите свой принтер в списке «Принтер чеков»: он сохраняется сразу после выбора. Затем нажмите «Распечатать тестовую квитанцию».</value></data>
+  <data name="PrintBridge.FirstInstall.Printer.Body" xml:space="preserve"><value>В Print Bridge откройте «Настройки» и выберите свой принтер в списке «Принтер чеков»: он сохраняется сразу после выбора. Затем нажмите «Тестовый чек».</value></data>
   <data name="PrintBridge.FirstInstall.Continue.Body" xml:space="preserve"><value>Когда Wasla подтвердит подключение, панель пошаговой настройки вверху страницы покажет «{0}». Дальше — знакомство с устройством, затем обучение работе с заказами.</value></data>
   <data name="PrintBridge.Manual.Title" xml:space="preserve"><value>Wasla Веб-панель URL и токен устройства</value></data>
   <data name="PrintBridge.Manual.Intro" xml:space="preserve"><value>Используйте этот способ, если Print Bridge не открывается с этой страницы. На экране «Настройки» Print Bridge нужны именно эти два значения.</value></data>
@@ -3505,7 +3505,7 @@
   <data name="PrintBridge.Manual.Next" xml:space="preserve"><value>Теперь откройте Print Bridge и нажмите «Подключить к Wasla» (в разделе «Настройки», «Подключение к Wasla»), вставьте оба значения в поля с такими же названиями, затем нажмите «Подключить и сохранить».</value></data>
   <data name="PrintBridge.Manual.NotConnectedYet" xml:space="preserve"><value>Создание или копирование токена не подключает Print Bridge. Подключение засчитывается только после того, как Wasla подтвердит соединение от Print Bridge.</value></data>
   <data name="PrintBridge.Manual.Verified" xml:space="preserve"><value>Wasla подтвердил подключение Print Bridge. Продолжить можно на панели пошаговой настройки вверху этой страницы.</value></data>
-  <data name="PrintBridge.Manual.StillWaiting" xml:space="preserve"><value>Wasla ещё не подтвердил подключение. Нажмите «Тестовое соединение» в Print Bridge, затем перезагрузите эту страницу, чтобы проверить снова.</value></data>
+  <data name="PrintBridge.Manual.StillWaiting" xml:space="preserve"><value>Wasla ещё не подтвердил подключение. Откройте Print Bridge: если на экране «Чеки» указана проблема, выполните предложенный там шаг. Затем перезагрузите эту страницу, чтобы проверить снова.</value></data>
   <data name="PrintBridge.Manual.ManageDevice" xml:space="preserve"><value>Управление устройством: обновить токен или удалить устройство</value></data>
   <data name="PrintBridge.Auto.SetupModeTitle" xml:space="preserve"><value>Режим настройки</value></data>
   <data name="PrintBridge.Auto.NewDeviceModeTitle" xml:space="preserve"><value>Настроить новое устройство</value></data>
@@ -3753,7 +3753,7 @@
   <data name="Setup.ProgressCaption" xml:space="preserve"><value>Прогресс считает два обязательных шага: платформу заказов и Wasla Print Bridge. Остальные шаги необязательны.</value></data>
   <data name="Setup.ReadyTitle" xml:space="preserve"><value>Wasla готова</value></data>
   <data name="Setup.ReadyBody" xml:space="preserve"><value>Платформа заказов и Wasla Print Bridge подключены, операционный экран готов к работе.</value></data>
-  <data name="Setup.OpenLiveScreen" xml:space="preserve"><value>Открыть Live Screen</value></data>
+  <data name="Setup.OpenLiveScreen" xml:space="preserve"><value>Открыть живой экран</value></data>
   <data name="Setup.AddTeamMember" xml:space="preserve"><value>Добавить сотрудника</value></data>
   <data name="Setup.FinishSetup" xml:space="preserve"><value>Завершить настройку</value></data>
   <data name="Setup.GuidanceCompleted" xml:space="preserve"><value>Подсказка по настройке завершена.</value></data>
@@ -3790,9 +3790,9 @@
   <data name="Setup.Printing.Title" xml:space="preserve"><value>Подключите принтер чеков</value></data>
   <data name="Setup.Printing.Complete" xml:space="preserve"><value>Принтер подключён</value></data>
   <data name="Setup.Printing.Action" xml:space="preserve"><value>Подключить принтер</value></data>
-  <data name="Setup.LiveScreen.Title" xml:space="preserve"><value>Проверьте Live Screen</value></data>
+  <data name="Setup.LiveScreen.Title" xml:space="preserve"><value>Проверьте живой экран</value></data>
   <data name="Setup.LiveScreen.Detail" xml:space="preserve"><value>Откройте операционный экран и проверьте вид новых заказов.</value></data>
-  <data name="Setup.LiveScreen.Action" xml:space="preserve"><value>Открыть Live Screen</value></data>
+  <data name="Setup.LiveScreen.Action" xml:space="preserve"><value>Открыть живой экран</value></data>
   <data name="Setup.LiveScreen.Status" xml:space="preserve"><value>Открытие не сохраняется</value></data>
   <data name="Orders.LiveScreen.BoardItemsMore" xml:space="preserve"><value>Ещё позиции в деталях</value></data>
   <data name="Tour.Skip" xml:space="preserve"><value>Пропустить</value></data>
@@ -3916,7 +3916,7 @@
   <data name="GuidedSetup.PrintBridge.Body" xml:space="preserve"><value>Wasla Print Bridge — приложение Windows для компьютера, к которому подключён принтер. Оно печатает чеки заказов, созданные в Wasla, на выбранном вами принтере.</value></data>
   <data name="GuidedSetup.PrintBridge.Install" xml:space="preserve"><value>Скачайте ниже программу установки Print Bridge, запустите её и откройте Print Bridge; затем подключите его кнопкой «{0}» или вручную.</value></data>
   <data name="GuidedSetup.PrintBridge.Secure" xml:space="preserve"><value>Если открыть Print Bridge с этой страницы, он подключится к этой учётной записи автоматически и безопасно. Если приложение не открылось, подключите его вручную: создайте здесь токен устройства и вставьте его вместе с Wasla Веб-панель URL в «Настройки» Print Bridge.</value></data>
-  <data name="GuidedSetup.PrintBridge.Printer" xml:space="preserve"><value>Затем выберите принтер в настройках Print Bridge и нажмите «Распечатать тестовую квитанцию».</value></data>
+  <data name="GuidedSetup.PrintBridge.Printer" xml:space="preserve"><value>Затем выберите принтер в настройках Print Bridge и нажмите «Тестовый чек».</value></data>
   <data name="GuidedSetup.PrintBridge.Later" xml:space="preserve"><value>Если принтер или компьютер ещё не готовы, этот шаг можно завершить позже.</value></data>
   <data name="GuidedSetup.PrintBridge.Ready" xml:space="preserve"><value>Устройство Print Bridge подключено.</value></data>
   <data name="GuidedSetup.PrintBridge.NotReady" xml:space="preserve"><value>Подключённых устройств Print Bridge пока нет.</value></data>
@@ -3962,7 +3962,7 @@
   <data name="Help.PrintBridge.Step2" xml:space="preserve"><value>Запустите файл установки. Windows запросит права администратора; программа установки установит Print Bridge и его службу печати, а также Microsoft Edge WebView2 Runtime, если его нет.</value></data>
   <data name="Help.PrintBridge.Step3" xml:space="preserve"><value>Когда установка завершится, откройте Wasla Print Bridge (кнопка «Launch» на последнем экране установки или меню «Пуск»). Он запускается сам при каждом входе в Windows.</value></data>
   <data name="Help.PrintBridge.Step4" xml:space="preserve"><value>На странице настройки выберите способ подключения: «{0}» откроет приложение и подключит его автоматически (рекомендуется), или подключите вручную, вставив токен устройства и Wasla Веб-панель URL в «Настройки» Print Bridge. Никому не сообщайте токен устройства.</value></data>
-  <data name="Help.PrintBridge.Step5" xml:space="preserve"><value>В Print Bridge откройте «Настройки» и выберите свой принтер в списке «Принтер чеков»: он сохраняется сразу после выбора. Затем нажмите «Распечатать тестовую квитанцию».</value></data>
+  <data name="Help.PrintBridge.Step5" xml:space="preserve"><value>В Print Bridge откройте «Настройки» и выберите свой принтер в списке «Принтер чеков»: он сохраняется сразу после выбора. Затем нажмите «Тестовый чек».</value></data>
   <data name="Help.PrintBridge.Step6" xml:space="preserve"><value>Когда Wasla подтвердит подключение, познакомьтесь с устройством: на его странице видно подключение, там же можно восстановить токен или удалить устройство. Подробнее — в разделе «{0}» ниже.</value></data>
   <data name="Help.PrintBridgeDevices.Title" xml:space="preserve"><value>Управление устройствами Print Bridge</value></data>
   <data name="Help.PrintBridgeDevices.Intro" xml:space="preserve"><value>Каждая установка Print Bridge отображается как устройство в списке устройств Print Bridge. Откройте сведения об устройстве, чтобы переименовать его, проверить подключение, восстановить токен или удалить устройство.</value></data>
@@ -3986,7 +3986,7 @@
   <data name="Help.Printer.Body" xml:space="preserve"><value>В приложении Print Bridge откройте «Настройки», выберите принтер чеков в списке «Имя принтера» и сохраните.</value></data>
   <data name="Help.Printer.Template" xml:space="preserve"><value>Содержание и вид чека настраиваются на странице «{0}» в Wasla.</value></data>
   <data name="Help.TestPrint.Title" xml:space="preserve"><value>Пробная печать</value></data>
-  <data name="Help.TestPrint.Body" xml:space="preserve"><value>Выбрав принтер, нажмите «Распечатать тестовую квитанцию» в приложении Print Bridge. Принтер должен напечатать тестовый чек.</value></data>
+  <data name="Help.TestPrint.Body" xml:space="preserve"><value>Выбрав принтер, нажмите «Тестовый чек» в приложении Print Bridge. Принтер должен напечатать тестовый чек.</value></data>
   <data name="Help.TestPrint.Check" xml:space="preserve"><value>Если ничего не напечаталось, проверьте, что принтер включён, в нём есть бумага и в Windows выбран нужный принтер. На странице устройств Print Bridge видны статус подключения и последние задания печати.</value></data>
   <data name="Help.LiveScreen.Title" xml:space="preserve"><value>Обзор живого экрана</value></data>
   <data name="Help.LiveScreen.Body" xml:space="preserve"><value>Живой экран нужен, чтобы в реальном времени следить за поступающими заказами на кухне и на кассе. Заказы можно смотреть в видах «{0}», «{1}» или «{2}» и получать звуковые и браузерные уведомления о новых заказах.</value></data>
@@ -3997,9 +3997,9 @@
   <data name="Help.Ready.Title" xml:space="preserve"><value>Отметка о готовности заказа</value></data>
   <data name="Help.Ready.Body" xml:space="preserve"><value>Когда заказ готов, нажмите «{0}». Это последнее действие заведения по заказу; платформа получит уведомление.</value></data>
   <data name="Help.CourierPickup.Title" xml:space="preserve"><value>Передача заказа курьеру</value></data>
-  <data name="Help.CourierPickup.Body" xml:space="preserve"><value>Заказ забирает курьер платформы. Когда курьер забирает заказ, платформа сообщает об этом, и Wasla автоматически переводит заказ в статус «{0}». Ничего делать в Wasla не нужно.</value></data>
+  <data name="Help.CourierPickup.Body" xml:space="preserve"><value>Когда заказ забирает курьер платформы, платформа сообщает об этом, и Wasla автоматически переводит заказ в статус «{0}»; ничего делать не нужно. Если заказ везёт ваш курьер, нажмите «{1}» на странице «{2}», когда он выедет.</value></data>
   <data name="Help.Delivered.Title" xml:space="preserve"><value>Завершение доставки</value></data>
-  <data name="Help.Delivered.Body" xml:space="preserve"><value>О доставке также сообщает платформа. Когда курьер доставит заказ, Wasla автоматически переведёт его в статус «{0}».</value></data>
+  <data name="Help.Delivered.Body" xml:space="preserve"><value>О доставке своим курьером сообщает Trendyol Go by Uber Eats, и Wasla автоматически переводит заказ в статус «{0}». Если заказ доставил ваш курьер, нажмите «{1}» на странице «{2}». Yemeksepeti о доставке не сообщает: можно нажать «{1}», а если этого не сделать, заказ завершится сам через 1 час после выезда.</value></data>
   <data name="Help.DeliveredWindow.Title" xml:space="preserve"><value>Сколько доставленные заказы остаются на живом экране</value></data>
   <data name="Help.DeliveredWindow.Body" xml:space="preserve"><value>Доставленные заказы видны на живом экране {0} мин., после чего исчезают только с этого экрана. Сами заказы не удаляются.</value></data>
   <data name="Help.OrderHistory.Title" xml:space="preserve"><value>Поиск завершённых заказов</value></data>
@@ -6677,6 +6677,11 @@
   <data name="Orders.MarkPickedUpConfirmMessage" xml:space="preserve"><value>Заказ будет завершён, а платформа получит уведомление, что клиент его забрал.</value></data>
   <data name="Orders.MarkPickedUpConfirmAction" xml:space="preserve"><value>Выдан</value></data>
   <data name="Orders.MarkingPickedUp" xml:space="preserve"><value>Отмечаем выдачу…</value></data>
+  <data name="Orders.HandToCourierConfirmAction" xml:space="preserve"><value>Курьер выехал</value></data>
+  <data name="Orders.HandingToCourier" xml:space="preserve"><value>Отмечаем выезд…</value></data>
+  <data name="Orders.MarkDeliveredConfirmAction" xml:space="preserve"><value>Доставлен</value></data>
+  <data name="Orders.MarkDeliveredInWaslaConfirmMessage" xml:space="preserve"><value>Заказ будет завершён только в Wasla. На платформу ничего не отправляется.</value></data>
+  <data name="Orders.MarkingDelivered" xml:space="preserve"><value>Отмечаем доставку…</value></data>
   <data name="Orders.ProviderStepUnconfirmed" xml:space="preserve"><value>Этот шаг отправлен на платформу, но его результат не удалось подтвердить. Wasla не отправит его повторно; проверьте заказ в панели платформы.</value></data>
   <data name="Orders.Details.PickupCode" xml:space="preserve"><value>Код выдачи</value></data>
   <data name="Orders.Details.PickupTime" xml:space="preserve"><value>Время выдачи</value></data>
@@ -6686,6 +6691,8 @@
   <data name="Orders.RequestedTime.CourierPickup" xml:space="preserve"><value>Курьер заберёт</value></data>
   <data name="Orders.RequestedTime.CustomerPickup" xml:space="preserve"><value>Клиент заберёт</value></data>
   <data name="Orders.Details.DoorCode" xml:space="preserve"><value>Домофон / звонок</value></data>
+  <data name="Orders.Details.Discount" xml:space="preserve"><value>Скидка</value></data>
+  <data name="Settings.ReceiptContent.ShowDiscountHint" xml:space="preserve"><value>Показывает в чеке строку скидки, если у заказа есть скидка.</value></data>
   <data name="Orders.Details.Vat" xml:space="preserve"><value>НДС</value></data>
   <data name="Orders.Details.IfUnavailable" xml:space="preserve"><value>Если товара нет</value></data>
   <data name="Orders.Details.IfUnavailable.Remove" xml:space="preserve"><value>уберите его из заказа</value></data>
@@ -6806,4 +6813,6 @@
   <data name="Settings.OrderNumbering.RestartDailyDescription" xml:space="preserve"><value>Номера остаются короткими, но на следующий день тот же номер используется снова.</value></data>
   <data name="Settings.OrderNumbering.ChangeNote" xml:space="preserve"><value>День начинается в 05:00 по турецкому времени. Если вы измените выбор, он начнёт действовать со следующих 05:00; уже присвоенные номера не меняются.</value></data>
   <data name="Settings.OrderNumbering.Pending" xml:space="preserve"><value>Новый выбор начнёт действовать {0}. До этого номера продолжаются как раньше.</value></data>
+  <data name="Orders.LiveScreen.Step.Placed" xml:space="preserve"><value>Заказ поступил</value></data>
+  <data name="Orders.LiveScreen.NextStep" xml:space="preserve"><value>Далее: {0}</value></data>
 </root>

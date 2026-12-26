@@ -49,36 +49,8 @@
     var newestReceiptFinished = newestReceipt is not null && !Model.ReceiptPrintInProgress
         && newestReceipt.Status is PrintJobStatus.Printed or PrintJobStatus.Failed or PrintJobStatus.Cancelled;
 
-    string StepLabel(OrderDetailStep step) => step.Kind switch
-    {
-        OrderDetailStepKind.Placed => L["Orders.Details.PlacedOnPlatform"].Value,
-        OrderDetailStepKind.Received => L["Orders.Details.Received"].Value,
-        OrderDetailStepKind.Approval => step.State == OrderDetailStepState.Current
-            ? L["Orders.Details.Step.AwaitingApproval"].Value
-            : L["Orders.Details.AcceptedAt"].Value,
-        OrderDetailStepKind.Preparing => L["OrderStatus.Preparing"].Value,
-        OrderDetailStepKind.Ready => L["OrderStatus.ReadyForPickup"].Value,
-        OrderDetailStepKind.HandedToCourier => step.State == OrderDetailStepState.Current
-            ? L["Orders.Details.Step.HandedToCourier"].Value + " · " + L["OrderStatus.OnTheWay"].Value
-            : L["Orders.Details.Step.HandedToCourier"].Value,
-        OrderDetailStepKind.Delivered => L["OrderStatus.Delivered"].Value,
-        OrderDetailStepKind.HandedToCustomer => L["Orders.Details.Step.HandedToCustomer"].Value,
-        OrderDetailStepKind.Cancelled => L["OrderStatus.Cancelled"].Value,
-        _ => L["OrderStatus.Failed"].Value
-    };
-
-    string? StepNote(OrderDetailStep step) => step.AtUtc is { } at
-        ? Time(at)
-        : step.Note switch
-        {
-            OrderDetailStepNote.Now => L["Orders.Details.Step.Now"].Value,
-            OrderDetailStepNote.PlatformReports => L["Orders.Details.Step.PlatformReports"].Value,
-            OrderDetailStepNote.PlatformReported => L["Orders.Details.Step.PlatformReported"].Value,
-            OrderDetailStepNote.YouMark => L["Orders.Details.Step.YouMark"].Value,
-            OrderDetailStepNote.WaitingForCustomer => L["Orders.Details.Step.WaitingForCustomer"].Value,
-            OrderDetailStepNote.NotProvidedByPlatform => L["Orders.Details.NotProvidedByPlatform"].Value,
-            _ => null
-        };
+    string StepLabel(OrderDetailStep step) => OrderStepText.Label(step, L);
+    string? StepNote(OrderDetailStep step) => OrderStepText.Note(step, L, Time);
 
     string ReceiptLabel(PrintJobStatus status) => status switch
     {
@@ -215,7 +187,7 @@
                     <partial name="_OrderItemUnavailability" model="Model.SharedUnavailabilityHandling" />
 
                     @* The authoritative fees and total. No subtotal: the model has no authoritative one, and adding up lines
-                       would ignore provider discounts. The VAT row appears only when the lines are net and it explains the total. *@
+                       would ignore provider discounts. The discount and VAT rows appear only when they explain the total. *@
                     <dl class="wasla-od-totals">
                         @if (Model.DeliveryFee != 0)
                         {
@@ -229,6 +201,13 @@
                             <div class="wasla-od-totals__fee">
                                 <dt>@L["Orders.Details.ServiceFee"]</dt>
                                 <dd>@OrderUiHelper.FormatMoney(Model.ServiceFee)</dd>
+                            </div>
+                        }
+                        @if (Model.DiscountRowAmount is { } discount)
+                        {
+                            <div class="wasla-od-totals__fee" data-order-discount>
+                                <dt>@L["Orders.Details.Discount"]</dt>
+                                <dd>@OrderUiHelper.FormatMoney(-discount)</dd>
                             </div>
                         }
                         @if (Model.VatRowAmount is { } vat)

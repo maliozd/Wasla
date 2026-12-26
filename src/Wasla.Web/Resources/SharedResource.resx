@@ -790,7 +790,7 @@
   <data name="PrintBridge.Manual.Next" xml:space="preserve"><value>Şimdi Print Bridge'i açıp "Wasla'ya bağlan" düğmesine tıklayın (Ayarlar'da, Wasla bağlantısı bölümünde), iki bilgiyi aynı adlı alanlara yapıştırın ve "Bağlan ve kaydet" düğmesine tıklayın.</value></data>
   <data name="PrintBridge.Manual.NotConnectedYet" xml:space="preserve"><value>Token oluşturmak veya kopyalamak Print Bridge'i bağlamaz. Bağlantı ancak Wasla, Print Bridge'den gelen bağlantıyı doğruladıktan sonra tamamlanmış sayılır.</value></data>
   <data name="PrintBridge.Manual.Verified" xml:space="preserve"><value>Wasla, Print Bridge bağlantısını doğruladı. Bu sayfanın üstündeki rehberli kurulum panelinden devam edebilirsiniz.</value></data>
-  <data name="PrintBridge.Manual.StillWaiting" xml:space="preserve"><value>Wasla bağlantıyı henüz doğrulamadı. Print Bridge'de "Bağlantıyı test et" düğmesine tıklayın, ardından yeniden kontrol etmek için bu sayfayı yenileyin.</value></data>
+  <data name="PrintBridge.Manual.StillWaiting" xml:space="preserve"><value>Wasla bağlantıyı henüz doğrulamadı. Print Bridge'i açın; Fişler ekranında bir sorun yazıyorsa oradaki adımı izleyin. Ardından yeniden kontrol etmek için bu sayfayı yenileyin.</value></data>
   <data name="PrintBridge.Manual.ManageDevice" xml:space="preserve"><value>Bu cihazı yönetin: tokenını yenileyin veya cihazı kaldırın</value></data>
   <data name="PrintBridge.OldTokenInvalidAfterRegenerate" xml:space="preserve"><value>Eski token geçersizdir. Yeni tokenı Print Bridge yapılandırmasına kaydedin.</value></data>
   <data name="PrintBridge.Auto.SetupModeTitle" xml:space="preserve"><value>Kurulum türü</value></data>
@@ -1080,7 +1080,7 @@
   <data name="Setup.ProgressCaption" xml:space="preserve"><value>İlerleme iki zorunlu adımı sayar: bir sipariş platformu ve Wasla Print Bridge. Diğer adımlar isteğe bağlıdır.</value></data>
   <data name="Setup.ReadyTitle" xml:space="preserve"><value>Wasla hazır</value></data>
   <data name="Setup.ReadyBody" xml:space="preserve"><value>Sipariş platformunuz ve Wasla Print Bridge bağlı; operasyon ekranınız kullanıma hazır.</value></data>
-  <data name="Setup.OpenLiveScreen" xml:space="preserve"><value>Live Screen'i aç</value></data>
+  <data name="Setup.OpenLiveScreen" xml:space="preserve"><value>Canlı Ekran'ı aç</value></data>
   <data name="Setup.AddTeamMember" xml:space="preserve"><value>Ekip üyesi ekle</value></data>
   <data name="Setup.FinishSetup" xml:space="preserve"><value>Kurulumu tamamla</value></data>
   <data name="Setup.GuidanceCompleted" xml:space="preserve"><value>Kurulum rehberi kapatıldı.</value></data>
@@ -1117,9 +1117,9 @@
   <data name="Setup.Printing.Title" xml:space="preserve"><value>Fiş yazıcısını bağla</value></data>
   <data name="Setup.Printing.Complete" xml:space="preserve"><value>Yazıcı bağlı</value></data>
   <data name="Setup.Printing.Action" xml:space="preserve"><value>Yazıcıyı bağla</value></data>
-  <data name="Setup.LiveScreen.Title" xml:space="preserve"><value>Live Screen'i kontrol et</value></data>
+  <data name="Setup.LiveScreen.Title" xml:space="preserve"><value>Canlı Ekran'ı kontrol et</value></data>
   <data name="Setup.LiveScreen.Detail" xml:space="preserve"><value>Operasyon ekranını açıp yeni sipariş görünümünü kontrol edin.</value></data>
-  <data name="Setup.LiveScreen.Action" xml:space="preserve"><value>Live Screen'i aç</value></data>
+  <data name="Setup.LiveScreen.Action" xml:space="preserve"><value>Canlı Ekran'ı aç</value></data>
   <data name="Setup.LiveScreen.Status" xml:space="preserve"><value>Açılış kaydı tutulmuyor</value></data>
   <data name="PlatformConnections.DuplicateError" xml:space="preserve"><value>Bu platform için zaten bir bağlantı mevcut.</value></data>
   <data name="Validation.SupplierIdMaxLength" xml:space="preserve"><value>Cari numarası en fazla 64 karakter olabilir.</value></data>
@@ -1326,9 +1326,9 @@
   <data name="Help.Ready.Title" xml:space="preserve"><value>Siparişi hazır işaretleme</value></data>
   <data name="Help.Ready.Body" xml:space="preserve"><value>Sipariş hazır olduğunda "{0}" düğmesine basın. Bu, işletmenin siparişte yaptığı son işlemdir; bilgi platforma iletilir.</value></data>
   <data name="Help.CourierPickup.Title" xml:space="preserve"><value>Kuryenin siparişi alması</value></data>
-  <data name="Help.CourierPickup.Body" xml:space="preserve"><value>Siparişi platformun kuryesi alır. Kurye siparişi teslim aldığında platform bunu bildirir ve Wasla siparişi otomatik olarak "{0}" durumuna geçirir. Wasla'da ayrıca bir işlem yapmanız gerekmez.</value></data>
+  <data name="Help.CourierPickup.Body" xml:space="preserve"><value>Siparişi platformun kuryesi alırsa platform bunu bildirir ve Wasla siparişi otomatik olarak "{0}" durumuna geçirir; bir işlem yapmanız gerekmez. Siparişi kendi kuryeniz götürüyorsa kurye çıkınca "{2}" sayfasında "{1}" düğmesine basın.</value></data>
   <data name="Help.Delivered.Title" xml:space="preserve"><value>Teslimatın tamamlanması</value></data>
-  <data name="Help.Delivered.Body" xml:space="preserve"><value>Teslimatı da platform bildirir. Kurye siparişi teslim ettiğinde Wasla siparişi otomatik olarak "{0}" durumuna geçirir.</value></data>
+  <data name="Help.Delivered.Body" xml:space="preserve"><value>Trendyol Go by Uber Eats kuryesinin teslimatını platform bildirir ve Wasla siparişi otomatik olarak "{0}" durumuna geçirir. Siparişi kendi kuryeniz götürdüyse teslim edince "{2}" sayfasında "{1}" düğmesine basın. Yemeksepeti teslimatı bildirmez: "{1}" düğmesine basabilirsiniz; basmazsanız sipariş yola çıktıktan 1 saat sonra kendiliğinden tamamlanır.</value></data>
   <data name="Help.DeliveredWindow.Title" xml:space="preserve"><value>Teslim edilen siparişler Canlı Ekran'da ne kadar kalır?</value></data>
   <data name="Help.DeliveredWindow.Body" xml:space="preserve"><value>Teslim edilen siparişler Canlı Ekran'da {0} dakika görünür, ardından yalnızca bu ekrandan kaldırılır. Siparişler silinmez.</value></data>
   <data name="Help.OrderHistory.Title" xml:space="preserve"><value>Tamamlanan siparişleri bulma</value></data>
@@ -3969,6 +3969,18 @@
   <data name="Orders.MarkPickedUpConfirmMessage" xml:space="preserve"><value>Sipariş tamamlanır ve platforma müşterinin siparişi teslim aldığı bildirilir.</value></data>
   <data name="Orders.MarkPickedUpConfirmAction" xml:space="preserve"><value>Teslim edildi</value></data>
   <data name="Orders.MarkingPickedUp" xml:space="preserve"><value>Teslim ediliyor…</value></data>
+  <data name="Orders.HandToCourier" xml:space="preserve"><value>Yola çıktı</value></data>
+  <data name="Orders.MarkDelivered" xml:space="preserve"><value>Teslim edildi</value></data>
+  <data name="Orders.HandToCourierConfirmTitle" xml:space="preserve"><value>Kurye siparişle yola çıktı mı?</value></data>
+  <data name="Orders.HandToCourierConfirmMessage" xml:space="preserve"><value>Sipariş yolda olarak işaretlenir ve platforma yola çıktığı bildirilir.</value></data>
+  <data name="Orders.HandToCourierSuccess" xml:space="preserve"><value>Sipariş yolda olarak güncellendi.</value></data>
+  <data name="Orders.MarkDeliveredConfirmTitle" xml:space="preserve"><value>Sipariş müşteriye teslim edildi mi?</value></data>
+  <data name="Orders.MarkDeliveredConfirmMessage" xml:space="preserve"><value>Sipariş tamamlanır ve platforma teslim edildiği bildirilir.</value></data>
+  <data name="Orders.HandToCourierConfirmAction" xml:space="preserve"><value>Yola çıktı</value></data>
+  <data name="Orders.HandingToCourier" xml:space="preserve"><value>Yola çıktı işaretleniyor…</value></data>
+  <data name="Orders.MarkDeliveredConfirmAction" xml:space="preserve"><value>Teslim edildi</value></data>
+  <data name="Orders.MarkDeliveredInWaslaConfirmMessage" xml:space="preserve"><value>Sipariş yalnızca Wasla'da tamamlanır. Platforma bir şey gönderilmez.</value></data>
+  <data name="Orders.MarkingDelivered" xml:space="preserve"><value>Teslim edildi işaretleniyor…</value></data>
   <data name="Orders.ProviderStepUnconfirmed" xml:space="preserve"><value>Bu adım platforma gönderildi ancak sonucu doğrulanamadı. Wasla adımı tekrar göndermeyecek; siparişi platformun panelinden kontrol edin.</value></data>
   <data name="Orders.Details.PickupCode" xml:space="preserve"><value>Teslim alma kodu</value></data>
   <data name="Orders.Details.PickupTime" xml:space="preserve"><value>Teslim alma zamanı</value></data>
@@ -3978,6 +3990,8 @@
   <data name="Orders.RequestedTime.CourierPickup" xml:space="preserve"><value>Kuryenin alacağı saat</value></data>
   <data name="Orders.RequestedTime.CustomerPickup" xml:space="preserve"><value>Müşterinin alacağı saat</value></data>
   <data name="Orders.Details.DoorCode" xml:space="preserve"><value>Kapı kodu / zil</value></data>
+  <data name="Orders.Details.Discount" xml:space="preserve"><value>İndirim</value></data>
+  <data name="Settings.ReceiptContent.ShowDiscountHint" xml:space="preserve"><value>İndirimli siparişte indirim satırını fişte gösterir.</value></data>
   <data name="Orders.Details.Vat" xml:space="preserve"><value>KDV</value></data>
   <data name="Orders.Details.IfUnavailable" xml:space="preserve"><value>Ürün yoksa</value></data>
   <data name="Orders.Details.IfUnavailable.Remove" xml:space="preserve"><value>siparişten çıkarın</value></data>
@@ -4099,6 +4113,8 @@
   <data name="Settings.OrderNumbering.RestartDailyDescription" xml:space="preserve"><value>Numaralar kısa kalır, ancak aynı numara ertesi gün yeniden kullanılır.</value></data>
   <data name="Settings.OrderNumbering.ChangeNote" xml:space="preserve"><value>Gün, Türkiye saatiyle 05:00'te başlar. Seçiminizi değiştirirseniz bir sonraki 05:00'te geçerli olur; verilmiş numaralar değişmez.</value></data>
   <data name="Settings.OrderNumbering.Pending" xml:space="preserve"><value>Yeni seçiminiz {0} itibarıyla geçerli olacak. O zamana kadar numaralar eskisi gibi devam eder.</value></data>
+  <data name="Orders.LiveScreen.Step.Placed" xml:space="preserve"><value>Sipariş geldi</value></data>
+  <data name="Orders.LiveScreen.NextStep" xml:space="preserve"><value>Sonra: {0}</value></data>
   <data name="Settings.ReceiptPreview.SampleAddressDirections" xml:space="preserve"><value>Zil bozuk, gelince arayın</value></data>
   <data name="Settings.ReceiptPreview.SampleOrderNote" xml:space="preserve"><value>Çatal bıçak koymayın</value></data>
   <data name="Settings.ReceiptPreview.PreOrderHint" xml:space="preserve"><value>Ön siparişte fişin üst kısmına bu bölüm her zaman yazılır; ayarlardan kapatılamaz. Sipariş başka bir gün içinse tarih de yazılır.</value></data>

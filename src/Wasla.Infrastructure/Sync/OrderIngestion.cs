@@ -219,7 +219,7 @@ internal sealed class OrderIngestion
 
         // EN: Provider status can lag behind local operator actions; merge instead of blindly overwriting InternalStatus so a stale New never undoes manual progress.
         // TR: Provider statüsü paneldeki manuel aksiyonların gerisinde kalabilir; InternalStatus'u körlemesine ezmemek için merge ediyoruz; eski New manuel ilerlemeyi geri almasın.
-        var mergedStatus = MergeInternalStatusForSync(existing.InternalStatus, newStatus);
+        var mergedStatus = MergeInternalStatusForSync(existing, newStatus);
 
         existing.InternalStatus = mergedStatus;
         existing.PlatformStatus = external.ExternalStatus;
@@ -246,12 +246,13 @@ internal sealed class OrderIngestion
         // WAS-320: the same for the pickup code and time.
         existing.PickupCode = external.PickupCode ?? existing.PickupCode;
         existing.PickupAt = external.PickupAtUtc ?? existing.PickupAt;
-        // The same for the pre-order flag, the planned times, the door code and the VAT: only a stated value is written.
+        // The same for the pre-order flag, the planned times, the door code, the VAT and the discount: only a stated value is written.
         existing.IsPreOrder = external.IsPreOrder ?? existing.IsPreOrder;
         existing.ExpectedDeliveryAt = external.ExpectedDeliveryAtUtc ?? existing.ExpectedDeliveryAt;
         existing.CourierPickupAt = external.CourierPickupAtUtc ?? existing.CourierPickupAt;
         existing.CustomerDoorCode = external.CustomerDoorCode ?? existing.CustomerDoorCode;
         existing.VatAmount = external.VatAmount ?? existing.VatAmount;
+        existing.DiscountAmount = external.DiscountAmount ?? existing.DiscountAmount;
         existing.UpdatedAt = nowUtc;
 
         ApplyStatusTransitionTimestamps(
@@ -260,6 +261,7 @@ internal sealed class OrderIngestion
             mergedStatus,
             nowUtc,
             milestonesObservedLive);
+        WithdrawAssumedDelivery(existing, oldStatus, mergedStatus);
         ApplyProviderCancellation(existing, oldStatus, mergedStatus, external.ExternalStatus, external.ProviderCancellationReasonCode);
         var lateAcceptance = IsLateAcceptance(existing, milestonesObservedLive);
         await ApplyTransitionAutomationAsync(tenantId, db, existing, oldStatus, mergedStatus, lateAcceptance, ct).ConfigureAwait(false);
@@ -387,7 +389,7 @@ internal sealed class OrderIngestion
             return new OrderUpsertResult(false, false, true, false, observation.ExternalOrderId);
         }
 
-        if (MergeInternalStatusForSync(existing.InternalStatus, observation.Status) == existing.InternalStatus)
+        if (MergeInternalStatusForSync(existing, observation.Status) == existing.InternalStatus)
         {
             db.Entry(existing).State = EntityState.Detached;
             return new OrderUpsertResult(false, false, false, true, existing.ExternalOrderId);
@@ -397,7 +399,7 @@ internal sealed class OrderIngestion
         var nowUtc = await LockAndRereadOrderAsync(db, existing, DateTime.UtcNow, ct).ConfigureAwait(false);
 
         var oldStatus = existing.InternalStatus;
-        var mergedStatus = MergeInternalStatusForSync(oldStatus, observation.Status);
+        var mergedStatus = MergeInternalStatusForSync(existing, observation.Status);
         if (mergedStatus == oldStatus)
         {
             // A writer committed this status or a later one meanwhile: nothing to apply.
@@ -411,6 +413,7 @@ internal sealed class OrderIngestion
             existing.PlatformStatus = observation.PlatformStatus;
         existing.UpdatedAt = nowUtc;
         ApplyStatusTransitionTimestamps(existing, oldStatus, mergedStatus, nowUtc, milestonesObservedLive);
+        WithdrawAssumedDelivery(existing, oldStatus, mergedStatus);
         ApplyProviderCancellation(existing, oldStatus, mergedStatus, observation.PlatformStatus, observation.CancellationReasonCode);
         var lateAcceptance = IsLateAcceptance(existing, milestonesObservedLive);
         await ApplyTransitionAutomationAsync(tenantId, db, existing, oldStatus, mergedStatus, lateAcceptance, ct).ConfigureAwait(false);
@@ -978,6 +981,7 @@ internal sealed class OrderIngestion
             DeliveryFee = external.DeliveryFee,
             ServiceFee = external.ServiceFee,
             VatAmount = external.VatAmount,
+            DiscountAmount = external.DiscountAmount,
             PaymentMethod = external.PaymentMethod.ToPaymentMethod(),
             PaymentStatus = external.PaymentStatus.ToPaymentStatus(),
             CreatedAtPlatform = external.OrderedAtUtc,
@@ -1033,10 +1037,18 @@ internal sealed class OrderIngestion
 
     // EN: Merge prevents downgrades when external/mock payloads lag behind Wasla; terminals (Delivered/Cancelled/Failed) stay locked except allowed cancel/fail propagation.
     // TR: Dış/mock payload Wasla'nın gerisinde kaldığında düşürme olmasın diye merge; terminal durumlar (Delivered/Cancelled/Failed) kilitlenir, iptal/hata ise kurallara göre geçer.
-    private static OrderStatus MergeInternalStatusForSync(OrderStatus existing, OrderStatus incomingFromExternal)
+    // EN: A Delivered that only Wasla recorded (WAS-319: a Yemeksepeti delivery) is an assumption, so the platform's cancellation wins over it.
+    // TR: Yalnızca Wasla'nın yazdığı Delivered (WAS-319: Yemeksepeti teslimatı) bir varsayımdır; platformun iptali ona üstün gelir.
+    private static OrderStatus MergeInternalStatusForSync(Order order, OrderStatus incomingFromExternal)
     {
+        var existing = order.InternalStatus;
         if (existing == OrderStatus.Delivered)
-            return existing;
+        {
+            return incomingFromExternal == OrderStatus.Cancelled
+                   && OrderDeliveryPolicy.DeliveryIsKnownOnlyToWasla(order.Platform, order.FulfillmentMode)
+                ? incomingFromExternal
+                : existing;
+        }
 
         if (existing == OrderStatus.Cancelled || existing == OrderStatus.Failed)
             return existing;
@@ -1093,6 +1105,16 @@ internal sealed class OrderIngestion
     }
 
     /// <summary>
+    /// A cancellation that won over a Delivered only Wasla recorded (WAS-319) withdraws that delivery's time too: the
+    /// order was not delivered. This holds whenever the cancellation arrived, live or not.
+    /// </summary>
+    private static void WithdrawAssumedDelivery(Order order, OrderStatus oldStatus, OrderStatus newStatus)
+    {
+        if (oldStatus == OrderStatus.Delivered && newStatus == OrderStatus.Cancelled)
+            order.DeliveredAt = null;
+    }
+
+    /// <summary>
     /// Records what a provider report proves about how the order ended, only on the write that makes it Cancelled
     /// (WAS-200): the origin its status documents and, with a known origin, a reason code the provider documents. An order
     /// already Cancelled keeps what it has: an operator's rejection and reason survive any echo, the first observation
@@ -1136,7 +1158,7 @@ internal sealed class OrderIngestion
     /// Money columns are decimal(18,2); values are compared at that scale.
     /// Item and modifier order is not stored, so collections are compared as multisets.
     /// ShortOrderCode, FulfillmentMode, PickupCode, PickupAt, IsPreOrder, ExpectedDeliveryAt, CourierPickupAt,
-    /// CustomerDoorCode, VatAmount and an item's UnavailabilityHandling are compared only when the payload states them
+    /// CustomerDoorCode, VatAmount, DiscountAmount and an item's UnavailabilityHandling are compared only when the payload states them
     /// (WAS-353, WAS-318, WAS-320).
     /// InternalStatus is compared after <see cref="MergeInternalStatusForSync"/>, so a
     /// stale provider status cannot look like a change when the merge keeps operator state.
@@ -1147,7 +1169,7 @@ internal sealed class OrderIngestion
         ExternalOrderDto external,
         OrderStatus mappedStatus)
     {
-        var mergedStatus = MergeInternalStatusForSync(existing.InternalStatus, mappedStatus);
+        var mergedStatus = MergeInternalStatusForSync(existing, mappedStatus);
         if (existing.InternalStatus != mergedStatus)
             return false;
 
@@ -1237,6 +1259,9 @@ internal sealed class OrderIngestion
             return false;
 
         if (external.VatAmount is { } vatAmount && (existing.VatAmount is not { } storedVat || !MoneyEquals(storedVat, vatAmount)))
+            return false;
+
+        if (external.DiscountAmount is { } discount && (existing.DiscountAmount is not { } storedDiscount || !MoneyEquals(storedDiscount, discount)))
             return false;
 
         return ItemsSemanticallyEqual(persistedItems, external.Items);

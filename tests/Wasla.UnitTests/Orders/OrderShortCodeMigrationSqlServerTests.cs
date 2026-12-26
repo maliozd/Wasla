@@ -27,7 +27,7 @@ public sealed class OrderShortCodeMigrationSqlServerTests(SqlServerTenantDatabas
         var migrator = db.GetService<IMigrator>();
 
         await migrator.MigrateAsync(PreviousMigration, Ct);
-        var before = await InsertLegacyOrderAsync(db, "legacy-1", "1199521762");
+        var before = await InsertLegacyOrderAsync(db, "legacy-1", "1000032762");
         var partial = await InsertLegacyOrderAsync(db, "legacy-2", "90001E1777");
 
         await migrator.MigrateAsync(cancellationToken: Ct);
@@ -65,13 +65,13 @@ public sealed class OrderShortCodeMigrationSqlServerTests(SqlServerTenantDatabas
     {
         var id = Guid.NewGuid();
         var total = number.Contains("1E1", StringComparison.Ordinal) ? 200 : 100;
-        const string payload = """{"orderCode":"047","orderNumber":"1199521762"}""";
+        const string payload = """{"orderCode":"047","orderNumber":"1000032762"}""";
         await db.Database.ExecuteSqlInterpolatedAsync($"""
             INSERT INTO [Orders] ([Id], [Platform], [ExternalOrderId], [ExternalOrderCode], [IdempotencyKey], [InternalStatus],
                 [PlatformStatus], [CustomerName], [CustomerPhone], [CustomerAddress], [TotalAmount], [DeliveryFee], [ServiceFee],
                 [PaymentMethod], [PaymentStatus], [ReceivedAt], [RawPayloadJson], [CreatedAt], [UpdatedAt], [ChangeVersion])
             VALUES ({id}, {(int)FoodPlatform.TrendyolYemek}, {externalId}, {number}, {externalId}, {(int)OrderStatus.Preparing},
-                'Picking', 'Test', '0212 365 34 03', 'Kontrat Sokak 1', {total}, 0, 0, 0, 0, {Imported}, {payload}, {Imported}, {Imported}, 1);
+                'Picking', 'Test', '0212 000 00 00', 'Kontrat Sokak 1', {total}, 0, 0, 0, 0, {Imported}, {payload}, {Imported}, {Imported}, 1);
             """, Ct);
         return id;
     }

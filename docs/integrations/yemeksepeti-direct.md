@@ -85,13 +85,14 @@ The Remote ID is unique across every setup, retired ones included, so it is neve
 | Short code | `shortCode`, as `ShortOrderCode` (at most 32 characters; a longer one is left out, never cut) |
 | Ordered at | `createdAt` |
 | Customer | `customer.firstName` + `lastName`; `customer.mobilePhone`; `comments.customerComment` as the note (printed on the receipt above the products) |
-| Address | `delivery.address` for vendor-delivery orders only (values only, as written). Own-delivery and pickup orders have none |
+| Address | `delivery.address` for vendor-delivery orders only (values only, as written). Own-delivery and pickup orders have none. The workplace (`company`) is a part of its own between the street and the building, left out when another part already says the same |
 | Address directions | `delivery.address.deliveryInstructions`, as `CustomerAddressDirections` (at most 500 characters), apart from the address text (WAS-330; before it, the instructions were appended to the address). The receipt prints them under the address; for an older Print Bridge the receipt payload keeps them in the address text ([print-bridge.md](print-bridge.md#dates-theme-and-accessibility)) |
 | Pickup code and time (WAS-320) | `pickup.pickupCode` when not empty (the plugin API calls it optional, empty by default; at most 64 characters) and `pickup.pickupTime`. Shown on the order detail |
 | Pre-order | `preOrder`, only when it is a JSON `true` or `false` |
 | Planned times | `delivery.expectedDeliveryTime` and `delivery.riderPickupTime`, as `ExpectedDeliveryAt` and `CourierPickupAt`. A year outside 2000 to 2099 is a placeholder and reads as absent |
 | Door code | `delivery.address.intercom`, as `CustomerDoorCode`, apart from the address text (at most 255 characters; a longer one is left out) |
 | VAT | `price.vatTotal`, as `VatAmount`. `grandTotal` stays the total |
+| Discount | The sum of the order-level `discounts[].amount`, as `DiscountAmount`; the deprecated `price.discountAmountTotal` only when that list is missing or empty. The `discounts` of products and toppings are not added. A sum of 0, or a list with an amount that cannot be read, is no discount |
 | Unavailable item | `products[].itemUnavailabilityHandling`: `REMOVE`, `REDUCE_QUANTITY`, `CALL_CUSTOMER_AND_REPLACE` or `CANCEL_ORDER`. The contract expects more values; an unknown one is left out |
 | Fulfillment mode (WAS-318) | The plugin API's order type (`YemeksepetiOrderType`): `expeditionType` `pickup` → customer pickup; `delivery` with a `delivery.riderPickupTime` (Own Delivery Order, a Delivery Hero rider) → platform courier; `delivery` with `riderPickupTime` null (Vendor Delivery Order) → restaurant courier; any other shape → unknown ([food-platforms.md](food-platforms.md#fulfillment-mode-was-318)) |
 | Money | `price.grandTotal` (total), the sum of `price.deliveryFees`, `price.subTotal` or the sum of the items |
@@ -100,7 +101,9 @@ The Remote ID is unique across every setup, retired ones included, so it is neve
 | Status | `RECEIVED` (New) |
 | Raw payload | the whole body; accept and reject read the callback addresses and times from it |
 
-The short code, the pre-order flag, the planned times, the door code, the VAT and the unavailable-item wish are information: a missing, blank or unreadable value leaves the order without it and never refuses the order. How they are stored and shown: [../orders/lifecycle.md](../orders/lifecycle.md#pre-orders-requested-time-door-code-vat-and-unavailable-items). Not read: a removed-ingredient marker, because the contract has none, and discounts, so an order with a discount shows no VAT row.
+The short code, the pre-order flag, the planned times, the door code, the workplace, the VAT, the discount and the unavailable-item wish are information: a missing, blank or unreadable value leaves the order without it and never refuses the order. How they are stored and shown: [../orders/lifecycle.md](../orders/lifecycle.md#pre-orders-requested-time-door-code-vat-discount-and-unavailable-items). Not read: a removed-ingredient marker, because the contract has none.
+
+No discounted Yemeksepeti order has reached Wasla yet, and the amounts of the contract's example do not agree with each other. Whether the product prices have the discount taken off is therefore not known; the screens and the receipt work it out per order ([the rule](../orders/lifecycle.md#pre-orders-requested-time-door-code-vat-discount-and-unavailable-items)).
 
 After the order is stored, the receiver completes the restaurant's setup if it is not yet connected ([Connecting a restaurant](#connecting-a-restaurant-was-328)). A failure to record that is logged; the order stays stored and acknowledged.
 
@@ -247,7 +250,7 @@ Setup states (`YemeksepetiLinkStatus`) and who moves them (`YemeksepetiLinkRules
 **Not implemented:**
 
 - `FetchOrdersAsync` returns no orders and sends nothing, because orders are pushed. The Worker's pass over a Yemeksepeti connection does nothing.
-- Marking an order shipped is not implemented. Mark ready ([Mark ready](#mark-ready-was-338)) and the handover of a pickup ([Pickup orders](#pickup-orders-was-320)) are.
+- No delivered report exists: Yemeksepeti confirmed on 2026-12-26 that `order_picked_up` is the last status a restaurant sends ([The restaurant's own courier](#the-restaurants-own-courier-was-319)).
 - A `409` on accept (for example an order already cancelled) is reported as a failed action. The contract's retry for `ASSIGNED_TO_TRANSPORT`/`WAITING_FOR_ACKNOWLEDGEMENT` is not implemented.
 
 ## Pickup orders (WAS-320)
@@ -256,7 +259,7 @@ A pickup order (`expeditionType` `pickup`) is collected by the customer at the r
 
 **Handover.** When the customer has collected a ready pickup order, the restaurant presses "Picked up by customer" (Orders list, Live Screen, detail panel). `OrderDeliveryPolicy` allows it for a Yemeksepeti customer pickup from `ReadyForPickup` only, and the order goes to `Delivered` without `OnTheWay`. Wasla sends Update Order Status with `{"status":"order_picked_up"}` (`shared-components.yaml`, `OrderStatusUpdateRequest`, title `order_picked_up`: the status is the only field) to the order's `callbackUrls.orderPickedUpUrl`:
 
-- The contract: "Status `order_picked_up` is only allowed to be used for vendor delivery and pickup orders" (`middlewareExternalApi.yaml`, Update Order Status). The client refuses an Own Delivery Order (a Delivery Hero rider) and an order whose stored payload shows no order type, before any request or credential. Wasla offers the handover for pickups only; a vendor-delivery order's steps are WAS-319.
+- The contract: "Status `order_picked_up` is only allowed to be used for vendor delivery and pickup orders" (`middlewareExternalApi.yaml`, Update Order Status). The client refuses an Own Delivery Order (a Delivery Hero rider) and an order whose stored payload shows no order type, before any request or credential. For a vendor-delivery order the same status reports that the restaurant's own courier left ([below](#the-restaurants-own-courier-was-319)).
 - The callback address passes the same check as accept and reject (`Platform:Yemeksepeti:CallbackBaseUrl`, else the login host; `https` only, no user info), and the stored payload's `token` must be the order's id. The bearer token is the same middleware login.
 - Answers: the contract lists 200, 400 (`INVALID_ORDER_STATUS`, `ORDER_NOT_FOUND`, `INVALID_REQUEST`), 401, 403, 409 and 500. A 2xx is success; anything else fails the action.
 
@@ -276,6 +279,16 @@ An order left with an unconfirmed handover waits for the middleware: `ORDER_PICK
 
 **Not verified:** no handover has been sent to the staging or production middleware. The tests use an in-memory middleware (`YemeksepetiDirectReceiverTests`) and a recording handler (`YemeksepetiDirectUnitTests`).
 
+## The restaurant's own courier (WAS-319)
+
+A Vendor Delivery Order (`expeditionType` `delivery`, `riderPickupTime` null or empty) is carried by the restaurant's own courier. When the courier leaves, the restaurant presses "Courier left" on the Orders list, and the order goes `ReadyForPickup` → `OnTheWay`. Yemeksepeti's answers of 2026-12-26 settle the meaning: `order_picked_up` is sent when the restaurant's courier leaves, and neither side ever reports the delivery.
+
+- **Courier left** sends `{"status":"order_picked_up"}` to the order's `callbackUrls.orderPickedUpUrl`, with the same callback, token and answer rules as the pickup handover above (`MarkShippedAsync`). An order without that address skips the event, as the contract says, and still moves on in Wasla. The client refuses every other order type before any request or credential.
+- The call is recorded before it is made (`ProviderCallTarget = OnTheWay`) and never sent twice. The middleware's own `ORDER_PICKED_UP` settles a lost answer; Wasla expects it for these orders too and does not depend on it.
+- **Delivered** sends nothing. The restaurant may press it for any delivery on the way, a Delivery Hero rider's too; otherwise Wasla closes the order one hour after it left. An `ORDER_CANCELLED` that arrives later wins. The rules are in [lifecycle.md](../orders/lifecycle.md#a-delivery-no-platform-reports-was-319).
+
+**Not verified:** no departure has been sent to the staging or production middleware. That Yemeksepeti sends `ORDER_PICKED_UP` for an own-courier order is accepted, not observed; the first real one is the check. The tests use an in-memory middleware (`YemeksepetiDirectReceiverTests`) and a recording handler (`YemeksepetiDirectUnitTests`).
+
 ## Mark ready (WAS-338)
 
 "Ready" (Preparing → ReadyForPickup) depends on the order type the stored dispatch body shows (`YemeksepetiOrderType`):
@@ -291,7 +304,7 @@ An order left with an unconfirmed handover waits for the middleware: `ORDER_PICK
 - The call is [recorded before it is made](../orders/lifecycle.md#recorded-provider-calls-was-320): an answer that is lost is never followed by a second call, and the rider's pickup (`ORDER_PICKED_UP`, which moves the order on the way) or a cancellation settles the order. Trendyol GO's Mark ready is not recorded and keeps its behavior.
 - Before WAS-338 the button failed on every Yemeksepeti order (`NotSupportedException`); production logged that on 2026-12-22.
 - **Open:** the contract asks integrators to check with their local contact whether the endpoint applies (asked to Yemeksepeti). The test restaurant's first delivery order had `riderPickupTime` null and an address, the shape of a Vendor Delivery Order, so "Ready" sends nothing for such an order. If Yemeksepeti's own rider orders arrive in that shape in Türkiye, their riders are never told the food is prepared; this needs Yemeksepeti's confirmation.
-- A Vendor Delivery Order then waits in Ready: its own courier's steps (`order_picked_up` for vendor delivery) are WAS-319.
+- A Vendor Delivery Order then waits in Ready until its courier leaves ([The restaurant's own courier](#the-restaurants-own-courier-was-319)).
 - **Not verified:** no `preparation-completed` has been sent to the staging or production middleware. The tests use an in-memory middleware and a recording handler.
 
 ## Settings

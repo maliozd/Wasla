@@ -137,7 +137,7 @@ public sealed class ShellBridge : IDisposable
     public void Resend() => PushSnapshot(force: true);
 
     /// <summary>
-    /// Asks the page to show <paramref name="tab"/> (tray Print history and Settings). Kept until the page is ready
+    /// Asks the page to show <paramref name="tab"/> (the tray's Settings, for example). Kept until the page is ready
     /// when the window is still loading. Unknown tab names are ignored. UI thread only.
     /// </summary>
     public void Navigate(string tab)

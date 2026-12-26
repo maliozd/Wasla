@@ -2,6 +2,7 @@
 
 namespace Wasla.Contracts.Orders;
 
+/// <param name="WaslaOrderNumber">The restaurant's own number (WAS-358); null for an order stored without one.</param>
 public record OrderListItemDto(
     Guid Id,
     FoodPlatformDto Platform,
@@ -12,5 +13,6 @@ public record OrderListItemDto(
     string PlatformStatus,
     DateTime? CreatedAtPlatform,
     DateTime ReceivedAt,
-    DateTime OrderedAt);
+    DateTime OrderedAt,
+    int? WaslaOrderNumber);
 

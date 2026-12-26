@@ -1426,7 +1426,7 @@
     <value>Mark ready</value>
   </data>
   <data name="Orders.HandToCourier" xml:space="preserve">
-    <value>Hand to courier</value>
+    <value>Courier left</value>
   </data>
   <data name="Orders.MarkDelivered" xml:space="preserve">
     <value>Mark delivered</value>
@@ -1438,22 +1438,22 @@
     <value>The order is marked as ready on the platform.</value>
   </data>
   <data name="Orders.HandToCourierConfirmTitle" xml:space="preserve">
-    <value>Hand this order to the courier?</value>
+    <value>Has the courier left with this order?</value>
   </data>
   <data name="Orders.HandToCourierConfirmMessage" xml:space="preserve">
-    <value>This marks the order as on the way to the customer.</value>
+    <value>The order is marked as on the way, and the platform is told that it left.</value>
   </data>
   <data name="Orders.MarkDeliveredConfirmTitle" xml:space="preserve">
-    <value>Mark this order as delivered?</value>
+    <value>Was this order delivered to the customer?</value>
   </data>
   <data name="Orders.MarkDeliveredConfirmMessage" xml:space="preserve">
-    <value>This marks the order as completed.</value>
+    <value>The order is completed, and the platform is told that it was delivered.</value>
   </data>
   <data name="Orders.MarkReadySuccess" xml:space="preserve">
     <value>Order marked as ready.</value>
   </data>
   <data name="Orders.HandToCourierSuccess" xml:space="preserve">
-    <value>Order handed to courier.</value>
+    <value>Order marked as on the way.</value>
   </data>
   <data name="Orders.MarkDeliveredSuccess" xml:space="preserve">
     <value>Order marked as delivered.</value>
@@ -3079,7 +3079,7 @@
   <data name="PrintBridge.Manual.Next" xml:space="preserve"><value>Now open Print Bridge and click "Connect to Wasla" (in Settings, under Wasla connection), paste both values into the fields with the same names, then click "Connect and save".</value></data>
   <data name="PrintBridge.Manual.NotConnectedYet" xml:space="preserve"><value>Creating or copying the token doesn't connect Print Bridge. It counts as connected only after Wasla verifies the connection from Print Bridge.</value></data>
   <data name="PrintBridge.Manual.Verified" xml:space="preserve"><value>Wasla verified the Print Bridge connection. You can continue from the guided setup panel at the top of this page.</value></data>
-  <data name="PrintBridge.Manual.StillWaiting" xml:space="preserve"><value>Wasla hasn't verified the connection yet. Click "Test connection" in Print Bridge, then reload this page to check again.</value></data>
+  <data name="PrintBridge.Manual.StillWaiting" xml:space="preserve"><value>Wasla hasn't verified the connection yet. Open Print Bridge and, if the Receipts screen shows a problem, follow the step there. Then reload this page to check again.</value></data>
   <data name="PrintBridge.Manual.ManageDevice" xml:space="preserve"><value>Manage this device: regenerate its token or remove it</value></data>
   <data name="PrintBridge.Auto.SetupModeTitle" xml:space="preserve"><value>Setup mode</value></data>
   <data name="PrintBridge.Auto.NewDeviceModeTitle" xml:space="preserve"><value>Set up a new device</value></data>
@@ -3571,9 +3571,9 @@
   <data name="Help.Ready.Title" xml:space="preserve"><value>Marking an order ready</value></data>
   <data name="Help.Ready.Body" xml:space="preserve"><value>When the order is ready, select "{0}". This is the business's last action on the order; the platform is notified.</value></data>
   <data name="Help.CourierPickup.Title" xml:space="preserve"><value>Courier pickup</value></data>
-  <data name="Help.CourierPickup.Body" xml:space="preserve"><value>The platform's courier collects the order. When the courier picks it up, the platform reports it and Wasla moves the order to "{0}" automatically. You don't need to do anything in Wasla.</value></data>
+  <data name="Help.CourierPickup.Body" xml:space="preserve"><value>When the platform's courier collects the order, the platform reports it and Wasla moves the order to "{0}" automatically; you don't need to do anything. When your own courier takes the order, press "{1}" on the "{2}" page as the courier leaves.</value></data>
   <data name="Help.Delivered.Title" xml:space="preserve"><value>Delivery completion</value></data>
-  <data name="Help.Delivered.Body" xml:space="preserve"><value>Delivery is reported by the platform too. When the courier delivers the order, Wasla moves it to "{0}" automatically.</value></data>
+  <data name="Help.Delivered.Body" xml:space="preserve"><value>Trendyol Go by Uber Eats reports its courier's delivery, and Wasla moves the order to "{0}" automatically. When your own courier delivered the order, press "{1}" on the "{2}" page. Yemeksepeti does not report deliveries: you can press "{1}", and if you don't, the order is completed on its own 1 hour after it left.</value></data>
   <data name="Help.DeliveredWindow.Title" xml:space="preserve"><value>How long delivered orders stay on the Live Screen</value></data>
   <data name="Help.DeliveredWindow.Body" xml:space="preserve"><value>Delivered orders stay on the Live Screen for {0} minutes and are then removed from that screen only. The orders are not deleted.</value></data>
   <data name="Help.OrderHistory.Title" xml:space="preserve"><value>Finding completed orders</value></data>
@@ -6251,6 +6251,11 @@
   <data name="Orders.MarkPickedUpConfirmMessage" xml:space="preserve"><value>The order is completed, and the platform is told the customer picked it up.</value></data>
   <data name="Orders.MarkPickedUpConfirmAction" xml:space="preserve"><value>Picked up</value></data>
   <data name="Orders.MarkingPickedUp" xml:space="preserve"><value>Marking picked up…</value></data>
+  <data name="Orders.HandToCourierConfirmAction" xml:space="preserve"><value>Courier left</value></data>
+  <data name="Orders.HandingToCourier" xml:space="preserve"><value>Marking as left…</value></data>
+  <data name="Orders.MarkDeliveredConfirmAction" xml:space="preserve"><value>Delivered</value></data>
+  <data name="Orders.MarkDeliveredInWaslaConfirmMessage" xml:space="preserve"><value>The order is completed in Wasla only. Nothing is sent to the platform.</value></data>
+  <data name="Orders.MarkingDelivered" xml:space="preserve"><value>Marking delivered…</value></data>
   <data name="Orders.ProviderStepUnconfirmed" xml:space="preserve"><value>This step was sent to the platform, but its result could not be confirmed. Wasla will not send it again; check the order in the platform's panel.</value></data>
   <data name="Orders.Details.PickupCode" xml:space="preserve"><value>Pickup code</value></data>
   <data name="Orders.Details.PickupTime" xml:space="preserve"><value>Pickup time</value></data>
@@ -6260,6 +6265,8 @@
   <data name="Orders.RequestedTime.CourierPickup" xml:space="preserve"><value>Courier pickup</value></data>
   <data name="Orders.RequestedTime.CustomerPickup" xml:space="preserve"><value>Customer pickup</value></data>
   <data name="Orders.Details.DoorCode" xml:space="preserve"><value>Door code / bell</value></data>
+  <data name="Orders.Details.Discount" xml:space="preserve"><value>Discount</value></data>
+  <data name="Settings.ReceiptContent.ShowDiscountHint" xml:space="preserve"><value>Shows the discount line on the receipt of a discounted order.</value></data>
   <data name="Orders.Details.Vat" xml:space="preserve"><value>VAT</value></data>
   <data name="Orders.Details.IfUnavailable" xml:space="preserve"><value>If an item is unavailable</value></data>
   <data name="Orders.Details.IfUnavailable.Remove" xml:space="preserve"><value>leave it out</value></data>
@@ -6380,4 +6387,6 @@
   <data name="Settings.OrderNumbering.RestartDailyDescription" xml:space="preserve"><value>Numbers stay short, but the same number is used again the next day.</value></data>
   <data name="Settings.OrderNumbering.ChangeNote" xml:space="preserve"><value>A day starts at 05:00 Turkey time. If you change your choice, it applies from the next 05:00; numbers already given do not change.</value></data>
   <data name="Settings.OrderNumbering.Pending" xml:space="preserve"><value>Your new choice applies from {0}. Until then, numbers continue as before.</value></data>
+  <data name="Orders.LiveScreen.Step.Placed" xml:space="preserve"><value>Order placed</value></data>
+  <data name="Orders.LiveScreen.NextStep" xml:space="preserve"><value>Next: {0}</value></data>
 </root>

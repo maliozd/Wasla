@@ -254,8 +254,8 @@ public sealed class LiveScreenSnapshotTests : IDisposable
     public async Task Snapshot_CarriesTheDirections_NotTheCallCode_AndTheDetailReadsBoth()
     {
         var withDirections = await SeedAsync(
-            _tenantId, OrderStatus.New, NowUtc.AddMinutes(-3), code: "TY-D", phone: "0212 365 34 03",
-            address: "Kontrat Sokak 1", directions: "  Arka kapı, 3. kat ", callCode: "673985557");
+            _tenantId, OrderStatus.New, NowUtc.AddMinutes(-3), code: "TY-D", phone: "0212 000 00 00",
+            address: "Kontrat Sokak 1", directions: "  Arka kapı, 3. kat ", callCode: "900000557");
         var without = await SeedAsync(_tenantId, OrderStatus.New, NowUtc.AddMinutes(-4), code: "TY-N");
 
         var snapshot = await ReadAsync(_tenantId);
@@ -268,14 +268,14 @@ public sealed class LiveScreenSnapshotTests : IDisposable
             .Single(o => o.GetProperty("displayNumber").GetString() == "TY-D");
         Assert.Equal("Arka kapı, 3. kat", order.GetProperty("customerAddressDirections").GetString());
         Assert.False(order.TryGetProperty("customerCallCode", out _));
-        Assert.DoesNotContain("673985557", json, StringComparison.Ordinal);
+        Assert.DoesNotContain("900000557", json, StringComparison.Ordinal);
 
         var reader = new OrderReadService(_databases, _clock, NullLogger<OrderReadService>.Instance);
         var detail = await reader.GetByIdAsync(_tenantId, withDirections, CancellationToken.None);
         Assert.NotNull(detail);
         Assert.Equal("Arka kapı, 3. kat", detail.CustomerAddressDirections);
-        Assert.Equal("673985557", detail.CustomerCallCode);
-        Assert.Equal("0212 365 34 03", detail.CustomerPhone);
+        Assert.Equal("900000557", detail.CustomerCallCode);
+        Assert.Equal("0212 000 00 00", detail.CustomerPhone);
         var plain = await reader.GetByIdAsync(_tenantId, without, CancellationToken.None);
         Assert.Null(plain!.CustomerAddressDirections);
         Assert.Null(plain.CustomerCallCode);

@@ -28,18 +28,6 @@
   <data name="Button.ShowToken" xml:space="preserve">
     <value>Göster</value>
   </data>
-  <data name="Button.StartListening" xml:space="preserve">
-    <value>Başlat</value>
-  </data>
-  <data name="Button.StopListening" xml:space="preserve">
-    <value>Durdur</value>
-  </data>
-  <data name="Button.TestConnection" xml:space="preserve">
-    <value>Bağlantıyı test et</value>
-  </data>
-  <data name="Button.TestPrinter" xml:space="preserve">
-    <value>Test fişi bas</value>
-  </data>
   <data name="Common.AppTitle" xml:space="preserve">
     <value>Wasla Print Bridge</value>
   </data>
@@ -109,12 +97,6 @@
   <data name="Dashboard.DeviceStatus" xml:space="preserve">
     <value>Cihaz Durumu</value>
   </data>
-  <data name="Dashboard.FailedToday" xml:space="preserve">
-    <value>Bugün Başarısız</value>
-  </data>
-  <data name="Dashboard.JobsToday" xml:space="preserve">
-    <value>Bugünkü İşler</value>
-  </data>
   <data name="Dashboard.LastPoll" xml:space="preserve">
     <value>Son Kontrol</value>
   </data>
@@ -129,7 +111,7 @@
     <value>Test baskısı başarısız oldu.</value>
   </data>
   <data name="JobStatus.Failed" xml:space="preserve">
-    <value>Başarısız</value>
+    <value>Basılmadı</value>
   </data>
   <data name="JobStatus.Pending" xml:space="preserve">
     <value>Bekliyor</value>
@@ -142,21 +124,6 @@
   </data>
   <data name="JobStatus.Skipped" xml:space="preserve">
     <value>Atlandı</value>
-  </data>
-  <data name="JobStatusBadge.Failed" xml:space="preserve">
-    <value>⚠ Başarısız</value>
-  </data>
-  <data name="JobStatusBadge.Pending" xml:space="preserve">
-    <value>○ Bekliyor</value>
-  </data>
-  <data name="JobStatusBadge.Printed" xml:space="preserve">
-    <value>✓ Yazıcıya gönderildi</value>
-  </data>
-  <data name="JobStatusBadge.Printing" xml:space="preserve">
-    <value>⏳ Yazdırılıyor</value>
-  </data>
-  <data name="JobStatusBadge.Skipped" xml:space="preserve">
-    <value>– Atlandı</value>
   </data>
   <data name="Language.Arabic" xml:space="preserve">
     <value>العربية</value>
@@ -209,9 +176,6 @@
   <data name="Printing.Started" xml:space="preserve">
     <value>Yazdırma başladı</value>
   </data>
-  <data name="RecentJobs.Empty" xml:space="preserve">
-    <value>Bu oturumda henüz yazdırma işi işlenmedi.</value>
-  </data>
   <data name="Settings.AgentToken" xml:space="preserve">
     <value>Cihaz tokenı</value>
   </data>
@@ -248,9 +212,6 @@
   </data>
   <data name="Settings.Section.Device" xml:space="preserve"><value>Cihaz kimliği</value></data>
   <data name="Settings.Section.DeviceHelp" xml:space="preserve"><value>Bu Print Bridge kurulumu için yerel görünen bilgileri yönetin.</value></data>
-  <data name="Settings.DryRunEnabledWarning" xml:space="preserve">
-    <value>Test modu açık. Fişler yazdırılmaz; işler yalnızca loglanır.</value>
-  </data>
   <data name="Status.Connected" xml:space="preserve">
     <value>Bağlı</value>
   </data>
@@ -259,12 +220,6 @@
   </data>
   <data name="Status.Disconnected" xml:space="preserve">
     <value>Bağlı değil</value>
-  </data>
-  <data name="Status.Offline" xml:space="preserve">
-    <value>Çevrimdışı</value>
-  </data>
-  <data name="Status.Online" xml:space="preserve">
-    <value>Çevrimiçi</value>
   </data>
   <data name="Status.Polling" xml:space="preserve">
     <value>Çalışıyor</value>
@@ -275,47 +230,14 @@
   <data name="Status.Ready" xml:space="preserve">
     <value>Hazır</value>
   </data>
-  <data name="Status.Running" xml:space="preserve">
-    <value>Çalışıyor</value>
-  </data>
-  <data name="Status.Stopped" xml:space="preserve">
-    <value>Durduruldu</value>
-  </data>
-  <data name="ConnectionStatus.Connected" xml:space="preserve">
-    <value>Bağlı</value>
-  </data>
-  <data name="ConnectionStatus.NotConfigured" xml:space="preserve">
-    <value>Yapılandırılmadı</value>
-  </data>
-  <data name="ConnectionStatus.Disconnected" xml:space="preserve">
-    <value>Bağlantı yok</value>
-  </data>
   <data name="ConnectionStatus.Error" xml:space="preserve">
     <value>Hata</value>
-  </data>
-  <data name="ConnectionStatus.Stopped" xml:space="preserve">
-    <value>Durduruldu</value>
-  </data>
-  <data name="ConnectionSummary.NotConnected" xml:space="preserve">
-    <value>Bağlı değil</value>
-  </data>
-  <data name="ConnectionSummary.Disabled" xml:space="preserve">
-    <value>Devre dışı</value>
   </data>
   <data name="Dashboard.DeviceName" xml:space="preserve">
     <value>Cihaz Adı</value>
   </data>
-  <data name="Dashboard.LastContact" xml:space="preserve">
-    <value>Son İletişim</value>
-  </data>
-  <data name="Dashboard.LastPrint" xml:space="preserve">
-    <value>Son Yazdırma</value>
-  </data>
   <data name="Dashboard.LastSuccessfulPoll" xml:space="preserve">
     <value>Son Başarılı Kontrol</value>
-  </data>
-  <data name="Dashboard.ServerStatus" xml:space="preserve">
-    <value>Sunucu Bağlantısı</value>
   </data>
   <data name="Dashboard.Version" xml:space="preserve">
     <value>Sürüm</value>
@@ -326,32 +248,17 @@
   <data name="Platform.Yemeksepeti" xml:space="preserve">
     <value>Yemeksepeti</value>
   </data>
-  <data name="PrintHistory.Column.Order" xml:space="preserve">
-    <value>Sipariş No</value>
-  </data>
-  <data name="PrintHistory.Column.Platform" xml:space="preserve">
-    <value>Platform</value>
-  </data>
-  <data name="PrintHistory.Column.Printer" xml:space="preserve">
-    <value>Yazıcı</value>
-  </data>
-  <data name="PrintHistory.Column.Status" xml:space="preserve">
-    <value>Durum</value>
-  </data>
-  <data name="PrintHistory.Column.Time" xml:space="preserve">
-    <value>Tarih/Saat</value>
-  </data>
   <data name="PrintHistory.Empty" xml:space="preserve">
-    <value>Kayıtlı yazdırma geçmişi yok.</value>
+    <value>Bu aralıkta fiş yok.</value>
   </data>
   <data name="PrintHistory.EmptyFiltered" xml:space="preserve">
-    <value>Seçili filtreye veya aramaya uygun kayıt bulunamadı.</value>
+    <value>Aramanıza uyan fiş yok.</value>
   </data>
   <data name="PrintHistory.Filter.Last30Days" xml:space="preserve">
-    <value>Son 30 Gün</value>
+    <value>Son 30 gün</value>
   </data>
   <data name="PrintHistory.Filter.Last7Days" xml:space="preserve">
-    <value>Son 7 Gün</value>
+    <value>Son 7 gün</value>
   </data>
   <data name="PrintHistory.Filter.Today" xml:space="preserve">
     <value>Bugün</value>
@@ -380,9 +287,6 @@
   <data name="Reprint.AlreadyPending" xml:space="preserve">
     <value>Bu sipariş için zaten bekleyen bir yazdırma işi var.</value>
   </data>
-  <data name="Reprint.Button" xml:space="preserve">
-    <value>Yeniden yazdır</value>
-  </data>
   <data name="Reprint.Created" xml:space="preserve">
     <value>Yeniden yazdırma işi oluşturuldu. Print Bridge kısa süre içinde alacak.</value>
   </data>
@@ -398,23 +302,11 @@
   <data name="Reprint.OrderNotFound" xml:space="preserve">
     <value>Sipariş bulunamadı.</value>
   </data>
-  <data name="Tab.PrintHistory" xml:space="preserve">
-    <value>Yazdırma Geçmişi</value>
-  </data>
   <data name="Tab.Settings" xml:space="preserve">
     <value>Ayarlar</value>
   </data>
-  <data name="Tray.ConnectionStatus" xml:space="preserve">
-    <value>● {0}</value>
-  </data>
   <data name="Tray.Exit" xml:space="preserve">
     <value>Uygulamayı kapat (yazdırma sürer)</value>
-  </data>
-  <data name="Tray.PrintHistory" xml:space="preserve">
-    <value>Yazdırma geçmişi</value>
-  </data>
-  <data name="Tray.PrinterTest" xml:space="preserve">
-    <value>Yazıcı testi</value>
   </data>
   <data name="Tray.Logs" xml:space="preserve">
     <value>Loglar</value>
@@ -476,9 +368,6 @@
   <data name="Validation.PrinterRequired" xml:space="preserve">
     <value>Fiş yazdırmayı başlatmadan önce bir yazıcı seçin.</value>
   </data>
-  <data name="JobType.Receipt" xml:space="preserve">
-    <value>Fiş</value>
-  </data>
   <data name="Auto.InvalidLink" xml:space="preserve"><value>Kurulum bağlantısı geçersiz veya hatalı.</value></data>
   <data name="Auto.Connected" xml:space="preserve"><value>Print Bridge başarıyla bağlandı.</value></data>
   <data name="Auto.ConnectedPrinterMissing" xml:space="preserve"><value>Wasla bağlantısı tamamlandı. Fiş yazdırmayı başlatmadan önce bir yazıcı seçin.</value></data>
@@ -502,12 +391,6 @@
   <data name="Auto.ChangePending" xml:space="preserve"><value>Yeni restorana geçiş henüz doğrulanamadı. Print Bridge, Wasla sunucusuna ulaşılır ulaşılmaz değişikliği kendiliğinden tamamlar. Bu arada artık ait olmadığı bir restoranın siparişlerini hiçbir zaman yazdırmaz.</value></data>
   <data name="Auto.DestinationDeviceDisabled" xml:space="preserve"><value>Yeni restoranın Wasla'da seçtiği cihaz kapalı (pasif), bu yüzden Print Bridge oraya taşınmadı. Hiçbir şey değiştirilmedi. Cihazı Wasla'da etkinleştirin veya yeni bir cihaz için kurulum bağlantısı oluşturun.</value></data>
   <data name="Auto.PreviousChangeCompleted" xml:space="preserve"><value>Daha önce onayladığınız restoran değişikliği önce tamamlandı; Print Bridge artık o restorana bağlı. Az önce açtığınız kurulum bağlantısı uygulanmadı; gerekiyorsa yeniden açın.</value></data>
-  <data name="Shell.Connection.Connecting" xml:space="preserve">
-    <value>Bağlanıyor</value>
-  </data>
-  <data name="Shell.Detail.Online" xml:space="preserve">
-    <value>Wasla'ya bağlı. Yeni fiş işleri bekleniyor.</value>
-  </data>
   <data name="Shell.Detail.Connecting" xml:space="preserve">
     <value>Wasla sunucusuyla bağlantı kuruluyor…</value>
   </data>
@@ -520,26 +403,11 @@
   <data name="Shell.Detail.UnexpectedError" xml:space="preserve">
     <value>Beklenmeyen bir hata oluştu. Ayrıntılar log dosyasında: Ayarlar → Gelişmiş → Log klasörünü aç.</value>
   </data>
-  <data name="Shell.LastJob.Title" xml:space="preserve">
-    <value>Son yazdırma işi</value>
-  </data>
-  <data name="Shell.Today.Title" xml:space="preserve">
-    <value>Bugün</value>
-  </data>
   <data name="Shell.Nav.Label" xml:space="preserve">
     <value>Bölümler</value>
   </data>
-  <data name="Shell.Tab.Overview" xml:space="preserve">
-    <value>Genel bakış</value>
-  </data>
   <data name="Shell.Tile.Printer" xml:space="preserve">
     <value>Yazıcı</value>
-  </data>
-  <data name="Shell.Tile.Engine" xml:space="preserve">
-    <value>Dinleme</value>
-  </data>
-  <data name="Shell.Overview.Actions" xml:space="preserve">
-    <value>Hızlı işlemler</value>
   </data>
   <data name="Shell.Action.Reconnect" xml:space="preserve">
     <value>Yeniden bağlan</value>
@@ -547,14 +415,8 @@
   <data name="Shell.Action.ConfigurePrinter" xml:space="preserve">
     <value>Yazıcı seç</value>
   </data>
-  <data name="Shell.Action.ShowDiagnostics" xml:space="preserve">
-    <value>Tanılamayı göster</value>
-  </data>
   <data name="Shell.Action.Working" xml:space="preserve">
     <value>İşleniyor…</value>
-  </data>
-  <data name="Shell.Action.Confirm" xml:space="preserve">
-    <value>Onayla</value>
   </data>
   <data name="Shell.Action.Cancel" xml:space="preserve">
     <value>Vazgeç</value>
@@ -584,31 +446,25 @@
     <value>Zaman aralığı</value>
   </data>
   <data name="Shell.History.ConfirmReprint" xml:space="preserve">
-    <value>Yeniden yazdırılsın mı?</value>
-  </data>
-  <data name="Shell.History.Previous" xml:space="preserve">
-    <value>Önceki</value>
-  </data>
-  <data name="Shell.History.Next" xml:space="preserve">
-    <value>Sonraki</value>
+    <value>Bu fiş bir kez daha yazdırılsın mı?</value>
   </data>
   <data name="Shell.History.Loading" xml:space="preserve">
-    <value>Geçmiş yükleniyor…</value>
+    <value>Fişler yükleniyor…</value>
   </data>
   <data name="Shell.History.Error.Printer" xml:space="preserve">
-    <value>Yazıcıya ulaşılamadı.</value>
+    <value>Yazıcı fişi almadı. Wasla panelinden yeniden yazdırın.</value>
   </data>
   <data name="Shell.History.Error.Server" xml:space="preserve">
-    <value>Sunucu işi onaylamadı.</value>
+    <value>Wasla bu fişi bu bilgisayara vermedi, fiş basılmadı. Wasla panelinden yeniden yazdırın.</value>
   </data>
   <data name="Shell.History.Error.Generic" xml:space="preserve">
-    <value>Yazdırılamadı. Ayrıntılar log dosyasında.</value>
+    <value>Fiş yazdırılamadı. Wasla panelinden yeniden yazdırın.</value>
   </data>
   <data name="Shell.History.Skipped" xml:space="preserve">
-    <value>İş başka bir yerde işlendi veya artık beklemiyordu.</value>
+    <value>Bu fiş başka bir yerde işlendi ya da artık beklemiyordu.</value>
   </data>
   <data name="Shell.History.DryRun" xml:space="preserve">
-    <value>Test modu: kağıda basılmadı.</value>
+    <value>Test modu: kâğıda basılmadı.</value>
   </data>
   <data name="Shell.Settings.Connection" xml:space="preserve">
     <value>Wasla bağlantısı</value>
@@ -625,11 +481,8 @@
   <data name="Shell.Toast.Dismiss" xml:space="preserve">
     <value>Kapat</value>
   </data>
-  <data name="Shell.Device.Unknown" xml:space="preserve">
-    <value>Cihaz adı henüz alınmadı</value>
-  </data>
   <data name="Shell.Op.Started" xml:space="preserve">
-    <value>Dinleme başlatıldı.</value>
+    <value>Yazdırma başlatıldı.</value>
   </data>
   <data name="Shell.Op.Stopped" xml:space="preserve">
     <value>Yazdırma durduruldu. Başlat'ı seçene kadar durdurulmuş kalır.</value>
@@ -796,38 +649,23 @@
   <data name="RuntimeIssue.DataFolderNotSecured.Detail" xml:space="preserve">
     <value>Print Bridge hizmeti, veri klasörünün izinleri güvenli olmadığı için yazdırmayı başlatmadı. Print Bridge'i yeniden kurun veya bilgisayar yöneticinize başvurun.</value>
   </data>
-  <data name="ConnectionSummary.ServiceUnavailable" xml:space="preserve">
-    <value>Hizmet kullanılamıyor</value>
-  </data>
   <data name="Shell.Setup.CheckExpired" xml:space="preserve">
     <value>Bağlantı denetiminin süresi doldu; hiçbir şey kaydedilmedi. Yeniden bağlanmayı deneyin.</value>
   </data>
   <data name="JobStatus.Uncertain" xml:space="preserve">
     <value>Kontrol gerekiyor</value>
   </data>
-  <data name="JobStatusBadge.Uncertain" xml:space="preserve">
-    <value>Kontrol gerekiyor</value>
-  </data>
   <data name="Shell.History.Uncertain" xml:space="preserve">
-    <value>Bu fişin basılıp basılmadığı bilinmiyor: Print Bridge fişi yazıcıya gönderirken durdu ya da Windows işi normal şekilde bitirmedi. Yazıcıyı kontrol edin ve ne olduğunu seçin. Basılmadıysa Wasla fişi yeniden yazdırabilir.</value>
+    <value>Yazıcıya bakıp seçin.</value>
   </data>
   <data name="Shell.History.UncertainInWasla" xml:space="preserve">
-    <value>Bu fişin basılıp basılmadığı bilinmiyor ve bağlantı o zamandan beri değişti. Bu siparişin fişini Wasla panelinde kontrol edin.</value>
+    <value>Bağlantı o zamandan beri değişti. Bu fişi Wasla panelinde kontrol edin.</value>
   </data>
   <data name="Shell.History.Printed" xml:space="preserve">
     <value>Basıldı</value>
   </data>
   <data name="Shell.History.NotPrinted" xml:space="preserve">
     <value>Basılmadı</value>
-  </data>
-  <data name="Shell.History.ConfirmPrinted" xml:space="preserve">
-    <value>Fiş kâğıda basıldı mı? Wasla'ya basıldı olarak bildirilecek.</value>
-  </data>
-  <data name="Shell.History.ConfirmNotPrinted" xml:space="preserve">
-    <value>Fiş basılmadı mı? Wasla'ya basılmadı olarak bildirilecek; fişi Wasla'dan yeniden yazdırabilirsiniz.</value>
-  </data>
-  <data name="Shell.Activity.NeedsCheck" xml:space="preserve">
-    <value>Kontrol gereken fişler</value>
   </data>
   <data name="Shell.Op.ResolvedPrinted" xml:space="preserve">
     <value>Fiş basıldı olarak bildirildi.</value>
@@ -1095,5 +933,170 @@
   </data>
   <data name="Shell.Update.Failed.Setup.Title" xml:space="preserve">
     <value>Kurulum açılamadı</value>
+  </data>
+  <data name="Shell.Tab.Receipts" xml:space="preserve">
+    <value>Fişler</value>
+  </data>
+  <data name="Shell.Receipts.List" xml:space="preserve">
+    <value>Fiş listesi</value>
+  </data>
+  <data name="Shell.Receipts.Last" xml:space="preserve">
+    <value>Son fiş</value>
+  </data>
+  <data name="Shell.Receipts.Chosen" xml:space="preserve">
+    <value>Seçilen fiş</value>
+  </data>
+  <data name="Shell.Receipts.BackToLast" xml:space="preserve">
+    <value>Son fişe dön</value>
+  </data>
+  <data name="Shell.Receipts.Back" xml:space="preserve">
+    <value>Geri</value>
+  </data>
+  <data name="Shell.Receipts.DidItPrint" xml:space="preserve">
+    <value>Kâğıda basıldı mı?</value>
+  </data>
+  <data name="Shell.Receipts.SearchClose" xml:space="preserve">
+    <value>Aramayı kapat</value>
+  </data>
+  <data name="Shell.Action.Start" xml:space="preserve">
+    <value>Başlat</value>
+  </data>
+  <data name="Shell.Action.Stop" xml:space="preserve">
+    <value>Durdur</value>
+  </data>
+  <data name="Shell.Action.TestReceipt" xml:space="preserve">
+    <value>Test fişi bas</value>
+  </data>
+  <data name="Shell.Action.Reprint" xml:space="preserve">
+    <value>Yeniden yazdır</value>
+  </data>
+  <data name="Shell.Action.Print" xml:space="preserve">
+    <value>Yazdır</value>
+  </data>
+  <data name="Shell.Action.ChooseOtherPrinter" xml:space="preserve">
+    <value>Başka yazıcı seç</value>
+  </data>
+  <data name="Shell.Action.Retry" xml:space="preserve">
+    <value>Şimdi dene</value>
+  </data>
+  <data name="Shell.Action.TestModeOff" xml:space="preserve">
+    <value>Test modunu kapat</value>
+  </data>
+  <data name="Shell.Action.ShowUpdate" xml:space="preserve">
+    <value>Güncellemeyi göster</value>
+  </data>
+  <data name="JobStatus.Unreported" xml:space="preserve">
+    <value>Bildirilmedi</value>
+  </data>
+  <data name="Platform.TrendyolYemek.Short" xml:space="preserve">
+    <value>Trendyol Go</value>
+  </data>
+  <data name="Shell.History.Yesterday" xml:space="preserve">
+    <value>Dün</value>
+  </data>
+  <data name="Shell.History.EmptyToday" xml:space="preserve">
+    <value>Önceki fişler için “Bugün”e basıp aralığı değiştirin.</value>
+  </data>
+  <data name="Shell.History.Count.One" xml:space="preserve">
+    <value>{0} fiş</value>
+  </data>
+  <data name="Shell.History.Count.Few" xml:space="preserve">
+    <value>{0} fiş</value>
+  </data>
+  <data name="Shell.History.Count.Many" xml:space="preserve">
+    <value>{0} fiş</value>
+  </data>
+  <data name="Shell.History.Count.Other" xml:space="preserve">
+    <value>{0} fiş</value>
+  </data>
+  <data name="Shell.History.Error.CheckedByUser" xml:space="preserve">
+    <value>Basılmadı olarak bildirildi. Wasla panelinden yeniden yazdırabilirsiniz.</value>
+  </data>
+  <data name="Shell.History.Error.Unreported" xml:space="preserve">
+    <value>Fiş yazıcıya gönderildi ama Wasla'ya bildirilemedi. Panelde durumu yanlış görünebilir.</value>
+  </data>
+  <data name="Shell.Printing.On.Title" xml:space="preserve">
+    <value>Yazdırma açık</value>
+  </data>
+  <data name="Shell.Printing.On.NoReceiptToday" xml:space="preserve">
+    <value>Bugün henüz fiş yok. İlk fiş yazıcıya gönderilince burada görünür.</value>
+  </data>
+  <data name="Shell.Printing.Connecting.Title" xml:space="preserve">
+    <value>Bağlanıyor…</value>
+  </data>
+  <data name="Shell.Printing.Connecting.Message" xml:space="preserve">
+    <value>Wasla'ya bağlanılıyor.</value>
+  </data>
+  <data name="Shell.Printing.Stopped.Title" xml:space="preserve">
+    <value>Yazdırma durduruldu</value>
+  </data>
+  <data name="Shell.Printing.Stopped.Message" xml:space="preserve">
+    <value>Siz başlatana kadar fiş basılmaz. Bilgisayar yeniden açılsa da durdurulmuş kalır.</value>
+  </data>
+  <data name="Shell.Printing.Stopped.NotStarted" xml:space="preserve">
+    <value>Siz başlatana kadar fiş basılmaz.</value>
+  </data>
+  <data name="Shell.Printing.TestMode.Title" xml:space="preserve">
+    <value>Test modu açık</value>
+  </data>
+  <data name="Shell.Printing.TestMode.Message" xml:space="preserve">
+    <value>Fişler kâğıda basılmıyor ama Wasla'ya basıldı olarak bildiriliyor.</value>
+  </data>
+  <data name="Shell.Printing.Unreachable.Title" xml:space="preserve">
+    <value>Wasla'ya ulaşılamıyor</value>
+  </data>
+  <data name="Shell.Printing.Unreachable.Message" xml:space="preserve">
+    <value>İnternet bağlantınızı kontrol edin. Kendiliğinden yeniden denenir; bekleyen fişler bağlantı gelince basılır.</value>
+  </data>
+  <data name="Shell.Printing.Problem.Title" xml:space="preserve">
+    <value>Bir sorun var</value>
+  </data>
+  <data name="Shell.Printing.NotConnected.Title" xml:space="preserve">
+    <value>Wasla'ya bağlı değil</value>
+  </data>
+  <data name="Shell.Printing.NotConnected.Message" xml:space="preserve">
+    <value>Bu bilgisayar bir restorana bağlı değil. Fiş basmak için Wasla'ya bağlanın.</value>
+  </data>
+  <data name="Shell.Printing.Reconnect.Title" xml:space="preserve">
+    <value>Bağlantı geçersiz</value>
+  </data>
+  <data name="Shell.Printing.Reconnect.Message" xml:space="preserve">
+    <value>Bu bilgisayarın bağlantısı panelden kaldırılmış ya da yenilenmiş. Fiş basmak için yeniden bağlanın.</value>
+  </data>
+  <data name="Shell.Printing.PrinterNotChosen.Title" xml:space="preserve">
+    <value>Yazıcı seçilmedi</value>
+  </data>
+  <data name="Shell.Printing.PrinterNotChosen.Message" xml:space="preserve">
+    <value>Fişlerin basılacağı yazıcıyı seçin.</value>
+  </data>
+  <data name="Shell.Printing.PrinterNotFound.Title" xml:space="preserve">
+    <value>Yazıcı bulunamadı</value>
+  </data>
+  <data name="Shell.Printing.PrinterNotFound.Message" xml:space="preserve">
+    <value>Bu yazıcı bu bilgisayarda bulunamadı. Takılı ve Windows'ta ekli olduğunu kontrol edin ya da başka bir yazıcı seçin.</value>
+  </data>
+  <data name="Shell.Printing.PrinterOffline.Title" xml:space="preserve">
+    <value>Yazıcı çevrimdışı</value>
+  </data>
+  <data name="Shell.Printing.PrinterOffline.Message" xml:space="preserve">
+    <value>Yeni fişler yazıcı hazır olunca basılır. Yazıcının açık olduğunu, kablosunu ve kâğıdını kontrol edin.</value>
+  </data>
+  <data name="Shell.Printing.PrinterPaused.Title" xml:space="preserve">
+    <value>Yazıcı Windows'ta duraklatıldı</value>
+  </data>
+  <data name="Shell.Printing.PrinterPaused.Message" xml:space="preserve">
+    <value>Yeni fişler yazıcı sürdürülünce basılır. Windows'taki yazıcı kuyruğundan yazdırmayı sürdürün.</value>
+  </data>
+  <data name="Shell.Printing.PrinterError.Title" xml:space="preserve">
+    <value>Yazıcı sorun bildiriyor</value>
+  </data>
+  <data name="Shell.Printing.PrinterError.Message" xml:space="preserve">
+    <value>Yeni fişler yazıcı hazır olunca basılır. Yazıcının kâğıdını, kapağını ve kablosunu kontrol edin.</value>
+  </data>
+  <data name="Shell.Printing.Updating.Title" xml:space="preserve">
+    <value>Yazdırma duraklatıldı</value>
+  </data>
+  <data name="Shell.Printing.Updating.Message" xml:space="preserve">
+    <value>{0} sürümü kuruluyor. Kurulum bitince yazdırma kendiliğinden sürer.</value>
   </data>
 </root>

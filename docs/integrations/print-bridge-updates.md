@@ -187,8 +187,8 @@ or process kill and restart; a real machine reboot or power loss is not tested.
 ## IPC protocol
 
 The update adds commands and a state field, and the WAS-61 parser rejects unknown fields, so WAS-63 raised the protocol
-to 2; removing the device-limit outcome raised it to 3, automatic cutting raised it to 4 and the restaurant's name
-raised it to 5
+to 2; removing the device-limit outcome raised it to 3, automatic cutting raised it to 4, the restaurant's name
+raised it to 5 and the receipts screen raised it to 6
 ([print-bridge-service.md](print-bridge-service.md#handshake-and-version)).
 The service accepts only its own version. An app of another version (an older app still open, or a portable copy) gets
 `incompatible_protocol` and shows "Print Bridge app and service versions do not match"; closing it and opening Print

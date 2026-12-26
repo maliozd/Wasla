@@ -439,11 +439,11 @@ public sealed class OrderReportSqlServerTests : IClassFixture<SqlServerTenantDat
     [Fact]
     public async Task Dashboard_RecentOrders_CarryTheShortCode_OnlyApartFromTheNumber()
     {
-        var coded = O("1199521762", FoodPlatform.TrendyolYemek, OrderStatus.New, 10m, Now);
+        var coded = O("1000032762", FoodPlatform.TrendyolYemek, OrderStatus.New, 10m, Now);
         coded.ShortOrderCode = "047";
         var numberless = O("4D5AC", FoodPlatform.TrendyolYemek, OrderStatus.New, 10m, Now);
         numberless.ShortOrderCode = "4D5AC";
-        var older = O("1199521700", FoodPlatform.TrendyolYemek, OrderStatus.New, 10m, Now);
+        var older = O("1000032700", FoodPlatform.TrendyolYemek, OrderStatus.New, 10m, Now);
         await ResetAsync();
         await SeedAsync(coded, numberless, older);
         var time = new FixedTime(Now);

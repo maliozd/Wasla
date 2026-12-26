@@ -30,6 +30,18 @@ public sealed class WaslaLogoTests
         Assert.Equal(canonical, File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "shell-ui", "wasla-logo.svg")));
     }
 
+    /// <summary>The receipt list shows Wasla.Web's own platform logo files, linked in the same way.</summary>
+    [Theory]
+    [InlineData("uber-eats-trendyol-go.svg")]
+    [InlineData("yemeksepeti.svg")]
+    public void ShippedPlatformLogos_AreTheWebAssets(string file)
+    {
+        var web = File.ReadAllBytes(Path.Combine(
+            FindRepositoryRoot(), "src", "Wasla.Web", "wwwroot", "images", "platforms", file));
+
+        Assert.Equal(web, File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "shell-ui", "platforms", file)));
+    }
+
     [Fact]
     public void EmbeddedLogo_KeepsTheSvgGeometryAndColour()
     {

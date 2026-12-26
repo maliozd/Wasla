@@ -269,17 +269,22 @@ public sealed class YemeksepetiDirectUnitTests
 
     /// <summary>
     /// Update Order Status with <c>order_picked_up</c> (shared-components.yaml: a body with only the status) to the order's
-    /// <c>callbackUrls.orderPickedUpUrl</c>, for the two order types the contract allows it for: pickup and vendor delivery.
+    /// <c>callbackUrls.orderPickedUpUrl</c>, for the two order types the contract allows it for: a pickup, when the customer
+    /// collected it, and a vendor delivery, when the restaurant's own courier left with it (WAS-319).
     /// </summary>
     [Theory]
-    [InlineData("""{"token":"tok-h","expeditionType":"pickup","pickup":{"pickupTime":"2026-12-18T12:30:00Z","pickupCode":""}""")]
-    [InlineData("""{"token":"tok-h","expeditionType":"delivery","delivery":{"riderPickupTime":null,"expectedDeliveryTime":"2026-12-18T12:45:00Z"}""")]
-    public async Task Handover_SendsOrderPickedUp_ToThePickedUpCallback(string orderStart)
+    [InlineData(false, """{"token":"tok-h","expeditionType":"pickup","pickup":{"pickupTime":"2026-12-18T12:30:00Z","pickupCode":""}""")]
+    [InlineData(true, """{"token":"tok-h","expeditionType":"delivery","delivery":{"riderPickupTime":null,"expectedDeliveryTime":"2026-12-18T12:45:00Z"}""")]
+    public async Task Handover_SendsOrderPickedUp_ToThePickedUpCallback(bool courierLeft, string orderStart)
     {
         var middleware = new RecordingHandler();
         var payload = orderStart + ""","callbackUrls":{"orderAcceptedUrl":"https://middleware.example/v2/order/status/tok-h","orderPickedUpUrl":"https://middleware.example/v2/order/status/tok-h"}}""";
+        var order = new ProviderOrderReference("tok-h", payload);
 
-        await Client(middleware).MarkDeliveredAsync(Connection(), new ProviderOrderReference("tok-h", payload), CancellationToken.None);
+        if (courierLeft)
+            await Client(middleware).MarkShippedAsync(Connection(), order, CancellationToken.None);
+        else
+            await Client(middleware).MarkDeliveredAsync(Connection(), order, CancellationToken.None);
 
         Assert.Equal(["POST /v2/login", "POST /v2/order/status/tok-h"], middleware.Lines);
         using var body = JsonDocument.Parse(middleware.Bodies[1]);
@@ -306,6 +311,48 @@ public sealed class YemeksepetiDirectUnitTests
             Client(middleware).MarkDeliveredAsync(Connection(credentials), new ProviderOrderReference("tok-h", payload), CancellationToken.None));
         await Assert.ThrowsAsync<NotSupportedException>(() =>
             Client(middleware).MarkDeliveredAsync(Connection(credentials), "tok-h", CancellationToken.None));
+
+        Assert.Empty(middleware.Lines);
+        Assert.Equal(0, credentials.Calls);
+    }
+
+    /// <summary>
+    /// "On the way" is reported only for the restaurant's own courier: a pickup, a Delivery Hero rider's order, an unknown
+    /// type, a foreign callback, another order's payload, and the call by order id alone fail before any request or
+    /// credential. A vendor delivery has no delivered report, so the delivered call fails for it too.
+    /// </summary>
+    [Theory]
+    [InlineData("""{"token":"tok-h","expeditionType":"pickup","callbackUrls":{"orderPickedUpUrl":"https://middleware.example/v2/order/status/tok-h"}}""")]
+    [InlineData("""{"token":"tok-h","expeditionType":"delivery","delivery":{"riderPickupTime":"2026-12-18T12:20:00Z"},"callbackUrls":{"orderPickedUpUrl":"https://middleware.example/v2/order/status/tok-h"}}""")]
+    [InlineData("""{"token":"tok-h","callbackUrls":{"orderPickedUpUrl":"https://middleware.example/v2/order/status/tok-h"}}""")]
+    [InlineData("""{"token":"tok-h","expeditionType":"delivery","delivery":{"riderPickupTime":null},"callbackUrls":{"orderPickedUpUrl":"https://attacker.example/v2/order/status/tok-h"}}""")]
+    [InlineData("""{"token":"tok-other","expeditionType":"delivery","delivery":{"riderPickupTime":null},"callbackUrls":{"orderPickedUpUrl":"https://middleware.example/v2/order/status/tok-h"}}""")]
+    public async Task OnTheWay_OfAnOrderNoOwnCourierCarries_FailsBeforeAnyRequestOrCredential(string payload)
+    {
+        var middleware = new RecordingHandler();
+        var credentials = new CountingCredentials();
+        const string vendorDelivery = """{"token":"tok-h","expeditionType":"delivery","delivery":{"riderPickupTime":null},"callbackUrls":{"orderPickedUpUrl":"https://middleware.example/v2/order/status/tok-h"}}""";
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            Client(middleware).MarkShippedAsync(Connection(credentials), new ProviderOrderReference("tok-h", payload), CancellationToken.None));
+        await Assert.ThrowsAsync<NotSupportedException>(() =>
+            Client(middleware).MarkShippedAsync(Connection(credentials), "tok-h", CancellationToken.None));
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            Client(middleware).MarkDeliveredAsync(Connection(credentials), new ProviderOrderReference("tok-h", vendorDelivery), CancellationToken.None));
+
+        Assert.Empty(middleware.Lines);
+        Assert.Equal(0, credentials.Calls);
+    }
+
+    /// <summary>The contract: an order without a picked-up address skips the event, so the courier's step still succeeds.</summary>
+    [Fact]
+    public async Task OnTheWay_WithoutAPickedUpAddress_SendsNothing()
+    {
+        var middleware = new RecordingHandler();
+        var credentials = new CountingCredentials();
+        const string payload = """{"token":"tok-h","expeditionType":"delivery","delivery":{"riderPickupTime":null},"callbackUrls":{"orderAcceptedUrl":"https://middleware.example/v2/order/status/tok-h"}}""";
+
+        await Client(middleware).MarkShippedAsync(Connection(credentials), new ProviderOrderReference("tok-h", payload), CancellationToken.None);
 
         Assert.Empty(middleware.Lines);
         Assert.Equal(0, credentials.Calls);
