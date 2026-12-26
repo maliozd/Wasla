@@ -1,5 +1,6 @@
 ﻿using Wasla.Application.Abstractions.Printing;
 using Wasla.Web.PrintBridge;
+using Wasla.Web.Realtime;
 
 namespace Wasla.Web.Middleware;
 
@@ -25,7 +26,9 @@ public sealed class PrintBridgeAuthMiddleware
         ILogger<PrintBridgeAuthMiddleware> logger)
     {
         var path = context.Request.Path.Value ?? string.Empty;
-        if (!path.StartsWith("/api/print-bridge", StringComparison.OrdinalIgnoreCase))
+        // The device hub (WAS-364) is admitted by the same token check as the device API, before the connection opens.
+        if (!path.StartsWith("/api/print-bridge", StringComparison.OrdinalIgnoreCase)
+            && !context.Request.Path.StartsWithSegments(PrintBridgeHub.Path, StringComparison.OrdinalIgnoreCase))
         {
             await _next(context);
             return;
@@ -39,8 +42,8 @@ public sealed class PrintBridgeAuthMiddleware
             return;
         }
 
-        if (!context.Request.Headers.TryGetValue(TokenHeader, out var tokenValues) ||
-            string.IsNullOrWhiteSpace(tokenValues.FirstOrDefault()))
+        var token = ReadToken(context.Request);
+        if (string.IsNullOrWhiteSpace(token))
         {
             await WriteAuthFailureAsync(
                 context,
@@ -49,19 +52,14 @@ public sealed class PrintBridgeAuthMiddleware
             return;
         }
 
-        var installationId = context.Request.Headers.TryGetValue(InstallationIdHeader, out var installationIdValues) &&
-            Guid.TryParse(installationIdValues.FirstOrDefault(), out var parsedInstallationId)
-                ? parsedInstallationId
-                : (Guid?)null;
-
         var clientInfo = new PrintBridgeClientInfo(
             context.Request.Headers.TryGetValue(NameHeader, out var nameValues) ? nameValues.FirstOrDefault() : null,
             context.Request.Headers.TryGetValue(VersionHeader, out var versionValues) ? versionValues.FirstOrDefault() : null,
             context.Request.Headers.TryGetValue(PrinterHeader, out var printerValues) ? printerValues.FirstOrDefault() : null,
             context.Connection.RemoteIpAddress?.ToString(),
-            installationId);
+            ReadInstallationId(context.Request));
 
-        var auth = await authService.AuthenticateDetailedAsync(tokenValues.FirstOrDefault() ?? string.Empty, clientInfo, context.RequestAborted)
+        var auth = await authService.AuthenticateDetailedAsync(token, clientInfo, context.RequestAborted)
             .ConfigureAwait(false);
 
         if (!auth.Succeeded || auth.Context is null)
@@ -79,6 +77,19 @@ public sealed class PrintBridgeAuthMiddleware
         PrintBridgeContext.Set(context, auth.Context);
         await _next(context);
     }
+
+    /// <summary>
+    /// The token a device sent: the first value when the header is repeated, null when there is none. The one way to read
+    /// it, so that a request and the later checks of its connection use the same token.
+    /// </summary>
+    internal static string? ReadToken(HttpRequest request) =>
+        request.Headers.TryGetValue(TokenHeader, out var values) ? values.FirstOrDefault() : null;
+
+    /// <summary>The installation id a device sent, or null when it sent none or not a GUID.</summary>
+    internal static Guid? ReadInstallationId(HttpRequest request) =>
+        request.Headers.TryGetValue(InstallationIdHeader, out var values) && Guid.TryParse(values.FirstOrDefault(), out var parsed)
+            ? parsed
+            : null;
 
     private static async Task WriteAuthFailureAsync(
         HttpContext context,

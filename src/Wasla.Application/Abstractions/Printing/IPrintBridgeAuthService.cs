@@ -43,4 +43,11 @@ public interface IPrintBridgeAuthService
         string rawToken,
         PrintBridgeClientInfo clientInfo,
         CancellationToken ct);
+
+    /// <summary>
+    /// Whether <see cref="AuthenticateDetailedAsync"/> would still accept this token and installation id, by the same
+    /// rules but without writing anything: the device's last-seen time and binding stay as they are. For a connection
+    /// that is already open (WAS-364), which must not make its device look online by itself.
+    /// </summary>
+    Task<PrintBridgeAuthResult> CheckAsync(string rawToken, Guid? installationId, CancellationToken ct);
 }
