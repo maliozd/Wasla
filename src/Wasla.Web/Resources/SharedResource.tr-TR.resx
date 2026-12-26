@@ -1408,10 +1408,10 @@
     <value>Hazır</value>
   </data>
   <data name="Orders.HandToCourier" xml:space="preserve">
-    <value>Kuryeye Teslim Et</value>
+    <value>Yola çıktı</value>
   </data>
   <data name="Orders.MarkDelivered" xml:space="preserve">
-    <value>Teslim Edildi</value>
+    <value>Teslim edildi</value>
   </data>
   <data name="Orders.MarkReadyConfirmTitle" xml:space="preserve">
     <value>Sipariş hazır olarak işaretlensin mi?</value>
@@ -1420,22 +1420,22 @@
     <value>Sipariş platformda hazır olarak işaretlenir.</value>
   </data>
   <data name="Orders.HandToCourierConfirmTitle" xml:space="preserve">
-    <value>Sipariş kuryeye teslim edilsin mi?</value>
+    <value>Kurye siparişle yola çıktı mı?</value>
   </data>
   <data name="Orders.HandToCourierConfirmMessage" xml:space="preserve">
-    <value>Sipariş müşteriye yolda olarak işaretlenecek.</value>
+    <value>Sipariş yolda olarak işaretlenir ve platforma yola çıktığı bildirilir.</value>
   </data>
   <data name="Orders.MarkDeliveredConfirmTitle" xml:space="preserve">
-    <value>Sipariş teslim edildi olarak işaretlensin mi?</value>
+    <value>Sipariş müşteriye teslim edildi mi?</value>
   </data>
   <data name="Orders.MarkDeliveredConfirmMessage" xml:space="preserve">
-    <value>Sipariş tamamlandı olarak işaretlenecek.</value>
+    <value>Sipariş tamamlanır ve platforma teslim edildiği bildirilir.</value>
   </data>
   <data name="Orders.MarkReadySuccess" xml:space="preserve">
     <value>Sipariş hazır olarak güncellendi.</value>
   </data>
   <data name="Orders.HandToCourierSuccess" xml:space="preserve">
-    <value>Sipariş kuryeye teslim edildi olarak güncellendi.</value>
+    <value>Sipariş yolda olarak güncellendi.</value>
   </data>
   <data name="Orders.MarkDeliveredSuccess" xml:space="preserve">
     <value>Sipariş teslim edildi olarak güncellendi.</value>
@@ -3309,7 +3309,7 @@
   <data name="Setup.ProgressCaption" xml:space="preserve"><value>İlerleme iki zorunlu adımı sayar: bir sipariş platformu ve Wasla Print Bridge. Diğer adımlar isteğe bağlıdır.</value></data>
   <data name="Setup.ReadyTitle" xml:space="preserve"><value>Wasla hazır</value></data>
   <data name="Setup.ReadyBody" xml:space="preserve"><value>Sipariş platformunuz ve Wasla Print Bridge bağlı; operasyon ekranınız kullanıma hazır.</value></data>
-  <data name="Setup.OpenLiveScreen" xml:space="preserve"><value>Live Screen'i aç</value></data>
+  <data name="Setup.OpenLiveScreen" xml:space="preserve"><value>Canlı Ekran'ı aç</value></data>
   <data name="Setup.AddTeamMember" xml:space="preserve"><value>Ekip üyesi ekle</value></data>
   <data name="Setup.FinishSetup" xml:space="preserve"><value>Kurulumu tamamla</value></data>
   <data name="Setup.GuidanceCompleted" xml:space="preserve"><value>Kurulum rehberi kapatıldı.</value></data>
@@ -3346,9 +3346,9 @@
   <data name="Setup.Printing.Title" xml:space="preserve"><value>Fiş yazıcısını bağla</value></data>
   <data name="Setup.Printing.Complete" xml:space="preserve"><value>Yazıcı bağlı</value></data>
   <data name="Setup.Printing.Action" xml:space="preserve"><value>Yazıcıyı bağla</value></data>
-  <data name="Setup.LiveScreen.Title" xml:space="preserve"><value>Live Screen'i kontrol et</value></data>
+  <data name="Setup.LiveScreen.Title" xml:space="preserve"><value>Canlı Ekran'ı kontrol et</value></data>
   <data name="Setup.LiveScreen.Detail" xml:space="preserve"><value>Operasyon ekranını açıp yeni sipariş görünümünü kontrol edin.</value></data>
-  <data name="Setup.LiveScreen.Action" xml:space="preserve"><value>Live Screen'i aç</value></data>
+  <data name="Setup.LiveScreen.Action" xml:space="preserve"><value>Canlı Ekran'ı aç</value></data>
   <data name="Setup.LiveScreen.Status" xml:space="preserve"><value>Açılış kaydı tutulmuyor</value></data>
   <data name="Orders.LiveScreen.BoardItemsMore" xml:space="preserve"><value>Devamı detaylarda</value></data>
   <data name="Tour.Skip" xml:space="preserve"><value>Geç</value></data>
@@ -3553,9 +3553,9 @@
   <data name="Help.Ready.Title" xml:space="preserve"><value>Siparişi hazır işaretleme</value></data>
   <data name="Help.Ready.Body" xml:space="preserve"><value>Sipariş hazır olduğunda "{0}" düğmesine basın. Bu, işletmenin siparişte yaptığı son işlemdir; bilgi platforma iletilir.</value></data>
   <data name="Help.CourierPickup.Title" xml:space="preserve"><value>Kuryenin siparişi alması</value></data>
-  <data name="Help.CourierPickup.Body" xml:space="preserve"><value>Siparişi platformun kuryesi alır. Kurye siparişi teslim aldığında platform bunu bildirir ve Wasla siparişi otomatik olarak "{0}" durumuna geçirir. Wasla'da ayrıca bir işlem yapmanız gerekmez.</value></data>
+  <data name="Help.CourierPickup.Body" xml:space="preserve"><value>Siparişi platformun kuryesi alırsa platform bunu bildirir ve Wasla siparişi otomatik olarak "{0}" durumuna geçirir; bir işlem yapmanız gerekmez. Siparişi kendi kuryeniz götürüyorsa kurye çıkınca "{2}" sayfasında "{1}" düğmesine basın.</value></data>
   <data name="Help.Delivered.Title" xml:space="preserve"><value>Teslimatın tamamlanması</value></data>
-  <data name="Help.Delivered.Body" xml:space="preserve"><value>Teslimatı da platform bildirir. Kurye siparişi teslim ettiğinde Wasla siparişi otomatik olarak "{0}" durumuna geçirir.</value></data>
+  <data name="Help.Delivered.Body" xml:space="preserve"><value>Trendyol Go by Uber Eats kuryesinin teslimatını platform bildirir ve Wasla siparişi otomatik olarak "{0}" durumuna geçirir. Siparişi kendi kuryeniz götürdüyse teslim edince "{2}" sayfasında "{1}" düğmesine basın. Yemeksepeti teslimatı bildirmez: "{1}" düğmesine basabilirsiniz; basmazsanız sipariş yola çıktıktan 1 saat sonra kendiliğinden tamamlanır.</value></data>
   <data name="Help.DeliveredWindow.Title" xml:space="preserve"><value>Teslim edilen siparişler Canlı Ekran'da ne kadar kalır?</value></data>
   <data name="Help.DeliveredWindow.Body" xml:space="preserve"><value>Teslim edilen siparişler Canlı Ekran'da {0} dakika görünür, ardından yalnızca bu ekrandan kaldırılır. Siparişler silinmez.</value></data>
   <data name="Help.OrderHistory.Title" xml:space="preserve"><value>Tamamlanan siparişleri bulma</value></data>
@@ -6233,6 +6233,11 @@
   <data name="Orders.MarkPickedUpConfirmMessage" xml:space="preserve"><value>Sipariş tamamlanır ve platforma müşterinin siparişi teslim aldığı bildirilir.</value></data>
   <data name="Orders.MarkPickedUpConfirmAction" xml:space="preserve"><value>Teslim edildi</value></data>
   <data name="Orders.MarkingPickedUp" xml:space="preserve"><value>Teslim ediliyor…</value></data>
+  <data name="Orders.HandToCourierConfirmAction" xml:space="preserve"><value>Yola çıktı</value></data>
+  <data name="Orders.HandingToCourier" xml:space="preserve"><value>Yola çıktı işaretleniyor…</value></data>
+  <data name="Orders.MarkDeliveredConfirmAction" xml:space="preserve"><value>Teslim edildi</value></data>
+  <data name="Orders.MarkDeliveredInWaslaConfirmMessage" xml:space="preserve"><value>Sipariş yalnızca Wasla'da tamamlanır. Platforma bir şey gönderilmez.</value></data>
+  <data name="Orders.MarkingDelivered" xml:space="preserve"><value>Teslim edildi işaretleniyor…</value></data>
   <data name="Orders.ProviderStepUnconfirmed" xml:space="preserve"><value>Bu adım platforma gönderildi ancak sonucu doğrulanamadı. Wasla adımı tekrar göndermeyecek; siparişi platformun panelinden kontrol edin.</value></data>
   <data name="Orders.Details.PickupCode" xml:space="preserve"><value>Teslim alma kodu</value></data>
   <data name="Orders.Details.PickupTime" xml:space="preserve"><value>Teslim alma zamanı</value></data>

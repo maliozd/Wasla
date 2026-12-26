@@ -1,6 +1,7 @@
 @model Wasla.Web.Models.Signup.SignupPendingViewModel
 @using Microsoft.Extensions.Localization
 @using Wasla.Web.Formatting
+@using Wasla.Web.Ui
 @inject IStringLocalizer<Wasla.Web.SharedResource> L
 @* The applicant's contact details (Figma 03 "İletişim bilgileri"), shared by every owner status page. The design
    abbreviates them to the name and email; every detail the page showed before stays here. The server decides: nothing
@@ -49,7 +50,7 @@
             }
             <div class="su-status-contact__row">
                 <dt>@L["Signup.PendingLabelCreatedAt"]</dt>
-                <dd>@Model.CreatedAtUtc.ToLocalTime().ToString("g")</dd>
+                <dd>@UtcTimestampPresentation.ToTurkeyDisplay(Model.CreatedAtUtc)</dd>
             </div>
         </dl>
     </details>

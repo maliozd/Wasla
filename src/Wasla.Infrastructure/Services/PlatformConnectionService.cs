@@ -260,6 +260,21 @@ public sealed class PlatformConnectionService : IPlatformConnectionService
             };
         }
 
+        // StoreId: the create limit, measured as it is stored (trimmed), applies to an edit that changes it, before any
+        // field is written. A longer value stored before this check may be sent back unchanged, so its credentials can
+        // still be replaced; a locked store is never written.
+        if (!storeLocked
+            && postedStoreId.Length > StoreChangeRequestRules.StoreIdMaxLength
+            && !string.Equals(postedStoreId, entity.StoreId.Trim(), StringComparison.Ordinal))
+        {
+            return new CreatePlatformConnectionResult
+            {
+                Succeeded = false,
+                ErrorCode = "Validation",
+                ErrorMessage = "Validation.StoreIdMaxLength"
+            };
+        }
+
         var newApiKey = string.IsNullOrWhiteSpace(command.ApiKey) ? null : command.ApiKey;
         var newApiSecret = string.IsNullOrWhiteSpace(command.ApiSecret) ? null : command.ApiSecret;
         var credentialError =

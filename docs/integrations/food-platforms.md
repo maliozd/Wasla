@@ -228,7 +228,7 @@ Provider code is the `Wasla.Integrations` library ([Provider library](#provider-
 - **Identifiers.** Seller, supplier and store ids are compared by one helper, `ProviderIdentifier` (`src/Wasla.Infrastructure/Platform/`). Ingestion's connection check and the webhook pilot both use it.
 - **Mock clients.** They implement `IMockFoodPlatformClient`, which tenant operational health uses to report a platform's client as Mock.
 
-Yemeksepeti's real client accepts, rejects and reports a pickup's handover (`order_picked_up`, WAS-320) through the Delivery Hero middleware's order status update, at the callback address stored with each order ([yemeksepeti-direct.md](yemeksepeti-direct.md#accept-and-reject-waslaintegrations)). Mark ready sends `preparation-completed` for a Delivery Hero rider's order only (WAS-338, [yemeksepeti-direct.md](yemeksepeti-direct.md#mark-ready-was-338)); shipped is not implemented. A Yemeksepeti reject needs one of Wasla's five documented reasons. The mock clients set the provider's cancelled status on reject (Trendyol GO `UnSupplied`, Yemeksepeti `CANCELLED`) and read nothing else from the order or the reason.
+Yemeksepeti's real client accepts, rejects and reports a pickup's handover (`order_picked_up`, WAS-320) through the Delivery Hero middleware's order status update, at the callback address stored with each order ([yemeksepeti-direct.md](yemeksepeti-direct.md#accept-and-reject-waslaintegrations)). The same `order_picked_up` reports that the restaurant's own courier left (`MarkShippedAsync`, WAS-319); there is no delivered report. Mark ready sends `preparation-completed` for a Delivery Hero rider's order only (WAS-338, [yemeksepeti-direct.md](yemeksepeti-direct.md#mark-ready-was-338)). A Yemeksepeti reject needs one of Wasla's five documented reasons. The mock clients set the provider's cancelled status on reject (Trendyol GO `UnSupplied`, Yemeksepeti `CANCELLED`) and read nothing else from the order or the reason.
 
 ### Trendyol GO reject
 
@@ -392,6 +392,8 @@ Implications:
 
 `SupplierId` holds at most 64 characters, the length of its column (`CreatePlatformConnectionCommandValidator.MaxSupplierIdLength`). The limit applies to the value as stored: trimmed, with a blank value stored as null. Create, from Web and Api, checks it through the create validator. An edit checks it in `PlatformConnectionService.UpdateAsync` before any field is written, so a refused edit leaves the row unchanged. Both refusals use `Validation.SupplierIdMaxLength`, and the Web create and edit forms limit the input to the same length.
 
+`StoreId` holds at most 100 characters on create and edit; its column holds 128. An edit measures the value trimmed (`StoreChangeRequestRules.StoreIdMaxLength`): `UpdateAsync` refuses a longer one with `Validation.StoreIdMaxLength` before any field is written, and the Web edit form limits the input. A longer number stored earlier can be sent back unchanged, so its credentials stay editable. A locked store answers with the store lock first ([store-change-requests.md](store-change-requests.md)).
+
 Never log decrypted secrets.
 
 ### Credentials in the tenant Web forms
@@ -510,13 +512,26 @@ Every order records who takes it to the order customer: the platform's courier, 
 - `TrendyolGoFoodPlatformClient` reads `deliveryType` and `storePickupSelected` and keeps them in the stored raw payload when the package sends them. Values compare without case or surrounding spaces.
 - `YemeksepetiOrderType.FulfillmentMode` (`Wasla.Integrations`) reads the stored dispatch body; the Direct-flow mapper sets the mode from it ([yemeksepeti-direct.md](yemeksepeti-direct.md#storing-an-order)).
 - Everything here is documented or stage-observed shape with synthetic test data. No real Trendyol GO pickup has passed through Wasla. The first real Yemeksepeti orders (2026-12-21 and 2026-12-22) had the shapes of a Vendor Delivery Order and a pickup order.
-- Which steps each mode lets the restaurant report, and on which platforms Wasla sends a pickup's completion, is decided in Orders (`OrderDeliveryPolicy`).
+- Which steps each mode lets the restaurant report, and on which platforms Wasla sends a pickup's completion or the own courier's steps, is decided in Orders (`OrderDeliveryPolicy`).
 
 ### Trendyol GO pickup completion (WAS-315)
 
-A ready Trendyol GO pickup offers "Picked up by customer". Wasla sends the existing `PUT …/suppliers/{supplierId}/packages/{packageId}/manual-delivered` with `actualDate` (`TrendyolGoFoodPlatformClient.MarkDeliveredAsync`, `TrendyolGoOrderRequestCharacterizationTests`), straight from `Invoiced`: the stage check of 2026-12-19 (WAS-315) took a test pickup Created → `picked` → `invoiced` → `manual-delivered` and the package became `Delivered`, without `manual-shipped`. The call is [recorded before it is made](../orders/lifecycle.md#recorded-provider-calls-was-320); a lost answer is never followed by a second call, and the next poll that reports the package `Delivered` settles the order. Courier orders (Model 1 and 2) are not offered it.
+A ready Trendyol GO pickup offers "Picked up by customer". Wasla sends the existing `PUT …/suppliers/{supplierId}/packages/{packageId}/manual-delivered` with `actualDate` (`TrendyolGoFoodPlatformClient.MarkDeliveredAsync`, `TrendyolGoOrderRequestCharacterizationTests`), straight from `Invoiced`: the stage check of 2026-12-19 (WAS-315) took a test pickup Created → `picked` → `invoiced` → `manual-delivered` and the package became `Delivered`, without `manual-shipped`. The call is [recorded before it is made](../orders/lifecycle.md#recorded-provider-calls-was-320); a lost answer is never followed by a second call, and the next poll that reports the package `Delivered` settles the order.
 
 **Not verified:** no pickup has been completed through Wasla on the stage API or in production; that stage check needs the owner. Which webhook events a pickup sends, and whether Trendyol GO closes an uncollected pickup by itself, are not known.
+
+### The restaurant's own courier (WAS-319)
+
+An order the restaurant's own courier carries gives the restaurant two steps after Ready, and Wasla reports each to the platform that has it:
+
+| Step | Trendyol GO (`deliveryType` `STORE`, Model 2) | Yemeksepeti (Vendor Delivery Order) |
+| --- | --- | --- |
+| Courier left | `PUT …/packages/{packageId}/manual-shipped` with `actualDate` | `order_picked_up` ([yemeksepeti-direct.md](yemeksepeti-direct.md#the-restaurants-own-courier-was-319)) |
+| Delivered | `PUT …/packages/{packageId}/manual-delivered` with `actualDate` | Nothing: the platform has no such report, and the order [ends in Wasla alone](../orders/lifecycle.md#a-delivery-no-platform-reports-was-319) |
+
+Each call is recorded before it is made and never sent twice; for Trendyol GO the next poll settles a lost answer. An order of Trendyol GO's own courier, or of an unknown mode, is offered neither step.
+
+**Not verified:** both platforms' calls are tested against fakes and recording handlers only. No own-courier order has been reported on a stage API or in production; that check needs the owner.
 
 ## Webhooks
 
@@ -537,9 +552,9 @@ When Mock clients generate orders:
 
 ## Known gaps
 
-- Yemeksepeti: shipped is not implemented; mark ready (WAS-338) and the pickup handover (WAS-320) are, but neither has been sent to a real middleware; the Direct flow is not yet verified against the Delivery Hero staging middleware ([yemeksepeti-direct.md](yemeksepeti-direct.md#release-and-verification)).
+- Yemeksepeti: mark ready (WAS-338), the pickup handover (WAS-320) and the own courier's departure (WAS-319) are implemented, but none has been sent to a real middleware; the Direct flow is not yet verified against the Delivery Hero staging middleware ([yemeksepeti-direct.md](yemeksepeti-direct.md#release-and-verification)).
 - Yemeksepeti store availability (WAS-334) is tested against a loopback stand-in only. No request has been sent to the middleware: Delivery Hero must first enable the availability calls for the integration, the connection needs the chain code, and which host serves them in production is not confirmed (WAS-333). A test restaurant's status cannot be changed, so the first real test is on a pilot restaurant (Yemeksepeti, 2026-12-24). Product sale status is not offered in Türkiye (WAS-336, cancelled); opening hours have no usable call (WAS-337).
-- A pickup's completion is sent for Yemeksepeti (`order_picked_up`, WAS-320) and Trendyol GO (`manual-delivered`, WAS-315); neither has gone through Wasla to a real provider yet. Restaurant-courier steps are WAS-319. The receipt does not print "Gel Al" yet; that needs a Print Bridge release.
+- A pickup's completion is sent for Yemeksepeti (`order_picked_up`, WAS-320) and Trendyol GO (`manual-delivered`, WAS-315); neither has gone through Wasla to a real provider yet. The [own courier's steps](#the-restaurants-own-courier-was-319) are tested with fakes only, and are offered on the Orders list but not yet on the Live Screen and the order details. The receipt does not print "Gel Al" yet; that needs a Print Bridge release.
 - Trendyol GO date-range limits, retention and the scope of the request limit are undocumented and not yet verified against the Stage API.
 - The Trendyol GO request limiter is per Worker process; several Workers would need a distributed limiter.
 - The [Trendyol GO reject](#trendyol-go-reject) body is not yet verified against the Stage API, including how it treats an item id that is already cancelled.

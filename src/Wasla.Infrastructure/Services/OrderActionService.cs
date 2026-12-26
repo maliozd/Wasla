@@ -412,9 +412,9 @@ public sealed class OrderActionService : IOrderActionService
 
     // EN: MarkShippedAsync is the shared courier handoff / OnTheWay step despite the method name.
     // TR: MarkShippedAsync, isim Trendyol etkili olsa da burada ortak kurye teslimi / OnTheWay adımıdır.
-    // User command only: platform couriers report pickup through provider sync, so current platforms
-    // are refused before any provider call. Trendyol's manual shipped call is kept for a future
-    // restaurant-courier fulfillment mode.
+    // User command only, for the restaurant's own courier (WAS-319): a platform's courier reports its pickup through provider
+    // sync, so every other order is refused before any provider call. The client gets the stored order (Yemeksepeti reads
+    // its callback address and order type), and the call is recorded before it is made (WAS-320).
     public Task<OrderActionResult> MarkOnTheWayAsync(Guid tenantId, Guid orderId, CancellationToken ct) =>
         TransitionLifecycleAsync(
             tenantId,
@@ -422,15 +422,18 @@ public sealed class OrderActionService : IOrderActionService
             requiredCurrent: OrderStatus.ReadyForPickup,
             nextStatus: OrderStatus.OnTheWay,
             platformCall: static (client, connection, order, token) =>
-                client.MarkShippedAsync(connection, order.ExternalOrderId, token),
+                client.MarkShippedAsync(connection, new ProviderOrderReference(order.ExternalOrderId, order.RawPayloadJson), token),
             successKey: "Orders.HandToCourierSuccess",
             ct,
-            refuseUserCommand: static order => OrderDeliveryPolicy.RefuseCourierPickup(order.Platform, order.FulfillmentMode));
+            refuseUserCommand: static order => OrderDeliveryPolicy.RefuseCourierPickup(order.Platform, order.FulfillmentMode),
+            recordsCall: static _ => true);
 
     // User command only. Provider sync applies Delivered through its own merge, which this guard does not touch. The
     // policy decides per order (WAS-318): a customer pickup the restaurant completes starts from ReadyForPickup, with no
-    // OnTheWay; an order whose delivery the platform reports is refused. The client gets the stored order (Yemeksepeti
-    // reads its callback address and order type), and the call is recorded before it is made (WAS-320).
+    // OnTheWay; the restaurant's own courier and every Yemeksepeti delivery start from OnTheWay (WAS-319); an order whose
+    // delivery the platform reports is refused. The client gets the stored order (Yemeksepeti reads its callback address
+    // and order type), and the call is recorded before it is made (WAS-320). A Yemeksepeti delivery has no delivered
+    // report, so it is completed in Wasla alone.
     public Task<OrderActionResult> MarkDeliveredAsync(Guid tenantId, Guid orderId, CancellationToken ct) =>
         TransitionLifecycleAsync(
             tenantId,
@@ -445,7 +448,8 @@ public sealed class OrderActionService : IOrderActionService
                 ? OrderDeliveryPolicy.UserDeliveryNotAllowedKey
                 : null,
             requiredCurrentFor: static order => OrderDeliveryPolicy.RestaurantCompletesFrom(order.Platform, order.FulfillmentMode),
-            recordsCall: static _ => true);
+            recordsCall: static _ => true,
+            endsInWaslaAlone: static order => OrderDeliveryPolicy.DeliveryIsKnownOnlyToWasla(order.Platform, order.FulfillmentMode));
 
     private delegate Task LifecyclePlatformCall(
         IFoodPlatformClient client,
@@ -463,7 +467,8 @@ public sealed class OrderActionService : IOrderActionService
         CancellationToken ct,
         Func<Order, string?>? refuseUserCommand = null,
         Func<Order, OrderStatus?>? requiredCurrentFor = null,
-        Func<Order, bool>? recordsCall = null)
+        Func<Order, bool>? recordsCall = null,
+        Func<Order, bool>? endsInWaslaAlone = null)
     {
         if (await RefusesTenantAsync(tenantId, orderId, ct))
             return new OrderActionResult(false, "Orders.ActionFailed");
@@ -485,6 +490,17 @@ public sealed class OrderActionService : IOrderActionService
         var refusal = refuseUserCommand?.Invoke(order);
         if (refusal is not null)
             return new OrderActionResult(false, refusal);
+
+        // WAS-319: a step no platform knows calls no provider, so it needs no connection either: an order whose connection
+        // was removed or changed its store can still be completed.
+        if (endsInWaslaAlone?.Invoke(order) == true)
+        {
+            if (await CommitTransitionAsync(db, orderId, requiredCurrent, nextStatus, CancellationToken.None) is not { } localVersion)
+                return new OrderActionResult(false, "Orders.InvalidStatusForAction");
+
+            await PublishChangedAsync(tenantId, orderId, localVersion);
+            return new OrderActionResult(true, successKey);
+        }
 
         var connection = await db.PlatformConnections
             .AsNoTracking()
