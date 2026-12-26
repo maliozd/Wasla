@@ -46,6 +46,12 @@ public sealed class TrendyolGoFoodPlatformClient : IFoodPlatformClient
     /// <summary>Longest wait honoured from <c>Retry-After</c>; a longer value is shortened to this.</summary>
     internal static readonly TimeSpan MaxThrottleDelay = TimeSpan.FromSeconds(60);
 
+    /// <summary>What Orders stores for an item option: a name of 200 characters and a decimal(18,2) price.</summary>
+    internal const int MaxOptionNameLength = 200;
+    internal const decimal MaxOptionPrice = 9999999999999999.99m;
+
+    private const string RemovedMark = " (çıkarıldı)";
+
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
@@ -523,12 +529,13 @@ public sealed class TrendyolGoFoodPlatformClient : IFoodPlatformClient
         return DateTimeOffset.FromUnixTimeMilliseconds(value.Value).UtcDateTime;
     }
 
-    private static ExternalOrderItemDto MapLine(string? packageId, TrendyolGoLine line, int idx)
+    private ExternalOrderItemDto MapLine(string? packageId, TrendyolGoLine line, int idx)
     {
         var items = line.Items ?? new List<TrendyolGoLineItem>();
         var qty = items.Count(i => i is { IsCancelled: false });
 
         var options = new List<ExternalOrderItemOptionDto>();
+        AddLineIngredients(packageId, line, options);
         if (line.ModifierProducts is { Count: > 0 })
         {
             foreach (var mod in line.ModifierProducts)
@@ -551,6 +558,77 @@ public sealed class TrendyolGoFoodPlatformClient : IFoodPlatformClient
             Options: options);
     }
 
+    /// <summary>
+    /// The product's own extra and removed ingredients (WAS-352), before its modifier choices and worded like the
+    /// modifier-level ones in <see cref="FlattenModifier"/>, without a modifier name in front. An extra's price is shown
+    /// only: whether <c>unitSellingPrice</c> already includes it is not documented, so no total changes. An entry without
+    /// a readable name is left out with a warning. A name is cut to what an option can store, the removed mark kept whole,
+    /// so a long one cannot fail the order's save.
+    /// </summary>
+    private void AddLineIngredients(string? packageId, TrendyolGoLine line, List<ExternalOrderItemOptionDto> options)
+    {
+        var unreadable = 0;
+        foreach (var (name, price) in ReadIngredients(line.ExtraIngredients, ref unreadable))
+            options.Add(new ExternalOrderItemOptionDto(Cut(name, MaxOptionNameLength), price));
+
+        foreach (var (name, _) in ReadIngredients(line.RemovedIngredients, ref unreadable))
+            options.Add(new ExternalOrderItemOptionDto(Cut(name, MaxOptionNameLength - RemovedMark.Length) + RemovedMark, 0m));
+
+        if (unreadable > 0)
+        {
+            _logger.LogWarning(
+                "Trendyol GO line ingredients without a readable name were left out. PackageId={PackageId}, Count={Count}",
+                packageId,
+                unreadable);
+        }
+    }
+
+    /// <summary>The first <paramref name="max"/> characters at most, never half of a surrogate pair.</summary>
+    private static string Cut(string value, int max)
+    {
+        if (value.Length <= max)
+            return value;
+
+        return value[..(char.IsHighSurrogate(value[max - 1]) ? max - 1 : max)];
+    }
+
+    private static List<(string Name, decimal Price)> ReadIngredients(JsonElement? list, ref int unreadable)
+    {
+        var ingredients = new List<(string Name, decimal Price)>();
+        if (list is not { } value)
+            return ingredients;
+
+        if (value.ValueKind != JsonValueKind.Array)
+        {
+            unreadable++;
+            return ingredients;
+        }
+
+        foreach (var entry in value.EnumerateArray())
+        {
+            if (entry.ValueKind == JsonValueKind.Object
+                && entry.TryGetProperty("name", out var nameValue)
+                && nameValue.ValueKind == JsonValueKind.String
+                && nameValue.GetString() is { } name
+                && !string.IsNullOrWhiteSpace(name))
+            {
+                var price = entry.TryGetProperty("price", out var priceValue)
+                    && priceValue.ValueKind == JsonValueKind.Number
+                    && priceValue.TryGetDecimal(out var amount)
+                    && Math.Abs(amount) <= MaxOptionPrice
+                        ? amount
+                        : 0m;
+                ingredients.Add((name.Trim(), price));
+            }
+            else
+            {
+                unreadable++;
+            }
+        }
+
+        return ingredients;
+    }
+
     private static void FlattenModifier(TrendyolGoModifierProduct mod, string prefix, List<ExternalOrderItemOptionDto> options)
     {
         var name = mod.Name ?? "Modifier";
@@ -558,7 +636,7 @@ public sealed class TrendyolGoFoodPlatformClient : IFoodPlatformClient
 
         if (mod.ModifierProducts is { Count: > 0 })
         {
-            foreach (var child in mod.ModifierProducts)
+            foreach (var child in mod.ModifierProducts.OfType<TrendyolGoModifierProduct>())
                 FlattenModifier(child, current, options);
         }
         else
@@ -569,14 +647,14 @@ public sealed class TrendyolGoFoodPlatformClient : IFoodPlatformClient
 
         if (mod.ExtraIngredients is { Count: > 0 })
         {
-            foreach (var x in mod.ExtraIngredients)
+            foreach (var x in mod.ExtraIngredients.OfType<TrendyolGoIngredient>())
                 options.Add(new ExternalOrderItemOptionDto($"{current} > {x.Name}", x.Price));
         }
 
         if (mod.RemovedIngredients is { Count: > 0 })
         {
-            foreach (var r in mod.RemovedIngredients)
-                options.Add(new ExternalOrderItemOptionDto($"{current} > {r.Name} (çıkarıldı)", 0m));
+            foreach (var r in mod.RemovedIngredients.OfType<TrendyolGoIngredient>())
+                options.Add(new ExternalOrderItemOptionDto($"{current} > {r.Name}{RemovedMark}", 0m));
         }
     }
 
@@ -838,10 +916,38 @@ public sealed class TrendyolGoFoodPlatformClient : IFoodPlatformClient
 
     private sealed class TrendyolGoLine
     {
+        private JsonElement? _extraIngredients;
+        private JsonElement? _removedIngredients;
+
         public string? Name { get; set; }
         public decimal UnitSellingPrice { get; set; }
         public List<TrendyolGoLineItem>? Items { get; set; }
         public List<TrendyolGoModifierProduct>? ModifierProducts { get; set; }
+
+        /// <summary>
+        /// The product's own extra ingredients (WAS-352). The packages documentation shows these lists only empty, on the
+        /// line and on its modifier choices, never an entry's shape. This one is kept as sent: an unexpected shape cannot
+        /// fail the whole page, and the stored raw payload shows what came. An empty list reads as null and is not written, so a package without any is stored as before.
+        /// </summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public JsonElement? ExtraIngredients
+        {
+            get => _extraIngredients;
+            set => _extraIngredients = NullWhenEmpty(value);
+        }
+
+        /// <summary>The ingredients the customer removed from the product, read like <see cref="ExtraIngredients"/>.</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public JsonElement? RemovedIngredients
+        {
+            get => _removedIngredients;
+            set => _removedIngredients = NullWhenEmpty(value);
+        }
+
+        private static JsonElement? NullWhenEmpty(JsonElement? value) =>
+            value is { ValueKind: JsonValueKind.Null } || value is { ValueKind: JsonValueKind.Array } list && list.GetArrayLength() == 0
+                ? null
+                : value;
     }
 
     private sealed class TrendyolGoLineItem
@@ -856,16 +962,41 @@ public sealed class TrendyolGoFoodPlatformClient : IFoodPlatformClient
     private sealed class TrendyolGoModifierProduct
     {
         public string? Name { get; set; }
+
+        [JsonConverter(typeof(PriceOrZeroConverter))]
         public decimal Price { get; set; }
-        public List<TrendyolGoModifierProduct>? ModifierProducts { get; set; }
-        public List<TrendyolGoIngredient>? ExtraIngredients { get; set; }
-        public List<TrendyolGoIngredient>? RemovedIngredients { get; set; }
+
+        public List<TrendyolGoModifierProduct?>? ModifierProducts { get; set; }
+        public List<TrendyolGoIngredient?>? ExtraIngredients { get; set; }
+        public List<TrendyolGoIngredient?>? RemovedIngredients { get; set; }
     }
 
     private sealed class TrendyolGoIngredient
     {
         public string Name { get; set; } = string.Empty;
+
+        [JsonConverter(typeof(PriceOrZeroConverter))]
         public decimal Price { get; set; }
+    }
+
+    /// <summary>
+    /// The price of a modifier choice or of one of its ingredients: 0 when it is null, not a JSON number, or more than an
+    /// option can store, like a line's own ingredients (<see cref="ReadIngredients"/>). The price is only shown, so an
+    /// unreadable one must not fail the page and hold back every other order on it.
+    /// </summary>
+    private sealed class PriceOrZeroConverter : JsonConverter<decimal>
+    {
+        public override decimal Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+        {
+            if (reader.TokenType == JsonTokenType.Number)
+                return reader.TryGetDecimal(out var amount) && Math.Abs(amount) <= MaxOptionPrice ? amount : 0m;
+
+            reader.Skip();
+            return 0m;
+        }
+
+        public override void Write(Utf8JsonWriter writer, decimal value, JsonSerializerOptions options) =>
+            writer.WriteNumberValue(value);
     }
 
     private sealed class TrendyolGoPayment
