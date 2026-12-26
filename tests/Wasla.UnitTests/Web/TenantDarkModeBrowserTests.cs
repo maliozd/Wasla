@@ -55,8 +55,9 @@ public sealed class TenantDarkModeBrowserTests : IAsyncLifetime
         // Light on purpose in dark mode: the printed-receipt preview, the green ground of the Trendyol Go by Uber Eats logo, the
         // Account Settings preview tile of the restaurant's own logo, the light surface the Owner may choose behind it
         // (Theme-aware or Light) and the light-theme Live Screen preview beside the dark one, and the dots of the highlight
-        // colour chips and the custom colour input (they show the colours themselves; the chips around them are checked).
-        const allowedLight = '.wasla-receipt-preview-paper, .platform-badge--trendyol, .wasla-restaurant-logo-frame--logo, .wasla-logo-bg--theme-aware, .wasla-logo-bg--light, .wasla-logo-theme-preview__header[data-bs-theme="light"], .wasla-notification-settings__dot';
+        // colour chips and the custom colour input (they show the colours themselves; the chips around them are checked), and
+        // the step dots and the round status icon of an order's path, small marks in the night palette's own status colours.
+        const allowedLight = '.wasla-receipt-preview-paper, .platform-badge--trendyol, .wasla-restaurant-logo-frame--logo, .wasla-logo-bg--theme-aware, .wasla-logo-bg--light, .wasla-logo-theme-preview__header[data-bs-theme="light"], .wasla-notification-settings__dot, .wasla-od-step__dot, .wasla-od-icon';
         // White on the Wasla orange is the brand's primary-button pairing in light mode (about 3:1); in dark mode primary
         // buttons fill with the night palette's action orange and are checked like any text. Recently completed Live
         // Screen orders are deliberately dimmed in both themes; disabled controls are exempt.
@@ -74,7 +75,8 @@ public sealed class TenantDarkModeBrowserTests : IAsyncLifetime
                 const b = behind(el); if (b && lum(b) > 0.4) light.push(describe(el) + ' ' + cs.backgroundColor);
               }
               if (![...el.childNodes].some(n => n.nodeType === 3 && n.textContent.trim())) continue;
-              if (el.closest(exemptText)) continue;
+              // Text in a one-pixel box is for screen readers only, like .visually-hidden (an order's steps on a phone).
+              if (el.closest(exemptText) || (box.width <= 1 && box.height <= 1)) continue;
               const option = el.closest('label, .receipt-timing-option'); if (option && option.querySelector('input:disabled')) continue;
               const c = parse(cs.color); if (c[3] === 0) continue;
               let opacity = 1; for (let p = el; p; p = p.parentElement) opacity *= +getComputedStyle(p).opacity;

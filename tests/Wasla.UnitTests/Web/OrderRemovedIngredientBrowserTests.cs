@@ -21,10 +21,10 @@ public sealed class OrderRemovedIngredientBrowserTests : IAsyncLifetime
 
     public async ValueTask DisposeAsync() => await _host.DisposeAsync();
 
-    /// <summary>The texts of the elements, and whether each removed one starts below the one before it and ends above the next.</summary>
+    /// <summary>The texts of the shown elements, and whether each removed one starts below the one before it and ends above the next.</summary>
     private static string Lines(string selector) => $$"""
         (() => {
-          const all = [...document.querySelectorAll('{{selector}}')];
+          const all = [...document.querySelectorAll('{{selector}}')].filter(e => e.getClientRects().length);
           const box = el => el.getBoundingClientRect();
           return {
             texts: all.map(e => e.textContent.replace(/\s+/g, ' ').trim()),
@@ -67,6 +67,19 @@ public sealed class OrderRemovedIngredientBrowserTests : IAsyncLifetime
         Assert.StartsWith("+ Cheddar (+", texts[0], StringComparison.Ordinal);
         Assert.Equal(["- Soğan (çıkarıldı)", "- Turşu (çıkarıldı)", "+ Kola"], texts[1..]);
         AssertLayout(details, $"details {culture} {width}px");
+        // Red in both themes, and only what was removed (owner, 2026-12-26).
+        foreach (var (theme, red) in new[] { ("light", "rgb(163, 48, 43)"), ("dark", await DangerInkAsync(browser, ct)) })
+        {
+            var colours = await browser.EvaluateAsync<string[]>($$"""
+                (() => {
+                  document.documentElement.setAttribute('data-bs-theme', '{{theme}}');
+                  return [...document.querySelectorAll('.wasla-od-item__options > li')].filter(e => e.getClientRects().length).map(e => getComputedStyle(e).color);
+                })()
+                """, ct);
+            Assert.Equal([false, true, true, false], colours.Select(c => c == red));
+        }
+
+        await browser.EvaluateAsync<bool>("(document.documentElement.setAttribute('data-bs-theme', 'light'), true)", ct);
         await SaveScreenshotAsync(browser, $"removed-details-{width}-{culture}", ct);
 
         await browser.NavigateAsync(new Uri(_host.BaseAddress, "/orders/live-display"), ct);
@@ -90,6 +103,18 @@ public sealed class OrderRemovedIngredientBrowserTests : IAsyncLifetime
         await SaveScreenshotAsync(browser, $"removed-panel-{width}-{culture}", ct);
         Assert.Null(_host.ServerErrors);
     }
+
+    /// <summary>The night palette's danger colour, as the browser reports it.</summary>
+    private static Task<string> DangerInkAsync(HeadlessChromium browser, CancellationToken ct) => browser.EvaluateAsync<string>("""
+        (() => {
+          document.documentElement.setAttribute('data-bs-theme', 'dark');
+          const probe = document.body.appendChild(document.createElement('i'));
+          probe.style.color = 'var(--color-danger)';
+          const colour = getComputedStyle(probe).color;
+          probe.remove();
+          return colour;
+        })()
+        """, ct)!;
 
     private static string[] Texts(JsonElement state) => [.. state.GetProperty("texts").EnumerateArray().Select(t => t.GetString()!)];
 

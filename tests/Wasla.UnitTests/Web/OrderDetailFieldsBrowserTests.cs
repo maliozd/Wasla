@@ -19,7 +19,7 @@ public sealed class OrderDetailFieldsBrowserTests : IAsyncLifetime
     private static readonly Guid PickupId = Guid.Parse("86000000-0000-4000-8000-000000000002");
     private static readonly Guid MixedId = Guid.Parse("86000000-0000-4000-8000-000000000003");
     private static readonly Guid PlainId = Guid.Parse("86000000-0000-4000-8000-000000000004");
-    private const string AnyField = "[data-preorder-badge], [data-order-requested], [data-order-door-code], [data-order-vat], [data-order-unavailable], [data-customer-door-code]";
+    private const string AnyField = "[data-preorder-badge], [data-order-preorder], [data-order-requested], [data-order-door-code], [data-order-vat], [data-order-unavailable], [data-customer-door-code]";
     private TenantVisualWebHost _host = null!;
 
     public async ValueTask InitializeAsync() => _host = await TenantVisualWebHost.StartAsync(seed: Seed);
@@ -75,11 +75,11 @@ public sealed class OrderDetailFieldsBrowserTests : IAsyncLifetime
     {
         var ct = TestContext.Current.CancellationToken;
         await using var browser = await BrowserAsync(culture, width, theme, ct);
-        const string ready = "!!document.querySelector('.wasla-od-totals__grand')";
+        const string ready = "!!document.querySelector('.wasla-od-total__grand')";
 
         await LoadAsync(browser, $"/orders/details/{PreOrderId}", ready, ct);
-        await AssertBadgesAsync(browser, ".wasla-od", $"details {culture} {width}", ct, expected: 1);
         var preOrder = await FieldsAsync(browser, ".wasla-od", ct);
+        Assert.True(preOrder.GetProperty("preOrder").GetBoolean());
         Assert.Equal("Delivery", preOrder.GetProperty("requested").GetString());
         Assert.Equal("1907#", preOrder.GetProperty("door").GetString());
         Assert.True(preOrder.GetProperty("vatAboveTotal").GetBoolean());
@@ -90,15 +90,22 @@ public sealed class OrderDetailFieldsBrowserTests : IAsyncLifetime
         await LoadAsync(browser, $"/orders/details/{MixedId}", ready, ct);
         var mixed = await FieldsAsync(browser, ".wasla-od", ct);
         Assert.Equal("CourierPickup", mixed.GetProperty("requested").GetString());
-        Assert.False(mixed.GetProperty("badge").GetBoolean());
+        Assert.False(mixed.GetProperty("preOrder").GetBoolean());
         Assert.Equal(["Remove", "CancelOrder"], Strings(mixed, "wishes"));
         Assert.Equal(2, mixed.GetProperty("inItems").GetInt32());
 
-        // A pickup's time stands beside its code; the marker carries it too.
+        // A pre-ordered pickup says its time once, in the pre-order's row.
         await LoadAsync(browser, $"/orders/details/{PickupId}", ready, ct);
         var pickup = await FieldsAsync(browser, ".wasla-od", ct);
         Assert.Equal(JsonValueKind.Null, pickup.GetProperty("requested").ValueKind);
-        Assert.True(await browser.EvaluateAsync<bool>("!!document.querySelector('.wasla-od [data-preorder-time]') && !!document.querySelector('[data-pickup-time]')", ct));
+        Assert.True(pickup.GetProperty("preOrder").GetBoolean());
+        Assert.True(await browser.EvaluateAsync<bool>("""
+            (() => {
+              const times = [...document.querySelectorAll('.wasla-od [data-pickup-time]')].filter(e => e.getClientRects().length);
+              return times.length === 1 && !!times[0].closest('[data-order-preorder]') && /\d/.test(times[0].textContent)
+                && document.documentElement.scrollWidth <= document.documentElement.clientWidth;
+            })()
+            """, ct));
 
         await LoadAsync(browser, $"/orders/details/{PlainId}", ready, ct);
         Assert.Equal(0, await browser.EvaluateAsync<int>($"document.querySelectorAll('{AnyField}').length", ct));
@@ -198,10 +205,10 @@ public sealed class OrderDetailFieldsBrowserTests : IAsyncLifetime
           const requested = shown('[data-order-requested]')[0];
           const door = root.querySelector('[data-order-door-code] bdi');
           const vat = shown('[data-order-vat]');
-          const total = shown('.wasla-od-totals__grand, .wasla-live-detail__summary-total')[0];
+          const total = shown('.wasla-od-total__grand, .wasla-live-detail__summary-total')[0];
           const wishes = shown('[data-order-unavailable]');
           return {
-            badge: shown('[data-preorder-badge]').length > 0,
+            preOrder: shown('[data-order-preorder]').length === 1,
             requested: requested ? requested.getAttribute('data-order-requested') : null,
             door: door ? door.textContent : null,
             vatAboveTotal: vat.length === 1 && !!(vat[0].compareDocumentPosition(total) & Node.DOCUMENT_POSITION_FOLLOWING),

@@ -30,8 +30,8 @@
   --lv-approve: #2e7a50;
   --lv-approve-hover: #276843;
   --lv-approve-ink: #fff;
-  --lv-ready: #2a2a28;
-  --lv-ready-hover: #3d3d3a;
+  --lv-ready: var(--wasla-ready-action);
+  --lv-ready-hover: var(--wasla-ready-action-hover);
   --lv-ready-ink: #fff;
   /* Board headings (B2): white, with the column's status colour as a 3 px line on top, and a grey count (an amber one
      for New). Reject is outlined like Details, so the card's own tint shows through it. */
@@ -1187,21 +1187,21 @@ html[dir="rtl"] .wasla-live-screen-page .wasla-live-summary-row__chevron { trans
   --lf-step-now: #b54a24;
   --lf-step-rest: #dcdcd8;
   --lf-button-line: #dcdcd8;
-  --lf-new-bg: #fbf0d3;
-  --lf-new-ink: #7a5300;
-  --lf-new-line: #b07a0c;
-  --lf-preparing-bg: #e7f0fe;
-  --lf-preparing-ink: #1f4fa3;
-  --lf-preparing-line: #4a78b5;
-  --lf-ready-bg: #e4f2ea;
-  --lf-ready-ink: #2f6f4e;
-  --lf-ready-line: #3c8559;
-  --lf-way-bg: #efeaf7;
-  --lf-way-ink: #5d4a8f;
-  --lf-way-line: #7b66ae;
-  --lf-completed-bg: #efefec;
-  --lf-completed-ink: #5e5e5a;
-  --lf-completed-line: #8c8c86;
+  --lf-new-bg: var(--wasla-order-new-bg);
+  --lf-new-ink: var(--wasla-order-new-ink);
+  --lf-new-line: var(--wasla-order-new-line);
+  --lf-preparing-bg: var(--wasla-order-preparing-bg);
+  --lf-preparing-ink: var(--wasla-order-preparing-ink);
+  --lf-preparing-line: var(--wasla-order-preparing-line);
+  --lf-ready-bg: var(--wasla-order-ready-bg);
+  --lf-ready-ink: var(--wasla-order-ready-ink);
+  --lf-ready-line: var(--wasla-order-ready-line);
+  --lf-way-bg: var(--wasla-order-on-the-way-bg);
+  --lf-way-ink: var(--wasla-order-on-the-way-ink);
+  --lf-way-line: var(--wasla-order-on-the-way-line);
+  --lf-completed-bg: var(--wasla-order-delivered-bg);
+  --lf-completed-ink: var(--wasla-order-delivered-ink);
+  --lf-completed-line: var(--wasla-order-delivered-line);
 }
 
 /* The night palette: the panel and the selected line share the step above the cards' surface. */
@@ -1219,21 +1219,6 @@ html[dir="rtl"] .wasla-live-screen-page .wasla-live-summary-row__chevron { trans
   --lf-step-now: var(--color-accent-strong);
   --lf-step-rest: #4a443d;
   --lf-button-line: var(--color-border-strong);
-  --lf-new-bg: #3e341f;
-  --lf-new-ink: var(--wasla-status-new-text);
-  --lf-new-line: var(--wasla-status-new);
-  --lf-preparing-bg: #2b3139;
-  --lf-preparing-ink: var(--wasla-status-preparing-text);
-  --lf-preparing-line: var(--wasla-status-preparing);
-  --lf-ready-bg: #283529;
-  --lf-ready-ink: var(--wasla-status-ready-text);
-  --lf-ready-line: var(--wasla-status-ready);
-  --lf-way-bg: #352f39;
-  --lf-way-ink: var(--wasla-status-on-the-way-text);
-  --lf-way-line: var(--wasla-status-on-the-way);
-  --lf-completed-bg: #2c2925;
-  --lf-completed-ink: var(--wasla-status-completed-text);
-  --lf-completed-line: var(--wasla-status-completed);
 }
 
 /* A status in the group's colours: a queue group and the status label of the panel. */
@@ -2529,10 +2514,6 @@ html[dir="rtl"] .wasla-live-screen-page .wasla-live-board .wasla-live-screen-car
   --lv-note-label: #e6c98a;
   --lv-late-bg: color-mix(in srgb, var(--color-danger) 16%, var(--lv-surface));
   --lv-late-ink: var(--color-danger);
-  /* Mark ready and "Picked up by customer" are the night palette's primary action, like every primary button there. */
-  --lv-ready: var(--wasla-action, #c2532b);
-  --lv-ready-hover: var(--wasla-action-hover, #ae4824);
-  --lv-ready-ink: #fff;
   /* The night palette keeps its status bands (below) with no line on top, its counts on the card surface and the soft
      red Reject. */
   --lv-head-line: 0px;
@@ -2618,8 +2599,8 @@ html[dir="rtl"] .wasla-live-screen-page .wasla-live-board .wasla-live-screen-car
   --od-accent-ink: #c2410c;
   --od-accent-soft: var(--color-accent-soft, rgba(255, 107, 53, .12));
   /* Mark ready and "Picked up by customer", the dialog's only primary actions: as on the Live Screen (--lv-ready). */
-  --od-primary-action: #2a2a28;
-  --od-primary-action-hover: #3d3d3a;
+  --od-primary-action: var(--wasla-ready-action);
+  --od-primary-action-hover: var(--wasla-ready-action-hover);
   --od-danger: #b02a37;
   --od-danger-line: var(--color-danger-border, rgba(220, 53, 69, .28));
   --od-link: var(--color-info, #0d6efd);
@@ -2647,8 +2628,6 @@ html[dir="rtl"] .wasla-live-screen-page .wasla-live-board .wasla-live-screen-car
   /* --color-text-muted is below 4.5:1 on the dark surfaces, so secondary text uses the secondary tone here. */
   --od-faint: var(--color-text-secondary, #aeb4c0);
   --od-accent-ink: var(--color-accent-strong);
-  --od-primary-action: var(--wasla-action, #c2532b);
-  --od-primary-action-hover: var(--wasla-action-hover, #ae4824);
   --od-danger: var(--color-danger, #fca5a5);
   --od-link: var(--color-info, #93c5fd);
   --od-note-bg: rgba(232, 184, 122, .12);

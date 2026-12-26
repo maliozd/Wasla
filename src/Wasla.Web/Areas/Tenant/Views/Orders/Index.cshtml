@@ -25,6 +25,7 @@
     var startDateInvalid = DateInvalid("startDate");
     var endDateInvalid = DateInvalid("endDate");
 }
+<link rel="stylesheet" href="~/css/wasla-order-details.css" asp-append-version="true" />
 
 <div class="wasla-orders-page">
 <div class="orders-page-header">
@@ -144,6 +145,26 @@
 
 </div>
 
+@* The side window: a plain click on an order opens its details here (orders-window.js). *@
+<div class="offcanvas offcanvas-end wasla-od-window" tabindex="-1" data-order-window data-bs-keyboard="false" aria-label="@L["Orders.Details.Title"]" aria-labelledby="orderSheetCode">
+    <button type="button" class="wasla-od-window__close" data-bs-dismiss="offcanvas">
+        <i class="bi bi-chevron-left wasla-od-chevron" aria-hidden="true"></i>
+        <span class="wasla-od-window__close-text">@L["Orders.Details.BackToOrders"]</span>
+        <i class="bi bi-x-lg" aria-hidden="true"></i>
+    </button>
+    <div class="wasla-od-window__body">
+        <div class="wasla-od-window__state" data-order-window-part="loading" role="status">@L["Common.Loading"]</div>
+        <div class="wasla-od-window__state" data-order-window-part="failed" role="alert" hidden>
+            <p class="mb-0">@L["Orders.LiveScreen.DetailLoadFailed"]</p>
+            <div class="wasla-od-window__state-actions">
+                <button type="button" class="btn btn-primary" data-order-window-retry>@L["Orders.LiveScreen.DetailRetry"]</button>
+                <a class="btn btn-outline-secondary" href="/orders" data-order-window-page>@L["Orders.Details.OpenFullOrder"]</a>
+            </div>
+        </div>
+        <div class="wasla-od-window__content" data-order-window-part="content" hidden></div>
+    </div>
+</div>
+
 @await Html.PartialAsync("_OrderRejectDialog")
 
 <form id="ordersCsrfForm" class="d-none">
@@ -154,6 +175,11 @@
     <script>
         window.waslaOrdersOptions = {
             tableUrl: "/orders/table",
+            orderDetailPanelUrl: "/orders/{id}/detail-panel",
+            orderPrintUrl: "/orders/{id}/print",
+            orderPrintStateUrl: "/orders/{id}/print-state",
+            realtimeHubUrl: @Html.Raw(JsonSerializer.Serialize(navPermissions.CanManualPrint ? Wasla.Web.Realtime.TenantEventsHub.Path : null)),
+            printStatusOnDemand: true,
             orderActionPreferenceUrl: @Html.Raw(navPermissions.CanManageOrders ? "\"/order-action-preference\"" : "null"),
             todayYmd: "@OrdersReceivedAtQueryRange.FormatWebDate(today)",
             messages: @Html.Raw(JsonSerializer.Serialize(new Dictionary<string, string>
@@ -165,6 +191,17 @@
                 ["tableReturnedFullPage"] = L["Orders.TableReturnedFullPage"].Value,
                 ["tableRefreshException"] = L["Orders.TableRefreshException"].Value,
                 ["pageInitFailed"] = L["Orders.PageInitFailed"].Value,
+                ["orderDetailsRefreshFailed"] = L["Orders.Details.RefreshFailed"].Value,
+                ["elapsedMinutes"] = L["Orders.LiveScreen.ElapsedMinutes"].Value,
+                ["elapsedHoursMinutes"] = L["Orders.LiveScreen.ElapsedHoursMinutes"].Value,
+                ["orderPrintAction"] = L["Orders.Print.Action"].Value,
+                ["orderPrintReprint"] = L["PrintBridge.Reprint"].Value,
+                ["orderPrintInQueue"] = L["Orders.Print.InQueue"].Value,
+                ["orderPrintQueued"] = L["Orders.Print.Queued"].Value,
+                ["orderPrintAlreadyQueued"] = L["Orders.Print.AlreadyQueued"].Value,
+                ["orderPrintConfirmReprint"] = L["Orders.Print.ConfirmReprint"].Value,
+                ["orderPrintFailed"] = L["Orders.Print.Failed"].Value,
+                ["orderPrintUnverified"] = L["Orders.Print.Unverified"].Value,
                 ["ordersApproveConfirmTitle"] = L["Orders.ApproveConfirmTitle"].Value,
                 ["ordersApproveConfirmMessage"] = L["Orders.ApproveConfirmMessage"].Value,
                 ["ordersRejectConfirmTitle"] = L["Orders.RejectConfirmTitle"].Value,
@@ -225,7 +262,16 @@
     </script>
     <script src="~/js/orders/orders-core.js" asp-append-version="true"></script>
     <script src="~/js/orders/orders-table.js" asp-append-version="true"></script>
+    <script src="~/js/orders/orders-detail-view.js" asp-append-version="true"></script>
+    <script src="~/js/orders/orders-live-detail-modal.js" asp-append-version="true"></script>
+    <script src="~/js/orders/orders-window.js" asp-append-version="true"></script>
     <script src="~/js/orders/orders-action-preference.js" asp-append-version="true"></script>
     <script src="~/js/orders/orders-actions.js" asp-append-version="true"></script>
+    @if (navPermissions.CanManualPrint)
+    {
+        <script src="~/js/orders/orders-print.js" asp-append-version="true"></script>
+        <partial name="_LiveConnectionScripts" />
+        <partial name="_OrderPrintStatusScripts" />
+    }
     <script src="~/js/orders/orders-page.js" asp-append-version="true"></script>
 }

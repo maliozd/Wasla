@@ -199,8 +199,11 @@
   }
 
   // Where focus goes when the action's own button is gone or inside a closed modal: the order's details button on the
-  // Live Screen (the detail modal was closed for the dialog, or the card was re-rendered), otherwise the order host.
+  // Live Screen (the detail modal was closed for the dialog, or the card was re-rendered), otherwise the order host; on
+  // the Orders list the side window when it is open.
   function focusFallback(orderId) {
+    const inWindow = O.orderWindow ? O.orderWindow.focusTarget() : null;
+    if (inWindow) return inWindow;
     const host = document.getElementById("ordersLiveScreenHost");
     const details = host ? host.querySelectorAll("[data-order-detail]") : [];
     for (let i = 0; i < details.length; i++) {
@@ -470,9 +473,17 @@
       const page = document.querySelector("[data-order-details-root][data-order-id=\"" + orderId + "\"]");
       return page ? page.getAttribute("data-order-status") : null;
     }
-    if (await O.table.refreshOrdersTable() === false) return null;
+    // The side window reads the order itself, so its answer also holds for an order the list's filters leave out.
+    const reads = await Promise.all([O.table.refreshOrdersTable(), refreshWindow(orderId)]);
+    if (reads[1]) return O.orderWindow.status(orderId);
+    if (reads[0] === false) return null;
     const row = document.querySelector("[data-order-status][data-order-id=\"" + orderId + "\"]");
     return row ? row.getAttribute("data-order-status") : null;
+  }
+
+  /** The side window of the Orders list shows the order: it is read again. Resolves to false when it is not. */
+  function refreshWindow(orderId) {
+    return O.orderWindow ? O.orderWindow.refresh(orderId) : Promise.resolve(false);
   }
 
   function announceCompleted(orderId, action, demo) {
@@ -533,7 +544,7 @@
           await detailPage.refresh();
         } else if (!liveStore) {
           try {
-            await O.table.refreshOrdersTable();
+            await Promise.all([O.table.refreshOrdersTable(), refreshWindow(orderId)]);
           } catch (e2) {
             toastError("tableRefreshFailed", "orders-table-refresh-error", "refresh");
             if (O.isDebugEnabled()) O.debugWarn("orders table refresh failed after order action", e2);

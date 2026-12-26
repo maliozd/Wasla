@@ -89,6 +89,41 @@ public sealed class OrderDetailTimelineTests
         Assert.Equal(OrderDetailIdleReason.None, OrderDetailTimeline.IdleReason(order));
     }
 
+    /// <summary>A platform that reports a pickup on the way: that is the current step, and the handover the next one.</summary>
+    [Fact]
+    public void APickupReportedOnTheWay_HasOneCurrentStep_AndADifferentNextOne()
+    {
+        var order = Order(OrderStatus.OnTheWay);
+        order.FulfillmentMode = OrderFulfillmentMode.CustomerPickup;
+        var screen = new OrderDetailScreenModel(order, canManageOrders: true, canManualPrint: true);
+
+        Assert.Equal((OrderDetailStepKind.HandedToCourier, OrderDetailStepState.Current), (screen.MainStep.Kind, screen.MainStep.State));
+        Assert.Single(screen.Steps, s => s.State == OrderDetailStepState.Current);
+        Assert.Equal(OrderDetailStepKind.HandedToCustomer, screen.NextStep?.Kind);
+
+        order.Status = OrderStatus.Delivered;
+        Assert.DoesNotContain(OrderDetailTimeline.Steps(order), s => s.Kind == OrderDetailStepKind.HandedToCourier);
+    }
+
+    // WAS-319: the details name the platform only where the platform reports the next step; elsewhere the button stands.
+    [Theory]
+    [InlineData(FoodPlatform.Yemeksepeti, OrderFulfillmentMode.RestaurantCourier, OrderStatus.ReadyForPickup, OrderDetailIdleReason.None)]
+    [InlineData(FoodPlatform.Yemeksepeti, OrderFulfillmentMode.RestaurantCourier, OrderStatus.OnTheWay, OrderDetailIdleReason.None)]
+    [InlineData(FoodPlatform.Yemeksepeti, OrderFulfillmentMode.PlatformCourier, OrderStatus.ReadyForPickup, OrderDetailIdleReason.PlatformReportsCourier)]
+    [InlineData(FoodPlatform.Yemeksepeti, OrderFulfillmentMode.PlatformCourier, OrderStatus.OnTheWay, OrderDetailIdleReason.None)]
+    [InlineData(FoodPlatform.TrendyolYemek, OrderFulfillmentMode.RestaurantCourier, OrderStatus.ReadyForPickup, OrderDetailIdleReason.None)]
+    [InlineData(FoodPlatform.TrendyolYemek, OrderFulfillmentMode.RestaurantCourier, OrderStatus.OnTheWay, OrderDetailIdleReason.None)]
+    [InlineData(FoodPlatform.TrendyolYemek, OrderFulfillmentMode.PlatformCourier, OrderStatus.OnTheWay, OrderDetailIdleReason.PlatformReportsCourier)]
+    [InlineData(FoodPlatform.TrendyolYemek, OrderFulfillmentMode.CustomerPickup, OrderStatus.OnTheWay, OrderDetailIdleReason.PlatformReportsPickup)]
+    public void AfterReady_TheIdleReasonNamesThePlatform_OnlyWhereItReportsTheStep(
+        FoodPlatform platform, OrderFulfillmentMode mode, OrderStatus status, OrderDetailIdleReason expected)
+    {
+        var order = Order(status, platform);
+        order.FulfillmentMode = mode;
+
+        Assert.Equal(expected, OrderDetailTimeline.IdleReason(order));
+    }
+
     [Fact]
     public void ACancelledOrder_ListsOnlyWhatItReached_ThenTheCancellationWithItsTime()
     {
@@ -107,14 +142,15 @@ public sealed class OrderDetailTimelineTests
     }
 
     [Fact]
-    public void WithoutAPlatformTime_ThePlacedStepSaysTheTimeWasNotSent()
+    public void WithoutAPlatformTime_ThePlacedStepHasNone_AndThePathStartsAtTheArrivalInWasla()
     {
         var order = Order(OrderStatus.New);
         order.CreatedAtPlatformUtc = null;
         var placed = OrderDetailTimeline.Steps(order)[0];
 
         Assert.Null(placed.AtUtc);
-        Assert.Equal(OrderDetailStepNote.NotProvidedByPlatform, placed.Note);
+        var first = OrderDetailTimeline.PathSteps(order)[0];
+        Assert.Equal((OrderDetailStepKind.Received, order.ReceivedAtUtc), (first.Kind, first.AtUtc!.Value));
     }
 
     [Fact]

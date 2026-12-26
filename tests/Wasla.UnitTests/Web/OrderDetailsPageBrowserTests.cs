@@ -5,17 +5,18 @@ using Microsoft.Extensions.DependencyInjection;
 using Wasla.Domain.Entities.TenantDb;
 using Wasla.Domain.Enums;
 using Wasla.Infrastructure.Persistence.Tenant;
+using Wasla.Infrastructure.Services;
 using Wasla.UnitTests.Admin;
 using Xunit;
 
 namespace Wasla.UnitTests.Web;
 
 /// <summary>
-/// The order's details page of WAS-348 (F2-a from xl up, F below it) in a real headless browser against
-/// <see cref="TenantVisualWebHost"/> in Mock provider mode with fictional orders: each state's steps and next action
-/// (New, Preparing, a ready Gel Al, a platform-driven delivery, Cancelled), an action from the bar through the shared
-/// lifecycle endpoint, the sticky action bar, the history panel, the collapsible sections at 390 px, right to left, and a
-/// user who may act but not print. Same browser and CDN prerequisites as the other headless-browser tests.
+/// The order's own page in a real headless browser against <see cref="TenantVisualWebHost"/> in Mock provider mode with
+/// fictional orders: each state's path with its times and only its next action, an action through the shared lifecycle
+/// endpoint, a late answer, the total that stays in view, the history panel, the phone's one-column screen, right to left,
+/// the colours, and a user who may act but not print. The side window of the Orders list is in
+/// <see cref="OrderWindowBrowserTests"/>. Same browser and CDN prerequisites as the other headless-browser tests.
 /// </summary>
 [Trait("Category", "Browser")]
 public sealed class OrderDetailsPageBrowserTests : IAsyncLifetime
@@ -36,68 +37,68 @@ public sealed class OrderDetailsPageBrowserTests : IAsyncLifetime
 
     [Theory]
     [MemberData(nameof(States))]
-    public async Task EachState_ShowsItsStepsAndOnlyItsNextAction_TwoColumnsAt1440(string state)
+    public async Task EachState_ShowsItsPath_WithStoredTimesOnly_AndItsNextAction(string state)
     {
         var ct = TestContext.Current.CancellationToken;
-        var orderId = OrderDetailsPageSeed.IdOf(state);
         await using var browser = await BrowserAsync("tr-TR", 1440, 900, ct);
-        await LoadAsync(browser, orderId, ct);
+        await LoadAsync(browser, OrderDetailsPageSeed.IdOf(state), ct);
 
         var page = await browser.EvaluateAsync<JsonElement>(PageProbe, ct);
-        var steps = page.GetProperty("steps").EnumerateArray().Select(s => (Kind: s.GetProperty("kind").GetString(), State: s.GetProperty("state").GetString(), Note: s.GetProperty("note").GetString())).ToList();
+        var steps = page.GetProperty("steps").EnumerateArray()
+            .Select(s => (Kind: s.GetProperty("kind").GetString()!, State: s.GetProperty("state").GetString()!, Time: s.GetProperty("time").GetString())).ToList();
         var actions = page.GetProperty("actions").EnumerateArray().Select(a => a.GetString()).ToList();
-        var idle = page.GetProperty("idle").GetString();
+        var kinds = steps.Select(s => s.Kind).ToList();
+        var main = steps.Single(s => s.Kind == page.GetProperty("main").GetString());
 
-        // F2-a: the ticket on the reading start side, the side cards beside it.
-        Assert.True(page.GetProperty("twoColumns").GetBoolean(), $"Not two columns at 1440: {page}");
-        Assert.True(page.GetProperty("printInBar").GetBoolean(), "Print is not in the action bar.");
+        Assert.True(page.GetProperty("twoColumns").GetBoolean(), $"The path and the contents are not side by side at 1440: {page}");
         Assert.False(page.GetProperty("overflow").GetBoolean(), "The page scrolls sideways.");
-        Assert.Equal("Placed", steps[0].Kind);
-        Assert.Equal("Received", steps[1].Kind);
+        Assert.False(page.GetProperty("phoneShown").GetBoolean(), "The phone layout shows at 1440.");
+        Assert.Equal("Placed", kinds[0]);
+        Assert.Matches(StepTime, steps[0].Time!);
+        // Only the arrival, the acceptance, the delivery and the cancellation have a stored time.
+        Assert.All(steps.Where(s => s.Kind is "Preparing" or "Ready" or "HandedToCourier" or "HandedToCustomer"), s => Assert.Null(s.Time));
 
         switch (state)
         {
             case "new":
                 Assert.Equal(["approve", "reject"], actions);
-                Assert.Null(idle);
-                Assert.Contains(("Approval", "current", "Şu an"), steps);
-                Assert.Contains(("HandedToCourier", "upcoming", "Platform bildirir"), steps);
-                Assert.DoesNotContain(steps, s => s.Kind == "Delivered");
-                Assert.Equal("Onay bekleniyor", page.GetProperty("currentLabel").GetString());
+                Assert.Equal(["Placed", "Approval", "Preparing", "Ready", "HandedToCourier"], kinds);
+                Assert.Equal(("Approval", "current"), (main.Kind, main.State));
+                Assert.Equal("Onay bekleniyor", page.GetProperty("mainLabel").GetString());
+                Assert.Matches(@"^\d+ dk$", page.GetProperty("elapsed").GetString()!);
                 Assert.Equal("Soğansız olsun; ekstra ketçap ve peçete lütfen.", page.GetProperty("note").GetString());
                 Assert.Equal("Fiş yazıcıya gönderildi", page.GetProperty("outcome").GetString());
                 break;
             case "preparing":
                 Assert.Equal(["mark-ready"], actions);
-                Assert.Contains(("Preparing", "current", "Şu an"), steps);
-                Assert.Contains(("Ready", "upcoming", "Siz işaretlersiniz"), steps);
-                // Option A: Accepted has its stored time; Preparing has none of its own.
-                Assert.Matches(StepTime, steps.Single(s => s.Kind == "Approval").Note);
+                Assert.Equal(("Preparing", "current"), (main.Kind, main.State));
+                Assert.Matches(StepTime, steps.Single(s => s.Kind == "Approval").Time!);
+                Assert.Equal("upcoming", steps.Single(s => s.Kind == "Ready").State);
                 break;
             case "pickup-ready":
                 Assert.Equal(["mark-delivered"], actions);
-                Assert.Contains(("Ready", "current", "Müşteri bekleniyor"), steps);
-                Assert.Contains(("HandedToCustomer", "upcoming", "Siz işaretlersiniz"), steps);
-                Assert.DoesNotContain(steps, s => s.Kind == "HandedToCourier");
+                Assert.Equal(["Placed", "Approval", "Preparing", "Ready", "HandedToCustomer"], kinds);
+                Assert.Equal(("Ready", "current"), (main.Kind, main.State));
+                // The code stands beside the action that needs it, and nowhere else.
                 Assert.Equal("Q-7314", page.GetProperty("pickupCode").GetString());
+                Assert.True(page.GetProperty("pickupInMainStep").GetBoolean(), "The pickup code is not in the Ready step.");
                 Assert.False(page.GetProperty("hasAddress").GetBoolean(), "A pickup shows a delivery address.");
-                Assert.True(page.GetProperty("pickupAboveSteps").GetBoolean(), "The pickup code is not the first side card.");
                 break;
             case "on-the-way":
                 Assert.Empty(actions);
-                Assert.Equal("PlatformReportsCourier", idle);
-                Assert.Contains(("HandedToCourier", "current", "Platform bildirdi"), steps);
-                Assert.Contains(("Delivered", "upcoming", "Platform bildirir"), steps);
-                Assert.Contains(("Ready", "done", ""), steps);
+                Assert.Equal("İşletmenin işlemi yok · kurye adımlarını platform bildirir", page.GetProperty("idle").GetString());
+                Assert.Equal(["Placed", "Approval", "Preparing", "Ready", "HandedToCourier", "Delivered"], kinds);
+                Assert.Equal(("HandedToCourier", "current"), (main.Kind, main.State));
+                Assert.Equal("Yolda", page.GetProperty("mainLabel").GetString());
                 break;
             case "cancelled":
                 Assert.Empty(actions);
-                Assert.Equal("Cancelled", idle);
-                Assert.Equal("Cancelled", steps[^1].Kind);
-                Assert.Equal("ended", steps[^1].State);
-                Assert.Matches(StepTime, steps[^1].Note);
-                Assert.DoesNotContain(steps, s => s.Kind is "Preparing" or "Ready");
-                Assert.StartsWith("Sipariş iptal edildi · ", page.GetProperty("banner").GetString());
+                Assert.Equal("İşlem yok · sipariş iptal edildi", page.GetProperty("idle").GetString());
+                Assert.Equal(["Placed", "Approval", "Cancelled"], kinds);
+                Assert.Equal("ended", main.State);
+                Assert.Matches(StepTime, main.Time!);
+                Assert.Equal("İptal edildi", page.GetProperty("mainLabel").GetString());
+                Assert.Null(page.GetProperty("elapsed").GetString());
                 // The owner's wording of 2026-12-24, the same as the receipt history's (WAS-341).
                 Assert.Equal("Basılmadı (sipariş iptal)", page.GetProperty("outcome").GetString());
                 break;
@@ -107,63 +108,95 @@ public sealed class OrderDetailsPageBrowserTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Approve_FromTheBar_GoesThroughTheSharedAction_AndThePageShowsTheNewState()
+    public async Task Approve_GoesThroughTheSharedAction_ThePageShowsTheNewState_AndALateAnswerDoesNotUndoIt()
     {
         var ct = TestContext.Current.CancellationToken;
         await using var browser = await BrowserAsync("tr-TR", 1440, 900, ct);
         await LoadAsync(browser, OrderDetailsPageSeed.NewOrderId, ct);
 
-        await browser.EvaluateAsync<bool>("(() => { document.querySelector('[data-order-details-actions] [data-order-action=\"approve\"]').focus(); document.activeElement.click(); return true; })()", ct);
+        // A read of the still new order whose answer arrives only after the approval's own read.
+        await browser.EvaluateAsync<bool>("(() => { window.__holdRead = true; window.__late = window.WaslaOrders.detailPage.refresh(); return true; })()", ct);
+        Assert.True(await browser.WaitForAsync("window.__heldReads.length === 1", TimeSpan.FromSeconds(10), ct), "The earlier read got no answer to hold.");
+
+        await browser.EvaluateAsync<bool>("(() => { document.querySelector('.wasla-od-page__wide [data-order-action=\"approve\"]').focus(); document.activeElement.click(); return true; })()", ct);
         Assert.True(await browser.WaitForAsync("!!document.querySelector('#waslaConfirmDialog.show')", TimeSpan.FromSeconds(5), ct), "Approve did not ask first.");
         await AcceptAsync(browser, ct);
 
         await WaitStatusAsync(OrderDetailsPageSeed.NewOrderId, OrderStatus.Preparing, ct);
-        Assert.True(await browser.WaitForAsync(
-            "document.querySelector('[data-order-details-root]').getAttribute('data-order-status') === 'Preparing' && !!document.querySelector('[data-order-details-actions] [data-order-action=\"mark-ready\"]')",
-            TimeSpan.FromSeconds(10), ct), "The page did not show the new state after Approve.");
+        const string preparing = """
+            (() => {
+              const root = document.querySelector('[data-order-details-root]');
+              return root.getAttribute('data-order-status') === 'Preparing' && !!root.querySelector('.wasla-od-page__wide [data-order-action="mark-ready"]')
+                && root.querySelector('.wasla-od-page__wide [aria-current="step"]').getAttribute('data-od-step') === 'Preparing';
+            })()
+            """;
+        Assert.True(await browser.WaitForAsync(preparing, TimeSpan.FromSeconds(10), ct), "The page did not show the new state after Approve.");
         Assert.Equal("/orders/" + OrderDetailsPageSeed.NewOrderId + "/approve", await browser.EvaluateAsync<string>("new URL(window.__posts[0]).pathname", ct));
         Assert.Equal(1, await browser.EvaluateAsync<int>("window.__posts.length", ct));
         // Focus moves to the next action, not to the page.
         Assert.True(await browser.WaitForAsync("document.activeElement && document.activeElement.getAttribute('data-order-action') === 'mark-ready'", TimeSpan.FromSeconds(5), ct),
             "Focus did not move to Mark ready.");
-        Assert.Equal("current", await browser.EvaluateAsync<string>("document.querySelector('[data-od-step=\"Preparing\"]').getAttribute('data-od-step-state')", ct));
+
+        await browser.EvaluateAsync<bool>("(async () => { window.__heldReads.shift()(); await window.__late; return true; })()", ct);
+        Assert.True(await browser.EvaluateAsync<bool>(preparing, ct), "The late answer put the page back.");
         Assert.Null(_host.ServerErrors);
     }
 
-    [Theory]
-    [InlineData(1366, 700)]
-    [InlineData(390, 844)]
-    public async Task TheActionBar_StaysAtTheBottomOfTheWindow_WhileTheTicketScrolls(int width, int height)
+    [Fact]
+    public async Task TheTotal_StaysAtTheBottomOfTheWindow_WhileTheContentsScroll()
     {
         var ct = TestContext.Current.CancellationToken;
-        await using var browser = await BrowserAsync("tr-TR", width, height, ct);
+        await using var browser = await BrowserAsync("tr-TR", 1366, 700, ct);
         await LoadAsync(browser, OrderDetailsPageSeed.LongOrderId, ct);
+        await AssertStaysAtTheBottomAsync(browser, ".wasla-od-order__foot", ".wasla-od-page__wide .wasla-od-item", ct);
+    }
 
-        const string probe = """
+    [Fact]
+    public async Task OnAPhone_TheOrderIsOneScreen_WithItsButtonsAtTheBottom()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var browser = await BrowserAsync("tr-TR", 390, 844, ct);
+        await LoadAsync(browser, OrderDetailsPageSeed.NewOrderId, ct);
+
+        var state = await browser.EvaluateAsync<JsonElement>("""
             (() => {
-              const bar = document.querySelector('[data-order-details-actions]').getBoundingClientRect();
-              return { bottom: Math.round(bar.bottom), top: Math.round(bar.top), height: window.innerHeight, scrollable: document.documentElement.scrollHeight > window.innerHeight + 100 };
+              const phone = document.querySelector('.wasla-od-page__phone');
+              const shown = el => !!el && el.getClientRects().length > 0;
+              const text = el => el ? el.textContent.replace(/\s+/g, ' ').trim() : null;
+              const bar = phone.querySelector('[data-order-details-actions]');
+              return {
+                wideShown: shown(document.querySelector('.wasla-od-page__wide')),
+                navShown: shown(document.querySelector('.wasla-tenant-nav-bar')),
+                headings: [...document.querySelectorAll('h1')].filter(shown).length,
+                back: shown(phone.querySelector('[data-order-details-back]')),
+                now: text(phone.querySelector('.wasla-od-track__now')),
+                next: text(phone.querySelector('.wasla-od-track__next')),
+                currentStep: phone.querySelector('[aria-current="step"]').getAttribute('data-od-step'),
+                actions: [...bar.querySelectorAll('button')].filter(shown).map(text),
+                heights: [...bar.querySelectorAll('button')].filter(shown).map(b => b.getBoundingClientRect().height),
+                callCode: text(phone.querySelector('[data-order-call-code]')),
+                directions: shown(phone.querySelector('[data-order-address-directions]')),
+                overflow: document.documentElement.scrollWidth > window.innerWidth + 1
+              };
             })()
-            """;
-        var before = await browser.EvaluateAsync<JsonElement>(probe, ct);
-        Assert.True(before.GetProperty("scrollable").GetBoolean(), $"The long order does not scroll: {before}");
-        Assert.InRange(before.GetProperty("height").GetInt32() - before.GetProperty("bottom").GetInt32(), -1, 1);
+            """, ct);
+        Assert.False(state.GetProperty("wideShown").GetBoolean());
+        Assert.False(state.GetProperty("navShown").GetBoolean(), "The menu bar takes the phone's first line.");
+        Assert.Equal(1, state.GetProperty("headings").GetInt32());
+        Assert.True(state.GetProperty("back").GetBoolean());
+        Assert.Equal("Onay bekleniyor", state.GetProperty("now").GetString());
+        Assert.Equal("Sonra: Hazırlanıyor", state.GetProperty("next").GetString());
+        Assert.Equal("Approval", state.GetProperty("currentStep").GetString());
+        // The seeded order has a printed receipt, so the print action is Reprint.
+        Assert.Equal(["Onayla", "Reddet", "Tekrar yazdır"], state.GetProperty("actions").EnumerateArray().Select(a => a.GetString()));
+        Assert.All(state.GetProperty("heights").EnumerateArray(), h => Assert.True(h.GetDouble() >= 44, $"A button is under 44 px: {state}"));
+        Assert.Equal("900000557", state.GetProperty("callCode").GetString());
+        Assert.True(state.GetProperty("directions").GetBoolean());
+        Assert.False(state.GetProperty("overflow").GetBoolean(), "The page scrolls sideways at 390 px.");
 
-        await browser.EvaluateAsync<bool>("(() => { window.scrollTo(0, 400); return true; })()", ct);
-        await Task.Delay(100, ct);
-        var middle = await browser.EvaluateAsync<JsonElement>(probe, ct);
-        Assert.InRange(middle.GetProperty("height").GetInt32() - middle.GetProperty("bottom").GetInt32(), -1, 1);
-
-        // At the end the last item is above the bar, not under it.
-        await browser.EvaluateAsync<bool>("(() => { window.scrollTo(0, document.documentElement.scrollHeight); return true; })()", ct);
-        await Task.Delay(100, ct);
-        Assert.True(await browser.EvaluateAsync<bool>("""
-            (() => {
-              const bar = document.querySelector('[data-order-details-actions]').getBoundingClientRect();
-              const items = document.querySelectorAll('.wasla-od-item');
-              return items[items.length - 1].getBoundingClientRect().bottom <= bar.top;
-            })()
-            """, ct), "The bar covers the end of the page.");
+        await LoadAsync(browser, OrderDetailsPageSeed.LongOrderId, ct);
+        await AssertStaysAtTheBottomAsync(browser, ".wasla-od-page__phone [data-order-details-actions]", ".wasla-od-page__phone .wasla-od-fact", ct);
+        Assert.Null(_host.ServerErrors);
     }
 
     [Fact]
@@ -173,7 +206,7 @@ public sealed class OrderDetailsPageBrowserTests : IAsyncLifetime
         await using var browser = await BrowserAsync("tr-TR", 1440, 900, ct);
         await LoadAsync(browser, OrderDetailsPageSeed.PreparingOrderId, ct);
 
-        await browser.EvaluateAsync<bool>("(() => { const b = document.querySelector('.wasla-od-receipt__open'); b.focus(); b.click(); return true; })()", ct);
+        await browser.EvaluateAsync<bool>("(() => { const b = document.querySelector('.wasla-od-page__wide .wasla-od-receipt__open'); b.focus(); b.click(); return true; })()", ct);
         Assert.True(await browser.WaitForAsync("!!document.querySelector('#orderHistoryPanel.show') && document.querySelector('#orderHistoryPanel').contains(document.activeElement)", TimeSpan.FromSeconds(5), ct),
             "The history panel did not open with focus in it.");
 
@@ -187,66 +220,24 @@ public sealed class OrderDetailsPageBrowserTests : IAsyncLifetime
         var times = list.Select(e => DateTime.Parse(e.GetProperty("at").GetString()!, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind)).ToList();
         Assert.Equal(times.OrderByDescending(t => t).ToList(), times);
 
-        await browser.EvaluateAsync<bool>("(() => { document.querySelector('[data-od-history-filter=\"receipt\"]').click(); return true; })()", ct);
+        await browser.EvaluateAsync<bool>("(() => { document.querySelector('#orderHistoryPanel [data-od-history-filter=\"receipt\"]').click(); return true; })()", ct);
         Assert.Equal(0, await browser.EvaluateAsync<int>("[...document.querySelectorAll('#orderHistoryPanel [data-od-history-kind=\"order\"]')].filter(e => !e.hidden).length", ct));
-        Assert.Equal("true", await browser.EvaluateAsync<string>("document.querySelector('[data-od-history-filter=\"receipt\"]').getAttribute('aria-pressed')", ct));
+        Assert.Equal("true", await browser.EvaluateAsync<string>("document.querySelector('#orderHistoryPanel [data-od-history-filter=\"receipt\"]').getAttribute('aria-pressed')", ct));
+
+        // A new receipt appears in the open panel, which keeps the chosen kind.
+        Assert.True(await browser.WaitForAsync("window.WaslaRealtime?.get()?.state() === 'connected'", TimeSpan.FromSeconds(10), ct), "The page did not connect.");
+        using (var scope = _host.Services.CreateScope())
+        {
+            var receipts = scope.ServiceProvider.GetRequiredService<IReceiptPrintJobService>();
+            Assert.True(await receipts.TryCreateReceiptJobAsync(TenantVisualWebHost.TenantId, OrderDetailsPageSeed.PreparingOrderId, 1, "Visual Test Restaurant", ct));
+        }
+        Assert.True(await browser.WaitForAsync(
+            "[...document.querySelectorAll('#orderHistoryPanel [data-od-history-kind=\"receipt\"]')].filter(e => !e.hidden).length === 3 && [...document.querySelectorAll('#orderHistoryPanel [data-od-history-kind=\"order\"]')].every(e => e.hidden)",
+            TimeSpan.FromSeconds(10), ct), "The open panel does not list the new receipt.");
 
         await browser.PressKeyAsync("Escape", shift: false, ct);
-        Assert.True(await browser.WaitForAsync("!document.querySelector('#orderHistoryPanel.show') && document.activeElement === document.querySelector('.wasla-od-receipt__open')", TimeSpan.FromSeconds(5), ct),
+        Assert.True(await browser.WaitForAsync("!document.querySelector('#orderHistoryPanel.show') && document.activeElement === document.querySelector('.wasla-od-page__wide .wasla-od-receipt__open')", TimeSpan.FromSeconds(5), ct),
             "Focus did not return to the opener.");
-    }
-
-    [Fact]
-    public async Task At390_TheSectionsCollapse_TheHeaderSticks_AndPrintIsAnIconWithItsName()
-    {
-        var ct = TestContext.Current.CancellationToken;
-        await using var browser = await BrowserAsync("tr-TR", 390, 844, ct);
-        await LoadAsync(browser, OrderDetailsPageSeed.NewOrderId, ct);
-
-        var state = await browser.EvaluateAsync<JsonElement>("""
-            (() => {
-              const section = name => document.querySelector(`[data-od-section="${name}"]`);
-              const visible = el => !!el && el.getClientRects().length > 0;
-              return {
-                stepsOpen: visible(section('steps').querySelector('.wasla-od-section__body')),
-                customerOpen: visible(section('customer').querySelector('.wasla-od-section__body')),
-                customerExpanded: section('customer').querySelector('[data-od-section-toggle]').getAttribute('aria-expanded'),
-                customerSummary: section('customer').querySelector('.wasla-od-section__summary').textContent.trim(),
-                headPosition: getComputedStyle(document.querySelector('.wasla-od-head')).position,
-                printLabelWidth: document.querySelector('[data-order-details-actions] [data-print-label]').getBoundingClientRect().width,
-                printLabel: document.querySelector('[data-order-details-actions] [data-print-label]').textContent.trim(),
-                overflow: document.documentElement.scrollWidth > window.innerWidth + 1
-              };
-            })()
-            """, ct);
-        Assert.True(state.GetProperty("stepsOpen").GetBoolean());
-        Assert.False(state.GetProperty("customerOpen").GetBoolean());
-        Assert.Equal("false", state.GetProperty("customerExpanded").GetString());
-        Assert.Equal("Selin Okur", state.GetProperty("customerSummary").GetString());
-        Assert.Equal("sticky", state.GetProperty("headPosition").GetString());
-        // The seeded order has a printed receipt, so the action is Reprint; only its icon shows.
-        Assert.True(state.GetProperty("printLabelWidth").GetDouble() <= 1, $"The print label is visible at 390 px: {state}");
-        Assert.Equal("Tekrar yazdır", state.GetProperty("printLabel").GetString());
-        Assert.False(state.GetProperty("overflow").GetBoolean(), "The page scrolls sideways at 390 px.");
-
-        var name = (await browser.AccessibleNodesAsync("[data-order-details-actions] [data-order-print]", ct)).Single().Name;
-        Assert.Equal("Tekrar yazdır", name);
-
-        await browser.EvaluateAsync<bool>("(() => { document.querySelector('[data-od-section=\"customer\"] [data-od-section-toggle]').click(); return true; })()", ct);
-        Assert.True(await browser.EvaluateAsync<bool>("""
-            (() => {
-              const s = document.querySelector('[data-od-section="customer"]');
-              return s.querySelector('[data-od-section-toggle]').getAttribute('aria-expanded') === 'true'
-                && s.querySelector('.wasla-od-section__body').getClientRects().length > 0
-                && s.querySelector('[data-order-call-code]').textContent.trim() === '673985557'
-                && s.querySelector('[data-order-address-directions]') !== null;
-            })()
-            """, ct), "The customer section did not open with the call code and the directions.");
-
-        // The header stays on screen while the page scrolls.
-        await browser.EvaluateAsync<bool>("(() => { window.scrollTo(0, 600); return true; })()", ct);
-        await Task.Delay(100, ct);
-        Assert.InRange(await browser.EvaluateAsync<double>("document.querySelector('.wasla-od-head').getBoundingClientRect().top", ct), -1, 1);
     }
 
     [Theory]
@@ -262,14 +253,44 @@ public sealed class OrderDetailsPageBrowserTests : IAsyncLifetime
         if (width >= 1200)
         {
             Assert.True(await browser.EvaluateAsync<bool>(
-                "document.querySelector('.wasla-od-ticket').getBoundingClientRect().left > document.querySelector('.wasla-od__side').getBoundingClientRect().left",
-                ct), "The ticket is not on the right, the reading start, in Arabic.");
+                "document.querySelector('.wasla-od-path').getBoundingClientRect().left > document.querySelector('.wasla-od-order').getBoundingClientRect().left",
+                ct), "The path is not on the right, the reading start, in Arabic.");
         }
 
-        await browser.EvaluateAsync<bool>("(() => { document.querySelector('.wasla-od-receipt__open').click(); return true; })()", ct);
+        await browser.EvaluateAsync<bool>("(() => { [...document.querySelectorAll('.wasla-od-receipt__open')].find(b => b.getClientRects().length).click(); return true; })()", ct);
         Assert.True(await browser.WaitForAsync(
             "(() => { const p = document.querySelector('#orderHistoryPanel.show:not(.showing)'); return !!p && Math.round(p.getBoundingClientRect().left) === 0; })()",
             TimeSpan.FromSeconds(5), ct), "The history panel did not open from the left in Arabic.");
+    }
+
+    /// <summary>
+    /// The owner's colours of 2026-12-26: Mark ready is black, at night orange; the page keeps the status colour for the
+    /// current step (Preparing is blue).
+    /// </summary>
+    [Theory]
+    [InlineData("light", "rgb(42, 42, 40)")]
+    [InlineData("dark", "rgb(194, 83, 43)")]
+    public async Task MarkReady_IsBlack_AtNightOrange_AndTheCurrentStepKeepsTheStatusColour(string theme, string ready)
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var browser = await BrowserAsync("tr-TR", 1440, 900, ct);
+        await browser.EvaluateAsync<bool>($"(() => {{ localStorage.setItem('Wasla.tenant.theme', '{theme}'); return true; }})()", ct);
+        await LoadAsync(browser, OrderDetailsPageSeed.PreparingOrderId, ct);
+
+        var colours = await browser.EvaluateAsync<JsonElement>("""
+            (() => {
+              const page = document.querySelector('.wasla-od-page__wide');
+              const rgb = getComputedStyle(page.querySelector('.is-main .wasla-od-step__dot')).backgroundColor.match(/\d+/g).map(Number);
+              return {
+                theme: document.documentElement.getAttribute('data-bs-theme'),
+                button: getComputedStyle(page.querySelector('[data-order-action="mark-ready"]')).backgroundColor,
+                blue: rgb[2] > rgb[0] && rgb[2] > rgb[1], dot: rgb.join(',')
+              };
+            })()
+            """, ct);
+        Assert.Equal(theme, colours.GetProperty("theme").GetString());
+        Assert.Equal(ready, colours.GetProperty("button").GetString());
+        Assert.True(colours.GetProperty("blue").GetBoolean(), $"The Preparing step is not blue: {colours}");
     }
 
     [Fact]
@@ -281,11 +302,11 @@ public sealed class OrderDetailsPageBrowserTests : IAsyncLifetime
 
         var page = await browser.EvaluateAsync<JsonElement>("""
             (() => ({
-              actions: document.querySelectorAll('[data-order-details-actions] [data-order-action]').length,
+              actions: document.querySelectorAll('.wasla-od-page__wide [data-order-action]').length,
               print: document.querySelectorAll('[data-order-print], [data-print-outcome]').length,
               receipts: document.querySelectorAll('#orderHistoryPanel [data-od-history-kind="receipt"]').length,
               orderEntries: document.querySelectorAll('#orderHistoryPanel [data-od-history-kind="order"]').length,
-              opener: document.querySelector('.wasla-od-receipt__open').textContent.trim()
+              opener: document.querySelector('.wasla-od-page__wide .wasla-od-receipt__open').textContent.trim()
             }))()
             """, ct);
         // Kitchen: CanManageOrders without CanManualPrint.
@@ -296,41 +317,74 @@ public sealed class OrderDetailsPageBrowserTests : IAsyncLifetime
         Assert.Equal("Geçmişi aç", page.GetProperty("opener").GetString());
     }
 
+    private static async Task AssertStaysAtTheBottomAsync(HeadlessChromium browser, string bar, string content, CancellationToken ct)
+    {
+        var probe = $$"""
+            (() => {
+              const bar = document.querySelector('{{bar}}').getBoundingClientRect();
+              const content = document.querySelectorAll('{{content}}');
+              return { gap: Math.round(window.innerHeight - bar.bottom), scrollable: document.documentElement.scrollHeight > window.innerHeight + 100,
+                       covered: content[content.length - 1].getBoundingClientRect().bottom > bar.top + 1 };
+            })()
+            """;
+        var first = await browser.EvaluateAsync<JsonElement>(probe, ct);
+        Assert.True(first.GetProperty("scrollable").GetBoolean(), $"The long order does not scroll: {first}");
+        Assert.InRange(first.GetProperty("gap").GetInt32(), -1, 1);
+
+        await browser.EvaluateAsync<bool>("(() => { window.scrollTo({ top: 60, behavior: 'instant' }); return true; })()", ct);
+        await Task.Delay(100, ct);
+        Assert.InRange((await browser.EvaluateAsync<JsonElement>(probe, ct)).GetProperty("gap").GetInt32(), -1, 1);
+
+        // At the end the last content is above the bar, not under it.
+        await browser.EvaluateAsync<bool>("(() => { window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }); return true; })()", ct);
+        await Task.Delay(100, ct);
+        Assert.False((await browser.EvaluateAsync<JsonElement>(probe, ct)).GetProperty("covered").GetBoolean(), "The bar covers the end of the page.");
+    }
+
     private const string PageProbe = """
         (() => {
           const root = document.querySelector('[data-order-details-root]');
-          const ticket = document.querySelector('.wasla-od-ticket').getBoundingClientRect();
-          const side = document.querySelector('.wasla-od__side').getBoundingClientRect();
-          const current = document.querySelector('.wasla-od-step[aria-current="step"] .wasla-od-step__label');
-          const text = sel => { const el = document.querySelector(sel); return el ? el.textContent.trim() : null; };
-          const pickup = document.querySelector('[data-pickup]');
-          const steps = document.querySelector('[data-od-section="steps"]');
+          const page = root.querySelector('.wasla-od-page__wide');
+          const path = page.querySelector('.wasla-od-path').getBoundingClientRect();
+          const order = page.querySelector('.wasla-od-order').getBoundingClientRect();
+          const text = (sel, scope = page) => { const el = scope.querySelector(sel); return el ? el.textContent.replace(/\s+/g, ' ').trim() : null; };
+          const main = page.querySelector('.wasla-od-step.is-main');
+          const state = el => ['done', 'current', 'upcoming', 'ended'].find(s => el.classList.contains('is-' + s));
+          const codes = [...page.querySelectorAll('[data-pickup-code] .wasla-od-pickup__value')];
           return {
-            twoColumns: ticket.right <= side.left + 1 && Math.abs(ticket.top - side.top) < 2,
-            printInBar: !!document.querySelector('[data-order-details-actions] [data-order-print]'),
+            twoColumns: path.right <= order.left + 1 && path.top < order.bottom && order.top < path.bottom,
+            phoneShown: root.querySelector('.wasla-od-page__phone').getClientRects().length > 0,
             overflow: document.documentElement.scrollWidth > window.innerWidth + 1,
-            steps: [...document.querySelectorAll('[data-od-step]')].map(s => ({ kind: s.getAttribute('data-od-step'), state: s.getAttribute('data-od-step-state'), note: (s.querySelector('.wasla-od-step__note') || { textContent: '' }).textContent.trim() })),
-            actions: [...document.querySelectorAll('[data-order-details-actions] [data-order-action]')].map(b => b.getAttribute('data-order-action')),
-            idle: (document.querySelector('[data-od-idle]') || { getAttribute: () => null }).getAttribute('data-od-idle'),
-            currentLabel: current ? current.firstChild.textContent.trim() : null,
-            note: text('.wasla-od-note__text'),
-            banner: text('[data-order-cancelled]'),
+            steps: [...page.querySelectorAll('[data-od-step]')].map(s => ({ kind: s.getAttribute('data-od-step'), state: state(s), time: text('.wasla-od-step__time', s) })),
+            main: main.getAttribute('data-od-step'),
+            mainLabel: text('.wasla-od-step__name', main),
+            elapsed: text('[data-od-elapsed]', main),
+            actions: [...page.querySelectorAll('[data-order-details-actions] [data-order-action]')].map(b => b.getAttribute('data-order-action')),
+            idle: text('[data-od-idle]'),
+            note: text('.wasla-od-info__note'),
             outcome: text('.wasla-od-receipt [data-print-outcome]'),
-            pickupCode: text('[data-pickup-code]'),
-            hasAddress: !!document.querySelector('[data-order-address]'),
-            pickupAboveSteps: !!pickup && pickup.getBoundingClientRect().bottom <= steps.getBoundingClientRect().top,
-            status: root.getAttribute('data-order-status')
+            pickupCode: codes.length === 1 ? codes[0].textContent.trim() : null,
+            pickupInMainStep: codes.length === 1 && main.contains(codes[0]),
+            hasAddress: !!page.querySelector('[data-order-address]')
           };
         })()
         """;
 
+    /// <summary>Records the posts, and can keep back the answer of the next read of the page (window.__holdRead).</summary>
     private const string Recorder = """
         window.__posts = [];
+        window.__heldReads = [];
         const realFetch = window.fetch.bind(window);
-        window.fetch = (url, options) => {
+        window.fetch = async (url, options) => {
           const text = String((url && url.url) || url);
           if (options && options.method === 'POST' && !text.includes('/hubs/')) window.__posts.push(new URL(text, location.href).toString());
-          return realFetch(url, options);
+          const hold = window.__holdRead && text.includes('/orders/details/');
+          if (hold) window.__holdRead = false;
+          const response = await realFetch(url, options);
+          if (!hold) return response;
+          const body = await response.text();
+          await new Promise(resolve => window.__heldReads.push(resolve));
+          return new Response(body, { status: response.status, headers: response.headers });
         };
         """;
 
@@ -390,7 +444,7 @@ public sealed class OrderDetailsPageBrowserTests : IAsyncLifetime
     }
 }
 
-/// <summary>Fictional orders in the states of the WAS-348 design, close to the Figma frames' content.</summary>
+/// <summary>Fictional orders in the states of the order page and the side window.</summary>
 internal static class OrderDetailsPageSeed
 {
     public static readonly Guid NewOrderId = Guid.Parse("83480000-0000-4000-8000-000000000001");
@@ -469,7 +523,7 @@ internal static class OrderDetailsPageSeed
         FulfillmentMode = OrderFulfillmentMode.PlatformCourier,
         CustomerName = "Selin Okur",
         CustomerPhone = "0850 000 00 00",
-        CustomerCallCode = "673985557",
+        CustomerCallCode = "900000557",
         CustomerAddress = "Kontrat Sokak 1, Moda, Kadıköy / İstanbul",
         CustomerAddressDirections = "Arka kapı, 3. kat",
         CustomerNote = "Soğansız olsun; ekstra ketçap ve peçete lütfen.",

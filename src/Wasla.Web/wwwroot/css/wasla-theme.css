@@ -73,6 +73,31 @@
   --wasla-status-on-the-way: #6f42c1;
   --wasla-status-completed: #6c757d;
 
+  /* An order's status as a ground, its ink and its line: the Live Screen's Focus view, the order page and the side window
+     of the Orders list. Declared again for the night palette below. */
+  --wasla-order-new-bg: #fbf0d3;
+  --wasla-order-new-ink: #7a5300;
+  --wasla-order-new-line: #b07a0c;
+  --wasla-order-preparing-bg: #e7f0fe;
+  --wasla-order-preparing-ink: #1f4fa3;
+  --wasla-order-preparing-line: #4a78b5;
+  --wasla-order-ready-bg: #e4f2ea;
+  --wasla-order-ready-ink: #2f6f4e;
+  --wasla-order-ready-line: #3c8559;
+  --wasla-order-on-the-way-bg: #efeaf7;
+  --wasla-order-on-the-way-ink: #5d4a8f;
+  --wasla-order-on-the-way-line: #7b66ae;
+  --wasla-order-delivered-bg: #efefec;
+  --wasla-order-delivered-ink: #5e5e5a;
+  --wasla-order-delivered-line: #8c8c86;
+  --wasla-order-cancelled-bg: #fbe7e6;
+  --wasla-order-cancelled-ink: #a3302b;
+
+  /* The last action, Mark ready and "Picked up by customer", with a white label (owner, 2026-12-26): black on every order
+     surface in light mode, the night palette's action orange in dark mode. */
+  --wasla-ready-action: #2a2a28;
+  --wasla-ready-action-hover: #3d3d3a;
+
   --wasla-topbar-h: calc(3.5rem + 1px);
   --wasla-sidebar-width: 252px;
   --wasla-sidebar-collapsed-width: 68px;
@@ -245,6 +270,27 @@
   --wasla-status-ready-text: #86D3A8;
   --wasla-status-on-the-way-text: #C7B6F6;
   --wasla-status-completed-text: #D4CDC1;
+
+  --wasla-order-new-bg: #3e341f;
+  --wasla-order-new-ink: var(--wasla-status-new-text);
+  --wasla-order-new-line: var(--wasla-status-new);
+  --wasla-order-preparing-bg: #2b3139;
+  --wasla-order-preparing-ink: var(--wasla-status-preparing-text);
+  --wasla-order-preparing-line: var(--wasla-status-preparing);
+  --wasla-order-ready-bg: #283529;
+  --wasla-order-ready-ink: var(--wasla-status-ready-text);
+  --wasla-order-ready-line: var(--wasla-status-ready);
+  --wasla-order-on-the-way-bg: #352f39;
+  --wasla-order-on-the-way-ink: var(--wasla-status-on-the-way-text);
+  --wasla-order-on-the-way-line: var(--wasla-status-on-the-way);
+  --wasla-order-delivered-bg: #2c2925;
+  --wasla-order-delivered-ink: var(--wasla-status-completed-text);
+  --wasla-order-delivered-line: var(--wasla-status-completed);
+  --wasla-order-cancelled-bg: #40302d;
+  --wasla-order-cancelled-ink: var(--color-danger);
+
+  --wasla-ready-action: var(--wasla-action);
+  --wasla-ready-action-hover: var(--wasla-action-hover);
 
   --wasla-primary: var(--color-accent);
   --wasla-primary-dark: var(--wasla-action-hover);
@@ -2705,6 +2751,23 @@ body.wasla-tenant.wasla-app .table thead th {
   background: color-mix(in srgb, var(--wasla-surface) 88%, transparent);
 }
 
+/* The steps after preparation on the Orders list, in its side window and on the order page. The Live Screen colours its own
+   (wasla-live-screen.css). */
+body.wasla-tenant.wasla-app :is(.wasla-orders-page, .wasla-od) .wasla-orders-actions .btn-primary:is([data-order-action="mark-ready"], [data-order-action="hand-to-courier"], [data-order-action="mark-delivered"]) {
+  --bs-btn-bg: var(--wasla-ready-action);
+  --bs-btn-border-color: var(--wasla-ready-action);
+  --bs-btn-color: #fff;
+  --bs-btn-hover-bg: var(--wasla-ready-action-hover);
+  --bs-btn-hover-border-color: var(--wasla-ready-action-hover);
+  --bs-btn-hover-color: #fff;
+  --bs-btn-active-bg: var(--wasla-ready-action-hover);
+  --bs-btn-active-border-color: var(--wasla-ready-action-hover);
+  --bs-btn-active-color: #fff;
+  --bs-btn-disabled-bg: var(--wasla-ready-action);
+  --bs-btn-disabled-border-color: var(--wasla-ready-action);
+  --bs-btn-disabled-color: #fff;
+}
+
 .wasla-orders-actions {
   display: inline-flex;
   gap: 0.35rem;
@@ -4764,15 +4827,6 @@ body.wasla-orders-live-display.wasla-orders-view-table .wasla-orders-table-host 
 
 /* --- Tenant: order details (the page itself is wasla-order-details.css, WAS-348); shared with the Live Screen detail --- */
 
-.wasla-order-details-address {
-  line-height: 1.45;
-  white-space: pre-line;
-}
-
-.wasla-order-details-phone {
-  text-decoration: none;
-}
-
 /* WAS-330: the address directions under the address, and Trendyol GO's "Call: … · Code: …" phone line. */
 .wasla-order-directions {
   margin: 0;
@@ -4804,10 +4858,6 @@ body.wasla-orders-live-display.wasla-orders-view-table .wasla-orders-table-host 
 .wasla-order-pickup__code {
   font-variant-numeric: tabular-nums;
   font-weight: 600;
-}
-
-.wasla-order-details-phone:hover {
-  text-decoration: underline;
 }
 
 /* Print Bridge device management */
@@ -5622,11 +5672,11 @@ body.wasla-orders-live-display.wasla-orders-view-table .wasla-orders-table-host 
 
 /* Links (Wasla buttons rendered as links, the menu screen's platform links, the Orders status chips and the links of the
    Live Screen Focus panel keep their own colors) */
-[data-bs-theme="dark"] body.wasla-tenant.wasla-app a:not(.btn):not(.wasla-btn):not(.nav-link):not(.dropdown-item):not(.wasla-menu__platform):not(.wasla-orders-chip):not(:where(.wasla-focus-order a)) {
+[data-bs-theme="dark"] body.wasla-tenant.wasla-app a:not(.btn):not(.wasla-btn):not(.nav-link):not(.dropdown-item):not(.wasla-menu__platform):not(.wasla-orders-chip):not(:where(.wasla-focus-order a, .wasla-od a)) {
   color: color-mix(in srgb, var(--color-accent) 88%, #fff);
 }
 
-[data-bs-theme="dark"] body.wasla-tenant.wasla-app a:not(.btn):not(.wasla-btn):not(.nav-link):not(.dropdown-item):not(.wasla-menu__platform):not(.wasla-orders-chip):not(:where(.wasla-focus-order a)):hover {
+[data-bs-theme="dark"] body.wasla-tenant.wasla-app a:not(.btn):not(.wasla-btn):not(.nav-link):not(.dropdown-item):not(.wasla-menu__platform):not(.wasla-orders-chip):not(:where(.wasla-focus-order a, .wasla-od a)):hover {
   color: var(--color-accent-hover);
 }
 

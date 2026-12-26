@@ -1,0 +1,27 @@
+@model Wasla.Web.Models.Orders.OrderDetailScreenModel
+@using System.Globalization
+@using Microsoft.Extensions.Localization
+@using Wasla.Domain.Enums
+@using Wasla.Web.Ui
+@inject IStringLocalizer<Wasla.Web.SharedResource> L
+@* How long ago the order came, or when it ended. orders-detail-view.js keeps the minutes going while the order is open. *@
+@{
+    var order = Model.Order;
+    var (tz, turkeyToday) = OrderUiHelper.GetTurkeyDisplayContext();
+    string Ended(string key, DateTime at) => string.Format(CultureInfo.CurrentCulture, L[key].Value, OrderUiHelper.FormatReceivedAtUtc(at, tz, turkeyToday));
+    var endedText = order.Status switch
+    {
+        OrderStatus.Delivered when order.DeliveredAtUtc is { } deliveredAt => Ended("Orders.Details.DeliveredAtCaption", deliveredAt),
+        OrderStatus.Cancelled when order.CancelledAtUtc is { } cancelledAt => Ended("Orders.Details.CancelledAtCaption", cancelledAt),
+        _ => null
+    };
+    var minutes = Math.Max(0, (int)Math.Floor((DateTime.UtcNow - order.OrderedAtUtc).TotalMinutes));
+}
+@if (!Model.IsClosed)
+{
+    <span class="wasla-od-elapsed" data-od-elapsed="@minutes.ToString(CultureInfo.InvariantCulture)">@OrderUiHelper.FormatElapsed(order.OrderedAtUtc, DateTime.UtcNow, L)</span>
+}
+else if (endedText is not null)
+{
+    <span class="wasla-od-elapsed">@endedText</span>
+}

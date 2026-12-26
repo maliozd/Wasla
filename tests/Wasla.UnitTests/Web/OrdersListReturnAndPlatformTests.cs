@@ -258,14 +258,14 @@ public sealed partial class OrdersListReturnAndPlatformTests
             Assert.DoesNotContain("data-fulfillment-badge", Row(rows, "YS-48211"), StringComparison.Ordinal);
             Assert.Single(Regex.Matches(rows, "data-fulfillment-badge="));
 
-            foreach (var path in new[] { $"/orders/details/{pickupId:D}", $"/orders/{pickupId:D}/detail-panel" })
+            foreach (var path in new[] { $"/orders/details/{pickupId:D}", $"/orders/{pickupId:D}/detail-panel", $"/orders/{pickupId:D}/detail-panel?view=window" })
             {
                 var html = await PageAsync(client, host, path, ct);
                 Assert.Contains(marker, html, StringComparison.Ordinal);
                 Assert.Contains(label, html, StringComparison.Ordinal);
             }
 
-            foreach (var path in new[] { $"/orders/details/{courierId:D}", $"/orders/{courierId:D}/detail-panel", $"/orders/{TenantVisualWebHost.DetailOrderId:D}/detail-panel" })
+            foreach (var path in new[] { $"/orders/details/{courierId:D}", $"/orders/{courierId:D}/detail-panel", $"/orders/{courierId:D}/detail-panel?view=window", $"/orders/{TenantVisualWebHost.DetailOrderId:D}/detail-panel" })
                 Assert.DoesNotContain("data-fulfillment-badge", await PageAsync(client, host, path, ct), StringComparison.Ordinal);
         }
 
@@ -325,22 +325,35 @@ public sealed partial class OrdersListReturnAndPlatformTests
             Assert.Equal(1, Occurrences(panel, "wasla-live-detail__fact--pickup\""));
             Assert.DoesNotContain("wasla-live-detail__fact--address", panel, StringComparison.Ordinal);
 
-            // The details page (WAS-348) puts them in the pickup box above the side cards, and only there; its customer
-            // card has no address.
-            var details = await PageAsync(client, host, $"/orders/details/{pickupId:D}", ct);
-            Assert.Contains($"id=\"orderDetailsPickupTitle\">{resources["Orders.Details.PickupCode"]}</h2>", details, StringComparison.Ordinal);
-            Assert.Equal(1, Occurrences(details, "data-pickup "));
-            Assert.Equal(1, Occurrences(details, "data-pickup-code"));
-            Assert.Equal(1, Occurrences(details, "data-pickup-time"));
-            Assert.Contains("P-4821", details, StringComparison.Ordinal);
-            Assert.Contains($"<span class=\"wasla-od-section__static\">{resources["Orders.Details.Customer"]}</span>", details, StringComparison.Ordinal);
-            Assert.DoesNotContain("data-order-address", details, StringComparison.Ordinal);
+            // The side window of the list says them once above the products, beside the action; no address row.
+            var window = await PageAsync(client, host, $"/orders/{pickupId:D}/detail-panel?view=window", ct);
+            Assert.Contains(button, window, StringComparison.Ordinal);
+            AssertPickup(window, layouts: 1);
 
-            // A delivery order keeps its address under the customer and delivery card.
-            var courierDetails = await PageAsync(client, host, $"/orders/details/{courierId:D}", ct);
-            Assert.Contains($"<span class=\"wasla-od-section__static\">{resources["Orders.Details.CustomerAndDelivery"]}</span>", courierDetails, StringComparison.Ordinal);
-            Assert.Contains("data-order-address", courierDetails, StringComparison.Ordinal);
-            Assert.DoesNotContain("data-pickup", courierDetails, StringComparison.Ordinal);
+            // The order's page says them in the box of the Ready step, and in its phone layout like the window.
+            var details = await PageAsync(client, host, $"/orders/details/{pickupId:D}", ct);
+            Assert.Contains(button, details, StringComparison.Ordinal);
+            AssertPickup(details, layouts: 2);
+
+            void AssertPickup(string html, int layouts)
+            {
+                Assert.Equal(layouts, Occurrences(html, "data-pickup>"));
+                Assert.Equal(layouts, Occurrences(html, "data-pickup-code"));
+                Assert.Equal(layouts, Occurrences(html, "data-pickup-time"));
+                Assert.Equal(layouts, Occurrences(html, $">{resources["Orders.Details.PickupCode"]}</span>"));
+                Assert.Equal(layouts, Occurrences(html, $">{resources["Orders.Details.PickupTime"]}</span>"));
+                Assert.Contains("P-4821", html, StringComparison.Ordinal);
+                Assert.DoesNotContain("data-order-address", html, StringComparison.Ordinal);
+            }
+
+            // A delivery order keeps its address and says nothing about a pickup.
+            foreach (var path in new[] { $"/orders/details/{courierId:D}", $"/orders/{courierId:D}/detail-panel?view=window" })
+            {
+                var courierDetails = await PageAsync(client, host, path, ct);
+                Assert.Contains($"<dt>{resources["Orders.Details.Address"]}</dt>", courierDetails, StringComparison.Ordinal);
+                Assert.Contains("data-order-address", courierDetails, StringComparison.Ordinal);
+                Assert.DoesNotContain("data-pickup", courierDetails, StringComparison.Ordinal);
+            }
             var courierPanel = await PageAsync(client, host, $"/orders/{courierId:D}/detail-panel", ct);
             Assert.Contains("wasla-live-detail__fact--address", courierPanel, StringComparison.Ordinal);
             Assert.DoesNotContain("data-pickup", courierPanel, StringComparison.Ordinal);
@@ -558,14 +571,15 @@ public sealed partial class OrdersListReturnAndPlatformTests
     [GeneratedRegex("<span class=\"platform-badge [^\"]*\" role=\"img\" aria-label=\"([^\"]+)\" title=\"\\1\">")]
     private static partial Regex PlatformNames();
 
-    [GeneratedRegex("<a class=\"wasla-od__back\" href=\"([^\"]*)\" data-order-details-back>")]
+    [GeneratedRegex("<a class=\"wasla-od-back\" href=\"([^\"]*)\" data-order-details-back>")]
     private static partial Regex BackLink();
 
     private static string BackHref(string detailsHtml)
     {
-        var match = BackLink().Match(detailsHtml);
-        Assert.True(match.Success, "no Back to orders link");
-        return match.Groups[1].Value;
+        // One in the page's wide layout and one in its phone layout, to the same place.
+        var links = BackLink().Matches(detailsHtml).Select(match => match.Groups[1].Value).ToList();
+        Assert.True(links.Count == 2, $"{links.Count} Back to orders links");
+        return Assert.Single(links.Distinct());
     }
 
     private static string Element(string html, string start, string end)

@@ -584,9 +584,9 @@ public sealed class OrdersController : BaseController
     }
 
     /// <summary>
-    /// Lazy detail markup for the Live Screen: the modal's, or the Focus view's panel with <c>view=focus</c>. Same
-    /// tenant-scoped read and authorization as <see cref="Details" />; only the shell differs, so lifecycle rules are not
-    /// duplicated.
+    /// Lazy detail markup: the Live Screen modal's, the Focus view's panel with <c>view=focus</c>, or the side window of
+    /// the Orders list with <c>view=window</c>. Same tenant-scoped read and authorization as <see cref="Details" />; only
+    /// the shell differs, so lifecycle rules are not duplicated.
     /// </summary>
     [HttpGet("{id:guid}/detail-panel")]
     public async Task<IActionResult> DetailPanel(
@@ -597,6 +597,17 @@ public sealed class OrdersController : BaseController
     {
         var vm = await BuildOrderDetailViewModelAsync(id, ct);
         if (vm is null) return NotFound();
+
+        if (string.Equals(view, "window", StringComparison.OrdinalIgnoreCase))
+        {
+            // The window holds the order's history, as the order page does.
+            await LoadReceiptJobsAsync(vm, printJobHistory, PrintJobHistoryLimits.PerOrder, ct);
+            var screen = new OrderDetailScreenModel(
+                vm,
+                canManageOrders: (await _authorization.AuthorizeAsync(User, TenantPolicies.CanManageOrders)).Succeeded,
+                canManualPrint: (await _authorization.AuthorizeAsync(User, TenantPolicies.CanManualPrint)).Succeeded);
+            return PartialView("_OrderDetailSheet", new OrderDetailSheetModel(screen, InWindow: true));
+        }
 
         if (!string.Equals(view, "focus", StringComparison.OrdinalIgnoreCase))
             return PartialView("_OrderDetailPanel", vm);

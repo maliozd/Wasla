@@ -169,7 +169,9 @@ public sealed class OrderNumberScreensBrowserTests : IAsyncLifetime
               return {
                 sideways: document.documentElement.scrollWidth - document.documentElement.clientWidth,
                 pairs: shown.map(below => {
-                  let main = below.previousElementSibling;
+                  // The order's own page: its heading, and one line below it that starts with the order's time.
+                  const line = below.closest('.wasla-od-codes');
+                  let main = line ? line.parentElement.querySelector('[data-od-heading]') : below.previousElementSibling;
                   while (main && !/\d/.test(main.textContent)) main = main.previousElementSibling;
                   const code = below.querySelector('bdi');
                   const text = main ? main.textContent.replace(/^[^\d]*/, '').trim() : below.parentElement.firstChild.textContent.trim();
@@ -190,7 +192,7 @@ public sealed class OrderNumberScreensBrowserTests : IAsyncLifetime
                     below: !main || rect.top >= mainRect.bottom - 4,
                     // Both start at the same edge of the reading direction.
                     offset: !main ? 0 : document.documentElement.dir === 'rtl'
-                      ? Math.abs(mainRect.right - textRect(code).right) : Math.abs(mainRect.left - textRect(code).left),
+                      ? Math.abs(mainRect.right - textRect(line || code).right) : Math.abs(mainRect.left - textRect(line || code).left),
                     ltr: first.getBoundingClientRect().left < last.getBoundingClientRect().left,
                     inPage: rect.left >= -1 && rect.right <= document.documentElement.clientWidth + 1,
                     size: parseFloat(getComputedStyle(below).fontSize)

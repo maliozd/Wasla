@@ -564,9 +564,6 @@
   <data name="Orders.Details.LastChangedInWasla" xml:space="preserve">
     <value>آخر تحديث في Wasla</value>
   </data>
-  <data name="Orders.Details.NotProvidedByPlatform" xml:space="preserve">
-    <value>لم ترسله المنصة</value>
-  </data>
   <data name="Orders.Details" xml:space="preserve">
     <value>التفاصيل</value>
   </data>
@@ -6274,13 +6271,9 @@
   <data name="Orders.Details.HistoryFilter.All" xml:space="preserve"><value>الكل</value></data>
   <data name="Orders.Details.HistoryFilter.Order" xml:space="preserve"><value>الطلب</value></data>
   <data name="Orders.Details.HistoryFilter.Receipt" xml:space="preserve"><value>الإيصال</value></data>
-  <data name="Orders.Details.HistoryCount" xml:space="preserve"><value>عدد السجلات: {0}</value></data>
   <data name="Orders.Details.HistoryReceiptNote" xml:space="preserve"><value>تعرض سجلات الإيصالات ما أبلغ عنه Print Bridge. الإرسال إلى الطابعة لا يضمن خروج الورقة.</value></data>
-  <data name="Orders.Details.ElapsedAgo" xml:space="preserve"><value>منذ {0}</value></data>
   <data name="Orders.Details.CancelledAtCaption" xml:space="preserve"><value>أُلغي {0}</value></data>
   <data name="Orders.Details.DeliveredAtCaption" xml:space="preserve"><value>سُلّم {0}</value></data>
-  <data name="Orders.Details.CancelledBanner" xml:space="preserve"><value>أُلغي الطلب · {0}</value></data>
-  <data name="Orders.Details.CancelledBannerNoTime" xml:space="preserve"><value>أُلغي الطلب</value></data>
   <data name="Orders.Details.NoAction.Cancelled" xml:space="preserve"><value>لا يوجد إجراء · أُلغي الطلب</value></data>
   <data name="Orders.Details.NoAction.Delivered" xml:space="preserve"><value>لا يوجد إجراء · سُلّم الطلب</value></data>
   <data name="Orders.Details.NoAction.PlatformCourier" xml:space="preserve"><value>لا إجراء على النشاط التجاري · تُبلغ المنصة عن خطوات المندوب</value></data>
@@ -6369,4 +6362,7 @@
   <data name="Settings.OrderNumbering.Pending" xml:space="preserve"><value>يُطبَّق اختيارك الجديد اعتبارًا من {0}. وحتى ذلك الحين تستمر الأرقام كما كانت.</value></data>
   <data name="Orders.LiveScreen.Step.Placed" xml:space="preserve"><value>ورد الطلب</value></data>
   <data name="Orders.LiveScreen.NextStep" xml:space="preserve"><value>التالي: {0}</value></data>
+  <data name="Orders.Details.ItemCount" xml:space="preserve"><value>المنتجات: {0}</value></data>
+  <data name="Orders.Details.Payment" xml:space="preserve"><value>الدفع</value></data>
+  <data name="Orders.Details.Step.Cancelled" xml:space="preserve"><value>تم الإلغاء</value></data>
 </root>

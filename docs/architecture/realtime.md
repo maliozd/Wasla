@@ -8,13 +8,13 @@ Wasla.Web, Wasla.Worker and Wasla.Api reach it, what a browser receives, and wha
 Implemented:
 
 - **Receipt print status (WAS-23).** The shared print action (`_OrderPrintAction`) in an open Live Screen detail modal,
-  the Focus detail panel and the full order details page shows Pending, Printing, and the outcome of the newest
-  receipt without a reload.
+  the Focus detail panel, the order-path page and the side window of the Orders list shows Pending, Printing, and the
+  outcome of the newest receipt without a reload.
 - **Live Screen invalidation (WAS-24).** When an order is stored or changed (provider ingestion, an operator's lifecycle
   action, automatic approval), open Live Screens read their snapshot (`/orders/live-data`) at once instead of waiting
   for the next poll. Polling stays, at a lower rate while connected ([../orders/live-screen.md](../orders/live-screen.md)).
 
-Not covered: practice orders of order training, the Orders management page, the Print Bridge devices page (it
+Not covered: practice orders of order training, the rows of the Orders list, the Print Bridge devices page (it
 refreshes on its own, [../integrations/print-bridge.md](../integrations/print-bridge.md#devices-page-presence-web-panel)),
 and the print history page.
 
@@ -261,7 +261,7 @@ not carry is dropped without pausing it.
 | `wwwroot/js/realtime/wasla-realtime.js` | One connection per page (`window.WaslaRealtime.get`). Handlers are attached before the first start; the first start is retried (2, 5, 10, then every 30 seconds), because automatic reconnect does not cover it; automatic reconnect retries at 0, 2, 5, 10 and then every 30 seconds without giving up. Every delay after the immediate first retry is lengthened by a random 0–50 % (at most 45 seconds), so screens dropped together by a Web restart do not reconnect in the same second (WAS-25). Stopped on `pagehide` and started again if the page returns from the back/forward cache; a message that arrives after the stop reaches no screen. "Connected" means the hub's `tenantEventsReady` arrived (groups joined), not just that the transport opened. The hub URL carries `attempt=initial` or `attempt=reconnect` for the server's metrics only. `stats()` returns read-only counters (starts, failed starts, drops, ready messages, reconnects, messages) for tests and support. |
 | `wwwroot/js/orders/orders-print-status.js` | Keeps every shown print action current (below). |
 | `wwwroot/js/orders/orders-live-realtime.js` | Live Screen invalidation (WAS-24, below). |
-| `Views/Orders/_LiveConnectionScripts.cshtml` | Loads the SignalR client and `wasla-realtime.js`: on the Live Screen for every user, on the order details page for `CanManualPrint` users. |
+| `Views/Orders/_LiveConnectionScripts.cshtml` | Loads the SignalR client and `wasla-realtime.js`: on the Live Screen for every user, on the order-path page and the Orders list for `CanManualPrint` users. |
 | `Views/Orders/_OrderPrintStatusScripts.cshtml` | Loads `orders-print-status.js`, only for users with `CanManualPrint`. |
 
 Each print action carries `data-print-action-for` (the order) and `data-print-version` (the version it was rendered or
@@ -271,6 +271,8 @@ order not in this tenant; `Cache-Control: no-store`), which returns `{ orderId, 
 
 - **Notification:** only for an order that is on screen, and only when its version is higher than the shown one. A
   duplicate, stale or out-of-order notification fetches nothing.
+- **On the Orders list** (`printStatusOnDemand`) the connection and the fallback reads run only while the side window is
+  open: the list itself opens no connection and polls nothing.
 - **One request per order at a time.** Notifications that arrive during a request cause exactly one more request
   afterwards. An answer older than what is shown is not applied, so a slow answer never moves the screen back.
 - **While a manual print of the order is being submitted** the answer is left to that submit, which asks again when it
@@ -383,7 +385,7 @@ endpoint.
 - **Concurrency evidence.** Version and single-announcement behavior are tested with SQLite, which serializes writers.
   On SQL Server, locking of the serializable creation path is tested for a manual first print only
   (`Orders/ManualOrderPrintRaceSqlServerTests.cs`).
-- The Print Bridge devices page, the print history page, the Orders management page and practice orders do not use
+- The Print Bridge devices page, the print history page, the rows of the Orders list and practice orders do not use
   the channel.
 
 ## Tests
@@ -396,6 +398,7 @@ endpoint.
   listener, the listener's refusals, the `print-state` endpoint.
 - `PrintStatusBrowserTests.cs`: headless Chromium, details page (LTR and RTL) and the Live Screen modal, including the
   disconnected fallback and the read on reconnect.
+- `Web/OrderWindowBrowserTests.cs`: the side window connects when it opens and disconnects when it closes.
 - `realtime-client.test.js`, `order-print-status.test.js`: the two browser modules.
 - WAS-24: `OrderChangeNotificationTests.cs` (ingestion insert, update and unchanged; every lifecycle action; refused
   and failed actions; failing notifier; tenant attribution), `TenantEventsHubTests.cs` (Kitchen and Viewer get order

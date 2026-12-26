@@ -1132,6 +1132,13 @@ function attachBrowser(O, global, api) {
     button.setAttribute("data-order-total", formatMoney(order.totalAmount));
   }
 
+  /** The order's own page, in a new tab: the Live Screen stays open and keeps its sound (as in _LiveScreenOrders.cshtml). */
+  function linkToOrderPage(link, order) {
+    link.href = "/orders/details/" + encodeURIComponent(String(order.id));
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+  }
+
   /**
    * Writes an order's codes into its code element: the main code in the main element, whole in its tooltip and link
    * name, and the platform's codes below it (same markup as _OrderPlatformCodes.cshtml).
@@ -1263,7 +1270,7 @@ function attachBrowser(O, global, api) {
     const code = document.createElement("div");
     code.className = "orders-card-code wasla-live-screen-card__code";
     const link = document.createElement(order.isDemo ? "span" : "a");
-    if (!order.isDemo) link.href = "/orders/details/" + encodeURIComponent(String(order.id));
+    if (!order.isDemo) linkToOrderPage(link, order);
     code.appendChild(link);
     syncCodes(code, link, order);
     // A very long code is cut to one line on the Board card; the tooltip and the details keep it whole.
@@ -1356,7 +1363,7 @@ function attachBrowser(O, global, api) {
     const code = document.createElement("div");
     code.className = "orders-card-code wasla-live-screen-card__code";
     const link = document.createElement(order.isDemo ? "span" : "a");
-    if (!order.isDemo) link.href = "/orders/details/" + encodeURIComponent(String(order.id));
+    if (!order.isDemo) linkToOrderPage(link, order);
     code.appendChild(link);
     syncCodes(code, link, order);
     const statusSlot = document.createElement("div");
