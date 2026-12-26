@@ -67,15 +67,15 @@ public sealed class OrderNumberingRulesTests
     }
 
     [Theory]
-    [InlineData(47, "11979932505", "1E1", null, "47", "11979932505 · 1E1")]
-    [InlineData(47, "11979932505", null, null, "47", "11979932505")]
+    [InlineData(47, "10000032505", "1E1", null, "47", "10000032505 · 1E1")]
+    [InlineData(47, "10000032505", null, null, "47", "10000032505")]
     // A short code that equals the number is not shown twice.
     [InlineData(47, "4D5AC", "4D5AC", null, "47", "4D5AC")]
     // Without an order number the platform's id stands in, so the own number never stands alone.
     [InlineData(47, "", "1E1", "pkg-9", "47", "pkg-9 · 1E1")]
-    [InlineData(999999, "11979932505", "1E1", null, "999999", "11979932505 · 1E1")]
+    [InlineData(999999, "10000032505", "1E1", null, "999999", "10000032505 · 1E1")]
     // Without an own number the order reads as before: the platform's number alone, the short code stays away.
-    [InlineData(null, "11979932505", "1E1", null, "11979932505", null)]
+    [InlineData(null, "10000032505", "1E1", null, "10000032505", null)]
     public void TheOwnNumber_StandsAboveThePlatformsCodes(
         int? own, string code, string? shortCode, string? externalId, string main, string? platformLine)
     {
@@ -93,7 +93,7 @@ public sealed class OrderNumberingRulesTests
     [InlineData("0", null)]
     [InlineData("1E1", null)]
     [InlineData("-47", null)]
-    [InlineData("11979932505", null)]
+    [InlineData("10000032505", null)]
     [InlineData("", null)]
     [InlineData(null, null)]
     public void OnlyPlainDigits_AreSearchedAsAnOwnNumber(string? search, int? expected) =>

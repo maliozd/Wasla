@@ -89,7 +89,7 @@ A platform gives an order up to two codes for people, and neither of them identi
 
 ### Wasla's own order number (WAS-358)
 
-Every new order gets the restaurant's own number, whatever platform it came from. It is the large code on every screen and on the receipt, with the platform's codes below it (`47`, then `11979932505 · 1E1`). Platforms and couriers do not know it, so it is never shown without the platform's codes.
+Every new order gets the restaurant's own number, whatever platform it came from. It is the large code on every screen and on the receipt, with the platform's codes below it (`47`, then `10000032505 · 1E1`). Platforms and couriers do not know it, so it is never shown without the platform's codes.
 
 **The setting.** Order settings, "Order number", for the Owner and the Manager (`TenantManagerOrOwner`), stored in `TenantOperationalSettings`:
 

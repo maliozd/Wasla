@@ -128,7 +128,7 @@ public sealed class OrderNumberingSqlServerTests : IAsyncLifetime
         await using var db = _database.Open();
         var migrator = db.GetService<IMigrator>();
         await migrator.MigrateAsync(PreviousMigration, Ct);
-        await InsertLegacyOrderAsync(db, "legacy-1", "11979930000");
+        await InsertLegacyOrderAsync(db, "legacy-1", "10000030000");
         await InsertLegacyOrderAsync(db, "legacy-2", "90000000001");
         await InsertLegacySettingsAsync(db);
 

@@ -17,7 +17,7 @@ namespace Wasla.UnitTests.Web;
 /// </summary>
 public sealed class OrderNumberPagesWebTests
 {
-    private const string Codes = "11979932505 · 1E1";
+    private const string Codes = "10000032505 · 1E1";
     private static readonly Guid Numbered = Guid.Parse("84000000-0000-4000-8000-000000000001");
     private static readonly Guid Older = Guid.Parse("84000000-0000-4000-8000-000000000002");
 
@@ -34,9 +34,9 @@ public sealed class OrderNumberPagesWebTests
 
         var numbered = Row(html, ">999947<|>\\s*999947\\s");
         Assert.Contains($"<bdi dir=\"ltr\">{Codes}</bdi>", numbered, StringComparison.Ordinal);
-        var older = Row(html, "11979930000");
+        var older = Row(html, "10000030000");
         Assert.DoesNotContain("data-platform-codes", older, StringComparison.Ordinal);
-        Assert.DoesNotContain("aria-label=\"11979930000", older, StringComparison.Ordinal);
+        Assert.DoesNotContain("aria-label=\"10000030000", older, StringComparison.Ordinal);
         Assert.Null(host.ServerErrors);
     }
 
@@ -57,7 +57,7 @@ public sealed class OrderNumberPagesWebTests
         Assert.Contains($"data-order-platform-codes=\"{Codes}\"", approve, StringComparison.Ordinal);
 
         var older = WebUtility.HtmlDecode(await client.GetStringAsync(string.Format(path, Older), ct));
-        Assert.Contains("data-order-code=\"11979930000\"", older, StringComparison.Ordinal);
+        Assert.Contains("data-order-code=\"10000030000\"", older, StringComparison.Ordinal);
         Assert.DoesNotContain("data-platform-codes", older, StringComparison.Ordinal);
         // The short code of an order without an own number stays where it was: only the search uses it.
         Assert.DoesNotContain("9Z9", older, StringComparison.Ordinal);
@@ -66,7 +66,7 @@ public sealed class OrderNumberPagesWebTests
 
     [Theory]
     [InlineData("999947")]
-    [InlineData("11979932505")]
+    [InlineData("10000032505")]
     [InlineData("1e1")]
     public async Task TheOrdersSearch_FindsTheOrderByEveryCode(string search)
     {
@@ -153,10 +153,10 @@ public sealed class OrderNumberPagesWebTests
 
     private static void Seed(TenantDbContext db, DateTime now)
     {
-        var numbered = Order(Numbered, "11979932505", "1E1", now.AddMinutes(-1));
+        var numbered = Order(Numbered, "10000032505", "1E1", now.AddMinutes(-1));
         numbered.WaslaOrderNumber = 999947;
         numbered.WaslaOrderNumberSequence = 0;
-        db.Orders.AddRange(numbered, Order(Older, "11979930000", "9Z9", now.AddMinutes(-2)));
+        db.Orders.AddRange(numbered, Order(Older, "10000030000", "9Z9", now.AddMinutes(-2)));
         db.PrintJobs.AddRange(new[] { Numbered, Older }.Select(orderId => new PrintJob
         {
             OrderId = orderId, Type = PrintJobType.Receipt, Status = PrintJobStatus.Printed, PayloadJson = "{}", AttemptCount = 1, PrintedAt = now

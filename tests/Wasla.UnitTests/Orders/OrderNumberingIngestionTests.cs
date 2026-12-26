@@ -289,8 +289,8 @@ public sealed class OrderNumberingIngestionTests : IDisposable
     [Fact]
     public async Task EveryReadAndTheReceipt_CarryTheNumber_AndAnOlderOrderCarriesNone()
     {
-        await StoreAsync("new-1", code: "11979932505", shortCode: "1E1");
-        var older = await StoreWithoutNumberAsync("old-1", "11979930000");
+        await StoreAsync("new-1", code: "10000032505", shortCode: "1E1");
+        var older = await StoreWithoutNumberAsync("old-1", "10000030000");
         Guid numbered;
         await using (var db = await _db.CreateAsync(_tenantId, Ct))
         {
@@ -313,7 +313,7 @@ public sealed class OrderNumberingIngestionTests : IDisposable
         {
             var orders = json.RootElement.GetProperty("orders").EnumerateArray().ToDictionary(o => o.GetProperty("id").GetGuid());
             Assert.Equal(1, orders[numbered].GetProperty("waslaOrderNumber").GetInt32());
-            Assert.Equal("11979932505", orders[numbered].GetProperty("displayNumber").GetString());
+            Assert.Equal("10000032505", orders[numbered].GetProperty("displayNumber").GetString());
         }
 
         foreach (var (id, number) in expected)

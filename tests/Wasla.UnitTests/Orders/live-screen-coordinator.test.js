@@ -4323,7 +4323,7 @@ test("the practice order is rendered but counted neither in the column nor in 'S
 function numbered(ids) {
   const body = snapshot(ids);
   body.orders.forEach(function (order, i) {
-    order.displayNumber = "1197993250" + (i + 1);
+    order.displayNumber = "1000003250" + (i + 1);
     order.waslaOrderNumber = 999990 + i;
     order.shortOrderCode = "1E" + (i + 1);
   });
@@ -4332,12 +4332,12 @@ function numbered(ids) {
 
 test("the own number is the main code and the platform's codes stand with it; without one the platform's number stands alone", () => {
   const codes = store.orderCodes;
-  assert.deepEqual(codes({ waslaOrderNumber: 47, displayNumber: "11979932505", shortOrderCode: "1E1" }),
-    { main: "47", platform: "11979932505 · 1E1", line: "47 · 11979932505 · 1E1" });
+  assert.deepEqual(codes({ waslaOrderNumber: 47, displayNumber: "10000032505", shortOrderCode: "1E1" }),
+    { main: "47", platform: "10000032505 · 1E1", line: "47 · 10000032505 · 1E1" });
   assert.deepEqual(codes({ waslaOrderNumber: 47, displayNumber: "4D5AC", shortOrderCode: null }),
     { main: "47", platform: "4D5AC", line: "47 · 4D5AC" });
-  assert.deepEqual(codes({ waslaOrderNumber: null, displayNumber: "11979932505", shortOrderCode: "1E1" }),
-    { main: "11979932505", platform: "", line: "11979932505" });
+  assert.deepEqual(codes({ waslaOrderNumber: null, displayNumber: "10000032505", shortOrderCode: "1E1" }),
+    { main: "10000032505", platform: "", line: "10000032505" });
 });
 
 test("a snapshot with a malformed own number is refused, and one without the number is accepted", () => {
@@ -4363,17 +4363,17 @@ test("Board, List and Focus show the own number with the platform's codes below 
       const code = h.card(guid(1)).querySelector(".wasla-live-screen-card__code");
       const link = code.querySelector("a");
       assert.equal(link.textContent, "999990", view);
-      assert.equal(link.getAttribute("aria-label"), "999990 · 11979932501 · 1E1", view);
-      assert.equal(code.querySelector("[data-platform-codes] bdi").textContent, "11979932501 · 1E1", view);
+      assert.equal(link.getAttribute("aria-label"), "999990 · 10000032501 · 1E1", view);
+      assert.equal(code.querySelector("[data-platform-codes] bdi").textContent, "10000032501 · 1E1", view);
       assert.equal(code.querySelector("[data-platform-codes] bdi").getAttribute("dir"), "ltr", view);
       const approve = h.card(guid(1)).querySelector('[data-order-action="approve"]');
       assert.equal(approve.getAttribute("data-order-code"), "999990", view);
-      assert.equal(approve.getAttribute("data-order-platform-codes"), "11979932501 · 1E1", view);
+      assert.equal(approve.getAttribute("data-order-platform-codes"), "10000032501 · 1E1", view);
 
       const older = h.card(guid(2));
-      assert.equal(older.querySelector(".wasla-live-screen-card__code").textContent, "11979932502", view);
+      assert.equal(older.querySelector(".wasla-live-screen-card__code").textContent, "10000032502", view);
       assert.equal(older.querySelector(".wasla-live-screen-card__code a").getAttribute("aria-label"), null, view);
-      assert.equal(older.querySelector('[data-order-action="approve"]').getAttribute("data-order-code"), "11979932502", view);
+      assert.equal(older.querySelector('[data-order-action="approve"]').getAttribute("data-order-code"), "10000032502", view);
       assert.equal(older.querySelector('[data-order-action="approve"]').getAttribute("data-order-platform-codes"), null, view);
     }
 
@@ -4381,8 +4381,8 @@ test("Board, List and Focus show the own number with the platform's codes below 
     h.browser.renderSnapshot(body);
     const entry = focusEntry(h.host, guid(1));
     assert.equal(entry.querySelector("[data-order-code]").textContent, "999990");
-    assert.equal(entry.querySelector("[data-platform-codes] bdi").textContent, "11979932501 · 1E1");
-    assert.equal(focusEntry(h.host, guid(2)).querySelector("[data-order-code]").textContent, "11979932502");
+    assert.equal(entry.querySelector("[data-platform-codes] bdi").textContent, "10000032501 · 1E1");
+    assert.equal(focusEntry(h.host, guid(2)).querySelector("[data-order-code]").textContent, "10000032502");
     assert.equal(focusEntry(h.host, guid(2)).querySelector("[data-platform-codes]"), null);
   } finally { h.restore(); }
 });
@@ -4401,15 +4401,15 @@ test("a code that changes after the first poll reaches the card, its dialogs and
       assert.equal(h.browser.renderSnapshot(body).changed, 1, view);
       assert.equal(h.card(guid(1)), card, view + ": the same card");
       assert.equal(card.querySelectorAll("[data-platform-codes]").length, 1, view);
-      assert.equal(card.querySelector("[data-platform-codes] bdi").textContent, "11979932501 · 1E1", view);
-      assert.equal(card.querySelector('[data-order-action="approve"]').getAttribute("data-order-platform-codes"), "11979932501 · 1E1", view);
+      assert.equal(card.querySelector("[data-platform-codes] bdi").textContent, "10000032501 · 1E1", view);
+      assert.equal(card.querySelector('[data-order-action="approve"]').getAttribute("data-order-platform-codes"), "10000032501 · 1E1", view);
     }
     h.view("focus");
     body.orders[0].shortOrderCode = null;
     h.browser.renderSnapshot(body);
     body.orders[0].shortOrderCode = "1E1";
     h.browser.renderSnapshot(body);
-    assert.equal(focusEntry(h.host, guid(1)).querySelector("[data-platform-codes] bdi").textContent, "11979932501 · 1E1");
+    assert.equal(focusEntry(h.host, guid(1)).querySelector("[data-platform-codes] bdi").textContent, "10000032501 · 1E1");
   } finally { h.restore(); }
 });
 
@@ -4424,8 +4424,8 @@ test("a Board summary line shows the own number and the platform's codes", () =>
     h.browser.toggleSummary("completed");
     const code = id => h.host.querySelector('.wasla-live-summary-row[data-order-id="' + id + '"]').querySelector(".wasla-live-summary-row__code");
     assert.equal(code(guid(1)).querySelector(".wasla-live-summary-row__main").textContent, "999990");
-    assert.equal(code(guid(1)).querySelector("[data-platform-codes] bdi").textContent, "11979932501 · 1E1");
-    assert.equal(code(guid(1)).title, "999990 · 11979932501 · 1E1");
-    assert.equal(code(guid(2)).textContent, "11979932502");
+    assert.equal(code(guid(1)).querySelector("[data-platform-codes] bdi").textContent, "10000032501 · 1E1");
+    assert.equal(code(guid(1)).title, "999990 · 10000032501 · 1E1");
+    assert.equal(code(guid(2)).textContent, "10000032502");
   } finally { h.restore(); }
 });

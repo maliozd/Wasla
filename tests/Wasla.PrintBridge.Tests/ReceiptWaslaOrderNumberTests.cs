@@ -13,13 +13,13 @@ public sealed class ReceiptWaslaOrderNumberTests
     private const int LineWidth = 32;
 
     [Theory]
-    [InlineData("tr", "Sipariş: 47", "Platform: 11979932505 / 1E1")]
-    [InlineData("en", "Order: 47", "Platform: 11979932505 / 1E1")]
-    [InlineData("ar", "الطلب: 47", "المنصة: 11979932505 / 1E1")]
-    [InlineData("ru", "Заказ: 47", "Платформа: 11979932505 / 1E1")]
+    [InlineData("tr", "Sipariş: 47", "Platform: 10000032505 / 1E1")]
+    [InlineData("en", "Order: 47", "Platform: 10000032505 / 1E1")]
+    [InlineData("ar", "الطلب: 47", "المنصة: 10000032505 / 1E1")]
+    [InlineData("ru", "Заказ: 47", "Платформа: 10000032505 / 1E1")]
     public void TheOwnNumberComesFirst_AndThePlatformsCodesBelowIt(string language, string orderLine, string codesLine)
     {
-        var lines = Lines(Payload(47, "11979932505", "1E1", language));
+        var lines = Lines(Payload(47, "10000032505", "1E1", language));
 
         var order = Array.IndexOf(lines, orderLine);
         Assert.True(order > 0, string.Join('\n', lines));
@@ -29,13 +29,13 @@ public sealed class ReceiptWaslaOrderNumberTests
     [Theory]
     [InlineData(null)]
     // The same code twice is printed once.
-    [InlineData("11979932505")]
+    [InlineData("10000032505")]
     public void WithoutASecondCode_ThePlatformsNumberStandsAlone(string? shortCode)
     {
-        var lines = Lines(Payload(999999, "11979932505", shortCode, "tr"));
+        var lines = Lines(Payload(999999, "10000032505", shortCode, "tr"));
 
         var order = Array.IndexOf(lines, "Sipariş: 999999");
-        Assert.Equal("Platform: 11979932505", lines[order + 1]);
+        Assert.Equal("Platform: 10000032505", lines[order + 1]);
     }
 
     [Theory]
@@ -73,7 +73,7 @@ public sealed class ReceiptWaslaOrderNumberTests
     public void AWordWiderThanThePaper_IsBroken_AfterItsLabelToo()
     {
         var wide = new string('A', 32) + new string('B', 32) + "CC";
-        var payload = JsonNode.Parse(Payload(47, "11979932505", null, "tr"))!.AsObject();
+        var payload = JsonNode.Parse(Payload(47, "10000032505", null, "tr"))!.AsObject();
         payload["deliveryAddress"] = wide + " Sokak";
         payload["items"] = new JsonArray
         {
@@ -105,7 +105,7 @@ public sealed class ReceiptWaslaOrderNumberTests
     public void AWordThatFitsThePaper_IsNeverBroken(int length, string indent)
     {
         var word = new string('A', length);
-        var payload = JsonNode.Parse(Payload(47, "11979932505", null, "tr"))!.AsObject();
+        var payload = JsonNode.Parse(Payload(47, "10000032505", null, "tr"))!.AsObject();
         payload["deliveryAddress"] = word;
 
         var lines = Lines(payload.ToJsonString());
@@ -117,7 +117,7 @@ public sealed class ReceiptWaslaOrderNumberTests
     public void ABrokenWord_KeepsACharacterOfTwoHalvesWhole()
     {
         var name = new string('A', 31) + "🍕" + new string('B', 5);
-        var payload = JsonNode.Parse(Payload(47, "11979932505", null, "tr"))!.AsObject();
+        var payload = JsonNode.Parse(Payload(47, "10000032505", null, "tr"))!.AsObject();
         payload["items"]![0]!["productName"] = name;
 
         var lines = Lines(payload.ToJsonString());
@@ -131,7 +131,7 @@ public sealed class ReceiptWaslaOrderNumberTests
     public void AValueWithItsOwnLineBreaks_IsNotBroken_WhenEveryLineFits()
     {
         const string address = "Cumhuriyet\nMahallesi\nAtatürk\nCaddesi\nNumara:12";
-        var payload = JsonNode.Parse(Payload(47, "11979932505", null, "tr"))!.AsObject();
+        var payload = JsonNode.Parse(Payload(47, "10000032505", null, "tr"))!.AsObject();
         payload["deliveryAddress"] = address;
 
         Assert.Contains("Adres " + Environment.NewLine + "  " + address + Environment.NewLine,
@@ -141,17 +141,17 @@ public sealed class ReceiptWaslaOrderNumberTests
     [Fact]
     public void AnOrderWithoutAnOwnNumber_PrintsAsBefore()
     {
-        var lines = Lines(Payload(null, "11979932505", "1E1", "tr"));
+        var lines = Lines(Payload(null, "10000032505", "1E1", "tr"));
 
-        Assert.Contains("Sipariş: 11979932505", lines);
+        Assert.Contains("Sipariş: 10000032505", lines);
         Assert.DoesNotContain(lines, l => l.StartsWith("Platform:", StringComparison.Ordinal));
         Assert.DoesNotContain(lines, l => l.Contains("1E1", StringComparison.Ordinal));
     }
 
     [Theory]
-    [InlineData(47, "11979932505", "1E1", "47 · 11979932505 · 1E1")]
-    [InlineData(47, "11979932505", null, "47 · 11979932505")]
-    [InlineData(null, "11979932505", "1E1", "11979932505")]
+    [InlineData(47, "10000032505", "1E1", "47 · 10000032505 · 1E1")]
+    [InlineData(47, "10000032505", null, "47 · 10000032505")]
+    [InlineData(null, "10000032505", "1E1", "10000032505")]
     public void TheJobList_ShowsTheSameCodesOnOneLine(int? own, string code, string? shortCode, string expected) =>
         Assert.Equal(expected, ReceiptPayloadReader.TryGetOrderDisplay(Payload(own, code, shortCode, "tr")));
 
