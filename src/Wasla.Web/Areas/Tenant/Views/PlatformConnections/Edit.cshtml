@@ -70,7 +70,8 @@
                     }
                     else
                     {
-                        <input class="form-control wasla-account-input" asp-for="StoreId" dir="auto" />
+                        @* The page's script also checks maxlength, so a longer value stored earlier keeps its own length and can be sent back. *@
+                        <input class="form-control wasla-account-input" asp-for="StoreId" dir="auto" maxlength="@Math.Max(StoreChangeRequestRules.StoreIdMaxLength, Model.StoredStoreId.Length)" />
                     }
                     <div id="trendyolStoreIdHelp" class="form-text @(isTrendyol && !Model.StoreLocked ? "" : "d-none")">
                         @L["PlatformConnections.TrendyolStoreIdHelp"]
