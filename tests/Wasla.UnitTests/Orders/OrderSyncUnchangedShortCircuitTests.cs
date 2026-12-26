@@ -856,11 +856,14 @@ public sealed class OrderSyncUnchangedShortCircuitTests : IDisposable
         Assert.Equal(1, _client.MarkDeliveredCalls);
     }
 
-    /// <summary>A Trendyol GO courier order (Model 1 or 2) is never completed by the restaurant's Delivered command.</summary>
+    /// <summary>
+    /// A Trendyol GO order its own courier carries (Model 1, or an unknown mode) has neither restaurant step, at Ready or
+    /// on the way.
+    /// </summary>
     [Theory]
     [InlineData(ProviderFulfillmentMode.PlatformCourier)]
-    [InlineData(ProviderFulfillmentMode.RestaurantCourier)]
-    public async Task ATrendyolGoCourierOrder_IsNotCompletedByTheRestaurant(ProviderFulfillmentMode mode)
+    [InlineData(null)]
+    public async Task ATrendyolGoCouriersOrder_HasNoRestaurantStep(ProviderFulfillmentMode? mode)
     {
         var sync = await CreateSyncAsync();
         var order = Sample(externalStatus: "Invoiced") with { FulfillmentMode = mode };
@@ -868,11 +871,89 @@ public sealed class OrderSyncUnchangedShortCircuitTests : IDisposable
         var ready = await ReadAsync(order.ExternalOrderId);
         var actions = new OrderActionService(_db, [_client], new PassthroughSecrets(), NullTenantChangeNotifier.Instance, NullLogger<OrderActionService>.Instance);
 
-        var completed = await actions.MarkDeliveredAsync(_tenantId, ready.Id, CancellationToken);
+        var left = await actions.MarkOnTheWayAsync(_tenantId, ready.Id, CancellationToken);
+        var completedFromReady = await actions.MarkDeliveredAsync(_tenantId, ready.Id, CancellationToken);
+        await SetStatusAsync(order.ExternalOrderId, OrderStatus.OnTheWay);
+        var completedOnTheWay = await actions.MarkDeliveredAsync(_tenantId, ready.Id, CancellationToken);
 
-        Assert.Equal("Orders.InvalidStatusForAction", completed.MessageKey);
+        Assert.Equal(OrderDeliveryPolicy.UserPickupNotAllowedKey, left.MessageKey);
+        Assert.Equal("Orders.InvalidStatusForAction", completedFromReady.MessageKey);
+        Assert.Equal(OrderDeliveryPolicy.UserDeliveryNotAllowedKey, completedOnTheWay.MessageKey);
+        Assert.Equal(0, _client.MarkShippedCalls);
         Assert.Equal(0, _client.MarkDeliveredCalls);
+        Assert.Equal(OrderStatus.OnTheWay, (await ReadAsync(order.ExternalOrderId)).InternalStatus);
+    }
+
+    /// <summary>
+    /// WAS-319: the restaurant's own courier (Model 2) gives the restaurant both steps, each with one call to Trendyol GO
+    /// (<c>manual-shipped</c>, then <c>manual-delivered</c>). A repeated step calls nothing, polls that report the same
+    /// steps change no status, and a later Cancelled does not undo a delivery Trendyol GO was told about.
+    /// </summary>
+    [Fact]
+    public async Task ATrendyolGoOwnCourierOrder_HasBothSteps_EachReportedOnce()
+    {
+        var sync = await CreateSyncAsync();
+        var order = Sample(externalStatus: "Invoiced") with { FulfillmentMode = ProviderFulfillmentMode.RestaurantCourier };
+        await SyncAsync(sync, order);
+        var ready = await ReadAsync(order.ExternalOrderId);
+        var actions = new OrderActionService(_db, [_client], new PassthroughSecrets(), NullTenantChangeNotifier.Instance, NullLogger<OrderActionService>.Instance);
+
+        var tooEarly = await actions.MarkDeliveredAsync(_tenantId, ready.Id, CancellationToken);
+        var left = await actions.MarkOnTheWayAsync(_tenantId, ready.Id, CancellationToken);
+        var leftAgain = await actions.MarkOnTheWayAsync(_tenantId, ready.Id, CancellationToken);
+
+        Assert.Equal("Orders.InvalidStatusForAction", tooEarly.MessageKey);
+        Assert.True(left.Succeeded, left.MessageKey);
+        Assert.Equal("Orders.InvalidStatusForAction", leftAgain.MessageKey);
+        Assert.Equal(1, _client.MarkShippedCalls);
+        Assert.Equal(0, _client.MarkDeliveredCalls);
+        Assert.Equal(OrderStatus.OnTheWay, (await ReadAsync(order.ExternalOrderId)).InternalStatus);
+        await SyncAsync(sync, order with { ExternalStatus = "Shipped" });
+        Assert.Equal(OrderStatus.OnTheWay, (await ReadAsync(order.ExternalOrderId)).InternalStatus);
+
+        var delivered = await actions.MarkDeliveredAsync(_tenantId, ready.Id, CancellationToken);
+        var deliveredAgain = await actions.MarkDeliveredAsync(_tenantId, ready.Id, CancellationToken);
+
+        Assert.True(delivered.Succeeded, delivered.MessageKey);
+        Assert.Equal("Orders.InvalidStatusForAction", deliveredAgain.MessageKey);
+        Assert.Equal(1, _client.MarkShippedCalls);
+        Assert.Equal(1, _client.MarkDeliveredCalls);
+        var after = await ReadAsync(order.ExternalOrderId);
+        Assert.Equal(OrderStatus.Delivered, after.InternalStatus);
+        Assert.NotNull(after.DeliveredAt);
+
+        await SyncAsync(sync, order with { ExternalStatus = "Cancelled" });
+        Assert.Equal(OrderStatus.Delivered, (await ReadAsync(order.ExternalOrderId)).InternalStatus);
+    }
+
+    /// <summary>
+    /// WAS-319: a <c>manual-shipped</c> call whose answer is lost is never made again; the next poll that reports the
+    /// package Shipped settles the order, and the delivery can then be reported.
+    /// </summary>
+    [Fact]
+    public async Task ATrendyolGoDepartureWithALostAnswer_IsNeverSentAgain_AndPollingSettlesIt()
+    {
+        var sync = await CreateSyncAsync();
+        var order = Sample(externalStatus: "Invoiced") with { FulfillmentMode = ProviderFulfillmentMode.RestaurantCourier };
+        await SyncAsync(sync, order);
+        var ready = await ReadAsync(order.ExternalOrderId);
+        var actions = new OrderActionService(_db, [_client], new PassthroughSecrets(), NullTenantChangeNotifier.Instance, NullLogger<OrderActionService>.Instance);
+        _client.ShippedFailure = new HttpRequestException("Synthetic timeout after the request was sent.");
+
+        var first = await actions.MarkOnTheWayAsync(_tenantId, ready.Id, CancellationToken);
+        _client.ShippedFailure = null;
+        var retry = await actions.MarkOnTheWayAsync(_tenantId, ready.Id, CancellationToken);
+
+        Assert.Equal("Orders.ProviderStepUnconfirmed", first.MessageKey);
+        Assert.Equal("Orders.ProviderStepUnconfirmed", retry.MessageKey);
+        Assert.Equal(1, _client.MarkShippedCalls);
         Assert.Equal(OrderStatus.ReadyForPickup, (await ReadAsync(order.ExternalOrderId)).InternalStatus);
+
+        Assert.Equal(1, (await SyncAsync(sync, order with { ExternalStatus = "Shipped" })).UpdatedCount);
+        Assert.Equal(OrderStatus.OnTheWay, (await ReadAsync(order.ExternalOrderId)).InternalStatus);
+        Assert.True((await actions.MarkDeliveredAsync(_tenantId, ready.Id, CancellationToken)).Succeeded);
+        Assert.Equal(1, _client.MarkShippedCalls);
+        Assert.Equal(1, _client.MarkDeliveredCalls);
     }
 
     public void Dispose() => _db.Dispose();
@@ -1228,10 +1309,13 @@ public sealed class OrderSyncUnchangedShortCircuitTests : IDisposable
 
         public int MarkShippedCalls { get; private set; }
 
+        /// <summary>Thrown by the next shipped calls after they are counted, as a call that may have reached the provider.</summary>
+        public Exception? ShippedFailure { get; set; }
+
         public Task MarkShippedAsync(ProviderConnectionContext connection, string externalOrderId, CancellationToken ct)
         {
             MarkShippedCalls++;
-            return Task.CompletedTask;
+            return ShippedFailure is null ? Task.CompletedTask : Task.FromException(ShippedFailure);
         }
 
         public int MarkDeliveredCalls { get; private set; }

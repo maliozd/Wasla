@@ -250,7 +250,7 @@ Setup states (`YemeksepetiLinkStatus`) and who moves them (`YemeksepetiLinkRules
 **Not implemented:**
 
 - `FetchOrdersAsync` returns no orders and sends nothing, because orders are pushed. The Worker's pass over a Yemeksepeti connection does nothing.
-- Marking an order shipped is not implemented. Mark ready ([Mark ready](#mark-ready-was-338)) and the handover of a pickup ([Pickup orders](#pickup-orders-was-320)) are.
+- No delivered report exists: Yemeksepeti confirmed on 2026-12-26 that `order_picked_up` is the last status a restaurant sends ([The restaurant's own courier](#the-restaurants-own-courier-was-319)).
 - A `409` on accept (for example an order already cancelled) is reported as a failed action. The contract's retry for `ASSIGNED_TO_TRANSPORT`/`WAITING_FOR_ACKNOWLEDGEMENT` is not implemented.
 
 ## Pickup orders (WAS-320)
@@ -259,7 +259,7 @@ A pickup order (`expeditionType` `pickup`) is collected by the customer at the r
 
 **Handover.** When the customer has collected a ready pickup order, the restaurant presses "Picked up by customer" (Orders list, Live Screen, detail panel). `OrderDeliveryPolicy` allows it for a Yemeksepeti customer pickup from `ReadyForPickup` only, and the order goes to `Delivered` without `OnTheWay`. Wasla sends Update Order Status with `{"status":"order_picked_up"}` (`shared-components.yaml`, `OrderStatusUpdateRequest`, title `order_picked_up`: the status is the only field) to the order's `callbackUrls.orderPickedUpUrl`:
 
-- The contract: "Status `order_picked_up` is only allowed to be used for vendor delivery and pickup orders" (`middlewareExternalApi.yaml`, Update Order Status). The client refuses an Own Delivery Order (a Delivery Hero rider) and an order whose stored payload shows no order type, before any request or credential. Wasla offers the handover for pickups only; a vendor-delivery order's steps are WAS-319.
+- The contract: "Status `order_picked_up` is only allowed to be used for vendor delivery and pickup orders" (`middlewareExternalApi.yaml`, Update Order Status). The client refuses an Own Delivery Order (a Delivery Hero rider) and an order whose stored payload shows no order type, before any request or credential. For a vendor-delivery order the same status reports that the restaurant's own courier left ([below](#the-restaurants-own-courier-was-319)).
 - The callback address passes the same check as accept and reject (`Platform:Yemeksepeti:CallbackBaseUrl`, else the login host; `https` only, no user info), and the stored payload's `token` must be the order's id. The bearer token is the same middleware login.
 - Answers: the contract lists 200, 400 (`INVALID_ORDER_STATUS`, `ORDER_NOT_FOUND`, `INVALID_REQUEST`), 401, 403, 409 and 500. A 2xx is success; anything else fails the action.
 
@@ -279,6 +279,16 @@ An order left with an unconfirmed handover waits for the middleware: `ORDER_PICK
 
 **Not verified:** no handover has been sent to the staging or production middleware. The tests use an in-memory middleware (`YemeksepetiDirectReceiverTests`) and a recording handler (`YemeksepetiDirectUnitTests`).
 
+## The restaurant's own courier (WAS-319)
+
+A Vendor Delivery Order (`expeditionType` `delivery`, `riderPickupTime` null or empty) is carried by the restaurant's own courier. When the courier leaves, the restaurant presses "Courier left" on the Orders list, and the order goes `ReadyForPickup` → `OnTheWay`. Yemeksepeti's answers of 2026-12-26 settle the meaning: `order_picked_up` is sent when the restaurant's courier leaves, and neither side ever reports the delivery.
+
+- **Courier left** sends `{"status":"order_picked_up"}` to the order's `callbackUrls.orderPickedUpUrl`, with the same callback, token and answer rules as the pickup handover above (`MarkShippedAsync`). An order without that address skips the event, as the contract says, and still moves on in Wasla. The client refuses every other order type before any request or credential.
+- The call is recorded before it is made (`ProviderCallTarget = OnTheWay`) and never sent twice. The middleware's own `ORDER_PICKED_UP` settles a lost answer; Wasla expects it for these orders too and does not depend on it.
+- **Delivered** sends nothing. The restaurant may press it for any delivery on the way, a Delivery Hero rider's too; otherwise Wasla closes the order one hour after it left. An `ORDER_CANCELLED` that arrives later wins. The rules are in [lifecycle.md](../orders/lifecycle.md#a-delivery-no-platform-reports-was-319).
+
+**Not verified:** no departure has been sent to the staging or production middleware. That Yemeksepeti sends `ORDER_PICKED_UP` for an own-courier order is accepted, not observed; the first real one is the check. The tests use an in-memory middleware (`YemeksepetiDirectReceiverTests`) and a recording handler (`YemeksepetiDirectUnitTests`).
+
 ## Mark ready (WAS-338)
 
 "Ready" (Preparing → ReadyForPickup) depends on the order type the stored dispatch body shows (`YemeksepetiOrderType`):
@@ -294,7 +304,7 @@ An order left with an unconfirmed handover waits for the middleware: `ORDER_PICK
 - The call is [recorded before it is made](../orders/lifecycle.md#recorded-provider-calls-was-320): an answer that is lost is never followed by a second call, and the rider's pickup (`ORDER_PICKED_UP`, which moves the order on the way) or a cancellation settles the order. Trendyol GO's Mark ready is not recorded and keeps its behavior.
 - Before WAS-338 the button failed on every Yemeksepeti order (`NotSupportedException`); production logged that on 2026-12-22.
 - **Open:** the contract asks integrators to check with their local contact whether the endpoint applies (asked to Yemeksepeti). The test restaurant's first delivery order had `riderPickupTime` null and an address, the shape of a Vendor Delivery Order, so "Ready" sends nothing for such an order. If Yemeksepeti's own rider orders arrive in that shape in Türkiye, their riders are never told the food is prepared; this needs Yemeksepeti's confirmation.
-- A Vendor Delivery Order then waits in Ready: its own courier's steps (`order_picked_up` for vendor delivery) are WAS-319.
+- A Vendor Delivery Order then waits in Ready until its courier leaves ([The restaurant's own courier](#the-restaurants-own-courier-was-319)).
 - **Not verified:** no `preparation-completed` has been sent to the staging or production middleware. The tests use an in-memory middleware and a recording handler.
 
 ## Settings

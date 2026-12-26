@@ -1408,10 +1408,10 @@
     <value>Отметить готовность</value>
   </data>
   <data name="Orders.HandToCourier" xml:space="preserve">
-    <value>В руки курьеру</value>
+    <value>Курьер выехал</value>
   </data>
   <data name="Orders.MarkDelivered" xml:space="preserve">
-    <value>Отметить, что доставлено</value>
+    <value>Доставлен</value>
   </data>
   <data name="Orders.MarkReadyConfirmTitle" xml:space="preserve">
     <value>Отметить этот заказ как готовый?</value>
@@ -1420,22 +1420,22 @@
     <value>Заказ будет отмечен на платформе как готовый.</value>
   </data>
   <data name="Orders.HandToCourierConfirmTitle" xml:space="preserve">
-    <value>Передать этот заказ курьеру?</value>
+    <value>Курьер выехал с этим заказом?</value>
   </data>
   <data name="Orders.HandToCourierConfirmMessage" xml:space="preserve">
-    <value>Это маркирует заказ как находящийся на пути к покупателю.</value>
+    <value>Заказ будет отмечен как «В пути», а платформа получит уведомление, что он выехал.</value>
   </data>
   <data name="Orders.MarkDeliveredConfirmTitle" xml:space="preserve">
-    <value>Отметить этот заказ как доставленный?</value>
+    <value>Этот заказ доставлен клиенту?</value>
   </data>
   <data name="Orders.MarkDeliveredConfirmMessage" xml:space="preserve">
-    <value>Это пометит заказ как выполненный.</value>
+    <value>Заказ будет завершён, а платформа получит уведомление о доставке.</value>
   </data>
   <data name="Orders.MarkReadySuccess" xml:space="preserve">
     <value>Заказ отмечен как готовый.</value>
   </data>
   <data name="Orders.HandToCourierSuccess" xml:space="preserve">
-    <value>Заказ передан курьеру.</value>
+    <value>Заказ отмечен как «В пути».</value>
   </data>
   <data name="Orders.MarkDeliveredSuccess" xml:space="preserve">
     <value>Заказ отмечен как доставленный.</value>
@@ -3979,9 +3979,9 @@
   <data name="Help.Ready.Title" xml:space="preserve"><value>Отметка о готовности заказа</value></data>
   <data name="Help.Ready.Body" xml:space="preserve"><value>Когда заказ готов, нажмите «{0}». Это последнее действие заведения по заказу; платформа получит уведомление.</value></data>
   <data name="Help.CourierPickup.Title" xml:space="preserve"><value>Передача заказа курьеру</value></data>
-  <data name="Help.CourierPickup.Body" xml:space="preserve"><value>Заказ забирает курьер платформы. Когда курьер забирает заказ, платформа сообщает об этом, и Wasla автоматически переводит заказ в статус «{0}». Ничего делать в Wasla не нужно.</value></data>
+  <data name="Help.CourierPickup.Body" xml:space="preserve"><value>Когда заказ забирает курьер платформы, платформа сообщает об этом, и Wasla автоматически переводит заказ в статус «{0}»; ничего делать не нужно. Если заказ везёт ваш курьер, нажмите «{1}» на странице «{2}», когда он выедет.</value></data>
   <data name="Help.Delivered.Title" xml:space="preserve"><value>Завершение доставки</value></data>
-  <data name="Help.Delivered.Body" xml:space="preserve"><value>О доставке также сообщает платформа. Когда курьер доставит заказ, Wasla автоматически переведёт его в статус «{0}».</value></data>
+  <data name="Help.Delivered.Body" xml:space="preserve"><value>О доставке своим курьером сообщает Trendyol Go by Uber Eats, и Wasla автоматически переводит заказ в статус «{0}». Если заказ доставил ваш курьер, нажмите «{1}» на странице «{2}». Yemeksepeti о доставке не сообщает: можно нажать «{1}», а если этого не сделать, заказ завершится сам через 1 час после выезда.</value></data>
   <data name="Help.DeliveredWindow.Title" xml:space="preserve"><value>Сколько доставленные заказы остаются на живом экране</value></data>
   <data name="Help.DeliveredWindow.Body" xml:space="preserve"><value>Доставленные заказы видны на живом экране {0} мин., после чего исчезают только с этого экрана. Сами заказы не удаляются.</value></data>
   <data name="Help.OrderHistory.Title" xml:space="preserve"><value>Поиск завершённых заказов</value></data>
@@ -6659,6 +6659,11 @@
   <data name="Orders.MarkPickedUpConfirmMessage" xml:space="preserve"><value>Заказ будет завершён, а платформа получит уведомление, что клиент его забрал.</value></data>
   <data name="Orders.MarkPickedUpConfirmAction" xml:space="preserve"><value>Выдан</value></data>
   <data name="Orders.MarkingPickedUp" xml:space="preserve"><value>Отмечаем выдачу…</value></data>
+  <data name="Orders.HandToCourierConfirmAction" xml:space="preserve"><value>Курьер выехал</value></data>
+  <data name="Orders.HandingToCourier" xml:space="preserve"><value>Отмечаем выезд…</value></data>
+  <data name="Orders.MarkDeliveredConfirmAction" xml:space="preserve"><value>Доставлен</value></data>
+  <data name="Orders.MarkDeliveredInWaslaConfirmMessage" xml:space="preserve"><value>Заказ будет завершён только в Wasla. На платформу ничего не отправляется.</value></data>
+  <data name="Orders.MarkingDelivered" xml:space="preserve"><value>Отмечаем доставку…</value></data>
   <data name="Orders.ProviderStepUnconfirmed" xml:space="preserve"><value>Этот шаг отправлен на платформу, но его результат не удалось подтвердить. Wasla не отправит его повторно; проверьте заказ в панели платформы.</value></data>
   <data name="Orders.Details.PickupCode" xml:space="preserve"><value>Код выдачи</value></data>
   <data name="Orders.Details.PickupTime" xml:space="preserve"><value>Время выдачи</value></data>
