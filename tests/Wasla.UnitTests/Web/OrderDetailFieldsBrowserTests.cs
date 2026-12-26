@@ -1,4 +1,6 @@
 using System.Text.Json;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Wasla.Domain.Entities.TenantDb;
 using Wasla.Domain.Enums;
 using Wasla.Infrastructure.Persistence.Tenant;
@@ -154,6 +156,42 @@ public sealed class OrderDetailFieldsBrowserTests : IAsyncLifetime
         var sideways = await browser.EvaluateAsync<int>("document.documentElement.scrollWidth - document.documentElement.clientWidth", ct);
         Assert.True(sideways <= 0, $"focus {culture} {width}: the page scrolls sideways.");
         Assert.Null(_host.ServerErrors);
+    }
+
+    /// <summary>
+    /// The live update writes only the total into the open Focus panel; the discount must come with it, because the
+    /// changed total reads the whole panel again.
+    /// </summary>
+    [Fact]
+    public async Task TheOpenFocusPanel_KeepsTheDiscountInStepWithTheTotal()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var browser = await BrowserAsync("tr-TR", 1440, "light", ct, "focus");
+        await LoadAsync(browser, "/orders/live-display", $"!!document.querySelector('[data-focus-select][data-order-id=\"{MixedId}\"]')", ct);
+        await browser.EvaluateAsync<bool>($"(() => {{ document.querySelector('[data-focus-select][data-order-id=\"{MixedId}\"]').click(); return true; }})()", ct);
+        await AssertTotalsAsync("-\u20BA30,00 | \u20BA187,00");
+
+        await ChangeAsync(50m, 167m);
+        await AssertTotalsAsync("-\u20BA50,00 | \u20BA167,00");
+
+        await ChangeAsync(null, 217m);
+        await AssertTotalsAsync("- | \u20BA217,00");
+        Assert.Null(_host.ServerErrors);
+
+        async Task ChangeAsync(decimal? discount, decimal total)
+        {
+            await using (var db = await _host.Services.GetRequiredService<ITenantDbContextFactory>().CreateAsync(TenantVisualWebHost.TenantId, ct))
+                await db.Orders.Where(o => o.Id == MixedId)
+                    .ExecuteUpdateAsync(s => s.SetProperty(o => o.DiscountAmount, discount).SetProperty(o => o.TotalAmount, total).SetProperty(o => o.UpdatedAt, DateTime.UtcNow), ct);
+            await browser.EvaluateAsync<bool>("WaslaOrders.liveStore.requestRefresh().then(() => true)", ct);
+        }
+
+        async Task AssertTotalsAsync(string expected)
+        {
+            var shown = $"(() => {{ const p = document.querySelector('#ordersLiveFocusDetail .wasla-live-detail[data-order-id=\"{MixedId}\"]'); if (!p) return null; const d = p.querySelector('[data-order-discount] dd'); return (d ? d.textContent.trim() : '-') + ' | ' + p.querySelector('.wasla-live-detail__grand dd').textContent.trim(); }})()";
+            Assert.True(await browser.WaitForAsync($"{shown} === '{expected}'", Wait, ct),
+                $"Expected {expected}, the panel shows {await browser.EvaluateAsync<string?>(shown, ct)}. {_host.ServerErrors}");
+        }
     }
 
     /// <summary>The marker with a date stands whole beside the logo and "Gel Al", on a phone on a second line.</summary>
