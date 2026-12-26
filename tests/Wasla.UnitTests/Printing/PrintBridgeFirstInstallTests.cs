@@ -356,8 +356,10 @@ public sealed partial class PrintBridgeFirstInstallTests
         var desktop = LoadResx(Path.Combine(Root(), "src", "Wasla.PrintBridge", "Resources", $"PrintBridgeResources{culture}.resx"));
 
         foreach (var key in new[] { "PrintBridge.FirstInstall.Printer.Body", "Help.PrintBridge.Step5" })
-        foreach (var label in new[] { desktop["Tab.Settings"], desktop["Shell.Printer.Title"], desktop["Button.TestPrinter"] })
+        foreach (var label in new[] { desktop["Tab.Settings"], desktop["Shell.Printer.Title"], desktop["Shell.Action.TestReceipt"] })
             Assert.Contains(label, copy[key], StringComparison.Ordinal);
+        foreach (var key in new[] { "GuidedSetup.PrintBridge.Printer", "Help.TestPrint.Body" })
+            Assert.Contains(desktop["Shell.Action.TestReceipt"], copy[key], StringComparison.Ordinal);
         // The setup step names the downloaded file ({0}) and the runtime it installs; the last step names setup's own
         // Launch button, which is in English (the setup's window is not localized yet).
         Assert.Contains("{0}", copy["PrintBridge.FirstInstall.Prepare.RunSetup"], StringComparison.Ordinal);

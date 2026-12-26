@@ -2,6 +2,7 @@ using System.Text.RegularExpressions;
 using Wasla.Application.Printing;
 using Wasla.PrintBridge.Localization;
 using Wasla.PrintBridge.Models;
+using Wasla.PrintBridge.Services;
 using Wasla.PrintBridge.WebShell;
 using static Wasla.PrintBridge.Tests.WebShell.WebShellTestSupport;
 
@@ -27,33 +28,62 @@ public sealed partial class ShellHistoryTests : IDisposable
     }
 
     [Theory]
-    [InlineData(0, 0, 20, true, "1–20 / 45")]
-    [InlineData(1, 1, 20, true, "21–40 / 45")]
-    [InlineData(2, 2, 5, false, "41–45 / 45")]
-    [InlineData(99, 2, 5, false, "41–45 / 45")]
-    [InlineData(-3, 0, 20, true, "1–20 / 45")]
-    public async Task Pages_AreBoundedAndClampedToTheAvailableRange(int requested, int page, int count, bool hasNext, string label)
+    [InlineData(0, 0, 20, true)]
+    [InlineData(1, 1, 40, true)]
+    // Read from the engine in two requests: the service hands out at most 50 rows at a time.
+    [InlineData(3, 3, 80, true)]
+    [InlineData(5, 5, 115, false)]
+    [InlineData(99, 5, 115, false)]
+    [InlineData(-3, 0, 20, true)]
+    public async Task TheList_HoldsEverythingUpToTheAskedBlock_NewestFirst(int requested, int page, int count, bool hasNext)
     {
-        _rig.Engine.History = Jobs(45);
+        var jobs = Jobs(115);
+        _rig.Engine.History = jobs;
 
         var result = await _rig.History.QueryAsync(PrintHistoryDateFilter.Today, requested, null, TestContext.Current.CancellationToken);
 
         Assert.Equal(page, result.Page);
-        Assert.Equal(count, result.Items.Count);
         Assert.Equal(ShellHistory.PageSize, result.PageSize);
-        Assert.Equal(45, result.Total);
-        Assert.Equal(page > 0, result.HasPrevious);
-        Assert.Equal(hasNext, result.HasNext);
-        Assert.Equal(label, result.PageLabel);
+        Assert.Equal((115, hasNext), (result.Total, result.HasNext));
+        Assert.Equal("115 fiş", result.CountLabel);
+        Assert.Null(result.Empty);
+        Assert.Equal(jobs.Take(count).Select(j => (Guid?)j.JobId), result.Items.Select(i => _rig.History.Resolve(i.Ref)));
     }
 
     [Fact]
-    public async Task EmptyHistory_IsOneEmptyPage()
+    public async Task TheLongestList_StillKnowsEveryReceiptOnTheScreen()
     {
-        var result = await _rig.History.QueryAsync(PrintHistoryDateFilter.Last30Days, 3, null, TestContext.Current.CancellationToken);
+        _rig.Engine.History = Jobs(2_500);
 
-        Assert.Equal(new ShellHistoryPage("last30Days", 0, ShellHistory.PageSize, 0, false, false, false, "0–0 / 0", []), result with { Items = [] });
+        var result = await _rig.History.QueryAsync(PrintHistoryDateFilter.Last30Days, ShellMessageContract.MaxHistoryPage, null, TestContext.Current.CancellationToken);
+
+        Assert.Equal(2_500, result.Items.Count);
+        Assert.All(result.Items, item => Assert.NotNull(_rig.History.Resolve(item.Ref)));
+    }
+
+    [Theory]
+    [InlineData(PrintHistoryDateFilter.Today, null, "Shell.History.EmptyToday")]
+    [InlineData(PrintHistoryDateFilter.Last30Days, null, "PrintHistory.Empty")]
+    [InlineData(PrintHistoryDateFilter.Today, "GTR", "PrintHistory.EmptyFiltered")]
+    public async Task AnEmptyList_SaysWhyItIsEmpty(PrintHistoryDateFilter range, string? search, string expectedKey)
+    {
+        var result = await _rig.History.QueryAsync(range, 3, search, TestContext.Current.CancellationToken);
+
+        Assert.Equal((0, 0, false, "0 fiş"), (result.Page, result.Total, result.HasNext, result.CountLabel));
+        Assert.Equal(_localizer[expectedKey], result.Empty);
         Assert.Empty(result.Items);
+    }
+
+    [Theory]
+    [InlineData(SupportedCultures.Turkish, "1 fiş|2 fiş|5 fiş|11 fiş|21 fiş|100 fiş|102 fiş")]
+    [InlineData(SupportedCultures.English, "1 receipt|2 receipts|5 receipts|11 receipts|21 receipts|100 receipts|102 receipts")]
+    [InlineData(SupportedCultures.Russian, "1 чек|2 чека|5 чеков|11 чеков|21 чек|100 чеков|102 чека")]
+    [InlineData(SupportedCultures.Arabic, "1 إيصال|2 إيصال|5 إيصالات|11 إيصالًا|21 إيصالًا|100 إيصال|102 إيصال")]
+    public void TheCount_UsesTheLanguagesOwnPluralForm(string culture, string expected)
+    {
+        _rig.Culture.Initialize(culture);
+
+        Assert.Equal(expected, string.Join('|', new[] { 1, 2, 5, 11, 21, 100, 102 }.Select(n => _localizer.GetPlural("Shell.History.Count", n))));
     }
 
     [Theory]
@@ -121,7 +151,6 @@ public sealed partial class ShellHistoryTests : IDisposable
     [InlineData("Unable to open printer 'POS-58'. Win32 error 1801", "Shell.History.Error.Printer")]
     [InlineData("Unable to write to printer 'POS-58'.", "Shell.History.Error.Printer")]
     [InlineData("Claim failed: 409 at " + SentinelServerUrl + "/api/print-bridge/jobs", "Shell.History.Error.Server")]
-    [InlineData("mark-printed: HttpRequestException secret-host.internal", "Shell.History.Error.Server")]
     [InlineData("System.NullReferenceException: Object reference not set", "Shell.History.Error.Generic")]
     [InlineData(null, "Shell.History.Error.Generic")]
     public async Task FailedRows_ShowACategory_NeverTheRawError(string? error, string expectedKey)
@@ -134,9 +163,24 @@ public sealed partial class ShellHistoryTests : IDisposable
         var item = Assert.Single(page.Items);
         Assert.Equal("failed", item.Status);
         Assert.Equal(_localizer[expectedKey], item.Detail);
+        Assert.Equal(_localizer["JobStatus.Failed"], item.StatusLabel);
         Assert.False(item.CanReprint);
         foreach (var leak in new[] { "print-server", SentinelToken, SentinelServerUrl, "secret-host", "Exception", "Win32", "Claim failed", "mark-printed", "Unable to", "Object reference" })
             Assert.DoesNotContain(leak, json, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task AReceiptThatPrintedButCouldNotBeReported_IsNotCalledUnprinted()
+    {
+        _rig.Engine.History = [Job(LocalPrintJobStatus.Failed, error: "mark-printed: HttpRequestException secret-host.internal")];
+
+        var page = await _rig.History.QueryAsync(PrintHistoryDateFilter.Today, 0, null, TestContext.Current.CancellationToken);
+
+        var item = Assert.Single(page.Items);
+        Assert.Equal((ShellReceiptStatuses.Unreported, _localizer["JobStatus.Unreported"]), (item.Status, item.StatusLabel));
+        Assert.Equal(_localizer["Shell.History.Error.Unreported"], item.Detail);
+        Assert.False(item.CanReprint);
+        Assert.DoesNotContain("secret-host", ShellMessageSerializer.SerializeHistoryResult(new ShellHistoryResult(NewRequestId(), page), 1), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -148,17 +192,22 @@ public sealed partial class ShellHistoryTests : IDisposable
             Job(LocalPrintJobStatus.Printed, note: "Dry run"),
             Job(LocalPrintJobStatus.Printed),
             Job(LocalPrintJobStatus.Printing),
-            Job(LocalPrintJobStatus.Received)
+            Job(LocalPrintJobStatus.Received),
+            Job(LocalPrintJobStatus.Printing, note: PrintBridgeRuntime.InWindowsQueueNote),
+            Job(LocalPrintJobStatus.Failed, error: "Not printed (checked by the user)", note: PrintBridgeRuntime.NotPrintedByUserNote)
         ];
 
         var items = (await _rig.History.QueryAsync(PrintHistoryDateFilter.Today, 0, null, TestContext.Current.CancellationToken)).Items;
 
-        Assert.Equal(["skipped", "printed", "printed", "printing", "pending"], items.Select(i => i.Status));
+        Assert.Equal(["skipped", "printed", "printed", "printing", "pending", "pending", "failed"], items.Select(i => i.Status));
         Assert.Equal(
-            [_localizer["Shell.History.Skipped"], _localizer["Shell.History.DryRun"], null, null, null],
+            [
+                _localizer["Shell.History.Skipped"], _localizer["Shell.History.DryRun"], null, null, null,
+                _localizer["Shell.History.InWindowsQueue"], _localizer["Shell.History.Error.CheckedByUser"]
+            ],
             items.Select(i => i.Detail));
-        Assert.Equal([false, true, true, false, false], items.Select(i => i.CanReprint));
-        Assert.All(items, i => Assert.Equal(_localizer.GetJobStatusBadge(StatusFor(i.Status)), i.StatusLabel));
+        Assert.Equal([false, true, true, false, false, false, false], items.Select(i => i.CanReprint));
+        Assert.All(items, i => Assert.Equal(_localizer["JobStatus." + char.ToUpperInvariant(i.Status[0]) + i.Status[1..]], i.StatusLabel));
     }
 
     [Fact]
@@ -169,7 +218,7 @@ public sealed partial class ShellHistoryTests : IDisposable
         _rig.Engine.History =
         [
             Job(LocalPrintJobStatus.Uncertain),
-            Job(LocalPrintJobStatus.Uncertain, note: Wasla.PrintBridge.Services.PrintBridgeRuntime.UncertainResolveInWaslaNote)
+            Job(LocalPrintJobStatus.Uncertain, note: PrintBridgeRuntime.UncertainResolveInWaslaNote)
         ];
 
         var items = (await _rig.History.QueryAsync(PrintHistoryDateFilter.Today, 0, null, TestContext.Current.CancellationToken)).Items;
@@ -178,33 +227,72 @@ public sealed partial class ShellHistoryTests : IDisposable
         Assert.Equal([_localizer["Shell.History.Uncertain"], _localizer["Shell.History.UncertainInWasla"]], items.Select(i => i.Detail));
         Assert.Equal([true, false], items.Select(i => i.CanResolve));
         Assert.All(items, i => Assert.False(i.CanReprint));
-        Assert.All(items, i => Assert.Equal(_localizer.GetJobStatusBadge(LocalPrintJobStatus.Uncertain), i.StatusLabel));
-        Assert.NotEqual("JobStatusBadge.Uncertain", items[0].StatusLabel);
+        Assert.All(items, i => Assert.Equal(_localizer["JobStatus.Uncertain"], i.StatusLabel));
+        Assert.NotEqual("JobStatus.Uncertain", items[0].StatusLabel);
     }
 
     [Fact]
-    public async Task MissingValues_FallBackToTheShortJobIdAndTheLocalizedDash()
+    public async Task AnOrderWithoutCodes_ShowsTheShortJobId()
     {
         var job = new LocalPrintJobRecord { JobId = Guid.NewGuid(), Status = LocalPrintJobStatus.Printed, CreatedAtUtc = DateTime.UtcNow };
         _rig.Engine.History = [job];
 
         var item = Assert.Single((await _rig.History.QueryAsync(PrintHistoryDateFilter.Today, 0, null, TestContext.Current.CancellationToken)).Items);
 
-        Assert.Equal(job.ShortJobId, item.Order);
-        Assert.Equal(_localizer["Common.Dash"], item.Printer);
-        Assert.Equal(_localizer.GetPlatform(null), item.Platform);
+        Assert.Equal((string.Empty, job.ShortJobId), (item.Number, item.Codes));
+        Assert.Equal(_localizer.GetShortPlatform(null), item.Platform);
     }
 
     /// <summary>
-    /// WAS-327: the history shows the name the receipt prints, the same in every language, looked up by the payload's
-    /// enum name; rows recorded before WAS-327 hold the same enum name.
+    /// WAS-358: the restaurant's own number is the first code, and only digits; an order from before it has the
+    /// platform's codes alone.
+    /// </summary>
+    [Theory]
+    [InlineData("47 · 10482213907 · 2K7", "47", "10482213907 · 2K7")]
+    [InlineData("46 · x7kd-2614", "46", "x7kd-2614")]
+    [InlineData("10482213907", "", "10482213907")]
+    [InlineData("x7kd-2614", "", "x7kd-2614")]
+    [InlineData("x7kd-2614 · 2K7", "", "x7kd-2614 · 2K7")]
+    [InlineData(" · 2K7", "", "· 2K7")]
+    public async Task TheOwnOrderNumber_IsShownApartFromThePlatformsCodes(string display, string number, string codes)
+    {
+        _rig.Engine.History = [Job(LocalPrintJobStatus.Printed, display: display)];
+
+        var item = Assert.Single((await _rig.History.QueryAsync(PrintHistoryDateFilter.Today, 0, null, TestContext.Current.CancellationToken)).Items);
+
+        Assert.Equal((number, codes), (item.Number, item.Codes));
+    }
+
+    [Theory]
+    [InlineData(SupportedCultures.Turkish, "Bugün|Dün · 9 Ekim|8 Ekim")]
+    [InlineData(SupportedCultures.English, "Today|Yesterday · October 9|October 8")]
+    [InlineData(SupportedCultures.Arabic, "اليوم|أمس · 9 أكتوبر|8 أكتوبر")]
+    [InlineData(SupportedCultures.Russian, "Сегодня|Вчера · 9 октября|8 октября")]
+    public void EachReceipt_KnowsItsDayAndTime_OnThisComputer(string culture, string expected)
+    {
+        _rig.Culture.Initialize(culture);
+        var now = new DateTime(2026, 10, 10, 0, 5, 0, DateTimeKind.Local);
+        var receipts = new ShellReceipts(_localizer, _rig.Culture, _ => "h0123456789abcdef", () => now);
+        ShellReceipt At(DateTime local) => receipts.Create(new LocalPrintJobRecord { JobId = Guid.NewGuid(), Status = LocalPrintJobStatus.Received, CreatedAtUtc = local.ToUniversalTime() });
+
+        // Five minutes ago is yesterday already.
+        var shown = new[] { now, now.AddMinutes(-10), now.AddDays(-2) }.Select(At).ToArray();
+
+        Assert.Equal(expected, string.Join('|', shown.Select(r => string.Concat(r.Day.Where(c => c is not ('\u200E' or '\u200F'))))));
+        Assert.Equal(["00:05", "23:55", "00:05"], shown.Select(r => r.Time));
+        Assert.Equal([true, false, false], shown.Select(r => r.Today));
+    }
+
+    /// <summary>
+    /// The list has little room, so Trendyol's name is the short one of the brand (WAS-327); it is the same in every
+    /// language and looked up by the payload's enum name.
     /// </summary>
     [Theory]
     [InlineData(SupportedCultures.Turkish)]
     [InlineData(SupportedCultures.English)]
     [InlineData(SupportedCultures.Arabic)]
     [InlineData(SupportedCultures.Russian)]
-    public async Task PlatformNames_AreTheReceiptsNames_InEveryLanguage(string culture)
+    public async Task PlatformNames_AreTheShortBrandNames_InEveryLanguage(string culture)
     {
         _rig.Culture.Initialize(culture);
         _rig.Engine.History = Jobs(2);
@@ -213,14 +301,31 @@ public sealed partial class ShellHistoryTests : IDisposable
         var items = (await _rig.History.QueryAsync(PrintHistoryDateFilter.Today, 0, null, TestContext.Current.CancellationToken)).Items;
 
         Assert.Equal(
-            [ReceiptPlatformNames.TrendyolGo, ReceiptPlatformNames.Yemeksepeti],
+            ["Trendyol Go", ReceiptPlatformNames.Yemeksepeti],
             items.Select(i => i.Platform).Order(StringComparer.Ordinal));
+    }
+
+    /// <summary>The page is told which logo to show; a platform without one keeps its name.</summary>
+    [Theory]
+    [InlineData("TrendyolYemek", ShellPlatformLogos.TrendyolGo)]
+    [InlineData("Yemeksepeti", ShellPlatformLogos.Yemeksepeti)]
+    [InlineData("AnotherPlatform", null)]
+    [InlineData(null, null)]
+    public async Task APlatformWithALogo_NamesIt(string? platform, string? logo)
+    {
+        _rig.Engine.History = Jobs(1);
+        _rig.Engine.History[0].Platform = platform!;
+
+        var item = Assert.Single((await _rig.History.QueryAsync(PrintHistoryDateFilter.Today, 0, null, TestContext.Current.CancellationToken)).Items);
+
+        Assert.Equal(logo, item.Logo);
+        Assert.Equal(_localizer.GetShortPlatform(platform), item.Platform);
     }
 
     [Fact]
     public void HistoryModel_CarriesNoReceiptContentIdsOrErrors()
     {
-        var names = typeof(ShellHistoryItem).GetProperties().Select(p => p.Name)
+        var names = typeof(ShellReceipt).GetProperties().Select(p => p.Name)
             .Concat(typeof(ShellHistoryPage).GetProperties().Select(p => p.Name))
             .ToArray();
 
@@ -243,26 +348,20 @@ public sealed partial class ShellHistoryTests : IDisposable
             })
             .ToArray();
 
-    private static LocalPrintJobRecord Job(LocalPrintJobStatus status, string? error = null, string? note = null) =>
+    private int _jobs;
+
+    /// <summary>One receipt; each further one is a second older, as the list is sorted by time.</summary>
+    private LocalPrintJobRecord Job(LocalPrintJobStatus status, string? error = null, string? note = null, string display = "GTR-1001") =>
         new()
         {
             JobId = Guid.NewGuid(),
-            OrderDisplay = "GTR-1001",
+            OrderDisplay = display,
             PrinterName = "POS-58",
             Status = status,
-            CreatedAtUtc = DateTime.UtcNow,
+            CreatedAtUtc = DateTime.UtcNow.AddSeconds(-_jobs++),
             ErrorMessage = error,
             StatusNote = note
         };
-
-    private static LocalPrintJobStatus StatusFor(string status) => status switch
-    {
-        "pending" => LocalPrintJobStatus.Received,
-        "printing" => LocalPrintJobStatus.Printing,
-        "printed" => LocalPrintJobStatus.Printed,
-        "failed" => LocalPrintJobStatus.Failed,
-        _ => LocalPrintJobStatus.Skipped
-    };
 
     [GeneratedRegex("^h[0-9a-f]{16}$")]
     private static partial Regex HandleRegex();

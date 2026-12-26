@@ -9,15 +9,19 @@ namespace Wasla.PrintBridge.WebShell;
 /// says about the tenant. It intentionally has no field for the server URL, device token, installation id, tenant id,
 /// machine name or any other credential or identifier.
 /// </summary>
+/// <param name="Printing">The printer on the Receipts screen: what is happening now and what the user can do.</param>
+/// <param name="LastReceipt">The latest receipt, when it is from today.</param>
+/// <param name="ReceiptToCheck">The latest receipt whose paper outcome the user has to settle here (WAS-61), or null.</param>
+/// <param name="ReceiptsVersion">Changes whenever the receipt list may have changed, a new day included. It means nothing else.</param>
 public sealed record ShellSnapshot(
     string Culture,
     string Direction,
     ShellConnectionView Connection,
-    ShellEngineView Engine,
-    ShellDeviceView Device,
+    ShellPrintingView Printing,
     ShellPrinterView Printer,
-    ShellActivityView Activity,
-    ShellJobView? LastJob,
+    ShellReceipt? LastReceipt,
+    ShellReceipt? ReceiptToCheck,
+    string ReceiptsVersion,
     ShellActionsView Actions,
     ShellBusyState Busy,
     ShellDiagnosticsView Diagnostics,
@@ -142,13 +146,8 @@ public sealed record ShellSecondsSetting(int Value, int Min, int Max, string Ran
 
 /// <param name="State">One of <see cref="ShellConnectionStates"/>.</param>
 /// <param name="Title">The name of the connected restaurant, or a neutral title while it is not known.</param>
-/// <param name="Summary">The connection in Settings: the name this computer has in the panel while connected, otherwise <paramref name="Detail"/>.</param>
-public sealed record ShellConnectionView(string State, string Label, string Detail, string Title, string Summary);
-
-/// <param name="State"><c>running</c> or <c>stopped</c>.</param>
-public sealed record ShellEngineView(string State, string Label);
-
-public sealed record ShellDeviceView(string Name);
+/// <param name="Summary">The connection in Settings: the name this computer has in the panel while connected, otherwise what is wrong.</param>
+public sealed record ShellConnectionView(string State, string Title, string Summary);
 
 /// <param name="State"><c>ready</c>, <c>notConfigured</c>, <c>notFound</c> or <c>dryRun</c>.</param>
 /// <param name="Installed">Printers the host last discovered on this computer (names only).</param>
@@ -161,14 +160,6 @@ public sealed record ShellPrinterView(
     IReadOnlyList<string> Installed,
     bool AutoCut,
     bool UserOnly);
-
-/// <param name="LastContact">Formatted time of the last successful server contact, or null.</param>
-/// <param name="LastPrint">Formatted time of the last successful print, or null.</param>
-/// <param name="NeedsCheck">Receipts whose paper outcome is unknown and that wait for the user's check (WAS-61).</param>
-public sealed record ShellActivityView(string? LastContact, string? LastPrint, int JobsToday, int FailedToday, int NeedsCheck);
-
-/// <param name="Status"><c>pending</c>, <c>printing</c>, <c>printed</c>, <c>failed</c>, <c>skipped</c> or <c>uncertain</c>.</param>
-public sealed record ShellJobView(string Status, string StatusLabel, string Order, string TypeLabel, string Time);
 
 /// <summary>Which actions make sense right now, decided by the host from engine and settings state.</summary>
 public sealed record ShellActionsView(

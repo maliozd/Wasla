@@ -30,6 +30,15 @@ public sealed class PrintBridgeRuntimeStatus
     /// <summary>Jobs whose paper outcome is unknown and that wait for the user's check (WAS-61).</summary>
     public int UncertainJobsCount { get; init; }
 
+    /// <summary>The newest receipt in the local history, whatever its day and outcome, or null.</summary>
+    public LocalPrintJobRecord? LastReceipt { get; init; }
+
+    /// <summary>
+    /// The newest receipt whose paper outcome is unknown and that the user can settle on this computer, or null. Receipts
+    /// that must be checked in the Wasla panel are counted in <see cref="UncertainJobsCount"/> only.
+    /// </summary>
+    public LocalPrintJobRecord? ReceiptToCheck { get; init; }
+
     public static bool ResolveEffectiveConnection(
         bool hasRecentSuccessfulContact,
         PrintBridgeRuntimeIssue? lastIssue) =>

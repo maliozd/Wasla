@@ -21,6 +21,13 @@ internal static class PrintBridgeDateTimeFormatter
     public static string FormatTooltipUtc(CultureInfo culture, DateTime utc) =>
         FormatTooltip(culture, utc.ToLocalTime());
 
+    /// <summary>Hours and minutes, the same in every language.</summary>
+    public static string FormatTime(DateTime localTime) => localTime.ToString("HH:mm", CultureInfo.InvariantCulture);
+
+    /// <summary>The day and the month's name, in the language's own order.</summary>
+    public static string FormatDay(CultureInfo culture, DateTime localTime) =>
+        localTime.ToString(culture.Name == SupportedCultures.English ? "MMMM d" : "d MMMM", GregorianCulture.For(culture));
+
     private static string GetDashboardFormat(CultureInfo culture) =>
         culture.Name switch
         {

@@ -129,7 +129,7 @@ public sealed partial class ShellLocalizationTests
 
         Assert.NotEmpty(pageKeys);
         Assert.All(pageKeys, key => Assert.Contains(key, ShellSnapshotFactory.StringKeys));
-        Assert.All(ShellSnapshotFactory.StringKeys.Where(k => k != "Common.Dash"), key => Assert.Contains(key, pageKeys));
+        Assert.All(ShellSnapshotFactory.StringKeys, key => Assert.Contains(key, pageKeys));
     }
 
     [Fact]
@@ -161,7 +161,7 @@ public sealed partial class ShellLocalizationTests
     [GeneratedRegex("data-i18n(?:-label|-placeholder)?=\"([^\"]+)\"")]
     private static partial Regex DataI18nRegex();
 
-    /// <summary>Resource keys referenced from script, e.g. <c>'Button.StartListening'</c> (no spaces, dotted).</summary>
+    /// <summary>Resource keys referenced from script, e.g. <c>'Shell.Action.Reprint'</c> (no spaces, dotted).</summary>
     [GeneratedRegex(@"'([A-Z][A-Za-z]+(?:\.[A-Za-z]+)+)'")]
     private static partial Regex ResourceKeyLiteralRegex();
 

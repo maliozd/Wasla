@@ -11,7 +11,7 @@ namespace Wasla.PrintBridge.UI;
 
 /// <summary>
 /// The tray application. Its one window is the WebView2 app (<see cref="PrintBridgeShellForm"/>): tray Open,
-/// double-click, Print history, Settings, setup links and a first run without a usable connection all open it. When
+/// double-click, Settings, setup links and a first run without a usable connection all open it. When
 /// the WebView2 Runtime is missing, too old or fails to start, the tray shows <see cref="WebView2RuntimeNotice"/>
 /// instead; the tray keeps running.
 /// <para>
@@ -40,17 +40,18 @@ public sealed class TrayApplicationContext : ApplicationContext
 
     private readonly ContextMenuStrip _trayMenu;
 
-    private readonly ToolStripMenuItem _connectionMenuItem;
+    private readonly ToolStripMenuItem _statusMenuItem;
 
     private readonly ToolStripMenuItem _openMenuItem;
-
-    private readonly ToolStripMenuItem _printHistoryMenuItem;
 
     private readonly ToolStripMenuItem _printerTestMenuItem;
 
     private readonly ToolStripMenuItem _settingsMenuItem;
 
     private readonly ToolStripMenuItem _exitMenuItem;
+
+    /// <summary>Says in the menu what the printer in the app window says.</summary>
+    private readonly ShellPrinting _printing;
 
     private readonly IWebView2RuntimeProbe _webViewRuntimeProbe;
 
@@ -112,31 +113,32 @@ public sealed class TrayApplicationContext : ApplicationContext
         _installedSetup = installedSetup;
         _engine = services.Engine;
         _localizer = services.Localizer;
+        _printing = new ShellPrinting(_localizer);
         _cultureService = services.Culture;
         _printerCatalog = new EnginePrinterCatalog(_engine);
         _logger = services.Loggers.CreateLogger("Wasla.PrintBridge.Tray");
 
         // The menu is the first control created here; creating it installs the Windows Forms context on this thread,
         // the UI thread.
-        _trayMenu = new ContextMenuStrip();
+        _trayMenu = new ContextMenuStrip { Renderer = new TrayMenuRenderer() };
         _uiContext = SynchronizationContext.Current
             ?? throw new InvalidOperationException("The tray application must be created on the UI thread.");
         _uiThreadId = Environment.CurrentManagedThreadId;
 
-        _connectionMenuItem = new ToolStripMenuItem { Enabled = false };
-        _openMenuItem = new ToolStripMenuItem(string.Empty, null, (_, _) => ShowPrimaryWindow());
-        _printHistoryMenuItem = new ToolStripMenuItem(string.Empty, null, (_, _) => ShowPrintHistory());
+        _statusMenuItem = new TrayStatusMenuItem();
+        // Bold, as Windows marks what a double-click does.
+        var defaultActionFont = new Font(_trayMenu.Font, FontStyle.Bold);
+        _trayMenu.Disposed += (_, _) => defaultActionFont.Dispose();
+        _openMenuItem = new ToolStripMenuItem(string.Empty, null, (_, _) => ShowPrimaryWindow()) { Font = defaultActionFont };
         _printerTestMenuItem = new ToolStripMenuItem(string.Empty, null, OnPrinterTestClicked);
         _settingsMenuItem = new ToolStripMenuItem(string.Empty, null, (_, _) => ShowSettings());
         _exitMenuItem = new ToolStripMenuItem(string.Empty, null, (_, _) => _ = ExitAsync());
 
-        _trayMenu.Items.Add(_connectionMenuItem);
+        _trayMenu.Items.Add(_statusMenuItem);
         _trayMenu.Items.Add(new ToolStripSeparator());
         _trayMenu.Items.Add(_openMenuItem);
-        _trayMenu.Items.Add(_printHistoryMenuItem);
         _trayMenu.Items.Add(_printerTestMenuItem);
         _trayMenu.Items.Add(_settingsMenuItem);
-        _trayMenu.Items.Add(new ToolStripSeparator());
         _trayMenu.Items.Add(_exitMenuItem);
 
         _trayIcon = new NotifyIcon
@@ -156,15 +158,14 @@ public sealed class TrayApplicationContext : ApplicationContext
 
         // The service starts printing on its own and finishes a pending move (WAS-91); the app only shows the result.
         // First run (or a connection that was reset): once the service's first state shows that no connection is saved,
-        // the app window opens on Overview, whose next step is connecting. Queued, so it runs once the message loop does.
+        // the app window opens on Receipts, whose next step is connecting. Queued, so it runs once the message loop does.
         _uiContext.Post(_ => HandleFirstState(), null);
     }
 
     private void ApplyTrayLocalization()
     {
         _openMenuItem.Text = _localizer["Tray.Open"];
-        _printHistoryMenuItem.Text = _localizer["Tray.PrintHistory"];
-        _printerTestMenuItem.Text = _localizer["Tray.PrinterTest"];
+        _printerTestMenuItem.Text = _localizer["Shell.Action.TestReceipt"];
         _settingsMenuItem.Text = _localizer["Tray.Settings"];
         _exitMenuItem.Text = _localizer["Tray.Exit"];
         _trayMenu.RightToLeft = _cultureService.IsRightToLeft ? RightToLeft.Yes : RightToLeft.No;
@@ -200,8 +201,6 @@ public sealed class TrayApplicationContext : ApplicationContext
 
     /// <summary>Tray "Open", double-click and the first run.</summary>
     private void ShowPrimaryWindow() => ShowAppWindow(tab: null);
-
-    private void ShowPrintHistory() => ShowAppWindow("history");
 
     private void ShowSettings() => ShowAppWindow("settings");
 
@@ -424,7 +423,7 @@ public sealed class TrayApplicationContext : ApplicationContext
             _uiContext.Post(_ => HandleFirstState(), null);
 
         var status = _engine.GetStatus();
-        _connectionMenuItem.Text = _localizer.GetTrayConnectionLabel(status);
+        ApplyPrintingState(status);
         _trayIcon.Text = _localizer.GetTrayTooltip(
             status.TrayIconState,
             PrintBridgePaths.ProductDisplayName);
@@ -433,6 +432,19 @@ public sealed class TrayApplicationContext : ApplicationContext
         var previousIcon = _trayIcon.Icon;
         _trayIcon.Icon = nextIcon;
         previousIcon?.Dispose();
+    }
+
+    /// <summary>The menu's first line: the printer's title in the app window, with its dot.</summary>
+    private void ApplyPrintingState(PrintBridgeRuntimeStatus status)
+    {
+        // WAS-63: printing is paused while a prepared update waits for its setup or is being installed.
+        var updating = _engine is Wasla.PrintBridge.Updates.IPrintBridgeUpdates { CurrentUpdate.Stage: Wasla.PrintBridge.Updates.PrintBridgeUpdateStage.Ready };
+        var state = ShellPrinting.Resolve(status, _engine.Settings.HasSavedToken, updating);
+        _statusMenuItem.Text = _printing.Title(status, state);
+
+        var previousDot = _statusMenuItem.Image;
+        _statusMenuItem.Image = TrayStatusMenuItem.CreateDot(ShellPrinting.ToneOf(state));
+        previousDot?.Dispose();
     }
 
     private string GetUserErrorMessage(Exception ex)
