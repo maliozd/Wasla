@@ -54,7 +54,7 @@ internal static class LiveScreenFocusSeed
         preparing.Items[0].Options[2].Price = 10m;
         preparing.CustomerName = "Selin Okur";
         preparing.CustomerPhone = "0850 000 00 00";
-        preparing.CustomerCallCode = "673985557";
+        preparing.CustomerCallCode = "900000557";
         preparing.CustomerAddress = "Kontrat Sokak 1, Moda, Kadıköy / İstanbul";
         preparing.CustomerNote = "Ekstra ketçap ve peçete lütfen.";
         preparing.CustomerAddressDirections = "Arka kapı, 3. kat";

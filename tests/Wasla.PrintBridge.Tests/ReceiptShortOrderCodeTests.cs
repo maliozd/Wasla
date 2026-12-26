@@ -15,11 +15,11 @@ public sealed class ReceiptShortOrderCodeTests
         const string rest = "\"platform\":\"TrendyolYemek\",\"totalAmount\":145,\"items\":[{\"productName\":\"Ayran\",\"quantity\":1,\"lineTotal\":145}]}";
         var formatter = new ReceiptFormatter();
 
-        var without = formatter.Format("{\"externalOrderCode\":\"1199521762\"," + rest);
-        var with = formatter.Format("{\"externalOrderCode\":\"1199521762\",\"shortOrderCode\":\"047\"," + rest);
+        var without = formatter.Format("{\"externalOrderCode\":\"1000032762\"," + rest);
+        var with = formatter.Format("{\"externalOrderCode\":\"1000032762\",\"shortOrderCode\":\"047\"," + rest);
 
         Assert.Equal(without, with);
-        Assert.Contains("1199521762", with, StringComparison.Ordinal);
+        Assert.Contains("1000032762", with, StringComparison.Ordinal);
         Assert.Contains("Ayran", with, StringComparison.Ordinal);
     }
 }
