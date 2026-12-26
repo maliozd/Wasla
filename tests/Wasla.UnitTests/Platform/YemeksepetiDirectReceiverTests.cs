@@ -230,6 +230,54 @@ public sealed class YemeksepetiDirectReceiverTests : IAsyncLifetime
         Assert.Equal(order.Id.ToString("D"), ids[0]);
     }
 
+    /// <summary>
+    /// The optional order fields end to end: a dispatched pre-order is stored with them, the same dispatch again changes no
+    /// row, and values that cannot be read leave the order stored without them.
+    /// </summary>
+    [Fact]
+    public async Task Dispatch_StoresTheOptionalOrderFields_AndUnreadableOnesNeverRefuseTheOrder()
+    {
+        await StartAsync();
+        static string PreOrder(string token) => Order(token)
+            .Replace("\"preOrder\": false", "\"preOrder\": true", StringComparison.Ordinal)
+            .Replace("\"flatNumber\": \"7\"", "\"flatNumber\": \"7\", \"intercom\": \"1907#\"", StringComparison.Ordinal)
+            .Replace("\"id\": \"p2\"", "\"id\": \"p2\", \"itemUnavailabilityHandling\": \"REMOVE\"", StringComparison.Ordinal);
+
+        Assert.Equal(HttpStatusCode.OK, (await DispatchAsync(RemoteId, PreOrder("ys-tok-pre"), Token(Secret))).StatusCode);
+
+        var order = Assert.Single(await OrdersAsync(_web.AlphaId));
+        Assert.True(order.IsPreOrder);
+        Assert.Equal(new DateTime(2026, 12, 18, 12, 45, 0, DateTimeKind.Utc), order.ExpectedDeliveryAt);
+        Assert.Null(order.CourierPickupAt);
+        Assert.Equal(("17", "1907#", 20m), (order.ShortOrderCode, order.CustomerDoorCode, order.VatAmount));
+        Assert.DoesNotContain("1907", order.CustomerAddress, StringComparison.Ordinal);
+        await using (var db = Tenant(_web.AlphaId))
+        {
+            var wishes = await db.OrderItems.AsNoTracking().OrderBy(i => i.ProductName).Select(i => i.UnavailabilityHandling).ToListAsync(TestContext.Current.CancellationToken);
+            Assert.Equal([OrderItemUnavailabilityHandling.Remove, null], wishes);
+        }
+
+        Assert.Equal(HttpStatusCode.OK, (await DispatchAsync(RemoteId, PreOrder("ys-tok-pre"), Token(Secret))).StatusCode);
+        var again = Assert.Single(await OrdersAsync(_web.AlphaId));
+        Assert.Equal((order.ChangeVersion, order.UpdatedAt), (again.ChangeVersion, again.UpdatedAt));
+
+        var broken = PreOrder("ys-tok-broken")
+            .Replace("\"preOrder\": true", "\"preOrder\": \"belki\"", StringComparison.Ordinal)
+            .Replace("\"shortCode\": \"17\"", "\"shortCode\": \"" + new string('1', 33) + "\"", StringComparison.Ordinal)
+            .Replace("\"1907#\"", "\"\\ud800\"", StringComparison.Ordinal)
+            .Replace("2026-12-18T12:45:00.000Z", "0001-01-01T00:00:00Z", StringComparison.Ordinal)
+            .Replace("\"vatTotal\": \"20.00\"", "\"vatTotal\": [\"20\"]", StringComparison.Ordinal)
+            .Replace("\"REMOVE\"", "\"SOMETHING_NEW\"", StringComparison.Ordinal);
+        Assert.Equal(HttpStatusCode.OK, (await DispatchAsync(RemoteId, broken, Token(Secret))).StatusCode);
+        var plain = Assert.Single(await OrdersAsync(_web.AlphaId), o => o.ExternalOrderId == "ys-tok-broken");
+        Assert.False(plain.IsPreOrder);
+        Assert.Null(plain.ExpectedDeliveryAt);
+        Assert.Null(plain.ShortOrderCode);
+        Assert.Null(plain.CustomerDoorCode);
+        Assert.Null(plain.VatAmount);
+        Assert.Equal(265m, plain.TotalAmount);
+    }
+
     [Theory]
     [InlineData("wasla-test-unknown")]
     [InlineData("WASLA-TEST-HB-54")]

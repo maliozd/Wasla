@@ -30,7 +30,7 @@ public sealed record ExternalOrderDto(
 
     /// <summary>
     /// The platform's short code for the order beside <see cref="ExternalOrderCode"/> (WAS-353, Trendyol GO
-    /// <c>orderCode</c>): trimmed text with its leading zeros, never blank and at most
+    /// <c>orderCode</c>, Yemeksepeti <c>shortCode</c>): trimmed text with its leading zeros, never blank and at most
     /// <see cref="ShortOrderCodeMaxLength"/> characters. Null when the payload has none; ingestion then keeps the stored
     /// one. Codes repeat over time, so it never identifies an order.
     /// </summary>
@@ -82,5 +82,39 @@ public sealed record ExternalOrderDto(
 
     /// <summary>When the customer is expected to collect a pickup order, in UTC, when the payload states it. Null keeps the stored time.</summary>
     public DateTime? PickupAtUtc { get; init; }
+
+    /// <summary>The longest <see cref="CustomerDoorCode"/> a client passes on; a longer one is treated as absent.</summary>
+    public const int CustomerDoorCodeMaxLength = 255;
+
+    /// <summary>
+    /// Whether the customer ordered for a later time (Yemeksepeti <c>preOrder</c>). Null when the payload does not say:
+    /// ingestion then keeps what it has stored.
+    /// </summary>
+    public bool? IsPreOrder { get; init; }
+
+    /// <summary>
+    /// When the customer expects the delivery, in UTC, when the payload states it (Yemeksepeti
+    /// <c>delivery.expectedDeliveryTime</c>). Null keeps the stored time.
+    /// </summary>
+    public DateTime? ExpectedDeliveryAtUtc { get; init; }
+
+    /// <summary>
+    /// When the platform's courier collects the order at the restaurant, in UTC, when the payload states it (Yemeksepeti
+    /// <c>delivery.riderPickupTime</c>). Null keeps the stored time.
+    /// </summary>
+    public DateTime? CourierPickupAtUtc { get; init; }
+
+    /// <summary>
+    /// The code to type or the name to ring at the customer's door (Yemeksepeti <c>delivery.address.intercom</c>), without
+    /// a label: trimmed, never blank and at most <see cref="CustomerDoorCodeMaxLength"/> characters. Null keeps the stored
+    /// one.
+    /// </summary>
+    public string? CustomerDoorCode { get; init; }
+
+    /// <summary>
+    /// The order's VAT as the provider states it (Yemeksepeti <c>price.vatTotal</c>), never negative. It says nothing
+    /// about whether the item prices include it. Null keeps the stored amount.
+    /// </summary>
+    public decimal? VatAmount { get; init; }
 }
 

@@ -23,8 +23,8 @@ public class Order : BaseEntity
     public string ExternalOrderCode { get; set; } = string.Empty;
 
     /// <summary>
-    /// The platform's short code for the order (WAS-353, Trendyol GO <c>orderCode</c>, e.g. "1E1" or "047"), kept as text
-    /// exactly as sent, beside the long number in <see cref="ExternalOrderCode"/>. Null when the platform sends none and
+    /// The platform's short code for the order (WAS-353, Trendyol GO <c>orderCode</c>, e.g. "1E1" or "047", and Yemeksepeti
+    /// <c>shortCode</c>), kept as text exactly as sent, beside the long number in <see cref="ExternalOrderCode"/>. Null when the platform sends none and
     /// for orders stored before Wasla recorded it. Codes repeat over time: never an identity or an idempotency key.
     /// </summary>
     public string? ShortOrderCode { get; set; }
@@ -89,6 +89,26 @@ public class Order : BaseEntity
     public DateTime? PickupAt { get; set; }
 
     /// <summary>
+    /// The customer ordered for a later time, as the platform stated it (Yemeksepeti <c>preOrder</c>). The time itself is
+    /// <see cref="CourierPickupAt"/>, <see cref="ExpectedDeliveryAt"/> or <see cref="PickupAt"/>
+    /// (<c>OrderRequestedTime</c>). False when the platform did not say so, and for every order stored before Wasla
+    /// recorded it. Shown to people only: no automation reads it.
+    /// </summary>
+    public bool IsPreOrder { get; set; }
+
+    /// <summary>
+    /// When the customer expects the delivery (UTC), as the platform stated it (Yemeksepeti
+    /// <c>delivery.expectedDeliveryTime</c>), for a pre-order and a normal order alike. Null when none was sent.
+    /// </summary>
+    public DateTime? ExpectedDeliveryAt { get; set; }
+
+    /// <summary>
+    /// When the platform's courier collects the order at the restaurant (UTC), as the platform stated it (Yemeksepeti
+    /// <c>delivery.riderPickupTime</c>). Null when none was sent, as for an order the restaurant delivers itself.
+    /// </summary>
+    public DateTime? CourierPickupAt { get; set; }
+
+    /// <summary>
     /// The status an operator's lifecycle step was moving the order to when its provider call started, while the call's
     /// result is not recorded (WAS-320). Written, and committed on its own, before the call; cleared by the write that
     /// records the step, and when the call certainly did not reach the provider. While it names the step the order is
@@ -141,6 +161,13 @@ public class Order : BaseEntity
     public string? CustomerCallCode { get; set; }
 
     /// <summary>
+    /// The code to type or the name to ring at the end customer's door, as the platform sent it and without a label
+    /// (Yemeksepeti <c>delivery.address.intercom</c>). Null when the platform sent none, and for every order stored before
+    /// Wasla recorded it.
+    /// </summary>
+    public string? CustomerDoorCode { get; set; }
+
+    /// <summary>
     /// Order-level instruction from the end customer, such as a delivery or preparation request.
     /// This is not an item note. Item instructions stay on <see cref="OrderItem.Notes"/>.
     /// </summary>
@@ -151,6 +178,13 @@ public class Order : BaseEntity
     public decimal TotalAmount { get; set; }
     public decimal DeliveryFee { get; set; }
     public decimal ServiceFee { get; set; }
+
+    /// <summary>
+    /// The order's VAT as the platform stated it (Yemeksepeti <c>price.vatTotal</c>). Whether the item prices include it
+    /// differs by order, so it is shown only where it explains the total (<c>OrderVat</c>) and never added to
+    /// <see cref="TotalAmount"/>, which stays the platform's amount. Null when the platform sent none.
+    /// </summary>
+    public decimal? VatAmount { get; set; }
 
     public PaymentMethod PaymentMethod { get; set; } = PaymentMethod.Unknown;
     public PaymentStatus PaymentStatus { get; set; } = PaymentStatus.Unknown;

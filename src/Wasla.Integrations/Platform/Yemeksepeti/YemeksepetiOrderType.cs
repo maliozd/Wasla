@@ -40,12 +40,20 @@ public static class YemeksepetiOrderType
             return null;
         }
 
-        return riderPickupTime.ValueKind switch
+        try
         {
-            JsonValueKind.Null => ProviderFulfillmentMode.RestaurantCourier,
-            JsonValueKind.String when string.IsNullOrWhiteSpace(riderPickupTime.GetString()) => ProviderFulfillmentMode.RestaurantCourier,
-            JsonValueKind.String => ProviderFulfillmentMode.PlatformCourier,
-            _ => null
-        };
+            return riderPickupTime.ValueKind switch
+            {
+                JsonValueKind.Null => ProviderFulfillmentMode.RestaurantCourier,
+                JsonValueKind.String when string.IsNullOrWhiteSpace(riderPickupTime.GetString()) => ProviderFulfillmentMode.RestaurantCourier,
+                JsonValueKind.String => ProviderFulfillmentMode.PlatformCourier,
+                _ => null
+            };
+        }
+        catch (InvalidOperationException)
+        {
+            // A text that is not valid Unicode (an unpaired surrogate escape) says nothing and never refuses the order.
+            return null;
+        }
     }
 }

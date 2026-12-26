@@ -61,6 +61,7 @@ public class OrderConfiguration : IEntityTypeConfiguration<Order>
         // WAS-330: optional; ingestion trims, drops blanks and cuts longer values to these lengths.
         builder.Property(o => o.CustomerAddressDirections).HasMaxLength(OrderFieldLimits.AddressDirections);
         builder.Property(o => o.CustomerCallCode).HasMaxLength(OrderFieldLimits.CallCode);
+        builder.Property(o => o.CustomerDoorCode).HasMaxLength(OrderFieldLimits.DoorCode);
         builder.Property(o => o.PickupCode).HasMaxLength(64);
         builder.Property(o => o.ChangeVersion).IsRequired();
 
@@ -71,6 +72,7 @@ public class OrderConfiguration : IEntityTypeConfiguration<Order>
         builder.Property(o => o.TotalAmount).HasPrecision(18, 2);
         builder.Property(o => o.DeliveryFee).HasPrecision(18, 2);
         builder.Property(o => o.ServiceFee).HasPrecision(18, 2);
+        builder.Property(o => o.VatAmount).HasPrecision(18, 2);
 
         // RawPayloadJson can be large - no max length constraint, let it be nvarchar(max).
         builder.Property(o => o.RawPayloadJson).HasColumnType("nvarchar(max)");

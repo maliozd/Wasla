@@ -635,15 +635,19 @@ public sealed class OrdersController : BaseController
             FulfillmentMode = order.FulfillmentMode,
             PickupCode = order.PickupCode,
             PickupAtUtc = order.PickupAtUtc,
+            IsPreOrder = order.IsPreOrder,
+            RequestedTime = order.RequestedTime,
             CustomerName = order.CustomerName,
             CustomerPhone = order.CustomerPhone,
             CustomerAddress = order.CustomerAddress,
             CustomerAddressDirections = order.CustomerAddressDirections,
             CustomerCallCode = order.CustomerCallCode,
+            CustomerDoorCode = order.CustomerDoorCode,
             CustomerNote = order.CustomerNote,
             TotalAmount = order.TotalAmount,
             DeliveryFee = order.DeliveryFee,
             ServiceFee = order.ServiceFee,
+            VatRowAmount = order.VatRowAmount,
             PaymentMethod = order.PaymentMethod,
             CreatedAtPlatformUtc = order.CreatedAtPlatformUtc,
             PlatformModifiedAtUtc = order.PlatformModifiedAtUtc,
@@ -667,6 +671,7 @@ public sealed class OrdersController : BaseController
                 UnitPrice = i.UnitPrice,
                 TotalPrice = i.TotalPrice,
                 Notes = i.Notes,
+                UnavailabilityHandling = i.UnavailabilityHandling,
                 Options = i.Options.Select(o => new OrderDetailViewModel.OptionRow
                 {
                     Name = o.Name,
@@ -872,7 +877,9 @@ public sealed class OrdersController : BaseController
                     })
                     .ToList(),
                 AutoApproveUnconfirmed = o.AutoApproveUnconfirmed,
-                FulfillmentMode = o.FulfillmentMode
+                FulfillmentMode = o.FulfillmentMode,
+                IsPreOrder = o.IsPreOrder,
+                RequestedTime = o.RequestedTime
             };
         }).ToList();
 

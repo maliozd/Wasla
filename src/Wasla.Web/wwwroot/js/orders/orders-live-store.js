@@ -75,6 +75,13 @@
     return { main: String(own), platform: platform, line: [String(own), platform].filter(Boolean).join(" · ") };
   }
 
+  /** A pre-order's marker as text: "" for an order that is not one, otherwise its requested time and what happens then. */
+  function preOrderSignature(order) {
+    if (!order || order.isDemo || order.isPreOrder !== true) return "";
+    const requested = order.requestedTime;
+    return "pre-order" + (requested ? "|" + requested.atUtc + "|" + requested.kind : "");
+  }
+
   /**
    * The lines a Board card shows an item's options on, in the provider's order: a removed ingredient (its name ends with
    * removedMark) has a line of its own with a minus, so it is never read as an addition; the others share a line.
@@ -115,6 +122,9 @@
       order.autoApproveUnconfirmed === true ? "unconfirmed" : "",
       order.fulfillmentMode || "",
       order.restaurantCompletesPickup === true ? "completes-pickup" : "",
+      preOrderSignature(order),
+      order.requestedTime ? order.requestedTime.atUtc : "",
+      order.customerDoorCode || "",
       itemPart
     ].join("\u001d");
   }
@@ -306,6 +316,9 @@
       if (order.fulfillmentMode != null && typeof order.fulfillmentMode !== "string") return { ok: false, reason: "fulfillmentMode" };
       if (order.restaurantCompletesPickup != null && typeof order.restaurantCompletesPickup !== "boolean") return { ok: false, reason: "restaurantCompletesPickup" };
       if (order.receiptProblem != null && typeof order.receiptProblem !== "string") return { ok: false, reason: "receiptProblem" };
+      if (order.isPreOrder != null && typeof order.isPreOrder !== "boolean") return { ok: false, reason: "isPreOrder" };
+      if (order.requestedTime != null && (!isTimestamp(order.requestedTime.atUtc) || typeof order.requestedTime.kind !== "string")) return { ok: false, reason: "requestedTime" };
+      if (order.customerDoorCode != null && typeof order.customerDoorCode !== "string") return { ok: false, reason: "doorCode" };
       if (!Array.isArray(order.items)) return { ok: false, reason: "items" };
       for (let n = 0; n < order.items.length; n++) {
         const item = order.items[n];
@@ -691,6 +704,7 @@
     demoImageUrl: demoImageUrl,
     orderCodes: orderCodes,
     orderContentSignature: orderContentSignature,
+    preOrderSignature: preOrderSignature,
     formatAmount: formatAmount,
     formatCount: formatCount,
     applyDetailCurrency: applyDetailCurrency,
@@ -1168,6 +1182,8 @@ function attachBrowser(O, global, api) {
     platform.className = "orders-card-platform";
     platform.appendChild(createPlatformBadge(order.platform, order));
     syncFulfillmentBadge(platform, order, true);
+    platform.setAttribute("data-preorder-host", "compact");
+    syncPreOrderBadge(platform, order, serverTimeUtc);
     const code = document.createElement("span");
     code.className = "wasla-live-summary-row__code";
     code.title = api.orderCodes(order).line;
@@ -1230,7 +1246,9 @@ function attachBrowser(O, global, api) {
     const fulfillmentHost = document.createElement("div");
     fulfillmentHost.className = "wasla-live-card__fulfillment";
     fulfillmentHost.setAttribute("data-fulfillment-host", "");
+    fulfillmentHost.setAttribute("data-preorder-host", "");
     syncFulfillmentBadge(fulfillmentHost, order);
+    syncPreOrderBadge(fulfillmentHost, order, serverTimeUtc);
     const status = document.createElement("span");
     status.className = statusClass(order.status);
     status.setAttribute("data-status-badge", "");
@@ -1375,6 +1393,11 @@ function attachBrowser(O, global, api) {
     meta.appendChild(received);
     identity.appendChild(headline);
     identity.appendChild(meta);
+    const preOrderHost = document.createElement("div");
+    preOrderHost.className = "wasla-live-list-row__preorder";
+    preOrderHost.setAttribute("data-preorder-host", "");
+    syncPreOrderBadge(preOrderHost, order, serverTimeUtc);
+    identity.appendChild(preOrderHost);
 
     const customer = document.createElement("div");
     customer.className = "wasla-live-list-row__customer";
@@ -1521,6 +1544,74 @@ function attachBrowser(O, global, api) {
     }
     if (current) return;
     host.appendChild(wanted);
+  }
+
+  // What happens at a requested time, by the kind the server sends. Any other kind shows the time alone.
+  const REQUESTED_TIME_MESSAGES = {
+    Delivery: "requestedDelivery",
+    CourierPickup: "requestedCourierPickup",
+    CustomerPickup: "requestedCustomerPickup"
+  };
+
+  /**
+   * The marker of an order for a later time, with that time (and its date when it is not today); the same marker the
+   * server pages draw (_OrderPreOrderBadge). Compact (summary lines): the icon alone, with the words read aloud and in
+   * the tooltip.
+   */
+  function createPreOrderBadge(order, serverTimeUtc, compact) {
+    const requested = order.requestedTime;
+    const time = requested ? formatReceived(requested.atUtc, serverTimeUtc) : "";
+    const kindKey = requested && Object.prototype.hasOwnProperty.call(REQUESTED_TIME_MESSAGES, requested.kind) ? REQUESTED_TIME_MESSAGES[requested.kind] : "";
+    const kind = kindKey ? message(kindKey) : "";
+    const label = message("preOrder");
+    const meaning = [kind, time].filter(Boolean).join(": ");
+    const badge = document.createElement("span");
+    badge.className = "wasla-preorder-badge" + (compact ? " wasla-preorder-badge--compact" : "");
+    badge.setAttribute("data-preorder-badge", "");
+    badge.title = compact ? [label, meaning].filter(Boolean).join(" · ") : meaning;
+    const icon = document.createElement("i");
+    icon.className = "bi bi-calendar-event";
+    icon.setAttribute("aria-hidden", "true");
+    const text = document.createElement("span");
+    text.className = "wasla-preorder-badge__text" + (compact ? " visually-hidden" : "");
+    text.textContent = label;
+    badge.appendChild(icon);
+    badge.appendChild(text);
+    if (time) {
+      if (kind) {
+        const spoken = document.createElement("span");
+        spoken.className = "visually-hidden";
+        spoken.textContent = " " + kind + ": ";
+        badge.appendChild(spoken);
+      }
+      const value = document.createElement("bdi");
+      value.className = "wasla-preorder-badge__time" + (compact ? " visually-hidden" : "");
+      value.setAttribute("data-preorder-time", "");
+      value.textContent = time;
+      badge.appendChild(value);
+    }
+    return badge;
+  }
+
+  /**
+   * Adds, replaces or removes the pre-order marker so it matches the order and today's date: root is the marker's host
+   * (data-preorder-host) or an entry that holds one. It comes before the other markers.
+   */
+  function syncPreOrderBadge(root, order, serverTimeUtc) {
+    if (!root || !root.querySelector) return;
+    const host = root.hasAttribute && root.hasAttribute("data-preorder-host") ? root : root.querySelector("[data-preorder-host]");
+    if (!host) return;
+    const current = host.querySelector("[data-preorder-badge]");
+    if (!api.preOrderSignature(order)) {
+      if (current) current.remove();
+      return;
+    }
+    const compact = host.getAttribute("data-preorder-host") === "compact";
+    const wanted = createPreOrderBadge(order, serverTimeUtc, compact);
+    if (current && current.title === wanted.title && current.textContent === wanted.textContent) return;
+    if (current) current.remove();
+    if (compact) host.appendChild(wanted);
+    else host.insertBefore(wanted, host.firstChild);
   }
 
   // WAS-340: the words of each receipt problem the server can set on an order. Any other value shows nothing.
@@ -1803,6 +1894,7 @@ function attachBrowser(O, global, api) {
       addressEl.title = address;
     }
     syncListAddressDirections(customer, addressEl, order);
+    syncListDoorCode(customer, addressEl, order);
     syncListOrderNote(customer, order);
   }
 
@@ -1831,6 +1923,30 @@ function attachBrowser(O, global, api) {
     const textEl = block.querySelector("[data-customer-address-directions-text]");
     if (textEl && textEl.textContent !== directions) textEl.textContent = directions;
     block.title = directions;
+  }
+
+  // The code or name for the customer's door, right under the address and before its directions.
+  function syncListDoorCode(customer, addressEl, order) {
+    const code = order.customerDoorCode == null ? "" : String(order.customerDoorCode).trim();
+    let block = customer.querySelector("[data-customer-door-code]");
+    if (!code || !addressEl) {
+      if (block) block.remove();
+      return;
+    }
+    if (!block) {
+      block = document.createElement("p");
+      block.className = "wasla-live-list-row__customer-directions";
+      block.setAttribute("data-customer-door-code", "");
+      const label = document.createElement("span");
+      label.className = "wasla-live-list-row__customer-directions-label";
+      label.textContent = message("doorCode") + ": ";
+      block.appendChild(label);
+      block.appendChild(document.createElement("bdi"));
+    }
+    if (block.previousElementSibling !== addressEl) addressEl.insertAdjacentElement("afterend", block);
+    const value = block.querySelector("bdi");
+    if (value.textContent !== code) value.textContent = code;
+    block.title = code;
   }
 
   const ORDER_NOTE_ATTENTION_MS = 10000;
@@ -2034,6 +2150,7 @@ function attachBrowser(O, global, api) {
     markReceivedDay(card.querySelector("[data-received-row]"), orderTimeUtc(order), serverTimeUtc);
     setText(card.querySelector("[data-order-time-label]"), orderTimeLabel(order));
     syncLate(card, order, serverTimeUtc);
+    syncPreOrderBadge(card, order, serverTimeUtc);
     cardTimes.set(card, key);
     return changed;
   }
@@ -2066,6 +2183,7 @@ function attachBrowser(O, global, api) {
     syncCodes(codeHost, mainCode, order);
     if (mainCode && card.getAttribute("data-live-layout") === "board") mainCode.title = api.orderCodes(order).line;
     syncFulfillmentBadge(card.querySelector("[data-fulfillment-host]") || card.querySelector(".orders-card-platform"), order);
+    syncPreOrderBadge(card, order, serverTimeUtc);
     if (card.getAttribute("data-live-layout") === "list") {
       syncListCustomer(card, order);
       const fresh = card.querySelector("[data-new-badge]");
@@ -2379,7 +2497,7 @@ function attachBrowser(O, global, api) {
     const itemPart = items.map(function (item) {
       return String(item.quantity) + "\u001f" + (item.productName || "");
     }).join("\u001e");
-    return [order.status || "", api.orderCodes(order).line, order.platform || "", order.fulfillmentMode || "", itemPart].join("\u001d");
+    return [order.status || "", api.orderCodes(order).line, order.platform || "", order.fulfillmentMode || "", api.preOrderSignature(order), itemPart].join("\u001d");
   }
 
   function createBrandedEmpty(kind) {
@@ -2593,8 +2711,14 @@ function attachBrowser(O, global, api) {
     summary.textContent = productSummary(order.items);
     summary.title = summary.textContent;
 
+    const preOrderHost = document.createElement("span");
+    preOrderHost.className = "wasla-live-focus-entry__preorder";
+    preOrderHost.setAttribute("data-preorder-host", "");
+    syncPreOrderBadge(preOrderHost, order, serverTimeUtc);
+
     button.appendChild(code);
     button.appendChild(meta);
+    button.appendChild(preOrderHost);
     button.appendChild(summary);
     button.setAttribute("data-live-signature", queueSignature(order));
     button.setAttribute("data-platform", order.platform || "");
@@ -2604,6 +2728,7 @@ function attachBrowser(O, global, api) {
   function updateFocusEntry(entry, order, serverTimeUtc) {
     const signature = queueSignature(order);
     const elapsed = formatElapsed(serverTimeUtc, orderTimeUtc(order));
+    syncPreOrderBadge(entry, order, serverTimeUtc);
     if (entry.getAttribute("data-live-signature") === signature) {
       const elapsedEl = entry.querySelector("[data-elapsed]");
       if (elapsedEl && elapsedEl.textContent !== elapsed) {

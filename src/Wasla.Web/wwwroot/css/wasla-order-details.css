@@ -194,6 +194,18 @@ body.wasla-tenant.wasla-app .wasla-od-head__code {
   font-variant-numeric: tabular-nums;
 }
 
+/* The time the platform stated for the order: the first line of the ticket, a pre-order's in large figures. */
+.wasla-od .wasla-order-requested {
+  margin-top: 1rem;
+  font-size: 1rem;
+}
+
+.wasla-od .wasla-order-requested--preorder .wasla-order-requested__time {
+  font-size: 1.4rem;
+  font-weight: 750;
+  line-height: 1.1;
+}
+
 .wasla-od-banner {
   display: flex;
   align-items: center;
@@ -292,6 +304,15 @@ body.wasla-tenant.wasla-app .wasla-od-head__code {
   margin: 0.15rem 0 0;
   color: var(--wasla-text-secondary);
   font-size: 0.9rem;
+}
+
+.wasla-od-item .wasla-order-unavailable {
+  flex-basis: 100%;
+}
+
+.wasla-od-items + .wasla-order-unavailable {
+  margin-top: 0.75rem;
+  font-size: 0.95rem;
 }
 
 .wasla-od-item__amount {

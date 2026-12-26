@@ -293,6 +293,28 @@ public sealed class OrderAutomationAgeTests : IDisposable
         Assert.Null((await OrdersAsync())["pushed"].AutoApproveState);
     }
 
+    /// <summary>The kitchen gets a pre-order's receipt at the acceptance, like any other order's (owner's decision of 2026-12-26).</summary>
+    [Fact]
+    public async Task APreOrder_IsApprovedAndPrintedAtOnce_HoweverFarAwayItsTimeIs()
+    {
+        var connection = await SeedTenantAsync(platform: FoodPlatform.Yemeksepeti);
+        var pushed = WindowedProvider.Order(ProviderPlatform.Yemeksepeti, "advance", "RECEIVED", _now.AddMinutes(-1), _now) with
+        {
+            IsPreOrder = true,
+            ExpectedDeliveryAtUtc = _now.AddHours(20)
+        };
+
+        await Worker().IngestPushedOrderAsync(_tenant, connection, pushed, Ct);
+        await Worker().RunPushedOrderAutomationAsync(_tenant, (await OrdersAsync())["advance"].Id, Ct);
+
+        var order = (await OrdersAsync())["advance"];
+        Assert.True(order.IsPreOrder);
+        Assert.Equal(OrderStatus.Preparing, order.InternalStatus);
+        Assert.False(order.FirstReceiptDue);
+        Assert.Equal(["advance"], _yemeksepeti.Accepted);
+        Assert.Equal(["advance"], await PrintedAsync());
+    }
+
     public void Dispose()
     {
         _tenants.Dispose();

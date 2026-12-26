@@ -38,6 +38,7 @@
             </div>
             <div class="wasla-live-detail__platform">
                 @await Html.PartialAsync("_PlatformBadge", (Platform: (object?)Model.Platform, DisplayName: (string?)null))
+                @await Html.PartialAsync("_OrderPreOrderBadge", new OrderPreOrderBadgeModel(Model.IsPreOrder, Model.RequestedTime, ShowTime: Model.RequestedTimeLine is null))
                 @await Html.PartialAsync("_OrderFulfillmentBadge", new OrderFulfillmentBadgeModel(Model.FulfillmentMode))
             </div>
             <div class="wasla-live-detail__meta">
@@ -53,6 +54,7 @@
             {
                 <p class="wasla-live-detail__time-unknown" data-detail-modal-only data-order-time-unknown>@L["Orders.Details.OrderTimeUnknown"]</p>
             }
+            <partial name="_OrderRequestedTime" model="Model" />
         </div>
     </header>
 
@@ -104,9 +106,14 @@
                                 {
                                     <p class="wasla-live-detail__note">@i.Notes</p>
                                 }
+                                @if (Model.SharedUnavailabilityHandling is null)
+                                {
+                                    <partial name="_OrderItemUnavailability" model="i.UnavailabilityHandling" />
+                                }
                             </li>
                         }
                     </ul>
+                    <partial name="_OrderItemUnavailability" model="Model.SharedUnavailabilityHandling" />
                 }
 
                 <dl class="wasla-live-detail__totals">
@@ -122,6 +129,13 @@
                         <div>
                             <dt>@L["Orders.Details.ServiceFee"]</dt>
                             <dd data-money="@InvariantAmount(Model.ServiceFee)">@OrderUiHelper.FormatAmount(Model.ServiceFee)</dd>
+                        </div>
+                    }
+                    @if (Model.VatRowAmount is { } vat)
+                    {
+                        <div data-order-vat>
+                            <dt>@L["Orders.Details.Vat"]</dt>
+                            <dd data-money="@InvariantAmount(vat)">@OrderUiHelper.FormatAmount(vat)</dd>
                         </div>
                     }
                     <div class="wasla-live-detail__grand">
@@ -177,6 +191,7 @@
                     <div class="wasla-live-detail__fact wasla-live-detail__fact--address">
                         <dt>@L["Orders.Details.Address"]</dt>
                         <dd>@OrderUiHelper.DisplayOrDash(Model.CustomerAddress)</dd>
+                        <partial name="_OrderDoorCode" model="Model" />
                         <partial name="_OrderAddressDirections" model="Model" />
                     </div>
                 }
@@ -201,6 +216,13 @@
                     <div class="wasla-live-detail__summary-row">
                         <dt>@L["Orders.Details.ServiceFee"]</dt>
                         <dd data-money="@InvariantAmount(Model.ServiceFee)">@OrderUiHelper.FormatAmount(Model.ServiceFee)</dd>
+                    </div>
+                }
+                @if (Model.VatRowAmount is { } summaryVat)
+                {
+                    <div class="wasla-live-detail__summary-row" data-order-vat>
+                        <dt>@L["Orders.Details.Vat"]</dt>
+                        <dd data-money="@InvariantAmount(summaryVat)">@OrderUiHelper.FormatAmount(summaryVat)</dd>
                     </div>
                 }
                 <div class="wasla-live-detail__summary-total">

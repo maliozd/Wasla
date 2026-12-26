@@ -481,7 +481,7 @@ Every package carries a long `orderNumber` and a short `orderCode`. Checked agai
 
 - The client sends the number as `ExternalOrderDto.ExternalOrderCode` and the code as `ShortOrderCode`: trimmed text, leading zeros kept, blank as null. A code longer than 32 characters is not a short code: it is logged by its length and left out, never cut.
 - The package `id` stays the order's identity. The code repeats over time and is never one. How Wasla stores and searches both: [../orders/lifecycle.md](../orders/lifecycle.md#order-number-and-short-code-was-353). The screens and the receipt show them below [Wasla's own number](../orders/lifecycle.md#waslas-own-order-number-was-358).
-- The mock Trendyol GO client derives a code of 3 or 5 characters from the order id, so every fetch of an order repeats it. Yemeksepeti orders have no short code apart from their order code.
+- The mock Trendyol GO client derives a code of 3 or 5 characters from the order id, so every fetch of an order repeats it. For Yemeksepeti the short code is the dispatch's `shortCode` ([yemeksepeti-direct.md](yemeksepeti-direct.md#storing-an-order)); the mock Yemeksepeti client sends none.
 - The seller panel's past-orders list ("Geçmiş Siparişler") shows the 11-digit number and no short code (the owner's screenshot, 2026-12-25). The documentation does not say what the code is for. Not verified: which of the two the panel's active orders and the couriers use.
 
 ### Trendyol GO extra and removed ingredients (WAS-352)

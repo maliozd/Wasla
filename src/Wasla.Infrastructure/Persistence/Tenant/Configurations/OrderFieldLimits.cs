@@ -17,4 +17,10 @@ internal static class OrderFieldLimits
     /// is treated as absent, never cut, because a cut code would name another order.
     /// </summary>
     public const int ShortOrderCode = Wasla.Integrations.Platform.Dtos.ExternalOrderDto.ShortOrderCodeMaxLength;
+
+    /// <summary>
+    /// <see cref="Wasla.Domain.Entities.TenantDb.Order.CustomerDoorCode"/>: the length Yemeksepeti documents. A longer one
+    /// is treated as absent, never cut, because a cut code would not open the door.
+    /// </summary>
+    public const int DoorCode = Wasla.Integrations.Platform.Dtos.ExternalOrderDto.CustomerDoorCodeMaxLength;
 }
