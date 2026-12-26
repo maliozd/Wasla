@@ -55,6 +55,24 @@ public sealed class YemeksepetiRestaurantLinkStore(
     }
 
     /// <summary>
+    /// Records that Wasla could not take an order for the setup's restaurant (WAS-344). A later failure moves the time on,
+    /// an earlier one never moves it back.
+    /// </summary>
+    public Task RecordOrderFailureAsync(Guid linkId, DateTime failedAtUtc, CancellationToken ct) =>
+        central.YemeksepetiRestaurantLinks
+            .Where(l => l.Id == linkId && l.RetiredAtUtc == null && (l.LastOrderFailureAtUtc == null || l.LastOrderFailureAtUtc < failedAtUtc))
+            .ExecuteUpdateAsync(s => s.SetProperty(l => l.LastOrderFailureAtUtc, failedAtUtc), ct);
+
+    /// <summary>
+    /// Clears the recorded failure once Wasla took an order at <paramref name="takenAtUtc"/> (WAS-344). A failure after
+    /// that moment stays. Without a recorded failure nothing is written.
+    /// </summary>
+    public Task ClearOrderFailureAsync(Guid linkId, DateTime takenAtUtc, CancellationToken ct) =>
+        central.YemeksepetiRestaurantLinks
+            .Where(l => l.Id == linkId && l.LastOrderFailureAtUtc != null && l.LastOrderFailureAtUtc <= takenAtUtc)
+            .ExecuteUpdateAsync(s => s.SetProperty(l => l.LastOrderFailureAtUtc, (DateTime?)null), ct);
+
+    /// <summary>
     /// Records an order for a Remote ID that no setup holds, or counts one more delivery of it. Identifiers only; values
     /// longer than their column are cut.
     /// </summary>

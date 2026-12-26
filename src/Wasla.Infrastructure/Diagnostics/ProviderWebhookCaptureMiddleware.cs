@@ -5,6 +5,7 @@ using System.Text.Json.Nodes;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.Extensions;
 using Microsoft.Extensions.Logging;
+using Wasla.Infrastructure.Platform.Yemeksepeti.Direct;
 using Wasla.Integrations.Diagnostics;
 
 namespace Wasla.Infrastructure.Diagnostics;
@@ -15,7 +16,8 @@ namespace Wasla.Infrastructure.Diagnostics;
 /// <see cref="ProviderCaptureFileWriter"/>: the time, the direction (<c>incoming</c>), the source (the provider's path
 /// segment), method, address, the request body, the answer's status and body, and the elapsed time or the error type.
 /// What is never written is listed on <see cref="ProviderCaptureFileWriter"/>; in particular no header is written, so
-/// the middleware tokens and webhook secrets never reach a file.
+/// the middleware tokens and webhook secrets never reach a file. Wasla's own check of its public address (WAS-344) is no
+/// provider request and is left out.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -103,10 +105,13 @@ public sealed class ProviderWebhookCaptureMiddleware(RequestDelegate next, Provi
 
     /// <summary>
     /// <c>webhook-{segment}</c> for a path under a webhook root, the segment being the provider's (for example
-    /// <c>webhook-yemeksepeti</c>, <c>webhook-trendyol-go</c>); null for any other path.
+    /// <c>webhook-yemeksepeti</c>, <c>webhook-trendyol-go</c>); null for any other path and for Wasla's own check.
     /// </summary>
     internal static string? Source(PathString path)
     {
+        if (path.Equals(YemeksepetiWebhookRoutes.ReadyPath, StringComparison.OrdinalIgnoreCase))
+            return null;
+
         foreach (var root in WebhookRoots)
         {
             if (!path.StartsWithSegments(root, StringComparison.OrdinalIgnoreCase, out var rest) || !rest.HasValue)

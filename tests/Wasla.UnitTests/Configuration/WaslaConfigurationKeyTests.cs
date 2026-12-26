@@ -57,7 +57,8 @@ public sealed partial class WaslaConfigurationKeyTests
         "Wasla:TenantOnboarding:ApplicationBaseDomain",
         "Wasla:TenantOnboarding:MarketingBaseDomain",
         "Wasla:TenantOnboarding:SqlAuth",
-        "Wasla:TenantOnboarding:TrialDays"
+        "Wasla:TenantOnboarding:TrialDays",
+        "YemeksepetiDirect:PublicBaseUrl"
     };
 
     /// <summary>Logging category names are open-ended; their levels live under these sections.</summary>
@@ -330,6 +331,8 @@ public sealed partial class WaslaConfigurationKeyTests
             "Platform:Yemeksepeti:CallbackBaseUrl",
             // WAS-328: Wasla's Yemeksepeti plugin credentials, in the secrets file.
             "Platform:Yemeksepeti:PluginUsername", "Platform:Yemeksepeti:PluginPassword",
+            // WAS-344: Wasla's own Yemeksepeti webhook address, which Wasla.Web checks.
+            "YemeksepetiDirect:PublicBaseUrl",
             "ProviderCapture:Directory", "ProviderCapture:RetentionDays",
             "TrustedProxies:KnownProxies",
             "AuthenticationRateLimiting:TenantLogin:PermitLimit",
