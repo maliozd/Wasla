@@ -28,18 +28,6 @@
   <data name="Button.ShowToken" xml:space="preserve">
     <value>إظهار</value>
   </data>
-  <data name="Button.StartListening" xml:space="preserve">
-    <value>بدء</value>
-  </data>
-  <data name="Button.StopListening" xml:space="preserve">
-    <value>إيقاف</value>
-  </data>
-  <data name="Button.TestConnection" xml:space="preserve">
-    <value>اختبار الاتصال</value>
-  </data>
-  <data name="Button.TestPrinter" xml:space="preserve">
-    <value>طباعة إيصال تجريبي</value>
-  </data>
   <data name="Common.AppTitle" xml:space="preserve">
     <value>Wasla Print Bridge</value>
   </data>
@@ -109,12 +97,6 @@
   <data name="Dashboard.DeviceStatus" xml:space="preserve">
     <value>حالة الجهاز</value>
   </data>
-  <data name="Dashboard.FailedToday" xml:space="preserve">
-    <value>فشل اليوم</value>
-  </data>
-  <data name="Dashboard.JobsToday" xml:space="preserve">
-    <value>مهام اليوم</value>
-  </data>
   <data name="Dashboard.LastPoll" xml:space="preserve">
     <value>آخر استعلام</value>
   </data>
@@ -129,7 +111,7 @@
     <value>فشلت الطباعة التجريبية.</value>
   </data>
   <data name="JobStatus.Failed" xml:space="preserve">
-    <value>فشل</value>
+    <value>لم يُطبع</value>
   </data>
   <data name="JobStatus.Pending" xml:space="preserve">
     <value>قيد الانتظار</value>
@@ -142,21 +124,6 @@
   </data>
   <data name="JobStatus.Skipped" xml:space="preserve">
     <value>تم التخطي</value>
-  </data>
-  <data name="JobStatusBadge.Failed" xml:space="preserve">
-    <value>⚠ فشل</value>
-  </data>
-  <data name="JobStatusBadge.Pending" xml:space="preserve">
-    <value>○ قيد الانتظار</value>
-  </data>
-  <data name="JobStatusBadge.Printed" xml:space="preserve">
-    <value>✓ أُرسل إلى الطابعة</value>
-  </data>
-  <data name="JobStatusBadge.Printing" xml:space="preserve">
-    <value>⏳ يطبع</value>
-  </data>
-  <data name="JobStatusBadge.Skipped" xml:space="preserve">
-    <value>– تم التخطي</value>
   </data>
   <data name="Language.Arabic" xml:space="preserve">
     <value>العربية</value>
@@ -209,9 +176,6 @@
   <data name="Printing.Started" xml:space="preserve">
     <value>بدأت الطباعة</value>
   </data>
-  <data name="RecentJobs.Empty" xml:space="preserve">
-    <value>لم تتم معالجة أي مهام طباعة في هذه الجلسة بعد.</value>
-  </data>
   <data name="Settings.AgentToken" xml:space="preserve">
     <value>رمز الجهاز</value>
   </data>
@@ -248,9 +212,6 @@
   </data>
   <data name="Settings.Section.Device" xml:space="preserve"><value>هوية الجهاز</value></data>
   <data name="Settings.Section.DeviceHelp" xml:space="preserve"><value>إدارة معلومات العرض المحلية لتثبيت Print Bridge هذا.</value></data>
-  <data name="Settings.DryRunEnabledWarning" xml:space="preserve">
-    <value>وضع الاختبار مفعّل. لن تُطبع الفواتير؛ سيتم تسجيل المهام فقط.</value>
-  </data>
   <data name="Status.Connected" xml:space="preserve">
     <value>متصل</value>
   </data>
@@ -259,12 +220,6 @@
   </data>
   <data name="Status.Disconnected" xml:space="preserve">
     <value>غير متصل</value>
-  </data>
-  <data name="Status.Offline" xml:space="preserve">
-    <value>غير متصل</value>
-  </data>
-  <data name="Status.Online" xml:space="preserve">
-    <value>متصل بالشبكة</value>
   </data>
   <data name="Status.Polling" xml:space="preserve">
     <value>يعمل</value>
@@ -275,47 +230,14 @@
   <data name="Status.Ready" xml:space="preserve">
     <value>جاهز</value>
   </data>
-  <data name="Status.Running" xml:space="preserve">
-    <value>يعمل</value>
-  </data>
-  <data name="Status.Stopped" xml:space="preserve">
-    <value>متوقف</value>
-  </data>
-  <data name="ConnectionStatus.Connected" xml:space="preserve">
-    <value>متصل</value>
-  </data>
-  <data name="ConnectionStatus.NotConfigured" xml:space="preserve">
-    <value>غير مهيأ</value>
-  </data>
-  <data name="ConnectionStatus.Disconnected" xml:space="preserve">
-    <value>غير متصل</value>
-  </data>
   <data name="ConnectionStatus.Error" xml:space="preserve">
     <value>خطأ</value>
-  </data>
-  <data name="ConnectionStatus.Stopped" xml:space="preserve">
-    <value>متوقف</value>
-  </data>
-  <data name="ConnectionSummary.NotConnected" xml:space="preserve">
-    <value>غير متصل</value>
-  </data>
-  <data name="ConnectionSummary.Disabled" xml:space="preserve">
-    <value>معطّل</value>
   </data>
   <data name="Dashboard.DeviceName" xml:space="preserve">
     <value>اسم الجهاز</value>
   </data>
-  <data name="Dashboard.LastContact" xml:space="preserve">
-    <value>آخر اتصال</value>
-  </data>
-  <data name="Dashboard.LastPrint" xml:space="preserve">
-    <value>آخر طباعة</value>
-  </data>
   <data name="Dashboard.LastSuccessfulPoll" xml:space="preserve">
     <value>آخر استطلاع ناجح</value>
-  </data>
-  <data name="Dashboard.ServerStatus" xml:space="preserve">
-    <value>اتصال الخادم</value>
   </data>
   <data name="Dashboard.Version" xml:space="preserve">
     <value>الإصدار</value>
@@ -326,26 +248,11 @@
   <data name="Platform.Yemeksepeti" xml:space="preserve">
     <value>Yemeksepeti</value>
   </data>
-  <data name="PrintHistory.Column.Order" xml:space="preserve">
-    <value>رقم الطلب</value>
-  </data>
-  <data name="PrintHistory.Column.Platform" xml:space="preserve">
-    <value>المنصة</value>
-  </data>
-  <data name="PrintHistory.Column.Printer" xml:space="preserve">
-    <value>الطابعة</value>
-  </data>
-  <data name="PrintHistory.Column.Status" xml:space="preserve">
-    <value>الحالة</value>
-  </data>
-  <data name="PrintHistory.Column.Time" xml:space="preserve">
-    <value>التاريخ/الوقت</value>
-  </data>
   <data name="PrintHistory.Empty" xml:space="preserve">
-    <value>لا يوجد سجل طباعة محفوظ.</value>
+    <value>لا توجد إيصالات في هذا النطاق.</value>
   </data>
   <data name="PrintHistory.EmptyFiltered" xml:space="preserve">
-    <value>لا توجد سجلات تطابق الفلتر أو البحث المحدد.</value>
+    <value>لا توجد إيصالات تطابق بحثك.</value>
   </data>
   <data name="PrintHistory.Filter.Last30Days" xml:space="preserve">
     <value>آخر 30 يومًا</value>
@@ -380,9 +287,6 @@
   <data name="Reprint.AlreadyPending" xml:space="preserve">
     <value>يوجد بالفعل مهمة طباعة معلقة لهذا الطلب.</value>
   </data>
-  <data name="Reprint.Button" xml:space="preserve">
-    <value>إعادة الطباعة</value>
-  </data>
   <data name="Reprint.Created" xml:space="preserve">
     <value>تم إنشاء مهمة إعادة الطباعة. سيلتقطها Print Bridge قريبًا.</value>
   </data>
@@ -398,23 +302,11 @@
   <data name="Reprint.OrderNotFound" xml:space="preserve">
     <value>الطلب غير موجود.</value>
   </data>
-  <data name="Tab.PrintHistory" xml:space="preserve">
-    <value>سجل الطباعة</value>
-  </data>
   <data name="Tab.Settings" xml:space="preserve">
     <value>الإعدادات</value>
   </data>
-  <data name="Tray.ConnectionStatus" xml:space="preserve">
-    <value>● {0}</value>
-  </data>
   <data name="Tray.Exit" xml:space="preserve">
     <value>إغلاق التطبيق (تستمر الطباعة)</value>
-  </data>
-  <data name="Tray.PrintHistory" xml:space="preserve">
-    <value>سجل الطباعة</value>
-  </data>
-  <data name="Tray.PrinterTest" xml:space="preserve">
-    <value>اختبار الطابعة</value>
   </data>
   <data name="Tray.Logs" xml:space="preserve">
     <value>السجلات</value>
@@ -476,9 +368,6 @@
   <data name="Validation.PrinterRequired" xml:space="preserve">
     <value>اختر طابعة قبل بدء طباعة الإيصالات.</value>
   </data>
-  <data name="JobType.Receipt" xml:space="preserve">
-    <value>إيصال</value>
-  </data>
   <data name="Auto.InvalidLink" xml:space="preserve"><value>رابط الإعداد غير صالح أو تالف.</value></data>
   <data name="Auto.Connected" xml:space="preserve"><value>تم الاتصال بـ Print Bridge بنجاح.</value></data>
   <data name="Auto.ConnectedPrinterMissing" xml:space="preserve"><value>اكتمل اتصال Wasla. اختر طابعة قبل بدء طباعة الإيصالات.</value></data>
@@ -502,12 +391,6 @@
   <data name="Auto.ChangePending" xml:space="preserve"><value>لم يتم تأكيد نقل Print Bridge إلى المطعم الجديد بعد. سيُكمل Print Bridge التغيير تلقائيًا بمجرد إمكانية الوصول إلى خادم Wasla. وفي هذه الأثناء لن يطبع أبدًا طلبات مطعم لم يعد ينتمي إليه.</value></data>
   <data name="Auto.DestinationDeviceDisabled" xml:space="preserve"><value>الجهاز الذي اختاره المطعم الجديد في Wasla متوقف (غير نشط)، لذلك لم يُنقل Print Bridge إليه. لم يتغير شيء. فعّل الجهاز في Wasla، أو أنشئ رابط إعداد لجهاز جديد.</value></data>
   <data name="Auto.PreviousChangeCompleted" xml:space="preserve"><value>اكتمل أولًا تغيير المطعم الذي وافقت عليه سابقًا؛ أصبح Print Bridge الآن متصلًا بذلك المطعم. لم يُطبَّق رابط الإعداد الذي فتحته للتو؛ افتحه مرة أخرى إذا كنت لا تزال بحاجة إليه.</value></data>
-  <data name="Shell.Connection.Connecting" xml:space="preserve">
-    <value>جارٍ الاتصال</value>
-  </data>
-  <data name="Shell.Detail.Online" xml:space="preserve">
-    <value>متصل بـ Wasla. بانتظار مهام إيصالات جديدة.</value>
-  </data>
   <data name="Shell.Detail.Connecting" xml:space="preserve">
     <value>جارٍ الاتصال بخادم Wasla…</value>
   </data>
@@ -520,26 +403,11 @@
   <data name="Shell.Detail.UnexpectedError" xml:space="preserve">
     <value>حدث خطأ غير متوقع. التفاصيل في ملف السجل: الإعدادات ← إعدادات متقدمة ← فتح مجلد السجلات.</value>
   </data>
-  <data name="Shell.LastJob.Title" xml:space="preserve">
-    <value>آخر مهمة طباعة</value>
-  </data>
-  <data name="Shell.Today.Title" xml:space="preserve">
-    <value>اليوم</value>
-  </data>
   <data name="Shell.Nav.Label" xml:space="preserve">
     <value>الأقسام</value>
   </data>
-  <data name="Shell.Tab.Overview" xml:space="preserve">
-    <value>نظرة عامة</value>
-  </data>
   <data name="Shell.Tile.Printer" xml:space="preserve">
     <value>الطابعة</value>
-  </data>
-  <data name="Shell.Tile.Engine" xml:space="preserve">
-    <value>الاستماع</value>
-  </data>
-  <data name="Shell.Overview.Actions" xml:space="preserve">
-    <value>إجراءات سريعة</value>
   </data>
   <data name="Shell.Action.Reconnect" xml:space="preserve">
     <value>إعادة الاتصال</value>
@@ -547,14 +415,8 @@
   <data name="Shell.Action.ConfigurePrinter" xml:space="preserve">
     <value>اختر طابعة</value>
   </data>
-  <data name="Shell.Action.ShowDiagnostics" xml:space="preserve">
-    <value>عرض التشخيص</value>
-  </data>
   <data name="Shell.Action.Working" xml:space="preserve">
     <value>جارٍ التنفيذ…</value>
-  </data>
-  <data name="Shell.Action.Confirm" xml:space="preserve">
-    <value>تأكيد</value>
   </data>
   <data name="Shell.Action.Cancel" xml:space="preserve">
     <value>إلغاء</value>
@@ -584,28 +446,22 @@
     <value>النطاق الزمني</value>
   </data>
   <data name="Shell.History.ConfirmReprint" xml:space="preserve">
-    <value>إعادة طباعة هذا الإيصال؟</value>
-  </data>
-  <data name="Shell.History.Previous" xml:space="preserve">
-    <value>السابق</value>
-  </data>
-  <data name="Shell.History.Next" xml:space="preserve">
-    <value>التالي</value>
+    <value>طباعة هذا الإيصال مرة أخرى؟</value>
   </data>
   <data name="Shell.History.Loading" xml:space="preserve">
-    <value>جارٍ تحميل السجل…</value>
+    <value>جارٍ تحميل الإيصالات…</value>
   </data>
   <data name="Shell.History.Error.Printer" xml:space="preserve">
-    <value>تعذر الوصول إلى الطابعة.</value>
+    <value>لم تستلم الطابعة الإيصال. اطبعه مرة أخرى من لوحة Wasla.</value>
   </data>
   <data name="Shell.History.Error.Server" xml:space="preserve">
-    <value>لم يؤكد الخادم المهمة.</value>
+    <value>لم تُسلّم Wasla هذا الإيصال إلى هذا الكمبيوتر، لذلك لم يُطبع. اطبعه مرة أخرى من لوحة Wasla.</value>
   </data>
   <data name="Shell.History.Error.Generic" xml:space="preserve">
-    <value>تعذرت الطباعة. التفاصيل في ملف السجل.</value>
+    <value>تعذرت طباعة الإيصال. اطبعه مرة أخرى من لوحة Wasla.</value>
   </data>
   <data name="Shell.History.Skipped" xml:space="preserve">
-    <value>تمت معالجة المهمة في مكان آخر أو لم تعد قيد الانتظار.</value>
+    <value>تمت معالجة هذا الإيصال في مكان آخر أو لم يعد قيد الانتظار.</value>
   </data>
   <data name="Shell.History.DryRun" xml:space="preserve">
     <value>وضع الاختبار: لم تتم الطباعة على الورق.</value>
@@ -625,11 +481,8 @@
   <data name="Shell.Toast.Dismiss" xml:space="preserve">
     <value>إغلاق</value>
   </data>
-  <data name="Shell.Device.Unknown" xml:space="preserve">
-    <value>لم يتم استلام اسم الجهاز بعد</value>
-  </data>
   <data name="Shell.Op.Started" xml:space="preserve">
-    <value>بدأ الاستماع.</value>
+    <value>بدأت الطباعة.</value>
   </data>
   <data name="Shell.Op.Stopped" xml:space="preserve">
     <value>توقفت الطباعة. ستبقى متوقفة إلى أن تختار بدء.</value>
@@ -796,38 +649,23 @@
   <data name="RuntimeIssue.DataFolderNotSecured.Detail" xml:space="preserve">
     <value>لم تبدأ خدمة Print Bridge الطباعة لأن أذونات مجلد البيانات الخاص بها غير آمنة. أعد تثبيت Print Bridge أو اتصل بمسؤول الكمبيوتر.</value>
   </data>
-  <data name="ConnectionSummary.ServiceUnavailable" xml:space="preserve">
-    <value>الخدمة غير متاحة</value>
-  </data>
   <data name="Shell.Setup.CheckExpired" xml:space="preserve">
     <value>انتهت صلاحية فحص الاتصال ولم يُحفظ أي شيء. حاول الاتصال مرة أخرى.</value>
   </data>
   <data name="JobStatus.Uncertain" xml:space="preserve">
     <value>يحتاج إلى تحقق</value>
   </data>
-  <data name="JobStatusBadge.Uncertain" xml:space="preserve">
-    <value>يحتاج إلى تحقق</value>
-  </data>
   <data name="Shell.History.Uncertain" xml:space="preserve">
-    <value>لا يُعرف ما إذا كان هذا الإيصال قد طُبع: توقف Print Bridge أثناء إرساله، أو لم يُنهِ Windows المهمة بشكل طبيعي. تحقق من الطابعة واختر ما حدث. إذا لم يُطبع، يمكن لـ Wasla طباعته مرة أخرى.</value>
+    <value>تحقق من الطابعة ثم اختر.</value>
   </data>
   <data name="Shell.History.UncertainInWasla" xml:space="preserve">
-    <value>لا يُعرف ما إذا كان هذا الإيصال قد طُبع، وقد تغيّر الاتصال منذ ذلك الحين. تحقق من إيصال هذا الطلب في لوحة Wasla.</value>
+    <value>تغيّر الاتصال منذ ذلك الحين. تحقق من هذا الإيصال في لوحة Wasla.</value>
   </data>
   <data name="Shell.History.Printed" xml:space="preserve">
     <value>تمت الطباعة</value>
   </data>
   <data name="Shell.History.NotPrinted" xml:space="preserve">
     <value>لم تتم الطباعة</value>
-  </data>
-  <data name="Shell.History.ConfirmPrinted" xml:space="preserve">
-    <value>هل خرج الإيصال على الورق؟ سيتم إبلاغ Wasla بأنه طُبع.</value>
-  </data>
-  <data name="Shell.History.ConfirmNotPrinted" xml:space="preserve">
-    <value>لم يُطبع الإيصال؟ سيتم إبلاغ Wasla بأنه لم يُطبع، لتتمكن من طباعته مرة أخرى من Wasla.</value>
-  </data>
-  <data name="Shell.Activity.NeedsCheck" xml:space="preserve">
-    <value>إيصالات تحتاج إلى تحقق</value>
   </data>
   <data name="Shell.Op.ResolvedPrinted" xml:space="preserve">
     <value>تم الإبلاغ بأنه طُبع.</value>
@@ -1095,5 +933,170 @@
   </data>
   <data name="Shell.Update.Failed.Setup.Title" xml:space="preserve">
     <value>تعذر فتح الإعداد</value>
+  </data>
+  <data name="Shell.Tab.Receipts" xml:space="preserve">
+    <value>الإيصالات</value>
+  </data>
+  <data name="Shell.Receipts.List" xml:space="preserve">
+    <value>قائمة الإيصالات</value>
+  </data>
+  <data name="Shell.Receipts.Last" xml:space="preserve">
+    <value>آخر إيصال</value>
+  </data>
+  <data name="Shell.Receipts.Chosen" xml:space="preserve">
+    <value>الإيصال المحدد</value>
+  </data>
+  <data name="Shell.Receipts.BackToLast" xml:space="preserve">
+    <value>العودة إلى آخر إيصال</value>
+  </data>
+  <data name="Shell.Receipts.Back" xml:space="preserve">
+    <value>رجوع</value>
+  </data>
+  <data name="Shell.Receipts.DidItPrint" xml:space="preserve">
+    <value>هل طُبع على الورق؟</value>
+  </data>
+  <data name="Shell.Receipts.SearchClose" xml:space="preserve">
+    <value>إغلاق البحث</value>
+  </data>
+  <data name="Shell.Action.Start" xml:space="preserve">
+    <value>بدء</value>
+  </data>
+  <data name="Shell.Action.Stop" xml:space="preserve">
+    <value>إيقاف</value>
+  </data>
+  <data name="Shell.Action.TestReceipt" xml:space="preserve">
+    <value>طباعة إيصال تجريبي</value>
+  </data>
+  <data name="Shell.Action.Reprint" xml:space="preserve">
+    <value>إعادة الطباعة</value>
+  </data>
+  <data name="Shell.Action.Print" xml:space="preserve">
+    <value>طباعة</value>
+  </data>
+  <data name="Shell.Action.ChooseOtherPrinter" xml:space="preserve">
+    <value>اختر طابعة أخرى</value>
+  </data>
+  <data name="Shell.Action.Retry" xml:space="preserve">
+    <value>حاول الآن</value>
+  </data>
+  <data name="Shell.Action.TestModeOff" xml:space="preserve">
+    <value>إيقاف وضع الاختبار</value>
+  </data>
+  <data name="Shell.Action.ShowUpdate" xml:space="preserve">
+    <value>عرض التحديث</value>
+  </data>
+  <data name="JobStatus.Unreported" xml:space="preserve">
+    <value>لم يُبلَّغ عنه</value>
+  </data>
+  <data name="Platform.TrendyolYemek.Short" xml:space="preserve">
+    <value>Trendyol Go</value>
+  </data>
+  <data name="Shell.History.Yesterday" xml:space="preserve">
+    <value>أمس</value>
+  </data>
+  <data name="Shell.History.EmptyToday" xml:space="preserve">
+    <value>للإيصالات السابقة، اضغط على «اليوم» وغيّر النطاق الزمني.</value>
+  </data>
+  <data name="Shell.History.Count.One" xml:space="preserve">
+    <value>{0} إيصال</value>
+  </data>
+  <data name="Shell.History.Count.Few" xml:space="preserve">
+    <value>{0} إيصالات</value>
+  </data>
+  <data name="Shell.History.Count.Many" xml:space="preserve">
+    <value>{0} إيصالًا</value>
+  </data>
+  <data name="Shell.History.Count.Other" xml:space="preserve">
+    <value>{0} إيصال</value>
+  </data>
+  <data name="Shell.History.Error.CheckedByUser" xml:space="preserve">
+    <value>تم الإبلاغ بأنه لم يُطبع. يمكنك طباعته مرة أخرى من لوحة Wasla.</value>
+  </data>
+  <data name="Shell.History.Error.Unreported" xml:space="preserve">
+    <value>أُرسل الإيصال إلى الطابعة، لكن تعذّر إبلاغ Wasla. قد تظهر حالته في اللوحة بشكل غير صحيح.</value>
+  </data>
+  <data name="Shell.Printing.On.Title" xml:space="preserve">
+    <value>الطباعة مفعّلة</value>
+  </data>
+  <data name="Shell.Printing.On.NoReceiptToday" xml:space="preserve">
+    <value>لا توجد إيصالات اليوم بعد. سيظهر أول إيصال هنا عند إرساله إلى الطابعة.</value>
+  </data>
+  <data name="Shell.Printing.Connecting.Title" xml:space="preserve">
+    <value>جارٍ الاتصال…</value>
+  </data>
+  <data name="Shell.Printing.Connecting.Message" xml:space="preserve">
+    <value>جارٍ الاتصال بـ Wasla.</value>
+  </data>
+  <data name="Shell.Printing.Stopped.Title" xml:space="preserve">
+    <value>الطباعة متوقفة</value>
+  </data>
+  <data name="Shell.Printing.Stopped.Message" xml:space="preserve">
+    <value>لن تُطبع أي إيصالات حتى تبدأ الطباعة. وتبقى متوقفة حتى بعد إعادة تشغيل الكمبيوتر.</value>
+  </data>
+  <data name="Shell.Printing.Stopped.NotStarted" xml:space="preserve">
+    <value>لن تُطبع أي إيصالات حتى تبدأ الطباعة.</value>
+  </data>
+  <data name="Shell.Printing.TestMode.Title" xml:space="preserve">
+    <value>وضع الاختبار مفعّل</value>
+  </data>
+  <data name="Shell.Printing.TestMode.Message" xml:space="preserve">
+    <value>لا تُطبع الإيصالات على الورق، لكن يتم إبلاغ Wasla بأنها طُبعت.</value>
+  </data>
+  <data name="Shell.Printing.Unreachable.Title" xml:space="preserve">
+    <value>تعذّر الوصول إلى Wasla</value>
+  </data>
+  <data name="Shell.Printing.Unreachable.Message" xml:space="preserve">
+    <value>تحقق من اتصال الإنترنت. تُعاد المحاولة تلقائيًا، وتُطبع الإيصالات المنتظرة عند عودة الاتصال.</value>
+  </data>
+  <data name="Shell.Printing.Problem.Title" xml:space="preserve">
+    <value>هناك مشكلة</value>
+  </data>
+  <data name="Shell.Printing.NotConnected.Title" xml:space="preserve">
+    <value>غير متصل بـ Wasla</value>
+  </data>
+  <data name="Shell.Printing.NotConnected.Message" xml:space="preserve">
+    <value>هذا الكمبيوتر غير متصل بأي مطعم. اتصل بـ Wasla لطباعة الإيصالات.</value>
+  </data>
+  <data name="Shell.Printing.Reconnect.Title" xml:space="preserve">
+    <value>الاتصال لم يعد صالحًا</value>
+  </data>
+  <data name="Shell.Printing.Reconnect.Message" xml:space="preserve">
+    <value>تمت إزالة اتصال هذا الكمبيوتر أو تجديده من لوحة Wasla. أعد الاتصال لطباعة الإيصالات.</value>
+  </data>
+  <data name="Shell.Printing.PrinterNotChosen.Title" xml:space="preserve">
+    <value>لم يتم اختيار طابعة</value>
+  </data>
+  <data name="Shell.Printing.PrinterNotChosen.Message" xml:space="preserve">
+    <value>اختر الطابعة التي ستُطبع عليها الإيصالات.</value>
+  </data>
+  <data name="Shell.Printing.PrinterNotFound.Title" xml:space="preserve">
+    <value>لم يتم العثور على الطابعة</value>
+  </data>
+  <data name="Shell.Printing.PrinterNotFound.Message" xml:space="preserve">
+    <value>لم يتم العثور على هذه الطابعة على هذا الكمبيوتر. تأكد من أنها موصولة ومضافة في Windows، أو اختر طابعة أخرى.</value>
+  </data>
+  <data name="Shell.Printing.PrinterOffline.Title" xml:space="preserve">
+    <value>الطابعة غير متصلة</value>
+  </data>
+  <data name="Shell.Printing.PrinterOffline.Message" xml:space="preserve">
+    <value>تُطبع الإيصالات الجديدة عندما تصبح الطابعة جاهزة. تأكد من أنها تعمل، وتحقق من الكابل والورق.</value>
+  </data>
+  <data name="Shell.Printing.PrinterPaused.Title" xml:space="preserve">
+    <value>الطابعة متوقفة مؤقتًا في Windows</value>
+  </data>
+  <data name="Shell.Printing.PrinterPaused.Message" xml:space="preserve">
+    <value>تُطبع الإيصالات الجديدة عند استئناف الطابعة. استأنف الطباعة من قائمة انتظار الطابعة في Windows.</value>
+  </data>
+  <data name="Shell.Printing.PrinterError.Title" xml:space="preserve">
+    <value>الطابعة تُبلغ عن مشكلة</value>
+  </data>
+  <data name="Shell.Printing.PrinterError.Message" xml:space="preserve">
+    <value>تُطبع الإيصالات الجديدة عندما تصبح الطابعة جاهزة. تحقق من الورق والغطاء والكابل.</value>
+  </data>
+  <data name="Shell.Printing.Updating.Title" xml:space="preserve">
+    <value>الطباعة متوقفة مؤقتًا</value>
+  </data>
+  <data name="Shell.Printing.Updating.Message" xml:space="preserve">
+    <value>يجري تثبيت الإصدار {0}. تُستأنف الطباعة تلقائيًا عند اكتماله.</value>
   </data>
 </root>

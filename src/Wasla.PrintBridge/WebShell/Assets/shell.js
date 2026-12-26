@@ -14,6 +14,10 @@
 
   var TOAST_MS = 6000;
   var SEARCH_DEBOUNCE_MS = 300;
+  // The next receipts are read when the end of the list is this close to the visible part.
+  var LOAD_AHEAD_PX = 320;
+  // An answer about a receipt counts only when the user has seen it: a second click never answers for the next one.
+  var ANSWER_DELAY_MS = 500;
   // Arrow keys on a closed list choose every printer they pass; only the one the user stops at is saved.
   var PRINTER_SAVE_DELAY_MS = 400;
   var BUSY_FOR_COMMAND = {
@@ -37,7 +41,7 @@
 
   var lastSequence = 0;
   var current = null;
-  var activeTab = 'overview';
+  var activeTab = 'receipts';
   var languageRequestPending = false;
   var pending = {};           // busy group -> request id awaiting the host's answer
   var quiet = {};              // request id -> true: the page's own refresh, answered without a message
@@ -46,7 +50,11 @@
   var printerJustSaved = null; // the printer the host confirmed while Settings is open
   var testModeWanted = null;   // the test mode on its way to the host; null shows the saved one
   var opsDraft = null;         // the user's unsaved check intervals; null shows the saved values
-  var history = { range: 'today', page: 0, search: '', requestId: null, result: null, confirming: null };
+  // The receipt list: `page` is the last block to include, so the same query also refreshes what is shown.
+  var list = { range: 'today', page: 0, search: '', requestId: null, history: null };
+  var chosen = null;           // the ref of the receipt picked in the list; null shows what the printer shows on its own
+  var confirming = null;       // the ref whose reprint waits for a yes
+  var onPaper = { ref: null, since: 0 }; // the receipt on the paper and when it got there
   var toastTimer = null;
   var searchTimer = null;
   var printerTimer = null;
@@ -144,112 +152,162 @@
   function renderLanguages(snapshot) {
     var entries = snapshot.languages.map(function (l) { return { value: l.culture, label: l.nativeName, lang: l.culture }; });
     var signature = entries.map(function (e) { return e.value + '=' + e.label; }).join('|');
-    ['language', 'settings-language'].forEach(function (id) {
-      var select = byId(id);
-      fillOptions(select, entries, signature);
-      select.value = snapshot.culture;
-      select.removeAttribute('aria-busy');
-    });
+    var select = byId('settings-language');
+    fillOptions(select, entries, signature);
+    select.value = snapshot.culture;
+    select.removeAttribute('aria-busy');
     languageRequestPending = false;
   }
 
-  function renderConnection(snapshot) {
-    var c = snapshot.connection;
-    byId('connection').setAttribute('data-state', c.state);
-    byId('status-pill').setAttribute('data-state', c.state);
-    setText(byId('status-pill-label'), c.label);
-    setText(byId('connection-label'), c.label);
-    setText(byId('connection-detail'), c.detail);
+  // ---- the printer and the receipt in it -----------------------------------------------------------------
+
+  function renderPrinting(snapshot) {
+    var p = snapshot.printing;
+    byId('printing').setAttribute('data-tone', p.tone);
+    byId('printing').setAttribute('data-state', p.state);
+    setText(byId('printing-title'), p.title);
+    setText(byId('printing-line'), p.line || '');
+    byId('printing-line').hidden = p.line === null;
+    byId('tool-test').hidden = !p.showTest;
+    byId('tool-stop').hidden = !p.showStop;
+    byId('tools').hidden = !p.showTest && !p.showStop;
+    byId('main').setAttribute('data-tools', p.showTest || p.showStop ? 'true' : 'false');
   }
 
-  var HERO_ACTIONS = {
-    connect: { labelKey: 'Shell.Action.Connect', primary: true, command: 'connection.openSetup', busy: 'connectionSetup' },
-    reconnect: { labelKey: 'Shell.Action.Reconnect', primary: true, command: 'connection.openSetup', busy: 'connectionSetup' },
-    configurePrinter: { labelKey: 'Shell.Action.ConfigurePrinter', primary: true, run: function () { activateTab('settings', true); byId('printer-select').focus(); } },
-    checkConnection: { labelKey: 'Button.TestConnection', primary: true, command: 'connection.test', busy: 'connectionTest' },
-    start: { labelKey: 'Button.StartListening', primary: true, command: 'engine.start', busy: 'engine' },
-    showDiagnostics: { labelKey: 'Shell.Action.ShowDiagnostics', primary: false, run: showDiagnostics }
-  };
-
-  function showDiagnostics() {
-    activateTab('settings', true);
-    setAdvancedOpen(true);
-    byId('diagnostics-title').scrollIntoView({ block: 'center' });
-    byId('diagnostics-title').focus({ preventScroll: true });
+  function currentView() {
+    return model.nowView(current, list.history === null ? [] : list.history.items, chosen, confirming);
   }
 
-  function renderHeroActions(snapshot) {
-    var container = byId('hero-actions');
-    var ids = model.heroActions(snapshot);
-    var signature = ids.join('|');
-    if (container.getAttribute('data-signature') !== signature) {
-      var hadFocus = container.contains(document.activeElement) ? document.activeElement.getAttribute('data-hero') : null;
-      while (container.firstChild) {
-        container.removeChild(container.firstChild);
-      }
-      ids.forEach(function (id) {
-        var spec = HERO_ACTIONS[id];
-        var button = document.createElement('button');
-        button.type = 'button';
-        button.className = 'pb-button' + (spec.primary ? ' pb-button--primary' : '');
-        button.setAttribute('data-hero', id);
-        if (spec.command) {
-          button.setAttribute('data-command', spec.command);
-          button.setAttribute('data-busy', spec.busy);
-        }
-        button.addEventListener('click', function () {
-          if (button.getAttribute('aria-disabled') === 'true') {
-            return;
-          }
-          if (spec.command) {
-            sendTracked(spec.command);
-          } else {
-            spec.run();
-          }
-        });
-        container.appendChild(button);
-      });
-      container.setAttribute('data-signature', signature);
-      if (hadFocus) {
-        var again = container.querySelector('[data-hero="' + hadFocus + '"]');
-        if (again) {
-          again.focus();
-        }
-      }
+  /** The paper, the text and the buttons under it, and the row of the receipt on the paper. */
+  function renderNow() {
+    if (!current) {
+      return;
     }
-    var buttons = container.querySelectorAll('button');
-    for (var i = 0; i < buttons.length; i += 1) {
-      setText(buttons[i], model.text(snapshot, HERO_ACTIONS[buttons[i].getAttribute('data-hero')].labelKey));
+    var view = currentView();
+    if (!view.picked && confirming === null) {
+      chosen = null;
+    }
+    var receipt = view.receipt;
+    if (onPaper.ref !== (receipt === null ? null : receipt.ref)) {
+      onPaper = { ref: receipt === null ? null : receipt.ref, since: Date.now() };
+    }
+    byId('paper-edge').hidden = !view.edge;
+    byId('paper').hidden = receipt === null;
+    if (receipt !== null) {
+      byId('paper').setAttribute('data-tone', view.tone);
+      setText(byId('paper-heading'), view.heading);
+      setText(byId('paper-status-heading'), view.heading + ' · ');
+      setText(byId('paper-number'), model.mainCode(receipt));
+      byId('paper-number').setAttribute('data-size', model.mainCodeSize(receipt));
+      setText(byId('paper-time'), receipt.time);
+      setText(byId('paper-platform'), receipt.platform);
+      setText(byId('paper-codes-text'), model.otherCodes(receipt));
+      byId('paper-codes').hidden = model.otherCodes(receipt) === '';
+      setText(byId('paper-status'), view.status);
+    }
+    setText(byId('now-message'), view.message);
+    byId('now-message').hidden = view.message === '';
+    renderNowButtons(view);
+    markRow(receipt === null ? null : receipt.ref);
+  }
+
+  /** Rebuilds the buttons only when they change, and keeps keyboard focus on the same or the first button. */
+  function renderNowButtons(view) {
+    var container = byId('now-actions');
+    var signature = view.buttons.map(function (b) { return b.id + '=' + b.label; }).join('|');
+    if (container.getAttribute('data-signature') === signature) {
+      return;
+    }
+    var focused = container.contains(document.activeElement) ? document.activeElement.getAttribute('data-now') : null;
+    container.replaceChildren.apply(container, view.buttons.map(createNowButton));
+    container.setAttribute('data-signature', signature);
+    container.hidden = view.buttons.length === 0;
+    if (focused !== null) {
+      (container.querySelector('[data-now="' + focused + '"]') || container.querySelector('button:not(.pb-button--quiet)')
+        || container.querySelector('button') || byId('printing-title')).focus({ preventScroll: true });
     }
   }
 
-  function renderOverview(snapshot) {
-    byId('dry-run').hidden = !snapshot.dryRun;
-    byId('tile-printer').setAttribute('data-state', snapshot.printer.state);
-    setText(byId('printer-name'), model.orDash(snapshot, snapshot.printer.name));
-    setText(byId('printer-state'), snapshot.printer.label);
-    byId('printer-state').setAttribute('data-tone', model.printerTone(snapshot.printer.state));
-    byId('tile-engine').setAttribute('data-state', snapshot.engine.state);
-    setText(byId('engine-label'), snapshot.engine.label);
-    setText(byId('device-name'), snapshot.device.name);
-    setText(byId('last-contact'), model.orDash(snapshot, snapshot.activity.lastContact));
-    setText(byId('jobs-today'), String(snapshot.activity.jobsToday));
-    setText(byId('failed-today'), String(snapshot.activity.failedToday));
-    byId('failed-stat').setAttribute('data-alert', snapshot.activity.failedToday > 0 ? 'true' : 'false');
-    // WAS-61: receipts whose paper outcome is unknown stay visible until the user checks them in History.
-    byId('needs-check-stat').hidden = snapshot.activity.needsCheck === 0;
-    byId('needs-check-stat').setAttribute('data-alert', snapshot.activity.needsCheck > 0 ? 'true' : 'false');
-    setText(byId('needs-check'), String(snapshot.activity.needsCheck));
-    setText(byId('last-print'), model.orDash(snapshot, snapshot.activity.lastPrint));
+  function createNowButton(spec) {
+    var button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'pb-button' + (spec.primary ? ' pb-button--primary' : '') + (spec.quiet ? ' pb-button--quiet' : '');
+    button.textContent = spec.label;
+    button.setAttribute('data-now', spec.id);
+    if (spec.command) {
+      button.setAttribute('data-command', spec.command);
+      button.setAttribute('data-busy', BUSY_FOR_COMMAND[spec.command]);
+    }
+    if (spec.action) {
+      button.setAttribute('data-action', spec.action);
+    }
+    button.addEventListener('click', function () {
+      if (button.getAttribute('aria-disabled') === 'true') {
+        return;
+      }
+      runNowAction(spec);
+    });
+    return button;
+  }
 
-    var job = snapshot.lastJob;
-    byId('last-job-empty').hidden = job !== null;
-    byId('last-job-row').hidden = job === null;
-    byId('last-job').setAttribute('data-status', job ? job.status : '');
-    setText(byId('last-job-order'), job ? job.order : '');
-    setText(byId('last-job-status'), job ? job.statusLabel : '');
-    byId('last-job-status').setAttribute('data-tone', job ? model.jobTone(job.status) : 'neutral');
-    setText(byId('last-job-time'), job ? job.typeLabel + ' · ' + job.time : '');
+  function focusNowButton(id) {
+    var button = document.querySelector('#now-actions [data-now="' + id + '"]');
+    if (button) {
+      button.focus();
+    }
+  }
+
+  function runNowAction(spec) {
+    var receipt = currentView().receipt;
+    switch (spec.id) {
+      case 'back':
+        choose(null);
+        focusList();
+        break;
+      case 'reprint':
+        // It stays on the paper until the user answers, also when a new receipt comes in meanwhile.
+        chosen = receipt.ref;
+        confirming = receipt.ref;
+        renderNow();
+        renderButtons();
+        focusNowButton('confirmReprint');
+        break;
+      case 'cancelReprint':
+        confirming = null;
+        renderNow();
+        renderButtons();
+        focusNowButton('reprint');
+        break;
+      case 'confirmReprint':
+        confirming = null;
+        renderNow();
+        sendTracked('history.reprint', { itemRef: receipt.ref });
+        focusNowButton('reprint');
+        break;
+      case 'printed':
+      case 'notPrinted':
+        if (Date.now() - onPaper.since < ANSWER_DELAY_MS) {
+          return;
+        }
+        // WAS-61: the user looked at the printer. Nothing is printed from here; the answer is only reported.
+        sendTracked('history.resolve', { itemRef: receipt.ref, printed: spec.id === 'printed' });
+        break;
+      case 'choosePrinter':
+        activateTab('settings', false);
+        byId('printer-select').focus();
+        break;
+      case 'showUpdate':
+        activateTab('settings', false);
+        byId('update-title').scrollIntoView({ block: 'center' });
+        byId('update-title').focus({ preventScroll: true });
+        break;
+      case 'testModeOff':
+        testModeWanted = false;
+        sendTracked('settings.save', model.operationalPayload(false, model.savedIntervals(current)));
+        break;
+      default:
+        sendTracked(spec.command);
+    }
   }
 
   function renderHelp(element, help) {
@@ -494,13 +552,6 @@
     if (!current) {
       return;
     }
-    var engine = model.engineToggle(current);
-    var engineButton = byId('action-engine');
-    engineButton.setAttribute('data-command', engine.command);
-    engineButton.setAttribute('data-busy', 'engine');
-    setText(engineButton, model.text(current, engine.labelKey));
-    engineButton.setAttribute('data-enabled', engine.enabled ? 'true' : 'false');
-
     var buttons = document.querySelectorAll('button[data-command], #ops-save');
     for (var i = 0; i < buttons.length; i += 1) {
       var button = buttons[i];
@@ -527,256 +578,222 @@
     document.documentElement.dir = snapshot.direction;
     renderStrings(snapshot);
     renderLanguages(snapshot);
-    renderConnection(snapshot);
-    renderHeroActions(snapshot);
-    renderOverview(snapshot);
+    var focusedTool = byId('tools').contains(document.activeElement) ? document.activeElement : null;
+    renderPrinting(snapshot);
+    renderNow();
+    if (focusedTool !== null && focusedTool.closest('[hidden]')) {
+      // The button with keyboard focus belongs to the state before; focus goes to what the printer offers now.
+      (document.querySelector('#now-actions button') || byId('printing-title')).focus({ preventScroll: true });
+    }
     renderPrinter(snapshot);
     renderSettings(snapshot);
     renderButtons();
-    if (history.result) {
-      renderHistory(history.result);
-    }
     byId('app').setAttribute('aria-busy', 'false');
-    if (model.shouldAnnounce(previous, snapshot)) {
-      setText(byId('announcer'), model.announcement(snapshot));
+    var printing = model.printingAnnouncement(previous, snapshot);
+    if (printing) {
+      setText(byId('announcer'), printing);
     }
     var update = model.updateAnnouncement(previous, snapshot);
     if (update) {
       setText(byId(update.assertive ? 'alert' : 'announcer'), update.text);
     }
-    if (activeTab === 'history' && model.historyChanged(previous, snapshot)) {
-      queryHistory();
+    if (activeTab === 'receipts' && model.receiptsChanged(previous, snapshot)) {
+      queryReceipts();
     }
   }
 
-  // ---- history -----------------------------------------------------------------------------------------
+  // ---- the receipt list -----------------------------------------------------------------------------------
 
-  function queryHistory() {
+  function queryReceipts() {
     if (!current) {
       return;
     }
-    history.requestId = model.newRequestId();
-    byId('history-wrap').setAttribute('aria-busy', 'true');
-    byId('history-loading').hidden = history.result !== null;
-    send('history.query', { requestId: history.requestId, range: history.range, page: history.page, search: history.search });
+    list.requestId = model.newRequestId();
+    byId('receipts-body').setAttribute('aria-busy', 'true');
+    byId('receipts-loading').hidden = list.history !== null;
+    send('history.query', { requestId: list.requestId, range: list.range, page: list.page, search: list.search });
   }
 
-  function cell(row, value, className) {
-    var td = document.createElement('td');
-    if (className) {
-      td.className = className;
+  /** Another range or search starts at its newest receipt. */
+  function restartList() {
+    list.page = 0;
+    byId('receipts-body').scrollTop = 0;
+    queryReceipts();
+  }
+
+  function onReceipts(history) {
+    var searched = list.history !== null && (history.filtered || list.history.filtered) && history.total !== list.history.total;
+    list.requestId = null;
+    list.history = history;
+    list.page = history.page;
+    byId('receipts-body').setAttribute('aria-busy', 'false');
+    byId('receipts-loading').hidden = true;
+    setText(byId('receipts-count'), history.countLabel);
+    setText(byId('receipts-empty'), history.empty || '');
+    byId('receipts-empty').hidden = history.empty === null;
+    renderRows(history);
+    renderNow();
+    renderButtons();
+    if (searched) {
+      setText(byId('announcer'), history.countLabel);
     }
-    td.textContent = value;
-    row.appendChild(td);
-    return td;
+    loadMoreWhenNear();
   }
 
-  function reprintControls(td, item) {
-    var wrap = document.createElement('div');
-    wrap.className = 'pb-row-actions';
-    var confirming = history.confirming === item.ref;
-    var busy = isBusy('reprint');
-    if (!confirming) {
-      var reprint = document.createElement('button');
-      reprint.type = 'button';
-      reprint.className = 'pb-button pb-button--small';
-      reprint.textContent = model.text(current, 'Reprint.Button');
-      reprint.setAttribute('data-ref', item.ref);
-      reprint.setAttribute('data-role', 'reprint');
-      reprint.setAttribute('aria-disabled', busy ? 'true' : 'false');
-      reprint.addEventListener('click', function () {
-        if (reprint.getAttribute('aria-disabled') === 'true') {
-          return;
-        }
-        history.confirming = item.ref;
-        renderHistory(history.result);
-        var confirm = document.querySelector('[data-ref="' + item.ref + '"][data-role="confirm"]');
-        if (confirm) {
-          confirm.focus();
-        }
-      });
-      wrap.appendChild(reprint);
-    } else {
-      var question = document.createElement('span');
-      question.className = 'pb-row-question';
-      question.textContent = model.text(current, 'Shell.History.ConfirmReprint');
-      wrap.appendChild(question);
-      var yes = document.createElement('button');
-      yes.type = 'button';
-      yes.className = 'pb-button pb-button--small pb-button--primary';
-      yes.textContent = model.text(current, 'Shell.Action.Confirm');
-      yes.setAttribute('data-ref', item.ref);
-      yes.setAttribute('data-role', 'confirm');
-      yes.setAttribute('aria-disabled', busy ? 'true' : 'false');
-      yes.addEventListener('click', function () {
-        if (yes.getAttribute('aria-disabled') === 'true') {
-          return;
-        }
-        history.confirming = null;
-        sendTracked('history.reprint', { itemRef: item.ref });
-        renderHistory(history.result);
-        var back = document.querySelector('[data-ref="' + item.ref + '"][data-role="reprint"]');
-        if (back) {
-          back.focus();
-        }
-      });
-      var no = document.createElement('button');
-      no.type = 'button';
-      no.className = 'pb-button pb-button--small';
-      no.textContent = model.text(current, 'Shell.Action.Cancel');
-      no.setAttribute('data-ref', item.ref);
-      no.setAttribute('data-role', 'cancel');
-      no.addEventListener('click', function () {
-        history.confirming = null;
-        renderHistory(history.result);
-        var back = document.querySelector('[data-ref="' + item.ref + '"][data-role="reprint"]');
-        if (back) {
-          back.focus();
-        }
-      });
-      wrap.appendChild(yes);
-      wrap.appendChild(no);
-    }
-    td.appendChild(wrap);
-  }
-
-  /**
-   * WAS-61: a receipt whose paper outcome is unknown. The user checks the printer and says whether it printed; each
-   * answer is confirmed inline, and nothing is printed from here.
-   */
-  function resolveControls(td, item) {
-    var wrap = document.createElement('div');
-    wrap.className = 'pb-row-actions';
-    var busy = isBusy('reprint');
-    var confirming = history.confirming && history.confirming.ref === item.ref ? history.confirming : null;
-    if (!confirming) {
-      [true, false].forEach(function (printed) {
-        var choice = document.createElement('button');
-        choice.type = 'button';
-        choice.className = 'pb-button pb-button--small';
-        choice.textContent = model.text(current, printed ? 'Shell.History.Printed' : 'Shell.History.NotPrinted');
-        choice.setAttribute('data-ref', item.ref);
-        choice.setAttribute('data-role', printed ? 'resolve-printed' : 'resolve-not-printed');
-        choice.setAttribute('aria-disabled', busy ? 'true' : 'false');
-        choice.addEventListener('click', function () {
-          if (choice.getAttribute('aria-disabled') === 'true') {
-            return;
-          }
-          history.confirming = { ref: item.ref, printed: printed };
-          renderHistory(history.result);
-          var confirm = document.querySelector('[data-ref="' + item.ref + '"][data-role="confirm"]');
-          if (confirm) {
-            confirm.focus();
-          }
-        });
-        wrap.appendChild(choice);
-      });
-    } else {
-      var question = document.createElement('span');
-      question.className = 'pb-row-question';
-      question.textContent = model.text(current, confirming.printed ? 'Shell.History.ConfirmPrinted' : 'Shell.History.ConfirmNotPrinted');
-      wrap.appendChild(question);
-      var back = function () {
-        var again = document.querySelector('[data-ref="' + item.ref + '"][data-role="resolve-printed"]');
-        if (again) {
-          again.focus();
-        }
-      };
-      var yes = document.createElement('button');
-      yes.type = 'button';
-      yes.className = 'pb-button pb-button--small pb-button--primary';
-      yes.textContent = model.text(current, 'Shell.Action.Confirm');
-      yes.setAttribute('data-ref', item.ref);
-      yes.setAttribute('data-role', 'confirm');
-      yes.setAttribute('aria-disabled', busy ? 'true' : 'false');
-      yes.addEventListener('click', function () {
-        if (yes.getAttribute('aria-disabled') === 'true') {
-          return;
-        }
-        history.confirming = null;
-        sendTracked('history.resolve', { itemRef: item.ref, printed: confirming.printed });
-        renderHistory(history.result);
-        back();
-      });
-      var no = document.createElement('button');
-      no.type = 'button';
-      no.className = 'pb-button pb-button--small';
-      no.textContent = model.text(current, 'Shell.Action.Cancel');
-      no.setAttribute('data-ref', item.ref);
-      no.setAttribute('data-role', 'cancel');
-      no.addEventListener('click', function () {
-        history.confirming = null;
-        renderHistory(history.result);
-        back();
-      });
-      wrap.appendChild(yes);
-      wrap.appendChild(no);
-    }
-    td.appendChild(wrap);
-  }
-
-  function renderHistory(result) {
-    if (!current) {
+  function renderRows(history) {
+    var rows = byId('receipts-rows');
+    rows.hidden = history.items.length === 0;
+    var signature = JSON.stringify([current.culture, history.range, history.items]);
+    if (rows.getAttribute('data-signature') === signature) {
       return;
     }
-    var page = result.history;
-    var focused = document.activeElement;
-    var focusRef = focused && focused.getAttribute ? focused.getAttribute('data-ref') : null;
-    var focusRole = focused && focused.getAttribute ? focused.getAttribute('data-role') : null;
-
-    var body = byId('history-rows');
-    while (body.firstChild) {
-      body.removeChild(body.firstChild);
-    }
-    page.items.forEach(function (item) {
-      var row = document.createElement('tr');
-      row.setAttribute('data-status', item.status);
-      cell(row, item.time, 'pb-number pb-nowrap');
-      // The restaurant's number and the platform's codes in one text (WAS-358): left to right in every language.
-      var order = cell(row, '', 'pb-strong');
-      var code = document.createElement('bdi');
-      code.dir = 'ltr';
-      code.textContent = item.order;
-      order.appendChild(code);
-      if (item.detail) {
-        var detail = document.createElement('span');
-        detail.className = 'pb-row-detail';
-        detail.textContent = item.detail;
-        order.appendChild(detail);
+    var focused = rows.contains(document.activeElement) ? document.activeElement.getAttribute('data-ref') : null;
+    var groups = model.dayGroups(history.items, history.range).map(function (group) {
+      if (group.day === '') {
+        return group.items.map(createRow);
       }
-      cell(row, item.platform, 'pb-col-optional');
-      cell(row, item.printer, 'pb-col-optional');
-      var status = cell(row, '', '');
-      var badge = document.createElement('span');
-      badge.className = 'pb-badge';
-      badge.textContent = item.statusLabel;
-      badge.setAttribute('data-tone', model.jobTone(item.status));
-      status.appendChild(badge);
-      if (item.canReprint) {
-        reprintControls(status, item);
-      }
-      if (item.canResolve) {
-        resolveControls(status, item);
-      }
-      body.appendChild(row);
+      var section = document.createElement('div');
+      section.setAttribute('role', 'group');
+      section.setAttribute('aria-label', group.day);
+      var day = document.createElement('p');
+      day.className = 'pb-day';
+      day.setAttribute('aria-hidden', 'true');
+      day.textContent = group.day;
+      section.replaceChildren.apply(section, [day].concat(group.items.map(createRow)));
+      return [section];
     });
+    rows.replaceChildren.apply(rows, Array.prototype.concat.apply([], groups));
+    rows.setAttribute('data-signature', signature);
+    if (focused !== null) {
+      (rowOf(focused) || rowElements()[0] || byId('printing-title')).focus({ preventScroll: true });
+    }
+  }
 
-    var empty = page.items.length === 0;
-    byId('history-table').hidden = empty;
-    byId('history-empty').hidden = !empty;
-    setText(byId('history-empty'), model.text(current, page.filtered ? 'PrintHistory.EmptyFiltered' : 'PrintHistory.Empty'));
-    byId('history-loading').hidden = true;
-    byId('history-wrap').setAttribute('aria-busy', 'false');
-    setText(byId('history-page'), page.total > 0 ? page.pageLabel : '');
-    byId('history-previous').setAttribute('aria-disabled', page.hasPrevious ? 'false' : 'true');
-    byId('history-next').setAttribute('aria-disabled', page.hasNext ? 'false' : 'true');
-
-    if (focusRef) {
-      var again = body.querySelector('[data-ref="' + focusRef + '"][data-role="' + focusRole + '"]')
-        || body.querySelector('[data-ref="' + focusRef + '"]');
-      if (again) {
-        again.focus();
+  function createRow(receipt) {
+    var row = document.createElement('div');
+    row.className = 'pb-receipt';
+    row.setAttribute('role', 'option');
+    row.setAttribute('aria-selected', 'false');
+    row.setAttribute('aria-label', model.rowLabel(receipt));
+    row.setAttribute('data-ref', receipt.ref);
+    row.setAttribute('data-tone', model.receiptTone(receipt.status));
+    row.tabIndex = -1;
+    [['number', receipt.number], ['platform', receipt.platform], ['text', model.rowText(receipt)], ['time', receipt.time]].forEach(function (part) {
+      var span = document.createElement('span');
+      span.className = 'pb-receipt-' + part[0];
+      // The codes read left to right in every language; a status is a word of the current one.
+      var text = document.createElement('bdi');
+      if (part[0] !== 'text' || receipt.status === 'printed') {
+        text.dir = 'ltr';
       }
+      text.textContent = part[1];
+      span.appendChild(part[0] === 'platform' && receipt.logo !== null ? createLogo(receipt) : text);
+      row.appendChild(span);
+    });
+    return row;
+  }
+
+  /** The platform's logo in place of its name, which stays as the logo's text and tooltip. */
+  function createLogo(receipt) {
+    var logo = document.createElement('img');
+    logo.className = 'pb-platform-logo';
+    logo.setAttribute('data-logo', receipt.logo);
+    logo.src = model.platformLogo(receipt);
+    logo.alt = receipt.platform;
+    logo.title = receipt.platform;
+    logo.draggable = false;
+    return logo;
+  }
+
+  function rowElements() {
+    return Array.prototype.slice.call(document.querySelectorAll('#receipts-rows [role="option"]'));
+  }
+
+  function rowOf(ref) {
+    return document.querySelector('#receipts-rows [data-ref="' + ref + '"]');
+  }
+
+  /** Marks the row of the receipt on the paper. It, or the newest row, is the one Tab reaches. */
+  function markRow(ref) {
+    var rows = rowElements();
+    var marked = ref === null ? null : rowOf(ref);
+    rows.forEach(function (row) {
+      row.setAttribute('aria-selected', row === marked ? 'true' : 'false');
+      row.tabIndex = -1;
+    });
+    var reachable = marked || rows[0];
+    if (reachable) {
+      reachable.tabIndex = 0;
+    }
+  }
+
+  function focusList() {
+    (document.querySelector('#receipts-rows [tabindex="0"]') || byId('printing-title')).focus({ preventScroll: true });
+  }
+
+  /** Shows the receipt with this ref on the paper; null goes back to what the printer shows on its own. */
+  function choose(ref) {
+    chosen = ref;
+    confirming = null;
+    renderNow();
+    renderButtons();
+  }
+
+  function onRowKey(event) {
+    var row = event.target.closest('[role="option"]');
+    if (!row) {
+      return;
+    }
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      choose(row.getAttribute('data-ref'));
+      var first = document.querySelector('#now-actions button:not(.pb-button--quiet)') || document.querySelector('#now-actions button');
+      if (first) {
+        first.focus();
+      }
+      return;
+    }
+    var rows = rowElements();
+    var next = model.nextRowIndex(rows.indexOf(row), event.key, rows.length);
+    if (next < 0) {
+      return;
+    }
+    event.preventDefault();
+    choose(rows[next].getAttribute('data-ref'));
+    rows[next].focus({ preventScroll: true });
+    rows[next].scrollIntoView({ block: 'nearest' });
+  }
+
+  /** Reads the next receipts before the user reaches the end: the list scrolls by itself, or the page in a narrow window. */
+  function loadMoreWhenNear() {
+    var end = byId('receipts-end');
+    if (list.history === null || !list.history.hasNext || list.requestId !== null || end.offsetParent === null) {
+      return;
+    }
+    var bottom = Math.min(byId('receipts-body').getBoundingClientRect().bottom, byId('main').getBoundingClientRect().bottom);
+    if (end.getBoundingClientRect().top <= bottom + LOAD_AHEAD_PX) {
+      list.page = list.history.page + 1;
+      queryReceipts();
+    }
+  }
+
+  function setSearchOpen(open) {
+    var toggle = byId('receipts-search-toggle');
+    var input = byId('receipts-search');
+    byId('log').setAttribute('data-searching', open ? 'true' : 'false');
+    toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+    toggle.setAttribute('data-i18n-label', open ? 'Shell.Receipts.SearchClose' : 'PrintHistory.Search');
+    toggle.setAttribute('aria-label', model.text(current, toggle.getAttribute('data-i18n-label')));
+    input.hidden = !open;
+    if (open) {
+      input.focus();
+      return;
+    }
+    clearTimeout(searchTimer);
+    input.value = '';
+    if (list.search !== '') {
+      list.search = '';
+      restartList();
     }
   }
 
@@ -813,13 +830,23 @@
         forgetChoice('settings.save');
       }
     }
-    if ((result.operation === 'history.reprint' || result.operation === 'history.resolve') && activeTab === 'history') {
-      queryHistory();
+    if (result.operation === 'history.query' && result.requestId === list.requestId) {
+      // The list could not be read; what is shown stays, and the next change tries again.
+      list.requestId = null;
+      byId('receipts-body').setAttribute('aria-busy', 'false');
+      byId('receipts-loading').hidden = true;
+    }
+    if (result.operation === 'history.reprint' || result.operation === 'history.resolve') {
+      if (succeeded) {
+        // Done with this receipt: the printer shows the next one to check, or the latest.
+        chosen = null;
+        renderNow();
+      }
+      if (activeTab === 'receipts') {
+        queryReceipts();
+      }
     }
     renderButtons();
-    if (history.result) {
-      renderHistory(history.result);
-    }
     if (result.requestId !== null && quiet[result.requestId]) {
       delete quiet[result.requestId];
       return;
@@ -847,6 +874,8 @@
     var opened = activeTab !== name;
     if (opened && activeTab === 'settings') {
       leaveSettings();
+    } else if (opened) {
+      choose(null);
     }
     activeTab = name;
     model.TABS.forEach(function (tab) {
@@ -859,8 +888,9 @@
     if (moveFocus) {
       tabButton(name).focus();
     }
-    if (name === 'history') {
-      queryHistory();
+    byId('main').scrollTop = 0;
+    if (name === 'receipts' && opened) {
+      queryReceipts();
     }
     if (name === 'settings' && opened && current && !isBusy('printersRefresh')) {
       // A printer added in Windows since the last look is listed without a button.
@@ -972,48 +1002,59 @@
       });
     });
 
-    ['language', 'settings-language'].forEach(function (id) {
-      byId(id).addEventListener('change', function (event) {
-        var culture = event.target.value;
-        if (!current || languageRequestPending || culture === current.culture) {
-          return;
-        }
-        // The host answers with a snapshot in the new (or, if saving failed, the old) language.
-        // The picker stays enabled so keyboard focus is not lost while the host applies it.
-        languageRequestPending = true;
-        event.target.setAttribute('aria-busy', 'true');
-        send('language.change', { culture: culture });
-      });
+    byId('settings-language').addEventListener('change', function (event) {
+      var culture = event.target.value;
+      if (!current || languageRequestPending || culture === current.culture) {
+        return;
+      }
+      // The host answers with a snapshot in the new (or, if saving failed, the old) language.
+      // The picker stays enabled so keyboard focus is not lost while the host applies it.
+      languageRequestPending = true;
+      event.target.setAttribute('aria-busy', 'true');
+      send('language.change', { culture: culture });
     });
+  }
 
-    byId('history-range').addEventListener('change', function (event) {
-      history.range = event.target.value;
-      history.page = 0;
-      queryHistory();
+  function wireReceipts() {
+    byId('receipts-range').addEventListener('change', function (event) {
+      list.range = event.target.value;
+      restartList();
     });
-    byId('history-search').addEventListener('input', function (event) {
-      history.search = event.target.value.slice(0, 64);
-      history.page = 0;
-      if (searchTimer) {
-        clearTimeout(searchTimer);
+    byId('receipts-search').addEventListener('input', function (event) {
+      list.search = event.target.value.slice(0, 64);
+      clearTimeout(searchTimer);
+      searchTimer = setTimeout(restartList, SEARCH_DEBOUNCE_MS);
+    });
+    byId('receipts-search-toggle').addEventListener('click', function (event) {
+      if (current) {
+        setSearchOpen(event.currentTarget.getAttribute('aria-expanded') !== 'true');
       }
-      searchTimer = setTimeout(queryHistory, SEARCH_DEBOUNCE_MS);
     });
-    byId('history-refresh').addEventListener('click', queryHistory);
-    byId('history-previous').addEventListener('click', function (event) {
-      if (event.currentTarget.getAttribute('aria-disabled') === 'true') {
+    byId('receipts-rows').addEventListener('click', function (event) {
+      var row = event.target.closest('[role="option"]');
+      if (row) {
+        choose(row.getAttribute('data-ref'));
+        row.focus({ preventScroll: true });
+      }
+    });
+    byId('receipts-rows').addEventListener('keydown', onRowKey);
+    byId('panel-receipts').addEventListener('keydown', function (event) {
+      if (event.key !== 'Escape' || !current) {
         return;
       }
-      history.page = Math.max(0, history.page - 1);
-      queryHistory();
-    });
-    byId('history-next').addEventListener('click', function (event) {
-      if (event.currentTarget.getAttribute('aria-disabled') === 'true') {
-        return;
+      if (event.target === byId('receipts-search')) {
+        setSearchOpen(false);
+        byId('receipts-search-toggle').focus();
+      } else if (confirming !== null) {
+        runNowAction({ id: 'cancelReprint' });
+      } else if (chosen !== null) {
+        choose(null);
+        focusList();
       }
-      history.page += 1;
-      queryHistory();
     });
+    byId('receipts-body').addEventListener('scroll', loadMoreWhenNear, { passive: true });
+    byId('main').addEventListener('scroll', loadMoreWhenNear, { passive: true });
+    window.addEventListener('resize', loadMoreWhenNear);
   }
 
   webview.addEventListener('message', function (event) {
@@ -1028,12 +1069,10 @@
       renderSnapshot(current, previous);
     } else if (message.kind === 'operation') {
       handleOperation(message.payload);
-    } else if (message.kind === 'history' && message.payload.requestId === history.requestId) {
-      history.result = message.payload;
-      history.page = message.payload.history.page;
-      renderHistory(history.result);
+    } else if (message.kind === 'history' && message.payload.requestId === list.requestId) {
+      onReceipts(message.payload.history);
     } else if (message.kind === 'navigate') {
-      // The tray's Print history and Settings, or Settings after connecting without a printer.
+      // The tray's Settings, or Settings after connecting without a printer.
       activateTab(message.payload.tab, true);
       if (message.payload.tab === 'settings' && model.flag(current, 'actions', 'configurePrinter')) {
         byId('printer-select').focus();
@@ -1050,5 +1089,6 @@
 
   wireTabs();
   wireCommands();
+  wireReceipts();
   send('ui.ready');
 })();

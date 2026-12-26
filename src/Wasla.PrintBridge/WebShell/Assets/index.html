@@ -14,109 +14,72 @@
 <body>
   <div class="pb-app" id="app" aria-busy="true">
     <header class="pb-header">
-      <div class="pb-brand">
-        <h1 class="pb-title" data-i18n-label="Common.AppTitle">
-          <img class="pb-brand-logo" src="wasla-logo.svg" alt="" width="180" height="68">
-        </h1>
-      </div>
-      <p class="pb-pill" id="status-pill" data-state="connecting">
-        <span class="pb-dot" aria-hidden="true"></span>
-        <span id="status-pill-label"></span>
-      </p>
-      <select class="pb-select pb-language" id="language" data-i18n-label="Settings.Language"></select>
+      <h1 class="pb-title" data-i18n-label="Common.AppTitle">
+        <img class="pb-brand-logo" src="wasla-logo.svg" alt="" width="180" height="68">
+      </h1>
+      <nav class="pb-tabs" role="tablist" id="tabs" data-i18n-label="Shell.Nav.Label">
+        <button type="button" class="pb-tab" role="tab" id="tab-receipts" aria-controls="panel-receipts" aria-selected="true" data-i18n="Shell.Tab.Receipts"></button>
+        <button type="button" class="pb-tab" role="tab" id="tab-settings" aria-controls="panel-settings" aria-selected="false" tabindex="-1" data-i18n="Tab.Settings"></button>
+      </nav>
     </header>
 
-    <nav class="pb-tabs" role="tablist" id="tabs" data-i18n-label="Shell.Nav.Label">
-      <button type="button" class="pb-tab" role="tab" id="tab-overview" aria-controls="panel-overview" aria-selected="true" data-i18n="Shell.Tab.Overview"></button>
-      <button type="button" class="pb-tab" role="tab" id="tab-history" aria-controls="panel-history" aria-selected="false" tabindex="-1" data-i18n="Tab.PrintHistory"></button>
-      <button type="button" class="pb-tab" role="tab" id="tab-settings" aria-controls="panel-settings" aria-selected="false" tabindex="-1" data-i18n="Tab.Settings"></button>
-    </nav>
-
-    <main class="pb-main">
-      <!-- Overview -->
-      <section class="pb-panel" role="tabpanel" id="panel-overview" aria-labelledby="tab-overview" tabindex="-1">
-        <div class="pb-hero" id="connection" data-state="connecting">
-          <span class="pb-dot pb-dot--hero" aria-hidden="true"></span>
-          <div class="pb-hero-text">
-            <h2 class="pb-eyebrow" data-i18n="Dashboard.ServerStatus"></h2>
-            <p class="pb-hero-label" id="connection-label"></p>
-            <p class="pb-hero-detail" id="connection-detail"></p>
-          </div>
-          <div class="pb-hero-actions" id="hero-actions"></div>
-        </div>
-
-        <p class="pb-notice pb-notice--info" id="dry-run" data-i18n="Settings.DryRunEnabledWarning" hidden></p>
-
-        <div class="pb-tiles">
-          <section class="pb-tile" id="tile-printer" data-state="" aria-labelledby="tile-printer-title">
-            <h3 class="pb-tile-title" id="tile-printer-title" data-i18n="Shell.Tile.Printer"></h3>
-            <p class="pb-tile-value" id="printer-name"></p>
-            <p class="pb-tile-meta"><span class="pb-badge" id="printer-state"></span></p>
-          </section>
-          <section class="pb-tile" id="tile-engine" data-state="" aria-labelledby="tile-engine-title">
-            <h3 class="pb-tile-title" id="tile-engine-title" data-i18n="Shell.Tile.Engine"></h3>
-            <p class="pb-tile-value" id="engine-label"></p>
-            <p class="pb-tile-meta" id="device-name"></p>
-          </section>
-          <section class="pb-tile" aria-labelledby="tile-contact-title">
-            <h3 class="pb-tile-title" id="tile-contact-title" data-i18n="Dashboard.LastContact"></h3>
-            <p class="pb-tile-value pb-number" id="last-contact"></p>
-          </section>
-          <section class="pb-tile pb-job" id="last-job" data-status="" aria-labelledby="tile-job-title">
-            <h3 class="pb-tile-title" id="tile-job-title" data-i18n="Shell.LastJob.Title"></h3>
-            <p class="pb-tile-empty" id="last-job-empty" data-i18n="RecentJobs.Empty"></p>
-            <div class="pb-job-line" id="last-job-row" hidden>
-              <span class="pb-tile-value" id="last-job-order" dir="ltr"></span>
-              <span class="pb-badge" id="last-job-status"></span>
+    <main class="pb-main" id="main">
+      <!-- Receipts: the printer and the receipt in it, next to the list of receipts -->
+      <section class="pb-panel pb-receipts" role="tabpanel" id="panel-receipts" aria-labelledby="tab-receipts" tabindex="-1">
+        <section class="pb-now" aria-labelledby="printing-title">
+          <div class="pb-printer" id="printing" data-tone="quiet" data-state="">
+            <span class="pb-dot" aria-hidden="true"></span>
+            <div class="pb-printer-text">
+              <h2 class="pb-printer-title" id="printing-title" tabindex="-1"></h2>
+              <p class="pb-printer-line" id="printing-line"></p>
             </div>
-            <p class="pb-tile-meta pb-number" id="last-job-time"></p>
-          </section>
-          <section class="pb-tile pb-tile--wide" aria-labelledby="tile-today-title">
-            <h3 class="pb-tile-title" id="tile-today-title" data-i18n="Shell.Today.Title"></h3>
-            <dl class="pb-stats">
-              <div class="pb-stat"><dt data-i18n="Dashboard.JobsToday"></dt><dd class="pb-number" id="jobs-today"></dd></div>
-              <div class="pb-stat" id="failed-stat"><dt data-i18n="Dashboard.FailedToday"></dt><dd class="pb-number" id="failed-today"></dd></div>
-              <div class="pb-stat"><dt data-i18n="Dashboard.LastPrint"></dt><dd class="pb-number" id="last-print"></dd></div>
-              <div class="pb-stat" id="needs-check-stat" hidden><dt data-i18n="Shell.Activity.NeedsCheck"></dt><dd class="pb-number" id="needs-check"></dd></div>
-            </dl>
-          </section>
-        </div>
-      </section>
+            <span class="pb-slot" aria-hidden="true"></span>
+          </div>
+          <div class="pb-paper pb-paper--edge" id="paper-edge" aria-hidden="true" hidden><div class="pb-sheet"></div></div>
+          <article class="pb-paper" id="paper" data-tone="" aria-labelledby="paper-heading" hidden>
+            <div class="pb-sheet">
+              <h3 class="pb-paper-heading" id="paper-heading"></h3>
+              <p class="pb-paper-number pb-number" id="paper-number" dir="ltr"></p>
+              <p class="pb-paper-time pb-number" id="paper-time" dir="ltr"></p>
+              <p class="pb-paper-platform" id="paper-platform"></p>
+              <p class="pb-paper-codes pb-number" id="paper-codes"><bdi dir="ltr" id="paper-codes-text"></bdi></p>
+              <!-- In a narrow window the heading moves into this line; it is read out once, from the heading. -->
+              <p class="pb-paper-status"><span class="pb-paper-status-heading" id="paper-status-heading" aria-hidden="true"></span><span id="paper-status"></span></p>
+            </div>
+          </article>
+          <p class="pb-now-message" id="now-message" hidden></p>
+          <div class="pb-now-actions" id="now-actions"></div>
+          <div class="pb-tools" id="tools">
+            <button type="button" class="pb-button pb-button--small" id="tool-test" data-command="printer.testPrint" data-busy="testPrint" data-action="testPrint" data-i18n="Shell.Action.TestReceipt"></button>
+            <button type="button" class="pb-button pb-button--small" id="tool-stop" data-command="engine.stop" data-busy="engine" data-action="stop" data-i18n="Shell.Action.Stop"></button>
+          </div>
+        </section>
 
-      <!-- History -->
-      <section class="pb-panel" role="tabpanel" id="panel-history" aria-labelledby="tab-history" tabindex="-1" hidden>
-        <div class="pb-toolbar">
-          <label class="pb-visually-hidden" for="history-range" data-i18n="Shell.History.Range"></label>
-          <select class="pb-select" id="history-range">
-            <option value="today" data-i18n="PrintHistory.Filter.Today"></option>
-            <option value="last7Days" data-i18n="PrintHistory.Filter.Last7Days"></option>
-            <option value="last30Days" data-i18n="PrintHistory.Filter.Last30Days"></option>
-          </select>
-          <label class="pb-visually-hidden" for="history-search" data-i18n="PrintHistory.Search"></label>
-          <input class="pb-input pb-grow" id="history-search" type="search" maxlength="64" autocomplete="off" spellcheck="false" data-i18n-placeholder="PrintHistory.SearchPlaceholder">
-          <button type="button" class="pb-button" id="history-refresh" data-i18n="Button.Refresh"></button>
-        </div>
-        <div class="pb-table-wrap" id="history-wrap" aria-busy="false">
-          <table class="pb-table" id="history-table" hidden>
-            <thead>
-              <tr>
-                <th scope="col" data-i18n="PrintHistory.Column.Time"></th>
-                <th scope="col" data-i18n="PrintHistory.Column.Order"></th>
-                <th scope="col" class="pb-col-optional" data-i18n="PrintHistory.Column.Platform"></th>
-                <th scope="col" class="pb-col-optional" data-i18n="PrintHistory.Column.Printer"></th>
-                <th scope="col" data-i18n="PrintHistory.Column.Status"></th>
-              </tr>
-            </thead>
-            <tbody id="history-rows"></tbody>
-          </table>
-          <p class="pb-empty" id="history-empty" hidden></p>
-          <p class="pb-empty" id="history-loading" data-i18n="Shell.History.Loading" hidden></p>
-        </div>
-        <div class="pb-pager">
-          <button type="button" class="pb-button" id="history-previous" data-i18n="Shell.History.Previous"></button>
-          <span class="pb-number" id="history-page"></span>
-          <button type="button" class="pb-button" id="history-next" data-i18n="Shell.History.Next"></button>
-        </div>
+        <section class="pb-log" id="log" data-searching="false" data-i18n-label="Shell.Receipts.List">
+          <div class="pb-log-head">
+            <span class="pb-range">
+              <label class="pb-visually-hidden" for="receipts-range" data-i18n="Shell.History.Range"></label>
+              <select class="pb-range-select" id="receipts-range">
+                <option value="today" data-i18n="PrintHistory.Filter.Today"></option>
+                <option value="last7Days" data-i18n="PrintHistory.Filter.Last7Days"></option>
+                <option value="last30Days" data-i18n="PrintHistory.Filter.Last30Days"></option>
+              </select>
+            </span>
+            <span class="pb-log-count pb-number" id="receipts-count"></span>
+            <label class="pb-visually-hidden" for="receipts-search" data-i18n="PrintHistory.Search"></label>
+            <input class="pb-input pb-log-search" id="receipts-search" type="search" maxlength="64" autocomplete="off" spellcheck="false" data-i18n-placeholder="PrintHistory.SearchPlaceholder" hidden>
+            <button type="button" class="pb-icon-button" id="receipts-search-toggle" aria-expanded="false" aria-controls="receipts-search" data-i18n-label="PrintHistory.Search">
+              <svg class="pb-icon pb-icon--search" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="7" cy="7" r="5.25"/><path d="m11 11 3.75 3.75"/></svg>
+              <svg class="pb-icon pb-icon--close" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="m3.5 3.5 9 9m0-9-9 9"/></svg>
+            </button>
+          </div>
+          <div class="pb-log-body" id="receipts-body" aria-busy="false">
+            <div class="pb-log-rows" id="receipts-rows" role="listbox" data-i18n-label="Shell.Receipts.List" hidden></div>
+            <p class="pb-log-empty" id="receipts-empty" hidden></p>
+            <p class="pb-log-empty" id="receipts-loading" data-i18n="Shell.History.Loading" hidden></p>
+            <div id="receipts-end" aria-hidden="true"></div>
+          </div>
+        </section>
       </section>
 
       <!-- Settings: the printer, the connection and the app; support tools stay under Advanced -->
@@ -131,7 +94,7 @@
                 <p class="pb-row-help" id="printer-scope" data-i18n="Shell.Printer.ServiceScope" hidden></p>
               </div>
               <div class="pb-row-controls">
-                <button type="button" class="pb-button" id="printer-test" data-command="printer.testPrint" data-busy="testPrint" data-action="testPrint" data-i18n="Button.TestPrinter" hidden></button>
+                <button type="button" class="pb-button" id="printer-test" data-command="printer.testPrint" data-busy="testPrint" data-action="testPrint" data-i18n="Shell.Action.TestReceipt" hidden></button>
                 <button type="button" class="pb-button" id="printers-refresh" data-command="printers.refresh" data-busy="printersRefresh" data-i18n="Button.Refresh" hidden></button>
                 <!-- Saved as soon as it is chosen; the host's answer decides what is shown as saved. -->
                 <span class="pb-list"><select class="pb-select" id="printer-select" aria-describedby="printer-help"></select></span>
@@ -271,13 +234,6 @@
         </section>
       </section>
     </main>
-
-    <!-- Stable action area: always visible below the content, never scrolled away -->
-    <footer class="pb-actionbar" id="actionbar" data-i18n-label="Shell.Overview.Actions">
-      <button type="button" class="pb-button pb-button--primary" id="action-engine" data-command="engine.start" data-busy="engine" aria-disabled="true"></button>
-      <button type="button" class="pb-button" id="action-test-print" data-command="printer.testPrint" data-busy="testPrint" data-action="testPrint" data-i18n="Button.TestPrinter"></button>
-      <button type="button" class="pb-button" id="action-check-connection" data-command="connection.test" data-busy="connectionTest" data-action="checkConnection" data-i18n="Button.TestConnection"></button>
-    </footer>
 
     <div class="pb-toast" id="toast" hidden>
       <p class="pb-toast-text" id="toast-text"></p>
