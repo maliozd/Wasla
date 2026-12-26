@@ -46,12 +46,21 @@ public interface IFoodPlatformClient
     Task MarkInvoicedAsync(ProviderConnectionContext connection, ProviderOrderReference order, CancellationToken ct) =>
         MarkInvoicedAsync(connection, order.ExternalOrderId, ct);
     Task MarkShippedAsync(ProviderConnectionContext connection, string externalOrderId, CancellationToken ct);
+
+    /// <summary>
+    /// Reports that the restaurant's own courier left with the order (WAS-319). A client that needs the stored payload
+    /// (Yemeksepeti: the callback address and the order type) overrides this; every other client reports it by the
+    /// provider's order id alone.
+    /// </summary>
+    Task MarkShippedAsync(ProviderConnectionContext connection, ProviderOrderReference order, CancellationToken ct) =>
+        MarkShippedAsync(connection, order.ExternalOrderId, ct);
     Task MarkDeliveredAsync(ProviderConnectionContext connection, string externalOrderId, CancellationToken ct);
 
     /// <summary>
-    /// Reports that the order was handed over: for a customer pickup, that the customer collected it (WAS-320). A client
-    /// that needs the stored payload (Yemeksepeti: the callback address and the order type) overrides this; every other
-    /// client reports it by the provider's order id alone.
+    /// Reports that the order was handed over: for a customer pickup, that the customer collected it (WAS-320); for the
+    /// restaurant's own courier, that it was delivered (WAS-319, Trendyol GO only). A client that needs the stored payload
+    /// (Yemeksepeti: the callback address and the order type) overrides this; every other client reports it by the
+    /// provider's order id alone.
     /// </summary>
     Task MarkDeliveredAsync(ProviderConnectionContext connection, ProviderOrderReference order, CancellationToken ct) =>
         MarkDeliveredAsync(connection, order.ExternalOrderId, ct);
