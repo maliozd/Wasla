@@ -964,6 +964,7 @@ function fakeDocument() {
       return null;
     },
     focus: function () { doc.activeElement = this; },
+    addEventListener: function () {},
     querySelector: function (selector) { return queryAll(this, selector)[0] || null; },
     querySelectorAll: function (selector) { return queryAll(this, selector); }
   };
@@ -1915,8 +1916,13 @@ test("detail failure renders a retry control for the current Focus selection", a
 });
 
 test("narrow Focus shows the queue until an order is chosen", () => {
+  const page = {
+    scrollY: 480,
+    scrollTo: function (to) { page.scrollY = to.behavior === "instant" ? to.top : null; },
+    matchMedia: function () { return { matches: true, addEventListener: function () {}, addListener: function () {} }; }
+  };
   const h = boardHarness(true, {
-    global: { matchMedia: function () { return { matches: true, addEventListener: function () {}, addListener: function () {} }; } },
+    global: page,
     liveDetailModal: {
       loadPanel: function (container) {
         paintDetail(container, "approve");
@@ -1935,12 +1941,128 @@ test("narrow Focus shows the queue until an order is chosen", () => {
     assert.equal(h.host.querySelector(".wasla-live-focus").className.indexOf("wasla-live-focus--show-detail"), -1);
     h.browser.selectOrder(guid(1), true);
     assert.equal(h.host.querySelector(".wasla-live-focus").className.indexOf("wasla-live-focus--show-detail") >= 0, true);
+    // The order opens at its top with focus on the way back; the queue comes back where the page was.
+    const back = h.host.querySelector("[data-focus-back]");
+    assert.equal(back.textContent, "backToQueue");
+    assert.equal(h.doc.activeElement === back, true);
+    assert.equal(page.scrollY, 0);
     const opener = h.host.querySelector("[data-focus-select]");
-    h.doc.body.focus();
     h.browser.showQueue();
     assert.equal(h.host.querySelector(".wasla-live-focus").className.indexOf("wasla-live-focus--show-detail"), -1);
-    assert.equal(h.doc.activeElement, opener);
+    assert.equal(h.doc.activeElement === opener, true);
+    assert.equal(page.scrollY, 480);
   } finally { h.restore(); }
+});
+
+test("a Focus line names the platform's codes, a pre-order and a pickup only when they apply", () => {
+  const h = boardHarness();
+  try {
+    const body = snapshot([guid(1), guid(2), guid(3), guid(4)]);
+    body.orders[0].waslaOrderNumber = 151;
+    preOrder(body.orders[1], "2026-09-23T16:30:00Z", "CustomerPickup").fulfillmentMode = "CustomerPickup";
+    body.orders[2].fulfillmentMode = "CustomerPickup";
+    body.orders[2].requestedTime = { atUtc: "2026-09-23T11:45:00Z", kind: "CustomerPickup" };
+    body.orders[3].fulfillmentMode = "CustomerPickup";
+    h.view("focus");
+    h.browser.renderSnapshot(body);
+    const line = id => focusEntry(h.host, id);
+    const pickupTime = id => { const el = line(id).querySelector("[data-pickup-line-time]"); return el && el.textContent; };
+    assert.equal(line(guid(1)).querySelector("[data-order-code]").textContent, "151");
+    assert.equal(line(guid(1)).querySelector(".wasla-live-focus-entry__code").title, "151 · TY");
+    assert.equal(line(guid(1)).querySelector("[data-preorder-badge]"), null);
+    assert.equal(line(guid(1)).querySelector("[data-fulfillment-badge]"), null);
+    // A pre-order that is collected names its time once, with the pre-order.
+    assert.equal(shownBadge(line(guid(2))).time, "19:30");
+    assert.equal(line(guid(2)).querySelector("[data-fulfillment-badge]") !== null, true);
+    assert.equal(pickupTime(guid(2)), null);
+    assert.equal(line(guid(3)).querySelector("[data-fulfillment-badge]") !== null, true);
+    assert.equal(pickupTime(guid(3)), "14:45");
+    assert.equal(line(guid(4)).querySelector("[data-fulfillment-badge]") !== null, true);
+    assert.equal(pickupTime(guid(4)), null);
+    // The status is in the group's heading; the line keeps the words for a screen reader only.
+    assert.equal(line(guid(3)).querySelector("[data-status-badge]").className, "visually-hidden");
+
+    // A later time and a cancelled pickup time reach the line that is already there.
+    const kept = line(guid(3));
+    body.orders[2].requestedTime.atUtc = "2026-09-23T12:10:00Z";
+    h.browser.renderSnapshot(body);
+    assert.equal(line(guid(3)) === kept, true);
+    assert.equal(pickupTime(guid(3)), "15:10");
+    body.orders[2].requestedTime = null;
+    h.browser.renderSnapshot(body);
+    assert.equal(pickupTime(guid(3)), null);
+  } finally { h.restore(); }
+});
+
+test("Completed is closed in Focus until it is opened, and the Board remembers the same choice", () => {
+  const h = boardHarness(true, { liveDetailModal: focusDetailModal() });
+  try {
+    const body = snapshot([guid(1), guid(2)]);
+    body.orders[1].status = "Delivered";
+    body.orders[1].deliveredAtUtc = "2026-09-23T07:40:00Z";
+    h.view("focus");
+    h.browser.renderSnapshot(body);
+    const parts = () => ({
+      toggle: h.host.querySelector('[data-board-summary-toggle="completed"]'),
+      list: h.host.querySelector('[data-board-list="completed"]')
+    });
+    assert.equal(h.host.querySelectorAll("[data-board-summary-toggle]").length, 1);
+    assert.equal(parts().toggle.getAttribute("aria-expanded"), "false");
+    assert.equal(parts().toggle.getAttribute("aria-controls"), parts().list.id);
+    assert.equal(parts().list.hidden, true);
+    assert.equal(h.host.querySelector('[data-board-list="new"]').hidden, false);
+
+    h.browser.toggleSummary("completed");
+    assert.equal(parts().toggle.getAttribute("aria-expanded"), "true");
+    assert.equal(parts().list.hidden, false);
+    h.browser.renderSnapshot(body);
+    assert.equal(parts().list.hidden, false);
+    h.view("board");
+    h.browser.renderSnapshot(body);
+    assert.equal(parts().list.hidden, false);
+    h.browser.toggleSummary("completed");
+    h.view("focus");
+    h.browser.renderSnapshot(body);
+    assert.equal(parts().list.hidden, true);
+  } finally { h.restore(); }
+});
+
+test("a selected order read again keeps its products where the operator scrolled them", async () => {
+  const h = boardHarness(true, { liveDetailModal: focusDetailModal() });
+  try {
+    const body = snapshot([guid(1), guid(2)]);
+    h.view("focus");
+    h.browser.renderSnapshot(body);
+    await flush();
+    const products = () => h.host.querySelector("[data-detail-scroll]");
+    const first = products();
+    first.scrollTop = 240;
+    body.orders[0].status = "Preparing";
+    h.browser.renderSnapshot(body);
+    await flush();
+    assert.equal(products() === first, false);
+    assert.equal(products().scrollTop, 240);
+    h.browser.selectOrder(guid(2), true);
+    await flush();
+    assert.equal(products().scrollTop || 0, 0);
+  } finally { h.restore(); }
+});
+
+test("Focus asks for its own panel and the modal for its own", async () => {
+  const doc = fakeDocument();
+  const asked = [];
+  const client = detailModal.createDetailClient({
+    fetch: function (url) { asked.push(url); return Promise.resolve({ ok: true, text: async () => "<p>ready</p>" }); },
+    getMessage: function (key) { return key; },
+    urlFor: (id, consumer) => detailModal.detailUrl("/orders/{id}/detail-panel", id, consumer),
+    document: doc
+  });
+  for (const consumer of ["focus", "modal"]) {
+    const container = doc.createElement("div");
+    container.isConnected = true;
+    await client.load(container, guid(1), consumer);
+  }
+  assert.deepEqual(asked, ["/orders/" + guid(1) + "/detail-panel?view=focus", "/orders/" + guid(1) + "/detail-panel"]);
 });
 
 test("during order training an empty board speaks of the practice order, never of the restaurant's orders", () => {
@@ -2679,40 +2801,31 @@ test("reduced motion uses static order-note emphasis without the pulse class", a
   } finally { h.restore(); }
 });
 
+/** The parts of _OrderFocusPanel the store works with: the soft area (empty here), the scrolling products, the actions. */
 function paintFocusDetail(container, orderId) {
   while (container.firstChild) container.removeChild(container.firstChild);
   const wrap = document.createElement("div");
-  wrap.className = "wasla-live-detail";
+  wrap.className = "wasla-live-detail wasla-focus-order";
   wrap.setAttribute("data-order-id", orderId);
-  const body = document.createElement("div");
-  body.className = "wasla-live-detail__body";
-  const products = document.createElement("section");
-  products.className = "wasla-live-detail__products";
-  const itemNote = document.createElement("p");
-  itemNote.className = "wasla-live-detail__note";
-  itemNote.textContent = "No onions";
-  products.appendChild(itemNote);
-  const facts = document.createElement("aside");
-  facts.className = "wasla-live-detail__facts";
-  const customer = document.createElement("p");
-  customer.className = "wasla-live-detail__customer";
-  customer.textContent = "Ada";
-  const factsList = document.createElement("dl");
-  factsList.className = "wasla-live-detail__fact-list";
-  const payment = document.createElement("div");
-  payment.setAttribute("data-payment-method", "");
-  factsList.appendChild(payment);
-  facts.appendChild(customer);
-  facts.appendChild(factsList);
-  body.appendChild(products);
-  body.appendChild(facts);
   const actions = document.createElement("div");
-  actions.className = "wasla-live-detail__actions";
+  actions.className = "wasla-live-detail__actions wasla-focus-order__actions";
   const button = document.createElement("button");
   button.setAttribute("data-order-action", "approve");
   actions.appendChild(button);
-  wrap.appendChild(body);
+  const info = document.createElement("div");
+  info.className = "wasla-focus-order__info";
+  info.setAttribute("data-focus-info", "");
+  info.hidden = true;
+  const products = document.createElement("section");
+  products.className = "wasla-focus-order__products";
+  products.setAttribute("data-detail-scroll", "");
+  const itemNote = document.createElement("p");
+  itemNote.className = "wasla-focus-item__note";
+  itemNote.textContent = "No onions";
+  products.appendChild(itemNote);
   wrap.appendChild(actions);
+  wrap.appendChild(info);
+  wrap.appendChild(products);
   container.appendChild(wrap);
 }
 
@@ -2753,20 +2866,17 @@ test("Focus renders the order note apart from the item note and omits an empty n
     await flush();
     const panel = h.host.querySelector(".wasla-live-detail");
     const orderNote = panel.querySelector("[data-order-note]");
-    const itemNote = panel.querySelector(".wasla-live-detail__note");
+    const itemNote = panel.querySelector(".wasla-focus-item__note");
     assert.equal(panel.getAttribute("data-order-id"), noted);
     assert.equal(orderNote.querySelector("[data-order-note-text]").textContent, "Zili çalmayın, arayın.");
     assert.equal(orderNote.querySelector(".wasla-live-focus-order-note__label").textContent, "orderNote");
     assert.equal(itemNote.textContent, "No onions");
     assert.equal(orderNote.contains(itemNote), false);
     assert.equal(itemNote.contains(orderNote), false);
-    assert.equal(hasClass(orderNote, "wasla-live-detail__note"), false);
-    const facts = panel.querySelector(".wasla-live-detail__facts");
-    const paymentList = facts.querySelector(".wasla-live-detail__fact-list");
-    assert.equal(facts.contains(orderNote), true);
-    assert.equal(paymentList.nextElementSibling, orderNote);
-    assert.equal(paymentList.querySelector("[data-payment-method]").nextElementSibling, null);
-    assert.equal(panel.querySelector(".wasla-live-detail__products").contains(orderNote), false);
+    const info = panel.querySelector("[data-focus-info]");
+    assert.equal(orderNote.parentElement === info, true);
+    assert.equal(info.hidden, false);
+    assert.equal(panel.querySelector("[data-detail-scroll]").contains(orderNote), false);
     assert.equal(panel.querySelectorAll("[data-order-note]").length, 1);
     assert.equal(panel.querySelector(".wasla-live-detail__actions").contains(orderNote), false);
     assert.equal(hasClass(panel, "order-row-new"), false);
@@ -2778,23 +2888,35 @@ test("Focus renders the order note apart from the item note and omits an empty n
     const next = h.host.querySelector(".wasla-live-detail");
     assert.equal(next.getAttribute("data-order-id"), plain);
     assert.equal(next.querySelector("[data-order-note]"), null);
-    assert.equal(next.querySelector(".wasla-live-detail__note") !== null, true);
+    assert.equal(next.querySelector("[data-focus-info]").hidden, true);
+    assert.equal(next.querySelector(".wasla-focus-item__note") !== null, true);
     assert.equal(hasClass(next, "order-row-new"), false);
     assert.equal(h.browser.orderNoteAttentionState(plain).phase, "idle");
+
+    // The platform sends a note later, then takes it back: the soft area comes and goes with it.
+    body.orders[1].customerNote = "Kapıda bekleyin.";
+    h.browser.renderSnapshot(body);
+    await flush();
+    const area = h.host.querySelector("[data-focus-info]");
+    assert.equal(area.hidden, false);
+    assert.equal(area.querySelector("[data-order-note-text]").textContent, "Kapıda bekleyin.");
+    body.orders[1].customerNote = "";
+    h.browser.renderSnapshot(body);
+    await flush();
+    assert.equal(h.host.querySelector("[data-focus-info]").hidden, true);
+    assert.equal(h.host.querySelector("[data-order-note]"), null);
   } finally { h.restore(); }
 });
 
 test("Focus highlight finishes before the order-note pulse and selection does not restart it", async function () {
   const clock = attentionClock(2000000);
-  const css = require("node:fs").readFileSync(require.resolve("../../../src/Wasla.Web/wwwroot/css/wasla-theme.css"), "utf8");
+  const css = liveScreenCss();
   const focusPulse = css.match(/\.wasla-live-focus \[data-order-note\]\.wasla-order-note-attention\s*\{[^}]*\}/);
   assert.equal(focusPulse !== null, true);
   assert.equal(/!important/.test(focusPulse[0]), false);
   assert.match(focusPulse[0], /animation-name:\s*waslaOrderNoteAttention/);
-  assert.match(css, /\.wasla-live-focus \.wasla-live-focus-order-note__text\s*\{[^}]*font-size:\s*\.875rem/);
-  assert.match(css, /\.wasla-live-focus \.wasla-live-focus-order-note__text\s*\{[^}]*white-space:\s*normal/);
-  assert.equal(/\.wasla-live-focus \.wasla-live-focus-order-note__text\s*\{[^}]*-webkit-line-clamp/.test(css), false);
-  assert.match(css, /\.wasla-live-focus \.wasla-live-focus-order-note\s*\{[^}]*border-inline-start:\s*3px solid #e0b48a/);
+  assert.match(css, /\.wasla-live-focus-order-note__text\s*\{[^}]*white-space:\s*pre-line/);
+  assert.equal(/\.wasla-live-focus-order-note__text\s*\{[^}]*-webkit-line-clamp/.test(css), false);
   assert.match(css, /\.wasla-live-screen-host--focus \.wasla-live-focus-entry\.order-row-new\.color-orange\s*\{[^}]*background-color:\s*#ffe4d1/);
   assert.equal(css.includes(".wasla-live-detail.order-row-new"), false);
   assert.match(css, /@media \(prefers-reduced-motion:\s*reduce\)[\s\S]*\.wasla-live-screen-host--focus \.wasla-live-focus-entry\.order-row-new\.behavior-pulse[\s\S]*animation:\s*none !important/);
@@ -2850,7 +2972,7 @@ test("Focus highlight finishes before the order-note pulse and selection does no
     h.browser.selectOrder(fresh, true);
     await flush();
     assert.equal(note.querySelector("[data-order-note-text]").textContent, "Güvenliğe teslim.");
-    assert.equal(panel.querySelector(".wasla-live-detail__note").contains(note), false);
+    assert.equal(panel.querySelector(".wasla-focus-item__note").contains(note), false);
     assert.equal(hasClass(note, "wasla-order-note-attention"), false);
     assert.equal(h.browser.orderNoteAttentionState(fresh).phase, "idle");
 

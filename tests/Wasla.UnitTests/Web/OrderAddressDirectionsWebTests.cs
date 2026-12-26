@@ -28,7 +28,9 @@ public sealed class OrderAddressDirectionsWebTests
         { "en-US", "/orders/details/{0}" },
         { "ar-SA", "/orders/{0}/detail-panel" },
         { "ru-RU", "/orders/{0}/detail-panel" },
-        { "tr-TR", "/orders/{0}/detail-panel" }
+        { "tr-TR", "/orders/{0}/detail-panel" },
+        { "tr-TR", "/orders/{0}/detail-panel?view=focus" },
+        { "ar-SA", "/orders/{0}/detail-panel?view=focus" }
     };
 
     [Theory]
@@ -42,7 +44,7 @@ public sealed class OrderAddressDirectionsWebTests
         var text = WebUtility.HtmlDecode(html);
 
         AssertDirectionsUnderTheAddress(html, culture, "Kontrat Sokak 1, Moda, İstanbul", "Arka kapı, 3. kat, zil bozuk");
-        var call = Regex.Match(text, "<span class=\"wasla-order-call\" data-order-call-line>([\\s\\S]*?)</span>\\s*</dd>");
+        var call = Regex.Match(text, "<span class=\"wasla-order-call\" data-order-call-line>([\\s\\S]*?)</span>\\s*</(?:dd|span)>\\s*(?:<|$)");
         Assert.True(call.Success, "The Trendyol GO call line is missing.");
         var line = Regex.Replace(Regex.Replace(call.Groups[1].Value, "<[^>]+>", " "), "\\s+", " ").Trim();
         Assert.Equal($"{Resource(culture, "Orders.Details.CallNumber")}: 0212 365 34 03 · {Resource(culture, "Orders.Details.CallCode")}: 673985557", line);

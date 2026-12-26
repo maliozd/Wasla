@@ -344,6 +344,18 @@ public sealed partial class OrdersListReturnAndPlatformTests
             var courierPanel = await PageAsync(client, host, $"/orders/{courierId:D}/detail-panel", ct);
             Assert.Contains("wasla-live-detail__fact--address", courierPanel, StringComparison.Ordinal);
             Assert.DoesNotContain("data-pickup", courierPanel, StringComparison.Ordinal);
+
+            // The Focus panel says it once above the products, and its customer part has no address.
+            var focus = await PageAsync(client, host, $"/orders/{pickupId:D}/detail-panel?view=focus", ct);
+            Assert.Contains(button, focus, StringComparison.Ordinal);
+            Assert.Equal(1, Occurrences(focus, "data-pickup-code"));
+            Assert.Equal(1, Occurrences(focus, "data-pickup-time"));
+            Assert.Contains(resources["Orders.Details.PickupCode"], focus, StringComparison.Ordinal);
+            Assert.Contains("P-4821", focus, StringComparison.Ordinal);
+            Assert.DoesNotContain("wasla-focus-order__address", focus, StringComparison.Ordinal);
+            var courierFocus = await PageAsync(client, host, $"/orders/{courierId:D}/detail-panel?view=focus", ct);
+            Assert.Contains("wasla-focus-order__address", courierFocus, StringComparison.Ordinal);
+            Assert.DoesNotContain("data-pickup", courierFocus, StringComparison.Ordinal);
         }
 
         Assert.Null(host.ServerErrors);

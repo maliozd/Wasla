@@ -13,7 +13,9 @@ namespace Wasla.UnitTests.Web;
 /// where the logo area has room (Platform connections), and elsewhere its horizontal logo in a badge of the logo's own
 /// green, 3 px above and below it, 4 px beside it and 6 px corners, keeping its proportions: 26 px high, and on the Live
 /// Screen 32 px where the card's head (from 768 px; 28 px below) or the List row (from 992 px) keeps its height, and
-/// 32 px in the Orders table from 1200 px, the Dashboard's platform summary and Reports' share rows below 768 px. Yemeksepeti's logo stands with no ground,
+/// 32 px in the Orders table from 1200 px, the Dashboard's platform summary and Reports' share rows below 768 px. The Focus
+/// view follows its own approved frames: 21 px in the list, 2 px above and below the logo and 3 px beside it, and 32 px in
+/// the panel (28 px below 768 px). Yemeksepeti's logo stands with no ground,
 /// edge or padding, and its red keeps at least 3:1 on the surface behind it. A badge's accessible name is the platform's
 /// full name. With <c>WASLA_TEST_SCREENSHOTS</c> set to a folder the screens are saved as PNG.
 /// </summary>
@@ -83,6 +85,7 @@ public sealed class TrendyolPlatformLogoBrowserTests
                       const i = b.querySelector('img'), s = getComputedStyle(b), r = b.getBoundingClientRect(), m = i.getBoundingClientRect();
                       return { square: b.classList.contains('platform-badge--square'),
                                where: b.closest('.wasla-live-card__head') ? 'head' : b.closest('.wasla-live-screen-host--list .wasla-live-screen-card') ? 'list'
+                                 : b.closest('.wasla-live-focus-entry') ? 'focus-line' : b.closest('.wasla-focus-order') ? 'focus-panel'
                                  : b.closest('.wasla-orders-row__platform') ? 'orders' : b.closest('.wasla-dash-platform-item__header') ? 'summary'
                                  : b.closest('.rpt-share-row') ? 'share' : 'other', file: new URL(i.src).pathname, ground: s.backgroundColor,
                                edge: s.borderTopWidth, padding: s.paddingTop + ' ' + s.paddingLeft, radius: s.borderTopLeftRadius,
@@ -124,6 +127,7 @@ public sealed class TrendyolPlatformLogoBrowserTests
                 else
                 {
                     Assert.True(badge.GetProperty("file").GetString() == "/images/platforms/uber-eats-trendyol-go.svg", what);
+                    var small = badge.GetProperty("where").GetString() == "focus-line";
                     var height = badge.GetProperty("where").GetString() switch
                     {
                         "head" => width >= 768 ? 32 : 28,
@@ -131,10 +135,12 @@ public sealed class TrendyolPlatformLogoBrowserTests
                         "orders" => width >= 1200 ? 32 : 26,
                         "summary" => 32,
                         "share" => width < 768 ? 32 : 26,
+                        "focus-line" => 21,
+                        "focus-panel" => width >= 768 ? 32 : 28,
                         _ => 26
                     };
-                    Assert.True(Math.Abs(badge.GetProperty("height").GetDouble() - height) <= 0.5 && badge.GetProperty("padding").GetString() == "3px 4px", what);
-                    Assert.True(Math.Abs(badge.GetProperty("logoHeight").GetDouble() - (height - 6)) <= 0.5 && Math.Abs(badge.GetProperty("sideRoom").GetDouble() - 4) <= 0.5, what);
+                    Assert.True(Math.Abs(badge.GetProperty("height").GetDouble() - height) <= 0.5 && badge.GetProperty("padding").GetString() == (small ? "2px 3px" : "3px 4px"), what);
+                    Assert.True(Math.Abs(badge.GetProperty("logoHeight").GetDouble() - (height - (small ? 4 : 6))) <= 0.5 && Math.Abs(badge.GetProperty("sideRoom").GetDouble() - (small ? 3 : 4)) <= 0.5, what);
                     Assert.True(badge.GetProperty("radius").GetString() == "6px", what);
                     Assert.True(Math.Abs(badge.GetProperty("ratio").GetDouble() - 248.466 / 91.314) <= 0.05, what);
                 }

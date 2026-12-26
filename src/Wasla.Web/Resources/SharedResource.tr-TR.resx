@@ -6362,4 +6362,6 @@
   <data name="Settings.OrderNumbering.RestartDailyDescription" xml:space="preserve"><value>Numaralar kısa kalır, ancak aynı numara ertesi gün yeniden kullanılır.</value></data>
   <data name="Settings.OrderNumbering.ChangeNote" xml:space="preserve"><value>Gün, Türkiye saatiyle 05:00'te başlar. Seçiminizi değiştirirseniz bir sonraki 05:00'te geçerli olur; verilmiş numaralar değişmez.</value></data>
   <data name="Settings.OrderNumbering.Pending" xml:space="preserve"><value>Yeni seçiminiz {0} itibarıyla geçerli olacak. O zamana kadar numaralar eskisi gibi devam eder.</value></data>
+  <data name="Orders.LiveScreen.Step.Placed" xml:space="preserve"><value>Sipariş geldi</value></data>
+  <data name="Orders.LiveScreen.NextStep" xml:space="preserve"><value>Sonra: {0}</value></data>
 </root>
