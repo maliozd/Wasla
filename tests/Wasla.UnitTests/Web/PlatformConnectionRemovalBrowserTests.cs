@@ -22,11 +22,21 @@ public sealed class PlatformConnectionRemovalBrowserTests
     private const string TenantThemeKey = "Wasla.tenant.theme";
     private static readonly TimeSpan Wait = TimeSpan.FromSeconds(15);
 
+    // The removal message is a success toast that is gone after about 1.7 seconds, and the list page may take longer than
+    // that to finish loading, so every toast is recorded as it is added.
     private const string Instrumentation = """
         window.__shown = 0;
         window.__hidden = 0;
         document.addEventListener('shown.bs.modal', function () { window.__shown++; });
         document.addEventListener('hidden.bs.modal', function () { window.__hidden++; });
+        window.__toasts = [];
+        new MutationObserver(changes => changes.forEach(c => c.addedNodes.forEach(n => {
+          if (n.classList && n.classList.contains('wasla-toast')) window.__toasts.push({
+            success: n.classList.contains('wasla-toast--success'),
+            visible: n.getClientRects().length > 0,
+            text: n.querySelector('.wasla-toast__message').textContent
+          });
+        }))).observe(document, { childList: true, subtree: true });
         """;
 
     public static TheoryData<string, string, string, int> Layouts() => new()
@@ -102,10 +112,10 @@ public sealed class PlatformConnectionRemovalBrowserTests
         Assert.True(await browser.WaitForAsync("window.__shown === 3", Wait, ct), $"{label}: Remove did not open the confirmation again.");
         await browser.EvaluateAsync<bool>("(window.__leaving = true)", ct);
         await ClickAsync(browser, $"{dialog} [data-connection-remove-confirm]", ct);
+        await browser.WaitForNavigationAsync("__leaving", ct);
         var removed = Resource(culture, "PlatformConnections.Removed");
-        Assert.True(await WaitAcrossNavigationAsync(browser,
-                $"!window.__leaving && document.readyState === 'complete' && document.body.innerText.includes({JsonSerializer.Serialize(removed)})", ct),
-            $"{label}: the list did not confirm the removal. {host.ServerErrors}");
+        Assert.True(await browser.EvaluateAsync<bool>($"(window.__toasts || []).some(t => t.success && t.visible && t.text === {JsonSerializer.Serialize(removed)})", ct),
+            $"{label}: the list did not confirm the removal. Toasts shown: {await browser.EvaluateAsync<string>("JSON.stringify(window.__toasts || [])", ct)} {host.ServerErrors}");
         Assert.Equal(1, await browser.EvaluateAsync<int>("document.querySelectorAll('.wasla-pc-list [data-connection-id]').length", ct));
         Assert.False(await browser.EvaluateAsync<bool>("document.querySelector('.wasla-connections').innerText.includes('TY-2002')", ct));
         Assert.Equal([FoodPlatform.Yemeksepeti], (await ConnectionsAsync(host, ct)).Select(c => c.Platform));
@@ -144,27 +154,6 @@ public sealed class PlatformConnectionRemovalBrowserTests
         if (!selector.EndsWith("[data-connection-remove-confirm]", StringComparison.Ordinal))
             Assert.True(await browser.EvaluateAsync<bool>("!!window.__clicked && window.__clickTarget.contains(window.__clicked)", ct),
                 $"The click aimed at {selector} landed elsewhere.");
-    }
-
-    private static async Task<bool> WaitAcrossNavigationAsync(HeadlessChromium browser, string expression, CancellationToken ct)
-    {
-        var deadline = DateTime.UtcNow + Wait;
-        while (DateTime.UtcNow < deadline)
-        {
-            try
-            {
-                if (await browser.EvaluateAsync<bool>(expression, ct))
-                    return true;
-            }
-            catch (InvalidOperationException)
-            {
-                // The document is being replaced.
-            }
-
-            await Task.Delay(100, ct);
-        }
-
-        return false;
     }
 
     private static async Task<HeadlessChromium> OpenAsync(TenantVisualWebHost host, string culture, int width, string theme, CancellationToken ct, string path)
