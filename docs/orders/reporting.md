@@ -11,7 +11,7 @@
 A report is an **order-time cohort evaluated with the orders' current stored statuses**. It takes every stored order whose order time falls in the selected local days, and classifies each by the status it has when the report runs. It is not a financial ledger:
 
 - An order placed yesterday and delivered today counts as yesterday's completed order, and only once the report runs after the delivery was stored.
-- When an order's status changes later (an operator action or a sync), every later report, including reports of past days, counts it in its new status group. Past figures are therefore not frozen. (The sync merge never moves an order out of `Delivered`, `Cancelled` or `Failed`, see [lifecycle.md](./lifecycle.md#sync-status-merge).)
+- When an order's status changes later (an operator action or a sync), every later report, including reports of past days, counts it in its new status group. Past figures are therefore not frozen. (The sync merge never moves an order out of `Delivered`, `Cancelled` or `Failed`, except a Yemeksepeti delivery only Wasla recorded that Yemeksepeti cancels later, WAS-319; see [lifecycle.md](./lifecycle.md#sync-status-merge).)
 - Amounts are the provider's order totals (`Order.TotalAmount`), stored as sent. They are **order values, not revenue, settled income, profit, payout or net earnings**: Wasla stores no commissions, platform fees, refunds, partial cancellations or settlements, and the report adds or subtracts nothing (`DeliveryFee` and `ServiceFee` are not added or subtracted, because whether `TotalAmount` already includes them differs by provider and is not documented).
 
 Reporting is deterministic: the same stored orders, filter and clock give the same figures. No language model computes or explains any figure.

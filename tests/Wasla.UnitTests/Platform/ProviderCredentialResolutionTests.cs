@@ -108,7 +108,8 @@ public sealed class ProviderCredentialResolutionTests : IDisposable
         { "accept", "Yemeksepeti orders are accepted with their stored order (callback address and times)." },
         // WAS-338: marking ready is sent with the stored order; by the order id alone it stays unsupported.
         { "invoiced", "Yemeksepeti orders are marked ready with their stored order (order type and callback address)." },
-        { "shipped", "Yemeksepeti MarkShipped is not implemented." },
+        // WAS-319: the own courier's departure is sent with the stored order; by the order id alone it stays unsupported.
+        { "shipped", "Yemeksepeti courier steps are reported with their stored order (callback address and order type)." },
         // WAS-320: the handover is sent with the stored order; by the order id alone it stays unsupported.
         { "delivered", "Yemeksepeti handovers are reported with their stored order (callback address and order type)." }
     };

@@ -29,7 +29,7 @@ Current implementation must keep that split. The Live Screen reads one canonical
 | `GET /orders/live-data` | JSON snapshot polled by Live Screen |
 | `GET /orders/live-screen` | Legacy HTML card partial; **not** what the Live Screen coordinator polls today |
 | `GET /orders/{id}/detail-panel` | Lazy HTML detail for modal / Focus panel |
-| `POST /orders/{id}/approve` … `mark-ready` | Lifecycle actions (shared with Orders). Approve moves the order straight to Preparing (WAS-185); Mark ready is the last restaurant action: `OnTheWay` and `Delivered` come from provider sync (see [lifecycle.md](lifecycle.md)) |
+| `POST /orders/{id}/approve` … `mark-ready` | Lifecycle actions (shared with Orders). Approve moves the order straight to Preparing (WAS-185); Mark ready is the last restaurant action on this screen: `OnTheWay` and `Delivered` come from provider sync, and the restaurant's own steps after Ready (WAS-319) are offered on the Orders list only for now (see [lifecycle.md](lifecycle.md)) |
 
 Controller comments that say the UI “still polls the HTML partial” are **stale relative to JS**: `orders-live-store.js` fetches `liveDataUrl` (`/orders/live-data`).
 
@@ -40,7 +40,7 @@ Authorization: Live Screen actions use `CanViewLiveScreen` where applied on thos
 `OrderReadService.GetLiveScreenSnapshotAsync`:
 
 - Includes active statuses: `New`, `Preparing`, `ReadyForPickup`, `OnTheWay`. There is no `Accepted` status: approving an order starts its preparation ([lifecycle.md](lifecycle.md#acceptance-starts-preparation-was-185))
-- Plus `Delivered` only when `DeliveredAt` is within the last **2 minutes** (null `DeliveredAt` omitted; synchronization leaves it null for a delivery it cannot date, such as one a recovery poll imports, see [lifecycle.md](lifecycle.md#milestone-times)). The value is `LiveScreenVisibility.RecentDeliveredWindow`; the guided-demo success copy shows the same value. Orders leave only the Live Screen; they stay on the Orders page and in history.
+- Plus `Delivered` only when `DeliveredAt` is within the last **2 minutes** (null `DeliveredAt` omitted; synchronization leaves it null for a delivery it cannot date, such as one a recovery poll imports, and Wasla leaves it null for a Yemeksepeti delivery it closed on its own, see [lifecycle.md](lifecycle.md#milestone-times)). The value is `LiveScreenVisibility.RecentDeliveredWindow`; the guided-demo success copy shows the same value. Orders leave only the Live Screen; they stay on the Orders page and in history.
 - Line items: product name, quantity, notes, and the names of the item's options in the provider's order (`OrderItemOrdering`; names only, the surcharges stay in the details)
 - Order-level `CustomerNote` (trimmed; whitespace → null)
 - `customerAddressDirections` (trimmed; null when none, WAS-330). The call code and the phone are not in the snapshot
