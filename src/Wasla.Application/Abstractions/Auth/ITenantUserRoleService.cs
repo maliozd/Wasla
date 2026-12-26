@@ -19,7 +19,10 @@ public enum TenantUserRoleUpdateOutcome
     /// The acting user is no longer an active Owner with the session's security stamp when the change is written
     /// (for example, demoted or deactivated by another request in the meantime). Nothing was changed.
     /// </summary>
-    ActorNotAuthorized
+    ActorNotAuthorized,
+
+    /// <summary>The user was changed after the values the change is based on were read. Nothing was changed.</summary>
+    UserChanged
 }
 
 /// <summary>
@@ -74,6 +77,9 @@ public sealed record TenantUserMutationResult(TenantUserRoleUpdateOutcome Outcom
         new(TenantUserRoleUpdateOutcome.SelfChangeNotAllowed, userId);
 
     public static TenantUserMutationResult ActorNotAuthorized() => new(TenantUserRoleUpdateOutcome.ActorNotAuthorized);
+
+    public static TenantUserMutationResult UserChanged(Guid userId) =>
+        new(TenantUserRoleUpdateOutcome.UserChanged, userId);
 }
 
 /// <summary>
@@ -100,6 +106,13 @@ public interface ITenantUserRoleService
         TenantUserCreateCommand command,
         CancellationToken ct);
 
+    /// <summary>
+    /// Writes the name, role and active state together, and a password when one is given. A user changed since
+    /// <see cref="TenantUserUpdateCommand.ReadUpdatedAt"/> is left as they are and answered with
+    /// <see cref="TenantUserRoleUpdateOutcome.UserChanged"/>, so an old form never puts back an old role or gives a
+    /// deactivated user access again. When the user already has everything the command asks for, such as after a form
+    /// sent twice, the answer is Updated and nothing is written.
+    /// </summary>
     Task<TenantUserMutationResult> UpdateUserAsync(
         Guid tenantId,
         TenantUserActor actor,
@@ -135,7 +148,8 @@ public sealed record TenantUserSummaryDto(
     UserRole Role,
     bool IsActive,
     DateTime CreatedAt,
-    DateTime? LastLoginAt);
+    DateTime? LastLoginAt,
+    DateTime UpdatedAt);
 
 public sealed record TenantUserCreateCommand(
     string Email,
@@ -144,8 +158,13 @@ public sealed record TenantUserCreateCommand(
     bool IsActive,
     string Password);
 
+/// <param name="ReadUpdatedAt">
+/// <see cref="TenantUserSummaryDto.UpdatedAt"/> of the read this change is based on. Null, when it is not known, counts
+/// as changed.
+/// </param>
 public sealed record TenantUserUpdateCommand(
     string FullName,
     UserRole Role,
     bool IsActive,
-    string? NewPassword);
+    string? NewPassword,
+    DateTime? ReadUpdatedAt);
