@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.Logging;
 using Wasla.Application.Abstractions.DevelopmentTools;
+using Wasla.Application.Orders;
 using Wasla.Infrastructure.Persistence.Central;
 using Wasla.Infrastructure.Persistence.Tenant;
 using Wasla.Infrastructure.Security;
@@ -108,6 +109,16 @@ public sealed class TenantDevelopmentResetService : ITenantDevelopmentResetServi
     /// </summary>
     private static async Task<TenantDevelopmentResetResult> ResetTenantDatabaseAsync(TenantDbContext db, DateTime now, CancellationToken ct)
     {
+        // Order numbers start from 1 again with the orders gone. First, in the order an insert takes its locks (WAS-358).
+        await db.OrderNumberCounters
+            .Where(c => c.Sequence == OrderNumbering.CountingOnSequence)
+            .ExecuteUpdateAsync(set => set.SetProperty(c => c.LastNumber, 0), ct)
+            .ConfigureAwait(false);
+        await db.OrderNumberCounters
+            .Where(c => c.Sequence != OrderNumbering.CountingOnSequence)
+            .ExecuteDeleteAsync(ct)
+            .ConfigureAwait(false);
+
         var printJobs = await db.PrintJobs.ExecuteDeleteAsync(ct).ConfigureAwait(false);
         await db.OrderItemOptions.ExecuteDeleteAsync(ct).ConfigureAwait(false);
         await db.OrderItems.ExecuteDeleteAsync(ct).ConfigureAwait(false);

@@ -63,6 +63,18 @@
     return names;
   }
 
+  /**
+   * The codes people read (WAS-358): the restaurant's own number with the platform's codes below it, or, for an order
+   * without an own number, the platform's order number alone. The own number is never shown without the platform's.
+   */
+  function orderCodes(order) {
+    const orderNumber = String((order && order.displayNumber) || "");
+    const own = order ? order.waslaOrderNumber : null;
+    if (own == null) return { main: orderNumber, platform: "", line: orderNumber };
+    const platform = [orderNumber, order.shortOrderCode].filter(Boolean).join(" · ");
+    return { main: String(own), platform: platform, line: [String(own), platform].filter(Boolean).join(" · ") };
+  }
+
   function orderContentSignature(order) {
     const items = order.items || [];
     const itemPart = items.map(function (item) {
@@ -70,7 +82,7 @@
     }).join("\u001e");
     return [
       order.status || "",
-      order.displayNumber || "",
+      orderCodes(order).line,
       order.platform || "",
       order.customerName || "",
       order.customerAddress || "",
@@ -257,6 +269,8 @@
       if (!isGuid(id) || seen.has(id)) return { ok: false, reason: "id" };
       seen.add(id);
       if (typeof order.displayNumber !== "string") return { ok: false, reason: "displayNumber" };
+      if (order.waslaOrderNumber != null && !isWholeNumber(order.waslaOrderNumber)) return { ok: false, reason: "waslaOrderNumber" };
+      if (order.shortOrderCode != null && typeof order.shortOrderCode !== "string") return { ok: false, reason: "shortOrderCode" };
       if (typeof order.platform !== "string" || !order.platform) return { ok: false, reason: "platform" };
       if (!SUPPORTED_STATUSES[order.status]) return { ok: false, reason: "status" };
       if (!isTimestamp(order.receivedAtUtc)) return { ok: false, reason: "received" };
@@ -654,6 +668,7 @@
     applyNewOrderTone: applyNewOrderTone,
     itemOptions: itemOptions,
     demoImageUrl: demoImageUrl,
+    orderCodes: orderCodes,
     orderContentSignature: orderContentSignature,
     formatAmount: formatAmount,
     formatCount: formatCount,
@@ -947,8 +962,7 @@ function attachBrowser(O, global, api) {
       button.className = spec.className;
       button.setAttribute("data-order-action", spec.action);
       button.setAttribute("data-order-id", String(order.id));
-      button.setAttribute("data-order-code", String(order.displayNumber || ""));
-      button.setAttribute("data-order-total", formatMoney(order.totalAmount));
+      setDialogOrder(button, order);
       if (order.isDemo) button.setAttribute("data-wasla-demo", "true");
       // Reject opens the reason dialog of the order's platform when it has one (orders-actions.js).
       if (spec.action === "reject") button.setAttribute("data-order-platform", String(order.platform || ""));
@@ -1073,6 +1087,49 @@ function attachBrowser(O, global, api) {
     else applySummaryState(column, key);
   }
 
+  /** What the confirmation dialogs read from an action button: the order's codes and total. */
+  function setDialogOrder(button, order) {
+    const codes = api.orderCodes(order);
+    button.setAttribute("data-order-code", codes.main);
+    if (codes.platform) button.setAttribute("data-order-platform-codes", codes.platform);
+    else button.removeAttribute("data-order-platform-codes");
+    button.setAttribute("data-order-total", formatMoney(order.totalAmount));
+  }
+
+  /**
+   * Writes an order's codes into its code element: the main code in the main element, whole in its tooltip and link
+   * name, and the platform's codes below it (same markup as _OrderPlatformCodes.cshtml).
+   */
+  function syncCodes(host, main, order) {
+    if (!host || !main) return;
+    const codes = api.orderCodes(order);
+    setText(main, codes.main);
+    if (main.tagName === "A") {
+      if (codes.platform) main.setAttribute("aria-label", codes.line);
+      else main.removeAttribute("aria-label");
+    }
+    let below = host.querySelector("[data-platform-codes]");
+    if (!codes.platform) {
+      if (below) below.remove();
+      return;
+    }
+    if (!below) {
+      below = document.createElement("span");
+      below.className = "wasla-order-codes";
+      below.setAttribute("data-platform-codes", "");
+      const label = document.createElement("span");
+      label.className = "visually-hidden";
+      label.textContent = message("platformCodes") + ": ";
+      const value = document.createElement("bdi");
+      value.setAttribute("dir", "ltr");
+      below.appendChild(label);
+      below.appendChild(value);
+      host.appendChild(below);
+    }
+    below.title = codes.platform;
+    setText(below.querySelector("bdi"), codes.platform);
+  }
+
   /** One line of a Board summary: platform, code and elapsed time; the whole line opens the order's details. */
   function createSummaryRow(order, serverTimeUtc) {
     const row = document.createElement("article");
@@ -1092,8 +1149,11 @@ function attachBrowser(O, global, api) {
     syncFulfillmentBadge(platform, order, true);
     const code = document.createElement("span");
     code.className = "wasla-live-summary-row__code";
-    code.textContent = order.displayNumber || "";
-    code.title = order.displayNumber || "";
+    code.title = api.orderCodes(order).line;
+    const mainCode = document.createElement("span");
+    mainCode.className = "wasla-live-summary-row__main";
+    code.appendChild(mainCode);
+    syncCodes(code, mainCode, order);
     const elapsed = document.createElement("span");
     elapsed.className = "wasla-live-screen-card__elapsed wasla-live-summary-row__elapsed";
     elapsed.setAttribute("data-elapsed", "");
@@ -1164,10 +1224,10 @@ function attachBrowser(O, global, api) {
     code.className = "orders-card-code wasla-live-screen-card__code";
     const link = document.createElement(order.isDemo ? "span" : "a");
     if (!order.isDemo) link.href = "/orders/details/" + encodeURIComponent(String(order.id));
-    link.textContent = order.displayNumber || "";
-    // A very long code is cut to one line on the Board card; the tooltip and the details keep it whole.
-    link.title = order.displayNumber || "";
     code.appendChild(link);
+    syncCodes(code, link, order);
+    // A very long code is cut to one line on the Board card; the tooltip and the details keep it whole.
+    link.title = api.orderCodes(order).line;
 
     head.appendChild(createWait(order, serverTimeUtc));
     head.appendChild(code);
@@ -1257,8 +1317,8 @@ function attachBrowser(O, global, api) {
     code.className = "orders-card-code wasla-live-screen-card__code";
     const link = document.createElement(order.isDemo ? "span" : "a");
     if (!order.isDemo) link.href = "/orders/details/" + encodeURIComponent(String(order.id));
-    link.textContent = order.displayNumber || "";
     code.appendChild(link);
+    syncCodes(code, link, order);
     const statusSlot = document.createElement("div");
     statusSlot.className = "wasla-live-list-row__status";
     const status = document.createElement("span");
@@ -1981,10 +2041,10 @@ function attachBrowser(O, global, api) {
       status.textContent = statusLabel(order.status);
       if (status.title) status.title = status.textContent;
     }
-    const link = card.querySelector(".wasla-live-screen-card__code a");
-    if (link) link.textContent = order.displayNumber || "";
-    const boardCode = card.getAttribute("data-live-layout") === "board" ? card.querySelector(".wasla-live-screen-card__code > *") : null;
-    if (boardCode) boardCode.title = order.displayNumber || "";
+    const codeHost = card.querySelector(".wasla-live-screen-card__code");
+    const mainCode = codeHost ? codeHost.firstElementChild : null;
+    syncCodes(codeHost, mainCode, order);
+    if (mainCode && card.getAttribute("data-live-layout") === "board") mainCode.title = api.orderCodes(order).line;
     syncFulfillmentBadge(card.querySelector("[data-fulfillment-host]") || card.querySelector(".orders-card-platform"), order);
     if (card.getAttribute("data-live-layout") === "list") {
       syncListCustomer(card, order);
@@ -2018,9 +2078,9 @@ function attachBrowser(O, global, api) {
     if (statusChanged || noticeChanged) {
       if (actions) fillActions(actions, order);
     } else {
-      // The confirmation dialog reads the order's total from its buttons.
+      // The confirmation dialog reads the order's codes and total from its buttons.
       card.querySelectorAll("[data-order-total]").forEach(function (button) {
-        button.setAttribute("data-order-total", formatMoney(order.totalAmount));
+        setDialogOrder(button, order);
       });
     }
     card.setAttribute("data-live-signature", signature);
@@ -2299,7 +2359,7 @@ function attachBrowser(O, global, api) {
     const itemPart = items.map(function (item) {
       return String(item.quantity) + "\u001f" + (item.productName || "");
     }).join("\u001e");
-    return [order.status || "", order.displayNumber || "", order.platform || "", order.fulfillmentMode || "", itemPart].join("\u001d");
+    return [order.status || "", api.orderCodes(order).line, order.platform || "", order.fulfillmentMode || "", itemPart].join("\u001d");
   }
 
   function createBrandedEmpty(kind) {
@@ -2483,8 +2543,10 @@ function attachBrowser(O, global, api) {
 
     const code = document.createElement("span");
     code.className = "wasla-live-focus-entry__code";
-    code.setAttribute("data-order-code", "");
-    code.textContent = order.displayNumber || "";
+    const mainCode = document.createElement("span");
+    mainCode.setAttribute("data-order-code", "");
+    code.appendChild(mainCode);
+    syncCodes(code, mainCode, order);
 
     const meta = document.createElement("span");
     meta.className = "wasla-live-focus-entry__meta";
@@ -2533,7 +2595,7 @@ function attachBrowser(O, global, api) {
     entry.setAttribute("data-order-status", order.status || "");
     entry.setAttribute("data-received-at", order.receivedAtUtc || "");
     const code = entry.querySelector("[data-order-code]");
-    if (code) code.textContent = order.displayNumber || "";
+    if (code) syncCodes(code.parentElement, code, order);
     const status = entry.querySelector("[data-status-badge]");
     if (status) {
       status.className = statusClass(order.status);

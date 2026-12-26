@@ -60,6 +60,7 @@ public sealed class PrintJobHistoryService : IPrintJobHistoryService
                     OrderExternalOrderId = o != null ? o.ExternalOrderId : null,
                     OrderExternalOrderCode = o != null ? o.ExternalOrderCode : null,
                     OrderShortOrderCode = o != null ? o.ShortOrderCode : null,
+                    OrderWaslaOrderNumber = o != null ? o.WaslaOrderNumber : null,
                     OrderPlatform = o != null ? (FoodPlatform?)o.Platform : null,
                     OrderCustomerName = o != null ? o.CustomerName : null,
                     OrderTotalAmount = o != null ? (decimal?)o.TotalAmount : null
@@ -84,7 +85,8 @@ public sealed class PrintJobHistoryService : IPrintJobHistoryService
             NullIfEmpty(r.OrderCustomerName),
             r.OrderTotalAmount)
             {
-                ShortOrderCode = ShortOrderCodes.ApartFrom(r.OrderExternalOrderCode, r.OrderShortOrderCode)
+                ShortOrderCode = ShortOrderCodes.ApartFrom(r.OrderExternalOrderCode, r.OrderShortOrderCode),
+                WaslaOrderNumber = r.OrderWaslaOrderNumber
             })
             .ToList();
     }

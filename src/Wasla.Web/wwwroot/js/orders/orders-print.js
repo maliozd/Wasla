@@ -82,6 +82,7 @@
         identity: {
           platform: scope ? scope.querySelector(".platform-badge") : null,
           primary: btn.getAttribute("data-order-code") || "",
+          codes: btn.getAttribute("data-order-platform-codes") || "",
           detail: btn.getAttribute("data-order-total") || ""
         },
         confirmLabel: btn.getAttribute("data-label-reprint") || localize("orderPrintReprint"),

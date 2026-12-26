@@ -689,7 +689,7 @@
       window.WaslaConfirm.ask({
         title: messages.confirmReprintTitle,
         body: messages.confirmReprintMessage,
-        identity: { primary: orderDisplay },
+        identity: { primary: orderDisplay, codes: btn.getAttribute("data-order-platform-codes") || "" },
         confirmLabel: messages.reprint,
         confirmClass: "btn-primary",
         initialFocus: "cancel",

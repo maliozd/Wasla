@@ -1,4 +1,6 @@
+using Wasla.Application.Abstractions.Orders;
 using Wasla.Application.Abstractions.Setup;
+using Wasla.Domain.Enums;
 
 namespace Wasla.Web.Models.Settings;
 
@@ -26,12 +28,25 @@ public sealed class OrderSettingsPageViewModel
     /// </summary>
     public bool CanManageReceiptSettings { get; init; }
 
-    public static OrderSettingsPageViewModel From(TenantAutomationStatus status, bool canManageReceiptSettings) => new()
+    /// <summary>How the restaurant's own order numbers run, as chosen (WAS-358).</summary>
+    public OrderNumberingMode OrderNumbering { get; init; }
+
+    /// <summary>When a changed numbering starts to apply, as a sentence; null while no change is waiting.</summary>
+    public string? OrderNumberingPending { get; init; }
+
+    public static OrderSettingsPageViewModel From(TenantOrderSettingsResult settings, string? orderNumberingPending, bool canManageReceiptSettings)
     {
-        AutoApproveEnabled = status.AutoApproveConfigured,
-        AutoApprovePendingSetup = status.AutoApprove == AutomationState.PendingSetup,
-        AutoReceiptOnAccepted = status.AutoReceiptConfigured,
-        AutoReceiptPendingSetup = status.AutoReceipt == AutomationState.PendingSetup,
-        CanManageReceiptSettings = canManageReceiptSettings
-    };
+        var automation = new TenantAutomationStatus(
+            settings.OperationalMode, settings.AutoApproveNewOrders, settings.AutoPrintReceiptOnAutoApprove);
+        return new()
+        {
+            AutoApproveEnabled = automation.AutoApproveConfigured,
+            AutoApprovePendingSetup = automation.AutoApprove == AutomationState.PendingSetup,
+            AutoReceiptOnAccepted = automation.AutoReceiptConfigured,
+            AutoReceiptPendingSetup = automation.AutoReceipt == AutomationState.PendingSetup,
+            OrderNumbering = settings.OrderNumbering,
+            OrderNumberingPending = orderNumberingPending,
+            CanManageReceiptSettings = canManageReceiptSettings
+        };
+    }
 }

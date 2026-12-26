@@ -1,4 +1,5 @@
 ﻿using System.Text.Json;
+using Wasla.Application.Orders;
 
 namespace Wasla.PrintBridge.Printing;
 
@@ -31,6 +32,10 @@ internal static class ReceiptPayloadReader
         return null;
     }
 
+    /// <summary>
+    /// The order's codes for the app's own job list: the restaurant's number and the platform's codes (WAS-358), or the
+    /// platform's number alone for a payload without an own number.
+    /// </summary>
     public static string? TryGetOrderDisplay(string payloadJson)
     {
         if (string.IsNullOrWhiteSpace(payloadJson))
@@ -40,6 +45,16 @@ internal static class ReceiptPayloadReader
         {
             using var doc = JsonDocument.Parse(payloadJson);
             var root = doc.RootElement;
+            if (root.TryGetProperty("waslaOrderNumber", out var own)
+                && own.ValueKind == JsonValueKind.Number
+                && own.TryGetInt32(out var number))
+            {
+                TryGetString(root, "externalOrderCode", out var orderCode);
+                TryGetString(root, "shortOrderCode", out var shortCode);
+                TryGetString(root, "externalOrderId", out var orderId);
+                return OrderCodeDisplay.For(number, orderCode, shortCode, orderId).Line;
+            }
+
             if (TryGetString(root, "externalOrderCode", out var code) && !string.IsNullOrWhiteSpace(code))
                 return code.Trim();
             if (TryGetString(root, "ExternalOrderCode", out code) && !string.IsNullOrWhiteSpace(code))

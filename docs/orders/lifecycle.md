@@ -73,7 +73,7 @@ End-customer fields (`CustomerName`, `CustomerPhone`, `CustomerAddress`) refer t
 
 ### Order number and short code (WAS-353)
 
-An order can have two codes for people, and neither of them identifies it. The identity is `ExternalOrderId` ([Idempotency and parent row](#idempotency-and-parent-row)).
+A platform gives an order up to two codes for people, and neither of them identifies it. The identity is `ExternalOrderId` ([Idempotency and parent row](#idempotency-and-parent-row)). The main code people read is Wasla's own number; the platform's codes stand below it ([Wasla's own order number](#waslas-own-order-number-was-358)).
 
 | Field | Trendyol GO | Yemeksepeti |
 | --- | --- | --- |
@@ -84,9 +84,46 @@ An order can have two codes for people, and neither of them identifies it. The i
 - **Stored orders.** An order stored before the column existed has none; the migration backfills nothing. If a sync fetches the order again and the package states the code, the order is updated once like any changed order: one new `ChangeVersion`, so one refresh of open Live Screens, and no approval or receipt, because its status does not change. An order no sync fetches again keeps only its number. A package without the code keeps the stored one.
 - **Search.** The Orders search finds an order by its number as before (any part of it) and by its whole short code, in any letter case. Orders with exactly the searched code come first, whatever the sort, because three characters also occur inside numbers, package ids and phone numbers. Both hold when the receipt template hides the customer's name.
 - **Reads.** The Orders list, the order details, the Live Screen snapshot (`shortOrderCode`, beside `displayNumber`, which stays the number), the Dashboard's recent orders and the receipt history carry the code. `ShortOrderCodes.ApartFrom` leaves it out when it equals the order code, so an order without a number does not carry the same code twice. The Api responses are unchanged.
-- **Receipt.** The payload carries `shortOrderCode` beside `externalOrderCode`, which stays the number. Print Bridge does not print it: it skips the unknown property and prints the number.
+- **Receipt.** The payload carries `shortOrderCode` beside `externalOrderCode`, which stays the number. Print Bridge prints both below Wasla's own number.
+- **Shown** only below Wasla's own number. An order without one shows the platform's number alone, as before WAS-358.
 
-The screens and the printed receipt still show only the number. Showing the short code on them is WAS-358.
+### Wasla's own order number (WAS-358)
+
+Every new order gets the restaurant's own number, whatever platform it came from. It is the large code on every screen and on the receipt, with the platform's codes below it (`47`, then `11979932505 · 1E1`). Platforms and couriers do not know it, so it is never shown without the platform's codes.
+
+**The setting.** Order settings, "Order number", for the Owner and the Manager (`TenantManagerOrOwner`), stored in `TenantOperationalSettings`:
+
+| `OrderNumberingMode` | Choice | What it does |
+| --- | --- | --- |
+| 0 `KeepCounting` | Keep counting (default) | The numbers never restart; each belongs to one order for good |
+| 1 `RestartDaily` | Start from 1 every day | The first order after 05:00 Turkey time gets 1. The numbers stay short, and the same number comes back the next day |
+
+- **The restart hour is fixed** at 05:00 Turkey time (`OrderNumbering`), so a night's orders share one numbering day. It is not a second setting.
+- **A change starts at the next 05:00**, in both directions, and changes no number already given. The row holds the choice (`OrderNumbering`), what applies until then (`OrderNumberingUntilChange`) and the moment (`OrderNumberingChangesAtUtc`); no job runs at 05:00. The settings page shows the date and time while a change waits. Choosing what applies now takes the waiting change back.
+- **Back to counting on**, the numbers continue above the highest number the restaurant has ever had, daily numbers included.
+- **Saved on its own.** `POST /orders/order-settings/numbering` carries only the numbering and writes no other setting, and the save of the other settings (`POST /orders/order-settings`) never writes the numbering. So a page opened before Auto Approve was turned off elsewhere does not turn it on again when the numbering is changed there.
+
+**The number.** `Order.WaslaOrderNumber` and `Order.WaslaOrderNumberSequence` (0 for counting on, otherwise the numbering day as `yyyyMMdd`), both set or both null.
+
+- **Given once**, when Wasla first stores the order (`OrderNumberAssigner`, called by `OrderIngestion` for polling and webhooks alike). A daily number belongs to the day in which Wasla stores the order, not the platform's order time. The orders of one fetch are stored, and so numbered, oldest first ([synchronization.md](synchronization.md#after-the-fetch)). No later write changes it.
+- **One sequence per restaurant**, shared by all platforms, from 1. `OrderNumberCounters` keeps the last number of each sequence apart from the orders, so a rejected, cancelled or deleted order does not free its number.
+- **In the insert's transaction.** Every assignment first writes the counting-on row and holds its lock until the order is committed, so orders of one restaurant are numbered one after another in every process. A refused duplicate or a failed insert rolls back and uses up no number ([synchronization.md](synchronization.md#concurrent-first-observations)).
+- **Never an identity.** Nothing finds an order by it to change it. The unique index `IX_Orders_WaslaOrderNumber` (number and sequence) is the last guard: a clash is an error of that order's insert, never read as "this order already exists".
+- **A counter behind the stored numbers.** Only a manual data repair or a partial restore can leave `OrderNumberCounters.LastNumber` below the highest `WaslaOrderNumber` of its `Sequence`. Every new order of the restaurant then fails on the unique index, and a failed insert gives its number back, so this goes on (failed syncs, and an error answer to every pushed order) until the counter is raised; Wasla does not repair it by itself. Repair: set `LastNumber` of that sequence to its highest stored number, adding the row if it is missing, and `LastNumber` of sequence 0 to at least the highest number of all sequences.
+- **Two open orders can share a daily number** around 05:00: yesterday's 12 and today's 12. The platform's codes and the order time tell them apart.
+- **Orders stored earlier have none.** Nothing is backfilled. They look as before on every screen and receipt.
+- **Practice orders** are not orders: training shows a sample number and uses up none. Orders of the mock providers are stored orders and get numbers.
+- **The development reset** deletes the orders and starts the numbers from 1.
+
+**Where it shows.** `OrderCodeDisplay` (Application) decides the main code and the codes below it, and leaves out a second platform code that equals the first; `orderCodes` in `orders-live-store.js` does the same for the Live Screen snapshot (`waslaOrderNumber`). It covers the Live Screen (cards, summary rows, Focus, the detail panel), the Orders list, the order details, the Dashboard's recent orders, the receipt history and the confirmation dialogs. Links and labels that name an order for screen readers say all its codes. The codes read left to right in Arabic too. The Api responses are unchanged.
+
+**Search.** The Orders search also finds an order by its whole own number (digits without a leading zero: `047` is a platform's short code). Orders with exactly that number come first, newest first, because a daily number comes back; then orders with exactly that short code; then the rest.
+
+**Receipt.** The payload carries `waslaOrderNumber`. Print Bridge prints it on the order line and the platform's codes on the next line ([print-bridge.md](../integrations/print-bridge.md#dates-theme-and-accessibility)). A Print Bridge released before WAS-358 skips the property and keeps printing the platform's number, so screens and paper show different main codes until it is updated: plan its release together with this one.
+
+**Rollout.** The tenant migration `AddWaslaOrderNumber` adds the two order columns, the three settings columns and `OrderNumberCounters` with its first row, and numbers no stored order. Reverting it drops every number and the choice, and applying it again starts from 1. Apply it only with the owner's approval.
+
+**Tests.** `OrderNumberingRulesTests` (both sides of 05:00 and of midnight, the waiting change, search terms), `OrderNumberingIngestionTests`, `OrderNumberingSqlServerTests` ([../operations/testing.md](../operations/testing.md#sql-server-concurrency-tests)), `OrderNumberPagesWebTests`, `OrderNumberScreensBrowserTests`, `OrderSettingsBrowserTests`, `order-numbering-settings.test.js`, `live-screen-coordinator.test.js`, and `ReceiptWaslaOrderNumberTests` in Print Bridge.
 
 ### Order times (WAS-125)
 

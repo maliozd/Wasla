@@ -116,10 +116,11 @@
                     <td class="wasla-table__primary wasla-orders-row__code">
                         <span class="wasla-table__cell-label" aria-hidden="true">@L["Orders.OrderCode"]</span>
                         <span>
-                            <a class="wasla-table__link wasla-orders-row__link" href="@OrderListUrlHelper.BuildDetailsHref(Model.ListBasePath, f, o.Id)">@o.ExternalOrderCode</a>
+                            <a class="wasla-table__link wasla-orders-row__link" aria-label="@(o.Codes.PlatformLine is null ? null : o.Codes.Line)" href="@OrderListUrlHelper.BuildDetailsHref(Model.ListBasePath, f, o.Id)">@o.Codes.Main</a>
                             <span class="order-sound-indicator d-none" data-order-speaker="@o.Id" title="@L["Orders.SoundPlayingTitle"]">
                                 <i class="bi bi-volume-up"></i>
                             </span>
+                            @await Html.PartialAsync("_OrderPlatformCodes", o.Codes)
                         </span>
                     </td>
                     <td class="wasla-orders-row__platform">
@@ -182,7 +183,8 @@
                             OrderId = o.Id,
                             Status = o.Status,
                             Platform = o.Platform,
-                            OrderCode = o.ExternalOrderCode,
+                            OrderCode = o.Codes.Main,
+                            OrderPlatformCodes = o.Codes.PlatformLine,
                             OrderTotal = OrderUiHelper.FormatMoney(o.TotalAmount),
                             CanManageOrders = canManageOrders,
                             AutoApproveUnconfirmed = o.AutoApproveUnconfirmed,

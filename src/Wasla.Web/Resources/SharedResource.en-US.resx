@@ -6329,4 +6329,14 @@
   <data name="Admin.StoreChanges.Error.StoreMoved" xml:space="preserve"><value>The connection's store changed after the request was sent. Turn the request down or talk to the business.</value></data>
   <data name="Admin.StoreChanges.Error.NoteRequired" xml:space="preserve"><value>Write a note to the business to turn the request down.</value></data>
   <data name="Admin.StoreChanges.Error.NoteTooLong" xml:space="preserve"><value>The note can be at most 500 characters.</value></data>
+  <data name="Orders.PlatformCodes" xml:space="preserve"><value>Platform code</value></data>
+  <data name="Orders.OrderNumberingInvalid" xml:space="preserve"><value>The order number option is not valid.</value></data>
+  <data name="Settings.OrderNumbering.Title" xml:space="preserve"><value>Order number</value></data>
+  <data name="Settings.OrderNumbering.Description" xml:space="preserve"><value>Wasla gives every new order your own number. The platform's order number and short code appear below it.</value></data>
+  <data name="Settings.OrderNumbering.KeepCounting" xml:space="preserve"><value>Keep counting</value></data>
+  <data name="Settings.OrderNumbering.KeepCountingDescription" xml:space="preserve"><value>Numbers never restart; each number belongs to one order only.</value></data>
+  <data name="Settings.OrderNumbering.RestartDaily" xml:space="preserve"><value>Start from 1 every day</value></data>
+  <data name="Settings.OrderNumbering.RestartDailyDescription" xml:space="preserve"><value>Numbers stay short, but the same number is used again the next day.</value></data>
+  <data name="Settings.OrderNumbering.ChangeNote" xml:space="preserve"><value>A day starts at 05:00 Turkey time. If you change your choice, it applies from the next 05:00; numbers already given do not change.</value></data>
+  <data name="Settings.OrderNumbering.Pending" xml:space="preserve"><value>Your new choice applies from {0}. Until then, numbers continue as before.</value></data>
 </root>

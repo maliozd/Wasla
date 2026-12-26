@@ -368,6 +368,12 @@ namespace Wasla.Infrastructure.Persistence.Tenant.Migrations
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("datetime2");
 
+                    b.Property<int?>("WaslaOrderNumber")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("WaslaOrderNumberSequence")
+                        .HasColumnType("int");
+
                     b.HasKey("Id");
 
                     b.HasIndex("AutoApproveState")
@@ -397,9 +403,16 @@ namespace Wasla.Infrastructure.Persistence.Tenant.Migrations
                         .IsUnique()
                         .HasDatabaseName("IX_Orders_Platform_ExternalOrderId");
 
+                    b.HasIndex("WaslaOrderNumber", "WaslaOrderNumberSequence")
+                        .IsUnique()
+                        .HasDatabaseName("IX_Orders_WaslaOrderNumber")
+                        .HasFilter("[WaslaOrderNumber] IS NOT NULL");
+
                     b.ToTable("Orders", null, t =>
                         {
                             t.HasCheckConstraint("CK_Orders_CancellationMetadata", "(CancellationOrigin IS NULL OR InternalStatus = 6) AND ((CancellationReasonCode IS NULL AND CancellationReasonPlatform IS NULL) OR (CancellationOrigin IS NOT NULL AND CancellationReasonCode IS NOT NULL AND CancellationReasonPlatform IS NOT NULL AND CancellationReasonPlatform = Platform))");
+
+                            t.HasCheckConstraint("CK_Orders_WaslaOrderNumber", "(WaslaOrderNumber IS NULL AND WaslaOrderNumberSequence IS NULL) OR (WaslaOrderNumber IS NOT NULL AND WaslaOrderNumberSequence IS NOT NULL AND WaslaOrderNumber >= 1)");
                         });
                 });
 
@@ -482,6 +495,26 @@ namespace Wasla.Infrastructure.Persistence.Tenant.Migrations
                         .HasDatabaseName("IX_OrderItemOptions_OrderItemId");
 
                     b.ToTable("OrderItemOptions", (string)null);
+                });
+
+            modelBuilder.Entity("Wasla.Domain.Entities.TenantDb.OrderNumberCounter", b =>
+                {
+                    b.Property<int>("Sequence")
+                        .HasColumnType("int");
+
+                    b.Property<int>("LastNumber")
+                        .HasColumnType("int");
+
+                    b.HasKey("Sequence");
+
+                    b.ToTable("OrderNumberCounters", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            Sequence = 0,
+                            LastNumber = 0
+                        });
                 });
 
             modelBuilder.Entity("Wasla.Domain.Entities.TenantDb.PasswordResetToken", b =>
@@ -1049,6 +1082,15 @@ namespace Wasla.Infrastructure.Persistence.Tenant.Migrations
                         .HasColumnType("datetime2");
 
                     b.Property<int>("OperationalMode")
+                        .HasColumnType("int");
+
+                    b.Property<int>("OrderNumbering")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("OrderNumberingChangesAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("OrderNumberingUntilChange")
                         .HasColumnType("int");
 
                     b.Property<int>("ReceiptPrintCopyCount")

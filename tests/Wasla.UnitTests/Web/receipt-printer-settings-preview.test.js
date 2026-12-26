@@ -1,5 +1,6 @@
 // WAS-327 Receipt settings preview: the platform's name alone, centred on its own line, with no label, as Print Bridge
-// prints it; hidden while the template's platform switch is off.
+// prints it; hidden while the template's platform switch is off. WAS-358: the restaurant's own order number, then the
+// platform's codes on the line below it.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
@@ -11,8 +12,8 @@ const source = fs.readFileSync(
 );
 
 const labels = {
-  tr: { order: "Sipariş", received: "Alınma", total: "TOPLAM" },
-  ar: { order: "الطلب", received: "وقت الاستلام", total: "الإجمالي" }
+  tr: { order: "Sipariş", platformCodes: "Platform", received: "Alınma", total: "TOPLAM" },
+  ar: { order: "الطلب", platformCodes: "المنصة", received: "وقت الاستلام", total: "الإجمالي" }
 };
 
 async function renderedPreview(template) {
@@ -29,7 +30,7 @@ async function renderedPreview(template) {
       defaultReceiptLanguage: "tr",
       receiptLabels: labels,
       defaultFooters: { tr: "Teşekkürler" },
-      sample: { platform: "Trendyol Go by Uber Eats", orderCode: "TY-45821", total: "135.00" },
+      sample: { platform: "Trendyol Go by Uber Eats", orderNumber: "47", platformCodes: "TY-45821 / 1E1", total: "135.00" },
       messages: {}
     }
   };
@@ -48,7 +49,7 @@ test("the platform's name is its own centred line, without a label, before the o
   const platformLine = "<div class=\"wasla-receipt-preview-platform\">Trendyol Go by Uber Eats</div>";
   assert.ok(html.includes(platformLine), html);
   assert.ok(html.indexOf(platformLine) < html.indexOf("Sipariş"), html);
-  assert.ok(!html.includes("Platform<"), html);
+  assert.ok(html.indexOf("Platform<") > html.indexOf("Sipariş"), "no label before the name: " + html);
 });
 
 test("an Arabic receipt keeps the name in Latin letters on its own line", async function () {
@@ -56,7 +57,16 @@ test("an Arabic receipt keeps the name in Latin letters on its own line", async 
 
   assert.ok(html.includes("dir=\"rtl\""), html);
   assert.ok(html.includes("<div class=\"wasla-receipt-preview-platform\">Trendyol Go by Uber Eats</div>"), html);
-  assert.ok(!html.includes("المنصة"), html);
+  assert.ok(html.indexOf("المنصة") > html.indexOf("الطلب"), "no label before the name: " + html);
+});
+
+test("the own order number comes before the platform's codes, whatever the platform switch says", async function () {
+  for (const showPlatformName of [true, false]) {
+    const html = await renderedPreview({ showPlatformName: showPlatformName, receiptLanguage: "tr" });
+    const own = html.indexOf(">47<");
+    const codes = html.indexOf(">TY-45821 / 1E1<");
+    assert.ok(own > 0 && codes > own, html);
+  }
 });
 
 test("the platform switch off leaves the name out", async function () {

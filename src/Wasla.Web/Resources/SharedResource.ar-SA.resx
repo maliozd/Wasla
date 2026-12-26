@@ -6329,4 +6329,14 @@
   <data name="Admin.StoreChanges.Error.StoreMoved" xml:space="preserve"><value>تغيّر متجر الربط بعد إرسال الطلب. ارفض الطلب أو تواصل مع النشاط التجاري.</value></data>
   <data name="Admin.StoreChanges.Error.NoteRequired" xml:space="preserve"><value>اكتب ملاحظة للنشاط التجاري لرفض الطلب.</value></data>
   <data name="Admin.StoreChanges.Error.NoteTooLong" xml:space="preserve"><value>يمكن أن تتكوّن الملاحظة من 500 حرف كحد أقصى.</value></data>
+  <data name="Orders.PlatformCodes" xml:space="preserve"><value>رمز المنصة</value></data>
+  <data name="Orders.OrderNumberingInvalid" xml:space="preserve"><value>خيار رقم الطلب غير صالح.</value></data>
+  <data name="Settings.OrderNumbering.Title" xml:space="preserve"><value>رقم الطلب</value></data>
+  <data name="Settings.OrderNumbering.Description" xml:space="preserve"><value>يمنح Wasla كل طلب جديد رقمًا خاصًا بك. يظهر رقم الطلب في المنصة ورمزه القصير أسفل هذا الرقم.</value></data>
+  <data name="Settings.OrderNumbering.KeepCounting" xml:space="preserve"><value>متابعة العدّ</value></data>
+  <data name="Settings.OrderNumbering.KeepCountingDescription" xml:space="preserve"><value>لا تبدأ الأرقام من جديد أبدًا؛ كل رقم يخص طلبًا واحدًا فقط.</value></data>
+  <data name="Settings.OrderNumbering.RestartDaily" xml:space="preserve"><value>البدء من 1 كل يوم</value></data>
+  <data name="Settings.OrderNumbering.RestartDailyDescription" xml:space="preserve"><value>تبقى الأرقام قصيرة، لكن الرقم نفسه يُستخدم مجددًا في اليوم التالي.</value></data>
+  <data name="Settings.OrderNumbering.ChangeNote" xml:space="preserve"><value>يبدأ اليوم الساعة 05:00 بتوقيت تركيا. إذا غيّرت اختيارك، يُطبَّق من الساعة 05:00 التالية، ولا تتغير الأرقام الممنوحة سابقًا.</value></data>
+  <data name="Settings.OrderNumbering.Pending" xml:space="preserve"><value>يُطبَّق اختيارك الجديد اعتبارًا من {0}. وحتى ذلك الحين تستمر الأرقام كما كانت.</value></data>
 </root>

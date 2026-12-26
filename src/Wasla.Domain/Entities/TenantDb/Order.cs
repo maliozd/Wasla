@@ -30,6 +30,20 @@ public class Order : BaseEntity
     public string? ShortOrderCode { get; set; }
 
     /// <summary>
+    /// The restaurant's own number for the order (WAS-358), shared by all its platforms and shown above the platform's
+    /// codes. Given once, in the transaction that first stores the order, and never changed afterwards. Null for orders
+    /// stored before Wasla gave numbers: never backfilled. For people only, never an identity: provider calls, links and
+    /// idempotency use <see cref="ExternalOrderId"/>, <see cref="IdempotencyKey"/> and the order's Id.
+    /// </summary>
+    public int? WaslaOrderNumber { get; set; }
+
+    /// <summary>
+    /// The sequence <see cref="WaslaOrderNumber"/> was given in, set together with it: 0 for counting on, otherwise the
+    /// numbering day as yyyyMMdd. A number is unique within its sequence; the same daily number comes back another day.
+    /// </summary>
+    public int? WaslaOrderNumberSequence { get; set; }
+
+    /// <summary>
     /// SHA-256 hash of "{Platform}:{ExternalOrderId}".
     /// Enforces idempotency on upsert.
     /// </summary>

@@ -31,6 +31,9 @@ public sealed class OrderPrintActionModel
     /// <summary>Order code and formatted total, shown in the reprint confirmation.</summary>
     public string OrderCode { get; set; } = string.Empty;
 
+    /// <summary>The platform's codes below the restaurant's own number (WAS-358); null when the code is the platform's own.</summary>
+    public string? OrderPlatformCodes { get; set; }
+
     public string OrderTotal { get; set; } = string.Empty;
 
     /// <summary>The action's state: <c>print</c>, <c>reprint</c>, <c>queued</c> (Pending) or <c>printing</c>.</summary>

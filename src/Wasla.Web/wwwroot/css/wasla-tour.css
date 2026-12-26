@@ -170,7 +170,6 @@
 }
 
 [data-wasla-demo-card] { border-inline-start: 3px solid var(--color-accent, #d97941); }
-[data-wasla-demo-card] .orders-card-code { display: none; }
 [data-wasla-demo-card] [data-elapsed], [data-wasla-demo-card] .wasla-live-screen-card__qty { direction: ltr; unicode-bidi: isolate; }
 .wasla-demo-focus-card { max-inline-size: 38rem; margin-inline: auto; }
 .wasla-demo-focus-card .orders-card-image { display: none; }

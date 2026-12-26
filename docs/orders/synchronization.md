@@ -187,6 +187,8 @@ The overlap covers clock skew between Wasla and Trendyol GO, a provider that ind
 - Earlier completed windows stay stored, and their checkpoint is already saved. The next attempt starts 5 minutes before it.
 - Orders of a successful hot window stay stored even if a later historical window fails.
 - Orders of the failing window that were saved before the failure are fetched again by the next attempt and update idempotently. The order whose save failed is not stored at all (an update stays at its previous state), so the next attempt inserts or updates it normally.
+- **An order whose values the database refuses** (a text longer than its column, an amount out of range, a constraint; `OrderIngestion.RefusedValueReason`) does not keep the other orders of its fetch out. Its changes are dropped, it uses up no number, and the remaining orders are stored; the window fails after the last one. Because the checkpoint stays, the next attempts meet the same order again, and new orders keep coming in with each of them. After five failed attempts the circuit opens for 5 minutes at a time, as for any failing connection. Each refused order is logged as an error with its ids and the reason (the SQL error number, never the database's text, which can quote a customer's data). The sync log and the integration error hold the number of refused orders and the first reason. The targeted reconciliation of a webhook event does the same and then fails, so the event's attempt still counts as failed.
+- Every other failure while saving (a timeout, a deadlock, a lost connection, an unknown error) ends the window at that order.
 - Host cancellation, including while waiting for the request limiter or a 429 delay, records no failure and leaves the checkpoint at the last value already saved, which is never past unprocessed data.
 - A connection's checkpoint, credentials and orders live in its tenant database. One tenant's failure or recovery does not change another tenant's window.
 - No tenant change is held unsaved while a request waits: the attempt time is saved before the first provider call, a window is fetched completely (and throttled) before anything from it is written, and no transaction is open during a provider call.
@@ -286,6 +288,8 @@ A blank id is not entered in that map, so blank ids are not collapsed together. 
 
 Each fetched order goes to `OrderIngestion.IngestPackageAsync` with the tenant's database and the connection it was fetched for.
 
+The orders of one fetch are stored oldest first by the platform's order time, not in the provider's list order (`OrderIngestion.OldestFirst`, for polling and for the targeted reconciliation of a webhook event). A provider may list the newest first, and the older order must get the lower [own number](lifecycle.md#waslas-own-order-number-was-358). Equal times keep the provider's order, so two observations of one package are applied as listed. An order without a plausible time comes last, because the time Wasla stores it stands in for its order time. The order holds within one fetch only: after an outage the hot window is stored before the history behind it.
+
 - An order whose `ExternalOrderId` is missing or blank is skipped. It is not inserted.
 - An order whose own platform, store or supplier contradicts the connection is refused (see [Ownership of fetched orders](#ownership-of-fetched-orders)).
 - Every other order is upserted by `Platform` + `ExternalOrderId` (`IdempotencyKey`). That database rule is separate from the page-level duplicate check above.
@@ -339,8 +343,8 @@ Rules:
 
 Two callers can both read that a package has no order and both insert it: two Worker passes, or the stage pilot's webhook processor next to a polling pass.
 
-- The insert is `SaveChanges` in its own transaction, never one the caller opened. SQL Server holds the second insert on the first one's key lock until that transaction ends and reports the duplicate key only if the first one committed, so a refused insert means the winner's order is committed and readable.
-- Only a duplicate key on the order identity indexes (`IX_Orders_IdempotencyKey`, `IX_Orders_Platform_ExternalOrderId`; SQL Server 2601/2627) counts. EF Core has rolled its own transaction back; the refused graph is detached, and the context is checked to have no open transaction.
+- The insert has its own transaction, never one the caller opened: it takes the restaurant's next own number ([lifecycle.md](lifecycle.md#waslas-own-order-number-was-358)), then runs `SaveChanges`. The second insert waits for the first one's number lock until that transaction ends, and SQL Server reports the duplicate key only if the first one committed, so a refused insert means the winner's order is committed and readable.
+- Only a duplicate key on the order identity indexes (`IX_Orders_IdempotencyKey`, `IX_Orders_Platform_ExternalOrderId`; SQL Server 2601/2627) counts. A clash on `IX_Orders_WaslaOrderNumber` does not: it fails the insert like any other error. The transaction is rolled back, which gives the refused order's number back; the refused graph is detached, and the context is checked to have no open transaction.
 - The loser reads the winner's order and applies its observation like a repeated one: unchanged, or through the locked update and the status merge.
 - Auto-approve, the provider-accepted receipt and the new order's live notification run only after a successful insert. The winner runs them once and the loser never does. The loser's connection pass succeeds: no failure counter, no `IntegrationError`, no circuit.
 - Any other database error still fails the connection, and the checkpoint does not move.

@@ -23,6 +23,9 @@ public sealed record PrintJobHistoryItemDto(
     /// </summary>
     public string? ShortOrderCode { get; init; }
 
+    /// <summary>The order's own number (WAS-358); null for an order stored without one.</summary>
+    public int? WaslaOrderNumber { get; init; }
+
     public string StatusLabelKey => PrintJobStatusLabelKeys.Get(Status);
 
     public bool CanReprint =>
