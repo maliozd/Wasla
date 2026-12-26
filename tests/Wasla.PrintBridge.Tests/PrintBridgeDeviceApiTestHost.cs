@@ -40,6 +40,10 @@ internal static class DeviceApi
             (c, _) => c.MarkFailedAsync(JobId, FailureSentinel, Ct)),
         ["claim-lost"] = new("POST", JobPath("mark-claim-lost"), FakeToken, null, (c, _) => c.MarkClaimLostAsync(JobId, Ct)),
         ["reprint"] = new("POST", JobPath("reprint"), FakeToken, null, (c, _) => c.RequestReprintAsync(JobId, Ct)),
+        ["receipt"] = new("GET", JobPath("receipt"), FakeToken, null, (c, _) => c.GetReceiptPayloadAsync(JobId, Ct)),
+        ["receipt-settings"] = new("GET", "api/print-bridge/receipt-settings", FakeToken, null, (c, _) => c.GetReceiptSettingsAsync(Ct)),
+        ["receipt-settings-save"] = new("PUT", "api/print-bridge/receipt-settings", FakeToken, DeviceNameSentinel,
+            (c, _) => c.UpdateReceiptSettingsAsync(new("v", new Dictionary<string, bool>(), "tr", DeviceNameSentinel, null), Ct)),
         ["device-name"] = new("PUT", "api/print-bridge/device/name", FakeToken, DeviceNameSentinel,
             (c, _) => c.UpdateDeviceNameAsync(DeviceNameSentinel, Ct)),
     };

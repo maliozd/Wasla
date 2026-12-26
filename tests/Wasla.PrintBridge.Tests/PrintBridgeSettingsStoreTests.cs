@@ -44,6 +44,29 @@ public sealed class PrintBridgeSettingsStoreTests : IDisposable
         Assert.Equal("en-US", (string?)root["Ui"]!["Language"]);
     }
 
+    /// <summary>WAS-361: the choice is one value of the Ui section; a value this version does not know means Windows' setting.</summary>
+    [Fact]
+    public void SavingTheTheme_ChangesOnlyThatValue()
+    {
+        var store = new PrintBridgeSettingsStore();
+        var document = store.Load();
+        Assert.Equal(UiThemes.System, document.Ui.Theme);
+        document.Wasla.ServerUrl = ServerUrl;
+        document.Wasla.AgentToken = FakeToken;
+        document.Ui.Language = "en-US";
+        store.Save(document);
+        var before = SavedRoot();
+
+        store.SaveTheme(UiThemes.Dark);
+
+        var after = SavedRoot();
+        Assert.Equal("dark", (string?)after["Ui"]!["Theme"]);
+        after["Ui"]!["Theme"] = "system";
+        Assert.True(JsonNode.DeepEquals(before, after));
+        Assert.Equal(UiThemes.Dark, new PrintBridgeSettingsStore().Load().Ui.Theme);
+        Assert.Equal(UiThemes.System, UiThemes.Normalize("blue"));
+    }
+
     [Fact]
     public void Loading_RestoresTheServerUrlAndTokenFromTheWaslaSection()
     {

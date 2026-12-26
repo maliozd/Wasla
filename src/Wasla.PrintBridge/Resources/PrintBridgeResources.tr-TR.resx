@@ -249,18 +249,12 @@
     <value>Yemeksepeti</value>
   </data>
   <data name="PrintHistory.Empty" xml:space="preserve">
-    <value>Bu aralıkta fiş yok.</value>
+    <value>Basılan fişler burada gün gün listelenir.</value>
   </data>
   <data name="PrintHistory.EmptyFiltered" xml:space="preserve">
     <value>Aramanıza uyan fiş yok.</value>
   </data>
-  <data name="PrintHistory.Filter.Last30Days" xml:space="preserve">
-    <value>Son 30 gün</value>
-  </data>
-  <data name="PrintHistory.Filter.Last7Days" xml:space="preserve">
-    <value>Son 7 gün</value>
-  </data>
-  <data name="PrintHistory.Filter.Today" xml:space="preserve">
+  <data name="Shell.History.Today" xml:space="preserve">
     <value>Bugün</value>
   </data>
   <data name="PrintHistory.Search" xml:space="preserve">
@@ -441,9 +435,6 @@
   </data>
   <data name="Shell.Printer.NotInstalled" xml:space="preserve">
     <value>Seçilen yazıcı bu bilgisayarda bulunamadı.</value>
-  </data>
-  <data name="Shell.History.Range" xml:space="preserve">
-    <value>Zaman aralığı</value>
   </data>
   <data name="Shell.History.ConfirmReprint" xml:space="preserve">
     <value>Bu fiş bir kez daha yazdırılsın mı?</value>
@@ -778,6 +769,108 @@
   <data name="Shell.Settings.Application" xml:space="preserve">
     <value>Uygulama</value>
   </data>
+  <data name="Shell.Settings.Theme" xml:space="preserve">
+    <value>Görünüm</value>
+  </data>
+  <data name="Shell.Settings.Theme.System" xml:space="preserve">
+    <value>Windows ayarı</value>
+  </data>
+  <data name="Shell.Settings.Theme.Light" xml:space="preserve">
+    <value>Açık</value>
+  </data>
+  <data name="Shell.Settings.Theme.Dark" xml:space="preserve">
+    <value>Koyu</value>
+  </data>
+  <data name="Shell.Receipts.Content" xml:space="preserve">
+    <value>Fişin içeriği</value>
+  </data>
+  <data name="Shell.Tools" xml:space="preserve">
+    <value>Diğer işlemler</value>
+  </data>
+  <data name="Shell.ReceiptSettings.Title" xml:space="preserve">
+    <value>Fiş içeriği</value>
+  </data>
+  <data name="Shell.ReceiptSettings.Help" xml:space="preserve">
+    <value>Fişte neler yazsın. Wasla Web'deki ayarla aynıdır, bütün cihazlar için geçerlidir.</value>
+  </data>
+  <data name="Shell.ReceiptSettings.Loading" xml:space="preserve">
+    <value>Ayarlar okunuyor…</value>
+  </data>
+  <data name="Shell.ReceiptSettings.Retry" xml:space="preserve">
+    <value>Yeniden dene</value>
+  </data>
+  <data name="Shell.ReceiptSettings.Saved" xml:space="preserve">
+    <value>Fiş içeriği kaydedildi. Bundan sonraki fişlerde geçerli.</value>
+  </data>
+  <data name="Shell.ReceiptSettings.Changed" xml:space="preserve">
+    <value>Fiş içeriği bu arada başka bir yerde değişti. Şimdiki hâli gösteriliyor; değişikliğinizi yeniden yapın.</value>
+  </data>
+  <data name="Shell.ReceiptSettings.OldServer" xml:space="preserve">
+    <value>Fiş içeriği şimdilik yalnızca Wasla Web'den değiştirilebilir.</value>
+  </data>
+  <data name="Shell.ReceiptSettings.Always" xml:space="preserve">
+    <value>Sipariş numarası, ürünler ve genel toplam her zaman yazılır.</value>
+  </data>
+  <data name="Shell.ReceiptSettings.Group.Order" xml:space="preserve">
+    <value>Sipariş</value>
+  </data>
+  <data name="Shell.ReceiptSettings.Group.Customer" xml:space="preserve">
+    <value>Müşteri ve teslimat</value>
+  </data>
+  <data name="Shell.ReceiptSettings.Group.Products" xml:space="preserve">
+    <value>Ürünler</value>
+  </data>
+  <data name="Shell.ReceiptSettings.Group.Amounts" xml:space="preserve">
+    <value>Tutarlar</value>
+  </data>
+  <data name="Shell.ReceiptSettings.Field.RestaurantName" xml:space="preserve">
+    <value>İşletme adı</value>
+  </data>
+  <data name="Shell.ReceiptSettings.Field.PlatformName" xml:space="preserve">
+    <value>Platform adı</value>
+  </data>
+  <data name="Shell.ReceiptSettings.Field.ReceivedTime" xml:space="preserve">
+    <value>Sipariş alınma zamanı</value>
+  </data>
+  <data name="Shell.ReceiptSettings.Field.PaymentMethod" xml:space="preserve">
+    <value>Ödeme yöntemi</value>
+  </data>
+  <data name="Shell.ReceiptSettings.Field.CustomerName" xml:space="preserve">
+    <value>Müşteri adı</value>
+  </data>
+  <data name="Shell.ReceiptSettings.Field.CustomerPhone" xml:space="preserve">
+    <value>Müşteri telefonu</value>
+  </data>
+  <data name="Shell.ReceiptSettings.Field.DeliveryAddress" xml:space="preserve">
+    <value>Teslimat adresi</value>
+  </data>
+  <data name="Shell.ReceiptSettings.Field.ProductNotes" xml:space="preserve">
+    <value>Sipariş ve ürün notları</value>
+  </data>
+  <data name="Shell.ReceiptSettings.Field.ProductOptions" xml:space="preserve">
+    <value>Ürün seçenekleri ve ekstralar</value>
+  </data>
+  <data name="Shell.ReceiptSettings.Field.Subtotal" xml:space="preserve">
+    <value>Ara toplam</value>
+  </data>
+  <data name="Shell.ReceiptSettings.Field.DeliveryFee" xml:space="preserve">
+    <value>Teslimat ücreti</value>
+  </data>
+  <data name="Shell.ReceiptSettings.Language" xml:space="preserve">
+    <value>Fiş dili</value>
+  </data>
+  <data name="Shell.ReceiptSettings.ArabicNote" xml:space="preserve">
+    <value>Arapça fişi her yazıcı basamaz; önce deneyin.</value>
+  </data>
+  <data name="Shell.ReceiptSettings.Header" xml:space="preserve">
+    <value>Fiş başlığı</value>
+  </data>
+  <data name="Shell.ReceiptSettings.HeaderHelp" xml:space="preserve">
+    <value>Boş bırakırsanız, yukarıda seçiliyse işletme adı yazılır.</value>
+  </data>
+  <data name="Shell.ReceiptSettings.Footer" xml:space="preserve">
+    <value>Alt mesaj</value>
+  </data>
   <data name="Shell.Settings.Advanced" xml:space="preserve">
     <value>Gelişmiş</value>
   </data>
@@ -962,7 +1055,7 @@
     <value>Başlat</value>
   </data>
   <data name="Shell.Action.Stop" xml:space="preserve">
-    <value>Durdur</value>
+    <value>Yazdırmayı durdur</value>
   </data>
   <data name="Shell.Action.TestReceipt" xml:space="preserve">
     <value>Test fişi bas</value>
@@ -994,9 +1087,6 @@
   <data name="Shell.History.Yesterday" xml:space="preserve">
     <value>Dün</value>
   </data>
-  <data name="Shell.History.EmptyToday" xml:space="preserve">
-    <value>Önceki fişler için “Bugün”e basıp aralığı değiştirin.</value>
-  </data>
   <data name="Shell.History.Count.One" xml:space="preserve">
     <value>{0} fiş</value>
   </data>
@@ -1018,8 +1108,8 @@
   <data name="Shell.Printing.On.Title" xml:space="preserve">
     <value>Yazdırma açık</value>
   </data>
-  <data name="Shell.Printing.On.NoReceiptToday" xml:space="preserve">
-    <value>Bugün henüz fiş yok. İlk fiş yazıcıya gönderilince burada görünür.</value>
+  <data name="Shell.Printing.On.NoReceipt" xml:space="preserve">
+    <value>Henüz fiş yok. İlk fiş yazıcıya gönderilince burada görünür.</value>
   </data>
   <data name="Shell.Printing.Connecting.Title" xml:space="preserve">
     <value>Bağlanıyor…</value>

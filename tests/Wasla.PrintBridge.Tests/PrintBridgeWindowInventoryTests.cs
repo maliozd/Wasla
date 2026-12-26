@@ -43,14 +43,14 @@ public sealed class PrintBridgeWindowInventoryTests
     }
 
     [Fact]
-    public void TheUiSettings_AreExactlyLanguageAndTheTwoStartupFlags()
+    public void TheUiSettings_AreExactlyLanguageThemeAndTheTwoStartupFlags()
     {
         var properties = typeof(UiOptions)
             .GetProperties(BindingFlags.Instance | BindingFlags.Public)
             .Select(p => p.Name)
             .Order(StringComparer.Ordinal);
 
-        Assert.Equal(["Language", "MinimizeToTray", "StartWithWindows"], properties);
+        Assert.Equal(["Language", "MinimizeToTray", "StartWithWindows", "Theme"], properties);
     }
 
     [Fact]
@@ -68,7 +68,7 @@ public sealed class PrintBridgeWindowInventoryTests
         store.Save(document);
 
         var ui = JsonNode.Parse(File.ReadAllText(root.ConfigPath))!["Ui"]!.AsObject();
-        Assert.Equal(["Language", "MinimizeToTray", "StartWithWindows"], ui.Select(p => p.Key).Order(StringComparer.Ordinal));
+        Assert.Equal(["Language", "MinimizeToTray", "StartWithWindows", "Theme"], ui.Select(p => p.Key).Order(StringComparer.Ordinal));
         Assert.Equal("ar-SA", ui["Language"]!.GetValue<string>());
     }
 

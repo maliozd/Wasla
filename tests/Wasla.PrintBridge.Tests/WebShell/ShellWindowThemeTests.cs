@@ -47,6 +47,14 @@ public sealed partial class ShellWindowThemeTests
         Assert.Equal(0x004273E8, ShellWindowTheme.ToColorRef(Color.FromArgb(0xE8, 0x73, 0x42)));
     }
 
+    /// <summary>The window opens tall enough for a receipt, and never larger than the screen lets it.</summary>
+    [Theory]
+    [InlineData(1920, 1040, 776, 839)]
+    [InlineData(1366, 728, 776, 691)]
+    [InlineData(640, 480, 608, 456)]
+    public void TheFirstWindow_FitsTheScreen(int screenWidth, int screenHeight, int width, int height) =>
+        Assert.Equal(new Size(width, height), PrintBridgeShellForm.FitTo(new Size(776, 839), new Size(screenWidth, screenHeight)));
+
     [Fact]
     public void Page_IsTheCanvasTheTitleBarGets_InBothThemes()
     {

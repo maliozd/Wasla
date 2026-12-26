@@ -62,6 +62,7 @@ public sealed class ShellOperations
         Reprint,
         ConnectionSetup,
         SettingsSave,
+        ThemeSave,
         UpdateCheck,
         UpdateStart,
         UpdateCancel
@@ -255,6 +256,13 @@ public sealed class ShellOperations
                     : (ShellOperationOutcome.Rejected, _localizer[errorKey]);
             }
 
+            case ShellCommandType.ThemeSave:
+            {
+                using var cts = new CancellationTokenSource(_timeout);
+                await _engine.SaveThemeAsync(command.Theme!, cts.Token).ConfigureAwait(true);
+                return (ShellOperationOutcome.Succeeded, _localizer["Shell.Op.SettingsSaved"]);
+            }
+
             case ShellCommandType.PrintersRefresh:
             {
                 using var cts = new CancellationTokenSource(_timeout);
@@ -408,6 +416,7 @@ public sealed class ShellOperations
         ShellCommandType.HistoryReprint or ShellCommandType.HistoryResolve => Group.Reprint,
         ShellCommandType.ConnectionOpenSetup => Group.ConnectionSetup,
         ShellCommandType.SettingsSave => Group.SettingsSave,
+        ShellCommandType.ThemeSave => Group.ThemeSave,
         ShellCommandType.UpdateCheck => Group.UpdateCheck,
         ShellCommandType.UpdateStart => Group.UpdateStart,
         ShellCommandType.UpdateCancel => Group.UpdateCancel,

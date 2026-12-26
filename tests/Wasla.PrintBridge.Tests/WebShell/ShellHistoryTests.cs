@@ -40,7 +40,7 @@ public sealed partial class ShellHistoryTests : IDisposable
         var jobs = Jobs(115);
         _rig.Engine.History = jobs;
 
-        var result = await _rig.History.QueryAsync(PrintHistoryDateFilter.Today, requested, null, TestContext.Current.CancellationToken);
+        var result = await _rig.History.QueryAsync(requested, null, TestContext.Current.CancellationToken);
 
         Assert.Equal(page, result.Page);
         Assert.Equal(ShellHistory.PageSize, result.PageSize);
@@ -55,20 +55,20 @@ public sealed partial class ShellHistoryTests : IDisposable
     {
         _rig.Engine.History = Jobs(2_500);
 
-        var result = await _rig.History.QueryAsync(PrintHistoryDateFilter.Last30Days, ShellMessageContract.MaxHistoryPage, null, TestContext.Current.CancellationToken);
+        var result = await _rig.History.QueryAsync(ShellMessageContract.MaxHistoryPage, null, TestContext.Current.CancellationToken);
 
         Assert.Equal(2_500, result.Items.Count);
         Assert.All(result.Items, item => Assert.NotNull(_rig.History.Resolve(item.Ref)));
     }
 
     [Theory]
-    [InlineData(PrintHistoryDateFilter.Today, null, "Shell.History.EmptyToday")]
-    [InlineData(PrintHistoryDateFilter.Last30Days, null, "PrintHistory.Empty")]
-    [InlineData(PrintHistoryDateFilter.Today, "GTR", "PrintHistory.EmptyFiltered")]
-    public async Task AnEmptyList_SaysWhyItIsEmpty(PrintHistoryDateFilter range, string? search, string expectedKey)
+    [InlineData(null, "PrintHistory.Empty")]
+    [InlineData("GTR", "PrintHistory.EmptyFiltered")]
+    public async Task AnEmptyList_SaysWhyItIsEmpty(string? search, string expectedKey)
     {
-        var result = await _rig.History.QueryAsync(range, 3, search, TestContext.Current.CancellationToken);
+        var result = await _rig.History.QueryAsync(3, search, TestContext.Current.CancellationToken);
 
+        Assert.Empty(result.Days);
         Assert.Equal((0, 0, false, "0 fiş"), (result.Page, result.Total, result.HasNext, result.CountLabel));
         Assert.Equal(_localizer[expectedKey], result.Empty);
         Assert.Empty(result.Items);
@@ -86,17 +86,34 @@ public sealed partial class ShellHistoryTests : IDisposable
         Assert.Equal(expected, string.Join('|', new[] { 1, 2, 5, 11, 21, 100, 102 }.Select(n => _localizer.GetPlural("Shell.History.Count", n))));
     }
 
-    [Theory]
-    [InlineData(PrintHistoryDateFilter.Today, "today")]
-    [InlineData(PrintHistoryDateFilter.Last7Days, "last7Days")]
-    [InlineData(PrintHistoryDateFilter.Last30Days, "last30Days")]
-    public async Task RangeAndSearch_AreForwardedToTheEngine(PrintHistoryDateFilter range, string name)
+    [Fact]
+    public async Task TheSearch_IsForwardedToTheEngine()
     {
-        var result = await _rig.History.QueryAsync(range, 0, "  GTR-10  ", TestContext.Current.CancellationToken);
+        var result = await _rig.History.QueryAsync(0, "  GTR-10  ", TestContext.Current.CancellationToken);
 
-        Assert.Equal(name, result.Range);
         Assert.True(result.Filtered);
-        Assert.Equal((range, "GTR-10"), _rig.Engine.LastHistoryQuery);
+        Assert.Equal((true, "GTR-10"), _rig.Engine.LastHistoryQuery);
+    }
+
+    /// <summary>A day's number counts all its receipts, and only the days that have a row in the list are named.</summary>
+    [Fact]
+    public async Task TheDays_AreCountedWhole_AndNamedAsTheirReceipts()
+    {
+        var noon = DateTime.Today.AddHours(12);
+        _rig.Engine.History = [.. new[] { (0, 3), (1, 22), (2, 4) }.SelectMany(d => Enumerable.Range(0, d.Item2).Select(i => new LocalPrintJobRecord
+        {
+            JobId = Guid.NewGuid(),
+            Status = LocalPrintJobStatus.Printed,
+            CreatedAtUtc = noon.AddDays(-d.Item1).AddMinutes(-i).ToUniversalTime()
+        }))];
+
+        var first = await _rig.History.QueryAsync(0, null, TestContext.Current.CancellationToken);
+        var all = await _rig.History.QueryAsync(1, null, TestContext.Current.CancellationToken);
+
+        Assert.Equal(["3 fiş", "22 fiş"], first.Days.Select(d => d.CountLabel));
+        Assert.Equal(["3 fiş", "22 fiş", "4 fiş"], all.Days.Select(d => d.CountLabel));
+        Assert.Equal(all.Items.Select(i => i.Day).Distinct(), all.Days.Select(d => d.Day));
+        Assert.Equal(_localizer["Shell.History.Today"], all.Days[0].Day);
     }
 
     [Theory]
@@ -105,10 +122,10 @@ public sealed partial class ShellHistoryTests : IDisposable
     [InlineData("   ")]
     public async Task BlankSearch_IsNoFilter(string? search)
     {
-        var result = await _rig.History.QueryAsync(PrintHistoryDateFilter.Today, 0, search, TestContext.Current.CancellationToken);
+        var result = await _rig.History.QueryAsync(0, search, TestContext.Current.CancellationToken);
 
         Assert.False(result.Filtered);
-        Assert.Equal((PrintHistoryDateFilter.Today, (string?)null), _rig.Engine.LastHistoryQuery);
+        Assert.Equal((true, (string?)null), _rig.Engine.LastHistoryQuery);
     }
 
     [Fact]
@@ -117,8 +134,8 @@ public sealed partial class ShellHistoryTests : IDisposable
         var jobs = Jobs(3);
         _rig.Engine.History = jobs;
 
-        var first = await _rig.History.QueryAsync(PrintHistoryDateFilter.Today, 0, null, TestContext.Current.CancellationToken);
-        var again = await _rig.History.QueryAsync(PrintHistoryDateFilter.Today, 0, null, TestContext.Current.CancellationToken);
+        var first = await _rig.History.QueryAsync(0, null, TestContext.Current.CancellationToken);
+        var again = await _rig.History.QueryAsync(0, null, TestContext.Current.CancellationToken);
         var json = ShellMessageSerializer.SerializeHistoryResult(new ShellHistoryResult(NewRequestId(), first), 1);
 
         Assert.All(first.Items, item => Assert.Matches(HandleRegex(), item.Ref));
@@ -141,7 +158,7 @@ public sealed partial class ShellHistoryTests : IDisposable
     public async Task UnknownHandles_ResolveToNothing(string itemRef)
     {
         _rig.Engine.History = Jobs(2);
-        await _rig.History.QueryAsync(PrintHistoryDateFilter.Today, 0, null, TestContext.Current.CancellationToken);
+        await _rig.History.QueryAsync(0, null, TestContext.Current.CancellationToken);
 
         Assert.Null(_rig.History.Resolve(itemRef));
     }
@@ -157,7 +174,7 @@ public sealed partial class ShellHistoryTests : IDisposable
     {
         _rig.Engine.History = [Job(LocalPrintJobStatus.Failed, error: error)];
 
-        var page = await _rig.History.QueryAsync(PrintHistoryDateFilter.Today, 0, null, TestContext.Current.CancellationToken);
+        var page = await _rig.History.QueryAsync(0, null, TestContext.Current.CancellationToken);
         var json = ShellMessageSerializer.SerializeHistoryResult(new ShellHistoryResult(NewRequestId(), page), 1);
 
         var item = Assert.Single(page.Items);
@@ -174,7 +191,7 @@ public sealed partial class ShellHistoryTests : IDisposable
     {
         _rig.Engine.History = [Job(LocalPrintJobStatus.Failed, error: "mark-printed: HttpRequestException secret-host.internal")];
 
-        var page = await _rig.History.QueryAsync(PrintHistoryDateFilter.Today, 0, null, TestContext.Current.CancellationToken);
+        var page = await _rig.History.QueryAsync(0, null, TestContext.Current.CancellationToken);
 
         var item = Assert.Single(page.Items);
         Assert.Equal((ShellReceiptStatuses.Unreported, _localizer["JobStatus.Unreported"]), (item.Status, item.StatusLabel));
@@ -197,7 +214,7 @@ public sealed partial class ShellHistoryTests : IDisposable
             Job(LocalPrintJobStatus.Failed, error: "Not printed (checked by the user)", note: PrintBridgeRuntime.NotPrintedByUserNote)
         ];
 
-        var items = (await _rig.History.QueryAsync(PrintHistoryDateFilter.Today, 0, null, TestContext.Current.CancellationToken)).Items;
+        var items = (await _rig.History.QueryAsync(0, null, TestContext.Current.CancellationToken)).Items;
 
         Assert.Equal(["skipped", "printed", "printed", "printing", "pending", "pending", "failed"], items.Select(i => i.Status));
         Assert.Equal(
@@ -221,7 +238,7 @@ public sealed partial class ShellHistoryTests : IDisposable
             Job(LocalPrintJobStatus.Uncertain, note: PrintBridgeRuntime.UncertainResolveInWaslaNote)
         ];
 
-        var items = (await _rig.History.QueryAsync(PrintHistoryDateFilter.Today, 0, null, TestContext.Current.CancellationToken)).Items;
+        var items = (await _rig.History.QueryAsync(0, null, TestContext.Current.CancellationToken)).Items;
 
         Assert.Equal(["uncertain", "uncertain"], items.Select(i => i.Status));
         Assert.Equal([_localizer["Shell.History.Uncertain"], _localizer["Shell.History.UncertainInWasla"]], items.Select(i => i.Detail));
@@ -237,7 +254,7 @@ public sealed partial class ShellHistoryTests : IDisposable
         var job = new LocalPrintJobRecord { JobId = Guid.NewGuid(), Status = LocalPrintJobStatus.Printed, CreatedAtUtc = DateTime.UtcNow };
         _rig.Engine.History = [job];
 
-        var item = Assert.Single((await _rig.History.QueryAsync(PrintHistoryDateFilter.Today, 0, null, TestContext.Current.CancellationToken)).Items);
+        var item = Assert.Single((await _rig.History.QueryAsync(0, null, TestContext.Current.CancellationToken)).Items);
 
         Assert.Equal((string.Empty, job.ShortJobId), (item.Number, item.Codes));
         Assert.Equal(_localizer.GetShortPlatform(null), item.Platform);
@@ -258,16 +275,16 @@ public sealed partial class ShellHistoryTests : IDisposable
     {
         _rig.Engine.History = [Job(LocalPrintJobStatus.Printed, display: display)];
 
-        var item = Assert.Single((await _rig.History.QueryAsync(PrintHistoryDateFilter.Today, 0, null, TestContext.Current.CancellationToken)).Items);
+        var item = Assert.Single((await _rig.History.QueryAsync(0, null, TestContext.Current.CancellationToken)).Items);
 
         Assert.Equal((number, codes), (item.Number, item.Codes));
     }
 
     [Theory]
-    [InlineData(SupportedCultures.Turkish, "Bugün|Dün · 9 Ekim|8 Ekim")]
-    [InlineData(SupportedCultures.English, "Today|Yesterday · October 9|October 8")]
-    [InlineData(SupportedCultures.Arabic, "اليوم|أمس · 9 أكتوبر|8 أكتوبر")]
-    [InlineData(SupportedCultures.Russian, "Сегодня|Вчера · 9 октября|8 октября")]
+    [InlineData(SupportedCultures.Turkish, "Bugün|Dün · 9 Ekim Cuma|8 Ekim Perşembe")]
+    [InlineData(SupportedCultures.English, "Today|Yesterday · Friday, October 9|Thursday, October 8")]
+    [InlineData(SupportedCultures.Arabic, "اليوم|أمس · الجمعة 9 أكتوبر|الخميس 8 أكتوبر")]
+    [InlineData(SupportedCultures.Russian, "Сегодня|Вчера · 9 октября, пятница|8 октября, четверг")]
     public void EachReceipt_KnowsItsDayAndTime_OnThisComputer(string culture, string expected)
     {
         _rig.Culture.Initialize(culture);
@@ -298,7 +315,7 @@ public sealed partial class ShellHistoryTests : IDisposable
         _rig.Engine.History = Jobs(2);
         _rig.Engine.History[0].Platform = "TrendyolYemek";
 
-        var items = (await _rig.History.QueryAsync(PrintHistoryDateFilter.Today, 0, null, TestContext.Current.CancellationToken)).Items;
+        var items = (await _rig.History.QueryAsync(0, null, TestContext.Current.CancellationToken)).Items;
 
         Assert.Equal(
             ["Trendyol Go", ReceiptPlatformNames.Yemeksepeti],
@@ -316,7 +333,7 @@ public sealed partial class ShellHistoryTests : IDisposable
         _rig.Engine.History = Jobs(1);
         _rig.Engine.History[0].Platform = platform!;
 
-        var item = Assert.Single((await _rig.History.QueryAsync(PrintHistoryDateFilter.Today, 0, null, TestContext.Current.CancellationToken)).Items);
+        var item = Assert.Single((await _rig.History.QueryAsync(0, null, TestContext.Current.CancellationToken)).Items);
 
         Assert.Equal(logo, item.Logo);
         Assert.Equal(_localizer.GetShortPlatform(platform), item.Platform);

@@ -144,7 +144,7 @@ public sealed class PrintBridgeGregorianCalendarTests : IDisposable
             }
         ];
 
-        var page = await rig.History.QueryAsync(PrintHistoryDateFilter.Today, 0, null, TestContext.Current.CancellationToken);
+        var page = await rig.History.QueryAsync(0, null, TestContext.Current.CancellationToken);
 
         // The day heading names a Gregorian day and month; the time has the same digits in every language.
         var item = Assert.Single(page.Items);

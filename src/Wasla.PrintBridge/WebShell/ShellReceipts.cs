@@ -80,7 +80,7 @@ public sealed class ShellReceipts
     /// <summary>Every resource key a receipt may show.</summary>
     public static readonly IReadOnlyList<string> ResourceKeys =
     [
-        "PrintHistory.Filter.Today",
+        "Shell.History.Today",
         "Shell.History.Yesterday",
         "JobStatus.Printed",
         "JobStatus.Printing",
@@ -130,7 +130,7 @@ public sealed class ShellReceipts
         var status = StatusOf(job);
         return new ShellReceipt(
             Ref: _refFor(job.JobId),
-            Day: DescribeDay(localTime),
+            Day: DescribeDay(DateOnly.FromDateTime(localTime)),
             Today: localTime.Date == _localNow().Date,
             Time: PrintBridgeDateTimeFormatter.FormatTime(localTime),
             Number: number,
@@ -143,9 +143,6 @@ public sealed class ShellReceipts
             CanReprint: job.Status == LocalPrintJobStatus.Printed,
             CanResolve: PrintBridgeRuntime.CanResolveHere(job));
     }
-
-    /// <summary>Whether <paramref name="job"/>'s latest event was today on this computer.</summary>
-    public bool IsToday(LocalPrintJobRecord job) => job.DisplayTimeUtc.ToLocalTime().Date == _localNow().Date;
 
     public static string StatusOf(LocalPrintJobRecord job) => job.Status switch
     {
@@ -196,13 +193,14 @@ public sealed class ShellReceipts
             : (string.Empty, text);
     }
 
-    private string DescribeDay(DateTime localTime)
+    /// <summary>Today, yesterday with its date, or the date.</summary>
+    public string DescribeDay(DateOnly day)
     {
-        var days = (_localNow().Date - localTime.Date).Days;
-        var date = PrintBridgeDateTimeFormatter.FormatDay(_culture.CurrentCulture, localTime);
+        var days = DateOnly.FromDateTime(_localNow()).DayNumber - day.DayNumber;
+        var date = PrintBridgeDateTimeFormatter.FormatDay(_culture.CurrentCulture, day.ToDateTime(TimeOnly.MinValue));
         return days switch
         {
-            0 => _localizer["PrintHistory.Filter.Today"],
+            0 => _localizer["Shell.History.Today"],
             1 => $"{_localizer["Shell.History.Yesterday"]} · {date}",
             _ => date
         };

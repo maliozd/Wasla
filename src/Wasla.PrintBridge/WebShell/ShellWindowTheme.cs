@@ -1,5 +1,6 @@
 using System.Runtime.InteropServices;
 using Microsoft.Win32;
+using Wasla.PrintBridge.Options;
 
 namespace Wasla.PrintBridge.WebShell;
 
@@ -73,6 +74,14 @@ internal static class ShellWindowTheme
 
     private static Font Font(float size, FontStyle style) =>
         Fonts.GetOrAdd((size, style), key => new Font(FontFamilyName, key.Size, key.Style, GraphicsUnit.Point));
+
+    /// <summary>Whether the app is dark: the user's choice (one of <see cref="UiThemes"/>), or what Windows asks of apps.</summary>
+    public static bool IsDark(string? theme) => UiThemes.Normalize(theme) switch
+    {
+        UiThemes.Light => false,
+        UiThemes.Dark => true,
+        _ => IsWindowsAppDarkModeEnabled()
+    };
 
     /// <summary>Whether Windows asks apps to use the dark theme (Settings → Personalization → Colors).</summary>
     public static bool IsWindowsAppDarkModeEnabled()

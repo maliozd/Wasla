@@ -1,5 +1,5 @@
 /*
- * Wasla Print Bridge desktop app: message contract (version 7) and pure view helpers.
+ * Wasla Print Bridge desktop app: message contract (version 8) and pure view helpers.
  * No DOM access here, so the same file runs in WebView2 and under `node --test`.
  * The page only renders host messages; it never derives or simulates connection, engine or print state,
  * and it never treats a command as successful until the host answers.
@@ -15,10 +15,12 @@
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
 
-  var VERSION = 7;
+  var VERSION = 8;
   var SNAPSHOT_UPDATED = 'snapshot.updated';
   var OPERATION_RESULT = 'operation.result';
   var HISTORY_RESULT = 'history.result';
+  var RECEIPT_CONTENT = 'receipt.content';
+  var RECEIPT_SETTINGS_RESULT = 'receiptSettings.result';
   var UI_NAVIGATE = 'ui.navigate';
 
   // Mirrors ShellMessageContract.Commands on the host: command -> allowed payload fields.
@@ -34,17 +36,23 @@
     'printers.refresh': ['requestId'],
     'printer.save': ['requestId', 'name', 'autoCut'],
     'printer.testPrint': ['requestId'],
-    'history.query': ['requestId', 'range', 'page', 'search'],
+    'history.query': ['requestId', 'page', 'search'],
     'history.reprint': ['requestId', 'itemRef'],
     'history.resolve': ['requestId', 'itemRef', 'printed'],
+    'receipt.load': ['requestId', 'itemRef'],
+    'receiptSettings.load': ['requestId'],
+    'receiptSettings.save': ['requestId', 'version', 'shown', 'language', 'headerText', 'footerText'],
     'logs.openFolder': ['requestId'],
     'settings.save': ['requestId', 'testMode', 'idlePollSeconds', 'busyPollSeconds', 'errorPollSeconds'],
+    'theme.save': ['requestId', 'theme'],
     // WAS-63: the host installs the version its own last check found; the page never names a version or a path.
     'update.check': ['requestId'],
     'update.start': ['requestId'],
     'update.cancel': ['requestId']
   };
   var OPTIONAL_FIELDS = { search: true };
+  // A receipt without a header or a message of its own is a choice too, so these are sent empty.
+  var EMPTY_FIELDS = { headerText: true, footerText: true };
   // The host's envelope for seconds fields (ShellMessageContract.MinSecondsField/MaxSecondsField); the real ranges
   // arrive in every snapshot and are enforced again by the host.
   var SECONDS_ENVELOPE = { min: 0, max: 86400 };
@@ -57,8 +65,14 @@
   var PRINTING_ACTIONS = ['start', 'connect', 'reconnect', 'choosePrinter', 'retry', 'testModeOff', 'showUpdate'];
   var PRINTER_STATES = ['ready', 'notConfigured', 'notFound', 'dryRun', 'unavailable'];
   var RECEIPT_STATUSES = ['printed', 'printing', 'pending', 'failed', 'unreported', 'skipped', 'uncertain'];
+  var THEMES = ['system', 'light', 'dark'];
+  // Mirrors ReceiptFieldNames, ReceiptLanguageCodes, ReceiptTemplateLimits and ShellReceiptSettingsOutcomes on the host.
+  var RECEIPT_FIELDS = ['restaurantName', 'platformName', 'receivedTime', 'paymentMethod', 'customerName', 'customerPhone',
+    'deliveryAddress', 'productNotes', 'productOptions', 'subtotal', 'deliveryFee', 'footerMessage'];
+  var RECEIPT_LANGUAGES = ['tr', 'en', 'ar', 'ru'];
+  var RECEIPT_TEXT_LIMITS = { header: 60, footer: 160 };
+  var RECEIPT_SETTINGS_OUTCOMES = ['loaded', 'saved', 'changed', 'failed'];
   var OUTCOMES = ['succeeded', 'failed', 'busy', 'duplicate', 'rejected', 'cancelled'];
-  var HISTORY_RANGES = ['today', 'last7Days', 'last30Days'];
   var ACTION_FLAGS = ['start', 'stop', 'testPrint', 'checkConnection', 'reconnect', 'configurePrinter', 'resetConnection'];
   var BUSY_FLAGS = ['engine', 'connectionTest', 'connectionReset', 'printersRefresh', 'printerSave', 'testPrint', 'reprint',
     'connectionSetup', 'settingsSave'];
@@ -223,6 +237,7 @@
       && typeof value.dryRun === 'boolean'
       && isOperational(value.operational)
       && isUpdate(value.update)
+      && THEMES.indexOf(value.theme) >= 0
       && isLanguageList(value.languages)
       && isStringMap(value.strings);
   }
@@ -240,17 +255,47 @@
       return false;
     }
     var h = value.history;
-    return HISTORY_RANGES.indexOf(h.range) >= 0
-      && isCount(h.page)
+    return isCount(h.page)
       && isCount(h.pageSize)
       && isCount(h.total)
       && typeof h.hasNext === 'boolean'
       && typeof h.filtered === 'boolean'
       && isString(h.countLabel)
       && isOptionalString(h.empty)
+      && Array.isArray(h.days)
+      && h.days.every(function (d) { return isObject(d) && isString(d.day) && isString(d.countLabel); })
       && Array.isArray(h.items)
       && h.items.length <= (h.page + 1) * h.pageSize
       && h.items.every(isReceipt);
+  }
+
+  function isReceiptContent(value) {
+    return isObject(value) && isString(value.requestId) && isString(value.itemRef) && isOptionalString(value.text);
+  }
+
+  function isReceiptSettings(value) {
+    return isObject(value)
+      && isString(value.version) && value.version !== ''
+      && isReceiptFieldList(value.shown)
+      && RECEIPT_LANGUAGES.indexOf(value.language) >= 0
+      && isString(value.headerText)
+      && isString(value.footerText);
+  }
+
+  function isReceiptFieldList(value) {
+    return Array.isArray(value) && value.every(function (name, index) {
+      return RECEIPT_FIELDS.indexOf(name) >= 0 && value.indexOf(name) === index;
+    });
+  }
+
+  function isReceiptSettingsResult(value) {
+    return isObject(value)
+      && isString(value.requestId)
+      && RECEIPT_SETTINGS_OUTCOMES.indexOf(value.outcome) >= 0
+      && isString(value.message)
+      // Only a failure comes without the settings.
+      && (value.outcome === 'failed' ? value.settings === null : isReceiptSettings(value.settings))
+      && isStringMap(value.defaultFooters);
   }
 
   function isNavigate(value) {
@@ -261,6 +306,8 @@
   VALIDATORS[SNAPSHOT_UPDATED] = { kind: 'snapshot', check: isSnapshot };
   VALIDATORS[OPERATION_RESULT] = { kind: 'operation', check: isOperationResult };
   VALIDATORS[HISTORY_RESULT] = { kind: 'history', check: isHistoryResult };
+  VALIDATORS[RECEIPT_CONTENT] = { kind: 'receiptContent', check: isReceiptContent };
+  VALIDATORS[RECEIPT_SETTINGS_RESULT] = { kind: 'receiptSettings', check: isReceiptSettingsResult };
   VALIDATORS[UI_NAVIGATE] = { kind: 'navigate', check: isNavigate };
 
   /**
@@ -287,16 +334,26 @@
         return isString(value) && REQUEST_ID.test(value);
       case 'culture':
         return isString(value) && value.length > 0;
+      case 'theme':
+        return THEMES.indexOf(value) >= 0;
       case 'name':
         return isString(value) && value.length > 0 && value.length <= 256 && value.trim() === value && !CONTROL.test(value);
-      case 'range':
-        return HISTORY_RANGES.indexOf(value) >= 0;
       case 'page':
         return Number.isSafeInteger(value) && value >= 0 && value <= 1000;
       case 'search':
         return isString(value) && value.length <= 64 && !CONTROL.test(value);
       case 'itemRef':
         return isString(value) && ITEM_REF.test(value);
+      case 'version':
+        return isString(value) && value.length > 0 && value.length <= 64 && !CONTROL.test(value);
+      case 'shown':
+        return isReceiptFieldList(value);
+      case 'language':
+        return RECEIPT_LANGUAGES.indexOf(value) >= 0;
+      case 'headerText':
+        return isString(value) && value.length <= RECEIPT_TEXT_LIMITS.header && !CONTROL.test(value);
+      case 'footerText':
+        return isString(value) && value.length <= RECEIPT_TEXT_LIMITS.footer && !CONTROL.test(value.replace(/\n/g, ''));
       case 'testMode':
       case 'printed':
       case 'autoCut':
@@ -319,7 +376,7 @@
     var body = {};
     COMMANDS[type].forEach(function (field) {
       var value = source[field];
-      if (value === undefined || value === null || value === '') {
+      if (value === undefined || value === null || (value === '' && !EMPTY_FIELDS[field])) {
         if (OPTIONAL_FIELDS[field]) {
           return;
         }
@@ -436,6 +493,21 @@
     return snapshot.receiptToCheck || snapshot.lastReceipt;
   }
 
+  /**
+   * Whether the receipt on the paper has just come from the printer: a new latest receipt, or the reprint of the receipt
+   * the user chose, which has another handle and the same codes.
+   */
+  function receiptArrived(previous, next, shown) {
+    var last = next.lastReceipt;
+    if (previous === null || last === null || shown === null) {
+      return false;
+    }
+    // Without an earlier receipt it counts only when the printer was ready for one: not when the app has just found the
+    // service again.
+    var isNew = previous.lastReceipt === null ? previous.printing.state === 'on' : previous.lastReceipt.ref !== last.ref;
+    return isNew && (shown.ref === last.ref || (shown.number === last.number && shown.codes === last.codes));
+  }
+
   /** The receipt chosen in the list, as the host last described it, or null when it is not shown any more. */
   function findReceipt(snapshot, items, ref) {
     if (ref === null) {
@@ -448,6 +520,47 @@
       }
     }
     return null;
+  }
+
+  /** The settings with one part of the receipt shown or not, in the host's order. */
+  function withReceiptField(settings, name, shown) {
+    return withReceipt(settings, {
+      shown: RECEIPT_FIELDS.filter(function (f) { return f === name ? shown : settings.shown.indexOf(f) >= 0; })
+    });
+  }
+
+  /** Another language also changes the message at the end, unless the restaurant wrote its own. */
+  function withReceiptLanguage(settings, language, defaultFooters) {
+    var isDefault = settings.footerText === '' || Object.keys(defaultFooters).some(function (key) {
+      return defaultFooters[key] === settings.footerText;
+    });
+    return withReceipt(settings, {
+      language: language,
+      footerText: isDefault && isString(defaultFooters[language]) ? defaultFooters[language] : settings.footerText
+    });
+  }
+
+  /** The two texts as the host accepts them: one line, and at most the footer's own lines. */
+  function withReceiptTexts(settings, header, footer) {
+    return withReceipt(settings, {
+      headerText: header.replace(/\s+/g, ' ').trim().slice(0, RECEIPT_TEXT_LIMITS.header),
+      footerText: footer.split(/\r?\n/)
+        .map(function (line) { return line.replace(/\s+/g, ' ').trim(); })
+        .filter(function (line) { return line !== ''; })
+        .join('\n').slice(0, RECEIPT_TEXT_LIMITS.footer)
+    });
+  }
+
+  function withReceipt(settings, changes) {
+    var next = {};
+    ['version', 'shown', 'language', 'headerText', 'footerText'].forEach(function (key) {
+      next[key] = Object.prototype.hasOwnProperty.call(changes, key) ? changes[key] : settings[key];
+    });
+    return next;
+  }
+
+  function sameReceiptTexts(a, b) {
+    return a.headerText === b.headerText && a.footerText === b.footerText;
   }
 
   function button(id, label, options) {
@@ -528,9 +641,10 @@
       receipt: receipt,
       picked: picked !== null,
       edge: false,
-      heading: receipt.canResolve
+      // The time on the paper is today's unless the heading names another day.
+      heading: (receipt.canResolve
         ? text(snapshot, 'JobStatus.Uncertain')
-        : text(snapshot, isLast ? 'Shell.Receipts.Last' : 'Shell.Receipts.Chosen'),
+        : text(snapshot, isLast ? 'Shell.Receipts.Last' : 'Shell.Receipts.Chosen')) + (receipt.today ? '' : ' · ' + receipt.day.split(' · ')[0]),
       status: receipt.canResolve ? text(snapshot, 'Shell.Receipts.DidItPrint') : receipt.statusLabel,
       tone: receiptTone(receipt.status),
       message: message,
@@ -585,13 +699,22 @@
       .join(', ');
   }
 
-  /** The rows under their day headings, newest first; today's list has one group without a heading. */
-  function dayGroups(items, range) {
+  /**
+   * The rows under their day headings, newest first. A heading is the day's name, then what is less important: the date
+   * of yesterday and the number of all receipts of that day, shown or not.
+   */
+  function dayGroups(history) {
     var groups = [];
-    items.forEach(function (item) {
-      var day = range === 'today' ? '' : item.day;
-      if (groups.length === 0 || groups[groups.length - 1].day !== day) {
-        groups.push({ day: day, items: [] });
+    history.items.forEach(function (item) {
+      if (groups.length === 0 || groups[groups.length - 1].day !== item.day) {
+        var parts = item.day.split(' · ');
+        var known = history.days.filter(function (d) { return d.day === item.day; });
+        groups.push({
+          day: item.day,
+          name: parts[0],
+          note: parts.slice(1).concat(known.map(function (d) { return d.countLabel; })).join(' · '),
+          items: []
+        });
       }
       groups[groups.length - 1].items.push(item);
     });
@@ -760,6 +883,12 @@
     readHostMessage: readHostMessage,
     createCommand: createCommand,
     newRequestId: newRequestId,
+    withReceipt: withReceipt,
+    withReceiptField: withReceiptField,
+    withReceiptLanguage: withReceiptLanguage,
+    withReceiptTexts: withReceiptTexts,
+    sameReceiptTexts: sameReceiptTexts,
+    receiptArrived: receiptArrived,
     nowView: nowView,
     receiptTone: receiptTone,
     rowText: rowText,

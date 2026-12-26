@@ -1,3 +1,4 @@
+using Wasla.Application.Abstractions.Printing;
 using Wasla.PrintBridge.Localization;
 using Wasla.PrintBridge.Models;
 using Wasla.PrintBridge.Services;
@@ -169,7 +170,8 @@ internal sealed class FakeStatusSource : IPrintBridgeEngine
 
     public IReadOnlyList<LocalPrintJobRecord> History { get; set; } = Array.Empty<LocalPrintJobRecord>();
 
-    public (PrintHistoryDateFilter Filter, string? Search)? LastHistoryQuery { get; private set; }
+    /// <summary>The search of the last time the list was asked for; null while it never was.</summary>
+    public (bool Asked, string? Search)? LastHistoryQuery { get; private set; }
 
     public bool IsRunning => _status.IsRunning;
 
@@ -308,19 +310,22 @@ internal sealed class FakeStatusSource : IPrintBridgeEngine
 
     /// <summary>Pages <see cref="History"/> as the engine does: the page is clamped to the last one.</summary>
     public Task<PrintBridgeHistoryPage> QueryPrintHistoryAsync(
-        PrintHistoryDateFilter filter,
         string? orderSearch,
         int page,
         int pageSize,
         CancellationToken ct)
     {
-        LastHistoryQuery = (filter, orderSearch);
+        LastHistoryQuery = (true, orderSearch);
         if (HistoryFailure is not null)
             throw HistoryFailure;
         var total = History.Count;
         var lastPage = total == 0 ? 0 : (total - 1) / pageSize;
         var current = Math.Clamp(page, 0, lastPage);
-        return Task.FromResult(new PrintBridgeHistoryPage(total, current, History.Skip(current * pageSize).Take(pageSize).ToArray()));
+        var days = History
+            .GroupBy(j => DateOnly.FromDateTime(j.DisplayTimeUtc.ToLocalTime()))
+            .Select(d => new PrintBridgeHistoryDay(d.Key, d.Count()))
+            .ToArray();
+        return Task.FromResult(new PrintBridgeHistoryPage(total, current, History.Skip(current * pageSize).Take(pageSize).ToArray(), days));
     }
 
     /// <summary>Every check of an uncertain receipt the user answered: the job and whether it printed.</summary>
@@ -371,6 +376,79 @@ internal sealed class FakeStatusSource : IPrintBridgeEngine
     public Task SaveLanguageAsync(string culture, CancellationToken ct)
     {
         SavedLanguages.Add(culture);
+        return Task.CompletedTask;
+    }
+
+    /// <summary>The receipt texts the fake server knows; a job that is not in it has no content.</summary>
+    public Dictionary<Guid, string> ReceiptTexts { get; } = [];
+
+    public List<Guid> RequestedReceipts { get; } = [];
+
+    public Exception? ReceiptFailure { get; set; }
+
+    /// <summary>When set, reading a receipt waits for this gate.</summary>
+    public TaskCompletionSource? ReceiptGate { get; set; }
+
+    public async Task<string?> GetReceiptTextAsync(Guid jobId, CancellationToken ct)
+    {
+        RequestedReceipts.Add(jobId);
+        if (ReceiptGate is { } gate)
+            await gate.Task.WaitAsync(ct);
+        if (ReceiptFailure is not null)
+            throw ReceiptFailure;
+        return ReceiptTexts.GetValueOrDefault(jobId);
+    }
+
+    /// <summary>The fake server's receipt settings. Another version than the change's stands for a change made in the web panel.</summary>
+    public PrintBridgeReceiptSettings ReceiptSettings { get; set; } = new(
+        "v1",
+        ReceiptFieldNames.All.ToDictionary(f => f, f => f != ReceiptFieldNames.PaymentMethod),
+        "tr",
+        null,
+        "Bizi tercih ettiğiniz için teşekkür ederiz.");
+
+    public List<PrintBridgeReceiptSettingsChange> ReceiptSettingsChanges { get; } = [];
+
+    public Exception? ReceiptSettingsFailure { get; set; }
+
+    /// <summary>When set, saving the receipt settings waits for this gate.</summary>
+    public TaskCompletionSource? ReceiptSettingsGate { get; set; }
+
+    public Task<PrintBridgeReceiptSettings> GetReceiptSettingsAsync(CancellationToken ct) =>
+        ReceiptSettingsFailure is not null ? Task.FromException<PrintBridgeReceiptSettings>(ReceiptSettingsFailure) : Task.FromResult(ReceiptSettings);
+
+    public async Task<PrintBridgeReceiptSettingsUpdate> SaveReceiptSettingsAsync(PrintBridgeReceiptSettingsChange change, CancellationToken ct)
+    {
+        ReceiptSettingsChanges.Add(change);
+        if (ReceiptSettingsGate is { } gate)
+            await gate.Task.WaitAsync(ct);
+        if (ReceiptSettingsFailure is not null)
+            throw ReceiptSettingsFailure;
+        if (change.Version != ReceiptSettings.Version)
+            return new PrintBridgeReceiptSettingsUpdate(false, ReceiptSettings);
+        ReceiptSettings = new PrintBridgeReceiptSettings(
+            "v" + (ReceiptSettingsChanges.Count + 1), change.Fields!, change.Language!, change.HeaderText, change.FooterText);
+        return new PrintBridgeReceiptSettingsUpdate(true, ReceiptSettings);
+    }
+
+    public List<string> SavedThemes { get; } = [];
+
+    public Exception? SaveThemeFailure { get; set; }
+
+    /// <summary>Saves the choice in <see cref="Settings"/> and reports it, as the engine does.</summary>
+    public Task SaveThemeAsync(string theme, CancellationToken ct)
+    {
+        SavedThemes.Add(theme);
+        if (SaveThemeFailure is not null)
+            throw SaveThemeFailure;
+        if (Settings is PrintBridgeSettingsHolder holder)
+        {
+            var ui = holder.Ui.Clone();
+            ui.Theme = theme;
+            holder.ReplaceUi(ui);
+        }
+
+        Raise();
         return Task.CompletedTask;
     }
 
@@ -789,6 +867,7 @@ internal sealed class ShellTestRig : IDisposable
             culture,
             Operations,
             History,
+            new ShellReceiptCommands(Engine, History, localizer),
             Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance);
     }
 
