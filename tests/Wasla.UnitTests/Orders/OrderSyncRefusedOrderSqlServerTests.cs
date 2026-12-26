@@ -151,7 +151,7 @@ public sealed class OrderSyncRefusedOrderSqlServerTests : IAsyncLifetime
         Assert.Equal(1, fault.OrderInserts);
         Assert.Empty(await NumbersAsync());
         Assert.Empty(RefusalLogs());
-        await AssertFailedWindowAsync(failures: 1, fetched: 3, inserted: 0, expectedMessage: null);
+        await AssertFailedWindowAsync(failures: 1, fetched: 3, inserted: 0, expectedMessage: null, lostConnection);
 
         // Nothing is left behind: the next cycle stores all three, without a gap in the numbers.
         Assert.Equal((0, 3), await PollAsync() is var retry ? (retry.FailedConnections, retry.InsertedCount) : default);
@@ -220,7 +220,7 @@ public sealed class OrderSyncRefusedOrderSqlServerTests : IAsyncLifetime
             time: _clock);
 
     /// <summary>The window failed exactly as any failed window: checkpoint kept, one more failure, one log and one error for this pass.</summary>
-    private async Task AssertFailedWindowAsync(int failures, int fetched, int inserted, string? expectedMessage)
+    private async Task AssertFailedWindowAsync(int failures, int fetched, int inserted, string? expectedMessage, bool lostConnection = false)
     {
         await using var db = _database.Open();
         var connection = await db.PlatformConnections.AsNoTracking().SingleAsync(Ct);
@@ -229,7 +229,11 @@ public sealed class OrderSyncRefusedOrderSqlServerTests : IAsyncLifetime
         Assert.Equal((SyncStatus.Failed, fetched, inserted, 0), (log.Status, log.OrdersFetched, log.OrdersInserted, log.OrdersUpdated));
         var errors = await db.IntegrationErrors.AsNoTracking().OrderBy(e => e.CreatedAt).ToListAsync(Ct);
         Assert.Equal(failures, errors.Count);
-        Assert.Equal((nameof(DbUpdateException), log.ErrorMessage), (errors[^1].ErrorType, errors[^1].ErrorMessage));
+        Assert.Equal(log.ErrorMessage, errors[^1].ErrorMessage);
+        // A killed session answers with one of several errors, depending on the moment. EF Core wraps the ones it calls
+        // transient in an InvalidOperationException (no retrying strategy is configured); both end the window.
+        string[] errorTypes = lostConnection ? [nameof(DbUpdateException), nameof(InvalidOperationException)] : [nameof(DbUpdateException)];
+        Assert.Contains(errors[^1].ErrorType, errorTypes);
         if (expectedMessage is not null)
             Assert.Equal(expectedMessage, log.ErrorMessage);
         // Every stored order has its one item: nothing of a refused order was written by a later save.
