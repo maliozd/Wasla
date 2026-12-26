@@ -1,48 +1,53 @@
-using System.Globalization;
 using System.Security.Cryptography;
+using Wasla.PrintBridge.Hosting;
 using Wasla.PrintBridge.Localization;
 using Wasla.PrintBridge.Models;
 using Wasla.PrintBridge.Services;
 
 namespace Wasla.PrintBridge.WebShell;
 
-/// <summary>One bounded page of local print history, already localized and formatted for the page.</summary>
+/// <summary>
+/// The newest receipts of one range, already localized and formatted for the page: everything from the newest one up to
+/// the end of block <see cref="Page"/>. The list only grows, so asking again for the same block refreshes what is shown.
+/// </summary>
+/// <param name="Page">The last block that is included, counted from 0.</param>
+/// <param name="PageSize">Receipts per block.</param>
+/// <param name="Total">Receipts in the range (and search), shown or not.</param>
+/// <param name="CountLabel"><paramref name="Total"/> with its noun, in the language's own plural form.</param>
+/// <param name="Empty">What to say when nothing matches, otherwise null.</param>
 public sealed record ShellHistoryPage(
     string Range,
     int Page,
     int PageSize,
     int Total,
-    bool HasPrevious,
     bool HasNext,
     bool Filtered,
-    string PageLabel,
-    IReadOnlyList<ShellHistoryItem> Items);
-
-/// <param name="Ref">Opaque per-session handle; the page never sees the server job id.</param>
-/// <param name="Status"><c>pending</c>, <c>printing</c>, <c>printed</c>, <c>failed</c>, <c>skipped</c> or <c>uncertain</c>.</param>
-/// <param name="Detail">Localized summary for failed, skipped, dry-run or uncertain jobs; never raw exception text.</param>
-/// <param name="CanResolve">An uncertain job the user can resolve here: it printed, or it did not (WAS-61).</param>
-public sealed record ShellHistoryItem(
-    string Ref,
-    string Time,
-    string Order,
-    string Platform,
-    string Printer,
-    string Status,
-    string StatusLabel,
-    string? Detail,
-    bool CanReprint,
-    bool CanResolve);
+    string CountLabel,
+    string? Empty,
+    IReadOnlyList<ShellReceipt> Items);
 
 /// <summary>
-/// Projects the engine's local print history into safe page rows. Receipt content, raw error text, payloads,
-/// server job ids and tokens are never included. Reprint requests refer to rows through opaque handles that
-/// only this host can resolve.
+/// Reads the engine's local print history for the page. Receipt content, raw error text, payloads, server job ids and
+/// tokens are never included. Reprint requests refer to receipts through opaque handles that only this host can resolve.
 /// </summary>
 public sealed class ShellHistory
 {
+    /// <summary>Every resource key the list may show besides those of <see cref="ShellReceipts.ResourceKeys"/>.</summary>
+    public static readonly IReadOnlyList<string> ResourceKeys =
+    [
+        "Shell.History.Count.One",
+        "Shell.History.Count.Few",
+        "Shell.History.Count.Many",
+        "Shell.History.Count.Other",
+        "Shell.History.EmptyToday",
+        "PrintHistory.Empty",
+        "PrintHistory.EmptyFiltered"
+    ];
+
     public const int PageSize = 20;
-    private const int MaxHandles = 2000;
+
+    /// <summary>Enough for the longest list the page can ask for, so no receipt on the screen loses its handle.</summary>
+    private const int MaxHandles = (ShellMessageContract.MaxHistoryPage + 1) * PageSize;
 
     private readonly IPrintBridgeEngine _engine;
     private readonly PrintBridgeLocalizer _localizer;
@@ -51,86 +56,77 @@ public sealed class ShellHistory
     private readonly Dictionary<Guid, string> _refByJob = [];
     private readonly Dictionary<string, Guid> _jobByRef = new(StringComparer.Ordinal);
 
-    public ShellHistory(IPrintBridgeEngine engine, PrintBridgeLocalizer localizer, PrintBridgeCultureService culture)
+    public ShellHistory(
+        IPrintBridgeEngine engine,
+        PrintBridgeLocalizer localizer,
+        PrintBridgeCultureService culture,
+        Func<DateTime>? localNow = null)
     {
         _engine = engine;
         _localizer = localizer;
         _culture = culture;
+        Receipts = new ShellReceipts(localizer, culture, HandleFor, localNow);
     }
 
-    /// <summary>One page, read from the engine (WAS-61: the service pages; the app never loads the whole history).</summary>
+    /// <summary>Projects single receipts with the same handles as the list.</summary>
+    public ShellReceipts Receipts { get; }
+
+    /// <summary>
+    /// The receipts up to and including block <paramref name="page"/>, read from the engine in bounded requests (WAS-61:
+    /// the service pages; the app never loads the whole history).
+    /// </summary>
     public async Task<ShellHistoryPage> QueryAsync(PrintHistoryDateFilter range, int page, string? search, CancellationToken ct = default)
     {
         var trimmedSearch = string.IsNullOrWhiteSpace(search) ? null : search.Trim();
-        var result = await _engine.QueryPrintHistoryAsync(range, trimmedSearch, page, PageSize, ct).ConfigureAwait(true);
-        var total = result.Total;
+        var wanted = (Math.Max(page, 0) + 1) * PageSize;
+        // Rows move down while the requests run when a receipt comes in; a row seen twice is kept once.
+        var jobs = new Dictionary<Guid, LocalPrintJobRecord>();
+        int total;
+        for (var request = 0; ; request++)
+        {
+            var result = await _engine
+                .QueryPrintHistoryAsync(range, trimmedSearch, request, PrintBridgeEngineHost.MaxHistoryPageSize, ct)
+                .ConfigureAwait(true);
+            total = result.Total;
+            foreach (var job in result.Rows)
+                jobs[job.JobId] = job;
+
+            var requested = (request + 1) * PrintBridgeEngineHost.MaxHistoryPageSize;
+            if (result.Rows.Count == 0 || requested >= Math.Min(total, wanted))
+                break;
+        }
+
         var lastPage = total == 0 ? 0 : (total - 1) / PageSize;
-        var current = Math.Clamp(result.Page, 0, lastPage);
-        var pageJobs = result.Rows.Take(PageSize).ToArray();
-        var from = total == 0 ? 0 : current * PageSize + 1;
-        var to = current * PageSize + pageJobs.Length;
+        var current = Math.Clamp(page, 0, lastPage);
+        var shown = jobs.Values
+            .OrderByDescending(j => j.DisplayTimeUtc)
+            .Take((current + 1) * PageSize)
+            .Select(Receipts.Create)
+            .ToArray();
 
         return new ShellHistoryPage(
             Range: ShellMessageContract.HistoryRanges.First(r => r.Value == range).Key,
             Page: current,
             PageSize: PageSize,
             Total: total,
-            HasPrevious: current > 0,
             HasNext: current < lastPage,
             Filtered: trimmedSearch is not null,
-            PageLabel: string.Create(CultureInfo.InvariantCulture, $"{from}–{to} / {total}"),
-            Items: pageJobs.Select(Project).ToArray());
+            CountLabel: _localizer.GetPlural("Shell.History.Count", total),
+            Empty: shown.Length > 0 ? null : _localizer[EmptyKey(range, trimmedSearch is not null)],
+            Items: shown);
     }
 
-    /// <summary>Server job id for a handle issued by <see cref="Query"/>, or null for anything else.</summary>
+    /// <summary>Server job id for a handle issued by this host, or null for anything else.</summary>
     public Guid? Resolve(string itemRef)
     {
         lock (_sync)
             return _jobByRef.TryGetValue(itemRef, out var jobId) ? jobId : null;
     }
 
-    private ShellHistoryItem Project(LocalPrintJobRecord job)
-    {
-        var dash = _localizer["Common.Dash"];
-        return new ShellHistoryItem(
-            Ref: HandleFor(job.JobId),
-            Time: PrintBridgeDateTimeFormatter.FormatDashboardUtc(_culture.CurrentCulture, job.DisplayTimeUtc),
-            Order: string.IsNullOrWhiteSpace(job.OrderDisplay) ? job.ShortJobId : job.OrderDisplay.Trim(),
-            Platform: _localizer.GetPlatform(job.Platform),
-            Printer: string.IsNullOrWhiteSpace(job.PrinterName) ? dash : job.PrinterName.Trim(),
-            Status: ToStatus(job.Status),
-            StatusLabel: _localizer.GetJobStatusBadge(job.Status),
-            Detail: DescribeDetail(job),
-            CanReprint: job.Status == LocalPrintJobStatus.Printed,
-            CanResolve: job.Status == LocalPrintJobStatus.Uncertain
-                        && !string.Equals(job.StatusNote, PrintBridgeRuntime.UncertainResolveInWaslaNote, StringComparison.Ordinal));
-    }
-
-    private string? DescribeDetail(LocalPrintJobRecord job)
-    {
-        switch (job.Status)
-        {
-            case LocalPrintJobStatus.Failed:
-                return (job.FailureCategory ?? LocalPrintJobFailure.Classify(job.ErrorMessage)) switch
-                {
-                    LocalPrintJobFailureCategory.Printer => _localizer["Shell.History.Error.Printer"],
-                    LocalPrintJobFailureCategory.Server => _localizer["Shell.History.Error.Server"],
-                    _ => _localizer["Shell.History.Error.Generic"]
-                };
-            case LocalPrintJobStatus.Skipped:
-                return _localizer["Shell.History.Skipped"];
-            case LocalPrintJobStatus.Uncertain:
-                return _localizer[string.Equals(job.StatusNote, PrintBridgeRuntime.UncertainResolveInWaslaNote, StringComparison.Ordinal)
-                    ? "Shell.History.UncertainInWasla"
-                    : "Shell.History.Uncertain"];
-            case LocalPrintJobStatus.Printed when string.Equals(job.StatusNote, "Dry run", StringComparison.Ordinal):
-                return _localizer["Shell.History.DryRun"];
-            case LocalPrintJobStatus.Printing when string.Equals(job.StatusNote, PrintBridgeRuntime.InWindowsQueueNote, StringComparison.Ordinal):
-                return _localizer["Shell.History.InWindowsQueue"];
-            default:
-                return null;
-        }
-    }
+    private static string EmptyKey(PrintHistoryDateFilter range, bool filtered) =>
+        filtered ? "PrintHistory.EmptyFiltered"
+        : range == PrintHistoryDateFilter.Today ? "Shell.History.EmptyToday"
+        : "PrintHistory.Empty";
 
     private string HandleFor(Guid jobId)
     {
@@ -157,14 +153,4 @@ public sealed class ShellHistory
             return handle;
         }
     }
-
-    internal static string ToStatus(LocalPrintJobStatus status) => status switch
-    {
-        LocalPrintJobStatus.Received => "pending",
-        LocalPrintJobStatus.Printing => "printing",
-        LocalPrintJobStatus.Printed => "printed",
-        LocalPrintJobStatus.Failed => "failed",
-        LocalPrintJobStatus.Uncertain => "uncertain",
-        _ => "skipped"
-    };
 }

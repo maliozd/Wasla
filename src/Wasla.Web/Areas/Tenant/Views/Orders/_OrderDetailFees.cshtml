@@ -17,6 +17,13 @@
         <dd>@OrderUiHelper.FormatMoney(Model.ServiceFee)</dd>
     </div>
 }
+@if (Model.DiscountRowAmount is { } discount)
+{
+    <div class="wasla-od-fee" data-order-discount>
+        <dt>@L["Orders.Details.Discount"]</dt>
+        <dd>@OrderUiHelper.FormatMoney(-discount)</dd>
+    </div>
+}
 @if (Model.VatRowAmount is { } vat)
 {
     <div class="wasla-od-fee" data-order-vat>

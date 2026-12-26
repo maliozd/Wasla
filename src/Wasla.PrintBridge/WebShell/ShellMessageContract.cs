@@ -6,17 +6,17 @@ using Wasla.PrintBridge.Models;
 namespace Wasla.PrintBridge.WebShell;
 
 /// <summary>
-/// Version 6 of the message contract between the WebView2 page and the desktop host (the one Settings page: the Printer tab
-/// is gone, and the snapshot carries the restaurant's name, a title and a detail for the update row and one diagnostics
-/// line; version 5 was automatic cutting, version 4 WAS-63, version 3 WAS-57, version 2 WAS-54). Every message is a JSON
-/// object <c>{ "version": 6, "type": "...", "payload": { ... } }</c>.
+/// Version 7 of the message contract between the WebView2 page and the desktop host (the Receipts screen: Overview and
+/// Print history are one section, the snapshot carries the printer's state and the latest receipt, and the list grows
+/// block by block; version 6 was the one Settings page, version 5 automatic cutting, version 4 WAS-63, version 3 WAS-57,
+/// version 2 WAS-54). Every message is a JSON object <c>{ "version": 7, "type": "...", "payload": { ... } }</c>.
 /// The page may only send the commands in <see cref="CommandTypes"/>; the host only sends
 /// <see cref="SnapshotUpdated"/>, <see cref="OperationResult"/>, <see cref="HistoryResult"/> and
 /// <see cref="UiNavigate"/>.
 /// </summary>
 public static partial class ShellMessageContract
 {
-    public const int Version = 6;
+    public const int Version = 7;
 
     /// <summary>Upper bound for one inbound message, in UTF-16 characters, checked before parsing.</summary>
     public const int MaxInboundMessageLength = 1024;
@@ -57,11 +57,11 @@ public static partial class ShellMessageContract
     public const string OperationResult = "operation.result";
     public const string HistoryResult = "history.result";
 
-    /// <summary>Host to page: show one of <see cref="Tabs"/> (tray Print history and Settings).</summary>
+    /// <summary>Host to page: show one of <see cref="Tabs"/> (the tray's Settings, and the printer choice after connecting).</summary>
     public const string UiNavigate = "ui.navigate";
 
-    /// <summary>The page's tabs, in order. <see cref="UiNavigate"/> names one of them.</summary>
-    public static readonly IReadOnlyList<string> Tabs = ["overview", "history", "settings"];
+    /// <summary>The page's sections, in order. <see cref="UiNavigate"/> names one of them.</summary>
+    public static readonly IReadOnlyList<string> Tabs = ["receipts", "settings"];
 
     internal enum FieldKind
     {

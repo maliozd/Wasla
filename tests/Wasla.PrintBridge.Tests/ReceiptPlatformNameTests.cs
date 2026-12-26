@@ -20,10 +20,10 @@ public sealed class ReceiptPlatformNameTests
     private const string Header = "        Deneme Restoran";
 
     [Theory]
-    [InlineData("tr", "Sipariş: 1199521762")]
-    [InlineData("en", "Order: 1199521762")]
-    [InlineData("ar", "الطلب: 1199521762")]
-    [InlineData("ru", "Заказ: 1199521762")]
+    [InlineData("tr", "Sipariş: 1000032762")]
+    [InlineData("en", "Order: 1000032762")]
+    [InlineData("ar", "الطلب: 1000032762")]
+    [InlineData("ru", "Заказ: 1000032762")]
     public void TheName_IsCentredOnItsOwnLine_WithoutALabel_InEveryLanguage(string language, string orderLine)
     {
         var lines = Lines(Payload("TrendyolYemek", ReceiptPlatformNames.TrendyolGo, language));
@@ -48,7 +48,7 @@ public sealed class ReceiptPlatformNameTests
     {
         var lines = Lines(Payload(platform, displayName, "tr"));
 
-        Assert.Equal([Header, Separator, expected, "Sipariş: 1199521762"], lines[..4]);
+        Assert.Equal([Header, Separator, expected, "Sipariş: 1000032762"], lines[..4]);
     }
 
     [Theory]
@@ -79,7 +79,7 @@ public sealed class ReceiptPlatformNameTests
         {
             ["tenantDisplayName"] = "Deneme Restoran",
             ["platform"] = platform,
-            ["externalOrderCode"] = "1199521762",
+            ["externalOrderCode"] = "1000032762",
             ["receivedAtUtc"] = "2026-12-24T10:00:00Z",
             ["totalAmount"] = 145.0m,
             ["template"] = new JsonObject

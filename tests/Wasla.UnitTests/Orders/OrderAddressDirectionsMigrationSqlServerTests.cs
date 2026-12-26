@@ -70,13 +70,13 @@ public sealed class OrderAddressDirectionsMigrationSqlServerTests(SqlServerTenan
     private static async Task<Guid> InsertLegacyOrderAsync(DbContext db, string externalId)
     {
         var id = Guid.NewGuid();
-        const string payload = """{"address":{"address1":"Kontrat Sokak 1","addressDescription":"Arka kapı","pinCode":"673985557"}}""";
+        const string payload = """{"address":{"address1":"Kontrat Sokak 1","addressDescription":"Arka kapı","pinCode":"900000557"}}""";
         await db.Database.ExecuteSqlInterpolatedAsync($"""
             INSERT INTO [Orders] ([Id], [Platform], [ExternalOrderId], [ExternalOrderCode], [IdempotencyKey], [InternalStatus],
                 [PlatformStatus], [CustomerName], [CustomerPhone], [CustomerAddress], [TotalAmount], [DeliveryFee], [ServiceFee],
                 [PaymentMethod], [PaymentStatus], [ReceivedAt], [RawPayloadJson], [CreatedAt], [UpdatedAt], [ChangeVersion])
             VALUES ({id}, {(int)FoodPlatform.TrendyolYemek}, {externalId}, {externalId}, {externalId}, {(int)OrderStatus.Preparing},
-                'Picking', 'Test', '0212 365 34 03', 'Kontrat Sokak 1', 100, 0, 0, 0, 0, {Imported}, {payload}, {Imported}, {Imported}, 1);
+                'Picking', 'Test', '0212 000 00 00', 'Kontrat Sokak 1', 100, 0, 0, 0, 0, {Imported}, {payload}, {Imported}, {Imported}, 1);
             """, Ct);
         return id;
     }

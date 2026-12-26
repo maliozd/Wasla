@@ -3463,7 +3463,7 @@
   <data name="PrintBridge.FirstInstall.Connect.Manual.Body" xml:space="preserve"><value>Вы сами вводите Wasla Веб-панель URL и токен устройства в «Настройках» Print Bridge. Используйте этот способ, если приложение не открывается автоматически.</value></data>
   <data name="PrintBridge.FirstInstall.Connect.Title" xml:space="preserve"><value>Выберите способ подключения</value></data>
   <data name="PrintBridge.FirstInstall.Printer.Title" xml:space="preserve"><value>Выберите и проверьте принтер</value></data>
-  <data name="PrintBridge.FirstInstall.Printer.Body" xml:space="preserve"><value>В Print Bridge откройте «Настройки» и выберите свой принтер в списке «Принтер чеков»: он сохраняется сразу после выбора. Затем нажмите «Распечатать тестовую квитанцию».</value></data>
+  <data name="PrintBridge.FirstInstall.Printer.Body" xml:space="preserve"><value>В Print Bridge откройте «Настройки» и выберите свой принтер в списке «Принтер чеков»: он сохраняется сразу после выбора. Затем нажмите «Тестовый чек».</value></data>
   <data name="PrintBridge.FirstInstall.Continue.Body" xml:space="preserve"><value>Когда Wasla подтвердит подключение, панель пошаговой настройки вверху страницы покажет «{0}». Дальше — знакомство с устройством, затем обучение работе с заказами.</value></data>
   <data name="PrintBridge.Manual.Title" xml:space="preserve"><value>Wasla Веб-панель URL и токен устройства</value></data>
   <data name="PrintBridge.Manual.Intro" xml:space="preserve"><value>Используйте этот способ, если Print Bridge не открывается с этой страницы. На экране «Настройки» Print Bridge нужны именно эти два значения.</value></data>
@@ -3484,7 +3484,7 @@
   <data name="PrintBridge.Manual.Next" xml:space="preserve"><value>Теперь откройте Print Bridge и нажмите «Подключить к Wasla» (в разделе «Настройки», «Подключение к Wasla»), вставьте оба значения в поля с такими же названиями, затем нажмите «Подключить и сохранить».</value></data>
   <data name="PrintBridge.Manual.NotConnectedYet" xml:space="preserve"><value>Создание или копирование токена не подключает Print Bridge. Подключение засчитывается только после того, как Wasla подтвердит соединение от Print Bridge.</value></data>
   <data name="PrintBridge.Manual.Verified" xml:space="preserve"><value>Wasla подтвердил подключение Print Bridge. Продолжить можно на панели пошаговой настройки вверху этой страницы.</value></data>
-  <data name="PrintBridge.Manual.StillWaiting" xml:space="preserve"><value>Wasla ещё не подтвердил подключение. Нажмите «Тестовое соединение» в Print Bridge, затем перезагрузите эту страницу, чтобы проверить снова.</value></data>
+  <data name="PrintBridge.Manual.StillWaiting" xml:space="preserve"><value>Wasla ещё не подтвердил подключение. Откройте Print Bridge: если на экране «Чеки» указана проблема, выполните предложенный там шаг. Затем перезагрузите эту страницу, чтобы проверить снова.</value></data>
   <data name="PrintBridge.Manual.ManageDevice" xml:space="preserve"><value>Управление устройством: обновить токен или удалить устройство</value></data>
   <data name="PrintBridge.Auto.SetupModeTitle" xml:space="preserve"><value>Режим настройки</value></data>
   <data name="PrintBridge.Auto.NewDeviceModeTitle" xml:space="preserve"><value>Настроить новое устройство</value></data>
@@ -3653,6 +3653,7 @@
   <data name="TenantUsers.UserNotFound" xml:space="preserve"><value>Пользователь не найден.</value></data>
   <data name="TenantUsers.LastOwnerBlocked" xml:space="preserve"><value>Последнего Owner нельзя деактивировать или понизить.</value></data>
   <data name="TenantUsers.SelfChangeBlocked" xml:space="preserve"><value>Нельзя изменить собственную роль или статус активности. Это может сделать другой Owner.</value></data>
+  <data name="TenantUsers.UserChanged" xml:space="preserve"><value>Данные этого пользователя изменились после того, как вы открыли эту страницу. Ваше изменение не сохранено. Ниже показаны текущие данные: проверьте их и при необходимости внесите изменение ещё раз.</value></data>
   <data name="TenantUsers.UpdateFailed" xml:space="preserve"><value>Не удалось обновить пользователя.</value></data>
   <data name="TenantUsers.SummaryRegion" xml:space="preserve"><value>Сводка по пользователям</value></data>
   <data name="TenantUsers.SummaryTotal" xml:space="preserve"><value>Всего</value></data>
@@ -3895,7 +3896,7 @@
   <data name="GuidedSetup.PrintBridge.Body" xml:space="preserve"><value>Wasla Print Bridge — приложение Windows для компьютера, к которому подключён принтер. Оно печатает чеки заказов, созданные в Wasla, на выбранном вами принтере.</value></data>
   <data name="GuidedSetup.PrintBridge.Install" xml:space="preserve"><value>Скачайте ниже программу установки Print Bridge, запустите её и откройте Print Bridge; затем подключите его кнопкой «{0}» или вручную.</value></data>
   <data name="GuidedSetup.PrintBridge.Secure" xml:space="preserve"><value>Если открыть Print Bridge с этой страницы, он подключится к этой учётной записи автоматически и безопасно. Если приложение не открылось, подключите его вручную: создайте здесь токен устройства и вставьте его вместе с Wasla Веб-панель URL в «Настройки» Print Bridge.</value></data>
-  <data name="GuidedSetup.PrintBridge.Printer" xml:space="preserve"><value>Затем выберите принтер в настройках Print Bridge и нажмите «Распечатать тестовую квитанцию».</value></data>
+  <data name="GuidedSetup.PrintBridge.Printer" xml:space="preserve"><value>Затем выберите принтер в настройках Print Bridge и нажмите «Тестовый чек».</value></data>
   <data name="GuidedSetup.PrintBridge.Later" xml:space="preserve"><value>Если принтер или компьютер ещё не готовы, этот шаг можно завершить позже.</value></data>
   <data name="GuidedSetup.PrintBridge.Ready" xml:space="preserve"><value>Устройство Print Bridge подключено.</value></data>
   <data name="GuidedSetup.PrintBridge.NotReady" xml:space="preserve"><value>Подключённых устройств Print Bridge пока нет.</value></data>
@@ -3941,7 +3942,7 @@
   <data name="Help.PrintBridge.Step2" xml:space="preserve"><value>Запустите файл установки. Windows запросит права администратора; программа установки установит Print Bridge и его службу печати, а также Microsoft Edge WebView2 Runtime, если его нет.</value></data>
   <data name="Help.PrintBridge.Step3" xml:space="preserve"><value>Когда установка завершится, откройте Wasla Print Bridge (кнопка «Launch» на последнем экране установки или меню «Пуск»). Он запускается сам при каждом входе в Windows.</value></data>
   <data name="Help.PrintBridge.Step4" xml:space="preserve"><value>На странице настройки выберите способ подключения: «{0}» откроет приложение и подключит его автоматически (рекомендуется), или подключите вручную, вставив токен устройства и Wasla Веб-панель URL в «Настройки» Print Bridge. Никому не сообщайте токен устройства.</value></data>
-  <data name="Help.PrintBridge.Step5" xml:space="preserve"><value>В Print Bridge откройте «Настройки» и выберите свой принтер в списке «Принтер чеков»: он сохраняется сразу после выбора. Затем нажмите «Распечатать тестовую квитанцию».</value></data>
+  <data name="Help.PrintBridge.Step5" xml:space="preserve"><value>В Print Bridge откройте «Настройки» и выберите свой принтер в списке «Принтер чеков»: он сохраняется сразу после выбора. Затем нажмите «Тестовый чек».</value></data>
   <data name="Help.PrintBridge.Step6" xml:space="preserve"><value>Когда Wasla подтвердит подключение, познакомьтесь с устройством: на его странице видно подключение, там же можно восстановить токен или удалить устройство. Подробнее — в разделе «{0}» ниже.</value></data>
   <data name="Help.PrintBridgeDevices.Title" xml:space="preserve"><value>Управление устройствами Print Bridge</value></data>
   <data name="Help.PrintBridgeDevices.Intro" xml:space="preserve"><value>Каждая установка Print Bridge отображается как устройство в списке устройств Print Bridge. Откройте сведения об устройстве, чтобы переименовать его, проверить подключение, восстановить токен или удалить устройство.</value></data>
@@ -3965,7 +3966,7 @@
   <data name="Help.Printer.Body" xml:space="preserve"><value>В приложении Print Bridge откройте «Настройки», выберите принтер чеков в списке «Имя принтера» и сохраните.</value></data>
   <data name="Help.Printer.Template" xml:space="preserve"><value>Содержание и вид чека настраиваются на странице «{0}» в Wasla.</value></data>
   <data name="Help.TestPrint.Title" xml:space="preserve"><value>Пробная печать</value></data>
-  <data name="Help.TestPrint.Body" xml:space="preserve"><value>Выбрав принтер, нажмите «Распечатать тестовую квитанцию» в приложении Print Bridge. Принтер должен напечатать тестовый чек.</value></data>
+  <data name="Help.TestPrint.Body" xml:space="preserve"><value>Выбрав принтер, нажмите «Тестовый чек» в приложении Print Bridge. Принтер должен напечатать тестовый чек.</value></data>
   <data name="Help.TestPrint.Check" xml:space="preserve"><value>Если ничего не напечаталось, проверьте, что принтер включён, в нём есть бумага и в Windows выбран нужный принтер. На странице устройств Print Bridge видны статус подключения и последние задания печати.</value></data>
   <data name="Help.LiveScreen.Title" xml:space="preserve"><value>Обзор живого экрана</value></data>
   <data name="Help.LiveScreen.Body" xml:space="preserve"><value>Живой экран нужен, чтобы в реальном времени следить за поступающими заказами на кухне и на кассе. Заказы можно смотреть в видах «{0}», «{1}» или «{2}» и получать звуковые и браузерные уведомления о новых заказах.</value></data>
@@ -5577,6 +5578,7 @@
   <data name="PlatformManagement.Branch.CloseConfirmTitle" xml:space="preserve"><value>Закрыть {1} для заказов на {0}?</value></data>
   <data name="PlatformManagement.Branch.CloseConfirmBody" xml:space="preserve"><value>Пока филиал закрыт, с этой платформы не будут поступать новые заказы. Статус на других платформах не меняется. Уже полученные заказы и синхронизация заказов продолжают работать.</value></data>
   <data name="PlatformManagement.Branch.ConfirmStale" xml:space="preserve"><value>Карточка филиала изменилась, пока это окно было открыто. Закройте его и проверьте текущий статус.</value></data>
+  <data name="PlatformManagement.Branch.ConfirmChoiceGone" xml:space="preserve"><value>Выбранная причина или срок больше недоступны. Филиал не закрыт; выберите заново.</value></data>
   <data name="PlatformManagement.Branch.Hours" xml:space="preserve"><value>Часы работы на неделе</value></data>
   <data name="PlatformManagement.Branch.HoursReadOnly" xml:space="preserve"><value>Читаются с платформы; изменить их здесь нельзя.</value></data>
   <data name="PlatformManagement.Branch.HoursDay" xml:space="preserve"><value>День</value></data>
@@ -6670,6 +6672,8 @@
   <data name="Orders.RequestedTime.CourierPickup" xml:space="preserve"><value>Курьер заберёт</value></data>
   <data name="Orders.RequestedTime.CustomerPickup" xml:space="preserve"><value>Клиент заберёт</value></data>
   <data name="Orders.Details.DoorCode" xml:space="preserve"><value>Домофон / звонок</value></data>
+  <data name="Orders.Details.Discount" xml:space="preserve"><value>Скидка</value></data>
+  <data name="Settings.ReceiptContent.ShowDiscountHint" xml:space="preserve"><value>Показывает в чеке строку скидки, если у заказа есть скидка.</value></data>
   <data name="Orders.Details.Vat" xml:space="preserve"><value>НДС</value></data>
   <data name="Orders.Details.IfUnavailable" xml:space="preserve"><value>Если товара нет</value></data>
   <data name="Orders.Details.IfUnavailable.Remove" xml:space="preserve"><value>уберите его из заказа</value></data>

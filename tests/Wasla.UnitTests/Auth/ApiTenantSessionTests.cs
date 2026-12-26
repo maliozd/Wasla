@@ -823,10 +823,11 @@ public sealed class ApiTenantSessionTests : IAsyncLifetime
 
     private static async Task EditAsync(TenantSessionClient owner, AppUser target, UserRole role, bool isActive, string? newPassword = null)
     {
-        var token = await owner.AntiforgeryTokenAsync($"/settings/users/{target.Id}/edit");
+        var (token, version) = await owner.OpenUserEditAsync(target.Id);
         var response = await owner.PostFormAsync($"/settings/users/{target.Id}/edit",
         [
             new("Id", target.Id.ToString()),
+            new("Version", version ?? string.Empty),
             new("Email", target.Email),
             new("FullName", target.FullName),
             new("Role", role.ToString()),

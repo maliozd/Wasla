@@ -87,7 +87,7 @@ A platform gives an order up to two codes for people, and neither of them identi
 - **Receipt.** The payload carries `shortOrderCode` beside `externalOrderCode`, which stays the number. Print Bridge prints both below Wasla's own number.
 - **Shown** only below Wasla's own number. An order without one shows the platform's number alone, as before WAS-358.
 
-### Pre-orders, requested time, door code, VAT and unavailable items
+### Pre-orders, requested time, door code, VAT, discount and unavailable items
 
 What a platform may state beyond the order itself. Only Yemeksepeti states them today ([yemeksepeti-direct.md](../integrations/yemeksepeti-direct.md#storing-an-order)); Trendyol GO and the mock providers send none, so their orders are stored and shown as before.
 
@@ -98,18 +98,24 @@ What a platform may state beyond the order itself. Only Yemeksepeti states them 
 | `Order.CourierPickupAt` | When the platform's courier collects the order (UTC) |
 | `Order.CustomerDoorCode` | The intercom name or door code of the address, at most 255 characters. A longer one is absent, never cut |
 | `Order.VatAmount` | The platform's total of all taxes |
+| `Order.DiscountAmount` | The sum of the discounts on the whole order, positive. Null when there is none |
 | `OrderItem.UnavailabilityHandling` | What the customer wants when the item is not available: remove it, reduce the quantity, call and replace it, or cancel the order |
 
 - **One rule for all.** They are set on insert and updated by an observation that states them. One that does not state them keeps what is stored and is no change. An item's wish belongs to its item, so when another change of the order rewrites the items, it is as that payload states it. A value that cannot be read is absent and never refuses the order.
 - **The requested time** (`OrderRequestedTime.For`) is the one time a screen shows: `PickupAt` for a "Gel Al" pickup, the courier's time when the platform's courier collects the order and it is known, otherwise the expected delivery time. A pickup without `PickupAt` shows none.
 - **Pre-order marker.** "Ön sipariş" with the requested time in Türkiye time, and with the date when that is not today: on the Orders list and every Live Screen layout. The order details page and the Live Screen detail show the marker beside the platform and the time on its own line. A normal order has no marker; its requested time is shown only in the two details.
 - **Door code** stands under the address with its label, on the details and the Live Screen List. It is never part of the address text.
-- **VAT** has a row in the totals only when the lines and the fees fall short of the total by the VAT, to within one cent per line (`OrderVat.Row`). When they already reach the total, the prices include the VAT and no row is shown. With any other difference, such as a discount, no row is shown either. The platform's total stays the authority, and nothing is recalculated.
+- **Discount and VAT** have rows in the totals, the discount first and with a minus, only when they explain why the lines and the fees do not add up to the total, to within one cent per line (`OrderTotalRows.For`). The platform's total stays the authority, and nothing is recalculated. The rows are the first of these that fits:
+  1. none, when the lines and the fees already reach the total: the prices include the VAT and have any discount taken off;
+  2. the discount alone, when the prices include the VAT;
+  3. both, when the prices are net;
+  4. the VAT alone, when there is no discount or the lines already have it taken off;
+  5. none, when these amounts do not explain the difference.
 - **Unavailable items.** One line under the items when they all share the wish, otherwise one under each item that has one. It is information: Wasla removes, replaces and cancels nothing by itself.
 - **No effect on the automation.** Auto Approve, the automatic receipt, the age limit, the sounds and the late marking treat a pre-order like any other order. An accepted pre-order moves to Preparing and its automatic receipt prints at once, however far away its time is (owner's decision of 2026-12-26).
-- **On the receipt.** A pre-order has a large block with its time near the top, which no setting hides. The door code stands under the address and the VAT row above the total, under the settings of the address and the subtotal. The unavailable-item wish is not printed ([print-bridge.md](../integrations/print-bridge.md#dates-theme-and-accessibility)).
+- **On the receipt.** A pre-order has a large block with its time near the top, which no setting hides. The door code stands under the address, and the discount and VAT rows above the total, under the settings of the address, the discount and the subtotal. The unavailable-item wish is not printed ([print-bridge.md](../integrations/print-bridge.md#dates-theme-and-accessibility)).
 - **Stored orders.** Nothing is backfilled. An order stored earlier gets the values once if the platform delivers it again.
-- **Rollout.** The tenant migration `AddYemeksepetiOrderDetails` only adds columns: five on `Orders` (`IsPreOrder` with the default 0, the others nullable) and the nullable `OrderItems.UnavailabilityHandling`. It reads no stored payload. Reverting it drops the values. Apply it only with the owner's approval.
+- **Rollout.** Two tenant migrations only add columns. `AddYemeksepetiOrderDetails` adds five on `Orders` (`IsPreOrder` with the default 0, the others nullable) and the nullable `OrderItems.UnavailabilityHandling`. `AddOrderDiscountAmount` adds the nullable `Orders.DiscountAmount`. Neither reads a stored payload. Reverting them drops the values. Apply them only with the owner's approval.
 
 Tests: `Platform/YemeksepetiOrderFieldsMapperTests` (each field present, missing and malformed), `Platform/YemeksepetiDirectReceiverTests` (a dispatched order end to end and repeated), `Orders/OrderSyncUnchangedShortCircuitTests` (stored once, no rewrite, stated changes), `Orders/OrderRequestedTimeAndVatTests`, `Orders/OrderDetailFieldsReadTests`, `Orders/OrderAutomationAgeTests` (approved and printed at once), `Orders/YemeksepetiOrderDetailsMigrationSqlServerTests`, `Orders/live-screen-coordinator.test.js` and `Web/OrderDetailFieldsBrowserTests`. For the receipt: `Orders/ReceiptPayloadPreOrderTests` and `ReceiptPreOrderTests` in Print Bridge.
 

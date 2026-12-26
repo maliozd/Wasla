@@ -790,7 +790,7 @@
   <data name="PrintBridge.Manual.Next" xml:space="preserve"><value>Şimdi Print Bridge'i açıp "Wasla'ya bağlan" düğmesine tıklayın (Ayarlar'da, Wasla bağlantısı bölümünde), iki bilgiyi aynı adlı alanlara yapıştırın ve "Bağlan ve kaydet" düğmesine tıklayın.</value></data>
   <data name="PrintBridge.Manual.NotConnectedYet" xml:space="preserve"><value>Token oluşturmak veya kopyalamak Print Bridge'i bağlamaz. Bağlantı ancak Wasla, Print Bridge'den gelen bağlantıyı doğruladıktan sonra tamamlanmış sayılır.</value></data>
   <data name="PrintBridge.Manual.Verified" xml:space="preserve"><value>Wasla, Print Bridge bağlantısını doğruladı. Bu sayfanın üstündeki rehberli kurulum panelinden devam edebilirsiniz.</value></data>
-  <data name="PrintBridge.Manual.StillWaiting" xml:space="preserve"><value>Wasla bağlantıyı henüz doğrulamadı. Print Bridge'de "Bağlantıyı test et" düğmesine tıklayın, ardından yeniden kontrol etmek için bu sayfayı yenileyin.</value></data>
+  <data name="PrintBridge.Manual.StillWaiting" xml:space="preserve"><value>Wasla bağlantıyı henüz doğrulamadı. Print Bridge'i açın; Fişler ekranında bir sorun yazıyorsa oradaki adımı izleyin. Ardından yeniden kontrol etmek için bu sayfayı yenileyin.</value></data>
   <data name="PrintBridge.Manual.ManageDevice" xml:space="preserve"><value>Bu cihazı yönetin: tokenını yenileyin veya cihazı kaldırın</value></data>
   <data name="PrintBridge.OldTokenInvalidAfterRegenerate" xml:space="preserve"><value>Eski token geçersizdir. Yeni tokenı Print Bridge yapılandırmasına kaydedin.</value></data>
   <data name="PrintBridge.Auto.SetupModeTitle" xml:space="preserve"><value>Kurulum türü</value></data>
@@ -964,6 +964,7 @@
   <data name="TenantUsers.UserNotFound" xml:space="preserve"><value>Kullanıcı bulunamadı.</value></data>
   <data name="TenantUsers.LastOwnerBlocked" xml:space="preserve"><value>Son Owner devre dışı bırakılamaz veya rolü değiştirilemez.</value></data>
   <data name="TenantUsers.SelfChangeBlocked" xml:space="preserve"><value>Kendi rolünüzü veya aktiflik durumunuzu değiştiremezsiniz. Bunu başka bir Owner yapabilir.</value></data>
+  <data name="TenantUsers.UserChanged" xml:space="preserve"><value>Bu kullanıcı, siz bu sayfayı açtıktan sonra değiştirildi. Yaptığınız değişiklik kaydedilmedi. Aşağıda güncel bilgiler var; kontrol edin, gerekirse değişikliği yeniden yapıp kaydedin.</value></data>
   <data name="TenantUsers.UpdateFailed" xml:space="preserve"><value>Kullanıcı güncellenemedi.</value></data>
   <data name="Validation.EmailRequired" xml:space="preserve"><value>E-posta gereklidir.</value></data>
   <data name="Validation.EmailInvalid" xml:space="preserve"><value>Geçerli bir e-posta adresi girin.</value></data>
@@ -2824,6 +2825,7 @@
   <data name="PlatformManagement.Branch.CloseConfirmTitle" xml:space="preserve"><value>{0} üzerinde {1} siparişe kapatılsın mı?</value></data>
   <data name="PlatformManagement.Branch.CloseConfirmBody" xml:space="preserve"><value>Şube kapalıyken bu platformdan yeni sipariş gelmez. Diğer platformların durumu değişmez. Gelmiş siparişler ve sipariş senkronizasyonu çalışmaya devam eder.</value></data>
   <data name="PlatformManagement.Branch.ConfirmStale" xml:space="preserve"><value>Şube kartı bu pencere açıkken değişti. Pencereyi kapatıp güncel durumu kontrol edin.</value></data>
+  <data name="PlatformManagement.Branch.ConfirmChoiceGone" xml:space="preserve"><value>Seçtiğiniz neden veya süre artık sunulmuyor. Şube kapatılmadı; yeniden seçin.</value></data>
   <data name="PlatformManagement.Branch.Hours" xml:space="preserve"><value>Haftalık çalışma saatleri</value></data>
   <data name="PlatformManagement.Branch.HoursReadOnly" xml:space="preserve"><value>Platformdan okunur; burada değiştirilemez.</value></data>
   <data name="PlatformManagement.Branch.HoursDay" xml:space="preserve"><value>Gün</value></data>
@@ -3972,6 +3974,8 @@
   <data name="Orders.RequestedTime.CourierPickup" xml:space="preserve"><value>Kuryenin alacağı saat</value></data>
   <data name="Orders.RequestedTime.CustomerPickup" xml:space="preserve"><value>Müşterinin alacağı saat</value></data>
   <data name="Orders.Details.DoorCode" xml:space="preserve"><value>Kapı kodu / zil</value></data>
+  <data name="Orders.Details.Discount" xml:space="preserve"><value>İndirim</value></data>
+  <data name="Settings.ReceiptContent.ShowDiscountHint" xml:space="preserve"><value>İndirimli siparişte indirim satırını fişte gösterir.</value></data>
   <data name="Orders.Details.Vat" xml:space="preserve"><value>KDV</value></data>
   <data name="Orders.Details.IfUnavailable" xml:space="preserve"><value>Ürün yoksa</value></data>
   <data name="Orders.Details.IfUnavailable.Remove" xml:space="preserve"><value>siparişten çıkarın</value></data>

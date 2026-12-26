@@ -7,8 +7,8 @@ namespace Wasla.UnitTests.Platform;
 
 /// <summary>
 /// The optional order fields of the Yemeksepeti dispatch (pluginOrder.yaml): the pre-order flag, the planned times, the
-/// short code, the door code, the VAT and what to do when an item is not available. Each one present, missing and
-/// malformed: a value that cannot be read is absent and never refuses the order. Every value is synthetic.
+/// short code, the door code, the VAT, the discount, the workplace of the address and what to do when an item is not
+/// available. Each one present, missing and malformed: a value that cannot be read is absent and never refuses the order. Every value is synthetic.
 /// </summary>
 public sealed class YemeksepetiOrderFieldsMapperTests
 {
@@ -24,7 +24,9 @@ public sealed class YemeksepetiOrderFieldsMapperTests
         Assert.Equal("417", order.ShortOrderCode);
         Assert.Equal("A 1907#", order.CustomerDoorCode);
         Assert.Equal(36.36m, order.VatAmount);
+        Assert.Equal(12.5m, order.DiscountAmount);
         Assert.Equal(396.36m, order.Total);
+        Assert.Equal("Örnek Cd. 5 / Örnek Teknoloji / Örnek Mah., Örnekköy", order.CustomerAddress);
         Assert.Equal(
             [ProviderItemUnavailabilityHandling.Remove, ProviderItemUnavailabilityHandling.ReduceQuantity,
                 ProviderItemUnavailabilityHandling.CallCustomerAndReplace, ProviderItemUnavailabilityHandling.CancelOrder],
@@ -42,7 +44,9 @@ public sealed class YemeksepetiOrderFieldsMapperTests
         body["delivery"]!.AsObject().Remove("expectedDeliveryTime");
         body["delivery"]!.AsObject().Remove("riderPickupTime");
         body["delivery"]!["address"]!.AsObject().Remove("intercom");
+        body["delivery"]!["address"]!.AsObject().Remove("company");
         body["price"]!.AsObject().Remove("vatTotal");
+        body.Remove("discounts");
         foreach (var product in body["products"]!.AsArray())
             product!.AsObject().Remove("itemUnavailabilityHandling");
 
@@ -68,7 +72,10 @@ public sealed class YemeksepetiOrderFieldsMapperTests
         body["delivery"]!["expectedDeliveryTime"] = placeholder;
         body["delivery"]!["riderPickupTime"] = placeholder;
         body["delivery"]!["address"]!["intercom"] = placeholder;
+        body["delivery"]!["address"]!["company"] = placeholder;
         body["price"]!["vatTotal"] = placeholder;
+        body["price"]!["discountAmountTotal"] = placeholder;
+        body["discounts"] = placeholder;
         foreach (var product in body["products"]!.AsArray())
             product!["itemUnavailabilityHandling"] = placeholder;
 
@@ -153,6 +160,77 @@ public sealed class YemeksepetiOrderFieldsMapperTests
         Assert.Equal(396.36m, order.Total);
     }
 
+    /// <summary>
+    /// The sum of the order's own discounts. One that cannot be read would make the sum wrong, so there is none. The items'
+    /// discounts are not further ones, and the total is the platform's in every case.
+    /// </summary>
+    [Theory]
+    [InlineData("[{\"name\":\"Kampanya\",\"amount\":\"25.00\"}]", 25.0)]
+    [InlineData("[{\"amount\":\"25.00\"},{\"name\":null,\"amount\":10.5}]", 35.5)]
+    [InlineData("[{\"amount\":\"25.00\"},{\"amount\":\"0\"}]", 25.0)]
+    [InlineData("[{\"name\":\"Kampanya\",\"amount\":\"0\"}]", null)]
+    [InlineData("[{\"amount\":\"25.00\"},{\"name\":\"Kampanya\"}]", null)]
+    [InlineData("[{\"amount\":\"25.00\"},{\"amount\":\"-5.00\"}]", null)]
+    [InlineData("[{\"amount\":\"25.00\"},{\"amount\":\"yok\"}]", null)]
+    [InlineData("[{\"amount\":\"25.00\"},null]", null)]
+    [InlineData("[{\"amount\":1e400}]", null)]
+    [InlineData("[{\"amount\":\"999999999\"},{\"amount\":\"999999999\"}]", null)]
+    [InlineData("[\"25.00\"]", null)]
+    public void Discount_IsTheSumOfTheOrdersOwn_OrAbsent(string discounts, double? expected)
+    {
+        var body = Body();
+        body["discounts"] = JsonNode.Parse(discounts);
+        // Never read while the list has entries.
+        body["price"]!["discountAmountTotal"] = "99.00";
+        body["products"]![0]!["discounts"] = JsonNode.Parse("[{\"name\":\"Kampanya\",\"amount\":\"7.00\"}]");
+        body["products"]![0]!["selectedToppings"] = JsonNode.Parse("[{\"name\":\"Sos\",\"price\":\"0\",\"quantity\":1,\"discounts\":[{\"amount\":\"3.00\"}]}]");
+
+        var order = Map(body);
+
+        Assert.Equal((decimal?)expected, order.DiscountAmount);
+        Assert.Equal(396.36m, order.Total);
+        Assert.Equal(90m, order.Items.First().TotalPrice);
+    }
+
+    /// <summary>The deprecated total stands in only when the list is missing or empty.</summary>
+    [Theory]
+    [InlineData("[]", "\"25.00\"", 25.0)]
+    [InlineData("null", "25", 25.0)]
+    [InlineData(null, "\"25.00\"", 25.0)]
+    [InlineData("[]", "\"0.00\"", null)]
+    [InlineData("[]", "\"-25.00\"", null)]
+    [InlineData("[]", "\"yok\"", null)]
+    [InlineData("[]", null, null)]
+    public void WithoutAList_TheDeprecatedTotalIsTheDiscount(string? discounts, string? total, double? expected)
+    {
+        var body = Body();
+        body.Remove("discounts");
+        if (discounts is not null)
+            body["discounts"] = JsonNode.Parse(discounts);
+        if (total is not null)
+            body["price"]!["discountAmountTotal"] = JsonNode.Parse(total);
+
+        Assert.Equal((decimal?)expected, Map(body).DiscountAmount);
+    }
+
+    /// <summary>The workplace is a part of its own before the building, unless another part already says the same.</summary>
+    [Theory]
+    [InlineData("Örnek Teknoloji", "Örnek Cd. 5 / Örnek Teknoloji / A Blok, 3 / Örnek Mah., Örnekköy")]
+    [InlineData("  Örnek Teknoloji ", "Örnek Cd. 5 / Örnek Teknoloji / A Blok, 3 / Örnek Mah., Örnekköy")]
+    [InlineData("a blok", "Örnek Cd. 5 / A Blok, 3 / Örnek Mah., Örnekköy")]
+    [InlineData(" ÖRNEK MAH. ", "Örnek Cd. 5 / A Blok, 3 / Örnek Mah., Örnekköy")]
+    [InlineData("A", "Örnek Cd. 5 / A / A Blok, 3 / Örnek Mah., Örnekköy")]
+    [InlineData("", "Örnek Cd. 5 / A Blok, 3 / Örnek Mah., Örnekköy")]
+    public void TheWorkplace_StandsBeforeTheBuilding_AndNeverTwice(string company, string expected)
+    {
+        var body = Body();
+        body["delivery"]!["address"]!["company"] = company;
+        body["delivery"]!["address"]!["building"] = "A Blok";
+        body["delivery"]!["address"]!["floor"] = "3";
+
+        Assert.Equal(expected, Map(body).CustomerAddress);
+    }
+
     [Theory]
     [InlineData("\" remove \"", ProviderItemUnavailabilityHandling.Remove)]
     [InlineData("\"Call_Customer_And_Replace\"", ProviderItemUnavailabilityHandling.CallCustomerAndReplace)]
@@ -194,6 +272,7 @@ public sealed class YemeksepetiOrderFieldsMapperTests
         Assert.Null(order.ShortOrderCode);
         Assert.Null(order.CustomerDoorCode);
         Assert.Null(order.VatAmount);
+        Assert.Null(order.DiscountAmount);
         Assert.All(order.Items, item => Assert.Null(item.UnavailabilityHandling));
         Assert.Equal(4, order.Items.Count);
         Assert.Equal("ys-code-1", order.ExternalOrderCode);
@@ -213,10 +292,11 @@ public sealed class YemeksepetiOrderFieldsMapperTests
     private static JsonObject Body() => JsonNode.Parse("""
         {"token":"tok-1","code":"ys-code-1","shortCode":"417","preOrder":true,"createdAt":"2026-12-26T09:00:00Z",
          "customer":{"firstName":"Örnek","lastName":"Müşteri"},"comments":{"customerComment":""},
-         "delivery":{"address":{"street":"Örnek Cd.","number":"5","deliveryArea":"Örnek Mah.","city":"Örnekköy","intercom":"A 1907#"},
+         "delivery":{"address":{"street":"Örnek Cd.","number":"5","deliveryArea":"Örnek Mah.","city":"Örnekköy","company":"Örnek Teknoloji","intercom":"A 1907#"},
            "expectedDeliveryTime":"2026-12-27T16:30:00Z","riderPickupTime":"2026-12-27T16:00:00Z"},
          "expeditionType":"delivery","payment":{"status":"paid","type":"online"},
          "price":{"deliveryFees":[],"grandTotal":"396.36","subTotal":"360.00","vatTotal":"36.36"},
+         "discounts":[{"name":"Kampanya","amount":"12.50"}],
          "products":[
            {"id":"p1","name":"A","quantity":"1","unitPrice":"90","paidPrice":"90","itemUnavailabilityHandling":"REMOVE"},
            {"id":"p2","name":"B","quantity":"1","unitPrice":"90","paidPrice":"90","itemUnavailabilityHandling":"REDUCE_QUANTITY"},

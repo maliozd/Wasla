@@ -430,18 +430,12 @@ public sealed class PrintBridgeRuntimeLifecycleTests : IDisposable
         {
             var issue = new PrintBridgeRuntimeIssue(code);
             var title = ReadResourceValue(root, "PrintBridgeResources.tr-TR.resx", issue.EffectiveTitleResourceKey);
-            var summary = ReadResourceValue(root, "PrintBridgeResources.tr-TR.resx", issue.EffectiveConnectionSummaryResourceKey);
             var detail = ReadResourceValue(root, "PrintBridgeResources.tr-TR.resx", issue.EffectiveDetailResourceKey);
 
             Assert.False(string.IsNullOrWhiteSpace(title));
-            Assert.False(string.IsNullOrWhiteSpace(summary));
             Assert.False(string.IsNullOrWhiteSpace(detail));
             Assert.True(title.Length < detail.Length, $"Expected title shorter than detail for {code}.");
-            Assert.True(summary.Length < detail.Length, $"Expected summary shorter than detail for {code}.");
-            if (code != PrintBridgeRuntimeIssueCode.DisabledByAdmin)
-                Assert.NotEqual(title, summary);
             Assert.DoesNotContain("Bu Print Bridge", title, StringComparison.Ordinal);
-            Assert.DoesNotContain("Bu Print Bridge", summary, StringComparison.Ordinal);
         }
     }
 

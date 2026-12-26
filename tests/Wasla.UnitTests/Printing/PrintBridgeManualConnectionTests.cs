@@ -381,6 +381,8 @@ public sealed partial class PrintBridgeManualConnectionTests
             Assert.Contains(label, web["PrintBridge.Manual.Next"], StringComparison.Ordinal);
         Assert.Contains(desktop["Shell.Action.Connect"], web["PrintBridge.SetupStep4"], StringComparison.Ordinal);
         Assert.Contains(desktop["Shell.Setup.Connect"], web["PrintBridge.SetupStep5"], StringComparison.Ordinal);
+        // Without a contact yet, the page sends the user to the screen where the app says what is wrong.
+        Assert.Contains(desktop["Shell.Tab.Receipts"], web["PrintBridge.Manual.StillWaiting"], StringComparison.Ordinal);
     }
 
     // Helpers ------------------------------------------------------------------------------------

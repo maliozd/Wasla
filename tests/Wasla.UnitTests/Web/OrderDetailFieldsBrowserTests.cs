@@ -1,4 +1,6 @@
 using System.Text.Json;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Wasla.Domain.Entities.TenantDb;
 using Wasla.Domain.Enums;
 using Wasla.Infrastructure.Persistence.Tenant;
@@ -7,7 +9,7 @@ using Wasla.UnitTests.Admin;
 namespace Wasla.UnitTests.Web;
 
 /// <summary>
-/// The pre-order marker, the requested time, the door code, the VAT row and the items' wishes in a real headless browser
+/// The pre-order marker, the requested time, the door code, the discount and VAT rows and the items' wishes in a real headless browser
 /// against <see cref="TenantVisualWebHost"/>: whole and readable at desktop and phone widths, in Arabic and in the night
 /// theme, and absent for an order without them. Same browser and CDN prerequisites as the other headless-browser tests.
 /// </summary>
@@ -19,7 +21,7 @@ public sealed class OrderDetailFieldsBrowserTests : IAsyncLifetime
     private static readonly Guid PickupId = Guid.Parse("86000000-0000-4000-8000-000000000002");
     private static readonly Guid MixedId = Guid.Parse("86000000-0000-4000-8000-000000000003");
     private static readonly Guid PlainId = Guid.Parse("86000000-0000-4000-8000-000000000004");
-    private const string AnyField = "[data-preorder-badge], [data-order-preorder], [data-order-requested], [data-order-door-code], [data-order-vat], [data-order-unavailable], [data-customer-door-code]";
+    private const string AnyField = "[data-preorder-badge], [data-order-preorder], [data-order-requested], [data-order-door-code], [data-order-vat], [data-order-discount], [data-order-unavailable], [data-customer-door-code]";
     private TenantVisualWebHost _host = null!;
 
     public async ValueTask InitializeAsync() => _host = await TenantVisualWebHost.StartAsync(seed: Seed);
@@ -83,6 +85,7 @@ public sealed class OrderDetailFieldsBrowserTests : IAsyncLifetime
         Assert.Equal("Delivery", preOrder.GetProperty("requested").GetString());
         Assert.Equal("1907#", preOrder.GetProperty("door").GetString());
         Assert.True(preOrder.GetProperty("vatAboveTotal").GetBoolean());
+        Assert.Equal(JsonValueKind.Null, preOrder.GetProperty("discount").ValueKind);
         // Both items share the wish: one line under the list, not one per item.
         Assert.Equal(["CallCustomerAndReplace"], Strings(preOrder, "wishes"));
         Assert.Equal(0, preOrder.GetProperty("inItems").GetInt32());
@@ -91,6 +94,7 @@ public sealed class OrderDetailFieldsBrowserTests : IAsyncLifetime
         var mixed = await FieldsAsync(browser, ".wasla-od", ct);
         Assert.Equal("CourierPickup", mixed.GetProperty("requested").GetString());
         Assert.False(mixed.GetProperty("preOrder").GetBoolean());
+        AssertDiscount(mixed, $"details {culture} {width}");
         Assert.Equal(["Remove", "CancelOrder"], Strings(mixed, "wishes"));
         Assert.Equal(2, mixed.GetProperty("inItems").GetInt32());
 
@@ -127,6 +131,7 @@ public sealed class OrderDetailFieldsBrowserTests : IAsyncLifetime
         Assert.Equal("CourierPickup", fields.GetProperty("requested").GetString());
         Assert.Equal("Örnek / 12", fields.GetProperty("door").GetString());
         Assert.True(fields.GetProperty("vatAboveTotal").GetBoolean());
+        AssertDiscount(fields, $"live detail {culture} {width}");
         Assert.Equal(["Remove", "CancelOrder"], Strings(fields, "wishes"));
         // The item's own note stays above the wish.
         Assert.True(await browser.EvaluateAsync<bool>("""
@@ -136,6 +141,64 @@ public sealed class OrderDetailFieldsBrowserTests : IAsyncLifetime
             })()
             """, ct));
         Assert.Null(_host.ServerErrors);
+    }
+
+    /// <summary>The Focus view has a panel of its own; on a phone its totals take two lines.</summary>
+    [Theory]
+    [InlineData("tr-TR", 1440, "light")]
+    [InlineData("ar-SA", 390, "dark")]
+    [InlineData("ru-RU", 390, "light")]
+    public async Task TheFocusPanel_ShowsTheDiscountBeforeTheVat(string culture, int width, string theme)
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var browser = await BrowserAsync(culture, width, theme, ct, "focus");
+        await LoadAsync(browser, "/orders/live-display", $"!!document.querySelector('[data-focus-select][data-order-id=\"{MixedId}\"]')", ct);
+        await browser.EvaluateAsync<bool>($"(() => {{ document.querySelector('[data-focus-select][data-order-id=\"{MixedId}\"]').click(); return true; }})()", ct);
+        Assert.True(await browser.WaitForAsync($"!!document.querySelector('#ordersLiveFocusDetail [data-order-id=\"{MixedId}\"] [data-order-vat]')", Wait, ct), _host.ServerErrors);
+
+        var fields = await FieldsAsync(browser, "#ordersLiveFocusDetail", ct);
+
+        Assert.True(fields.GetProperty("vatAboveTotal").GetBoolean());
+        AssertDiscount(fields, $"focus {culture} {width}");
+        var sideways = await browser.EvaluateAsync<int>("document.documentElement.scrollWidth - document.documentElement.clientWidth", ct);
+        Assert.True(sideways <= 0, $"focus {culture} {width}: the page scrolls sideways.");
+        Assert.Null(_host.ServerErrors);
+    }
+
+    /// <summary>
+    /// The live update writes only the total into the open Focus panel; the discount must come with it, because the
+    /// changed total reads the whole panel again.
+    /// </summary>
+    [Fact]
+    public async Task TheOpenFocusPanel_KeepsTheDiscountInStepWithTheTotal()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var browser = await BrowserAsync("tr-TR", 1440, "light", ct, "focus");
+        await LoadAsync(browser, "/orders/live-display", $"!!document.querySelector('[data-focus-select][data-order-id=\"{MixedId}\"]')", ct);
+        await browser.EvaluateAsync<bool>($"(() => {{ document.querySelector('[data-focus-select][data-order-id=\"{MixedId}\"]').click(); return true; }})()", ct);
+        await AssertTotalsAsync("-\u20BA30,00 | \u20BA187,00");
+
+        await ChangeAsync(50m, 167m);
+        await AssertTotalsAsync("-\u20BA50,00 | \u20BA167,00");
+
+        await ChangeAsync(null, 217m);
+        await AssertTotalsAsync("- | \u20BA217,00");
+        Assert.Null(_host.ServerErrors);
+
+        async Task ChangeAsync(decimal? discount, decimal total)
+        {
+            await using (var db = await _host.Services.GetRequiredService<ITenantDbContextFactory>().CreateAsync(TenantVisualWebHost.TenantId, ct))
+                await db.Orders.Where(o => o.Id == MixedId)
+                    .ExecuteUpdateAsync(s => s.SetProperty(o => o.DiscountAmount, discount).SetProperty(o => o.TotalAmount, total).SetProperty(o => o.UpdatedAt, DateTime.UtcNow), ct);
+            await browser.EvaluateAsync<bool>("WaslaOrders.liveStore.requestRefresh().then(() => true)", ct);
+        }
+
+        async Task AssertTotalsAsync(string expected)
+        {
+            var shown = $"(() => {{ const p = document.querySelector('#ordersLiveFocusDetail .wasla-live-detail[data-order-id=\"{MixedId}\"]'); if (!p) return null; const d = p.querySelector('[data-order-discount] dd'); return (d ? d.textContent.trim() : '-') + ' | ' + p.querySelector('.wasla-live-detail__grand dd').textContent.trim(); }})()";
+            Assert.True(await browser.WaitForAsync($"{shown} === '{expected}'", Wait, ct),
+                $"Expected {expected}, the panel shows {await browser.EvaluateAsync<string?>(shown, ct)}. {_host.ServerErrors}");
+        }
     }
 
     /// <summary>The marker with a date stands whole beside the logo and "Gel Al", on a phone on a second line.</summary>
@@ -205,18 +268,36 @@ public sealed class OrderDetailFieldsBrowserTests : IAsyncLifetime
           const requested = shown('[data-order-requested]')[0];
           const door = root.querySelector('[data-order-door-code] bdi');
           const vat = shown('[data-order-vat]');
-          const total = shown('.wasla-od-total__grand, .wasla-live-detail__summary-total')[0];
+          const total = shown('.wasla-od-total__grand, .wasla-live-detail__summary-total, .wasla-live-detail__grand')[0];
+          const discount = shown('[data-order-discount]');
           const wishes = shown('[data-order-unavailable]');
           return {
             preOrder: shown('[data-order-preorder]').length === 1,
             requested: requested ? requested.getAttribute('data-order-requested') : null,
             door: door ? door.textContent : null,
             vatAboveTotal: vat.length === 1 && !!(vat[0].compareDocumentPosition(total) & Node.DOCUMENT_POSITION_FOLLOWING),
+            discount: discount.length === 1 && vat.length === 1 ? {
+              text: discount[0].querySelector('dd').textContent.trim(),
+              label: discount[0].querySelector('dt').textContent.trim(),
+              beforeVat: !!(discount[0].compareDocumentPosition(vat[0]) & Node.DOCUMENT_POSITION_FOLLOWING),
+              fits: discount[0].scrollWidth <= discount[0].clientWidth
+            } : null,
             wishes: wishes.map(e => e.getAttribute('data-order-unavailable')),
             inItems: wishes.filter(e => e.closest('li')).length
           };
         })()
         """, ct);
+
+    /// <summary>One row before the VAT, with its amount as a minus, in the language's own digits and signs.</summary>
+    private static void AssertDiscount(JsonElement fields, string context)
+    {
+        var discount = fields.GetProperty("discount");
+        Assert.True(discount.ValueKind == JsonValueKind.Object, $"{context}: not one discount row and one VAT row.");
+        Assert.Matches(@"^\D*[-\u2212]\D*(30|\u0663\u0660)[.,\u066B](00|\u0660\u0660)\D*$", discount.GetProperty("text").GetString()!);
+        Assert.NotEmpty(discount.GetProperty("label").GetString()!);
+        Assert.True(discount.GetProperty("beforeVat").GetBoolean(), $"{context}: the discount is not before the VAT.");
+        Assert.True(discount.GetProperty("fits").GetBoolean(), $"{context}: the discount row is cut.");
+    }
 
     private static string[] Strings(JsonElement fields, string name) => fields.GetProperty(name).EnumerateArray().Select(e => e.GetString()!).ToArray();
 
@@ -266,7 +347,9 @@ public sealed class OrderDetailFieldsBrowserTests : IAsyncLifetime
         pickup.InternalStatus = OrderStatus.Preparing;
         pickup.AcceptedAt = now;
 
-        var mixed = Make(MixedId, now.AddSeconds(-10), OrderFulfillmentMode.PlatformCourier, 220m, 20m);
+        // 200 for the lines, 30 off and 17 VAT.
+        var mixed = Make(MixedId, now.AddSeconds(-10), OrderFulfillmentMode.PlatformCourier, 187m, 17m);
+        mixed.DiscountAmount = 30m;
         mixed.ExpectedDeliveryAt = now.AddMinutes(40);
         mixed.CourierPickupAt = now.AddMinutes(20);
         mixed.CustomerDoorCode = "Örnek / 12";
@@ -274,8 +357,10 @@ public sealed class OrderDetailFieldsBrowserTests : IAsyncLifetime
         mixed.Items[0].UnavailabilityHandling = OrderItemUnavailabilityHandling.Remove;
         mixed.Items[1].UnavailabilityHandling = OrderItemUnavailabilityHandling.CancelOrder;
 
-        // The lines include the VAT here: no row for it.
-        db.Orders.AddRange(preOrder, pickup, mixed, Make(PlainId, now, OrderFulfillmentMode.RestaurantCourier, 200m, 18m));
+        // The lines include the VAT here and have the discount taken off: no row for either.
+        var plain = Make(PlainId, now, OrderFulfillmentMode.RestaurantCourier, 200m, 18m);
+        plain.DiscountAmount = 25m;
+        db.Orders.AddRange(preOrder, pickup, mixed, plain);
     }
 
     private static Order Make(Guid id, DateTime at, OrderFulfillmentMode mode, decimal total, decimal vat)

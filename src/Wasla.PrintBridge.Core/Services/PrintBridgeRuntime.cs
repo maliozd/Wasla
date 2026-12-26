@@ -162,7 +162,9 @@ public sealed class PrintBridgeRuntime : IDisposable, IPrintBridgeStatusSource, 
                     _lastIssue),
                 PrinterHealthStatus = printerHealth,
                 TrayIconState = trayIconState,
-                UncertainJobsCount = _historyStore.CountWithStatus(LocalPrintJobStatus.Uncertain)
+                UncertainJobsCount = _historyStore.CountWithStatus(LocalPrintJobStatus.Uncertain),
+                LastReceipt = _historyStore.FindLatest(),
+                ReceiptToCheck = _historyStore.FindLatest(CanResolveHere)
             };
         }
     }
@@ -799,6 +801,14 @@ public sealed class PrintBridgeRuntime : IDisposable, IPrintBridgeStatusSource, 
     /// <summary>History note of an uncertain job that only Wasla can resolve (its connection was replaced).</summary>
     public const string UncertainResolveInWaslaNote = "Resolve in Wasla";
 
+    /// <summary>History note of a receipt the user checked and said did not print.</summary>
+    public const string NotPrintedByUserNote = "Confirmed not printed by the user";
+
+    /// <summary>A receipt whose paper outcome is unknown and that the user can settle on this computer.</summary>
+    public static bool CanResolveHere(LocalPrintJobRecord job) =>
+        job.Status == LocalPrintJobStatus.Uncertain
+        && !string.Equals(job.StatusNote, UncertainResolveInWaslaNote, StringComparison.Ordinal);
+
     /// <summary>
     /// WAS-216: a fresh look at the selected printer before polling. New jobs are claimed only when Windows reports no
     /// problem; test mode prints to a file and is always ready. A change is logged once.
@@ -974,7 +984,7 @@ public sealed class PrintBridgeRuntime : IDisposable, IPrintBridgeStatusSource, 
             existing.Status = printed ? LocalPrintJobStatus.Printed : LocalPrintJobStatus.Failed;
             existing.LastAttemptAtUtc = DateTime.UtcNow;
             existing.PrintedAtUtc = printed ? DateTime.UtcNow : existing.PrintedAtUtc;
-            existing.StatusNote = printed ? "Confirmed printed by the user" : null;
+            existing.StatusNote = printed ? "Confirmed printed by the user" : NotPrintedByUserNote;
             existing.ErrorMessage = printed ? null : "Not printed (checked by the user)";
             _historyStore.Record(existing);
         }

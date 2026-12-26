@@ -89,19 +89,20 @@ internal static class ShellWindowTheme
     }
 
     /// <summary>
-    /// The native title bar's caption, caption text and border colours: the surface the window's top band and
-    /// dialogs use, so the title bar and the app header read as one band. Inactive windows get the secondary text
-    /// and the quiet border, as Windows does. <see langword="null"/> under high contrast, where Windows' own
-    /// system colours must win.
+    /// The native title bar's caption, caption text and border colours. The caption continues what is under it: the
+    /// canvas of the app window, whose logo and sections stand on it, or the surface of a dialog. Inactive windows get
+    /// the secondary text and the quiet border, as Windows does. <see langword="null"/> under high contrast, where
+    /// Windows' own system colours must win.
     /// </summary>
-    internal static TitleBarColors? TitleBarColorsFor(bool dark, bool active, bool highContrast)
+    /// <param name="appWindow">The app window rather than a dialog.</param>
+    internal static TitleBarColors? TitleBarColorsFor(bool dark, bool active, bool highContrast, bool appWindow)
     {
         if (highContrast)
             return null;
 
         var palette = ShellPalette.For(dark);
         return new TitleBarColors(
-            palette.Surface,
+            appWindow ? palette.Canvas : palette.Surface,
             active ? palette.Text : palette.TextSecondary,
             active ? palette.BorderStrong : palette.Border);
     }
@@ -112,14 +113,14 @@ internal static class ShellWindowTheme
     /// "Show accent colour on title bars and window borders" is on. Older builds reject what they do not know,
     /// which is ignored, so the window keeps the standard Windows frame and its behaviour everywhere.
     /// </summary>
-    public static void TryApplyTitleBar(IntPtr handle, bool dark, bool active = true)
+    public static void TryApplyTitleBar(IntPtr handle, bool dark, bool active = true, bool appWindow = false)
     {
         const int DwmwaUseImmersiveDarkMode = 20;
         const int DwmwaBorderColor = 34;
         const int DwmwaCaptionColor = 35;
         const int DwmwaTextColor = 36;
 
-        var colors = TitleBarColorsFor(dark, active, SystemInformation.HighContrast);
+        var colors = TitleBarColorsFor(dark, active, SystemInformation.HighContrast, appWindow);
         try
         {
             var enabled = dark ? 1 : 0;

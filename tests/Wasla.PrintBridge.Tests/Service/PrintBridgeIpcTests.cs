@@ -68,7 +68,8 @@ public sealed class PrintBridgeIpcTests : IAsyncDisposable
     [InlineData(2)] // WAS-63's protocol: an app from before the device-limit outcome was removed
     [InlineData(3)] // an app from before automatic cutting: its printer.save has no autoCut
     [InlineData(4)] // an app from before the restaurant's name: its strict reader would reject the state
-    [InlineData(6)]
+    [InlineData(5)] // an app from before the latest receipt and the one to check came with the state
+    [InlineData(7)]
     [InlineData(99)]
     public async Task AnotherProtocolVersion_IsRefused_WithTheSupportedRange_AndTheConnectionCloses(int protocol)
     {
