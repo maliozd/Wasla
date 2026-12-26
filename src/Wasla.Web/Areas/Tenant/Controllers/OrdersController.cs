@@ -167,17 +167,28 @@ public sealed class OrdersController : BaseController
             autoReceipt = TenantAutomationStatus.Effective(settings.OperationalMode, settings.AutoPrintReceiptOnAutoApprove).ToString()
         };
 
+    /// <summary>
+    /// Saves the settings the form carries and leaves the others as they are, so a page that shows older values cannot
+    /// write them back. The answer has every setting as it is saved now.
+    /// </summary>
     [ValidateAntiForgeryToken]
     [HttpPost("order-settings")]
     [Authorize(Policy = TenantPolicies.TenantManagerOrOwner)]
     public async Task<IActionResult> UpdateOrderSettings(
-        [FromForm] bool autoApproveNewOrders,
-        [FromForm] bool autoPrintReceiptOnAutoApprove,
-        [FromForm] int receiptPrintCopyCount,
+        [FromForm] bool? autoApproveNewOrders,
+        [FromForm] bool? autoPrintReceiptOnAutoApprove,
+        [FromForm] int? receiptPrintCopyCount,
         CancellationToken ct = default)
     {
         var tenant = _currentTenant.CurrentTenant;
         if (tenant is null) return NotFound();
+
+        // A value that could not be read, or a form that names no setting, would otherwise be answered as saved.
+        if (!ModelState.IsValid
+            || (autoApproveNewOrders is null && autoPrintReceiptOnAutoApprove is null && receiptPrintCopyCount is null))
+        {
+            return BadRequest(new { message = _localizer["Orders.OrderSettingsUpdateFailed"].Value });
+        }
 
         var command = new UpdateTenantOrderSettingsCommand(
             autoApproveNewOrders,

@@ -133,7 +133,7 @@ Every new order gets the restaurant's own number, whatever platform it came from
 - **The restart hour is fixed** at 05:00 Turkey time (`OrderNumbering`), so a night's orders share one numbering day. It is not a second setting.
 - **A change starts at the next 05:00**, in both directions, and changes no number already given. The row holds the choice (`OrderNumbering`), what applies until then (`OrderNumberingUntilChange`) and the moment (`OrderNumberingChangesAtUtc`); no job runs at 05:00. The settings page shows the date and time while a change waits. Choosing what applies now takes the waiting change back.
 - **Back to counting on**, the numbers continue above the highest number the restaurant has ever had, daily numbers included.
-- **Saved on its own.** `POST /orders/order-settings/numbering` carries only the numbering and writes no other setting, and the save of the other settings (`POST /orders/order-settings`) never writes the numbering. So a page opened before Auto Approve was turned off elsewhere does not turn it on again when the numbering is changed there.
+- **Saved on its own.** `POST /orders/order-settings/numbering` carries only the numbering and writes no other setting, and the save of the other settings (`POST /orders/order-settings`) never writes the numbering. That save, too, writes only the settings its form names (automatic approval, automatic receipt, copy count), and the pages send the changed one alone. So a page opened before Auto Approve was turned off elsewhere does not turn it on again when the numbering is changed there.
 
 **The number.** `Order.WaslaOrderNumber` and `Order.WaslaOrderNumberSequence` (0 for counting on, otherwise the numbering day as `yyyyMMdd`), both set or both null.
 

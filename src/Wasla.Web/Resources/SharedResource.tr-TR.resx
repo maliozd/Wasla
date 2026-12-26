@@ -1869,6 +1869,8 @@
   <data name="Settings.SaveFailed" xml:space="preserve">
     <value>Ayarlar kaydedilemedi. Lütfen tekrar deneyin.</value>
   </data>
+  <data name="Settings.SaveUnknown" xml:space="preserve"><value>Kaydedilip kaydedilmediği bilinmiyor. Sayfayı yenileyip kontrol edin.</value></data>
+  <data name="Settings.LoadFailed" xml:space="preserve"><value>Kayıtlı ayarlar yüklenemedi. Tekrar deneyin.</value></data>
   <data name="Settings.Saving" xml:space="preserve">
     <value>Kaydediliyor...</value>
   </data>

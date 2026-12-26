@@ -1869,6 +1869,8 @@
   <data name="Settings.SaveFailed" xml:space="preserve">
     <value>Настройки не удалось сохранить. Пожалуйста, попробуйте еще раз.</value>
   </data>
+  <data name="Settings.SaveUnknown" xml:space="preserve"><value>Неизвестно, сохранилось ли это. Обновите страницу и проверьте.</value></data>
+  <data name="Settings.LoadFailed" xml:space="preserve"><value>Не удалось загрузить сохранённые настройки. Повторите попытку.</value></data>
   <data name="Settings.Saving" xml:space="preserve">
     <value>Сохранение...</value>
   </data>

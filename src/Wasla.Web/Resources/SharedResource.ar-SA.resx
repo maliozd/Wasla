@@ -1869,6 +1869,8 @@
   <data name="Settings.SaveFailed" xml:space="preserve">
     <value>تعذر حفظ الإعدادات. يرجى المحاولة مرة أخرى.</value>
   </data>
+  <data name="Settings.SaveUnknown" xml:space="preserve"><value>لا يُعرف ما إذا كان هذا قد حُفظ. حدّث الصفحة للتحقق.</value></data>
+  <data name="Settings.LoadFailed" xml:space="preserve"><value>تعذّر تحميل الإعدادات المحفوظة. حاول مرة أخرى.</value></data>
   <data name="Settings.Saving" xml:space="preserve">
     <value>جارٍ الحفظ...</value>
   </data>
