@@ -61,7 +61,7 @@ public sealed class TenantOperationalModeTests : IDisposable
     public async Task ASettingsRowCreatedLaterForAnExistingTenant_IsLive()
     {
         // Any settings page can create the row for a tenant that never had one; that must not stop the restaurant.
-        await new TenantOrderSettingsService(_tenants, new Wasla.Application.Orders.UpdateTenantOrderSettingsCommandValidator(), Microsoft.Extensions.Logging.Abstractions.NullLogger<TenantOrderSettingsService>.Instance)
+        await new TenantOrderSettingsService(_tenants, new Wasla.Application.Orders.UpdateTenantOrderSettingsCommandValidator(), TimeProvider.System, Microsoft.Extensions.Logging.Abstractions.NullLogger<TenantOrderSettingsService>.Instance)
             .UpdateAsync(_tenantA, new Wasla.Application.Abstractions.Orders.UpdateTenantOrderSettingsCommand(false, false, 1), Ct);
 
         await using var db = await _tenants.CreateAsync(_tenantA, Ct);

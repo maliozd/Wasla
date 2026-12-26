@@ -1,0 +1,10 @@
+@model Wasla.Application.Orders.OrderCodeDisplay
+@using Microsoft.Extensions.Localization
+@inject IStringLocalizer<Wasla.Web.SharedResource> L
+@* WAS-358: the platform's codes below the restaurant's own order number. One line, left to right in every language, the
+   platform's order number first: without room for both, the short code is cut and the order number stays. Nothing for an
+   order without an own number, whose main code is the platform's. Same markup as orders-live-store.js. *@
+@if (Model.PlatformLine is { } codes)
+{
+    <span class="wasla-order-codes" data-platform-codes title="@codes"><span class="visually-hidden">@L["Orders.PlatformCodes"]: </span><bdi dir="ltr">@codes</bdi></span>
+}

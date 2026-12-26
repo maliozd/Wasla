@@ -4317,3 +4317,115 @@ test("the practice order is rendered but counted neither in the column nor in 'S
     }
   } finally { h.restore(); }
 });
+
+// ---- WAS-358: the restaurant's own order number, with the platform's codes below it ----
+
+function numbered(ids) {
+  const body = snapshot(ids);
+  body.orders.forEach(function (order, i) {
+    order.displayNumber = "1000003250" + (i + 1);
+    order.waslaOrderNumber = 999990 + i;
+    order.shortOrderCode = "1E" + (i + 1);
+  });
+  return body;
+}
+
+test("the own number is the main code and the platform's codes stand with it; without one the platform's number stands alone", () => {
+  const codes = store.orderCodes;
+  assert.deepEqual(codes({ waslaOrderNumber: 47, displayNumber: "10000032505", shortOrderCode: "1E1" }),
+    { main: "47", platform: "10000032505 · 1E1", line: "47 · 10000032505 · 1E1" });
+  assert.deepEqual(codes({ waslaOrderNumber: 47, displayNumber: "4D5AC", shortOrderCode: null }),
+    { main: "47", platform: "4D5AC", line: "47 · 4D5AC" });
+  assert.deepEqual(codes({ waslaOrderNumber: null, displayNumber: "10000032505", shortOrderCode: "1E1" }),
+    { main: "10000032505", platform: "", line: "10000032505" });
+});
+
+test("a snapshot with a malformed own number is refused, and one without the number is accepted", () => {
+  const body = snapshot([guid(1)]);
+  assert.equal(store.validateSnapshot(body).ok, true);
+  body.orders[0].waslaOrderNumber = 47;
+  assert.equal(store.validateSnapshot(body).ok, true);
+  for (const wrong of ["47", 4.5, -1, {}]) {
+    body.orders[0].waslaOrderNumber = wrong;
+    assert.equal(store.validateSnapshot(body).ok, false, String(wrong));
+  }
+});
+
+test("Board, List and Focus show the own number with the platform's codes below it, and the buttons carry both", () => {
+  const h = boardHarness(true, { liveDetailModal: { loadPanel: () => Promise.resolve(true) } });
+  try {
+    const body = numbered([guid(1), guid(2)]);
+    // Stored before the numbers: it looks as it always did.
+    delete body.orders[1].waslaOrderNumber;
+    for (const view of ["board", "list"]) {
+      h.view(view);
+      h.browser.renderSnapshot(body);
+      const code = h.card(guid(1)).querySelector(".wasla-live-screen-card__code");
+      const link = code.querySelector("a");
+      assert.equal(link.textContent, "999990", view);
+      assert.equal(link.getAttribute("aria-label"), "999990 · 10000032501 · 1E1", view);
+      assert.equal(code.querySelector("[data-platform-codes] bdi").textContent, "10000032501 · 1E1", view);
+      assert.equal(code.querySelector("[data-platform-codes] bdi").getAttribute("dir"), "ltr", view);
+      const approve = h.card(guid(1)).querySelector('[data-order-action="approve"]');
+      assert.equal(approve.getAttribute("data-order-code"), "999990", view);
+      assert.equal(approve.getAttribute("data-order-platform-codes"), "10000032501 · 1E1", view);
+
+      const older = h.card(guid(2));
+      assert.equal(older.querySelector(".wasla-live-screen-card__code").textContent, "10000032502", view);
+      assert.equal(older.querySelector(".wasla-live-screen-card__code a").getAttribute("aria-label"), null, view);
+      assert.equal(older.querySelector('[data-order-action="approve"]').getAttribute("data-order-code"), "10000032502", view);
+      assert.equal(older.querySelector('[data-order-action="approve"]').getAttribute("data-order-platform-codes"), null, view);
+    }
+
+    h.view("focus");
+    h.browser.renderSnapshot(body);
+    const entry = focusEntry(h.host, guid(1));
+    assert.equal(entry.querySelector("[data-order-code]").textContent, "999990");
+    assert.equal(entry.querySelector("[data-platform-codes] bdi").textContent, "10000032501 · 1E1");
+    assert.equal(focusEntry(h.host, guid(2)).querySelector("[data-order-code]").textContent, "10000032502");
+    assert.equal(focusEntry(h.host, guid(2)).querySelector("[data-platform-codes]"), null);
+  } finally { h.restore(); }
+});
+
+test("a code that changes after the first poll reaches the card, its dialogs and the Focus entry", () => {
+  const h = boardHarness(true, { liveDetailModal: { loadPanel: () => Promise.resolve(true) } });
+  try {
+    const body = numbered([guid(1)]);
+    delete body.orders[0].shortOrderCode;
+    for (const view of ["board", "list"]) {
+      h.view(view);
+      body.orders[0].shortOrderCode = null;
+      h.browser.renderSnapshot(body);
+      const card = h.card(guid(1));
+      body.orders[0].shortOrderCode = "1E1";
+      assert.equal(h.browser.renderSnapshot(body).changed, 1, view);
+      assert.equal(h.card(guid(1)), card, view + ": the same card");
+      assert.equal(card.querySelectorAll("[data-platform-codes]").length, 1, view);
+      assert.equal(card.querySelector("[data-platform-codes] bdi").textContent, "10000032501 · 1E1", view);
+      assert.equal(card.querySelector('[data-order-action="approve"]').getAttribute("data-order-platform-codes"), "10000032501 · 1E1", view);
+    }
+    h.view("focus");
+    body.orders[0].shortOrderCode = null;
+    h.browser.renderSnapshot(body);
+    body.orders[0].shortOrderCode = "1E1";
+    h.browser.renderSnapshot(body);
+    assert.equal(focusEntry(h.host, guid(1)).querySelector("[data-platform-codes] bdi").textContent, "10000032501 · 1E1");
+  } finally { h.restore(); }
+});
+
+test("a Board summary line shows the own number and the platform's codes", () => {
+  const h = boardHarness();
+  try {
+    const body = numbered([guid(1), guid(2)]);
+    body.orders[0].status = "Delivered";
+    body.orders[1].status = "Delivered";
+    delete body.orders[1].waslaOrderNumber;
+    h.browser.renderSnapshot(body);
+    h.browser.toggleSummary("completed");
+    const code = id => h.host.querySelector('.wasla-live-summary-row[data-order-id="' + id + '"]').querySelector(".wasla-live-summary-row__code");
+    assert.equal(code(guid(1)).querySelector(".wasla-live-summary-row__main").textContent, "999990");
+    assert.equal(code(guid(1)).querySelector("[data-platform-codes] bdi").textContent, "10000032501 · 1E1");
+    assert.equal(code(guid(1)).title, "999990 · 10000032501 · 1E1");
+    assert.equal(code(guid(2)).textContent, "10000032502");
+  } finally { h.restore(); }
+});

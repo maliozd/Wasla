@@ -655,12 +655,15 @@ public sealed class PrintBridgeController : BaseController
         };
     }
 
-    private PrintJobHistoryRowViewModel MapPrintJob(PrintJobHistoryItemDto job) =>
-        new()
+    private PrintJobHistoryRowViewModel MapPrintJob(PrintJobHistoryItemDto job)
+    {
+        var codes = OrderCodeDisplay.For(job.WaslaOrderNumber, job.ExternalOrderCode, job.ShortOrderCode, job.ExternalOrderId);
+        return new()
         {
             Id = job.Id,
             OrderId = job.OrderId,
-            OrderDisplay = ResolveOrderDisplay(job),
+            OrderDisplay = ResolveOrderDisplay(job, codes),
+            Codes = codes,
             ExternalOrderId = job.ExternalOrderId,
             Platform = job.Platform.ToString(),
             PlatformDisplayName = LocalizePlatform(job.Platform),
@@ -676,10 +679,11 @@ public sealed class PrintBridgeController : BaseController
             TotalAmount = job.TotalAmount,
             CanReprint = job.CanReprint
         };
+    }
 
-    private static string ResolveOrderDisplay(PrintJobHistoryItemDto job) =>
-        !string.IsNullOrWhiteSpace(job.ExternalOrderCode)
-            ? job.ExternalOrderCode.Trim()
+    private static string ResolveOrderDisplay(PrintJobHistoryItemDto job, OrderCodeDisplay codes) =>
+        !string.IsNullOrWhiteSpace(codes.Main)
+            ? codes.Main.Trim()
             : !string.IsNullOrWhiteSpace(job.ExternalOrderId)
                 ? job.ExternalOrderId.Trim()
                 : job.OrderId.ToString();

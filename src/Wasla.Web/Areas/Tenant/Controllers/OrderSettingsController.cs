@@ -1,11 +1,13 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Wasla.Application.Abstractions.Setup;
+using Microsoft.Extensions.Localization;
+using Wasla.Application.Abstractions.Orders;
 using Wasla.Application.Abstractions.Tenant;
 using Wasla.Web.Controllers;
 using Wasla.Web.Models.Settings;
 using Wasla.Web.Routing;
 using Wasla.Web.Security;
+using Wasla.Web.Ui;
 
 namespace Wasla.Web.Areas.Tenant.Controllers;
 
@@ -15,17 +17,20 @@ namespace Wasla.Web.Areas.Tenant.Controllers;
 public sealed class OrderSettingsController : BaseController
 {
     private readonly ICurrentTenantService _currentTenant;
-    private readonly ITenantOperationalModeService _operationalModes;
+    private readonly ITenantOrderSettingsService _orderSettings;
     private readonly IAuthorizationService _authorization;
+    private readonly IStringLocalizer<SharedResource> _localizer;
 
     public OrderSettingsController(
         ICurrentTenantService currentTenant,
-        ITenantOperationalModeService operationalModes,
-        IAuthorizationService authorization)
+        ITenantOrderSettingsService orderSettings,
+        IAuthorizationService authorization,
+        IStringLocalizer<SharedResource> localizer)
     {
         _currentTenant = currentTenant;
-        _operationalModes = operationalModes;
+        _orderSettings = orderSettings;
         _authorization = authorization;
+        _localizer = localizer;
     }
 
     /// <summary>
@@ -38,9 +43,9 @@ public sealed class OrderSettingsController : BaseController
         var tenant = _currentTenant.CurrentTenant;
         if (tenant is null) return NotFound();
 
-        var status = await _operationalModes.GetAutomationStatusAsync(tenant.Id, ct);
+        var settings = await _orderSettings.GetAsync(tenant.Id, ct);
         var canManageReceiptSettings = (await _authorization.AuthorizeAsync(User, TenantPolicies.CanManageTenantSettings)).Succeeded;
-        return View(OrderSettingsPageViewModel.From(status, canManageReceiptSettings));
+        return View(OrderSettingsPageViewModel.From(settings, OrderNumberingText.Pending(settings, _localizer), canManageReceiptSettings));
     }
 
     [HttpGet("/settings/order")]

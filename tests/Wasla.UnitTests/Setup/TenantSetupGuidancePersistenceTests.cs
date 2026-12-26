@@ -129,6 +129,8 @@ public sealed class TenantSetupGuidancePersistenceTests : IDisposable
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
+            // Its key is no "Id" convention, and every new order takes a number from it (WAS-358).
+            modelBuilder.ApplyConfiguration(new Wasla.Infrastructure.Persistence.Tenant.Configurations.OrderNumberCounterConfiguration());
             modelBuilder.Entity<TenantOperationalSettings>(builder =>
             {
                 builder.ToTable("TenantOperationalSettings");

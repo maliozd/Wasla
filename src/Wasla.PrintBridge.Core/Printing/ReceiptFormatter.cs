@@ -49,7 +49,16 @@ public sealed class ReceiptFormatter
         if (ShouldShow(template, useTemplate, t => t.ShowPlatformName))
             AppendCentered(sb, ResolvePlatformName(payload));
 
-        if (!string.IsNullOrWhiteSpace(payload.ExternalOrderCode))
+        // WAS-358: the restaurant's own number, then the platform's codes. Wrapped, never cut: a courier asks for them.
+        // An order without an own number, or a payload from an older server, prints the platform's number as before.
+        var codes = OrderCodeDisplay.For(
+            payload.WaslaOrderNumber, payload.ExternalOrderCode, payload.ShortOrderCode, payload.ExternalOrderId);
+        if (payload.WaslaOrderNumber is not null)
+        {
+            AppendLine(sb, L(ReceiptLabelLocalizer.Order), codes.Main);
+            AppendWrapped(sb, null, $"{L(ReceiptLabelLocalizer.PlatformCodes)}: {string.Join(" / ", codes.PlatformCodes)}");
+        }
+        else if (!string.IsNullOrWhiteSpace(payload.ExternalOrderCode))
             AppendLine(sb, L(ReceiptLabelLocalizer.Order), payload.ExternalOrderCode);
         else if (!string.IsNullOrWhiteSpace(payload.ExternalOrderId))
             AppendLine(sb, L(ReceiptLabelLocalizer.Order), payload.ExternalOrderId);
@@ -223,7 +232,7 @@ public sealed class ReceiptFormatter
         {
             if (current.Length == 0)
             {
-                current = word;
+                current = StartLine(sb, string.Empty, word);
                 continue;
             }
 
@@ -232,13 +241,44 @@ public sealed class ReceiptFormatter
             else
             {
                 sb.AppendLine(current);
-                current = (label is null ? string.Empty : "  ") + word;
+                current = StartLine(sb, label is null ? string.Empty : "  ", word);
                 label = null;
             }
         }
 
         if (current.Length > 0)
             sb.AppendLine(current);
+    }
+
+    /// <summary>
+    /// Begins a line with <paramref name="word"/> and returns it for the next word. A word wider than the paper line is
+    /// broken at its width, so nothing of it is cut or runs over; one that fits only without the indent stands without
+    /// it. A line break inside the value ends a line here too.
+    /// </summary>
+    private static string StartLine(StringBuilder sb, string indent, string word)
+    {
+        var lines = word.Split('\n');
+        if ((indent + word).Split('\n').All(line => line.TrimEnd('\r').Length <= LineWidth))
+            return indent + word;
+
+        for (var i = 0; ; i++)
+        {
+            var line = lines[i].TrimEnd('\r');
+            if (i == 0 && indent.Length + line.Length <= LineWidth)
+                line = indent + line;
+
+            while (line.Length > LineWidth)
+            {
+                // Never between the two halves of one character (an emoji).
+                var width = char.IsHighSurrogate(line[LineWidth - 1]) ? LineWidth - 1 : LineWidth;
+                sb.AppendLine(line[..width]);
+                line = line[width..];
+            }
+
+            if (i == lines.Length - 1)
+                return line;
+            sb.AppendLine(line);
+        }
     }
 
     private static string Truncate(string value, int max = LineWidth) =>
@@ -263,6 +303,8 @@ public sealed class ReceiptFormatter
         public string? PlatformDisplayName { get; set; }
         public string? ExternalOrderId { get; set; }
         public string? ExternalOrderCode { get; set; }
+        public string? ShortOrderCode { get; set; }
+        public int? WaslaOrderNumber { get; set; }
         public DateTime ReceivedAtUtc { get; set; }
         public string? CustomerName { get; set; }
         public string? CustomerPhone { get; set; }

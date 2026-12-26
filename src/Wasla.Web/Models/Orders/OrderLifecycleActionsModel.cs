@@ -25,6 +25,8 @@ public sealed class OrderLifecycleActionsModel
     public bool CanCompletePickup => OrderDeliveryPolicy.RestaurantCompletesFrom(Platform, FulfillmentMode) == OrderStatus.ReadyForPickup;
     /// <summary>Order code and formatted total, shown in the confirmation dialog.</summary>
     public string OrderCode { get; init; } = string.Empty;
+    /// <summary>The platform's codes below the restaurant's own number (WAS-358); null when the code is the platform's own.</summary>
+    public string? OrderPlatformCodes { get; init; }
     public string OrderTotal { get; init; } = string.Empty;
     public string ButtonSizeClass { get; init; } = "btn-sm";
 }

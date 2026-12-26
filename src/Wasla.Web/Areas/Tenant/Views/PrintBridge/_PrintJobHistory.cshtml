@@ -39,7 +39,13 @@ else
                 {
                     var badge = PrintJobStatusBadge.Get(job.Status);
                     <tr class="wasla-print-job-row @badge.RowClass" data-print-job-id="@job.Id" data-print-job-status="@job.Status">
-                        <td class="fw-semibold">@(string.IsNullOrWhiteSpace(job.OrderDisplay) ? emptyValue : job.OrderDisplay)</td>
+                        <td class="fw-semibold">
+                            @(string.IsNullOrWhiteSpace(job.OrderDisplay) ? emptyValue : job.OrderDisplay)
+                            @if (job.Codes is { } codes)
+                            {
+                                @await Html.PartialAsync("_OrderPlatformCodes", codes)
+                            }
+                        </td>
                         <td>
                             <partial name="_PlatformBadge" model="@((object?)job.Platform, (string?)job.PlatformDisplayName)" />
                         </td>
@@ -60,7 +66,8 @@ else
                                 <button type="button"
                                         class="btn btn-sm btn-outline-primary pb-reprint-job-btn"
                                         data-job-id="@job.Id"
-                                        data-order-display="@job.OrderDisplay">
+                                        data-order-display="@job.OrderDisplay"
+                                        data-order-platform-codes="@job.Codes?.PlatformLine">
                                     <i class="bi bi-printer me-1"></i>@L["PrintBridge.Reprint"]
                                 </button>
                             }

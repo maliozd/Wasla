@@ -141,6 +141,13 @@ public sealed partial record LiveScreenOrderDto(
     public string? ShortOrderCode { get; init; }
 
     /// <summary>
+    /// The restaurant's own number (WAS-358), shown large with <see cref="DisplayNumber"/> and <see cref="ShortOrderCode"/>
+    /// below it; null for an order stored without one, which shows <see cref="DisplayNumber"/> alone. A practice order
+    /// carries a sample that no real order loses.
+    /// </summary>
+    public int? WaslaOrderNumber { get; init; }
+
+    /// <summary>
     /// When the order was placed on the platform, as the provider reported it (WAS-125); null when it sent no creation
     /// time, and for a practice order. The Live Screen shows and counts from it, and falls back to
     /// <see cref="ReceivedAtUtc"/> under the "received in Wasla" label when it is null.

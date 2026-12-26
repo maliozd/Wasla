@@ -54,8 +54,9 @@
     if (region) region.textContent = text || "";
   }
 
-  // Who or what the dialog is about: { platform: element to copy, primary: order code or device name, detail: total or
-  // machine name }. Text only; the platform badge is a copy of the one already on the page.
+  // Who or what the dialog is about: { platform: element to copy, primary: order code or device name, codes: the
+  // platform's codes below the restaurant's own order number (WAS-358), detail: total or machine name }. Text only; the
+  // platform badge is a copy of the one already on the page.
   function renderIdentity(container, identity) {
     if (!container) return;
     while (container.firstChild) container.removeChild(container.firstChild);
@@ -71,7 +72,19 @@
       primary.className = "wasla-confirm-identity__primary";
       primary.setAttribute("dir", "auto");
       primary.textContent = identity.primary;
-      lead.appendChild(primary);
+      if (identity.codes) {
+        const codes = document.createElement("span");
+        codes.className = "wasla-confirm-identity__codes";
+        codes.setAttribute("dir", "ltr");
+        codes.textContent = identity.codes;
+        const stack = document.createElement("span");
+        stack.className = "wasla-confirm-identity__stack";
+        stack.appendChild(primary);
+        stack.appendChild(codes);
+        lead.appendChild(stack);
+      } else {
+        lead.appendChild(primary);
+      }
     }
     container.appendChild(lead);
 

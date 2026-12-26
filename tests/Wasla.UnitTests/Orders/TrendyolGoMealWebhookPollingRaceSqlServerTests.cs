@@ -167,7 +167,10 @@ public sealed class TrendyolGoMealWebhookPollingRaceSqlServerTests : IClassFixtu
             ProviderStoreId = Store
         };
 
-    /// <summary>Lets each order INSERT go only when every party has reached its own.</summary>
+    /// <summary>
+    /// Lets each party start its order insert only when every party has reached its own: at the write that takes the
+    /// restaurant's number lock (WAS-358), the first of the insert's transaction.
+    /// </summary>
     private sealed class OrderInsertBarrier(int parties) : DbCommandInterceptor
     {
         private readonly TaskCompletionSource _all = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -175,13 +178,13 @@ public sealed class TrendyolGoMealWebhookPollingRaceSqlServerTests : IClassFixtu
 
         public bool Released => _all.Task.IsCompletedSuccessfully;
 
-        public override async ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(
+        public override async ValueTask<InterceptionResult<int>> NonQueryExecutingAsync(
             DbCommand command,
             CommandEventData eventData,
-            InterceptionResult<DbDataReader> result,
+            InterceptionResult<int> result,
             CancellationToken cancellationToken = default)
         {
-            if (command.CommandText.Contains("INSERT INTO [Orders]", StringComparison.Ordinal) && !_all.Task.IsCompleted)
+            if (command.CommandText.Contains("[OrderNumberCounters]", StringComparison.Ordinal) && !_all.Task.IsCompleted)
             {
                 if (Interlocked.Increment(ref _arrived) >= parties)
                     _all.TrySetResult();

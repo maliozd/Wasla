@@ -7,6 +7,12 @@ namespace Wasla.Web.Ui;
 
 public static class GuidedDemoLiveMapper
 {
+    /// <summary>
+    /// The practice order's sample of the restaurant's own order number (WAS-358). It never comes from the restaurant's
+    /// counter, so training uses up no number; the code below it says DEMO.
+    /// </summary>
+    private const int SampleOrderNumber = 47;
+
     public static LiveScreenOrderDto ToLiveOrder(IStringLocalizer localizer, GuidedDemoSessionState session)
     {
         var items = session.Lines
@@ -27,6 +33,7 @@ public static class GuidedDemoLiveMapper
             items,
             IsDemo: true)
         {
+            WaslaOrderNumber = SampleOrderNumber,
             DemoAutomation = session.Automatic is { } step
                 ? new LiveScreenDemoAutomation(step.Action, step.DueAtUtc, (int)GuidedDemoTiming.StageDuration.TotalSeconds)
                 : null

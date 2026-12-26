@@ -4,6 +4,7 @@ using System.Xml.Linq;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Wasla.Domain.Entities.TenantDb;
+using Wasla.Domain.Enums;
 using Wasla.Infrastructure.Persistence.Tenant;
 using Wasla.UnitTests.Admin;
 
@@ -70,7 +71,8 @@ public sealed class OrderSettingsBrowserTests
         Assert.All(groups, g => Assert.True(g.GetProperty("headerBottom").GetDouble() < g.GetProperty("panelTop").GetDouble()));
         Assert.Equal(Resource("tr-TR", "Settings.Scope.Restaurant"), groups[0].GetProperty("scope").GetString());
         Assert.Equal(Resource("tr-TR", "Settings.Scope.OnlyYou"), groups[1].GetProperty("scope").GetString());
-        Assert.Equal(3, groups[0].GetProperty("rows").GetInt32());
+        // Order intake, Auto Approve, order numbers (WAS-358) and the automatic receipt.
+        Assert.Equal(4, groups[0].GetProperty("rows").GetInt32());
         Assert.Equal(2, groups[1].GetProperty("rows").GetInt32());
         Assert.Equal("[40,24]", layout.GetProperty("switchSize").GetRawText());
         // Order intake is the first row of the order flow, with no switch; its one control is the link to Store status,
@@ -201,6 +203,69 @@ public sealed class OrderSettingsBrowserTests
         Assert.True(state.GetProperty("checked").GetBoolean(), "The older read turned the switch back off.");
         Assert.Equal($"[\"{Resource("tr-TR", "Settings.Active")}\"]", state.GetProperty("visible").GetRawText());
         Assert.Equal("[\"/orders/order-settings\"]", state.GetProperty("posts").GetRawText());
+        Assert.Null(host.ServerErrors);
+    }
+
+    [Fact]
+    public async Task TheOrderNumbering_IsSavedInItsRow_AndItsStartIsShown_UntilItIsTakenBack()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var host = await TenantVisualWebHost.StartAsync();
+        await using var browser = await OpenAsync(host, "tr-TR", 1440, 980, "light", ct);
+        const string row = "document.querySelector('[data-order-numbering]')";
+        Assert.True(await browser.EvaluateAsync<bool>("document.getElementById('orderNumbering-KeepCounting').checked && document.getElementById('orderNumberingPending').hidden", ct));
+        Assert.Equal(Resource("tr-TR", "Settings.OrderNumbering.ChangeNote"), await browser.EvaluateAsync<string>("document.getElementById('orderNumberingNote').textContent", ct));
+
+        await ClickAsync(browser, "#orderNumbering-RestartDaily", ct);
+        Assert.True(await browser.WaitForAsync($"{row}.querySelector('[data-settings-feedback]').dataset.state === 'saved' && !document.getElementById('orderNumberingPending').hidden", Wait, ct),
+            $"The row did not report the save and its start. {host.ServerErrors}");
+        Assert.Contains("05:00", await browser.EvaluateAsync<string>("document.getElementById('orderNumberingPending').textContent", ct), StringComparison.Ordinal);
+        Assert.Equal(OrderNumberingMode.RestartDaily, await SavedNumberingAsync(host, ct));
+        // Keyboard users stay where they were.
+        Assert.Equal("orderNumbering-RestartDaily", await browser.EvaluateAsync<string>("document.activeElement.id", ct));
+
+        await ClickAsync(browser, "#orderNumbering-KeepCounting", ct);
+        Assert.True(await browser.WaitForAsync($"{row}.querySelector('[data-settings-feedback]').dataset.state === 'saved' && document.getElementById('orderNumberingPending').hidden", Wait, ct),
+            $"Taking the change back still shows a start. {host.ServerErrors}");
+        Assert.Equal(OrderNumberingMode.KeepCounting, await SavedNumberingAsync(host, ct));
+        Assert.Equal(2, await browser.EvaluateAsync<int>("window.__posts.length", ct));
+        Assert.Null(host.ServerErrors);
+    }
+
+    /// <summary>
+    /// The page was opened while Auto Approve was on; it was turned off elsewhere since. Choosing the numbering must not
+    /// turn it on again, and the page then shows what is saved.
+    /// </summary>
+    [Fact]
+    public async Task ChangingTheOrderNumbering_OnAPageWithOlderSettings_DoesNotPutThemBack()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var host = await TenantVisualWebHost.StartAsync(seed: (db, _) =>
+        {
+            var settings = db.Set<TenantOperationalSettings>().Single();
+            settings.AutoApproveNewOrders = true;
+            settings.AutoPrintReceiptOnAutoApprove = true;
+            settings.ReceiptPrintCopyCount = 1;
+        });
+        await using var browser = await OpenAsync(host, "tr-TR", 1440, 980, "light", ct);
+        Assert.True(await browser.WaitForAsync("document.getElementById('autoApproveToggle').checked", Wait, ct), $"The page does not show Auto Approve on. {host.ServerErrors}");
+        await using (var db = await host.Services.GetRequiredService<ITenantDbContextFactory>().CreateAsync(TenantVisualWebHost.TenantId, ct))
+        {
+            var settings = await db.Set<TenantOperationalSettings>().SingleAsync(ct);
+            settings.AutoApproveNewOrders = false;
+            settings.AutoPrintReceiptOnAutoApprove = false;
+            settings.ReceiptPrintCopyCount = 3;
+            await db.SaveChangesAsync(ct);
+        }
+
+        await ClickAsync(browser, "#orderNumbering-RestartDaily", ct);
+        Assert.True(await browser.WaitForAsync("document.querySelector('[data-order-numbering] [data-settings-feedback]').dataset.state === 'saved'", Wait, ct),
+            $"The row did not report the save. {host.ServerErrors}");
+
+        Assert.Equal(OrderNumberingMode.RestartDaily, await SavedNumberingAsync(host, ct));
+        Assert.Equal((false, false, 3), await SavedOrderSettingsAsync(host, ct));
+        Assert.False(await browser.EvaluateAsync<bool>("document.getElementById('autoApproveToggle').checked", ct));
+        Assert.Equal("[\"/orders/order-settings/numbering\"]", await browser.EvaluateAsync<string>("JSON.stringify(window.__posts)", ct));
         Assert.Null(host.ServerErrors);
     }
 
@@ -512,6 +577,12 @@ public sealed class OrderSettingsBrowserTests
         await using var db = await host.Services.GetRequiredService<ITenantDbContextFactory>().CreateAsync(TenantVisualWebHost.TenantId, ct);
         var settings = await db.Set<TenantOperationalSettings>().AsNoTracking().SingleAsync(ct);
         return (settings.AutoApproveNewOrders, settings.AutoPrintReceiptOnAutoApprove, settings.ReceiptPrintCopyCount);
+    }
+
+    private static async Task<OrderNumberingMode> SavedNumberingAsync(TenantVisualWebHost host, CancellationToken ct)
+    {
+        await using var db = await host.Services.GetRequiredService<ITenantDbContextFactory>().CreateAsync(TenantVisualWebHost.TenantId, ct);
+        return (await db.Set<TenantOperationalSettings>().AsNoTracking().SingleAsync(ct)).OrderNumbering;
     }
 
     /// <summary>A real mouse click in the middle of the element.</summary>

@@ -26,9 +26,20 @@ public class OrderConfiguration : IEntityTypeConfiguration<Order>
         "(CancellationOrigin IS NOT NULL AND CancellationReasonCode IS NOT NULL " +
         "AND CancellationReasonPlatform IS NOT NULL AND CancellationReasonPlatform = Platform))";
 
+    internal const string WaslaOrderNumberCheckName = "CK_Orders_WaslaOrderNumber";
+
+    /// <summary>WAS-358: the number and its sequence are set together, and numbers start at 1.</summary>
+    internal const string WaslaOrderNumberCheckSql =
+        "(WaslaOrderNumber IS NULL AND WaslaOrderNumberSequence IS NULL) OR " +
+        "(WaslaOrderNumber IS NOT NULL AND WaslaOrderNumberSequence IS NOT NULL AND WaslaOrderNumber >= 1)";
+
     public void Configure(EntityTypeBuilder<Order> builder)
     {
-        builder.ToTable("Orders", t => t.HasCheckConstraint(CancellationMetadataCheckName, CancellationMetadataCheckSql));
+        builder.ToTable("Orders", t =>
+        {
+            t.HasCheckConstraint(CancellationMetadataCheckName, CancellationMetadataCheckSql);
+            t.HasCheckConstraint(WaslaOrderNumberCheckName, WaslaOrderNumberCheckSql);
+        });
         builder.HasKey(o => o.Id);
 
         builder.Property(o => o.ExternalOrderId).IsRequired().HasMaxLength(128);
@@ -80,6 +91,13 @@ public class OrderConfiguration : IEntityTypeConfiguration<Order>
         builder.HasIndex(o => new { o.Platform, o.ExternalOrderId })
             .IsUnique()
             .HasDatabaseName("IX_Orders_Platform_ExternalOrderId");
+
+        // WAS-358: a number belongs to one order within its sequence. Not an order identity: a clash here is a failure,
+        // never "this order already exists" (OrderIngestion.IsOrderIdentityConflict). Number first, for the search by it.
+        builder.HasIndex(o => new { o.WaslaOrderNumber, o.WaslaOrderNumberSequence })
+            .IsUnique()
+            .HasFilter("[WaslaOrderNumber] IS NOT NULL")
+            .HasDatabaseName("IX_Orders_WaslaOrderNumber");
 
         // Dashboard / list view: "recent orders"
         builder.HasIndex(o => o.ReceivedAt)
