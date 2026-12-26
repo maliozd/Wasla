@@ -1001,6 +1001,7 @@
   <data name="Notification.StopSoundButton" xml:space="preserve"><value>Sesi durdur</value></data>
   <data name="PlatformConnections.NoteRole" xml:space="preserve"><value>Bu işletmeye bağlı sipariş platformlarını yönetin.</value></data>
   <data name="Orders.LiveDisplay.LiveStatus" xml:space="preserve"><value>Canlı</value></data>
+  <data name="Orders.LiveDisplay.LiveStatusWithLastOrder" xml:space="preserve"><value>Canlı, son sipariş {0}</value></data>
   <data name="Orders.LiveDisplay.SyncStatus.NotConnected" xml:space="preserve"><value>Platform bağlı değil</value></data>
   <data name="Orders.LiveDisplay.SyncStatus.Issue" xml:space="preserve"><value>Bağlantı sorunu</value></data>
   <data name="Orders.LiveDisplay.SyncStatus.IssueWithPlatforms" xml:space="preserve"><value>Bağlantı sorunu: {0}</value></data>
@@ -3954,6 +3955,17 @@
   <data name="Orders.Details.PickupCode" xml:space="preserve"><value>Teslim alma kodu</value></data>
   <data name="Orders.Details.PickupTime" xml:space="preserve"><value>Teslim alma zamanı</value></data>
   <data name="Orders.Details.PickupSection" xml:space="preserve"><value>Teslim alma</value></data>
+  <data name="Orders.PreOrder.Badge" xml:space="preserve"><value>Ön sipariş</value></data>
+  <data name="Orders.RequestedTime.Delivery" xml:space="preserve"><value>Beklenen teslimat</value></data>
+  <data name="Orders.RequestedTime.CourierPickup" xml:space="preserve"><value>Kuryenin alacağı saat</value></data>
+  <data name="Orders.RequestedTime.CustomerPickup" xml:space="preserve"><value>Müşterinin alacağı saat</value></data>
+  <data name="Orders.Details.DoorCode" xml:space="preserve"><value>Kapı kodu / zil</value></data>
+  <data name="Orders.Details.Vat" xml:space="preserve"><value>KDV</value></data>
+  <data name="Orders.Details.IfUnavailable" xml:space="preserve"><value>Ürün yoksa</value></data>
+  <data name="Orders.Details.IfUnavailable.Remove" xml:space="preserve"><value>siparişten çıkarın</value></data>
+  <data name="Orders.Details.IfUnavailable.ReduceQuantity" xml:space="preserve"><value>olan kadarını gönderin</value></data>
+  <data name="Orders.Details.IfUnavailable.CallCustomerAndReplace" xml:space="preserve"><value>müşteriyi arayıp yerine ne istediğini sorun</value></data>
+  <data name="Orders.Details.IfUnavailable.CancelOrder" xml:space="preserve"><value>siparişi iptal edin</value></data>
   <data name="Orders.Details.Step.AwaitingApproval" xml:space="preserve"><value>Onay bekleniyor</value></data>
   <data name="Orders.Details.Step.HandedToCourier" xml:space="preserve"><value>Kuryeye teslim</value></data>
   <data name="Orders.Details.Step.HandedToCustomer" xml:space="preserve"><value>Müşteriye teslim</value></data>
@@ -4069,4 +4081,7 @@
   <data name="Settings.OrderNumbering.RestartDailyDescription" xml:space="preserve"><value>Numaralar kısa kalır, ancak aynı numara ertesi gün yeniden kullanılır.</value></data>
   <data name="Settings.OrderNumbering.ChangeNote" xml:space="preserve"><value>Gün, Türkiye saatiyle 05:00'te başlar. Seçiminizi değiştirirseniz bir sonraki 05:00'te geçerli olur; verilmiş numaralar değişmez.</value></data>
   <data name="Settings.OrderNumbering.Pending" xml:space="preserve"><value>Yeni seçiminiz {0} itibarıyla geçerli olacak. O zamana kadar numaralar eskisi gibi devam eder.</value></data>
+  <data name="Settings.ReceiptPreview.SampleAddressDirections" xml:space="preserve"><value>Zil bozuk, gelince arayın</value></data>
+  <data name="Settings.ReceiptPreview.SampleOrderNote" xml:space="preserve"><value>Çatal bıçak koymayın</value></data>
+  <data name="Settings.ReceiptPreview.PreOrderHint" xml:space="preserve"><value>Ön siparişte fişin üst kısmına bu bölüm her zaman yazılır; ayarlardan kapatılamaz. Sipariş başka bir gün içinse tarih de yazılır.</value></data>
 </root>

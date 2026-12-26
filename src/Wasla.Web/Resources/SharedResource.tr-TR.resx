@@ -678,6 +678,9 @@
   <data name="Orders.LiveDisplay.LiveStatus" xml:space="preserve">
     <value>Canlı</value>
   </data>
+  <data name="Orders.LiveDisplay.LiveStatusWithLastOrder" xml:space="preserve">
+    <value>Canlı, son sipariş {0}</value>
+  </data>
   <data name="Orders.LiveDisplay.SyncStatus.NotConnected" xml:space="preserve">
     <value>Platform bağlı değil</value>
   </data>
@@ -1651,7 +1654,7 @@
     <value>Ürün Detayları</value>
   </data>
   <data name="Settings.ReceiptContent.ProductDetailsDescription" xml:space="preserve">
-    <value>Ürün notları ve seçeneklerini yönetin.</value>
+    <value>Sipariş notu, ürün notları ve seçeneklerini yönetin.</value>
   </data>
   <data name="Settings.ReceiptContent.AmountDetails" xml:space="preserve">
     <value>Tutar Detayları</value>
@@ -1684,19 +1687,19 @@
     <value>Müşteri adını fişte gösterir.</value>
   </data>
   <data name="Settings.ReceiptContent.ShowCustomerPhoneHint" xml:space="preserve">
-    <value>Müşteri telefonunu fişte gösterir.</value>
+    <value>Müşteri telefonunu ve varsa arama kodunu fişte gösterir.</value>
   </data>
   <data name="Settings.ReceiptContent.ShowDeliveryAddressHint" xml:space="preserve">
-    <value>Teslimat adresini fişte gösterir.</value>
+    <value>Teslimat adresini, varsa kapı kodunu ve adres tarifini fişte gösterir.</value>
   </data>
   <data name="Settings.ReceiptContent.ShowProductNotesHint" xml:space="preserve">
-    <value>Müşterinin ürüne özel notlarını gösterir.</value>
+    <value>Müşterinin sipariş notunu ve ürüne özel notlarını gösterir.</value>
   </data>
   <data name="Settings.ReceiptContent.ShowProductOptionsHint" xml:space="preserve">
     <value>Sos, ekstra ürün ve seçenekleri gösterir.</value>
   </data>
   <data name="Settings.ReceiptContent.ShowSubtotalHint" xml:space="preserve">
-    <value>Ara toplam satırını fişte gösterir.</value>
+    <value>Ara toplam satırını ve varsa KDV satırını fişte gösterir.</value>
   </data>
   <data name="Settings.ReceiptContent.ShowDeliveryFeeHint" xml:space="preserve">
     <value>Teslimat ücreti satırını fişte gösterir.</value>
@@ -1744,7 +1747,7 @@
     <value>Teslimat adresi</value>
   </data>
   <data name="Settings.ReceiptContent.ShowProductNotes" xml:space="preserve">
-    <value>Ürün notları</value>
+    <value>Sipariş ve ürün notları</value>
   </data>
   <data name="Settings.ReceiptContent.ShowProductOptions" xml:space="preserve">
     <value>Ürün seçenekleri / ekstralar</value>
@@ -1820,6 +1823,15 @@
   </data>
   <data name="Settings.ReceiptPreview.SampleAddress" xml:space="preserve">
     <value>Atatürk Cad. No:12 Kadıköy</value>
+  </data>
+  <data name="Settings.ReceiptPreview.SampleAddressDirections" xml:space="preserve">
+    <value>Zil bozuk, gelince arayın</value>
+  </data>
+  <data name="Settings.ReceiptPreview.SampleOrderNote" xml:space="preserve">
+    <value>Çatal bıçak koymayın</value>
+  </data>
+  <data name="Settings.ReceiptPreview.PreOrderHint" xml:space="preserve">
+    <value>Ön siparişte fişin üst kısmına bu bölüm her zaman yazılır; ayarlardan kapatılamaz. Sipariş başka bir gün içinse tarih de yazılır.</value>
   </data>
   <data name="Settings.ReceiptPreview.SampleItem" xml:space="preserve">
     <value>Tavuk Pilav</value>
@@ -6225,6 +6237,17 @@
   <data name="Orders.Details.PickupCode" xml:space="preserve"><value>Teslim alma kodu</value></data>
   <data name="Orders.Details.PickupTime" xml:space="preserve"><value>Teslim alma zamanı</value></data>
   <data name="Orders.Details.PickupSection" xml:space="preserve"><value>Teslim alma</value></data>
+  <data name="Orders.PreOrder.Badge" xml:space="preserve"><value>Ön sipariş</value></data>
+  <data name="Orders.RequestedTime.Delivery" xml:space="preserve"><value>Beklenen teslimat</value></data>
+  <data name="Orders.RequestedTime.CourierPickup" xml:space="preserve"><value>Kuryenin alacağı saat</value></data>
+  <data name="Orders.RequestedTime.CustomerPickup" xml:space="preserve"><value>Müşterinin alacağı saat</value></data>
+  <data name="Orders.Details.DoorCode" xml:space="preserve"><value>Kapı kodu / zil</value></data>
+  <data name="Orders.Details.Vat" xml:space="preserve"><value>KDV</value></data>
+  <data name="Orders.Details.IfUnavailable" xml:space="preserve"><value>Ürün yoksa</value></data>
+  <data name="Orders.Details.IfUnavailable.Remove" xml:space="preserve"><value>siparişten çıkarın</value></data>
+  <data name="Orders.Details.IfUnavailable.ReduceQuantity" xml:space="preserve"><value>olan kadarını gönderin</value></data>
+  <data name="Orders.Details.IfUnavailable.CallCustomerAndReplace" xml:space="preserve"><value>müşteriyi arayıp yerine ne istediğini sorun</value></data>
+  <data name="Orders.Details.IfUnavailable.CancelOrder" xml:space="preserve"><value>siparişi iptal edin</value></data>
   <data name="Orders.Details.Step.AwaitingApproval" xml:space="preserve"><value>Onay bekleniyor</value></data>
   <data name="Orders.Details.Step.HandedToCourier" xml:space="preserve"><value>Kuryeye teslim</value></data>
   <data name="Orders.Details.Step.HandedToCustomer" xml:space="preserve"><value>Müşteriye teslim</value></data>

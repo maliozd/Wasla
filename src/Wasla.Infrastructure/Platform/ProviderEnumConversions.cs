@@ -9,10 +9,10 @@ namespace Wasla.Infrastructure.Platform;
 
 /// <summary>
 /// Orders' boundary with the provider library's enums (WAS-233). <c>Wasla.Integrations</c> owns
-/// <see cref="ProviderPlatform"/>, <see cref="ProviderPaymentMethod"/>, <see cref="ProviderPaymentStatus"/> and
-/// <see cref="ProviderFulfillmentMode"/>; they mirror <see cref="FoodPlatform"/>, <see cref="PaymentMethod"/>,
-/// <see cref="PaymentStatus"/> and <see cref="OrderFulfillmentMode"/> member for member, with the same
-/// names and numeric values (<c>ProviderEnumParityTests</c>). A conversion keeps the numeric value, so the value Orders
+/// <see cref="ProviderPlatform"/>, <see cref="ProviderPaymentMethod"/>, <see cref="ProviderPaymentStatus"/>,
+/// <see cref="ProviderFulfillmentMode"/> and <see cref="ProviderItemUnavailabilityHandling"/>; they mirror
+/// <see cref="FoodPlatform"/>, <see cref="PaymentMethod"/>, <see cref="PaymentStatus"/>, <see cref="OrderFulfillmentMode"/>
+/// and <see cref="OrderItemUnavailabilityHandling"/> member for member, with the same names and numeric values (<c>ProviderEnumParityTests</c>). A conversion keeps the numeric value, so the value Orders
 /// stores and the name it shows or writes to JSON mean the same on both sides of the boundary. The branch closure enums
 /// of WAS-334 (<c>PlatformBranchCloseReason</c>, <c>PlatformBranchClosingKind</c>) are mirrored the same way between
 /// the library and Application.
@@ -42,4 +42,7 @@ internal static class ProviderEnumConversions
     public static OrderFulfillmentMode ToOrderFulfillmentMode(this ProviderFulfillmentMode mode) => (OrderFulfillmentMode)(int)mode;
 
     public static ProviderFulfillmentMode ToProviderFulfillmentMode(this OrderFulfillmentMode mode) => (ProviderFulfillmentMode)(int)mode;
+
+    public static OrderItemUnavailabilityHandling ToOrderItemUnavailabilityHandling(this ProviderItemUnavailabilityHandling handling) =>
+        (OrderItemUnavailabilityHandling)(int)handling;
 }

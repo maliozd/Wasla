@@ -1206,6 +1206,15 @@ html[dir="rtl"] .wasla-live-screen-page .wasla-live-summary-row__chevron { trans
   white-space: nowrap;
 }
 .wasla-live-screen-page .wasla-live-focus-entry__summary { grid-area: summary; }
+/* A pre-order's marker: its own line between the platform and the products, so no other entry moves. */
+.wasla-live-screen-page .wasla-live-focus-entry:has([data-preorder-badge]) {
+  grid-template-areas:
+    "code code code elapsed"
+    "platform status . ."
+    "preorder preorder preorder preorder"
+    "summary summary summary summary";
+}
+.wasla-live-screen-page .wasla-live-focus-entry__preorder { grid-area: preorder; }
 
 /* Selected: accent surface and outline; the status stripe stays so the order's status is still visible. */
 .wasla-live-screen-page .wasla-live-focus-entry[aria-pressed="true"] {
@@ -1605,6 +1614,13 @@ html[dir="rtl"] .wasla-live-screen-page .wasla-live-board .wasla-live-screen-car
 .wasla-order-detail-modal .wasla-live-detail__platform { order: 1; display: flex; }
 .wasla-order-detail-modal .wasla-live-detail__meta { display: contents; }
 
+/* The pre-order marker with a date and "Gel Al" do not fit beside the logo on a phone: whole markers go to a second line. */
+.wasla-order-detail-modal .wasla-live-detail__platform:has(.wasla-preorder-badge) {
+  flex-wrap: wrap;
+  align-items: center;
+  row-gap: .375rem;
+}
+
 .wasla-order-detail-modal .wasla-live-detail__id { order: 2; min-width: 0; }
 
 .wasla-order-detail-modal .wasla-live-detail__code {
@@ -1870,6 +1886,17 @@ html[dir="rtl"] .wasla-live-screen-page .wasla-live-board .wasla-live-screen-car
   margin-top: .125rem;
   color: var(--od-note-label);
 }
+
+.wasla-order-detail-modal .wasla-live-detail__item .wasla-order-unavailable { grid-area: 4 / 2; }
+
+/* The requested time closes the header on a line of its own. */
+.wasla-order-detail-modal .wasla-order-requested {
+  order: 6;
+  flex-basis: 100%;
+}
+
+.wasla-order-detail-modal .wasla-order-requested__label,
+.wasla-order-detail-modal .wasla-order-unavailable__label { color: var(--od-muted); }
 
 .wasla-order-detail-modal .wasla-live-detail__empty { margin: .5rem 0 0; }
 

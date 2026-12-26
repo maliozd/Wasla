@@ -955,6 +955,109 @@ public sealed class OrderSyncUnchangedShortCircuitTests : IDisposable
         return (order.CustomerAddressDirections, order.CustomerCallCode, order.ChangeVersion);
     }
 
+    private static readonly DateTime PlannedAt = new(2026, 9, 27, 17, 30, 0, DateTimeKind.Utc);
+
+    private static ExternalOrderDto WithOrderDetails(ExternalOrderDto order) => order with
+    {
+        IsPreOrder = true,
+        ExpectedDeliveryAtUtc = PlannedAt,
+        CourierPickupAtUtc = PlannedAt.AddMinutes(-25),
+        CustomerDoorCode = "1907#",
+        VatAmount = 12.50m,
+        Items = order.Items.Select(i => i with { UnavailabilityHandling = ProviderItemUnavailabilityHandling.CallCustomerAndReplace }).ToArray()
+    };
+
+    /// <summary>
+    /// The pre-order flag, the planned times, the door code, the VAT and the items' wishes are stored with a new order, and
+    /// the same delivery again writes nothing.
+    /// </summary>
+    [Fact]
+    public async Task OrderDetails_AreStoredOnCreate_AndARepeatDoesNotRewrite()
+    {
+        var sync = await CreateSyncAsync();
+        var order = WithOrderDetails(Sample());
+
+        Assert.Equal(1, (await SyncAsync(sync, order)).InsertedCount);
+        var stored = await ReadOrderDetailsAsync(order.ExternalOrderId);
+        Assert.Equal(new StoredDetails(true, PlannedAt, PlannedAt.AddMinutes(-25), "1907#", 12.50m, OrderItemUnavailabilityHandling.CallCustomerAndReplace, 1L), stored);
+
+        _writes.Clear();
+        // A different payload and an amount that rounds to the stored one are no change.
+        for (var i = 0; i < 3; i++)
+            Assert.Equal(1, (await SyncAsync(sync, order with { RawPayloadJson = "{\"again\":" + i + "}", VatAmount = 12.504m })).UnchangedCount);
+        Assert.DoesNotContain(_writes.Commands, TouchesOrderTables);
+        Assert.Equal(stored, await ReadOrderDetailsAsync(order.ExternalOrderId));
+    }
+
+    /// <summary>
+    /// A payload that does not state them, as every Trendyol GO order, keeps what is stored and is no change; an order
+    /// that never had them stays without them.
+    /// </summary>
+    [Fact]
+    public async Task OrderDetails_ThatAreNotStated_ChangeNothing()
+    {
+        var sync = await CreateSyncAsync();
+        var plain = Sample("plain");
+        var detailed = WithOrderDetails(Sample("detailed"));
+        await SyncAsync(sync, plain, detailed);
+        Assert.Equal(new StoredDetails(false, null, null, null, null, null, 1L), await ReadOrderDetailsAsync("plain"));
+        var stored = await ReadOrderDetailsAsync("detailed");
+
+        _writes.Clear();
+        Assert.Equal(2, (await SyncAsync(sync, plain, Sample("detailed"))).UnchangedCount);
+        Assert.DoesNotContain(_writes.Commands, TouchesOrderTables);
+
+        // Another change of the order leaves the order's own stored values alone.
+        Assert.Equal(1, (await SyncAsync(sync, Sample("detailed", externalStatus: "Picking"))).UpdatedCount);
+        Assert.Equal(stored with { Handling = null, ChangeVersion = 2L }, await ReadOrderDetailsAsync("detailed"));
+    }
+
+    /// <summary>An order stored before the fields gets them in place, once; each stated change after that is one update.</summary>
+    [Fact]
+    public async Task OrderDetails_Changes_UpdateTheSameOrder()
+    {
+        var sync = await CreateSyncAsync();
+        var plain = Sample();
+        await SyncAsync(sync, plain);
+        var before = await ReadAsync(plain.ExternalOrderId);
+        var detailed = WithOrderDetails(plain);
+        var approvals = _autoApprove.Calls;
+
+        ExternalOrderDto[] steps =
+        [
+            detailed,
+            detailed with { ExpectedDeliveryAtUtc = PlannedAt.AddMinutes(10) },
+            detailed with { CourierPickupAtUtc = PlannedAt },
+            detailed with { CustomerDoorCode = "2023" },
+            detailed with { VatAmount = 0m },
+            detailed with { IsPreOrder = false },
+            detailed with { Items = detailed.Items.Select(i => i with { UnavailabilityHandling = ProviderItemUnavailabilityHandling.Remove }).ToArray() }
+        ];
+        for (var i = 0; i < steps.Length; i++)
+        {
+            Assert.Equal(1, (await SyncAsync(sync, steps[i])).UpdatedCount);
+            Assert.Equal(1, (await SyncAsync(sync, steps[i])).UnchangedCount);
+            Assert.Equal(i + 2L, (await ReadOrderDetailsAsync(plain.ExternalOrderId)).ChangeVersion);
+        }
+
+        var after = await ReadAsync(plain.ExternalOrderId);
+        Assert.Equal((before.Id, before.CreatedAt, before.InternalStatus), (after.Id, after.CreatedAt, after.InternalStatus));
+        Assert.Equal(OrderItemUnavailabilityHandling.Remove, (await ReadOrderDetailsAsync(plain.ExternalOrderId)).Handling);
+        Assert.Equal(approvals, _autoApprove.Calls);
+        Assert.Equal(0, _receipts.Calls);
+    }
+
+    private sealed record StoredDetails(
+        bool IsPreOrder, DateTime? ExpectedDeliveryAt, DateTime? CourierPickupAt, string? DoorCode, decimal? Vat, OrderItemUnavailabilityHandling? Handling, long ChangeVersion);
+
+    private async Task<StoredDetails> ReadOrderDetailsAsync(string externalOrderId)
+    {
+        await using var db = await _db.CreateAsync(_tenantId, CancellationToken);
+        var order = await db.Orders.AsNoTracking().Include(o => o.Items).SingleAsync(o => o.ExternalOrderId == externalOrderId, CancellationToken);
+        return new StoredDetails(order.IsPreOrder, order.ExpectedDeliveryAt, order.CourierPickupAt, order.CustomerDoorCode, order.VatAmount,
+            order.Items.Single().UnavailabilityHandling, order.ChangeVersion);
+    }
+
     private async Task<(string? Code, long ChangeVersion)> ReadShortCodeAsync(string externalOrderId)
     {
         await using var db = await _db.CreateAsync(_tenantId, CancellationToken);

@@ -678,6 +678,9 @@
   <data name="Orders.LiveDisplay.LiveStatus" xml:space="preserve">
     <value>مباشر</value>
   </data>
+  <data name="Orders.LiveDisplay.LiveStatusWithLastOrder" xml:space="preserve">
+    <value>مباشر، آخر طلب {0}</value>
+  </data>
   <data name="Orders.LiveDisplay.SyncStatus.NotConnected" xml:space="preserve">
     <value>لا توجد منصة متصلة</value>
   </data>
@@ -1651,7 +1654,7 @@
     <value>تفاصيل المنتج</value>
   </data>
   <data name="Settings.ReceiptContent.ProductDetailsDescription" xml:space="preserve">
-    <value>إدارة ملاحظات وخيارات المنتج.</value>
+    <value>إدارة ملاحظة الطلب وملاحظات وخيارات المنتج.</value>
   </data>
   <data name="Settings.ReceiptContent.AmountDetails" xml:space="preserve">
     <value>تفاصيل المبالغ</value>
@@ -1684,19 +1687,19 @@
     <value>يعرض اسم العميل على الإيصال.</value>
   </data>
   <data name="Settings.ReceiptContent.ShowCustomerPhoneHint" xml:space="preserve">
-    <value>يعرض هاتف العميل على الإيصال.</value>
+    <value>يعرض هاتف العميل ورمز الاتصال، إن وُجد، على الإيصال.</value>
   </data>
   <data name="Settings.ReceiptContent.ShowDeliveryAddressHint" xml:space="preserve">
-    <value>يعرض عنوان التسليم على الإيصال.</value>
+    <value>يعرض عنوان التسليم ورمز الباب والإرشادات، إن وُجدت، على الإيصال.</value>
   </data>
   <data name="Settings.ReceiptContent.ShowProductNotesHint" xml:space="preserve">
-    <value>يعرض ملاحظات العميل على المنتجات.</value>
+    <value>يعرض ملاحظة العميل على الطلب وملاحظاته على المنتجات.</value>
   </data>
   <data name="Settings.ReceiptContent.ShowProductOptionsHint" xml:space="preserve">
     <value>يعرض الصلصات والإضافات والخيارات.</value>
   </data>
   <data name="Settings.ReceiptContent.ShowSubtotalHint" xml:space="preserve">
-    <value>يعرض سطر المجموع الفرعي على الإيصال.</value>
+    <value>يعرض سطر المجموع الفرعي وسطر ضريبة القيمة المضافة، إن وُجد، على الإيصال.</value>
   </data>
   <data name="Settings.ReceiptContent.ShowDeliveryFeeHint" xml:space="preserve">
     <value>يعرض سطر رسوم التسليم على الإيصال.</value>
@@ -1744,7 +1747,7 @@
     <value>عنوان التسليم</value>
   </data>
   <data name="Settings.ReceiptContent.ShowProductNotes" xml:space="preserve">
-    <value>ملاحظات المنتج</value>
+    <value>ملاحظات الطلب والمنتج</value>
   </data>
   <data name="Settings.ReceiptContent.ShowProductOptions" xml:space="preserve">
     <value>خيارات / إضافات المنتج</value>
@@ -1820,6 +1823,15 @@
   </data>
   <data name="Settings.ReceiptPreview.SampleAddress" xml:space="preserve">
     <value>شارع أتاتورك رقم 12</value>
+  </data>
+  <data name="Settings.ReceiptPreview.SampleAddressDirections" xml:space="preserve">
+    <value>الجرس معطل، يرجى الاتصال</value>
+  </data>
+  <data name="Settings.ReceiptPreview.SampleOrderNote" xml:space="preserve">
+    <value>بدون أدوات مائدة</value>
+  </data>
+  <data name="Settings.ReceiptPreview.PreOrderHint" xml:space="preserve">
+    <value>في الطلب المسبق يُطبع هذا القسم دائماً في أعلى الإيصال، ولا يمكن إخفاؤه من الإعدادات. وإذا كان الطلب ليوم آخر يُطبع التاريخ أيضاً.</value>
   </data>
   <data name="Settings.ReceiptPreview.SampleItem" xml:space="preserve">
     <value>أرز بالدجاج</value>
@@ -6225,6 +6237,17 @@
   <data name="Orders.Details.PickupCode" xml:space="preserve"><value>رمز الاستلام</value></data>
   <data name="Orders.Details.PickupTime" xml:space="preserve"><value>وقت الاستلام</value></data>
   <data name="Orders.Details.PickupSection" xml:space="preserve"><value>تفاصيل الاستلام</value></data>
+  <data name="Orders.PreOrder.Badge" xml:space="preserve"><value>طلب مسبق</value></data>
+  <data name="Orders.RequestedTime.Delivery" xml:space="preserve"><value>التسليم المتوقع</value></data>
+  <data name="Orders.RequestedTime.CourierPickup" xml:space="preserve"><value>موعد استلام المندوب</value></data>
+  <data name="Orders.RequestedTime.CustomerPickup" xml:space="preserve"><value>موعد استلام العميل</value></data>
+  <data name="Orders.Details.DoorCode" xml:space="preserve"><value>رمز الباب / الجرس</value></data>
+  <data name="Orders.Details.Vat" xml:space="preserve"><value>ضريبة القيمة المضافة</value></data>
+  <data name="Orders.Details.IfUnavailable" xml:space="preserve"><value>إذا لم يتوفر منتج</value></data>
+  <data name="Orders.Details.IfUnavailable.Remove" xml:space="preserve"><value>احذفه من الطلب</value></data>
+  <data name="Orders.Details.IfUnavailable.ReduceQuantity" xml:space="preserve"><value>أرسل الكمية المتوفرة</value></data>
+  <data name="Orders.Details.IfUnavailable.CallCustomerAndReplace" xml:space="preserve"><value>اتصل بالعميل واتفق معه على بديل</value></data>
+  <data name="Orders.Details.IfUnavailable.CancelOrder" xml:space="preserve"><value>ألغِ الطلب</value></data>
   <data name="Orders.Details.Step.AwaitingApproval" xml:space="preserve"><value>بانتظار الموافقة</value></data>
   <data name="Orders.Details.Step.HandedToCourier" xml:space="preserve"><value>التسليم إلى المندوب</value></data>
   <data name="Orders.Details.Step.HandedToCustomer" xml:space="preserve"><value>التسليم إلى العميل</value></data>

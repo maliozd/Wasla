@@ -47,6 +47,7 @@ In the Direct flow there is no Delivery Hero tablet. An order that is not accept
 | Status update for an order Wasla does not have under that Remote ID | `404`. An inactive connection is no reason: its stored orders still get their status (WAS-343) |
 | Status update without a `status` | `400` |
 | Status update applied or acknowledged | `200` |
+| `GET /webhooks/yemeksepeti/ready`, Wasla's own check of the address ([below](#whether-orders-arrive-was-344)) | `204` without a body; `404` while the receiver is off. It needs no token, reads no data and names no restaurant |
 | Any other method or path under the prefix that reaches the Api | `401`, from the Api's default authorization policy. No redirect and no `200`. The public base URL itself is answered by Nginx (above) |
 
 The middleware treats any status other than 200, 201, 202, 400, 401, 429, 450, 500 and 502 on Dispatch Order as unexpected, so the endpoint uses only those.
@@ -81,17 +82,25 @@ The Remote ID is unique across every setup, retired ones included, so it is neve
 | --- | --- |
 | `ExternalOrderId` | `token`, the middleware's order id (at most 128 characters) |
 | Order code | `code`, or `shortCode` when `code` is missing |
+| Short code | `shortCode`, as `ShortOrderCode` (at most 32 characters; a longer one is left out, never cut) |
 | Ordered at | `createdAt` |
-| Customer | `customer.firstName` + `lastName`; `customer.mobilePhone`; `comments.customerComment` as the note |
+| Customer | `customer.firstName` + `lastName`; `customer.mobilePhone`; `comments.customerComment` as the note (printed on the receipt above the products) |
 | Address | `delivery.address` for vendor-delivery orders only (values only, as written). Own-delivery and pickup orders have none |
-| Address directions | `delivery.address.deliveryInstructions`, as `CustomerAddressDirections` (at most 500 characters), apart from the address text (WAS-330; before it, the instructions were appended to the address) |
+| Address directions | `delivery.address.deliveryInstructions`, as `CustomerAddressDirections` (at most 500 characters), apart from the address text (WAS-330; before it, the instructions were appended to the address). The receipt prints them under the address; for an older Print Bridge the receipt payload keeps them in the address text ([print-bridge.md](print-bridge.md#dates-theme-and-accessibility)) |
 | Pickup code and time (WAS-320) | `pickup.pickupCode` when not empty (the plugin API calls it optional, empty by default; at most 64 characters) and `pickup.pickupTime`. Shown on the order detail |
+| Pre-order | `preOrder`, only when it is a JSON `true` or `false` |
+| Planned times | `delivery.expectedDeliveryTime` and `delivery.riderPickupTime`, as `ExpectedDeliveryAt` and `CourierPickupAt`. A year outside 2000 to 2099 is a placeholder and reads as absent |
+| Door code | `delivery.address.intercom`, as `CustomerDoorCode`, apart from the address text (at most 255 characters; a longer one is left out) |
+| VAT | `price.vatTotal`, as `VatAmount`. `grandTotal` stays the total |
+| Unavailable item | `products[].itemUnavailabilityHandling`: `REMOVE`, `REDUCE_QUANTITY`, `CALL_CUSTOMER_AND_REPLACE` or `CANCEL_ORDER`. The contract expects more values; an unknown one is left out |
 | Fulfillment mode (WAS-318) | The plugin API's order type (`YemeksepetiOrderType`): `expeditionType` `pickup` → customer pickup; `delivery` with a `delivery.riderPickupTime` (Own Delivery Order, a Delivery Hero rider) → platform courier; `delivery` with `riderPickupTime` null (Vendor Delivery Order) → restaurant courier; any other shape → unknown ([food-platforms.md](food-platforms.md#fulfillment-mode-was-318)) |
 | Money | `price.grandTotal` (total), the sum of `price.deliveryFees`, `price.subTotal` or the sum of the items |
 | Payment | `payment.status` `paid` → Paid and online payment; otherwise `pending`, and the method from clear words in the free-text `payment.type` (cash/nakit, card/kart, online), else Unknown |
 | Items | `products`: `name`, `quantity`, `unitPrice`, `paidPrice`, `comment`; `selectedToppings` and their `children` as options |
 | Status | `RECEIVED` (New) |
 | Raw payload | the whole body; accept and reject read the callback addresses and times from it |
+
+The short code, the pre-order flag, the planned times, the door code, the VAT and the unavailable-item wish are information: a missing, blank or unreadable value leaves the order without it and never refuses the order. How they are stored and shown: [../orders/lifecycle.md](../orders/lifecycle.md#pre-orders-requested-time-door-code-vat-and-unavailable-items). Not read: a removed-ingredient marker, because the contract has none, and discounts, so an order with a discount shows no VAT row.
 
 After the order is stored, the receiver completes the restaurant's setup if it is not yet connected ([Connecting a restaurant](#connecting-a-restaurant-was-328)). A failure to record that is logged; the order stays stored and acknowledged.
 
@@ -115,7 +124,26 @@ A dispatched order for a Remote ID that no setup holds (a retired one included) 
 - the Yemeksepeti restaurant code (`platformRestaurant.id`);
 - the test flag, and when it arrived.
 
-Never the customer, the address, the items or the body. The middleware retries, so a repeated delivery of the same order counts on the same row. A failure to record it is logged and does not change the answer. A refused order for a known Remote ID (inactive connection, a tenant whose connection names another Remote ID, a tenant Wasla Orders does not serve) is only logged.
+Never the customer, the address, the items or the body. The middleware retries, so a repeated delivery of the same order counts on the same row. A failure to record it is logged and does not change the answer. A refused order for a known Remote ID (inactive connection, a tenant whose connection names another Remote ID) is logged and marks that restaurant ([below](#whether-orders-arrive-was-344)); one for a tenant Wasla Orders does not serve is only logged.
+
+### Whether orders arrive (WAS-344)
+
+The Worker fetches nothing from Yemeksepeti, so its pass cannot say whether orders arrive. Wasla keeps two pieces of evidence for the [Live Screen badge](../orders/live-screen.md#yemeksepeti-in-the-badge-was-344).
+
+**The check of the public address, shared by every restaurant.** `YemeksepetiWebhookMonitor` in Wasla.Web requests `{YemeksepetiDirect:PublicBaseUrl}/ready` once a minute, the way Yemeksepeti reaches Wasla: DNS, TLS, Nginx, then Wasla.Api. Only the receiver's own `204` counts: Nginx answers the base address itself with 200, and 502 while Wasla.Api is stopped.
+
+- It calls only Wasla's own address, never Yemeksepeti or Delivery Hero. It sends no secret and names no restaurant, follows no redirect, uses no proxy and gives up after 5 seconds.
+- Two failed checks in a row, or no good one for 3 minutes, count as not working. After Web starts, the checks come every 10 seconds until the first good one, for at most 12 checks, because Web may be up before Wasla.Api.
+- It is not a provider exchange, so the [capture](food-platforms.md#provider-exchange-capture) writes no file for it. Wasla.Api logs these requests at Debug. Web logs one Error when the address stops working and one Information line when it works again.
+- The result lives in Web's memory: no table, and no dependence on the Worker.
+- It runs on the server itself. It does not see an outage of the whole server, nor one between Yemeksepeti and the server; an outside monitor is WAS-29. It does not show that `YemeksepetiDirect:PluginSecret` is the right one either.
+- In Mock mode, or without `PublicBaseUrl`, nothing is requested. In Real mode without it, Web logs one warning at start and every Yemeksepeti connection shows an issue: nothing shows that its orders arrive.
+
+**The last order Wasla did not take, per restaurant.** When an authenticated dispatch for a known Remote ID is answered with 400 or 500, `YemeksepetiOrderFailureRecorder` writes the time to the restaurant's setup, `YemeksepetiRestaurantLinks.LastOrderFailureAtUtc` in CentralDb. The next order Wasla takes for it, a repeated one included, clears it.
+
+- It is written after the answer has been sent, so it neither changes nor delays the answer. If it cannot be written, that is only logged.
+- It is in CentralDb, so an unreachable tenant database is recorded too. With CentralDb unreachable nothing can be recorded; the badge then shows an issue anyway while Web cannot read CentralDb either.
+- A 401, a Remote ID no setup holds and a tenant Wasla Orders does not serve mark nobody. Neither does a failed status update: its order is already in Wasla.
 
 ### Status updates
 
@@ -277,6 +305,7 @@ An order left with an unconfirmed handover waits for the middleware: `ORDER_PICK
 | `YemeksepetiDirect:Enabled` | `wasla.env` | Receiver on or off (default off) |
 | `YemeksepetiDirect:MaxBodyBytes` | optional | Default and maximum 1 MiB |
 | `YemeksepetiDirect:PluginSecret` | `secrets.env` | The JWT secret. A secret; never logged |
+| `YemeksepetiDirect:PublicBaseUrl` | committed (Web, Production), `wasla.env` | The receiver's public address, `https://api.wasla.tr/webhooks/yemeksepeti`, which Wasla.Web checks (WAS-344). Must be https (http only on loopback) without user info, query or fragment, or Web refuses to start. Empty by default elsewhere |
 
 Remote ID routing is not a setting: it is the restaurant setups in CentralDb (WAS-328). The `YemeksepetiDirect:Vendors` list of WAS-306 is gone and nothing reads it.
 
@@ -304,7 +333,8 @@ When the receiver is on, Wasla.Api refuses to start when the secret is missing o
 
 **Tests:**
 
-- `YemeksepetiDirectReceiverTests`: the real Api pipeline over SQLite, Real mode against an in-memory middleware for accept and reject.
+- `YemeksepetiDirectReceiverTests`: the real Api pipeline over SQLite, Real mode against an in-memory middleware for accept and reject; the `ready` answer, and which failed orders mark which restaurant (WAS-344).
+- `YemeksepetiWebhookMonitorTests`: the check of the public address against a local server. `YemeksepetiOrderIntakeTests`: the badge's rule and its reader. `LiveScreenYemeksepetiBadgeBrowserTests` (headless Chromium): the four situations in one open page, and the badge at 390 to 1,280 px, right to left and dark.
 - `YemeksepetiDirectUnitTests`: token, mapper, settings, client.
 - `YemeksepetiConnectionWebTests` (the real tenant pipeline: the form in four cultures, every state, correction, roles, antiforgery, another tenant, Help), `YemeksepetiSetupStepsTests` and `YemeksepetiConnectionBrowserTests` (headless Chromium: layouts at 1440 and 390 px, Arabic right to left, both themes, badge contrast) cover the restaurant's page.
 - `YemeksepetiConnectionAdoptionTests` and `CliAdoptYemeksepetiConnectionTests` cover the move of a connection made before WAS-328: plan, apply, a second run, a partial run, refusals, and output without a credential.

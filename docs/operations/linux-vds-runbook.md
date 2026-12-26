@@ -147,6 +147,21 @@ The server needs, once:
 
 - `YemeksepetiDirect__Enabled="true"` in `/etc/wasla/wasla.env`, and `YemeksepetiDirect__PluginSecret` in `/etc/wasla/secrets.env`, as for WAS-306;
 - `Platform__Yemeksepeti__PluginUsername` and `Platform__Yemeksepeti__PluginPassword` in `/etc/wasla/secrets.env`: Wasla's plugin credentials, for every restaurant. Web, Api and Worker read them. Check only that the names are there, never the values: `sudo grep -c '^Platform__Yemeksepeti__Plugin' /etc/wasla/secrets.env` prints `2`.
+- `YemeksepetiDirect__PublicBaseUrl="https://api.wasla.tr/webhooks/yemeksepeti"` in `/etc/wasla/wasla.env`: the public address Wasla.Web checks once a minute for the Live Screen badge (WAS-344). The release already has this value in Web's production settings; the line is needed only for another address.
+
+### The Yemeksepeti badge on the Live Screen (WAS-344)
+
+The first release with WAS-344 applies the CentralDb migration `AddYemeksepetiOrderFailure` in its gate: one empty column, `YemeksepetiRestaurantLinks.LastOrderFailureAtUtc`. An older release ignores the column, so a rollback needs nothing.
+
+After installing it, check:
+
+- `curl -sS -o /dev/null -w '%{http_code}\n' https://api.wasla.tr/webhooks/yemeksepeti/ready`, run on the server, prints `204`. The server must reach its own public address: Web sends the same request.
+- The Live Screen of a restaurant with Yemeksepeti says "Canlı", with the time of its last order, within a minute after the services start.
+
+When it says "Bağlantı sorunu: Yemeksepeti":
+
+- For every restaurant with Yemeksepeti: the public address does not answer. Web's log has the Error line `Wasla's public Yemeksepeti webhook address does not answer as expected` with the reason. `status 404`: the receiver is off, `YemeksepetiDirect__Enabled`. `status 502`: Wasla.Api is not running. Anything else: Nginx, the certificate or DNS.
+- For one restaurant: Wasla.Api's log has the Warning line `A Yemeksepeti order was not taken` with its `TenantId`, and the reason just before it, unless the order's body could not be read at all. The next order Wasla takes clears it. Without that line, the restaurant's setup and connection name different Remote IDs, as for a connection made before WAS-328 that was not [moved](#the-release-that-brings-was-328-moving-the-test-restaurant).
 
 ### The release that brings WAS-328: moving the test restaurant
 
@@ -228,7 +243,7 @@ Install the two site files during the approved server window. The existing panel
    405. Until the Yemeksepeti receiver (WAS-306) ships, `POST /webhooks/yemeksepeti/order/<remote-id>` answers the
    Api's 404 with no redirect. With a release that has it, an unauthenticated
    `POST /webhooks/yemeksepeti/order/<remote-id>` answers 401 (404 while `YemeksepetiDirect:Enabled` is false); never
-   a redirect or a 200. Check the plain 404 on `/`, `/health/ready` and `/api/webhooks/trendyol-go/meal/created`,
+   a redirect or a 200. With a release that has WAS-344, `GET /webhooks/yemeksepeti/ready` answers 204 (404 while it is off). Check the plain 404 on `/`, `/health/ready` and `/api/webhooks/trendyol-go/meal/created`,
    and check that the panel and a tenant login page still open.
 5. For Trendyol GO, move the pilot as in [Moving the Trendyol GO pilot receiver](#moving-the-trendyol-go-pilot-receiver).
 

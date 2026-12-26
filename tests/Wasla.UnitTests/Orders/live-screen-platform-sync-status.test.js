@@ -7,6 +7,7 @@ const status = require("../../../src/Wasla.Web/wwwroot/js/orders/orders-platform
 // Localized copy comes from the page's messages; the test uses markers so it never depends on a culture.
 const MESSAGES = {
   syncStatusLive: "[live]",
+  syncStatusLiveWithLastOrder: "[live, last order {0}]",
   syncStatusNotConnected: "[not connected]",
   syncStatusIssue: "[issue]",
   syncStatusIssueWithPlatforms: "[issue: {0}]",
@@ -99,6 +100,39 @@ test("Live only when the server says so: the green look with the dot, and its ow
   assert.match(doc.time.textContent, /12:29/, "the time in the restaurant's time zone");
 });
 
+test("Live with the last order's time, when the server sends one: today only the time, earlier also the date (WAS-344)", () => {
+  const doc = header();
+  const live = (lastOrderUtc) => ({ state: "Live", lastOrderUtc: lastOrderUtc, lastSuccessfulSyncUtc: null, platforms: [{ platform: "Yemeksepeti", state: "Live" }] });
+
+  apply(doc, live("2026-10-13T08:32:00Z"));
+  const time = status.formatSyncTime("2026-10-13T08:32:00Z", SERVER_NOW, "en-US", "Europe/Istanbul");
+  assert.match(time, /^11:32/, "the time in the restaurant's time zone");
+  assert.equal(doc.text.textContent, "[live, last order " + time + "]");
+  assert.equal(doc.badge.getAttribute("data-sync-state"), "live");
+  assert.deepEqual(modifiers(doc.badge), [], "the existing Live look, also hours after the last order");
+  assert.equal(doc.dot.hidden, false);
+  assert.equal(doc.item.hidden, true, "no last-sync line for a restaurant with Yemeksepeti only");
+
+  // 22:30 UTC on the 12th is already the 13th in Istanbul; 20:30 UTC is still the 12th.
+  apply(doc, live("2026-10-12T22:30:00Z"));
+  assert.equal(doc.text.textContent, "[live, last order " + status.formatSyncTime("2026-10-12T22:30:00Z", SERVER_NOW, "en-US", "Europe/Istanbul") + "]");
+  assert.equal(/12\/|13\//.test(doc.text.textContent), false, doc.text.textContent);
+  apply(doc, live("2026-10-12T20:30:00Z"));
+  assert.match(doc.text.textContent, /10\/12\/26/);
+
+  for (const missing of [null, undefined, "", "not a date", 5]) {
+    apply(doc, live(missing));
+    assert.equal(doc.text.textContent, "[live]", String(missing));
+  }
+});
+
+test("an issue never shows the last order's time, whatever the snapshot carries", () => {
+  const doc = header();
+  apply(doc, { state: "Issue", lastOrderUtc: "2026-10-13T08:32:00Z", lastSuccessfulSyncUtc: null, platforms: [{ platform: "Yemeksepeti", state: "Issue" }] });
+  assert.equal(doc.text.textContent, "[issue: [Yemeksepeti]]");
+  assert.equal(doc.badge.getAttribute("data-sync-state"), "issue");
+});
+
 test("not connected: muted, with its own words and icon, never Live", () => {
   const cases = [
     [{ state: "NotConnected", lastSuccessfulSyncUtc: null, platforms: [] }, "[not connected]", "not-connected", "bi-plug"]
@@ -187,6 +221,16 @@ test("an unchanged state is not rewritten, so the polite status region announces
   apply(doc, sync);
   apply(doc, sync);
   assert.equal(writes, 0);
+
+  // Live with the last order: polls without a new order write nothing, a new order writes once.
+  const live = (lastOrderUtc) => ({ state: "Live", lastOrderUtc: lastOrderUtc, lastSuccessfulSyncUtc: null, platforms: [{ platform: "Yemeksepeti", state: "Live" }] });
+  apply(doc, live("2026-10-13T08:32:00Z"));
+  assert.equal(writes, 1);
+  apply(doc, live("2026-10-13T08:32:00Z"));
+  apply(doc, live("2026-10-13T08:32:40Z"));
+  assert.equal(writes, 1, "a second order in the same minute reads the same");
+  apply(doc, live("2026-10-13T08:41:00Z"));
+  assert.equal(writes, 2);
 });
 
 test("a sync on an earlier day shows its date too", () => {

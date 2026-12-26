@@ -387,7 +387,7 @@ Wasla approves an order or prints its first receipt without a person only while 
 - **The recovery** ends a `Due` approval past the limit without calling the provider; the order stays New and keeps `FirstReceiptDue` for a later acceptance. It ends a pending receipt when the acceptance (`AcceptedAt`) is over an hour old, or, when that time is unknown, the order is. A `Calling` approval is still resolved to `Unconfirmed`, whatever its age.
 - **Why at most one hour.** The recovery runs before backfill, so after a gap longer than the current window (one hour) Wasla does not yet know what happened to an order whose approval was `Due`. A limit no longer than that window means such an approval is always past it. Keep it so when changing either value.
 
-**Tests.** `OrderAutomationAgeTests` (SQLite, a provider answering by time window): a long gap with an order still `Created`, one still `Picking`, one whose approval was `Due` and one accepted during the gap, next to a fresh order that is approved and printed; orders just below, at and just above the limit; a missing provider time; the recovery; an acceptance seen live and not; the operator's Approve and manual print; Yemeksepeti counted from arrival.
+**Tests.** `OrderAutomationAgeTests` (SQLite, a provider answering by time window): a long gap with an order still `Created`, one still `Picking`, one whose approval was `Due` and one accepted during the gap, next to a fresh order that is approved and printed; orders just below, at and just above the limit; a missing provider time; the recovery; an acceptance seen live and not; the operator's Approve and manual print; Yemeksepeti counted from arrival; a pre-order approved and printed at once.
 
 ### Unchanged-order short circuit
 
@@ -396,7 +396,7 @@ Source: `OrderIngestion.IsSemanticallyUnchanged`.
 Before opening a mutation transaction:
 
 1. Load persisted item snapshots.
-2. Semantically compare parent fields and items/options to the inbound external order (including mapped internal status).
+2. Semantically compare parent fields and items/options to the inbound external order (including mapped internal status). Optional fields that the order does not state, such as the fulfillment mode, the short code, or the [pre-order, time, door code, VAT and unavailable-item fields](lifecycle.md#pre-orders-requested-time-door-code-vat-and-unavailable-items), are not compared.
 3. If unchanged: return immediately with `Unchanged = true`.
 
 For an unchanged order the sync path does **not**:

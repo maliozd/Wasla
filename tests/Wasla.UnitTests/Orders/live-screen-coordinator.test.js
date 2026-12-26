@@ -4429,3 +4429,139 @@ test("a Board summary line shows the own number and the platform's codes", () =>
     assert.equal(code(guid(2)).textContent, "10000032502");
   } finally { h.restore(); }
 });
+
+// ---- Pre-orders: the marker with the requested time ----
+
+const PRE_ORDER_WORDS = {
+  preOrder: "Ön sipariş",
+  requestedDelivery: "Beklenen teslimat",
+  requestedCourierPickup: "Kuryenin alacağı saat",
+  requestedCustomerPickup: "Müşterinin alacağı saat"
+};
+
+function preOrder(order, atUtc, kind) {
+  order.isPreOrder = true;
+  order.requestedTime = atUtc ? { atUtc: atUtc, kind: kind || "Delivery" } : null;
+  return order;
+}
+
+function preOrderHarness() {
+  return boardHarness(true, {
+    liveDetailModal: { loadPanel: () => Promise.resolve(true) },
+    getMessage: key => PRE_ORDER_WORDS[key] || key
+  });
+}
+
+function shownBadge(root) {
+  const badge = root.querySelector("[data-preorder-badge]");
+  if (!badge) return null;
+  const time = badge.querySelector("[data-preorder-time]");
+  return { word: badge.querySelector(".wasla-preorder-badge__text").textContent, time: time ? time.textContent : "", title: badge.title };
+}
+
+test("a pre-order carries its marker and time in every view, with the date when the time is not today", () => {
+  const h = preOrderHarness();
+  try {
+    // 11:00 in Istanbul on 23 September.
+    const body = snapshot([guid(1), guid(2), guid(3), guid(4), guid(5)]);
+    preOrder(body.orders[0], "2026-09-23T16:30:00Z");
+    preOrder(body.orders[1], "2026-09-24T09:30:00Z", "CourierPickup");
+    preOrder(body.orders[2], null);
+    // A normal order's requested time is not a marker, and neither is a kind this script does not know.
+    body.orders[3].isPreOrder = false;
+    body.orders[3].requestedTime = { atUtc: "2026-09-23T09:00:00Z", kind: "Delivery" };
+    preOrder(body.orders[4], "2026-09-23T16:30:00Z", "Drone");
+    for (const view of ["board", "list", "focus"]) {
+      h.view(view);
+      h.browser.renderSnapshot(body);
+      const entry = id => view === "focus" ? focusEntry(h.host, id) : h.card(id);
+      assert.deepEqual(shownBadge(entry(guid(1))), { word: "Ön sipariş", time: "19:30", title: "Beklenen teslimat: 19:30" }, view);
+      const tomorrow = shownBadge(entry(guid(2)));
+      assert.match(tomorrow.time, /24\.09\.2026.*12:30/, view);
+      assert.equal(tomorrow.title, "Kuryenin alacağı saat: " + tomorrow.time, view);
+      assert.deepEqual(shownBadge(entry(guid(3))), { word: "Ön sipariş", time: "", title: "" }, view);
+      assert.equal(shownBadge(entry(guid(4))), null, view);
+      assert.deepEqual(shownBadge(entry(guid(5))), { word: "Ön sipariş", time: "19:30", title: "19:30" }, view);
+    }
+  } finally { h.restore(); }
+});
+
+test("the marker follows the order and the day on the same card", () => {
+  const h = preOrderHarness();
+  try {
+    for (const view of ["board", "list", "focus"]) {
+      h.view(view);
+      const body = snapshot([guid(1)]);
+      const order = body.orders[0];
+      h.browser.renderSnapshot(body);
+      const entry = () => view === "focus" ? focusEntry(h.host, guid(1)) : h.card(guid(1));
+      const first = entry();
+      assert.equal(shownBadge(first), null, view);
+
+      preOrder(order, "2026-09-24T09:30:00Z");
+      h.browser.renderSnapshot(body);
+      assert.match(shownBadge(entry()).time, /24\.09\.2026/, view);
+
+      // The next day the same time needs no date.
+      body.serverTimeUtc = "2026-09-24T08:00:00Z";
+      h.browser.renderSnapshot(body);
+      assert.equal(shownBadge(entry()).time, "12:30", view);
+      assert.equal(entry().querySelectorAll("[data-preorder-badge]").length, 1, view);
+
+      order.requestedTime = { atUtc: "2026-09-24T10:00:00Z", kind: "Delivery" };
+      h.browser.renderSnapshot(body);
+      assert.equal(shownBadge(entry()).time, "13:00", view);
+
+      order.isPreOrder = false;
+      h.browser.renderSnapshot(body);
+      assert.equal(shownBadge(entry()), null, view);
+      assert.equal(entry(), first, view + ": the same entry throughout");
+    }
+  } finally { h.restore(); }
+});
+
+test("a Board summary line marks a pre-order with the icon and keeps the words for screen readers", () => {
+  const h = preOrderHarness();
+  try {
+    const body = snapshot([guid(1), guid(2)]);
+    body.orders.forEach(function (order) { order.status = "OnTheWay"; });
+    preOrder(body.orders[0], "2026-09-23T16:30:00Z", "CustomerPickup");
+    h.browser.renderSnapshot(body);
+    const badges = h.host.querySelectorAll("[data-preorder-badge]");
+    assert.equal(badges.length, 1);
+    assert.ok(badges[0].classList.contains("wasla-preorder-badge--compact"));
+    assert.equal(badges[0].title, "Ön sipariş · Müşterinin alacağı saat: 19:30");
+    assert.ok(badges[0].querySelector(".wasla-preorder-badge__text").classList.contains("visually-hidden"));
+    assert.ok(badges[0].querySelector("[data-preorder-time]").classList.contains("visually-hidden"));
+  } finally { h.restore(); }
+});
+
+test("the new order fields are part of the card's content, and malformed ones are refused", () => {
+  const order = snapshot([guid(1)]).orders[0];
+  const before = store.orderContentSignature(order);
+  for (const change of [
+    { isPreOrder: true },
+    { requestedTime: { atUtc: "2026-09-23T16:30:00Z", kind: "Delivery" } },
+    { customerDoorCode: "1907#" }
+  ]) {
+    assert.notEqual(store.orderContentSignature(Object.assign({}, order, change)), before, JSON.stringify(change));
+  }
+  assert.equal(store.preOrderSignature(Object.assign({ isDemo: true }, preOrder(Object.assign({}, order), null))), "", "a practice order is never marked");
+
+  const valid = snapshot([guid(1)]);
+  Object.assign(preOrder(valid.orders[0], "2026-09-23T16:30:00Z"), { customerDoorCode: "1907#" });
+  assert.equal(store.validateSnapshot(valid).ok, true);
+  Object.assign(valid.orders[0], { isPreOrder: null, requestedTime: null, customerDoorCode: null });
+  assert.equal(store.validateSnapshot(valid).ok, true);
+  for (const [field, value, reason] of [
+    ["isPreOrder", "true", "isPreOrder"],
+    ["requestedTime", "19:30", "requestedTime"],
+    ["requestedTime", { atUtc: "soon", kind: "Delivery" }, "requestedTime"],
+    ["requestedTime", { atUtc: "2026-09-23T16:30:00Z" }, "requestedTime"],
+    ["customerDoorCode", 1907, "doorCode"]
+  ]) {
+    const body = snapshot([guid(1)]);
+    body.orders[0][field] = value;
+    assert.equal(store.validateSnapshot(body).reason, reason, field);
+  }
+});

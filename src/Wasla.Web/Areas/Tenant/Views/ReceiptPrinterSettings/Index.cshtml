@@ -1,4 +1,5 @@
-﻿@using Wasla.Application.Printing
+﻿@using Wasla.Application.Orders
+@using Wasla.Application.Printing
 @using System.Globalization
 @model Wasla.Web.Models.Settings.ReceiptPrinterSettingsPageViewModel
 @using System.Collections.Generic
@@ -10,6 +11,11 @@
 @{
     ViewData["Title"] = L["Settings.ReceiptPrinterSettings.Title"];
     var status = Model.PrintBridgeStatus;
+    // The preview's pre-order block, drawn by the class Print Bridge prints it with, for a time that is today's.
+    var samplePreOrderTime = new DateTimeOffset(2026, 1, 1, 17, 30, 0, TimeSpan.Zero);
+    var samplePreOrderLines = ReceiptLanguageCodes.Supported.ToDictionary(
+        language => language,
+        language => ReceiptPreOrderBlock.Lines(language, samplePreOrderTime, OrderRequestedTimeKind.Delivery, samplePreOrderTime));
 }
 
 <div class="wasla-order-settings-page wasla-receipt-printer-settings-page">
@@ -152,6 +158,12 @@
                         <p class="text-muted small mb-0">@L["Settings.ReceiptPreview.Description"]</p>
                     </div>
                     <div class="wasla-receipt-preview flex-grow-1" id="receiptPreviewPanel" aria-live="polite"></div>
+                    <div class="mt-3">
+                        <p class="text-muted small mb-2" id="receiptPreOrderPreviewHint">@L["Settings.ReceiptPreview.PreOrderHint"]</p>
+                        <div class="wasla-receipt-preview-paper d-flex justify-content-center">
+                            <pre class="mb-0" id="receiptPreOrderPreview" dir="ltr" role="img" aria-labelledby="receiptPreOrderPreviewHint"></pre>
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>
@@ -240,20 +252,26 @@
             defaultReceiptLanguage: @Html.Raw(JsonSerializer.Serialize(ReceiptLanguageCodes.Normalize(CultureInfo.CurrentUICulture.TwoLetterISOLanguageName))),
             receiptLabels: @Html.Raw(JsonSerializer.Serialize(ReceiptLabelLocalizer.GetAllLabels())),
             defaultFooters: @Html.Raw(JsonSerializer.Serialize(ReceiptLabelLocalizer.GetDefaultFooters())),
+            preOrderLines: @Html.Raw(JsonSerializer.Serialize(samplePreOrderLines)),
             sample: {
                 platform: @Html.Raw(JsonSerializer.Serialize(ReceiptPlatformNames.TrendyolGo)),
                 orderNumber: "47",
                 platformCodes: @Html.Raw(JsonSerializer.Serialize(L["Settings.ReceiptPreview.SampleOrder"].Value + " / 1E1")),
                 customerName: @Html.Raw(JsonSerializer.Serialize(L["Settings.ReceiptPreview.SampleCustomer"].Value)),
                 customerPhone: @Html.Raw(JsonSerializer.Serialize(L["Settings.ReceiptPreview.SamplePhone"].Value)),
+                customerCallCode: "73941205",
                 address: @Html.Raw(JsonSerializer.Serialize(L["Settings.ReceiptPreview.SampleAddress"].Value)),
+                customerDoorCode: "4512",
+                addressDirections: @Html.Raw(JsonSerializer.Serialize(L["Settings.ReceiptPreview.SampleAddressDirections"].Value)),
+                orderNote: @Html.Raw(JsonSerializer.Serialize(L["Settings.ReceiptPreview.SampleOrderNote"].Value)),
                 itemName: @Html.Raw(JsonSerializer.Serialize(L["Settings.ReceiptPreview.SampleItem"].Value)),
                 itemNote: @Html.Raw(JsonSerializer.Serialize(L["Settings.ReceiptPreview.SampleNote"].Value)),
                 itemOption: @Html.Raw(JsonSerializer.Serialize(L["Settings.ReceiptPreview.SampleOption"].Value)),
                 paymentMethod: @Html.Raw(JsonSerializer.Serialize(L["Settings.ReceiptPreview.SamplePayment"].Value)),
                 subtotal: "120.00",
                 deliveryFee: "15.00",
-                total: "135.00",
+                vat: "12.00",
+                total: "147.00",
                 receivedAt: @Html.Raw(JsonSerializer.Serialize(DateTime.Now.ToString("g")))
             },
             messages: @Html.Raw(JsonSerializer.Serialize(new Dictionary<string, string>

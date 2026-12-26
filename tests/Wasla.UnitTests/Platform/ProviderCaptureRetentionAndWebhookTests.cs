@@ -98,6 +98,8 @@ public sealed class ProviderCaptureRetentionAndWebhookTests : IDisposable
     [InlineData("/webhooks/Yemeksepeti/remoteId/r/remoteOrder/o/posOrderStatus", "webhook-yemeksepeti")]
     [InlineData("/webhooks/trendyol-go/meal/order-created", "webhook-trendyol-go")]
     [InlineData("/api/webhooks/trendyol-go/meal/order-created", "webhook-trendyol-go")]
+    // Wasla's own check of the public address, once a minute (WAS-344): never an exchange with the provider.
+    [InlineData("/webhooks/yemeksepeti/ready", null)]
     [InlineData("/webhooks", null)]
     [InlineData("/webhooks/", null)]
     [InlineData("/webhooksx/yemeksepeti", null)]

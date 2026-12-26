@@ -79,7 +79,10 @@ internal static class YemeksepetiDispatchMapper
                     unit,
                     paid,
                     Bound(Text(product, "comment"), 1000),
-                    options));
+                    options)
+                {
+                    UnavailabilityHandling = UnavailabilityHandling(product)
+                });
             }
 
             var price = root.TryGetProperty("price", out var p) && p.ValueKind == JsonValueKind.Object ? p : default;
@@ -103,8 +106,9 @@ internal static class YemeksepetiDispatchMapper
                 ? Text(comments, "customerComment")
                 : null;
 
-            var code = Text(root, "code") ?? Text(root, "shortCode") ?? token;
+            var code = Text(root, "code") ?? Readable(root, "shortCode") ?? token;
             var pickup = root.TryGetProperty("pickup", out var pickupElement) && pickupElement.ValueKind == JsonValueKind.Object ? pickupElement : default;
+            var delivery = Child(root, "delivery");
 
             return new ExternalOrderDto(
                 ProviderPlatform.Yemeksepeti,
@@ -131,7 +135,14 @@ internal static class YemeksepetiDispatchMapper
                 // WAS-320: the pickup object (pluginOrder.yaml "Pickup"): an optional code, empty by default, and the time
                 // the order should be ready for the customer (null: as soon as possible).
                 PickupCode = pickup.ValueKind == JsonValueKind.Object && Bound(Text(pickup, "pickupCode"), 64) is { Length: > 0 } pickupCode ? pickupCode : null,
-                PickupAtUtc = pickup.ValueKind == JsonValueKind.Object ? Time(pickup, "pickupTime") : null
+                PickupAtUtc = pickup.ValueKind == JsonValueKind.Object ? Time(pickup, "pickupTime") : null,
+                // Information for the restaurant: a value that is missing or cannot be read never refuses the order.
+                ShortOrderCode = Whole(root, "shortCode", ExternalOrderDto.ShortOrderCodeMaxLength),
+                IsPreOrder = Flag(root, "preOrder"),
+                ExpectedDeliveryAtUtc = PlannedTime(delivery, "expectedDeliveryTime"),
+                CourierPickupAtUtc = PlannedTime(delivery, "riderPickupTime"),
+                CustomerDoorCode = Whole(Child(delivery, "address"), "intercom", ExternalOrderDto.CustomerDoorCodeMaxLength),
+                VatAmount = Vat(price)
             };
         }
     }
@@ -153,6 +164,68 @@ internal static class YemeksepetiDispatchMapper
     }
 
     /// <summary>
+    /// <c>itemUnavailabilityHandling</c>, what the customer wants when the item is not available. The contract says to
+    /// expect more values, so an unknown one reads as absent.
+    /// </summary>
+    private static ProviderItemUnavailabilityHandling? UnavailabilityHandling(JsonElement product) =>
+        Readable(product, "itemUnavailabilityHandling")?.Trim().ToUpperInvariant() switch
+        {
+            "REMOVE" => ProviderItemUnavailabilityHandling.Remove,
+            "REDUCE_QUANTITY" => ProviderItemUnavailabilityHandling.ReduceQuantity,
+            "CALL_CUSTOMER_AND_REPLACE" => ProviderItemUnavailabilityHandling.CallCustomerAndReplace,
+            "CANCEL_ORDER" => ProviderItemUnavailabilityHandling.CancelOrder,
+            _ => null
+        };
+
+    /// <summary><c>price.vatTotal</c>, the sum of all taxes. Negative or impossibly large amounts read as absent.</summary>
+    private static decimal? Vat(JsonElement price) =>
+        decimal.TryParse(Readable(price, "vatTotal"), NumberStyles.Number, CultureInfo.InvariantCulture, out var vat) && vat is >= 0m and < 1_000_000_000m
+            ? vat
+            : null;
+
+    /// <summary>
+    /// A time the order is planned for. It normally lies in the future, so only the year is checked: a placeholder such as
+    /// 0001-01-01 reads as absent.
+    /// </summary>
+    private static DateTime? PlannedTime(JsonElement element, string name) =>
+        DateTimeOffset.TryParse(Readable(element, name), CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var time)
+        && time.UtcDateTime is { Year: >= 2000 and < 2100 } utc
+            ? utc
+            : null;
+
+    private static bool? Flag(JsonElement element, string name) =>
+        element.TryGetProperty(name, out var value) && value.ValueKind is JsonValueKind.True or JsonValueKind.False ? value.GetBoolean() : null;
+
+    /// <summary>A code that is only useful whole: trimmed, and absent when it is blank or longer than <paramref name="max"/>.</summary>
+    private static string? Whole(JsonElement element, string name, int max) =>
+        Readable(element, name)?.Trim() is { Length: > 0 } text && text.Length <= max ? text : null;
+
+    private static JsonElement Child(JsonElement element, string name) =>
+        element.ValueKind == JsonValueKind.Object && element.TryGetProperty(name, out var child) && child.ValueKind == JsonValueKind.Object ? child : default;
+
+    /// <summary>
+    /// The text or number of an optional field, or null, also for a text that is not valid Unicode (an unpaired surrogate
+    /// escape), which <see cref="JsonElement.GetString"/> refuses.
+    /// </summary>
+    private static string? Readable(JsonElement element, string name)
+    {
+        if (element.ValueKind != JsonValueKind.Object || !element.TryGetProperty(name, out var value))
+            return null;
+        if (value.ValueKind == JsonValueKind.Number)
+            return value.GetRawText();
+        if (value.ValueKind != JsonValueKind.String)
+            return null;
+        try
+        {
+            return value.GetString();
+        }
+        catch (InvalidOperationException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>
     /// The identifiers of a dispatched order that operators may see for an unknown Remote ID (WAS-328): the middleware's
     /// order id, the order code, the Yemeksepeti restaurant code and the test flag. Never the customer, the address or the
     /// items. A body that is not a JSON object gives no identifier.
@@ -170,7 +243,7 @@ internal static class YemeksepetiDispatchMapper
                 ? Text(restaurant, "id")
                 : null;
             var isTest = root.TryGetProperty("test", out var test) && test.ValueKind == JsonValueKind.True;
-            return new YemeksepetiOrderIdentifiers(Text(root, "token"), Text(root, "code") ?? Text(root, "shortCode"), vendorCode, isTest);
+            return new YemeksepetiOrderIdentifiers(Text(root, "token"), Text(root, "code") ?? Readable(root, "shortCode"), vendorCode, isTest);
         }
         catch (JsonException)
         {

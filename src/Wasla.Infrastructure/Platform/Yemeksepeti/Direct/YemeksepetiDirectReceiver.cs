@@ -98,7 +98,7 @@ public sealed class YemeksepetiDirectReceiver(
             external.ExternalOrderId,
             result.Inserted);
         // The automatic approval runs after this answer (WAS-339, YemeksepetiDispatchAutomation).
-        return YemeksepetiDispatchResult.Acknowledged(orderId.ToString("D")) with { Order = new YemeksepetiDispatchedOrder(vendor.TenantId, orderId) };
+        return YemeksepetiDispatchResult.Acknowledged(orderId.ToString("D")) with { Order = new YemeksepetiDispatchedOrder(vendor.TenantId, orderId, vendor.LinkId) };
     }
 
     /// <summary>
@@ -273,8 +273,8 @@ public sealed record YemeksepetiDispatchResult(string? RemoteOrderId, string? Re
     public static YemeksepetiDispatchResult Refused(string reason, string message) => new(null, reason, message);
 }
 
-/// <summary>The tenant and Wasla order a dispatch was stored as.</summary>
-public sealed record YemeksepetiDispatchedOrder(Guid TenantId, Guid OrderId);
+/// <summary>The tenant and Wasla order a dispatch was stored as, and the restaurant setup that routed it.</summary>
+public sealed record YemeksepetiDispatchedOrder(Guid TenantId, Guid OrderId, Guid LinkId);
 
 public enum YemeksepetiStatusResult
 {

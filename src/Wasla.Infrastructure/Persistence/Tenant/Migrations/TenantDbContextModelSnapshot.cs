@@ -239,6 +239,9 @@ namespace Wasla.Infrastructure.Persistence.Tenant.Migrations
                     b.Property<long>("ChangeVersion")
                         .HasColumnType("bigint");
 
+                    b.Property<DateTime?>("CourierPickupAt")
+                        .HasColumnType("datetime2");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
 
@@ -257,6 +260,10 @@ namespace Wasla.Infrastructure.Persistence.Tenant.Migrations
                     b.Property<string>("CustomerCallCode")
                         .HasMaxLength(32)
                         .HasColumnType("nvarchar(32)");
+
+                    b.Property<string>("CustomerDoorCode")
+                        .HasMaxLength(255)
+                        .HasColumnType("nvarchar(255)");
 
                     b.Property<string>("CustomerName")
                         .IsRequired()
@@ -278,6 +285,9 @@ namespace Wasla.Infrastructure.Persistence.Tenant.Migrations
                     b.Property<decimal>("DeliveryFee")
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
+
+                    b.Property<DateTime?>("ExpectedDeliveryAt")
+                        .HasColumnType("datetime2");
 
                     b.Property<string>("ExternalOrderCode")
                         .IsRequired()
@@ -302,6 +312,9 @@ namespace Wasla.Infrastructure.Persistence.Tenant.Migrations
 
                     b.Property<int>("InternalStatus")
                         .HasColumnType("int");
+
+                    b.Property<bool>("IsPreOrder")
+                        .HasColumnType("bit");
 
                     b.Property<DateTime>("OrderedAt")
                         .ValueGeneratedOnAddOrUpdate()
@@ -367,6 +380,10 @@ namespace Wasla.Infrastructure.Persistence.Tenant.Migrations
 
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("datetime2");
+
+                    b.Property<decimal?>("VatAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
 
                     b.Property<int?>("WaslaOrderNumber")
                         .HasColumnType("int");
@@ -446,6 +463,9 @@ namespace Wasla.Infrastructure.Persistence.Tenant.Migrations
                     b.Property<decimal>("TotalPrice")
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
+
+                    b.Property<int?>("UnavailabilityHandling")
+                        .HasColumnType("int");
 
                     b.Property<decimal>("UnitPrice")
                         .HasPrecision(18, 2)

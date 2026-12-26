@@ -12,18 +12,28 @@ namespace Wasla.Api.Controllers;
 /// this route is the same path inside Wasla.Api. Answers 404 while the receiver is off and 401 without a valid
 /// middleware JWT. The middleware accepts only 200, 201, 202, 400, 401, 429, 450, 500 and 502 from Dispatch Order, so a
 /// refused order is a 400 with a documented reason, and a failure to store it is a 500, which the middleware retries.
-/// A stored order's automatic approval runs only after the answer has been sent (WAS-339). Bodies and headers are never
-/// logged.
+/// A stored order's automatic approval runs only after the answer has been sent (WAS-339), and so does the record of an
+/// order Wasla could not take (WAS-344). Bodies and headers are never logged.
 /// </summary>
 [ApiController]
 [AllowAnonymous]
-[Route("webhooks/yemeksepeti")]
+[Route(YemeksepetiWebhookRoutes.Prefix)]
 public sealed class YemeksepetiWebhookController(
     YemeksepetiDirectReceiver receiver,
     YemeksepetiDispatchAutomation automation,
+    YemeksepetiOrderFailureRecorder failures,
+    TimeProvider time,
     IHostApplicationLifetime lifetime,
     ILogger<YemeksepetiWebhookController> logger) : ControllerBase
 {
+    /// <summary>
+    /// For Wasla's own check of its public address (WAS-344, <c>YemeksepetiWebhookMonitor</c>): 204 while the receiver
+    /// takes orders, 404 while it is off. It reads nothing, says nothing about any restaurant and has no body.
+    /// </summary>
+    [HttpGet(YemeksepetiWebhookRoutes.Ready)]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    public IActionResult Ready() => receiver.IsEnabled ? NoContent() : NotFound();
+
     [HttpPost("order/{remoteId}")]
     public async Task<IActionResult> DispatchOrder([FromRoute] string remoteId)
     {
@@ -34,7 +44,10 @@ public sealed class YemeksepetiWebhookController(
 
         var body = await ReadJsonBodyAsync();
         if (body.Problem is { } problem)
+        {
+            RecordNotTakenAfterTheAnswer(remoteId);
             return BadRequest(new { reason = "TECHNICAL_PROBLEM", message = problem });
+        }
 
         YemeksepetiDispatchResult result;
         try
@@ -45,14 +58,25 @@ public sealed class YemeksepetiWebhookController(
         catch (Exception ex)
         {
             logger.LogError(ex, "Yemeksepeti order could not be stored; the middleware will retry.");
+            RecordNotTakenAfterTheAnswer(remoteId);
             return StatusCode(StatusCodes.Status500InternalServerError);
         }
 
         if (!result.IsAcknowledged)
+        {
+            RecordNotTakenAfterTheAnswer(remoteId);
             return BadRequest(new { reason = result.Reason, message = result.Message });
+        }
+
+        // Callbacks after the answer run last registered first: the approval, then the cleared failure.
+        var stopping = lifetime.ApplicationStopping;
+        if (result.Order is { } order)
+        {
+            var takenAt = time.GetUtcNow().UtcDateTime;
+            Response.OnCompleted(() => failures.OrderTakenAsync(order.LinkId, takenAt, stopping));
+        }
 
         // The middleware gets its answer first; accepting before it has one can fail (WAS-339).
-        var stopping = lifetime.ApplicationStopping;
         Response.OnCompleted(() => automation.RunAsync(result, stopping));
         return Ok(new { remoteResponse = new { remoteOrderId = result.RemoteOrderId } });
     }
@@ -86,6 +110,14 @@ public sealed class YemeksepetiWebhookController(
             YemeksepetiStatusResult.NotFound => NotFound(),
             _ => BadRequest()
         };
+    }
+
+    /// <summary>Records the failure for the restaurant's Live Screen once the middleware has its answer (WAS-344).</summary>
+    private void RecordNotTakenAfterTheAnswer(string remoteId)
+    {
+        var failedAt = time.GetUtcNow().UtcDateTime;
+        var stopping = lifetime.ApplicationStopping;
+        Response.OnCompleted(() => failures.OrderNotTakenAsync(remoteId, failedAt, stopping));
     }
 
     private bool Authentic()

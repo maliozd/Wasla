@@ -362,6 +362,7 @@ public sealed class OrdersController : BaseController
         [FromServices] IGuidedSetupCoordinator guidedSetup,
         [FromServices] ITenantOperationalModeService operationalModes,
         [FromServices] IPlatformConnectionService platformConnections,
+        [FromServices] IYemeksepetiOrderIntakeReader yemeksepetiIntake,
         [FromServices] ILiveScreenPrintStatusReader printStatus,
         CancellationToken ct = default)
     {
@@ -386,12 +387,16 @@ public sealed class OrdersController : BaseController
         }
 
         // The header's connection indicator, for the same users: from this tenant's platform connection records on
-        // every poll, never from the page or this request succeeding. When they cannot be read it stays null and the
-        // page shows a connection issue; the orders are unaffected.
+        // every poll, never from the page or this request succeeding. Yemeksepeti pushes its orders, so its state comes
+        // from the evidence that they arrive (WAS-344). When a record cannot be read it stays null and the page shows a
+        // connection issue; the orders are unaffected.
         try
         {
             var connections = await platformConnections.GetListAsync(tenant.Id, ct);
-            snapshot = snapshot with { Sync = LiveScreenSyncRules.Evaluate(connections, snapshot.ServerTimeUtc) };
+            var intake = connections.Any(connection => connection.Platform == FoodPlatform.Yemeksepeti)
+                ? await yemeksepetiIntake.GetAsync(tenant.Id, ct)
+                : null;
+            snapshot = snapshot with { Sync = LiveScreenSyncRules.Evaluate(connections, intake, snapshot.ServerTimeUtc) };
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
@@ -630,15 +635,19 @@ public sealed class OrdersController : BaseController
             FulfillmentMode = order.FulfillmentMode,
             PickupCode = order.PickupCode,
             PickupAtUtc = order.PickupAtUtc,
+            IsPreOrder = order.IsPreOrder,
+            RequestedTime = order.RequestedTime,
             CustomerName = order.CustomerName,
             CustomerPhone = order.CustomerPhone,
             CustomerAddress = order.CustomerAddress,
             CustomerAddressDirections = order.CustomerAddressDirections,
             CustomerCallCode = order.CustomerCallCode,
+            CustomerDoorCode = order.CustomerDoorCode,
             CustomerNote = order.CustomerNote,
             TotalAmount = order.TotalAmount,
             DeliveryFee = order.DeliveryFee,
             ServiceFee = order.ServiceFee,
+            VatRowAmount = order.VatRowAmount,
             PaymentMethod = order.PaymentMethod,
             CreatedAtPlatformUtc = order.CreatedAtPlatformUtc,
             PlatformModifiedAtUtc = order.PlatformModifiedAtUtc,
@@ -662,6 +671,7 @@ public sealed class OrdersController : BaseController
                 UnitPrice = i.UnitPrice,
                 TotalPrice = i.TotalPrice,
                 Notes = i.Notes,
+                UnavailabilityHandling = i.UnavailabilityHandling,
                 Options = i.Options.Select(o => new OrderDetailViewModel.OptionRow
                 {
                     Name = o.Name,
@@ -867,7 +877,9 @@ public sealed class OrdersController : BaseController
                     })
                     .ToList(),
                 AutoApproveUnconfirmed = o.AutoApproveUnconfirmed,
-                FulfillmentMode = o.FulfillmentMode
+                FulfillmentMode = o.FulfillmentMode,
+                IsPreOrder = o.IsPreOrder,
+                RequestedTime = o.RequestedTime
             };
         }).ToList();
 

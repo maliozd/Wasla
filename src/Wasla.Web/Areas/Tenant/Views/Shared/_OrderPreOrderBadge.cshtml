@@ -1,0 +1,23 @@
+@model Wasla.Web.Models.Ui.OrderPreOrderBadgeModel
+@using Microsoft.Extensions.Localization
+@using Wasla.Web.Ui
+@inject IStringLocalizer<Wasla.Web.SharedResource> L
+
+@* An order for a later time is marked on every order surface, with the time in Turkey time and the date when that is not
+   today. What happens at that time is the tooltip and is read after the marker. Other orders show nothing. The Live
+   Screen draws the same marker in orders-live-store.js (createPreOrderBadge). *@
+@if (Model.IsPreOrder)
+{
+    var (tz, turkeyToday) = OrderUiHelper.GetTurkeyDisplayContext();
+    var time = Model.ShowTime && Model.RequestedTime is { } requested ? OrderUiHelper.FormatReceivedAtUtc(requested.AtUtc, tz, turkeyToday) : null;
+    var kind = time is null ? null : L[OrderUiHelper.RequestedTimeKey(Model.RequestedTime!.Kind)].Value;
+    <span class="wasla-preorder-badge" data-preorder-badge title="@(kind is null ? null : $"{kind}: {time}")">
+        <i class="bi bi-calendar-event" aria-hidden="true"></i>
+        <span class="wasla-preorder-badge__text">@L["Orders.PreOrder.Badge"]</span>
+        @if (time is not null)
+        {
+            <span class="visually-hidden">@kind: </span>
+            <bdi class="wasla-preorder-badge__time" data-preorder-time>@time</bdi>
+        }
+    </span>
+}

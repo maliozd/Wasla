@@ -678,6 +678,9 @@
   <data name="Orders.LiveDisplay.LiveStatus" xml:space="preserve">
     <value>Live</value>
   </data>
+  <data name="Orders.LiveDisplay.LiveStatusWithLastOrder" xml:space="preserve">
+    <value>Live, last order {0}</value>
+  </data>
   <data name="Orders.LiveDisplay.SyncStatus.NotConnected" xml:space="preserve">
     <value>No platform connected</value>
   </data>
@@ -1651,7 +1654,7 @@
     <value>Product details</value>
   </data>
   <data name="Settings.ReceiptContent.ProductDetailsDescription" xml:space="preserve">
-    <value>Manage product notes and options.</value>
+    <value>Manage the order note, product notes and options.</value>
   </data>
   <data name="Settings.ReceiptContent.AmountDetails" xml:space="preserve">
     <value>Amount details</value>
@@ -1684,19 +1687,19 @@
     <value>Shows the customer name on the receipt.</value>
   </data>
   <data name="Settings.ReceiptContent.ShowCustomerPhoneHint" xml:space="preserve">
-    <value>Shows the customer phone on the receipt.</value>
+    <value>Shows the customer phone and, if there is one, the call code on the receipt.</value>
   </data>
   <data name="Settings.ReceiptContent.ShowDeliveryAddressHint" xml:space="preserve">
-    <value>Shows the delivery address on the receipt.</value>
+    <value>Shows the delivery address and, if there are any, the door code and directions on the receipt.</value>
   </data>
   <data name="Settings.ReceiptContent.ShowProductNotesHint" xml:space="preserve">
-    <value>Shows customer notes for products.</value>
+    <value>Shows the customer's order note and product notes.</value>
   </data>
   <data name="Settings.ReceiptContent.ShowProductOptionsHint" xml:space="preserve">
     <value>Shows sauces, extras, and modifiers.</value>
   </data>
   <data name="Settings.ReceiptContent.ShowSubtotalHint" xml:space="preserve">
-    <value>Shows the subtotal line on the receipt.</value>
+    <value>Shows the subtotal line and, if there is one, the VAT line on the receipt.</value>
   </data>
   <data name="Settings.ReceiptContent.ShowDeliveryFeeHint" xml:space="preserve">
     <value>Shows the delivery fee line on the receipt.</value>
@@ -1744,7 +1747,7 @@
     <value>Delivery address</value>
   </data>
   <data name="Settings.ReceiptContent.ShowProductNotes" xml:space="preserve">
-    <value>Product notes</value>
+    <value>Order and product notes</value>
   </data>
   <data name="Settings.ReceiptContent.ShowProductOptions" xml:space="preserve">
     <value>Product options / extras</value>
@@ -1820,6 +1823,15 @@
   </data>
   <data name="Settings.ReceiptPreview.SampleAddress" xml:space="preserve">
     <value>12 Main Street</value>
+  </data>
+  <data name="Settings.ReceiptPreview.SampleAddressDirections" xml:space="preserve">
+    <value>Doorbell is broken, please call</value>
+  </data>
+  <data name="Settings.ReceiptPreview.SampleOrderNote" xml:space="preserve">
+    <value>No cutlery, please</value>
+  </data>
+  <data name="Settings.ReceiptPreview.PreOrderHint" xml:space="preserve">
+    <value>A pre-order always gets this block at the top of the receipt; no setting hides it. When it is for another day, the date is printed too.</value>
   </data>
   <data name="Settings.ReceiptPreview.SampleItem" xml:space="preserve">
     <value>Chicken Rice</value>
@@ -6225,6 +6237,17 @@
   <data name="Orders.Details.PickupCode" xml:space="preserve"><value>Pickup code</value></data>
   <data name="Orders.Details.PickupTime" xml:space="preserve"><value>Pickup time</value></data>
   <data name="Orders.Details.PickupSection" xml:space="preserve"><value>Pickup details</value></data>
+  <data name="Orders.PreOrder.Badge" xml:space="preserve"><value>Pre-order</value></data>
+  <data name="Orders.RequestedTime.Delivery" xml:space="preserve"><value>Expected delivery</value></data>
+  <data name="Orders.RequestedTime.CourierPickup" xml:space="preserve"><value>Courier pickup</value></data>
+  <data name="Orders.RequestedTime.CustomerPickup" xml:space="preserve"><value>Customer pickup</value></data>
+  <data name="Orders.Details.DoorCode" xml:space="preserve"><value>Door code / bell</value></data>
+  <data name="Orders.Details.Vat" xml:space="preserve"><value>VAT</value></data>
+  <data name="Orders.Details.IfUnavailable" xml:space="preserve"><value>If an item is unavailable</value></data>
+  <data name="Orders.Details.IfUnavailable.Remove" xml:space="preserve"><value>leave it out</value></data>
+  <data name="Orders.Details.IfUnavailable.ReduceQuantity" xml:space="preserve"><value>send as many as there are</value></data>
+  <data name="Orders.Details.IfUnavailable.CallCustomerAndReplace" xml:space="preserve"><value>call the customer and agree on a replacement</value></data>
+  <data name="Orders.Details.IfUnavailable.CancelOrder" xml:space="preserve"><value>cancel the order</value></data>
   <data name="Orders.Details.Step.AwaitingApproval" xml:space="preserve"><value>Awaiting approval</value></data>
   <data name="Orders.Details.Step.HandedToCourier" xml:space="preserve"><value>Handed to the courier</value></data>
   <data name="Orders.Details.Step.HandedToCustomer" xml:space="preserve"><value>Handed to the customer</value></data>

@@ -128,6 +128,7 @@
                     </div>
                     <div class="wasla-od-head__badges">
                         @await Html.PartialAsync("_PlatformBadge", (Platform: (object?)Model.Platform, DisplayName: (string?)null))
+                        @await Html.PartialAsync("_OrderPreOrderBadge", new OrderPreOrderBadgeModel(Model.IsPreOrder, Model.RequestedTime, ShowTime: Model.RequestedTimeLine is null))
                         @await Html.PartialAsync("_OrderFulfillmentBadge", new OrderFulfillmentBadgeModel(Model.FulfillmentMode))
                         @await Html.PartialAsync("_OrderStatusBadge", new OrderStatusBadgeModel(Model.Status))
                     </div>
@@ -146,6 +147,7 @@
                         <span class="wasla-od-ticket__ordered-label">@orderTimeCaption</span>
                         <span class="wasla-od-ticket__ordered-value">@orderTimeLabel</span>
                     </p>
+                    <partial name="_OrderRequestedTime" model="Model" />
 
                     @if (Model.Status == OrderStatus.Cancelled)
                     {
@@ -200,15 +202,20 @@
                                         {
                                             <p class="wasla-od-item__note" dir="auto">@i.Notes</p>
                                         }
+                                        @if (Model.SharedUnavailabilityHandling is null)
+                                        {
+                                            <partial name="_OrderItemUnavailability" model="i.UnavailabilityHandling" />
+                                        }
                                     </div>
                                     <span class="wasla-od-item__amount">@OrderUiHelper.FormatMoney(i.TotalPrice)</span>
                                 </li>
                             }
                         </ul>
                     }
+                    <partial name="_OrderItemUnavailability" model="Model.SharedUnavailabilityHandling" />
 
                     @* The authoritative fees and total. No subtotal: the model has no authoritative one, and adding up lines
-                       would ignore provider discounts. *@
+                       would ignore provider discounts. The VAT row appears only when the lines are net and it explains the total. *@
                     <dl class="wasla-od-totals">
                         @if (Model.DeliveryFee != 0)
                         {
@@ -222,6 +229,13 @@
                             <div class="wasla-od-totals__fee">
                                 <dt>@L["Orders.Details.ServiceFee"]</dt>
                                 <dd>@OrderUiHelper.FormatMoney(Model.ServiceFee)</dd>
+                            </div>
+                        }
+                        @if (Model.VatRowAmount is { } vat)
+                        {
+                            <div class="wasla-od-totals__fee" data-order-vat>
+                                <dt>@L["Orders.Details.Vat"]</dt>
+                                <dd>@OrderUiHelper.FormatMoney(vat)</dd>
                             </div>
                         }
                         <div class="wasla-od-totals__grand">
@@ -319,6 +333,7 @@
                                 <div class="wasla-od-customer__fact" data-order-address>
                                     <dt class="visually-hidden">@L["Orders.Details.Address"]</dt>
                                     <dd class="wasla-order-details-address" dir="auto">@OrderUiHelper.DisplayOrDash(Model.CustomerAddress)</dd>
+                                    <partial name="_OrderDoorCode" model="Model" />
                                     <partial name="_OrderAddressDirections" model="Model" />
                                 </div>
                             }
