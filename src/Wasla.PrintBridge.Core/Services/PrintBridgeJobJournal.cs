@@ -32,11 +32,20 @@ public enum PrintJournalStage
     /// removed from the Windows queue, or copies only partly sent. Never printed again and never reported on its own; it
     /// waits for the user's check (printed or not), which is then reported.
     /// </summary>
-    Uncertain
+    Uncertain,
+
+    /// <summary>
+    /// WAS-342: the claim (<c>mark-printing</c>) was sent and its answer has not arrived: the server may or may not have
+    /// claimed the job. Nothing was handed to Windows. Recorded before the claim is sent, so a lost answer or a crash right
+    /// after the claim is still known; settled with <c>mark-claim-lost</c>, which fails the job on the server only while
+    /// it is Printing for this installation. A version without WAS-342 cannot read this stage and sets the journal aside
+    /// (its jobs stay as the server has them), never printing anything because of it.
+    /// </summary>
+    Claiming
 }
 
 /// <summary>
-/// One job between its successful claim and its confirmed last report. It names the connection that claimed the job by
+/// One job between its claim (since WAS-342, from just before the claim is sent) and its confirmed last report. It names the connection that claimed the job by
 /// server URL and a SHA-256 fingerprint of the token; the token itself is never written here.
 /// </summary>
 public sealed record PrintJournalEntry(

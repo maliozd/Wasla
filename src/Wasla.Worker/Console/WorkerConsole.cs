@@ -96,40 +96,26 @@ internal static class WorkerConsole
     // ── Tenant block ────────────────────────────────────────────────────────
 
     /// <summary>
-    /// Writes the tenant block: header, separator, and either a disabled message
-    /// or the per-connection table. Does nothing when sync is active and no connections ran.
+    /// Writes the tenant block: header, separator and the per-connection table. Does nothing when no connections ran.
     /// </summary>
     public static void WriteTenantResult(
         string tenantName,
-        bool syncDisabled,
         IReadOnlyList<OrderSyncConnectionSummary> connections)
     {
-        if (!syncDisabled && connections.Count == 0)
+        if (connections.Count == 0)
             return;
 
         lock (_lock)
         {
             System.Console.WriteLine();
 
-            // Tenant name + sync status on one line.
             System.Console.Write("  ");
             WriteCell(tenantName, TenantNameWidth, ConsoleColor.White);
-            WriteC("Sync: ", ConsoleColor.DarkGray);
-            WriteC(
-                syncDisabled ? "Disabled" : "Active",
-                syncDisabled ? ConsoleColor.Yellow : ConsoleColor.Green);
             System.Console.WriteLine();
 
             // Section separator.
             WriteC("  " + new string('-', TenantSepLen), ConsoleColor.DarkGray);
             System.Console.WriteLine();
-
-            if (syncDisabled)
-            {
-                WriteC("  Order sync is disabled for this tenant. Skipping provider sync.", ConsoleColor.DarkGray);
-                System.Console.WriteLine();
-                return;
-            }
 
             // Table header + separator + data rows.
             WriteTableHeader();

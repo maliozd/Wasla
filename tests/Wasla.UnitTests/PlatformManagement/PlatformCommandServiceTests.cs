@@ -315,21 +315,12 @@ public sealed partial class PlatformCommandServiceTests : IDisposable
         Assert.Equal(2, state.DesiredVersion);
     }
 
-    // ---- Acceptance 7: no provider call outside the gate, for another tenant or an inactive connection ----------------
+    // ---- Acceptance 7: no provider call for a tenant not on Orders, for another tenant or an inactive connection -------
 
-    [Theory]
-    [InlineData("gate-off")]
-    [InlineData("not-listed")]
-    [InlineData("not-orders")]
-    public async Task OutsideTheGateOrOrders_NothingIsOpenedReadOrSent(string refusal)
+    [Fact]
+    public async Task ATenantNotOnOrders_NothingIsOpenedReadOrSent()
     {
-        var gate = refusal switch
-        {
-            "gate-off" => Gate(enabled: false, [Tenant], [Tenant]),
-            "not-listed" => Gate(enabled: true, [OtherTenant], [Tenant, OtherTenant]),
-            _ => Gate(enabled: true, [Tenant], [])
-        };
-        var service = NewService(_databases, gate, _clock, [_store], [_menu]);
+        var service = NewService(_databases, Gate([OtherTenant]), _clock, [_store], [_menu]);
 
         var branch = await service.SetBranchStatusAsync(new(Tenant, _connectionId, User, PlatformTargetStatus.Closed, "press-1"), Ct);
         var product = await service.SetProductSaleStatusAsync(new(Tenant, _connectionId, User, "P-1", PlatformTargetStatus.Passive, "press-2"), Ct);
@@ -678,7 +669,7 @@ public sealed partial class PlatformCommandServiceTests : IDisposable
     {
         var service = NewService(
             _databases,
-            Gate(enabled: true, [Tenant], [Tenant]),
+            Gate([Tenant]),
             _clock,
             [new MockTrendyolYemekStoreClient()],
             [new MockTrendyolYemekMenuClient()]);
@@ -782,7 +773,7 @@ public sealed partial class PlatformCommandServiceTests : IDisposable
 
     private PlatformCommandService Service() => NewService(
         _databases,
-        Gate(enabled: true, [Tenant, OtherTenant], [Tenant, OtherTenant]),
+        Gate([Tenant, OtherTenant]),
         _clock,
         [_store],
         [_menu]);

@@ -141,6 +141,8 @@ builder.Services
 
 builder.Services.AddScoped<ICurrentTenantService, CurrentTenantService>();
 builder.Services.AddWaslaInfrastructure(builder.Configuration);
+// The Live Screen's Yemeksepeti state (WAS-344): requests Wasla's own public webhook address about once a minute.
+builder.Services.AddYemeksepetiWebhookCheck(builder.Configuration);
 // The public contact form: messages are stored in CentralDb and emailed to Wasla:Contact:RecipientEmail.
 builder.Services.AddWaslaContactMessages(builder.Configuration);
 // Registration drafts and mandatory owner phone verification (WAS-192): Wasla:Signup, and the SMS sender of
@@ -192,6 +194,9 @@ if (!app.Environment.IsDevelopment())
 {
     app.UseHttpsRedirection();
 }
+
+// Only the marketing site belongs in search results; every other host answers with X-Robots-Tag: noindex.
+app.UseMiddleware<SearchIndexingMiddleware>();
 
 app.UseStaticFiles();
 

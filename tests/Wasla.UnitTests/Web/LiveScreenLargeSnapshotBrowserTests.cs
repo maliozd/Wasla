@@ -452,6 +452,8 @@ public sealed class LiveScreenLargeSnapshotBrowserTests : IClassFixture<LiveScre
         return await browser.SetUpAsync(async started =>
         {
             await started.SetSystemColorSchemeAsync(scheme, ct);
+            // The panel opens light without a stored choice; the theme under test is the user's choice.
+            await started.AddScriptBeforePageScriptsAsync($"try {{ localStorage.setItem('Wasla.tenant.theme', '{scheme}'); }} catch (e) {{ }}", ct);
             await started.AddScriptBeforePageScriptsAsync(SnapshotProbe, ct);
             var url = new Uri(_fixture.Host.BaseAddress, "/orders/live-display");
             try

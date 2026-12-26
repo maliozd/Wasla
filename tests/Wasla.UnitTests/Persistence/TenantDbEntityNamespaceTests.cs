@@ -26,6 +26,7 @@ public sealed class TenantDbEntityNamespaceTests
         [typeof(Order)] = "Orders",
         [typeof(OrderItem)] = "OrderItems",
         [typeof(OrderItemOption)] = "OrderItemOptions",
+        [typeof(OrderNumberCounter)] = "OrderNumberCounters",
         [typeof(PasswordResetToken)] = "PasswordResetTokens",
         [typeof(PlatformCommand)] = "PlatformCommands",
         [typeof(PlatformConnection)] = "PlatformConnections",

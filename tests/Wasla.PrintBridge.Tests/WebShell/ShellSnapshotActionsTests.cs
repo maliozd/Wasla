@@ -116,17 +116,49 @@ public sealed class ShellSnapshotActionsTests : IDisposable
     }
 
     [Fact]
-    public void Diagnostics_ShowVersionsStateAndTestMode()
+    public void Connection_NamesTheRestaurant_AndThisComputersNameInThePanel()
     {
-        var snapshot = _rig.Factory.Create(Status(dryRun: true));
+        var connection = _rig.Factory.Create(Status()).Connection;
 
-        Assert.Equal("v1.0.0", snapshot.Diagnostics.AppVersion);
-        Assert.Equal("154.0.4258.53", snapshot.Diagnostics.WebView2Version);
-        Assert.Equal(_localizer["Status.Running"], snapshot.Diagnostics.EngineLabel);
-        Assert.Equal(_localizer["Shell.Settings.TestModeOn"], snapshot.Diagnostics.TestModeLabel);
-        Assert.Equal("POS-58", snapshot.Diagnostics.PrinterName);
-        Assert.Null(snapshot.Diagnostics.LastIssue);
-        Assert.Equal(_localizer["Shell.Settings.TestModeOff"], _rig.Factory.Create(Status()).Diagnostics.TestModeLabel);
+        Assert.Equal(TenantName, connection.Title);
+        Assert.Equal(_localizer.GetString("Shell.Settings.ConnectedAs", "Kasa 1"), connection.Summary);
+        Assert.Equal(_localizer["Shell.Settings.Connected"], _rig.Factory.Create(Status(displayName: " ")).Connection.Summary);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("  ")]
+    public void Connection_WithoutAKnownRestaurant_HasANeutralTitle(string tenantName)
+    {
+        Assert.Equal(_localizer["Shell.Settings.Connection"], _rig.Factory.Create(Status(tenantName: tenantName)).Connection.Title);
+    }
+
+    [Fact]
+    public void Connection_WhenItIsNotWorking_SaysWhy_AndNeverClaimsToBeConnected()
+    {
+        var offline = _rig.Factory.Create(Status(BridgeServerConnectionStatus.Error, new PrintBridgeRuntimeIssue(PrintBridgeRuntimeIssueCode.ServerUnreachable))).Connection;
+        var stopped = _rig.Factory.Create(Status(BridgeServerConnectionStatus.Stopped, isRunning: false)).Connection;
+        var none = _rig.Factory.Create(Status(BridgeServerConnectionStatus.NotConfigured, isRunning: false)).Connection;
+
+        // The restaurant stays named while its connection is interrupted; without a connection there is no restaurant.
+        Assert.Equal((TenantName, offline.Detail), (offline.Title, offline.Summary));
+        Assert.Equal((TenantName, stopped.Detail), (stopped.Title, stopped.Summary));
+        Assert.Equal((_localizer["Shell.Settings.Connection"], none.Detail), (none.Title, none.Summary));
+        foreach (var connection in new[] { offline, stopped, none })
+        {
+            Assert.NotEqual(_localizer.GetString("Shell.Settings.ConnectedAs", "Kasa 1"), connection.Summary);
+            Assert.NotEqual(string.Empty, connection.Summary);
+        }
+    }
+
+    [Fact]
+    public void Diagnostics_AreOneLine_WithTheLastContactTheLastErrorAndTheWebView2Version()
+    {
+        var snapshot = _rig.Factory.Create(Status());
+
+        Assert.Equal(
+            _localizer.GetString("Shell.Diagnostics.Summary", snapshot.Activity.LastContact!, "154.0.4258.53"),
+            snapshot.Diagnostics.Summary);
     }
 
     [Fact]
@@ -134,7 +166,7 @@ public sealed class ShellSnapshotActionsTests : IDisposable
     {
         var factory = new ShellSnapshotFactory(_localizer, _rig.Culture, _rig.Settings, _rig.Catalog, () => ShellBusyState.Idle, webView2Version: null);
 
-        Assert.Equal(_localizer["Shell.Diagnostics.Unavailable"], factory.Create(Status()).Diagnostics.WebView2Version);
+        Assert.EndsWith("WebView2 " + _localizer["Shell.Diagnostics.Unavailable"], factory.Create(Status()).Diagnostics.Summary, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -144,10 +176,11 @@ public sealed class ShellSnapshotActionsTests : IDisposable
         var unexpected = _rig.Factory.Create(Status(BridgeServerConnectionStatus.Error, PrintBridgeRuntimeIssue.FromRaw(raw)));
         var offline = _rig.Factory.Create(Status(BridgeServerConnectionStatus.Error, new PrintBridgeRuntimeIssue(PrintBridgeRuntimeIssueCode.ServerUnreachable)));
 
-        Assert.Equal(_localizer["Shell.Detail.UnexpectedError"], unexpected.Diagnostics.LastIssue);
-        Assert.Equal(
+        Assert.EndsWith(_localizer["Shell.Detail.UnexpectedError"], unexpected.Diagnostics.Summary, StringComparison.Ordinal);
+        Assert.EndsWith(
             _localizer.GetRuntimeIssueDetail(new PrintBridgeRuntimeIssue(PrintBridgeRuntimeIssueCode.ServerUnreachable)),
-            offline.Diagnostics.LastIssue);
+            offline.Diagnostics.Summary,
+            StringComparison.Ordinal);
         Assert.DoesNotContain("secret-host", ShellMessageSerializer.SerializePayload(unexpected), StringComparison.Ordinal);
     }
 

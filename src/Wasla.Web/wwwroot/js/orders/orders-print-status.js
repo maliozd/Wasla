@@ -59,7 +59,7 @@
   // Same limit as the Live Screen snapshot request.
   const REQUEST_TIMEOUT_MS = 15000;
   const MODES = ["print", "reprint", "queued", "printing"];
-  const OUTCOMES = ["none", "printed", "failed"];
+  const OUTCOMES = ["none", "printed", "failed", "cancelled"];
 
   function isValidState(state) {
     return !!state
@@ -206,6 +206,16 @@
       return matches;
     }
 
+    // The Focus panel's receipt line names the time of the receipt it was rendered with: a newer state has no time here.
+    function hideOldReceiptTime(orderId, version) {
+      const times = doc.querySelectorAll("[data-receipt-time-for]");
+      const wanted = String(orderId).toLowerCase();
+      for (let i = 0; i < times.length; i++) {
+        if (String(times[i].getAttribute("data-receipt-time-for")).toLowerCase() !== wanted) continue;
+        if (times[i].getAttribute("data-receipt-version") !== String(version)) times[i].hidden = true;
+      }
+    }
+
     return {
       displayedOrderIds: function () {
         const seen = {};
@@ -232,6 +242,7 @@
       },
       apply: function (orderId, state) {
         rootsFor(orderId).forEach(function (rootEl) { applyToRoot(rootEl, state); });
+        hideOldReceiptTime(orderId, state.version);
       },
       isBusy: function (orderId) { return !!(page.isBusy && page.isBusy(orderId)); },
       submitGeneration: function (orderId) { return page.submitGeneration ? page.submitGeneration(orderId) : 0; }
@@ -256,7 +267,8 @@
       const text = state.outcome === "none" ? "" : (outcome.getAttribute("data-label-" + state.outcome) || "");
       outcome.setAttribute("data-print-outcome", state.outcome);
       outcome.classList.toggle("text-danger-emphasis", state.outcome === "failed");
-      outcome.classList.toggle("text-success-emphasis", state.outcome !== "failed");
+      outcome.classList.toggle("text-body-secondary", state.outcome === "cancelled");
+      outcome.classList.toggle("text-success-emphasis", state.outcome !== "failed" && state.outcome !== "cancelled");
       // Written only when it changes, so the status region announces real changes once.
       if (outcome.textContent !== text) outcome.textContent = text;
     }

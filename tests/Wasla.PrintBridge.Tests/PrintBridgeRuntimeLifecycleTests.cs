@@ -108,6 +108,7 @@ public sealed class PrintBridgeRuntimeLifecycleTests : IDisposable
         {
             InstallationId = Guid.NewGuid().ToString("D"),
             DisplayName = "Kitchen POS",
+            TenantName = "Sushi M",
             ServerDeviceNameResolved = true,
             MachineName = "DESKTOP"
         };
@@ -123,6 +124,7 @@ public sealed class PrintBridgeRuntimeLifecycleTests : IDisposable
         Assert.Equal("https://sushim.wasla.local:7200", connection.ServerUrl);
         Assert.Equal(installationId, bridge.InstallationId);
         Assert.Equal(string.Empty, bridge.DisplayName);
+        Assert.Equal(string.Empty, bridge.TenantName);
         Assert.False(bridge.ServerDeviceNameResolved);
     }
 

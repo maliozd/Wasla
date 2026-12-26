@@ -289,7 +289,6 @@ public sealed class OrderSyncStatusRaceSqlServerTests : IClassFixture<SqlServerT
             db.TenantOperationalSettings.Add(new TenantOperationalSettings
             {
                 Id = SettingsId,
-                OrderSyncEnabled = true,
                 AutoApproveNewOrders = false,
                 AutoPrintReceiptOnAutoApprove = false,
                 ReceiptPrintCopyCount = 1,

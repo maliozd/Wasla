@@ -30,7 +30,10 @@ public sealed class RealtimeLifecycleBrowserTests
 
     // In every frame, before the page's scripts: count snapshot reads, connections built, permission requests and shown
     // notifications, and replace Notification with a stand-in in the given permission state (headless browsers have no
-    // real prompt, and the stand-in lets the test see any request at all).
+    // real prompt, and the stand-in lets the test see any request at all). Each page's first snapshot read is held back
+    // for a moment, as on a slow runner (WAS-308): that first snapshot is the page's silent baseline, so an order
+    // inserted before it is read would never be announced. The test waits for the baseline before each new order
+    // (SnapshotApplied); without that wait it fails every time.
     private const string Instrumentation = """
         window.__liveDataReads = 0;
         window.__connectionsBuilt = 0;
@@ -39,8 +42,16 @@ public sealed class RealtimeLifecycleBrowserTests
         window.__restoredFromBfcache = 0;
         (function () {
           const fetch = window.fetch;
+          let firstRead = true;
           window.fetch = function (input) {
-            if (String(input && input.url || input).indexOf('/orders/live-data') >= 0) window.__liveDataReads++;
+            if (String(input && input.url || input).indexOf('/orders/live-data') >= 0) {
+              window.__liveDataReads++;
+              if (firstRead) {
+                firstRead = false;
+                const self = this, args = arguments;
+                return new Promise(function (resolve) { setTimeout(resolve, 1000); }).then(function () { return fetch.apply(self, args); });
+              }
+            }
             return fetch.apply(this, arguments);
           };
           let client;
@@ -107,6 +118,7 @@ public sealed class RealtimeLifecycleBrowserTests
         Assert.True(await browser.WaitForAsync(AllPages(SettingsLoaded), Connect, ct),
             "Notification settings did not load on every page: " + await DescribeSettingsAsync(browser, ct));
         var before = await PreferencesAsync(browser, ct);
+        Assert.True(await browser.WaitForAsync(AllPages(SnapshotApplied), Connect, ct), "Not every page applied its first snapshot: " + await DescribePagesAsync(browser, ct));
 
         // A new order: every page reads it and announces it once, however many duplicates follow.
         var first = await InsertNewOrderAsync(host, $"WAS25-{permission}-1", ct);
@@ -161,6 +173,9 @@ public sealed class RealtimeLifecycleBrowserTests
         var restored = await browser.EvaluateAsync<int>("window.__restoredFromBfcache", ct) > 0;
         if (!restored)
             Assert.True(await browser.EvaluateAsync<bool>(AllPages(CountAnnouncements), ct));
+        // A page loaded again (not restored from the cache) starts with a silent baseline; the next order must come after it.
+        Assert.True(await browser.WaitForAsync(SnapshotApplied.Replace("w.", "window.", StringComparison.Ordinal), Connect, ct),
+            "The returned page did not apply its first snapshot: " + await DescribePagesAsync(browser, ct));
         var third = await InsertNewOrderAsync(host, $"WAS25-{permission}-3", ct);
         await AnnounceAsync(host, third, ct);
         Assert.True(await browser.WaitForAsync(CardShown(third).Replace("w.", "window.", StringComparison.Ordinal), Push, ct));
@@ -191,6 +206,15 @@ public sealed class RealtimeLifecycleBrowserTests
     private static string SumPages(string value) =>
         "(() => { const pages = [window, ...[...document.querySelectorAll('iframe[data-test-page]')].map(f => f.contentWindow)]; " +
         $"return pages.reduce((sum, w) => sum + ({value}), 0); }})()";
+
+    /// <summary>
+    /// The page has applied a snapshot, so its silent baseline is behind it and an order stored from now on is announced.
+    /// <c>shownChangeVersion</c> answers -1 until the store has a snapshot that shows the order; the seeded orders are
+    /// on every page, with a version of 0 or more.
+    /// </summary>
+    private const string SnapshotApplied =
+        "(() => { const card = w.document.querySelector('#ordersLiveScreenHost [data-order-id]'); " +
+        "return !!card && w.WaslaOrders.liveStore.shownChangeVersion(card.getAttribute('data-order-id')) >= 0; })()";
 
     private static string CardShown(Guid orderId) => $"!!w.document.querySelector('#ordersLiveScreenHost [data-order-id=\"{orderId}\"]')";
 

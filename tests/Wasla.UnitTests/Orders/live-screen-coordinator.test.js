@@ -540,6 +540,181 @@ test("a minute boundary updates elapsed labels without rebuilding item nodes", f
   }
 });
 
+// WAS-318: a customer pickup carries the "Gel Al" marker beside its platform on the Live Screen; other modes, an unknown
+// mode and practice orders do not, and a refresh that changes the mode adds or removes the marker in place.
+test("a pickup order shows the Gel Al marker, and a refresh keeps it in step with the order's mode", function () {
+  const document = fakeDocument();
+  const previousDocument = globalThis.document;
+  globalThis.document = document;
+  const host = document.createElement("div");
+  host.id = "ordersLiveScreenHost";
+  function order(n, mode, extra) {
+    return Object.assign({
+      id: guid(n),
+      displayNumber: "YS-" + n,
+      platform: "Yemeksepeti",
+      status: "Preparing",
+      receivedAtUtc: "2026-09-23T07:50:00Z",
+      deliveredAtUtc: null,
+      customerName: "Musteri " + n,
+      totalAmount: 100,
+      fulfillmentMode: mode,
+      items: [{ productName: "Lahmacun", quantity: 1, notes: null }]
+    }, extra || {});
+  }
+  function snapshot(orders) {
+    return { serverTimeUtc: "2026-09-23T08:00:00Z", orders: orders, todayOrderCount: orders.length, cancelledOrderCount: 0 };
+  }
+  function marker(id) {
+    const card = host.querySelector('[data-order-id="' + id + '"]');
+    assert.ok(card, "card " + id);
+    return card.querySelector("[data-fulfillment-badge]");
+  }
+  try {
+    const browser = store.attachBrowser({
+      opts: {
+        displayCulture: "tr-TR",
+        timeZoneId: "Europe/Istanbul",
+        canManageOrders: true,
+        messages: {
+          elapsedMinutes: "{0} dk",
+          viewDetails: "Detay",
+          statusNewBadge: "Yeni",
+          platformYemeksepeti: "Yemeksepeti",
+          ordersFullscreenTotal: "Tutar",
+          ordersActions: "İşlemler",
+          demoBadge: "Deneme",
+          fulfillmentPickup: "Gel Al",
+          fulfillmentPickupHint: "Müşteri siparişi restorandan teslim alır"
+        }
+      },
+      state: {},
+      getMessage: function (key) { return this.opts.messages[key] || key; },
+      showMessage: function () {},
+      debugWarn: function () {},
+      table: {},
+      audio: {}
+    }, { document: document, performance: { now: function () { return Date.now(); } } }, store);
+
+    browser.renderSnapshot(snapshot([
+      order(1, "CustomerPickup"),
+      order(2, "PlatformCourier"),
+      order(3, "RestaurantCourier"),
+      order(4, null),
+      order(5, "CustomerPickup", { isDemo: true })
+    ]));
+
+    const pickup = marker(guid(1));
+    assert.ok(pickup);
+    assert.equal(pickup.querySelector(".wasla-fulfillment-badge__text").textContent, "Gel Al");
+    assert.equal(pickup.title, "Müşteri siparişi restorandan teslim alır");
+    // The Board card gives the marker its own line under the head; the List row keeps it beside the platform.
+    assert.ok(/wasla-live-card__fulfillment|orders-card-platform/.test(pickup.parentElement.className), pickup.parentElement.className);
+    assert.equal(marker(guid(2)), null);
+    assert.equal(marker(guid(3)), null);
+    assert.equal(marker(guid(4)), null);
+    assert.equal(marker(guid(5)), null);
+
+    browser.renderSnapshot(snapshot([
+      order(1, "PlatformCourier"),
+      order(2, "CustomerPickup"),
+      order(3, "RestaurantCourier"),
+      order(4, null),
+      order(5, "CustomerPickup", { isDemo: true })
+    ]));
+
+    assert.equal(marker(guid(1)), null);
+    assert.ok(marker(guid(2)));
+    assert.equal(host.querySelectorAll("[data-fulfillment-badge]").length, 1);
+  } finally {
+    globalThis.document = previousDocument;
+  }
+});
+
+// WAS-320: a ready pickup the server says the restaurant completes offers "Picked up by customer"; any other ready order
+// offers nothing. A refresh that changes the server's answer redraws the action.
+test("a ready pickup the restaurant completes offers the handover, and only that order", function () {
+  const document = fakeDocument();
+  const previousDocument = globalThis.document;
+  globalThis.document = document;
+  const host = document.createElement("div");
+  host.id = "ordersLiveScreenHost";
+  function order(n, completes, extra) {
+    return Object.assign({
+      id: guid(n),
+      displayNumber: "YS-" + n,
+      platform: "Yemeksepeti",
+      status: "ReadyForPickup",
+      receivedAtUtc: "2026-09-23T07:50:00Z",
+      deliveredAtUtc: null,
+      customerName: "Musteri " + n,
+      totalAmount: 100,
+      fulfillmentMode: "CustomerPickup",
+      restaurantCompletesPickup: completes,
+      items: [{ productName: "Hardal Burger", quantity: 1, notes: null }]
+    }, extra || {});
+  }
+  function snapshot(orders) {
+    return { serverTimeUtc: "2026-09-23T08:00:00Z", orders: orders, todayOrderCount: orders.length, cancelledOrderCount: 0 };
+  }
+  function actions(id) {
+    const card = host.querySelector('[data-order-id="' + id + '"]');
+    assert.ok(card, "card " + id);
+    return card.querySelectorAll("[data-order-action]").map(function (button) {
+      return button.getAttribute("data-order-action") + ":" + button.textContent;
+    });
+  }
+  try {
+    const browser = store.attachBrowser({
+      opts: {
+        displayCulture: "tr-TR",
+        timeZoneId: "Europe/Istanbul",
+        canManageOrders: true,
+        messages: {
+          elapsedMinutes: "{0} dk",
+          viewDetails: "Detay",
+          statusNewBadge: "Yeni",
+          platformYemeksepeti: "Yemeksepeti",
+          ordersFullscreenTotal: "Tutar",
+          ordersActions: "İşlemler",
+          ordersMarkPickedUp: "Müşteriye teslim edildi",
+          fulfillmentPickup: "Gel Al",
+          fulfillmentPickupHint: "Müşteri siparişi restorandan teslim alır"
+        }
+      },
+      state: {},
+      getMessage: function (key) { return this.opts.messages[key] || key; },
+      showMessage: function () {},
+      debugWarn: function () {},
+      table: {},
+      audio: {}
+    }, { document: document, performance: { now: function () { return Date.now(); } } }, store);
+
+    browser.renderSnapshot(snapshot([
+      order(1, true),
+      order(2, false),
+      order(3, true, { status: "Preparing" }),
+      order(4, true, { isDemo: true })
+    ]));
+
+    assert.deepEqual(actions(guid(1)), ["mark-delivered:Müşteriye teslim edildi"]);
+    assert.deepEqual(actions(guid(2)), []);
+    assert.deepEqual(actions(guid(4)), []);
+
+    browser.renderSnapshot(snapshot([
+      order(1, false),
+      order(2, true),
+      order(3, true, { status: "Preparing" }),
+      order(4, true, { isDemo: true })
+    ]));
+
+    assert.deepEqual(actions(guid(1)), []);
+    assert.deepEqual(actions(guid(2)), ["mark-delivered:Müşteriye teslim edildi"]);
+  } finally {
+    globalThis.document = previousDocument;
+  }
+});
+
 test("pending audio cannot delay polling or notify the same order again after a mutation", async function () {
   const time = clock();
   const http = deferredFetch();
@@ -789,6 +964,7 @@ function fakeDocument() {
       return null;
     },
     focus: function () { doc.activeElement = this; },
+    addEventListener: function () {},
     querySelector: function (selector) { return queryAll(this, selector)[0] || null; },
     querySelectorAll: function (selector) { return queryAll(this, selector); }
   };
@@ -1740,8 +1916,13 @@ test("detail failure renders a retry control for the current Focus selection", a
 });
 
 test("narrow Focus shows the queue until an order is chosen", () => {
+  const page = {
+    scrollY: 480,
+    scrollTo: function (to) { page.scrollY = to.behavior === "instant" ? to.top : null; },
+    matchMedia: function () { return { matches: true, addEventListener: function () {}, addListener: function () {} }; }
+  };
   const h = boardHarness(true, {
-    global: { matchMedia: function () { return { matches: true, addEventListener: function () {}, addListener: function () {} }; } },
+    global: page,
     liveDetailModal: {
       loadPanel: function (container) {
         paintDetail(container, "approve");
@@ -1760,12 +1941,128 @@ test("narrow Focus shows the queue until an order is chosen", () => {
     assert.equal(h.host.querySelector(".wasla-live-focus").className.indexOf("wasla-live-focus--show-detail"), -1);
     h.browser.selectOrder(guid(1), true);
     assert.equal(h.host.querySelector(".wasla-live-focus").className.indexOf("wasla-live-focus--show-detail") >= 0, true);
+    // The order opens at its top with focus on the way back; the queue comes back where the page was.
+    const back = h.host.querySelector("[data-focus-back]");
+    assert.equal(back.textContent, "backToQueue");
+    assert.equal(h.doc.activeElement === back, true);
+    assert.equal(page.scrollY, 0);
     const opener = h.host.querySelector("[data-focus-select]");
-    h.doc.body.focus();
     h.browser.showQueue();
     assert.equal(h.host.querySelector(".wasla-live-focus").className.indexOf("wasla-live-focus--show-detail"), -1);
-    assert.equal(h.doc.activeElement, opener);
+    assert.equal(h.doc.activeElement === opener, true);
+    assert.equal(page.scrollY, 480);
   } finally { h.restore(); }
+});
+
+test("a Focus line names the platform's codes, a pre-order and a pickup only when they apply", () => {
+  const h = boardHarness();
+  try {
+    const body = snapshot([guid(1), guid(2), guid(3), guid(4)]);
+    body.orders[0].waslaOrderNumber = 151;
+    preOrder(body.orders[1], "2026-09-23T16:30:00Z", "CustomerPickup").fulfillmentMode = "CustomerPickup";
+    body.orders[2].fulfillmentMode = "CustomerPickup";
+    body.orders[2].requestedTime = { atUtc: "2026-09-23T11:45:00Z", kind: "CustomerPickup" };
+    body.orders[3].fulfillmentMode = "CustomerPickup";
+    h.view("focus");
+    h.browser.renderSnapshot(body);
+    const line = id => focusEntry(h.host, id);
+    const pickupTime = id => { const el = line(id).querySelector("[data-pickup-line-time]"); return el && el.textContent; };
+    assert.equal(line(guid(1)).querySelector("[data-order-code]").textContent, "151");
+    assert.equal(line(guid(1)).querySelector(".wasla-live-focus-entry__code").title, "151 · TY");
+    assert.equal(line(guid(1)).querySelector("[data-preorder-badge]"), null);
+    assert.equal(line(guid(1)).querySelector("[data-fulfillment-badge]"), null);
+    // A pre-order that is collected names its time once, with the pre-order.
+    assert.equal(shownBadge(line(guid(2))).time, "19:30");
+    assert.equal(line(guid(2)).querySelector("[data-fulfillment-badge]") !== null, true);
+    assert.equal(pickupTime(guid(2)), null);
+    assert.equal(line(guid(3)).querySelector("[data-fulfillment-badge]") !== null, true);
+    assert.equal(pickupTime(guid(3)), "14:45");
+    assert.equal(line(guid(4)).querySelector("[data-fulfillment-badge]") !== null, true);
+    assert.equal(pickupTime(guid(4)), null);
+    // The status is in the group's heading; the line keeps the words for a screen reader only.
+    assert.equal(line(guid(3)).querySelector("[data-status-badge]").className, "visually-hidden");
+
+    // A later time and a cancelled pickup time reach the line that is already there.
+    const kept = line(guid(3));
+    body.orders[2].requestedTime.atUtc = "2026-09-23T12:10:00Z";
+    h.browser.renderSnapshot(body);
+    assert.equal(line(guid(3)) === kept, true);
+    assert.equal(pickupTime(guid(3)), "15:10");
+    body.orders[2].requestedTime = null;
+    h.browser.renderSnapshot(body);
+    assert.equal(pickupTime(guid(3)), null);
+  } finally { h.restore(); }
+});
+
+test("Completed is closed in Focus until it is opened, and the Board remembers the same choice", () => {
+  const h = boardHarness(true, { liveDetailModal: focusDetailModal() });
+  try {
+    const body = snapshot([guid(1), guid(2)]);
+    body.orders[1].status = "Delivered";
+    body.orders[1].deliveredAtUtc = "2026-09-23T07:40:00Z";
+    h.view("focus");
+    h.browser.renderSnapshot(body);
+    const parts = () => ({
+      toggle: h.host.querySelector('[data-board-summary-toggle="completed"]'),
+      list: h.host.querySelector('[data-board-list="completed"]')
+    });
+    assert.equal(h.host.querySelectorAll("[data-board-summary-toggle]").length, 1);
+    assert.equal(parts().toggle.getAttribute("aria-expanded"), "false");
+    assert.equal(parts().toggle.getAttribute("aria-controls"), parts().list.id);
+    assert.equal(parts().list.hidden, true);
+    assert.equal(h.host.querySelector('[data-board-list="new"]').hidden, false);
+
+    h.browser.toggleSummary("completed");
+    assert.equal(parts().toggle.getAttribute("aria-expanded"), "true");
+    assert.equal(parts().list.hidden, false);
+    h.browser.renderSnapshot(body);
+    assert.equal(parts().list.hidden, false);
+    h.view("board");
+    h.browser.renderSnapshot(body);
+    assert.equal(parts().list.hidden, false);
+    h.browser.toggleSummary("completed");
+    h.view("focus");
+    h.browser.renderSnapshot(body);
+    assert.equal(parts().list.hidden, true);
+  } finally { h.restore(); }
+});
+
+test("a selected order read again keeps its products where the operator scrolled them", async () => {
+  const h = boardHarness(true, { liveDetailModal: focusDetailModal() });
+  try {
+    const body = snapshot([guid(1), guid(2)]);
+    h.view("focus");
+    h.browser.renderSnapshot(body);
+    await flush();
+    const products = () => h.host.querySelector("[data-detail-scroll]");
+    const first = products();
+    first.scrollTop = 240;
+    body.orders[0].status = "Preparing";
+    h.browser.renderSnapshot(body);
+    await flush();
+    assert.equal(products() === first, false);
+    assert.equal(products().scrollTop, 240);
+    h.browser.selectOrder(guid(2), true);
+    await flush();
+    assert.equal(products().scrollTop || 0, 0);
+  } finally { h.restore(); }
+});
+
+test("Focus asks for its own panel and the modal for its own", async () => {
+  const doc = fakeDocument();
+  const asked = [];
+  const client = detailModal.createDetailClient({
+    fetch: function (url) { asked.push(url); return Promise.resolve({ ok: true, text: async () => "<p>ready</p>" }); },
+    getMessage: function (key) { return key; },
+    urlFor: (id, consumer) => detailModal.detailUrl("/orders/{id}/detail-panel", id, consumer),
+    document: doc
+  });
+  for (const consumer of ["focus", "modal"]) {
+    const container = doc.createElement("div");
+    container.isConnected = true;
+    await client.load(container, guid(1), consumer);
+  }
+  assert.deepEqual(asked, ["/orders/" + guid(1) + "/detail-panel?view=focus", "/orders/" + guid(1) + "/detail-panel"]);
 });
 
 test("during order training an empty board speaks of the practice order, never of the restaurant's orders", () => {
@@ -2504,40 +2801,31 @@ test("reduced motion uses static order-note emphasis without the pulse class", a
   } finally { h.restore(); }
 });
 
+/** The parts of _OrderFocusPanel the store works with: the soft area (empty here), the scrolling products, the actions. */
 function paintFocusDetail(container, orderId) {
   while (container.firstChild) container.removeChild(container.firstChild);
   const wrap = document.createElement("div");
-  wrap.className = "wasla-live-detail";
+  wrap.className = "wasla-live-detail wasla-focus-order";
   wrap.setAttribute("data-order-id", orderId);
-  const body = document.createElement("div");
-  body.className = "wasla-live-detail__body";
-  const products = document.createElement("section");
-  products.className = "wasla-live-detail__products";
-  const itemNote = document.createElement("p");
-  itemNote.className = "wasla-live-detail__note";
-  itemNote.textContent = "No onions";
-  products.appendChild(itemNote);
-  const facts = document.createElement("aside");
-  facts.className = "wasla-live-detail__facts";
-  const customer = document.createElement("p");
-  customer.className = "wasla-live-detail__customer";
-  customer.textContent = "Ada";
-  const factsList = document.createElement("dl");
-  factsList.className = "wasla-live-detail__fact-list";
-  const payment = document.createElement("div");
-  payment.setAttribute("data-payment-method", "");
-  factsList.appendChild(payment);
-  facts.appendChild(customer);
-  facts.appendChild(factsList);
-  body.appendChild(products);
-  body.appendChild(facts);
   const actions = document.createElement("div");
-  actions.className = "wasla-live-detail__actions";
+  actions.className = "wasla-live-detail__actions wasla-focus-order__actions";
   const button = document.createElement("button");
   button.setAttribute("data-order-action", "approve");
   actions.appendChild(button);
-  wrap.appendChild(body);
+  const info = document.createElement("div");
+  info.className = "wasla-focus-order__info";
+  info.setAttribute("data-focus-info", "");
+  info.hidden = true;
+  const products = document.createElement("section");
+  products.className = "wasla-focus-order__products";
+  products.setAttribute("data-detail-scroll", "");
+  const itemNote = document.createElement("p");
+  itemNote.className = "wasla-focus-item__note";
+  itemNote.textContent = "No onions";
+  products.appendChild(itemNote);
   wrap.appendChild(actions);
+  wrap.appendChild(info);
+  wrap.appendChild(products);
   container.appendChild(wrap);
 }
 
@@ -2578,20 +2866,17 @@ test("Focus renders the order note apart from the item note and omits an empty n
     await flush();
     const panel = h.host.querySelector(".wasla-live-detail");
     const orderNote = panel.querySelector("[data-order-note]");
-    const itemNote = panel.querySelector(".wasla-live-detail__note");
+    const itemNote = panel.querySelector(".wasla-focus-item__note");
     assert.equal(panel.getAttribute("data-order-id"), noted);
     assert.equal(orderNote.querySelector("[data-order-note-text]").textContent, "Zili çalmayın, arayın.");
     assert.equal(orderNote.querySelector(".wasla-live-focus-order-note__label").textContent, "orderNote");
     assert.equal(itemNote.textContent, "No onions");
     assert.equal(orderNote.contains(itemNote), false);
     assert.equal(itemNote.contains(orderNote), false);
-    assert.equal(hasClass(orderNote, "wasla-live-detail__note"), false);
-    const facts = panel.querySelector(".wasla-live-detail__facts");
-    const paymentList = facts.querySelector(".wasla-live-detail__fact-list");
-    assert.equal(facts.contains(orderNote), true);
-    assert.equal(paymentList.nextElementSibling, orderNote);
-    assert.equal(paymentList.querySelector("[data-payment-method]").nextElementSibling, null);
-    assert.equal(panel.querySelector(".wasla-live-detail__products").contains(orderNote), false);
+    const info = panel.querySelector("[data-focus-info]");
+    assert.equal(orderNote.parentElement === info, true);
+    assert.equal(info.hidden, false);
+    assert.equal(panel.querySelector("[data-detail-scroll]").contains(orderNote), false);
     assert.equal(panel.querySelectorAll("[data-order-note]").length, 1);
     assert.equal(panel.querySelector(".wasla-live-detail__actions").contains(orderNote), false);
     assert.equal(hasClass(panel, "order-row-new"), false);
@@ -2603,23 +2888,35 @@ test("Focus renders the order note apart from the item note and omits an empty n
     const next = h.host.querySelector(".wasla-live-detail");
     assert.equal(next.getAttribute("data-order-id"), plain);
     assert.equal(next.querySelector("[data-order-note]"), null);
-    assert.equal(next.querySelector(".wasla-live-detail__note") !== null, true);
+    assert.equal(next.querySelector("[data-focus-info]").hidden, true);
+    assert.equal(next.querySelector(".wasla-focus-item__note") !== null, true);
     assert.equal(hasClass(next, "order-row-new"), false);
     assert.equal(h.browser.orderNoteAttentionState(plain).phase, "idle");
+
+    // The platform sends a note later, then takes it back: the soft area comes and goes with it.
+    body.orders[1].customerNote = "Kapıda bekleyin.";
+    h.browser.renderSnapshot(body);
+    await flush();
+    const area = h.host.querySelector("[data-focus-info]");
+    assert.equal(area.hidden, false);
+    assert.equal(area.querySelector("[data-order-note-text]").textContent, "Kapıda bekleyin.");
+    body.orders[1].customerNote = "";
+    h.browser.renderSnapshot(body);
+    await flush();
+    assert.equal(h.host.querySelector("[data-focus-info]").hidden, true);
+    assert.equal(h.host.querySelector("[data-order-note]"), null);
   } finally { h.restore(); }
 });
 
 test("Focus highlight finishes before the order-note pulse and selection does not restart it", async function () {
   const clock = attentionClock(2000000);
-  const css = require("node:fs").readFileSync(require.resolve("../../../src/Wasla.Web/wwwroot/css/wasla-theme.css"), "utf8");
+  const css = liveScreenCss();
   const focusPulse = css.match(/\.wasla-live-focus \[data-order-note\]\.wasla-order-note-attention\s*\{[^}]*\}/);
   assert.equal(focusPulse !== null, true);
   assert.equal(/!important/.test(focusPulse[0]), false);
   assert.match(focusPulse[0], /animation-name:\s*waslaOrderNoteAttention/);
-  assert.match(css, /\.wasla-live-focus \.wasla-live-focus-order-note__text\s*\{[^}]*font-size:\s*\.875rem/);
-  assert.match(css, /\.wasla-live-focus \.wasla-live-focus-order-note__text\s*\{[^}]*white-space:\s*normal/);
-  assert.equal(/\.wasla-live-focus \.wasla-live-focus-order-note__text\s*\{[^}]*-webkit-line-clamp/.test(css), false);
-  assert.match(css, /\.wasla-live-focus \.wasla-live-focus-order-note\s*\{[^}]*border-inline-start:\s*3px solid #e0b48a/);
+  assert.match(css, /\.wasla-live-focus-order-note__text\s*\{[^}]*white-space:\s*pre-line/);
+  assert.equal(/\.wasla-live-focus-order-note__text\s*\{[^}]*-webkit-line-clamp/.test(css), false);
   assert.match(css, /\.wasla-live-screen-host--focus \.wasla-live-focus-entry\.order-row-new\.color-orange\s*\{[^}]*background-color:\s*#ffe4d1/);
   assert.equal(css.includes(".wasla-live-detail.order-row-new"), false);
   assert.match(css, /@media \(prefers-reduced-motion:\s*reduce\)[\s\S]*\.wasla-live-screen-host--focus \.wasla-live-focus-entry\.order-row-new\.behavior-pulse[\s\S]*animation:\s*none !important/);
@@ -2675,7 +2972,7 @@ test("Focus highlight finishes before the order-note pulse and selection does no
     h.browser.selectOrder(fresh, true);
     await flush();
     assert.equal(note.querySelector("[data-order-note-text]").textContent, "Güvenliğe teslim.");
-    assert.equal(panel.querySelector(".wasla-live-detail__note").contains(note), false);
+    assert.equal(panel.querySelector(".wasla-focus-item__note").contains(note), false);
     assert.equal(hasClass(note, "wasla-order-note-attention"), false);
     assert.equal(h.browser.orderNoteAttentionState(fresh).phase, "idle");
 
@@ -3291,7 +3588,7 @@ test("a page knows no ids before its first snapshot, so it cannot hand over an e
 
 /** The snapshot as a Manager or Owner receives it: the orders plus the automation section. */
 function withAutomation(body, autoApprove, autoReceipt) {
-  body.automation = { orderSync: "Active", autoApprove: autoApprove, autoReceipt: autoReceipt };
+  body.automation = { autoApprove: autoApprove, autoReceipt: autoReceipt };
   return body;
 }
 
@@ -3436,6 +3733,25 @@ test("Board cards grow with their content: no fixed height, no clipping preview 
   for (const gone of ["ResizeObserver", "IntersectionObserver", "has-item-overflow", "data-board-clipped"])
     assert.equal(script.includes(gone), false, gone + " is not used any more: the card shows a count, not a measurement");
   assert.equal(/wasla-board-details-nudge/.test(boardCss()), false, "Details no longer pulses for hidden products");
+});
+
+test("a removed ingredient has a line of its own with a minus on a Board card", () => {
+  const mark = " (çıkarıldı)";
+  const item = options => ({ productName: "Burger", quantity: 1, options });
+  assert.deepEqual(store.itemOptionLines(item(["Cheddar", "Mantar", "Soğan (çıkarıldı)", "Turşu (çıkarıldı)", "Kola", "Patates"]), mark),
+    ["Cheddar · Mantar", "- Soğan (çıkarıldı)", "- Turşu (çıkarıldı)", "Kola · Patates"]);
+  assert.deepEqual(store.itemOptionLines(item(["Soğan (çıkarıldı)"]), mark), ["- Soğan (çıkarıldı)"]);
+  assert.deepEqual(store.itemOptionLines(item(["Cheddar", " ", "Kola"]), mark), ["Cheddar · Kola"]);
+  assert.deepEqual(store.itemOptionLines(item([]), mark), []);
+  assert.deepEqual(store.itemOptionLines(item(["Cheddar", "Soğan (çıkarıldı)"]), undefined), ["Cheddar · Soğan (çıkarıldı)"], "nothing is lost without the mark");
+
+  const h = boardHarness(true, { opts: { removedOptionMark: mark } });
+  try {
+    const body = snapshot([guid(1)]);
+    body.orders[0].items = [item(["Cheddar", "Soğan (çıkarıldı)"])];
+    h.browser.renderSnapshot(body);
+    assert.deepEqual(h.card(guid(1)).querySelectorAll(".wasla-live-screen-card__options").map(el => el.textContent), ["Cheddar", "- Soğan (çıkarıldı)"]);
+  } finally { h.restore(); }
 });
 
 test("a Board card lists up to eight products with their options and notes; a longer order shows seven and +N", () => {
@@ -4122,4 +4438,252 @@ test("the practice order is rendered but counted neither in the column nor in 'S
       assert.equal(column.querySelector("[data-live-show-more]").textContent, "Show 1 more", view);
     }
   } finally { h.restore(); }
+});
+
+// ---- WAS-358: the restaurant's own order number, with the platform's codes below it ----
+
+function numbered(ids) {
+  const body = snapshot(ids);
+  body.orders.forEach(function (order, i) {
+    order.displayNumber = "1000003250" + (i + 1);
+    order.waslaOrderNumber = 999990 + i;
+    order.shortOrderCode = "1E" + (i + 1);
+  });
+  return body;
+}
+
+test("the own number is the main code and the platform's codes stand with it; without one the platform's number stands alone", () => {
+  const codes = store.orderCodes;
+  assert.deepEqual(codes({ waslaOrderNumber: 47, displayNumber: "10000032505", shortOrderCode: "1E1" }),
+    { main: "47", platform: "10000032505 · 1E1", line: "47 · 10000032505 · 1E1" });
+  assert.deepEqual(codes({ waslaOrderNumber: 47, displayNumber: "4D5AC", shortOrderCode: null }),
+    { main: "47", platform: "4D5AC", line: "47 · 4D5AC" });
+  assert.deepEqual(codes({ waslaOrderNumber: null, displayNumber: "10000032505", shortOrderCode: "1E1" }),
+    { main: "10000032505", platform: "", line: "10000032505" });
+});
+
+test("a snapshot with a malformed own number is refused, and one without the number is accepted", () => {
+  const body = snapshot([guid(1)]);
+  assert.equal(store.validateSnapshot(body).ok, true);
+  body.orders[0].waslaOrderNumber = 47;
+  assert.equal(store.validateSnapshot(body).ok, true);
+  for (const wrong of ["47", 4.5, -1, {}]) {
+    body.orders[0].waslaOrderNumber = wrong;
+    assert.equal(store.validateSnapshot(body).ok, false, String(wrong));
+  }
+});
+
+test("Board, List and Focus show the own number with the platform's codes below it, and the buttons carry both", () => {
+  const h = boardHarness(true, { liveDetailModal: { loadPanel: () => Promise.resolve(true) } });
+  try {
+    const body = numbered([guid(1), guid(2)]);
+    // Stored before the numbers: it looks as it always did.
+    delete body.orders[1].waslaOrderNumber;
+    for (const view of ["board", "list"]) {
+      h.view(view);
+      h.browser.renderSnapshot(body);
+      const code = h.card(guid(1)).querySelector(".wasla-live-screen-card__code");
+      const link = code.querySelector("a");
+      assert.equal(link.textContent, "999990", view);
+      assert.equal(link.getAttribute("aria-label"), "999990 · 10000032501 · 1E1", view);
+      assert.equal(code.querySelector("[data-platform-codes] bdi").textContent, "10000032501 · 1E1", view);
+      assert.equal(code.querySelector("[data-platform-codes] bdi").getAttribute("dir"), "ltr", view);
+      const approve = h.card(guid(1)).querySelector('[data-order-action="approve"]');
+      assert.equal(approve.getAttribute("data-order-code"), "999990", view);
+      assert.equal(approve.getAttribute("data-order-platform-codes"), "10000032501 · 1E1", view);
+
+      const older = h.card(guid(2));
+      assert.equal(older.querySelector(".wasla-live-screen-card__code").textContent, "10000032502", view);
+      assert.equal(older.querySelector(".wasla-live-screen-card__code a").getAttribute("aria-label"), null, view);
+      assert.equal(older.querySelector('[data-order-action="approve"]').getAttribute("data-order-code"), "10000032502", view);
+      assert.equal(older.querySelector('[data-order-action="approve"]').getAttribute("data-order-platform-codes"), null, view);
+    }
+
+    h.view("focus");
+    h.browser.renderSnapshot(body);
+    const entry = focusEntry(h.host, guid(1));
+    assert.equal(entry.querySelector("[data-order-code]").textContent, "999990");
+    assert.equal(entry.querySelector("[data-platform-codes] bdi").textContent, "10000032501 · 1E1");
+    assert.equal(focusEntry(h.host, guid(2)).querySelector("[data-order-code]").textContent, "10000032502");
+    assert.equal(focusEntry(h.host, guid(2)).querySelector("[data-platform-codes]"), null);
+  } finally { h.restore(); }
+});
+
+test("a code that changes after the first poll reaches the card, its dialogs and the Focus entry", () => {
+  const h = boardHarness(true, { liveDetailModal: { loadPanel: () => Promise.resolve(true) } });
+  try {
+    const body = numbered([guid(1)]);
+    delete body.orders[0].shortOrderCode;
+    for (const view of ["board", "list"]) {
+      h.view(view);
+      body.orders[0].shortOrderCode = null;
+      h.browser.renderSnapshot(body);
+      const card = h.card(guid(1));
+      body.orders[0].shortOrderCode = "1E1";
+      assert.equal(h.browser.renderSnapshot(body).changed, 1, view);
+      assert.equal(h.card(guid(1)), card, view + ": the same card");
+      assert.equal(card.querySelectorAll("[data-platform-codes]").length, 1, view);
+      assert.equal(card.querySelector("[data-platform-codes] bdi").textContent, "10000032501 · 1E1", view);
+      assert.equal(card.querySelector('[data-order-action="approve"]').getAttribute("data-order-platform-codes"), "10000032501 · 1E1", view);
+    }
+    h.view("focus");
+    body.orders[0].shortOrderCode = null;
+    h.browser.renderSnapshot(body);
+    body.orders[0].shortOrderCode = "1E1";
+    h.browser.renderSnapshot(body);
+    assert.equal(focusEntry(h.host, guid(1)).querySelector("[data-platform-codes] bdi").textContent, "10000032501 · 1E1");
+  } finally { h.restore(); }
+});
+
+test("a Board summary line shows the own number and the platform's codes", () => {
+  const h = boardHarness();
+  try {
+    const body = numbered([guid(1), guid(2)]);
+    body.orders[0].status = "Delivered";
+    body.orders[1].status = "Delivered";
+    delete body.orders[1].waslaOrderNumber;
+    h.browser.renderSnapshot(body);
+    h.browser.toggleSummary("completed");
+    const code = id => h.host.querySelector('.wasla-live-summary-row[data-order-id="' + id + '"]').querySelector(".wasla-live-summary-row__code");
+    assert.equal(code(guid(1)).querySelector(".wasla-live-summary-row__main").textContent, "999990");
+    assert.equal(code(guid(1)).querySelector("[data-platform-codes] bdi").textContent, "10000032501 · 1E1");
+    assert.equal(code(guid(1)).title, "999990 · 10000032501 · 1E1");
+    assert.equal(code(guid(2)).textContent, "10000032502");
+  } finally { h.restore(); }
+});
+
+// ---- Pre-orders: the marker with the requested time ----
+
+const PRE_ORDER_WORDS = {
+  preOrder: "Ön sipariş",
+  requestedDelivery: "Beklenen teslimat",
+  requestedCourierPickup: "Kuryenin alacağı saat",
+  requestedCustomerPickup: "Müşterinin alacağı saat"
+};
+
+function preOrder(order, atUtc, kind) {
+  order.isPreOrder = true;
+  order.requestedTime = atUtc ? { atUtc: atUtc, kind: kind || "Delivery" } : null;
+  return order;
+}
+
+function preOrderHarness() {
+  return boardHarness(true, {
+    liveDetailModal: { loadPanel: () => Promise.resolve(true) },
+    getMessage: key => PRE_ORDER_WORDS[key] || key
+  });
+}
+
+function shownBadge(root) {
+  const badge = root.querySelector("[data-preorder-badge]");
+  if (!badge) return null;
+  const time = badge.querySelector("[data-preorder-time]");
+  return { word: badge.querySelector(".wasla-preorder-badge__text").textContent, time: time ? time.textContent : "", title: badge.title };
+}
+
+test("a pre-order carries its marker and time in every view, with the date when the time is not today", () => {
+  const h = preOrderHarness();
+  try {
+    // 11:00 in Istanbul on 23 September.
+    const body = snapshot([guid(1), guid(2), guid(3), guid(4), guid(5)]);
+    preOrder(body.orders[0], "2026-09-23T16:30:00Z");
+    preOrder(body.orders[1], "2026-09-24T09:30:00Z", "CourierPickup");
+    preOrder(body.orders[2], null);
+    // A normal order's requested time is not a marker, and neither is a kind this script does not know.
+    body.orders[3].isPreOrder = false;
+    body.orders[3].requestedTime = { atUtc: "2026-09-23T09:00:00Z", kind: "Delivery" };
+    preOrder(body.orders[4], "2026-09-23T16:30:00Z", "Drone");
+    for (const view of ["board", "list", "focus"]) {
+      h.view(view);
+      h.browser.renderSnapshot(body);
+      const entry = id => view === "focus" ? focusEntry(h.host, id) : h.card(id);
+      assert.deepEqual(shownBadge(entry(guid(1))), { word: "Ön sipariş", time: "19:30", title: "Beklenen teslimat: 19:30" }, view);
+      const tomorrow = shownBadge(entry(guid(2)));
+      assert.match(tomorrow.time, /24\.09\.2026.*12:30/, view);
+      assert.equal(tomorrow.title, "Kuryenin alacağı saat: " + tomorrow.time, view);
+      assert.deepEqual(shownBadge(entry(guid(3))), { word: "Ön sipariş", time: "", title: "" }, view);
+      assert.equal(shownBadge(entry(guid(4))), null, view);
+      assert.deepEqual(shownBadge(entry(guid(5))), { word: "Ön sipariş", time: "19:30", title: "19:30" }, view);
+    }
+  } finally { h.restore(); }
+});
+
+test("the marker follows the order and the day on the same card", () => {
+  const h = preOrderHarness();
+  try {
+    for (const view of ["board", "list", "focus"]) {
+      h.view(view);
+      const body = snapshot([guid(1)]);
+      const order = body.orders[0];
+      h.browser.renderSnapshot(body);
+      const entry = () => view === "focus" ? focusEntry(h.host, guid(1)) : h.card(guid(1));
+      const first = entry();
+      assert.equal(shownBadge(first), null, view);
+
+      preOrder(order, "2026-09-24T09:30:00Z");
+      h.browser.renderSnapshot(body);
+      assert.match(shownBadge(entry()).time, /24\.09\.2026/, view);
+
+      // The next day the same time needs no date.
+      body.serverTimeUtc = "2026-09-24T08:00:00Z";
+      h.browser.renderSnapshot(body);
+      assert.equal(shownBadge(entry()).time, "12:30", view);
+      assert.equal(entry().querySelectorAll("[data-preorder-badge]").length, 1, view);
+
+      order.requestedTime = { atUtc: "2026-09-24T10:00:00Z", kind: "Delivery" };
+      h.browser.renderSnapshot(body);
+      assert.equal(shownBadge(entry()).time, "13:00", view);
+
+      order.isPreOrder = false;
+      h.browser.renderSnapshot(body);
+      assert.equal(shownBadge(entry()), null, view);
+      assert.equal(entry(), first, view + ": the same entry throughout");
+    }
+  } finally { h.restore(); }
+});
+
+test("a Board summary line marks a pre-order with the icon and keeps the words for screen readers", () => {
+  const h = preOrderHarness();
+  try {
+    const body = snapshot([guid(1), guid(2)]);
+    body.orders.forEach(function (order) { order.status = "OnTheWay"; });
+    preOrder(body.orders[0], "2026-09-23T16:30:00Z", "CustomerPickup");
+    h.browser.renderSnapshot(body);
+    const badges = h.host.querySelectorAll("[data-preorder-badge]");
+    assert.equal(badges.length, 1);
+    assert.ok(badges[0].classList.contains("wasla-preorder-badge--compact"));
+    assert.equal(badges[0].title, "Ön sipariş · Müşterinin alacağı saat: 19:30");
+    assert.ok(badges[0].querySelector(".wasla-preorder-badge__text").classList.contains("visually-hidden"));
+    assert.ok(badges[0].querySelector("[data-preorder-time]").classList.contains("visually-hidden"));
+  } finally { h.restore(); }
+});
+
+test("the new order fields are part of the card's content, and malformed ones are refused", () => {
+  const order = snapshot([guid(1)]).orders[0];
+  const before = store.orderContentSignature(order);
+  for (const change of [
+    { isPreOrder: true },
+    { requestedTime: { atUtc: "2026-09-23T16:30:00Z", kind: "Delivery" } },
+    { customerDoorCode: "1907#" }
+  ]) {
+    assert.notEqual(store.orderContentSignature(Object.assign({}, order, change)), before, JSON.stringify(change));
+  }
+  assert.equal(store.preOrderSignature(Object.assign({ isDemo: true }, preOrder(Object.assign({}, order), null))), "", "a practice order is never marked");
+
+  const valid = snapshot([guid(1)]);
+  Object.assign(preOrder(valid.orders[0], "2026-09-23T16:30:00Z"), { customerDoorCode: "1907#" });
+  assert.equal(store.validateSnapshot(valid).ok, true);
+  Object.assign(valid.orders[0], { isPreOrder: null, requestedTime: null, customerDoorCode: null });
+  assert.equal(store.validateSnapshot(valid).ok, true);
+  for (const [field, value, reason] of [
+    ["isPreOrder", "true", "isPreOrder"],
+    ["requestedTime", "19:30", "requestedTime"],
+    ["requestedTime", { atUtc: "soon", kind: "Delivery" }, "requestedTime"],
+    ["requestedTime", { atUtc: "2026-09-23T16:30:00Z" }, "requestedTime"],
+    ["customerDoorCode", 1907, "doorCode"]
+  ]) {
+    const body = snapshot([guid(1)]);
+    body.orders[0][field] = value;
+    assert.equal(store.validateSnapshot(body).reason, reason, field);
+  }
 });

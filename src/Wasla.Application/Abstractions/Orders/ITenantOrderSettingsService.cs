@@ -10,7 +10,14 @@ public sealed record TenantOrderSettingsResult(
     bool AutoApproveNewOrders,
     bool AutoPrintReceiptOnAutoApprove,
     int ReceiptPrintCopyCount,
-    TenantOperationalMode OperationalMode = TenantOperationalMode.Live);
+    TenantOperationalMode OperationalMode = TenantOperationalMode.Live)
+{
+    /// <summary>How the restaurant's own order numbers run, as chosen (WAS-358).</summary>
+    public OrderNumberingMode OrderNumbering { get; init; } = OrderNumberingMode.KeepCounting;
+
+    /// <summary>When <see cref="OrderNumbering"/> starts to apply, while the change is still waiting; otherwise null.</summary>
+    public DateTime? OrderNumberingChangesAtUtc { get; init; }
+}
 
 public sealed record UpdateTenantOrderSettingsCommand(
     bool AutoApproveNewOrders,
@@ -21,4 +28,11 @@ public interface ITenantOrderSettingsService
 {
     Task<TenantOrderSettingsResult> GetAsync(Guid tenantId, CancellationToken ct);
     Task<TenantOrderSettingsResult> UpdateAsync(Guid tenantId, UpdateTenantOrderSettingsCommand command, CancellationToken ct);
+
+    /// <summary>
+    /// Saves only how the order numbers run (WAS-358). The other settings are neither sent nor written, so a page opened
+    /// before they were changed elsewhere cannot put its old values back; <see cref="UpdateAsync"/> in turn leaves the
+    /// numbering alone.
+    /// </summary>
+    Task<TenantOrderSettingsResult> UpdateOrderNumberingAsync(Guid tenantId, OrderNumberingMode numbering, CancellationToken ct);
 }

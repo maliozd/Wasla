@@ -239,6 +239,9 @@ namespace Wasla.Infrastructure.Persistence.Tenant.Migrations
                     b.Property<long>("ChangeVersion")
                         .HasColumnType("bigint");
 
+                    b.Property<DateTime?>("CourierPickupAt")
+                        .HasColumnType("datetime2");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
 
@@ -249,6 +252,18 @@ namespace Wasla.Infrastructure.Persistence.Tenant.Migrations
                         .IsRequired()
                         .HasMaxLength(1000)
                         .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("CustomerAddressDirections")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("CustomerCallCode")
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<string>("CustomerDoorCode")
+                        .HasMaxLength(255)
+                        .HasColumnType("nvarchar(255)");
 
                     b.Property<string>("CustomerName")
                         .IsRequired()
@@ -271,6 +286,9 @@ namespace Wasla.Infrastructure.Persistence.Tenant.Migrations
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
 
+                    b.Property<DateTime?>("ExpectedDeliveryAt")
+                        .HasColumnType("datetime2");
+
                     b.Property<string>("ExternalOrderCode")
                         .IsRequired()
                         .HasMaxLength(128)
@@ -284,6 +302,9 @@ namespace Wasla.Infrastructure.Persistence.Tenant.Migrations
                     b.Property<bool>("FirstReceiptDue")
                         .HasColumnType("bit");
 
+                    b.Property<int?>("FulfillmentMode")
+                        .HasColumnType("int");
+
                     b.Property<string>("IdempotencyKey")
                         .IsRequired()
                         .HasMaxLength(88)
@@ -291,6 +312,9 @@ namespace Wasla.Infrastructure.Persistence.Tenant.Migrations
 
                     b.Property<int>("InternalStatus")
                         .HasColumnType("int");
+
+                    b.Property<bool>("IsPreOrder")
+                        .HasColumnType("bit");
 
                     b.Property<DateTime>("OrderedAt")
                         .ValueGeneratedOnAddOrUpdate()
@@ -303,6 +327,13 @@ namespace Wasla.Infrastructure.Persistence.Tenant.Migrations
                     b.Property<int>("PaymentStatus")
                         .HasColumnType("int");
 
+                    b.Property<DateTime?>("PickupAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("PickupCode")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
                     b.Property<int>("Platform")
                         .HasColumnType("int");
 
@@ -314,6 +345,12 @@ namespace Wasla.Infrastructure.Persistence.Tenant.Migrations
                         .HasMaxLength(64)
                         .HasColumnType("nvarchar(64)");
 
+                    b.Property<DateTime?>("ProviderCallStartedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("ProviderCallTarget")
+                        .HasColumnType("int");
+
                     b.Property<string>("RawPayloadJson")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
@@ -324,6 +361,10 @@ namespace Wasla.Infrastructure.Persistence.Tenant.Migrations
                     b.Property<decimal>("ServiceFee")
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("ShortOrderCode")
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
 
                     b.Property<string>("StoreId")
                         .HasMaxLength(128)
@@ -339,6 +380,16 @@ namespace Wasla.Infrastructure.Persistence.Tenant.Migrations
 
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("datetime2");
+
+                    b.Property<decimal?>("VatAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<int?>("WaslaOrderNumber")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("WaslaOrderNumberSequence")
+                        .HasColumnType("int");
 
                     b.HasKey("Id");
 
@@ -369,9 +420,16 @@ namespace Wasla.Infrastructure.Persistence.Tenant.Migrations
                         .IsUnique()
                         .HasDatabaseName("IX_Orders_Platform_ExternalOrderId");
 
+                    b.HasIndex("WaslaOrderNumber", "WaslaOrderNumberSequence")
+                        .IsUnique()
+                        .HasDatabaseName("IX_Orders_WaslaOrderNumber")
+                        .HasFilter("[WaslaOrderNumber] IS NOT NULL");
+
                     b.ToTable("Orders", null, t =>
                         {
                             t.HasCheckConstraint("CK_Orders_CancellationMetadata", "(CancellationOrigin IS NULL OR InternalStatus = 6) AND ((CancellationReasonCode IS NULL AND CancellationReasonPlatform IS NULL) OR (CancellationOrigin IS NOT NULL AND CancellationReasonCode IS NOT NULL AND CancellationReasonPlatform IS NOT NULL AND CancellationReasonPlatform = Platform))");
+
+                            t.HasCheckConstraint("CK_Orders_WaslaOrderNumber", "(WaslaOrderNumber IS NULL AND WaslaOrderNumberSequence IS NULL) OR (WaslaOrderNumber IS NOT NULL AND WaslaOrderNumberSequence IS NOT NULL AND WaslaOrderNumber >= 1)");
                         });
                 });
 
@@ -405,6 +463,9 @@ namespace Wasla.Infrastructure.Persistence.Tenant.Migrations
                     b.Property<decimal>("TotalPrice")
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
+
+                    b.Property<int?>("UnavailabilityHandling")
+                        .HasColumnType("int");
 
                     b.Property<decimal>("UnitPrice")
                         .HasPrecision(18, 2)
@@ -454,6 +515,26 @@ namespace Wasla.Infrastructure.Persistence.Tenant.Migrations
                         .HasDatabaseName("IX_OrderItemOptions_OrderItemId");
 
                     b.ToTable("OrderItemOptions", (string)null);
+                });
+
+            modelBuilder.Entity("Wasla.Domain.Entities.TenantDb.OrderNumberCounter", b =>
+                {
+                    b.Property<int>("Sequence")
+                        .HasColumnType("int");
+
+                    b.Property<int>("LastNumber")
+                        .HasColumnType("int");
+
+                    b.HasKey("Sequence");
+
+                    b.ToTable("OrderNumberCounters", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            Sequence = 0,
+                            LastNumber = 0
+                        });
                 });
 
             modelBuilder.Entity("Wasla.Domain.Entities.TenantDb.PasswordResetToken", b =>
@@ -1023,10 +1104,14 @@ namespace Wasla.Infrastructure.Persistence.Tenant.Migrations
                     b.Property<int>("OperationalMode")
                         .HasColumnType("int");
 
-                    b.Property<bool>("OrderSyncEnabled")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("bit")
-                        .HasDefaultValue(true);
+                    b.Property<int>("OrderNumbering")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("OrderNumberingChangesAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("OrderNumberingUntilChange")
+                        .HasColumnType("int");
 
                     b.Property<int>("ReceiptPrintCopyCount")
                         .ValueGeneratedOnAdd()

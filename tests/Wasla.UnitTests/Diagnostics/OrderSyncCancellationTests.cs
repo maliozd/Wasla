@@ -87,8 +87,7 @@ public sealed class OrderSyncCancellationTests : IDisposable
         });
         db.TenantOperationalSettings.Add(new TenantOperationalSettings
         {
-            Id = Guid.Parse("00000000-0000-0000-0000-000000000001"),
-            OrderSyncEnabled = true
+            Id = Guid.Parse("00000000-0000-0000-0000-000000000001")
         });
         await db.SaveChangesAsync(ct);
     }
@@ -168,6 +167,8 @@ public sealed class OrderSyncCancellationTests : IDisposable
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
+            // Its key is no "Id" convention, and every new order takes a number from it (WAS-358).
+            modelBuilder.ApplyConfiguration(new Wasla.Infrastructure.Persistence.Tenant.Configurations.OrderNumberCounterConfiguration());
             modelBuilder.Entity<TenantOperationalSettings>(builder =>
             {
                 builder.ToTable("TenantOperationalSettings");

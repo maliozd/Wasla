@@ -38,6 +38,7 @@ internal static class DeviceApi
         ["printed"] = new("POST", JobPath("mark-printed"), FakeToken, null, (c, _) => c.MarkPrintedAsync(JobId, Ct)),
         ["failed"] = new("POST", JobPath("mark-failed"), FakeToken, FailureSentinel,
             (c, _) => c.MarkFailedAsync(JobId, FailureSentinel, Ct)),
+        ["claim-lost"] = new("POST", JobPath("mark-claim-lost"), FakeToken, null, (c, _) => c.MarkClaimLostAsync(JobId, Ct)),
         ["reprint"] = new("POST", JobPath("reprint"), FakeToken, null, (c, _) => c.RequestReprintAsync(JobId, Ct)),
         ["device-name"] = new("PUT", "api/print-bridge/device/name", FakeToken, DeviceNameSentinel,
             (c, _) => c.UpdateDeviceNameAsync(DeviceNameSentinel, Ct)),

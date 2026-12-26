@@ -519,7 +519,6 @@ public sealed class ManualOrderPrintServiceTests : IDisposable
         db.TenantOperationalSettings.Add(new TenantOperationalSettings
         {
             Id = Guid.Parse("00000000-0000-0000-0000-000000000001"),
-            OrderSyncEnabled = true,
             AutoApproveNewOrders = false,
             AutoPrintReceiptOnAutoApprove = autoPrintOnAccepted,
             ReceiptPrintCopyCount = copyCount,
@@ -596,6 +595,8 @@ public sealed class ManualOrderPrintServiceTests : IDisposable
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
+            // Its key is no "Id" convention, and every new order takes a number from it (WAS-358).
+            modelBuilder.ApplyConfiguration(new Wasla.Infrastructure.Persistence.Tenant.Configurations.OrderNumberCounterConfiguration());
             modelBuilder.Entity<TenantOperationalSettings>(builder =>
             {
                 builder.ToTable("TenantOperationalSettings");

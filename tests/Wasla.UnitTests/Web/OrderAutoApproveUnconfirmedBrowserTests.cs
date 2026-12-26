@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Wasla.Application.Orders;
 using Wasla.Domain.Entities.TenantDb;
 using Wasla.Domain.Enums;
 using Wasla.Infrastructure.Persistence.Tenant;
@@ -58,7 +59,11 @@ public sealed class OrderAutoApproveUnconfirmedBrowserTests : IAsyncLifetime
         Assert.Equal("Kabul doğrulanamadı", detail.Title);
         Assert.Equal(0, detail.Actions);
 
-        await LoadAsync(browser, "/orders", "#ordersTableHost", ct);
+        // The Orders table opens on Türkiye's today. The orders were seeded a minute or two before now, so a run that
+        // reaches this line just after Türkiye midnight would find them under yesterday: ask for yesterday and today.
+        var today = OrdersReceivedAtQueryRange.GetTurkeyLocalToday();
+        var range = $"startDate={OrdersReceivedAtQueryRange.FormatWebDate(today.AddDays(-1))}&endDate={OrdersReceivedAtQueryRange.FormatWebDate(today)}";
+        await LoadAsync(browser, "/orders?" + range, "#ordersTableHost", ct);
         var row = await NoteAsync(browser, "#ordersTableHost", UnconfirmedOrderId, ct);
         Assert.Equal("Kabul doğrulanamadı", row.Title);
         Assert.Equal(0, row.Actions);

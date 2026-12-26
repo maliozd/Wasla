@@ -1,4 +1,4 @@
-// Tenant order operational settings: auto approve, receipt creation timing, copy count.
+// Tenant order operational settings: auto approve, order numbering, receipt creation timing, copy count.
 (function (global) {
   "use strict";
 
@@ -62,13 +62,20 @@
     });
   }
 
+  function setNumberingRadio(value) {
+    document.querySelectorAll("input[name=\"orderNumbering\"]").forEach(function (el) {
+      el.checked = el.value === value;
+    });
+  }
+
   function toSettings(settings) {
     const timing = resolveTimingFromSettings(settings);
     return {
       autoApproveNewOrders: !!settings.autoApproveNewOrders,
       autoPrintReceiptOnAutoApprove: timing === TIMING_ON_ACCEPTED,
       receiptCreationTiming: timing,
-      receiptPrintCopyCount: settings.receiptPrintCopyCount || 1
+      receiptPrintCopyCount: settings.receiptPrintCopyCount || 1,
+      orderNumbering: settings.orderNumbering || null
     };
   }
 
@@ -95,6 +102,16 @@
         : O.getMessage("ordersPassive");
       autoApproveBadge.classList.remove("text-bg-secondary", "text-bg-success");
       autoApproveBadge.classList.add(autoApproveEnabled ? "text-bg-success" : "text-bg-secondary");
+    }
+
+    if (cachedSettings.orderNumbering) setNumberingRadio(cachedSettings.orderNumbering);
+    // Only a server response says whether a changed numbering still waits for its start (WAS-358).
+    if ("orderNumberingPending" in settings) {
+      const pendingNumbering = document.getElementById("orderNumberingPending");
+      if (pendingNumbering) {
+        pendingNumbering.querySelector("span").textContent = settings.orderNumberingPending || "";
+        pendingNumbering.hidden = !settings.orderNumberingPending;
+      }
     }
 
     // Order settings only reports the receipt choice; it is changed in Receipt and printer settings (WAS-301).
@@ -130,6 +147,8 @@
       controls.autoPrintReceiptOnAutoApprove = timingToAutoPrint(controls.receiptCreationTiming);
     }
     if (copyCountSelect) controls.receiptPrintCopyCount = parseInt(copyCountSelect.value, 10) || 1;
+    const numberingRadio = document.querySelector("input[name=\"orderNumbering\"]:checked");
+    if (numberingRadio) controls.orderNumbering = numberingRadio.value;
     return controls;
   }
 
@@ -142,6 +161,7 @@
       setTimingRadio(controls.receiptCreationTiming);
     }
     if (copyCountSelect && "receiptPrintCopyCount" in controls) copyCountSelect.value = String(controls.receiptPrintCopyCount);
+    if (controls.orderNumbering) setNumberingRadio(controls.orderNumbering);
   }
 
   async function readSaved() {
@@ -173,24 +193,34 @@
       el.disabled = !!disabled;
     });
     if (copyCountSelect) copyCountSelect.disabled = !!disabled;
-    // The switch stays enabled so it keeps keyboard focus; a change while saving is undone (see bind).
-    if (autoApproveToggle) {
-      if (disabled) autoApproveToggle.setAttribute("aria-busy", "true");
-      else autoApproveToggle.removeAttribute("aria-busy");
-    }
+    // The switch and the numbering choices stay enabled so they keep keyboard focus; a change while saving is undone
+    // (see bind).
+    [autoApproveToggle, document.getElementById("orderNumberingChoices")].forEach(function (el) {
+      if (!el) return;
+      if (disabled) el.setAttribute("aria-busy", "true");
+      else el.removeAttribute("aria-busy");
+    });
   }
 
-  async function update(settings) {
-    const url = O.opts.orderSettingsUrl || "/orders/order-settings";
+  // The numbering has its own save, which carries nothing else, and no other save carries it (WAS-358): a page that has
+  // been open for a while must not put back an older automatic approval with it, nor undo a numbering chosen elsewhere.
+  async function update(settings, numberingChanged) {
+    const url = numberingChanged
+      ? O.opts.orderNumberingUrl || "/orders/order-settings/numbering"
+      : O.opts.orderSettingsUrl || "/orders/order-settings";
     const token = getToken();
 
     const headers = { "X-Requested-With": "fetch" };
     if (token) headers["RequestVerificationToken"] = token;
 
     const body = new URLSearchParams();
-    body.set("autoApproveNewOrders", settings.autoApproveNewOrders ? "true" : "false");
-    body.set("autoPrintReceiptOnAutoApprove", settings.autoPrintReceiptOnAutoApprove ? "true" : "false");
-    body.set("receiptPrintCopyCount", String(settings.receiptPrintCopyCount));
+    if (numberingChanged) {
+      body.set("orderNumbering", settings.orderNumbering);
+    } else {
+      body.set("autoApproveNewOrders", settings.autoApproveNewOrders ? "true" : "false");
+      body.set("autoPrintReceiptOnAutoApprove", settings.autoPrintReceiptOnAutoApprove ? "true" : "false");
+      body.set("receiptPrintCopyCount", String(settings.receiptPrintCopyCount));
+    }
 
     const resp = await fetch(url, { method: "POST", headers: headers, body: body });
     if (!resp.ok) {
@@ -251,7 +281,8 @@
           return Object.assign({}, revertTo, controls);
         });
 
-      ready.then(update).then(function () {
+      const numberingChanged = !!control && control.name === "orderNumbering";
+      ready.then(function (settings) { return update(settings, numberingChanged); }).then(function () {
         feedback(control, "saved");
       }).catch(function (e) {
         if (O.isDebugEnabled()) O.debugWarn("Order settings update failed", e);
@@ -272,6 +303,9 @@
       el.addEventListener("change", onChange);
     });
     if (copyCountSelect) copyCountSelect.addEventListener("change", onChange);
+    document.querySelectorAll("input[name=\"orderNumbering\"]").forEach(function (el) {
+      el.addEventListener("change", onChange);
+    });
   }
 
   document.addEventListener("DOMContentLoaded", function () {

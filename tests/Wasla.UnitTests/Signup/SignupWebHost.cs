@@ -179,6 +179,7 @@ internal sealed class SignupWebHost : IAsyncDisposable
         configureServices?.Invoke(services);
 
         var app = builder.Build();
+        app.UseMiddleware<SearchIndexingMiddleware>();
         app.UseRequestLocalization();
         app.UseRouting();
         app.UseMiddleware<TenantResolutionMiddleware>();
@@ -336,7 +337,8 @@ internal sealed class TestBrowser : IDisposable
             response.Headers.CacheControl?.ToString(),
             response.Content.Headers.ContentType?.MediaType,
             response.Headers.RetryAfter?.Delta,
-            response.Headers.TryGetValues("Referrer-Policy", out var referrerPolicy) ? string.Join(",", referrerPolicy) : null);
+            response.Headers.TryGetValues("Referrer-Policy", out var referrerPolicy) ? string.Join(",", referrerPolicy) : null,
+            response.Headers.TryGetValues("X-Robots-Tag", out var robotsTag) ? string.Join(",", robotsTag) : null);
     }
 
     public void Dispose() => _client.Dispose();
@@ -350,7 +352,8 @@ internal sealed record TestResponse(
     string? CacheControl,
     string? ContentType,
     TimeSpan? RetryAfter = null,
-    string? ReferrerPolicy = null)
+    string? ReferrerPolicy = null,
+    string? RobotsTag = null)
 {
     /// <summary>The JSON body.</summary>
     public JsonElement Json => JsonDocument.Parse(Body).RootElement.Clone();

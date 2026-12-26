@@ -61,7 +61,7 @@ const SAVED = {
 /** The shared modal script against a fake page: the modal shell, its loaded body and Bootstrap's Modal. */
 function settingsHarness(options) {
   const opts = options || {};
-  const calls = { permission: [], modalFetches: 0, shows: 0, posts: [], plays: 0 };
+  const calls = { permission: [], modalFetches: 0, shows: 0, posts: [], plays: 0, settingsReads: [] };
   const ids = {
     notificationSettingsModal: element(),
     notificationSettingsModalBody: element(),
@@ -135,7 +135,12 @@ function settingsHarness(options) {
         });
       }
       if (String(url).indexOf("/current") >= 0) {
-        return Promise.resolve({ ok: true, status: 200, json: function () { return Promise.resolve(Object.assign({}, SAVED)); } });
+        const answer = { ok: true, status: 200, json: function () { return Promise.resolve(Object.assign({}, SAVED)); } };
+        const read = { signal: init && init.signal, answer: null };
+        calls.settingsReads.push(read);
+        // holdSettings: the read waits until the test answers it, like the page's first load on a slow server.
+        if (opts.holdSettings) return new Promise(function (resolve) { read.answer = function () { resolve(answer); }; });
+        return Promise.resolve(answer);
       }
       calls.modalFetches += 1;
       if (opts.modalFails) return Promise.resolve({ ok: false, status: 500 });
@@ -179,6 +184,38 @@ test("show opens the existing modal once, and focus returns to the settings togg
   await h.ids.notificationSettingsModal.dispatch("hidden.bs.modal");
   assert.equal(toggle.focused, 1);
   assert.equal(item.focused, 0);
+});
+
+test("a click while the page's first settings load is still running waits for that load instead of starting over", async function () {
+  const h = settingsHarness({ holdSettings: true });
+  const flush = function () { return new Promise(function (resolve) { setImmediate(resolve); }); };
+
+  // The page starts its load at DOMContentLoaded; the operator clicks before the server has answered.
+  const pageLoad = h.O.notificationSettings.load();
+  await flush();
+  const opening = h.O.notificationSettings.show(element());
+  await flush();
+
+  assert.equal(h.calls.settingsReads.length, 1, "no second settings read");
+  assert.equal(h.calls.settingsReads[0].signal.aborted, false, "the page's own read is not cancelled");
+  assert.equal(h.calls.modalFetches, 0, "the modal waits for the settings");
+
+  h.calls.settingsReads[0].answer();
+  await pageLoad;
+  await opening;
+
+  assert.equal(h.calls.modalFetches, 1);
+  assert.equal(h.calls.shows, 1);
+  assert.equal(h.ids.NewOrderSoundRepeatCount.value, "2", "the settings of that one read are put into the modal");
+});
+
+test("a click with no settings and no load running starts the load itself", async function () {
+  const h = settingsHarness();
+
+  await h.O.notificationSettings.show(element());
+
+  assert.equal(h.calls.settingsReads.length, 1);
+  assert.equal(h.calls.shows, 1);
 });
 
 test("a failed load leaves the modal closed", async function () {

@@ -21,19 +21,16 @@ public enum AutomationState
 /// The tenant's operational mode with the saved automation settings it governs, read together from the tenant's settings
 /// row. The configured flags are the saved settings and are never changed because of the mode; the effective states
 /// say what actually happens now. This is the same rule the automation services apply: automatic approval and
-/// automatic receipts run only when configured on and the tenant is Live. Order synchronization does not depend on
-/// the mode: orders are fetched and kept in Setup too.
+/// automatic receipts run only when configured on and the tenant is Live. Order intake is not a setting: a connected
+/// platform always delivers its orders, in Setup too (WAS-343).
 /// </summary>
 public sealed record TenantAutomationStatus(
     TenantOperationalMode Mode,
-    bool OrderSyncConfigured,
     bool AutoApproveConfigured,
     bool AutoReceiptConfigured)
 {
-    /// <summary>A tenant without a settings row: the established defaults (Live, sync on, no automatic approval or receipts).</summary>
-    public static TenantAutomationStatus WithoutSettings { get; } = new(TenantOperationalMode.Live, true, false, false);
-
-    public AutomationState OrderSync => OrderSyncConfigured ? AutomationState.Active : AutomationState.Off;
+    /// <summary>A tenant without a settings row: the established defaults (Live, no automatic approval or receipts).</summary>
+    public static TenantAutomationStatus WithoutSettings { get; } = new(TenantOperationalMode.Live, false, false);
 
     public AutomationState AutoApprove => Effective(Mode, AutoApproveConfigured);
 

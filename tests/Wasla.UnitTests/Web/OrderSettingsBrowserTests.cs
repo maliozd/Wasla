@@ -4,6 +4,7 @@ using System.Xml.Linq;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Wasla.Domain.Entities.TenantDb;
+using Wasla.Domain.Enums;
 using Wasla.Infrastructure.Persistence.Tenant;
 using Wasla.UnitTests.Admin;
 
@@ -11,8 +12,8 @@ namespace Wasla.UnitTests.Web;
 
 /// <summary>
 /// WAS-301 Order settings in a real headless Chromium browser against <see cref="TenantVisualWebHost"/> (fake data, Mock
-/// providers): the one-column layout of the Figma page (2750:344), turning Order Sync off only after the shared confirmation
-/// dialog (2754:1796) while turning it on stays one click, each switch's result in its own row, the confirmation
+/// providers): the one-column layout of the Figma page (2750:344), the order intake row without a switch (WAS-343) and
+/// its Store status link, each switch's result in its own row, the confirmation
 /// preference saved to the same per-user record as the Live Screen's, the notification summary following the shared
 /// modal, the Manager's states (2754:1511), and Arabic right to left in the night palette on a 390 px phone. With
 /// <c>WASLA_TEST_SCREENSHOTS</c> set to a folder the screens are saved as PNG files. Skips only when no Chromium browser
@@ -24,11 +25,9 @@ public sealed class OrderSettingsBrowserTests
     private const string TenantThemeKey = "Wasla.tenant.theme";
     private static readonly TimeSpan Wait = TimeSpan.FromSeconds(15);
 
-    // Counts the application's POSTs and the confirmation dialogs opened.
+    // Counts the application's POSTs.
     private const string Recorder = """
         window.__posts = [];
-        window.__dialogs = 0;
-        document.addEventListener('show.bs.modal', ev => { if (ev.target && ev.target.id === 'waslaConfirmDialog') window.__dialogs++; });
         const realFetch = window.fetch.bind(window);
         window.fetch = (url, options) => {
           if (options && options.method === 'POST') window.__posts.push(String((url && url.url) || url));
@@ -37,7 +36,7 @@ public sealed class OrderSettingsBrowserTests
         """;
 
     [Fact]
-    public async Task TurningOrderSyncOff_AsksFirst_CancellingSendsNothing_ConfirmingSaves_AndTurningItOnIsOneClick()
+    public async Task TheOrderFlow_KeepsTheColumn_AndItsIntakeRowSaysHowToStopOrders_WithoutASwitch()
     {
         var ct = TestContext.Current.CancellationToken;
         await using var host = await TenantVisualWebHost.StartAsync();
@@ -54,10 +53,14 @@ public sealed class OrderSettingsBrowserTests
                 scope: g.querySelector('.wasla-settings-scope').textContent.trim(),
                 rows: g.querySelectorAll('.wasla-settings-row').length
               }));
-              const sw = r(document.getElementById('orderSyncToggle'));
+              const intake = document.querySelector('[data-order-intake-row]');
+              const sw = r(document.getElementById('autoApproveToggle'));
               return { width: Math.round(r(page).width), titleLeft: Math.round(r(document.querySelector('h1')).left), pageLeft: Math.round(r(page).left),
                 groups, switchSize: [Math.round(sw.width), Math.round(sw.height)],
-                noticeHidden: document.getElementById('orderSyncOffNotice').hidden,
+                intakeFirst: intake === document.querySelector('.wasla-settings-group .wasla-settings-row'),
+                intakeText: intake.querySelector('.wasla-settings-row__description').textContent,
+                intakeControls: intake.querySelectorAll('input, button').length,
+                intakeLinks: [...intake.querySelectorAll('a')].map(a => a.getAttribute('href')),
                 overflow: document.documentElement.scrollWidth > document.documentElement.clientWidth };
             })()
             """, ct);
@@ -68,59 +71,19 @@ public sealed class OrderSettingsBrowserTests
         Assert.All(groups, g => Assert.True(g.GetProperty("headerBottom").GetDouble() < g.GetProperty("panelTop").GetDouble()));
         Assert.Equal(Resource("tr-TR", "Settings.Scope.Restaurant"), groups[0].GetProperty("scope").GetString());
         Assert.Equal(Resource("tr-TR", "Settings.Scope.OnlyYou"), groups[1].GetProperty("scope").GetString());
-        Assert.Equal(3, groups[0].GetProperty("rows").GetInt32());
+        // Order intake, Auto Approve, order numbers (WAS-358) and the automatic receipt.
+        Assert.Equal(4, groups[0].GetProperty("rows").GetInt32());
         Assert.Equal(2, groups[1].GetProperty("rows").GetInt32());
         Assert.Equal("[40,24]", layout.GetProperty("switchSize").GetRawText());
-        Assert.True(layout.GetProperty("noticeHidden").GetBoolean());
+        // Order intake is the first row of the order flow, with no switch; its one control is the link to Store status,
+        // which every Orders restaurant has.
+        Assert.True(layout.GetProperty("intakeFirst").GetBoolean());
+        Assert.Equal(Resource("tr-TR", "Settings.OrderIntake.Description"), layout.GetProperty("intakeText").GetString());
+        Assert.Equal(0, layout.GetProperty("intakeControls").GetInt32());
+        Assert.Equal("[\"/platform-management\"]", layout.GetProperty("intakeLinks").GetRawText());
         Assert.False(layout.GetProperty("overflow").GetBoolean());
+        Assert.Equal(0, await browser.EvaluateAsync<int>("window.__posts.length", ct));
         await SaveScreenshotAsync(browser, "tr-light-1440", ct);
-
-        // Off asks first: the switch still shows "on" while the question is open, and nothing is sent.
-        await ClickAsync(browser, "#orderSyncToggle", ct);
-        var dialog = await DialogAsync(browser, ct);
-        Assert.Equal(Resource("tr-TR", "Settings.OrderSynchronization.ConfirmOff.Title"), dialog.GetProperty("title").GetString());
-        Assert.Equal(Resource("tr-TR", "Settings.OrderSynchronization.ConfirmOff.Body"), dialog.GetProperty("body").GetString());
-        Assert.Equal(Resource("tr-TR", "Settings.OrderSynchronization.ConfirmOff.Hint"), dialog.GetProperty("hint").GetString());
-        Assert.Equal(Resource("tr-TR", "Settings.OrderSynchronization.ConfirmOff.Confirm"), dialog.GetProperty("accept").GetString());
-        Assert.Contains("btn-danger", dialog.GetProperty("acceptClass").GetString(), StringComparison.Ordinal);
-        Assert.True(dialog.GetProperty("switchOn").GetBoolean());
-        Assert.Equal(0, dialog.GetProperty("posts").GetInt32());
-        await SaveScreenshotAsync(browser, "tr-light-1440-sync-off-confirm", ct);
-
-        await ClickAsync(browser, "[data-wasla-confirm-cancel]", ct);
-        Assert.True(await browser.WaitForAsync("!document.querySelector('#waslaConfirmDialog.show') && document.activeElement && document.activeElement.id === 'orderSyncToggle'", Wait, ct),
-            "Cancel did not close the dialog and return focus to the switch.");
-        var cancelled = await StateAsync(browser, ct);
-        Assert.Equal(0, cancelled.GetProperty("posts").GetInt32());
-        Assert.True(cancelled.GetProperty("switchOn").GetBoolean());
-        Assert.True(cancelled.GetProperty("savedSync").GetBoolean());
-        Assert.True(cancelled.GetProperty("noticeHidden").GetBoolean());
-
-        // Confirming saves once; the row says so and the notice explains what off means.
-        await ClickAsync(browser, "#orderSyncToggle", ct);
-        await DialogAsync(browser, ct);
-        await ClickAsync(browser, "[data-wasla-confirm-accept]", ct);
-        Assert.True(await browser.WaitForAsync("document.querySelector('#orderSyncToggle').closest('[data-settings-row]').querySelector('[data-settings-feedback]').dataset.state === 'saved'", Wait, ct),
-            $"The row did not report the save. {host.ServerErrors}");
-        var off = await StateAsync(browser, ct);
-        Assert.Equal("[\"/orders/sync-settings\"]", off.GetProperty("postList").GetRawText());
-        Assert.False(off.GetProperty("switchOn").GetBoolean());
-        Assert.False(off.GetProperty("savedSync").GetBoolean());
-        Assert.False(off.GetProperty("noticeHidden").GetBoolean());
-        Assert.Equal(Resource("tr-TR", "Common.Saved"), off.GetProperty("syncFeedback").GetString());
-        Assert.Equal(Resource("tr-TR", "Settings.Passive"), off.GetProperty("syncState").GetString());
-        Assert.Equal("orderSyncToggle", off.GetProperty("focus").GetString());
-        await SaveScreenshotAsync(browser, "tr-light-1440-sync-off-saved", ct);
-
-        // On is one click: no dialog.
-        await ClickAsync(browser, "#orderSyncToggle", ct);
-        Assert.True(await browser.WaitForAsync("window.__posts.length === 2 && document.querySelector('#orderSyncToggle').closest('[data-settings-row]').querySelector('[data-settings-feedback]').dataset.state === 'saved'", Wait, ct));
-        var on = await StateAsync(browser, ct);
-        Assert.Equal(2, on.GetProperty("dialogs").GetInt32());
-        Assert.True(on.GetProperty("switchOn").GetBoolean());
-        Assert.True(on.GetProperty("savedSync").GetBoolean());
-        Assert.True(on.GetProperty("noticeHidden").GetBoolean());
-        Assert.Equal(Resource("tr-TR", "Settings.Active"), on.GetProperty("syncState").GetString());
         Assert.Null(host.ServerErrors);
     }
 
@@ -243,6 +206,69 @@ public sealed class OrderSettingsBrowserTests
         Assert.Null(host.ServerErrors);
     }
 
+    [Fact]
+    public async Task TheOrderNumbering_IsSavedInItsRow_AndItsStartIsShown_UntilItIsTakenBack()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var host = await TenantVisualWebHost.StartAsync();
+        await using var browser = await OpenAsync(host, "tr-TR", 1440, 980, "light", ct);
+        const string row = "document.querySelector('[data-order-numbering]')";
+        Assert.True(await browser.EvaluateAsync<bool>("document.getElementById('orderNumbering-KeepCounting').checked && document.getElementById('orderNumberingPending').hidden", ct));
+        Assert.Equal(Resource("tr-TR", "Settings.OrderNumbering.ChangeNote"), await browser.EvaluateAsync<string>("document.getElementById('orderNumberingNote').textContent", ct));
+
+        await ClickAsync(browser, "#orderNumbering-RestartDaily", ct);
+        Assert.True(await browser.WaitForAsync($"{row}.querySelector('[data-settings-feedback]').dataset.state === 'saved' && !document.getElementById('orderNumberingPending').hidden", Wait, ct),
+            $"The row did not report the save and its start. {host.ServerErrors}");
+        Assert.Contains("05:00", await browser.EvaluateAsync<string>("document.getElementById('orderNumberingPending').textContent", ct), StringComparison.Ordinal);
+        Assert.Equal(OrderNumberingMode.RestartDaily, await SavedNumberingAsync(host, ct));
+        // Keyboard users stay where they were.
+        Assert.Equal("orderNumbering-RestartDaily", await browser.EvaluateAsync<string>("document.activeElement.id", ct));
+
+        await ClickAsync(browser, "#orderNumbering-KeepCounting", ct);
+        Assert.True(await browser.WaitForAsync($"{row}.querySelector('[data-settings-feedback]').dataset.state === 'saved' && document.getElementById('orderNumberingPending').hidden", Wait, ct),
+            $"Taking the change back still shows a start. {host.ServerErrors}");
+        Assert.Equal(OrderNumberingMode.KeepCounting, await SavedNumberingAsync(host, ct));
+        Assert.Equal(2, await browser.EvaluateAsync<int>("window.__posts.length", ct));
+        Assert.Null(host.ServerErrors);
+    }
+
+    /// <summary>
+    /// The page was opened while Auto Approve was on; it was turned off elsewhere since. Choosing the numbering must not
+    /// turn it on again, and the page then shows what is saved.
+    /// </summary>
+    [Fact]
+    public async Task ChangingTheOrderNumbering_OnAPageWithOlderSettings_DoesNotPutThemBack()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var host = await TenantVisualWebHost.StartAsync(seed: (db, _) =>
+        {
+            var settings = db.Set<TenantOperationalSettings>().Single();
+            settings.AutoApproveNewOrders = true;
+            settings.AutoPrintReceiptOnAutoApprove = true;
+            settings.ReceiptPrintCopyCount = 1;
+        });
+        await using var browser = await OpenAsync(host, "tr-TR", 1440, 980, "light", ct);
+        Assert.True(await browser.WaitForAsync("document.getElementById('autoApproveToggle').checked", Wait, ct), $"The page does not show Auto Approve on. {host.ServerErrors}");
+        await using (var db = await host.Services.GetRequiredService<ITenantDbContextFactory>().CreateAsync(TenantVisualWebHost.TenantId, ct))
+        {
+            var settings = await db.Set<TenantOperationalSettings>().SingleAsync(ct);
+            settings.AutoApproveNewOrders = false;
+            settings.AutoPrintReceiptOnAutoApprove = false;
+            settings.ReceiptPrintCopyCount = 3;
+            await db.SaveChangesAsync(ct);
+        }
+
+        await ClickAsync(browser, "#orderNumbering-RestartDaily", ct);
+        Assert.True(await browser.WaitForAsync("document.querySelector('[data-order-numbering] [data-settings-feedback]').dataset.state === 'saved'", Wait, ct),
+            $"The row did not report the save. {host.ServerErrors}");
+
+        Assert.Equal(OrderNumberingMode.RestartDaily, await SavedNumberingAsync(host, ct));
+        Assert.Equal((false, false, 3), await SavedOrderSettingsAsync(host, ct));
+        Assert.False(await browser.EvaluateAsync<bool>("document.getElementById('autoApproveToggle').checked", ct));
+        Assert.Equal("[\"/orders/order-settings/numbering\"]", await browser.EvaluateAsync<string>("JSON.stringify(window.__posts)", ct));
+        Assert.Null(host.ServerErrors);
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
@@ -353,32 +379,27 @@ public sealed class OrderSettingsBrowserTests
     }
 
     [Fact]
-    public async Task TheManagerStates_SyncOffAndSetup_ShowTheNoticeAndTheNotes_WithoutTheReceiptLink()
+    public async Task TheManagerStates_InSetup_ShowTheNotes_WithoutTheReceiptLink()
     {
         var ct = TestContext.Current.CancellationToken;
         await using var host = await TenantVisualWebHost.StartAsync(tenantInSetup: true, seed: (db, _) =>
         {
             var settings = db.Set<TenantOperationalSettings>().Single();
-            settings.OrderSyncEnabled = false;
             settings.AutoApproveNewOrders = true;
         });
         await using var browser = await OpenAsync(host, "tr-TR", 1440, 1120, "light", ct, signInAs: "manager");
 
         var state = await browser.EvaluateAsync<JsonElement>("""
             (() => ({
-              notice: !document.getElementById('orderSyncOffNotice').hidden,
               approvePending: !document.getElementById('autoApprovePendingSetup').hidden,
               receiptPending: !document.getElementById('receiptAutomationPendingSetup').hidden,
               link: !!document.querySelector('a[href="/settings/receipt-printer"]'),
-              sync: document.getElementById('orderSyncToggle').checked,
               approve: document.getElementById('autoApproveToggle').checked
             }))()
             """, ct);
-        Assert.True(state.GetProperty("notice").GetBoolean());
         Assert.True(state.GetProperty("approvePending").GetBoolean());
         Assert.True(state.GetProperty("receiptPending").GetBoolean());
         Assert.False(state.GetProperty("link").GetBoolean());
-        Assert.False(state.GetProperty("sync").GetBoolean());
         Assert.True(state.GetProperty("approve").GetBoolean());
         await SaveScreenshotAsync(browser, "tr-light-1440-manager-states", ct);
         Assert.Null(host.ServerErrors);
@@ -391,6 +412,8 @@ public sealed class OrderSettingsBrowserTests
     public async Task EveryLanguageAndTheme_KeepsTheColumn_MirrorsRightToLeft_AndStacksOnPhones(string culture, string theme, int width)
     {
         var ct = TestContext.Current.CancellationToken;
+        // Every Orders restaurant has Store status, so the order intake row has its link (WAS-343): it mirrors like the
+        // receipt link.
         await using var host = await TenantVisualWebHost.StartAsync();
         await using var browser = await OpenAsync(host, culture, width, width < 992 ? 1800 : 980, theme, ct);
 
@@ -403,9 +426,11 @@ public sealed class OrderSettingsBrowserTests
                 return c ? { below: c.top >= text.bottom - 1, besideEnd: c.top < text.bottom && (document.dir === 'rtl' ? c.right <= text.left + 1 : c.left >= text.right - 1) } : null;
               }).filter(Boolean);
               const panel = getComputedStyle(document.querySelector('.wasla-settings-panel')).backgroundColor;
-              const arrow = document.querySelector('.wasla-settings-link__arrow');
-              const link = document.querySelector('.wasla-settings-link');
+              const arrow = document.querySelector('[data-order-intake-row] .wasla-settings-link__arrow');
+              const link = document.querySelector('[data-order-intake-store-status]');
               return {
+                intakeText: document.querySelector('[data-order-intake-row] .wasla-settings-row__description').textContent,
+                intakeLink: link ? link.textContent.trim() : null,
                 dir: document.documentElement.getAttribute('dir') || 'ltr',
                 overflow: document.documentElement.scrollWidth > document.documentElement.clientWidth,
                 rows, panel,
@@ -423,7 +448,9 @@ public sealed class OrderSettingsBrowserTests
         foreach (var row in result.GetProperty("rows").EnumerateArray())
             Assert.True(width < 576 ? row.GetProperty("below").GetBoolean() : row.GetProperty("besideEnd").GetBoolean(), row.GetRawText());
         Assert.Equal(culture == "ar-SA" ? "matrix(-1, 0, 0, 1, 0, 0)" : "none", result.GetProperty("arrow").GetString());
-        // The receipt link reads as the row's text, not as the dark theme's orange link colour.
+        Assert.Equal(Resource(culture, "Settings.OrderIntake.Description"), result.GetProperty("intakeText").GetString());
+        Assert.Equal(Resource(culture, "Layout.PlatformManagement"), result.GetProperty("intakeLink").GetString());
+        // The link reads as the row's text, not as the dark theme's orange link colour.
         Assert.Equal(result.GetProperty("text").GetString(), result.GetProperty("linkColor").GetString());
         // The night palette's card surface, or the light one.
         Assert.Equal(theme == "dark" ? "rgb(35, 32, 28)" : "rgb(255, 254, 250)", result.GetProperty("panel").GetString());
@@ -431,10 +458,235 @@ public sealed class OrderSettingsBrowserTests
         // Every switch is named by its row's title.
         var names = (await browser.AccessibleNodesAsync("input[role=switch]", ct)).Select(n => n.Name).ToArray();
         Assert.Equal(
-            new[] { Resource(culture, "Settings.OrderSynchronization.Title"), Resource(culture, "Settings.AutoApproval.Title"), Resource(culture, "Orders.ActionPreference.Label") },
+            new[] { Resource(culture, "Settings.AutoApproval.Title"), Resource(culture, "Orders.ActionPreference.Label") },
             names);
 
         await SaveScreenshotAsync(browser, $"{culture}-{theme}-{width}", ct);
+        Assert.Null(host.ServerErrors);
+    }
+
+    /// <summary>
+    /// WAS-327 on Receipt and printer settings: the preview shows the platform's name alone, centred on its own line,
+    /// without a label, as Print Bridge prints it, in Latin letters on an Arabic receipt too.
+    /// </summary>
+    [Theory]
+    [InlineData("tr-TR", "tr")]
+    [InlineData("ar-SA", "ar")]
+    public async Task TheReceiptPreview_ShowsThePlatformsName_CentredOnItsOwnLine(string culture, string language)
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var host = await TenantVisualWebHost.StartAsync();
+        await using var browser = await OpenAsync(host, culture, 1440, 980, "light", ct, path: "/settings/receipt-printer");
+        Assert.True(await browser.WaitForAsync("!!document.querySelector('#receiptPreviewPanel .wasla-receipt-preview-platform')", Wait, ct),
+            $"The preview did not render its platform line. {host.ServerErrors}");
+
+        var selected = await browser.EvaluateAsync<JsonElement>("""
+            (() => {
+              const select = document.getElementById('receiptLanguageSelect');
+              return { language: select ? select.value : '' };
+            })()
+            """, ct);
+        if (selected.GetProperty("language").GetString() != language)
+        {
+            await browser.EvaluateAsync<bool>($$"""
+                (() => {
+                  const select = document.getElementById('receiptLanguageSelect');
+                  select.value = {{JsonSerializer.Serialize(language)}};
+                  select.dispatchEvent(new Event('change', { bubbles: true }));
+                  return true;
+                })()
+                """, ct);
+        }
+
+        var platform = await browser.EvaluateAsync<JsonElement>("""
+            (() => {
+              const el = document.querySelector('#receiptPreviewPanel .wasla-receipt-preview-platform');
+              const paper = document.querySelector('#receiptPreviewPanel .wasla-receipt-preview-paper');
+              const range = document.createRange();
+              range.selectNodeContents(el);
+              const text = range.getBoundingClientRect();
+              const box = paper.getBoundingClientRect();
+              const style = getComputedStyle(paper);
+              const inner = (box.left + parseFloat(style.paddingLeft) + box.right - parseFloat(style.paddingRight)) / 2;
+              return {
+                text: el.textContent,
+                labels: el.querySelectorAll('.wasla-receipt-preview-label').length,
+                offset: Math.abs((text.left + text.right) / 2 - inner),
+                next: el.nextElementSibling ? el.nextElementSibling.className : '',
+                rtl: paper.getAttribute('dir') === 'rtl'
+              };
+            })()
+            """, ct);
+
+        Assert.Equal("Trendyol Go by Uber Eats", platform.GetProperty("text").GetString());
+        Assert.Equal(0, platform.GetProperty("labels").GetInt32());
+        Assert.True(platform.GetProperty("offset").GetDouble() < 2, $"The name is {platform.GetProperty("offset").GetDouble()} px off the centre.");
+        Assert.Equal("wasla-receipt-preview-line", platform.GetProperty("next").GetString());
+        Assert.Equal(language == "ar", platform.GetProperty("rtl").GetBoolean());
+        await SaveScreenshotAsync(browser, $"receipt-preview-{culture}", ct);
+        Assert.Null(host.ServerErrors);
+    }
+
+    /// <summary>
+    /// The preview shows the call code under the phone, the address directions under the address and the order note above
+    /// the products, as Print Bridge prints them, and the page's own switches hide them: the phone switch the call code,
+    /// the address switch the directions, the notes switch the order note with the products' notes.
+    /// </summary>
+    [Theory]
+    [InlineData("tr-TR", "tr", "Kod", "arama kodunu", "Adres tarifi", "Sipariş notu:", "Sipariş ve ürün notları")]
+    [InlineData("en-US", "en", "Code", "call code", "Address directions", "Order note:", "Order and product notes")]
+    [InlineData("ar-SA", "ar", "الرمز", "رمز الاتصال", "إرشادات العنوان", "ملاحظة الطلب:", "ملاحظات الطلب والمنتج")]
+    [InlineData("ru-RU", "ru", "Код", "код для звонка", "Указания к адресу", "Примечание к заказу:", "Примечания к заказу и продукту")]
+    public async Task TheReceiptPreview_ShowsTheCallCodeTheDirectionsAndTheOrderNote_UnderTheirSwitches(
+        string culture, string language, string codeLabel, string phoneHint, string directionsLabel, string noteLabel, string switchLabel)
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var host = await TenantVisualWebHost.StartAsync();
+        await using var browser = await OpenAsync(host, culture, 1440, 980, "light", ct, path: "/settings/receipt-printer");
+        Assert.True(await browser.WaitForAsync("!!document.querySelector('#receiptPreviewPanel .wasla-receipt-preview-paper')", Wait, ct),
+            $"The preview did not render. {host.ServerErrors}");
+        await browser.EvaluateAsync<bool>($$"""
+            (() => {
+              const select = document.getElementById('receiptLanguageSelect');
+              select.value = {{JsonSerializer.Serialize(language)}};
+              select.dispatchEvent(new Event('change', { bubbles: true }));
+              return true;
+            })()
+            """, ct);
+
+        const string Read = """
+            (() => {
+              const sample = window.waslaReceiptTemplateOptions.sample;
+              const paper = document.querySelector('#receiptPreviewPanel .wasla-receipt-preview-paper');
+              const text = paper.textContent;
+              const edge = paper.getBoundingClientRect();
+              const noteLabel = paper.querySelector('.wasla-receipt-preview-order-note > :first-child');
+              return {
+                phone: text.indexOf(sample.customerPhone),
+                code: text.indexOf(sample.customerCallCode),
+                phoneHint: document.getElementById('tplShowCustomerPhone').closest('li').querySelector('.wasla-receipt-field-row__hint').textContent,
+                address: text.indexOf(sample.address),
+                labels: [...paper.querySelectorAll('.wasla-receipt-preview-label')].map(l => l.textContent),
+                directions: text.indexOf(sample.addressDirections),
+                noteLabel: noteLabel ? noteLabel.textContent : '',
+                note: text.indexOf(sample.orderNote),
+                item: text.indexOf(sample.itemName),
+                itemNote: text.indexOf(sample.itemNote),
+                inside: [...paper.querySelectorAll('*')].every(el => { const r = el.getBoundingClientRect(); return r.left >= edge.left - 1 && r.right <= edge.right + 1; }),
+                switchLabel: document.getElementById('tplShowProductNotes').closest('li').querySelector('.wasla-receipt-field-row__label').textContent
+              };
+            })()
+            """;
+
+        var shown = await browser.EvaluateAsync<JsonElement>(Read, ct);
+        var labels = shown.GetProperty("labels").EnumerateArray().Select(l => l.GetString()).ToArray();
+        Assert.Contains(codeLabel, labels);
+        Assert.Contains(directionsLabel, labels);
+        Assert.Contains(phoneHint, shown.GetProperty("phoneHint").GetString(), StringComparison.Ordinal);
+        Assert.Equal(noteLabel, shown.GetProperty("noteLabel").GetString());
+        Assert.Equal(switchLabel, shown.GetProperty("switchLabel").GetString());
+        Assert.True(shown.GetProperty("inside").GetBoolean(), "A line leaves the paper.");
+        int[] order = [.. new[] { "phone", "code", "address", "directions", "note", "item", "itemNote" }.Select(name => shown.GetProperty(name).GetInt32())];
+        Assert.DoesNotContain(-1, order);
+        Assert.Equal(order.Order(), order);
+        await SaveScreenshotAsync(browser, $"receipt-preview-customer-texts-{culture}", ct);
+
+        await ToggleAsync("tplShowCustomerPhone");
+        var noPhone = await browser.EvaluateAsync<JsonElement>(Read, ct);
+        Assert.Equal((-1, -1), (noPhone.GetProperty("phone").GetInt32(), noPhone.GetProperty("code").GetInt32()));
+        Assert.True(noPhone.GetProperty("directions").GetInt32() >= 0);
+
+        await ToggleAsync("tplShowDeliveryAddress");
+        var noAddress = await browser.EvaluateAsync<JsonElement>(Read, ct);
+        Assert.Equal((-1, -1), (noAddress.GetProperty("address").GetInt32(), noAddress.GetProperty("directions").GetInt32()));
+        Assert.True(noAddress.GetProperty("note").GetInt32() >= 0);
+
+        await ToggleAsync("tplShowProductNotes");
+        var noNotes = await browser.EvaluateAsync<JsonElement>(Read, ct);
+        Assert.Equal((-1, -1), (noNotes.GetProperty("note").GetInt32(), noNotes.GetProperty("itemNote").GetInt32()));
+        Assert.Null(host.ServerErrors);
+
+        Task ToggleAsync(string id) =>
+            browser.EvaluateAsync<bool>($"(() => {{ document.getElementById('{id}').click(); return true; }})()", ct);
+    }
+
+    /// <summary>
+    /// The preview shows the door code under the address and the VAT row above the total, under the address and the subtotal
+    /// switch. The pre-order block has a paper of its own below, in the receipt's language, and stays with every switch off.
+    /// </summary>
+    [Theory]
+    [InlineData("tr-TR", "tr", "Kapı kodu / zil", "KDV", "ÖN SİPARİŞ", "Beklenen teslimat: 20:30", "kapı kodunu", "KDV satırını")]
+    [InlineData("en-US", "en", "Door code / bell", "VAT", "PRE-ORDER", "Expected delivery: 20:30", "door code", "VAT line")]
+    [InlineData("ar-SA", "ar", "رمز الباب / الجرس", "ضريبة القيمة المضافة", "طلب مسبق", "التسليم المتوقع: 20:30", "رمز الباب", "سطر ضريبة")]
+    [InlineData("ru-RU", "ru", "Домофон / звонок", "НДС", "ПРЕДЗАКАЗ", "Ожидаемая доставка: 20:30", "код домофона", "строку НДС")]
+    public async Task TheReceiptPreview_ShowsTheDoorCodeAndTheVatUnderTheirSwitches_AndThePreOrderBlockAlways(
+        string culture, string language, string doorCodeLabel, string vatLabel, string preOrder, string time, string addressHint, string subtotalHint)
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var host = await TenantVisualWebHost.StartAsync();
+        await using var browser = await OpenAsync(host, culture, 1440, 980, "light", ct, path: "/settings/receipt-printer");
+        Assert.True(await browser.WaitForAsync("!!document.querySelector('#receiptPreviewPanel .wasla-receipt-preview-paper')", Wait, ct),
+            $"The preview did not render. {host.ServerErrors}");
+        await browser.EvaluateAsync<bool>($$"""
+            (() => {
+              const select = document.getElementById('receiptLanguageSelect');
+              select.value = {{JsonSerializer.Serialize(language)}};
+              select.dispatchEvent(new Event('change', { bubbles: true }));
+              return true;
+            })()
+            """, ct);
+
+        const string Read = """
+            (() => {
+              const sample = window.waslaReceiptTemplateOptions.sample;
+              const paper = document.querySelector('#receiptPreviewPanel .wasla-receipt-preview-paper');
+              const text = paper.textContent;
+              const block = document.getElementById('receiptPreOrderPreview');
+              const box = block.getBoundingClientRect();
+              const hint = id => document.getElementById(id).closest('li').querySelector('.wasla-receipt-field-row__hint').textContent;
+              return {
+                labels: [...paper.querySelectorAll('.wasla-receipt-preview-label')].map(l => l.textContent),
+                address: text.indexOf(sample.address),
+                doorCode: text.indexOf(sample.customerDoorCode),
+                directions: text.indexOf(sample.addressDirections),
+                vat: text.indexOf(sample.vat),
+                total: text.indexOf(sample.total),
+                addressHint: hint('tplShowDeliveryAddress'),
+                subtotalHint: hint('tplShowSubtotal'),
+                block: block.textContent,
+                blockHint: document.getElementById(block.getAttribute('aria-labelledby')).textContent.trim(),
+                blockFits: box.height > 0 && block.scrollWidth <= block.clientWidth && block.scrollHeight <= block.clientHeight
+              };
+            })()
+            """;
+
+        var shown = await browser.EvaluateAsync<JsonElement>(Read, ct);
+        var labels = shown.GetProperty("labels").EnumerateArray().Select(l => l.GetString()).ToArray();
+        Assert.Contains(doorCodeLabel, labels);
+        Assert.Contains(vatLabel, labels);
+        int[] order = [.. new[] { "address", "doorCode", "directions", "vat", "total" }.Select(name => shown.GetProperty(name).GetInt32())];
+        Assert.DoesNotContain(-1, order);
+        Assert.Equal(order.Order(), order);
+        Assert.Contains(addressHint, shown.GetProperty("addressHint").GetString(), StringComparison.Ordinal);
+        Assert.Contains(subtotalHint, shown.GetProperty("subtotalHint").GetString(), StringComparison.Ordinal);
+        var block = shown.GetProperty("block").GetString()!;
+        Assert.Contains($"  {preOrder}  ", block, StringComparison.Ordinal);
+        Assert.Contains(time, block, StringComparison.Ordinal);
+        Assert.NotEmpty(shown.GetProperty("blockHint").GetString()!);
+        Assert.True(shown.GetProperty("blockFits").GetBoolean(), "The pre-order block is cut or scrolls.");
+        await browser.EvaluateAsync<bool>("(() => { document.getElementById('receiptPreOrderPreview').scrollIntoView({ block: 'end', behavior: 'instant' }); return true; })()", ct);
+        await SaveScreenshotAsync(browser, $"receipt-preview-pre-order-{culture}", ct);
+
+        await browser.EvaluateAsync<bool>("""
+            (() => {
+              document.querySelectorAll('.wasla-receipt-template-toggle').forEach(toggle => { if (toggle.checked) toggle.click(); });
+              return true;
+            })()
+            """, ct);
+        var off = await browser.EvaluateAsync<JsonElement>(Read, ct);
+        Assert.Equal((-1, -1), (off.GetProperty("doorCode").GetInt32(), off.GetProperty("vat").GetInt32()));
+        Assert.True(off.GetProperty("total").GetInt32() >= 0);
+        Assert.Equal(block, off.GetProperty("block").GetString());
         Assert.Null(host.ServerErrors);
     }
 
@@ -490,6 +742,12 @@ public sealed class OrderSettingsBrowserTests
         return (settings.AutoApproveNewOrders, settings.AutoPrintReceiptOnAutoApprove, settings.ReceiptPrintCopyCount);
     }
 
+    private static async Task<OrderNumberingMode> SavedNumberingAsync(TenantVisualWebHost host, CancellationToken ct)
+    {
+        await using var db = await host.Services.GetRequiredService<ITenantDbContextFactory>().CreateAsync(TenantVisualWebHost.TenantId, ct);
+        return (await db.Set<TenantOperationalSettings>().AsNoTracking().SingleAsync(ct)).OrderNumbering;
+    }
+
     /// <summary>A real mouse click in the middle of the element.</summary>
     private static async Task ClickAsync(HeadlessChromium browser, string selector, CancellationToken ct)
     {
@@ -504,40 +762,6 @@ public sealed class OrderSettingsBrowserTests
             """, ct);
         await browser.ClickAtAsync(point.GetProperty("x").GetDouble(), point.GetProperty("y").GetDouble(), ct);
     }
-
-    /// <summary>Waits until the confirmation dialog is open and can be answered (it ignores answers for 250 ms).</summary>
-    private static async Task<JsonElement> DialogAsync(HeadlessChromium browser, CancellationToken ct)
-    {
-        Assert.True(await browser.WaitForAsync("!!document.querySelector('#waslaConfirmDialog.show') && document.getElementById('waslaConfirmDialog').contains(document.activeElement)", Wait, ct),
-            "The confirmation dialog did not open.");
-        await Task.Delay(300, ct);
-        return await browser.EvaluateAsync<JsonElement>("""
-            (() => {
-              const d = document.getElementById('waslaConfirmDialog');
-              const part = n => d.querySelector('[data-wasla-confirm-' + n + ']');
-              return { title: part('title').textContent, body: part('body').textContent, hint: part('hint').textContent,
-                accept: part('accept').textContent, acceptClass: part('accept').className,
-                switchOn: document.getElementById('orderSyncToggle').checked, posts: window.__posts.length };
-            })()
-            """, ct);
-    }
-
-    private static Task<JsonElement> StateAsync(HeadlessChromium browser, CancellationToken ct) =>
-        browser.EvaluateAsync<JsonElement>("""
-            (async () => {
-              const sw = document.getElementById('orderSyncToggle');
-              const row = sw.closest('[data-settings-row]');
-              const saved = await fetch('/orders/sync-settings', { cache: 'no-store' }).then(r => r.json());
-              return {
-                posts: window.__posts.length, postList: window.__posts, dialogs: window.__dialogs,
-                switchOn: sw.checked, savedSync: saved.orderSyncEnabled,
-                noticeHidden: document.getElementById('orderSyncOffNotice').hidden,
-                syncFeedback: row.querySelector('[data-settings-feedback]').textContent,
-                syncState: [...row.querySelectorAll('.wasla-settings-switch__state')].find(e => getComputedStyle(e).display !== 'none').textContent,
-                focus: document.activeElement ? document.activeElement.id : null
-              };
-            })()
-            """, ct);
 
     /// <summary>Saves the viewport as a PNG when WASLA_TEST_SCREENSHOTS names a folder; otherwise does nothing.</summary>
     private static async Task SaveScreenshotAsync(HeadlessChromium browser, string name, CancellationToken ct)

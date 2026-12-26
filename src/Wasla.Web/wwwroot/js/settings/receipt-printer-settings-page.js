@@ -331,15 +331,35 @@
       html += "<div class=\"wasla-receipt-preview-sep\"></div>";
     }
 
-    if (template.showPlatformName) html += previewLine(L("platform", "Platform"), sample.platform);
-    html += previewLine(L("order", "Order"), sample.orderCode);
+    // The platform's name alone, centred, with no label: as Print Bridge prints it (WAS-327).
+    if (template.showPlatformName && sample.platform) {
+      html += "<div class=\"wasla-receipt-preview-platform\">" + escapeHtml(sample.platform) + "</div>";
+    }
+    // The restaurant's own number, then the platform's codes below it, as Print Bridge prints them (WAS-358).
+    html += previewLine(L("order", "Order"), sample.orderNumber);
+    html += previewLine(L("platformCodes", "Platform"), sample.platformCodes);
     if (template.showReceivedTime) html += previewLine(L("received", "Received"), sample.receivedAt);
 
     const hasCustomer = template.showCustomerName || template.showCustomerPhone || template.showDeliveryAddress;
     if (hasCustomer) html += "<div class=\"wasla-receipt-preview-sep\"></div>";
     if (template.showCustomerName) html += previewLine(L("customer", "Customer"), sample.customerName);
-    if (template.showCustomerPhone) html += previewLine(L("phone", "Phone"), sample.customerPhone);
-    if (template.showDeliveryAddress) html += previewLine(L("address", "Address"), sample.address);
+    if (template.showCustomerPhone) {
+      html += previewLine(L("phone", "Phone"), sample.customerPhone);
+      html += previewLine(L("callCode", "Code"), sample.customerCallCode);
+    }
+    if (template.showDeliveryAddress) {
+      html += previewLine(L("address", "Address"), sample.address);
+      html += previewLine(L("doorCode", "Door code / bell"), sample.customerDoorCode);
+      html += previewLine(L("addressDirections", "Address directions"), sample.addressDirections);
+    }
+
+    // The note for the whole order, in a block of its own right above the products, as Print Bridge prints it. One switch
+    // shows it and the products' own notes.
+    if (template.showProductNotes && sample.orderNote) {
+      html += "<div class=\"wasla-receipt-preview-sep\"></div>";
+      html += "<div class=\"wasla-receipt-preview-order-note\"><div>" + escapeHtml(L("orderNote", "Order note")) + ":</div><div>"
+        + escapeHtml(sample.orderNote) + "</div></div>";
+    }
 
     html += "<div class=\"wasla-receipt-preview-sep\"></div>";
     html += "<div class=\"wasla-receipt-preview-item\">2x " + escapeHtml(sample.itemName || "Sample item") + "</div>";
@@ -350,6 +370,8 @@
     html += "<div class=\"wasla-receipt-preview-sep\"></div>";
     if (template.showSubtotal) html += previewLine(L("subtotal", "Subtotal"), sample.subtotal);
     if (template.showDeliveryFee) html += previewLine(L("delivery", "Delivery"), sample.deliveryFee);
+    // The VAT row goes with the subtotal: it explains why the lines above do not add up to the total.
+    if (template.showSubtotal) html += previewLine(L("vat", "VAT"), sample.vat);
     html += previewLine(L("total", "TOTAL"), sample.total);
     if (template.showPaymentMethod) html += previewLine(L("payment", "Payment"), sample.paymentMethod);
 
@@ -360,6 +382,14 @@
 
     html += "</div>";
     panel.innerHTML = html;
+    renderPreOrderBlock(lang);
+  }
+
+  // The block Print Bridge prints at the top of a pre-order's receipt, in the receipt's language. It stands on a paper of
+  // its own, because most orders have none and no switch hides it.
+  function renderPreOrderBlock(lang) {
+    const block = document.getElementById("receiptPreOrderPreview");
+    if (block) block.textContent = ((opts.preOrderLines || {})[lang] || []).join("\n");
   }
 
   function bind() {

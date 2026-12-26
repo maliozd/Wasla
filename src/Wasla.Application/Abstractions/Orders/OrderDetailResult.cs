@@ -1,4 +1,5 @@
-﻿using Wasla.Domain.Enums;
+﻿using Wasla.Application.Orders;
+using Wasla.Domain.Enums;
 
 namespace Wasla.Application.Abstractions.Orders;
 
@@ -9,14 +10,38 @@ public sealed class OrderDetailResult
     public required string ExternalOrderId { get; init; }
     public required string ExternalOrderCode { get; init; }
 
+    /// <summary>
+    /// The platform's short order code (WAS-353); null when there is none apart from <see cref="ExternalOrderCode"/>.
+    /// </summary>
+    public string? ShortOrderCode { get; init; }
+
+    /// <summary>The restaurant's own number (WAS-358); null for an order stored without one.</summary>
+    public int? WaslaOrderNumber { get; init; }
+
     public required string CustomerName { get; init; }
     public required string CustomerPhone { get; init; }
     public required string CustomerAddress { get; init; }
+
+    /// <summary>Directions to the delivery address as the platform sent them; null when it sent none (WAS-330).</summary>
+    public string? CustomerAddressDirections { get; init; }
+
+    /// <summary>
+    /// The code to enter after dialling <see cref="CustomerPhone"/> (Trendyol GO pin code); null when the platform sent
+    /// none (WAS-330).
+    /// </summary>
+    public string? CustomerCallCode { get; init; }
+
+    /// <summary>The code to type or the name to ring at the customer's door, without a label; null when the platform sent none.</summary>
+    public string? CustomerDoorCode { get; init; }
+
     public string? CustomerNote { get; init; }
 
     public required decimal TotalAmount { get; init; }
     public required decimal DeliveryFee { get; init; }
     public required decimal ServiceFee { get; init; }
+
+    /// <summary>The VAT to show as its own row above the total, or null when there is none to show (<see cref="OrderVat"/>).</summary>
+    public decimal? VatRowAmount { get; init; }
 
     public required PaymentMethod PaymentMethod { get; init; }
     public required PaymentStatus PaymentStatus { get; init; }
@@ -29,6 +54,21 @@ public sealed class OrderDetailResult
     /// operator checks it on the provider's panel.
     /// </summary>
     public bool AutoApproveUnconfirmed { get; init; }
+
+    /// <summary>Who takes the order to the customer (WAS-318); null when unknown.</summary>
+    public OrderFulfillmentMode? FulfillmentMode { get; init; }
+
+    /// <summary>The code the customer gives to collect a pickup order (WAS-320); null when none was sent.</summary>
+    public string? PickupCode { get; init; }
+
+    /// <summary>When the customer is expected to collect a pickup order (WAS-320); null when not stated.</summary>
+    public DateTime? PickupAtUtc { get; init; }
+
+    /// <summary>The customer ordered for a later time, <see cref="RequestedTime"/>.</summary>
+    public bool IsPreOrder { get; init; }
+
+    /// <summary>The time the platform stated for the order, of a pre-order and a normal order alike; null when none.</summary>
+    public OrderRequestedTime? RequestedTime { get; init; }
 
     /// <summary>The provider's creation time; null when it sent none (WAS-125).</summary>
     public required DateTime? CreatedAtPlatformUtc { get; init; }
@@ -57,7 +97,8 @@ public sealed class OrderDetailResult
         decimal UnitPrice,
         decimal TotalPrice,
         string? Notes,
-        IReadOnlyList<OptionResult> Options);
+        IReadOnlyList<OptionResult> Options,
+        OrderItemUnavailabilityHandling? UnavailabilityHandling = null);
 
     public sealed record OptionResult(Guid Id, string Name, decimal Price);
 }

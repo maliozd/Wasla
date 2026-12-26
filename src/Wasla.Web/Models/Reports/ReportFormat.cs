@@ -19,6 +19,16 @@ public static class ReportFormat
         _ => "Orders.Platform" + platform
     };
 
+    /// <summary>
+    /// The resource key of a platform's short name, only for a place its full name does not fit (the Orders platform
+    /// filter); a platform without a short name keeps its full one.
+    /// </summary>
+    public static string PlatformShortKey(Domain.Enums.FoodPlatform platform) => platform switch
+    {
+        Domain.Enums.FoodPlatform.TrendyolYemek => "Orders.PlatformTrendyolGoShort",
+        _ => PlatformKey(platform)
+    };
+
     public static string Count(int value) => value.ToString("N0", CultureInfo.CurrentCulture);
 
     /// <summary>A platform's reason code: an identifier, so never grouped.</summary>

@@ -34,6 +34,12 @@ public sealed class PrintBridgeOptions
     /// <summary>Whether <see cref="DisplayName"/> was resolved from the server for the current token.</summary>
     public bool ServerDeviceNameResolved { get; set; }
 
+    /// <summary>
+    /// The connected restaurant's name as the server last reported it, or empty until it is known. It belongs to the saved
+    /// token: every change or removal of the token clears it, so the name of another restaurant is never shown.
+    /// </summary>
+    public string TenantName { get; set; } = string.Empty;
+
     /// <summary>Windows machine name for diagnostics and server last-seen tracking.</summary>
     public string MachineName { get; set; } = string.Empty;
 

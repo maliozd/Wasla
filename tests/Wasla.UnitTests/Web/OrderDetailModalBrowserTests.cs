@@ -259,7 +259,7 @@ public sealed class OrderDetailModalBrowserTests : IAsyncLifetime
             (() => {
               const d = document.querySelector('#ordersLiveScreenHost .wasla-live-detail');
               const visible = s => [...d.querySelectorAll(s)].some(e => e.getClientRects().length > 0);
-              return { modalOnly: visible('[data-detail-modal-only]'), totals: visible('.wasla-live-detail__totals'), received: visible('[data-received]') };
+              return { modalOnly: visible('[data-detail-modal-only]'), totals: visible('.wasla-focus-order__totals'), received: visible('[data-received]') };
             })()
             """, ct);
         Assert.False(state.GetProperty("modalOnly").GetBoolean(), $"Focus shows modal-only parts: {state}");

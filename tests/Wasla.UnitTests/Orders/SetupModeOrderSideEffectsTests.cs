@@ -192,7 +192,6 @@ public sealed class SetupModeOrderSideEffectsTests : IDisposable
         await Sync().SyncTenantAsync(_tenant, Ct);
 
         await using var db = await _tenants.CreateAsync(_tenant, Ct);
-        Assert.Equal(AutomationState.Active, status.OrderSync);
         Assert.Single(await db.Orders.ToListAsync(Ct));
         Assert.Equal(status.AutoApprove == AutomationState.Active, _approvals.Approved.Count == 1);
         Assert.Equal(status.AutoReceipt == AutomationState.Active, await db.PrintJobs.CountAsync(Ct) == 1);

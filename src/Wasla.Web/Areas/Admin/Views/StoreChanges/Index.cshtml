@@ -1,0 +1,64 @@
+@model AdminStoreChangeListViewModel
+@using System.Globalization
+@using Wasla.Web.Areas.Admin.Controllers
+@using Wasla.Web.Ui
+@{
+    ViewData["Title"] = L["Admin.StoreChanges.Title"].Value;
+    static string Utc(DateTime value) => value.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) + " UTC";
+    static string Iso(DateTime value) => value.ToString("O", CultureInfo.InvariantCulture);
+}
+
+@*
+    Store change requests (WAS-347): every restaurant's, open ones first. Identifiers only: no credential, no customer.
+*@
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-4">
+    <div>
+        <h1 class="h4 mb-1">@L["Admin.StoreChanges.Title"]</h1>
+        <p class="text-muted small mb-0">@L["Admin.StoreChanges.Intro"]</p>
+    </div>
+</div>
+
+<div class="card border-0 shadow-sm">
+    <div class="card-body p-0">
+        @if (Model.Requests.Count == 0)
+        {
+            <div class="text-center text-muted py-5 px-3">
+                <i class="bi bi-inbox fs-1 d-block mb-2 opacity-50" aria-hidden="true"></i>
+                <div class="fw-semibold">@L["Admin.StoreChanges.Empty"]</div>
+            </div>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table table-sm align-middle mb-0" data-store-change-requests>
+                    <thead class="table-light">
+                    <tr>
+                        <th scope="col">@L["Admin.StoreChanges.Restaurant"]</th>
+                        <th scope="col">@L["Admin.StoreChanges.Platform"]</th>
+                        <th scope="col">@L["Admin.StoreChanges.RequestedStore"]</th>
+                        <th scope="col">@L["Admin.StoreChanges.Status"]</th>
+                        <th scope="col">@L["Admin.StoreChanges.RequestedAt"]</th>
+                        <th scope="col" class="text-end">@L["Admin.Actions"]</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    @foreach (var r in Model.Requests)
+                    {
+                        var status = StoreChangePresentation.AdminStatus(r.Status);
+                        <tr data-store-change-request="@r.Id" data-store-change-status="@r.Status">
+                            <td class="fw-medium">@r.TenantName <span class="text-muted small d-block" dir="ltr">@r.TenantSlug</span></td>
+                            <td>@L[PlatformConnectionListPresentation.NameKey(r.Platform)]</td>
+                            <td class="text-break"><code dir="ltr">@(r.RequestedReference ?? r.RequestedStoreId)</code></td>
+                            <td><span class="badge @status.BadgeCss">@L[status.LabelKey]</span></td>
+                            <td class="small text-muted text-nowrap"><time datetime="@Iso(r.RequestedAtUtc)">@Utc(r.RequestedAtUtc)</time></td>
+                            <td class="text-end">
+                                <a class="btn btn-sm btn-outline-primary" href="/admin/store-change-requests/@r.Id">@L["Admin.StoreChanges.Open"]</a>
+                            </td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+</div>

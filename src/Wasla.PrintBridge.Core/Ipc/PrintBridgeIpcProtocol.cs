@@ -20,13 +20,14 @@ public static partial class PrintBridgeIpcProtocol
     /// version 2 service could still send it and a version 3 app's strict reader would reject the message, so the service
     /// accepts only 3 and an app of another version is told that the versions do not match. 4 added automatic cutting:
     /// <c>printer.save</c> carries <c>autoCut</c> and the state's settings report it; either side of version 3 would reject
-    /// the other's field, so the service accepts only 4.
+    /// the other's field. 5 added the connected restaurant's name to the state's status, which a version 4 app would reject,
+    /// so the service accepts only 5.
     /// </summary>
-    public const int Version = 4;
+    public const int Version = 5;
 
     /// <summary>The oldest and newest versions this service accepts (only <see cref="Version"/> for now).</summary>
-    public const int MinSupportedVersion = 4;
-    public const int MaxSupportedVersion = 4;
+    public const int MinSupportedVersion = 5;
+    public const int MaxSupportedVersion = 5;
 
     public const int MaxClientFrameBytes = 16 * 1024;
     public const int MaxServiceFrameBytes = 1024 * 1024;

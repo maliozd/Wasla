@@ -1,5 +1,5 @@
 /*
- * Wasla Print Bridge desktop app: message contract (version 5) and pure view helpers.
+ * Wasla Print Bridge desktop app: message contract (version 6) and pure view helpers.
  * No DOM access here, so the same file runs in WebView2 and under `node --test`.
  * The page only renders host messages; it never derives or simulates connection, engine or print state,
  * and it never treats a command as successful until the host answers.
@@ -15,7 +15,7 @@
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
 
-  var VERSION = 5;
+  var VERSION = 6;
   var SNAPSHOT_UPDATED = 'snapshot.updated';
   var OPERATION_RESULT = 'operation.result';
   var HISTORY_RESULT = 'history.result';
@@ -58,7 +58,7 @@
   var ACTION_FLAGS = ['start', 'stop', 'testPrint', 'checkConnection', 'reconnect', 'configurePrinter', 'resetConnection'];
   var BUSY_FLAGS = ['engine', 'connectionTest', 'connectionReset', 'printersRefresh', 'printerSave', 'testPrint', 'reprint',
     'connectionSetup', 'settingsSave'];
-  var TABS = ['overview', 'printer', 'history', 'settings'];
+  var TABS = ['overview', 'history', 'settings'];
   var OPERATIONAL_FIELDS = ['idle', 'busy', 'error'];
   // Mirrors ShellUpdateStages and ShellUpdateFailures on the host.
   var UPDATE_STAGES = ['unavailable', 'unsupported', 'idle', 'checking', 'upToDate', 'available', 'downloading', 'verifying',
@@ -123,15 +123,7 @@
   }
 
   function isDiagnostics(value) {
-    return isObject(value)
-      && isString(value.appVersion)
-      && isString(value.webView2Version)
-      && isString(value.engineLabel)
-      && isOptionalString(value.lastContact)
-      && isOptionalString(value.lastIssue)
-      && isString(value.printerName)
-      && isString(value.printerLabel)
-      && isString(value.testModeLabel);
+    return isObject(value) && isString(value.summary);
   }
 
   function isSecondsSetting(value) {
@@ -156,7 +148,8 @@
       && isString(value.installedVersion)
       && typeof value.supported === 'boolean'
       && UPDATE_STAGES.indexOf(value.stage) >= 0
-      && isString(value.label)
+      && isString(value.title) && value.title !== ''
+      && isString(value.detail)
       && isOptionalString(value.availableVersion)
       && isOptionalString(value.targetVersion)
       && (value.downloadPercent === null || (isCount(value.downloadPercent) && value.downloadPercent <= 100))
@@ -175,6 +168,8 @@
       && CONNECTION_STATES.indexOf(value.connection.state) >= 0
       && isString(value.connection.label)
       && isString(value.connection.detail)
+      && isString(value.connection.title)
+      && isString(value.connection.summary)
       && isObject(value.engine)
       && ENGINE_STATES.indexOf(value.engine.state) >= 0
       && isString(value.engine.label)
@@ -186,6 +181,7 @@
       && isString(value.printer.label)
       && isStringList(value.printer.installed)
       && typeof value.printer.autoCut === 'boolean'
+      && typeof value.printer.userOnly === 'boolean'
       && isObject(value.activity)
       && isOptionalString(value.activity.lastContact)
       && isOptionalString(value.activity.lastPrint)
@@ -360,26 +356,45 @@
     return UPDATE_RETRY_STAGES.indexOf(snapshot.update.stage) >= 0 ? 'Shell.Update.Retry' : 'Shell.Update.Start';
   }
 
-  function updateTone(stage) {
-    if (stage === 'failed') {
-      return 'danger';
-    }
-    if (stage === 'succeeded' || stage === 'upToDate') {
-      return 'success';
-    }
-    if (stage === 'notApplied' || stage === 'cancelled' || stage === 'installing' || stage === 'ready' || stage === 'opening'
-      || stage === 'setupOpen') {
-      return 'warning';
-    }
-    if (stage === 'checking' || stage === 'available' || stage === 'downloading' || stage === 'verifying'
-      || stage === 'waitingForPrinting') {
-      return 'info';
-    }
-    return 'neutral';
+  /** The first check of a session says what it does; later ones say "Check again". */
+  function updateCheckLabelKey(snapshot) {
+    return snapshot.update.stage === 'idle' ? 'Shell.Update.Check' : 'Shell.Update.CheckAgain';
   }
 
   /**
-   * What to announce when the update section changes: its text, politely for progress and results, as an alert for a
+   * The update buttons to show. While a newer version waits to be installed, Update is the only choice; after a failed
+   * attempt a new check stays possible too, because the server may offer another version by then.
+   */
+  function updateButtons(snapshot, pending) {
+    var controls = {};
+    UPDATE_ACTIONS.forEach(function (name) {
+      controls[name] = updateControl(snapshot, name, pending[name] === true);
+    });
+    if (snapshot.update.stage === 'available' && !controls.start.hidden && !controls.check.busy) {
+      controls.check.hidden = true;
+    }
+    return controls;
+  }
+
+  /**
+   * The dot before the update title: amber where the user has something to do, green after an update, red when only
+   * Wasla support can help, none otherwise. The title always says the same in words.
+   */
+  function updateTone(update) {
+    if (update.stage === 'failed') {
+      return update.failure === 'unexpectedVersion' ? 'danger' : 'warning';
+    }
+    if (update.stage === 'succeeded') {
+      return 'success';
+    }
+    if (update.stage === 'setupOpen' || update.stage === 'ready' || update.stage === 'notApplied') {
+      return 'warning';
+    }
+    return null;
+  }
+
+  /**
+   * What to announce when the update row changes: its text, politely for progress and results, as an alert for a
    * failure. Download percentages are not announced (the progress bar carries them), nor is the first render or a
    * language change.
    */
@@ -389,10 +404,12 @@
     }
     var a = previous.update;
     var b = next.update;
-    if ((a.stage === b.stage && a.label === b.label) || b.label === '') {
+    if (b.stage === 'idle' || (a.stage === b.stage && a.title === b.title && a.detail === b.detail)) {
       return null;
     }
-    return { text: b.label, assertive: b.stage === 'failed' };
+    // A title that already ends its sentence ("Checking…") gets no second full stop.
+    var title = /[.…]$/.test(b.title) ? b.title : b.title + '.';
+    return { text: b.detail === '' ? title : title + ' ' + b.detail, assertive: b.stage === 'failed' };
   }
 
   /**
@@ -439,26 +456,56 @@
     return flag(snapshot, 'actions', 'reconnect') ? 'Shell.Action.Reconnect' : 'Shell.Action.ChangeConnection';
   }
 
-  /** The saved operational values in the form's shape (inputs hold text). */
-  function savedOperational(snapshot) {
+  /**
+   * The line under the receipt printer: the most useful thing to know about the choice. `justSaved` is the printer the
+   * host confirmed while this page was open; "Saved" is shown only while it is still the saved one.
+   */
+  function printerHelp(snapshot, justSaved, refreshing) {
+    var printer = snapshot.printer;
+    if (printer.installed.length === 0 && !refreshing) {
+      return { text: text(snapshot, 'Shell.Printer.NoneInstalled'), tone: 'warning' };
+    }
+    if (printer.userOnly) {
+      return { text: printer.label, tone: 'warning' };
+    }
+    if (savedPrinterMissing(snapshot)) {
+      return { text: text(snapshot, 'Shell.Printer.SavedNotInstalled'), tone: 'warning' };
+    }
+    if (justSaved !== null && justSaved === printer.name) {
+      return { text: text(snapshot, 'Shell.Printer.Saved'), tone: 'success' };
+    }
+    return { text: text(snapshot, 'Shell.Printer.SavedOnChoice'), tone: null };
+  }
+
+  function savedPrinterMissing(snapshot) {
+    var printer = snapshot.printer;
+    return printer.name !== null && printer.installed.length > 0 && printer.installed.indexOf(printer.name) < 0;
+  }
+
+  /** Whether the user may be looking for a printer that is not listed: then the list's limits and Refresh are shown. */
+  function printerListHelp(snapshot) {
+    return snapshot.printer.name === null || snapshot.printer.installed.length === 0 || savedPrinterMissing(snapshot);
+  }
+
+  /** The saved check intervals in the form's shape (inputs hold text). */
+  function savedIntervals(snapshot) {
     var o = snapshot.operational;
     return {
-      testMode: o.testMode,
       idle: String(o.idlePoll.value),
       busy: String(o.busyPoll.value),
       error: String(o.errorPoll.value)
     };
   }
 
-  function sameOperational(a, b) {
-    return a.testMode === b.testMode && a.idle === b.idle && a.busy === b.busy && a.error === b.error;
+  function sameIntervals(a, b) {
+    return a.idle === b.idle && a.busy === b.busy && a.error === b.error;
   }
 
   /**
    * The draft fields that are not whole numbers inside the ranges the host sent. The host checks again with the
    * same validator, so this only gives immediate feedback.
    */
-  function invalidOperationalFields(draft, operational) {
+  function invalidIntervals(draft, operational) {
     var limits = { idle: operational.idlePoll, busy: operational.busyPoll, error: operational.errorPoll };
     return OPERATIONAL_FIELDS.filter(function (name) {
       var text = String(draft[name]).trim();
@@ -470,13 +517,13 @@
     });
   }
 
-  /** The settings.save payload for a valid draft. */
-  function operationalPayload(draft) {
+  /** The settings.save payload: test mode and valid check intervals are always saved together. */
+  function operationalPayload(testMode, intervals) {
     return {
-      testMode: draft.testMode === true,
-      idlePollSeconds: Number(String(draft.idle).trim()),
-      busyPollSeconds: Number(String(draft.busy).trim()),
-      errorPollSeconds: Number(String(draft.error).trim())
+      testMode: testMode === true,
+      idlePollSeconds: Number(String(intervals.idle).trim()),
+      busyPollSeconds: Number(String(intervals.busy).trim()),
+      errorPollSeconds: Number(String(intervals.error).trim())
     };
   }
 
@@ -577,9 +624,12 @@
     heroActions: heroActions,
     engineToggle: engineToggle,
     setupLabelKey: setupLabelKey,
-    savedOperational: savedOperational,
-    sameOperational: sameOperational,
-    invalidOperationalFields: invalidOperationalFields,
+    printerHelp: printerHelp,
+    savedPrinterMissing: savedPrinterMissing,
+    printerListHelp: printerListHelp,
+    savedIntervals: savedIntervals,
+    sameIntervals: sameIntervals,
+    invalidIntervals: invalidIntervals,
     operationalPayload: operationalPayload,
     shouldAnnounce: shouldAnnounce,
     announcement: announcement,
@@ -590,7 +640,9 @@
     jobTone: jobTone,
     hostBusy: hostBusy,
     updateControl: updateControl,
+    updateButtons: updateButtons,
     updateStartLabelKey: updateStartLabelKey,
+    updateCheckLabelKey: updateCheckLabelKey,
     updateTone: updateTone,
     updateAnnouncement: updateAnnouncement,
     flag: flag,

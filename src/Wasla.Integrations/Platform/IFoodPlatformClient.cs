@@ -37,8 +37,24 @@ public interface IFoodPlatformClient
     Task AcceptOrderAsync(ProviderConnectionContext connection, ProviderOrderReference order, int preparationMinutes, CancellationToken ct) =>
         AcceptOrderAsync(connection, order.ExternalOrderId, preparationMinutes, ct);
     Task MarkInvoicedAsync(ProviderConnectionContext connection, string externalOrderId, CancellationToken ct);
+
+    /// <summary>
+    /// Marks <paramref name="order"/> ready on the provider. A client that needs the stored payload (Yemeksepeti: the order
+    /// type and the prepared callback address) overrides this; every other client marks it by the provider's order id
+    /// alone. A client may complete without a request when the platform has nothing to be told for the order.
+    /// </summary>
+    Task MarkInvoicedAsync(ProviderConnectionContext connection, ProviderOrderReference order, CancellationToken ct) =>
+        MarkInvoicedAsync(connection, order.ExternalOrderId, ct);
     Task MarkShippedAsync(ProviderConnectionContext connection, string externalOrderId, CancellationToken ct);
     Task MarkDeliveredAsync(ProviderConnectionContext connection, string externalOrderId, CancellationToken ct);
+
+    /// <summary>
+    /// Reports that the order was handed over: for a customer pickup, that the customer collected it (WAS-320). A client
+    /// that needs the stored payload (Yemeksepeti: the callback address and the order type) overrides this; every other
+    /// client reports it by the provider's order id alone.
+    /// </summary>
+    Task MarkDeliveredAsync(ProviderConnectionContext connection, ProviderOrderReference order, CancellationToken ct) =>
+        MarkDeliveredAsync(connection, order.ExternalOrderId, ct);
 
     /// <summary>
     /// Rejects the whole order on the provider. <paramref name="reasonId"/> is the operator's reason, already checked by

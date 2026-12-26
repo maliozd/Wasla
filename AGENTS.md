@@ -155,7 +155,16 @@ Additional rules:
 - A different StoreId does not make a second connection valid.
 - StoreId is provider configuration, not part of connection uniqueness.
 - Deactivating a connection does not permit creating a second connection.
-- Store and credential changes are managed through the existing connection.
+- After a connection's first connection its store is locked: the restaurant
+  cannot change the store itself (Trendyol GO from the first successful order
+  check, Yemeksepeti once its setup is mapped). A store change is a request the
+  Wasla team applies or turns down in Central Admin. The server refuses a store
+  change from the restaurant; a read-only field is not the protection.
+- Credentials stay editable by the restaurant through the existing connection.
+- Removing a connection and connecting the platform again stays the
+  restaurant's own step, with any store.
+- The lock and the request are described in
+  `docs/integrations/store-change-requests.md`.
 - This rule does not prevent connections to different platforms.
 - The rule is tenant-scoped; different tenants have their own connections.
 - Changing a store must preserve the meaning and operational safety of historical orders.
@@ -176,7 +185,10 @@ CustomerAddress to Tenant terminology.
 
 ### 5.3 Automation settings
 
-- Order Sync controls whether orders are fetched from platforms.
+- A connected platform always delivers its orders to Wasla. No tenant setting
+  and no connection switch stops order intake; a restaurant that does not want
+  orders closes its store on the platform (Wasla's Store status where
+  available, otherwise the platform's own panel).
 - Auto Approve controls automatic acceptance of eligible orders.
 - Automatic receipt creation is governed by its corresponding printing setting.
 - Manual printing is an explicit operator action and does not depend on the
@@ -188,8 +200,9 @@ CustomerAddress to Tenant terminology.
 `docs/product/terminology.md` owns the canonical names and the clean-break policy.
 
 - New code, configuration, documentation, and tests use `Wasla` product naming
-  and `Tenant` for tenant concepts. Restaurant-facing and Central Admin UI says
-  "Restaurant" in the localized form of the current culture.
+  and `Tenant` for tenant concepts. Tenant-facing and Central Admin UI,
+  signup, checkout, pilot and account emails say "Business" in the localized
+  form of the current culture; the marketing site says restaurant or café.
 - `Customer` names only the person who places an order (section 5.2).
 - Settings and options use the current canonical property names.
 - Do not reintroduce the former product name or tenant-meaning Customer names
@@ -401,8 +414,11 @@ Provider and Worker implementation detail is in `.claude/rules/providers-worker.
 ### Synchronization
 
 - One tenant's failure must not stop synchronization for other tenants.
-- Worker must skip a tenant whose sync setting is disabled.
-- Existing orders must remain visible when sync is disabled.
+- Worker syncs every active connection of every active Orders tenant; no
+  tenant setting skips one.
+- An inactive connection (internal state, never a restaurant switch) is not
+  polled and refuses new pushed orders; status updates for orders Wasla
+  already has from it still apply, and its orders stay visible.
 - Web never starts or stops OS processes, Windows services, systemd units, or
   containers, the Worker's included.
 - Do not delete and recreate the parent Order row.

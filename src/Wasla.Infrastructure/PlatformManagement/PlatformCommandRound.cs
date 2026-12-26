@@ -11,8 +11,8 @@ using Wasla.Integrations.Platform.StoreMenu;
 namespace Wasla.Infrastructure.PlatformManagement;
 
 /// <summary>
-/// One tenant's round of <see cref="PlatformCommandWorker"/> (WAS-272), after the Worker checked the rollout gate and
-/// the tenant's Orders assignment:
+/// One tenant's round of <see cref="PlatformCommandWorker"/> (WAS-272), after the Worker checked the tenant's Orders
+/// assignment:
 /// <list type="number">
 /// <item>Takeover: each command still <c>Pending</c> or <c>Sending</c> longer than
 /// <see cref="PlatformCommandWindow.StoppedRequestAge"/> goes to <see cref="IPlatformCommandTakeover"/>, which tries the

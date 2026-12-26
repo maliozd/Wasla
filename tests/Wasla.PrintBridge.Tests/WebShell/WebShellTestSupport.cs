@@ -47,6 +47,9 @@ internal static class WebShellTestSupport
     public static ShellSnapshotFactory Factory(PrintBridgeCultureService culture) =>
         new(new PrintBridgeLocalizer(culture), culture);
 
+    /// <summary>The name of the connected restaurant in <see cref="Status"/>.</summary>
+    public const string TenantName = "Lale Lokantası";
+
     public static PrintBridgeRuntimeStatus Status(
         BridgeServerConnectionStatus connection = BridgeServerConnectionStatus.Connected,
         PrintBridgeRuntimeIssue? issue = null,
@@ -57,7 +60,8 @@ internal static class WebShellTestSupport
         DateTime? lastContactUtc = null,
         bool dryRun = false,
         DateTime? lastPrintUtc = null,
-        PrinterHealthStatus printerHealth = PrinterHealthStatus.Ready) =>
+        PrinterHealthStatus printerHealth = PrinterHealthStatus.Ready,
+        string tenantName = TenantName) =>
         new()
         {
             IsRunning = isRunning,
@@ -68,6 +72,7 @@ internal static class WebShellTestSupport
             PrinterName = printerName,
             LocalDeviceName = displayName,
             DisplayName = displayName,
+            TenantName = tenantName,
             MachineName = "QA-MACHINE",
             AppVersion = "v1.0.0",
             DryRun = dryRun,
@@ -516,13 +521,25 @@ internal sealed class FakePrinterSettings : IShellPrinterSettings
 
     public string? FailWithKey { get; set; }
 
-    public Task<string?> SavePrinterAsync(string printerName, bool autoCut, CancellationToken ct)
+    /// <summary>Runs after a save, before its answer, as the service sends its new state before it answers.</summary>
+    public Action<string, bool>? OnSaved { get; set; }
+
+    /// <summary>Holds the saves that start while it is set.</summary>
+    public TaskCompletionSource? Gate { get; set; }
+
+    public int Calls { get; private set; }
+
+    public async Task<string?> SavePrinterAsync(string printerName, bool autoCut, CancellationToken ct)
     {
+        Calls++;
+        if (Gate is { } gate)
+            await gate.Task;
         if (FailWithKey is not null)
-            return Task.FromResult<string?>(FailWithKey);
+            return FailWithKey;
         Saved.Add(printerName);
         SavedAutoCuts.Add(autoCut);
-        return Task.FromResult<string?>(null);
+        OnSaved?.Invoke(printerName, autoCut);
+        return null;
     }
 }
 

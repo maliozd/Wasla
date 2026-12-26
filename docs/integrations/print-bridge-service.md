@@ -15,7 +15,7 @@ Wasla.PrintBridge.exe (per Windows user, per session; WinExe)
   tray, WebView2 app window, native dialogs (connection, confirmations), runtime notice,
   wasla-printbridge:// handler, per-user single instance and setup-link forwarding (WAS-92),
   localization (TR, EN, AR, RU)
-        │  named pipe \\.\pipe\WaslaPrintBridge.Service, protocol version 4
+        │  named pipe \\.\pipe\WaslaPrintBridge.Service, protocol version 5
         │  (PrintBridgeServiceClient → PrintBridgeIpcServer)
         ▼
 Wasla.PrintBridge.Service.exe (Windows Service "WaslaPrintBridge", NT SERVICE\WaslaPrintBridge)
@@ -61,7 +61,7 @@ The service prints as `NT SERVICE\WaslaPrintBridge` in session 0. `Everyone` has
 
 It does **not** see a printer connection a user added in their own profile (for example a shared `\\server\queue` added from Windows Settings by that user): per-user connections live in that user's registry hive, which the service never loads. Before WAS-61 the app printed as the signed-in user, so such a printer worked; after it, it does not. What the user sees:
 
-- The Printer tab lists only the printers the service can use and says, permanently, "Only printers installed for all users of this computer are listed…" (`Shell.Printer.ServiceScope`). Saving any other name is refused (`Shell.Printer.NotInstalled`).
+- The printer list in Settings has only the printers the service can use. When no printer is chosen, none is listed or the saved one is not available, it says "Only printers installed for all users of this computer are listed…" (`Shell.Printer.ServiceScope`). Saving any other name is refused (`Shell.Printer.NotInstalled`).
 - When the saved printer is missing for the service but this user's Windows lists it (an installation that used a per-user printer before WAS-61), the printer state reads "This printer is installed only for your Windows account, so the Print Bridge service cannot use it. An administrator must install it for all users." (`Shell.Printer.UserOnly`) instead of "not found". Printing does not start until a printer the service sees is chosen.
 
 Verified on the GitHub-hosted runner by `PrintBridgeWindowsServiceTests.TheRealService_PrintsToAMachinePrinterInSession0_AndNeverToAPrinterItCannotSee`, with test mode off:
@@ -80,7 +80,7 @@ Before WAS-61 the folder inherited the ProgramData defaults: every local user co
 | Path | Owner | Access |
 |------|-------|--------|
 | `C:\ProgramData\Wasla\PrintBridge` (and everything below, inherited) | `BUILTIN\Administrators` | `SYSTEM` Full, `BUILTIN\Administrators` Full, `NT SERVICE\WaslaPrintBridge` Modify; inheritance from ProgramData removed |
-| `...\logs` | `BUILTIN\Administrators` | as above, plus `BUILTIN\Users` Read & execute (Settings → Diagnostics → **Open log folder**) |
+| `...\logs` | `BUILTIN\Administrators` | as above, plus `BUILTIN\Users` Read & execute (Settings → Advanced → **Open log folder**) |
 | `...\updates` (WAS-63) | `BUILTIN\Administrators` | as above, plus `BUILTIN\Users` Read & execute: the app starts the setup the service verified there ([print-bridge-updates.md](print-bridge-updates.md)) |
 
 `Wasla.PrintBridge.Service.exe secure-data` applies exactly this (as an administrator): it creates the folders, sets the owner, replaces the folder's access rules, and resets every existing file and subfolder to inherit them, so access a user had through `CREATOR OWNER` is removed. It is idempotent.
@@ -131,7 +131,7 @@ Exactly one engine may poll and print per computer:
 
 A process that holds `Global\WaslaPrintBridge` without being Print Bridge keeps the service from printing (denial of service), never from being safe: no second engine runs. That needs a local logon, and the service log names the condition.
 
-## IPC contract (protocol version 4)
+## IPC contract (protocol version 5)
 
 Transport: one named pipe, `\\.\pipe\WaslaPrintBridge.Service`, byte mode, overlapped, up to 8 simultaneous clients. Each message is a frame: a 4-byte little-endian length followed by that many bytes of UTF-8 JSON.
 
@@ -157,7 +157,7 @@ This replaces WAS-92's "not prevented" case for the engine: a squatter can no lo
 
 ### Handshake and version
 
-The first frame from the app is `{"type":"hello","protocol":4,"client":"<app version>"}`. The service answers `{"type":"welcome","protocol":4,"service":"<service version>"}` and then a `state` event, or `{"type":"error","code":"incompatible_protocol","min":4,"max":4}` and closes the pipe. Protocol 1 (WAS-61, WAS-62) had no update commands or state; WAS-63 made it 2. Protocol 3 removed the device-limit outcome from `setup.apply` and `setup.background` (`PrintBridgeAutoSetupOutcome`, packaging decision of 2026-11-17): a version 2 service could still send it, and a version 3 app reads enum names strictly, so it would reject that message. Protocol 4 added automatic cutting ([print-bridge.md](print-bridge.md#automatic-cut)): `printer.save` carries `autoCut` and the state's settings carry `autoCut`, which either side of version 3 would reject. A change to any message's meaning raises the version, and the service accepts only its own, because the parser rejects unknown fields and values. The setup closes every Print Bridge app and installs the app and the service together, and a rollback restores both ([print-bridge-updates.md](print-bridge-updates.md#ipc-protocol)), so an installed pair always matches; a mismatch needs an app the setup did not install, such as a portable copy. The app then shows "Print Bridge app and service versions do not match" (`RuntimeIssue.ServiceIncompatible`) and asks again every 30 seconds, so an update of either side is picked up. A future protocol version may change any message; a service that supports several versions announces its range in `min` and `max`.
+The first frame from the app is `{"type":"hello","protocol":5,"client":"<app version>"}`. The service answers `{"type":"welcome","protocol":5,"service":"<service version>"}` and then a `state` event, or `{"type":"error","code":"incompatible_protocol","min":5,"max":5}` and closes the pipe. Protocol 1 (WAS-61, WAS-62) had no update commands or state; WAS-63 made it 2. Protocol 3 removed the device-limit outcome from `setup.apply` and `setup.background` (`PrintBridgeAutoSetupOutcome`, packaging decision of 2026-11-17): a version 2 service could still send it, and a version 3 app reads enum names strictly, so it would reject that message. Protocol 4 added automatic cutting ([print-bridge.md](print-bridge.md#automatic-cut)): `printer.save` carries `autoCut` and the state's settings carry `autoCut`, which either side of version 3 would reject. Protocol 5 added the connected restaurant's name to the state's status (`tenantName`, empty while it is not known; [print-bridge.md](print-bridge.md#settings)), which a version 4 app would reject. A change to any message's meaning raises the version, and the service accepts only its own, because the parser rejects unknown fields and values. The setup closes every Print Bridge app and installs the app and the service together, and a rollback restores both ([print-bridge-updates.md](print-bridge-updates.md#ipc-protocol)), so an installed pair always matches; a mismatch needs an app the setup did not install, such as a portable copy. The app then shows "Print Bridge app and service versions do not match" (`RuntimeIssue.ServiceIncompatible`) and asks again every 30 seconds, so an update of either side is picked up. A future protocol version may change any message; a service that supports several versions announces its range in `min` and `max`.
 
 ### Messages
 
@@ -220,26 +220,28 @@ The app connects at start and again after any disconnect: after 0.5 s, then doub
 
 ## Print journal and crash recovery
 
-A job claimed by the engine but not yet reported is in `print-journal.json` (atomic writes, in the protected folder). Each entry has the job id, the stage, the server URL and a SHA-256 fingerprint of the token that claimed it (never the token).
+A job the engine is claiming (since WAS-342) or has claimed but not yet reported is in `print-journal.json` (atomic writes, in the protected folder). Each entry has the job id, the stage, the server URL and a SHA-256 fingerprint of the token that claimed it (never the token).
 
 | Stage | Written | Means |
 |-------|---------|-------|
+| `Claiming` (WAS-342) | right before `mark-printing` is sent; kept when no attempt of the claim was answered | The server may or may not have claimed the job; nothing was handed to Windows |
 | `NotPrinted` | after `mark-printing` succeeded, and again when none of the receipt's data reached a Windows job | The receipt was not printed |
 | `Submitting` | right before each copy is handed to Windows (or the test-mode file write), again as soon as Windows returns the copy's job id (before any byte is written), after the copy's submission ends, and whenever a queued job's state changes | Being handed over, or (WAS-216) handed over and still in the Windows queue; it may print |
 | `Uncertain` | when a later start finds a `Submitting` entry interrupted mid-copy, or (WAS-216) when Windows' evidence leaves the outcome unknown | Waiting for the user's check (never removed on its own) |
 | `Printed` | (WAS-216) when every copy's job left the queue normally or was marked printed or complete; before WAS-216, as soon as the spooler accepted the receipt | Sent to the printer; `mark-printed` not yet confirmed |
-| (removed) | after `mark-printed` or `mark-failed` was answered | Finished |
+| (removed) | after `mark-printed`, `mark-failed` or `mark-claim-lost` was answered, and after a claim was refused or answered skipped | Finished |
 
 Since WAS-216 a `Submitting` or `Uncertain` entry also carries the submission:
 - the printer and a random submission id;
 - per copy: its unique document name (`Wasla Receipt <id> <copy>/<copies>`), the Windows job id once known, whether the job was finished in the spooler, what Windows reported while it waited (printing, a problem, deleting), and the copy's outcome (sent, not submitted, may have printed).
 
-The stage names are unchanged on purpose: a version without WAS-216 (an update rolled back) ignores the submission and reads `Submitting` as an interrupted submission, which it makes `Uncertain` and never prints again.
+The stage names are unchanged on purpose: a version without WAS-216 (an update rolled back) ignores the submission and reads `Submitting` as an interrupted submission, which it makes `Uncertain` and never prints again. `Claiming` is new in WAS-342: a version without it cannot read a journal that holds one and sets the whole journal aside (as for unreadable content), so the jobs it named stay as the server has them; nothing is printed because of it.
 
 At the next engine start (after a crash, a kill, a stop that outlasted its 10-second grace, or a power loss after the write), before the first poll:
 
 | Stage found | Action | Why |
 |-------------|--------|-----|
+| `Claiming` (WAS-342) | `mark-claim-lost` to the server that was asked. The server fails the job, or cancels it when its order is cancelled (WAS-341), only while it is Printing for this installation; a job still Pending is answered `skipped` and printed once by a later poll; a job another device holds is left alone. A server without the report (404) or one that refuses it leaves the job as it is, and the entry is dropped | Nothing was handed to Windows, so failing it (printable by hand) or cancelling it cannot print it twice; checking the installation keeps another device's receipt from being failed while it prints |
 | `NotPrinted` | `mark-failed` ("Print Bridge stopped before printing this receipt") to the server that claimed it | Nothing was printed; the job becomes Failed and can be printed again from Wasla |
 | `Submitting` with a submission (WAS-216) | A copy interrupted mid-submission may have printed: its job is looked for by its document name (the process may have ended between creating it and recording its id) and the receipt becomes `Uncertain`. Copies still in the queue keep being watched: when all have left normally it is reported printed, and when Windows' evidence leaves it unknown it becomes `Uncertain`. Never submitted again | Windows keeps queued jobs across a restart of the service or the computer; the journal finds them by id and document name |
 | `Submitting` (older entry) | Becomes `Uncertain`: never printed again, never reported on its own. The app counts it on Overview ("Receipts to check") and shows it in History as "Needs checking" with **It printed** / **It did not print** (each confirmed inline). The answer is reported with the claiming connection: printed → `mark-printed`; not printed → `mark-failed`, so Wasla can print it again | Whether paper came out is unknown: printing it again could print it twice, and either report would be a guess. Only the person at the printer knows |

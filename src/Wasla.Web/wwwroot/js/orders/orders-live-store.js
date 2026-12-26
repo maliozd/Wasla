@@ -63,6 +63,45 @@
     return names;
   }
 
+  /**
+   * The codes people read (WAS-358): the restaurant's own number with the platform's codes below it, or, for an order
+   * without an own number, the platform's order number alone. The own number is never shown without the platform's.
+   */
+  function orderCodes(order) {
+    const orderNumber = String((order && order.displayNumber) || "");
+    const own = order ? order.waslaOrderNumber : null;
+    if (own == null) return { main: orderNumber, platform: "", line: orderNumber };
+    const platform = [orderNumber, order.shortOrderCode].filter(Boolean).join(" · ");
+    return { main: String(own), platform: platform, line: [String(own), platform].filter(Boolean).join(" · ") };
+  }
+
+  /** A pre-order's marker as text: "" for an order that is not one, otherwise its requested time and what happens then. */
+  function preOrderSignature(order) {
+    if (!order || order.isDemo || order.isPreOrder !== true) return "";
+    const requested = order.requestedTime;
+    return "pre-order" + (requested ? "|" + requested.atUtc + "|" + requested.kind : "");
+  }
+
+  /**
+   * The lines a Board card shows an item's options on, in the provider's order: a removed ingredient (its name ends with
+   * removedMark) has a line of its own with a minus, so it is never read as an addition; the others share a line.
+   */
+  function itemOptionLines(item, removedMark) {
+    const lines = [];
+    let shared = null;
+    itemOptions(item).forEach(function (name) {
+      if (removedMark && name.endsWith(removedMark)) {
+        lines.push("- " + name);
+        shared = null;
+      } else if (shared === null) {
+        shared = lines.push(name) - 1;
+      } else {
+        lines[shared] += " · " + name;
+      }
+    });
+    return lines;
+  }
+
   function orderContentSignature(order) {
     const items = order.items || [];
     const itemPart = items.map(function (item) {
@@ -70,16 +109,22 @@
     }).join("\u001e");
     return [
       order.status || "",
-      order.displayNumber || "",
+      orderCodes(order).line,
       order.platform || "",
       order.customerName || "",
       order.customerAddress || "",
+      order.customerAddressDirections || "",
       order.customerNote || "",
       order.totalAmount,
       order.receivedAtUtc || "",
       order.placedAtUtc || "",
       order.deliveredAtUtc || "",
       order.autoApproveUnconfirmed === true ? "unconfirmed" : "",
+      order.fulfillmentMode || "",
+      order.restaurantCompletesPickup === true ? "completes-pickup" : "",
+      preOrderSignature(order),
+      order.requestedTime ? order.requestedTime.atUtc : "",
+      order.customerDoorCode || "",
       itemPart
     ].join("\u001d");
   }
@@ -254,6 +299,8 @@
       if (!isGuid(id) || seen.has(id)) return { ok: false, reason: "id" };
       seen.add(id);
       if (typeof order.displayNumber !== "string") return { ok: false, reason: "displayNumber" };
+      if (order.waslaOrderNumber != null && !isWholeNumber(order.waslaOrderNumber)) return { ok: false, reason: "waslaOrderNumber" };
+      if (order.shortOrderCode != null && typeof order.shortOrderCode !== "string") return { ok: false, reason: "shortOrderCode" };
       if (typeof order.platform !== "string" || !order.platform) return { ok: false, reason: "platform" };
       if (!SUPPORTED_STATUSES[order.status]) return { ok: false, reason: "status" };
       if (!isTimestamp(order.receivedAtUtc)) return { ok: false, reason: "received" };
@@ -261,10 +308,17 @@
       if (order.deliveredAtUtc != null && !isTimestamp(order.deliveredAtUtc)) return { ok: false, reason: "delivered" };
       if (typeof order.customerName !== "string") return { ok: false, reason: "customer" };
       if (order.customerAddress != null && typeof order.customerAddress !== "string") return { ok: false, reason: "address" };
+      if (order.customerAddressDirections != null && typeof order.customerAddressDirections !== "string") return { ok: false, reason: "addressDirections" };
       if (order.customerNote != null && typeof order.customerNote !== "string") return { ok: false, reason: "orderNote" };
       if (typeof order.totalAmount !== "number" || !isFinite(order.totalAmount)) return { ok: false, reason: "amount" };
       if (order.changeVersion != null && !isWholeNumber(order.changeVersion)) return { ok: false, reason: "changeVersion" };
       if (order.autoApproveUnconfirmed != null && typeof order.autoApproveUnconfirmed !== "boolean") return { ok: false, reason: "autoApproveUnconfirmed" };
+      if (order.fulfillmentMode != null && typeof order.fulfillmentMode !== "string") return { ok: false, reason: "fulfillmentMode" };
+      if (order.restaurantCompletesPickup != null && typeof order.restaurantCompletesPickup !== "boolean") return { ok: false, reason: "restaurantCompletesPickup" };
+      if (order.receiptProblem != null && typeof order.receiptProblem !== "string") return { ok: false, reason: "receiptProblem" };
+      if (order.isPreOrder != null && typeof order.isPreOrder !== "boolean") return { ok: false, reason: "isPreOrder" };
+      if (order.requestedTime != null && (!isTimestamp(order.requestedTime.atUtc) || typeof order.requestedTime.kind !== "string")) return { ok: false, reason: "requestedTime" };
+      if (order.customerDoorCode != null && typeof order.customerDoorCode !== "string") return { ok: false, reason: "doorCode" };
       if (!Array.isArray(order.items)) return { ok: false, reason: "items" };
       for (let n = 0; n < order.items.length; n++) {
         const item = order.items[n];
@@ -646,8 +700,11 @@
     contrastRatio: contrastRatio,
     applyNewOrderTone: applyNewOrderTone,
     itemOptions: itemOptions,
+    itemOptionLines: itemOptionLines,
     demoImageUrl: demoImageUrl,
+    orderCodes: orderCodes,
     orderContentSignature: orderContentSignature,
+    preOrderSignature: preOrderSignature,
     formatAmount: formatAmount,
     formatCount: formatCount,
     applyDetailCurrency: applyDetailCurrency,
@@ -684,6 +741,7 @@ function attachBrowser(O, global, api) {
   let narrowDetail = false;
   let focusOpener = null;
   let queueScrollTop = 0;
+  let pageScrollTop = 0;
   let loadedOrderId = null;
   let loadedSignature = null;
   let failedOrderId = null;
@@ -846,7 +904,7 @@ function attachBrowser(O, global, api) {
       return { css: "platform-badge--yemeksepeti platform-badge--wordmark", icon: "/images/platforms/yemeksepeti.svg", label: message("platformYemeksepeti") };
     }
     if (platform === "TrendyolYemek") {
-      return { css: "platform-badge--trendyol platform-badge--wordmark", icon: "/images/platforms/trendyolgo.svg", label: message("platformTrendyolYemek") };
+      return { css: "platform-badge--trendyol platform-badge--wordmark", icon: "/images/platforms/uber-eats-trendyol-go.svg", label: message("platformTrendyolYemek") };
     }
     return { css: "", icon: "", label: platform || "" };
   }
@@ -866,7 +924,9 @@ function attachBrowser(O, global, api) {
     return message("status" + status) || status;
   }
 
-  function actionButtons(status, isDemo) {
+  function actionButtons(order) {
+    const status = order.status;
+    const isDemo = !!order.isDemo;
     if (!O.opts.canManageOrders) return [];
     if (status === "New") {
       const approve = { action: "approve", className: "btn btn-success btn-lg", label: message("ordersApprove") };
@@ -879,8 +939,12 @@ function attachBrowser(O, global, api) {
     }
     // Approve starts preparation (WAS-185), so a preparing order is marked ready directly.
     if (status === "Preparing") return [{ action: "mark-ready", className: "btn btn-primary btn-lg", label: message("ordersMarkReady") }];
-    // Mark ready is the restaurant's last action: the platform courier reports OnTheWay and
-    // Delivered through provider sync, so ReadyForPickup and OnTheWay have no action.
+    // WAS-320: a customer pickup the restaurant completes (the server decides, OrderDeliveryPolicy) is handed over from
+    // Ready. Otherwise Mark ready is the restaurant's last action: the platform courier reports OnTheWay and Delivered
+    // through provider sync, so ReadyForPickup and OnTheWay have no action.
+    if (status === "ReadyForPickup" && order.restaurantCompletesPickup === true && !isDemo) {
+      return [{ action: "mark-delivered", className: "btn btn-primary btn-lg", label: message("ordersMarkPickedUp") }];
+    }
     return [];
   }
 
@@ -915,7 +979,8 @@ function attachBrowser(O, global, api) {
       fillAutoApproveNotice(container);
       return;
     }
-    const buttons = actionButtons(order.status, !!order.isDemo);
+    container.setAttribute("data-completes-pickup", order.restaurantCompletesPickup === true ? "true" : "false");
+    const buttons = actionButtons(order);
     if (!buttons.length) {
       container.hidden = true;
       container.removeAttribute("data-tour");
@@ -933,8 +998,7 @@ function attachBrowser(O, global, api) {
       button.className = spec.className;
       button.setAttribute("data-order-action", spec.action);
       button.setAttribute("data-order-id", String(order.id));
-      button.setAttribute("data-order-code", String(order.displayNumber || ""));
-      button.setAttribute("data-order-total", formatMoney(order.totalAmount));
+      setDialogOrder(button, order);
       if (order.isDemo) button.setAttribute("data-wasla-demo", "true");
       // Reject opens the reason dialog of the order's platform when it has one (orders-actions.js).
       if (spec.action === "reject") button.setAttribute("data-order-platform", String(order.platform || ""));
@@ -1059,6 +1123,49 @@ function attachBrowser(O, global, api) {
     else applySummaryState(column, key);
   }
 
+  /** What the confirmation dialogs read from an action button: the order's codes and total. */
+  function setDialogOrder(button, order) {
+    const codes = api.orderCodes(order);
+    button.setAttribute("data-order-code", codes.main);
+    if (codes.platform) button.setAttribute("data-order-platform-codes", codes.platform);
+    else button.removeAttribute("data-order-platform-codes");
+    button.setAttribute("data-order-total", formatMoney(order.totalAmount));
+  }
+
+  /**
+   * Writes an order's codes into its code element: the main code in the main element, whole in its tooltip and link
+   * name, and the platform's codes below it (same markup as _OrderPlatformCodes.cshtml).
+   */
+  function syncCodes(host, main, order) {
+    if (!host || !main) return;
+    const codes = api.orderCodes(order);
+    setText(main, codes.main);
+    if (main.tagName === "A") {
+      if (codes.platform) main.setAttribute("aria-label", codes.line);
+      else main.removeAttribute("aria-label");
+    }
+    let below = host.querySelector("[data-platform-codes]");
+    if (!codes.platform) {
+      if (below) below.remove();
+      return;
+    }
+    if (!below) {
+      below = document.createElement("span");
+      below.className = "wasla-order-codes";
+      below.setAttribute("data-platform-codes", "");
+      const label = document.createElement("span");
+      label.className = "visually-hidden";
+      label.textContent = message("platformCodes") + ": ";
+      const value = document.createElement("bdi");
+      value.setAttribute("dir", "ltr");
+      below.appendChild(label);
+      below.appendChild(value);
+      host.appendChild(below);
+    }
+    below.title = codes.platform;
+    setText(below.querySelector("bdi"), codes.platform);
+  }
+
   /** One line of a Board summary: platform, code and elapsed time; the whole line opens the order's details. */
   function createSummaryRow(order, serverTimeUtc) {
     const row = document.createElement("article");
@@ -1075,10 +1182,16 @@ function attachBrowser(O, global, api) {
     const platform = document.createElement("span");
     platform.className = "orders-card-platform";
     platform.appendChild(createPlatformBadge(order.platform, order));
+    syncFulfillmentBadge(platform, order, true);
+    platform.setAttribute("data-preorder-host", "compact");
+    syncPreOrderBadge(platform, order, serverTimeUtc);
     const code = document.createElement("span");
     code.className = "wasla-live-summary-row__code";
-    code.textContent = order.displayNumber || "";
-    code.title = order.displayNumber || "";
+    code.title = api.orderCodes(order).line;
+    const mainCode = document.createElement("span");
+    mainCode.className = "wasla-live-summary-row__main";
+    code.appendChild(mainCode);
+    syncCodes(code, mainCode, order);
     const elapsed = document.createElement("span");
     elapsed.className = "wasla-live-screen-card__elapsed wasla-live-summary-row__elapsed";
     elapsed.setAttribute("data-elapsed", "");
@@ -1130,6 +1243,13 @@ function attachBrowser(O, global, api) {
     const platformHost = document.createElement("div");
     platformHost.className = "orders-card-platform";
     platformHost.appendChild(createPlatformBadge(order.platform, order));
+    // The head has no room for a word beside the platform on a narrow column: the marker has its own line under it.
+    const fulfillmentHost = document.createElement("div");
+    fulfillmentHost.className = "wasla-live-card__fulfillment";
+    fulfillmentHost.setAttribute("data-fulfillment-host", "");
+    fulfillmentHost.setAttribute("data-preorder-host", "");
+    syncFulfillmentBadge(fulfillmentHost, order);
+    syncPreOrderBadge(fulfillmentHost, order, serverTimeUtc);
     const status = document.createElement("span");
     status.className = statusClass(order.status);
     status.setAttribute("data-status-badge", "");
@@ -1144,10 +1264,10 @@ function attachBrowser(O, global, api) {
     code.className = "orders-card-code wasla-live-screen-card__code";
     const link = document.createElement(order.isDemo ? "span" : "a");
     if (!order.isDemo) link.href = "/orders/details/" + encodeURIComponent(String(order.id));
-    link.textContent = order.displayNumber || "";
-    // A very long code is cut to one line on the Board card; the tooltip and the details keep it whole.
-    link.title = order.displayNumber || "";
     code.appendChild(link);
+    syncCodes(code, link, order);
+    // A very long code is cut to one line on the Board card; the tooltip and the details keep it whole.
+    link.title = api.orderCodes(order).line;
 
     head.appendChild(createWait(order, serverTimeUtc));
     head.appendChild(code);
@@ -1158,6 +1278,7 @@ function attachBrowser(O, global, api) {
     const identity = document.createElement("div");
     identity.className = "wasla-live-card__identity";
     identity.appendChild(head);
+    identity.appendChild(fulfillmentHost);
 
     const itemsShell = document.createElement("div");
     itemsShell.className = "wasla-live-board-items";
@@ -1231,12 +1352,13 @@ function attachBrowser(O, global, api) {
     const platformHost = document.createElement("div");
     platformHost.className = "orders-card-platform";
     platformHost.appendChild(createPlatformBadge(order.platform, order));
+    syncFulfillmentBadge(platformHost, order);
     const code = document.createElement("div");
     code.className = "orders-card-code wasla-live-screen-card__code";
     const link = document.createElement(order.isDemo ? "span" : "a");
     if (!order.isDemo) link.href = "/orders/details/" + encodeURIComponent(String(order.id));
-    link.textContent = order.displayNumber || "";
     code.appendChild(link);
+    syncCodes(code, link, order);
     const statusSlot = document.createElement("div");
     statusSlot.className = "wasla-live-list-row__status";
     const status = document.createElement("span");
@@ -1272,6 +1394,11 @@ function attachBrowser(O, global, api) {
     meta.appendChild(received);
     identity.appendChild(headline);
     identity.appendChild(meta);
+    const preOrderHost = document.createElement("div");
+    preOrderHost.className = "wasla-live-list-row__preorder";
+    preOrderHost.setAttribute("data-preorder-host", "");
+    syncPreOrderBadge(preOrderHost, order, serverTimeUtc);
+    identity.appendChild(preOrderHost);
 
     const customer = document.createElement("div");
     customer.className = "wasla-live-list-row__customer";
@@ -1357,6 +1484,7 @@ function attachBrowser(O, global, api) {
     const spec = platformSpec(platform);
     const badge = document.createElement("span");
     badge.className = "platform-badge " + spec.css;
+    badge.setAttribute("role", "img");
     badge.setAttribute("aria-label", spec.label);
     badge.title = spec.label;
     if (spec.icon) {
@@ -1372,6 +1500,178 @@ function attachBrowser(O, global, api) {
     text.textContent = spec.label;
     badge.appendChild(text);
     return badge;
+  }
+
+  /**
+   * WAS-318: the "Gel Al" marker of a customer pickup, beside the platform badge; the same marker the server pages draw
+   * (_OrderFulfillmentBadge). Platform and restaurant courier orders, an unknown mode and practice orders have none.
+   */
+  function createFulfillmentBadge(order, compact) {
+    if (!order || order.isDemo || order.fulfillmentMode !== "CustomerPickup") return null;
+    const label = message("fulfillmentPickup");
+    if (!label) return null;
+    const hint = message("fulfillmentPickupHint") || "";
+    const badge = document.createElement("span");
+    // Compact (summary and Focus lines, which hold only the platform, the code and the time): the icon alone, with the
+    // word read aloud and in the tooltip.
+    badge.className = "wasla-fulfillment-badge wasla-fulfillment-badge--pickup" + (compact ? " wasla-fulfillment-badge--compact" : "");
+    badge.setAttribute("data-fulfillment-badge", "CustomerPickup");
+    badge.title = compact ? (hint ? label + ": " + hint : label) : hint;
+    const icon = document.createElement("i");
+    icon.className = "bi bi-bag-check";
+    icon.setAttribute("aria-hidden", "true");
+    const text = document.createElement("span");
+    text.className = "wasla-fulfillment-badge__text" + (compact ? " visually-hidden" : "");
+    text.textContent = label;
+    badge.appendChild(icon);
+    badge.appendChild(text);
+    if (hint) {
+      const spoken = document.createElement("span");
+      spoken.className = "visually-hidden";
+      spoken.textContent = ": " + hint;
+      badge.appendChild(spoken);
+    }
+    return badge;
+  }
+
+  /** Adds, keeps or removes the fulfillment marker in its host so it matches the order. */
+  function syncFulfillmentBadge(host, order, compact) {
+    if (!host) return;
+    const current = host.querySelector("[data-fulfillment-badge]");
+    const wanted = createFulfillmentBadge(order, compact);
+    if (!wanted) {
+      if (current) current.remove();
+      return;
+    }
+    if (current) return;
+    host.appendChild(wanted);
+  }
+
+  // What happens at a requested time, by the kind the server sends. Any other kind shows the time alone.
+  const REQUESTED_TIME_MESSAGES = {
+    Delivery: "requestedDelivery",
+    CourierPickup: "requestedCourierPickup",
+    CustomerPickup: "requestedCustomerPickup"
+  };
+
+  /**
+   * The marker of an order for a later time, with that time (and its date when it is not today); the same marker the
+   * server pages draw (_OrderPreOrderBadge). Compact (summary lines): the icon alone, with the words read aloud and in
+   * the tooltip.
+   */
+  function createPreOrderBadge(order, serverTimeUtc, compact) {
+    const requested = order.requestedTime;
+    const time = requested ? formatReceived(requested.atUtc, serverTimeUtc) : "";
+    const kindKey = requested && Object.prototype.hasOwnProperty.call(REQUESTED_TIME_MESSAGES, requested.kind) ? REQUESTED_TIME_MESSAGES[requested.kind] : "";
+    const kind = kindKey ? message(kindKey) : "";
+    const label = message("preOrder");
+    const meaning = [kind, time].filter(Boolean).join(": ");
+    const badge = document.createElement("span");
+    badge.className = "wasla-preorder-badge" + (compact ? " wasla-preorder-badge--compact" : "");
+    badge.setAttribute("data-preorder-badge", "");
+    badge.title = compact ? [label, meaning].filter(Boolean).join(" · ") : meaning;
+    const icon = document.createElement("i");
+    icon.className = "bi bi-calendar-event";
+    icon.setAttribute("aria-hidden", "true");
+    const text = document.createElement("span");
+    text.className = "wasla-preorder-badge__text" + (compact ? " visually-hidden" : "");
+    text.textContent = label;
+    badge.appendChild(icon);
+    badge.appendChild(text);
+    if (time) {
+      if (kind) {
+        const spoken = document.createElement("span");
+        spoken.className = "visually-hidden";
+        spoken.textContent = " " + kind + ": ";
+        badge.appendChild(spoken);
+      }
+      const value = document.createElement("bdi");
+      value.className = "wasla-preorder-badge__time" + (compact ? " visually-hidden" : "");
+      value.setAttribute("data-preorder-time", "");
+      value.textContent = time;
+      badge.appendChild(value);
+    }
+    return badge;
+  }
+
+  /**
+   * Adds, replaces or removes the pre-order marker so it matches the order and today's date: root is the marker's host
+   * (data-preorder-host) or an entry that holds one. It comes before the other markers.
+   */
+  function syncPreOrderBadge(root, order, serverTimeUtc) {
+    if (!root || !root.querySelector) return;
+    const host = root.hasAttribute && root.hasAttribute("data-preorder-host") ? root : root.querySelector("[data-preorder-host]");
+    if (!host) return;
+    const current = host.querySelector("[data-preorder-badge]");
+    if (!api.preOrderSignature(order)) {
+      if (current) current.remove();
+      return;
+    }
+    const compact = host.getAttribute("data-preorder-host") === "compact";
+    const wanted = createPreOrderBadge(order, serverTimeUtc, compact);
+    if (current && current.title === wanted.title && current.textContent === wanted.textContent) return;
+    if (current) current.remove();
+    if (compact) host.appendChild(wanted);
+    else host.insertBefore(wanted, host.firstChild);
+  }
+
+  // WAS-340: the words of each receipt problem the server can set on an order. Any other value shows nothing.
+  const RECEIPT_PROBLEM_MESSAGES = {
+    Waiting: "receiptProblemWaiting",
+    Stuck: "receiptProblemStuck",
+    Failed: "receiptProblemFailed"
+  };
+
+  function receiptProblemOf(order) {
+    if (!order || order.isDemo || typeof order.receiptProblem !== "string") return null;
+    return Object.prototype.hasOwnProperty.call(RECEIPT_PROBLEM_MESSAGES, order.receiptProblem) ? order.receiptProblem : null;
+  }
+
+  /**
+   * WAS-340: the receipt marker of an order whose receipt has a problem (waiting for Print Bridge, stuck while printing,
+   * or failed), from the snapshot's receiptProblem. Orders whose receipt is fine, or that have none, show nothing.
+   * Compact (summary and Focus lines): the icon alone, with the words read aloud and in the tooltip.
+   */
+  function createReceiptBadge(order, compact) {
+    const problem = receiptProblemOf(order);
+    if (!problem) return null;
+    const label = message(RECEIPT_PROBLEM_MESSAGES[problem]);
+    const badge = document.createElement("span");
+    badge.className = "wasla-receipt-badge wasla-receipt-badge--" + problem.toLowerCase()
+      + (compact ? " wasla-receipt-badge--compact" : "");
+    badge.setAttribute("data-receipt-badge", problem);
+    if (compact) badge.title = label;
+    const icon = document.createElement("i");
+    icon.className = problem === "Failed" ? "bi bi-printer-fill" : "bi bi-printer";
+    icon.setAttribute("aria-hidden", "true");
+    const text = document.createElement("span");
+    text.className = "wasla-receipt-badge__text" + (compact ? " visually-hidden" : "");
+    text.textContent = label;
+    badge.appendChild(icon);
+    badge.appendChild(text);
+    return badge;
+  }
+
+  /** Adds, replaces or removes the receipt marker in its host so it matches the order's receipt problem. */
+  function syncReceiptBadge(host, order, compact) {
+    if (!host) return;
+    const current = host.querySelector("[data-receipt-badge]");
+    const wanted = receiptProblemOf(order);
+    if (current && current.getAttribute("data-receipt-badge") === wanted) return;
+    if (current) current.remove();
+    const badge = wanted ? createReceiptBadge(order, compact) : null;
+    if (badge) host.appendChild(badge);
+  }
+
+  /**
+   * The receipt marker of a rendered Board card, Board summary line or List row. It is not part of the card's content
+   * signature, so a change of the receipt alone neither rebuilds the card nor reloads an open order detail.
+   */
+  function syncCardReceipt(card, order) {
+    const layout = card.getAttribute("data-live-layout");
+    if (layout === "board") syncReceiptBadge(card.querySelector("[data-fulfillment-host]"), order, false);
+    else if (layout === "board-summary") syncReceiptBadge(card.querySelector(".orders-card-platform"), order, true);
+    else if (layout === "list") syncReceiptBadge(card.querySelector(".orders-card-platform"), order, false);
   }
 
   function metaRow(label, value, valueAttr) {
@@ -1411,13 +1711,12 @@ function attachBrowser(O, global, api) {
       product.className = "wasla-live-screen-card__product";
       product.textContent = item.productName || "";
       line.appendChild(product);
-      const options = api.itemOptions(item);
-      if (options.length) {
+      api.itemOptionLines(item, O.opts.removedOptionMark).forEach(function (text) {
         const optionText = document.createElement("span");
         optionText.className = "wasla-live-screen-card__options";
-        optionText.textContent = options.join(" · ");
+        optionText.textContent = text;
         line.appendChild(optionText);
-      }
+      });
       const noteText = item.notes == null ? "" : String(item.notes).trim();
       if (noteText) {
         const label = document.createElement("span");
@@ -1595,7 +1894,60 @@ function attachBrowser(O, global, api) {
       addressEl.hidden = !address;
       addressEl.title = address;
     }
+    syncListAddressDirections(customer, addressEl, order);
+    syncListDoorCode(customer, addressEl, order);
     syncListOrderNote(customer, order);
+  }
+
+  // WAS-330: the address directions, as the platform sent them, right under the address.
+  function syncListAddressDirections(customer, addressEl, order) {
+    const directions = order.customerAddressDirections == null ? "" : String(order.customerAddressDirections).trim();
+    let block = customer.querySelector("[data-customer-address-directions]");
+    if (!directions || !addressEl) {
+      if (block) block.remove();
+      return;
+    }
+    if (!block) {
+      block = document.createElement("p");
+      block.className = "wasla-live-list-row__customer-directions";
+      block.setAttribute("data-customer-address-directions", "");
+      const label = document.createElement("span");
+      label.className = "wasla-live-list-row__customer-directions-label";
+      label.textContent = message("addressDirections") + ": ";
+      const text = document.createElement("span");
+      text.setAttribute("data-customer-address-directions-text", "");
+      text.dir = "auto";
+      block.appendChild(label);
+      block.appendChild(text);
+    }
+    if (block.previousElementSibling !== addressEl) addressEl.insertAdjacentElement("afterend", block);
+    const textEl = block.querySelector("[data-customer-address-directions-text]");
+    if (textEl && textEl.textContent !== directions) textEl.textContent = directions;
+    block.title = directions;
+  }
+
+  // The code or name for the customer's door, right under the address and before its directions.
+  function syncListDoorCode(customer, addressEl, order) {
+    const code = order.customerDoorCode == null ? "" : String(order.customerDoorCode).trim();
+    let block = customer.querySelector("[data-customer-door-code]");
+    if (!code || !addressEl) {
+      if (block) block.remove();
+      return;
+    }
+    if (!block) {
+      block = document.createElement("p");
+      block.className = "wasla-live-list-row__customer-directions";
+      block.setAttribute("data-customer-door-code", "");
+      const label = document.createElement("span");
+      label.className = "wasla-live-list-row__customer-directions-label";
+      label.textContent = message("doorCode") + ": ";
+      block.appendChild(label);
+      block.appendChild(document.createElement("bdi"));
+    }
+    if (block.previousElementSibling !== addressEl) addressEl.insertAdjacentElement("afterend", block);
+    const value = block.querySelector("bdi");
+    if (value.textContent !== code) value.textContent = code;
+    block.title = code;
   }
 
   const ORDER_NOTE_ATTENTION_MS = 10000;
@@ -1799,6 +2151,7 @@ function attachBrowser(O, global, api) {
     markReceivedDay(card.querySelector("[data-received-row]"), orderTimeUtc(order), serverTimeUtc);
     setText(card.querySelector("[data-order-time-label]"), orderTimeLabel(order));
     syncLate(card, order, serverTimeUtc);
+    syncPreOrderBadge(card, order, serverTimeUtc);
     cardTimes.set(card, key);
     return changed;
   }
@@ -1826,10 +2179,12 @@ function attachBrowser(O, global, api) {
       status.textContent = statusLabel(order.status);
       if (status.title) status.title = status.textContent;
     }
-    const link = card.querySelector(".wasla-live-screen-card__code a");
-    if (link) link.textContent = order.displayNumber || "";
-    const boardCode = card.getAttribute("data-live-layout") === "board" ? card.querySelector(".wasla-live-screen-card__code > *") : null;
-    if (boardCode) boardCode.title = order.displayNumber || "";
+    const codeHost = card.querySelector(".wasla-live-screen-card__code");
+    const mainCode = codeHost ? codeHost.firstElementChild : null;
+    syncCodes(codeHost, mainCode, order);
+    if (mainCode && card.getAttribute("data-live-layout") === "board") mainCode.title = api.orderCodes(order).line;
+    syncFulfillmentBadge(card.querySelector("[data-fulfillment-host]") || card.querySelector(".orders-card-platform"), order);
+    syncPreOrderBadge(card, order, serverTimeUtc);
     if (card.getAttribute("data-live-layout") === "list") {
       syncListCustomer(card, order);
       const fresh = card.querySelector("[data-new-badge]");
@@ -1857,13 +2212,14 @@ function attachBrowser(O, global, api) {
     syncLate(card, order, serverTimeUtc);
     const actions = card.querySelector("[data-order-actions]");
     const noticeChanged = !!actions
-      && (actions.getAttribute("data-auto-approve-unconfirmed") === "true") !== isAutoApproveUnconfirmed(order);
+      && ((actions.getAttribute("data-auto-approve-unconfirmed") === "true") !== isAutoApproveUnconfirmed(order)
+        || (actions.getAttribute("data-completes-pickup") === "true") !== (order.restaurantCompletesPickup === true));
     if (statusChanged || noticeChanged) {
       if (actions) fillActions(actions, order);
     } else {
-      // The confirmation dialog reads the order's total from its buttons.
+      // The confirmation dialog reads the order's codes and total from its buttons.
       card.querySelectorAll("[data-order-total]").forEach(function (button) {
-        button.setAttribute("data-order-total", formatMoney(order.totalAmount));
+        setDialogOrder(button, order);
       });
     }
     card.setAttribute("data-live-signature", signature);
@@ -1931,7 +2287,8 @@ function attachBrowser(O, global, api) {
     const summaries = board ? document.createElement("div") : null;
     if (summaries) summaries.className = "wasla-live-board__summaries";
     boardColumns.forEach(function (spec) {
-      const summary = board && SUMMARY_COLUMNS[spec.key];
+      // The Focus queue closes Completed only, with the state the Board remembers.
+      const summary = SUMMARY_COLUMNS[spec.key] && (board || (focus && spec.key === "completed"));
       const column = document.createElement("section");
       column.className = board
         ? "wasla-live-board__column" + (summary ? " wasla-live-board__summary" : "")
@@ -1942,7 +2299,7 @@ function attachBrowser(O, global, api) {
       heading.className = board ? "wasla-live-board__heading" : (focus ? "wasla-live-focus__heading" : "wasla-live-group__heading");
       column.setAttribute("aria-labelledby", heading.id);
       const title = document.createElement("span");
-      title.className = board ? "wasla-live-board__title" : "";
+      title.className = board ? "wasla-live-board__title" : (focus ? "wasla-live-focus__title" : "");
       title.textContent = message(spec.label);
       const count = document.createElement("span");
       count.className = board ? "wasla-live-board__count" : (focus ? "wasla-live-focus__count" : "wasla-live-group__count");
@@ -1956,12 +2313,12 @@ function attachBrowser(O, global, api) {
       if (summary) {
         const toggle = document.createElement("button");
         toggle.type = "button";
-        toggle.className = "wasla-live-board__toggle";
+        toggle.className = board ? "wasla-live-board__toggle" : "wasla-live-focus__toggle";
         toggle.setAttribute("data-board-summary-toggle", spec.key);
         toggle.setAttribute("aria-controls", list.id);
         toggle.setAttribute("aria-expanded", String(!!readSummaryOpen()[spec.key]));
         const chevron = document.createElement("span");
-        chevron.className = "wasla-live-board__chevron bi bi-chevron-down";
+        chevron.className = board ? "wasla-live-board__chevron bi bi-chevron-down" : "wasla-live-focus__chevron bi bi-chevron-right";
         chevron.setAttribute("aria-hidden", "true");
         toggle.appendChild(title);
         toggle.appendChild(count);
@@ -1978,7 +2335,7 @@ function attachBrowser(O, global, api) {
       column.appendChild(heading);
       column.appendChild(list);
       column.appendChild(empty);
-      (summary ? summaries : root).appendChild(column);
+      (summary && summaries ? summaries : root).appendChild(column);
       if (summary) applySummaryState(column, spec.key);
     });
     if (summaries) root.appendChild(summaries);
@@ -2137,12 +2494,19 @@ function attachBrowser(O, global, api) {
     return parts.join(", ");
   }
 
+  /** When the customer collects a pickup order ("Gel Al"), when the platform stated it. */
+  function pickupTimeUtc(order) {
+    if (!order || order.fulfillmentMode !== "CustomerPickup") return "";
+    const requested = order.requestedTime;
+    return requested && requested.kind === "CustomerPickup" ? requested.atUtc || "" : "";
+  }
+
   function queueSignature(order) {
     const items = order.items || [];
     const itemPart = items.map(function (item) {
       return String(item.quantity) + "\u001f" + (item.productName || "");
     }).join("\u001e");
-    return [order.status || "", order.displayNumber || "", order.platform || "", itemPart].join("\u001d");
+    return [order.status || "", api.orderCodes(order).line, order.platform || "", order.fulfillmentMode || "", api.preOrderSignature(order), pickupTimeUtc(order), itemPart].join("\u001d");
   }
 
   function createBrandedEmpty(kind) {
@@ -2297,10 +2661,16 @@ function attachBrowser(O, global, api) {
     panel.setAttribute("role", "region");
     panel.setAttribute("aria-labelledby", panelHeading.id);
     const back = document.createElement("button");
-    back.className = "btn btn-link btn-sm px-0 wasla-live-focus__back";
+    back.className = "wasla-live-focus__back";
     back.setAttribute("type", "button");
     back.setAttribute("data-focus-back", "");
-    back.textContent = message("backToQueue");
+    const backIcon = document.createElement("span");
+    backIcon.className = "wasla-live-focus__back-icon bi bi-chevron-left";
+    backIcon.setAttribute("aria-hidden", "true");
+    const backText = document.createElement("span");
+    backText.textContent = message("backToQueue");
+    back.appendChild(backIcon);
+    back.appendChild(backText);
     const detail = document.createElement("div");
     detail.id = "ordersLiveFocusDetail";
     detail.className = "wasla-live-focus__detail";
@@ -2311,6 +2681,34 @@ function attachBrowser(O, global, api) {
     root.appendChild(queue);
     root.appendChild(panel);
     return root;
+  }
+
+  /** A queue line shows the restaurant's number alone: the platform's codes are in its tooltip and read aloud. */
+  function syncEntryCodes(host, main, order) {
+    syncCodes(host, main, order);
+    host.title = api.orderCodes(order).line;
+  }
+
+  /** "Pre-order · 19:30" and "Pickup · 14:45" under a queue line; a pre-order's pickup does not repeat the time. */
+  function syncEntryExtra(entry, order, serverTimeUtc) {
+    syncPreOrderBadge(entry, order, serverTimeUtc);
+    const host = entry.querySelector("[data-pickup-host]");
+    if (!host) return;
+    syncFulfillmentBadge(host, order, false);
+    const badge = host.querySelector("[data-fulfillment-badge]");
+    const atUtc = badge && !api.preOrderSignature(order) ? pickupTimeUtc(order) : "";
+    let time = host.querySelector("[data-pickup-line-time]");
+    if (!atUtc) {
+      if (time) time.remove();
+      return;
+    }
+    if (!time) {
+      time = document.createElement("bdi");
+      time.className = "wasla-live-focus-entry__pickup-time";
+      time.setAttribute("data-pickup-line-time", "");
+      host.appendChild(time);
+    }
+    setText(time, formatReceived(atUtc, serverTimeUtc));
   }
 
   function createFocusEntry(order, serverTimeUtc) {
@@ -2326,26 +2724,20 @@ function attachBrowser(O, global, api) {
 
     const code = document.createElement("span");
     code.className = "wasla-live-focus-entry__code";
-    code.setAttribute("data-order-code", "");
-    code.textContent = order.displayNumber || "";
+    const mainCode = document.createElement("span");
+    mainCode.setAttribute("data-order-code", "");
+    code.appendChild(mainCode);
+    syncEntryCodes(code, mainCode, order);
 
-    const meta = document.createElement("span");
-    meta.className = "wasla-live-focus-entry__meta";
     const platformHost = document.createElement("span");
+    platformHost.className = "wasla-live-focus-entry__platform";
     platformHost.setAttribute("data-platform-host", "");
     platformHost.appendChild(createPlatformBadge(order.platform, order));
-    const status = document.createElement("span");
-    status.className = statusClass(order.status);
-    status.setAttribute("data-status-badge", "");
-    status.textContent = statusLabel(order.status);
     const elapsed = document.createElement("span");
     elapsed.className = "wasla-live-focus-entry__elapsed";
     elapsed.setAttribute("data-elapsed", "");
     elapsed.setAttribute("data-tour", "live-timer");
     elapsed.textContent = formatElapsed(serverTimeUtc, orderTimeUtc(order));
-    meta.appendChild(platformHost);
-    meta.appendChild(status);
-    meta.appendChild(elapsed);
 
     const summary = document.createElement("span");
     summary.className = "wasla-live-focus-entry__summary";
@@ -2353,9 +2745,31 @@ function attachBrowser(O, global, api) {
     summary.textContent = productSummary(order.items);
     summary.title = summary.textContent;
 
+    // A line of its own, only for a pre-order or a customer pickup.
+    const extra = document.createElement("span");
+    extra.className = "wasla-live-focus-entry__extra";
+    const preOrderHost = document.createElement("span");
+    preOrderHost.className = "wasla-live-focus-entry__preorder";
+    preOrderHost.setAttribute("data-preorder-host", "");
+    const pickupHost = document.createElement("span");
+    pickupHost.className = "wasla-live-focus-entry__pickup";
+    pickupHost.setAttribute("data-pickup-host", "");
+    extra.appendChild(preOrderHost);
+    extra.appendChild(pickupHost);
+
+    // The group's heading, line and colour say the status; the words stay for a screen reader.
+    const status = document.createElement("span");
+    status.className = "visually-hidden";
+    status.setAttribute("data-status-badge", "");
+    status.textContent = statusLabel(order.status);
+
     button.appendChild(code);
-    button.appendChild(meta);
+    button.appendChild(platformHost);
+    button.appendChild(elapsed);
     button.appendChild(summary);
+    button.appendChild(extra);
+    button.appendChild(status);
+    syncEntryExtra(button, order, serverTimeUtc);
     button.setAttribute("data-live-signature", queueSignature(order));
     button.setAttribute("data-platform", order.platform || "");
     return button;
@@ -2364,6 +2778,7 @@ function attachBrowser(O, global, api) {
   function updateFocusEntry(entry, order, serverTimeUtc) {
     const signature = queueSignature(order);
     const elapsed = formatElapsed(serverTimeUtc, orderTimeUtc(order));
+    syncEntryExtra(entry, order, serverTimeUtc);
     if (entry.getAttribute("data-live-signature") === signature) {
       const elapsedEl = entry.querySelector("[data-elapsed]");
       if (elapsedEl && elapsedEl.textContent !== elapsed) {
@@ -2375,12 +2790,9 @@ function attachBrowser(O, global, api) {
     entry.setAttribute("data-order-status", order.status || "");
     entry.setAttribute("data-received-at", order.receivedAtUtc || "");
     const code = entry.querySelector("[data-order-code]");
-    if (code) code.textContent = order.displayNumber || "";
+    if (code) syncEntryCodes(code.parentElement, code, order);
     const status = entry.querySelector("[data-status-badge]");
-    if (status) {
-      status.className = statusClass(order.status);
-      status.textContent = statusLabel(order.status);
-    }
+    if (status) status.textContent = statusLabel(order.status);
     if (entry.getAttribute("data-platform") !== (order.platform || "")) {
       const platformHost = entry.querySelector("[data-platform-host]");
       if (platformHost) {
@@ -2438,48 +2850,33 @@ function attachBrowser(O, global, api) {
     if (panelId && panelId !== id) return;
     if (!panelId) panel.setAttribute("data-order-id", id);
     const note = orderNoteText(order);
+    const info = panel.querySelector("[data-focus-info]");
     let block = panel.querySelector("[data-order-note]");
     if (!note) {
       if (block) block.remove();
-      return;
-    }
-    if (!block) {
-      block = document.createElement("div");
-      block.className = "wasla-live-focus-order-note";
-      block.setAttribute("data-order-note", "");
-      const label = document.createElement("span");
-      label.className = "wasla-live-focus-order-note__label";
-      label.textContent = message("orderNote");
-      const text = document.createElement("p");
-      text.className = "wasla-live-focus-order-note__text";
-      text.setAttribute("data-order-note-text", "");
-      block.appendChild(label);
-      block.appendChild(text);
-      placeFocusOrderNote(panel, block);
     } else {
-      placeFocusOrderNote(panel, block);
+      if (!block) {
+        block = document.createElement("div");
+        block.className = "wasla-live-focus-order-note";
+        block.setAttribute("data-order-note", "");
+        const label = document.createElement("span");
+        label.className = "wasla-live-focus-order-note__label";
+        label.textContent = message("orderNote");
+        const text = document.createElement("p");
+        text.className = "wasla-live-focus-order-note__text";
+        text.setAttribute("data-order-note-text", "");
+        block.appendChild(label);
+        block.appendChild(text);
+        (info || panel).appendChild(block);
+      }
+      const textEl = block.querySelector("[data-order-note-text]");
+      if (textEl && textEl.textContent !== note) textEl.textContent = note;
     }
-    const textEl = block.querySelector("[data-order-note-text]");
-    if (textEl && textEl.textContent !== note) textEl.textContent = note;
-    if (textEl) textEl.title = note;
-  }
-
-  function placeFocusOrderNote(panel, block) {
-    const facts = panel.querySelector(".wasla-live-detail__facts");
-    const list = facts && facts.querySelector(".wasla-live-detail__fact-list");
-    if (facts && list && list.parentElement === facts) {
-      if (list.nextElementSibling !== block) facts.insertBefore(block, list.nextSibling);
-      return;
+    // The soft area holds the pre-order, the pickup and the note: without any of them there is no area.
+    if (info) {
+      const empty = info.children.length === 0;
+      if (info.hidden !== empty) info.hidden = empty;
     }
-    if (facts) {
-      if (block.parentElement !== facts) facts.appendChild(block);
-      return;
-    }
-    const body = panel.querySelector(".wasla-live-detail__body");
-    const actions = panel.querySelector(".wasla-live-detail__actions");
-    if (body) body.appendChild(block);
-    else if (actions && actions.parentElement === panel) panel.insertBefore(block, actions);
-    else panel.appendChild(block);
   }
 
   function syncFocusOrderNoteFromSnapshot() {
@@ -2564,6 +2961,12 @@ function attachBrowser(O, global, api) {
     if (!detail || !loader) return;
     const replaceAll = loadedOrderId !== id || !detail.querySelector(".wasla-live-detail");
     prepareDetail(detail, replaceAll);
+    const shownProducts = replaceAll ? null : detail.querySelector("[data-detail-scroll]");
+    let scrolledTo = 0;
+    if (shownProducts) {
+      scrolledTo = shownProducts.scrollTop || 0;
+      shownProducts.addEventListener("scroll", function () { scrolledTo = shownProducts.scrollTop; }, { passive: true });
+    }
     const generation = ++detailGeneration;
     loadingOrderId = id;
     loadingSignature = signature;
@@ -2580,6 +2983,9 @@ function attachBrowser(O, global, api) {
           loadedSignature = signature;
           failedOrderId = null;
           failedSignature = null;
+          // The same order read again: its products stay where the operator scrolled them.
+          const products = detail.querySelector("[data-detail-scroll]");
+          if (products && scrolledTo) products.scrollTop = scrolledTo;
           const refreshed = findOrder(id);
           if (refreshed && renderedSnapshot) syncFocusedDetailPresentation(refreshed, renderedSnapshot.serverTimeUtc, detail);
         } else {
@@ -2608,6 +3014,47 @@ function attachBrowser(O, global, api) {
     return null;
   }
 
+  /**
+   * What takes keyboard focus in the queue: the wanted line, or the heading button of its closed group; without one the
+   * first line on the page.
+   */
+  function queueFocusTarget(host, wanted) {
+    if (!host) return null;
+    const closedToggle = function (entry) {
+      const list = entry.closest ? entry.closest("[data-board-list]") : null;
+      if (!list || !list.hidden) return null;
+      return host.querySelector('[data-board-summary-toggle="' + list.getAttribute("data-board-list") + '"]');
+    };
+    if (wanted) return closedToggle(wanted) || wanted;
+    const entries = host.querySelectorAll("[data-focus-select]");
+    for (let i = 0; i < entries.length; i++) {
+      if (!closedToggle(entries[i])) return entries[i];
+    }
+    return entries.length ? closedToggle(entries[0]) : host;
+  }
+
+  /** At once: Bootstrap makes page scrolling smooth, and the queue would slide back into place. */
+  function scrollPage(top) {
+    if (typeof global.scrollTo === "function") global.scrollTo({ left: 0, top: top, behavior: "instant" });
+  }
+
+  /**
+   * On a phone the opened order takes the whole screen (wasla-live-screen.css hides the bar, the counters and the
+   * queue): it opens at its top with focus on "Back to orders", and the queue comes back where it was.
+   */
+  function showNarrowDetail(host) {
+    const root = host.querySelector(".wasla-live-focus");
+    if (!root || root.classList.contains("wasla-live-focus--show-detail")) return;
+    pageScrollTop = global.scrollY || 0;
+    narrowDetail = true;
+    root.classList.add("wasla-live-focus--show-detail");
+    scrollPage(0);
+    const detail = root.querySelector("[data-focus-detail]");
+    if (detail) detail.scrollTop = 0;
+    const back = root.querySelector("[data-focus-back]");
+    if (back && typeof back.focus === "function") back.focus({ preventScroll: true });
+  }
+
   function selectOrder(id, fromUser) {
     if (!id || !findOrder(id)) return;
     const next = String(id);
@@ -2619,7 +3066,7 @@ function attachBrowser(O, global, api) {
       focusOpener = selectedEntry(host);
       const queue = host.querySelector(".wasla-live-focus__queue");
       if (queue) queueScrollTop = queue.scrollTop || 0;
-      if (isNarrow()) narrowDetail = true;
+      if (isNarrow()) showNarrowDetail(host);
     }
     const root = host && host.querySelector(".wasla-live-focus");
     if (root) root.classList.toggle("wasla-live-focus--show-detail", !!(narrowDetail && isNarrow()));
@@ -2643,7 +3090,8 @@ function attachBrowser(O, global, api) {
     if (root) root.classList.toggle("wasla-live-focus--show-detail", false);
     const queue = host.querySelector(".wasla-live-focus__queue");
     if (queue) queue.scrollTop = queueScrollTop;
-    const target = (focusOpener && focusOpener.parentElement && focusOpener) || selectedEntry(host) || host.querySelector("[data-focus-select]") || host;
+    if (isNarrow()) scrollPage(pageScrollTop);
+    const target = queueFocusTarget(host, (focusOpener && focusOpener.parentElement && focusOpener) || selectedEntry(host));
     if (target && typeof target.focus === "function") target.focus({ preventScroll: true });
   }
 
@@ -2676,7 +3124,7 @@ function attachBrowser(O, global, api) {
     const stuck = (panelHidden && panel && panel.contains(active)) || (backHidden && active === back);
     if (!stuck) return;
     const host = document.getElementById(hostId);
-    const target = selectedEntry(host) || root.querySelector("[data-focus-select]") || host;
+    const target = queueFocusTarget(host, selectedEntry(host));
     if (target && typeof target.focus === "function") target.focus({ preventScroll: true });
   }
 
@@ -2780,6 +3228,7 @@ function attachBrowser(O, global, api) {
         else if (result === "time") timeUpdates += 1;
         else unchanged += 1;
       }
+      syncReceiptBadge(entry.querySelector("[data-platform-host]"), order, true);
       const list = lists[key];
       const anchor = anchors[key];
       const expected = anchor ? anchor.nextElementSibling : list.firstElementChild;
@@ -2805,6 +3254,7 @@ function attachBrowser(O, global, api) {
       var hasCard = !!column.querySelector("[data-order-id]");
       column.querySelector("[data-board-empty]").hidden = counts[spec.key] !== 0 || hasCard;
       syncGroupMore(column, spec.key, pager);
+      if (column.querySelector("[data-board-summary-toggle]")) applySummaryState(column, spec.key);
     });
     markPressed();
 
@@ -2828,8 +3278,7 @@ function attachBrowser(O, global, api) {
       const panel = root.querySelector(".wasla-live-focus__panel");
       const focusInPanel = panel && panel.contains(document.activeElement) && document.activeElement !== document.body;
       if (!focusInPanel) {
-        const entry = seen.has(focusedId) ? byId.get(focusedId) : null;
-        const target = entry || root.querySelector("[data-focus-select]") || host;
+        const target = queueFocusTarget(host, seen.has(focusedId) ? byId.get(focusedId) : null);
         if (target && typeof target.focus === "function") target.focus({ preventScroll: true });
       }
     }
@@ -2938,6 +3387,7 @@ function attachBrowser(O, global, api) {
       } else {
         unchanged += 1;
       }
+      syncCardReceipt(card, order);
       const list = lists[key];
       const anchor = anchors[key];
       const expected = anchor ? anchor.nextElementSibling : list.firstElementChild;
@@ -3026,6 +3476,7 @@ function attachBrowser(O, global, api) {
     document.dispatchEvent(new CustomEvent("wasla:live-rendered", {
       detail: {
         orders: snapshot.orders,
+        printing: snapshot.printing || null,
         training: snapshot.training || null,
         automation: snapshot.automation || null,
         sync: snapshot.sync || null,

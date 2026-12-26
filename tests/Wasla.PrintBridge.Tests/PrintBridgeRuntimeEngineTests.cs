@@ -185,7 +185,7 @@ public sealed class PrintBridgeRuntimeEngineTests : IDisposable
     }
 
     [Fact]
-    public async Task SuccessfulContact_IsReportedAsConnectedWithTheServerDeviceName()
+    public async Task SuccessfulContact_IsReportedAsConnectedWithTheServersDeviceAndRestaurantNames()
     {
         var api = new FakeWaslaApi { HoldHealthRequests = false };
         using var harness = CreateHarness(api, dryRun: true);
@@ -196,9 +196,11 @@ public sealed class PrintBridgeRuntimeEngineTests : IDisposable
         await harness.Runtime.StopAsync();
 
         Assert.Equal(BridgeServerConnectionStatus.Connected, status.ServerConnectionStatus);
-        Assert.Equal("Kasa 1", status.DisplayName);
+        Assert.Equal(("Kasa 1", "QA"), (status.DisplayName, status.TenantName));
         Assert.True(status.ServerDeviceNameResolved);
         Assert.NotNull(status.LastSuccessfulContactUtc);
+        // Kept for the next start, so the window can name the restaurant before the first contact.
+        Assert.Equal("QA", new PrintBridgeSettingsStore().Load().PrintBridge.TenantName);
     }
 
     [Fact]
@@ -348,7 +350,7 @@ public sealed class PrintBridgeRuntimeEngineTests : IDisposable
     private const string RepresentativeOrderReceipt =
         "           Print Test\r\n" +
         "--------------------------------\r\n" +
-        "Platform: Yemeksepeti\r\n" +
+        "          Yemeksepeti\r\n" +
         "Siparis: YS-ORDER-10001\r\n" +
         "--------------------------------\r\n" +
         "1x Mengen Pilavi\r\n" +

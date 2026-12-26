@@ -1,6 +1,8 @@
 ﻿using System.Text.Json;
 using System.Text.Json.Serialization;
 using Wasla.Application.Abstractions.Printing;
+using Wasla.Application.Orders;
+using Wasla.Application.Printing;
 using Wasla.Domain.Entities.TenantDb;
 
 namespace Wasla.Infrastructure.Printing;
@@ -23,19 +25,32 @@ internal static class ReceiptPayloadBuilder
         ReceiptTemplateSettings? template = null)
     {
         var subtotal = order.Items.Sum(i => i.TotalPrice);
+        var address = NullIfEmpty(order.CustomerAddress);
+        var directions = NullIfEmpty(order.CustomerAddressDirections);
 
         var payload = new ReceiptPayloadSnapshot
         {
             TenantDisplayName = string.IsNullOrWhiteSpace(tenantDisplayName) ? null : tenantDisplayName.Trim(),
             Platform = order.Platform.ToString(),
+            PlatformDisplayName = ReceiptPlatformNames.Get(order.Platform),
             ExternalOrderId = NullIfEmpty(order.ExternalOrderId),
             ExternalOrderCode = NullIfEmpty(order.ExternalOrderCode),
+            ShortOrderCode = ShortOrderCodes.ApartFrom(order.ExternalOrderCode, order.ShortOrderCode),
+            WaslaOrderNumber = order.WaslaOrderNumber,
             ReceivedAtUtc = order.ReceivedAt,
+            PreOrder = order.IsPreOrder ? PreOrderOf(order) : null,
             CustomerName = NullIfEmpty(order.CustomerName),
             CustomerPhone = NullIfEmpty(order.CustomerPhone),
-            DeliveryAddress = NullIfEmpty(order.CustomerAddress),
+            DeliveryAddress = AddressWithDirections(address, directions),
+            DeliveryAddressWithoutDirections = directions is null ? null : address ?? string.Empty,
+            DeliveryAddressDirections = directions,
+            CustomerDoorCode = NullIfEmpty(order.CustomerDoorCode),
+            CustomerCallCode = NullIfEmpty(order.CustomerCallCode),
+            CustomerNote = NullIfEmpty(order.CustomerNote),
             Subtotal = subtotal > 0 ? subtotal : null,
             DeliveryFee = order.DeliveryFee > 0 ? order.DeliveryFee : null,
+            VatAmount = OrderVat.Row(
+                order.VatAmount, order.TotalAmount, order.DeliveryFee, order.ServiceFee, order.Items.Select(i => i.TotalPrice).ToList()),
             TotalAmount = order.TotalAmount,
             PaymentMethod = order.PaymentMethod == Domain.Enums.PaymentMethod.Unknown
                 ? null
@@ -82,25 +97,126 @@ internal static class ReceiptPayloadBuilder
             Language = template.ReceiptLanguage
         };
 
+    /// <summary>
+    /// The address in one text, as Yemeksepeti receipts printed it before the directions became a field of their own
+    /// (WAS-330).
+    /// </summary>
+    private static string? AddressWithDirections(string? address, string? directions) =>
+        address is null ? directions : directions is null ? address : $"{address} / {directions}";
+
+    private static PreOrderSnapshot PreOrderOf(Order order)
+    {
+        var time = OrderRequestedTime.For(order.FulfillmentMode, order.ExpectedDeliveryAt, order.CourierPickupAt, order.PickupAt);
+        return new PreOrderSnapshot { RequestedAtUtc = time?.AtUtc, Kind = time?.Kind.ToString() };
+    }
+
     private static string? NullIfEmpty(string? value) =>
         string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 
     private sealed class ReceiptPayloadSnapshot
     {
         public string? TenantDisplayName { get; init; }
+        /// <summary>
+        /// The enum name. Print Bridge's job history looks its own text up by it, and Print Bridge before WAS-327 prints
+        /// it on the receipt, so it keeps this value.
+        /// </summary>
         public string Platform { get; init; } = string.Empty;
+
+        /// <summary>
+        /// WAS-327: the name the receipt prints (<see cref="ReceiptPlatformNames"/>). Print Bridge before WAS-327 ignores
+        /// this property (unknown JSON properties are skipped) and prints <see cref="Platform"/> as before.
+        /// </summary>
+        public string PlatformDisplayName { get; init; } = string.Empty;
+
         public string? ExternalOrderId { get; init; }
         public string? ExternalOrderCode { get; init; }
+
+        /// <summary>
+        /// WAS-353: the platform's short order code, left out when there is none apart from <see cref="ExternalOrderCode"/>,
+        /// which stays the order number. A Print Bridge that does not know this property skips it (unknown JSON properties
+        /// are skipped) and prints the number as before.
+        /// </summary>
+        public string? ShortOrderCode { get; init; }
+
+        /// <summary>
+        /// WAS-358: the restaurant's own number, left out for an order without one. Print Bridge prints it as the order
+        /// line with the platform's codes below. A Print Bridge that does not know this property skips it and prints
+        /// <see cref="ExternalOrderCode"/> as before.
+        /// </summary>
+        public int? WaslaOrderNumber { get; init; }
+
         public DateTime ReceivedAtUtc { get; init; }
+
+        /// <summary>
+        /// Only for a pre-order: Print Bridge marks it near the top of the receipt, and no template setting hides that. The
+        /// time goes as UTC, because whether it is today is decided when the receipt is printed. A Print Bridge that does
+        /// not know this property skips it and prints the order like any other.
+        /// </summary>
+        public PreOrderSnapshot? PreOrder { get; init; }
+
         public string? CustomerName { get; init; }
         public string? CustomerPhone { get; init; }
+
+        /// <summary>
+        /// The address with its directions joined. A Print Bridge that does not know the two properties below skips them
+        /// and prints this one, so its receipts keep the directions, under the same <c>ShowDeliveryAddress</c> setting.
+        /// </summary>
         public string? DeliveryAddress { get; init; }
+
+        /// <summary>
+        /// The address alone, only beside <see cref="DeliveryAddressDirections"/>: Print Bridge prints it instead of
+        /// <see cref="DeliveryAddress"/>, so the directions are not printed twice. Empty when the order has directions and
+        /// no address.
+        /// </summary>
+        public string? DeliveryAddressWithoutDirections { get; init; }
+
+        /// <summary>
+        /// WAS-330: the address directions, printed under the address with their own label while the template's
+        /// <c>ShowDeliveryAddress</c> is on.
+        /// </summary>
+        public string? DeliveryAddressDirections { get; init; }
+
+        /// <summary>
+        /// The code to type or the name to ring at the door, printed under the address. Follows <c>ShowDeliveryAddress</c>.
+        /// </summary>
+        public string? CustomerDoorCode { get; init; }
+
+        /// <summary>
+        /// WAS-330: the code to enter after dialling <see cref="CustomerPhone"/> (Trendyol GO), printed under the phone.
+        /// Follows <c>ShowCustomerPhone</c>, like the phone. A Print Bridge that does not know this property skips it and
+        /// prints no code.
+        /// </summary>
+        public string? CustomerCallCode { get; init; }
+
+        /// <summary>
+        /// The customer's note for the whole order, printed above the products. Follows <c>ShowProductNotes</c>, like the
+        /// products' own notes (<see cref="ReceiptItemSnapshot.Notes"/>). A Print Bridge that does not know this property
+        /// skips it and prints no order note.
+        /// </summary>
+        public string? CustomerNote { get; init; }
+
         public decimal? Subtotal { get; init; }
         public decimal? DeliveryFee { get; init; }
+
+        /// <summary>
+        /// The VAT row the screens show above the total (<see cref="OrderVat.Row"/>), left out when they show none. Follows
+        /// <c>ShowSubtotal</c>.
+        /// </summary>
+        public decimal? VatAmount { get; init; }
+
         public decimal TotalAmount { get; init; }
         public string? PaymentMethod { get; init; }
         public ReceiptTemplatePayload? Template { get; init; }
         public List<ReceiptItemSnapshot> Items { get; init; } = [];
+    }
+
+    private sealed class PreOrderSnapshot
+    {
+        /// <summary>The time the order is wanted for (<see cref="OrderRequestedTime"/>); left out when none was stated.</summary>
+        public DateTime? RequestedAtUtc { get; init; }
+
+        /// <summary>The name of the <see cref="OrderRequestedTimeKind"/>: what happens at that time.</summary>
+        public string? Kind { get; init; }
     }
 
     private sealed class ReceiptTemplatePayload

@@ -24,9 +24,14 @@ public sealed class OrderActionConfirmBrowserTests : IAsyncLifetime
     private static readonly Guid PrintedOrderId = Guid.Parse("83000000-0000-4000-8000-0000000000c3");
     private static readonly Guid UnprintedOrderId = Guid.Parse("83000000-0000-4000-8000-0000000000c4");
 
-    // Records every application POST and fails the test run's assumptions if a native dialog is used.
+    // Records every application POST and every toast, and fails the test run's assumptions if a native dialog is used.
+    // A success toast is gone after about 1.7 seconds, so a test that looks late finds it only in the record.
     private const string Recorder = """
         window.__posts = [];
+        window.__toasts = [];
+        new MutationObserver(changes => changes.forEach(c => c.addedNodes.forEach(n => {
+          if (n.classList && n.classList.contains('wasla-toast')) window.__toasts.push({ success: n.classList.contains('wasla-toast--success'), shown: n.className + ': ' + n.textContent.trim() });
+        }))).observe(document, { childList: true, subtree: true });
         window.__nativeConfirms = 0;
         window.confirm = () => { window.__nativeConfirms++; return false; };
         const realFetch = window.fetch.bind(window);
@@ -303,8 +308,9 @@ public sealed class OrderActionConfirmBrowserTests : IAsyncLifetime
         await AcceptAsync(browser, ct);
 
         await WaitStatusAsync(NewOrderId, OrderStatus.Preparing, ct);
-        Assert.True(await browser.WaitForAsync("!!document.querySelector('.wasla-toast--success')", TimeSpan.FromSeconds(15), ct),
-            "An applied action whose answer was lost was not reported as done.");
+        var reported = await browser.WaitForAsync("window.__toasts.some(t => t.success)", TimeSpan.FromSeconds(15), ct);
+        Assert.True(reported,
+            $"An applied action whose answer was lost was not reported as done. Toasts shown: [{await browser.EvaluateAsync<string>("window.__toasts.map(t => t.shown).join(' | ')", ct)}]");
         await AssertPostsAsync(browser, 1, ct);
     }
 
