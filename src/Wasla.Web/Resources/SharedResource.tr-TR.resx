@@ -678,6 +678,9 @@
   <data name="Orders.LiveDisplay.LiveStatus" xml:space="preserve">
     <value>Canlı</value>
   </data>
+  <data name="Orders.LiveDisplay.LiveStatusWithLastOrder" xml:space="preserve">
+    <value>Canlı, son sipariş {0}</value>
+  </data>
   <data name="Orders.LiveDisplay.SyncStatus.NotConnected" xml:space="preserve">
     <value>Platform bağlı değil</value>
   </data>

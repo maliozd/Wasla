@@ -678,6 +678,9 @@
   <data name="Orders.LiveDisplay.LiveStatus" xml:space="preserve">
     <value>Live</value>
   </data>
+  <data name="Orders.LiveDisplay.LiveStatusWithLastOrder" xml:space="preserve">
+    <value>Live, last order {0}</value>
+  </data>
   <data name="Orders.LiveDisplay.SyncStatus.NotConnected" xml:space="preserve">
     <value>No platform connected</value>
   </data>

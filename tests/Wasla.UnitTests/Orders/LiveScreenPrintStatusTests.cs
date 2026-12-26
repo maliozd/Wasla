@@ -508,6 +508,7 @@ public sealed class LiveScreenPrintStatusTests : IDisposable
             coordinator,
             new TenantOperationalModeService(_tenants),
             new FakePlatformConnections(),
+            new FakeYemeksepetiOrderIntake(),
             printStatus ?? new LiveScreenPrintStatusReader(_tenants, _devices, _cache, NullLogger<LiveScreenPrintStatusReader>.Instance),
             Ct));
         return Assert.IsType<LiveScreenSnapshotResult>(ok.Value);

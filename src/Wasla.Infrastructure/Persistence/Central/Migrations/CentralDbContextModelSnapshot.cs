@@ -1752,6 +1752,9 @@ namespace Wasla.Infrastructure.Persistence.Central.Migrations
                     b.Property<DateTime?>("FirstOrderAtUtc")
                         .HasColumnType("datetime2");
 
+                    b.Property<DateTime?>("LastOrderFailureAtUtc")
+                        .HasColumnType("datetime2");
+
                     b.Property<DateTime?>("MappedAtUtc")
                         .HasColumnType("datetime2");
 

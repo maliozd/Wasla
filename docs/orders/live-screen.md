@@ -176,22 +176,48 @@ Sound, highlight and browser notifications stay independent. Browser permission 
 
 ### Platform connection status (header)
 
-The badge next to the restaurant name says whether platform orders are actually being synchronized. An open page, a working poll or a successful request is never evidence: every value comes from the tenant's platform connection records, read on each `/orders/live-data` poll for every Live Screen user (`CanViewLiveScreen`). Before WAS-12 the badge was static markup that always said "Live".
+The badge next to the restaurant name says whether platform orders actually reach Wasla. An open page, a working poll or a successful request is never evidence: every value is read on the server on each `/orders/live-data` poll for every Live Screen user (`CanViewLiveScreen`). A platform Wasla fetches orders from (Trendyol GO) is judged by its connection record; Yemeksepeti, which pushes its orders, by whether they can arrive (WAS-344, [below](#yemeksepeti-in-the-badge-was-344)). Before WAS-12 the badge was static markup that always said "Live".
 
-The snapshot carries `sync: { state, lastSuccessfulSyncUtc, platforms: [{ platform, state }] }`, computed by `LiveScreenSyncRules` (Application) from `IPlatformConnectionService.GetListAsync` for the resolved tenant. It does not depend on the settings row: when the automation status cannot be read, the badge is still computed. Only states travel: no store id, credential, failure count, attempt time or error text.
+The snapshot carries `sync: { state, lastOrderUtc, lastSuccessfulSyncUtc, platforms: [{ platform, state }] }`, computed by `LiveScreenSyncRules` (Application) from `IPlatformConnectionService.GetListAsync` for the resolved tenant and, only when it has a Yemeksepeti connection, `IYemeksepetiOrderIntakeReader`. It does not depend on the settings row: when the automation status cannot be read, the badge is still computed. Only states and the two times travel: no store id, Remote ID, credential, failure count, attempt or check time, or error text.
 
 | State | When | Badge |
 | --- | --- | --- |
 | `NotConnected` | The tenant has no platform connection | `Orders.LiveDisplay.SyncStatus.NotConnected`, muted, plug icon |
-| `Live` | Every active connection has a successful sync within its stale threshold and did not fail its last attempt | `Orders.LiveDisplay.LiveStatus`, the existing green look with the dot |
-| `Issue` | A connection is inactive, or an active connection failed its last attempt, is paused by the circuit breaker, never completed a sync, or has no successful sync within its threshold | `Orders.LiveDisplay.SyncStatus.IssueWithPlatforms` naming the affected platforms (or `…SyncStatus.Issue`), warning look, triangle icon |
+| `Live` | Every Trendyol GO connection has a successful sync within its stale threshold and did not fail its last attempt; Yemeksepeti's orders can arrive | `Orders.LiveDisplay.LiveStatus`, the existing green look with the dot; with a Yemeksepeti connection `Orders.LiveDisplay.LiveStatusWithLastOrder` ("Canlı, son sipariş 14:32") |
+| `Issue` | A connection is inactive; a Trendyol GO connection failed its last attempt, is paused by the circuit breaker, never completed a sync, or has no successful sync within its threshold; or nothing shows that Yemeksepeti's orders arrive | `Orders.LiveDisplay.SyncStatus.IssueWithPlatforms` naming the affected platforms (or `…SyncStatus.Issue`), warning look, triangle icon |
 
-Per connection, the classification is `ProviderConnectionHealthRules.Classify` (the same rule as the Central Admin view) with the Live Screen's own threshold:
+Per Trendyol GO connection, the classification is `ProviderConnectionHealthRules.Classify` (the same rule as the Central Admin view) with the Live Screen's own threshold:
 
 - **Evidence of success** is `PlatformConnection.LastSuccessfulSync`, the Worker's checkpoint. It moves only after a fetch window was fetched and stored completely (see [synchronization.md](synchronization.md#checkpoint-and-outage-recovery)). `LastSyncAttempt` is not evidence, and neither is the absence of a recorded failure: a connection with attempts but no successful sync, or whose syncs stopped completing (for example because the Worker is not running), is an issue. While history is still being recovered after an outage, the checkpoint is behind, so the connection is an issue until recovery catches up.
 - **Stale threshold** (`LiveScreenSyncRules.StaleAfter`): three expected syncs, each the connection's own `SyncIntervalSeconds` plus one Worker cycle (`OrderSyncSchedule.WorkerCycleSeconds`, 15 s), because a due connection waits for the next cycle. With the default 30-second interval that is 135 seconds. The Central Admin view keeps its longer presentation threshold (10 minutes, `ProviderConnectionHealthRules.StaleAfter`).
 - **Several platforms:** one unhealthy connection makes the whole badge an issue and is named; healthy platforms never hide it. No restaurant switch stops order intake (WAS-343), so an inactive connection (internal state only) is not "off" but an issue, named like any other.
-- **Last successful sync** (meta line, `Orders.LiveDisplay.LastSync`): the oldest last successful sync of the active connections, so everything up to that time came in from every active platform. Hidden while an active connection has never synced. Shown as a time on the server's current day in the page's time zone, otherwise with the date.
+- **Last successful sync** (meta line, `Orders.LiveDisplay.LastSync`): the oldest last successful sync of the active connections Wasla fetches orders from, so everything up to that time came in from each of them. Hidden while such a connection has never synced, and for a tenant with Yemeksepeti only: Wasla fetches nothing for it. Shown as a time on the server's current day in the page's time zone, otherwise with the date.
+
+#### Yemeksepeti in the badge (WAS-344)
+
+Yemeksepeti sends its orders to Wasla, and the Worker's pass over its connection fetches nothing and always succeeds. Until WAS-344 the badge read that pass, so it said "Live" while no order could arrive. The rule the owner approved on 2026-12-26 (`YemeksepetiOrderIntakeRules`):
+
+| Situation | Badge |
+| --- | --- |
+| Everything works | Live, with the time of the last order |
+| No order for hours | Live, with the time of the last order. A quiet hour is not a problem |
+| Wasla's own webhook address does not answer | Issue, for every tenant with Yemeksepeti |
+| An order that arrived for this restaurant was not taken | Issue, for this tenant only, until the next order is taken |
+
+The connection is live only while all of these hold:
+
+- it is active;
+- Wasla's check of its public webhook address answered within the last 3 minutes, and the last 2 checks did not both fail. One lost check changes nothing. Without a recent result (Web has just started, or the checks stopped) the badge does not claim live. The check is described in [yemeksepeti-direct.md](../integrations/yemeksepeti-direct.md#whether-orders-arrive-was-344);
+- the tenant's setup in CentralDb and the connection name the same Remote ID. Otherwise the receiver refuses every order;
+- no order for the restaurant has failed since the last one Wasla took (`YemeksepetiRestaurantLinks.LastOrderFailureAtUtc`).
+
+A stopped Worker does not change it, because Yemeksepeti's orders arrive without the Worker.
+
+**Last order time** (`lastOrderUtc`): the `OrderedAt` of the tenant's latest order from any platform (owner, 2026-12-26), so it always matches the orders on the screen. It is sent only while the state is `Live` and the tenant has a Yemeksepeti connection. A tenant with Trendyol GO only sees the badge as before. Without any order the badge says "Live" alone.
+
+**Mock mode:** nothing is pushed and the Worker creates the mock orders, so its pass stays the evidence, with the same threshold as Trendyol GO's.
+
+`YemeksepetiOrderIntakeReader` reads this with one statement in the tenant database and one in CentralDb per poll, only for a tenant with a Yemeksepeti connection. When either cannot be read, the section is missing and the badge shows the issue state.
 
 `orders-platform-sync-status.js` only displays the section from `wasla:live-rendered`; it sends no request. The badge is a polite `role="status"` region whose words carry the state (the dot and icons are `aria-hidden`), written only when the text changes, and it shows `Common.Loading` until the first snapshot. When the section is missing (the status could not be read on the server) or a poll fails (`wasla:live-poll-status` from the coordinator: stale or session expired), the badge shows the issue state, because the screen cannot back up "Live"; the next accepted snapshot shows the server's state again. The section takes no part in new-order detection, sound or notifications.
 
@@ -300,7 +326,7 @@ The snapshot carries `printing: { waitingReceipts, stuckReceipts, failedReceipts
 | Page init | `wwwroot/js/orders/orders-live-display-page.js` |
 | Audio / notifications | `wwwroot/js/orders/orders-audio.js` |
 | Automation indicators | `wwwroot/js/orders/orders-automation-status.js`, `src/Wasla.Application/Abstractions/Setup/TenantAutomationStatus.cs` |
-| Platform connection status | `wwwroot/js/orders/orders-platform-sync-status.js`, `src/Wasla.Application/Orders/LiveScreenSyncRules.cs`, `src/Wasla.Application/Orders/OrderSyncSchedule.cs` |
+| Platform connection status | `wwwroot/js/orders/orders-platform-sync-status.js`, `src/Wasla.Application/Orders/LiveScreenSyncRules.cs`, `src/Wasla.Application/Orders/OrderSyncSchedule.cs`, `src/Wasla.Application/Orders/YemeksepetiOrderIntakeRules.cs`, `src/Wasla.Infrastructure/Services/YemeksepetiOrderIntakeReader.cs` |
 | Orders bootstrap | `wwwroot/js/orders/orders-page.js` |
 | Receipt printing warning | `…/Views/Orders/_LivePrintStatus.cshtml` and `wwwroot/js/orders/orders-live-print-status.js` (header), `wwwroot/js/orders/orders-live-store.js` (card markers), `src/Wasla.Application/Abstractions/Orders/LiveScreenPrintingStatus.cs`, `src/Wasla.Application/Orders/LiveScreenPrintRules.cs`, `src/Wasla.Infrastructure/Services/LiveScreenPrintStatusReader.cs` |
 | Order training | `…/Views/Orders/_GuidedTrainingPanel.cshtml`, `wwwroot/js/wasla-guided-training.js`, `src/Wasla.Web/GuidedSetup/GuidedSetupCoordinator.cs` |

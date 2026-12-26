@@ -4,6 +4,7 @@ using System.Net.Http.Headers;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -12,6 +13,7 @@ using Wasla.Application.Orders;
 using Wasla.Domain.Entities.Central;
 using Wasla.Domain.Entities.TenantDb;
 using Wasla.Domain.Enums;
+using Wasla.Infrastructure.Diagnostics;
 using Wasla.Infrastructure.Persistence.Tenant;
 using Wasla.Infrastructure.Platform.Yemeksepeti.Direct;
 using Wasla.Infrastructure.Sync;
@@ -67,7 +69,8 @@ public sealed class YemeksepetiDirectReceiverTests : IAsyncLifetime
         bool seedSetups = true,
         bool autoApprove = false,
         bool apiStopsBeforeTheApproval = false,
-        bool capture = false)
+        bool capture = false,
+        bool recordsFail = false)
     {
         _web = await TenantSessionWebHost.StartAsync(_keys);
         _web.Tenants.Seed(_web.AlphaId, db =>
@@ -132,6 +135,13 @@ public sealed class YemeksepetiDirectReceiverTests : IAsyncLifetime
                 services.AddSingleton(sp => new YemeksepetiDispatchAutomation(
                     new StoppedScopeFactory(),
                     sp.GetRequiredService<ILogger<YemeksepetiDispatchAutomation>>()));
+            }
+
+            if (recordsFail)
+            {
+                services.AddSingleton(sp => new YemeksepetiOrderFailureRecorder(
+                    new StoppedScopeFactory(),
+                    sp.GetRequiredService<ILogger<YemeksepetiOrderFailureRecorder>>()));
             }
         });
     }
@@ -867,6 +877,143 @@ public sealed class YemeksepetiDirectReceiverTests : IAsyncLifetime
         Assert.Equal("[not captured: not read by the endpoint]", record.RootElement.GetProperty("requestBody").GetString());
         Assert.DoesNotContain("ys-capture-refused", text, StringComparison.Ordinal);
     }
+
+    // ── Whether orders arrive, for the Live Screen (WAS-344) ───────────────────
+
+    /// <summary>
+    /// Wasla's own check of the public address: an empty 204 while the receiver takes orders, 404 while it is off, on a
+    /// host without a tenant, without a secret, and without a capture file or a log line of its own.
+    /// </summary>
+    [Fact]
+    public async Task TheReadyPath_AnswersNoContent_WithoutASecret_AndLeavesNoTrace()
+    {
+        await StartAsync(real: true, capture: true);
+
+        var ready = await SendAsync(HttpMethod.Get, "/webhooks/yemeksepeti/ready", null, null);
+        // A dispatch after it: once that request's own file is there, a file of the check would be too.
+        var refused = await DispatchAsync(RemoteId, Order("ys-after-check"), Token("another-secret-that-is-long-enough"));
+
+        Assert.Equal(HttpStatusCode.NoContent, ready.StatusCode);
+        Assert.Empty(await ready.Content.ReadAsByteArrayAsync(TestContext.Current.CancellationToken));
+        Assert.True(ready.Headers.CacheControl?.NoStore);
+        Assert.Equal(HttpStatusCode.Unauthorized, refused.StatusCode);
+        Assert.Contains("/webhooks/yemeksepeti/order/", await SingleCaptureFileAsync(), StringComparison.Ordinal);
+        // ASP.NET Core's own request lines are below Wasla.Api's log level; its completion line of a check is too.
+        Assert.DoesNotContain(_api.Logs.Entries, e => e.Contains(" Wasla.", StringComparison.Ordinal) && e.Contains("yemeksepeti/ready", StringComparison.OrdinalIgnoreCase));
+        Assert.True(RequestDiagnosticPaths.LogCompletionAtDebug("/webhooks/yemeksepeti/ready", StatusCodes.Status204NoContent));
+        Assert.True(RequestDiagnosticPaths.LogCompletionAtDebug("/webhooks/yemeksepeti/ready", StatusCodes.Status404NotFound));
+        Assert.False(RequestDiagnosticPaths.LogCompletionAtDebug("/webhooks/yemeksepeti/ready", StatusCodes.Status500InternalServerError));
+        Assert.False(RequestDiagnosticPaths.LogCompletionAtDebug("/webhooks/yemeksepeti/order/wasla-test-hb-54", StatusCodes.Status200OK));
+    }
+
+    [Fact]
+    public async Task TheReadyPath_AnswersNotFound_WhileTheReceiverIsOff()
+    {
+        await StartAsync(enabled: false);
+
+        Assert.Equal(HttpStatusCode.NotFound, (await SendAsync(HttpMethod.Get, "/webhooks/yemeksepeti/ready", null, null)).StatusCode);
+    }
+
+    /// <summary>
+    /// The tenant database refuses the order: the middleware gets the same 500 as before and that restaurant alone is
+    /// marked. The next order Wasla takes clears the mark.
+    /// </summary>
+    [Fact]
+    public async Task AnOrderThatCannotBeStored_MarksOnlyItsRestaurant_UntilTheNextOrderIsTaken()
+    {
+        await StartAsync();
+        _web.Tenants.Execute(_web.AlphaId, "CREATE TRIGGER fail_orders BEFORE INSERT ON \"Orders\" BEGIN SELECT RAISE(ABORT, 'synthetic storage failure'); END");
+
+        var before = DateTime.UtcNow;
+        var failed = await DispatchAsync(RemoteId, Order("ys-tok-fail"), Token(Secret));
+        Assert.Equal(HttpStatusCode.InternalServerError, failed.StatusCode);
+        Assert.DoesNotContain("synthetic storage failure", await failed.Content.ReadAsStringAsync(TestContext.Current.CancellationToken), StringComparison.Ordinal);
+        await WaitUntilAsync(() => FailureOf(RemoteId) is not null);
+
+        Assert.InRange(FailureOf(RemoteId)!.Value, before.AddSeconds(-1), DateTime.UtcNow.AddSeconds(1));
+        Assert.Null(FailureOf(BetaRemoteId));
+        Assert.Null(FailureOf(OtherRemoteId));
+
+        // The middleware retries the same order, this time with success.
+        _web.Tenants.Execute(_web.AlphaId, "DROP TRIGGER fail_orders");
+        var retried = await DispatchAsync(RemoteId, Order("ys-tok-fail"), Token(Secret));
+        Assert.Equal(HttpStatusCode.OK, retried.StatusCode);
+        await WaitUntilAsync(() => FailureOf(RemoteId) is null);
+        Assert.Single(await OrdersAsync(_web.AlphaId));
+    }
+
+    /// <summary>Even with its whole tenant database gone the restaurant is marked: the mark is in CentralDb.</summary>
+    [Fact]
+    public async Task WithTheTenantDatabaseUnreachable_TheRestaurantIsStillMarked()
+    {
+        await StartAsync();
+        _web.Tenants.Override(_web.AlphaId, _ => throw new InvalidOperationException("Synthetic: the tenant database is unreachable."));
+
+        var response = await DispatchAsync(RemoteId, Order("ys-tok-db-down"), Token(Secret));
+
+        Assert.Equal(HttpStatusCode.InternalServerError, response.StatusCode);
+        await WaitUntilAsync(() => FailureOf(RemoteId) is not null);
+        Assert.Null(FailureOf(BetaRemoteId));
+    }
+
+    /// <summary>
+    /// A refused order is not taken either: the answers stay what they were (400 with a reason), and the restaurant whose
+    /// Remote ID it named is marked. Beta's setup and connection disagree here, so its orders are refused.
+    /// </summary>
+    [Fact]
+    public async Task ARefusedOrder_MarksTheKnownRestaurant()
+    {
+        await StartAsync();
+
+        var beta = await DispatchAsync(BetaRemoteId, Order("ys-tok-beta-refused"), Token(Secret));
+        await WaitUntilAsync(() => FailureOf(BetaRemoteId) is not null);
+        Assert.Null(FailureOf(RemoteId));
+        var unreadable = await DispatchAsync(RemoteId, "{not json", Token(Secret));
+        await WaitUntilAsync(() => FailureOf(RemoteId) is not null);
+
+        foreach (var response in new[] { beta, unreadable })
+        {
+            Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+            using var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+            Assert.Equal("TECHNICAL_PROBLEM", body.RootElement.GetProperty("reason").GetString());
+        }
+    }
+
+    /// <summary>A refused token and a Remote ID nobody holds say nothing about any restaurant, and nor does a status update.</summary>
+    [Fact]
+    public async Task AWrongTokenAnUnknownRemoteIdOrAStatusUpdate_MarksNobody()
+    {
+        await StartAsync();
+
+        Assert.Equal(HttpStatusCode.Unauthorized, (await DispatchAsync(RemoteId, Order("ys-tok-forged"), Token("another-secret-that-is-long-enough"))).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await DispatchAsync("wasla-test-unknown", Order("ys-tok-nobody"), Token(Secret))).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await DispatchAsync(OtherRemoteId, Order("ys-tok-retired-id"), Token(Secret))).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await StatusAsync(RemoteId, Guid.NewGuid().ToString("D"), "ORDER_CANCELLED", Token(Secret))).StatusCode);
+        // Records run in order after each answer; a failure that is recorded last shows the earlier ones had their chance.
+        await DispatchAsync(BetaRemoteId, Order("ys-tok-last"), Token(Secret));
+        await WaitUntilAsync(() => FailureOf(BetaRemoteId) is not null);
+        await Task.Delay(TimeSpan.FromMilliseconds(500), TestContext.Current.CancellationToken);
+
+        Assert.Null(FailureOf(RemoteId));
+        Assert.Null(FailureOf(OtherRemoteId));
+    }
+
+    /// <summary>A record that cannot be written changes no answer: it is attempted after the answer, and only logged.</summary>
+    [Fact]
+    public async Task ARecordThatFails_ChangesNoAnswer()
+    {
+        await StartAsync(recordsFail: true);
+
+        var refused = await DispatchAsync(RemoteId, "{not json", Token(Secret));
+        var taken = await DispatchAsync(RemoteId, Order("ys-tok-record-fails"), Token(Secret));
+
+        Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
+        await RemoteOrderIdAsync(taken);
+        await WaitUntilAsync(() => _api.Logs.Entries.Count(e => e.Contains("could not be recorded for the restaurant's Live Screen", StringComparison.Ordinal)) == 2);
+        Assert.Null(FailureOf(RemoteId));
+    }
+
+    private DateTime? FailureOf(string remoteId) => Setups().Single(s => s.RemoteId == remoteId).LastOrderFailureAtUtc;
 
     // ── Helpers ───────────────────────────────────────────────────────────────
 

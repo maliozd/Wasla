@@ -38,6 +38,7 @@ using Wasla.Infrastructure.Persistence.Tenant;
 using Wasla.Infrastructure.Platform.Mapping;
 using Wasla.Infrastructure.Platform.TrendyolGo.Webhooks;
 using Wasla.Infrastructure.Platform.Yemeksepeti;
+using Wasla.Infrastructure.Platform.Yemeksepeti.Direct;
 using Wasla.Infrastructure.PlatformManagement;
 using Wasla.Infrastructure.Realtime;
 using Wasla.Infrastructure.Security;
@@ -142,6 +143,10 @@ public static class ServiceCollectionExtensions
         services.AddScoped<ITenantOperationalModeService, TenantOperationalModeService>();
         services.AddScoped<IOrderReadService, OrderReadService>();
         services.AddScoped<ILiveScreenPrintStatusReader, LiveScreenPrintStatusReader>();
+        // Whether Yemeksepeti's pushed orders reach Wasla (WAS-344). The checks that fill the state run only in Wasla.Web
+        // (AddYemeksepetiWebhookCheck); elsewhere it stays empty.
+        services.AddSingleton<YemeksepetiWebhookCheckState>();
+        services.AddScoped<IYemeksepetiOrderIntakeReader, YemeksepetiOrderIntakeReader>();
         services.AddScoped<IOrderActionService, OrderActionService>();
         services.AddScoped<ITenantOrderSettingsService, TenantOrderSettingsService>();
         services.AddScoped<IReceiptTemplateSettingsService, ReceiptTemplateSettingsService>();
