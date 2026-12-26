@@ -399,6 +399,30 @@ public sealed class ShellWebViewRuntimeTests : IDisposable
             Assert.DoesNotContain(receipt.JobId.ToString("N"), html, StringComparison.OrdinalIgnoreCase);
         });
 
+    /// <summary>The reprinted receipt stays on the paper: after the server's answer and when the new job tops the list.</summary>
+    [Fact]
+    public Task Reprint_KeepsTheChosenReceiptOnThePaper() =>
+        RunShellAsync(async (_, core, source) =>
+        {
+            source.History = [.. Enumerable.Range(0, 5).Select(i => LongReceipt(LocalPrintJobStatus.Printed, $"{47 - i} · x7kd-{2600 - i}", minutesAgo: i))];
+            source.Set(Status(lastReceipt: source.History[0]));
+            await WaitUntilAsync(async () => await EvalAsync(core, RowCountScript) == "5");
+            await EvalAsync(core, "document.querySelectorAll('#receipts-rows [role=\"option\"]')[4].click(); 'chosen'");
+            Assert.Equal("""["43","4",1]""", await EvalAsync(core, SelectedRowScript));
+
+            await EvalAsync(core, NowClick("reprint"));
+            await EvalAsync(core, NowClick("confirmReprint"));
+            await WaitUntilAsync(async () => await EvalAsync(core, "String(document.getElementById('toast').hidden)") == "false");
+            Assert.Equal([source.History[4].JobId], source.ReprintedJobs);
+            Assert.Equal("43", await EvalAsync(core, "document.getElementById('paper-number').textContent"));
+            Assert.Equal("""["43","4",1]""", await EvalAsync(core, SelectedRowScript));
+
+            source.History = [LongReceipt(LocalPrintJobStatus.Printed, "43 · x7kd-2596"), .. source.History];
+            source.Set(Status(lastReceipt: source.History[0]));
+            await WaitUntilAsync(async () => await EvalAsync(core, RowCountScript) == "6");
+            Assert.Equal("""["43","5",1]""", await EvalAsync(core, SelectedRowScript));
+        });
+
     /// <summary>
     /// The list with the keyboard and the mouse: a row puts its receipt on the paper, the way back returns to the latest
     /// one, and the list reads on by itself when its end comes near.

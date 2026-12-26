@@ -837,8 +837,9 @@
       byId('receipts-loading').hidden = true;
     }
     if (result.operation === 'history.reprint' || result.operation === 'history.resolve') {
-      if (succeeded) {
-        // Done with this receipt: the printer shows the next one to check, or the latest.
+      if (succeeded && result.operation === 'history.resolve') {
+        // Done with this receipt: the printer shows the next one to check, or the latest. A reprinted one stays on the
+        // paper: another receipt in its place looks as if the wrong one was printed.
         chosen = null;
         renderNow();
       }
