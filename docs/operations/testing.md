@@ -234,13 +234,14 @@ The Windows work of a scope is split into jobs that run in parallel on separate 
 | Project | Shard | Tests | Classes at once | Scopes |
 | --- | --- | --- | --- | --- |
 | `Wasla.UnitTests` | `nonbrowser-1` | Not `Category=Browser`, namespaces `Auth`, `Routing`, `Printing`, `Contact` | default | fast and full |
-| `Wasla.UnitTests` | `nonbrowser-2` | Not `Category=Browser`, every other namespace | default | fast and full |
+| `Wasla.UnitTests` | `nonbrowser-2` | Not `Category=Browser`, namespaces `Platform`, `PlatformManagement` | default | fast and full |
+| `Wasla.UnitTests` | `nonbrowser-3` | Not `Category=Browser`, every other namespace | default | fast and full |
 | `Wasla.UnitTests` | `browser-1` | `Category=Browser`, classes of the `Web` namespace whose names start with `L`, `O` or `P` | 2 | full |
 | `Wasla.UnitTests` | `browser-2` | `Category=Browser`, the other classes of the `Web` namespace | 2 | full |
 | `Wasla.UnitTests` | `browser-3` | `Category=Browser`, every other namespace | 2 | full |
 | `Wasla.PrintBridge.Tests` | `print-bridge` | The scope's Print Bridge tests, in the job that also builds the installers | default | fast and full |
 
-A new test needs no shard of its own: its traits, namespace and class name place it. The prefixes were chosen from the class durations of the 2026-11-23 runs so the shards of a group take about as long: about 37 and 40 minutes of test-class time for the two non-browser shards, and about 38, 39 and 35 for the three browser shards. `SignupFlowBrowserTests` (9 to 17 minutes) is the longest single class, so `browser-3` cannot finish sooner. When a shard grows much longer than the others of its group, move a prefix between them in `select-test-scope.ps1`; the accounting below proves the new rules still cover every test once.
+A new test needs no shard of its own: its traits, namespace and class name place it. The prefixes were chosen from the class durations of the 2026-11-23 runs so the shards of a group take about as long: about 37 and 40 minutes of test-class time for the two non-browser shards, and about 38, 39 and 35 for the three browser shards. `SignupFlowBrowserTests` (9 to 17 minutes) is the longest single class, so `browser-3` cannot finish sooner. The second non-browser shard was split on 2026-12-26: it had grown to 43 to 49 minutes of its job's 60-minute limit, and one push to `dev` was cancelled at the limit with no failed test (run [51969669477](https://github.com/maliozd/Wasla/actions/runs/51969669477)). In two runs of that day `Platform` and `PlatformManagement` (`nonbrowser-2`) took 64 and 92 minutes of test-class time, and the other namespaces (`nonbrowser-3`) 84 and 97. When a shard grows much longer than the others of its group, move a prefix between them in `select-test-scope.ps1`; the accounting below proves the new rules still cover every test once.
 
 The browser shards run at most two test classes at once. In the single Windows job before WAS-243, browser classes shared the runner with the other tests, and four browser tests ran at once at most 11 % of the time (one or two most of the time). The first shard layout ran four browser classes at once for 43 % of its time; three realtime browser classes then started together and `RealtimeLifecycleBrowserTests` missed its 8-second wait for a pushed order (run [45258289534](https://github.com/maliozd/Wasla/actions/runs/45258289534)). The limit keeps every browser test at a density no higher than that job usually had; it does not change any test or wait.
 
@@ -257,6 +258,8 @@ Methods are compared by class and method name; a theory's data rows count as one
 To run one shard locally, take its filter and limit from the plan, for example `.\scripts\ci\select-test-scope.ps1 -EventName push`, and pass them to `dotnet test --filter "<filter>" -- xUnit.MaxParallelThreads=<limit>` (leave out the part after `--` for a shard without a limit).
 
 ### Measurements after WAS-243
+
+These figures are from before the split of `nonbrowser-2` on 2026-12-26: here `nonbrowser-2` holds the tests of today's `nonbrowser-2` and `nonbrowser-3`.
 
 Measured on `windows-latest` (4 vCPUs) and `ubuntu-latest` on 23 November 2026. A run's wall time is from its first job's start to its last job's end, the plan and the accounting included. Before WAS-243 the single Windows job set the run's wall time; the Ubuntu jobs ran beside it.
 
