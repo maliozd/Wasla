@@ -964,12 +964,13 @@ public sealed class OrderSyncUnchangedShortCircuitTests : IDisposable
         CourierPickupAtUtc = PlannedAt.AddMinutes(-25),
         CustomerDoorCode = "1907#",
         VatAmount = 12.50m,
+        DiscountAmount = 7.25m,
         Items = order.Items.Select(i => i with { UnavailabilityHandling = ProviderItemUnavailabilityHandling.CallCustomerAndReplace }).ToArray()
     };
 
     /// <summary>
-    /// The pre-order flag, the planned times, the door code, the VAT and the items' wishes are stored with a new order, and
-    /// the same delivery again writes nothing.
+    /// The pre-order flag, the planned times, the door code, the VAT, the discount and the items' wishes are stored with a
+    /// new order, and the same delivery again writes nothing.
     /// </summary>
     [Fact]
     public async Task OrderDetails_AreStoredOnCreate_AndARepeatDoesNotRewrite()
@@ -979,12 +980,12 @@ public sealed class OrderSyncUnchangedShortCircuitTests : IDisposable
 
         Assert.Equal(1, (await SyncAsync(sync, order)).InsertedCount);
         var stored = await ReadOrderDetailsAsync(order.ExternalOrderId);
-        Assert.Equal(new StoredDetails(true, PlannedAt, PlannedAt.AddMinutes(-25), "1907#", 12.50m, OrderItemUnavailabilityHandling.CallCustomerAndReplace, 1L), stored);
+        Assert.Equal(new StoredDetails(true, PlannedAt, PlannedAt.AddMinutes(-25), "1907#", 12.50m, 7.25m, OrderItemUnavailabilityHandling.CallCustomerAndReplace, 1L), stored);
 
         _writes.Clear();
         // A different payload and an amount that rounds to the stored one are no change.
         for (var i = 0; i < 3; i++)
-            Assert.Equal(1, (await SyncAsync(sync, order with { RawPayloadJson = "{\"again\":" + i + "}", VatAmount = 12.504m })).UnchangedCount);
+            Assert.Equal(1, (await SyncAsync(sync, order with { RawPayloadJson = "{\"again\":" + i + "}", VatAmount = 12.504m, DiscountAmount = 7.246m })).UnchangedCount);
         Assert.DoesNotContain(_writes.Commands, TouchesOrderTables);
         Assert.Equal(stored, await ReadOrderDetailsAsync(order.ExternalOrderId));
     }
@@ -1000,7 +1001,7 @@ public sealed class OrderSyncUnchangedShortCircuitTests : IDisposable
         var plain = Sample("plain");
         var detailed = WithOrderDetails(Sample("detailed"));
         await SyncAsync(sync, plain, detailed);
-        Assert.Equal(new StoredDetails(false, null, null, null, null, null, 1L), await ReadOrderDetailsAsync("plain"));
+        Assert.Equal(new StoredDetails(false, null, null, null, null, null, null, 1L), await ReadOrderDetailsAsync("plain"));
         var stored = await ReadOrderDetailsAsync("detailed");
 
         _writes.Clear();
@@ -1030,6 +1031,7 @@ public sealed class OrderSyncUnchangedShortCircuitTests : IDisposable
             detailed with { CourierPickupAtUtc = PlannedAt },
             detailed with { CustomerDoorCode = "2023" },
             detailed with { VatAmount = 0m },
+            detailed with { DiscountAmount = 9m },
             detailed with { IsPreOrder = false },
             detailed with { Items = detailed.Items.Select(i => i with { UnavailabilityHandling = ProviderItemUnavailabilityHandling.Remove }).ToArray() }
         ];
@@ -1048,14 +1050,14 @@ public sealed class OrderSyncUnchangedShortCircuitTests : IDisposable
     }
 
     private sealed record StoredDetails(
-        bool IsPreOrder, DateTime? ExpectedDeliveryAt, DateTime? CourierPickupAt, string? DoorCode, decimal? Vat, OrderItemUnavailabilityHandling? Handling, long ChangeVersion);
+        bool IsPreOrder, DateTime? ExpectedDeliveryAt, DateTime? CourierPickupAt, string? DoorCode, decimal? Vat, decimal? Discount, OrderItemUnavailabilityHandling? Handling, long ChangeVersion);
 
     private async Task<StoredDetails> ReadOrderDetailsAsync(string externalOrderId)
     {
         await using var db = await _db.CreateAsync(_tenantId, CancellationToken);
         var order = await db.Orders.AsNoTracking().Include(o => o.Items).SingleAsync(o => o.ExternalOrderId == externalOrderId, CancellationToken);
         return new StoredDetails(order.IsPreOrder, order.ExpectedDeliveryAt, order.CourierPickupAt, order.CustomerDoorCode, order.VatAmount,
-            order.Items.Single().UnavailabilityHandling, order.ChangeVersion);
+            order.DiscountAmount, order.Items.Single().UnavailabilityHandling, order.ChangeVersion);
     }
 
     private async Task<(string? Code, long ChangeVersion)> ReadShortCodeAsync(string externalOrderId)

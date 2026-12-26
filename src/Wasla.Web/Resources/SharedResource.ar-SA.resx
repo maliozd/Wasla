@@ -6242,6 +6242,8 @@
   <data name="Orders.RequestedTime.CourierPickup" xml:space="preserve"><value>موعد استلام المندوب</value></data>
   <data name="Orders.RequestedTime.CustomerPickup" xml:space="preserve"><value>موعد استلام العميل</value></data>
   <data name="Orders.Details.DoorCode" xml:space="preserve"><value>رمز الباب / الجرس</value></data>
+  <data name="Orders.Details.Discount" xml:space="preserve"><value>الخصم</value></data>
+  <data name="Settings.ReceiptContent.ShowDiscountHint" xml:space="preserve"><value>يعرض سطر الخصم على إيصال الطلب الذي عليه خصم.</value></data>
   <data name="Orders.Details.Vat" xml:space="preserve"><value>ضريبة القيمة المضافة</value></data>
   <data name="Orders.Details.IfUnavailable" xml:space="preserve"><value>إذا لم يتوفر منتج</value></data>
   <data name="Orders.Details.IfUnavailable.Remove" xml:space="preserve"><value>احذفه من الطلب</value></data>

@@ -270,8 +270,9 @@
                 paymentMethod: @Html.Raw(JsonSerializer.Serialize(L["Settings.ReceiptPreview.SamplePayment"].Value)),
                 subtotal: "120.00",
                 deliveryFee: "15.00",
+                discount: "-10.00",
                 vat: "12.00",
-                total: "147.00",
+                total: "137.00",
                 receivedAt: @Html.Raw(JsonSerializer.Serialize(DateTime.Now.ToString("g")))
             },
             messages: @Html.Raw(JsonSerializer.Serialize(new Dictionary<string, string>

@@ -435,12 +435,50 @@ public sealed class ManualOrderPrintServiceTests : IDisposable
         Assert.Equal(completedStatus, original.Status);
     }
 
+    /// <summary>
+    /// Until the discount line existed, every save stored <c>showDiscount: false</c> without asking. That value is not a
+    /// choice: the line is on until the restaurant switches it off, and what it saves then is what its receipts get.
+    /// </summary>
+    [Fact]
+    public async Task TheDiscountSwitch_IsOnWhateverWasStoredBeforeItExisted_AndKeepsTheRestaurantsChoice()
+    {
+        var orderId = await SeedOrderAsync(_tenantId);
+        await using (var db = await _dbFactory.CreateAsync(_tenantId, Ct))
+        {
+            (await db.TenantOperationalSettings.SingleAsync(Ct)).ReceiptTemplateSettingsJson =
+                "{\"showSubtotal\":false,\"showDiscount\":false,\"showDeliveryFee\":true,\"receiptLanguage\":\"en\"}";
+            await db.SaveChangesAsync(Ct);
+        }
+
+        var settings = CreateTemplateSettings();
+        var stored = await settings.GetAsync(_tenantId, "Test Tenant", null, Ct);
+        Assert.Equal((false, true, true, "en"), (stored.ShowSubtotal, stored.ShowDiscount, stored.ShowDeliveryFee, stored.ReceiptLanguage));
+
+        foreach (var choice in new[] { false, true })
+        {
+            await settings.UpdateAsync(_tenantId, "Test Tenant", Command(choice), Ct);
+            Assert.Equal(choice, (await settings.GetAsync(_tenantId, "Test Tenant", null, Ct)).ShowDiscount);
+        }
+
+        await settings.UpdateAsync(_tenantId, "Test Tenant", Command(showDiscount: false), Ct);
+        Assert.True((await CreateService().QueueReceiptPrintAsync(_tenantId, orderId, "Test Tenant", Ct)).Success);
+        await using var verification = await _dbFactory.CreateAsync(_tenantId, Ct);
+        using var payload = JsonDocument.Parse((await verification.PrintJobs.SingleAsync(Ct)).PayloadJson);
+        Assert.False(payload.RootElement.GetProperty("template").GetProperty("showDiscount").GetBoolean());
+
+        static UpdateReceiptTemplateSettingsCommand Command(bool showDiscount) => new(
+            ShowRestaurantName: true, ShowPlatformName: true, ShowReceivedTime: true, ShowCustomerName: true, ShowCustomerPhone: true,
+            ShowDeliveryAddress: true, ShowProductNotes: true, ShowProductOptions: true, ShowSubtotal: true, ShowDiscount: showDiscount,
+            ShowDeliveryFee: true, ShowPaymentMethod: false, ShowFooterMessage: true, ReceiptLanguage: "tr", ReceiptHeaderText: null,
+            ReceiptFooterText: null);
+    }
+
+    private ReceiptTemplateSettingsService CreateTemplateSettings() => new(
+        _dbFactory, new UpdateReceiptTemplateSettingsCommandValidator(), NullLogger<ReceiptTemplateSettingsService>.Instance);
+
     private ManualOrderPrintService CreateService()
     {
-        var templateSettings = new ReceiptTemplateSettingsService(
-            _dbFactory,
-            new UpdateReceiptTemplateSettingsCommandValidator(),
-            NullLogger<ReceiptTemplateSettingsService>.Instance);
+        var templateSettings = CreateTemplateSettings();
         var receiptJobs = new ReceiptPrintJobService(
             _dbFactory,
             templateSettings,

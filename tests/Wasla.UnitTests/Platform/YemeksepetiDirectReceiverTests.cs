@@ -240,7 +240,8 @@ public sealed class YemeksepetiDirectReceiverTests : IAsyncLifetime
         await StartAsync();
         static string PreOrder(string token) => Order(token)
             .Replace("\"preOrder\": false", "\"preOrder\": true", StringComparison.Ordinal)
-            .Replace("\"flatNumber\": \"7\"", "\"flatNumber\": \"7\", \"intercom\": \"1907#\"", StringComparison.Ordinal)
+            .Replace("\"flatNumber\": \"7\"", "\"flatNumber\": \"7\", \"company\": \"Örnek Ofis\", \"intercom\": \"1907#\"", StringComparison.Ordinal)
+            .Replace("\"discounts\": []", "\"discounts\": [ { \"name\": \"Kampanya\", \"amount\": \"25.00\" } ]", StringComparison.Ordinal)
             .Replace("\"id\": \"p2\"", "\"id\": \"p2\", \"itemUnavailabilityHandling\": \"REMOVE\"", StringComparison.Ordinal);
 
         Assert.Equal(HttpStatusCode.OK, (await DispatchAsync(RemoteId, PreOrder("ys-tok-pre"), Token(Secret))).StatusCode);
@@ -249,7 +250,10 @@ public sealed class YemeksepetiDirectReceiverTests : IAsyncLifetime
         Assert.True(order.IsPreOrder);
         Assert.Equal(new DateTime(2026, 12, 18, 12, 45, 0, DateTimeKind.Utc), order.ExpectedDeliveryAt);
         Assert.Null(order.CourierPickupAt);
-        Assert.Equal(("17", "1907#", 20m), (order.ShortOrderCode, order.CustomerDoorCode, order.VatAmount));
+        Assert.Equal(("17", "1907#", 20m, 25m), (order.ShortOrderCode, order.CustomerDoorCode, order.VatAmount, order.DiscountAmount));
+        // The discount is only stored beside the total the platform states.
+        Assert.Equal(265m, order.TotalAmount);
+        Assert.Equal("Atatürk Cd. 12 / Örnek Ofis / A, 3, 7 / Merkez, Akyazı", order.CustomerAddress);
         Assert.DoesNotContain("1907", order.CustomerAddress, StringComparison.Ordinal);
         await using (var db = Tenant(_web.AlphaId))
         {
@@ -267,6 +271,8 @@ public sealed class YemeksepetiDirectReceiverTests : IAsyncLifetime
             .Replace("\"1907#\"", "\"\\ud800\"", StringComparison.Ordinal)
             .Replace("2026-12-18T12:45:00.000Z", "0001-01-01T00:00:00Z", StringComparison.Ordinal)
             .Replace("\"vatTotal\": \"20.00\"", "\"vatTotal\": [\"20\"]", StringComparison.Ordinal)
+            .Replace("\"amount\": \"25.00\"", "\"amount\": {}", StringComparison.Ordinal)
+            .Replace("\"Örnek Ofis\"", "[\"Örnek Ofis\"]", StringComparison.Ordinal)
             .Replace("\"REMOVE\"", "\"SOMETHING_NEW\"", StringComparison.Ordinal);
         Assert.Equal(HttpStatusCode.OK, (await DispatchAsync(RemoteId, broken, Token(Secret))).StatusCode);
         var plain = Assert.Single(await OrdersAsync(_web.AlphaId), o => o.ExternalOrderId == "ys-tok-broken");
@@ -275,6 +281,8 @@ public sealed class YemeksepetiDirectReceiverTests : IAsyncLifetime
         Assert.Null(plain.ShortOrderCode);
         Assert.Null(plain.CustomerDoorCode);
         Assert.Null(plain.VatAmount);
+        Assert.Null(plain.DiscountAmount);
+        Assert.Equal("Atatürk Cd. 12 / A, 3, 7 / Merkez, Akyazı", plain.CustomerAddress);
         Assert.Equal(265m, plain.TotalAmount);
     }
 

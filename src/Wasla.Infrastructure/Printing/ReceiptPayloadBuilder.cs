@@ -27,6 +27,7 @@ internal static class ReceiptPayloadBuilder
         var subtotal = order.Items.Sum(i => i.TotalPrice);
         var address = NullIfEmpty(order.CustomerAddress);
         var directions = NullIfEmpty(order.CustomerAddressDirections);
+        var totalRows = OrderTotalRows.For(order);
 
         var payload = new ReceiptPayloadSnapshot
         {
@@ -49,8 +50,8 @@ internal static class ReceiptPayloadBuilder
             CustomerNote = NullIfEmpty(order.CustomerNote),
             Subtotal = subtotal > 0 ? subtotal : null,
             DeliveryFee = order.DeliveryFee > 0 ? order.DeliveryFee : null,
-            VatAmount = OrderVat.Row(
-                order.VatAmount, order.TotalAmount, order.DeliveryFee, order.ServiceFee, order.Items.Select(i => i.TotalPrice).ToList()),
+            DiscountAmount = totalRows.Discount,
+            VatAmount = totalRows.Vat,
             TotalAmount = order.TotalAmount,
             PaymentMethod = order.PaymentMethod == Domain.Enums.PaymentMethod.Unknown
                 ? null
@@ -199,9 +200,13 @@ internal static class ReceiptPayloadBuilder
         public decimal? DeliveryFee { get; init; }
 
         /// <summary>
-        /// The VAT row the screens show above the total (<see cref="OrderVat.Row"/>), left out when they show none. Follows
-        /// <c>ShowSubtotal</c>.
+        /// The discount row the screens show above the total (<see cref="OrderTotalRows"/>), a positive amount that Print
+        /// Bridge prints with a minus; left out when they show none. Follows <c>ShowDiscount</c>. A Print Bridge that does
+        /// not know this property skips it and prints no discount.
         /// </summary>
+        public decimal? DiscountAmount { get; init; }
+
+        /// <summary>The VAT row by the same rule. Follows <c>ShowSubtotal</c>.</summary>
         public decimal? VatAmount { get; init; }
 
         public decimal TotalAmount { get; init; }
@@ -232,7 +237,7 @@ internal static class ReceiptPayloadBuilder
         public bool ShowProductNotes { get; init; } = true;
         public bool ShowProductOptions { get; init; } = true;
         public bool ShowSubtotal { get; init; } = true;
-        public bool ShowDiscount { get; init; }
+        public bool ShowDiscount { get; init; } = true;
         public bool ShowDeliveryFee { get; init; } = true;
         public bool ShowPaymentMethod { get; init; }
         public bool ShowFooterMessage { get; init; } = true;
