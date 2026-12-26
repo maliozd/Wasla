@@ -765,7 +765,7 @@ public sealed class YemeksepetiDirectReceiverTests : IAsyncLifetime
         Assert.Null(onTheWay.ProviderCallStartedAt);
 
         await using (var db = Tenant(_web.AlphaId))
-            await db.PlatformConnections.ExecuteUpdateAsync(s => s.SetProperty(c => c.IsActive, false));
+            await db.PlatformConnections.ExecuteUpdateAsync(s => s.SetProperty(c => c.IsActive, false), TestContext.Current.CancellationToken);
         var delivered = await actions.MarkDeliveredAsync(_web.AlphaId, orderId, CancellationToken.None);
         var deliveredAgain = await actions.MarkDeliveredAsync(_web.AlphaId, orderId, CancellationToken.None);
 
