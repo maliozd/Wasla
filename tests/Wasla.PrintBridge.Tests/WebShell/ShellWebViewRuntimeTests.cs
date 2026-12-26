@@ -530,6 +530,63 @@ public sealed class ShellWebViewRuntimeTests : IDisposable
             Assert.Equal("light dark", await EvalAsync(core, "document.querySelector('meta[name=\"color-scheme\"]').content"));
         });
 
+    /// <summary>
+    /// The opening: the logo waits alone in the middle of the window, and the host's first state sends it to its place in the
+    /// header while the rest fades in. The page is opened again here as it starts (left-to-right and busy), and the
+    /// animations are stopped at their first moment and then finished, so no check depends on the computer's speed.
+    /// </summary>
+    [Theory]
+    [InlineData("ltr")]
+    [InlineData("rtl")]
+    public Task Opening_TakesTheLogoFromTheMiddleOfTheWindowToTheHeader(string direction) =>
+        RunShellAsync(async (_, core, _) =>
+        {
+            const string fromTheMiddle = """
+                (() => {
+                  const r = document.querySelector('.pb-brand-logo').getBoundingClientRect();
+                  return Math.round(Math.max(Math.abs((r.left + r.right) / 2 - innerWidth / 2), Math.abs((r.top + r.bottom) / 2 - innerHeight / 2)));
+                })()
+                """;
+            await EmulateAsync(core, "prefers-reduced-motion", "no-preference");
+            await WaitUntilAsync(async () => await EvalAsync(core, "document.getElementById('app').getAttribute('aria-busy')") == "false");
+            await EvalAsync(core, "document.documentElement.dir = 'ltr'; document.getElementById('app').setAttribute('aria-busy', 'true'); 'opening'");
+
+            Assert.InRange(int.Parse((await EvalAsync(core, fromTheMiddle))!), 0, 2);
+            Assert.Equal(
+                "visible hidden hidden",
+                await EvalAsync(core, "['.pb-brand-logo', '.pb-tabs', '.pb-main'].map(s => getComputedStyle(document.querySelector(s)).visibility).join(' ')"));
+
+            // The first state sets the reading direction and shows the page in one step.
+            await EvalAsync(core, $$"""
+                document.documentElement.dir = '{{direction}}';
+                document.getElementById('app').setAttribute('aria-busy', 'false');
+                window.opening = ['.pb-brand-logo', '.pb-tabs', '.pb-main'].flatMap(s => document.querySelector(s).getAnimations());
+                window.opening.forEach(a => { a.pause(); a.currentTime = 0; });
+                'shown'
+                """);
+            Assert.Equal("pb-settle pb-appear pb-appear", await EvalAsync(core, "window.opening.map(a => a.animationName).join(' ')"));
+            Assert.InRange(int.Parse((await EvalAsync(core, fromTheMiddle))!), 0, 2);
+            Assert.Equal("0", await EvalAsync(core, "getComputedStyle(document.querySelector('.pb-main')).opacity"));
+
+            await EvalAsync(core, "window.opening.forEach(a => a.finish()); 'finished'");
+            Assert.Equal(
+                "none 1 true",
+                await EvalAsync(core, """
+                    (() => {
+                      const logo = document.querySelector('.pb-brand-logo'), r = logo.getBoundingClientRect(), h = document.querySelector('.pb-header');
+                      const gutter = parseFloat(getComputedStyle(h).paddingInlineStart);
+                      const start = document.documentElement.dir === 'rtl' ? innerWidth - r.right : r.left;
+                      return [getComputedStyle(logo).transform, getComputedStyle(document.querySelector('.pb-main')).opacity, Math.abs(start - gutter) < 1].join(' ');
+                    })()
+                    """));
+
+            // With reduced motion nothing moves or fades: the page is there at once.
+            await EmulateAsync(core, "prefers-reduced-motion", "reduce");
+            await EvalAsync(core, "document.getElementById('app').setAttribute('aria-busy', 'true'); 'opening'");
+            await EvalAsync(core, "document.getElementById('app').setAttribute('aria-busy', 'false'); 'shown'");
+            Assert.Equal("0", await EvalAsync(core, "String(document.getAnimations().length)"));
+        });
+
     [Theory]
     [InlineData("tr-TR", "ltr")]
     [InlineData("en-US", "ltr")]
@@ -538,6 +595,8 @@ public sealed class ShellWebViewRuntimeTests : IDisposable
     public Task MinimumWindow_And200PercentZoom_NeedNoHorizontalScrolling(string culture, string direction) =>
         RunShellAsync(async (form, core, source) =>
         {
+            // The finished page is measured, not the logo on its way to the header.
+            await EmulateAsync(core, "prefers-reduced-motion", "reduce");
             source.History =
             [
                 LongReceipt(LocalPrintJobStatus.Uncertain, minutesAgo: 1),

@@ -143,8 +143,38 @@ dd {
   block-size: 100vh;
 }
 
+/* Opening: until the host's first state the logo waits alone in the middle of the window; then it moves to its place in the
+   header while the sections and the content fade in. The page turns right-to-left only with that first state, so the way
+   back is an animation, which starts at the middle in both reading directions, and not a transition. With reduced
+   motion (below) nothing moves: the finished page takes the logo's place. */
 .pb-app[aria-busy="true"] > * {
   visibility: hidden;
+}
+
+.pb-app[aria-busy="true"] .pb-brand-logo {
+  visibility: visible;
+  transform: var(--pb-opening);
+}
+
+.pb-app[aria-busy="false"] .pb-brand-logo {
+  animation: pb-settle 480ms cubic-bezier(0.3, 0, 0.12, 1);
+}
+
+.pb-app[aria-busy="false"] .pb-tabs,
+.pb-app[aria-busy="false"] .pb-main {
+  animation: pb-appear 300ms ease-out 240ms backwards;
+}
+
+@keyframes pb-settle {
+  from {
+    transform: var(--pb-opening);
+  }
+}
+
+@keyframes pb-appear {
+  from {
+    opacity: 0;
+  }
 }
 
 /* Header */
@@ -171,10 +201,17 @@ dd {
 }
 
 .pb-brand-logo {
+  /* From the middle of its place (half the 4.3rem logo, half the 3.75rem header) to the middle of the window. */
+  --pb-opening-x: calc(50vw - var(--pb-gutter) - 2.15rem);
+  --pb-opening: translate(var(--pb-opening-x), calc(50vh - 1.875rem)) scale(2.6);
   display: block;
   inline-size: auto;
   block-size: 1.625rem;
   flex-shrink: 0;
+}
+
+[dir="rtl"] .pb-brand-logo {
+  --pb-opening-x: calc(var(--pb-gutter) + 2.15rem - 50vw);
 }
 
 .pb-tabs {
